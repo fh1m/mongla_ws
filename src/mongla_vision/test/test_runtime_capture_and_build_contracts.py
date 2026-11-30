@@ -30,28 +30,50 @@ def test_real_opencv_sharpness_reaches_capture(tmp_path, monkeypatch, invalid):
     state = guide_capture.State(8, 6, str(tmp_path), [(1, 1, 0)] * 2)
     state.raw = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
     actual = cv2.estimateChessboardSharpness
+    find = cv2.findChessboardCorners
     calls = 0
+    steps_before = []
+    clock = SimpleNamespace(now=1.0)
 
-    def bounded(*args, **kwargs):
+    def next_frame(*args, **kwargs):
+        steps_before.append(state.i)
+        clock.now = 1.0 + len(steps_before) * guide_capture.HOLD_S
+        if len(steps_before) == 4:
+            state.stopped = True
+        return find(*args, **kwargs)
+
+    def measured(*args, **kwargs):
         nonlocal calls
         calls += 1
-        if calls == 2:
-            state.stopped = True
         result = actual(*args, **kwargs)
         if invalid:
             return ((float('nan'), *result[0][1:]), result[1])
         return result
 
-    monkeypatch.setattr(cv2, 'estimateChessboardSharpness', bounded)
-    monkeypatch.setattr(guide_capture, 'HOLD_S', 1e-9)
+    def unexpected_sleep(_seconds):
+        pytest.fail('capture steps exhausted before the bounded four-frame input')
+
+    # Keep the real hold duration, with equal clock reads within each frame.
+    # Frames 1/3 start a hold; 2/4 complete it. A 1 ns override still relied on
+    # distinct adjacent wall-clock reads, and captured only one view on CI.
+    # Replace this module's clock, not the shared standard-library module.
+    monkeypatch.setattr(guide_capture, 'time', SimpleNamespace(
+        time=lambda: clock.now, sleep=unexpected_sleep))
+    monkeypatch.setattr(cv2, 'findChessboardCorners', next_frame)
+    monkeypatch.setattr(cv2, 'estimateChessboardSharpness', measured)
     guide_capture.detect_loop(state, 480)
-    assert calls == 2
-    captures = list(tmp_path.glob('cal_*.png'))
+    assert calls == 4
+    captures = sorted(tmp_path.glob('cal_*.png'))
     if invalid:
+        assert steps_before == [0, 0, 0, 0] and state.i == 0
+        assert state.sharp is None
         assert captures == []
     else:
-        assert len(captures) == 2
+        assert steps_before == [0, 0, 1, 1] and state.i == 2
+        assert [p.name for p in captures] == ['cal_000.png', 'cal_001.png']
         assert 0 <= state.sharp <= guide_capture.MAX_SHARPNESS_PX
+        for path in captures:
+            assert np.array_equal(cv2.imread(str(path)), state.raw)
 
 
 @pytest.mark.parametrize('score', [0.9, 0.0])
