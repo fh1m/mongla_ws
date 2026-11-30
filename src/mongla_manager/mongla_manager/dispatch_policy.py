@@ -53,85 +53,107 @@ import time
 COMMAND_GATE_STALE_S = 5.0
 
 
-class _CommandGate:
-    """Atomic `command_active`, with the accept rule applied under the lock.
+class _AdmissionToken:
+    """One admission's cancellation lifetime, including admitted async work."""
 
-    States:
-      IDLE      nothing holds it; any verb may claim.
-      CLAIMED   a verb holds it, confirmed or not; only a safety verb may pre-empt.
-      DRAINING  a cancelled loop is still winding down. Treated as busy for
-                everything except a safety verb -- which is the point: freeing the
-                gate outright on cancel is what let an ordinary `move_*` start
-                while the cancelled leg was still commanding thrust.
+    def __init__(self):
+        self.revoked = False
+
+
+class _CommandGate:
+    """One request owns the gate until its execute callback finishes.
+
+    The request object, not its verb name, identifies the claim. Cancellation
+    retains that claim while the loop drains; safety verbs can still pre-empt it.
+    Abort callbacks must only signal cooperative cancellation, never perform I/O.
     """
 
     def __init__(self, stale_s: float = COMMAND_GATE_STALE_S) -> None:
         self._lock = threading.Lock()
-        self._cmd = None          # the verb holding it, or None
-        # Which CLAIM holds it. A verb name cannot say: `stop` can pre-empt
-        # `stop`, and a pre-empted loop's `finally` must not free the gate its
-        # pre-emptor now holds. Kept through a drain, so the cancelled loop is
-        # the one that ends it.
-        self._token = 0
-        self._next_token = 0
+        self._owner = None        # the exact request handed to execute_callback
+        self._token = None        # immutable admission identity, never reused
         self._claimed_at = 0.0    # monotonic, for the leak reaper
         self._confirmed = False   # execute_callback was reached
-        self._draining = False
         self._stale_s = stale_s
 
     @property
     def active(self) -> bool:
         with self._lock:
-            return self._cmd is not None or self._draining
+            return self._owner is not None
 
-    def claim(self, cmd, policy):
-        """Apply `policy(cmd, busy)` and, if it accepts, take the gate.
+    def claim(self, request, policy, signal_abort=None):
+        """Apply `policy(request.cmd, busy)` and atomically take the gate.
 
         Returns the policy's own ``(accept, signal_abort)`` unchanged, so the rule
         stays exactly the one `goal_acceptance` states and this adds only atomicity.
         """
         with self._lock:
-            busy = self._cmd is not None or self._draining
-            accept, signal_abort = policy(cmd, busy)
+            accept, abort = policy(request.cmd, self._owner is not None)
             if accept:
-                # A safety verb pre-empting a running command takes the gate from
-                # it. The running loop's own `finally` then calls release() with
-                # ITS token, which no longer matches -- see release().
-                self._next_token += 1
-                self._token = self._next_token
-                self._cmd = cmd
+                if self._token is not None:
+                    self._token.revoked = True
+                # Signal before publishing the new owner. A delayed callback for
+                # an older acceptance must not abort a newer command's context.
+                if abort and signal_abort is not None:
+                    signal_abort()
+                self._owner = request
+                self._token = _AdmissionToken()
                 self._claimed_at = time.monotonic()
                 self._confirmed = False
-                self._draining = False
-            return accept, signal_abort
+            return accept, abort
 
-    def confirm(self, cmd):
+    def confirm(self, request):
         """The claim reached execute_callback: return its token, or None.
 
-        None means the gate does not hold an unconfirmed claim for `cmd` -- it
+        None means the gate does not hold an unconfirmed claim for this request -- it
         was reaped, or a later claim took it over (a second `stop` arriving
         before the first one started). Running anyway would drive the board
         unguarded, so the caller refuses the goal instead.
         """
         with self._lock:
-            if self._cmd != cmd or self._confirmed:
+            if self._owner is not request or self._confirmed:
                 return None
             self._confirmed = True
             return self._token
 
-    def begin_drain(self) -> None:
-        """A cancelled loop is winding down: busy for everything but a safety verb.
+    def owns(self, token) -> bool:
+        """Whether an execution still holds the active gate claim."""
+        with self._lock:
+            return token is not None and token is self._token
 
-        Only when something holds the gate. A drain with no owner would never be
-        released, because nothing is left to call release(), and the gate would
-        refuse every ordinary verb until the node restarts.
+    def revoked(self, token) -> bool:
+        """Sticky cancellation, distinct from normal completion of the verb.
+
+        An admitted payload sequence may finish after its align goal returns.
+        Normal release therefore does not cancel it. Pre-emption, cancellation
+        and stale-claim reaping permanently revoke the admission; a new safety
+        goal finishing cannot make the old admission valid again.
         """
         with self._lock:
-            if self._cmd is None:
-                return
-            self._cmd = None
-            self._confirmed = False
-            self._draining = True
+            return token is None or token.revoked
+
+    def cancel(self, request, signal_abort) -> bool:
+        """Signal only this owner, retaining its claim through execute's finally."""
+        with self._lock:
+            if self._owner is not request:
+                return False
+            self._token.revoked = True
+            signal_abort()
+            return True
+
+    def signal_if_current(self, token, signal_abort) -> bool:
+        """Signal recovery only for this still-current admission.
+
+        A safety facade must not let an old callback increment the abort epoch
+        of a newer owner. This operation checks and signals under one short
+        lock, without revoking the safety command's own admission. The callback
+        must never perform wire I/O.
+        """
+        with self._lock:
+            if token is None or token is not self._token or token.revoked:
+                return False
+            signal_abort()
+            return True
 
     def release(self, token) -> bool:
         """End the claim `token` names, including its drain. False if not ours.
@@ -142,11 +164,11 @@ class _CommandGate:
         `disarm` is still executing -- so an ordinary verb could start beside it.
         """
         with self._lock:
-            if token is None or token != self._token:
+            if token is None or token is not self._token:
                 return False
-            self._cmd = None
+            self._owner = None
+            self._token = None
             self._confirmed = False
-            self._draining = False
             return True
 
     def reap_stale(self):
@@ -156,10 +178,11 @@ class _CommandGate:
         never be timed out here -- a `move_forward 120` is not a leak.
         """
         with self._lock:
-            if self._cmd is None or self._confirmed:
+            if self._owner is None or self._confirmed:
                 return None
             if time.monotonic() - self._claimed_at < self._stale_s:
                 return None
-            leaked, self._cmd = self._cmd, None
-            self._draining = False
+            leaked, self._owner = self._owner.cmd, None
+            self._token.revoked = True
+            self._token = None
             return leaked

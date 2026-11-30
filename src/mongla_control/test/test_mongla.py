@@ -45,6 +45,12 @@ class FakeBoard:
     def get_attitude_age(self):
         return 0.0
 
+    def get_depth_sample(self):
+        return self._attitude['depth'], time.monotonic()
+
+    def armed_state(self):
+        return self._armed
+
     def calibrate_barometer(self, timeout=6.0):
         self.calls.append(('calibrate_barometer',))
         if self._cal_result_depth is not None:
@@ -69,7 +75,7 @@ class FakeBoard:
     def send_neutral(self):
         self.calls.append(('send_neutral',))
 
-    def stop_motion(self):
+    def stop_motion(self, **kw):
         self.calls.append(('stop_motion',))
 
     def arm(self, timeout=15.0, abort=None):
@@ -80,11 +86,11 @@ class FakeBoard:
         self._armed = True
         return True, 'ACCEPTED'
 
-    def disarm(self, timeout=20.0):
+    def disarm(self, timeout=20.0, **kw):
         self._armed = False
         return True, 'ACCEPTED'
 
-    def set_mode(self, name, timeout=8.0):
+    def set_mode(self, name, timeout=8.0, *, preserve_surface=False, abort_fn=None, **kw):
         self._mode = name
         return True, 'ACCEPTED'
 
@@ -345,7 +351,7 @@ class _AbortWatchingBoard(FakeBoard):
         self._get_ev = abort_event_getter
         self.abort_set_at_disarm = None
 
-    def disarm(self, timeout=20.0):
+    def disarm(self, timeout=20.0, **kw):
         self.abort_set_at_disarm = self._get_ev().is_set()
         return super().disarm(timeout)
 
@@ -404,7 +410,7 @@ def _two_shot_sequence(m, gap_s=0.5, first=None):
     """Start fire=[1,2] and return (thread, fired, outcomes) once ch1 is out."""
     fired, outcomes, out = [], [], threading.Event()
 
-    def fake(ch):
+    def fake(ch, *, abort_fn=None):
         if first is not None and ch == 1:
             first()
         fired.append(ch)
@@ -444,7 +450,7 @@ def test_a_blocked_write_cannot_launch_an_aborted_channel():
         release.wait(2.0)
     fired, outcomes = [], []
 
-    def fake(ch):
+    def fake(ch, *, abort_fn=None):
         if ch == 1:
             hold()
         fired.append(ch)

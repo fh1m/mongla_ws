@@ -330,6 +330,8 @@ class Outcome:
 
 
 def _clamp(value: float, lo: float, hi: float) -> float:
+    if not all(math.isfinite(v) for v in (value, lo, hi)):
+        raise ValueError('non-finite vision control value or limit')
     return max(lo, min(hi, value))
 
 
@@ -393,7 +395,12 @@ def _fill(sample, mode: str) -> float:
 
 def _present(sample) -> bool:
     """True when this tick has a usable detection."""
-    return sample is not None and sample.age_s <= _STALE_LIMIT_S
+    if sample is None:
+        return False
+    values = (sample.age_s, sample.ex, sample.ey, sample.w_frac, sample.h_frac)
+    return (all(math.isfinite(v) for v in values)
+            and 0.0 <= sample.age_s <= _STALE_LIMIT_S
+            and sample.w_frac > 0.0 and sample.h_frac > 0.0)
 
 
 def _tick(vision_state) -> None:
@@ -470,7 +477,10 @@ def _tool_offset(tool_offset_fn, log) -> Tuple[float, float]:
         return 0.0, 0.0
     if to is None:
         return 0.0, 0.0
-    return float(to[0]), float(to[1])
+    du, dv = float(to[0]), float(to[1])
+    if not math.isfinite(du) or not math.isfinite(dv):
+        raise ValueError('non-finite tool aim offset')
+    return du, dv
 
 
 def _yaw_command(ctrl: float, epx: float, eff_err: float, kp_yaw: float,
@@ -546,7 +556,7 @@ def _forward_range_hold(sample, *, fwd_fill, fwd_mode, kp_forward, g_fwd,
                     f'sqrt(area) under-reads at this obliquity, so '
                     f'closing would drive PAST the standoff. Square '
                     f'up first.')
-            fwd_err = 0.0
+            return 0.0, False, fill, standoff_held
     if fwd_err <= FWD_BAND:
         return 0.0, True, fill, standoff_held
     return _clamp(fwd_err * kp_forward, 0.0, g_fwd), False, fill, standoff_held
@@ -556,7 +566,7 @@ def _verify_after_stop(vision_state, target_class, *, near, gate_norm,
                        ctrl_conf, locked_id, tool_offset_fn, axes, offsets,
                        half_w, half_h, depth_axis, frames_needed, eff_err,
                        worst, fill, started, end_px, reason, abort_fn,
-                       log) -> Outcome:
+                       log, fwd_fill=0.0, fwd_mode='area') -> Outcome:
     """Re-measure the target once the hull has stopped, and grade the align.
 
     The controller's own error says where it BELIEVED the target was while
@@ -568,6 +578,8 @@ def _verify_after_stop(vision_state, target_class, *, near, gate_norm,
     end_x_px, end_y_px = end_px
     t_stop = time.monotonic()
     seen, v_worst, last_at = 0, 0.0, t_stop
+    range_ok = True
+    min_fill = math.inf
     while time.monotonic() - t_stop < VERIFY_TIMEOUT_S:
         if abort_fn and abort_fn():
             return Outcome(ABORTED, 'aborted while verifying', worst, fill,
@@ -585,6 +597,10 @@ def _verify_after_stop(vision_state, target_class, *, near, gate_norm,
             continue
         last_at = at
         seen += 1
+        fill = _fill(vs, fwd_mode)
+        min_fill = min(min_fill, fill)
+        if fwd_fill > 0.0 and fwd_fill - fill > FWD_BAND:
+            range_ok = False
         tdu, tdv = _tool_offset(tool_offset_fn, log)
         v_worst = max(v_worst, _centring_error_px(
             vs, axes=axes, offsets=offsets, tool_du=tdu, tool_dv=tdv,
@@ -604,6 +620,12 @@ def _verify_after_stop(vision_state, target_class, *, near, gate_norm,
             DRIFTED, f'centred while driving ({worst:.0f}px), '
                      f'{v_worst:.0f}px off once stopped -- out of '
                      f'the {eff_err:.0f}px band on {seen} fresh frames',
+            v_worst, fill, elapsed, end_x_px, end_y_px)
+    if not range_ok:
+        return Outcome(
+            DRIFTED, f'centred after stopping but standoff fell short: '
+                     f'fill {min_fill:.3f}, required {fwd_fill:.3f} '
+                     f'(band {FWD_BAND:.3f}) on {seen} fresh frames',
             v_worst, fill, elapsed, end_x_px, end_y_px)
     return Outcome(ALIGNED, f'{reason}; verified {v_worst:.0f}px '
                             f'on {seen} frames after stopping',

@@ -24,7 +24,6 @@ REV="$(git -C "$FW" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 DIRTY=""
 git -C "$FW" diff --quiet 2>/dev/null || DIRTY=" (dirty)"
 echo "revision: ${REV}${DIRTY}"
-printf '%s\n' "${REV}${DIRTY}" > "$HERE/.firmware_rev"
 
 # CI builds from the commit in FIRMWARE_PIN. A local checkout at another
 # commit still builds, and says which, so a result is never read as the pin's.
@@ -47,8 +46,17 @@ SRC=(
 # the host fuse multiply-adds would change the last bits of every thrust-curve
 # evaluation. The bench is judged against the board to under one DShot count of
 # 999; that tolerance does not leave room for a different rounding model.
+STAGING="$(mktemp -d "$HERE/.controlbench-build.XXXXXX")"
+trap 'rm -rf "$STAGING"' EXIT
 g++ -O2 -fPIC -shared -ffp-contract=off \
+    "-DBENCH_FIRMWARE_REVISION=\"${REV}${DIRTY}\"" \
     -I"$HERE/shim" -I"$FW/include" -I"$FW/src" \
-    "${SRC[@]}" -o "$HERE/libcontrolbench.so"
+    "${SRC[@]}" -o "$STAGING/libcontrolbench.so"
+
+# Publish only a successfully linked artifact. Revision is also embedded in
+# the library, so a reader cannot pair new metadata with an older loaded .so.
+printf '%s\n' "${REV}${DIRTY}" > "$STAGING/.firmware_rev"
+mv "$STAGING/libcontrolbench.so" "$HERE/libcontrolbench.so"
+mv "$STAGING/.firmware_rev" "$HERE/.firmware_rev"
 
 echo "built: $HERE/libcontrolbench.so"

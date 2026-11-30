@@ -246,7 +246,6 @@ def slider(var: str, lo: float, hi: float, step: float = 1.0) -> tuple:
 
 
 HELM_SERVICE = '/mongla/batighor/helm'
-TELEOP_TOPIC = '/mongla/batighor/teleop'
 
 
 def call(cmd: str, colour: str, tooltip: str) -> tuple:
@@ -257,16 +256,6 @@ def call(cmd: str, colour: str, tooltip: str) -> tuple:
     return 'CallService', {'serviceName': HELM_SERVICE, 'requestPayload': payload,
                            'layout': 'vertical', 'buttonText': cmd.upper(),
                            'buttonTooltip': tooltip, 'buttonColor': colour}
-
-
-def teleop() -> tuple:
-    """Lichtblick's pad. The helm turns each press into one short step for
-    the seated pilot (helm.py, `_on_teleop`)."""
-    return 'Teleop', {'topic': TELEOP_TOPIC, 'publishRate': 4,
-                      'upButton': {'field': 'linear-x', 'value': 1},
-                      'downButton': {'field': 'linear-x', 'value': -1},
-                      'leftButton': {'field': 'angular-z', 'value': 1},
-                      'rightButton': {'field': 'angular-z', 'value': -1}}
 
 
 def instrument(name: str, **config) -> tuple:
@@ -708,13 +697,14 @@ def tune(v: View):
 
 
 def helm(v: View, center: str = 'ControlCenter'):
-    """Driving by hand: the Control Center, Lichtblick's pad for short steps,
-    and the helm's request typed whole (prefilled with stop), for when a
-    button is not enough to see what the helm answers. All through the seat.
+    """Driving by hand through named, seat-checked Helm requests.
+
+    The Control Center includes motion commands and their fields. The raw
+    request is prefilled with the everyone-safe stop command. Anonymous pads
+    cannot identify their operator and are deliberately absent.
     The hull is Vitals' and the cockpit's, not repeated here."""
-    return row((50, v('control', instrument(center))),
-               (50, col((5, v('pad', teleop())),
-                        (3, v('raw_helm', call('stop', AMBER, 'any helm request, typed as JSON'))))))
+    return row((72, v('control', instrument(center))),
+               (28, v('raw_helm', call('stop', AMBER, 'any helm request, typed as JSON'))))
 
 
 def command(v: View):

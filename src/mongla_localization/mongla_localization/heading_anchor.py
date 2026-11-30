@@ -167,6 +167,33 @@ def apply_offset(relative_deg: float, offset_deg: Optional[float]) -> float:
     return _wrap360(float(relative_deg) + float(offset_deg))
 
 
+def paired_yaw(history, t: float, *, max_gap_s: float) -> Optional[float]:
+    """Interpolate raw board yaw at a capture instant, without extrapolation.
+
+    Exact samples need no interpolation. Otherwise both neighbours must be
+    finite and their interval bounded by the caller's existing freshness bar.
+    A turn through +/-180 follows the short angular arc.
+    """
+    if not math.isfinite(t):
+        return None
+    rows = sorted(dict(history).items())     # last message wins a stamp tie
+    before = None
+    for stamp, yaw in rows:
+        if stamp == t:
+            return float(yaw) if yaw is not None and math.isfinite(yaw) else None
+        if stamp > t:
+            if before is None:
+                return None
+            tb, yb = before
+            if (not 0.0 < stamp - tb <= max_gap_s
+                    or yb is None or yaw is None
+                    or not (math.isfinite(yb) and math.isfinite(yaw))):
+                return None
+            return _wrap180(yb + (t - tb) / (stamp - tb) * _wrap180(yaw - yb))
+        before = stamp, yaw
+    return None
+
+
 # A floor feature bounds heading DRIFT. `flow_floor` measures the grid's or the
 # lane line's angle in the image (`mongla_vision.flow.tile_grating`,
 # `pool_lines`); the filter applies it through this.

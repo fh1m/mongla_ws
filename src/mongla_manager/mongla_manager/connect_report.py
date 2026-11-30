@@ -47,7 +47,7 @@ def _board(snap: Snapshot) -> list[str]:
              f'mode {mode}')
     if rev is not None and sp is not None and rev < sp.FW_BEHAVIOUR_REV_REQUIRED:
         L.append(f'  {RED}!! behaviour rev {rev} < {sp.FW_BEHAVIOUR_REV_REQUIRED} required '
-                 f'-- MOVE_STOP COASTS, the host brake is gone{RESET}')
+                 f'-- firmware lacks the required control contract; upgrade before operation{RESET}')
     return L
 
 
@@ -279,6 +279,9 @@ def _safety_config(conn) -> list[str]:
         for name, _exp, _sev, _g in sp.SAFETY_GATES:
             v = gates.get(name)
             shown = '--' if v is None else f'{v:g}'
+            if name == 'ESPNOW_EN':
+                _requested, reason = sp.espnow_requested(gates)
+                shown += f' ({reason})'
             bad = next((f for f in findings if f[1] == name), None)
             if bad is None:
                 L.append(f'  {GRN}OK{RESET}   {name:<14} {shown}')
@@ -286,7 +289,8 @@ def _safety_config(conn) -> list[str]:
                 col = RED if bad[0] == 'CRIT' else YEL
                 L.append(f'  {col}{bad[0]:<4}{RESET} {name:<14} {shown}   {col}{bad[2]}{RESET}')
         if not findings:
-            L.append(f'  {GRN}every gate live{RESET}')
+            L.append(f'  {GRN}configuration requests every checked safety feature{RESET}')
+        L.append(f'  {DIM}configuration is not evidence of live radio/sensor health{RESET}')
     return L
 
 

@@ -265,8 +265,13 @@ def detect_loop(st, det_w):
         sharp = None
         if okc and okt:
             try:
-                sharp = float(cv2.estimateChessboardSharpness(
-                    gray, (st.cols, st.rows), c)[0])
+                stats, _ = cv2.estimateChessboardSharpness(
+                    gray, (st.cols, st.rows), c)
+                # OpenCV returns a Scalar: mean sharpness, min/max brightness,
+                # and a spare component. Only its first component is blur.
+                sharp = float(stats[0])
+                if not np.isfinite(sharp) or sharp < 0.0:
+                    sharp = None
             except Exception:
                 sharp = None
         # Unmeasured is not sharp: a view the gate could not read is not

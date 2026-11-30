@@ -187,13 +187,29 @@ def _format_outcome(cmd: str, result) -> str:
 
 @dataclass(frozen=True)
 class FireOutcome:
-    """What `mongla.fire()` did. `if mongla.fire(ch):` is True only if it fired."""
+    """Payload result; truthy only for confirmed activation and cleanup.
+
+    False does not establish that a round stayed in the launcher. Inspect
+    `uncertain`/`may_have_fired` and `off_unconfirmed`; `no_retry` marks a
+    potentially spent channel that this mission will not energise again.
+    """
     fired: bool
     channel: int
     reason: str = ''
+    code: int | None = None
+    uncertain: bool = False
+    off_unconfirmed: bool = False
 
     def __bool__(self) -> bool:
         return self.fired
+
+    @property
+    def may_have_fired(self) -> bool:
+        return self.fired or self.uncertain
+
+    @property
+    def no_retry(self) -> bool:
+        return self.uncertain
 
 
 class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, CameraMixin, DetectorMixin):
@@ -265,7 +281,7 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
         self._fix_pub = None          # lazily-created PointStamped publisher (pool fix -> filter)
         self._odom_sub = None         # lazily-created Odometry subscription (filter -> mission)
         self._odom = None             # latest Odometry, or None if the filter is not running
-        self._heading_pub = None      # lazily-created latched Float32 (anchored heading)
+        self._heading_pub = None      # lazily-created volatile paired HeadingAnchor
         self._pose_frame_warned = False
         # Scoreboard: ordered list of (cmd, success, elapsed_s, message)
         self._scoreboard: list[dict] = []
@@ -451,9 +467,13 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
         a SWITCH channel fires, a PWM channel is REFUSED (it is the on-board arm).
         `ros2 run mongla_manager connect` lists which channels are fireable.
 
-        Returns a `FireOutcome`: truthy ONLY when the board ACCEPTED the
-        activation -- it energised the channel -- with the server's reason either
-        way. That is not "the round left": nothing on the vehicle senses a
+        Returns a `FireOutcome`: truthy ONLY when the board accepted activation
+        and confirmed OFF, with the server's reason either way. A missing ON
+        acknowledgement or unconfirmed OFF returns false with `uncertain`,
+        `may_have_fired` and `no_retry` true. Further fire calls for that channel
+        in this mission return the same uncertainty without another command.
+        Inspect the payload before starting another mission. That is not a
+        sensor of whether "the round left": nothing on the vehicle senses a
         launcher or dropper actually releasing, so a jammed one still reads
         truthy. Score a shot on what the camera sees afterwards, not on this.
 
@@ -465,12 +485,32 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
         vision verbs never raise on a miss; neither does this. Ctrl-C still
         propagates (it is not a MoveFailed).
         """
+        from mongla_control.channel import channel_number
+        from mongla_control.fc.base import FIRE_FIRED, FIRE_NO_ACK, FIRE_OFF_UNCONFIRMED
+        ch = channel_number(channel)
+        uncertain_channels = self.__dict__.setdefault('_uncertain_payload_channels', {})
+        if ch in uncertain_channels:
+            self.log.error(f'[FIRE ] ch={ch} outcome remains UNKNOWN; no retry sent')
+            return uncertain_channels[ch]
         try:
-            r = self._send('fire', fire_channel=float(channel))
+            r = self._send('fire', fire_channel=float(ch))
         except (MoveFailed, MoveRejected) as exc:
-            self.log.error(f'[FIRE ] ch={channel} NOT FIRED -- {exc}')
-            return FireOutcome(False, int(channel), str(exc))
-        return FireOutcome(True, int(channel), str(getattr(r, 'message', '') or ''))
+            result = getattr(exc, 'result', None)
+            raw = getattr(result, 'final_value', None)
+            code = int(raw) if raw is not None and math.isfinite(raw) else None
+            uncertain = (code in (FIRE_NO_ACK, FIRE_OFF_UNCONFIRMED)
+                         or (isinstance(exc, MoveFailed) and result is None))
+            outcome = FireOutcome(False, ch, str(exc), code=code,
+                                  uncertain=uncertain,
+                                  off_unconfirmed=code == FIRE_OFF_UNCONFIRMED)
+            if uncertain:
+                uncertain_channels[ch] = outcome
+                self.log.error(f'[FIRE ] ch={ch} UNKNOWN -- may have fired; '
+                               f'no retry in this mission. {exc}')
+            else:
+                self.log.error(f'[FIRE ] ch={ch} REFUSED -- {exc}')
+            return outcome
+        return FireOutcome(True, ch, str(getattr(r, 'message', '') or ''), code=FIRE_FIRED)
 
     # ================================================================== #
     #  Open-loop motion                                                    #

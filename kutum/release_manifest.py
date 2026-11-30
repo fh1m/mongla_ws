@@ -101,6 +101,17 @@ def manifest(root: Path, commit_desc: str) -> dict:
         'models': hashes(root / 'src/mongla_vision/models', MODEL_GLOBS),
         'models_outside_tree': hashes(home / 'hailo_models'),
         'calibration': hashes(root / 'src/mongla_vision/config/calibration', ('*.json',)),
+        # Runtime binding searches the persistent deck before shipped files.
+        # Hash all candidates and the launch/config inputs; a release-tree hash
+        # alone cannot reproduce the camera geometry that ran on the vehicle.
+        'deck_calibration': {
+            'path': str(home / 'mongla/deck/calibration'),
+            'files': hashes(home / 'mongla/deck/calibration', ('*.json',))},
+        'deck_configuration': {
+            'path': str(home / 'mongla/deck'),
+            'files': {str(p.relative_to(home / 'mongla/deck')): sha256(p)
+                      for p in sorted((home / 'mongla/deck').rglob('*'))
+                      if p.is_file() and p.suffix in ('.yaml', '.yml', '.json')}},
         'hull_geometry': hashes(root / 'src/mongla_control/config', ('hull_geometry.yaml',)),
         'ros_distro': os.environ.get('ROS_DISTRO'),
         'hailortcli': _run(['hailortcli', '--version']) or None,

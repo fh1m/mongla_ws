@@ -2,15 +2,15 @@
 """tracker_node -- subscribe to detections, publish stable tracks.
 
 Sits between detector_node and everything downstream. Takes raw per-frame
-Detection2DArray, runs ByteTrack + optional Kalman smoothing, and publishes
-a Detection2DArray with a stable id per track in `Detection2D.id`.
+DetectionFrame, runs ByteTrack + optional Kalman smoothing, and publishes
+a DetectionFrame with a stable id per track in `Detection2D.id`.
 The field is `id`. vision_msgs/Detection2D has no `tracking_id`;
 this docstring said otherwise and `check_tracker.py` believed it,
 raising AttributeError on the first track of every run.
 
 Topics:
-  in    /mongla/vision/<cam>/candidates    vision_msgs/Detection2DArray  (raw)
-  out   /mongla/vision/<cam>/tracks        vision_msgs/Detection2DArray  (tracked)
+  in    /mongla/vision/<cam>/candidates    mongla_interfaces/DetectionFrame  (raw)
+  out   /mongla/vision/<cam>/tracks        mongla_interfaces/DetectionFrame  (tracked)
 
 Every tracker setting is a ROS parameter, read ONCE when the node starts (the
 tracker is built in __init__), so a change needs a restart. On the vehicle,
@@ -42,10 +42,11 @@ import time
 import rclpy
 from rclpy.node import Node
 
-from vision_msgs.msg import Detection2DArray
+from mongla_interfaces.msg import DetectionFrame
 
 from mongla_vision import qos
 from mongla_vision.detection.messages import array_to_detections
+from mongla_vision.detection.stream import StreamGate, copy_identity
 from mongla_vision.tracking.bytetrack       import ByteTrackWrapper
 from mongla_vision.tracking.roboflow_tracker import RoboflowTracker
 from mongla_vision.tracking.kalman    import TrackKalmanSmoother
@@ -289,18 +290,19 @@ class TrackerNode(Node):
                 'low-confidence ones.')
 
         ns  = f'/mongla/vision/{cam}'
+        self._stream = StreamGate()
         # `candidates`: every box down to the detector's association floor.
         # Creation stays at `detector_conf` (the acting bar, clamped below);
         # the boxes under it can only extend a track the bar started, which is
         # ByteTrack's second stage. The same boxes as `detections` while the
         # detector's `assoc_conf` is off.
         self._sub_det  = self.create_subscription(
-            Detection2DArray, f'{ns}/candidates',  self._on_detections,
+            DetectionFrame, f'{ns}/candidates',  self._on_detections,
             qos.DETECTIONS)
         # `tracks` mirrors `detections`: same shape, same consumers, and the
         # coast layer treats them as one ladder.
         self._pub      = self.create_publisher(
-            Detection2DArray, f'{ns}/tracks', qos.DETECTIONS)
+            DetectionFrame, f'{ns}/tracks', qos.DETECTIONS)
 
         self._size_ema: dict = {}   # track_id -> (width, height, capture time)
 
@@ -350,7 +352,18 @@ class TrackerNode(Node):
                     f"[TRK  ] classes changed → reset tracker (new classes='{p.value}')")
         return SetParametersResult(successful=True)
 
-    def _on_detections(self, msg: Detection2DArray) -> None:
+    def _on_detections(self, msg: DetectionFrame) -> None:
+        decision = self._stream.check(msg)
+        if not decision.accepted:
+            return
+        if decision.changed or not decision.observed:
+            self._tracker.reset()
+            if self._kalman is not None:
+                self._kalman.reset()
+            self._size_ema.clear()
+        if not decision.observed:
+            self._pub.publish(self._build_array([], msg.header, msg))
+            return
         frame_t    = capture_time(msg.header)
         detections = array_to_detections(msg)
 
@@ -370,18 +383,21 @@ class TrackerNode(Node):
         # size jitters every frame. On capture time; see `smooth_sizes`.
         tracked = smooth_sizes(self._size_ema, tracked, frame_t)
 
-        out = self._build_array(tracked, msg.header)
+        out = self._build_array(tracked, msg.header, msg)
         self._pub.publish(out)
 
         self._frames        += 1
         self._active_tracks  = len(tracked)
 
-    def _build_array(self, tracks, header) -> Detection2DArray:
+    def _build_array(self, tracks, header, source=None) -> DetectionFrame:
         from vision_msgs.msg import Detection2D, ObjectHypothesisWithPose
         from mongla_vision.detection.messages import _set_center, _set_hypothesis
 
-        arr = Detection2DArray()
+        arr = DetectionFrame()
         arr.header = header
+        if source is not None:
+            copy_identity(source, arr)
+            arr.observed = source.observed
         for td in tracks:
             d2 = Detection2D()
             d2.header = header

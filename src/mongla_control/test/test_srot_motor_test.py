@@ -3,11 +3,12 @@
 Fully implemented on the board the whole time, with no driver method here, so
 it was reachable only from Bondor. The interesting property is not the command,
 it is the KEEP-ALIVE: the board expires the test when the resends stop, and
-expiry auto-disarms. That is the safety mechanism, so the driver has to own the
+the host explicitly disarms and confirms cleanup. That is the safety mechanism, so the driver has to own the
 cadence -- a `while` loop in a caller that wedges is exactly the shape that
 holds a thruster spinning.
 """
 import sys
+from types import SimpleNamespace
 import time
 from pathlib import Path
 
@@ -38,6 +39,10 @@ class _Mav:
 
         def _send(*a, **k):
             self.sent.append((time.monotonic(), name, a, k))
+            if name == 'command_long_send' and a[2] == 400:
+                self._m.messages['HEARTBEAT'] = SimpleNamespace(
+                    base_mode=128 if a[4] else 0, custom_mode=sp.MODE_STABILIZE,
+                    _mono=time.monotonic())
             if name == 'command_long_send' and self._m.ack is not None:
                 self._m.messages['COMMAND_ACK'] = type(
                     'A', (), {'command': a[2], 'result': self._m.ack})()
@@ -108,7 +113,7 @@ def test_a_refusal_from_the_board_is_reported_with_its_own_text():
 # --------------------------------------------------------------------------- #
 def test_it_resends_faster_than_the_board_expires():
     """The board's window is clamped to 600..3000 ms, so a resend slower than
-    ~2 Hz lets the test expire mid-press -- which auto-disarms, and reads as
+    ~2 Hz lets the test expire mid-press -- which expires the override, and reads as
     the vehicle disarming on its own."""
     fc = _fc()
     fc.motor_test(3, 20.0, seconds=1.0)

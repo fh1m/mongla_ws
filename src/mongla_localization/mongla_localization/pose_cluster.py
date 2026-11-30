@@ -125,6 +125,10 @@ class Fused:
     # When two hypotheses both fit, BOTH, camera-relative now -- so the
     # disagreement reaches the wire instead of being resolved by a vote.
     candidates: tuple = ()
+    # Populated by the stamped ROS adapter when this answer becomes a heading
+    # anchor. Absence is explicit: current yaw cannot substitute for this pair.
+    capture_stamp: Optional[tuple] = None
+    vehicle_yaw_deg: Optional[float] = None
 
 
 def _angdiff(a: float, b: float) -> float:

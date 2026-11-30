@@ -57,15 +57,20 @@ FIRE_REJECTED_ARM = 1  # channel role is PWM/servo: it drives the arm, not a pay
 FIRE_DISABLED    = 2   # channel role is 0 -- driving it would be a silent no-op
 FIRE_DENIED      = 3   # board answered DENIED/FAILED (channel out of range, non-finite)
 FIRE_NO_ACK      = 4   # no COMMAND_ACK inside the budget -- outcome UNKNOWN
+# Host-only evidence that the TX admission guard refused activation. This is
+# deliberately not a MAVLink ACK value (ACCEPTED is the integer zero).
+ACTUATION_NOT_SENT = object()
 FIRE_NOT_READY   = 5   # link down, no payload driver, or the role could not be read
 FIRE_BUSY        = 6   # another fire is mid-pulse, or the board's state lock was busy
 FIRE_THRUSTER_FAULT = 7  # a thruster is KNOWN bad -- the hull cannot hold the shot
+FIRE_OFF_UNCONFIRMED = 8  # activation may have occurred; OFF was not confirmed
 
 _FIRE_CODE_NAME = {FIRE_FIRED: 'FIRED', FIRE_REJECTED_ARM: 'REJECTED_ARM_CHANNEL',
                    FIRE_DISABLED: 'DISABLED_CHANNEL', FIRE_DENIED: 'DENIED',
                    FIRE_NO_ACK: 'NO_ACK', FIRE_NOT_READY: 'NOT_READY',
                    FIRE_BUSY: 'BUSY',
-                   FIRE_THRUSTER_FAULT: 'THRUSTER_FAULT'}
+                   FIRE_THRUSTER_FAULT: 'THRUSTER_FAULT',
+                   FIRE_OFF_UNCONFIRMED: 'OFF_UNCONFIRMED'}
 
 
 @dataclass

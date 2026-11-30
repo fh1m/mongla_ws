@@ -184,7 +184,7 @@ class CameraMixin:
             settle = getattr(self, 'cam_switch_settle_s', None)
             _time.sleep(self._CAM_SWITCH_SETTLE_S if settle is None else float(settle))
         # let first live frames land before the next verb steers on them
-        self._live_camera = name
+        self._live_camera = name if switched else None
 
     def _publish_active_camera(self, name: str) -> None:
         """Publish the active camera on a LATCHED topic so the HUD auto-follows the
@@ -225,23 +225,48 @@ class CameraMixin:
             # paused = no YOLO; HUD -> downward). Best-effort: absent detectors are
             # quiet no-ops (single-camera / control-only runs unaffected).
             self._pre_distance_camera = getattr(self, '_live_camera', None) or self.camera
+            self._pre_distance_both_live = self._both_live
             for cam in self._KNOWN_CAMERAS:
                 try:
                     self.pause_detector(cam)
                 except Exception as exc:          # noqa: BLE001
                     self.log.debug(f'[DIST ] pause {cam!r} skipped: {exc}')
+            # Both detectors have been paused. Keeping the old activation
+            # cache makes use_camera(prior) skip the resume on stop.
+            self._live_camera = None
+            self._both_live = False
             self._publish_active_camera('downward')
             self.camera = 'downward'
             self.log.info('[MISSION] distance mode ON (downward, detectors paused)')
-            return self._send('calc_distance', phase='start')
+            try:
+                return self._send('calc_distance', phase='start')
+            except Exception:
+                self._restore_distance_camera()
+                raise
 
         # stop: freeze + read metres, then restore the prior camera/detector.
-        result = self._send('calc_distance', phase='stop')
+        try:
+            result = self._send('calc_distance', phase='stop')
+        except Exception:
+            self._restore_distance_camera()
+            raise
         metres = float(getattr(result, 'final_value', 0.0))
+        self._restore_distance_camera()
+        self.log.info(f'[MISSION] distance mode OFF -> {metres:+.3f}m  (camera -> {self.camera!r})')
+        return metres
+
+    def _restore_distance_camera(self) -> None:
+        """Restore the bracket's detector ownership without hiding its result.
+
+        Ordinary failed distance reads restore vision before propagating.
+        KeyboardInterrupt bypasses this work so the runner reaches its abort
+        path without waiting for detector parameter services.
+        """
         prior  = getattr(self, '_pre_distance_camera', None) or 'forward'
+        both = getattr(self, '_pre_distance_both_live', False)
         try:
             self.use_camera(prior)                # resumes the prior detector + HUD
+            if both:
+                self.use_both_cameras()
         except Exception as exc:                  # noqa: BLE001
             self.log.warning(f'[DIST ] restore camera {prior!r} skipped: {exc}')
-        self.log.info(f'[MISSION] distance mode OFF -> {metres:+.3f}m  (camera -> {prior!r})')
-        return metres

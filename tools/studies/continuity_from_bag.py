@@ -42,22 +42,24 @@ def main() -> int:
     ap.add_argument('--label', default='')
     args = ap.parse_args()
 
-    from rclpy.serialization import deserialize_message
     from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
-    from vision_msgs.msg import Detection2DArray
+    from mongla_vision.detection.recorded import RecordedDetections
 
     from mongla_vision.continuity import Obs, analyse
 
     r = SequentialReader()
     r.open(StorageOptions(uri=args.bag, storage_id='mcap'),
            ConverterOptions('cdr', 'cdr'))
+    decoder = RecordedDetections(r)
 
     obs = []
     while r.has_next():
         topic, data, stamp = r.read_next()
         if topic != args.topic:
             continue
-        m = deserialize_message(data, Detection2DArray)
+        m = decoder.decode(topic, data)
+        if m is None:
+            continue
         # The frame's own stamp, not the bag's receive time. A gap measured
         # on arrival times folds transport jitter into the very quantity the
         # ladder is sized from.

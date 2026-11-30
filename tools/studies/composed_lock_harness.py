@@ -118,7 +118,7 @@ def main() -> int:
     import rclpy
     from rclpy.executors import MultiThreadedExecutor
     from rclpy.parameter import Parameter as P
-    from vision_msgs.msg import Detection2DArray
+    from mongla_interfaces.msg import DetectionFrame
 
     from mongla_vision import qos as _qos
     from mongla_vision.anchor import xfeat_hailo
@@ -171,9 +171,11 @@ def main() -> int:
             seen = {'msgs': 0, 'with_target': 0}
 
             def on_det(msg):
+                if not msg.observed:
+                    return
                 seen['msgs'] += 1
                 seen['with_target'] += bool(msg.detections)
-            probe.create_subscription(Detection2DArray,
+            probe.create_subscription(DetectionFrame,
                                       f'/mongla/vision/{cam}/detections',
                                       on_det, _qos.DETECTIONS)
 

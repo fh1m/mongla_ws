@@ -1,4 +1,6 @@
-# Metric 6-DoF pose of a known-size planar target, from the anchor rung.
+# Metric 6-DoF pose from qualified, measured Euclidean target coordinates.
+# Snapshot anchors provide tracking only; an arbitrary reference image does not
+# establish metric object coordinates or an absolute plane normal.
 #
 # NOT geometry_msgs/PoseWithCovarianceStamped, and the reason is load-bearing:
 # a covariance asserts a UNIMODAL distribution -- "probably near the mean".
@@ -12,6 +14,9 @@
 # reference implementation of that test.
 
 std_msgs/Header header      # stamp = the CAPTURE instant of the frame matched
+string producer_id         # originating detector process UUID
+uint64 generation          # originating model/class configuration generation
+string model_identity      # model selection used for this observation
 string target_label         # the class the pose was solved for, as OBSERVED by
                             # the producer; empty = unknown, which a firing gate
                             # refuses (#76)
@@ -22,7 +27,8 @@ string reason               # why not, when ok is false
 float32 yaw_deg             # + = board's normal points RIGHT of the optical axis
 float32 pitch_deg           # + = normal points DOWN
 float32 roll_deg            # in-plane
-float32 range_m             # metric, from the target's known width
+float32 range_m             # camera-to-target slant distance: norm(tvec), metres
+float64 optical_depth_m     # camera-frame tvec.z for projection; NaN if unavailable
 
 float32 yaw_spread_deg      # how far apart the two flip branches are
 float32 pitch_spread_deg    #   -- the WIDTH of the answer, not its error bar

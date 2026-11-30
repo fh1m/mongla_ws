@@ -148,7 +148,7 @@ def run(mongla, log=None):
             # nothing about whether a round left (B53: channel 0 is refused).
             info(f'Standoff lock held -- payload outcome: {locked.fired}')
         else:
-            info('Hole standoff never locked — fire was withheld (gated on lock)')
+            info(f'Hole standoff did not complete -- payload outcome: {locked.fired}')
     finally:
         # ── 6. Done / safe-stop (runs on any exit, incl. exception) ───────────
         info('Torpedo practice complete. Disarming.')

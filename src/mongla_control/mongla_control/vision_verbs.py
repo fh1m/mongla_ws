@@ -21,16 +21,32 @@ Mixed into ``Mongla``; uses only the facade helpers (``_command_scope``,
 nothing rclpy-aware.
 """
 
+import math
 import threading
 import time
 
 from .errors import MovementError
+from .channel import channel_number
 
 from .motion_vision import (
     align_loop, move_loop,
     KP_LAT_DEFAULT, KP_YAW_DEFAULT, KP_FORWARD_DEFAULT,
     VISION_BRAKE_GAIN,
 )
+
+
+def _finite_vision_request(arguments):
+    """Validate direct Python calls as well as typed action dispatch."""
+    non_numeric = {'self', 'camera', 'target_class', 'axes', 'fire_channels', 'tool', 'mode'}
+    for name, value in arguments.items():
+        if name in non_numeric:
+            continue
+        try:
+            valid = math.isfinite(float(value))
+        except (TypeError, ValueError, OverflowError):
+            valid = False
+        if not valid:
+            raise MovementError(f'vision: non-finite or invalid {name}: {value!r}')
 
 
 def _parse_axes(csv: str):
@@ -44,7 +60,7 @@ def _parse_axes(csv: str):
 
 
 def _parse_channels(csv: str):
-    """``'9,10'`` -> ``[9, 10]``. Whitespace tolerant; ignores junk.
+    """``'9,10'`` -> ``[9, 10]``. Whitespace tolerant; refuses invalid identities.
 
     These are BOARD channels (1..16) -- `DO_SET_SERVO param1`, the same n as
     `SERVO{n}_ROLE` -- not host-side indices. Preserves order so a mission fires
@@ -62,9 +78,9 @@ def _parse_channels(csv: str):
         if not token:
             continue
         try:
-            ch = int(float(token))
-        except ValueError:
-            continue
+            ch = channel_number(token)
+        except ValueError as exc:
+            raise MovementError(f'fire_channels: {exc}') from exc
         # Keep out-of-range numbers -- above all 0, which is "NOT ASSIGNED"
         # in `competition_config` (B53). Dropping them here turned an unassigned
         # torpedo into an align that fired nothing, with no error anywhere -- the
@@ -136,7 +152,7 @@ _SROT_VISION_MODES = ('STABILIZE',)
 # because a consumer would advance a mission on a dead hull.
 
 
-def _require_srot_vision_mode(fc, log, verb: str) -> None:
+def _require_srot_vision_mode(fc, log, verb: str, abort_fn=None) -> None:
     """Put the board in a mode where MANUAL_CONTROL actually moves it.
 
     Sets STABILIZE if it is not already in an acceptable mode, then VERIFIES
@@ -154,6 +170,8 @@ def _require_srot_vision_mode(fc, log, verb: str) -> None:
     with the same MovementError as a refused STABILIZE, so the manager turns
     it into a failed Result exactly as before.
     """
+    if abort_fn is not None and abort_fn():
+        raise MovementError(f'{verb}: cancelled before mode admission')
     mode = (fc.get_mode() or '').upper()
     if mode in _SROT_VISION_MODES:
         return
@@ -167,7 +185,13 @@ def _require_srot_vision_mode(fc, log, verb: str) -> None:
     if log is not None:
         log.info(f'[CMD  ] {verb}: board is in {mode or "?"} -- '
                  f'switching to STABILIZE so MANUAL_CONTROL reaches the thrusters')
-    fc.set_mode('STABILIZE')
+    if abort_fn is not None and abort_fn():
+        raise MovementError(f'{verb}: cancelled before mode admission')
+    ok, reason = fc.set_mode('STABILIZE', preserve_surface=True, abort_fn=abort_fn)
+    if not ok:
+        raise MovementError(f'{verb}: STABILIZE unconfirmed: {reason}')
+    if abort_fn is not None and abort_fn():
+        raise MovementError(f'{verb}: cancelled during mode admission')
     mode = (fc.get_mode() or '').upper()
     if mode not in _SROT_VISION_MODES:
         raise MovementError(
@@ -315,6 +339,7 @@ class VisionVerbs:
         (forward joins the in-band check). ``fwd_fill`` = 0 (default) -> no forward
         axis, unchanged. ``kp_forward`` overrides the fill P-gain (0 = default).
         """
+        _finite_vision_request(locals())
         axis_set = _parse_axes(axes) & {'lat', 'yaw', 'depth'}
         if not axis_set:
             return self._make_result(
@@ -370,7 +395,7 @@ class VisionVerbs:
             # Mode FIRST, before resolving the camera: a board in SURFACE
             # discards everything this verb sends, so there is no point waiting
             # for a CameraInfo only to refuse afterwards.
-            _require_srot_vision_mode(self.fc, self.log, 'vision_align')
+            _require_srot_vision_mode(self.fc, self.log, 'vision_align', self._abort_fn)
             vstate = self._resolve_vision_state(camera)
             stable = int(align_stable_frames) or 3
             fire_note = (f' fire={channels}@{eff_fire_t:.1f}s' if channels else '')
@@ -510,7 +535,7 @@ class VisionVerbs:
                         cancel_rest(channels[i:], 'abort during inter-shot gap')
                         return
                 try:
-                    res = self._fire_payload(ch)
+                    res = self._fire_payload(ch, abort_fn=cancelled)
                     if outcomes is not None:
                         outcomes.append(f'ch{ch}:{getattr(res, "code_name", "DONE")}')
                     # The shot is the whole point of the hold, so a refusal must be
@@ -551,6 +576,7 @@ class VisionVerbs:
         gate). Returns a Move.Result with ``success=True`` and the
         outcome code in ``final_value``.
         """
+        _finite_vision_request(locals())
         # Guard: move() is meaningless on a DOWNWARD camera -- surging Ch5 does
         # not grow a downward target's bbox fill (you descend to approach, you
         # don't drive into it), so a fill-stop move would drive forever. The bin
@@ -566,7 +592,7 @@ class VisionVerbs:
         passthrough = float(fwd_fill) <= 0.0
         with self._command_scope('vision_move'):
             self._send_neutral_and_settle()
-            _require_srot_vision_mode(self.fc, self.log, 'vision_move')
+            _require_srot_vision_mode(self.fc, self.log, 'vision_move', self._abort_fn)
             vstate = self._resolve_vision_state(camera)
             self.log.info(
                 f'[CMD  ] vision_move camera={camera!r} class={target_class!r} '

@@ -19,7 +19,7 @@ from mongla_control.fc.srot_fc import SrotFC, MOVE_VERBS
 from mongla_control.fc.srot_moves import _build_params
 from mongla_control.fc.base import (FIRE_FIRED, FIRE_REJECTED_ARM, FIRE_DISABLED,
                                     FIRE_DENIED, FIRE_NO_ACK, FIRE_NOT_READY,
-                                    FIRE_BUSY)
+                                    FIRE_BUSY, FIRE_OFF_UNCONFIRMED)
 from mongla_control.fc import srot_protocol as sp
 from mongla_control.fc.base import (SUCCEEDED, PREEMPTED, FAILED, DENIED,
                                     TIMEOUT, ABORTED)
@@ -40,7 +40,10 @@ class _FakeMav:
         self.sent.append(('cmd', cmd, p))
         # Simulate the board installing a COMMAND_ACK for this command, if scripted.
         if self._m.auto_ack is not None and self._m.auto_ack.command == cmd:
+            self._m.auto_ack._mono = time.monotonic()
             self._m.messages['COMMAND_ACK'] = self._m.auto_ack
+            if cmd == sp.CMD_SROT_MOVE and self._m.auto_ack.result == sp.ACK_ACCEPTED:
+                self._m.messages['HEARTBEAT'] = _hb(True)
         # And the board's own text, which arrives IN REPLY -- never before the
         # command. `_clear_ack` pops STATUSTEXT with the ACK, because that slot
         # is the only thing separating "busy, retry" from "arm first", so a
@@ -108,7 +111,7 @@ def _hb(armed, age_s=0.0):
 
 def _ack(result, command=sp.CMD_SROT_MOVE, progress=100):
     return SimpleNamespace(command=command, result=result, progress=progress,
-                           _timestamp=time.time())
+                           _timestamp=time.time(), _mono=time.monotonic())
 
 
 @pytest.fixture(autouse=True)
@@ -201,7 +204,7 @@ def test_move_abort_sends_stop_and_returns_aborted():
     fc = _fc()
     fc.master.auto_ack = _ack(sp.ACK_ACCEPTED)
     # abort trips before the terminal is read -> a STOP (type 6) brake is sent.
-    res = fc.move('move_forward', duration=3.0, gain=50.0, abort_fn=lambda: True)
+    res = fc.move('move_forward', duration=3.0, gain=50.0, abort_fn=lambda: bool(fc.master.mav.sent))
     assert res.code == ABORTED
     stops = [s for s in fc.master.mav.sent
              if s[0] == 'cmd' and s[1] == sp.CMD_SROT_MOVE and s[2][0] == sp.MOVE_STOP]
@@ -293,7 +296,7 @@ def test_arm_rejected_surfaces_prearm_statustext():
 def test_arm_abort_disarms_and_returns_aborted_once_the_board_says_so():
     fc = _fc()
     fc.master.reply_armed = False
-    ok, reason = fc.arm(timeout=1.0, abort=lambda: True)
+    ok, reason = fc.arm(timeout=1.0, abort=lambda: any(s[0] == 'cmd' and s[1] == _ARM_CMD for s in fc.master.mav.sent))
     assert not ok and reason == 'ABORTED'
     disarms = [s for s in fc.master.mav.sent
                if s[0] == 'cmd' and s[1] == _ARM_CMD and s[2][0] == 0.0]
@@ -304,7 +307,8 @@ def test_an_aborted_arm_with_a_silent_board_is_not_called_disarmed(monkeypatch):
     """Issue #70: 'not is_armed()' was read as a confirmed disarm, and with no
     heartbeat it always was."""
     monkeypatch.setattr(SrotFC, '_CONFIRM_DISARM_S', 0.3)
-    ok, reason = _fc().arm(timeout=1.0, abort=lambda: True)
+    fc = _fc()
+    ok, reason = fc.arm(timeout=1.0, abort=lambda: any(s[0] == 'cmd' and s[1] == _ARM_CMD for s in fc.master.mav.sent))
     assert not ok and reason == 'ABORTED_DISARM_UNCONFIRMED'
 
 
@@ -448,7 +452,7 @@ def test_get_attitude_none_without_attitude_msg():
 def test_get_mode_and_battery():
     fc = _fc()
     fc.master.messages['HEARTBEAT'] = SimpleNamespace(
-        base_mode=0, custom_mode=sp.MODE_STABILIZE, _timestamp=time.time())
+        base_mode=0, custom_mode=sp.MODE_STABILIZE, _timestamp=time.time(), _mono=time.monotonic())
     fc.master.messages['BATTERY_STATUS'] = SimpleNamespace(voltages=[15200])
     assert fc.get_mode() == 'STABILIZE'
     assert fc.get_battery()['voltage'] == pytest.approx(15.2)
@@ -519,7 +523,7 @@ def test_srot_payload_fire_is_a_bounded_pulse_on_the_board_channel():
     from mongla_control.fc.srot_payload import SrotPayload
     fc = _fc()
     fc.master.messages['HEARTBEAT'] = SimpleNamespace(
-        base_mode=0, custom_mode=sp.MODE_MANUAL, _timestamp=time.time())
+        base_mode=0, custom_mode=sp.MODE_MANUAL, _timestamp=time.time(), _mono=time.monotonic())
     pay = SrotPayload(fc)
     # Seed the role cache: this test is about the WIRE pulse, not the role read
     # (which has its own tests above). Going through get_param here would just buy
@@ -532,14 +536,14 @@ def test_srot_payload_fire_is_a_bounded_pulse_on_the_board_channel():
     assert [(p[0], p[1]) for _, _, p in servo_cmds] == [
         (9.0, float(sp.PCA_SWITCH_ON_US)), (9.0, float(sp.PCA_SWITCH_OFF_US))]
     # This fake board never sends COMMAND_ACK -> the outcome is UNKNOWN, not FIRED.
-    assert res.code == FIRE_NO_ACK and not res.ok
+    assert res.code == FIRE_OFF_UNCONFIRMED and not res.ok
 
 
 def test_fire_rejects_a_channel_outside_the_boards_range():
     from mongla_control.fc.srot_payload import SrotPayload
     fc = _fc()
     fc.master.messages['HEARTBEAT'] = SimpleNamespace(
-        base_mode=0, custom_mode=sp.MODE_MANUAL, _timestamp=time.time())
+        base_mode=0, custom_mode=sp.MODE_MANUAL, _timestamp=time.time(), _mono=time.monotonic())
     pay = SrotPayload(fc)
     for bad in (0, -1, sp.PCA9685_NUM_CH + 1):
         res = pay.fire(bad)
@@ -551,7 +555,7 @@ def test_srot_payload_is_ready_tracks_link():
     from mongla_control.fc.srot_payload import SrotPayload
     fc = _fc()
     fc.master.messages['HEARTBEAT'] = SimpleNamespace(
-        base_mode=0, custom_mode=0, autopilot=0, _timestamp=time.time())
+        base_mode=0, custom_mode=0, autopilot=0, _timestamp=time.time(), _mono=time.monotonic())
     assert SrotPayload(fc).is_ready is True        # link alive -> payload ready
 
 
@@ -561,11 +565,11 @@ def test_heartbeat_from_gcs_is_ignored_for_mode_and_armed():
     # GCS HB overwrites the cache -> mode/armed must still reflect the vehicle.
     fc = _fc()
     fc.master.messages['HEARTBEAT'] = SimpleNamespace(
-        base_mode=_ARMED, custom_mode=sp.MODE_AUTO, autopilot=0, _timestamp=time.time())
+        base_mode=_ARMED, custom_mode=sp.MODE_AUTO, autopilot=0, _timestamp=time.time(), _mono=time.monotonic())
     assert fc.get_mode() == 'AUTO' and fc.is_armed() is True
     fc.master.messages['HEARTBEAT'] = SimpleNamespace(   # a GCS on the link
         base_mode=0, custom_mode=sp.MODE_MANUAL,
-        autopilot=mavutil.mavlink.MAV_AUTOPILOT_INVALID, _timestamp=time.time())
+        autopilot=mavutil.mavlink.MAV_AUTOPILOT_INVALID, _timestamp=time.time(), _mono=time.monotonic())
     assert fc.get_mode() == 'AUTO' and fc.is_armed() is True   # vehicle state held
 
 
@@ -591,7 +595,7 @@ def test_abort_sends_a_bare_stop_and_the_board_brakes():
     fc = _fc()
     fc.master.auto_ack = None                     # never terminates -> abort path
     res = fc.move('move_forward', duration=3.0, gain=50.0,
-                  abort_fn=lambda: True)
+                  abort_fn=lambda: bool(fc.master.mav.sent))
     assert res.code == ABORTED
     sent = _moves(fc)
     assert sent[0][0] == sp.MOVE_FORWARD          # the leg
@@ -608,7 +612,7 @@ def test_no_verb_emits_a_reverse_brake_leg():
             ('move_forward', {'duration': 2.0, 'gain': 40.0}, sp.MOVE_BACK)):
         fc = _fc()
         fc.master.auto_ack = None
-        fc.move(verb, abort_fn=lambda: True, **kw)
+        fc.move(verb, abort_fn=lambda: bool(fc.master.mav.sent), **kw)
         types = [m[0] for m in _moves(fc)]
         assert types[-1] == sp.MOVE_STOP
         assert opposite not in types
@@ -890,52 +894,9 @@ def test_sys_status_extended_health_is_not_readable_on_this_pymavlink():
 
 
 def test_behaviour_rev_required_still_matches_what_we_assume():
-    """FW_BEHAVIOUR_REV tracks the board; FW_BEHAVIOUR_REV_REQUIRED is what THIS code
-    needs, and the gap between them is deliberate.
-
-    Every rev so far has been ADDITIVE for this host: rev 3 made WTEMP/SCALED_PRESSURE2
-    absentable (we already treat absence as absence), rev 4 made yaw absolute (we read
-    whatever the board reports), rev 5 added the baro jitter gate and a BARO_P2P value we
-    simply display, rev 6 fixed MOTOR_DETECT (which this host never runs), rev 7 added a
-    success statustext to PREFLIGHT_STORAGE, rev 8 SUPPRESSED DEPTH_ERR/DEPTH_OUT while
-    the loop is not running (we moved check_depth_loop_settled onto DEPTH_CMD for it,
-    which is a host change but not a REQUIREMENT change -- a rev-2 board still streams
-    DEPTH_CMD), rev 9 published YAW_REF (new capability, nothing breaks without it). None of them
-    break a rev-2 board, so the requirement stays at 2 -- raising it would strand a
-    working vehicle for no safety gain.
-
-    Rev 7 is the one to be careful about, and the care belongs HERE rather than in the
-    requirement: it also shipped FRAME_REVERSE, which inverts every axis. That is a PARAM
-    (default 0, set to 1 on our hull), not a revision property -- so raising the floor
-    would neither catch a rev-7 board with it left at 0 nor help a board that has it set.
-    A rev compare cannot express "check a stored value"; a param read can.
-
-    The two numbers are asserted separately on purpose: bumping the tracker is routine
-    bookkeeping, raising the requirement is a decision to refuse hardware.
-
-    *** the "every rev is additive" claim above expired at rev 10. ***  It held for
-    3..9 and the reasoning is kept because it is still the right test to apply. Two
-    later revisions fail it:
-
-      rev 10  YAW SENSE WAS INVERTED AND IS NOW CORRECT. An improper axis transform
-              left the frame left-handed, so on a rev <= 9 board turning right makes
-              yaw DECREASE -- measured in water 2026-08-07. MANUAL is unaffected
-              (open loop); STABILIZE and DEPTH_HOLD span the hull. Any absolute
-              heading, and any host loop that closes on yaw, has the wrong sign.
-      rev 13  SROT_MOVE REQUIRES ARMED. Below it, a move sent while disarmed runs its
-              whole profile with the thrusters silent and answers ACCEPTED at 100 %.
-              The firmware's own note names mongla_ws as the consumer that would
-              advance an entire mission on a dead hull.
-
-    So the requirement is RAISED TO 10, and rev 10 is the reason on its own. This host
-    is about to close a vision loop on yaw through STABILIZE; on a rev <= 9 board that
-    loop diverges instead of converging, and it does so silently because roll and pitch
-    read correctly. That is the "refuse hardware" case this docstring reserves the
-    decision for -- not stranding a working vehicle, but declining one whose heading
-    sign is wrong. Rev 13 alone would not justify it (an over-eager ACK is caught by
-    our own arm check); rev 10 does."""
-    assert sp.FW_BEHAVIOUR_REV == 14
-    assert sp.FW_BEHAVIOUR_REV_REQUIRED == 10
+    """The paired host requires rev15 motion/results and output-fault behavior."""
+    assert sp.FW_BEHAVIOUR_REV == 15
+    assert sp.FW_BEHAVIOUR_REV_REQUIRED == 15
 
 
 def test_a_dead_link_ages_out_instead_of_being_restamped_forever():
@@ -1156,9 +1117,10 @@ class _RoleFC:
     def set_servo(self, ch, us):
         self.servo_calls.append((ch, us))
 
-    def set_servo_acked(self, ch, us, timeout):
+    def set_servo_acked(self, ch, us, timeout, **kw):
         self.servo_calls.append((ch, us))
-        return self._ack(us) if callable(self._ack) else self._ack
+        return (self._ack(us) if callable(self._ack) else
+                (sp.ACK_ACCEPTED if us == sp.PCA_SWITCH_OFF_US else self._ack))
 
     def link_alive(self):
         return True
@@ -1206,12 +1168,11 @@ def test_an_unreadable_role_fails_closed():
     assert res.code == FIRE_NOT_READY and pl._fc.servo_calls == []
 
 
-def test_the_role_is_cached_so_fire_does_not_pay_a_param_roundtrip():
-    """One read per channel, not one per fire: fire() is called at the moment a
-    mission is glued to a target, and a 2 s param read there is not affordable."""
+def test_each_fire_refreshes_the_board_role_before_actuation():
+    """Display cache must never authorize another activation after reconfiguration."""
     pl = _payload({9: sp.PCA_ROLE_SWITCH})
     pl.fire(9); pl.fire(9)
-    assert pl._fc.param_reads == 1, 'role re-read on every fire'
+    assert pl._fc.param_reads == 2, 'each activation needs current role evidence'
 
 
 # ---- the ACK is the only feedback the wire offers ------------------------- #
@@ -1519,7 +1480,7 @@ def _fc_in_mode(mode_name, log):
     """A SrotFC whose cached vehicle HEARTBEAT reports `mode_name`."""
     fc = SrotFC(_FakeMaster(), log)
     custom = sp.MODE_INTS[mode_name]
-    fc._vehicle_hb = lambda: SimpleNamespace(custom_mode=custom, _timestamp=time.time())
+    fc._vehicle_hb = lambda: SimpleNamespace(custom_mode=custom, _timestamp=time.time(), _mono=time.monotonic())
     return fc
 
 
@@ -1658,14 +1619,14 @@ def test_a_DISARMED_board_has_a_known_zero_demand():
     unable to fire on deck at all."""
     fc = _fc()
     fc.master.messages['HEARTBEAT'] = SimpleNamespace(
-        base_mode=0, custom_mode=sp.MODE_STABILIZE, _timestamp=time.time())
+        base_mode=0, custom_mode=sp.MODE_STABILIZE, _timestamp=time.time(), _mono=time.monotonic())
     assert fc.demand() == (0.0, 0.0)
 
 
 def test_an_ARMED_board_with_no_stream_is_still_unknown():
     fc = _fc()
     fc.master.messages['HEARTBEAT'] = SimpleNamespace(
-        base_mode=_ARMED, custom_mode=sp.MODE_AUTO, _timestamp=time.time())
+        base_mode=_ARMED, custom_mode=sp.MODE_AUTO, _timestamp=time.time(), _mono=time.monotonic())
     assert fc.demand() is None
 
 
@@ -1733,7 +1694,7 @@ def test_a_non_finite_echo_is_not_a_demand():
 def test_disarmed_still_wins_over_the_echo():
     fc = _fc()
     fc.master.messages['HEARTBEAT'] = SimpleNamespace(
-        base_mode=0, custom_mode=sp.MODE_STABILIZE, _timestamp=time.time())
+        base_mode=0, custom_mode=sp.MODE_STABILIZE, _timestamp=time.time(), _mono=time.monotonic())
     _echo(fc, 0.5, 0.5)
     assert fc.demand() == (0.0, 0.0)
 

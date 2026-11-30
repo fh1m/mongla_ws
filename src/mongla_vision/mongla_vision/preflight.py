@@ -51,7 +51,7 @@ _PREFLIGHT_CACHE: dict = {}
 
 
 # Enough messages to prove the producer is running rather than having emitted
-# one startup frame. An empty Detection2DArray counts: "the detector is
+# one startup frame. An observed empty DetectionFrame counts: "the detector is
 # alive and looking" is the question here, not "it can see the target" --
 # that is what `require_detection` asks.
 _MIN_DET_MSGS = 5

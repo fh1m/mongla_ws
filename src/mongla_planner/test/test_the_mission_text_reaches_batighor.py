@@ -113,7 +113,7 @@ def test_the_runner_wires_the_hook_for_every_mission(monkeypatch):
     monkeypatch.setattr(runner, 'discover', lambda: {'probe': probe})
     monkeypatch.setattr(runner, 'MonglaClient', _Client)
     monkeypatch.setattr(runner, 'MonglaMission', _Mongla)
-    monkeypatch.setattr(runner, '_safe_shutdown', lambda m: None)
+    monkeypatch.setattr(runner, '_safe_shutdown', lambda m: True)
     from mongla_planner import preflight
     monkeypatch.setattr(preflight, 'run', lambda *a, **k: None)
     with pytest.raises(SystemExit) as e:

@@ -25,7 +25,8 @@ def _fake(head=30.0, fused=None, offset=None):
 
 def test_a_good_fuse_sets_the_offset():
     fake = _fake(head=30.0, fused=Fused(True, yaw_deg=0.0, support=10,
-                                        spread_deg=1.0, rule=RULE_VIEWPOINT))
+                                        spread_deg=1.0, rule=RULE_VIEWPOINT,
+                                        capture_stamp=(1000, 0), vehicle_yaw_deg=30.0))
     got = MonglaMission.anchor_heading(fake, bearing_deg=0.0)
     assert got.ok
     assert got.absolute_deg == pytest.approx(180.0)

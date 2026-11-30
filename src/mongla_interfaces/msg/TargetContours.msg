@@ -26,6 +26,9 @@
 # only says where they are.
 
 std_msgs/Header header      # stamp = the CAPTURE instant of the frame
+string producer_id         # originating detector process UUID
+uint64 generation          # originating model/class configuration generation
+string model_identity      # model selection used for this observation
 
 string camera               # e.g. 'forward'
 

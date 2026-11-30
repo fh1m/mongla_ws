@@ -66,12 +66,15 @@ class ChoiceMixin:
         if arr is None or not arr.detections:
             return None
         d = arr.detections[0]
-        if not d.results:
+        if not _valid_detection(d):
             return None
         if class_name and d.id != class_name:
             return None
         score = _hypothesis_score(d)
         if score <= 0.0:
+            return None
+        age = time.monotonic() - stamp
+        if not stamp or not math.isfinite(age) or age < 0.0:
             return None
         b = d.bbox
         cx, cy = b.center.position.x, b.center.position.y
@@ -83,11 +86,19 @@ class ChoiceMixin:
             ex=max(-1.5, min(1.5, ex)), ey=max(-1.5, min(1.5, ey)),
             h_frac=float(b.size_y) / max(image_height, 1.0),
             w_frac=float(b.size_x) / max(image_width, 1.0),
-            age_s=max(0.0, time.monotonic() - stamp) if stamp else 0.0,
+            age_s=age,
             class_id=d.id or _hypothesis_class_id(d), score=score,
             track_id=-1, coasted=True, source='ladder')
 
-    def bbox_error(self, class_name: str = '', *,
+    def bbox_error(self, class_name: str = '', **kwargs) -> Optional[Sample]:
+        # Selection and coast bookkeeping form one cache read. A model reset
+        # must not clear history halfway through selection and then have an
+        # old in-flight reader put that history back. All work here is bounded
+        # in-memory geometry; no transport or wait runs while holding the lock.
+        with self._lock:
+            return self._bbox_error(class_name, **kwargs)
+
+    def _bbox_error(self, class_name: str = '', *,
                    near: Optional[Tuple[float, float]] = None,
                    gate_norm: float = 0.0,
                    min_score: float = 0.0,
@@ -141,6 +152,8 @@ class ChoiceMixin:
         best_detection: Optional[Detection2D] = None
         best_metric:    Optional[float] = None
         for det in detections_array.detections:
+            if not _valid_detection(det):
+                continue
             if class_name and not _hypothesis_matches(det, class_name):
                 continue
             if min_score > 0.0 and _hypothesis_score(det) < min_score:
@@ -282,6 +295,8 @@ class ChoiceMixin:
         half_w, half_h = image_width * 0.5, image_height * 0.5
         best_id, best_dist = -1, self._MATCH_GATE_NORM
         for det in tracks_array.detections:
+            if not _valid_detection(det):
+                continue
             if _track_is_predicted(det):
                 continue                      # match against real boxes only
             tid = _track_id_of(det)
@@ -311,10 +326,12 @@ class ChoiceMixin:
             return None                        # never had a real sighting -> don't invent one
         last_t, last_score = last
         age = time.monotonic() - last_t
-        if age > coast_s:
+        if not math.isfinite(age) or age < 0.0 or age > coast_s:
             return None                        # coast window elapsed -> loss
 
         for det in tracks_array.detections:
+            if not _valid_detection(det, predicted=True):
+                continue
             if _track_id_of(det) != locked_id or not _track_is_predicted(det):
                 continue
             if class_name and not _hypothesis_matches(det, class_name) \
@@ -366,6 +383,19 @@ def _hypothesis_score(det: Detection2D) -> float:
 
 def _hypothesis_matches(det: Detection2D, class_name: str) -> bool:
     return _hypothesis_class_id(det).strip().lower() == class_name.strip().lower()
+
+
+def _valid_detection(det: Detection2D, *, predicted: bool = False) -> bool:
+    """Unknown geometry/score cannot become a finite clamped control demand."""
+    try:
+        x, y = _bbox_center(det.bbox)
+        width, height = float(det.bbox.size_x), float(det.bbox.size_y)
+        score = _hypothesis_score(det)
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return False
+    return (all(math.isfinite(v) for v in (x, y, width, height, score))
+            and width > 0.0 and height > 0.0
+            and (score >= 0.0 if predicted else score > 0.0))
 
 
 def _track_id_of(det: Detection2D) -> int:

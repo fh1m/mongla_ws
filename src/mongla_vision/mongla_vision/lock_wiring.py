@@ -11,7 +11,8 @@ from geometry_msgs.msg import PointStamped, Vector3Stamped
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import CameraInfo, Image, Range
 from std_msgs.msg import String
-from vision_msgs.msg import Detection2DArray
+from mongla_interfaces.msg import DetectionFrame
+from mongla_vision.detection.stream import StreamGate
 try:                                   # noqa: SIM105
     from mongla_interfaces.msg import TargetCorrespondences
 except ImportError:                    # message not built in this workspace
@@ -44,6 +45,8 @@ class LockWiringMixin:
         self._zero = float(self.get_parameter('zero_authority_s').value)
 
         self._lock = threading.Lock()
+        self._stream = StreamGate()
+        self._stream_source = None
         self._gray = None
         # A decoded BGR frame handed over by reference (`submit_frame`), not
         # yet turned grey. Converted on the ladder's own thread, once per
@@ -57,10 +60,9 @@ class LockWiringMixin:
         self._stamp_warned = False
         self._pose_was_ok = None
         self._pose_pub_t = 0.0
-        # 6-DoF: needs K at the BACKEND's resolution (the frame H is fitted in)
-        # and the target's true width. Both absent by default -- no width means
-        # no metric answer, and guessing one would make every range wrong by a
-        # constant nobody could see.
+        # Intrinsics at the backend resolution support bearing/visibility
+        # diagnostics. Snapshot references do not supply a Euclidean target
+        # plane, even when the nominal target width is known.
         self._K = None
         self._K_grid = None    # (w, h) of the grid K is scaled to (`_on_info`)
         # The width comes from the per-class table and nowhere else, so it
@@ -83,7 +85,7 @@ class LockWiringMixin:
             else:
                 self.get_logger().warn(
                     f'[LOCK ] no committed width for {self._cls!r} -- '
-                    f'no 6-DoF pose is published while it is the target. Fix on the deck without a '
+                    f'width-based range is unavailable. Fix on the deck without a '
                     f'rebuild: put the width in ~/mongla/deck/target_geometry.yaml '
                     f'(or set MONGLA_TARGET_GEOMETRY).')
 
@@ -114,9 +116,9 @@ class LockWiringMixin:
         self._pub_min_dt = 0.0
         self._last_pub_t = 0.0
         self._last_pub_rung = None
-        # Evidence, not a pose: `pnp_node` subscribes to this and publishes
-        # `{ns}/target_pose`. Solving here as well would put two publishers on
-        # one claim, which is the defect this split exists to remove.
+        # Current references publish image evidence and an explicit metric
+        # refusal. PnP needs measured object coordinates; snapshot pixel
+        # scaling is not a calibrated target plane.
         self._pub_corr = (
             self.create_publisher(TargetCorrespondences,
                                   f'{ns}/correspondences', _qos.DETECTIONS)
@@ -124,8 +126,12 @@ class LockWiringMixin:
         if TargetCorrespondences is None:
             self.get_logger().warn(
                 '[LOCK ] mongla_interfaces/TargetCorrespondences not built -- '
-                'no 6-DoF pose will be published (the ladder is unaffected). '
-                'Rebuild mongla_interfaces to enable it.')
+                'pose refusals are unavailable (the ladder is unaffected). '
+                'Rebuild mongla_interfaces.')
+        else:
+            self.get_logger().info(
+                '[LOCK ] snapshot references are tracking-only; metric pose '
+                'requires measured Euclidean feature coordinates.')
         # Composed: Frames by reference, no topics (`direct_feed`).
         # Measured on the vehicle, 2026-10-03: composing this ladder into the
         # detector's process took both detectors from 71 Hz to 21.6 Hz
@@ -162,6 +168,7 @@ class LockWiringMixin:
         self._det_conf = 0.0
         self._det_cls = ''
         self._det_t = 0.0
+        self._follow_seed = None   # (target generation, capture stamp), used once
         # HELD (see `_on_det`): a weak box where the lock already is, and the
         # centre of the last published lock it was judged against.
         self._held_box, self._held_conf, self._held_t = None, 0.0, 0.0
@@ -293,7 +300,7 @@ class LockWiringMixin:
         # forced to.
         self._decomp_pub = self.create_publisher(
             Vector3Stamped, f'{ns}/anchor_decomposition', 10)
-        self._pub = self.create_publisher(Detection2DArray, f'{ns}/lock',
+        self._pub = self.create_publisher(DetectionFrame, f'{ns}/lock',
                                           _qos.DETECTIONS)
         # Shared profiles, never a hand-rolled QoS: a RELIABLE/BEST_EFFORT
         # mismatch is answered by rclpy with one WARN and then silence --
@@ -303,7 +310,7 @@ class LockWiringMixin:
         # association floor. The acting bar is applied HERE (`act_conf`), and
         # the boxes under it can only HOLD a target the bar acquired. With no
         # association floor set, the two topics carry the same boxes.
-        self.create_subscription(Detection2DArray, f'{ns}/candidates',
+        self.create_subscription(DetectionFrame, f'{ns}/candidates',
                                  self._on_det, _qos.DETECTIONS)
         if not self._direct:
             self.create_subscription(Image, f'{ns}/image_raw',

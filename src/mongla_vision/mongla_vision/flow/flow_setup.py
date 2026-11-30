@@ -441,8 +441,8 @@ class FlowSetupMixin:
             self._depth_hist.append((t, self._depth_m))
         # NaN means the board has no heading now, so neither does this node:
         # holding the last one rotated the distance by a heading nobody had.
-        self._yaw_deg = None if np.isnan(msg.yaw_deg) else float(msg.yaw_deg)
-        self._yaw_t = time.monotonic()
+        self._yaw_deg = float(msg.yaw_deg) if math.isfinite(msg.yaw_deg) else None
+        self._yaw_t = t  # measurement time in this host's monotonic domain
 
     def _on_control(self, msg: String) -> None:
         cmd = str(msg.data or '').strip().lower()
@@ -459,12 +459,18 @@ class FlowSetupMixin:
                     '[FLOW ] distance started with no heading: it is measured '
                     'along the BODY axis, so a turn during it is not removed')
             self._acc.start(math.radians(yaw), lateral)
+            self._distance_incomplete = False
+            self._distance_intervals = 0
             self._reset_lk()
             self.get_logger().info(
                 f'[FLOW ] ACTIVE axis_yaw={yaw:.1f} '
                 f'{"lateral" if lateral else "axial"}')
         elif cmd == 'stop':
             d = self._acc.stop()
+            if getattr(self, '_distance_intervals', 0) == 0:
+                self._distance_incomplete = True
+            if self._distance_incomplete:
+                d = math.nan
             self._publish_distance(d)
             self.get_logger().info(
                 f'[FLOW ] STOPPED total={d:+.3f}m  '

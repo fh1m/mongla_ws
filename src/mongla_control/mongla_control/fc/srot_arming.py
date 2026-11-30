@@ -59,22 +59,18 @@ class SrotArming:
         likely a dropped frame than a rev-1 board, and refusing to even talk to
         the vehicle on a comms hiccup is its own hazard.
 
-        At ARM it refuses. That asymmetry was decided when the floor was rev 2
-        and the cost of an old board was a `stop` that coasts. The floor is now
-        rev 10, because below it the board's yaw sense is INVERTED: every turn
-        goes the wrong way and any loop closed on yaw -- the vision verbs --
-        diverges, while roll and pitch read correctly so nothing looks wrong.
-        `read_behaviour_rev` has already asked three times over six seconds, so
-        "no answer" means firmware without REQUEST_MESSAGE (older than the floor)
-        or a link too poor to arm on. `allow_fw_behaviour_mismatch:=true` still
-        overrides, loudly. Reversed on the cloud audit's finding, 2026-11-07.
+        At ARM it refuses a missing or older revision. The paired repair needs
+        revision 15 for truthful DIVE terminal outcomes, correlated MOTOR_DETECT
+        and board output/power-fault corrections. Earlier yaw-sense and armed
+        admission corrections remain required too. The existing explicit
+        allow_fw_behaviour_mismatch override warns; it does not create evidence.
         """
         rev = self.read_behaviour_rev()
         need = sp.FW_BEHAVIOUR_REV_REQUIRED
         if rev is None:
             what = (f'could not read SROT_FW_BEHAVIOUR_REV from the board '
-                    f'(AUTOPILOT_VERSION unanswered). Host expects >= {need}; below '
-                    f'rev 10 the board turns every yaw backwards')
+                    f'(AUTOPILOT_VERSION unanswered). Host expects >= {need} for '
+                    f'the paired motion/result and output-fault contracts')
             if not for_arm:
                 self._log_warn(f'[SROT ] !! {what}. Connecting anyway; arm will refuse.')
                 return True, 'FW_BEHAVIOUR_REV_UNKNOWN'
@@ -90,10 +86,9 @@ class SrotArming:
                 self._behaviour_rev_logged = True
             return True, f'FW_BEHAVIOUR_REV={rev}'
         detail = (f'board reports SROT_FW_BEHAVIOUR_REV={rev}, host requires >= {need}. '
-                  f'Rev < 2 COASTS on MOVE_STOP and this host no longer carries the '
-                  f'reverse-leg brake, so stop/abort would not decelerate the hull. '
-                  f'Flash rev >= {need}, or set allow_fw_behaviour_mismatch:=true if '
-                  f'you accept an un-braked stop.')
+                  f'Older firmware lacks the paired motion/result and output-fault '
+                  f'corrections. Flash the reviewed firmware revision >= {need}; '
+                  f'allow_fw_behaviour_mismatch is an explicit override, not validation.')
         if self.allow_fw_behaviour_mismatch:
             self._log_warn(f'[SROT ] !! OVERRIDDEN: {detail}')
             return True, f'FW_BEHAVIOUR_REV_OVERRIDDEN={rev}'

@@ -15,7 +15,7 @@ import time
 import mongla_control.fc.srot_moves as srot_mod
 from mongla_control.fc import base
 import mongla_control.fc.srot_protocol as sp
-from test_srot_fc import _ack, _fc
+from test_srot_fc import _ack, _fc, _hb
 
 
 def _late_acks_after_stop(fc, delay=0.1):
@@ -26,6 +26,7 @@ def _late_acks_after_stop(fc, delay=0.1):
         fc.master.messages['COMMAND_ACK'] = _ack(sp.ACK_CANCELLED)
         time.sleep(0.08)
         fc.master.messages['COMMAND_ACK'] = _ack(sp.ACK_ACCEPTED)
+        fc.master.messages['HEARTBEAT'] = _hb(True)
     threading.Thread(target=run, daemon=True).start()
 
 
@@ -71,6 +72,7 @@ def test_the_NEXT_move_is_not_fooled_by_a_stop_s_accepted():
             fc.master.messages['COMMAND_ACK'] = _ack(sp.ACK_IN_PROGRESS, progress=p)
         time.sleep(0.1)
         fc.master.messages['COMMAND_ACK'] = _ack(sp.ACK_ACCEPTED)
+        fc.master.messages['HEARTBEAT'] = _hb(True)
     threading.Thread(target=real_turn, daemon=True).start()
     t0 = time.monotonic()
     res = fc.move('yaw_right', target=90.0)

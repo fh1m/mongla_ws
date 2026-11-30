@@ -20,9 +20,9 @@ centre** (``0`` = centre, ``+`` = right/below, ``-`` = left/above).
 centring axis: image-Y drives SURGE. Depth is never a vision axis -- the
 board holds depth itself; reach the depth with ``set_depth`` first.
 
-Neither verb ever raises on a miss. The server always returns
-``success=True``; the align/move outcome rides in ``Move.Result.final_value``
-as an integer code. The DSL turns that into a :class:`VisionResult` and,
+Neither verb raises on an ordinary target miss. Completed vision-loop outcomes
+ride in ``Move.Result.final_value`` as an integer code; cancellation and setup
+failures can return ``success=False``. The DSL turns outcomes into a :class:`VisionResult` and,
 on a real target loss, runs the mission-authored ``fallback`` search
 function for one cycle before re-entering the vision loop -- all inside
 the original ``duration`` budget.
@@ -64,7 +64,9 @@ if TYPE_CHECKING:
 def _shot_left(fired) -> bool:
     """Did any round leave? `fired` is the server's ` fired=` outcome string.
 
-    FIRED left; RAISED is unknown, so it counts as left; `pending` is a shot
+    FIRED accepted ON; NO_ACK may have actuated without its ON acknowledgement;
+    OFF_UNCONFIRMED may have left its output on. RAISED is
+    unknown, so all count as spent; `pending` is a shot
     still in its pulse. Every refusal (DENIED, REJECTED_ARM, NOT_READY,
     DISABLED, BUSY, THRUSTER_FAULT) left nothing, and `none` never tried.
     """
@@ -72,7 +74,8 @@ def _shot_left(fired) -> bool:
         return False
     if fired == 'pending':
         return True
-    return any(tok.endswith((':FIRED', ':RAISED')) for tok in fired.split(','))
+    return any(tok.endswith((':FIRED', ':NO_ACK', ':OFF_UNCONFIRMED', ':RAISED'))
+               for tok in fired.split(','))
 
 
 @dataclass
@@ -181,7 +184,10 @@ class _VisionDSL:
         return target if target else self._dsl.target
 
     def _send(self, cmd: str, **fields):
-        return self._dsl._send(cmd, **fields)
+        # Preserve omission through Move.Goal.set_fields. Explicit zero remains
+        # an override; None lets the manager resolve its live/default value.
+        return self._dsl._send(cmd, **{name: value for name, value in fields.items()
+                                      if value is not None})
 
     # ================================================================== #
     #  align -- centre on lat / yaw (/ surge) at signed pixel offsets     #
@@ -205,8 +211,8 @@ class _VisionDSL:
               settle: Optional[float] = None,
               verify: bool = True,
               fire_pass: bool = False,
-              fire_max_tilt: float = 0.0,
-              standoff_max_tilt: float = 0.0,
+              fire_max_tilt: Optional[float] = None,
+              standoff_max_tilt: Optional[float] = None,
               tool: str = '',
               surge_sign: Optional[int] = None,
               fire_gap: Optional[float] = None,
@@ -361,25 +367,26 @@ class _VisionDSL:
                 offset_yaw=offsets.get('yaw', 0.0),
                 offset_depth=offsets.get('depth', 0.0),
                 err_px=float(err), duration=remaining, gain=float(gain),
-                gain_lat=float(lat_gain) if lat_gain is not None else 0.0,
-                gain_yaw=float(yaw_gain) if yaw_gain is not None else 0.0,
+                gain_lat=float(lat_gain) if lat_gain is not None else None,
+                gain_yaw=float(yaw_gain) if yaw_gain is not None else None,
                 brake_off=(not brake),
-                brake_gain=float(brake_gain) if brake_gain is not None else 0.0,
-                hold_s=float(hold) if hold is not None else 0.0,
+                brake_gain=float(brake_gain) if brake_gain is not None else None,
+                hold_s=float(hold) if hold is not None else None,
                 hold_through_loss=(fallback is None),
                 fire_channels=fire_csv,
-                fire_t=float(fire_t) if fire_t is not None else 0.0,
+                fire_t=float(fire_t) if fire_t is not None else None,
                 lock_target=bool(lock_on),
-                fwd_fill=float(fwd) if fwd is not None else 0.0,
+                fwd_fill=float(fwd) if fwd is not None else None,
                 mode=str(fwd_mode),
-                settle_px=float(settle) if settle is not None else 0.0,
+                settle_px=float(settle) if settle is not None else None,
                 verify_off=(not verify),
                 fire_pass_enabled=bool(fire_pass),
-                fire_max_tilt_deg=float(fire_max_tilt),
-                standoff_max_tilt_deg=float(standoff_max_tilt),
+                fire_max_tilt_deg=float(fire_max_tilt) if fire_max_tilt is not None else None,
+                standoff_max_tilt_deg=(float(standoff_max_tilt)
+                                       if standoff_max_tilt is not None else None),
                 tool=str(tool or ''),
-                surge_sign=float(surge_sign) if surge_sign is not None else 0.0,
-                fire_gap=float(fire_gap) if fire_gap is not None else 0.0)
+                surge_sign=float(surge_sign) if surge_sign is not None else None,
+                fire_gap=float(fire_gap) if fire_gap is not None else None)
 
         res = self._orchestrate('align', tgt, cam, duration, fallback, _one_shot)
         if evidence:                 # opt-in: one annotated frame of how it ended
@@ -434,9 +441,8 @@ class _VisionDSL:
         tgt = self._resolve_target(target, cam)                           # set model/classes
         self._dsl._activate_camera(cam)                                   # resume + settle
         maintain_on = maintain is not None
-        # fwd=None -> pass-through: wire a negative sentinel so it survives
-        # the manager's `0.0 == unset` rule (which would otherwise restore
-        # the 95% spec default). The control loop treats fwd_fill <= 0 as
+        # fwd=None -> pass-through: explicitly send the established negative
+        # sentinel. The control loop treats fwd_fill <= 0 as
         # "drive through until the target leaves the frame".
         fwd_fill = -1.0 if fwd is None else float(fwd)
 
@@ -447,11 +453,11 @@ class _VisionDSL:
                 fwd_fill=fwd_fill, mode=str(mode),
                 maintain_px=float(maintain) if maintain_on else 0.0,
                 maintain_on=maintain_on,
-                hold_s=float(hold) if hold is not None else 0.0,
+                hold_s=float(hold) if hold is not None else None,
                 err_px=float(err), duration=remaining, gain=float(gain),
-                gain_lat=float(lat_gain) if lat_gain is not None else 0.0,
+                gain_lat=float(lat_gain) if lat_gain is not None else None,
                 brake_off=(not brake),
-                brake_gain=float(brake_gain) if brake_gain is not None else 0.0,
+                brake_gain=float(brake_gain) if brake_gain is not None else None,
                 hold_through_loss=(fallback is None))
 
         return self._orchestrate('move', tgt, cam, duration, fallback,

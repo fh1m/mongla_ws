@@ -25,7 +25,7 @@ from mongla_control.motion_vision import (
 # --------------------------------------------------------------------------- #
 #  Fakes                                                                       #
 # --------------------------------------------------------------------------- #
-def _sample(ex=0.0, ey=0.0, w_frac=0.0, h_frac=0.0, age_s=0.0,
+def _sample(ex=0.0, ey=0.0, w_frac=0.1, h_frac=0.1, age_s=0.0,
             track_id=-1, coasted=False):
     return SimpleNamespace(ex=ex, ey=ey, w_frac=w_frac, h_frac=h_frac, age_s=age_s,
                            track_id=track_id, coasted=coasted)

@@ -4,7 +4,7 @@ The unit tests in test_vision_dsl.py stub `_pump_detections` -- so they cover
 the pure eval logic but NOT the thing the 2026-06 fix actually changed:
 subscribe -> spin the node -> cache updates from a real /detections frame.
 This test exercises that path for real with rclpy (no sim, no MAVLink): one
-node both publishes a Detection2DArray + CameraInfo and runs the MonglaMission
+node both publishes a DetectionFrame + CameraInfo and runs the MonglaMission
 subscriptions, and the pump is LIVE (not stubbed).
 
 If the eager-subscribe + active-pump regresses, `detected()` here goes back to
@@ -20,8 +20,10 @@ rclpy = pytest.importorskip("rclpy")
 from rclpy.qos import QoSProfile, QoSReliabilityPolicy        # noqa: E402
 from sensor_msgs.msg import CameraInfo                        # noqa: E402
 from vision_msgs.msg import (                                 # noqa: E402
-    Detection2D, Detection2DArray, ObjectHypothesisWithPose,
+    Detection2D, ObjectHypothesisWithPose,
 )
+
+from mongla_interfaces.msg import DetectionFrame
 
 import mongla_planner.mongla_dsl as dd                        # noqa: E402
 # Reuse the production message builders so the test message matches whatever
@@ -35,8 +37,9 @@ _QOS = QoSProfile(depth=10, reliability=QoSReliabilityPolicy.RELIABLE)
 
 
 def _make_array(frame_id, items):
-    """items: list of (class, cx, cy, w, h). Build a Detection2DArray."""
-    arr = Detection2DArray()
+    """items: list of (class, cx, cy, w, h). Build a DetectionFrame."""
+    arr = DetectionFrame(producer_id="live-fixture", generation=1,
+                         model_identity="fixture", observed=True)
     arr.header.frame_id = frame_id
     for cls, cx, cy, w, h in items:
         det = Detection2D()
@@ -72,6 +75,7 @@ def _publish_until(node, pub, msg, predicate, *, timeout=5.0):
     """Republish msg + spin until predicate() is True or timeout. Returns it."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
+        msg.header.stamp = node.get_clock().now().to_msg()
         pub.publish(msg)
         rclpy.spin_once(node, timeout_sec=0.05)
         if predicate():
@@ -82,7 +86,7 @@ def _publish_until(node, pub, msg, predicate, *, timeout=5.0):
 def test_detected_sees_live_published_frame(ros_node):
     # The node both publishes /detections and hosts the MonglaMission subs.
     pub = ros_node.create_publisher(
-        Detection2DArray, '/mongla/vision/forward/detections', _QOS)
+        DetectionFrame, '/mongla/vision/forward/detections', _QOS)
     client = SimpleNamespace(node=ros_node)
     mongla = dd.MonglaMission(client, _Log(), camera='forward')
 
@@ -97,7 +101,7 @@ def test_detected_sees_live_published_frame(ros_node):
 
 def test_where_uses_live_camera_info(ros_node):
     det_pub = ros_node.create_publisher(
-        Detection2DArray, '/mongla/vision/forward/detections', _QOS)
+        DetectionFrame, '/mongla/vision/forward/detections', _QOS)
     info_pub = ros_node.create_publisher(
         CameraInfo, '/mongla/vision/forward/camera_info', _QOS)
     client = SimpleNamespace(node=ros_node)
@@ -111,6 +115,7 @@ def test_where_uses_live_camera_info(ros_node):
 
     def _ready():
         info_pub.publish(info)
+        arr.header.stamp = ros_node.get_clock().now().to_msg()
         det_pub.publish(arr)
         rclpy.spin_once(ros_node, timeout_sec=0.05)
         return mongla.where('gate') == 'left'
@@ -127,13 +132,14 @@ def test_where_uses_live_camera_info(ros_node):
 
 def test_wait_for_returns_true_on_live_frame(ros_node):
     pub = ros_node.create_publisher(
-        Detection2DArray, '/mongla/vision/forward/detections', _QOS)
+        DetectionFrame, '/mongla/vision/forward/detections', _QOS)
     client = SimpleNamespace(node=ros_node)
     mongla = dd.MonglaMission(client, _Log(), camera='forward')
 
     arr = _make_array('forward', [('red_pipe', 300.0, 240.0, 50.0, 120.0)])
     # Publish a few frames so the topic is live, then wait_for must succeed.
     for _ in range(5):
+        arr.header.stamp = ros_node.get_clock().now().to_msg()
         pub.publish(arr)
         rclpy.spin_once(ros_node, timeout_sec=0.02)
     assert mongla.wait_for('red_pipe', timeout=3.0) is True

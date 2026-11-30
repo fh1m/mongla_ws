@@ -18,6 +18,7 @@ References (all under Mongla_others/srot-control-board/):
 
 from __future__ import annotations
 
+import math
 import re
 
 # ---------------------------------------------------------------------- #
@@ -602,7 +603,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 14
+FW_BEHAVIOUR_REV = 15
 
 # The minimum revision this host code assumes. Flashing older firmware than this
 # re-opens the coasting MOVE_STOP with no host brake left to cover it.
@@ -618,7 +619,10 @@ FW_BEHAVIOUR_REV = 14
 # on yaw -- which is exactly what the vision path does -- diverges on a rev <= 9 board.
 # That is worth refusing hardware for; the older reasoning below is kept because it is
 # still the right question to ask of every future rev.
-FW_BEHAVIOUR_REV_REQUIRED = 10
+# RAISED 10 -> 15 by the paired runtime repair. Earlier boards can report a
+# DIVE timeout as success and cannot provide correlated MOTOR_DETECT results;
+# revision 15 also carries the board output-disable and power-fault corrections.
+FW_BEHAVIOUR_REV_REQUIRED = 15
 
 # Where the board reports it: `AUTOPILOT_VERSION.middleware_sw_version`. The board has
 # no middleware, so that field was zero and free; request the message with
@@ -848,7 +852,9 @@ SAFETY_GATES = (
     # (fw arming.cpp:37). Measured 0 on this vehicle's board 2026-09-03: as
     # configured, a leak neither blocks arming nor surfaces the hull.
     ('LEAK_EN',       1.0, 'CRIT', 'leak failsafe AND the leak pre-arm refusal'),
-    # ESPNOW_EN gates the whole 2nd-board link: the THRUSTER pack voltage, the
+    # ESPNOW_EN is -1 OFF / 0 AUTO / +1 ON. AUTO depends on PM sources;
+    # espnow_requested resolves it instead of comparing it with this row's 1.
+    # It gates the whole 2nd-board link: the THRUSTER pack voltage, the
     # kill-switch state, the mixer's voltage linearisation and the low-thruster-
     # battery failsafe all go dark together (fw second_board/main.cpp:29-31).
     ('ESPNOW_EN',     1.0, 'CRIT', '2nd-board link: thruster volts, kill state, '
@@ -868,6 +874,28 @@ SAFETY_GATES = (
 )
 
 
+SAFETY_GATE_READ_PARAMS = tuple(row[0] for row in SAFETY_GATES) + ('PM1_SRC', 'PM2_SRC')
+
+
+def espnow_requested(values):
+    """Radio startup requested by configuration, not evidence of a live link."""
+    v = values.get('ESPNOW_EN')
+    if v is None or not math.isfinite(v):
+        return None, 'ESPNOW_EN unreadable or non-finite'
+    if v <= -0.5:
+        return False, 'forced OFF'
+    if v >= 0.5:
+        return True, 'forced ON (link health still requires telemetry)'
+    p1, p2 = values.get('PM1_SRC'), values.get('PM2_SRC')
+    if p1 is None or p2 is None or not all(math.isfinite(p) for p in (p1, p2)):
+        return None, 'AUTO unresolved: PM1_SRC/PM2_SRC unreadable'
+    # Match the firmware's C++ cast to integer, including fractional inputs.
+    p1, p2 = int(p1), int(p2)
+    requested = p1 == 2 or p2 in (1, 2)
+    return requested, ('AUTO requests radio from PM sources' if requested else
+                       'AUTO idle: no PM source requests radio')
+
+
 def safety_gate_findings(values):
     """[(severity, param, text)] for every gate that is OFF or UNREADABLE.
 
@@ -878,7 +906,11 @@ def safety_gate_findings(values):
     out = []
     for name, expected, sev, gates in SAFETY_GATES:
         v = values.get(name)
-        if v is None:
+        if name == 'ESPNOW_EN':
+            requested, why = espnow_requested(values)
+            if requested is not True:
+                out.append((sev, name, f'{why} -- {gates}'))
+        elif v is None or not math.isfinite(v):
             out.append((sev, name, f'UNREADABLE -- gates {gates}'))
         elif expected is None:                 # "must be set to something > 0"
             if v <= 0.0:

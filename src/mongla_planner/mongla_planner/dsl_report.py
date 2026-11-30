@@ -54,7 +54,7 @@ class ReportMixin:
         server.
         """
         import math as _math
-        info = self.__dict__.get('_vinfo', {}).get(camera)
+        info = self.__dict__.get('_det_models', {}).get(camera)
         evidence = {
             'target': str(target), 'camera': str(camera),
             'outcome': res.reason, 'saw_target': bool(res.saw_target),

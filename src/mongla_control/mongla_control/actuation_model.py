@@ -243,7 +243,17 @@ def min_fraction(*, axis: str = 'fwd', pilot: float = DEF_PILOT_EXPO,
 
 
 def dshot_signed(value: int) -> int:
-    """A console value -> signed magnitude in [-999, 999]. 48 and 1048 are 0."""
+    """Throttle code to signed magnitude; STOP=0 and both band floors are zero.
+
+    ESC commands 1..47 and invalid values are not throttle measurements.
+    """
+    value_f = float(value)
+    if (not math.isfinite(value_f) or not value_f.is_integer()
+            or not (value_f == 0 or 48 <= value_f <= 2047)):
+        raise ValueError('not a DShot stop/throttle code')
+    value = int(value_f)
+    if value == 0:
+        return 0
     if value >= DSHOT_NEUTRAL:
         return int(value - DSHOT_NEUTRAL)
     return int(-(value - DSHOT_REV_MIN))

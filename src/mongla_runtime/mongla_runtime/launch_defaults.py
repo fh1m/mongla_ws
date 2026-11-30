@@ -251,14 +251,18 @@ def node_actions() -> list:
     if not nodes:
         return []
     import tempfile
+    import atexit
     import yaml
     from launch.actions import LogInfo, SetEnvironmentVariable
     from launch_ros.actions import SetParametersFromFile
     from mongla_runtime.params_file import APPLIED_ENV
-    # The ROS form of the section. One file per user, rewritten by every
-    # launch, so launches do not pile up copies in /tmp (a RAM disk here).
-    ros_file = os.path.join(tempfile.gettempdir(), f'mongla-nodes-{os.getuid()}.yaml')
-    with open(ros_file, 'w') as f:
+    # One private file per launch invocation. Nodes and later respawns read
+    # this path, so another launch must never replace its contents. Retain it
+    # for the complete launch-process lifetime; normal exit removes it.
+    with tempfile.NamedTemporaryFile(mode='w', prefix=f'mongla-nodes-{os.getuid()}-',
+                                     suffix='.yaml', delete=False) as f:
+        ros_file = f.name
+        atexit.register(Path(ros_file).unlink, missing_ok=True)
         yaml.safe_dump({n: {'ros__parameters': p} for n, p in nodes.items()}, f)
     return [
         LogInfo(msg=f'[bringup] node parameters from {path}: {", ".join(sorted(nodes))}'),

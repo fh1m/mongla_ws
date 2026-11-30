@@ -35,6 +35,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 
 WS = os.path.expanduser('~/mongla_ws/src')
@@ -51,6 +52,7 @@ from mongla_control.bearing import (                         # noqa: E402
     BearingFilter, bearing_from_pixels)
 from mongla_control.fc import srot_protocol as sp            # noqa: E402
 from mongla_control.fc.port_guard import PortGuard           # noqa: E402
+from mongla_control.fc.srot_link import SrotStandaloneLink
 from mongla_control.fc.srot_fc import SrotFC                 # noqa: E402
 from mongla_vision.detection.factory import make_detector    # noqa: E402
 import os as _os, sys as _sys
@@ -126,7 +128,7 @@ def mix(fwd, lat, up, yaw, frame_reverse=False):
 
 
 state = {'mix': [0.0] * 8, 'esc_msgs': 0, 'braw': None, 'bfilt_resets': 0, 'frame': None, 'draw': (None, 0.0, 0.0), 'frame_reverse': False, 'hist': [],
-    'jpg': None, 'armed': False, 'mode': '?', 'want_arm': None,
+    'jpg': None, 'armed': False, 'mode': '?',
     'det': None, 'axes': (0.0, 0.0, 0.0, 0.0), 'rpm': [0] * 8,
     'bearing': None, 'loop_hz': 0.0, 'det_hz': 0.0, 'sent': 0, 'msg': '',
     'depth': float('nan'), 'yaw': float('nan'),
@@ -134,75 +136,148 @@ state = {'mix': [0.0] * 8, 'esc_msgs': 0, 'braw': None, 'bfilt_resets': 0, 'fram
 _stop = threading.Event()
 
 
-def worker():
-    guard = PortGuard(A.dev)
-    guard.acquire()
-    m = mavutil.mavlink_connection(A.dev, baud=115200,
-                                   source_system=sp.SOURCE_SYSID,
-                                   source_component=sp.SOURCE_COMPID)
-    m.wait_heartbeat(timeout=10)
-    fc = SrotFC(m, log=None)
+# This is an operator-presence deadline, not a physical controller tuning.
+PILOT_LEASE_S = 3.0
+FRAME_MAX_AGE_S = 0.5
 
-    # The 200 Hz demuxing reader, exactly as auv_manager_node runs it. Without
-    # it every NAMED_VALUE_FLOAT but the last of each 500 ms bundle is lost --
-    # pymavlink keeps ONE message per msgid and all 20 names share msgid 251.
-    def reader():
-        while not _stop.is_set():
-            while True:
-                msg = m.recv_match(blocking=False)
-                if msg is None:
-                    break
-                t = msg.get_type()
-                if t == 'NAMED_VALUE_FLOAT':
-                    fc.note_named_value(msg)
-                elif t == 'BATTERY_STATUS':
-                    fc.note_battery(msg)
-                elif t in ('ESC_TELEMETRY_1_TO_4', 'ESC_TELEMETRY_5_TO_8'):
-                    state['esc_msgs'] += 1
-                    base = 0 if t.endswith('1_TO_4') else 4
-                    rpm = list(state['rpm'])
-                    for i, v in enumerate(getattr(msg, 'rpm', [])[:4]):
-                        rpm[base + i] = int(v)
-                    state['rpm'] = rpm
-            time.sleep(0.005)
-    threading.Thread(target=reader, daemon=True).start()
 
-    det = make_detector(model_path=A.model, conf=A.conf,
-                        class_allowlist=[A.klass], device='cuda:0',
-                        iou=0.5, imgsz=640, half=True, max_det=20)
-    cap = cv2.VideoCapture(A.device, cv2.CAP_V4L2)
-    cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, W)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, H)
-    cap.set(cv2.CAP_PROP_FPS, 210)
-    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-    for _ in range(15):
-        cap.read()
+class BenchLease:
+    """One browser owns arming; every disarm/expiry revokes that exact request."""
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._owner = ''
+        self._until = 0.0
+        self._seq = 0
+        self._want = False
+        self._pending = (0, False)  # confirm disarmed before enabling the page
+        self._disarming = True
 
+    def _revoke(self):
+        self._seq += 1
+        self._want = False
+        self._owner = ''
+        self._disarming = True
+        self._pending = (self._seq, False)
+
+    def _expire(self):
+        if self._want and time.monotonic() >= self._until:
+            self._revoke()
+
+    def arm(self, owner):
+        with self._lock:
+            self._expire()
+            if not owner or self._disarming or (self._owner and self._owner != owner):
+                return False
+            if not self._want:
+                self._seq += 1
+                self._want = True
+                self._owner = owner
+                self._pending = (self._seq, True)
+            self._until = time.monotonic() + PILOT_LEASE_S
+            return True
+
+    def heartbeat(self, owner):
+        with self._lock:
+            self._expire()
+            if self._want and owner == self._owner:
+                self._until = time.monotonic() + PILOT_LEASE_S
+                return True
+            return False
+
+    def disarm(self):
+        with self._lock:
+            self._revoke()
+
+    def take(self):
+        with self._lock:
+            self._expire()
+            request, self._pending = self._pending, None
+            return request
+
+    def active(self, generation=None):
+        with self._lock:
+            self._expire()
+            return self._want and (generation is None or generation == self._seq)
+
+    def confirmed_disarmed(self, generation, ok):
+        with self._lock:
+            if generation == self._seq and not self._want:
+                self._disarming = not ok
+                if not ok:
+                    self._pending = (self._seq, False)
+
+    def send(self, generation, enabled, axes, send):
+        with self._lock:
+            self._expire()
+            if not enabled or not self._want or generation != self._seq:
+                axes = (0.0, 0.0, 0.0, 0.0)
+            send(*axes)
+            return axes
+
+
+_lease = BenchLease()
+
+
+def inference_worker(cap, det, done):
+    """A stalled camera or inference must not stall operator-loss disarming."""
+    try:
+        while not done.is_set() and not _stop.is_set():
+            ok, frame = cap.read()
+            if not ok:
+                done.wait(0.01)
+                continue
+            captured = time.monotonic()
+            dets = det.infer(frame)
+            state['observation'] = (captured, frame, dets)
+    except Exception as exc:
+        state['vision_error'] = str(exc)
+        _lease.disarm()
+
+
+def command_loop(fc, link):
     bfilt = BearingFilter()
+    last_capture = None
+    enabled, lease = False, None
     period = 1.0 / max(A.hz, 1.0)
     t_loop = time.perf_counter()
     hz_ema = 0.0
-    n_det = 0
     while not _stop.is_set():
         t0 = time.perf_counter()
-
-        want = state.pop('want_arm', None)
-        if want is True:
-            ok, why = fc.set_mode('STABILIZE')
-            ok, why = fc.arm(timeout=12.0)
-            state['msg'] = f'arm: {"OK" if ok else why}'
-        elif want is False:
-            fc.disarm(timeout=8.0)
-            state['msg'] = 'disarmed'
-        state['want_arm'] = None
-
-        ok, frame = cap.read()
-        if not ok:
-            time.sleep(0.01)
-            continue
-        dets = det.infer(frame)
-        n_det += 1
+        link.check()
+        if state.get('vision_error'):
+            raise RuntimeError('vision worker failed: ' + state['vision_error'])
+        request = _lease.take()
+        if request is not None:
+            lease, want = request
+            enabled = False
+            fc.manual(fwd=0.0, lat=0.0, up=0.0, yaw=0.0)
+            if want:
+                ok, why = fc.set_mode('STABILIZE')
+                # A disarm can arrive during the mode confirmation. It must
+                # remain queued and must prevent the following ARM dispatch.
+                if ok and _lease.active(lease) and not _stop.is_set():
+                    def aborted():
+                        try:
+                            link.check()
+                        except Exception:
+                            return True
+                        return _stop.is_set() or not _lease.active(lease)
+                    ok, why = fc.arm(timeout=12.0, abort=aborted)
+                else:
+                    ok, why = False, why if not ok else 'operator lease ended'
+                enabled = bool(ok and _lease.active(lease) and not _stop.is_set())
+                state['msg'] = f'arm: {"OK" if enabled else why}'
+                if not enabled:
+                    _lease.disarm()
+                    continue
+            else:
+                ok, why = fc.disarm(timeout=2.5)
+                _lease.confirmed_disarmed(lease, ok)
+                state['msg'] = 'disarmed (confirmed)' if ok else f'disarm unconfirmed: {why}'
+        # The independent inference worker only offers immutable snapshots.
+        snapshot = state.get('observation')
+        fresh = snapshot is not None and time.monotonic() - snapshot[0] <= FRAME_MAX_AGE_S
+        captured, frame, dets = snapshot if fresh else (None, None, ())
         target = max(dets, key=lambda d: d.area) if dets else None
 
         fwd = lat = up = yaw = 0.0
@@ -217,7 +292,11 @@ def worker():
         # Filter even when the target is gone -- passing None is what clears
         # the velocity state, and a filter that keeps extrapolating through a
         # dropout walks the bearing off the frame while looking confident.
-        b = bfilt.update(b_raw, time.perf_counter())
+        if captured != last_capture or not fresh:
+            b = bfilt.update(b_raw, time.perf_counter())
+            last_capture = captured
+        else:
+            b = state.get('bearing')
 
         # Steer on the FILTERED BEARING, not the raw pixel error. Two separate
         # reasons, and the second is the one that matters to the vehicle:
@@ -238,7 +317,10 @@ def worker():
         # ramps to zero between MANUAL_FRESH_MS (1000) and MANUAL_DECAY_MS
         # (1500), so a loop that only sends when it sees something would decay
         # mid-track and read as the vehicle giving up.
-        fc.manual(fwd=fwd, lat=lat, up=up, yaw=yaw)
+        # HTTP requests and expiry can revoke authority while inference or
+        # telemetry is being read. Never send that old demand afterward.
+        fwd, lat, up, yaw = _lease.send(
+            lease, enabled, (fwd, lat, up, yaw), fc.manual)
         state['sent'] += 1
         state['axes'] = (fwd, lat, up, yaw)
         state['mix'] = mix(fwd, lat, up, yaw, state['frame_reverse'])
@@ -268,6 +350,8 @@ def worker():
             except Exception:                                # noqa: BLE001
                 pass
         state['armed'], state['mode'] = bool(t.armed), t.mode or '?'
+        state['rpm'] = list(t.rpm[:8]) if t.rpm else [0] * 8
+        state['esc_msgs'] = int(bool(t.rpm))
         state['depth'], state['yaw'] = t.depth_m, t.yaw_deg
 
         # Drawing is not in this loop. Measured: with the 2x resize, overlay
@@ -287,15 +371,74 @@ def worker():
         state['loop_hz'] = hz_ema
         time.sleep(max(0.0, period - dt))
 
-    try:
-        fc.disarm(timeout=5.0)
-    except Exception:                                        # noqa: BLE001
-        pass
-    cap.release()
-    det.close()
-    m.close()
-    guard.release()
 
+
+def worker():
+    guard = PortGuard(A.dev)
+    m = cap = det = None
+    vision = None
+    done = threading.Event()
+    guard.acquire()
+    try:
+        m = mavutil.mavlink_connection(A.dev, baud=115200,
+                                      source_system=sp.SOURCE_SYSID,
+                                      source_component=sp.SOURCE_COMPID)
+        if m.wait_heartbeat(timeout=10) is None:
+            raise RuntimeError('no vehicle heartbeat')
+        fc = SrotFC(m, log=None)
+        with SrotStandaloneLink(fc) as link:
+            try:
+                initial = _lease.take()
+                ok, why = fc.disarm(timeout=2.5)
+                if not ok:
+                    raise RuntimeError(f'initial disarm unconfirmed: {why}')
+                _lease.confirmed_disarmed(initial[0], True)
+                det = make_detector(model_path=A.model, conf=A.conf,
+                                    class_allowlist=[A.klass], device='cuda:0',
+                                    iou=0.5, imgsz=640, half=True, max_det=20)
+                cap = cv2.VideoCapture(A.device, cv2.CAP_V4L2)
+                cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH, W)
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, H)
+                cap.set(cv2.CAP_PROP_FPS, 210)
+                cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+                vision = threading.Thread(target=inference_worker, args=(cap, det, done),
+                                          name='bench-inference', daemon=True)
+                vision.start()
+                command_loop(fc, link)
+            finally:
+                _lease.disarm()
+                try:
+                    fc.manual(fwd=0.0, lat=0.0, up=0.0, yaw=0.0)
+                finally:
+                    ok, why = fc.disarm(timeout=5.0)
+                    state['msg'] = 'disarmed (confirmed)' if ok else f'disarm unconfirmed: {why}'
+    except Exception as exc:
+        state['msg'] = f'bench stopped: {exc}'
+        print(state['msg'], file=sys.stderr)
+    finally:
+        done.set()
+        if vision is not None:
+            vision.join(timeout=2.0)
+        # Never close a model/camera concurrently with an in-flight read. A
+        # stuck native capture is reported; the independent FC owner is safe
+        # to close after its disarm attempt and receive-worker shutdown.
+        try:
+            if vision is None or not vision.is_alive():
+                try:
+                    if cap is not None:
+                        cap.release()
+                finally:
+                    if det is not None:
+                        det.close()
+            else:
+                print('vision worker did not stop; camera/model cleanup deferred', file=sys.stderr)
+        finally:
+            try:
+                if m is not None:
+                    m.close()
+            finally:
+                guard.release()
 
 def renderer():
     """Encode the operator view off the latest frame, at its own pace.
@@ -477,8 +620,8 @@ button.stop:hover{background:#3a171b}
         </div>
       </div>
       <div class=btns>
-        <button class=go onclick="fetch('/arm')">Arm &middot; stabilize</button>
-        <button class=stop onclick="fetch('/disarm')">Disarm</button>
+        <button class=go onclick="requestArm()">Arm &middot; stabilize</button>
+        <button class=stop onclick="fetch('/disarm', {method:'POST'})">Disarm</button>
       </div>
     </div>
   </div>
@@ -486,6 +629,16 @@ button.stop:hover{background:#3a171b}
 
 <script>
 const $=id=>document.getElementById(id);
+const pilot=Array.from(crypto.getRandomValues(new Uint8Array(16)),
+                       v=>v.toString(16).padStart(2,'0')).join('');
+async function requestArm(){
+  const r=await fetch('/arm?pilot='+encodeURIComponent(pilot), {method:'POST'});
+  if(!r.ok) alert(await r.text());
+}
+setInterval(()=>fetch('/heartbeat?pilot='+encodeURIComponent(pilot), {method:'POST'}).catch(()=>{}),500);
+// Best effort for a normal close; the server's lease covers crashes/network loss.
+window.addEventListener('pagehide',()=>navigator.sendBeacon('/disarm'));
+
 let S={armed:false,mode:'',cls:'',score:0,ex:0,bear:null,fwd:0,lat:0,up:0,yaw:0,
        hz:0,sent:0,rpm:[0,0,0,0,0,0,0,0],mix:[0,0,0,0,0,0,0,0],fr:false,
        hist:[],depth:0,yawdeg:0,msg:''};
@@ -708,7 +861,7 @@ function frame(){
   $('fnote').textContent='α-β 0.25/0.02 · gate 12° · '+S.resets+' snaps';
   $('escnote').textContent = S.esc_msgs>0
     ? (R.rpm.some(v=>Math.abs(v)>1) ? 'esc telemetry live'
-                                    : 'esc stream live \u00b7 0 rpm (no escs attached)')
+                                    : 'esc stream live \u00b7 0 rpm')
     : 'no esc telemetry';
   requestAnimationFrame(frame);
 }
@@ -720,20 +873,30 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _send(self, body, ctype='text/plain'):
-        self.send_response(200)
+    def _send(self, body, ctype='text/plain', status=200):
+        self.send_response(status)
         self.send_header('Content-Type', ctype)
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
-    def do_GET(self):
-        if self.path == '/arm':
-            state['want_arm'] = True
-            return self._send(b'arming')
-        if self.path == '/disarm':
-            state['want_arm'] = False
+    def do_POST(self):
+        request = urlsplit(self.path)
+        owner = parse_qs(request.query).get('pilot', [''])[0][:128]
+        if request.path == '/arm':
+            if _lease.arm(owner):
+                return self._send(b'arming')
+            return self._send(b'arm refused: disarm confirmation pending or another pilot owns the bench', status=409)
+        if request.path == '/heartbeat':
+            return self._send(b'pilot' if _lease.heartbeat(owner) else b'watching')
+        if request.path == '/disarm':
+            _lease.disarm()
             return self._send(b'disarming')
+        return self._send(b'unknown operation', status=404)
+
+    def do_GET(self):
+        if self.path in ('/arm', '/disarm', '/heartbeat'):
+            return self._send(b'use POST', status=405)
         if self.path == '/j':
             d = state['det']
             b = state['bearing']
@@ -776,12 +939,20 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
 
-threading.Thread(target=worker, daemon=True).start()
-threading.Thread(target=renderer, daemon=True).start()
-print(where(A.port) + f'   class={A.klass} gain={A.gain}%',
-      flush=True)
-try:
-    ThreadingHTTPServer(('0.0.0.0', A.port), Handler).serve_forever()
-except KeyboardInterrupt:
-    _stop.set()
-    time.sleep(0.7)
+if __name__ == '__main__':
+    control_thread = threading.Thread(target=worker, name='bench-control')
+    control_thread.start()
+    threading.Thread(target=renderer, daemon=True).start()
+    print(where(A.port) + f'   class={A.klass} gain={A.gain}%', flush=True)
+    server = ThreadingHTTPServer(('0.0.0.0', A.port), Handler)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        _lease.disarm()
+        _stop.set()
+        server.server_close()
+        control_thread.join(timeout=20.0)
+        if control_thread.is_alive():
+            print('control shutdown still pending; disarm is not confirmed', file=sys.stderr)

@@ -36,7 +36,7 @@ pool:
 #     detect_class: gate
 #     x_m: 6.0
 #     y_m: 0.0
-#     bearing_deg: 0
+#     bearing_deg: 180    # face toward the start; head-on passage heading is 0
 #     width_m: 1.5
 #     measured: true
 props: {}

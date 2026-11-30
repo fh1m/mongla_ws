@@ -13,6 +13,7 @@ arrives at 40 bytes rather than its declared 43, with `health_extended` cut to a
 single byte.
 """
 import struct
+import time
 import sys
 from pathlib import Path
 
@@ -30,6 +31,7 @@ class _Msg:
 
     def __init__(self, payload: bytes):
         # v2 header: magic, len, incompat, compat, seq, sysid, compid, msgid(3)
+        self._mono = time.monotonic()
         self._buf = bytes([0xFD, len(payload), 0, 0, 0, 1, 1, 1, 0, 0]) + payload
 
     def get_msgbuf(self):

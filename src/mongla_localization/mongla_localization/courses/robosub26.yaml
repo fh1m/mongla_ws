@@ -53,7 +53,8 @@ props:
     detect_class: gate
     measured: false
     note: "RoboSub 2026 gate. Bearing is the direction the gate FACE points,
-           i.e. the way a vehicle passes through it. Set it and the gate
+           the outward normal seen on approach, opposite the head-on passage
+           heading. Set it and the gate
            becomes this course's heading reference."
 
   slalom:

@@ -17,8 +17,9 @@ working unchanged.
 
 This runner owns the rclpy lifecycle: init, build the client + DSL,
 hand them to the mission's `run()`, then shutdown -- regardless of
-whether the mission succeeded, raised, or was Ctrl+C'd. Exit code is
-non-zero iff the mission raised, so wrappers / CI can detect a bad run.
+whether the mission succeeded, raised, or was Ctrl+C'd. A mission failure or
+an unconfirmed shutdown exits non-zero; only a confirmed disarm detaches the
+manager's mission watchdog.
 """
 
 import argparse
@@ -56,7 +57,7 @@ _AFTER_ABORT = """\
 \033[33m  ▸ Stand clear of the pool.\033[0m"""
 
 
-def _try_step(label: str, fn) -> bool:
+def _try_step(label: str, fn, *, require_success: bool = False) -> bool:
     """Run fn(); print a colored result line. Returns True on success.
 
     A verb that RETURNS a refusal is a failure too. `disarm()` hands back the
@@ -68,25 +69,26 @@ def _try_step(label: str, fn) -> bool:
     except Exception as exc:
         print(f'  {label:<24s} \033[33m[--]\033[0m  ({exc!r})', file=sys.stderr)
         return False
-    if res is not None and getattr(res, 'success', True) is False:
-        msg = getattr(res, 'message', '') or 'refused'
+    if (res is False or getattr(res, 'success', True) is False
+            or (require_success and getattr(res, 'success', None) is not True)):
+        msg = getattr(res, 'message', '') or 'no success confirmation'
         print(f'  {label:<24s} \033[31m[NO]\033[0m  ({msg})', file=sys.stderr)
         return False
     print(f'  {label:<24s} \033[32m[OK]\033[0m', file=sys.stderr)
     return True
 
 
-def _safe_shutdown(mongla) -> None:
-    """Best-effort stop + disarm. The uniform end-of-run safety
-    net -- called on BOTH the success and unhandled-exception paths so a mission
-    can never leave the runner ARMED. Each step is isolated (a failure on one
-    still attempts the next) and idempotent (safe if the mission already disarmed).
+def _safe_shutdown(mongla) -> bool:
+    """Attempt stop and disarm, returning whether disarm was confirmed.
+
+    Each step is isolated so a failed stop still attempts disarm. An absent or
+    refused disarm result must keep the manager's watchdog attached.
     """
     _try_step('stop thrusters',       lambda: mongla.stop())
-    _try_step('disarm',               lambda: mongla.disarm())
+    return _try_step('disarm', lambda: mongla.disarm(), require_success=True)
 
 
-def _abort_sequence(mongla, log, mission_name: str) -> None:
+def _abort_sequence(mongla, log, mission_name: str) -> bool:
     """Best-effort safety stop after KeyboardInterrupt.
 
     Order: cancel in-flight goal → stop → disarm.  Each step is isolated
@@ -102,11 +104,14 @@ def _abort_sequence(mongla, log, mission_name: str) -> None:
     # MonglaClient that holds the goal handle, so it was a silent no-op.)
     _try_step('cancel active goal', lambda: mongla.client.cancel_active())
 
-    _try_step('stop thrusters', lambda: mongla.stop())
-    _try_step('disarm',         lambda: mongla.disarm())
-
-    print(_AFTER_ABORT, file=sys.stderr)
+    disarmed = _safe_shutdown(mongla)
+    if disarmed:
+        print(_AFTER_ABORT, file=sys.stderr)
+    else:
+        print('WARNING: Disarm is not confirmed. The manager watchdog remains '
+              'attached for recovery; watch the vehicle.', file=sys.stderr)
     log.warn(f'mission "{mission_name}" aborted by user')
+    return disarmed
 
 
 def _build_parser(known):
@@ -130,7 +135,8 @@ class MissionKeepAlive:
     MISSION_SILENT_S with the vehicle armed is treated as DEAD -- abort, brake,
     SURFACE. A thread, not a timer, because the runner only spins inside verb
     waits and a long synchronous stretch must not read as death. `stop()` sends
-    an empty name: a clean detach, so a normal end never triggers the watchdog.
+    a clean detach only after the caller confirms disarm; otherwise silence
+    leaves the manager responsible for recovery.
     """
 
     PERIOD_S = 0.5
@@ -145,6 +151,9 @@ class MissionKeepAlive:
                                         name='mission_keepalive')
 
     def start(self):
+        # A short mission can finish before the first periodic tick. Attach
+        # immediately so an unconfirmed cleanup still has a watchdog owner.
+        self._beat(self._name)
         self._thread.start()
         return self
 
@@ -158,11 +167,12 @@ class MissionKeepAlive:
         while not self._stop.wait(self.PERIOD_S):
             self._beat(self._name)
 
-    def stop(self) -> None:
+    def stop(self, *, disarmed: bool) -> None:
         self._stop.set()
         self._thread.join(timeout=1.0)
-        for _ in range(3):                          # best effort: a clean detach
-            self._beat('')
+        if disarmed:
+            for _ in range(3):                    # best effort: a clean detach
+                self._beat('')
 
 
 class MissionText:
@@ -244,6 +254,7 @@ def main(args=None):
 
     exit_code = 0
     keepalive = None
+    disarmed = False
     try:
         client.wait_for_connection(timeout=15.0)
         keepalive = MissionKeepAlive(node, parsed.name).start()
@@ -255,7 +266,6 @@ def main(args=None):
                       allow_no_height=parsed.allow_no_height)
         log.info(f'=== mission "{parsed.name}" -- start ===')
         missions[parsed.name](mongla, log_fn)
-        log.info(f'=== mission "{parsed.name}" -- complete OK ===')
         # Disarm on the SUCCESS path too (DSL-M2). A directly-runnable chunk
         # (task_bin / task_gate / task_slalom / task_return) only restores its
         # camera on exit -- run STANDALONE it would otherwise finish ARMED. Doing
@@ -264,9 +274,15 @@ def main(args=None):
         # unaffected (disarm is idempotent + bounded by the client deadline). End of
         # run = disarmed, always. Chunks CHAINED inside a full run call each other
         # directly (not via the runner), so they are not disarmed between chunks.
-        _safe_shutdown(mongla)
+        disarmed = _safe_shutdown(mongla)
+        if disarmed:
+            log.info(f'=== mission "{parsed.name}" -- complete OK ===')
+        else:
+            exit_code = 1
+            log.error(f'mission "{parsed.name}" ended without a confirmed disarm; '
+                      'manager watchdog remains attached for recovery')
     except KeyboardInterrupt:
-        _abort_sequence(mongla, log, parsed.name)
+        disarmed = _abort_sequence(mongla, log, parsed.name)
         exit_code = 130
     except Exception as exc:
         log.error(f'mission "{parsed.name}" FAILED: {exc}')
@@ -276,13 +292,13 @@ def main(args=None):
         # (the manager's emergency stop is the backstop, not the primary). This
         # runner backstop covers EVERY mission uniformly, so individual missions
         # need not each wrap their body in try/finally for safety.
-        _safe_shutdown(mongla)
+        disarmed = _safe_shutdown(mongla)
         exit_code = 1
     finally:
         # AFTER the shutdown / abort sequences above: the manager must not see a
         # clean detach until the runner has already stopped and disarmed.
         if keepalive is not None:
-            keepalive.stop()
+            keepalive.stop(disarmed=disarmed)
         mongla.log_scoreboard(json_path='auto', mission=parsed.name)
         node.destroy_node()
         if rclpy.ok():
