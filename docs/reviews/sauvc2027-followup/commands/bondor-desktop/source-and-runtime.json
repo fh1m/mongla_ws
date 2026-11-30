@@ -1,0 +1,92 @@
+{
+  "recorded_at_utc": "2026-11-30T23:06:33.762633+00:00",
+  "repository": "Compasless/srot-ground-station",
+  "worktree": "/workspace/scratch/cb72b171fdaf/bondor-desktop-verify",
+  "candidate": {
+    "command": [
+      "git",
+      "rev-parse",
+      "HEAD",
+      "HEAD^{tree}"
+    ],
+    "exit_code": 0,
+    "output": "1489c58a3750e79a85e19bc1c78914ef6ecb3b0e\n378feed1725c9a86e6936ae03601e7183a87ebc0"
+  },
+  "app_content_identity": {
+    "command": [
+      "git",
+      "rev-parse",
+      "HEAD:bondor",
+      "8a61ecf8d3c4f7b0359a957b7f800069e82f3c59:bondor"
+    ],
+    "exit_code": 0,
+    "output": "0e7723ccac658e945858a5ba5732b7352af33c21\n0e7723ccac658e945858a5ba5732b7352af33c21"
+  },
+  "initial_status": {
+    "command": [
+      "git",
+      "status",
+      "--porcelain"
+    ],
+    "exit_code": 0,
+    "output": ""
+  },
+  "source_hashes": {
+    "bondor/package.json": "eab0f9c6c251ce57ca4393dc8f761e541d80808bcd32ebc374d90fa2078e8cbb",
+    "bondor/package-lock.json": "d9e1d40a5d077cbe8a6a7cc5cba5e6fbe3155232a56436a0b5df7a5860d2b56c",
+    "AGENTS.md": "3457f5840ae60b7051ab533284ec76b9d56c73b2cc0d107ee5c007921faee572"
+  },
+  "runtime": {
+    "node": {
+      "command": [
+        "node",
+        "--version"
+      ],
+      "exit_code": 0,
+      "output": "v24.22.3"
+    },
+    "npm": {
+      "command": [
+        "npm",
+        "--version"
+      ],
+      "exit_code": 0,
+      "output": "11.19.1"
+    },
+    "python": {
+      "command": [
+        "python3",
+        "--version"
+      ],
+      "exit_code": 0,
+      "output": "Python 3.12.14"
+    },
+    "compiler": {
+      "command": [
+        "g++",
+        "--version"
+      ],
+      "exit_code": 0,
+      "output": "g++ (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+    },
+    "libc": {
+      "command": [
+        "ldd",
+        "--version"
+      ],
+      "exit_code": 0,
+      "output": "ldd (Debian GLIBC 2.41-12+deb13u5) 2.41\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\nWritten by Roland McGrath and Ulrich Drepper."
+    }
+  },
+  "platform": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "release": "6.18.57"
+  },
+  "os_release": "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"13\"\nVERSION=\"13 (trixie)\"\nVERSION_CODENAME=trixie\nDEBIAN_VERSION_FULL=13.7\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"\n",
+  "limits": [
+    "No Electron GUI launch, vehicle link, physical serial port, firmware flash or actuation.",
+    "Declared UDP tests use ephemeral local fixtures with all traffic addressed to 127.0.0.1.",
+    "Build/test execution does not validate renderer crash lifecycle or integrated vehicle load."
+  ]
+}

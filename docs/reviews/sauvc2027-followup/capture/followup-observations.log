@@ -1,0 +1,6 @@
+{"driver_result": "raises", "reported_fps": 120.0, "requested_fps": 120}
+.{"driver_result": "zero_fraction", "reported_fps": 120.0, "requested_fps": 120}
+.{"driver_result": "actual_60", "reported_fps": 60.0, "requested_fps": 120}
+.{"automatic_topic_reopen": false, "backstep_s": 10.0, "new_capture_refused": true, "reconstruction_recovers": true, "watermark_catchup_recovers": true}
+.
+4 passed in 0.14s

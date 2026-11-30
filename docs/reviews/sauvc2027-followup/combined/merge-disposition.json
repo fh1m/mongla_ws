@@ -1,0 +1,526 @@
+{
+  "base": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+  "head": "d84fae9405cf8850a8a719a156c519c54020b0a7",
+  "tree": "045c76c1406673e94aa556a082240689b83c9d71",
+  "requested_tips": {
+    "interval": "71b2570c3080e8326cc0094cebbc26fa98b83256",
+    "capture": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+    "parameters": "03846d32808e43459a156afbdc1afd2609576b1b",
+    "host_flare": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+    "recorder": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+    "transfer": "d725e43114c172153de274da39382b3cb82a940c"
+  },
+  "merge_commits": [
+    {
+      "commit": "c3c79f82f139c2b319ed8077af0f3f427c8ea8b9",
+      "previous_head": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+      "merged_tip": "71b2570c3080e8326cc0094cebbc26fa98b83256",
+      "message": "Integrate estimator rollback and interval admission review"
+    },
+    {
+      "commit": "decb49336a28f2fc1e6f5cd67c8d9dbc9b2bc690",
+      "previous_head": "c3c79f82f139c2b319ed8077af0f3f427c8ea8b9",
+      "merged_tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+      "message": "Integrate capture source age and detector install review"
+    },
+    {
+      "commit": "f01ac194abcc64aeeeb6ca6dd242bc67bb907134",
+      "previous_head": "decb49336a28f2fc1e6f5cd67c8d9dbc9b2bc690",
+      "merged_tip": "03846d32808e43459a156afbdc1afd2609576b1b",
+      "message": "Integrate parameter reply transmit ownership review"
+    },
+    {
+      "commit": "6c10310543103451a9d8f644ea884c70b769bfaa",
+      "previous_head": "f01ac194abcc64aeeeb6ca6dd242bc67bb907134",
+      "merged_tip": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+      "message": "Integrate host flare telemetry coherence review"
+    },
+    {
+      "commit": "4133f42a894d8eb5becc2ce9584e1acac75ffd9c",
+      "previous_head": "6c10310543103451a9d8f644ea884c70b769bfaa",
+      "merged_tip": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+      "message": "Integrate bounded recorder shutdown ownership review"
+    },
+    {
+      "commit": "d84fae9405cf8850a8a719a156c519c54020b0a7",
+      "previous_head": "4133f42a894d8eb5becc2ce9584e1acac75ffd9c",
+      "merged_tip": "d725e43114c172153de274da39382b3cb82a940c",
+      "message": "Integrate exact board and bridge proposal transfer review"
+    }
+  ],
+  "conflicts": [
+    {
+      "path": ".claude/context/BUGS.md",
+      "during_tip": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+      "reason": "independent appends at the same EOF",
+      "resolution": "retained complete topic source-age, V4L2 clock and detector-filter entries plus complete recorder ownership entry; retained already merged host-flare entry"
+    }
+  ],
+  "runtime_conflicts": [],
+  "changed_files": [
+    {
+      "path": ".claude/context/BUGS.md",
+      "combined_blob": "5dd1de8275c249d10ce7326dc8732f59bd190635",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "5d3cb017f6759b3add78caaefaa9a1c45755451a"
+        },
+        {
+          "label": "host_flare",
+          "tip": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+          "blob": "c1022a869f4e3bdacbf6f58873267e73fcd1c446"
+        },
+        {
+          "label": "recorder",
+          "tip": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+          "blob": "3dc9741c6a29bd275353ce1f4b713b76bd7d5b32"
+        }
+      ],
+      "disposition": "documentation contracts from every contributor retained; manual BUGS append resolution, automatic manager README merge"
+    },
+    {
+      "path": ".claude/context/packages/mongla_control/README.md",
+      "combined_blob": "14709b0457b22356d1e6f8bffc99fb53519ef24f",
+      "contributors": [
+        {
+          "label": "parameters",
+          "tip": "03846d32808e43459a156afbdc1afd2609576b1b",
+          "blob": "14709b0457b22356d1e6f8bffc99fb53519ef24f"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": ".claude/context/packages/mongla_localization/README.md",
+      "combined_blob": "8a6559684c6c4e2bc9f6ece215c2e4ae9122144d",
+      "contributors": [
+        {
+          "label": "interval",
+          "tip": "71b2570c3080e8326cc0094cebbc26fa98b83256",
+          "blob": "8a6559684c6c4e2bc9f6ece215c2e4ae9122144d"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": ".claude/context/packages/mongla_manager/README.md",
+      "combined_blob": "377b159245b97057b369016daca0c0acdcb85c9b",
+      "contributors": [
+        {
+          "label": "host_flare",
+          "tip": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+          "blob": "29ac5eb83b4be8d807d2a84c71575943e4831058"
+        },
+        {
+          "label": "recorder",
+          "tip": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+          "blob": "89bbb224299462627067e52a96dcac8c68c408a2"
+        }
+      ],
+      "disposition": "documentation contracts from every contributor retained; manual BUGS append resolution, automatic manager README merge"
+    },
+    {
+      "path": ".claude/context/perception/vision-architecture.md",
+      "combined_blob": "b2e45f9ed0a241b994a997839c45e9274093c557",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "b2e45f9ed0a241b994a997839c45e9274093c557"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": ".github/workflows/command-chain.yml",
+      "combined_blob": "713879c4cd3c92c86b1cab48c942f23bdaaef47e",
+      "contributors": [
+        {
+          "label": "transfer",
+          "tip": "d725e43114c172153de274da39382b3cb82a940c",
+          "blob": "713879c4cd3c92c86b1cab48c942f23bdaaef47e"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_fc.py",
+      "combined_blob": "282811acc5487c69695023ef5f5016d67ad211bd",
+      "contributors": [
+        {
+          "label": "host_flare",
+          "tip": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+          "blob": "282811acc5487c69695023ef5f5016d67ad211bd"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_health.py",
+      "combined_blob": "554572217e80ed3fc7821bf451490c3d4e4651c1",
+      "contributors": [
+        {
+          "label": "host_flare",
+          "tip": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+          "blob": "554572217e80ed3fc7821bf451490c3d4e4651c1"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_params.py",
+      "combined_blob": "e37ff264a48dc3ef0d0ac3809badf236960626e1",
+      "contributors": [
+        {
+          "label": "parameters",
+          "tip": "03846d32808e43459a156afbdc1afd2609576b1b",
+          "blob": "e37ff264a48dc3ef0d0ac3809badf236960626e1"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_control/test/test_flare_order.py",
+      "combined_blob": "ff7c0d72466e9b3195a183f0ef1d5aae113dba00",
+      "contributors": [
+        {
+          "label": "host_flare",
+          "tip": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+          "blob": "ff7c0d72466e9b3195a183f0ef1d5aae113dba00"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_control/test/test_flare_order_snapshot.py",
+      "combined_blob": "dc834b6498f22739b5a51dcded54204f1d46216f",
+      "contributors": [
+        {
+          "label": "host_flare",
+          "tip": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+          "blob": "dc834b6498f22739b5a51dcded54204f1d46216f"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_control/test/test_param_replies_survive_concurrency.py",
+      "combined_blob": "5e04dbcc2191882dfb5d234d2f2d3cb662418d87",
+      "contributors": [
+        {
+          "label": "parameters",
+          "tip": "03846d32808e43459a156afbdc1afd2609576b1b",
+          "blob": "5e04dbcc2191882dfb5d234d2f2d3cb662418d87"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/retro.py",
+      "combined_blob": "1818cf938f1b33cfdace785cf1d6b7a278fbcd74",
+      "contributors": [
+        {
+          "label": "interval",
+          "tip": "71b2570c3080e8326cc0094cebbc26fa98b83256",
+          "blob": "1818cf938f1b33cfdace785cf1d6b7a278fbcd74"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_localization/test/test_retro.py",
+      "combined_blob": "61f27b7999aefbcba3df0cdb7bcafe965fadffff",
+      "contributors": [
+        {
+          "label": "interval",
+          "tip": "71b2570c3080e8326cc0094cebbc26fa98b83256",
+          "blob": "61f27b7999aefbcba3df0cdb7bcafe965fadffff"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/auv_manager_node.py",
+      "combined_blob": "7e15301b2840026e07f3a6e1ab90c8fa07873ce1",
+      "contributors": [
+        {
+          "label": "recorder",
+          "tip": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+          "blob": "7e15301b2840026e07f3a6e1ab90c8fa07873ce1"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/node_vision.py",
+      "combined_blob": "fa865389eb46fc3259bc2d51ad42b127e39db102",
+      "contributors": [
+        {
+          "label": "host_flare",
+          "tip": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+          "blob": "fa865389eb46fc3259bc2d51ad42b127e39db102"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/srot_recorder.py",
+      "combined_blob": "1dacb2dd1afb1934943ac464822d32ac562ca4ff",
+      "contributors": [
+        {
+          "label": "recorder",
+          "tip": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+          "blob": "1dacb2dd1afb1934943ac464822d32ac562ca4ff"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_manager/test/test_flare_order_publish.py",
+      "combined_blob": "b3a30b080e1a512259bcb2f8bf7b6ed983e87253",
+      "contributors": [
+        {
+          "label": "host_flare",
+          "tip": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+          "blob": "b3a30b080e1a512259bcb2f8bf7b6ed983e87253"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_manager/test/test_recorder_shutdown_ownership.py",
+      "combined_blob": "c6e9afb6527f276c1a4f37dc50bb1614c963257a",
+      "contributors": [
+        {
+          "label": "recorder",
+          "tip": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+          "blob": "c6e9afb6527f276c1a4f37dc50bb1614c963257a"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_manager/test/test_recorder_survives_a_full_disk.py",
+      "combined_blob": "c909509ef240f1263c08ba64f9bfcd260f1b30e8",
+      "contributors": [
+        {
+          "label": "recorder",
+          "tip": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+          "blob": "c909509ef240f1263c08ba64f9bfcd260f1b30e8"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/camera_node.py",
+      "combined_blob": "c28ed9f8701099b958e7ba53783890108c40700a",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "c28ed9f8701099b958e7ba53783890108c40700a"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/cameras/ros_topic.py",
+      "combined_blob": "a80d21785b435a8347ad31af227bb660e2ff1638",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "a80d21785b435a8347ad31af227bb660e2ff1638"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py",
+      "combined_blob": "1161f8b58c69d678297596e7b9ac84e4ccf832a1",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "1161f8b58c69d678297596e7b9ac84e4ccf832a1"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detector_setup.py",
+      "combined_blob": "e39d969c9e9298ead329b3a769a5e87630e5d785",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "e39d969c9e9298ead329b3a769a5e87630e5d785"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_vision/test/test_capture_provenance.py",
+      "combined_blob": "045782f5c16dc2b51ceff20a16e5b5de9ff45d41",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "045782f5c16dc2b51ceff20a16e5b5de9ff45d41"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_vision/test/test_detector_load_handoff.py",
+      "combined_blob": "d9be31d5d42a75dfcaa1316d26b5551198ebe89f",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "d9be31d5d42a75dfcaa1316d26b5551198ebe89f"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_vision/test/test_ros_topic_source_age.py",
+      "combined_blob": "4b340dc67b9e82f00710c8f51db585fdeec4f3ae",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "4b340dc67b9e82f00710c8f51db585fdeec4f3ae"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_vision/test/test_v4l2_mailbox.py",
+      "combined_blob": "fb792d08ba7eef60e485718fb20283ae6786cb5b",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "fb792d08ba7eef60e485718fb20283ae6786cb5b"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "src/mongla_vision/test/test_video_file_stamps_when_it_hands_over.py",
+      "combined_blob": "c2fb70c342422c74eef829e3e0c006f4635c5da2",
+      "contributors": [
+        {
+          "label": "capture",
+          "tip": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+          "blob": "c2fb70c342422c74eef829e3e0c006f4635c5da2"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "test/test_command_chain_candidate.py",
+      "combined_blob": "c604ffa1a60a3dc95ab0d736a4627244e8b0571c",
+      "contributors": [
+        {
+          "label": "transfer",
+          "tip": "d725e43114c172153de274da39382b3cb82a940c",
+          "blob": "c604ffa1a60a3dc95ab0d736a4627244e8b0571c"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "tools/README.md",
+      "combined_blob": "a651d12dd95fd662deb62019a571900668a42c1f",
+      "contributors": [
+        {
+          "label": "transfer",
+          "tip": "d725e43114c172153de274da39382b3cb82a940c",
+          "blob": "a651d12dd95fd662deb62019a571900668a42c1f"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "tools/bench/control_bench/command_chain/README.md",
+      "combined_blob": "fc04692ea8985ec0e9379946419d6d3b9d4fd790",
+      "contributors": [
+        {
+          "label": "transfer",
+          "tip": "d725e43114c172153de274da39382b3cb82a940c",
+          "blob": "fc04692ea8985ec0e9379946419d6d3b9d4fd790"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "tools/bench/control_bench/command_chain/board-flare-receipt.patch",
+      "combined_blob": "d36d68285791381f0056f24d64d1563f68c5a91c",
+      "contributors": [
+        {
+          "label": "transfer",
+          "tip": "d725e43114c172153de274da39382b3cb82a940c",
+          "blob": "d36d68285791381f0056f24d64d1563f68c5a91c"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "tools/bench/control_bench/command_chain/bridge-usb-slot.patch",
+      "combined_blob": "8a5cbd422b7c66b87376056251a71ca2c750f89b",
+      "contributors": [
+        {
+          "label": "transfer",
+          "tip": "d725e43114c172153de274da39382b3cb82a940c",
+          "blob": "8a5cbd422b7c66b87376056251a71ca2c750f89b"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "tools/bench/control_bench/command_chain/manifest.json",
+      "combined_blob": "1b0d4dd07fdd8a8c6d3113a15209a23d011447e1",
+      "contributors": [
+        {
+          "label": "transfer",
+          "tip": "d725e43114c172153de274da39382b3cb82a940c",
+          "blob": "1b0d4dd07fdd8a8c6d3113a15209a23d011447e1"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "tools/bench/control_bench/command_chain/publication.json",
+      "combined_blob": "1f03cf4750442dad53d851fb220d4c10e6752bc6",
+      "contributors": [
+        {
+          "label": "transfer",
+          "tip": "d725e43114c172153de274da39382b3cb82a940c",
+          "blob": "1f03cf4750442dad53d851fb220d4c10e6752bc6"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    },
+    {
+      "path": "tools/ci/build_command_chain_candidate.py",
+      "combined_blob": "d0167b247c231501d5b083b7bc416a91bf7053a0",
+      "contributors": [
+        {
+          "label": "transfer",
+          "tip": "d725e43114c172153de274da39382b3cb82a940c",
+          "blob": "d0167b247c231501d5b083b7bc416a91bf7053a0"
+        }
+      ],
+      "disposition": "exact contributing blob preserved"
+    }
+  ],
+  "uniquely_contributed_blobs_verified": 35,
+  "shared_document_paths": [
+    ".claude/context/BUGS.md",
+    ".claude/context/packages/mongla_manager/README.md"
+  ]
+}

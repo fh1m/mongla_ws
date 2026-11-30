@@ -226,6 +226,11 @@ class SrotHealth:
         if now_ms < prev - self._REBOOT_DROP_MS:
             self._reboots += 1
             self._peak_boot_ms = now_ms
+            with self._flare_lock:
+                self._flare_parts.clear()
+                self._flare_tick = None
+                self._flare_ambiguous = False
+                self._flare_last = None
             if self._log is not None:
                 self._log.error(
                     f'[SROT ] FLIGHT CONTROLLER REBOOTED -- uptime fell '

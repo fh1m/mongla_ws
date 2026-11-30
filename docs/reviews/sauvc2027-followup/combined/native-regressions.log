@@ -1,0 +1,15 @@
+...
+[retro] 60 ms late: replayed 3 events in 0.43 ms
+.
+[retro] 1000 ms late: replayed 50 events in 6.35 ms
+.................................................................... [ 19%]
+........................................................................ [ 38%]
+........................................................................ [ 58%]
+......................................................sss............... [ 77%]
+........................................................................ [ 96%]
+............                                                             [100%]
+=========================== short test summary info ============================
+SKIPPED [1] src/mongla_control/test/test_flare_order.py:88: fw flare_order.h not checked out (PR not merged / other branch)
+SKIPPED [1] src/mongla_control/test/test_flare_order.py:95: fw flare_order.h not checked out (PR not merged / other branch)
+SKIPPED [1] src/mongla_control/test/test_flare_order.py:102: fw flare_order.h not checked out (PR not merged / other branch)
+369 passed, 3 skipped in 18.70s

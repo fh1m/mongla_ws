@@ -1,0 +1,5 @@
+{"counted_queue_overflow_drops": 0, "elapsed_after_join_s": 3.051, "expected_queue_overflow_drops": 0, "queued_inputs_after_block": 0, "stop_still_waiting_on_blocked_io": true, "writer_still_alive": true}
+.{"counted_queue_overflow_drops": 4, "elapsed_after_join_s": 3.052, "expected_queue_overflow_drops": 4, "queued_inputs_after_block": 6, "stop_still_waiting_on_blocked_io": true, "writer_still_alive": true}
+.{"last_write_error": "AttributeError: 'NoneType' object has no attribute 'flush'", "queue_drops": 0, "records_counted_written": 1, "records_present_when_caller_closed": 2, "write_errors_after_resume": 1}
+..
+4 passed in 9.14s

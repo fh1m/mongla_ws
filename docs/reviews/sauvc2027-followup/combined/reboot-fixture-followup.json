@@ -1,0 +1,15 @@
+{
+  "head": "be8721210158e56bf41b857ed44e719c603ddd15",
+  "tree": "b39e4966da3b2084560456f6eb1a4d56b0f31ddc",
+  "change": "fixture initialization and strengthened reset assertions only; no runtime code change",
+  "command": [
+    "python3",
+    "-m",
+    "pytest",
+    "-q",
+    "src/mongla_control/test/test_port_guard.py",
+    "src/mongla_control/test/test_flare_order_snapshot.py"
+  ],
+  "returncode": 0,
+  "log_sha256": "ce5c093ff123402a4906ff2f52795f4413cc6f12015aa619a5472127a4808ec3"
+}

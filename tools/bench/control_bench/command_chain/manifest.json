@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "candidates": {
+    "board": {
+      "repository": "https://github.com/Compasless/srot-control-board.git",
+      "base_commit": "dece2dee484a228ece4954220fc2f16bcddeb5ca",
+      "base_tree": "1e079b8028aa33f46cdf244d640d942100c2acb7",
+      "candidate_commit": "a707fab9e3302595b14a0ab23518531e129bdd4a",
+      "patch": "board-flare-receipt.patch",
+      "patch_sha256": "8547107138fe9e0c5c5f1c982338699bd5505bc15edccd0ea2e71504761b15d5",
+      "result_tree": "a3ead66b0fd330355d09d2e72f1090f4964e840f",
+      "native_test": "test/host/run_regressions.py",
+      "target_environments": [
+        "esp32doit-devkit-v1",
+        "esp32-rmt"
+      ],
+      "status": "local review candidate; not published to the canonical repository or deployed"
+    },
+    "bridge": {
+      "repository": "https://github.com/Compasless/srot-ground-station.git",
+      "base_commit": "8a61ecf8d3c4f7b0359a957b7f800069e82f3c59",
+      "base_tree": "befd4aa3b2ceeaf27ce5a7575152aba9d42a5ed2",
+      "candidate_commit": "1489c58a3750e79a85e19bc1c78914ef6ecb3b0e",
+      "patch": "bridge-usb-slot.patch",
+      "patch_sha256": "cc77330f098405953a4f757ef09e39c847fe72ae40d3cb9ea9864ccfcf91a4d8",
+      "result_tree": "378feed1725c9a86e6936ae03601e7183a87ebc0",
+      "native_test": "tests/bridge/run.py",
+      "target_environments": [
+        "groundstation-esp32"
+      ],
+      "status": "local review candidate; not published to the canonical repository or deployed"
+    }
+  }
+}

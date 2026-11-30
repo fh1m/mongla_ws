@@ -50,6 +50,7 @@ def _rec(fh, log):
     r.last_write_error = ''
     r._consec_write_fail = 0
     r._stop = threading.Event()
+    r._closed = threading.Event()
     return r
 
 

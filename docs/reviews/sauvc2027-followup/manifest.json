@@ -1,0 +1,642 @@
+{
+  "schema_version": 1,
+  "collected_at_utc": "2026-11-30T23:08:55.782290+00:00",
+  "repository_base": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+  "hash": "sha256",
+  "excludes": [
+    "README.md",
+    "manifest.json"
+  ],
+  "artifacts": [
+    {
+      "path": "capture/coverage.json",
+      "source": "capture-evidence/coverage.json",
+      "kind": "verbatim-copy",
+      "bytes": 5641,
+      "sha256": "4d674f9bb6ac5aa68bf52e6ef6ffc13ad4f289080e6dd0a527af2159cbe60ea8"
+    },
+    {
+      "path": "capture/filter-load-after.log",
+      "source": "capture-evidence/filter-load-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 99,
+      "sha256": "623a0e98a6f67837dce5f63253be59bae8eaaf24a6a05d6121e25706188b3145"
+    },
+    {
+      "path": "capture/filter-load-before.log",
+      "source": "capture-evidence/filter-load-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 2156,
+      "sha256": "b0dbc29ed4bfc40e515c831792db21d5f15eda968c5f8e7e25cebc95baf4df72"
+    },
+    {
+      "path": "capture/followup-observations-failed-collection.log",
+      "source": "capture-evidence/followup-observations-failed-collection.log",
+      "kind": "verbatim-copy",
+      "bytes": 1334,
+      "sha256": "dd8125baa3412426dc8806f364670de2bf5a0e963adf3f60806460fadce1a0f2"
+    },
+    {
+      "path": "capture/followup-observations.log",
+      "source": "capture-evidence/followup-observations.log",
+      "kind": "verbatim-copy",
+      "bytes": 403,
+      "sha256": "22b58169bc81fffc1ef0ef40b4a7a5b90ff6b3496e163e971f31dd4990766f73"
+    },
+    {
+      "path": "capture/loader-scalars-failed-collection.log",
+      "source": "capture-evidence/loader-scalars-failed-collection.log",
+      "kind": "verbatim-copy",
+      "bytes": 1261,
+      "sha256": "520b86fe456ad2c3765d97e2a652a836abe561ab006462c80bd120527afedb5e"
+    },
+    {
+      "path": "capture/loader-scalars-observed.log",
+      "source": "capture-evidence/loader-scalars-observed.log",
+      "kind": "verbatim-copy",
+      "bytes": 123,
+      "sha256": "dc6933b8192ce5d646911a84095cdd0e0d814dc21d8fca40265f05a55f91ddec"
+    },
+    {
+      "path": "capture/ros-topic-after.log",
+      "source": "capture-evidence/ros-topic-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 99,
+      "sha256": "eb5f8be3a1f90146dbaa5b4b558d6af81c5d27e395e5d13029fa5a7311ec1891"
+    },
+    {
+      "path": "capture/ros-topic-before.log",
+      "source": "capture-evidence/ros-topic-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 7781,
+      "sha256": "20f58bb76ad6b337c08ea2b331948dfd0bb066bf201af89fdede2a3d3c4a3bd7"
+    },
+    {
+      "path": "capture/v4l-clock-after.log",
+      "source": "capture-evidence/v4l-clock-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 99,
+      "sha256": "56ea348f1fc76e5c0c1cafd78ff8dba7d8e5696f5b8677c26c42362ab2d8b9c7"
+    },
+    {
+      "path": "capture/v4l-clock-before.log",
+      "source": "capture-evidence/v4l-clock-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 4752,
+      "sha256": "3c20cf0a356d36356738197674aebd0fa1d003f0998bda8b6d6283d014b07c34"
+    },
+    {
+      "path": "ci-later-observations.json",
+      "source": "authored later CI observation from coordinator; original snapshot preserved",
+      "kind": "generated-publication-record",
+      "bytes": 959,
+      "sha256": "2fb84ec596f13ebdc3b19946ed492992a99a9b85a747f9f1def1591dc878768b"
+    },
+    {
+      "path": "ci-snapshot.json",
+      "source": "integration-evidence/followup-ci-20261201.json",
+      "kind": "verbatim-copy",
+      "bytes": 12694,
+      "sha256": "e48553a2c942fb6a7afa21523b5276b45adb25136f64349dfade4d8a348cc18c"
+    },
+    {
+      "path": "combined/capture-ros-boundaries.log",
+      "source": "followup-combined-evidence/capture-ros-boundaries.log",
+      "kind": "verbatim-copy",
+      "bytes": 99,
+      "sha256": "822d741b4bbdf0d540e44a8da39b0232e77a34eafa3a666e476a994af35b9d85"
+    },
+    {
+      "path": "combined/combined-validation.json",
+      "source": "followup-combined-evidence/combined-validation.json",
+      "kind": "verbatim-copy",
+      "bytes": 8122,
+      "sha256": "fb97df0ec4c9692e0dd026fbb68a765d611516dee34fb6248788d912fe1e816f"
+    },
+    {
+      "path": "combined/diff-check-authored.log",
+      "source": "followup-combined-evidence/diff-check-authored.log",
+      "kind": "verbatim-copy",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "combined/diff-check-raw-patches.log",
+      "source": "followup-combined-evidence/diff-check-raw-patches.log",
+      "kind": "verbatim-copy",
+      "bytes": 930,
+      "sha256": "d495303051e5b4aa940e6b1d790dfa1ef206fc86cc70a3041b359c940d8ac6a4"
+    },
+    {
+      "path": "combined/host-board-contracts.log",
+      "source": "followup-combined-evidence/host-board-contracts.log",
+      "kind": "verbatim-copy",
+      "bytes": 98,
+      "sha256": "067947b41af67502f259a392086e1139ed163f09545488f2f4c27142bd17f819"
+    },
+    {
+      "path": "combined/integrity-gate.log",
+      "source": "followup-combined-evidence/integrity-gate.log",
+      "kind": "verbatim-copy",
+      "bytes": 6725,
+      "sha256": "129f332f2b9c512acc3d7326351dfc970c6d811a94917bf55b82f2fa29b86d5e"
+    },
+    {
+      "path": "combined/merge-disposition.json",
+      "source": "followup-combined-evidence/merge-disposition.json",
+      "kind": "verbatim-copy",
+      "bytes": 18718,
+      "sha256": "b0b1d66e16fab46ac048f3873f6c340b482229a3553d20fb28a0ac37f27b3458"
+    },
+    {
+      "path": "combined/native-regressions.log",
+      "source": "followup-combined-evidence/native-regressions.log",
+      "kind": "verbatim-copy",
+      "bytes": 1069,
+      "sha256": "ba1e515e74d3458022ba7bde5a9e4de5795804c6c491370a9c1a6d712b9942ec"
+    },
+    {
+      "path": "combined/no-emoji.log",
+      "source": "followup-combined-evidence/no-emoji.log",
+      "kind": "verbatim-copy",
+      "bytes": 98,
+      "sha256": "09229b326b028651d725fa47cd1bae9fd8e0145ff8779bdb84ae2762c00ab737"
+    },
+    {
+      "path": "combined/reboot-fixture-followup.json",
+      "source": "followup-combined-evidence/reboot-fixture-followup.json",
+      "kind": "verbatim-copy",
+      "bytes": 493,
+      "sha256": "ee9d20905d135c174a16d411ec2f16bb6ec04461838d75e87309b505ee0f99c5"
+    },
+    {
+      "path": "combined/reboot-fixture-followup.log",
+      "source": "followup-combined-evidence/reboot-fixture-followup.log",
+      "kind": "verbatim-copy",
+      "bytes": 99,
+      "sha256": "ce5c093ff123402a4906ff2f52795f4413cc6f12015aa619a5472127a4808ec3"
+    },
+    {
+      "path": "combined/workflow-contract.log",
+      "source": "followup-combined-evidence/workflow-contract.log",
+      "kind": "verbatim-copy",
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    {
+      "path": "commands/bondor-desktop/build.json",
+      "source": "command-evidence/bondor-desktop/build.json",
+      "kind": "verbatim-copy",
+      "bytes": 393,
+      "sha256": "f2810c9ba65520276ce62a28daa593a794683f0720f8fde09283d24c1d0b7632"
+    },
+    {
+      "path": "commands/bondor-desktop/build.log",
+      "source": "command-evidence/bondor-desktop/build.log",
+      "kind": "verbatim-copy",
+      "bytes": 756,
+      "sha256": "1e3ecca81188cff5457cbb88b4ca84e7f1097f19c5404d5a9008fefc4732a0d2"
+    },
+    {
+      "path": "commands/bondor-desktop/installed-dependencies.json",
+      "source": "command-evidence/bondor-desktop/installed-dependencies.json",
+      "kind": "verbatim-copy",
+      "bytes": 427,
+      "sha256": "8c3aa128e713c490609c62f7ceeae417e7698491900e3b83d7a14764d0912597"
+    },
+    {
+      "path": "commands/bondor-desktop/installed-dependencies.log",
+      "source": "command-evidence/bondor-desktop/installed-dependencies.log",
+      "kind": "verbatim-copy",
+      "bytes": 3388,
+      "sha256": "9e24cf443738b46be04a7bfcebf6804976ff41ac129bfe7b4166e2a330b2991f"
+    },
+    {
+      "path": "commands/bondor-desktop/locked-direct-dependencies.json",
+      "source": "command-evidence/bondor-desktop/locked-direct-dependencies.json",
+      "kind": "verbatim-copy",
+      "bytes": 2472,
+      "sha256": "52c5070d7615c313a84d10548f7d82067f30ae10c5ef5fbfb342b6e48eb2ce5a"
+    },
+    {
+      "path": "commands/bondor-desktop/npm-ci.json",
+      "source": "command-evidence/bondor-desktop/npm-ci.json",
+      "kind": "verbatim-copy",
+      "bytes": 381,
+      "sha256": "2a0b5dea95d478898d95428b694993254afc7e481272ac1edf1e1b8171fd991a"
+    },
+    {
+      "path": "commands/bondor-desktop/npm-ci.log",
+      "source": "command-evidence/bondor-desktop/npm-ci.log",
+      "kind": "verbatim-copy",
+      "bytes": 2225,
+      "sha256": "0d56be34b579b89b071718db85f1436dec51993f62db6e9ec84fc5b3d5ee9a17"
+    },
+    {
+      "path": "commands/bondor-desktop/source-and-runtime.json",
+      "source": "command-evidence/bondor-desktop/source-and-runtime.json",
+      "kind": "verbatim-copy",
+      "bytes": 3078,
+      "sha256": "90789b807770d1f9cfa2220ee62e280b0f3ff04fa5b13a2d188901dff463e9c3"
+    },
+    {
+      "path": "commands/bondor-desktop/tests.json",
+      "source": "command-evidence/bondor-desktop/tests.json",
+      "kind": "verbatim-copy",
+      "bytes": 381,
+      "sha256": "75b56df6cfdc1865af73da6198c34bedf3ec55b47e1157d231af80fc9b3fdaa7"
+    },
+    {
+      "path": "commands/bondor-desktop/tests.log",
+      "source": "command-evidence/bondor-desktop/tests.log",
+      "kind": "verbatim-copy",
+      "bytes": 1771,
+      "sha256": "dd317bea76f0b5183d0a628f8617c03cbb71d6a47141eac46187a70a12d773a4"
+    },
+    {
+      "path": "commands/bondor-desktop/typecheck.json",
+      "source": "command-evidence/bondor-desktop/typecheck.json",
+      "kind": "verbatim-copy",
+      "bytes": 401,
+      "sha256": "d91b73e63bdaeb3028ed29fe2a6683a334e262010793e14175b9bb1ea976ee6e"
+    },
+    {
+      "path": "commands/bondor-desktop/typecheck.log",
+      "source": "command-evidence/bondor-desktop/typecheck.log",
+      "kind": "verbatim-copy",
+      "bytes": 663,
+      "sha256": "34d375bd8422199a12f2dd8cd5d81d9cff6cabe55a76e73b70cced90e77d1d6c"
+    },
+    {
+      "path": "commands/bondor-desktop/validation-summary.json",
+      "source": "command-evidence/bondor-desktop/validation-summary.json",
+      "kind": "verbatim-copy",
+      "bytes": 5554,
+      "sha256": "fa846917d79fa98c893cccefc97372c46fa455b2f082cb901fd74f754de0e4f4"
+    },
+    {
+      "path": "commands/bridge-after.log",
+      "source": "command-evidence/bridge-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 368,
+      "sha256": "23ab5d3890e468373e73135ff2086d1ced836f3060851be91dff43e8c8758d40"
+    },
+    {
+      "path": "commands/bridge-baseline-control.log",
+      "source": "command-evidence/bridge-baseline-control.log",
+      "kind": "verbatim-copy",
+      "bytes": 368,
+      "sha256": "f2d16d446b891f791151d5d02b7b2759d988e344132837cbeee1ed163c80f9fe"
+    },
+    {
+      "path": "commands/bridge-before.log",
+      "source": "command-evidence/bridge-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 368,
+      "sha256": "f2d16d446b891f791151d5d02b7b2759d988e344132837cbeee1ed163c80f9fe"
+    },
+    {
+      "path": "commands/flare-all-after.log",
+      "source": "command-evidence/flare-all-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 1660,
+      "sha256": "2cb2217fd0d22cd58aecb78b7057b65b1846f6ae12155cb5907612d49bfdc01e"
+    },
+    {
+      "path": "commands/flare-baseline-control.log",
+      "source": "command-evidence/flare-baseline-control.log",
+      "kind": "verbatim-copy",
+      "bytes": 470,
+      "sha256": "78ecc96d222af01ba7085f4344d5b18e82e5c45e33416d757b1e8a2eb3176faa"
+    },
+    {
+      "path": "commands/flare-before.log",
+      "source": "command-evidence/flare-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 470,
+      "sha256": "78ecc96d222af01ba7085f4344d5b18e82e5c45e33416d757b1e8a2eb3176faa"
+    },
+    {
+      "path": "commands/host-flare-skeptic-current.log",
+      "source": "command-evidence/host-flare-skeptic-current.log",
+      "kind": "verbatim-copy",
+      "bytes": 98,
+      "sha256": "1d3314562a9345a9f75b1adf32d61168822c00d316f7db85833230bba023e448"
+    },
+    {
+      "path": "commands/odom-uplink-before.log",
+      "source": "command-evidence/odom-uplink-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 13825,
+      "sha256": "5b460b73649569b8aaf05506a59ff106e993cec7080d8f0b3cf898ad94229e90"
+    },
+    {
+      "path": "commands/odom-uplink-evidence.json",
+      "source": "command-evidence/odom-uplink-evidence.json",
+      "kind": "verbatim-copy",
+      "bytes": 1067,
+      "sha256": "a44c379677cffed6c3651ae84dbc568f8a6114f120dfa050ebb82f70768dccd8"
+    },
+    {
+      "path": "commands/odom-uplink-observed.json",
+      "source": "command-evidence/odom-uplink-observed.json",
+      "kind": "verbatim-copy",
+      "bytes": 17663,
+      "sha256": "224941192a7f7453cc54648aaa09a0808be96819573c98c427cb74a337bc2361"
+    },
+    {
+      "path": "commands/odom_uplink_probe.py.txt",
+      "source": "command-evidence/odom_uplink_probe.py",
+      "kind": "verbatim-copy",
+      "bytes": 6864,
+      "sha256": "81efe477ec06ddb6af3d40723805222485f8167a74934691db481326bdf337fc"
+    },
+    {
+      "path": "commands/target-build-results.json",
+      "source": "command-evidence/target-build-results.json",
+      "kind": "verbatim-copy",
+      "bytes": 13223,
+      "sha256": "7ef3b7ab372aa492b0ca135fd106058f2c90444e06d7717e75f3eda77389ca2e"
+    },
+    {
+      "path": "commands/test_odom_uplink_readiness.py.txt",
+      "source": "command-evidence/test_odom_uplink_readiness.py",
+      "kind": "verbatim-copy",
+      "bytes": 2561,
+      "sha256": "9a45ad362a221eedb6aeca9978a61c1adacd0a286931d701b4121790c2020fa7"
+    },
+    {
+      "path": "commands/transfer-board-final/candidate.json",
+      "source": "command-evidence/transfer-board-final/candidate.json",
+      "kind": "verbatim-copy",
+      "bytes": 1340,
+      "sha256": "a304212958b0e5d3be2e4c2eccbcfcaf02dd1e1ef38e3230c311775ca1f0168b"
+    },
+    {
+      "path": "commands/transfer-board-final/native-regressions.log",
+      "source": "command-evidence/transfer-board-final/native-regressions.log",
+      "kind": "verbatim-copy",
+      "bytes": 1660,
+      "sha256": "2cb2217fd0d22cd58aecb78b7057b65b1846f6ae12155cb5907612d49bfdc01e"
+    },
+    {
+      "path": "commands/transfer-bridge-final/candidate.json",
+      "source": "command-evidence/transfer-bridge-final/candidate.json",
+      "kind": "verbatim-copy",
+      "bytes": 1302,
+      "sha256": "7fceb6ab13c39a42511792e034ddee051cdc8b32bec0932a71f65b516a3d03cc"
+    },
+    {
+      "path": "commands/transfer-bridge-final/native-regressions.log",
+      "source": "command-evidence/transfer-bridge-final/native-regressions.log",
+      "kind": "verbatim-copy",
+      "bytes": 368,
+      "sha256": "23ab5d3890e468373e73135ff2086d1ced836f3060851be91dff43e8c8758d40"
+    },
+    {
+      "path": "commands/transfer-identity-and-policy.log",
+      "source": "command-evidence/transfer-identity-and-policy.log",
+      "kind": "verbatim-copy",
+      "bytes": 99,
+      "sha256": "3832e8324652fdd9b715d70e4d9858c6175a3ad0eef0b093607242a836d80a4e"
+    },
+    {
+      "path": "commands/transfer-path-collision-after.log",
+      "source": "navigation-evidence2/transfer-path-collision-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 161,
+      "sha256": "26aca87dd6aa3c55e991b01b1529b056bfb9ef3ed2b3652603757f3889b37cc0"
+    },
+    {
+      "path": "commands/transfer-path-collision-observed.log",
+      "source": "navigation-evidence2/transfer-path-collision-observed.log",
+      "kind": "verbatim-copy",
+      "bytes": 189,
+      "sha256": "1a5992e0f050066fb5b632b485f099d1a613d6059e64a38e73b4850f105ea2a3"
+    },
+    {
+      "path": "commands/transfer-validation.json",
+      "source": "command-evidence/transfer-validation.json",
+      "kind": "verbatim-copy",
+      "bytes": 4775,
+      "sha256": "2127b19ff6a0e7414fb4f7bcd81942c1db7c1e327ce3fdc698921103277ab1e3"
+    },
+    {
+      "path": "commands/transfer-workflow-lint.log",
+      "source": "command-evidence/transfer-workflow-lint.log",
+      "kind": "verbatim-copy",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "commands/validation-and-coverage.json",
+      "source": "command-evidence/validation-and-coverage.json",
+      "kind": "verbatim-copy",
+      "bytes": 6023,
+      "sha256": "a7def107f6b925e057859bb752cb79c444f53de005f23c2c61a6622967522fda"
+    },
+    {
+      "path": "control/coverage.json",
+      "source": "generated from parent explicit review list and frozen Git blobs",
+      "kind": "generated-coverage",
+      "bytes": 3647,
+      "sha256": "9bac0518efa39c81a31234c3cdc5c598160139d7433f8a5457ba06eea389c642"
+    },
+    {
+      "path": "control/flare-fixture-after.log",
+      "source": "control-evidence/flare-fixture-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 99,
+      "sha256": "e89495f8d02f02a1be52ba674e01d35e6031e1072b5ca2846bfb2be3f4eacb41"
+    },
+    {
+      "path": "control/flare-fixture-before.log",
+      "source": "control-evidence/flare-fixture-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 2458,
+      "sha256": "9dd7132aba31b18ca7dd33a402bd9e17d31cf2c31d6fc1fede5e24ae8adb4281"
+    },
+    {
+      "path": "control/flare-host-baseline-path-control.log",
+      "source": "control-evidence/flare-host-baseline-path-control.log",
+      "kind": "verbatim-copy",
+      "bytes": 99,
+      "sha256": "237b624962cd128a6c0d4ba86ac71715ab13186cb4beaf0f3f30c6be98c694d0"
+    },
+    {
+      "path": "control/flare-host-before.log",
+      "source": "control-evidence/flare-host-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 16279,
+      "sha256": "792502bec9f45ac40bb21f14ca087a530ddcf9676545e8245c44806bde6eded6"
+    },
+    {
+      "path": "control/flare-host-final-after.log",
+      "source": "control-evidence/flare-host-final-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 271,
+      "sha256": "55e7f003bdecc3aa3e4c925737a8b0cdd11ab56ec1697c20145f6f9f3f1c446b"
+    },
+    {
+      "path": "control/flare-host-final-before.log",
+      "source": "control-evidence/flare-host-final-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 21874,
+      "sha256": "acbfa9afae2d1e8aa180feae34605ce3f9b8360c28da267ba0694db84b21ab66"
+    },
+    {
+      "path": "control/flare-initial-ci-failure.json",
+      "source": "control-evidence/flare-initial-ci-failure.json",
+      "kind": "verbatim-copy",
+      "bytes": 9013,
+      "sha256": "f23a4c03d6cc39fb3d3b23a177aba4268d7c7ff85a2d91e7baf92d7f2505a758"
+    },
+    {
+      "path": "control/flare-manager-publication.json",
+      "source": "control-evidence/flare-manager-publication.json",
+      "kind": "verbatim-copy",
+      "bytes": 198,
+      "sha256": "8e126e79b878b7f54c15bc3df55cb08f44e6dc6ac6727536b8193da192b4e6be"
+    },
+    {
+      "path": "navigation/coverage.json",
+      "source": "generated from frozen Git blobs and the completed navigation authoring record",
+      "kind": "generated-coverage",
+      "bytes": 3564,
+      "sha256": "36e42f9f79e43c57b454244793e3f55b3289057b6cb66db65c4755c7bd66b3aa"
+    },
+    {
+      "path": "navigation/filter-broad-after.log",
+      "source": "navigation-evidence2/filter-broad-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 203,
+      "sha256": "a4a9241ae00cc668144640ebbc827215d1b384c77fd4f17cd050e180ac312f4d"
+    },
+    {
+      "path": "navigation/interval_permutations.json",
+      "source": "navigation-evidence2/interval_permutations.json",
+      "kind": "verbatim-copy",
+      "bytes": 101,
+      "sha256": "7861d3f96e92f4c375b93397d9ead72ab5edce657e48effc3179562b9fe112f9"
+    },
+    {
+      "path": "navigation/parameter-after.log",
+      "source": "navigation-evidence2/parameter-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 112,
+      "sha256": "28d9e50cf26ef3575406e8627c0c4caa50f5149604a70f5c21f7ee9ee96f5cd8"
+    },
+    {
+      "path": "navigation/parameter-before.log",
+      "source": "navigation-evidence2/parameter-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 15340,
+      "sha256": "499195ea04d4fd318240da7de7c3dd1066a6d937d55c2af0f8d529ed90de2114"
+    },
+    {
+      "path": "navigation/parameter-broad-after.log",
+      "source": "navigation-evidence2/parameter-broad-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 261,
+      "sha256": "1b293227fdde7f9cb31dcce3b8a845a25cac1758855055e7daf07a2d0196dc52"
+    },
+    {
+      "path": "navigation/parameter-results.json",
+      "source": "navigation-evidence2/parameter-results.json",
+      "kind": "verbatim-copy",
+      "bytes": 224,
+      "sha256": "ebd77628b75f36dd38a499f5e40a48ccb3763d8c2996e70e2b43d74a7a989cca"
+    },
+    {
+      "path": "navigation/results.json",
+      "source": "navigation-evidence2/results.json",
+      "kind": "verbatim-copy",
+      "bytes": 443,
+      "sha256": "bb4d6b657a0463d778c8c68e4942f6b8d80f0760771b48f4eb86ee1f2b200e32"
+    },
+    {
+      "path": "navigation/rollback-before.log",
+      "source": "navigation-evidence2/rollback-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 5771,
+      "sha256": "41f4593f505a75b3a52ada8451f07843d3aab0305d56fbcb92842ad5d069846a"
+    },
+    {
+      "path": "navigation/span-after.log",
+      "source": "navigation-evidence2/span-after.log",
+      "kind": "verbatim-copy",
+      "bytes": 202,
+      "sha256": "a9da345163fbb83b04170d1925ea334f927361ba2d714711b78282108e5e31aa"
+    },
+    {
+      "path": "navigation/span-before.log",
+      "source": "navigation-evidence2/span-before.log",
+      "kind": "verbatim-copy",
+      "bytes": 15322,
+      "sha256": "88ea5862d02f5d8a18be3e1b3865508dcb2aef7d454dcc54ca0083b1be8eb63b"
+    },
+    {
+      "path": "open-findings/detector-scalar-handoff.md",
+      "source": "capture-evidence/issue-detector-scalar-handoff.md",
+      "kind": "verbatim-copy",
+      "bytes": 4847,
+      "sha256": "69e905cfb10b6c4f4b6dc7c303f391695ebfe37e1100a76d854f02ef24698aee"
+    },
+    {
+      "path": "open-findings/odometry-admission.md",
+      "source": "command-evidence/odom-uplink-issue.md",
+      "kind": "verbatim-copy",
+      "bytes": 5566,
+      "sha256": "fccc97227053f6832a5f7e56e4bbbf0cfa286bd27d894d0bdf5dc23b68f7eeab"
+    },
+    {
+      "path": "open-findings/v4l2-fps-provenance.md",
+      "source": "capture-evidence/issue-v4l2-fps-provenance.md",
+      "kind": "verbatim-copy",
+      "bytes": 3597,
+      "sha256": "fdca7045ddeb2011861e9b5ce66771e4684207e2859b9e66fb26e8016fbd0377"
+    },
+    {
+      "path": "publication-status.json",
+      "source": "authored ledger from parent coordinator GitHub observations",
+      "kind": "generated-publication-record",
+      "bytes": 17747,
+      "sha256": "f6f5ed1e9b73196836c67012eab945ca574ad4b61a5452d97fd0c1052a256fa0"
+    },
+    {
+      "path": "recorder/after-fix.log",
+      "source": "recorder-evidence/after-fix.log",
+      "kind": "verbatim-copy",
+      "bytes": 99,
+      "sha256": "166b1b115b4d87dbf5e85184db0f1aa8bd41d048d04a092b8ba0c943365a43d6"
+    },
+    {
+      "path": "recorder/before-fix.log",
+      "source": "recorder-evidence/before-fix.log",
+      "kind": "verbatim-copy",
+      "bytes": 9051,
+      "sha256": "4a001372549320ea6cf9bbc0fda2dcf048f1f713923ba33f7c1a396f4598bcf0"
+    },
+    {
+      "path": "recorder/coverage-and-validation.json",
+      "source": "recorder-evidence/coverage-and-validation.json",
+      "kind": "verbatim-copy",
+      "bytes": 4622,
+      "sha256": "c2d3ebbaf60bf29b5e59f2713a4fec41214c08077de4cc2884faf12cbf891d1f"
+    },
+    {
+      "path": "recorder/guards.log",
+      "source": "recorder-evidence/guards.log",
+      "kind": "verbatim-copy",
+      "bytes": 99,
+      "sha256": "dfaf49bf05f11b23299c06048a411c93c0e0808bd40a8b40cdda831dc684058d"
+    },
+    {
+      "path": "recorder/observed.log",
+      "source": "recorder-evidence/observed.log",
+      "kind": "verbatim-copy",
+      "bytes": 637,
+      "sha256": "13484fce2d37a6bd983a3592e1a2c48c7891b943c1f033a14e0cb0c32c3bcd99"
+    }
+  ]
+}

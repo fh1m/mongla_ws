@@ -1,0 +1,99 @@
+{
+  "base": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+  "read_basis": "Explicit complete-file review list supplied by the parent audit coordinator; source hashes/counts are generated from Git blobs, not used to infer read coverage.",
+  "files": [
+    {
+      "file": "src/mongla_manager/mongla_manager/node_action.py",
+      "base_lines": 368,
+      "read": "complete",
+      "sha256": "e534ed7ab776a6dcd55189c4e6db68157c24c3fb427fb94855d3db9cc8e670ea"
+    },
+    {
+      "file": "src/mongla_manager/mongla_manager/auv_manager_node.py",
+      "base_lines": 403,
+      "read": "complete",
+      "sha256": "0196e8f0b8b24354c089684cf281569c32647010d0780415a700fb351bc62121"
+    },
+    {
+      "file": "src/mongla_manager/mongla_manager/node_vision.py",
+      "base_lines": 325,
+      "read": "complete",
+      "sha256": "5e95f2cec6d810c0216e61e2f658eaa39b901055615195a3bf75ca93bfad4782"
+    },
+    {
+      "file": "src/mongla_manager/mongla_manager/srot_recorder.py",
+      "base_lines": 184,
+      "read": "complete",
+      "sha256": "be565da8290f79d0d11cbb7c58e18aae85e2c0aa4d13bcd8a06f573307d62d24"
+    },
+    {
+      "file": "src/mongla_control/mongla_control/fc/srot_link.py",
+      "base_lines": 72,
+      "read": "complete",
+      "sha256": "d5fbb5759733b69d4d6d2b66d329fe241abd2c8ffad56a6cd7337273cf9bac79"
+    },
+    {
+      "file": "src/mongla_control/mongla_control/fc/_srot_base.py",
+      "base_lines": 64,
+      "read": "complete",
+      "sha256": "34974492e4e34fbb4003fc666c6c84296001016e617bb772282672cba9f6cef6"
+    },
+    {
+      "file": "src/mongla_manager/mongla_manager/localization_state.py",
+      "base_lines": 67,
+      "read": "complete",
+      "sha256": "41f992e26f1d48cc0d9e6abd047b81c919cf8ad73a4067d1dc4180776096492b"
+    },
+    {
+      "file": "src/mongla_control/mongla_control/fc/srot_uplink.py",
+      "base_lines": 175,
+      "read": "complete",
+      "sha256": "4063f906d00d8b794cfd66068359e360a6e3679e2bb550f053e86b18f393fcad"
+    },
+    {
+      "file": "src/mongla_control/mongla_control/fc/srot_moves.py",
+      "base_lines": 253,
+      "read": "complete",
+      "sha256": "694a0726d2bd16297672f551bbfba8fe5084c5f7e580e024339daf857c20a0de"
+    },
+    {
+      "file": "src/mongla_control/mongla_control/fc/srot_params.py",
+      "base_lines": 296,
+      "read": "complete",
+      "sha256": "0296ce6065d24b07599d1fcc109a59906c4e0c90879362b40826e1e082dfca79"
+    },
+    {
+      "file": "tools/bench/vision_latency_bench.py",
+      "base_lines": 239,
+      "read": "complete",
+      "sha256": "5e1034f01cadec3c5ff2e11b4d3e5186d47ca0fa1bc5e8996ac45e21083d61e5"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/stamps.py",
+      "base_lines": 67,
+      "read": "complete",
+      "sha256": "3788eb88b7261eb7eac7e9624b4d2bfe1439cb092261000e26a072ec620919b9"
+    }
+  ],
+  "complete_files": 12,
+  "complete_lines": 2513,
+  "overlap_with_other_records": [
+    "src/mongla_control/mongla_control/fc/srot_params.py",
+    "src/mongla_vision/mongla_vision/stamps.py"
+  ],
+  "partial_reads": [
+    {
+      "file": "src/mongla_control/mongla_control/fc/srot_fc.py",
+      "scope": "targeted callsites and changed sections, not complete file"
+    },
+    {
+      "file": "src/mongla_control/mongla_control/fc/srot_health.py",
+      "scope": "targeted reboot and changed sections, not complete file"
+    }
+  ],
+  "limits": [
+    "No all-lines ecosystem claim.",
+    "Generated helper source snapshots and test execution do not add complete-file review coverage.",
+    "Manager publication AST-body execution used a substituted ROS boundary; a full ROS test is committed but its CI result is tracked separately."
+  ]
+}

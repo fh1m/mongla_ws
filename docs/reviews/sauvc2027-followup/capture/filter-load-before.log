@@ -1,0 +1,46 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+___ test_accepted_filter_is_applied_before_ready_generation[final_settings] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2ee59e7080>
+during = 'final_settings'
+
+    @pytest.mark.parametrize('during', ['construct', 'final_settings'])
+    def test_accepted_filter_is_applied_before_ready_generation(monkeypatch, during):
+        node = _LoadingNode()
+        initial_allow = node._pending_allowlist
+        made = _Detector(initial_allow)
+    
+        def change_filter():
+            result = node._on_parameter_change([
+                SimpleNamespace(name='classes', value='drum_blue')])
+            assert result.successful
+    
+        def construct(**_kwargs):
+            if during == 'construct':
+                change_filter()
+            return made
+    
+        def final_settings(_det):
+            # Force the legal schedule: the constructor returned, then the ROS
+            # callback accepts a filter before the new model is installed. This
+            # was after the loader's pending-filter read but before its lock.
+            if during == 'final_settings':
+                change_filter()
+    
+        monkeypatch.setattr(S, 'make_detector', construct)
+        node._apply_assoc_conf = final_settings
+        node._load_single_model_async(
+            model_path='fixture', device='auto', conf=.45, iou=.5,
+            imgsz=640, half=False, max_det=100, allowlist=initial_allow)
+        assert node._det is made
+>       assert node._pending_allowlist == made.allowlist == ['drum_blue']
+E       AssertionError: assert ['drum_blue'] == ['gate']
+E         
+E         At index 0 diff: 'drum_blue' != 'gate'
+E         Use -v to get more diff
+
+src/mongla_vision/test/test_detector_load_handoff.py:79: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_vision/test/test_detector_load_handoff.py::test_accepted_filter_is_applied_before_ready_generation[final_settings]
+1 failed, 1 passed in 0.13s

@@ -116,6 +116,7 @@ For the checks and generators CI runs, and the audits behind them.
 |---|---|
 | `apply_firmware_candidate.py` | Verify and apply the exact paired firmware proposal in an isolated CI checkout. |
 | `backlog_drift.py` | Where the written backlog has drifted from what GitHub says is true (#88 G3). |
+| `build_command_chain_candidate.py` | Reconstruct and test one exact board or bridge proposal without writing upstream. |
 | `ci_contract.py` | The shape the two required workflows must keep, as an allowlist. |
 | `ci_ros.sh` | One ROS distro, from a clean ros:<distro>-ros-base container: the declared dependencies, a clean build, and every test (#65). |
 | `claim_vs_code_audit.py` | Find functions whose DOCSTRING promises something the BODY does not do. |

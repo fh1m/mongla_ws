@@ -70,6 +70,25 @@ sequenceDiagram
 | `/diagnostics` | the health board, every subsystem every second, as `diagnostic_msgs/DiagnosticArray` | a subsystem that is not reporting is STALE (level 3), never OK; Foxglove's Diagnostics panel draws it and `pool_record.sh` keeps it |
 | `/mongla/flare_order` | the competition order received over the radio | latched |
 
+### A flare order is one observation
+
+The host admits `FLARE_ORD`, `FLARE_NON` and `FLARE_AGE` only from the vehicle
+system/component and one board `time_boot_ms` stream tick. A partial newer
+triplet cannot borrow a field from the previous order. Conflicting fields in
+one tick make that triplet ambiguous; duplicate packets cannot renew its
+monotonic receipt age. Board restart detection clears the retained order.
+
+The cached board age advances with monotonic time. The manager republishes the
+retained `latched_at` estimate instead of subtracting a cached age from each new
+publication time. Repeated telemetry for the same colour sequence and nonce
+cannot make that estimate newer. Invalid or stale triplets produce no order.
+
+This host-wall estimate still includes unknown first-delivery latency. It is
+not an authenticated mission epoch, and it does not replace board-side retry
+identity or radio queue expiry. The host snapshot and manager publication tests
+cover these software boundaries; radio and vehicle behavior need their own
+evidence.
+
 ### Where the demand comes from
 
 The command-velocity model and the ZUPT gate both need to know what the thrusters are being
@@ -90,6 +109,31 @@ The echo outranks our own record because in AUTO the board **discards** MANUAL_C
 record would be a confident demand the thrusters never saw. The echo needs firmware with
 [srot-control-board#33](https://github.com/RakibulIslam1/srot-control-board/pull/33); without
 it, behaviour is exactly as before.
+
+## Recorder shutdown ownership
+
+The raw MAVLink recorder keeps its bounded queue and drops/counts a new record
+when that queue is full. File writes, final flushing and closing belong to the
+writer thread. `stop()` atomically ends admission and waits up to the existing
+three-second grace for that owner. It never flushes or closes from the caller.
+If I/O remains blocked, `stop()` returns `False` and reports incomplete shutdown;
+the manager reports that step as incomplete and continues closing its other
+observers. The writer retains its handle and bounded pending data until I/O
+returns or the process exits. A timeout does not confirm those records persisted.
+
+`True` means the writer finished its final I/O attempts; queue drops and recorded
+I/O errors still apply, and the recorder does not promise `fsync` durability.
+Messages after the stop boundary are outside that recording and are ignored.
+Instances are single-use: manager bring-up already constructs a new instance,
+and a second `start()` is rejected before opening/truncating a file. The previous
+implementation never cleared its stop event, so restarting an instance was not a
+supported fresh session.
+
+`test_recorder_shutdown_ownership.py` holds a real buffered writer at controlled
+I/O boundaries and expires only the wait budget. It checks bounded return,
+exclusive finalization, unchanged overflow counting, restart refusal and honest
+emergency cleanup reporting. These are native software tests, not disk or vehicle
+timing measurements.
 
 ## Entry points
 

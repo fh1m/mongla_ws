@@ -1,0 +1,207 @@
+FFFFFFFFFFFF...                                                          [100%]
+=================================== FAILURES ===================================
+__________________ test_invalid_source_is_not_encoded[stale] ___________________
+
+message = namespace(header=namespace(stamp=namespace(sec=1700000990, nanosec=0), frame_id='odom_ned'), child_frame_id='mongla', ....0004, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.003]))
+
+    @pytest.mark.parametrize('message', [
+        odom(NOW - 10.0), odom(NOW + 10.0), odom(frame='map'), odom(child='base_link'),
+    ], ids=['stale', 'future', 'wrong_parent_frame', 'wrong_child_frame'])
+    def test_invalid_source_is_not_encoded(message):
+        manager = node()
+        manager._on_odom_uplink(message)
+>       assert frames(manager) == []
+E       AssertionError: assert [{'covariance...0000000, ...}] == []
+E         
+E         Left contains 2 more items, first extra item: {'covariance': [0.03999999910593033, 0.0, 0.0, 0.0, 0.0, 0.0, ...], 'mavpackettype': 'VISION_POSITION_ESTIMATE', 'pitch': 0.0, 'reset_counter': 0, ...}
+E         Use -v to get more diff
+
+command-evidence/test_odom_uplink_readiness.py:15: AssertionError
+__________________ test_invalid_source_is_not_encoded[future] __________________
+
+message = namespace(header=namespace(stamp=namespace(sec=1700001010, nanosec=0), frame_id='odom_ned'), child_frame_id='mongla', ....0004, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.003]))
+
+    @pytest.mark.parametrize('message', [
+        odom(NOW - 10.0), odom(NOW + 10.0), odom(frame='map'), odom(child='base_link'),
+    ], ids=['stale', 'future', 'wrong_parent_frame', 'wrong_child_frame'])
+    def test_invalid_source_is_not_encoded(message):
+        manager = node()
+        manager._on_odom_uplink(message)
+>       assert frames(manager) == []
+E       AssertionError: assert [{'covariance...0000000, ...}] == []
+E         
+E         Left contains 2 more items, first extra item: {'covariance': [0.03999999910593033, 0.0, 0.0, 0.0, 0.0, 0.0, ...], 'mavpackettype': 'VISION_POSITION_ESTIMATE', 'pitch': 0.0, 'reset_counter': 0, ...}
+E         Use -v to get more diff
+
+command-evidence/test_odom_uplink_readiness.py:15: AssertionError
+____________ test_invalid_source_is_not_encoded[wrong_parent_frame] ____________
+
+message = namespace(header=namespace(stamp=namespace(sec=1700000999, nanosec=900000095), frame_id='map'), child_frame_id='mongla....0004, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.003]))
+
+    @pytest.mark.parametrize('message', [
+        odom(NOW - 10.0), odom(NOW + 10.0), odom(frame='map'), odom(child='base_link'),
+    ], ids=['stale', 'future', 'wrong_parent_frame', 'wrong_child_frame'])
+    def test_invalid_source_is_not_encoded(message):
+        manager = node()
+        manager._on_odom_uplink(message)
+>       assert frames(manager) == []
+E       AssertionError: assert [{'covariance...9900000, ...}] == []
+E         
+E         Left contains 2 more items, first extra item: {'covariance': [0.03999999910593033, 0.0, 0.0, 0.0, 0.0, 0.0, ...], 'mavpackettype': 'VISION_POSITION_ESTIMATE', 'pitch': 0.0, 'reset_counter': 0, ...}
+E         Use -v to get more diff
+
+command-evidence/test_odom_uplink_readiness.py:15: AssertionError
+____________ test_invalid_source_is_not_encoded[wrong_child_frame] _____________
+
+message = namespace(header=namespace(stamp=namespace(sec=1700000999, nanosec=900000095), frame_id='odom_ned'), child_frame_id='b....0004, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.003]))
+
+    @pytest.mark.parametrize('message', [
+        odom(NOW - 10.0), odom(NOW + 10.0), odom(frame='map'), odom(child='base_link'),
+    ], ids=['stale', 'future', 'wrong_parent_frame', 'wrong_child_frame'])
+    def test_invalid_source_is_not_encoded(message):
+        manager = node()
+        manager._on_odom_uplink(message)
+>       assert frames(manager) == []
+E       AssertionError: assert [{'covariance...9900000, ...}] == []
+E         
+E         Left contains 2 more items, first extra item: {'covariance': [0.03999999910593033, 0.0, 0.0, 0.0, 0.0, 0.0, ...], 'mavpackettype': 'VISION_POSITION_ESTIMATE', 'pitch': 0.0, 'reset_counter': 0, ...}
+E         Use -v to get more diff
+
+command-evidence/test_odom_uplink_readiness.py:15: AssertionError
+__________ test_duplicate_or_older_source_is_not_reencoded[duplicate] __________
+
+next_stamp = 1700000999.9
+
+    @pytest.mark.parametrize('next_stamp', [NOW - 0.1, NOW - 0.2], ids=['duplicate', 'older'])
+    def test_duplicate_or_older_source_is_not_reencoded(next_stamp):
+        manager = node()
+        manager._on_odom_uplink(odom(NOW - 0.1))
+        manager._on_odom_uplink(odom(next_stamp))
+>       assert len(frames(manager)) == 2, 'one admitted position and one admitted velocity'
+E       AssertionError: one admitted position and one admitted velocity
+E       assert 4 == 2
+E        +  where 4 = len([{'covariance': [0.03999999910593033, 0.0, 0.0, 0.0, 0.0, 0.0, ...], 'mavpackettype': 'VISION_POSITION_ESTIMATE', 'pit... 0.05000000074505806, 0.0, ...], 'mavpackettype': 'VISION_SPEED_ESTIMATE', 'reset_counter': 0, 'usec': 999900000, ...}])
+E        +    where [{'covariance': [0.03999999910593033, 0.0, 0.0, 0.0, 0.0, 0.0, ...], 'mavpackettype': 'VISION_POSITION_ESTIMATE', 'pit... 0.05000000074505806, 0.0, ...], 'mavpackettype': 'VISION_SPEED_ESTIMATE', 'reset_counter': 0, 'usec': 999900000, ...}] = frames(<VisionLinkMixin object at 0x7fe56b49bef0>)
+
+command-evidence/test_odom_uplink_readiness.py:23: AssertionError
+____________ test_duplicate_or_older_source_is_not_reencoded[older] ____________
+
+next_stamp = 1700000999.8
+
+    @pytest.mark.parametrize('next_stamp', [NOW - 0.1, NOW - 0.2], ids=['duplicate', 'older'])
+    def test_duplicate_or_older_source_is_not_reencoded(next_stamp):
+        manager = node()
+        manager._on_odom_uplink(odom(NOW - 0.1))
+        manager._on_odom_uplink(odom(next_stamp))
+>       assert len(frames(manager)) == 2, 'one admitted position and one admitted velocity'
+E       AssertionError: one admitted position and one admitted velocity
+E       assert 4 == 2
+E        +  where 4 = len([{'covariance': [0.03999999910593033, 0.0, 0.0, 0.0, 0.0, 0.0, ...], 'mavpackettype': 'VISION_POSITION_ESTIMATE', 'pit... 0.05000000074505806, 0.0, ...], 'mavpackettype': 'VISION_SPEED_ESTIMATE', 'reset_counter': 0, 'usec': 999799999, ...}])
+E        +    where [{'covariance': [0.03999999910593033, 0.0, 0.0, 0.0, 0.0, 0.0, ...], 'mavpackettype': 'VISION_POSITION_ESTIMATE', 'pit... 0.05000000074505806, 0.0, ...], 'mavpackettype': 'VISION_SPEED_ESTIMATE', 'reset_counter': 0, 'usec': 999799999, ...}] = frames(<VisionLinkMixin object at 0x7fe56b4d8620>)
+
+command-evidence/test_odom_uplink_readiness.py:23: AssertionError
+___________ test_invalid_transmitted_covariance_is_refused[0-1-nan] ____________
+
+row = 0, column = 1, value = nan
+
+    @pytest.mark.parametrize('row,column,value', [(0, 1, math.nan), (3, 3, math.nan),
+                                                (4, 4, math.inf), (4, 4, -1.0)])
+    def test_invalid_transmitted_covariance_is_refused(row, column, value):
+        fc, cov = WireFC(), covariance()
+        cov[row][column] = cov[column][row] = value
+>       assert fc.send_position_estimate(0, 0, 0.8, 0, cov, 999.9, 0) is False
+E       assert True is False
+E        +  where True = send_position_estimate(0, 0, 0.8, 0, [[0.04, nan, 0.0, 0.0, 0.0, 0.0], [nan, 0.05, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0004, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.001, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.002, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.003]], 999.9, 0)
+E        +    where send_position_estimate = <odom_uplink_probe.WireFC object at 0x7fe56b4d9340>.send_position_estimate
+
+command-evidence/test_odom_uplink_readiness.py:31: AssertionError
+___________ test_invalid_transmitted_covariance_is_refused[3-3-nan] ____________
+
+row = 3, column = 3, value = nan
+
+    @pytest.mark.parametrize('row,column,value', [(0, 1, math.nan), (3, 3, math.nan),
+                                                (4, 4, math.inf), (4, 4, -1.0)])
+    def test_invalid_transmitted_covariance_is_refused(row, column, value):
+        fc, cov = WireFC(), covariance()
+        cov[row][column] = cov[column][row] = value
+>       assert fc.send_position_estimate(0, 0, 0.8, 0, cov, 999.9, 0) is False
+E       assert True is False
+E        +  where True = send_position_estimate(0, 0, 0.8, 0, [[0.04, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.05, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0004, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, nan, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.002, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.003]], 999.9, 0)
+E        +    where send_position_estimate = <odom_uplink_probe.WireFC object at 0x7fe56b4d9f40>.send_position_estimate
+
+command-evidence/test_odom_uplink_readiness.py:31: AssertionError
+___________ test_invalid_transmitted_covariance_is_refused[4-4-inf] ____________
+
+row = 4, column = 4, value = inf
+
+    @pytest.mark.parametrize('row,column,value', [(0, 1, math.nan), (3, 3, math.nan),
+                                                (4, 4, math.inf), (4, 4, -1.0)])
+    def test_invalid_transmitted_covariance_is_refused(row, column, value):
+        fc, cov = WireFC(), covariance()
+        cov[row][column] = cov[column][row] = value
+>       assert fc.send_position_estimate(0, 0, 0.8, 0, cov, 999.9, 0) is False
+E       assert True is False
+E        +  where True = send_position_estimate(0, 0, 0.8, 0, [[0.04, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.05, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0004, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.001, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, inf, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.003]], 999.9, 0)
+E        +    where send_position_estimate = <odom_uplink_probe.WireFC object at 0x7fe56b4dacc0>.send_position_estimate
+
+command-evidence/test_odom_uplink_readiness.py:31: AssertionError
+___________ test_invalid_transmitted_covariance_is_refused[4-4--1.0] ___________
+
+row = 4, column = 4, value = -1.0
+
+    @pytest.mark.parametrize('row,column,value', [(0, 1, math.nan), (3, 3, math.nan),
+                                                (4, 4, math.inf), (4, 4, -1.0)])
+    def test_invalid_transmitted_covariance_is_refused(row, column, value):
+        fc, cov = WireFC(), covariance()
+        cov[row][column] = cov[column][row] = value
+>       assert fc.send_position_estimate(0, 0, 0.8, 0, cov, 999.9, 0) is False
+E       assert True is False
+E        +  where True = send_position_estimate(0, 0, 0.8, 0, [[0.04, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.05, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0004, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.001, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, -1.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.003]], 999.9, 0)
+E        +    where send_position_estimate = <odom_uplink_probe.WireFC object at 0x7fe56b934440>.send_position_estimate
+
+command-evidence/test_odom_uplink_readiness.py:31: AssertionError
+__________ test_rejected_nan_cannot_hide_the_next_real_position_jump ___________
+
+    def test_rejected_nan_cannot_hide_the_next_real_position_jump():
+        manager = node(velocity=False)
+        manager._on_odom_uplink(odom(NOW - 0.3, x=0.0))
+        manager._on_odom_uplink(odom(NOW - 0.2, x=math.nan))
+        assert len(frames(manager)) == 1, 'invalid pose itself is already refused'
+        manager._on_odom_uplink(odom(NOW - 0.1, x=5.0))
+>       assert [m['reset_counter'] for m in frames(manager)] == [0, 1]
+E       assert [0, 0] == [0, 1]
+E         
+E         At index 1 diff: 0 != 1
+E         Use -v to get more diff
+
+command-evidence/test_odom_uplink_readiness.py:41: AssertionError
+__________ test_rejected_covariance_cannot_create_false_reset_events ___________
+
+    def test_rejected_covariance_cannot_create_false_reset_events():
+        manager = node(velocity=False)
+        manager._on_odom_uplink(odom(NOW - 0.3, x=0.0))
+        bad = odom(NOW - 0.2, x=5.0)
+        bad.pose.covariance[0] = 0.0
+        manager._on_odom_uplink(bad)
+        manager._on_odom_uplink(odom(NOW - 0.1, x=0.0))
+>       assert [m['reset_counter'] for m in frames(manager)] == [0, 0]
+E       assert [0, 2] == [0, 0]
+E         
+E         At index 1 diff: 2 != 0
+E         Use -v to get more diff
+
+command-evidence/test_odom_uplink_readiness.py:51: AssertionError
+=========================== short test summary info ============================
+FAILED command-evidence/test_odom_uplink_readiness.py::test_invalid_source_is_not_encoded[stale]
+FAILED command-evidence/test_odom_uplink_readiness.py::test_invalid_source_is_not_encoded[future]
+FAILED command-evidence/test_odom_uplink_readiness.py::test_invalid_source_is_not_encoded[wrong_parent_frame]
+FAILED command-evidence/test_odom_uplink_readiness.py::test_invalid_source_is_not_encoded[wrong_child_frame]
+FAILED command-evidence/test_odom_uplink_readiness.py::test_duplicate_or_older_source_is_not_reencoded[duplicate]
+FAILED command-evidence/test_odom_uplink_readiness.py::test_duplicate_or_older_source_is_not_reencoded[older]
+FAILED command-evidence/test_odom_uplink_readiness.py::test_invalid_transmitted_covariance_is_refused[0-1-nan]
+FAILED command-evidence/test_odom_uplink_readiness.py::test_invalid_transmitted_covariance_is_refused[3-3-nan]
+FAILED command-evidence/test_odom_uplink_readiness.py::test_invalid_transmitted_covariance_is_refused[4-4-inf]
+FAILED command-evidence/test_odom_uplink_readiness.py::test_invalid_transmitted_covariance_is_refused[4-4--1.0]
+FAILED command-evidence/test_odom_uplink_readiness.py::test_rejected_nan_cannot_hide_the_next_real_position_jump
+FAILED command-evidence/test_odom_uplink_readiness.py::test_rejected_covariance_cannot_create_false_reset_events
+12 failed, 3 passed in 0.10s

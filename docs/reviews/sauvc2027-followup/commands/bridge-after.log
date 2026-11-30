@@ -1,0 +1,6 @@
+new_usb_same_tick: PASS (uplinks=1, usb_receipt=100, now=100)
+new_usb_next_tick: PASS (uplinks=1, usb_receipt=101, now=101)
+new_usb_across_wrap: PASS (uplinks=1, usb_receipt=1, now=1)
+existing_usb_within_window: PASS (uplinks=1, usb_receipt=100, now=2099)
+existing_usb_at_expiry: PASS (uplinks=0, usb_receipt=100, now=2100)
+Bridge slot regressions: 5 passed, 0 failed

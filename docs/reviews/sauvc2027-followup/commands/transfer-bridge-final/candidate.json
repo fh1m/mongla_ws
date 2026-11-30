@@ -1,0 +1,28 @@
+{
+  "candidate": "bridge",
+  "status": "native-passed",
+  "scope": "native source checks; no board deployment or physical timing",
+  "manifest": {
+    "repository": "https://github.com/Compasless/srot-ground-station.git",
+    "base_commit": "8a61ecf8d3c4f7b0359a957b7f800069e82f3c59",
+    "base_tree": "befd4aa3b2ceeaf27ce5a7575152aba9d42a5ed2",
+    "candidate_commit": "1489c58a3750e79a85e19bc1c78914ef6ecb3b0e",
+    "patch": "bridge-usb-slot.patch",
+    "patch_sha256": "cc77330f098405953a4f757ef09e39c847fe72ae40d3cb9ea9864ccfcf91a4d8",
+    "result_tree": "378feed1725c9a86e6936ae03601e7183a87ebc0",
+    "native_test": "tests/bridge/run.py",
+    "target_environments": [
+      "groundstation-esp32"
+    ],
+    "status": "local review candidate; not published to the canonical repository or deployed"
+  },
+  "source_commit": "8a61ecf8d3c4f7b0359a957b7f800069e82f3c59",
+  "source_tree": "befd4aa3b2ceeaf27ce5a7575152aba9d42a5ed2",
+  "patch_sha256": "cc77330f098405953a4f757ef09e39c847fe72ae40d3cb9ea9864ccfcf91a4d8",
+  "verified_tree": "378feed1725c9a86e6936ae03601e7183a87ebc0",
+  "native_command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "/workspace/scratch/cb72b171fdaf/command-verify-bridge-final/tests/bridge/run.py"
+  ],
+  "native_returncode": 0
+}

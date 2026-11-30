@@ -1,0 +1,165 @@
+{
+  "scope": "Fresh command-chain audit, not an exhaustive review of all ecosystem source",
+  "repositories": {
+    "board": {
+      "base": "dece2dee484a228ece4954220fc2f16bcddeb5ca",
+      "commit": "37c0faae952ce4fdade2c209427d80dd1aee49f0",
+      "tree": "efa982827210cfed4cc4f622a924e3404c8e820b",
+      "files": [
+        {
+          "path": "src/comms/command_inbox.h",
+          "lines": 18,
+          "sha256": "06877b0a09e2e3369d137f3e36bf7c3f8f74c7a3cafecb6926768a946ad535bf",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "src/comms/command_inbox.cpp",
+          "lines": 38,
+          "sha256": "861e403e7aca9f21d81d113a18bb7dd380006c92cdd1e78cde6a24af626360d3",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "src/comms/mav_commands.h",
+          "lines": 50,
+          "sha256": "356adcf523419b3183683618b10d39bf0218605aefecbd5eb2b237f641870610",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "src/comms/mav_commands.cpp",
+          "lines": 904,
+          "sha256": "bb52cda6a56f86da8e1f2cbb290b44db73b1a724a8afb015509c243cd873259a",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "src/comms/mavlink_bridge.h",
+          "lines": 49,
+          "sha256": "b4b7c4eb176eac74427efa70bcbf71fff6572c087c257b76da92b370dcb07e99",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "src/comms/mavlink_bridge.cpp",
+          "lines": 114,
+          "sha256": "c4c6f40fcc067168574fabbd03b109ba4f079317df0dd6f1a58ab1db37be2368",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "src/tasks/task_mavlink.cpp",
+          "lines": 157,
+          "sha256": "acd3c2c7b76934beb312416743b2a1c19e2885c3661b4e31a2dbf87fabf3779b",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "src/drivers/lora_mission.h",
+          "lines": 45,
+          "sha256": "08dce34a2eef57a5e1f5fab66e9b009336ad302041c98ac8341ea07e3743d2fc",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "src/drivers/lora_mission.cpp",
+          "lines": 170,
+          "sha256": "08db1827061dfc90e43537b6541d3e2efdca51b315f58327d639c2356489f7fc",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "src/comms/flare_order.h",
+          "lines": 67,
+          "sha256": "568c6ce5be573b75bc52c690facc5e84bdfb329790065606e7af128e0c2b1772",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "src/comms/flare_order.cpp",
+          "lines": 35,
+          "sha256": "0d9e8435b7ff949b3def73cafa311041af49b6ea97edd70ae82f3f46b0e7f2ce",
+          "coverage": "read complete file"
+        }
+      ],
+      "commits": [
+        "73ccb7aa569616276f346ff7ec77a750a2fae53f",
+        "37c0faae952ce4fdade2c209427d80dd1aee49f0"
+      ]
+    },
+    "bridge": {
+      "base": "8a61ecf8d3c4f7b0359a957b7f800069e82f3c59",
+      "commit": "a91261def78852c5432fff0507bf30df7cce9508",
+      "tree": "347cda7e977cb25ba3e0c18eca630342c2fd7599",
+      "files": [
+        {
+          "path": "src/groundstation/main.cpp",
+          "lines": 501,
+          "sha256": "6dc70d55e62375f62b4a8e5f29a9db07bc390527b0a6cbe02b322105cc8401eb",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "bondor/src/main/index.ts",
+          "lines": 100,
+          "sha256": "b9ccc071c3ad39253ec56c6033c5d76333b4b7c1744b4abdc3720072cc897c1b",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "bondor/src/main/mavlink/connection.ts",
+          "lines": 269,
+          "sha256": "78515f4af0f44d79f0d2175e6f11143a1611a1651d1f71ee43710acdb71f6bb3",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "bondor/src/main/mavlink/serialLink.ts",
+          "lines": 72,
+          "sha256": "92daf632f86fa0eb3d8755aa53ba715e28ef3aa3ba1b0224802c26742c13ed79",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "bondor/src/main/mavlink/udpLink.ts",
+          "lines": 238,
+          "sha256": "54cb125a950732d51dd34a95ac833c1558a5ca30eca57655cc9c1fe8f76192f0",
+          "coverage": "read complete file"
+        },
+        {
+          "path": "bondor/src/main/mavlink/link.ts",
+          "lines": 32,
+          "sha256": "2db4a57f28dc4c6501c4adf0f1e189813dea59ab29fd37eb90c259a7529db4ca",
+          "coverage": "read complete file"
+        }
+      ],
+      "commits": [
+        "487d0b591e2e4ddbf6fee7584f9c4bc4536487de",
+        "a91261def78852c5432fff0507bf30df7cce9508"
+      ]
+    }
+  },
+  "logs": {
+    "flare-baseline-control.log": {
+      "sha256": "78ecc96d222af01ba7085f4344d5b18e82e5c45e33416d757b1e8a2eb3176faa",
+      "bytes": 470
+    },
+    "flare-before.log": {
+      "sha256": "78ecc96d222af01ba7085f4344d5b18e82e5c45e33416d757b1e8a2eb3176faa",
+      "bytes": 470
+    },
+    "bridge-before.log": {
+      "sha256": "f2d16d446b891f791151d5d02b7b2759d988e344132837cbeee1ed163c80f9fe",
+      "bytes": 368
+    },
+    "bridge-baseline-control.log": {
+      "sha256": "f2d16d446b891f791151d5d02b7b2759d988e344132837cbeee1ed163c80f9fe",
+      "bytes": 368
+    },
+    "bridge-after.log": {
+      "sha256": "23ab5d3890e468373e73135ff2086d1ced836f3060851be91dff43e8c8758d40",
+      "bytes": 368
+    },
+    "flare-all-after.log": {
+      "sha256": "2cb2217fd0d22cd58aecb78b7057b65b1846f6ae12155cb5907612d49bfdc01e",
+      "bytes": 1660
+    },
+    "host-flare-skeptic-current.log": {
+      "sha256": "1d3314562a9345a9f75b1adf32d61168822c00d316f7db85833230bba023e448",
+      "bytes": 98
+    }
+  },
+  "validation_limits": [
+    "Native host clock/I/O boundaries only; not FreeRTOS timing or radio delivery.",
+    "Target builds are requested in new pinned CI workflows; they have not run at this recording.",
+    "actionlint and shellcheck unavailable; YAML parsing and Bash syntax validation passed.",
+    "No flash, serial hardware or thrusters opened."
+  ]
+}

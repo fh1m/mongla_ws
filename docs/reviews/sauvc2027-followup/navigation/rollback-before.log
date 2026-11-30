@@ -1,0 +1,114 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+__________ test_a_failed_event_restores_the_filter_and_history[False] __________
+
+late = False
+
+    @pytest.mark.parametrize('late', [False, True])
+    def test_a_failed_event_restores_the_filter_and_history(late):
+        """A callback can fail after mutating state; no partial event may survive."""
+        f = I.RIEKF()
+        rd = Retrodictor(f, horizon_s=2.0)
+        rd.run(0.0, lambda g: g.update_position((0.2, 0.1)))
+        rd.run(1.0, lambda g: g.predict((0, 0, 0), (0, 0, -9.80665), 0.1))
+        before = f.replay_state()
+        events = tuple(rd._events)
+    
+        def broken(g):
+            g.X.p[:] = 999.0
+            g.P[:] = 0.0
+            g.reject_streak['position'] = 4
+            g._floor_ref['grid'] = 90.0
+            raise RuntimeError('measurement failed after a partial update')
+    
+        with pytest.raises(RuntimeError, match='partial update'):
+            rd.run(0.5 if late else 2.0, broken)
+        assert tuple(rd._events) == events
+        assert rd.newest_t() == 1.0
+        assert rd.late == rd.replayed == rd.refused == 0
+>       np.testing.assert_array_equal(f.X.p, before['X'].p)
+
+src/mongla_localization/test/test_retro.py:223: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = (<built-in function eq>, array([999., 999., 999.]), array([0.16, 0.08, 0.  ]))
+kwds = {'err_msg': '', 'header': 'Arrays are not equal', 'strict': False, 'verbose': True}
+
+    @wraps(func)
+    def inner(*args, **kwds):
+        with self._recreate_cm():
+>           return func(*args, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           Arrays are not equal
+E           
+E           Mismatched elements: 3 / 3 (100%)
+E           Max absolute difference: 999.
+E           Max relative difference: 12486.5
+E            x: array([999., 999., 999.])
+E            y: array([0.16, 0.08, 0.  ])
+
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:81: AssertionError
+__________ test_a_failed_event_restores_the_filter_and_history[True] ___________
+
+late = True
+
+    @pytest.mark.parametrize('late', [False, True])
+    def test_a_failed_event_restores_the_filter_and_history(late):
+        """A callback can fail after mutating state; no partial event may survive."""
+        f = I.RIEKF()
+        rd = Retrodictor(f, horizon_s=2.0)
+        rd.run(0.0, lambda g: g.update_position((0.2, 0.1)))
+        rd.run(1.0, lambda g: g.predict((0, 0, 0), (0, 0, -9.80665), 0.1))
+        before = f.replay_state()
+        events = tuple(rd._events)
+    
+        def broken(g):
+            g.X.p[:] = 999.0
+            g.P[:] = 0.0
+            g.reject_streak['position'] = 4
+            g._floor_ref['grid'] = 90.0
+            raise RuntimeError('measurement failed after a partial update')
+    
+        with pytest.raises(RuntimeError, match='partial update'):
+            rd.run(0.5 if late else 2.0, broken)
+>       assert tuple(rd._events) == events
+E       AssertionError: assert (_Event(t=0.0..., make=None),) == (_Event(t=0.0...0, make=None))
+E         
+E         Right contains one more item: _Event(t=1.0, fn=<function test_a_failed_event_restores_the_filter_and_history.<locals>.<lambda> at 0x7f3977142e80>, b...do_ref_var': 0.2, '_odo_dist': 0.0, '_anchored': False, '_yaw_offset_deg': 0.0, '_floor_ref': {}}, span=0.0, make=None)
+E         Use -v to get more diff
+
+src/mongla_localization/test/test_retro.py:220: AssertionError
+___________ test_a_failed_tail_replay_restores_the_whole_transaction ___________
+
+    def test_a_failed_tail_replay_restores_the_whole_transaction():
+        """The inserted event may succeed while a previously valid tail now raises."""
+        f = I.RIEKF()
+        rd = Retrodictor(f, horizon_s=2.0)
+        rd.run(0.0, lambda g: g.update_position((0.1, 0.0)))
+        calls = []
+    
+        def tail(g):
+            calls.append(True)
+            g.update_position((0.2, 0.0))
+            if len(calls) == 2:
+                raise RuntimeError('tail replay failed')
+    
+        rd.run(1.0, tail)
+        before = f.replay_state()
+        events = tuple(rd._events)
+        with pytest.raises(RuntimeError, match='tail replay failed'):
+            rd.run(0.5, lambda g: g.update_body_velocity((0.1, 0.0, 0.0)))
+>       assert tuple(rd._events) == events
+E       AssertionError: assert (_Event(t=0.0...0, make=None)) == (_Event(t=0.0...0, make=None))
+E         
+E         At index 1 diff: _Event(t=0.5, fn=<function test_a_failed_tail_replay_restores_the_whole_transaction.<locals>.<lambda> at 0x7f39771434c0>, before={'X': State(R=array([[1., 0., 0.],\n       [0., 1., 0.],\n       [0., 0., 1.]]), v=array([0., 0., 0.]), p=array([0.08, 0.  , 0.  ]), bg=array([0., 0., 0.]), ba=array([0., 0., 0.])), 'P': array([[9.0e-02, 0.0e+00, 0.0e+00, 0.0e+00, 0.0e+00, 0.0e+00, 0.0e+00,\n        0.0e+00, 0.0e+00, 0.0e+00, 0.0e+00, 0.0e+00, 0.0e+00, 0.0e+00,\n        0.0e+00],\n       [0.0e+00, 9.0e-02, 0.0e+00, 0.0e+00, 0.0e+00, 0.0e+00, 0.0e+00,\n        0.0e+0...
+E         
+E         ...Full output truncated (2 lines hidden), use '-vv' to show
+
+src/mongla_localization/test/test_retro.py:248: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_localization/test/test_retro.py::test_a_failed_event_restores_the_filter_and_history[False]
+FAILED src/mongla_localization/test/test_retro.py::test_a_failed_event_restores_the_filter_and_history[True]
+FAILED src/mongla_localization/test/test_retro.py::test_a_failed_tail_replay_restores_the_whole_transaction
+3 failed, 19 deselected in 0.19s

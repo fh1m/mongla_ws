@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 import pytest
@@ -154,6 +155,11 @@ class _FC:
         self._reboots = 0
         self._log = None
         self._att = None
+        self._flare_lock = threading.Lock()
+        self._flare_parts = {}
+        self._flare_tick = None
+        self._flare_ambiguous = False
+        self._flare_last = None
 
     def _cache(self, msgtype):
         return self._att if msgtype == 'ATTITUDE' else None
@@ -161,12 +167,22 @@ class _FC:
 
 def test_a_reboot_is_detected_once():
     fc = _FC()
+    previous_order = object()
+    fc._flare_parts = {'FLARE_ORD': (123.0, 20000, 1.0, 1000.0)}
+    fc._flare_tick = 20000
+    fc._flare_ambiguous = True
+    fc._flare_last = previous_order
     fc._att = _Att(20000)
     assert fc.check_for_reboot() is False        # first sample only primes it
     fc._att = _Att(21000)
     assert fc.check_for_reboot() is False
+    assert fc._flare_last is previous_order
     fc._att = _Att(545)                          # the measured post-reboot value
     assert fc.check_for_reboot() is True
+    assert fc._flare_parts == {}
+    assert fc._flare_tick is None
+    assert fc._flare_ambiguous is False
+    assert fc._flare_last is None
     fc._att = _Att(1545)                         # climbing again -- not a NEW reboot
     assert fc.check_for_reboot() is False
     assert fc._reboots == 1

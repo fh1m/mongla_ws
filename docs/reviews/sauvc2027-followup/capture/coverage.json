@@ -1,0 +1,182 @@
+{
+  "base": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+  "runtime_files": [
+    {
+      "file": "src/mongla_vision/mongla_vision/camera_node.py",
+      "base_lines": 1075,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detector_node.py",
+      "base_lines": 726,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detector_dual_node.py",
+      "base_lines": 534,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detector_frames.py",
+      "base_lines": 185,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detector_setup.py",
+      "base_lines": 557,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detector_params.py",
+      "base_lines": 94,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detector_publish.py",
+      "base_lines": 243,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/trigger_stamps.py",
+      "base_lines": 130,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/capture_metadata.py",
+      "base_lines": 37,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/cameras/__init__.py",
+      "base_lines": 6,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/cameras/camera.py",
+      "base_lines": 113,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/cameras/discover.py",
+      "base_lines": 51,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/cameras/reopen.py",
+      "base_lines": 82,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/cameras/ros_topic.py",
+      "base_lines": 159,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py",
+      "base_lines": 853,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/cameras/video_file.py",
+      "base_lines": 259,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/cameras/webcam.py",
+      "base_lines": 237,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detection/stream.py",
+      "base_lines": 72,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detection/hailo_device.py",
+      "base_lines": 251,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detection/hailo.py",
+      "base_lines": 765,
+      "read": "complete"
+    }
+  ],
+  "runtime_lines": 6429,
+  "scope": "20 runtime files plus immediate factory, detector ABC, image conversion, clock helper, launch, capture roles, QoS and tests; not all of mongla_vision",
+  "additional_complete_reads": [
+    {
+      "file": "src/mongla_vision/mongla_vision/image_msg.py",
+      "base_lines": 102,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/stamps.py",
+      "base_lines": 67,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detection/factory.py",
+      "base_lines": 83,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detection/detector.py",
+      "base_lines": 132,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_runtime/mongla_runtime/tether.py",
+      "base_lines": 77,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/capture_roles.py",
+      "base_lines": 77,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/launch/capture_three.launch.py",
+      "base_lines": 68,
+      "read": "complete"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/qos.py",
+      "base_lines": 81,
+      "read": "complete"
+    }
+  ],
+  "additional_complete_lines": 687,
+  "partial_reads": [
+    {
+      "file": "src/mongla_vision/mongla_vision/factory.py",
+      "scope": "RosTopicCamera builder and caller dispatch"
+    },
+    {
+      "file": "src/mongla_vision/mongla_vision/detection/yolo.py",
+      "scope": "update_allowlist, update_conf and update_max_det methods; not the full YOLO implementation"
+    },
+    {
+      "file": "src/mongla_vision/test/test_detector_recovery.py",
+      "scope": "recovery assertions relevant to reloading; not claimed complete"
+    },
+    {
+      "file": "src/mongla_vision/test/test_detector_node_survives_and_keeps_settings.py",
+      "scope": "existing parameter/recovery cases; not claimed complete"
+    }
+  ],
+  "direct_regression_files": [
+    "src/mongla_vision/test/test_ros_topic_source_age.py",
+    "src/mongla_vision/test/test_video_file_stamps_when_it_hands_over.py",
+    "src/mongla_vision/test/test_v4l2_mailbox.py",
+    "src/mongla_vision/test/test_capture_provenance.py",
+    "src/mongla_vision/test/test_detector_load_handoff.py"
+  ],
+  "read_limits": [
+    "This is a scoped capture/detector audit, not every line of mongla_vision or the ecosystem.",
+    "No installed camera, Hailo, MCU, ESC, vehicle identity, electrical trigger, water or sustained workload measurements.",
+    "Local source-test ROS imports and message/subscription boundaries used explicit stand-ins; full ROS CI remains with parent.",
+    "Hailo segmentation decode, full YOLO internals, stereo geometry and manager navigation behavior were not comprehensively audited by this child.",
+    "TriggerPairer was read as a helper; no operational trigger pairing or physical exposure proof is implied."
+  ]
+}

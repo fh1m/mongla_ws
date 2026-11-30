@@ -1,0 +1,27 @@
+{
+  "recorded_at_utc": "2026-11-30T23:04:54.220927+00:00",
+  "after_snapshot": "2026-11-30T23:01:05.056Z",
+  "source": "Later read-only Actions reconciliation reported by the parent audit coordinator; original snapshot remains unchanged.",
+  "observations": [
+    {
+      "pull_request": 553,
+      "head": "5e1b7d0dcd8521d2df412d6f6d343ac00497c3a4",
+      "result": "All three gates now success",
+      "newly_completed_run": 46531055625,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531055625"
+    },
+    {
+      "pull_request": 560,
+      "head": "1bf985d251e83f37bd27a831afc9f4c4f0a37c10",
+      "result": "Repository integrity and workflow contract success; ROS still pending",
+      "newly_completed_run": 46532585313,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46532585313"
+    }
+  ],
+  "still_pending": [
+    "PR557 ROS",
+    "PR558 ROS",
+    "PR560 ROS",
+    "Integrated review PR full ROS and integrity CI"
+  ]
+}

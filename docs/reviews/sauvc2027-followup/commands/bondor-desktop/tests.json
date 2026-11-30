@@ -1,0 +1,13 @@
+{
+  "command": [
+    "npm",
+    "test"
+  ],
+  "cwd": "/workspace/scratch/cb72b171fdaf/bondor-desktop-verify/bondor",
+  "started_at_utc": "2026-11-30T23:07:12.104716+00:00",
+  "ended_at_utc": "2026-11-30T23:07:12.948902+00:00",
+  "duration_seconds": 0.844,
+  "exit_code": 0,
+  "log": "tests.log",
+  "log_sha256": "dd317bea76f0b5183d0a628f8617c03cbb71d6a47141eac46187a70a12d773a4"
+}

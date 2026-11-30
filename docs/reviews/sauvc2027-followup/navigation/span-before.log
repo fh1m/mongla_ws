@@ -1,0 +1,316 @@
+F...FFFFFF                                                               [100%]
+=================================== FAILURES ===================================
+_ test_a_measurement_inside_an_imu_interval_is_independent_of_arrival_order[True] _
+
+arrives_before_imu = True
+
+    @pytest.mark.parametrize('arrives_before_imu', [True, False])
+    def test_a_measurement_inside_an_imu_interval_is_independent_of_arrival_order(
+            arrives_before_imu):
+        """Camera/depth delivery may precede the IMU that spans its source stamp."""
+        stream = _stream()
+        j, h = 40, 0.013
+        reference = I.RIEKF()
+        f = I.RIEKF()
+        rd = Retrodictor(f, horizon_s=1.0)
+        for k, (t, g, a, R) in enumerate(stream):
+            if k == j + 1:
+                reference.predict(g, a, h)
+                _vel(reference)
+                reference.predict(g, a, DT - h)
+                reference.update_attitude(R, sigma_deg=0.5)
+            else:
+                _step(reference, g, a, R)
+            make = lambda d, g=g, a=a: (lambda filt: filt.predict(g, a, d))
+            rd.run(t, make(DT), span=DT, make=make)
+            rd.run(t, lambda filt, R=R: filt.update_attitude(R, sigma_deg=0.5))
+            if k == (j if arrives_before_imu else j + 5):
+                assert rd.run(stream[j][0] + h, _vel)
+>       np.testing.assert_allclose(f.X.p, reference.X.p, atol=1e-9)
+
+src/mongla_localization/test/test_retro.py:282: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = (<function assert_allclose.<locals>.compare at 0x7f07ce5118a0>, array([ 1.90659209e+00,  2.59353999e-01, -3.88100208e-06]), array([ 1.89799634e+00,  2.66348759e-01, -8.70234629e-06]))
+kwds = {'equal_nan': True, 'err_msg': '', 'header': 'Not equal to tolerance rtol=1e-07, atol=1e-09', 'verbose': True}
+
+    @wraps(func)
+    def inner(*args, **kwds):
+        with self._recreate_cm():
+>           return func(*args, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           Not equal to tolerance rtol=1e-07, atol=1e-09
+E           
+E           Mismatched elements: 3 / 3 (100%)
+E           Max absolute difference: 0.00859575
+E           Max relative difference: 0.55402808
+E            x: array([ 1.906592e+00,  2.593540e-01, -3.881002e-06])
+E            y: array([ 1.897996e+00,  2.663488e-01, -8.702346e-06])
+
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:81: AssertionError
+_ test_two_measurements_inside_one_interval_match_the_split_reference[order2] __
+
+order = ('fix', 'imu', 'flow')
+
+    @pytest.mark.parametrize('order', list(itertools.permutations(('imu', 'fix', 'flow'))))
+    def test_two_measurements_inside_one_interval_match_the_split_reference(order):
+        """All six deliveries describe the same acquisition times and IMU hold."""
+        reference = I.RIEKF()
+        f = I.RIEKF()
+        rd = Retrodictor(f)
+        rd.run(0.0, lambda g: None)
+    
+        def predict(duration):
+            return lambda g: g.predict((0.0, 0.0, 0.4), (0.3, 0.0, -9.80665), duration)
+    
+        def fix(g):
+            return g.update_position((0.2, 0.1))
+    
+        def flow(g):
+            return g.update_body_velocity((0.2, -0.05, 0.0))
+    
+        predict(0.005)(reference)
+        fix(reference)
+        predict(0.008)(reference)
+        flow(reference)
+        predict(0.007)(reference)
+        events = {'imu': lambda: rd.run(0.02, predict(0.02), span=0.02, make=predict),
+                  'fix': lambda: rd.run(0.005, fix),
+                  'flow': lambda: rd.run(0.013, flow)}
+        for key in order:
+            assert events[key]()
+>       np.testing.assert_allclose(f.X.p, reference.X.p, atol=1e-12)
+
+src/mongla_localization/test/test_retro.py:315: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = (<function assert_allclose.<locals>.compare at 0x7f07ce56d260>, array([0.16392913, 0.07903532, 0.00124233]), array([0.16315719, 0.07922705, 0.00124051]))
+kwds = {'equal_nan': True, 'err_msg': '', 'header': 'Not equal to tolerance rtol=1e-07, atol=1e-12', 'verbose': True}
+
+    @wraps(func)
+    def inner(*args, **kwds):
+        with self._recreate_cm():
+>           return func(*args, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           Not equal to tolerance rtol=1e-07, atol=1e-12
+E           
+E           Mismatched elements: 3 / 3 (100%)
+E           Max absolute difference: 0.00077194
+E           Max relative difference: 0.00473127
+E            x: array([0.163929, 0.079035, 0.001242])
+E            y: array([0.163157, 0.079227, 0.001241])
+
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:81: AssertionError
+_ test_two_measurements_inside_one_interval_match_the_split_reference[order3] __
+
+order = ('fix', 'flow', 'imu')
+
+    @pytest.mark.parametrize('order', list(itertools.permutations(('imu', 'fix', 'flow'))))
+    def test_two_measurements_inside_one_interval_match_the_split_reference(order):
+        """All six deliveries describe the same acquisition times and IMU hold."""
+        reference = I.RIEKF()
+        f = I.RIEKF()
+        rd = Retrodictor(f)
+        rd.run(0.0, lambda g: None)
+    
+        def predict(duration):
+            return lambda g: g.predict((0.0, 0.0, 0.4), (0.3, 0.0, -9.80665), duration)
+    
+        def fix(g):
+            return g.update_position((0.2, 0.1))
+    
+        def flow(g):
+            return g.update_body_velocity((0.2, -0.05, 0.0))
+    
+        predict(0.005)(reference)
+        fix(reference)
+        predict(0.008)(reference)
+        flow(reference)
+        predict(0.007)(reference)
+        events = {'imu': lambda: rd.run(0.02, predict(0.02), span=0.02, make=predict),
+                  'fix': lambda: rd.run(0.005, fix),
+                  'flow': lambda: rd.run(0.013, flow)}
+        for key in order:
+            assert events[key]()
+>       np.testing.assert_allclose(f.X.p, reference.X.p, atol=1e-12)
+
+src/mongla_localization/test/test_retro.py:315: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = (<function assert_allclose.<locals>.compare at 0x7f07ce56e200>, array([0.1640204, 0.0790099, 0.       ]), array([0.16315719, 0.07922705, 0.00124051]))
+kwds = {'equal_nan': True, 'err_msg': '', 'header': 'Not equal to tolerance rtol=1e-07, atol=1e-12', 'verbose': True}
+
+    @wraps(func)
+    def inner(*args, **kwds):
+        with self._recreate_cm():
+>           return func(*args, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           Not equal to tolerance rtol=1e-07, atol=1e-12
+E           
+E           Mismatched elements: 3 / 3 (100%)
+E           Max absolute difference: 0.00124051
+E           Max relative difference: 1.
+E            x: array([0.16402, 0.07901, 0.     ])
+E            y: array([0.163157, 0.079227, 0.001241])
+
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:81: AssertionError
+_ test_two_measurements_inside_one_interval_match_the_split_reference[order4] __
+
+order = ('flow', 'imu', 'fix')
+
+    @pytest.mark.parametrize('order', list(itertools.permutations(('imu', 'fix', 'flow'))))
+    def test_two_measurements_inside_one_interval_match_the_split_reference(order):
+        """All six deliveries describe the same acquisition times and IMU hold."""
+        reference = I.RIEKF()
+        f = I.RIEKF()
+        rd = Retrodictor(f)
+        rd.run(0.0, lambda g: None)
+    
+        def predict(duration):
+            return lambda g: g.predict((0.0, 0.0, 0.4), (0.3, 0.0, -9.80665), duration)
+    
+        def fix(g):
+            return g.update_position((0.2, 0.1))
+    
+        def flow(g):
+            return g.update_body_velocity((0.2, -0.05, 0.0))
+    
+        predict(0.005)(reference)
+        fix(reference)
+        predict(0.008)(reference)
+        flow(reference)
+        predict(0.007)(reference)
+        events = {'imu': lambda: rd.run(0.02, predict(0.02), span=0.02, make=predict),
+                  'fix': lambda: rd.run(0.005, fix),
+                  'flow': lambda: rd.run(0.013, flow)}
+        for key in order:
+            assert events[key]()
+>       np.testing.assert_allclose(f.X.p, reference.X.p, atol=1e-12)
+
+src/mongla_localization/test/test_retro.py:315: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = (<function assert_allclose.<locals>.compare at 0x7f07ce511b20>, array([0.1640204, 0.0790099, 0.       ]), array([0.16315719, 0.07922705, 0.00124051]))
+kwds = {'equal_nan': True, 'err_msg': '', 'header': 'Not equal to tolerance rtol=1e-07, atol=1e-12', 'verbose': True}
+
+    @wraps(func)
+    def inner(*args, **kwds):
+        with self._recreate_cm():
+>           return func(*args, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           Not equal to tolerance rtol=1e-07, atol=1e-12
+E           
+E           Mismatched elements: 3 / 3 (100%)
+E           Max absolute difference: 0.00124051
+E           Max relative difference: 1.
+E            x: array([0.16402, 0.07901, 0.     ])
+E            y: array([0.163157, 0.079227, 0.001241])
+
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:81: AssertionError
+_ test_two_measurements_inside_one_interval_match_the_split_reference[order5] __
+
+order = ('flow', 'fix', 'imu')
+
+    @pytest.mark.parametrize('order', list(itertools.permutations(('imu', 'fix', 'flow'))))
+    def test_two_measurements_inside_one_interval_match_the_split_reference(order):
+        """All six deliveries describe the same acquisition times and IMU hold."""
+        reference = I.RIEKF()
+        f = I.RIEKF()
+        rd = Retrodictor(f)
+        rd.run(0.0, lambda g: None)
+    
+        def predict(duration):
+            return lambda g: g.predict((0.0, 0.0, 0.4), (0.3, 0.0, -9.80665), duration)
+    
+        def fix(g):
+            return g.update_position((0.2, 0.1))
+    
+        def flow(g):
+            return g.update_body_velocity((0.2, -0.05, 0.0))
+    
+        predict(0.005)(reference)
+        fix(reference)
+        predict(0.008)(reference)
+        flow(reference)
+        predict(0.007)(reference)
+        events = {'imu': lambda: rd.run(0.02, predict(0.02), span=0.02, make=predict),
+                  'fix': lambda: rd.run(0.005, fix),
+                  'flow': lambda: rd.run(0.013, flow)}
+        for key in order:
+            assert events[key]()
+>       np.testing.assert_allclose(f.X.p, reference.X.p, atol=1e-12)
+
+src/mongla_localization/test/test_retro.py:315: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = (<function assert_allclose.<locals>.compare at 0x7f07ce510900>, array([0.1640204, 0.0790099, 0.       ]), array([0.16315719, 0.07922705, 0.00124051]))
+kwds = {'equal_nan': True, 'err_msg': '', 'header': 'Not equal to tolerance rtol=1e-07, atol=1e-12', 'verbose': True}
+
+    @wraps(func)
+    def inner(*args, **kwds):
+        with self._recreate_cm():
+>           return func(*args, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           Not equal to tolerance rtol=1e-07, atol=1e-12
+E           
+E           Mismatched elements: 3 / 3 (100%)
+E           Max absolute difference: 0.00124051
+E           Max relative difference: 1.
+E            x: array([0.16402, 0.07901, 0.     ])
+E            y: array([0.163157, 0.079227, 0.001241])
+
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:81: AssertionError
+___ test_overlapping_propagation_is_refused_without_changing_state[0.0-0.02] ___
+
+start = 0.0, end = 0.02
+
+    @pytest.mark.parametrize('start,end', [(0.0, 0.02), (0.01, 0.03)])
+    def test_overlapping_propagation_is_refused_without_changing_state(start, end):
+        f = I.RIEKF()
+        rd = Retrodictor(f)
+        rd.run(0.0, lambda g: None)
+        make = lambda d: (lambda g: g.coast(d))
+        rd.run(0.02, make(0.02), span=0.02, make=make)
+        before = f.replay_state()
+        events = tuple(rd._events)
+>       assert rd.run(end, make(end - start), span=end - start, make=make) is False
+E       assert True is False
+E        +  where True = run(0.02, <function test_overlapping_propagation_is_refused_without_changing_state.<locals>.<lambda>.<locals>.<lambda> at 0x7f07ce511300>, span=(0.02 - 0.0), make=<function test_overlapping_propagation_is_refused_without_changing_state.<locals>.<lambda> at 0x7f07ce5111c0>)
+E        +    where run = <mongla_localization.retro.Retrodictor object at 0x7f07d2ef6540>.run
+E        +    and   <function test_overlapping_propagation_is_refused_without_changing_state.<locals>.<lambda>.<locals>.<lambda> at 0x7f07ce511300> = <function test_overlapping_propagation_is_refused_without_changing_state.<locals>.<lambda> at 0x7f07ce5111c0>((0.02 - 0.0))
+
+src/mongla_localization/test/test_retro.py:330: AssertionError
+__ test_overlapping_propagation_is_refused_without_changing_state[0.01-0.03] ___
+
+start = 0.01, end = 0.03
+
+    @pytest.mark.parametrize('start,end', [(0.0, 0.02), (0.01, 0.03)])
+    def test_overlapping_propagation_is_refused_without_changing_state(start, end):
+        f = I.RIEKF()
+        rd = Retrodictor(f)
+        rd.run(0.0, lambda g: None)
+        make = lambda d: (lambda g: g.coast(d))
+        rd.run(0.02, make(0.02), span=0.02, make=make)
+        before = f.replay_state()
+        events = tuple(rd._events)
+>       assert rd.run(end, make(end - start), span=end - start, make=make) is False
+E       assert True is False
+E        +  where True = run(0.03, <function test_overlapping_propagation_is_refused_without_changing_state.<locals>.<lambda>.<locals>.<lambda> at 0x7f07ce511580>, span=(0.03 - 0.01), make=<function test_overlapping_propagation_is_refused_without_changing_state.<locals>.<lambda> at 0x7f07ce511440>)
+E        +    where run = <mongla_localization.retro.Retrodictor object at 0x7f07d2ef7710>.run
+E        +    and   <function test_overlapping_propagation_is_refused_without_changing_state.<locals>.<lambda>.<locals>.<lambda> at 0x7f07ce511580> = <function test_overlapping_propagation_is_refused_without_changing_state.<locals>.<lambda> at 0x7f07ce511440>((0.03 - 0.01))
+
+src/mongla_localization/test/test_retro.py:330: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_localization/test/test_retro.py::test_a_measurement_inside_an_imu_interval_is_independent_of_arrival_order[True]
+FAILED src/mongla_localization/test/test_retro.py::test_two_measurements_inside_one_interval_match_the_split_reference[order2]
+FAILED src/mongla_localization/test/test_retro.py::test_two_measurements_inside_one_interval_match_the_split_reference[order3]
+FAILED src/mongla_localization/test/test_retro.py::test_two_measurements_inside_one_interval_match_the_split_reference[order4]
+FAILED src/mongla_localization/test/test_retro.py::test_two_measurements_inside_one_interval_match_the_split_reference[order5]
+FAILED src/mongla_localization/test/test_retro.py::test_overlapping_propagation_is_refused_without_changing_state[0.0-0.02]
+FAILED src/mongla_localization/test/test_retro.py::test_overlapping_propagation_is_refused_without_changing_state[0.01-0.03]
+7 failed, 3 passed, 12 deselected in 0.26s

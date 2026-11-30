@@ -1,0 +1,344 @@
+diff --git a/.github/workflows/bridge-slots.yml b/.github/workflows/bridge-slots.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..4fd6f3c3d2183d682ac6866db3c60a54a057531b
+--- /dev/null
++++ b/.github/workflows/bridge-slots.yml
+@@ -0,0 +1,69 @@
++name: Bridge slots and ESP32-C3 build
++
++on:
++  pull_request:
++    types: [opened, synchronize, reopened, ready_for_review]
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++jobs:
++  bridge:
++    name: Bridge slots groundstation-esp32
++    runs-on: ubuntu-24.04
++    timeout-minutes: 45
++    env:
++      PLATFORMIO_SETTING_ENABLE_TELEMETRY: 'no'
++    steps:
++      - name: Check out the proposed source
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
++        with:
++          persist-credentials: false
++      - name: Record the checked source and native compiler
++        run: |
++          printf 'PLATFORMIO_CORE_DIR=%s/platformio-core\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
++          mkdir -p "$RUNNER_TEMP/bridge-evidence"
++          git rev-parse HEAD > "$RUNNER_TEMP/bridge-evidence/source-commit.txt"
++          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/bridge-evidence/source-tree.txt"
++          git show -s --format=fuller HEAD > "$RUNNER_TEMP/bridge-evidence/source.txt"
++          g++ --version > "$RUNNER_TEMP/bridge-evidence/native-compiler.txt"
++          python3 --version > "$RUNNER_TEMP/bridge-evidence/python-version.txt"
++      - name: Run the actual bridge loop against clock boundaries
++        run: |
++          set -o pipefail
++          python3 tests/bridge/run.py 2>&1 | tee "$RUNNER_TEMP/bridge-evidence/host-regressions.log"
++      - name: Install the explicit build tool version
++        run: |
++          set -o pipefail
++          python3 -m venv "$RUNNER_TEMP/pio-venv"
++          "$RUNNER_TEMP/pio-venv/bin/python" -m pip install --disable-pip-version-check 'platformio==6.2.0' 2>&1 | tee "$RUNNER_TEMP/bridge-evidence/install.log"
++      - name: Build the bridge without flashing
++        run: |
++          set -o pipefail
++          "$RUNNER_TEMP/pio-venv/bin/python" -m platformio run -e groundstation-esp32 -j 2 2>&1 | tee "$RUNNER_TEMP/bridge-evidence/compiler.log"
++          "$RUNNER_TEMP/pio-venv/bin/python" -m platformio pkg list -e groundstation-esp32 > "$RUNNER_TEMP/bridge-evidence/resolved-packages.txt"
++          sha256sum .pio/build/groundstation-esp32/firmware.elf .pio/build/groundstation-esp32/firmware.bin .pio/build/groundstation-esp32/firmware.map > "$RUNNER_TEMP/bridge-evidence/image-sha256.txt"
++      - name: Verify the radio implementation was linked
++        run: |
++          "$PLATFORMIO_CORE_DIR/packages/toolchain-riscv32-esp/bin/riscv32-esp-elf-nm" -C .pio/build/groundstation-esp32/firmware.elf > "$RUNNER_TEMP/bridge-evidence/linked-symbols.txt"
++          python3 - "$RUNNER_TEMP/bridge-evidence/linked-symbols.txt" <<'PY'
++          from pathlib import Path
++          import sys
++          if 'LoRaClass::begin(' not in Path(sys.argv[1]).read_text():
++              raise SystemExit('Missing linked LoRa implementation')
++          print('Linked LoRa implementation verified')
++          PY
++      - name: Retain raw source, regression and compiler evidence
++        if: always()
++        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
++        with:
++          name: bridge-slots-${{ github.sha }}
++          path: |
++            ${{ runner.temp }}/bridge-evidence/
++            .pio/build/groundstation-esp32/firmware.elf
++            .pio/build/groundstation-esp32/firmware.bin
++            .pio/build/groundstation-esp32/firmware.map
++          include-hidden-files: true
++          if-no-files-found: error
++          retention-days: 30
+diff --git a/README.md b/README.md
+index 5515c1d49158b87b9da7f59c5de45343d88d60ba..bc68b3de5489e63baec3e7d1c1ec65c3d408f402 100644
+--- a/README.md
++++ b/README.md
+@@ -48,6 +48,12 @@ pio run -t monitor   # 115200
+ Wire the SX127x to the C3 exactly as on the control board; the radio settings
+ (433 MHz / 250 kHz BW / SF7 / CR 4:5) live in `shared/lora_telem_proto.h` and **must match**.
+ 
++An offline check of the actual bridge loop is available with
++`python3 tests/bridge/run.py`. It verifies that a newly parsed USB command can
++use the current uplink slot even if the clock advances during parsing. See the
++[test boundary and schedules](tests/bridge/README.md); radio delivery and stop
++response still require hardware measurement.
++
+ ## Build — Bondor (desktop)
+ 
+ ```bash
+diff --git a/src/groundstation/main.cpp b/src/groundstation/main.cpp
+index 7d221acdb609b0c509a9bab5b13a8f14b9355481..2461185ba71fe3c3ebf09d0cad4ffc8d0471a6c1 100644
+--- a/src/groundstation/main.cpp
++++ b/src/groundstation/main.cpp
+@@ -422,10 +422,11 @@ void setup() {
+ }
+ 
+ void loop() {
+-  const uint32_t now = millis();
+-
+   // Drain USB → update pending uplink (no TX here; TX happens in the slot below).
+   pollUsbUplink();
++  // The drain records receipt times. Sample after it so a newly received
++  // command cannot look UINT32_MAX milliseconds old at the uplink age gate.
++  const uint32_t now = millis();
+ 
+   // Downlink from the control board. Classify by first byte:
+   //   0xC5 = compact telemetry frame → bridge to MAVLink + reply in the TDM slot.
+diff --git a/tests/bridge/README.md b/tests/bridge/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..dd171400514b22136ce253921f30409ef7d7553c
+--- /dev/null
++++ b/tests/bridge/README.md
+@@ -0,0 +1,35 @@
++# Bridge loop regression
++
++Run from the repository root with Python 3 and a C++17 `g++` compiler:
++
++```sh
++python3 tests/bridge/run.py
++python3 tests/bridge/run.py --source /path/to/older/checkout
++```
++
++The fixture includes the selected checkout's complete production
++`src/groundstation/main.cpp` and vendored MAVLink implementation. The boundaries
++replace the Arduino clock, USB bytes, GPIO, SPI and radio in memory. It parses a
++real encoded USB DISARM, receives a CRC-valid compact vehicle frame, executes
++`loop()`, then decodes the actual bytes handed to the radio transmit boundary.
++
++The five schedules cover a receipt in the original millisecond, a receipt one
++millisecond later, that same ordering across unsigned clock wrap, the final
++millisecond inside the existing two-second USB window, and expiry exactly at
++that window. Each schedule starts a separate process with fresh globals.
++
++On the previous loop, the two advancing-clock schedules transmit no uplink:
++the loop captures `now` before USB handling captures `s_last_usb_ms`, and the
++unsigned age underflows. Sampling the decision clock after USB handling keeps
++a newly parsed command eligible for the current radio slot.
++
++This checks software ordering, packet encoding and the unchanged USB-age policy.
++It does not measure ESP32-C3 latency, radio delivery, physical stop response or
++the effect of blocking USB writes. Command queue expiry and DISARM priority
++remain tracked separately in issue #7.
++
++The `bridge-slots` pull-request workflow runs these five schedules and compiles
++`groundstation-esp32` with PlatformIO 6.2.0. It records the checked commit/tree,
++resolved packages, raw logs and image hashes, verifies that the radio
++implementation was linked, and retains ELF/BIN/map artifacts. It never flashes
++and does not build or launch the separate Electron application.
+diff --git a/tests/bridge/run.py b/tests/bridge/run.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..04a54a98b2d501382bfeadf08e90c77845ee995b
+--- /dev/null
++++ b/tests/bridge/run.py
+@@ -0,0 +1,30 @@
++#!/usr/bin/env python3
++"""Execute the actual bridge loop with deterministic serial/radio/clock boundaries."""
++import argparse
++from pathlib import Path
++import subprocess
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++parser = argparse.ArgumentParser(description=__doc__)
++parser.add_argument("--source", type=Path, default=HERE.parents[1])
++args = parser.parse_args()
++root = args.source.resolve()
++
++with tempfile.TemporaryDirectory(prefix="bondor-bridge-") as directory:
++    binary = Path(directory) / "usb_slot"
++    subprocess.run([
++        "g++", "-std=c++17", "-O0", "-g", "-Wno-address-of-packed-member",
++        "-I" + str(HERE / "shim"), "-I" + str(root / "src"),
++        "-I" + str(root / "shared"), "-I" + str(root / "lib/mavlink"),
++        str(HERE / "usb_slot.cpp"), "-o", str(binary),
++    ], check=True)
++    cases = [
++        "new_usb_same_tick", "new_usb_next_tick", "new_usb_across_wrap",
++        "existing_usb_within_window", "existing_usb_at_expiry",
++    ]
++    failed = 0
++    for case in cases:
++        failed += subprocess.run([str(binary), case], check=False).returncode != 0
++    print(f"Bridge slot regressions: {len(cases) - failed} passed, {failed} failed")
++    raise SystemExit(bool(failed))
+diff --git a/tests/bridge/shim/Arduino.h b/tests/bridge/shim/Arduino.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..d683067e610de134fb777a4a913fcf30396b4197
+--- /dev/null
++++ b/tests/bridge/shim/Arduino.h
+@@ -0,0 +1,29 @@
++#pragma once
++// Deterministic host I/O boundary; no USB, GPIO or physical clock is opened.
++#include <cstdint>
++#include <cstddef>
++#include <cstdio>
++#include <cstring>
++#include <vector>
++
++inline uint32_t host_millis = 0;
++inline uint32_t millis() { return host_millis; }
++#define HIGH 1
++#define LOW 0
++#define OUTPUT 1
++inline void pinMode(int, int) {}
++inline void digitalWrite(int, int) {}
++
++struct HostSerial {
++    std::vector<uint8_t> inbound;
++    size_t offset = 0;
++    uint32_t tick_on_first_read = 0;
++    void begin(unsigned) {}
++    int available() { return static_cast<int>(inbound.size() - offset); }
++    int read() {
++        if (!offset) host_millis += tick_on_first_read;
++        return inbound[offset++];
++    }
++    size_t write(const uint8_t*, size_t count) { return count; }
++};
++inline HostSerial Serial;
+diff --git a/tests/bridge/shim/LoRa.h b/tests/bridge/shim/LoRa.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..8bdf791d676426f475577a99ba88b54752b3ec78
+--- /dev/null
++++ b/tests/bridge/shim/LoRa.h
+@@ -0,0 +1,29 @@
++#pragma once
++#include <Arduino.h>
++#include <SPI.h>
++
++struct HostLoRa {
++    std::vector<uint8_t> inbound;
++    std::vector<uint8_t> pending;
++    std::vector<std::vector<uint8_t>> transmitted;
++    size_t offset = 0;
++    void setSPI(SPIClass&) {}
++    void setPins(int, int, int) {}
++    int begin(long) { return 1; }
++    void setSignalBandwidth(long) {}
++    void setSpreadingFactor(int) {}
++    void setCodingRate4(int) {}
++    void enableCrc() {}
++    void receive() {}
++    int parsePacket() { return offset ? 0 : static_cast<int>(inbound.size()); }
++    int available() { return static_cast<int>(inbound.size() - offset); }
++    int read() { return inbound[offset++]; }
++    int packetRssi() { return -50; }
++    void beginPacket() { pending.clear(); }
++    size_t write(const uint8_t* data, size_t count) {
++        pending.insert(pending.end(), data, data + count);
++        return count;
++    }
++    void endPacket() { transmitted.push_back(pending); }
++};
++inline HostLoRa LoRa;
+diff --git a/tests/bridge/shim/SPI.h b/tests/bridge/shim/SPI.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..6e511113208df22922bd11381e7a3b060f4cf290
+--- /dev/null
++++ b/tests/bridge/shim/SPI.h
+@@ -0,0 +1,3 @@
++#pragma once
++struct SPIClass { void begin(int, int, int, int) {} };
++inline SPIClass SPI;
+diff --git a/tests/bridge/usb_slot.cpp b/tests/bridge/usb_slot.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..da8406c93cfae02adc3a9b252e12013511d0bbd8
+--- /dev/null
++++ b/tests/bridge/usb_slot.cpp
+@@ -0,0 +1,72 @@
++#include <cassert>
++#include <string>
++#include "groundstation/main.cpp"
++
++static void disarm(bool from_usb) {
++    mavlink_message_t message;
++    mavlink_msg_command_long_pack(255, 190, &message, 1, 1,
++        MAV_CMD_COMPONENT_ARM_DISARM, 0, 0, 0, 0, 0, 0, 0, 0);
++    if (from_usb) {
++        uint8_t bytes[MAVLINK_MAX_PACKET_LEN];
++        const auto length = mavlink_msg_to_send_buffer(bytes, &message);
++        Serial.inbound.assign(bytes, bytes + length);
++    } else {
++        queueUplink(message);
++    }
++}
++
++static void vehicle_frame() {
++    LoraTelem frame{};
++    frame.magic0 = LORA_TELEM_MAGIC0;
++    frame.magic1 = LORA_TELEM_MAGIC1;
++    frame.mode = 19;
++    frame.crc = lora_telem_crc(&frame);
++    const auto bytes = reinterpret_cast<const uint8_t*>(&frame);
++    LoRa.inbound.assign(bytes, bytes + sizeof(frame));
++}
++
++int main(int argc, char** argv) {
++    assert(argc == 2);
++    const std::string name(argv[1]);
++    bool expect_uplink = true;
++    if (name == "new_usb_same_tick") {
++        host_millis = 100;
++        disarm(true);
++    } else if (name == "new_usb_next_tick") {
++        host_millis = 100;
++        Serial.tick_on_first_read = 1;
++        disarm(true);
++    } else if (name == "new_usb_across_wrap") {
++        host_millis = UINT32_MAX;
++        Serial.tick_on_first_read = 2;
++        disarm(true);
++    } else if (name == "existing_usb_within_window") {
++        host_millis = 2099;
++        s_last_usb_ms = 100;
++        disarm(false);
++    } else if (name == "existing_usb_at_expiry") {
++        host_millis = 2100;
++        s_last_usb_ms = 100;
++        disarm(false);
++        expect_uplink = false;
++    } else {
++        return 2;
++    }
++    vehicle_frame();
++    loop();
++    bool valid = LoRa.transmitted.size() == (expect_uplink ? 1u : 0u);
++    if (valid && expect_uplink) {
++        mavlink_message_t received{};
++        mavlink_status_t status{};
++        bool decoded = false;
++        for (uint8_t byte : LoRa.transmitted[0])
++            decoded = mavlink_parse_char(MAVLINK_COMM_0, byte, &received, &status) || decoded;
++        valid = decoded && received.msgid == MAVLINK_MSG_ID_COMMAND_LONG &&
++            mavlink_msg_command_long_get_command(&received) == MAV_CMD_COMPONENT_ARM_DISARM &&
++            mavlink_msg_command_long_get_param1(&received) == 0.0f;
++    }
++    printf("%s: %s (uplinks=%zu, usb_receipt=%lu, now=%lu)\n", name.c_str(),
++        valid ? "PASS" : "FAIL", LoRa.transmitted.size(),
++        static_cast<unsigned long>(s_last_usb_ms), static_cast<unsigned long>(millis()));
++    return valid ? 0 : 1;
++}

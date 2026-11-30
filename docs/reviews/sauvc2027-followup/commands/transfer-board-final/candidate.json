@@ -1,0 +1,29 @@
+{
+  "candidate": "board",
+  "status": "native-passed",
+  "scope": "native source checks; no board deployment or physical timing",
+  "manifest": {
+    "repository": "https://github.com/Compasless/srot-control-board.git",
+    "base_commit": "dece2dee484a228ece4954220fc2f16bcddeb5ca",
+    "base_tree": "1e079b8028aa33f46cdf244d640d942100c2acb7",
+    "candidate_commit": "a707fab9e3302595b14a0ab23518531e129bdd4a",
+    "patch": "board-flare-receipt.patch",
+    "patch_sha256": "8547107138fe9e0c5c5f1c982338699bd5505bc15edccd0ea2e71504761b15d5",
+    "result_tree": "a3ead66b0fd330355d09d2e72f1090f4964e840f",
+    "native_test": "test/host/run_regressions.py",
+    "target_environments": [
+      "esp32doit-devkit-v1",
+      "esp32-rmt"
+    ],
+    "status": "local review candidate; not published to the canonical repository or deployed"
+  },
+  "source_commit": "dece2dee484a228ece4954220fc2f16bcddeb5ca",
+  "source_tree": "1e079b8028aa33f46cdf244d640d942100c2acb7",
+  "patch_sha256": "8547107138fe9e0c5c5f1c982338699bd5505bc15edccd0ea2e71504761b15d5",
+  "verified_tree": "a3ead66b0fd330355d09d2e72f1090f4964e840f",
+  "native_command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "/workspace/scratch/cb72b171fdaf/command-verify-board-final/test/host/run_regressions.py"
+  ],
+  "native_returncode": 0
+}

@@ -1,0 +1,110 @@
+{
+  "host_commit": "d725e43114c172153de274da39382b3cb82a940c",
+  "host_tree": "4abfb1ed44b83237a22f4ddc4d0b4eb0955b0f69",
+  "policy_tests": {
+    "passed": 43,
+    "failed": 0,
+    "skipped": 0,
+    "log": "transfer-identity-and-policy.log"
+  },
+  "linters": {
+    "ruff": "ruff 0.16.10",
+    "shellcheck": "ShellCheck - shell script analysis tool\nversion: 0.11.0\nlicense: GNU General Public License, version 3\nwebsite: https://www.shellcheck.net",
+    "actionlint": "1.7.12\ninstalled by downloading from release page\nbuilt with go1.26.1 compiler for linux/amd64"
+  },
+  "workflow_lint": {
+    "exit_code": 0,
+    "shellcheck_opts": "-S warning",
+    "workflow_count": 9
+  },
+  "native": {
+    "board": {
+      "candidate": "board",
+      "status": "native-passed",
+      "scope": "native source checks; no board deployment or physical timing",
+      "manifest": {
+        "repository": "https://github.com/Compasless/srot-control-board.git",
+        "base_commit": "dece2dee484a228ece4954220fc2f16bcddeb5ca",
+        "base_tree": "1e079b8028aa33f46cdf244d640d942100c2acb7",
+        "candidate_commit": "a707fab9e3302595b14a0ab23518531e129bdd4a",
+        "patch": "board-flare-receipt.patch",
+        "patch_sha256": "8547107138fe9e0c5c5f1c982338699bd5505bc15edccd0ea2e71504761b15d5",
+        "result_tree": "a3ead66b0fd330355d09d2e72f1090f4964e840f",
+        "native_test": "test/host/run_regressions.py",
+        "target_environments": [
+          "esp32doit-devkit-v1",
+          "esp32-rmt"
+        ],
+        "status": "local review candidate; not published to the canonical repository or deployed"
+      },
+      "source_commit": "dece2dee484a228ece4954220fc2f16bcddeb5ca",
+      "source_tree": "1e079b8028aa33f46cdf244d640d942100c2acb7",
+      "patch_sha256": "8547107138fe9e0c5c5f1c982338699bd5505bc15edccd0ea2e71504761b15d5",
+      "verified_tree": "a3ead66b0fd330355d09d2e72f1090f4964e840f",
+      "native_command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/cb72b171fdaf/command-verify-board-final/test/host/run_regressions.py"
+      ],
+      "native_returncode": 0
+    },
+    "bridge": {
+      "candidate": "bridge",
+      "status": "native-passed",
+      "scope": "native source checks; no board deployment or physical timing",
+      "manifest": {
+        "repository": "https://github.com/Compasless/srot-ground-station.git",
+        "base_commit": "8a61ecf8d3c4f7b0359a957b7f800069e82f3c59",
+        "base_tree": "befd4aa3b2ceeaf27ce5a7575152aba9d42a5ed2",
+        "candidate_commit": "1489c58a3750e79a85e19bc1c78914ef6ecb3b0e",
+        "patch": "bridge-usb-slot.patch",
+        "patch_sha256": "cc77330f098405953a4f757ef09e39c847fe72ae40d3cb9ea9864ccfcf91a4d8",
+        "result_tree": "378feed1725c9a86e6936ae03601e7183a87ebc0",
+        "native_test": "tests/bridge/run.py",
+        "target_environments": [
+          "groundstation-esp32"
+        ],
+        "status": "local review candidate; not published to the canonical repository or deployed"
+      },
+      "source_commit": "8a61ecf8d3c4f7b0359a957b7f800069e82f3c59",
+      "source_tree": "befd4aa3b2ceeaf27ce5a7575152aba9d42a5ed2",
+      "patch_sha256": "cc77330f098405953a4f757ef09e39c847fe72ae40d3cb9ea9864ccfcf91a4d8",
+      "verified_tree": "378feed1725c9a86e6936ae03601e7183a87ebc0",
+      "native_command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/cb72b171fdaf/command-verify-bridge-final/tests/bridge/run.py"
+      ],
+      "native_returncode": 0
+    }
+  },
+  "evidence": {
+    "transfer-identity-and-policy.log": {
+      "bytes": 99,
+      "sha256": "3832e8324652fdd9b715d70e4d9858c6175a3ad0eef0b093607242a836d80a4e"
+    },
+    "transfer-workflow-lint.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "transfer-board-final/candidate.json": {
+      "bytes": 1340,
+      "sha256": "a304212958b0e5d3be2e4c2eccbcfcaf02dd1e1ef38e3230c311775ca1f0168b"
+    },
+    "transfer-board-final/native-regressions.log": {
+      "bytes": 1660,
+      "sha256": "2cb2217fd0d22cd58aecb78b7057b65b1846f6ae12155cb5907612d49bfdc01e"
+    },
+    "transfer-bridge-final/candidate.json": {
+      "bytes": 1302,
+      "sha256": "7fceb6ab13c39a42511792e034ddee051cdc8b32bec0932a71f65b516a3d03cc"
+    },
+    "transfer-bridge-final/native-regressions.log": {
+      "bytes": 368,
+      "sha256": "23ab5d3890e468373e73135ff2086d1ced836f3060851be91dff43e8c8758d40"
+    }
+  },
+  "limits": [
+    "Target compilation awaits the new Actions workflow; no target build pass is asserted here.",
+    "No hardware opened, flashed, or actuated.",
+    "Canonical PRs and residual comments remain unsubmitted."
+  ]
+}

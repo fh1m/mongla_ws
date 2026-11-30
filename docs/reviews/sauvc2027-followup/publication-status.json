@@ -1,0 +1,444 @@
+{
+  "recorded_at_utc": "2026-11-30T23:08:55.780538+00:00",
+  "evidence_source": "Parent audit coordinator reported exact GitHub heads and Actions conclusions. Raw original source-test logs are preserved separately; this is an authored publication ledger.",
+  "records": [
+    {
+      "repository": "fh1m/mongla_ws",
+      "pull_request": 544,
+      "url": "https://github.com/fh1m/mongla_ws/pull/544",
+      "authoring_commit": "a9a222444dbd1b802d0db5135f2b733836e8a8b6",
+      "published_head": "265e1238317c08e109f3847b38b7f60c4c308edb",
+      "ci_status": "all recorded gates success",
+      "issue": 418,
+      "runs": [
+        {
+          "name": "Repository Integrity",
+          "run_id": 46528450504,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46528450504",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Workflow Contract",
+          "run_id": 46528450511,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46528450511",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "ROS",
+          "run_id": 46528450689,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46528450689",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "ci_snapshot_checked_at": "2026-11-30T23:01:05.056Z"
+    },
+    {
+      "repository": "fh1m/mongla_ws",
+      "pull_request": 546,
+      "url": "https://github.com/fh1m/mongla_ws/pull/546",
+      "authoring_commit": "14ec96bd2652162d46d9dc5dcb3ec95ef8bd1d8c",
+      "published_head": "b80bd667fb9184a9f860871a119b0c380bbef872",
+      "ci_status": "all recorded gates success",
+      "runs": [
+        {
+          "name": "Repository Integrity",
+          "run_id": 46528646376,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46528646376",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Workflow Contract",
+          "run_id": 46528646375,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46528646375",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "ROS",
+          "run_id": 46528646439,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46528646439",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "ci_snapshot_checked_at": "2026-11-30T23:01:05.056Z"
+    },
+    {
+      "repository": "fh1m/mongla_ws",
+      "pull_request": 548,
+      "url": "https://github.com/fh1m/mongla_ws/pull/548",
+      "authoring_commit": "71b2570c3080e8326cc0094cebbc26fa98b83256",
+      "published_head": "67e2585e290ec910c7c4bbbfd780a398220515f0",
+      "ci_status": "all recorded gates success",
+      "issue": 547,
+      "runs": [
+        {
+          "name": "Workflow Contract",
+          "run_id": 46529769931,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46529769931",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Repository Integrity",
+          "run_id": 46529770099,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46529770099",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "ROS",
+          "run_id": 46529769839,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46529769839",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "ci_snapshot_checked_at": "2026-11-30T23:01:05.056Z"
+    },
+    {
+      "repository": "fh1m/mongla_ws",
+      "pull_request": 550,
+      "url": "https://github.com/fh1m/mongla_ws/pull/550",
+      "authoring_commit": "03846d32808e43459a156afbdc1afd2609576b1b",
+      "published_head": "a360215c9aca92da4de0849c85be35d8f9733b3a",
+      "ci_status": "all recorded gates success",
+      "issue": 549,
+      "ci_snapshot_checked_at": "2026-11-30T23:01:05.056Z",
+      "runs": [
+        {
+          "name": "Repository Integrity",
+          "run_id": 46530075560,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46530075560",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Workflow Contract",
+          "run_id": 46530075527,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46530075527",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "ROS",
+          "run_id": 46530075589,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46530075589",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "repository": "fh1m/mongla_ws",
+      "pull_request": 551,
+      "url": "https://github.com/fh1m/mongla_ws/pull/551",
+      "authoring_commit": "74b9491fbba8489f91830a17c60f61ed62391ae9",
+      "published_head": "f00957a97dc08ed7bd2e41dbc887ef39b939c5b3",
+      "ci_status": "all recorded gates success",
+      "ci_snapshot_checked_at": "2026-11-30T23:01:05.056Z",
+      "runs": [
+        {
+          "name": "Repository Integrity",
+          "run_id": 46530287972,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46530287972",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Workflow Contract",
+          "run_id": 46530287927,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46530287927",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "ROS",
+          "run_id": 46530288008,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46530288008",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "repository": "fh1m/mongla_ws",
+      "finding": "class-filter install handoff",
+      "authoring_commit": "2efe86eab5346a9643c9d70224d4719cb6a6100f",
+      "published_head": "5e1b7d0dcd8521d2df412d6f6d343ac00497c3a4",
+      "pull_request": 553,
+      "ci_status": "some recorded gates in progress; see dated CI snapshot",
+      "issue": 552,
+      "url": "https://github.com/fh1m/mongla_ws/pull/553",
+      "base_pull_request": 551,
+      "ci_snapshot_checked_at": "2026-11-30T23:01:05.056Z",
+      "runs": [
+        {
+          "name": "ROS",
+          "run_id": 46531055625,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531055625",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "Workflow Contract",
+          "run_id": 46531055637,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531055637",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Repository Integrity",
+          "run_id": 46531055609,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531055609",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "repository": "Compasless/srot-control-board",
+      "finding": "flare retry receipt lineage",
+      "authoring_commit": "37c0faae952ce4fdade2c209427d80dd1aee49f0",
+      "authoring_tree": "efa982827210cfed4cc4f622a924e3404c8e820b",
+      "ci_status": "canonical publication blocked; exact-patch transfer published via Mongla PR558 with native and target checks passed",
+      "publication_limit": "Connected write requests returned HTTP 403; no canonical PR filed by this audit.",
+      "revision_limit": "Earlier authoring record is immutable; final transfer revision adds only the workflow context fix.",
+      "final_transfer_commit": "a707fab9e3302595b14a0ab23518531e129bdd4a",
+      "final_transfer_tree": "a3ead66b0fd330355d09d2e72f1090f4964e840f",
+      "native_status": "exact public-source reconstruction and actual-source native tests passed",
+      "target_build_status": "passed via Mongla PR558 Actions run46531803703; no canonical publication or deployment"
+    },
+    {
+      "repository": "Compasless/srot-ground-station",
+      "finding": "radio slot decision clock",
+      "authoring_commit": "a91261def78852c5432fff0507bf30df7cce9508",
+      "authoring_tree": "347cda7e977cb25ba3e0c18eca630342c2fd7599",
+      "ci_status": "canonical publication blocked; exact-patch transfer published via Mongla PR558 with native and target checks passed",
+      "publication_limit": "Connected write requests returned HTTP 403; no canonical PR filed by this audit.",
+      "revision_limit": "Earlier authoring record is immutable; final transfer revision adds only the workflow context fix.",
+      "final_transfer_commit": "1489c58a3750e79a85e19bc1c78914ef6ecb3b0e",
+      "final_transfer_tree": "378feed1725c9a86e6936ae03601e7183a87ebc0",
+      "native_status": "exact public-source reconstruction and actual-source native tests passed",
+      "target_build_status": "passed via Mongla PR558 Actions run46531803703; no canonical publication or deployment",
+      "desktop_validation": {
+        "candidate": "1489c58a3750e79a85e19bc1c78914ef6ecb3b0e",
+        "app_subtree": "0e7723ccac658e945858a5ba5732b7352af33c21",
+        "same_app_as": "8a61ecf8d3c4f7b0359a957b7f800069e82f3c59",
+        "npm_ci": "passed including native serialport rebuild",
+        "typecheck": "passed both targets",
+        "tests_passed": 15,
+        "tests_failed": 0,
+        "tests_skipped": 0,
+        "production_build": "passed main/preload/renderer",
+        "tracked_source_and_lock_unchanged": true,
+        "no_gui_or_vehicle_connection": true,
+        "evidence": "commands/bondor-desktop/validation-summary.json"
+      }
+    },
+    {
+      "repository": "fh1m/mongla_ws",
+      "pull_request": 557,
+      "url": "https://github.com/fh1m/mongla_ws/pull/557",
+      "issue": 556,
+      "authoring_commit": "38e941924bad935f5247d013352913d20a5250cd",
+      "published_head": "bc597790f268b7a00f98c03254da48d484e3704b",
+      "published_tree": "985e0dc3ea747ed027efc847f7798e848acadaed",
+      "ci_status": "required full ROS rerun pending on updated head; earlier failed run is preserved in revision history",
+      "runs": [],
+      "revision_history": [
+        {
+          "repository": "fh1m/mongla_ws",
+          "pull_request": 557,
+          "url": "https://github.com/fh1m/mongla_ws/pull/557",
+          "issue": 556,
+          "authoring_commit": "66955bcbbc0f2986e6a50c1d726c005dad6695e4",
+          "published_head": "3c957acb76639498c5a3bc2b3f20a0823088a7ef",
+          "published_tree": "e7ae2bc1bd782a5d988d2119395bd7bc66fa6866",
+          "ci_status": "initial full ROS Humble/Jazzy run failed on minimal reboot fixture initialization",
+          "local_tests": {
+            "passes": 186,
+            "skips": 3,
+            "skip_reason": "existing external firmware-header checks unavailable locally"
+          },
+          "local_guard_passes_reported": 210,
+          "ci_snapshot_checked_at": "2026-11-30T23:01:05.056Z",
+          "runs": [
+            {
+              "name": "ROS",
+              "run_id": 46531591232,
+              "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531591232",
+              "status": "completed",
+              "conclusion": "failure"
+            },
+            {
+              "name": "Workflow Contract",
+              "run_id": 46531591202,
+              "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531591202",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Repository Integrity",
+              "run_id": 46531591191,
+              "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531591191",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ],
+          "failure_evidence": "control/flare-initial-ci-failure.json"
+        }
+      ],
+      "change_scope": "test_port_guard.py fixture initialization and stronger reset-clear assertions only; no runtime code change or assertion removal",
+      "local_fixture_validation": {
+        "before_failed": 1,
+        "after_passed": 33,
+        "before_log": "control/flare-fixture-before.log",
+        "after_log": "control/flare-fixture-after.log"
+      }
+    },
+    {
+      "repository": "fh1m/mongla_ws",
+      "finding": "exact board and bridge transfer with identity-gated CI",
+      "authoring_commit": "d725e43114c172153de274da39382b3cb82a940c",
+      "authoring_tree": "4abfb1ed44b83237a22f4ddc4d0b4eb0955b0f69",
+      "ci_status": "some recorded gates in progress; see dated CI snapshot",
+      "local_status": "43 identity/policy tests and all nine workflow lint checks passed; both final native trees reconstructed and tested",
+      "pull_request": 558,
+      "url": "https://github.com/fh1m/mongla_ws/pull/558",
+      "published_head": "b10eacd190b7449d496162b0eb0233180877052d",
+      "published_tree": "4abfb1ed44b83237a22f4ddc4d0b4eb0955b0f69",
+      "tested_merge": "d76535e8f31012bbb72a875b3eda840e6f7bb5e2",
+      "runs": [
+        {
+          "name": "ROS",
+          "run_id": 46531803576,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531803576",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "Workflow Contract",
+          "run_id": 46531803649,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531803649",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Repository Integrity",
+          "run_id": 46531803679,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531803679",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Command chain candidates",
+          "run_id": 46531803703,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531803703",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "ci_snapshot_checked_at": "2026-11-30T23:01:05.056Z"
+    },
+    {
+      "repository": "fh1m/mongla_ws",
+      "finding": "Recorder shutdown file ownership",
+      "issue": 559,
+      "authoring_commit": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+      "authoring_tree": "14912180008ac870248b5c38532bf9b6a68f0e8e",
+      "ci_status": "some recorded gates in progress; see dated CI snapshot",
+      "local_tests": {
+        "before_failed": 6,
+        "before_positive_controls": 1,
+        "after_passed": 18,
+        "guards_passed": 33
+      },
+      "pull_request": 560,
+      "url": "https://github.com/fh1m/mongla_ws/pull/560",
+      "published_head": "1bf985d251e83f37bd27a831afc9f4c4f0a37c10",
+      "published_tree": "14912180008ac870248b5c38532bf9b6a68f0e8e",
+      "ci_snapshot_checked_at": "2026-11-30T23:01:05.056Z",
+      "runs": [
+        {
+          "name": "ROS",
+          "run_id": 46532585390,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46532585390",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "Repository Integrity",
+          "run_id": 46532585313,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46532585313",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "Workflow Contract",
+          "run_id": 46532585215,
+          "url": "https://github.com/fh1m/mongla_ws/actions/runs/46532585215",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "A success applies to the recorded public head only.",
+    "No merge or physical deployment is implied by a passing workflow.",
+    "Local authoring commit IDs may differ from API-published commit IDs; source equivalence is reviewed in the owning PR."
+  ],
+  "open_findings": [
+    {
+      "issue": 554,
+      "url": "https://github.com/fh1m/mongla_ws/issues/554",
+      "finding": "Accepted detector conf/max_det changes can be lost while loading"
+    },
+    {
+      "issue": 555,
+      "url": "https://github.com/fh1m/mongla_ws/issues/555",
+      "finding": "Failed V4L2 rate negotiation is reported as requested negotiated FPS"
+    },
+    {
+      "issue": 561,
+      "url": "https://github.com/fh1m/mongla_ws/issues/561",
+      "finding": "Disabled odometry uplinks lack admission and transactional reset history",
+      "status": "unrepaired;12 failing behavior assertions and3 passing positive controls;default-off/no board consumer"
+    }
+  ],
+  "combined_ci_status": "pending at report commit; final result will be attached to integrated review PR",
+  "ci_snapshot_checked_at": "2026-11-30T23:01:05.056Z",
+  "later_observations_file": "ci-later-observations.json",
+  "combined_source_candidate": {
+    "head": "d84fae9405cf8850a8a719a156c519c54020b0a7",
+    "tree": "045c76c1406673e94aa556a082240689b83c9d71",
+    "local_native": {
+      "passed": 369,
+      "skipped": 3,
+      "deferred_contracts_separately_passed": 3
+    },
+    "local_capture_boundary_passed": 16,
+    "local_integrity": {
+      "status": "failed",
+      "passed": 409,
+      "failed": 1,
+      "skipped": 1,
+      "no_waiver": true
+    },
+    "required_github_ci": "pending"
+  },
+  "combined_fixture_followup": {
+    "head": "be8721210158e56bf41b857ed44e719c603ddd15",
+    "tree": "b39e4966da3b2084560456f6eb1a4d56b0f31ddc",
+    "change_scope": "fixture-only correction; no runtime change",
+    "focused_tests_passed": 33,
+    "required_github_ci": "pending",
+    "evidence": "combined/reboot-fixture-followup.json",
+    "previous_combined_validation_preserved": true
+  }
+}

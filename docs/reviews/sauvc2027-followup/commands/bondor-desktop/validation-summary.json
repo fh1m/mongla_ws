@@ -1,0 +1,148 @@
+{
+  "repository": "Compasless/srot-ground-station",
+  "candidate_commit": "1489c58a3750e79a85e19bc1c78914ef6ecb3b0e",
+  "candidate_tree": "378feed1725c9a86e6936ae03601e7183a87ebc0",
+  "app_subtree": "0e7723ccac658e945858a5ba5732b7352af33c21",
+  "same_app_as_commit": "8a61ecf8d3c4f7b0359a957b7f800069e82f3c59",
+  "test_results": {
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "todo": 0
+  },
+  "phases": {
+    "npm-ci": {
+      "command": [
+        "npm",
+        "ci"
+      ],
+      "cwd": "/workspace/scratch/cb72b171fdaf/bondor-desktop-verify/bondor",
+      "started_at_utc": "2026-11-30T23:06:35.213056+00:00",
+      "ended_at_utc": "2026-11-30T23:06:53.571052+00:00",
+      "duration_seconds": 18.358,
+      "exit_code": 0,
+      "log": "npm-ci.log",
+      "log_sha256": "0d56be34b579b89b071718db85f1436dec51993f62db6e9ec84fc5b3d5ee9a17"
+    },
+    "typecheck": {
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "cwd": "/workspace/scratch/cb72b171fdaf/bondor-desktop-verify/bondor",
+      "started_at_utc": "2026-11-30T23:07:03.212715+00:00",
+      "ended_at_utc": "2026-11-30T23:07:08.298013+00:00",
+      "duration_seconds": 5.085,
+      "exit_code": 0,
+      "log": "typecheck.log",
+      "log_sha256": "34d375bd8422199a12f2dd8cd5d81d9cff6cabe55a76e73b70cced90e77d1d6c"
+    },
+    "tests": {
+      "command": [
+        "npm",
+        "test"
+      ],
+      "cwd": "/workspace/scratch/cb72b171fdaf/bondor-desktop-verify/bondor",
+      "started_at_utc": "2026-11-30T23:07:12.104716+00:00",
+      "ended_at_utc": "2026-11-30T23:07:12.948902+00:00",
+      "duration_seconds": 0.844,
+      "exit_code": 0,
+      "log": "tests.log",
+      "log_sha256": "dd317bea76f0b5183d0a628f8617c03cbb71d6a47141eac46187a70a12d773a4"
+    },
+    "build": {
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "cwd": "/workspace/scratch/cb72b171fdaf/bondor-desktop-verify/bondor",
+      "started_at_utc": "2026-11-30T23:07:15.114309+00:00",
+      "ended_at_utc": "2026-11-30T23:07:18.048878+00:00",
+      "duration_seconds": 2.935,
+      "exit_code": 0,
+      "log": "build.log",
+      "log_sha256": "1e3ecca81188cff5457cbb88b4ca84e7f1097f19c5404d5a9008fefc4732a0d2"
+    },
+    "installed-dependencies": {
+      "command": [
+        "npm",
+        "ls",
+        "--depth=0",
+        "--json"
+      ],
+      "cwd": "/workspace/scratch/cb72b171fdaf/bondor-desktop-verify/bondor",
+      "started_at_utc": "2026-11-30T23:07:26.570871+00:00",
+      "ended_at_utc": "2026-11-30T23:07:27.021402+00:00",
+      "duration_seconds": 0.451,
+      "exit_code": 0,
+      "log": "installed-dependencies.log",
+      "log_sha256": "9e24cf443738b46be04a7bfcebf6804976ff41ac129bfe7b4166e2a330b2991f"
+    }
+  },
+  "final_git_status_porcelain": "",
+  "package_lock_sha256_before": "d9e1d40a5d077cbe8a6a7cc5cba5e6fbe3155232a56436a0b5df7a5860d2b56c",
+  "package_lock_sha256_after": "d9e1d40a5d077cbe8a6a7cc5cba5e6fbe3155232a56436a0b5df7a5860d2b56c",
+  "tracked_source_unchanged": true,
+  "production_artifacts": [
+    {
+      "path": "bondor/out/main/index.js",
+      "bytes": 17503,
+      "sha256": "0d59a53e37c7149f7432181a1a947b0b94b95bb860e1a0928205a41e5c7130ea"
+    },
+    {
+      "path": "bondor/out/preload/index.js",
+      "bytes": 2040,
+      "sha256": "045c7825285a76920ad869145f9f65089b6915e58b61b05bdbdb56e15a87580c"
+    },
+    {
+      "path": "bondor/out/renderer/assets/index-Cvosi9jo.js",
+      "bytes": 1127325,
+      "sha256": "3b3cc0e004373db866d57538d044434700d3afb081a582020e31dd0f46b1ba01"
+    },
+    {
+      "path": "bondor/out/renderer/index.html",
+      "bytes": 624,
+      "sha256": "2f44f658aa36d0a34acedb9fac6f82256814106efdc692820dbcaff045f93624"
+    }
+  ],
+  "installed_native_artifacts": [
+    {
+      "path": "bondor/node_modules/electron/path.txt",
+      "exists": true,
+      "bytes": 8,
+      "sha256": "88b1deea6a18cfd0d1df1f0048d0946332fe61d1adc2bacb25e5f6a774b56cc5"
+    },
+    {
+      "path": "bondor/node_modules/@serialport/bindings-cpp/build/Release/bindings.node",
+      "exists": true,
+      "bytes": 174784,
+      "sha256": "b90eaa65a4c7f5b26c79e66ffebce6c878f166d998bb9e440667490aefb18f4c"
+    },
+    {
+      "path": "bondor/node_modules/@esbuild/linux-x64/bin/esbuild",
+      "exists": true,
+      "bytes": 9707520,
+      "sha256": "b567f467fdac92c606717c86ea5cd1d6c30145c616776c0f2ff5429ad48586ba"
+    },
+    {
+      "path": "bondor/node_modules/electron/dist/electron",
+      "exists": true,
+      "bytes": 186312608,
+      "sha256": "ee99780b5878638df40bf577cfcdbc3c157b0b3581ada099a13db446f1af84d8"
+    }
+  ],
+  "warnings": [
+    "npm reported legacy http-proxy environment configuration, git dependency integrity handling, deprecated transitive packages, and install-script allowScripts coverage warnings. No dependency upgrade, allowScripts approval or lockfile modification was performed."
+  ],
+  "limits": [
+    "No Electron GUI launch, vehicle link, physical serial port, firmware flash or actuation.",
+    "Declared UDP tests use ephemeral local fixtures with all traffic addressed to 127.0.0.1.",
+    "Build/test execution does not validate renderer crash lifecycle or integrated vehicle load.",
+    "Linux x86_64 execution under Node 24.22.3/npm 11.19.1; no other operating system was tested.",
+    "Production bundle build is not an application launch, distributable packaging/signing or a hardware-in-loop qualification.",
+    "Known issue #9 renderer failure/window lifecycle residual is not repaired or cleared by these passes."
+  ]
+}

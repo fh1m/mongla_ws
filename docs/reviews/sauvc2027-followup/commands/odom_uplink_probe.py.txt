@@ -1,0 +1,176 @@
+"""Exercise unchanged pinned uplink bodies with real MAVLink2 encode/decode.
+
+ROS message objects, parameters, logs and the already-fitted clock are controlled
+boundaries. No ROS executor, physical serial link or firmware consumer is used.
+The manager class is compiled directly from its pinned AST to avoid importing
+unrelated camera and ROS node dependencies; its method bodies are unmodified.
+"""
+from __future__ import annotations
+
+import ast
+import hashlib
+import io
+import json
+import math
+from pathlib import Path
+import subprocess
+import threading
+from types import SimpleNamespace as NS
+
+from pymavlink.dialects.v20 import common as mavlink
+from mongla_control.fc.srot_uplink import SrotUplink
+
+REPO = Path('/workspace/scratch/cb72b171fdaf/command-transfer')
+PIN = 'dbc61f00834e5c7dd194dc7eceac61355689df18'
+BOOT = 1_700_000_000.0
+NOW = BOOT + 1000.0
+PATHS = (
+    'src/mongla_manager/mongla_manager/node_vision.py',
+    'src/mongla_control/mongla_control/fc/srot_uplink.py',
+)
+
+
+def pinned(path):
+    raw = subprocess.run(['git', '-C', str(REPO), 'show', f'{PIN}:{path}'],
+                         check=True, capture_output=True).stdout
+    assert (REPO / path).read_bytes() == raw, 'runtime differs from the audited pin'
+    return raw
+
+
+sources = {path: pinned(path) for path in PATHS}
+manager_class = next(node for node in ast.parse(sources[PATHS[0]]).body
+                     if isinstance(node, ast.ClassDef) and node.name == 'VisionLinkMixin')
+scope = {'math': math, 'time': NS(time=lambda: NOW, monotonic=lambda: 1000.0)}
+exec(compile(ast.Module(body=[manager_class], type_ignores=[]), PATHS[0], 'exec'), scope)
+VisionLinkMixin = scope['VisionLinkMixin']
+
+
+class WireFC(SrotUplink):
+    def __init__(self):
+        self.wire = io.BytesIO()
+        self._tx_lock = threading.Lock()
+        self.master = NS(mav=mavlink.MAVLink(self.wire, srcSystem=255, srcComponent=191))
+
+    def decoded(self):
+        decoder = mavlink.MAVLink(None)
+        return decoder.parse_buffer(self.wire.getvalue()) or []
+
+
+def node(position=True, velocity=True, clock_ok=True):
+    manager = VisionLinkMixin()
+    manager.fc = WireFC()
+    manager._imu_clock_ok = clock_ok
+    manager._imu_clock = NS(to_board=lambda host_s: host_s - BOOT)
+    manager._vel_uplink_n = manager._pos_uplink_n = manager._pos_reset = 0
+    manager._pos_last = None
+    params = {'position_uplink': position, 'velocity_uplink': velocity}
+    manager.get_parameter = lambda key: NS(value=params[key])
+    manager.log = []
+    manager.get_logger = lambda: NS(info=manager.log.append, warn=manager.log.append)
+    return manager
+
+
+def covariance():
+    c = [[0.0] * 6 for _ in range(6)]
+    for index, value in enumerate((0.04, 0.05, 0.0004, 0.001, 0.002, 0.003)):
+        c[index][index] = value
+    return c
+
+
+def odom(stamp=NOW - 0.1, x=0.0, frame='odom_ned', child='mongla'):
+    cov = covariance()
+    return NS(
+        header=NS(stamp=NS(sec=int(stamp), nanosec=int((stamp % 1.0) * 1e9)), frame_id=frame),
+        child_frame_id=child,
+        pose=NS(pose=NS(position=NS(x=x, y=0.0, z=0.8),
+                        orientation=NS(w=1.0, x=0.0, y=0.0, z=0.0)),
+                covariance=[value for row in cov for value in row]),
+        twist=NS(twist=NS(linear=NS(x=0.2, y=-0.1, z=0.0)),
+                 covariance=[value for row in cov for value in row]))
+
+
+def frames(manager):
+    return [message.to_dict() for message in manager.fc.decoded()]
+
+
+def observations():
+    result = {'pin': PIN, 'source_sha256': {
+        path: hashlib.sha256(raw).hexdigest() for path, raw in sources.items()},
+        'boundary': 'unchanged production manager methods + production SrotUplink; real MAVLink2 codec; controlled ROS objects/clock; no physical link'}
+    admissions = {}
+    for name, message in (
+        ('valid_control', odom()),
+        ('stale_10_seconds', odom(NOW - 10.0)),
+        ('future_10_seconds', odom(NOW + 10.0)),
+        ('unsupported_parent_frame', odom(frame='map')),
+        ('unsupported_child_frame', odom(child='base_link')),
+    ):
+        manager = node()
+        manager._on_odom_uplink(message)
+        admissions[name] = frames(manager)
+    for name, stamps in (
+        ('duplicate', (NOW - 0.1, NOW - 0.1)),
+        ('reordered', (NOW - 0.1, NOW - 0.2)),
+    ):
+        manager = node()
+        for stamp in stamps:
+            manager._on_odom_uplink(odom(stamp))
+        admissions[name] = frames(manager)
+    for name, manager in (
+        ('both_disabled_control', node(position=False, velocity=False)),
+        ('clock_unfitted_control', node(clock_ok=False)),
+    ):
+        manager._on_odom_uplink(odom())
+        admissions[name] = frames(manager)
+    result['admission'] = admissions
+
+    invalid_covariance = {}
+    for name, row, column, value in (
+        ('off_diagonal_nan', 0, 1, math.nan),
+        ('roll_variance_nan', 3, 3, math.nan),
+        ('pitch_variance_infinite', 4, 4, math.inf),
+        ('pitch_variance_negative', 4, 4, -1.0),
+    ):
+        fc, cov = WireFC(), covariance()
+        cov[row][column] = cov[column][row] = value
+        sent = fc.send_position_estimate(0.0, 0.0, 0.8, 0.0, cov, 999.9, 0)
+        invalid_covariance[name] = {'returned_sent': sent,
+                                    'decoded': [m.to_dict() for m in fc.decoded()]}
+    result['covariance'] = invalid_covariance
+
+    manager = node(velocity=False)
+    manager._on_odom_uplink(odom(NOW - 0.3, x=0.0))
+    manager._on_odom_uplink(odom(NOW - 0.2, x=math.nan))
+    poisoned = {'last': manager._pos_last, 'reset': manager._pos_reset,
+                'wire_count': len(manager.fc.decoded())}
+    manager._on_odom_uplink(odom(NOW - 0.1, x=5.0))
+    result['rejected_nan_poisons_jump_reference'] = {
+        'after_invalid': poisoned, 'after_valid_jump': frames(manager),
+        'reset': manager._pos_reset}
+
+    manager = node(velocity=False)
+    manager._on_odom_uplink(odom(NOW - 0.3, x=0.0))
+    bad = odom(NOW - 0.2, x=5.0)
+    bad.pose.covariance[0] = 0.0
+    manager._on_odom_uplink(bad)
+    invalid = {'last': manager._pos_last, 'reset': manager._pos_reset,
+               'wire_count': len(manager.fc.decoded())}
+    manager._on_odom_uplink(odom(NOW - 0.1, x=0.0))
+    result['rejected_covariance_inflates_reset'] = {
+        'after_invalid': invalid, 'after_same_valid_position': frames(manager),
+        'reset': manager._pos_reset}
+    return result
+
+
+def json_safe(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return 'NaN' if math.isnan(value) else ('+Infinity' if value > 0 else '-Infinity')
+    if isinstance(value, dict):
+        return {key: json_safe(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [json_safe(item) for item in value]
+    return value
+
+
+if __name__ == '__main__':
+    print(json.dumps(json_safe(observations()), indent=2, allow_nan=False))

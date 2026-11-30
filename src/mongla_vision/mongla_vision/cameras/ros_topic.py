@@ -1,7 +1,9 @@
 """RosTopicCamera — subscribes to a sensor_msgs/Image topic.
 
-Used for bag replays, or any other already-publishing
-source. We hold the latest frame in a tiny single-slot buffer; reads are
+Used for an already-publishing source whose header is on the host wall clock.
+Historical bag stamps need an explicit replay clock/mapping before this source;
+their age cannot establish that they belong to another clock. We hold the latest
+capture in a tiny single-slot buffer; reads are
 non-blocking and just hand back whatever the subscriber thread last
 received. `fresh=True` only when read() consumes a frame that was newer
 than the previous read (so the detector can decide whether to re-infer).
@@ -24,7 +26,8 @@ from .camera import Camera, FrameMeta
 from mongla_vision import image_msg
 
 
-# Longer than any real transport delay; past it the header is on another clock.
+# Existing admission window for a topic source. Outside it the source time is
+# unusable; an old stamp alone cannot distinguish delay from a different clock.
 MAX_TRANSPORT_AGE_S = 2.0
 
 
@@ -61,6 +64,7 @@ class RosTopicCamera(Camera):
         self._latest      = None     # (np.ndarray, t_mono, w, h, t_wall)
         self._consumed_at = -1.0     # t_mono of the last frame we returned
         self._idx         = 0
+        self._refused_stamps = 0
         self._exp_fps     = float(expected_fps)
         self._exp_w       = int(expected_width)
         self._exp_h       = int(expected_height)
@@ -83,6 +87,18 @@ class RosTopicCamera(Camera):
             self._log.info(f"[CAM  ] subscribed to ros image topic {self._topic!r}")
 
     def _on_image(self, msg) -> None:
+        mono, wall = time.monotonic(), time.time()
+        stamp = header_seconds(msg)
+        age = wall - stamp
+        if not 0.0 <= age < MAX_TRANSPORT_AGE_S:
+            self._refused_stamps += 1
+            if self._log and (self._refused_stamps == 1
+                              or self._refused_stamps % 100 == 0):
+                self._log.warning(
+                    f'[CAM  ] refusing topic frame with unusable capture stamp '
+                    f'(age={age!r}s, count={self._refused_stamps}); source '
+                    'headers must be on this host wall clock')
+            return
         try:
             frame = image_msg.to_array(msg, 'bgr8')
         except Exception as exc:
@@ -90,19 +106,16 @@ class RosTopicCamera(Camera):
                 self._log.warning(f"[CAM  ] image convert failed: {exc!r}")
             return
         h, w = frame.shape[:2]
-        mono, wall = time.monotonic(), time.time()
-        # The header says when the frame was taken. When it is on this wall
-        # clock and plausibly recent, both stamps move back by its age, so a
-        # frame delayed in transport reads as old as it is. A header from
-        # another clock (a bag played without sim time, an unset stamp) gives
-        # no usable age, and arrival stands.
-        age = wall - header_seconds(msg)
-        if 0.0 <= age < MAX_TRANSPORT_AGE_S:
-            mono, wall = mono - age, wall - age
         with self._lock:
+            # Decode completion and arrival order need not be capture order.
+            # Compare source stamps, not a wall-to-monotonic mapping that can
+            # move when the wall clock is corrected. A duplicate cannot evict
+            # the newest pending capture or be offered as a new observation.
+            if self._latest is not None and stamp <= self._latest[4]:
+                return
             # One instant on both clocks: the header (wall) and the staleness
             # checks (monotonic) describe the same moment.
-            self._latest = (frame, mono, w, h, wall)
+            self._latest = (frame, mono - age, w, h, stamp)
 
     def read(self) -> Tuple[Optional[np.ndarray], FrameMeta]:
         with self._lock:

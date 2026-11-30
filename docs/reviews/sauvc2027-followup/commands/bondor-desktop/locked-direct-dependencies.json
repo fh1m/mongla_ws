@@ -1,0 +1,123 @@
+{
+  "dependencies": {
+    "mavlink-mappings": {
+      "declared": "^1.0.9-20240702",
+      "locked": "1.0.9-20220424-2",
+      "engines": null
+    },
+    "node-mavlink": {
+      "declared": "^2.0.2",
+      "locked": "2.3.0",
+      "engines": null
+    },
+    "serialport": {
+      "declared": "^12.0.0",
+      "locked": "12.0.0",
+      "engines": {
+        "node": ">=16.0.0"
+      }
+    }
+  },
+  "devDependencies": {
+    "@electron/rebuild": {
+      "declared": "^3.7.0",
+      "locked": "3.7.2",
+      "engines": {
+        "node": ">=12.13.0"
+      }
+    },
+    "@emotion/react": {
+      "declared": "^11.13.3",
+      "locked": "11.14.0",
+      "engines": null
+    },
+    "@emotion/styled": {
+      "declared": "^11.13.0",
+      "locked": "11.14.1",
+      "engines": null
+    },
+    "@mui/icons-material": {
+      "declared": "^6.1.6",
+      "locked": "6.5.0",
+      "engines": {
+        "node": ">=14.0.0"
+      }
+    },
+    "@mui/material": {
+      "declared": "^6.1.6",
+      "locked": "6.5.0",
+      "engines": {
+        "node": ">=14.0.0"
+      }
+    },
+    "@types/node": {
+      "declared": "^22.9.0",
+      "locked": "22.20.1",
+      "engines": null
+    },
+    "@types/react": {
+      "declared": "^18.3.12",
+      "locked": "18.3.31",
+      "engines": null
+    },
+    "@types/react-dom": {
+      "declared": "^18.3.1",
+      "locked": "18.3.7",
+      "engines": null
+    },
+    "@vitejs/plugin-react": {
+      "declared": "^4.3.3",
+      "locked": "4.7.0",
+      "engines": {
+        "node": "^14.18.0 || >=16.0.0"
+      }
+    },
+    "electron": {
+      "declared": "^33.2.0",
+      "locked": "33.4.11",
+      "engines": {
+        "node": ">= 12.20.55"
+      }
+    },
+    "electron-vite": {
+      "declared": "^2.3.0",
+      "locked": "2.3.0",
+      "engines": {
+        "node": "^18.0.0 || >=20.0.0"
+      }
+    },
+    "react": {
+      "declared": "^18.3.1",
+      "locked": "18.3.1",
+      "engines": {
+        "node": ">=0.10.0"
+      }
+    },
+    "react-dom": {
+      "declared": "^18.3.1",
+      "locked": "18.3.1",
+      "engines": null
+    },
+    "typescript": {
+      "declared": "^5.6.3",
+      "locked": "5.9.3",
+      "engines": {
+        "node": ">=14.17"
+      }
+    },
+    "vite": {
+      "declared": "^5.4.11",
+      "locked": "5.4.21",
+      "engines": {
+        "node": "^18.0.0 || >=20.0.0"
+      }
+    },
+    "zustand": {
+      "declared": "^5.0.1",
+      "locked": "5.0.14",
+      "engines": {
+        "node": ">=12.20.0"
+      }
+    }
+  }
+}

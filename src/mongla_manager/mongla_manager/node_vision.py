@@ -124,8 +124,8 @@ class VisionLinkMixin:
         """Republish the board's latched flare order, if it has one.
 
         Nothing is published until an order exists; a mission reads silence as "no
-        order", never a default. latched_at is host wall-clock, derived from the board's
-        own FLARE_AGE, so a consumer can refuse an order from before its mission started.
+        order", never a default. latched_at is the retained host-wall estimate from
+        one coherent board triplet. Republishing cannot move a previous latch forward.
         """
         if self.flare_order_publisher is None:
             return
@@ -133,10 +133,9 @@ class VisionLinkMixin:
         if order is None:
             return
         import json
-        latched_at = time.time() - order['age_s']
         msg = self._String()
         msg.data = json.dumps({'colours': list(order['colours']),
-                               'nonce': order['nonce'], 'latched_at': latched_at})
+                               'nonce': order['nonce'], 'latched_at': order['latched_at']})
         self.flare_order_publisher.publish(msg)
         key = (order['colours'], order['nonce'])
         if key != self._flare_key:

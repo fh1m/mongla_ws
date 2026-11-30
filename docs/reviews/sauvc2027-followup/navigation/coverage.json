@@ -1,0 +1,87 @@
+{
+  "base": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+  "files": [
+    {
+      "file": "src/mongla_localization/mongla_localization/localization_inputs.py",
+      "base_lines": 740,
+      "read": "complete",
+      "sha256": "6ee5a5517c612f31d4cdb86ddded385200877799967577a3361fef4fd351e28e"
+    },
+    {
+      "file": "src/mongla_localization/mongla_localization/localization_node.py",
+      "base_lines": 277,
+      "read": "complete",
+      "sha256": "c9ad807bcc70f0cdc0f85a03c79205fd093c22c7a69a62947661625db3ea6110"
+    },
+    {
+      "file": "src/mongla_localization/mongla_localization/localization_publish.py",
+      "base_lines": 287,
+      "read": "complete",
+      "sha256": "6e14ae55ee9fb56193661f439fd2ccba5bd23204c467dec27d0a81dbd50e0cff"
+    },
+    {
+      "file": "src/mongla_localization/mongla_localization/retro.py",
+      "base_lines": 127,
+      "read": "complete",
+      "sha256": "06959a67fbcac257aaf494ec9567b0048da9d6d57328b874e7845013c74bae3b"
+    },
+    {
+      "file": "src/mongla_localization/mongla_localization/inekf.py",
+      "base_lines": 768,
+      "read": "complete",
+      "sha256": "7072bc1347dea8080f534c18326f7e59841d59163253f855231c75912cf3c366"
+    },
+    {
+      "file": "src/mongla_localization/mongla_localization/frames.py",
+      "base_lines": 203,
+      "read": "complete",
+      "sha256": "4bf22a94efedb25b2a8b46ab887d2187f4b41323cc13d6f59def41252d116533"
+    },
+    {
+      "file": "src/mongla_localization/mongla_localization/heading_anchor.py",
+      "base_lines": 238,
+      "read": "complete",
+      "sha256": "cce115592c0006d668f55d5b40a5bdb10cef009235468bcb28b7b0113f99cd32"
+    },
+    {
+      "file": "src/mongla_localization/mongla_localization/command_velocity.py",
+      "base_lines": 257,
+      "read": "complete",
+      "sha256": "94149f131a0dd27b1de3024fc04fe515a5fafb33e57a74ce28a577555aefa434"
+    },
+    {
+      "file": "src/mongla_control/mongla_control/fc/srot_params.py",
+      "base_lines": 296,
+      "read": "complete",
+      "sha256": "0296ce6065d24b07599d1fcc109a59906c4e0c90879362b40826e1e082dfca79"
+    }
+  ],
+  "localization_files": 8,
+  "localization_lines": 2897,
+  "parameter_files": 1,
+  "parameter_lines": 296,
+  "partial_reads": [
+    {
+      "scope": "SrotFC constructor and parameter table fields, request send functions, manager PARAM_VALUE routing, payload/preflight consumers"
+    },
+    {
+      "scope": "Pertinent fixtures/assertions in test_localization_node.py, test_srot_fc.py, test_mode_admission_ownership.py and test_vision_request_boundary.py"
+    }
+  ],
+  "regression_files_read_completely": [
+    "src/mongla_localization/test/test_retro.py",
+    "src/mongla_control/test/test_param_replies_survive_concurrency.py"
+  ],
+  "candidates": {
+    "rollback": "a9a222444dbd1b802d0db5135f2b733836e8a8b6",
+    "incoming_interval": "71b2570c3080e8326cc0094cebbc26fa98b83256",
+    "parameter_send_boundary": "03846d32808e43459a156afbdc1afd2609576b1b"
+  },
+  "limits": [
+    "Selected-path review, not every ecosystem file; read counts are frozen base lines, not current candidate lines.",
+    "Actual NumPy/filter and Python driver tests used; fake wire and deterministic clock/lock boundaries for parameter tests.",
+    "No local full ROS install or assembled hardware measurement. Broader ROS-dependent selections did not complete.",
+    "Executed tests outside the explicitly complete-read list do not imply a complete source review.",
+    "No claim of physical estimator accuracy, covariance calibration, real-time performance or authenticated parameter replies."
+  ]
+}

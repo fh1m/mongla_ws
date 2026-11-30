@@ -1,0 +1,117 @@
+{
+  "base": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+  "candidate": "9d9a670dee7f2203fae0c71ac0eebad31587e1a5",
+  "branch": "audit/recorder-owner-20261201",
+  "complete_runtime_reads": [
+    {
+      "path": "src/mongla_manager/mongla_manager/srot_recorder.py",
+      "baseline_lines": 184,
+      "baseline_sha256": "be565da8290f79d0d11cbb7c58e18aae85e2c0aa4d13bcd8a06f573307d62d24"
+    }
+  ],
+  "partial_runtime_reads": [
+    {
+      "path": "src/mongla_manager/mongla_manager/node_setup.py",
+      "scope": "_start_recorder construction and TX callback; setup order before reader startup"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/auv_manager_node.py",
+      "scope": "reader recorder admission and complete _emergency_stop function with recorder shutdown caller"
+    }
+  ],
+  "complete_existing_test_reads": [
+    "src/mongla_manager/test/test_srot_recorder.py",
+    "src/mongla_manager/test/test_recorder_survives_a_full_disk.py"
+  ],
+  "new_regression": "src/mongla_manager/test/test_recorder_shutdown_ownership.py",
+  "before": {
+    "failed": 6,
+    "passed": 1,
+    "log": "before-fix.log"
+  },
+  "after": {
+    "passed": 18,
+    "log": "after-fix.log"
+  },
+  "guards": {
+    "passed": 33,
+    "log": "guards.log"
+  },
+  "original_observation": {
+    "log": "observed.log",
+    "real_join_budget_seconds": 3.0,
+    "note": "Passes assert the original unfixed behavior; no repair is inferred."
+  },
+  "boundaries": [
+    "Production Python recorder imported directly; no ROS stand-ins required.",
+    "Real io.BufferedWriter with controlled raw I/O blocking and scheduling events; not a disk benchmark.",
+    "Emergency cleanup function body executed from the production AST with non-hardware callbacks; no ROS node/executor execution.",
+    "New CI tests expire only the grace-wait boundary and preserve the running I/O owner.",
+    "Initial brake, neutral and disarm attempts precede recorder shutdown in the production caller.",
+    "No fsync, actual storage durability, device timing or vehicle stop qualification."
+  ],
+  "caller_review": "Only production start constructs a fresh recorder in node_setup. No same-instance restart caller or restart promise found; prior stop event was never cleared.",
+  "scope": "Bounded recording shutdown and exclusive file ownership; existing queue overflow and failed-batch loss policies preserved.",
+  "issue": "https://github.com/fh1m/mongla_ws/issues/559",
+  "candidate_tree": "14912180008ac870248b5c38532bf9b6a68f0e8e",
+  "changed_blobs": [
+    {
+      "path": ".claude/context/BUGS.md",
+      "local_blob": "3dc9741c6a29bd275353ce1f4b713b76bd7d5b32",
+      "bytes": 96410,
+      "sha256": "b275f5febdb376994925cdfcd226feb0014678dd506eecd1a37e80eb814367ce"
+    },
+    {
+      "path": ".claude/context/packages/mongla_manager/README.md",
+      "local_blob": "89bbb224299462627067e52a96dcac8c68c408a2",
+      "bytes": 14823,
+      "sha256": "1db32a0072e2e429fde00361fec266a79db9f78e0b744aced4cbaba123620de5"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/auv_manager_node.py",
+      "local_blob": "7e15301b2840026e07f3a6e1ab90c8fa07873ce1",
+      "bytes": 21254,
+      "sha256": "a99cae9961202fec2f04fb3a426ebf42967f1f93aef28800e5c0c8524b10f632"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/srot_recorder.py",
+      "local_blob": "1dacb2dd1afb1934943ac464822d32ac562ca4ff",
+      "bytes": 10387,
+      "sha256": "2563a5bfe81ae2461ddef606516c42182b9b082ddc866084efd27bcef842107e"
+    },
+    {
+      "path": "src/mongla_manager/test/test_recorder_shutdown_ownership.py",
+      "local_blob": "c6e9afb6527f276c1a4f37dc50bb1614c963257a",
+      "bytes": 7111,
+      "sha256": "dea2fb7023216ef503bbb619538892e39e961eeb89900e828ea3482b99b7a4b4"
+    },
+    {
+      "path": "src/mongla_manager/test/test_recorder_survives_a_full_disk.py",
+      "local_blob": "c909509ef240f1263c08ba64f9bfcd260f1b30e8",
+      "bytes": 3190,
+      "sha256": "c74761bd8c54fc5fa77c7eab08e5751a0cbcffdbefe4056e295c3c2bb183b402"
+    }
+  ],
+  "raw_evidence": [
+    {
+      "path": "observed.log",
+      "bytes": 637,
+      "sha256": "13484fce2d37a6bd983a3592e1a2c48c7891b943c1f033a14e0cb0c32c3bcd99"
+    },
+    {
+      "path": "before-fix.log",
+      "bytes": 9051,
+      "sha256": "4a001372549320ea6cf9bbc0fda2dcf048f1f713923ba33f7c1a396f4598bcf0"
+    },
+    {
+      "path": "after-fix.log",
+      "bytes": 99,
+      "sha256": "166b1b115b4d87dbf5e85184db0f1aa8bd41d048d04a092b8ba0c943365a43d6"
+    },
+    {
+      "path": "guards.log",
+      "bytes": 99,
+      "sha256": "dfaf49bf05f11b23299c06048a411c93c0e0808bd40a8b40cdda831dc684058d"
+    }
+  ]
+}

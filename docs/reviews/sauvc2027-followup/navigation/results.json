@@ -1,0 +1,19 @@
+[
+  {
+    "label": "rollback-before",
+    "revision": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+    "exit_code": 1,
+    "summary": "3 failed, 19 deselected in 0.19s"
+  },
+  {
+    "label": "span-before",
+    "revision": "a9a222444dbd1b802d0db5135f2b733836e8a8b6",
+    "exit_code": 1,
+    "summary": "7 failed, 3 passed, 12 deselected in 0.26s"
+  },
+  {
+    "label": "span-after",
+    "exit_code": 0,
+    "summary": "22 passed in 0.35s"
+  }
+]

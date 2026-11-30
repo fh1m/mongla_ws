@@ -39,6 +39,8 @@ def test_a_ros_topic_frame_carries_one_instant_on_both_clocks():
     node = types.SimpleNamespace(create_subscription=lambda *a, **k: object())
     cam = RosTopicCamera(node=node, topic='/x')
     msg = Image(height=2, width=2, encoding='bgr8', step=6, data=bytes(12))
+    t = time.time() - 0.1
+    msg.header.stamp.sec, msg.header.stamp.nanosec = int(t), int((t % 1) * 1e9)
     cam._on_image(msg)
     time.sleep(0.2)
     _, meta = cam.read()
@@ -48,8 +50,8 @@ def test_a_ros_topic_frame_carries_one_instant_on_both_clocks():
 
 def test_a_ros_topic_frame_is_as_old_as_its_header_says():
     """The source stamped arrival and never read the header, so a frame
-    delayed in transport looked live (audit 2026-11-24). A header from
-    another clock still falls back to arrival."""
+    delayed in transport looked live (audit 2026-11-24). An old header cannot
+    prove a different clock and must not be replaced by arrival time."""
     import types
     from sensor_msgs.msg import Image
     from mongla_vision.cameras.ros_topic import RosTopicCamera
@@ -61,7 +63,8 @@ def test_a_ros_topic_frame_is_as_old_as_its_header_says():
         t = time.time() - age
         msg.header.stamp.sec, msg.header.stamp.nanosec = int(t), int((t % 1) * 1e9)
         cam._on_image(msg)
-        _, meta = cam.read()
-        return time.monotonic() - meta.stamp_monotonic
+        frame, meta = cam.read()
+        return (time.monotonic() - meta.stamp_monotonic
+                if frame is not None else None)
     assert 0.28 < frame_with_header_age(0.3) < 0.4
-    assert frame_with_header_age(3600.0) < 0.05       # another clock: arrival
+    assert frame_with_header_age(3600.0) is None

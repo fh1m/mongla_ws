@@ -1,0 +1,28 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bondor@0.1.0 test
+> node --test tests/*.test.cjs
+
+✔ retired link data and close/error cannot change its successor or stop its heartbeat (7.126048ms)
+✔ mixed router sources cannot overwrite the vehicle heartbeat (3.869529ms)
+✔ vehicle ACKs addressed to the companion are not Bondor command feedback (3.425292ms)
+✔ ESC_STATUS remains decodable with the registry-derived CRC table (2.223795ms)
+✔ a delayed import/save IPC request cannot write to a successor connection (0.922427ms)
+✔ disconnect during serial open retires the late descriptor without toggling DTR or reviving the link (62.586475ms)
+✔ reconnect clears cached parameters and cancels a pending coalesced flush (158.203658ms)
+✔ an import stops on reconnect and never writes the remaining batch to the replacement board (35.664912ms)
+✔ a save on the retired connection cannot confirm a new board or survive a reconnect (26.514916ms)
+✔ save evidence still sees failure after both retained buffers reach capacity (41.39116ms)
+✔ blackbox continues recording status after the display history reaches its cap (29.490973ms)
+✔ renderer reload snapshots the existing connection without overwriting a newer event (31.318681ms)
+✔ healthy float32 parameter echo completes normally on one session (19.253425ms)
+✔ actual loopback UDP and MAVLink codecs exchange heartbeat, command, scoped ACK and signed RPM (36.999075ms)
+✔ Bondor refuses a shared UDP port and leaves every datagram with the incumbent companion (39.593716ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 639.631621

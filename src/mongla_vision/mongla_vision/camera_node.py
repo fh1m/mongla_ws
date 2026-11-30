@@ -740,8 +740,9 @@ class CameraNode(Node):
         #
         # `meta.stamp_wall` is the capture instant on the wall clock, derived
         # by the source from the kernel's monotonic capture stamp. Sources that
-        # cannot know better set it when they read or receive the frame: a video
-        # file at read time, a ROS topic at arrival.
+        # cannot know better set it when they read the frame, such as a video
+        # file at read time. A ROS topic retains its admitted source header;
+        # an unusable header is refused rather than restamped on arrival.
         header = self._make_header(meta)
 
         info = CameraInfo()

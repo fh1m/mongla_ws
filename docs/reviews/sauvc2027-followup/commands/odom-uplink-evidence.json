@@ -1,0 +1,34 @@
+{
+  "source_commit": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+  "test_result": {
+    "failed": 12,
+    "passed": 3,
+    "exit_code": 1,
+    "collection_succeeded": true
+  },
+  "production_edits": false,
+  "external_writes": false,
+  "classification": "dormant wire readiness; current inspected board has no consumers",
+  "artifacts": {
+    "odom_uplink_probe.py": {
+      "sha256": "81efe477ec06ddb6af3d40723805222485f8167a74934691db481326bdf337fc",
+      "bytes": 6864
+    },
+    "test_odom_uplink_readiness.py": {
+      "sha256": "9a45ad362a221eedb6aeca9978a61c1adacd0a286931d701b4121790c2020fa7",
+      "bytes": 2561
+    },
+    "odom-uplink-before.log": {
+      "sha256": "5b460b73649569b8aaf05506a59ff106e993cec7080d8f0b3cf898ad94229e90",
+      "bytes": 13825
+    },
+    "odom-uplink-observed.json": {
+      "sha256": "224941192a7f7453cc54648aaa09a0808be96819573c98c427cb74a337bc2361",
+      "bytes": 17663
+    },
+    "odom-uplink-issue.md": {
+      "bytes": 5566,
+      "sha256": "fccc97227053f6832a5f7e56e4bbbf0cfa286bd27d894d0bdf5dc23b68f7eeab"
+    }
+  }
+}

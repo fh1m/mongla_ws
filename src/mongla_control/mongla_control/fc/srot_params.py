@@ -101,12 +101,14 @@ class SrotParams:
         """
         name = str(name)
         wire = name.encode()
-        if not getattr(self, '_param_fed', False):
-            # No reader feeding the table (a bare tool, a unit test): the old
-            # single-slot path, which is safe with one caller.
-            self.master.messages.pop('PARAM_VALUE', None)
-        t_req = time.monotonic()
         with self._tx_lock:
+            if not getattr(self, '_param_fed', False):
+                # No reader feeding the table: the single-caller tool path.
+                # Discard anything received while waiting for another writer.
+                self.master.messages.pop('PARAM_VALUE', None)
+            # A reply received while queued for TX predates this request.
+            # Its response budget begins only once it can reach the wire.
+            t_req = time.monotonic()
             if value is None:
                 self.master.mav.param_request_read_send(
                     sp.VEHICLE_SYSID, sp.VEHICLE_COMPID, wire, -1)

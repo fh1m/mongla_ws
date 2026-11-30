@@ -1,0 +1,301 @@
+diff --git a/.github/workflows/command-lineage.yml b/.github/workflows/command-lineage.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..7a0448bacc699568d1c0f2dd1f61a11a01420eb1
+--- /dev/null
++++ b/.github/workflows/command-lineage.yml
+@@ -0,0 +1,77 @@
++name: Command lineage and ESP32 builds
++
++on:
++  pull_request:
++    types: [opened, synchronize, reopened, ready_for_review]
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++jobs:
++  firmware:
++    name: Command lineage ${{ matrix.environment }}
++    runs-on: ubuntu-24.04
++    timeout-minutes: 45
++    strategy:
++      fail-fast: false
++      matrix:
++        environment: [esp32doit-devkit-v1, esp32-rmt]
++    env:
++      PLATFORMIO_SETTING_ENABLE_TELEMETRY: 'no'
++      FIRMWARE_ENVIRONMENT: ${{ matrix.environment }}
++    steps:
++      - name: Check out the proposed source
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
++        with:
++          persist-credentials: false
++      - name: Record the checked source and native compiler
++        run: |
++          printf 'PLATFORMIO_CORE_DIR=%s/platformio-core\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
++          mkdir -p "$RUNNER_TEMP/command-evidence"
++          git rev-parse HEAD > "$RUNNER_TEMP/command-evidence/source-commit.txt"
++          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/command-evidence/source-tree.txt"
++          git show -s --format=fuller HEAD > "$RUNNER_TEMP/command-evidence/source.txt"
++          g++ --version > "$RUNNER_TEMP/command-evidence/native-compiler.txt"
++          python3 --version > "$RUNNER_TEMP/command-evidence/python-version.txt"
++      - name: Run actual-source behavioral regressions
++        run: |
++          set -o pipefail
++          python3 test/host/run_regressions.py 2>&1 | tee "$RUNNER_TEMP/command-evidence/host-regressions.log"
++      - name: Install the explicit build tool version
++        run: |
++          set -o pipefail
++          python3 -m venv "$RUNNER_TEMP/pio-venv"
++          "$RUNNER_TEMP/pio-venv/bin/python" -m pip install --disable-pip-version-check 'platformio==6.2.0' 2>&1 | tee "$RUNNER_TEMP/command-evidence/install.log"
++      - name: Build the selected firmware without flashing
++        run: |
++          set -o pipefail
++          "$RUNNER_TEMP/pio-venv/bin/python" -m platformio run -e "$FIRMWARE_ENVIRONMENT" -j 2 2>&1 | tee "$RUNNER_TEMP/command-evidence/compiler.log"
++          "$RUNNER_TEMP/pio-venv/bin/python" -m platformio pkg list -e "$FIRMWARE_ENVIRONMENT" > "$RUNNER_TEMP/command-evidence/resolved-packages.txt"
++          sha256sum ".pio/build/$FIRMWARE_ENVIRONMENT/firmware.elf" ".pio/build/$FIRMWARE_ENVIRONMENT/firmware.bin" ".pio/build/$FIRMWARE_ENVIRONMENT/firmware.map" > "$RUNNER_TEMP/command-evidence/image-sha256.txt"
++      - name: Verify the selected backend was linked
++        run: |
++          "$PLATFORMIO_CORE_DIR/packages/toolchain-xtensa-esp32/bin/xtensa-esp32-elf-nm" -C ".pio/build/$FIRMWARE_ENVIRONMENT/firmware.elf" > "$RUNNER_TEMP/command-evidence/linked-symbols.txt"
++          python3 - "$RUNNER_TEMP/command-evidence/linked-symbols.txt" "$FIRMWARE_ENVIRONMENT" <<'PY'
++          from pathlib import Path
++          import sys
++          symbols = Path(sys.argv[1]).read_text()
++          required = ('dshot_out::begin()', 'rmt_write_items') if sys.argv[2] == 'esp32-rmt' else ('thruster_link::send(',)
++          missing = [symbol for symbol in required if symbol not in symbols]
++          if missing:
++              raise SystemExit(f'Missing linked backend symbols: {missing}')
++          print(f'Linked backend verified: {required}')
++          PY
++      - name: Retain raw source, regression and compiler evidence
++        if: always()
++        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
++        with:
++          name: command-lineage-${{ matrix.environment }}-${{ github.sha }}
++          path: |
++            ${{ runner.temp }}/command-evidence/
++            .pio/build/${{ matrix.environment }}/firmware.elf
++            .pio/build/${{ matrix.environment }}/firmware.bin
++            .pio/build/${{ matrix.environment }}/firmware.map
++          include-hidden-files: true
++          if-no-files-found: error
++          retention-days: 30
+diff --git a/JETSON_COMMS.md b/JETSON_COMMS.md
+index fab09d23baa1aea0312c4b839d7e158fa767c4ca..9c65aa91fcce777398a66b564e34ea31dc01e448 100644
+--- a/JETSON_COMMS.md
++++ b/JETSON_COMMS.md
+@@ -480,6 +480,28 @@ selector to a different actuator.
+   is retained; waiting in the queue does not refresh pilot/link liveness. See
+   [`docs/COMMAND_DISPATCH.md`](docs/COMMAND_DISPATCH.md).
+ 
++### Flare order receive time and retries
++
++`MAV_CMD_SROT_FLARE_ORDER` (31020) accepts 1 to 4 distinct colour codes in
++param1 through param4 (integers 1 through 9, followed only by zero padding),
++and an integer nonce from 0 through 65535 in param7. The host defines the
++colour table. The command stores the order in RAM and actuates nothing.
++
++An identical order and nonce may be retried after an ACK is lost. It is
++acknowledged again but keeps the time of its **first receipt**, including when
++the command waited in the LoRa inbox. `FLARE_AGE` therefore cannot become zero
++again merely because the same command was retried. A new nonce or changed
++order replaces the latch. The host must use a new nonce for a new run, even
++when its colour sequence is unchanged.
++
++`FLARE_ORD`, `FLARE_NON` and `FLARE_AGE` are separate named-value messages from
++one telemetry snapshot. Consumers must join the common board timestamp before
++combining them and must age that observation rather than restarting its age on
++each read. An ACK contains no nonce and cannot by itself correlate a particular
++order. These checks do not provide authentication or prevent a different old
++nonce from replacing a newer latch; a run-scoped protocol would be needed for
++that guarantee. The Mongla companion's order admission is a separate boundary.
++
+ ### Things that will bite you
+ - **A re-sent `SROT_MOVE` re-runs.** Start is edge-triggered on `mv_seq`, which increments per
+   accepted command — there is no idempotency key. Send once and track the ACK.
+diff --git a/src/comms/flare_order.cpp b/src/comms/flare_order.cpp
+index 48d9226244772a46bd220fe173f0195f14f1d925..0adabd22b2aa491ee2c0ebb6f4f9bd87d35511d8 100644
+--- a/src/comms/flare_order.cpp
++++ b/src/comms/flare_order.cpp
+@@ -15,10 +15,14 @@ static uint32_t s_stamp_ms = 0;
+ 
+ void latch(uint32_t digits, uint16_t nonce, uint32_t now_ms) {
+     portENTER_CRITICAL(&s_mux);
+-    s_digits = digits;
+-    s_nonce = nonce;
+-    s_stamp_ms = now_ms;
+-    s_have = true;
++    // A retransmission after a lost ACK is the same order. Refreshing its stamp
++    // would make a pre-mission order appear to belong to a later mission.
++    if (!s_have || s_digits != digits || s_nonce != nonce) {
++        s_digits = digits;
++        s_nonce = nonce;
++        s_stamp_ms = now_ms;
++        s_have = true;
++    }
+     portEXIT_CRITICAL(&s_mux);
+ }
+ 
+diff --git a/src/comms/flare_order.h b/src/comms/flare_order.h
+index eaa2b5ad842d24c5a12c8331f3ccb00039a60d8f..0a3b62b9c15f64600131cdb59918e3de7022a90c 100644
+--- a/src/comms/flare_order.h
++++ b/src/comms/flare_order.h
+@@ -58,7 +58,10 @@ inline uint32_t pack(const float p[7]) {
+     return digits;
+ }
+ 
+-// Store a validated order. Safe from any task: the LoRa task and Task_MAVLink both dispatch.
++// Store a validated order using the command's receive time. An identical
++// digits/nonce retransmission retains that first time; a changed order or nonce
++// replaces it. Task_MAVLink owns dispatch; the latch also protects telemetry
++// readers with one coherent snapshot. This is not authenticated replay protection.
+ void latch(uint32_t digits, uint16_t nonce, uint32_t now_ms);
+ 
+ // Latest order, or false if none has arrived since boot.
+diff --git a/src/comms/mav_commands.cpp b/src/comms/mav_commands.cpp
+index 7363c113515df33c899fd4d8f7a44c0f3877d23b..970d72a9090cdb19afb8d5065bdea67ec5078285 100644
+--- a/src/comms/mav_commands.cpp
++++ b/src/comms/mav_commands.cpp
+@@ -593,7 +593,7 @@ static uint8_t dispatchCommand(uint16_t command, const float p[7]) {
+                 return MAV_RESULT_DENIED;
+             }
+             const uint16_t nonce = (uint16_t)p[6];
+-            flare_order::latch(digits, nonce, millis());
++            flare_order::latch(digits, nonce, s_received_ms);
+             char buf[50];
+             snprintf(buf, sizeof(buf), "FLARE ORDER %lu nonce %u", (unsigned long)digits, nonce);
+             mav_stream::sendStatusText(MAV_SEVERITY_NOTICE, buf);
+diff --git a/test/host/README.md b/test/host/README.md
+index 2ce3219fd27d3e9f1b2c5776eb7e4db48cc724af..3447af26ab41c8fa8985526bb3711e16c1232996 100644
+--- a/test/host/README.md
++++ b/test/host/README.md
+@@ -27,6 +27,7 @@ and may not compile against an older API.
+ | movement | Actual movement and complete command/snapshot/publication/report blocks: heartbeat lock lifetime, outcome/sequence correlation, depth timeout and retries. |
+ | disarm | Actual publisher/backend/override blocks: disarm dominance, lock miss, armed test and expiry wrap. |
+ | channel_selectors | Actual command cases: fractional/huge/non-finite/range rejection before casts and valid edge actuator selection. |
++| flare_order | Actual latch and complete command case: first receive time, identical retry across a mission boundary, new nonce, invalid order and clock wrap. |
+ 
+ The mutex shim can inject acquisition failure and rejects recursive acquisition.
+ It does not schedule FreeRTOS tasks. `portMUX` operations are inert in this
+@@ -40,3 +41,9 @@ Build the three actual PlatformIO targets separately with their configured
+ toolchains before flashing. Then verify timing, sensor age, physical power-cut
+ polarity/recovery and wet control behavior on the actual hull. No such build,
+ flash or hardware execution is performed by this runner.
++
++The `command-lineage` pull-request workflow runs this complete suite and compiles
++the ESP32 Pico and RMT backends using PlatformIO 6.2.0. It records the checked
++commit/tree, resolved packages, raw logs and image hashes, and retains ELF/BIN/map
++artifacts. It verifies the selected backend's linked symbols and never flashes.
++That workflow does not build the Pico or second-board images.
+diff --git a/test/host/fixtures/flare_order.cpp b/test/host/fixtures/flare_order.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..d9756958b83e537337032568af928c805a4b68d0
+--- /dev/null
++++ b/test/host/fixtures/flare_order.cpp
+@@ -0,0 +1,81 @@
++#include <Arduino.h>
++#include <freertos/FreeRTOS.h>
++#include "comms/mavlink_bridge.h"
++#include "comms/flare_order.cpp"
++
++namespace mav_stream {
++void sendStatusText(uint8_t, const char*) {}
++}
++
++// Execute the complete production command case. The source clock and command
++// owner are deterministic boundaries; no radio, hardware or task is simulated.
++static uint32_t s_received_ms = 0;
++static uint8_t dispatch(uint16_t command, const float p[7]) {
++    switch (command) {
++#include "flare_command.inc"
++        default: return MAV_RESULT_UNSUPPORTED;
++    }
++}
++
++static unsigned failed = 0;
++static void check(bool condition, const char* name) {
++    printf("flare_order: %s %s\n", name, condition ? "PASS" : "FAIL");
++    if (!condition) ++failed;
++}
++
++int main() {
++    uint32_t digits = 0, stamp = 0;
++    uint16_t nonce = 0;
++    check(!flare_order::get(digits, nonce, stamp), "no_order_before_first_command");
++
++    const float first[7] = {1, 2, 3, 0, 0, 0, 42};
++    s_received_ms = 800;
++    host_millis = 1000;
++    check(dispatch(MAV_CMD_SROT_FLARE_ORDER, first) == MAV_RESULT_ACCEPTED,
++          "first_command_ack");
++    check(flare_order::get(digits, nonce, stamp) && digits == 123 && nonce == 42 && stamp == 800,
++          "first_receive_time_survives_queue_delay");
++
++    // A lost ACK can make the sender repeat into a later mission. That retry
++    // must not make an order latched before mission start look newly supplied.
++    const uint32_t next_mission_start = 2000;
++    s_received_ms = 3000;
++    host_millis = 3200;
++    check(dispatch(MAV_CMD_SROT_FLARE_ORDER, first) == MAV_RESULT_ACCEPTED,
++          "identical_retry_ack");
++    flare_order::get(digits, nonce, stamp);
++    check(stamp == 800 && stamp < next_mission_start,
++          "identical_retry_keeps_first_time_and_remains_pre_mission");
++
++    // The same colour order is legitimate for another run when the sender
++    // explicitly creates a new command identity.
++    const float next[7] = {1, 2, 3, 0, 0, 0, 43};
++    s_received_ms = 3400;
++    host_millis = 3500;
++    dispatch(MAV_CMD_SROT_FLARE_ORDER, next);
++    flare_order::get(digits, nonce, stamp);
++    check(digits == 123 && nonce == 43 && stamp == 3400,
++          "new_nonce_latches_new_order");
++
++    const float invalid[7] = {1, 1, 3, 0, 0, 0, 44};
++    s_received_ms = 3600;
++    check(dispatch(MAV_CMD_SROT_FLARE_ORDER, invalid) == MAV_RESULT_DENIED,
++          "invalid_order_denied");
++    flare_order::get(digits, nonce, stamp);
++    check(digits == 123 && nonce == 43 && stamp == 3400,
++          "invalid_order_cannot_replace_current");
++
++    const float wrap[7] = {3, 2, 1, 0, 0, 0, 45};
++    s_received_ms = UINT32_MAX - 10;
++    host_millis = 5;
++    dispatch(MAV_CMD_SROT_FLARE_ORDER, wrap);
++    s_received_ms = 10;
++    host_millis = 15;
++    dispatch(MAV_CMD_SROT_FLARE_ORDER, wrap);
++    flare_order::get(digits, nonce, stamp);
++    check(digits == 321 && nonce == 45 && stamp == UINT32_MAX - 10 &&
++          uint32_t(host_millis - stamp) == 26,
++          "duplicate_across_clock_wrap_keeps_age");
++
++    return failed ? 1 : 0;
++}
+diff --git a/test/host/run_regressions.py b/test/host/run_regressions.py
+index 08006088d3c891ffb459afeab5c7c7e5cdf23d3c..4fd339dd6b35e5493b2d004dba32dfc504cb5545 100644
+--- a/test/host/run_regressions.py
++++ b/test/host/run_regressions.py
+@@ -31,6 +31,7 @@ cases = {
+     'movement': ['control/movement.cpp','control/stunt.cpp','control/attitude_control.cpp'],
+     'disarm': ['control/mixer.cpp','control/thrust_trim.cpp'],
+     'channel_selectors': [],
++    'flare_order': [],
+ }
+ failed = []
+ for name, modules in cases.items():
+@@ -90,6 +91,11 @@ for name, modules in cases.items():
+                 start=source.index('        case '+begin+':')
+                 chunks.append(source[start:source.index('        case '+end+':',start)])
+             (Path(d)/'selector_cases.inc').write_text('\n'.join(chunks))
++        if name=='flare_order':
++            source=(root/'src/comms/mav_commands.cpp').read_text()
++            start=source.index('        case MAV_CMD_SROT_FLARE_ORDER:')
++            end=source.index('        case MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN:',start)
++            (Path(d)/'flare_command.inc').write_text(source[start:end])
+         cmd=['g++','-std=c++17','-O0','-g','-Wno-address-of-packed-member',
+              '-include','initializer_list', '-I'+d, '-I'+str(HERE/'shim'),
+              '-I'+str(root/'include'), '-I'+str(root/'src'),

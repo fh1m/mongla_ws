@@ -1,0 +1,417 @@
+FF..F..FFFFFFFFFFFFFFF.                                                  [100%]
+=================================== FAILURES ===================================
+_______________ test_cached_age_advances_and_latch_time_does_not _______________
+
+clock = namespace(mono=102.0, wall=10002.0)
+
+    def test_cached_age_advances_and_latch_time_does_not(clock):
+        fc = _fc()
+        _order(fc, clock)
+        first = fc.flare_order()
+        clock.mono += 2.0
+        clock.wall += 2.0
+        second = fc.flare_order()
+>       assert second['age_s'] == pytest.approx(6.5)
+E       assert 4.5 == 6.5 ± 6.5e-06
+E         
+E         comparison failed
+E         Obtained: 4.5
+E         Expected: 6.5 ± 6.5e-06
+
+test_flare_order_baseline.py:46: AssertionError
+________________ test_partial_new_triplet_cannot_mix_two_orders ________________
+
+clock = namespace(mono=100.0, wall=10000.0)
+
+    def test_partial_new_triplet_cannot_mix_two_orders(clock):
+        fc = _fc()
+        _order(fc, clock)
+        assert fc.flare_order()['nonce'] == 9
+        _note(fc, clock, 'FLARE_ORD', 321.0, 50_500)
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': 4.5, 'colours': ('yellow', 'blue', 'red'), 'nonce': 9} is None
+E        +  where {'age_s': 4.5, 'colours': ('yellow', 'blue', 'red'), 'nonce': 9} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f184b596480>.flare_order
+
+test_flare_order_baseline.py:55: AssertionError
+_______ test_invalid_wire_fields_are_absence_not_an_order[FLARE_ORD-inf] _______
+
+clock = namespace(mono=100.0, wall=10000.0), field = 'FLARE_ORD', value = inf
+
+    @pytest.mark.parametrize(('field', 'value'), [
+        ('FLARE_ORD', math.nan), ('FLARE_ORD', math.inf), ('FLARE_ORD', -math.inf),
+        ('FLARE_ORD', 123.25),
+        ('FLARE_NON', math.nan), ('FLARE_NON', math.inf),
+        ('FLARE_NON', 1.25), ('FLARE_NON', -1.0), ('FLARE_NON', 65536.0),
+        ('FLARE_AGE', math.nan), ('FLARE_AGE', math.inf), ('FLARE_AGE', -0.1),
+    ])
+    def test_invalid_wire_fields_are_absence_not_an_order(clock, field, value):
+        fc = _fc()
+        fields = {'digits': 123.0, 'nonce': 9.0, 'age': 4.5}
+        fields[{'FLARE_ORD': 'digits', 'FLARE_NON': 'nonce', 'FLARE_AGE': 'age'}[field]] = value
+        _order(fc, clock, **fields)
+>       assert fc.flare_order() is None
+               ^^^^^^^^^^^^^^^^
+
+test_flare_order_baseline.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../publish-rollback/src/mongla_control/mongla_control/fc/srot_fc.py:264: in flare_order
+    colours = sp.flare_order_from_digits(self._named_value('FLARE_ORD', max_age_s))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = inf
+
+    def flare_order_from_digits(value):
+        """FLARE_ORD's packed digits -> tuple of colour names, or None if it is not an order."""
+>       if value is None or value != value or value <= 0 or value != int(value):
+                                                                     ^^^^^^^^^^
+E       OverflowError: cannot convert float infinity to integer
+
+../publish-rollback/src/mongla_control/mongla_control/fc/srot_protocol.py:147: OverflowError
+_______ test_invalid_wire_fields_are_absence_not_an_order[FLARE_NON-nan] _______
+
+clock = namespace(mono=100.0, wall=10000.0), field = 'FLARE_NON', value = nan
+
+    @pytest.mark.parametrize(('field', 'value'), [
+        ('FLARE_ORD', math.nan), ('FLARE_ORD', math.inf), ('FLARE_ORD', -math.inf),
+        ('FLARE_ORD', 123.25),
+        ('FLARE_NON', math.nan), ('FLARE_NON', math.inf),
+        ('FLARE_NON', 1.25), ('FLARE_NON', -1.0), ('FLARE_NON', 65536.0),
+        ('FLARE_AGE', math.nan), ('FLARE_AGE', math.inf), ('FLARE_AGE', -0.1),
+    ])
+    def test_invalid_wire_fields_are_absence_not_an_order(clock, field, value):
+        fc = _fc()
+        fields = {'digits': 123.0, 'nonce': 9.0, 'age': 4.5}
+        fields[{'FLARE_ORD': 'digits', 'FLARE_NON': 'nonce', 'FLARE_AGE': 'age'}[field]] = value
+        _order(fc, clock, **fields)
+>       assert fc.flare_order() is None
+               ^^^^^^^^^^^^^^^^
+
+test_flare_order_baseline.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mongla_control.fc.srot_fc.SrotFC object at 0x7f184b5de0c0>
+max_age_s = 3.0
+
+    def flare_order(self, max_age_s: float = 3.0):
+        """The run order the board latched, or None.
+    
+        Returns {'colours': (...), 'nonce': int, 'age_s': float}, where age_s is the
+        board's own count of seconds since the latch. None until all three FLARE_* values
+        are fresh and FLARE_ORD decodes -- the board publishes nothing before an order
+        arrives, so None is the honest "no order", never a default.
+        """
+        colours = sp.flare_order_from_digits(self._named_value('FLARE_ORD', max_age_s))
+        nonce = self._named_value('FLARE_NON', max_age_s)
+        age = self._named_value('FLARE_AGE', max_age_s)
+        if colours is None or nonce is None or age is None:
+            return None
+>       return {'colours': colours, 'nonce': int(nonce), 'age_s': float(age)}
+                                             ^^^^^^^^^^
+E       ValueError: cannot convert float NaN to integer
+
+../publish-rollback/src/mongla_control/mongla_control/fc/srot_fc.py:269: ValueError
+_______ test_invalid_wire_fields_are_absence_not_an_order[FLARE_NON-inf] _______
+
+clock = namespace(mono=100.0, wall=10000.0), field = 'FLARE_NON', value = inf
+
+    @pytest.mark.parametrize(('field', 'value'), [
+        ('FLARE_ORD', math.nan), ('FLARE_ORD', math.inf), ('FLARE_ORD', -math.inf),
+        ('FLARE_ORD', 123.25),
+        ('FLARE_NON', math.nan), ('FLARE_NON', math.inf),
+        ('FLARE_NON', 1.25), ('FLARE_NON', -1.0), ('FLARE_NON', 65536.0),
+        ('FLARE_AGE', math.nan), ('FLARE_AGE', math.inf), ('FLARE_AGE', -0.1),
+    ])
+    def test_invalid_wire_fields_are_absence_not_an_order(clock, field, value):
+        fc = _fc()
+        fields = {'digits': 123.0, 'nonce': 9.0, 'age': 4.5}
+        fields[{'FLARE_ORD': 'digits', 'FLARE_NON': 'nonce', 'FLARE_AGE': 'age'}[field]] = value
+        _order(fc, clock, **fields)
+>       assert fc.flare_order() is None
+               ^^^^^^^^^^^^^^^^
+
+test_flare_order_baseline.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <mongla_control.fc.srot_fc.SrotFC object at 0x7f1859b30cb0>
+max_age_s = 3.0
+
+    def flare_order(self, max_age_s: float = 3.0):
+        """The run order the board latched, or None.
+    
+        Returns {'colours': (...), 'nonce': int, 'age_s': float}, where age_s is the
+        board's own count of seconds since the latch. None until all three FLARE_* values
+        are fresh and FLARE_ORD decodes -- the board publishes nothing before an order
+        arrives, so None is the honest "no order", never a default.
+        """
+        colours = sp.flare_order_from_digits(self._named_value('FLARE_ORD', max_age_s))
+        nonce = self._named_value('FLARE_NON', max_age_s)
+        age = self._named_value('FLARE_AGE', max_age_s)
+        if colours is None or nonce is None or age is None:
+            return None
+>       return {'colours': colours, 'nonce': int(nonce), 'age_s': float(age)}
+                                             ^^^^^^^^^^
+E       OverflowError: cannot convert float infinity to integer
+
+../publish-rollback/src/mongla_control/mongla_control/fc/srot_fc.py:269: OverflowError
+______ test_invalid_wire_fields_are_absence_not_an_order[FLARE_NON-1.25] _______
+
+clock = namespace(mono=100.0, wall=10000.0), field = 'FLARE_NON', value = 1.25
+
+    @pytest.mark.parametrize(('field', 'value'), [
+        ('FLARE_ORD', math.nan), ('FLARE_ORD', math.inf), ('FLARE_ORD', -math.inf),
+        ('FLARE_ORD', 123.25),
+        ('FLARE_NON', math.nan), ('FLARE_NON', math.inf),
+        ('FLARE_NON', 1.25), ('FLARE_NON', -1.0), ('FLARE_NON', 65536.0),
+        ('FLARE_AGE', math.nan), ('FLARE_AGE', math.inf), ('FLARE_AGE', -0.1),
+    ])
+    def test_invalid_wire_fields_are_absence_not_an_order(clock, field, value):
+        fc = _fc()
+        fields = {'digits': 123.0, 'nonce': 9.0, 'age': 4.5}
+        fields[{'FLARE_ORD': 'digits', 'FLARE_NON': 'nonce', 'FLARE_AGE': 'age'}[field]] = value
+        _order(fc, clock, **fields)
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': 1} is None
+E        +  where {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': 1} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f184b597380>.flare_order
+
+test_flare_order_baseline.py:84: AssertionError
+______ test_invalid_wire_fields_are_absence_not_an_order[FLARE_NON--1.0] _______
+
+clock = namespace(mono=100.0, wall=10000.0), field = 'FLARE_NON', value = -1.0
+
+    @pytest.mark.parametrize(('field', 'value'), [
+        ('FLARE_ORD', math.nan), ('FLARE_ORD', math.inf), ('FLARE_ORD', -math.inf),
+        ('FLARE_ORD', 123.25),
+        ('FLARE_NON', math.nan), ('FLARE_NON', math.inf),
+        ('FLARE_NON', 1.25), ('FLARE_NON', -1.0), ('FLARE_NON', 65536.0),
+        ('FLARE_AGE', math.nan), ('FLARE_AGE', math.inf), ('FLARE_AGE', -0.1),
+    ])
+    def test_invalid_wire_fields_are_absence_not_an_order(clock, field, value):
+        fc = _fc()
+        fields = {'digits': 123.0, 'nonce': 9.0, 'age': 4.5}
+        fields[{'FLARE_ORD': 'digits', 'FLARE_NON': 'nonce', 'FLARE_AGE': 'age'}[field]] = value
+        _order(fc, clock, **fields)
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': -1} is None
+E        +  where {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': -1} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f184b5dcad0>.flare_order
+
+test_flare_order_baseline.py:84: AssertionError
+_____ test_invalid_wire_fields_are_absence_not_an_order[FLARE_NON-65536.0] _____
+
+clock = namespace(mono=100.0, wall=10000.0), field = 'FLARE_NON'
+value = 65536.0
+
+    @pytest.mark.parametrize(('field', 'value'), [
+        ('FLARE_ORD', math.nan), ('FLARE_ORD', math.inf), ('FLARE_ORD', -math.inf),
+        ('FLARE_ORD', 123.25),
+        ('FLARE_NON', math.nan), ('FLARE_NON', math.inf),
+        ('FLARE_NON', 1.25), ('FLARE_NON', -1.0), ('FLARE_NON', 65536.0),
+        ('FLARE_AGE', math.nan), ('FLARE_AGE', math.inf), ('FLARE_AGE', -0.1),
+    ])
+    def test_invalid_wire_fields_are_absence_not_an_order(clock, field, value):
+        fc = _fc()
+        fields = {'digits': 123.0, 'nonce': 9.0, 'age': 4.5}
+        fields[{'FLARE_ORD': 'digits', 'FLARE_NON': 'nonce', 'FLARE_AGE': 'age'}[field]] = value
+        _order(fc, clock, **fields)
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': 65536} is None
+E        +  where {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': 65536} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f184b5dc620>.flare_order
+
+test_flare_order_baseline.py:84: AssertionError
+_______ test_invalid_wire_fields_are_absence_not_an_order[FLARE_AGE-nan] _______
+
+clock = namespace(mono=100.0, wall=10000.0), field = 'FLARE_AGE', value = nan
+
+    @pytest.mark.parametrize(('field', 'value'), [
+        ('FLARE_ORD', math.nan), ('FLARE_ORD', math.inf), ('FLARE_ORD', -math.inf),
+        ('FLARE_ORD', 123.25),
+        ('FLARE_NON', math.nan), ('FLARE_NON', math.inf),
+        ('FLARE_NON', 1.25), ('FLARE_NON', -1.0), ('FLARE_NON', 65536.0),
+        ('FLARE_AGE', math.nan), ('FLARE_AGE', math.inf), ('FLARE_AGE', -0.1),
+    ])
+    def test_invalid_wire_fields_are_absence_not_an_order(clock, field, value):
+        fc = _fc()
+        fields = {'digits': 123.0, 'nonce': 9.0, 'age': 4.5}
+        fields[{'FLARE_ORD': 'digits', 'FLARE_NON': 'nonce', 'FLARE_AGE': 'age'}[field]] = value
+        _order(fc, clock, **fields)
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': nan, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} is None
+E        +  where {'age_s': nan, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f184b5dd1c0>.flare_order
+
+test_flare_order_baseline.py:84: AssertionError
+_______ test_invalid_wire_fields_are_absence_not_an_order[FLARE_AGE-inf] _______
+
+clock = namespace(mono=100.0, wall=10000.0), field = 'FLARE_AGE', value = inf
+
+    @pytest.mark.parametrize(('field', 'value'), [
+        ('FLARE_ORD', math.nan), ('FLARE_ORD', math.inf), ('FLARE_ORD', -math.inf),
+        ('FLARE_ORD', 123.25),
+        ('FLARE_NON', math.nan), ('FLARE_NON', math.inf),
+        ('FLARE_NON', 1.25), ('FLARE_NON', -1.0), ('FLARE_NON', 65536.0),
+        ('FLARE_AGE', math.nan), ('FLARE_AGE', math.inf), ('FLARE_AGE', -0.1),
+    ])
+    def test_invalid_wire_fields_are_absence_not_an_order(clock, field, value):
+        fc = _fc()
+        fields = {'digits': 123.0, 'nonce': 9.0, 'age': 4.5}
+        fields[{'FLARE_ORD': 'digits', 'FLARE_NON': 'nonce', 'FLARE_AGE': 'age'}[field]] = value
+        _order(fc, clock, **fields)
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': inf, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} is None
+E        +  where {'age_s': inf, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f184b5df020>.flare_order
+
+test_flare_order_baseline.py:84: AssertionError
+______ test_invalid_wire_fields_are_absence_not_an_order[FLARE_AGE--0.1] _______
+
+clock = namespace(mono=100.0, wall=10000.0), field = 'FLARE_AGE', value = -0.1
+
+    @pytest.mark.parametrize(('field', 'value'), [
+        ('FLARE_ORD', math.nan), ('FLARE_ORD', math.inf), ('FLARE_ORD', -math.inf),
+        ('FLARE_ORD', 123.25),
+        ('FLARE_NON', math.nan), ('FLARE_NON', math.inf),
+        ('FLARE_NON', 1.25), ('FLARE_NON', -1.0), ('FLARE_NON', 65536.0),
+        ('FLARE_AGE', math.nan), ('FLARE_AGE', math.inf), ('FLARE_AGE', -0.1),
+    ])
+    def test_invalid_wire_fields_are_absence_not_an_order(clock, field, value):
+        fc = _fc()
+        fields = {'digits': 123.0, 'nonce': 9.0, 'age': 4.5}
+        fields[{'FLARE_ORD': 'digits', 'FLARE_NON': 'nonce', 'FLARE_AGE': 'age'}[field]] = value
+        _order(fc, clock, **fields)
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': -0.10000000149011612, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} is None
+E        +  where {'age_s': -0.10000000149011612, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f1848b122d0>.flare_order
+
+test_flare_order_baseline.py:84: AssertionError
+______________ test_foreign_named_values_cannot_complete_an_order ______________
+
+clock = namespace(mono=100.0, wall=10000.0)
+
+    def test_foreign_named_values_cannot_complete_an_order(clock):
+        fc = _fc()
+        _note(fc, clock, 'FLARE_ORD', 123.0)
+        _note(fc, clock, 'FLARE_NON', 9.0)
+        _note(fc, clock, 'FLARE_AGE', 0.0, source=(255, 190))
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': 0.0, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} is None
+E        +  where {'age_s': 0.0, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f1848b120f0>.flare_order
+
+test_flare_order_baseline.py:92: AssertionError
+____________ test_repeated_cohort_cannot_make_the_same_latch_newer _____________
+
+clock = namespace(mono=100.0, wall=10000.0)
+
+    def test_repeated_cohort_cannot_make_the_same_latch_newer(clock):
+        fc = _fc()
+        _order(fc, clock)
+>       first = fc.flare_order()['latched_at']
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'latched_at'
+
+test_flare_order_baseline.py:98: KeyError
+__________ test_reordered_cohort_is_refused_but_uint32_wrap_is_newer ___________
+
+clock = namespace(mono=100.0, wall=10000.0)
+
+    def test_reordered_cohort_is_refused_but_uint32_wrap_is_newer(clock):
+        fc = _fc()
+        _order(fc, clock, board_ms=0xfffffff0)
+        assert fc.flare_order() is not None
+        _order(fc, clock, board_ms=0x10, age=4.532)
+        assert fc.flare_order() is not None
+        _order(fc, clock, board_ms=0xfffffff0, digits=321.0)
+>       assert fc.flare_order()['colours'] == ('red', 'blue', 'yellow')
+E       AssertionError: assert ('yellow', 'blue', 'red') == ('red', 'blue', 'yellow')
+E         
+E         At index 0 diff: 'yellow' != 'red'
+E         Use -v to get more diff
+
+test_flare_order_baseline.py:112: AssertionError
+_________________ test_board_restart_clears_the_previous_order _________________
+
+clock = namespace(mono=100.0, wall=10000.0)
+
+    def test_board_restart_clears_the_previous_order(clock):
+        fc = _fc()
+        fc.master.messages['ATTITUDE'] = SimpleNamespace(time_boot_ms=50_000)
+        assert not fc.check_for_reboot()
+        _order(fc, clock)
+        assert fc.flare_order() is not None
+        fc.master.messages['ATTITUDE'] = SimpleNamespace(time_boot_ms=100)
+        assert fc.check_for_reboot()
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} is None
+E        +  where {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f1848b12930>.flare_order
+
+test_flare_order_baseline.py:124: AssertionError
+______ test_conflicting_field_poisons_a_cohort_before_any_consumer_reads _______
+
+clock = namespace(mono=100.0, wall=10000.0)
+
+    def test_conflicting_field_poisons_a_cohort_before_any_consumer_reads(clock):
+        fc = _fc()
+        _order(fc, clock)
+        _note(fc, clock, 'FLARE_ORD', 321.0)
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': 4.5, 'colours': ('yellow', 'blue', 'red'), 'nonce': 9} is None
+E        +  where {'age_s': 4.5, 'colours': ('yellow', 'blue', 'red'), 'nonce': 9} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f184b5df020>.flare_order
+
+test_flare_order_baseline.py:131: AssertionError
+______________ test_same_cohort_replay_does_not_renew_any_receipt ______________
+
+clock = namespace(mono=104.0, wall=10004.0)
+
+    def test_same_cohort_replay_does_not_renew_any_receipt(clock):
+        fc = _fc()
+        _order(fc, clock)
+        clock.mono += 4.0
+        clock.wall += 4.0
+        _order(fc, clock)
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} is None
+E        +  where {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f184b5de810>.flare_order
+
+test_flare_order_baseline.py:144: AssertionError
+_______ test_partial_new_tick_cannot_be_replaced_by_older_complete_tick ________
+
+clock = namespace(mono=100.0, wall=10000.0)
+
+    def test_partial_new_tick_cannot_be_replaced_by_older_complete_tick(clock):
+        fc = _fc()
+        _note(fc, clock, 'FLARE_ORD', 321.0, 50_500)
+        _order(fc, clock, board_ms=50_000)
+>       assert fc.flare_order() is None
+E       AssertionError: assert {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} is None
+E        +  where {'age_s': 4.5, 'colours': ('red', 'blue', 'yellow'), 'nonce': 9} = flare_order()
+E        +    where flare_order = <mongla_control.fc.srot_fc.SrotFC object at 0x7f184b5dcad0>.flare_order
+
+test_flare_order_baseline.py:151: AssertionError
+=========================== short test summary info ============================
+FAILED test_flare_order_baseline.py::test_cached_age_advances_and_latch_time_does_not
+FAILED test_flare_order_baseline.py::test_partial_new_triplet_cannot_mix_two_orders
+FAILED test_flare_order_baseline.py::test_invalid_wire_fields_are_absence_not_an_order[FLARE_ORD-inf]
+FAILED test_flare_order_baseline.py::test_invalid_wire_fields_are_absence_not_an_order[FLARE_NON-nan]
+FAILED test_flare_order_baseline.py::test_invalid_wire_fields_are_absence_not_an_order[FLARE_NON-inf]
+FAILED test_flare_order_baseline.py::test_invalid_wire_fields_are_absence_not_an_order[FLARE_NON-1.25]
+FAILED test_flare_order_baseline.py::test_invalid_wire_fields_are_absence_not_an_order[FLARE_NON--1.0]
+FAILED test_flare_order_baseline.py::test_invalid_wire_fields_are_absence_not_an_order[FLARE_NON-65536.0]
+FAILED test_flare_order_baseline.py::test_invalid_wire_fields_are_absence_not_an_order[FLARE_AGE-nan]
+FAILED test_flare_order_baseline.py::test_invalid_wire_fields_are_absence_not_an_order[FLARE_AGE-inf]
+FAILED test_flare_order_baseline.py::test_invalid_wire_fields_are_absence_not_an_order[FLARE_AGE--0.1]
+FAILED test_flare_order_baseline.py::test_foreign_named_values_cannot_complete_an_order
+FAILED test_flare_order_baseline.py::test_repeated_cohort_cannot_make_the_same_latch_newer
+FAILED test_flare_order_baseline.py::test_reordered_cohort_is_refused_but_uint32_wrap_is_newer
+FAILED test_flare_order_baseline.py::test_board_restart_clears_the_previous_order
+FAILED test_flare_order_baseline.py::test_conflicting_field_poisons_a_cohort_before_any_consumer_reads
+FAILED test_flare_order_baseline.py::test_same_cohort_replay_does_not_renew_any_receipt
+FAILED test_flare_order_baseline.py::test_partial_new_tick_cannot_be_replaced_by_older_complete_tick
+18 failed, 5 passed in 0.34s

@@ -1,0 +1,77 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+____ test_unusable_clock_is_refused_before_decode_not_after_reopen_grace[0] ____
+
+clock_flags = 0
+
+    @pytest.mark.parametrize('clock_flags', [0x0000, 0x4000, 0x6000])
+    def test_unusable_clock_is_refused_before_decode_not_after_reopen_grace(clock_flags):
+        c = _Fake()
+        c._clock_monotonic = False
+        decoded = []
+        c._decoder = lambda p: decoded.append(p) or np.zeros((48, 64, 3), np.uint8)
+        # The number deliberately looks recent on this machine. UNKNOWN/COPY
+        # cannot become monotonic evidence merely by having a plausible value.
+        now = time.monotonic()
+        c._slot = (b'jpeg', now - .01, 7, now, clock_flags)
+        frame, meta = c.read()
+>       assert frame is None and not meta.fresh
+E       assert (array([[[0, 0, 0],\n        [0, 0, 0],\n        [0, 0, 0],\n        ...,\n        [0, 0, 0],\n        [0, 0, 0],\n        [0...     [0, 0, 0],\n        [0, 0, 0],\n        ...,\n        [0, 0, 0],\n        [0, 0, 0],\n        [0, 0, 0]]], dtype=uint8) is None)
+
+src/mongla_vision/test/test_v4l2_mailbox.py:418: AssertionError
+__ test_unusable_clock_is_refused_before_decode_not_after_reopen_grace[16384] __
+
+clock_flags = 16384
+
+    @pytest.mark.parametrize('clock_flags', [0x0000, 0x4000, 0x6000])
+    def test_unusable_clock_is_refused_before_decode_not_after_reopen_grace(clock_flags):
+        c = _Fake()
+        c._clock_monotonic = False
+        decoded = []
+        c._decoder = lambda p: decoded.append(p) or np.zeros((48, 64, 3), np.uint8)
+        # The number deliberately looks recent on this machine. UNKNOWN/COPY
+        # cannot become monotonic evidence merely by having a plausible value.
+        now = time.monotonic()
+        c._slot = (b'jpeg', now - .01, 7, now, clock_flags)
+        frame, meta = c.read()
+>       assert frame is None and not meta.fresh
+E       assert (array([[[0, 0, 0],\n        [0, 0, 0],\n        [0, 0, 0],\n        ...,\n        [0, 0, 0],\n        [0, 0, 0],\n        [0...     [0, 0, 0],\n        [0, 0, 0],\n        ...,\n        [0, 0, 0],\n        [0, 0, 0],\n        [0, 0, 0]]], dtype=uint8) is None)
+
+src/mongla_vision/test/test_v4l2_mailbox.py:418: AssertionError
+__ test_unusable_clock_is_refused_before_decode_not_after_reopen_grace[24576] __
+
+clock_flags = 24576
+
+    @pytest.mark.parametrize('clock_flags', [0x0000, 0x4000, 0x6000])
+    def test_unusable_clock_is_refused_before_decode_not_after_reopen_grace(clock_flags):
+        c = _Fake()
+        c._clock_monotonic = False
+        decoded = []
+        c._decoder = lambda p: decoded.append(p) or np.zeros((48, 64, 3), np.uint8)
+        # The number deliberately looks recent on this machine. UNKNOWN/COPY
+        # cannot become monotonic evidence merely by having a plausible value.
+        now = time.monotonic()
+        c._slot = (b'jpeg', now - .01, 7, now, clock_flags)
+        frame, meta = c.read()
+>       assert frame is None and not meta.fresh
+E       assert (array([[[0, 0, 0],\n        [0, 0, 0],\n        [0, 0, 0],\n        ...,\n        [0, 0, 0],\n        [0, 0, 0],\n        [0...     [0, 0, 0],\n        [0, 0, 0],\n        ...,\n        [0, 0, 0],\n        [0, 0, 0],\n        [0, 0, 0]]], dtype=uint8) is None)
+
+src/mongla_vision/test/test_v4l2_mailbox.py:418: AssertionError
+______ test_each_buffers_clock_is_checked_even_after_a_good_first_buffer _______
+
+    def test_each_buffers_clock_is_checked_even_after_a_good_first_buffer():
+        c = _Fake()
+        c.deliver(7, time.monotonic() - .01)
+        assert c.read()[1].fresh
+        now = time.monotonic()
+        c._slot = (b'jpeg', now - .01, 8, now, 0)
+>       assert c.read()[0] is None
+E       assert array([[[0, 0, 0],\n        [0, 0, 0],\n        [0, 0, 0],\n        ...,\n        [0, 0, 0],\n        [0, 0, 0],\n        [0...     [0, 0, 0],\n        [0, 0, 0],\n        ...,\n        [0, 0, 0],\n        [0, 0, 0],\n        [0, 0, 0]]], dtype=uint8) is None
+
+src/mongla_vision/test/test_v4l2_mailbox.py:433: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_vision/test/test_v4l2_mailbox.py::test_unusable_clock_is_refused_before_decode_not_after_reopen_grace[0]
+FAILED src/mongla_vision/test/test_v4l2_mailbox.py::test_unusable_clock_is_refused_before_decode_not_after_reopen_grace[16384]
+FAILED src/mongla_vision/test/test_v4l2_mailbox.py::test_unusable_clock_is_refused_before_decode_not_after_reopen_grace[24576]
+FAILED src/mongla_vision/test/test_v4l2_mailbox.py::test_each_buffers_clock_is_checked_even_after_a_good_first_buffer
+4 failed, 25 deselected in 0.25s

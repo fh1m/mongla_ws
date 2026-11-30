@@ -1,0 +1,143 @@
+FFFFFFFF.F.                                                              [100%]
+=================================== FAILURES ===================================
+______ test_unusable_stamp_cannot_become_arrival_stamped_evidence[998.0] _______
+
+camera = (<RosTopicCamera name=ros_topic kind=ros_topic>, namespace(wall=1000.0, mono=100.0))
+stamp = 998.0
+
+    @pytest.mark.parametrize('stamp', [998.0, 997.0, 1.0, 1000.01, 0.0])
+    def test_unusable_stamp_cannot_become_arrival_stamped_evidence(camera, stamp):
+        cam, _ = camera
+        cam._on_image(_message(stamp))
+        frame, meta = cam.read()
+>       assert frame is None and not meta.fresh
+E       assert (array([[[1, 1, 1],\n        [1, 1, 1]],\n\n       [[1, 1, 1],\n        [1, 1, 1]]], dtype=uint8) is None)
+
+src/mongla_vision/test/test_ros_topic_source_age.py:33: AssertionError
+______ test_unusable_stamp_cannot_become_arrival_stamped_evidence[997.0] _______
+
+camera = (<RosTopicCamera name=ros_topic kind=ros_topic>, namespace(wall=1000.0, mono=100.0))
+stamp = 997.0
+
+    @pytest.mark.parametrize('stamp', [998.0, 997.0, 1.0, 1000.01, 0.0])
+    def test_unusable_stamp_cannot_become_arrival_stamped_evidence(camera, stamp):
+        cam, _ = camera
+        cam._on_image(_message(stamp))
+        frame, meta = cam.read()
+>       assert frame is None and not meta.fresh
+E       assert (array([[[1, 1, 1],\n        [1, 1, 1]],\n\n       [[1, 1, 1],\n        [1, 1, 1]]], dtype=uint8) is None)
+
+src/mongla_vision/test/test_ros_topic_source_age.py:33: AssertionError
+_______ test_unusable_stamp_cannot_become_arrival_stamped_evidence[1.0] ________
+
+camera = (<RosTopicCamera name=ros_topic kind=ros_topic>, namespace(wall=1000.0, mono=100.0))
+stamp = 1.0
+
+    @pytest.mark.parametrize('stamp', [998.0, 997.0, 1.0, 1000.01, 0.0])
+    def test_unusable_stamp_cannot_become_arrival_stamped_evidence(camera, stamp):
+        cam, _ = camera
+        cam._on_image(_message(stamp))
+        frame, meta = cam.read()
+>       assert frame is None and not meta.fresh
+E       assert (array([[[1, 1, 1],\n        [1, 1, 1]],\n\n       [[1, 1, 1],\n        [1, 1, 1]]], dtype=uint8) is None)
+
+src/mongla_vision/test/test_ros_topic_source_age.py:33: AssertionError
+_____ test_unusable_stamp_cannot_become_arrival_stamped_evidence[1000.01] ______
+
+camera = (<RosTopicCamera name=ros_topic kind=ros_topic>, namespace(wall=1000.0, mono=100.0))
+stamp = 1000.01
+
+    @pytest.mark.parametrize('stamp', [998.0, 997.0, 1.0, 1000.01, 0.0])
+    def test_unusable_stamp_cannot_become_arrival_stamped_evidence(camera, stamp):
+        cam, _ = camera
+        cam._on_image(_message(stamp))
+        frame, meta = cam.read()
+>       assert frame is None and not meta.fresh
+E       assert (array([[[1, 1, 1],\n        [1, 1, 1]],\n\n       [[1, 1, 1],\n        [1, 1, 1]]], dtype=uint8) is None)
+
+src/mongla_vision/test/test_ros_topic_source_age.py:33: AssertionError
+_______ test_unusable_stamp_cannot_become_arrival_stamped_evidence[0.0] ________
+
+camera = (<RosTopicCamera name=ros_topic kind=ros_topic>, namespace(wall=1000.0, mono=100.0))
+stamp = 0.0
+
+    @pytest.mark.parametrize('stamp', [998.0, 997.0, 1.0, 1000.01, 0.0])
+    def test_unusable_stamp_cannot_become_arrival_stamped_evidence(camera, stamp):
+        cam, _ = camera
+        cam._on_image(_message(stamp))
+        frame, meta = cam.read()
+>       assert frame is None and not meta.fresh
+E       assert (array([[[1, 1, 1],\n        [1, 1, 1]],\n\n       [[1, 1, 1],\n        [1, 1, 1]]], dtype=uint8) is None)
+
+src/mongla_vision/test/test_ros_topic_source_age.py:33: AssertionError
+______________ test_missing_header_does_not_start_a_camera_stream ______________
+
+camera = (<RosTopicCamera name=ros_topic kind=ros_topic>, namespace(wall=1000.0, mono=100.0))
+
+    def test_missing_header_does_not_start_a_camera_stream(camera):
+        cam, _ = camera
+        msg = _message()
+        del msg.header
+        cam._on_image(msg)
+>       assert cam.read()[0] is None
+E       assert array([[[1, 1, 1],\n        [1, 1, 1]],\n\n       [[1, 1, 1],\n        [1, 1, 1]]], dtype=uint8) is None
+
+src/mongla_vision/test/test_ros_topic_source_age.py:42: AssertionError
+___________ test_refused_frame_cannot_replace_a_valid_waiting_frame ____________
+
+camera = (<RosTopicCamera name=ros_topic kind=ros_topic>, namespace(wall=1000.1, mono=100.1))
+
+    def test_refused_frame_cannot_replace_a_valid_waiting_frame(camera):
+        cam, clock = camera
+        cam._on_image(_message(value=7))
+        clock.mono, clock.wall = 100.1, 1000.1
+        cam._on_image(_message(990.0, value=9))
+        frame, meta = cam.read()
+>       assert np.all(frame == 7)
+E       assert False
+E        +  where False = <function all at 0x7f94c8274bb0>(array([[[9, 9, 9],\n        [9, 9, 9]],\n\n       [[9, 9, 9],\n        [9, 9, 9]]], dtype=uint8) == 7)
+E        +    where <function all at 0x7f94c8274bb0> = np.all
+
+src/mongla_vision/test/test_ros_topic_source_age.py:51: AssertionError
+______ test_out_of_order_arrival_cannot_evict_the_newest_waiting_capture _______
+
+camera = (<RosTopicCamera name=ros_topic kind=ros_topic>, namespace(wall=1000.0, mono=100.0))
+
+    def test_out_of_order_arrival_cannot_evict_the_newest_waiting_capture(camera):
+        cam, _ = camera
+        cam._on_image(_message(999.75, value=7))
+        cam._on_image(_message(999.5, value=9))
+        frame, meta = cam.read()
+>       assert np.all(frame == 7)
+E       assert False
+E        +  where False = <function all at 0x7f94c8274bb0>(array([[[9, 9, 9],\n        [9, 9, 9]],\n\n       [[9, 9, 9],\n        [9, 9, 9]]], dtype=uint8) == 7)
+E        +    where <function all at 0x7f94c8274bb0> = np.all
+
+src/mongla_vision/test/test_ros_topic_source_age.py:61: AssertionError
+_______ test_duplicate_capture_is_not_a_new_frame_after_clock_adjustment _______
+
+camera = (<RosTopicCamera name=ros_topic kind=ros_topic>, namespace(wall=1000.1, mono=100.2))
+
+    def test_duplicate_capture_is_not_a_new_frame_after_clock_adjustment(camera):
+        cam, clock = camera
+        cam._on_image(_message(value=7))
+        assert cam.read()[0] is not None
+        # A wall-clock correction changes the wall/monotonic mapping, not which
+        # image was exposed. A duplicate must still be refused by source stamp.
+        clock.mono, clock.wall = 100.2, 1000.1
+        cam._on_image(_message(value=9))
+>       assert cam.read()[0] is None
+E       assert array([[[9, 9, 9],\n        [9, 9, 9]],\n\n       [[9, 9, 9],\n        [9, 9, 9]]], dtype=uint8) is None
+
+src/mongla_vision/test/test_ros_topic_source_age.py:84: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_vision/test/test_ros_topic_source_age.py::test_unusable_stamp_cannot_become_arrival_stamped_evidence[998.0]
+FAILED src/mongla_vision/test/test_ros_topic_source_age.py::test_unusable_stamp_cannot_become_arrival_stamped_evidence[997.0]
+FAILED src/mongla_vision/test/test_ros_topic_source_age.py::test_unusable_stamp_cannot_become_arrival_stamped_evidence[1.0]
+FAILED src/mongla_vision/test/test_ros_topic_source_age.py::test_unusable_stamp_cannot_become_arrival_stamped_evidence[1000.01]
+FAILED src/mongla_vision/test/test_ros_topic_source_age.py::test_unusable_stamp_cannot_become_arrival_stamped_evidence[0.0]
+FAILED src/mongla_vision/test/test_ros_topic_source_age.py::test_missing_header_does_not_start_a_camera_stream
+FAILED src/mongla_vision/test/test_ros_topic_source_age.py::test_refused_frame_cannot_replace_a_valid_waiting_frame
+FAILED src/mongla_vision/test/test_ros_topic_source_age.py::test_out_of_order_arrival_cannot_evict_the_newest_waiting_capture
+FAILED src/mongla_vision/test/test_ros_topic_source_age.py::test_duplicate_capture_is_not_a_new_frame_after_clock_adjustment
+9 failed, 2 passed in 0.16s

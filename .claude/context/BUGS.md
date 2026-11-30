@@ -38,6 +38,22 @@
 > of `set_depth(0.0)` and returns `SUCCEED` unconditionally — a failed ascent
 > reported as success. Fix it **before** the FSM is ever switched on for a run.
 
+## Follow-up: mixed flare telemetry and advancing latch estimates
+
+**REPRODUCED 2026-12-01; fixed on the review branch.** The host previously read
+three independent named-value cache entries as one order. A new colour sequence
+could borrow an old nonce and age, while republication recomputed `latched_at`
+from an unchanging cached age and a moving wall clock. Malformed nonce fields
+could also raise or be silently truncated.
+
+Admission now requires one vehicle source and board stream tick, finite valid
+fields, and fresh monotonic receipts. Conflicts poison that triplet; duplicate
+packets keep their first receipt, and a board restart clears the snapshot. The
+manager publishes the retained latch estimate. Regression cases exercise real
+MAVLink encoding/decoding, partial and reordered triplets, uint32 wrap, malformed
+fields, cache-reader interleaving and repeated publication. First-delivery
+latency and authenticated mission identity remain outside this repair.
+
 ## How to read this
 
 Severity is about *consequence on the vehicle*, not about how hard the fix is.
@@ -1549,3 +1565,78 @@ Fix: `env.sh` drops every path into the workspace or a release before it adds
 the active one, and the doctor FAILs when a running node's `PYTHONPATH` names
 another release. A shell that never sources `env.sh` again is still stale:
 launch from a new shell, and the doctor says so.
+
+### Topic camera source-age admission `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+`RosTopicCamera` preserved capture time only for headers younger than two
+seconds. Older, future and absent headers became fresh receipt-time images;
+`CameraNode` then passed the replacement stamp to both direct consumers and
+published topics. An existing test incorrectly inferred "another clock" from
+a one-hour-old header and asserted that replacement. Reordered arrivals could
+also evict a newer image waiting in the source mailbox.
+
+The source now refuses stamps outside its existing two-second admission window
+before conversion and keeps only strictly increasing source capture stamps.
+It never infers a replay clock from elapsed age. The explicit video-file replay
+path still stamps its handover deliberately. Eleven deterministic source tests
+cover age, missing headers, pending-frame preservation, capture order, duplicate
+delivery across a clock adjustment, retained age, one-time consumption and
+recovery. Nine failed before the change; all eleven pass after, alongside the
+three existing video/topic timing tests. This is source behavior with transport
+fixtures; physical capture timing and a live ROS graph remain separate checks.
+
+### V4L2 clock fault did not refuse pixels `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+The non-monotonic-clock part of issue #34 was recorded as a camera health
+fault, while `read()` still decoded and served every buffer as fresh using a
+monotonic-to-wall conversion. `CameraNode` continues polling while the reopen
+grace interval expires, so the health flag did not enforce frame admission.
+The first buffer's clock flag also cannot authorize a later buffer on a
+different clock.
+
+`read()` now refuses every buffer whose clock flag is not MONOTONIC before
+decode or publication. The existing unusable-frame counter counts a refused
+sequence once, and a later valid sequence can resume. Four actual-source
+regressions failed before the change, covering UNKNOWN, COPY, an unsupported
+clock value, and a good/bad/good sequence. This fixes software admission only;
+the trigger/exposure and camera-to-IMU measurements in #34 and #515 remain owed.
+
+### Async model load lost a late class filter `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+The single-model loader read its pending allowlist before final model setup
+and before taking the swap lock. A `classes` callback during that setup could
+successfully announce the new filter while no model was installed; the loader
+then installed its older filter and announced a newer ready generation. The
+configuration acknowledgement and the actual model disagreed.
+
+Pending-filter lookup and application now share the model-install lock with
+class callbacks. The real load and parameter-change methods are exercised at
+both construction and final-setup boundaries: the final-setup case failed
+before the change and both pass after. This correction concerns the class
+filter handoff, not the separate scalar `conf`/`max_det` settings handoff or
+effective model/calibration provenance tracked in #504.
+
+### Recorder shutdown file ownership - reproduced and repaired
+
+`SrotRecorder.stop()` joined its writer for three seconds, then called `_flush()`
+and `close()` from the caller even when the writer was still alive. With a real
+buffered writer over controlled blocked raw I/O, the caller remained blocked on
+the file after that join budget, both with an empty queue and under queue load.
+At a legal pause after the writer's `write()`, the caller instead closed the file
+and set `_fh=None`; the resumed writer raised on `flush()`. Two records were in
+the file but only one was counted written. Queue overflow itself remained bounded
+and correctly counted; that intended loss policy was not the defect.
+
+The writer now owns final flushing and closing. `stop()` ends admission and waits
+only for owner completion within the existing three-second budget. On timeout it
+returns `False`, keeps the handle with that owner and reports incomplete shutdown;
+the manager reports the incomplete step and continues other cleanup. A new
+instance is required for a new recording: repeated `start()` cannot overwrite an
+owned file, and the old implementation never reset its stop event for a restart.
+Failed flush batches remain deliberately discarded and reported, as before.
+
+Regression: seven native cases in `test_recorder_shutdown_ownership.py` gave six
+failures and one positive-control pass before the repair. They expire only the
+wait boundary and execute the real recorder and buffered I/O behavior. This is
+software ownership evidence, not a disk benchmark, durability claim or vehicle
+stop-time qualification.

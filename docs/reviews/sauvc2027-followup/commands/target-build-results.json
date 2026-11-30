@@ -1,0 +1,350 @@
+{
+  "host_head": "b10eacd190b7449d496162b0eb0233180877052d",
+  "tested_merge": "d76535e8f31012bbb72a875b3eda840e6f7bb5e2",
+  "run_id": 46531803703,
+  "jobs": [
+    {
+      "id": 142247371295,
+      "name": "Command chain esp32doit-devkit-v1",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 46531803703,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Check out the proposed transfer",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Record the host source and compiler",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Install the pinned build and test tools",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Prove wrong source, patch and tree identities are rejected",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Reconstruct the exact candidate and run its actual-source regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Build the selected target without flashing",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Verify the intended output backend is linked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Retain source, regression and compiler evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Post Check out the proposed transfer",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        }
+      ]
+    },
+    {
+      "id": 142247371902,
+      "name": "Command chain groundstation-esp32",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 46531803703,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Check out the proposed transfer",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Record the host source and compiler",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Install the pinned build and test tools",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Prove wrong source, patch and tree identities are rejected",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Reconstruct the exact candidate and run its actual-source regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Build the selected target without flashing",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Verify the intended output backend is linked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Retain source, regression and compiler evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Post Check out the proposed transfer",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        }
+      ]
+    },
+    {
+      "id": 142247371945,
+      "name": "Command chain esp32-rmt",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 46531803703,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Check out the proposed transfer",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Record the host source and compiler",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Install the pinned build and test tools",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Prove wrong source, patch and tree identities are rejected",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Reconstruct the exact candidate and run its actual-source regressions",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Build the selected target without flashing",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Verify the intended output backend is linked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Retain source, regression and compiler evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Post Check out the proposed transfer",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15432855822,
+      "name": "command-chain-esp32doit-devkit-v1-d76535e8f31012bbb72a875b3eda840e6f7bb5e2",
+      "size_in_bytes": 7751537,
+      "url": "https://api.github.com/repos/fh1m/mongla_ws/actions/artifacts/15432855822",
+      "archive_download_url": "https://api.github.com/repos/fh1m/mongla_ws/actions/artifacts/15432855822/zip",
+      "expired": false,
+      "created_at": "2026-11-30T22:57:09Z",
+      "expires_at": "2026-12-30T22:57:07Z",
+      "updated_at": "2026-11-30T22:57:09Z",
+      "digest": "sha256:e14fc3681d0404b0c2cb8675e67683f5a713f7a566f851663e5b8e9dff61dedf",
+      "workflow_run": {
+        "id": 46531803703,
+        "repository_id": 1214333333,
+        "head_repository_id": 1214333333,
+        "head_branch": "audit/command-chain-transfer-20261201",
+        "head_sha": "b10eacd190b7449d496162b0eb0233180877052d"
+      }
+    },
+    {
+      "id": 15431432501,
+      "name": "command-chain-esp32-rmt-d76535e8f31012bbb72a875b3eda840e6f7bb5e2",
+      "size_in_bytes": 7799790,
+      "url": "https://api.github.com/repos/fh1m/mongla_ws/actions/artifacts/15431432501",
+      "archive_download_url": "https://api.github.com/repos/fh1m/mongla_ws/actions/artifacts/15431432501/zip",
+      "expired": false,
+      "created_at": "2026-11-30T22:57:21Z",
+      "expires_at": "2026-12-30T22:57:18Z",
+      "updated_at": "2026-11-30T22:57:21Z",
+      "digest": "sha256:3ae8f3a9ac487a27427e0e80498a10b5d59ce66173a3b8d1a5ed502a94c79ba1",
+      "workflow_run": {
+        "id": 46531803703,
+        "repository_id": 1214333333,
+        "head_repository_id": 1214333333,
+        "head_branch": "audit/command-chain-transfer-20261201",
+        "head_sha": "b10eacd190b7449d496162b0eb0233180877052d"
+      }
+    },
+    {
+      "id": 15431312512,
+      "name": "command-chain-groundstation-esp32-d76535e8f31012bbb72a875b3eda840e6f7bb5e2",
+      "size_in_bytes": 2819108,
+      "url": "https://api.github.com/repos/fh1m/mongla_ws/actions/artifacts/15431312512",
+      "archive_download_url": "https://api.github.com/repos/fh1m/mongla_ws/actions/artifacts/15431312512/zip",
+      "expired": false,
+      "created_at": "2026-11-30T22:56:38Z",
+      "expires_at": "2026-12-30T22:56:36Z",
+      "updated_at": "2026-11-30T22:56:38Z",
+      "digest": "sha256:cf667b94b32b5ad2aeef86a8cdf444976a3a7443166869b4cd901556ba02e6c0",
+      "workflow_run": {
+        "id": 46531803703,
+        "repository_id": 1214333333,
+        "head_repository_id": 1214333333,
+        "head_branch": "audit/command-chain-transfer-20261201",
+        "head_sha": "b10eacd190b7449d496162b0eb0233180877052d"
+      }
+    }
+  ],
+  "log_excerpts": [
+    {
+      "job_id": 142247371295,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531803703/job/142247371295",
+      "lines": [
+        "2026-11-30T22:55:48.8215492Z 17 passed in 0.37s",
+        "2026-11-30T22:56:01.9352515Z   \"status\": \"native-passed\",",
+        "2026-11-30T22:56:01.9357977Z   \"source_commit\": \"dece2dee484a228ece4954220fc2f16bcddeb5ca\",",
+        "2026-11-30T22:56:01.9358314Z   \"source_tree\": \"1e079b8028aa33f46cdf244d640d942100c2acb7\",",
+        "2026-11-30T22:56:01.9359128Z   \"verified_tree\": \"a3ead66b0fd330355d09d2e72f1090f4964e840f\",",
+        "2026-11-30T22:56:01.9360613Z   \"native_returncode\": 0",
+        "2026-11-30T22:57:06.2884702Z RAM:   [==        ]  24.8% (used 81292 bytes from 327680 bytes)",
+        "2026-11-30T22:57:06.2885261Z Flash: [===       ]  29.9% (used 941537 bytes from 3145728 bytes)",
+        "2026-11-30T22:57:06.5409483Z ========================= [SUCCESS] Took 64.43 seconds =========================",
+        "2026-11-30T22:57:06.8398235Z \u001b[36;1mprint(f'Linked backend verified: {required}')\u001b[0m",
+        "2026-11-30T22:57:06.8683749Z Linked backend verified: ('thruster_link::send(',)",
+        "2026-11-30T22:57:09.7664165Z Artifact download URL: https://github.com/fh1m/mongla_ws/actions/runs/46531803703/artifacts/15432855822"
+      ]
+    },
+    {
+      "job_id": 142247371902,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531803703/job/142247371902",
+      "lines": [
+        "2026-11-30T22:55:48.9022732Z 17 passed in 0.37s",
+        "2026-11-30T22:55:52.6171759Z   \"status\": \"native-passed\",",
+        "2026-11-30T22:55:52.6179045Z   \"source_commit\": \"8a61ecf8d3c4f7b0359a957b7f800069e82f3c59\",",
+        "2026-11-30T22:55:52.6179400Z   \"source_tree\": \"befd4aa3b2ceeaf27ce5a7575152aba9d42a5ed2\",",
+        "2026-11-30T22:55:52.6180271Z   \"verified_tree\": \"378feed1725c9a86e6936ae03601e7183a87ebc0\",",
+        "2026-11-30T22:55:52.6181777Z   \"native_returncode\": 0",
+        "2026-11-30T22:56:35.4242873Z RAM:   [=         ]   6.7% (used 21924 bytes from 327680 bytes)",
+        "2026-11-30T22:56:35.4243255Z Flash: [==        ]  19.2% (used 252266 bytes from 1310720 bytes)",
+        "2026-11-30T22:56:35.5801279Z ========================= [SUCCESS] Took 42.76 seconds =========================",
+        "2026-11-30T22:56:35.8855382Z \u001b[36;1mprint(f'Linked backend verified: {required}')\u001b[0m",
+        "2026-11-30T22:56:35.9112295Z Linked backend verified: ('LoRaClass::begin(',)",
+        "2026-11-30T22:56:38.4492927Z Artifact download URL: https://github.com/fh1m/mongla_ws/actions/runs/46531803703/artifacts/15431312512"
+      ]
+    },
+    {
+      "job_id": 142247371945,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46531803703/job/142247371945",
+      "lines": [
+        "2026-11-30T22:55:45.1374799Z 17 passed in 0.61s",
+        "2026-11-30T22:55:59.2605318Z   \"status\": \"native-passed\",",
+        "2026-11-30T22:55:59.2611951Z   \"source_commit\": \"dece2dee484a228ece4954220fc2f16bcddeb5ca\",",
+        "2026-11-30T22:55:59.2612324Z   \"source_tree\": \"1e079b8028aa33f46cdf244d640d942100c2acb7\",",
+        "2026-11-30T22:55:59.2613239Z   \"verified_tree\": \"a3ead66b0fd330355d09d2e72f1090f4964e840f\",",
+        "2026-11-30T22:55:59.2614816Z   \"native_returncode\": 0",
+        "2026-11-30T22:57:18.0674627Z RAM:   [==        ]  25.0% (used 81820 bytes from 327680 bytes)",
+        "2026-11-30T22:57:18.0675259Z Flash: [===       ]  30.0% (used 945113 bytes from 3145728 bytes)",
+        "2026-11-30T22:57:18.3475366Z ========================= [SUCCESS] Took 78.90 seconds =========================",
+        "2026-11-30T22:57:18.6383135Z \u001b[36;1mprint(f'Linked backend verified: {required}')\u001b[0m",
+        "2026-11-30T22:57:18.6779992Z Linked backend verified: ('dshot_out::begin()', 'rmt_write_items')",
+        "2026-11-30T22:57:21.3558603Z Artifact download URL: https://github.com/fh1m/mongla_ws/actions/runs/46531803703/artifacts/15431432501"
+      ]
+    }
+  ]
+}

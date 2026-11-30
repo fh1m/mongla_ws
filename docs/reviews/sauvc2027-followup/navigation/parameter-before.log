@@ -1,0 +1,336 @@
+FFFFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+___ test_a_reply_while_waiting_for_tx_is_not_this_requests_echo[False-False] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efd8d18f9e0>
+reader = False, write = False
+
+    @pytest.mark.parametrize('reader', [False, True])
+    @pytest.mark.parametrize('write', [False, True])
+    def test_a_reply_while_waiting_for_tx_is_not_this_requests_echo(monkeypatch, reader, write):
+        """Another writer owns TX; its reply arrives before this request can send."""
+        from mongla_control.fc import srot_params
+        fc, clock = _fc(), _Clock()
+        monkeypatch.setattr(srot_params, 'time', clock)
+        if reader:
+            fc.note_param_value(_reply('WARMUP', 0.0))
+    
+        class WaitingForWriter:
+            def __enter__(self):
+                clock.t += 0.05
+                old = _reply('SERVO9_ROLE', 2.0)
+                if reader:
+                    fc.note_param_value(old)
+                else:
+                    fc.master.messages['PARAM_VALUE'] = old
+                clock.t += 0.05
+    
+            def __exit__(self, *_args):
+                pass
+    
+        fc._tx_lock = WaitingForWriter()
+        sent = []
+        fc.master.mav.param_request_read_send = lambda *args: sent.append(args)
+        fc.master.mav.param_set_send = lambda *args: sent.append(args)
+        if write:
+            assert fc.set_param('SERVO9_ROLE', 2.0, timeout=0.2) is False
+        else:
+>           assert fc.get_param('SERVO9_ROLE', timeout=0.2) is None
+E           AssertionError: assert 2.0 is None
+E            +  where 2.0 = get_param('SERVO9_ROLE', timeout=0.2)
+E            +    where get_param = <mongla_control.fc.srot_fc.SrotFC object at 0x7efd8d18f950>.get_param
+
+src/mongla_control/test/test_param_replies_survive_concurrency.py:145: AssertionError
+___ test_a_reply_while_waiting_for_tx_is_not_this_requests_echo[False-True] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efd75066e10>
+reader = True, write = False
+
+    @pytest.mark.parametrize('reader', [False, True])
+    @pytest.mark.parametrize('write', [False, True])
+    def test_a_reply_while_waiting_for_tx_is_not_this_requests_echo(monkeypatch, reader, write):
+        """Another writer owns TX; its reply arrives before this request can send."""
+        from mongla_control.fc import srot_params
+        fc, clock = _fc(), _Clock()
+        monkeypatch.setattr(srot_params, 'time', clock)
+        if reader:
+            fc.note_param_value(_reply('WARMUP', 0.0))
+    
+        class WaitingForWriter:
+            def __enter__(self):
+                clock.t += 0.05
+                old = _reply('SERVO9_ROLE', 2.0)
+                if reader:
+                    fc.note_param_value(old)
+                else:
+                    fc.master.messages['PARAM_VALUE'] = old
+                clock.t += 0.05
+    
+            def __exit__(self, *_args):
+                pass
+    
+        fc._tx_lock = WaitingForWriter()
+        sent = []
+        fc.master.mav.param_request_read_send = lambda *args: sent.append(args)
+        fc.master.mav.param_set_send = lambda *args: sent.append(args)
+        if write:
+            assert fc.set_param('SERVO9_ROLE', 2.0, timeout=0.2) is False
+        else:
+>           assert fc.get_param('SERVO9_ROLE', timeout=0.2) is None
+E           AssertionError: assert 2.0 is None
+E            +  where 2.0 = get_param('SERVO9_ROLE', timeout=0.2)
+E            +    where get_param = <mongla_control.fc.srot_fc.SrotFC object at 0x7efd75066f90>.get_param
+
+src/mongla_control/test/test_param_replies_survive_concurrency.py:145: AssertionError
+___ test_a_reply_while_waiting_for_tx_is_not_this_requests_echo[True-False] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efd750678c0>
+reader = False, write = True
+
+    @pytest.mark.parametrize('reader', [False, True])
+    @pytest.mark.parametrize('write', [False, True])
+    def test_a_reply_while_waiting_for_tx_is_not_this_requests_echo(monkeypatch, reader, write):
+        """Another writer owns TX; its reply arrives before this request can send."""
+        from mongla_control.fc import srot_params
+        fc, clock = _fc(), _Clock()
+        monkeypatch.setattr(srot_params, 'time', clock)
+        if reader:
+            fc.note_param_value(_reply('WARMUP', 0.0))
+    
+        class WaitingForWriter:
+            def __enter__(self):
+                clock.t += 0.05
+                old = _reply('SERVO9_ROLE', 2.0)
+                if reader:
+                    fc.note_param_value(old)
+                else:
+                    fc.master.messages['PARAM_VALUE'] = old
+                clock.t += 0.05
+    
+            def __exit__(self, *_args):
+                pass
+    
+        fc._tx_lock = WaitingForWriter()
+        sent = []
+        fc.master.mav.param_request_read_send = lambda *args: sent.append(args)
+        fc.master.mav.param_set_send = lambda *args: sent.append(args)
+        if write:
+>           assert fc.set_param('SERVO9_ROLE', 2.0, timeout=0.2) is False
+E           AssertionError: assert True is False
+E            +  where True = set_param('SERVO9_ROLE', 2.0, timeout=0.2)
+E            +    where set_param = <mongla_control.fc.srot_fc.SrotFC object at 0x7efd75067ad0>.set_param
+
+src/mongla_control/test/test_param_replies_survive_concurrency.py:143: AssertionError
+____ test_a_reply_while_waiting_for_tx_is_not_this_requests_echo[True-True] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efd750877a0>
+reader = True, write = True
+
+    @pytest.mark.parametrize('reader', [False, True])
+    @pytest.mark.parametrize('write', [False, True])
+    def test_a_reply_while_waiting_for_tx_is_not_this_requests_echo(monkeypatch, reader, write):
+        """Another writer owns TX; its reply arrives before this request can send."""
+        from mongla_control.fc import srot_params
+        fc, clock = _fc(), _Clock()
+        monkeypatch.setattr(srot_params, 'time', clock)
+        if reader:
+            fc.note_param_value(_reply('WARMUP', 0.0))
+    
+        class WaitingForWriter:
+            def __enter__(self):
+                clock.t += 0.05
+                old = _reply('SERVO9_ROLE', 2.0)
+                if reader:
+                    fc.note_param_value(old)
+                else:
+                    fc.master.messages['PARAM_VALUE'] = old
+                clock.t += 0.05
+    
+            def __exit__(self, *_args):
+                pass
+    
+        fc._tx_lock = WaitingForWriter()
+        sent = []
+        fc.master.mav.param_request_read_send = lambda *args: sent.append(args)
+        fc.master.mav.param_set_send = lambda *args: sent.append(args)
+        if write:
+>           assert fc.set_param('SERVO9_ROLE', 2.0, timeout=0.2) is False
+E           AssertionError: assert True is False
+E            +  where True = set_param('SERVO9_ROLE', 2.0, timeout=0.2)
+E            +    where set_param = <mongla_control.fc.srot_fc.SrotFC object at 0x7efd75084c50>.set_param
+
+src/mongla_control/test/test_param_replies_survive_concurrency.py:143: AssertionError
+__ test_reply_budget_begins_when_the_parameter_request_can_send[False-False] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efd75084710>
+reader = False, write = False
+
+    @pytest.mark.parametrize('reader', [False, True])
+    @pytest.mark.parametrize('write', [False, True])
+    def test_reply_budget_begins_when_the_parameter_request_can_send(monkeypatch, reader, write):
+        """A queued request still has its response budget after it owns the wire."""
+        from mongla_control.fc import srot_params
+        fc, clock = _fc(), _Clock()
+        monkeypatch.setattr(srot_params, 'time', clock)
+        if reader:
+            fc.note_param_value(_reply('WARMUP', 0.0))
+    
+        class WaitingForWriter:
+            def __enter__(self):
+                clock.t += 1.0          # longer than the response timeout
+    
+            def __exit__(self, *_args):
+                pass
+    
+        fc._tx_lock = WaitingForWriter()
+    
+        def respond(*_args):
+            reply = _reply('SERVO9_ROLE', 2.0)
+            if reader:
+                fc.note_param_value(reply)
+            else:
+                fc.master.messages['PARAM_VALUE'] = reply
+    
+        fc.master.mav.param_request_read_send = respond
+        fc.master.mav.param_set_send = respond
+        if write:
+            assert fc.set_param('SERVO9_ROLE', 2.0, timeout=0.2) is True
+        else:
+>           assert fc.get_param('SERVO9_ROLE', timeout=0.2) == 2.0
+E           AssertionError: assert None == 2.0
+E            +  where None = get_param('SERVO9_ROLE', timeout=0.2)
+E            +    where get_param = <mongla_control.fc.srot_fc.SrotFC object at 0x7efd750846b0>.get_param
+
+src/mongla_control/test/test_param_replies_survive_concurrency.py:180: AssertionError
+___ test_reply_budget_begins_when_the_parameter_request_can_send[False-True] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efd75084ef0>
+reader = True, write = False
+
+    @pytest.mark.parametrize('reader', [False, True])
+    @pytest.mark.parametrize('write', [False, True])
+    def test_reply_budget_begins_when_the_parameter_request_can_send(monkeypatch, reader, write):
+        """A queued request still has its response budget after it owns the wire."""
+        from mongla_control.fc import srot_params
+        fc, clock = _fc(), _Clock()
+        monkeypatch.setattr(srot_params, 'time', clock)
+        if reader:
+            fc.note_param_value(_reply('WARMUP', 0.0))
+    
+        class WaitingForWriter:
+            def __enter__(self):
+                clock.t += 1.0          # longer than the response timeout
+    
+            def __exit__(self, *_args):
+                pass
+    
+        fc._tx_lock = WaitingForWriter()
+    
+        def respond(*_args):
+            reply = _reply('SERVO9_ROLE', 2.0)
+            if reader:
+                fc.note_param_value(reply)
+            else:
+                fc.master.messages['PARAM_VALUE'] = reply
+    
+        fc.master.mav.param_request_read_send = respond
+        fc.master.mav.param_set_send = respond
+        if write:
+            assert fc.set_param('SERVO9_ROLE', 2.0, timeout=0.2) is True
+        else:
+>           assert fc.get_param('SERVO9_ROLE', timeout=0.2) == 2.0
+E           AssertionError: assert None == 2.0
+E            +  where None = get_param('SERVO9_ROLE', timeout=0.2)
+E            +    where get_param = <mongla_control.fc.srot_fc.SrotFC object at 0x7efd750851c0>.get_param
+
+src/mongla_control/test/test_param_replies_survive_concurrency.py:180: AssertionError
+___ test_reply_budget_begins_when_the_parameter_request_can_send[True-False] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efd75085a60>
+reader = False, write = True
+
+    @pytest.mark.parametrize('reader', [False, True])
+    @pytest.mark.parametrize('write', [False, True])
+    def test_reply_budget_begins_when_the_parameter_request_can_send(monkeypatch, reader, write):
+        """A queued request still has its response budget after it owns the wire."""
+        from mongla_control.fc import srot_params
+        fc, clock = _fc(), _Clock()
+        monkeypatch.setattr(srot_params, 'time', clock)
+        if reader:
+            fc.note_param_value(_reply('WARMUP', 0.0))
+    
+        class WaitingForWriter:
+            def __enter__(self):
+                clock.t += 1.0          # longer than the response timeout
+    
+            def __exit__(self, *_args):
+                pass
+    
+        fc._tx_lock = WaitingForWriter()
+    
+        def respond(*_args):
+            reply = _reply('SERVO9_ROLE', 2.0)
+            if reader:
+                fc.note_param_value(reply)
+            else:
+                fc.master.messages['PARAM_VALUE'] = reply
+    
+        fc.master.mav.param_request_read_send = respond
+        fc.master.mav.param_set_send = respond
+        if write:
+>           assert fc.set_param('SERVO9_ROLE', 2.0, timeout=0.2) is True
+E           AssertionError: assert False is True
+E            +  where False = set_param('SERVO9_ROLE', 2.0, timeout=0.2)
+E            +    where set_param = <mongla_control.fc.srot_fc.SrotFC object at 0x7efd75085cd0>.set_param
+
+src/mongla_control/test/test_param_replies_survive_concurrency.py:178: AssertionError
+___ test_reply_budget_begins_when_the_parameter_request_can_send[True-True] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7efd750867e0>
+reader = True, write = True
+
+    @pytest.mark.parametrize('reader', [False, True])
+    @pytest.mark.parametrize('write', [False, True])
+    def test_reply_budget_begins_when_the_parameter_request_can_send(monkeypatch, reader, write):
+        """A queued request still has its response budget after it owns the wire."""
+        from mongla_control.fc import srot_params
+        fc, clock = _fc(), _Clock()
+        monkeypatch.setattr(srot_params, 'time', clock)
+        if reader:
+            fc.note_param_value(_reply('WARMUP', 0.0))
+    
+        class WaitingForWriter:
+            def __enter__(self):
+                clock.t += 1.0          # longer than the response timeout
+    
+            def __exit__(self, *_args):
+                pass
+    
+        fc._tx_lock = WaitingForWriter()
+    
+        def respond(*_args):
+            reply = _reply('SERVO9_ROLE', 2.0)
+            if reader:
+                fc.note_param_value(reply)
+            else:
+                fc.master.messages['PARAM_VALUE'] = reply
+    
+        fc.master.mav.param_request_read_send = respond
+        fc.master.mav.param_set_send = respond
+        if write:
+>           assert fc.set_param('SERVO9_ROLE', 2.0, timeout=0.2) is True
+E           AssertionError: assert False is True
+E            +  where False = set_param('SERVO9_ROLE', 2.0, timeout=0.2)
+E            +    where set_param = <mongla_control.fc.srot_fc.SrotFC object at 0x7efd75086a80>.set_param
+
+src/mongla_control/test/test_param_replies_survive_concurrency.py:178: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_control/test/test_param_replies_survive_concurrency.py::test_a_reply_while_waiting_for_tx_is_not_this_requests_echo[False-False]
+FAILED src/mongla_control/test/test_param_replies_survive_concurrency.py::test_a_reply_while_waiting_for_tx_is_not_this_requests_echo[False-True]
+FAILED src/mongla_control/test/test_param_replies_survive_concurrency.py::test_a_reply_while_waiting_for_tx_is_not_this_requests_echo[True-False]
+FAILED src/mongla_control/test/test_param_replies_survive_concurrency.py::test_a_reply_while_waiting_for_tx_is_not_this_requests_echo[True-True]
+FAILED src/mongla_control/test/test_param_replies_survive_concurrency.py::test_reply_budget_begins_when_the_parameter_request_can_send[False-False]
+FAILED src/mongla_control/test/test_param_replies_survive_concurrency.py::test_reply_budget_begins_when_the_parameter_request_can_send[False-True]
+FAILED src/mongla_control/test/test_param_replies_survive_concurrency.py::test_reply_budget_begins_when_the_parameter_request_can_send[True-False]
+FAILED src/mongla_control/test/test_param_replies_survive_concurrency.py::test_reply_budget_begins_when_the_parameter_request_can_send[True-True]
+8 failed, 6 deselected in 0.26s

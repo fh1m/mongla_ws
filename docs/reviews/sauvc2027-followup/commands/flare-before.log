@@ -1,0 +1,10 @@
+flare_order: no_order_before_first_command PASS
+flare_order: first_command_ack PASS
+flare_order: first_receive_time_survives_queue_delay FAIL
+flare_order: identical_retry_ack PASS
+flare_order: identical_retry_keeps_first_time_and_remains_pre_mission FAIL
+flare_order: new_nonce_latches_new_order FAIL
+flare_order: invalid_order_denied PASS
+flare_order: invalid_order_cannot_replace_current FAIL
+flare_order: duplicate_across_clock_wrap_keeps_age FAIL
+flare_order: FAIL 

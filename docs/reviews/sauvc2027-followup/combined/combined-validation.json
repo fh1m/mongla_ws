@@ -1,0 +1,219 @@
+{
+  "base": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+  "head": "d84fae9405cf8850a8a719a156c519c54020b0a7",
+  "tree": "045c76c1406673e94aa556a082240689b83c9d71",
+  "branch": "audit/followup-combined-20261201",
+  "clean": true,
+  "environment": {
+    "python": "3.12.14",
+    "packages": {
+      "pytest": "8.4.2",
+      "numpy": "1.26.4",
+      "PyYAML": "6.0.3",
+      "pymavlink": "2.4.49",
+      "ruff": "0.16.10",
+      "shellcheck-py": "0.11.0.1",
+      "actionlint-py": "1.7.12.25"
+    },
+    "dependency_paths": [
+      "/workspace/scratch/d72739b25af0/test_deps_pinned",
+      "/workspace/scratch/cb72b171fdaf/command-lint-deps"
+    ],
+    "full_ros_available": false,
+    "rsync_available": false
+  },
+  "runs": [
+    {
+      "name": "combined native regressions",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "-rs",
+        "src/mongla_localization/test/test_retro.py",
+        "src/mongla_localization/test/test_inekf.py",
+        "src/mongla_localization/test/test_inekf_jacobians.py",
+        "src/mongla_localization/test/test_nis_gate.py",
+        "src/mongla_control/test/test_param_replies_survive_concurrency.py",
+        "src/mongla_control/test/test_srot_tx_lock.py",
+        "src/mongla_control/test/test_srot_fc.py",
+        "src/mongla_control/test/test_srot_safety.py",
+        "src/mongla_control/test/test_flare_order.py",
+        "src/mongla_control/test/test_flare_order_snapshot.py",
+        "src/mongla_manager/test/test_recorder_shutdown_ownership.py",
+        "src/mongla_manager/test/test_srot_recorder.py",
+        "src/mongla_manager/test/test_recorder_survives_a_full_disk.py",
+        "src/mongla_vision/test/test_v4l2_mailbox.py",
+        "src/mongla_vision/test/test_capture_provenance.py",
+        "test/test_command_chain_candidate.py"
+      ],
+      "environment": {
+        "PYTHONPATH": "/workspace/scratch/d72739b25af0/test_deps_pinned",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"
+      },
+      "exit_status": 0,
+      "passed": 369,
+      "skipped": 3,
+      "log": "native-regressions.log",
+      "skip_reason": "Three existing host/firmware flare contracts had no default sibling firmware checkout; executed separately below against a verified proposal tree."
+    },
+    {
+      "name": "deferred host/board contract checks",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "-rs",
+        "src/mongla_control/test/test_flare_order.py::test_command_id_matches_the_firmware",
+        "src/mongla_control/test/test_flare_order.py::test_the_named_values_are_emitted",
+        "src/mongla_control/test/test_flare_order.py::test_host_encoder_and_firmware_pack_agree"
+      ],
+      "environment": {
+        "SROT_FW_DIR": "/workspace/scratch/cb72b171fdaf/command-verify-board-final",
+        "PYTHONPATH": "/workspace/scratch/d72739b25af0/test_deps_pinned",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"
+      },
+      "exit_status": 0,
+      "passed": 3,
+      "log": "host-board-contracts.log",
+      "firmware": {
+        "base": "dece2dee484a228ece4954220fc2f16bcddeb5ca",
+        "proposal_commit": "a707fab9e3302595b14a0ab23518531e129bdd4a",
+        "verified_result_tree": "a3ead66b0fd330355d09d2e72f1090f4964e840f",
+        "index_matches_tracked_worktree": true
+      },
+      "scope": "Host constants/telemetry-name checks and native C++ header pack compilation; no target rebuild or hardware execution."
+    },
+    {
+      "name": "capture with explicit ROS import boundaries",
+      "command": [
+        "python3",
+        "/workspace/scratch/cb72b171fdaf/capture-evidence/run_source_tests.py",
+        "/workspace/scratch/cb72b171fdaf/followup-combined",
+        "-p",
+        "no:cacheprovider",
+        "src/mongla_vision/test/test_detector_load_handoff.py",
+        "src/mongla_vision/test/test_ros_topic_source_age.py",
+        "src/mongla_vision/test/test_video_file_stamps_when_it_hands_over.py"
+      ],
+      "exit_status": 0,
+      "passed": 16,
+      "log": "capture-ros-boundaries.log",
+      "scope": "Real capture/conversion/loader code; ROS Image/QoS/parameter-result import boundaries are explicit stand-ins. No executor or DDS coverage."
+    },
+    {
+      "name": "complete unchanged repository integrity gate",
+      "command": [
+        "python3",
+        "tools/ci/run_repo_integrity.py"
+      ],
+      "environment": {
+        "PATH_prefix": "/workspace/scratch/cb72b171fdaf/command-lint-deps/bin",
+        "PYTHONPATH": "/workspace/scratch/cb72b171fdaf/command-lint-deps:/workspace/scratch/d72739b25af0/test_deps_pinned"
+      },
+      "exit_status": 1,
+      "passed": 409,
+      "failed": 1,
+      "skipped": 1,
+      "log": "integrity-gate.log",
+      "failures": [
+        {
+          "test": "test/test_ros_ci_workflow.py::test_an_unreachable_mirror_fails_the_refresh_so_the_retry_runs",
+          "observed": "Managed proxy returned HTTP 503 for no-such-host.invalid; unchanged test requires a Could not resolve DNS message."
+        }
+      ],
+      "skips": [
+        {
+          "test": "test/test_deploy_ships_what_packages_install.py::test_every_file_a_package_installs_from_outside_it_is_deployed",
+          "reason": "rsync not installed"
+        }
+      ],
+      "unchanged_from_base": [
+        "test/test_ros_ci_workflow.py",
+        "test/test_deploy_ships_what_packages_install.py",
+        "tools/ci/run_repo_integrity.py"
+      ],
+      "status": "NOT PASSED; no assertion changed, excluded or waived. Required CI still pending for combined candidate."
+    },
+    {
+      "name": "workflow contract",
+      "command": [
+        "python3",
+        "tools/ci/ci_contract.py"
+      ],
+      "exit_status": 0,
+      "log": "workflow-contract.log"
+    },
+    {
+      "name": "tracked-source no-emoji check",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "test/test_no_emoji.py"
+      ],
+      "exit_status": 0,
+      "passed": 1,
+      "log": "no-emoji.log"
+    }
+  ],
+  "limitations": [
+    "Selected regressions are not a complete ROS suite or full mission workload.",
+    "Individual passing CI does not automatically become a passing check on this combined head.",
+    "No repeated board/default/RMT/bridge target build was performed here; their earlier exact-candidate Actions results belong to their own revisions.",
+    "No installed identities, electrical trigger, wet geometry, sustained observer load, physical timing or water trajectory measurements."
+  ],
+  "artifacts": [
+    {
+      "path": "native-regressions.log",
+      "bytes": 1069,
+      "sha256": "ba1e515e74d3458022ba7bde5a9e4de5795804c6c491370a9c1a6d712b9942ec"
+    },
+    {
+      "path": "host-board-contracts.log",
+      "bytes": 98,
+      "sha256": "067947b41af67502f259a392086e1139ed163f09545488f2f4c27142bd17f819"
+    },
+    {
+      "path": "capture-ros-boundaries.log",
+      "bytes": 99,
+      "sha256": "822d741b4bbdf0d540e44a8da39b0232e77a34eafa3a666e476a994af35b9d85"
+    },
+    {
+      "path": "integrity-gate.log",
+      "bytes": 6725,
+      "sha256": "129f332f2b9c512acc3d7326351dfc970c6d811a94917bf55b82f2fa29b86d5e"
+    },
+    {
+      "path": "workflow-contract.log",
+      "bytes": 3,
+      "sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    {
+      "path": "no-emoji.log",
+      "bytes": 98,
+      "sha256": "09229b326b028651d725fa47cd1bae9fd8e0145ff8779bdb84ae2762c00ab737"
+    },
+    {
+      "path": "merge-disposition.json",
+      "bytes": 18718,
+      "sha256": "b0b1d66e16fab46ac048f3873f6c340b482229a3553d20fb28a0ac37f27b3458"
+    }
+  ],
+  "whitespace_checks": {
+    "complete_diff_exit_status": 2,
+    "complete_diff_log": "diff-check-raw-patches.log",
+    "reason": "Only preserved unified-patch context blank lines have trailing spaces. These exact payload bytes are hashed by the transfer manifest and were not rewritten.",
+    "authored_source_and_docs_exit_status": 0,
+    "authored_log": "diff-check-authored.log"
+  }
+}

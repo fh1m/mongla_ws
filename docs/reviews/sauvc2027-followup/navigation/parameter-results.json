@@ -1,0 +1,12 @@
+[
+  {
+    "label": "parameter-before",
+    "exit_code": 1,
+    "summary": "8 failed, 6 deselected in 0.26s"
+  },
+  {
+    "label": "parameter-after",
+    "exit_code": 0,
+    "summary": "8 passed, 6 deselected in 0.24s"
+  }
+]

@@ -1,0 +1,97 @@
+name: Command chain candidates
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-and-target:
+    name: Command chain ${{ matrix.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - candidate: board
+            environment: esp32doit-devkit-v1
+            nm: toolchain-xtensa-esp32/bin/xtensa-esp32-elf-nm
+          - candidate: board
+            environment: esp32-rmt
+            nm: toolchain-xtensa-esp32/bin/xtensa-esp32-elf-nm
+          - candidate: bridge
+            environment: groundstation-esp32
+            nm: toolchain-riscv32-esp/bin/riscv32-esp-elf-nm
+    env:
+      PLATFORMIO_SETTING_ENABLE_TELEMETRY: 'no'
+      CANDIDATE: ${{ matrix.candidate }}
+      FIRMWARE_ENVIRONMENT: ${{ matrix.environment }}
+      NM_TOOL: ${{ matrix.nm }}
+    steps:
+      - name: Check out the proposed transfer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Record the host source and compiler
+        run: |
+          printf 'PLATFORMIO_CORE_DIR=%s/platformio-core\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/command-chain-evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/command-chain-evidence/host-commit.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/command-chain-evidence/host-tree.txt"
+          g++ --version > "$RUNNER_TEMP/command-chain-evidence/native-compiler.txt"
+          python3 --version > "$RUNNER_TEMP/command-chain-evidence/python-version.txt"
+      - name: Install the pinned build and test tools
+        run: |
+          set -o pipefail
+          python3 -m venv "$RUNNER_TEMP/command-chain-venv"
+          "$RUNNER_TEMP/command-chain-venv/bin/python" -m pip install --disable-pip-version-check 'platformio==6.2.0' 'pytest==8.4.2' 2>&1 | tee "$RUNNER_TEMP/command-chain-evidence/install.log"
+      - name: Prove wrong source, patch and tree identities are rejected
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/command-chain-venv/bin/python" -m pytest -q test/test_command_chain_candidate.py 2>&1 | tee "$RUNNER_TEMP/command-chain-evidence/identity-tests.log"
+      - name: Reconstruct the exact candidate and run its actual-source regressions
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/command-chain-venv/bin/python" tools/ci/build_command_chain_candidate.py "$CANDIDATE" --destination "$RUNNER_TEMP/command-chain-source" --evidence "$RUNNER_TEMP/command-chain-evidence" 2>&1 | tee "$RUNNER_TEMP/command-chain-evidence/reconstruction.log"
+      - name: Build the selected target without flashing
+        working-directory: ${{ runner.temp }}/command-chain-source
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/command-chain-venv/bin/python" -m platformio run -e "$FIRMWARE_ENVIRONMENT" -j 2 2>&1 | tee "$RUNNER_TEMP/command-chain-evidence/compiler.log"
+          "$RUNNER_TEMP/command-chain-venv/bin/python" -m platformio pkg list -e "$FIRMWARE_ENVIRONMENT" > "$RUNNER_TEMP/command-chain-evidence/resolved-packages.txt"
+          sha256sum ".pio/build/$FIRMWARE_ENVIRONMENT/firmware.elf" ".pio/build/$FIRMWARE_ENVIRONMENT/firmware.bin" ".pio/build/$FIRMWARE_ENVIRONMENT/firmware.map" > "$RUNNER_TEMP/command-chain-evidence/image-sha256.txt"
+      - name: Verify the intended output backend is linked
+        working-directory: ${{ runner.temp }}/command-chain-source
+        run: |
+          "$PLATFORMIO_CORE_DIR/packages/$NM_TOOL" -C ".pio/build/$FIRMWARE_ENVIRONMENT/firmware.elf" > "$RUNNER_TEMP/command-chain-evidence/linked-symbols.txt"
+          python3 - "$RUNNER_TEMP/command-chain-evidence/linked-symbols.txt" "$FIRMWARE_ENVIRONMENT" <<'PY'
+          from pathlib import Path
+          import sys
+          required = {
+              'esp32doit-devkit-v1': ('thruster_link::send(',),
+              'esp32-rmt': ('dshot_out::begin()', 'rmt_write_items'),
+              'groundstation-esp32': ('LoRaClass::begin(',),
+          }[sys.argv[2]]
+          symbols = Path(sys.argv[1]).read_text()
+          missing = [symbol for symbol in required if symbol not in symbols]
+          if missing:
+              raise SystemExit(f'Missing linked backend symbols: {missing}')
+          print(f'Linked backend verified: {required}')
+          PY
+      - name: Retain source, regression and compiler evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: command-chain-${{ matrix.environment }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/command-chain-evidence/
+            ${{ runner.temp }}/command-chain-source/.pio/build/${{ matrix.environment }}/firmware.elf
+            ${{ runner.temp }}/command-chain-source/.pio/build/${{ matrix.environment }}/firmware.bin
+            ${{ runner.temp }}/command-chain-source/.pio/build/${{ matrix.environment }}/firmware.map
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

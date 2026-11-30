@@ -1,0 +1,15 @@
+{
+  "command": [
+    "npm",
+    "ls",
+    "--depth=0",
+    "--json"
+  ],
+  "cwd": "/workspace/scratch/cb72b171fdaf/bondor-desktop-verify/bondor",
+  "started_at_utc": "2026-11-30T23:07:26.570871+00:00",
+  "ended_at_utc": "2026-11-30T23:07:27.021402+00:00",
+  "duration_seconds": 0.451,
+  "exit_code": 0,
+  "log": "installed-dependencies.log",
+  "log_sha256": "9e24cf443738b46be04a7bfcebf6804976ff41ac129bfe7b4166e2a330b2991f"
+}
