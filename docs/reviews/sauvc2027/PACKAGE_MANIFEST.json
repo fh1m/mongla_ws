@@ -1,0 +1,355 @@
+{
+  "scope": "Exact files in this submitted review package, excluding this manifest itself. Historical archive contents have their own original manifests.",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 20853,
+      "sha256": "b0e32a68765d6d834a809ab2d2abf68aeb6d844d6a6b423327422925fbb10fa8"
+    },
+    {
+      "path": "cad/README.md",
+      "bytes": 30544,
+      "sha256": "a1a7b681b2cfa0cd11252d51ac3aae70c3f9c860f60c032345baac4501784ad4"
+    },
+    {
+      "path": "cad/analysis_environment.json",
+      "bytes": 264,
+      "sha256": "fa0d599805128866e36c145b739372c178aa82427e84e768fdde358dd8db4746"
+    },
+    {
+      "path": "cad/cad_inventory.json",
+      "bytes": 1037659,
+      "sha256": "2a6cb1e03ec833076b49ee47db1f5016d329dda9cef8f031037c5e004366047f"
+    },
+    {
+      "path": "cad/cad_overview.png",
+      "bytes": 816401,
+      "sha256": "1e53331ca031e65ecc437c0a2ca976573f148085b067ce9838a321e49c332346"
+    },
+    {
+      "path": "cad/cad_parts.csv",
+      "bytes": 12350,
+      "sha256": "35118163645b92d023b29e88b9b9de803e620c1549b59a2cd6e911dd744ef877"
+    },
+    {
+      "path": "cad/check_propeller_clearance.py",
+      "bytes": 5425,
+      "sha256": "d8d68b55096e45e463719e8b55ea5ab3f5c529ffae151de5a90087d91483fd52"
+    },
+    {
+      "path": "cad/clearance_validation.log",
+      "bytes": 2035,
+      "sha256": "9251fc9010a4b0b0114e836e369aa641e03cffb4debfb5cab62e1b970fe89ffe"
+    },
+    {
+      "path": "cad/derive_geometry.py",
+      "bytes": 8175,
+      "sha256": "642f38b080ad6ac92f38eb8f8aa48324504a32999a2d1436894137c79d13ee55"
+    },
+    {
+      "path": "cad/extract_step.py",
+      "bytes": 8279,
+      "sha256": "a60e270b142117ab7b8376707fe63776c470a88ee529f67a46bcb5a3547ff8f8"
+    },
+    {
+      "path": "cad/extraction.log",
+      "bytes": 6179,
+      "sha256": "935200ce6b17bb05b2a74692c3b6aefc9d5438b9f0edef06a86d6ccb384be902"
+    },
+    {
+      "path": "cad/geometry_validation.log",
+      "bytes": 5020,
+      "sha256": "7bb75febccdc9f3624a909131e41527c536ddf00ff3b2210220b0e5ed56da53e"
+    },
+    {
+      "path": "cad/issue_propeller_interference.md",
+      "bytes": 5005,
+      "sha256": "1ede952d60fa5cccb9d99299051e462573aa1e0e99dbd82aa9856a067e0fef9f"
+    },
+    {
+      "path": "cad/issue_stereo_geometry.md",
+      "bytes": 8630,
+      "sha256": "d188e6cbad56a0a592d6c6c1ab7eea6f36b929c858286f2ed80cf0e0f36f105b"
+    },
+    {
+      "path": "cad/propeller_clearance.json",
+      "bytes": 11094,
+      "sha256": "a470e4b58f1b51c5d74eb12cf7b4e89808dd95cff62a6e98ab7bcc7e523b8b33"
+    },
+    {
+      "path": "cad/render_clearance.py",
+      "bytes": 2706,
+      "sha256": "fb6130442e656807e04eccd7b4bd8da959b5dd69a6f1c8f2cd1890f834436d54"
+    },
+    {
+      "path": "cad/render_geometry.py",
+      "bytes": 2720,
+      "sha256": "4f988f26c1d22241bda3d8ca819b79d0be284436aace35a8642de7dcfacb2814"
+    },
+    {
+      "path": "cad/stereo_baseline_tradeoff.png",
+      "bytes": 212236,
+      "sha256": "f5fde0fa131277f9a633261a3df88cfb1bcd383a1abbbb354b2c7ff95dbb57eb"
+    },
+    {
+      "path": "cad/stereo_budget.csv",
+      "bytes": 1494,
+      "sha256": "eec8adbc0cb2b1b4ad5910fdd1ec33fd5a45ffacf565ed64f1a2f8a155b8c7b3"
+    },
+    {
+      "path": "cad/stereo_budget.py",
+      "bytes": 4344,
+      "sha256": "6ce361a23be973cc45e8c3b69d3c1f02e599d73c7099519ee2247e41344e6843"
+    },
+    {
+      "path": "cad/stereo_budget_parameters.json",
+      "bytes": 1582,
+      "sha256": "7fa8f404e966df2a01b202c248d2d568390f262f7102c7f0e4bca5b18fd42bfb"
+    },
+    {
+      "path": "cad/thruster_action_lines.csv",
+      "bytes": 1384,
+      "sha256": "956de3c2e00a0487532db87c2a2b0a708f5e440d1ef443c656c637a12a6b3cac"
+    },
+    {
+      "path": "cad/thruster_geometry.json",
+      "bytes": 11920,
+      "sha256": "b33cdd7a5b8a1db1b9f79c34ca9e21c4aefc160f1b75bee8389cab30baaad49e"
+    },
+    {
+      "path": "cad/transverse_propeller_clearance.png",
+      "bytes": 522311,
+      "sha256": "c7291de5c64e89691c00e1249e1b14b544053bf58710ef3ce57df9b1341ce8c3"
+    },
+    {
+      "path": "cad/validation_summary.txt",
+      "bytes": 1259,
+      "sha256": "1bd65ea190018de37cf627d20f329f10b203ed1f2ff91b29684a345cb04dee3d"
+    },
+    {
+      "path": "firmware/PACKAGE_PROVENANCE.md",
+      "bytes": 3359,
+      "sha256": "b9219e17dec56c22a146549058263f4677c8a00e43c435ba545e2a9ef3e1de84"
+    },
+    {
+      "path": "firmware/REVIEW_SUMMARY.md",
+      "bytes": 10259,
+      "sha256": "cccb7d7d5fb23efcdbd00f4f2c2112f3f201d3004406639d3e983eb123c6370c"
+    },
+    {
+      "path": "firmware/artifact_hashes.json",
+      "bytes": 914,
+      "sha256": "fee3ba5cda6c66b6b8155198c51b6aadfc090a95b91bde510378845da1dcfb0d"
+    },
+    {
+      "path": "firmware/board/SAUVC_2027_FIRMWARE_CONTRACT.md",
+      "bytes": 21785,
+      "sha256": "cbdc185666d924cc99b194ab541717e0e46924a4ff1c90206021c980813f11e7"
+    },
+    {
+      "path": "firmware/configurator/SAUVC_2027_VEHICLE_COMMISSIONING.md",
+      "bytes": 9360,
+      "sha256": "d1729c3594176a3920518fd541e25cf62db2bedd0330964dae641866a5ac2316"
+    },
+    {
+      "path": "firmware/esc/SAUVC_2027_THRUSTER_QUALIFICATION.md",
+      "bytes": 11200,
+      "sha256": "b7d147bb4377d60c9247e90821c848e19e6f4dd6bae83e7013199d5219503429"
+    },
+    {
+      "path": "firmware/issues_and_updates.json",
+      "bytes": 21281,
+      "sha256": "59a8a7d23255ec330f22a818f01ca9f7ad4cd3d3b6abbc02377fc43d7d68d87f"
+    },
+    {
+      "path": "firmware/reproduce_rpm_evidence.py",
+      "bytes": 4767,
+      "sha256": "d5a3659ed75bcf45ea8807dc08b4931347c2171227d082f4f0f3f23db50b122b"
+    },
+    {
+      "path": "firmware/rpm_evidence.json",
+      "bytes": 919,
+      "sha256": "e35d1fafbd9c67a5451a0ba1ae5edf5bc4622acda0706936997a20ff3bc38aa2"
+    },
+    {
+      "path": "firmware/verification.json",
+      "bytes": 2735,
+      "sha256": "849db724ebc3727660e68c3100b850df6551ff19106da848fe5a6b9ac0ab845a"
+    },
+    {
+      "path": "host/README.md",
+      "bytes": 3360,
+      "sha256": "d51d126ea37e872fff0484683ce263c2db1aed0f8a2f4287c4fe2d921f2a4536"
+    },
+    {
+      "path": "host/host_code_audit.md",
+      "bytes": 10387,
+      "sha256": "5ceb80f2927a564aabd4c8b89f9a568da43e7c4916c7e6423f700dcf0223afe0"
+    },
+    {
+      "path": "host/issue_drafts.json",
+      "bytes": 29365,
+      "sha256": "f0424b80b76836610a2680d9b3b0bc95a88da24e25f3229bcfc6c7936e0320eb"
+    },
+    {
+      "path": "host/mission_gate_reproduction.json",
+      "bytes": 691,
+      "sha256": "f85855fc77e6162d3ab0bf78b2f96bc217b2b53d4493dd85f5f606ad8244644c"
+    },
+    {
+      "path": "host/reproduce_mission_gate.py",
+      "bytes": 3367,
+      "sha256": "16a46ac3fc5f0710af4eb480c11a3b1e056051852ccc569d9953bc0c3877e323"
+    },
+    {
+      "path": "host/sauvc2027_mission_plan.md",
+      "bytes": 13588,
+      "sha256": "202928cc09a0345237994f9637d0408295da832a4e14ba6ba9ffe27a2d8506a3"
+    },
+    {
+      "path": "host/three_camera_integration_design.md",
+      "bytes": 21084,
+      "sha256": "16a3ca4b408c7b4266194110e654d6fae17d206f592de6bfa079befd7896277c"
+    },
+    {
+      "path": "host/validation.md",
+      "bytes": 4726,
+      "sha256": "b6e572ea968a4e89bf1f137ae83db76833f9b9c6537b96bb2555065250b2fea5"
+    },
+    {
+      "path": "host/vision_research.md",
+      "bytes": 16718,
+      "sha256": "8d98ebe5c611f10d2c3245af18d4ffbdf38bbdf0e5693acd4b20532c2ef22035"
+    },
+    {
+      "path": "publication.json",
+      "bytes": 6646,
+      "sha256": "9566183033c193d4a41739d26fad0119d7a1e045fb97bc42d5e67894aa5838a4"
+    },
+    {
+      "path": "recovery/01-control-runtime.json",
+      "bytes": 12837,
+      "sha256": "ae32c3e1133843d56e79649188d66fccf3fd9171578a044731ba4eec55bbd3e1"
+    },
+    {
+      "path": "recovery/01-control-runtime.patch",
+      "bytes": 213395,
+      "sha256": "262ee4beb9c0e6d134f96821e9c9d13fcd094e0905a44d04b7aa2403e55a8545"
+    },
+    {
+      "path": "recovery/02-vision-localization.json",
+      "bytes": 13254,
+      "sha256": "590fee2bda1e71fd7755d20d4f3815b7ed84d174690c8c5fea8b2b10bb32fcf6"
+    },
+    {
+      "path": "recovery/02-vision-localization.patch",
+      "bytes": 188589,
+      "sha256": "2ea95c86c65c3dee68f9429b97203b8bac4b10dc65e9e1cef0578c2d866caa51"
+    },
+    {
+      "path": "recovery/03-autonomy-interfaces.json",
+      "bytes": 14414,
+      "sha256": "888008967fe8c86b440f510d0d1a991c62587c20789f825211b6a17eb319a236"
+    },
+    {
+      "path": "recovery/03-autonomy-interfaces.patch",
+      "bytes": 278324,
+      "sha256": "cb6f64ddc8fd79a5ef647213160b9d9a134e30418cbcfca0eb035238e519cfc9"
+    },
+    {
+      "path": "recovery/04-hengla-runtime.json",
+      "bytes": 10518,
+      "sha256": "3cbc5dab122d34f47287e3c69cb4f60e1155c63d1da6f7448dacf0266aa79f23"
+    },
+    {
+      "path": "recovery/04-hengla-runtime.patch",
+      "bytes": 189630,
+      "sha256": "280d4cc7b6975f5f376d6127f1c026ad9ce0d43738ec315fce1ba0fab5838f56"
+    },
+    {
+      "path": "recovery/PR_REVIEW_AND_APPLICATION.md",
+      "bytes": 10506,
+      "sha256": "53229baafbe69d881bbe09c9c6fc95e2ae506ae4689ddb26079336dfa75b253a"
+    },
+    {
+      "path": "recovery/README.md",
+      "bytes": 3888,
+      "sha256": "8f181f395f179752cd43e295b1db99a43f54fa843f918d292b6694b79b707c8f"
+    },
+    {
+      "path": "recovery/historical_coverage_reconciled.csv",
+      "bytes": 564351,
+      "sha256": "49bf57f9961fc135a7977c6e767e8efb4ac7a7980dde92f826b19d837061d169"
+    },
+    {
+      "path": "recovery/historical_final_integrity.md",
+      "bytes": 5985,
+      "sha256": "eae6abdea453bd96bf65aef6ffac868d3560a21042e37e2ac29b5e5661004c7c"
+    },
+    {
+      "path": "recovery/historical_final_summary.json",
+      "bytes": 2829,
+      "sha256": "39011311a90a484213a4d9ecaf8242533a03b84b5ad4da78a661f82bc53aed01"
+    },
+    {
+      "path": "recovery/historical_finding_dispositions.json",
+      "bytes": 40909,
+      "sha256": "77a98423e2aaac83a42dd31be0f3630890884a799324722e7e59a93d5ae860ea"
+    },
+    {
+      "path": "recovery/historical_integration_control_gate.txt",
+      "bytes": 1739,
+      "sha256": "70bb726f0885f3c647b87cc9bf4c62fc69b80b73d75a64ddaaddea0717f0b13d"
+    },
+    {
+      "path": "recovery/historical_integration_skip_inventory.txt",
+      "bytes": 1311,
+      "sha256": "72d97890aa5f47046d6706d640a88f2e75f6b64f5fd148d2466ca8c811f0fe92"
+    },
+    {
+      "path": "recovery/historical_integration_static_verification.json",
+      "bytes": 49300,
+      "sha256": "02b13fad7285a7719eef27ecd07bb2694e85ee79352ef73bd8e34cc78f3f96c4"
+    },
+    {
+      "path": "recovery/original_initial_audit_evidence.zip",
+      "bytes": 2445024,
+      "sha256": "0c156d445a626c0462ad969ad4ca17273175db3839aa8c0214efa477e02f2ff3"
+    },
+    {
+      "path": "recovery/original_initial_audit_report.html",
+      "bytes": 536855,
+      "sha256": "7ed71cec1a36dca3ef795edeb0e9c0dd8dad2bc0b271da985a2f47f78e20987f"
+    },
+    {
+      "path": "recovery/original_round4_review_bundle.zip",
+      "bytes": 4739346,
+      "sha256": "592432ff6788b59da7bc6d1f42633e7134ab67bf5dc2b7d45969e65050f45f01"
+    },
+    {
+      "path": "validation/README.md",
+      "bytes": 10540,
+      "sha256": "b8be1225d3a4fcf0671bf7e9d2ae9a04f9a91beb80bde5c8eb55a9fc0f5e17f9"
+    },
+    {
+      "path": "validation/recovered_author_guard.log",
+      "bytes": 98,
+      "sha256": "2fbebde3ff012e439c92df39ae6a15dfd79aa6e934c94deeaafeb22da015bf43"
+    },
+    {
+      "path": "validation/recovered_control_full.log",
+      "bytes": 12897,
+      "sha256": "6e84b5c7a0c17c45e00b993d49f9dea1b48864cb140aa8ecd0079dbd3efceb1f"
+    },
+    {
+      "path": "validation/recovered_pinned_smoke.log",
+      "bytes": 180,
+      "sha256": "77ce0ba3c59152a52626743bcc0d4d70ec5a4aaf9af8c2c6c422343e1025cfb8"
+    },
+    {
+      "path": "validation/recovered_smoke.log",
+      "bytes": 179,
+      "sha256": "ff2d659cfda677b586d48b2c20a678f50bf414ef420ee52f0382f0158ae6976e"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "status": "Hypothetical planning example, not measured camera performance",
+  "f_rectified_underwater_px": 800.0,
+  "image_width_px": 1280,
+  "sigma_disparity_px": 0.5,
+  "baseline_candidates_m": [
+    0.12,
+    0.15,
+    0.18,
+    0.2,
+    0.24
+  ],
+  "unmodelled_error": [
+    "calibration bias",
+    "baseline error",
+    "extrinsic drift",
+    "refraction",
+    "exposure timing uncertainty",
+    "motion blur",
+    "wrong correspondences",
+    "water scattering and visibility"
+  ],
+  "timing_examples": [
+    {
+      "range_m": 1.0,
+      "v_transverse_m_per_s": 0.5,
+      "angular_speed_deg_per_s": 20,
+      "estimated_central_image_motion_px_per_s": 679.2526803190927,
+      "max_exposure_midpoint_skew_s_for_0p25px_budget": 0.0003680515473013039,
+      "max_exposure_s_for_1px_blur_budget": 0.0014722061892052155
+    },
+    {
+      "range_m": 3.0,
+      "v_transverse_m_per_s": 0.5,
+      "angular_speed_deg_per_s": 20,
+      "estimated_central_image_motion_px_per_s": 412.58601365242606,
+      "max_exposure_midpoint_skew_s_for_0p25px_budget": 0.000605934257894178,
+      "max_exposure_s_for_1px_blur_budget": 0.002423737031576712
+    },
+    {
+      "range_m": 5.0,
+      "v_transverse_m_per_s": 0.5,
+      "angular_speed_deg_per_s": 20,
+      "estimated_central_image_motion_px_per_s": 359.25268031909275,
+      "max_exposure_midpoint_skew_s_for_0p25px_budget": 0.0006958890321373437,
+      "max_exposure_s_for_1px_blur_budget": 0.0027835561285493747
+    }
+  ],
+  "required_baseline_m_for_5m_sigma0p1m": 0.15625,
+  "required_baseline_m_for_5m_sigma0p05m": 0.3125
+}

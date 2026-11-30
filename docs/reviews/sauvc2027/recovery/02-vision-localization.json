@@ -1,0 +1,362 @@
+{
+  "base_commit": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+  "patch": "/workspace/scratch/2f20be5c0294/audit_next/patches/02-vision-localization.patch",
+  "patch_sha256": "2ea95c86c65c3dee68f9429b97203b8bac4b10dc65e9e1cef0578c2d866caa51",
+  "files": [
+    {
+      "path": "src/mongla_localization/mongla_localization/course_survey.py",
+      "sha256": "299fe6616434b494223b04f14bb4694af40d84917102e07e88c804dc23038227",
+      "bytes": 9420
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/courses/pool.yaml",
+      "sha256": "35640c69944781c9e629d8e5eaf70bc5495e9d3d121742c1dcb6375bc7b421b1",
+      "bytes": 1724
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/courses/robosub26.yaml",
+      "sha256": "bac02c35dd542bea41947bf1219872eb1aa7c76261045c3712257190e860328d",
+      "bytes": 3399
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/courses/sauvc26.yaml",
+      "sha256": "21bbb19e4520699b98901659b078047d68337f8947f8f5554f0afa1d9d2b7e92",
+      "bytes": 4029
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/courses/sauvc_olympic.yaml",
+      "sha256": "40b1959e2ce49acbf4454f85418135191698e9fd83cbd404654ee8855b9c65b9",
+      "bytes": 8404
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/heading_anchor.py",
+      "sha256": "cce115592c0006d668f55d5b40a5bdb10cef009235468bcb28b7b0113f99cd32",
+      "bytes": 11716
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/inekf.py",
+      "sha256": "7072bc1347dea8080f534c18326f7e59841d59163253f855231c75912cf3c366",
+      "bytes": 39253
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/localization_inputs.py",
+      "sha256": "e4713095f1d6d23d83eeff88ccfa29405a8bfa7b3989c83ea36ddece81b3f9d0",
+      "bytes": 36575
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/localization_node.py",
+      "sha256": "c9ad807bcc70f0cdc0f85a03c79205fd093c22c7a69a62947661625db3ea6110",
+      "bytes": 15535
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/pose_cluster.py",
+      "sha256": "2de26836fe99835380656d0abcbff396953d8c5a715d4ff63043b0ead38c9ff2",
+      "bytes": 19442
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_heading.py",
+      "sha256": "67edf8e868e3e1522c1764a76c64cabdbc5e5a566547b24733e5ede6752b824c",
+      "bytes": 20527
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_position.py",
+      "sha256": "b2c72edcf932aa355a5bf54550d54749d50943a0a8f4d749f6d1b7a020e3086b",
+      "bytes": 46181
+    },
+    {
+      "path": "src/mongla_planner/test/test_heading_anchor_dsl.py",
+      "sha256": "36f5dff93ad772d1c64d6f860f32b0d35d1f48d370ae8cc8314f2f21effa219c",
+      "bytes": 2797
+    },
+    {
+      "path": "src/mongla_vision/config/target_geometry.yaml",
+      "sha256": "1c99a3a92c3bbf02b7d499b3dbd008538b5741c8786852028533d6e1e395e5be",
+      "bytes": 16984
+    },
+    {
+      "path": "src/mongla_vision/config/tool_geometry.yaml",
+      "sha256": "a749f85f10e9782dc617a28c7db603dffa17a7819f76e1c5db1da7bd09430435",
+      "bytes": 4460
+    },
+    {
+      "path": "src/mongla_vision/launch/vision_pi.launch.py",
+      "sha256": "00a8edd2da01ac9e56c1e787c2b273f419cf2ebdef396c08dc06cfeed1c43a73",
+      "bytes": 35332
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/anchor/pose.py",
+      "sha256": "110b02f6d2be11cc40e78445d69c0b91bfe0eda467bff14def8e6771f23c34b5",
+      "bytes": 18999
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/calibration/guide_capture.py",
+      "sha256": "3df8f15a750358a9e2effd1e35e8cdd400483c14f88bfe88ebb4f23426974a37",
+      "bytes": 19321
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/camera_node.py",
+      "sha256": "6bdf75bb5e71625fcadf93925e227cd0f915f26b41469651e4ab14a459a28465",
+      "bytes": 54739
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detection/messages.py",
+      "sha256": "a6b2ccf118f5bd605b3dd86a2faabef724341788ddc29035331695eb066a6c35",
+      "bytes": 9410
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detection/recorded.py",
+      "sha256": "0ad99b315d9ee8f73c3a4620df3fb7900584921cadf5e99028c1144722f3ddae",
+      "bytes": 1702
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detection/stream.py",
+      "sha256": "5776efabb577f982833c360bb6c66547ac4ddcb29d7c0c7c86d86e8b84600e03",
+      "bytes": 3258
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detector_node.py",
+      "sha256": "8e7bd4cfc127558dcb7254900feb6e99ca48e839a272695ed9d2ff8751e72a16",
+      "bytes": 37322
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detector_publish.py",
+      "sha256": "75e08df7d73eeec1823c593293020a17b66cc9e391e5fbc00109b005cac86fb4",
+      "bytes": 11419
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detector_setup.py",
+      "sha256": "6febdc7d8faf21e00f005ce8d8770fc6e636d83a5ae5738d7c13a0a66090148d",
+      "bytes": 30435
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_checks.py",
+      "sha256": "a00f1ff43e0b3e841a284648c571da20745e337afb5b760ee64214bc6ea929a4",
+      "bytes": 15398
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_frame.py",
+      "sha256": "185b285ec31e05213d87ad3decc7b843bfd9bbb3452967c31536a0994989bbb4",
+      "bytes": 24514
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_node.py",
+      "sha256": "aa6a7c2b7fb90db6a43f07e672a0738f01b09ac8b5802db8e0e5566ba1864ff6",
+      "bytes": 26864
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_publish.py",
+      "sha256": "38d3335f83219b86c7c2078b56d431858a91dc2ede62c9676080a9f1dbe23b2d",
+      "bytes": 7183
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_setup.py",
+      "sha256": "053ca85ad565afb6069cfcec0f7792a8f14643d3e691b2ccb09e4c48bd4d2694",
+      "bytes": 28136
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_timing.py",
+      "sha256": "b6728eced9ae0295fae8d6cb52054ef1ca74b152c34f42b94929a92dc9732dca",
+      "bytes": 21115
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/lock_frames.py",
+      "sha256": "f786d6a215c41992a4f89c80c670dbc19c9dd9cbd9727b43b47e6d4c38ba598c",
+      "bytes": 13110
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/lock_node.py",
+      "sha256": "815025f1502e41424be3079fa1221bb13e3366c27288d4cd13287d17dab71123",
+      "bytes": 18070
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/lock_publish.py",
+      "sha256": "cde3afe788b0efbadaf3699849629bb443861b51a7364bf9a5891225dd48130f",
+      "bytes": 11692
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/lock_setup.py",
+      "sha256": "462d8ebfd5c91ccb0860c9eeffcba5b8154379a10df702ce5c3ecc7a391584b9",
+      "bytes": 21273
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/lock_wiring.py",
+      "sha256": "b0bc02ea1b4532bafec2b47174571f45f85265321fa9a759dc548ee245cdd32a",
+      "bytes": 17877
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/optics.py",
+      "sha256": "6f504b25d31a2e827e7502b832b00bfa6204123382c07111946ab770af3b0078",
+      "bytes": 13643
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/pnp_node.py",
+      "sha256": "e36da54c5f98c990ed28fe2a402069e6fdc15fe8561591851cc0ad657ed2458d",
+      "bytes": 13171
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/pose_fuse_node.py",
+      "sha256": "2582165bf6d64cdbb3705cf192a3ee3f781fc75b1810e15f11302808f372464f",
+      "bytes": 9946
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/preflight.py",
+      "sha256": "bb469a15c93a2ac10b9f826e7615cb390d67bfe275173960b0a617f171c949a6",
+      "bytes": 5786
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/target_geometry.py",
+      "sha256": "1120bfb3acddfed8ff40baac9314606a5fc332b2214990587f7c7c7881d0d97d",
+      "bytes": 15056
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/tool_geometry.py",
+      "sha256": "53724632955ac68cc5fd95c4d43cf03dc2e9837bc02dfc90bda575472bb07a4a",
+      "bytes": 5332
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/tracker_node.py",
+      "sha256": "ee9d857049a0a80bfbf1bd2d99592f6a861002d48bfd94ef5dde85bb3e80faf9",
+      "bytes": 21299
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/tracking/kalman.py",
+      "sha256": "62570d8a7a82fa569316706aa9cfc42bc20f3c1a23046f31c8857e6b29862353",
+      "bytes": 11121
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/utils/check_pipeline.py",
+      "sha256": "0706a6085661c7b5eec8d5c62940b21f97a4187478dc596b4b6aa1489965becc",
+      "bytes": 11695
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/utils/check_thrust.py",
+      "sha256": "3bf80048baec58c24c447c8c450913a22d179a2c314d3da1912f92e090e475d7",
+      "bytes": 6953
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/utils/check_tracker.py",
+      "sha256": "8e3b88dbe99bc9bbd8a4ab5df2ff2a717606b48b3be2f4979c93b0bda047df52",
+      "bytes": 7246
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/utils/display_node.py",
+      "sha256": "0e6f2ff9808cc078b113ac0545326259b1a6d9ff64b094aa1f8abc427ebb9a95",
+      "bytes": 30388
+    },
+    {
+      "path": "src/mongla_vision/package.xml",
+      "sha256": "fcc21757b8bf7bd3b2ec6a4ef62e41bd9dcd54a8bf78b55b032e9ab8d3c5101f",
+      "bytes": 1667
+    },
+    {
+      "path": "src/mongla_vision/test/test_clock_map_epoch.py",
+      "sha256": "90d31d0876afb356b3a6a9d70f0fb9e6a287750a25b72ba60aee30c723796b8a",
+      "bytes": 1750
+    },
+    {
+      "path": "src/mongla_vision/test/test_detection_stream.py",
+      "sha256": "791a2032e489c004971970a66d6069adc25b2404c36e59cc4a7f9d2023049bae",
+      "bytes": 3110
+    },
+    {
+      "path": "src/mongla_vision/test/test_flow_runtime_contracts.py",
+      "sha256": "cd054b8f238d50227c811133b60da8f232d77fb6c94e93419f112474382d48ff",
+      "bytes": 6060
+    },
+    {
+      "path": "src/mongla_vision/test/test_geometry_config_says_what_it_reads.py",
+      "sha256": "d226c52186c8315291a64589322750edad484619abd2d4d614144c3d57c99a55",
+      "bytes": 1693
+    },
+    {
+      "path": "src/mongla_vision/test/test_optics.py",
+      "sha256": "3912ac08d476f45970b5481faab2e71008970b42585832cc7da766c3f27cf4c9",
+      "bytes": 4937
+    },
+    {
+      "path": "src/mongla_vision/test/test_recorded_detection_types.py",
+      "sha256": "40501ee59466f5370d6a0782c5e69dd80da199f627b25f4da107fd63adf7cacc",
+      "bytes": 2061
+    },
+    {
+      "path": "src/mongla_vision/test/test_runtime_capture_and_build_contracts.py",
+      "sha256": "0599ad869e76c3a5bd748843583f3baf75776fb9486fa68e2004903171260714",
+      "bytes": 5428
+    },
+    {
+      "path": "src/mongla_vision/test/test_tool_geometry.py",
+      "sha256": "73746f0b95be437c721a8baf2c21cdedd14a4042443f0801c0d897f4a6e1c780",
+      "bytes": 6261
+    },
+    {
+      "path": "tools/bench/hailo_compile.py",
+      "sha256": "dd2ba48d69218c74bacdfc8063051bdeb6967ebf0b53763f854cab25d1d6f28e",
+      "bytes": 30232
+    },
+    {
+      "path": "tools/bench/lock_score.py",
+      "sha256": "026ba48296394bd8abb56f669982baf72b323f37425a5636a450e50b84d4e1ef",
+      "bytes": 3892
+    },
+    {
+      "path": "tools/bench/restart_blind_time.py",
+      "sha256": "03db522952bebc59fb9f3df5f0bdeb520491e610527c04ad19cd17a3868b8a4e",
+      "bytes": 7716
+    },
+    {
+      "path": "tools/bench/vision_latency_bench.py",
+      "sha256": "f371a00248665e930a5feb1a4647920e9f81c9a4b4c28b15320833501415f9f0",
+      "bytes": 5922
+    },
+    {
+      "path": "tools/studies/approach_band.py",
+      "sha256": "458d4c2af597f03091c8799825c46896e3074c8026d5c7aa4661308f233aa91d",
+      "bytes": 5504
+    },
+    {
+      "path": "tools/studies/bag_gaps.py",
+      "sha256": "6ea0482bd14869ec68ae84de338bd216e20608ac7f2e70658e5d06a70787465f",
+      "bytes": 2656
+    },
+    {
+      "path": "tools/studies/composed_lock_harness.py",
+      "sha256": "5daf7fa09ba0107067864ef884ae5b307ecb7e7fcb39ce4f18182fb8eb211487",
+      "bytes": 10391
+    },
+    {
+      "path": "tools/studies/conf_vs_range.py",
+      "sha256": "c70f221b368e09f391060c0833f0dcbec36f0900409dfd5ae2b8f25a44e6a839",
+      "bytes": 5649
+    },
+    {
+      "path": "tools/studies/continuity_from_bag.py",
+      "sha256": "47eefdb804b435b4c3aa64a50520431b36b8cee8c567c307226e70a985a30569",
+      "bytes": 4878
+    },
+    {
+      "path": "tools/studies/fresh_bounds_check.py",
+      "sha256": "de2fbc9a7950fa5a2609a18aeeacafd12c9157f6850790f3afd8f8c68e51bf97",
+      "bytes": 4929
+    },
+    {
+      "path": "tools/studies/gap_recovery_potential.py",
+      "sha256": "a295e916f622d1bfe702f2e1b81f6b2c8609040fa18f1bd0f3815dabfdb46e31",
+      "bytes": 4296
+    },
+    {
+      "path": "tools/studies/pool_holdout.py",
+      "sha256": "4f3844a561ddd428938f966b234a5c89389150d8c3c1956de917e3fba6df9e3c",
+      "bytes": 16971
+    },
+    {
+      "path": "tools/studies/weak_box_locality.py",
+      "sha256": "88c95f1a920081f2f07ab3f65923eb65757e22371b9ef93ad3c7460ae2d3629f",
+      "bytes": 4226
+    },
+    {
+      "path": "tools/studies/weak_box_persistence.py",
+      "sha256": "f0b315b2b248f7c2174c78e928a201bbe5fff6feded06a1ba197ad6d451240d5",
+      "bytes": 13499
+    }
+  ]
+}

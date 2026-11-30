@@ -1,0 +1,17 @@
+Final CAD analysis validation, 2026-11-30
+
+Input SHA256: 8ca3353b13bc8c8e222f825bc54e07870ecb40ce0f708237940b1337530275b0
+PASS: STEP units mm; full XCAF traversal;72 instances;59 definitions;72 solids.
+PASS: union of transformed leaf bounds agrees with root assembly bounds.
+PASS:7 motor/propeller lines independently checked coaxial within0.001mm.
+PASS: allocation6x7, rank6, one-dimensional nullspace.
+PASS: single-failure ranks in manifest order=[5,6,6,5,5,6,6].
+PASS:30 independently formulated origin-translation wrench invariance checks.
+PASS: normalized LP authority solutions checked for bounds and wrench residual.
+PASS:14 propeller/duct input BReps valid;28 sampled Boolean checks completed.
+CONFIRMED CAD INTERFERENCE: two transverse propeller/duct assemblies; exact volumes in propeller_clearance.json.
+PASS: suspect0/90deg Boolean operand reversal with1e-7mm tolerance reproduces results.
+PASS: all6 analysis Python scripts compile and ran; rendered images visually reviewed.
+LIMIT: no physical hardware, wet calibration, dynamic/CFD/pressure/material testing performed.
+LIMIT: four sampled rotor angles are not a continuous clearance certificate.
+LIMIT: optical scenario values are hypothetical, explicitlyf800px,width1280,sigma_disparity0.5px.

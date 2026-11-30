@@ -1,0 +1,1100 @@
+{
+  "files": 218,
+  "python": 183,
+  "rows": [
+    {
+      "path": ".claude/context/measured-bars.md",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "1323c04c63c4c88adadf89e43e9db1a5ee2a60fefa0312447e19876586ec7d66"
+    },
+    {
+      "path": ".claude/context/platform/firmware-revisions.md",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "7c3ee44bd30ab9856d776e8d00b4f2331360c747074e4a6b2e4878f7a6996269"
+    },
+    {
+      "path": ".claude/context/platform/pool-day-round-4a.md",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "2f82fbbf06c0af474617725002d35e1c6380e51f157d01b336952a189ae8c40d"
+    },
+    {
+      "path": ".claude/context/platform/srot-integration.md",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "170fe82b9ce035e1075dd79c6bf4de8f0e7930342e5ae504933b3bf6af7f8853"
+    },
+    {
+      "path": "kutum/backup.sh",
+      "method": "hash_equal_to_reviewed_worktree;bash_syntax",
+      "sha256": "1731f120a7e1b35283a8d8e51412942d55ba612251c32e76f950b0a951480856"
+    },
+    {
+      "path": "kutum/deploy.sh",
+      "method": "hash_equal_to_reviewed_worktree;bash_syntax",
+      "sha256": "621e0c46e1aeb358164308fbf788fdfad619165a56972145139aa02ee1a7b1b8"
+    },
+    {
+      "path": "kutum/find.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "8c4d414f41bf4d317b754ea1a85199b97759a71f5a99ad19ca01f2363f258fd6"
+    },
+    {
+      "path": "kutum/netplan_wifi.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "05586cc5fdcc385678d8db587467ec32df1be897514213ba49654e2f06e09616"
+    },
+    {
+      "path": "kutum/release.sh",
+      "method": "hash_equal_to_reviewed_worktree;bash_syntax",
+      "sha256": "70a6dd7228815ce1b0a61b5c5b3db8003fd6e05daee0a7482ea791022a500d98"
+    },
+    {
+      "path": "kutum/release_manifest.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "99144be7094b396ee699c88cbb8f21935bd34ac4e0a22bae869783b0269424e3"
+    },
+    {
+      "path": "kutum/setup.sh",
+      "method": "hash_equal_to_reviewed_worktree;bash_syntax",
+      "sha256": "f42236fbdad7b735625e5597cace8cb32d54c2b64a57bb06fe2816c5effaadda"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/__init__.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "2843abb5a34b1329f92566b46de30c7e361d54e3ad95fe4a5316ab6e37a1c549"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/actuation_model.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "6c4f4e133564b6f7cf12a49020769c227fc9f909592c770321ef37588ec83ee3"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/channel.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "18fda85392ba57130abe51e2ff86957b1712913b94a8ebe915202945f4c16fec"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/commands.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "7d3ccf9ce3d58be06548cca7da2f5f07bc7bc4dd0bf22daea430f22e7e9d4d4c"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/base.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "e0ff956bf044c3254e3c931d30aec0b1e7aa9a09d24ee673696c702264038601"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_arming.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "c1d3cf1e8391022121492742290327e96ffa17dcc5235b3f941e473bdf9c29c9"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_bench.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "4f7a2e45df3e6115989e590ef08b1e98ab5e38149aef6f2a1e9a09eb53569faf"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_fc.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "bfc989bb8b9110686ec795c797a6820ab667ca6fce4af900b622ba20a56f554f"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_health.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "687fcb6d8b24463718b61aebf52d979e7510e6eb1b672fe153c1d39b06a49825"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_link.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d5fbb5759733b69d4d6d2b66d329fe241abd2c8ffad56a6cd7337273cf9bac79"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_motion.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "e9c77d1875c32f7915d7918f17bad502dbed6061f1d998c012c01eecae05d526"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_payload.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "9548567e699f9a104b557e21b0d0d53e19e395332008102cb81a77588a780757"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_protocol.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "7a8525cb0ac7cef8534f60774cc3958ee087d47de53f9e3d9559035dd0fd6d71"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_telemetry.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "bf22c703bb8537ffbeaa8aa8440aee2cd455c08d3aa45b7d15bbf5e5c5a49738"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/geometric_allocation.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "831f02e02369a89d2e3e62ad2e680de75000f529d59cf18a8782442ea441fb51"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/localization_verbs.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "f3f6a748e46fd74512439c08c6a76968da3b57a460ea94460b61d70b9fe0bc9a"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/mongla.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "25fe17ea0b05fdb322325e5d1cc24b7269b16c0a9b65e079aac834963ce96957"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/motion_vision/align.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "c2ebf9f3f2dce77c1da8b39f3dd75109b53967963b75a271453eea5e597c9b01"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/motion_vision/control.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "bf4fa9ab7df911f7c296fa1e0b7307769a0d3fd8080a706f8a771bc4a80ba2ed"
+    },
+    {
+      "path": "src/mongla_control/mongla_control/vision_verbs.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "ae77dff97bb4f711679fc15bac6aba9e7f8f0449fa8099d1ad7d6300ba7af37a"
+    },
+    {
+      "path": "src/mongla_control/test/test_actuator_selectors.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "4f3b0b8cabc88fc523bf09da1f3deebf59f1b737256591ca2df0fda578737dbf"
+    },
+    {
+      "path": "src/mongla_control/test/test_bench_cleanup.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "70464558aecf681a05741954c959a64cc56f7bdeab999b9a418046b46da09c02"
+    },
+    {
+      "path": "src/mongla_control/test/test_command_ownership.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "eaa85c2bd6ddff067e108395c31efd8f8ee2bc9f2cdab1da7e6cbf4307f51f7f"
+    },
+    {
+      "path": "src/mongla_control/test/test_depth_calibration_evidence.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "5d9c43e80ce75510a6df0aa61de3c788f3d096ed6a315c9e9bf97cce751bbb98"
+    },
+    {
+      "path": "src/mongla_control/test/test_dshot_decode.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "4bd9e7c091d1fcfae807f922d258baf5642cfacd39ad4c8b9253a8035fa0becd"
+    },
+    {
+      "path": "src/mongla_control/test/test_half_turn_has_a_direction.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d593666d7da9cc76bf6da8864cbe7756387358b594c726bed3ddc73bf215b274"
+    },
+    {
+      "path": "src/mongla_control/test/test_mode_admission_ownership.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "9fd2d5ada8bd2f6b900b911d5e5f944caf9aff93862e64561d543ebab0ab53e8"
+    },
+    {
+      "path": "src/mongla_control/test/test_mongla.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "63106c246599b4f2be3bbe449c6c726fad0f4bbe8f22092b0f48351cb0976282"
+    },
+    {
+      "path": "src/mongla_control/test/test_motion_vision.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "bce74232a7cfe61ec7509642c5463cdc336196cd5fd9bb90ec5790a26dfa69e1"
+    },
+    {
+      "path": "src/mongla_control/test/test_motor_detect_results.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "caf33e51ea154ede6698cffd26195d7686691428ef78669115ee54cc4086c414"
+    },
+    {
+      "path": "src/mongla_control/test/test_move_exception_cleanup.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "faa9a9483c8b47896f16cc0d845e1ea4d59ad73b78dd779f6a78b911a77f5c13"
+    },
+    {
+      "path": "src/mongla_control/test/test_payload_completion.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "0b62236bd7715748f6af81a8eb55e9e5c3c487398c192a2e810336f87f2246d2"
+    },
+    {
+      "path": "src/mongla_control/test/test_prefire_thruster_gate.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "2ff44ce646dda34e09b09f2046c93cc0776f0bd85a7fdfd42df21d44a39178f7"
+    },
+    {
+      "path": "src/mongla_control/test/test_receipt_freshness.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "621213717739ad5f5ead431254b61c0d1632465d70db588c0cb4d0ba7b05e78e"
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_fc.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "4f38600871931b8d129094f1abab60b35d8876a36627acb3199ec6b82c8e379a"
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_leak_bit.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d9d0a281aa3983c774190688e8d8eb104cd4ac5af4c1a37d4fb38eea506e9658"
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_motor_detect.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "66607a6bfe54d69cd6143336ee0e7dfc97c20b32683097f1928cfe7549463fa4"
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_motor_test.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "37b9874e2d178fa5b37161cf33df8b9ce6955d2aa342633d257f9cb59cc7550f"
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_move_respects_surface.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "32fe0a5f95a3e33028f9f8e4c36d7d901959ec83f6cc19f9307ce0231fd748f3"
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_tunes.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d907761bd458431eff91a011cc67a12fd4ee1bf0edb8d4c44b3d5c68bd340e28"
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_vision_actuation.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "fe9e1a67a65faeced363db9df6e10187c6d9bf7ecc4842452ff258e6a88fc14f"
+    },
+    {
+      "path": "src/mongla_control/test/test_stale_move_ack_is_never_the_next_moves.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "7e99f1f2888833900a9e17f836f44ead02f39004ef6a307e94db7371a7c60373"
+    },
+    {
+      "path": "src/mongla_control/test/test_stall_is_silence_not_slowness.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "b5f416ce9364323b5febb9d4dbe21e000cec2cef3502ab1e3900c433c1afaa58"
+    },
+    {
+      "path": "src/mongla_control/test/test_surface.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "e0f0a0c197b6434c03d1d0e041533d5318a95fb26927a39345918b8c9c0a83b7"
+    },
+    {
+      "path": "src/mongla_control/test/test_vision_authority_by_source.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "37945c28babdac7f6b9212c2db6169e5e63736a1a9481800a9b275a60f09f4c8"
+    },
+    {
+      "path": "src/mongla_control/test/test_vision_derotation.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "2855ba38fb334bfdf15a3ca5b3d490fe1a949288944ece8c864a706c70e16f03"
+    },
+    {
+      "path": "src/mongla_control/test/test_vision_request_boundary.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "e90034f28853e640cfbeb3747fda64a2845f6a5777174d3571608ff62679156b"
+    },
+    {
+      "path": "src/mongla_control/test/test_vision_terminal_evidence.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "0131dfd44831902b21db4b9d7df7eb2420aeb97be536f4cc1f7f3aec372c7c4c"
+    },
+    {
+      "path": "src/mongla_control/test/test_vision_verbs.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "3e6f56243289769cfe306a6bfdc8164e1b2bea0088e4df2dc87392710f930a25"
+    },
+    {
+      "path": "tools/bench/control_bench/bench_api.cpp",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "25b929d7e967f267532321c2bb508905885c5c0e801a3478f7cee43a6985d2d4"
+    },
+    {
+      "path": "tools/bench/control_bench/build.sh",
+      "method": "hash_equal_to_reviewed_worktree;bash_syntax",
+      "sha256": "8c7a4849b7fe76c39872fdbf12b638184367d3dbda2106cd0f551c2b88fc8cbe"
+    },
+    {
+      "path": "tools/bench/control_bench/control_bench.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "f721c945320880a92e762e417793f2e8c0f1bfab0e4dbd24ed53bf41d1ef5f61"
+    },
+    {
+      "path": "tools/bench/control_bench/indi.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "42f6fe4088d8c2331663a7be0393d53c19e8a9d409ec9d39e043b95bab685aef"
+    },
+    {
+      "path": "tools/bench/control_bench/plant.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "53cf920419128d2f7dd51c3fef8360fa1a3c46ad53d0400f6e9126f8e408f80b"
+    },
+    {
+      "path": "tools/bench/control_bench/test_indi.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "3bd32df7d26f674a2620b5f1ff091f66b83a6414acf02fd6a8b2e7c57c3d3527"
+    },
+    {
+      "path": "tools/bench/control_bench/test_physical_units.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d6138c0488746aeb107fd1e0300927c652faedeed22487e89bce5d9b67811133"
+    },
+    {
+      "path": "tools/bench/mixer_map.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "3a2f19e9cdf3ad1c4555ad7a9571f65088054a8412d1989139244670d8db0b8d"
+    },
+    {
+      "path": "tools/pool/srot_gate0.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "c384cae4f5bdc38b413f1cfd732a3e3160c85ff70badd6c467f0b55df7045943"
+    },
+    {
+      "path": "tools/site/board_snapshot.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "dbb04e02099c9f3cd6acd7c6624ff0885e5334665a069d6bdc958c4a1cb14961"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/course_survey.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "299fe6616434b494223b04f14bb4694af40d84917102e07e88c804dc23038227"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/courses/pool.yaml",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "35640c69944781c9e629d8e5eaf70bc5495e9d3d121742c1dcb6375bc7b421b1"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/courses/robosub26.yaml",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "bac02c35dd542bea41947bf1219872eb1aa7c76261045c3712257190e860328d"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/courses/sauvc26.yaml",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "21bbb19e4520699b98901659b078047d68337f8947f8f5554f0afa1d9d2b7e92"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/courses/sauvc_olympic.yaml",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "40b1959e2ce49acbf4454f85418135191698e9fd83cbd404654ee8855b9c65b9"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/heading_anchor.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "cce115592c0006d668f55d5b40a5bdb10cef009235468bcb28b7b0113f99cd32"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/inekf.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "7072bc1347dea8080f534c18326f7e59841d59163253f855231c75912cf3c366"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/localization_inputs.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "e4713095f1d6d23d83eeff88ccfa29405a8bfa7b3989c83ea36ddece81b3f9d0"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/localization_node.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "c9ad807bcc70f0cdc0f85a03c79205fd093c22c7a69a62947661625db3ea6110"
+    },
+    {
+      "path": "src/mongla_localization/mongla_localization/pose_cluster.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "2de26836fe99835380656d0abcbff396953d8c5a715d4ff63043b0ead38c9ff2"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_heading.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "67edf8e868e3e1522c1764a76c64cabdbc5e5a566547b24733e5ede6752b824c"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_position.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "b2c72edcf932aa355a5bf54550d54749d50943a0a8f4d749f6d1b7a020e3086b"
+    },
+    {
+      "path": "src/mongla_planner/test/test_heading_anchor_dsl.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "36f5dff93ad772d1c64d6f860f32b0d35d1f48d370ae8cc8314f2f21effa219c"
+    },
+    {
+      "path": "src/mongla_vision/config/target_geometry.yaml",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "1c99a3a92c3bbf02b7d499b3dbd008538b5741c8786852028533d6e1e395e5be"
+    },
+    {
+      "path": "src/mongla_vision/config/tool_geometry.yaml",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "a749f85f10e9782dc617a28c7db603dffa17a7819f76e1c5db1da7bd09430435"
+    },
+    {
+      "path": "src/mongla_vision/launch/vision_pi.launch.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "00a8edd2da01ac9e56c1e787c2b273f419cf2ebdef396c08dc06cfeed1c43a73"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/anchor/pose.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "110b02f6d2be11cc40e78445d69c0b91bfe0eda467bff14def8e6771f23c34b5"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/calibration/guide_capture.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "3df8f15a750358a9e2effd1e35e8cdd400483c14f88bfe88ebb4f23426974a37"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/camera_node.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "6bdf75bb5e71625fcadf93925e227cd0f915f26b41469651e4ab14a459a28465"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detection/messages.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "a6b2ccf118f5bd605b3dd86a2faabef724341788ddc29035331695eb066a6c35"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detection/recorded.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "0ad99b315d9ee8f73c3a4620df3fb7900584921cadf5e99028c1144722f3ddae"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detection/stream.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "5776efabb577f982833c360bb6c66547ac4ddcb29d7c0c7c86d86e8b84600e03"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detector_node.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "8e7bd4cfc127558dcb7254900feb6e99ca48e839a272695ed9d2ff8751e72a16"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detector_publish.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "75e08df7d73eeec1823c593293020a17b66cc9e391e5fbc00109b005cac86fb4"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/detector_setup.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "6febdc7d8faf21e00f005ce8d8770fc6e636d83a5ae5738d7c13a0a66090148d"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_checks.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "a00f1ff43e0b3e841a284648c571da20745e337afb5b760ee64214bc6ea929a4"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_frame.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "185b285ec31e05213d87ad3decc7b843bfd9bbb3452967c31536a0994989bbb4"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_node.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "aa6a7c2b7fb90db6a43f07e672a0738f01b09ac8b5802db8e0e5566ba1864ff6"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_publish.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "38d3335f83219b86c7c2078b56d431858a91dc2ede62c9676080a9f1dbe23b2d"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_setup.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "053ca85ad565afb6069cfcec0f7792a8f14643d3e691b2ccb09e4c48bd4d2694"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/flow/flow_timing.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "b6728eced9ae0295fae8d6cb52054ef1ca74b152c34f42b94929a92dc9732dca"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/lock_frames.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "f786d6a215c41992a4f89c80c670dbc19c9dd9cbd9727b43b47e6d4c38ba598c"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/lock_node.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "815025f1502e41424be3079fa1221bb13e3366c27288d4cd13287d17dab71123"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/lock_publish.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "cde3afe788b0efbadaf3699849629bb443861b51a7364bf9a5891225dd48130f"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/lock_setup.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "462d8ebfd5c91ccb0860c9eeffcba5b8154379a10df702ce5c3ecc7a391584b9"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/lock_wiring.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "b0bc02ea1b4532bafec2b47174571f45f85265321fa9a759dc548ee245cdd32a"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/optics.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "6f504b25d31a2e827e7502b832b00bfa6204123382c07111946ab770af3b0078"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/pnp_node.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "e36da54c5f98c990ed28fe2a402069e6fdc15fe8561591851cc0ad657ed2458d"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/pose_fuse_node.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "2582165bf6d64cdbb3705cf192a3ee3f781fc75b1810e15f11302808f372464f"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/preflight.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "bb469a15c93a2ac10b9f826e7615cb390d67bfe275173960b0a617f171c949a6"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/target_geometry.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "1120bfb3acddfed8ff40baac9314606a5fc332b2214990587f7c7c7881d0d97d"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/tool_geometry.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "53724632955ac68cc5fd95c4d43cf03dc2e9837bc02dfc90bda575472bb07a4a"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/tracker_node.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "ee9d857049a0a80bfbf1bd2d99592f6a861002d48bfd94ef5dde85bb3e80faf9"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/tracking/kalman.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "62570d8a7a82fa569316706aa9cfc42bc20f3c1a23046f31c8857e6b29862353"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/utils/check_pipeline.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "0706a6085661c7b5eec8d5c62940b21f97a4187478dc596b4b6aa1489965becc"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/utils/check_thrust.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "3bf80048baec58c24c447c8c450913a22d179a2c314d3da1912f92e090e475d7"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/utils/check_tracker.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "8e3b88dbe99bc9bbd8a4ab5df2ff2a717606b48b3be2f4979c93b0bda047df52"
+    },
+    {
+      "path": "src/mongla_vision/mongla_vision/utils/display_node.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "0e6f2ff9808cc078b113ac0545326259b1a6d9ff64b094aa1f8abc427ebb9a95"
+    },
+    {
+      "path": "src/mongla_vision/package.xml",
+      "method": "hash_equal_to_reviewed_worktree;xml_parse",
+      "sha256": "fcc21757b8bf7bd3b2ec6a4ef62e41bd9dcd54a8bf78b55b032e9ab8d3c5101f"
+    },
+    {
+      "path": "src/mongla_vision/test/test_clock_map_epoch.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "90d31d0876afb356b3a6a9d70f0fb9e6a287750a25b72ba60aee30c723796b8a"
+    },
+    {
+      "path": "src/mongla_vision/test/test_detection_stream.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "791a2032e489c004971970a66d6069adc25b2404c36e59cc4a7f9d2023049bae"
+    },
+    {
+      "path": "src/mongla_vision/test/test_flow_runtime_contracts.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "cd054b8f238d50227c811133b60da8f232d77fb6c94e93419f112474382d48ff"
+    },
+    {
+      "path": "src/mongla_vision/test/test_geometry_config_says_what_it_reads.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d226c52186c8315291a64589322750edad484619abd2d4d614144c3d57c99a55"
+    },
+    {
+      "path": "src/mongla_vision/test/test_optics.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "3912ac08d476f45970b5481faab2e71008970b42585832cc7da766c3f27cf4c9"
+    },
+    {
+      "path": "src/mongla_vision/test/test_recorded_detection_types.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "40501ee59466f5370d6a0782c5e69dd80da199f627b25f4da107fd63adf7cacc"
+    },
+    {
+      "path": "src/mongla_vision/test/test_runtime_capture_and_build_contracts.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "0599ad869e76c3a5bd748843583f3baf75776fb9486fa68e2004903171260714"
+    },
+    {
+      "path": "src/mongla_vision/test/test_tool_geometry.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "73746f0b95be437c721a8baf2c21cdedd14a4042443f0801c0d897f4a6e1c780"
+    },
+    {
+      "path": "tools/bench/hailo_compile.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "dd2ba48d69218c74bacdfc8063051bdeb6967ebf0b53763f854cab25d1d6f28e"
+    },
+    {
+      "path": "tools/bench/lock_score.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "026ba48296394bd8abb56f669982baf72b323f37425a5636a450e50b84d4e1ef"
+    },
+    {
+      "path": "tools/bench/restart_blind_time.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "03db522952bebc59fb9f3df5f0bdeb520491e610527c04ad19cd17a3868b8a4e"
+    },
+    {
+      "path": "tools/bench/vision_latency_bench.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "f371a00248665e930a5feb1a4647920e9f81c9a4b4c28b15320833501415f9f0"
+    },
+    {
+      "path": "tools/studies/approach_band.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "458d4c2af597f03091c8799825c46896e3074c8026d5c7aa4661308f233aa91d"
+    },
+    {
+      "path": "tools/studies/bag_gaps.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "6ea0482bd14869ec68ae84de338bd216e20608ac7f2e70658e5d06a70787465f"
+    },
+    {
+      "path": "tools/studies/composed_lock_harness.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "5daf7fa09ba0107067864ef884ae5b307ecb7e7fcb39ce4f18182fb8eb211487"
+    },
+    {
+      "path": "tools/studies/conf_vs_range.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "c70f221b368e09f391060c0833f0dcbec36f0900409dfd5ae2b8f25a44e6a839"
+    },
+    {
+      "path": "tools/studies/continuity_from_bag.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "47eefdb804b435b4c3aa64a50520431b36b8cee8c567c307226e70a985a30569"
+    },
+    {
+      "path": "tools/studies/fresh_bounds_check.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "de2fbc9a7950fa5a2609a18aeeacafd12c9157f6850790f3afd8f8c68e51bf97"
+    },
+    {
+      "path": "tools/studies/gap_recovery_potential.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "a295e916f622d1bfe702f2e1b81f6b2c8609040fa18f1bd0f3815dabfdb46e31"
+    },
+    {
+      "path": "tools/studies/pool_holdout.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "4f3844a561ddd428938f966b234a5c89389150d8c3c1956de917e3fba6df9e3c"
+    },
+    {
+      "path": "tools/studies/weak_box_locality.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "88c95f1a920081f2f07ab3f65923eb65757e22371b9ef93ad3c7460ae2d3629f"
+    },
+    {
+      "path": "tools/studies/weak_box_persistence.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "f0b315b2b248f7c2174c78e928a201bbe5fff6feded06a1ba197ad6d451240d5"
+    },
+    {
+      "path": "src/mongla_batighor/launch/batighor.launch.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "aad88ef08c1d9d94d346109ae6b447008c019c8b87a7a19835ecc93f55ebdf4a"
+    },
+    {
+      "path": "src/mongla_batighor/layouts/batighor.json",
+      "method": "hash_equal_to_reviewed_worktree;json_parse",
+      "sha256": "d5b6ccc01c59a6f8cb657a678ee78815737b5b5dabb3db4ef5572ef1e6730b9d"
+    },
+    {
+      "path": "src/mongla_batighor/layouts/batighor_pilot.json",
+      "method": "hash_equal_to_reviewed_worktree;json_parse",
+      "sha256": "c8f6a6cac1cb38e2682e66a5225ce399ae8b87b2906645d5e20c5ab66f1d1567"
+    },
+    {
+      "path": "src/mongla_batighor/layouts/command.json",
+      "method": "hash_equal_to_reviewed_worktree;json_parse",
+      "sha256": "5e2f3d39226842585c2f0dd16410fb29971c2a15fc6a573ea4c9118d727bea5d"
+    },
+    {
+      "path": "src/mongla_batighor/layouts/helm.json",
+      "method": "hash_equal_to_reviewed_worktree;json_parse",
+      "sha256": "2c1ec8190bd5a3b85f5a7495f5eff5e53bdd19589e5446ae2ae86fdcc6e838f7"
+    },
+    {
+      "path": "src/mongla_batighor/layouts/layouts/batighor.json",
+      "method": "hash_equal_to_reviewed_worktree;json_parse",
+      "sha256": "d5b6ccc01c59a6f8cb657a678ee78815737b5b5dabb3db4ef5572ef1e6730b9d"
+    },
+    {
+      "path": "src/mongla_batighor/layouts/layouts/batighor_pilot.json",
+      "method": "hash_equal_to_reviewed_worktree;json_parse",
+      "sha256": "c8f6a6cac1cb38e2682e66a5225ce399ae8b87b2906645d5e20c5ab66f1d1567"
+    },
+    {
+      "path": "src/mongla_batighor/layouts/layouts/command.json",
+      "method": "hash_equal_to_reviewed_worktree;json_parse",
+      "sha256": "5e2f3d39226842585c2f0dd16410fb29971c2a15fc6a573ea4c9118d727bea5d"
+    },
+    {
+      "path": "src/mongla_batighor/layouts/layouts/helm.json",
+      "method": "hash_equal_to_reviewed_worktree;json_parse",
+      "sha256": "2c1ec8190bd5a3b85f5a7495f5eff5e53bdd19589e5446ae2ae86fdcc6e838f7"
+    },
+    {
+      "path": "src/mongla_batighor/mongla_batighor/chain.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "15c3aaf99fabdfa5f12b6fa2eab022042f793507ef371d699124aa43ece2a1c4"
+    },
+    {
+      "path": "src/mongla_batighor/mongla_batighor/helm.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "2020e3900be61a2201df56d55bcfe2d05add2c694c0bc02fc869d5722069dc6c"
+    },
+    {
+      "path": "src/mongla_batighor/mongla_batighor/overlay.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "19439cd01450ab9ada05c8870b75fb614544280697b98a78c6fde127333d4808"
+    },
+    {
+      "path": "src/mongla_batighor/mongla_batighor/seat.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "4f05ac4f7df837eb9038a5ddcff47f6304b2ace3ab6a70e384401a43bec34658"
+    },
+    {
+      "path": "src/mongla_batighor/mongla_batighor/views.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "413d67d7a0f533547665a7fe90e73d95f9229a24257005c3a6bea6b5f2421145"
+    },
+    {
+      "path": "src/mongla_batighor/test/test_helm_lease_acceptance.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "cb352756e1e0c1d2a23fe6a15c64411062189e6d8fb842384b90039212a95590"
+    },
+    {
+      "path": "src/mongla_batighor/test/test_helm_node.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "3b8c2244c5f09c3c8b642fc8be2d539d83305ee91961c64c4855db1e54dd027e"
+    },
+    {
+      "path": "src/mongla_batighor/test/test_no_anonymous_drive_surface.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d1704f3f1d9699d6e5620aa2854fc5315a47510104ff3812036007faec8b376f"
+    },
+    {
+      "path": "src/mongla_batighor/test/test_overlay_frame_contract.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "9e5711f27d63708a8bb919fe2a28bae6888892a6e8e9d8f63206e72520e010ca"
+    },
+    {
+      "path": "src/mongla_batighor/test/test_teleop_pad.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "6253005ea770290c8371b74afc63d5ceb55419d09f8254110561865ddfd7d0eb"
+    },
+    {
+      "path": "src/mongla_batighor/test/test_the_bridge_only_lets_a_browser_drive_through_the_helm.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "cf005fc16b4cb80c9aec6c3fd264de482ca94541ec75281db26c87ba2325c655"
+    },
+    {
+      "path": "src/mongla_interfaces/CMakeLists.txt",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "52a97a3d63aa37af9bbc969f5c369b8015c80eea2cf391fa795b91d6be9b140a"
+    },
+    {
+      "path": "src/mongla_interfaces/msg/DetectionFrame.msg",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "ba32b6f0998959868db39b63b60b41977e58fa59e8387e311ad5f3f023f9056b"
+    },
+    {
+      "path": "src/mongla_interfaces/msg/HeadingAnchor.msg",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "586610e75bf252c530add65db7c00b65f691104fc3512df86417d7a084345e73"
+    },
+    {
+      "path": "src/mongla_interfaces/msg/LocalizationState.msg",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "1f3000cfc97934e6e3262df408bcff4319be9d48e01d323acb041469efeb3cf6"
+    },
+    {
+      "path": "src/mongla_interfaces/msg/TargetContours.msg",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "4bcd25827279139613fcbbf430e51eff5998b6698f46f888c31d2ee6d63f1266"
+    },
+    {
+      "path": "src/mongla_interfaces/msg/TargetCorrespondences.msg",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "ae7965780095a1a61c8291bacbd0a0af4c0c7473477dc4f0b48dd2ee8ae26f2e"
+    },
+    {
+      "path": "src/mongla_interfaces/msg/TargetPose.msg",
+      "method": "hash_equal_to_reviewed_worktree",
+      "sha256": "aefb7762e72d6b1b00b3cd121a50a8d42e7d9a3158527887f8adf74326152263"
+    },
+    {
+      "path": "src/mongla_interfaces/package.xml",
+      "method": "hash_equal_to_reviewed_worktree;xml_parse",
+      "sha256": "8d7a82b8633fbfe09930cc87fad5673f2f37f30c268d872d990bb9bfc8977773"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/connect_report.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "cede7fa4d17fb1c16b460db92bd8e9a6d6e526754dd2909cdabd9e68cceb2ab1"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/dispatch_policy.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "eeb82dd5d1e354de17a1de3bce89e97ed2755825361f40956f56dcd0b92b5cf0"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/distance_state.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "3b3b024212159d79428eaeda8bf14c09bef30977cadb9de01cc4533fba4f75c3"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/health_reporters.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "6067f67e6784abcccd038c2374724c7c3dd321030339f14a6014ecff7d25afe0"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/localization_state.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "41f992e26f1d48cc0d9e6abd047b81c919cf8ad73a4067d1dc4180776096492b"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/node_action.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "e534ed7ab776a6dcd55189c4e6db68157c24c3fb427fb94855d3db9cc8e670ea"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/node_telemetry.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "a56a9f14342307b3c7d798589d21d5ec241188c9092ddb4c8d19dc9aa7014def"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/node_vision.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "5e95f2cec6d810c0216e61e2f658eaa39b901055615195a3bf75ca93bfad4782"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/srot_autotune.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "15120afcf7027d19e62078f681f3998c2bdf7c4f8359302af1b41c7cc1c83eb2"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/srot_connect.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d5298a48519bc39e631d24d0f6cf5211a88edbb8ff04c8be2bac52e3cdc2428b"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/vision_choice.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "55c474ba98027c028feffd3d45a4a8904fa2cee482034993545c8ce8b37af77b"
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/vision_state.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "3046bbff442017bd17c3df8b9e047291fab1fd74e5d2ed008dddc3928573bb80"
+    },
+    {
+      "path": "src/mongla_manager/test/test_action_goal_ownership.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "bcc025e6542cd5aae8e04e9bb4c2544d57962b107fcb04468395236db78b596c"
+    },
+    {
+      "path": "src/mongla_manager/test/test_barometer_wire_health.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "befdbbc121ecc67153d74158efb23796ea8b5026d9dc7dc887127ef1cf1deb06"
+    },
+    {
+      "path": "src/mongla_manager/test/test_command_gate.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "a9398284def30604d4c3f4e2c2c32afadeb9553900607b91bd98bf33346a5588"
+    },
+    {
+      "path": "src/mongla_manager/test/test_distance_state.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "b4f3be2fc5764b3b7fc0cfebbac2232b1067ec55b0dec33930b1847e150a46e9"
+    },
+    {
+      "path": "src/mongla_manager/test/test_espnow_config_report.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "df9b680fd63c1089425cac1dc601046e94d72ed55110450cc7a91d5f537d9a9b"
+    },
+    {
+      "path": "src/mongla_manager/test/test_health.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "0601ed927529005cfe7e3e593032840c2b58c12fb92875c7d95e637468615d7a"
+    },
+    {
+      "path": "src/mongla_manager/test/test_imu_epoch_reset.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "9f459df5aa8a9e554cdbf0a5bd70b7c0d944c6119a2b5f73a0a95e7178032787"
+    },
+    {
+      "path": "src/mongla_manager/test/test_localization_capture_age.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "520b14c9e27127105ca7539c63e2fdc7965dfc718db97c548c6f758035e6ae9a"
+    },
+    {
+      "path": "src/mongla_manager/test/test_mission_keepalive.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d079d46fcd86690dfbccbcffd322d98d767d803df79e68e3b3e38a809d1270c9"
+    },
+    {
+      "path": "src/mongla_manager/test/test_srot_autotune_cli.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "a276468338bdbc761a3230bc05a973e0b102575698970a2e25ae99e4e7eb7119"
+    },
+    {
+      "path": "src/mongla_manager/test/test_vision_stream_contract.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "47cc8dc391fa4a6664918339e02a6642652ea3e55e68a2cf8d26834f9194ee5b"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/client.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "5a6ae3545043a5dc56ecf85b365e43b204c3abc6a994e7e3f7d84370a00c9ad0"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_cameras.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "98f8d978dd7d57a776d3ec746f03c529b214ee7bad5848a410dee4a3a0c7476c"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_detections.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "068f245989720c8231977db5cc0ceab12364588ec5b00d930abb5f529609ee2e"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_detector.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "2e83366098e944976f7859a3c872d0e32cbc756486378ae3c0c70625a7ec5358"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_report.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "e88e4362575ec2b04d6f71ecf376ac172332a293950b4787524208386faf0839"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/mission.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "909e2a0c7a850786f369a998212418f33cf6a4e129afbf4995a1efb2bafb28a0"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/missions/pool_day_practice.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "7678c718c87593c2dc002b29ce7b602ecbefddec5b843ee7505cf5c9bcaeceb5"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/missions/pool_day_torpedo.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d32e18940068505a77610a44d019d1f458a81fe64ac1c45ce3a65df24ae5c767"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/missions/task_torpedo.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "d0eb8b1d052b066000668a0df7925ff6d935a7ba1a8cdfd6f544e58a5d40a386"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/mongla_dsl.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "f8b6aca7078dcd610dbb43fcbc13487d7b33fb769c1ca4471ea329561a4cfde4"
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/vision_dsl.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "2d54f41fed80d712f34cca0030885a9266aa9ee4cdd3ce4f918a6efee8f227fb"
+    },
+    {
+      "path": "src/mongla_planner/package.xml",
+      "method": "hash_equal_to_reviewed_worktree;xml_parse",
+      "sha256": "ce15d368d44173ed7def30ffe48ddc4f60c40a82830548ad8e5afb269b9a4c82"
+    },
+    {
+      "path": "src/mongla_planner/test/test_detected_live.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "79d47e0309cc0340faa19898a296086233eb9a5772b09432998d2c4823b92569"
+    },
+    {
+      "path": "src/mongla_planner/test/test_detection_frame_contract.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "7f29c34d8e0e9619c679f4ed7f25318c769fc92699b3cb330b24b98c28681047"
+    },
+    {
+      "path": "src/mongla_planner/test/test_distance_camera_lifecycle.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "b849d385d7d6f81ca4fce27dd1ff709c831969b2559551fc93e91fce301ac975"
+    },
+    {
+      "path": "src/mongla_planner/test/test_fire_uncertainty.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "08c7d40d4c57249191a9fc573413a6b957c58a4fe2b3f9367a60c2931c7fd3eb"
+    },
+    {
+      "path": "src/mongla_planner/test/test_mission_shutdown_confirmation.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "ae12ca20192c7deee425e3211b70e9dd65c66084a92a57498be7a27f055c0699"
+    },
+    {
+      "path": "src/mongla_planner/test/test_opt_in_consumers.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "efcdad4b7a713e296b0de970c7cd3a897cc44a7062a262c78e72415a700d92aa"
+    },
+    {
+      "path": "src/mongla_planner/test/test_the_mission_text_reaches_batighor.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "f7adf1f69785a77bd4247dcd406eb14d44db042f8c057492441f405c8bbce4c8"
+    },
+    {
+      "path": "src/mongla_planner/test/test_vision_default_presence.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "b17c75aa322dea0c44b05b0bfc75ba230e1f568b13dc3a73329a94c2c522939f"
+    },
+    {
+      "path": "src/mongla_planner/test/test_vision_dsl.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "e2864d665ffadac0d6690450d085445f53da6f91790d401ab2ab2191f36dceb5"
+    },
+    {
+      "path": "src/mongla_runtime/mongla_runtime/launch_defaults.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "bdffac81add1bca8440d1094f552dfa501fae82a9a6f86284d48875e43ffc234"
+    },
+    {
+      "path": "src/mongla_runtime/package.xml",
+      "method": "hash_equal_to_reviewed_worktree;xml_parse",
+      "sha256": "e33603a9cd5a5527b4d6ff5408d764181fcb51382900709959e031134f221a9a"
+    },
+    {
+      "path": "src/mongla_runtime/test/test_launch_parameter_ownership.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "88e50cb97ce2c443f3e3793b332b7b7d925a583a53f481f13ceed4a018905592"
+    },
+    {
+      "path": "tools/bench/srot_vision_bench.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "a38ae6559d4a9c6c157f2c4c748fc2381a4fbffd24b7965f3bac4d551670542e"
+    },
+    {
+      "path": "tools/bench/test_vision_bench_lifecycle.py",
+      "method": "hash_equal_to_reviewed_worktree;python_compile",
+      "sha256": "c73db77b837bcced20595c14262ec8b4df70ddbe3f8199672de51634cdfd239e"
+    }
+  ],
+  "limits": [
+    "no generated ROS interfaces or target build",
+    "syntax and byte reconciliation are not runtime graph validation"
+  ]
+}

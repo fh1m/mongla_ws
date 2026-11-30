@@ -1,0 +1,322 @@
+{
+  "input_sha256": "8ca3353b13bc8c8e222f825bc54e07870ecb40ce0f708237940b1337530275b0",
+  "method": "Exact Open Cascade solid intersection at listed rotor angles; cylinder axes from BRep surfaces",
+  "warning": "CAD interference evidence only. Does not establish as-built placement or actual manufactured propeller size. Zero at sampled angles does not guarantee full 360-degree clearance.",
+  "pairings": [
+    {
+      "motor": "part_07",
+      "propeller": "part_70",
+      "duct": "part_45",
+      "bore_radius_mm": 39.0,
+      "prop_tip_cylinder_radius_mm": 38.1,
+      "axis_offset_mm": 1.1025305902772344,
+      "nominal_radial_envelope_clearance_mm": -0.20253059027723586,
+      "input_propeller_valid": true,
+      "input_duct_valid": true,
+      "angles": [
+        {
+          "angle_deg": 0,
+          "solid_intersection_volume_mm3": 0.000831575526577946,
+          "solid_count": 1,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 90,
+          "solid_intersection_volume_mm3": 1.6436036748578817,
+          "solid_count": 1,
+          "intersection_valid": true,
+          "interpretation": "positive intersection"
+        },
+        {
+          "angle_deg": 180,
+          "solid_intersection_volume_mm3": 1.6569017365433685,
+          "solid_count": 1,
+          "intersection_valid": true,
+          "interpretation": "positive intersection"
+        },
+        {
+          "angle_deg": 270,
+          "solid_intersection_volume_mm3": -0.000852064854274127,
+          "solid_count": 1,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        }
+      ],
+      "independent_boolean_order_check": [
+        {
+          "angle_deg": 0,
+          "fuzzy_tolerance_mm": 1e-07,
+          "reversed_operand_volume_mm3": 0.000831575526576545,
+          "intersection_valid": true
+        },
+        {
+          "angle_deg": 90,
+          "fuzzy_tolerance_mm": 1e-07,
+          "reversed_operand_volume_mm3": 1.6436036748578817,
+          "intersection_valid": true
+        }
+      ]
+    },
+    {
+      "motor": "part_53",
+      "propeller": "part_58",
+      "duct": "part_29",
+      "bore_radius_mm": 39.0,
+      "prop_tip_cylinder_radius_mm": 38.1,
+      "axis_offset_mm": 3.5222112118303834,
+      "nominal_radial_envelope_clearance_mm": -2.622211211830385,
+      "input_propeller_valid": true,
+      "input_duct_valid": true,
+      "angles": [
+        {
+          "angle_deg": 0,
+          "solid_intersection_volume_mm3": 6.7933394979259845,
+          "solid_count": 2,
+          "intersection_valid": true,
+          "interpretation": "positive intersection"
+        },
+        {
+          "angle_deg": 90,
+          "solid_intersection_volume_mm3": 33.6740798248931,
+          "solid_count": 1,
+          "intersection_valid": true,
+          "interpretation": "positive intersection"
+        },
+        {
+          "angle_deg": 180,
+          "solid_intersection_volume_mm3": 35.154700452076895,
+          "solid_count": 1,
+          "intersection_valid": true,
+          "interpretation": "positive intersection"
+        },
+        {
+          "angle_deg": 270,
+          "solid_intersection_volume_mm3": 11.177646348986372,
+          "solid_count": 2,
+          "intersection_valid": true,
+          "interpretation": "positive intersection"
+        }
+      ],
+      "independent_boolean_order_check": [
+        {
+          "angle_deg": 0,
+          "fuzzy_tolerance_mm": 1e-07,
+          "reversed_operand_volume_mm3": 6.793339497925587,
+          "intersection_valid": true
+        },
+        {
+          "angle_deg": 90,
+          "fuzzy_tolerance_mm": 1e-07,
+          "reversed_operand_volume_mm3": 33.67407982489311,
+          "intersection_valid": true
+        }
+      ]
+    },
+    {
+      "motor": "part_03",
+      "propeller": "part_17",
+      "duct": "part_32",
+      "bore_radius_mm": 39.0,
+      "prop_tip_cylinder_radius_mm": 38.1,
+      "axis_offset_mm": 1.4210854715202004e-14,
+      "nominal_radial_envelope_clearance_mm": 0.8999999999999844,
+      "input_propeller_valid": true,
+      "input_duct_valid": true,
+      "angles": [
+        {
+          "angle_deg": 0,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 90,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 180,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 270,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        }
+      ]
+    },
+    {
+      "motor": "part_54",
+      "propeller": "part_08",
+      "duct": "part_67",
+      "bore_radius_mm": 39.0,
+      "prop_tip_cylinder_radius_mm": 38.1,
+      "axis_offset_mm": 1.4210854715202004e-14,
+      "nominal_radial_envelope_clearance_mm": 0.8999999999999844,
+      "input_propeller_valid": true,
+      "input_duct_valid": true,
+      "angles": [
+        {
+          "angle_deg": 0,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 90,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 180,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 270,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        }
+      ]
+    },
+    {
+      "motor": "part_04",
+      "propeller": "part_57",
+      "duct": "part_27",
+      "bore_radius_mm": 39.0,
+      "prop_tip_cylinder_radius_mm": 38.1,
+      "axis_offset_mm": 1.1649336796903232e-05,
+      "nominal_radial_envelope_clearance_mm": 0.8999883506632017,
+      "input_propeller_valid": true,
+      "input_duct_valid": true,
+      "angles": [
+        {
+          "angle_deg": 0,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 90,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 180,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 270,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        }
+      ]
+    },
+    {
+      "motor": "part_61",
+      "propeller": "part_60",
+      "duct": "part_63",
+      "bore_radius_mm": 39.0,
+      "prop_tip_cylinder_radius_mm": 38.1,
+      "axis_offset_mm": 1.4994163592718397e-13,
+      "nominal_radial_envelope_clearance_mm": 0.8999999999998486,
+      "input_propeller_valid": true,
+      "input_duct_valid": true,
+      "angles": [
+        {
+          "angle_deg": 0,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 90,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 180,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 270,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        }
+      ]
+    },
+    {
+      "motor": "part_01",
+      "propeller": "part_37",
+      "duct": "part_43",
+      "bore_radius_mm": 39.0,
+      "prop_tip_cylinder_radius_mm": 38.1,
+      "axis_offset_mm": 4.2780337774645346e-14,
+      "nominal_radial_envelope_clearance_mm": 0.8999999999999558,
+      "input_propeller_valid": true,
+      "input_duct_valid": true,
+      "angles": [
+        {
+          "angle_deg": 0,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 90,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 180,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        },
+        {
+          "angle_deg": 270,
+          "solid_intersection_volume_mm3": 0.0,
+          "solid_count": 0,
+          "intersection_valid": true,
+          "interpretation": "below 0.01 mm3 reporting threshold; numerical/tangency effects possible"
+        }
+      ]
+    }
+  ]
+}

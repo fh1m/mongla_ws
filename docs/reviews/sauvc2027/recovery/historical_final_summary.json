@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Asia/Dhaka",
+  "host_base": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+  "board_base": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+  "baseline_tracked_files": 2126,
+  "baseline_per_repo": {
+    "mongla_ws": 1503,
+    "srot-control-board": 623
+  },
+  "baseline_review_methods": {
+    "full_text_first_party": 1453,
+    "structured_data": 3,
+    "binary_structural": 87,
+    "generated_layout_comparison": 50,
+    "empty_marker": 10,
+    "lfs_pointer_text": 13,
+    "full_text_vendor": 14,
+    "generated_vendor_integrity_and_tests": 496
+  },
+  "baseline_full_text_lines": 279819,
+  "changed_or_added_file_entries": 282,
+  "new_file_entries": 70,
+  "composed_inventory_entries": 2196,
+  "patch_file_counts": [
+    70,
+    71,
+    77,
+    64
+  ],
+  "current_round_fresh_scope": {
+    "vision_production_config": 174,
+    "vision_recorded_read_lines": 39607,
+    "autonomy_production_config": 142,
+    "autonomy_baseline_text_lines": 27363,
+    "firmware_fresh_full_reads": 86,
+    "firmware_prior_full_plus_contract_review": 1,
+    "firmware_root_driver_files": 2,
+    "control_reviewed_change_entries": 70
+  },
+  "issues_in_audit_tracker": 73,
+  "new_issues_this_round": 14,
+  "new_confirmed_bug_or_design_issues": 13,
+  "new_conditional_hardening": 1,
+  "finding_dispositions": {
+    "local_correction_prepared": 68,
+    "deferred_test_reporting": 3,
+    "design_repair_pending": 1,
+    "library_hardening_local": 1
+  },
+  "integration_gate": {
+    "passed": 1434,
+    "skipped": 14,
+    "deselected_real_ros": 1,
+    "ignored_real_ros": 3,
+    "log": "audit_next/integration_control_gate.txt",
+    "seconds": 124.75,
+    "skips": {
+      "flare_order_header_absent": 3,
+      "Bondor_repo_absent": 2,
+      "integration_control_bench_unbuilt": 1,
+      "planner_needs_rclpy": 8
+    }
+  },
+  "static_gate": {
+    "files_hash_verified": 218,
+    "python_compiled": 183,
+    "real_ros_build": false
+  },
+  "firmware_gate": {
+    "host_behavior_families_passed": 10,
+    "syntax_backends": [
+      "PICO",
+      "RMT"
+    ],
+    "target_build": false
+  },
+  "rev_contract": {
+    "host_minimum": 15,
+    "host_known": 15,
+    "firmware_behavior": 15,
+    "parameter_defaults": 4
+  },
+  "originals_changed": false,
+  "pushes": 0,
+  "remote_code_prs_opened": 0,
+  "limits": [
+    "Coverage records audit methods, not absence of bugs.",
+    "Thirteen model paths are LFS pointers; actual weights were unavailable.",
+    "No colcon/ROSIDL/live DDS executor, target firmware build, hardware, flashing or water validation.",
+    "Existing board stale-output watchdog, queued-arming/calibration admission, flash blackout and coherent configuration issues remain unresolved.",
+    "Four local patches and PR descriptions are supplied; publishing a remote code PR would require a pushed head."
+  ]
+}

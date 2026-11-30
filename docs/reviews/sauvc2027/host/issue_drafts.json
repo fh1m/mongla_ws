@@ -1,0 +1,190 @@
+[
+  {
+    "key": "host_capture_three",
+    "repository_full_name": "fh1m/mongla_ws",
+    "title": "[SAUVC 2027][P1 Integration] Add three physical camera roles and preserve verified stereo capture identity",
+    "body": "## Problem and pinned evidence\n\nThe final rig has two externally triggered DECXIN AR0234 front cameras and one untriggered GXVISION S1MO3 monochrome down camera. Main at `b112893ee5ae35587038a8e892e27bb26b6c735c` still exposes only forward/downward in [detector_dual_node.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_vision/mongla_vision/detector_dual_node.py) and [vision_pi.launch.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_vision/launch/vision_pi.launch.py). [udev rules](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/kutum/system/udev/99-mongla-cameras.rules) bind the old Fantech/Sonix identities. Runtime camera profiles live in `mongla_vision/config.py`, not the reference-only `config/cameras.yaml`.\n\n[FrameMeta](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_vision/mongla_vision/cameras/camera.py) lacks per-frame trigger/session/generation, physical exposure uncertainty and calibration identity. V4L2 already inspects buffer clock/event flags; preserve that work. The existing [TriggerPairer](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_vision/mongla_vision/trigger_stamps.py) has only test callers and cannot establish physical exposure by itself.\n\n## Proposed implementation\n\nAdd `front_left`, `front_right`, `downward` as distinct physical identities; retain a documented `forward` compatibility role for the chosen semantic stream. Extend the composed capture owner, runtime profiles, deck parameters, udev mapping, launch, diagnostics and record/replay surfaces together. Keep downward capture/flow active when semantic detection is paused. Extend per-frame metadata with device sequence, boot/session, configuration generation, exposure midpoint/uncertainty, raw driver clock/event and arrival time. Integrate the jointly defined Srot trigger contract; do not open a second serial connection.\n\nA bounded pair gate must distinguish directly verified and inferred association. Wrong camera, boot, generation, sequence, duplicate, reorder, stale/future time or excessive skew rejects the pair. Equal device counters and nearest arrival times alone are insufficient. Capture configuration is allowed disarmed and does not imply arm.\n\n## Acceptance\n\n- Cold boot/replug tests preserve all three identities and reject swapped/duplicate identities.\n- Actual module/SKU, lens, color mode, stream formats and trigger electrical timing are inventoried; another AR0234 module's specifications are not copied.\n- Both front frames carry immutable matching acquisition evidence; a one-period delay or independent dropped buffer cannot silently form the next pair.\n- Exposure/rate/restart changes flush queues and require a new generation.\n- Free-running down images retain their independent timestamp semantics and valid gyro alignment.\n- A full-workload recorded trace proves the runtime pair gate is consumed by stereo, with explicit rejection/drop counters and no viewer/recording backlog in control.\n\nThis extends provenance proposal #504 and firmware contracts #501\u2013#503; it does not reopen those general proposals. Coordinate with the separate Srot trigger implementation issue.\n\n### Historical deduplication\n\n#147 added an earlier free-running global-shutter profile; #161 delivered the deliberately unwired trigger helper; #165 documented an earlier OV9281 stereo hardware ask. This issue implements the newly confirmed DECXIN/monochrome three-camera topology and its production consumer path. Preserve #273/#441 calibration-to-physical-unit checks; #402 already notes the old naming documentation mismatch.\n",
+    "related_existing_issues": [
+      147,
+      161,
+      165,
+      273,
+      402,
+      441,
+      501,
+      502,
+      503,
+      504
+    ],
+    "status": "deduplicated_candidate_ready_for_parent_publication",
+    "dedup_review": {
+      "older_snapshot_entries": 413,
+      "older_snapshot_range": "1-427, issues and PRs",
+      "recent_snapshot_entries": 100,
+      "recent_snapshot_range": "407-506",
+      "scope": "title scan plus relevant bodies; no claim to all historical discussion comments"
+    }
+  },
+  {
+    "key": "host_stereo_metric",
+    "repository_full_name": "fh1m/mongla_ws",
+    "title": "[SAUVC 2027][P1 Integration] Add wet-calibrated stereo target XYZ with covariance and provenance",
+    "body": "## Missing capability\n\nAt host SHA `b112893ee5ae35587038a8e892e27bb26b6c735c`, no stereo/disparity runtime pipeline exists. Existing [TargetPose](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_interfaces/msg/TargetPose.msg) is planar known-size geometry with ambiguity, and [optics.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_vision/mongla_vision/optics.py) explicitly approximates flat-port refraction without ray-origin displacement. Current camera calibration rejects water-medium fits because downstream consumers already apply refraction. Simply adding a second independent detector or a water-fit JSON will not produce valid stereo depth.\n\n## Proposal\n\nCreate a focused `mongla_stereo` package consuming validated pairs. Add immutable rig calibration (physical cameras, lens/focus/mode, baseline/extrinsics, port model, medium and generation). Choose either a physically refractive ray model or an effective underwater calibration with an independently verified working volume. Never apply both water-fit intrinsics and the current air-to-water correction.\n\nBegin with a measured CPU stereo baseline and target-specific geometry. Use inlier pixels/segmentation/keypoints appropriate to gate posts, drum rims and flares; a box center may lie in open water or on the background. Publish stable target ID, capture time, XYZ/frame, covariance, optical depth and slant range separately, method/confidence/calibration provenance, and explicit invalidity. Retain monocular size/PnP as a distinct source. FoundationStereo variants are useful offline comparisons; their GPU runtime does not establish Pi/Hailo suitability.\n\n## Acceptance\n\n- Independent wet reference targets span mission ranges, bearings and image edges; report bias, tail error, valid coverage and false-valid depth.\n- Test unmatched frames, repeated texture, bubbles, glare, partial occlusion and target openings; invalid depth remains invalid.\n- Test optical versus radial depth and all camera/body axis transforms with golden geometry; no implicit reinterpretation of `range_m`.\n- A changed port, focus, stream crop or pair baseline invalidates calibration identity.\n- Derive pair-skew and exposure limits from the full projection Jacobian over the admitted ROI/motion envelope; measure them.\n- Every mission metric range is traceable to the accepted pair and calibration, with bounded age and uncertainty.\n\nDependencies: three-camera capture contract, final measured housing/baseline and camera extrinsics. Existing #446/#492 address old radial/optical range defects; this issue adds a new measurement path rather than reopening them. Primary references: [OpenCV SGBM](https://docs.opencv.org/4.x/d2/d85/classcv_1_1StereoSGBM.html), [flat refractive geometry](https://www.merl.com/publications/TR2012-047).\n\nPrior #165 documented a proposed second OV9281 and board issue #80; no host stereo implementation shipped with it. The owned DECXIN pair now makes that previously deferred consumer concrete. #24/#42 lens/rectification work remains a foundation, not a new defect claim.\n",
+    "related_existing_issues": [
+      24,
+      42,
+      165,
+      446,
+      492,
+      504
+    ],
+    "status": "deduplicated_candidate_ready_for_parent_publication",
+    "dedup_review": {
+      "older_snapshot_entries": 413,
+      "older_snapshot_range": "1-427, issues and PRs",
+      "recent_snapshot_entries": 100,
+      "recent_snapshot_range": "407-506",
+      "scope": "title scan plus relevant bodies; no claim to all historical discussion comments"
+    }
+  },
+  {
+    "key": "host_mono_handoff",
+    "repository_full_name": "fh1m/mongla_ws",
+    "title": "[SAUVC 2027][P1 Mission] Replace downward color-only drum selection with verified front-to-down identity handoff",
+    "body": "## Current incompatibility\n\nThe final downward camera is monochrome. [sauvc_target_acquisition.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_planner/mongla_planner/missions/sauvc_target_acquisition.py), particularly the camera/model/class setup around lines 65\u201375, selects `downward`, loads `sauvc_sim` there and asks for `SAUVC_DRUM_CLASS`; [competition_config.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_planner/mongla_planner/missions/competition_config.py) sets that class to `drum_blue`. Shape may remain visible, but a monochrome channel cannot reliably establish arbitrary blue-versus-red identity.\n\n## Required behavior\n\nConfirm actual front-module color support. Classify and triangulate a front target, then retain a semantic track with physical target ID, observation time, source/class confidence and 3D covariance. Associate downward monochrome rim/shape observations using measured SE(3), predicted position/motion and exclusivity. Reacquire color or refuse release if target identity becomes ambiguous. Keep the payload offset, descent/drift estimate and firing freshness/authority gates.\n\nNo visual pinger label may stand in for acoustic evidence; the existing mission's refusal of the synthetic pinger cue should be retained. If no front camera supplies reliable color, mark the colored task unsupported instead of declaring monochrome intensity a color measurement.\n\n## Acceptance\n\n- Two similar rims with different colors: down-only imagery never independently grants color authority.\n- During the handoff, crossing targets, occlusion, model reload, camera restart, estimator reset and excessive uncertainty all invalidate or explicitly re-establish identity.\n- A stale/zero-authority track cannot release a payload; recovered fixes for #436/#496 remain prerequisites.\n- Calibrated dry replay plus repeated wet drops show the release footprint within the intended rim after offset and drift margins.\n- Mission logs contain physical target identity, final semantic evidence, accepted geometry and release outcome, not only a successful detector call.\n\nThis is a new final-hardware compatibility defect, separate from the earlier generic fire-gate fixes.",
+    "related_existing_issues": [
+      436,
+      496,
+      504
+    ],
+    "status": "deduplicated_candidate_ready_for_parent_publication",
+    "dedup_review": {
+      "older_snapshot_entries": 413,
+      "older_snapshot_range": "1-427, issues and PRs",
+      "recent_snapshot_entries": 100,
+      "recent_snapshot_range": "407-506",
+      "scope": "title scan plus relevant bodies; no claim to all historical discussion comments"
+    }
+  },
+  {
+    "key": "host_gate_precondition",
+    "repository_full_name": "fh1m/mongla_ws",
+    "title": "[SAUVC 2027][P1 Mission] Gate later tasks on navigation evidence and preserve crossing outcome tiers",
+    "body": "## Independent top-level defect\n\n[sauvc_full.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_planner/mongla_planner/missions/sauvc_full.py) records an unconfirmed result in `_navigation()` but `run()` proceeds into `_target_acquisition()` regardless. Its [existing recorder test](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_planner/test/test_sauvc_full.py) explicitly expects acquisition after abandoned navigation. The current [official 2027 rulebook](https://sauvc.org/rulebook/) makes Navigation a prerequisite.\n\nThere is a second evidence-loss boundary: `motion_vision/move.py` already returns `ESTIMATED_CROSSING` versus `COMMIT_UNVERIFIED`, and the DSL preserves these outcomes. `sauvc_navigation.navigate()` returns only `bool(passed)`, after which the full mission calls a true estimate `confirmed`. Do not discard the useful evidence tiers introduced by #121.\n\n## Reproduction\n\nThe accompanying `reproduce_mission_gate.py` loads the actual mission function bodies with disarmed recorder dependencies and no ROS/hardware. On main, both navigation-returned-false and `TaskAbandoned` cases call target acquisition while logging navigation unsuccessful. Cleanup ends in disarm in both cases. This is a software sequencing reproduction, not a physical trial.\n\n## Required change\n\nReturn a typed navigation outcome and make later scoring states depend on the chosen documented completion evidence. Unconfirmed navigation enters bounded reacquisition/recovery, then the defined abort/surface path when its budget expires. Retain cancellation/kill precedence and deadlines. Update the existing test that currently asserts the undesired continuation.\n\nWhole-hull geometric gate evidence is already tracked by #79; extend that work using the final hull/stereo geometry rather than reopening it here. Preserve its #121 behavior preventing a second blind leg after a commit. A future verified crossing event must identify its gate plane, trailing-hull envelope, localization generation and uncertainty.\n\n## Acceptance\n\n- `navigate()` returns unconfirmed, times out or raises `TaskAbandoned`: no drum/flare task is admitted.\n- `ESTIMATED_CROSSING`, `COMMIT_UNVERIFIED` and later verified passage retain distinct names through the planner and scorecard.\n- Estimated evidence is never relabeled observed/confirmed by boolean conversion.\n- A valid prerequisite enables later tasks exactly once; late replies or an earlier run's gate event cannot unlock the new attempt.\n- Recovery is bounded, and the finally surface/disarm path remains exercised.\n- Physical gate proof is accepted only against #79's independent wet evidence and the final hull envelope.\n\nRelated #79/#121 own crossing logic; #493 owns stale localization. This issue is the missing full-mission prerequisite and evidence-preservation boundary.\n",
+    "related_existing_issues": [
+      79,
+      121,
+      493
+    ],
+    "status": "deduplicated_candidate_ready_for_parent_publication",
+    "dedup_review": {
+      "older_snapshot_entries": 413,
+      "older_snapshot_range": "1-427, issues and PRs",
+      "recent_snapshot_entries": 100,
+      "recent_snapshot_range": "407-506",
+      "scope": "title scan plus relevant bodies; no claim to all historical discussion comments"
+    }
+  },
+  {
+    "key": "host_optical_frames_flow",
+    "repository_full_name": "fh1m/mongla_ws",
+    "title": "[SAUVC 2027][P1 Geometry] Add measured optical SE(3) frames and validate downward flow under final roll motion",
+    "body": "## Current limitation\n\n[frames.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_localization/mongla_localization/frames.py) explicitly leaves optical frames for later and publishes body-aligned camera frames; [frames.yaml](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_localization/mongla_localization/frames.yaml) has null sensor offsets. [flow_math.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_vision/mongla_vision/flow/flow_math.py) uses a level-hull height approximation, while the existing [flow_frame.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_vision/mongla_vision/flow/flow_frame.py) combines measured gyro, scale sources and adaptive LK baselines. Added roll thrusters and a new monochrome lens/port expand the attitude/timing envelope that must be validated.\n\n## Proposal\n\nMeasure full transforms for front_left/front_right/down optical frames, body FRD, ROS FLU, IMU, pressure sensor and payload. Declare transform directions and camera-origin velocity semantics. For camera velocity, transform to body origin using the gyro/lever arm and propagate full Jacobians, including shared uncertainty. Validate pressure-plus-floor altitude, surveyed floor regions, camera/baro separation and tilted floor geometry. Reject missing/invalid scale rather than treating pressure depth as generic altitude.\n\nRetain existing flow checks and adaptive baseline. Extend to projective/plane geometry where required, or explicitly restrict the admitted roll/pitch envelope. A 210 fps camera does not imply 210 independent velocity estimates.\n\n## Acceptance\n\n- Golden point/velocity/covariance tests cover all axes and transform direction; pure rotation about body origin yields no fictitious body translation within measured error.\n- Bench/wet tests cover yaw, pitch and roll, known translations, multiple heights and image regions.\n- Drum edges, unknown floor slopes, glare, blank texture and gyro/time discontinuity produce refusal or inflated uncertainty, not zero velocity.\n- Mode/lens/port changes invalidate the relevant calibration and flow timing.\n- Physical measurements populate the deck; no CAD-free null is silently replaced with zero.\n\nRelated #446/#457/#458/#459/#461/#462 address prior range/frame/flow defects; preserve those fixes. This issue covers final-rig optical SE(3) and the newly required motion envelope.\n\nHistorical #19/#27 already introduced frame and lever-arm work, #23 covariance, #34 event timestamps, #35 floor scale, #80 calibration validity, and #268 measured/null geometry handling. Existing lever-arm logic is present and passed pure tests in this review. This final-rig issue adds three optical SE(3) mounts, physical measurements and roll/tilt validity; it does not claim those earlier mechanisms are absent.\n",
+    "related_existing_issues": [
+      19,
+      23,
+      27,
+      34,
+      35,
+      80,
+      268,
+      446,
+      457,
+      458,
+      459,
+      461,
+      462,
+      482,
+      504
+    ],
+    "status": "deduplicated_candidate_ready_for_parent_publication",
+    "dedup_review": {
+      "older_snapshot_entries": 413,
+      "older_snapshot_range": "1-427, issues and PRs",
+      "recent_snapshot_entries": 100,
+      "recent_snapshot_range": "407-506",
+      "scope": "title scan plus relevant bodies; no claim to all historical discussion comments"
+    }
+  },
+  {
+    "key": "host_estimator_stereo",
+    "repository_full_name": "fh1m/mongla_ws",
+    "title": "[SAUVC 2027][P2 Localization] Fuse stereo aiding at acquisition time with explicit shared-sensor correlations",
+    "body": "## Integration gap\n\nThe host already has an estimator, not just dead-reckoning stubs: [localization_node.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_localization/mongla_localization/localization_node.py) subscribes to IMU, flow, pressure/state, prop fixes and heading. Retrodiction exists but defaults off. [localization_inputs.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_localization/mongla_localization/localization_inputs.py) uses board inertial and attitude information. Adding stereo/OpenVINS output as an independent pose while it uses the same IMU would understate uncertainty unless the dependency is handled.\n\n## Proposed design\n\nSelect one localization owner. Add independent stereo visual constraints or explicitly design an alternative VIO ownership/fusion path. Define input measurement times, uncertainty, reset counters, input sensor provenance and cross-correlations. Replay delayed measurements only with complete deterministic history handling and bounded age. Distinguish local metric motion, global pool position, heading and floor scale as separately observed capabilities.\n\nMap/landmark corrections require robust association and consistent frame changes. Board consumers should use host odometry for control aiding without echoing the same estimate back as a falsely independent measurement. Standard wire frames/version negotiation are coordinated in the firmware issue.\n\n## Acceptance\n\n- Replay identical physical data with network delay/reordering gives equivalent state within the numerical budget; data outside the allowed lag is rejected.\n- Board reboot, capture-generation change, estimator reset and outlier landmark association invalidate the right state without a hidden coordinate jump.\n- Shared-IMU or shared-image inputs are not fused twice as independent evidence; covariance/innovation checks are recorded.\n- Texture/scale loss grows uncertainty and causes the appropriate motion action to degrade/recover.\n- Compare with an independent trajectory reference over complete dives; report drift, tail error, false-good periods and resource cost.\n\nDepends on the stereo contract and final frame calibration. #493 and #502 cover freshness foundations; this is the missing stereo-aiding integration. [OpenVINS calibration](https://docs.openvins.com/gs-calibration.html) is a primary reference, not proof that its output can be fused unchanged.\n\nHistorical #31 owns delayed-flow replay, #36 shared attitude/gyro correlation and #39 landmark anchoring; #418 covers a late-event history defect. Preserve those fixes. The new scope is admitting the now-owned stereo source and proving its cross-sensor correlation/reset contract.\n",
+    "related_existing_issues": [
+      31,
+      36,
+      39,
+      418,
+      493,
+      502,
+      504
+    ],
+    "status": "deduplicated_candidate_ready_for_parent_publication",
+    "dedup_review": {
+      "older_snapshot_entries": 413,
+      "older_snapshot_range": "1-427, issues and PRs",
+      "recent_snapshot_entries": 100,
+      "recent_snapshot_range": "407-506",
+      "scope": "title scan plus relevant bodies; no claim to all historical discussion comments"
+    }
+  },
+  {
+    "key": "host_metric_verbs",
+    "repository_full_name": "fh1m/mongla_ws",
+    "title": "[SAUVC 2027][P2 Control] Expose measured-distance and metric-target actions with queryable consumed evidence",
+    "body": "## Why another semantic layer is needed\n\nExisting host verbs include `locate`, `go_to`, `calc_distance`, `vision_align` and `vision_move`. Most translational `move_*` arguments remain durations, while visual motion uses image offsets/fill. The final stereo rig should support metric task goals, but renaming seconds or fill percentages as metres would silently change the current API. Existing board vision uplinks are opt-in and current firmware does not yet consume them; publishing a topic alone is not closed-loop capability.\n\n## Proposed integration\n\nExtend the existing manager/planner/control APIs with typed relative measured displacement, metric target approach, bounded position hold, verified gate crossing, camera readiness/configuration and front-to-down target handoff. Reuse existing verbs where their semantics fit; create distinct actions when units or completion conditions differ. Define initial and target frames, observation/estimator requirements, tolerances, deadlines, speed limits and terminal outcomes. Keep one manager as serial/control owner.\n\nFor every admitted action expose operation/session ID, selected physical target and observation generation, last sample consumed by the controller, age/uncertainty, saturation and terminal result. Use measured stopping limits to choose speed; visibility recovery is bounded. Typed hardware capability states make acoustic selection and physical ball recovery unavailable until their hardware/evidence exists.\n\n## Acceptance\n\n- Units/frames are explicit at client, interface, controller and packet boundaries; old timed calls retain their meaning.\n- A command ACK cannot complete a metric action; success requires achieved state within tolerance/covariance bounds.\n- Loss of target, scale, estimator validity, timing mapping or firmware capability yields a specific terminal/degraded state.\n- Cancellation, kill, SURFACE and delayed replies retain their precedence across operation generations.\n- A recorded end-to-end trace shows the intended observation was consumed and physical progress achieved, with worst-case braking clearance measured on the final hull.\n\nDepends on #503 typed operations, #501/#502 generation/freshness, capture/stereo and the shared firmware contract. This does not duplicate the board-wire implementation; it makes those capabilities usable and testable from ROS missions.\n\nHistorical #81 already owns the timestamped visual-servo architecture and #41 action-family decomposition; #85 points to board PR #23 for measured-distance primitives. Link the new host actions to those owners. This final-rig implementation work makes stereo measurements and their evidence usable from ROS missions; it does not create a competing board controller or refile its wire contract.\n",
+    "related_existing_issues": [
+      41,
+      81,
+      85,
+      501,
+      502,
+      503,
+      504
+    ],
+    "status": "deduplicated_candidate_ready_for_parent_publication",
+    "dedup_review": {
+      "older_snapshot_entries": 413,
+      "older_snapshot_range": "1-427, issues and PRs",
+      "recent_snapshot_entries": 100,
+      "recent_snapshot_range": "407-506",
+      "scope": "title scan plus relevant bodies; no claim to all historical discussion comments"
+    }
+  },
+  {
+    "key": "host_complete_benchmark",
+    "repository_full_name": "fh1m/mongla_ws",
+    "title": "[SAUVC 2027][P2 Validation] Add final-rig dataset and whole-pipeline latency/perception release gates",
+    "body": "## Missing evidence\n\nCurrent source comments and older studies contain useful Pi/Hailo measurements, but none proves the final two triggered front cameras plus free-running down camera, stereo, flow, estimation, recording and control fit together. Maximum sensor FPS is neither inference FPS nor an exposure-to-thrust deadline. [vision_pi.launch.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_vision/launch/vision_pi.launch.py) and [hailo_device.py](https://github.com/fh1m/mongla_ws/blob/b112893ee5ae35587038a8e892e27bb26b6c735c/src/mongla_vision/mongla_vision/detection/hailo_device.py) already coordinate the old workload; retain that ownership instead of creating competing Hailo/serial processes.\n\n## Deliverable\n\nAdd a reproducible capture/replay and stress manifest containing all three physical identities, calibration/capture/model generations, modes, trigger/clock state and host/board/ESC revisions. Record raw pair provenance and failed runs. Split train/validation/test by dive and scene, not adjacent frames. Benchmark task precision, false-authorized control, stereo metric error and valid coverage, flow/trajectory drift, deadline misses and thermal/USB/serial/Hailo utilization together.\n\nChoose a modest initial operating mode from measured performance and raise it only when acceptance budgets hold. Compare CPU SGBM and existing feature/detector paths with learned offline alternatives on the same data. NVIDIA CUDA/TensorRT paper runtimes do not transfer to Hailo-8. Quantization/compiler/toolchain/model terms and exact artifact hashes belong in the release manifest.\n\n## Acceptance\n\n- A full three-stream load test includes inference, flow, localizer, board telemetry, logging and a viewer; bounded queues prevent backlog entering control.\n- Report p50/p95/p99 and observed maximum acquisition-to-command age with drop/rejection coverage, not average detector FPS alone.\n- Trigger stop, single camera disconnect, USB saturation, clock reset and model reload exercise explicit degraded states.\n- Held-out wet trials include glare/bubbles/repetitive texture/occlusion and ambiguous target handoff; false-confidence rate is reported.\n- Release readiness links each mission capability to measured evidence from the exact installed generation; no synthetic benchmark grants wet readiness.\n\nThis builds on #504 provenance and prior Hailo/cache fixes. The companion research/design docs define proposed metrics and acceptance gates; they do not claim benchmark results.\n\nThe existing research PR #209 and settlement #222 are retained. #188 already rejected the tested STARK/LiftFeat/monocular-scale candidates, and #161 validated a synthetic trigger helper. Reuse those evidence records and do not rerun a settled experiment without a changed falsifiable hypothesis. The new deliverable is a whole-workload release gate on the actual final three-camera rig and wet stereo/handoff data.\n",
+    "related_existing_issues": [
+      161,
+      188,
+      209,
+      222,
+      452,
+      468,
+      471,
+      482,
+      504
+    ],
+    "status": "deduplicated_candidate_ready_for_parent_publication",
+    "dedup_review": {
+      "older_snapshot_entries": 413,
+      "older_snapshot_range": "1-427, issues and PRs",
+      "recent_snapshot_entries": 100,
+      "recent_snapshot_range": "407-506",
+      "scope": "title scan plus relevant bodies; no claim to all historical discussion comments"
+    }
+  }
+]

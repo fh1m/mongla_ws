@@ -1,0 +1,13 @@
+........................................................................ [ 43%]
+..................sss........................ss...................s..... [ 86%]
+.........ssssssss......                                                  [100%]
+=========================== short test summary info ============================
+SKIPPED [1] src/mongla_control/test/test_flare_order.py:87: fw flare_order.h not checked out (PR not merged / other branch)
+SKIPPED [1] src/mongla_control/test/test_flare_order.py:94: fw flare_order.h not checked out (PR not merged / other branch)
+SKIPPED [1] src/mongla_control/test/test_flare_order.py:101: fw flare_order.h not checked out (PR not merged / other branch)
+SKIPPED [1] src/mongla_control/test/test_srot_protocol_drift.py:534: Bondor repo not checked out beside this workspace
+SKIPPED [1] src/mongla_control/test/test_srot_protocol_drift.py:577: Bondor repo not checked out beside this workspace
+SKIPPED [1] src/mongla_control/test/test_srot_yaw_gate.py:135: control bench not built
+SKIPPED [2] src/mongla_control/test/test_pass_through_crossing.py:125: could not import 'mongla_planner': No module named 'rclpy'
+SKIPPED [6] src/mongla_control/test/test_pass_through_crossing.py:146: could not import 'mongla_planner': No module named 'rclpy'
+153 passed, 14 skipped in 6.46s

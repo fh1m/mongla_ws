@@ -1,0 +1,3781 @@
+diff --git a/src/mongla_localization/mongla_localization/course_survey.py b/src/mongla_localization/mongla_localization/course_survey.py
+index 55c7c11..bf2b9fe 100644
+--- a/src/mongla_localization/mongla_localization/course_survey.py
++++ b/src/mongla_localization/mongla_localization/course_survey.py
+@@ -7,7 +7,7 @@ numbers get in at the venue: one prop per call, written to the DECK copy
+ The loader reads the deck copy first, so no rebuild is needed.
+ 
+     course_survey --course sauvc26 --list
+-    course_survey --course sauvc26 --prop final_gate --x 16.0 --y 0.0 --bearing 0
++    course_survey --course sauvc26 --prop final_gate --x 16.0 --y 0.0 --bearing 180
+     course_survey --course sauvc26 --prop flare_red --x 9.5 --y 2.1 --depth -0.8
+     course_survey --course sauvc26 --prop final_gate --width 1.50
+     course_survey --course sauvc26 --floor 0 0 1.28 --floor 17.5 0 2.0 --shield 1.5
+@@ -141,7 +141,8 @@ def main(argv=None) -> int:
+     ap.add_argument('--y', type=float)
+     ap.add_argument('--depth', type=float, help='metres, NEGATIVE below the surface; shown on the Batighor map, '
+                     'not read by a mission')
+-    ap.add_argument('--bearing', type=float, help='compass bearing the prop face points')
++    ap.add_argument('--bearing', type=float, help='compass bearing the outward face normal '
++                    '(opposite the head-on passage heading)')
+     ap.add_argument('--detect-class', default='')
+     ap.add_argument('--width', type=float,
+                     help='metres: what the detector boxes, measured on the real prop')
+diff --git a/src/mongla_localization/mongla_localization/courses/pool.yaml b/src/mongla_localization/mongla_localization/courses/pool.yaml
+index d785aa5..4787a8d 100644
+--- a/src/mongla_localization/mongla_localization/courses/pool.yaml
++++ b/src/mongla_localization/mongla_localization/courses/pool.yaml
+@@ -36,7 +36,7 @@ pool:
+ #     detect_class: gate
+ #     x_m: 6.0
+ #     y_m: 0.0
+-#     bearing_deg: 0
++#     bearing_deg: 180    # face toward the start; head-on passage heading is 0
+ #     width_m: 1.5
+ #     measured: true
+ props: {}
+diff --git a/src/mongla_localization/mongla_localization/courses/robosub26.yaml b/src/mongla_localization/mongla_localization/courses/robosub26.yaml
+index 718755e..0dc65ab 100644
+--- a/src/mongla_localization/mongla_localization/courses/robosub26.yaml
++++ b/src/mongla_localization/mongla_localization/courses/robosub26.yaml
+@@ -53,7 +53,8 @@ props:
+     detect_class: gate
+     measured: false
+     note: "RoboSub 2026 gate. Bearing is the direction the gate FACE points,
+-           i.e. the way a vehicle passes through it. Set it and the gate
++           the outward normal seen on approach, opposite the head-on passage
++           heading. Set it and the gate
+            becomes this course's heading reference."
+ 
+   slalom:
+diff --git a/src/mongla_localization/mongla_localization/courses/sauvc26.yaml b/src/mongla_localization/mongla_localization/courses/sauvc26.yaml
+index 6577b9e..500b3b7 100644
+--- a/src/mongla_localization/mongla_localization/courses/sauvc26.yaml
++++ b/src/mongla_localization/mongla_localization/courses/sauvc26.yaml
+@@ -10,7 +10,7 @@
+ # Fill it in AT THE VENUE with the survey tool, no rebuild:
+ #
+ #     ros2 run mongla_localization course_survey --course sauvc26 \
+-#         --prop final_gate --x 16.0 --y 0.0 --bearing 0
++#         --prop final_gate --x 16.0 --y 0.0 --bearing 180
+ #
+ # which writes ~/mongla/deck/courses/sauvc26.yaml (or $MONGLA_COURSE_DIR) with
+ # measured: true. The loader reads that copy first.
+@@ -70,7 +70,8 @@ props:
+     detect_class: final_gate
+     measured: false
+     note: "1.50 m wide x 1.00 m high, ~16 m from the starting zone. bearing_deg
+-           = the direction a vehicle passes through it; set it and the gate is
++           = the outward normal of the face seen on approach (opposite the
++           head-on passage heading); set it and the gate is
+            this course's heading anchor."
+ 
+   flare_red:
+diff --git a/src/mongla_localization/mongla_localization/courses/sauvc_olympic.yaml b/src/mongla_localization/mongla_localization/courses/sauvc_olympic.yaml
+index 3af13eb..c03ee0d 100644
+--- a/src/mongla_localization/mongla_localization/courses/sauvc_olympic.yaml
++++ b/src/mongla_localization/mongla_localization/courses/sauvc_olympic.yaml
+@@ -14,7 +14,7 @@
+ # Fill it in AT THE VENUE with the survey tool, no rebuild:
+ #
+ #     ros2 run mongla_localization course_survey --course sauvc_olympic \
+-#         --prop final_gate --x 12.0 --y 0.0 --bearing 0
++#         --prop final_gate --x 12.0 --y 0.0 --bearing 180
+ #
+ # which writes ~/mongla/deck/courses/sauvc_olympic.yaml (or $MONGLA_COURSE_DIR)
+ # with measured: true. The loader reads that copy first.
+@@ -90,7 +90,8 @@ props:
+     note: "150 cm wide x 150 cm tall, on the 2 m floor, red/black port and
+            green/black starboard posts, on a line ~12 m from the starting zone.
+            Touching it is -2 and no longer fails the task. bearing_deg = the
+-           direction a vehicle passes through it; set it and the gate is this
++           outward normal of the face seen on approach, opposite the head-on
++           passage heading; set it and the gate is this
+            course's heading anchor."
+ 
+   flare_red:
+diff --git a/src/mongla_localization/mongla_localization/heading_anchor.py b/src/mongla_localization/mongla_localization/heading_anchor.py
+index 5e83d43..42ec398 100644
+--- a/src/mongla_localization/mongla_localization/heading_anchor.py
++++ b/src/mongla_localization/mongla_localization/heading_anchor.py
+@@ -167,6 +167,33 @@ def apply_offset(relative_deg: float, offset_deg: Optional[float]) -> float:
+     return _wrap360(float(relative_deg) + float(offset_deg))
+ 
+ 
++def paired_yaw(history, t: float, *, max_gap_s: float) -> Optional[float]:
++    """Interpolate raw board yaw at a capture instant, without extrapolation.
++
++    Exact samples need no interpolation. Otherwise both neighbours must be
++    finite and their interval bounded by the caller's existing freshness bar.
++    A turn through +/-180 follows the short angular arc.
++    """
++    if not math.isfinite(t):
++        return None
++    rows = sorted(dict(history).items())     # last message wins a stamp tie
++    before = None
++    for stamp, yaw in rows:
++        if stamp == t:
++            return float(yaw) if yaw is not None and math.isfinite(yaw) else None
++        if stamp > t:
++            if before is None:
++                return None
++            tb, yb = before
++            if (not 0.0 < stamp - tb <= max_gap_s
++                    or yb is None or yaw is None
++                    or not (math.isfinite(yb) and math.isfinite(yaw))):
++                return None
++            return _wrap180(yb + (t - tb) / (stamp - tb) * _wrap180(yaw - yb))
++        before = stamp, yaw
++    return None
++
++
+ # A floor feature bounds heading DRIFT. `flow_floor` measures the grid's or the
+ # lane line's angle in the image (`mongla_vision.flow.tile_grating`,
+ # `pool_lines`); the filter applies it through this.
+diff --git a/src/mongla_localization/mongla_localization/inekf.py b/src/mongla_localization/mongla_localization/inekf.py
+index 640dd32..00f9cce 100644
+--- a/src/mongla_localization/mongla_localization/inekf.py
++++ b/src/mongla_localization/mongla_localization/inekf.py
+@@ -228,6 +228,11 @@ class RIEKF:
+         self.odometry_scale_sigma = float(odometry_scale_sigma)
+         self._odo_ref_var = float(P0_position) ** 2
+         self._odo_dist = 0.0
++        # Reference state belongs to the replayed estimate. Keeping it only
++        # in callback closures makes a replay use information from its future.
++        self._anchored = False
++        self._yaw_offset_deg = 0.0
++        self._floor_ref = {}
+ 
+     # ── replay ───────────────────────────────────────────────────────────────
+     # Every attribute a predict or an update can change, named in one place
+@@ -238,7 +243,7 @@ class RIEKF:
+     # in neither list, so the next counter cannot be missed the same way.
+     REPLAY_STATE = ('X', 'P', 'accepted', 'rejected', 'reject_streak',
+                     'lockout_breaks', 'gated', '_gyro', '_odo_ref_var',
+-                    '_odo_dist')
++                    '_odo_dist', '_anchored', '_yaw_offset_deg', '_floor_ref')
+     CONFIGURATION = ('Q', 'vel_sigma_gate', 'odometry_scale_sigma')
+ 
+     def replay_state(self) -> dict:
+@@ -620,7 +625,8 @@ class RIEKF:
+                            kind='attitude')
+ 
+     # ── re-expressing the world frame ────────────────────────────────────────
+-    def rotate_world_yaw(self, delta_deg: float) -> None:
++    def rotate_world_yaw(self, delta_deg: float, *,
++                         preserve_position: bool = False) -> None:
+         """Re-express the whole estimate in a world frame yawed by `delta_deg`.
+ 
+         Not a measurement, and it must not be one. The heading anchor does
+@@ -641,17 +647,28 @@ class RIEKF:
+         Position turns about the WORLD ORIGIN, which is wherever the filter
+         started: the path flown so far is re-expressed in the new axes, not
+         moved. The origin is still not the pool's until a fix arrives.
++
++        After the first anchor, the axes already ARE the pool's. A new yaw
++        correction then changes attitude and velocity direction, not the
++        hull's pool position. For that case `preserve_position` maps the
++        right-invariant error by theta'=G theta, v'=G v and
++        dp'=dp + skew(p)(G-I)theta. This retains the corresponding cross
++        covariance instead of pretending the position error also rotated.
+         """
+         a = math.radians(float(delta_deg))
+         c, s = math.cos(a), math.sin(a)
+         G = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+         self.X.R = G @ self.X.R
+         self.X.v = G @ self.X.v
+-        self.X.p = G @ self.X.p
++        if not preserve_position:
++            self.X.p = G @ self.X.p
+         T = np.eye(self.DIM)
+         T[0:3, 0:3] = G
+         T[3:6, 3:6] = G
+-        T[6:9, 6:9] = G
++        if preserve_position:
++            T[6:9, 0:3] = skew(self.X.p) @ (G - np.eye(3))
++        else:
++            T[6:9, 6:9] = G
+         self.P = T @ self.P @ T.T
+         self.P = 0.5 * (self.P + self.P.T)
+ 
+diff --git a/src/mongla_localization/mongla_localization/localization_inputs.py b/src/mongla_localization/mongla_localization/localization_inputs.py
+index cd08065..66ae400 100644
+--- a/src/mongla_localization/mongla_localization/localization_inputs.py
++++ b/src/mongla_localization/mongla_localization/localization_inputs.py
+@@ -16,7 +16,7 @@ from geometry_msgs.msg import (PointStamped, TwistWithCovarianceStamped)
+ from sensor_msgs.msg import Imu
+ from std_msgs.msg import Float32, String
+ 
+-from mongla_interfaces.msg import FloorHeading, MonglaState
++from mongla_interfaces.msg import FloorHeading, HeadingAnchor, MonglaState
+ 
+ from mongla_localization.command_velocity import (BLOCKED)
+ from mongla_localization import frames
+@@ -116,6 +116,33 @@ def _R_from_quat(w, x, y, z):
+ 
+ 
+ class LocalizationInputsMixin:
++    # These are estimator reference state, so snapshots must restore them.
++    # The properties keep the node's existing diagnostics and callers on the
++    # same copy as the replayed measurements.
++    @property
++    def _anchored(self):
++        return self._filter._anchored
++
++    @_anchored.setter
++    def _anchored(self, value):
++        self._filter._anchored = bool(value)
++
++    @property
++    def _yaw_offset_deg(self):
++        return self._filter._yaw_offset_deg
++
++    @_yaw_offset_deg.setter
++    def _yaw_offset_deg(self, value):
++        self._filter._yaw_offset_deg = float(value)
++
++    @property
++    def _floor_ref(self):
++        return self._filter._floor_ref
++
++    @_floor_ref.setter
++    def _floor_ref(self, value):
++        self._filter._floor_ref = dict(value)
++
+     # ---- inputs ---------------------------------------------------------
+ 
+     def _apply(self, t, fn, *, span: float = 0.0, make=None) -> bool:
+@@ -223,7 +250,7 @@ class LocalizationInputsMixin:
+             # filter back to boot axes at 50 Hz while `frame_id` says `pool`.
+             # Rz on the LEFT changes yaw only: R = Rz(yaw) Ry(pitch) Rx(roll)
+             # in the board's Z-Y-X convention, so Rz(off) R keeps roll/pitch.
+-            R_meas = _Rz(self._yaw_offset_deg) @ self._board_R
++            R_raw = self._board_R.copy()
+             if not self._attitude_seeded:
+                 # The first attitude is an initialisation, not a correction.
+                 # The filter starts at identity; the board starts wherever the
+@@ -238,12 +265,14 @@ class LocalizationInputsMixin:
+                 # first measurement, not argue with it.
+                 self._attitude_seeded = True
+                 # An EVENT, so a replay from before the seed re-applies it.
+-                self._apply(t, lambda f, R=R_meas: setattr(f.X, 'R', R.copy()))
++                self._apply(t, lambda f, R=R_raw: setattr(
++                    f.X, 'R', _Rz(f._yaw_offset_deg) @ R))
+                 self.get_logger().info(
+                     f'[LOCAL] seeded attitude from the board: '
+                     f'yaw {self._filter.X.yaw_deg():+.1f} deg')
+-            self._apply(t, lambda f, R=R_meas, s=self._attitude_sigma_deg:
+-                        f.update_attitude(R, sigma_deg=s))
++            self._apply(t, lambda f, R=R_raw, s=self._attitude_sigma_deg:
++                        f.update_attitude(_Rz(f._yaw_offset_deg) @ R,
++                                          sigma_deg=s))
+             self._n['att'] += 1
+ 
+         # Stationarity evidence for the ZUPT, kept per sample: the body's own
+@@ -278,9 +307,8 @@ class LocalizationInputsMixin:
+         if self._use_yaw and not math.isnan(yaw):
+             # The same board yaw as the attitude stream, so the same offset --
+             # raw, it would drag an anchored filter back to boot axes.
+-            yaw = _wrap180(yaw + self._yaw_offset_deg)
+             ok = self._apply(t, lambda f, y=yaw, s=self._yaw_sigma_deg:
+-                             f.update_yaw(y, sigma_deg=s))
++                             f.update_yaw(_wrap180(y + f._yaw_offset_deg), sigma_deg=s))
+             self._n['yaw' if ok else 'yaw_refused'] += 1
+ 
+     def _note_seen(self, key: str, t: float) -> None:
+@@ -530,86 +558,53 @@ class LocalizationInputsMixin:
+                 f'[LOCAL] flow velocity is {self._flow_cal}: its scale is the '
+                 f'focal parameters, not a calibration')
+ 
+-    def _on_heading(self, msg: Float32) -> None:
+-        """An absolute world heading from the landmark anchor.
+-
+-        This is what makes `frame_id` true. The board's yaw is excellent and
+-        is not a pool bearing: it is relative to boot, or to magnetic north
+-        through a reference that may not have locked (`MAGACC` 0.0, `YAW_REF`
+-        0.0, `COMP_SEEN` 0.0 on this hull, measured). Until an anchor arrives
+-        the estimate is in the board's frame and the output says `odom`; after
+-        it, the frame really is the course's and the output says `pool`.
+-
+-        Publishing `pool` before that point would not be a labelling nicety:
+-        flow integrates into position through the SAME rotation, so every
+-        dead-reckoned metre would walk off along an offset nobody measured.
+-
+-        An offset, not an update -- the defect this replaced. This used to be
+-        one `update_yaw` against a filter the board pins at 0.5 deg, 50 times a
+-        second. Any anchor more than ~5 deg from boot yaw was chi-square
+-        REJECTED; one that got in was pulled back to boot axes by the next
+-        attitude samples. And `_anchored` flipped either way, so `/mongla/odom`
+-        said `pool` while every number in it was still boot-relative.
+-
+-        So the anchor is turned into what it actually is -- the angle between
+-        the board's axes and the pool's -- and kept: offset = anchor - the
+-        board's CURRENT raw yaw, every later board attitude is rotated by it
+-        (`_on_imu`), and the filter's state is rotated by the CHANGE in offset
+-        as an EVENT, so a retrodicted replay re-applies it at the same place in
+-        the sequence, exactly as the seed is. A later anchor replaces the
+-        offset and rotates by the difference.
+-
+-        The pairing is by arrival. The message carries the hull's absolute
+-        heading at the moment the mission computed it, and it is paired here
+-        with the newest board sample. Mid-turn, the latency between the two is
+-        heading error. Carrying the mission's own `offset_deg` would remove
+-        that; this keeps the wire as it is.
++    def _on_heading(self, msg: HeadingAnchor) -> None:
++        """Apply a fresh, capture-paired board-to-pool heading correction.
++
++        The sender carries both headings from the SAME observation. Pairing an
++        old absolute angle with the latest board yaw creates a new, wrong zero
++        after a turn. The topic is volatile; a late joiner must ask for a new
++        anchor. There is no board epoch on this interface, so a reboot still
++        requires a new anchor rather than reusing a saved correction.
+         """
+-        heading = float(msg.data)
+-        if not math.isfinite(heading):
+-            return
+-        age = time.monotonic() - getattr(self, '_board_R_at', -math.inf)
+-        if self._board_R is not None and age > BOARD_ATTITUDE_MAX_AGE_S:
+-            # The same reason as below: the hull has turned since that sample.
++        heading = float(msg.absolute_yaw_deg)
++        board_yaw = float(msg.board_yaw_deg)
++        t = _opt_stamp(msg)
++        now = self.get_clock().now().nanoseconds * 1e-9
++        if (t is None or not math.isfinite(t)
++                or not 0.0 <= now - t <= BOARD_ATTITUDE_MAX_AGE_S
++                or not all(map(math.isfinite, (heading, board_yaw)))
++                or msg.header.frame_id != 'pool'):
+             self.get_logger().warning(
+-                f'[LOCAL] heading anchor {heading:+.1f} deg REFUSED: the last '
+-                f'board attitude is {age:.1f} s old. The output stays as it was.')
++                '[LOCAL] heading anchor REFUSED: needs finite, capture-paired '
++                'headings in pool with a fresh, non-future stamp.')
+             return
+-        if self._board_R is None:
+-            # Refused, not held. An absolute heading means nothing without
+-            # the board yaw it was paired with, and a latched anchor delivered
+-            # to a node that has not yet heard the board may be minutes old --
+-            # the hull has turned since. A wrong heading zero is worse than
+-            # none, because nothing downstream can tell it is lost.
++        age = time.monotonic() - getattr(self, '_board_R_at', -math.inf)
++        if self._board_R is None or age > BOARD_ATTITUDE_MAX_AGE_S:
+             self.get_logger().warning(
+-                f'[LOCAL] heading anchor {heading:+.1f} deg REFUSED: no board '
+-                f'attitude yet to pair it with. The output stays in `odom_ned`.')
++                '[LOCAL] heading anchor REFUSED: no fresh board attitude.')
+             return
+-        board_yaw = math.degrees(math.atan2(self._board_R[1, 0],
+-                                            self._board_R[0, 0]))
+         offset = _wrap180(heading - board_yaw)
+-        delta = _wrap180(offset - self._yaw_offset_deg)
+-        if not self._apply(None, lambda f, d=delta: f.rotate_world_yaw(d)):
++        was_anchored = self._anchored
++
++        def anchor(f, off=offset):
++            delta = _wrap180(off - f._yaw_offset_deg)
++            f.rotate_world_yaw(delta, preserve_position=f._anchored)
++            f._yaw_offset_deg = off
++            f._anchored = True
++            f._floor_ref.clear()
++
++        if not self._apply(t, anchor):
+             return
+-        self._yaw_offset_deg = offset
+         self._n['yaw'] += 1
+-        # A new anchor is a new truth: each floor feature re-reads its constant
+-        # residual against it (`_bound_yaw`).
+-        self._floor_ref = {}
+-        if not self._anchored:
+-            self._anchored = True
+-            # Connect `pool` to the hull, once. The same claim the odometry
+-            # header has always made at this moment: pool AXES. The origin is
+-            # still where the filter started until a position fix moves it
+-            # (see `RIEKF.rotate_world_yaw`), so this is not a pool position.
++        if not was_anchored:
+             st = getattr(self, '_tf_static', None)
+             if st is not None:
+                 st.sendTransform(frames.to_msg(frames.anchored_edge(),
+                                                self.get_clock().now().to_msg()))
+             self.get_logger().info(
+-                f'[LOCAL] heading anchored at {heading:+.1f} deg (board '
+-                f'{board_yaw:+.1f}, offset {offset:+.1f}): the output frame is '
+-                f'the POOL from here on.')
++                f'[LOCAL] heading anchored at {heading:+.1f} deg (paired board '
++                f'{board_yaw:+.1f}, offset {offset:+.1f}): output axes are pool.')
+ 
+     def _on_floor_grid(self, msg: FloorHeading) -> None:
+         """The floor's tile grid: a DRIFT BOUND on yaw, not a heading source.
+@@ -660,39 +655,42 @@ class LocalizationInputsMixin:
+         """
+         if not self._anchored:
+             return
+-        refs = self.__dict__.setdefault('_floor_ref', {})
++        if not math.isfinite(angle_deg):
++            self._n[f'{key}_refused'] += 1
++            return
+         refused, referenced = [], []
+ 
+         def bound(f, a=angle_deg, s=self._grid_sigma_deg):
++            # Reference creation is an estimator event, including on replay.
++            # Snapshot restoration removes any reference established later.
++            if not f._anchored:
++                refused.append(True)
++                return None
++            refs = f._floor_ref
+             if key not in refs:
+                 refs[key] = _wrap_period(f.X.yaw_deg() - a, period_deg)
+                 referenced.append(True)
+-                return True                      # referenced, nothing to correct
++                return True                      # reference, never an update
+             snapped = snap_to_grid(f.X.yaw_deg(), a + refs[key],
+                                    max_correction_deg=self._grid_max_corr_deg,
+                                    period_deg=period_deg)
+             if snapped is None:
+                 refused.append(True)
+                 return None
+-            return f.update_yaw(snapped, sigma_deg=s)
++            before = f.X.yaw_deg()
++            ok = f.update_yaw(snapped, sigma_deg=s)
++            if ok:
++                # Subsequent board events read this offset at THEIR time,
++                # including when they are replayed after a late floor sample.
++                moved = _wrap180(f.X.yaw_deg() - before)
++                f._yaw_offset_deg = _wrap180(f._yaw_offset_deg + moved)
++            return ok
+ 
+-        before = self._filter.X.yaw_deg()
+         if not self._apply(t, bound) or refused:
+-            # Older than the replay horizon, or a disagreement too large to be
+-            # drift: the wrong grid line, never applied.
+             self._n[f'{key}_refused'] += 1
+             return
+         if referenced:
+             return                               # a reference is not a correction
+-        # What the floor moved goes into the offset, or it is undone. The
+-        # next board attitude, 20 ms later, would pull yaw straight back to
+-        # board + offset: a drift bound that bounds nothing. Folding the
+-        # accepted correction (the filter's own gain, so a 1 deg floor against
+-        # a 0.2 deg board moves a few percent a sample) into the offset makes
+-        # the board agree with it from then on. `moved` is measured on the
+-        # yaw of NOW, after the replay, which is what the offset is added to.
+-        moved = _wrap180(self._filter.X.yaw_deg() - before)
+-        self._yaw_offset_deg = _wrap180(self._yaw_offset_deg + moved)
+         self._n[key] += 1
+ 
+     def _on_fix(self, msg: PointStamped) -> None:
+diff --git a/src/mongla_localization/mongla_localization/localization_node.py b/src/mongla_localization/mongla_localization/localization_node.py
+index 6bf6800..2adc333 100644
+--- a/src/mongla_localization/mongla_localization/localization_node.py
++++ b/src/mongla_localization/mongla_localization/localization_node.py
+@@ -51,9 +51,10 @@ from geometry_msgs.msg import (PointStamped, TwistWithCovarianceStamped,
+                                Vector3Stamped)
+ from nav_msgs.msg import Odometry
+ from sensor_msgs.msg import Imu
+-from std_msgs.msg import Float32, String
++from std_msgs.msg import String
+ 
+-from mongla_interfaces.msg import FloorHeading, LocalizationState, MonglaState
++from mongla_interfaces.msg import (FloorHeading, HeadingAnchor,
++                                   LocalizationState, MonglaState)
+ 
+ from mongla_localization.command_velocity import (CommandVelocityModel,
+                                                   MotionCheck)
+@@ -183,15 +184,17 @@ class LocalizationNode(LocalizationInputsMixin, LocalizationPublishMixin, Node):
+         # one whose absence is worth noticing in the diagnostic line.
+         self.create_subscription(
+             PointStamped, '/mongla/localization/fix', self._on_fix, 10)
+-        # The anchored world heading, latched by `anchor_on()`. Until one
++        # A fresh capture-paired heading correction from `anchor_on()`. Until one
+         # arrives the filter's attitude is the BOARD's, which is boot-relative
+         # or magnetic -- a perfectly good attitude in a frame that is not the
+         # pool's. Receiving this is what makes the output frame honest.
+         latched = QoSProfile(depth=1,
+                              reliability=QoSReliabilityPolicy.RELIABLE,
+                              durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
+-        self.create_subscription(Float32, '/mongla/localization/heading',
+-                                 self._on_heading, latched)
++        self.create_subscription(
++            HeadingAnchor, '/mongla/localization/heading', self._on_heading,
++            QoSProfile(depth=1, reliability=QoSReliabilityPolicy.RELIABLE,
++                       durability=QoSDurabilityPolicy.VOLATILE))
+         self.create_subscription(String, f'/mongla/vision/{cam}/flow_calibration',
+                                  self._on_flow_calibration, latched)
+         self.create_subscription(Vector3Stamped, '/mongla/demand',
+diff --git a/src/mongla_localization/mongla_localization/pose_cluster.py b/src/mongla_localization/mongla_localization/pose_cluster.py
+index cd8e4fb..a3b8c6d 100644
+--- a/src/mongla_localization/mongla_localization/pose_cluster.py
++++ b/src/mongla_localization/mongla_localization/pose_cluster.py
+@@ -125,6 +125,10 @@ class Fused:
+     # When two hypotheses both fit, BOTH, camera-relative now -- so the
+     # disagreement reaches the wire instead of being resolved by a vote.
+     candidates: tuple = ()
++    # Populated by the stamped ROS adapter when this answer becomes a heading
++    # anchor. Absence is explicit: current yaw cannot substitute for this pair.
++    capture_stamp: Optional[tuple] = None
++    vehicle_yaw_deg: Optional[float] = None
+ 
+ 
+ def _angdiff(a: float, b: float) -> float:
+diff --git a/src/mongla_planner/mongla_planner/dsl_heading.py b/src/mongla_planner/mongla_planner/dsl_heading.py
+index fc50404..0ac707d 100644
+--- a/src/mongla_planner/mongla_planner/dsl_heading.py
++++ b/src/mongla_planner/mongla_planner/dsl_heading.py
+@@ -233,7 +233,11 @@ class HeadingMixin:
+             from mongla_localization.heading_anchor import Anchor
+             return Anchor(False, reason=f'no fused pose on {cam} within '
+                                         f'{timeout:.0f}s')
+-        got = anchor_from(fused, self.head(), float(bearing_deg))
++        if fused.decided and (fused.capture_stamp is None
++                              or fused.vehicle_yaw_deg is None):
++            from mongla_localization.heading_anchor import Anchor
++            return Anchor(False, reason='no capture-paired board yaw for the fused pose')
++        got = anchor_from(fused, fused.vehicle_yaw_deg, float(bearing_deg))
+         if got.ok:
+             self._heading_offset = got.offset_deg
+             # Tell the filter. Until this line the anchor was a mission-local
+@@ -244,33 +248,39 @@ class HeadingMixin:
+             # `/mongla/odom` claimed a pool frame it had no way to be in, and
+             # flow would have dead-reckoned off along that unmeasured offset.
+             # Same no-caller defect as the filter itself, one layer up.
+-            self._publish_heading(got.absolute_deg)
++            self._publish_heading(got.absolute_deg, fused.vehicle_yaw_deg,
++                                  fused.capture_stamp)
+             self.log.info(
+-                f'[ANCH ] heading anchored: relative {self.head():.1f} is truly '
++                f'[ANCH ] heading anchored: paired relative {fused.vehicle_yaw_deg:.1f} is truly '
+                 f'{got.absolute_deg:.1f} (offset {got.offset_deg:+.1f}, '
+                 f'{got.support} frames, rule={got.rule})')
+         else:
+             self.log.warning(f'[ANCH ] heading NOT anchored: {got.reason}')
+         return got
+ 
+-    def _publish_heading(self, absolute_deg: float) -> None:
++    def _publish_heading(self, absolute_deg: float, board_yaw_deg: float,
++                         capture_stamp: tuple) -> None:
+         """Hand the anchored world heading to the invariant filter.
+ 
+-        Latched, because the anchor is a one-shot event and the filter may
+-        start after the mission does -- a VOLATILE publish would be heard by
+-        nobody and leave the estimator in the boot frame while every log line
+-        said it was anchored.
++        Volatile: a restarted localizer needs a new observation. The paired
++        headings preserve the correction across transport delay without
++        combining an old absolute heading with today's raw board yaw.
+         """
+         try:
+-            from std_msgs.msg import Float32
++            from mongla_interfaces.msg import HeadingAnchor
+             if getattr(self, '_heading_pub', None) is None:
+                 qos = QoSProfile(
+                     depth=1,
+                     reliability=QoSReliabilityPolicy.RELIABLE,
+-                    durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
++                    durability=QoSDurabilityPolicy.VOLATILE)
+                 self._heading_pub = self.client.node.create_publisher(
+-                    Float32, '/mongla/localization/heading', qos)
+-            self._heading_pub.publish(Float32(data=float(absolute_deg)))
++                    HeadingAnchor, '/mongla/localization/heading', qos)
++            msg = HeadingAnchor()
++            msg.header.frame_id = 'pool'
++            msg.header.stamp.sec, msg.header.stamp.nanosec = capture_stamp
++            msg.board_yaw_deg = float(board_yaw_deg)
++            msg.absolute_yaw_deg = float(absolute_deg)
++            self._heading_pub.publish(msg)
+         except Exception as exc:            # noqa: BLE001 -- best-effort
+             self.log.warning(f'[ANCH ] heading not published to the filter: {exc}')
+ 
+@@ -306,6 +316,8 @@ class HeadingMixin:
+         stack launched without `lock:=true` has no such topic to subscribe to.
+         """
+         from mongla_interfaces.msg import TargetPose
++        from mongla_localization.heading_anchor import paired_yaw
++        self._subscribe_detections(camera)   # identity and stamped board history
+ 
+         subs = getattr(self, '_fused_subs', None)
+         if subs is None:
+@@ -334,26 +346,46 @@ class HeadingMixin:
+             if entry is None:
+                 return None
+             msg, arrived = entry
++            stream = getattr(self, '_det_streams', {}).get(camera)
++            if (stream is None
++                    or stream.identity != (msg.producer_id, msg.generation)
++                    or stream.model_identity != msg.model_identity
++                    or camera not in getattr(self, '_det_models', {})):
++                return None     # a pose from a retired/reset model is no anchor
+             if target_class and getattr(msg, 'target_label', '') != target_class:
+                 return None                     # another prop's pose (#76)
+-            return msg if _time.monotonic() - arrived <= FUSED_POSE_MAX_AGE_S else None
++            stamp = msg.header.stamp
++            t = float(stamp.sec) + float(stamp.nanosec) * 1e-9
++            now = self.client.node.get_clock().now().nanoseconds * 1e-9
++            return msg if (t > 0.0
++                           and 0.0 <= now - t <= FUSED_POSE_MAX_AGE_S
++                           and _time.monotonic() - arrived <= FUSED_POSE_MAX_AGE_S) else None
+ 
+         deadline = _time.monotonic() + float(timeout)
+         while _time.monotonic() < deadline:
+             rclpy.spin_once(self.client.node, timeout_sec=0.05)
+             msg = fresh()
+             if msg is not None and msg.ok:
++                st = msg.header.stamp
++                yaw = paired_yaw(getattr(self, '_yaw_hist', ()),
++                                 float(st.sec) + float(st.nanosec) * 1e-9,
++                                 max_gap_s=FUSED_POSE_MAX_AGE_S)
++                if yaw is None:
++                    continue       # wait for the board sample after capture
+                 return Fused(decided=True, yaw_deg=float(msg.yaw_deg),
+                              range_m=float(msg.range_m),
+                              support=int(msg.n_points),
+                              spread_deg=float(msg.yaw_spread_deg),
+-                             rule=str(msg.reason))
++                             rule=str(msg.reason),
++                             capture_stamp=(int(st.sec), int(st.nanosec)),
++                             vehicle_yaw_deg=yaw)
+         # A refusal is an answer. The fuser publishes ok=False WITH the
+         # reason -- for a mirror pair, both candidate yaws (issue #55). Timing
+         # out as "no fused pose" would throw that away; hand it back instead.
+         msg = fresh()
+         if msg is not None:
+-            return Fused(decided=False, reason=str(msg.reason))
++            return Fused(decided=False, reason=('no capture-paired board yaw'
++                         if msg.ok else str(msg.reason)))
+         entry = self._fused_pose.get(camera)
+         label = getattr(entry[0], 'target_label', '') if entry is not None else ''
+         if entry is not None and target_class and label != target_class:
+diff --git a/src/mongla_planner/mongla_planner/dsl_position.py b/src/mongla_planner/mongla_planner/dsl_position.py
+index fa7c7b6..0adb1be 100644
+--- a/src/mongla_planner/mongla_planner/dsl_position.py
++++ b/src/mongla_planner/mongla_planner/dsl_position.py
+@@ -162,7 +162,18 @@ class WhereMixin:
+             # on how far it is from the centre in BOTH axes. Reading every box
+             # on row cy undid them for a point that was not there.
+             v = WhereMixin._box_row(self, prop_class, cam, K_rect[1][2])
+-            u_r = float(rect.rectify([[u, v]])[0][0])
++            name = str(getattr(prop_class, 'class_name', prop_class)).strip().lower()
++            boxes = [r for r in self._records(cam, 1.0) if r[0] == name]
++            if boxes:
++                big = max(boxes, key=lambda r: float(r[3]))
++                edges = rect.rectify([[big[1] - big[3] / 2.0, big[2]],
++                                      [big[1] + big[3] / 2.0, big[2]]])
++                # Rectify first, then take the midpoint. Refraction is
++                # nonlinear: rectifying the raw box centre bends the bearing
++                # away from the centre whose width supplies range_to().
++                u_r = 0.5 * (float(edges[0][0]) + float(edges[1][0]))
++            else:
++                u_r = float(rect.rectify([[u, v]])[0][0])
+             # Azimuth of a pinhole ray is atan(x/f) whatever its height.
+             rel = _math.degrees(_math.atan((u_r - K_rect[0][2]) / K_rect[0][0]))
+             # The heading of that frame, not of now (issue #37): mid-turn
+@@ -543,12 +554,15 @@ class WhereMixin:
+ 
+     def range_to(self, prop_class: str, *, camera: str | None = None,
+                  stale_after: float = 1.0):
+-        """Metres to a visible prop of known width, or None. Also its sigma.
++        """Horizontal radial metres to a visible prop, or None, and its sigma.
+ 
+         Returns `(range_m, sigma_m)`. The pinhole relation `Z = f W / w` needs
+         nothing but the prop's real width and its box width in pixels, both of
+         which we already have -- `target_geometry` is the measured width table
+-        and the detector gives the box.
++        and the detector gives the box. For the level forward camera this
++        axial depth becomes horizontal range `r = Z * sqrt(1 + (X/Z)^2)`.
++        This assumes the visible known-width face is frontoparallel; an
++        unknown face tilt, clipped box or camera pitch needs a pose solution.
+ 
+         The sigma is derived, not chosen. Differentiating gives
+         `dZ/dw = -Z^2 / (f W)`, so range error grows with the SQUARE of range:
+@@ -566,6 +580,10 @@ class WhereMixin:
+         if not real_w > 0.0:          # NaN: no committed width
+             return None
+         cam = camera or self.camera
++        if cam != 'forward':
++            # A downward optical axis measures height, not horizontal range.
++            # No measured camera-to-pool attitude is available on this path.
++            return None
+         self._subscribe_detections(cam)
+         self._pump_detections(cam)
+         target = str(prop_class).strip().lower()
+@@ -591,9 +609,13 @@ class WhereMixin:
+         if w_px <= 0.0:
+             return None
+         z = f_px * real_w / w_px
++        import math as _math
++        u = 0.5 * (float(e[0][0]) + float(e[1][0]))
++        radial_scale = _math.hypot(1.0, (u - float(K_rect[0][2])) / f_px)
++        r = z * radial_scale
+         # One pixel of box-width noise, which is optimistic for a YOLO box and
+         # stated as such rather than padded with an invented factor.
+-        return (z, (z * z) * 1.0 / (f_px * real_w))
++        return (r, radial_scale * (z * z) * 1.0 / (f_px * real_w))
+ 
+     def floor_range(self, target: str, *, plane_below_m: float, pitch_deg: float,
+                     camera: str | None = None,
+diff --git a/src/mongla_planner/test/test_heading_anchor_dsl.py b/src/mongla_planner/test/test_heading_anchor_dsl.py
+index 94300ab..f2ceac5 100644
+--- a/src/mongla_planner/test/test_heading_anchor_dsl.py
++++ b/src/mongla_planner/test/test_heading_anchor_dsl.py
+@@ -25,7 +25,8 @@ def _fake(head=30.0, fused=None, offset=None):
+ 
+ def test_a_good_fuse_sets_the_offset():
+     fake = _fake(head=30.0, fused=Fused(True, yaw_deg=0.0, support=10,
+-                                        spread_deg=1.0, rule=RULE_VIEWPOINT))
++                                        spread_deg=1.0, rule=RULE_VIEWPOINT,
++                                        capture_stamp=(1000, 0), vehicle_yaw_deg=30.0))
+     got = MonglaMission.anchor_heading(fake, bearing_deg=0.0)
+     assert got.ok
+     assert got.absolute_deg == pytest.approx(180.0)
+diff --git a/src/mongla_vision/config/target_geometry.yaml b/src/mongla_vision/config/target_geometry.yaml
+index 3c5c62c..d43ab91 100644
+--- a/src/mongla_vision/config/target_geometry.yaml
++++ b/src/mongla_vision/config/target_geometry.yaml
+@@ -1,12 +1,8 @@
+-# Committed prop geometry — the one piece of world knowledge that makes a
+-# monocular answer METRIC.
++# Committed nominal widths for calibrated apparent-width range estimates.
++# A width alone does not establish a target's Euclidean plane or orientation.
+ #
+ # What the number means. `width_m` is the true width of WHAT THE DETECTOR
+-# BOXES, not the prop's largest dimension. `lock_node` enrols its anchor
+-# from the detection bbox (`roi=det_box` in `lock_anchor.py`, snapped in
+-# `anchor/bank.py`) and
+-# `anchor/pose.py::patch_object_points` scales that region by
+-# `m_per_px = width_m / w_px`. So for a vertical pole spanning the pool the
++# BOXES, not the prop's largest dimension. For a vertical pole spanning the pool the
+ # right number is the POLE DIAMETER, not the span between two poles — using the
+ # span would make every range wrong by a fixed factor, in the flattering
+ # direction, with nothing logging a fault.
+@@ -17,8 +13,8 @@
+ # mission switched to by the first prop's width. A measured prop goes here,
+ # or in the deck override below, under its class.
+ #
+-# What this file is. Only the per-DETECTION-CLASS widths the pose solver
+-# consumes, keyed by the class names our models actually emit -- not an arena
++# What this file is. Only per-DETECTION-CLASS widths, keyed by the class names
++# our models actually emit -- not an arena
+ # description. The one copy of each class's number; nothing else in the stack
+ # states it. Two classes that are ONE prop share it by YAML alias (`torpedo`,
+ # `shaw_fish`); two props that only share a handbook size (the 12 in symbols)
+@@ -28,10 +24,14 @@
+ # in the deck override or the venue's course file (below), which wins over
+ # these nominals: that is what the SAUVC tolerance (+/- 5 %) allows for.
+ # There is no `measured:` key.
++# Snapshot anchors remain tracking-only: even a tape-measured width cannot
++# undo perspective in an arbitrary enrollment image. Metric PnP needs measured
++# per-feature plane coordinates or a measured landmark-to-reference mapping
++# with provenance. No current reference asset supplies that evidence.
+ #
+ # Our pool is not the venue, so these are defaults, not hardcodings.
+ # We practise against props we built, and ours are not the handbook's sizes. A
+-# range is `m_per_px = width_m / w_px`, so a home-cut gate 40 % narrower than
++# width-based range scales with `width_m`, so a home-cut gate 40 % narrower than
+ # the venue's makes every range 40 % wrong -- in whichever direction, silently.
+ # Override per class, WITHOUT editing this file and WITHOUT a colcon build:
+ #
+diff --git a/src/mongla_vision/config/tool_geometry.yaml b/src/mongla_vision/config/tool_geometry.yaml
+index c09b5d4..09bd9e2 100644
+--- a/src/mongla_vision/config/tool_geometry.yaml
++++ b/src/mongla_vision/config/tool_geometry.yaml
+@@ -32,9 +32,9 @@
+ #
+ #     u = cx + fx * x / Z      v = cy + fy * y / Z
+ #
+-# where Z is the range to the target. THE CORRECTION IS RANGE-DEPENDENT: it is
++# where Z is camera-frame optical depth (not Euclidean/slant range). THE CORRECTION IS RANGE-DEPENDENT: it is
+ # a large pixel shift up close and a small one far away. Z comes from
+-# `lock_node`'s `target_pose` (metric since the flat-port refraction fix). With
++# `target_pose.optical_depth_m` (metric since the flat-port refraction fix). With
+ # no pose there is no range, the correction cannot be computed, and the stack
+ # aims the camera as it always did -- but says so, loudly, because that is
+ # exactly the shot that will miss.
+diff --git a/src/mongla_vision/launch/vision_pi.launch.py b/src/mongla_vision/launch/vision_pi.launch.py
+index c2cbccb..24fc680 100644
+--- a/src/mongla_vision/launch/vision_pi.launch.py
++++ b/src/mongla_vision/launch/vision_pi.launch.py
+@@ -442,7 +442,7 @@ def generate_launch_description():
+                 #                       against 32.9 ms on the CPU), safe only
+                 #                       because the lock shares this process's
+                 #                       VDevice
+-                #   medium        -- the lock rectifies its OBJECT points
++                #   medium        -- the shared calibrated pixel model
+                 # The ladder's bar (act_conf) and place
+                 # recognition are NOT plumbed: they are node parameters, set on
+                 # the deck under `nodes:` (mongla_lock_forward / _downward), so
+diff --git a/src/mongla_vision/mongla_vision/anchor/pose.py b/src/mongla_vision/mongla_vision/anchor/pose.py
+index a42b488..7f5040d 100644
+--- a/src/mongla_vision/mongla_vision/anchor/pose.py
++++ b/src/mongla_vision/mongla_vision/anchor/pose.py
+@@ -107,7 +107,7 @@ class TargetPose:
+     yaw_deg: float = float('nan')     # + = target's normal points RIGHT of us
+     pitch_deg: float = float('nan')   # + = normal points DOWN
+     roll_deg: float = float('nan')    # in-plane
+-    range_m: float = float('nan')
++    range_m: float = float('nan')    # Euclidean distance, ||tvec||
+     reproj_px: float = float('nan')
+     ambiguity: float = float('nan')   # best/second reproj error; 1.0 = hopeless
+     # How far apart the two flip branches are. THE number a firing gate reads:
+@@ -124,6 +124,9 @@ class TargetPose:
+     # (issue #55). NaN when the solver returned one branch only.
+     alt_yaw_deg: float = float('nan')
+     bearing_deg: float = float('nan')
++    # Pinhole scale/aim uses Z, which is not the slant distance above.
++    # A normal's tilt (`off_axis_deg`) cannot reconstruct this component.
++    optical_depth_m: float = float('nan')
+ 
+     @property
+     def off_axis_deg(self) -> float:
+@@ -153,15 +156,16 @@ class TargetPose:
+ 
+ 
+ def patch_object_points(ref_pts, centre_px, width_px: float, width_m: float):
+-    """A snapped reference patch's points as object-plane metres, or None.
++    """Scale an explicitly Euclidean 2-D grid into plane metres, or None.
+ 
+-    The patch adapter: `ref_pts` are reference pixels, `centre_px` the centre
+-    of the reference REGION in the SAME pixel frame (rectified when they are),
+-    `width_px` its width and `width_m` its true width -- the one piece of world
+-    knowledge that makes the answer metric. The patch is planar by
+-    construction (one snapped view), so z = 0, and the origin is the region's
+-    centre. Any other evidence source that knows where its points are ON THE
+-    TARGET calls `solve_pnp` with its own object points instead.
++    This helper does not calibrate a photograph. Perspective in a snapped
++    reference is not removed by scaling its width; using such coordinates as
++    a target plane invents the enrollment orientation. Runtime anchors must
++    not use this adapter. It remains useful for constructed frontal grids in
++    solver tests; measured feature coordinates go directly to `solve_pnp`.
++
++    `centre_px`, `ref_pts` and `width_px` must describe the same Euclidean
++    grid. The origin is the region's centre and the grid has z = 0.
+ 
+     The origin is the region's centre in frame pixels, not half its width:
+     the anchor keeps FULL-FRAME keypoints, so `w / 2` put the origin at the
+@@ -343,7 +347,8 @@ def solve_pnp(obj_pts, img_pts, K, *, dist=None,
+     return TargetPose(ok=True, yaw_deg=yaw, pitch_deg=pitch, roll_deg=roll,
+                       range_m=rng, reproj_px=float(best_rms), ambiguity=ratio,
+                       yaw_spread_deg=yaw_spread, pitch_spread_deg=pitch_spread,
+-                      n_points=len(obj), alt_yaw_deg=alt, bearing_deg=bearing)
++                      n_points=len(obj), alt_yaw_deg=alt, bearing_deg=bearing,
++                      optical_depth_m=float(t[2]))
+ 
+ 
+ def _angles(rvec):
+diff --git a/src/mongla_vision/mongla_vision/calibration/guide_capture.py b/src/mongla_vision/mongla_vision/calibration/guide_capture.py
+index 09a2fd2..d475730 100644
+--- a/src/mongla_vision/mongla_vision/calibration/guide_capture.py
++++ b/src/mongla_vision/mongla_vision/calibration/guide_capture.py
+@@ -265,8 +265,13 @@ def detect_loop(st, det_w):
+         sharp = None
+         if okc and okt:
+             try:
+-                sharp = float(cv2.estimateChessboardSharpness(
+-                    gray, (st.cols, st.rows), c)[0])
++                stats, _ = cv2.estimateChessboardSharpness(
++                    gray, (st.cols, st.rows), c)
++                # OpenCV returns a Scalar: mean sharpness, min/max brightness,
++                # and a spare component. Only its first component is blur.
++                sharp = float(stats[0])
++                if not np.isfinite(sharp) or sharp < 0.0:
++                    sharp = None
+             except Exception:
+                 sharp = None
+         # Unmeasured is not sharp: a view the gate could not read is not
+diff --git a/src/mongla_vision/mongla_vision/camera_node.py b/src/mongla_vision/mongla_vision/camera_node.py
+index 637057c..7384a6e 100644
+--- a/src/mongla_vision/mongla_vision/camera_node.py
++++ b/src/mongla_vision/mongla_vision/camera_node.py
+@@ -663,6 +663,9 @@ class CameraNode(Node):
+                 pass
+             return True
+         self._cam = fresh
++        self._info = fresh.info()
++        self._calib = self._load_calibration()
++        self._aspect_warned = False
+         self.get_logger().warning(
+             f'[CAM  ] {self._cam_name} reopened ({kind}); frames resume')
+         return True
+@@ -800,18 +803,13 @@ class CameraNode(Node):
+     def _calibration_pairing(self, cal):
+         """('match'|'different'|'unverified'|'unknown', connected USB id)."""
+         from mongla_vision.calibration.binding import device_usb_id, pairing
+-        source = str(self.get_parameter('source').value or '').strip()
+-        if source in ('video_file', 'ros_topic'):
++        # The factory already resolved profile/path/index precedence. Pair
++        # against what it opened, not a second interpretation of the request.
++        info = self._cam.info()
++        source = info.get('source_kind', getattr(self._cam, 'source_kind', ''))
++        dev = info.get('device')
++        if source in ('video_file', 'ros_topic') or dev is None or dev == '':
+             return 'unknown', ('', '')
+-        dev = str(self.get_parameter('device_path').value or '').strip()
+-        if not dev:
+-            profile = str(self.get_parameter('profile').value or '').strip()
+-            try:
+-                dev = str((get_profile(profile) if profile else {}).get('device_path') or '')
+-            except Exception:
+-                dev = ''
+-        if not dev:
+-            dev = str(self.get_parameter('device').value)
+         ident = device_usb_id(dev)
+         return pairing(cal, ident), ident
+ 
+diff --git a/src/mongla_vision/mongla_vision/detection/messages.py b/src/mongla_vision/mongla_vision/detection/messages.py
+index bb329b0..59cb7ac 100644
+--- a/src/mongla_vision/mongla_vision/detection/messages.py
++++ b/src/mongla_vision/mongla_vision/detection/messages.py
+@@ -84,10 +84,26 @@ def detections_to_array(detections: Iterable[Detection], header) -> Detection2DA
+     return arr
+ 
+ 
++def detections_to_frame(detections, header, *, producer_id: str,
++                        generation: int, model_identity: str, observed=True):
++    """Runtime envelope: empty observations carry the same provenance as boxes."""
++    from mongla_interfaces.msg import DetectionFrame
++    msg = DetectionFrame()
++    msg.header = header
++    msg.producer_id = producer_id
++    msg.generation = int(generation)
++    msg.model_identity = model_identity
++    msg.observed = bool(observed)
++    msg.detections = detections_to_array(detections, header).detections
++    return msg
++
++
+ def array_to_detections(array: Detection2DArray) -> list:
+     """Inverse of detections_to_array.
+ 
+-    Converts a Detection2DArray back to a list of Detection objects.
++    Converts either a DetectionFrame or legacy Detection2DArray payload to
++    Detection objects. Runtime stream authority is checked by StreamGate;
++    this shared payload conversion does not invent metadata for old records.
+     Used by tracker_node to receive raw detections from detector_node.
+ 
+     Returns List[Detection] in pixel space. bbox.size_x/y are width/height
+diff --git a/src/mongla_vision/mongla_vision/detection/recorded.py b/src/mongla_vision/mongla_vision/detection/recorded.py
+new file mode 100644
+index 0000000..26ed50c
+--- /dev/null
++++ b/src/mongla_vision/mongla_vision/detection/recorded.py
+@@ -0,0 +1,32 @@
++"""Decode detection bags by their recorded schema, preserving legacy evidence.
++
++Historical Detection2DArray records have no producer/generation identity. They
++remain that type; assigning them invented provenance would falsify the record.
++These studies analyse one detector generation at a time, so a new-format bag
++spanning a switch must be split rather than mixing different model populations.
++"""
++class RecordedDetections:
++    def __init__(self, reader):
++        self._types = {t.name: t.type for t in reader.get_all_topics_and_types()}
++        self._classes = {}
++        self._identities = {}
++
++    def decode(self, topic, data):
++        from rosidl_runtime_py.utilities import get_message
++        from rclpy.serialization import deserialize_message
++        typename = self._types[topic]
++        if typename not in ('vision_msgs/msg/Detection2DArray',
++                             'mongla_interfaces/msg/DetectionFrame'):
++            raise ValueError(f'{topic}: unsupported recorded detection type {typename!r}')
++        if topic not in self._classes:
++            self._classes[topic] = get_message(typename)
++        msg = deserialize_message(data, self._classes[topic])
++        if typename == 'mongla_interfaces/msg/DetectionFrame':
++            if not msg.observed:
++                return None               # reset events contain no image evidence
++            identity = (msg.producer_id, msg.generation, msg.model_identity)
++            prior = self._identities.setdefault(topic, identity)
++            if identity != prior:
++                raise ValueError(f'{topic}: recording spans detector generations; '
++                                 'analyse each generation separately')
++        return msg
+diff --git a/src/mongla_vision/mongla_vision/detection/stream.py b/src/mongla_vision/mongla_vision/detection/stream.py
+new file mode 100644
+index 0000000..2b76dd7
+--- /dev/null
++++ b/src/mongla_vision/mongla_vision/detection/stream.py
+@@ -0,0 +1,72 @@
++"""Capture-ordered model generations, shared by every detection consumer.
++
++A generation is meaningful only within one producer lifetime. The UUID keeps a
++restarted producer's counter separate, while the capture watermark prevents a
++delayed first-seen writer from replacing newer evidence. Clock resets require a
++consumer restart/recovery; they never silently turn an old frame into a new one.
++No ROS imports: the contract applies equally to empty frames and recorded data.
++"""
++from collections import deque
++from dataclasses import dataclass
++
++
++@dataclass(frozen=True)
++class StreamDecision:
++    accepted: bool
++    changed: bool = False
++    reason: str = ''
++    observed: bool = True
++
++
++class StreamGate:
++    """Reject stale generations before they can touch a consumer's caches."""
++
++    def __init__(self, *, retired_limit: int = 32):
++        self.identity = None
++        self.model_identity = ''
++        self.stamp = None
++        self._retired = deque(maxlen=max(1, int(retired_limit)))
++
++    def check(self, msg) -> StreamDecision:
++        try:
++            producer = str(msg.producer_id)
++            generation = int(msg.generation)
++            model = str(msg.model_identity)
++            sec, ns = int(msg.header.stamp.sec), int(msg.header.stamp.nanosec)
++        except (AttributeError, TypeError, ValueError, OverflowError):
++            return StreamDecision(False, reason='missing stream metadata')
++        if (not producer or not model or generation < 1
++                or sec < 0 or not 0 <= ns < 1_000_000_000
++                or (sec, ns) == (0, 0)):
++            return StreamDecision(False, reason='invalid stream metadata')
++        observed = bool(getattr(msg, 'observed', True))
++        if not observed and getattr(msg, 'detections', ()):
++            return StreamDecision(False, reason='reset contains detection evidence')
++        stamp = (sec, ns)
++        identity = (producer, generation)
++        changed = identity != self.identity
++        if self.identity is not None:
++            old_producer, old_generation = self.identity
++            if producer in self._retired:
++                return StreamDecision(False, reason='retired producer')
++            if producer == old_producer:
++                if generation < old_generation:
++                    return StreamDecision(False, reason='older generation')
++                if generation == old_generation and model != self.model_identity:
++                    return StreamDecision(False, reason='model changed without generation')
++                if stamp < self.stamp or (not changed and stamp == self.stamp):
++                    return StreamDecision(False, reason='old or duplicate capture')
++            elif stamp <= self.stamp:
++                return StreamDecision(False, reason='older producer capture')
++            else:
++                self._retired.append(old_producer)
++        self.identity, self.model_identity, self.stamp = identity, model, stamp
++        return StreamDecision(True, changed=changed, observed=observed)
++
++
++def copy_identity(source, target):
++    """Carry the producing detector's identity through a derived rung."""
++    target.producer_id = source.producer_id
++    target.generation = source.generation
++    target.model_identity = source.model_identity
++    return target
+diff --git a/src/mongla_vision/mongla_vision/detector_node.py b/src/mongla_vision/mongla_vision/detector_node.py
+index 537ea2e..aed17eb 100644
+--- a/src/mongla_vision/mongla_vision/detector_node.py
++++ b/src/mongla_vision/mongla_vision/detector_node.py
+@@ -3,7 +3,7 @@
+ 
+ Topics:
+   in    /mongla/vision/<cam>/image_raw       sensor_msgs/Image
+-  out   /mongla/vision/<cam>/detections      vision_msgs/Detection2DArray
++  out   /mongla/vision/<cam>/detections      mongla_interfaces/DetectionFrame
+   out   /mongla/vision/<cam>/image_debug     sensor_msgs/Image  (rate-limited overlay)
+   out   /mongla/vision/<cam>/classes_filter  std_msgs/String    (comma-sep active class list)
+ 
+@@ -78,7 +78,7 @@ from mongla_vision import qos
+ from mongla_vision.detection.detector  import largest
+ from mongla_vision.detection.factory   import make_detector
+ from mongla_vision.detection.detector  import Detector
+-from mongla_vision.detection.messages  import detections_to_array
++from mongla_vision.detection.messages  import detections_to_frame
+ from mongla_vision.detection.rangecrop  import RangeCrop
+ from .detector_params import _model_stem, _parse_models_param, _split_active
+ from .detector_frames import _DIRECT_FALLBACK_S
+@@ -107,6 +107,12 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
+         # composing owner that has another camera to keep. None: exit, as a
+         # standalone detector must.
+         self._init_failure_fn = init_failure_fn
++        self._swap_lock = threading.Lock()  # one camera's switch cannot block another
++        from uuid import uuid4
++        self._producer_id = str(uuid4())
++        self._model_epoch = 1
++        self._load_thread = None
++        load_kwargs = None
+ 
+         self._declare_parameters()
+ 
+@@ -236,15 +242,13 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
+             # mongla.use('<stem>') mission works on a plain single-model launch.
+             self._single_model_name = _model_stem(
+                 str(self.get_parameter('model_path').value))
+-            threading.Thread(
+-                target=self._load_single_model_async,
+-                kwargs=dict(
+-                    model_path=str(self.get_parameter('model_path').value),
+-                    device=device, conf=conf, iou=iou, imgsz=imgsz,
+-                    half=half, max_det=max_det, allowlist=allowlist),
+-                daemon=True).start()
++            load_kwargs = dict(
++                model_path=str(self.get_parameter('model_path').value),
++                device=device, conf=conf, iou=iou, imgsz=imgsz,
++                half=half, max_det=max_det, allowlist=allowlist)
+ 
+-        from vision_msgs.msg import Detection2DArray, VisionInfo
++        from vision_msgs.msg import VisionInfo
++        from mongla_interfaces.msg import DetectionFrame
+         from std_msgs.msg import String
+         self._crop = (RangeCrop() if bool(self.get_parameter('range_crop').value)
+                       else None)
+@@ -266,12 +270,12 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
+             self._fallback_timer = self.create_timer(
+                 _DIRECT_FALLBACK_S, self._check_direct_feed)
+         self._pub_det      = self.create_publisher(
+-            Detection2DArray, f'{ns_out}/detections', qos.DETECTIONS)
++            DetectionFrame, f'{ns_out}/detections', qos.DETECTIONS)
+         # Every box down to the association floor: `detections` plus the ones
+         # under the acting bar, for the tracker and the lock ladder only. The
+         # same boxes as `detections` while `assoc_conf` is off.
+         self._pub_cand     = self.create_publisher(
+-            Detection2DArray, f'{ns_out}/candidates', qos.DETECTIONS)
++            DetectionFrame, f'{ns_out}/candidates', qos.DETECTIONS)
+         # OUTLINES, on the same stamp as the detections beside them. Built for
+         # every detection, box or mask alike -- see TargetContours.msg for why
+         # the two are one message. Optional: a workspace without
+@@ -316,7 +320,6 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
+             VisionInfo, f'{ns_out}/vision_info', qos.LATCHED)
+         self._pub_model_classes = self.create_publisher(
+             String, f'{ns_out}/model_classes', qos.LATCHED)
+-        self._model_epoch = 0
+         self._publish_dbg = bool(self.get_parameter('publish_debug_image').value)
+         if self._publish_dbg:
+             self._pub_dbg = self.create_publisher(
+@@ -400,6 +403,13 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
+         # until the first switch.
+         self._publish_vision_info()
+         self._publish_model_classes()
++        # Start only after publishers, epoch and stop state exist. A fast
++        # constructor used to race its own completion announcements.
++        if load_kwargs is not None:
++            self._load_thread = threading.Thread(
++                target=self._load_single_model_async, kwargs=load_kwargs,
++                daemon=True)
++            self._load_thread.start()
+ 
+     def _on_infer_failure(self, exc) -> None:
+         """A node that cannot do its job must stop claiming to be up.
+@@ -463,7 +473,10 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
+             self.get_logger().error('[DET  ] cannot rebuild: no build kwargs '
+                                     '(registry mode) -- will exit instead')
+             return
+-        old, self._det = self._det, None
++        with self._swap_lock:
++            self._model_epoch += 1
++            self._publish_generation_reset()
++            old, self._det = self._det, None
+         # Closed, not just dropped: the worker that called this still holds
+         # a reference, so `del` freed nothing and the device stayed open
+         # while its replacement asked for it (vl_9 M2).
+@@ -567,7 +580,9 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
+             t0 = time.monotonic()
+             self._note_frame_age(header)
+             with self._swap_lock:   # the primary and its secondaries, one pair
+-                det, extras = self._det, getattr(self, '_extra', None)
++                det, extras = self._det, tuple(getattr(self, '_extra', ()) or ())
++                generation = self._model_epoch
++                identity = self._model_identity()
+             if det is None:
+                 continue  # model still loading — drop frame, keep queue drained
+             out = self._run_detector(det, frame)
+@@ -585,30 +600,41 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
+             if low and crop_state is not None and crop_state.active:
+                 low = [replace(d, xyxy=crop_state.to_full(d.xyxy)) for d in low]
+             weak = weak + low
+-            detections = self._back_to_full_frame(frame, detections, crop_state)
+-            dt = time.monotonic() - t0
+-
+-            self._frames        += 1
+-            self._infer_total_s += dt
+-            primary = largest(detections)
+-            if primary is not None:
+-                self._with_target += 1
+-                self._log_alignment(primary, frame)
+-
+-            det_msg = detections_to_array(detections, header)
+-            if not rclpy.ok():
+-                return
+-            try:
+-                self._pub_det.publish(det_msg)
+-                self._pub_cand.publish(
+-                    detections_to_array(detections + weak, header)
+-                    if weak else det_msg)
+-            except Exception:
+-                if not rclpy.ok() or self._stopping.is_set():
+-                    return  # node being destroyed; exit thread cleanly
+-                raise       # a live node: the guard logs and restarts (vl_9 H1)
+-            self._publish_contours(frame, detections, header)
+-            self._publish_debug_image(frame, detections, header, primary)
++            # Publish and model announcements share this short boundary.
++            # Inference runs outside it; a superseded result touches no crop,
++            # counters, contours, debug image or authority topic.
++            with self._swap_lock:
++                if generation != self._model_epoch or det is not self._det:
++                    continue
++                detections = self._back_to_full_frame(frame, detections, crop_state)
++                dt = time.monotonic() - t0
++
++                self._frames        += 1
++                self._infer_total_s += dt
++                primary = largest(detections)
++                if primary is not None:
++                    self._with_target += 1
++                    self._log_alignment(primary, frame)
++
++                det_msg = detections_to_frame(
++                    detections, header, producer_id=self._producer_id,
++                    generation=generation, model_identity=identity)
++                if not rclpy.ok():
++                    return
++                try:
++                    self._pub_det.publish(det_msg)
++                    self._pub_cand.publish(
++                        detections_to_frame(detections + weak, header,
++                                            producer_id=self._producer_id,
++                                            generation=generation,
++                                            model_identity=identity)
++                        if weak else det_msg)
++                except Exception:
++                    if not rclpy.ok() or self._stopping.is_set():
++                        return  # node being destroyed; exit thread cleanly
++                    raise       # a live node: the guard logs and restarts (vl_9 H1)
++                self._publish_contours(frame, detections, header, det_msg)
++                self._publish_debug_image(frame, detections, header, primary)
+ 
+     # ── the steps of one inference pass ─────────────────────────────────────
+     # Each was a span of `_infer_loop` until 2026-11-07; code and comments
+diff --git a/src/mongla_vision/mongla_vision/detector_publish.py b/src/mongla_vision/mongla_vision/detector_publish.py
+index 8649a22..1c9b39d 100644
+--- a/src/mongla_vision/mongla_vision/detector_publish.py
++++ b/src/mongla_vision/mongla_vision/detector_publish.py
+@@ -15,8 +15,35 @@ ALIGN_LOG_THROTTLE_S = 0.5
+ class DetectorPublishMixin:
+     """Methods of `DetectorNode`; see `detector_node.py` for the node."""
+ 
++    def _model_identity(self) -> str:
++        """The same model names on runtime frames and diagnostic VisionInfo."""
++        live_single = (self._single_model_name
++                       if getattr(self, '_det', None) is not None else None)
++        names = [str(self._active_name or live_single or '')]
++        names += list(getattr(self, '_extra_names', []) or [])
++        return ','.join(n for n in names if n)
++
++    def _publish_generation_reset(self) -> None:
++        """Invalidate old authority even when the new model never infers.
++
++        This is a reset event, explicitly NOT an empty image observation.
++        Call under _swap_lock so old inference cannot follow it on the wire.
++        """
++        if not hasattr(self, '_pub_det') or not self._model_identity():
++            return
++        from std_msgs.msg import Header
++        from .detection.messages import detections_to_frame
++        h = Header()
++        h.stamp = self.get_clock().now().to_msg()
++        msg = detections_to_frame([], h, producer_id=self._producer_id,
++                                  generation=self._model_epoch,
++                                  model_identity=self._model_identity(),
++                                  observed=False)
++        self._pub_det.publish(msg)
++        self._pub_cand.publish(msg)
++
+     def _publish_vision_info(self) -> None:
+-        """Say which model is live, and bump the epoch so a switch is visible.
++        """Diagnostic model identity; runtime authority lives on each frame.
+ 
+         `database_location` is the model STEM, which is this stack's model
+         identity everywhere else (`set_model`, `ClassRef`, the `.yaml`
+@@ -33,12 +60,7 @@ class DetectorPublishMixin:
+         # the same comma form `active_model` accepts.
+         # The single-model stem is announced only once the model has loaded.
+         # Before that, or after a failed load, the latched message says ''.
+-        live_single = (self._single_model_name
+-                       if getattr(self, '_det', None) is not None else None)
+-        names = [str(self._active_name or live_single or '')]
+-        names += list(getattr(self, '_extra_names', []) or [])
+-        m.database_location = ','.join(n for n in names if n)
+-        self._model_epoch += 1
++        m.database_location = self._model_identity()
+         m.database_version = int(self._model_epoch)
+         self._pub_vinfo.publish(m)
+ 
+@@ -75,7 +97,7 @@ class DetectorPublishMixin:
+         msg.data = classes_str
+         self._pub_classes.publish(msg)
+ 
+-    def _publish_contours(self, frame, detections, header) -> None:
++    def _publish_contours(self, frame, detections, header, source=None) -> None:
+         if self._pub_contours is not None and detections:
+             # Built from the SAME list on the SAME header, so a consumer
+             # can pair them by stamp and index without a second lookup.
+@@ -83,9 +105,13 @@ class DetectorPublishMixin:
+                 from mongla_vision.detection.messages import (
+                     detections_to_contours)
+                 h, w = frame.shape[:2]
+-                self._pub_contours.publish(detections_to_contours(
++                out = detections_to_contours(
+                     detections, header, camera=self._cam_name,
+-                    width=w, height=h))
++                    width=w, height=h)
++                if source is not None:
++                    from .detection.stream import copy_identity
++                    copy_identity(source, out)
++                self._pub_contours.publish(out)
+             except Exception as exc:                    # noqa: BLE001
+                 # An outline is evidence, not control. Losing it must never
+                 # cost the detection that is steering the vehicle.
+diff --git a/src/mongla_vision/mongla_vision/detector_setup.py b/src/mongla_vision/mongla_vision/detector_setup.py
+index 691657b..475745c 100644
+--- a/src/mongla_vision/mongla_vision/detector_setup.py
++++ b/src/mongla_vision/mongla_vision/detector_setup.py
+@@ -243,14 +243,19 @@ class DetectorSetupMixin:
+         if pending is not allowlist:
+             det.update_allowlist(pending)
+         self._apply_assoc_conf(det)
+-        self._det = det  # atomic publish under CPython GIL — _infer_loop sees it next tick
+-        self._publish_model_classes()   # now the names are known
+-        self._publish_vision_info()     # and the model is live, so say so
+-        # Re-apply a per-model conf override that was set before the model landed
+-        # (startup or an early live set_conf): _apply_model_conf ran against a None
+-        # detector then, so replay it now the single model exists.
+-        if getattr(self, '_pending_model_conf', ''):
+-            self._apply_model_conf(self._pending_model_conf)
++        with self._swap_lock:
++            stopping = getattr(self, '_stopping', None)
++            if stopping is not None and stopping.is_set():
++                if hasattr(det, 'close'):
++                    det.close()
++                return
++            self._det = det
++            self._model_epoch += 1
++            if getattr(self, '_pending_model_conf', ''):
++                self._apply_model_conf(self._pending_model_conf)
++            self._publish_model_classes()
++            self._publish_vision_info()
++            self._publish_generation_reset()
+         self.get_logger().info("[DET  ] model ready — inference active")
+ 
+     def _apply_model_conf(self, value: str) -> None:
+@@ -445,10 +450,14 @@ class DetectorSetupMixin:
+                     None if not classes_str
+                     else [c.strip() for c in classes_str.split(',') if c.strip()]
+                 )
+-                self._pending_allowlist = new_allow  # persists for async load
+-                if self._det is not None:
+-                    self._det.update_allowlist(new_allow)
+-                self._publish_classes(classes_str)
++                with self._swap_lock:
++                    self._pending_allowlist = new_allow  # persists for async load
++                    if self._det is not None:
++                        self._det.update_allowlist(new_allow)
++                    self._model_epoch += 1
++                    self._publish_classes(classes_str)
++                    self._publish_vision_info()
++                    self._publish_generation_reset()
+                 self.get_logger().info(
+                     f"[DET  ] classes → {new_allow or '*all*'}")
+ 
+@@ -466,13 +475,20 @@ class DetectorSetupMixin:
+                     self._det = self._registry[key]
+                     self._active_name = key
+                     self._set_extra(extra_names)
++                    self._model_epoch += 1
+                 # The class filter belongs to "the" model: a live `classes`
+                 # set must survive the switch, as conf and max_det do, or
+                 # the classes the operator excluded come back (vl_10 F12).
+-                if self._det is not None:
+-                    self._det.update_allowlist(self._pending_allowlist)
+-                self._publish_vision_info()
+-                self._publish_model_classes()
++                    if self._det is not None:
++                        self._det.update_allowlist(self._pending_allowlist)
++                    # A crop learned on the old target must not narrow the
++                    # first look for the replacement.
++                    if getattr(self, '_crop', None) is not None:
++                        from .detection.rangecrop import RangeCrop
++                        self._crop = RangeCrop()
++                    self._publish_vision_info()
++                    self._publish_model_classes()
++                    self._publish_generation_reset()
+                 self.get_logger().info(
+                     f"[DET  ] active_model → {key!r}"
+                     + (f" (via stem {name!r})" if key != name else "")
+diff --git a/src/mongla_vision/mongla_vision/flow/flow_checks.py b/src/mongla_vision/mongla_vision/flow/flow_checks.py
+index 9b39a9c..a53b3b5 100644
+--- a/src/mongla_vision/mongla_vision/flow/flow_checks.py
++++ b/src/mongla_vision/mongla_vision/flow/flow_checks.py
+@@ -6,7 +6,9 @@ import math
+ import time
+ import numpy as np
+ from std_msgs.msg import UInt8
+-from mongla_vision.flow.flow_math import interp_rate, solve_planar_motion
++from mongla_vision.flow.flow_math import (
++    flow_dispersion, interp_rate, robust_flow, solve_planar_motion,
++)
+ from mongla_vision.flow.flow_features import (
+     CAUSTIC_NCC_MIN,
+     patch_ncc_median,
+@@ -85,28 +87,34 @@ class FlowChecksMixin:
+         # outright -- but the fallback is counted and logged, because a sensor
+         # that silently degrades to its weaker estimator is one that reports
+         # phantom translation under rotation without ever saying so.
++        h_, w_ = gray.shape[:2]
++        a_pts, n_pts = self._anchor_pts, nxt
++        if self._intr is not None and self._undistort:
++            # Remove the lens BEFORE fitting. Distortion scales a
++            # displacement by a factor that depends on RADIUS, and a
++            # 640x360 frame is 1.8x wider than tall -- so the horizontal
++            # axis samples a radial range the vertical one never reaches.
++            # Measured shift at the frame edge: 3.37 px in x, 1.62 px in y.
++            a_pts = self._intr.undistort_points(self._anchor_pts)
++            n_pts = self._intr.undistort_points(nxt)
++        cx_ = self._intr.cx if self._intr is not None else w_ / 2.0
++        cy_ = self._intr.cy if self._intr is not None else h_ / 2.0
++        if self._refract is not None:
++            # Rectify AFTER undistortion and BEFORE the fit. Order is
++            # forced: undistort removes the LENS (an air-side property),
++            # rectify removes the PORT (a water-side one), and the port
++            # sees rays the lens has already been accounted for. The
++            # principal point is a fixed point of the rectification, so
++            # cx_/cy_ carry through unchanged.
++            a_pts = self._refract.rectify(a_pts)
++            n_pts = self._refract.rectify(n_pts)
++        # Every metric path uses the focal lengths of these coordinates,
++        # including fewer than eight tracks, a refused fit, and fit disabled.
++        # A raw-pixel median paired with a rectified focal scale is biased.
++        flow = robust_flow(a_pts, n_pts, status)
++        disp = flow_dispersion(a_pts, n_pts, status)
++        self._last_yaw_img = self._last_scale_rate = float('nan')
+         if self._use_planar:
+-            h_, w_ = gray.shape[:2]
+-            a_pts, n_pts = self._anchor_pts, nxt
+-            if self._intr is not None and self._undistort:
+-                # Remove the lens BEFORE fitting. Distortion scales a
+-                # displacement by a factor that depends on RADIUS, and a
+-                # 640x360 frame is 1.8x wider than tall -- so the horizontal
+-                # axis samples a radial range the vertical one never reaches.
+-                # Measured shift at the frame edge: 3.37 px in x, 1.62 px in y.
+-                a_pts = self._intr.undistort_points(self._anchor_pts)
+-                n_pts = self._intr.undistort_points(nxt)
+-            cx_ = self._intr.cx if self._intr is not None else w_ / 2.0
+-            cy_ = self._intr.cy if self._intr is not None else h_ / 2.0
+-            if self._refract is not None:
+-                # Rectify AFTER undistortion and BEFORE the fit. Order is
+-                # forced: undistort removes the LENS (an air-side property),
+-                # rectify removes the PORT (a water-side one), and the port
+-                # sees rays the lens has already been accounted for. The
+-                # principal point is a fixed point of the rectification, so
+-                # cx_/cy_ carry through unchanged.
+-                a_pts = self._refract.rectify(a_pts)
+-                n_pts = self._refract.rectify(n_pts)
+             pm = solve_planar_motion(a_pts, n_pts, status, dt,
+                                      cx=cx_, cy=cy_,
+                                      ransac_px=self._ransac_px)
+@@ -259,6 +267,8 @@ class FlowChecksMixin:
+         q = UInt8()
+         q.data = 0
+         self._pub_quality.publish(q)
++        if self._acc.active:
++            self._distance_incomplete = True
+         self._publish_distance(self._acc.distance_m)
+         self._maybe_log()
+ 
+diff --git a/src/mongla_vision/mongla_vision/flow/flow_frame.py b/src/mongla_vision/mongla_vision/flow/flow_frame.py
+index cbed4cf..9b19a7e 100644
+--- a/src/mongla_vision/mongla_vision/flow/flow_frame.py
++++ b/src/mongla_vision/mongla_vision/flow/flow_frame.py
+@@ -463,13 +463,22 @@ class FlowFrameMixin:
+         # accumulated whatever LK returned, including a covered lens.
+         if self._acc.active:
+             heading = getattr(self, '_acc_heading', False)
++            now = time.monotonic()
++            # Frames/rates use ROS wall stamps; state measurement instants
++            # are mapped to host monotonic. Compare only within that domain,
++            # both against source liveness and against the captured frame.
++            frame_at = t + (now - time.time())
++            yaw_at = getattr(self, '_yaw_t', -math.inf)
+             fresh = (self._yaw_deg is not None
+-                     and t - getattr(self, '_yaw_t', -math.inf) <= HEADING_MAX_AGE_S)
++                     and 0.0 <= now - yaw_at <= HEADING_MAX_AGE_S
++                     and abs(frame_at - yaw_at) <= HEADING_MAX_AGE_S)
+             if heading and not fresh:
+                 # A world-frame run with no current heading: this interval's
+                 # travel cannot be placed, so it is left out and counted.
+                 self._n_heading_gap = getattr(self, '_n_heading_gap', 0) + 1
++                self._distance_incomplete = True
+             else:
+                 yaw = math.radians(self._yaw_deg if heading else 0.0)
+                 self._acc.add_body_velocity(v.vx, v.vy, yaw, dt)
++                self._distance_intervals = getattr(self, '_distance_intervals', 0) + 1
+         self._publish_distance(self._acc.distance_m)
+diff --git a/src/mongla_vision/mongla_vision/flow/flow_node.py b/src/mongla_vision/mongla_vision/flow/flow_node.py
+index f4089b5..4e94111 100644
+--- a/src/mongla_vision/mongla_vision/flow/flow_node.py
++++ b/src/mongla_vision/mongla_vision/flow/flow_node.py
+@@ -256,6 +256,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
+                                               ctrl_qos)
+ 
+         self._acc = DistanceAccumulator()
++        self._distance_incomplete = False
++        self._distance_intervals = 0
+         self._rate_buf: deque = deque(maxlen=128)
+         self._yaw_rate_buf: deque = deque(maxlen=128)
+         self._depth_m = None
+diff --git a/src/mongla_vision/mongla_vision/flow/flow_publish.py b/src/mongla_vision/mongla_vision/flow/flow_publish.py
+index 198f8c9..fad13f4 100644
+--- a/src/mongla_vision/mongla_vision/flow/flow_publish.py
++++ b/src/mongla_vision/mongla_vision/flow/flow_publish.py
+@@ -103,6 +103,11 @@ class FlowPublishMixin:
+             self._pub_tracks.publish(msg)
+ 
+     def _publish_distance(self, dist: float) -> None:
++        # A skipped interval cannot be recovered from a later good sample.
++        # Keep the partial integral for diagnostics, but never advertise it
++        # as the completed start/stop displacement to the manager.
++        if getattr(self, '_distance_incomplete', False):
++            dist = math.nan
+         m = Float32()
+         m.data = float(dist)
+         self._pub_dist.publish(m)
+diff --git a/src/mongla_vision/mongla_vision/flow/flow_setup.py b/src/mongla_vision/mongla_vision/flow/flow_setup.py
+index 831d50f..9536b14 100644
+--- a/src/mongla_vision/mongla_vision/flow/flow_setup.py
++++ b/src/mongla_vision/mongla_vision/flow/flow_setup.py
+@@ -441,8 +441,8 @@ class FlowSetupMixin:
+             self._depth_hist.append((t, self._depth_m))
+         # NaN means the board has no heading now, so neither does this node:
+         # holding the last one rotated the distance by a heading nobody had.
+-        self._yaw_deg = None if np.isnan(msg.yaw_deg) else float(msg.yaw_deg)
+-        self._yaw_t = time.monotonic()
++        self._yaw_deg = float(msg.yaw_deg) if math.isfinite(msg.yaw_deg) else None
++        self._yaw_t = t  # measurement time in this host's monotonic domain
+ 
+     def _on_control(self, msg: String) -> None:
+         cmd = str(msg.data or '').strip().lower()
+@@ -459,12 +459,18 @@ class FlowSetupMixin:
+                     '[FLOW ] distance started with no heading: it is measured '
+                     'along the BODY axis, so a turn during it is not removed')
+             self._acc.start(math.radians(yaw), lateral)
++            self._distance_incomplete = False
++            self._distance_intervals = 0
+             self._reset_lk()
+             self.get_logger().info(
+                 f'[FLOW ] ACTIVE axis_yaw={yaw:.1f} '
+                 f'{"lateral" if lateral else "axial"}')
+         elif cmd == 'stop':
+             d = self._acc.stop()
++            if getattr(self, '_distance_intervals', 0) == 0:
++                self._distance_incomplete = True
++            if self._distance_incomplete:
++                d = math.nan
+             self._publish_distance(d)
+             self.get_logger().info(
+                 f'[FLOW ] STOPPED total={d:+.3f}m  '
+diff --git a/src/mongla_vision/mongla_vision/flow/flow_timing.py b/src/mongla_vision/mongla_vision/flow/flow_timing.py
+index 4dac4f6..b8e252b 100644
+--- a/src/mongla_vision/mongla_vision/flow/flow_timing.py
++++ b/src/mongla_vision/mongla_vision/flow/flow_timing.py
+@@ -122,6 +122,7 @@ class ClockMap:
+         """Refit from the lower envelope. Returns whether the fit is usable."""
+         with self._lock:
+             pairs = list(self._pairs)         # a snapshot; `add` keeps going
++            steps = self.steps
+         n = len(pairs)
+         if n < self._min_pairs:
+             return False
+@@ -162,10 +163,15 @@ class ClockMap:
+         # d = host - board. So
+         #     host = board + slope*(board - b0) + intercept
+         #          = board*(1 + slope) + (intercept - slope*b0)
+-        self._map = (1.0 + float(slope), float(intercept - slope * b[0]))
+-        self._n_fit = len(xs)
+-        self._resid_ms = float(np.median(np.abs(ys - (slope * xs + intercept)))
+-                               * 1000.0)
++        residual = float(np.median(np.abs(ys - (slope * xs + intercept))) * 1000.0)
++        with self._lock:
++            # A clock step may have invalidated the snapshot while NumPy was
++            # fitting it. Do not restore readiness using the previous epoch.
++            if self.steps != steps:
++                return False
++            self._map = (1.0 + float(slope), float(intercept - slope * b[0]))
++            self._n_fit = len(xs)
++            self._resid_ms = residual
+         return True
+ 
+     def to_host(self, board_s: float) -> float:
+diff --git a/src/mongla_vision/mongla_vision/lock_frames.py b/src/mongla_vision/mongla_vision/lock_frames.py
+index a0790b5..b821bd1 100644
+--- a/src/mongla_vision/mongla_vision/lock_frames.py
++++ b/src/mongla_vision/mongla_vision/lock_frames.py
+@@ -132,6 +132,24 @@ class LockFramesMixin:
+         return None
+ 
+     def _on_det(self, msg):
++        with self._lock:
++            decision = self._stream.check(msg)
++            if not decision.accepted:
++                return
++            if decision.changed or not decision.observed:
++                self._gen += 1
++                self._forget_target_locked()
++            self._stream_source = msg
++            generation = self._gen
++        if not decision.observed:
++            # A model reset is not an empty inference and must not seed,
++            # confirm or extend any rung. Carry the reset to control now.
++            from .detection.messages import detections_to_frame
++            self._pub.publish(detections_to_frame(
++                [], msg.header, producer_id=msg.producer_id,
++                generation=msg.generation, model_identity=msg.model_identity,
++                observed=False))
++            return
+         best = None
+         best_name = ''
+         weak = []
+@@ -191,6 +209,8 @@ class LockFramesMixin:
+                 f'age since ARRIVAL, not since capture. Check use_sim_time.')
+         held = None if best is not None else self._held_from(weak)
+         with self._lock:
++            if generation != self._gen:
++                return
+             if best is not None:
+                 # Counted per lock; `_publish` zeroes it when the lock is lost.
+                 # Under the lock, because `_publish` resets it under the lock.
+diff --git a/src/mongla_vision/mongla_vision/lock_node.py b/src/mongla_vision/mongla_vision/lock_node.py
+index bc4a41c..961b448 100644
+--- a/src/mongla_vision/mongla_vision/lock_node.py
++++ b/src/mongla_vision/mongla_vision/lock_node.py
+@@ -8,7 +8,7 @@
+                                     authority decays from the
+                                     last REAL detection
+ 
+-Publishes a `Detection2DArray` on `<ns>/lock` carrying ONE box: whatever rung
++Publishes a `DetectionFrame` on `<ns>/lock` carrying ONE box: whatever rung
+ can still stand behind an answer. The hypothesis names the rung, `score` is the
+ AUTHORITY (decayed from the last real detection; a rung's own confidence is a
+ gate, not a factor -- `lock_publish._publish`, #78) and `id` the class it
+@@ -52,7 +52,7 @@ from mongla_vision.tracking.lock_state import LockState, Rung, arbitrate, live_w
+ from .lock_setup import LockSetupMixin
+ from .lock_wiring import LockWiringMixin
+ from .lock_inputs import LockInputsMixin
+-from .lock_frames import LockFramesMixin
++from .lock_frames import LockFramesMixin, _stamp_key
+ from .lock_publish import LockPublishMixin
+ from .lock_anchor import AnchorMixin
+ 
+@@ -96,6 +96,7 @@ class _Tick(NamedTuple):
+     held_conf: float = 0.0
+     held_t: float = 0.0
+     held_header: object = None
++    source: object = None
+ 
+ 
+ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
+@@ -191,7 +192,14 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
+         with self._lock:
+             stale = f.gen != self._gen
+             if stale:
+-                self._forget_target_locked()
++                # Discard only work the stale tick could have written. A new
++                # detection may already be waiting in the intake cache; the
++                # old tick must not erase that replacement observation.
++                if self._follower is not None:
++                    self._follower.drop()
++                self._follow_seed = None
++                self._anchor_pose, self._anchor_header = None, None
++                self._anchor_label, self._anchor_inliers = '', 0
+         if stale:
+             return
+         self._arbitrate_and_publish(f, fb, fc, ab, ac, anchor_ran)
+@@ -216,6 +224,7 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
+                     self._held_header)
+             live_s = live_window(self._det_dt)
+             gen = self._gen
++            source = self._stream_source
+         now = time.monotonic()
+         # Grey only when this tick reads it. Every use below is
+         # behind one of these: a detection to reseed on, a follower to
+@@ -248,29 +257,38 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
+                      det_box=det_box, det_conf=det_conf, det_t=det_t,
+                      det_cls=det_cls, live_s=live_s, now=now, gen=gen,
+                      held_box=held[0], held_conf=held[1], held_t=held[2],
+-                     held_header=held[3])
++                     held_header=held[3], source=source)
+ 
+     def _follow_rung(self, f):
+-        """The fast rung: reseed LK on a detection, else step it. -> (box, conf)."""
+-        fb = fc = None
+-        if self._follower is not None:
+-            gray, det_box = f.gray, f.det_box
+-            if det_box is not None:
+-                # Reseed on every accepted detection: this is what keeps
+-                # the follower's drift bounded to a single gap.
+-                self._follower.reset(gray, det_box)
+-            elif (f.held_box is not None
+-                  and f.now - f.held_t <= f.live_s):
+-                # A held box re-seeds too: the detector's fresh look at the
+-                # target replaces LK's integrated one, so the follower's
+-                # drift restarts from zero inside a gap instead of growing
+-                # across it. HELD outranks FOLLOW this tick anyway.
+-                self._follower.reset(gray, f.held_box)
+-            elif self._follower.active:
+-                r = self._follower.step(gray)
+-                if r.ok:
+-                    fb, fc = r.xyxy, r.confidence
+-        return fb, fc
++        """Seed once per observed frame, then carry it on each new image.
++
++        Cached detection/HELD boxes still participate in arbitration, but are
++        not new observations on every camera tick. A seed must also use the
++        image its box describes; applying a delayed box to today's image
++        selects different features. If that image has left the short history,
++        keep an existing track rather than seeding the wrong patch.
++        """
++        if self._follower is None or f.gray is None:
++            return None, None
++        box, header, at = ((f.det_box, f.det_header, f.det_t)
++                           if f.det_box is not None else
++                           (f.held_box, f.held_header, f.held_t))
++        stamp = _stamp_key(header)
++        seed = (f.gen, stamp)
++        if (box is not None and stamp is not None
++                and seed != getattr(self, '_follow_seed', None)
++                and 0.0 <= f.now - at <= f.live_s):
++            observed = self._frame_for(header)
++            if observed is not None:
++                self._follower.reset(observed, box)
++                self._follow_seed = seed
++                if stamp == _stamp_key(f.header):
++                    return None, None       # just seeded this image
++        if self._follower.active:
++            r = self._follower.step(f.gray)
++            if r.ok:
++                return r.xyxy, r.confidence
++        return None, None
+ 
+     def _arbitrate_and_publish(self, f, fb, fc, ab, ac, anchor_ran: bool) -> None:
+         """Pick the rung, publish the lock, and the anchor's correspondences."""
+@@ -290,7 +308,7 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
+         self._publish(st, header_for(st.rung, detection=det_header,
+                                      frame=header,
+                                      anchor=self._anchor_header,
+-                                     held=f.held_header))
++                                     held=f.held_header), source=f.source)
+         # The pose rides the ANCHOR's header: it is derived from that
+         # frame's correspondences, not from whichever frame just arrived.
+         #
+@@ -316,7 +334,8 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
+                 self._pose_was_ok = ok_now
+                 self._pose_pub_t = now
+                 self._publish_correspondences(
+-                    self._anchor_pose, self._anchor_header or header)
++                    self._anchor_pose, self._anchor_header or header,
++                    source=f.source)
+ 
+     def destroy_node(self):
+         """Stop the ladder thread BEFORE the publishers go.
+diff --git a/src/mongla_vision/mongla_vision/lock_publish.py b/src/mongla_vision/mongla_vision/lock_publish.py
+index 69b3566..279e4fa 100644
+--- a/src/mongla_vision/mongla_vision/lock_publish.py
++++ b/src/mongla_vision/mongla_vision/lock_publish.py
+@@ -18,15 +18,15 @@ except ImportError:                    # message not built in this workspace
+     TargetCorrespondences = None
+ from geometry_msgs.msg import Vector3Stamped
+ from mongla_vision.detection.detector import Detection
+-from mongla_vision.detection.messages import detections_to_array
++from mongla_vision.detection.messages import detections_to_frame
++from mongla_vision.detection.stream import copy_identity
+ from mongla_vision.tracking.lock_state import Rung
+-from mongla_vision.anchor import pose as _pose
+ 
+ 
+ class LockPublishMixin:
+     """Methods of `LockNode`; see `lock_node.py` for the node."""
+ 
+-    def _publish_correspondences(self, pose, header):
++    def _publish_correspondences(self, pose, header, source=None):
+         """The anchor's inliers as EVIDENCE, for `pnp_node` to solve.
+ 
+         This node used to solve the pose here. It no longer does, and the split
+@@ -35,37 +35,24 @@ class LockPublishMixin:
+         evidence and a bad solve look identical afterwards. Correspondences on
+         a bag are re-solvable with a different gate, months later.
+ 
+-        The object side is rectified here; the image side is not. Object
+-        points are reference PIXELS scaled to metres, so they must go through
+-        the flat-port map or the object model itself is distorted -- that is
+-        this node's business, because this node owns the patch. The live pixels
+-        are sent RAW and marked `OPTICS_RAW`, because rectifying the image side
+-        is the SOLVER's business and doing it in both places is how the two
+-        would come to disagree. The message states which, so neither has to
+-        guess and nothing can apply the map twice.
++        A snapshot supplies image correspondences, not Euclidean plane
++        coordinates. Scaling its pixels by a known width does not remove the
++        reference view's perspective: a tilted enrollment would then solve
++        as a perfectly square target. Current references are tracking-only.
++
++        Keep the live inliers for diagnostics, but send no object points.
++        `pnp_node` publishes an explicit refusal for this source, revoking any
++        earlier metric pose. Qualifying a reference requires measured feature
++        coordinates or a measured landmark-to-reference homography with
++        provenance; a nominal width or a calibration flag cannot supply that.
+         """
+-        if self._pub_corr is None or pose is None or not pose.ok:
++        if (source is None or not source.observed or self._pub_corr is None
++                or pose is None or not pose.ok):
+             return
+-        if self._K is None or self._target_w_m <= 0.0:
+-            return          # `_report_geometry_problems` already said why
+-        roi = self._anchor.reference_roi or (0.0, 0.0, float(self._anchor._be.w),
+-                                             float(self._anchor._be.h))
+-        w_px = float(roi[2] - roi[0])
+-        centre = np.array([[0.5 * (roi[0] + roi[2]), 0.5 * (roi[1] + roi[3])]])
+-        ref_pts = pose.ref_pts
+-        if self._rect is not None:
+-            ref_pts = self._rect.rectify(ref_pts)
+-            centre = self._rect.rectify(centre)
+-        ref = np.asarray(ref_pts, np.float64).reshape(-1, 2)
+         live = np.asarray(pose.live_pts, np.float64).reshape(-1, 2)
+-        if len(ref) < 4 or len(ref) != len(live):
+-            return
+-        # Reference pixels -> object-plane metres, origin at the region's centre.
+-        obj = _pose.patch_object_points(ref, centre.reshape(2), w_px, self._target_w_m)
+-        if obj is None:
+-            return
+ 
+         m = TargetCorrespondences()
++        copy_identity(source, m)
+         if header is not None:
+             m.header = copy.copy(header)
+         m.camera = self._cam
+@@ -79,11 +66,11 @@ class LockPublishMixin:
+         # scaling every angle and range it recovers.
+         m.image_width = int(self._anchor._be.w)
+         m.image_height = int(self._anchor._be.h)
+-        m.object_points = obj.reshape(-1).tolist()
++        m.object_points = []
+         m.image_points = live.reshape(-1).tolist()
+         self._pub_corr.publish(m)
+ 
+-    def _publish(self, st, header):
++    def _publish(self, st, header, source=None):
+         """`header` is the frame the WINNING RUNG observed, not the newest one.
+ 
+         Each rung answers from a different instant -- the follower from this
+@@ -124,8 +111,13 @@ class LockPublishMixin:
+         # `arbitrate`), the same job a live detection's score does against
+         # `ctrl_conf`. Multiplied in, a carried detection at an underwater
+         # score of 0.3 steered at 30 % on a lock the ladder trusted fully.
+-        if header is not None:
+-            arr = detections_to_array(dets, header)
++        if source is None:
++            source = getattr(self, '_stream_source', None)
++        if header is not None and source is not None and source.observed:
++            arr = detections_to_frame(
++                dets, header, producer_id=source.producer_id,
++                generation=source.generation,
++                model_identity=source.model_identity)
+             # The class the ladder is following, beside the rung name: the
+             # consumer refuses a box whose identity is not the class it asked
+             # for (#74). The anchor answers for what it enrolled on; the
+diff --git a/src/mongla_vision/mongla_vision/lock_setup.py b/src/mongla_vision/mongla_vision/lock_setup.py
+index f520b0f..39f167e 100644
+--- a/src/mongla_vision/mongla_vision/lock_setup.py
++++ b/src/mongla_vision/mongla_vision/lock_setup.py
+@@ -378,6 +378,7 @@ class LockSetupMixin:
+         self._held_box, self._held_conf, self._held_t = None, 0.0, 0.0
+         self._held_header, self._lock_centre = None, None
+         self._confirms = 0
++        self._follow_seed = None
+         if self._follower is not None:
+             self._follower.drop()
+         self._anchor_pose, self._anchor_header, self._anchor_label = None, None, ''
+@@ -386,16 +387,16 @@ class LockSetupMixin:
+     def _retarget_width(self):
+         """Re-resolve the committed width for the class we now follow.
+ 
+-        Without this the 6-DoF pose keeps the FIRST class's width and reports a
+-        confident range for the wrong object -- worse than refusing.
++        Keep the width diagnostic associated with the current class. Snapshot
++        references remain tracking-only regardless of this nominal value.
+         """
+         try:
+             from mongla_vision.target_geometry import width_for
+         except ImportError:
+             return
+         w = width_for(self._cls) if self._cls else math.nan
+-        self._target_w_m = w if w > 0.0 else 0.0    # 0.0: no width, the pose refuses
++        self._target_w_m = w if w > 0.0 else 0.0
+         if self._target_w_m <= 0.0:
+             self.get_logger().warn(
+-                f'[LOCK ] no committed width for {self._cls!r} -- no 6-DoF '
+-                f'pose is published while this class is the target.')
++                f'[LOCK ] no committed width for {self._cls!r} -- '
++                f'width-based range is unavailable.')
+diff --git a/src/mongla_vision/mongla_vision/lock_wiring.py b/src/mongla_vision/mongla_vision/lock_wiring.py
+index 3569049..f5f37c7 100644
+--- a/src/mongla_vision/mongla_vision/lock_wiring.py
++++ b/src/mongla_vision/mongla_vision/lock_wiring.py
+@@ -11,7 +11,8 @@ from geometry_msgs.msg import PointStamped, Vector3Stamped
+ from nav_msgs.msg import Odometry
+ from sensor_msgs.msg import CameraInfo, Image, Range
+ from std_msgs.msg import String
+-from vision_msgs.msg import Detection2DArray
++from mongla_interfaces.msg import DetectionFrame
++from mongla_vision.detection.stream import StreamGate
+ try:                                   # noqa: SIM105
+     from mongla_interfaces.msg import TargetCorrespondences
+ except ImportError:                    # message not built in this workspace
+@@ -44,6 +45,8 @@ class LockWiringMixin:
+         self._zero = float(self.get_parameter('zero_authority_s').value)
+ 
+         self._lock = threading.Lock()
++        self._stream = StreamGate()
++        self._stream_source = None
+         self._gray = None
+         # A decoded BGR frame handed over by reference (`submit_frame`), not
+         # yet turned grey. Converted on the ladder's own thread, once per
+@@ -57,10 +60,9 @@ class LockWiringMixin:
+         self._stamp_warned = False
+         self._pose_was_ok = None
+         self._pose_pub_t = 0.0
+-        # 6-DoF: needs K at the BACKEND's resolution (the frame H is fitted in)
+-        # and the target's true width. Both absent by default -- no width means
+-        # no metric answer, and guessing one would make every range wrong by a
+-        # constant nobody could see.
++        # Intrinsics at the backend resolution support bearing/visibility
++        # diagnostics. Snapshot references do not supply a Euclidean target
++        # plane, even when the nominal target width is known.
+         self._K = None
+         self._K_grid = None    # (w, h) of the grid K is scaled to (`_on_info`)
+         # The width comes from the per-class table and nowhere else, so it
+@@ -83,7 +85,7 @@ class LockWiringMixin:
+             else:
+                 self.get_logger().warn(
+                     f'[LOCK ] no committed width for {self._cls!r} -- '
+-                    f'no 6-DoF pose is published while it is the target. Fix on the deck without a '
++                    f'width-based range is unavailable. Fix on the deck without a '
+                     f'rebuild: put the width in ~/mongla/deck/target_geometry.yaml '
+                     f'(or set MONGLA_TARGET_GEOMETRY).')
+ 
+@@ -114,9 +116,9 @@ class LockWiringMixin:
+         self._pub_min_dt = 0.0
+         self._last_pub_t = 0.0
+         self._last_pub_rung = None
+-        # Evidence, not a pose: `pnp_node` subscribes to this and publishes
+-        # `{ns}/target_pose`. Solving here as well would put two publishers on
+-        # one claim, which is the defect this split exists to remove.
++        # Current references publish image evidence and an explicit metric
++        # refusal. PnP needs measured object coordinates; snapshot pixel
++        # scaling is not a calibrated target plane.
+         self._pub_corr = (
+             self.create_publisher(TargetCorrespondences,
+                                   f'{ns}/correspondences', _qos.DETECTIONS)
+@@ -124,8 +126,12 @@ class LockWiringMixin:
+         if TargetCorrespondences is None:
+             self.get_logger().warn(
+                 '[LOCK ] mongla_interfaces/TargetCorrespondences not built -- '
+-                'no 6-DoF pose will be published (the ladder is unaffected). '
+-                'Rebuild mongla_interfaces to enable it.')
++                'pose refusals are unavailable (the ladder is unaffected). '
++                'Rebuild mongla_interfaces.')
++        else:
++            self.get_logger().info(
++                '[LOCK ] snapshot references are tracking-only; metric pose '
++                'requires measured Euclidean feature coordinates.')
+         # Composed: Frames by reference, no topics (`direct_feed`).
+         # Measured on the vehicle, 2026-10-03: composing this ladder into the
+         # detector's process took both detectors from 71 Hz to 21.6 Hz
+@@ -162,6 +168,7 @@ class LockWiringMixin:
+         self._det_conf = 0.0
+         self._det_cls = ''
+         self._det_t = 0.0
++        self._follow_seed = None   # (target generation, capture stamp), used once
+         # HELD (see `_on_det`): a weak box where the lock already is, and the
+         # centre of the last published lock it was judged against.
+         self._held_box, self._held_conf, self._held_t = None, 0.0, 0.0
+@@ -293,7 +300,7 @@ class LockWiringMixin:
+         # forced to.
+         self._decomp_pub = self.create_publisher(
+             Vector3Stamped, f'{ns}/anchor_decomposition', 10)
+-        self._pub = self.create_publisher(Detection2DArray, f'{ns}/lock',
++        self._pub = self.create_publisher(DetectionFrame, f'{ns}/lock',
+                                           _qos.DETECTIONS)
+         # Shared profiles, never a hand-rolled QoS: a RELIABLE/BEST_EFFORT
+         # mismatch is answered by rclpy with one WARN and then silence --
+@@ -303,7 +310,7 @@ class LockWiringMixin:
+         # association floor. The acting bar is applied HERE (`act_conf`), and
+         # the boxes under it can only HOLD a target the bar acquired. With no
+         # association floor set, the two topics carry the same boxes.
+-        self.create_subscription(Detection2DArray, f'{ns}/candidates',
++        self.create_subscription(DetectionFrame, f'{ns}/candidates',
+                                  self._on_det, _qos.DETECTIONS)
+         if not self._direct:
+             self.create_subscription(Image, f'{ns}/image_raw',
+diff --git a/src/mongla_vision/mongla_vision/optics.py b/src/mongla_vision/mongla_vision/optics.py
+index afe88ca..8f61a7b 100644
+--- a/src/mongla_vision/mongla_vision/optics.py
++++ b/src/mongla_vision/mongla_vision/optics.py
+@@ -127,9 +127,9 @@ class RefractiveRectifier:
+     __slots__ = ('fx', 'fy', 'cx', 'cy', 'n', 'f_ref', 'f_ref_y')
+ 
+     def __init__(self, fx: float, fy: float, cx: float, cy: float,
+-                 n: float = N_WATER, f_ref: Optional[float] = None):
++                 n: Optional[float] = None, f_ref: Optional[float] = None):
+         self.fx, self.fy, self.cx, self.cy = fx, fy, cx, cy
+-        self.n = float(n)
++        self.n = float(N_WATER if n is None else n)
+         # Default: the PARAXIAL water focal length, f_air * n. Chosen so the
+         # frame centre is a fixed point of the rectification -- a point at the
+         # principal point does not move, which makes the transform inspectable.
+diff --git a/src/mongla_vision/mongla_vision/pnp_node.py b/src/mongla_vision/mongla_vision/pnp_node.py
+index f5d67f8..fddf62d 100644
+--- a/src/mongla_vision/mongla_vision/pnp_node.py
++++ b/src/mongla_vision/mongla_vision/pnp_node.py
+@@ -27,15 +27,21 @@ plausible number and no warning, and both were already documented in
+   2. **Resolution.** The anchor matches in its backend's pixels, not the
+      camera's full frame, while CameraInfo describes the full frame. The
+      message states its own pixel frame and K is scaled to it.
++
++Metric solves also require measured Euclidean object coordinates. Current
++snapshot anchors carry only image evidence, so source='anchor' is explicitly
++refused; a known width does not remove the enrollment image's perspective.
+ """
+ from __future__ import annotations
+ 
++import math
+ import numpy as np
+ import rclpy
+ from rclpy.node import Node
+ from sensor_msgs.msg import CameraInfo
+ 
+ from mongla_interfaces.msg import TargetCorrespondences, TargetPose
++from mongla_vision.detection.stream import StreamGate, copy_identity
+ 
+ 
+ def _positive(v) -> float:
+@@ -85,6 +91,7 @@ class PnPNode(Node):
+         self._K_full = None
+         self._cache = {}            # (w,h) -> (rect, K_rect)
+         self._D = ()                # CameraInfo.d: the lens, removed before the port
++        self._stream = StreamGate()
+         self._pub = self.create_publisher(TargetPose, topic, 10)
+         self.create_subscription(CameraInfo, f'{ns}/camera_info',
+                                  self._on_info, 10)
+@@ -146,6 +153,7 @@ class PnPNode(Node):
+ 
+     def _refuse(self, msg, reason):
+         out = TargetPose()
++        copy_identity(msg, out)
+         out.header = msg.header
+         out.target_label = msg.target_label
+         out.ok = False
+@@ -155,7 +163,7 @@ class PnPNode(Node):
+         # target", so they are set to the values that refuse.
+         out.reproj_px = float('inf')
+         out.ambiguity = 1.0
+-        for name in ('yaw_deg', 'pitch_deg', 'roll_deg', 'range_m',
++        for name in ('yaw_deg', 'pitch_deg', 'roll_deg', 'range_m', 'optical_depth_m',
+                      'yaw_spread_deg', 'pitch_spread_deg', 'off_axis_deg',
+                      'alt_yaw_deg', 'bearing_deg'):
+             setattr(out, name, float('nan'))
+@@ -163,11 +171,18 @@ class PnPNode(Node):
+ 
+     def _on_corr(self, msg):
+         from mongla_vision.anchor.pose import solve_pnp
++        if not self._stream.check(msg).accepted:
++            return
+         if msg.camera and msg.camera != self._cam:
+             # Crossed wiring is not hypothetical here: the two cameras' udev
+             # names were bound backwards once, and nothing noticed.
+             return self._refuse(
+                 msg, f'camera {msg.camera!r} is not {self._cam!r}')
++        if getattr(msg, 'source', '') == 'anchor':
++            # Also refuse in-flight messages from an older publisher that
++            # scaled snapshot pixels into invented Euclidean coordinates.
++            return self._refuse(
++                msg, 'anchor reference has no measured Euclidean plane coordinates')
+         if self._K_full is None:
+             return self._refuse(msg, 'no camera_info')
+         if msg.optics == TargetCorrespondences.OPTICS_UNSET:
+@@ -190,6 +205,7 @@ class PnPNode(Node):
+ 
+         tp = solve_pnp(obj, img, K, max_reproj_px=self._max_reproj_px)
+         out = to_msg(tp, msg.header)
++        copy_identity(msg, out)
+         out.target_label = msg.target_label     # whose pose this is (#76)
+         self._pub.publish(out)
+ 
+@@ -225,10 +241,15 @@ def to_msg(tp, header=None) -> TargetPose:
+ 
+     m.reproj_px = worst(tp.reproj_px, float('inf'))
+     m.ambiguity = worst(tp.ambiguity, 1.0)
++    # Unknown Z must stay unknown; a fused slant range cannot supply it.
++    m.optical_depth_m = float('nan')
+     if tp.ok:
+         m.yaw_deg, m.pitch_deg, m.roll_deg = (f(tp.yaw_deg), f(tp.pitch_deg),
+                                               f(tp.roll_deg))
+         m.range_m = f(tp.range_m)
++        z = float(getattr(tp, 'optical_depth_m', float('nan')))
++        if math.isfinite(z) and z > 0.0:
++            m.optical_depth_m = z
+         m.yaw_spread_deg = f(tp.yaw_spread_deg)
+         m.pitch_spread_deg = f(tp.pitch_spread_deg)
+         m.off_axis_deg = f(tp.off_axis_deg)
+diff --git a/src/mongla_vision/mongla_vision/pose_fuse_node.py b/src/mongla_vision/mongla_vision/pose_fuse_node.py
+index 3136fb2..fb1ab3c 100644
+--- a/src/mongla_vision/mongla_vision/pose_fuse_node.py
++++ b/src/mongla_vision/mongla_vision/pose_fuse_node.py
+@@ -25,6 +25,7 @@ from mongla_localization.pose_cluster import (
+     CLUSTER_TOL_DEG, MIN_POSES, WINDOW_S, PoseCluster, PoseSample,
+ )
+ from mongla_vision.stamps import capture_monotonic
++from mongla_vision.detection.stream import StreamGate, copy_identity
+ 
+ 
+ # The fused message's float fields. The fuse computes yaw, range and the
+@@ -32,7 +33,7 @@ from mongla_vision.stamps import capture_monotonic
+ # They used to keep the message default 0.0, so Batighor plotted a fused
+ # bearing and reprojection of exactly zero, and yaw and range of zero while
+ # undecided, as if measured.
+-_FLOATS = ('yaw_deg', 'pitch_deg', 'roll_deg', 'range_m', 'yaw_spread_deg',
++_FLOATS = ('yaw_deg', 'pitch_deg', 'roll_deg', 'range_m', 'optical_depth_m', 'yaw_spread_deg',
+            'pitch_spread_deg', 'off_axis_deg', 'reproj_px', 'ambiguity',
+            'alt_yaw_deg', 'bearing_deg')
+ 
+@@ -93,6 +94,7 @@ class PoseFuseNode(Node):
+             'max_ambiguity': lambda v: setattr(c, 'max_ambiguity', float(v)),
+             'max_reproj_px': lambda v: setattr(c, 'max_reproj_px', float(v)),
+         })
++        self._stream = StreamGate()
+         self._pub = self.create_publisher(TargetPose, f'{ns}/target_pose_fused', 10)
+         self.create_subscription(TargetPose, f'{ns}/target_pose', self._on_pose, 10)
+         # The hull's own heading, which is what turns counting into evidence:
+@@ -143,9 +145,22 @@ class PoseFuseNode(Node):
+         return hist[i - 1][1] if i else None
+ 
+     def _on_pose(self, msg: TargetPose) -> None:
+-        # A pose the solver already disowned carries no vote. Publishing the
+-        # refusal onward would let a consumer count it as evidence of a fork.
++        decision = self._stream.check(msg)
++        if not decision.accepted:
++            return
++        if decision.changed:
++            self._cluster.reset()
++        # An explicit refusal revokes earlier support. Keeping old votes or
++        # the last positive publication would let consumers retain geometry
++        # that the current solver cannot justify.
+         if not msg.ok:
++            self._cluster.reset()
++            self._label = getattr(msg, 'target_label', '')
++            out = fused_message(TargetPose(), self._cluster.fuse(),
++                                msg.header, self._label)
++            out.reason = f'solver refused: {msg.reason}'
++            copy_identity(msg, out)
++            self._pub.publish(out)
+             return
+         # Frames vote only with frames of the SAME target. A new label starts
+         # a new vote: fusing a gate's poses with a torpedo board's would
+@@ -164,6 +179,7 @@ class PoseFuseNode(Node):
+             bearing_deg=float(msg.bearing_deg) if both else None))
+ 
+         out = fused_message(TargetPose(), self._cluster.fuse(now=t), msg.header, label)
++        copy_identity(msg, out)
+         self._pub.publish(out)
+ 
+ 
+diff --git a/src/mongla_vision/mongla_vision/preflight.py b/src/mongla_vision/mongla_vision/preflight.py
+index 215fef7..05b6540 100644
+--- a/src/mongla_vision/mongla_vision/preflight.py
++++ b/src/mongla_vision/mongla_vision/preflight.py
+@@ -51,7 +51,7 @@ _PREFLIGHT_CACHE: dict = {}
+ 
+ 
+ # Enough messages to prove the producer is running rather than having emitted
+-# one startup frame. An empty Detection2DArray counts: "the detector is
++# one startup frame. An observed empty DetectionFrame counts: "the detector is
+ # alive and looking" is the question here, not "it can see the target" --
+ # that is what `require_detection` asks.
+ _MIN_DET_MSGS = 5
+diff --git a/src/mongla_vision/mongla_vision/target_geometry.py b/src/mongla_vision/mongla_vision/target_geometry.py
+index 99681de..125ac50 100644
+--- a/src/mongla_vision/mongla_vision/target_geometry.py
++++ b/src/mongla_vision/mongla_vision/target_geometry.py
+@@ -36,10 +36,11 @@ one camera. So an override file needs no competition key at all --
+       source: "our pool prop, calipered 2026-09-10"
+ 
+ -- a flat `label: {width_m: ...}` mapping is read as its own group. Train a
+-model on a new object, add one line here, and every metric consumer (range,
+-6-DoF pose, tool aim, the standoff obliquity gate) works on it with no code
+-change. Nested-by-competition also still works, for overriding a shipped entry
+-in place.
++model on a new object and add its width here for the calibrated apparent-width
++range estimator. Width alone does not qualify a reference for absolute pose,
++tool projection, or an obliquity gate: those require measured Euclidean plane
++coordinates. Snapshot anchors remain tracking-only. Nested-by-competition also
++still works for overriding a shipped entry in place.
+ 
+ Merging is PER LABEL, so overriding the one prop you re-cut inherits the rest
+ rather than zeroing them. `describe()` returns whichever entry won, so a log
+diff --git a/src/mongla_vision/mongla_vision/tool_geometry.py b/src/mongla_vision/mongla_vision/tool_geometry.py
+index 89468e5..35f158f 100644
+--- a/src/mongla_vision/mongla_vision/tool_geometry.py
++++ b/src/mongla_vision/mongla_vision/tool_geometry.py
+@@ -24,7 +24,7 @@ than a constant. To sit on the tool's axis the target must appear at
+ 
+ so the pixel shift is LARGE up close and small far away -- exactly inverted
+ from the intuition that says a fixed mount is a fixed error. `Z` comes from
+-`lock_node`'s `target_pose`, which is metric only since the flat-port
++`target_pose.optical_depth_m` (camera-frame Z, not slant range), which is metric only since the flat-port
+ refraction fix; before that this correction could not have been computed
+ correctly even with the offsets measured.
+ """
+@@ -96,9 +96,12 @@ def known_tools():
+     return sorted(_load())
+ 
+ 
+-def pixel_offset(tool: str, *, fx: float, fy: float, range_m: float,
++def pixel_offset(tool: str, *, fx: float, fy: float, optical_depth_m: float,
+                  camera: str = ''):
+-    """Signed (du, dv) px the target must sit at to be on the TOOL's axis.
++    """Signed pinhole (du, dv) from the principal point to the TOOL's axis.
++
++    `optical_depth_m` is camera-frame tvec.z. Euclidean/slant range and the
++    target normal's tilt are different quantities and cannot stand in for Z.
+ 
+     Returns None when it cannot be computed -- unknown or unmeasured tool, no
+     calibration, or no range. An unmeasured entry reads zero, and a zero it
+@@ -114,7 +117,8 @@ def pixel_offset(tool: str, *, fx: float, fy: float, range_m: float,
+     own = tool_camera(tool)
+     if camera and own and camera != own:
+         return None
+-    if not (range_m and math.isfinite(range_m) and range_m > 1e-3):
++    if not (optical_depth_m and math.isfinite(optical_depth_m)
++            and optical_depth_m > 1e-3):
+         return None
+     x, y, _z = off
+-    return (fx * x / float(range_m), fy * y / float(range_m))
++    return (fx * x / float(optical_depth_m), fy * y / float(optical_depth_m))
+diff --git a/src/mongla_vision/mongla_vision/tracker_node.py b/src/mongla_vision/mongla_vision/tracker_node.py
+index 7fecee0..d6423c4 100644
+--- a/src/mongla_vision/mongla_vision/tracker_node.py
++++ b/src/mongla_vision/mongla_vision/tracker_node.py
+@@ -2,15 +2,15 @@
+ """tracker_node -- subscribe to detections, publish stable tracks.
+ 
+ Sits between detector_node and everything downstream. Takes raw per-frame
+-Detection2DArray, runs ByteTrack + optional Kalman smoothing, and publishes
+-a Detection2DArray with a stable id per track in `Detection2D.id`.
++DetectionFrame, runs ByteTrack + optional Kalman smoothing, and publishes
++a DetectionFrame with a stable id per track in `Detection2D.id`.
+ The field is `id`. vision_msgs/Detection2D has no `tracking_id`;
+ this docstring said otherwise and `check_tracker.py` believed it,
+ raising AttributeError on the first track of every run.
+ 
+ Topics:
+-  in    /mongla/vision/<cam>/candidates    vision_msgs/Detection2DArray  (raw)
+-  out   /mongla/vision/<cam>/tracks        vision_msgs/Detection2DArray  (tracked)
++  in    /mongla/vision/<cam>/candidates    mongla_interfaces/DetectionFrame  (raw)
++  out   /mongla/vision/<cam>/tracks        mongla_interfaces/DetectionFrame  (tracked)
+ 
+ Every tracker setting is a ROS parameter, read ONCE when the node starts (the
+ tracker is built in __init__), so a change needs a restart. On the vehicle,
+@@ -42,10 +42,11 @@ import time
+ import rclpy
+ from rclpy.node import Node
+ 
+-from vision_msgs.msg import Detection2DArray
++from mongla_interfaces.msg import DetectionFrame
+ 
+ from mongla_vision import qos
+ from mongla_vision.detection.messages import array_to_detections
++from mongla_vision.detection.stream import StreamGate, copy_identity
+ from mongla_vision.tracking.bytetrack       import ByteTrackWrapper
+ from mongla_vision.tracking.roboflow_tracker import RoboflowTracker
+ from mongla_vision.tracking.kalman    import TrackKalmanSmoother
+@@ -289,18 +290,19 @@ class TrackerNode(Node):
+                 'low-confidence ones.')
+ 
+         ns  = f'/mongla/vision/{cam}'
++        self._stream = StreamGate()
+         # `candidates`: every box down to the detector's association floor.
+         # Creation stays at `detector_conf` (the acting bar, clamped below);
+         # the boxes under it can only extend a track the bar started, which is
+         # ByteTrack's second stage. The same boxes as `detections` while the
+         # detector's `assoc_conf` is off.
+         self._sub_det  = self.create_subscription(
+-            Detection2DArray, f'{ns}/candidates',  self._on_detections,
++            DetectionFrame, f'{ns}/candidates',  self._on_detections,
+             qos.DETECTIONS)
+         # `tracks` mirrors `detections`: same shape, same consumers, and the
+         # coast layer treats them as one ladder.
+         self._pub      = self.create_publisher(
+-            Detection2DArray, f'{ns}/tracks', qos.DETECTIONS)
++            DetectionFrame, f'{ns}/tracks', qos.DETECTIONS)
+ 
+         self._size_ema: dict = {}   # track_id -> (width, height, capture time)
+ 
+@@ -350,7 +352,18 @@ class TrackerNode(Node):
+                     f"[TRK  ] classes changed → reset tracker (new classes='{p.value}')")
+         return SetParametersResult(successful=True)
+ 
+-    def _on_detections(self, msg: Detection2DArray) -> None:
++    def _on_detections(self, msg: DetectionFrame) -> None:
++        decision = self._stream.check(msg)
++        if not decision.accepted:
++            return
++        if decision.changed or not decision.observed:
++            self._tracker.reset()
++            if self._kalman is not None:
++                self._kalman.reset()
++            self._size_ema.clear()
++        if not decision.observed:
++            self._pub.publish(self._build_array([], msg.header, msg))
++            return
+         frame_t    = capture_time(msg.header)
+         detections = array_to_detections(msg)
+ 
+@@ -370,18 +383,21 @@ class TrackerNode(Node):
+         # size jitters every frame. On capture time; see `smooth_sizes`.
+         tracked = smooth_sizes(self._size_ema, tracked, frame_t)
+ 
+-        out = self._build_array(tracked, msg.header)
++        out = self._build_array(tracked, msg.header, msg)
+         self._pub.publish(out)
+ 
+         self._frames        += 1
+         self._active_tracks  = len(tracked)
+ 
+-    def _build_array(self, tracks, header) -> Detection2DArray:
++    def _build_array(self, tracks, header, source=None) -> DetectionFrame:
+         from vision_msgs.msg import Detection2D, ObjectHypothesisWithPose
+         from mongla_vision.detection.messages import _set_center, _set_hypothesis
+ 
+-        arr = Detection2DArray()
++        arr = DetectionFrame()
+         arr.header = header
++        if source is not None:
++            copy_identity(source, arr)
++            arr.observed = source.observed
+         for td in tracks:
+             d2 = Detection2D()
+             d2.header = header
+diff --git a/src/mongla_vision/mongla_vision/tracking/kalman.py b/src/mongla_vision/mongla_vision/tracking/kalman.py
+index 20a0dee..380e753 100644
+--- a/src/mongla_vision/mongla_vision/tracking/kalman.py
++++ b/src/mongla_vision/mongla_vision/tracking/kalman.py
+@@ -258,3 +258,8 @@ class TrackKalmanSmoother:
+     def reset(self) -> None:
+         self._filters.clear()
+         self._last_t.clear()
++        # Scores belong to the detector generation just as the tracks do.
++        # Retaining their percentiles makes a newly selected model inherit
++        # the old model's measurement-noise weighting.
++        if self._conf_model is not None:
++            self._conf_model = ConfidenceModel()
+diff --git a/src/mongla_vision/mongla_vision/utils/check_pipeline.py b/src/mongla_vision/mongla_vision/utils/check_pipeline.py
+index 21e1c1f..06b39ad 100644
+--- a/src/mongla_vision/mongla_vision/utils/check_pipeline.py
++++ b/src/mongla_vision/mongla_vision/utils/check_pipeline.py
+@@ -157,7 +157,7 @@ def observe(node, cams, duration: float, graph: bool) -> Observed:
+     from mongla_vision import qos
+     from sensor_msgs.msg import CameraInfo, Imu
+     from std_msgs.msg import String, UInt8
+-    from vision_msgs.msg import Detection2DArray
++    from mongla_interfaces.msg import DetectionFrame
+ 
+     o = Observed()
+     n: Counter = Counter()
+@@ -172,12 +172,15 @@ def observe(node, cams, duration: float, graph: bool) -> Observed:
+                                  count(('frames', cam)), qos.CAMERA_INFO)
+ 
+         def on_det(msg, cam=cam):
++            if not msg.observed:
++                return
+             n.update([('det', cam)])
+             o.classes[cam].update(c for c in map(_class_of, msg.detections) if c)
+-        node.create_subscription(Detection2DArray, f'{ns}/detections', on_det,
++        node.create_subscription(DetectionFrame, f'{ns}/detections', on_det,
+                                  qos.DETECTIONS)
+-        node.create_subscription(Detection2DArray, f'{ns}/tracks',
+-                                 count(('tracks', cam)), qos.DETECTIONS)
++        node.create_subscription(DetectionFrame, f'{ns}/tracks',
++                                 lambda m, cam=cam: n.update([('tracks', cam)])
++                                 if m.observed else None, qos.DETECTIONS)
+         node.create_subscription(String, f'{ns}/seeing',
+                                  lambda m, cam=cam: o.seeing.__setitem__(cam, m.data),
+                                  qos.LATCHED)
+diff --git a/src/mongla_vision/mongla_vision/utils/check_thrust.py b/src/mongla_vision/mongla_vision/utils/check_thrust.py
+index ccf6a4b..4f4fb66 100644
+--- a/src/mongla_vision/mongla_vision/utils/check_thrust.py
++++ b/src/mongla_vision/mongla_vision/utils/check_thrust.py
+@@ -7,9 +7,10 @@ pool time.
+ 
+ What it proves, and what it cannot. The result says whether the loop ran,
+ saw the target and closed the pixel error -- that is the detection -> command
+-half. Whether thrust reached the water is visible only with the vehicle ARMED:
+-`ros2 topic echo /mongla/esc_rpm` shows the thrusters turning. Disarmed, the
+-board drives nothing and reports a zero demand, so there is nothing to see.
++half. The manager requires an armed vehicle even with gain zero; a disarmed
++refusal is a failed check, not a perception result. This tool never arms.
++`ros2 topic echo /mongla/esc_rpm` can corroborate thruster motion, but a
++successful action alone does not establish thrust in water.
+ 
+ Examples
+ --------
+@@ -18,8 +19,8 @@ ros2 run mongla_vision vision_thrust_check --camera laptop --duration 5
+ 
+ Requires both `mongla_manager` (action server) AND a vision pipeline
+ (camera_node + detector_node) to already be running. It does NOT arm
+-the vehicle; if you want thrust to physically spin, the operator
+-arms the vehicle separately first.
++the vehicle; an operator must establish the controlled test conditions and
++arm separately before a motion goal can run.
+ 
+ We deliberately use rclpy.ActionClient directly here (no MonglaClient
+ import) so mongla_vision stays free of a mongla_planner dependency
+@@ -29,12 +30,14 @@ and the build order remains lean.
+ from __future__ import annotations
+ 
+ import argparse
++import math
+ import sys
+ 
+ import rclpy
+ from rclpy.action import ActionClient
+ from rclpy.node   import Node
+ 
++from action_msgs.msg import GoalStatus
+ from mongla_interfaces.action import Move
+ 
+ # The verb's result codes. mongla_control's motion_vision/control.py owns them;
+@@ -60,76 +63,92 @@ def main(argv=None):
+     args = parser.parse_args(argv)
+ 
+     rclpy.init()
+-    node = Node('vision_thrust_check')
+-    client = ActionClient(node, Move, '/mongla/move')
+-
+-    print(f'[VTHR ] connecting to /mongla/move (timeout {args.connect_timeout:.0f}s)...')
+-    if not client.wait_for_server(timeout_sec=args.connect_timeout):
+-        print('[VTHR ] FAIL: action server /mongla/move not available')
+-        node.destroy_node(); rclpy.shutdown(); sys.exit(1)
+-
+-    goal = Move.Goal()
+-    goal.cmd          = 'vision_align'
+-    goal.camera       = args.camera
+-    goal.target_class = args.target_class
+-    goal.axes         = 'yaw'
+-    goal.offset_yaw   = 0.0
+-    goal.err_px       = float(args.err_px)
+-    goal.duration     = float(args.duration)
+-    goal.gain         = float(args.gain)
+-    goal.kp_yaw       = float(args.kp_yaw)
+-    # No fallback from a raw goal -> hold through brief losses for the run.
+-    goal.hold_through_loss = True
+-    # Named, so a 0 the operator typed (gain 0: a no-thrust smoke test) runs
+-    # as 0 and not as the verb's default (Move.action `set_fields`).
+-    goal.set_fields = ['camera', 'target_class', 'axes', 'offset_yaw', 'err_px',
+-                       'duration', 'gain', 'hold_through_loss'] + (
+-                          ['kp_yaw'] if args.kp_yaw else [])
+-
+-    print(f'[VTHR ] sending vision_align (yaw)  camera={args.camera}  '
+-          f'class={args.target_class}  duration={args.duration:.1f}s  '
+-          f'err={args.err_px:.0f}px gain={args.gain:.0f}%')
+-    print('[VTHR ] armed? `ros2 topic echo /mongla/esc_rpm` shows the thrusters respond')
+-
+-    send_future = client.send_goal_async(goal)
+-    rclpy.spin_until_future_complete(node, send_future, timeout_sec=args.connect_timeout)
+-    handle = send_future.result()
+-    if handle is None:
+-        print('[VTHR ] FAIL: no answer to the goal within '
+-              f'{args.connect_timeout:.0f}s')
+-        node.destroy_node(); rclpy.shutdown(); sys.exit(1)
+-    if not handle.accepted:
+-        print('[VTHR ] FAIL: action server REJECTED the goal '
+-              '(another command running?)')
+-        node.destroy_node(); rclpy.shutdown(); sys.exit(1)
+-
+-    result_future = handle.get_result_async()
+-    # The verb ends itself at `duration`; past that plus a margin the server
+-    # has stalled, and a check that never returns says nothing.
+-    rclpy.spin_until_future_complete(node, result_future,
+-                                     timeout_sec=args.duration + args.connect_timeout)
+-    if result_future.result() is None:
+-        print(f'[VTHR ] FAIL: no result {args.duration + args.connect_timeout:.0f}s '
+-              'after sending; cancelling the goal')
+-        handle.cancel_goal_async()
+-        node.destroy_node(); rclpy.shutdown(); sys.exit(1)
+-    result = result_future.result().result
+-
+-    code = int(round(result.final_value))
+-    aligned = code == 0
+-    print()
+-    print(f'[VTHR ] {"PASS (aligned)" if aligned else "ran (not aligned)"}')
+-    print(f'  message            : {result.message}')
+-    print(f'  outcome            : {OUTCOME.get(code, code)}')
+-    print(f'  last pixel error   : {result.error_value:.1f}px')
+-    print()
+-    print('[VTHR ] An outcome of LOST or NO_CAMERA means the detector is not '
+-          'publishing this class: run `vision_check` first. Thrust itself is '
+-          'visible only armed, on /mongla/esc_rpm.')
+-
+-    node.destroy_node()
+-    rclpy.shutdown()
+-    sys.exit(0 if aligned else 1)
++    node = None
++    client = None
++    try:
++        node = Node('vision_thrust_check')
++        client = ActionClient(node, Move, '/mongla/move')
++
++        print(f'[VTHR ] connecting to /mongla/move (timeout {args.connect_timeout:.0f}s)...')
++        if not client.wait_for_server(timeout_sec=args.connect_timeout):
++            print('[VTHR ] FAIL: action server /mongla/move not available')
++            sys.exit(1)
++
++        goal = Move.Goal()
++        goal.cmd          = 'vision_align'
++        goal.camera       = args.camera
++        goal.target_class = args.target_class
++        goal.axes         = 'yaw'
++        goal.offset_yaw   = 0.0
++        goal.err_px       = float(args.err_px)
++        goal.duration     = float(args.duration)
++        goal.gain         = float(args.gain)
++        goal.kp_yaw       = float(args.kp_yaw)
++        # No fallback from a raw goal -> hold through brief losses for the run.
++        goal.hold_through_loss = True
++        # Named, so a 0 the operator typed (gain 0: a no-thrust smoke test) runs
++        # as 0 and not as the verb's default (Move.action `set_fields`).
++        goal.set_fields = ['camera', 'target_class', 'axes', 'offset_yaw', 'err_px',
++                           'duration', 'gain', 'hold_through_loss'] + (
++                              ['kp_yaw'] if args.kp_yaw else [])
++
++        print(f'[VTHR ] sending vision_align (yaw)  camera={args.camera}  '
++              f'class={args.target_class}  duration={args.duration:.1f}s  '
++              f'err={args.err_px:.0f}px gain={args.gain:.0f}%')
++        print('[VTHR ] armed? `ros2 topic echo /mongla/esc_rpm` shows the thrusters respond')
++
++        send_future = client.send_goal_async(goal)
++        rclpy.spin_until_future_complete(node, send_future, timeout_sec=args.connect_timeout)
++        handle = send_future.result()
++        if handle is None:
++            print('[VTHR ] FAIL: no answer to the goal within '
++                  f'{args.connect_timeout:.0f}s')
++            sys.exit(1)
++        if not handle.accepted:
++            print('[VTHR ] FAIL: action server REJECTED the goal '
++                  '(another command running?)')
++            sys.exit(1)
++
++        result_future = handle.get_result_async()
++        # The verb ends itself at `duration`; past that plus a margin the server
++        # has stalled, and a check that never returns says nothing.
++        rclpy.spin_until_future_complete(node, result_future,
++                                         timeout_sec=args.duration + args.connect_timeout)
++        if result_future.result() is None:
++            print(f'[VTHR ] FAIL: no result {args.duration + args.connect_timeout:.0f}s '
++                  'after sending; cancelling the goal')
++            handle.cancel_goal_async()
++            sys.exit(1)
++        response = result_future.result()
++        result = response.result
++        if (response.status != GoalStatus.STATUS_SUCCEEDED or not result.success
++                or result.code != Move.Result.SUCCEEDED):
++            print(f'[VTHR ] FAIL: {result.message} '
++                  f'(action status {response.status}, result code {result.code})')
++            sys.exit(1)
++        value = float(result.final_value)
++        if not math.isfinite(value) or value not in OUTCOME:
++            print(f'[VTHR ] FAIL: invalid vision outcome {value!r}: {result.message}')
++            sys.exit(1)
++        code = int(value)
++        aligned = code == 0
++        print()
++        print(f'[VTHR ] {"PASS (aligned)" if aligned else "ran (not aligned)"}')
++        print(f'  message            : {result.message}')
++        print(f'  outcome            : {OUTCOME.get(code, code)}')
++        print(f'  last pixel error   : {result.error_value:.1f}px')
++        print()
++        print('[VTHR ] An outcome of LOST or NO_CAMERA means the detector is not '
++              'publishing this class: run `vision_check` first. Thrust itself is '
++              'visible only armed, on /mongla/esc_rpm.')
++
++        sys.exit(0 if aligned else 1)
++    finally:
++        if client is not None:
++            client.destroy()
++        if node is not None:
++            node.destroy_node()
++        rclpy.shutdown()
+ 
+ 
+ if __name__ == '__main__':
+diff --git a/src/mongla_vision/mongla_vision/utils/check_tracker.py b/src/mongla_vision/mongla_vision/utils/check_tracker.py
+index ff2d76f..f89eddd 100644
+--- a/src/mongla_vision/mongla_vision/utils/check_tracker.py
++++ b/src/mongla_vision/mongla_vision/utils/check_tracker.py
+@@ -30,7 +30,7 @@ from collections import Counter
+ import rclpy
+ from rclpy.node import Node
+ 
+-from vision_msgs.msg import Detection2DArray
++from mongla_interfaces.msg import DetectionFrame
+ 
+ from mongla_vision import qos
+ from mongla_vision.utils.check_pipeline import _class_of
+@@ -103,7 +103,14 @@ def main(argv=None):
+         'id_frames':      0,
+     }
+ 
+-    def _on_tracks(msg: Detection2DArray) -> None:
++    def _on_tracks(msg: DetectionFrame) -> None:
++        decision = stream.check(msg)
++        if not decision.accepted:
++            return
++        if decision.changed:
++            state['prev_ids'] = set()
++        if not decision.observed:
++            return
+         state['msg_count'] += 1
+         ids_this_frame = set()
+         has_track = False
+@@ -119,7 +126,7 @@ def main(argv=None):
+                 continue
+             has_track = True
+             state['total_tracks'] += 1
+-            ids_this_frame.add(tid)
++            ids_this_frame.add((msg.producer_id, msg.generation, tid))
+ 
+             # class name from hypothesis
+             class_name = _class_of(d)
+@@ -144,7 +151,9 @@ def main(argv=None):
+         state['all_ids']     |= ids_this_frame
+         state['prev_ids']     = ids_this_frame
+ 
+-    node.create_subscription(Detection2DArray, f'{ns}/tracks', _on_tracks,
++    from mongla_vision.detection.stream import StreamGate
++    stream = StreamGate()
++    node.create_subscription(DetectionFrame, f'{ns}/tracks', _on_tracks,
+                              qos.DETECTIONS)
+ 
+     print(f"[tracker_check] watching {ns}/tracks for {args.duration:.1f}s ...")
+diff --git a/src/mongla_vision/mongla_vision/utils/display_node.py b/src/mongla_vision/mongla_vision/utils/display_node.py
+index 5e66271..0cf2fac 100644
+--- a/src/mongla_vision/mongla_vision/utils/display_node.py
++++ b/src/mongla_vision/mongla_vision/utils/display_node.py
+@@ -84,7 +84,8 @@ from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSDurabilityPolicy
+ from sensor_msgs.msg import Image
+ from std_msgs.msg import Float32, Float32MultiArray, Int32, String
+ from std_srvs.srv import SetBool
+-from vision_msgs.msg import Detection2DArray
++from mongla_interfaces.msg import DetectionFrame
++from mongla_vision.detection.stream import StreamGate
+ 
+ from mongla_interfaces.msg import MonglaState
+ from mongla_vision import draw, qos
+@@ -331,13 +332,15 @@ class VisionDisplayNode(Node):
+         self._switch_camera(action)
+ 
+     def _create_cam_subs(self, camera: str) -> list:
++        self._det_stream = StreamGate()
++        self._track_stream = StreamGate()
+         raw_topic  = f'/mongla/vision/{camera}/image_raw'
+         det_topic  = f'/mongla/vision/{camera}/detections'
+         trk_topic  = f'/mongla/vision/{camera}/tracks'
+         return [
+             self.create_subscription(Image,             raw_topic,  self._on_image,          qos.IMAGE),
+-            self.create_subscription(Detection2DArray,  det_topic,  self._on_detections,     qos.DETECTIONS),
+-            self.create_subscription(Detection2DArray,  trk_topic,  self._on_tracks,         qos.DETECTIONS),
++            self.create_subscription(DetectionFrame,  det_topic,  self._on_detections,     qos.DETECTIONS),
++            self.create_subscription(DetectionFrame,  trk_topic,  self._on_tracks,         qos.DETECTIONS),
+         ]
+ 
+     def _switch_camera(self, name: str) -> None:
+@@ -371,14 +374,26 @@ class VisionDisplayNode(Node):
+     def _on_state(self, msg: MonglaState) -> None:
+         self._state = msg
+ 
+-    def _on_detections(self, msg: Detection2DArray) -> None:
++    def _on_detections(self, msg: DetectionFrame) -> None:
++        decision = self._det_stream.check(msg)
++        if not decision.accepted:
++            return
++        if decision.changed or not decision.observed:
++            with self._tracks_lock:
++                self._tracked_dets.clear()
++                self._track_ids.clear()
+         dets = array_to_detections(msg)
+         with self._det_lock:
+             self._detections = dets
+-        self._last_det_t = time.monotonic()
+-        self._ever_detected = True   # one-way latch; splash never returns on a switch
+-
+-    def _on_tracks(self, msg: Detection2DArray) -> None:
++        self._last_det_t = time.monotonic() if decision.observed else 0.0
++        if decision.observed:
++            self._ever_detected = True   # a reset is not proof of inference
++
++    def _on_tracks(self, msg: DetectionFrame) -> None:
++        decision = self._track_stream.check(msg)
++        if (not decision.accepted
++                or self._track_stream.identity != self._det_stream.identity):
++            return
+         all_dets = array_to_detections(msg)
+         pairs = [(d, det) for d, det in zip(all_dets, msg.detections) if d.score > 0]
+         dets = [p[0] for p in pairs]
+diff --git a/src/mongla_vision/package.xml b/src/mongla_vision/package.xml
+index 98975aa..33b1c5b 100644
+--- a/src/mongla_vision/package.xml
++++ b/src/mongla_vision/package.xml
+@@ -16,6 +16,7 @@
+ 
+   <!-- imported by the code; test_package_xml_declares_imports.py keeps these true -->
+   <exec_depend>geometry_msgs</exec_depend>
++  <exec_depend>action_msgs</exec_depend>
+   <exec_depend>nav_msgs</exec_depend>
+   <exec_depend>python3-yaml</exec_depend>
+ 
+diff --git a/src/mongla_vision/test/test_clock_map_epoch.py b/src/mongla_vision/test/test_clock_map_epoch.py
+new file mode 100644
+index 0000000..1d91b12
+--- /dev/null
++++ b/src/mongla_vision/test/test_clock_map_epoch.py
+@@ -0,0 +1,45 @@
++"""A fit must not revive a mapping invalidated while its snapshot was fitted."""
++import numpy as np
++import pytest
++
++from mongla_vision.flow.flow_timing import ClockMap
++
++
++@pytest.mark.parametrize('offset', [98., -1.])
++def test_clock_step_during_fit_refuses_the_old_snapshot(monkeypatch, offset):
++    clock = ClockMap()
++    for board in np.linspace(0., 2., 101):
++        clock.add(float(board), 100.005 + float(board))
++    assert clock.fit() and clock.ready
++    solve = np.linalg.lstsq
++
++    def step_during_solve(*args, **kwargs):
++        # Deterministic interleaving: add runs after fit copied its pairs and
++        # before it commits, exactly as the reader thread can while NumPy runs.
++        clock.add(2.1, 102.105 + offset)
++        assert not clock.ready and clock.steps == 1
++        return solve(*args, **kwargs)
++
++    monkeypatch.setattr(np.linalg, 'lstsq', step_during_solve)
++    assert not clock.fit()
++    assert not clock.ready and clock.n_pairs == 1
++    monkeypatch.setattr(np.linalg, 'lstsq', solve)
++    for board in np.linspace(2.12, 4.2, 105):
++        clock.add(float(board), 100.005 + offset + float(board))
++    assert clock.fit() and clock.ready
++    assert clock.to_host(4.2) == pytest.approx(104.205 + offset)
++
++
++def test_normal_add_during_fit_does_not_invalidate_the_epoch(monkeypatch):
++    clock = ClockMap()
++    for board in np.linspace(0., 2., 101):
++        clock.add(float(board), 100.005 + float(board))
++    solve = np.linalg.lstsq
++
++    def append_during_solve(*args, **kwargs):
++        clock.add(2.1, 102.105)
++        return solve(*args, **kwargs)
++
++    monkeypatch.setattr(np.linalg, 'lstsq', append_during_solve)
++    assert clock.fit() and clock.ready and clock.steps == 0
++    assert clock.to_host(2.1) == pytest.approx(102.105)
+diff --git a/src/mongla_vision/test/test_detection_stream.py b/src/mongla_vision/test/test_detection_stream.py
+new file mode 100644
+index 0000000..a96bcd6
+--- /dev/null
++++ b/src/mongla_vision/test/test_detection_stream.py
+@@ -0,0 +1,74 @@
++"""Model authority travels with empty frames, across reordering and restarts."""
++from types import SimpleNamespace as N
++from mongla_vision.detection.stream import StreamGate
++
++
++def frame(producer='a', generation=1, sec=10, model='gate', detections=()):
++    return N(producer_id=producer,generation=generation,model_identity=model,
++             header=N(stamp=N(sec=sec,nanosec=0)),detections=detections)
++
++
++def test_empty_frame_changes_model_and_old_queued_frames_cannot_restore_it():
++    g=StreamGate()
++    assert g.check(frame(detections=('old gate',))).changed
++    d=g.check(frame(generation=2,sec=11,model='rescue'))
++    assert d.accepted and d.changed
++    assert not g.check(frame(sec=12,detections=('old gate',))).accepted
++    assert g.identity==('a',2) and g.model_identity=='rescue'
++    assert g.check(frame(generation=2,sec=12,model='rescue')).accepted
++
++
++def test_restart_is_distinct_and_delayed_first_seen_writer_is_rejected():
++    g=StreamGate()
++    assert g.check(frame(generation=9)).accepted
++    assert not g.check(frame(producer='late',sec=9)).accepted
++    assert g.check(frame(producer='b',sec=11)).changed
++    assert not g.check(frame(producer='a',generation=10,sec=12)).accepted
++    assert g.identity==('b',1)
++
++
++def test_generation_and_capture_must_move_forward_together():
++    g=StreamGate();g.check(frame())
++    assert not g.check(frame()).accepted
++    assert not g.check(frame(model='rescue',sec=11)).accepted
++    assert not g.check(frame(generation=2,sec=9)).accepted
++    assert g.check(frame(generation=2,sec=10)).changed
++    assert not g.check(frame(sec=0)).accepted
++    assert not g.check(N(detections=[])).accepted
++
++
++def test_retired_memory_is_bounded_but_capture_watermark_is_not_reset():
++    g=StreamGate(retired_limit=2)
++    for i in range(6): assert g.check(frame(producer=str(i),sec=10+i)).accepted
++    assert len(g._retired)==2
++    assert not g.check(frame(producer='0',sec=10)).accepted
++    assert g.stamp==(15,0)
++
++
++def test_switch_reset_carries_authority_but_is_not_an_observation():
++    g = StreamGate()
++    assert g.check(frame()).observed
++    reset = frame(generation=2, sec=11, model='rescue')
++    reset.observed = False
++    decision = g.check(reset)
++    assert decision.accepted and decision.changed and not decision.observed
++    assert g.identity == ('a', 2)
++    assert not g.check(frame(sec=12)).accepted
++    observation = frame(generation=2, sec=12, model='rescue')
++    observation.observed = True
++    assert g.check(observation).observed
++
++
++def test_new_detector_generation_does_not_inherit_confidence_noise_scale():
++    from mongla_vision.tracking.kalman import TrackKalmanSmoother
++    from mongla_vision.tracking.confidence import ConfidenceModel
++
++    smoother = TrackKalmanSmoother(adaptive_noise=True)
++    for i in range(60):
++        smoother._conf_model.observe(0.8 + i / 1000)
++    new_model_score = 0.4
++    assert smoother._conf_model.nsa_factor(new_model_score) != (
++        ConfidenceModel().nsa_factor(new_model_score))
++    smoother.reset()
++    assert smoother._conf_model.nsa_factor(new_model_score) == (
++        ConfidenceModel().nsa_factor(new_model_score))
+diff --git a/src/mongla_vision/test/test_flow_runtime_contracts.py b/src/mongla_vision/test/test_flow_runtime_contracts.py
+new file mode 100644
+index 0000000..fdcfb58
+--- /dev/null
++++ b/src/mongla_vision/test/test_flow_runtime_contracts.py
+@@ -0,0 +1,149 @@
++"""Actual flow callbacks must use one clock and one pixel coordinate model.
++
++These do not construct a ROS node or run an executor. Messages and publishers
++are boundaries; the callbacks, optics and velocity arithmetic are production.
++"""
++from collections import deque
++import math
++import threading
++import time
++from types import SimpleNamespace
++
++import numpy as np
++import pytest
++
++pytest.importorskip('sensor_msgs.msg')
++
++from mongla_vision.flow.flow_checks import FlowChecksMixin  # noqa: E402
++from mongla_vision.flow.flow_frame import FlowFrameMixin  # noqa: E402
++from mongla_vision.flow.flow_publish import FlowPublishMixin  # noqa: E402
++from mongla_vision.flow.flow_setup import FlowSetupMixin  # noqa: E402
++from mongla_vision.flow.flow_math import (  # noqa: E402
++    DistanceAccumulator, Intrinsics, robust_flow, flow_dispersion,
++)
++from mongla_vision.flow.flow_velocity import flow_velocity  # noqa: E402
++from mongla_vision.optics import RefractiveRectifier  # noqa: E402
++
++
++class _Node(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowPublishMixin):
++    def __init__(self):
++        self._pool_depth, self._floor_pts = 2., []
++        self._depth_m = self._depth_t = None
++        self._range_sigma_m = self._lens_below_baro = 0.
++        self._medium, self._f_px, self._cal_problem = 'air', 500., ''
++        self._allow_uncal, self._tile_height = False, None
++        self._intr = self._refract = None
++        self._rate_buf, self._yaw_rate_buf = deque(), deque()
++        self._td, self._gy, self._gx = 0., 1., 1.
++        self._rot_max, self._min_flow, self._max_disp = .8, .5, 5.
++        self._n_ok = self._n_refused = self._n_heading_gap = 0
++        self._n_tracks = self._last_quality = 0
++        self._last_height = None
++        self._acc = DistanceAccumulator()
++        self._state_stamp_warned = False
++        self._depth_hist = deque(maxlen=16)
++        self._last_scale_rate = math.nan
++        self.velocities, self.distances = [], []
++        self._pub_dist = SimpleNamespace(publish=lambda m: self.distances.append(m.data))
++        self._pub_debug = self._pub_quality = SimpleNamespace(publish=lambda m: None)
++        self._slot = None
++        self._slot_lock, self._slot_evt = threading.Lock(), threading.Event()
++        self._seq = self._dropped = 0
++
++    def get_logger(self):
++        return SimpleNamespace(info=lambda *a: None, warning=lambda *a: None,
++                               warn=lambda *a: None)
++
++    def _vz_down(self):
++        return None
++
++    def _publish_velocity(self, v, *args):
++        self.velocities.append((v.vx, v.vy))
++
++    def _maybe_log(self, *args):
++        pass
++
++
++def _stamp(t):
++    return SimpleNamespace(stamp=SimpleNamespace(sec=int(t), nanosec=int((t-int(t))*1e9)))
++
++
++def _interval(n, t):
++    n._rate_buf.extend([(t-.2, 0., 0.), (t, 0., 0.)])
++    n._evaluate((0., 50.), .01, .2, t, 40)
++
++
++@pytest.mark.parametrize('unstamped_frame', [False, True])
++@pytest.mark.parametrize('yaw', [0., math.nan])
++def test_fresh_state_and_frame_accumulate_nonzero_distance(yaw, unstamped_frame):
++    n = _Node()
++    now = time.time()
++    n._on_state(SimpleNamespace(header=_stamp(now), depth_m=-1., yaw_deg=yaw))
++    n._on_control(SimpleNamespace(data='start'))
++    n._take(np.zeros((8, 8), np.uint8), _stamp(0 if unstamped_frame else now))
++    _interval(n, n._slot[1])
++    assert n.velocities[-1] == pytest.approx((.5, 0.))
++    assert n.distances[-1] == pytest.approx(.1)
++
++
++@pytest.mark.parametrize('loss', ['heading', 'refused_flow'])
++def test_incomplete_distance_stays_unavailable_until_a_new_start(loss):
++    n = _Node()
++    now = time.time()
++    msg = SimpleNamespace(header=_stamp(now), depth_m=-1., yaw_deg=0.)
++    n._on_state(msg)
++    n._on_control(SimpleNamespace(data='start'))
++    _interval(n, now)
++    assert n.distances[-1] == pytest.approx(.1)
++    if loss == 'heading':
++        n._on_state(SimpleNamespace(header=_stamp(now), depth_m=-1., yaw_deg=math.nan))
++        _interval(n, now+.01)
++    else:
++        n._refuse('no measured interval')
++    assert math.isnan(n.distances[-1])
++    n._on_state(msg)
++    _interval(n, now+.02)
++    n._on_control(SimpleNamespace(data='stop'))
++    assert math.isnan(n.distances[-1])
++    n._on_control(SimpleNamespace(data='start'))
++    _interval(n, now+.03)
++    n._on_control(SimpleNamespace(data='stop'))
++    assert n.distances[-1] == pytest.approx(.1)
++
++
++def test_stop_without_an_interval_is_unknown():
++    n = _Node()
++    n._yaw_deg = None
++    n._on_control(SimpleNamespace(data='start'))
++    n._on_control(SimpleNamespace(data='stop'))
++    assert math.isnan(n.distances[-1])
++
++
++def _water_points(xy):
++    # Independent forward Snell projection, floor depth exactly one metre.
++    r = np.linalg.norm(xy, axis=1)
++    sin_air = 1.333 * r / np.sqrt(1+r*r)
++    fac = np.divide(sin_air/np.sqrt(1-sin_air*sin_air), r,
++                    out=np.full_like(r, 1.333), where=r > 1e-12)
++    return np.column_stack([320+513.94*xy[:, 0]*fac,
++                            180+516.93*xy[:, 1]*fac]).astype(np.float32).reshape(-1, 1, 2)
++
++
++@pytest.mark.parametrize('count,planar', [(6, True), (7, True), (8, True), (8, False)])
++def test_fallback_and_fit_use_the_rectified_pixel_model(count, planar):
++    xy = np.column_stack([np.linspace(.28, .32, count), np.tile([-.04, .04], count)[:count]])
++    a, b = _water_points(xy), _water_points(xy + [.01, 0.])
++    status = np.ones((count, 1), np.uint8)
++    n = _Node()
++    n._intr = Intrinsics(513.94, 516.93, 320., 180., np.zeros(5), 640, 360)
++    n._undistort = True
++    n._refract = RefractiveRectifier(n._intr.fx, n._intr.fy, 320., 180.)
++    n._anchor_pts, n._use_planar = a, planar
++    n._ransac_px, n._n_median_fallback, n._yaw_sign = 2., 0, -1.
++    flow, used, disp = n._planar_refit(np.zeros((360, 640), np.uint8), b, status, .1,
++                                     robust_flow(a, b, status), count, flow_dispersion(a, b, status))
++    v = flow_velocity(*flow, .1, f_px=n._refract.f_ref, fy_px=n._refract.f_ref_y,
++                      height_m=1., dispersion_px=disp)
++    assert v.ok
++    assert used == count
++    assert v.vy == pytest.approx(.1, abs=1e-5)
+diff --git a/src/mongla_vision/test/test_geometry_config_says_what_it_reads.py b/src/mongla_vision/test/test_geometry_config_says_what_it_reads.py
+index 135ef74..8ede880 100644
+--- a/src/mongla_vision/test/test_geometry_config_says_what_it_reads.py
++++ b/src/mongla_vision/test/test_geometry_config_says_what_it_reads.py
+@@ -13,15 +13,15 @@ def test_a_tool_with_no_numbers_is_not_measured(monkeypatch):
+     monkeypatch.setattr(tool, '_load', lambda: {'grabber2': {'camera': 'forward'}})
+     assert tool.is_measured('grabber2') is False
+     assert tool.offset_m('grabber2') is None
+-    assert tool.pixel_offset('grabber2', fx=500, fy=500, range_m=2.0) is None
++    assert tool.pixel_offset('grabber2', fx=500, fy=500, optical_depth_m=2.0) is None
+ 
+ 
+ def test_an_offset_is_refused_in_the_other_cameras_image(monkeypatch):
+     monkeypatch.setattr(tool, '_load', lambda: {'dropper': {
+         'camera': 'downward', 'x': 0.05, 'y': 0.0, 'z': 0.0}})
+-    assert tool.pixel_offset('dropper', fx=500, fy=500, range_m=1.0,
++    assert tool.pixel_offset('dropper', fx=500, fy=500, optical_depth_m=1.0,
+                              camera='downward') == (25.0, 0.0)
+-    assert tool.pixel_offset('dropper', fx=500, fy=500, range_m=1.0,
++    assert tool.pixel_offset('dropper', fx=500, fy=500, optical_depth_m=1.0,
+                              camera='forward') is None
+ 
+ 
+diff --git a/src/mongla_vision/test/test_optics.py b/src/mongla_vision/test/test_optics.py
+index 2581ce1..0944ad6 100644
+--- a/src/mongla_vision/test/test_optics.py
++++ b/src/mongla_vision/test/test_optics.py
+@@ -68,6 +68,23 @@ def test_solver_forward_and_inverse_share_the_index(monkeypatch):
+     assert note, 'a derived air figure must carry the "not measured" note'
+ 
+ 
++def test_rectifier_and_fov_share_a_runtime_index_override(monkeypatch):
++    """#425: the ray map and its matching focal scale use the same index."""
++    import math
++    import numpy as np
++    monkeypatch.setattr(optics, 'N_WATER', SALT)
++    K = np.array([[500., 0., 320.], [0., 510., 240.], [0., 0., 1.]])
++    rect, K_water, _ = optics.rectifier_for(K, 'water')
++    assert rect.n == SALT
++    assert K_water[0, 0] == pytest.approx(K[0, 0] * SALT)
++    edge = np.array([[320. + 500. * math.tan(math.radians(40.)), 240.]])
++    u, v = rect.rectify(edge)[0]
++    angle = math.degrees(math.atan2(u - K_water[0, 2], K_water[0, 0]))
++    assert 2. * angle == pytest.approx(optics.fov_air_to_water(80.), abs=1e-10)
++    explicit = optics.RefractiveRectifier(500., 510., 320., 240., n=1.)
++    assert explicit.rectify(edge) == pytest.approx(edge)
++
++
+ def test_no_live_literal_copies_of_the_index_remain():
+     """A second copy of a physical constant is how B22 happened."""
+     import ast
+diff --git a/src/mongla_vision/test/test_recorded_detection_types.py b/src/mongla_vision/test/test_recorded_detection_types.py
+new file mode 100644
+index 0000000..766d21b
+--- /dev/null
++++ b/src/mongla_vision/test/test_recorded_detection_types.py
+@@ -0,0 +1,45 @@
++"""Recorded bytes must be interpreted with their own declared message type."""
++import sys
++from types import ModuleType, SimpleNamespace as N
++import pytest
++from mongla_vision.detection.recorded import RecordedDetections
++
++
++def setup(monkeypatch, typename):
++    class Legacy: pass
++    class Envelope: pass
++    classes={'vision_msgs/msg/Detection2DArray':Legacy,
++             'mongla_interfaces/msg/DetectionFrame':Envelope}
++    u=ModuleType('rosidl_runtime_py.utilities');u.get_message=classes.__getitem__
++    r=ModuleType('rclpy.serialization')
++    seen=[]
++    def decode(data, cls):seen.append(cls);return data
++    r.deserialize_message=decode
++    monkeypatch.setitem(sys.modules,'rosidl_runtime_py.utilities',u)
++    monkeypatch.setitem(sys.modules,'rclpy.serialization',r)
++    reader=N(get_all_topics_and_types=lambda:[N(name='/det',type=typename)])
++    return RecordedDetections(reader),seen,classes
++
++
++def test_legacy_bag_keeps_legacy_type_and_has_no_invented_provenance(monkeypatch):
++    decoder,seen,classes=setup(monkeypatch,'vision_msgs/msg/Detection2DArray')
++    legacy=N(detections=[])
++    assert decoder.decode('/det',legacy) is legacy
++    assert seen==[classes['vision_msgs/msg/Detection2DArray']]
++    assert not hasattr(legacy,'generation')
++
++
++def test_new_bags_skip_reset_and_refuse_mixed_model_populations(monkeypatch):
++    decoder,seen,classes=setup(monkeypatch,'mongla_interfaces/msg/DetectionFrame')
++    def msg(gen,observed=True):return N(observed=observed,producer_id='p',generation=gen,model_identity='gate',detections=[])
++    assert decoder.decode('/det',msg(1,False)) is None
++    assert decoder.decode('/det',msg(1)).observed
++    with pytest.raises(ValueError,match='spans detector generations'):
++        decoder.decode('/det',msg(2))
++    assert all(c is classes['mongla_interfaces/msg/DetectionFrame'] for c in seen)
++
++
++def test_unknown_recorded_schema_is_not_guessed(monkeypatch):
++    decoder,_,_=setup(monkeypatch,'unknown/msg/Array')
++    with pytest.raises(ValueError,match='unsupported recorded'):
++        decoder.decode('/det',b'bytes')
+diff --git a/src/mongla_vision/test/test_runtime_capture_and_build_contracts.py b/src/mongla_vision/test/test_runtime_capture_and_build_contracts.py
+new file mode 100644
+index 0000000..baeef2d
+--- /dev/null
++++ b/src/mongla_vision/test/test_runtime_capture_and_build_contracts.py
+@@ -0,0 +1,148 @@
++"""Exercise calibration and model/data inputs at their real API boundaries."""
++import importlib.util
++from pathlib import Path
++import sys
++from types import SimpleNamespace
++
++import cv2
++import numpy as np
++import pytest
++
++from mongla_vision.calibration import guide_capture
++
++
++ROOT = Path(__file__).resolve().parents[3]
++
++
++def _tool(path):
++    spec = importlib.util.spec_from_file_location(Path(path).stem, ROOT / path)
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++
++@pytest.mark.parametrize('invalid', [False, True])
++def test_real_opencv_sharpness_reaches_capture(tmp_path, monkeypatch, invalid):
++    gray = np.full((400, 480), 255, np.uint8)
++    for y in range(7):
++        for x in range(9):
++            gray[60+y*40:60+(y+1)*40, 60+x*40:60+(x+1)*40] = 255*((x+y) % 2)
++    state = guide_capture.State(8, 6, str(tmp_path), [(1, 1, 0)] * 2)
++    state.raw = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
++    actual = cv2.estimateChessboardSharpness
++    calls = 0
++
++    def bounded(*args, **kwargs):
++        nonlocal calls
++        calls += 1
++        if calls == 2:
++            state.stopped = True
++        result = actual(*args, **kwargs)
++        if invalid:
++            return ((float('nan'), *result[0][1:]), result[1])
++        return result
++
++    monkeypatch.setattr(cv2, 'estimateChessboardSharpness', bounded)
++    monkeypatch.setattr(guide_capture, 'HOLD_S', 1e-9)
++    guide_capture.detect_loop(state, 480)
++    assert calls == 2
++    captures = list(tmp_path.glob('cal_*.png'))
++    if invalid:
++        assert captures == []
++    else:
++        assert len(captures) == 2
++        assert 0 <= state.sharp <= guide_capture.MAX_SHARPNESS_PX
++
++
++@pytest.mark.parametrize('score', [0.9, 0.0])
++def test_range_studies_consume_actual_detection_records(monkeypatch, score):
++    class Session:
++        def __init__(self, *args, **kwargs):
++            pass
++
++        def get_inputs(self):
++            return [SimpleNamespace(name='images')]
++
++        def run(self, *args):
++            return [np.array([[[320.], [180.], [80.], [40.], [score]]])]
++
++    class Video:
++        def __init__(self, *args):
++            pass
++
++        def isOpened(self):
++            return True
++
++        def get(self, *args):
++            return 10
++
++        def set(self, *args):
++            pass
++
++        def read(self):
++            return True, np.zeros((360, 640, 3), np.uint8)
++
++        def release(self):
++            pass
++
++    monkeypatch.setitem(sys.modules, 'onnxruntime', SimpleNamespace(InferenceSession=Session))
++    conf = _tool('tools/studies/conf_vs_range.py')
++    monkeypatch.setitem(sys.modules, 'conf_vs_range', conf)
++    approach = _tool('tools/studies/approach_band.py')
++    monkeypatch.setattr(cv2, 'VideoCapture', Video)
++    monkeypatch.setattr(sys, 'argv', ['study', '--model', 'fake', '--video', 'fake', '--frames', '1'])
++    assert conf.main() == 0
++    rows = approach.sample('fake', ['fake'], 1, 0.05)
++    if score:
++        assert rows[0][0] == pytest.approx((40 / 360, score))
++        det = conf.detect(Session(), 'images', np.zeros((360, 640, 3), np.uint8), 0.05)[0]
++        assert (det.w, det.h, det.cx, det.cy) == (80., 40., 320., 180.)
++    else:
++        assert rows == {}
++
++
++def test_holdout_rebuild_refuses_before_changing_existing_data(tmp_path):
++    holdout = _tool('tools/studies/pool_holdout.py')
++    rng = np.random.default_rng(141)
++    sources = []
++    for name, split, cls in [('held', 'test', 'gate'), ('other', 'train', 'flare')]:
++        source = tmp_path / name
++        (source / split / 'images').mkdir(parents=True)
++        (source / split / 'labels').mkdir()
++        (source / 'data.yaml').write_text(f'names: [{cls}]\n')
++        cv2.imwrite(str(source / split / 'images/frame.png'), rng.integers(0, 256, (64, 96, 3), np.uint8))
++        (source / split / 'labels/frame.txt').write_text('0 .5 .5 .2 .2\n')
++        sources.append(source)
++    out = tmp_path / 'output'
++    holdout.build(sources, 'held', out, classes='coarse')
++    before = {str(p.relative_to(out)): p.read_bytes() for p in out.rglob('*') if p.is_file()}
++    with pytest.raises(FileExistsError, match='empty|new'):
++        holdout.build(sources, 'held', out, classes='fine')
++    assert before == {str(p.relative_to(out)): p.read_bytes() for p in out.rglob('*') if p.is_file()}
++    fine = holdout.build(sources, 'held', tmp_path / 'fine', classes='fine')
++    assert fine['sources']['other']['train'] == 0
++    assert not list((tmp_path / 'fine/train/images').iterdir())
++
++
++def test_compile_exports_the_requested_checkpoint_and_size(tmp_path, monkeypatch):
++    compile_tool = _tool('tools/bench/hailo_compile.py')
++    pt = tmp_path / 'best.pt'
++    pt.write_bytes(b'weights one')
++    onnx = pt.with_suffix('.onnx')
++    onnx.write_bytes(b'previous graph')
++    calls = []
++
++    def export(argv, **kwargs):
++        assert kwargs['check'] is True
++        calls.append((Path(argv[-2]).read_bytes(), int(argv[-1])))
++        onnx.write_bytes(calls[-1][0] + str(calls[-1][1]).encode())
++
++    monkeypatch.setattr(compile_tool.subprocess, 'run', export)
++    assert compile_tool.export_onnx(pt, 640) == onnx
++    pt.write_bytes(b'weights two')
++    compile_tool.export_onnx(pt, 640)
++    compile_tool.export_onnx(pt, 320)
++    compile_tool.export_onnx(pt, 320)
++    assert calls == [(b'weights one', 640), (b'weights two', 640),
++                     (b'weights two', 320), (b'weights two', 320)]
++    assert onnx.read_bytes() == b'weights two320'
+diff --git a/src/mongla_vision/test/test_tool_geometry.py b/src/mongla_vision/test/test_tool_geometry.py
+index 51b8c26..a3ba524 100644
+--- a/src/mongla_vision/test/test_tool_geometry.py
++++ b/src/mongla_vision/test/test_tool_geometry.py
+@@ -66,7 +66,7 @@ def test_an_unknown_tool_is_None_not_zero():
+     """None means 'aim the camera and say so'. Zero would mean 'I know it is
+     centred', which is a different and unearned claim."""
+     assert offset_m('no_such_tool') is None
+-    assert pixel_offset('no_such_tool', fx=FX, fy=FY, range_m=1.5) is None
++    assert pixel_offset('no_such_tool', fx=FX, fy=FY, optical_depth_m=1.5) is None
+ 
+ 
+ def test_the_correction_is_range_dependent_and_grows_up_close():
+@@ -75,8 +75,8 @@ def test_the_correction_is_range_dependent_and_grows_up_close():
+     tg._CACHE['probe'] = {'camera': 'forward', 'x': 0.04, 'y': 0.12,
+                           'z': 0.0, 'unmeasured': False}
+     try:
+-        far = pixel_offset('probe', fx=FX, fy=FY, range_m=1.5)
+-        near = pixel_offset('probe', fx=FX, fy=FY, range_m=0.8)
++        far = pixel_offset('probe', fx=FX, fy=FY, optical_depth_m=1.5)
++        near = pixel_offset('probe', fx=FX, fy=FY, optical_depth_m=0.8)
+         assert far == pytest.approx((FX * 0.04 / 1.5, FY * 0.12 / 1.5))
+         assert abs(near[1]) > abs(far[1]) * 1.8, 'the correction must grow up close'
+     finally:
+@@ -89,7 +89,7 @@ def test_no_range_refuses_rather_than_assuming_one():
+                           'z': 0.0, 'unmeasured': False}
+     try:
+         for bad in (0.0, -1.0, float('nan'), None):
+-            assert pixel_offset('probe', fx=FX, fy=FY, range_m=bad) is None
++            assert pixel_offset('probe', fx=FX, fy=FY, optical_depth_m=bad) is None
+     finally:
+         tg._CACHE.pop('probe', None)
+ 
+@@ -100,13 +100,13 @@ def test_an_unmeasured_tool_refuses_rather_than_reading_zero():
+     tg._CACHE['probe'] = {'camera': 'forward', 'x': 0.04, 'y': 0.12,
+                           'z': 0.0, 'unmeasured': True}
+     try:
+-        assert pixel_offset('probe', fx=FX, fy=FY, range_m=1.5) is None
++        assert pixel_offset('probe', fx=FX, fy=FY, optical_depth_m=1.5) is None
+     finally:
+         tg._CACHE.pop('probe', None)
+ 
+ 
+ def test_no_calibration_refuses():
+-    assert pixel_offset('torpedo', fx=0.0, fy=0.0, range_m=1.5) is None
++    assert pixel_offset('torpedo', fx=0.0, fy=0.0, optical_depth_m=1.5) is None
+ 
+ 
+ def test_the_sign_convention_is_written_down_where_the_numbers_are():
+@@ -125,3 +125,23 @@ def test_z_is_documented_as_NOT_APPLIED():
+     y = (Path(__file__).resolve().parents[1] / 'config'
+          / 'tool_geometry.yaml').read_text()
+     assert 'NOT currently applied' in y
++
++
++def test_pose_keeps_axial_depth_separate_from_slant_range(monkeypatch):
++    import cv2
++    import numpy as np
++    from mongla_vision.anchor.pose import solve_pnp
++    K = np.array([[500., 0., 320.], [0., 510., 240.], [0., 0., 1.]])
++    obj = np.array([(x, y, 0.) for x in (-.2, 0., .2)
++                    for y in (-.2, 0., .2)], float)
++    t = np.array([.9, .4, 1.2])
++    img, _ = cv2.projectPoints(obj, np.array([.1, .15, 0.]), t, K, np.zeros(5))
++    got = solve_pnp(obj, img.reshape(-1, 2), K)
++    assert got.ok
++    assert got.range_m == pytest.approx(np.linalg.norm(t), abs=1e-8)
++    assert got.optical_depth_m == pytest.approx(t[2], abs=1e-8)
++    monkeypatch.setitem(tg._CACHE, 'probe', dict(camera='forward', x=.12,
++                        y=.04, z=0., unmeasured=False))
++    offset = pixel_offset('probe', fx=500., fy=510.,
++                          optical_depth_m=got.optical_depth_m, camera='forward')
++    assert offset == pytest.approx((50., 17.))
+diff --git a/tools/bench/hailo_compile.py b/tools/bench/hailo_compile.py
+index c6ba993..4f7a1ff 100755
+--- a/tools/bench/hailo_compile.py
++++ b/tools/bench/hailo_compile.py
+@@ -67,9 +67,9 @@ def export_onnx(pt: pathlib.Path, imgsz: int) -> pathlib.Path:
+     """ultralytics lives in the SYSTEM env, not the DFC venv -- the two have
+     incompatible numpy pins -- so the export runs out of process."""
+     out = pt.with_suffix('.onnx')
+-    if out.exists():
+-        print(f'[hailo] reusing {out.name}')
+-        return out
++    # A path is not model identity: training can replace best.pt in place,
++    # and this invocation may request another image size. Always export the
++    # requested checkpoint/settings before the much longer Hailo compilation.
+     print(f'[hailo] exporting {pt.name} -> onnx')
+     subprocess.run(
+         ['python3', '-c',
+@@ -571,6 +571,10 @@ def main() -> int:
+     # Provenance beside the artifact, so a runtime or a reviewer can see what
+     # this HEF was built with rather than infer it.
+     (out / f'{a.model}.hef.provenance.txt').write_text(
++        f'checkpoint_sha256: {hashlib.sha256(pt.read_bytes()).hexdigest()}\n'
++        f'onnx_sha256: {hashlib.sha256(onnx_path.read_bytes()).hexdigest()}\n'
++        f'imgsz: {a.imgsz}\n'
++        'export: opset=11 simplify=True nms=False dynamic=False\n'
+         f'calibration_frames: {len(frames)}\n'
+         f'gpu_visible: {gpu}\n'
+         f'reduced_optimization: {bool(after)}\n'
+@@ -587,7 +591,6 @@ def main() -> int:
+     # The checksum ties this record to ONE artifact: the vehicle's copy is
+     # checked against it (`md5sum ~/hailo_models/<model>.hef`), because a HEF
+     # rebuilt with the same name is otherwise indistinguishable from the old.
+-    import hashlib
+     with (out / f'{a.model}.hef.provenance.txt').open('a') as fh:
+         fh.write(f'hef_md5: {hashlib.md5(hef.read_bytes()).hexdigest()}\n')
+ 
+diff --git a/tools/bench/lock_score.py b/tools/bench/lock_score.py
+index f1a1043..9fd6f15 100644
+--- a/tools/bench/lock_score.py
++++ b/tools/bench/lock_score.py
+@@ -16,7 +16,7 @@ target labelled in every frame.
+ # FALSIFIER: --selftest feeds a synthetic stream with a known 3 s unbridged gap.
+ import sys, time, collections
+ import rclpy
+-from vision_msgs.msg import Detection2DArray
++from mongla_interfaces.msg import DetectionFrame
+ 
+ BRIDGE_WINDOW_S = 2.0
+ 
+@@ -54,16 +54,20 @@ def main(secs):
+     ev = {c: [] for c in ('forward', 'downward')}; ages = {c: [] for c in ev}
+     for c in ev:
+         def mk(c):
+-            def det(m): ev[c].append((time.time(), 'det', len(m.detections)))
++            def det(m):
++                if m.observed:
++                    ev[c].append((time.time(), 'det', len(m.detections)))
+             def lock(m):
++                if not m.observed:
++                    return
+                 now = time.time()
+                 if m.detections and m.detections[0].results:
+                     ev[c].append((now, 'lock', m.detections[0].results[0].hypothesis.class_id))
+                     ages[c].append(now - (m.header.stamp.sec + m.header.stamp.nanosec * 1e-9))
+             return det, lock
+         d, l = mk(c)
+-        n.create_subscription(Detection2DArray, f'/mongla/vision/{c}/detections', d, 10)
+-        n.create_subscription(Detection2DArray, f'/mongla/vision/{c}/lock', l, 10)
++        n.create_subscription(DetectionFrame, f'/mongla/vision/{c}/detections', d, 10)
++        n.create_subscription(DetectionFrame, f'/mongla/vision/{c}/lock', l, 10)
+     end = time.time() + secs
+     while time.time() < end: rclpy.spin_once(n, timeout_sec=0.1)
+     for c in ev:
+diff --git a/tools/bench/restart_blind_time.py b/tools/bench/restart_blind_time.py
+index 40185ea..36bdde5 100644
+--- a/tools/bench/restart_blind_time.py
++++ b/tools/bench/restart_blind_time.py
+@@ -37,7 +37,7 @@ FWD = '/mongla/vision/{camera}/{what}'
+ 
+ def _measure(cmd: list[str], camera: str, timeout_s: float, node, spin) -> dict:
+     from sensor_msgs.msg import Image
+-    from vision_msgs.msg import Detection2DArray
++    from mongla_interfaces.msg import DetectionFrame
+     from mongla_vision import qos
+ 
+     first: dict[str, float] = {}
+@@ -46,6 +46,8 @@ def _measure(cmd: list[str], camera: str, timeout_s: float, node, spin) -> dict:
+ 
+     def mark(name):
+         def cb(msg):
++            if name == 'detections' and not msg.observed:
++                return
+             if name not in first:
+                 first[name] = time.monotonic() - t0
+             if name == 'detections' and msg.detections:
+@@ -54,7 +56,7 @@ def _measure(cmd: list[str], camera: str, timeout_s: float, node, spin) -> dict:
+ 
+     subs = [node.create_subscription(Image, FWD.format(camera=camera, what='image_raw'),
+                                      mark('image_raw'), qos.IMAGE),
+-            node.create_subscription(Detection2DArray,
++            node.create_subscription(DetectionFrame,
+                                      FWD.format(camera=camera, what='detections'),
+                                      mark('detections'), qos.DETECTIONS)]
+     t0 = time.monotonic()
+@@ -134,15 +136,19 @@ def summary(results: list[dict]) -> str:
+ _FAKE = r'''
+ import sys, time, rclpy
+ from sensor_msgs.msg import Image
+-from vision_msgs.msg import Detection2DArray
++from mongla_interfaces.msg import DetectionFrame
+ from mongla_vision import qos
+ delay = float(sys.argv[1])
+ rclpy.init(); n = rclpy.create_node('fake_vision')
+ time.sleep(delay)
+ pi = n.create_publisher(Image, '/mongla/vision/forward/image_raw', qos.IMAGE)
+-pd = n.create_publisher(Detection2DArray, '/mongla/vision/forward/detections', qos.DETECTIONS)
++pd = n.create_publisher(DetectionFrame, '/mongla/vision/forward/detections', qos.DETECTIONS)
+ while rclpy.ok():
+-    pi.publish(Image()); pd.publish(Detection2DArray()); time.sleep(0.03)
++    image = Image(); image.header.stamp = n.get_clock().now().to_msg()
++    msg = DetectionFrame(); msg.header = image.header
++    msg.producer_id = 'fake-vision'; msg.generation = 1
++    msg.model_identity = 'fake'; msg.observed = True
++    pi.publish(image); pd.publish(msg); time.sleep(0.03)
+ '''
+ 
+ 
+diff --git a/tools/bench/vision_latency_bench.py b/tools/bench/vision_latency_bench.py
+index 1890331..080a2f0 100644
+--- a/tools/bench/vision_latency_bench.py
++++ b/tools/bench/vision_latency_bench.py
+@@ -43,7 +43,7 @@ import rclpy
+ from rclpy.node import Node
+ 
+ from sensor_msgs.msg import Image
+-from vision_msgs.msg import Detection2DArray
++from mongla_interfaces.msg import DetectionFrame
+ 
+ from mongla_vision import qos
+ 
+@@ -66,11 +66,13 @@ class _Bench(Node):
+             self.create_subscription(
+                 Image, f'{ns}/image_raw', self._mk(cam, 'image'), qos.IMAGE)
+             self.create_subscription(
+-                Detection2DArray, f'{ns}/detections',
++                DetectionFrame, f'{ns}/detections',
+                 self._mk(cam, 'det'), qos.DETECTIONS)
+ 
+     def _mk(self, cam, kind):
+         def cb(msg):
++            if kind == 'det' and not msg.observed:
++                return
+             now_mono, now_wall = time.monotonic(), time.time()
+             if now_mono < self._warmup_until:
+                 return
+diff --git a/tools/studies/approach_band.py b/tools/studies/approach_band.py
+index 0ea829c..35a90a5 100644
+--- a/tools/studies/approach_band.py
++++ b/tools/studies/approach_band.py
+@@ -69,8 +69,8 @@ def sample(model: str, clips, frames: int, conf: float):
+             if not ok:
+                 continue
+             fh = f.shape[0]
+-            for c, cf, _bw, bh in detect(sess, iname, f, conf):
+-                per.setdefault(int(c), []).append((bh / fh, cf))
++            for det in detect(sess, iname, f, conf):
++                per.setdefault(det.cls, []).append((det.h / fh, det.conf))
+         cap.release()
+     return per
+ 
+diff --git a/tools/studies/bag_gaps.py b/tools/studies/bag_gaps.py
+index 3414cdc..3bcf187 100644
+--- a/tools/studies/bag_gaps.py
++++ b/tools/studies/bag_gaps.py
+@@ -7,23 +7,26 @@ than message counts, which say only that the graph was running.
+ """
+ import sys
+ from rosbag2_py import SequentialReader, StorageOptions, ConverterOptions
+-from rclpy.serialization import deserialize_message
+-from vision_msgs.msg import Detection2DArray
++from mongla_vision.detection.recorded import RecordedDetections
+ 
+ bag = sys.argv[1]
+ r = SequentialReader()
+ r.open(StorageOptions(uri=bag, storage_id='mcap'),
+        ConverterOptions('cdr', 'cdr'))
+-types = {t.name: t.type for t in r.get_all_topics_and_types()}
++decoder = RecordedDetections(r)
+ 
+ det, lock = [], []
+ while r.has_next():
+     topic, data, t = r.read_next()
+     if topic.endswith('forward/detections'):
+-        m = deserialize_message(data, Detection2DArray)
++        m = decoder.decode(topic, data)
++        if m is None:
++            continue
+         det.append((t / 1e9, len(m.detections)))
+     elif topic.endswith('forward/lock'):
+-        m = deserialize_message(data, Detection2DArray)
++        m = decoder.decode(topic, data)
++        if m is None:
++            continue
+         lock.append((t / 1e9, len(m.detections)))
+ 
+ if not det:
+diff --git a/tools/studies/composed_lock_harness.py b/tools/studies/composed_lock_harness.py
+index dd46d54..d5eed3f 100644
+--- a/tools/studies/composed_lock_harness.py
++++ b/tools/studies/composed_lock_harness.py
+@@ -118,7 +118,7 @@ def main() -> int:
+     import rclpy
+     from rclpy.executors import MultiThreadedExecutor
+     from rclpy.parameter import Parameter as P
+-    from vision_msgs.msg import Detection2DArray
++    from mongla_interfaces.msg import DetectionFrame
+ 
+     from mongla_vision import qos as _qos
+     from mongla_vision.anchor import xfeat_hailo
+@@ -171,9 +171,11 @@ def main() -> int:
+             seen = {'msgs': 0, 'with_target': 0}
+ 
+             def on_det(msg):
++                if not msg.observed:
++                    return
+                 seen['msgs'] += 1
+                 seen['with_target'] += bool(msg.detections)
+-            probe.create_subscription(Detection2DArray,
++            probe.create_subscription(DetectionFrame,
+                                       f'/mongla/vision/{cam}/detections',
+                                       on_det, _qos.DETECTIONS)
+ 
+diff --git a/tools/studies/conf_vs_range.py b/tools/studies/conf_vs_range.py
+index 2aafd54..268bceb 100644
+--- a/tools/studies/conf_vs_range.py
++++ b/tools/studies/conf_vs_range.py
+@@ -42,9 +42,7 @@ def letterbox(img, size=640):
+ 
+ 
+ class Det(tuple):
+-    """(cls, conf, w, h, cx, cy) -- a tuple so every existing 4-way unpack
+-    keeps working, with the centre available by name for anything that needs
+-    to look inside the box."""
++    """Six-field detection: cls, conf, w, h, cx, cy, also available by name."""
+     __slots__ = ()
+ 
+     def __new__(cls_, c, conf, w, h, cx=float('nan'), cy=float('nan')):
+@@ -119,8 +117,9 @@ def main() -> int:
+         ok, f = cap.read()
+         if not ok:
+             continue
+-        for c, conf, bw, bh in detect(sess, iname, f, a.conf):
+-            per.setdefault(c, []).append((float(np.sqrt(max(1.0, bw * bh))), conf))
++        for det in detect(sess, iname, f, a.conf):
++            per.setdefault(det.cls, []).append(
++                (float(np.sqrt(max(1.0, det.w * det.h))), det.conf))
+     cap.release()
+ 
+     print(f'model={os.path.basename(a.model)} clip={os.path.basename(a.video)} '
+diff --git a/tools/studies/continuity_from_bag.py b/tools/studies/continuity_from_bag.py
+index 3c5a7eb..e9fe493 100644
+--- a/tools/studies/continuity_from_bag.py
++++ b/tools/studies/continuity_from_bag.py
+@@ -42,22 +42,24 @@ def main() -> int:
+     ap.add_argument('--label', default='')
+     args = ap.parse_args()
+ 
+-    from rclpy.serialization import deserialize_message
+     from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
+-    from vision_msgs.msg import Detection2DArray
++    from mongla_vision.detection.recorded import RecordedDetections
+ 
+     from mongla_vision.continuity import Obs, analyse
+ 
+     r = SequentialReader()
+     r.open(StorageOptions(uri=args.bag, storage_id='mcap'),
+            ConverterOptions('cdr', 'cdr'))
++    decoder = RecordedDetections(r)
+ 
+     obs = []
+     while r.has_next():
+         topic, data, stamp = r.read_next()
+         if topic != args.topic:
+             continue
+-        m = deserialize_message(data, Detection2DArray)
++        m = decoder.decode(topic, data)
++        if m is None:
++            continue
+         # The frame's own stamp, not the bag's receive time. A gap measured
+         # on arrival times folds transport jitter into the very quantity the
+         # ladder is sized from.
+diff --git a/tools/studies/fresh_bounds_check.py b/tools/studies/fresh_bounds_check.py
+index 368ce92..a867125 100644
+--- a/tools/studies/fresh_bounds_check.py
++++ b/tools/studies/fresh_bounds_check.py
+@@ -26,7 +26,7 @@ import time
+ 
+ import rclpy
+ from rclpy.node import Node
+-from vision_msgs.msg import Detection2DArray
++from mongla_interfaces.msg import DetectionFrame
+ 
+ from mongla_vision import qos
+ from mongla_control.motion_vision import (
+@@ -41,10 +41,13 @@ class _Watch(Node):
+         self.ages, self.gaps = [], []
+         self._last_cap = None
+         self.create_subscription(
+-            Detection2DArray, f'/mongla/vision/{camera}/detections',
++            DetectionFrame, f'/mongla/vision/{camera}/detections',
+             self._cb, qos.DETECTIONS)
+ 
+     def _cb(self, msg):
++        if not msg.observed:
++            self._last_cap = None
++            return
+         st_ = msg.header.stamp
+         cap = st_.sec + st_.nanosec * 1e-9
+         if cap <= 0:
+diff --git a/tools/studies/gap_recovery_potential.py b/tools/studies/gap_recovery_potential.py
+index 7980429..48bb199 100644
+--- a/tools/studies/gap_recovery_potential.py
++++ b/tools/studies/gap_recovery_potential.py
+@@ -27,20 +27,22 @@ def main() -> int:
+                     help='the ACTING threshold; below this is "weak"')
+     args = ap.parse_args()
+ 
+-    from rclpy.serialization import deserialize_message
+     from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
+-    from vision_msgs.msg import Detection2DArray
++    from mongla_vision.detection.recorded import RecordedDetections
+ 
+     r = SequentialReader()
+     r.open(StorageOptions(uri=args.bag, storage_id='mcap'),
+            ConverterOptions('cdr', 'cdr'))
++    decoder = RecordedDetections(r)
+ 
+     frames = []           # (t, [(score, cx, cy)])
+     while r.has_next():
+         topic, data, stamp = r.read_next()
+         if topic != args.topic:
+             continue
+-        m = deserialize_message(data, Detection2DArray)
++        m = decoder.decode(topic, data)
++        if m is None:
++            continue
+         hs = m.header.stamp
+         t = hs.sec + hs.nanosec * 1e-9
+         if t <= 0:
+diff --git a/tools/studies/pool_holdout.py b/tools/studies/pool_holdout.py
+index 6d22fca..004a83f 100644
+--- a/tools/studies/pool_holdout.py
++++ b/tools/studies/pool_holdout.py
+@@ -185,6 +185,11 @@ def build(sources, holdout: str, out: pathlib.Path, hamming: int = 4,
+     if len(held) != 1:
+         raise SystemExit(f'--holdout {holdout!r} matches {[s.name for s in held]}; need one')
+     held = held[0]
++    out = pathlib.Path(out)
++    if out.exists() and any(out.iterdir()):
++        raise FileExistsError(
++            f'{out} is not empty; choose a new --out directory. Reusing a '
++            'split would retain samples and labels excluded by this build.')
+     for sub in ('train', 'val', 'test', 'own_test'):
+         (out / sub / 'images').mkdir(parents=True, exist_ok=True)
+         (out / sub / 'labels').mkdir(parents=True, exist_ok=True)
+diff --git a/tools/studies/weak_box_locality.py b/tools/studies/weak_box_locality.py
+index c73213a..b8b8279 100644
+--- a/tools/studies/weak_box_locality.py
++++ b/tools/studies/weak_box_locality.py
+@@ -30,19 +30,21 @@ def main() -> int:
+     ap.add_argument('--h', type=float, default=360.0)
+     args = ap.parse_args()
+ 
+-    from rclpy.serialization import deserialize_message
+     from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
+-    from vision_msgs.msg import Detection2DArray
++    from mongla_vision.detection.recorded import RecordedDetections
+ 
+     r = SequentialReader()
+     r.open(StorageOptions(uri=args.bag, storage_id='mcap'),
+            ConverterOptions('cdr', 'cdr'))
++    decoder = RecordedDetections(r)
+     frames = []
+     while r.has_next():
+         topic, data, stamp = r.read_next()
+         if topic != args.topic:
+             continue
+-        m = deserialize_message(data, Detection2DArray)
++        m = decoder.decode(topic, data)
++        if m is None:
++            continue
+         hs = m.header.stamp
+         t = hs.sec + hs.nanosec * 1e-9
+         if t <= 0:
+diff --git a/tools/studies/weak_box_persistence.py b/tools/studies/weak_box_persistence.py
+index b825625..b422faf 100644
+--- a/tools/studies/weak_box_persistence.py
++++ b/tools/studies/weak_box_persistence.py
+@@ -66,19 +66,21 @@ def _score_and_class(det):
+ def read_bag(path, topic, bar, floor):
+     """Split every frame's detections into strong (>= bar) and weak
+     (floor <= score < bar). Returns per-frame lists of (score, x, y, cls)."""
+-    from rclpy.serialization import deserialize_message
+     from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
+-    from vision_msgs.msg import Detection2DArray
++    from mongla_vision.detection.recorded import RecordedDetections
+ 
+     reader = SequentialReader()
+     reader.open(StorageOptions(uri=path, storage_id='mcap'),
+                 ConverterOptions('cdr', 'cdr'))
++    decoder = RecordedDetections(reader)
+     strong, weak, seen = [], [], []
+     while reader.has_next():
+         name, data, _stamp = reader.read_next()
+         if name != topic:
+             continue
+-        msg = deserialize_message(data, Detection2DArray)
++        msg = decoder.decode(name, data)
++        if msg is None:
++            continue
+         s, w = [], []
+         for d in msg.detections:
+             score, cls = _score_and_class(d)

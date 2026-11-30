@@ -1,0 +1,357 @@
+{
+  "base_commit": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+  "patch": "/workspace/scratch/2f20be5c0294/audit_next/patches/01-control-runtime.patch",
+  "patch_sha256": "262ee4beb9c0e6d134f96821e9c9d13fcd094e0905a44d04b7aa2403e55a8545",
+  "files": [
+    {
+      "path": ".claude/context/measured-bars.md",
+      "sha256": "1323c04c63c4c88adadf89e43e9db1a5ee2a60fefa0312447e19876586ec7d66",
+      "bytes": 520727
+    },
+    {
+      "path": ".claude/context/platform/firmware-revisions.md",
+      "sha256": "7c3ee44bd30ab9856d776e8d00b4f2331360c747074e4a6b2e4878f7a6996269",
+      "bytes": 8903
+    },
+    {
+      "path": ".claude/context/platform/pool-day-round-4a.md",
+      "sha256": "2f82fbbf06c0af474617725002d35e1c6380e51f157d01b336952a189ae8c40d",
+      "bytes": 7879
+    },
+    {
+      "path": ".claude/context/platform/srot-integration.md",
+      "sha256": "170fe82b9ce035e1075dd79c6bf4de8f0e7930342e5ae504933b3bf6af7f8853",
+      "bytes": 64386
+    },
+    {
+      "path": "kutum/backup.sh",
+      "sha256": "1731f120a7e1b35283a8d8e51412942d55ba612251c32e76f950b0a951480856",
+      "bytes": 2711
+    },
+    {
+      "path": "kutum/deploy.sh",
+      "sha256": "621e0c46e1aeb358164308fbf788fdfad619165a56972145139aa02ee1a7b1b8",
+      "bytes": 11696
+    },
+    {
+      "path": "kutum/find.py",
+      "sha256": "8c4d414f41bf4d317b754ea1a85199b97759a71f5a99ad19ca01f2363f258fd6",
+      "bytes": 11721
+    },
+    {
+      "path": "kutum/netplan_wifi.py",
+      "sha256": "05586cc5fdcc385678d8db587467ec32df1be897514213ba49654e2f06e09616",
+      "bytes": 1302
+    },
+    {
+      "path": "kutum/release.sh",
+      "sha256": "70a6dd7228815ce1b0a61b5c5b3db8003fd6e05daee0a7482ea791022a500d98",
+      "bytes": 8281
+    },
+    {
+      "path": "kutum/release_manifest.py",
+      "sha256": "99144be7094b396ee699c88cbb8f21935bd34ac4e0a22bae869783b0269424e3",
+      "bytes": 5753
+    },
+    {
+      "path": "kutum/setup.sh",
+      "sha256": "f42236fbdad7b735625e5597cace8cb32d54c2b64a57bb06fe2816c5effaadda",
+      "bytes": 20902
+    },
+    {
+      "path": "src/mongla_control/mongla_control/__init__.py",
+      "sha256": "2843abb5a34b1329f92566b46de30c7e361d54e3ad95fe4a5316ab6e37a1c549",
+      "bytes": 1006
+    },
+    {
+      "path": "src/mongla_control/mongla_control/actuation_model.py",
+      "sha256": "6c4f4e133564b6f7cf12a49020769c227fc9f909592c770321ef37588ec83ee3",
+      "bytes": 12233
+    },
+    {
+      "path": "src/mongla_control/mongla_control/channel.py",
+      "sha256": "18fda85392ba57130abe51e2ff86957b1712913b94a8ebe915202945f4c16fec",
+      "bytes": 663
+    },
+    {
+      "path": "src/mongla_control/mongla_control/commands.py",
+      "sha256": "7d3ccf9ce3d58be06548cca7da2f5f07bc7bc4dd0bf22daea430f22e7e9d4d4c",
+      "bytes": 20816
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/base.py",
+      "sha256": "e0ff956bf044c3254e3c931d30aec0b1e7aa9a09d24ee673696c702264038601",
+      "bytes": 8247
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_arming.py",
+      "sha256": "c1d3cf1e8391022121492742290327e96ffa17dcc5235b3f941e473bdf9c29c9",
+      "bytes": 12580
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_bench.py",
+      "sha256": "4f7a2e45df3e6115989e590ef08b1e98ab5e38149aef6f2a1e9a09eb53569faf",
+      "bytes": 31346
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_fc.py",
+      "sha256": "bfc989bb8b9110686ec795c797a6820ab667ca6fce4af900b622ba20a56f554f",
+      "bytes": 31651
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_health.py",
+      "sha256": "687fcb6d8b24463718b61aebf52d979e7510e6eb1b672fe153c1d39b06a49825",
+      "bytes": 22005
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_link.py",
+      "sha256": "d5fbb5759733b69d4d6d2b66d329fe241abd2c8ffad56a6cd7337273cf9bac79",
+      "bytes": 2697
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_motion.py",
+      "sha256": "e9c77d1875c32f7915d7918f17bad502dbed6061f1d998c012c01eecae05d526",
+      "bytes": 25673
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_payload.py",
+      "sha256": "9548567e699f9a104b557e21b0d0d53e19e395332008102cb81a77588a780757",
+      "bytes": 19017
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_protocol.py",
+      "sha256": "7a8525cb0ac7cef8534f60774cc3958ee087d47de53f9e3d9559035dd0fd6d71",
+      "bytes": 51468
+    },
+    {
+      "path": "src/mongla_control/mongla_control/fc/srot_telemetry.py",
+      "sha256": "bf22c703bb8537ffbeaa8aa8440aee2cd455c08d3aa45b7d15bbf5e5c5a49738",
+      "bytes": 35564
+    },
+    {
+      "path": "src/mongla_control/mongla_control/geometric_allocation.py",
+      "sha256": "831f02e02369a89d2e3e62ad2e680de75000f529d59cf18a8782442ea441fb51",
+      "bytes": 18980
+    },
+    {
+      "path": "src/mongla_control/mongla_control/localization_verbs.py",
+      "sha256": "f3f6a748e46fd74512439c08c6a76968da3b57a460ea94460b61d70b9fe0bc9a",
+      "bytes": 8386
+    },
+    {
+      "path": "src/mongla_control/mongla_control/mongla.py",
+      "sha256": "25fe17ea0b05fdb322325e5d1cc24b7269b16c0a9b65e079aac834963ce96957",
+      "bytes": 34349
+    },
+    {
+      "path": "src/mongla_control/mongla_control/motion_vision/align.py",
+      "sha256": "c2ebf9f3f2dce77c1da8b39f3dd75109b53967963b75a271453eea5e597c9b01",
+      "bytes": 37132
+    },
+    {
+      "path": "src/mongla_control/mongla_control/motion_vision/control.py",
+      "sha256": "bf4fa9ab7df911f7c296fa1e0b7307769a0d3fd8080a706f8a771bc4a80ba2ed",
+      "bytes": 37665
+    },
+    {
+      "path": "src/mongla_control/mongla_control/vision_verbs.py",
+      "sha256": "ae77dff97bb4f711679fc15bac6aba9e7f8f0449fa8099d1ad7d6300ba7af37a",
+      "bytes": 34004
+    },
+    {
+      "path": "src/mongla_control/test/test_actuator_selectors.py",
+      "sha256": "4f3b0b8cabc88fc523bf09da1f3deebf59f1b737256591ca2df0fda578737dbf",
+      "bytes": 1701
+    },
+    {
+      "path": "src/mongla_control/test/test_bench_cleanup.py",
+      "sha256": "70464558aecf681a05741954c959a64cc56f7bdeab999b9a418046b46da09c02",
+      "bytes": 1735
+    },
+    {
+      "path": "src/mongla_control/test/test_command_ownership.py",
+      "sha256": "eaa85c2bd6ddff067e108395c31efd8f8ee2bc9f2cdab1da7e6cbf4307f51f7f",
+      "bytes": 3085
+    },
+    {
+      "path": "src/mongla_control/test/test_depth_calibration_evidence.py",
+      "sha256": "5d9c43e80ce75510a6df0aa61de3c788f3d096ed6a315c9e9bf97cce751bbb98",
+      "bytes": 1416
+    },
+    {
+      "path": "src/mongla_control/test/test_dshot_decode.py",
+      "sha256": "4bd9e7c091d1fcfae807f922d258baf5642cfacd39ad4c8b9253a8035fa0becd",
+      "bytes": 5155
+    },
+    {
+      "path": "src/mongla_control/test/test_half_turn_has_a_direction.py",
+      "sha256": "d593666d7da9cc76bf6da8864cbe7756387358b594c726bed3ddc73bf215b274",
+      "bytes": 3897
+    },
+    {
+      "path": "src/mongla_control/test/test_mode_admission_ownership.py",
+      "sha256": "9fd2d5ada8bd2f6b900b911d5e5f944caf9aff93862e64561d543ebab0ab53e8",
+      "bytes": 4577
+    },
+    {
+      "path": "src/mongla_control/test/test_mongla.py",
+      "sha256": "63106c246599b4f2be3bbe449c6c726fad0f4bbe8f22092b0f48351cb0976282",
+      "bytes": 17063
+    },
+    {
+      "path": "src/mongla_control/test/test_motion_vision.py",
+      "sha256": "bce74232a7cfe61ec7509642c5463cdc336196cd5fd9bb90ec5790a26dfa69e1",
+      "bytes": 73378
+    },
+    {
+      "path": "src/mongla_control/test/test_motor_detect_results.py",
+      "sha256": "caf33e51ea154ede6698cffd26195d7686691428ef78669115ee54cc4086c414",
+      "bytes": 2705
+    },
+    {
+      "path": "src/mongla_control/test/test_move_exception_cleanup.py",
+      "sha256": "faa9a9483c8b47896f16cc0d845e1ea4d59ad73b78dd779f6a78b911a77f5c13",
+      "bytes": 1788
+    },
+    {
+      "path": "src/mongla_control/test/test_payload_completion.py",
+      "sha256": "0b62236bd7715748f6af81a8eb55e9e5c3c487398c192a2e810336f87f2246d2",
+      "bytes": 2617
+    },
+    {
+      "path": "src/mongla_control/test/test_prefire_thruster_gate.py",
+      "sha256": "2ff44ce646dda34e09b09f2046c93cc0776f0bd85a7fdfd42df21d44a39178f7",
+      "bytes": 3349
+    },
+    {
+      "path": "src/mongla_control/test/test_receipt_freshness.py",
+      "sha256": "621213717739ad5f5ead431254b61c0d1632465d70db588c0cb4d0ba7b05e78e",
+      "bytes": 1561
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_fc.py",
+      "sha256": "4f38600871931b8d129094f1abab60b35d8876a36627acb3199ec6b82c8e379a",
+      "bytes": 79914
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_leak_bit.py",
+      "sha256": "d9d0a281aa3983c774190688e8d8eb104cd4ac5af4c1a37d4fb38eea506e9658",
+      "bytes": 4864
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_motor_detect.py",
+      "sha256": "66607a6bfe54d69cd6143336ee0e7dfc97c20b32683097f1928cfe7549463fa4",
+      "bytes": 13338
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_motor_test.py",
+      "sha256": "37b9874e2d178fa5b37161cf33df8b9ce6955d2aa342633d257f9cb59cc7550f",
+      "bytes": 8512
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_move_respects_surface.py",
+      "sha256": "32fe0a5f95a3e33028f9f8e4c36d7d901959ec83f6cc19f9307ce0231fd748f3",
+      "bytes": 5919
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_tunes.py",
+      "sha256": "d907761bd458431eff91a011cc67a12fd4ee1bf0edb8d4c44b3d5c68bd340e28",
+      "bytes": 13706
+    },
+    {
+      "path": "src/mongla_control/test/test_srot_vision_actuation.py",
+      "sha256": "fe9e1a67a65faeced363db9df6e10187c6d9bf7ecc4842452ff258e6a88fc14f",
+      "bytes": 22935
+    },
+    {
+      "path": "src/mongla_control/test/test_stale_move_ack_is_never_the_next_moves.py",
+      "sha256": "7e99f1f2888833900a9e17f836f44ead02f39004ef6a307e94db7371a7c60373",
+      "bytes": 3586
+    },
+    {
+      "path": "src/mongla_control/test/test_stall_is_silence_not_slowness.py",
+      "sha256": "b5f416ce9364323b5febb9d4dbe21e000cec2cef3502ab1e3900c433c1afaa58",
+      "bytes": 4801
+    },
+    {
+      "path": "src/mongla_control/test/test_surface.py",
+      "sha256": "e0f0a0c197b6434c03d1d0e041533d5318a95fb26927a39345918b8c9c0a83b7",
+      "bytes": 5632
+    },
+    {
+      "path": "src/mongla_control/test/test_vision_authority_by_source.py",
+      "sha256": "37945c28babdac7f6b9212c2db6169e5e63736a1a9481800a9b275a60f09f4c8",
+      "bytes": 5881
+    },
+    {
+      "path": "src/mongla_control/test/test_vision_derotation.py",
+      "sha256": "2855ba38fb334bfdf15a3ca5b3d490fe1a949288944ece8c864a706c70e16f03",
+      "bytes": 5520
+    },
+    {
+      "path": "src/mongla_control/test/test_vision_request_boundary.py",
+      "sha256": "e90034f28853e640cfbeb3747fda64a2845f6a5777174d3571608ff62679156b",
+      "bytes": 2879
+    },
+    {
+      "path": "src/mongla_control/test/test_vision_terminal_evidence.py",
+      "sha256": "0131dfd44831902b21db4b9d7df7eb2420aeb97be536f4cc1f7f3aec372c7c4c",
+      "bytes": 3536
+    },
+    {
+      "path": "src/mongla_control/test/test_vision_verbs.py",
+      "sha256": "3e6f56243289769cfe306a6bfdc8164e1b2bea0088e4df2dc87392710f930a25",
+      "bytes": 5327
+    },
+    {
+      "path": "tools/bench/control_bench/bench_api.cpp",
+      "sha256": "25b929d7e967f267532321c2bb508905885c5c0e801a3478f7cee43a6985d2d4",
+      "bytes": 13173
+    },
+    {
+      "path": "tools/bench/control_bench/build.sh",
+      "sha256": "8c7a4849b7fe76c39872fdbf12b638184367d3dbda2106cd0f551c2b88fc8cbe",
+      "bytes": 2667
+    },
+    {
+      "path": "tools/bench/control_bench/control_bench.py",
+      "sha256": "f721c945320880a92e762e417793f2e8c0f1bfab0e4dbd24ed53bf41d1ef5f61",
+      "bytes": 20484
+    },
+    {
+      "path": "tools/bench/control_bench/indi.py",
+      "sha256": "42f6fe4088d8c2331663a7be0393d53c19e8a9d409ec9d39e043b95bab685aef",
+      "bytes": 7597
+    },
+    {
+      "path": "tools/bench/control_bench/plant.py",
+      "sha256": "53cf920419128d2f7dd51c3fef8360fa1a3c46ad53d0400f6e9126f8e408f80b",
+      "bytes": 16521
+    },
+    {
+      "path": "tools/bench/control_bench/test_indi.py",
+      "sha256": "3bd32df7d26f674a2620b5f1ff091f66b83a6414acf02fd6a8b2e7c57c3d3527",
+      "bytes": 8573
+    },
+    {
+      "path": "tools/bench/control_bench/test_physical_units.py",
+      "sha256": "d6138c0488746aeb107fd1e0300927c652faedeed22487e89bce5d9b67811133",
+      "bytes": 1286
+    },
+    {
+      "path": "tools/bench/mixer_map.py",
+      "sha256": "3a2f19e9cdf3ad1c4555ad7a9571f65088054a8412d1989139244670d8db0b8d",
+      "bytes": 22903
+    },
+    {
+      "path": "tools/pool/srot_gate0.py",
+      "sha256": "c384cae4f5bdc38b413f1cfd732a3e3160c85ff70badd6c467f0b55df7045943",
+      "bytes": 5341
+    },
+    {
+      "path": "tools/site/board_snapshot.py",
+      "sha256": "dbb04e02099c9f3cd6acd7c6624ff0885e5334665a069d6bdc958c4a1cb14961",
+      "bytes": 9663
+    }
+  ]
+}

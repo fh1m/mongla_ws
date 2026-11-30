@@ -1,0 +1,152 @@
+{
+  "review_date": "2026-11-30",
+  "competition": "SAUVC 2027",
+  "master_branch": "review/sauvc2027-final-cad-system-plan",
+  "master_destination": "fh1m/mongla_ws",
+  "publication_scope": "New review branches, draft PRs, issues and focused cross-links; no main-branch updates, merges, flashes or hardware operations.",
+  "baselines": {
+    "mongla_ws": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+    "srot_control_board": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+    "srot_esc_firmware": "35ba14dc82552187a7e480828ea9adf29e3837b0",
+    "srot_esc_configurator": "3c3f7bb84d706e8bf0c0262f920a25f94c00e15f"
+  },
+  "prs": [
+    {
+      "number": 508,
+      "url": "https://github.com/fh1m/mongla_ws/pull/508",
+      "title": "Recover Round 4 host safety, perception and interface corrections for review",
+      "branch": "audit/r4-runtime-20261130",
+      "head_sha": "c4cbaedd6c83fc40a18930dd1d037e498afb4bef",
+      "draft": true
+    },
+    {
+      "number": 512,
+      "url": "https://github.com/fh1m/mongla_ws/pull/512",
+      "title": "Hengla handoff: recover 64-file runtime patch and specify final seven-thruster camera/nav contract",
+      "branch": "review/sauvc2027-hengla-handoff",
+      "head_sha": "a305a71ef553bdfb341cd03b42caad83bb1b60b5",
+      "draft": true
+    },
+    {
+      "number": 513,
+      "url": "https://github.com/fh1m/mongla_ws/pull/513",
+      "title": "SROT ESC handoff: qualify custom-thruster release, reversal, thermal limits and telemetry lifecycle",
+      "branch": "review/sauvc2027-esc-qualification",
+      "head_sha": "6351607746004be0466754dddc447f39d949546f",
+      "draft": true
+    },
+    {
+      "number": 514,
+      "url": "https://github.com/fh1m/mongla_ws/pull/514",
+      "title": "SROT configurator handoff: plan bank-scoped commissioning evidence for seven vehicle thrusters",
+      "branch": "review/sauvc2027-configurator-commissioning",
+      "head_sha": "7e466b7e4aef423cb0dff25c5a738b1353cda864",
+      "draft": true
+    }
+  ],
+  "issues": [
+    {
+      "key": "cad_propeller_clearance",
+      "canonical_repository": null,
+      "url": "https://github.com/fh1m/mongla_ws/issues/507",
+      "number": 507,
+      "title": "[Pre-water-test] Verify and correct two transverse propeller/duct misalignments in final Mongla CAD"
+    },
+    {
+      "key": null,
+      "canonical_repository": "Compasless/srot-control-board",
+      "url": "https://github.com/fh1m/mongla_ws/issues/509",
+      "number": 509,
+      "title": "[srot-control-board] [P1] Mark RPM direction unknown when reversal lacks a valid low-speed observation"
+    },
+    {
+      "key": null,
+      "canonical_repository": "Compasless/srot-esc-firmware",
+      "url": "https://github.com/fh1m/mongla_ws/issues/510",
+      "number": 510,
+      "title": "[srot-esc-firmware] [P1] Qualify the exact custom-thruster release and EDT/reversal lifecycle before water autonomy"
+    },
+    {
+      "key": null,
+      "canonical_repository": "Compasless/srot-esc-configurator",
+      "url": "https://github.com/fh1m/mongla_ws/issues/511",
+      "number": 511,
+      "title": "[srot-esc-configurator] [P2] Export a bank-scoped seven-thruster vehicle commissioning manifest"
+    },
+    {
+      "key": "host_capture_three",
+      "canonical_repository": null,
+      "url": "https://github.com/fh1m/mongla_ws/issues/515",
+      "number": 515,
+      "title": "[SAUVC 2027][P1 Integration] Add three physical camera roles and preserve verified stereo capture identity"
+    },
+    {
+      "key": "host_stereo_metric",
+      "canonical_repository": null,
+      "url": "https://github.com/fh1m/mongla_ws/issues/516",
+      "number": 516,
+      "title": "[SAUVC 2027][P1 Integration] Add wet-calibrated stereo target XYZ with covariance and provenance"
+    },
+    {
+      "key": "host_mono_handoff",
+      "canonical_repository": null,
+      "url": "https://github.com/fh1m/mongla_ws/issues/517",
+      "number": 517,
+      "title": "[SAUVC 2027][P1 Mission] Replace downward color-only drum selection with verified front-to-down identity handoff"
+    },
+    {
+      "key": "host_gate_precondition",
+      "canonical_repository": null,
+      "url": "https://github.com/fh1m/mongla_ws/issues/518",
+      "number": 518,
+      "title": "[SAUVC 2027][P1 Mission] Gate later tasks on navigation evidence and preserve crossing outcome tiers"
+    },
+    {
+      "key": "host_optical_frames_flow",
+      "canonical_repository": null,
+      "url": "https://github.com/fh1m/mongla_ws/issues/519",
+      "number": 519,
+      "title": "[SAUVC 2027][P1 Geometry] Add measured optical SE(3) frames and validate downward flow under final roll motion"
+    },
+    {
+      "key": "host_estimator_stereo",
+      "canonical_repository": null,
+      "url": "https://github.com/fh1m/mongla_ws/issues/520",
+      "number": 520,
+      "title": "[SAUVC 2027][P2 Localization] Fuse stereo aiding at acquisition time with explicit shared-sensor correlations"
+    },
+    {
+      "key": "host_metric_verbs",
+      "canonical_repository": null,
+      "url": "https://github.com/fh1m/mongla_ws/issues/521",
+      "number": 521,
+      "title": "[SAUVC 2027][P2 Control] Expose measured-distance and metric-target actions with queryable consumed evidence"
+    },
+    {
+      "key": "host_complete_benchmark",
+      "canonical_repository": null,
+      "url": "https://github.com/fh1m/mongla_ws/issues/522",
+      "number": 522,
+      "title": "[SAUVC 2027][P2 Validation] Add final-rig dataset and whole-pipeline latency/perception release gates"
+    },
+    {
+      "key": "physical_stereo_housing",
+      "canonical_repository": null,
+      "url": "https://github.com/fh1m/mongla_ws/issues/523",
+      "number": 523,
+      "title": "[SAUVC 2027] Freeze a manufacturable, repeatable stereo housing and optical baseline"
+    }
+  ],
+  "permissions": {
+    "canonical_compasless_writes": "Branch and issue creation in all three canonical repositories returned403 Resource not accessible by integration. Board comment publication also returned403. User explicitly authorized fallback into Mongla for later transfer.",
+    "existing_board_updates": "Seven complete updates are preserved in PR512 existing_work_updates.md; they were not posted to canonical board threads."
+  },
+  "recovery": {
+    "host_tree": "a38ed723261542c89f9d6f08df7b2faa0244a690",
+    "board_tree": "de061a532ff6f81719537b8e92acb2fe0153ec9d",
+    "host_changed_files": 218,
+    "board_changed_files": 64,
+    "original_round4_zip_sha256": "592432ff6788b59da7bc6d1f42633e7134ab67bf5dc2b7d45969e65050f45f01",
+    "original_initial_zip_sha256": "0c156d445a626c0462ad969ad4ca17273175db3839aa8c0214efa477e02f2ff3"
+  }
+}

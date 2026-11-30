@@ -1,0 +1,327 @@
+{
+  "base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+  "patch": "/workspace/scratch/2f20be5c0294/audit_next/patches/04-hengla-runtime.patch",
+  "patch_sha256": "280d4cc7b6975f5f376d6127f1c026ad9ce0d43738ec315fce1ba0fab5838f56",
+  "files": [
+    {
+      "path": "ALGORITHMS.md",
+      "sha256": "60cb26cf617ad0d1b21735a5a8c858b8d04ee4d433281427f276d941365cc11d",
+      "bytes": 25178
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "sha256": "ac65d5fa06c267aa6478a0744b84d7bddc1df695bb860e4b0f3e34a105139949",
+      "bytes": 13933
+    },
+    {
+      "path": "JETSON_COMMS.md",
+      "sha256": "a9197188ea134fb56da33d83f6b5fca936b34836862d0ba49bb8f3f59d1c0b28",
+      "bytes": 30745
+    },
+    {
+      "path": "docs/BEHAVIOUR_REV_15.md",
+      "sha256": "aec8b7b96e2a5fe90f84eb3bbe42c3279b4d4e1730517e89ad7766e40bcd4d08",
+      "bytes": 2361
+    },
+    {
+      "path": "docs/COMMAND_DISPATCH.md",
+      "sha256": "b9d3a66fac9c6d4165457c652641472409393988410f4cf249a66c586161c0a0",
+      "bytes": 2672
+    },
+    {
+      "path": "docs/MOTOR_DETECT_RESULTS.md",
+      "sha256": "bb2a830596118d5d14aaf7a7d4543b70bba26dca0ea532c5cb634d58819e4fbf",
+      "bytes": 3263
+    },
+    {
+      "path": "docs/MOVEMENT_RESULTS.md",
+      "sha256": "06b3e9535157bc295295dafd87b6960bca923231032b1929d7eee3108f3e45ff",
+      "bytes": 3273
+    },
+    {
+      "path": "docs/SECOND_BOARD_FAULTS.md",
+      "sha256": "cd25893f317eaf7d86787d43354cac29223368ed2d418422633362514c7ef84b",
+      "bytes": 2679
+    },
+    {
+      "path": "include/config.h",
+      "sha256": "bfd03cf7cc0b576c3252deb36a8e898d57ec6367ddea4f986406a656cd5beb1b",
+      "bytes": 56602
+    },
+    {
+      "path": "include/state_types.h",
+      "sha256": "f857204ceef801589c33867701273ba1d4d184e56107e1f2158e6f1bf1ddf532",
+      "bytes": 17610
+    },
+    {
+      "path": "lib/MS5837/MS5837.cpp",
+      "sha256": "1f4b524b4c6bc61864292ef7705a0c03acddb4fb8c9dd46561b0896aa3d327da",
+      "bytes": 14586
+    },
+    {
+      "path": "lib/MS5837/README",
+      "sha256": "31463a7a898a075bfef7bfc8c68f53ebb8eba18a9df9bbb0bd4168350320e8c9",
+      "bytes": 3580
+    },
+    {
+      "path": "shared/espnow_proto.h",
+      "sha256": "0cbd5c5059057e55ba1a8da8a758394844532d1a4dddd71fedc32a7211614c41",
+      "bytes": 3269
+    },
+    {
+      "path": "src/comms/command_inbox.cpp",
+      "sha256": "861e403e7aca9f21d81d113a18bb7dd380006c92cdd1e78cde6a24af626360d3",
+      "bytes": 1136
+    },
+    {
+      "path": "src/comms/command_inbox.h",
+      "sha256": "06877b0a09e2e3369d137f3e36bf7c3f8f74c7a3cafecb6926768a946ad535bf",
+      "bytes": 594
+    },
+    {
+      "path": "src/comms/mav_commands.cpp",
+      "sha256": "fcef434511ec6035295f47017dea6995666295f1c42d27297c12e3427e05702a",
+      "bytes": 43550
+    },
+    {
+      "path": "src/comms/mav_commands.h",
+      "sha256": "356adcf523419b3183683618b10d39bf0218605aefecbd5eb2b237f641870610",
+      "bytes": 2362
+    },
+    {
+      "path": "src/comms/mav_stream.cpp",
+      "sha256": "2cee687c314ad74eef4d076218d14e74889f59125e63e9ff480b63dd63fc97ae",
+      "bytes": 51469
+    },
+    {
+      "path": "src/comms/mavlink_bridge.cpp",
+      "sha256": "c4c6f40fcc067168574fabbd03b109ba4f079317df0dd6f1a58ab1db37be2368",
+      "bytes": 4387
+    },
+    {
+      "path": "src/comms/mission.cpp",
+      "sha256": "04c63854341e8f8ada1c5005680ba4e1d2716b0198f4d94715f2d06b815447bb",
+      "bytes": 5729
+    },
+    {
+      "path": "src/comms/mission.h",
+      "sha256": "5e21c8b432769875e953af141c194dd837435856559aa25e404d08b7b286df53",
+      "bytes": 1117
+    },
+    {
+      "path": "src/comms/params.cpp",
+      "sha256": "03d0e489b66e73fa0d0a89c9aa7f0d5a12d22d0ced5876efda4e3c627177e7d7",
+      "bytes": 40808
+    },
+    {
+      "path": "src/comms/params.h",
+      "sha256": "0e2cbb728da0131f9894a63a21d6144cf397e478556808fe1d559a0ca6fab7f3",
+      "bytes": 15771
+    },
+    {
+      "path": "src/control/attitude_control.cpp",
+      "sha256": "010dbae3a14a1690013358178fc8c9b560b04447eea3758fc1ba927f53c96b4b",
+      "bytes": 7252
+    },
+    {
+      "path": "src/control/attitude_control.h",
+      "sha256": "b7062165919172e47334c069189bee476aa0455153978ea439dfa30e952aef7a",
+      "bytes": 3066
+    },
+    {
+      "path": "src/control/calibration.cpp",
+      "sha256": "57d2763140bba2bdfb4aec4ebd4f58864b0b2ac189e4a1facd3b4f081a6a7a80",
+      "bytes": 24937
+    },
+    {
+      "path": "src/control/calibration.h",
+      "sha256": "fe76a557d08dd6ea7eb8094e2e0cefbfa1e2d6b94f16337e7872b802c09d486c",
+      "bytes": 2064
+    },
+    {
+      "path": "src/control/depth_control.cpp",
+      "sha256": "226fc1baf4a5950b639e57f089dafbc60c8e241664894e18b0da29d6210d3083",
+      "bytes": 7475
+    },
+    {
+      "path": "src/control/depth_control.h",
+      "sha256": "b3b1502e3b384f63e36deffc3f8c643d770dc48565249e9db81d2aefe66e0b9e",
+      "bytes": 2569
+    },
+    {
+      "path": "src/control/feedforward.cpp",
+      "sha256": "d259da863a86e5a4ce7197819b36bb1f7bcb2133c3c8ac547dfa8cc109ea0956",
+      "bytes": 6008
+    },
+    {
+      "path": "src/control/movement.cpp",
+      "sha256": "20697e716688f4e5e68d9cfcd5f528edad9b147a642937b78ddff92a5dabff41",
+      "bytes": 15007
+    },
+    {
+      "path": "src/control/movement.h",
+      "sha256": "9aec4988ddb36dc0580c0c7041c93c61e13cd9fe9e5e06c3252c3018699d0c20",
+      "bytes": 4441
+    },
+    {
+      "path": "src/control/pid.h",
+      "sha256": "77fac3e900a3c4b85f767523e591b90cec770e927e369588b82f545fca6cf341",
+      "bytes": 7605
+    },
+    {
+      "path": "src/drivers/dshot_out.cpp",
+      "sha256": "2b63e55b71249e3971f3f1240ff2d7b820ebc46a3ac88531a4693c9866086f4e",
+      "bytes": 2746
+    },
+    {
+      "path": "src/drivers/espnow_link.cpp",
+      "sha256": "41b3a245dfe19506c76f681cdb851a659be4bb83bdb916ec71e2ad668689ef23",
+      "bytes": 2574
+    },
+    {
+      "path": "src/drivers/espnow_link.h",
+      "sha256": "d432980a24ff44748f43571c810061ec754bf57c1070c360477db0e18fdb3c61",
+      "bytes": 1543
+    },
+    {
+      "path": "src/second_board/main.cpp",
+      "sha256": "a94ddc4174daa6354187cddca4d150c80482b575b8dc1e88f4c8d0128f2a4fc2",
+      "bytes": 11716
+    },
+    {
+      "path": "src/tasks/task_control_loop.cpp",
+      "sha256": "6c7894a4186a878260a2c13253ba347c0e46476c5ebf25c45cf11a215951ad28",
+      "bytes": 58550
+    },
+    {
+      "path": "src/tasks/task_dshot_rmt.cpp",
+      "sha256": "8ec026ab8784652152e43a4b2699bd48d3417f05eb441df665541bd19ad3ac2d",
+      "bytes": 12101
+    },
+    {
+      "path": "src/tasks/task_lora_sd.cpp",
+      "sha256": "85d088899446e028e68435875e973751b00f7abef555ba617944903bd3c0cf81",
+      "bytes": 16909
+    },
+    {
+      "path": "src/tasks/task_mavlink.cpp",
+      "sha256": "acd3c2c7b76934beb312416743b2a1c19e2885c3661b4e31a2dbf87fabf3779b",
+      "bytes": 8898
+    },
+    {
+      "path": "test/host/README.md",
+      "sha256": "2bb9ee26b5cc35e88f2b85cfcc8a09a43d77cf303a9e4b946a22425dcb90460d",
+      "bytes": 2983
+    },
+    {
+      "path": "test/host/fixtures/calibration_reports.cpp",
+      "sha256": "ca825e61e8f7aadfce7c932325a0e7a3defbf3d2c5b784479eac9ac4ddd2dc62",
+      "bytes": 4804
+    },
+    {
+      "path": "test/host/fixtures/channel_selectors.cpp",
+      "sha256": "15626e1131b7903221bec223cfb7975923a4027319e149e95224ed370169b876",
+      "bytes": 2301
+    },
+    {
+      "path": "test/host/fixtures/disarm.cpp",
+      "sha256": "578472a26dca3eb8b57b7df85f9a5318abb31fe35a80cddc8ea79b54a7ef8222",
+      "bytes": 2251
+    },
+    {
+      "path": "test/host/fixtures/dshot.cpp",
+      "sha256": "62fd201af7c088c865d37098debd50c5994d752af30a60aa928989d2a1475263",
+      "bytes": 1207
+    },
+    {
+      "path": "test/host/fixtures/espnow.cpp",
+      "sha256": "ea46de061dee93e3fc82284d20029ba5e4e9f56a6cb41977eea3b956a6e96f2c",
+      "bytes": 807
+    },
+    {
+      "path": "test/host/fixtures/inbox.cpp",
+      "sha256": "6bc73c79d550eccb36ef0e37e72373578009bd745902fe7f40d0a9b33d82d440",
+      "bytes": 4020
+    },
+    {
+      "path": "test/host/fixtures/mission.cpp",
+      "sha256": "5ee6674d44adaec1432f631c8b8d6a08c833ed34e5454e619c6e81d9952b4943",
+      "bytes": 3505
+    },
+    {
+      "path": "test/host/fixtures/movement.cpp",
+      "sha256": "2cbb9ab8a0d6946050ccff17d776d69a48b7868f14544050d6caeaa5c101af00",
+      "bytes": 5982
+    },
+    {
+      "path": "test/host/fixtures/second_board.cpp",
+      "sha256": "c3141f8eeb7dd1dcbfa6bfa7a57cc7d1bcdfb42f65d09133dc6bd8e63cec5273",
+      "bytes": 1622
+    },
+    {
+      "path": "test/host/fixtures/trim.cpp",
+      "sha256": "d114c1b36cc9bbfbcb04e757391329c59bb2ceeec645fd61ad148b358a0ff30f",
+      "bytes": 2567
+    },
+    {
+      "path": "test/host/run_regressions.py",
+      "sha256": "45f65eb6c4c426b7f70d57bf24be5fbd036dd24154d179ffb15bf784e19563c1",
+      "bytes": 7434
+    },
+    {
+      "path": "test/host/shim/Arduino.h",
+      "sha256": "aba0772c2404b89bcc0b22ff6172c2f410e6b83cba5d9b27e50972b780cd973b",
+      "bytes": 1349
+    },
+    {
+      "path": "test/host/shim/Preferences.h",
+      "sha256": "772fdb044a5271a9320f151b38de9bec5ca740d97ddcd6de40543b2a5def4283",
+      "bytes": 582
+    },
+    {
+      "path": "test/host/shim/SPI.h",
+      "sha256": "e6de6fcb19577b7111045952c4ac070f10df9836271f8a6f4f98f29213478a76",
+      "bytes": 106
+    },
+    {
+      "path": "test/host/shim/WiFi.h",
+      "sha256": "30e2ca66d8720b50433cdcdb0349ce368a290fa01870c98cf2fcf323b9ccbc1a",
+      "bytes": 140
+    },
+    {
+      "path": "test/host/shim/Wire.h",
+      "sha256": "d85818ab9b2aa1345ca0308673a262596018ebab6e6a0cc7f1f6b4d9a092a1a9",
+      "bytes": 486
+    },
+    {
+      "path": "test/host/shim/driver/rmt.h",
+      "sha256": "08cf05a57074c17056cef779cb986807abe163908cb582c79caa77e7f9ba72cc",
+      "bytes": 586
+    },
+    {
+      "path": "test/host/shim/esp_now.h",
+      "sha256": "5e8e2ac7af72d9414f50840c253b33e55e057970660e0fa9c3c9bef95313d299",
+      "bytes": 756
+    },
+    {
+      "path": "test/host/shim/esp_wifi.h",
+      "sha256": "4bf984ddce37065b7d0ff6eb829fce459f8de26a264464e9e67dd8564e80cec0",
+      "bytes": 149
+    },
+    {
+      "path": "test/host/shim/freertos/FreeRTOS.h",
+      "sha256": "95e762ea659a3a745841c3fc6660c099d40029d61a2692bee14877d7d478fcdd",
+      "bytes": 694
+    },
+    {
+      "path": "test/host/shim/freertos/semphr.h",
+      "sha256": "bec0f71f23effb3f01048b581971ce1b916fdee0502b3d022c799797beb76ae7",
+      "bytes": 623
+    },
+    {
+      "path": "test/host/shim/nvs_flash.h",
+      "sha256": "d481e695572f48864395fcd6723ffb66f2174621d6a4a1301e1351bcfa5fd744",
+      "bytes": 347
+    }
+  ]
+}

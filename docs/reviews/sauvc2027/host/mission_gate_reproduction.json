@@ -1,0 +1,25 @@
+{
+  "source": "repos/mongla_ws/src/mongla_planner/mongla_planner/missions/sauvc_full.py",
+  "results": [
+    {
+      "navigation": "returned_false",
+      "acquisition_admitted": true,
+      "cleanup_ends_disarmed": true,
+      "navigation_note": {
+        "task": "navigation",
+        "message": "unconfirmed: no vision pass (blind transit or abandoned)",
+        "success": false
+      }
+    },
+    {
+      "navigation": "abandoned",
+      "acquisition_admitted": true,
+      "cleanup_ends_disarmed": true,
+      "navigation_note": {
+        "task": "navigation",
+        "message": "unconfirmed: no vision pass (blind transit or abandoned)",
+        "success": false
+      }
+    }
+  ]
+}

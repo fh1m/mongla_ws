@@ -1,0 +1,245 @@
+........................................................................ [  4%]
+............s......................F.................................... [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 19%]
+.........................................FFF............................ [ 24%]
+........................................................................ [ 29%]
+........................sss............................................. [ 34%]
+........................................................................ [ 39%]
+........................................................................ [ 44%]
+........................................................................ [ 49%]
+.....................................................................F.. [ 54%]
+.................................ssssssss............................... [ 59%]
+........................................................................ [ 64%]
+..........................F............................................. [ 69%]
+........................................................................ [ 74%]
+............................ssssssssssssssssssssssssssss................ [ 79%]
+........................................................................ [ 84%]
+......................................s.............s................... [ 89%]
+........................................................................ [ 94%]
+........................................................................ [ 99%]
+..............                                                           [100%]
+=================================== FAILURES ===================================
+_________________ test_no_agent_appears_as_author_or_committer _________________
+
+    def test_no_agent_appears_as_author_or_committer():
+        """Every commit on every branch was authored and committed by a person."""
+        lines = _git("log", *PUBLISHED, "--format=%H%x00%an <%ae>%x00%cn <%ce>").splitlines()
+        offenders = [
+            (sha, author, committer)
+            for sha, author, committer in (ln.split("\0") for ln in lines if ln)
+            if AGENTS.search(author) or AGENTS.search(committer)
+        ]
+>       assert not offenders, (
+            f"{len(offenders)} commit(s) name an agent as author or committer. "
+            f"First: {offenders[0]}. Rewrite with `git-filter-repo --mailmap`, "
+            "mapping the agent identity to the person who ran it."
+        )
+E       AssertionError: 1 commit(s) name an agent as author or committer. First: ('3135e5d5801e660d5c9a03f8c9b93601a5220776', 'Codex <codex@openai.com>', 'Codex <codex@openai.com>'). Rewrite with `git-filter-repo --mailmap`, mapping the agent identity to the person who ran it.
+E       assert not [('3135e5d5801e660d5c9a03f8c9b93601a5220776', 'Codex <codex@openai.com>', 'Codex <codex@openai.com>')]
+
+src/mongla_control/test/test_authorship_is_human.py:75: AssertionError
+_________________ test_a_failed_verb_logs_at_WARNING_not_INFO __________________
+
+    def test_a_failed_verb_logs_at_WARNING_not_INFO():
+>       d = _mission({'set_depth': False})
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/mongla_control/test/test_failures_are_visible.py:80: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/mongla_control/test/test_failures_are_visible.py:66: in _mission
+    from mongla_planner.mongla_dsl import MonglaMission
+src/mongla_planner/mongla_planner/__init__.py:34: in <module>
+    from .client     import MonglaClient, MoveFailed, MoveRejected, MoveTimeout
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    #!/usr/bin/env python3
+    """MonglaClient -- blocking Python API over the /mongla/move ActionServer.
+    
+    The whole API is one method: `send(cmd, **fields)`. It blocks until the
+    goal succeeds, fails, or times out. On rejection it raises
+    `MoveRejected`; on a server-side failure it raises `MoveFailed`. On
+    success it returns the `Move.Result` so callers can inspect
+    `final_value` (depth or yaw) and `error_value` (heading error or depth
+    error).
+    
+    For ergonomics, attribute access on the client is sugar for `send`:
+    
+        client.move_forward(duration=5, gain=60)
+    
+    is identical to:
+    
+        client.send('move_forward', duration=5, gain=60)
+    
+    The dynamic shortcut is checked against the `COMMANDS` registry, so a
+    typo (e.g. `client.mvoe_forward(...)`) raises AttributeError instead of
+    silently sending an unknown goal.
+    """
+    
+>   import rclpy
+E   ModuleNotFoundError: No module named 'rclpy'
+
+src/mongla_planner/mongla_planner/client.py:24: ModuleNotFoundError
+__________________ test_a_successful_verb_still_logs_at_INFO ___________________
+
+    def test_a_successful_verb_still_logs_at_INFO():
+>       d = _mission({})
+            ^^^^^^^^^^^^
+
+src/mongla_control/test/test_failures_are_visible.py:87: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/mongla_control/test/test_failures_are_visible.py:66: in _mission
+    from mongla_planner.mongla_dsl import MonglaMission
+src/mongla_planner/mongla_planner/__init__.py:34: in <module>
+    from .client     import MonglaClient, MoveFailed, MoveRejected, MoveTimeout
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    #!/usr/bin/env python3
+    """MonglaClient -- blocking Python API over the /mongla/move ActionServer.
+    
+    The whole API is one method: `send(cmd, **fields)`. It blocks until the
+    goal succeeds, fails, or times out. On rejection it raises
+    `MoveRejected`; on a server-side failure it raises `MoveFailed`. On
+    success it returns the `Move.Result` so callers can inspect
+    `final_value` (depth or yaw) and `error_value` (heading error or depth
+    error).
+    
+    For ergonomics, attribute access on the client is sugar for `send`:
+    
+        client.move_forward(duration=5, gain=60)
+    
+    is identical to:
+    
+        client.send('move_forward', duration=5, gain=60)
+    
+    The dynamic shortcut is checked against the `COMMANDS` registry, so a
+    typo (e.g. `client.mvoe_forward(...)`) raises AttributeError instead of
+    silently sending an unknown goal.
+    """
+    
+>   import rclpy
+E   ModuleNotFoundError: No module named 'rclpy'
+
+src/mongla_planner/mongla_planner/client.py:24: ModuleNotFoundError
+__________________ test_the_failure_line_is_visually_distinct __________________
+
+    def test_the_failure_line_is_visually_distinct():
+        """Same level is not enough -- a scrollback is read by eye, fast."""
+>       d = _mission({'set_depth': False})
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/mongla_control/test/test_failures_are_visible.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/mongla_control/test/test_failures_are_visible.py:66: in _mission
+    from mongla_planner.mongla_dsl import MonglaMission
+src/mongla_planner/mongla_planner/__init__.py:34: in <module>
+    from .client     import MonglaClient, MoveFailed, MoveRejected, MoveTimeout
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    #!/usr/bin/env python3
+    """MonglaClient -- blocking Python API over the /mongla/move ActionServer.
+    
+    The whole API is one method: `send(cmd, **fields)`. It blocks until the
+    goal succeeds, fails, or times out. On rejection it raises
+    `MoveRejected`; on a server-side failure it raises `MoveFailed`. On
+    success it returns the `Move.Result` so callers can inspect
+    `final_value` (depth or yaw) and `error_value` (heading error or depth
+    error).
+    
+    For ergonomics, attribute access on the client is sugar for `send`:
+    
+        client.move_forward(duration=5, gain=60)
+    
+    is identical to:
+    
+        client.send('move_forward', duration=5, gain=60)
+    
+    The dynamic shortcut is checked against the `COMMANDS` registry, so a
+    typo (e.g. `client.mvoe_forward(...)`) raises AttributeError instead of
+    silently sending an unknown goal.
+    """
+    
+>   import rclpy
+E   ModuleNotFoundError: No module named 'rclpy'
+
+src/mongla_planner/mongla_planner/client.py:24: ModuleNotFoundError
+___________ test_a_long_test_is_not_truncated_by_the_client_backstop ___________
+
+    def test_a_long_test_is_not_truncated_by_the_client_backstop():
+        """THE "DOESN'T ARM, 12 s CROSSED" CLASS OF BUG. The planner client bounds
+        how long it waits for a result at the goal's OWN limit plus a margin, read
+        from this same registry. `motor_test` registers `duration`, so a 30 s
+        thruster run gets a 45 s backstop rather than a fixed floor that would
+        report MoveTimeout while the motor was still legitimately turning.
+    
+        Registering `duration` is therefore load-bearing, not decoration -- which is
+        why it is asserted here and not left to be noticed on a bench day."""
+>       from mongla_planner.client import (_RESULT_TIMEOUT_FLOOR_S,
+                                           _RESULT_TIMEOUT_MARGIN_S)
+
+src/mongla_control/test/test_motor_test_verb.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/mongla_planner/mongla_planner/__init__.py:34: in <module>
+    from .client     import MonglaClient, MoveFailed, MoveRejected, MoveTimeout
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    #!/usr/bin/env python3
+    """MonglaClient -- blocking Python API over the /mongla/move ActionServer.
+    
+    The whole API is one method: `send(cmd, **fields)`. It blocks until the
+    goal succeeds, fails, or times out. On rejection it raises
+    `MoveRejected`; on a server-side failure it raises `MoveFailed`. On
+    success it returns the `Move.Result` so callers can inspect
+    `final_value` (depth or yaw) and `error_value` (heading error or depth
+    error).
+    
+    For ergonomics, attribute access on the client is sugar for `send`:
+    
+        client.move_forward(duration=5, gain=60)
+    
+    is identical to:
+    
+        client.send('move_forward', duration=5, gain=60)
+    
+    The dynamic shortcut is checked against the `COMMANDS` registry, so a
+    typo (e.g. `client.mvoe_forward(...)`) raises AttributeError instead of
+    silently sending an unknown goal.
+    """
+    
+>   import rclpy
+E   ModuleNotFoundError: No module named 'rclpy'
+
+src/mongla_planner/mongla_planner/client.py:24: ModuleNotFoundError
+______ test_sys_status_extended_health_is_not_readable_on_this_pymavlink _______
+
+    def test_sys_status_extended_health_is_not_readable_on_this_pymavlink():
+        """Pins WHY we still read LEAK from NAMED_VALUE_FLOAT even though the board now also
+        publishes it on the SYS_STATUS extended health bits (verified on the wire:
+        present_extended = health_extended = 0x02).
+    
+        pymavlink 2.4.49's SYS_STATUS has 13 fields and no extensions, so the board's 40 bytes
+        are parsed against a 31-byte schema and the rest is discarded. Same class of trap as
+        ESC_STATUS(291): the data is on the wire and the library cannot see it.
+    
+        When this test FAILS, pymavlink gained the fields -- flip
+        srot_protocol.SYS_STATUS_HAS_EXTENDED_HEALTH and read the bit directly.
+        """
+        from pymavlink import mavutil
+        fields = mavutil.mavlink.MAVLink_sys_status_message.fieldnames
+        has_ext = 'onboard_control_sensors_health_extended' in fields
+>       assert has_ext == sp.SYS_STATUS_HAS_EXTENDED_HEALTH, (
+            f'pymavlink SYS_STATUS extended-health support changed (now {has_ext}); '
+            f'update srot_protocol.SYS_STATUS_HAS_EXTENDED_HEALTH and read LEAK from the bit')
+E       AssertionError: pymavlink SYS_STATUS extended-health support changed (now True); update srot_protocol.SYS_STATUS_HAS_EXTENDED_HEALTH and read LEAK from the bit
+E       assert True == False
+E        +  where False = sp.SYS_STATUS_HAS_EXTENDED_HEALTH
+
+src/mongla_control/test/test_srot_fc.py:891: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_control/test/test_authorship_is_human.py::test_no_agent_appears_as_author_or_committer
+FAILED src/mongla_control/test/test_failures_are_visible.py::test_a_failed_verb_logs_at_WARNING_not_INFO
+FAILED src/mongla_control/test/test_failures_are_visible.py::test_a_successful_verb_still_logs_at_INFO
+FAILED src/mongla_control/test/test_failures_are_visible.py::test_the_failure_line_is_visually_distinct
+FAILED src/mongla_control/test/test_motor_test_verb.py::test_a_long_test_is_not_truncated_by_the_client_backstop
+FAILED src/mongla_control/test/test_srot_fc.py::test_sys_status_extended_health_is_not_readable_on_this_pymavlink
+6 failed, 1406 passed, 42 skipped in 138.72s (0:02:18)

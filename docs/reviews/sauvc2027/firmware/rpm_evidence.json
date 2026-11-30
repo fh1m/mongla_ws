@@ -1,0 +1,31 @@
+{
+  "source_file": "audit_sources/srot-control-board/src/pico/main.cpp",
+  "source_sha256": "8c649940c782a81e0c7c0d251a2cceeaaa856ec520070c786eb9aeee3e6e5518",
+  "method": "C++ compilation of exact signedRpm, telemetry switch, freshness expression",
+  "physical_direction_measured": false,
+  "serial_hardware_used": false,
+  "rows": [
+    {
+      "case": "reverse_without_low_speed_sample",
+      "initial_output_rpm": 1000,
+      "requested_direction": -1,
+      "unsigned_magnitude_rpm": 800,
+      "repeated_samples": 10000,
+      "reported_signed_rpm": 800
+    },
+    {
+      "case": "zero_sample_resolves_latch",
+      "zero_output": 0,
+      "reported_signed_rpm": -800
+    },
+    {
+      "case": "edt_only_keeps_old_rpm_eligible",
+      "actual_rpm_age_ms": 10000,
+      "freshness_gate": true,
+      "held_rpm": -300.0,
+      "current_rpm": -300.0,
+      "erpm_packets": 1,
+      "edt_packets": 100
+    }
+  ]
+}

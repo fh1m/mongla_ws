@@ -1,0 +1,392 @@
+{
+  "base_commit": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+  "patch": "/workspace/scratch/2f20be5c0294/audit_next/patches/03-autonomy-interfaces.patch",
+  "patch_sha256": "cb6f64ddc8fd79a5ef647213160b9d9a134e30418cbcfca0eb035238e519cfc9",
+  "files": [
+    {
+      "path": "src/mongla_batighor/launch/batighor.launch.py",
+      "sha256": "aad88ef08c1d9d94d346109ae6b447008c019c8b87a7a19835ecc93f55ebdf4a",
+      "bytes": 5606
+    },
+    {
+      "path": "src/mongla_batighor/layouts/batighor.json",
+      "sha256": "d5b6ccc01c59a6f8cb657a678ee78815737b5b5dabb3db4ef5572ef1e6730b9d",
+      "bytes": 39508
+    },
+    {
+      "path": "src/mongla_batighor/layouts/batighor_pilot.json",
+      "sha256": "c8f6a6cac1cb38e2682e66a5225ce399ae8b87b2906645d5e20c5ab66f1d1567",
+      "bytes": 39036
+    },
+    {
+      "path": "src/mongla_batighor/layouts/command.json",
+      "sha256": "5e2f3d39226842585c2f0dd16410fb29971c2a15fc6a573ea4c9118d727bea5d",
+      "bytes": 1674
+    },
+    {
+      "path": "src/mongla_batighor/layouts/helm.json",
+      "sha256": "2c1ec8190bd5a3b85f5a7495f5eff5e53bdd19589e5446ae2ae86fdcc6e838f7",
+      "bytes": 1686
+    },
+    {
+      "path": "src/mongla_batighor/layouts/layouts/batighor.json",
+      "sha256": "d5b6ccc01c59a6f8cb657a678ee78815737b5b5dabb3db4ef5572ef1e6730b9d",
+      "bytes": 39508
+    },
+    {
+      "path": "src/mongla_batighor/layouts/layouts/batighor_pilot.json",
+      "sha256": "c8f6a6cac1cb38e2682e66a5225ce399ae8b87b2906645d5e20c5ab66f1d1567",
+      "bytes": 39036
+    },
+    {
+      "path": "src/mongla_batighor/layouts/layouts/command.json",
+      "sha256": "5e2f3d39226842585c2f0dd16410fb29971c2a15fc6a573ea4c9118d727bea5d",
+      "bytes": 1674
+    },
+    {
+      "path": "src/mongla_batighor/layouts/layouts/helm.json",
+      "sha256": "2c1ec8190bd5a3b85f5a7495f5eff5e53bdd19589e5446ae2ae86fdcc6e838f7",
+      "bytes": 1686
+    },
+    {
+      "path": "src/mongla_batighor/mongla_batighor/chain.py",
+      "sha256": "15c3aaf99fabdfa5f12b6fa2eab022042f793507ef371d699124aa43ece2a1c4",
+      "bytes": 11975
+    },
+    {
+      "path": "src/mongla_batighor/mongla_batighor/helm.py",
+      "sha256": "2020e3900be61a2201df56d55bcfe2d05add2c694c0bc02fc869d5722069dc6c",
+      "bytes": 31627
+    },
+    {
+      "path": "src/mongla_batighor/mongla_batighor/overlay.py",
+      "sha256": "19439cd01450ab9ada05c8870b75fb614544280697b98a78c6fde127333d4808",
+      "bytes": 49359
+    },
+    {
+      "path": "src/mongla_batighor/mongla_batighor/seat.py",
+      "sha256": "4f05ac4f7df837eb9038a5ddcff47f6304b2ace3ab6a70e384401a43bec34658",
+      "bytes": 5950
+    },
+    {
+      "path": "src/mongla_batighor/mongla_batighor/views.py",
+      "sha256": "413d67d7a0f533547665a7fe90e73d95f9229a24257005c3a6bea6b5f2421145",
+      "bytes": 48418
+    },
+    {
+      "path": "src/mongla_batighor/test/test_helm_lease_acceptance.py",
+      "sha256": "cb352756e1e0c1d2a23fe6a15c64411062189e6d8fb842384b90039212a95590",
+      "bytes": 4234
+    },
+    {
+      "path": "src/mongla_batighor/test/test_helm_node.py",
+      "sha256": "3b8c2244c5f09c3c8b642fc8be2d539d83305ee91961c64c4855db1e54dd027e",
+      "bytes": 17650
+    },
+    {
+      "path": "src/mongla_batighor/test/test_no_anonymous_drive_surface.py",
+      "sha256": "d1704f3f1d9699d6e5620aa2854fc5315a47510104ff3812036007faec8b376f",
+      "bytes": 1162
+    },
+    {
+      "path": "src/mongla_batighor/test/test_overlay_frame_contract.py",
+      "sha256": "9e5711f27d63708a8bb919fe2a28bae6888892a6e8e9d8f63206e72520e010ca",
+      "bytes": 2551
+    },
+    {
+      "path": "src/mongla_batighor/test/test_teleop_pad.py",
+      "sha256": "6253005ea770290c8371b74afc63d5ceb55419d09f8254110561865ddfd7d0eb",
+      "bytes": 1126
+    },
+    {
+      "path": "src/mongla_batighor/test/test_the_bridge_only_lets_a_browser_drive_through_the_helm.py",
+      "sha256": "cf005fc16b4cb80c9aec6c3fd264de482ca94541ec75281db26c87ba2325c655",
+      "bytes": 3692
+    },
+    {
+      "path": "src/mongla_interfaces/CMakeLists.txt",
+      "sha256": "52a97a3d63aa37af9bbc969f5c369b8015c80eea2cf391fa795b91d6be9b140a",
+      "bytes": 807
+    },
+    {
+      "path": "src/mongla_interfaces/msg/DetectionFrame.msg",
+      "sha256": "ba32b6f0998959868db39b63b60b41977e58fa59e8387e311ad5f3f023f9056b",
+      "bytes": 568
+    },
+    {
+      "path": "src/mongla_interfaces/msg/HeadingAnchor.msg",
+      "sha256": "586610e75bf252c530add65db7c00b65f691104fc3512df86417d7a084345e73",
+      "bytes": 316
+    },
+    {
+      "path": "src/mongla_interfaces/msg/LocalizationState.msg",
+      "sha256": "1f3000cfc97934e6e3262df408bcff4319be9d48e01d323acb041469efeb3cf6",
+      "bytes": 1610
+    },
+    {
+      "path": "src/mongla_interfaces/msg/TargetContours.msg",
+      "sha256": "4bcd25827279139613fcbbf430e51eff5998b6698f46f888c31d2ee6d63f1266",
+      "bytes": 3227
+    },
+    {
+      "path": "src/mongla_interfaces/msg/TargetCorrespondences.msg",
+      "sha256": "ae7965780095a1a61c8291bacbd0a0af4c0c7473477dc4f0b48dd2ee8ae26f2e",
+      "bytes": 3384
+    },
+    {
+      "path": "src/mongla_interfaces/msg/TargetPose.msg",
+      "sha256": "aefb7762e72d6b1b00b3cd121a50a8d42e7d9a3158527887f8adf74326152263",
+      "bytes": 2900
+    },
+    {
+      "path": "src/mongla_interfaces/package.xml",
+      "sha256": "8d7a82b8633fbfe09930cc87fad5673f2f37f30c268d872d990bb9bfc8977773",
+      "bytes": 1173
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/connect_report.py",
+      "sha256": "cede7fa4d17fb1c16b460db92bd8e9a6d6e526754dd2909cdabd9e68cceb2ab1",
+      "bytes": 16479
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/dispatch_policy.py",
+      "sha256": "eeb82dd5d1e354de17a1de3bce89e97ed2755825361f40956f56dcd0b92b5cf0",
+      "bytes": 7990
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/distance_state.py",
+      "sha256": "3b3b024212159d79428eaeda8bf14c09bef30977cadb9de01cc4533fba4f75c3",
+      "bytes": 4147
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/health_reporters.py",
+      "sha256": "6067f67e6784abcccd038c2374724c7c3dd321030339f14a6014ecff7d25afe0",
+      "bytes": 18885
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/localization_state.py",
+      "sha256": "41f992e26f1d48cc0d9e6abd047b81c919cf8ad73a4067d1dc4180776096492b",
+      "bytes": 2851
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/node_action.py",
+      "sha256": "e534ed7ab776a6dcd55189c4e6db68157c24c3fb427fb94855d3db9cc8e670ea",
+      "bytes": 19026
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/node_telemetry.py",
+      "sha256": "a56a9f14342307b3c7d798589d21d5ec241188c9092ddb4c8d19dc9aa7014def",
+      "bytes": 35108
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/node_vision.py",
+      "sha256": "5e95f2cec6d810c0216e61e2f658eaa39b901055615195a3bf75ca93bfad4782",
+      "bytes": 16175
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/srot_autotune.py",
+      "sha256": "15120afcf7027d19e62078f681f3998c2bdf7c4f8359302af1b41c7cc1c83eb2",
+      "bytes": 4362
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/srot_connect.py",
+      "sha256": "d5298a48519bc39e631d24d0f6cf5211a88edbb8ff04c8be2bac52e3cdc2428b",
+      "bytes": 27647
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/vision_choice.py",
+      "sha256": "55c474ba98027c028feffd3d45a4a8904fa2cee482034993545c8ce8b37af77b",
+      "bytes": 20377
+    },
+    {
+      "path": "src/mongla_manager/mongla_manager/vision_state.py",
+      "sha256": "3046bbff442017bd17c3df8b9e047291fab1fd74e5d2ed008dddc3928573bb80",
+      "bytes": 24859
+    },
+    {
+      "path": "src/mongla_manager/test/test_action_goal_ownership.py",
+      "sha256": "bcc025e6542cd5aae8e04e9bb4c2544d57962b107fcb04468395236db78b596c",
+      "bytes": 8052
+    },
+    {
+      "path": "src/mongla_manager/test/test_barometer_wire_health.py",
+      "sha256": "befdbbc121ecc67153d74158efb23796ea8b5026d9dc7dc887127ef1cf1deb06",
+      "bytes": 781
+    },
+    {
+      "path": "src/mongla_manager/test/test_command_gate.py",
+      "sha256": "a9398284def30604d4c3f4e2c2c32afadeb9553900607b91bd98bf33346a5588",
+      "bytes": 7176
+    },
+    {
+      "path": "src/mongla_manager/test/test_distance_state.py",
+      "sha256": "b4f3be2fc5764b3b7fc0cfebbac2232b1067ec55b0dec33930b1847e150a46e9",
+      "bytes": 2317
+    },
+    {
+      "path": "src/mongla_manager/test/test_espnow_config_report.py",
+      "sha256": "df9b680fd63c1089425cac1dc601046e94d72ed55110450cc7a91d5f537d9a9b",
+      "bytes": 1832
+    },
+    {
+      "path": "src/mongla_manager/test/test_health.py",
+      "sha256": "0601ed927529005cfe7e3e593032840c2b58c12fb92875c7d95e637468615d7a",
+      "bytes": 23527
+    },
+    {
+      "path": "src/mongla_manager/test/test_imu_epoch_reset.py",
+      "sha256": "9f459df5aa8a9e554cdbf0a5bd70b7c0d944c6119a2b5f73a0a95e7178032787",
+      "bytes": 3538
+    },
+    {
+      "path": "src/mongla_manager/test/test_localization_capture_age.py",
+      "sha256": "520b14c9e27127105ca7539c63e2fdc7965dfc718db97c548c6f758035e6ae9a",
+      "bytes": 3007
+    },
+    {
+      "path": "src/mongla_manager/test/test_mission_keepalive.py",
+      "sha256": "d079d46fcd86690dfbccbcffd322d98d767d803df79e68e3b3e38a809d1270c9",
+      "bytes": 20048
+    },
+    {
+      "path": "src/mongla_manager/test/test_srot_autotune_cli.py",
+      "sha256": "a276468338bdbc761a3230bc05a973e0b102575698970a2e25ae99e4e7eb7119",
+      "bytes": 4881
+    },
+    {
+      "path": "src/mongla_manager/test/test_vision_stream_contract.py",
+      "sha256": "47cc8dc391fa4a6664918339e02a6642652ea3e55e68a2cf8d26834f9194ee5b",
+      "bytes": 6511
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/client.py",
+      "sha256": "5a6ae3545043a5dc56ecf85b365e43b204c3abc6a994e7e3f7d84370a00c9ad0",
+      "bytes": 20763
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_cameras.py",
+      "sha256": "98f8d978dd7d57a776d3ec746f03c529b214ee7bad5848a410dee4a3a0c7476c",
+      "bytes": 13749
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_detections.py",
+      "sha256": "068f245989720c8231977db5cc0ceab12364588ec5b00d930abb5f529609ee2e",
+      "bytes": 23939
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_detector.py",
+      "sha256": "2e83366098e944976f7859a3c872d0e32cbc756486378ae3c0c70625a7ec5358",
+      "bytes": 25918
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/dsl_report.py",
+      "sha256": "e88e4362575ec2b04d6f71ecf376ac172332a293950b4787524208386faf0839",
+      "bytes": 13475
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/mission.py",
+      "sha256": "909e2a0c7a850786f369a998212418f33cf6a4e129afbf4995a1efb2bafb28a0",
+      "bytes": 13691
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/missions/pool_day_practice.py",
+      "sha256": "7678c718c87593c2dc002b29ce7b602ecbefddec5b843ee7505cf5c9bcaeceb5",
+      "bytes": 14377
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/missions/pool_day_torpedo.py",
+      "sha256": "d32e18940068505a77610a44d019d1f458a81fe64ac1c45ce3a65df24ae5c767",
+      "bytes": 9763
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/missions/task_torpedo.py",
+      "sha256": "d0eb8b1d052b066000668a0df7925ff6d935a7ba1a8cdfd6f544e58a5d40a386",
+      "bytes": 4784
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/mongla_dsl.py",
+      "sha256": "f8b6aca7078dcd610dbb43fcbc13487d7b33fb769c1ca4471ea329561a4cfde4",
+      "bytes": 31801
+    },
+    {
+      "path": "src/mongla_planner/mongla_planner/vision_dsl.py",
+      "sha256": "2d54f41fed80d712f34cca0030885a9266aa9ee4cdd3ce4f918a6efee8f227fb",
+      "bytes": 34504
+    },
+    {
+      "path": "src/mongla_planner/package.xml",
+      "sha256": "ce15d368d44173ed7def30ffe48ddc4f60c40a82830548ad8e5afb269b9a4c82",
+      "bytes": 1470
+    },
+    {
+      "path": "src/mongla_planner/test/test_detected_live.py",
+      "sha256": "79d47e0309cc0340faa19898a296086233eb9a5772b09432998d2c4823b92569",
+      "bytes": 5583
+    },
+    {
+      "path": "src/mongla_planner/test/test_detection_frame_contract.py",
+      "sha256": "7f29c34d8e0e9619c679f4ed7f25318c769fc92699b3cb330b24b98c28681047",
+      "bytes": 2772
+    },
+    {
+      "path": "src/mongla_planner/test/test_distance_camera_lifecycle.py",
+      "sha256": "b849d385d7d6f81ca4fce27dd1ff709c831969b2559551fc93e91fce301ac975",
+      "bytes": 2532
+    },
+    {
+      "path": "src/mongla_planner/test/test_fire_uncertainty.py",
+      "sha256": "08c7d40d4c57249191a9fc573413a6b957c58a4fe2b3f9367a60c2931c7fd3eb",
+      "bytes": 3162
+    },
+    {
+      "path": "src/mongla_planner/test/test_mission_shutdown_confirmation.py",
+      "sha256": "ae12ca20192c7deee425e3211b70e9dd65c66084a92a57498be7a27f055c0699",
+      "bytes": 3868
+    },
+    {
+      "path": "src/mongla_planner/test/test_opt_in_consumers.py",
+      "sha256": "efcdad4b7a713e296b0de970c7cd3a897cc44a7062a262c78e72415a700d92aa",
+      "bytes": 8233
+    },
+    {
+      "path": "src/mongla_planner/test/test_the_mission_text_reaches_batighor.py",
+      "sha256": "f7adf1f69785a77bd4247dcd406eb14d44db042f8c057492441f405c8bbce4c8",
+      "bytes": 4255
+    },
+    {
+      "path": "src/mongla_planner/test/test_vision_default_presence.py",
+      "sha256": "b17c75aa322dea0c44b05b0bfc75ba230e1f568b13dc3a73329a94c2c522939f",
+      "bytes": 3813
+    },
+    {
+      "path": "src/mongla_planner/test/test_vision_dsl.py",
+      "sha256": "e2864d665ffadac0d6690450d085445f53da6f91790d401ab2ab2191f36dceb5",
+      "bytes": 33545
+    },
+    {
+      "path": "src/mongla_runtime/mongla_runtime/launch_defaults.py",
+      "sha256": "bdffac81add1bca8440d1094f552dfa501fae82a9a6f86284d48875e43ffc234",
+      "bytes": 13975
+    },
+    {
+      "path": "src/mongla_runtime/package.xml",
+      "sha256": "e33603a9cd5a5527b4d6ff5408d764181fcb51382900709959e031134f221a9a",
+      "bytes": 1063
+    },
+    {
+      "path": "src/mongla_runtime/test/test_launch_parameter_ownership.py",
+      "sha256": "88e50cb97ce2c443f3e3793b332b7b7d925a583a53f481f13ceed4a018905592",
+      "bytes": 1550
+    },
+    {
+      "path": "tools/bench/srot_vision_bench.py",
+      "sha256": "a38ae6559d4a9c6c157f2c4c748fc2381a4fbffd24b7965f3bac4d551670542e",
+      "bytes": 42179
+    },
+    {
+      "path": "tools/bench/test_vision_bench_lifecycle.py",
+      "sha256": "c73db77b837bcced20595c14262ec8b4df70ddbe3f8199672de51634cdfd239e",
+      "bytes": 5295
+    }
+  ]
+}
