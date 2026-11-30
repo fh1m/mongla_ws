@@ -1,0 +1,52 @@
+{
+  "schema": "mongla.transferred-doc-review/1",
+  "audit_date": "2026-11-30",
+  "canonical_target_repository": "Compasless/srot-esc-firmware",
+  "reviewed_commit": "35ba14dc82552187a7e480828ea9adf29e3837b0",
+  "proposal_kind": "documentation and implementation plan; no runtime patch",
+  "fallback_repository": "fh1m/mongla_ws",
+  "fallback_issue": "https://github.com/fh1m/mongla_ws/issues/510",
+  "publication_reason": {
+    "canonical_branch_creation": "403 Resource not accessible by integration",
+    "canonical_issue_creation": "403 Resource not accessible by integration",
+    "authorization": "User explicitly authorized submitting otherwise inaccessible repository work in Mongla for later transfer."
+  },
+  "document": {
+    "filename": "SAUVC_2027_THRUSTER_QUALIFICATION.md",
+    "sha256": "b7d147bb4377d60c9247e90821c848e19e6f4dd6bae83e7013199d5219503429",
+    "source": "firmware-chain audit deliverable, 2026-11-30"
+  },
+  "related_review_heads": {
+    "Compasless/srot-control-board": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+    "Compasless/srot-esc-firmware": "35ba14dc82552187a7e480828ea9adf29e3837b0",
+    "Compasless/srot-esc-configurator": "3c3f7bb84d706e8bf0c0262f920a25f94c00e15f",
+    "Compasless/srot-esc-flasher": "c30b843be4f7ffdf4eddaf360af30e1237712d01",
+    "Compasless/srot-ground-station": "444f29a87c4eaaa9370c56784e842e355421de2a",
+    "bastian2001/pico-bidir-dshot": "b46f54333abc30712d3ed6d0fd29ed1e686d7165"
+  },
+  "firmware_release_artifact": {
+    "version": "0.4.0",
+    "source_commit": "b0de285effa00e2010c9559fe23ba9d9d3d453be",
+    "archive_sha256": "8f833c0ee72594d5aca2d0d8c714133ce6c6150f1d408e1b766bdd135d517452",
+    "archive_url": "https://github.com/Compasless/srot-esc-firmware/releases/download/v0.4.0/Compasless-SROT-ESC-v0.4.0.zip",
+    "observed_in": "Compasless/srot-esc-configurator/upstream.lock.json at 3c3f7bb84d706e8bf0c0262f920a25f94c00e15f"
+  },
+  "observed_runs": [
+    {
+      "repository": "Compasless/srot-esc-firmware",
+      "command": "python3 -m unittest discover -s tests -v",
+      "result": "PASS",
+      "tests": 34,
+      "scope": "Repository source/compiler/HEX policy tests, not full hardware target build or hardware qualification"
+    }
+  ],
+  "not_performed": [
+    "ESP32 or RP2350 firmware build by this audit",
+    "New full 8051 target build",
+    "Physical flashing or motor energization",
+    "Physical camera or external-trigger tests",
+    "UI visual QA",
+    "Load-cell/thermal/pressure/water testing",
+    "Whole-repository exhaustive audit of vendor dependencies, flasher or ground station"
+  ]
+}
