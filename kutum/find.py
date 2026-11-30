@@ -96,14 +96,36 @@ def _qname(name: str) -> bytes:
     return b''.join(bytes([len(p)]) + p.encode() for p in name.split('.')) + b'\0'
 
 
-def _skip_name(buf: bytes, i: int) -> int:
+def _read_name(buf: bytes, i: int) -> tuple[str, int]:
+    """Decode a bounded DNS name, including compression, without pointer loops."""
+    labels, visited = [], set()
+    end = None
+    length = 0
     while True:
+        if i in visited or i >= len(buf):
+            raise ValueError('invalid DNS name/pointer loop')
+        visited.add(i)
         n = buf[i]
         if n == 0:
-            return i + 1
+            return '.'.join(labels).lower(), end if end is not None else i + 1
         if n & 0xC0 == 0xC0:
-            return i + 2
+            if i + 1 >= len(buf):
+                raise ValueError('truncated DNS pointer')
+            if end is None:
+                end = i + 2
+            i = ((n & 0x3f) << 8) | buf[i + 1]
+            continue
+        if n & 0xc0 or n > 63 or i + n + 1 > len(buf):
+            raise ValueError('invalid DNS label')
+        length += n + 1
+        if length > 255:
+            raise ValueError('DNS name too long')
+        labels.append(buf[i + 1:i + 1 + n].decode('ascii'))
         i += n + 1
+
+
+def _skip_name(buf: bytes, i: int) -> int:
+    return _read_name(buf, i)[1]
 
 
 def mdns_a(name: str, timeout: float = 1.0) -> list[str]:
@@ -135,19 +157,24 @@ def mdns_a(name: str, timeout: float = 1.0) -> list[str]:
 def _answers_a(buf: bytes, name: str) -> list[str]:
     try:
         _, flags, qd, an, ns, ar = struct.unpack('!HHHHHH', buf[:12])
+        if not flags & 0x8000 or flags & 0x7a0f:
+            return []     # not a successful, complete standard response
         i = 12
         for _ in range(qd):
             i = _skip_name(buf, i) + 4
         got = []
         for _ in range(an + ns + ar):
-            i = _skip_name(buf, i)
-            typ, _cls, _ttl, rdlen = struct.unpack('!HHIH', buf[i:i + 10])
+            owner, i = _read_name(buf, i)
+            typ, cls, ttl, rdlen = struct.unpack('!HHIH', buf[i:i + 10])
             i += 10
-            if typ == 1 and rdlen == 4:
+            if i + rdlen > len(buf):
+                return []
+            if (typ == 1 and rdlen == 4 and cls & 0x7fff == 1 and ttl > 0
+                    and owner == name.rstrip('.').lower()):
                 got.append(socket.inet_ntoa(buf[i:i + 4]))
             i += rdlen
         return got
-    except (struct.error, IndexError):
+    except (struct.error, IndexError, ValueError, UnicodeError):
         return []
 
 

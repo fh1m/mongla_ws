@@ -7,7 +7,7 @@ numbers get in at the venue: one prop per call, written to the DECK copy
 The loader reads the deck copy first, so no rebuild is needed.
 
     course_survey --course sauvc26 --list
-    course_survey --course sauvc26 --prop final_gate --x 16.0 --y 0.0 --bearing 0
+    course_survey --course sauvc26 --prop final_gate --x 16.0 --y 0.0 --bearing 180
     course_survey --course sauvc26 --prop flare_red --x 9.5 --y 2.1 --depth -0.8
     course_survey --course sauvc26 --prop final_gate --width 1.50
     course_survey --course sauvc26 --floor 0 0 1.28 --floor 17.5 0 2.0 --shield 1.5
@@ -141,7 +141,8 @@ def main(argv=None) -> int:
     ap.add_argument('--y', type=float)
     ap.add_argument('--depth', type=float, help='metres, NEGATIVE below the surface; shown on the Batighor map, '
                     'not read by a mission')
-    ap.add_argument('--bearing', type=float, help='compass bearing the prop face points')
+    ap.add_argument('--bearing', type=float, help='compass bearing the outward face normal '
+                    '(opposite the head-on passage heading)')
     ap.add_argument('--detect-class', default='')
     ap.add_argument('--width', type=float,
                     help='metres: what the detector boxes, measured on the real prop')

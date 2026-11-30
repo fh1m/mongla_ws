@@ -95,8 +95,7 @@ def run(mongla, log=None):
         brake=False,
         fallback=creep_forward)
     if (not locked) and log:
-        log('[torpedo_task] hole standoff never locked — fire was withheld '
-            '(gated on lock + standoff)')
+        log(f'[torpedo_task] standoff did not complete -- payload outcome: {locked.fired}')
 
     mongla.pause(2.0)
     mongla.pause_detector('forward')

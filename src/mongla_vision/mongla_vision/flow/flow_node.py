@@ -256,6 +256,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
                                               ctrl_qos)
 
         self._acc = DistanceAccumulator()
+        self._distance_incomplete = False
+        self._distance_intervals = 0
         self._rate_buf: deque = deque(maxlen=128)
         self._yaw_rate_buf: deque = deque(maxlen=128)
         self._depth_m = None

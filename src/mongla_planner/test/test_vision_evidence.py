@@ -37,7 +37,7 @@ def _vision(message, x=12.0):
     dsl = MagicMock()
     dsl.__dict__['_scoreboard'] = [{'cmd': 'vision_align', 'success': True,
                                     'elapsed': 3.0, 'msg': message}]
-    dsl.__dict__['_vinfo'] = {'forward': (('gate_sharks',), 2)}
+    dsl.__dict__['_det_models'] = {'forward': (('gate_sharks',), 2)}
     dsl._record_vision = lambda *a: MonglaMission._record_vision(dsl, *a)
     v = _VisionDSL.__new__(_VisionDSL)
     v._dsl = dsl

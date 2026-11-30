@@ -41,10 +41,10 @@ class _FC:
         self.mode_ok = mode_ok
         self.depth = depth
 
-    def stop_motion(self):
+    def stop_motion(self, **kw):
         self.calls.append('stop_motion')
 
-    def set_mode(self, mode):
+    def set_mode(self, mode, **kw):
         self.calls.append(f'set_mode:{mode}')
         return (True, 'ok') if self.mode_ok else (False, 'NO_ACK')
 
@@ -53,6 +53,9 @@ class _FC:
 
     def get_attitude_age(self):
         return 0.0
+
+    def get_depth_sample(self):
+        return None if self.depth is None else (self.depth, time.monotonic())
 
 
 def _run(fc, **kw):

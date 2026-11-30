@@ -110,12 +110,10 @@ set +u
 source install/setup.bash
 set -u
 
-echo "== the board's control code, at the pinned firmware commit"
-# tools/bench/control_bench compiles the firmware's own control sources for
-# the host, and the wire drift guard reads its headers (#132). Both skipped or
-# never ran here, so "matches the board" was only ever checked on a dev box,
-# against whatever checkout it had. The commit is the one line in
-# FIRMWARE_PIN; the repository is fetched read-only, at exactly that commit.
+echo "== proposed host/firmware pair: exact base + reviewed patch + verified tree"
+# Board main remains behaviour14 and is incompatible with this host's floor15.
+# Fetch its exact base read-only, then verify the candidate patch SHA and tree.
+# This validates a PROPOSED pair, not upstream main or a deployed board.
 read -r fw_repo fw_rev < <(grep -v '^#' tools/bench/control_bench/FIRMWARE_PIN)
 fw_dir=/opt/srot-control-board
 git init -q "$fw_dir"
@@ -124,6 +122,8 @@ git -C "$fw_dir" checkout -q FETCH_HEAD
 if [[ "$(git -C "$fw_dir" rev-parse HEAD)" != "$fw_rev" ]]; then
   echo "ERROR: fetched $(git -C "$fw_dir" rev-parse HEAD), the pin is $fw_rev"; exit 1
 fi
+python3 tools/ci/apply_firmware_candidate.py "$fw_dir"
+fw_tree="$(git -C "$fw_dir" write-tree)"
 export SROT_FW_DIR="$fw_dir" SROT_FIRMWARE="$fw_dir"
 bash tools/bench/control_bench/build.sh
 
@@ -141,7 +141,7 @@ set -e
 {
   echo "### ROS $distro"
   echo
-  echo "Commit \`$(git rev-parse HEAD 2>/dev/null || echo unknown)\`, $(python3 --version). Firmware \`$fw_rev\`."
+  echo "Commit \`$(git rev-parse HEAD 2>/dev/null || echo unknown)\`, $(python3 --version). Firmware proposal base \`$fw_rev\`, verified tree \`$fw_tree\` (not upstream main or deployment)."
   echo
   echo '```'
   tail -1 "$report"

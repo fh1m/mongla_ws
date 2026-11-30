@@ -32,9 +32,9 @@
 #
 #     u = cx + fx * x / Z      v = cy + fy * y / Z
 #
-# where Z is the range to the target. THE CORRECTION IS RANGE-DEPENDENT: it is
+# where Z is camera-frame optical depth (not Euclidean/slant range). THE CORRECTION IS RANGE-DEPENDENT: it is
 # a large pixel shift up close and a small one far away. Z comes from
-# `lock_node`'s `target_pose` (metric since the flat-port refraction fix). With
+# `target_pose.optical_depth_m` (metric since the flat-port refraction fix). With
 # no pose there is no range, the correction cannot be computed, and the stack
 # aims the camera as it always did -- but says so, loudly, because that is
 # exactly the shot that will miss.

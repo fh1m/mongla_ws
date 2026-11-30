@@ -36,10 +36,11 @@ one camera. So an override file needs no competition key at all --
       source: "our pool prop, calipered 2026-09-10"
 
 -- a flat `label: {width_m: ...}` mapping is read as its own group. Train a
-model on a new object, add one line here, and every metric consumer (range,
-6-DoF pose, tool aim, the standoff obliquity gate) works on it with no code
-change. Nested-by-competition also still works, for overriding a shipped entry
-in place.
+model on a new object and add its width here for the calibrated apparent-width
+range estimator. Width alone does not qualify a reference for absolute pose,
+tool projection, or an obliquity gate: those require measured Euclidean plane
+coordinates. Snapshot anchors remain tracking-only. Nested-by-competition also
+still works for overriding a shipped entry in place.
 
 Merging is PER LABEL, so overriding the one prop you re-cut inherits the rest
 rather than zeroing them. `describe()` returns whichever entry won, so a log

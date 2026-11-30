@@ -18,15 +18,15 @@ except ImportError:                    # message not built in this workspace
     TargetCorrespondences = None
 from geometry_msgs.msg import Vector3Stamped
 from mongla_vision.detection.detector import Detection
-from mongla_vision.detection.messages import detections_to_array
+from mongla_vision.detection.messages import detections_to_frame
+from mongla_vision.detection.stream import copy_identity
 from mongla_vision.tracking.lock_state import Rung
-from mongla_vision.anchor import pose as _pose
 
 
 class LockPublishMixin:
     """Methods of `LockNode`; see `lock_node.py` for the node."""
 
-    def _publish_correspondences(self, pose, header):
+    def _publish_correspondences(self, pose, header, source=None):
         """The anchor's inliers as EVIDENCE, for `pnp_node` to solve.
 
         This node used to solve the pose here. It no longer does, and the split
@@ -35,37 +35,24 @@ class LockPublishMixin:
         evidence and a bad solve look identical afterwards. Correspondences on
         a bag are re-solvable with a different gate, months later.
 
-        The object side is rectified here; the image side is not. Object
-        points are reference PIXELS scaled to metres, so they must go through
-        the flat-port map or the object model itself is distorted -- that is
-        this node's business, because this node owns the patch. The live pixels
-        are sent RAW and marked `OPTICS_RAW`, because rectifying the image side
-        is the SOLVER's business and doing it in both places is how the two
-        would come to disagree. The message states which, so neither has to
-        guess and nothing can apply the map twice.
+        A snapshot supplies image correspondences, not Euclidean plane
+        coordinates. Scaling its pixels by a known width does not remove the
+        reference view's perspective: a tilted enrollment would then solve
+        as a perfectly square target. Current references are tracking-only.
+
+        Keep the live inliers for diagnostics, but send no object points.
+        `pnp_node` publishes an explicit refusal for this source, revoking any
+        earlier metric pose. Qualifying a reference requires measured feature
+        coordinates or a measured landmark-to-reference homography with
+        provenance; a nominal width or a calibration flag cannot supply that.
         """
-        if self._pub_corr is None or pose is None or not pose.ok:
+        if (source is None or not source.observed or self._pub_corr is None
+                or pose is None or not pose.ok):
             return
-        if self._K is None or self._target_w_m <= 0.0:
-            return          # `_report_geometry_problems` already said why
-        roi = self._anchor.reference_roi or (0.0, 0.0, float(self._anchor._be.w),
-                                             float(self._anchor._be.h))
-        w_px = float(roi[2] - roi[0])
-        centre = np.array([[0.5 * (roi[0] + roi[2]), 0.5 * (roi[1] + roi[3])]])
-        ref_pts = pose.ref_pts
-        if self._rect is not None:
-            ref_pts = self._rect.rectify(ref_pts)
-            centre = self._rect.rectify(centre)
-        ref = np.asarray(ref_pts, np.float64).reshape(-1, 2)
         live = np.asarray(pose.live_pts, np.float64).reshape(-1, 2)
-        if len(ref) < 4 or len(ref) != len(live):
-            return
-        # Reference pixels -> object-plane metres, origin at the region's centre.
-        obj = _pose.patch_object_points(ref, centre.reshape(2), w_px, self._target_w_m)
-        if obj is None:
-            return
 
         m = TargetCorrespondences()
+        copy_identity(source, m)
         if header is not None:
             m.header = copy.copy(header)
         m.camera = self._cam
@@ -79,11 +66,11 @@ class LockPublishMixin:
         # scaling every angle and range it recovers.
         m.image_width = int(self._anchor._be.w)
         m.image_height = int(self._anchor._be.h)
-        m.object_points = obj.reshape(-1).tolist()
+        m.object_points = []
         m.image_points = live.reshape(-1).tolist()
         self._pub_corr.publish(m)
 
-    def _publish(self, st, header):
+    def _publish(self, st, header, source=None):
         """`header` is the frame the WINNING RUNG observed, not the newest one.
 
         Each rung answers from a different instant -- the follower from this
@@ -124,8 +111,13 @@ class LockPublishMixin:
         # `arbitrate`), the same job a live detection's score does against
         # `ctrl_conf`. Multiplied in, a carried detection at an underwater
         # score of 0.3 steered at 30 % on a lock the ladder trusted fully.
-        if header is not None:
-            arr = detections_to_array(dets, header)
+        if source is None:
+            source = getattr(self, '_stream_source', None)
+        if header is not None and source is not None and source.observed:
+            arr = detections_to_frame(
+                dets, header, producer_id=source.producer_id,
+                generation=source.generation,
+                model_identity=source.model_identity)
             # The class the ladder is following, beside the rung name: the
             # consumer refuses a box whose identity is not the class it asked
             # for (#74). The anchor answers for what it enrolled on; the

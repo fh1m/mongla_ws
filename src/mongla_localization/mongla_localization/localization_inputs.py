@@ -14,9 +14,9 @@ import numpy as np
 
 from geometry_msgs.msg import (PointStamped, TwistWithCovarianceStamped)
 from sensor_msgs.msg import Imu
-from std_msgs.msg import Float32, String
+from std_msgs.msg import String
 
-from mongla_interfaces.msg import FloorHeading, MonglaState
+from mongla_interfaces.msg import FloorHeading, HeadingAnchor, MonglaState
 
 from mongla_localization.command_velocity import (BLOCKED)
 from mongla_localization import frames
@@ -116,6 +116,33 @@ def _R_from_quat(w, x, y, z):
 
 
 class LocalizationInputsMixin:
+    # These are estimator reference state, so snapshots must restore them.
+    # The properties keep the node's existing diagnostics and callers on the
+    # same copy as the replayed measurements.
+    @property
+    def _anchored(self):
+        return self._filter._anchored
+
+    @_anchored.setter
+    def _anchored(self, value):
+        self._filter._anchored = bool(value)
+
+    @property
+    def _yaw_offset_deg(self):
+        return self._filter._yaw_offset_deg
+
+    @_yaw_offset_deg.setter
+    def _yaw_offset_deg(self, value):
+        self._filter._yaw_offset_deg = float(value)
+
+    @property
+    def _floor_ref(self):
+        return self._filter._floor_ref
+
+    @_floor_ref.setter
+    def _floor_ref(self, value):
+        self._filter._floor_ref = dict(value)
+
     # ---- inputs ---------------------------------------------------------
 
     def _apply(self, t, fn, *, span: float = 0.0, make=None) -> bool:
@@ -223,7 +250,7 @@ class LocalizationInputsMixin:
             # filter back to boot axes at 50 Hz while `frame_id` says `pool`.
             # Rz on the LEFT changes yaw only: R = Rz(yaw) Ry(pitch) Rx(roll)
             # in the board's Z-Y-X convention, so Rz(off) R keeps roll/pitch.
-            R_meas = _Rz(self._yaw_offset_deg) @ self._board_R
+            R_raw = self._board_R.copy()
             if not self._attitude_seeded:
                 # The first attitude is an initialisation, not a correction.
                 # The filter starts at identity; the board starts wherever the
@@ -238,12 +265,14 @@ class LocalizationInputsMixin:
                 # first measurement, not argue with it.
                 self._attitude_seeded = True
                 # An EVENT, so a replay from before the seed re-applies it.
-                self._apply(t, lambda f, R=R_meas: setattr(f.X, 'R', R.copy()))
+                self._apply(t, lambda f, R=R_raw: setattr(
+                    f.X, 'R', _Rz(f._yaw_offset_deg) @ R))
                 self.get_logger().info(
                     f'[LOCAL] seeded attitude from the board: '
                     f'yaw {self._filter.X.yaw_deg():+.1f} deg')
-            self._apply(t, lambda f, R=R_meas, s=self._attitude_sigma_deg:
-                        f.update_attitude(R, sigma_deg=s))
+            self._apply(t, lambda f, R=R_raw, s=self._attitude_sigma_deg:
+                        f.update_attitude(_Rz(f._yaw_offset_deg) @ R,
+                                          sigma_deg=s))
             self._n['att'] += 1
 
         # Stationarity evidence for the ZUPT, kept per sample: the body's own
@@ -278,9 +307,8 @@ class LocalizationInputsMixin:
         if self._use_yaw and not math.isnan(yaw):
             # The same board yaw as the attitude stream, so the same offset --
             # raw, it would drag an anchored filter back to boot axes.
-            yaw = _wrap180(yaw + self._yaw_offset_deg)
             ok = self._apply(t, lambda f, y=yaw, s=self._yaw_sigma_deg:
-                             f.update_yaw(y, sigma_deg=s))
+                             f.update_yaw(_wrap180(y + f._yaw_offset_deg), sigma_deg=s))
             self._n['yaw' if ok else 'yaw_refused'] += 1
 
     def _note_seen(self, key: str, t: float) -> None:
@@ -530,86 +558,53 @@ class LocalizationInputsMixin:
                 f'[LOCAL] flow velocity is {self._flow_cal}: its scale is the '
                 f'focal parameters, not a calibration')
 
-    def _on_heading(self, msg: Float32) -> None:
-        """An absolute world heading from the landmark anchor.
+    def _on_heading(self, msg: HeadingAnchor) -> None:
+        """Apply a fresh, capture-paired board-to-pool heading correction.
 
-        This is what makes `frame_id` true. The board's yaw is excellent and
-        is not a pool bearing: it is relative to boot, or to magnetic north
-        through a reference that may not have locked (`MAGACC` 0.0, `YAW_REF`
-        0.0, `COMP_SEEN` 0.0 on this hull, measured). Until an anchor arrives
-        the estimate is in the board's frame and the output says `odom`; after
-        it, the frame really is the course's and the output says `pool`.
-
-        Publishing `pool` before that point would not be a labelling nicety:
-        flow integrates into position through the SAME rotation, so every
-        dead-reckoned metre would walk off along an offset nobody measured.
-
-        An offset, not an update -- the defect this replaced. This used to be
-        one `update_yaw` against a filter the board pins at 0.5 deg, 50 times a
-        second. Any anchor more than ~5 deg from boot yaw was chi-square
-        REJECTED; one that got in was pulled back to boot axes by the next
-        attitude samples. And `_anchored` flipped either way, so `/mongla/odom`
-        said `pool` while every number in it was still boot-relative.
-
-        So the anchor is turned into what it actually is -- the angle between
-        the board's axes and the pool's -- and kept: offset = anchor - the
-        board's CURRENT raw yaw, every later board attitude is rotated by it
-        (`_on_imu`), and the filter's state is rotated by the CHANGE in offset
-        as an EVENT, so a retrodicted replay re-applies it at the same place in
-        the sequence, exactly as the seed is. A later anchor replaces the
-        offset and rotates by the difference.
-
-        The pairing is by arrival. The message carries the hull's absolute
-        heading at the moment the mission computed it, and it is paired here
-        with the newest board sample. Mid-turn, the latency between the two is
-        heading error. Carrying the mission's own `offset_deg` would remove
-        that; this keeps the wire as it is.
+        The sender carries both headings from the SAME observation. Pairing an
+        old absolute angle with the latest board yaw creates a new, wrong zero
+        after a turn. The topic is volatile; a late joiner must ask for a new
+        anchor. There is no board epoch on this interface, so a reboot still
+        requires a new anchor rather than reusing a saved correction.
         """
-        heading = float(msg.data)
-        if not math.isfinite(heading):
+        heading = float(msg.absolute_yaw_deg)
+        board_yaw = float(msg.board_yaw_deg)
+        t = _opt_stamp(msg)
+        now = self.get_clock().now().nanoseconds * 1e-9
+        if (t is None or not math.isfinite(t)
+                or not 0.0 <= now - t <= BOARD_ATTITUDE_MAX_AGE_S
+                or not all(map(math.isfinite, (heading, board_yaw)))
+                or msg.header.frame_id != 'pool'):
+            self.get_logger().warning(
+                '[LOCAL] heading anchor REFUSED: needs finite, capture-paired '
+                'headings in pool with a fresh, non-future stamp.')
             return
         age = time.monotonic() - getattr(self, '_board_R_at', -math.inf)
-        if self._board_R is not None and age > BOARD_ATTITUDE_MAX_AGE_S:
-            # The same reason as below: the hull has turned since that sample.
+        if self._board_R is None or age > BOARD_ATTITUDE_MAX_AGE_S:
             self.get_logger().warning(
-                f'[LOCAL] heading anchor {heading:+.1f} deg REFUSED: the last '
-                f'board attitude is {age:.1f} s old. The output stays as it was.')
+                '[LOCAL] heading anchor REFUSED: no fresh board attitude.')
             return
-        if self._board_R is None:
-            # Refused, not held. An absolute heading means nothing without
-            # the board yaw it was paired with, and a latched anchor delivered
-            # to a node that has not yet heard the board may be minutes old --
-            # the hull has turned since. A wrong heading zero is worse than
-            # none, because nothing downstream can tell it is lost.
-            self.get_logger().warning(
-                f'[LOCAL] heading anchor {heading:+.1f} deg REFUSED: no board '
-                f'attitude yet to pair it with. The output stays in `odom_ned`.')
-            return
-        board_yaw = math.degrees(math.atan2(self._board_R[1, 0],
-                                            self._board_R[0, 0]))
         offset = _wrap180(heading - board_yaw)
-        delta = _wrap180(offset - self._yaw_offset_deg)
-        if not self._apply(None, lambda f, d=delta: f.rotate_world_yaw(d)):
+        was_anchored = self._anchored
+
+        def anchor(f, off=offset):
+            delta = _wrap180(off - f._yaw_offset_deg)
+            f.rotate_world_yaw(delta, preserve_position=f._anchored)
+            f._yaw_offset_deg = off
+            f._anchored = True
+            f._floor_ref.clear()
+
+        if not self._apply(t, anchor):
             return
-        self._yaw_offset_deg = offset
         self._n['yaw'] += 1
-        # A new anchor is a new truth: each floor feature re-reads its constant
-        # residual against it (`_bound_yaw`).
-        self._floor_ref = {}
-        if not self._anchored:
-            self._anchored = True
-            # Connect `pool` to the hull, once. The same claim the odometry
-            # header has always made at this moment: pool AXES. The origin is
-            # still where the filter started until a position fix moves it
-            # (see `RIEKF.rotate_world_yaw`), so this is not a pool position.
+        if not was_anchored:
             st = getattr(self, '_tf_static', None)
             if st is not None:
                 st.sendTransform(frames.to_msg(frames.anchored_edge(),
                                                self.get_clock().now().to_msg()))
             self.get_logger().info(
-                f'[LOCAL] heading anchored at {heading:+.1f} deg (board '
-                f'{board_yaw:+.1f}, offset {offset:+.1f}): the output frame is '
-                f'the POOL from here on.')
+                f'[LOCAL] heading anchored at {heading:+.1f} deg (paired board '
+                f'{board_yaw:+.1f}, offset {offset:+.1f}): output axes are pool.')
 
     def _on_floor_grid(self, msg: FloorHeading) -> None:
         """The floor's tile grid: a DRIFT BOUND on yaw, not a heading source.
@@ -660,39 +655,42 @@ class LocalizationInputsMixin:
         """
         if not self._anchored:
             return
-        refs = self.__dict__.setdefault('_floor_ref', {})
+        if not math.isfinite(angle_deg):
+            self._n[f'{key}_refused'] += 1
+            return
         refused, referenced = [], []
 
         def bound(f, a=angle_deg, s=self._grid_sigma_deg):
+            # Reference creation is an estimator event, including on replay.
+            # Snapshot restoration removes any reference established later.
+            if not f._anchored:
+                refused.append(True)
+                return None
+            refs = f._floor_ref
             if key not in refs:
                 refs[key] = _wrap_period(f.X.yaw_deg() - a, period_deg)
                 referenced.append(True)
-                return True                      # referenced, nothing to correct
+                return True                      # reference, never an update
             snapped = snap_to_grid(f.X.yaw_deg(), a + refs[key],
                                    max_correction_deg=self._grid_max_corr_deg,
                                    period_deg=period_deg)
             if snapped is None:
                 refused.append(True)
                 return None
-            return f.update_yaw(snapped, sigma_deg=s)
+            before = f.X.yaw_deg()
+            ok = f.update_yaw(snapped, sigma_deg=s)
+            if ok:
+                # Subsequent board events read this offset at THEIR time,
+                # including when they are replayed after a late floor sample.
+                moved = _wrap180(f.X.yaw_deg() - before)
+                f._yaw_offset_deg = _wrap180(f._yaw_offset_deg + moved)
+            return ok
 
-        before = self._filter.X.yaw_deg()
         if not self._apply(t, bound) or refused:
-            # Older than the replay horizon, or a disagreement too large to be
-            # drift: the wrong grid line, never applied.
             self._n[f'{key}_refused'] += 1
             return
         if referenced:
             return                               # a reference is not a correction
-        # What the floor moved goes into the offset, or it is undone. The
-        # next board attitude, 20 ms later, would pull yaw straight back to
-        # board + offset: a drift bound that bounds nothing. Folding the
-        # accepted correction (the filter's own gain, so a 1 deg floor against
-        # a 0.2 deg board moves a few percent a sample) into the offset makes
-        # the board agree with it from then on. `moved` is measured on the
-        # yaw of NOW, after the replay, which is what the offset is added to.
-        moved = _wrap180(self._filter.X.yaw_deg() - before)
-        self._yaw_offset_deg = _wrap180(self._yaw_offset_deg + moved)
         self._n[key] += 1
 
     def _on_fix(self, msg: PointStamped) -> None:

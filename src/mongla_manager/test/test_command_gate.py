@@ -1,32 +1,11 @@
-"""The /mongla/move busy gate must be a test-and-SET, not a test then a set.
+"""Offline tests of the actual request-owned action admission gate.
 
-The defect this exists for. `command_active` was a plain bool, READ in
-`goal_callback` (the accept/reject decision) and WRITTEN in `execute_callback`
-(the start of the motion loop). Those are two callbacks on a
-`ReentrantCallbackGroup` under a `MultiThreadedExecutor`, and nothing held a lock
-across the gap, so a second goal arriving inside it saw `command_active` still
-False and was ACCEPTED. Two motion loops then commanded the board at the same
-time, sharing one abort flag, and whichever finished first cleared the gate while
-the other was still driving thrust.
-
-MODELLED, and stated precisely: these tests do not spin an ActionServer (rclpy is
-not a test dependency of this package). They drive the REAL `_CommandGate` through
-the SAME two-phase sequence the node uses. rclpy decides the WIDTH of the window,
-not whether it exists -- and the pre-fix reproduction hit it in 40/40 trials at
-hand-off delays of 20 ms, 5 ms and 1 ms.
-
-INJECTION-VERIFIED. Replace `_CommandGate.claim` with the old two-step form
-
-    def claim(self, cmd, policy):
-        accept, sa = policy(cmd, self.active)   # test
-        if accept: self._cmd = cmd              # ...and set, separately
-        return accept, sa
-
-and move the assignment into a simulated `execute_callback`, and
-`test_two_goals_cannot_both_claim` fails. Verified before this file was committed.
+These model callback hand-off with threads; they do not spin an rclpy executor.
 """
 import threading
 import time
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -34,18 +13,24 @@ from mongla_manager.dispatch_policy import (
     goal_acceptance, _CommandGate, SAFETY_VERBS, COMMAND_GATE_STALE_S)
 
 
+def request(cmd):
+    return SimpleNamespace(cmd=cmd)
+
+
 def _run_goal(gate, cmd, hand_off_s, tally):
-    """One goal, exactly as the executor drives it: claim, hand off, then run."""
-    accept, _ = gate.claim(cmd, goal_acceptance)
+    goal = request(cmd)
+    accept, _ = gate.claim(goal, goal_acceptance)
     if not accept:
         return
-    time.sleep(hand_off_s)              # ACCEPT -> EXECUTING, on another thread
-    token = gate.confirm(cmd)
+    time.sleep(hand_off_s)
+    token = gate.confirm(goal)
+    if token is None:
+        return
     with tally['lock']:
         tally['n'] += 1
         tally['max'] = max(tally['max'], tally['n'])
     try:
-        time.sleep(0.03)                # the motion loop
+        time.sleep(0.03)
     finally:
         with tally['lock']:
             tally['n'] -= 1
@@ -54,134 +39,168 @@ def _run_goal(gate, cmd, hand_off_s, tally):
 
 @pytest.mark.parametrize('hand_off_s', [0.020, 0.005, 0.001])
 def test_two_goals_cannot_both_claim(hand_off_s):
-    """The regression. Two ordinary motion verbs, arriving back-to-back as a
-    mission sequences them, must never both reach the motion loop."""
     for _ in range(40):
         gate = _CommandGate()
         tally = {'n': 0, 'max': 0, 'lock': threading.Lock()}
         threads = [threading.Thread(target=_run_goal,
                                     args=(gate, cmd, hand_off_s, tally))
                    for cmd in ('move_forward', 'move_left')]
-        for t in threads:
-            t.start()
-        for t in threads:
-            t.join()
-        assert tally['max'] == 1, (
-            f'{tally["max"]} motion loops ran concurrently at a {hand_off_s * 1e3:.0f} ms '
-            f'hand-off -- the gate is not atomic')
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        assert tally['max'] == 1
 
 
-def test_a_safety_verb_still_preempts_a_running_command():
-    """The whole point of the gate's exception. Fixing the race must not close it."""
-    gate = _CommandGate()
-    assert gate.claim('move_forward', goal_acceptance) == (True, False)
-    for verb in sorted(SAFETY_VERBS):
-        g = _CommandGate()
-        g.claim('move_forward', goal_acceptance)
-        g.confirm('move_forward')
-        accept, signal_abort = g.claim(verb, goal_acceptance)
-        assert accept, f'{verb} must be accepted while busy'
-        assert signal_abort, f'{verb} must signal a cooperative abort'
+@pytest.mark.parametrize('verb', sorted(SAFETY_VERBS))
+def test_a_safety_verb_still_preempts_a_running_command(verb):
+    gate, move, safety = _CommandGate(), request('move_forward'), request(verb)
+    assert gate.claim(move, goal_acceptance) == (True, False)
+    old = gate.confirm(move)
+    signal = Mock()
+    assert gate.claim(safety, goal_acceptance, signal) == (True, True)
+    signal.assert_called_once_with()
+    assert gate.release(old) is False
+    assert gate.confirm(safety) is gate._token
 
 
 def test_an_ordinary_verb_is_still_rejected_while_busy():
-    gate = _CommandGate()
-    gate.claim('move_forward', goal_acceptance)
-    token = gate.confirm('move_forward')
-    assert gate.claim('move_left', goal_acceptance) == (False, False)
+    gate, move, other = _CommandGate(), request('move_forward'), request('move_left')
+    gate.claim(move, goal_acceptance)
+    token = gate.confirm(move)
+    assert gate.claim(other, goal_acceptance) == (False, False)
     gate.release(token)
-    assert gate.claim('move_left', goal_acceptance) == (True, False)
+    assert gate.claim(other, goal_acceptance) == (True, False)
 
 
-def test_cancel_drains_rather_than_opening_the_gate():
-    """A cancel used to free the gate for EVERY verb, so an ordinary `move_*`
-    could start while the cancelled leg was still commanding thrust. DRAINING is
-    busy for everything except a safety verb."""
-    gate = _CommandGate()
-    gate.claim('move_forward', goal_acceptance)
-    gate.confirm('move_forward')
-    gate.begin_drain()
-    assert gate.active, 'a draining gate is still busy'
-    assert gate.claim('move_left', goal_acceptance) == (False, False), \
-        'an ordinary verb must NOT start while a cancelled leg winds down'
-    accept, signal_abort = gate.claim('disarm', goal_acceptance)
-    assert accept and signal_abort, 'disarm must still get through a drain'
+@pytest.mark.parametrize('confirmed', [False, True])
+def test_cancel_keeps_its_owner_until_execute_finishes(confirmed):
+    gate, move = _CommandGate(), request('move_forward')
+    gate.claim(move, goal_acceptance)
+    token = gate.confirm(move) if confirmed else None
+    signal = Mock()
+    assert gate.cancel(move, signal)
+    signal.assert_called_once_with()
+    assert gate.active
+    assert gate.claim(request('move_left'), goal_acceptance) == (False, False)
+    if not confirmed:
+        token = gate.confirm(move)
+    assert gate.release(token)
+    assert not gate.active
 
 
-def test_a_leaked_claim_is_reaped_but_a_long_command_is_not():
-    """A claim that never reaches execute_callback would reject every later verb
-    in silence. A CONFIRMED long-running command must never be reaped."""
-    gate = _CommandGate(stale_s=0.05)
-    gate.claim('move_forward', goal_acceptance)       # never confirmed
-    assert gate.reap_stale() is None, 'not stale yet'
-    time.sleep(0.06)
+def test_cancel_for_an_old_owner_preserves_pending_disarm():
+    gate, move, disarm = _CommandGate(), request('move_forward'), request('disarm')
+    gate.claim(move, goal_acceptance)
+    old = gate.confirm(move)
+    gate.claim(disarm, goal_acceptance)
+    signal = Mock()
+    assert not gate.cancel(move, signal)
+    signal.assert_not_called()
+    safety_token = gate.confirm(disarm)
+    assert (gate.active and gate._token is safety_token)
+    assert not gate.release(old)
+    assert gate.active
+    assert gate.release(safety_token)
+
+
+def test_safety_verb_can_preempt_cancelled_owner():
+    gate, move = _CommandGate(), request('move_forward')
+    gate.claim(move, goal_acceptance)
+    gate.confirm(move)
+    gate.cancel(move, Mock())
+    assert gate.claim(request('disarm'), goal_acceptance) == (True, True)
+
+
+def test_a_leaked_claim_is_reaped_but_a_long_command_is_not(monkeypatch):
+    now = [1.0]
+    monkeypatch.setattr('mongla_manager.dispatch_policy.time.monotonic', lambda: now[0])
+    gate, move = _CommandGate(stale_s=0.05), request('move_forward')
+    gate.claim(move, goal_acceptance)
+    assert gate.reap_stale() is None
+    now[0] += 0.06
     assert gate.reap_stale() == 'move_forward'
     assert not gate.active
-    assert gate.reap_stale() is None, 'reaping is not repeatable'
+    assert gate.confirm(move) is None
+    assert gate.reap_stale() is None
 
-    gate = _CommandGate(stale_s=0.05)
-    gate.claim('move_forward', goal_acceptance)
-    gate.confirm('move_forward')                      # a real, running leg
-    time.sleep(0.06)
-    assert gate.reap_stale() is None, \
-        'a confirmed command must never be timed out -- move_forward 120 is not a leak'
+    gate.claim(move, goal_acceptance)
+    gate.confirm(move)
+    now[0] += 120
+    assert gate.reap_stale() is None
     assert gate.active
 
 
 def test_the_policy_itself_is_untouched():
-    """`goal_acceptance` stays the pure rule; the gate only adds atomicity."""
     assert goal_acceptance('move_forward', False) == (True, False)
     assert goal_acceptance('move_forward', True) == (False, False)
     assert goal_acceptance('disarm', True) == (True, True)
     assert COMMAND_GATE_STALE_S > 0.5
 
 
-def test_a_preempted_loop_cannot_free_its_preemptors_claim():
-    """The cloud audit's HIGH finding, 2026-11-07. `disarm` pre-empts a running
-    `move_forward`; the move's `finally` releases the gate on its way out. Before
-    the token, that release cleared `disarm`'s claim too, and an ordinary verb
-    could then start while `disarm` was still executing.
+def test_only_latest_same_verb_request_can_confirm():
+    gate, first, second = _CommandGate(), request('stop'), request('stop')
+    assert first == second and first is not second
+    gate.claim(first, goal_acceptance)
+    gate.claim(second, goal_acceptance)
+    assert gate.confirm(first) is None
+    latest = gate.confirm(second)
+    assert (gate.active and gate._token is latest)
+    assert gate.confirm(second) is None
+    assert not gate.release(first)
+    assert not gate.release(None)
+    assert gate.release(latest)
 
-    INJECTION-VERIFIED: make `release` ignore its token and this fails."""
-    gate = _CommandGate()
-    gate.claim('move_forward', goal_acceptance)
-    move = gate.confirm('move_forward')
-    assert gate.claim('disarm', goal_acceptance) == (True, True)
-    disarm = gate.confirm('disarm')
-    assert gate.release(move) is False, 'the pre-empted loop does not own the gate'
-    assert gate.active, 'disarm is still executing'
-    assert gate.claim('move_left', goal_acceptance) == (False, False), \
-        'an ordinary verb must not start beside a running disarm'
-    assert gate.release(disarm) is True
+
+def test_preemption_stays_revoked_after_safety_finishes_or_request_is_reused():
+    gate, old, safety = _CommandGate(), request('arm'), request('disarm')
+    gate.claim(old, goal_acceptance)
+    token = gate.confirm(old)
+    assert (gate.active and gate._token is token)
+    assert not gate.revoked(token)
+    gate.claim(safety, goal_acceptance)
+    assert not (gate.active and gate._token is token)
+    assert gate.revoked(token)
+    assert gate.release(gate.confirm(safety))
+    assert not gate.active and not (gate.active and gate._token is token)
+    assert gate.revoked(token)
+    # Request identity alone cannot be an immutable admission token.
+    gate.claim(old, goal_acceptance)
+    later = gate.confirm(old)
+    assert (gate.active and gate._token is later) and not (gate.active and gate._token is token)
+    assert gate.revoked(token) and not gate.revoked(later)
+    assert not gate.release(token)
+
+
+def test_normal_completion_does_not_cancel_its_admitted_async_payload():
+    gate, goal = _CommandGate(), request('vision_align')
+    gate.claim(goal, goal_acceptance)
+    token = gate.confirm(goal)
+    assert gate.release(token)
+    assert not (gate.active and gate._token is token)
+    assert not gate.revoked(token)
+    assert gate.revoked(None)
+
+
+def test_safety_abort_signal_requires_current_nonrevoked_admission():
+    gate, first, second = _CommandGate(), request('disarm'), request('surface')
+    gate.claim(first, goal_acceptance)
+    old = gate.confirm(first)
+    signal = Mock()
+    assert gate.signal_if_current(old, signal)
+    assert not gate.revoked(old)
+    gate.claim(second, goal_acceptance)
+    current = gate.confirm(second)
+    assert not gate.signal_if_current(old, signal)
+    assert gate.signal_if_current(current, signal)
+    gate.cancel(second, Mock())
+    assert not gate.signal_if_current(current, signal)
+    assert signal.call_count == 2
+
+
+def test_cancel_without_an_owner_leaves_gate_idle():
+    gate, signal = _CommandGate(), Mock()
+    assert not gate.cancel(request('move_forward'), signal)
+    signal.assert_not_called()
     assert not gate.active
-
-
-def test_one_claim_is_confirmed_once():
-    """Two `stop`s back to back: the second claim takes the gate over, so only
-    one of the two goals may run under it. A verb name cannot tell them apart."""
-    gate = _CommandGate()
-    gate.claim('stop', goal_acceptance)
-    gate.claim('stop', goal_acceptance)        # busy -> safety verb pre-empts
-    first = gate.confirm('stop')
-    assert first is not None
-    assert gate.confirm('stop') is None, 'the second goal must be refused, not run unguarded'
-    assert gate.release(None) is False
-
-
-def test_a_drain_with_no_owner_is_not_started():
-    """A cancel that lands when nothing holds the gate would leave it DRAINING
-    with nobody left to release it, refusing every ordinary verb until restart."""
-    gate = _CommandGate()
-    gate.begin_drain()
-    assert not gate.active
-    assert gate.claim('move_left', goal_acceptance) == (True, False)
-
-
-def test_the_cancelled_loop_ends_its_own_drain():
-    gate = _CommandGate()
-    gate.claim('move_forward', goal_acceptance)
-    token = gate.confirm('move_forward')
-    gate.begin_drain()
-    assert gate.active
-    assert gate.release(token) is True
-    assert not gate.active
+    assert gate.claim(request('move_left'), goal_acceptance) == (True, False)

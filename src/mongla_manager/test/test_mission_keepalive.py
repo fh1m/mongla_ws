@@ -190,7 +190,7 @@ def test_the_runner_beats_its_name_and_detaches_on_stop():
     node.create_publisher.return_value = pub
     k = MissionKeepAlive(node, 'demo').start()
     time.sleep(1.2)
-    k.stop()
+    k.stop(disarmed=True)
     datas = [c.args[0].data for c in pub.publish.call_args_list]
     assert datas.count('demo') >= 2
     assert datas[-1] == '' and 'demo' not in datas[-3:], 'detach must come last'

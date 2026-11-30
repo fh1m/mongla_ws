@@ -54,6 +54,11 @@ class _Mav:
                     'A', (), {'command': a[2], 'result': sp.ACK_ACCEPTED})()
                 if a[2] == 176:                      # MAV_CMD_DO_SET_MODE
                     m.mode = int(a[5])               # p2 is index 5
+                    if m.mode == sp.MODE_MOTOR_DETECT:
+                        m.reads = 0
+                        m.fc._statustext_receipts.append((time.monotonic(), 6, 'MotorDetect start: 1'))
+                elif a[2] == 400:
+                    m.armed = bool(a[4])
         return _send
 
 
@@ -77,6 +82,10 @@ class _Hb:
         """Always just received: the board streams HEARTBEAT at 10 Hz, and the
         driver confirms a mode change only on one heard after the command."""
         return time.monotonic()
+
+    @property
+    def base_mode(self):
+        return 128 if self._m.armed else 0
 
     @property
     def custom_mode(self):
@@ -114,6 +123,8 @@ class _Master:
         self.mode = sp.MODE_MANUAL
         self.armed = False
         self.params.update(self.new_cal)
+        self.fc._statustext_receipts.append((time.monotonic(), 6,
+            'MotorDetect result: 1 SUCCESS valid=FF'))
         if self.on_finish is not None:
             self.on_finish()
 
@@ -130,6 +141,12 @@ def _fc(master=None, **kw):
     m = master or _Master(params=dict(_HULL), **kw)
     fc = SrotFC(m, log=None)
     fc.is_armed = lambda: m.armed
+    m.fc = fc
+    receipt_read = fc.statustext_receipts
+    def receipts(since):
+        m.tick()
+        return receipt_read(since)
+    fc.statustext_receipts = receipts
     return fc
 
 
@@ -248,7 +265,7 @@ def test_disarmed_in_manual_is_reported_as_the_designed_end_state():
     m = _Master(params=dict(_HULL), finish_after=3)
     ok, why = _fc(m).motor_detect(TOKEN, timeout=5.0)
     assert ok is True
-    assert 'DISARMED' in why and 'designed' in why and 're-arm' in why.lower()
+    assert 'DISARMED in MANUAL' in why and 're-arm' in why.lower()
 
 
 def test_a_changed_sign_is_named_by_motor():
@@ -260,13 +277,12 @@ def test_a_changed_sign_is_named_by_motor():
     assert 'M3' not in why
 
 
-def test_no_change_is_reported_as_AMBIGUOUS_not_as_success():
-    """Nothing changed means either idempotent success (already correct) or an
-    INCONCLUSIVE run that correctly declined to write. Collapsing those two
-    into 'detect passed' is how an in-air run gets believed."""
+def test_correlated_all_valid_result_can_confirm_unchanged_signs():
+    """Unchanged signs are not proof alone. The fresh correlated SUCCESS and
+    valid=FF result supplies the required proof in this case."""
     m = _Master(params=dict(_HULL), finish_after=3)
-    _, why = _fc(m).motor_detect(TOKEN, timeout=5.0)
-    assert 'INCONCLUSIVE' in why and 'already correct' in why
+    ok, why = _fc(m).motor_detect(TOKEN, timeout=5.0)
+    assert ok and 'valid=FF' in why and 'changed on: none' in why
 
 
 def test_the_boards_own_lines_are_relayed_verbatim():
@@ -297,7 +313,7 @@ def test_older_lines_are_not_relayed_as_this_runs_result():
 def test_a_run_that_never_finishes_fails_rather_than_reporting_success():
     m = _Master(params=dict(_HULL))       # on_mode does nothing: it hangs
     ok, why = _fc(m).motor_detect(TOKEN, timeout=0.4)
-    assert ok is False and 'did not finish' in why
+    assert ok is False and 'UNCONFIRMED' in why
 
 
 def test_abort_leaves_the_mode_AND_disarms():

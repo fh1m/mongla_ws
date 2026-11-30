@@ -53,6 +53,7 @@ from .srot_telemetry import SrotTelemetry
 from .srot_uplink import SrotUplink
 
 from . import srot_protocol as sp
+from ..channel import channel_number
 from .srot_arming import SrotArming
 from .srot_motion import SrotMotion
 
@@ -73,6 +74,10 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         self.master = master
         self._log = log
         self._tx_lock = threading.Lock()
+        # Local SURFACE intent outranks a heartbeat still describing AUTO.
+        # Protected by the same lock as writes so a delayed abort's STOP cannot
+        # cross a newer surface request. Only an explicit mode request releases it.
+        self._surface_requested = False
         self._param_table: dict = {}   # name -> (value, monotonic rx) (#17)
         self._param_fed = False
         self._boot_time = time.time()
@@ -107,6 +112,7 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         # rest -- including "Params reset to build defaults", which silently
         # returns JS_GAIN_DEFAULT to 0.5 and LEAK_EN to 0.
         self._statustext_log = collections.deque(maxlen=_STATUSTEXT_RING)
+        self._statustext_receipts = collections.deque(maxlen=_STATUSTEXT_RING)
         # The boot burst, kept OUT of the ring: a chatty board can push 64 lines
         # through before preflight reads it, and these are the ones that must
         # not be lost. None until the burst's first line ('RST: ...') arrives,
@@ -155,17 +161,33 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
     #  Low-level send / read helpers                                      #
     # ------------------------------------------------------------------ #
     def _command_long(self, command, p1=0.0, p2=0.0, p3=0.0, p4=0.0,
-                      p5=0.0, p6=0.0, p7=0.0, confirmation=0):
+                      p5=0.0, p6=0.0, p7=0.0, confirmation=0,
+                      preserve_surface=False, abort_fn=None):
         if command == sp.CMD_SROT_MOVE:
             # An on-board primitive ramps its own demand, so the host's record
             # of what it sent stops being true. Only the board's DEM_* echo
             # (firmware with #33) can say what the thrusters are asked now.
             self._demand = None
         with self._tx_lock:
+            # Admission must be checked after waiting for the writer. A safety
+            # command may have completed while this caller was queued for TX.
+            if abort_fn is not None and abort_fn():
+                return False
+            if preserve_surface and (self._surface_requested or self.get_mode() == 'SURFACE'):
+                return False
+            if command == sp.CMD_SROT_MOVE and self._surface_requested:
+                return False
+            mode_change = command == mavutil.mavlink.MAV_CMD_DO_SET_MODE
+            surface = mode_change and int(p2) == sp.MODE_INTS['SURFACE']
+            if surface:
+                self._surface_requested = True
             self.master.mav.command_long_send(
                 sp.VEHICLE_SYSID, sp.VEHICLE_COMPID, command, confirmation,
                 float(p1), float(p2), float(p3), float(p4),
                 float(p5), float(p6), float(p7))
+            if mode_change and not surface:
+                self._surface_requested = False
+        return True
 
     def _cache(self, msgtype):
         return self.master.messages.get(msgtype)
@@ -369,8 +391,9 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
             return False, reason
         return self._arm_disarm(True, timeout, abort)
 
-    def disarm(self, timeout: float = 15.0):
-        return self._arm_disarm(False, timeout, abort=None)
+    def disarm(self, timeout: float = 15.0, *, preserve_surface=False, abort_fn=None):
+        return self._arm_disarm(False, timeout, abort=abort_fn,
+                                preserve_surface=preserve_surface)
 
     def mode_heard_since(self, sent: float):
         """The mode name of a vehicle heartbeat RECEIVED after `sent`, else None."""
@@ -384,7 +407,7 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
     # one must be longer than a period, with a margin for one dropped frame.
     _CONFIRM_DISARM_S = 2.5
 
-    def _arm_disarm(self, arm: bool, timeout: float, abort):
+    def _arm_disarm(self, arm: bool, timeout: float, abort, preserve_surface=False):
         """Send ARM or DISARM and confirm it from a heartbeat heard afterwards.
 
         Success means the board said so after the command. No heartbeat since
@@ -393,14 +416,19 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         command, returned (True, 'DISARMED') without hearing the board.
         """
         want = 1.0 if arm else 0.0
+        if abort is not None and abort():
+            return False, 'ABORTED_BEFORE_SEND'
         self._clear_ack()
         sent = time.monotonic()
-        self._command_long(mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM,
-                            p1=want)
+        if self._command_long(mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM,
+                              p1=want, preserve_surface=preserve_surface,
+                              abort_fn=abort) is False:
+            return False, 'ABORTED_OR_SUPERSEDED_BY_SURFACE'
         deadline = sent + timeout
         while time.monotonic() < deadline:
             if abort is not None and abort():
-                return self._disarm_after_abort()
+                return (self._disarm_after_abort() if arm else
+                        (False, 'DISARM_SUPERSEDED'))
             ack = self._cache('COMMAND_ACK')
             if ack is not None and ack.command == mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM:
                 if ack.result == sp.ACK_FAILED:
@@ -427,14 +455,17 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         next_send = sent
         while time.monotonic() < deadline:
             if time.monotonic() >= next_send:
-                self._command_long(mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM, p1=0.0)
+                if self._command_long(mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM,
+                                      p1=0.0, preserve_surface=True) is False:
+                    return False, 'ABORTED_SUPERSEDED_BY_SURFACE'
                 next_send = time.monotonic() + 0.5
             time.sleep(_POLL_S)
             if self.armed_heard_since(sent) is False:
                 return False, 'ABORTED'
         return False, 'ABORTED_DISARM_UNCONFIRMED'
 
-    def set_mode(self, mode: str, timeout: float = 8.0):
+    def set_mode(self, mode: str, timeout: float = 8.0, *, preserve_surface=False,
+                 abort_fn=None):
         """DO_SET_MODE (176) with custom_mode. Refusal (e.g. DEPTH_HOLD/AUTO with no
         depth sensor -> board falls back to STABILIZE + STATUSTEXT) is reported."""
         target = sp.mode_int(mode)
@@ -442,10 +473,11 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
             return False, (f"unknown SROT mode '{mode}' -- valid: "
                        f"{', '.join(sorted(sp.MODE_INTS))}")
         sent = time.monotonic()
-        self._command_long(
+        if self._command_long(
             mavutil.mavlink.MAV_CMD_DO_SET_MODE,
             p1=float(mavutil.mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED),
-            p2=float(target))
+            p2=float(target), preserve_surface=preserve_surface, abort_fn=abort_fn) is False:
+            return False, 'ABORTED_OR_SUPERSEDED_BY_SURFACE'
         deadline = sent + timeout
         while time.monotonic() < deadline:
             hb = self._vehicle_hb()
@@ -487,7 +519,7 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
     DEMAND_ECHO_FRESH_S = 1.0
 
     # -- payload (PCA9685 on the board -- integrated, no separate USB ESP32) --- #
-    def set_servo(self, channel_1based: int, us: int) -> None:
+    def set_servo(self, channel_1based: int, us: int, *, abort_fn=None) -> bool:
         """DO_SET_SERVO (183): drive PCA9685 servo `channel_1based` (1-based, so PCA
         ch 0 -> channel_1based=1) to `us` µs. Raw firmware match -- the exact command
         the SROT board dispatches to its servo expander.
@@ -499,16 +531,17 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         limit this side can reason about, and on a role-2 switch channel (>=1500
         = ON) an out-of-band value is indistinguishable from a deliberate one.
         """
+        channel = channel_number(channel_1based, low=1, high=sp.PCA9685_NUM_CH)
         raw = int(us)
         clamped = max(sp.SERVO_MIN_US, min(sp.SERVO_MAX_US, raw))
         if clamped != raw:
             self._log_warn(
-                f'[SROT ] set_servo ch{int(channel_1based)}: {raw} us is outside '
+                f'[SROT ] set_servo ch{channel}: {raw} us is outside '
                 f'{sp.SERVO_MIN_US}-{sp.SERVO_MAX_US}, clamped to {clamped}')
-        self._command_long(sp.CMD_DO_SET_SERVO, p1=float(int(channel_1based)),
-                            p2=float(clamped))
+        return self._command_long(sp.CMD_DO_SET_SERVO, p1=float(channel),
+                                  p2=float(clamped), abort_fn=abort_fn)
 
-    def set_servo_acked(self, channel_1based: int, us: int, timeout: float):
+    def set_servo_acked(self, channel_1based: int, us: int, timeout: float, *, abort_fn=None):
         """`set_servo` + the board's COMMAND_ACK result, or None if it never answered.
 
         The payload path needs to know what the board DID with the command, and the
@@ -531,7 +564,9 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         """
         self._clear_ack()
         sent = time.monotonic()
-        self.set_servo(channel_1based, us)
+        if self.set_servo(channel_1based, us, abort_fn=abort_fn) is False:
+            from .base import ACTUATION_NOT_SENT
+            return ACTUATION_NOT_SENT
         deadline = sent + timeout
         while time.monotonic() < deadline:
             ack = self._cache('COMMAND_ACK')

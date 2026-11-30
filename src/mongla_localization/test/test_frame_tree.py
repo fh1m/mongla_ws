@@ -140,7 +140,7 @@ def test_the_localization_node_SENDS_the_moving_edge_and_the_anchor_edge():
     n = T._node()
     n._tf = type('B', (), {'sendTransform': lambda _s, t: sent.append(t)})()
     n._tf_static = type('B', (), {'sendTransform': lambda _s, t: static.append(t)})()
-    n.get_clock = lambda: type('C', (), {'now': lambda _s: Time()})()
+    n.get_clock = lambda: type('C', (), {'now': lambda _s: Time(seconds=n._last_input_t or 100.0)})()
     n.get_logger = lambda: type('L', (), {'info': lambda *a, **k: None,
                                           'warning': lambda *a, **k: None})()
     T._fly_board(n, 100.0, 1.0, 30.0)
@@ -148,8 +148,8 @@ def test_the_localization_node_SENDS_the_moving_edge_and_the_anchor_edge():
     assert sent and (sent[-1].header.frame_id, sent[-1].child_frame_id) == (
         F.ODOM, F.BODY)
     assert not static, 'map -> odom was sent before any anchor'
-    n._on_heading(type('H', (), {'data': -60.0})())
+    n._on_heading(T._heading(n, -60.0, board=30.0))
     assert [(s.header.frame_id, s.child_frame_id) for s in static] == [
         (F.MAP_ENU, F.ODOM_ENU)]
-    n._on_heading(type('H', (), {'data': -55.0})())
+    n._on_heading(T._heading(n, -55.0, board=30.0))
     assert len(static) == 1, 'the anchor edge must be sent once, not per anchor'

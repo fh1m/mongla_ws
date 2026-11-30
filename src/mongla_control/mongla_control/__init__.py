@@ -10,8 +10,17 @@ The board driver is `mongla_control.fc.srot_fc.SrotFC`.
 """
 
 from .commands     import COMMANDS, fields_for
-from .mongla       import Mongla
 from .errors       import MovementError, NotArmedError
+
+
+def __getattr__(name):
+    # Low-level serial tools do not need generated ROS action messages.
+    # Keep the public facade import while loading that dependency only on use.
+    if name == 'Mongla':
+        from .mongla import Mongla
+        globals()[name] = Mongla
+        return Mongla
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
 
 __all__ = [
     'COMMANDS', 'fields_for', 'Mongla',

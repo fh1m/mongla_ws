@@ -25,6 +25,7 @@ from mongla_localization.pose_cluster import (
     CLUSTER_TOL_DEG, MIN_POSES, WINDOW_S, PoseCluster, PoseSample,
 )
 from mongla_vision.stamps import capture_monotonic
+from mongla_vision.detection.stream import StreamGate, copy_identity
 
 
 # The fused message's float fields. The fuse computes yaw, range and the
@@ -32,7 +33,7 @@ from mongla_vision.stamps import capture_monotonic
 # They used to keep the message default 0.0, so Batighor plotted a fused
 # bearing and reprojection of exactly zero, and yaw and range of zero while
 # undecided, as if measured.
-_FLOATS = ('yaw_deg', 'pitch_deg', 'roll_deg', 'range_m', 'yaw_spread_deg',
+_FLOATS = ('yaw_deg', 'pitch_deg', 'roll_deg', 'range_m', 'optical_depth_m', 'yaw_spread_deg',
            'pitch_spread_deg', 'off_axis_deg', 'reproj_px', 'ambiguity',
            'alt_yaw_deg', 'bearing_deg')
 
@@ -93,6 +94,7 @@ class PoseFuseNode(Node):
             'max_ambiguity': lambda v: setattr(c, 'max_ambiguity', float(v)),
             'max_reproj_px': lambda v: setattr(c, 'max_reproj_px', float(v)),
         })
+        self._stream = StreamGate()
         self._pub = self.create_publisher(TargetPose, f'{ns}/target_pose_fused', 10)
         self.create_subscription(TargetPose, f'{ns}/target_pose', self._on_pose, 10)
         # The hull's own heading, which is what turns counting into evidence:
@@ -110,11 +112,15 @@ class PoseFuseNode(Node):
             f'min {self._cluster.min_poses} agreeing)')
 
     def _on_state(self, msg: MonglaState) -> None:
+        # Hull yaw is paired to a pose's capture time. An arrival fallback
+        # cannot establish that pairing any more than it can timestamp a pose.
+        t, why = capture_monotonic(getattr(msg, 'header', None))
+        if why:
+            return
         yaw = float(getattr(msg, 'yaw_deg', float('nan')))
         # NaN is this stack's "missing numeric" convention, and feeding one in
         # would poison the regression with a silent NaN slope.
         self._yaw_deg = None if yaw != yaw else yaw
-        t, _ = capture_monotonic(getattr(msg, 'header', None))
         self._yaw_hist.append((t, self._yaw_deg))
 
     def yaw_at(self, t: float):
@@ -143,9 +149,28 @@ class PoseFuseNode(Node):
         return hist[i - 1][1] if i else None
 
     def _on_pose(self, msg: TargetPose) -> None:
-        # A pose the solver already disowned carries no vote. Publishing the
-        # refusal onward would let a consumer count it as evidence of a fork.
+        # Reject unusable capture clocks before changing stream identity or
+        # its timestamp watermark. Arrival is not capture evidence, and a
+        # rejected future stamp must not poison subsequent valid frames.
+        t, why = capture_monotonic(getattr(msg, 'header', None))
+        if why:
+            return
+        decision = self._stream.check(msg)
+        if not decision.accepted:
+            return
+        if decision.changed:
+            self._cluster.reset()
+        # An explicit refusal revokes earlier support. Keeping old votes or
+        # the last positive publication would let consumers retain geometry
+        # that the current solver cannot justify.
         if not msg.ok:
+            self._cluster.reset()
+            self._label = getattr(msg, 'target_label', '')
+            out = fused_message(TargetPose(), self._cluster.fuse(),
+                                msg.header, self._label)
+            out.reason = f'solver refused: {msg.reason}'
+            copy_identity(msg, out)
+            self._pub.publish(out)
             return
         # Frames vote only with frames of the SAME target. A new label starts
         # a new vote: fusing a gate's poses with a torpedo board's would
@@ -154,7 +179,6 @@ class PoseFuseNode(Node):
         if label != getattr(self, '_label', None):
             self._label = label
             self._cluster.reset()
-        t, _ = capture_monotonic(getattr(msg, 'header', None))
         both = bool(getattr(msg, 'branches_valid', False))
         self._cluster.add(PoseSample(
             t=t, yaw_deg=float(msg.yaw_deg), range_m=float(msg.range_m),
@@ -164,6 +188,7 @@ class PoseFuseNode(Node):
             bearing_deg=float(msg.bearing_deg) if both else None))
 
         out = fused_message(TargetPose(), self._cluster.fuse(now=t), msg.header, label)
+        copy_identity(msg, out)
         self._pub.publish(out)
 
 

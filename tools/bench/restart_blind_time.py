@@ -37,7 +37,7 @@ FWD = '/mongla/vision/{camera}/{what}'
 
 def _measure(cmd: list[str], camera: str, timeout_s: float, node, spin) -> dict:
     from sensor_msgs.msg import Image
-    from vision_msgs.msg import Detection2DArray
+    from mongla_interfaces.msg import DetectionFrame
     from mongla_vision import qos
 
     first: dict[str, float] = {}
@@ -46,6 +46,8 @@ def _measure(cmd: list[str], camera: str, timeout_s: float, node, spin) -> dict:
 
     def mark(name):
         def cb(msg):
+            if name == 'detections' and not msg.observed:
+                return
             if name not in first:
                 first[name] = time.monotonic() - t0
             if name == 'detections' and msg.detections:
@@ -54,7 +56,7 @@ def _measure(cmd: list[str], camera: str, timeout_s: float, node, spin) -> dict:
 
     subs = [node.create_subscription(Image, FWD.format(camera=camera, what='image_raw'),
                                      mark('image_raw'), qos.IMAGE),
-            node.create_subscription(Detection2DArray,
+            node.create_subscription(DetectionFrame,
                                      FWD.format(camera=camera, what='detections'),
                                      mark('detections'), qos.DETECTIONS)]
     t0 = time.monotonic()
@@ -134,15 +136,19 @@ def summary(results: list[dict]) -> str:
 _FAKE = r'''
 import sys, time, rclpy
 from sensor_msgs.msg import Image
-from vision_msgs.msg import Detection2DArray
+from mongla_interfaces.msg import DetectionFrame
 from mongla_vision import qos
 delay = float(sys.argv[1])
 rclpy.init(); n = rclpy.create_node('fake_vision')
 time.sleep(delay)
 pi = n.create_publisher(Image, '/mongla/vision/forward/image_raw', qos.IMAGE)
-pd = n.create_publisher(Detection2DArray, '/mongla/vision/forward/detections', qos.DETECTIONS)
+pd = n.create_publisher(DetectionFrame, '/mongla/vision/forward/detections', qos.DETECTIONS)
 while rclpy.ok():
-    pi.publish(Image()); pd.publish(Detection2DArray()); time.sleep(0.03)
+    image = Image(); image.header.stamp = n.get_clock().now().to_msg()
+    msg = DetectionFrame(); msg.header = image.header
+    msg.producer_id = 'fake-vision'; msg.generation = 1
+    msg.model_identity = 'fake'; msg.observed = True
+    pi.publish(image); pd.publish(msg); time.sleep(0.03)
 '''
 
 

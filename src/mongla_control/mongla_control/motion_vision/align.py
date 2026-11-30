@@ -362,9 +362,9 @@ class _Align(_VisionLoop):
             # reverse-kicks opposite it regardless of surge_sign.
             self.surge_ema = _ema_step(self.surge_ema, fwd_pct, self.dt)
 
-        is_new_frame = self.count_frame(sample, now, cmd,
-                                        evidence=_is_evidence(sample, fresh))
-        if self.held_long_enough():
+        evidence = _is_evidence(sample, fresh)
+        is_new_frame = self.count_frame(sample, now, cmd, evidence=evidence)
+        if evidence and is_new_frame and self.held_long_enough():
             out = self.hold(sample, now, is_new_frame, cmd.worst)
             if out is not None:
                 return out
@@ -410,7 +410,8 @@ class _Align(_VisionLoop):
         self.seen = True
         self.lost_since = None
         if not sample.coasted:
-            self.last_live_at = now   # last LIVE sighting -> fire_pass recency gate
+            # Capture time, not reread time: a cached box cannot renew grace.
+            self.last_live_at = max(self.last_live_at, now - sample.age_s)
         # Re-arm the continuity lock on the accepted box (used as `near` next
         # tick) ONLY when lock_on -- otherwise leave near=None so selection
         # stays largest-area. After a real loss the loop exits LOST, so a
@@ -603,7 +604,7 @@ class _Align(_VisionLoop):
         Freshness guard: fire ONLY on the tick a genuinely NEW, non-coasted
         detection lands (is_new_frame -- the same distinct-frame signal that
         gates `stable`). This guarantees freshness at ANY detector FPS (a new
-        frame is by definition current), fixing the low-FPS miss where the old
+        frame also passes this tick's authority/evidence gate), fixing the low-FPS miss where the old
         `age_s <= 0.10s` window rarely coincided with the aligned tick at
         3-4 Hz. It is ALSO strictly safer: a FROZEN detector never produces a
         new frame, so a stale cached box (or a Kalman-coasted one) can never
@@ -706,6 +707,7 @@ class _Align(_VisionLoop):
             frames_needed=c.align_stable_frames, eff_err=self.eff_err,
             worst=worst, fill=self.fill, started=self.started,
             end_px=(self.end_x_px, self.end_y_px), reason=reason,
-            abort_fn=c.abort_fn, log=self.log)
+            abort_fn=c.abort_fn, log=self.log, fwd_fill=c.fwd_fill,
+            fwd_mode=c.fwd_mode)
 
 

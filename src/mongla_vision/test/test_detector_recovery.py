@@ -34,6 +34,11 @@ class _Log:
 
 def _node(rebuild_works=True):
     n = D.DetectorNode.__new__(D.DetectorNode)
+    import threading
+    n._swap_lock = threading.Lock()
+    n._model_epoch = 1
+    n._producer_id = 'worker-fixture'
+    n._active_name, n._single_model_name = 'fixture', None
     n._log = _Log()
     n.get_logger = lambda: n._log
     n._infer_fails = 0
@@ -122,6 +127,10 @@ def _loop_node(infer, monkeypatch):
     import threading
     import queue as q
     n = D.DetectorNode.__new__(D.DetectorNode)
+    n._swap_lock = threading.Lock()
+    n._model_epoch = 1
+    n._producer_id = 'worker-fixture'
+    n._active_name, n._single_model_name = 'fixture', None
     n._log = _Log()
     n.get_logger = lambda: n._log
     n._infer_fails = 0
@@ -186,6 +195,11 @@ def test_a_FAILED_MODEL_LOAD_exits_instead_of_running_as_a_no_op(monkeypatch):
     continue`, silently, forever, while params answered and the stats line
     still printed. Identical signature to D16, one layer earlier."""
     n = D.DetectorNode.__new__(D.DetectorNode)
+    import threading
+    n._swap_lock = threading.Lock()
+    n._model_epoch = 1
+    n._producer_id = 'worker-fixture'
+    n._active_name, n._single_model_name = 'fixture', None
     n._log = _Log()
     n.get_logger = lambda: n._log
     n._det = None
@@ -274,6 +288,11 @@ def test_issue_59_a_detector_that_BUILDS_but_never_INFERS_still_exits(monkeypatc
     15 failures for ever: 150 failures, 10 rebuilds, no exit, counter at 0.
     Falsified by more than one rebuild or by no exit."""
     n = D.DetectorNode.__new__(D.DetectorNode)
+    import threading
+    n._swap_lock = threading.Lock()
+    n._model_epoch = 1
+    n._producer_id = 'worker-fixture'
+    n._active_name, n._single_model_name = 'fixture', None
     n._log = _Log()
     n.get_logger = lambda: n._log
     n._infer_fails = 0

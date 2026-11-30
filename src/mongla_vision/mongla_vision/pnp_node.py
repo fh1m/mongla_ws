@@ -27,15 +27,21 @@ plausible number and no warning, and both were already documented in
   2. **Resolution.** The anchor matches in its backend's pixels, not the
      camera's full frame, while CameraInfo describes the full frame. The
      message states its own pixel frame and K is scaled to it.
+
+Metric solves also require measured Euclidean object coordinates. Current
+snapshot anchors carry only image evidence, so source='anchor' is explicitly
+refused; a known width does not remove the enrollment image's perspective.
 """
 from __future__ import annotations
 
+import math
 import numpy as np
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import CameraInfo
 
 from mongla_interfaces.msg import TargetCorrespondences, TargetPose
+from mongla_vision.detection.stream import StreamGate, copy_identity
 
 
 def _positive(v) -> float:
@@ -85,6 +91,7 @@ class PnPNode(Node):
         self._K_full = None
         self._cache = {}            # (w,h) -> (rect, K_rect)
         self._D = ()                # CameraInfo.d: the lens, removed before the port
+        self._stream = StreamGate()
         self._pub = self.create_publisher(TargetPose, topic, 10)
         self.create_subscription(CameraInfo, f'{ns}/camera_info',
                                  self._on_info, 10)
@@ -146,6 +153,7 @@ class PnPNode(Node):
 
     def _refuse(self, msg, reason):
         out = TargetPose()
+        copy_identity(msg, out)
         out.header = msg.header
         out.target_label = msg.target_label
         out.ok = False
@@ -155,7 +163,7 @@ class PnPNode(Node):
         # target", so they are set to the values that refuse.
         out.reproj_px = float('inf')
         out.ambiguity = 1.0
-        for name in ('yaw_deg', 'pitch_deg', 'roll_deg', 'range_m',
+        for name in ('yaw_deg', 'pitch_deg', 'roll_deg', 'range_m', 'optical_depth_m',
                      'yaw_spread_deg', 'pitch_spread_deg', 'off_axis_deg',
                      'alt_yaw_deg', 'bearing_deg'):
             setattr(out, name, float('nan'))
@@ -163,11 +171,18 @@ class PnPNode(Node):
 
     def _on_corr(self, msg):
         from mongla_vision.anchor.pose import solve_pnp
+        if not self._stream.check(msg).accepted:
+            return
         if msg.camera and msg.camera != self._cam:
             # Crossed wiring is not hypothetical here: the two cameras' udev
             # names were bound backwards once, and nothing noticed.
             return self._refuse(
                 msg, f'camera {msg.camera!r} is not {self._cam!r}')
+        if getattr(msg, 'source', '') == 'anchor':
+            # Also refuse in-flight messages from an older publisher that
+            # scaled snapshot pixels into invented Euclidean coordinates.
+            return self._refuse(
+                msg, 'anchor reference has no measured Euclidean plane coordinates')
         if self._K_full is None:
             return self._refuse(msg, 'no camera_info')
         if msg.optics == TargetCorrespondences.OPTICS_UNSET:
@@ -190,6 +205,7 @@ class PnPNode(Node):
 
         tp = solve_pnp(obj, img, K, max_reproj_px=self._max_reproj_px)
         out = to_msg(tp, msg.header)
+        copy_identity(msg, out)
         out.target_label = msg.target_label     # whose pose this is (#76)
         self._pub.publish(out)
 
@@ -225,10 +241,15 @@ def to_msg(tp, header=None) -> TargetPose:
 
     m.reproj_px = worst(tp.reproj_px, float('inf'))
     m.ambiguity = worst(tp.ambiguity, 1.0)
+    # Unknown Z must stay unknown; a fused slant range cannot supply it.
+    m.optical_depth_m = float('nan')
     if tp.ok:
         m.yaw_deg, m.pitch_deg, m.roll_deg = (f(tp.yaw_deg), f(tp.pitch_deg),
                                               f(tp.roll_deg))
         m.range_m = f(tp.range_m)
+        z = float(getattr(tp, 'optical_depth_m', float('nan')))
+        if math.isfinite(z) and z > 0.0:
+            m.optical_depth_m = z
         m.yaw_spread_deg = f(tp.yaw_spread_deg)
         m.pitch_spread_deg = f(tp.pitch_spread_deg)
         m.off_axis_deg = f(tp.off_axis_deg)

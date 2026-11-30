@@ -27,20 +27,22 @@ def main() -> int:
                     help='the ACTING threshold; below this is "weak"')
     args = ap.parse_args()
 
-    from rclpy.serialization import deserialize_message
     from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
-    from vision_msgs.msg import Detection2DArray
+    from mongla_vision.detection.recorded import RecordedDetections
 
     r = SequentialReader()
     r.open(StorageOptions(uri=args.bag, storage_id='mcap'),
            ConverterOptions('cdr', 'cdr'))
+    decoder = RecordedDetections(r)
 
     frames = []           # (t, [(score, cx, cy)])
     while r.has_next():
         topic, data, stamp = r.read_next()
         if topic != args.topic:
             continue
-        m = deserialize_message(data, Detection2DArray)
+        m = decoder.decode(topic, data)
+        if m is None:
+            continue
         hs = m.header.stamp
         t = hs.sec + hs.nanosec * 1e-9
         if t <= 0:

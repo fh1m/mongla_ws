@@ -122,6 +122,7 @@ class ClockMap:
         """Refit from the lower envelope. Returns whether the fit is usable."""
         with self._lock:
             pairs = list(self._pairs)         # a snapshot; `add` keeps going
+            steps = self.steps
         n = len(pairs)
         if n < self._min_pairs:
             return False
@@ -162,10 +163,15 @@ class ClockMap:
         # d = host - board. So
         #     host = board + slope*(board - b0) + intercept
         #          = board*(1 + slope) + (intercept - slope*b0)
-        self._map = (1.0 + float(slope), float(intercept - slope * b[0]))
-        self._n_fit = len(xs)
-        self._resid_ms = float(np.median(np.abs(ys - (slope * xs + intercept)))
-                               * 1000.0)
+        residual = float(np.median(np.abs(ys - (slope * xs + intercept))) * 1000.0)
+        with self._lock:
+            # A clock step may have invalidated the snapshot while NumPy was
+            # fitting it. Do not restore readiness using the previous epoch.
+            if self.steps != steps:
+                return False
+            self._map = (1.0 + float(slope), float(intercept - slope * b[0]))
+            self._n_fit = len(xs)
+            self._resid_ms = residual
         return True
 
     def to_host(self, board_s: float) -> float:

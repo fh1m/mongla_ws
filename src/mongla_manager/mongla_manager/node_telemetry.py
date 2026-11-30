@@ -162,8 +162,10 @@ class TelemetryMixin:
                 self._imu_clock.add(board_s, recv_s)
                 if self._imu_clock.steps != steps:
                     # The host clock stepped (NTP) or the board rebooted. The
-                    # map dropped the other clock's pairs; stamps fall back to
-                    # arrival until it refits, and `_imu_clock_ok` re-announces.
+                    # map dropped the other clock's pairs. The sample
+                    # watermark, paired attitudes and queued data belong to
+                    # that same old epoch and must be discarded with it.
+                    self._reset_imu_epoch()
                     self._imu_clock_ok = False
                     self.get_logger().warning(
                         f'[SENS ] clock STEP detected (#{self._imu_clock.steps}): '
@@ -208,6 +210,21 @@ class TelemetryMixin:
         m.vector.z = rates['yaw_rate']
         self.imu_rates_publisher.publish(m)
         self._drain_imu()
+
+    def _reset_imu_epoch(self) -> None:
+        """Forget sample ownership when ClockMap declares a discontinuity.
+
+        The fast callback group serializes this with `_drain_imu`. Reader
+        queues may receive new samples while they are cleared; until the map
+        refits, `_drain_imu` already refuses their unmapped IMU timestamps.
+        """
+        self._imu_last_ms = None
+        self._att_by_ms = {}
+        self._board_stamp = None
+        for name in ('_imu_q', '_att_q'):
+            queue = getattr(self, name, None)
+            if queue is not None:
+                queue.clear()
 
     def _drain_imu(self) -> None:
         """Publish every queued SCALED_IMU2 once, paired with its own ATTITUDE.

@@ -135,6 +135,8 @@ class _FakeDet:
         self.detections = [types.SimpleNamespace(
             results=[self._Hyp(name, score)], bbox=box)]
         self.header = _hdr(wall)
+        self.producer_id, self.generation, self.model_identity = 'clock-fixture', 1, 'gate'
+        self.observed = True
 
 
 def _bare_node():
@@ -146,6 +148,11 @@ def _bare_node():
     import threading
     n = LockNode.__new__(LockNode)
     n._lock = threading.Lock()
+    from mongla_vision.detection.stream import StreamGate
+    n._stream = StreamGate()
+    n._stream.identity = ('clock-fixture', 1)
+    n._stream.model_identity, n._stream.stamp = 'gate', (1, 0)
+    n._gen = 0
     n._cls = ''
     n._det_box = n._det_header = None
     n._det_conf = n._det_t = 0.0
@@ -189,3 +196,19 @@ def test_a_refused_detection_does_not_move_the_decay_clock():
     n = _bare_node()
     n._on_det(_FakeDet('gate', 0.0, time.time()))
     assert n._det_box is None and n._det_t == 0.0
+
+
+@pytest.mark.parametrize('age_s', [10.0, -10.0])
+def test_invalid_capture_never_seeds_or_poison_the_ladder_stream(age_s):
+    """A delayed/future first message must not gain arrival-time authority.
+
+    It must also leave the stream watermark alone so a valid current frame can
+    recover immediately rather than waiting for the bad future stamp to pass.
+    """
+    n = _bare_node()
+    before = n._stream.stamp
+    n._on_det(_FakeDet('gate', 0.8, time.time() - age_s))
+    assert n._det_box is None and n._det_t == 0.0
+    assert n._stream.stamp == before
+    n._on_det(_FakeDet('gate', 0.8, time.time() - 0.05))
+    assert n._det_box is not None

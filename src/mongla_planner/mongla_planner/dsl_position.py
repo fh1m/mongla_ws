@@ -162,7 +162,18 @@ class WhereMixin:
             # on how far it is from the centre in BOTH axes. Reading every box
             # on row cy undid them for a point that was not there.
             v = WhereMixin._box_row(self, prop_class, cam, K_rect[1][2])
-            u_r = float(rect.rectify([[u, v]])[0][0])
+            name = str(getattr(prop_class, 'class_name', prop_class)).strip().lower()
+            boxes = [r for r in self._records(cam, 1.0) if r[0] == name]
+            if boxes:
+                big = max(boxes, key=lambda r: float(r[3]))
+                edges = rect.rectify([[big[1] - big[3] / 2.0, big[2]],
+                                      [big[1] + big[3] / 2.0, big[2]]])
+                # Rectify first, then take the midpoint. Refraction is
+                # nonlinear: rectifying the raw box centre bends the bearing
+                # away from the centre whose width supplies range_to().
+                u_r = 0.5 * (float(edges[0][0]) + float(edges[1][0]))
+            else:
+                u_r = float(rect.rectify([[u, v]])[0][0])
             # Azimuth of a pinhole ray is atan(x/f) whatever its height.
             rel = _math.degrees(_math.atan((u_r - K_rect[0][2]) / K_rect[0][0]))
             # The heading of that frame, not of now (issue #37): mid-turn
@@ -543,12 +554,15 @@ class WhereMixin:
 
     def range_to(self, prop_class: str, *, camera: str | None = None,
                  stale_after: float = 1.0):
-        """Metres to a visible prop of known width, or None. Also its sigma.
+        """Horizontal radial metres to a visible prop, or None, and its sigma.
 
         Returns `(range_m, sigma_m)`. The pinhole relation `Z = f W / w` needs
         nothing but the prop's real width and its box width in pixels, both of
         which we already have -- `target_geometry` is the measured width table
-        and the detector gives the box.
+        and the detector gives the box. For the level forward camera this
+        axial depth becomes horizontal range `r = Z * sqrt(1 + (X/Z)^2)`.
+        This assumes the visible known-width face is frontoparallel; an
+        unknown face tilt, clipped box or camera pitch needs a pose solution.
 
         The sigma is derived, not chosen. Differentiating gives
         `dZ/dw = -Z^2 / (f W)`, so range error grows with the SQUARE of range:
@@ -566,6 +580,10 @@ class WhereMixin:
         if not real_w > 0.0:          # NaN: no committed width
             return None
         cam = camera or self.camera
+        if cam != 'forward':
+            # A downward optical axis measures height, not horizontal range.
+            # No measured camera-to-pool attitude is available on this path.
+            return None
         self._subscribe_detections(cam)
         self._pump_detections(cam)
         target = str(prop_class).strip().lower()
@@ -591,9 +609,13 @@ class WhereMixin:
         if w_px <= 0.0:
             return None
         z = f_px * real_w / w_px
+        import math as _math
+        u = 0.5 * (float(e[0][0]) + float(e[1][0]))
+        radial_scale = _math.hypot(1.0, (u - float(K_rect[0][2])) / f_px)
+        r = z * radial_scale
         # One pixel of box-width noise, which is optimistic for a YOLO box and
         # stated as such rather than padded with an invented factor.
-        return (z, (z * z) * 1.0 / (f_px * real_w))
+        return (r, radial_scale * (z * z) * 1.0 / (f_px * real_w))
 
     def floor_range(self, target: str, *, plane_below_m: float, pitch_deg: float,
                     camera: str | None = None,

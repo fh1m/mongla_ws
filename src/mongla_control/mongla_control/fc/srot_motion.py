@@ -148,8 +148,8 @@ class SrotMotion:
         board is still ARMED and in AUTO afterwards: a completed move never
         leaves AUTO (it never exits by itself).
 
-        Judged on a HEARTBEAT newer than the ACK, waited for briefly; with no
-        vehicle heartbeat at all there is nothing to judge and the ACK stands.
+        Judged on monotonic reader receipt stamps. Missing receipt evidence is
+        unverified; a wall-clock step cannot reorder the ACK and heartbeat.
 
         An older heartbeat is not evidence. If none newer than the ACK lands
         inside the wait, the only heartbeat in hand was sent BEFORE the move
@@ -160,21 +160,27 @@ class SrotMotion:
         (Cloud audit, 2026-11-07.)
         """
         hb = self._vehicle_hb()
-        if hb is None:
-            return None
+        if not isinstance(t_ack, (int, float)) or not math.isfinite(t_ack):
+            return 'unverified -- ACK has no monotonic receipt stamp'
+        def newer(message):
+            stamp = getattr(message, '_mono', None)
+            return (isinstance(stamp, (int, float)) and math.isfinite(stamp)
+                    and stamp >= t_ack)
         deadline = time.monotonic() + _POST_ACK_HB_WAIT_S
-        while getattr(hb, '_timestamp', 0.0) < t_ack and time.monotonic() < deadline:
+        while not newer(hb) and time.monotonic() < deadline:
             time.sleep(_POLL_S)
             hb = self._vehicle_hb() or hb
-        if getattr(hb, '_timestamp', 0.0) < t_ack:
+        if not newer(hb):
             return (f'unverified -- no heartbeat after the ACK within '
                     f'{_POST_ACK_HB_WAIT_S:.1f} s, so whether a failsafe cut the '
                     f'move short cannot be told')
         mode = sp.mode_name(getattr(hb, 'custom_mode', None))
         base = getattr(hb, 'base_mode', None)
+        if base is None or mode == 'UNKNOWN':
+            return 'unverified -- heartbeat omits a recognized mode or armed state'
         if base is not None and not (base & _ARMED_FLAG):
             return 'cut short -- the board DISARMED during the move (ACK said 100 %)'
-        if mode not in ('AUTO', 'UNKNOWN'):
+        if mode != 'AUTO':
             return (f'cut short -- the board left AUTO for {mode} during the move '
                     f'(ACK said 100 %); a failsafe or mode change cancelled it')
         return None
@@ -209,7 +215,7 @@ class SrotMotion:
             time.sleep(_POLL_S)
         return seen
 
-    def stop_motion(self) -> None:
+    def stop_motion(self, *, abort_fn=None) -> bool:
         """Bring the vehicle to an actual halt.
 
         Just MOVE_STOP now. Firmware behaviour rev 2 (fw AUDIT.md R36) made the
@@ -233,8 +239,9 @@ class SrotMotion:
         # SURFACE there is nothing to brake (leaving AUTO cancelled the move), so
         # sending it would only undo the surface. See `move`.
         if self.get_mode() == 'SURFACE':
-            return
-        self._command_long(sp.CMD_SROT_MOVE, p1=float(sp.MOVE_STOP))
+            return False
+        return self._command_long(sp.CMD_SROT_MOVE, p1=float(sp.MOVE_STOP),
+                                  abort_fn=abort_fn)
 
     # ------------------------------------------------------------------ #
     #  move() -- the mongla-verb -> SROT_MOVE mapping + ACK state machine #
@@ -243,12 +250,13 @@ class SrotMotion:
         """Run one collapse verb as a SROT_MOVE and relay its four-terminal ACK.
 
         The verb->wire-params mapping is `_build_params` (the single verb table).
-        Never raises: a bad verb/param returns MoveResult(DENIED, ...) so the action
-        server always resolves; preemption returns PREEMPTED; a stall TIMEOUT.
+        Invalid verb/parameters return DENIED; preemption returns PREEMPTED and
+        a stall TIMEOUT. I/O or callback exceptions attempt a brake before they
+        propagate, so an admitted primitive cannot outlive an unwound caller.
         """
         try:
             p1, p2, p3, p4, p5 = _build_params(verb, kw)
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, TypeError, OverflowError) as exc:
             return MoveResult(DENIED, f'{verb}: {exc}')
         if not _finite(p1, p2, p3, p4, p5):
             return MoveResult(DENIED, f'{verb}: non-finite parameter -- refused host-side')
@@ -293,10 +301,28 @@ class SrotMotion:
 
         # No host-side brake before a 'stop' any more: fw rev 2 brakes on-board.
         self._clear_ack()
-        self._command_long(sp.CMD_SROT_MOVE, p1=p1, p2=p2, p3=p3, p4=p4, p5=p5)
-        self._last_leg = None
-        res = self._relay_move_ack(verb, on_progress, abort_fn,
-                                   _ack_budget_s(verb, p1, p2, p5))
+        if abort_fn is not None and abort_fn():
+            return MoveResult(ABORTED, f'{verb}: aborted before send')
+        try:
+            if self._command_long(sp.CMD_SROT_MOVE, p1=p1, p2=p2, p3=p3, p4=p4,
+                                  p5=p5, abort_fn=abort_fn) is False:
+                return MoveResult(DENIED, f'{verb}: cancelled or SURFACE was requested')
+            self._last_leg = None
+            res = self._relay_move_ack(verb, on_progress, abort_fn,
+                                       _ack_budget_s(verb, p1, p2, p5))
+        except BaseException:
+            # The GCS heartbeat is independent and may remain alive after this
+            # callback fails; a board AUTO primitive will otherwise keep running.
+            # stop_motion's TX guard preserves a newer explicit SURFACE request.
+            try:
+                if self.stop_motion() is not False:
+                    self._drain_move_acks()
+            except Exception as cleanup_error:
+                self._log_warn(f'[SROT ] exceptional move exit; STOP unconfirmed: '
+                               f'{cleanup_error!r}')
+            raise
+        # A recursive HOLD owns its own exceptional exit and STOP; do not send
+        # a second STOP from the already-completed parent leg.
         return self._hold_after(verb, res, settle, abort_fn)
 
     def _hold_after(self, verb, res, settle, abort_fn) -> MoveResult:
@@ -360,7 +386,7 @@ class SrotMotion:
                     code = _ACK_TO_CODE[ack.result]
                     if code == SUCCEEDED:
                         cut = self._cut_short_by_mode_change(
-                            getattr(ack, '_timestamp', 0.0))
+                            getattr(ack, '_mono', None))
                         if cut is not None:
                             return MoveResult(FAILED, f'{verb}: {cut}')
                     if on_progress is not None and code == SUCCEEDED:

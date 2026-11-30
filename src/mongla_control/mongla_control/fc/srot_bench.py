@@ -9,14 +9,59 @@ Mixed into `SrotFC`.
 from __future__ import annotations
 
 import math
+import re
 import time
 
 from ._srot_base import _POLL_S
 from . import srot_protocol as sp
+from ..channel import channel_number
 
 
 class SrotBench:
     """The bench part of `SrotFC` (see the module docstring)."""
+
+    def _bench_run(self, operation, final_mode=None):
+        """Own a started bench operation through confirmed cleanup on EVERY exit.
+
+        DISARM first: a mode change may take seconds to confirm and must not
+        leave a timed-out operation driving while we wait. Mode reset follows
+        so the next arm cannot restart a latched calibration mode.
+        """
+        def cleanup():
+            if self._surface_requested or self.get_mode() == 'SURFACE':
+                return False, 'superseded by SURFACE; cleanup leaves ascent under its owner'
+            details = []
+            confirmed = True
+            try:
+                ok, why = self.disarm(timeout=self._CONFIRM_DISARM_S,
+                                      preserve_surface=True)
+                confirmed = bool(ok)
+                details.append('DISARM confirmed' if ok else f'DISARM UNCONFIRMED: {why}')
+            except Exception as exc:
+                confirmed = False
+                details.append(f'DISARM UNCONFIRMED: {exc!r}')
+            if final_mode is not None:
+                try:
+                    ok, why = self.set_mode(final_mode, timeout=self._CONFIRM_DISARM_S,
+                                            preserve_surface=True)
+                    confirmed = confirmed and bool(ok)
+                    details.append(f'{final_mode} confirmed' if ok else
+                                   f'{final_mode} UNCONFIRMED: {why}')
+                except Exception as exc:
+                    confirmed = False
+                    details.append(f'{final_mode} UNCONFIRMED: {exc!r}')
+            return confirmed, '; '.join(details)
+
+        try:
+            result = operation()
+        except BaseException:
+            _, why = cleanup()
+            self._log_warn(f'[BENCH] interrupted; {why}')
+            raise
+        confirmed, why = cleanup()
+        if not confirmed:
+            self._log_warn(f'[BENCH] {why}')
+        return bool(result[0] and confirmed), f'{result[1]}; {why}'
 
     def motor_test(self, motor_1based: int, throttle_pct: float,
                    seconds: float = 2.0, *, abort_fn=None) -> tuple:
@@ -28,8 +73,8 @@ class SrotBench:
         Bondor.
 
         The keep-alive is the safety mechanism, which is why this owns it.
-        The board expires the test when the resends stop, and expiry
-        auto-disarms -- so a caller that spins a motor and then wedges must not
+        The board expires the motor-test override when resends stop, but remains
+        armed. This method explicitly disarms on every admitted exit. A wedged caller must not
         be able to hold it spinning. This blocks for the duration and pumps from
         inside, and any exit path (a raise, an abort, the deadline) stops
         resending. The window is clamped to 600..3000 ms by the firmware
@@ -41,64 +86,68 @@ class SrotBench:
 
         Props off, or the vehicle restrained. This turns a thruster.
         """
-        n = int(motor_1based)
-        if not 1 <= n <= 8:
-            return False, f'motor {n} out of range 1..8'
+        try:
+            n = channel_number(motor_1based, low=1, high=8, name='motor')
+        except ValueError as exc:
+            return False, str(exc)
         pct = float(throttle_pct)
         if not math.isfinite(pct) or not -100.0 <= pct <= 100.0:
             return False, f'throttle {throttle_pct} must be finite and -100..100'
+        try:
+            duration = float(seconds)
+        except (TypeError, ValueError, OverflowError):
+            duration = math.nan
+        if not math.isfinite(duration) or duration < 0.0:
+            return False, f'duration {seconds!r} must be finite and nonnegative'
         if not self.is_armed():
             # The board says this too, but saying it here means the caller does
             # not have to spin a motor to find out.
             return False, ('motor test requires ARMED (the board refuses with '
                            '"Arm motors before testing motors.")')
 
+        return self._bench_run(
+            lambda: self._motor_test_run(n, pct, duration, abort_fn))
+
+    def _motor_test_run(self, n, pct, seconds, abort_fn):
         window_s = max(sp.MOTOR_TEST_WINDOW_MIN_MS,
                        min(sp.MOTOR_TEST_WINDOW_MAX_MS, 1000.0)) / 1000.0
         period = 1.0 / sp.MOTOR_TEST_KEEPALIVE_HZ
         deadline = time.monotonic() + max(0.0, float(seconds))
         next_t = time.monotonic()
         sent = 0
-        try:
-            while time.monotonic() < deadline:
-                if abort_fn is not None and abort_fn():
-                    return False, f'motor test aborted after {sent} keep-alives'
-                self._clear_ack()
-                self._command_long(sp.CMD_DO_MOTOR_TEST,
-                                   p1=float(n),
-                                   p2=float(sp.MOTOR_TEST_THROTTLE_PERCENT),
-                                   p3=pct,
-                                   p4=window_s)
-                sent += 1
-                # On a deadline, not sleep(period) after the send: the send's
-                # own time would otherwise stretch every interval.
-                next_t += period
-                time.sleep(max(0.0, next_t - time.monotonic()))
-                # Check for a refusal AFTER the sleep, not by blocking on one.
-                # A refusal is a property of the request rather than of any
-                # single keep-alive, so it only has to be noticed once -- and
-                # blocking here would make the CADENCE depend on the link,
-                # which is precisely what the keep-alive exists to survive. It
-                # would also eat the caller's requested duration: waiting a
-                # second for an ACK that never comes turned a 1 s test into one
-                # keep-alive, which the board expires.
-                ack = self._cache('COMMAND_ACK')
-                if ack is not None and int(getattr(ack, 'command', 0)) == \
-                        sp.CMD_DO_MOTOR_TEST:
-                    res = int(ack.result)
-                    if res != sp.ACK_ACCEPTED:
-                        st = self._statustext()
-                        return False, (f'motor test refused: '
-                                       f'{sp.ACK_NAMES.get(res, res)}'
-                                       + (f' ({st})' if st else ''))
-        finally:
-            # Stop resending, deliberately and on EVERY path. The board expires
-            # the test within one clamped window and disarms, which is the
-            # designed end state -- there is no "stop" command to send.
-            pass
+        while time.monotonic() < deadline:
+            if abort_fn is not None and abort_fn():
+                return False, f'motor test aborted after {sent} keep-alives'
+            self._clear_ack()
+            self._command_long(sp.CMD_DO_MOTOR_TEST,
+                               p1=float(n),
+                               p2=float(sp.MOTOR_TEST_THROTTLE_PERCENT),
+                               p3=pct,
+                               p4=window_s)
+            sent += 1
+            # On a deadline, not sleep(period) after the send: the send's
+            # own time would otherwise stretch every interval.
+            next_t += period
+            time.sleep(max(0.0, next_t - time.monotonic()))
+            # Check for a refusal AFTER the sleep, not by blocking on one.
+            # A refusal is a property of the request rather than of any
+            # single keep-alive, so it only has to be noticed once -- and
+            # blocking here would make the CADENCE depend on the link,
+            # which is precisely what the keep-alive exists to survive. It
+            # would also eat the caller's requested duration: waiting a
+            # second for an ACK that never comes turned a 1 s test into one
+            # keep-alive, which the board expires.
+            ack = self._cache('COMMAND_ACK')
+            if ack is not None and int(getattr(ack, 'command', 0)) == \
+                    sp.CMD_DO_MOTOR_TEST:
+                res = int(ack.result)
+                if res != sp.ACK_ACCEPTED:
+                    st = self._statustext()
+                    return False, (f'motor test refused: '
+                                   f'{sp.ACK_NAMES.get(res, res)}'
+                                   + (f' ({st})' if st else ''))
         return True, (f'motor {n} tested at {pct:.0f}% for {seconds:.1f}s '
-                      f'({sent} keep-alives); the board expires and disarms '
-                      f'within {sp.MOTOR_TEST_WINDOW_MAX_MS} ms of the last one')
+                      f'({sent} keep-alives); keep-alives stopped')
 
     # ------------------------------------------------------------------ #
     #  MOTOR_DETECT -- GATE 0, behind an operator confirmation            #
@@ -196,46 +245,74 @@ class SrotBench:
             return False, ('motor detect requires ARMED -- the board refuses '
                            'and falls back to STABILIZE')
 
+        return self._bench_run(
+            lambda: self._motor_detect_run(timeout, abort_fn), final_mode='MANUAL')
+
+    def _motor_detect_run(self, timeout, abort_fn):
         before = [self.get_param(n) for n in sp.CAL_MDIR_PARAMS]
-        mark = time.time()
-        ok, why = self.set_mode('MOTOR_DETECT')
+        mark = time.time()       # operator diagnostics only
+        sent = time.monotonic()  # command evidence clock
+        if abort_fn is not None and abort_fn():
+            return False, 'motor detect aborted before mode entry'
+        ok, why = self.set_mode('MOTOR_DETECT', preserve_surface=True, abort_fn=abort_fn)
         if not ok:
             return False, f'could not enter MOTOR_DETECT: {why}'
 
         deadline = time.monotonic() + max(1.0, float(timeout))
+        run_id = None
+        terminal = None
+        terminal_at = None
         while time.monotonic() < deadline:
             if abort_fn is not None and abort_fn():
-                # Leaving the mode is what stops it driving motors
-                # (task_control_loop.cpp:453). Disarm too, because a mode change
-                # alone leaves thrusters live.
-                self.set_mode('MANUAL')
-                self.disarm()
-                return False, 'motor detect aborted -- left the mode and disarmed'
-            hb = self._vehicle_hb()
-            mode = sp.mode_name(getattr(hb, 'custom_mode', -1))
-            if mode == 'MANUAL' and not self.is_armed():
-                break                       # the board's own completion signal
+                return False, 'motor detect aborted'
+            for at, _, text in self.statustext_receipts(sent):
+                start = re.fullmatch(r'MotorDetect start: ([0-9]+)', text)
+                end = re.fullmatch(
+                    r'MotorDetect result: ([0-9]+) (SUCCESS|FAIL|ABORT) valid=([0-9A-F]{2})', text)
+                if start:
+                    candidate = int(start[1])
+                    if not 1 <= candidate <= 0xffffffff:
+                        return False, 'motor detect UNCONFIRMED: invalid run id'
+                    if run_id is not None and run_id != candidate:
+                        return False, 'motor detect UNCONFIRMED: competing run ids'
+                    run_id = candidate
+                elif end:
+                    if run_id is None or int(end[1]) != run_id:
+                        return False, 'motor detect UNCONFIRMED: result lacks matching fresh start'
+                    candidate = (end[2], int(end[3], 16))
+                    if terminal is not None and terminal != candidate:
+                        return False, 'motor detect UNCONFIRMED: conflicting results'
+                    terminal = candidate
+                    terminal_at = at
+                elif text.startswith(('MotorDetect start:', 'MotorDetect result:')):
+                    return False, 'motor detect UNCONFIRMED: malformed result marker'
+            if terminal is not None:
+                result, valid = terminal
+                if result != 'SUCCESS' or valid != 0xff:
+                    return False, (f'motor detect {result}, run {run_id}, valid={valid:02X}; '
+                                   'partial corrections may remain in RAM; not a successful calibration'
+                                   + self._detect_texts(mark))
+                hb = self._vehicle_hb()
+                # A terminal result and a later DISARMED/MANUAL heartbeat are
+                # both necessary. Ending in that mode alone cannot imply success.
+                stamp = getattr(hb, '_mono', None)
+                if (isinstance(stamp, (int, float)) and math.isfinite(stamp)
+                        and stamp >= terminal_at
+                        and sp.mode_name(getattr(hb, 'custom_mode', -1)) == 'MANUAL'
+                        and not (getattr(hb, 'base_mode', 128) & 128)):
+                    break
             time.sleep(_POLL_S)
         else:
-            return False, (f'motor detect did not finish in {timeout:.0f}s '
-                           f'(mode {sp.mode_name(getattr(self._vehicle_hb(), "custom_mode", -1))}, '
-                           f'armed {self.is_armed()})'
-                           + self._detect_texts(mark))
+            return False, ('motor detect UNCONFIRMED: missing fresh start/result/final state '
+                           f'within {timeout:.0f}s' + self._detect_texts(mark))
 
         after = [self.get_param(n) for n in sp.CAL_MDIR_PARAMS]
         changed = [i + 1 for i, (a, b) in enumerate(zip(before, after))
-                   if a is not None and b is not None
-                   and (a < 0) != (b < 0)]
-        # A detect that changed NOTHING is ambiguous on purpose: it is either
-        # idempotent success (already correct -- agree is +1 for every motor) or
-        # a FAIL that correctly declined to write. The board's own text is what
-        # separates them, so it is carried through rather than summarised away.
-        return True, ('motor detect finished -- DISARMED in MANUAL (designed; '
-                      're-arm to verify axes). CAL_MDIR changed on: '
-                      + (', '.join(f'M{n}' for n in changed) if changed
-                         else 'nothing -- already correct, or the run was '
-                              'INCONCLUSIVE and declined to write')
-                      + self._detect_texts(mark))
+                   if a is not None and b is not None and (a < 0) != (b < 0)]
+        return True, (f'motor detect SUCCESS run {run_id}, valid=FF; '
+                      'DISARMED in MANUAL; CAL_MDIR changed on: '
+                      + (', '.join(f'M{n}' for n in changed) if changed else 'none')
+                      + '; re-arm only after verifying axes' + self._detect_texts(mark))
 
     def _detect_texts(self, since: float) -> str:
         """The board's own MotorDetect lines, verbatim.
@@ -307,9 +384,7 @@ class SrotBench:
                 # Leaving the mode is what stops the tuner -- the firmware calls
                 # abort() on the falling edge (task_control_loop.cpp:532,540).
                 # Disarm too: a mode change alone leaves thrusters live.
-                self.set_mode('STABILIZE')
-                self.disarm()
-                return False, f'{label} aborted -- left the mode and disarmed'
+                return False, f'{label} aborted'
             hb = self._vehicle_hb()
             mode = sp.mode_name(getattr(hb, 'custom_mode', -1))
             if mode == 'STABILIZE' and not self.is_armed():
@@ -362,9 +437,15 @@ class SrotBench:
             return False, ('autotune requires ARMED -- the board accepts the mode '
                            'and never starts the tuner while disarmed')
 
+        return self._bench_run(
+            lambda: self._autotune_run(timeout, abort_fn), final_mode='STABILIZE')
+
+    def _autotune_run(self, timeout, abort_fn):
         before = {n: self.get_param(n) for n in sp.AUTOTUNE_PID_PARAMS}
         mark = time.time()
-        ok, why = self.set_mode('AUTOTUNE')
+        if abort_fn is not None and abort_fn():
+            return False, 'autotune aborted before mode entry'
+        ok, why = self.set_mode('AUTOTUNE', preserve_surface=True, abort_fn=abort_fn)
         if not ok:
             return False, f'could not enter AUTOTUNE: {why}'
 
@@ -457,9 +538,15 @@ class SrotBench:
                     'RPM. If the ESCs are not Bluejay-flashed it will spin motors '
                     'and fit nothing.')
 
+        return self._bench_run(
+            lambda: self._motor_tune_run(timeout, abort_fn, warn), final_mode='STABILIZE')
+
+    def _motor_tune_run(self, timeout, abort_fn, warn):
         before = {n: self.get_param(n) for n in sp.MOTOR_TUNE_PARAMS}
         mark = time.time()
-        ok, why = self.set_mode('MOTOR_TUNE')
+        if abort_fn is not None and abort_fn():
+            return False, 'motor tune aborted before mode entry'
+        ok, why = self.set_mode('MOTOR_TUNE', preserve_surface=True, abort_fn=abort_fn)
         if not ok:
             return False, f'could not enter MOTOR_TUNE: {why}'
 

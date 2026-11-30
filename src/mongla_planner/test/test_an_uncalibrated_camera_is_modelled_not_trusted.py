@@ -58,7 +58,7 @@ def test_an_off_axis_range_is_true_without_camera_info(monkeypatch):
     monkeypatch.setattr(tg, 'width_for', lambda name: 1.5)
     box = _gate_at(4.0, 1.4)
     got = MonglaMission.range_to(_uncalibrated([box]), 'gate')
-    assert got[0] == pytest.approx(4.0, rel=0.01)
+    assert got[0] == pytest.approx(math.hypot(4.0, 1.4), rel=0.01)
     # The single focal it replaced, on the same pixels: the case must tell
     # the two apart, or it proves nothing.
     f_one = (W / 2.0) / math.tan(math.radians(53.6 / 2.0))

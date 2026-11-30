@@ -6,6 +6,8 @@ via self._fire_payload on a daemon thread and skips firing after an abort).
 """
 
 import time
+import pytest
+from mongla_control.errors import MovementError
 
 from mongla_control.vision_verbs import _parse_channels, VisionVerbs
 
@@ -28,7 +30,7 @@ class _FireHarness(VisionVerbs):
     def _abort_fn(self):
         return self._abort
 
-    def _fire_payload(self, ch):
+    def _fire_payload(self, ch, *, abort_fn=None):
         self.fired.append(ch)
         return True
 
@@ -61,7 +63,8 @@ def test_parse_channels_tolerant_and_clamped():
     assert _parse_channels('') == []
     assert _parse_channels(None) == []
     assert _parse_channels(' 1 , 2 ') == [1, 2]    # whitespace
-    assert _parse_channels('1,junk,2') == [1, 2]   # junk dropped
+    with pytest.raises(MovementError):
+        _parse_channels('1,junk,2')  # invalid identity must not disappear
     assert _parse_channels('9,10') == [9, 10]      # real switch channels survive
     # NOT clamped any more (B53): 0 is "NOT ASSIGNED" and dropping it made an
     # unassigned torpedo fire nothing with no error. Out-of-range numbers pass
@@ -104,9 +107,9 @@ def test_fire_async_gap_spaces_multiple_channels():
     h = _FireHarness()
     stamps = {}
     orig = h._fire_payload
-    def _timed(ch):
+    def _timed(ch, *, abort_fn=None):
         stamps[ch] = time.monotonic()
-        return orig(ch)
+        return orig(ch, abort_fn=abort_fn)
     h._fire_payload = _timed
     h._fire_async([1, 4], gap_s=0.3)
     assert _wait_for(lambda: h.fired == [1, 4]), f'fired={h.fired}'
@@ -126,8 +129,8 @@ def test_fire_async_gap_aborts_mid_sequence():
     # An abort during the inter-shot gap cancels the remaining channels.
     h = _FireHarness()
     orig = h._fire_payload
-    def _abort_after_first(ch):
-        orig(ch)
+    def _abort_after_first(ch, *, abort_fn=None):
+        orig(ch, abort_fn=abort_fn)
         h._abort = True          # trip abort right after the first shot
         return True
     h._fire_payload = _abort_after_first

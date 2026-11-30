@@ -16,6 +16,7 @@
 
   <!-- imported by the code; test_package_xml_declares_imports.py keeps these true -->
   <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
 

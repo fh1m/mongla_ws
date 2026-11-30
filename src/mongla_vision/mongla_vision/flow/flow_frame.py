@@ -463,13 +463,22 @@ class FlowFrameMixin:
         # accumulated whatever LK returned, including a covered lens.
         if self._acc.active:
             heading = getattr(self, '_acc_heading', False)
+            now = time.monotonic()
+            # Frames/rates use ROS wall stamps; state measurement instants
+            # are mapped to host monotonic. Compare only within that domain,
+            # both against source liveness and against the captured frame.
+            frame_at = t + (now - time.time())
+            yaw_at = getattr(self, '_yaw_t', -math.inf)
             fresh = (self._yaw_deg is not None
-                     and t - getattr(self, '_yaw_t', -math.inf) <= HEADING_MAX_AGE_S)
+                     and 0.0 <= now - yaw_at <= HEADING_MAX_AGE_S
+                     and abs(frame_at - yaw_at) <= HEADING_MAX_AGE_S)
             if heading and not fresh:
                 # A world-frame run with no current heading: this interval's
                 # travel cannot be placed, so it is left out and counted.
                 self._n_heading_gap = getattr(self, '_n_heading_gap', 0) + 1
+                self._distance_incomplete = True
             else:
                 yaw = math.radians(self._yaw_deg if heading else 0.0)
                 self._acc.add_body_velocity(v.vx, v.vy, yaw, dt)
+                self._distance_intervals = getattr(self, '_distance_intervals', 0) + 1
         self._publish_distance(self._acc.distance_m)

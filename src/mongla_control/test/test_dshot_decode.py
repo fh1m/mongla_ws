@@ -56,9 +56,8 @@ def test_values_measured_on_the_board(value, expected):
 
 
 def test_the_tool_and_the_module_decode_identically():
-    """`tools/bench/mixer_map.py` carries a standalone copy because it is scp'd to the
-    vehicle and run from /tmp, where the workspace is not importable. A second
-    copy nobody compares is how two truths appear -- so compare them, across the
+    """`tools/bench/mixer_map.py` carries a vectorized diagnostic decoder.
+    Compare its results with the scalar helper across the
     whole of both bands and the boundary between them."""
     from mongla_control.actuation_model import dshot_signed as module_impl
 
@@ -104,3 +103,16 @@ def test_no_other_copy_of_the_band_arithmetic_exists():
     assert not offenders, (
         'a hand-rolled DShot band decode -- import `actuation_model.'
         'dshot_signed` instead:\n  ' + '\n  '.join(offenders))
+
+
+def test_stop_is_zero_not_an_apparent_forward_output():
+    from mongla_control.actuation_model import dshot_signed as scalar
+    assert scalar(0) == 0
+    assert float(dshot_signed(0)) == 0
+
+
+@pytest.mark.parametrize('invalid', list(range(1,48)) + [-1,2048,48.5,float('nan'),float('inf')])
+def test_command_space_and_invalid_codes_are_not_throttle(invalid):
+    from mongla_control.actuation_model import dshot_signed as scalar
+    with pytest.raises(ValueError): scalar(invalid)
+    with pytest.raises(ValueError): dshot_signed(invalid)

@@ -69,8 +69,8 @@ def sample(model: str, clips, frames: int, conf: float):
             if not ok:
                 continue
             fh = f.shape[0]
-            for c, cf, _bw, bh in detect(sess, iname, f, conf):
-                per.setdefault(int(c), []).append((bh / fh, cf))
+            for det in detect(sess, iname, f, conf):
+                per.setdefault(det.cls, []).append((det.h / fh, det.conf))
         cap.release()
     return per
 

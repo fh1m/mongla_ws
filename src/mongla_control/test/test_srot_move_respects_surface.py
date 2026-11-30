@@ -39,7 +39,8 @@ def _hb(mode, armed=True, t=None):
     return SimpleNamespace(custom_mode=sp.MODE_INTS[mode],
                            base_mode=_ARMED if armed else 0,
                            autopilot=mavutil.mavlink.MAV_AUTOPILOT_GENERIC,
-                           _timestamp=time.time() if t is None else t)
+                           _timestamp=time.time() if t is None else t,
+                           _mono=time.monotonic())
 
 
 def _fc_with_board(mode, armed=True):

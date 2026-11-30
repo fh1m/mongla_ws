@@ -94,21 +94,20 @@ _HEAD = re.compile(r'link=(\d+) armed=(\d+) bidir=(\d+) rpm_mode=(\d+) loop=(\d+
 # does not exist. Measured 2026-09-22.
 DSHOT_A_MIN, DSHOT_B_MIN, DSHOT_SPAN = 48, 1048, 999
 
-# This is a second copy, deliberately. The decoder also lives in
-# `mongla_control.actuation_model`, which is where it belongs -- but this tool is
-# scp'd to the vehicle and run from /tmp, where the workspace is not importable,
-# and it needs the vectorised (numpy) form that the scalar module does not
-# provide. Importing it conditionally and then not using it would be worse than
-# this: it would LOOK like one truth while still being two.
-#
-# So the copy is admitted, and `test_dshot_decode.py` compares the two across the
-# whole of both bands. The test is the thing that keeps them honest, not the
-# import. Injection-verified: shifting a band floor here by one fails it.
+# Vectorized diagnostic decoder; production Board lifetime uses the shared
+# mongla_control driver/link. Run this tool from the workspace (source path is
+# added below) or with mongla_control installed. Copying this file alone to /tmp
+# is no longer a supported board connection workflow. No ROS runtime is needed
+# for low-level FC/link imports. The scalar/vector decoder contract is tested.
 def dshot_signed(v):
-    """Console value -> signed magnitude in [-999, +999]. 48 and 1048 are both 0."""
+    """Throttle code -> signed magnitude; STOP and both band floors are zero."""
     import numpy as np
     v = np.asarray(v, dtype=float)
-    return np.where(v >= DSHOT_B_MIN, v - DSHOT_B_MIN, -(v - DSHOT_A_MIN))
+    if not np.all(np.isfinite(v) & (v == np.floor(v))
+                  & ((v == 0) | ((v >= 48) & (v <= 2047)))):
+        raise ValueError('not a DShot stop/throttle code')
+    return np.where(v == 0, 0,
+                    np.where(v >= DSHOT_B_MIN, v - DSHOT_B_MIN, -(v - DSHOT_A_MIN)))
 
 
 # ─────────────────────────────────────────────────────── the Pico console ──
@@ -178,75 +177,85 @@ def _unit_to_mc_z(u: float) -> int:
 
 
 class Board:
+    """One exclusive serial owner, using the same receive/heartbeat contract as missions."""
     def __init__(self, port: str | None = None):
         from pymavlink import mavutil
+        source = Path(__file__).resolve().parents[2] / 'src' / 'mongla_control'
+        if source.is_dir():
+            sys.path.insert(0, str(source))
+        from mongla_control.fc import srot_protocol as sp
+        from mongla_control.fc.port_guard import PortGuard
+        from mongla_control.fc.srot_fc import SrotFC
+        from mongla_control.fc.srot_link import SrotStandaloneLink
         port = port or _resolve(MAV_GLOB, 'SROT MAVLink port')
-        # The enums live under mavutil, not as a top-level `pymavlink.mavlink`
-        # module -- importing that name fails at runtime, and it failed inside
-        # the heartbeat thread and the disarm path, which is the worst place.
-        self.enums = mavutil.mavlink
-        self.mav = mavutil.mavlink_connection(port, baud=BAUD)
-        self.mav.wait_heartbeat(timeout=10)
-        self._stop = threading.Event()
-        self._hb = threading.Thread(target=self._beat, daemon=True)
-        self._hb.start()
-
-    def _beat(self) -> None:
-        """The board surfaces after 5 s of silence. Nothing in this tool may
-        block long enough to break this."""
-        while not self._stop.is_set():
-            try:
-                self.mav.mav.heartbeat_send(
-                    self.enums.MAV_TYPE_GCS, self.enums.MAV_AUTOPILOT_INVALID,
-                    0, 0, 0)
-            except Exception:
-                pass
-            time.sleep(1.0)
+        self.guard = PortGuard(port)
+        self.guard.acquire()
+        self.mav = None
+        self.link = None
+        self.dry_run = False
+        try:
+            self.mav = mavutil.mavlink_connection(
+                port, baud=BAUD, source_system=sp.SOURCE_SYSID,
+                source_component=sp.SOURCE_COMPID)
+            hb = self.mav.wait_heartbeat(timeout=10)
+            if hb is None:
+                raise RuntimeError('no vehicle heartbeat')
+            hb._mono = time.monotonic()
+            self.fc = SrotFC(self.mav)
+            self.link = SrotStandaloneLink(self.fc)
+            self.link.__enter__()
+        except BaseException:
+            self.close()
+            raise
 
     def param(self, name: str, timeout: float = 2.0):
-        self.mav.mav.param_request_read_send(1, 1, name.encode(), -1)
-        t0 = time.time()
-        while time.time() - t0 < timeout:
-            m = self.mav.recv_match(type='PARAM_VALUE', blocking=True, timeout=0.5)
-            if m and m.param_id.strip('\x00') == name:
-                return m.param_value
-        return None
+        self.link.check()
+        return self.fc.get_param(name, timeout=timeout)
 
     def manual(self, fwd=0.0, lat=0.0, up=0.0, yaw=0.0) -> None:
-        self.mav.mav.manual_control_send(
-            1, _unit_to_mc(fwd), _unit_to_mc(lat), _unit_to_mc_z(up),
-            _unit_to_mc(yaw), 0)
+        self.link.check()
+        if self.dry_run and self.fc.armed_state() is not False:
+            raise RuntimeError('dry sweep lost confirmed DISARMED state')
+        self.fc.manual(fwd, lat, up, yaw)
 
     def stream(self, seconds: float, **axes) -> None:
-        """Hold one demand at 20 Hz, the rate the servo path uses."""
-        t_end = time.time() + seconds
-        while time.time() < t_end:
+        """Hold the raw stick demand at 20 Hz; no host-side expo compensation."""
+        t_end = time.monotonic() + seconds
+        while time.monotonic() < t_end:
             self.manual(**axes)
             time.sleep(0.05)
 
-    def set_mode(self, mode_int: int) -> None:
-        self.mav.mav.set_mode_send(
-            1, self.enums.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, mode_int)
+    def set_mode(self, mode_int: int) -> bool:
+        from mongla_control.fc import srot_protocol as sp
+        self.link.check()
+        ok, why = self.fc.set_mode(sp.mode_name(mode_int), timeout=3.0)
+        if not ok:
+            print(f'mode {mode_int} not confirmed: {why}')
+        return ok
 
     def mode(self, timeout: float = 3.0):
-        """The board's live custom mode, from HEARTBEAT. `set_mode` is
-        best-effort on this wire -- a silent refusal looks exactly like
-        success -- so every mode change must be read back."""
-        t0 = time.time()
-        while time.time() - t0 < timeout:
-            m = self.mav.recv_match(type='HEARTBEAT', blocking=True, timeout=1.0)
-            if m and m.get_srcSystem() == 1:
-                return int(m.custom_mode)
-        return None
+        from mongla_control.fc import srot_protocol as sp
+        self.link.check()
+        return sp.MODE_INTS.get(self.fc.get_mode())
 
-    def arm(self, on: bool) -> None:
-        self.mav.mav.command_long_send(
-            1, 1, self.enums.MAV_CMD_COMPONENT_ARM_DISARM, 0,
-            1 if on else 0, 0, 0, 0, 0, 0, 0)
+    def arm(self, on: bool) -> bool:
+        # DISARM is still attempted when the receive worker has failed. The
+        # missing confirmation will remain visible instead of reporting safe.
+        ok, why = self.fc.arm() if on else self.fc.disarm()
+        if not ok:
+            print(f'{"ARM" if on else "DISARM"} UNCONFIRMED: {why}')
+        return ok
 
     def close(self) -> None:
-        self._stop.set()
-        self._hb.join(timeout=2.0)
+        try:
+            if self.link is not None:
+                self.link.__exit__(None, None, None)
+        finally:
+            try:
+                if self.mav is not None:
+                    self.mav.close()
+            finally:
+                self.guard.release()
 
 
 # ───────────────────────────────────────────────────────── the experiment ──
@@ -438,36 +447,48 @@ def main() -> int:
                     help='mode interlocks and group saturation (implies --arm)')
     ap.add_argument('--out', default='mixer_map.json')
     a = ap.parse_args()
+    if a.dry and (a.arm or a.ladder or a.verify):
+        ap.error('--dry cannot be combined with an armed experiment')
     if a.ladder or a.verify:
         a.arm = True
     if not (a.arm or a.dry):
         ap.error('pass --dry, --arm or --ladder AXIS')
 
     pico = PicoConsole()
-    b = Board()
+    b = None
     result = {'taken': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
     try:
         with pico:
+            b = Board()
             time.sleep(2.0)
             if not pico.since(0):
                 print(f'ERROR: no motor reports on {pico.port} in 2 s -- is this the '
                       f'Pico console? Refusing to guess.')
                 return 2
+            if not b.arm(False):
+                print('REFUSED: initial DISARM is unconfirmed; no sweep will start')
+                return 2
+            b.dry_run = True
             result['config'] = read_config(b)
             print('live direction configuration:')
             for k, v in result['config'].items():
                 print(f'  {k:<14} {v}')
 
-            b.set_mode(0)                     # STABILIZE: the only mode that
-            time.sleep(1.0)                   # honours MANUAL_CONTROL fully
+            if not b.set_mode(0):
+                print('REFUSED: STABILIZE was not confirmed; no sweep')
+                return 2
+            time.sleep(1.0)
             if not (a.ladder or a.verify):
                 print('\nDISARMED sweep:')
                 result['disarmed'] = sweep(b, pico, armed=False)
                 summarise(result['disarmed'])
 
             if a.arm:
+                b.dry_run = False
                 print('\nARMING -- propellers must be clear.')
-                b.arm(True)
+                if not b.arm(True):
+                    print('REFUSED: ARM unconfirmed')
+                    return 2
                 time.sleep(2.0)
                 armed_now = pico.since(time.time() - 1.5)
                 state = armed_now[-1]['armed'] if armed_now else None
@@ -491,13 +512,14 @@ def main() -> int:
         # Safety rule 1: always have a disarm path. This runs on every exit,
         # including an exception and a Ctrl-C.
         try:
-            b.stream(0.5)
-            b.arm(False)
-            time.sleep(0.5)
-            print('\ndisarmed')
+            if b is not None and b.arm(False):
+                print('\nDISARM confirmed')
+            else:
+                print('WARNING: DISARM UNCONFIRMED -- check the kill switch')
         except Exception as exc:
             print(f'WARNING: DISARM FAILED: {exc} -- kill the board power')
-        b.close()
+        if b is not None:
+            b.close()
 
     Path(a.out).write_text(json.dumps(result, indent=2))
     print(f'wrote {a.out}')

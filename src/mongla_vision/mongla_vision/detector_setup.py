@@ -243,14 +243,19 @@ class DetectorSetupMixin:
         if pending is not allowlist:
             det.update_allowlist(pending)
         self._apply_assoc_conf(det)
-        self._det = det  # atomic publish under CPython GIL — _infer_loop sees it next tick
-        self._publish_model_classes()   # now the names are known
-        self._publish_vision_info()     # and the model is live, so say so
-        # Re-apply a per-model conf override that was set before the model landed
-        # (startup or an early live set_conf): _apply_model_conf ran against a None
-        # detector then, so replay it now the single model exists.
-        if getattr(self, '_pending_model_conf', ''):
-            self._apply_model_conf(self._pending_model_conf)
+        with self._swap_lock:
+            stopping = getattr(self, '_stopping', None)
+            if stopping is not None and stopping.is_set():
+                if hasattr(det, 'close'):
+                    det.close()
+                return
+            self._det = det
+            self._model_epoch += 1
+            if getattr(self, '_pending_model_conf', ''):
+                self._apply_model_conf(self._pending_model_conf)
+            self._publish_model_classes()
+            self._publish_vision_info()
+            self._publish_generation_reset()
         self.get_logger().info("[DET  ] model ready — inference active")
 
     def _apply_model_conf(self, value: str) -> None:
@@ -445,10 +450,14 @@ class DetectorSetupMixin:
                     None if not classes_str
                     else [c.strip() for c in classes_str.split(',') if c.strip()]
                 )
-                self._pending_allowlist = new_allow  # persists for async load
-                if self._det is not None:
-                    self._det.update_allowlist(new_allow)
-                self._publish_classes(classes_str)
+                with self._swap_lock:
+                    self._pending_allowlist = new_allow  # persists for async load
+                    if self._det is not None:
+                        self._det.update_allowlist(new_allow)
+                    self._model_epoch += 1
+                    self._publish_classes(classes_str)
+                    self._publish_vision_info()
+                    self._publish_generation_reset()
                 self.get_logger().info(
                     f"[DET  ] classes → {new_allow or '*all*'}")
 
@@ -466,13 +475,20 @@ class DetectorSetupMixin:
                     self._det = self._registry[key]
                     self._active_name = key
                     self._set_extra(extra_names)
+                    self._model_epoch += 1
                 # The class filter belongs to "the" model: a live `classes`
                 # set must survive the switch, as conf and max_det do, or
                 # the classes the operator excluded come back (vl_10 F12).
-                if self._det is not None:
-                    self._det.update_allowlist(self._pending_allowlist)
-                self._publish_vision_info()
-                self._publish_model_classes()
+                    if self._det is not None:
+                        self._det.update_allowlist(self._pending_allowlist)
+                    # A crop learned on the old target must not narrow the
+                    # first look for the replacement.
+                    if getattr(self, '_crop', None) is not None:
+                        from .detection.rangecrop import RangeCrop
+                        self._crop = RangeCrop()
+                    self._publish_vision_info()
+                    self._publish_model_classes()
+                    self._publish_generation_reset()
                 self.get_logger().info(
                     f"[DET  ] active_model → {key!r}"
                     + (f" (via stem {name!r})" if key != name else "")

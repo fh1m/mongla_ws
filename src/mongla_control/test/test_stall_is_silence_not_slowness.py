@@ -31,7 +31,7 @@ import pytest
 import mongla_control.fc.srot_moves as srot_mod
 from mongla_control.fc import base
 import mongla_control.fc.srot_protocol as sp
-from test_srot_fc import _ack, _fc
+from test_srot_fc import _ack, _fc, _hb
 
 
 @pytest.fixture(autouse=True)
@@ -83,6 +83,7 @@ def test_a_slow_but_PROGRESSING_move_is_no_longer_braked():
             time.sleep(0.8)
             fc.master.messages['COMMAND_ACK'] = _ack(sp.ACK_IN_PROGRESS, progress=p)
         fc.master.messages['COMMAND_ACK'] = _ack(sp.ACK_ACCEPTED)
+        fc.master.messages['HEARTBEAT'] = _hb(True)
 
     t0 = time.monotonic()
     res = _move_while(_fc(), slow_but_alive)

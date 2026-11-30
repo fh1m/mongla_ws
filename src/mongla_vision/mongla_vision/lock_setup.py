@@ -378,6 +378,7 @@ class LockSetupMixin:
         self._held_box, self._held_conf, self._held_t = None, 0.0, 0.0
         self._held_header, self._lock_centre = None, None
         self._confirms = 0
+        self._follow_seed = None
         if self._follower is not None:
             self._follower.drop()
         self._anchor_pose, self._anchor_header, self._anchor_label = None, None, ''
@@ -386,16 +387,16 @@ class LockSetupMixin:
     def _retarget_width(self):
         """Re-resolve the committed width for the class we now follow.
 
-        Without this the 6-DoF pose keeps the FIRST class's width and reports a
-        confident range for the wrong object -- worse than refusing.
+        Keep the width diagnostic associated with the current class. Snapshot
+        references remain tracking-only regardless of this nominal value.
         """
         try:
             from mongla_vision.target_geometry import width_for
         except ImportError:
             return
         w = width_for(self._cls) if self._cls else math.nan
-        self._target_w_m = w if w > 0.0 else 0.0    # 0.0: no width, the pose refuses
+        self._target_w_m = w if w > 0.0 else 0.0
         if self._target_w_m <= 0.0:
             self.get_logger().warn(
-                f'[LOCK ] no committed width for {self._cls!r} -- no 6-DoF '
-                f'pose is published while this class is the target.')
+                f'[LOCK ] no committed width for {self._cls!r} -- '
+                f'width-based range is unavailable.')

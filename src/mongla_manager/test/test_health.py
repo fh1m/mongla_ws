@@ -7,6 +7,7 @@ import os
 os.environ['MAVLINK20'] = '1'   # before pymavlink, or ESC/v2 frames decode as UNKNOWN (fc/_srot_base.py)
 import sys
 import time
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -204,8 +205,9 @@ def _manager_stub(fc=None, det_hz=None):
     # `getattr(self, 'vision', None)`, always missed, and the `detector` reporter
     # could only ever say UNKNOWN on a live vehicle. Mirror the real structure --
     # VisionStates live in the `_vision_states` pool, keyed by camera.
-    m._vision_states = ({'forward': SimpleNamespace(stats=lambda: {'det_hz': det_hz})}
+    m._vision_states = ({'forward': SimpleNamespace(diagnostics=lambda: {'det_hz': det_hz})}
                         if det_hz is not None else {})
+    m._vision_lock = threading.Lock()
     m._health = HealthBoard()
     m._health_last = None
     lines = []
@@ -269,7 +271,7 @@ def test_an_unwatched_detector_is_unknown_and_does_not_claim_its_topic_is_gone()
     Batighor on the bench, 2026-11-12)."""
     h = R.detector(None)
     assert h.state is State.UNKNOWN
-    assert 'topic' not in h.evidence and 'vision verb' in h.evidence
+    assert 'topic' not in h.evidence and 'observation rate' in h.evidence
 
 
 def test_the_gyro_is_actually_REQUESTED_from_the_board():

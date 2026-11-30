@@ -38,7 +38,7 @@ class _Payload:
     def __init__(self):
         self.fired = []
 
-    def fire(self, ch):
+    def fire(self, ch, *, abort_fn=None):
         self.fired.append(ch)
         return FireResult(FIRE_FIRED, ch)
 

@@ -14,7 +14,7 @@ import re
 import struct
 import time
 
-from ._srot_base import _POLL_S, mavutil
+from ._srot_base import _POLL_S, _rx_age, _LINK_STALE_S, mavutil
 from . import srot_protocol as sp
 
 # SYS_STATUS wire layout, from the firmware's own vendored header
@@ -98,11 +98,17 @@ class SrotHealth:
             return
         sev = int(getattr(msg, 'severity', 6))
         self._statustext_log.append((time.time(), sev, text))
+        # Separate from the display log: command evidence must not use wall time.
+        self._statustext_receipts.append((time.monotonic(), sev, text))
         if text.startswith(_BOOT_MARK):
             self._boot_lines = []            # a new boot: forget the last one's
         if self._boot_lines is not None and any(k in text for k in _BOOT_WARNINGS):
             self._boot_lines.append((sev, text))
         self._note_esc_line(text)
+
+    def statustext_receipts(self, since):
+        """Monotonic (receipt, severity, text) records for bounded command evidence."""
+        return [row for row in list(self._statustext_receipts) if row[0] >= since]
 
     def _note_esc_line(self, text: str) -> None:
         """Per-thruster presence, from the board's own announcements.
@@ -362,7 +368,7 @@ class SrotHealth:
         trap happened.
         """
         msg = self._cache('SYS_STATUS')
-        if msg is None:
+        if msg is None or _rx_age(msg) > _LINK_STALE_S:
             return None
         try:
             buf = bytes(msg.get_msgbuf())

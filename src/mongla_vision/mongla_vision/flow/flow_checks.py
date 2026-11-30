@@ -6,7 +6,9 @@ import math
 import time
 import numpy as np
 from std_msgs.msg import UInt8
-from mongla_vision.flow.flow_math import interp_rate, solve_planar_motion
+from mongla_vision.flow.flow_math import (
+    flow_dispersion, interp_rate, robust_flow, solve_planar_motion,
+)
 from mongla_vision.flow.flow_features import (
     CAUSTIC_NCC_MIN,
     patch_ncc_median,
@@ -85,28 +87,34 @@ class FlowChecksMixin:
         # outright -- but the fallback is counted and logged, because a sensor
         # that silently degrades to its weaker estimator is one that reports
         # phantom translation under rotation without ever saying so.
+        h_, w_ = gray.shape[:2]
+        a_pts, n_pts = self._anchor_pts, nxt
+        if self._intr is not None and self._undistort:
+            # Remove the lens BEFORE fitting. Distortion scales a
+            # displacement by a factor that depends on RADIUS, and a
+            # 640x360 frame is 1.8x wider than tall -- so the horizontal
+            # axis samples a radial range the vertical one never reaches.
+            # Measured shift at the frame edge: 3.37 px in x, 1.62 px in y.
+            a_pts = self._intr.undistort_points(self._anchor_pts)
+            n_pts = self._intr.undistort_points(nxt)
+        cx_ = self._intr.cx if self._intr is not None else w_ / 2.0
+        cy_ = self._intr.cy if self._intr is not None else h_ / 2.0
+        if self._refract is not None:
+            # Rectify AFTER undistortion and BEFORE the fit. Order is
+            # forced: undistort removes the LENS (an air-side property),
+            # rectify removes the PORT (a water-side one), and the port
+            # sees rays the lens has already been accounted for. The
+            # principal point is a fixed point of the rectification, so
+            # cx_/cy_ carry through unchanged.
+            a_pts = self._refract.rectify(a_pts)
+            n_pts = self._refract.rectify(n_pts)
+        # Every metric path uses the focal lengths of these coordinates,
+        # including fewer than eight tracks, a refused fit, and fit disabled.
+        # A raw-pixel median paired with a rectified focal scale is biased.
+        flow = robust_flow(a_pts, n_pts, status)
+        disp = flow_dispersion(a_pts, n_pts, status)
+        self._last_yaw_img = self._last_scale_rate = float('nan')
         if self._use_planar:
-            h_, w_ = gray.shape[:2]
-            a_pts, n_pts = self._anchor_pts, nxt
-            if self._intr is not None and self._undistort:
-                # Remove the lens BEFORE fitting. Distortion scales a
-                # displacement by a factor that depends on RADIUS, and a
-                # 640x360 frame is 1.8x wider than tall -- so the horizontal
-                # axis samples a radial range the vertical one never reaches.
-                # Measured shift at the frame edge: 3.37 px in x, 1.62 px in y.
-                a_pts = self._intr.undistort_points(self._anchor_pts)
-                n_pts = self._intr.undistort_points(nxt)
-            cx_ = self._intr.cx if self._intr is not None else w_ / 2.0
-            cy_ = self._intr.cy if self._intr is not None else h_ / 2.0
-            if self._refract is not None:
-                # Rectify AFTER undistortion and BEFORE the fit. Order is
-                # forced: undistort removes the LENS (an air-side property),
-                # rectify removes the PORT (a water-side one), and the port
-                # sees rays the lens has already been accounted for. The
-                # principal point is a fixed point of the rectification, so
-                # cx_/cy_ carry through unchanged.
-                a_pts = self._refract.rectify(a_pts)
-                n_pts = self._refract.rectify(n_pts)
             pm = solve_planar_motion(a_pts, n_pts, status, dt,
                                      cx=cx_, cy=cy_,
                                      ransac_px=self._ransac_px)
@@ -259,6 +267,8 @@ class FlowChecksMixin:
         q = UInt8()
         q.data = 0
         self._pub_quality.publish(q)
+        if self._acc.active:
+            self._distance_incomplete = True
         self._publish_distance(self._acc.distance_m)
         self._maybe_log()
 

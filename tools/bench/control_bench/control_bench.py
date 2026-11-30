@@ -19,7 +19,7 @@ whole point:
     is which.
   * It models CONTROL CODE, not water. There is no plant here. A result from
     this bench is never a statement about how the vehicle moves.
-  * It is bound to one firmware revision, recorded in `.firmware_rev` and
+  * It is bound to one firmware revision, embedded in the loaded shared library and
     reported by `firmware_rev()`. A bench that cannot say which commit it
     represents is not evidence after the firmware moves.
 """
@@ -412,9 +412,15 @@ def pilot_expo(d: float, expo: float = 0.30) -> float:
 
 
 def firmware_rev() -> str:
-    """Which firmware commit this bench was built from."""
-    f = HERE / '.firmware_rev'
-    return f.read_text().strip() if f.exists() else 'unknown'
+    """Provenance of the loaded artifact, never a separately overwritten label."""
+    lib = _load()
+    try:
+        revision = lib.bench_firmware_revision
+    except AttributeError:
+        return 'unknown (legacy bench; rebuild for embedded provenance)'
+    revision.argtypes = []
+    revision.restype = ctypes.c_char_p
+    return revision().decode('ascii')
 
 
 if __name__ == '__main__':

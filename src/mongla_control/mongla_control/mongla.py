@@ -23,22 +23,24 @@ the lock within one tick.
 
 import math
 import threading
+import time
 from contextlib import contextmanager
 
 from mongla_interfaces.action import Move
 
 from .vision_verbs import VisionVerbs
 from .localization_verbs import LocalizationVerbs
-from .fc.base      import FireResult, FIRE_NOT_READY, FIRE_THRUSTER_FAULT
+from .fc.base      import FireResult, FIRE_NOT_READY, FIRE_THRUSTER_FAULT, FIRE_DENIED
 from .fc.base      import SUCCEEDED, FAILED, ABORTED
-from .errors       import NotArmedError
+from .errors       import MovementError, NotArmedError
+from .channel import channel_number
 from .motion_writers import make_writers, _interruptible_sleep
 
 
 # Verbs that may run while disarmed. Every other verb refuses: the board drops
 # motion demands while disarmed, so a motion verb would report success and
 # move nothing.
-_UNARM_SAFE = frozenset({'stop', 'pause', 'mission_reset', 'calibrate_depth',
+_UNARM_SAFE = frozenset({'arm', 'stop', 'pause', 'set_mode', 'mission_reset', 'calibrate_depth',
                          'calc_distance', 'locate'})
 
 # Board verbs and the axis each one moves, for calc_distance's projection.
@@ -63,15 +65,17 @@ MAX_TURN_LEG_DEG = 120.0
 _ATTITUDE_STALE_S = 2.0
 
 
-def _fresh_depth(fc):
-    """Current depth in metres (negative below the surface), or None if stale."""
-    attitude = fc.get_attitude()
-    if attitude is None:
+def _fresh_depth(fc, *, since=None):
+    """Finite current depth, with receipt evidence independent of the IMU."""
+    sample = fc.get_depth_sample()
+    if sample is None:
         return None
-    age = fc.get_attitude_age()
-    if age is not None and age > _ATTITUDE_STALE_S:
+    depth, stamp = sample
+    if (not math.isfinite(depth) or not math.isfinite(stamp)
+            or not 0.0 <= time.monotonic() - stamp <= _ATTITUDE_STALE_S
+            or (since is not None and stamp <= since)):
         return None
-    return attitude['depth']
+    return depth
 
 
 class Mongla(VisionVerbs, LocalizationVerbs):
@@ -111,6 +115,8 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         # only if no abort happened -- clearing `_abort_event` for the next verb
         # cannot revive it (issue #73).
         self._abort_generation     = 0
+        self._abort_lock           = threading.Lock()
+        self._command_local        = threading.local()
         # Live vision telemetry: the align/move loop writes the signed
         # from-centre px here each tick; the feedback pump reads it.
         self._vis_x = math.nan
@@ -138,13 +144,59 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         """Make every running loop exit at its next tick (called from the
         action server's cancel path, on another thread). Also cancels every
         payload shot not yet dispatched, for good."""
-        self._abort_generation += 1
-        self._abort_event.set()
+        with self._abort_lock:
+            self._abort_generation += 1
+            self._abort_event.set()
+
+    @contextmanager
+    def command_context(self, *, cancelled, abort_current=None):
+        """Bind dispatch to its request, without depending on a ROS goal type.
+
+        Capturing before dispatch closes the cancellation-before-entry race.
+        The callable must remain true once that request's cancel is accepted.
+        A later command may clear the shared event, but cannot revive this epoch.
+        """
+        previous = getattr(self._command_local, 'context', None)
+        previous_abort = getattr(self._command_local, 'abort_current', None)
+        if cancelled():
+            raise MovementError('command admission revoked before context entry')
+        self._command_local.context = (self._abort_generation, cancelled)
+        self._command_local.abort_current = abort_current
+        try:
+            yield
+        finally:
+            self._command_local.context = previous
+            self._command_local.abort_current = previous_abort
+
+    def _begin_safety(self):
+        """Abort under an atomic admission check, then guard each safety write.
+
+        The manager callback holds only its short ownership lock; it performs
+        no I/O and never takes the long-running command lock.
+        """
+        context = getattr(self._command_local, 'context', None)
+        cancelled = context[1] if context is not None else (lambda: False)
+        signal = getattr(self._command_local, 'abort_current', None)
+        if signal is not None:
+            if not signal():
+                raise MovementError('safety command admission was superseded')
+        else:
+            if cancelled():
+                raise MovementError('safety command admission was cancelled')
+            self.request_abort()
+        if context is not None:
+            self._command_local.context = (self._abort_generation, cancelled)
+        return cancelled
 
     @property
     def _abort_fn(self):
         """The callable loops poll -- True once abort is requested."""
-        return self._abort_event.is_set
+        context = getattr(self._command_local, 'context', None)
+        if context is None:
+            return self._abort_event.is_set
+        generation, cancelled = context
+        return lambda: (self._abort_generation != generation
+                        or self._abort_event.is_set() or cancelled())
 
     # ================================================================== #
     #  Board verbs -- one SROT_MOVE each                                  #
@@ -210,10 +262,16 @@ class Mongla(VisionVerbs, LocalizationVerbs):
             # One leg, or a bad target the verb table refuses with its own reason.
             return self._board(verb, on_progress, target=target,
                                timeout=timeout, settle=settle)
+        with self._command_scope(verb):
+            return self._relative_turn_legs(verb, total, timeout, settle, on_progress)
+
+    def _relative_turn_legs(self, verb, total, timeout, settle, on_progress):
+        # One immutable owner and command lock cover ALL legs. A newer command
+        # cannot clear cancellation between two individually scoped board moves.
         n = math.ceil(abs(total) / MAX_TURN_LEG_DEG)
         res = None
         for k in range(n):
-            if k and self._abort_event.is_set():
+            if self._abort_fn():
                 return self._make_result(False, f'{verb} {total:+.0f} deg: aborted '
                                                 f'after leg {k}/{n}', code=ABORTED)
             prog = None if on_progress is None else \
@@ -236,7 +294,12 @@ class Mongla(VisionVerbs, LocalizationVerbs):
     def stop(self, on_progress=None):
         # A stop is a safety verb: shots still queued from the last align are
         # cancelled even when nothing was running for the gate to abort.
-        self._abort_generation += 1
+        self._begin_safety()
+        # STOP invalidates other work, but is itself the newly admitted safety
+        # operation. Rebase only this thread; old captured predicates stay dead.
+        context = getattr(self._command_local, 'context', None)
+        if context is not None:
+            self._command_local.context = (self._abort_generation, context[1])
         return self._board('stop', on_progress)
 
     def pause(self, duration=2.0, on_progress=None):
@@ -267,9 +330,9 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         abort flag -- it is bounded by `timeout` alone.
         """
         import time
-        self._abort_generation += 1          # cancels queued shots (issue #73)
-        self.fc.stop_motion()
-        ok, reason = self.fc.set_mode('SURFACE')
+        cancelled = self._begin_safety()
+        self.fc.stop_motion(abort_fn=cancelled)
+        ok, reason = self.fc.set_mode('SURFACE', abort_fn=cancelled)
         if not ok:
             self.log.error(f'[ACT  ] surface FAILED: {reason}')
             return self._make_result(False, f'surface: could not engage SURFACE -- {reason}')
@@ -278,6 +341,8 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         deadline = time.monotonic() + max(0.0, float(timeout))
         depth = _fresh_depth(self.fc)
         while time.monotonic() < deadline:
+            if cancelled():
+                return self._make_result(False, 'surface: superseded while waiting')
             depth = _fresh_depth(self.fc)
             if depth is not None and depth >= -self.SURFACED_M:
                 return self._make_result(True, f'surface: at {depth:+.2f} m',
@@ -308,22 +373,28 @@ class Mongla(VisionVerbs, LocalizationVerbs):
     # ================================================================== #
 
     def arm(self, timeout=15.0):
-        # Clean abort slate: a stale abort from a cancelled verb would make
-        # the arm poll abort and disarm this fresh arm.
-        self._abort_event.clear()
-        accepted, reason = self.fc.arm(timeout, abort=self._abort_fn)
-        return self._make_result(accepted, f'arm: {reason}')
+        # A prior verb must finish its cancellation/neutral cleanup before
+        # rearming. A new arm must never clear that verb's cancellation flag.
+        with self._command_scope('arm'):
+            accepted, reason = self.fc.arm(timeout, abort=self._abort_fn)
+            return self._make_result(accepted, f'arm: {reason}')
 
     def disarm(self, timeout=20.0):
         """Signals abort first. Without it a `vision_align` kept streaming
         MANUAL_CONTROL into a board that would re-arm under it, and a queued
         shot still left the tube -- the one thing a disarm must prevent."""
-        self.request_abort()
-        accepted, reason = self.fc.disarm(timeout)
+        cancelled = self._begin_safety()
+        accepted, reason = self.fc.disarm(timeout, abort_fn=cancelled)
         return self._make_result(accepted, f'disarm: {reason}')
 
     def set_mode(self, target_name, timeout=8.0):
-        accepted, reason = self.fc.set_mode(target_name, timeout)
+        if str(target_name).upper() == 'SURFACE':
+            cancelled = self._begin_safety()
+            accepted, reason = self.fc.set_mode(target_name, timeout, abort_fn=cancelled)
+        else:
+            with self._command_scope('set_mode'):
+                accepted, reason = self.fc.set_mode(target_name, timeout,
+                                                     abort_fn=self._abort_fn)
         return self._make_result(accepted, f'set_mode {target_name}: {reason}')
 
     # ================================================================== #
@@ -343,12 +414,14 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         958 frames read 0 rpm with nothing attached), and whether a motor turns
         the way the mixer believes.
 
-        The safety mechanism is the board's: the test expires when keep-alives
-        stop, and expiry auto-disarms, so a caller that wedges cannot hold a
-        motor spinning. `SrotFC.motor_test` blocks and pumps from inside, so
-        every exit path stops resending.
+        The safety mechanism is the board's: the override expires when keep-alives
+        stop. `SrotFC.motor_test` additionally disarms and requires confirmation
+        on every admitted exit; expiry alone leaves the board armed.
         """
-        motor = int(target)
+        try:
+            motor = channel_number(target, low=1, high=8, name='motor')
+        except ValueError as exc:
+            return self._make_result(False, f'motor_test: {exc}')
         with self._command_scope('motor_test'):
             ok, reason = self.fc.motor_test(motor, float(gain), float(duration),
                                             abort_fn=self._abort_fn)
@@ -364,7 +437,10 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         The outcome code lands in `final_value`, so a mission can tell "fired"
         from "that channel is the arm" from "the link is down".
         """
-        ch = int(fire_channel)
+        try:
+            ch = channel_number(fire_channel)
+        except ValueError as exc:
+            return self._make_result(False, f'fire: {exc}', final_value=float(FIRE_DENIED))
         with self._command_scope('fire'):
             res = self._fire_payload(ch)
         label = self._payload.label(ch) if self._payload is not None else ''
@@ -394,7 +470,7 @@ class Mongla(VisionVerbs, LocalizationVerbs):
             self.log.warning(f'[FIRE ] thruster health UNKNOWN -- firing anyway: {reason}')
         return None
 
-    def _fire_payload(self, channel: int) -> FireResult:
+    def _fire_payload(self, channel: int, *, abort_fn=None) -> FireResult:
         """Raw payload fire, no command scope -- for use inside vision verbs.
         Always a FireResult, so every caller can say WHY a shot did not happen."""
         fault = self._thruster_fault()
@@ -405,7 +481,7 @@ class Mongla(VisionVerbs, LocalizationVerbs):
             self.log.warning(f'[FIRE ] payload not ready ch={channel}')
             return FireResult(FIRE_NOT_READY, int(channel),
                               'payload disabled or link down')
-        return self._payload.fire(channel)
+        return self._payload.fire(channel, abort_fn=abort_fn or self._abort_fn)
 
     @property
     def payload_ready(self) -> bool:
@@ -480,11 +556,13 @@ class Mongla(VisionVerbs, LocalizationVerbs):
     def _run_baro_calibration(self, *, settle_s, strict):
         """`strict` fails on any problem (the standalone verb); non-strict logs
         and returns (mission_reset must never break)."""
-        # Arm state is the surface proxy. NEVER calibrate a diving hull.
-        if self.fc.is_armed():
-            self.log.warning('[BARO ] skip depth calibration -- vehicle ARMED '
-                             '(calibrate only DISARMED at the surface)')
-            return self._make_result(not strict, 'calibrate_depth: skipped (armed)')
+        # Unknown/stale disarm is not evidence that a reference reset is safe.
+        armed = self.fc.armed_state()
+        if armed is not False:
+            why = 'armed' if armed else 'arm state unknown'
+            self.log.warning(f'[BARO ] skip depth calibration -- {why}; '
+                             'requires a fresh DISARMED heartbeat')
+            return self._make_result(not strict, f'calibrate_depth: skipped ({why})')
 
         pre = _fresh_depth(self.fc)
         if pre is None:
@@ -499,7 +577,11 @@ class Mongla(VisionVerbs, LocalizationVerbs):
                 not strict, 'calibrate_depth: not at surface', final_value=pre)
 
         self.log.info(f'[BARO ] depth re-zero: pre={pre:+.3f}m -- calibrating')
+        if self._abort_fn() or self.fc.armed_state() is not False:
+            return self._make_result(not strict,
+                                     'calibrate_depth: cancelled or no longer confirmed disarmed')
         ok, reason = self.fc.calibrate_barometer()
+        accepted_at = time.monotonic()
         if not ok:
             self.log.warning(f'[BARO ] calibration command failed: {reason}')
             return self._make_result(not strict,
@@ -507,7 +589,7 @@ class Mongla(VisionVerbs, LocalizationVerbs):
 
         _interruptible_sleep(max(0.0, settle_s), self._abort_fn)
 
-        post = _fresh_depth(self.fc)
+        post = _fresh_depth(self.fc, since=accepted_at)
         if post is None:
             self.log.warning('[BARO ] post-cal depth unavailable -- cannot verify')
             return self._make_result(not strict,
@@ -554,10 +636,19 @@ class Mongla(VisionVerbs, LocalizationVerbs):
     def _command_scope(self, verb):
         """One verb at a time, a clean abort slate, and the disarmed gate."""
         with self.lock:
-            self._abort_event.clear()
-            if verb not in _UNARM_SAFE and not self.fc.is_armed():
-                raise NotArmedError(f'{verb}: AUV is disarmed -- call arm() first')
-            yield
+            previous = getattr(self._command_local, 'context', None)
+            if previous is None:
+                self._command_local.context = (self._abort_generation, lambda: False)
+            generation, cancelled = self._command_local.context
+            try:
+                if generation != self._abort_generation or cancelled():
+                    raise MovementError(f'{verb}: aborted before command entry')
+                self._abort_event.clear()
+                if verb not in _UNARM_SAFE and not self.fc.is_armed():
+                    raise NotArmedError(f'{verb}: AUV is disarmed -- call arm() first')
+                yield
+            finally:
+                self._command_local.context = previous
 
     def _send_neutral_and_settle(self, settle_time=0.6):
         """Zero the demand and let the hull settle (inside a verb)."""

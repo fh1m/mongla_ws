@@ -8,7 +8,7 @@
                                     authority decays from the
                                     last REAL detection
 
-Publishes a `Detection2DArray` on `<ns>/lock` carrying ONE box: whatever rung
+Publishes a `DetectionFrame` on `<ns>/lock` carrying ONE box: whatever rung
 can still stand behind an answer. The hypothesis names the rung, `score` is the
 AUTHORITY (decayed from the last real detection; a rung's own confidence is a
 gate, not a factor -- `lock_publish._publish`, #78) and `id` the class it
@@ -52,7 +52,7 @@ from mongla_vision.tracking.lock_state import LockState, Rung, arbitrate, live_w
 from .lock_setup import LockSetupMixin
 from .lock_wiring import LockWiringMixin
 from .lock_inputs import LockInputsMixin
-from .lock_frames import LockFramesMixin
+from .lock_frames import LockFramesMixin, _stamp_key
 from .lock_publish import LockPublishMixin
 from .lock_anchor import AnchorMixin
 
@@ -96,6 +96,7 @@ class _Tick(NamedTuple):
     held_conf: float = 0.0
     held_t: float = 0.0
     held_header: object = None
+    source: object = None
 
 
 class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
@@ -191,7 +192,14 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
         with self._lock:
             stale = f.gen != self._gen
             if stale:
-                self._forget_target_locked()
+                # Discard only work the stale tick could have written. A new
+                # detection may already be waiting in the intake cache; the
+                # old tick must not erase that replacement observation.
+                if self._follower is not None:
+                    self._follower.drop()
+                self._follow_seed = None
+                self._anchor_pose, self._anchor_header = None, None
+                self._anchor_label, self._anchor_inliers = '', 0
         if stale:
             return
         self._arbitrate_and_publish(f, fb, fc, ab, ac, anchor_ran)
@@ -216,6 +224,7 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
                     self._held_header)
             live_s = live_window(self._det_dt)
             gen = self._gen
+            source = self._stream_source
         now = time.monotonic()
         # Grey only when this tick reads it. Every use below is
         # behind one of these: a detection to reseed on, a follower to
@@ -248,29 +257,38 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
                      det_box=det_box, det_conf=det_conf, det_t=det_t,
                      det_cls=det_cls, live_s=live_s, now=now, gen=gen,
                      held_box=held[0], held_conf=held[1], held_t=held[2],
-                     held_header=held[3])
+                     held_header=held[3], source=source)
 
     def _follow_rung(self, f):
-        """The fast rung: reseed LK on a detection, else step it. -> (box, conf)."""
-        fb = fc = None
-        if self._follower is not None:
-            gray, det_box = f.gray, f.det_box
-            if det_box is not None:
-                # Reseed on every accepted detection: this is what keeps
-                # the follower's drift bounded to a single gap.
-                self._follower.reset(gray, det_box)
-            elif (f.held_box is not None
-                  and f.now - f.held_t <= f.live_s):
-                # A held box re-seeds too: the detector's fresh look at the
-                # target replaces LK's integrated one, so the follower's
-                # drift restarts from zero inside a gap instead of growing
-                # across it. HELD outranks FOLLOW this tick anyway.
-                self._follower.reset(gray, f.held_box)
-            elif self._follower.active:
-                r = self._follower.step(gray)
-                if r.ok:
-                    fb, fc = r.xyxy, r.confidence
-        return fb, fc
+        """Seed once per observed frame, then carry it on each new image.
+
+        Cached detection/HELD boxes still participate in arbitration, but are
+        not new observations on every camera tick. A seed must also use the
+        image its box describes; applying a delayed box to today's image
+        selects different features. If that image has left the short history,
+        keep an existing track rather than seeding the wrong patch.
+        """
+        if self._follower is None or f.gray is None:
+            return None, None
+        box, header, at = ((f.det_box, f.det_header, f.det_t)
+                           if f.det_box is not None else
+                           (f.held_box, f.held_header, f.held_t))
+        stamp = _stamp_key(header)
+        seed = (f.gen, stamp)
+        if (box is not None and stamp is not None
+                and seed != getattr(self, '_follow_seed', None)
+                and 0.0 <= f.now - at <= f.live_s):
+            observed = self._frame_for(header)
+            if observed is not None:
+                self._follower.reset(observed, box)
+                self._follow_seed = seed
+                if stamp == _stamp_key(f.header):
+                    return None, None       # just seeded this image
+        if self._follower.active:
+            r = self._follower.step(f.gray)
+            if r.ok:
+                return r.xyxy, r.confidence
+        return None, None
 
     def _arbitrate_and_publish(self, f, fb, fc, ab, ac, anchor_ran: bool) -> None:
         """Pick the rung, publish the lock, and the anchor's correspondences."""
@@ -290,7 +308,7 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
         self._publish(st, header_for(st.rung, detection=det_header,
                                      frame=header,
                                      anchor=self._anchor_header,
-                                     held=f.held_header))
+                                     held=f.held_header), source=f.source)
         # The pose rides the ANCHOR's header: it is derived from that
         # frame's correspondences, not from whichever frame just arrived.
         #
@@ -316,7 +334,8 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
                 self._pose_was_ok = ok_now
                 self._pose_pub_t = now
                 self._publish_correspondences(
-                    self._anchor_pose, self._anchor_header or header)
+                    self._anchor_pose, self._anchor_header or header,
+                    source=f.source)
 
     def destroy_node(self):
         """Stop the ladder thread BEFORE the publishers go.

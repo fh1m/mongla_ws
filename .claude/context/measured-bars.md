@@ -1,3 +1,10 @@
+> Audit R4 correction (2026-11-30): historical INDI/cascade verdicts and derived
+> inertia figures in this ledger are not current qualification evidence. Issues
+> #469/#470 correct torque normalization and displaced-fluid inertia. The new
+> simulation sensitivity run is explicitly exploratory, uses unmeasured actuator
+> dynamics, and supports no vehicle/controller winner claim. Preserve the old
+> entries as historical results with this qualification; remeasure before use.
+
 # Measured bars — every number the stack ships, and what measured it
 
 **One table per subsystem.** Each row is a constant we ship, the value measured

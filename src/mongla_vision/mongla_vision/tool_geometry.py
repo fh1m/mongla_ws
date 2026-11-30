@@ -24,7 +24,7 @@ than a constant. To sit on the tool's axis the target must appear at
 
 so the pixel shift is LARGE up close and small far away -- exactly inverted
 from the intuition that says a fixed mount is a fixed error. `Z` comes from
-`lock_node`'s `target_pose`, which is metric only since the flat-port
+`target_pose.optical_depth_m` (camera-frame Z, not slant range), which is metric only since the flat-port
 refraction fix; before that this correction could not have been computed
 correctly even with the offsets measured.
 """
@@ -96,9 +96,12 @@ def known_tools():
     return sorted(_load())
 
 
-def pixel_offset(tool: str, *, fx: float, fy: float, range_m: float,
+def pixel_offset(tool: str, *, fx: float, fy: float, optical_depth_m: float,
                  camera: str = ''):
-    """Signed (du, dv) px the target must sit at to be on the TOOL's axis.
+    """Signed pinhole (du, dv) from the principal point to the TOOL's axis.
+
+    `optical_depth_m` is camera-frame tvec.z. Euclidean/slant range and the
+    target normal's tilt are different quantities and cannot stand in for Z.
 
     Returns None when it cannot be computed -- unknown or unmeasured tool, no
     calibration, or no range. An unmeasured entry reads zero, and a zero it
@@ -114,7 +117,8 @@ def pixel_offset(tool: str, *, fx: float, fy: float, range_m: float,
     own = tool_camera(tool)
     if camera and own and camera != own:
         return None
-    if not (range_m and math.isfinite(range_m) and range_m > 1e-3):
+    if not (optical_depth_m and math.isfinite(optical_depth_m)
+            and optical_depth_m > 1e-3):
         return None
     x, y, _z = off
-    return (fx * x / float(range_m), fy * y / float(range_m))
+    return (fx * x / float(optical_depth_m), fy * y / float(optical_depth_m))

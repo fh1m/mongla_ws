@@ -3,10 +3,10 @@
 This is not firmware and must not be mistaken for it. Everything else the
 bench runs is the board's own compiled code. This is a HOST-SIDE
 reimplementation of a controller the board does not have, written to answer one
-question before we ever propose it: **does INDI beat the tuned cascade on our
-own plant?** If it cannot win here it does not fly, and that is a publishable
-result either way -- the sweep found zero underwater INDI applications until
-Cuttlefish (DFKI, IROS 2024).
+question before proposing it: how does the candidate behave under stated plant
+and actuator assumptions? The former categorical verdict is withdrawn by audit
+#469/#470: the acceleration increment and added inertia had inconsistent units.
+Corrected simulation alone cannot select a controller for an unmeasured hull.
 
 The law. Incremental Nonlinear Dynamic Inversion takes the plant's own measured
 acceleration as the model, so it needs no drag model at all:
@@ -14,11 +14,9 @@ acceleration as the model, so it needs no drag model at all:
     omega_dot_des  = K (omega_des - omega)              the rate loop
     tau            = tau_applied + I (omega_dot_des - omega_dot_meas)
 
-Everything the vehicle does not know about itself -- drag, added mass, Coriolis,
-a fouled propeller, a current -- shows up in `omega_dot_meas` and is cancelled
-without ever being modelled. That is the whole claim, and it is why the DFKI
-work states INDI "requires only a 6x6 mass-inertia matrix and an actuation
-model".
+Disturbances contribute to measured acceleration. Compensation depends on
+correct control effectiveness, actuator feedback and filter/time alignment;
+noise, latency, saturation and model error can degrade or destabilize the loop.
 
 Two things make or break it, and both are modelled here rather than assumed:
 
@@ -56,9 +54,13 @@ import math
 class IndiRate:
     """One axis of incremental rate control."""
 
-    def __init__(self, *, inertia: float, k_rate: float, cutoff_hz: float = 20.0,
+    def __init__(self, *, inertia: float, k_rate: float, torque_per_unit_nm: float,
+                 cutoff_hz: float = 20.0,
                  tau_limit: float = 1.0, use_achieved: bool = True):
         self.I = inertia
+        if not math.isfinite(torque_per_unit_nm) or torque_per_unit_nm <= 0.0:
+            raise ValueError('torque_per_unit_nm must be finite and positive')
+        self.torque_per_unit_nm = float(torque_per_unit_nm)
         self.k = k_rate
         self.fc = cutoff_hz
         self.limit = tau_limit
@@ -96,7 +98,8 @@ class IndiRate:
         self._tau_f += alpha * (src - self._tau_f)
 
         wdot_des = self.k * (omega_des - omega)
-        tau = self._tau_f + self.I * (wdot_des - self._wdot_f)
+        # I*acceleration is physical N.m; feedback/output are normalized demand.
+        tau = self._tau_f + self.I * (wdot_des - self._wdot_f) / self.torque_per_unit_nm
         self._tau_cmd = max(-self.limit, min(self.limit, tau))
         return self._tau_cmd
 
@@ -110,7 +113,8 @@ class IndiAttitude:
     changing the outer loop would measure nothing.
     """
 
-    def __init__(self, *, inertia_xyz, k_angle=(4.0, 4.0, 6.0),
+    def __init__(self, *, inertia_xyz, torque_per_unit_nm,
+                 k_angle=(4.0, 4.0, 6.0),
                  k_rate=(8.0, 8.0, 8.0), rate_limit=2.793,
                  cutoff_hz: float = 20.0, use_achieved: bool = True,
                  tau_limits=(1.0, 1.0, 1.0), axes=(False, True, True)):
@@ -129,6 +133,7 @@ class IndiAttitude:
         self.rate_limit = rate_limit
         self.enabled = tuple(axes)
         self.axes = [IndiRate(inertia=inertia_xyz[i], k_rate=k_rate[i],
+                              torque_per_unit_nm=torque_per_unit_nm,
                               cutoff_hz=cutoff_hz, use_achieved=use_achieved,
                               tau_limit=tau_limits[i])
                      for i in range(3)]
