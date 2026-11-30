@@ -663,6 +663,9 @@ class CameraNode(Node):
                 pass
             return True
         self._cam = fresh
+        self._info = fresh.info()
+        self._calib = self._load_calibration()
+        self._aspect_warned = False
         self.get_logger().warning(
             f'[CAM  ] {self._cam_name} reopened ({kind}); frames resume')
         return True
@@ -800,18 +803,13 @@ class CameraNode(Node):
     def _calibration_pairing(self, cal):
         """('match'|'different'|'unverified'|'unknown', connected USB id)."""
         from mongla_vision.calibration.binding import device_usb_id, pairing
-        source = str(self.get_parameter('source').value or '').strip()
-        if source in ('video_file', 'ros_topic'):
+        # The factory already resolved profile/path/index precedence. Pair
+        # against what it opened, not a second interpretation of the request.
+        info = self._cam.info()
+        source = info.get('source_kind', getattr(self._cam, 'source_kind', ''))
+        dev = info.get('device')
+        if source in ('video_file', 'ros_topic') or dev is None or dev == '':
             return 'unknown', ('', '')
-        dev = str(self.get_parameter('device_path').value or '').strip()
-        if not dev:
-            profile = str(self.get_parameter('profile').value or '').strip()
-            try:
-                dev = str((get_profile(profile) if profile else {}).get('device_path') or '')
-            except Exception:
-                dev = ''
-        if not dev:
-            dev = str(self.get_parameter('device').value)
         ident = device_usb_id(dev)
         return pairing(cal, ident), ident
 

@@ -42,6 +42,7 @@ class Seat:
     requester: str = ''
     request_deadline: float = 0.0
     last_beat: float = 0.0
+    generation: int = 0             # never reuse a departed pilot's authority
     events: list = field(default_factory=list)   # what changed, for the log
 
     def _note(self, what: str) -> None:
@@ -88,6 +89,7 @@ class Seat:
         else:
             self._note(f'{operator} left the helm')
             self.pilot = ''
+            self.generation += 1
         return Verdict(True, 'released')
 
     def tick(self, now: float) -> bool:
@@ -95,6 +97,7 @@ class Seat:
         if self.pilot and now - self.last_beat > LOST_S:
             gone = self.pilot
             self.pilot = ''
+            self.generation += 1
             self._note(f'{gone} went silent for {LOST_S:.0f} s and lost the helm')
             if self.requester:
                 self._seat(self.requester, now, 'the pilot was lost')
@@ -125,6 +128,7 @@ class Seat:
         return Verdict(True, 'open to every operator while no mission runs')
 
     def _seat(self, operator: str, now: float, why: str) -> None:
+        self.generation += 1
         self.pilot = operator
         self.requester = ''
         self.request_deadline = 0.0

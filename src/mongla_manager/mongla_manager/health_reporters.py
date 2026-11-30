@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from typing import Optional
 
+from mongla_control.fc.srot_protocol import NAME_BARO_HEALTH
+
 from .health import Health, degraded, failed, ok, unknown
 
 # One copy. The autonomy bar for the pilot gain lives in the wire-constant
@@ -96,7 +98,7 @@ def barometer(named_value, sys_healthy=None) -> Health:
     `sys_healthy` is SYS_STATUS's absolute-pressure bit (`SrotFC._baro_healthy`),
     True / False / None, graded as `bringup_check` grades it when the board's own
     BARO_HEALTH code is absent, so the row and the gate never disagree."""
-    v = named_value('BARO_HEALTH')
+    v = named_value(NAME_BARO_HEALTH)
     if v is None:
         if sys_healthy is False:
             return failed('barometer', (
@@ -343,9 +345,9 @@ def detector(rate_hz: Optional[float], min_hz: float = 5.0) -> Health:
     if rate_hz is None:
         # The rate is read from a vision verb's subscription, so before the
         # first one runs it is unknown even while the detectors publish.
-        return unknown('detector', 'not watched until a vision verb runs')
+        return unknown('detector', 'no usable observation rate yet')
     if rate_hz <= 0.0:
-        return failed('detector', 'publishing nothing')
+        return failed('detector', 'no usable detection frames in the receive window')
     return ok('detector', f'{rate_hz:.1f} Hz') if rate_hz >= min_hz else \
         degraded('detector', f'{rate_hz:.1f} Hz (below {min_hz:.0f})')
 

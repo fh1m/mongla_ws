@@ -66,19 +66,21 @@ def _score_and_class(det):
 def read_bag(path, topic, bar, floor):
     """Split every frame's detections into strong (>= bar) and weak
     (floor <= score < bar). Returns per-frame lists of (score, x, y, cls)."""
-    from rclpy.serialization import deserialize_message
     from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
-    from vision_msgs.msg import Detection2DArray
+    from mongla_vision.detection.recorded import RecordedDetections
 
     reader = SequentialReader()
     reader.open(StorageOptions(uri=path, storage_id='mcap'),
                 ConverterOptions('cdr', 'cdr'))
+    decoder = RecordedDetections(reader)
     strong, weak, seen = [], [], []
     while reader.has_next():
         name, data, _stamp = reader.read_next()
         if name != topic:
             continue
-        msg = deserialize_message(data, Detection2DArray)
+        msg = decoder.decode(name, data)
+        if msg is None:
+            continue
         s, w = [], []
         for d in msg.detections:
             score, cls = _score_and_class(d)

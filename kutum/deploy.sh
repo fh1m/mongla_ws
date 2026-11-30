@@ -156,7 +156,7 @@ say "5. Build the release, then switch to it"
 # Built in its own directory, so the live release keeps running whatever
 # happens here; always from clean, since the directory is new.
 r "bash ~/$REL/kutum/release.sh build $ID" || die "build failed; the active release is unchanged"
-r "bash ~/$REL/kutum/release.sh activate $ID '$DESC'" || die "not activated; the active release is unchanged"
+r "bash ~/$REL/kutum/release.sh activate $ID '$DESC'" || die "activation failed; see the restoration status above before using the vehicle"
 r "bash ~/$REL/kutum/release.sh prune 5" || warn "prune failed (nothing active was touched)"
 
 # --------------------------------------------------------------------------- #

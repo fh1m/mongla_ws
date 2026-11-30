@@ -67,9 +67,9 @@ def export_onnx(pt: pathlib.Path, imgsz: int) -> pathlib.Path:
     """ultralytics lives in the SYSTEM env, not the DFC venv -- the two have
     incompatible numpy pins -- so the export runs out of process."""
     out = pt.with_suffix('.onnx')
-    if out.exists():
-        print(f'[hailo] reusing {out.name}')
-        return out
+    # A path is not model identity: training can replace best.pt in place,
+    # and this invocation may request another image size. Always export the
+    # requested checkpoint/settings before the much longer Hailo compilation.
     print(f'[hailo] exporting {pt.name} -> onnx')
     subprocess.run(
         ['python3', '-c',
@@ -571,6 +571,10 @@ def main() -> int:
     # Provenance beside the artifact, so a runtime or a reviewer can see what
     # this HEF was built with rather than infer it.
     (out / f'{a.model}.hef.provenance.txt').write_text(
+        f'checkpoint_sha256: {hashlib.sha256(pt.read_bytes()).hexdigest()}\n'
+        f'onnx_sha256: {hashlib.sha256(onnx_path.read_bytes()).hexdigest()}\n'
+        f'imgsz: {a.imgsz}\n'
+        'export: opset=11 simplify=True nms=False dynamic=False\n'
         f'calibration_frames: {len(frames)}\n'
         f'gpu_visible: {gpu}\n'
         f'reduced_optimization: {bool(after)}\n'
@@ -587,7 +591,6 @@ def main() -> int:
     # The checksum ties this record to ONE artifact: the vehicle's copy is
     # checked against it (`md5sum ~/hailo_models/<model>.hef`), because a HEF
     # rebuilt with the same name is otherwise indistinguishable from the old.
-    import hashlib
     with (out / f'{a.model}.hef.provenance.txt').open('a') as fh:
         fh.write(f'hef_md5: {hashlib.md5(hef.read_bytes()).hexdigest()}\n')
 

@@ -24,7 +24,7 @@ from test_motion_vision import _FakeBoard, _FakeVision, _align, _move  # noqa: E
 AGES = (0.0, 0.05, 0.2, 0.5, 0.8, 1.0)
 
 
-def _box(source='detector', ex=0.0, age_s=0.0, score=0.9, fill=0.0):
+def _box(source='detector', ex=0.0, age_s=0.0, score=0.9, fill=0.1):
     return SimpleNamespace(ex=ex, ey=0.0, w_frac=fill, h_frac=fill, age_s=age_s,
                            track_id=-1, score=score, source=source,
                            coasted=source != 'detector')

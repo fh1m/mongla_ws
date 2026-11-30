@@ -10,7 +10,7 @@
 # Fill it in AT THE VENUE with the survey tool, no rebuild:
 #
 #     ros2 run mongla_localization course_survey --course sauvc26 \
-#         --prop final_gate --x 16.0 --y 0.0 --bearing 0
+#         --prop final_gate --x 16.0 --y 0.0 --bearing 180
 #
 # which writes ~/mongla/deck/courses/sauvc26.yaml (or $MONGLA_COURSE_DIR) with
 # measured: true. The loader reads that copy first.
@@ -70,7 +70,8 @@ props:
     detect_class: final_gate
     measured: false
     note: "1.50 m wide x 1.00 m high, ~16 m from the starting zone. bearing_deg
-           = the direction a vehicle passes through it; set it and the gate is
+           = the outward normal of the face seen on approach (opposite the
+           head-on passage heading); set it and the gate is
            this course's heading anchor."
 
   flare_red:

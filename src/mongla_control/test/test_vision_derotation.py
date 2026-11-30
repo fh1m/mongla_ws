@@ -79,7 +79,10 @@ def test_a_coasted_box_is_not_derotated_twice():
     s = _sample(ex=60.0 / HALF_W, age_s=0.05, coasted=True)
     raw = _run(None, s, coast_s=1.0)
     assert raw, 'the coasted box never reached the command -- test is vacuous'
-    assert _run(lambda: (2.5, PX_PER_RAD), s, coast_s=1.0) == raw
+    fixed = _run(lambda: (2.5, PX_PER_RAD), s, coast_s=1.0)
+    assert fixed
+    # Constant input: compare every command value, not wall-clock tick count.
+    assert all(v == raw[0] for v in raw + fixed)
 
 
 def test_resolver_returning_none_or_raising_changes_nothing():

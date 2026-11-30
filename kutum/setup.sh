@@ -219,8 +219,8 @@ if [ "${1:-}" = "--system" ]; then
     if [ -n "$ssid" ]; then
       read -r -s -p "  password for $ssid: " psk; echo
       umask 077
-      printf 'network:\n  version: 2\n  wifis:\n    wlan0:\n      optional: true\n      dhcp4: true\n      regulatory-domain: "%s"\n      access-points:\n        "%s":\n          password: "%s"\n' \
-        "$KUTUM_WIFI_COUNTRY" "$ssid" "$psk" > "$wifi"
+      printf '%s\0%s\0%s\0' "$KUTUM_WIFI_COUNTRY" "$ssid" "$psk" \
+        | python3 "$KUTUM/netplan_wifi.py" "$wifi"
       umask 022
       unset psk
     fi

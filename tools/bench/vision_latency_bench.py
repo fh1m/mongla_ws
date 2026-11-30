@@ -43,7 +43,7 @@ import rclpy
 from rclpy.node import Node
 
 from sensor_msgs.msg import Image
-from vision_msgs.msg import Detection2DArray
+from mongla_interfaces.msg import DetectionFrame
 
 from mongla_vision import qos
 
@@ -66,11 +66,13 @@ class _Bench(Node):
             self.create_subscription(
                 Image, f'{ns}/image_raw', self._mk(cam, 'image'), qos.IMAGE)
             self.create_subscription(
-                Detection2DArray, f'{ns}/detections',
+                DetectionFrame, f'{ns}/detections',
                 self._mk(cam, 'det'), qos.DETECTIONS)
 
     def _mk(self, cam, kind):
         def cb(msg):
+            if kind == 'det' and not msg.observed:
+                return
             now_mono, now_wall = time.monotonic(), time.time()
             if now_mono < self._warmup_until:
                 return

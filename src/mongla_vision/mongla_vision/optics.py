@@ -127,9 +127,9 @@ class RefractiveRectifier:
     __slots__ = ('fx', 'fy', 'cx', 'cy', 'n', 'f_ref', 'f_ref_y')
 
     def __init__(self, fx: float, fy: float, cx: float, cy: float,
-                 n: float = N_WATER, f_ref: Optional[float] = None):
+                 n: Optional[float] = None, f_ref: Optional[float] = None):
         self.fx, self.fy, self.cx, self.cy = fx, fy, cx, cy
-        self.n = float(n)
+        self.n = float(N_WATER if n is None else n)
         # Default: the PARAXIAL water focal length, f_air * n. Chosen so the
         # frame centre is a fixed point of the rectification -- a point at the
         # principal point does not move, which makes the transform inspectable.

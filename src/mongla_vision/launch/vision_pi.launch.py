@@ -442,7 +442,7 @@ def generate_launch_description():
                 #                       against 32.9 ms on the CPU), safe only
                 #                       because the lock shares this process's
                 #                       VDevice
-                #   medium        -- the lock rectifies its OBJECT points
+                #   medium        -- the shared calibrated pixel model
                 # The ladder's bar (act_conf) and place
                 # recognition are NOT plumbed: they are node parameters, set on
                 # the deck under `nodes:` (mongla_lock_forward / _downward), so

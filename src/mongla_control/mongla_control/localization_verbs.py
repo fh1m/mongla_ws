@@ -174,7 +174,7 @@ class LocalizationVerbs:
                                          final_value=math.nan)
             from .vision_verbs import _require_srot_vision_mode
             try:
-                _require_srot_vision_mode(self.fc, self.log, 'go_to')
+                _require_srot_vision_mode(self.fc, self.log, 'go_to', self._abort_fn)
             except MovementError as exc:
                 return self._make_result(False, str(exc), final_value=math.nan)
             self.log.info(f'[LOCAL] go_to ({x_m:+.2f}, {y_m:+.2f}) m, '

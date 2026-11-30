@@ -84,10 +84,26 @@ def detections_to_array(detections: Iterable[Detection], header) -> Detection2DA
     return arr
 
 
+def detections_to_frame(detections, header, *, producer_id: str,
+                        generation: int, model_identity: str, observed=True):
+    """Runtime envelope: empty observations carry the same provenance as boxes."""
+    from mongla_interfaces.msg import DetectionFrame
+    msg = DetectionFrame()
+    msg.header = header
+    msg.producer_id = producer_id
+    msg.generation = int(generation)
+    msg.model_identity = model_identity
+    msg.observed = bool(observed)
+    msg.detections = detections_to_array(detections, header).detections
+    return msg
+
+
 def array_to_detections(array: Detection2DArray) -> list:
     """Inverse of detections_to_array.
 
-    Converts a Detection2DArray back to a list of Detection objects.
+    Converts either a DetectionFrame or legacy Detection2DArray payload to
+    Detection objects. Runtime stream authority is checked by StreamGate;
+    this shared payload conversion does not invent metadata for old records.
     Used by tracker_node to receive raw detections from detector_node.
 
     Returns List[Detection] in pixel space. bbox.size_x/y are width/height

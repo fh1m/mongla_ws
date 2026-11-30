@@ -42,9 +42,7 @@ def letterbox(img, size=640):
 
 
 class Det(tuple):
-    """(cls, conf, w, h, cx, cy) -- a tuple so every existing 4-way unpack
-    keeps working, with the centre available by name for anything that needs
-    to look inside the box."""
+    """Six-field detection: cls, conf, w, h, cx, cy, also available by name."""
     __slots__ = ()
 
     def __new__(cls_, c, conf, w, h, cx=float('nan'), cy=float('nan')):
@@ -119,8 +117,9 @@ def main() -> int:
         ok, f = cap.read()
         if not ok:
             continue
-        for c, conf, bw, bh in detect(sess, iname, f, a.conf):
-            per.setdefault(c, []).append((float(np.sqrt(max(1.0, bw * bh))), conf))
+        for det in detect(sess, iname, f, a.conf):
+            per.setdefault(det.cls, []).append(
+                (float(np.sqrt(max(1.0, det.w * det.h))), det.conf))
     cap.release()
 
     print(f'model={os.path.basename(a.model)} clip={os.path.basename(a.video)} '

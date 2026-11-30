@@ -3,8 +3,10 @@ import threading
 import time
 
 from .base import (FireResult, FIRE_FIRED, FIRE_REJECTED_ARM, FIRE_DISABLED, FIRE_DENIED,
-                   FIRE_NO_ACK, FIRE_NOT_READY, FIRE_BUSY)
+                   FIRE_NO_ACK, FIRE_NOT_READY, FIRE_BUSY, FIRE_OFF_UNCONFIRMED,
+                   ACTUATION_NOT_SENT)
 from . import srot_protocol as sp
+from ..channel import channel_number
 
 # ---------------------------------------------------------------------- #
 #  SrotPayload -- payload over MAVLink (replaces the obsolete USB ESP32)  #
@@ -79,14 +81,16 @@ class SrotPayload:
         SILENTLY the moment someone re-roles a channel on the board -- and the failure
         mode of a stale copy is driving the manipulator arm during a payload drop.
 
-        Cached, because a param round-trip costs ~50 ms and `fire()` is called at the
-        moment a mission is glued to a target. `refresh=True` re-reads; `preflight_roles`
-        does that once at bring-up.
+        Cached for display. Authority is refreshed at every fire: a cached SWITCH
+        role must not move a channel that was reconfigured as the manipulator.
+        This is still not atomic with actuation; a board-side role-enforcing pulse
+        command is needed to remove that cross-device time-of-check gap.
         """
-        ch = int(channel)
+        ch = channel_number(channel, low=1, high=sp.PCA9685_NUM_CH)
         if refresh or ch not in self._roles:
             val = self._fc.get_param(sp.PCA_ROLE_PARAM_FMT.format(ch))
             if val is None:
+                self._roles.pop(ch, None)
                 return None
             self._roles[ch] = int(val)
         return self._roles.get(ch)
@@ -99,7 +103,7 @@ class SrotPayload:
         Mixing the two would let a mislabelled channel become an actuation decision,
         which is the whole thing this design avoids.
         """
-        ch = int(channel)
+        ch = channel_number(channel, low=1, high=sp.PCA9685_NUM_CH)
         if refresh or ch not in self._functions:
             val = self._fc.get_param(sp.PCA_FUNC_PARAM_FMT.format(ch))
             if val is None:
@@ -114,7 +118,7 @@ class SrotPayload:
         The override wins because the board's enum is a small fixed vocabulary and
         cannot express "torpedo_1 vs torpedo_2" -- two tubes share one function.
         """
-        ch = int(channel)
+        ch = channel_number(channel)
         if ch in self._names:
             return self._names[ch]
         func = self._functions.get(ch)
@@ -215,7 +219,7 @@ class SrotPayload:
         # The payload rides the same MAVLink link as everything else.
         return bool(getattr(self._fc, 'link_alive', lambda: True)())
 
-    def fire(self, channel: int) -> FireResult:
+    def fire(self, channel: int, *, abort_fn=None) -> FireResult:
         """Activate BOARD channel `channel` (1..16) as a bounded pulse.
 
         `channel` is `DO_SET_SERVO param1` -- the same number as `SERVO{n}_ROLE`.
@@ -224,7 +228,10 @@ class SrotPayload:
         The only decision made here is WHETHER to send, and it is made from the
         board's own role config, not from a host opinion.
         """
-        ch = int(channel)
+        try:
+            ch = channel_number(channel)
+        except ValueError as exc:
+            return FireResult(FIRE_DENIED, 0, str(exc))
         if ch == 0:
             return FireResult(
                 FIRE_DENIED, ch,
@@ -247,7 +254,7 @@ class SrotPayload:
         #
         # Fails CLOSED on an unreadable role: "the param read timed out" is not
         # evidence that a channel is safe to drive.
-        role = self.channel_role(ch)
+        role = self.channel_role(ch, refresh=True)
         if role is None:
             return FireResult(FIRE_NOT_READY, ch,
                               f'SERVO{ch}_ROLE unreadable -- refusing to guess')
@@ -269,30 +276,53 @@ class SrotPayload:
         # refused one, because it fires after the hull has moved off target.
         if not self._fire_lock.acquire(blocking=False):
             return FireResult(FIRE_BUSY, ch, 'another fire is mid-pulse')
+        attempted = False
+        off = None
+        off_error = ''
         try:
+            # The role read may block. Re-check the owning command at dispatch.
+            if abort_fn is not None and abort_fn():
+                return FireResult(FIRE_DENIED, ch, 'cancelled before activation')
             t0 = time.monotonic()
-            ack = self._fc.set_servo_acked(ch, sp.PCA_SWITCH_ON_US, _FIRE_ACK_S)
+            attempted = True
+            ack = self._fc.set_servo_acked(ch, sp.PCA_SWITCH_ON_US, _FIRE_ACK_S,
+                                         abort_fn=abort_fn)
+            if ack is ACTUATION_NOT_SENT:
+                attempted = False
+                return FireResult(FIRE_DENIED, ch, 'cancelled at activation TX admission')
             # The pulse is timed from the SEND, not from the ACK -- otherwise the ACK
             # wait is added to the time the solenoid coil is energised.
             remain = _FIRE_PULSE_S - (time.monotonic() - t0)
             if remain > 0:
                 time.sleep(remain)
-            return self._ack_to_result(ch, ack)
+            result = self._ack_to_result(ch, ack)
+        except Exception as exc:
+            # A send/read failure can occur after a complete or partial ON frame
+            # reached the link. Preserve that uncertainty through the mission API.
+            result = FireResult(FIRE_NO_ACK, ch,
+                                f'channel {ch}: activation unconfirmed after {exc!r}; '
+                                'it may have fired -- do not retry automatically')
         finally:
             # Always de-energise. A MOSFET held on burns the solenoid coil, and NO
             # board-side failsafe clears it: leak, disarm and GCS-loss all leave an
             # energised channel energised (only a reboot clears AuxState).
             try:
-                off = self._fc.set_servo_acked(ch, sp.PCA_SWITCH_OFF_US, _FIRE_ACK_S)
-                if off is None and self._log:
-                    self._log.error(
-                        f'[PAYLOAD] ch {ch}: NO ACK for the OFF command. The board '
-                        f'latches switch outputs and no failsafe clears them -- '
-                        f'assume the channel may still be ENERGISED.')
+                if attempted:
+                    off = self._fc.set_servo_acked(ch, sp.PCA_SWITCH_OFF_US, _FIRE_ACK_S)
             except Exception as exc:   # noqa: BLE001 -- best-effort de-energise
-                if self._log:
-                    self._log.error(f'[PAYLOAD] ch {ch}: de-energise raised {exc!r}')
+                off_error = repr(exc)
+            if attempted and off != sp.ACK_ACCEPTED and self._log:
+                self._log.error(
+                    f'[PAYLOAD] ch {ch}: OFF not confirmed '
+                    f'({off_error or sp.ACK_NAMES.get(off, "NO ACK")}); '
+                    'assume the channel may still be ENERGISED.')
             self._fire_lock.release()
+        if off != sp.ACK_ACCEPTED:
+            return FireResult(FIRE_OFF_UNCONFIRMED, ch,
+                              f'{result.reason}; OFF not confirmed '
+                              f'({off_error or sp.ACK_NAMES.get(off, "NO ACK")}) -- '
+                              'channel may still be ENERGISED; do not retry the shot')
+        return result
 
     def _ack_to_result(self, ch: int, ack) -> FireResult:
         """Map the board's COMMAND_ACK for the ON command onto a FireResult."""
@@ -301,7 +331,7 @@ class SrotPayload:
         if ack is None:
             return FireResult(FIRE_NO_ACK, ch,
                               f'{who}: no COMMAND_ACK within {_FIRE_ACK_S:.2f}s -- '
-                              f'outcome UNKNOWN, assume it did not fire')
+                              f'outcome UNKNOWN; it may have fired -- do not retry automatically')
         if ack == sp.ACK_ACCEPTED:
             return FireResult(FIRE_FIRED, ch, f'{who}: board accepted the activation')
         if ack == sp.ACK_TEMPORARILY_REJECTED:

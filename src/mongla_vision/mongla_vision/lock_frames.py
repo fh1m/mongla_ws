@@ -132,6 +132,24 @@ class LockFramesMixin:
         return None
 
     def _on_det(self, msg):
+        with self._lock:
+            decision = self._stream.check(msg)
+            if not decision.accepted:
+                return
+            if decision.changed or not decision.observed:
+                self._gen += 1
+                self._forget_target_locked()
+            self._stream_source = msg
+            generation = self._gen
+        if not decision.observed:
+            # A model reset is not an empty inference and must not seed,
+            # confirm or extend any rung. Carry the reset to control now.
+            from .detection.messages import detections_to_frame
+            self._pub.publish(detections_to_frame(
+                [], msg.header, producer_id=msg.producer_id,
+                generation=msg.generation, model_identity=msg.model_identity,
+                observed=False))
+            return
         best = None
         best_name = ''
         weak = []
@@ -191,6 +209,8 @@ class LockFramesMixin:
                 f'age since ARRIVAL, not since capture. Check use_sim_time.')
         held = None if best is not None else self._held_from(weak)
         with self._lock:
+            if generation != self._gen:
+                return
             if best is not None:
                 # Counted per lock; `_publish` zeroes it when the lock is lost.
                 # Under the lock, because `_publish` resets it under the lock.

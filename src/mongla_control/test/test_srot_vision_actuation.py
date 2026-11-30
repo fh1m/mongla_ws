@@ -163,7 +163,7 @@ class _ModeFC:
     def get_mode(self):
         return self._mode
 
-    def set_mode(self, mode, timeout=8.0):
+    def set_mode(self, mode, timeout=8.0, *, preserve_surface=False, abort_fn=None, **kw):
         self.set_calls.append(mode)
         if self._accepts:
             self._mode = mode
@@ -273,6 +273,7 @@ class _VerbHarness(VisionVerbs):
     def __init__(self, fc):
         self.fc = fc
         self.log = _Log()
+        self._abort_fn = lambda: False
 
     @contextmanager
     def _command_scope(self, _verb):

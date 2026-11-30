@@ -15,6 +15,11 @@ from std_msgs.msg import Float32
 from mongla_manager.distance_state import DistanceState
 
 
+@pytest.fixture(autouse=True)
+def no_wall_clock_settle(monkeypatch):
+    monkeypatch.setattr('mongla_manager.distance_state.time.sleep', lambda _: None)
+
+
 def _state():
     return DistanceState(MagicMock(), camera='downward')
 
@@ -45,3 +50,25 @@ def test_start_resets_and_reports_axis():
     assert ok is True
     assert cmd == 'start_lateral'
     assert st.distance_m == 0.0            # reset on start
+
+
+@pytest.mark.parametrize('invalid', [float('nan'), float('inf'), -float('inf')])
+def test_invalid_bracket_cannot_succeed_after_an_earlier_finite_sample(invalid):
+    st = _state()
+    st.start(lateral=False)
+    st._on_distance(Float32(data=0.2))
+    st._on_distance(Float32(data=invalid))
+    ok, why, _ = st.stop()
+    assert not ok
+    assert 'invalid' in why
+
+
+def test_invalidity_is_sticky_until_a_new_bracket():
+    st = _state()
+    st.start(lateral=False)
+    st._on_distance(Float32(data=float('nan')))
+    st._on_distance(Float32(data=0.4))
+    assert st.stop()[0] is False
+    st.start(lateral=True)
+    st._on_distance(Float32(data=0.3))
+    assert st.stop() == (True, 'stop', 0.3)

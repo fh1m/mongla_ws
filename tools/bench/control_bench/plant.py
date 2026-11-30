@@ -160,10 +160,10 @@ class Inertia:
         m, md = self.mass_kg, self.displaced_mass_kg()
         ixx, iyy = hy.uniform_inertia_per_kg()
         # Added inertia references the DISPLACED fluid's moment, not the body's.
-        iyy_d = md * iyy / m if m else 0.0
-        return (m * (1 + k.k1),                 # surge
-                m * (1 + k.k2),                 # sway
-                m * (1 + k.k2),                 # heave
+        iyy_d = md * iyy
+        return (m + md * k.k1,                   # surge
+                m + md * k.k2,                   # sway
+                m + md * k.k2,                   # heave
                 m * ixx,                        # roll  -- no added term
                 m * iyy + k.kp * iyy_d,         # pitch
                 m * iyy + k.kp * iyy_d)         # yaw

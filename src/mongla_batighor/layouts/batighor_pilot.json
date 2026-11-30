@@ -121,27 +121,6 @@
       "lichtblickPanelTitle": "demand"
     },
     "mongla.batighor.Command!command.control": {},
-    "Teleop!command.pad": {
-      "topic": "/mongla/batighor/teleop",
-      "publishRate": 4,
-      "upButton": {
-        "field": "linear-x",
-        "value": 1
-      },
-      "downButton": {
-        "field": "linear-x",
-        "value": -1
-      },
-      "leftButton": {
-        "field": "angular-z",
-        "value": 1
-      },
-      "rightButton": {
-        "field": "angular-z",
-        "value": -1
-      },
-      "lichtblickPanelTitle": "pad: one short step per press, seated pilot only"
-    },
     "CallService!command.raw_helm": {
       "serviceName": "/mongla/batighor/helm",
       "requestPayload": "{\n \"who\": \"button\",\n \"op\": \"command\",\n \"cmd\": \"stop\",\n \"fields_json\": \"\",\n \"mission\": \"\",\n \"confirms\": []\n}",
@@ -1048,13 +1027,8 @@
           "layout": {
             "direction": "row",
             "first": "mongla.batighor.Command!command.control",
-            "second": {
-              "direction": "column",
-              "first": "Teleop!command.pad",
-              "second": "CallService!command.raw_helm",
-              "splitPercentage": 62.5
-            },
-            "splitPercentage": 50.0
+            "second": "CallService!command.raw_helm",
+            "splitPercentage": 72.0
           }
         },
         {
@@ -1327,7 +1301,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "cc50da4ef939"
+    "layoutRev": "d7a0b0ad5480"
   },
   "userNodes": {
     "mongla-detections-per-frame": {

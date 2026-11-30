@@ -5,9 +5,11 @@ BOARD's mixer -- an 8x6 matrix of +-1 for a vectored-6DOF frame -- to predict
 what the firmware will do to a demand we already composed. This module does the
 opposite job for a different vehicle: given a wrench we WANT, it solves for the
 thruster commands that produce it, on the five thrusters in the current CAD.
-The final hull has seven: the same five plus a roll thruster on each side. When
-the CAD has the roll pair, they are two more rows of `THRUSTERS`, and the roll
-refusal below stops applying because the geometry then actuates roll.
+The final hull has seven: the same five plus a roll thruster on each side. The current
+normal-equation solver requires independent thruster columns and cannot
+allocate over seven columns of a six-row wrench matrix. Adding the measured
+roll pair therefore also requires a rank-revealing bounded allocation solver;
+adding rows to THRUSTERS alone returns a degenerate refusal.
 
 The two describe different vehicles and both are correct about theirs. Keeping
 them apart is deliberate; merging them would produce one matrix that is wrong

@@ -60,9 +60,9 @@ def open_port(port: str):
     ser.port, ser.baudrate, ser.timeout = port, BAUD, 0.2
     ser.dsrdtr = False
     ser.rtscts = False
-    ser.open()
     ser.dtr = False
     ser.rts = False
+    ser.open()
     return ser
 
 

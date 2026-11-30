@@ -15,8 +15,35 @@ ALIGN_LOG_THROTTLE_S = 0.5
 class DetectorPublishMixin:
     """Methods of `DetectorNode`; see `detector_node.py` for the node."""
 
+    def _model_identity(self) -> str:
+        """The same model names on runtime frames and diagnostic VisionInfo."""
+        live_single = (self._single_model_name
+                       if getattr(self, '_det', None) is not None else None)
+        names = [str(self._active_name or live_single or '')]
+        names += list(getattr(self, '_extra_names', []) or [])
+        return ','.join(n for n in names if n)
+
+    def _publish_generation_reset(self) -> None:
+        """Invalidate old authority even when the new model never infers.
+
+        This is a reset event, explicitly NOT an empty image observation.
+        Call under _swap_lock so old inference cannot follow it on the wire.
+        """
+        if not hasattr(self, '_pub_det') or not self._model_identity():
+            return
+        from std_msgs.msg import Header
+        from .detection.messages import detections_to_frame
+        h = Header()
+        h.stamp = self.get_clock().now().to_msg()
+        msg = detections_to_frame([], h, producer_id=self._producer_id,
+                                  generation=self._model_epoch,
+                                  model_identity=self._model_identity(),
+                                  observed=False)
+        self._pub_det.publish(msg)
+        self._pub_cand.publish(msg)
+
     def _publish_vision_info(self) -> None:
-        """Say which model is live, and bump the epoch so a switch is visible.
+        """Diagnostic model identity; runtime authority lives on each frame.
 
         `database_location` is the model STEM, which is this stack's model
         identity everywhere else (`set_model`, `ClassRef`, the `.yaml`
@@ -33,12 +60,7 @@ class DetectorPublishMixin:
         # the same comma form `active_model` accepts.
         # The single-model stem is announced only once the model has loaded.
         # Before that, or after a failed load, the latched message says ''.
-        live_single = (self._single_model_name
-                       if getattr(self, '_det', None) is not None else None)
-        names = [str(self._active_name or live_single or '')]
-        names += list(getattr(self, '_extra_names', []) or [])
-        m.database_location = ','.join(n for n in names if n)
-        self._model_epoch += 1
+        m.database_location = self._model_identity()
         m.database_version = int(self._model_epoch)
         self._pub_vinfo.publish(m)
 
@@ -75,7 +97,7 @@ class DetectorPublishMixin:
         msg.data = classes_str
         self._pub_classes.publish(msg)
 
-    def _publish_contours(self, frame, detections, header) -> None:
+    def _publish_contours(self, frame, detections, header, source=None) -> None:
         if self._pub_contours is not None and detections:
             # Built from the SAME list on the SAME header, so a consumer
             # can pair them by stamp and index without a second lookup.
@@ -83,9 +105,13 @@ class DetectorPublishMixin:
                 from mongla_vision.detection.messages import (
                     detections_to_contours)
                 h, w = frame.shape[:2]
-                self._pub_contours.publish(detections_to_contours(
+                out = detections_to_contours(
                     detections, header, camera=self._cam_name,
-                    width=w, height=h))
+                    width=w, height=h)
+                if source is not None:
+                    from .detection.stream import copy_identity
+                    copy_identity(source, out)
+                self._pub_contours.publish(out)
             except Exception as exc:                    # noqa: BLE001
                 # An outline is evidence, not control. Losing it must never
                 # cost the detection that is steering the vehicle.

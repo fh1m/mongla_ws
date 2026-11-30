@@ -98,13 +98,18 @@ righting moment that pair will work against.
 
 Per axis (**yaw first** — it is the axis every vision verb uses):
 
-1. `arm`, `set_mode ACRO`. **ACRO, not STABILIZE** — STABILIZE holds heading and
-   will fight the decay. ACRO has no stick gate and no attitude hold.
-2. Spin up to **≥ 2 rad/s** (≈115°/s). Faster is better: quadratic drag is only
-   visible when the rate is large.
-3. **Cut the command to exactly zero** and let it decay to about a **tenth** of
-   the starting rate. Expect tens of seconds.
-4. Repeat **three times per axis.**
+1. Keep the controller powered for logging, **disarm and isolate thruster power**
+   with the physical kill/power path. Verify that propulsion cannot produce torque.
+   Zero stick in ACRO is a zero-rate controller request: it actively brakes rotation
+   and does not provide a passive decay experiment (#475).
+2. Excite yaw mechanically using the agreed pool procedure, then release it for
+   an unforced observation. Choose an amplitude within the actual setup's limits;
+   no minimum angular rate is prescribed by this software procedure.
+3. Record the IMU, physical power state, disarm state and mode throughout. Exclude
+   the forcing/release transient. Reject captures with any actuator contribution;
+   a small fit residual cannot establish that the hull was unforced.
+4. Repeat three times per axis. Treat results as model identification for the
+   recorded configuration, including whether the unpowered props freewheel.
 
 ```bash
 ros2 bag record /mongla/imu /mongla/state /mongla/demand -o decay_yaw_1
@@ -118,12 +123,11 @@ python3 tools/bench/fit_free_decay.py decay_yaw_1.csv       # time_s, rate_rad_s
 
 It reports `q/I`, the starting rate, a rate-dependent half-life and its own R².
 
-**Caution: It refuses a hull still under power** — if the command was not really cut, or
-`AUTO` re-engaged, the rate does not decay and a naive fit would return a small
-positive number that reads as *very low drag*. It also **refuses a record cut
-short**, and it **warns when the damping looks LINEAR rather than quadratic**, in
-which case `q/I` is the wrong model and must not be quoted. With four open
-tunnels at low rates, linear damping is a live possibility, not an academic one.
+The fitter can reject some non-decays or truncated records and warn about a
+poor quadratic fit. It cannot distinguish hydrodynamic damping from an active
+rate controller using angular rate alone. Establish the passive condition from
+independent power/output evidence before interpreting its result. A fit identifies
+q/I under its assumed damping law; it does not separately identify q and I.
 
 **Key point: What this identifies is the RATIO `q/I`, not drag.** That ratio is what the
 closed-loop time constant depends on, so it is what the controller needs. Turning

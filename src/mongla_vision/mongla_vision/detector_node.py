@@ -3,7 +3,7 @@
 
 Topics:
   in    /mongla/vision/<cam>/image_raw       sensor_msgs/Image
-  out   /mongla/vision/<cam>/detections      vision_msgs/Detection2DArray
+  out   /mongla/vision/<cam>/detections      mongla_interfaces/DetectionFrame
   out   /mongla/vision/<cam>/image_debug     sensor_msgs/Image  (rate-limited overlay)
   out   /mongla/vision/<cam>/classes_filter  std_msgs/String    (comma-sep active class list)
 
@@ -78,7 +78,7 @@ from mongla_vision import qos
 from mongla_vision.detection.detector  import largest
 from mongla_vision.detection.factory   import make_detector
 from mongla_vision.detection.detector  import Detector
-from mongla_vision.detection.messages  import detections_to_array
+from mongla_vision.detection.messages  import detections_to_frame
 from mongla_vision.detection.rangecrop  import RangeCrop
 from .detector_params import _model_stem, _parse_models_param, _split_active
 from .detector_frames import _DIRECT_FALLBACK_S
@@ -107,6 +107,12 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
         # composing owner that has another camera to keep. None: exit, as a
         # standalone detector must.
         self._init_failure_fn = init_failure_fn
+        self._swap_lock = threading.Lock()  # one camera's switch cannot block another
+        from uuid import uuid4
+        self._producer_id = str(uuid4())
+        self._model_epoch = 1
+        self._load_thread = None
+        load_kwargs = None
 
         self._declare_parameters()
 
@@ -236,15 +242,13 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             # mongla.use('<stem>') mission works on a plain single-model launch.
             self._single_model_name = _model_stem(
                 str(self.get_parameter('model_path').value))
-            threading.Thread(
-                target=self._load_single_model_async,
-                kwargs=dict(
-                    model_path=str(self.get_parameter('model_path').value),
-                    device=device, conf=conf, iou=iou, imgsz=imgsz,
-                    half=half, max_det=max_det, allowlist=allowlist),
-                daemon=True).start()
+            load_kwargs = dict(
+                model_path=str(self.get_parameter('model_path').value),
+                device=device, conf=conf, iou=iou, imgsz=imgsz,
+                half=half, max_det=max_det, allowlist=allowlist)
 
-        from vision_msgs.msg import Detection2DArray, VisionInfo
+        from vision_msgs.msg import VisionInfo
+        from mongla_interfaces.msg import DetectionFrame
         from std_msgs.msg import String
         self._crop = (RangeCrop() if bool(self.get_parameter('range_crop').value)
                       else None)
@@ -266,12 +270,12 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             self._fallback_timer = self.create_timer(
                 _DIRECT_FALLBACK_S, self._check_direct_feed)
         self._pub_det      = self.create_publisher(
-            Detection2DArray, f'{ns_out}/detections', qos.DETECTIONS)
+            DetectionFrame, f'{ns_out}/detections', qos.DETECTIONS)
         # Every box down to the association floor: `detections` plus the ones
         # under the acting bar, for the tracker and the lock ladder only. The
         # same boxes as `detections` while `assoc_conf` is off.
         self._pub_cand     = self.create_publisher(
-            Detection2DArray, f'{ns_out}/candidates', qos.DETECTIONS)
+            DetectionFrame, f'{ns_out}/candidates', qos.DETECTIONS)
         # OUTLINES, on the same stamp as the detections beside them. Built for
         # every detection, box or mask alike -- see TargetContours.msg for why
         # the two are one message. Optional: a workspace without
@@ -316,7 +320,6 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             VisionInfo, f'{ns_out}/vision_info', qos.LATCHED)
         self._pub_model_classes = self.create_publisher(
             String, f'{ns_out}/model_classes', qos.LATCHED)
-        self._model_epoch = 0
         self._publish_dbg = bool(self.get_parameter('publish_debug_image').value)
         if self._publish_dbg:
             self._pub_dbg = self.create_publisher(
@@ -400,6 +403,13 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
         # until the first switch.
         self._publish_vision_info()
         self._publish_model_classes()
+        # Start only after publishers, epoch and stop state exist. A fast
+        # constructor used to race its own completion announcements.
+        if load_kwargs is not None:
+            self._load_thread = threading.Thread(
+                target=self._load_single_model_async, kwargs=load_kwargs,
+                daemon=True)
+            self._load_thread.start()
 
     def _on_infer_failure(self, exc) -> None:
         """A node that cannot do its job must stop claiming to be up.
@@ -463,7 +473,10 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             self.get_logger().error('[DET  ] cannot rebuild: no build kwargs '
                                     '(registry mode) -- will exit instead')
             return
-        old, self._det = self._det, None
+        with self._swap_lock:
+            self._model_epoch += 1
+            self._publish_generation_reset()
+            old, self._det = self._det, None
         # Closed, not just dropped: the worker that called this still holds
         # a reference, so `del` freed nothing and the device stayed open
         # while its replacement asked for it (vl_9 M2).
@@ -567,7 +580,9 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             t0 = time.monotonic()
             self._note_frame_age(header)
             with self._swap_lock:   # the primary and its secondaries, one pair
-                det, extras = self._det, getattr(self, '_extra', None)
+                det, extras = self._det, tuple(getattr(self, '_extra', ()) or ())
+                generation = self._model_epoch
+                identity = self._model_identity()
             if det is None:
                 continue  # model still loading — drop frame, keep queue drained
             out = self._run_detector(det, frame)
@@ -585,30 +600,41 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             if low and crop_state is not None and crop_state.active:
                 low = [replace(d, xyxy=crop_state.to_full(d.xyxy)) for d in low]
             weak = weak + low
-            detections = self._back_to_full_frame(frame, detections, crop_state)
-            dt = time.monotonic() - t0
+            # Publish and model announcements share this short boundary.
+            # Inference runs outside it; a superseded result touches no crop,
+            # counters, contours, debug image or authority topic.
+            with self._swap_lock:
+                if generation != self._model_epoch or det is not self._det:
+                    continue
+                detections = self._back_to_full_frame(frame, detections, crop_state)
+                dt = time.monotonic() - t0
 
-            self._frames        += 1
-            self._infer_total_s += dt
-            primary = largest(detections)
-            if primary is not None:
-                self._with_target += 1
-                self._log_alignment(primary, frame)
+                self._frames        += 1
+                self._infer_total_s += dt
+                primary = largest(detections)
+                if primary is not None:
+                    self._with_target += 1
+                    self._log_alignment(primary, frame)
 
-            det_msg = detections_to_array(detections, header)
-            if not rclpy.ok():
-                return
-            try:
-                self._pub_det.publish(det_msg)
-                self._pub_cand.publish(
-                    detections_to_array(detections + weak, header)
-                    if weak else det_msg)
-            except Exception:
-                if not rclpy.ok() or self._stopping.is_set():
-                    return  # node being destroyed; exit thread cleanly
-                raise       # a live node: the guard logs and restarts (vl_9 H1)
-            self._publish_contours(frame, detections, header)
-            self._publish_debug_image(frame, detections, header, primary)
+                det_msg = detections_to_frame(
+                    detections, header, producer_id=self._producer_id,
+                    generation=generation, model_identity=identity)
+                if not rclpy.ok():
+                    return
+                try:
+                    self._pub_det.publish(det_msg)
+                    self._pub_cand.publish(
+                        detections_to_frame(detections + weak, header,
+                                            producer_id=self._producer_id,
+                                            generation=generation,
+                                            model_identity=identity)
+                        if weak else det_msg)
+                except Exception:
+                    if not rclpy.ok() or self._stopping.is_set():
+                        return  # node being destroyed; exit thread cleanly
+                    raise       # a live node: the guard logs and restarts (vl_9 H1)
+                self._publish_contours(frame, detections, header, det_msg)
+                self._publish_debug_image(frame, detections, header, primary)
 
     # ── the steps of one inference pass ─────────────────────────────────────
     # Each was a span of `_infer_loop` until 2026-11-07; code and comments

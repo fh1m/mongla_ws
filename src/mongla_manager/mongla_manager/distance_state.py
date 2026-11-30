@@ -17,6 +17,7 @@ _publish_active_camera use.
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 
@@ -37,6 +38,7 @@ class DistanceState:
 
         self._lock = threading.Lock()
         self._distance_m = 0.0
+        self._invalid = False
         # Liveness: when the estimator node isn't running, distance_traveled never
         # arrives and _distance_m stays 0.0 -- a silent success that would make a
         # distance-gated move think it travelled 0 m. Track sample arrival so stop()
@@ -54,16 +56,19 @@ class DistanceState:
     def _on_distance(self, msg: Float32) -> None:
         with self._lock:
             self._distance_m = float(msg.data)
+            if not math.isfinite(self._distance_m):
+                self._invalid = True
             self._last_rx = time.monotonic()
 
     @property
     def distance_m(self) -> float:
         with self._lock:
-            return self._distance_m
+            return math.nan if self._invalid else self._distance_m
 
     def start(self, *, lateral: bool) -> tuple[bool, str]:
         with self._lock:
             self._distance_m = 0.0
+            self._invalid = False
             self._start_t = time.monotonic()
         cmd = 'start_lateral' if lateral else 'start_axial'
         self._ctrl_pub.publish(String(data=cmd))
@@ -75,6 +80,7 @@ class DistanceState:
         time.sleep(_STOP_SETTLE_S)
         with self._lock:
             dist = self._distance_m
+            invalid = self._invalid
             # Alive only if a distance sample arrived AFTER this bracket started.
             # None since start => the estimator node isn't running (or crashed):
             # report failure so the caller never trusts a phantom 0.0 m.
@@ -82,4 +88,6 @@ class DistanceState:
         if not alive:
             return False, ('distance estimator not publishing '
                            '(is flow_node running? it is on unless flow:=false, and needs pool_depth_m:=<m>)'), dist
+        if invalid:
+            return False, 'distance bracket invalid: heading or flow integration was lost', math.nan
         return True, 'stop', dist

@@ -185,6 +185,11 @@ def build(sources, holdout: str, out: pathlib.Path, hamming: int = 4,
     if len(held) != 1:
         raise SystemExit(f'--holdout {holdout!r} matches {[s.name for s in held]}; need one')
     held = held[0]
+    out = pathlib.Path(out)
+    if out.exists() and any(out.iterdir()):
+        raise FileExistsError(
+            f'{out} is not empty; choose a new --out directory. Reusing a '
+            'split would retain samples and labels excluded by this build.')
     for sub in ('train', 'val', 'test', 'own_test'):
         (out / sub / 'images').mkdir(parents=True, exist_ok=True)
         (out / sub / 'labels').mkdir(parents=True, exist_ok=True)

@@ -84,7 +84,8 @@ from rclpy.qos import QoSProfile, QoSReliabilityPolicy, QoSDurabilityPolicy
 from sensor_msgs.msg import Image
 from std_msgs.msg import Float32, Float32MultiArray, Int32, String
 from std_srvs.srv import SetBool
-from vision_msgs.msg import Detection2DArray
+from mongla_interfaces.msg import DetectionFrame
+from mongla_vision.detection.stream import StreamGate
 
 from mongla_interfaces.msg import MonglaState
 from mongla_vision import draw, qos
@@ -331,13 +332,15 @@ class VisionDisplayNode(Node):
         self._switch_camera(action)
 
     def _create_cam_subs(self, camera: str) -> list:
+        self._det_stream = StreamGate()
+        self._track_stream = StreamGate()
         raw_topic  = f'/mongla/vision/{camera}/image_raw'
         det_topic  = f'/mongla/vision/{camera}/detections'
         trk_topic  = f'/mongla/vision/{camera}/tracks'
         return [
             self.create_subscription(Image,             raw_topic,  self._on_image,          qos.IMAGE),
-            self.create_subscription(Detection2DArray,  det_topic,  self._on_detections,     qos.DETECTIONS),
-            self.create_subscription(Detection2DArray,  trk_topic,  self._on_tracks,         qos.DETECTIONS),
+            self.create_subscription(DetectionFrame,  det_topic,  self._on_detections,     qos.DETECTIONS),
+            self.create_subscription(DetectionFrame,  trk_topic,  self._on_tracks,         qos.DETECTIONS),
         ]
 
     def _switch_camera(self, name: str) -> None:
@@ -371,14 +374,26 @@ class VisionDisplayNode(Node):
     def _on_state(self, msg: MonglaState) -> None:
         self._state = msg
 
-    def _on_detections(self, msg: Detection2DArray) -> None:
+    def _on_detections(self, msg: DetectionFrame) -> None:
+        decision = self._det_stream.check(msg)
+        if not decision.accepted:
+            return
+        if decision.changed or not decision.observed:
+            with self._tracks_lock:
+                self._tracked_dets.clear()
+                self._track_ids.clear()
         dets = array_to_detections(msg)
         with self._det_lock:
             self._detections = dets
-        self._last_det_t = time.monotonic()
-        self._ever_detected = True   # one-way latch; splash never returns on a switch
+        self._last_det_t = time.monotonic() if decision.observed else 0.0
+        if decision.observed:
+            self._ever_detected = True   # a reset is not proof of inference
 
-    def _on_tracks(self, msg: Detection2DArray) -> None:
+    def _on_tracks(self, msg: DetectionFrame) -> None:
+        decision = self._track_stream.check(msg)
+        if (not decision.accepted
+                or self._track_stream.identity != self._det_stream.identity):
+            return
         all_dets = array_to_detections(msg)
         pairs = [(d, det) for d, det in zip(all_dets, msg.detections) if d.score > 0]
         dets = [p[0] for p in pairs]

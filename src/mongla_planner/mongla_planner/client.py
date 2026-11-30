@@ -45,12 +45,14 @@ class MoveFailed(RuntimeError):
     `code` is the result's `Move.Result.<NAME>`, so a mission can tell a board
     refusal (DENIED, FAILED) from a deadline (TIMEOUT) from a cancel (ABORTED)
     without reading the message. A failure raised before any result exists
-    (no goal handle) is FAILED.
+    (no goal handle) is FAILED. `result` retains the structured server reply
+    when one exists; payload uncertainty must not be reconstructed from text.
     """
 
-    def __init__(self, message: str, code: int = Move.Result.FAILED):
+    def __init__(self, message: str, code: int = Move.Result.FAILED, *, result=None):
         super().__init__(message)
         self.code = int(code)
+        self.result = result
 
     @property
     def code_name(self) -> str:
@@ -60,7 +62,7 @@ class MoveFailed(RuntimeError):
 def _failed(cmd: str, result) -> 'MoveFailed':
     code = int(getattr(result, 'code', Move.Result.FAILED))
     name = _CODE_NAME.get(code, str(code))
-    return MoveFailed(f'Goal "{cmd}" {name}: {result.message}', code=code)
+    return MoveFailed(f'Goal "{cmd}" {name}: {result.message}', code=code, result=result)
 
 
 class TaskAbandoned(RuntimeError):

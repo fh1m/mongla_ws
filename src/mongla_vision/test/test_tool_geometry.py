@@ -66,7 +66,7 @@ def test_an_unknown_tool_is_None_not_zero():
     """None means 'aim the camera and say so'. Zero would mean 'I know it is
     centred', which is a different and unearned claim."""
     assert offset_m('no_such_tool') is None
-    assert pixel_offset('no_such_tool', fx=FX, fy=FY, range_m=1.5) is None
+    assert pixel_offset('no_such_tool', fx=FX, fy=FY, optical_depth_m=1.5) is None
 
 
 def test_the_correction_is_range_dependent_and_grows_up_close():
@@ -75,8 +75,8 @@ def test_the_correction_is_range_dependent_and_grows_up_close():
     tg._CACHE['probe'] = {'camera': 'forward', 'x': 0.04, 'y': 0.12,
                           'z': 0.0, 'unmeasured': False}
     try:
-        far = pixel_offset('probe', fx=FX, fy=FY, range_m=1.5)
-        near = pixel_offset('probe', fx=FX, fy=FY, range_m=0.8)
+        far = pixel_offset('probe', fx=FX, fy=FY, optical_depth_m=1.5)
+        near = pixel_offset('probe', fx=FX, fy=FY, optical_depth_m=0.8)
         assert far == pytest.approx((FX * 0.04 / 1.5, FY * 0.12 / 1.5))
         assert abs(near[1]) > abs(far[1]) * 1.8, 'the correction must grow up close'
     finally:
@@ -89,7 +89,7 @@ def test_no_range_refuses_rather_than_assuming_one():
                           'z': 0.0, 'unmeasured': False}
     try:
         for bad in (0.0, -1.0, float('nan'), None):
-            assert pixel_offset('probe', fx=FX, fy=FY, range_m=bad) is None
+            assert pixel_offset('probe', fx=FX, fy=FY, optical_depth_m=bad) is None
     finally:
         tg._CACHE.pop('probe', None)
 
@@ -100,13 +100,13 @@ def test_an_unmeasured_tool_refuses_rather_than_reading_zero():
     tg._CACHE['probe'] = {'camera': 'forward', 'x': 0.04, 'y': 0.12,
                           'z': 0.0, 'unmeasured': True}
     try:
-        assert pixel_offset('probe', fx=FX, fy=FY, range_m=1.5) is None
+        assert pixel_offset('probe', fx=FX, fy=FY, optical_depth_m=1.5) is None
     finally:
         tg._CACHE.pop('probe', None)
 
 
 def test_no_calibration_refuses():
-    assert pixel_offset('torpedo', fx=0.0, fy=0.0, range_m=1.5) is None
+    assert pixel_offset('torpedo', fx=0.0, fy=0.0, optical_depth_m=1.5) is None
 
 
 def test_the_sign_convention_is_written_down_where_the_numbers_are():
@@ -125,3 +125,23 @@ def test_z_is_documented_as_NOT_APPLIED():
     y = (Path(__file__).resolve().parents[1] / 'config'
          / 'tool_geometry.yaml').read_text()
     assert 'NOT currently applied' in y
+
+
+def test_pose_keeps_axial_depth_separate_from_slant_range(monkeypatch):
+    import cv2
+    import numpy as np
+    from mongla_vision.anchor.pose import solve_pnp
+    K = np.array([[500., 0., 320.], [0., 510., 240.], [0., 0., 1.]])
+    obj = np.array([(x, y, 0.) for x in (-.2, 0., .2)
+                    for y in (-.2, 0., .2)], float)
+    t = np.array([.9, .4, 1.2])
+    img, _ = cv2.projectPoints(obj, np.array([.1, .15, 0.]), t, K, np.zeros(5))
+    got = solve_pnp(obj, img.reshape(-1, 2), K)
+    assert got.ok
+    assert got.range_m == pytest.approx(np.linalg.norm(t), abs=1e-8)
+    assert got.optical_depth_m == pytest.approx(t[2], abs=1e-8)
+    monkeypatch.setitem(tg._CACHE, 'probe', dict(camera='forward', x=.12,
+                        y=.04, z=0., unmeasured=False))
+    offset = pixel_offset('probe', fx=500., fy=510.,
+                          optical_depth_m=got.optical_depth_m, camera='forward')
+    assert offset == pytest.approx((50., 17.))

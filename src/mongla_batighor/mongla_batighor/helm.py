@@ -12,8 +12,8 @@ typed. The rules of the token are `seat.py`; this node adds the vehicle:
     and only then sent to `/mongla/move` without waiting on it;
   * a mission is started as `mission <name>` in its own process group, so
     `abort` reaches it the way Ctrl-C would (it cancels, stops and disarms);
-  * when the pilot goes silent, a motion verb they sent by hand that is still
-    running is followed by `stop`, and whether the manager took it is logged.
+  * when the pilot goes silent, a motion verb they sent by hand is cancelled
+    by its own goal handle, including a delayed acceptance after lease expiry.
     Another operator's `surface`, `stop` or `disarm` is left to finish. A mission is not stopped: a dropped laptop must not
     end a run the vehicle is flying by itself;
   * `tune` sets one of a detector's live settings (`seat.TUNABLE`) for any
@@ -194,6 +194,9 @@ class HelmNode(Node):
         self.seat = Seat()
         self.move = ActionClient(self, Move, '/mongla/move')
         self.hand_goals = {}            # goal id -> (operator, cmd)
+        self._hand_handles = {}         # goal id -> (handle, lease generation)
+        self._pending_hand = {}         # acceptance future -> (operator, cmd, lease)
+        self._cancelled_hand = set()    # one cancellation per departed lease
         self.mission = None             # (name, operator, Popen)
         self.mission_heard = ('', 0.0)  # (name, monotonic)
         self.pub_state = self.create_publisher(
@@ -252,30 +255,21 @@ class HelmNode(Node):
         self.seat.events.clear()
 
     def _on_teleop(self, msg):
-        """Lichtblick's pad: one short step per press, as the seated pilot.
+        """Refuse legacy anonymous pad messages; a seat is not a sender ID.
 
-        The pad cannot say who pressed it, so it drives only while a pilot
-        holds the seat and is beating, only between the pilot's own verbs (a
-        held key sends the next step when the last has ended) and never
-        under a mission. Anything else is refused once every few seconds in
-        the log, not silently."""
+        Kept as a diagnostic sink for old saved layouts/direct publishers.
+        Named Command/Control Center requests use the Helm service and pass
+        the ordinary seat checks. An anonymous Twist cannot inherit a pilot.
+        """
         step = teleop_step(msg.linear.x, msg.angular.z)
         if step is None:
             return
-        cmd, fields = step
-        pilot, now = self.seat.pilot, time.monotonic()
-        why = ('nobody holds the helm' if not pilot
-               else f'mission {self._mission_running()} runs' if self._mission_running()
-               else '')
-        if why:
-            if now - self._teleop_said > TELEOP_SAY_S:
-                self._teleop_said = now
-                self._log(event=f'pad {cmd} refused: {why}', ok=False)
-            return
-        if any(who == pilot for who, _ in self.hand_goals.values()):
-            return                      # the last step still runs
-        v = self._command(pilot, cmd, fields, [])
-        self._log(operator=pilot, event=f'pad: {cmd} {fields}: {v.message}', ok=v.ok)
+        now = time.monotonic()
+        if now - self._teleop_said > TELEOP_SAY_S:
+            self._teleop_said = now
+            self._log(event='anonymous pad refused: no operator identity; use '
+                            'the named Command or Control Center panel through Helm',
+                      ok=False)
 
     def _mission_running(self) -> str:
         name, heard = self.mission_heard
@@ -319,6 +313,8 @@ class HelmNode(Node):
 
     def _handle(self, req, res):
         now = time.monotonic()
+        self._expire_pilot()
+        previous = self.seat.generation
         who, op = req.who.strip(), req.op
         if op == 'heartbeat':
             v = self.seat.heartbeat(who, now)
@@ -344,6 +340,8 @@ class HelmNode(Node):
             v = self._link(req.fields_json)
         else:
             v = Verdict(False, f'unknown op {op!r}')
+        if self.seat.generation != previous:
+            self._cancel_departed_hands()
         res.ok, res.message = v.ok, v.message
         # A beat and a lag report come every second or two from every browser;
         # only what they change is logged.
@@ -356,6 +354,7 @@ class HelmNode(Node):
         return res
 
     def _command(self, who, cmd, fields_json, confirms):
+        self._expire_pilot()
         v = self.seat.may_send(who, cmd, confirms)
         if not v.ok:
             return v
@@ -365,11 +364,18 @@ class HelmNode(Node):
         if not self.move.server_is_ready():
             return Verdict(False, 'the manager is not answering /mongla/move')
         fut = self.move.send_goal_async(goal)
-        fut.add_done_callback(lambda f: self._accepted(f, who, cmd))
+        lease = self.seat.generation
+        self._pending_hand[fut] = (who, cmd, lease)
+        fut.add_done_callback(lambda f: self._accepted(f, who, cmd, lease))
         return Verdict(True, f'{cmd} sent to the manager (it may still refuse it: see the log)')
 
-    def _accepted(self, fut, who, cmd):
-        handle = fut.result()
+    def _accepted(self, fut, who, cmd, lease):
+        self._pending_hand.pop(fut, None)
+        try:
+            handle = fut.result()
+        except Exception as exc:
+            self._log(operator=who, event=f'{cmd} acceptance failed: {exc}', ok=False)
+            return
         if handle is None or not handle.accepted:
             self._log(operator=who, event=f'{cmd} was refused by the manager')
             return
@@ -378,12 +384,24 @@ class HelmNode(Node):
         # running verb was never followed by stop (test_helm_node).
         key = bytes(handle.goal_id.uuid)
         self.hand_goals[key] = (who, cmd)
+        self._hand_handles[key] = (handle, lease)
         handle.get_result_async().add_done_callback(
             lambda r: self._finished(key, r))
+        # The manager may accept after the final heartbeat expires, or after
+        # a transfer and a return to the same named pilot. The captured lease
+        # identifies that dispatch; today's pilot name cannot revive it.
+        self._expire_pilot()
+        self._cancel_departed_hands()
 
     def _finished(self, key, fut):
         who, cmd = self.hand_goals.pop(key, ('?', '?'))
-        result = fut.result().result
+        self._hand_handles.pop(key, None)
+        self._cancelled_hand.discard(key)
+        try:
+            result = fut.result().result
+        except Exception as exc:
+            self._log(operator=who, event=f'{cmd} result failed: {exc}', ok=False)
+            return
         self._log(operator=who, event=f'{cmd} ended', ok=bool(result.success),
                   message=result.message)
 
@@ -588,20 +606,38 @@ class HelmNode(Node):
                                       f'{res.message if res is not None else "no answer"}',
                   ok=bool(res is not None and res.ok))
 
-    def _stop_for_lost_pilot(self, pilot, running):
-        what = ', '.join(running)
-        if not self.move.server_is_ready():
-            self._log(operator=pilot, event=f'pilot lost with {what} running: '
-                                            'stop NOT sent, the manager is not answering',
-                      ok=False)
+    def _expire_pilot(self):
+        if self.seat.tick(time.monotonic()):
+            self._cancel_departed_hands()
+
+    def _cancel_departed_hands(self):
+        if self._mission_running():
             return
-        goal, _ = build_goal('stop', '')
-        self.move.send_goal_async(goal).add_done_callback(
-            lambda f: self._log(operator=pilot,
-                                event=f'pilot lost with {what} running: stop '
-                                      + ('accepted' if f.result() is not None
-                                         and f.result().accepted else 'REFUSED'),
-                                ok=bool(f.result() is not None and f.result().accepted)))
+        for key, (handle, lease) in list(self._hand_handles.items()):
+            who, cmd = self.hand_goals.get(key, ('?', '?'))
+            if (cmd in ANYONE or key in self._cancelled_hand
+                    or (lease == self.seat.generation and who == self.seat.pilot)):
+                continue
+            self._cancelled_hand.add(key)
+            # Cancel only this dispatch. A new global STOP could interrupt a
+            # watcher's SURFACE or the new pilot's command while this old
+            # goal is still waiting to report its result.
+            try:
+                handle.cancel_goal_async().add_done_callback(
+                    lambda f, who=who, cmd=cmd: self._hand_cancelled(f, who, cmd))
+            except Exception as exc:
+                self._log(operator=who, event=f'pilot lease ended: {cmd} cancel failed: {exc}',
+                          ok=False)
+
+    def _hand_cancelled(self, fut, who, cmd):
+        try:
+            response = fut.result()
+            accepted = bool(response and response.goals_canceling)
+        except Exception:
+            accepted = False
+        self._log(operator=who, event=f'pilot lease ended: {cmd} cancel '
+                  + ('accepted' if accepted else 'not accepted (goal may have ended)'),
+                  ok=accepted)
 
     def _on_mission_alive(self, msg):
         self.mission_heard = (msg.data, time.monotonic())
@@ -613,15 +649,8 @@ class HelmNode(Node):
             self.mission = None
             self.mission_heard = ('', 0.0)  # its last beat is not a mission running now
             self._log(operator=who, event=f'mission {name} ended, exit code {proc.returncode}')
-        pilot = self.seat.pilot
-        if self.seat.tick(time.monotonic()):
-            # Only the lost pilot's own motion. A watcher's surface or disarm
-            # must finish: a stop after surface takes the hull back out of
-            # SURFACE and holds it at depth.
-            running = [cmd for who, cmd in self.hand_goals.values()
-                       if who == pilot and cmd not in ANYONE]
-            if running and not self._mission_running():
-                self._stop_for_lost_pilot(pilot, running)
+        self._expire_pilot()
+        self._cancel_departed_hands()
         self._flush_seat()
         self._publish_state()
 

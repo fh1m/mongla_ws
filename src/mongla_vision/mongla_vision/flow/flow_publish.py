@@ -103,6 +103,11 @@ class FlowPublishMixin:
             self._pub_tracks.publish(msg)
 
     def _publish_distance(self, dist: float) -> None:
+        # A skipped interval cannot be recovered from a later good sample.
+        # Keep the partial integral for diagnostics, but never advertise it
+        # as the completed start/stop displacement to the manager.
+        if getattr(self, '_distance_incomplete', False):
+            dist = math.nan
         m = Float32()
         m.data = float(dist)
         self._pub_dist.publish(m)

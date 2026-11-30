@@ -7,23 +7,26 @@ than message counts, which say only that the graph was running.
 """
 import sys
 from rosbag2_py import SequentialReader, StorageOptions, ConverterOptions
-from rclpy.serialization import deserialize_message
-from vision_msgs.msg import Detection2DArray
+from mongla_vision.detection.recorded import RecordedDetections
 
 bag = sys.argv[1]
 r = SequentialReader()
 r.open(StorageOptions(uri=bag, storage_id='mcap'),
        ConverterOptions('cdr', 'cdr'))
-types = {t.name: t.type for t in r.get_all_topics_and_types()}
+decoder = RecordedDetections(r)
 
 det, lock = [], []
 while r.has_next():
     topic, data, t = r.read_next()
     if topic.endswith('forward/detections'):
-        m = deserialize_message(data, Detection2DArray)
+        m = decoder.decode(topic, data)
+        if m is None:
+            continue
         det.append((t / 1e9, len(m.detections)))
     elif topic.endswith('forward/lock'):
-        m = deserialize_message(data, Detection2DArray)
+        m = decoder.decode(topic, data)
+        if m is None:
+            continue
         lock.append((t / 1e9, len(m.detections)))
 
 if not det:

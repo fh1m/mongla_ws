@@ -157,7 +157,7 @@ def observe(node, cams, duration: float, graph: bool) -> Observed:
     from mongla_vision import qos
     from sensor_msgs.msg import CameraInfo, Imu
     from std_msgs.msg import String, UInt8
-    from vision_msgs.msg import Detection2DArray
+    from mongla_interfaces.msg import DetectionFrame
 
     o = Observed()
     n: Counter = Counter()
@@ -172,12 +172,15 @@ def observe(node, cams, duration: float, graph: bool) -> Observed:
                                  count(('frames', cam)), qos.CAMERA_INFO)
 
         def on_det(msg, cam=cam):
+            if not msg.observed:
+                return
             n.update([('det', cam)])
             o.classes[cam].update(c for c in map(_class_of, msg.detections) if c)
-        node.create_subscription(Detection2DArray, f'{ns}/detections', on_det,
+        node.create_subscription(DetectionFrame, f'{ns}/detections', on_det,
                                  qos.DETECTIONS)
-        node.create_subscription(Detection2DArray, f'{ns}/tracks',
-                                 count(('tracks', cam)), qos.DETECTIONS)
+        node.create_subscription(DetectionFrame, f'{ns}/tracks',
+                                 lambda m, cam=cam: n.update([('tracks', cam)])
+                                 if m.observed else None, qos.DETECTIONS)
         node.create_subscription(String, f'{ns}/seeing',
                                  lambda m, cam=cam: o.seeing.__setitem__(cam, m.data),
                                  qos.LATCHED)

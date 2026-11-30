@@ -14,7 +14,7 @@
 # Fill it in AT THE VENUE with the survey tool, no rebuild:
 #
 #     ros2 run mongla_localization course_survey --course sauvc_olympic \
-#         --prop final_gate --x 12.0 --y 0.0 --bearing 0
+#         --prop final_gate --x 12.0 --y 0.0 --bearing 180
 #
 # which writes ~/mongla/deck/courses/sauvc_olympic.yaml (or $MONGLA_COURSE_DIR)
 # with measured: true. The loader reads that copy first.
@@ -90,7 +90,8 @@ props:
     note: "150 cm wide x 150 cm tall, on the 2 m floor, red/black port and
            green/black starboard posts, on a line ~12 m from the starting zone.
            Touching it is -2 and no longer fails the task. bearing_deg = the
-           direction a vehicle passes through it; set it and the gate is this
+           outward normal of the face seen on approach, opposite the head-on
+           passage heading; set it and the gate is this
            course's heading anchor."
 
   flare_red:

@@ -20,6 +20,9 @@ rosidl zero-initialises, so the operator must supply it explicitly).
 """
 
 
+import math
+
+
 COMMANDS = {
     # ---- Arm / disarm / mode --------------------------------------- #
     'arm': {
@@ -384,5 +387,7 @@ def fields_for(cmd, request, *, runtime_defaults=None):
                 value = runtime_defaults[field]
             elif field in spec_defaults:
                 value = spec_defaults[field]
+        if isinstance(value, (float, int)) and not math.isfinite(value):
+            raise ValueError(f'{cmd}: non-finite {field} -- refused before dispatch')
         kwargs[field] = value
     return kwargs
