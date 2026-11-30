@@ -122,7 +122,7 @@ def _as_launch_string(value) -> str:
 
 
 def _refuse_unknown(path: Path, keys, declared, what: str) -> None:
-    unknown = sorted(set(keys) - set(declared))
+    unknown = sorted(set(keys) - set(declared), key=lambda k: (type(k).__name__, str(k)))
     if not unknown:
         return
     hints = []
@@ -139,10 +139,12 @@ def read(path: Path, declared: set[str], section: str | None = None) -> dict[str
     not checked beyond their names; a name reads and checks `launch: <name>:`.
     """
     import yaml
-    body = yaml.safe_load(path.read_text()) or {}
+    body = yaml.safe_load(path.read_text())
+    body = {} if body is None else body          # an empty file; `false` is not
     if not isinstance(body, dict):
         raise RuntimeError(f'{path}: expected `name: value` lines, got {type(body).__name__}')
-    sections = body.get(LAUNCH_KEY) or {}
+    sections = body.get(LAUNCH_KEY)
+    sections = {} if sections is None else sections
     if not isinstance(sections, dict):
         raise RuntimeError(f'{path}: `{LAUNCH_KEY}:` must map launch file names to arguments')
     _refuse_unknown(path, sections, SECTIONS, f'a launch file with a `{LAUNCH_KEY}:` section')
@@ -151,7 +153,8 @@ def read(path: Path, declared: set[str], section: str | None = None) -> dict[str
                         'a bringup argument')
         values = {k: v for k, v in body.items() if k not in (NODES_KEY, LAUNCH_KEY)}
     else:
-        values = sections.get(section) or {}
+        values = sections.get(section)
+        values = {} if values is None else values
         if not isinstance(values, dict):
             raise RuntimeError(f'{path}: {LAUNCH_KEY}: {section}: expected `name: value` lines')
         _refuse_unknown(path, values, declared, f'a {section}.launch.py argument')
@@ -225,15 +228,21 @@ def read_nodes(path: Path) -> dict[str, dict]:
     node could tell its own typo from another node's real parameter.
     """
     import yaml
-    body = yaml.safe_load(path.read_text()) or {}
-    nodes = body.get(NODES_KEY) if isinstance(body, dict) else None
+    body = yaml.safe_load(path.read_text())
+    if body is not None and not isinstance(body, dict):
+        raise RuntimeError(f'{path}: expected `name: value` lines, got {type(body).__name__}')
+    nodes = (body or {}).get(NODES_KEY)
     if nodes is None:
         return {}
     if not isinstance(nodes, dict):
         raise RuntimeError(f'{path}: `{NODES_KEY}:` must map node names to parameters')
-    out = {}
-    for name, params in nodes.items():
-        name = str(name).strip('/')
+    out, given = {}, {}
+    for key, params in nodes.items():
+        name = str(key).strip('/')
+        if name in given:
+            raise RuntimeError(f'{path}: nodes: {given[name]!r} and {key!r} are the same '
+                               f'node; keep one')
+        given[name] = key
         if '*' in name:
             raise RuntimeError(f'{path}: nodes: {name!r}: name each node; a '
                                f'wildcard cannot be checked for typos')

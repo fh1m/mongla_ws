@@ -212,12 +212,14 @@ def load_course(name: str) -> Course:
         path = d / f'{stem}.yaml'
         if not path.is_file():
             continue
-        raw = yaml.safe_load(path.read_text()) or {}
+        raw = _mapping(yaml.safe_load(path.read_text()), path, 'the file')
         _refuse_unknown(raw, TOP_KEYS, path, 'the top level')
-        _refuse_unknown(raw.get('pool') or {}, POOL_KEYS, path, 'pool')
+        rp = _mapping(raw.get('pool'), path, 'pool')
+        _refuse_unknown(rp, POOL_KEYS, path, 'pool')
         props = {}
-        for key, body in (raw.get('props') or {}).items():
-            body = body or {}
+        for key, body in _unique(_mapping(raw.get('props'), path, 'props'), path,
+                                 'props').items():
+            body = _mapping(body, path, f'props.{key}')
             _refuse_unknown(body, PROP_KEYS, path, f'props.{key}')
             measured = body.get('measured', False)
             if not isinstance(measured, bool):
@@ -235,9 +237,7 @@ def load_course(name: str) -> Course:
                 measured=measured,
                 note=str(body.get('note', '') or ''),
                 width_m=_opt_float(body.get('width_m')))
-        pool = {k: _opt_float((raw.get('pool') or {}).get(k))
-                for k in ('depth_m', 'depth_min_m', 'depth_max_m')}
-        rp = raw.get('pool') or {}
+        pool = {k: _opt_float(rp.get(k)) for k in ('depth_m', 'depth_min_m', 'depth_max_m')}
         pool['floor'] = _floor_points(rp.get('floor'), path)
         pool['outline'] = _outline_points(rp.get('outline'), path)
         pool['tile_m'] = _opt_float(rp.get('tile_m'))
@@ -257,13 +257,36 @@ def load_course(name: str) -> Course:
         f'{[str(d) for d in _search_dirs()]}')
 
 
+def _mapping(raw, path, where) -> dict:
+    """A section as a mapping: omitted or null is empty, anything else is refused.
+    `props: false` used to load as an empty course."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(f'{path}: {where} must be a mapping, got {raw!r}')
+    return raw
+
+
+def _unique(section: dict, path, where) -> dict:
+    """Refuse two keys that name the same thing once normalised (`gate`, `Gate`):
+    the later one silently replaced the earlier."""
+    seen = {}
+    for key in section:
+        norm = str(key).strip().lower()
+        if norm in seen:
+            raise ValueError(f'{path}: {where} has {seen[norm]!r} and {key!r}, which are '
+                             f'the same name; keep one')
+        seen[norm] = key
+    return section
+
+
 def _zones(raw, path) -> dict:
     """`zones:` read strictly: each an area or a line of two [x, y] points,
     and a source that says whether the rulebook states it or its figure
     (marked "not to scale") only draws it."""
     out = {}
-    for key, body in (raw or {}).items():
-        body = body or {}
+    for key, body in _unique(_mapping(raw, path, 'zones'), path, 'zones').items():
+        body = _mapping(body, path, f'zones.{key}')
         _refuse_unknown(body, ZONE_KEYS, path, f'zones.{key}')
         kinds = [k for k in ('area', 'line') if k in body]
         if len(kinds) != 1:

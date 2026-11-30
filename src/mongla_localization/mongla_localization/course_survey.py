@@ -161,6 +161,18 @@ def main(argv=None) -> int:
     if a.depth is not None and a.depth > 0.0:
         print('depth must be NEGATIVE below the surface (this stack\'s sign)')
         return 2
+    # One invocation is one edit: a refused pool value must not leave the prop
+    # half of a combined request written (issue #336). Snapshot the deck copy
+    # and put it back on any refusal.
+    deck = deck_dir() / f'{a.course}.yaml'
+    before = deck.read_bytes() if deck.is_file() else None
+
+    def undo():
+        if before is not None:
+            deck.write_bytes(before)
+        elif deck.is_file():
+            deck.unlink()              # created by this refused invocation only
+
     if a.prop:
         try:
             path = survey(a.course, a.prop,
@@ -177,6 +189,7 @@ def main(argv=None) -> int:
                                lane_lines=None if a.lane_lines is None
                                else a.lane_lines == 'true', corners=a.corner)
         except (FileNotFoundError, ValueError) as exc:
+            undo()
             print(f'refused: {exc}')
             return 2
         print(f'wrote {path}')

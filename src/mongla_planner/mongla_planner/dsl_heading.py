@@ -146,18 +146,18 @@ class HeadingMixin:
                 f'(and floor: points where it slopes) in '
                 f'~/mongla/deck/courses/{course.name}.yaml.')
             return
-        params = {}
-        if floor:
-            params['pool_floor_xyz'] = [float(v) for p in floor for v in p]
+        # Every field this course governs is set, the ones it omits included:
+        # a field left out kept the previous course's survey and bounds
+        # (issue #315). Flow reads [0.0] as no survey and NaN as no bound. A
+        # live depth must be a positive number, so a survey-only course sends
+        # the survey alone; the survey then sets the height wherever it applies.
+        params = {'pool_floor_xyz': [float(v) for p in floor for v in p] if floor else [0.0]}
         if pool is None:
-            depth, lo, hi = float('nan'), float('nan'), float('nan')
+            depth = float('nan')
         else:
             depth, lo, hi = pool
-            params['pool_depth_m'] = depth
-        if lo == lo:
-            params['pool_depth_min_m'] = lo
-        if hi == hi:
-            params['pool_depth_max_m'] = hi
+            params.update(pool_depth_m=float(depth), pool_depth_min_m=float(lo),
+                          pool_depth_max_m=float(hi))
         try:
             self.set_node('flow', **params)
         except Exception as exc:                         # noqa: BLE001
