@@ -10,6 +10,8 @@ import threading
 import time
 from types import SimpleNamespace
 
+import pytest
+
 from test_srot_fc import _fc
 
 
@@ -19,28 +21,53 @@ def _reply(name, value):
 
 
 def _board(fc, replies):
-    """Answer each request through the READER path, back to back -- the burst
-    that overwrote one slot."""
-    def run():
-        time.sleep(0.05)
-        for name, value in replies:
-            msg = _reply(name, value)
-            fc.master.messages['PARAM_VALUE'] = msg     # pymavlink's one slot
-            fc.note_param_value(msg)                     # the reader's demux
-    threading.Thread(target=run, daemon=True).start()
+    """Deliver a completed reply burst only after every expected request.
+
+    The old 50 ms timer started before the callers and could answer before
+    either request; the production freshness gate correctly refuses such old
+    answers. The send boundary establishes causality without a
+    scheduling assumption. The first send returns immediately: waiting there
+    would deadlock the second caller behind the production transmit lock.
+    """
+    requested = set()
+    expected = {name for name, _ in replies}
+
+    def request(_sysid, _compid, pid, *_rest):
+        name = pid.decode() if isinstance(pid, bytes) else str(pid)
+        requested.add(name)
+        if requested == expected:
+            # The reader retained every name, but pymavlink's one slot exposes
+            # only the LAST reply of this completed burst. Even a waiter that
+            # runs between callbacks cannot recover the overwritten first name
+            # through that slot; both reads must use the actual demultiplexer.
+            for reply_name, value in replies:
+                msg = _reply(reply_name, value)
+                fc.note_param_value(msg)
+            fc.master.messages['PARAM_VALUE'] = msg
+
+    # Replace the fake sends completely: the shared _fc helper auto-answers
+    # through the one slot, which would bypass this test's scripted boundary.
+    fc.master.mav.param_request_read_send = request
+    fc.master.mav.param_set_send = request
+    return requested
 
 
-def test_two_concurrent_reads_both_get_their_own_value():
+@pytest.mark.parametrize('replies', [
+    [('SERVO9_ROLE', 2.0), ('JS_GAIN_DEFAULT', 1.0)],
+    [('JS_GAIN_DEFAULT', 1.0), ('SERVO9_ROLE', 2.0)],
+])
+def test_two_concurrent_reads_both_get_their_own_value(replies):
     """Falsified by a None: that is the reply the other thread erased."""
     fc = _fc()
     fc.note_param_value(_reply('WARMUP', 0))            # the reader is running
     out = {}
-    _board(fc, [('SERVO9_ROLE', 2.0), ('JS_GAIN_DEFAULT', 1.0)])
+    requested = _board(fc, replies)
     t1 = threading.Thread(target=lambda: out.__setitem__(
         'role', fc.get_param('SERVO9_ROLE', timeout=1.0)))
     t2 = threading.Thread(target=lambda: out.__setitem__(
         'gain', fc.get_param('JS_GAIN_DEFAULT', timeout=1.0)))
     t1.start(); t2.start(); t1.join(); t2.join()
+    assert requested == {'SERVO9_ROLE', 'JS_GAIN_DEFAULT'}
     assert out == {'role': 2.0, 'gain': 1.0}
 
 
@@ -60,10 +87,10 @@ def test_set_param_confirms_on_its_own_echo():
 
 def test_without_a_reader_the_single_slot_path_still_works():
     fc = _fc()
-    def run():
-        time.sleep(0.05)
+    def respond(_sysid, _compid, pid, _index):
+        assert pid == b'SERVO9_ROLE'
         fc.master.messages['PARAM_VALUE'] = _reply('SERVO9_ROLE', 2.0)
-    threading.Thread(target=run, daemon=True).start()
+    fc.master.mav.param_request_read_send = respond
     assert fc.get_param('SERVO9_ROLE', timeout=1.0) == 2.0
 
 
