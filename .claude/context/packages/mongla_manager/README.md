@@ -70,6 +70,25 @@ sequenceDiagram
 | `/diagnostics` | the health board, every subsystem every second, as `diagnostic_msgs/DiagnosticArray` | a subsystem that is not reporting is STALE (level 3), never OK; Foxglove's Diagnostics panel draws it and `pool_record.sh` keeps it |
 | `/mongla/flare_order` | the competition order received over the radio | latched |
 
+### A flare order is one observation
+
+The host admits `FLARE_ORD`, `FLARE_NON` and `FLARE_AGE` only from the vehicle
+system/component and one board `time_boot_ms` stream tick. A partial newer
+triplet cannot borrow a field from the previous order. Conflicting fields in
+one tick make that triplet ambiguous; duplicate packets cannot renew its
+monotonic receipt age. Board restart detection clears the retained order.
+
+The cached board age advances with monotonic time. The manager republishes the
+retained `latched_at` estimate instead of subtracting a cached age from each new
+publication time. Repeated telemetry for the same colour sequence and nonce
+cannot make that estimate newer. Invalid or stale triplets produce no order.
+
+This host-wall estimate still includes unknown first-delivery latency. It is
+not an authenticated mission epoch, and it does not replace board-side retry
+identity or radio queue expiry. The host snapshot and manager publication tests
+cover these software boundaries; radio and vehicle behavior need their own
+evidence.
+
 ### Where the demand comes from
 
 The command-velocity model and the ZUPT gate both need to know what the thrusters are being
