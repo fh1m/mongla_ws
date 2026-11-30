@@ -195,3 +195,62 @@ def test_a_late_event_splits_the_step_it_lands_in():
             rd.run(stream[j][0] + h, _vel)
     np.testing.assert_allclose(f.X.v, ref.X.v, atol=1e-9)
     np.testing.assert_allclose(f.P, ref.P, atol=1e-9)
+
+
+@pytest.mark.parametrize('late', [False, True])
+def test_a_failed_event_restores_the_filter_and_history(late):
+    """A callback can fail after mutating state; no partial event may survive."""
+    f = I.RIEKF()
+    rd = Retrodictor(f, horizon_s=2.0)
+    rd.run(0.0, lambda g: g.update_position((0.2, 0.1)))
+    rd.run(1.0, lambda g: g.predict((0, 0, 0), (0, 0, -9.80665), 0.1))
+    before = f.replay_state()
+    events = tuple(rd._events)
+
+    def broken(g):
+        g.X.p[:] = 999.0
+        g.P[:] = 0.0
+        g.reject_streak['position'] = 4
+        g._floor_ref['grid'] = 90.0
+        raise RuntimeError('measurement failed after a partial update')
+
+    with pytest.raises(RuntimeError, match='partial update'):
+        rd.run(0.5 if late else 2.0, broken)
+    assert tuple(rd._events) == events
+    assert rd.newest_t() == 1.0
+    assert rd.late == rd.replayed == rd.refused == 0
+    np.testing.assert_array_equal(f.X.p, before['X'].p)
+    np.testing.assert_array_equal(f.X.v, before['X'].v)
+    np.testing.assert_array_equal(f.P, before['P'])
+    assert f.reject_streak == before['reject_streak']
+    assert f._floor_ref == before['_floor_ref']
+
+
+def test_a_failed_tail_replay_restores_the_whole_transaction():
+    """The inserted event may succeed while a previously valid tail now raises."""
+    f = I.RIEKF()
+    rd = Retrodictor(f, horizon_s=2.0)
+    rd.run(0.0, lambda g: g.update_position((0.1, 0.0)))
+    calls = []
+
+    def tail(g):
+        calls.append(True)
+        g.update_position((0.2, 0.0))
+        if len(calls) == 2:
+            raise RuntimeError('tail replay failed')
+
+    rd.run(1.0, tail)
+    before = f.replay_state()
+    events = tuple(rd._events)
+    with pytest.raises(RuntimeError, match='tail replay failed'):
+        rd.run(0.5, lambda g: g.update_body_velocity((0.1, 0.0, 0.0)))
+    assert tuple(rd._events) == events
+    assert rd.newest_t() == 1.0
+    assert rd.late == rd.replayed == rd.refused == 0
+    np.testing.assert_array_equal(f.X.p, before['X'].p)
+    np.testing.assert_array_equal(f.X.v, before['X'].v)
+    np.testing.assert_array_equal(f.P, before['P'])
+    assert f.accepted == before['accepted']
+    # Recovery proves that the failed insertion did not leave an extra event.
+    assert rd.run(0.5, lambda g: g.update_attitude(np.eye(3)))
+    assert [e.t for e in rd._events] == [0.0, 0.5, 1.0]

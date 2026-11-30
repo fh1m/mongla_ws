@@ -47,6 +47,14 @@ Applying it to *now* compares the past against the present and calls the differe
 describes, applies it there, and replays what followed. The cost scales with how late a
 measurement is, not with the length of the log.
 
+A callback failure leaves the estimator and replay history as they were before the
+attempt, then propagates the exception. This includes failure while replaying a later
+event after an insertion. The transaction covers filter state and replay counters;
+callbacks must not perform external I/O or mutate node state that replay cannot restore.
+`test_retro.py` injects partial mutations and failures on both insertion and replay
+([#418](https://github.com/fh1m/mongla_ws/issues/418)). This is a software fault check,
+not evidence of underwater accuracy or deadline compliance.
+
 ## What the filter is allowed to believe
 
 A Kalman filter carries two things: a guess, and how sure it is of the guess. The second is
