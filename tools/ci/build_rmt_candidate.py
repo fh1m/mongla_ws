@@ -70,6 +70,8 @@ def main() -> int:
             patches += [RMT_PATCH.parent / f'output-permission-{base_name}.patch',
                         RMT_PATCH.parent / 'calibration-snapshot.patch',
                         RMT_PATCH.parent / f'rmt-driver-{base_name}.patch']
+            if base_name == 'main':
+                patches.append(RMT_PATCH.parent / 'cold-zero-main.patch')
         record['proposal_patches'] = {}
         for patch in patches:
             record['proposal_patches'][patch.name] = hashlib.sha256(patch.read_bytes()).hexdigest()

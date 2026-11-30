@@ -6,7 +6,8 @@
       "firmware_rmt_environment.patch",
       "output-permission-main.patch",
       "calibration-snapshot.patch",
-      "rmt-driver-main.patch"
+      "rmt-driver-main.patch",
+      "cold-zero-main.patch"
     ],
     "recovered": [
       "firmware_candidate.patch",
@@ -44,10 +45,17 @@
     "rmt-driver-recovered.patch": {
       "sha256": "9e3cffb70905a6eca737b9d1d2310d1f036c6a8f7e01902da6a5f636817611cb",
       "bytes": 14287
+    },
+    "cold-zero-main.patch": {
+      "sha256": "01d6ec597fd4e493d9770c1836829acbeba4252a63ab76514de4aeb60de7ba3b",
+      "bytes": 4463
     }
   },
   "final_composed_trees": {
-    "main": "9cf902c9374c777485194ed43f2d8fd34657f3ec",
+    "main": "58186a2241d6e2a52ce6448150909f9ecaae7b0e",
     "recovered": "731ca3cf4667d4cd74e32df34abaacbd17205aef"
+  },
+  "previous_composed_trees": {
+    "main_before_cold_zero": "9cf902c9374c777485194ed43f2d8fd34657f3ec"
   }
 }

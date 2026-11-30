@@ -1,0 +1,90 @@
+diff --git a/docs/OUTPUT_PERMISSION.md b/docs/OUTPUT_PERMISSION.md
+index 45e360c..51db97e 100644
+--- a/docs/OUTPUT_PERMISSION.md
++++ b/docs/OUTPUT_PERMISSION.md
+@@ -64,8 +64,11 @@ timeout, hardware watchdog, ESC behavior and a separately qualified physical kil
+ remain necessary. It does not prove a coherent sensor/input snapshot, repair all
+ arming admission paths, validate GPIO electrical levels, prevent an RMT driver
+ call from blocking, measure thrust cessation, or qualify the seven-motor geometry.
+-RMT cold-start zero-frame initialization is already addressed by the recovered
+-revision-15 proposal and must accompany an RMT deployment.
++The main-candidate cold-zero follow-up invalidates every RMT channel's cached
++value in `begin()`, so the first disarmed write builds sixteen timed DShot bits.
++The recovered revision-15 proposal already contains this initialization fix.
++The real-driver fixture checks first/repeated/reinitialized zero frames and CRC;
++these are source checks, not measurements of electrical DShot or motor stop.
+ 
+ ## Build the actual RMT branch
+ 
+diff --git a/src/drivers/dshot_out.cpp b/src/drivers/dshot_out.cpp
+index 26fe71b..29293b9 100644
+--- a/src/drivers/dshot_out.cpp
++++ b/src/drivers/dshot_out.cpp
+@@ -19,12 +19,15 @@ static const uint16_t T0H = 200, T0L = 333;
+ // Fixed compile-time thruster pins (RMT fallback backend only).
+ static const uint8_t  s_pins[NUM_THRUSTERS] = THRUSTER_PINS;
+ static rmt_item32_t   s_items[NUM_THRUSTERS][16];
+-static int16_t        s_last[NUM_THRUSTERS] = {0};   // last value → skip rebuild if unchanged
++static int16_t        s_last[NUM_THRUSTERS] = {0};   // valid only after begin invalidates it
+ static bool           s_ok = false;
+ 
+ bool begin() {
+     s_ok = true;
+     for (int i = 0; i < NUM_THRUSTERS; ++i) {
++        // Zero throttle still needs sixteen timed DShot bits. Invalidate the cache
++        // so the first write(0), including after reinitialization, builds that frame.
++        s_last[i] = -1;
+         rmt_config_t cfg = RMT_DEFAULT_CONFIG_TX((gpio_num_t)s_pins[i], (rmt_channel_t)i);
+         cfg.clk_div = 1;   // 12.5 ns/tick
+         if (rmt_config(&cfg) != ESP_OK) { s_ok = false; continue; }
+diff --git a/test/output_permission/rmt_admission.cpp b/test/output_permission/rmt_admission.cpp
+index c9c4fb0..aa7eee4 100644
+--- a/test/output_permission/rmt_admission.cpp
++++ b/test/output_permission/rmt_admission.cpp
+@@ -11,15 +11,27 @@ static unsigned packet(int channel) {
+         assert(item.duration0+item.duration1==533);
+         bits=(bits<<1)|(item.duration0==400 ? 1u : 0u);
+     }
++    const unsigned data = bits >> 4;
++    assert((bits & 15) == ((data ^ (data >> 4) ^ (data >> 8)) & 15));
+     return bits;
+ }
+ 
+ int main() {
+-    int16_t command[NUM_THRUSTERS];
+-    for (auto& value : command) value=600;
++    int16_t command[NUM_THRUSTERS]{};
+     assert(dshot_out::begin());
++    // The first command is disarmed. Zero throttle is still sixteen timed bits;
++    // an all-zero static RMT buffer would terminate before transmitting a frame.
+     assert(dshot_out::write(command));
+     assert(host_rmt_submitted==8 && host_rmt_polls==8);
++    for (int i=0;i<NUM_THRUSTERS;++i) assert(packet(i)==0);
++    resetCounters();
++    assert(dshot_out::write(command));
++    for (int i=0;i<NUM_THRUSTERS;++i) assert(packet(i)==0);
++
++    resetCounters();
++    for (auto& value : command) value=600;
++    assert(dshot_out::write(command));
++    for (int i=0;i<NUM_THRUSTERS;++i) assert((packet(i)>>5)==600);
+ 
+     // Readiness is tested for the entire batch, before any new armed submission.
+     resetCounters(); host_rmt_busy[3]=true;
+@@ -44,9 +56,15 @@ int main() {
+     assert(dshot_out::write(command));
+     for (int i=0;i<NUM_THRUSTERS;++i) assert(packet(i)==0);
+ 
++    // A successful modeled reinitialization still emits a valid zero packet.
++    resetCounters();
++    assert(dshot_out::begin());
++    assert(dshot_out::write(command));
++    for (int i=0;i<NUM_THRUSTERS;++i) assert(packet(i)==0);
++
+     resetCounters(); host_rmt_config_error=2;
+     assert(!dshot_out::begin());
+     assert(!dshot_out::write(command));
+     assert(host_rmt_submitted==0 && host_rmt_polls==0);
+-    puts("RMT all-channel readiness, busy refusal, zero retry, partial SDK failure, init failure: PASS");
++    puts("RMT cold/repeated/reinitialized zero frames, CRC, all-channel readiness, busy refusal, zero retry, partial SDK failure, init failure: PASS");
+ }

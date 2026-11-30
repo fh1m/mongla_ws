@@ -1,0 +1,41 @@
+name: Bondor desktop qualification
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/bondor-integration.yml'
+      - 'tools/ci/build_bondor_candidate.py'
+      - 'tools/ci/bondor_electron_smoke.cjs'
+      - 'tools/bench/control_bench/bondor-integration.patch'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Build and launch the pinned Bondor candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the proposed integration contract
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the Linux desktop runtime
+        run: |
+          mkdir -p "$RUNNER_TEMP/bondor-candidate/evidence"
+          set -o pipefail
+          sudo apt-get update 2>&1 | tee "$RUNNER_TEMP/bondor-candidate/evidence/desktop-install.txt"
+          sudo apt-get install --yes --no-install-recommends xvfb xauth libgtk-3-0t64 libnss3 libasound2t64 libgbm1 2>&1 | tee -a "$RUNNER_TEMP/bondor-candidate/evidence/desktop-install.txt"
+      - name: Build, test and launch the real Electron application
+        run: python3 tools/ci/build_bondor_candidate.py "$RUNNER_TEMP/bondor-candidate"
+      - name: Retain source hashes, raw results and native screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bondor-desktop-${{ github.sha }}
+          path: ${{ runner.temp }}/bondor-candidate/evidence/
+          if-no-files-found: error
+          retention-days: 30

@@ -14,6 +14,7 @@ on:
       - 'tools/bench/control_bench/calibration-snapshot.patch'
       - 'tools/bench/control_bench/rmt-driver-*.patch'
       - 'tools/bench/control_bench/FIRMWARE_QUALIFICATION.json'
+      - 'tools/bench/control_bench/cold-zero-main.patch'
 
 permissions:
   contents: read

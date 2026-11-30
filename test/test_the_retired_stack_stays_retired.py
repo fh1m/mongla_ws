@@ -63,6 +63,9 @@ FOREIGN = ('JETSON_COMMS', 'JETSON_FEEDBACK')
 
 # path prefix -> why it may name the retired stack
 EXEMPT = {
+    'tools/bench/control_bench/bondor-integration.patch':
+        'Exact foreign Bondor transfer patch; removed upstream instruction text '
+        'is retained for reproducible application, not a live host backend.',
     'tools/bench/control_bench/firmware_candidate.patch':
         'Byte-identical foreign firmware proposal verified by base, patch hash '
         'and resulting tree; quoted upstream names are not a live host backend.',

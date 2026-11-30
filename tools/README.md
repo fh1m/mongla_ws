@@ -115,6 +115,8 @@ For the checks and generators CI runs, and the audits behind them.
 |---|---|
 | `apply_firmware_candidate.py` | Verify and apply the exact paired firmware proposal in an isolated CI checkout. |
 | `backlog_drift.py` | Where the written backlog has drifted from what GitHub says is true (#88 G3). |
+| `bondor_electron_smoke.cjs` | Instrument the actual compiled Electron application. |
+| `build_bondor_candidate.py` | Build the pinned Bondor candidate and launch its real desktop app under Xvfb. |
 | `build_rmt_candidate.py` | Compile pinned board variants and the Bondor radio bridge with linked evidence. |
 | `ci_contract.py` | The shape the two required workflows must keep, as an allowlist. |
 | `ci_ros.sh` | One ROS distro, from a clean ros:<distro>-ros-base container: the declared dependencies, a clean build, and every test (#65). |

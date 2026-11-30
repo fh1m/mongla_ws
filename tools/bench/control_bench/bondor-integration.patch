@@ -1,0 +1,1262 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index fae2ba7..86669ad 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -16,7 +16,7 @@ Two independent products in one repo:
+ 
+ Bondor connects to the vehicle either **directly over USB serial** or **over UDP** (behind an
+ external MAVLink router); the ESP32-C3 bridges a 433 MHz LoRa link and re-synthesises MAVLink
+-from a compact 39-byte telemetry frame.
++from a compact 41-byte telemetry frame.
+ 
+ ## Where it sits
+ 
+@@ -36,10 +36,10 @@ piloting.
+ holds the vehicle's port, Bondor cannot open it, and vice versa. To run both simultaneously
+ you need either an external MAVLink router (Bondor then connects as UDP) or the LoRa link.
+ 
+-⚠️ **The LoRa bridge synthesises its own GCS heartbeat** (255/190) as slot filler. That means a
+-LoRa link alone will keep the vehicle's GCS failsafe satisfied **even if the Jetson has died** —
+-the failsafe is not source-specific. Keep this in mind before treating "no failsafe fired" as
+-evidence the companion is alive.
++⚠️ **The LoRa bridge synthesises its own GCS heartbeat** (255/190) as slot filler. It does
++not satisfy the default companion identity 255/191. If `FS_GCS_COMPID` is wildcarded to 0,
++that heartbeat can satisfy the failsafe even if the companion has died. Read back the
++identity parameters before treating "no failsafe fired" as evidence the companion is alive.
+ 
+ ---
+ 
+@@ -140,13 +140,15 @@ catch a Bondor-side drift.
+ 
+ ## UDP: the port is exclusive in practice
+ 
+-MEASURED: two processes both binding 14550 with `SO_REUSEADDR` — which we do and pymavlink
+-does — both succeed, and **the newcomer takes the stream** (544 datagrams vs a trickle over
++MEASURED: two processes both binding 14550 with `SO_REUSEADDR` — which older Bondor builds
++did and pymavlink does — both succeed, and **the newcomer takes the stream** (544 datagrams vs a trickle over
+ 6 s). So connecting Bondor on top of a running duburi_ws does not fail; it silently starves
+-the companion of telemetry and command ACKs. `UdpLink` probes the port BEFORE binding and
+-raises a persistent `conflict` that incoming data does not clear — data arriving is not
+-evidence the problem is gone, it is evidence we took someone else's. Do not "fix" that by
+-clearing `conflict` on first message.
++the companion of telemetry and command ACKs. `UdpLink` probes the port BEFORE binding
++and refuses a detected conflict. Its final bind
++also uses `reuseAddr: false`, so a late-arriving competitor cannot slip between the probe
++and bind. Configure a separate router destination for Bondor; do not re-enable shared
++binding as a workaround for a conflict. A warning while stealing the companion's stream
++is not adequate protection.
+ 
+ ## Absence is data (fw rev 3+, and rev 5 makes it routine)
+ 
+@@ -204,13 +206,16 @@ the failsafe still runs, it just accepts any component on the configured sysid.
+ else — params, tuning, calibration, payload roles, export — needs no arming at all and
+ works regardless.
+ 
+-Three properties make this safe, and none should be "tidied away":
+-1. It is a **PARAM_SET only, never PREFLIGHT_STORAGE**, so a power cycle restores the
+-   flight value by itself. The safe state is the default and forgetting is harmless.
+-2. The banner says plainly that **pressing Save on the Parameters tab makes it permanent** —
+-   which matters because the take-turns runbook tells operators to Save for payload roles.
+-3. A restore button is offered whenever the wildcard is active, so the state is never
+-   invisible.
++**Persistence correction (verified against Hengla `db300474`):**
++`PARAM_SET` calls `params::set()`, which writes ordinary parameters to NVS immediately.
++The wildcard is therefore **persistent as soon as it is accepted**, even without
++`PREFLIGHT_STORAGE` or an import. A power cycle does not restore the flight identity.
++The earlier version of this paragraph and the Dive banner claimed otherwise.
++
++Keep the saved wildcard visible, retain an explicit restore button, and read back
++`FS_GCS_COMPID = 191` before autonomous use. A truly temporary bench mode would require
++an explicit firmware protocol with a bounded lifetime; do not pretend a persistent
++parameter is temporary by omitting a Save command.
+ 
+ ---
+ 
+diff --git a/bondor/package.json b/bondor/package.json
+index b9ce380..3b0c7cc 100644
+--- a/bondor/package.json
++++ b/bondor/package.json
+@@ -14,7 +14,8 @@
+     "typecheck": "npm run typecheck:node && npm run typecheck:web",
+     "start": "electron-vite preview",
+     "rebuild": "electron-rebuild -f -w serialport",
+-    "postinstall": "electron-rebuild -f -w serialport"
++    "postinstall": "electron-rebuild -f -w serialport",
++    "test": "node --test tests/*.test.cjs"
+   },
+   "dependencies": {
+     "node-mavlink": "^2.0.2",
+diff --git a/bondor/src/main/mavlink/connection.ts b/bondor/src/main/mavlink/connection.ts
+index 19b42e8..d13e736 100644
+--- a/bondor/src/main/mavlink/connection.ts
++++ b/bondor/src/main/mavlink/connection.ts
+@@ -62,6 +62,9 @@ export class MavlinkConnection {
+   private onMessage: MessageCb
+   private onStatus: StatusCb
+   private status: ConnectionStatus = { connected: false }
++  // A retired transport may still emit close/error/data after its successor opens.
++  // Bind every asynchronous callback to the connection that created it.
++  private session = 0
+ 
+   // A Writable that forwards serialised MAVLink frames to the active link.
+   private txStream = new Writable({
+@@ -81,22 +84,29 @@ export class MavlinkConnection {
+   }
+ 
+   private setStatus(s: ConnectionStatus): void {
+-    this.status = s
+-    this.onStatus(s)
++    this.status = { ...s, session: this.session }
++    this.onStatus(this.status)
+   }
+ 
+   connect(opts: ConnectOptions): void {
+     this.disconnect()
++    const session = this.session
+ 
+     // Fresh inbound pipeline per connection.
+     this.splitter = new MavLinkPacketSplitter({}, { magicNumbers: MAGIC_NUMBERS })
+     this.parser = new MavLinkPacketParser()
+     this.splitter.pipe(this.parser)
+-    this.parser.on('data', (packet: any) => this.handlePacket(packet))
++    const splitter = this.splitter
++    this.parser.on('data', (packet: any) => {
++      if (session === this.session) this.handlePacket(packet)
++    })
+ 
+     const cb = {
+-      onData: (buf: Buffer) => this.splitter?.write(buf),
++      onData: (buf: Buffer) => {
++        if (session === this.session) splitter.write(buf)
++      },
+       onStatus: (s: LinkStatus) => {
++        if (session !== this.session) return
+         this.setStatus({ ...s, kind: opts.kind })
+         if (s.connected) this.startHeartbeat()
+         else this.stopHeartbeat()
+@@ -120,17 +130,22 @@ export class MavlinkConnection {
+   }
+ 
+   disconnect(): void {
++    ++this.session
+     this.stopHeartbeat()
+-    if (this.link) {
+-      this.link.close()
+-      this.link = null
+-    }
++    const retired = this.link
++    this.link = null
++    retired?.close()
++    this.splitter?.destroy()
++    this.parser?.destroy()
+     this.splitter = null
+     this.parser = null
+-    if (this.status.connected) this.setStatus({ connected: false })
++    this.setStatus({ connected: false })
+   }
+ 
+   private handlePacket(packet: any): void {
++    // This console commands one fixed SROT vehicle. Router echoes and other MAVLink
++    // peers must never replace its armed state, parameters, or sensor evidence.
++    if (packet.header.sysid !== TARGET_SYSTEM_ID || packet.header.compid !== TARGET_COMPONENT_ID) return
+     const clazz = REGISTRY[packet.header.msgid]
+     if (!clazz) return
+     let data: any
+@@ -144,7 +159,17 @@ export class MavlinkConnection {
+       const v = data[f.name]
+       fields[f.name] = typeof v === 'bigint' ? Number(v) : v
+     }
+-    this.onMessage({ id: clazz.MSG_ID, name: clazz.MSG_NAME, fields, ts: Date.now() })
++    if (clazz.MSG_NAME === 'COMMAND_ACK') {
++      // MAVLink 2 extensions identify the command recipient. Zero is the legacy /
++      // broadcast form and cannot prove ownership; nonzero foreign targets are refused.
++      if (Number(fields.targetSystem) && Number(fields.targetSystem) !== GCS_SYSTEM_ID) return
++      if (Number(fields.targetComponent) && Number(fields.targetComponent) !== GCS_COMPONENT_ID) return
++    }
++    this.onMessage({
++      id: clazz.MSG_ID, name: clazz.MSG_NAME, fields, ts: Date.now(),
++      sourceSystem: packet.header.sysid, sourceComponent: packet.header.compid,
++      session: this.session
++    })
+   }
+ 
+   private startHeartbeat(): void {
+@@ -178,6 +203,7 @@ export class MavlinkConnection {
+   }
+ 
+   sendCommandLong(args: CommandLongArgs): void {
++    if (args.session !== undefined && args.session !== this.session) return
+     const p = args.params ?? []
+     const c = new common.CommandLong()
+     c.targetSystem = args.targetSystem ?? TARGET_SYSTEM_ID
+@@ -206,6 +232,7 @@ export class MavlinkConnection {
+   }
+ 
+   sendParamSet(a: ParamSetArgs): void {
++    if (a.session !== undefined && a.session !== this.session) return
+     const ps = new common.ParamSet()
+     ps.targetSystem = TARGET_SYSTEM_ID
+     ps.targetComponent = TARGET_COMPONENT_ID
+diff --git a/bondor/src/main/mavlink/link.ts b/bondor/src/main/mavlink/link.ts
+index 7770302..7d590ae 100644
+--- a/bondor/src/main/mavlink/link.ts
++++ b/bondor/src/main/mavlink/link.ts
+@@ -16,9 +16,8 @@ export interface LinkStatus {
+   // silence. Withholding `connected` until data arrives would mean a Bondor pointed
+   // at an explicit host stays mute and times the vehicle out.
+   waiting?: string
+-  // We bound a port that ANOTHER PROCESS was already using. Distinct from `waiting`
+-  // because incoming data does not clear it -- the newcomer wins the stream, so data
+-  // arriving means we are taking someone else's, not that the problem resolved.
++  // Another process already owns the requested UDP port. Binding is refused so
++  // Bondor cannot take the companion's telemetry or command acknowledgements.
+   conflict?: string
+ }
+ 
+diff --git a/bondor/src/main/mavlink/serialLink.ts b/bondor/src/main/mavlink/serialLink.ts
+index 08ca926..24f453b 100644
+--- a/bondor/src/main/mavlink/serialLink.ts
++++ b/bondor/src/main/mavlink/serialLink.ts
+@@ -17,6 +17,7 @@ export async function listSerialPorts(): Promise<SerialPortInfo[]> {
+ 
+ export class SerialLink implements MavlinkLink {
+   private port: SerialPort
++  private closed = false
+ 
+   constructor(opts: ConnectOptions, cb: LinkCallbacks) {
+     const path = opts.path ?? ''
+@@ -25,15 +26,21 @@ export class SerialLink implements MavlinkLink {
+     this.port = new SerialPort(
+       { path, baudRate, autoOpen: false, hupcl: false },
+       (err) => {
+-        if (err) cb.onStatus({ connected: false, error: err.message })
++        if (err && !this.closed) cb.onStatus({ connected: false, error: err.message })
+       }
+     )
+ 
+-    this.port.on('data', (buf: Buffer) => cb.onData(buf))
+-    this.port.on('error', (err) => cb.onStatus({ connected: false, error: err.message }))
+-    this.port.on('close', () => cb.onStatus({ connected: false }))
++    this.port.on('data', (buf: Buffer) => { if (!this.closed) cb.onData(buf) })
++    this.port.on('error', (err) => { if (!this.closed) cb.onStatus({ connected: false, error: err.message }) })
++    this.port.on('close', () => { if (!this.closed) cb.onStatus({ connected: false }) })
+ 
+     this.port.open((err) => {
++      // close() can race an asynchronous open. Retire the descriptor as soon as it
++      // exists, before asserting DTR or announcing a connection the user cancelled.
++      if (this.closed) {
++        if (!err && this.port.isOpen) this.port.close()
++        return
++      }
+       if (err) {
+         cb.onStatus({ connected: false, error: err.message })
+         return
+@@ -51,10 +58,11 @@ export class SerialLink implements MavlinkLink {
+   }
+ 
+   write(buf: Buffer): void {
+-    if (this.port.writable) this.port.write(buf)
++    if (!this.closed && this.port.writable) this.port.write(buf)
+   }
+ 
+   close(): void {
++    this.closed = true
+     try {
+       if (this.port.isOpen) this.port.close()
+     } catch {
+diff --git a/bondor/src/main/mavlink/udpLink.ts b/bondor/src/main/mavlink/udpLink.ts
+index 832b521..9fa5b1b 100644
+--- a/bondor/src/main/mavlink/udpLink.ts
++++ b/bondor/src/main/mavlink/udpLink.ts
+@@ -27,17 +27,14 @@ const FIRST_DATA_TIMEOUT_MS = 4000
+  * MUST be called BEFORE we bind our own socket, or it just finds us.
+  *
+  * MEASURED on the bench, and the numbers are why this exists. Two processes CAN
+- * both bind 14550 when both set SO_REUSEADDR -- which Bondor does (below) and
++ * both bind 14550 when both set SO_REUSEADDR -- which older Bondor builds did and
+  * pymavlink does too, so duburi_ws does. Both binds succeed, and **the newcomer
+  * takes the stream**: with duburi_ws already running, a second binder received 544
+  * datagrams in 6 s while the incumbent was left with a trickle.
+  *
+- * So the danger is the opposite of the intuitive one. Bondor does NOT go blind when
+- * it opens on top of a running mission -- it works perfectly, and silently starves
+- * the companion of telemetry and command ACKs mid-run, with nothing in either UI to
+- * say why. That is why the conflict is reported as a persistent warning that
+- * incoming data does not clear: arriving data is not evidence the problem is gone,
+- * it is evidence we took someone else's.
++ * Sharing that port can make the GCS look healthy while starving the companion.
++ * A warning after binding is too late. Refuse a detected conflict and use an
++ * exclusive bind, so a process arriving between probe and bind is also protected.
+  */
+ export function udpPortInUse(port: number): Promise<boolean> {
+   return new Promise((resolve) => {
+@@ -96,10 +93,10 @@ export class UdpLink implements MavlinkLink {
+       if (this.closed) return
+       if (inUse) {
+         this.conflict =
+-          `port ${this.localPort} was ALREADY IN USE when Bondor connected. Both binds ` +
+-          'succeed under SO_REUSEADDR and the newcomer takes most of the stream — so ' +
+-          'Bondor is very likely STARVING the other process (duburi_ws? QGroundControl?) ' +
+-          'of telemetry and command ACKs right now. Close one of them.'
++          `UDP port ${this.localPort} is already in use. Bondor did not bind it. ` +
++          'Choose a separate local port and configure the MAVLink router to send to it.'
++        this.cb.onStatus({ connected: false, error: this.conflict, conflict: this.conflict })
++        return
+       }
+       this.open()
+     })
+@@ -117,10 +114,13 @@ export class UdpLink implements MavlinkLink {
+   }
+ 
+   private open(): void {
+-    const sock = dgram.createSocket({ type: 'udp4', reuseAddr: true })
++    // The probe explains a conflict; the exclusive bind closes its check/bind race.
++    // Sharing the companion's port can steal its telemetry while Bondor looks healthy.
++    const sock = dgram.createSocket({ type: 'udp4', reuseAddr: false })
+     this.socket = sock
+ 
+     sock.on('message', (buf, rinfo) => {
++      if (this.closed || this.socket !== sock) return
+       if (!this.fixedRemote) this.remote = { host: rinfo.address, port: rinfo.port }
+       this.lastDataMs = Date.now()
+       this.reopenDelay = RECONNECT_MIN_MS   // a working link resets the backoff
+@@ -139,17 +139,19 @@ export class UdpLink implements MavlinkLink {
+       this.cb.onData(buf)
+     })
+     sock.on('error', (err) => {
++      if (this.closed || this.socket !== sock) return
+       this.cb.onStatus({ connected: false, error: err.message })
+       this.scheduleReopen(err.message)
+     })
+     sock.on('listening', () => {
++      if (this.closed || this.socket !== sock) return
+       // Report connected (the 1 Hz GCS heartbeat depends on it -- see LinkStatus) but
+       // say plainly that nothing has arrived yet.
+       this.status({ waiting: 'listening — no data from the vehicle yet' })
+     })
+ 
+     this.firstDataTimer = setTimeout(() => {
+-      if (this.sawData || this.closed) return
++      if (this.sawData || this.closed || this.socket !== sock || this.reopenTimer) return
+       // Nothing arrived. Note this is NOT the collision case -- a colliding Bondor
+       // receives fine. This is a dead bridge, a wrong port, or an unpowered vehicle.
+       this.status({
+@@ -161,7 +163,7 @@ export class UdpLink implements MavlinkLink {
+ 
+     if (!this.stallTimer) {
+       this.stallTimer = setInterval(() => {
+-        if (this.closed || !this.sawData || this.stalled) return
++        if (this.closed || this.reopenTimer || !this.socket || !this.sawData || this.stalled) return
+         const age = Date.now() - this.lastDataMs
+         if (age >= STALL_MS) {
+           this.stalled = true
+@@ -176,7 +178,7 @@ export class UdpLink implements MavlinkLink {
+       sock.bind(this.localPort)
+     } catch (e: any) {
+       // Synchronous bind throws are rare; async ones arrive on 'error' above.
+-      this.cb.onStatus({ connected: false, error: String(e?.message ?? e) })
++      this.scheduleReopen(String(e?.message ?? e))
+     }
+   }
+ 
+@@ -186,6 +188,10 @@ export class UdpLink implements MavlinkLink {
+ 
+   private scheduleReopen(why: string): void {
+     if (this.closed || this.reopenTimer) return
++    if (this.firstDataTimer) {
++      clearTimeout(this.firstDataTimer)
++      this.firstDataTimer = null
++    }
+     const delay = this.reopenDelay
+     this.reopenDelay = Math.min(this.reopenDelay * 2, RECONNECT_MAX_MS)
+     this.cb.onStatus({
+diff --git a/bondor/src/renderer/src/components/ConnectionBar.tsx b/bondor/src/renderer/src/components/ConnectionBar.tsx
+index 7f4d366..7582fac 100644
+--- a/bondor/src/renderer/src/components/ConnectionBar.tsx
++++ b/bondor/src/renderer/src/components/ConnectionBar.tsx
+@@ -148,10 +148,7 @@ export default function ConnectionBar({ title }: { title: string }): JSX.Element
+           </Typography>
+         )}
+ 
+-        {/* We took a port someone else was already using. Rendered as an ERROR chip
+-            rather than a caption because the victim is the OTHER process: Bondor is
+-            receiving fine while a running mission is being starved of telemetry and
+-            command ACKs. Nothing else in either UI would say so. */}
++        {/* A conflicting port is refused, so the running companion keeps its stream. */}
+         {status.conflict && (
+           <Chip
+             size="small"
+diff --git a/bondor/src/renderer/src/store/telemetry.ts b/bondor/src/renderer/src/store/telemetry.ts
+index 3ac6c36..e965691 100644
+--- a/bondor/src/renderer/src/store/telemetry.ts
++++ b/bondor/src/renderer/src/store/telemetry.ts
+@@ -15,6 +15,10 @@ import {
+   MAV_CMD,
+   MavResult,
+   MoveType,
++  TARGET_SYSTEM_ID,
++  TARGET_COMPONENT_ID,
++  GCS_SYSTEM_ID,
++  GCS_COMPONENT_ID,
+   type ConnectionStatus,
+   type ConnectOptions,
+   type MavMessage
+@@ -23,6 +27,7 @@ import {
+ const MAV_MODE_FLAG_SAFETY_ARMED = 0x80
+ 
+ export interface StatusLine {
++  seq: number
+   ts: number
+   severity: number
+   text: string
+@@ -32,9 +37,12 @@ export interface ParamWriteResult {
+   written: string[]
+   /** Never acknowledged after every retry — the caller MUST surface these. */
+   failed: string[]
++  /** The connection changed; confirmed rows describe the retired session only. */
++  cancelled?: boolean
+ }
+ 
+ export interface AckLine {
++  seq: number
+   ts: number
+   command: number
+   result: number
+@@ -55,7 +63,7 @@ export interface AckLine {
+  * write as confirmed is the failure mode this whole path exists to avoid.
+  */
+ export type SaveOutcome = {
+-  state: 'saved' | 'failed' | 'rejected' | 'assumed' | 'no-reply'
++  state: 'saved' | 'failed' | 'rejected' | 'assumed' | 'no-reply' | 'cancelled'
+   detail?: string
+ }
+ 
+@@ -88,6 +96,9 @@ let recT0 = 0
+ let recLastMode = -1
+ let recLastArmed: boolean | null = null
+ let recStatusSeen = 0
++let statusSequence = 0
++let ackSequence = 0
++let connectionEpoch = 0
+ 
+ const recElapsed = (): number => (Date.now() - recT0) / 1000
+ 
+@@ -238,7 +249,14 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+   paramCount: 0,
+ 
+   ingest: (m) => {
++    const state = get()
++    if (!state.status.connected || m.session !== state.status.session) return
++    if (m.sourceSystem !== TARGET_SYSTEM_ID || m.sourceComponent !== TARGET_COMPONENT_ID) return
+     const f = m.fields as Record<string, any>
++    if (m.name === 'COMMAND_ACK') {
++      if (Number(f.targetSystem) && Number(f.targetSystem) !== GCS_SYSTEM_ID) return
++      if (Number(f.targetComponent) && Number(f.targetComponent) !== GCS_COMPONENT_ID) return
++    }
+     switch (m.name) {
+       case 'HEARTBEAT': {
+         set({
+@@ -306,14 +324,14 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+       }
+       case 'STATUSTEXT': {
+         const text = String(f.text).replace(/\0/g, '').trim()
+-        set({ statusText: [...get().statusText.slice(-199), { ts: m.ts, severity: Number(f.severity), text }] })
++        set({ statusText: [...get().statusText.slice(-199), { seq: ++statusSequence, ts: m.ts, severity: Number(f.severity), text }] })
+         break
+       }
+       case 'COMMAND_ACK': {
+         set({
+           acks: [
+             ...get().acks.slice(-49),
+-            { ts: m.ts, command: Number(f.command), result: Number(f.result), progress: Number(f.progress ?? 0) }
++            { seq: ++ackSequence, ts: m.ts, command: Number(f.command), result: Number(f.result), progress: Number(f.progress ?? 0) }
+           ]
+         })
+         break
+@@ -358,13 +376,28 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+   },
+ 
+   setStatus: (s) => {
+-    if (!s.connected) {
+-      autoParamsRequested = false // re-arm auto-load for the next connect
+-      // Re-arm the version probe AND clear the cached rev. A stale "rev 2" carried
+-      // across a reconnect would be a lie the moment a different board is plugged in,
+-      // and this readout exists precisely to be trusted before a dive.
++    const previous = get().status
++    if (!s.connected || s.session !== previous.session) {
++      ++connectionEpoch
++      autoParamsRequested = false
+       autoVersionRequested = false
+-      set({ fwBehaviourRev: -1 })
++      if (paramFlushTimer) clearTimeout(paramFlushTimer)
++      paramFlushTimer = null
++      pendingParams = {}
++      pendingParamCount = 0
++      seenParamIdx.clear()
++      lastParamTs = 0
++      for (const name of Object.keys(paramAckLatest)) delete paramAckLatest[name]
++      inspector.rates = {}
++      inspector.hz = {}
++      inspector.fields = {}
++      set({
++        fwBehaviourRev: -1, lastHeartbeatTs: 0, armed: false,
++        mode: FlightMode.MANUAL, roll: 0, pitch: 0, yaw: 0,
++        rollspeed: 0, pitchspeed: 0, yawspeed: 0, depth: 0,
++        battVolt: 0, battVolt2: 0, battCurr: 0, rpm: new Array(8).fill(0),
++        named: {}, paramValues: {}, paramCount: 0, statusText: [], acks: []
++      })
+     }
+     set({ status: s })
+   },
+@@ -386,7 +419,7 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+     recT0 = Date.now()
+     recLastMode = -1
+     recLastArmed = null
+-    recStatusSeen = get().statusText.length   // only log lines from here on
++    recStatusSeen = statusSequence   // only log lines from here on
+     set({ recording: true, recCount: 0 })
+     recTimer = setInterval(() => {
+       const s = get()
+@@ -403,10 +436,10 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+         if (recLastArmed !== null) recEvents.push({ t: recElapsed(), kind: 'arm', detail: s.armed ? 'ARMED' : 'DISARMED' })
+         recLastArmed = s.armed
+       }
+-      for (let i = recStatusSeen; i < s.statusText.length; i++) {
+-        recEvents.push({ t: recElapsed(), kind: 'status', detail: s.statusText[i].text })
++      for (const line of s.statusText) {
++        if (line.seq > recStatusSeen) recEvents.push({ t: recElapsed(), kind: 'status', detail: line.text })
+       }
+-      recStatusSeen = s.statusText.length
++      recStatusSeen = statusSequence
+ 
+       set({ recCount: recRows.length })
+     }, 1000 / REC_HZ)
+@@ -481,18 +514,23 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+   // "SAVE FAILED - params NOT written"). We wait for the ACK to prove the request landed,
+   // then for the STATUSTEXT to learn the result.
+   saveParams: async () => {
+-    const ackFrom = get().acks.length
+-    const textFrom = get().statusText.length
+-    void window.bondor.sendCommandLong({ command: MAV_CMD.PREFLIGHT_STORAGE, params: [1] })
++    const epoch = connectionEpoch
++    if (!get().status.connected) return { state: 'cancelled', detail: 'connection is closed' }
++    const ackFrom = ackSequence
++    const textFrom = statusSequence
++    void window.bondor.sendCommandLong({ command: MAV_CMD.PREFLIGHT_STORAGE, params: [1], session: get().status.session })
+ 
+     const deadline = Date.now() + SAVE_TIMEOUT_MS
+     let accepted = false
+     while (Date.now() < deadline) {
+       await new Promise((r) => setTimeout(r, 60))
+ 
++      if (epoch !== connectionEpoch || !get().status.connected) {
++        return { state: 'cancelled', detail: 'connection changed before save was confirmed' }
++      }
+       if (!accepted) {
+         const ack = get()
+-          .acks.slice(ackFrom)
++          .acks.filter((a) => a.seq > ackFrom)
+           .find((a) => a.command === MAV_CMD.PREFLIGHT_STORAGE)
+         if (ack) {
+           if (ack.result !== MavResult.ACCEPTED) {
+@@ -502,7 +540,7 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+         }
+       }
+ 
+-      for (const line of get().statusText.slice(textFrom)) {
++      for (const line of get().statusText.filter((line) => line.seq > textFrom)) {
+         if (/SAVE FAILED/i.test(line.text)) return { state: 'failed', detail: line.text }
+         if (/params saved to flash/i.test(line.text)) return { state: 'saved' }
+       }
+@@ -524,6 +562,9 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+   // outcome here, so every write is confirmed against the vehicle's PARAM_VALUE echo
+   // and anything unconfirmed is resent.
+   writeParams: async (entries, onProgress) => {
++    const epoch = connectionEpoch
++    const session = get().status.session
++    const stillCurrent = (): boolean => epoch === connectionEpoch && get().status.connected
+     const kind = get().status.kind
+     // The LoRa bridge appears as `kind === 'serial'` — it IS a USB serial port — so link
+     // kind alone cannot tell a direct board from a radio hop, and the old code paced the
+@@ -564,20 +605,26 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+ 
+     const target = new Map(entries.map((e) => [e.name, e.value]))
+     const written = new Set<string>()
++    const cancelled = (): ParamWriteResult => ({
++      written: [...written], failed: [...target.keys()].filter((n) => !written.has(n)), cancelled: true
++    })
++    if (!stillCurrent()) return cancelled()
+     let settleMs = linkProfile().settle
+ 
+     for (let pass = 0; pass < MAX_PASSES && written.size < target.size; pass++) {
+       const todo = [...target.entries()].filter(([n]) => !written.has(n))
+ 
+       for (let i = 0; i < todo.length; ) {
++        if (!stillCurrent()) return cancelled()
+         const p = linkProfile()
+         settleMs = p.settle
+         for (const [name, value] of todo.slice(i, i + p.perBatch)) {
+           delete paramAckLatest[name] // only accept an echo that arrives AFTER this send
+-          void window.bondor.sendParamSet({ id: name, value })
++          void window.bondor.sendParamSet({ id: name, value, session })
+         }
+         i += p.perBatch
+         await sleep(p.gap)
++        if (!stillCurrent()) return cancelled()
+         // Harvest echoes that have already come back so progress tracks reality.
+         for (const [name, value] of todo) {
+           const ack = paramAckLatest[name]
+@@ -588,6 +635,7 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+ 
+       // Let the last batch's echoes land before deciding what to retry.
+       await sleep(settleMs)
++      if (!stillCurrent()) return cancelled()
+       for (const [name, value] of todo) {
+         const ack = paramAckLatest[name]
+         if (ack !== undefined && nearlyEqualNum(ack, value)) written.add(name)
+@@ -599,6 +647,7 @@ export const useTelemetry = create<TelemetryState>((set, get) => ({
+     // waiting for a full re-download.
+     const confirmed: Record<string, number> = {}
+     for (const n of written) confirmed[n] = target.get(n) as number
++    if (!stillCurrent()) return cancelled()
+     set({ paramValues: { ...get().paramValues, ...confirmed } })
+ 
+     return {
+@@ -629,7 +678,17 @@ export function wireTelemetry(): void {
+   if (wired) return
+   wired = true
+   window.bondor.onMessage((m) => useTelemetry.getState().ingest(m))
+-  window.bondor.onStatus((s) => useTelemetry.getState().setStatus(s))
++  let statusEvents = 0
++  window.bondor.onStatus((s) => {
++    ++statusEvents
++    useTelemetry.getState().setStatus(s)
++  })
++  // Reload starts a fresh renderer, but the main-process link may already be open.
++  // An event arriving while this snapshot is in flight always takes precedence.
++  const beforeSnapshot = statusEvents
++  void window.bondor.getStatus().then((s) => {
++    if (statusEvents === beforeSnapshot) useTelemetry.getState().setStatus(s)
++  }).catch(() => { /* no snapshot: keep the disconnected initial state */ })
+ 
+   // Param download gap-filler: if the list request left gaps (dropped frames over a
+   // lossy LoRa link) and the stream has stalled, re-request the missing indices. Self-
+diff --git a/bondor/src/renderer/src/views/DiveView.tsx b/bondor/src/renderer/src/views/DiveView.tsx
+index 6681617..4adff4c 100644
+--- a/bondor/src/renderer/src/views/DiveView.tsx
++++ b/bondor/src/renderer/src/views/DiveView.tsx
+@@ -230,7 +230,7 @@ export default function DiveView(): JSX.Element {
+                     disabled={!connected}
+                     onClick={() => setParam('FS_GCS_COMPID', FS_GCS_WILDCARD)}
+                   >
+-                    Enable bench mode (FS_GCS_COMPID = 0)
++                    Enable bench mode (saved FS_GCS_COMPID = 0)
+                   </Button>
+                 </Box>
+               </Alert>
+@@ -241,18 +241,19 @@ export default function DiveView(): JSX.Element {
+                 arming requires the companion failsafe to be satisfiable by us.
+                 Wildcarding the compid does exactly that and nothing more: the failsafe
+                 still runs, it just accepts any component on the configured sysid.
+-                NOT SAVED, deliberately -- a PARAM_SET is runtime-only, so a power cycle
+-                restores the flight value on its own. That makes the safe state the
+-                default and forgetting harmless. */}
++                The board's params::set() writes this PARAM_SET to NVS immediately.
++                Reboot is not a restore. Keep the persisted scope visible and require an
++                explicit restoration of the companion identity before autonomous use. */}
+             {benchMode && (
+               <Alert severity="info" sx={{ mb: 1.5 }}>
+                 <b>Bench mode active</b> — FS_GCS_COMPID is wildcarded, so Bondor&apos;s own
+                 heartbeat satisfies the companion failsafe. Arming, motor test and motor
+                 direction all work with Bondor alone. <b>Not for an autonomous run:</b> a
+                 dead companion can no longer be told apart from a live GCS, so the vehicle
+-                would station-keep instead of surfacing. This is runtime-only and reverts on
+-                the next board reboot — <b>but do NOT press Save on the Parameters tab while
+-                it is active</b>, or it becomes permanent.
++                can continue satisfying this failsafe. <b>This setting is saved immediately
++                and survives a board reboot.</b> Restore the flight identity below before an
++                autonomous run, then read back FS_GCS_COMPID = {COMPANION_COMPONENT_ID}. Skipping
++                Save does not make this temporary.
+                 <Box sx={{ mt: 1 }}>
+                   <Button
+                     size="small"
+diff --git a/bondor/src/renderer/src/views/ParamsView.tsx b/bondor/src/renderer/src/views/ParamsView.tsx
+index dc9aff9..233a3da 100644
+--- a/bondor/src/renderer/src/views/ParamsView.tsx
++++ b/bondor/src/renderer/src/views/ParamsView.tsx
+@@ -35,6 +35,7 @@ import {
+ } from '../utils/paramFile'
+ 
+ interface PendingImport {
++  session: number | undefined
+   fileName: string
+   diff: ParamDiff
+   badLines: string[]
+@@ -55,7 +56,7 @@ export default function ParamsView(): JSX.Element {
+   const [pending, setPending] = useState<PendingImport | null>(null)
+   const [applying, setApplying] = useState(false)
+   const [applyDone, setApplyDone] = useState(0)
+-  const [result, setResult] = useState<{ ok: number; failed: string[] } | null>(null)
++  const [result, setResult] = useState<{ ok: number; failed: string[]; cancelled?: boolean } | null>(null)
+   const [saving, setSaving] = useState(false)
+   const [saveOutcome, setSaveOutcome] = useState<SaveOutcome | null>(null)
+ 
+@@ -82,11 +83,17 @@ export default function ParamsView(): JSX.Element {
+   }
+ 
+   const doPickImport = async (): Promise<void> => {
++    const session = useTelemetry.getState().status.session
+     const picked = await pickTextFile('.params,.txt')
+     if (!picked) return
++    if (session !== useTelemetry.getState().status.session || !useTelemetry.getState().status.connected) {
++      setResult({ ok: 0, failed: [], cancelled: true })
++      return
++    }
+     const parsed = parseParams(picked.text)
+     setResult(null)
+     setPending({
++      session,
+       fileName: picked.name,
+       diff: diffParams(parsed.values, paramValues),
+       badLines: parsed.badLines,
+@@ -97,6 +104,11 @@ export default function ParamsView(): JSX.Element {
+ 
+   const doApply = async (): Promise<void> => {
+     if (!pending) return
++    if (pending.session !== useTelemetry.getState().status.session || !useTelemetry.getState().status.connected) {
++      setPending(null)
++      setResult({ ok: 0, failed: [], cancelled: true })
++      return
++    }
+     setApplying(true)
+     setApplyDone(0)
+     const res = await writeParams(
+@@ -105,7 +117,8 @@ export default function ParamsView(): JSX.Element {
+     )
+     setApplying(false)
+     setPending(null)
+-    setResult({ ok: res.written.length, failed: res.failed })
++    setResult({ ok: res.written.length, failed: res.failed, cancelled: res.cancelled })
++    if (res.cancelled) return
+     // params::set() persists each write immediately, so this is belt-and-braces — but
+     // it also covers the deferred calibration flush for any CAL_* rows. Surface its
+     // outcome too: an import that wrote every row but failed to flush is still a loss.
+@@ -180,6 +193,7 @@ export default function ParamsView(): JSX.Element {
+             `The vehicle refused the save request (${saveOutcome.detail ?? 'no detail'}).`}
+           {saveOutcome.state === 'assumed' &&
+             'Save request accepted, but this firmware does not confirm writes. Reload the parameters to verify they stuck.'}
++          {saveOutcome.state === 'cancelled' && `Save unconfirmed: ${saveOutcome.detail}.`}
+           {saveOutcome.state === 'no-reply' &&
+             'No acknowledgement from the vehicle — the save may not have happened. Check the link and try again.'}
+         </Alert>
+@@ -187,11 +201,13 @@ export default function ParamsView(): JSX.Element {
+ 
+       {result && (
+         <Alert
+-          severity={result.failed.length ? 'warning' : 'success'}
++          severity={result.cancelled || result.failed.length ? 'warning' : 'success'}
+           onClose={() => setResult(null)}
+           sx={{ mb: 2 }}
+         >
+-          {result.failed.length
++          {result.cancelled
++            ? `Import cancelled because the connection changed. ${result.ok} rows were confirmed on the previous connection; the current board was not saved.`
++            : result.failed.length
+             ? `Wrote ${result.ok}. NOT confirmed: ${result.failed.join(', ')} — re-import or set these by hand.`
+             : `Imported ${result.ok} parameter${result.ok === 1 ? '' : 's'}, all confirmed by the vehicle.`}
+         </Alert>
+diff --git a/bondor/src/shared/protocol.ts b/bondor/src/shared/protocol.ts
+index 8f8f1d9..bdb87ab 100644
+--- a/bondor/src/shared/protocol.ts
++++ b/bondor/src/shared/protocol.ts
+@@ -154,10 +154,14 @@ export interface MavMessage {
+   name: string
+   fields: Record<string, number | string | number[]>
+   ts: number // epoch ms when received
++  sourceSystem: number
++  sourceComponent: number
++  session: number // main-process connection generation, not a hardware identity
+ }
+ 
+ export interface CommandLongArgs {
+   command: number
++  session?: number // reject a delayed IPC command after its connection has retired
+   params?: number[] // param1..param7 (missing → 0)
+   targetSystem?: number
+   targetComponent?: number
+@@ -174,12 +178,14 @@ export interface ManualControlArgs {
+ export interface ParamSetArgs {
+   id: string
+   value: number
++  session?: number // bind asynchronous imports to the connection reviewed by the operator
+   // MAV_PARAM_TYPE (9 = REAL32); firmware treats all as float
+   type?: number
+ }
+ 
+ export interface ConnectionStatus {
+   connected: boolean
++  session?: number // changes whenever an explicit connect/disconnect retires a link
+   kind?: ConnectOptions['kind']
+   detail?: string
+   error?: string
+diff --git a/bondor/tests/connection.test.cjs b/bondor/tests/connection.test.cjs
+new file mode 100644
+index 0000000..7c9fe9e
+--- /dev/null
++++ b/bondor/tests/connection.test.cjs
+@@ -0,0 +1,102 @@
++const assert = require('node:assert/strict')
++const { test } = require('node:test')
++const { Writable } = require('node:stream')
++const { root, fresh } = require('./register.cjs')
++const { send, MavLinkProtocolV2 } = require('node-mavlink')
++const { minimal, common, ardupilotmega } = require('mavlink-mappings')
++const { MavlinkConnection } = fresh('main/mavlink/connection.ts')
++const udp = require(root + '/main/mavlink/udpLink.ts')
++
++async function bytes(message, sysid = 1, compid = 1) {
++  const chunks = []
++  const stream = new Writable({ write: (chunk, _enc, done) => { chunks.push(Buffer.from(chunk)); done() } })
++  await send(stream, message, new MavLinkProtocolV2(sysid, compid))
++  return Buffer.concat(chunks)
++}
++function fixture(t) {
++  const links = [], messages = [], statuses = []
++  const Original = udp.UdpLink
++  udp.UdpLink = class {
++    constructor(opts, callbacks) { this.cb = callbacks; this.writes = []; links.push(this) }
++    write(buf) { this.writes.push(Buffer.from(buf)) }
++    close() { this.closed = true }
++  }
++  const connection = new MavlinkConnection(m => messages.push(m), s => statuses.push(s))
++  t.after(() => { connection.disconnect(); udp.UdpLink = Original })
++  connection.connect({ kind: 'udp' })
++  links[0].cb.onStatus({ connected: true })
++  return { connection, links, messages, statuses }
++}
++
++test('retired link data and close/error cannot change its successor or stop its heartbeat', async t => {
++  const { connection, links, messages } = fixture(t)
++  connection.connect({ kind: 'udp' })
++  links[1].cb.onStatus({ connected: true })
++  const heartbeat = connection.hbTimer
++  links[0].cb.onStatus({ connected: false, error: 'late retired close' })
++  assert.equal(connection.getStatus().connected, true)
++  assert.equal(connection.hbTimer, heartbeat)
++  const hb = new minimal.Heartbeat(); hb.baseMode = 128; hb.customMode = 23
++  links[0].cb.onData(await bytes(hb))
++  await new Promise(resolve => setImmediate(resolve))
++  assert.equal(messages.length, 0)
++})
++
++test('mixed router sources cannot overwrite the vehicle heartbeat', async t => {
++  const { links, messages } = fixture(t)
++  const vehicle = new minimal.Heartbeat(); vehicle.baseMode = 128; vehicle.customMode = 23
++  const companion = new minimal.Heartbeat(); companion.baseMode = 0; companion.customMode = 0
++  links[0].cb.onData(await bytes(vehicle))
++  links[0].cb.onData(await bytes(companion, 255, 191))
++  links[0].cb.onData(await bytes(companion, 2, 1))
++  links[0].cb.onData(await bytes(companion, 1, 42))
++  await new Promise(resolve => setImmediate(resolve))
++  assert.equal(messages.length, 1)
++  assert.equal(messages[0].fields.baseMode, 128)
++  assert.equal(messages[0].fields.customMode, 23)
++  assert.equal(messages[0].sourceSystem, 1)
++  assert.equal(messages[0].sourceComponent, 1)
++})
++
++test('vehicle ACKs addressed to the companion are not Bondor command feedback', async t => {
++  const { links, messages } = fixture(t)
++  for (const [sysid, compid] of [[255,191], [253,190], [255,190], [0,0]]) {
++    const ack = new common.CommandAck()
++    ack.command = 31000; ack.result = 0; ack.progress = 100
++    ack.targetSystem = sysid; ack.targetComponent = compid
++    links[0].cb.onData(await bytes(ack))
++  }
++  await new Promise(resolve => setImmediate(resolve))
++  assert.equal(messages.length, 2)
++  assert.deepEqual(messages.map(m => m.fields.targetComponent), [190, 0])
++})
++
++test('ESC_STATUS remains decodable with the registry-derived CRC table', async t => {
++  const { links, messages } = fixture(t)
++  const EscStatus = Object.values({ ...common.REGISTRY, ...ardupilotmega.REGISTRY }).find(c => c.MSG_ID === 291)
++  assert.ok(EscStatus)
++  const rpm = new EscStatus()
++  rpm.index = 4; rpm.timeUsec = 123456n; rpm.rpm = [12, -34, 56, 78]
++  rpm.voltage = [0,0,0,0]; rpm.current = [0,0,0,0]
++  links[0].cb.onData(await bytes(rpm))
++  await new Promise(resolve => setImmediate(resolve))
++  assert.equal(messages.length, 1)
++  assert.equal(messages[0].name, 'ESC_STATUS')
++  assert.deepEqual(messages[0].fields.rpm, [12,-34,56,78])
++})
++
++module.exports = { bytes }
++
++test('a delayed import/save IPC request cannot write to a successor connection', t => {
++  const {connection,links}=fixture(t)
++  const session=connection.getStatus().session ?? 1
++  connection.connect({kind:'udp'})
++  links[1].cb.onStatus({connected:true})
++  const before=links[1].writes.length
++  connection.sendParamSet({id:'FS_GCS_COMPID',value:0,session})
++  connection.sendCommandLong({command:245,params:[1],session})
++  assert.equal(links[1].writes.length,before)
++  const current=connection.getStatus().session
++  connection.sendParamSet({id:'GAIN',value:0.5,session:current})
++  assert.equal(links[1].writes.length,before+1)
++})
+diff --git a/bondor/tests/probe_bench_persistence.py b/bondor/tests/probe_bench_persistence.py
+new file mode 100644
+index 0000000..c81476e
+--- /dev/null
++++ b/bondor/tests/probe_bench_persistence.py
+@@ -0,0 +1,67 @@
++#!/usr/bin/env python3
++"""Execute the exact Hengla params::set body with an in-memory Preferences adapter.
++
++This is source-level persistence evidence, not a flash/NVS hardware measurement.
++Usage: python tests/probe_bench_persistence.py /path/to/srot-control-board
++"""
++import hashlib
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++
++root=Path(sys.argv[1]).resolve()
++source=(root/'src/comms/params.cpp').read_text()
++marker='bool set(const char* name, float value, bool* persisted) {'
++a=source.index(marker)
++brace=source.index('{',a)
++depth=1
++b=brace+1
++while depth:
++    if source[b]=='{': depth+=1
++    elif source[b]=='}': depth-=1
++    b+=1
++body=source[a:b]
++# The CAL branch is linked but not exercised; FS_GCS_COMPID is an ordinary float row.
++scaffold=r'''
++#include <cassert>
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#include <map>
++#include <string>
++static float live=191.0f;
++static const int CALP_NONE=0;
++static const char* NVS_NS_PARAMS="params";
++struct Row { int cal_id; float* ptr; const char* nvskey; };
++static Row s_table[]={{CALP_NONE,&live,"FS_GCS_COMPID"}};
++static int indexOf(const char* name) {return std::strcmp(name,"FS_GCS_COMPID")==0?0:-1;}
++static bool calSet(int,float) {return false;}
++struct Preferences {
++ std::map<std::string,float> flash{{"FS_GCS_COMPID",191.0f}};
++ int writes=0;
++ void begin(const char*,bool) {}
++ void end() {}
++ float getFloat(const char* key,float def) {auto it=flash.find(key);return it==flash.end()?def:it->second;}
++ unsigned putFloat(const char* key,float value) {flash[key]=value;++writes;return sizeof(float);}
++} s_prefs;
++'''
++main=r'''
++int main(){
++ bool persisted=false;
++ assert(set("FS_GCS_COMPID",0.0f,&persisted));
++ assert(persisted && live==0.0f && s_prefs.writes==1);
++ // Model init's ordinary getFloat reload. No saveAll/PREFLIGHT_STORAGE was called.
++ live=191.0f;
++ live=s_prefs.getFloat("FS_GCS_COMPID",191.0f);
++ assert(live==0.0f);
++ std::printf("PASS: one PARAM_SET setter persisted wildcard; simulated reload = %.0f; saveAll calls = 0; writes = %d\n",live,s_prefs.writes);
++}
++'''
++print('params.cpp sha256',hashlib.sha256(source.encode()).hexdigest())
++print('extracted set() sha256',hashlib.sha256(body.encode()).hexdigest())
++with tempfile.TemporaryDirectory(prefix='bondor-persistence-') as d:
++    cpp=Path(d)/'probe.cpp';binary=Path(d)/'probe'
++    cpp.write_text(scaffold+body+main)
++    subprocess.run(['g++','-std=c++17','-Wall','-Wextra','-Werror',str(cpp),'-o',str(binary)],check=True)
++    subprocess.run([str(binary)],check=True)
+diff --git a/bondor/tests/register.cjs b/bondor/tests/register.cjs
+new file mode 100644
+index 0000000..d03abc1
+--- /dev/null
++++ b/bondor/tests/register.cjs
+@@ -0,0 +1,21 @@
++// Compile the repository's actual TypeScript modules for Node's built-in test runner.
++const fs = require('node:fs')
++const path = require('node:path')
++const ts = require('typescript')
++require.extensions['.ts'] = (module, filename) => {
++  const source = fs.readFileSync(filename, 'utf8')
++  const { outputText } = ts.transpileModule(source, {
++    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
++    fileName: filename
++  })
++  module._compile(outputText, filename)
++}
++exports.root = path.resolve(process.env.BONDOR_SOURCE_DIR || path.join(__dirname, '../src'))
++exports.fresh = (relative) => {
++  const name = path.join(exports.root, relative)
++  delete require.cache[require.resolve(name)]
++  return require(name)
++}
++exports.message = (name, fields = {}, session = 1) => ({
++  id: 0, name, fields, ts: Date.now(), sourceSystem: 1, sourceComponent: 1, session
++})
+diff --git a/bondor/tests/serial-lifecycle.test.cjs b/bondor/tests/serial-lifecycle.test.cjs
+new file mode 100644
+index 0000000..546728d
+--- /dev/null
++++ b/bondor/tests/serial-lifecycle.test.cjs
+@@ -0,0 +1,33 @@
++const assert=require('node:assert/strict')
++const {test}=require('node:test')
++const {EventEmitter}=require('node:events')
++const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript')
++const {root}=require('./register.cjs')
++
++test('disconnect during serial open retires the late descriptor without toggling DTR or reviving the link',()=>{
++  const ports=[]
++  class FakePort extends EventEmitter {
++    constructor(){super();this.isOpen=false;this.writable=true;this.closes=0;this.sets=[];this.writes=[];ports.push(this)}
++    open(done){this.finishOpen=()=>{this.isOpen=true;done(null)}}
++    close(){this.closes++;this.isOpen=false;this.emit('close')}
++    set(value,done){this.sets.push(value);done()}
++    write(value){this.writes.push(value)}
++  }
++  const code=ts.transpileModule(fs.readFileSync(root+'/main/mavlink/serialLink.ts','utf8'),{
++    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
++  }).outputText
++  const module={exports:{}}
++  vm.runInNewContext(code,{module,exports:module.exports,require:n=>{if(n==='serialport')return {SerialPort:FakePort};throw new Error(n)}})
++  const statuses=[],data=[]
++  const link=new module.exports.SerialLink({kind:'serial',path:'/dev/fake'},{onStatus:s=>statuses.push(s),onData:b=>data.push(b)})
++  link.close()
++  ports[0].finishOpen()
++  ports[0].emit('data',Buffer.from([1,2,3]))
++  link.write(Buffer.from([4]))
++  assert.equal(ports[0].isOpen,false)
++  assert.equal(ports[0].closes,1)
++  assert.equal(ports[0].sets.length,0)
++  assert.equal(ports[0].writes.length,0)
++  assert.equal(statuses.length,0)
++  assert.equal(data.length,0)
++})
+diff --git a/bondor/tests/telemetry.test.cjs b/bondor/tests/telemetry.test.cjs
+new file mode 100644
+index 0000000..2977031
+--- /dev/null
++++ b/bondor/tests/telemetry.test.cjs
+@@ -0,0 +1,112 @@
++const assert = require('node:assert/strict')
++const { test } = require('node:test')
++const { fresh, message } = require('./register.cjs')
++function fixture(t) {
++  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 10000 })
++  const sends = []
++  global.window = { bondor: {
++    sendCommandLong: async command => { sends.push(command) },
++    sendParamSet: async row => { sends.push(row) }, requestParamList: async () => {},
++    requestParamReadIndex: async () => {}, onMessage: () => {}, onStatus: () => {},
++    getStatus: async () => ({ connected: true, kind: 'udp', session: 1 })
++  } }
++  const module = fresh('renderer/src/store/telemetry.ts')
++  const store = module.useTelemetry
++  store.getState().setStatus({ connected: true, kind: 'udp', session: 1 })
++  t.after(() => { store.getState().stopRecording(); t.mock.timers.reset(); delete global.window })
++  return { module, store, sends }
++}
++async function advance(t, count = 120, step = 1000) {
++  for (let n = 0; n < count; n++) { t.mock.timers.tick(step); await Promise.resolve() }
++}
++
++test('reconnect clears cached parameters and cancels a pending coalesced flush', async t => {
++  const { store } = fixture(t)
++  store.getState().ingest(message('PARAM_VALUE', { paramId: 'MOT_1_DIRECTION', paramValue: -1, paramCount: 1, paramIndex: 0 }))
++  store.getState().setStatus({ connected: false, session: 2 })
++  store.getState().setStatus({ connected: true, kind: 'udp', session: 2 })
++  await advance(t, 1, 80)
++  assert.deepEqual(store.getState().paramValues, {})
++  assert.equal(store.getState().paramCount, 0)
++  store.getState().ingest(message('PARAM_VALUE', { paramId: 'MOT_1_DIRECTION', paramValue: -1, paramCount: 1, paramIndex: 0 }))
++  await advance(t, 1, 80)
++  assert.deepEqual(store.getState().paramValues, {})
++})
++
++test('an import stops on reconnect and never writes the remaining batch to the replacement board', async t => {
++  const { store, sends } = fixture(t)
++  const rows = Array.from({length: 16}, (_, i) => ({name: `PARAM_${i}`, value: i}))
++  window.bondor.sendParamSet = async row => {
++    sends.push({ ...row, session: store.getState().status.session })
++    store.getState().ingest(message('PARAM_VALUE', { paramId: row.id, paramValue: row.value }, store.getState().status.session))
++  }
++  const resultPromise = store.getState().writeParams(rows)
++  store.getState().setStatus({ connected: false, session: 2 })
++  store.getState().setStatus({ connected: true, kind: 'udp', session: 2 })
++  await advance(t)
++  const result = await resultPromise
++  assert.equal(result.cancelled, true)
++  assert.equal(sends.some(row => row.session === 2), false)
++  assert.deepEqual(store.getState().paramValues, {})
++})
++
++test('a save on the retired connection cannot confirm a new board or survive a reconnect', async t => {
++  const { store } = fixture(t)
++  const pending = store.getState().saveParams()
++  store.getState().setStatus({ connected: false, session: 2 })
++  store.getState().setStatus({ connected: true, kind: 'udp', session: 2 })
++  store.getState().ingest(message('COMMAND_ACK', {command:245,result:0}, 2))
++  store.getState().ingest(message('STATUSTEXT', {severity:6,text:'Params saved to flash'}, 2))
++  await advance(t)
++  assert.equal((await pending).state, 'cancelled')
++})
++
++test('save evidence still sees failure after both retained buffers reach capacity', async t => {
++  const { store } = fixture(t)
++  for (let i=0; i<220; i++) store.getState().ingest(message('STATUSTEXT', {severity:6,text:'old'}))
++  for (let i=0; i<60; i++) store.getState().ingest(message('COMMAND_ACK', {command:176,result:0}))
++  const pending = store.getState().saveParams()
++  store.getState().ingest(message('COMMAND_ACK', {command:245,result:0}))
++  store.getState().ingest(message('STATUSTEXT', {severity:3,text:'SAVE FAILED - params NOT written'}))
++  await advance(t)
++  assert.equal((await pending).state, 'failed')
++})
++
++test('blackbox continues recording status after the display history reaches its cap', async t => {
++  const { store } = fixture(t)
++  for (let i=0; i<220; i++) store.getState().ingest(message('STATUSTEXT', {severity:6,text:'old'}))
++  store.getState().startRecording()
++  store.getState().ingest(message('STATUSTEXT', {severity:3,text:'new failure'}))
++  await advance(t, 1, 50)
++  store.getState().stopRecording()
++  assert.match(store.getState().recordingEventsCsv() || '', /new failure/)
++})
++
++test('renderer reload snapshots the existing connection without overwriting a newer event', async t => {
++  const { module, store } = fixture(t)
++  store.setState({ status: { connected: false } })
++  let statusCb, resolveSnapshot
++  window.bondor.onStatus = cb => { statusCb = cb }
++  window.bondor.getStatus = () => new Promise(resolve => { resolveSnapshot = resolve })
++  module.wireTelemetry()
++  assert.equal(typeof resolveSnapshot, 'function')
++  statusCb({connected:true,kind:'udp',session:2})
++  resolveSnapshot({connected:true,kind:'udp',session:1})
++  await Promise.resolve()
++  assert.equal(store.getState().status.session, 2)
++})
++
++test('healthy float32 parameter echo completes normally on one session', async t => {
++  const { store, sends } = fixture(t)
++  window.bondor.sendParamSet = async row => {
++    sends.push(row)
++    store.getState().ingest(message('PARAM_VALUE', {paramId:row.id,paramValue:Math.fround(row.value)}))
++  }
++  const pending = store.getState().writeParams([{name:'GAIN',value:0.123456789}])
++  await advance(t)
++  const result = await pending
++  assert.deepEqual(result.failed, [])
++  assert.deepEqual(result.written, ['GAIN'])
++  assert.equal(result.cancelled, undefined)
++  assert.equal(sends.length, 1)
++})
+diff --git a/bondor/tests/udp-integration.test.cjs b/bondor/tests/udp-integration.test.cjs
+new file mode 100644
+index 0000000..701d794
+--- /dev/null
++++ b/bondor/tests/udp-integration.test.cjs
+@@ -0,0 +1,90 @@
++const assert = require('node:assert/strict')
++const { test } = require('node:test')
++const dgram = require('node:dgram')
++const { Writable } = require('node:stream')
++const { fresh } = require('./register.cjs')
++const { send, MavLinkProtocolV2, MavLinkPacketSplitter, MavLinkPacketParser } = require('node-mavlink')
++const { minimal, common, ardupilotmega } = require('mavlink-mappings')
++const { MavlinkConnection } = fresh('main/mavlink/connection.ts')
++const REGISTRY = {...minimal.REGISTRY,...common.REGISTRY,...ardupilotmega.REGISTRY}
++const MAGIC = Object.fromEntries(Object.values(REGISTRY).map(c => [c.MSG_ID,c.MAGIC_NUMBER]))
++async function encode(message, sysid=1, compid=1) {
++  const buffers = []
++  const tx = new Writable({write(buf,_enc,done){buffers.push(Buffer.from(buf));done()}})
++  await send(tx,message,new MavLinkProtocolV2(sysid,compid))
++  return Buffer.concat(buffers)
++}
++async function until(check, limit=1500) {
++  const end=performance.now()+limit
++  while(!check()) {
++    if(performance.now()>end) throw new Error('loopback condition timed out')
++    await new Promise(resolve=>setTimeout(resolve,10))
++  }
++}
++
++test('actual loopback UDP and MAVLink codecs exchange heartbeat, command, scoped ACK and signed RPM', async t => {
++  const peer=dgram.createSocket('udp4')
++  await new Promise(resolve=>peer.bind(0,'127.0.0.1',resolve))
++  const peerPort=peer.address().port
++  const rx=[], tx=[]
++  const splitter=new MavLinkPacketSplitter({}, {magicNumbers:MAGIC})
++  const parser=new MavLinkPacketParser()
++  splitter.pipe(parser)
++  peer.on('message',buf=>splitter.write(buf))
++  parser.on('data',packet=>{
++    const clazz=REGISTRY[packet.header.msgid]
++    tx.push({header:packet.header,data:packet.protocol.data(packet.payload,clazz),name:clazz.MSG_NAME})
++  })
++  const conn=new MavlinkConnection(m=>rx.push(m),()=>{})
++  t.after(()=>{conn.disconnect();peer.close();splitter.destroy();parser.destroy()})
++  conn.connect({kind:'udp',localPort:0,host:'127.0.0.1',port:peerPort})
++  await until(()=>conn.getStatus().connected)
++  const local=conn.link.socket.address().port
++  await until(()=>tx.some(m=>m.name==='HEARTBEAT'))
++  const outgoingHb=tx.find(m=>m.name==='HEARTBEAT')
++  assert.equal(outgoingHb.header.sysid,255)
++  assert.equal(outgoingHb.header.compid,190)
++  const hb=new minimal.Heartbeat();hb.baseMode=128;hb.customMode=23
++  const foreign=new minimal.Heartbeat();foreign.baseMode=0
++  peer.send(await encode(hb),local,'127.0.0.1')
++  peer.send(await encode(foreign,255,191),local,'127.0.0.1')
++  conn.sendCommandLong({command:31000,params:[0,3,0.5,0,30]})
++  await until(()=>tx.some(m=>m.name==='COMMAND_LONG'))
++  const command=tx.find(m=>m.name==='COMMAND_LONG').data
++  assert.equal(command.targetSystem,1)
++  assert.equal(command.targetComponent,1)
++  assert.equal(command.command,31000)
++  assert.equal(command.param3,0.5)
++  for(const component of [191,190]) {
++    const ack=new common.CommandAck();ack.command=31000;ack.result=0;ack.progress=100
++    ack.targetSystem=255;ack.targetComponent=component
++    peer.send(await encode(ack),local,'127.0.0.1')
++  }
++  const EscStatus=REGISTRY[291]; const rpm=new EscStatus()
++  rpm.index=0;rpm.rpm=[120,-80,0,200];rpm.timeUsec=123456n
++  rpm.voltage=[0,0,0,0];rpm.current=[0,0,0,0]
++  peer.send(await encode(rpm),local,'127.0.0.1')
++  await until(()=>rx.some(m=>m.name==='ESC_STATUS'))
++  assert.equal(rx.filter(m=>m.name==='HEARTBEAT').length,1)
++  assert.equal(rx.filter(m=>m.name==='COMMAND_ACK').length,1)
++  assert.deepEqual(rx.find(m=>m.name==='ESC_STATUS').fields.rpm,[120,-80,0,200])
++  assert.ok(rx.every(m=>m.session===conn.getStatus().session))
++})
++
++test('Bondor refuses a shared UDP port and leaves every datagram with the incumbent companion', async t => {
++  const {UdpLink}=fresh('main/mavlink/udpLink.ts')
++  const incumbent=dgram.createSocket({type:'udp4',reuseAddr:true})
++  const sender=dgram.createSocket('udp4')
++  await new Promise(resolve=>incumbent.bind(0,'0.0.0.0',resolve))
++  const port=incumbent.address().port
++  const status=[];let incumbentCount=0,challengerCount=0
++  incumbent.on('message',()=>incumbentCount++)
++  const challenger=new UdpLink({kind:'udp',localPort:port},{onData:()=>challengerCount++,onStatus:s=>status.push(s)})
++  t.after(()=>{challenger.close();incumbent.close();sender.close()})
++  await until(()=>status.some(s=>s.conflict))
++  for(let i=0;i<20;i++) await new Promise((resolve,reject)=>sender.send(Buffer.from([i]),port,'127.0.0.1',e=>e?reject(e):resolve()))
++  await until(()=>incumbentCount+challengerCount===20)
++  assert.equal(status.at(-1).connected,false)
++  assert.equal(challengerCount,0)
++  assert.equal(incumbentCount,20)
++})
