@@ -80,3 +80,11 @@ def test_the_debug_topic_reports_an_absent_height_as_nan():
     src = inspect.getsource(FlowPublishMixin._publish_distance)
     assert "float('nan') if self._last_height is None" in src
     assert 'self._last_height or 0.0' not in src
+
+
+def test_a_tile_only_floor_gives_no_depth_height_and_no_error():
+    """Issue #298: no survey and no pool depth raised ValueError on min([]),
+    which dropped the frame that the tile height could have scaled."""
+    s = _flow_stub(-0.7, 100.0)
+    s._pool_depth = float('nan')
+    assert s._fresh_height(100.0) is None
