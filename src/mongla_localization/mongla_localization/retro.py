@@ -27,6 +27,7 @@ Pure Python + the filter. No ROS.
 from __future__ import annotations
 
 import bisect
+import math
 from dataclasses import dataclass
 from typing import Callable, List, Optional
 
@@ -76,14 +77,32 @@ class Retrodictor:
         effects on the filter: replay cannot undo external I/O or node state.
         """
         ev = self._events
-        if not ev or t >= ev[-1].t:
+        start = t - span if make is not None else t
+        if (make is not None and ev
+                and 0.0 < ev[-1].t - start <= math.ulp(t)):
+            start = ev[-1].t
+        if not ev or start >= ev[-1].t:
             self._exec_append(t, fn, span, make)
             self._prune()
             return True
-        if t < ev[0].t:
+        times = [e.t for e in ev]
+        i = bisect.bisect_right(times, start)
+        # Subtracting a duration can reconstruct its start one floating-point
+        # step below the original stamp. That boundary is not an overlap.
+        if make is not None and i < len(ev) and ev[i].t - start <= math.ulp(t):
+            start = ev[i].t
+            i = bisect.bisect_right(times, start)
+        if start < ev[0].t:
             self.refused += 1
             return False
-        i = bisect.bisect_right([e.t for e in ev], t)
+        # An IMU interval can contain measurements delivered before it. They
+        # must be replayed between pieces of THIS propagation, just as a late
+        # measurement splits an interval already in the log. Overlapping IMU
+        # intervals would integrate the same time twice and are refused.
+        if make is not None and any(e.make is not None and e.t - e.span < t
+                                    for e in ev[i:]):
+            self.refused += 1
+            return False
         current = snapshot(self.filt)
         tail = ev[i:]
         late, replayed = self.late, self.replayed
@@ -93,7 +112,21 @@ class Retrodictor:
             self.late += 1
             first = tail[0]
             remaining = tail
-            if make is None and first.make is not None and first.t - first.span < t:
+            if make is not None:
+                cursor = start
+                for e in tail:
+                    end = min(e.t, t)
+                    if end > cursor:
+                        duration = end - cursor
+                        self._exec_append(end, make(duration), duration, make)
+                        cursor = end
+                    self._exec_append(e.t, e.fn, e.span, e.make)
+                if cursor < t:
+                    duration = t - cursor
+                    self._exec_append(t, make(duration), duration, make)
+                self.replayed += len(tail)
+                remaining = []
+            elif first.make is not None and first.t - first.span < t:
                 # The late event lands inside a propagation (issue #31). Applying
                 # it before that step evaluated it at the PREVIOUS IMU sample, up
                 # to one step (20 ms at 50 Hz) earlier than it happened. Split the
@@ -117,6 +150,7 @@ class Retrodictor:
             ev[i:] = tail
             self.late, self.replayed = late, replayed
             raise
+        self._prune()
         return True
 
     def newest_t(self):

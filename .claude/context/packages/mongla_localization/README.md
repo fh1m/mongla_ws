@@ -55,6 +55,14 @@ callbacks must not perform external I/O or mutate node state that replay cannot 
 ([#418](https://github.com/fh1m/mongla_ws/issues/418)). This is a software fault check,
 not evidence of underwater accuracy or deadline compliance.
 
+Delivery can also put a camera or depth update ahead of the IMU interval that
+contains its stamp. When that interval arrives, the log restores its beginning,
+splits the propagation at each admitted measurement time, and replays the updates
+between those pieces. Overlapping IMU intervals are refused instead of integrating
+the same span twice. The six delivery orders of two measurements and their IMU
+interval are checked against an independently split filter in `test_retro.py`.
+This preserves acquisition order without enabling retrodiction by default.
+
 ## What the filter is allowed to believe
 
 A Kalman filter carries two things: a guess, and how sure it is of the guess. The second is
