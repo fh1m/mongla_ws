@@ -1,0 +1,50 @@
+name: Alternate firmware qualification
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/firmware-rmt.yml'
+      - 'tools/ci/build_rmt_candidate.py'
+      - 'tools/ci/apply_firmware_candidate.py'
+      - 'tools/bench/control_bench/FIRMWARE_CANDIDATE.json'
+      - 'tools/bench/control_bench/firmware_candidate.patch'
+      - 'tools/bench/control_bench/firmware_rmt_environment.patch'
+
+permissions:
+  contents: read
+
+jobs:
+  rmt:
+    name: ESP32 RMT ${{ matrix.variant }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [main, recovered]
+    env:
+      PLATFORMIO_SETTING_ENABLE_TELEMETRY: 'no'
+    steps:
+      - name: Check out the proposed build contract
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the explicit build tool version
+        run: |
+          python3 -m venv "$RUNNER_TEMP/rmt-venv"
+          "$RUNNER_TEMP/rmt-venv/bin/python" -m pip install --disable-pip-version-check 'platformio==6.2.0'
+      - name: Build and verify linked backend
+        env:
+          RMT_VARIANT: ${{ matrix.variant }}
+        run: '"$RUNNER_TEMP/rmt-venv/bin/python" tools/ci/build_rmt_candidate.py "$RMT_VARIANT" "$RUNNER_TEMP/rmt-$RMT_VARIANT"'
+      - name: Retain raw compiler and image evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rmt-${{ matrix.variant }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/rmt-${{ matrix.variant }}/*.json
+            ${{ runner.temp }}/rmt-${{ matrix.variant }}/*.txt
+            ${{ runner.temp }}/rmt-${{ matrix.variant }}/board/.pio/build/esp32-rmt/firmware.*
+          if-no-files-found: error
