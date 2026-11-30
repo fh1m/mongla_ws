@@ -63,6 +63,8 @@ FOREIGN = ('JETSON_COMMS', 'JETSON_FEEDBACK')
 
 # path prefix -> why it may name the retired stack
 EXEMPT = {
+    'docs/reviews/sauvc2027/hengla/04-hengla-runtime.patch':
+        'immutable upstream firmware patch; quoted foreign names are not the live Mongla platform',
     '.claude/context/sota/': 'prior art: what other teams run is a fact about them',
     '.claude/context/upstream/': 'asks sent to the firmware team, quoted as sent',
     '.claude/context/scouting/': 'what other teams run is a fact about them',
