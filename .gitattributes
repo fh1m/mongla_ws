@@ -6,3 +6,34 @@
 src/mongla_vision/models/*.pt filter=lfs diff=lfs merge=lfs -text
 src/mongla_vision/models/*.onnx filter=lfs diff=lfs merge=lfs -text
 src/mongla_vision/models/*.hef filter=lfs diff=lfs merge=lfs -text
+
+# Preserve audit CSV CRLF records and foreign unified-diff bytes exactly.
+docs/reviews/sauvc2027-deep/controls/results/availability.csv whitespace=cr-at-eol
+docs/reviews/sauvc2027-deep/controls/results/board_uniform_comparison.csv whitespace=cr-at-eol
+docs/reviews/sauvc2027-deep/firmware/patches/esc_assembler_provenance.patch -whitespace
+docs/reviews/sauvc2027-deep/anchor-fallback/patches/anchor_explicit_hef_fallback.patch -whitespace
+
+# Preserve hashed raw compiler output, including vendor trailing whitespace.
+docs/reviews/sauvc2027-deep/firmware/evidence/logs/flasher-both-targets.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/logs/main-esp32-registry-probe.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/logs/main-pico.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/logs/main-second-board.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/logs/recovered-esp32-second-board.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/logs/recovered-pico.log -whitespace
+
+# Hashed host evidence is raw tool output, not edited source.
+docs/reviews/sauvc2027-deep/host/evidence/candidate_protocol_and_control_bench.log -whitespace
+docs/reviews/sauvc2027-deep/host/evidence/invalid_capture_after_fix.log -whitespace
+docs/reviews/sauvc2027-deep/host/evidence/invalid_capture_before_fix.log -whitespace
+docs/reviews/sauvc2027-deep/host/evidence/isolated_native_apt_guard.log -whitespace
+docs/reviews/sauvc2027-deep/host/evidence/pr508_humble.log -whitespace
+docs/reviews/sauvc2027-deep/host/evidence/pr508_integrity.log -whitespace
+docs/reviews/sauvc2027-deep/host/evidence/pr508_jazzy.log -whitespace
+docs/reviews/sauvc2027-deep/host/evidence/ros_contract_fixture_rerun_v2.log -whitespace
+docs/reviews/sauvc2027-deep/validation/pr508_followup_humble_failure.log -whitespace
+
+# Deterministic-fixture audit preserves exact patches and negative-control logs.
+docs/reviews/sauvc2027-deep/ci-boundaries/ci_boundary_fixtures.patch -whitespace
+docs/reviews/sauvc2027-deep/ci-boundaries/negative_schedules_pinned_v2.log -whitespace
+docs/reviews/sauvc2027-deep/ci-boundaries/mutation_oracles.log -whitespace
+docs/reviews/sauvc2027-deep/ci-boundaries/pr508_v2_humble.log -whitespace

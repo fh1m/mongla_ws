@@ -1,0 +1,21 @@
+{
+  "launch_command": [
+    "ros2",
+    "launch",
+    "mongla_manager",
+    "bringup.launch.py",
+    "mav_device:=udpin:127.0.0.1:44147",
+    "vision:=false"
+  ],
+  "workspace": "/workspace/scratch/d72739b25af0/worktrees/deep-host-20261201",
+  "head": "c4cbaedd6c83fc40a18930dd1d037e498afb4bef",
+  "index_tree": "ccc6c8af9a584f174fbd1aa177573ca92c417fb2",
+  "tracked_dirty": true,
+  "ros_distro": "jazzy",
+  "domain": "89",
+  "simulated_bench_motion": true,
+  "python": "3.12.16 (main, Oct 26 2026, 11:37:43) [GCC 15.3.0]",
+  "probe_exit": 0,
+  "launch_exit": 0,
+  "simulated_peer": "src/mongla_manager/test/fake_srot_board.py; declared behavior15 subset, not firmware emulation or hardware qualification"
+}

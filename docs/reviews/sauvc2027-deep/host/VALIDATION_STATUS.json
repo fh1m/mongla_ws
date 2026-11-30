@@ -1,0 +1,96 @@
+{
+  "snapshot_utc": "2026-11-30T19:09:11.999988+00:00",
+  "main": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+  "recovery_head": "c4cbaedd6c83fc40a18930dd1d037e498afb4bef",
+  "tested_runtime_tree": "ccc6c8af9a584f174fbd1aa177573ca92c417fb2",
+  "published_runtime_commit": "e351810fd7a332986f1d11a4d394185a89798591",
+  "latest_parent_reported_pr508_head": "77a2026437a19891aec795f12444c0ddb17cf013",
+  "latest_head_delta": "Exact foreign-patch retired-token classification only; runtime unchanged",
+  "local_colcon": {
+    "finished_packages": 8,
+    "duration_s": 25.2,
+    "scope": "RoboStack Jazzy, Debian13 x86_64; not Ubuntu/Kutum qualification"
+  },
+  "github_original_full_ros_each_distro": {
+    "passed": 6072,
+    "failed": 109,
+    "skipped": 78,
+    "errors": 10,
+    "distros": [
+      "humble",
+      "jazzy"
+    ]
+  },
+  "local_runs": [
+    {
+      "log": "ros_contract_fixture_rerun_v2.log",
+      "passed": 525,
+      "failed": 3,
+      "skipped": 2,
+      "duration_s": 34.75,
+      "note": "31 originally failing files; remaining two fixture truths and generated docs corrected in next run"
+    },
+    {
+      "log": "ros_localization_contract_rerun_v3.log",
+      "passed": 101,
+      "duration_s": 7.15
+    },
+    {
+      "log": "integrity_repairs_focused.log",
+      "passed": 53,
+      "duration_s": 15.94,
+      "note": "Focused guards, not complete integrity gate"
+    },
+    {
+      "log": "real_launched_graph_and_optin.log",
+      "passed": 22,
+      "duration_s": 11.76,
+      "note": "Real ROS with explicitly simulated peer/data; endpoint existence does not imply all callbacks receive measurements"
+    },
+    {
+      "log": "invalid_capture_and_yaw_after_fix.log",
+      "passed": 46,
+      "duration_s": 1.05
+    },
+    {
+      "log": "candidate_protocol_and_control_bench.log",
+      "passed": 122,
+      "failed": 2,
+      "skipped": 8,
+      "duration_s": 52.06,
+      "note": "Before two historical physical-performance oracles were explicitly withdrawn; not final hull qualification"
+    },
+    {
+      "log": "ci_pair_and_pure_regressions_bounded.log",
+      "passed": 60,
+      "deselected": 1,
+      "duration_s": 5.19,
+      "note": "Environment apt probe bounded separately, no CI deselection"
+    },
+    {
+      "log": "full_ros_jazzy_v2.log",
+      "collection_errors": 2,
+      "skipped_modules": 2,
+      "duration_s": 12.09,
+      "note": "Collection stopped at missing foxglove_msgs; trackers import missing undeclared deprecate. No local whole-suite pass."
+    }
+  ],
+  "counts_overlap": true,
+  "issues": {
+    "clock_evidence": 529,
+    "repeated_SIGINT": 533
+  },
+  "unperformed": [
+    "Complete local full-suite pass",
+    "Local Humble build",
+    "Actual Ubuntu ROS pair CI outcome at snapshot",
+    "Kutum ARM64/Hailo inference",
+    "LFS model inference and datasets",
+    "Three physical cameras and exact modes",
+    "USB topology and sustained full-load thermal/bandwidth test",
+    "Srot physical trigger/exposure skew",
+    "ESC and thruster response",
+    "Wet mission trials",
+    "Final seven-thruster hydrodynamic identification"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "job": "recovered-pico",
+  "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered",
+  "command": [
+    "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/bin/python",
+    "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py",
+    "run",
+    "-e",
+    "pico",
+    "-j",
+    "2"
+  ],
+  "environment_overrides": {
+    "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+  },
+  "start_utc": "2026-11-30T18:40:57.878284+00:00",
+  "end_utc": "2026-11-30T18:41:17.102684+00:00",
+  "elapsed_seconds": 19.224,
+  "exit_code": 0,
+  "log": "logs/recovered-pico.log"
+}

@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "snapshot_utc": "2026-11-30 19:13:28 UTC",
+  "repository": "fh1m/mongla_ws",
+  "note": "Time-scoped snapshot. Later PR comments/checks may supersede it; no failed attempt is rewritten as passing.",
+  "checks": [
+    {
+      "pr": 508,
+      "head": "77a2026437a19891aec795f12444c0ddb17cf013",
+      "run": 46490448453,
+      "run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46490448453",
+      "humble": {
+        "job": 142101305999,
+        "conclusion": "failure",
+        "passed": 6207,
+        "failed": 2,
+        "skipped": 80
+      },
+      "jazzy": {
+        "job": 142101306580,
+        "conclusion": "success",
+        "passed": 6209,
+        "skipped": 80
+      },
+      "integrity": "success",
+      "contract": "success",
+      "failures": [
+        "test_param_replies_survive_concurrency.py::test_two_concurrent_reads_both_get_their_own_value",
+        "test_runtime_capture_and_build_contracts.py::test_real_opencv_sharpness_reaches_capture[False]"
+      ],
+      "disposition": "Deterministic-fixture investigation in PR508; retain exact value and capture-count assertions."
+    },
+    {
+      "pr": 531,
+      "head": "6bb789240957a1280eba6b3367a61b71ca9a8cac",
+      "run": 46489234366,
+      "run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46489234366",
+      "humble": {
+        "job": 142096998408,
+        "conclusion": "success"
+      },
+      "jazzy": {
+        "job": 142096997698,
+        "conclusion": "success"
+      },
+      "integrity": "success",
+      "contract": "success"
+    },
+    {
+      "pr": 532,
+      "head": "badc8f5d948879ea1125d3c96a781b6dc8f2f96a",
+      "run": 46490508209,
+      "run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46490508209",
+      "humble": {
+        "job": 142101510914,
+        "conclusion": "success",
+        "passed": 6224,
+        "skipped": 80
+      },
+      "jazzy": {
+        "job": 142101510426,
+        "conclusion": "success",
+        "passed": 6224,
+        "skipped": 80
+      },
+      "integrity": "success",
+      "contract": "success",
+      "scope": "Same runtime parent plus three receipt-age bench files. Does not erase PR508 failed attempt."
+    }
+  ],
+  "limitations": [
+    "Full ROS workflows still report explicit skips; see raw job logs. Integrity gate independently runs its required tools without skips.",
+    "No physical vehicle, ARM64/Hailo, cameras, exposure timing, output timing or water qualification."
+  ]
+}

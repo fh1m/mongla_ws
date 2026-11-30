@@ -1,0 +1,82 @@
+.............FFFF                                                        [100%]
+=================================== FAILURES ===================================
+______ test_invalid_capture_never_seeds_or_poison_the_ladder_stream[10.0] ______
+
+age_s = 10.0
+
+    @pytest.mark.parametrize('age_s', [10.0, -10.0])
+    def test_invalid_capture_never_seeds_or_poison_the_ladder_stream(age_s):
+        """A delayed/future first message must not gain arrival-time authority.
+    
+        It must also leave the stream watermark alone so a valid current frame can
+        recover immediately rather than waiting for the bad future stamp to pass.
+        """
+        n = _bare_node()
+        before = n._stream.stamp
+        n._on_det(_FakeDet('gate', 0.8, time.time() - age_s))
+>       assert n._det_box is None and n._det_t == 0.0
+E       assert ((80.0, 65.0, 120.0, 95.0) is None)
+E        +  where (80.0, 65.0, 120.0, 95.0) = <mongla_vision.lock_node.LockNode object at 0x7f80cbe181a0>._det_box
+
+src/mongla_vision/test/test_stamps.py:211: AssertionError
+_____ test_invalid_capture_never_seeds_or_poison_the_ladder_stream[-10.0] ______
+
+age_s = -10.0
+
+    @pytest.mark.parametrize('age_s', [10.0, -10.0])
+    def test_invalid_capture_never_seeds_or_poison_the_ladder_stream(age_s):
+        """A delayed/future first message must not gain arrival-time authority.
+    
+        It must also leave the stream watermark alone so a valid current frame can
+        recover immediately rather than waiting for the bad future stamp to pass.
+        """
+        n = _bare_node()
+        before = n._stream.stamp
+        n._on_det(_FakeDet('gate', 0.8, time.time() - age_s))
+>       assert n._det_box is None and n._det_t == 0.0
+E       assert ((80.0, 65.0, 120.0, 95.0) is None)
+E        +  where (80.0, 65.0, 120.0, 95.0) = <mongla_vision.lock_node.LockNode object at 0x7f80cbb81e80>._det_box
+
+src/mongla_vision/test/test_stamps.py:211: AssertionError
+___ test_invalid_capture_does_not_enter_pose_support_or_block_recovery[10.0] ___
+
+age = 10.0
+
+    @pytest.mark.parametrize('age', [10.0, -10.0])
+    def test_invalid_capture_does_not_enter_pose_support_or_block_recovery(age):
+        node = PoseFuseNode.__new__(PoseFuseNode)
+        node._stream, node._cluster = StreamGate(), PoseCluster(min_poses=2)
+        node._yaw_hist = deque()
+        sent = []
+        node._pub = SimpleNamespace(publish=sent.append)
+        node.get_logger = lambda: SimpleNamespace(warning=lambda *a, **k: None)
+        node._on_pose(frame(age))
+>       assert not sent, 'invalid capture was published as pose evidence'
+E       AssertionError: invalid capture was published as pose evidence
+E       assert not [mongla_interfaces.msg.TargetPose(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=1796064250, nanosec...n, off_axis_deg=nan, reproj_px=nan, ambiguity=nan, n_points=0, branches_valid=False, alt_yaw_deg=nan, bearing_deg=nan)]
+
+src/mongla_vision/test/test_pose_fuse_capture_age.py:32: AssertionError
+__ test_invalid_capture_does_not_enter_pose_support_or_block_recovery[-10.0] ___
+
+age = -10.0
+
+    @pytest.mark.parametrize('age', [10.0, -10.0])
+    def test_invalid_capture_does_not_enter_pose_support_or_block_recovery(age):
+        node = PoseFuseNode.__new__(PoseFuseNode)
+        node._stream, node._cluster = StreamGate(), PoseCluster(min_poses=2)
+        node._yaw_hist = deque()
+        sent = []
+        node._pub = SimpleNamespace(publish=sent.append)
+        node.get_logger = lambda: SimpleNamespace(warning=lambda *a, **k: None)
+        node._on_pose(frame(age))
+>       assert not sent, 'invalid capture was published as pose evidence'
+E       AssertionError: invalid capture was published as pose evidence
+E       assert not [mongla_interfaces.msg.TargetPose(header=std_msgs.msg.Header(stamp=builtin_interfaces.msg.Time(sec=1796064270, nanosec...n, off_axis_deg=nan, reproj_px=nan, ambiguity=nan, n_points=0, branches_valid=False, alt_yaw_deg=nan, bearing_deg=nan)]
+
+src/mongla_vision/test/test_pose_fuse_capture_age.py:32: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_vision/test/test_stamps.py::test_invalid_capture_never_seeds_or_poison_the_ladder_stream[10.0]
+FAILED src/mongla_vision/test/test_stamps.py::test_invalid_capture_never_seeds_or_poison_the_ladder_stream[-10.0]
+FAILED src/mongla_vision/test/test_pose_fuse_capture_age.py::test_invalid_capture_does_not_enter_pose_support_or_block_recovery[10.0]
+FAILED src/mongla_vision/test/test_pose_fuse_capture_age.py::test_invalid_capture_does_not_enter_pose_support_or_block_recovery[-10.0]
+4 failed, 13 passed in 0.50s

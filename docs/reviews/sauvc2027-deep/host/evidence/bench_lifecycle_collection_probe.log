@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.4.2, pluggy-1.7.0 -- /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3
+rootdir: /workspace/scratch/d72739b25af0/worktrees/deep-host-20261201
+configfile: pytest.ini
+collecting ... collected 7 items
+
+test/test_vision_bench_lifecycle.py::test_http_disarm_during_blocking_command_is_preserved[mode] PASSED [ 14%]
+test/test_vision_bench_lifecycle.py::test_http_disarm_during_blocking_command_is_preserved[arm] PASSED [ 28%]
+test/test_vision_bench_lifecycle.py::test_camera_stall_cannot_starve_browser_expiry PASSED [ 42%]
+test/test_vision_bench_lifecycle.py::test_other_viewer_cannot_extend_or_rearm_departed_lease PASSED [ 57%]
+test/test_vision_bench_lifecycle.py::test_repeated_arm_does_not_invalidate_same_live_command PASSED [ 71%]
+test/test_vision_bench_lifecycle.py::test_stale_sender_cannot_send_after_new_lease PASSED [ 85%]
+test/test_vision_bench_lifecycle.py::test_worker_disarms_before_link_close_on_detector_failure PASSED [100%]
+
+============================== 7 passed in 0.08s ===============================

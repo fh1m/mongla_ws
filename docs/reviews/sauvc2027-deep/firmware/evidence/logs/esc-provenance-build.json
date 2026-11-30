@@ -1,0 +1,24 @@
+{
+  "job": "esc-provenance-build",
+  "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/esc-provenance",
+  "command": [
+    "python3",
+    "tools/build.py",
+    "--target",
+    "A_H_5_48",
+    "--assembler",
+    "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/asem-linux-emulated",
+    "--output",
+    "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/builds/esc-provenance",
+    "--jobs",
+    "1"
+  ],
+  "environment_overrides": {
+    "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+  },
+  "start_utc": "2026-11-30T18:34:58.089463+00:00",
+  "end_utc": "2026-11-30T18:34:58.373578+00:00",
+  "elapsed_seconds": 0.284,
+  "exit_code": 0,
+  "log": "logs/esc-provenance-build.log"
+}

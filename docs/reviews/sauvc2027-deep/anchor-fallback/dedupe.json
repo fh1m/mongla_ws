@@ -1,0 +1,39 @@
+{
+  "result": "No exact owner found in searched title/body snapshots; comments and issue updates after snapshots not covered.",
+  "sources": [
+    {
+      "source": "recovered_evidence/mongla_srot_hengla_round4_patch_bundle_2026-11-30/mongla_srot_hengla_round4/audit/issues_baseline.json",
+      "sha256": "740c6dbf17690e5cabcd4eed20261a3c1ff59ffca5fb17c371eaa2eb2c9fb816",
+      "records": 413,
+      "minimum_number": 1,
+      "maximum_number": 427,
+      "exact_term_matches": []
+    },
+    {
+      "source": "existing_issues_mongla.json",
+      "sha256": "1c82d8b1a54fa33bf20db4a7b78cb71eb190601e72e63c492346a2b7f2ab7e80",
+      "records": 100,
+      "minimum_number": 407,
+      "maximum_number": 506,
+      "exact_term_matches": []
+    },
+    {
+      "source": "audit_deep_20261201/snapshots/fh1m__mongla_ws_issues_latest.json",
+      "sha256": "e3d5a05feb45f3b1a9113fed233535dd8a54532992ff0738d2d0cf5413fabaa2",
+      "records": 100,
+      "minimum_number": 425,
+      "maximum_number": 524,
+      "exact_term_matches": []
+    }
+  ],
+  "related_candidates_reviewed": {
+    "277": "Unassigned vision-file audit: mask decoding, HUD, metrics, sidecar errors; not explicit anchor fallback.",
+    "275": "Low findings across vision/localization, including unknown dimensions and sidecar handling; not this boundary.",
+    "185": "Loop-closure setup, bank format, signature/HEF contention; not this boundary.",
+    "181": "Calibration, allowlist, lock target class, bank scale, tracking and tools; not this boundary.",
+    "179": "Anchor coordinate scaling and loop closure; not explicit HEF constructor fallback.",
+    "138": "Hailo documentation and future optimization proposals.",
+    "47": "DFC quantization/calibration guard proposal.",
+    "46": "YOLOv8/pose model proposal; not anchor initialization."
+  }
+}

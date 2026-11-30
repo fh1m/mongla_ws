@@ -1,0 +1,250 @@
+Processing esp32doit-devkit-v1 (platform: espressif32@^6.9.0; board: esp32doit-devkit-v1; framework: arduino)
+--------------------------------------------------------------------------------
+Tool Manager: Installing espressif/toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5
+[pio-http] HEAD /download/espressif/tool/toolchain-xtensa-esp32/8.4.0+2021r2-patch5/toolchain-xtensa-esp32-linux_x86_64-8.4.0+2021r2-patch5.tar.gz
+[pio-http] GET https://github.com/ivankravets/pioreg-ci-mirror/releases/download/toolchain-xtensa-esp32-linux_x86_64/58c9d6f-toolchain-xtensa-esp32-linux_x86_64-8.4.0+2021r2-patch5.tar.gz
+Timeout (0:00:45)!
+Thread 0x00007f713c504740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py", line 720 in readinto
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 304 in _read_status
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 1019 in _tunnel
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connection.py", line 844 in connect
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 1074 in _prepare_proxy
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 779 in urlopen
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/adapters.py", line 696 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 784 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 651 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 64 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 10 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 671 in get
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/download.py", line 33 in __init__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_download.py", line 69 in download
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 189 in install_from_uri
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_registry.py", line 54 in install_from_registry
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 99 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 13 in <module>
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Tool Manager: toolchain-xtensa-esp32@8.4.0+2021r2-patch5 has been installed!
+Tool Manager: Installing platformio/framework-arduinoespressif32 @ ~3.20017.0
+[pio-http] GET /v3/packages/platformio/tool/framework-arduinoespressif32
+Timeout (0:00:45)!
+Thread 0x00007f713c504740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py", line 720 in readinto
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 304 in _read_status
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 343 in begin
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 1478 in getresponse
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connection.py", line 638 in getresponse
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 540 in _make_request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 793 in urlopen
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/adapters.py", line 696 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 784 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 651 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/api.py", line 71 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/api.py", line 87 in get
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 198 in _internet_on
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/util.py", line 56 in wrapper
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 220 in ensure_internet_on
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 124 in send_request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/util.py", line 78 in wrapper
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 155 in fetch_json_data
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/account/client.py", line 62 in fetch_json_data
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/account/client.py", line 216 in get_account_info
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/registry/client.py", line 37 in allowed_private_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/registry/mirror.py", line 70 in __next__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_registry.py", line 52 in install_from_registry
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 99 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 13 in <module>
+[pio-http] HEAD /download/platformio/tool/framework-arduinoespressif32/3.20017.241212+sha.dcc1105b/framework-arduinoespressif32-3.20017.241212+sha.dcc1105b.tar.gz
+[pio-http] GET https://github.com/ivankravets/pioreg-ci-mirror/releases/download/framework-arduinoespressif32/7d2765c-framework-arduinoespressif32-3.20017.241212+sha.dcc1105b.tar.gz
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Timeout (0:00:45)!
+Thread 0x00007f713c504740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/gzip.py", line 554 in read
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/_compression.py", line 153 in seek
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/gzip.py", line 438 in seek
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/tarfile.py", line 2766 in next
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/tarfile.py", line 2860 in _load
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/tarfile.py", line 2076 in getmembers
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/unpack.py", line 90 in get_items
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/unpack.py", line 199 in unpack
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 37 in unpack
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 191 in install_from_uri
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_registry.py", line 54 in install_from_registry
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 99 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 13 in <module>
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Tool Manager: framework-arduinoespressif32@3.20017.241212+sha.dcc1105b has been installed!
+Tool Manager: Installing platformio/tool-esptoolpy @ ~2.41100.0
+[pio-http] GET /v3/packages/platformio/tool/tool-esptoolpy
+Timeout (0:00:45)!
+Thread 0x00007f713c504740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py", line 720 in readinto
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 304 in _read_status
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 1019 in _tunnel
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connection.py", line 844 in connect
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 1074 in _prepare_proxy
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 779 in urlopen
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/adapters.py", line 696 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 784 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 651 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/api.py", line 71 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/api.py", line 87 in get
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 211 in _internet_on
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/util.py", line 56 in wrapper
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 220 in ensure_internet_on
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 124 in send_request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/util.py", line 78 in wrapper
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 155 in fetch_json_data
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/account/client.py", line 62 in fetch_json_data
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/account/client.py", line 216 in get_account_info
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/registry/client.py", line 37 in allowed_private_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/registry/mirror.py", line 70 in __next__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_registry.py", line 52 in install_from_registry
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 99 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 13 in <module>
+[pio-http] HEAD /download/platformio/tool/tool-esptoolpy/2.41100.260830/tool-esptoolpy-2.41100.260830.tar.gz
+[pio-http] GET https://sin1.contabostorage.com/fd833e6c4db04192b0ad7e561907b935:pioregmirrorsg/tools/3c/b7/1366152d236a9ab806672b1088b28a203287fdf69b356e274aa951447324/tool-esptoolpy-2.41100.260830.tar.gz
+Tool Manager: Warning! Package Mirror: Got the unrecognized status code '403' when downloaded https://sin1.contabostorage.com/fd833e6c4db04192b0ad7e561907b935:pioregmirrorsg/tools/3c/b7/1366152d236a9ab806672b1088b28a203287fdf69b356e274aa951447324/tool-esptoolpy-2.41100.260830.tar.gz
+Tool Manager: Looking for another mirror...
+[pio-http] HEAD /download/platformio/tool/tool-esptoolpy/2.41100.260830/tool-esptoolpy-2.41100.260830.tar.gz
+[pio-http] GET https://github.com/ivankravets/pioreg-ci-mirror/releases/download/tool-esptoolpy/3cb7136-tool-esptoolpy-2.41100.260830.tar.gz
+Timeout (0:00:45)!
+Thread 0x00007f713c504740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py", line 720 in readinto
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 304 in _read_status
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 1019 in _tunnel
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connection.py", line 844 in connect
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 1074 in _prepare_proxy
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 779 in urlopen
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/adapters.py", line 696 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 784 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 651 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 64 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 10 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 671 in get
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/download.py", line 33 in __init__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_download.py", line 69 in download
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 189 in install_from_uri
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_registry.py", line 54 in install_from_registry
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 99 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 13 in <module>
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Collecting cryptography~=46.0.0
+  Downloading cryptography-46.0.7-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (5.7 kB)
+Collecting ecdsa~=0.19.1
+  Downloading ecdsa-0.19.2-py2.py3-none-any.whl.metadata (29 kB)
+Collecting bitstring~=4.3.1
+  Downloading bitstring-4.3.1-py3-none-any.whl.metadata (5.3 kB)
+Collecting reedsolo~=1.7.0
+  Downloading reedsolo-1.7.0-py3-none-any.whl.metadata (23 kB)
+Collecting intelhex~=2.3.0
+  Downloading intelhex-2.3.0-py2.py3-none-any.whl.metadata (2.7 kB)
+Collecting cffi>=2.0.0 (from cryptography~=46.0.0)
+  Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+Collecting six>=1.9.0 (from ecdsa~=0.19.1)
+  Downloading six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+Collecting bitarray<4.0,>=3.0.0 (from bitstring~=4.3.1)
+  Downloading bitarray-3.12.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (40 kB)
+Collecting pycparser (from cffi>=2.0.0->cryptography~=46.0.0)
+  Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+Downloading cryptography-46.0.7-cp311-abi3-manylinux_2_34_x86_64.whl (4.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 31.0 MB/s eta 0:00:00
+Downloading ecdsa-0.19.2-py2.py3-none-any.whl (150 kB)
+Downloading bitstring-4.3.1-py3-none-any.whl (71 kB)
+Downloading reedsolo-1.7.0-py3-none-any.whl (32 kB)
+Downloading intelhex-2.3.0-py2.py3-none-any.whl (50 kB)
+Downloading bitarray-3.12.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (405 kB)
+Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
+Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+Installing collected packages: reedsolo, intelhex, six, pycparser, bitarray, ecdsa, cffi, bitstring, cryptography
+Successfully installed bitarray-3.12.4 bitstring-4.3.1 cffi-2.1.1 cryptography-46.0.7 ecdsa-0.19.2 intelhex-2.3.0 pycparser-3.12 reedsolo-1.7.0 six-1.17.0
+Tool Manager: tool-esptoolpy@2.41100.260830 has been installed!
+Tool Manager: Installing platformio/tool-scons @ ~4.41101.0

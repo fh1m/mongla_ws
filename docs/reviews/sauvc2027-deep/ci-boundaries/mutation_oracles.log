@@ -1,0 +1,181 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+___ test_removing_named_reply_demultiplexing_still_loses_one_value[replies0] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f068df17830>
+replies = [('SERVO9_ROLE', 2.0), ('JS_GAIN_DEFAULT', 1.0)]
+
+    @pytest.mark.parametrize('replies',[
+        [('SERVO9_ROLE',2.0),('JS_GAIN_DEFAULT',1.0)],
+        [('JS_GAIN_DEFAULT',1.0),('SERVO9_ROLE',2.0)],
+    ])
+    def test_removing_named_reply_demultiplexing_still_loses_one_value(monkeypatch,replies):
+        factory=params._fc
+        def without_demux():
+            fc=factory()
+            fc.note_param_value=lambda msg:None
+            return fc
+        monkeypatch.setattr(params,'_fc',without_demux)
+>       params.test_two_concurrent_reads_both_get_their_own_value(replies)
+
+../../audit_deep_20261201/host/ci_boundaries/test_mutation_oracles.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+replies = [('SERVO9_ROLE', 2.0), ('JS_GAIN_DEFAULT', 1.0)]
+
+    @pytest.mark.parametrize('replies', [
+        [('SERVO9_ROLE', 2.0), ('JS_GAIN_DEFAULT', 1.0)],
+        [('JS_GAIN_DEFAULT', 1.0), ('SERVO9_ROLE', 2.0)],
+    ])
+    def test_two_concurrent_reads_both_get_their_own_value(replies):
+        """Falsified by a None: that is the reply the other thread erased."""
+        fc = _fc()
+        fc.note_param_value(_reply('WARMUP', 0))            # the reader is running
+        out = {}
+        requested = _board(fc, replies)
+        t1 = threading.Thread(target=lambda: out.__setitem__(
+            'role', fc.get_param('SERVO9_ROLE', timeout=1.0)))
+        t2 = threading.Thread(target=lambda: out.__setitem__(
+            'gain', fc.get_param('JS_GAIN_DEFAULT', timeout=1.0)))
+        t1.start(); t2.start(); t1.join(); t2.join()
+        assert requested == {'SERVO9_ROLE', 'JS_GAIN_DEFAULT'}
+>       assert out == {'role': 2.0, 'gain': 1.0}
+E       AssertionError: assert {'gain': 1.0, 'role': None} == {'gain': 1.0, 'role': 2.0}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'role': None} != {'role': 2.0}
+E         Use -v to get more diff
+
+src/mongla_control/test/test_param_replies_survive_concurrency.py:71: AssertionError
+___ test_removing_named_reply_demultiplexing_still_loses_one_value[replies1] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f068ab551f0>
+replies = [('JS_GAIN_DEFAULT', 1.0), ('SERVO9_ROLE', 2.0)]
+
+    @pytest.mark.parametrize('replies',[
+        [('SERVO9_ROLE',2.0),('JS_GAIN_DEFAULT',1.0)],
+        [('JS_GAIN_DEFAULT',1.0),('SERVO9_ROLE',2.0)],
+    ])
+    def test_removing_named_reply_demultiplexing_still_loses_one_value(monkeypatch,replies):
+        factory=params._fc
+        def without_demux():
+            fc=factory()
+            fc.note_param_value=lambda msg:None
+            return fc
+        monkeypatch.setattr(params,'_fc',without_demux)
+>       params.test_two_concurrent_reads_both_get_their_own_value(replies)
+
+../../audit_deep_20261201/host/ci_boundaries/test_mutation_oracles.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+replies = [('JS_GAIN_DEFAULT', 1.0), ('SERVO9_ROLE', 2.0)]
+
+    @pytest.mark.parametrize('replies', [
+        [('SERVO9_ROLE', 2.0), ('JS_GAIN_DEFAULT', 1.0)],
+        [('JS_GAIN_DEFAULT', 1.0), ('SERVO9_ROLE', 2.0)],
+    ])
+    def test_two_concurrent_reads_both_get_their_own_value(replies):
+        """Falsified by a None: that is the reply the other thread erased."""
+        fc = _fc()
+        fc.note_param_value(_reply('WARMUP', 0))            # the reader is running
+        out = {}
+        requested = _board(fc, replies)
+        t1 = threading.Thread(target=lambda: out.__setitem__(
+            'role', fc.get_param('SERVO9_ROLE', timeout=1.0)))
+        t2 = threading.Thread(target=lambda: out.__setitem__(
+            'gain', fc.get_param('JS_GAIN_DEFAULT', timeout=1.0)))
+        t1.start(); t2.start(); t1.join(); t2.join()
+        assert requested == {'SERVO9_ROLE', 'JS_GAIN_DEFAULT'}
+>       assert out == {'role': 2.0, 'gain': 1.0}
+E       AssertionError: assert {'gain': None, 'role': 2.0} == {'gain': 1.0, 'role': 2.0}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'gain': None} != {'gain': 1.0}
+E         Use -v to get more diff
+
+src/mongla_control/test/test_param_replies_survive_concurrency.py:71: AssertionError
+__________ test_misreading_opencv_scalar_still_prevents_valid_capture __________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-10/test_misreading_opencv_scalar_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f068deff4a0>
+
+    def test_misreading_opencv_scalar_still_prevents_valid_capture(tmp_path,monkeypatch):
+        path=ROOT/'src/mongla_vision/test/test_runtime_capture_and_build_contracts.py'
+        spec=importlib.util.spec_from_file_location('corrected_capture_test',path)
+        testmod=importlib.util.module_from_spec(spec);spec.loader.exec_module(testmod)
+        implementation=ROOT/'src/mongla_vision/mongla_vision/calibration/guide_capture.py'
+        source=implementation.read_text()
+        assert 'sharp = float(stats[0])' in source
+        mutant=ModuleType('bad_sharpness_extraction')
+        mutant.__file__=str(implementation)
+        exec(compile(source.replace('sharp = float(stats[0])','sharp = float(stats)'),str(implementation),'exec'),mutant.__dict__)
+        monkeypatch.setattr(testmod,'guide_capture',mutant)
+>       testmod.test_real_opencv_sharpness_reaches_capture(tmp_path,monkeypatch,False)
+
+../../audit_deep_20261201/host/ci_boundaries/test_mutation_oracles.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-10/test_misreading_opencv_scalar_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f068deff4a0>
+invalid = False
+
+    @pytest.mark.parametrize('invalid', [False, True])
+    def test_real_opencv_sharpness_reaches_capture(tmp_path, monkeypatch, invalid):
+        gray = np.full((400, 480), 255, np.uint8)
+        for y in range(7):
+            for x in range(9):
+                gray[60+y*40:60+(y+1)*40, 60+x*40:60+(x+1)*40] = 255*((x+y) % 2)
+        state = guide_capture.State(8, 6, str(tmp_path), [(1, 1, 0)] * 2)
+        state.raw = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+        actual = cv2.estimateChessboardSharpness
+        find = cv2.findChessboardCorners
+        calls = 0
+        steps_before = []
+        clock = SimpleNamespace(now=1.0)
+    
+        def next_frame(*args, **kwargs):
+            steps_before.append(state.i)
+            clock.now = 1.0 + len(steps_before) * guide_capture.HOLD_S
+            if len(steps_before) == 4:
+                state.stopped = True
+            return find(*args, **kwargs)
+    
+        def measured(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            result = actual(*args, **kwargs)
+            if invalid:
+                return ((float('nan'), *result[0][1:]), result[1])
+            return result
+    
+        def unexpected_sleep(_seconds):
+            pytest.fail('capture steps exhausted before the bounded four-frame input')
+    
+        # Keep the real hold duration, with equal clock reads within each frame.
+        # Frames 1/3 start a hold; 2/4 complete it. A 1 ns override still relied on
+        # distinct adjacent wall-clock reads, and captured only one view on CI.
+        # Replace this module's clock, not the shared standard-library module.
+        monkeypatch.setattr(guide_capture, 'time', SimpleNamespace(
+            time=lambda: clock.now, sleep=unexpected_sleep))
+        monkeypatch.setattr(cv2, 'findChessboardCorners', next_frame)
+        monkeypatch.setattr(cv2, 'estimateChessboardSharpness', measured)
+        guide_capture.detect_loop(state, 480)
+        assert calls == 4
+        captures = sorted(tmp_path.glob('cal_*.png'))
+        if invalid:
+            assert steps_before == [0, 0, 0, 0] and state.i == 0
+            assert state.sharp is None
+            assert captures == []
+        else:
+>           assert steps_before == [0, 0, 1, 1] and state.i == 2
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError
+
+src/mongla_vision/test/test_runtime_capture_and_build_contracts.py:72: AssertionError
+=========================== short test summary info ============================
+FAILED ../../audit_deep_20261201/host/ci_boundaries/test_mutation_oracles.py::test_removing_named_reply_demultiplexing_still_loses_one_value[replies0]
+FAILED ../../audit_deep_20261201/host/ci_boundaries/test_mutation_oracles.py::test_removing_named_reply_demultiplexing_still_loses_one_value[replies1]
+FAILED ../../audit_deep_20261201/host/ci_boundaries/test_mutation_oracles.py::test_misreading_opencv_scalar_still_prevents_valid_capture
+3 failed in 2.31s

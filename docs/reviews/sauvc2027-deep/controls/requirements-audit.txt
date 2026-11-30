@@ -1,0 +1,4 @@
+# Isolated audit/reference environment only; not Kutum runtime dependencies.
+numpy==2.3.5
+scipy==1.17.0
+matplotlib==3.10.8

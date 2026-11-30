@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/esc-main/tools/build.py", line 128, in <module>
+    main()
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/esc-main/tools/build.py", line 113, in main
+    executable = args.assembler or ensure_assembler()
+                                   ^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/esc-main/tools/bootstrap.py", line 15, in ensure_assembler
+    raise RuntimeError("The verified build uses native Windows ASEMW.EXE; run on Windows.")
+RuntimeError: The verified build uses native Windows ASEMW.EXE; run on Windows.

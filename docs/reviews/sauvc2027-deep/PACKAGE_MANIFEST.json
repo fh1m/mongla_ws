@@ -1,0 +1,747 @@
+{
+  "schema": 1,
+  "scope": "Exact staged deeper-audit package; self excluded. Raw evidence and failed attempts retained. No downloaded toolchains, model weights, binary firmware release or build/install environments.",
+  "files_count": 178,
+  "total_bytes": 4708937,
+  "verification": {
+    "submanifests": [
+      {
+        "submanifest": "firmware/artifact_hashes.json",
+        "verified_staged_files": 61,
+        "manifest_sha256": "b4df296a8a1ac2df112f03a7c2aeb76db974f1e6ec05cdb346ecf48b2cbab0d7"
+      },
+      {
+        "submanifest": "controls/publication_manifest.json",
+        "verified_staged_files": 21,
+        "manifest_sha256": "036e5cc4d7b325e52367b3adbb2a036fd0334d67b735d154062b32858927de48"
+      },
+      {
+        "submanifest": "host/MANIFEST.json",
+        "verified_staged_files": 49,
+        "manifest_sha256": "bf78f820aec5ff480b0432dc2178b069fa511a51f290bf5c43b3088e6c95ba1a"
+      },
+      {
+        "submanifest": "ci-boundaries/MANIFEST.json",
+        "verified_staged_files": 12,
+        "manifest_sha256": "498f666334eac19323d7d4bab7feaf6f553e40c92ab9a2193b1885bb6f9ee6b2"
+      }
+    ],
+    "missing_relative_markdown_links": [],
+    "credential_pattern_scan": "No PAT/private-key/AWS-access-key pattern matches; heuristic only.",
+    "policy_guards": "14 retired-stack and tool-index/collection guard tests; complete GitHub gates run on publication."
+  },
+  "files": {
+    "PUBLICATION_MAP.md": {
+      "bytes": 7809,
+      "sha256": "159d31573418e6790833fec059a93df198ef0a15be3e853d25ca83e91282c740"
+    },
+    "README.md": {
+      "bytes": 10508,
+      "sha256": "4fdd7b8ed03e00c90072ac8e745dc5f154b8378b47a306eb9f2a2a2acf43548c"
+    },
+    "anchor-fallback/README.md": {
+      "bytes": 6672,
+      "sha256": "a21892b3564dbd646860a8e5ad11845fc042ec1282c0737b35966355c855e9f4"
+    },
+    "anchor-fallback/dedupe.json": {
+      "bytes": 1817,
+      "sha256": "004b451c496a11a278a56162303610e8a9991451d470b4ebc067f606457bcd02"
+    },
+    "anchor-fallback/issue_body.md": {
+      "bytes": 3179,
+      "sha256": "bac9869e240ad4c463945dc4656d9d04eefbaa017f3497dcde05eea9c21349c9"
+    },
+    "anchor-fallback/patches/anchor_explicit_hef_fallback.patch": {
+      "bytes": 10203,
+      "sha256": "cea36fbfd47a7159c72749077588321bb01486085997a99a21a178ceb27e75e5"
+    },
+    "anchor-fallback/publication.json": {
+      "bytes": 599,
+      "sha256": "3494e5cce7cf19df2aa81ee63f6c188a37f2005f8909ce5fe01bdce501d1af64"
+    },
+    "anchor-fallback/results/baseline.json": {
+      "bytes": 312,
+      "sha256": "d8e41be27b08371443e0ac33621be52355f1cb0af1a47d3b007fc5e26eb88e91"
+    },
+    "anchor-fallback/results/initial_pytest_missing_dependency.log": {
+      "bytes": 97,
+      "sha256": "51f5550d86043279227c92b72199d4ee1f66d30623405f70c98442058ffe76c7"
+    },
+    "anchor-fallback/results/main_baseline.log": {
+      "bytes": 6160,
+      "sha256": "d5cef3aa02e461608a49bf35c44c29cbd4fe1d5e750b056109eb71b221774922"
+    },
+    "anchor-fallback/results/patched.log": {
+      "bytes": 1597,
+      "sha256": "fda8450bf99517ba705177148099f91ae1d11a6921836bec675fcb7275bdaed4"
+    },
+    "anchor-fallback/results/recovered508_baseline.log": {
+      "bytes": 6160,
+      "sha256": "78b3c762d8998d39e97a61a5740bf633196e54a021ba69f642b050c270a5bda0"
+    },
+    "anchor-fallback/results/related_pytest.log": {
+      "bytes": 99,
+      "sha256": "c20274c25ea449f339b00e5242a321346ac2fa8c4a138f2c416ce0791a57905d"
+    },
+    "anchor-fallback/results/verification.json": {
+      "bytes": 2364,
+      "sha256": "6fa83b4e9706d214578104923a2df17e526b7bf1ba76815da4c317569fe7c57c"
+    },
+    "anchor-fallback/run_validation.py": {
+      "bytes": 4027,
+      "sha256": "ca580ed32eefd8dbeefa056f04fdee4418fe633a956551825c359a2f09b07b34"
+    },
+    "anchor-fallback/test_anchor_model_fallback.py": {
+      "bytes": 7689,
+      "sha256": "96625349b6114d276b737980c8a49fd2054647442432a1a0425c7c57e8048974"
+    },
+    "ci-boundaries/MANIFEST.json": {
+      "bytes": 1965,
+      "sha256": "498f666334eac19323d7d4bab7feaf6f553e40c92ab9a2193b1885bb6f9ee6b2"
+    },
+    "ci-boundaries/README.md": {
+      "bytes": 6261,
+      "sha256": "0a2427bc7d109b10991042fa248c4aa6b5b50e7f9cdadd513442dd1d1fecb0cd"
+    },
+    "ci-boundaries/SHA256SUMS": {
+      "bytes": 1029,
+      "sha256": "f69732bbfd85aff5c1197f2157407c9ac6c0cc7f7a513d56043af07f76a5aa7c"
+    },
+    "ci-boundaries/ci_boundary_fixtures.patch": {
+      "bytes": 6954,
+      "sha256": "976362a30938122d8bb2d37bf0d8a53b7e69f94ff4826468b522faa0afbf60b4"
+    },
+    "ci-boundaries/diff_check.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ci-boundaries/environment.json": {
+      "bytes": 261,
+      "sha256": "c0507ef1f1a501754f11b061828ce0092f2d032d4e1f615b3facac4b4b5dd885"
+    },
+    "ci-boundaries/mutation_oracles.log": {
+      "bytes": 9027,
+      "sha256": "d9ec58b46d4573f6e60149ba64cdf2af45895ce077190df4cfe243fc5d240300"
+    },
+    "ci-boundaries/negative_schedules_pinned_v2.log": {
+      "bytes": 4663,
+      "sha256": "cd94f175c77f9c202f46811ee3991012fae8027c57850785bee9b9c6446d3a0b"
+    },
+    "ci-boundaries/positive_boundaries.log": {
+      "bytes": 99,
+      "sha256": "241cf41c94d5e41b1c049fdb243fbc0493e3e29d7b75c6660713ffb9ed713283"
+    },
+    "ci-boundaries/pr508_v2_humble.log": {
+      "bytes": 304097,
+      "sha256": "98bd0122a988c6507c25a7e02f5234bd0a6690dbc4c1029513bdc86ee9281656"
+    },
+    "ci-boundaries/ruff.log": {
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "ci-boundaries/test_mutation_oracles.py": {
+      "bytes": 1941,
+      "sha256": "056edff0da287d2857eeb67502a945429f3643375d4e0f6854198e4fcadeea69"
+    },
+    "ci-boundaries/test_negative_schedules.py": {
+      "bytes": 2614,
+      "sha256": "3ad75a348c5212e5fab8769202effaa0ade4f9bc0cfac7730a8d08f3791e7f47"
+    },
+    "ci-boundaries/tree.txt": {
+      "bytes": 41,
+      "sha256": "2c14bea7b10f46c5b997f822a0b8f5796d855cb5ecc083ef1ed6c74f2192b39b"
+    },
+    "controls/PREDECLARED_CHECKS.md": {
+      "bytes": 2368,
+      "sha256": "10204ffd7baa9fe9b857e01e5dd7c8c6c3be9dff580c0ce06dfe26d17c160759"
+    },
+    "controls/README.md": {
+      "bytes": 25570,
+      "sha256": "2bf08cb1bb95406704af424631b66341089a065313167338d94acaa14613bb6a"
+    },
+    "controls/allocation_candidates.py": {
+      "bytes": 7224,
+      "sha256": "d884ba6522c2a6484e2955969d83e566183d2b275813ec70e21dc37f3172ba76"
+    },
+    "controls/bibliography.json": {
+      "bytes": 3087,
+      "sha256": "8b67d44969abdd56299d8f67e577b2a093664516fec175d3e0f4e6ec0d03abc2"
+    },
+    "controls/data/final7_geometry.json": {
+      "bytes": 11920,
+      "sha256": "b33cdd7a5b8a1db1b9f79c34ca9e21c4aefc160f1b75bee8389cab30baaad49e"
+    },
+    "controls/issues_and_updates.json": {
+      "bytes": 9071,
+      "sha256": "10097c94419bfa7a41acb78720552f8637de52555245b3258e393cfbcae11958"
+    },
+    "controls/patches/native_final7_regression.patch": {
+      "bytes": 5516,
+      "sha256": "010fe19629da75e925cb34ec9bebb14d161763ec19331996a05dd9c5bd7ad9e3"
+    },
+    "controls/plot_results.py": {
+      "bytes": 3184,
+      "sha256": "0079db23b455a2858015863b8da9e7892823488485dd13ba42310a4fb8824604"
+    },
+    "controls/probe_board.py": {
+      "bytes": 4903,
+      "sha256": "cb9f5411280cc5c695df49f955bd042f33dd6827def9f45cb54400b136775819"
+    },
+    "controls/publication_manifest.json": {
+      "bytes": 3422,
+      "sha256": "036e5cc4d7b325e52367b3adbb2a036fd0334d67b735d154062b32858927de48"
+    },
+    "controls/requirements-audit.txt": {
+      "bytes": 123,
+      "sha256": "56b02e39d99a55a7ebc578611b43fcec204768b56fd7d0db013f398e3cc5e05a"
+    },
+    "controls/research.md": {
+      "bytes": 12887,
+      "sha256": "31a044e7409097b1bd0f75a3eaafb1cb62f019cd679bb0d4536e361cc315cfb9"
+    },
+    "controls/results/allocation_comparison.png": {
+      "bytes": 165375,
+      "sha256": "acd132b01cdeac3990863c7eb366192134dc2477f98136b188aa8a8a28d0fc1a"
+    },
+    "controls/results/availability.csv": {
+      "bytes": 3814,
+      "sha256": "b89792757f812fb6a7848b63485b9c3d14c27cfda18fd5234ab073abddb1d23c"
+    },
+    "controls/results/board_uniform_comparison.csv": {
+      "bytes": 146505,
+      "sha256": "9ea3ab96e9d8dc1a2f773b2b123be3dfdd7df46e6f9bf9c360b1974c5ba2d329"
+    },
+    "controls/results/native_mutation.json": {
+      "bytes": 396,
+      "sha256": "abb18fc180c13a069892f6c9b1cdc13cae78499dcd63599f302c9e7a40d0de23"
+    },
+    "controls/results/native_suite.log": {
+      "bytes": 7383,
+      "sha256": "ee88c0067a2e69fc7af32baf361b64a7c6459cd1cd09723261f2cd3d9e31c38e"
+    },
+    "controls/results/python_unittest.log": {
+      "bytes": 2020,
+      "sha256": "372568e56b458ee204d87ff047eb004de2c6cf2b283aeeca5b108de2999263a4"
+    },
+    "controls/results/study.json": {
+      "bytes": 16903,
+      "sha256": "8354fd4aaf09d6742d120643597ede1d653abee11a2d3809398211ec94a88b55"
+    },
+    "controls/run_study.py": {
+      "bytes": 12585,
+      "sha256": "90c65b8dc2d59c8c3a1d4566a4ec4fba7472f49f265ac99e3e09346658d361f4"
+    },
+    "controls/source_manifest.json": {
+      "bytes": 7636,
+      "sha256": "34df6c5c9d7f312089a1380f487be604c64425961e6dd7f2006aefe6f2d498b4"
+    },
+    "controls/tests/test_allocation_candidates.py": {
+      "bytes": 6315,
+      "sha256": "c49929bf2bf6dbbb3888d2286abd0802d638fdc63aac644f492b09761177be15"
+    },
+    "controls/verification.json": {
+      "bytes": 798,
+      "sha256": "4ab0c992aca91e218333e07a262902e1c9cc8ad2bf1c2ba3621b45f5600718e6"
+    },
+    "firmware/BUILD_RESULTS.md": {
+      "bytes": 10918,
+      "sha256": "27c21a05c13d2092de40924ff5761e2f7cb731d793e8e0b8f1917b40f34c4db4"
+    },
+    "firmware/README.md": {
+      "bytes": 3893,
+      "sha256": "e07a5b42aeb3df77da5117aa88baf130bf2e98e16b3f532a0809ee714c222548"
+    },
+    "firmware/SCHEDULING_AND_OUTPUT_FAULTS.md": {
+      "bytes": 19890,
+      "sha256": "b760b469eb966179761e614525f3560fd3ba9c6a6715a31971ecd70186e45695"
+    },
+    "firmware/artifact_hashes.json": {
+      "bytes": 9849,
+      "sha256": "b4df296a8a1ac2df112f03a7c2aeb76db974f1e6ec05cdb346ecf48b2cbab0d7"
+    },
+    "firmware/evidence/asem-linux-emulated.py": {
+      "bytes": 315,
+      "sha256": "f0ea9afc799a61c2bb40810eb01c7185db6df6b8a8f7ec98ff6a33622c438cfb"
+    },
+    "firmware/evidence/esc-all-SHA256SUMS": {
+      "bytes": 96720,
+      "sha256": "c5d6db1cede03ad2f0910023929f3b2ad34a4a461ff2f00a5eb4996dead7fafd"
+    },
+    "firmware/evidence/esc-all-build-manifest.json": {
+      "bytes": 713639,
+      "sha256": "308521646e4b80a825bb641230695c8450cd5e7f79876352ac616dfa863c80af"
+    },
+    "firmware/evidence/esc_actual_toolchain_provenance.json": {
+      "bytes": 2102,
+      "sha256": "fadecb8d17ec78354df96452036da5972d53c560b1f61c1b4e8b646f1bc82544"
+    },
+    "firmware/evidence/logs/configurator-browser-qa-provisioned.json": {
+      "bytes": 676,
+      "sha256": "e221336a37a68bc85d7a08cf69a83744e552b70721769a2958c57634e91c0d74"
+    },
+    "firmware/evidence/logs/configurator-browser-qa-provisioned.log": {
+      "bytes": 390,
+      "sha256": "685fdead871e59f482c01802d1fe1f632c837167984fbdc7526a8970ddca0469"
+    },
+    "firmware/evidence/logs/configurator-browser-qa.json": {
+      "bytes": 526,
+      "sha256": "bd52b7966ae1402c6991217c6b65ed27a09d98ede5d76ad4cc614ab6c1173ee4"
+    },
+    "firmware/evidence/logs/configurator-browser-qa.log": {
+      "bytes": 1527,
+      "sha256": "032886379d1669dd1e0028e6dce270aacd8c6c38d53ea8a55de5268c4d96be60"
+    },
+    "firmware/evidence/logs/configurator-build.json": {
+      "bytes": 520,
+      "sha256": "54d23999ff4dc3f87218c659e17b4e2b299e1425766ab5be147da46ba8939d74"
+    },
+    "firmware/evidence/logs/configurator-build.log": {
+      "bytes": 353,
+      "sha256": "eb74c585c644d7c3836b74e13d9c05968b19a4fc7e5c9702e2831fbcaf49b92b"
+    },
+    "firmware/evidence/logs/configurator-chromium-install.json": {
+      "bytes": 714,
+      "sha256": "7b0a93a8c73f009799479e71234e0e5340324f362d91a3187d5e27568eccddc8"
+    },
+    "firmware/evidence/logs/configurator-chromium-install.log": {
+      "bytes": 9801,
+      "sha256": "fe21ee82843053836a459bcbb7b66762cf5a60fbb98035b3ec2059aead8916dd"
+    },
+    "firmware/evidence/logs/configurator-npm-ci.json": {
+      "bytes": 531,
+      "sha256": "c7e8980b935824628cd03025f51e2b2d80a0837c2e25d7ba26a1de2e56e2c461"
+    },
+    "firmware/evidence/logs/configurator-npm-ci.log": {
+      "bytes": 383,
+      "sha256": "073c987fc017c3c965fffdac38f850b517f4879c29f4ed8380d68181d18b0fdf"
+    },
+    "firmware/evidence/logs/configurator-test.json": {
+      "bytes": 506,
+      "sha256": "345aec395d9e39723bb67c0701cd528c990bb2c6297f942ade7eb23f3e25c0ee"
+    },
+    "firmware/evidence/logs/configurator-test.log": {
+      "bytes": 1579,
+      "sha256": "6966785f1e3bce9b550735f22182d8da57cdcfc3a37c79845b66007b295ac0e8"
+    },
+    "firmware/evidence/logs/esc-all-1008.json": {
+      "bytes": 754,
+      "sha256": "6caf67d12c9aee32ef6fa7129a3a26a1371967bd7d81699648c3429beab3763e"
+    },
+    "firmware/evidence/logs/esc-all-1008.log": {
+      "bytes": 489,
+      "sha256": "3e7385b98c9abfdf41e957155ada69d835a1b2317cb07d4f3429b49e8c434a93"
+    },
+    "firmware/evidence/logs/esc-linux-probe-absolute.json": {
+      "bytes": 807,
+      "sha256": "82b1d859138b9255ee4db4c6732ad17b2a4143a355f60d923fff30a023cc9038"
+    },
+    "firmware/evidence/logs/esc-linux-probe-absolute.log": {
+      "bytes": 149,
+      "sha256": "526af69bfaeb7b20964d0d73d526868a7da73ea6034aa2d4e248798e2c6e9f8d"
+    },
+    "firmware/evidence/logs/esc-linux-probe.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "firmware/evidence/logs/esc-native-default.json": {
+      "bytes": 647,
+      "sha256": "817e12a6cd34d41b9017a20d00c3db9090ef1c25566467df7f488b299f42531b"
+    },
+    "firmware/evidence/logs/esc-native-default.log": {
+      "bytes": 714,
+      "sha256": "00046b6f1f6fd22a4550691ca5ebb4056ffa5804b58b517642b73c45594126c8"
+    },
+    "firmware/evidence/logs/esc-provenance-build.json": {
+      "bytes": 801,
+      "sha256": "85ddf5218cd513d891f021e75cfcc54d66f1f640780563cc7139e32bca3f93fa"
+    },
+    "firmware/evidence/logs/esc-provenance-build.log": {
+      "bytes": 145,
+      "sha256": "790b2422567e8d7b0e709d9b65aa4ac22332bb690be29fac0cd2413472fe0a6c"
+    },
+    "firmware/evidence/logs/esc-provenance-tests.json": {
+      "bytes": 575,
+      "sha256": "2fbcf439ef436910f6f3de2067d5d0fc5a16322be75b579ebde3c45a127fc524"
+    },
+    "firmware/evidence/logs/esc-provenance-tests.log": {
+      "bytes": 5051,
+      "sha256": "4e2304be4c262d4e5ca1ead02b2c405edf14205ea6bbc167c1489e1a04f03b23"
+    },
+    "firmware/evidence/logs/flasher-both-targets.json": {
+      "bytes": 757,
+      "sha256": "dc4fbe3f7cb67ac4a93fe75f5c3f18a6e556b74f716c3d06bbef53d25cb08570"
+    },
+    "firmware/evidence/logs/flasher-both-targets.log": {
+      "bytes": 11882,
+      "sha256": "32a9c954f24ceb4aa1c5cd9c7f755c2d5a292c02b8dcdf5b1bf390209b1d24c7"
+    },
+    "firmware/evidence/logs/main-esp32-bounded.log": {
+      "bytes": 34739,
+      "sha256": "7b8a419ba73d9c0da371c98bd90c9f113266c9a1315d53a6daff3cbe0c1883e9"
+    },
+    "firmware/evidence/logs/main-esp32-registry-probe.json": {
+      "bytes": 742,
+      "sha256": "611d7ca0a0d971cb610f7275fde0bf52cd97e9c18d15586eead7e770e8c9c272"
+    },
+    "firmware/evidence/logs/main-esp32-registry-probe.log": {
+      "bytes": 38831,
+      "sha256": "4471a8376d7794f23024b17553de00b432949a1f0f815be0b38743242c3796b6"
+    },
+    "firmware/evidence/logs/main-esp32.log": {
+      "bytes": 954,
+      "sha256": "2d9bcc54e088058ec7e7ce5fd11be806f082fca64c049872fd3e3d72d67bdc2f"
+    },
+    "firmware/evidence/logs/main-pico.json": {
+      "bytes": 696,
+      "sha256": "c8f0549e6cadb286eb80d9a7ab41327c227c1a6c634a984cd7ddb88e90e949a4"
+    },
+    "firmware/evidence/logs/main-pico.log": {
+      "bytes": 65715,
+      "sha256": "8a45eeb0815b5435cfa278448355ad89aa3d6387ffbce8bad706213e6efa9a5a"
+    },
+    "firmware/evidence/logs/main-second-board.json": {
+      "bytes": 719,
+      "sha256": "ead4cd9c9fe14a048325b41eaea9f93273daeeaf0b5f1d2d467dc258e9d5776e"
+    },
+    "firmware/evidence/logs/main-second-board.log": {
+      "bytes": 6474,
+      "sha256": "afe66f8b167cb38598224b528ecfefd87dd481efe658a8246e1c08f110a1b830"
+    },
+    "firmware/evidence/logs/platformio-install.log": {
+      "bytes": 4440,
+      "sha256": "b7984f31e19aaaea766f73d6580b0378f8f75a064028675d21a538f09df45993"
+    },
+    "firmware/evidence/logs/recovered-esp32-second-board.json": {
+      "bytes": 783,
+      "sha256": "328a613df935ba42b4a24b7ed4fbf891d70865521382badc59994b83b26379a0"
+    },
+    "firmware/evidence/logs/recovered-esp32-second-board.log": {
+      "bytes": 47638,
+      "sha256": "bac0e79b3c0406e3950e5fd8f2e303f069bfa7867b52ed78d355bdfbabb7297c"
+    },
+    "firmware/evidence/logs/recovered-pico.json": {
+      "bytes": 710,
+      "sha256": "cca7a0b4795dc13742c64208025d399e7f3934b42c980397c627b55d98568e98"
+    },
+    "firmware/evidence/logs/recovered-pico.log": {
+      "bytes": 16267,
+      "sha256": "002175d2f91d35151d32bbe5faa33bca7a7d04f987bbde98479b633d1b011e0a"
+    },
+    "firmware/evidence/pio_bounded.py": {
+      "bytes": 752,
+      "sha256": "c376c95651a23b1cb6e44cf4fcb826d67127ba5a31ab44df688b1344ebe1f1eb"
+    },
+    "firmware/evidence/resolved_dependencies.json": {
+      "bytes": 45272,
+      "sha256": "1f5fdb551929f3e72657ea6b9a19f80824818a1decb4e57e05d618a6ce4eb0c8"
+    },
+    "firmware/evidence/run_recorded.py": {
+      "bytes": 922,
+      "sha256": "64b23631afb4f5680ec2ad0430894428b79eb7e93af6ecfb0c33748c49ec784b"
+    },
+    "firmware/evidence/source_heads.json": {
+      "bytes": 3069,
+      "sha256": "f2b422a9a01a225664a996f7c3b0f849aaa854e3bfd76ee446c93a3b9996f3e3"
+    },
+    "firmware/existing_work_updates.md": {
+      "bytes": 14205,
+      "sha256": "5516bf2f73e7f2f07d3bbad45c513baf4be7dd86d822b856cde8fe26e8510043"
+    },
+    "firmware/issues_and_updates.json": {
+      "bytes": 33723,
+      "sha256": "cfaa0c0f6026ebfe39ecf120031725e84778c1a78f148bc69f40a8b632bcaada"
+    },
+    "firmware/patches/README.md": {
+      "bytes": 1998,
+      "sha256": "39ef57ab8ed0d25fb4ac02814aabbbfbce8a32375aa7ec7053f2231c77317ce7"
+    },
+    "firmware/patches/esc_assembler_provenance.patch": {
+      "bytes": 6204,
+      "sha256": "a044d51b99c761aadd71135b96351a423e83d6d4f7eb70a06ea1045e9bfbf79f"
+    },
+    "firmware/probes/README.md": {
+      "bytes": 1682,
+      "sha256": "20a255e3f948fbc0474c1ace2142305fc124ff57d40f02fadddf20304795872e"
+    },
+    "firmware/probes/calibration_lock.cpp": {
+      "bytes": 1191,
+      "sha256": "4d16073dde78a0e10a17449aab9399226b5653be32f0064540aec4b3091aae81"
+    },
+    "firmware/probes/calibration_lock_results.json": {
+      "bytes": 2907,
+      "sha256": "e251497c3541461aa1adc3ba4ffdf56f85f73d20781ce2ca954eda183249bccc"
+    },
+    "firmware/probes/frozen_output.cpp": {
+      "bytes": 3280,
+      "sha256": "2dca9502012280c09c33d6401954f38b265fbc8d0e2f9eea77ef573d671f67a5"
+    },
+    "firmware/probes/frozen_output_results.json": {
+      "bytes": 5561,
+      "sha256": "e2baaf1fe2be1c6a64eaf1a61054295430f88a93f3f968b63037f51488449684"
+    },
+    "firmware/probes/run_calibration_lock.py": {
+      "bytes": 2027,
+      "sha256": "12db4db74449e0c7549662fd460c30b57f005e8e0c8c355d555e0db5f4f407bf"
+    },
+    "firmware/probes/run_frozen_output.py": {
+      "bytes": 1772,
+      "sha256": "f0bab96613147cd5bf07f08fffdf12f1b907175408b924270eec52fb975535cc"
+    },
+    "firmware/verification.json": {
+      "bytes": 29149,
+      "sha256": "10f8f3a980b12820f9633ee05b83facb55a039c669c741709df1675ba22ed2e5"
+    },
+    "host/HOST_DEEP_REPORT.md": {
+      "bytes": 20064,
+      "sha256": "09d74bc31484c7d88d61f07878c2a3cccd8a067a0a0f1a922ba85857416bbf83"
+    },
+    "host/MANIFEST.json": {
+      "bytes": 8739,
+      "sha256": "bf78f820aec5ff480b0432dc2178b069fa511a51f290bf5c43b3088e6c95ba1a"
+    },
+    "host/PAIRED_FIRMWARE_CI.md": {
+      "bytes": 3688,
+      "sha256": "32317ac2fcf5d70d3bf4fd7ef7f61d249cab70301011cbe8809d4947be160b21"
+    },
+    "host/README.md": {
+      "bytes": 3783,
+      "sha256": "6dcbdff302f8961b39c800be8dbfdccaee3472a9c205a498a6c69bbda94ce413"
+    },
+    "host/SHA256SUMS": {
+      "bytes": 5067,
+      "sha256": "f6809fb97b147301cdd291ae2f19deb44fb607bf710579ff3ab28f82cb7ba0e1"
+    },
+    "host/VALIDATION_STATUS.json": {
+      "bytes": 3104,
+      "sha256": "bb4ad61af19258baa18aaf0a34e53f7422353e44633f29ac9c951f4e7ce1efa2"
+    },
+    "host/evidence/bench_lifecycle_collection_probe.log": {
+      "bytes": 1167,
+      "sha256": "cec87510d5f7e15038021b975a3671c4c247fffcb2af42af428dba3c680b9ec8"
+    },
+    "host/evidence/candidate_protocol_and_control_bench.log": {
+      "bytes": 2733,
+      "sha256": "fd508fbf733f0df9b7cde9f815de82a9d2722bb5f37a173733129b86c70d0612"
+    },
+    "host/evidence/ci_pair_and_pure_regressions_bounded.log": {
+      "bytes": 113,
+      "sha256": "6e969fa1c305c899b432255a1a5a4b2a9677bee0a95ba39f0472920478d40584"
+    },
+    "host/evidence/colcon_jazzy_build.log": {
+      "bytes": 579,
+      "sha256": "39eb6072a0ffafdaf52f098773900715ff11c30250fbc3b5360a9fee26c7b78f"
+    },
+    "host/evidence/colcon_jazzy_build_compat.log": {
+      "bytes": 566,
+      "sha256": "146c6ae5266a1c5dd72f0b5d9424fd71b50b50cb75abb46a1405037ad719d082"
+    },
+    "host/evidence/control_bench_build.log": {
+      "bytes": 753,
+      "sha256": "a276fb8597d8a7fb0ae8859cdeb22155b1d9a0ee7eeeaaf467bce621aec096c0"
+    },
+    "host/evidence/firmware_candidate_provenance.json": {
+      "bytes": 600,
+      "sha256": "de2c8ab65182d03dd58fb2bd3b3e4efa3eb0d4b5abb83ed763d3f28868e91dd4"
+    },
+    "host/evidence/frozen_v2_diff_check.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host/evidence/full_ros_jazzy_v2.log": {
+      "bytes": 2570,
+      "sha256": "2582663d05444c3c5e4b215e28341d99764e6bd9a499e0de1cee271838fc7c49"
+    },
+    "host/evidence/integrity_repairs_focused.log": {
+      "bytes": 100,
+      "sha256": "adfd5f9fac30c18b4ecbd7a94b51ff6e34c8da5d5aba5c195e40fee4b44a37e1"
+    },
+    "host/evidence/invalid_capture_after_fix.log": {
+      "bytes": 4649,
+      "sha256": "d782d9c9ec730b56497a9b3155abb0aa761a442b0f821f61a6b7f8ab59065302"
+    },
+    "host/evidence/invalid_capture_after_fix_v2.log": {
+      "bytes": 99,
+      "sha256": "a7db2c81fcca6438cc798b6a69890c3d0964d86b809bd747ecf31b685007d12f"
+    },
+    "host/evidence/invalid_capture_and_yaw_after_fix.log": {
+      "bytes": 99,
+      "sha256": "556d43a0cd7c39d9b1d830ea7d636208b95ed9d9079f81453e6857b0382f6d6f"
+    },
+    "host/evidence/invalid_capture_before_fix.log": {
+      "bytes": 4638,
+      "sha256": "fa9205f31439a4e32b21dac81371f846855e18974ab29422475355e68de0950c"
+    },
+    "host/evidence/invalid_yaw_clock_before_fix.log": {
+      "bytes": 2910,
+      "sha256": "fbb805c538b2bade424df2450a8fada0d4455d6aa55f8498c9b4c7447acb513d"
+    },
+    "host/evidence/isolated_native_apt_guard.log": {
+      "bytes": 6059,
+      "sha256": "9cf4945113d73f2db6c3689566fdc4cd41f6c99eeb45697f28fce6c792169740"
+    },
+    "host/evidence/pr508_humble.log": {
+      "bytes": 583383,
+      "sha256": "52fae8950a1835e5cb6ce6341bfd18d997cbfd80fb0b401ca75e8532dbded419"
+    },
+    "host/evidence/pr508_integrity.log": {
+      "bytes": 42742,
+      "sha256": "4ed2d3dda70f862931443a27bc6cf56ba48f4827dd0d0c44cfb76adb78777ed5"
+    },
+    "host/evidence/pr508_jazzy.log": {
+      "bytes": 624120,
+      "sha256": "22362b30cce194722ee09110de3e602e53450604cec82a0cb0f719fcee02d0c0"
+    },
+    "host/evidence/real_launched_graph_and_optin.log": {
+      "bytes": 12986,
+      "sha256": "7efe43755bc1a80ffeea6d220bf440f9fef02df61a52928bebf0f572a3abf145"
+    },
+    "host/evidence/ros_contract_fixture_rerun.log": {
+      "bytes": 5796,
+      "sha256": "8eed6abf03a887c4e7f5cf864be88c9c3179e09cda1fe4639398a7a45887ccda"
+    },
+    "host/evidence/ros_contract_fixture_rerun_v2.log": {
+      "bytes": 6885,
+      "sha256": "2e16153f72ad59f072d27f67ccd844473ad9169cb7eaa7f1eb9f82b99f1ee651"
+    },
+    "host/evidence/ros_dds_probe.log": {
+      "bytes": 3514,
+      "sha256": "a8896b9dc406c6ffc887d7ee960b6c78a980e44b89bea45044ae083c459b1453"
+    },
+    "host/evidence/ros_localization_contract_rerun_v3.log": {
+      "bytes": 180,
+      "sha256": "670c29cb02b81ebe2025eaef752cde2dd0c589bc184e04a767849881a4d05911"
+    },
+    "host/evidence/trackers_import_probe.log": {
+      "bytes": 516,
+      "sha256": "7a3f9b9da24ffc1aaacd25c300429087fba009e8e5b2ede00d62a06405694d74"
+    },
+    "host/graph/graph_manifest.json": {
+      "bytes": 244889,
+      "sha256": "4b5a1cda3b8b4642e5c28c28062d39a03415e5f2e0caba1fa1ac358c517938d1"
+    },
+    "host/graph/live_graph/launch.log": {
+      "bytes": 18542,
+      "sha256": "508dd04744f42a173df0016096c0fab6e4eaddc61c92cf5a651f1ce1d11889b4"
+    },
+    "host/graph/live_graph/live_graph.json": {
+      "bytes": 51468,
+      "sha256": "f450fde3b9fcd0e81816e3361a9fe84d541399c85f161300ebdf9b7ee1a8e91a"
+    },
+    "host/graph/live_graph/probe.log": {
+      "bytes": 2280,
+      "sha256": "750dbfab6b85c4f6bb4b12de7041f9a842ef9f9b6014bce364c3e0fc069e8f73"
+    },
+    "host/graph/live_graph/provenance.json": {
+      "bytes": 674,
+      "sha256": "f648c68f8d347877d91b67b01d2cb1380eac63be748391cb071062a39e83cb72"
+    },
+    "host/graph/live_graph_with_simulated_imu/launch.log": {
+      "bytes": 18967,
+      "sha256": "c0263bdfeb272212b0dabf369409165edd183f5cf496d96ff17c8c558e33aa00"
+    },
+    "host/graph/live_graph_with_simulated_imu/live_graph.json": {
+      "bytes": 56186,
+      "sha256": "c67cdec834f2f4b73b4bb184fffcefe5a1adf329d72c3bbf647b28f5c157c758"
+    },
+    "host/graph/live_graph_with_simulated_imu/probe.log": {
+      "bytes": 2280,
+      "sha256": "5f59f730eebd918ccc4fb4fbddbb9e1ea1bf47587b3cd86ff0a8c4b1ead01e84"
+    },
+    "host/graph/live_graph_with_simulated_imu/provenance.json": {
+      "bytes": 708,
+      "sha256": "ff5d1cc950d4b7eaaee6a977f739b76565bca99c985a12fecb8564fa549bfae4"
+    },
+    "host/issues/invalid_capture_issue.md": {
+      "bytes": 4832,
+      "sha256": "febc61c64f96e3b5b9a601cfe907c94319d862eae3814ff363582d04e05bfaf7"
+    },
+    "host/issues/issue_manager_double_sigint.md": {
+      "bytes": 4649,
+      "sha256": "ad7ab2231b48e0cdf81a1809f97f8d99094e98a866bf5dc2471598608bb0a620"
+    },
+    "host/provenance/ci_failed_test_files.json": {
+      "bytes": 1850,
+      "sha256": "8ade4dfca01d1fcb0078bc2c1143a3fc26980de4915f1e902e29477e37a0f3e1"
+    },
+    "host/provenance/environment_initial.json": {
+      "bytes": 1122,
+      "sha256": "58022bba0ee2e4a18f75a50caa1475f08c9ac10f343ab2e09f820740e55ee177"
+    },
+    "host/provenance/micromamba_source.json": {
+      "bytes": 180,
+      "sha256": "d93d43c45f63f1ed6e6d47491753a69f2051cc347a63b33ff1a67d47e38e6b26"
+    },
+    "host/provenance/pr508_followup_v2_tree.txt": {
+      "bytes": 41,
+      "sha256": "fb0a4d2ef8258c1d6c12359b5597afaac8c56680cfad8287b27aa8332afba02a"
+    },
+    "host/provenance/ros_conda_packages.json": {
+      "bytes": 308670,
+      "sha256": "fd6ff597d1615398f654c9e9642a7fec43bf5838f6a96bc69191ac0fac7623b9"
+    },
+    "host/provenance/ros_python_packages.txt": {
+      "bytes": 14774,
+      "sha256": "79f19991be5a17721e664c1f0f2c42132919c21c67ae60ec2f2f80160730f65e"
+    },
+    "host/provenance/withdrawn_numeric_claims.json": {
+      "bytes": 1587,
+      "sha256": "cf427fa9f70d869f846e57723d55d492d923b01d1e3214036283abd42a745064"
+    },
+    "host/tools/graph_manifest.py": {
+      "bytes": 3539,
+      "sha256": "0ce30cd10139c038e4fdb99420646def3346b1c6da995a4d52f8591eebf21f3b"
+    },
+    "host/tools/graph_probe.py": {
+      "bytes": 7473,
+      "sha256": "ada92cd4ff54ce7dee431fec92e79c88ff620ec65442cc3dd74a64fa8571bbf5"
+    },
+    "publication.json": {
+      "bytes": 2134,
+      "sha256": "eace3285618d193287c4ef4f7c553205f3228777e6d2ca1a93b2d17aa2a28a55"
+    },
+    "system/INSTALLED_IDENTITY_AND_HARDWARE.md": {
+      "bytes": 10973,
+      "sha256": "44e2dd0f9f8414182511a7373e081aa540b03377898574a8b8e6a48ccc3d7579"
+    },
+    "system/PERCEPTION_AND_FULL_WORKLOAD.md": {
+      "bytes": 12052,
+      "sha256": "900194e7124963629c0c51eeec56db77f734752ad468e0ea08ace48b787a9cdd"
+    },
+    "validation/CI_STATUS.json": {
+      "bytes": 2461,
+      "sha256": "e17b1b4636942c534483dfc16ec38e564846c9d1c279ba6394f6d7030cd1b64f"
+    },
+    "validation/existing_mongla_updates.json": {
+      "bytes": 14487,
+      "sha256": "4ea568bc3259f296cbf51b0f4006a45c41f60f298954138809aa101b201fc873"
+    },
+    "validation/historical_findings_title_reconciliation.json": {
+      "bytes": 24358,
+      "sha256": "9c86116484dcb7aca9f47bd426fbd85987c9c87e44c2d99c268b235effdbb804"
+    },
+    "validation/invalid_clock_main.jsonl": {
+      "bytes": 687,
+      "sha256": "f934dcf64216143f7d57788aa8cc2c915479cc57bf52df396b9ff696be60597f"
+    },
+    "validation/pr508_followup_humble_failure.log": {
+      "bytes": 304097,
+      "sha256": "98bd0122a988c6507c25a7e02f5234bd0a6690dbc4c1029513bdc86ee9281656"
+    },
+    "validation/probe_camera_boundaries.py": {
+      "bytes": 6875,
+      "sha256": "373e21ef51f08199f3682b2a7a107f69c0aead6cf98825f7079a8a2bbcd9d747"
+    },
+    "validation/receipt_age_ros.log": {
+      "bytes": 3727,
+      "sha256": "6ef8adcbdd3439d5f9f0ea8449b2f414f792e4754c8122540992c0bdfa7c7b0f"
+    },
+    "validation/receipt_age_ros_probe.py": {
+      "bytes": 2891,
+      "sha256": "fad98989bf8257bb9e56e400712f275956e9215c51fe33157e553212812be61d"
+    },
+    "validation/receipt_age_ros_report.json": {
+      "bytes": 89989,
+      "sha256": "1f9d6d374fc28ffd69757593506a70cbe56b0a0f1df018da1fe550491b17b166"
+    }
+  }
+}

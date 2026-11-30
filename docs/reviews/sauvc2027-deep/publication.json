@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "date": "2026-12-01",
+  "timezone": "Asia/Dhaka",
+  "repository": "fh1m/mongla_ws",
+  "updated_pull_requests": [
+    {
+      "number": 508,
+      "sha": "de0051017c11354cf958a319ed54a3320f9b3697",
+      "tree": "aac834c8ed2b0d245ba7b781dd99d79c14f0cdf3",
+      "runtime_sha": "e351810fd7a332986f1d11a4d394185a89798591",
+      "ci": "At 77a2026: Jazzy 6209 passed/80 skipped; Humble 6207 passed/2 failed/80 skipped. Exact evidence in validation/CI_STATUS.json; deterministic-fixture correction tracked in PR508. Fast integrity/contract passed.",
+      "previous_sha": "77a2026437a19891aec795f12444c0ddb17cf013"
+    },
+    {
+      "number": 512,
+      "sha": "65b4a8290c2e3f2654c75e2e6a865ba928f4ba6d"
+    },
+    {
+      "number": 524,
+      "sha": "877cff1d4487a0c64142dc41a2d48d1b0bc2502a"
+    }
+  ],
+  "new_pull_requests": [
+    {
+      "number": 531,
+      "sha": "6bb789240957a1280eba6b3367a61b71ca9a8cac",
+      "tree": "f11cb2b82455840b995f5626d1bd5f3e0673f400",
+      "branch": "fix/anchor-explicit-hef-fallback-20261201",
+      "ci": "Full Humble/Jazzy, repository-integrity and workflow-contract checks passed at this head."
+    },
+    {
+      "number": 532,
+      "sha": "c01a27c9e1266a9216501e36adf1de88f72cd24a",
+      "tree": "0b8e2a49abeca27ced99ef217d845d0b8ff7bac1",
+      "parent": "de0051017c11354cf958a319ed54a3320f9b3697",
+      "ci": "At badc8f5: full Humble and Jazzy each 6224 passed/80 skipped. Repository-integrity and workflow-contract checks passed. Same runtime parent plus three benchmark files; this does not erase PR508 failed attempt.",
+      "previous_sha": "badc8f5d948879ea1125d3c96a781b6dc8f2f96a"
+    }
+  ],
+  "new_issues": [
+    525,
+    526,
+    528,
+    529,
+    530,
+    533
+  ],
+  "duplicate_closed": {
+    "number": 527,
+    "duplicate_of": 526
+  },
+  "prior_pull_requests": [
+    508,
+    512,
+    513,
+    514,
+    524
+  ],
+  "branch_policy": "Review branches only. No main update, merge, flash or actuation.",
+  "canonical_write_routing": "Canonical Compasless writes were unavailable; all transfer packages are published in Mongla under explicit user authorization."
+}

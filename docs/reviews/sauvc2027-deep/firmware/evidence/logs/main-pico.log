@@ -1,0 +1,616 @@
+Processing pico (platform: https://github.com/maxgerhardt/platform-raspberrypi.git; board: rpipico2; framework: arduino)
+--------------------------------------------------------------------------------
+Platform Manager: Installing git+https://github.com/maxgerhardt/platform-raspberrypi.git
+git version 2.56.1
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-r1lrtkib'...
+Submodule 'builder/frameworks/arduino/mbed-core' (https://github.com/platformio/builder-framework-arduino-core-mbed.git) registered for path 'builder/frameworks/arduino/mbed-core'
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-r1lrtkib/builder/frameworks/arduino/mbed-core'...
+Submodule path 'builder/frameworks/arduino/mbed-core': checked out 'a00823f95eb351bb260ddaf65a55dfaa0728b435'
+Platform Manager: raspberrypi@1.20.0+sha.caa384a has been installed!
+Tool Manager: Installing https://github.com/earlephilhower/pico-quick-toolchain/releases/download/5.0.0/x86_64-linux-gnu.arm-none-eabi-78c24be.260719.tar.gz
+[pio-http] GET https://github.com/earlephilhower/pico-quick-toolchain/releases/download/5.0.0/x86_64-linux-gnu.arm-none-eabi-78c24be.260719.tar.gz
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Tool Manager: toolchain-rp2040-earlephilhower@5.160100.260719 has been installed!
+Tool Manager: Installing git+https://github.com/earlephilhower/arduino-pico.git#50815827e7a552ef29cc84f25ae8abed4553ffcf
+git version 2.56.1
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci'...
+Timeout (0:00:45)!
+Thread 0x00007fb0bb67b740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2011 in _try_wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2053 in _wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1264 in wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 391 in call
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 408 in check_call
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/vcsclient.py", line 106 in run_cmd
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/vcsclient.py", line 193 in export
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 194 in install_from_uri
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 97 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 16 in <module>
+Submodule 'ArduinoCore-API' (https://github.com/earlephilhower/ArduinoCore-API.git) registered for path 'ArduinoCore-API'
+Submodule 'FreeRTOS-Kernel' (https://github.com/earlephilhower/FreeRTOS-Kernel.git) registered for path 'FreeRTOS-Kernel'
+Submodule 'cores/rp2040/tlsf' (https://github.com/earlephilhower/tlsf.git) registered for path 'lib/tlsf'
+Submodule 'libraries/Adafruit_TinyUSB_Arduino' (https://github.com/adafruit/Adafruit_TinyUSB_Arduino.git) registered for path 'libraries/Adafruit_TinyUSB_Arduino'
+Submodule 'libraries/AsyncUDP' (https://github.com/earlephilhower/AsyncUDP.git) registered for path 'libraries/AsyncUDP'
+Submodule 'libraries/ESPHost' (https://github.com/Networking-for-Arduino/ESPHost.git) registered for path 'libraries/ESPHost'
+Submodule 'libraries/FatFS/lib/SPIFTL' (https://github.com/earlephilhower/SPIFTL.git) registered for path 'libraries/FatFS/lib/SPIFTL'
+Submodule 'libraries/Joystick' (https://github.com/earlephilhower/Joystick.git) registered for path 'libraries/HID_Joystick'
+Submodule 'libraries/Keyboard' (https://github.com/earlephilhower/Keyboard.git) registered for path 'libraries/HID_Keyboard'
+Submodule 'libraries/Mouse' (https://github.com/earlephilhower/Mouse.git) registered for path 'libraries/HID_Mouse'
+Submodule 'libraries/LittleFS/lib/littlefs' (https://github.com/littlefs-project/littlefs.git) registered for path 'libraries/LittleFS/lib/littlefs'
+Submodule 'libraries/MIDIUSB' (https://github.com/earlephilhower/MIDIUSB.git) registered for path 'libraries/MIDIUSB'
+Submodule 'libraries/PicoCamera' (https://github.com/umeiko/PicoCamera.git) registered for path 'libraries/PicoCamera'
+Submodule 'libraries/SdFat' (https://github.com/greiman/SdFat.git) registered for path 'libraries/SdFat'
+Submodule 'libraries/http_parser/lib/http-parser' (https://github.com/nodejs/http-parser.git) registered for path 'libraries/http-parser/lib/http-parser'
+Submodule 'libraries/iLabs_ESP-NOW' (https://github.com/PontusO/iLabs_ESP-NOW.git) registered for path 'libraries/iLabs_ESP-NOW'
+Submodule 'libraries/iLabs_Hearth' (https://github.com/PontusO/iLabs_Hearth.git) registered for path 'libraries/iLabs_Hearth'
+Submodule 'ota/uzlib' (https://github.com/pfalcon/uzlib.git) registered for path 'ota/uzlib'
+Submodule 'pico-sdk' (https://github.com/raspberrypi/pico-sdk.git) registered for path 'pico-sdk'
+Submodule 'tools/libbearssl/bearssl' (https://github.com/earlephilhower/bearssl-esp8266.git) registered for path 'tools/libbearssl/bearssl'
+Submodule 'system/pyserial' (https://github.com/pyserial/pyserial.git) registered for path 'tools/pyserial'
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/ArduinoCore-API'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/FreeRTOS-Kernel'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/lib/tlsf'...
+Timeout (0:00:45)!
+Thread 0x00007fb0bb67b740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2011 in _try_wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2053 in _wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1264 in wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 391 in call
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 408 in check_call
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/vcsclient.py", line 106 in run_cmd
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/vcsclient.py", line 193 in export
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 194 in install_from_uri
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 97 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 16 in <module>
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/Adafruit_TinyUSB_Arduino'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/AsyncUDP'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/ESPHost'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/FatFS/lib/SPIFTL'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/HID_Joystick'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/HID_Keyboard'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/HID_Mouse'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/LittleFS/lib/littlefs'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/MIDIUSB'...
+Timeout (0:00:45)!
+Thread 0x00007fb0bb67b740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2011 in _try_wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2053 in _wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1264 in wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 391 in call
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 408 in check_call
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/vcsclient.py", line 106 in run_cmd
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/vcsclient.py", line 193 in export
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 194 in install_from_uri
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 97 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 16 in <module>
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/PicoCamera'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/SdFat'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/http-parser/lib/http-parser'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/iLabs_ESP-NOW'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/iLabs_Hearth'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/ota/uzlib'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/pico-sdk'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/tools/libbearssl/bearssl'...
+Timeout (0:00:45)!
+Thread 0x00007fb0bb67b740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2011 in _try_wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2053 in _wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1264 in wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 391 in call
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 408 in check_call
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/vcsclient.py", line 106 in run_cmd
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/vcsclient.py", line 193 in export
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 194 in install_from_uri
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 97 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 16 in <module>
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/tools/pyserial'...
+Submodule path 'ArduinoCore-API': checked out '82928635c893189343cf8eb78569f0c4136fded0'
+Submodule path 'FreeRTOS-Kernel': checked out '2e588af95bad29aef577373512883370c9408c1c'
+Submodule 'ThirdParty/FreeRTOS-Kernel-Community-Supported-Ports' (https://github.com/FreeRTOS/FreeRTOS-Kernel-Community-Supported-Ports) registered for path 'FreeRTOS-Kernel/portable/ThirdParty/Community-Supported-Ports'
+Submodule 'ThirdParty/FreeRTOS-Kernel-Partner-Supported-Ports' (https://github.com/FreeRTOS/FreeRTOS-Kernel-Partner-Supported-Ports) registered for path 'FreeRTOS-Kernel/portable/ThirdParty/Partner-Supported-Ports'
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/FreeRTOS-Kernel/portable/ThirdParty/Community-Supported-Ports'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/FreeRTOS-Kernel/portable/ThirdParty/Partner-Supported-Ports'...
+Submodule path 'FreeRTOS-Kernel/portable/ThirdParty/Community-Supported-Ports': checked out '9c5bad7b2f42b4e8420f12290b9bc085d3309e8b'
+Submodule path 'FreeRTOS-Kernel/portable/ThirdParty/Partner-Supported-Ports': checked out 'dc3afc6e837426b4bda81bbb6cf45bfb6f34c7e9'
+Submodule path 'lib/tlsf': checked out '8653cec85de043454d0e9ddb0957711f6bd14fa1'
+Submodule path 'libraries/Adafruit_TinyUSB_Arduino': checked out '23e8953f403c296127c5a57d798159468a9f1e57'
+Submodule path 'libraries/AsyncUDP': checked out '9a718fb3dccb36991d8e840b9722a2371c5bb92d'
+Submodule path 'libraries/ESPHost': checked out '80c0fa89b15724490f8bacfee5ac1d40c46e8683'
+Submodule path 'libraries/FatFS/lib/SPIFTL': checked out '89a198d968e27bad5065fca7c7ce3eec478bd449'
+Submodule 'nbdkit' (https://github.com/libguestfs/nbdkit.git) registered for path 'libraries/FatFS/lib/SPIFTL/nbdkit'
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/libraries/FatFS/lib/SPIFTL/nbdkit'...
+Submodule path 'libraries/FatFS/lib/SPIFTL/nbdkit': checked out '45b72f5bd8fc1b475fa130d06c86cd877bf595d5'
+Submodule path 'libraries/HID_Joystick': checked out 'cbfdd2c99796b7e07d4c2b8e53f529554f40832a'
+Submodule path 'libraries/HID_Keyboard': checked out '60479278c2a04e00d17dce78649875c09d96320a'
+Submodule path 'libraries/HID_Mouse': checked out '8595769b25e101428b259c2664906b8b8c03fb05'
+Submodule path 'libraries/LittleFS/lib/littlefs': checked out '8e251dd675da00342d45dac78b6f627f119aed03'
+Submodule path 'libraries/MIDIUSB': checked out '456d5dccf636ad4acc63d51acef0d1f3ad3cf5de'
+Submodule path 'libraries/PicoCamera': checked out '993938aaccb557ac70805fb476d61eac0111e8b3'
+Submodule path 'libraries/SdFat': checked out 'cda057318bec196183d4cc92b01bc1dd64bbfb02'
+Submodule path 'libraries/http-parser/lib/http-parser': checked out 'ec8b5ee63f0e51191ea43bb0c6eac7bfbff3141d'
+Submodule path 'libraries/iLabs_ESP-NOW': checked out 'd4087f463ab7b699289ab80c74f6fc703757f918'
+Submodule path 'libraries/iLabs_Hearth': checked out 'eb98f9a973a237e2f122008b38074e39bdf9a02f'
+Submodule path 'ota/uzlib': checked out '6d60d651a4499a64f2e5b21b4cc08d98cb84b5c1'
+Submodule path 'pico-sdk': checked out '079c6f39023649b154152db30f1d781e884879bc'
+Submodule 'lib/btstack' (https://github.com/bluekitchen/btstack.git) registered for path 'pico-sdk/lib/btstack'
+Submodule 'lib/cyw43-driver' (https://github.com/georgerobotics/cyw43-driver.git) registered for path 'pico-sdk/lib/cyw43-driver'
+Submodule 'lib/lwip' (https://github.com/lwip-tcpip/lwip.git) registered for path 'pico-sdk/lib/lwip'
+Submodule 'lib/mbedtls' (https://github.com/Mbed-TLS/mbedtls.git) registered for path 'pico-sdk/lib/mbedtls'
+Submodule 'tinyusb' (https://github.com/hathach/tinyusb.git) registered for path 'pico-sdk/lib/tinyusb'
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/pico-sdk/lib/btstack'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/pico-sdk/lib/cyw43-driver'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/pico-sdk/lib/lwip'...
+Timeout (0:00:45)!
+Thread 0x00007fb0bb67b740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2011 in _try_wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2053 in _wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1264 in wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 391 in call
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 408 in check_call
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/vcsclient.py", line 106 in run_cmd
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/vcsclient.py", line 193 in export
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 194 in install_from_uri
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 97 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 16 in <module>
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/pico-sdk/lib/mbedtls'...
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/pico-sdk/lib/tinyusb'...
+Submodule path 'pico-sdk/lib/btstack': checked out 'eb0bb8b5ea6d234ccb940313b47f7a5c3b4e20ec'
+Submodule path 'pico-sdk/lib/cyw43-driver': checked out '055d64274b014dd7b1c2fc94d26e8a18face7124'
+Submodule path 'pico-sdk/lib/lwip': checked out '77dcd25a72509eb83f72b033d219b1d40cd8eb95'
+Submodule path 'pico-sdk/lib/mbedtls': checked out '0bebf8b8c7f07abe3571ded48a11aa907a1ffb20'
+Submodule 'framework' (https://github.com/Mbed-TLS/mbedtls-framework) registered for path 'pico-sdk/lib/mbedtls/framework'
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-aljh0kci/pico-sdk/lib/mbedtls/framework'...
+Submodule path 'pico-sdk/lib/mbedtls/framework': checked out 'dff9da04438d712f7647fd995bc90fadd0c0e2ce'
+Submodule path 'pico-sdk/lib/tinyusb': checked out '86ad6e56c1700e85f1c5678607a762cfe3aa2f47'
+Submodule path 'tools/libbearssl/bearssl': checked out 'aca13833b6f9ddffaea2041a01facc76829dc03b'
+Submodule path 'tools/pyserial': checked out '0e7634747568547b8a7f9fd0c48ed74f16af4b23'
+HEAD is now at 50815827 USB NCM: Backport https://github.com/hathach/tinyusb/pull/3914 (#3651)
+Submodule path 'ArduinoCore-API': checked out '82928635c893189343cf8eb78569f0c4136fded0'
+Submodule path 'FreeRTOS-Kernel': checked out '2e588af95bad29aef577373512883370c9408c1c'
+Submodule path 'FreeRTOS-Kernel/portable/ThirdParty/Community-Supported-Ports': checked out '9c5bad7b2f42b4e8420f12290b9bc085d3309e8b'
+Submodule path 'FreeRTOS-Kernel/portable/ThirdParty/Partner-Supported-Ports': checked out 'dc3afc6e837426b4bda81bbb6cf45bfb6f34c7e9'
+Submodule path 'lib/tlsf': checked out '8653cec85de043454d0e9ddb0957711f6bd14fa1'
+Submodule path 'libraries/Adafruit_TinyUSB_Arduino': checked out '23e8953f403c296127c5a57d798159468a9f1e57'
+Submodule path 'libraries/AsyncUDP': checked out '9a718fb3dccb36991d8e840b9722a2371c5bb92d'
+Submodule path 'libraries/ESPHost': checked out '80c0fa89b15724490f8bacfee5ac1d40c46e8683'
+Submodule path 'libraries/FatFS/lib/SPIFTL': checked out '89a198d968e27bad5065fca7c7ce3eec478bd449'
+Submodule path 'libraries/FatFS/lib/SPIFTL/nbdkit': checked out '45b72f5bd8fc1b475fa130d06c86cd877bf595d5'
+Submodule path 'libraries/HID_Joystick': checked out 'cbfdd2c99796b7e07d4c2b8e53f529554f40832a'
+Submodule path 'libraries/HID_Keyboard': checked out '60479278c2a04e00d17dce78649875c09d96320a'
+Submodule path 'libraries/HID_Mouse': checked out '8595769b25e101428b259c2664906b8b8c03fb05'
+Submodule path 'libraries/LittleFS/lib/littlefs': checked out '8e251dd675da00342d45dac78b6f627f119aed03'
+Submodule path 'libraries/MIDIUSB': checked out '456d5dccf636ad4acc63d51acef0d1f3ad3cf5de'
+Submodule path 'libraries/PicoCamera': checked out '993938aaccb557ac70805fb476d61eac0111e8b3'
+Submodule path 'libraries/SdFat': checked out 'cda057318bec196183d4cc92b01bc1dd64bbfb02'
+Submodule path 'libraries/http-parser/lib/http-parser': checked out 'ec8b5ee63f0e51191ea43bb0c6eac7bfbff3141d'
+Submodule path 'libraries/iLabs_ESP-NOW': checked out 'd4087f463ab7b699289ab80c74f6fc703757f918'
+Submodule path 'libraries/iLabs_Hearth': checked out 'eb98f9a973a237e2f122008b38074e39bdf9a02f'
+Submodule path 'ota/uzlib': checked out '6d60d651a4499a64f2e5b21b4cc08d98cb84b5c1'
+Submodule path 'pico-sdk': checked out '079c6f39023649b154152db30f1d781e884879bc'
+Submodule path 'pico-sdk/lib/btstack': checked out 'eb0bb8b5ea6d234ccb940313b47f7a5c3b4e20ec'
+Submodule path 'pico-sdk/lib/cyw43-driver': checked out '055d64274b014dd7b1c2fc94d26e8a18face7124'
+Submodule path 'pico-sdk/lib/lwip': checked out '77dcd25a72509eb83f72b033d219b1d40cd8eb95'
+Submodule path 'pico-sdk/lib/mbedtls': checked out '0bebf8b8c7f07abe3571ded48a11aa907a1ffb20'
+Submodule path 'pico-sdk/lib/mbedtls/framework': checked out 'dff9da04438d712f7647fd995bc90fadd0c0e2ce'
+Submodule path 'pico-sdk/lib/tinyusb': checked out '86ad6e56c1700e85f1c5678607a762cfe3aa2f47'
+Submodule path 'tools/libbearssl/bearssl': checked out 'aca13833b6f9ddffaea2041a01facc76829dc03b'
+Submodule path 'tools/pyserial': checked out '0e7634747568547b8a7f9fd0c48ed74f16af4b23'
+Timeout (0:00:45)!
+Thread 0x00007fb0bb67b740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 150 in _fastcopy_sendfile
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 273 in copyfile
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 475 in copy2
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 540 in _copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 600 in copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 536 in _copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 600 in copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 536 in _copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 600 in copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 536 in _copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 600 in copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 536 in _copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 600 in copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 536 in _copytree
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/shutil.py", line 600 in copytree
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 296 in _install_tmp_pkg
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 204 in install_from_uri
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 97 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 70 in install_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_packages.py", line 76 in install_required_packages
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/platform.py", line 62 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 151 in _install_project_env_platform
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 134 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 16 in <module>
+Tool Manager: framework-arduinopico@1.60400.0+sha.50815827 has been installed!
+Tool Manager: Installing https://github.com/earlephilhower/pico-quick-toolchain/releases/download/5.0.0/x86_64-linux-gnu.picotool-6f6458d.260719.tar.gz
+[pio-http] GET https://github.com/earlephilhower/pico-quick-toolchain/releases/download/5.0.0/x86_64-linux-gnu.picotool-6f6458d.260719.tar.gz
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50%
+Tool Manager: tool-picotool-rp2040-earlephilhower@5.160100.260719 has been installed!
+Tool Manager: Installing https://github.com/earlephilhower/pico-quick-toolchain/releases/download/5.0.0/x86_64-linux-gnu.pioasm-98a542c1.260719.tar.gz
+[pio-http] GET https://github.com/earlephilhower/pico-quick-toolchain/releases/download/5.0.0/x86_64-linux-gnu.pioasm-98a542c1.260719.tar.gz
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40%
+Tool Manager: tool-pioasm-rp2040-earlephilhower@5.160100.260719 has been installed!
+Library Manager: Installing git+https://github.com/bastian2001/pico-bidir-dshot.git
+git version 2.56.1
+Cloning into '/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/.cache/tmp/pkg-installing-kaz11u_p'...
+Library Manager: Pico_Bidir_DShot@1.0.2+sha.b46f543 has been installed!
+[pio-http] POST https://collector.platformio.org/collect
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/raspberrypi/rpipico2.html
+PLATFORM: Raspberry Pi RP2040 (1.20.0+sha.caa384a) > Pico 2
+HARDWARE: RP2350 150MHz, 512KB RAM, 4MB Flash
+DEBUG: Current (blackmagic) External (blackmagic, cmsis-dap, jlink, picoprobe, raspberrypi-swd)
+PACKAGES: 
+ - framework-arduinopico @ 1.60400.0+sha.50815827 
+ - tool-picotool-rp2040-earlephilhower @ 5.160100.260719 (16.1.0) 
+ - tool-pioasm-rp2040-earlephilhower @ 5.160100.260719 (16.1.0) 
+ - toolchain-rp2040-earlephilhower @ 5.160100.260719 (16.1.0)
+Flash size: 4.00MB
+Sketch size: 4.00MB
+Filesystem size: 0.00MB
+PSRAM size: 0.00MB
+Maximium Sketch size: 4190208 EEPROM start: 0x103ff000 Filesystem start: 0x103ff000 Filesystem end: 0x103ff000
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 82 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- Pico_Bidir_DShot @ 1.0.2+sha.b46f543
+Building in release mode
+Compiling .pio/build/pico/FrameworkArduinoBootloader/none.S.o
+Compiling .pio/build/pico/src/pico/main.cpp.o
+Generating linkerscript /workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-main/.pio/build/pico/memmap_default.ld
+Compiling .pio/build/pico/libbbb/Pico_Bidir_DShot/bidir_dshot_x1.cpp.o
+Compiling .pio/build/pico/libbbb/Pico_Bidir_DShot/dshot_common.cpp.o
+Compiling .pio/build/pico/libbbb/Pico_Bidir_DShot/dshot_x4.cpp.o
+Archiving .pio/build/pico/libbbb/libPico_Bidir_DShot.a
+Indexing .pio/build/pico/libbbb/libPico_Bidir_DShot.a
+Compiling .pio/build/pico/FrameworkArduino/BluetoothDebug.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/Bootsel.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/CoreMutex.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/FS.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/PIOProgram.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/RP2040Support.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/Semihosting.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/SerialPIO.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/SerialUART.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/SerialUSB.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/StackThunk.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/Tone.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/USB.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/WMath.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/_freertos.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/api/Common.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/api/IPAddress.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/api/PluggableUSB.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/api/Print.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/api/Stream.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/api/String.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/cyw43_wrappers.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/delay.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/croutine.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/event_groups.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/freertos-lwip.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/freertos-main.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/heap_3a.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/list.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/lwip_freertos.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/mpu_wrappers_v2_asm.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/port.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/portASM.S.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/portasm.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/queue.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/stream_buffer.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/tasks.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/timers.c.o
+Compiling .pio/build/pico/FrameworkArduino/freertos/variantHooks.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/gprof_gmon.c.o
+Compiling .pio/build/pico/FrameworkArduino/gprof_shim.S.o
+Compiling .pio/build/pico/FrameworkArduino/libb64/cdecode.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/libb64/cencode.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/lock.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/api/api_lib.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/api/api_msg.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/api/err.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/api/if_api.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/api/netbuf.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/api/netdb.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/api/netifapi.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/api/sockets.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/api/tcpip.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/altcp_tls/altcp_tls_mbedtls.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/altcp_tls/altcp_tls_mbedtls_mem.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/lwiperf/lwiperf.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/mdns/mdns.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/mdns/mdns_domain.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/mdns/mdns_out.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/mqtt/mqtt.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/netbiosns/netbiosns.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/smtp/smtp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_asn1.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_core.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_mib2.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_mib2_icmp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_mib2_interfaces.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_mib2_ip.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_mib2_snmp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_mib2_system.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_mib2_tcp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_mib2_udp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_msg.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_netconn.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_pbuf_stream.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_raw.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_scalar.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_snmpv2_framework.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_snmpv2_usm.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_table.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_threadsync.c.o
+Timeout (0:00:45)!
+Thread 0x00007fb0b88976c0 (most recent call first):
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/proc.py", line 101 in do_reading
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/proc.py", line 48 in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1012 in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1075 in _bootstrap_inner
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1032 in _bootstrap
+
+Thread 0x00007fb0b90986c0 (most recent call first):
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/proc.py", line 101 in do_reading
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/proc.py", line 48 in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1012 in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1075 in _bootstrap_inner
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1032 in _bootstrap
+
+Thread 0x00007fb0b98996c0 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 355 in wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/queue.py", line 171 in get
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/telemetry.py", line 121 in _sender_worker
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1012 in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1075 in _bootstrap_inner
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1032 in _bootstrap
+
+Thread 0x00007fb0bb67b740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2011 in _try_wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2053 in _wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1264 in wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1201 in communicate
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/proc.py", line 116 in exec_command
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_run.py", line 129 in _run_scons
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_run.py", line 64 in run
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 90 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 16 in <module>
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmp_traps.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmpv3.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/snmp/snmpv3_mbedtls.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/sntp/sntp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/apps/tftp/tftp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/altcp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/altcp_alloc.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/altcp_tcp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/def.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/dns.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/inet_chksum.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/init.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ip.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv4/acd.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv4/autoip.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv4/dhcp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv4/etharp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv4/icmp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv4/igmp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv4/ip4.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv4/ip4_addr.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv4/ip4_frag.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv6/dhcp6.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv6/ethip6.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv6/icmp6.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv6/inet6.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv6/ip6.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv6/ip6_addr.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv6/ip6_frag.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv6/mld6.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/ipv6/nd6.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/mem.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/memp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/netif.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/pbuf.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/raw.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/stats.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/sys.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/tcp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/tcp_in.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/tcp_out.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/timeouts.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/core/udp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/bridgeif.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/bridgeif_fdb.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ethernet.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/lowpan6.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/lowpan6_ble.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/lowpan6_common.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/auth.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/ccp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/chap-md5.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/chap-new.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/chap_ms.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/demand.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/eap.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/ecp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/eui64.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/fsm.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/ipcp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/ipv6cp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/lcp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/magic.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/mppe.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/multilink.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/polarssl/arc4.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/polarssl/des.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/polarssl/md4.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/polarssl/md5.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/polarssl/sha1.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/ppp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/pppapi.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/pppcrypt.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/pppoe.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/pppol2tp.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/pppos.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/upap.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/utils.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/ppp/vj.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/slipif.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip/src/netif/zepif.c.o
+Compiling .pio/build/pico/FrameworkArduino/lwip_wrap.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/main.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/malloc-lock.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/posix.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/psram.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/rp2350-memcpy.S.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/async_context_freertos.c.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/async_context_threadsafe_background.c.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/btstack_flash_bank.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/btstack_run_loop_async_context.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/cyw43_arch_freertos.c.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/cyw43_arch_threadsafe_background.c.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/cyw43_driver_freertos.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/hid_device.c.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/inet_chksum.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/midi_device.c.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/msc_device.c.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/ncm_device.c.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/newlib_interface.c.o
+Compiling .pio/build/pico/FrameworkArduino/sdkoverride/pico_bootsel_via_double_reset.c.o
+Compiling .pio/build/pico/FrameworkArduino/stdlib_noniso.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/wiring_analog.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/wiring_digital.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/wiring_private.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/wiring_pulse.cpp.o
+Compiling .pio/build/pico/FrameworkArduino/wiring_shift.cpp.o
+Archiving .pio/build/pico/libFrameworkArduino.a
+Indexing .pio/build/pico/libFrameworkArduino.a
+Linking .pio/build/pico/firmware.elf
+Generating UF2 image
+picotool uf2 convert -t elf ".pio/build/pico/firmware.elf" ".pio/build/pico/firmware.uf2"
+Retrieving maximum program size .pio/build/pico/firmware.elf
+Checking size .pio/build/pico/firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [          ]   1.8% (used 9308 bytes from 524288 bytes)
+Flash: [          ]   1.1% (used 44108 bytes from 4190208 bytes)
+Building .pio/build/pico/firmware.bin
+Building .pio/build/pico/firmware.bin.signed
+======================== [SUCCESS] Took 327.41 seconds ========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+pico           SUCCESS   00:05:27.414
+========================= 1 succeeded in 00:05:27.414 =========================

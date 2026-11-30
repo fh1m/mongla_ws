@@ -1,0 +1,207 @@
+{
+  "retrieved_utc_date": "2026-11-30",
+  "coverage": "targeted controls/allocation review and exact-source probes; not a fresh full-repository audit",
+  "repos": [
+    {
+      "repository": "fh1m/mongla_ws",
+      "commit": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+      "files": [
+        {
+          "path": "src/mongla_control/mongla_control/geometric_allocation.py",
+          "sha256": "5a3d3e46edc934ea71807003507695bfff5b38c5ff62327f505a5270819dd6bc"
+        },
+        {
+          "path": "tools/bench/control_bench/indi.py",
+          "sha256": "8cfe52d9f121d4ac510e26a0dca08cc638d4651afe67c1857d8fe84ca35b73f8"
+        },
+        {
+          "path": "tools/bench/control_bench/test_indi.py",
+          "sha256": "5888c14eb6fc450a0a4b0e600807eab59bab88486b7b13740cbeaeaf93466868"
+        },
+        {
+          "path": "tools/bench/control_bench/flight.py",
+          "sha256": "7c8ab9f87d8bb08db3111eed3c60c563887fd7443c14321044a9d9ad99d02c2b"
+        },
+        {
+          "path": "tools/bench/control_bench/plant.py",
+          "sha256": "928819a29991df99dbc963bae1e240d8d97efd0d721215b391bfd55237469b40"
+        },
+        {
+          "path": "src/mongla_control/mongla_control/hydrodynamics.py",
+          "sha256": "95858485ad15d16f50514eccd45d1dc43eece2646b5ad998e469670069968395"
+        }
+      ]
+    },
+    {
+      "repository": "fh1m/mongla_ws PR508",
+      "commit": "c4cbaedd6c83fc40a18930dd1d037e498afb4bef",
+      "files": [
+        {
+          "path": "src/mongla_control/mongla_control/geometric_allocation.py",
+          "sha256": "831f02e02369a89d2e3e62ad2e680de75000f529d59cf18a8782442ea441fb51"
+        },
+        {
+          "path": "tools/bench/control_bench/indi.py",
+          "sha256": "42f6fe4088d8c2331663a7be0393d53c19e8a9d409ec9d39e043b95bab685aef"
+        },
+        {
+          "path": "tools/bench/control_bench/test_indi.py",
+          "sha256": "3bd32df7d26f674a2620b5f1ff091f66b83a6414acf02fd6a8b2e7c57c3d3527"
+        },
+        {
+          "path": "tools/bench/control_bench/plant.py",
+          "sha256": "53cf920419128d2f7dd51c3fef8360fa1a3c46ad53d0400f6e9126f8e408f80b"
+        }
+      ]
+    },
+    {
+      "repository": "Compasless/srot-control-board",
+      "commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+      "files": [
+        {
+          "path": "src/control/mixer.cpp",
+          "sha256": "d08bde04007f5763c33e93f1899870f3d392571157dc3125152b8ed0a18e585b"
+        },
+        {
+          "path": "src/control/pid.h",
+          "sha256": "b29ba99f93bc92df9c97fd32d635995e5575e522bfd8050da81d5ee6531eddac"
+        },
+        {
+          "path": "src/control/attitude_control.cpp",
+          "sha256": "922e009513c52f942fdd8214a8355fd9ad0b29281922ac6c88acf85d92d04cc3"
+        },
+        {
+          "path": "src/tasks/task_control_loop.cpp",
+          "sha256": "81bdc05a8cd1a1db6c8fe272868079b1d4e816f49f875413f3af0d2afe67269f"
+        },
+        {
+          "path": "src/tasks/task_sensor_read.cpp",
+          "sha256": "52664315bad175c93e07af05b70f95366124fb1f3df18a919d8ab9b9daaee8f7"
+        },
+        {
+          "path": "src/drivers/bno085.cpp",
+          "sha256": "da1e7ae09aa1927cf6d334723731a282f8ae3a8c8513244328e4b852329cad40"
+        },
+        {
+          "path": "include/state_types.h",
+          "sha256": "e5d884f755a453159dcf6f831a29070d6b30a8d352e1bce0691e4a2a145ba64c"
+        },
+        {
+          "path": "include/config.h",
+          "sha256": "a1a4104a2ae63342d6960d4f69036238582faa2df65cb911cb1edca2420d78f6"
+        },
+        {
+          "path": "AGENTS.md",
+          "sha256": "426b282d2691d7094be909fc1934492fed387eca58961b5aae34752c63a4157b"
+        },
+        {
+          "path": "ARCHITECTURE.md",
+          "sha256": "922385a6ed8caf4e3ab950bb6e0f275a6965a0360250776a0100453df86b2112"
+        },
+        {
+          "path": "ALGORITHMS.md",
+          "sha256": "17b6860f4655ed544bdeaa76957bd05a5170ffbd7ac44558d77d5527ea0a36c0"
+        },
+        {
+          "path": "AUDIT.md",
+          "sha256": "f774784209095fdbe78bf8f61d97411f7153371b5761e852f2578c777daa29fd"
+        }
+      ]
+    },
+    {
+      "repository": "dfki-ric-underactuated-lab/auv_control_indi",
+      "commit": "70d5e1e89359bdfd97fa63dec9294d5add189267",
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "430c7795c49cbeaa43418cfdb09d39e5582ed7120daebba80efc1dece70c2afd"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "f270042044a1c5c6685245801ef689a9c496f15284ec22e26aa47052404d0f30"
+        },
+        {
+          "path": "uwdrake/controllers/indi_twist_controller.py",
+          "sha256": "05715ded1b5cbb778449859e7b2d3eb4d78c107618c560f30ff564ea2eba30ff"
+        },
+        {
+          "path": "uwdrake/controllers/qp_control_allocation.py",
+          "sha256": "dadcecc5a7f917d03be00666ef9007d6fcfb16071f54ede467bc6b5a81587c66"
+        },
+        {
+          "path": "uwdrake/physics/propulsion_model.py",
+          "sha256": "c4e87548eea0289995b35a21518d16d84a6ded9ecfbdb29c0bd2e44ab83e7c28"
+        },
+        {
+          "path": "uwdrake/systems/propulsion.py",
+          "sha256": "f402725308e8f94d60f9d23c7a4fe41d2d49dd30dce0a83e8c1842fed1780513"
+        },
+        {
+          "path": "uwdrake/systems/orbit_simulation.py",
+          "sha256": "24bfec5b212cd23acf5c73eff3697d09ddf0cf6427cbfacccc6cb12e831f76a8"
+        },
+        {
+          "path": "uwdrake/systems/discrete_filter.py",
+          "sha256": "c5a170c765b6d31765a9b9d1b8bcfe75c29d214ac3f510374b5cdf29bf234368"
+        },
+        {
+          "path": "configs/orbit_indi.yml",
+          "sha256": "42a372a63afe4e7bc014ae8c18c40181b192f76a40f27634e1a820638ae9f8ed"
+        },
+        {
+          "path": "models/cuttlefish/cuttlefish_thrusters_model.yml",
+          "sha256": "5e48e3df4d0c40b60c915c509e4a4992d7b66a5a1ffcf60c2507f5948ff71c79"
+        }
+      ]
+    },
+    {
+      "repository": "Compasless/srot-control-board PR39",
+      "commit": "7b445a011722534b7144a7f8731b8f2be2f224ee",
+      "files": [
+        {
+          "path": "src/control/allocator.cpp",
+          "sha256": "95ac4eef4de3a4fbc5df15738ede271fe9f5e0adc62ff1f4bd8339eab413d09b"
+        },
+        {
+          "path": "src/control/allocator.h",
+          "sha256": "046aa4abd423ed0afee4d9e9c7caa529da75c87445980f7c61f31daa15444d9d"
+        },
+        {
+          "path": "src/control/frames.h",
+          "sha256": "1dc9795d4fda2635e0bdbdfe9422ba8c74574b6fa35fab7ce3b4ee41557067fc"
+        },
+        {
+          "path": "src/control/mixer.cpp",
+          "sha256": "dfbe50e8e42c0f3278ed9a3bc3396229ca608046a765e9ca0de29f59d40335ba"
+        }
+      ]
+    },
+    {
+      "repository": "Compasless/srot-control-board PR84",
+      "commit": "18225f6d9c0164c4137ee4a1a754055162b4985a",
+      "files": [
+        {
+          "path": "src/control/allocator.cpp",
+          "sha256": "83d29dccd25e568cad6577e2d427140c7f1f02d9a16f80b286143467d3c8eeae"
+        },
+        {
+          "path": "src/control/allocator.h",
+          "sha256": "2eefedefb6a16b54d27e0c78176331db3752665b8872b391e078f684e93f6004"
+        },
+        {
+          "path": "src/control/frames.h",
+          "sha256": "1dc9795d4fda2635e0bdbdfe9422ba8c74574b6fa35fab7ce3b4ee41557067fc"
+        },
+        {
+          "path": "src/control/mixer.cpp",
+          "sha256": "dfbe50e8e42c0f3278ed9a3bc3396229ca608046a765e9ca0de29f59d40335ba"
+        }
+      ]
+    }
+  ],
+  "geometry": {
+    "file": "data/final7_geometry.json",
+    "sha256": "b33cdd7a5b8a1db1b9f79c34ca9e21c4aefc160f1b75bee8389cab30baaad49e",
+    "source_step_sha256": "8ca3353b13bc8c8e222f825bc54e07870ecb40ce0f708237940b1337530275b0"
+  }
+}

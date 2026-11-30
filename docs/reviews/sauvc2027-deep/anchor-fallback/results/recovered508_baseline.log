@@ -1,0 +1,57 @@
+test_automatic_environment_directory_precedes_historical_preference (__main__.TestAnchorModelFallback.test_automatic_environment_directory_precedes_historical_preference) ... ok
+test_automatic_hef_load_failure_still_falls_back (__main__.TestAnchorModelFallback.test_automatic_hef_load_failure_still_falls_back) ... ok
+test_automatic_onnx_preference_still_wins (__main__.TestAnchorModelFallback.test_automatic_onnx_preference_still_wins) ... ok
+test_explicit_hef_failure_can_use_historical_directory (__main__.TestAnchorModelFallback.test_explicit_hef_failure_can_use_historical_directory) ... FAIL
+test_explicit_hef_failure_prefers_onnx_beside_it (__main__.TestAnchorModelFallback.test_explicit_hef_failure_prefers_onnx_beside_it) ... FAIL
+test_explicit_hef_failure_uses_environment_onnx_when_no_sibling (__main__.TestAnchorModelFallback.test_explicit_hef_failure_uses_environment_onnx_when_no_sibling) ... FAIL
+test_explicit_hef_failure_without_onnx_preserves_cause_and_disables (__main__.TestAnchorModelFallback.test_explicit_hef_failure_without_onnx_preserves_cause_and_disables) ... FAIL
+test_explicit_onnx_does_not_try_accelerator (__main__.TestAnchorModelFallback.test_explicit_onnx_does_not_try_accelerator) ... ok
+test_no_automatic_artifact_disables_only_the_anchor (__main__.TestAnchorModelFallback.test_no_automatic_artifact_disables_only_the_anchor) ... ok
+test_successful_explicit_hef_does_not_fall_back (__main__.TestAnchorModelFallback.test_successful_explicit_hef_does_not_fall_back) ... ok
+
+======================================================================
+FAIL: test_explicit_hef_failure_can_use_historical_directory (__main__.TestAnchorModelFallback.test_explicit_hef_failure_can_use_historical_directory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/controls/final_followup/test_anchor_model_fallback.py", line 123, in test_explicit_hef_failure_can_use_historical_directory
+    self.assert_backend(node, 'onnx', onnx)
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/controls/final_followup/test_anchor_model_fallback.py", line 95, in assert_backend
+    self.assertIsNotNone(node._anchor, '\n'.join(node.logs))
+AssertionError: unexpectedly None : [LOCK ] xfeat_chosen.hef would not load on the accelerator (RuntimeError: stubbed Hailo loader failure) -- trying an xfeat_*.onnx beside it on the CPU, about 33 ms a frame against 11.4 ms on the chip (measured-bars 92).
+[LOCK ] anchor DISABLED: UnboundLocalError: cannot access local variable 'roots' where it is not associated with a value -- the follower rung still runs
+
+======================================================================
+FAIL: test_explicit_hef_failure_prefers_onnx_beside_it (__main__.TestAnchorModelFallback.test_explicit_hef_failure_prefers_onnx_beside_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/controls/final_followup/test_anchor_model_fallback.py", line 106, in test_explicit_hef_failure_prefers_onnx_beside_it
+    self.assert_backend(node, 'onnx', onnx)
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/controls/final_followup/test_anchor_model_fallback.py", line 95, in assert_backend
+    self.assertIsNotNone(node._anchor, '\n'.join(node.logs))
+AssertionError: unexpectedly None : [LOCK ] xfeat_chosen.hef would not load on the accelerator (RuntimeError: stubbed Hailo loader failure) -- trying an xfeat_*.onnx beside it on the CPU, about 33 ms a frame against 11.4 ms on the chip (measured-bars 92).
+[LOCK ] anchor DISABLED: UnboundLocalError: cannot access local variable 'roots' where it is not associated with a value -- the follower rung still runs
+
+======================================================================
+FAIL: test_explicit_hef_failure_uses_environment_onnx_when_no_sibling (__main__.TestAnchorModelFallback.test_explicit_hef_failure_uses_environment_onnx_when_no_sibling)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/controls/final_followup/test_anchor_model_fallback.py", line 116, in test_explicit_hef_failure_uses_environment_onnx_when_no_sibling
+    self.assert_backend(node, 'onnx', onnx)
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/controls/final_followup/test_anchor_model_fallback.py", line 95, in assert_backend
+    self.assertIsNotNone(node._anchor, '\n'.join(node.logs))
+AssertionError: unexpectedly None : [LOCK ] xfeat_chosen.hef would not load on the accelerator (RuntimeError: stubbed Hailo loader failure) -- trying an xfeat_*.onnx beside it on the CPU, about 33 ms a frame against 11.4 ms on the chip (measured-bars 92).
+[LOCK ] anchor DISABLED: UnboundLocalError: cannot access local variable 'roots' where it is not associated with a value -- the follower rung still runs
+
+======================================================================
+FAIL: test_explicit_hef_failure_without_onnx_preserves_cause_and_disables (__main__.TestAnchorModelFallback.test_explicit_hef_failure_without_onnx_preserves_cause_and_disables)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/controls/final_followup/test_anchor_model_fallback.py", line 132, in test_explicit_hef_failure_without_onnx_preserves_cause_and_disables
+    self.assertTrue(any('anchor DISABLED: RuntimeError: '
+AssertionError: False is not true : [LOCK ] xfeat_chosen.hef would not load on the accelerator (RuntimeError: stubbed Hailo loader failure) -- trying an xfeat_*.onnx beside it on the CPU, about 33 ms a frame against 11.4 ms on the chip (measured-bars 92).
+[LOCK ] anchor DISABLED: UnboundLocalError: cannot access local variable 'roots' where it is not associated with a value -- the follower rung still runs
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.025s
+
+FAILED (failures=4)

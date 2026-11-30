@@ -1,0 +1,18 @@
+Starting >>> mongla_interfaces
+Starting >>> mongla_runtime
+Finished <<< mongla_runtime [0.92s]
+Finished <<< mongla_interfaces [20.1s]
+Starting >>> mongla_localization
+Starting >>> mongla_control
+Finished <<< mongla_control [1.09s]
+Finished <<< mongla_localization [1.10s]
+Starting >>> mongla_vision
+Finished <<< mongla_vision [1.14s]
+Starting >>> mongla_batighor
+Finished <<< mongla_batighor [0.81s]
+Starting >>> mongla_manager
+Finished <<< mongla_manager [1.13s]
+Starting >>> mongla_planner
+Finished <<< mongla_planner [0.88s]
+
+Summary: 8 packages finished [25.2s]

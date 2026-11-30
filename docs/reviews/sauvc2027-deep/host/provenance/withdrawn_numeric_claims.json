@@ -1,0 +1,35 @@
+{
+  "scope": "Historical five-thruster unmeasured model; not the final seven-thruster vehicle or wet qualification",
+  "source_issues": [
+    "https://github.com/fh1m/mongla_ws/issues/469",
+    "https://github.com/fh1m/mongla_ws/issues/470"
+  ],
+  "negative_log": "logs/candidate_protocol_and_control_bench.log",
+  "pre_withdrawal_suite": {
+    "passed": 122,
+    "skipped": 8,
+    "failed": 2
+  },
+  "withdrawn": [
+    {
+      "test": "test_drag_does_not_change_the_limit_cycle",
+      "values_degrees_peak_to_peak": [
+        0.051630652328208626,
+        0.0516309390441112
+      ],
+      "invalid_oracle": "equality at relative tolerance 1e-6",
+      "reason": "No physical identity requires identical nonlinear closed-loop quantized transients across drag choices."
+    },
+    {
+      "test": "test_the_limit_cycle_DOES_depend_on_unmeasured_thrust_and_mass",
+      "values_degrees_peak_to_peak": [
+        0.07086120721667477,
+        0.08454440712997346
+      ],
+      "observed_ratio": 1.1930986000768953,
+      "invalid_oracle": "second amplitude / first amplitude > 5",
+      "reason": "Corrected physical torque/mass units invalidate the prior asserted performance ratio. No measured hull parameters justify reinstating it."
+    }
+  ],
+  "disposition": "Two explicit skipped historical claims, counted separately from passing tests; original assertions retained so withdrawal is visible. Analytic plant conservation, terminal velocity, period, frame, signed-DShot and corrected physical-unit tests remain active; no reduced safety threshold or weakened production behavior."
+}

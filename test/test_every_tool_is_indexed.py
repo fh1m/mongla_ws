@@ -22,7 +22,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # A test outside the collected tree needs a reason here and the issue that
 # brings it in. No reason, no exemption.
-NOT_COLLECTED = {}
+NOT_COLLECTED = {
+    'docs/reviews/sauvc2027-deep/ci-boundaries/test_negative_schedules.py':
+        'Archived expected-failure scheduling reproduction for PR #508; '
+        'the repaired production regressions remain collected in their packages.',
+    'docs/reviews/sauvc2027-deep/ci-boundaries/test_mutation_oracles.py':
+        'Archived expected-failure mutation controls for PR #508; intentionally '
+        'injects defects in test objects and is not a product pass/fail suite.',
+    'docs/reviews/sauvc2027-deep/anchor-fallback/test_anchor_model_fallback.py':
+        'Archived negative/positive reproduction for #530; the production '
+        'regression is collected under src/mongla_vision/test in PR #531.',
+    'docs/reviews/sauvc2027-deep/controls/tests/test_allocation_candidates.py':
+        'Offline research reference for #495/#528, not runtime code; 13 checks '
+        'executed with the pinned NumPy/SciPy audit environment. The research '
+        'integration must bring its selected production solver tests into CI.',
+}
 
 # Collected outside src/*/test and test/: the control bench, which CI builds
 # from the firmware commit in its FIRMWARE_PIN and runs in the ROS job (#132).

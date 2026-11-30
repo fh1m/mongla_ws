@@ -1,0 +1,770 @@
+{
+  "date_dhaka": "2026-12-01",
+  "recorded_utc": "2026-11-30T18:42:43.355109+00:00",
+  "hardware_operated": false,
+  "remote_writes": false,
+  "target_builds": [
+    {
+      "tree": "hengla-main",
+      "environment": "esp32doit-devkit-v1",
+      "status": "PASS",
+      "job": "main-esp32-registry-probe",
+      "memory": {
+        "ram": {
+          "used_bytes": 80012,
+          "capacity_bytes": 327680
+        },
+        "flash": {
+          "used_bytes": 936081,
+          "capacity_bytes": 3145728
+        }
+      },
+      "warning_lines": [
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]"
+      ],
+      "artifacts": [
+        {
+          "filename": "bootloader.bin",
+          "bytes": 17536,
+          "sha256": "3d234a7471f67b013686dabd4dee7c1fa915c9928463616a94bc9297acf1abf8"
+        },
+        {
+          "filename": "firmware.bin",
+          "bytes": 942656,
+          "sha256": "694bacf8384716f5a949298d64a8be7b28dff97414ab468b05256f3e70c1951c"
+        },
+        {
+          "filename": "firmware.elf",
+          "bytes": 16112216,
+          "sha256": "90bc53b6510ce2dcb787cd0f4f76e62657b58650723c83c06b32bd32ef8efff1"
+        },
+        {
+          "filename": "firmware.map",
+          "bytes": 14856954,
+          "sha256": "e5cc4fbf24ddf59592ebfa74401794e7eb4187b3f34b6b24634faefcf6e1eb2d"
+        },
+        {
+          "filename": "partitions.bin",
+          "bytes": 3072,
+          "sha256": "686c64341e620e670b61eb805d846940eed3fa81b202e9999516a099dabfeeca"
+        }
+      ]
+    },
+    {
+      "tree": "hengla-main",
+      "environment": "pico",
+      "status": "PASS",
+      "job": "main-pico",
+      "memory": {
+        "ram": {
+          "used_bytes": 9308,
+          "capacity_bytes": 524288
+        },
+        "flash": {
+          "used_bytes": 44108,
+          "capacity_bytes": 4190208
+        }
+      },
+      "warning_lines": [],
+      "artifacts": [
+        {
+          "filename": "firmware.bin",
+          "bytes": 56416,
+          "sha256": "182c7759b31884437d25c9cf9fe8b26ecea68ac1e6e38194324302b7b70c4e23"
+        },
+        {
+          "filename": "firmware.elf",
+          "bytes": 754876,
+          "sha256": "f5cf2fe8bdbd00b343f2ea5101d93e08ac8cdcad50ac84db4e7746d44dc55c69"
+        },
+        {
+          "filename": "firmware.uf2",
+          "bytes": 113152,
+          "sha256": "eacd430a98fbfa6e930e16d9e5a229484f8f3297cc0b28ef4f600fec272c1990"
+        }
+      ]
+    },
+    {
+      "tree": "hengla-main",
+      "environment": "second-board",
+      "status": "PASS",
+      "job": "main-second-board",
+      "memory": {
+        "ram": {
+          "used_bytes": 44080,
+          "capacity_bytes": 327680
+        },
+        "flash": {
+          "used_bytes": 758601,
+          "capacity_bytes": 1310720
+        }
+      },
+      "warning_lines": [],
+      "artifacts": [
+        {
+          "filename": "bootloader.bin",
+          "bytes": 17536,
+          "sha256": "3d234a7471f67b013686dabd4dee7c1fa915c9928463616a94bc9297acf1abf8"
+        },
+        {
+          "filename": "firmware.bin",
+          "bytes": 765184,
+          "sha256": "8085b65ba19a75753af0e198ccb8e002d414538e5589a03eeaeba3e3dc1cb3e9"
+        },
+        {
+          "filename": "firmware.elf",
+          "bytes": 11410820,
+          "sha256": "bd3d3c1187c4037874ae6cf140c02221d879ed2a4afb9985fc12c2c7b3e417c2"
+        },
+        {
+          "filename": "firmware.map",
+          "bytes": 13463522,
+          "sha256": "486acee753a2d61c2e64f4da80d7fbfa41bdce5ce3ef483bd44531d7cd542d73"
+        },
+        {
+          "filename": "partitions.bin",
+          "bytes": 3072,
+          "sha256": "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1"
+        }
+      ]
+    },
+    {
+      "tree": "hengla-recovered",
+      "environment": "esp32doit-devkit-v1",
+      "status": "PASS",
+      "job": "recovered-esp32-second-board",
+      "memory": {
+        "ram": {
+          "used_bytes": 81252,
+          "capacity_bytes": 327680
+        },
+        "flash": {
+          "used_bytes": 939733,
+          "capacity_bytes": 3145728
+        }
+      },
+      "warning_lines": [
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]",
+        "src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]"
+      ],
+      "artifacts": [
+        {
+          "filename": "bootloader.bin",
+          "bytes": 17536,
+          "sha256": "3d234a7471f67b013686dabd4dee7c1fa915c9928463616a94bc9297acf1abf8"
+        },
+        {
+          "filename": "firmware.bin",
+          "bytes": 946304,
+          "sha256": "de48c70bbfc2540a7cc8c95b97feb6839ca9f12e9be09cdfa3e168480f4938c3"
+        },
+        {
+          "filename": "firmware.elf",
+          "bytes": 16187580,
+          "sha256": "e9ebc62b02e8c63bd15037d18c3e8e9b8b99c3041099dee0f4b87105ce09943b"
+        },
+        {
+          "filename": "firmware.map",
+          "bytes": 14870899,
+          "sha256": "d885763ddcb5909fa4945bd60d5a3e95902eea11ff341b0916a75cf57e849742"
+        },
+        {
+          "filename": "partitions.bin",
+          "bytes": 3072,
+          "sha256": "686c64341e620e670b61eb805d846940eed3fa81b202e9999516a099dabfeeca"
+        }
+      ]
+    },
+    {
+      "tree": "hengla-recovered",
+      "environment": "second-board",
+      "status": "PASS",
+      "job": "recovered-esp32-second-board",
+      "memory": {
+        "ram": {
+          "used_bytes": 44080,
+          "capacity_bytes": 327680
+        },
+        "flash": {
+          "used_bytes": 758765,
+          "capacity_bytes": 1310720
+        }
+      },
+      "warning_lines": [],
+      "artifacts": [
+        {
+          "filename": "bootloader.bin",
+          "bytes": 17536,
+          "sha256": "3d234a7471f67b013686dabd4dee7c1fa915c9928463616a94bc9297acf1abf8"
+        },
+        {
+          "filename": "firmware.bin",
+          "bytes": 765344,
+          "sha256": "af0a4f50ceec33e6b5682758f874eb309bdae87ec97146ccca242d981a09c772"
+        },
+        {
+          "filename": "firmware.elf",
+          "bytes": 11411916,
+          "sha256": "3d667cad48b042e184df90adc1749937fa4a53799c4920e161be990b499397f1"
+        },
+        {
+          "filename": "firmware.map",
+          "bytes": 13464220,
+          "sha256": "e9e5d4001bb43b0c88aeff6b4a9b9ead5ada72e4f7da9f093c4fd89917794a54"
+        },
+        {
+          "filename": "partitions.bin",
+          "bytes": 3072,
+          "sha256": "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1"
+        }
+      ]
+    },
+    {
+      "tree": "hengla-recovered",
+      "environment": "pico",
+      "status": "PASS",
+      "job": "recovered-pico",
+      "memory": {
+        "ram": {
+          "used_bytes": 9308,
+          "capacity_bytes": 524288
+        },
+        "flash": {
+          "used_bytes": 44108,
+          "capacity_bytes": 4190208
+        }
+      },
+      "warning_lines": [],
+      "artifacts": [
+        {
+          "filename": "firmware.bin",
+          "bytes": 56416,
+          "sha256": "182c7759b31884437d25c9cf9fe8b26ecea68ac1e6e38194324302b7b70c4e23"
+        },
+        {
+          "filename": "firmware.elf",
+          "bytes": 754876,
+          "sha256": "f5cf2fe8bdbd00b343f2ea5101d93e08ac8cdcad50ac84db4e7746d44dc55c69"
+        },
+        {
+          "filename": "firmware.uf2",
+          "bytes": 113152,
+          "sha256": "eacd430a98fbfa6e930e16d9e5a229484f8f3297cc0b28ef4f600fec272c1990"
+        }
+      ]
+    },
+    {
+      "tree": "flasher-main",
+      "environment": "esp32_4way",
+      "status": "PASS",
+      "job": "flasher-both-targets",
+      "memory": {
+        "ram": {
+          "used_bytes": 21792,
+          "capacity_bytes": 327680
+        },
+        "flash": {
+          "used_bytes": 273821,
+          "capacity_bytes": 1310720
+        }
+      },
+      "warning_lines": [],
+      "artifacts": [
+        {
+          "filename": "bootloader.bin",
+          "bytes": 17536,
+          "sha256": "3d234a7471f67b013686dabd4dee7c1fa915c9928463616a94bc9297acf1abf8"
+        },
+        {
+          "filename": "firmware.bin",
+          "bytes": 274192,
+          "sha256": "314ee78ddc5da4466960bc364c0c83e354c84eecfd25e1672e79d886f63c17d0"
+        },
+        {
+          "filename": "firmware.elf",
+          "bytes": 6344408,
+          "sha256": "3de79b37b6db3826e5b7c6b8b1ba51b07518f11ec8b1c94aad376327460f88b2"
+        },
+        {
+          "filename": "firmware.map",
+          "bytes": 11696302,
+          "sha256": "b3a61917c1708bfc03b8b2de50d62038df4f53d9ef4255b8030c5c68eefe9809"
+        },
+        {
+          "filename": "partitions.bin",
+          "bytes": 3072,
+          "sha256": "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1"
+        }
+      ]
+    },
+    {
+      "tree": "flasher-main",
+      "environment": "esp32_4way_diag",
+      "status": "PASS",
+      "job": "flasher-both-targets",
+      "memory": {
+        "ram": {
+          "used_bytes": 21800,
+          "capacity_bytes": 327680
+        },
+        "flash": {
+          "used_bytes": 276605,
+          "capacity_bytes": 1310720
+        }
+      },
+      "warning_lines": [],
+      "artifacts": [
+        {
+          "filename": "bootloader.bin",
+          "bytes": 17536,
+          "sha256": "3d234a7471f67b013686dabd4dee7c1fa915c9928463616a94bc9297acf1abf8"
+        },
+        {
+          "filename": "firmware.bin",
+          "bytes": 276976,
+          "sha256": "2719a8eeba99985e422de356aa2472ec7667e6ca0af5b58acd051eb7df7cdb33"
+        },
+        {
+          "filename": "firmware.elf",
+          "bytes": 6360792,
+          "sha256": "f49e7c4b3a6b10d3b3d0b8aacd45d6bb2d698de0dd0db0ad76e00632727030f2"
+        },
+        {
+          "filename": "firmware.map",
+          "bytes": 11712525,
+          "sha256": "5deb00c8b439058fbcd82f1b7e8f1f4fd9f852c4229c613fb2580985c5976a7d"
+        },
+        {
+          "filename": "partitions.bin",
+          "bytes": 3072,
+          "sha256": "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1"
+        }
+      ]
+    }
+  ],
+  "jobs": [
+    {
+      "job": "configurator-browser-qa-provisioned",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/configurator-main",
+      "command": [
+        "env",
+        "PLAYWRIGHT_BROWSERS_PATH=/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/playwright",
+        "npm",
+        "run",
+        "qa"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:35:26.183803+00:00",
+      "end_utc": "2026-11-30T18:35:31.329750+00:00",
+      "elapsed_seconds": 5.146,
+      "exit_code": 0,
+      "log": "logs/configurator-browser-qa-provisioned.log",
+      "log_sha256": "685fdead871e59f482c01802d1fe1f632c837167984fbdc7526a8970ddca0469"
+    },
+    {
+      "job": "configurator-browser-qa",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/configurator-main",
+      "command": [
+        "npm",
+        "run",
+        "qa"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:34:11.794991+00:00",
+      "end_utc": "2026-11-30T18:34:12.341566+00:00",
+      "elapsed_seconds": 0.547,
+      "exit_code": 1,
+      "log": "logs/configurator-browser-qa.log",
+      "log_sha256": "032886379d1669dd1e0028e6dce270aacd8c6c38d53ea8a55de5268c4d96be60"
+    },
+    {
+      "job": "configurator-build",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/configurator-main",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:33:46.136742+00:00",
+      "end_utc": "2026-11-30T18:34:01.619417+00:00",
+      "elapsed_seconds": 15.483,
+      "exit_code": 0,
+      "log": "logs/configurator-build.log",
+      "log_sha256": "eb74c585c644d7c3836b74e13d9c05968b19a4fc7e5c9702e2831fbcaf49b92b"
+    },
+    {
+      "job": "configurator-chromium-install",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/configurator-main",
+      "command": [
+        "env",
+        "PLAYWRIGHT_BROWSERS_PATH=/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/playwright",
+        "node",
+        "node_modules/playwright/cli.js",
+        "install",
+        "chromium"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:34:31.344275+00:00",
+      "end_utc": "2026-11-30T18:35:10.703545+00:00",
+      "elapsed_seconds": 39.359,
+      "exit_code": 0,
+      "log": "logs/configurator-chromium-install.log",
+      "log_sha256": "fe21ee82843053836a459bcbb7b66762cf5a60fbb98035b3ec2059aead8916dd"
+    },
+    {
+      "job": "configurator-npm-ci",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/configurator-main",
+      "command": [
+        "npm",
+        "ci",
+        "--ignore-scripts"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:33:23.118592+00:00",
+      "end_utc": "2026-11-30T18:33:29.462319+00:00",
+      "elapsed_seconds": 6.344,
+      "exit_code": 0,
+      "log": "logs/configurator-npm-ci.log",
+      "log_sha256": "073c987fc017c3c965fffdac38f850b517f4879c29f4ed8380d68181d18b0fdf"
+    },
+    {
+      "job": "configurator-test",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/configurator-main",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:34:01.656713+00:00",
+      "end_utc": "2026-11-30T18:34:11.767552+00:00",
+      "elapsed_seconds": 10.111,
+      "exit_code": 0,
+      "log": "logs/configurator-test.log",
+      "log_sha256": "6966785f1e3bce9b550735f22182d8da57cdcfc3a37c79845b66007b295ac0e8"
+    },
+    {
+      "job": "esc-all-1008",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/esc-main",
+      "command": [
+        "python3",
+        "tools/build.py",
+        "--all",
+        "--assembler",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/asem-linux-emulated",
+        "--output",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/builds/esc-all",
+        "--jobs",
+        "2"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:29:28.769609+00:00",
+      "end_utc": "2026-11-30T18:31:14.419621+00:00",
+      "elapsed_seconds": 105.65,
+      "exit_code": 0,
+      "log": "logs/esc-all-1008.log",
+      "log_sha256": "3e7385b98c9abfdf41e957155ada69d835a1b2317cb07d4f3429b49e8c434a93"
+    },
+    {
+      "job": "esc-linux-probe-absolute",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/esc-main",
+      "command": [
+        "python3",
+        "tools/build.py",
+        "--target",
+        "A_H_5_48",
+        "--assembler",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/asem-linux-emulated",
+        "--output",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/builds/esc-linux-absolute",
+        "--jobs",
+        "1"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:29:08.326609+00:00",
+      "end_utc": "2026-11-30T18:29:08.584233+00:00",
+      "elapsed_seconds": 0.258,
+      "exit_code": 0,
+      "log": "logs/esc-linux-probe-absolute.log",
+      "log_sha256": "526af69bfaeb7b20964d0d73d526868a7da73ea6034aa2d4e248798e2c6e9f8d"
+    },
+    {
+      "job": "esc-native-default",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/esc-main",
+      "command": [
+        "python3",
+        "tools/build.py",
+        "--target",
+        "A_H_5_48",
+        "--output",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/builds/esc-default"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:28:04.726792+00:00",
+      "end_utc": "2026-11-30T18:28:04.794781+00:00",
+      "elapsed_seconds": 0.068,
+      "exit_code": 1,
+      "log": "logs/esc-native-default.log",
+      "log_sha256": "00046b6f1f6fd22a4550691ca5ebb4056ffa5804b58b517642b73c45594126c8"
+    },
+    {
+      "job": "esc-provenance-build",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/esc-provenance",
+      "command": [
+        "python3",
+        "tools/build.py",
+        "--target",
+        "A_H_5_48",
+        "--assembler",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/asem-linux-emulated",
+        "--output",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/builds/esc-provenance",
+        "--jobs",
+        "1"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:34:58.089463+00:00",
+      "end_utc": "2026-11-30T18:34:58.373578+00:00",
+      "elapsed_seconds": 0.284,
+      "exit_code": 0,
+      "log": "logs/esc-provenance-build.log",
+      "log_sha256": "790b2422567e8d7b0e709d9b65aa4ac22332bb690be29fac0cd2413472fe0a6c"
+    },
+    {
+      "job": "esc-provenance-tests",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/esc-provenance",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:34:57.661288+00:00",
+      "end_utc": "2026-11-30T18:34:58.054284+00:00",
+      "elapsed_seconds": 0.393,
+      "exit_code": 0,
+      "log": "logs/esc-provenance-tests.log",
+      "log_sha256": "4e2304be4c262d4e5ca1ead02b2c405edf14205ea6bbc167c1489e1a04f03b23"
+    },
+    {
+      "job": "flasher-both-targets",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/flasher-main",
+      "command": [
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/bin/python",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py",
+        "run",
+        "-e",
+        "esp32_4way",
+        "-e",
+        "esp32_4way_diag",
+        "-j",
+        "2"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:33:37.660710+00:00",
+      "end_utc": "2026-11-30T18:33:53.625772+00:00",
+      "elapsed_seconds": 15.965,
+      "exit_code": 0,
+      "log": "logs/flasher-both-targets.log",
+      "log_sha256": "32a9c954f24ceb4aa1c5cd9c7f755c2d5a292c02b8dcdf5b1bf390209b1d24c7"
+    },
+    {
+      "job": "main-esp32-registry-probe",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-main",
+      "command": [
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/bin/python",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py",
+        "run",
+        "-e",
+        "esp32doit-devkit-v1",
+        "-j",
+        "2"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:32:39.135726+00:00",
+      "end_utc": "2026-11-30T18:34:56.755834+00:00",
+      "elapsed_seconds": 137.62,
+      "exit_code": 0,
+      "log": "logs/main-esp32-registry-probe.log",
+      "log_sha256": "4471a8376d7794f23024b17553de00b432949a1f0f815be0b38743242c3796b6"
+    },
+    {
+      "job": "main-pico",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-main",
+      "command": [
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/bin/python",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py",
+        "run",
+        "-e",
+        "pico",
+        "-j",
+        "1"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:33:52.634195+00:00",
+      "end_utc": "2026-11-30T18:39:20.430943+00:00",
+      "elapsed_seconds": 327.797,
+      "exit_code": 0,
+      "log": "logs/main-pico.log",
+      "log_sha256": "8a45eeb0815b5435cfa278448355ad89aa3d6387ffbce8bad706213e6efa9a5a"
+    },
+    {
+      "job": "main-second-board",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-main",
+      "command": [
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/bin/python",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py",
+        "run",
+        "-e",
+        "second-board",
+        "-j",
+        "2"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:39:33.873891+00:00",
+      "end_utc": "2026-11-30T18:39:44.904824+00:00",
+      "elapsed_seconds": 11.031,
+      "exit_code": 0,
+      "log": "logs/main-second-board.log",
+      "log_sha256": "afe66f8b167cb38598224b528ecfefd87dd481efe658a8246e1c08f110a1b830"
+    },
+    {
+      "job": "recovered-esp32-second-board",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered",
+      "command": [
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/bin/python",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py",
+        "run",
+        "-e",
+        "esp32doit-devkit-v1",
+        "-e",
+        "second-board",
+        "-j",
+        "2"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:35:18.849726+00:00",
+      "end_utc": "2026-11-30T18:39:33.839384+00:00",
+      "elapsed_seconds": 254.99,
+      "exit_code": 0,
+      "log": "logs/recovered-esp32-second-board.log",
+      "log_sha256": "bac0e79b3c0406e3950e5fd8f2e303f069bfa7867b52ed78d355bdfbabb7297c"
+    },
+    {
+      "job": "recovered-pico",
+      "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered",
+      "command": [
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/bin/python",
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py",
+        "run",
+        "-e",
+        "pico",
+        "-j",
+        "2"
+      ],
+      "environment_overrides": {
+        "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+      },
+      "start_utc": "2026-11-30T18:40:57.878284+00:00",
+      "end_utc": "2026-11-30T18:41:17.102684+00:00",
+      "elapsed_seconds": 19.224,
+      "exit_code": 0,
+      "log": "logs/recovered-pico.log",
+      "log_sha256": "002175d2f91d35151d32bbe5faa33bca7a7d04f987bbde98479b633d1b011e0a"
+    },
+    {
+      "job": "main-esp32",
+      "status": "interrupted during provisioning or assembler invocation",
+      "exit_code": 130,
+      "log": "logs/main-esp32.log",
+      "log_sha256": "2d9bcc54e088058ec7e7ce5fd11be806f082fca64c049872fd3e3d72d67bdc2f",
+      "note": "Original runner was interrupted before writing its final JSON; exact timestamps were not retained. Later complete retries are separately recorded."
+    },
+    {
+      "job": "main-esp32-bounded",
+      "status": "interrupted during provisioning or assembler invocation",
+      "exit_code": 130,
+      "log": "logs/main-esp32-bounded.log",
+      "log_sha256": "7b8a419ba73d9c0da371c98bd90c9f113266c9a1315d53a6daff3cbe0c1883e9",
+      "note": "Original runner was interrupted before writing its final JSON; exact timestamps were not retained. Later complete retries are separately recorded."
+    },
+    {
+      "job": "esc-linux-probe",
+      "status": "interrupted during provisioning or assembler invocation",
+      "exit_code": 130,
+      "log": "logs/esc-linux-probe.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "note": "Original runner was interrupted before writing its final JSON; exact timestamps were not retained. Later complete retries are separately recorded."
+    }
+  ],
+  "esc_targets_built": 1008,
+  "esc_provenance_patch_tests": 37,
+  "configurator_protocol_tests": 7,
+  "configurator_browser_qa": "PASS after private Chromium provisioning",
+  "limitations": [
+    "No installed-hardware identity observed",
+    "No hardware scheduling/trigger/kill/thrust traces",
+    "ESP32 RMT fallback is not a declared target and was not rebuilt with an alternate configuration",
+    "ESC native Windows default build not executed successfully on Linux; alternate official Linux ASEM under qemu matched every expected image"
+  ]
+}

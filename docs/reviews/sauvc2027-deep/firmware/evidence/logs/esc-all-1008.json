@@ -1,0 +1,23 @@
+{
+  "job": "esc-all-1008",
+  "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/esc-main",
+  "command": [
+    "python3",
+    "tools/build.py",
+    "--all",
+    "--assembler",
+    "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/asem-linux-emulated",
+    "--output",
+    "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/builds/esc-all",
+    "--jobs",
+    "2"
+  ],
+  "environment_overrides": {
+    "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+  },
+  "start_utc": "2026-11-30T18:29:28.769609+00:00",
+  "end_utc": "2026-11-30T18:31:14.419621+00:00",
+  "elapsed_seconds": 105.65,
+  "exit_code": 0,
+  "log": "logs/esc-all-1008.log"
+}

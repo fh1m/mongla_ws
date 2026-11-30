@@ -1,0 +1,18 @@
+test_all_128_feasible_box_corners_are_reached (test_allocation_candidates.AllocationChecks.test_all_128_feasible_box_corners_are_reached) ... ok
+test_all_fixed_commands_report_unachieved_request (test_allocation_candidates.AllocationChecks.test_all_fixed_commands_report_unachieved_request) ... ok
+test_asymmetric_bounds_and_disabled_stations (test_allocation_candidates.AllocationChecks.test_asymmetric_bounds_and_disabled_stations) ... ok
+test_bad_bounds_rates_shapes_and_metrics_are_refused (test_allocation_candidates.AllocationChecks.test_bad_bounds_rates_shapes_and_metrics_are_refused) ... ok
+test_failed_command_is_zero_even_if_slew_would_retain_it (test_allocation_candidates.AllocationChecks.test_failed_command_is_zero_even_if_slew_would_retain_it) ... ok
+test_nominal_and_single_failure_ranks (test_allocation_candidates.AllocationChecks.test_nominal_and_single_failure_ranks) ... ok
+test_nonfinite_inputs_are_refused (test_allocation_candidates.AllocationChecks.test_nonfinite_inputs_are_refused) ... ok
+test_nonzero_rows_do_not_imply_independent_authority (test_allocation_candidates.AllocationChecks.test_nonzero_rows_do_not_imply_independent_authority) ... ok
+test_nullspace_redundancy_can_avoid_uniform_scaling (test_allocation_candidates.AllocationChecks.test_nullspace_redundancy_can_avoid_uniform_scaling) ... ok
+test_qr_svd_projection_for_all_128_availability_masks (test_allocation_candidates.AllocationChecks.test_qr_svd_projection_for_all_128_availability_masks) ... ok
+test_rank_threshold_is_explicit (test_allocation_candidates.AllocationChecks.test_rank_threshold_is_explicit) ... ok
+test_slew_bounds_are_intersected_with_absolute_limits (test_allocation_candidates.AllocationChecks.test_slew_bounds_are_intersected_with_absolute_limits) ... ok
+test_source_identity_and_geometric_construction (test_allocation_candidates.AllocationChecks.test_source_identity_and_geometric_construction) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.065s
+
+OK

@@ -1,0 +1,47 @@
+{
+  "status": "Built and byte-verified; no hardware qualification",
+  "source_commit": "35ba14dc82552187a7e480828ea9adf29e3837b0",
+  "targets_built": 1008,
+  "native_default_windows_build": "blocked_on_linux; separate recorded attempt",
+  "actual_toolchain": {
+    "asem_archive": {
+      "file": "toolchains/asem51-linux/asem51-1.3-ELF.tar.gz",
+      "sha256": "5309ac4166d7c684efaa0a1c553daaccbefb51d297af5d1bff6154b3c50b91df",
+      "bytes": 336006
+    },
+    "entrypoint": {
+      "file": "toolchains/asem-linux-emulated",
+      "sha256": "f0ea9afc799a61c2bb40810eb01c7185db6df6b8a8f7ec98ff6a33622c438cfb",
+      "bytes": 315
+    },
+    "asem_executable": {
+      "file": "toolchains/asem51-linux/asem51/asem",
+      "sha256": "3830a336d4256ebd92dd0deb48470a0aeaae9018d48f0032459c67783697c0dc",
+      "bytes": 80100
+    },
+    "qemu_executable": {
+      "file": "toolchains/qemu-user/root/usr/bin/qemu-i386-static",
+      "sha256": "a26e7305a383a7bc67080f6e5bce72dedcc3612080a023a4b0fdc4629a7cecc2",
+      "bytes": 10800112
+    }
+  },
+  "warning": "The unchanged upstream build-manifest.json incorrectly attributes supplied assemblers to the Windows archive. This sidecar records the actual Linux/qemu entrypoint chain. Do not treat its assembler_archive_sha256 as the toolchain used.",
+  "generated_artifacts": {
+    "Compasless-SROT-ESC-v0.4.0.zip": {
+      "sha256": "3e8de1a97cce45e7e10d001cbc5d4bb11849d5d82bc0bbcff58dfd5fa7c59702",
+      "bytes": 6504713
+    },
+    "build-manifest.json": {
+      "sha256": "308521646e4b80a825bb641230695c8450cd5e7f79876352ac616dfa863c80af",
+      "bytes": 713639
+    },
+    "SHA256SUMS": {
+      "sha256": "c5d6db1cede03ad2f0910023929f3b2ad34a4a461ff2f00a5eb4996dead7fafd",
+      "bytes": 96720
+    }
+  },
+  "asem_author_distribution_url": "https://plit.de/asem-51/asem51-1.3-ELF.tar.gz",
+  "asem_author_published_md5": "895fd5e6617f8b21b9f56484f9258c94",
+  "qemu_debian_url": "https://deb.debian.org/debian/pool/main/q/qemu/qemu-user-static_7.2+dfsg-7+deb12u18+b3_amd64.deb",
+  "qemu_version": "qemu-i386 version 7.2.22 (Debian 1:7.2+dfsg-7+deb12u18+b3)"
+}

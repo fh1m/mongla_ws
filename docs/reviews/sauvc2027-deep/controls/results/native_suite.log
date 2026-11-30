@@ -1,0 +1,131 @@
+--- test_allocator
+=== allocator: native tests ===
+
+FRAME 1 (mongla-5): geometry -> wrench matrix
+  [PASS] begin(CLASS_MONGLA5) succeeds
+  [PASS] five thrusters
+  [PASS] frame name
+  [PASS] lat_aft  Fx                                  got  +1.000000  want  +1.000000
+  [PASS] lat_aft  Mz (yaw arm)                        got  +0.175000  want  +0.175000
+  [PASS] lat_aft  Fy                                  got  +0.000000  want  +0.000000
+  [PASS] lat_fwd  Mz (opposite sign)                  got  -0.175000  want  -0.175000
+  [PASS] vert_aft Fz                                  got  +1.000000  want  +1.000000
+  [PASS] vert_aft Mx (pitch arm)                      got  -0.259500  want  -0.259500
+  [PASS] axial    Fy                                  got  +1.000000  want  +1.000000
+  [PASS] axial    Mx  (the 8.06 mm offset IS a pitch moment) got  -0.008060  want  -0.008060
+  [PASS] axial    Mz                                  got  +0.000000  want  +0.000000
+
+ROLL is unactuated, and that is computed from the table
+  [PASS] begin
+  [PASS] roll flagged unactuated
+  [PASS] and nothing else is
+  [PASS] roll authority is exactly zero               got  +0.000000  want  +0.000000
+  [PASS] allocate() still succeeds
+  [PASS] roll demand REPORTED as refused
+  [PASS] ...and produced no thruster output at all    got  +0.000000  want  +0.000000
+
+AUTHORITY per axis -- the 5.71x the +-1 mixer hid
+  [PASS] begin
+  [PASS] sway                                         got  +2.000000  want  +2.000000
+  [PASS] surge                                        got  +1.000000  want  +1.000000
+  [PASS] heave                                        got  +2.000000  want  +2.000000
+  [PASS] pitch  (= the 519 mm separation)             got  +0.519000  want  +0.519000
+  [PASS] yaw    (= the 350 mm separation)             got  +0.350000  want  +0.350000
+  [PASS] sway:yaw authority ratio                     got  +5.714286  want  +5.714286
+        ^ a hull whose axes differ by 5.71x needs per-axis gains that differ by 5.71x
+
+A demand of 1.0 on one axis uses exactly all of that axis
+  [PASS] begin
+  [PASS] sway: max|out| == 1                          got  +1.000000  want  +1.000000
+  [PASS] sway: achieved == authority                  got  +2.000000  want  +2.000000
+  [PASS] sway: no saturation scaling                  got  +1.000000  want  +1.000000
+  [PASS] surge: max|out| == 1                         got  +1.000000  want  +1.000000
+  [PASS] surge: achieved == authority                 got  +1.000000  want  +1.000000
+  [PASS] surge: no saturation scaling                 got  +1.000000  want  +1.000000
+  [PASS] heave: max|out| == 1                         got  +1.000000  want  +1.000000
+  [PASS] heave: achieved == authority                 got  +2.000000  want  +2.000000
+  [PASS] heave: no saturation scaling                 got  +1.000000  want  +1.000000
+  [PASS] pitch: max|out| == 1                         got  +1.000000  want  +1.000000
+  [PASS] pitch: achieved == authority                 got  +0.519000  want  +0.519000
+  [PASS] pitch: no saturation scaling                 got  +1.000000  want  +1.000000
+  [PASS] yaw: max|out| == 1                           got  +1.000000  want  +1.000000
+  [PASS] yaw: achieved == authority                   got  +0.350000  want  +0.350000
+  [PASS] yaw: no saturation scaling                   got  +1.000000  want  +1.000000
+
+Pure SURGE needs a pitch correction the +-1 mixer never made
+  [PASS] begin
+  [PASS] axial at full                                got  +1.000000  want  +1.000000
+  [PASS] vert_aft trims                               got  -0.015530  want  -0.015530
+  [PASS] vert_fwd trims the other way                 got  +0.015530  want  +0.015530
+  [PASS] net pitch from a pure surge command: ZERO    got  +0.000000  want  +0.000000
+        ^ without this, full surge leaves 0.00806 N.m/N of uncorrected pitch
+
+SATURATION: uniform vs attitude-first
+  [PASS] begin
+  [PASS] uniform: everything halved                   got  +0.500000  want  +0.500000
+  [PASS] uniform: lat_aft at the rail                 got  +1.000000  want  +1.000000
+  [PASS] uniform: lat_fwd stopped                     got  +0.000000  want  +0.000000
+  [PASS] uniform: HALF the yaw it asked for           got  +0.500000  want  +0.500000
+  [PASS] attitude-first: yaw met in full              got  +1.000000  want  +1.000000
+  [PASS] attitude-first: sway yields entirely         got  +0.000000  want  +0.000000
+  [PASS] attitude-first: ALL the yaw                  got  +1.000000  want  +1.000000
+  [PASS] attitude-first: no sway                      got  +0.000000  want  +0.000000
+        ^ both are correct. The pair cannot do both, and neither mode pretends it can.
+
+A saturating SURGE must not cost any YAW authority
+  [PASS] begin
+  [PASS] lateral pair BIT-IDENTICAL with surge added
+        (0.600000024, -0.600000024) vs (0.600000024, -0.600000024)
+
+REDUNDANCY: mongla-5 has none, and the 8-thruster frame does
+  [PASS] begin(mongla5)
+        full rank = 5 of 6 (roll unactuated)
+  [PASS] all five thrusters -> rank 5
+        drop thruster 0 -> rank 4   <- an AXIS is lost
+        drop thruster 1 -> rank 4   <- an AXIS is lost
+        drop thruster 2 -> rank 4   <- an AXIS is lost
+        drop thruster 3 -> rank 4   <- an AXIS is lost
+        drop thruster 4 -> rank 4   <- an AXIS is lost
+  [PASS] WARNING: EVERY single-thruster loss costs a whole DOF -- zero redundancy
+  [PASS] begin(vectored8_geom)
+  [PASS] eight thrusters -> full 6-DOF rank
+  [PASS] Key point: and it keeps all six axes after ANY single loss
+        ^ THAT is what redundancy buys. mongla-5 has none of it, so a
+          thruster failure is a surface-now event, not a degrade-and-continue one.
+
+BOUNDS: no demand, however hostile, can command past the rail
+  [PASS] begin
+        6250 demands swept, worst |output| = 1.000000000
+  [PASS] every output inside [-1, 1]
+  [PASS] a NaN demand reaches NO thruster
+  [PASS] ...and is reported refused
+
+NO AXIS IS EVER DRIVEN BACKWARDS, in either priority mode
+  [PASS] begin
+        992 infeasible demands x 2 priority modes swept
+  [PASS] no achieved axis opposes its demand by >1 % of magnitude
+  [PASS] attitude-first: yaw met EXACTLY              got  +0.350000  want  +0.350000
+  [PASS] ...and sway is reduced, never negative
+
+FRAME 2 (vectored-8 as geometry): builds, full 6-DOF rank
+  [PASS] begin(CLASS_VECTORED8_GEOM)
+  [PASS] eight thrusters
+  [PASS] all six axes actuated (roll IS available here)
+        authority: sway 2.828 surge 2.828 heave 4.000 pitch 0.600 roll 0.600 yaw 0.962
+        WARNING: PLACEHOLDER ARMS. Measure them before flying this frame.
+  [PASS] redundant solve is EXACT in yaw              got  +0.480833  want  +0.480833
+  [PASS] ...and in surge                              got  +1.414214  want  +1.414214
+  [PASS] ...with no roll leaked                       got  +0.000000  want  +0.000000
+
+FRAME_CLASS 0 stays with mixer.cpp
+  [PASS] begin(0) returns false
+  [PASS] allocator stays disabled (no thrusters reported)
+  [PASS] allocate() refuses
+  [PASS] and commands nothing                         got  +0.000000  want  +0.000000
+  [PASS] an unknown class is refused too
+
+=== ALL PASS ===
+--- test_final_cad_geometry
+Final CAD native regression passed; scale=0.669185; no flight profile installed
+--- test_one_redundancy
+PASS: 16807 uniform requests vs analytic seven-station envelope

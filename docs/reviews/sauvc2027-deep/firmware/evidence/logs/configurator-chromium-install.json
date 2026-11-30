@@ -1,0 +1,20 @@
+{
+  "job": "configurator-chromium-install",
+  "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/configurator-main",
+  "command": [
+    "env",
+    "PLAYWRIGHT_BROWSERS_PATH=/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/playwright",
+    "node",
+    "node_modules/playwright/cli.js",
+    "install",
+    "chromium"
+  ],
+  "environment_overrides": {
+    "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+  },
+  "start_utc": "2026-11-30T18:34:31.344275+00:00",
+  "end_utc": "2026-11-30T18:35:10.703545+00:00",
+  "elapsed_seconds": 39.359,
+  "exit_code": 0,
+  "log": "logs/configurator-chromium-install.log"
+}

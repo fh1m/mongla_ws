@@ -1,0 +1,23 @@
+{
+  "job": "recovered-esp32-second-board",
+  "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered",
+  "command": [
+    "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/bin/python",
+    "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py",
+    "run",
+    "-e",
+    "esp32doit-devkit-v1",
+    "-e",
+    "second-board",
+    "-j",
+    "2"
+  ],
+  "environment_overrides": {
+    "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+  },
+  "start_utc": "2026-11-30T18:35:18.849726+00:00",
+  "end_utc": "2026-11-30T18:39:33.839384+00:00",
+  "elapsed_seconds": 254.99,
+  "exit_code": 0,
+  "log": "logs/recovered-esp32-second-board.log"
+}

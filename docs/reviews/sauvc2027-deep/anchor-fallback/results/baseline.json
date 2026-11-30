@@ -1,0 +1,12 @@
+{
+  "main": {
+    "returncode": 1,
+    "source": "/workspace/scratch/d72739b25af0/repos/mongla_ws",
+    "log": "results/main_baseline.log"
+  },
+  "recovered508": {
+    "returncode": 1,
+    "source": "/workspace/scratch/d72739b25af0/worktrees/recovered-host",
+    "log": "results/recovered508_baseline.log"
+  }
+}

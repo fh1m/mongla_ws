@@ -1,0 +1,77 @@
+[
+  {
+    "id": "dfki_indi_2024",
+    "title": "Attitude Control of the Hydrobatic Intervention AUV Cuttlefish using Incremental Nonlinear Dynamic Inversion",
+    "authors": [
+      "Tom Slawik",
+      "Shubham Vyas",
+      "Leif Christensen",
+      "Frank Kirchner"
+    ],
+    "venue": "IROS 2024",
+    "pages": "781\u2013786",
+    "doi": "10.1109/IROS58592.2024.10802674",
+    "primary_url": "https://www.dfki.de/fileadmin/user_upload/import/15045_20240704_root.pdf",
+    "access": "full six-page primary PDF inspected",
+    "boundary": "reported Cuttlefish experiments, no Mongla hardware inference"
+  },
+  {
+    "id": "dfki_indi_qp_2026",
+    "title": "Prioritized Motion Control Robust to Actuator Failure for Hovering-Type AUVs Using INDI-QP",
+    "authors": [
+      "Tom Vincent Slawik",
+      "Shubham Vyas",
+      "Bilal Wehbe",
+      "Leif Christensen",
+      "Frank Kirchner"
+    ],
+    "venue": "IEEE Robotics and Automation Letters 11(9), 2026",
+    "pages": "10481\u201310488",
+    "doi": "10.1109/LRA.2026.3711829",
+    "primary_url": "https://robotik.dfki-bremen.de/de/forschung/publikationen/17697",
+    "doi_url": "https://doi.org/10.1109/LRA.2026.3711829",
+    "access": "primary publication metadata and abstract inspected; full text not retrieved",
+    "boundary": "no claim of verified detailed experiment cases or numeric performance plots"
+  },
+  {
+    "id": "dfki_author_code",
+    "primary_url": "https://github.com/dfki-ric-underactuated-lab/auv_control_indi/tree/70d5e1e89359bdfd97fa63dec9294d5add189267",
+    "commit": "70d5e1e89359bdfd97fa63dec9294d5add189267",
+    "license": "BSD-3-Clause",
+    "access": "cloned; selected controllers, models, filtering and orbit assembly read",
+    "boundary": "not executed; not proven exact publication deployment version"
+  },
+  {
+    "id": "dfki_project",
+    "primary_url": "https://dfki-ric-underactuated-lab.github.io/auv_control_indi/",
+    "access": "primary project page read",
+    "boundary": "two-thruster claim not assigned to a particular hardware experiment without full paper"
+  },
+  {
+    "id": "fossen_model",
+    "primary_url": "https://www.fossen.biz/html/marineCraftModel.html",
+    "access": "author model definitions inspected",
+    "boundary": "no Mongla physical coefficients"
+  },
+  {
+    "id": "fossen_handbook",
+    "primary_url": "https://github.com/cybergalactic/FossenHandbook",
+    "access": "reference recommended; prior audit reviewed repository",
+    "boundary": "not a freshly reproduced dynamics package in this subtask"
+  },
+  {
+    "id": "scipy_lstsq",
+    "primary_url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.lstsq.html",
+    "access": "official API documentation inspected"
+  },
+  {
+    "id": "scipy_bounded_lsq",
+    "primary_url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.lsq_linear.html",
+    "access": "official API documentation inspected"
+  },
+  {
+    "id": "osqp_status",
+    "primary_url": "https://osqp.org/docs/interfaces/status_values.html",
+    "access": "official solver-status documentation inspected"
+  }
+]

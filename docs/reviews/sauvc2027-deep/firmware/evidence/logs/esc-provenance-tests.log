@@ -1,0 +1,43 @@
+test_external_entrypoint_is_not_attributed_to_the_windows_archive (test_build_provenance.BuildProvenanceTests.test_external_entrypoint_is_not_attributed_to_the_windows_archive) ... ok
+test_only_verified_bootstrap_keeps_the_original_distribution_digest (test_build_provenance.BuildProvenanceTests.test_only_verified_bootstrap_keeps_the_original_distribution_digest) ... ok
+test_release_zip_preserves_actual_external_provenance (test_build_provenance.BuildProvenanceTests.test_release_zip_preserves_actual_external_provenance) ... Source-built firmware package: /tmp/tmpf6nsiq71/Compasless-SROT-ESC-v0.4.0.zip
+ok
+test_bootloader_corruption_is_rejected (test_compiler.CompiledFirmwareTests.test_bootloader_corruption_is_rejected) ... ok
+test_compiled_fixture_matches_verified_3d_image (test_compiler.CompiledFirmwareTests.test_compiled_fixture_matches_verified_3d_image) ... ok
+test_correctly_checksummed_control_code_corruption_is_rejected (test_compiler.CompiledFirmwareTests.test_correctly_checksummed_control_code_corruption_is_rejected) ... ok
+test_direction_regression_is_rejected (test_compiler.CompiledFirmwareTests.test_direction_regression_is_rejected) ... ok
+test_wrong_layout_is_rejected (test_compiler.CompiledFirmwareTests.test_wrong_layout_is_rejected) ... ok
+test_corrupted_3d_half_selection_is_rejected_by_execution_checks (test_compiler.Fixed3DPolicyTests.test_corrupted_3d_half_selection_is_rejected_by_execution_checks) ... ok
+test_protected_hardware_and_control_modules_match_previous_release (test_compiler.Fixed3DPolicyTests.test_protected_hardware_and_control_modules_match_previous_release) ... ok
+test_saved_mode_override_is_rejected_by_execution_checks (test_compiler.Fixed3DPolicyTests.test_saved_mode_override_is_rejected_by_execution_checks) ... ok
+test_saved_settings_commands_throttle_halves_and_reversal (test_compiler.Fixed3DPolicyTests.test_saved_settings_commands_throttle_halves_and_reversal) ... ok
+test_clock_expressions_keep_more_than_sixteen_bits (test_compiler.FrontendTests.test_clock_expressions_keep_more_than_sixteen_bits) ... ok
+test_custom_layout_switch_uses_logical_not (test_compiler.FrontendTests.test_custom_layout_switch_uses_logical_not) ... ok
+test_custom_pin_alias_overrides_base (test_compiler.FrontendTests.test_custom_pin_alias_overrides_base) ... ok
+test_macro_local_labels_are_unique_per_invocation (test_compiler.FrontendTests.test_macro_local_labels_are_unique_per_invocation) ... ok
+test_borrow_and_carry_are_applied_in_unsigned_subtraction (test_compiler.InstructionSubsetTests.test_borrow_and_carry_are_applied_in_unsigned_subtraction) ... ok
+test_register_banks_and_indirect_upper_ram_are_separate_from_sfr (test_compiler.InstructionSubsetTests.test_register_banks_and_indirect_upper_ram_are_separate_from_sfr) ... ok
+test_unknown_opcode_fails_closed (test_compiler.InstructionSubsetTests.test_unknown_opcode_fails_closed) ... ok
+test_address_boundary_is_rejected (test_integrity.IntelHexTests.test_address_boundary_is_rejected) ... ok
+test_conflicting_address_is_rejected (test_integrity.IntelHexTests.test_conflicting_address_is_rejected) ... ok
+test_corrupt_checksum_is_rejected (test_integrity.IntelHexTests.test_corrupt_checksum_is_rejected) ... ok
+test_extended_linear_address (test_integrity.IntelHexTests.test_extended_linear_address) ... ok
+test_extended_segment_address (test_integrity.IntelHexTests.test_extended_segment_address) ... ok
+test_internal_whitespace_is_rejected (test_integrity.IntelHexTests.test_internal_whitespace_is_rejected) ... ok
+test_known_intel_record (test_integrity.IntelHexTests.test_known_intel_record) ... ok
+test_malformed_extended_address_is_rejected (test_integrity.IntelHexTests.test_malformed_extended_address_is_rejected) ... ok
+test_missing_eof_is_rejected (test_integrity.IntelHexTests.test_missing_eof_is_rejected) ... ok
+test_record_after_eof_is_rejected (test_integrity.IntelHexTests.test_record_after_eof_is_rejected) ... ok
+test_record_chunking_does_not_change_image_digest (test_integrity.IntelHexTests.test_record_chunking_does_not_change_image_digest) ... ok
+test_truncated_record_is_rejected (test_integrity.IntelHexTests.test_truncated_record_is_rejected) ... ok
+test_unknown_record_type_is_rejected (test_integrity.IntelHexTests.test_unknown_record_type_is_rejected) ... ok
+test_bb51_build_uses_correct_mcu_define (test_integrity.TargetTests.test_bb51_build_uses_correct_mcu_define) ... ok
+test_exact_target_and_filename_resolve_to_same_record (test_integrity.TargetTests.test_exact_target_and_filename_resolve_to_same_record) ... ok
+test_multi_letter_layout_uses_upstream_numeric_code (test_integrity.TargetTests.test_multi_letter_layout_uses_upstream_numeric_code) ... ok
+test_nonexistent_layout_or_family_is_rejected (test_integrity.TargetTests.test_nonexistent_layout_or_family_is_rejected) ... ok
+test_release_manifest_has_exact_unique_targets (test_integrity.TargetTests.test_release_manifest_has_exact_unique_targets) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 0.258s
+
+OK

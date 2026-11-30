@@ -1,0 +1,6 @@
+{
+  "mutation": "disable one-nullspace redistribution (PR39 behavior)",
+  "exit_code": -6,
+  "stderr": "mutant: /workspace/scratch/d72739b25af0/audit_deep_20261201/controls/references/board_pr84/test/native/test_final_cad_geometry.cpp:48: int main(): Assertion `std::fabs(result.scale_translation-0.6691847166840843f)<2e-6f' failed.\n",
+  "expected": "new final-CAD scale regression must fail"
+}

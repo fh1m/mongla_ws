@@ -1,0 +1,38 @@
+
+==================================== ERRORS ====================================
+__________ ERROR collecting src/mongla_batighor/test/test_overlay.py ___________
+ImportError while importing test module '/workspace/scratch/d72739b25af0/worktrees/deep-host-20261201/src/mongla_batighor/test/test_overlay.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../audit_deep_20261201/host/ros_env/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/mongla_batighor/test/test_overlay.py:8: in <module>
+    from foxglove_msgs.msg import PointsAnnotation
+E   ModuleNotFoundError: No module named 'foxglove_msgs'
+___ ERROR collecting src/mongla_batighor/test/test_overlay_trails_and_aim.py ___
+ImportError while importing test module '/workspace/scratch/d72739b25af0/worktrees/deep-host-20261201/src/mongla_batighor/test/test_overlay_trails_and_aim.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../audit_deep_20261201/host/ros_env/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/mongla_batighor/test/test_overlay_trails_and_aim.py:5: in <module>
+    from mongla_batighor.overlay import RED, Trails, annotate
+src/mongla_batighor/mongla_batighor/overlay.py:46: in <module>
+    from foxglove_msgs.msg import (Color, ImageAnnotations, Point2,
+E   ModuleNotFoundError: No module named 'foxglove_msgs'
+=============================== warnings summary ===============================
+../../audit_deep_20261201/host/ros_env/lib/python3.12/site-packages/lark/utils.py:163
+  DeprecationWarning: module 'sre_parse' is deprecated
+
+../../audit_deep_20261201/host/ros_env/lib/python3.12/site-packages/lark/utils.py:164
+  DeprecationWarning: module 'sre_constants' is deprecated
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] src/mongla_vision/test/test_roboflow_tracker.py:12: roboflow trackers not installed
+SKIPPED [1] src/mongla_vision/test/test_tracker_conf_clamp.py:43: needs the roboflow trackers lib
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 skipped, 2 warnings, 2 errors in 12.09s
+warning  libmamba Failed to remove file '/home/agent/.cache/mamba/proc/5.json' : Success

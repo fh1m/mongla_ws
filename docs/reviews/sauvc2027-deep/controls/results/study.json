@@ -1,0 +1,758 @@
+{
+  "scope": "offline algebra, actual-source probes and synthetic units/timing only",
+  "input_step_sha256": "8ca3353b13bc8c8e222f825bc54e07870ecb40ce0f708237940b1337530275b0",
+  "datum": "midpoint of bbox centres of part_18 and part_30; construction datum only, NOT CG or CB",
+  "row_scale": [
+    1.0,
+    1.0,
+    1.0,
+    4.0,
+    4.0,
+    4.0
+  ],
+  "normalized_bounds": [
+    -1.0,
+    1.0
+  ],
+  "environment": {
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0"
+  },
+  "host_current": {
+    "source_sha256": "5a3d3e46edc934ea71807003507695bfff5b38c5ff62327f505a5270819dd6bc",
+    "cases": [
+      {
+        "case": "main_five_control",
+        "rank": 5,
+        "thrusts": [
+          0.04999999999999998,
+          0.050000000000000024,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "achieved": [
+          0.1,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -8.673617379884035e-18
+        ],
+        "refused": []
+      },
+      {
+        "case": "final_seven_raw_CAD",
+        "rank": 6,
+        "thrusts": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "achieved": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "refused": [
+          "degenerate"
+        ]
+      }
+    ]
+  },
+  "indi_current": {
+    "source_sha256": "8cfe52d9f121d4ac510e26a0dca08cc638d4651afe67c1857d8fe84ca35b73f8",
+    "synthetic_dimensional_fixture": true,
+    "cases": [
+      {
+        "declared_torque_per_unit_nm": 5.0,
+        "required_increment_nm": 0.004,
+        "returned_demand": 0.004,
+        "represented_increment_nm": 0.02,
+        "amplification": 5.0
+      },
+      {
+        "declared_torque_per_unit_nm": 20.0,
+        "required_increment_nm": 0.004,
+        "returned_demand": 0.004,
+        "represented_increment_nm": 0.08,
+        "amplification": 20.0
+      },
+      {
+        "declared_torque_per_unit_nm": 50.0,
+        "required_increment_nm": 0.004,
+        "returned_demand": 0.004,
+        "represented_increment_nm": 0.2,
+        "amplification": 50.0
+      }
+    ]
+  },
+  "indi_recovered": {
+    "source_sha256": "42f6fe4088d8c2331663a7be0393d53c19e8a9d409ec9d39e043b95bab685aef",
+    "synthetic_dimensional_fixture": true,
+    "cases": [
+      {
+        "declared_torque_per_unit_nm": 5.0,
+        "required_increment_nm": 0.004,
+        "returned_demand": 0.0008,
+        "represented_increment_nm": 0.004,
+        "amplification": 1.0
+      },
+      {
+        "declared_torque_per_unit_nm": 20.0,
+        "required_increment_nm": 0.004,
+        "returned_demand": 0.0002,
+        "represented_increment_nm": 0.004,
+        "amplification": 1.0
+      },
+      {
+        "declared_torque_per_unit_nm": 50.0,
+        "required_increment_nm": 0.004,
+        "returned_demand": 8e-05,
+        "represented_increment_nm": 0.004,
+        "amplification": 1.0
+      }
+    ]
+  },
+  "timing_identity": {
+    "scope": "synthetic signal identity, not a vehicle stability simulation",
+    "sample_dt_s": 0.001,
+    "signal_hz": 3.0,
+    "filter_cutoff_hz": 4.0,
+    "extra_delay_s": 0.02,
+    "same_filter_mismatched_age_rms": 0.21104630390002016,
+    "analytic_expected_rms": 0.21104630390001947,
+    "matched_age_rms": 0.0
+  },
+  "single_failure_ranks": [
+    5,
+    6,
+    6,
+    5,
+    5,
+    6,
+    6
+  ],
+  "corners": {
+    "count": 128,
+    "uniform_unnecessarily_scaled": 96,
+    "worst": {
+      "u_known_feasible": [
+        -1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0
+      ],
+      "want": [
+        -2.0,
+        -2.0,
+        -1.0,
+        -0.0031609079851745887,
+        0.0003403295487640623,
+        -0.23363407432336242
+      ],
+      "minimum_norm_u": [
+        -1.0000000000000002,
+        -0.5062213410202434,
+        0.5016259580842618,
+        -0.9999999999999998,
+        -1.0000000000000004,
+        -0.4954357083384235,
+        -1.4999689087255978
+      ],
+      "minimum_norm_peak": 1.4999689087255978,
+      "uniform_scale": 0.6666804852972713,
+      "bounded_u": [
+        -1.0,
+        -1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0
+      ],
+      "bounded_error": 0.0,
+      "bounded_kkt": 0.0
+    },
+    "worst_bounded_error": 1.7798229048217483e-15
+  },
+  "board_proposals": {
+    "pr39": {
+      "provenance": {
+        "commit": "7b445a011722534b7144a7f8731b8f2be2f224ee",
+        "files": {
+          "src/control/allocator.cpp": "95ac4eef4de3a4fbc5df15738ede271fe9f5e0adc62ff1f4bd8339eab413d09b",
+          "src/control/allocator.h": "046aa4abd423ed0afee4d9e9c7caa529da75c87445980f7c61f31daa15444d9d"
+        },
+        "seam": "frames.h native provider only"
+      },
+      "uniform_cases": 729,
+      "largest_scale_gap": {
+        "demand": [
+          0.0,
+          -1.0,
+          -1.0,
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "want": [
+          0.0,
+          -3.98173594,
+          -1.0,
+          -0.51624167,
+          0.0,
+          0.0
+        ],
+        "native": {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 0.502305329,
+          "scale_translation": 0.502305329,
+          "authority": [
+            1.99807405,
+            3.98173594,
+            1,
+            0.51624167,
+            0.353057742,
+            0.231326252
+          ],
+          "u": [
+            -0.502305329,
+            -1,
+            -0.496530384,
+            -4.54909202e-17,
+            4.54909169e-17,
+            -0.00539750466,
+            -0.498119295
+          ]
+        },
+        "oracle_scale": 0.6691847166840843,
+        "oracle_u": [
+          -0.6691847166840843,
+          -1.0,
+          -0.9968100680222106,
+          -0.0,
+          -0.0,
+          0.33229323110247494,
+          -1.0
+        ],
+        "scale_gap": 0.16687938768408428,
+        "scaled_wrench_residual": 7.461383196446306e-08
+      },
+      "single_loss_native": [
+        {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 4,
+          "refused_mask": 4,
+          "scale_attitude": 1,
+          "scale_translation": 1,
+          "authority": [
+            1.99807405,
+            3.98173594,
+            0,
+            0.51624167,
+            0.353057742,
+            0.231326252
+          ],
+          "u": [
+            0,
+            0.19932124,
+            -0.00023355335,
+            -0.000192597508,
+            0.200000018,
+            0.000995278358,
+            0.198090613
+          ]
+        },
+        {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 1,
+          "scale_translation": 1,
+          "authority": [
+            1.99807382,
+            1.99057913,
+            1,
+            0.256696492,
+            0.353057742,
+            0.23113437
+          ],
+          "u": [
+            0.100000001,
+            0,
+            0.0508413874,
+            -0.000192627311,
+            0.200000018,
+            -0.100946449,
+            0.249162972
+          ]
+        },
+        {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 1,
+          "scale_translation": 1,
+          "authority": [
+            1.99807382,
+            1.98470366,
+            1,
+            0.518999994,
+            0.353057742,
+            0.115571454
+          ],
+          "u": [
+            0.100000001,
+            0.149996728,
+            0,
+            -0.000192627311,
+            0.200000018,
+            -0.0496926233,
+            0.0981662571
+          ]
+        },
+        {
+          "ready": false,
+          "ok": false,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 0,
+          "scale_translation": 0,
+          "authority": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "u": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "ready": false,
+          "ok": false,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 0,
+          "scale_translation": 0,
+          "authority": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "u": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 1,
+          "scale_translation": 1,
+          "authority": [
+            1.99807382,
+            2.00294566,
+            1,
+            0.262303501,
+            0.353057742,
+            0.231143624
+          ],
+          "u": [
+            0.100000001,
+            0.100930013,
+            -0.0493222401,
+            -0.000192627311,
+            0.200000018,
+            0,
+            0.148686796
+          ]
+        },
+        {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 1,
+          "scale_translation": 1,
+          "authority": [
+            1.99807382,
+            1.98470366,
+            1,
+            0.518999994,
+            0.353057742,
+            0.115941301
+          ],
+          "u": [
+            0.100000001,
+            0.247105598,
+            -0.0981720984,
+            -0.000192627311,
+            0.200000018,
+            0.0495368727,
+            0
+          ]
+        }
+      ]
+    },
+    "pr84": {
+      "provenance": {
+        "commit": "18225f6d9c0164c4137ee4a1a754055162b4985a",
+        "files": {
+          "src/control/allocator.cpp": "83d29dccd25e568cad6577e2d427140c7f1f02d9a16f80b286143467d3c8eeae",
+          "src/control/allocator.h": "2eefedefb6a16b54d27e0c78176331db3752665b8872b391e078f684e93f6004"
+        },
+        "seam": "frames.h native provider only"
+      },
+      "uniform_cases": 729,
+      "largest_scale_gap": {
+        "demand": [
+          -1.0,
+          1.0,
+          -1.0,
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "want": [
+          -1.99807405,
+          3.98173594,
+          -1.0,
+          -0.51624167,
+          0.0,
+          0.0
+        ],
+        "native": {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 0.667478621,
+          "scale_translation": 0.667478621,
+          "authority": [
+            1.99807405,
+            3.98173594,
+            1,
+            0.51624167,
+            0.353057742,
+            0.231326252
+          ],
+          "u": [
+            -0.667478621,
+            -0.326885402,
+            0.984609246,
+            -0.666193068,
+            -0.667478621,
+            1,
+            0.99999994
+          ]
+        },
+        "oracle_scale": 0.6674787007076235,
+        "oracle_u": [
+          -0.6674787007076235,
+          -0.32688537047473826,
+          0.9846093022667867,
+          -0.66619313981265,
+          -0.6674787309989691,
+          1.0,
+          1.0
+        ],
+        "scale_gap": 7.970762350151261e-08,
+        "scaled_wrench_residual": 2.624339506228822e-07
+      },
+      "single_loss_native": [
+        {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 4,
+          "refused_mask": 4,
+          "scale_attitude": 1,
+          "scale_translation": 1,
+          "authority": [
+            1.99807405,
+            3.98173594,
+            0,
+            0.51624167,
+            0.353057742,
+            0.231326252
+          ],
+          "u": [
+            0,
+            0.19932124,
+            -0.00023355335,
+            -0.000192597508,
+            0.200000018,
+            0.000995278358,
+            0.198090613
+          ]
+        },
+        {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 1,
+          "scale_translation": 1,
+          "authority": [
+            1.99807382,
+            1.99057913,
+            1,
+            0.256696492,
+            0.353057742,
+            0.23113437
+          ],
+          "u": [
+            0.100000001,
+            0,
+            0.0508413874,
+            -0.000192627311,
+            0.200000018,
+            -0.100946449,
+            0.249162972
+          ]
+        },
+        {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 1,
+          "scale_translation": 1,
+          "authority": [
+            1.99807382,
+            1.98470366,
+            1,
+            0.518999994,
+            0.353057742,
+            0.115571454
+          ],
+          "u": [
+            0.100000001,
+            0.149996728,
+            0,
+            -0.000192627311,
+            0.200000018,
+            -0.0496926233,
+            0.0981662571
+          ]
+        },
+        {
+          "ready": false,
+          "ok": false,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 0,
+          "scale_translation": 0,
+          "authority": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "u": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "ready": false,
+          "ok": false,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 0,
+          "scale_translation": 0,
+          "authority": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "u": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 1,
+          "scale_translation": 1,
+          "authority": [
+            1.99807382,
+            2.00294566,
+            1,
+            0.262303501,
+            0.353057742,
+            0.231143624
+          ],
+          "u": [
+            0.100000001,
+            0.100930013,
+            -0.0493222401,
+            -0.000192627311,
+            0.200000018,
+            0,
+            0.148686796
+          ]
+        },
+        {
+          "ready": true,
+          "ok": true,
+          "unactuated_mask": 0,
+          "refused_mask": 0,
+          "scale_attitude": 1,
+          "scale_translation": 1,
+          "authority": [
+            1.99807382,
+            1.98470366,
+            1,
+            0.518999994,
+            0.353057742,
+            0.115941301
+          ],
+          "u": [
+            0.100000001,
+            0.247105598,
+            -0.0981720984,
+            -0.000192627311,
+            0.200000018,
+            0.0495368727,
+            0
+          ]
+        }
+      ]
+    }
+  },
+  "bounded_increment_scenario": {
+    "previous": [
+      -0.3,
+      -0.2,
+      -0.1,
+      0.0,
+      0.09999999999999998,
+      0.19999999999999996,
+      0.3
+    ],
+    "lower": [
+      -0.32,
+      -0.22,
+      -0.12000000000000001,
+      0.0,
+      0.07999999999999997,
+      0.17999999999999997,
+      0.27999999999999997
+    ],
+    "upper": [
+      -0.26,
+      -0.16,
+      -0.060000000000000005,
+      0.0,
+      0.13999999999999999,
+      0.23999999999999996,
+      0.33999999999999997
+    ],
+    "want": [
+      2.0,
+      3.0,
+      -2.0,
+      0.7,
+      -0.5,
+      0.4
+    ],
+    "u": [
+      -0.32,
+      -0.16,
+      -0.060000000000000005,
+      0.0,
+      0.13999999999999999,
+      0.17999999999999997,
+      0.33999999999999997
+    ],
+    "achieved": [
+      0.13999999999999999,
+      0.29999999999999993,
+      -0.32,
+      -0.08858261556766427,
+      0.024690220211907747,
+      0.04639926493981083
+    ],
+    "residual": [
+      1.86,
+      2.7,
+      -1.68,
+      0.7885826155676642,
+      -0.5246902202119077,
+      0.3536007350601892
+    ],
+    "scaled_error": 5.4705697671766,
+    "kkt_violation": 0.0,
+    "iterations": 2
+  },
+  "synthetic_conditioning": {
+    "declared_singular_values": [
+      1.0,
+      0.8,
+      0.6,
+      0.4,
+      0.2,
+      1e-07
+    ],
+    "condition_B": 10000000.004258577,
+    "condition_BBt_float64": 100224515914390.33,
+    "float32_normal_equation_residual": 1.6112418157294577,
+    "float64_svd_residual": 2.2956191456705074e-09,
+    "rank_at_rcond_1e_6": 5
+  }
+}

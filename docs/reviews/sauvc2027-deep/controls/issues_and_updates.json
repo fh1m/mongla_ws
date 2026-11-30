@@ -1,0 +1,57 @@
+{
+  "publication_policy": "No remote writes by this subtask. Reuse existing owners. If canonical Compasless writes remain unavailable, root may publish the report/patch in Mongla and cross-reference the canonical owner; the user already authorized that fallback.",
+  "existing_thread_updates": [
+    {
+      "canonical_repository": "fh1m/mongla_ws",
+      "number": 495,
+      "kind": "issue_comment",
+      "title": "Replace synthetic seven-column proof with the final measured CAD and rank-aware acceptance",
+      "body": "The final STEP-derived seven-thruster matrix is now available, source SHA256 8ca3353b13bc8c8e222f825bc54e07870ecb40ce0f708237940b1337530275b0. The unchanged main GeometricAllocator still returns seven zeros and refused=('degenerate',) for a small reachable row-zero request. Nominal rank is six. Single-column-loss ranks in motor order part_01,part_03,part_04,part_07,part_53,part_54,part_61 are [5,6,6,5,5,6,6]. QR and SVD projections agree across all 128 masks within 1e-10 in the explicit characteristic-length 0.25 m metric. Removing part_07 or part_53 leaves every wrench row nonzero but reduces rank; zero-row detection is insufficient. Keep this issue as owner. Acceptance: direct rank-revealing solve, explicit scaled rank threshold, remaining-span projection/residual, disabled outputs, constraints, and old-five compatibility. Avoid treating NumPy/SciPy audit code as an incidental runtime dependency. Raw CAD coordinates and arbitrary positive force signs are not yet the measured body/channel/polarity contract. The bounded candidate and exact-source repro are in the controls audit submission. No hardware force or dynamics values were invented."
+    },
+    {
+      "canonical_repository": "Compasless/srot-control-board",
+      "number": 39,
+      "kind": "pull_request_comment",
+      "title": "Final-CAD review: rank loss and frame-selection fallback remain explicit blockers",
+      "body": "Reviewed head 7b445a011722534b7144a7f8731b8f2be2f224ee and executed unchanged allocator.cpp/header using a native geometry-only frames provider. Nominal final CAD is accepted. Removing part_07 or part_53 produces rank 5 with all six rows nonzero, so build refuses; the zero-row mask cannot describe the lost coupled direction. The wider-than-tall branch still forms BB^T and assumes full row rank. Please add rank-revealing QR/SVD diagnosis/projection with a documented metric and uncertainty margin. selectFrame failure currently switches to the legacy eight-motor matrix. That is not a validated fallback for the final seven-motor hull: reject unverified output or retain only a previously validated, generation-consistent profile through an explicitly disarmed transition. Final body/channel/sign ownership stays with #82; frame-generation work stays with Mongla #501. Current frame tables still contain old-five geometry and the old 8.06 mm offset; this review does not authorize adding raw STEP coordinates as a flight profile. PR #84's nominal redundancy improvement is independently confirmed and should be retained."
+    },
+    {
+      "canonical_repository": "Compasless/srot-control-board",
+      "number": 84,
+      "kind": "pull_request_comment_and_stacked_patch",
+      "title": "Independent final-seven-CAD oracle comparison and native regression",
+      "patch": "patches/native_final7_regression.patch",
+      "base_commit": "18225f6d9c0164c4137ee4a1a754055162b4985a",
+      "body": "On the final measured seven-thruster CAD, unchanged head 18225f6d9c0164c4137ee4a1a754055162b4985a matched an independent LP maximum uniform-direction scale across 729 demands in {-1,0,1}^6 within 7.98e-8. The comparison used each implementation's existing authority normalization and the same symmetric |u_i|<=1 bounds. PR #39's worst scale was 0.502305329 versus feasible optimum 0.669184717. The attached patch adds a native final-CAD fixture and this independently computed regression; no runtime FRAME_CLASS, channel map or physical polarity is added. All three native executables pass. Disabling redistribution makes the new regression fail. This confirms the narrow one-dimensional nullspace uniform branch; attitude priority, asymmetric limits, explicit rate/reversal constraints, general rank loss and MCU deadline are outside that proof. Please preserve existing ownership rather than creating another allocator implementation proposal."
+    },
+    {
+      "canonical_repository": "fh1m/mongla_ws",
+      "numbers": [
+        469,
+        470
+      ],
+      "kind": "issue_comment",
+      "title": "Recovered PR #508 is unit-consistent; old performance ranking remains withdrawn",
+      "body": "Rechecked the exact IndiRate source in main and recovered PR #508 at c4cbaedd6c83fc40a18930dd1d037e498afb4bef. A first unsaturated increment using declared synthetic inertia 0.2 kg m², angular-acceleration target 0.02 rad/s² and demand-to-torque scales 5, 20, 50 gives required 0.004 N m. Main represents 5×, 20×, 50× that increment; recovered code represents 0.004 N m at all three scales. This validates the dimensional correction, not a PID-versus-INDI ranking. No duplicate fix is proposed. Recovered plant code also removes the extra rotational added-inertia division. Future system identification needs absolute force/restoring information: free decay alone generally identifies damping-to-inertia ratios, not absolute inertia. DFKI 2024/2026 primary research and current author code are reviewed in the new controls report, with measured-hardware prerequisites retained."
+    },
+    {
+      "canonical_repository": "Compasless/srot-control-board",
+      "number": 20,
+      "kind": "issue_comment",
+      "title": "Achieved-allocation feedback is a shared PID and INDI prerequisite",
+      "body": "The current PID conditional integration observes its own scalar output clamp; downstream allocation/shaping loss is not fed back. The final seven-thruster geometry introduces coupled constraints and rank-loss directions, so per-axis scalar limits cannot describe every unavailable acceleration. Retain #20 as owner. Distinguish requested wrench, allocated/model-predicted wrench B*f_command, and age/uncertainty-qualified applied-wrench estimate. PR #39's achieved() is the geometric prediction, not a physical thrust measurement. Use consistent force/moment scaling and frame/origin definitions for anti-windup. Add saturation, failed-station, reversal and controller-transition tests without changing mission verbs or adding a second command owner."
+    },
+    {
+      "canonical_repository": "fh1m/mongla_ws",
+      "number": 502,
+      "kind": "issue_comment",
+      "title": "INDI consumers require actual new-gyro identity and matched total delay",
+      "body": "Current BNO reports are requested at 400 Hz while the control task is 500 Hz with fixed 2 ms dt; aggregate IMU freshness cannot establish a new gyro acquisition. An INDI derivative must use new rate samples and their acquisition intervals, with reset/gap invalidation and separate actuator-estimate age. Identical low-pass filters do not repair unequal acquisition delay: the included declared 3 Hz, 4 Hz-filter, 20 ms-delay signal identity leaves 0.211046 RMS mismatch even with identical coefficients. This is an offline signal proof, not a vehicle stability result. Extend this existing family-age owner with aligned gyro/acceleration and actuator-operating-point contracts; preserve #509 reversal-direction uncertainty and board #62 family-specific RPM freshness."
+    }
+  ],
+  "optional_new_follow_up_after_root_dedupe": {
+    "repository": "fh1m/mongla_ws",
+    "title": "[Research][SAUVC 2027] Qualify bounded INDI/INDI-QP behind the existing mission contract",
+    "body": "Create a research workstream only after checking for an earlier equivalent owner. Preserve the current mission DSL, one board command owner, safety precedence and terminal-result semantics. The final-CAD allocator and existing #495/boardPR #39/84/#82 own immediate geometry work. DFKI IROS 2024 DOI 10.1109/IROS58592.2024.10802674 and RA-L 2026 DOI 10.1109/LRA.2026.3711829 motivate investigation; they do not validate Mongla hardware. The 2024 full paper was read. The 2026 primary abstract and author code were inspected, but full experimental tables remain unavailable. Prerequisites: measured directional force/RPM/command maps and reversal modes, actual acquisition-time/noise/delay budgets, effective inertia or validated local acceleration effectiveness, authority/residual feedback, coherent calibration generation, solver deadline/status policy and bumpless state tracking. First stage is shadow logging under verified PID; later angular INDI trials require held-out identification evidence and matched-controller comparisons. Accept tests for stale/drop/repeat IMU, RPM-only/EDT-only aging, sign uncertainty, saturation, rank loss, solver timeout, output-bound change and abort/disarm precedence. Do not enable INDI by default for the coming water test. Camera/nav integration stays in #515/#516/#521; this workstream adds no competing mission verbs."
+  }
+}

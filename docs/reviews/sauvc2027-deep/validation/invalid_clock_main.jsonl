@@ -1,0 +1,3 @@
+{"probe": "camera_calibration_device_override", "explicit_device_path": "", "opened": [2], "usb_identity_checked": ["/dev/mongla_cam_forward"], "loaded_fx": 851.229247822033, "warned_different_camera": false}
+{"probe": "camera_calibration_device_override", "explicit_device_path": "/dev/video2", "opened": ["/dev/video2"], "usb_identity_checked": ["/dev/video2"], "loaded_fx": null, "warned_different_camera": true}
+{"probe": "unhealthy_camera_clock_still_submitted", "source_healthy": false, "composed_frames_accepted": 1, "topic_publish_calls": 1, "downstream_age_s": 0.0, "fallback_reason": "stamp is +1000.000s from wall clock, outside [-0.5, 5.0]s", "frame_header_sec": 1699999000}

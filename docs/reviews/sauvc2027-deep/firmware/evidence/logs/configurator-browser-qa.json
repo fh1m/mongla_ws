@@ -1,0 +1,17 @@
+{
+  "job": "configurator-browser-qa",
+  "cwd": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/configurator-main",
+  "command": [
+    "npm",
+    "run",
+    "qa"
+  ],
+  "environment_overrides": {
+    "PLATFORMIO_CORE_DIR": "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core"
+  },
+  "start_utc": "2026-11-30T18:34:11.794991+00:00",
+  "end_utc": "2026-11-30T18:34:12.341566+00:00",
+  "elapsed_seconds": 0.547,
+  "exit_code": 1,
+  "log": "logs/configurator-browser-qa.log"
+}

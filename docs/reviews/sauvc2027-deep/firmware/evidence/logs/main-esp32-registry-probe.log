@@ -1,0 +1,446 @@
+Processing esp32doit-devkit-v1 (platform: espressif32@^6.9.0; board: esp32doit-devkit-v1; framework: arduino)
+--------------------------------------------------------------------------------
+Tool Manager: Installing platformio/tool-scons @ ~4.41101.0
+[pio-http] GET /v3/packages/platformio/tool/tool-scons
+[pio-http] HEAD /download/platformio/tool/tool-scons/4.41101.0/tool-scons-4.41101.0.tar.gz
+[pio-http] GET https://sin1.contabostorage.com/fd833e6c4db04192b0ad7e561907b935:pioregmirrorsg/tools/14/07/3c2dfa5acfdc2eb26c8921272764ed4c1c090e7a65ee9e4d58e197b2e6a1/tool-scons-4.41101.0.tar.gz
+Tool Manager: Warning! Package Mirror: Got the unrecognized status code '403' when downloaded https://sin1.contabostorage.com/fd833e6c4db04192b0ad7e561907b935:pioregmirrorsg/tools/14/07/3c2dfa5acfdc2eb26c8921272764ed4c1c090e7a65ee9e4d58e197b2e6a1/tool-scons-4.41101.0.tar.gz
+Tool Manager: Looking for another mirror...
+[pio-http] HEAD /download/platformio/tool/tool-scons/4.41101.0/tool-scons-4.41101.0.tar.gz
+[pio-http] GET https://github.com/ivankravets/pioreg-ci-mirror/releases/download/tool-scons/14073c2-tool-scons-4.41101.0.tar.gz
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Tool Manager: tool-scons@4.41101.0 has been installed!
+Library Manager: Installing adafruit/Adafruit BNO08x
+[pio-http] GET /v3/packages/adafruit/library/adafruit bno08x
+[pio-http] HEAD /download/adafruit/library/Adafruit%20BNO08x/1.2.7/AdafruitBNO08x-1.2.7.tar.gz
+[pio-http] GET https://dl.registry.platformio.org/libraries/7e/0f/d211a4065b36925b5a5c3270fd03ac6986e938a0a8e002e6d4f130d8ad97/AdafruitBNO08x-1.2.7.tar.gz
+Timeout (0:00:45)!
+Thread 0x00007f01dec9a740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py", line 720 in readinto
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 304 in _read_status
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 1019 in _tunnel
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connection.py", line 844 in connect
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 1074 in _prepare_proxy
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 779 in urlopen
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/adapters.py", line 696 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 784 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 651 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 64 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 13 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 671 in get
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/download.py", line 33 in __init__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_download.py", line 69 in download
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 189 in install_from_uri
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_registry.py", line 54 in install_from_registry
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 99 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 264 in _install_project_env_libraries
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 135 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 16 in <module>
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit BNO08x@1.2.7 has been installed!
+Library Manager: Resolving dependencies...
+Library Manager: Installing Adafruit Unified Sensor
+[pio-http] GET /v3/search
+[pio-http] HEAD /download/adafruit/library/Adafruit%20Unified%20Sensor/1.1.15/AdafruitUnifiedSensor-1.1.15.tar.gz
+[pio-http] GET https://dl.registry.platformio.org/libraries/6f/e0/01eb5f5404b746b736d381116f3e36f981e6f6e31faabb17d05329643814/AdafruitUnifiedSensor-1.1.15.tar.gz
+Downloading 0% 10% 20%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70%
+Library Manager: Adafruit Unified Sensor@1.1.15 has been installed!
+Library Manager: Installing Adafruit BusIO
+[pio-http] GET /v3/search
+[pio-http] HEAD /download/adafruit/library/Adafruit%20BusIO/1.17.4/AdafruitBusIO-1.17.4.tar.gz
+[pio-http] GET https://dl.registry.platformio.org/libraries/b8/cd/8fe6bdeda34f4e7a731334b507f135bbea81443a6e72a887342ab7ce6f13/AdafruitBusIO-1.17.4.tar.gz
+Downloading 0% 10% 20% 30%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit BusIO@1.17.4 has been installed!
+Library Manager: Installing sandeepmistry/LoRa
+[pio-http] GET /v3/packages/sandeepmistry/library/lora
+[pio-http] HEAD /download/sandeepmistry/library/LoRa/0.8.0/LoRa-0.8.0.tar.gz
+[pio-http] GET https://dl.registry.platformio.org/libraries/67/0a/92fdbc6df9241f58fd36ab1cdf69c7eed7808135e88ba30cd9f793f053fd/LoRa-0.8.0.tar.gz
+Downloading 0% 10% 20%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: LoRa@0.8.0 has been installed!
+Library Manager: Installing adafruit/Adafruit PWM Servo Driver Library
+[pio-http] GET /v3/packages/adafruit/library/adafruit pwm servo driver library
+[pio-http] HEAD /download/adafruit/library/Adafruit%20PWM%20Servo%20Driver%20Library/3.0.3/AdafruitPWMServoDriverLibrary-3.0.3.tar.gz
+[pio-http] GET https://dl.registry.platformio.org/libraries/44/3c/1d8b159a8af671e89e4146cf8a7450aef1e2307cdd53fa706707cb49841a/AdafruitPWMServoDriverLibrary-3.0.3.tar.gz
+Downloading 0% 10% 20%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit PWM Servo Driver Library@3.0.3 has been installed!
+Library Manager: Resolving dependencies...
+Library Manager: Installing adafruit/Adafruit GFX Library
+Timeout (0:00:45)!
+Thread 0x00007f01dec9a740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py", line 720 in readinto
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 304 in _read_status
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 343 in begin
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 1478 in getresponse
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connection.py", line 638 in getresponse
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 540 in _make_request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/urllib3/connectionpool.py", line 793 in urlopen
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/adapters.py", line 696 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 784 in send
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/sessions.py", line 651 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/api.py", line 71 in request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/requests/api.py", line 87 in get
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 198 in _internet_on
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/util.py", line 56 in wrapper
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 220 in ensure_internet_on
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 124 in send_request
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/util.py", line 78 in wrapper
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/http.py", line 166 in fetch_json_data
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/registry/client.py", line 149 in get_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_registry.py", line 97 in fetch_registry_package
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_registry.py", line 31 in install_from_registry
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 99 in _install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/manager/_install.py", line 47 in install
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 264 in _install_project_env_libraries
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/package/commands/install.py", line 135 in install_project_env_dependencies
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 81 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 16 in <module>
+[pio-http] GET /v3/packages/adafruit/library/adafruit gfx library
+[pio-http] HEAD /download/adafruit/library/Adafruit%20GFX%20Library/2.0.0/AdafruitGFXLibrary-2.0.0.tar.gz
+[pio-http] GET https://dl.registry.platformio.org/libraries/be/69/2b9294d0d81b2f4b8b525e1d47a581cb0e626f769649c59346c410a571ae/AdafruitGFXLibrary-2.0.0.tar.gz
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit GFX Library@2.0.0 has been installed!
+Library Manager: Resolving dependencies...
+Library Manager: Installing adafruit/Adafruit SH110X
+[pio-http] GET /v3/packages/adafruit/library/adafruit sh110x
+[pio-http] HEAD /download/adafruit/library/Adafruit%20SH110X/2.1.15/AdafruitSH110X-2.1.15.tar.gz
+[pio-http] GET https://dl.registry.platformio.org/libraries/c6/db/9fc3925e9da92827c709845fbfd2d243e41ed6531694a0bee0611a1b833d/AdafruitSH110X-2.1.15.tar.gz
+Downloading 0% 10% 20%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit SH110X@2.1.15 has been installed!
+Library Manager: Resolving dependencies...
+[pio-http] POST https://collector.platformio.org/collect
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32doit-devkit-v1.html
+PLATFORM: Espressif 32 (6.13.0) > DOIT ESP32 DEVKIT V1
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - framework-arduinoespressif32 @ 3.20017.241212+sha.dcc1105b 
+ - tool-esptoolpy @ 2.41100.260830 (4.11.0) 
+ - toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 42 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- Adafruit BNO08x @ 1.2.7
+|-- LoRa @ 0.8.0
+|-- Adafruit PWM Servo Driver Library @ 3.0.3
+|-- Adafruit GFX Library @ 2.0.0
+|-- Adafruit SH110X @ 2.1.15
+|-- Preferences @ 2.0.0
+|-- MS5837 @ 0.3.3
+|-- Wire @ 2.0.0
+|-- WiFi @ 2.0.0
+|-- FS @ 2.0.0
+|-- SD @ 2.0.0
+|-- SPI @ 2.0.0
+|-- mavlink
+Building in release mode
+Compiling .pio/build/esp32doit-devkit-v1/src/comms/mav_commands.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/comms/mav_stream.cpp.o
+In file included from src/comms/mav_stream.cpp:6:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/comms/mav_commands.h:8,
+                 from src/comms/mav_commands.cpp:5:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32doit-devkit-v1/src/comms/mavlink_bridge.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/comms/mission.cpp.o
+In file included from src/comms/mavlink_bridge.cpp:5:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/comms/mission.h:12,
+                 from src/comms/mission.cpp:5:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32doit-devkit-v1/src/comms/params.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/comms/ui_log.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/arming.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/attitude_control.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/autotune.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/calibration.cpp.o
+In file included from src/control/autotune.cpp:11:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32doit-devkit-v1/src/control/depth_control.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/feedforward.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/mixer.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/motor_tune.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/movement.cpp.o
+In file included from src/control/motor_tune.cpp:9:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32doit-devkit-v1/src/control/pattern.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/safety_monitor.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/stunt.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/thrust_trim.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/control/yaw_ref.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/analog_mon.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/bar30.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/bno085.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/buzzer.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/dshot_out.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/espnow_link.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/lora_mission.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/neopixel_rgb.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/oled.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/pca9685_aux.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/sd_log.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/drivers/thruster_link.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/main.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/tasks/task_buzzer.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/tasks/task_control_loop.cpp.o
+In file included from src/comms/mav_commands.h:8,
+                 from src/tasks/task_buzzer.cpp:19:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/comms/mav_commands.h:8,
+                 from src/tasks/task_control_loop.cpp:25:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32doit-devkit-v1/src/tasks/task_dshot_rmt.cpp.o
+In file included from src/tasks/task_dshot_rmt.cpp:19:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32doit-devkit-v1/src/tasks/task_lora_sd.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/tasks/task_mavlink.cpp.o
+In file included from src/tasks/task_lora_sd.cpp:11:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/tasks/task_mavlink.cpp:11:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32doit-devkit-v1/src/tasks/task_sensor_read.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/src/tasks/task_ui_status.cpp.o
+In file included from src/tasks/task_sensor_read.cpp:14:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/comms/mav_commands.h:8,
+                 from src/tasks/task_ui_status.cpp:10:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Building .pio/build/esp32doit-devkit-v1/bootloader.bin
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 1 ELF section
+Successfully created esp32 image.
+Generating partitions .pio/build/esp32doit-devkit-v1/partitions.bin
+Compiling .pio/build/esp32doit-devkit-v1/lib5d6/Wire/Wire.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib017/SPI/SPI.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib5d6/libWire.a
+Indexing .pio/build/esp32doit-devkit-v1/lib5d6/libWire.a
+Compiling .pio/build/esp32doit-devkit-v1/libc0a/Adafruit BusIO/Adafruit_BusIO_Register.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib017/libSPI.a
+Indexing .pio/build/esp32doit-devkit-v1/lib017/libSPI.a
+Compiling .pio/build/esp32doit-devkit-v1/libc0a/Adafruit BusIO/Adafruit_GenericDevice.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/libc0a/Adafruit BusIO/Adafruit_I2CDevice.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/libc0a/Adafruit BusIO/Adafruit_SPIDevice.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib0e9/Adafruit Unified Sensor/Adafruit_Sensor.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/libc0a/libAdafruit BusIO.a
+Indexing .pio/build/esp32doit-devkit-v1/libc0a/libAdafruit BusIO.a
+Compiling .pio/build/esp32doit-devkit-v1/libe23/Adafruit BNO08x/Adafruit_BNO08x.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib0e9/libAdafruit Unified Sensor.a
+Indexing .pio/build/esp32doit-devkit-v1/lib0e9/libAdafruit Unified Sensor.a
+Compiling .pio/build/esp32doit-devkit-v1/libe23/Adafruit BNO08x/sh2.c.o
+Compiling .pio/build/esp32doit-devkit-v1/libe23/Adafruit BNO08x/sh2_SensorValue.c.o
+Compiling .pio/build/esp32doit-devkit-v1/libe23/Adafruit BNO08x/sh2_util.c.o
+Compiling .pio/build/esp32doit-devkit-v1/libe23/Adafruit BNO08x/shtp.c.o
+Compiling .pio/build/esp32doit-devkit-v1/lib7d5/LoRa/LoRa.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/libe23/libAdafruit BNO08x.a
+Indexing .pio/build/esp32doit-devkit-v1/libe23/libAdafruit BNO08x.a
+Compiling .pio/build/esp32doit-devkit-v1/lib10f/Adafruit PWM Servo Driver Library/Adafruit_PWMServoDriver.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib10f/libAdafruit PWM Servo Driver Library.a
+Indexing .pio/build/esp32doit-devkit-v1/lib10f/libAdafruit PWM Servo Driver Library.a
+Compiling .pio/build/esp32doit-devkit-v1/lib576/Adafruit GFX Library/Adafruit_GFX.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib7d5/libLoRa.a
+Indexing .pio/build/esp32doit-devkit-v1/lib7d5/libLoRa.a
+Compiling .pio/build/esp32doit-devkit-v1/lib576/Adafruit GFX Library/Adafruit_GrayOLED.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib576/Adafruit GFX Library/Adafruit_SPITFT.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib576/Adafruit GFX Library/glcdfont.c.o
+Compiling .pio/build/esp32doit-devkit-v1/lib6e4/Adafruit SH110X/Adafruit_SH1106G.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib576/libAdafruit GFX Library.a
+Indexing .pio/build/esp32doit-devkit-v1/lib576/libAdafruit GFX Library.a
+Compiling .pio/build/esp32doit-devkit-v1/lib6e4/Adafruit SH110X/Adafruit_SH1107.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib6e4/Adafruit SH110X/Adafruit_SH110X.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib1df/Preferences/Preferences.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib6e4/libAdafruit SH110X.a
+Indexing .pio/build/esp32doit-devkit-v1/lib6e4/libAdafruit SH110X.a
+Compiling .pio/build/esp32doit-devkit-v1/lib6f9/MS5837/MS5837.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib1df/libPreferences.a
+Indexing .pio/build/esp32doit-devkit-v1/lib1df/libPreferences.a
+Compiling .pio/build/esp32doit-devkit-v1/lib9b3/WiFi/WiFi.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib9b3/WiFi/WiFiAP.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib6f9/libMS5837.a
+Indexing .pio/build/esp32doit-devkit-v1/lib6f9/libMS5837.a
+Compiling .pio/build/esp32doit-devkit-v1/lib9b3/WiFi/WiFiClient.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib9b3/WiFi/WiFiGeneric.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib9b3/WiFi/WiFiMulti.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib9b3/WiFi/WiFiSTA.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib9b3/WiFi/WiFiScan.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib9b3/WiFi/WiFiServer.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib9b3/WiFi/WiFiUdp.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/lib840/FS/FS.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib9b3/libWiFi.a
+Indexing .pio/build/esp32doit-devkit-v1/lib9b3/libWiFi.a
+Compiling .pio/build/esp32doit-devkit-v1/lib840/FS/vfs_api.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/libc81/SD/SD.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/lib840/libFS.a
+Indexing .pio/build/esp32doit-devkit-v1/lib840/libFS.a
+Compiling .pio/build/esp32doit-devkit-v1/libc81/SD/sd_diskio.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/libc81/SD/sd_diskio_crc.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/Esp.cpp.o
+Archiving .pio/build/esp32doit-devkit-v1/libc81/libSD.a
+Indexing .pio/build/esp32doit-devkit-v1/libc81/libSD.a
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/FirmwareMSC.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/FunctionalInterrupt.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/HWCDC.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/HardwareSerial.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/IPAddress.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/IPv6Address.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/MD5Builder.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/Print.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/Stream.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/StreamString.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/Tone.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/USB.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/USBCDC.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/USBMSC.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/WMath.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/WString.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/base64.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/cbuf.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-adc.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-bt.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-cpu.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-dac.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-gpio.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-i2c-slave.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-i2c.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-ledc.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-matrix.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-misc.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-psram.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-rgb-led.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-rmt.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-sigmadelta.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-spi.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-time.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-timer.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-tinyusb.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-touch.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/esp32-hal-uart.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/firmware_msc_fat.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/libb64/cdecode.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/libb64/cencode.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/main.cpp.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/stdlib_noniso.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/wiring_pulse.c.o
+Compiling .pio/build/esp32doit-devkit-v1/FrameworkArduino/wiring_shift.c.o
+Archiving .pio/build/esp32doit-devkit-v1/libFrameworkArduino.a
+Indexing .pio/build/esp32doit-devkit-v1/libFrameworkArduino.a
+Linking .pio/build/esp32doit-devkit-v1/firmware.elf
+Timeout (0:00:45)!
+Thread 0x00007f01cffff6c0 (most recent call first):
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/proc.py", line 101 in do_reading
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/proc.py", line 48 in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1012 in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1075 in _bootstrap_inner
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1032 in _bootstrap
+
+Thread 0x00007f01dc8fe6c0 (most recent call first):
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/proc.py", line 101 in do_reading
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/proc.py", line 48 in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1012 in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1075 in _bootstrap_inner
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1032 in _bootstrap
+
+Thread 0x00007f01dd0ff6c0 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 355 in wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/queue.py", line 171 in get
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/telemetry.py", line 121 in _sender_worker
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1012 in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1075 in _bootstrap_inner
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/threading.py", line 1032 in _bootstrap
+
+Thread 0x00007f01dec9a740 (most recent call first):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2011 in _try_wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 2053 in _wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1264 in wait
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1201 in communicate
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/proc.py", line 116 in exec_command
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_run.py", line 129 in _run_scons
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/platform/_run.py", line 64 in run
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/processor.py", line 90 in process
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 218 in process_env
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/run/cli.py", line 155 in cli
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/decorators.py", line 34 in new_func
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 911 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1414 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 2054 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/cli.py", line 85 in invoke
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1560 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/click/core.py", line 1653 in __call__
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/lib/python3.12/site-packages/platformio/__main__.py", line 103 in main
+  File "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/pio_bounded.py", line 16 in <module>
+Retrieving maximum program size .pio/build/esp32doit-devkit-v1/firmware.elf
+Checking size .pio/build/esp32doit-devkit-v1/firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [==        ]  24.4% (used 80012 bytes from 327680 bytes)
+Flash: [===       ]  29.8% (used 936081 bytes from 3145728 bytes)
+Building .pio/build/esp32doit-devkit-v1/firmware.bin with action:
+  "$PYTHONEXE" "$OBJCOPY" --chip esp32 elf2image --flash_mode ${__get_board_flash_mode(__env__)} --flash_freq ${__get_board_f_image(__env__)} --flash_size 4MB --elf-sha256-offset 0xb0 -o $TARGET $SOURCES
+Building .pio/build/esp32doit-devkit-v1/firmware.bin
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 27 ELF sections
+Successfully created esp32 image.
+======================== [SUCCESS] Took 137.19 seconds ========================
+
+Environment          Status    Duration
+-------------------  --------  ------------
+esp32doit-devkit-v1  SUCCESS   00:02:17.186
+========================= 1 succeeded in 00:02:17.186 =========================

@@ -1,0 +1,80 @@
+diff --git a/test/native/test_final_cad_geometry.cpp b/test/native/test_final_cad_geometry.cpp
+new file mode 100644
+--- /dev/null
++++ b/test/native/test_final_cad_geometry.cpp
+@@ -0,0 +1,62 @@
++// Native algebra fixture from final STEP SHA256
++// 8ca3353b13bc8c8e222f825bc54e07870ecb40ce0f708237940b1337530275b0.
++// Raw CAD XYZ about the documented construction datum, NOT CG or a body frame.
++// CAD-positive axes are arbitrary; no motor channels, polarity or force curve
++// are registered. This fixture must never become a runtime FRAME_CLASS.
++#include "control/allocator.h"
++#include <cassert>
++#include <cmath>
++#include <iostream>
++
++static const frames::Thruster CAD7[] = {
++    {"part_01", {-3.19744231092045059e-17f, -2.48689957516035070e-17f, 0.00000000000000000e+00f}, {0.00000000000000000e+00f, 0.00000000000000000e+00f, 1.00000000000000000e+00f}},
++    {"part_03", {-1.42108547152020040e-17f, 0.00000000000000000e+00f, -2.61500000000000010e-01f}, {0.00000000000000000e+00f, 1.00000000000000000e+00f, 0.00000000000000000e+00f}},
++    {"part_04", {-1.15941299419183338e-01f, 1.06581410364015024e-16f, 3.83301009370148546e-04f}, {0.00000000000000000e+00f, 1.00000000000000000e+00f, 0.00000000000000000e+00f}},
++    {"part_07", {0.00000000000000000e+00f, -1.06066017177978370e-03f, -1.76699045348105238e-01f}, {1.00000000000000000e+00f, 0.00000000000000000e+00f, 0.00000000000000000e+00f}},
++    {"part_53", {0.00000000000000000e+00f, -1.06066017177968417e-03f, 1.76358715799341148e-01f}, {1.00000000000000000e+00f, 0.00000000000000000e+00f, 0.00000000000000000e+00f}},
++    {"part_54", {-1.42108547152020040e-17f, 0.00000000000000000e+00f, 2.57500000000000007e-01f}, {0.00000000000000000e+00f, 1.00000000000000000e+00f, 0.00000000000000000e+00f}},
++    {"part_61", {1.15571454560619638e-01f, 6.39488462184090119e-17f, 1.22239302419558890e-03f}, {0.00000000000000000e+00f, 1.00000000000000000e+00f, 0.00000000000000000e+00f}},
++};
++// Independent measured allocation columns [Fx,Fy,Fz,Mx,My,Mz].
++static const float EXPECTED[7][6] = {
++    {0.00000000000000000e+00f, 0.00000000000000000e+00f, 1.00000000000000000e+00f, -2.48689957516035070e-17f, 3.19744231092045059e-17f, 0.00000000000000000e+00f},
++    {0.00000000000000000e+00f, 1.00000000000000000e+00f, 0.00000000000000000e+00f, 2.61500000000000010e-01f, 0.00000000000000000e+00f, -1.42108547152020040e-17f},
++    {0.00000000000000000e+00f, 1.00000000000000000e+00f, 0.00000000000000000e+00f, -3.83301009370148546e-04f, 0.00000000000000000e+00f, -1.15941299419183338e-01f},
++    {1.00000000000000000e+00f, 0.00000000000000000e+00f, 0.00000000000000000e+00f, 0.00000000000000000e+00f, -1.76699045348105238e-01f, 1.06066017177978370e-03f},
++    {1.00000000000000000e+00f, 0.00000000000000000e+00f, 0.00000000000000000e+00f, -0.00000000000000000e+00f, 1.76358715799341148e-01f, 1.06066017177968417e-03f},
++    {0.00000000000000000e+00f, 1.00000000000000000e+00f, 0.00000000000000000e+00f, -2.57500000000000007e-01f, 0.00000000000000000e+00f, -1.42108547152020040e-17f},
++    {0.00000000000000000e+00f, 1.00000000000000000e+00f, 0.00000000000000000e+00f, -1.22239302419558890e-03f, 0.00000000000000000e+00f, 1.15571454560619638e-01f},
++};
++
++int main() {
++    const frames::Frame frame={"final-cad-raw-xyz-native-only",7,CAD7};
++    assert(allocator::beginNativeFixture(frame));
++    assert(allocator::thrusterCount()==7);
++    assert(allocator::unactuatedMask()==0);
++    for (int j=0;j<7;++j) {
++        float column[6]; allocator::thrusterWrench(j,column);
++        for (int k=0;k<6;++k) assert(std::fabs(column[k]-EXPECTED[j][k])<1e-7f);
++    }
++    // This target exposes the wasted one-dimensional nullspace in PR #39.
++    // Independent LP oracle on the CAD columns with |u_i|<=1 gives maximum
++    // direction scale 0.6691847166840843 for the existing demand normalization.
++    // PR #39 gives 0.502305329; this check fails if redistribution is removed.
++    const float demand[6]={0,-1,-1,-1,0,0};
++    float out[ALLOC_MAX_THRUSTERS];
++    const auto result=allocator::allocate(demand,allocator::PRIO_UNIFORM,out);
++    assert(result.ok && result.refused_mask==0);
++    assert(std::fabs(result.scale_translation-0.6691847166840843f)<2e-6f);
++    assert(std::fabs(result.scale_attitude-result.scale_translation)<1e-7f);
++    for(int j=0;j<ALLOC_MAX_THRUSTERS;++j) {
++        assert(std::isfinite(out[j]) && std::fabs(out[j])<=1.0000001f);
++        if(j>=7) assert(out[j]==0);
++    }
++    for(int k=0;k<6;++k) {
++        float achieved=0;
++        for(int j=0;j<7;++j) achieved+=EXPECTED[j][k]*out[j];
++        const float wanted=demand[k]*allocator::authority(k)*result.scale_translation;
++        assert(std::fabs(achieved-wanted)<2e-6f);
++    }
++    std::cout << "Final CAD native regression passed; scale="
++              << result.scale_translation << "; no flight profile installed\n";
++}
+diff --git a/tools/run_native_tests.sh b/tools/run_native_tests.sh
+index 76d66c6..57121cb 100755
+--- a/tools/run_native_tests.sh
++++ b/tools/run_native_tests.sh
+@@ -16,7 +16,7 @@ for t in test/native/test_*.cpp; do
+     # glob would drag in the Arduino-dependent modules.
+     case "$name" in
+         test_allocator) srcs="src/control/allocator.cpp" ;;
+-        test_one_redundancy) srcs="-DSROT_NATIVE_ALLOCATOR_FIXTURE src/control/allocator.cpp" ;;
++        test_one_redundancy|test_final_cad_geometry) srcs="-DSROT_NATIVE_ALLOCATOR_FIXTURE src/control/allocator.cpp" ;;
+         *)              srcs="" ;;
+     esac
+     out="$(mktemp -d)/$name"

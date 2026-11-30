@@ -1,0 +1,574 @@
+{
+  "platformio": [
+    {
+      "category": "platforms",
+      "directory": "espressif32",
+      "platform.json": {
+        "sha256": "7654a6341bb3fce16798f50eca7def654fb5dc9ad6ef7b8a5129107e2911bc01",
+        "name": "espressif32",
+        "version": "6.13.0"
+      },
+      ".piopm": {
+        "sha256": "59ffa07356ca85ac9d509759b2fae76058b3594d566c683e4b47e74952313ff2",
+        "name": "espressif32",
+        "version": "6.13.0"
+      }
+    },
+    {
+      "category": "platforms",
+      "directory": "raspberrypi",
+      "platform.json": {
+        "sha256": "0270b4eb96edb1b1c71c71c46d9b2568af46df2f8cf9a6ec0320522cc34794ef",
+        "name": "raspberrypi",
+        "version": "1.20.0"
+      },
+      "git_head": "caa384ac0e15195c163f0e69dcb153aae781e0b6",
+      "submodules": "a00823f95eb351bb260ddaf65a55dfaa0728b435 builder/frameworks/arduino/mbed-core (heads/master)"
+    },
+    {
+      "category": "packages",
+      "directory": "framework-arduinoespressif32",
+      "package.json": {
+        "sha256": "f35415c75f6f43755df92bbbf7ef10c9e65c2edb2569d512636a0477be64d5bf",
+        "name": "framework-arduinoespressif32",
+        "version": "3.20017.241212+sha.dcc1105b"
+      },
+      ".piopm": {
+        "sha256": "e413903767348a4c955aaeebaa04a40076f5bd6045dd8f083d42c113a9cb9bbd",
+        "name": "framework-arduinoespressif32",
+        "version": "3.20017.241212+sha.dcc1105b"
+      }
+    },
+    {
+      "category": "packages",
+      "directory": "framework-arduinopico",
+      "package.json": {
+        "sha256": "fe1ffa15b42fcb651225b4ffb2abd57c85b8a2e7792d194ce7a3c49d0047003e",
+        "name": "framework-arduinopico",
+        "version": "1.60400.0"
+      },
+      "git_head": "50815827e7a552ef29cc84f25ae8abed4553ffcf",
+      "submodules": "82928635c893189343cf8eb78569f0c4136fded0 ArduinoCore-API (1.3.1-153-g8292863)\n 2e588af95bad29aef577373512883370c9408c1c FreeRTOS-Kernel (V10.4.0-kernel-only-657-g2e588af95)\n 9c5bad7b2f42b4e8420f12290b9bc085d3309e8b FreeRTOS-Kernel/portable/ThirdParty/Community-Supported-Ports (9c5bad7)\n dc3afc6e837426b4bda81bbb6cf45bfb6f34c7e9 FreeRTOS-Kernel/portable/ThirdParty/Partner-Supported-Ports (dc3afc6)\n 8653cec85de043454d0e9ddb0957711f6bd14fa1 lib/tlsf (heads/idf)\n 23e8953f403c296127c5a57d798159468a9f1e57 libraries/Adafruit_TinyUSB_Arduino (3.8.0)\n 9a718fb3dccb36991d8e840b9722a2371c5bb92d libraries/AsyncUDP (heads/master)\n 80c0fa89b15724490f8bacfee5ac1d40c46e8683 libraries/ESPHost (80c0fa8)\n 89a198d968e27bad5065fca7c7ce3eec478bd449 libraries/FatFS/lib/SPIFTL (remotes/origin/freertos_define)\n 45b72f5bd8fc1b475fa130d06c86cd877bf595d5 libraries/FatFS/lib/SPIFTL/nbdkit (v1.33.11-2-g45b72f5b)\n cbfdd2c99796b7e07d4c2b8e53f529554f40832a libraries/HID_Joystick (heads/main)\n 60479278c2a04e00d17dce78649875c09d96320a libraries/HID_Keyboard (1.0.2-65-g6047927)\n 8595769b25e101428b259c2664906b8b8c03fb05 libraries/HID_Mouse (1.0.1-39-g8595769)\n 8e251dd675da00342d45dac78b6f627f119aed03 libraries/LittleFS/lib/littlefs (v2.11.1)\n 456d5dccf636ad4acc63d51acef0d1f3ad3cf5de libraries/MIDIUSB (remotes/origin/explicit)\n 993938aaccb557ac70805fb476d61eac0111e8b3 libraries/PicoCamera (0.4.2)\n cda057318bec196183d4cc92b01bc1dd64bbfb02 libraries/SdFat (2.3.1)\n ec8b5ee63f0e51191ea43bb0c6eac7bfbff3141d libraries/http-parser/lib/http-parser (v2.9.0-21-gec8b5ee)\n d4087f463ab7b699289ab80c74f6fc703757f918 libraries/iLabs_ESP-NOW (v1.0.0)\n eb98f9a973a237e2f122008b38074e39bdf9a02f libraries/iLabs_Hearth (1.0.0)\n 6d60d651a4499a64f2e5b21b4cc08d98cb84b5c1 ota/uzlib (v2.9.5-7-g6d60d65)\n 079c6f39023649b154152db30f1d781e884879bc pico-sdk (2.3.1)\n eb0bb8b5ea6d234ccb940313b47f7a5c3b4e20ec pico-sdk/lib/btstack (v1.7-rc1-1219-geb0bb8b5e)\n 055d64274b014dd7b1c2fc94d26e8a18face7124 pico-sdk/lib/cyw43-driver (v1.1.1)\n 77dcd25a72509eb83f72b033d219b1d40cd8eb95 pico-sdk/lib/lwip (STABLE-2_2_1_RELEASE)\n 0bebf8b8c7f07abe3571ded48a11aa907a1ffb20 pico-sdk/lib/mbedtls (v3.6.6)\n dff9da04438d712f7647fd995bc90fadd0c0e2ce pico-sdk/lib/mbedtls/framework (mbedtls-4.1.0_tf-psa-crypto-1.1.0)\n 86ad6e56c1700e85f1c5678607a762cfe3aa2f47 pico-sdk/lib/tinyusb (0.18.0)\n aca13833b6f9ddffaea2041a01facc76829dc03b tools/libbearssl/bearssl (remotes/origin/to-thunks-86-gaca1383)\n 0e7634747568547b8a7f9fd0c48ed74f16af4b23 tools/pyserial (v3.1.1-257-g0e76347)"
+    },
+    {
+      "category": "packages",
+      "directory": "tool-esptoolpy",
+      "package.json": {
+        "sha256": "03c1b9b10845f33c9652d5dbd0de39eb4e207856606f979509103f809c6136f6",
+        "name": "tool-esptoolpy",
+        "version": "2.41100.260830"
+      },
+      ".piopm": {
+        "sha256": "30bd6186a28a75d2bca66a3304f5f2918764ab66dfc34b5bdd56f964f034b6ff",
+        "name": "tool-esptoolpy",
+        "version": "2.41100.260830"
+      }
+    },
+    {
+      "category": "packages",
+      "directory": "tool-picotool-rp2040-earlephilhower",
+      "package.json": {
+        "sha256": "8d947dad32d98a9cc2c14a4bdd0eb12e7116ea2001413b099137b8a0fc7722e5",
+        "name": "tool-picotool-rp2040-earlephilhower",
+        "version": "5.160100.260719"
+      },
+      ".piopm": {
+        "sha256": "7f8a5858e3141028a520955b6581cd3b1e9f1011a144ec086c5c1d85fc06d433",
+        "name": "tool-picotool-rp2040-earlephilhower",
+        "version": "5.160100.260719"
+      }
+    },
+    {
+      "category": "packages",
+      "directory": "tool-pioasm-rp2040-earlephilhower",
+      "package.json": {
+        "sha256": "179a313426b74201ace41cf607a3e36e4d37e3b837b2ffb62e7fead7ae2dc169",
+        "name": "tool-pioasm-rp2040-earlephilhower",
+        "version": "5.160100.260719"
+      },
+      ".piopm": {
+        "sha256": "e7d50d8b9dc22fed2b0e74a381e8ef7c0e243060a5b920166cf79c4cbd0ee57a",
+        "name": "tool-pioasm-rp2040-earlephilhower",
+        "version": "5.160100.260719"
+      }
+    },
+    {
+      "category": "packages",
+      "directory": "tool-scons",
+      "package.json": {
+        "sha256": "e4c25069254659e84a0d150348e7b08b215577fad7a9d8843c58f64ad22ddbbf",
+        "name": "tool-scons",
+        "version": "4.41101.0"
+      },
+      ".piopm": {
+        "sha256": "845dad065f7883f5edff026e88a74fe1216b71fd6928b7b0134a6f2f9fc68f0a",
+        "name": "tool-scons",
+        "version": "4.41101.0"
+      }
+    },
+    {
+      "category": "packages",
+      "directory": "toolchain-rp2040-earlephilhower",
+      "package.json": {
+        "sha256": "ca6bfac10c4c46808e21d5225b6d86891cd5f672d326b6924caf74747314ec8f",
+        "name": "toolchain-rp2040-earlephilhower",
+        "version": "5.160100.260719"
+      },
+      ".piopm": {
+        "sha256": "194c14b39b98a21d22cb005c28df7cc8157c476e12a68c76b975b4da34ee3bc3",
+        "name": "toolchain-rp2040-earlephilhower",
+        "version": "5.160100.260719"
+      }
+    },
+    {
+      "category": "packages",
+      "directory": "toolchain-xtensa-esp32",
+      "package.json": {
+        "sha256": "dbe560755b71f43eb69a3da53ad99da22e40d98f23b8805af69fd72bafb8ea59",
+        "name": "toolchain-xtensa-esp32",
+        "version": "8.4.0+2021r2-patch5"
+      },
+      ".piopm": {
+        "sha256": "8d8c7192585bf429d4d9a380fb43355f191ad55ef7977dddc1b5f85d22ded110",
+        "name": "toolchain-xtensa-esp32",
+        "version": "8.4.0+2021r2-patch5"
+      }
+    }
+  ],
+  "libraries": [
+    {
+      "environment": "esp32doit-devkit-v1",
+      "directory": "Adafruit BNO08x",
+      "library.properties": {
+        "sha256": "446e98acb23d4ac729eab1587f15342a2807ea2db3af9f0c3206c6aa1deaf7f3",
+        "content": "name=Adafruit BNO08x\nversion=1.2.7\nauthor=Adafruit\nmaintainer=Adafruit <info@adafruit.com>\nsentence=Arduino library for the BNO08x sensors in the Adafruit shop\nparagraph=Arduino library for the BNO08x sensors in the Adafruit shop\ncategory=Sensors\nurl=https://github.com/adafruit/Adafruit_BNO08x\narchitectures=*\ndepends=Adafruit Unified Sensor, Adafruit BusIO\n"
+      },
+      "file_sha256": {
+        ".github/ISSUE_TEMPLATE.md": "60387287586189ad227cf94cea78ae09939007ad7cb01572b8ebcd148cb86aee",
+        ".github/PULL_REQUEST_TEMPLATE.md": "750454b578623fc9db1fb59060c702a1eb1fe0bc9b12153d79b9dd48dd530596",
+        ".github/workflows/githubci.yml": "f31b0180ec544c9b0a69ba20ac75afa4d1a62e569859dbd60bfe5a2c26cd5043",
+        ".piopm": "2e31e14c0079c454b15a1bdb406831f9421610c62d5ebddf3be5eb01a30287ab",
+        "Doxyfile": "e2ed32a8179b13ad19a7add1162ebaad849116719a38a50449d8ee09b2fcebcf",
+        "README.md": "23b04d3a9b8b819033fb129119bb45d30575ce71a4d02fe90022bd46e5e7507c",
+        "code-of-conduct.md": "ac59b5fda90f64a09b9db5a4aea0288cabc930e503802fa568f5c48ffe07a6aa",
+        "examples/more_reports/.leonardo.test.skip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "examples/more_reports/.uno.test.skip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "examples/more_reports/more_reports.ino": "db00a297f6f74b964b9bced38da858b978857bb9d0acc22af910a8084a9f5265",
+        "examples/quaternion_yaw_pitch_roll/.leonardo.test.skip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "examples/quaternion_yaw_pitch_roll/.uno.test.skip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "examples/quaternion_yaw_pitch_roll/quaternion_yaw_pitch_roll.ino": "20f74e942e60f2c99c7526bf005ab97ab1d5fe4c6b987017ad018ee7f9fb98cf",
+        "examples/rotation_vector/.leonardo.test.skip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "examples/rotation_vector/.uno.test.skip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "examples/rotation_vector/rotation_vector.ino": "2db5cf6ba286260f0f1b0764310e09a133693d4a0fc4cd5fd6c8656b1b1218fa",
+        "library.properties": "446e98acb23d4ac729eab1587f15342a2807ea2db3af9f0c3206c6aa1deaf7f3",
+        "license.txt": "8dfcf676d6c02c97e3ffeceb4d26df8b7cb65528fb6139d6be35de60b6b909c8",
+        "src/Adafruit_BNO08x.cpp": "92e47c752e1c8c4c4d9d872bf7dada560facce84a1ba387acd34616a39ff0a19",
+        "src/Adafruit_BNO08x.h": "0c92269694b7fef2c64597df644ca3e8ff9c04cdc58e52a751372589b5d109b8",
+        "src/NOTICE.txt": "8b9bc7d776bbb624b0ef20e4168b3bc8f2f70e2358f1d439329867ede21e7d53",
+        "src/README.md": "4fac3ef02f588827c2c52911e43c5d815e30386481a6d2dab79b5a3307f3e055",
+        "src/sh2.c": "e884d6ceef92cd3d20ae819d033b6df41ae5e21db601f9c8b2c5d91b8b20925f",
+        "src/sh2.h": "5a5e8d619618399d1b9707f61863f479a27b8b19420a9507f5764b9ae38ea503",
+        "src/sh2_SensorValue.c": "e285036b451d763fde76c397bc70dd0a64a2564c053f9ca1c38a705b9327fa5a",
+        "src/sh2_SensorValue.h": "09766b1c35ddcf115127343907ebba40deacd2285f6afb245e540d428746c39b",
+        "src/sh2_err.h": "1f6663c95b0c6a4b95af803663a82710e2db3750fd9d14ec07e20d09e112328f",
+        "src/sh2_hal.h": "dfaef82c0c1605f9bd686f7bff22e88723a8372e4626c04bd6a760d23a36dac0",
+        "src/sh2_util.c": "2386898adc704703c3cf96ed9bace7485c26c95789aebac7c6a5b8bbd80ae18d",
+        "src/sh2_util.h": "1a2d40e7941ae1085eee4fc5fd95e62266972b17604a10dc285b87854204dcd7",
+        "src/shtp.c": "7fb6939badd6309128a5b2564a061dee0455e0db004f1fe305c1dd5a3c2b72b3",
+        "src/shtp.h": "99c5c982c909c0133614dae03c4e6062d6b3820e062b3355e72009737418b11f"
+      },
+      "tree_sha256": "4f568fd2acfc958c6e524f4aab9b1c95395eba3160e3a38bdd5c5d49c3555ab5"
+    },
+    {
+      "environment": "esp32doit-devkit-v1",
+      "directory": "Adafruit BusIO",
+      "library.properties": {
+        "sha256": "1f1c13c18d84a15f71e8e833aeaf1ada2d505cc915485174167ea661ed085194",
+        "content": "name=Adafruit BusIO\nversion=1.17.4\nauthor=Adafruit\nmaintainer=Adafruit <info@adafruit.com>\nsentence=This is a library for abstracting away UART, I2C and SPI interfacing\nparagraph=This is a library for abstracting away UART, I2C and SPI interfacing\ncategory=Signal Input/Output\nurl=https://github.com/adafruit/Adafruit_BusIO\narchitectures=*\n"
+      },
+      "file_sha256": {
+        ".clang-format": "2f94fd8d9bfa98f3c75a1ee6d7ae4e30eec3c179502c6ba2ba9f05af22b68bbe",
+        ".github/ISSUE_TEMPLATE.md": "60387287586189ad227cf94cea78ae09939007ad7cb01572b8ebcd148cb86aee",
+        ".github/PULL_REQUEST_TEMPLATE.md": "750454b578623fc9db1fb59060c702a1eb1fe0bc9b12153d79b9dd48dd530596",
+        ".github/workflows/githubci.yml": "cacc78cfe9b34227cbadd29b5c5e8fe5e6a1d2c105f33aa7790a3c8e70a29f8e",
+        ".piopm": "771c328575dfedeba2d82d66b318b686bdd6b47e2c241f5a40d733e9809307ce",
+        "Adafruit_BusIO_Register.cpp": "9a0af578ea07956296834f4505e5b134ad7e1cc22ac9c9d84a640a07a94f870b",
+        "Adafruit_BusIO_Register.h": "91560f9fc1b8cda42ab039ccdfe0abf92bf09c425a6142ff54af099809b9d47a",
+        "Adafruit_GenericDevice.cpp": "c26d9c1207c3626fb95884f01cc1f8179fcd7c2c6b0583fff25187c4f2c814d2",
+        "Adafruit_GenericDevice.h": "b12c364e359a0aba6aabc440bc64e375b825214a2835fa1bf38ac709f9e25546",
+        "Adafruit_I2CDevice.cpp": "317c342821f1df676a0e034f65685b4d6bf240d2ab8dcea91d18f1e063326d37",
+        "Adafruit_I2CDevice.h": "88b843d7a44e3f974950d883649e5682f21d9f8ce135daff3a42d015f7cd27e7",
+        "Adafruit_I2CRegister.h": "8318d1f65d5468742c0aa48bd50a7e3bd4ddf02e3eba11bc01ad50cf9c20bc67",
+        "Adafruit_SPIDevice.cpp": "f846ee438eee41bef174c6dbe1f689f7ccbbd732ca4261c7b9e9337b1e5d08b5",
+        "Adafruit_SPIDevice.h": "58ff1433718cef7317638403160d5dd918d92c0f7b4204fb08ad401751d74508",
+        "CMakeLists.txt": "388cb8134d21bca989fa8efc48f6e8f7960805a14bfef75ae0d23ee8dcef97cd",
+        "LICENSE": "86e9fafdb50d2a85d8fef369b4635b5a1b89160603e5b1f95484df0804b49508",
+        "README.md": "7857d55466e3f419a4f99829968fb94ef270b816152592eb6c561e880daa6e3e",
+        "component.mk": "65a8bc94954334982bc226826da72647027c1bcc85447804e1fbab7f23228ab7",
+        "examples/genericdevice_uartregtest/.uno.test.skip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "examples/genericdevice_uartregtest/genericdevice_uartregtest.ino": "fd481a405762d0126b24e43e7bd4a325d0b2d872e135b517a9b5066b740fa85a",
+        "examples/genericdevice_uarttest/.uno.test.skip": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "examples/genericdevice_uarttest/genericdevice_uarttest.ino": "86e41d2c599b41c7fd211020bc9a6ee253a6d903af0a6ab029c84e6d351c44eb",
+        "examples/i2c_address_detect/i2c_address_detect.ino": "89cf0ee48c931364bea41cf3dab036342ae4c835d02626f7635b576c130a4c12",
+        "examples/i2c_readwrite/i2c_readwrite.ino": "1cc8df8ea7c9c27c3d337b3d84993af3b1463699bc5fd198a81a6a869fff3a39",
+        "examples/i2c_registers/i2c_registers.ino": "a49021363dd14caed7250bd37414062614a22819364ae2cd2e4a5fb7ee7f29c9",
+        "examples/i2corspi_register/i2corspi_register.ino": "2f6f8a11ecb2cd0bda15aafe93a91ca92814fc4b3693d5978255b1c45d5c6912",
+        "examples/spi_modetest/spi_modetest.ino": "acd3f3fe9c85a8cb022230e8cc1c3b66e7d363a9a0a456dc176adedf7c548c22",
+        "examples/spi_readwrite/spi_readwrite.ino": "3a0955fa5c28452ecfe51fcb699ce15667b9556e32426cfe120d02ae1ea6aad1",
+        "examples/spi_register_bits/spi_register_bits.ino": "9149aa505c8b3239d27d7bb9fae6f50a86956234e8b6e10c49bedb823c6332d6",
+        "examples/spi_registers/spi_registers.ino": "8b65414c766bf25a7b7aeda67f5bc00fe09c18bb443828068e2ad7a96931457a",
+        "library.properties": "1f1c13c18d84a15f71e8e833aeaf1ada2d505cc915485174167ea661ed085194"
+      },
+      "tree_sha256": "84f0e98fcd783e0d691e6601c9100282bf9d4d49c5261258c7b3609eebdea0f7"
+    },
+    {
+      "environment": "esp32doit-devkit-v1",
+      "directory": "Adafruit GFX Library",
+      "library.properties": {
+        "sha256": "976912f79a2b399458d5a6d9f2efcbf5051f408d3ff81e8e1b31e67d9c660163",
+        "content": "name=Adafruit GFX Library\nversion=2.0.0\nauthor=Adafruit\nmaintainer=Adafruit <info@adafruit.com>\nsentence=Adafruit GFX graphics core library, this is the 'core' class that all our other graphics libraries derive from.\nparagraph=Install this library in addition to the display library for your hardware.\ncategory=Display\nurl=https://github.com/adafruit/Adafruit-GFX-Library\narchitectures=*\ndepends=Adafruit BusIO\n"
+      },
+      "file_sha256": {
+        ".clang-format": "2cabe8f1e6ad606c466800e23977fb90f778bfaaaf6ee86371cc34e8806f1da1",
+        ".github/ISSUE_TEMPLATE.md": "60387287586189ad227cf94cea78ae09939007ad7cb01572b8ebcd148cb86aee",
+        ".github/PULL_REQUEST_TEMPLATE.md": "750454b578623fc9db1fb59060c702a1eb1fe0bc9b12153d79b9dd48dd530596",
+        ".github/workflows/githubci.yml": "d31c59d4e92b222c41e8cd60c08b1bb738a67a8c2400183d1c73bbed5c679ef8",
+        ".gitignore": "8149f2a4ee2e5f92dc9ead104623e04fcf15618521b56c1c1f5b8b8782171410",
+        ".piopm": "6ea7140ee8d106beaf612642ad81707c0459e40a0873b27fae83b0895a325abf",
+        "CMakeLists.txt": "c13870b708ab08fc05615766995e356eee68a0333c13a547affa0b59c1ed2346",
+        "README.md": "72d819174cd55552964cd8aef92f35f072e6719637ce7e69d583244f766eaf50",
+        "component.mk": "19ebf4d8158ec5c526013de3cc3f4d95036048430f4623cad6f866e6f29ea10f",
+        "examples/GFXbenchmark/GFXbenchmark.ino": "ac85e4c8b1040c2fc0993ca4527df76d453274bcd056cc52f5bcd668f977af76",
+        "examples/GFXcanvas/GFXcanvas.ino": "8bc2d443ee94aea3b445e293da18093859e88024d94dfcf8fb33d9c668e3db64",
+        "examples/GFXcanvas/GFXcanvasSerialDemo.cpp": "9cd57fa49ed5a66e1227e729fd2848e5e519cd86e1563efbb907e7b3aaa4af09",
+        "examples/GFXcanvas/GFXcanvasSerialDemo.h": "c1bfa43f9e35f3488c091734eefd8c6994db9445488e5e3c035a983f31423221",
+        "examples/fonts/fonts.ino": "55d2237f7aac5ebeb7a89d967a55b2745aeba1edf0fd9f858f4112c8b0ec60bc",
+        "examples/mock_ili9341/mock_ili9341.ino": "552db5228c974f0c7b2c48d9502ddfa109ede4fe46a91539b38fbe8c16236455",
+        "fontconvert/Makefile": "aed6d06ec8ac4061e95774c36c10c0af39b15eda960784c2e9d9a37005128d5d",
+        "fontconvert/bdf2adafruit.py": "eb03983ee15e821888ad4c8f321ffaba8b9346f3d09f6624ab4597d200dcc9ce",
+        "fontconvert/fontconvert.c": "4482d0e3532d0b6c09f83d37a4bd77d46b98b6fa9cc391bb074c49a2752e247c",
+        "fontconvert/fontconvert_win.md": "404d62cec28621d409ba9e335c0f8c22b45242e84b93c651b5087d18a97f0cee",
+        "fontconvert/makefonts.sh": "b114639c42eb5489a7d981063bc1560901847c470ac89b71050ed28dbc00001b",
+        "fontconvert/web/build.sh": "2a59db0d8838f1fd5398c140bce1cbce1b83d2c03b83eb297b7a92e8727bab40",
+        "library.properties": "976912f79a2b399458d5a6d9f2efcbf5051f408d3ff81e8e1b31e67d9c660163",
+        "license.txt": "3e7bede50526352926c2283e640f2823d9f9f2165d1852044c4fb1bbac283106",
+        "src/Adafruit_GFX.cpp": "1b86824a598a1cd4e19b9d4deddaa5f623b6141af3003c59e5472656020a74ee",
+        "src/Adafruit_GFX.h": "8253d56513ea48338923940b63e9a5727b412b54f3e8b0224ee7acd4e263a635",
+        "src/Adafruit_GrayOLED.cpp": "03ea5c79bf86d8c7a7118dee264341fac0ecc0c5ecdc57eee47dea1981f9edd6",
+        "src/Adafruit_GrayOLED.h": "27c451c21b6d16bef0fb6b94527dfe1d738a9445de4b351f75f24cc360c4e0ad",
+        "src/Adafruit_SPITFT.cpp": "922e3839a1085776f9991e24f64b71a94313eb1a51e5e79c12e212ad83281327",
+        "src/Adafruit_SPITFT.h": "4fb96081116d4611582a5af32149fc8e008c59e67d8d073f439261e12d9995b6",
+        "src/Adafruit_SPITFT_Macros.h": "c6f1e4e0cc97b98e85bb0c863954d41f72d3bd31874b03a57faa9ae4f8984f6d",
+        "src/Fonts/DigitalWF12pt7b.h": "fb6de47632c2bde6199597eedd30627c30314fb50374d365f35cb4f1e9aa16a5",
+        "src/Fonts/DigitalWF24pt7b.h": "c2a11188d4cf65f2e1fbda0d6956c9c68dd4a7d8332b62be06eae8f31ccd558a",
+        "src/Fonts/DigitalWF32pt7b.h": "6963036b953d07a5a5313bd36db53d21e16fd7474a3aae346d65a08b30ecd4b1",
+        "src/Fonts/DigitalWF48pt7b.h": "cc825c720f9f6f81cc6a1269d795c08d06b0cf7e29ef69694558307f7de5b7cf",
+        "src/Fonts/DigitalWF9pt7b.h": "aaf4e12d6f84d51bbcef1d63e3cbfb62e144016bd68a06b0778a8f139fa49dfb",
+        "src/Fonts/FreeMono12pt7b.h": "21f369cca12e929a6cc26c740b64d2e9bb40ebf8f20c5b878f064d4ebb3d36de",
+        "src/Fonts/FreeMono18pt7b.h": "f09df516cb487de3d2e0f36d9c45ffe4ea4bfc938735d10b47ff641842618688",
+        "src/Fonts/FreeMono24pt7b.h": "c9a03fb1fad357e68f7487da819b083711d7c3d11201635da5ed12a6a83821a2",
+        "src/Fonts/FreeMono9pt7b.h": "6bef1a38a049113ee9f4c7874ba3a164631e74d608df117491bcfb60fec56ec3",
+        "src/Fonts/FreeMonoBold12pt7b.h": "0739083a428d8120ac0818e0585717f46b2183f08530f9b83813f1447febc611",
+        "src/Fonts/FreeMonoBold18pt7b.h": "0c89a48671074e834b9c00d2347cb4e433799b8bfcde9eade8979a07d5bedda4",
+        "src/Fonts/FreeMonoBold24pt7b.h": "660733c0f5bdf2afc72472af94404bc59dc2eebe7e9787f064ba7756a594ce38",
+        "src/Fonts/FreeMonoBold9pt7b.h": "8cfea064cff367cf3e6a89cd2400ffdb731271f88a5016fb619dcd79b7dad733",
+        "src/Fonts/FreeMonoBoldOblique12pt7b.h": "e7d8dc059aca726294f1dbc6eb4826e13261059434d426bc717cba629cd4b61a",
+        "src/Fonts/FreeMonoBoldOblique18pt7b.h": "97083aec2726a168deafb4766377187dceb8fe6e52382b242730c3ec34cc8f8f",
+        "src/Fonts/FreeMonoBoldOblique24pt7b.h": "b30c44c9aa6edc573c1b587ac0dc56388c62d05114cb76510a0f78e4ded86d18",
+        "src/Fonts/FreeMonoBoldOblique9pt7b.h": "77e4c898599042277d04d3004feffd39b18c89d1a93f5cba65ff7506e25dd6ea",
+        "src/Fonts/FreeMonoOblique12pt7b.h": "cd07c68d1dd9ecb2654a66fbb1aeb0117f779844cc079f99678cf9c3dabf04fe",
+        "src/Fonts/FreeMonoOblique18pt7b.h": "d80a751b9b2a60178699602ee042006b944263175494d53d1a404d2968a1a508",
+        "src/Fonts/FreeMonoOblique24pt7b.h": "f7f878d3b47231b43c9dd07d57100dd0364abfdb8953a25fd85b107da7ab0d1f",
+        "src/Fonts/FreeMonoOblique9pt7b.h": "8bbee06061722f180fe53e8813857dfd00cf404630c60283c4407f6f7700ac89",
+        "src/Fonts/FreeSans12pt7b.h": "0e15e376ec314ac1399613e2466288d795501a467d4e7860e852976997cd7850",
+        "src/Fonts/FreeSans18pt7b.h": "b6cc5607b838fcb422ef5c5925439b54061ab63eda1e00767d0c0bf3ee0b429f",
+        "src/Fonts/FreeSans24pt7b.h": "e3cde750f607f1db3bd6c6d2d92e5cfd36a9a20d49df90d6a13b6eee7a490747",
+        "src/Fonts/FreeSans9pt7b.h": "feacaaf7df57be67d483ed35a7aeb59402ad8c9736e456e3f044e62eaf3a9314",
+        "src/Fonts/FreeSansBold12pt7b.h": "50b008dd06cf02fc3e46d872781f3bebb2009f09f80ca791e67138ef51d58630",
+        "src/Fonts/FreeSansBold18pt7b.h": "4b3a67ee0d2fd5bce431a256cc77c0acd53f8cce4e0d0619a7a2695a7fbee970",
+        "src/Fonts/FreeSansBold24pt7b.h": "ce00fb926f7d718b253dde1cbdd2f18c509c748ecec608c0ddc639ce188e9a54",
+        "src/Fonts/FreeSansBold9pt7b.h": "a833751a8153c442afaadc16de2699e9a0163264c1df2ef30f3b5bbdba2b93ed",
+        "src/Fonts/FreeSansBoldOblique12pt7b.h": "6cf7dc07ecc478acb2822e067b05be5834331f0751bd2aba030a3d38e001a6de",
+        "src/Fonts/FreeSansBoldOblique18pt7b.h": "b6cd1ab0683ca218a93b22c499e750300c1d4c101ac4566db84a6fa28d236f30",
+        "src/Fonts/FreeSansBoldOblique24pt7b.h": "4fed61aa9cd99eb0a492f10e8aa01287db136e24235fb195f75412ae2e1db0ab",
+        "src/Fonts/FreeSansBoldOblique9pt7b.h": "399a69c387df1a8cd84987f9d2b9a015443e18bf1d819b74b5bf66af6aed3ebc",
+        "src/Fonts/FreeSansOblique12pt7b.h": "c3ae703940f3f08bf4ccbcbb24cae7771720ab8b9b8ca74d390edd99a9659688",
+        "src/Fonts/FreeSansOblique18pt7b.h": "9d03873e93cc61fcbed21128c22c37e2d93a470165280a0822dbbf331eefa122",
+        "src/Fonts/FreeSansOblique24pt7b.h": "d41e526b2d677bc32edcc5e5b674a07be7a08048375ad69d3651717de3cb7753",
+        "src/Fonts/FreeSansOblique9pt7b.h": "1ddc19a4b495408ba0d0c7efb48904d9c3459c62ab722aa54b99d283fa5cd0d4",
+        "src/Fonts/FreeSerif12pt7b.h": "d9e664a614eeda7ea7942b0fd85e2715d28747a712f346377c47efcbab99aed9",
+        "src/Fonts/FreeSerif18pt7b.h": "498cd6591b04cc27c0306979016a059ed284f44338375143e99a0c6fa1000171",
+        "src/Fonts/FreeSerif24pt7b.h": "c6cbb427f51e1ffe1f4cfe89e1f2c2317edbe0a5a8c3b517eb02719721e27c57",
+        "src/Fonts/FreeSerif9pt7b.h": "330670dc6c05b39915dc47bd5b1e272a44f2bf18108eca799649d2ac7368839a",
+        "src/Fonts/FreeSerifBold12pt7b.h": "e1aa2959eb408b289cff144996efd7bf2d6b08e5eebde8dbb80792aaee8dbfeb",
+        "src/Fonts/FreeSerifBold18pt7b.h": "4fbfb1faa143e09b570e95c434c0821a07994529bec579fd22bfd9f9baad3780",
+        "src/Fonts/FreeSerifBold24pt7b.h": "e66cb62a26127b5776848167c9cb406ebc51c480123eb313e6fc9f2e38c62460",
+        "src/Fonts/FreeSerifBold9pt7b.h": "61ebd809fca54d93b4195289be5f4e837cfe41f7998cff66b5fa2c09c5916b3f",
+        "src/Fonts/FreeSerifBoldItalic12pt7b.h": "c4587d3d064b6ee43cdc27c4fbe1828cf0bf531dc19ff692d177f71b358d2277",
+        "src/Fonts/FreeSerifBoldItalic18pt7b.h": "ec0ca5a439493bded92a41534644c9db51298bcda976362880ae6ee933aea0a5",
+        "src/Fonts/FreeSerifBoldItalic24pt7b.h": "98cc662d98016e0e69125f4e0da5bce9a364490eccb008c73bf9ed313df9831a",
+        "src/Fonts/FreeSerifBoldItalic9pt7b.h": "96aec072db8f36a223d055521f1f04f6c9a1aa64395a974464d00e80e5ed67ea",
+        "src/Fonts/FreeSerifItalic12pt7b.h": "587bc04736886112a06d1bc4fbafc242c4a24de032acb42d9fda43596e2dcbcd",
+        "src/Fonts/FreeSerifItalic18pt7b.h": "86cdd8f59ca0b47508a6e858f84e796adf735c0a8355e2f52784ad526033cdff",
+        "src/Fonts/FreeSerifItalic24pt7b.h": "3af05ccf96780dc26b9154b7871528e3c8c7e09f82b6b00e17d9dfb5020478f8",
+        "src/Fonts/FreeSerifItalic9pt7b.h": "ee4f79365a5ec0dcac844c497cbb484cc6d46d6c2391b3ebad58eec8e4ea0620",
+        "src/Fonts/Org_01.h": "6366cd58da1ab53f7b27d68f85463d3db207c88b7a01f97132f8c6a8c3be4451",
+        "src/Fonts/Picopixel.h": "035c01e6d48efdfef1e4de6152d0d03910210e449236506ec7c8f71799073363",
+        "src/Fonts/Tiny3x3a2pt7b.h": "96fe2267efcd0f9086c735ad594fe9798b868b9198720af9bf18cc929d96f474",
+        "src/Fonts/TomThumb.h": "32480fd759ecb2c9b026629bc2b0323c2b6251b9fff9381a8f0d70f13c5dd653",
+        "src/arch/arch.h": "599a8832658315c7ebd88ccccfc76016c08bf997d31247356b32d97f5bc62e42",
+        "src/arch/arch_fill.h": "dda2788ea2bc8a6bdf0c25d9c00d09e658cd317beeafaa7734c1974c541aa3d0",
+        "src/arch/avr/avr.h": "e3b7f0e190293aecec7fef368bfc2e830eb6ede6748ac3fec9f1ae0691189244",
+        "src/arch/ch32/arch_dma.h": "bd1ba226590060b5088ad330e0b94fc820312d6b02d4406a912ae77c942df0de",
+        "src/arch/esp32/arch_dma.h": "335bbb9a5050936040fd2e656dccc3d7e3da7e11f96a43dbb3780c414527666b",
+        "src/arch/esp8266/arch_fill.h": "0f20bc18ef4647f39672a1a1cb7e2294d4607dc1df51c829bb378fc2115e6b61",
+        "src/arch/generic/arch_fill.h": "5d6f436d868eb82d32316e3b3ae82bbfa5e8c19d83d9730a8d9a108c05aa06d3",
+        "src/arch/generic/generic.h": "c7494e641025b2e2b1934338292cdc56c764042a2ab0413c70663958c7329f1c",
+        "src/arch/rp2040/arch_fill.h": "7ab916d1477be1f12e19ec4c0a1e3a4cd00887bf123fcb9ff0edd94cfb4727e3",
+        "src/arch/samd/samd.h": "f05a5675e555b5740587b64eb53abdfa292381d227c564baa157bb8ac08f0654",
+        "src/arch/stm32/stm32.h": "baba796b30687ad9f2d44c5c08ad23d7d6bb7cd61dcbab806281a54dcccd1fdc",
+        "src/arch/teensy/teensy.h": "b956bba4e8ce88e36fd06a694ca63eab0045f595208cc8fff8f63f1e5e2d273b",
+        "src/arch/wiced/wiced.h": "dfa2f995f6b60ed0aaa2a000a398ca8419f1dfdcc30a3ef4397a4cc71ba9a514",
+        "src/gfxfont.h": "4e1b06371217d63102bac242d4a3ec8dcaff93cd34b4241bbc39eda521a1be11",
+        "src/glcdfont.c": "bd6d60ecb9cc350a83f209d7c62de2fe5f6ce3402d5598cde2988b5b44e83e02"
+      },
+      "tree_sha256": "d672ad9529cd5a363d3b0f5c7a3c5858f3270e4adb3d4597d75957df0b8ae378"
+    },
+    {
+      "environment": "esp32doit-devkit-v1",
+      "directory": "Adafruit PWM Servo Driver Library",
+      "library.properties": {
+        "sha256": "66fafae140cee3e062bcbaf3114078a6b711e7994d59979dcd324eb94e81ae0d",
+        "content": "name=Adafruit PWM Servo Driver Library\nversion=3.0.3\nauthor=Adafruit\nmaintainer=Adafruit <info@adafruit.com>\nsentence=Adafruit PWM Servo Driver Library\nparagraph=Adafruit PWM Servo Driver Library\ncategory=Device Control\nurl=https://github.com/adafruit/Adafruit-PWM-Servo-Driver-Library\narchitectures=*\ndepends=Adafruit BusIO\n"
+      },
+      "file_sha256": {
+        ".clang-format": "c4c973b6dcde56e85f95f398ab3ad9b7997e9583e64fad107797f432fd5d256f",
+        ".github/ISSUE_TEMPLATE.md": "60387287586189ad227cf94cea78ae09939007ad7cb01572b8ebcd148cb86aee",
+        ".github/PULL_REQUEST_TEMPLATE.md": "750454b578623fc9db1fb59060c702a1eb1fe0bc9b12153d79b9dd48dd530596",
+        ".github/workflows/githubci.yml": "fe10690ae3f2c0611adb04f9eca56edabe186b3c90bc72bf853343300f8dda63",
+        ".gitignore": "b18f3453bba95833b579804925e175fe08e814515a947a9de23146f89f76871b",
+        ".piopm": "bcbf6029ba6facc9d2b46dbace31132ff271fee020f285ac5af141dc26e738aa",
+        "Adafruit_PWMServoDriver.cpp": "09dd03aceade839d940887b2b02058a8e147ed9afe77d3c6901364afeda91058",
+        "Adafruit_PWMServoDriver.h": "f50344e8b3791c8455c2ccba70dd9e8d359b1ac31cd5bbf3ff5a3dc836a8cb4b",
+        "README.md": "74acf3f640b678ce40b9b5a9004952bd086267f7816a793896228ce9f6a42a70",
+        "examples/gpiotest/gpiotest.ino": "5d4841c6140971f89a31e893e614ae9f1d51916f08b7557927979371fcb47fba",
+        "examples/oscillator/oscillator.ino": "8b647fdacacffca724cdda0a87767f42ad5dfa5afeaf34edd51559d599b026bd",
+        "examples/pwmtest/pwmtest.ino": "cb458b067eaf49de1dc893a4741520677fe09e3069c4b9b95283aaf9a0212dfc",
+        "examples/servo/servo.ino": "7cf427340604eda4de31e5efe4c811755bba9ef6602767b04e8e3054e8813196",
+        "keywords.txt": "5348ad00526d6c0c3e18211bcb8134f4d1b48599e12b1ffdcbe3a72e2d04b894",
+        "library.properties": "66fafae140cee3e062bcbaf3114078a6b711e7994d59979dcd324eb94e81ae0d",
+        "license.txt": "4b6bb6d827e9da638841bf575c6068b83aaaf0d9508e892d3ea27e2525b070e8"
+      },
+      "tree_sha256": "57c6abf066e093f633746143a48eb48d24e25d40f3fcb44fb1bfdced6b775322"
+    },
+    {
+      "environment": "esp32doit-devkit-v1",
+      "directory": "Adafruit SH110X",
+      "library.properties": {
+        "sha256": "c1e62541f9083082867cf3e5e5cfbd4a14604852add5c0ef910734efaae10086",
+        "content": "name=Adafruit SH110X\nversion=2.1.15\nauthor=Adafruit\nmaintainer=Adafruit <info@adafruit.com>\nsentence=SH110X oled driver library for monochrome displays with SH1107 or SH1106G drivers\nparagraph=SH110X oled driver library for monochrome displays with SH1107 or SH1106G drivers\ncategory=Display\nurl=https://github.com/adafruit/Adafruit_SH110X\narchitectures=*\ndepends=Adafruit GFX Library, Adafruit BusIO\n"
+      },
+      "file_sha256": {
+        ".github/ISSUE_TEMPLATE.md": "60387287586189ad227cf94cea78ae09939007ad7cb01572b8ebcd148cb86aee",
+        ".github/PULL_REQUEST_TEMPLATE.md": "750454b578623fc9db1fb59060c702a1eb1fe0bc9b12153d79b9dd48dd530596",
+        ".github/workflows/githubci.yml": "dab4f0521768d308153dfcb015873a90099b7475d7f3f068ddc6fd4a09853b00",
+        ".gitignore": "33c4c0c8418ac71de54902492d59326cba7938e48cbbc0550f369dfe0ea7c847",
+        ".piopm": "fd81813cb2e91cd457e842fb987eac884b860edfe957bfe1064705a1093e4ec0",
+        "Adafruit_SH1106G.cpp": "264a9c03c82a9ebbd391e5b097c11170a05601225800c87db9d8d70a1a340e71",
+        "Adafruit_SH1107.cpp": "206bec82b881e3d2631f77df22d50984ccdbcba1ae99f7f8621f0dbede45077b",
+        "Adafruit_SH110X.cpp": "03db6d4ed8c982b71fc8055669fbd9a0364b860ba78b7d428eed76e1f44226b2",
+        "Adafruit_SH110X.h": "9c77ef1bdcad6983cb5f4d0ee00d68c65d38f3dfa4b3f36488b1bcbc458928c2",
+        "README.md": "ded73f0dc7f6be353d020c29fdaa1b89bdd56ba58c43e269b246ed3893852475",
+        "examples/OLED_QTPY_SH1106/SH1106_128x64_SPi_QTPY/SH1106_128x64_SPi_QTPY.ino": "644d6f525609cbf84f9004a84a2845fbec21fe48700f2127f3b9b156ec40a689",
+        "examples/OLED_QTPY_SH1106/SH1106_128x64_i2c_QTPY/SH1106_128x64_i2c_QTPY.ino": "e176ea94d52bc0d0b035c85e3137b9020147cd419b2f63738ae2b08f594a444f",
+        "examples/OLED_featherwing/OLED_featherwing.ino": "026e69bf99a9a85123de3206a67154881960939c3b1c333604d9b173e8a53db9",
+        "examples/SH1107_128x128/SH1107_128x128.ino": "d17098dc4a30d0f1925d8846d6f9a02793531b6877e3cbb2c7624aa0294d6cd2",
+        "library.properties": "c1e62541f9083082867cf3e5e5cfbd4a14604852add5c0ef910734efaae10086",
+        "license.txt": "97aa18e424d9deaaec2474fa21ffa9d2eba547515a263c00c01f5fb17d2d054f",
+        "splash.h": "2d4cab5968d1f2a97ec480c38e579dffa3da02361eb307515a8a89e5481b60b1"
+      },
+      "tree_sha256": "c4287eaf44a9a3d01e8cc43f20b929fcd7c38df9b097fa1f0ffa154d976cd6a5"
+    },
+    {
+      "environment": "esp32doit-devkit-v1",
+      "directory": "Adafruit Unified Sensor",
+      "library.properties": {
+        "sha256": "9898dcd235542e85f504cc0d1c5bff9e99f17602607dae944075fdcab6831d37",
+        "content": "name=Adafruit Unified Sensor\nversion=1.1.15\nauthor=Adafruit <info@adafruit.com>\nmaintainer=Adafruit <info@adafruit.com>\nsentence=Required for all Adafruit Unified Sensor based libraries.\nparagraph=A unified sensor abstraction layer used by many Adafruit sensor libraries.\ncategory=Sensors\nurl=https://github.com/adafruit/Adafruit_Sensor\narchitectures=*\nincludes=Adafruit_Sensor.h\n\n"
+      },
+      "file_sha256": {
+        ".gitignore": "12f50794f95e6891a4b1f3f7baee71cf5920ac8b53d1fa0b69b5004a476bbca3",
+        ".piopm": "63f696f444a50ffc2efe1232d5746c52275295e2d91b0788b174bfbefb1ed49e",
+        "Adafruit_Sensor.cpp": "e6cc18df0ce4dd1894b224b232d3b589536cac8ed201025f6e900facd40e7bcb",
+        "Adafruit_Sensor.h": "7f3a6d8889e9d852aecf1c64cdab9d66d801101ae03a9af28e86021245b04c64",
+        "LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "README.md": "10662abe4d85297d3d2fb79a94590de6150d7b04caa68aa65c55bbb7b6cd48ff",
+        "examples/sensortest/sensortest.ino": "472213230418b04ae01bd884b631fb34af497061f8fe5e2e933ff08945b0c0d4",
+        "library.properties": "9898dcd235542e85f504cc0d1c5bff9e99f17602607dae944075fdcab6831d37"
+      },
+      "tree_sha256": "6e75a570a63dde8468d21606eb9ccce6eb66da2bbe13e943724ccda9f500c9ff"
+    },
+    {
+      "environment": "esp32doit-devkit-v1",
+      "directory": "LoRa",
+      "library.properties": {
+        "sha256": "5781a3ff56f4f61854c9a04ad9083090c32dc59382a1e836efd31c2e7b4bbdb9",
+        "content": "name=LoRa\nversion=0.8.0\nauthor=Sandeep Mistry <sandeep.mistry@gmail.com>\nmaintainer=Sandeep Mistry <sandeep.mistry@gmail.com>\nsentence=An Arduino library for sending and receiving data using LoRa radios.\nparagraph=Supports Semtech SX1276/77/78/79 based boards/shields.\ncategory=Communication\nurl=https://github.com/sandeepmistry/arduino-LoRa\narchitectures=*\nincludes=LoRa.h\n"
+      },
+      "file_sha256": {
+        ".piopm": "005ce7432be569db6fafec51d6b8ace60081aab56b53739d5642506db7616bcc",
+        ".travis.yml": "2ce8e09a2007760dbb477f8af5c3197b0471f64d953c36f577fab5a0fb42ee01",
+        "API.md": "df09fd3d2b9f9a300f65c3fd669dfaf99458dba02a01bdb60ad267e186c68e6f",
+        "LICENSE": "51381763b5b9f973217c4c7743bb734344d8d6a484c2e1932e1975c50d532ee7",
+        "README.md": "0077b42bc0a1fbdcedaf64db2ff3ca9d5b644a994efd4d4c187218ee324ca6f2",
+        "examples/LoRaDumpRegisters/LoRaDumpRegisters.ino": "6d048d93bb099e28a33fc63bc42c18dfaaf315dd85e5e2be6d367a397eaad29a",
+        "examples/LoRaDuplex/LoRaDuplex.ino": "0cf4fecb932f8ad9204cd1a6264bad47767a65946cc74a703aaae0451c03fdc0",
+        "examples/LoRaDuplexCallback/LoRaDuplexCallback.ino": "8ccb91ff0102fab1d324d81d58e9a2a1f6e284e7e5b7cffae96ec9e93b97499c",
+        "examples/LoRaReceiver/LoRaReceiver.ino": "298c56bd9f1d01e7019510bdce9837d44fedc8ce3e01d748af64bdeb8fa819d2",
+        "examples/LoRaReceiverCallback/LoRaReceiverCallback.ino": "787204f15e07abe643f7642f8231c68ac1fafdc251a65a6f700ba821c26194cb",
+        "examples/LoRaSender/LoRaSender.ino": "df694c53a4bbaa029b3b02d868ffc3281eeb3ee04d3d0fccfcf7c75a8e1a554b",
+        "examples/LoRaSenderNonBlocking/LoRaSenderNonBlocking.ino": "dd02fcc290e406f00b4e35018b74c2e6dbcbd53059e446bea0115e894f61c5c4",
+        "examples/LoRaSenderNonBlockingCallback/LoRaSenderNonBlockingCallback.ino": "7c498d82a584a4698f976a0d4b5f6bd73aae82c6ada46c61b179e7fe92d27f1a",
+        "examples/LoRaSetSpread/LoRaSetSpread.ino": "40b2533ad03d83415acd76b6cb96cbb4da5f3b197c0e9d2d3aed01001805d216",
+        "examples/LoRaSetSyncWord/LoRaSetSyncWord.ino": "4c11979b38a8ae8c42c50545697a670e97de34842baeb60fcd3bd8c23cae5311",
+        "examples/LoRaSimpleGateway/LoRaSimpleGateway.ino": "addd8da92684fbae8f3c4253c1a3fbe97d4e2b02e130007d2537a417d0af0f7d",
+        "examples/LoRaSimpleNode/LoRaSimpleNode.ino": "8e76548f1ef3a687804c7c0273f09e6456869b7b203083ee81000090c0a7e739",
+        "issue_template.md": "1b53e3481afd6a74400e7086f22244279f2e736d045d4bea74c0375b488e9896",
+        "keywords.txt": "a68ab51bd1572bb161c3cb22f01679482145a24102e71bdc9b172214913f1423",
+        "library.properties": "5781a3ff56f4f61854c9a04ad9083090c32dc59382a1e836efd31c2e7b4bbdb9",
+        "src/LoRa.cpp": "476fe50d9ed45921def07a2c9268692bd42e272f9522b966a2d70114c10566de",
+        "src/LoRa.h": "7ffa96b411079672ab2609f4bd3d9ce6fb7c8c283d2d490c019c739fa1b40cd9"
+      },
+      "tree_sha256": "5bcca6f6611df6cbd97f8e6262cee6443501f139a37679f6ec54fac59a582160"
+    },
+    {
+      "environment": "pico",
+      "directory": "Pico_Bidir_DShot",
+      "library.json": {
+        "sha256": "24859dcf68559f2fd267f83d814a58f4d1e79385a69dcd59c1a15be743fa9fd1",
+        "content": "{\n\t\"$schema\": \"https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/schema/library.json\",\n\t\"name\": \"Pico_Bidir_DShot\",\n\t\"version\": \"1.0.2\",\n\t\"keywords\": \"dshot\",\n\t\"build\": {\n\t\t\"libLDFMode\": \"off\"\n\t},\n\t\"description\": \"Bidirectional DShot library for RP2040/RP2350 (Raspberry Pi Pico Series), using the PIO hardware.\",\n\t\"authors\": [\n\t\t{\n\t\t\t\"name\": \"Bastian2001\",\n\t\t\t\"url\": \"https://github.com/bastian2001\",\n\t\t\t\"maintainer\": true\n\t\t}\n\t],\n\t\"repository\": {\n\t\t\"type\": \"git\",\n\t\t\"url\": \"https://github.com/bastian2001/pico-bidir-dshot.git\"\n\t},\n\t\"frameworks\": \"arduino\"\n}\n"
+      },
+      "library.properties": {
+        "sha256": "70f89aeeda67ebe7c5a22e52ff1e4d5b4f0ffb5f943860d8c0deeca70175c97c",
+        "content": "name=Pico_Bidir_DShot\nversion=1.0.2\nauthor=Bastian2001\nmaintainer=Bastian2001\nsentence=Bidirectional DShot library for RP2040/RP2350 (Raspberry Pi Pico Series), using the PIO hardware.\nparagraph=Jitter-resistant and efficient on the CPU. With support for all DShot speeds, low CPU overhead, and easy to use. Supports extended DShot telemetry like temperature readout.\ncategory=Device Control\nurl=https://github.com/bastian2001/pico-bidir-dshot\narchitectures=*\nincludes=PIO_DShot.h\n"
+      },
+      "git_head": "b46f54333abc30712d3ed6d0fd29ed1e686d7165",
+      "file_sha256": {
+        ".gitignore": "e1402d7cdfd516d884dcfafdec2d4dc5ad6b0547513e18794846dd0f66b96dd3",
+        ".vscode/extensions.json": "9dc698c3b2779e2bb7d51536a3f13ff2e7eedfc7ed092170062737343744d02c",
+        ".vscode/settings.json": "5fd9c9980df5d914467d6c937b6a54d5a1a787e71c281387613cbe04c10c425e",
+        "CMakeLists.txt": "c3aadd95cde62721491762357c9667972757081d44144512717049f5cc4f0ad3",
+        "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+        "README.md": "ad2ae801f1b10a2c0b6a07174936978f6b33032b4a26218d6a8965b616e824a5",
+        "examples/0_BareMinimum_Bidir/0_BareMinimum_Bidir.ino": "a64dbd0367011830d773c7a9e765f1dec2cef4b971218321711647da501f16ca",
+        "examples/0_BareMinimum_normal/0_BareMinimum_normal.ino": "2b056c0f95cface349e5129a191f762b835833a9b2069a44ff63a9f1a71dea8f",
+        "examples/1_Blink_Bidir/1_Blink_Bidir.ino": "fa9ad9cd0643466f5be2a208c21673d6bbaf6a25ece2f38f5dece4b7a448cada",
+        "examples/1_Blink_normal/1_Blink_normal.ino": "77f6209b3580ff2093d7ecfe982a0b2d6077f72bef5dbb1eeb270d14c1f7e1fa",
+        "examples/2_Playground_Bidir/2_Playground_Bidir.ino": "137cfa3ce3f17c372e3ce558db565d099ca755b0a084f5a64e5d32c6222d9df4",
+        "examples/2_Playground_normal/2_Playground_normal.ino": "2f3e49f113feead0b5cca0a32ec2f51c4930e6bb1549645a2a2ad9d9c3ce5db7",
+        "examples/3_Special_Cmd_Bidir/3_Special_Cmd_Bidir.ino": "4f08a99964e50f51ea087e47b06a4ab5e9312d16416e4bda27104163d677a269",
+        "examples/3_Special_Cmd_normal/3_Special_Cmd_normal.ino": "de508e97299f8fa20bf3dadcd4ac3ed378baf8a22e8d31baee74815c69f2dad5",
+        "examples/4_Full_Pro_Bidir/4_Full_Pro_Bidir.ino": "dcd0cbe2acbf6379078e05aeb544b3879e4c4eab956f302c527f504acc9f7ac2",
+        "library.json": "24859dcf68559f2fd267f83d814a58f4d1e79385a69dcd59c1a15be743fa9fd1",
+        "library.properties": "70f89aeeda67ebe7c5a22e52ff1e4d5b4f0ffb5f943860d8c0deeca70175c97c",
+        "src/PIO_DShot.h": "eeddf5870c93149325239178c718542886e5b0875433d064460098df6de8bc41",
+        "src/bidir_dshot_x1.cpp": "8bfca9acf531d717ebaaaa0d95d556cf5ea19ee3e24a52cc1512b9d002dfc385",
+        "src/bidir_dshot_x1.h": "b04d5d287db9a8d9df13c05cc1d313e2d3e4f31cdb96dc7b6c9122eda67f6c7a",
+        "src/dshot_common.cpp": "fe2fbd8a3ceb9c0cb71adaa4812c0c22052918031553acddcf7ca5f715760fa3",
+        "src/dshot_common.h": "c1a5829123f2778f69cfcb0e248aa0fb35401ed496b9b542d64cfc78f117aa4f",
+        "src/dshot_config.h": "0cbb825478b0a408031fcb2d841fe462d5613438b6c5195b386bcc4ff36befb1",
+        "src/dshot_x4.cpp": "9112ab9ebc01740167d9618d630daa7088c05c074e8c7e2c9794c6411481e546",
+        "src/dshot_x4.h": "bbff4a5090c648f6e42242bbe6cf9b42a0905023b9c0667abdf7c17a8c22dd80",
+        "src/pio/bidir_dshot_x1.pio": "07d076730331ba3ed676f5cdd0b23c865bda919d08946ff3870f1765d1947cd5",
+        "src/pio/bidir_dshot_x1.pio.h": "18372d6b955f4135c6770dcb99b4902a26ab88e603d76e8e5f3c10b988916c9a",
+        "src/pio/dshotx4.pio": "ba1b1e7edff909aa0f6b546c840f7da970ed2f9d3c7ccc477ba18ed12f562008",
+        "src/pio/dshotx4.pio.h": "5e3800f7daa67783ce9eb6a6d0b525d8be7bcb9db01ea1d800fa8e0d3140df83"
+      },
+      "tree_sha256": "5f221312fb6a70f5dfb15e98c035d3c38059bd6442e25ff25fc4a9344960a21d"
+    }
+  ],
+  "versions": {
+    "python": {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "Python 3.12.14",
+      "stderr": "",
+      "executable_sha256": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7"
+    },
+    "host_g++": {
+      "command": [
+        "g++",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "g++ (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "stderr": "",
+      "executable_sha256": "6b3696e4dcb85e1c949c732a02befa50e3983ecf94ce7e8e58d9d503b954b79d"
+    },
+    "node": {
+      "command": [
+        "node",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "v24.22.3",
+      "stderr": "",
+      "executable_sha256": "acbe4b8d9153b841ed0697cbfc4f93e767386620edb745ab9358306c0a6f31aa"
+    },
+    "npm": {
+      "command": [
+        "npm",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "11.19.1",
+      "stderr": "",
+      "executable_sha256": "8e5f6f3429f8cdbe693cdc29904e9d5a7b127a494bd15c804bd54c7403bfcbe7"
+    },
+    "platformio": {
+      "command": [
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/bin/pio",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "PlatformIO Core, version 6.2.0",
+      "stderr": "",
+      "executable_sha256": "fb28a460509c47ad7112fa1d620d47cf595b7c44c9a3f822522e5c2018b971ff"
+    },
+    "xtensa_gcc": {
+      "command": [
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/packages/toolchain-xtensa-esp32/bin/xtensa-esp32-elf-gcc",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "xtensa-esp32-elf-gcc (crosstool-NG esp-2021r2-patch5) 8.4.0\nCopyright (C) 2018 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "stderr": "",
+      "executable_sha256": "52dca444cca7be0e980060969d820f0223b3baa880dd798287111aabc08b4caa"
+    },
+    "arm_gcc": {
+      "command": [
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-core/packages/toolchain-rp2040-earlephilhower/bin/arm-none-eabi-gcc",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "arm-none-eabi-gcc (GCC) 16.1.0\nCopyright (C) 2026 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "stderr": "",
+      "executable_sha256": "c963ea973ba0d5e8054d89100caad4c4784b0885c0ccbb6a481f0507cfdb6ec4"
+    },
+    "platformio_python_packages": {
+      "command": [
+        "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/toolchains/pio-venv/bin/python",
+        "-m",
+        "pip",
+        "freeze"
+      ],
+      "exit_code": 0,
+      "stdout": "ajsonrpc==1.2.0\nanyio==4.16.0\nbottle==0.13.5\ncertifi==2026.11.20\ncharset-normalizer==3.5.3\nclick==8.5.1\ncolorama==0.4.6\nh11==0.16.0\nidna==3.20\nmarshmallow==4.4.0\nplatformio==6.2.0\npyelftools==0.33\npyserial==3.5\nrequests==2.34.2\nsemantic-version==2.10.0\nstarlette==1.10.0\ntabulate==0.10.0\ntyping_extensions==4.16.0\nurllib3==2.8.0\nuvicorn==0.55.0\nwsproto==1.3.2",
+      "stderr": "",
+      "executable_sha256": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7"
+    }
+  }
+}

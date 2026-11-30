@@ -1,0 +1,30 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> compasless-srot-esc-configurator@0.2.0 test
+> node --test tests/*.test.mjs
+
+✔ all 1008 released targets are recognized as Compasless 3D and pass checksum/hardware checks (1367.758006ms)
+✔ wrong layout, MCU, checksum and unsupported family are rejected before flash (2.182344ms)
+✔ settings edits preserve unedited values and cannot change the 3D mode (0.718942ms)
+### Step 1: Erasing EEPROM and writing safeguards
+### Step 2: Writing bootloader failsafe (brick protection)
+### Step 3: Erase, write and verify Pages 0x02-0x0D
+### Step 4: Erase, write and verify Pages 0x00-0x02
+### Step 5: Write EEPROM section
+### Step 1: Erasing EEPROM and writing safeguards
+### Step 2: Writing bootloader failsafe (brick protection)
+### Step 3: Erase, write and verify Pages 0x02-0x0D
+### Step 4: Erase, write and verify Pages 0x00-0x02
+### Step 5: Write EEPROM section
+✔ native serial queue completes MSP handshake, reads four slots, flashes H/X and verifies saved settings (463.914072ms)
+✔ a USB write failure rejects the operation and closes the queue without hanging (1.093316ms)
+✔ public configurator protocol flashes and reflashes all 1008 targets without forced layout checks or settings migration (9518.721432ms)
+✔ public configurator blocks mismatched layout and MCU before erase or write (3.850927ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9886.961781

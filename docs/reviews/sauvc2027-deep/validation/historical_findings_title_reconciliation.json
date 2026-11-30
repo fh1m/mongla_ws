@@ -1,0 +1,788 @@
+{
+  "scope": "Original retained finding/disposition JSONs; exact matches plus unresolved title variants for manual reconciliation. Fuzzy suggestions are not verified mappings.",
+  "source_files": 24,
+  "unique_titles": 76,
+  "records": [
+    {
+      "title": "[Audit][P2 Hengla] MS5837 pressure discards second-order temperature compensation",
+      "sources": [
+        "audit/root_round2_firmware_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        442
+      ]
+    },
+    {
+      "title": "[Audit][P1 Hengla] Failed power-knob reads retain ON output and continue broadcasting fresh kill-clear",
+      "sources": [
+        "audit/root_round2_firmware_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        447
+      ]
+    },
+    {
+      "title": "[Audit][P1 Safety] Payload fire retains stale SWITCH permission after a newer SERVO role is received",
+      "sources": [
+        "audit/payload_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        438
+      ]
+    },
+    {
+      "title": "[Audit][P1 Safety] Rejected payload OFF is ignored, leaving the pulse energised without warning or retry",
+      "sources": [
+        "audit/payload_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        439
+      ]
+    },
+    {
+      "title": "[P2] Free-decay runbook leaves ACRO rate braking active while fitting passive water drag",
+      "sources": [
+        "audit/runbook_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        475
+      ]
+    },
+    {
+      "title": "[P2] Bring-up runbook requires RPM_LOOP=1 for telemetry although current firmware separates the two",
+      "sources": [
+        "audit/runbook_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        476
+      ]
+    },
+    {
+      "title": "[P2] MOTOR_DETECT failure is lost between Hengla telemetry and Mongla success reporting",
+      "sources": [
+        "audit/root_reporting_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        472
+      ]
+    },
+    {
+      "title": "[P2] Barometer health reporter uses the untransmitted 11-character name and drops fresh fault reasons",
+      "sources": [
+        "audit/root_reporting_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        473
+      ]
+    },
+    {
+      "title": "[Audit][P2 Health] Stale SYS_STATUS keeps reporting dry and overrides a fresh leak alert",
+      "sources": [
+        "audit/root_round2_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        440
+      ]
+    },
+    {
+      "title": "[P1][Hengla/RMT] An active motor-test override keeps producing thrust frames after disarm",
+      "sources": [
+        "audit/root_round3_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        454
+      ]
+    },
+    {
+      "title": "[P2][Hengla/RMT] Cold-start zero commands transmit an unbuilt pulse buffer instead of DShot stop frames",
+      "sources": [
+        "audit/root_round3_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        455
+      ]
+    },
+    {
+      "title": "[P2][Hengla] CoB auto-trim transfers raw PID integral into output units and increases the effort it claims to conserve",
+      "sources": [
+        "audit/root_round3_findings.json",
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        456
+      ]
+    },
+    {
+      "title": "[Audit][P1 Safety] Failed mission disarm still detaches the watchdog and exits successfully",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/autonomy_integration/findings.json"
+      ],
+      "issue_numbers": [
+        428
+      ]
+    },
+    {
+      "title": "[Audit][P1 Safety] Canceling an old goal can discard a newly accepted disarm and orphan the command gate",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/autonomy_integration/findings.json"
+      ],
+      "issue_numbers": [
+        429
+      ]
+    },
+    {
+      "title": "[Audit][P1] motor_test promises auto-disarm, but board expiry resumes armed control",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/firmware_chain/findings.json"
+      ],
+      "issue_numbers": [
+        430
+      ]
+    },
+    {
+      "title": "[Audit][P1 Control] Calibration/tuning timeouts return while the board remains armed in the active procedure",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        431
+      ]
+    },
+    {
+      "title": "[Audit][P2 Control] Wall-clock rollback lets a pre-ACK heartbeat confirm a failsafe-cut move",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/firmware_chain/findings.json"
+      ],
+      "issue_numbers": [
+        432
+      ]
+    },
+    {
+      "title": "[Audit][P1 Control] An obliquity-blocked standoff counts as reached and can authorize the payload",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/control_deep/findings.json"
+      ],
+      "issue_numbers": [
+        433
+      ]
+    },
+    {
+      "title": "[Audit][P2 Control] Post-stop alignment verification ignores the requested forward standoff",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/control_deep/findings.json"
+      ],
+      "issue_numbers": [
+        434
+      ]
+    },
+    {
+      "title": "[Audit][P1 Control] A NaN vision offset becomes a finite maximum-gain demand in the opposite direction",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        435
+      ],
+      "mapping_basis": "Manually matched full published body, production path and reproduction; title wording corrected demand versus physical thrust."
+    },
+    {
+      "title": "[Audit][P1 Payload] Vision firing gates can authorize shots from zero-authority or expired detections",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/control_deep/findings.json"
+      ],
+      "issue_numbers": [
+        436
+      ]
+    },
+    {
+      "title": "[Audit][P2] Standalone autotune and GATE 0 tools stop receiving MAVLink after their first heartbeat",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/autonomy_integration/findings.json"
+      ],
+      "issue_numbers": [
+        437
+      ]
+    },
+    {
+      "title": "[Audit][P2 Vision] A camera index override opens one device but validates calibration against the profile device",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/control_deep/round2_findings.json"
+      ],
+      "issue_numbers": [
+        441
+      ]
+    },
+    {
+      "title": "[Audit][P1] mixer_map --dry sends motor demands before establishing disarmed state",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        443
+      ]
+    },
+    {
+      "title": "[Audit][P2] Kutum backup reports success and writes its completion marker after every SSH probe fails",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        444
+      ]
+    },
+    {
+      "title": "[Audit][P2] Detector health never leaves UNKNOWN: the real VisionState has no stats() rate provider",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/autonomy_integration/round2_findings.json"
+      ],
+      "issue_numbers": [
+        445
+      ]
+    },
+    {
+      "title": "[Audit][P2] Prop fixes and surveys project optical-axis depth as radial range, producing biased confident positions",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/autonomy_integration/round2_findings.json"
+      ],
+      "issue_numbers": [
+        446
+      ]
+    },
+    {
+      "title": "[P1] Preserve a vision-bench disarm request that arrives while arming",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        448
+      ]
+    },
+    {
+      "title": "[P1] Implement the vision bench's promised disarm when its operator page disconnects",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        449
+      ]
+    },
+    {
+      "title": "[P2] Restore compatible detection iteration in both range-measurement tools",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        450
+      ]
+    },
+    {
+      "title": "[P2] Deassert serial control lines before board_snapshot opens the flight controller",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        451
+      ]
+    },
+    {
+      "title": "[P2] Rebuilding a holdout split leaves excluded samples and stale class IDs in the training set",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        452
+      ]
+    },
+    {
+      "title": "[P1] Vision DSL marks omitted defaults as explicit zero, reversing downward surge and bypassing configured firing tilt gate",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/autonomy_integration/round2_findings.json"
+      ],
+      "issue_numbers": [
+        453
+      ]
+    },
+    {
+      "title": "[P2] A later heading anchor rotates an already surveyed pool position about the pool origin",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/localization_full_review/findings.json"
+      ],
+      "issue_numbers": [
+        457
+      ]
+    },
+    {
+      "title": "[P2] Retrodicting a floor reference turns its original no-op into a yaw measurement",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/localization_full_review/findings.json"
+      ],
+      "issue_numbers": [
+        458
+      ]
+    },
+    {
+      "title": "[P2] Course templates tell surveyors to enter a gate passage bearing that flips heading by 180 degrees",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/localization_full_review/findings.json"
+      ],
+      "issue_numbers": [
+        459
+      ]
+    },
+    {
+      "title": "[P2] A late localizer can accept an old latched absolute heading as the current heading",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/localization_full_review/findings.json"
+      ],
+      "issue_numbers": [
+        460
+      ]
+    },
+    {
+      "title": "[P2] Fresh heading is always rejected by distance integration because its age mixes clocks",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/vision_math_review/findings.json"
+      ],
+      "issue_numbers": [
+        461
+      ]
+    },
+    {
+      "title": "[P2] Calibrated median fallback uses raw pixel motion with the rectified focal scale",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/vision_math_review/findings.json"
+      ],
+      "issue_numbers": [
+        462
+      ]
+    },
+    {
+      "title": "[P1] Calibration capture always refuses sharp boards because OpenCV Scalar return is parsed as a float",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/vision_math_review/findings.json"
+      ],
+      "issue_numbers": [
+        463
+      ]
+    },
+    {
+      "title": "[P2] Cached detection repeatedly reseeds LK and disables the FOLLOW rung during a detector outage",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        464
+      ]
+    },
+    {
+      "title": "[P1] Stop hand goals whose acceptance arrives after their pilot's lease expires",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        465
+      ]
+    },
+    {
+      "title": "[P2] Publish the 3D vehicle trail when a full history replaces old points",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        466
+      ]
+    },
+    {
+      "title": "[P2] vision_thrust_check reports PASS for aborted disarmed/SURFACE goals by interpreting failure depth as ALIGNED",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/autonomy_integration/vision_round2_findings.json"
+      ],
+      "issue_numbers": [
+        467
+      ]
+    },
+    {
+      "title": "[P2] Hot model switch confirms new VisionInfo before old inference publishes into planner/control caches",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/autonomy_integration/vision_round2_findings.json"
+      ],
+      "issue_numbers": [
+        468
+      ]
+    },
+    {
+      "title": "[P2] Normalize the INDI bench's physical inertia before adding a torque-demand increment",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        469
+      ]
+    },
+    {
+      "title": "[P2] Remove the extra body-mass division from the control bench's rotational added inertia",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        470
+      ]
+    },
+    {
+      "title": "[P2] Invalidate Hailo's ONNX cache when the requested checkpoint or image size changes",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        471
+      ]
+    },
+    {
+      "title": "[P3] connect marks default automatic ESP-NOW configuration as critically disabled",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/control_remaining_review/findings.json"
+      ],
+      "issue_numbers": [
+        474
+      ]
+    },
+    {
+      "title": "[P2] Preserve or accurately report the active release when manifest generation fails",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        477
+      ]
+    },
+    {
+      "title": "[P2] Escape Wi-Fi credentials before writing them into Netplan YAML",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        478
+      ]
+    },
+    {
+      "title": "[P3] Reuse the pytest session temp directory when a test reimports root conftest",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        479
+      ]
+    },
+    {
+      "title": "[P2] Include control-bench outcomes in the published full-run test statistics",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        480
+      ]
+    },
+    {
+      "title": "[P2] Update the control-bench firmware revision only after a successful rebuild",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        481
+      ]
+    },
+    {
+      "title": "[P2] Record the live deck calibration in each vehicle release manifest",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        482
+      ]
+    },
+    {
+      "title": "[P2] Filter mDNS A records by the queried owner before selecting Kutum's address",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json"
+      ],
+      "issue_numbers": [
+        483
+      ]
+    },
+    {
+      "title": "[P2][Hengla] Serialize USB and LoRa parameter writes before sharing a Preferences session",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json",
+        "audit/tooling_full_review/board_round2_findings.json"
+      ],
+      "issue_numbers": [
+        484
+      ]
+    },
+    {
+      "title": "[P2][Hengla] Address mission transfer replies to the requesting ground station",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit/tooling_full_review/round2_findings.json",
+        "audit/tooling_full_review/posted_findings_ledger.json",
+        "audit/tooling_full_review/board_round2_findings.json"
+      ],
+      "issue_numbers": [
+        485
+      ]
+    },
+    {
+      "title": "[P3] Make the derotation fallback test independent of wall-clock command counts",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        486
+      ]
+    },
+    {
+      "title": "[Audit R4][P1 Safety] A new arm or command scope can erase cancellation still owned by an older verb",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        487
+      ]
+    },
+    {
+      "title": "[Audit R4][P1 Safety] A delayed abort STOP can undo a newer SURFACE request before its heartbeat arrives",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        488
+      ]
+    },
+    {
+      "title": "[Audit R4] [P1] Manager promotes detections older than five seconds to fresh full-authority observations",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit_next/autonomy/new_findings.json"
+      ],
+      "issue_numbers": [
+        489
+      ]
+    },
+    {
+      "title": "[Audit R4] [P2] Reject fractional motor and payload selectors before they address another output",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        490
+      ]
+    },
+    {
+      "title": "[Audit R4][P2] Depth calibration trusts stale disarm, NaN pre-depth, and pre-existing zero telemetry",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        491
+      ]
+    },
+    {
+      "title": "[Audit R4] [P2] Project tool offsets with camera optical depth instead of target slant range",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        492
+      ]
+    },
+    {
+      "title": "[Audit R4] [P2] Delayed usable localization state is treated as fresh and can steer go_to",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit_next/autonomy/new_findings.json"
+      ],
+      "issue_numbers": [
+        493
+      ]
+    },
+    {
+      "title": "[Audit R4][P1 Control] A progress callback exception leaves the admitted board move running",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        494
+      ]
+    },
+    {
+      "title": "[Audit R4][P2 Design] GeometricAllocator rejects a full-rank seven-thruster geometry as degenerate",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        495
+      ]
+    },
+    {
+      "title": "[Audit R4] [P1] Arbitrary anchor snapshot pixels fabricate a square target pose and pass the fire tilt gate",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        496
+      ]
+    },
+    {
+      "title": "[Audit R4] [P1] Refuse anonymous Teleop pad movements that inherit another operator\u2019s pilot authority",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        497
+      ]
+    },
+    {
+      "title": "[Audit R4][P3 Tools] DShot diagnostic decoders report STOP as positive throttle",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        498
+      ]
+    },
+    {
+      "title": "[Audit R4] [P2] Distance brackets leave both detectors paused while caching the previous camera as live",
+      "sources": [
+        "audit_next/finding_dispositions.json",
+        "audit_next/autonomy/new_findings.json"
+      ],
+      "issue_numbers": [
+        499
+      ]
+    },
+    {
+      "title": "[Audit R4][P3 Hardening] Reject stale ClockMap fit commits if concurrent writers are introduced",
+      "sources": [
+        "audit_next/finding_dispositions.json"
+      ],
+      "issue_numbers": [
+        500
+      ]
+    },
+    {
+      "title": "[Audit][P2 Vision] Invalid-clock camera frames still reach control consumers during health recovery",
+      "sources": [
+        "audit/control_deep/round2_findings.json"
+      ],
+      "issue_numbers": [
+        529
+      ],
+      "suggested_issue": null,
+      "similarity": 0,
+      "mapping_basis": "Freshly reproduced historical intake diagnostic and newly verified downstream timestamp-admission faults are published as issue529; PR508 contains the bounded downstream fix. Intake policy remains open."
+    },
+    {
+      "title": "[Audit][P1 Control] A NaN vision offset becomes full finite thrust in the opposite direction",
+      "sources": [
+        "audit/control_deep/findings.json"
+      ],
+      "issue_numbers": [
+        435
+      ],
+      "suggested_issue": 435,
+      "similarity": 0.8181818181818182,
+      "mapping_basis": "Manually matched full published body, production path and reproduction; title wording corrected demand versus physical thrust."
+    },
+    {
+      "title": "[Audit][P1] Bench routine timeouts return while detection/tuning remains armed",
+      "sources": [
+        "audit/firmware_chain/findings.json"
+      ],
+      "issue_numbers": [
+        431
+      ],
+      "suggested_issue": 431,
+      "similarity": 0.5584415584415584,
+      "mapping_basis": "Manually matched motor_detect/autotune/motor_tune timeout paths and cleanup reproduction in published issue431."
+    }
+  ],
+  "summary": {
+    "records": 76,
+    "with_published_issue": 76,
+    "unique_issues": 74,
+    "unmapped": 0
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "base": "77a2026437a19891aec795f12444c0ddb17cf013",
+  "tree": "aac834c8ed2b0d245ba7b781dd99d79c14f0cdf3",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 6261,
+      "sha256": "0a2427bc7d109b10991042fa248c4aa6b5b50e7f9cdadd513442dd1d1fecb0cd"
+    },
+    {
+      "path": "ci_boundary_fixtures.patch",
+      "bytes": 6954,
+      "sha256": "976362a30938122d8bb2d37bf0d8a53b7e69f94ff4826468b522faa0afbf60b4"
+    },
+    {
+      "path": "tree.txt",
+      "bytes": 41,
+      "sha256": "2c14bea7b10f46c5b997f822a0b8f5796d855cb5ecc083ef1ed6c74f2192b39b"
+    },
+    {
+      "path": "environment.json",
+      "bytes": 261,
+      "sha256": "c0507ef1f1a501754f11b061828ce0092f2d032d4e1f615b3facac4b4b5dd885"
+    },
+    {
+      "path": "test_negative_schedules.py",
+      "bytes": 2614,
+      "sha256": "3ad75a348c5212e5fab8769202effaa0ade4f9bc0cfac7730a8d08f3791e7f47"
+    },
+    {
+      "path": "test_mutation_oracles.py",
+      "bytes": 1941,
+      "sha256": "056edff0da287d2857eeb67502a945429f3643375d4e0f6854198e4fcadeea69"
+    },
+    {
+      "path": "negative_schedules_pinned_v2.log",
+      "bytes": 4663,
+      "sha256": "cd94f175c77f9c202f46811ee3991012fae8027c57850785bee9b9c6446d3a0b"
+    },
+    {
+      "path": "positive_boundaries.log",
+      "bytes": 99,
+      "sha256": "241cf41c94d5e41b1c049fdb243fbc0493e3e29d7b75c6660713ffb9ed713283"
+    },
+    {
+      "path": "mutation_oracles.log",
+      "bytes": 9027,
+      "sha256": "d9ec58b46d4573f6e60149ba64cdf2af45895ce077190df4cfe243fc5d240300"
+    },
+    {
+      "path": "ruff.log",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    {
+      "path": "diff_check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "pr508_v2_humble.log",
+      "bytes": 304097,
+      "sha256": "98bd0122a988c6507c25a7e02f5234bd0a6690dbc4c1029513bdc86ee9281656"
+    }
+  ]
+}

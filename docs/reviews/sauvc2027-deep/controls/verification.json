@@ -1,0 +1,25 @@
+{
+  "utc_date": "2026-11-30",
+  "python_unit_cases_passed": 13,
+  "availability_masks": 128,
+  "feasible_box_corners": 128,
+  "native_uniform_cases_per_proposal": 729,
+  "native_proposals": [
+    "PR39@7b445a011722534b7144a7f8731b8f2be2f224ee",
+    "PR84@18225f6d9c0164c4137ee4a1a754055162b4985a"
+  ],
+  "native_pr84_suite_executables_passed": [
+    "test_allocator",
+    "test_final_cad_geometry",
+    "test_one_redundancy"
+  ],
+  "new_native_test_mutation_verified": true,
+  "patch_reverse_application_check": "passed",
+  "figure_visual_inspection": "passed; numeric plot only",
+  "no_hardware_or_target_build": true,
+  "dfki_drake_not_run": true,
+  "dfki_2026_full_text_unavailable": true,
+  "master_worktree_untouched": true,
+  "remote_writes": false,
+  "aggregate_prior_audit_counts": false
+}

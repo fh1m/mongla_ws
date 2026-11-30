@@ -1,0 +1,18 @@
+Starting >>> mongla_interfaces
+Starting >>> mongla_runtime
+--- stderr: mongla_runtime
+usage: setup.py [global_opts] cmd1 [cmd1_opts] [cmd2 [cmd2_opts] ...]
+   or: setup.py --help [cmd1 cmd2 ...]
+   or: setup.py --help-commands
+   or: setup.py cmd --help
+
+error: option --editable not recognized
+---
+Failed   <<< mongla_runtime [0.75s, exited with code 1]
+Aborted  <<< mongla_interfaces [3.60s]
+
+Summary: 0 packages finished [3.75s]
+  1 package failed: mongla_runtime
+  1 package aborted: mongla_interfaces
+  1 package had stderr output: mongla_runtime
+  6 packages not processed

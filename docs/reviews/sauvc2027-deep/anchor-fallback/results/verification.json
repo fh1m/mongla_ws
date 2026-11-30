@@ -1,0 +1,55 @@
+{
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "source": {
+    "main": {
+      "head": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+      "lock_setup_sha256": "ea7926a3739630a85a603768cf7fbdad44b2017a1f810d7da0e90dded5184188",
+      "builder_ast_sha256": "421fd60ebf2d1e85518521078f521eb0da6c0001215ca35cc8cae0e88481c7c7",
+      "executed_tests": 10,
+      "passed": 6,
+      "failed": 4,
+      "log": "main_baseline.log"
+    },
+    "recovered508": {
+      "head": "c4cbaedd6c83fc40a18930dd1d037e498afb4bef",
+      "lock_setup_sha256": "462d8ebfd5c91ccb0860c9eeffcba5b8154379a10df702ce5c3ecc7a391584b9",
+      "builder_ast_sha256": "421fd60ebf2d1e85518521078f521eb0da6c0001215ca35cc8cae0e88481c7c7",
+      "executed_tests": 10,
+      "passed": 6,
+      "failed": 4,
+      "log": "recovered508_baseline.log"
+    },
+    "patched508": {
+      "head": "c4cbaedd6c83fc40a18930dd1d037e498afb4bef",
+      "lock_setup_sha256": "1612fa0789fc619391ea4f7ec1b39737b23b3580dbda37b72e29e97eeda51e3c",
+      "builder_ast_sha256": "7ff8ff68f4ba47fa5d8a113c316e6404c26251f18628f2fd8c87bcd2dda2830b",
+      "executed_tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "log": "patched.log"
+    },
+    "patched_main": {
+      "head": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+      "lock_setup_sha256": "5742d4bfc0d75fb9bcc6bfb9df60223342fd4a4d7ce776eb0f2cf84d95df0806",
+      "builder_ast_sha256": "7ff8ff68f4ba47fa5d8a113c316e6404c26251f18628f2fd8c87bcd2dda2830b",
+      "executed_tests": 0,
+      "note": "Prepared by applying exact same patch; no additional test run claimed."
+    }
+  },
+  "unpatched_builder_ast_identical": true,
+  "patched_builder_ast_identical": true,
+  "related_pytest": {
+    "passed": 18,
+    "failed": 0,
+    "includes_new_10": true,
+    "log": "related_pytest.log",
+    "base": "patched508"
+  },
+  "initial_environment_failure": "initial_pytest_missing_dependency.log: pytest absent on initial PYTHONPATH; resolved using existing isolated dependency directory.",
+  "patch_sha256": "cea36fbfd47a7159c72749077588321bb01486085997a99a21a178ceb27e75e5",
+  "test_sha256": "96625349b6114d276b737980c8a49fd2054647442432a1a0425c7c57e8048974",
+  "main_git_apply_check": true,
+  "no_hardware_no_model_inference_no_ros_graph": true,
+  "no_commit_staging_or_remote_writes": true,
+  "frozen_23_file_controls_manifest_modified": false
+}

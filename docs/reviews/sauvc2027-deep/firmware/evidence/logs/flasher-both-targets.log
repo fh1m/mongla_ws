@@ -1,0 +1,192 @@
+Processing esp32_4way (platform: espressif32@^6.9.0; board: esp32doit-devkit-v1; framework: arduino)
+--------------------------------------------------------------------------------
+[pio-http] POST https://collector.platformio.org/collect
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32doit-devkit-v1.html
+PLATFORM: Espressif 32 (6.13.0) > DOIT ESP32 DEVKIT V1
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - framework-arduinoespressif32 @ 3.20017.241212+sha.dcc1105b 
+ - tool-esptoolpy @ 2.41100.260830 (4.11.0) 
+ - toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 33 compatible libraries
+Scanning dependencies...
+No dependencies
+Building in release mode
+Compiling .pio/build/esp32_4way/src/esp32_4way/4Way.cpp.o
+Compiling .pio/build/esp32_4way/src/esp32_4way/BitBangSerial.cpp.o
+Compiling .pio/build/esp32_4way/src/esp32_4way/ESC_Serial.cpp.o
+Compiling .pio/build/esp32_4way/src/esp32_4way/Global.cpp.o
+Compiling .pio/build/esp32_4way/src/esp32_4way/MSP.cpp.o
+Compiling .pio/build/esp32_4way/src/esp32_4way/main.cpp.o
+Compiling .pio/build/esp32_4way/src/esp32_4way/serial_comm.cpp.o
+Building .pio/build/esp32_4way/bootloader.bin
+Generating partitions .pio/build/esp32_4way/partitions.bin
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 1 ELF section
+Successfully created esp32 image.
+Compiling .pio/build/esp32_4way/FrameworkArduino/Esp.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/FirmwareMSC.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/FunctionalInterrupt.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/HWCDC.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/HardwareSerial.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/IPAddress.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/IPv6Address.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/MD5Builder.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/Print.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/Stream.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/StreamString.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/Tone.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/USB.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/USBCDC.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/USBMSC.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/WMath.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/WString.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/base64.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/cbuf.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-adc.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-bt.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-cpu.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-dac.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-gpio.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-i2c-slave.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-i2c.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-ledc.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-matrix.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-misc.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-psram.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-rgb-led.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-rmt.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-sigmadelta.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-spi.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-time.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-timer.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-tinyusb.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-touch.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/esp32-hal-uart.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/firmware_msc_fat.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/libb64/cdecode.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/libb64/cencode.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/main.cpp.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/stdlib_noniso.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/wiring_pulse.c.o
+Compiling .pio/build/esp32_4way/FrameworkArduino/wiring_shift.c.o
+Archiving .pio/build/esp32_4way/libFrameworkArduino.a
+Indexing .pio/build/esp32_4way/libFrameworkArduino.a
+Linking .pio/build/esp32_4way/firmware.elf
+Retrieving maximum program size .pio/build/esp32_4way/firmware.elf
+Checking size .pio/build/esp32_4way/firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [=         ]   6.7% (used 21792 bytes from 327680 bytes)
+Flash: [==        ]  20.9% (used 273821 bytes from 1310720 bytes)
+Building .pio/build/esp32_4way/firmware.bin with action:
+  "$PYTHONEXE" "$OBJCOPY" --chip esp32 elf2image --flash_mode ${__get_board_flash_mode(__env__)} --flash_freq ${__get_board_f_image(__env__)} --flash_size 4MB --elf-sha256-offset 0xb0 -o $TARGET $SOURCES
+Building .pio/build/esp32_4way/firmware.bin
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 2 ELF sections
+Successfully created esp32 image.
+========================= [SUCCESS] Took 7.80 seconds =========================
+
+Processing esp32_4way_diag (platform: espressif32@^6.9.0; board: esp32doit-devkit-v1; framework: arduino)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32doit-devkit-v1.html
+PLATFORM: Espressif 32 (6.13.0) > DOIT ESP32 DEVKIT V1
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - framework-arduinoespressif32 @ 3.20017.241212+sha.dcc1105b 
+ - tool-esptoolpy @ 2.41100.260830 (4.11.0) 
+ - toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 33 compatible libraries
+Scanning dependencies...
+No dependencies
+Building in release mode
+Compiling .pio/build/esp32_4way_diag/src/esp32_4way/4Way.cpp.o
+Compiling .pio/build/esp32_4way_diag/src/esp32_4way/BitBangSerial.cpp.o
+Compiling .pio/build/esp32_4way_diag/src/esp32_4way/ESC_Serial.cpp.o
+Compiling .pio/build/esp32_4way_diag/src/esp32_4way/Global.cpp.o
+Compiling .pio/build/esp32_4way_diag/src/esp32_4way/MSP.cpp.o
+Compiling .pio/build/esp32_4way_diag/src/esp32_4way/main.cpp.o
+Compiling .pio/build/esp32_4way_diag/src/esp32_4way/serial_comm.cpp.o
+Building .pio/build/esp32_4way_diag/bootloader.bin
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 1 ELF section
+Successfully created esp32 image.
+Generating partitions .pio/build/esp32_4way_diag/partitions.bin
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/Esp.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/FirmwareMSC.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/FunctionalInterrupt.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/HWCDC.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/HardwareSerial.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/IPAddress.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/IPv6Address.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/MD5Builder.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/Print.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/Stream.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/StreamString.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/Tone.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/USB.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/USBCDC.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/USBMSC.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/WMath.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/WString.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/base64.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/cbuf.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-adc.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-bt.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-cpu.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-dac.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-gpio.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-i2c-slave.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-i2c.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-ledc.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-matrix.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-misc.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-psram.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-rgb-led.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-rmt.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-sigmadelta.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-spi.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-time.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-timer.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-tinyusb.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-touch.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/esp32-hal-uart.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/firmware_msc_fat.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/libb64/cdecode.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/libb64/cencode.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/main.cpp.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/stdlib_noniso.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/wiring_pulse.c.o
+Compiling .pio/build/esp32_4way_diag/FrameworkArduino/wiring_shift.c.o
+Archiving .pio/build/esp32_4way_diag/libFrameworkArduino.a
+Indexing .pio/build/esp32_4way_diag/libFrameworkArduino.a
+Linking .pio/build/esp32_4way_diag/firmware.elf
+Retrieving maximum program size .pio/build/esp32_4way_diag/firmware.elf
+Checking size .pio/build/esp32_4way_diag/firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [=         ]   6.7% (used 21800 bytes from 327680 bytes)
+Flash: [==        ]  21.1% (used 276605 bytes from 1310720 bytes)
+Building .pio/build/esp32_4way_diag/firmware.bin with action:
+  "$PYTHONEXE" "$OBJCOPY" --chip esp32 elf2image --flash_mode ${__get_board_flash_mode(__env__)} --flash_freq ${__get_board_f_image(__env__)} --flash_size 4MB --elf-sha256-offset 0xb0 -o $TARGET $SOURCES
+Building .pio/build/esp32_4way_diag/firmware.bin
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 2 ELF sections
+Successfully created esp32 image.
+========================= [SUCCESS] Took 7.67 seconds =========================
+
+Environment      Status    Duration
+---------------  --------  ------------
+esp32_4way       SUCCESS   00:00:07.804
+esp32_4way_diag  SUCCESS   00:00:07.668
+========================= 2 succeeded in 00:00:15.473 =========================

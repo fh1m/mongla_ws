@@ -1,0 +1,8 @@
+firmware: /workspace/scratch/d72739b25af0/audit_deep_20261201/host/firmware_candidate
+revision: db30047 (dirty)
+staged candidate tree: de061a532ff6f81719537b8e92acb2fe0153ec9d (proposal, not an upstream commit)
+WARNING: this checkout is db30047+tree-de061a532ff6f81719537b8e92acb2fe0153ec9d (dirty); CI judges the bench against db30047 (FIRMWARE_PIN)
+/workspace/scratch/d72739b25af0/worktrees/deep-host-20261201/tools/bench/control_bench/bench_api.cpp:33:26: warning: ‘bench_millis_value’ initialized and declared ‘extern’
+   33 | extern "C" unsigned long bench_millis_value = 0;
+      |                          ^~~~~~~~~~~~~~~~~~
+built: /workspace/scratch/d72739b25af0/worktrees/deep-host-20261201/tools/bench/control_bench/libcontrolbench.so

@@ -1,0 +1,6 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> compasless-srot-esc-configurator@0.2.0 qa
+> node tests/browser-qa.mjs
+
+Browser QA passed: connect, scan four channels, local flash, verification, settings save, fixed mode, checksum rejection, download, responsive layout and disconnect.

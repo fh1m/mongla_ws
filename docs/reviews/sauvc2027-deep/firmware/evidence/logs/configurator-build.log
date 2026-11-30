@@ -1,0 +1,8 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> compasless-srot-esc-configurator@0.2.0 build
+> node scripts/build.mjs
+
+Downloading codeload.github.com asset
+Downloading github.com asset
+Built Compasless configurator with 1008 verified HEX targets.

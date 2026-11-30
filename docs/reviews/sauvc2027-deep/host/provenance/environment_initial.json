@@ -1,0 +1,26 @@
+{
+  "date_context": "2026-12-01 Asia/Dhaka",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "os_release": "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"13\"\nVERSION=\"13 (trixie)\"\nVERSION_CODENAME=trixie\nDEBIAN_VERSION_FULL=13.7\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"\n",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "uid": 1000,
+  "commands": {
+    "docker": null,
+    "podman": null,
+    "ros2": null,
+    "colcon": null,
+    "cmake": null,
+    "g++": "/usr/bin/g++",
+    "ninja": null,
+    "apt-get": "/usr/local/bin/apt-get",
+    "bwrap": "/usr/bin/bwrap",
+    "proot": null
+  },
+  "opt_ros_exists": false,
+  "baseline_sha": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+  "review_head": "c4cbaedd6c83fc40a18930dd1d037e498afb4bef",
+  "review_tree": "a38ed723261542c89f9d6f08df7b2faa0244a690",
+  "remote_pr": "https://github.com/fh1m/mongla_ws/pull/508",
+  "remote_head_verified_via_connector": true,
+  "system_install_performed": false
+}

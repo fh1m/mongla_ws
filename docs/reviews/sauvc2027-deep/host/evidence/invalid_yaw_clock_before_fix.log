@@ -1,0 +1,58 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_______ test_invalid_state_clock_never_becomes_capture_paired_yaw[10.0] ________
+
+age = 10.0
+
+    @pytest.mark.parametrize('age', [10.0, -10.0, None])
+    def test_invalid_state_clock_never_becomes_capture_paired_yaw(age):
+        node = PoseFuseNode.__new__(PoseFuseNode)
+        node._yaw_deg, node._yaw_hist = 42.0, deque([(10.0, 42.0)])
+        msg = MonglaState(yaw_deg=123.0)
+        if age is not None:
+            msg.header.stamp = Time(seconds=time.time() - age).to_msg()
+        node._on_state(msg)
+>       assert node._yaw_deg == 42.0
+E       assert 123.0 == 42.0
+E        +  where 123.0 = <mongla_vision.pose_fuse_node.PoseFuseNode object at 0x7f131fae7620>._yaw_deg
+
+src/mongla_vision/test/test_pose_fuse_capture_age.py:46: AssertionError
+_______ test_invalid_state_clock_never_becomes_capture_paired_yaw[-10.0] _______
+
+age = -10.0
+
+    @pytest.mark.parametrize('age', [10.0, -10.0, None])
+    def test_invalid_state_clock_never_becomes_capture_paired_yaw(age):
+        node = PoseFuseNode.__new__(PoseFuseNode)
+        node._yaw_deg, node._yaw_hist = 42.0, deque([(10.0, 42.0)])
+        msg = MonglaState(yaw_deg=123.0)
+        if age is not None:
+            msg.header.stamp = Time(seconds=time.time() - age).to_msg()
+        node._on_state(msg)
+>       assert node._yaw_deg == 42.0
+E       assert 123.0 == 42.0
+E        +  where 123.0 = <mongla_vision.pose_fuse_node.PoseFuseNode object at 0x7f131efa5610>._yaw_deg
+
+src/mongla_vision/test/test_pose_fuse_capture_age.py:46: AssertionError
+_______ test_invalid_state_clock_never_becomes_capture_paired_yaw[None] ________
+
+age = None
+
+    @pytest.mark.parametrize('age', [10.0, -10.0, None])
+    def test_invalid_state_clock_never_becomes_capture_paired_yaw(age):
+        node = PoseFuseNode.__new__(PoseFuseNode)
+        node._yaw_deg, node._yaw_hist = 42.0, deque([(10.0, 42.0)])
+        msg = MonglaState(yaw_deg=123.0)
+        if age is not None:
+            msg.header.stamp = Time(seconds=time.time() - age).to_msg()
+        node._on_state(msg)
+>       assert node._yaw_deg == 42.0
+E       assert 123.0 == 42.0
+E        +  where 123.0 = <mongla_vision.pose_fuse_node.PoseFuseNode object at 0x7f131efc4e90>._yaw_deg
+
+src/mongla_vision/test/test_pose_fuse_capture_age.py:46: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_vision/test/test_pose_fuse_capture_age.py::test_invalid_state_clock_never_becomes_capture_paired_yaw[10.0]
+FAILED src/mongla_vision/test/test_pose_fuse_capture_age.py::test_invalid_state_clock_never_becomes_capture_paired_yaw[-10.0]
+FAILED src/mongla_vision/test/test_pose_fuse_capture_age.py::test_invalid_state_clock_never_becomes_capture_paired_yaw[None]
+3 failed, 2 deselected in 0.27s

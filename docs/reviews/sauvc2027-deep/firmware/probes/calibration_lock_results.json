@@ -1,0 +1,62 @@
+[
+  {
+    "scenario": "calibration_mutex_miss",
+    "direction_before": -1,
+    "direction_after": 1,
+    "dshot_before": 247,
+    "dshot_after": 1248,
+    "armed_after": true,
+    "hardware_measured": false,
+    "source_tree": "hengla-main",
+    "source_file": "src/tasks/task_control_loop.cpp",
+    "source_sha256": "81bdc05a8cd1a1db6c8fe272868079b1d4e816f49f875413f3af0d2afe67269f",
+    "excerpt_sha256": "29f53301267a0fae750360f9ec519fadd1d556b91432fc13cd3ab08d93a10b07",
+    "compile_command": [
+      "g++",
+      "-std=c++17",
+      "-O0",
+      "-g",
+      "-Wno-address-of-packed-member",
+      "-I/tmp/cal-lock-e8scqd9i",
+      "-I/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered/test/host/shim",
+      "-I/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-main/include",
+      "-I/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-main/src",
+      "-I/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-main/shared",
+      "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/probes/calibration_lock.cpp",
+      "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-main/src/control/mixer.cpp",
+      "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-main/src/control/thrust_trim.cpp",
+      "-o",
+      "/tmp/cal-lock-e8scqd9i/probe"
+    ]
+  },
+  {
+    "scenario": "calibration_mutex_miss",
+    "direction_before": -1,
+    "direction_after": 1,
+    "dshot_before": 247,
+    "dshot_after": 1248,
+    "armed_after": true,
+    "hardware_measured": false,
+    "source_tree": "hengla-recovered",
+    "source_file": "src/tasks/task_control_loop.cpp",
+    "source_sha256": "6c7894a4186a878260a2c13253ba347c0e46476c5ebf25c45cf11a215951ad28",
+    "excerpt_sha256": "f6420499b83a3e177a5271a7642ebf2f859ed2cd1f431195c70f7b31ca6ec89e",
+    "compile_command": [
+      "g++",
+      "-std=c++17",
+      "-O0",
+      "-g",
+      "-Wno-address-of-packed-member",
+      "-I/tmp/cal-lock-fx89u_h1",
+      "-I/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered/test/host/shim",
+      "-I/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered/include",
+      "-I/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered/src",
+      "-I/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered/shared",
+      "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/probes/calibration_lock.cpp",
+      "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered/src/control/mixer.cpp",
+      "/workspace/scratch/d72739b25af0/audit_deep_20261201/firmware/worktrees/hengla-recovered/src/control/thrust_trim.cpp",
+      "-o",
+      "/tmp/cal-lock-fx89u_h1/probe"
+    ]
+  }
+]

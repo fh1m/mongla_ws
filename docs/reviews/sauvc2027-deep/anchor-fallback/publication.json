@@ -1,0 +1,14 @@
+{
+  "title": "Anchor: explicit HEF load failure skips ONNX fallback and disables the rung",
+  "repository": "fh1m/mongla_ws",
+  "issue_body": "issue_body.md",
+  "main_based_source_worktree": "/workspace/scratch/d72739b25af0/worktrees/anchor-fallback-main",
+  "base_sha": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+  "files": [
+    "src/mongla_vision/mongla_vision/lock_setup.py",
+    "src/mongla_vision/test/test_anchor_model_fallback.py"
+  ],
+  "patch": "patches/anchor_explicit_hef_fallback.patch",
+  "validation": "results/verification.json",
+  "remote_publication": "Coordinating agent only"
+}

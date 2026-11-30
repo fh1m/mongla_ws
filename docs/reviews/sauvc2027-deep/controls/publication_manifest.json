@@ -1,0 +1,114 @@
+{
+  "exclude": [
+    "references/",
+    "__pycache__/",
+    "tests/__pycache__/"
+  ],
+  "files": [
+    {
+      "path": "PREDECLARED_CHECKS.md",
+      "sha256": "10204ffd7baa9fe9b857e01e5dd7c8c6c3be9dff580c0ce06dfe26d17c160759",
+      "bytes": 2368
+    },
+    {
+      "path": "README.md",
+      "sha256": "2bf08cb1bb95406704af424631b66341089a065313167338d94acaa14613bb6a",
+      "bytes": 25570
+    },
+    {
+      "path": "allocation_candidates.py",
+      "sha256": "d884ba6522c2a6484e2955969d83e566183d2b275813ec70e21dc37f3172ba76",
+      "bytes": 7224
+    },
+    {
+      "path": "bibliography.json",
+      "sha256": "8b67d44969abdd56299d8f67e577b2a093664516fec175d3e0f4e6ec0d03abc2",
+      "bytes": 3087
+    },
+    {
+      "path": "data/final7_geometry.json",
+      "sha256": "b33cdd7a5b8a1db1b9f79c34ca9e21c4aefc160f1b75bee8389cab30baaad49e",
+      "bytes": 11920
+    },
+    {
+      "path": "issues_and_updates.json",
+      "sha256": "10097c94419bfa7a41acb78720552f8637de52555245b3258e393cfbcae11958",
+      "bytes": 9071
+    },
+    {
+      "path": "patches/native_final7_regression.patch",
+      "sha256": "010fe19629da75e925cb34ec9bebb14d161763ec19331996a05dd9c5bd7ad9e3",
+      "bytes": 5516
+    },
+    {
+      "path": "plot_results.py",
+      "sha256": "0079db23b455a2858015863b8da9e7892823488485dd13ba42310a4fb8824604",
+      "bytes": 3184
+    },
+    {
+      "path": "probe_board.py",
+      "sha256": "cb9f5411280cc5c695df49f955bd042f33dd6827def9f45cb54400b136775819",
+      "bytes": 4903
+    },
+    {
+      "path": "requirements-audit.txt",
+      "sha256": "56b02e39d99a55a7ebc578611b43fcec204768b56fd7d0db013f398e3cc5e05a",
+      "bytes": 123
+    },
+    {
+      "path": "research.md",
+      "sha256": "31a044e7409097b1bd0f75a3eaafb1cb62f019cd679bb0d4536e361cc315cfb9",
+      "bytes": 12887
+    },
+    {
+      "path": "results/allocation_comparison.png",
+      "sha256": "acd132b01cdeac3990863c7eb366192134dc2477f98136b188aa8a8a28d0fc1a",
+      "bytes": 165375
+    },
+    {
+      "path": "results/availability.csv",
+      "sha256": "b89792757f812fb6a7848b63485b9c3d14c27cfda18fd5234ab073abddb1d23c",
+      "bytes": 3814
+    },
+    {
+      "path": "results/board_uniform_comparison.csv",
+      "sha256": "9ea3ab96e9d8dc1a2f773b2b123be3dfdd7df46e6f9bf9c360b1974c5ba2d329",
+      "bytes": 146505
+    },
+    {
+      "path": "results/native_mutation.json",
+      "sha256": "abb18fc180c13a069892f6c9b1cdc13cae78499dcd63599f302c9e7a40d0de23",
+      "bytes": 396
+    },
+    {
+      "path": "results/native_suite.log",
+      "sha256": "ee88c0067a2e69fc7af32baf361b64a7c6459cd1cd09723261f2cd3d9e31c38e",
+      "bytes": 7383
+    },
+    {
+      "path": "results/python_unittest.log",
+      "sha256": "372568e56b458ee204d87ff047eb004de2c6cf2b283aeeca5b108de2999263a4",
+      "bytes": 2020
+    },
+    {
+      "path": "results/study.json",
+      "sha256": "8354fd4aaf09d6742d120643597ede1d653abee11a2d3809398211ec94a88b55",
+      "bytes": 16903
+    },
+    {
+      "path": "run_study.py",
+      "sha256": "90c65b8dc2d59c8c3a1d4566a4ec4fba7472f49f265ac99e3e09346658d361f4",
+      "bytes": 12585
+    },
+    {
+      "path": "source_manifest.json",
+      "sha256": "34df6c5c9d7f312089a1380f487be604c64425961e6dd7f2006aefe6f2d498b4",
+      "bytes": 7636
+    },
+    {
+      "path": "tests/test_allocation_candidates.py",
+      "sha256": "c49929bf2bf6dbbb3888d2286abd0802d638fdc63aac644f492b09761177be15",
+      "bytes": 6315
+    }
+  ]
+}

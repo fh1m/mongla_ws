@@ -1,0 +1,263 @@
+[INFO] [launch]: All log files can be found below /workspace/scratch/d72739b25af0/audit_deep_20261201/host/live_graph_with_simulated_imu/ros_logs/2026-12-01-00-55-10-207608-10c0de9cf764-39
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [start-1]: process started with pid [56]
+[INFO] [localization_node-2]: process started with pid [58]
+[localization_node-2] [WARN] [1796064910.601095498] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[localization_node-2] [WARN] [1796064910.601120876] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[start-1] [WARN] ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[start-1] [WARN] 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[start-1] [WARN] [RT   ] no realtime priority (PermissionError(1, 'Operation not permitted')): this user may not ask for one. On Kutum, `setup.sh --system` installs /etc/security/limits.d/99-mongla-realtime.conf; log in again after it. Worst wake-up stays about 3 ms instead of 0.6 ms.
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[localization_node-2] [WARN] [1796064910.687361340] [mongla_localization]: [LOCAL] downward camera lever arm NOT MEASURED (frames.yaml imu_to.downward_cam is null): flow is fused WITHOUT omega x r, so every turn in place is read as sideways motion -- 0.125 m/s at 0.5 rad/s for a lens 0.25 m from the IMU. Tape it.
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] getifaddrs: Operation not permitted
+[localization_node-2] [INFO] [1796064910.730424164] [mongla_localization]: [LOCAL] invariant filter up: imu=/mongla/imu flow=/mongla/vision/downward/velocity use_yaw=False accel_bias_prior=0.200 m/s^2
+[localization_node-2] [INFO] [1796064910.736637290] [mongla_localization]: [EXEC ] spinning on the events executor
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] [INFO] [NET  ] SROT mav_device override -> udpin:127.0.0.1:44147 (network endpoint)
+[start-1] [INFO] Connecting -> udpin:127.0.0.1:44147 ...
+[start-1] [INFO] [SROT ] firmware behaviour rev 15 (>= 15 required)
+[start-1] [INFO] [SROT ] MOVE_CRUISE_MAX: board 0.00 < host clamp 0.80 -- the board is the binding one
+[start-1] [INFO] [SROT ] yaw reference LOCKED -- heading is absolute, `turn` is safe
+[start-1] [INFO] [SROT ] yaw authority OK: the stick gate produces torque 0.0101 > the mixer centre gap 0.005 (PILOT_YAW_RATE 160, ATC_RAT_YAW_P 0.180)
+[start-1] [WARN] [SROT ] boot announcements NOT SEEN: the board booted before the manager was listening, and this firmware does not repeat them. A params reset (half pilot gain, leak failsafe off) would not show. To read them: stop the manager, then `ros2 run mongla_manager connect --watch` -- opening the USB port reboots the board, and the burst prints.
+[start-1] [INFO] [PAYLOAD] board roles: FIREABLE (switch) [9, 10, 11, 12, 13, 14, 15, 16] | arm/PWM [1, 2, 3, 4, 5, 6, 7, 8] | unreadable none
+[start-1] [INFO] [PAYLOAD]   ch 9: SWITCH -- fire(9) will actuate
+[start-1] [INFO] [PAYLOAD]   ch 10: SWITCH -- fire(10) will actuate
+[start-1] [INFO] [PAYLOAD]   ch 11: SWITCH -- fire(11) will actuate
+[start-1] [INFO] [PAYLOAD]   ch 12: SWITCH -- fire(12) will actuate
+[start-1] [INFO] [PAYLOAD]   ch 13: SWITCH -- fire(13) will actuate
+[start-1] [INFO] [PAYLOAD]   ch 14: SWITCH -- fire(14) will actuate
+[start-1] [INFO] [PAYLOAD]   ch 15: SWITCH -- fire(15) will actuate
+[start-1] [INFO] [PAYLOAD]   ch 16: SWITCH -- fire(16) will actuate
+[start-1] [INFO] ====================================================
+[start-1] [INFO]  MONGLA AUV MANAGER
+[start-1] [INFO]  Autopilot: SROT board  ·  firmware: Hengla  ·  link: USB serial
+[start-1] [INFO]  Connection: udpin:127.0.0.1:44147
+[start-1] [INFO]  MAVLink: sys=1 comp=0  (v2.0)
+[start-1] [INFO]  Heading: the board's fused ATTITUDE
+[start-1] [INFO] ====================================================
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] [INFO] [FRAME] static tree: odom->odom_ned, map->pool, mongla->base_link
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] [WARN] [SHLD ] no depth floor (shield_max_depth_m is 0): nothing below the mission stops a dive past the pool
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] [INFO] [VIS  ] LANDING_TARGET uplink armed @ 25 Hz, camera=(none -- idle until set) (the board does not consume msgid 149 yet -- producer only)
+[start-1] getifaddrs: Operation not permitted
+[start-1] getifaddrs: Operation not permitted
+[start-1] [INFO] [RT   ] switch interval 0.5 ms, default scheduler (realtime priority not permitted)
+[start-1] [WARN] [LOCAL] state capture time refused: header.stamp is zero (nothing stamped it)
+[start-1] [INFO] [SENS ] imu_rates: board clock not mapped yet, stamping on arrival (adds ~6.7 ms sd of transport jitter). Mapping needs a few seconds of ATTITUDE.
+[start-1] [INFO] [VIS  ] uplink idle (vision_uplink_camera cleared)
+[start-1] [INFO] [STATE] --- | STABILIZE  | YAW:   0.0 (AHRS) | DEPTH: -0.50m | BAT: 12.4V
+[start-1] [INFO] [SROT ] BAT main 12.40V | thruster 14.79V | DEPTH -0.50m err -- out -- | WTEMP -- | MAGACC -- | LEAK dry | KILL UNKNOWN (no 2nd-board link)
+[start-1] [INFO] [SROT ] RPM  --
+[start-1] [ERROR] [HLTH ] UNKNOWN: imu_frame: UNKNOWN (no accel sample at rest yet, 0.0s ago); gyro: UNKNOWN (no SCALED_IMU2 sample yet, 0.0s ago); allocator: UNKNOWN (MIX_SAT_* absent (firmware PR #20), 0.0s ago); thrusters: UNKNOWN (thruster telemetry UNKNOWN -- the board announces presence at the first arm only, and an ESC without Bluejay never reports at all, 0.0s ago); thruster_power: UNKNOWN (no 2nd-board link -- kill state unseen, 0.0s ago); pilot_gain: UNKNOWN (GAIN absent, 0.0s ago); sensor_offsets: DEGRADED (NOT MEASURED: downward_cam, forward_cam, baro -- flow fused without omega x r (a turn in place reads as sideways motion); flow height taken at the baro, not the lens (scale error = offset / height); no TF edge for forward-camera geometry. Tape them into mongla_localization/frames.yaml, 0.0s ago); detector: UNKNOWN (no usable observation rate yet, 0.0s ago); leak: UNKNOWN (LEAK_EN absent, 0.0s ago); target_pose: UNKNOWN (no pose published, 0.0s ago)
+[localization_node-2] [INFO] [1796064915.730489010] [mongla_localization]: [LOCAL] imu=0 att=0 flow=0 zupt=0 depth=31 yaw=0 grid=0/0 lane=0/0 model=0 fix=0/0 gaps=0 gated=0 rej=0 brk=0 | yaw=+0.0 deg p=(+0.00,+0.00,+0.50) m
+[start-1] [INFO] [SENS ] imu_rates now stamped on the BOARD clock: ClockMap(ready=True pairs=98 skew=-202ppm resid=0.16ms)
+[start-1] [INFO] [SROT ] BAT main 12.40V | thruster 14.79V | DEPTH -0.50m err -- out -- | WTEMP -- | MAGACC -- | LEAK dry | KILL UNKNOWN (no 2nd-board link)
+[start-1] [INFO] [SROT ] RPM  --
+[start-1] [INFO] [SROT ] SCALED_IMU2 accel frame proven: 'sensor' (25 consecutive samples against the attitude-predicted gravity)
+[localization_node-2] [INFO] [1796064917.537145488] [mongla_localization]: [LOCAL] seeded attitude from the board: yaw -0.0 deg
+[localization_node-2] [INFO] [1796064917.630108395] [mongla_localization]: [LOCAL] aiding restored: position observable
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [localization_node-2]: sending signal 'SIGINT' to process[localization_node-2]
+[INFO] [start-1]: sending signal 'SIGINT' to process[start-1]
+[start-1] [1;31m
+[start-1] ╔══════════════════════════════════════════════════════════════╗
+[start-1] ║              ██  MONGLA EMERGENCY STOP  ██                   ║
+[start-1] ║                                                              ║
+[start-1] ║   Signal received — stopping thrusters and disarming.        ║
+[start-1] ╚══════════════════════════════════════════════════════════════╝[0m
+[start-1]   signal abort           [32m[OK][0m
+[start-1]   brake running move     [32m[OK][0m
+[start-1]   send neutral           [32m[OK][0m
+[start-1] Traceback (most recent call last):
+[start-1]   File "/workspace/scratch/d72739b25af0/worktrees/deep-host-20261201/install/mongla_manager/lib/mongla_manager/start", line 33, in <module>
+[start-1]     sys.exit(load_entry_point('mongla-manager', 'console_scripts', 'start')())
+[start-1]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[start-1]   File "/workspace/scratch/d72739b25af0/worktrees/deep-host-20261201/build/mongla_manager/mongla_manager/auv_manager_node.py", line 383, in main
+[start-1]     _emergency_stop(node)
+[start-1]   File "/workspace/scratch/d72739b25af0/worktrees/deep-host-20261201/build/mongla_manager/mongla_manager/auv_manager_node.py", line 291, in _emergency_stop
+[start-1]     ok, reason = node.fc.disarm(timeout=EMERGENCY_DISARM_S)
+[start-1]                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[start-1]   File "/workspace/scratch/d72739b25af0/worktrees/deep-host-20261201/build/mongla_control/mongla_control/fc/srot_fc.py", line 395, in disarm
+[start-1]     return self._arm_disarm(False, timeout, abort=abort_fn,
+[start-1]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[start-1]   File "/workspace/scratch/d72739b25af0/worktrees/deep-host-20261201/build/mongla_control/mongla_control/fc/srot_fc.py", line 441, in _arm_disarm
+[start-1]     time.sleep(_POLL_S)
+[start-1] KeyboardInterrupt
+[ERROR] [start-1]: process has died [pid 56, exit code -2, cmd '/workspace/scratch/d72739b25af0/worktrees/deep-host-20261201/install/mongla_manager/lib/mongla_manager/start --ros-args --log-level warn --log-level mongla_manager:=info --ros-args -r __node:=mongla_manager --params-file /tmp/launch_params_qbq4mimd'].
+[INFO] [launch.user]: WARNING: the manager exited (-2); restart 1/3 in 2 s
+[INFO] [localization_node-2]: process has finished cleanly [pid 58]
