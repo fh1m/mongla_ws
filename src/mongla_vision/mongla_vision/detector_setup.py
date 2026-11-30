@@ -238,10 +238,6 @@ class DetectorSetupMixin:
                 f"healthy. A supervisor restart also clears a device still "
                 f"held by a previous process.")
             os._exit(2)
-        # Apply any allowlist change that arrived during load via a param callback.
-        pending = self._pending_allowlist
-        if pending is not allowlist:
-            det.update_allowlist(pending)
         self._apply_assoc_conf(det)
         with self._swap_lock:
             stopping = getattr(self, '_stopping', None)
@@ -249,6 +245,12 @@ class DetectorSetupMixin:
                 if hasattr(det, 'close'):
                     det.close()
                 return
+            # The filter and the model become live at the same boundary as
+            # classes callbacks. Reading this before the lock could overwrite
+            # an accepted late filter with the constructor's older one.
+            pending = self._pending_allowlist
+            if pending is not allowlist:
+                det.update_allowlist(pending)
             self._det = det
             self._model_epoch += 1
             if getattr(self, '_pending_model_conf', ''):

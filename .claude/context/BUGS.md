@@ -1584,3 +1584,18 @@ sequence once, and a later valid sequence can resume. Four actual-source
 regressions failed before the change, covering UNKNOWN, COPY, an unsupported
 clock value, and a good/bad/good sequence. This fixes software admission only;
 the trigger/exposure and camera-to-IMU measurements in #34 and #515 remain owed.
+
+### Async model load lost a late class filter `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+The single-model loader read its pending allowlist before final model setup
+and before taking the swap lock. A `classes` callback during that setup could
+successfully announce the new filter while no model was installed; the loader
+then installed its older filter and announced a newer ready generation. The
+configuration acknowledgement and the actual model disagreed.
+
+Pending-filter lookup and application now share the model-install lock with
+class callbacks. The real load and parameter-change methods are exercised at
+both construction and final-setup boundaries: the final-setup case failed
+before the change and both pass after. This correction concerns the class
+filter handoff, not the separate scalar `conf`/`max_det` settings handoff or
+effective model/calibration provenance tracked in #504.
