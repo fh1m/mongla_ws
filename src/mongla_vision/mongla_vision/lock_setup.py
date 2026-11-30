@@ -163,6 +163,9 @@ class LockSetupMixin:
             from mongla_vision.anchor.xfeat_onnx import XFeatONNX
             import glob
             p = str(self.get_parameter('anchor_model').value).strip()
+            # Also needed if an explicitly selected HEF cannot load.
+            roots = [d for d in (os.environ.get('MONGLA_HEF_DIR', '').strip(),
+                                 '~/hailo_models') if d]
             if not p:
                 # MONGLA_HEF_DIR FIRST, then the historical default. The
                 # detector already resolves its models that way
@@ -171,8 +174,6 @@ class LockSetupMixin:
                 # MONGLA_HEF_DIR somewhere else and the detector follows while
                 # the anchor silently does not, losing the rung with one WARN
                 # and no error.
-                roots = [d for d in (os.environ.get('MONGLA_HEF_DIR', '').strip(),
-                                     '~/hailo_models') if d]
                 # Which artifact is tried first follows `anchor_xfeat_hef`: the
                 # HEF when the lock shares the detector's process (vision_pi
                 # sets it true), the ONNX otherwise, so a standalone lock_node
@@ -227,7 +228,9 @@ class LockSetupMixin:
                         f'trying an xfeat_*.onnx beside it on the CPU, about 33 ms a frame against '
                         f'11.4 ms on the chip (measured-bars 92).')
                     alt = []
-                    for r in roots:
+                    # Try the selected artifact's directory first, including
+                    # explicit paths outside the model-discovery roots.
+                    for r in [os.path.dirname(p), *roots]:
                         alt = sorted(glob.glob(os.path.join(
                             os.path.expanduser(r), 'xfeat_*.onnx')))
                         if alt:
