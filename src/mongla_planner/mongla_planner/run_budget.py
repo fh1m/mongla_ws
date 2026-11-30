@@ -26,6 +26,7 @@ Pure Python. No ROS.
 """
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import dataclass
 from typing import Callable, List, Optional
@@ -42,6 +43,14 @@ class Task:
     # precise version -- their Selector[precise, blind_fire] as a number.
     fallback_s: float = 0.0
     fallback_points: int = 0
+
+    def __post_init__(self):
+        # A negative cost made `plan` hand its time to the tasks after it (#415).
+        for field in ('worst_case_s', 'fallback_s'):
+            v = float(getattr(self, field))
+            if not (math.isfinite(v) and v >= 0.0):
+                raise ValueError(f'task {self.name!r}: {field}={v!r} must be a '
+                                 f'non-negative number of seconds')
 
 
 @dataclass(frozen=True)
