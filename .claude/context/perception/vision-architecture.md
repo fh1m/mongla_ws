@@ -96,6 +96,12 @@ historical clock requires an explicit replay mapping; elapsed age alone cannot
 distinguish a replay from a delayed live frame. This is separate from
 `VideoFileCamera`, which deliberately timestamps replay handover.
 
+The V4L2 source admits pixels only when that buffer declares a monotonic clock
+and is not driver-marked corrupt. Its separate health/reopen policy cannot
+substitute for frame admission: a source is still polled during the reopen
+grace interval. SOE/EOF remains driver evidence, and neither label verifies the
+physical exposure timing.
+
 ## Topic contract
 
 ```
