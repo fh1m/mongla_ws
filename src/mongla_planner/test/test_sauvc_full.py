@@ -8,7 +8,8 @@ from types import SimpleNamespace
 import pytest
 
 import mission_ast as MA
-from mongla_planner.client import TaskAbandoned
+from mongla_interfaces.action import Move
+from mongla_planner.client import MoveFailed, TaskAbandoned
 from mongla_planner.missions import sauvc_full
 
 
@@ -80,13 +81,97 @@ def test_a_blind_or_failed_gate_is_recorded_unconfirmed():
     d = _run(vision_ok=False)
     msg, ok = d.notes['navigation'][-1]
     assert not ok and msg.startswith('unconfirmed')
-    assert _run().notes['navigation'][-1] == ('confirmed', True)
+    msg, ok = _run().notes['navigation'][-1]
+    assert ok and msg.startswith('estimated crossing')
+    assert 'not independently verified' in msg
 
 
-def test_an_abandoned_navigation_still_attempts_target_acquisition():
-    d = _run(abandon={'navigation'})
-    assert 'task:target_acquisition' in d.sent
-    assert d.sent[-1] == 'disarm'
+def _no_later_tasks(d):
+    assert 'task:target_acquisition' not in d.sent
+    assert 'task:flares' not in d.sent
+    assert 'fire' not in d.sent
+
+
+@pytest.mark.parametrize('kw', [{'vision_ok': False}, {'abandon': {'navigation'}}])
+def test_unconfirmed_navigation_blocks_acquisition_and_enabled_flares(monkeypatch, kw):
+    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+    d = _run(**kw)
+    _no_later_tasks(d)
+    assert d.sent[-2:] == ['surface', 'disarm']
+    assert d.notes['navigation'][-1][1] is False
+
+
+def test_a_reported_vision_pass_admits_acquisition_once():
+    d = _run()
+    assert d.sent.count('task:target_acquisition') == 1
+    assert d.sent.index('task:navigation') < d.sent.index('task:target_acquisition')
+    assert d.sent[-2:] == ['surface', 'disarm']
+
+
+def test_navigation_deadline_inside_the_task_blocks_later_tasks(monkeypatch):
+    d = _Rec()
+
+    def expired(*_args):
+        raise TaskAbandoned('navigation deadline during transit')
+
+    monkeypatch.setattr(sauvc_full.sauvc_navigation, 'navigate', expired)
+    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+    sauvc_full.run(d)
+    _no_later_tasks(d)
+    assert d.notes['navigation'][-1][1] is False
+    assert d.sent[-2:] == ['surface', 'disarm']
+
+
+def test_task_abandoned_after_a_reported_pass_does_not_authorize_later_tasks(monkeypatch):
+    d = _Rec()
+
+    @contextlib.contextmanager
+    def late_abandon(name, deadline_s=None):
+        d.calls.append(('task:' + name, (), {}))
+        yield
+        if name == 'navigation':
+            raise TaskAbandoned('navigation deadline at task exit')
+
+    d.task = late_abandon
+    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+    sauvc_full.run(d)
+    _no_later_tasks(d)
+    assert d.notes['navigation'][-1][1] is False
+    assert d.sent[-2:] == ['surface', 'disarm']
+
+
+@pytest.mark.parametrize('failure', [
+    MoveFailed('navigation cancelled', code=Move.Result.ABORTED),
+    KeyboardInterrupt(),
+    RuntimeError('navigation unavailable'),
+])
+def test_navigation_cancel_or_error_propagates_after_cleanup(monkeypatch, failure):
+    d = _Rec()
+
+    def interrupted(*_args):
+        raise failure
+
+    monkeypatch.setattr(sauvc_full.sauvc_navigation, 'navigate', interrupted)
+    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+    with pytest.raises(type(failure)) as caught:
+        sauvc_full.run(d)
+    assert caught.value is failure
+    _no_later_tasks(d)
+    assert d.sent[-2:] == ['surface', 'disarm']
+
+
+def test_failed_navigation_still_disarms_if_surface_raises():
+    d = _Rec(vision_ok=False)
+
+    def failed_surface():
+        d.calls.append(('surface', (), {}))
+        raise RuntimeError('surface failed')
+
+    d.surface = failed_surface
+    with pytest.raises(RuntimeError, match='surface failed'):
+        sauvc_full.run(d)
+    _no_later_tasks(d)
+    assert d.sent[-2:] == ['surface', 'disarm']
 
 
 def test_flares_follow_the_lora_order_else_bump_all(monkeypatch):
