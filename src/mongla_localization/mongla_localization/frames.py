@@ -66,6 +66,9 @@ def _vec(v, name: str) -> Optional[Vec3]:
         raise ValueError(f'frames.yaml: imu_to.{name} must be null or [x, y, z]'
                          f' in metres, got {v!r}')
     out = tuple(float(c) for c in v)
+    if not all(math.isfinite(c) for c in out):
+        raise ValueError(f'frames.yaml: imu_to.{name} = {out} is not finite; a '
+                         f'measured offset is three numbers in metres, or null')
     # A lever arm longer than the hull is a unit error (mm typed as m), not a
     # vehicle: the hull is 0.702 m long.
     if any(abs(c) > 1.0 for c in out):

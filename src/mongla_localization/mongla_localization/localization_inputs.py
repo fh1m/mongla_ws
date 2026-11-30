@@ -668,7 +668,11 @@ class LocalizationInputsMixin:
                 return None
             refs = f._floor_ref
             if key not in refs:
-                refs[key] = _wrap_period(f.X.yaw_deg() - a, period_deg)
+                ref = _wrap_period(f.X.yaw_deg() - a, period_deg)
+                if not math.isfinite(ref):
+                    refused.append(True)
+                    return None
+                refs[key] = ref
                 referenced.append(True)
                 return True                      # reference, never an update
             snapped = snap_to_grid(f.X.yaw_deg(), a + refs[key],
