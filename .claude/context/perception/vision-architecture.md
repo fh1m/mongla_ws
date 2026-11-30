@@ -112,6 +112,10 @@ and re-published on every live `ros2 param set /mongla_detector_<camera> classes
 consumer — `vision_display`, logging nodes, future HUD overlays — can subscribe to get the
 current class filter without polling `ros2 param get`. This means class changes from CLI, DSL
 (`mongla.set_classes()`), or mission code (`mongla.models(...)`) all propagate automatically.
+When a single model loads asynchronously, its last accepted class filter is
+applied under the same lock that installs and announces the ready model. A
+filter callback racing the final load stage therefore applies either to the
+pending model or to the newly installed one before it reports success.
 
 ### Operators: Batighor, through the helm
 
