@@ -1,0 +1,79 @@
+{
+  "recorded_utc": "2026-11-30T21:44:55.864Z",
+  "pr_url": "https://github.com/fh1m/mongla_ws/pull/542",
+  "head_commit": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+  "checked_out_merge_commit": "4018b1f077d694383b92ea6ffb562559d5030f5d",
+  "source_record": "pr542-initial-ci-source.json",
+  "auxiliary_checks": "pr542-aux-ci-result.json",
+  "run": {
+    "id": 46517683831,
+    "url": "https://github.com/fh1m/mongla_ws/actions/runs/46517683831",
+    "status": "completed",
+    "conclusion": "success",
+    "event": "pull_request",
+    "head_sha": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+    "created_at": "2026-11-30T21:31:46Z",
+    "completed_by_updated_at": "2026-11-30T21:44:13Z"
+  },
+  "jobs": [
+    {
+      "id": 142197616466,
+      "name": "ROS humble",
+      "conclusion": "success",
+      "clean_build_packages": 8,
+      "pytest": {
+        "failed": 0,
+        "passed": 6564,
+        "skipped": 81,
+        "warnings": 1188,
+        "seconds": 558.26
+      },
+      "full_decoded_log": "mission-pr542-ros-humble-142197616466.log",
+      "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46517683831/job/142197616466",
+      "full_decoded_log_sha256": "c59f6f567f14aa13880097a2f0dfaff896bdfc67f38e66c1acc49fbb624dafa1",
+      "full_decoded_log_bytes": 300011
+    },
+    {
+      "id": 142197615817,
+      "name": "ROS jazzy",
+      "conclusion": "success",
+      "clean_build_packages": 8,
+      "pytest": {
+        "failed": 0,
+        "passed": 6564,
+        "skipped": 81,
+        "warnings": 1188,
+        "seconds": 480.53
+      },
+      "full_decoded_log": "mission-pr542-ros-jazzy-142197615817.log",
+      "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46517683831/job/142197615817",
+      "full_decoded_log_sha256": "590ca7dd8bf74310cc7dca239b7607d57ef9f53be916e8456d9f101d96a3210c",
+      "full_decoded_log_bytes": 331185
+    }
+  ],
+  "limits": [
+    "ROS clean builds and automated tests do not establish physical navigation, installed hardware identity, or gate-crossing performance.",
+    "Results bind this exact mission PR head and merge; they do not qualify a different combined branch."
+  ],
+  "actions": {
+    "workflow_rerun": false,
+    "additional_local_tests": false,
+    "source_change": false,
+    "package_edit": false
+  },
+  "excerpt": {
+    "path": "pr542-ros-ci-extract.log",
+    "sha256": "3620c06f03b2b700780805aee5b046ca4ac563f352e1bf73448c74aa8140bc02",
+    "bytes": 1846
+  },
+  "receipt_hashes": {
+    "pr542-initial-ci-source.json": {
+      "sha256": "8b8f9270c921ab7d8419025a66f8bae3ae584c6631e0a3fae4035c7f0394584e",
+      "bytes": 548
+    },
+    "pr542-aux-ci-result.json": {
+      "sha256": "28250f814aa1ed12414092ac5099fa5f600a002a5962a1197dbb14ec932a4e4b",
+      "bytes": 1850
+    }
+  }
+}

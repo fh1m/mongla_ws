@@ -1,0 +1,21 @@
+# ROS humble / job 142197616466
+2026-11-30T21:32:06.4085771Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +4018b1f077d694383b92ea6ffb562559d5030f5d:refs/remotes/pull/542/merge
+2026-11-30T21:32:07.5172913Z  * [new ref]         4018b1f077d694383b92ea6ffb562559d5030f5d -> pull/542/merge
+2026-11-30T21:32:07.6996606Z HEAD is now at 4018b1f Merge dbc61f00834e5c7dd194dc7eceac61355689df18 into 0748fc892562401793a89ea9bfab78ff73fef33f
+2026-11-30T21:32:07.7098718Z 4018b1f077d694383b92ea6ffb562559d5030f5d
+2026-11-30T21:33:11.5380671Z == clean colcon build
+2026-11-30T21:33:52.1261969Z Summary: 8 packages finished [40.3s]
+2026-11-30T21:34:44.6090577Z == every test
+2026-11-30T21:44:03.0545320Z =========================== short test summary info ============================
+2026-11-30T21:44:03.0595701Z 6564 passed, 81 skipped, 1188 warnings in 558.26s (0:09:18)
+
+# ROS jazzy / job 142197615817
+2026-11-30T21:32:11.8929730Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +4018b1f077d694383b92ea6ffb562559d5030f5d:refs/remotes/pull/542/merge
+2026-11-30T21:32:13.9460041Z  * [new ref]         4018b1f077d694383b92ea6ffb562559d5030f5d -> pull/542/merge
+2026-11-30T21:32:14.0889674Z HEAD is now at 4018b1f Merge dbc61f00834e5c7dd194dc7eceac61355689df18 into 0748fc892562401793a89ea9bfab78ff73fef33f
+2026-11-30T21:32:14.0972481Z 4018b1f077d694383b92ea6ffb562559d5030f5d
+2026-11-30T21:33:10.9811318Z == clean colcon build
+2026-11-30T21:33:47.7784241Z Summary: 8 packages finished [36.5s]
+2026-11-30T21:34:32.3670767Z == every test
+2026-11-30T21:42:33.0567404Z =========================== short test summary info ============================
+2026-11-30T21:42:33.0607933Z 6564 passed, 81 skipped, 1188 warnings in 480.53s (0:08:00)

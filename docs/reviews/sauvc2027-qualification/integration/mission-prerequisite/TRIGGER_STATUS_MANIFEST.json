@@ -1,0 +1,31 @@
+{
+  "created_utc": "2026-11-30T21:30:51.757346+00:00",
+  "base": "1146093a051b25b0b519321319279c6ceef6ec44",
+  "candidate": "7ec356df442cc428e7650d643d06605c04473768",
+  "change": "Deferred-trigger status prose only; no production wiring or behavior change",
+  "scope_snapshot_superseded": "FINAL_SCOPE_REVIEW.md deferred-trigger registry finding only",
+  "prior_mission_bundle_unchanged": true,
+  "check": {
+    "passed": 4,
+    "deselected": 7,
+    "failed": 0
+  },
+  "hardware_qualified": false,
+  "files": [
+    {
+      "path": "TRIGGER_STATUS_REVIEW.md",
+      "bytes": 2012,
+      "sha256": "0cffdeda645ea27fa88c76c0625fcc915119bff4e2f4854df08f2bfcb108c95b"
+    },
+    {
+      "path": "trigger-registry.patch",
+      "bytes": 2444,
+      "sha256": "b1cd6a044f71ac37629b285022780161e86c90639535c421a4b65779754dcb07"
+    },
+    {
+      "path": "trigger-registry-check.txt",
+      "bytes": 335,
+      "sha256": "6e496a96b29f02b34043fbad2db4f581f6a3424d36f312021276bd11de115f1f"
+    }
+  ]
+}

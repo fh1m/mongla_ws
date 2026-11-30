@@ -1,0 +1,37 @@
+# ROS humble / job 142196918674
+2026-11-30T21:31:03.6505121Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +af510bf519d5096d633b0d8e013a266e20d51222:refs/remotes/pull/541/merge
+2026-11-30T21:31:05.2803440Z  * [new ref]         af510bf519d5096d633b0d8e013a266e20d51222 -> pull/541/merge
+2026-11-30T21:31:05.4302020Z HEAD is now at af510bf Merge 5703eb33374679fc6a3c701baa53d4d2bca8766e into 5a4d5533c5e6e3d03e8183e14c8019f3c4820888
+2026-11-30T21:31:05.4362494Z af510bf519d5096d633b0d8e013a266e20d51222
+2026-11-30T21:32:04.5809225Z Summary: 8 packages finished [22.9s]
+2026-11-30T21:41:12.6112075Z =================================== FAILURES ===================================
+2026-11-30T21:41:12.6115424Z E       AssertionError: emoji found -- use a word instead:
+2026-11-30T21:41:12.6116095Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/npm-ci.txt:14: ✔ Rebuild Complete
+2026-11-30T21:41:12.6116864Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:7: [32m✓[39m 6 modules transformed.
+2026-11-30T21:41:12.6117731Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:10: [32m✓ built in 97ms[39m
+2026-11-30T21:41:12.6118471Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:13: [32m✓[39m 2 modules transformed.
+2026-11-30T21:41:12.6120779Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:16: [32m✓ built in 11ms[39m
+2026-11-30T21:41:12.6121585Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:19: [32m✓[39m 971 modules transformed.
+2026-11-30T21:41:12.6122376Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:23: [32m✓ built in 1.96s[39m
+2026-11-30T21:41:12.6124928Z test/test_no_emoji.py:35: AssertionError
+2026-11-30T21:41:12.6158377Z 1 failed, 5859 passed, 73 skipped, 1188 warnings in 488.12s (0:08:08)
+2026-11-30T21:41:14.1320877Z ##[error]Process completed with exit code 1.
+
+# ROS jazzy / job 142196919079
+2026-11-30T21:31:03.9731141Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +af510bf519d5096d633b0d8e013a266e20d51222:refs/remotes/pull/541/merge
+2026-11-30T21:31:06.1387284Z  * [new ref]         af510bf519d5096d633b0d8e013a266e20d51222 -> pull/541/merge
+2026-11-30T21:31:06.2884714Z HEAD is now at af510bf Merge 5703eb33374679fc6a3c701baa53d4d2bca8766e into 5a4d5533c5e6e3d03e8183e14c8019f3c4820888
+2026-11-30T21:31:06.2945732Z af510bf519d5096d633b0d8e013a266e20d51222
+2026-11-30T21:32:28.0552185Z Summary: 8 packages finished [26.7s]
+2026-11-30T21:41:05.4873560Z =================================== FAILURES ===================================
+2026-11-30T21:41:05.4877929Z E       AssertionError: emoji found -- use a word instead:
+2026-11-30T21:41:05.4879117Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/npm-ci.txt:14: ✔ Rebuild Complete
+2026-11-30T21:41:05.4880084Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:7: [32m✓[39m 6 modules transformed.
+2026-11-30T21:41:05.4880984Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:10: [32m✓ built in 97ms[39m
+2026-11-30T21:41:05.4881879Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:13: [32m✓[39m 2 modules transformed.
+2026-11-30T21:41:05.4882806Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:16: [32m✓ built in 11ms[39m
+2026-11-30T21:41:05.4883666Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:19: [32m✓[39m 971 modules transformed.
+2026-11-30T21:41:05.4884616Z E         docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt:23: [32m✓ built in 1.96s[39m
+2026-11-30T21:41:05.4887338Z test/test_no_emoji.py:35: AssertionError
+2026-11-30T21:41:05.4927601Z 1 failed, 5859 passed, 73 skipped, 1188 warnings in 477.44s (0:07:57)
+2026-11-30T21:41:06.9615542Z ##[error]Process completed with exit code 1.

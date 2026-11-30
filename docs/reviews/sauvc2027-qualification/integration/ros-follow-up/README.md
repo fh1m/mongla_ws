@@ -1,5 +1,10 @@
 # Full ROS follow-up receipts
 
+Historical progression: the later native host run now passed on both
+distributions. See [final host receipts](../host-final/README.md). The failed
+results and pending-at-the-time correction record below keep their original
+source and cutoff.
+
 These results supersede the pending states in the previous evidence append.
 They preserve the distinction between the compiler/tooling branch and the native
 host implementation. [RUN_CONTEXT.json](RUN_CONTEXT.json) gives exact heads,

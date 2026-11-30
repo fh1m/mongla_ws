@@ -122,5 +122,11 @@
       "capture-right-consumer-after.txt"
     ],
     "full_ros_retry": "pending"
+  },
+  "later_final_host_outcome": {
+    "record": "../host-final/RUN_CONTEXT.json",
+    "run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46516043308",
+    "head": "0748fc892562401793a89ea9bfab78ff73fef33f",
+    "conclusion": "success both distributions; original pending/failure fields above retain their historical scope"
   }
 }

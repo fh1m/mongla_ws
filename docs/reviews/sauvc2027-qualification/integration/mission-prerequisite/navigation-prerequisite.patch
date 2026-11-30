@@ -1,0 +1,200 @@
+diff --git a/src/mongla_planner/mongla_planner/missions/sauvc_full.py b/src/mongla_planner/mongla_planner/missions/sauvc_full.py
+index 204fc7fb..766b1fd4 100644
+--- a/src/mongla_planner/mongla_planner/missions/sauvc_full.py
++++ b/src/mongla_planner/mongla_planner/missions/sauvc_full.py
+@@ -12,9 +12,10 @@ must not happen at depth.
+     "The first task, Navigation, is mandatory and must be completed before
+      attempting any other task."  -- https://sauvc.org/rulebook/
+ 
+-A blind gate transit cannot confirm the pass. The run proceeds anyway (zero is
+-worse) and the scoreboard says `unconfirmed`, so a later score is not read as
+-built on a confirmed gate.
++A blind or failed gate transit cannot authorize later tasks. Unconfirmed or
++abandoned navigation ends the run through its surface/disarm cleanup. A positive
++vision report is an estimated crossing, not independently measured hull passage;
++the scoreboard preserves that limit rather than calling it confirmed.
+ 
+ Task 3 (Target Reacquisition, 60) is skipped by name: it needs a gripper this
+ vehicle does not carry. Task 4 is OFF (`SAUVC_FLARES_ENABLED`) until the flare
+@@ -69,7 +70,10 @@ def run(mongla, log=None):
+         mongla.arm()
+         mongla.set_depth(SAUVC_SEARCH_DEPTH_M, timeout=30)
+ 
+-        _navigation(mongla, log)
++        if not _navigation(mongla, log):
++            mongla.note('remaining_tasks',
++                        'skipped: navigation prerequisite unconfirmed', success=False)
++            return
+         mongla.note('target_reacquisition', 'skipped: no gripper fitted', success=False)
+         _target_acquisition(mongla, log)
+         if SAUVC_FLARES_ENABLED:
+@@ -87,15 +91,19 @@ def run(mongla, log=None):
+ 
+ 
+ def _navigation(mongla, log):
+-    confirmed = False
++    passed = False
+     try:
+         with mongla.task('navigation', deadline_s=SAUVC_NAV_BUDGET_S):
+-            confirmed = sauvc_navigation.navigate(mongla, log)
++            passed = bool(sauvc_navigation.navigate(mongla, log))
+     except TaskAbandoned:
+-        pass
+-    mongla.note('navigation', 'confirmed' if confirmed else
++        # A task may abandon while exiting after navigate returned. Its earlier
++        # result must not survive the failed task boundary.
++        passed = False
++    mongla.note('navigation',
++                'estimated crossing: vision report, not independently verified' if passed else
+                 'unconfirmed: no vision pass (blind transit or abandoned)',
+-                success=bool(confirmed))
++                success=passed)
++    return passed
+ 
+ 
+ def _target_acquisition(mongla, log):
+diff --git a/src/mongla_planner/mongla_planner/missions/sauvc_navigation.py b/src/mongla_planner/mongla_planner/missions/sauvc_navigation.py
+index 3e01080e..3d52c7eb 100644
+--- a/src/mongla_planner/mongla_planner/missions/sauvc_navigation.py
++++ b/src/mongla_planner/mongla_planner/missions/sauvc_navigation.py
+@@ -20,9 +20,8 @@ Run it:
+     ros2 launch mongla_manager bringup.launch.py vision:=true
+     ros2 run mongla_planner mission sauvc_navigation
+ 
+-`run()` is self-contained (arm, dive, navigate, surface, disarm) because
+-Navigation is currently the whole run. A future SAUVC combinator should call
+-`navigate()` instead and own arming itself.
++`run()` is self-contained (arm, dive, navigate, surface, disarm). The full SAUVC
++combinator calls `navigate()` instead and owns arming and cleanup itself.
+ 
+ Not flown. Verified only that it imports, that its class names match the
+ shipped sauvc_sim model, that its depths respect the sloping floor and that its
+@@ -96,8 +95,9 @@ def run(mongla, log=None):
+ def navigate(mongla, log=None):
+     """The task itself. Assumes armed and at search depth.
+ 
+-    Returns True only when the vision transit reported the pass; a blind
+-    transit or no attempt returns False (the run may still proceed on it).
++    Returns True only when the vision transit reported an estimated pass;
++    this is not independently measured whole-hull crossing evidence. A blind
++    transit or no attempt returns False, which blocks later tasks in the full run.
+     """
+     mongla.resume_detector('forward')
+     mongla.set_model(_MODEL, node=_FWD)
+diff --git a/src/mongla_planner/test/test_sauvc_full.py b/src/mongla_planner/test/test_sauvc_full.py
+index 6d91c7d4..7cf6c355 100644
+--- a/src/mongla_planner/test/test_sauvc_full.py
++++ b/src/mongla_planner/test/test_sauvc_full.py
+@@ -8,7 +8,8 @@ from types import SimpleNamespace
+ import pytest
+ 
+ import mission_ast as MA
+-from mongla_planner.client import TaskAbandoned
++from mongla_interfaces.action import Move
++from mongla_planner.client import MoveFailed, TaskAbandoned
+ from mongla_planner.missions import sauvc_full
+ 
+ 
+@@ -80,13 +81,97 @@ def test_a_blind_or_failed_gate_is_recorded_unconfirmed():
+     d = _run(vision_ok=False)
+     msg, ok = d.notes['navigation'][-1]
+     assert not ok and msg.startswith('unconfirmed')
+-    assert _run().notes['navigation'][-1] == ('confirmed', True)
++    msg, ok = _run().notes['navigation'][-1]
++    assert ok and msg.startswith('estimated crossing')
++    assert 'not independently verified' in msg
+ 
+ 
+-def test_an_abandoned_navigation_still_attempts_target_acquisition():
+-    d = _run(abandon={'navigation'})
+-    assert 'task:target_acquisition' in d.sent
+-    assert d.sent[-1] == 'disarm'
++def _no_later_tasks(d):
++    assert 'task:target_acquisition' not in d.sent
++    assert 'task:flares' not in d.sent
++    assert 'fire' not in d.sent
++
++
++@pytest.mark.parametrize('kw', [{'vision_ok': False}, {'abandon': {'navigation'}}])
++def test_unconfirmed_navigation_blocks_acquisition_and_enabled_flares(monkeypatch, kw):
++    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
++    d = _run(**kw)
++    _no_later_tasks(d)
++    assert d.sent[-2:] == ['surface', 'disarm']
++    assert d.notes['navigation'][-1][1] is False
++
++
++def test_a_reported_vision_pass_admits_acquisition_once():
++    d = _run()
++    assert d.sent.count('task:target_acquisition') == 1
++    assert d.sent.index('task:navigation') < d.sent.index('task:target_acquisition')
++    assert d.sent[-2:] == ['surface', 'disarm']
++
++
++def test_navigation_deadline_inside_the_task_blocks_later_tasks(monkeypatch):
++    d = _Rec()
++
++    def expired(*_args):
++        raise TaskAbandoned('navigation deadline during transit')
++
++    monkeypatch.setattr(sauvc_full.sauvc_navigation, 'navigate', expired)
++    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
++    sauvc_full.run(d)
++    _no_later_tasks(d)
++    assert d.notes['navigation'][-1][1] is False
++    assert d.sent[-2:] == ['surface', 'disarm']
++
++
++def test_task_abandoned_after_a_reported_pass_does_not_authorize_later_tasks(monkeypatch):
++    d = _Rec()
++
++    @contextlib.contextmanager
++    def late_abandon(name, deadline_s=None):
++        d.calls.append(('task:' + name, (), {}))
++        yield
++        if name == 'navigation':
++            raise TaskAbandoned('navigation deadline at task exit')
++
++    d.task = late_abandon
++    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
++    sauvc_full.run(d)
++    _no_later_tasks(d)
++    assert d.notes['navigation'][-1][1] is False
++    assert d.sent[-2:] == ['surface', 'disarm']
++
++
++@pytest.mark.parametrize('failure', [
++    MoveFailed('navigation cancelled', code=Move.Result.ABORTED),
++    KeyboardInterrupt(),
++    RuntimeError('navigation unavailable'),
++])
++def test_navigation_cancel_or_error_propagates_after_cleanup(monkeypatch, failure):
++    d = _Rec()
++
++    def interrupted(*_args):
++        raise failure
++
++    monkeypatch.setattr(sauvc_full.sauvc_navigation, 'navigate', interrupted)
++    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
++    with pytest.raises(type(failure)) as caught:
++        sauvc_full.run(d)
++    assert caught.value is failure
++    _no_later_tasks(d)
++    assert d.sent[-2:] == ['surface', 'disarm']
++
++
++def test_failed_navigation_still_disarms_if_surface_raises():
++    d = _Rec(vision_ok=False)
++
++    def failed_surface():
++        d.calls.append(('surface', (), {}))
++        raise RuntimeError('surface failed')
++
++    d.surface = failed_surface
++    with pytest.raises(RuntimeError, match='surface failed'):
++        sauvc_full.run(d)
++    _no_later_tasks(d)
++    assert d.sent[-2:] == ['surface', 'disarm']
+ 
+ 
+ def test_flares_follow_the_lora_order_else_bump_all(monkeypatch):

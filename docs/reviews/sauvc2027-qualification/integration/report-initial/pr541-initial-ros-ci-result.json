@@ -1,0 +1,74 @@
+{
+  "recorded_utc": "2026-11-30T21:43:17.704Z",
+  "pr_url": "https://github.com/fh1m/mongla_ws/pull/541",
+  "scope": "Initial report head; retain failure evidence after any correction",
+  "head_commit": "5703eb33374679fc6a3c701baa53d4d2bca8766e",
+  "checked_out_merge_commit": "af510bf519d5096d633b0d8e013a266e20d51222",
+  "source_record": "pr541-initial-ci-source.json",
+  "run": {
+    "id": 46517488144,
+    "url": "https://github.com/fh1m/mongla_ws/actions/runs/46517488144",
+    "status": "completed",
+    "conclusion": "failure",
+    "event": "pull_request",
+    "head_sha": "5703eb33374679fc6a3c701baa53d4d2bca8766e",
+    "created_at": "2026-11-30T21:30:40Z",
+    "completed_by_updated_at": "2026-11-30T21:41:17Z"
+  },
+  "jobs": [
+    {
+      "id": 142196918674,
+      "name": "ROS humble",
+      "conclusion": "failure",
+      "clean_build_packages": 8,
+      "pytest": {
+        "failed": 1,
+        "passed": 5859,
+        "skipped": 73,
+        "warnings": 1188,
+        "seconds": 488.12
+      },
+      "full_decoded_log": "report-pr541-ros-humble-142196918674.log",
+      "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46517488144/job/142196918674",
+      "full_decoded_log_sha256": "a658054f3dd7af2b73ade838cae8a22af63bbb4cf33c1cf2bd4d0fab7cdc0425",
+      "full_decoded_log_bytes": 288961
+    },
+    {
+      "id": 142196919079,
+      "name": "ROS jazzy",
+      "conclusion": "failure",
+      "clean_build_packages": 8,
+      "pytest": {
+        "failed": 1,
+        "passed": 5859,
+        "skipped": 73,
+        "warnings": 1188,
+        "seconds": 477.44
+      },
+      "full_decoded_log": "report-pr541-ros-jazzy-142196919079.log",
+      "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46517488144/job/142196919079",
+      "full_decoded_log_sha256": "f39dc4f689e4c82a8b5a1120db7664bb01736f8ab2a3d45497f090f19d8cf677",
+      "full_decoded_log_bytes": 319494
+    }
+  ],
+  "failure": {
+    "test": "test/test_no_emoji.py::test_no_tracked_file_holds_an_emoji",
+    "reason": "Generated checkmark characters in two packaged raw Bondor desktop output files with .txt extension",
+    "paths": [
+      "docs/reviews/sauvc2027-qualification/integration/bondor-desktop/npm-ci.txt",
+      "docs/reviews/sauvc2027-qualification/integration/bondor-desktop/production-build.txt"
+    ],
+    "classification": "Evidence packaging policy failure; clean builds succeeded and no runtime test failure was reported",
+    "reported_to_root_and_package_owner": true
+  },
+  "actions": {
+    "workflow_rerun": false,
+    "source_change": false,
+    "package_edit": false
+  },
+  "excerpt": {
+    "path": "pr541-initial-ros-ci-extract.log",
+    "sha256": "869c8ed1269239d83af1afb3e3bca89fe128c03f6736bd19bcb47b34d390eff5",
+    "bytes": 4350
+  }
+}

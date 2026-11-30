@@ -1,11 +1,16 @@
 {
-  "copied_records": 182,
-  "byte_identical_records": 182,
+  "copied_records": 206,
+  "byte_identical_records": 206,
   "hash_mismatches": [],
   "missing_relative_markdown_targets": [],
-  "relative_markdown_targets_checked": 176,
-  "desktop_artifact_hash_entries_rechecked": 29,
+  "relative_markdown_targets_checked": 237,
+  "full_intended_package_files_staged_before_tests": 247,
+  "staged_copied_git_blobs_verified": 206,
+  "desktop_artifact_hash_entries_rechecked_through_explicit_filename_map": 29,
+  "renamed_generated_stdout_records": 2,
+  "raw_desktop_result_and_hash_index_unchanged": true,
   "final_firmware_verified_build_records_retained": 7,
   "native_esc_published_files_byte_verified": 2,
+  "native_esc_all_target_artifact_verification_record": "firmware/supplemental/esc-provenance-native-artifact-verification.json",
   "hardware_qualified": false
 }

@@ -7,13 +7,19 @@ not a claim that the assembled vehicle is qualified.
 **Latest verified outcomes:** the actual Bondor desktop launch and the final
 seven-entry firmware matrix passed at the exact sources recorded in
 [FINAL_RESULTS.md](FINAL_RESULTS.md). The compiler/tooling PR also passed full
-Humble and Jazzy. The native host's first and second full ROS failures are
-retained; the further correction is published and a fresh recheck is queued.
+Humble and Jazzy. The native host's final correction also passed both
+distributions with 6,556 tests and 81 skips each; its first and second failed
+runs remain preserved.
 [Publication and organization access](PUBLICATION_AND_ACCESS.md) now record the
 working signed-in route, canonical issue updates and native ESC draft PR.
 
 ## Review and implementation references
 
+- This follow-up is published as draft [PR #541](https://github.com/fh1m/mongla_ws/pull/541).
+  Its initial publication head `5703eb33374679fc6a3c701baa53d4d2bca8766e`
+  matches local report commit `f46977113c675110c3dbd8a2aae5107909f564d5`
+  at tree `19d33ce8a3a50469ec3c69c6753336d08bb2d783`. Later append results
+  retain their own evidence cutoffs.
 - This report branch starts exactly at [PR #534](https://github.com/fh1m/mongla_ws/pull/534),
   commit `5a4d5533c5e6e3d03e8183e14c8019f3c4820888`. The earlier evidence remains
   in [sauvc2027-deep](../sauvc2027-deep/README.md).
@@ -31,6 +37,10 @@ working signed-in route, canonical issue updates and native ESC draft PR.
   `Compasless/srot-control-board@db3004740a2a509f9cf39f7a74219f4a6fff8eae`.
   See the exact [handoff](bondor/HANDOFF.json) and complete
   [transfer patch](bondor/bondor-integration.patch).
+- Navigation prerequisite and trigger-status follow-up:
+  [PR #542](https://github.com/fh1m/mongla_ws/pull/542), separately stacked on
+  PR #536. Its [source, publication and local test records](integration/mission-prerequisite/README.md)
+  distinguish the repaired sequence admission from still-open measured crossing evidence.
 
 PRs are implementation/review references. Their current check status must be
 read at their current heads. Historical logs in this directory are evidence
@@ -48,8 +58,11 @@ only for the sources and environments they identify.
 | Initial non-default RMT compilation | Main and recovered variant jobs report successful `esp32-rmt` builds; [main result](integration/rmt-main/result.json) also records linked-symbol verification and image hashes | Compilation/link evidence only. No firmware was flashed or its pulse timing/stop response measured by these records. |
 | Final target-build matrix | [All seven final builds passed, with downloaded image bytes checked against their recorded hashes](integration/rmt-final/README.md): original main/recovered RMT, both composed candidates on default and RMT backends, and the Bondor bridge | Final main includes the additive cold-start correction. Exact trees, PR head, tested merge and artifacts are preserved. Builds and host-native tests do not measure MCU timing or physical stop response. |
 | Full ROS compiler/tooling gate | [Humble and Jazzy each passed 6,227 tests with 80 skips](integration/ros-follow-up/README.md) at the final PR #535 head | This branch does not contain the separate native host changes in PR #536. |
-| Full ROS native host gate | [Initial jobs each failed two tests; the second run each failed three tests with 6,552 passing and 81 skipped](integration/ros-follow-up/README.md) | The second failures expose a layout publisher-discovery expression that omits the right-camera role. Further correction is published; fresh full ROS recheck is queued. |
+| Full ROS native host gate | [Final Humble and Jazzy each passed 6,556 tests with 81 skips](integration/host-final/README.md) | Earlier runs with two and three failures per distribution remain preserved. The separate mission follow-up has its own CI. No physical camera/vehicle qualification. |
 | Firmware behavior | [Output permission, calibration snapshots, RMT readiness/error handling and first-zero construction](firmware/FIRMWARE_REVIEW.md) have focused source regressions; nine targeted mutations are detected | Host-modeled RTOS/I/O boundaries and exact SDK-function reproduction. No measured MCU scheduling, electrical waveform, ESC response or thrust result. |
+| Native ESC provenance/build | [Native PR #2 CI passed Ubuntu/Windows unit tests and a new Windows build of all 1,008 targets; every packaged HEX digest was verified](firmware/supplemental/README.md) | Exact head/test-merge and assembler provenance retained. No installed ESC identification, flash, motor operation or physical qualification. |
+| Mission navigation prerequisite | [Separate PR #542 passed full Humble/Jazzy: eight packages, 6,564 passed and 81 skipped each](integration/mission-final/README.md) | Boolean/typed evidence, internal DSL policies and independent whole-hull crossing remain distinct work. |
+| Report packaging | [Initial full report CI failed one source-text assertion per distribution; the two raw stdout destinations are corrected to .log without changing bytes](integration/report-initial/README.md) | Original failure receipts remain. Local guard/integrity results are in PACKAGE_VALIDATION.json; fresh full report CI follows publication. |
 | Installed identity tooling | [Passive collection executed](integration/identity-local-host.json) and honestly reports unavailable/not-supplied vehicle inputs | This record describes an x86 Debian development host. It is not Kutum, a camera identity readback, or a board/ESC inspection. |
 
 ## Firmware compositions and CI identity
@@ -122,6 +135,7 @@ the connector's integration restrictions.
 ## Read and reproduce
 
 - [Perception review and source coverage](perception/PERCEPTION_REVIEW.md),
+  [camera reuse and navigation decisions](perception/CAMERA_NAV_DECISIONS.md),
   [source test instructions](perception/REPRODUCE.md), before/after records,
   reproducers, issue drafts and five separate patches.
 - [Bondor review](bondor/README.md), [source coverage](bondor/SOURCE_COVERAGE.json),
@@ -131,6 +145,10 @@ the connector's integration restrictions.
   [original deliverable manifest](firmware/DELIVERABLE_MANIFEST.json),
   [issue/comment drafts](firmware/issue_drafts.json), and complete selected
   [source, mutation and SDK reproduction records](firmware/evidence/).
+- [Native ESC proposal, new all-target CI and artifact verification](firmware/supplemental/README.md)
+  retain their own source identities separately from the original audit build.
+- [Mission prerequisite proposal and camera/navigation scope review](integration/mission-prerequisite/README.md)
+  include the original mission-test snapshot and a separate trigger-registry prose supplement.
 - Initial compiler records: [main job](integration/rmt-main-job.txt),
   [recovered job](integration/rmt-recovered-job.txt), [compiler output](integration/rmt-main/compiler.txt),
   [resolved packages](integration/rmt-main/resolved-packages.txt), and

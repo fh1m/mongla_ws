@@ -1,0 +1,33 @@
+diff --git a/src/mongla_vision/test/test_no_capability_is_built_and_unreachable.py b/src/mongla_vision/test/test_no_capability_is_built_and_unreachable.py
+index 64977b84..07c89123 100644
+--- a/src/mongla_vision/test/test_no_capability_is_built_and_unreachable.py
++++ b/src/mongla_vision/test/test_no_capability_is_built_and_unreachable.py
+@@ -73,15 +73,19 @@ WIRED = {
+ # debt with a name, not a silent gap.
+ DEFERRED = {
+     'mongla_vision/mongla_vision/trigger_stamps.py': (
+-        'pairs each camera frame with the board trigger pulse that exposed '
+-        'it, so a frame carries the instant it was taken. The consumer is '
+-        '`camera_node._make_header`, the capture stamp every freshness gate '
+-        'reads. It waits on the board: no firmware sends CAMERA_TRIGGER yet '
+-        '(srot-control-board#44, upstream pr-w) and no fitted camera takes a '
+-        'trigger. Wiring it now would stamp frames from a message that never '
+-        'arrives. The pairing itself is settled against synthetic truth '
+-        '(test_trigger_stamps.py), so the day the board sends the message '
+-        'the work left is the decode in SrotFC and one call in camera_node.'),
++        'TriggerPairer is test-only: synthetic cases exercise conditional '
++        'frame/pulse association, and no production caller consumes it. Its '
++        'intended consumer is the camera_node capture/header path, fed through '
++        'the existing SrotFC serial owner. The user declares external-trigger '
++        'capability on the DECXIN AR0234 front cameras and GXVISION S1MO3 '
++        'downward camera; the downward input is intentionally unwired. These '
++        'declarations are not installed identity, wiring or exposure readback. '
++        'Operational integration still needs firmware trigger/events, boot-scoped '
++        'clock mapping with uncertainty, measured trigger-to-exposure behavior, '
++        'frame/exposure lineage and bounded pairing that rejects loss/restart '
++        'ambiguity (srot-control-board#44/#80, Mongla#515). Synthetic tests do '
++        'not qualify that physical chain. Wet stereo geometry and its mission '
++        'consumers require separate qualification under Mongla#516/#523.'),
+     'mongla_vision/mongla_vision/continuity.py': (
+         'NOW EXERCISED by tools/studies/continuity_from_bag.py, which produced the '
+         'measurement it was written for (section 50): 338 real gaps, p50 '

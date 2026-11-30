@@ -14,5 +14,7 @@
   "status": "passed",
   "behavioral_cases": 15,
   "executions": "Same 15 cases repeated under Node 22.23.5 and Electron Node 20.18.3; not 30 independent cases",
-  "hardware_qualified": false
+  "hardware_qualified": false,
+  "retained_generated_stdout_path_map": "ARTIFACT_PATHS.json",
+  "artifact_original_paths_in_raw_records_preserved": true
 }

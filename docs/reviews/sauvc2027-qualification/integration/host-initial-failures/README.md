@@ -2,7 +2,8 @@
 
 Historical first-run evidence: the subsequent full ROS run also failed.
 See [follow-up receipts](../ros-follow-up/README.md) for its three layout-source
-discovery failures per distribution and the current recheck status.
+discovery failures per distribution. The later
+[final host run](../host-final/README.md) passed both distributions.
 
 Both jobs in [run 46510477371](https://github.com/fh1m/mongla_ws/actions/runs/46510477371)
 failed at PR #536 head `cb789c87e6840369af09492ca4b6b6efc034212a` and tested

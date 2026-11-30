@@ -1,6 +1,6 @@
 {
   "schema": "mongla.qualification-evidence.v1",
-  "packaged_utc": "2026-11-30T21:24:24.405902+00:00",
+  "packaged_utc": "2026-11-30T21:48:27.176806+00:00",
   "user_review_date": "2026-12-01",
   "user_timezone": "Asia/Dhaka",
   "report_branch_base": "5a4d5533c5e6e3d03e8183e14c8019f3c4820888",
@@ -939,11 +939,12 @@
       "copy": "byte-for-byte"
     },
     {
-      "path": "integration/bondor-desktop/npm-ci.txt",
+      "path": "integration/bondor-desktop/npm-ci.log",
       "source_workspace_path": "integration-evidence/bondor-desktop/npm-ci.txt",
       "bytes": 1613,
       "sha256": "92b748ef403cb42deb36db661fe817786c8cfb6e2aeb648353f088586a629e81",
-      "copy": "byte-for-byte"
+      "copy": "byte-for-byte",
+      "original_artifact_filename": "npm-ci.txt"
     },
     {
       "path": "integration/bondor-desktop/npm-version.txt",
@@ -967,11 +968,12 @@
       "copy": "byte-for-byte"
     },
     {
-      "path": "integration/bondor-desktop/production-build.txt",
+      "path": "integration/bondor-desktop/production-build.log",
       "source_workspace_path": "integration-evidence/bondor-desktop/production-build.txt",
       "bytes": 895,
       "sha256": "efcfd8eaba1a1a1f3f383711a76577fd7da5350894739949d54dfdf6d0c4edff",
-      "copy": "byte-for-byte"
+      "copy": "byte-for-byte",
+      "original_artifact_filename": "production-build.txt"
     },
     {
       "path": "integration/bondor-desktop/result.json",
@@ -1280,6 +1282,174 @@
       "bytes": 627,
       "sha256": "bd5b585d9a59fd35fe72d2700465652ce11ce064aeb3e137f36992fb47fbd94d",
       "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/supplemental/esc-provenance-native-ci-result.json",
+      "source_workspace_path": "firmware/evidence/esc-provenance-native-ci-result.json",
+      "bytes": 4959,
+      "sha256": "0dfc4ca5380538ed3e73e2b05be2e744b11fa14671fc542deee9aa18c8be4577",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/supplemental/esc-provenance-native-ci-source.json",
+      "source_workspace_path": "firmware/evidence/esc-provenance-native-ci-source.json",
+      "bytes": 430,
+      "sha256": "bd6682f1f28520c497bb96d31e4ce0c15c80c42d6336d7d32ea208519fc7b88e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/supplemental/esc-provenance-native-ci-test-extract.log",
+      "source_workspace_path": "firmware/evidence/esc-provenance-native-ci-test-extract.log",
+      "bytes": 3341,
+      "sha256": "e175734630214a05ff9584bfab19942532af3ab86f8afc3b9e0faa9ef7311557",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/supplemental/esc-provenance-native-ci-build-extract.log",
+      "source_workspace_path": "firmware/evidence/esc-provenance-native-ci-build-extract.log",
+      "bytes": 2869,
+      "sha256": "b627160d14201dbe621692109b8155582fb388b6261676c320955fd2ac4e56c5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/supplemental/esc-provenance-native-artifact-verification.json",
+      "source_workspace_path": "firmware/evidence/esc-provenance-native-artifact-verification.json",
+      "bytes": 2270,
+      "sha256": "6fb6905b8fc2975d27f5684ae58ab080980f6c5520f20c2cfc0dc024d6c9b83c",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/MANIFEST.json",
+      "source_workspace_path": "mission-evidence/MANIFEST.json",
+      "bytes": 1551,
+      "sha256": "a99563aa67e25048229f3be5285f2f544d6df86a34670c2aef4ca5d08bbef45a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/FINAL_SCOPE_REVIEW.md",
+      "source_workspace_path": "mission-evidence/FINAL_SCOPE_REVIEW.md",
+      "bytes": 6334,
+      "sha256": "4cebe77ae389954d6bd3be48097c6263281649ea8851431bea7ff76e7f5dfed4",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/PR_BODY.md",
+      "source_workspace_path": "mission-evidence/PR_BODY.md",
+      "bytes": 2426,
+      "sha256": "20e5bae686e3aab4db002d1b0635fefe7411f928c0bee7cd34e71df3bbee3eca",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/navigation-prerequisite-after.txt",
+      "source_workspace_path": "mission-evidence/navigation-prerequisite-after.txt",
+      "bytes": 244,
+      "sha256": "15d4cf19cb9f103e45a17d72b161c8c91b1835771e32605096a23635a49acb3a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/navigation-prerequisite-before.txt",
+      "source_workspace_path": "mission-evidence/navigation-prerequisite-before.txt",
+      "bytes": 7756,
+      "sha256": "14afbc37c02ed0689c65e501d2f8e33e4b7815c196c667d742ae35d5d20e72ce",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/navigation-prerequisite.patch",
+      "source_workspace_path": "mission-evidence/navigation-prerequisite.patch",
+      "bytes": 8392,
+      "sha256": "520a250a9aeb34c3dcf979bd885ed288172c53488e7ba9f83e700bde4cc0ec94",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/run_mission_source_tests.py",
+      "source_workspace_path": "mission-evidence/run_mission_source_tests.py",
+      "bytes": 2578,
+      "sha256": "cbf18b03fa0f7afc11232c46583b0a493fa330750a5a201aff849b7f199f7de6",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/TRIGGER_STATUS_MANIFEST.json",
+      "source_workspace_path": "mission-evidence/TRIGGER_STATUS_MANIFEST.json",
+      "bytes": 993,
+      "sha256": "43eb335bde39f4c1aa3239f49c0a7582794fb73c7bbb0e414c14babf9ac4d1ce",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/TRIGGER_STATUS_REVIEW.md",
+      "source_workspace_path": "mission-evidence/TRIGGER_STATUS_REVIEW.md",
+      "bytes": 2012,
+      "sha256": "0cffdeda645ea27fa88c76c0625fcc915119bff4e2f4854df08f2bfcb108c95b",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/trigger-registry.patch",
+      "source_workspace_path": "mission-evidence/trigger-registry.patch",
+      "bytes": 2444,
+      "sha256": "b1cd6a044f71ac37629b285022780161e86c90639535c421a4b65779754dcb07",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-prerequisite/trigger-registry-check.txt",
+      "source_workspace_path": "mission-evidence/trigger-registry-check.txt",
+      "bytes": 335,
+      "sha256": "6e496a96b29f02b34043fbad2db4f581f6a3424d36f312021276bd11de115f1f",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/CAMERA_NAV_DECISIONS.md",
+      "source_workspace_path": "mission-evidence/CAMERA_NAV_DECISIONS.md",
+      "bytes": 6824,
+      "sha256": "512eb29c95d84ad990aa2d50cbde92bbb2b36f951bfbcc55f87184cc5389e78f",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/report-initial/pr541-initial-ros-ci-result.json",
+      "source_workspace_path": "integration-evidence/pr541-initial-ros-ci-result.json",
+      "bytes": 2759,
+      "sha256": "f0b6d66f0ca1ca401f4037c5f3228c367b77dece4cd615dbb4f7ca4d6232055a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/report-initial/pr541-initial-ci-source.json",
+      "source_workspace_path": "integration-evidence/pr541-initial-ci-source.json",
+      "bytes": 548,
+      "sha256": "f4c971536699ce000734925d2a5f3f49f060f76c488c5e042164096299ef56db",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/report-initial/pr541-initial-ros-ci-extract.log",
+      "source_workspace_path": "integration-evidence/pr541-initial-ros-ci-extract.log",
+      "bytes": 4350,
+      "sha256": "869c8ed1269239d83af1afb3e3bca89fe128c03f6736bd19bcb47b34d390eff5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-final/pr542-ros-ci-result.json",
+      "source_workspace_path": "integration-evidence/pr542-ros-ci-result.json",
+      "bytes": 2765,
+      "sha256": "da996ef357b27e04cff353c7b86d141c1c8a1ecacc393edeee57a15f9eb2a0a4",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-final/pr542-initial-ci-source.json",
+      "source_workspace_path": "integration-evidence/pr542-initial-ci-source.json",
+      "bytes": 548,
+      "sha256": "8b8f9270c921ab7d8419025a66f8bae3ae584c6631e0a3fae4035c7f0394584e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-final/pr542-ros-ci-extract.log",
+      "source_workspace_path": "integration-evidence/pr542-ros-ci-extract.log",
+      "bytes": 1846,
+      "sha256": "3620c06f03b2b700780805aee5b046ca4ac563f352e1bf73448c74aa8140bc02",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/mission-final/pr542-aux-ci-result.json",
+      "source_workspace_path": "integration-evidence/pr542-aux-ci-result.json",
+      "bytes": 1850,
+      "sha256": "28250f814aa1ed12414092ac5099fa5f600a002a5962a1197dbb14ec932a4e4b",
+      "copy": "byte-for-byte"
     }
   ],
   "exclusions": [
@@ -1292,53 +1462,88 @@
     "integration-evidence/bondor-desktop/artifact.zip: duplicate archive omitted; all extracted desktop text records and three actual UI PNGs retained",
     "integration-evidence/rmt-final: ZIP archives, compiler images and duplicate compiler/symbol text omitted; all seven result/package/verification records and four native-test logs retained with original artifact links",
     "integration-evidence/host-ros-failed-142172123234.txt and host-ros-failed-142172123649.txt: full bulky job logs omitted; exact failure/identity/terminal excerpts, original sizes and hashes, line ranges and job links retained",
-    "integration-evidence/ros-job-142177922428.txt, ros-job-142177923105.txt, ros-job-142182943871.txt and ros-job-142182944261.txt: bulky full ROS logs omitted; exact identity/result/failure excerpts, original hashes and byte sizes, line ranges and job links retained"
+    "integration-evidence/ros-job-142177922428.txt, ros-job-142177923105.txt, ros-job-142182943871.txt and ros-job-142182944261.txt: bulky full ROS logs omitted; exact identity/result/failure excerpts, original hashes and byte sizes, line ranges and job links retained",
+    "Native ESC CI artifact and original assembler ZIP archives: binary downloads omitted; the five compact immutable CI/source/log/artifact-verification receipts preserve exact hashes, target counts and original artifact links",
+    "integration-evidence/ros-job-142191782055.txt: bulky final host Jazzy log omitted; exact checkout/terminal excerpts, full-log hash and size, line ranges and job link retained",
+    "integration-evidence/ros-job-142191782743.txt: bulky final host Humble log omitted; exact checkout/terminal excerpts, full-log hash and size, line ranges and job link retained",
+    "integration-evidence/report-pr541-ros-humble-142196918674.log and report-pr541-ros-jazzy-142196919079.log: complete bulky first-report job logs omitted; compact result, source identity and verbatim .log excerpt retain full-log hashes, byte sizes and exact job links",
+    "integration-evidence/mission-pr542-ros-humble-142197616466.log, mission-pr542-ros-jazzy-142197615817.log, mission-pr542-workflow-142197616566.log and mission-pr542-integrity-142197616734.log: complete job logs omitted; compact source/result/auxiliary/excerpt receipts retain exact full-log hashes, byte sizes and job links"
   ],
   "generated_files": [
     {
       "path": "FINAL_RESULTS.md",
-      "bytes": 13049,
-      "sha256": "1e2dcbefdd0d780817171d19f0a237cec3747f52c0d4be17b08787a26f748d77"
+      "bytes": 19252,
+      "sha256": "10dd0b9c6fe1e03d884c8f8e6361421c8c759f5f773f863b5b2fd053b0e8a59d"
     },
     {
       "path": "PACKAGE_CHECK.json",
-      "bytes": 357,
-      "sha256": "9685ebe6f0a2b648b267ca4c03344b6265b15f4bcc2c4a7f604de317d716c8ed"
+      "bytes": 714,
+      "sha256": "dfa30976fbbd6cc3366f078a2b6c494cf09ce543009f69f3e1d37152210644f7"
     },
     {
       "path": "PACKAGE_VALIDATION.json",
-      "bytes": 8427,
-      "sha256": "746e4faf556ba49c0ad0bf56c4313c2f01f8615a936e5c67c8b62ee6b17cdfa1"
+      "bytes": 14427,
+      "sha256": "b01f1bc79be9b4bedf69863aa6f3501ee01a10cb5ecc7873acfb76e56f135261"
     },
     {
       "path": "PUBLICATION_AND_ACCESS.md",
-      "bytes": 5935,
-      "sha256": "4405d094bfa6653fac33926fa3ff2c6de842507650b0d567850db6b1734a3cdf"
+      "bytes": 6648,
+      "sha256": "51b85622135cd2a2b90b970122e8400f6ae58a58efcd08721b9e7b3ffcb0d539"
     },
     {
       "path": "README.md",
-      "bytes": 13302,
-      "sha256": "b6f55292e77194c8a54642665c9ce461b9991e4815220be05025a80f35721716"
+      "bytes": 15391,
+      "sha256": "0f4fa799e658d60b2abbdb087fc99eac793b54a63769df56b3b4156d48ab662c"
+    },
+    {
+      "path": "firmware/supplemental/README.md",
+      "bytes": 3499,
+      "sha256": "e878e3d67e9f55be099d4c34e82134c84731b3c876aecacf0f1558441d9a6d0b"
+    },
+    {
+      "path": "integration/bondor-desktop/ARTIFACT_PATHS.json",
+      "bytes": 820,
+      "sha256": "1edd8f13840a061e2ce9fa97fbb88d3247c42db7fbd91c6a5c9775a926343c9c"
     },
     {
       "path": "integration/bondor-desktop/README.md",
-      "bytes": 2395,
-      "sha256": "022e2c22439f74fd9af2f8555865796b4db0fca59fc02f3f41a08ec6dce5f951"
+      "bytes": 3108,
+      "sha256": "a308eda6e7c0e737843c4fb705047f16592ee884f8bd9b2bbfe4cd38ee8834b4"
     },
     {
       "path": "integration/bondor-desktop/RUN_CONTEXT.json",
-      "bytes": 1050,
-      "sha256": "aa220408153de307eb03169fb52df789db27087033b1a91174878a0ac5740d5a"
+      "bytes": 1173,
+      "sha256": "ce3d6a8d67354d4479025c9ea36d8ef988e75e144a289e296d8d11833b56944c"
+    },
+    {
+      "path": "integration/host-final/README.md",
+      "bytes": 1900,
+      "sha256": "26d5baa40fffb8d4ccc711f01241baba7add16b8daec3c89531522c3e4cad7dc"
+    },
+    {
+      "path": "integration/host-final/RUN_CONTEXT.json",
+      "bytes": 2729,
+      "sha256": "dbb4a365efcc37ee7d68060845b0838233935585e5ecf13978a4f2e98be930aa"
+    },
+    {
+      "path": "integration/host-final/humble-job-142191782743-excerpt.txt",
+      "bytes": 705,
+      "sha256": "fd2ccc69f468b28a4d37c024f3a9188f40cef6d44f539d58ce5632479994d63d"
+    },
+    {
+      "path": "integration/host-final/jazzy-job-142191782055-excerpt.txt",
+      "bytes": 704,
+      "sha256": "a8497e4145ab383a01866066e46d55d9307e8bb1a57f7a2fbea46d8122bf1030"
     },
     {
       "path": "integration/host-initial-failures/README.md",
-      "bytes": 3259,
-      "sha256": "37a3c0d9af9fd0c02911f34dcaf9a1a32fd72b44c146dbac07838f7d35546f00"
+      "bytes": 3307,
+      "sha256": "47a721a12c4b6b5e9091de32a9d0727e4e3c68448838ad9e869083a48708ccc2"
     },
     {
       "path": "integration/host-initial-failures/RUN_CONTEXT.json",
-      "bytes": 3944,
-      "sha256": "4ebd1a4d2582adfbcd1d0113645e6193b6f77918a30d9b8e4deda8b132c758d4"
+      "bytes": 4278,
+      "sha256": "d3a335e54510c4fef1c2dc75b3bfbc48a00528a36968838f0f2ab0d5ee5f14ce"
     },
     {
       "path": "integration/host-initial-failures/humble-job-142172123649-excerpt.txt",
@@ -1356,14 +1561,34 @@
       "sha256": "ac0b55fba886c396fa292f4a9e882182f3f1985a4b3e3c594ff8f2960144e99d"
     },
     {
+      "path": "integration/mission-final/README.md",
+      "bytes": 2321,
+      "sha256": "78a90b7f65f6b886dbf05333ee206539fb4041e24bdb2f5a9a0632b0380ca018"
+    },
+    {
+      "path": "integration/mission-prerequisite/PUBLICATION.json",
+      "bytes": 2312,
+      "sha256": "c97b6fdce51f50977d2395792d12ef8fd0bac766ef07920eb8fc43d67d75b544"
+    },
+    {
+      "path": "integration/mission-prerequisite/README.md",
+      "bytes": 3267,
+      "sha256": "6d31a6ce182740428b182f491e3e916e710a0c2ec570fe3180ea4896336ea0b9"
+    },
+    {
       "path": "integration/publication/STATUS.json",
-      "bytes": 8649,
-      "sha256": "b44afbb560d9fa7f2cb69d69e50c08c47e0f8f3cb4398c41950d24c3dc076cc7"
+      "bytes": 12245,
+      "sha256": "1667a334c9fab6c581a043a6c6a64fc6bee39a563dccc42414629a48e94cbf83"
     },
     {
       "path": "integration/publication/bondor-6-comment.json",
       "bytes": 2432,
       "sha256": "5db52aa415418b820f16434605a8519f2cba0c83bb4ee8c02deb0738bec0528f"
+    },
+    {
+      "path": "integration/report-initial/README.md",
+      "bytes": 2370,
+      "sha256": "d62ff95031da8d13591a54da0ab5266cabe469d9bfbd518de99667b3208adb23"
     },
     {
       "path": "integration/rmt-expanded/README.md",
@@ -1387,13 +1612,13 @@
     },
     {
       "path": "integration/ros-follow-up/README.md",
-      "bytes": 4280,
-      "sha256": "933ab44470a2cc5c57567ca9c87416941cfb749b5826cf81f324db40ab2dc180"
+      "bytes": 4523,
+      "sha256": "30b48eb3279f0f5475dea5f931a2809d95260c9d60c424d3666ae3ae7f95aaac"
     },
     {
       "path": "integration/ros-follow-up/RUN_CONTEXT.json",
-      "bytes": 7204,
-      "sha256": "92efe2f642f6476bbe12249e92f528af420122ccca38b8aed548243052011979"
+      "bytes": 7538,
+      "sha256": "afbdf597fe777e97f41a12b388b0d17e4ce477a24a068b4367adbe042caea7a3"
     },
     {
       "path": "integration/ros-follow-up/pr535-humble-job-142177922428-excerpt.txt",
@@ -1421,6 +1646,11 @@
       "sha256": "0cfecbb8f34560dbb6c31a1d33db79d4c66d180ce42c0f6ef426106d76e9f53e"
     },
     {
+      "path": "package-completion-guards.log",
+      "bytes": 180,
+      "sha256": "209cf741ea0f9160e0875c204d4809cd8c8524480df08c7a3963f97aeba009ff"
+    },
+    {
       "path": "package-final-guards.txt",
       "bytes": 180,
       "sha256": "e42eb1663eb956fea271b33bbacb33ca81b8d56285d745cb1c271ca24ab8b76a"
@@ -1445,5 +1675,30 @@
     "path": "firmware/DELIVERABLE_MANIFEST.json",
     "listed_records": 31,
     "verified_records": 31
+  },
+  "additional_source_manifests_verified": [
+    {
+      "path": "integration/mission-prerequisite/MANIFEST.json",
+      "listed_records": 6,
+      "verified_records": 6
+    },
+    {
+      "path": "integration/mission-prerequisite/TRIGGER_STATUS_MANIFEST.json",
+      "listed_records": 3,
+      "verified_records": 3
+    }
+  ],
+  "evidence_log_destination_renames": {
+    "reason": "Generated build stdout retained under .log filenames; original CI artifact names stay in raw result/index; bytes unchanged; no repository-policy change",
+    "mapping": [
+      {
+        "original_destination": "integration/bondor-desktop/npm-ci.txt",
+        "retained_destination": "integration/bondor-desktop/npm-ci.log"
+      },
+      {
+        "original_destination": "integration/bondor-desktop/production-build.txt",
+        "retained_destination": "integration/bondor-desktop/production-build.log"
+      }
+    ]
   }
 }

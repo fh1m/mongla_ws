@@ -1,0 +1,95 @@
+{
+  "workflow_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46516043308",
+  "pull_request_url": "https://github.com/fh1m/mongla_ws/pull/536",
+  "pull_request_head": "0748fc892562401793a89ea9bfab78ff73fef33f",
+  "tested_merge_commit": "0a509333cefecd39e9d90f35ef364f7c81305e92",
+  "tested_merge_ref": "refs/pull/536/merge",
+  "status_at_append": "success on both Humble and Jazzy",
+  "jobs": [
+    {
+      "ros_distribution": "jazzy",
+      "job_id": 142191782055,
+      "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46516043308/job/142191782055",
+      "original_workspace_path": "integration-evidence/ros-job-142191782055.txt",
+      "original_bytes": 331112,
+      "original_sha256": "ae674515e45c4c0b9ce42dbfec67684090e6a2523bd9829743ace89311e44874",
+      "excerpt_file": "jazzy-job-142191782055-excerpt.txt",
+      "excerpt_line_ranges_inclusive": [
+        [
+          106,
+          106
+        ],
+        [
+          202,
+          202
+        ],
+        [
+          205,
+          205
+        ],
+        [
+          3019,
+          3019
+        ]
+      ],
+      "result": {
+        "conclusion": "success",
+        "failed": 0,
+        "passed": 6556,
+        "skipped": 81,
+        "warnings": 1188,
+        "elapsed_s": 478.49
+      }
+    },
+    {
+      "ros_distribution": "humble",
+      "job_id": 142191782743,
+      "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46516043308/job/142191782743",
+      "original_workspace_path": "integration-evidence/ros-job-142191782743.txt",
+      "original_bytes": 299889,
+      "original_sha256": "71370a6c51eaff42294bfbf2c84ef6ec920a2f77bfcf4273cc07fbfba3fcbec4",
+      "excerpt_file": "humble-job-142191782743-excerpt.txt",
+      "excerpt_line_ranges_inclusive": [
+        [
+          114,
+          114
+        ],
+        [
+          210,
+          210
+        ],
+        [
+          213,
+          213
+        ],
+        [
+          2717,
+          2717
+        ]
+      ],
+      "result": {
+        "conclusion": "success",
+        "failed": 0,
+        "passed": 6556,
+        "skipped": 81,
+        "warnings": 1188,
+        "elapsed_s": 487.63
+      }
+    }
+  ],
+  "hardware_qualified": false,
+  "conclusion": "success",
+  "other_required_gates": [
+    {
+      "name": "workflow contract",
+      "run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46516043285",
+      "conclusion": "success"
+    },
+    {
+      "name": "integrity",
+      "run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46516043230",
+      "conclusion": "success"
+    }
+  ],
+  "gate_conclusion_source": "Parent fetched actual GitHub workflow/job outcomes; exact checkout and pytest summaries independently preserved from the complete supplied logs"
+}

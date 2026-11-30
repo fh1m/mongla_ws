@@ -1,0 +1,149 @@
+Scope: unchanged mission bodies and real client exception definitions; ROS package imports/generated message constants substituted; no hardware.
+.FFF.FF...F...                                                           [100%]
+=================================== FAILURES ===================================
+_____________ test_a_blind_or_failed_gate_is_recorded_unconfirmed ______________
+
+    def test_a_blind_or_failed_gate_is_recorded_unconfirmed():
+        d = _run(vision_ok=False)
+        msg, ok = d.notes['navigation'][-1]
+        assert not ok and msg.startswith('unconfirmed')
+        msg, ok = _run().notes['navigation'][-1]
+>       assert ok and msg.startswith('estimated crossing')
+E       AssertionError: assert (True and False)
+E        +  where False = <built-in method startswith of str object at 0x7f50ec1d9f70>('estimated crossing')
+E        +    where <built-in method startswith of str object at 0x7f50ec1d9f70> = 'confirmed'.startswith
+
+src/mongla_planner/test/test_sauvc_full.py:85: AssertionError
+____ test_unconfirmed_navigation_blocks_acquisition_and_enabled_flares[kw0] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f50ec2b1c10>
+kw = {'vision_ok': False}
+
+    @pytest.mark.parametrize('kw', [{'vision_ok': False}, {'abandon': {'navigation'}}])
+    def test_unconfirmed_navigation_blocks_acquisition_and_enabled_flares(monkeypatch, kw):
+        monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+        d = _run(**kw)
+>       _no_later_tasks(d)
+
+src/mongla_planner/test/test_sauvc_full.py:99: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+d = <test_sauvc_full._Rec object at 0x7f50ec2b3e30>
+
+    def _no_later_tasks(d):
+>       assert 'task:target_acquisition' not in d.sent
+E       AssertionError: assert 'task:target_acquisition' not in ['mission_reset', 'use_budget', 'countdown', 'arm', 'set_depth', 'task:navigation', ...]
+E        +  where ['mission_reset', 'use_budget', 'countdown', 'arm', 'set_depth', 'task:navigation', ...] = <test_sauvc_full._Rec object at 0x7f50ec2b3e30>.sent
+
+src/mongla_planner/test/test_sauvc_full.py:90: AssertionError
+____ test_unconfirmed_navigation_blocks_acquisition_and_enabled_flares[kw1] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f50ec2b01d0>
+kw = {'abandon': {'navigation'}}
+
+    @pytest.mark.parametrize('kw', [{'vision_ok': False}, {'abandon': {'navigation'}}])
+    def test_unconfirmed_navigation_blocks_acquisition_and_enabled_flares(monkeypatch, kw):
+        monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+        d = _run(**kw)
+>       _no_later_tasks(d)
+
+src/mongla_planner/test/test_sauvc_full.py:99: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+d = <test_sauvc_full._Rec object at 0x7f50ec2b0800>
+
+    def _no_later_tasks(d):
+>       assert 'task:target_acquisition' not in d.sent
+E       AssertionError: assert 'task:target_acquisition' not in ['mission_reset', 'use_budget', 'countdown', 'arm', 'set_depth', 'task:navigation', ...]
+E        +  where ['mission_reset', 'use_budget', 'countdown', 'arm', 'set_depth', 'task:navigation', ...] = <test_sauvc_full._Rec object at 0x7f50ec2b0800>.sent
+
+src/mongla_planner/test/test_sauvc_full.py:90: AssertionError
+_________ test_navigation_deadline_inside_the_task_blocks_later_tasks __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f50ec2b20f0>
+
+    def test_navigation_deadline_inside_the_task_blocks_later_tasks(monkeypatch):
+        d = _Rec()
+    
+        def expired(*_args):
+            raise TaskAbandoned('navigation deadline during transit')
+    
+        monkeypatch.setattr(sauvc_full.sauvc_navigation, 'navigate', expired)
+        monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+        sauvc_full.run(d)
+>       _no_later_tasks(d)
+
+src/mongla_planner/test/test_sauvc_full.py:120: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+d = <test_sauvc_full._Rec object at 0x7f50ec2b2210>
+
+    def _no_later_tasks(d):
+>       assert 'task:target_acquisition' not in d.sent
+E       AssertionError: assert 'task:target_acquisition' not in ['mission_reset', 'use_budget', 'countdown', 'arm', 'set_depth', 'task:navigation', ...]
+E        +  where ['mission_reset', 'use_budget', 'countdown', 'arm', 'set_depth', 'task:navigation', ...] = <test_sauvc_full._Rec object at 0x7f50ec2b2210>.sent
+
+src/mongla_planner/test/test_sauvc_full.py:90: AssertionError
+___ test_task_abandoned_after_a_reported_pass_does_not_authorize_later_tasks ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f50ec2b3950>
+
+    def test_task_abandoned_after_a_reported_pass_does_not_authorize_later_tasks(monkeypatch):
+        d = _Rec()
+    
+        @contextlib.contextmanager
+        def late_abandon(name, deadline_s=None):
+            d.calls.append(('task:' + name, (), {}))
+            yield
+            if name == 'navigation':
+                raise TaskAbandoned('navigation deadline at task exit')
+    
+        d.task = late_abandon
+        monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+        sauvc_full.run(d)
+>       _no_later_tasks(d)
+
+src/mongla_planner/test/test_sauvc_full.py:138: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+d = <test_sauvc_full._Rec object at 0x7f50ec2b39b0>
+
+    def _no_later_tasks(d):
+>       assert 'task:target_acquisition' not in d.sent
+E       AssertionError: assert 'task:target_acquisition' not in ['mission_reset', 'use_budget', 'countdown', 'arm', 'set_depth', 'task:navigation', ...]
+E        +  where ['mission_reset', 'use_budget', 'countdown', 'arm', 'set_depth', 'task:navigation', ...] = <test_sauvc_full._Rec object at 0x7f50ec2b39b0>.sent
+
+src/mongla_planner/test/test_sauvc_full.py:90: AssertionError
+____________ test_failed_navigation_still_disarms_if_surface_raises ____________
+
+    def test_failed_navigation_still_disarms_if_surface_raises():
+        d = _Rec(vision_ok=False)
+    
+        def failed_surface():
+            d.calls.append(('surface', (), {}))
+            raise RuntimeError('surface failed')
+    
+        d.surface = failed_surface
+        with pytest.raises(RuntimeError, match='surface failed'):
+            sauvc_full.run(d)
+>       _no_later_tasks(d)
+
+src/mongla_planner/test/test_sauvc_full.py:173: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+d = <test_sauvc_full._Rec object at 0x7f50ec2f00e0>
+
+    def _no_later_tasks(d):
+>       assert 'task:target_acquisition' not in d.sent
+E       AssertionError: assert 'task:target_acquisition' not in ['mission_reset', 'use_budget', 'countdown', 'arm', 'set_depth', 'task:navigation', ...]
+E        +  where ['mission_reset', 'use_budget', 'countdown', 'arm', 'set_depth', 'task:navigation', ...] = <test_sauvc_full._Rec object at 0x7f50ec2f00e0>.sent
+
+src/mongla_planner/test/test_sauvc_full.py:90: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_planner/test/test_sauvc_full.py::test_a_blind_or_failed_gate_is_recorded_unconfirmed
+FAILED src/mongla_planner/test/test_sauvc_full.py::test_unconfirmed_navigation_blocks_acquisition_and_enabled_flares[kw0]
+FAILED src/mongla_planner/test/test_sauvc_full.py::test_unconfirmed_navigation_blocks_acquisition_and_enabled_flares[kw1]
+FAILED src/mongla_planner/test/test_sauvc_full.py::test_navigation_deadline_inside_the_task_blocks_later_tasks
+FAILED src/mongla_planner/test/test_sauvc_full.py::test_task_abandoned_after_a_reported_pass_does_not_authorize_later_tasks
+FAILED src/mongla_planner/test/test_sauvc_full.py::test_failed_navigation_still_disarms_if_surface_raises
+6 failed, 8 passed in 0.08s

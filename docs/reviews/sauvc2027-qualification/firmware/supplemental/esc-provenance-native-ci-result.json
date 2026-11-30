@@ -1,0 +1,136 @@
+{
+  "recorded_utc": "2026-11-30T21:23:19.086Z",
+  "repository": "Compasless/srot-esc-firmware",
+  "pr_url": "https://github.com/Compasless/srot-esc-firmware/pull/2",
+  "run": {
+    "id": 46515470623,
+    "url": "https://github.com/Compasless/srot-esc-firmware/actions/runs/46515470623",
+    "name": "Verify Compasless firmware",
+    "event": "pull_request",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-11-30T21:19:14Z",
+    "completed_by_updated_at": "2026-11-30T21:21:51Z",
+    "head_commit": "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a"
+  },
+  "jobs": [
+    {
+      "id": 142189763583,
+      "name": "tests (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142189763710,
+      "name": "compile",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 142189763861,
+      "name": "tests (windows-latest)",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "unit_tests": [
+    {
+      "job_id": 142189763583,
+      "platform": "ubuntu-latest",
+      "command": "python -m unittest discover -s tests -v",
+      "test_count": 37,
+      "reported_duration_seconds": 0.325,
+      "conclusion": "success",
+      "checkout_commit": "5867e275dff2b08b3278ba9e80ce7245db8e09e6"
+    },
+    {
+      "job_id": 142189763861,
+      "platform": "windows-latest",
+      "command": "python -m unittest discover -s tests -v",
+      "test_count": 37,
+      "reported_duration_seconds": 0.382,
+      "conclusion": "success",
+      "checkout_commit": "5867e275dff2b08b3278ba9e80ce7245db8e09e6"
+    }
+  ],
+  "build": {
+    "job_id": 142189763710,
+    "platform": "windows-latest",
+    "command": "python tools/build.py --all --output build/release",
+    "selected_target_total": 1008,
+    "target_total_evidence": "Progress lines report x/1008; --all completed successfully and produced its final package.",
+    "all_target_command_completed_successfully": true,
+    "assembler_route": "Repository verified native Windows bootstrap (no --assembler override)",
+    "package_reported": "build/release/Compasless-SROT-ESC-v0.4.0.zip",
+    "checkout_commit": "5867e275dff2b08b3278ba9e80ce7245db8e09e6"
+  },
+  "artifacts": [
+    {
+      "id": 15425112282,
+      "name": "Compasless-SROT-ESC",
+      "bytes": 5771794,
+      "digest": "sha256:3299bbe8cae584caf4ce6d9e186dcaa5cc1dec67326f7c60753fc65ebcce1d4e",
+      "expired": false,
+      "created_at": "2026-11-30T21:21:46Z",
+      "expires_at": "2026-12-30T21:21:44Z",
+      "url": "https://github.com/Compasless/srot-esc-firmware/actions/runs/46515470623/artifacts/15425112282"
+    }
+  ],
+  "artifact_summary": {
+    "api_digest_matches_upload_log": true,
+    "contents_declared_by_workflow": [
+      "build/release/Compasless-SROT-ESC-v*.zip",
+      "build/release/SHA256SUMS",
+      "build/release/build-manifest.json"
+    ],
+    "artifact_contents_downloaded_or_individually_inspected": true,
+    "all_1008_packaged_hex_digests_verified": true,
+    "standalone_and_packaged_manifest_identical": true,
+    "standalone_and_packaged_checksums_identical": true,
+    "assembler_entrypoint_sha_verified_against_pinned_original_distribution": true,
+    "verification_record": "esc-provenance-native-artifact-verification.json"
+  },
+  "warnings": [
+    "Pinned checkout/setup-python/upload-artifact actions target Node.js 20; runner reported forcing Node.js 24. All jobs succeeded."
+  ],
+  "limitations": [
+    "Compilation and host tests do not establish installed ESC identity or physical hardware qualification."
+  ],
+  "actions_taken": {
+    "read_only_monitoring": true,
+    "workflow_rerun_or_dispatch": false,
+    "additional_local_tests": false,
+    "source_changes": false,
+    "qualification_records_modified": false
+  },
+  "checked_out_source": {
+    "checkout_commit": "5867e275dff2b08b3278ba9e80ce7245db8e09e6",
+    "head_commit": "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a",
+    "checkout_tree": "4e95ad3974598b02090ce1ad8631dd8621c9a875",
+    "head_tree": "4e95ad3974598b02090ce1ad8631dd8621c9a875",
+    "checkout_parents": [
+      "35ba14dc82552187a7e480828ea9adf29e3837b0",
+      "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a"
+    ],
+    "checkout_tree_equals_prepared_verified_head": true
+  },
+  "evidence_files": {
+    "esc-provenance-native-ci-source.json": {
+      "sha256": "bd6682f1f28520c497bb96d31e4ce0c15c80c42d6336d7d32ea208519fc7b88e",
+      "bytes": 430
+    },
+    "esc-provenance-native-ci-test-extract.log": {
+      "sha256": "e175734630214a05ff9584bfab19942532af3ab86f8afc3b9e0faa9ef7311557",
+      "bytes": 3341
+    },
+    "esc-provenance-native-ci-build-extract.log": {
+      "sha256": "b627160d14201dbe621692109b8155582fb388b6261676c320955fd2ac4e56c5",
+      "bytes": 2869
+    },
+    "esc-provenance-native-artifact-verification.json": {
+      "sha256": "6fb6905b8fc2975d27f5684ae58ab080980f6c5520f20c2cfc0dc024d6c9b83c",
+      "bytes": 2270
+    }
+  }
+}

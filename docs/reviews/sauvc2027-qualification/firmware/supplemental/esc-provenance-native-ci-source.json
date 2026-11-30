@@ -1,0 +1,11 @@
+{
+  "checkout_commit": "5867e275dff2b08b3278ba9e80ce7245db8e09e6",
+  "head_commit": "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a",
+  "checkout_tree": "4e95ad3974598b02090ce1ad8631dd8621c9a875",
+  "head_tree": "4e95ad3974598b02090ce1ad8631dd8621c9a875",
+  "checkout_parents": [
+    "35ba14dc82552187a7e480828ea9adf29e3837b0",
+    "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a"
+  ],
+  "checkout_tree_equals_prepared_verified_head": true
+}

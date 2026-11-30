@@ -1,0 +1,7 @@
+Command: python3 -m pytest -q src/mongla_vision/test/test_no_capability_is_built_and_unreachable.py -k deferred_capability
+Scope: deferred registry reasons/paths and no production promotion; no hardware execution.
+
+....                                                                     [100%]
+4 passed, 7 deselected in 0.68s
+
+exit=0

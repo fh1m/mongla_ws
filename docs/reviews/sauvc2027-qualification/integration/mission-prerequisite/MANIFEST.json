@@ -1,0 +1,50 @@
+{
+  "created_utc": "2026-11-30T21:28:09.737322+00:00",
+  "base": "af9e563217c7b7f7c9b633724e367cea35ff7195",
+  "candidate": "1146093a051b25b0b519321319279c6ceef6ec44",
+  "branch": "audit/navigation-prerequisite-20261201",
+  "before": {
+    "failed": 6,
+    "passed": 8
+  },
+  "after": {
+    "passed": 25,
+    "failed": 0,
+    "skipped": 0
+  },
+  "local_scope": "Actual mission source and exception definitions; ROS import/generated constant boundaries substituted. No ROS graph or hardware executed.",
+  "full_ros_ci": "pending root run",
+  "hardware_qualified": false,
+  "files": [
+    {
+      "path": "FINAL_SCOPE_REVIEW.md",
+      "bytes": 6334,
+      "sha256": "4cebe77ae389954d6bd3be48097c6263281649ea8851431bea7ff76e7f5dfed4"
+    },
+    {
+      "path": "PR_BODY.md",
+      "bytes": 2426,
+      "sha256": "20e5bae686e3aab4db002d1b0635fefe7411f928c0bee7cd34e71df3bbee3eca"
+    },
+    {
+      "path": "navigation-prerequisite-after.txt",
+      "bytes": 244,
+      "sha256": "15d4cf19cb9f103e45a17d72b161c8c91b1835771e32605096a23635a49acb3a"
+    },
+    {
+      "path": "navigation-prerequisite-before.txt",
+      "bytes": 7756,
+      "sha256": "14afbc37c02ed0689c65e501d2f8e33e4b7815c196c667d742ae35d5d20e72ce"
+    },
+    {
+      "path": "navigation-prerequisite.patch",
+      "bytes": 8392,
+      "sha256": "520a250a9aeb34c3dcf979bd885ed288172c53488e7ba9f83e700bde4cc0ec94"
+    },
+    {
+      "path": "run_mission_source_tests.py",
+      "bytes": 2578,
+      "sha256": "cbf18b03fa0f7afc11232c46583b0a493fa330750a5a201aff849b7f199f7de6"
+    }
+  ]
+}

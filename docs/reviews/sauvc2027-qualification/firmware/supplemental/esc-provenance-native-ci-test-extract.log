@@ -1,0 +1,31 @@
+# ubuntu-latest — job 142189763583
+2026-11-30T21:19:19.8869505Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5867e275dff2b08b3278ba9e80ce7245db8e09e6:refs/remotes/pull/2/merge
+2026-11-30T21:19:20.2522504Z  * [new ref]         5867e275dff2b08b3278ba9e80ce7245db8e09e6 -> pull/2/merge
+2026-11-30T21:19:20.2619644Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/2/merge
+2026-11-30T21:19:20.2724087Z Note: switching to 'refs/remotes/pull/2/merge'.
+2026-11-30T21:19:20.2738392Z HEAD is now at 5867e27 Merge 62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a into 35ba14dc82552187a7e480828ea9adf29e3837b0
+2026-11-30T21:19:20.2782265Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T21:19:20.2808852Z 5867e275dff2b08b3278ba9e80ce7245db8e09e6
+2026-11-30T21:19:20.5021206Z ##[group]Run python -m unittest discover -s tests -v
+2026-11-30T21:19:20.5024095Z [36;1mpython -m unittest discover -s tests -v[0m
+2026-11-30T21:19:20.7875397Z test_external_entrypoint_is_not_attributed_to_the_windows_archive (test_build_provenance.BuildProvenanceTests.test_external_entrypoint_is_not_attributed_to_the_windows_archive) ... ok
+2026-11-30T21:19:20.7883756Z test_only_verified_bootstrap_keeps_the_original_distribution_digest (test_build_provenance.BuildProvenanceTests.test_only_verified_bootstrap_keeps_the_original_distribution_digest) ... ok
+2026-11-30T21:19:20.8055642Z test_release_zip_preserves_actual_external_provenance (test_build_provenance.BuildProvenanceTests.test_release_zip_preserves_actual_external_provenance) ... ok
+2026-11-30T21:19:21.1152621Z Ran 37 tests in 0.325s
+2026-11-30T21:19:21.1154053Z OK
+
+# windows-latest — job 142189763861
+2026-11-30T21:19:22.6231856Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5867e275dff2b08b3278ba9e80ce7245db8e09e6:refs/remotes/pull/2/merge
+2026-11-30T21:19:23.8229405Z  * [new ref]         5867e275dff2b08b3278ba9e80ce7245db8e09e6 -> pull/2/merge
+2026-11-30T21:19:23.9083629Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force refs/remotes/pull/2/merge
+2026-11-30T21:19:23.9725018Z Note: switching to 'refs/remotes/pull/2/merge'.
+2026-11-30T21:19:23.9730858Z HEAD is now at 5867e27 Merge 62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a into 35ba14dc82552187a7e480828ea9adf29e3837b0
+2026-11-30T21:19:24.0544115Z 5867e275dff2b08b3278ba9e80ce7245db8e09e6
+2026-11-30T21:19:24.2707786Z ##[group]Run python -m unittest discover -s tests -v
+2026-11-30T21:19:24.2708228Z [36;1mpython -m unittest discover -s tests -v[0m
+2026-11-30T21:19:26.4884497Z test_external_entrypoint_is_not_attributed_to_the_windows_archive (test_build_provenance.BuildProvenanceTests.test_external_entrypoint_is_not_attributed_to_the_windows_archive) ... ok
+2026-11-30T21:19:26.4892863Z test_only_verified_bootstrap_keeps_the_original_distribution_digest (test_build_provenance.BuildProvenanceTests.test_only_verified_bootstrap_keeps_the_original_distribution_digest) ... ok
+2026-11-30T21:19:26.6022580Z test_release_zip_preserves_actual_external_provenance (test_build_provenance.BuildProvenanceTests.test_release_zip_preserves_actual_external_provenance) ... ok
+2026-11-30T21:19:26.8646644Z Ran 37 tests in 0.382s
+2026-11-30T21:19:26.8646825Z OK
+

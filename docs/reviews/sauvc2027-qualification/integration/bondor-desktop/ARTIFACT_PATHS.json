@@ -1,0 +1,24 @@
+{
+  "schema": "mongla.artifact-path-map.v1",
+  "scope": "Original CI artifact filenames to retained generated-stdout log filenames; all other artifact paths are unchanged",
+  "mapping": {
+    "npm-ci.txt": "npm-ci.log",
+    "production-build.txt": "production-build.log"
+  },
+  "raw_result_and_artifact_index_unchanged": true,
+  "bytes_and_hashes_preserved": true,
+  "records": [
+    {
+      "original_artifact_path": "npm-ci.txt",
+      "retained_package_path": "npm-ci.log",
+      "bytes": 1613,
+      "sha256": "92b748ef403cb42deb36db661fe817786c8cfb6e2aeb648353f088586a629e81"
+    },
+    {
+      "original_artifact_path": "production-build.txt",
+      "retained_package_path": "production-build.log",
+      "bytes": 895,
+      "sha256": "efcfd8eaba1a1a1f3f383711a76577fd7da5350894739949d54dfdf6d0c4edff"
+    }
+  ]
+}

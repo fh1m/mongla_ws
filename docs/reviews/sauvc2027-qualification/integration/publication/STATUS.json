@@ -189,5 +189,81 @@
   "publication_boundary": "Open review proposals and issue handoffs; no inference that transfer patches were merged, installed or physically qualified",
   "historical_records": "Earlier raw reports retain the original integration-denied publication context; this snapshot describes the later working signed-in route",
   "native_host_rechecked_utc": "2026-11-30T21:23:26.024722+00:00",
-  "esc_published_file_verification": "../../firmware/supplemental/esc-provenance-native-publication-verification.json"
+  "esc_published_file_verification": "../../firmware/supplemental/esc-provenance-native-publication-verification.json",
+  "esc_final_native_ci": {
+    "run_url": "https://github.com/Compasless/srot-esc-firmware/actions/runs/46515470623",
+    "head_commit": "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a",
+    "tested_merge_commit": "5867e275dff2b08b3278ba9e80ce7245db8e09e6",
+    "source_tree": "4e95ad3974598b02090ce1ad8631dd8621c9a875",
+    "conclusion": "success",
+    "unit_tests_per_platform": 37,
+    "unit_test_platforms": [
+      "ubuntu-latest",
+      "windows-latest"
+    ],
+    "rebuilt_targets": 1008,
+    "all_packaged_hex_digests_verified": true,
+    "artifact_id": 15425112282,
+    "evidence": "../../firmware/supplemental/esc-provenance-native-ci-result.json",
+    "artifact_verification": "../../firmware/supplemental/esc-provenance-native-artifact-verification.json",
+    "hardware_qualified": false
+  },
+  "initial_report_publication": {
+    "pull_request_url": "https://github.com/fh1m/mongla_ws/pull/541",
+    "published_head": "5703eb33374679fc6a3c701baa53d4d2bca8766e",
+    "local_commit": "f46977113c675110c3dbd8a2aae5107909f564d5",
+    "source_tree": "19d33ce8a3a50469ec3c69c6753336d08bb2d783",
+    "base_commit": "5a4d5533c5e6e3d03e8183e14c8019f3c4820888",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "published_and_local_tree_match_verified_by_parent": true,
+    "local_tree_independently_rechecked": true,
+    "scope": "Initial report publication snapshot; later report append has its own publication identity",
+    "full_ros_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46517488144",
+    "full_ros_status_at_append": "failed on both distributions: one no-emoji packaging assertion failed, 5859 passed, 73 skipped",
+    "failure_record": "../report-initial/pr541-initial-ros-ci-result.json"
+  },
+  "mission_follow_up": {
+    "pull_request_url": "https://github.com/fh1m/mongla_ws/pull/542",
+    "published_head": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+    "local_commit": "7ec356df442cc428e7650d643d06605c04473768",
+    "source_tree": "24178f06b83ea95f5b0aa4d617c11d455884e4d0",
+    "base_commit": "0748fc892562401793a89ea9bfab78ff73fef33f",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "scope": "Separate proposal stacked on PR536; full ROS success both distributions, workflow/integrity success",
+    "record": "../mission-prerequisite/PUBLICATION.json",
+    "ros_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46517683831",
+    "issue_518_comment_published_by_parent": true,
+    "per_distribution": {
+      "built_packages": 8,
+      "passed": 6564,
+      "skipped": 81,
+      "warnings": 1188
+    },
+    "final_result": "../mission-final/pr542-ros-ci-result.json",
+    "auxiliary_results": "../mission-final/pr542-aux-ci-result.json"
+  },
+  "native_host_final_ci": {
+    "run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46516043308",
+    "head": "0748fc892562401793a89ea9bfab78ff73fef33f",
+    "tested_merge_commit": "0a509333cefecd39e9d90f35ef364f7c81305e92",
+    "conclusion": "success both Humble and Jazzy",
+    "per_distribution": {
+      "passed": 6556,
+      "skipped": 81,
+      "warnings": 1188
+    },
+    "record": "../host-final/RUN_CONTEXT.json"
+  },
+  "report_packaging_correction": {
+    "scope": "Rename only generated stdout package destinations npm-ci.txt and production-build.txt to .log",
+    "bytes_and_hashes_preserved": true,
+    "original_artifact_json_unchanged": true,
+    "policy_or_test_exemptions_changed": false,
+    "filename_map": "../bondor-desktop/ARTIFACT_PATHS.json",
+    "fresh_report_ci": "Required after publication; no passing result claimed by this local append"
+  }
 }

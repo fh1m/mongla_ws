@@ -47,7 +47,9 @@ canonical board and ESC owners.
 |---|---|---|
 | [Mongla #534: original deep audit](https://github.com/fh1m/mongla_ws/pull/534) | Open draft, unmerged | `5a4d5533c5e6e3d03e8183e14c8019f3c4820888` |
 | [Mongla #535: compiler and Bondor execution](https://github.com/fh1m/mongla_ws/pull/535) | Open draft, unmerged | `5cc6209ce0628679da18778196818ccd2deb78ea` |
-| [Mongla #536: native host integration](https://github.com/fh1m/mongla_ws/pull/536) | Open draft, unmerged; further correction published, fresh full ROS queued | `0748fc892562401793a89ea9bfab78ff73fef33f` |
+| [Mongla #536: native host integration](https://github.com/fh1m/mongla_ws/pull/536) | Open draft, unmerged; final full ROS passed on both distributions | `0748fc892562401793a89ea9bfab78ff73fef33f` |
+| [Mongla #541: this qualification follow-up](https://github.com/fh1m/mongla_ws/pull/541) | Open draft, unmerged; initial publication snapshot | `5703eb33374679fc6a3c701baa53d4d2bca8766e` |
+| [Mongla #542: navigation prerequisite follow-up](https://github.com/fh1m/mongla_ws/pull/542) | Open draft, unmerged; full ROS and auxiliary gates passed; stacked on #536 | `dbc61f00834e5c7dd194dc7eceac61355689df18` |
 | [Board #75: existing safety proposal](https://github.com/Compasless/srot-control-board/pull/75) | Open, unmerged; API reports `mergeable: false` | `69701666b1ee44bd8a4d5161ab768350afa4813d` |
 | [ESC #2: native provenance correction](https://github.com/Compasless/srot-esc-firmware/pull/2) | Open draft, unmerged | `62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a` |
 
@@ -65,10 +67,14 @@ and [PR description](firmware/supplemental/ESC_PROVENANCE_PR.md) are preserved.
 The [native publication verification](firmware/supplemental/esc-provenance-native-publication-verification.json)
 confirms both published files match the tested candidate byte-for-byte and
 canonical main remains `35ba14dc82552187a7e480828ea9adf29e3837b0`.
-This local rerun did not rebuild all ESC targets or operate hardware; the earlier
-target-build evidence retains its original source and scope. The original
-31-record firmware deliverable manifest was not rewritten to absorb these later
-supplements.
+That local rerun did not rebuild all ESC targets or operate hardware. The later
+native [CI run 46515470623](https://github.com/Compasless/srot-esc-firmware/actions/runs/46515470623)
+has now passed both 37-test platform jobs and a fresh native Windows build of
+all 1,008 targets. The downloaded artifact's 1,008 HEX digests and actual
+assembler provenance were independently verified; see the
+[final native ESC receipts](firmware/supplemental/README.md).
+The earlier local/pending snapshots and original 31-record firmware deliverable
+manifest remain unchanged.
 
 Current CI outcomes are recorded separately in
 [FINAL_RESULTS.md](FINAL_RESULTS.md) and the

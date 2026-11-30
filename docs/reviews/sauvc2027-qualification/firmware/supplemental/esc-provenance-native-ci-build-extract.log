@@ -1,0 +1,27 @@
+# Windows native compile and artifact upload — job 142189763710
+2026-11-30T21:19:22.9101727Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5867e275dff2b08b3278ba9e80ce7245db8e09e6:refs/remotes/pull/2/merge
+2026-11-30T21:19:23.9884325Z  * [new ref]         5867e275dff2b08b3278ba9e80ce7245db8e09e6 -> pull/2/merge
+2026-11-30T21:19:24.0895075Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force refs/remotes/pull/2/merge
+2026-11-30T21:19:24.1680261Z Note: switching to 'refs/remotes/pull/2/merge'.
+2026-11-30T21:19:24.1686375Z HEAD is now at 5867e27 Merge 62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a into 35ba14dc82552187a7e480828ea9adf29e3837b0
+2026-11-30T21:19:24.2660903Z 5867e275dff2b08b3278ba9e80ce7245db8e09e6
+2026-11-30T21:19:24.5346820Z ##[group]Run python tools/build.py --all --output build/release
+2026-11-30T21:19:24.5347494Z [36;1mpython tools/build.py --all --output build/release[0m
+2026-11-30T21:19:42.4302641Z Built and checked 100/1008 targets
+2026-11-30T21:19:55.9376147Z Built and checked 200/1008 targets
+2026-11-30T21:20:09.1102797Z Built and checked 300/1008 targets
+2026-11-30T21:20:22.3343431Z Built and checked 400/1008 targets
+2026-11-30T21:20:35.5791283Z Built and checked 500/1008 targets
+2026-11-30T21:20:48.7671241Z Built and checked 600/1008 targets
+2026-11-30T21:21:02.2707821Z Built and checked 700/1008 targets
+2026-11-30T21:21:15.6183971Z Built and checked 800/1008 targets
+2026-11-30T21:21:29.2037888Z Built and checked 900/1008 targets
+2026-11-30T21:21:42.4497954Z Built and checked 1000/1008 targets
+2026-11-30T21:21:44.3630000Z Source-built firmware package: D:\a\srot-esc-firmware\srot-esc-firmware\build\release\Compasless-SROT-ESC-v0.4.0.zip
+2026-11-30T21:21:44.7174466Z With the provided path, there will be 3 files uploaded
+2026-11-30T21:21:46.1197529Z SHA256 digest of uploaded artifact zip is 3299bbe8cae584caf4ce6d9e186dcaa5cc1dec67326f7c60753fc65ebcce1d4e
+2026-11-30T21:21:46.4945939Z Artifact Compasless-SROT-ESC.zip successfully finalized. Artifact ID 15425112282
+2026-11-30T21:21:46.4947811Z Artifact Compasless-SROT-ESC has been successfully uploaded! Final size is 5771794 bytes. Artifact ID is 15425112282
+2026-11-30T21:21:46.4961039Z Artifact download URL: https://github.com/Compasless/srot-esc-firmware/actions/runs/46515470623/artifacts/15425112282
+2026-11-30T21:21:48.9896611Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

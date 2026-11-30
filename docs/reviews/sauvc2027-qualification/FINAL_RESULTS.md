@@ -14,8 +14,10 @@ here. Original reports and their raw records remain unchanged.
 | Compiler/tooling PR #535 full ROS | Humble and Jazzy each passed 6,227 tests with 80 skips | [Run 46512118830](https://github.com/fh1m/mongla_ws/actions/runs/46512118830), [retained receipts](integration/ros-follow-up/README.md) |
 | Native host implementation, PR #536 | Initial Humble and Jazzy jobs each failed: 2 failed, 6,552 passed, 81 skipped | [Initial run 46510477371](https://github.com/fh1m/mongla_ws/actions/runs/46510477371), [failure excerpts and exact source identity](integration/host-initial-failures/README.md) |
 | Native host first correction and retry | Correction published; second full run still failed: 3 failed, 6,552 passed, 81 skipped per distribution | [Run 46513543271](https://github.com/fh1m/mongla_ws/actions/runs/46513543271), [second failure records](integration/ros-follow-up/README.md) |
-| Further native host correction | Published at `0748fc892562401793a89ea9bfab78ff73fef33f`; selected 106 tests pass, one ROS case deselected. **Fresh full ROS recheck queued at this cutoff** | [Run 46516043308](https://github.com/fh1m/mongla_ws/actions/runs/46516043308), [correction receipts](integration/ros-follow-up/README.md) |
-| Canonical ESC provenance correction | Native draft PR published; the supplemental local rerun passed 37 unit tests | [ESC PR #2](https://github.com/Compasless/srot-esc-firmware/pull/2), [publication and source record](PUBLICATION_AND_ACCESS.md) |
+| Final native host correction | Published at `0748fc892562401793a89ea9bfab78ff73fef33f`; full Humble and Jazzy each passed 6,556 tests with 81 skips | [Run 46516043308](https://github.com/fh1m/mongla_ws/actions/runs/46516043308), [final host receipts](integration/host-final/README.md) |
+| Canonical ESC provenance correction | Native CI passed 37 tests on each of Ubuntu and Windows, rebuilt all 1,008 targets on Windows, and every packaged HEX digest was independently verified | [ESC PR #2](https://github.com/Compasless/srot-esc-firmware/pull/2), [new native CI/artifact receipts](firmware/supplemental/README.md) |
+| Mission prerequisite follow-up | Separate draft PR #542 passed full Humble/Jazzy: eight packages built, 6,564 passed and 81 skipped each | [Run 46517683831](https://github.com/fh1m/mongla_ws/actions/runs/46517683831), [final mission receipts](integration/mission-final/README.md) |
+| Report's initial full ROS run | One packaging assertion failed per distribution; 5,859 passed and 73 skipped after all eight packages built | [Initial report receipts and exact filename correction](integration/report-initial/README.md) |
 | Assembled vehicle or water tests | **Not performed** by these software jobs | [Qualification boundaries](#qualification-boundaries) |
 
 The successful compiler and desktop jobs belong to
@@ -124,6 +126,32 @@ historical evidence. Its main tree `9cf902c9374c777485194ed43f2d8fd34657f3ec`
 predated the cold-start patch; that result has not been relabeled as a result
 for the final main tree.
 
+## ESC: new native all-target build and verified provenance
+
+The native [ESC PR #2](https://github.com/Compasless/srot-esc-firmware/pull/2)
+now has a successful
+[run 46515470623](https://github.com/Compasless/srot-esc-firmware/actions/runs/46515470623).
+The PR head is `62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a`. CI actually checked
+out test merge `5867e275dff2b08b3278ba9e80ce7245db8e09e6`; both identify
+source tree `4e95ad3974598b02090ce1ad8631dd8621c9a875`.
+
+Ubuntu and Windows each passed the same 37 unit tests. Windows also completed
+a fresh **1,008-target build**, using the verified native Windows bootstrap.
+This is new execution of the published provenance correction, beyond the
+previous audit's original all-target build.
+
+The firmware reviewer downloaded
+[artifact 15425112282](https://github.com/Compasless/srot-esc-firmware/actions/runs/46515470623/artifacts/15425112282).
+All 1,008 packaged HEX files match both the manifest and checksum list, and the
+standalone and packaged provenance records match. The original assembler archive
+and actual `ASEMW.EXE` hashes were independently compared with the recorded
+provenance. The [five compact final receipts](firmware/supplemental/README.md)
+retain the exact identifiers, hashes and checks; executable archives are omitted.
+
+The earlier local-only and pending-CI records remain historical snapshots.
+This build does not identify the installed ESCs, flash hardware, energize motors
+or establish thrust, reversal or thermal behavior.
+
 ## Host gate: the failures remain visible
 
 The initial full ROS run for [PR #536](https://github.com/fh1m/mongla_ws/pull/536)
@@ -163,8 +191,13 @@ for the new diagnostic in three generated layouts. The
 separate result. The further one-file source-discovery correction is now
 published at `0748fc892562401793a89ea9bfab78ff73fef33f`, with 106 selected tests
 passing and one ROS-overlay case deselected. The fresh full ROS recheck,
-[46516043308](https://github.com/fh1m/mongla_ws/actions/runs/46516043308), is
-queued; the selected local passes are not a substitute.
+[46516043308](https://github.com/fh1m/mongla_ws/actions/runs/46516043308), now
+passed **6,556 tests with 81 skips and 1,188 warnings on each distribution**.
+Both jobs actually checked out merge
+`0a509333cefecd39e9d90f35ef364f7c81305e92`. The workflow-contract and integrity
+gates also passed. [Final host receipts](integration/host-final/README.md) retain
+exact checkout/result lines, complete-log hashes and job links; the earlier
+failures stay separately visible.
 
 The compiler/tooling PR's
 [run 46512118830](https://github.com/fh1m/mongla_ws/actions/runs/46512118830)
@@ -185,7 +218,69 @@ heads, open review states and the remaining GitHub connector restrictions.
 The original raw reports keep their earlier access context. No review proposal
 is represented as merged or installed.
 
+## Separate mission follow-up
+
+[PR #542](https://github.com/fh1m/mongla_ws/pull/542) is stacked on the corrected
+host PR #536. Its published head is
+`dbc61f00834e5c7dd194dc7eceac61355689df18`, matching local combined tree
+`24178f06b83ea95f5b0aa4d617c11d455884e4d0`. Its changes have their own CI run, separate from the source qualified by the
+host gate.
+
+The full mission now consumes the existing navigation boolean. Negative or
+abandoned navigation prevents target acquisition and optional flare tasks and
+returns through the existing surface/disarm cleanup. A positive note identifies
+an estimated crossing and states that it is not independently verified.
+The source-test reproduction had six failures and eight passes before the
+correction; 25 selected mission/navigation/port tests pass afterward.
+Those local tests substitute ROS import/generated-constant boundaries.
+
+Full ROS [run 46517683831](https://github.com/fh1m/mongla_ws/actions/runs/46517683831)
+now passed both distributions: **eight packages built, 6,564 tests passed,
+81 skipped and 1,188 warnings each**. Both jobs checked merge
+`4018b1f077d694383b92ea6ffb562559d5030f5d`. Workflow contract also passed,
+and repository integrity passed 410 tests. The
+[final mission receipts](integration/mission-final/README.md) preserve exact
+source binding and full-log hashes. The earlier
+[mission records](integration/mission-prerequisite/README.md) preserve the
+patch, exact source, import boundaries, publication mapping and before/after
+logs. The tests of cancellation cover exceptions reaching the full-run boundary;
+the patch does not revise the vision DSL's internal failure mapping or its
+existing blind-transit policy.
+
+A separate source-prose commit corrects the deferred-trigger registry. It
+recognizes the declared camera trigger capabilities while retaining the
+downward input's intentionally unwired state and the unmeasured installed
+timing/exposure chain. The helper stays deferred and gains no production
+caller. Four affected checks pass, with seven deselected. The
+[registry supplement](integration/mission-prerequisite/TRIGGER_STATUS_REVIEW.md)
+supersedes the stale-text observation in the original scope review without
+relabeling the earlier mission tests.
+
+## Report packaging correction
+
+The initial full report run for PR #541 built all eight packages but failed
+one source-text assertion per distribution, with 5,859 other tests passing and
+73 skipped. Two raw generated stdout files had `.txt` names and contained
+checkmarks. Their retained destinations are now `npm-ci.log` and
+`production-build.log`; their bytes and hashes are unchanged.
+
+The [original failure receipts](integration/report-initial/README.md) remain,
+and an [explicit filename map](integration/bondor-desktop/ARTIFACT_PATHS.json)
+preserves the connection to the unchanged raw CI result and artifact index.
+No test or policy exemption changed. The actual failed guard, existing package
+guards, file hashes and local links are checked for this append in
+[PACKAGE_VALIDATION.json](PACKAGE_VALIDATION.json). Fresh full report CI follows
+publication; no later report pass is claimed in this source snapshot.
+
 ## Qualification boundaries
+
+The [camera reuse and navigation decision record](perception/CAMERA_NAV_DECISIONS.md)
+explains the proposed mixed mono/color front pair with a color camera moved
+downward. That arrangement can reuse the declared three units; retaining a
+matched color front pair while adding downward color needs another color unit.
+Neither arrangement has been qualified on the assembled vehicle. The record
+also distinguishes trigger timing from color, current MJPG/YUYV support from
+unimplemented native GREY/Bayer decoding, and pressure depth from floor height.
 
 No artifact here reads the identities of the installed Kutum, cameras, board
 or ESCs from the assembled vehicle. No job measures trigger voltage/skew,
@@ -195,10 +290,11 @@ The final three-camera/Hailo mission graph, sustained full-load age and wet
 stereo/depth accuracy also remain unmeasured.
 
 The capture-role work does not complete the downward colored-drum task with a
-monochrome camera, tracked in [#517](https://github.com/fh1m/mongla_ws/issues/517),
-or the mission continuation/evidence-tier defect tracked in
-[#518](https://github.com/fh1m/mongla_ws/issues/518). These remain explicit
-integration work alongside physical acceptance.
+monochrome camera, tracked in [#517](https://github.com/fh1m/mongla_ws/issues/517).
+The separate prerequisite repair addresses the sequence-admission part of
+[#518](https://github.com/fh1m/mongla_ws/issues/518); its boolean/typed evidence,
+consumed-observation provenance and independent measured whole-hull crossing
+requirements remain open alongside physical acceptance.
 
 The desktop and compiler outcomes resolve software execution and build gaps
 that were feasible to close remotely. They do not certify the assembled AUV or

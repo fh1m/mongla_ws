@@ -1,0 +1,52 @@
+{
+  "schema": "mongla.mission-prerequisite-publication.v1",
+  "pull_request_url": "https://github.com/fh1m/mongla_ws/pull/542",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "published_head": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+  "base_branch": "audit/qualification-contracts-20261201",
+  "base_commit": "0748fc892562401793a89ea9bfab78ff73fef33f",
+  "github_test_merge_at_readback": "4018b1f077d694383b92ea6ffb562559d5030f5d",
+  "local_combined_head": "7ec356df442cc428e7650d643d06605c04473768",
+  "source_tree": "24178f06b83ea95f5b0aa4d617c11d455884e4d0",
+  "published_and_local_trees_match": "Parent audit verified publication; local tree independently rechecked during packaging",
+  "changed_files": 4,
+  "original_mission_repair_commit": "1146093a051b25b0b519321319279c6ceef6ec44",
+  "registry_prose_commit": "7ec356df442cc428e7650d643d06605c04473768",
+  "local_test_scopes": {
+    "mission": {
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0,
+      "source_commit": "1146093a051b25b0b519321319279c6ceef6ec44",
+      "boundary": "Actual mission source; ROS import/generated-constant boundaries substituted"
+    },
+    "registry": {
+      "passed": 4,
+      "deselected": 7,
+      "source_commit": "7ec356df442cc428e7650d643d06605c04473768",
+      "boundary": "Affected deferred-registry checks only"
+    }
+  },
+  "full_ros_ci": {
+    "run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46517683831",
+    "head": "dbc61f00834e5c7dd194dc7eceac61355689df18",
+    "tested_merge_commit": "4018b1f077d694383b92ea6ffb562559d5030f5d",
+    "conclusion": "success both Humble and Jazzy",
+    "per_distribution": {
+      "built_packages": 8,
+      "passed": 6564,
+      "skipped": 81,
+      "warnings": 1188
+    },
+    "result": "../mission-final/pr542-ros-ci-result.json",
+    "auxiliary_gates": "../mission-final/pr542-aux-ci-result.json"
+  },
+  "hardware_qualified": false,
+  "remaining_semantics": "Boolean API, internal DSL action-failure mapping/blind-transit policy, typed outcome tiers and independent measured whole-hull crossing remain open",
+  "issue_follow_up": {
+    "url": "https://github.com/fh1m/mongla_ws/issues/518",
+    "status": "Parent posted and verified the separate PR follow-up, before/after tests and remaining typed/measured scope; no issue closure"
+  }
+}

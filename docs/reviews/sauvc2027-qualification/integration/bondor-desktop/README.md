@@ -20,7 +20,7 @@ checked again while packaging.
 
 | Evidence | Record |
 |---|---|
-| Install and build | [npm install](npm-ci.txt), [typecheck](typecheck.txt), [production build](production-build.txt), [built bundle hashes](bundle-hashes.json) |
+| Install and build | [npm install](npm-ci.log), [typecheck](typecheck.txt), [production build](production-build.log), [built bundle hashes](bundle-hashes.json) |
 | Repeated behavioral cases | [Node](node-tests.txt), [Electron Node](electron-node-tests.txt) |
 | Native module loading without opening ports | [Native binding](native-binding.json) |
 | Actual main/preload/renderer launch and IPC | [Smoke observations](electron-smoke.json), [process transcript](electron-desktop.txt) |
@@ -33,3 +33,19 @@ opened and no vehicle command was sent. A successful GUI launch does not resolve
 the known unknown/stale telemetry or horizon display issues and does not qualify
 connected operation, the deployment GPU/sandbox or any vehicle hardware.
 See [FINAL_RESULTS.md](../../FINAL_RESULTS.md) for the complete interpretation.
+
+## Generated stdout filenames
+
+Two original artifact files are retained with log extensions so raw tool output
+is classified as evidence rather than authored source text. Their bytes and
+SHA-256 hashes are unchanged. The original `result.json` and
+`artifact-hashes.json` retain the filenames used inside the CI artifact.
+
+| Original artifact filename | Retained package filename |
+|---|---|
+| `npm-ci.txt` | [npm-ci.log](npm-ci.log) |
+| `production-build.txt` | [production-build.log](production-build.log) |
+
+[ARTIFACT_PATHS.json](ARTIFACT_PATHS.json) records this exact mapping. All other
+artifact filenames are unchanged. No repository test or policy exemption was
+changed for this classification correction.

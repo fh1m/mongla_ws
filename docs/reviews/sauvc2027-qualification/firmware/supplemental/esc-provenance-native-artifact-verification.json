@@ -1,0 +1,48 @@
+{
+  "verified_utc": "2026-11-30T21:24:59.465557+00:00",
+  "pr_url": "https://github.com/Compasless/srot-esc-firmware/pull/2",
+  "run_id": 46515470623,
+  "artifact_id": 15425112282,
+  "artifact_url": "https://github.com/Compasless/srot-esc-firmware/actions/runs/46515470623/artifacts/15425112282",
+  "download_route": "GitHub connector artifact download; approved returned file reference",
+  "artifact_bytes": 5771794,
+  "artifact_sha256": "3299bbe8cae584caf4ce6d9e186dcaa5cc1dec67326f7c60753fc65ebcce1d4e",
+  "artifact_digest_matches_ci_upload_and_api": true,
+  "outer_zip_crc_ok": true,
+  "release_zip_crc_ok": true,
+  "release_zip_bytes": 6536453,
+  "release_zip_sha256": "73c276ecb149bd14eb07e25b70a641db00d19624952f88ff0201030ba05058c8",
+  "manifest_sha256": "d512727b45c2c9a5ed7b383f6535d26c7a946a23760647a6a82ccc4eec2fe43c",
+  "checksums_sha256": "6da8a306f299f0b972f7d362a2bd63481cf88ea4368e434c1563126efbac2e65",
+  "standalone_and_packaged_manifest_identical": true,
+  "standalone_and_packaged_checksums_identical": true,
+  "source_commit": "5867e275dff2b08b3278ba9e80ce7245db8e09e6",
+  "source_dirty": false,
+  "source_files_and_build_tools_verified_against_commit": 67,
+  "manifest_target_count": 1008,
+  "checksum_entry_count": 1008,
+  "packaged_hex_count": 1008,
+  "all_target_checksum_and_hex_sets_identical": true,
+  "all_1008_hex_sha256_match_manifest_and_checksums": true,
+  "assembler": {
+    "assembler": "ASEM-51 1.3",
+    "assembler_archive_sha256": "2ae4bd6cd66e568951e479f62da8934771d963fccb8630cf2929b5dfaa7fc6a9",
+    "assembler_entrypoint": {
+      "filename": "ASEMW.EXE",
+      "sha256": "e847c0b13df55596c77119d340cf9c7e7ae766054415373459b9875f6ee80509",
+      "source": "verified-bootstrap"
+    }
+  },
+  "original_distribution_verification": {
+    "downloaded": true,
+    "executable_run": false,
+    "url": "https://plit.de/asem-51/asem5113.zip",
+    "archive_sha256": "2ae4bd6cd66e568951e479f62da8934771d963fccb8630cf2929b5dfaa7fc6a9",
+    "archive_matches_pinned_and_manifest": true,
+    "entrypoint_member": "ASEMW.EXE",
+    "entrypoint_sha256": "e847c0b13df55596c77119d340cf9c7e7ae766054415373459b9875f6ee80509",
+    "entrypoint_matches_manifest": true
+  },
+  "hardware_qualified": false,
+  "new_builds_or_hardware_operations": false
+}
