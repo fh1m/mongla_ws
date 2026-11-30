@@ -1,0 +1,75 @@
+SELECTED VERBATIM LOG EXCERPTS; not the complete job log.
+Job: https://github.com/fh1m/mongla_ws/actions/runs/46510477371/job/142172123649
+Original bytes: 304755
+Original SHA-256: feb199a21ac5f84366ba5c08f41f962ba9c557bffe00f1f20fac7936bfec0991
+
+--- Original lines 115-115 ---
+2026-11-30T20:51:27.0120708Z ROS_DISTRO=humble
+
+--- Original lines 211-211 ---
+2026-11-30T20:51:29.4802017Z HEAD is now at e34692f Merge cb789c87e6840369af09492ca4b6b6efc034212a into c01a27c9e1266a9216501e36adf1de88f72cd24a
+
+--- Original lines 214-214 ---
+2026-11-30T20:51:29.4906190Z e34692f9b3c3cc76cee6fed445101fa934d1d201
+
+--- Original lines 2642-2695 ---
+2026-11-30T21:02:53.0107318Z =================================== FAILURES ===================================
+2026-11-30T21:02:53.0108023Z ___________ test_every_topic_the_stack_publishes_is_shown_somewhere ____________
+2026-11-30T21:02:53.0108460Z 
+2026-11-30T21:02:53.0108706Z     def test_every_topic_the_stack_publishes_is_shown_somewhere():
+2026-11-30T21:02:53.0109345Z         """The scorer for the operator center (bead 102.25.8): a topic is shown by a
+2026-11-30T21:02:53.0110033Z         view, read by one of our panels, or drawn by the overlay -- or it is in
+2026-11-30T21:02:53.0110680Z         NOT_SHOWN with its reason. A new publisher nobody can see fails here."""
+2026-11-30T21:02:53.0111215Z         published = _published()
+2026-11-30T21:02:53.0111811Z         assert len(published) >= 45, published          # the scan itself still works
+2026-11-30T21:02:53.0112369Z         pkg = views.LAYOUTS.parent
+2026-11-30T21:02:53.0112807Z         shown = '\n'.join([*(views.render(n) for n in views.VIEWS),
+2026-11-30T21:02:53.0113381Z                            *(p.read_text() for p in (pkg / 'panels').rglob('*.js')),
+2026-11-30T21:02:53.0113979Z                            (pkg / 'mongla_batighor' / 'overlay.py').read_text()])
+2026-11-30T21:02:53.0114443Z         missing = []
+2026-11-30T21:02:53.0114752Z         for topic in sorted(published):
+2026-11-30T21:02:53.0115292Z             leaf = topic.split('}', 1)[-1] if topic.startswith('{') else topic
+2026-11-30T21:02:53.0116060Z             name = leaf.rsplit('/', 1)[-1]
+2026-11-30T21:02:53.0116460Z             if name in views.NOT_SHOWN:
+2026-11-30T21:02:53.0116814Z                 continue
+2026-11-30T21:02:53.0117169Z             if not topic.startswith('{'):
+2026-11-30T21:02:53.0117548Z                 if f"{topic}" in shown:
+2026-11-30T21:02:53.0117905Z                     continue
+2026-11-30T21:02:53.0118209Z             else:
+2026-11-30T21:02:53.0118647Z                 # A templated topic counts only under a camera, the calibration, or
+2026-11-30T21:02:53.0121182Z                 # a template of its own (`${c}`, `{ns}`): `/state` alone would match
+2026-11-30T21:02:53.0121818Z                 # /mongla/state and prove nothing.
+2026-11-30T21:02:53.0122310Z                 cams = '|'.join((*CAMERAS, 'calibration'))
+2026-11-30T21:02:53.0122793Z                 pre = rf'(?:/(?:{cams})|\$\{{\w+\}}|\{{\w+\}})'
+2026-11-30T21:02:53.0123335Z                 if re.search(pre + re.escape(leaf) + r'\b', shown):
+2026-11-30T21:02:53.0123779Z                     continue
+2026-11-30T21:02:53.0124126Z             missing.append(topic)
+2026-11-30T21:02:53.0124727Z >       assert not missing, f'published and shown nowhere (add to a view, or NOT_SHOWN): {missing}'
+2026-11-30T21:02:53.0125849Z E       AssertionError: published and shown nowhere (add to a view, or NOT_SHOWN): ['{ns}/capture_metadata']
+2026-11-30T21:02:53.0126543Z E       assert not ['{ns}/capture_metadata']
+2026-11-30T21:02:53.0126834Z 
+2026-11-30T21:02:53.0127054Z src/mongla_batighor/test/test_views.py:94: AssertionError
+2026-11-30T21:02:53.0127656Z ____________________ test_no_new_published_and_unread_topic ____________________
+2026-11-30T21:02:53.0128385Z 
+2026-11-30T21:02:53.0128573Z     def test_no_new_published_and_unread_topic():
+2026-11-30T21:02:53.0129150Z         """The enforced half. A new row here means a capability publishes into
+2026-11-30T21:02:53.0129920Z         the void -- the repo's oldest defect, one level up from the module sweep."""
+2026-11-30T21:02:53.0130510Z         pub, _ = _sweep()
+2026-11-30T21:02:53.0130844Z         new = pub - set(PUBLISHED_UNREAD)
+2026-11-30T21:02:53.0131200Z >       assert not new, (
+2026-11-30T21:02:53.0131680Z             'topic(s) published with no in-graph reader and no entry here:\n  '
+2026-11-30T21:02:53.0132388Z             + '\n  '.join(sorted(new)) +
+2026-11-30T21:02:53.0132869Z             '\nName the consumer. If it is a diagnostic, add it above WITH the '
+2026-11-30T21:02:53.0133499Z             'human or tool that reads it. If nothing reads it, it is not wired.')
+2026-11-30T21:02:53.0134124Z E       AssertionError: topic(s) published with no in-graph reader and no entry here:
+2026-11-30T21:02:53.0134649Z E           /capture_metadata
+2026-11-30T21:02:53.0135538Z E         Name the consumer. If it is a diagnostic, add it above WITH the human or tool that reads it. If nothing reads it, it is not wired.
+2026-11-30T21:02:53.0136281Z E       assert not {'/capture_metadata'}
+2026-11-30T21:02:53.0136530Z 
+2026-11-30T21:02:53.0136831Z src/mongla_vision/test/test_no_topic_is_published_and_unread.py:178: AssertionError
+
+--- Original lines 2773-2773 ---
+2026-11-30T21:02:53.0212404Z 2 failed, 6552 passed, 81 skipped, 1188 warnings in 539.17s (0:08:59)
+
+--- Original lines 2774-2774 ---
+2026-11-30T21:02:55.2668728Z ##[error]Process completed with exit code 1.

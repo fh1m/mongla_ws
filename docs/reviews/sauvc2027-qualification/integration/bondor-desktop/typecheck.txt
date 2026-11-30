@@ -1,0 +1,12 @@
+
+> bondor@0.1.0 typecheck
+> npm run typecheck:node && npm run typecheck:web
+
+
+> bondor@0.1.0 typecheck:node
+> tsc --noEmit -p tsconfig.node.json
+
+
+> bondor@0.1.0 typecheck:web
+> tsc --noEmit -p tsconfig.web.json
+

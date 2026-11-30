@@ -1,0 +1,8 @@
+Command: python3 -m pytest -q src/mongla_batighor/test/test_layouts.py src/mongla_batighor/test/test_views.py src/mongla_vision/test/test_no_topic_is_published_and_unread.py src/mongla_vision/test/test_capture_roles.py -k not demand_caption
+Scope: layout publisher discovery, actual capture-role contract, generated views and topic wiring. One existing ROS-overlay demand-caption test left for full ROS CI; no import mocks.
+
+........................................................................ [ 67%]
+..................................                                       [100%]
+106 passed, 1 deselected in 3.91s
+
+exit=0

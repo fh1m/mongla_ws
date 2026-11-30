@@ -1,0 +1,118 @@
+{
+  "01-dive-offline.png": {
+    "bytes": 99328,
+    "sha256": "fb77de1fa446f22608c45d0be7b0c995e10ebd161af6db8244085582005a65e7"
+  },
+  "02-parameters-offline.png": {
+    "bytes": 74745,
+    "sha256": "5fef60ebb21aee104deecfe621ff265cd391389bb3653503a24dc1c27236f330"
+  },
+  "03-inspector-offline.png": {
+    "bytes": 44043,
+    "sha256": "fac0ca7da58f541fd4e15c48502bab8d105a5a5795e7768b2e2d46211c5458cd"
+  },
+  "bundle-hashes.json": {
+    "bytes": 539,
+    "sha256": "26199cb022005fa9054aa03a9bbf021d1707223fbaf6813120ec424c8b7e7836"
+  },
+  "desktop-install.txt": {
+    "bytes": 4421,
+    "sha256": "29cb624ca6cd99185a5255b57a124e786fd40bae388794503216ea58807302fd"
+  },
+  "electron-desktop.txt": {
+    "bytes": 1428,
+    "sha256": "e5289e187e4869646f15cb4e4da4c7ba94817a2ee7f22747b751c9414b531761"
+  },
+  "electron-node-tests.txt": {
+    "bytes": 3510,
+    "sha256": "f854683db37af61218517cceef5e38f9df4e0e4ad0cc94e33cce9225124757b5"
+  },
+  "electron-smoke.json": {
+    "bytes": 6382,
+    "sha256": "cf59afb2a8f807f753b1191a4a340539a49c0467c12ec622fad4b3ea8fc5b7b2"
+  },
+  "git-checkout.txt": {
+    "bytes": 43,
+    "sha256": "e0b0c68936a09bfb7ad4fadc579a27e2e86835500388f858b6f820caa2b137fe"
+  },
+  "git-fetch.txt": {
+    "bytes": 131,
+    "sha256": "343f589e8ae06c4f418a1e988098d25a86594f0ea2519cf33aa245cdb5bd6493"
+  },
+  "git-init.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "host-commit.txt": {
+    "bytes": 41,
+    "sha256": "d641be52497b11c909e8e0ec76c99ca08e927c3ac11cd71b6cc5edda463e2c3c"
+  },
+  "native-binding.json": {
+    "bytes": 905,
+    "sha256": "a70ec614d42a2c994d2efb6a135ca31d5f3bbb8f35ef9cba28bc10614fd357a5"
+  },
+  "native-binding.txt": {
+    "bytes": 712,
+    "sha256": "dfb3fbba8628b5ae36cda63eaa2ff1154c501c024f65090f44550643b532a94a"
+  },
+  "node-tests.txt": {
+    "bytes": 3783,
+    "sha256": "5391758140a501c833bbe76fa9752b0a704d75dd12a89cb7176ffbf52ed7d639"
+  },
+  "node-version.txt": {
+    "bytes": 9,
+    "sha256": "17e666b140e321b57eec7d7066da9f774ad2457620dc275d6386b5224ab416ac"
+  },
+  "npm-ci.txt": {
+    "bytes": 1613,
+    "sha256": "92b748ef403cb42deb36db661fe817786c8cfb6e2aeb648353f088586a629e81"
+  },
+  "npm-version.txt": {
+    "bytes": 7,
+    "sha256": "d49bd31f65cb736f4045946e1c8365657cfed300dc0e4f173af5e93ab4500e1a"
+  },
+  "patch-apply.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "patch-check.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "production-build.txt": {
+    "bytes": 895,
+    "sha256": "efcfd8eaba1a1a1f3f383711a76577fd7da5350894739949d54dfdf6d0c4edff"
+  },
+  "result.json": {
+    "bytes": 10434,
+    "sha256": "534e7afc38c4a2f364ca03ed3b924cfd62b48f97245edcef1f1ae7fa7ab0b5e9"
+  },
+  "source-commit.txt": {
+    "bytes": 41,
+    "sha256": "9a409058f04e75fd231d4265153021977679ac81fcdeb941c3fd6b83cf746763"
+  },
+  "source-hashes.json": {
+    "bytes": 7145,
+    "sha256": "72967bb73ddf56f5d8f8b3fd2031ca24d5a3239e9a98164cd4a6490491c60505"
+  },
+  "source-tree.txt": {
+    "bytes": 41,
+    "sha256": "c67d32b5438c1934bda2091a78d4be3d4648a55a94f7e47e18f43fe0d086338a"
+  },
+  "source-unchanged.txt": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "typecheck.txt": {
+    "bytes": 213,
+    "sha256": "6312e09ae7c231520493f1d7279f7e9e368b2c9de443a28ca68480f84d8d4bf9"
+  },
+  "worker-kernel.txt": {
+    "bytes": 128,
+    "sha256": "48b48cbadc1525ca9b4f237dc16e28832a8bf5062ca192a6a70d98f923686655"
+  },
+  "xvfb.txt": {
+    "bytes": 2348,
+    "sha256": "b987a262609a3720f450ab6815ed90b2069dd47b7b012959ca19c325aebf5d55"
+  }
+}

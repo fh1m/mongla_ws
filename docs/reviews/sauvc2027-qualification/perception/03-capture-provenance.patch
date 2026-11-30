@@ -1,0 +1,467 @@
+diff --git a/.claude/context/packages/mongla_vision/README.md b/.claude/context/packages/mongla_vision/README.md
+index 2cb79ecb..0c371e54 100644
+--- a/.claude/context/packages/mongla_vision/README.md
++++ b/.claude/context/packages/mongla_vision/README.md
+@@ -32,6 +32,31 @@ is refused. `test_yuyv_row_stride.py` exercises the real negotiation and decoder
+ with padded and unpadded inputs; this is a software check, not a new camera-rate
+ measurement.
+ 
++Each decoded V4L2 frame now retains the driver's sequence, buffer flags,
++timestamp clock/event, and a fresh epoch identifier for each source open in
++`FrameMeta`. A camera's driver sequence is local to that stream; it is not a
++shared SROT trigger number. The driver-reported SOE/EOF flag is not physical
++exposure verification.
++
++`/mongla/vision/<role>/capture_metadata` exposes this evidence as
++`std_msgs/String` JSON (`mongla.capture.v1`) only while a reader subscribes.
++Its `stamp_ros_ns` and `frame_id` match the image header, including frames
++sent directly to a composed sink between topic publish slots. The payload
++includes the opened path and driver-reported mode, not a verified installed
++camera serial or an achieved frame rate. Receipt-only sources report unknown
++driver clock/event/sequence. `trigger_sequence` remains null and
++`physical_exposure_verified` false. Record it with the image and calibration:
++
++```bash
++ros2 bag record /mongla/vision/forward/image_raw \
++  /mongla/vision/forward/camera_info /mongla/vision/forward/capture_metadata
++```
++
++This best-effort diagnostic may drop records under load and observes consumed
++frames, not every sensor exposure. It establishes source provenance for a
++capture audit; it does not implement stereo pairing or carry lineage through
++the detection/localization messages.
++
+ ### 2. Know what the lens does
+ 
+ A camera behind a flat window is not the camera in the datasheet: water bends every ray, and
+@@ -176,6 +201,7 @@ with no summary line shows as *(no summary)* until it gets one.
+ |---|---|
+ | `_text_engine.py` | TrueType text rendering engine for HUD widgets. |
+ | `camera_node.py` | read from a Camera and publish standard ROS image topics. |
++| `capture_metadata.py` | Capture diagnostics with explicit limits, for bag review and admission tests. |
+ | `config.py` | Named camera profiles. THIS DICT IS THE ONE THE CODE READS. |
+ | `continuity.py` | Detection continuity: the statistics the whole lock ladder is tuned on. |
+ | `detector_dual_node.py` | The whole vision stack in ONE process: two cameras, two detectors, no hop. |
+diff --git a/src/mongla_vision/mongla_vision/camera_node.py b/src/mongla_vision/mongla_vision/camera_node.py
+index 7384a6e6..3c48097c 100644
+--- a/src/mongla_vision/mongla_vision/camera_node.py
++++ b/src/mongla_vision/mongla_vision/camera_node.py
+@@ -29,6 +29,7 @@ ros2 run mongla_vision camera_node --ros-args \\
+ """
+ 
+ import math
++import json
+ import os
+ os.environ.setdefault('RCUTILS_CONSOLE_OUTPUT_FORMAT', '[{severity}] {message}')
+ 
+@@ -41,7 +42,7 @@ from rclpy.node import Node
+ from rclpy.time import Time
+ 
+ from sensor_msgs.msg import CameraInfo, CompressedImage, Image
+-from std_msgs.msg import Header
++from std_msgs.msg import Header, String
+ from std_msgs.msg     import Float32, Int32
+ from std_srvs.srv     import SetBool
+ from mongla_vision import image_msg
+@@ -55,6 +56,7 @@ from mongla_vision import (
+ from mongla_vision.calibration.binding import calibration_for_profile
+ from mongla_vision.cameras.discover import discover_cameras
+ from mongla_vision.cameras.reopen import ABSENT, GAVE_UP, REOPEN, CameraWatch
++from mongla_vision.capture_metadata import capture_record
+ from mongla_runtime.tether import changes
+ 
+ 
+@@ -187,6 +189,10 @@ class CameraNode(Node):
+                                                self._img_qos)
+         self._pub_info = self.create_publisher(
+             CameraInfo, f'{ns}/camera_info', qos.CAMERA_INFO)
++        # A demand-driven diagnostic. Best effort keeps recording from
++        # back-pressuring capture; a bag may miss records, just as images.
++        self._pub_capture = self.create_publisher(
++            String, f'{ns}/capture_metadata', qos.IMAGE)
+         self._jpeg_out = [
+             [self.create_publisher(CompressedImage, topic, qos.IMAGE),
+              1.0 / rate if rate > 0 else None, -1e9]
+@@ -583,6 +589,7 @@ class CameraNode(Node):
+                     else:
+                         time.sleep(self._IDLE_WAIT_S)
+                     continue
++                self._publish_capture(meta)
+                 if wanted:
+                     self._sink.submit_frame(frame, self._make_header(meta))
+                 if self._time_to_next_slot() <= 0.0:
+@@ -754,6 +761,22 @@ class CameraNode(Node):
+             submit_info(info)
+         self._sent += 1
+ 
++    def _publish_capture(self, meta):
++        """Driver provenance for each decoded frame, only while it is watched.
++
++        Includes frames handed directly to a composed sink between topic
++        publish slots. It does not change which frames are read or decoded.
++        """
++        pub = getattr(self, '_pub_capture', None)
++        if pub is None or pub.get_subscription_count() == 0:
++            return
++        header = self._make_header(meta)
++        record = capture_record(
++            meta, self._cam.info(), role=self._cam_name,
++            frame_id=header.frame_id,
++            stamp_ros_ns=header.stamp.sec * 1_000_000_000 + header.stamp.nanosec)
++        pub.publish(String(data=json.dumps(record, separators=(',', ':'), allow_nan=False)))
++
+     def _publish_jpeg(self, meta, header, now=None, frame=None):
+         """The camera's JPEG, unchanged, to whichever video topic is due.
+ 
+diff --git a/src/mongla_vision/mongla_vision/cameras/camera.py b/src/mongla_vision/mongla_vision/cameras/camera.py
+index 300eb5e8..b753f2d0 100644
+--- a/src/mongla_vision/mongla_vision/cameras/camera.py
++++ b/src/mongla_vision/mongla_vision/cameras/camera.py
+@@ -67,6 +67,15 @@ class FrameMeta:
+     # mailbox; empty elsewhere). The operator's video is these bytes, so a
+     # browser decodes what the sensor sent and Kutum never encodes a frame.
+     jpeg:            bytes = b''
++    # Driver evidence, not a stereo-pair or trigger identity. The driver's
++    # sequence may skip between reads and resets when a stream is reopened;
++    # frame_index above is only this consumer's counter. Unknown sources
++    # leave these unset rather than turning receipt time into exposure time.
++    driver_sequence: Optional[int] = None
++    source_epoch:    str = ''
++    driver_flags:    Optional[int] = None
++    timestamp_clock: str = 'unknown'
++    timestamp_event: str = 'unknown'  # driver-reported SOE / EOF, not scope-verified
+ 
+ 
+ class Camera:
+diff --git a/src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py b/src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py
+index 210f061d..f8f820cd 100644
+--- a/src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py
++++ b/src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py
+@@ -72,6 +72,7 @@ import os
+ import select
+ import threading
+ import time
++import uuid
+ from typing import Optional, Tuple
+ 
+ import cv2
+@@ -303,6 +304,8 @@ class V4L2MailboxCamera(Camera):
+         self._frame_id = str(frame_id)
+         self._log = logger
+         self._device = device
++        # A sequence number identifies a frame only within one stream open.
++        self._source_epoch = uuid.uuid4().hex
+         unknown = sorted(set(controls or {}) - set(CONTROLS))
+         if unknown:
+             raise ValueError(f'v4l2: unknown control(s) {unknown}; known: {sorted(CONTROLS)}')
+@@ -638,6 +641,7 @@ class V4L2MailboxCamera(Camera):
+ 
+             cap_t = b.timestamp.tv_sec + b.timestamp.tv_usec / 1e6
+             seq = int(b.sequence)
++            flags = int(b.flags)  # DQBUF evidence; QBUF may change the struct
+             payload = bytes(self._maps[b.index][:b.bytesused])
+             # B23 (SECOND site, found by the test written for the first). This
+             # one is on the MAIN path -- it runs for every frame, not only when
+@@ -684,7 +688,7 @@ class V4L2MailboxCamera(Camera):
+ 
+             # One atomic store. The tuple is built first and published last,
+             # so a reader never observes a partially-assembled frame.
+-            self._slot = (payload, cap_t, seq, time.monotonic())
++            self._slot = (payload, cap_t, seq, time.monotonic(), flags)
+             self._new.set()
+ 
+     # ------------------------------------------------------------------ #
+@@ -705,12 +709,19 @@ class V4L2MailboxCamera(Camera):
+ 
+     def read(self) -> Tuple[Optional[np.ndarray], FrameMeta]:
+         slot = self._slot          # one atomic load; see __init__
+-        meta = FrameMeta(frame_index=self._idx, width=self._w, height=self._h)
++        meta = FrameMeta(frame_index=self._idx, width=self._w, height=self._h,
++                         source_epoch=self._source_epoch)
+         if slot is None or self._stop.is_set():   # a closed source serves nothing
+             meta.fresh = False
+             return None, meta
+ 
+-        payload, cap_t, seq, store_t = slot
++        payload, cap_t, seq, store_t, flags = slot
++        meta.driver_sequence = seq
++        meta.driver_flags = flags
++        meta.timestamp_clock = (
++            'monotonic' if (flags & V4L2_BUF_FLAG_TIMESTAMP_MASK)
++            == V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC else 'unknown')
++        meta.timestamp_event = stamp_source(flags)
+         if seq == self._served:
+             # Asked faster than the camera produces. Returning the same frame
+             # again would make it look like a new observation to every
+@@ -786,6 +797,7 @@ class V4L2MailboxCamera(Camera):
+             'fps': self._fps,
+             'frame_id': self._frame_id,
+             'device': self._device,
++            'source_epoch': self._source_epoch,
+             'fourcc': self._fourcc,
+             'buffers': self._nbuf,
+             'captured': self._captured,
+diff --git a/src/mongla_vision/mongla_vision/capture_metadata.py b/src/mongla_vision/mongla_vision/capture_metadata.py
+new file mode 100644
+index 00000000..562d3a0e
+--- /dev/null
++++ b/src/mongla_vision/mongla_vision/capture_metadata.py
+@@ -0,0 +1,37 @@
++"""Capture diagnostics with explicit limits, for bag review and admission tests.
++
++This record identifies a consumed frame within one source open. It cannot
++pair cameras by itself: a V4L2 sequence is local to that driver, and its SOE
++flag is a driver statement, not a measurement of the exposure pin.
++"""
++import math
++
++
++def _finite(value):
++    return value if isinstance(value, (int, float)) and math.isfinite(value) else None
++
++
++def capture_record(meta, info, *, role, frame_id, stamp_ros_ns):
++    """A JSON-safe record; keep unknown evidence unknown across other sources."""
++    return {
++        'schema': 'mongla.capture.v1',
++        'camera_role': role,
++        'frame_id': frame_id,
++        'stamp_ros_ns': stamp_ros_ns,
++        'source_kind': info.get('source_kind', 'unknown'),
++        'opened_device': info.get('device'),
++        'source_epoch': meta.source_epoch or None,
++        'driver_sequence': meta.driver_sequence,
++        'consumer_frame_index': meta.frame_index,
++        'driver_flags': meta.driver_flags,
++        'timestamp_clock': meta.timestamp_clock,
++        'timestamp_event': meta.timestamp_event,
++        'source_stamp_s': _finite(meta.stamp_monotonic),
++        'source_store_monotonic_s': _finite(meta.stamp_store) if meta.stamp_store else None,
++        'negotiated_mode': {
++            'width': info.get('width'), 'height': info.get('height'),
++            'fps': _finite(info.get('fps')), 'fourcc': info.get('fourcc'),
++        },
++        'trigger_sequence': None,
++        'physical_exposure_verified': False,
++    }
+diff --git a/src/mongla_vision/test/test_camera_capture_metadata.py b/src/mongla_vision/test/test_camera_capture_metadata.py
+new file mode 100644
+index 00000000..a655d315
+--- /dev/null
++++ b/src/mongla_vision/test/test_camera_capture_metadata.py
+@@ -0,0 +1,36 @@
++"""The camera publishes evidence only for a reader, with the image's stamp."""
++import json
++from types import SimpleNamespace
++
++import pytest
++
++pytest.importorskip('rclpy')
++
++from mongla_vision.camera_node import CameraNode  # noqa: E402
++from mongla_vision.cameras.camera import FrameMeta  # noqa: E402
++
++
++def test_an_unread_metadata_topic_adds_no_header_or_source_snapshot_work():
++    node = object.__new__(CameraNode)
++    node._pub_capture = SimpleNamespace(get_subscription_count=lambda: 0)
++    # Neither _cam nor _frame_id exists: touching either is unwanted work.
++    node._publish_capture(FrameMeta())
++
++
++def test_metadata_is_joined_to_the_same_header_as_the_image():
++    node = object.__new__(CameraNode)
++    sent = []
++    node._pub_capture = SimpleNamespace(get_subscription_count=lambda: 1,
++                                        publish=sent.append)
++    node._cam = SimpleNamespace(info=lambda: {'source_kind': 'v4l2_mailbox'})
++    node._frame_id, node._cam_name = 'forward_optical', 'forward'
++    meta = FrameMeta(stamp_wall=1234.567890, source_epoch='stream-a',
++                     driver_sequence=103, timestamp_clock='monotonic',
++                     timestamp_event='soe')
++    header = node._make_header(meta)
++    node._publish_capture(meta)
++    record = json.loads(sent[0].data)
++    assert record['stamp_ros_ns'] == header.stamp.sec * 1_000_000_000 + header.stamp.nanosec
++    assert record['frame_id'] == header.frame_id
++    assert record['camera_role'] == 'forward'
++    assert (record['source_epoch'], record['driver_sequence']) == ('stream-a', 103)
+diff --git a/src/mongla_vision/test/test_camera_video_is_the_cameras_jpeg.py b/src/mongla_vision/test/test_camera_video_is_the_cameras_jpeg.py
+index 14f2ddba..986b4dc4 100644
+--- a/src/mongla_vision/test/test_camera_video_is_the_cameras_jpeg.py
++++ b/src/mongla_vision/test/test_camera_video_is_the_cameras_jpeg.py
+@@ -131,13 +131,14 @@ def test_the_mailbox_hands_over_the_payload_it_decoded():
+     cam = object.__new__(V4L2MailboxCamera)
+     cam._stop = __import__('threading').Event()     # open: not closed
+     jpg = _jpeg()
+-    cam._slot = (jpg, 1.0, 7, 1.001)
++    cam._source_epoch = 'fake-open'
++    cam._slot = (jpg, 1.0, 7, 1.001, 0x2000)
+     cam._served, cam._idx, cam._w, cam._h = 6, 0, 64, 36
+     cam._fourcc = 'MJPG'
+     cam._decoder = cam._decode_mjpeg
+     frame, meta = cam.read()
+     assert meta.fresh and frame is not None and frame.shape == (36, 64, 3)
+     assert meta.jpeg is jpg
+-    cam._slot, cam._fourcc = (jpg, 2.0, 8, 2.001), 'YUYV'
++    cam._slot, cam._fourcc = (jpg, 2.0, 8, 2.001, 0x2000), 'YUYV'
+     cam._decoder = lambda _payload: np.zeros((36, 64, 3), np.uint8)
+     assert cam.read()[1].jpeg == b''
+diff --git a/src/mongla_vision/test/test_capture_provenance.py b/src/mongla_vision/test/test_capture_provenance.py
+new file mode 100644
+index 00000000..bbd55bcc
+--- /dev/null
++++ b/src/mongla_vision/test/test_capture_provenance.py
+@@ -0,0 +1,129 @@
++"""Preserve driver identity without inventing a physical trigger identity."""
++import threading
++import time
++import json
++
++import numpy as np
++
++from mongla_vision.cameras import v4l2_mailbox as M
++from mongla_vision.cameras.camera import FrameMeta
++from mongla_vision.capture_metadata import capture_record
++
++
++def _camera(epoch='open-a'):
++    cam = object.__new__(M.V4L2MailboxCamera)
++    cam._source_epoch = epoch
++    cam._idx, cam._served = 0, -1
++    cam._w, cam._h, cam._fourcc = 4, 2, 'MJPG'
++    cam._stop = threading.Event()
++    cam._decoder = lambda _: np.zeros((2, 4, 3), np.uint8)
++    return cam
++
++
++def _deliver(cam, seq, flags):
++    now = time.monotonic()
++    cam._slot = (b'jpeg', now - .010, seq, now - .005, flags)
++    return cam.read()[1]
++
++
++def test_source_sequence_survives_consumer_skips():
++    cam = _camera()
++    flags = M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC | M.V4L2_BUF_FLAG_TSTAMP_SRC_SOE
++    first = _deliver(cam, 7, flags)
++    second = _deliver(cam, 100, flags)
++    assert (first.frame_index, second.frame_index) == (0, 1)
++    assert (first.driver_sequence, second.driver_sequence) == (7, 100)
++    assert first.source_epoch == second.source_epoch == 'open-a'
++
++
++def test_each_frame_carries_its_own_flags_not_the_first_frames_flags():
++    cam = _camera()
++    soe = _deliver(cam, 1, M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC
++                   | M.V4L2_BUF_FLAG_TSTAMP_SRC_SOE)
++    eof = _deliver(cam, 2, M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC)
++    unknown = _deliver(cam, 3, 0x00020000)
++    assert (soe.timestamp_event, eof.timestamp_event, unknown.timestamp_event) == (
++        'soe', 'eof', 'unknown')
++    assert (soe.timestamp_clock, unknown.timestamp_clock) == ('monotonic', 'unknown')
++    assert unknown.driver_flags == 0x00020000
++
++
++def test_repeated_read_keeps_identity_but_is_not_a_new_observation():
++    cam = _camera()
++    first = _deliver(cam, 7, M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC)
++    frame, again = cam.read()
++    assert frame is None and not again.fresh
++    assert (again.driver_sequence, again.source_epoch) == (7, first.source_epoch)
++    assert again.stamp_monotonic == first.stamp_monotonic
++
++
++def test_pump_preserves_dequeue_flags_before_returning_the_buffer(monkeypatch):
++    cam = _camera()
++    cam._fd, cam._log = 10, None
++    cam._maps = [b'jpeg']
++    cam._stamp_source = cam._clock_monotonic = cam._last_seq = None
++    cam._captured = cam._consec_fail = cam._dropped_by_driver = cam._skipped = 0
++    cam._store_age_sum = cam._store_age_max = 0.0
++    cam._new = threading.Event()
++    flags = M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC | M.V4L2_BUF_FLAG_TSTAMP_SRC_SOE
++
++    def ioctl(_fd, request, buf):
++        if request == M.VIDIOC_DQBUF:
++            buf.sequence, buf.bytesused, buf.flags = 7, 4, flags
++            buf.timestamp.tv_sec = int(time.monotonic())
++        else:
++            assert request == M.VIDIOC_QBUF
++            buf.flags = 0  # the kernel owns what QBUF returns in this struct
++            cam._stop.set()
++
++    monkeypatch.setattr(M.fcntl, 'ioctl', ioctl)
++    monkeypatch.setattr(M.select, 'select', lambda *a: ([], [], []))
++    cam._pump_loop()
++    cam._stop.clear()
++    meta = cam.read()[1]
++    assert meta.driver_flags == flags
++    assert meta.timestamp_clock == 'monotonic' and meta.timestamp_event == 'soe'
++
++
++def test_two_real_opens_get_different_epochs(monkeypatch):
++    """Run the constructor; replace only the hardware boundary and pump."""
++    monkeypatch.setattr(M.os, 'open', lambda *a: 10)
++    monkeypatch.setattr(M.os, 'close', lambda *a: None)
++    monkeypatch.setattr(M.V4L2MailboxCamera, '_negotiate',
++                        lambda c, w, h, fps, cc: c.__dict__.update(
++                            _w=w, _h=h, _fps=fps, _fourcc=cc))
++    monkeypatch.setattr(M.V4L2MailboxCamera, '_default_control', lambda *a: None)
++    monkeypatch.setattr(M.V4L2MailboxCamera, 'set_controls', lambda *a: {})
++    monkeypatch.setattr(M.V4L2MailboxCamera, '_map_buffers', lambda c: None)
++    monkeypatch.setattr(M.V4L2MailboxCamera, '_streamon', lambda c: None)
++    monkeypatch.setattr(M.V4L2MailboxCamera, '_pump_loop', lambda c: None)
++    first, reopened = M.V4L2MailboxCamera(), M.V4L2MailboxCamera()
++    first._pump.join()
++    reopened._pump.join()
++    assert first._source_epoch and reopened._source_epoch
++    assert first._source_epoch != reopened._source_epoch
++
++
++def test_record_keeps_unknown_trigger_and_exposure_evidence_unknown():
++    cam = _camera()
++    meta = _deliver(cam, 7, M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC
++                    | M.V4L2_BUF_FLAG_TSTAMP_SRC_SOE)
++    record = capture_record(meta, {'source_kind': 'v4l2_mailbox',
++                                   'device': '/dev/left', 'fps': 120.0},
++                            role='forward', frame_id='forward_optical', stamp_ros_ns=123)
++    assert record['driver_sequence'] == 7
++    assert record['stamp_ros_ns'] == 123
++    assert record['timestamp_event'] == 'soe'
++    assert record['trigger_sequence'] is None
++    assert record['physical_exposure_verified'] is False
++    assert json.loads(json.dumps(record, allow_nan=False)) == record
++
++
++def test_receipt_only_source_does_not_acquire_driver_evidence():
++    record = capture_record(FrameMeta(), {'source_kind': 'webcam', 'fps': float('nan')},
++                            role='downward', frame_id='downward', stamp_ros_ns=123)
++    assert record['driver_sequence'] is None and record['source_epoch'] is None
++    assert record['timestamp_clock'] == record['timestamp_event'] == 'unknown'
++    assert record['source_store_monotonic_s'] is None
++    assert record['negotiated_mode']['fps'] is None
++    json.dumps(record, allow_nan=False)
+diff --git a/src/mongla_vision/test/test_v4l2_mailbox.py b/src/mongla_vision/test/test_v4l2_mailbox.py
+index fbf85519..d1a53f6d 100644
+--- a/src/mongla_vision/test/test_v4l2_mailbox.py
++++ b/src/mongla_vision/test/test_v4l2_mailbox.py
+@@ -87,6 +87,7 @@ class _Fake(M.V4L2MailboxCamera):
+     def __init__(self, w=64, h=48):
+         self.name, self._frame_id, self._log = 'fake', 'fake', None
+         self._device, self._requested = '/dev/null', (w, h, 60)
++        self._source_epoch = 'fake-open'
+         self._w, self._h, self._fps = w, h, 60.0
+         self._fourcc, self._nbuf = 'MJPG', 4
+         self._decoder = lambda _payload: np.zeros((h, w, 3), np.uint8)
+@@ -115,7 +116,9 @@ class _Fake(M.V4L2MailboxCamera):
+         """
+         with self._lock:
+             self._slot = (b'x', cap_t,
+-                          seq, time.monotonic() if store_t is None else store_t)
++                          seq, time.monotonic() if store_t is None else store_t,
++                          M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC
++                          | M.V4L2_BUF_FLAG_TSTAMP_SRC_SOE)
+ 
+     def close(self):
+         self._stop.set()

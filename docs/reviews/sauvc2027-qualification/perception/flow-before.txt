@@ -1,0 +1,107 @@
+Source callback test with message imports stubbed; no DDS or hardware execution.
+FFFFFFF.                                                                 [100%]
+=================================== FAILURES ===================================
+____ test_old_future_or_unusable_position_cannot_select_the_floor[2.0-True] ____
+
+age = 2.0, usable = True
+
+    @pytest.mark.parametrize('age,usable', [(2., True), (-.6, True), (.01, False)])
+    def test_old_future_or_unusable_position_cannot_select_the_floor(age, usable):
+        floor = Floor()
+        floor._on_loc_state(state(age, usable=usable))
+>       assert floor._odom_xy is None
+E       assert (17.5, 0.0, 0.05, 855.125904068) is None
+E        +  where (17.5, 0.0, 0.05, 855.125904068) = <test_flow_floor_position_capture.Floor object at 0x7f9d1842cf20>._odom_xy
+
+src/mongla_vision/test/test_flow_floor_position_capture.py:31: AssertionError
+___ test_old_future_or_unusable_position_cannot_select_the_floor[-0.6-True] ____
+
+age = -0.6, usable = True
+
+    @pytest.mark.parametrize('age,usable', [(2., True), (-.6, True), (.01, False)])
+    def test_old_future_or_unusable_position_cannot_select_the_floor(age, usable):
+        floor = Floor()
+        floor._on_loc_state(state(age, usable=usable))
+>       assert floor._odom_xy is None
+E       assert (17.5, 0.0, 0.05, 855.137699212) is None
+E        +  where (17.5, 0.0, 0.05, 855.137699212) = <test_flow_floor_position_capture.Floor object at 0x7f9d18418fe0>._odom_xy
+
+src/mongla_vision/test/test_flow_floor_position_capture.py:31: AssertionError
+___ test_old_future_or_unusable_position_cannot_select_the_floor[0.01-False] ___
+
+age = 0.01, usable = False
+
+    @pytest.mark.parametrize('age,usable', [(2., True), (-.6, True), (.01, False)])
+    def test_old_future_or_unusable_position_cannot_select_the_floor(age, usable):
+        floor = Floor()
+        floor._on_loc_state(state(age, usable=usable))
+>       assert floor._odom_xy is None
+E       assert (17.5, 0.0, 0.05, 855.139664413) is None
+E        +  where (17.5, 0.0, 0.05, 855.139664413) = <test_flow_floor_position_capture.Floor object at 0x7f9d0b6b4830>._odom_xy
+
+src/mongla_vision/test/test_flow_floor_position_capture.py:31: AssertionError
+___________ test_no_capture_stamp_cannot_refresh_the_survey_position ___________
+
+    def test_no_capture_stamp_cannot_refresh_the_survey_position():
+        floor = Floor()
+        floor._on_loc_state(state(.01))
+        assert floor._odom_xy is not None
+        message = state(.01)
+        message.header.stamp = NS(sec=0, nanosec=0)
+        floor._on_loc_state(message)
+>       assert floor._odom_xy is None
+E       assert (17.5, 0.0, 0.05, 855.141483022) is None
+E        +  where (17.5, 0.0, 0.05, 855.141483022) = <test_flow_floor_position_capture.Floor object at 0x7f9d0b6b4c80>._odom_xy
+
+src/mongla_vision/test/test_flow_floor_position_capture.py:43: AssertionError
+________________ test_capture_expires_before_a_recent_delivery _________________
+
+    def test_capture_expires_before_a_recent_delivery():
+        floor = Floor()
+        floor._on_loc_state(state(.2))
+        assert floor._floor_depth_now(time.monotonic()) == pytest.approx(2.)
+>       assert floor._floor_depth_now(time.monotonic() + .35) == pytest.approx(1.64)
+E       assert 2.0 == 1.64 ± 1.6e-06
+E         
+E         comparison failed
+E         Obtained: 2.0
+E         Expected: 1.64 ± 1.6e-06
+
+src/mongla_vision/test/test_flow_floor_position_capture.py:50: AssertionError
+___________ test_older_usable_position_does_not_replace_a_newer_one ____________
+
+    def test_older_usable_position_does_not_replace_a_newer_one():
+        floor = Floor()
+        floor._on_loc_state(state(.05, x=0.))
+        floor._on_loc_state(state(.2, x=17.5))
+>       assert floor._floor_depth_now(time.monotonic()) == pytest.approx(1.28)
+E       assert 2.0 == 1.28 ± 1.3e-06
+E         
+E         comparison failed
+E         Obtained: 2.0
+E         Expected: 1.28 ± 1.3e-06
+
+src/mongla_vision/test/test_flow_floor_position_capture.py:57: AssertionError
+_________ test_permitted_clock_lead_consumes_the_same_freshness_budget _________
+
+    def test_permitted_clock_lead_consumes_the_same_freshness_budget():
+        floor = Floor()
+        floor._on_loc_state(state(-.4))
+        assert floor._floor_depth_now(time.monotonic()) == pytest.approx(2.)
+>       assert floor._floor_depth_now(time.monotonic() + .15) == pytest.approx(1.64)
+E       assert 2.0 == 1.64 ± 1.6e-06
+E         
+E         comparison failed
+E         Obtained: 2.0
+E         Expected: 1.64 ± 1.6e-06
+
+src/mongla_vision/test/test_flow_floor_position_capture.py:64: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_vision/test/test_flow_floor_position_capture.py::test_old_future_or_unusable_position_cannot_select_the_floor[2.0-True]
+FAILED src/mongla_vision/test/test_flow_floor_position_capture.py::test_old_future_or_unusable_position_cannot_select_the_floor[-0.6-True]
+FAILED src/mongla_vision/test/test_flow_floor_position_capture.py::test_old_future_or_unusable_position_cannot_select_the_floor[0.01-False]
+FAILED src/mongla_vision/test/test_flow_floor_position_capture.py::test_no_capture_stamp_cannot_refresh_the_survey_position
+FAILED src/mongla_vision/test/test_flow_floor_position_capture.py::test_capture_expires_before_a_recent_delivery
+FAILED src/mongla_vision/test/test_flow_floor_position_capture.py::test_older_usable_position_does_not_replace_a_newer_one
+FAILED src/mongla_vision/test/test_flow_floor_position_capture.py::test_permitted_clock_lead_consumes_the_same_freshness_budget
+7 failed, 1 passed in 0.20s

@@ -1,0 +1,35 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_____ test_driver_marked_corrupt_buffer_is_refused_even_if_it_would_decode _____
+
+    def test_driver_marked_corrupt_buffer_is_refused_even_if_it_would_decode():
+        cam = _camera()
+        cam._decode_fail = 0
+        decoded = []
+        cam._decoder = lambda data: decoded.append(data) or np.zeros((2, 4, 3), np.uint8)
+        flags = M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC | 0x00000040  # V4L2_BUF_FLAG_ERROR
+        meta = _deliver(cam, 7, flags)
+>       assert not meta.fresh
+E       AssertionError: assert not True
+E        +  where True = FrameMeta(frame_index=0, stamp_monotonic=1573.490835025, stamp_wall=1796071575.093612, width=4, height=2, fresh=True, ...jpeg', driver_sequence=7, source_epoch='open-a', driver_flags=8256, timestamp_clock='monotonic', timestamp_event='eof').fresh
+
+src/mongla_vision/test/test_capture_provenance.py:139: AssertionError
+_ test_persistent_driver_corruption_trips_existing_unusable_frame_health_gate __
+
+    def test_persistent_driver_corruption_trips_existing_unusable_frame_health_gate():
+        cam = _camera()
+        cam._decode_fail = cam._consec_fail = 0
+        cam._clock_monotonic, cam._last_ok = True, time.monotonic()
+        flags = M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC | 0x00000040
+        for seq in range(30):
+            _deliver(cam, seq, flags)
+>       assert not cam.is_healthy()
+E       assert not True
+E        +  where True = is_healthy()
+E        +    where is_healthy = <V4L2MailboxCamera name=base kind=v4l2_mailbox>.is_healthy
+
+src/mongla_vision/test/test_capture_provenance.py:155: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_vision/test/test_capture_provenance.py::test_driver_marked_corrupt_buffer_is_refused_even_if_it_would_decode
+FAILED src/mongla_vision/test/test_capture_provenance.py::test_persistent_driver_corruption_trips_existing_unusable_frame_health_gate
+2 failed, 7 deselected in 0.28s

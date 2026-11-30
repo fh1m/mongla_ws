@@ -1,0 +1,20 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________ test_inspect_exposes_each_cameras_capture_provenance _____________
+
+    def test_inspect_exposes_each_cameras_capture_provenance():
+        """Capture clocks and per-open sequence identity need an actual operator reader."""
+        built = views.build('inspect')
+        placed = json.dumps(built['layout'])
+        raw = {cfg.get('topicPath'): pid for pid, cfg in built['configById'].items()
+               if pid.startswith('RawMessages!')}
+        for camera in (*CAMERAS, 'forward_right'):
+            topic = f'/mongla/vision/{camera}/capture_metadata'
+>           assert topic in raw, topic
+E           AssertionError: /mongla/vision/forward_right/capture_metadata
+E           assert '/mongla/vision/forward_right/capture_metadata' in {'/mongla/state': 'RawMessages!raw', '/mongla/vision/downward/capture_metadata': 'RawMessages!downward_capture', '/mongla/vision/forward/capture_metadata': 'RawMessages!forward_capture'}
+
+src/mongla_batighor/test/test_views.py:46: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_batighor/test/test_views.py::test_inspect_exposes_each_cameras_capture_provenance
+1 failed in 0.10s

@@ -1,0 +1,202 @@
+{
+  ".gitignore": {
+    "bytes": 48,
+    "sha256": "b15e02a933374af61a90be307bb26a59041a8d50317f928dd1ff84d593a8d30e"
+  },
+  "README.md": {
+    "bytes": 5790,
+    "sha256": "e0b1af0e28fcca3a78bbb8e0710e9fc887f67b7d5eee1bdc4f997a755ac6d623"
+  },
+  "electron.vite.config.ts": {
+    "bytes": 605,
+    "sha256": "4290703321ea80405f81ea3284a55a77fcc2e41e4df7fdb4b22a0c17e28c0690"
+  },
+  "package-lock.json": {
+    "bytes": 199733,
+    "sha256": "d9e1d40a5d077cbe8a6a7cc5cba5e6fbe3155232a56436a0b5df7a5860d2b56c"
+  },
+  "package.json": {
+    "bytes": 1338,
+    "sha256": "eab0f9c6c251ce57ca4393dc8f761e541d80808bcd32ebc374d90fa2078e8cbb"
+  },
+  "src/main/index.ts": {
+    "bytes": 4026,
+    "sha256": "b9ccc071c3ad39253ec56c6033c5d76333b4b7c1744b4abdc3720072cc897c1b"
+  },
+  "src/main/mavlink/connection.ts": {
+    "bytes": 8760,
+    "sha256": "78515f4af0f44d79f0d2175e6f11143a1611a1651d1f71ee43710acdb71f6bb3"
+  },
+  "src/main/mavlink/link.ts": {
+    "bytes": 1329,
+    "sha256": "2db4a57f28dc4c6501c4adf0f1e189813dea59ab29fd37eb90c259a7529db4ca"
+  },
+  "src/main/mavlink/serialLink.ts": {
+    "bytes": 2623,
+    "sha256": "92daf632f86fa0eb3d8755aa53ba715e28ef3aa3ba1b0224802c26742c13ed79"
+  },
+  "src/main/mavlink/udpLink.ts": {
+    "bytes": 9071,
+    "sha256": "54cb125a950732d51dd34a95ac833c1558a5ca30eca57655cc9c1fe8f76192f0"
+  },
+  "src/main/settings.ts": {
+    "bytes": 1367,
+    "sha256": "2134eb582987837bf5276c52ab40193abfcdfdf28ba37488742d6b8427a61fb0"
+  },
+  "src/preload/index.d.ts": {
+    "bytes": 119,
+    "sha256": "aa9d1e604d12c274518745d9b459fbae3194aed61a9940833ba9c9527ad78f6f"
+  },
+  "src/preload/index.ts": {
+    "bytes": 2325,
+    "sha256": "58cea6e36143a56cb0c8d1d8d8fdb220e0feac5fa35109a9bb6bd7bba50512f1"
+  },
+  "src/renderer/index.html": {
+    "bytes": 599,
+    "sha256": "a260241636710fcde69333e96142248a5c8c37d9b225f0778a207cf7f2a27e3a"
+  },
+  "src/renderer/src/App.tsx": {
+    "bytes": 6239,
+    "sha256": "19ead1e79f5962e154d03e2e1214cadad5519e4b77c824d4d1dd48bcaababbc0"
+  },
+  "src/renderer/src/components/AttitudeIndicator.tsx": {
+    "bytes": 2887,
+    "sha256": "604babce7208c15b6b49f6568aedeb17d7563796c7ab94516a9df44a7754af17"
+  },
+  "src/renderer/src/components/ConnectionBar.tsx": {
+    "bytes": 9590,
+    "sha256": "f5f28db35109c207987c741d497d00bcab2de157fea83c89b7874a38c55022e1"
+  },
+  "src/renderer/src/components/HeadingIndicator.tsx": {
+    "bytes": 2664,
+    "sha256": "3ede4d5aeffc58e8ec11f2e47744858bda471235f82d62fe8d93ce6ecf29564e"
+  },
+  "src/renderer/src/components/LiveChart.tsx": {
+    "bytes": 3040,
+    "sha256": "cffeb5e4c0fd63354be55669ee4aefb168af261cd792123307c8f61c31458f64"
+  },
+  "src/renderer/src/components/ParamControls.tsx": {
+    "bytes": 5154,
+    "sha256": "aecf2ce95dde0c514f267fe93c816ae5110e9586b10dec3c495ec733713020ee"
+  },
+  "src/renderer/src/components/Placeholder.tsx": {
+    "bytes": 731,
+    "sha256": "4eb8b8bd13611ea1f5be5b4babb6a7536fb95d5ced432ecc1f76a6f1c79b964f"
+  },
+  "src/renderer/src/components/StatusConsole.tsx": {
+    "bytes": 1882,
+    "sha256": "b28f70fee148d51d511377388b17554ad98e98289f7ec57a73a164d9247419da"
+  },
+  "src/renderer/src/joystick/useGamepad.ts": {
+    "bytes": 4146,
+    "sha256": "45b4854d297e4dadee3dd80356cbfea033d5c47bf8ce9017f2889dc21944e4ad"
+  },
+  "src/renderer/src/main.tsx": {
+    "bytes": 532,
+    "sha256": "2de5448f5231dbd26bda37cac6fff783f3d02b6b3b05347567fc398edb1d054a"
+  },
+  "src/renderer/src/metadata/srotParams.ts": {
+    "bytes": 17692,
+    "sha256": "275c28417e22d5786b34947eab21b13ceb5b63890f854997e9c589f14c9292af"
+  },
+  "src/renderer/src/store/telemetry.ts": {
+    "bytes": 28465,
+    "sha256": "5ba3887916454ca947b13ab0a63262d19b6efddabe836015b110d233bf59e854"
+  },
+  "src/renderer/src/theme/theme.ts": {
+    "bytes": 2333,
+    "sha256": "c2a3dfaf87b3297ca2d1212147b040c124e18dee65b5ef69ac17f5798c8abd63"
+  },
+  "src/renderer/src/utils/files.ts": {
+    "bytes": 1812,
+    "sha256": "4dd7eac972c3f1e414a203426f84f86206c22241b9911d60b561eb1d84ce046f"
+  },
+  "src/renderer/src/utils/paramFile.ts": {
+    "bytes": 6471,
+    "sha256": "3857ebc5338278aa5b48e598fdca0fbbae3fcd2096fc71a7bc8f73423fa22936"
+  },
+  "src/renderer/src/views/AnalyzeView.tsx": {
+    "bytes": 6664,
+    "sha256": "a6b0c63d0b7f7ce2491ce34e422515a9f7cb8e07c6f2887c8bbfb1377aa38fab"
+  },
+  "src/renderer/src/views/DiveView.tsx": {
+    "bytes": 17701,
+    "sha256": "14d5bc4529735d8be11db54245842ede37019d2da36b08f56519b716f520ea34"
+  },
+  "src/renderer/src/views/InspectorView.tsx": {
+    "bytes": 3188,
+    "sha256": "ed51f868ac9985fcde0914e4ba1f21a182dbdf65f459115896be3c8ed91ca3d1"
+  },
+  "src/renderer/src/views/JoystickView.tsx": {
+    "bytes": 6947,
+    "sha256": "6bb7e982a16b47312ecc869295901ee0e758f6b562f00d2c35bb03e19c1049b1"
+  },
+  "src/renderer/src/views/LoraView.tsx": {
+    "bytes": 3604,
+    "sha256": "f767422fc2815f0da610030fcc89554fc8957d4c470a02691d6e352204399171"
+  },
+  "src/renderer/src/views/MissionView.tsx": {
+    "bytes": 408,
+    "sha256": "1b5289b05a22be783b080df2fbf152fac95a32773ff52ef4926ee6d22360c772"
+  },
+  "src/renderer/src/views/ModesView.tsx": {
+    "bytes": 7851,
+    "sha256": "42c694695182d40c4272e4efe7905c611aab217fcc15ffad216d28d190fb7746"
+  },
+  "src/renderer/src/views/ParamsView.tsx": {
+    "bytes": 13460,
+    "sha256": "88d494579c190da1b8f44bbd469eed8a62a04c67db43fe72973810502e648172"
+  },
+  "src/renderer/src/views/PayloadView.tsx": {
+    "bytes": 7115,
+    "sha256": "834f66045d9562a7024d93975e15566bcb77e077e144627ee1cfcdc8ce82e9b2"
+  },
+  "src/renderer/src/views/SetupView.tsx": {
+    "bytes": 8952,
+    "sha256": "b5c352a846017cf4338cab5365700ffe856f783da0f6da4c625fb90fa0df28f4"
+  },
+  "src/renderer/src/views/TuningView.tsx": {
+    "bytes": 4907,
+    "sha256": "b0ee2d487b8bd060df298a4ce159c7896d18b0db7ef7ad8170d6e6a92d906fd3"
+  },
+  "src/shared/protocol.ts": {
+    "bytes": 7742,
+    "sha256": "d459ee98f072600df9265a45f62a92cdc21dae16667744da030be7748f303cdc"
+  },
+  "tests/connection.test.cjs": {
+    "bytes": 4661,
+    "sha256": "62ad35253d249a1cece6d524160721a286ca3d39ee880a549b16657465c836ae"
+  },
+  "tests/probe_bench_persistence.py": {
+    "bytes": 2518,
+    "sha256": "45f70360269657052bed212ffebb6b4b121740df13bbe2547d26c989c2850598"
+  },
+  "tests/register.cjs": {
+    "bytes": 912,
+    "sha256": "bd5037b84fbcb07f0a23d5c3e9f8ba0fec5394c486df19f746a998336dfd1000"
+  },
+  "tests/serial-lifecycle.test.cjs": {
+    "bytes": 1607,
+    "sha256": "7d5f4b05488cbb5d653f7cdd5dc022c2d49260e5da13db4563f1658ae089b620"
+  },
+  "tests/telemetry.test.cjs": {
+    "bytes": 5572,
+    "sha256": "f510b3254e439f534dd0ae5985806d17f961a133f31270c6139ac76b2e6133c7"
+  },
+  "tests/udp-integration.test.cjs": {
+    "bytes": 4608,
+    "sha256": "c3aeb788de2de60a5a2c5fcb24037df6b608eb4ad1e12946fa91a1a8027f7bc2"
+  },
+  "tsconfig.json": {
+    "bytes": 119,
+    "sha256": "7d31dbb684d8fb3e73507969f42c0b8518ec710ffd64c1a43f401fc78ca1b775"
+  },
+  "tsconfig.node.json": {
+    "bytes": 416,
+    "sha256": "6cef0c401a65c7f239b839526e74ab867d77e5b38b29c6f8189adf59f2cdb628"
+  },
+  "tsconfig.web.json": {
+    "bytes": 568,
+    "sha256": "905f650754523a7d131377cf98535ac033ed0d4b031d45227077dbbe6dcce0f5"
+  }
+}

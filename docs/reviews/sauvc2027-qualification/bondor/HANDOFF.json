@@ -1,0 +1,73 @@
+{
+  "repository": "Compasless/srot-ground-station",
+  "branch": "review/bondor-integration-20261130",
+  "base": "444f29a87c4eaaa9370c56784e842e355421de2a",
+  "head": "200b15e70e38c999b24fd11d281163c543dd20e6",
+  "worktree": "/workspace/scratch/cb72b171fdaf/bondor",
+  "working_tree_clean": true,
+  "report": "/workspace/scratch/cb72b171fdaf/bondor/docs/reviews/bondor-20261130/README.md",
+  "issue_updates": "/workspace/scratch/cb72b171fdaf/bondor-evidence/GITHUB_UPDATES.json",
+  "pr_body": "/workspace/scratch/cb72b171fdaf/bondor-evidence/PR_BODY.md",
+  "bridge_ci": {
+    "repository": "Compasless/srot-ground-station",
+    "commit": "444f29a87c4eaaa9370c56784e842e355421de2a",
+    "command": "pio run -e groundstation-esp32",
+    "board": "lolin_c3_mini",
+    "framework": "arduino",
+    "platform": "espressif32@^6.9.0",
+    "source_filter": "-<*> +<groundstation/>",
+    "build_flags": [
+      "-I shared",
+      "-I lib/mavlink",
+      "-I lib/mavlink/ardupilotmega",
+      "-D MAVLINK_COMM_NUM_BUFFERS=2",
+      "-D CORE_DEBUG_LEVEL=0",
+      "-D ARDUINO_USB_CDC_ON_BOOT=1"
+    ],
+    "lib_deps": [
+      "sandeepmistry/LoRa"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "/workspace/scratch/cb72b171fdaf/bondor-evidence/GITHUB_FILES.json",
+      "sha256": "323ef266496c2d43e13851cfce5b807e31170e9dbe43a80f008d1c9a3154e77b",
+      "bytes": 238052
+    },
+    {
+      "path": "/workspace/scratch/cb72b171fdaf/bondor-evidence/GITHUB_UPDATES.json",
+      "sha256": "e40b5c532b5d338ade73576afd1070d3455d1a0ffa6fd3d3737946ec6122f1fb",
+      "bytes": 14716
+    },
+    {
+      "path": "/workspace/scratch/cb72b171fdaf/bondor-evidence/MANIFEST.json",
+      "sha256": "966869c6905ef74b3090caf3958d19103a582827d6dc5c1169f5a06962d8d4cb",
+      "bytes": 12503
+    },
+    {
+      "path": "/workspace/scratch/cb72b171fdaf/bondor-evidence/PR_BODY.md",
+      "sha256": "58680a63777bea1848596302c96d2435b488fed95b2fdcbbc0c7ab9077298515",
+      "bytes": 2893
+    },
+    {
+      "path": "/workspace/scratch/cb72b171fdaf/bondor-evidence/README.md",
+      "sha256": "5cddf9f1b98505b18c8d7404e711ee6264f7db60c95de19bfb72bd8b10db6108",
+      "bytes": 12761
+    },
+    {
+      "path": "/workspace/scratch/cb72b171fdaf/bondor-evidence/SOURCE_COVERAGE.json",
+      "sha256": "529b7979d8473ce46630a3082fe92073b8ee7936bbc04368ad8eff31fc91569d",
+      "bytes": 14788
+    },
+    {
+      "path": "/workspace/scratch/cb72b171fdaf/bondor-evidence/bondor-code-and-tests.patch",
+      "sha256": "1234c37139e27d907ee80a5fa5f864d7bb7a29f1f79f9205e12ded4ec61eeb40",
+      "bytes": 59027
+    },
+    {
+      "path": "/workspace/scratch/cb72b171fdaf/bondor-evidence/bondor-integration.patch",
+      "sha256": "25ef87f5a71d46720b425773efcc35ad8a5dae8feab631598ff27dd94ef88678",
+      "bytes": 164220
+    }
+  ]
+}

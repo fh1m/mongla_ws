@@ -1,0 +1,155 @@
+............s....................................FFFFFFF                 [100%]
+=================================== FAILURES ===================================
+_____________________ test_a_typed_file_takes_its_section ______________________
+
+settings = <function settings.<locals>.write at 0x7f2a7f7c3ec0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2a7f6f7020>
+
+    def test_a_typed_file_takes_its_section(settings, monkeypatch):
+        """The real path: video.launch.py refuses with no footage, and starts
+        when the footage is in its section."""
+        settings('launch:\n  video:\n    fwd_video: /footage/gate.mp4\n')
+        _typed(monkeypatch, 'video')
+>       with source_tree():
+             ^^^^^^^^^^^^^
+
+src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py:54: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @contextlib.contextmanager
+    def source_tree():
+        """Point `get_package_share_directory` at src/<pkg> while rendering."""
+>       import ament_index_python.packages as aip
+E       ModuleNotFoundError: No module named 'ament_index_python'
+
+tools/launch_render.py:24: ModuleNotFoundError
+__________________ test_an_included_file_ignores_its_section ___________________
+
+settings = <function settings.<locals>.write at 0x7f2a7f7c2a20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2a7f6f6f30>
+
+    def test_an_included_file_ignores_its_section(settings, monkeypatch):
+        settings('launch:\n  video:\n    fwd_video: /footage/gate.mp4\n')
+        _typed(monkeypatch, 'bringup')          # video.launch.py is not the one typed
+>       with source_tree(), pytest.raises(RuntimeError, match='fwd_video:='):
+             ^^^^^^^^^^^^^
+
+src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @contextlib.contextmanager
+    def source_tree():
+        """Point `get_package_share_directory` at src/<pkg> while rendering."""
+>       import ament_index_python.packages as aip
+E       ModuleNotFoundError: No module named 'ament_index_python'
+
+tools/launch_render.py:24: ModuleNotFoundError
+_______________________ test_the_command_line_still_wins _______________________
+
+settings = <function settings.<locals>.write at 0x7f2a7f7c2020>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2a7f6f4b60>
+
+    def test_the_command_line_still_wins(settings, monkeypatch):
+>       from launch import LaunchContext
+E       ImportError: cannot import name 'LaunchContext' from 'launch' (unknown location)
+
+src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py:66: ImportError
+__________________ test_a_misspelt_section_stops_every_launch __________________
+
+settings = <function settings.<locals>.write at 0x7f2a7f7c2ca0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2a7f6f48c0>
+
+    def test_a_misspelt_section_stops_every_launch(settings, monkeypatch):
+        settings('launch:\n  vison_dual:\n    fwd_model: m\n')
+        _typed(monkeypatch, 'vision')
+        with pytest.raises(RuntimeError, match="'vison_dual'.*did you mean 'vision_dual'"):
+>           LD.for_launch_file([], 'vision.launch.py')
+
+src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py:82: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = [], launch_file = 'vision.launch.py'
+
+    def for_launch_file(args: list, launch_file: str) -> tuple[list, list]:
+        """(arguments, extra actions) for a launch file other than bringup.
+    
+        The arguments are re-defaulted from the file's `launch: <name>:` section and
+        the actions carry `nodes:`, both only when this file was typed; otherwise
+        both come back unchanged.
+        """
+        if not typed(launch_file):
+            return args, []
+>       from launch.actions import LogInfo
+E       ModuleNotFoundError: No module named 'launch.actions'
+
+src/mongla_runtime/mongla_runtime/launch_defaults.py:306: ModuleNotFoundError
+_____________ test_a_misspelt_key_in_a_section_names_the_real_one ______________
+
+settings = <function settings.<locals>.write at 0x7f2a7f7c2840>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2a7f6f6e40>
+
+    def test_a_misspelt_key_in_a_section_names_the_real_one(settings, monkeypatch):
+>       from launch.actions import DeclareLaunchArgument
+E       ModuleNotFoundError: No module named 'launch.actions'
+
+src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py:88: ModuleNotFoundError
+____________ test_bringup_reads_the_top_level_and_not_the_sections _____________
+
+settings = <function settings.<locals>.write at 0x7f2a7f7c2700>
+
+    def test_bringup_reads_the_top_level_and_not_the_sections(settings):
+>       from launch.actions import DeclareLaunchArgument
+E       ModuleNotFoundError: No module named 'launch.actions'
+
+src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py:97: ModuleNotFoundError
+_______ test_the_template_section_for_each_file_is_accepted_by_that_file _______
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-2/test_the_template_section_for_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2a7f6f5a90>
+
+    def test_the_template_section_for_each_file_is_accepted_by_that_file(tmp_path, monkeypatch):
+        """Uncommenting any line of a section in the example must not stop the
+        launch: the template and the files it describes cannot drift apart."""
+        import yaml
+        from launch_render import declared
+        text = (ROOT / 'src/mongla_manager/config/bringup.example.yaml').read_text()
+        i, j = text.index('# launch:'), text.index('# ---- node parameters')
+        block = '\n'.join(ln[2:] for ln in text[i:j].splitlines() if ln.startswith('# '))
+        sections = yaml.safe_load(block)['launch']
+        assert set(sections) == set(LD.SECTIONS)
+        p = tmp_path / 'bringup.yaml'
+        p.write_text(yaml.safe_dump({'launch': sections}))
+>       with source_tree():
+             ^^^^^^^^^^^^^
+
+src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py:115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @contextlib.contextmanager
+    def source_tree():
+        """Point `get_package_share_directory` at src/<pkg> while rendering."""
+>       import ament_index_python.packages as aip
+E       ModuleNotFoundError: No module named 'ament_index_python'
+
+tools/launch_render.py:24: ModuleNotFoundError
+=========================== short test summary info ============================
+FAILED src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py::test_a_typed_file_takes_its_section
+FAILED src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py::test_an_included_file_ignores_its_section
+FAILED src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py::test_the_command_line_still_wins
+FAILED src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py::test_a_misspelt_section_stops_every_launch
+FAILED src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py::test_a_misspelt_key_in_a_section_names_the_real_one
+FAILED src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py::test_bringup_reads_the_top_level_and_not_the_sections
+FAILED src/mongla_manager/test/test_every_launch_file_reads_the_settings_file.py::test_the_template_section_for_each_file_is_accepted_by_that_file
+7 failed, 48 passed, 1 skipped in 13.28s

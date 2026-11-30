@@ -1,0 +1,119 @@
+{
+  "schema": "mongla.passive-identity.v1",
+  "recorded_utc": "2026-11-30T20:41:36.298709+00:00",
+  "observation_scope": "local host OS and explicitly supplied device paths",
+  "hardware_qualified": false,
+  "host": {
+    "machine": "x86_64",
+    "kernel": "6.18.57",
+    "python": "3.12.14"
+  },
+  "system": [
+    {
+      "path": "/etc/os-release",
+      "status": "observed",
+      "bytes": 286,
+      "sha256": "e249e69c32d81350fdd6b05ac5575255f14e380ba14b8454acea14e49f088bfa",
+      "text": "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"\nNAME=\"Debian GNU/Linux\"\nVERSION_ID=\"13\"\nVERSION=\"13 (trixie)\"\nVERSION_CODENAME=trixie\nDEBIAN_VERSION_FULL=13.7\nID=debian\nHOME_URL=\"https://www.debian.org/\"\nSUPPORT_URL=\"https://www.debian.org/support\"\nBUG_REPORT_URL=\"https://bugs.debian.org/\"",
+      "truncated": false
+    },
+    {
+      "path": "/proc/device-tree/model",
+      "status": "unavailable",
+      "error": "[Errno 2] No such file or directory: '/proc/device-tree/model'"
+    },
+    {
+      "path": "/sys/firmware/devicetree/base/serial-number",
+      "status": "unavailable",
+      "error": "[Errno 2] No such file or directory: '/sys/firmware/devicetree/base/serial-number'"
+    }
+  ],
+  "source": {
+    "head": {
+      "command": [
+        "git",
+        "-C",
+        "/workspace/scratch/cb72b171fdaf/integration",
+        "rev-parse",
+        "HEAD"
+      ],
+      "status": "observed",
+      "exit_code": 0,
+      "elapsed_s": 0.002132307000010769,
+      "stdout": "2ec9f7c8bda86965675e16e0fb972ce6bb3144ca\n",
+      "stderr": "",
+      "truncated": false
+    },
+    "tracked_changes": {
+      "command": [
+        "git",
+        "-C",
+        "/workspace/scratch/cb72b171fdaf/integration",
+        "status",
+        "--porcelain",
+        "--untracked-files=no"
+      ],
+      "status": "observed",
+      "exit_code": 0,
+      "elapsed_s": 0.0043813489999138255,
+      "stdout": "",
+      "stderr": "",
+      "truncated": false
+    }
+  },
+  "topology": {
+    "usb": {
+      "command": [
+        "lsusb",
+        "-t"
+      ],
+      "status": "unavailable"
+    },
+    "pci": {
+      "command": [
+        "lspci",
+        "-nnk"
+      ],
+      "status": "unavailable"
+    },
+    "hailo_scan": {
+      "command": [
+        "hailortcli",
+        "scan"
+      ],
+      "status": "unavailable"
+    },
+    "raspberry_pi_throttling": {
+      "command": [
+        "vcgencmd",
+        "get_throttled"
+      ],
+      "status": "unavailable"
+    }
+  },
+  "cameras": {
+    "forward": {
+      "status": "not_supplied"
+    },
+    "forward_right": {
+      "status": "not_supplied"
+    },
+    "downward": {
+      "status": "not_supplied"
+    }
+  },
+  "board": {
+    "status": "not_supplied"
+  },
+  "calibrations": [],
+  "unverified": [
+    "operator confirmation that these paths belong to the assembled final vehicle",
+    "camera sensor/firmware identities when absent from device reports",
+    "board/Pico/second-board and seven installed ESC firmware readbacks/configuration",
+    "electrical trigger levels, exposure skew and shared trigger sequence",
+    "complete mission graph with Hailo and sustained full-load capture-to-decision age",
+    "MCU WCET, scheduling jitter, electrical and physical stop response",
+    "signed thrust/reversal, power transients, buoyancy/inertia and water trajectories"
+  ],
+  "elapsed_s": 0.0072990379999282595
+}

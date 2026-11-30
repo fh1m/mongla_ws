@@ -1,0 +1,16 @@
+[
+  {
+    "mutation": "substitute_positive_on_mutex_miss",
+    "compile_exit_code": 0,
+    "test_exit_code": -6,
+    "assertion": "probe: /workspace/scratch/cb72b171fdaf/firmware/board-calibration/test/output_permission/calibration_snapshot.cpp:65: int main(): Assertion `input.dir[i] == previous[i]' failed.",
+    "detected": true
+  },
+  {
+    "mutation": "ignore_direction_validity",
+    "compile_exit_code": 0,
+    "test_exit_code": -6,
+    "assertion": "probe: /workspace/scratch/cb72b171fdaf/firmware/board-calibration/test/output_permission/calibration_snapshot.cpp:34: int main(): Assertion `!g_state.thrusters.output_valid' failed.",
+    "detected": true
+  }
+]

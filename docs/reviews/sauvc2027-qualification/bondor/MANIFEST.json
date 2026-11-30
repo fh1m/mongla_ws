@@ -1,0 +1,351 @@
+{
+  "baseline_repository": "Compasless/srot-ground-station",
+  "baseline_commit": "444f29a87c4eaaa9370c56784e842e355421de2a",
+  "paired_repository": "Compasless/srot-control-board",
+  "paired_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+  "review_date_utc": "2026-11-30",
+  "qualification": {
+    "behavioral_cases": 15,
+    "baseline_pass": 2,
+    "baseline_fail": 13,
+    "candidate_pass": 15,
+    "candidate_fail": 0,
+    "candidate_skip": 0,
+    "same_cases_also_executed_under_electron_node": true,
+    "full_gui_session": "not qualified",
+    "hardware": "not exercised",
+    "bridge_compile": "not completed locally; compiler CI requested"
+  },
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "bytes": 13666,
+      "sha256": "3457f5840ae60b7051ab533284ec76b9d56c73b2cc0d107ee5c007921faee572"
+    },
+    {
+      "path": "bondor/package-lock.json",
+      "bytes": 199733,
+      "sha256": "d9e1d40a5d077cbe8a6a7cc5cba5e6fbe3155232a56436a0b5df7a5860d2b56c"
+    },
+    {
+      "path": "bondor/package.json",
+      "bytes": 1338,
+      "sha256": "eab0f9c6c251ce57ca4393dc8f761e541d80808bcd32ebc374d90fa2078e8cbb"
+    },
+    {
+      "path": "bondor/src/main/index.ts",
+      "bytes": 4026,
+      "sha256": "b9ccc071c3ad39253ec56c6033c5d76333b4b7c1744b4abdc3720072cc897c1b"
+    },
+    {
+      "path": "bondor/src/main/mavlink/connection.ts",
+      "bytes": 8760,
+      "sha256": "78515f4af0f44d79f0d2175e6f11143a1611a1651d1f71ee43710acdb71f6bb3"
+    },
+    {
+      "path": "bondor/src/main/mavlink/link.ts",
+      "bytes": 1329,
+      "sha256": "2db4a57f28dc4c6501c4adf0f1e189813dea59ab29fd37eb90c259a7529db4ca"
+    },
+    {
+      "path": "bondor/src/main/mavlink/serialLink.ts",
+      "bytes": 2623,
+      "sha256": "92daf632f86fa0eb3d8755aa53ba715e28ef3aa3ba1b0224802c26742c13ed79"
+    },
+    {
+      "path": "bondor/src/main/mavlink/udpLink.ts",
+      "bytes": 9071,
+      "sha256": "54cb125a950732d51dd34a95ac833c1558a5ca30eca57655cc9c1fe8f76192f0"
+    },
+    {
+      "path": "bondor/src/main/settings.ts",
+      "bytes": 1367,
+      "sha256": "2134eb582987837bf5276c52ab40193abfcdfdf28ba37488742d6b8427a61fb0"
+    },
+    {
+      "path": "bondor/src/preload/index.d.ts",
+      "bytes": 119,
+      "sha256": "aa9d1e604d12c274518745d9b459fbae3194aed61a9940833ba9c9527ad78f6f"
+    },
+    {
+      "path": "bondor/src/preload/index.ts",
+      "bytes": 2325,
+      "sha256": "58cea6e36143a56cb0c8d1d8d8fdb220e0feac5fa35109a9bb6bd7bba50512f1"
+    },
+    {
+      "path": "bondor/src/renderer/src/App.tsx",
+      "bytes": 6239,
+      "sha256": "19ead1e79f5962e154d03e2e1214cadad5519e4b77c824d4d1dd48bcaababbc0"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/AttitudeIndicator.tsx",
+      "bytes": 2887,
+      "sha256": "604babce7208c15b6b49f6568aedeb17d7563796c7ab94516a9df44a7754af17"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/ConnectionBar.tsx",
+      "bytes": 9590,
+      "sha256": "f5f28db35109c207987c741d497d00bcab2de157fea83c89b7874a38c55022e1"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/HeadingIndicator.tsx",
+      "bytes": 2664,
+      "sha256": "3ede4d5aeffc58e8ec11f2e47744858bda471235f82d62fe8d93ce6ecf29564e"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/LiveChart.tsx",
+      "bytes": 3040,
+      "sha256": "cffeb5e4c0fd63354be55669ee4aefb168af261cd792123307c8f61c31458f64"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/ParamControls.tsx",
+      "bytes": 5154,
+      "sha256": "aecf2ce95dde0c514f267fe93c816ae5110e9586b10dec3c495ec733713020ee"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/Placeholder.tsx",
+      "bytes": 731,
+      "sha256": "4eb8b8bd13611ea1f5be5b4babb6a7536fb95d5ced432ecc1f76a6f1c79b964f"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/StatusConsole.tsx",
+      "bytes": 1882,
+      "sha256": "b28f70fee148d51d511377388b17554ad98e98289f7ec57a73a164d9247419da"
+    },
+    {
+      "path": "bondor/src/renderer/src/joystick/useGamepad.ts",
+      "bytes": 4146,
+      "sha256": "45b4854d297e4dadee3dd80356cbfea033d5c47bf8ce9017f2889dc21944e4ad"
+    },
+    {
+      "path": "bondor/src/renderer/src/main.tsx",
+      "bytes": 532,
+      "sha256": "2de5448f5231dbd26bda37cac6fff783f3d02b6b3b05347567fc398edb1d054a"
+    },
+    {
+      "path": "bondor/src/renderer/src/metadata/srotParams.ts",
+      "bytes": 17692,
+      "sha256": "275c28417e22d5786b34947eab21b13ceb5b63890f854997e9c589f14c9292af"
+    },
+    {
+      "path": "bondor/src/renderer/src/store/telemetry.ts",
+      "bytes": 28465,
+      "sha256": "5ba3887916454ca947b13ab0a63262d19b6efddabe836015b110d233bf59e854"
+    },
+    {
+      "path": "bondor/src/renderer/src/theme/theme.ts",
+      "bytes": 2333,
+      "sha256": "c2a3dfaf87b3297ca2d1212147b040c124e18dee65b5ef69ac17f5798c8abd63"
+    },
+    {
+      "path": "bondor/src/renderer/src/utils/files.ts",
+      "bytes": 1812,
+      "sha256": "4dd7eac972c3f1e414a203426f84f86206c22241b9911d60b561eb1d84ce046f"
+    },
+    {
+      "path": "bondor/src/renderer/src/utils/paramFile.ts",
+      "bytes": 6471,
+      "sha256": "3857ebc5338278aa5b48e598fdca0fbbae3fcd2096fc71a7bc8f73423fa22936"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/AnalyzeView.tsx",
+      "bytes": 6664,
+      "sha256": "a6b0c63d0b7f7ce2491ce34e422515a9f7cb8e07c6f2887c8bbfb1377aa38fab"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/DiveView.tsx",
+      "bytes": 17701,
+      "sha256": "14d5bc4529735d8be11db54245842ede37019d2da36b08f56519b716f520ea34"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/InspectorView.tsx",
+      "bytes": 3188,
+      "sha256": "ed51f868ac9985fcde0914e4ba1f21a182dbdf65f459115896be3c8ed91ca3d1"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/JoystickView.tsx",
+      "bytes": 6947,
+      "sha256": "6bb7e982a16b47312ecc869295901ee0e758f6b562f00d2c35bb03e19c1049b1"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/LoraView.tsx",
+      "bytes": 3604,
+      "sha256": "f767422fc2815f0da610030fcc89554fc8957d4c470a02691d6e352204399171"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/MissionView.tsx",
+      "bytes": 408,
+      "sha256": "1b5289b05a22be783b080df2fbf152fac95a32773ff52ef4926ee6d22360c772"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/ModesView.tsx",
+      "bytes": 7851,
+      "sha256": "42c694695182d40c4272e4efe7905c611aab217fcc15ffad216d28d190fb7746"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/ParamsView.tsx",
+      "bytes": 13460,
+      "sha256": "88d494579c190da1b8f44bbd469eed8a62a04c67db43fe72973810502e648172"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/PayloadView.tsx",
+      "bytes": 7115,
+      "sha256": "834f66045d9562a7024d93975e15566bcb77e077e144627ee1cfcdc8ce82e9b2"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/SetupView.tsx",
+      "bytes": 8952,
+      "sha256": "b5c352a846017cf4338cab5365700ffe856f783da0f6da4c625fb90fa0df28f4"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/TuningView.tsx",
+      "bytes": 4907,
+      "sha256": "b0ee2d487b8bd060df298a4ce159c7896d18b0db7ef7ad8170d6e6a92d906fd3"
+    },
+    {
+      "path": "bondor/src/shared/protocol.ts",
+      "bytes": 7742,
+      "sha256": "d459ee98f072600df9265a45f62a92cdc21dae16667744da030be7748f303cdc"
+    },
+    {
+      "path": "bondor/tests/connection.test.cjs",
+      "bytes": 4661,
+      "sha256": "62ad35253d249a1cece6d524160721a286ca3d39ee880a549b16657465c836ae"
+    },
+    {
+      "path": "bondor/tests/probe_bench_persistence.py",
+      "bytes": 2518,
+      "sha256": "45f70360269657052bed212ffebb6b4b121740df13bbe2547d26c989c2850598"
+    },
+    {
+      "path": "bondor/tests/register.cjs",
+      "bytes": 912,
+      "sha256": "bd5037b84fbcb07f0a23d5c3e9f8ba0fec5394c486df19f746a998336dfd1000"
+    },
+    {
+      "path": "bondor/tests/serial-lifecycle.test.cjs",
+      "bytes": 1607,
+      "sha256": "7d5f4b05488cbb5d653f7cdd5dc022c2d49260e5da13db4563f1658ae089b620"
+    },
+    {
+      "path": "bondor/tests/telemetry.test.cjs",
+      "bytes": 5572,
+      "sha256": "f510b3254e439f534dd0ae5985806d17f961a133f31270c6139ac76b2e6133c7"
+    },
+    {
+      "path": "bondor/tests/udp-integration.test.cjs",
+      "bytes": 4608,
+      "sha256": "c3aeb788de2de60a5a2c5fcb24037df6b608eb4ad1e12946fa91a1a8027f7bc2"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/GITHUB_UPDATES.json",
+      "bytes": 14716,
+      "sha256": "e40b5c532b5d338ade73576afd1070d3455d1a0ffa6fd3d3737946ec6122f1fb"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/PR_BODY.md",
+      "bytes": 2893,
+      "sha256": "58680a63777bea1848596302c96d2435b488fed95b2fdcbbc0c7ab9077298515"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/README.md",
+      "bytes": 12761,
+      "sha256": "5cddf9f1b98505b18c8d7404e711ee6264f7db60c95de19bfb72bd8b10db6108"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/SOURCE_COVERAGE.json",
+      "bytes": 14788,
+      "sha256": "529b7979d8473ce46630a3082fe92073b8ee7936bbc04368ad8eff31fc91569d"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-bench-persistence.log",
+      "bytes": 270,
+      "sha256": "f2832f19d0799608504927347eaa20e4714653fd681d9442c475b571b1c9ff46"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-browser-install.log",
+      "bytes": 4933,
+      "sha256": "2c0e84e5819a41b9dd81cb617d438a9b15d7162efc339713e1f17c6afb90df4c"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-build-baseline.log",
+      "bytes": 756,
+      "sha256": "0cc33e242d66e101b7b55dfb15c7f3ff118cc3e15a850cf3651929b64d7cdb17"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-build-final.log",
+      "bytes": 779,
+      "sha256": "8c1826330e6e334542afddffccdcdf1cc70d99dfb43f96561378f3008d205151"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-electron-baseline.log",
+      "bytes": 1455,
+      "sha256": "81c30f725dbf0c8773eaa3026ca97d6d7b31943e5272eb22179510c2edf24ef0"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-electron-native-binding.log",
+      "bytes": 65,
+      "sha256": "b344b760f616f58c03700b72f5c7ed375329a9c1257d90b5f13c2c9021365850"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-electron-node-tests.log",
+      "bytes": 3598,
+      "sha256": "18ee9ced910f0df042a888cfe1eb4af5de7ef3094a5d4c0ee6743faff8b7411e"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-electron-rebuild.log",
+      "bytes": 260,
+      "sha256": "969a490dfe6f1d46cd0ac508d7b96603493772f42bf138af107730258fe53fe8"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-electron-smoke.log",
+      "bytes": 7557,
+      "sha256": "2a60518e1c67b7182e3460ace1e7eb1332f990e99bab63d373f0239f0aace1a9"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-install.log",
+      "bytes": 1858,
+      "sha256": "faca5c1e4bae1aed2fbcdcf587fa841f39d2f5722e9b18ebb11739908ea58899"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-regression-baseline-final.log",
+      "bytes": 11064,
+      "sha256": "8f089c5705b4a9e604628ea16081e5d6d5905c3aa276fd0a2389ae9c856faecf"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-regression-final.log",
+      "bytes": 1789,
+      "sha256": "30b6c780b03d60934112c1889c350223664b457d5d416ac360868f422ffbfe9a"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-typecheck-baseline.log",
+      "bytes": 663,
+      "sha256": "34d375bd8422199a12f2dd8cd5d81d9cff6cabe55a76e73b70cced90e77d1d6c"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-typecheck-final.log",
+      "bytes": 691,
+      "sha256": "aa8f1371efb131a95325ca454f2a487a53af5e116980bd39df493c3679a261d2"
+    },
+    {
+      "path": "docs/reviews/bondor-20261130/evidence/bondor-udp-integration-final.log",
+      "bytes": 333,
+      "sha256": "b0d3029afedae209c12197edba36008a1fe868497279286cd6bb4bbfd931d2cf"
+    },
+    {
+      "path": "platformio.ini",
+      "bytes": 1669,
+      "sha256": "f60b43987b325ee56142b5307a96f978772b6571dfb457eb2aa1ab034e3e268f"
+    },
+    {
+      "path": "shared/lora_telem_proto.h",
+      "bytes": 2863,
+      "sha256": "02e820e9c2da1912830fa18b3b3d348e861211746b58892d9892efabf0857e95"
+    },
+    {
+      "path": "src/groundstation/main.cpp",
+      "bytes": 25280,
+      "sha256": "6dc70d55e62375f62b4a8e5f29a9db07bc390527b0a6cbe02b322105cc8401eb"
+    }
+  ]
+}

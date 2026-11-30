@@ -1,0 +1,184 @@
+{
+  "scope": "Documentation, source-truth, retired-platform, workspace and water-claim guards for this evidence package; not hardware or full ROS verification",
+  "command": "python3 -m pytest -q src/mongla_manager/test/test_docs_contract.py src/mongla_control/test/test_doc_drift.py test/test_the_retired_stack_stays_retired.py test/test_workspace_stays_clean.py test/test_claims_say_where_they_came_from.py test/test_water_claims_have_a_scope.py",
+  "result": {
+    "passed": 105,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_s": 6.73
+  },
+  "copied_records_checked": 182,
+  "raw_evidence_preserved": true,
+  "whitespace_check": {
+    "authored_wrapper_docs_and_guard_code": "passed",
+    "verbatim_raw_records": "contain original whitespace and unified-patch context lines; intentionally not rewritten"
+  },
+  "retired_token_exemption": "Two exact foreign patch paths only: the Bondor transfer patch and recovered board proposal. No directory exemption or runtime policy change.",
+  "hardware_qualified": false,
+  "previous_validation": {
+    "report_commit": "5e655d4dd9c87fc8ff31c83dfe6c07f16129f8d5",
+    "scope": "Documentation, source-truth, retired-platform, workspace and water-claim guards for this evidence package; not hardware or full ROS verification",
+    "command": "python3 -m pytest -q src/mongla_manager/test/test_docs_contract.py src/mongla_control/test/test_doc_drift.py test/test_the_retired_stack_stays_retired.py test/test_workspace_stays_clean.py test/test_claims_say_where_they_came_from.py test/test_water_claims_have_a_scope.py",
+    "result": {
+      "passed": 105,
+      "failed": 0,
+      "skipped": 0,
+      "elapsed_s": 6.72
+    },
+    "copied_records_checked": 176,
+    "raw_evidence_preserved": true,
+    "whitespace_check": {
+      "authored_wrapper_docs_and_guard_code": "passed",
+      "verbatim_raw_records": "contain original whitespace and unified-patch context lines; intentionally not rewritten"
+    },
+    "retired_token_exemption": "Two exact foreign patch paths only: the Bondor transfer patch and recovered board proposal. No directory exemption or runtime policy change.",
+    "hardware_qualified": false,
+    "previous_validation": {
+      "report_commit": "2cc3cf9729e29388080c75e433da79d2325faa67",
+      "scope": "Documentation, source-truth, retired-platform, workspace and water-claim guards for this evidence package; not hardware or full ROS verification",
+      "command": "python3 -m pytest -q src/mongla_manager/test/test_docs_contract.py src/mongla_control/test/test_doc_drift.py test/test_the_retired_stack_stays_retired.py test/test_workspace_stays_clean.py test/test_claims_say_where_they_came_from.py test/test_water_claims_have_a_scope.py",
+      "result": {
+        "passed": 105,
+        "failed": 0,
+        "skipped": 0,
+        "elapsed_s": 6.83
+      },
+      "copied_records_checked": 115,
+      "raw_evidence_preserved": true,
+      "whitespace_check": {
+        "authored_wrapper_docs_and_guard_code": "passed",
+        "verbatim_raw_records": "contain original whitespace and unified-patch context lines; intentionally not rewritten"
+      },
+      "retired_token_exemption": "Two exact foreign patch paths only: the Bondor transfer patch and recovered board proposal. No directory exemption or runtime policy change.",
+      "hardware_qualified": false,
+      "previous_validation": {
+        "record": "package-guards.txt",
+        "report_commit": "1675ef5be80ebfb0d67d05a99cba97ccf8b2a060",
+        "result": {
+          "passed": 105,
+          "failed": 0,
+          "skipped": 0,
+          "elapsed_s": 6.56
+        },
+        "copied_records_checked": 56
+      },
+      "current_record": "package-append-guards.txt",
+      "append_scope": "Firmware final report, eight patches and source/test/mutation/SDK evidence; independent allocator test record; seven-entry intermediate compiler artifacts",
+      "new_foreign_record_negative_check": {
+        "command": "python3 -m pytest -q test/test_the_retired_stack_stays_retired.py test/test_workspace_stays_clean.py",
+        "failed": 1,
+        "passed": 18,
+        "reason": "Seven historic platform-name occurrences in the byte-preserved foreign recovered64.patch",
+        "resulting_change": "One exact-file exemption; original patch bytes retained"
+      },
+      "pending_ci": "Later main cold-zero composition and Bondor UI revision; intermediate compiler results retained separately"
+    },
+    "current_record": "package-final-guards.txt",
+    "append_scope": "Verified actual Bondor desktop execution with complete extracted text and three PNGs; final seven-entry firmware compiler matrix; initial full ROS failure excerpts and published consumer correction logs",
+    "pending_ci": {
+      "native_host_pr536": {
+        "head": "ed77f5226ddf752a1e93f0be68809d49afc010d2",
+        "status": "full ROS retry pending"
+      },
+      "compiler_tooling_pr535_full_ros": {
+        "run": 46512118830,
+        "status": "pending at evidence cutoff; does not substitute for PR536 native host gate"
+      }
+    },
+    "completed_ci": {
+      "bondor_desktop": {
+        "run": 46512118978,
+        "status": "passed"
+      },
+      "final_firmware_matrix": {
+        "run": 46512118876,
+        "passed_build_entries": 7
+      },
+      "shared_pr535_head": "5cc6209ce0628679da18778196818ccd2deb78ea",
+      "shared_tested_merge_commit": "234c6d0cdfeebcbe1d6ee468972e235d2bd18073"
+    },
+    "local_correction_tests": {
+      "passed": 36,
+      "deselected": 1,
+      "status": "selected local scope only; no mocked ROS imports"
+    },
+    "link_verification": {
+      "copied_records": 176,
+      "byte_identical_records": 176,
+      "hash_mismatches": [],
+      "missing_relative_markdown_targets": [],
+      "relative_markdown_targets_checked": 150,
+      "desktop_artifact_hash_entries_rechecked": 29,
+      "final_firmware_verified_build_records_retained": 7,
+      "hardware_qualified": false
+    }
+  },
+  "current_record": "package-publication-guards.txt",
+  "append_scope": "Canonical publication/access verification, native ESC provenance proposal supplements, complete PR535 ROS success receipts, second PR536 full ROS failure receipts, and the next published correction with local regressions",
+  "pending_ci": {
+    "native_host_pr536": {
+      "head": "0748fc892562401793a89ea9bfab78ff73fef33f",
+      "run": 46516043308,
+      "status": "fresh full ROS queued at recorded cutoff; no pass claimed"
+    },
+    "native_esc_pr2": {
+      "head": "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a",
+      "run": 46515470623,
+      "status": "native CI result/artifact verification being assembled separately; no final matrix pass recorded in this append"
+    }
+  },
+  "completed_ci": {
+    "bondor_desktop": {
+      "run": 46512118978,
+      "status": "passed"
+    },
+    "final_firmware_matrix": {
+      "run": 46512118876,
+      "passed_build_entries": 7
+    },
+    "shared_pr535_head": "5cc6209ce0628679da18778196818ccd2deb78ea",
+    "shared_tested_merge_commit": "234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+    "compiler_tooling_pr535_full_ros": {
+      "run": 46512118830,
+      "per_distribution": {
+        "passed": 6227,
+        "skipped": 80,
+        "warnings": 1188
+      },
+      "status": "success both Humble and Jazzy"
+    },
+    "native_host_pr536_second_run": {
+      "run": 46513543271,
+      "head": "ed77f5226ddf752a1e93f0be68809d49afc010d2",
+      "tested_merge_commit": "b319524712de77b4ab72d44a3b69272a14d37b56",
+      "per_distribution": {
+        "failed": 3,
+        "passed": 6552,
+        "skipped": 81,
+        "warnings": 1188
+      },
+      "status": "failure both Humble and Jazzy"
+    }
+  },
+  "local_latest_correction_tests": {
+    "passed": 106,
+    "deselected": 1,
+    "scope": "layout publisher discovery, capture-role contract, views and topic wiring; no import mocks"
+  },
+  "local_native_esc_tests": {
+    "passed": 37,
+    "published_file_bytes_match_tested_candidate": true,
+    "all_target_rebuild_performed_by_that_local_run": false
+  },
+  "link_verification": {
+    "copied_records": 182,
+    "byte_identical_records": 182,
+    "hash_mismatches": [],
+    "missing_relative_markdown_targets": [],
+    "relative_markdown_targets_checked": 176,
+    "desktop_artifact_hash_entries_rechecked": 29,
+    "final_firmware_verified_build_records_retained": 7,
+    "native_esc_published_files_byte_verified": 2,
+    "hardware_qualified": false
+  }
+}

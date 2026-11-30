@@ -1,0 +1,39 @@
+{
+  "started_utc": "2026-11-30T20:40:08.759805+00:00",
+  "variant": "main",
+  "backend": "esp32-rmt",
+  "hardware_qualified": false,
+  "build_passed": true,
+  "host_candidate_commit": "5ca4836bafd7bcc4ba3f715405edeaacde61cd22",
+  "rmt_patch_sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+  "board_base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+  "rmt_source_tree": "2b9e0b4309686d6c6d6501cc1cd6b439c0e98ef2",
+  "command": [
+    "/home/runner/work/_temp/rmt-venv/bin/python",
+    "-m",
+    "platformio",
+    "run",
+    "-e",
+    "esp32-rmt",
+    "-j",
+    "2"
+  ],
+  "compiler_exit": 0,
+  "linked_rmt_symbols_verified": true,
+  "images": {
+    "firmware.elf": {
+      "bytes": 16148152,
+      "sha256": "6467024ccf350c34757f1a7c3a3e64fc9a16c4eaad469c4a6142d326873000b7"
+    },
+    "firmware.bin": {
+      "bytes": 945792,
+      "sha256": "f61aa7f9710864b553c0dd8deb8ff001b4a5623f633cf18332b278830b7970b8"
+    },
+    "firmware.map": {
+      "bytes": 11808611,
+      "sha256": "575aec8ff8560184637789669d9f3b812fd2ae7c0b4774615c0e699a35c738f7"
+    }
+  },
+  "elapsed_seconds": 62.806706983,
+  "finished_utc": "2026-11-30T20:41:11.567964+00:00"
+}

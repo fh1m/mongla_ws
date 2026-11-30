@@ -1,0 +1,63 @@
+{
+  "artifact_id": 15422122849,
+  "artifact_name": "firmware-recovered-esp32-rmt-242eaec6f0ccf434bbc144af45ed54158a9c7895",
+  "artifact_digest": "sha256:6d8385e0b25fbd3a0537d437769203a37211b47498161f68d961579151cff0b2",
+  "image_bytes_verified": true,
+  "result": {
+    "started_utc": "2026-11-30T20:55:05.585272+00:00",
+    "variant": "recovered",
+    "backend": "esp32-rmt",
+    "hardware_qualified": false,
+    "build_passed": true,
+    "host_candidate_commit": "242eaec6f0ccf434bbc144af45ed54158a9c7895",
+    "rmt_patch_sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+    "board_base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+    "paired_candidate": {
+      "repository": "https://github.com/Compasless/srot-control-board.git",
+      "base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+      "base_behaviour_revision": 14,
+      "patch": "firmware_candidate.patch",
+      "patch_sha256": "280d4cc7b6975f5f376d6127f1c026ad9ce0d43738ec315fce1ba0fab5838f56",
+      "result_tree": "de061a532ff6f81719537b8e92acb2fe0153ec9d",
+      "candidate_behaviour_revision": 15,
+      "status": "reviewed proposal; not board main or deployed firmware",
+      "verified_tree": "de061a532ff6f81719537b8e92acb2fe0153ec9d",
+      "validation_scope": "proposed host/firmware pair; no board deployment"
+    },
+    "proposal_patches": {
+      "firmware_rmt_environment.patch": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e"
+    },
+    "source_tree": "be28b32eec105c75a2f54e63e4ededd31e5065cf",
+    "command": [
+      "/home/runner/work/_temp/rmt-venv/bin/python",
+      "-m",
+      "platformio",
+      "run",
+      "-e",
+      "esp32-rmt",
+      "-j",
+      "2"
+    ],
+    "compiler_exit": 0,
+    "linked_backend_symbols_verified": [
+      "dshot_out::begin()",
+      "rmt_write_items"
+    ],
+    "images": {
+      "firmware.elf": {
+        "bytes": 16222648,
+        "sha256": "6ebef1e2d32383501a9fad8d8c328d01d42d0a858b4c187cb87135330ffa90af"
+      },
+      "firmware.bin": {
+        "bytes": 949504,
+        "sha256": "83a153beb3107268567c2f003a90a084042be67a334446001c7f84f6e8f18753"
+      },
+      "firmware.map": {
+        "bytes": 11821693,
+        "sha256": "1957874c6876b7a6d9bb7e798f660c4b3eec5ccad8ab92cc7727ddbc95440021"
+      }
+    },
+    "elapsed_seconds": 64.496880826,
+    "finished_utc": "2026-11-30T20:56:10.083401+00:00"
+  }
+}

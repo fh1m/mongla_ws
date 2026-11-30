@@ -1,0 +1,115 @@
+SELECTED VERBATIM LOG EXCERPTS; not the complete job log.
+Job: https://github.com/fh1m/mongla_ws/actions/runs/46513543271/job/142182943871
+Original bytes: 339625
+Original SHA-256: eea1795938f4de5d3aaf48b37649ca762dc7dcdbb2295872f4d993b97e9b5b70
+
+--- Original lines 110-110 ---
+2026-11-30T21:08:54.4672456Z ROS_DISTRO=jazzy
+
+--- Original lines 206-206 ---
+2026-11-30T21:08:57.6036256Z HEAD is now at b319524 Merge ed77f5226ddf752a1e93f0be68809d49afc010d2 into c01a27c9e1266a9216501e36adf1de88f72cd24a
+
+--- Original lines 209-209 ---
+2026-11-30T21:08:57.6125087Z b319524712de77b4ab72d44a3b69272a14d37b56
+
+--- Original lines 2946-3039 ---
+2026-11-30T21:19:13.1552075Z =================================== FAILURES ===================================
+2026-11-30T21:19:13.1552573Z ________ test_every_layout_topic_is_published_somewhere[batighor.json] _________
+2026-11-30T21:19:13.1553304Z 
+2026-11-30T21:19:13.1553580Z path = PosixPath('/__w/mongla_ws/mongla_ws/src/mongla_batighor/layouts/batighor.json')
+2026-11-30T21:19:13.1553926Z 
+2026-11-30T21:19:13.1554143Z     @pytest.mark.parametrize('path', _LAYOUTS, ids=lambda p: p.name)
+2026-11-30T21:19:13.1554603Z     def test_every_layout_topic_is_published_somewhere(path):
+2026-11-30T21:19:13.1554951Z         src = _published()
+2026-11-30T21:19:13.1555215Z         layout = json.loads(path.read_text())
+2026-11-30T21:19:13.1555528Z         for topic in _topics(layout):
+2026-11-30T21:19:13.1555850Z             if topic.startswith('/mongla/move/_action'):
+2026-11-30T21:19:13.1556232Z                 continue                                    # the action server's own
+2026-11-30T21:19:13.1556708Z             # Matched on the last two segments, since 'compressed' alone names
+2026-11-30T21:19:13.1557193Z             # every image topic. A camera's own topics are built from `{ns}`.
+2026-11-30T21:19:13.1557803Z             cam, leaf = topic.rsplit('/', 2)[-2:]
+2026-11-30T21:19:13.1558114Z             literal = topic in src
+2026-11-30T21:19:13.1558445Z             alts = [rf"f'[^']*/{re.escape(cam)}/{re.escape(leaf)}'"]
+2026-11-30T21:19:13.1558963Z             if cam in ('forward', 'downward'):
+2026-11-30T21:19:13.1559348Z                 alts.append(rf"f'[^']*{{ns(?:_out)?}}/{re.escape(leaf)}'")
+2026-11-30T21:19:13.1559826Z             # A solver variant publishes `<base>_<variant>` (pnp_node.py), and a
+2026-11-30T21:19:13.1560280Z             # launch file passes the variant by name.
+2026-11-30T21:19:13.1560648Z             if cam in ('forward', 'downward') and '_' in leaf:
+2026-11-30T21:19:13.1561002Z                 base, var = leaf.rsplit('_', 1)
+2026-11-30T21:19:13.1561401Z                 if re.search(rf"{{ns}}/{re.escape(base)}' \+ \(f'_{{variant}}'", src) \
+2026-11-30T21:19:13.1561872Z                         and re.search(rf"'variant':\s*'{re.escape(var)}'", src):
+2026-11-30T21:19:13.1562305Z                     alts.append('.')
+2026-11-30T21:19:13.1562633Z             templated = any(re.search(a, src) for a in alts)
+2026-11-30T21:19:13.1563122Z >           assert literal or templated, f'{path.name}: nothing publishes {topic}'
+2026-11-30T21:19:13.1563747Z E           AssertionError: batighor.json: nothing publishes /mongla/vision/forward_right/capture_metadata
+2026-11-30T21:19:13.1564262Z E           assert (False or False)
+2026-11-30T21:19:13.1564439Z 
+2026-11-30T21:19:13.1564611Z src/mongla_batighor/test/test_layouts.py:56: AssertionError
+2026-11-30T21:19:13.1565087Z _____ test_every_layout_topic_is_published_somewhere[batighor_pilot.json] ______
+2026-11-30T21:19:13.1565414Z 
+2026-11-30T21:19:13.1565696Z path = PosixPath('/__w/mongla_ws/mongla_ws/src/mongla_batighor/layouts/batighor_pilot.json')
+2026-11-30T21:19:13.1566071Z 
+2026-11-30T21:19:13.1566257Z     @pytest.mark.parametrize('path', _LAYOUTS, ids=lambda p: p.name)
+2026-11-30T21:19:13.1566702Z     def test_every_layout_topic_is_published_somewhere(path):
+2026-11-30T21:19:13.1567072Z         src = _published()
+2026-11-30T21:19:13.1567363Z         layout = json.loads(path.read_text())
+2026-11-30T21:19:13.1567702Z         for topic in _topics(layout):
+2026-11-30T21:19:13.1568031Z             if topic.startswith('/mongla/move/_action'):
+2026-11-30T21:19:13.1568442Z                 continue                                    # the action server's own
+2026-11-30T21:19:13.1569142Z             # Matched on the last two segments, since 'compressed' alone names
+2026-11-30T21:19:13.1569638Z             # every image topic. A camera's own topics are built from `{ns}`.
+2026-11-30T21:19:13.1570015Z             cam, leaf = topic.rsplit('/', 2)[-2:]
+2026-11-30T21:19:13.1570328Z             literal = topic in src
+2026-11-30T21:19:13.1570676Z             alts = [rf"f'[^']*/{re.escape(cam)}/{re.escape(leaf)}'"]
+2026-11-30T21:19:13.1571075Z             if cam in ('forward', 'downward'):
+2026-11-30T21:19:13.1571480Z                 alts.append(rf"f'[^']*{{ns(?:_out)?}}/{re.escape(leaf)}'")
+2026-11-30T21:19:13.1572140Z             # A solver variant publishes `<base>_<variant>` (pnp_node.py), and a
+2026-11-30T21:19:13.1572561Z             # launch file passes the variant by name.
+2026-11-30T21:19:13.1572896Z             if cam in ('forward', 'downward') and '_' in leaf:
+2026-11-30T21:19:13.1573234Z                 base, var = leaf.rsplit('_', 1)
+2026-11-30T21:19:13.1573609Z                 if re.search(rf"{{ns}}/{re.escape(base)}' \+ \(f'_{{variant}}'", src) \
+2026-11-30T21:19:13.1574062Z                         and re.search(rf"'variant':\s*'{re.escape(var)}'", src):
+2026-11-30T21:19:13.1574420Z                     alts.append('.')
+2026-11-30T21:19:13.1574721Z             templated = any(re.search(a, src) for a in alts)
+2026-11-30T21:19:13.1575148Z >           assert literal or templated, f'{path.name}: nothing publishes {topic}'
+2026-11-30T21:19:13.1575812Z E           AssertionError: batighor_pilot.json: nothing publishes /mongla/vision/forward_right/capture_metadata
+2026-11-30T21:19:13.1576497Z E           assert (False or False)
+2026-11-30T21:19:13.1576682Z 
+2026-11-30T21:19:13.1576850Z src/mongla_batighor/test/test_layouts.py:56: AssertionError
+2026-11-30T21:19:13.1577311Z _________ test_every_layout_topic_is_published_somewhere[inspect.json] _________
+2026-11-30T21:19:13.1577625Z 
+2026-11-30T21:19:13.1577860Z path = PosixPath('/__w/mongla_ws/mongla_ws/src/mongla_batighor/layouts/inspect.json')
+2026-11-30T21:19:13.1578201Z 
+2026-11-30T21:19:13.1578380Z     @pytest.mark.parametrize('path', _LAYOUTS, ids=lambda p: p.name)
+2026-11-30T21:19:13.1579120Z     def test_every_layout_topic_is_published_somewhere(path):
+2026-11-30T21:19:13.1579457Z         src = _published()
+2026-11-30T21:19:13.1579806Z         layout = json.loads(path.read_text())
+2026-11-30T21:19:13.1580098Z         for topic in _topics(layout):
+2026-11-30T21:19:13.1580400Z             if topic.startswith('/mongla/move/_action'):
+2026-11-30T21:19:13.1580776Z                 continue                                    # the action server's own
+2026-11-30T21:19:13.1581224Z             # Matched on the last two segments, since 'compressed' alone names
+2026-11-30T21:19:13.1581675Z             # every image topic. A camera's own topics are built from `{ns}`.
+2026-11-30T21:19:13.1582061Z             cam, leaf = topic.rsplit('/', 2)[-2:]
+2026-11-30T21:19:13.1582360Z             literal = topic in src
+2026-11-30T21:19:13.1582669Z             alts = [rf"f'[^']*/{re.escape(cam)}/{re.escape(leaf)}'"]
+2026-11-30T21:19:13.1583006Z             if cam in ('forward', 'downward'):
+2026-11-30T21:19:13.1583346Z                 alts.append(rf"f'[^']*{{ns(?:_out)?}}/{re.escape(leaf)}'")
+2026-11-30T21:19:13.1583785Z             # A solver variant publishes `<base>_<variant>` (pnp_node.py), and a
+2026-11-30T21:19:13.1584189Z             # launch file passes the variant by name.
+2026-11-30T21:19:13.1584523Z             if cam in ('forward', 'downward') and '_' in leaf:
+2026-11-30T21:19:13.1584860Z                 base, var = leaf.rsplit('_', 1)
+2026-11-30T21:19:13.1585237Z                 if re.search(rf"{{ns}}/{re.escape(base)}' \+ \(f'_{{variant}}'", src) \
+2026-11-30T21:19:13.1585685Z                         and re.search(rf"'variant':\s*'{re.escape(var)}'", src):
+2026-11-30T21:19:13.1586029Z                     alts.append('.')
+2026-11-30T21:19:13.1586325Z             templated = any(re.search(a, src) for a in alts)
+2026-11-30T21:19:13.1586747Z >           assert literal or templated, f'{path.name}: nothing publishes {topic}'
+2026-11-30T21:19:13.1587359Z E           AssertionError: inspect.json: nothing publishes /mongla/vision/forward_right/capture_metadata
+2026-11-30T21:19:13.1587850Z E           assert (False or False)
+2026-11-30T21:19:13.1588017Z 
+2026-11-30T21:19:13.1588181Z src/mongla_batighor/test/test_layouts.py:56: AssertionError
+
+--- Original lines 3117-3117 ---
+2026-11-30T21:19:13.1645119Z 3 failed, 6552 passed, 81 skipped, 1188 warnings in 478.73s (0:07:58)
+
+--- Original lines 3118-3118 ---
+2026-11-30T21:19:15.3006662Z ##[error]Process completed with exit code 1.

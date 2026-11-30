@@ -1,0 +1,69 @@
+{
+  "verified_utc": "2026-11-30T21:20:01.114511+00:00",
+  "pr_url": "https://github.com/Compasless/srot-esc-firmware/pull/2",
+  "branch": "audit/assembler-provenance-20261201",
+  "head_commit": "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a",
+  "base_commit": "35ba14dc82552187a7e480828ea9adf29e3837b0",
+  "remote_main_commit": "35ba14dc82552187a7e480828ea9adf29e3837b0",
+  "main_unchanged": true,
+  "merge_base": "35ba14dc82552187a7e480828ea9adf29e3837b0",
+  "commits_since_base": [
+    "c24314ee73a0864d5fceb41c257994d957b5e594",
+    "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a"
+  ],
+  "changed_files": [
+    "tests/test_build_provenance.py",
+    "tools/build.py"
+  ],
+  "exact_two_files": true,
+  "firmware_source_changes": false,
+  "files": {
+    "tests/test_build_provenance.py": {
+      "bytes": 2493,
+      "remote_sha256": "43b9ee69e1041fdad9989108f3ba62e0560ef02e6979103797863897e29fdb42",
+      "prepared_sha256": "43b9ee69e1041fdad9989108f3ba62e0560ef02e6979103797863897e29fdb42",
+      "byte_identical": true,
+      "remote_git_blob": "772cc9491a00006fec03698d3d7747696c78955f"
+    },
+    "tools/build.py": {
+      "bytes": 7615,
+      "remote_sha256": "8b3994cbad36b2363dff28faaa60ec3c1fa70fed0dfabd6881b2a85ccfc1aefa",
+      "prepared_sha256": "8b3994cbad36b2363dff28faaa60ec3c1fa70fed0dfabd6881b2a85ccfc1aefa",
+      "byte_identical": true,
+      "remote_git_blob": "6c8c4024ad9b4b0b5fa2a0898c7daa4298649795"
+    }
+  },
+  "all_bytes_match_prepared_candidate": true,
+  "unit_tests": {
+    "previous_result": "37 passed",
+    "rerun": false,
+    "reason": "Published file bytes match the already tested candidate exactly"
+  },
+  "remote_actions": "read-only git fetch and metadata reads",
+  "qualification_records_modified": false,
+  "pull_request": {
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "mergeable": true,
+    "base": "main",
+    "base_sha": "35ba14dc82552187a7e480828ea9adf29e3837b0",
+    "head": "audit/assembler-provenance-20261201",
+    "head_sha": "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a",
+    "head_repo": "Compasless/srot-esc-firmware"
+  },
+  "ci": {
+    "observed_utc": "2026-11-30T21:20:21.852Z",
+    "runs": [
+      {
+        "id": 46515470623,
+        "name": "Verify Compasless firmware",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_number": 11,
+        "url": "https://github.com/Compasless/srot-esc-firmware/actions/runs/46515470623"
+      }
+    ],
+    "final_success_claimed": false
+  }
+}

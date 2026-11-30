@@ -1,0 +1,106 @@
+
+> bondor@0.1.0 test
+> node --test tests/*.test.cjs
+
+TAP version 13
+# Subtest: retired link data and close/error cannot change its successor or stop its heartbeat
+ok 1 - retired link data and close/error cannot change its successor or stop its heartbeat
+  ---
+  duration_ms: 6.058846
+  type: 'test'
+  ...
+# Subtest: mixed router sources cannot overwrite the vehicle heartbeat
+ok 2 - mixed router sources cannot overwrite the vehicle heartbeat
+  ---
+  duration_ms: 9.427584
+  type: 'test'
+  ...
+# Subtest: vehicle ACKs addressed to the companion are not Bondor command feedback
+ok 3 - vehicle ACKs addressed to the companion are not Bondor command feedback
+  ---
+  duration_ms: 14.454292
+  type: 'test'
+  ...
+# Subtest: ESC_STATUS remains decodable with the registry-derived CRC table
+ok 4 - ESC_STATUS remains decodable with the registry-derived CRC table
+  ---
+  duration_ms: 1.879293
+  type: 'test'
+  ...
+# Subtest: a delayed import/save IPC request cannot write to a successor connection
+ok 5 - a delayed import/save IPC request cannot write to a successor connection
+  ---
+  duration_ms: 1.867766
+  type: 'test'
+  ...
+# Subtest: disconnect during serial open retires the late descriptor without toggling DTR or reviving the link
+ok 6 - disconnect during serial open retires the late descriptor without toggling DTR or reviving the link
+  ---
+  duration_ms: 58.851558
+  type: 'test'
+  ...
+# (node:3083) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reconnect clears cached parameters and cancels a pending coalesced flush
+ok 7 - reconnect clears cached parameters and cancels a pending coalesced flush
+  ---
+  duration_ms: 200.205703
+  type: 'test'
+  ...
+# Subtest: an import stops on reconnect and never writes the remaining batch to the replacement board
+ok 8 - an import stops on reconnect and never writes the remaining batch to the replacement board
+  ---
+  duration_ms: 93.915826
+  type: 'test'
+  ...
+# Subtest: a save on the retired connection cannot confirm a new board or survive a reconnect
+ok 9 - a save on the retired connection cannot confirm a new board or survive a reconnect
+  ---
+  duration_ms: 85.295239
+  type: 'test'
+  ...
+# Subtest: save evidence still sees failure after both retained buffers reach capacity
+ok 10 - save evidence still sees failure after both retained buffers reach capacity
+  ---
+  duration_ms: 65.407813
+  type: 'test'
+  ...
+# Subtest: blackbox continues recording status after the display history reaches its cap
+ok 11 - blackbox continues recording status after the display history reaches its cap
+  ---
+  duration_ms: 40.194745
+  type: 'test'
+  ...
+# Subtest: renderer reload snapshots the existing connection without overwriting a newer event
+ok 12 - renderer reload snapshots the existing connection without overwriting a newer event
+  ---
+  duration_ms: 24.807776
+  type: 'test'
+  ...
+# Subtest: healthy float32 parameter echo completes normally on one session
+ok 13 - healthy float32 parameter echo completes normally on one session
+  ---
+  duration_ms: 25.512049
+  type: 'test'
+  ...
+# Subtest: actual loopback UDP and MAVLink codecs exchange heartbeat, command, scoped ACK and signed RPM
+ok 14 - actual loopback UDP and MAVLink codecs exchange heartbeat, command, scoped ACK and signed RPM
+  ---
+  duration_ms: 35.066546
+  type: 'test'
+  ...
+# Subtest: Bondor refuses a shared UDP port and leaves every datagram with the incumbent companion
+ok 15 - Bondor refuses a shared UDP port and leaves every datagram with the incumbent companion
+  ---
+  duration_ms: 40.928832
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 884.36669

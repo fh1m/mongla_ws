@@ -1,0 +1,4 @@
+dshot: all eight cold zero frames, CRC, nonzero/zero and cache restart
+dshot: PASS
+disarm: active override cleared, lock-miss local stop, both output gates, armed deadline wrap
+disarm: PASS

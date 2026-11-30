@@ -1,0 +1,75 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_____________ test_inspect_exposes_each_cameras_capture_provenance _____________
+
+    def test_inspect_exposes_each_cameras_capture_provenance():
+        """Capture clocks and per-open sequence identity need an actual operator reader."""
+        built = views.build('inspect')
+        placed = json.dumps(built['layout'])
+        raw = {cfg.get('topicPath'): pid for pid, cfg in built['configById'].items()
+               if pid.startswith('RawMessages!')}
+        for camera in CAMERAS:
+            topic = f'/mongla/vision/{camera}/capture_metadata'
+>           assert topic in raw, topic
+E           AssertionError: /mongla/vision/forward/capture_metadata
+E           assert '/mongla/vision/forward/capture_metadata' in {'/mongla/state': 'RawMessages!raw'}
+
+src/mongla_batighor/test/test_views.py:46: AssertionError
+___________ test_every_topic_the_stack_publishes_is_shown_somewhere ____________
+
+    def test_every_topic_the_stack_publishes_is_shown_somewhere():
+        """The scorer for the operator center (bead 102.25.8): a topic is shown by a
+        view, read by one of our panels, or drawn by the overlay -- or it is in
+        NOT_SHOWN with its reason. A new publisher nobody can see fails here."""
+        published = _published()
+        assert len(published) >= 45, published          # the scan itself still works
+        pkg = views.LAYOUTS.parent
+        shown = '\n'.join([*(views.render(n) for n in views.VIEWS),
+                           *(p.read_text() for p in (pkg / 'panels').rglob('*.js')),
+                           (pkg / 'mongla_batighor' / 'overlay.py').read_text()])
+        missing = []
+        for topic in sorted(published):
+            leaf = topic.split('}', 1)[-1] if topic.startswith('{') else topic
+            name = leaf.rsplit('/', 1)[-1]
+            if name in views.NOT_SHOWN:
+                continue
+            if not topic.startswith('{'):
+                if f"{topic}" in shown:
+                    continue
+            else:
+                # A templated topic counts only under a camera, the calibration, or
+                # a template of its own (`${c}`, `{ns}`): `/state` alone would match
+                # /mongla/state and prove nothing.
+                cams = '|'.join((*CAMERAS, 'calibration'))
+                pre = rf'(?:/(?:{cams})|\$\{{\w+\}}|\{{\w+\}})'
+                if re.search(pre + re.escape(leaf) + r'\b', shown):
+                    continue
+            missing.append(topic)
+>       assert not missing, f'published and shown nowhere (add to a view, or NOT_SHOWN): {missing}'
+E       AssertionError: published and shown nowhere (add to a view, or NOT_SHOWN): ['{ns}/capture_metadata']
+E       assert not ['{ns}/capture_metadata']
+
+src/mongla_batighor/test/test_views.py:107: AssertionError
+____________________ test_no_new_published_and_unread_topic ____________________
+
+    def test_no_new_published_and_unread_topic():
+        """The enforced half. A new row here means a capability publishes into
+        the void -- the repo's oldest defect, one level up from the module sweep."""
+        pub, _ = _sweep()
+        new = pub - set(PUBLISHED_UNREAD)
+>       assert not new, (
+            'topic(s) published with no in-graph reader and no entry here:\n  '
+            + '\n  '.join(sorted(new)) +
+            '\nName the consumer. If it is a diagnostic, add it above WITH the '
+            'human or tool that reads it. If nothing reads it, it is not wired.')
+E       AssertionError: topic(s) published with no in-graph reader and no entry here:
+E           /capture_metadata
+E         Name the consumer. If it is a diagnostic, add it above WITH the human or tool that reads it. If nothing reads it, it is not wired.
+E       assert not {'/capture_metadata'}
+
+src/mongla_vision/test/test_no_topic_is_published_and_unread.py:178: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_batighor/test/test_views.py::test_inspect_exposes_each_cameras_capture_provenance
+FAILED src/mongla_batighor/test/test_views.py::test_every_topic_the_stack_publishes_is_shown_somewhere
+FAILED src/mongla_vision/test/test_no_topic_is_published_and_unread.py::test_no_new_published_and_unread_topic
+3 failed in 0.30s

@@ -1,0 +1,14 @@
+Resolving esp32doit-devkit-v1 dependencies...
+Platform espressif32 @ 6.13.0 (required: espressif32 @ ^6.9.0)
+├── framework-arduinoespressif32 @ 3.20017.241212+sha.dcc1105b (required: platformio/framework-arduinoespressif32 @ ~3.20017.0)
+├── tool-esptoolpy @ 2.41100.260830 (required: platformio/tool-esptoolpy @ ~2.41100.0)
+└── toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5 (required: espressif/toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5)
+
+Libraries
+├── Adafruit BNO08x @ 1.2.7 (required: adafruit/Adafruit BNO08x)
+│   ├── Adafruit BusIO @ 1.17.4 (required: Adafruit BusIO)
+│   └── Adafruit Unified Sensor @ 1.1.15 (required: Adafruit Unified Sensor)
+├── Adafruit GFX Library @ 2.0.0 (required: adafruit/Adafruit GFX Library)
+├── Adafruit PWM Servo Driver Library @ 3.0.3 (required: adafruit/Adafruit PWM Servo Driver Library)
+├── Adafruit SH110X @ 2.1.15 (required: adafruit/Adafruit SH110X)
+└── LoRa @ 0.8.0 (required: sandeepmistry/LoRa)

@@ -1,0 +1,18 @@
+{
+  "scope": "Actual built Electron application launch and disconnected page smoke; no device connection or vehicle qualification",
+  "workflow_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118978",
+  "pull_request_url": "https://github.com/fh1m/mongla_ws/pull/535",
+  "pull_request_head": "5cc6209ce0628679da18778196818ccd2deb78ea",
+  "tested_merge_commit": "234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+  "tested_merge_ref": "refs/pull/535/merge",
+  "source_repository": "https://github.com/Compasless/srot-ground-station.git",
+  "source_base_commit": "444f29a87c4eaaa9370c56784e842e355421de2a",
+  "candidate_source_tree": "befd4aa3b2ceeaf27ce5a7575152aba9d42a5ed2",
+  "artifact_id": 15422998783,
+  "artifact_url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118978/artifacts/15422998783",
+  "artifact_hash_records_rechecked": 29,
+  "status": "passed",
+  "behavioral_cases": 15,
+  "executions": "Same 15 cases repeated under Node 22.23.5 and Electron Node 20.18.3; not 30 independent cases",
+  "hardware_qualified": false
+}

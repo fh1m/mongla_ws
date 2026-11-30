@@ -1,0 +1,70 @@
+electron.launch: WebSocket error: socket hang up
+Call log:
+[2m  - <launching> /workspace/scratch/cb72b171fdaf/bondor/bondor/node_modules/electron/dist/electron --inspect=0 --remote-debugging-port=0 --no-sandbox --disable-gpu --no-zygote --single-process --disable-dev-shm-usage --ozone-platform=x11 /workspace/scratch/cb72b171fdaf/bondor/bondor[22m
+[2m  - <launched> pid=23[22m
+[2m  - [pid=23][err] [23:1201/023532.170250:ERROR:bus.cc(407)] Failed to connect to the bus: Failed to open socket: Operation not permitted[22m
+[2m  - [pid=23][err] Debugger listening on ws://127.0.0.1:38607/376bca3a-c037-4b8a-a147-4e2cf2cb5396[22m
+[2m  - [pid=23][err] For help, see: https://nodejs.org/en/docs/inspector[22m
+[2m  - <ws connecting> ws://127.0.0.1:38607/376bca3a-c037-4b8a-a147-4e2cf2cb5396[22m
+[2m  - <ws connected> ws://127.0.0.1:38607/376bca3a-c037-4b8a-a147-4e2cf2cb5396[22m
+[2m  - [pid=23][err] Debugger attached.[22m
+[2m  - [pid=23][err] [23:1201/023532.496452:ERROR:bus.cc(407)] Failed to connect to the bus: Failed to open socket: Operation not permitted[22m
+[2m  - [pid=23][err] [23:1201/023532.496481:ERROR:bus.cc(407)] Failed to connect to the bus: Failed to open socket: Operation not permitted[22m
+[2m  - [pid=23][err] [23:1201/023532.498160:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")[22m
+[2m  - [pid=23][err] [23:1201/023532.498360:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")[22m
+[2m  - [pid=23][err] [23:1201/023532.498370:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")[22m
+[2m  - [pid=23][err] [23:1201/023532.498375:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")[22m
+[2m  - [pid=23][err] [23:1201/023532.498550:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")[22m
+[2m  - [pid=23][err] [23:1201/023532.498343:ERROR:address_tracker_linux.cc(216)] Could not create NETLINK socket: Operation not permitted (1)[22m
+[2m  2 × [pid=23][err] socket(): Operation not permitted[22m
+[2m  - [pid=23][err] [23:1201/023532.515710:ERROR:udev_watcher.cc(51)] Failed to initialize a udev monitor.[22m
+[2m  - [pid=23][err][22m
+[2m  - [pid=23][err] DevTools listening on ws://127.0.0.1:35033/devtools/browser/3ab3d1d9-0e10-4588-bd65-3070af6ef68e[22m
+[2m  - <ws connecting> ws://127.0.0.1:35033/devtools/browser/3ab3d1d9-0e10-4588-bd65-3070af6ef68e[22m
+[2m  - [pid=23][err] [23:1201/023532.540892:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")[22m
+[2m  - <ws error> ws://127.0.0.1:35033/devtools/browser/3ab3d1d9-0e10-4588-bd65-3070af6ef68e error socket hang up[22m
+[2m  - <ws connect error> ws://127.0.0.1:35033/devtools/browser/3ab3d1d9-0e10-4588-bd65-3070af6ef68e socket hang up[22m
+[2m  - <ws disconnected> ws://127.0.0.1:35033/devtools/browser/3ab3d1d9-0e10-4588-bd65-3070af6ef68e code=1006 reason=[22m
+[2m  - [pid=23] <kill>[22m
+[2m  - [pid=23] <will force kill>[22m
+[2m  - <ws disconnected> ws://127.0.0.1:38607/376bca3a-c037-4b8a-a147-4e2cf2cb5396 code=1006 reason=[22m
+[2m  - [pid=23] <process did exit: exitCode=null, signal=SIGTRAP>[22m
+[2m  - [pid=23] starting temporary directories cleanup[22m
+[2m  - [pid=23] finished temporary directories cleanup[22m
+
+    at async /workspace/scratch/cb72b171fdaf/bondor-electron-smoke.cjs:14:7 {
+  log: [
+    '  - <launching> /workspace/scratch/cb72b171fdaf/bondor/bondor/node_modules/electron/dist/electron --inspect=0 --remote-debugging-port=0 --no-sandbox --disable-gpu --no-zygote --single-process --disable-dev-shm-usage --ozone-platform=x11 /workspace/scratch/cb72b171fdaf/bondor/bondor',
+    '  - <launched> pid=23',
+    '  - [pid=23][err] [23:1201/023532.170250:ERROR:bus.cc(407)] Failed to connect to the bus: Failed to open socket: Operation not permitted',
+    '  - [pid=23][err] Debugger listening on ws://127.0.0.1:38607/376bca3a-c037-4b8a-a147-4e2cf2cb5396',
+    '  - [pid=23][err] For help, see: https://nodejs.org/en/docs/inspector',
+    '  - <ws connecting> ws://127.0.0.1:38607/376bca3a-c037-4b8a-a147-4e2cf2cb5396',
+    '  - <ws connected> ws://127.0.0.1:38607/376bca3a-c037-4b8a-a147-4e2cf2cb5396',
+    '  - [pid=23][err] Debugger attached.',
+    '  - [pid=23][err] [23:1201/023532.496452:ERROR:bus.cc(407)] Failed to connect to the bus: Failed to open socket: Operation not permitted',
+    '  - [pid=23][err] [23:1201/023532.496481:ERROR:bus.cc(407)] Failed to connect to the bus: Failed to open socket: Operation not permitted',
+    '  - [pid=23][err] [23:1201/023532.498160:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")',
+    '  - [pid=23][err] [23:1201/023532.498360:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")',
+    '  - [pid=23][err] [23:1201/023532.498370:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")',
+    '  - [pid=23][err] [23:1201/023532.498375:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")',
+    '  - [pid=23][err] [23:1201/023532.498550:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")',
+    '  - [pid=23][err] [23:1201/023532.498343:ERROR:address_tracker_linux.cc(216)] Could not create NETLINK socket: Operation not permitted (1)',
+    '  2 × [pid=23][err] socket(): Operation not permitted',
+    '  - [pid=23][err] [23:1201/023532.515710:ERROR:udev_watcher.cc(51)] Failed to initialize a udev monitor.',
+    '  - [pid=23][err]',
+    '  - [pid=23][err] DevTools listening on ws://127.0.0.1:35033/devtools/browser/3ab3d1d9-0e10-4588-bd65-3070af6ef68e',
+    '  - <ws connecting> ws://127.0.0.1:35033/devtools/browser/3ab3d1d9-0e10-4588-bd65-3070af6ef68e',
+    '  - [pid=23][err] [23:1201/023532.540892:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")',
+    '  - <ws error> ws://127.0.0.1:35033/devtools/browser/3ab3d1d9-0e10-4588-bd65-3070af6ef68e error socket hang up',
+    '  - <ws connect error> ws://127.0.0.1:35033/devtools/browser/3ab3d1d9-0e10-4588-bd65-3070af6ef68e socket hang up',
+    '  - <ws disconnected> ws://127.0.0.1:35033/devtools/browser/3ab3d1d9-0e10-4588-bd65-3070af6ef68e code=1006 reason=',
+    '  - [pid=23] <kill>',
+    '  - [pid=23] <will force kill>',
+    '  - <ws disconnected> ws://127.0.0.1:38607/376bca3a-c037-4b8a-a147-4e2cf2cb5396 code=1006 reason=',
+    '  - [pid=23] <process did exit: exitCode=null, signal=SIGTRAP>',
+    '  - [pid=23] starting temporary directories cleanup',
+    '  - [pid=23] finished temporary directories cleanup'
+  ],
+  name: 'Error'
+}

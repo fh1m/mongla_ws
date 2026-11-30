@@ -1,0 +1,28 @@
+[
+  {
+    "variant": "main-before-cold-zero",
+    "patches_apply_in_manifest_order": true,
+    "matches_tested_composition": "board-calibration",
+    "all_tracked_files_equal": true,
+    "source_tree": "9cf902c9374c777485194ed43f2d8fd34657f3ec",
+    "files": 636,
+    "diff_check": true
+  },
+  {
+    "variant": "recovered",
+    "patches_apply_in_manifest_order": true,
+    "matches_tested_composition": "board-rmt-driver",
+    "all_tracked_files_equal": true,
+    "source_tree": "731ca3cf4667d4cd74e32df34abaacbd17205aef",
+    "files": 666,
+    "diff_check": true
+  },
+  {
+    "variant": "main",
+    "patches_apply_in_manifest_order": true,
+    "matches_tested_composition": "board-main-coldzero",
+    "source_tree": "58186a2241d6e2a52ce6448150909f9ecaae7b0e",
+    "reconstructed_tree_matches": true,
+    "diff_check": true
+  }
+]

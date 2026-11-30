@@ -1,0 +1,51 @@
+{
+  "started_utc": "2026-11-30T21:00:47.600321+00:00",
+  "variant": "candidate-main",
+  "backend": "esp32-rmt",
+  "hardware_qualified": false,
+  "build_passed": true,
+  "host_candidate_commit": "234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+  "rmt_patch_sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+  "board_base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+  "proposal_patches": {
+    "firmware_rmt_environment.patch": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+    "output-permission-main.patch": "a036257ed0008a29195b46e29e4040b0898be04b7a2e5510e5b5bda45c5fd330",
+    "calibration-snapshot.patch": "fa035a6e89172166dced54e3987b20a55c0f4ddf815503541db9f9c1e44908d8",
+    "rmt-driver-main.patch": "cf421906d697bf8570dd61fff6451b72414230ca0e51780c3e4ae57d3755cec9",
+    "cold-zero-main.patch": "01d6ec597fd4e493d9770c1836829acbeba4252a63ab76514de4aeb60de7ba3b"
+  },
+  "source_tree": "58186a2241d6e2a52ce6448150909f9ecaae7b0e",
+  "expected_source_tree_verified": "58186a2241d6e2a52ce6448150909f9ecaae7b0e",
+  "native_tests_passed": true,
+  "command": [
+    "/home/runner/work/_temp/rmt-venv/bin/python",
+    "-m",
+    "platformio",
+    "run",
+    "-e",
+    "esp32-rmt",
+    "-j",
+    "2"
+  ],
+  "compiler_exit": 0,
+  "linked_backend_symbols_verified": [
+    "dshot_out::begin()",
+    "rmt_write_items"
+  ],
+  "images": {
+    "firmware.elf": {
+      "bytes": 16157212,
+      "sha256": "63a780545025e0b32777fdec3a7b05d0a18e313cefe5f7c701e1257f1a839157"
+    },
+    "firmware.bin": {
+      "bytes": 946688,
+      "sha256": "22d73d5c196dc466d21cf690284a2ee3cb87efee5acc0c313ead20cfd5013b3c"
+    },
+    "firmware.map": {
+      "bytes": 11811346,
+      "sha256": "fad926589fa4e2d5a8f7de79d151a0f6d9ab9b230d3be00ab8f03d459c87bc61"
+    }
+  },
+  "elapsed_seconds": 70.659752861,
+  "finished_utc": "2026-11-30T21:01:58.261631+00:00"
+}

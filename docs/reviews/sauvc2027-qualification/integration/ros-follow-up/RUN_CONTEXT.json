@@ -1,0 +1,207 @@
+{
+  "scope": "Full ROS CI for the compiler/tooling PR, and the second native host run after operator-consumer publication corrections",
+  "runs": [
+    {
+      "workflow_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118830",
+      "pull_request_url": "https://github.com/fh1m/mongla_ws/pull/535",
+      "pull_request_head": "5cc6209ce0628679da18778196818ccd2deb78ea",
+      "tested_merge_commit": "234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+      "tested_merge_ref": "refs/pull/535/merge",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "ros_distribution": "humble",
+          "job_id": 142177922428,
+          "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118830/job/142177922428",
+          "original_workspace_path": "integration-evidence/ros-job-142177922428.txt",
+          "original_bytes": 299141,
+          "original_sha256": "1c12f3d7eb1837a029428701f38d300a5883914270e9276b30ddd54b516dc9ab",
+          "excerpt_file": "pr535-humble-job-142177922428-excerpt.txt",
+          "excerpt_line_ranges_inclusive": [
+            [
+              114,
+              114
+            ],
+            [
+              210,
+              210
+            ],
+            [
+              213,
+              213
+            ],
+            [
+              2711,
+              2711
+            ]
+          ],
+          "result": {
+            "failed": 0,
+            "passed": 6227,
+            "skipped": 80,
+            "warnings": 1188,
+            "elapsed_s": 513.14,
+            "conclusion": "success"
+          }
+        },
+        {
+          "ros_distribution": "jazzy",
+          "job_id": 142177923105,
+          "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118830/job/142177923105",
+          "original_workspace_path": "integration-evidence/ros-job-142177923105.txt",
+          "original_bytes": 330560,
+          "original_sha256": "c234279171913021b43d2026cbe5f22a5293766af06afc94f184968f1771cbba",
+          "excerpt_file": "pr535-jazzy-job-142177923105-excerpt.txt",
+          "excerpt_line_ranges_inclusive": [
+            [
+              108,
+              108
+            ],
+            [
+              204,
+              204
+            ],
+            [
+              207,
+              207
+            ],
+            [
+              3016,
+              3016
+            ]
+          ],
+          "result": {
+            "failed": 0,
+            "passed": 6227,
+            "skipped": 80,
+            "warnings": 1188,
+            "elapsed_s": 514.06,
+            "conclusion": "success"
+          }
+        }
+      ]
+    },
+    {
+      "workflow_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46513543271",
+      "pull_request_url": "https://github.com/fh1m/mongla_ws/pull/536",
+      "pull_request_head": "ed77f5226ddf752a1e93f0be68809d49afc010d2",
+      "tested_merge_commit": "b319524712de77b4ab72d44a3b69272a14d37b56",
+      "tested_merge_ref": "refs/pull/536/merge",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "ros_distribution": "jazzy",
+          "job_id": 142182943871,
+          "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46513543271/job/142182943871",
+          "original_workspace_path": "integration-evidence/ros-job-142182943871.txt",
+          "original_bytes": 339625,
+          "original_sha256": "eea1795938f4de5d3aaf48b37649ca762dc7dcdbb2295872f4d993b97e9b5b70",
+          "excerpt_file": "pr536-jazzy-job-142182943871-excerpt.txt",
+          "excerpt_line_ranges_inclusive": [
+            [
+              110,
+              110
+            ],
+            [
+              206,
+              206
+            ],
+            [
+              209,
+              209
+            ],
+            [
+              2946,
+              3039
+            ],
+            [
+              3117,
+              3117
+            ],
+            [
+              3118,
+              3118
+            ]
+          ],
+          "result": {
+            "failed": 3,
+            "passed": 6552,
+            "skipped": 81,
+            "warnings": 1188,
+            "elapsed_s": 478.73,
+            "conclusion": "failure"
+          }
+        },
+        {
+          "ros_distribution": "humble",
+          "job_id": 142182944261,
+          "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46513543271/job/142182944261",
+          "original_workspace_path": "integration-evidence/ros-job-142182944261.txt",
+          "original_bytes": 308216,
+          "original_sha256": "32dcc50ede4d0aa4f7212c5f5b2e600124cbd20699c87fd8ed6cd13ec193e526",
+          "excerpt_file": "pr536-humble-job-142182944261-excerpt.txt",
+          "excerpt_line_ranges_inclusive": [
+            [
+              115,
+              115
+            ],
+            [
+              211,
+              211
+            ],
+            [
+              214,
+              214
+            ],
+            [
+              2641,
+              2734
+            ],
+            [
+              2812,
+              2812
+            ],
+            [
+              2813,
+              2813
+            ]
+          ],
+          "result": {
+            "failed": 3,
+            "passed": 6552,
+            "skipped": 81,
+            "warnings": 1188,
+            "elapsed_s": 463.49,
+            "conclusion": "failure"
+          }
+        }
+      ]
+    }
+  ],
+  "native_host_failure": "The static layout publisher-discovery test recognizes forward and downward templated namespaces but not forward_right; three layouts fail on forward_right/capture_metadata",
+  "native_host_follow_up": "Further correction published; fresh full ROS run queued at the recorded head, no pass claimed",
+  "source_of_workflow_conclusion": "Parent audit fetched GitHub workflow conclusions; exact source and pytest outcome independently preserved from the supplied complete job logs",
+  "hardware_qualified": false,
+  "next_native_host_revision": {
+    "published_head": "0748fc892562401793a89ea9bfab78ff73fef33f",
+    "local_commit": "af9e563217c7b7f7c9b633724e367cea35ff7195",
+    "source_tree": "4d3995fbdf0c5f5c79c4cd8b8703b7d0819d77cb",
+    "published_and_local_trees_verified_equal_by_parent": true,
+    "github_test_merge_at_readback": "0a509333cefecd39e9d90f35ef364f7c81305e92",
+    "change_scope": "One static layout-source discovery test file; recognize configured capture roles only through actual publisher calls and retain negative checks for absent/renamed publishers, unconfigured roles and right-camera semantic detectors",
+    "local_result": {
+      "passed": 106,
+      "deselected": 1,
+      "elapsed_s": 3.91,
+      "scope": "Layout-source discovery, capture-role contract, generated views and topic wiring; one existing ROS-overlay test left to full CI; no import mocks"
+    },
+    "local_records": [
+      "capture-layout-discovery-before.txt",
+      "capture-layout-discovery-after.txt"
+    ],
+    "ros_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46516043308",
+    "ros_status_at_append": "queued; no pass claimed",
+    "integrity_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46516043230",
+    "workflow_contract_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46516043285"
+  }
+}

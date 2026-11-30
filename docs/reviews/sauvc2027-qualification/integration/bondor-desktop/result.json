@@ -1,0 +1,319 @@
+{
+  "started_utc": "2026-11-30T21:01:15.926776+00:00",
+  "status": "passed",
+  "repository": "https://github.com/Compasless/srot-ground-station.git",
+  "base_commit": "444f29a87c4eaaa9370c56784e842e355421de2a",
+  "hardware_qualified": false,
+  "build_passed": true,
+  "node_tests_passed": true,
+  "electron_node_tests_passed": true,
+  "native_binding_passed": true,
+  "gui_passed": true,
+  "commands": [
+    {
+      "name": "host-commit",
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "started_utc": "2026-11-30T21:01:15.927361+00:00",
+      "cwd": "/home/runner/work/mongla_ws/mongla_ws",
+      "log": "host-commit.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 0.0015290979999917909
+    },
+    {
+      "name": "node-version",
+      "command": [
+        "node",
+        "--version"
+      ],
+      "started_utc": "2026-11-30T21:01:15.929288+00:00",
+      "cwd": "/home/runner/work/mongla_ws/mongla_ws",
+      "log": "node-version.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 2.353252792999996
+    },
+    {
+      "name": "npm-version",
+      "command": [
+        "npm",
+        "--version"
+      ],
+      "started_utc": "2026-11-30T21:01:18.283249+00:00",
+      "cwd": "/home/runner/work/mongla_ws/mongla_ws",
+      "log": "npm-version.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 2.9014223629999947
+    },
+    {
+      "name": "worker-kernel",
+      "command": [
+        "uname",
+        "-a"
+      ],
+      "started_utc": "2026-11-30T21:01:21.185620+00:00",
+      "cwd": "/home/runner/work/mongla_ws/mongla_ws",
+      "log": "worker-kernel.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 0.0016107649999810292
+    },
+    {
+      "name": "git-init",
+      "command": [
+        "git",
+        "init",
+        "-q"
+      ],
+      "started_utc": "2026-11-30T21:01:21.188032+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source",
+      "log": "git-init.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 0.0035223270000130924
+    },
+    {
+      "name": "git-fetch",
+      "command": [
+        "git",
+        "fetch",
+        "--depth=1",
+        "https://github.com/Compasless/srot-ground-station.git",
+        "444f29a87c4eaaa9370c56784e842e355421de2a"
+      ],
+      "started_utc": "2026-11-30T21:01:21.192106+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source",
+      "log": "git-fetch.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 0.56520593099998
+    },
+    {
+      "name": "git-checkout",
+      "command": [
+        "git",
+        "checkout",
+        "--detach",
+        "FETCH_HEAD"
+      ],
+      "started_utc": "2026-11-30T21:01:21.758044+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source",
+      "log": "git-checkout.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 0.0641577840000025
+    },
+    {
+      "name": "source-commit",
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "started_utc": "2026-11-30T21:01:21.823266+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source",
+      "log": "source-commit.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 0.0015749500000197258
+    },
+    {
+      "name": "patch-check",
+      "command": [
+        "git",
+        "apply",
+        "--check",
+        "--index",
+        "/home/runner/work/mongla_ws/mongla_ws/tools/bench/control_bench/bondor-integration.patch"
+      ],
+      "started_utc": "2026-11-30T21:01:21.825587+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source",
+      "log": "patch-check.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 0.0035658289999958015
+    },
+    {
+      "name": "patch-apply",
+      "command": [
+        "git",
+        "apply",
+        "--index",
+        "/home/runner/work/mongla_ws/mongla_ws/tools/bench/control_bench/bondor-integration.patch"
+      ],
+      "started_utc": "2026-11-30T21:01:21.829684+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source",
+      "log": "patch-apply.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 0.06383180500000663
+    },
+    {
+      "name": "source-tree",
+      "command": [
+        "git",
+        "write-tree"
+      ],
+      "started_utc": "2026-11-30T21:01:21.894261+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source",
+      "log": "source-tree.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 0.03196633999999676
+    },
+    {
+      "name": "npm-ci",
+      "command": [
+        "npm",
+        "ci",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "started_utc": "2026-11-30T21:01:21.930643+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source/bondor",
+      "log": "npm-ci.txt",
+      "timeout_seconds": 600,
+      "exit_code": 0,
+      "elapsed_seconds": 18.06827164500001
+    },
+    {
+      "name": "typecheck",
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "started_utc": "2026-11-30T21:01:39.999589+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source/bondor",
+      "log": "typecheck.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 4.136450240999977
+    },
+    {
+      "name": "production-build",
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "started_utc": "2026-11-30T21:01:44.136923+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source/bondor",
+      "log": "production-build.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 2.481807496000016
+    },
+    {
+      "name": "node-tests",
+      "command": [
+        "npm",
+        "test"
+      ],
+      "started_utc": "2026-11-30T21:01:46.621787+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source/bondor",
+      "log": "node-tests.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 1.0199136949999854
+    },
+    {
+      "name": "native-binding",
+      "command": [
+        "/home/runner/work/_temp/bondor-candidate/source/bondor/node_modules/electron/dist/electron",
+        "-e",
+        "\nconst fs = require('node:fs'), crypto = require('node:crypto');\nconst { SerialPort } = require('serialport');\nconst native = Object.keys(require.cache).filter(p => p.endsWith('.node'));\nif (!native.some(p => p.includes('bindings-cpp'))) throw new Error('serialport native addon was not loaded');\nSerialPort.list().then(ports => {\n  const result = { versions: process.versions, enumerated_ports: ports.length, opened_ports: 0,\n    native_modules: native.map(path => ({ path, sha256: crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex') })) };\n  fs.writeFileSync(process.env.BONDOR_NATIVE_RESULT, JSON.stringify(result, null, 2) + '\\n');\n  console.log(JSON.stringify(result));\n}).catch(error => { console.error(error); process.exitCode = 1; });\n"
+      ],
+      "started_utc": "2026-11-30T21:01:47.642647+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source/bondor",
+      "log": "native-binding.txt",
+      "timeout_seconds": 60,
+      "exit_code": 0,
+      "elapsed_seconds": 0.26458910700000615
+    },
+    {
+      "name": "electron-node-tests",
+      "command": [
+        "/home/runner/work/_temp/bondor-candidate/source/bondor/node_modules/electron/dist/electron",
+        "--test",
+        "tests/connection.test.cjs",
+        "tests/serial-lifecycle.test.cjs",
+        "tests/telemetry.test.cjs",
+        "tests/udp-integration.test.cjs"
+      ],
+      "started_utc": "2026-11-30T21:01:47.908683+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source/bondor",
+      "log": "electron-node-tests.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 1.1229080980000106
+    },
+    {
+      "name": "source-unchanged",
+      "command": [
+        "git",
+        "diff",
+        "--exit-code"
+      ],
+      "started_utc": "2026-11-30T21:01:49.032497+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source",
+      "log": "source-unchanged.txt",
+      "timeout_seconds": 300,
+      "exit_code": 0,
+      "elapsed_seconds": 0.032056855000007545
+    },
+    {
+      "name": "electron-desktop",
+      "command": [
+        "xvfb-run",
+        "--auto-servernum",
+        "-e",
+        "/home/runner/work/_temp/bondor-candidate/evidence/xvfb.txt",
+        "--server-args=-screen 0 1440x1000x24 -nolisten tcp",
+        "/home/runner/work/_temp/bondor-candidate/source/bondor/node_modules/electron/dist/electron",
+        "--no-sandbox",
+        "--disable-gpu",
+        "/home/runner/work/mongla_ws/mongla_ws/tools/ci/bondor_electron_smoke.cjs"
+      ],
+      "started_utc": "2026-11-30T21:01:49.065269+00:00",
+      "cwd": "/home/runner/work/_temp/bondor-candidate/source/bondor",
+      "log": "electron-desktop.txt",
+      "timeout_seconds": 90,
+      "exit_code": 0,
+      "elapsed_seconds": 7.588221056999998
+    }
+  ],
+  "ci_commit": "234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+  "ci_ref": "refs/pull/535/merge",
+  "qualification_scope": "Built Electron app, native preload/IPC and disconnected UI; no vehicle I/O",
+  "ci_browser_flags": [
+    "--no-sandbox",
+    "--disable-gpu"
+  ],
+  "limits": [
+    "CI uses Xvfb, software rendering and --no-sandbox; production sandbox/GPU behavior is not qualified",
+    "No installed hardware, physical serial/radio or connected-vehicle UI is qualified"
+  ],
+  "patch": {
+    "path": "tools/bench/control_bench/bondor-integration.patch",
+    "bytes": 59027,
+    "sha256": "1234c37139e27d907ee80a5fa5f864d7bb7a29f1f79f9205e12ded4ec61eeb40"
+  },
+  "smoke_harness": {
+    "path": "tools/ci/bondor_electron_smoke.cjs",
+    "bytes": 9006,
+    "sha256": "4c9582eb636a29a9e7ea5c59873cc9e2bb7a22350f25543d3de1bc39548c221a"
+  },
+  "host_candidate_commit": "234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+  "node_version": "v22.23.5",
+  "npm_version": "10.9.9",
+  "python_version": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "candidate_source_tree": "befd4aa3b2ceeaf27ce5a7575152aba9d42a5ed2",
+  "finished_utc": "2026-11-30T21:01:56.654566+00:00",
+  "elapsed_seconds": 40.727788108
+}

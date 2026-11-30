@@ -1,0 +1,7 @@
+test: /workspace/scratch/cb72b171fdaf/firmware/board-main-coldzero/test/output_permission/rmt_admission.cpp:10: unsigned int packet(int): Assertion `item.level0==1 && item.level1==0' failed.
+Traceback (most recent call last):
+  File "/workspace/scratch/cb72b171fdaf/firmware/board-main-coldzero/test/output_permission/run_rmt.py", line 18, in <module>
+    subprocess.run([str(binary)], check=True)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/tmp/hengla-rmt-admission-feko62uq/test']' died with <Signals.SIGABRT: 6>.

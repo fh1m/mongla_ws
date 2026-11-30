@@ -1,0 +1,16 @@
+SELECTED VERBATIM LOG EXCERPTS; not the complete job log.
+Job: https://github.com/fh1m/mongla_ws/actions/runs/46512118830/job/142177922428
+Original bytes: 299141
+Original SHA-256: 1c12f3d7eb1837a029428701f38d300a5883914270e9276b30ddd54b516dc9ab
+
+--- Original lines 114-114 ---
+2026-11-30T21:01:05.8109856Z ROS_DISTRO=humble
+
+--- Original lines 210-210 ---
+2026-11-30T21:01:08.1836864Z HEAD is now at 234c6d0 Merge 5cc6209ce0628679da18778196818ccd2deb78ea into c01a27c9e1266a9216501e36adf1de88f72cd24a
+
+--- Original lines 213-213 ---
+2026-11-30T21:01:08.1930008Z 234c6d0cdfeebcbe1d6ee468972e235d2bd18073
+
+--- Original lines 2711-2711 ---
+2026-11-30T21:12:10.2274243Z 6227 passed, 80 skipped, 1188 warnings in 513.14s (0:08:33)

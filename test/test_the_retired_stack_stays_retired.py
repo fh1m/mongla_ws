@@ -79,6 +79,10 @@ EXEMPT = {
     '.claude/skills/bumblebee-doctrine/': 'describes the champions\' stack, which runs ArduSub',
     'tools/site/make_diagrams.py': 'draws the BEFORE half of the-shift diagram',
     '.claude/settings.local.json': 'user-local permission history, not ours to rewrite',
+    'docs/reviews/sauvc2027-qualification/bondor/bondor-integration.patch':
+        'verbatim foreign transfer patch: a removed line in Bondor AGENTS.md names its former companion',
+    'docs/reviews/sauvc2027-qualification/firmware/evidence/recovered64.patch':
+        'verbatim recovered board proposal: foreign source comments and instruction text retain historical platform names',
     # tests that name a retired token in order to ban it
     'test/test_the_retired_stack_stays_retired.py': 'this file',
     'src/mongla_planner/test/test_operator_commands_are_real.py': 'injects a retired command to prove the lint catches it',

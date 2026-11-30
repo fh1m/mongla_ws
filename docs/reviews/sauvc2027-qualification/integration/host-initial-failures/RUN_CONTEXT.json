@@ -1,0 +1,126 @@
+{
+  "scope": "Initial full ROS regression failures on native host changes, followed by a published correction and selected local tests; full ROS retry pending",
+  "pull_request_url": "https://github.com/fh1m/mongla_ws/pull/536",
+  "workflow_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46510477371",
+  "pull_request_head": "cb789c87e6840369af09492ca4b6b6efc034212a",
+  "tested_merge_commit": "e34692f9b3c3cc76cee6fed445101fa934d1d201",
+  "tested_merge_ref": "refs/pull/536/merge",
+  "status": "failed",
+  "retry_status": "pending; no passing result claimed",
+  "failure_scope": "New capture_metadata diagnostic absent from the operator-view and in-graph-consumer inventories",
+  "separate_compiler_tooling_ros_run": {
+    "workflow_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118830",
+    "pull_request_url": "https://github.com/fh1m/mongla_ws/pull/535",
+    "status_at_append": "pending; not evidence of the PR536 native host correction"
+  },
+  "hardware_qualified": false,
+  "jobs": [
+    {
+      "ros_distribution": "jazzy",
+      "job_id": 142172123234,
+      "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46510477371/job/142172123234",
+      "original_workspace_path": "integration-evidence/host-ros-failed-142172123234.txt",
+      "original_bytes": 336086,
+      "original_sha256": "d4b4e488c3bb601e950fe1c3eb55bb8af16867035b9e65faac48c5754d6c64ba",
+      "excerpt_file": "jazzy-job-142172123234-excerpt.txt",
+      "excerpt_line_ranges_inclusive": [
+        [
+          110,
+          110
+        ],
+        [
+          206,
+          206
+        ],
+        [
+          209,
+          209
+        ],
+        [
+          2946,
+          2999
+        ],
+        [
+          3077,
+          3077
+        ],
+        [
+          3078,
+          3078
+        ]
+      ],
+      "result": {
+        "failed": 2,
+        "passed": 6552,
+        "skipped": 81,
+        "warnings": 1188,
+        "exit_code": 1,
+        "elapsed_s": 460.21
+      }
+    },
+    {
+      "ros_distribution": "humble",
+      "job_id": 142172123649,
+      "job_url": "https://github.com/fh1m/mongla_ws/actions/runs/46510477371/job/142172123649",
+      "original_workspace_path": "integration-evidence/host-ros-failed-142172123649.txt",
+      "original_bytes": 304755,
+      "original_sha256": "feb199a21ac5f84366ba5c08f41f962ba9c557bffe00f1f20fac7936bfec0991",
+      "excerpt_file": "humble-job-142172123649-excerpt.txt",
+      "excerpt_line_ranges_inclusive": [
+        [
+          115,
+          115
+        ],
+        [
+          211,
+          211
+        ],
+        [
+          214,
+          214
+        ],
+        [
+          2642,
+          2695
+        ],
+        [
+          2773,
+          2773
+        ],
+        [
+          2774,
+          2774
+        ]
+      ],
+      "result": {
+        "failed": 2,
+        "passed": 6552,
+        "skipped": 81,
+        "warnings": 1188,
+        "exit_code": 1,
+        "elapsed_s": 539.17
+      }
+    }
+  ],
+  "correction": {
+    "published_pull_request_head": "ed77f5226ddf752a1e93f0be68809d49afc010d2",
+    "published_tree": "88b96c93aa710f5107c42fefdf6a906820dae6ca",
+    "local_final_commit": "4228c1da5c249bd376285b9d8f4dfa625f726f8e",
+    "local_parent_commit": "9efc94b16a92e767af2fd8a3a43ed5c6e96507be",
+    "published_and_local_trees_verified_equal": true,
+    "behavior": "Inspect exposes capture_metadata exactly once for forward, forward_right and downward; mission roster unchanged and no NOT_SHOWN exemption",
+    "local_targeted_result": {
+      "passed": 36,
+      "deselected": 1,
+      "elapsed_s": 0.7,
+      "scope": "Views/layout and topic-wiring tests; demand-caption ROS overlay case left to full ROS CI; no ROS import mocks"
+    },
+    "records": [
+      "capture-consumer-before.txt",
+      "capture-consumer-after.txt",
+      "capture-right-consumer-before.txt",
+      "capture-right-consumer-after.txt"
+    ],
+    "full_ros_retry": "pending"
+  }
+}

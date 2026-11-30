@@ -1,0 +1,49 @@
+{
+  "started_utc": "2026-11-30T20:55:02.776979+00:00",
+  "variant": "candidate-main",
+  "backend": "esp32doit-devkit-v1",
+  "hardware_qualified": false,
+  "build_passed": true,
+  "host_candidate_commit": "242eaec6f0ccf434bbc144af45ed54158a9c7895",
+  "rmt_patch_sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+  "board_base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+  "proposal_patches": {
+    "firmware_rmt_environment.patch": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+    "output-permission-main.patch": "a036257ed0008a29195b46e29e4040b0898be04b7a2e5510e5b5bda45c5fd330",
+    "calibration-snapshot.patch": "fa035a6e89172166dced54e3987b20a55c0f4ddf815503541db9f9c1e44908d8",
+    "rmt-driver-main.patch": "cf421906d697bf8570dd61fff6451b72414230ca0e51780c3e4ae57d3755cec9"
+  },
+  "source_tree": "9cf902c9374c777485194ed43f2d8fd34657f3ec",
+  "expected_source_tree_verified": "9cf902c9374c777485194ed43f2d8fd34657f3ec",
+  "native_tests_passed": true,
+  "command": [
+    "/home/runner/work/_temp/rmt-venv/bin/python",
+    "-m",
+    "platformio",
+    "run",
+    "-e",
+    "esp32doit-devkit-v1",
+    "-j",
+    "2"
+  ],
+  "compiler_exit": 0,
+  "linked_backend_symbols_verified": [
+    "thruster_link::send("
+  ],
+  "images": {
+    "firmware.elf": {
+      "bytes": 16013584,
+      "sha256": "4004fd246a41d6e0ba3b66a24f64585dc76316e0a0b9c65e301d473de7481cbb"
+    },
+    "firmware.bin": {
+      "bytes": 943152,
+      "sha256": "d608df6e5892c0eaa16958f81b0f1261e11a3316dc6540b30af0f853bbe2f902"
+    },
+    "firmware.map": {
+      "bytes": 11899530,
+      "sha256": "6068c0943aaedb8282b90c6c55c5cd895ca96244ad184c880d54dc8742808a61"
+    }
+  },
+  "elapsed_seconds": 64.439837557,
+  "finished_utc": "2026-11-30T20:56:07.217970+00:00"
+}

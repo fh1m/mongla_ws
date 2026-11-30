@@ -1,0 +1,18 @@
+{
+  "main/index.js": {
+    "bytes": 17503,
+    "sha256": "0d59a53e37c7149f7432181a1a947b0b94b95bb860e1a0928205a41e5c7130ea"
+  },
+  "preload/index.js": {
+    "bytes": 2040,
+    "sha256": "045c7825285a76920ad869145f9f65089b6915e58b61b05bdbdb56e15a87580c"
+  },
+  "renderer/assets/index-Cvosi9jo.js": {
+    "bytes": 1127325,
+    "sha256": "3b3cc0e004373db866d57538d044434700d3afb081a582020e31dd0f46b1ba01"
+  },
+  "renderer/index.html": {
+    "bytes": 624,
+    "sha256": "2f44f658aa36d0a34acedb9fac6f82256814106efdc692820dbcaff045f93624"
+  }
+}

@@ -1,0 +1,311 @@
+diff --git a/docs/OUTPUT_PERMISSION.md b/docs/OUTPUT_PERMISSION.md
+--- a/docs/OUTPUT_PERMISSION.md
++++ b/docs/OUTPUT_PERMISSION.md
+@@ -81,6 +81,29 @@
+ All eight legacy RMT channels are occupied. Do not allocate another RMT camera
+ trigger channel by assuming the Pico-backend resource map also applies here.
+ 
++### RMT readiness and failed submissions
++
++IDF4.4.7 `rmt_write_items(..., false)` takes the prior transmission's semaphore
++with `portMAX_DELAY` before starting new output. The false flag only skips its
++completion wait after submission. The driver therefore polls **all eight**
++channels using `rmt_wait_tx_done(channel, 0)` first. A busy channel refuses the
++entire new batch before modifying buffers or submitting another armed frame.
++This is bounded admission under the existing single-owner contract: only the
++output task may submit to or reconfigure those channels, and the completion ISR
++releases the semaphore. A second writer would invalidate that argument.
++
++The driver returns readiness and submission errors to the caller. A refusal
++latches output inhibition and reports `RMT output refused - disarm before re-arm`.
++It does not claim that a stop frame was emitted. When readiness returns, only
++zero commands can be retried until fresh disarmed state clears the permission
++latch and a later arm occurs. A submission failure can occur after earlier
++channels accepted their frame; this is not atomic eight-channel output or a
++physical stop guarantee. Driver/interrupt loss and stop latency still need
++hardware qualification. The Pico backend's transport is unchanged.
++
++Run `python3 test/output_permission/run_rmt.py` for real-driver SDK-boundary tests,
++and `run.py` for an additional busy/refused/recovery output-task schedule.
++
+ ## Executed software checks
+ 
+ `python3 test/output_permission/run.py` compiles the real output-task translation
+diff --git a/src/control/output_permission.h b/src/control/output_permission.h
+--- a/src/control/output_permission.h
++++ b/src/control/output_permission.h
+@@ -45,6 +45,7 @@
+     }
+ 
+     bool faulted() const { return faulted_; }
++    void latchFault() { markFault(); }
+ 
+ private:
+     void markFault() {
+diff --git a/src/drivers/dshot_out.cpp b/src/drivers/dshot_out.cpp
+--- a/src/drivers/dshot_out.cpp
++++ b/src/drivers/dshot_out.cpp
+@@ -52,16 +52,26 @@
+     }
+ }
+ 
+-void write(const int16_t throttle[NUM_THRUSTERS]) {
+-    if (!s_ok) return;
++bool write(const int16_t throttle[NUM_THRUSTERS]) {
++    if (!s_ok) return false;
++    // IDF 4.4.7 rmt_write_items(..., false) still waits indefinitely for the
++    // PREVIOUS TX semaphore. Poll every channel first, before changing a buffer
++    // or submitting any part of this batch. This is safe only under the existing
++    // single-owner contract: no other task may take/submit to these channels
++    // between the readiness poll and submission; the ISR only releases them.
++    for (int i = 0; i < NUM_THRUSTERS; ++i) {
++        if (rmt_wait_tx_done((rmt_channel_t)i, 0) != ESP_OK) return false;
++    }
+     for (int i = 0; i < NUM_THRUSTERS; ++i) {
+         int16_t v = throttle[i];
+         if (v < 0) v = 0;
+         // Rebuild the 16-item frame + CRC only when the value changed; the ESC needs
+         // a continuous signal, so we always re-emit the (cached) items.
+         if (v != s_last[i]) { buildFrame(s_items[i], (uint16_t)v); s_last[i] = v; }
+-        rmt_write_items((rmt_channel_t)i, s_items[i], 16, false /*non-blocking*/);
++        if (rmt_write_items((rmt_channel_t)i, s_items[i], 16, false) != ESP_OK)
++            return false;
+     }
++    return true;
+ }
+ 
+ }  // namespace dshot_out
+diff --git a/src/drivers/dshot_out.h b/src/drivers/dshot_out.h
+--- a/src/drivers/dshot_out.h
++++ b/src/drivers/dshot_out.h
+@@ -17,7 +17,9 @@
+ bool begin();
+ 
+ // Emit one DShot frame per channel from the given throttle values
+-// (0 = disarmed, else 48..2047). Non-blocking.
+-void write(const int16_t throttle[NUM_THRUSTERS]);
++// (0 = disarmed, else 48..2047). Only the output task may call begin()/write()
++// or submit to these RMT channels. Returns false if any channel is busy or an
++// SDK call fails. A refused batch is not evidence that stop frames were sent.
++bool write(const int16_t throttle[NUM_THRUSTERS]);
+ 
+ }  // namespace dshot_out
+diff --git a/src/tasks/task_dshot_rmt.cpp b/src/tasks/task_dshot_rmt.cpp
+--- a/src/tasks/task_dshot_rmt.cpp
++++ b/src/tasks/task_dshot_rmt.cpp
+@@ -86,7 +86,8 @@
+             if (lk.ok()) permission.observeAuthority(g_state.control.armed, millis());
+         }
+         const bool armed = permission.allow(output_valid, output_stamp_ms, demand_armed, millis());
+-        const bool output_fault = permission.faulted();
++        bool output_fault = permission.faulted();
++        bool backend_refused = false;
+         // Enforce the shared snapshot's armed permission at the final backend
+         // boundary too. An inconsistent/stale nonzero payload tagged disarmed
+         // must never become an RMT frame or a Pico RPM target.
+@@ -240,13 +241,18 @@
+         }
+         prev_link = link_now;
+ #else
+-        dshot_out::write(out);   // cached command on a lock miss
++        backend_refused = !dshot_out::write(out);
++        if (backend_refused) {
++            permission.latchFault();
++            output_fault = true;
++        }
+ #endif
+ 
+         // Attempt the backend command/e-stop before diagnostic queue work.
+         if (output_fault != previous_output_fault) {
+             mav_stream::queueStatusText(output_fault ? MAV_SEVERITY_ERROR : MAV_SEVERITY_INFO,
+-                output_fault ? "Output authority lost - stop requested"
++                output_fault ? (backend_refused ? "RMT output refused - disarm before re-arm"
++                                               : "Output authority lost - stop requested")
+                              : "Output recovered disarmed - re-arm required");
+             previous_output_fault = output_fault;
+         }
+diff --git a/test/output_permission/output_task.cpp b/test/output_permission/output_task.cpp
+--- a/test/output_permission/output_task.cpp
++++ b/test/output_permission/output_task.cpp
+@@ -55,7 +55,7 @@
+         if (elapsed() >= 10) g_state.control.armed = false;
+         if (elapsed() >= 40) g_state.control.armed = true;
+     }
+-    if (scenario == "recover") {
++    if (scenario == "recover" || scenario == "rmt_busy") {
+         if (elapsed() >= 100) publish(true);
+         if (elapsed() >= 140 && elapsed() < 160) {
+             g_state.control.armed = false;
+@@ -89,10 +89,12 @@
+ }
+ namespace dshot_out {
+ bool begin() { return true; }
+-void write(const int16_t* cmd) {
++bool write(const int16_t* cmd) {
++    if (scenario == "rmt_busy" && elapsed() >= 10 && elapsed() < 14) return false;
+     bool active = false;
+     for (int i = 0; i < NUM_THRUSTERS; ++i) active |= cmd[i] != DSHOT_DISARMED;
+     record(cmd, active, false);
++    return true;
+ }
+ }
+ namespace thrust_trim {
+@@ -163,6 +165,8 @@
+         else if (scenario == "disarmed" || scenario == "unpublished") assert(!f.active);
+         else if (scenario == "recover")
+             assert(f.active == (f.elapsed <= CTRL_OUTPUT_MAX_AGE_MS || f.elapsed >= 160));
++        else if (scenario == "rmt_busy")
++            assert(f.active == (f.elapsed < 10 || f.elapsed >= 160));
+         else if (scenario == "authoritative_disarm") assert(f.active == (f.elapsed < 10));
+         else assert(f.active == (f.elapsed <= CTRL_OUTPUT_MAX_AGE_MS));
+         if (THRUSTER_BACKEND == THRUSTER_PICO && !f.active &&
+@@ -173,6 +177,7 @@
+         assert(first_stop == 22 && active_count == 11 && fault_messages == 1);
+     if (scenario == "scheduler_gap") assert(first_stop == 200 && fault_messages == 1);
+     if (scenario == "recover") assert(fault_messages == 1 && recovery_messages == 1);
++    if (scenario == "rmt_busy") assert(fault_messages == 1 && recovery_messages == 1);
+     printf("scenario=%s backend=%s frames=%zu active=%u first_stop_simulated_ms=%u PASS\n",
+         scenario.c_str(), THRUSTER_BACKEND == THRUSTER_PICO ? "pico" : "rmt",
+         frames.size(), active_count, first_stop);
+diff --git a/test/output_permission/run.py b/test/output_permission/run.py
+--- a/test/output_permission/run.py
++++ b/test/output_permission/run.py
+@@ -23,7 +23,9 @@
+             str(HERE / "output_task.cpp"), "-o", str(binary)], check=True)
+         for scenario in scenarios:
+             subprocess.run([str(binary), scenario], check=True)
++        if backend == "THRUSTER_RMT":
++            subprocess.run([str(binary), "rmt_busy"], check=True)
+         if backend == "THRUSTER_PICO":
+             for scenario in scenarios:
+                 subprocess.run([str(binary), scenario, "rpm"], check=True)
+-print("30 real-output-task schedules passed; all timings are simulated, no hardware operated")
++print("31 real-output-task schedules passed; all timings are simulated, no hardware operated")
+diff --git a/test/output_permission/rmt_admission.cpp b/test/output_permission/rmt_admission.cpp
+new file mode 100644
+--- /dev/null
++++ b/test/output_permission/rmt_admission.cpp
+@@ -0,0 +1,52 @@
++// Actual driver with explicitly modeled SDK readiness and submission outcomes.
++#include <cassert>
++#include <cstdio>
++#include "drivers/dshot_out.cpp"
++
++static void resetCounters() { host_rmt_polls=host_rmt_submitted=host_rmt_attempted=0; }
++static unsigned packet(int channel) {
++    unsigned bits=0;
++    for (const auto& item : host_rmt_frames[channel]) {
++        assert(item.level0==1 && item.level1==0);
++        assert(item.duration0+item.duration1==533);
++        bits=(bits<<1)|(item.duration0==400 ? 1u : 0u);
++    }
++    return bits;
++}
++
++int main() {
++    int16_t command[NUM_THRUSTERS];
++    for (auto& value : command) value=600;
++    assert(dshot_out::begin());
++    assert(dshot_out::write(command));
++    assert(host_rmt_submitted==8 && host_rmt_polls==8);
++
++    // Readiness is tested for the entire batch, before any new armed submission.
++    resetCounters(); host_rmt_busy[3]=true;
++    assert(!dshot_out::write(command));
++    assert(host_rmt_polls==4 && host_rmt_submitted==0 && host_rmt_attempted==0);
++
++    // Once ready, a stop retry is a real zero packet on every channel.
++    resetCounters(); host_rmt_busy[3]=false;
++    for (auto& value : command) value=0;
++    assert(dshot_out::write(command));
++    assert(host_rmt_submitted==8);
++    for (int i=0;i<NUM_THRUSTERS;++i) assert(packet(i)==0);
++
++    // A submission error is reported, not treated as accepted output. Earlier
++    // channels can already have been submitted: this API is not an atomic bus.
++    resetCounters(); host_rmt_write_error=4;
++    for (auto& value : command) value=700;
++    assert(!dshot_out::write(command));
++    assert(host_rmt_attempted==5 && host_rmt_submitted==4);
++    resetCounters(); host_rmt_write_error=-1;
++    for (auto& value : command) value=0;
++    assert(dshot_out::write(command));
++    for (int i=0;i<NUM_THRUSTERS;++i) assert(packet(i)==0);
++
++    resetCounters(); host_rmt_config_error=2;
++    assert(!dshot_out::begin());
++    assert(!dshot_out::write(command));
++    assert(host_rmt_submitted==0 && host_rmt_polls==0);
++    puts("RMT all-channel readiness, busy refusal, zero retry, partial SDK failure, init failure: PASS");
++}
+diff --git a/test/output_permission/run_rmt.py b/test/output_permission/run_rmt.py
+new file mode 100644
+--- /dev/null
++++ b/test/output_permission/run_rmt.py
+@@ -0,0 +1,18 @@
++#!/usr/bin/env python3
++"""Compile the actual RMT driver with modeled SDK failures; no hardware I/O."""
++from pathlib import Path
++import argparse
++import subprocess
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++parser = argparse.ArgumentParser(description=__doc__)
++parser.add_argument("--source", type=Path, default=HERE.parents[1])
++root = parser.parse_args().source.resolve()
++with tempfile.TemporaryDirectory(prefix="hengla-rmt-admission-") as directory:
++    binary = Path(directory) / "test"
++    subprocess.run([
++        "g++", "-std=c++17", "-O0", "-I" + str(HERE / "shim"),
++        "-I" + str(root / "include"), "-I" + str(root / "src"),
++        str(HERE / "rmt_admission.cpp"), "-o", str(binary)], check=True)
++    subprocess.run([str(binary)], check=True)
+diff --git a/test/output_permission/shim/driver/rmt.h b/test/output_permission/shim/driver/rmt.h
+new file mode 100644
+--- /dev/null
++++ b/test/output_permission/shim/driver/rmt.h
+@@ -0,0 +1,32 @@
++#pragma once
++#include <cassert>
++#include <cstdint>
++using gpio_num_t = int;
++using rmt_channel_t = int;
++struct rmt_item32_t { uint32_t level0=0, duration0=0, level1=0, duration1=0; };
++struct rmt_config_t { int channel, clk_div; };
++#define RMT_DEFAULT_CONFIG_TX(pin,ch) rmt_config_t{ch,0}
++#define ESP_OK 0
++inline bool host_rmt_busy[8]{};
++inline int host_rmt_config_error = -1;
++inline int host_rmt_write_error = -1;
++inline unsigned host_rmt_polls = 0;
++inline unsigned host_rmt_submitted = 0;
++inline unsigned host_rmt_attempted = 0;
++inline rmt_item32_t host_rmt_frames[8][16];
++inline int rmt_config(rmt_config_t* config) { return config->channel == host_rmt_config_error ? -1 : ESP_OK; }
++inline int rmt_driver_install(int, int, int) { return ESP_OK; }
++inline int rmt_wait_tx_done(int channel, uint32_t wait) {
++    assert(wait == 0);
++    ++host_rmt_polls;
++    return host_rmt_busy[channel] ? -1 : ESP_OK;
++}
++inline int rmt_write_items(int channel, const rmt_item32_t* items, int count, bool wait) {
++    assert(!wait && host_rmt_polls == 8);
++    ++host_rmt_attempted;
++    if (channel == host_rmt_write_error) return -1;
++    assert(!host_rmt_busy[channel]);
++    ++host_rmt_submitted;
++    for (int i = 0; i < count; ++i) host_rmt_frames[channel][i] = items[i];
++    return ESP_OK;
++}
+diff --git a/test/host/shim/driver/rmt.h b/test/host/shim/driver/rmt.h
+--- a/test/host/shim/driver/rmt.h
++++ b/test/host/shim/driver/rmt.h
+@@ -9,6 +9,7 @@
+ inline rmt_item32_t host_frames[8][16];
+ inline int rmt_config(rmt_config_t*) { return 0; }
+ inline int rmt_driver_install(int, int, int) { return 0; }
++inline int rmt_wait_tx_done(int, uint32_t wait) { return wait == 0 ? ESP_OK : -1; }
+ inline int rmt_write_items(int ch, const rmt_item32_t* items, int n, bool) {
+     for (int j=0; j<n; ++j) host_frames[ch][j] = items[j];
+     return 0;

@@ -1,0 +1,22 @@
+{
+  "artifact": {
+    "id": 15422998783,
+    "name": "bondor-desktop-234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+    "size_in_bytes": 225226,
+    "url": "https://api.github.com/repos/fh1m/mongla_ws/actions/artifacts/15422998783",
+    "archive_download_url": "https://api.github.com/repos/fh1m/mongla_ws/actions/artifacts/15422998783/zip",
+    "expired": false,
+    "created_at": "2026-11-30T21:01:58Z",
+    "expires_at": "2026-12-30T21:01:56Z",
+    "updated_at": "2026-11-30T21:01:58Z",
+    "digest": "sha256:b64423f3ddf1e66c6fb7683cb998a3ca33ea9e2f1493410a76c17686241644e5",
+    "workflow_run": {
+      "id": 46512118978,
+      "repository_id": 1214333333,
+      "head_repository_id": 1214333333,
+      "head_branch": "audit/rmt-build-20261201",
+      "head_sha": "5cc6209ce0628679da18778196818ccd2deb78ea"
+    }
+  },
+  "all_recorded_bytes_verified": true
+}

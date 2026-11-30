@@ -1,0 +1,48 @@
+{
+  "artifact_id": 15422853347,
+  "artifact_name": "firmware-bridge-groundstation-esp32-234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+  "artifact_digest": "sha256:c543c09f46acd5db1fde3e72385a50bae38697d34b9a4f9d43ac13eb486b0b6a",
+  "image_bytes_verified": true,
+  "result": {
+    "started_utc": "2026-11-30T21:00:53.256283+00:00",
+    "variant": "bridge",
+    "backend": "groundstation-esp32",
+    "hardware_qualified": false,
+    "build_passed": true,
+    "host_candidate_commit": "234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+    "rmt_patch_sha256": null,
+    "board_base_commit": "444f29a87c4eaaa9370c56784e842e355421de2a",
+    "proposal_patches": {},
+    "source_tree": "6da61651997827ddbcd786c8d7902fd77b29ca4f",
+    "command": [
+      "/home/runner/work/_temp/rmt-venv/bin/python",
+      "-m",
+      "platformio",
+      "run",
+      "-e",
+      "groundstation-esp32",
+      "-j",
+      "2"
+    ],
+    "compiler_exit": 0,
+    "linked_backend_symbols_verified": [
+      "LoRaClass::begin("
+    ],
+    "images": {
+      "firmware.elf": {
+        "bytes": 6091172,
+        "sha256": "47b77e4fe2f810ce09594bb0b342777c9ee4f3a15a2a44be7586b6f829ba5d70"
+      },
+      "firmware.bin": {
+        "bytes": 266656,
+        "sha256": "09eba15c50a497543ad3dd0fca0d1e46e8cf0df3e116cab18d4a85b7fd0ba1d9"
+      },
+      "firmware.map": {
+        "bytes": 7780210,
+        "sha256": "3a88d1cb4353b100492cceb8af52102706558489d24d63e37cf520183b78564d"
+      }
+    },
+    "elapsed_seconds": 40.32513838999999,
+    "finished_utc": "2026-11-30T21:01:33.582642+00:00"
+  }
+}

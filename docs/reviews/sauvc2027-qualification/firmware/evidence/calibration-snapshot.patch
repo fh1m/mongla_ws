@@ -1,0 +1,209 @@
+diff --git a/docs/OUTPUT_PERMISSION.md b/docs/OUTPUT_PERMISSION.md
+index 30fcb06..1bc9b56 100644
+--- a/docs/OUTPUT_PERMISSION.md
++++ b/docs/OUTPUT_PERMISSION.md
+@@ -12,6 +12,17 @@ state. Reading a demand, transmitting it to the Pico or receiving telemetry neve
+ refreshes this producer timestamp. The timestamp may legitimately be zero at boot;
+ the separate validity flag distinguishes an unpublished value.
+ 
++The calibration follow-up for Mongla issue #525 also requires a complete valid
++motor-direction snapshot. A calibration-mutex miss retains the prior complete
++snapshot, including every negative sign; it never invents positive polarity.
++Before the first successful snapshot, or after a successful read of an invalid
++sign, the publication is ineligible for output. The final permission gate then
++inhibits armed idle and motor-test/tune payloads as well as ordinary mixer output.
++This is software snapshot validity, not verification of physical wiring/polarity.
++Run `python3 test/output_permission/run_calibration.py` to execute the actual
++snapshot/publication excerpts plus mixer across all 256 sign patterns and both
++parameter polarities, ten misses each, first-snapshot failure and invalid signs.
++
+ The output task also observes `ControlState::armed` through a separate **zero-wait**
+ lock attempt. A producer with an old armed input cannot override a freshly observed
+ disarm. A short mutex miss may use the last authority observation for at most the
+diff --git a/src/tasks/task_control_loop.cpp b/src/tasks/task_control_loop.cpp
+index 78cdee1..ec257ec 100644
+--- a/src/tasks/task_control_loop.cpp
++++ b/src/tasks/task_control_loop.cpp
+@@ -54,6 +54,7 @@ struct LoopIn {
+     uint32_t   test_expire;
+     // motor directions
+     int8_t     dir[NUM_THRUSTERS];
++    bool       direction_snapshot_valid;
+     // per-thruster RPM (Pico telemetry) — used by MOTOR_TUNE + the safety monitor
+     int16_t    rpm[NUM_THRUSTERS];
+     // AUTO-mode move command (from Task_MAVLink)
+@@ -137,12 +138,21 @@ static void readInputs(LoopIn& in) {
+         // Effective direction = QGC-editable MOTn_DIR reverse toggle × any
+         // direction detected by MOTOR_DETECT calibration.
+         StateLock lk(g_state.mtx_cal, pdMS_TO_TICKS(2));
+-        bool have_cal = lk.ok();
+-        for (int i = 0; i < NUM_THRUSTERS; ++i) {
+-            int8_t detected = have_cal ? g_state.cal.motor_dir[i] : 1;
+-            if (detected == 0) detected = 1;
+-            int8_t param_dir = (g_params.mot_dir[i] < 0) ? -1 : 1;
+-            in.dir[i] = detected * param_dir;
++        if (lk.ok()) {
++            bool valid = true;
++            int8_t next_dir[NUM_THRUSTERS];
++            for (int i = 0; i < NUM_THRUSTERS; ++i) {
++                const int8_t detected = g_state.cal.motor_dir[i];
++                if (detected != -1 && detected != 1) valid = false;
++                const int8_t param_dir = (g_params.mot_dir[i] < 0) ? -1 : 1;
++                next_dir[i] = detected * param_dir;
++            }
++            // Adopt a coherent complete snapshot. On a lock miss retain the
++            // previous one; never replace a calibrated -1 with an invented +1.
++            if (valid) {
++                for (int i = 0; i < NUM_THRUSTERS; ++i) in.dir[i] = next_dir[i];
++            }
++            in.direction_snapshot_valid = valid;
+         }
+     }
+ }
+@@ -922,7 +932,9 @@ void Task_ControlLoop(void* pv) {
+                 g_state.thrusters.armed = armed;
+                 g_state.thrusters.output_stamp_ms = millis();
+                 ++g_state.thrusters.output_seq;
+-                g_state.thrusters.output_valid = true;
++                // No first snapshot, or invalid calibration, cannot authorize
++                // output (including armed idle and raw motor-test/tune paths).
++                g_state.thrusters.output_valid = in.direction_snapshot_valid;
+             }
+         }
+         {
+diff --git a/test/output_permission/calibration_snapshot.cpp b/test/output_permission/calibration_snapshot.cpp
+new file mode 100644
+index 0000000..c95a518
+--- /dev/null
++++ b/test/output_permission/calibration_snapshot.cpp
+@@ -0,0 +1,94 @@
++// Execute unchanged production readInputs/publication excerpts and real mixer.
++#include <cassert>
++#include <cstdio>
++#include "state_types.h"
++#include "comms/params.h"
++#include "control/mixer.h"
++#include "control/output_permission.h"
++#include "loop_input_snapshot.inc"
++
++SystemState g_state;
++Params g_params{};
++
++static void publish(const LoopIn& in) {
++    bool armed = in.armed;
++    bool test_active = false;
++    float norm[NUM_THRUSTERS]{};
++    int16_t dshot[NUM_THRUSTERS]{};
++    mixer::toDshot(norm, in.dir, armed, dshot);
++#include "loop_publish_output.inc"
++}
++
++int main() {
++    g_state.initMutexes();
++    g_state.control.armed = true;
++    g_params.mot_spin_arm = 0.1f;
++    for (int i = 0; i < NUM_THRUSTERS; ++i) g_params.mot_dir[i] = 1;
++
++    // A first lock miss must remain unqualified, including with armed idle set.
++    LoopIn cold{};
++    g_state.mtx_cal->fail_next = 1;
++    readInputs(cold);
++    assert(!cold.direction_snapshot_valid);
++    publish(cold);
++    assert(!g_state.thrusters.output_valid);
++    OutputPermission gate(CTRL_OUTPUT_MAX_AGE_MS);
++    gate.observeAuthority(true, host_millis);
++    assert(!gate.allow(g_state.thrusters.output_valid, g_state.thrusters.output_stamp_ms,
++                       g_state.thrusters.armed, host_millis));
++
++    unsigned combinations = 0;
++    for (unsigned signs = 0; signs < 256; ++signs) {
++        for (int parameter_sign : {-1, 1}) {
++            LoopIn input{};
++            for (int i = 0; i < NUM_THRUSTERS; ++i) {
++                g_state.cal.motor_dir[i] = (signs & (1u << i)) ? -1 : 1;
++                g_params.mot_dir[i] = parameter_sign;
++            }
++            readInputs(input);
++            assert(input.direction_snapshot_valid);
++            int8_t previous[NUM_THRUSTERS];
++            int16_t dshot_before[NUM_THRUSTERS];
++            for (int i = 0; i < NUM_THRUSTERS; ++i) {
++                previous[i] = input.dir[i];
++                assert(previous[i] == g_state.cal.motor_dir[i] * parameter_sign);
++                dshot_before[i] = mixer::oneToDshot(0.2f, input.dir[i]);
++                // Simulate a writer owning the calibration lock. Readers must
++                // retain the prior complete snapshot, even while data changes.
++                g_state.cal.motor_dir[i] *= -1;
++            }
++            g_state.mtx_cal->held = true;
++            for (int miss = 0; miss < 10; ++miss) {
++                readInputs(input);
++                assert(input.direction_snapshot_valid);
++                for (int i = 0; i < NUM_THRUSTERS; ++i) {
++                    assert(input.dir[i] == previous[i]);
++                    assert(mixer::oneToDshot(0.2f, input.dir[i]) == dshot_before[i]);
++                }
++            }
++            g_state.mtx_cal->held = false;
++            readInputs(input);
++            for (int i = 0; i < NUM_THRUSTERS; ++i) assert(input.dir[i] == -previous[i]);
++            ++combinations;
++        }
++    }
++
++    // Invalid data rejects the whole new snapshot instead of inventing polarity.
++    LoopIn invalid{};
++    readInputs(invalid);
++    g_state.cal.motor_dir[3] = 0;
++    readInputs(invalid);
++    assert(!invalid.direction_snapshot_valid);
++    publish(invalid);
++    assert(!g_state.thrusters.output_valid);
++    g_state.cal.motor_dir[3] = 2;
++    readInputs(invalid);
++    assert(!invalid.direction_snapshot_valid);
++    g_state.cal.motor_dir[3] = -1;
++    readInputs(invalid);
++    assert(invalid.direction_snapshot_valid);
++    publish(invalid);
++    assert(g_state.thrusters.output_valid);
++    printf("512 direction combinations, 5120 repeated mutex misses, cold/invalid publication: PASS (%u)\n",
++           combinations);
++}
+diff --git a/test/output_permission/run_calibration.py b/test/output_permission/run_calibration.py
+new file mode 100644
+index 0000000..46b628f
+--- /dev/null
++++ b/test/output_permission/run_calibration.py
+@@ -0,0 +1,30 @@
++#!/usr/bin/env python3
++"""Exercise actual calibration snapshot, output publication and mixer source."""
++from pathlib import Path
++import argparse
++import subprocess
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++parser = argparse.ArgumentParser(description=__doc__)
++parser.add_argument("--source", type=Path, default=HERE.parents[1])
++args = parser.parse_args()
++root = args.source.resolve()
++text = (root / "src/tasks/task_control_loop.cpp").read_text()
++snapshot = text[text.index("struct LoopIn {"):text.index("// Mode → body-axis demands")]
++begin = text.index("        // --- Publish thruster demand")
++end = text.index("        {\n            StateLock lk(g_state.mtx_control", begin)
++publication = text[begin:end]
++with tempfile.TemporaryDirectory(prefix="hengla-direction-snapshot-") as directory:
++    temporary = Path(directory)
++    (temporary / "loop_input_snapshot.inc").write_text(snapshot)
++    (temporary / "loop_publish_output.inc").write_text(publication)
++    binary = temporary / "test"
++    subprocess.run([
++        "g++", "-std=c++17", "-O0", "-Wno-address-of-packed-member",
++        "-I" + str(temporary), "-I" + str(HERE / "shim"),
++        "-I" + str(root / "include"), "-I" + str(root / "src"),
++        "-I" + str(root / "shared"), str(HERE / "calibration_snapshot.cpp"),
++        str(root / "src/control/mixer.cpp"), str(root / "src/control/thrust_trim.cpp"),
++        "-o", str(binary)], check=True)
++    subprocess.run([str(binary)], check=True)

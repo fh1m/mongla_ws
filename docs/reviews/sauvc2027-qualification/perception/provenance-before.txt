@@ -1,0 +1,117 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_________________ test_source_sequence_survives_consumer_skips _________________
+
+    def test_source_sequence_survives_consumer_skips():
+        cam = _camera()
+        flags = M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC | M.V4L2_BUF_FLAG_TSTAMP_SRC_SOE
+>       first = _deliver(cam, 7, flags)
+                ^^^^^^^^^^^^^^^^^^^^^^^
+
+src/mongla_vision/test/test_capture_provenance.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/mongla_vision/test/test_capture_provenance.py:23: in _deliver
+    return cam.read()[1]
+           ^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <V4L2MailboxCamera name=base kind=v4l2_mailbox>
+
+    def read(self) -> Tuple[Optional[np.ndarray], FrameMeta]:
+        slot = self._slot          # one atomic load; see __init__
+        meta = FrameMeta(frame_index=self._idx, width=self._w, height=self._h)
+        if slot is None or self._stop.is_set():   # a closed source serves nothing
+            meta.fresh = False
+            return None, meta
+    
+>       payload, cap_t, seq, store_t = slot
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: too many values to unpack (expected 4)
+
+src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py:713: ValueError
+_______ test_each_frame_carries_its_own_flags_not_the_first_frames_flags _______
+
+    def test_each_frame_carries_its_own_flags_not_the_first_frames_flags():
+        cam = _camera()
+>       soe = _deliver(cam, 1, M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC
+                       | M.V4L2_BUF_FLAG_TSTAMP_SRC_SOE)
+
+src/mongla_vision/test/test_capture_provenance.py:38: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/mongla_vision/test/test_capture_provenance.py:23: in _deliver
+    return cam.read()[1]
+           ^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <V4L2MailboxCamera name=base kind=v4l2_mailbox>
+
+    def read(self) -> Tuple[Optional[np.ndarray], FrameMeta]:
+        slot = self._slot          # one atomic load; see __init__
+        meta = FrameMeta(frame_index=self._idx, width=self._w, height=self._h)
+        if slot is None or self._stop.is_set():   # a closed source serves nothing
+            meta.fresh = False
+            return None, meta
+    
+>       payload, cap_t, seq, store_t = slot
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: too many values to unpack (expected 4)
+
+src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py:713: ValueError
+________ test_repeated_read_keeps_identity_but_is_not_a_new_observation ________
+
+    def test_repeated_read_keeps_identity_but_is_not_a_new_observation():
+        cam = _camera()
+>       first = _deliver(cam, 7, M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/mongla_vision/test/test_capture_provenance.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/mongla_vision/test/test_capture_provenance.py:23: in _deliver
+    return cam.read()[1]
+           ^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <V4L2MailboxCamera name=base kind=v4l2_mailbox>
+
+    def read(self) -> Tuple[Optional[np.ndarray], FrameMeta]:
+        slot = self._slot          # one atomic load; see __init__
+        meta = FrameMeta(frame_index=self._idx, width=self._w, height=self._h)
+        if slot is None or self._stop.is_set():   # a closed source serves nothing
+            meta.fresh = False
+            return None, meta
+    
+>       payload, cap_t, seq, store_t = slot
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: too many values to unpack (expected 4)
+
+src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py:713: ValueError
+___________________ test_two_real_opens_get_different_epochs ___________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fa1640997c0>
+
+    def test_two_real_opens_get_different_epochs(monkeypatch):
+        """Run the constructor; replace only the hardware boundary and pump."""
+        monkeypatch.setattr(M.os, 'open', lambda *a: 10)
+        monkeypatch.setattr(M.os, 'close', lambda *a: None)
+        monkeypatch.setattr(M.V4L2MailboxCamera, '_negotiate',
+                            lambda c, w, h, fps, cc: c.__dict__.update(
+                                _w=w, _h=h, _fps=fps, _fourcc=cc))
+        monkeypatch.setattr(M.V4L2MailboxCamera, '_default_control', lambda *a: None)
+        monkeypatch.setattr(M.V4L2MailboxCamera, 'set_controls', lambda *a: {})
+        monkeypatch.setattr(M.V4L2MailboxCamera, '_map_buffers', lambda c: None)
+        monkeypatch.setattr(M.V4L2MailboxCamera, '_streamon', lambda c: None)
+        monkeypatch.setattr(M.V4L2MailboxCamera, '_pump_loop', lambda c: None)
+        first, reopened = M.V4L2MailboxCamera(), M.V4L2MailboxCamera()
+        first._pump.join()
+        reopened._pump.join()
+>       assert first._source_epoch and reopened._source_epoch
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'V4L2MailboxCamera' object has no attribute '_source_epoch'
+
+src/mongla_vision/test/test_capture_provenance.py:72: AttributeError
+=========================== short test summary info ============================
+FAILED src/mongla_vision/test/test_capture_provenance.py::test_source_sequence_survives_consumer_skips
+FAILED src/mongla_vision/test/test_capture_provenance.py::test_each_frame_carries_its_own_flags_not_the_first_frames_flags
+FAILED src/mongla_vision/test/test_capture_provenance.py::test_repeated_read_keeps_identity_but_is_not_a_new_observation
+FAILED src/mongla_vision/test/test_capture_provenance.py::test_two_real_opens_get_different_epochs
+4 failed in 0.23s

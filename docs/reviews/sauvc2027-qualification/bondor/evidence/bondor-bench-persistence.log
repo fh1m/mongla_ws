@@ -1,0 +1,3 @@
+PASS: one PARAM_SET setter persisted wildcard; simulated reload = 0; saveAll calls = 0; writes = 1
+params.cpp sha256 8357c24dba4db35e02f5d1f8d51802b8e27cd2a1989eb7a1fb67cac6dda2208b
+extracted set() sha256 a5c299b3fe449426233949d9ff0c9389164bc51cf8ecc2d85eab142383405700

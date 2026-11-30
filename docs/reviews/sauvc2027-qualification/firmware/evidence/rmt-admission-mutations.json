@@ -1,0 +1,23 @@
+[
+  {
+    "mutation": "remove_previous_tx_readiness",
+    "compile_exit_code": 0,
+    "test_exit_code": -6,
+    "assertion": "probe: /workspace/scratch/cb72b171fdaf/firmware/board-rmt-driver/test/output_permission/shim/driver/rmt.h:25: int rmt_write_items(int, const rmt_item32_t*, int, bool): Assertion `!wait && host_rmt_polls == 8' failed.",
+    "detected": true
+  },
+  {
+    "mutation": "ignore_sdk_write_error",
+    "compile_exit_code": 0,
+    "test_exit_code": -6,
+    "assertion": "probe: /workspace/scratch/cb72b171fdaf/firmware/board-rmt-driver/test/output_permission/rmt_admission.cpp:40: int main(): Assertion `!dshot_out::write(command)' failed.",
+    "detected": true
+  },
+  {
+    "mutation": "remove_backend_fault_latch",
+    "compile_exit_code": 0,
+    "test_exit_code": -6,
+    "assertion": "probe: /workspace/scratch/cb72b171fdaf/firmware/board-rmt-driver/test/output_permission/output_task.cpp:140: int main(int, char**): Assertion `f.active == (f.elapsed < 10 || f.elapsed >= 160)' failed.",
+    "detected": true
+  }
+]

@@ -1,0 +1,275 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bondor@0.1.0 test
+> node --test tests/*.test.cjs
+
+✖ retired link data and close/error cannot change its successor or stop its heartbeat (4.315909ms)
+✖ mixed router sources cannot overwrite the vehicle heartbeat (7.01381ms)
+✖ vehicle ACKs addressed to the companion are not Bondor command feedback (2.438228ms)
+✔ ESC_STATUS remains decodable with the registry-derived CRC table (2.760844ms)
+✖ a delayed import/save IPC request cannot write to a successor connection (0.982502ms)
+✖ disconnect during serial open retires the late descriptor without toggling DTR or reviving the link (71.81681ms)
+✖ reconnect clears cached parameters and cancels a pending coalesced flush (154.955279ms)
+✖ an import stops on reconnect and never writes the remaining batch to the replacement board (35.942307ms)
+✖ a save on the retired connection cannot confirm a new board or survive a reconnect (38.118329ms)
+✖ save evidence still sees failure after both retained buffers reach capacity (47.314095ms)
+✖ blackbox continues recording status after the display history reaches its cap (36.152764ms)
+✖ renderer reload snapshots the existing connection without overwriting a newer event (26.973047ms)
+✔ healthy float32 parameter echo completes normally on one session (23.508811ms)
+✖ actual loopback UDP and MAVLink codecs exchange heartbeat, command, scoped ACK and signed RPM (37.486826ms)
+✖ Bondor refuses a shared UDP port and leaves every datagram with the incumbent companion (40.392319ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 2
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 646.703089
+
+✖ failing tests:
+
+test at tests/connection.test.cjs:31:1
+✖ retired link data and close/error cannot change its successor or stop its heartbeat (4.315909ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/connection.test.cjs:37:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/connection.test.cjs:45:1
+✖ mixed router sources cannot overwrite the vehicle heartbeat (7.01381ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  4 !== 1
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/connection.test.cjs:54:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/connection.test.cjs:61:1
+✖ vehicle ACKs addressed to the companion are not Bondor command feedback (2.438228ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  4 !== 2
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/connection.test.cjs:70:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/connection.test.cjs:90:1
+✖ a delayed import/save IPC request cannot write to a successor connection (0.982502ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  3 !== 1
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/connection.test.cjs:98:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/serial-lifecycle.test.cjs:7:1
+✖ disconnect during serial open retires the late descriptor without toggling DTR or reviving the link (71.81681ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/serial-lifecycle.test.cjs:27:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/telemetry.test.cjs:23:1
+✖ reconnect clears cached parameters and cancels a pending coalesced flush (154.955279ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + {
+  +   MOT_1_DIRECTION: -1
+  + }
+  - {}
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/telemetry.test.cjs:29:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { MOT_1_DIRECTION: -1 },
+    expected: {},
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/telemetry.test.cjs:36:1
+✖ an import stops on reconnect and never writes the remaining batch to the replacement board (35.942307ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/telemetry.test.cjs:48:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/telemetry.test.cjs:53:1
+✖ a save on the retired connection cannot confirm a new board or survive a reconnect (38.118329ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'saved'
+  - 'cancelled'
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/telemetry.test.cjs:61:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'saved',
+    expected: 'cancelled',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/telemetry.test.cjs:64:1
+✖ save evidence still sees failure after both retained buffers reach capacity (47.314095ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'no-reply'
+  - 'failed'
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/telemetry.test.cjs:72:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'no-reply',
+    expected: 'failed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/telemetry.test.cjs:75:1
+✖ blackbox continues recording status after the display history reaches its cap (36.152764ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /new failure/. Input:
+  
+  ''
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/telemetry.test.cjs:82:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /new failure/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests/telemetry.test.cjs:85:1
+✖ renderer reload snapshots the existing connection without overwriting a newer event (26.973047ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/telemetry.test.cjs:92:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/udp-integration.test.cjs:25:1
+✖ actual loopback UDP and MAVLink codecs exchange heartbeat, command, scoped ACK and signed RPM (37.486826ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/udp-integration.test.cjs:68:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/udp-integration.test.cjs:74:1
+✖ Bondor refuses a shared UDP port and leaves every datagram with the incumbent companion (40.392319ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (/workspace/scratch/cb72b171fdaf/bondor/bondor/tests/udp-integration.test.cjs:87:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,359 @@
+********************************************************************************
+If you like PlatformIO, please:
+- star it on GitHub > https://github.com/platformio/platformio-core
+- follow us on LinkedIn to stay up-to-date on the latest project news > https://www.linkedin.com/company/platformio/
+- try PlatformIO IDE for embedded development > https://platformio.org/platformio-ide
+********************************************************************************
+
+Processing esp32-rmt (platform: espressif32@^6.9.0; board: esp32doit-devkit-v1; framework: arduino)
+--------------------------------------------------------------------------------
+Platform Manager: Installing espressif32 @ ^6.9.0
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Platform Manager: espressif32@6.13.0 has been installed!
+Tool Manager: Installing espressif/toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Tool Manager: toolchain-xtensa-esp32@8.4.0+2021r2-patch5 has been installed!
+Tool Manager: Installing platformio/framework-arduinoespressif32 @ ~3.20017.0
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Tool Manager: framework-arduinoespressif32@3.20017.241212+sha.dcc1105b has been installed!
+Tool Manager: Installing platformio/tool-esptoolpy @ ~2.41100.0
+Tool Manager: Warning! Package Mirror: Got the unrecognized status code '618' when downloaded https://github.com/ivankravets/pioreg-ci-mirror/releases/download/tool-esptoolpy/3cb7136-tool-esptoolpy-2.41100.260830.tar.gz
+Tool Manager: Looking for another mirror...
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Collecting cryptography~=46.0.0
+  Downloading cryptography-46.0.7-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (5.7 kB)
+Collecting ecdsa~=0.19.1
+  Downloading ecdsa-0.19.2-py2.py3-none-any.whl.metadata (29 kB)
+Collecting bitstring~=4.3.1
+  Downloading bitstring-4.3.1-py3-none-any.whl.metadata (5.3 kB)
+Collecting reedsolo~=1.7.0
+  Downloading reedsolo-1.7.0-py3-none-any.whl.metadata (23 kB)
+Collecting intelhex~=2.3.0
+  Downloading intelhex-2.3.0-py2.py3-none-any.whl.metadata (2.7 kB)
+Collecting cffi>=2.0.0 (from cryptography~=46.0.0)
+  Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+Collecting six>=1.9.0 (from ecdsa~=0.19.1)
+  Downloading six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+Collecting bitarray<4.0,>=3.0.0 (from bitstring~=4.3.1)
+  Downloading bitarray-3.12.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (40 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 40.1/40.1 kB 18.9 MB/s eta 0:00:00
+Collecting pycparser (from cffi>=2.0.0->cryptography~=46.0.0)
+  Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+Downloading cryptography-46.0.7-cp311-abi3-manylinux_2_34_x86_64.whl (4.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 97.8 MB/s eta 0:00:00
+Downloading ecdsa-0.19.2-py2.py3-none-any.whl (150 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 150.8/150.8 kB 77.6 MB/s eta 0:00:00
+Downloading bitstring-4.3.1-py3-none-any.whl (71 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 71.9/71.9 kB 49.8 MB/s eta 0:00:00
+Downloading reedsolo-1.7.0-py3-none-any.whl (32 kB)
+Downloading intelhex-2.3.0-py2.py3-none-any.whl (50 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 50.9/50.9 kB 31.3 MB/s eta 0:00:00
+Downloading bitarray-3.12.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (405 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 405.6/405.6 kB 177.4 MB/s eta 0:00:00
+Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 221.8/221.8 kB 110.6 MB/s eta 0:00:00
+Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
+Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.6/62.6 kB 45.1 MB/s eta 0:00:00
+Installing collected packages: reedsolo, intelhex, six, pycparser, bitarray, ecdsa, cffi, bitstring, cryptography
+Successfully installed bitarray-3.12.4 bitstring-4.3.1 cffi-2.1.1 cryptography-46.0.7 ecdsa-0.19.2 intelhex-2.3.0 pycparser-3.12 reedsolo-1.7.0 six-1.17.0
+Tool Manager: tool-esptoolpy@2.41100.260830 has been installed!
+Tool Manager: Installing platformio/tool-scons @ ~4.41101.0
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Tool Manager: tool-scons@4.41101.0 has been installed!
+Library Manager: Installing adafruit/Adafruit BNO08x
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit BNO08x@1.2.7 has been installed!
+Library Manager: Resolving dependencies...
+Library Manager: Installing Adafruit Unified Sensor
+Downloading 0% 10% 20%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70%
+Library Manager: Adafruit Unified Sensor@1.1.15 has been installed!
+Library Manager: Installing Adafruit BusIO
+Downloading 0% 10% 20% 30%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit BusIO@1.17.4 has been installed!
+Library Manager: Installing sandeepmistry/LoRa
+Downloading 0% 10% 20%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: LoRa@0.8.0 has been installed!
+Library Manager: Installing adafruit/Adafruit PWM Servo Driver Library
+Downloading 0% 10% 20%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit PWM Servo Driver Library@3.0.3 has been installed!
+Library Manager: Resolving dependencies...
+Library Manager: Installing adafruit/Adafruit GFX Library
+Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit GFX Library@2.0.0 has been installed!
+Library Manager: Resolving dependencies...
+Library Manager: Installing adafruit/Adafruit SH110X
+Downloading 0% 10% 20%
+Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+Library Manager: Adafruit SH110X@2.1.15 has been installed!
+Library Manager: Resolving dependencies...
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32doit-devkit-v1.html
+PLATFORM: Espressif 32 (6.13.0) > DOIT ESP32 DEVKIT V1
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - framework-arduinoespressif32 @ 3.20017.241212+sha.dcc1105b 
+ - tool-esptoolpy @ 2.41100.260830 (4.11.0) 
+ - toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 42 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- Adafruit BNO08x @ 1.2.7
+|-- LoRa @ 0.8.0
+|-- Adafruit PWM Servo Driver Library @ 3.0.3
+|-- Adafruit GFX Library @ 2.0.0
+|-- Adafruit SH110X @ 2.1.15
+|-- Preferences @ 2.0.0
+|-- MS5837 @ 0.3.3
+|-- Wire @ 2.0.0
+|-- WiFi @ 2.0.0
+|-- FS @ 2.0.0
+|-- SD @ 2.0.0
+|-- SPI @ 2.0.0
+|-- mavlink
+Building in release mode
+Compiling .pio/build/esp32-rmt/src/comms/mav_commands.cpp.o
+Compiling .pio/build/esp32-rmt/src/comms/mav_stream.cpp.o
+In file included from src/comms/mav_stream.cpp:6:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/comms/mav_commands.h:8,
+                 from src/comms/mav_commands.cpp:5:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32-rmt/src/comms/mavlink_bridge.cpp.o
+Compiling .pio/build/esp32-rmt/src/comms/mission.cpp.o
+In file included from src/comms/mavlink_bridge.cpp:5:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/comms/mission.h:12,
+                 from src/comms/mission.cpp:5:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32-rmt/src/comms/params.cpp.o
+Compiling .pio/build/esp32-rmt/src/comms/ui_log.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/arming.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/attitude_control.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/autotune.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/calibration.cpp.o
+In file included from src/control/autotune.cpp:11:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32-rmt/src/control/depth_control.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/feedforward.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/mixer.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/motor_tune.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/movement.cpp.o
+In file included from src/control/motor_tune.cpp:9:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32-rmt/src/control/pattern.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/safety_monitor.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/stunt.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/thrust_trim.cpp.o
+Compiling .pio/build/esp32-rmt/src/control/yaw_ref.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/analog_mon.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/bar30.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/bno085.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/buzzer.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/dshot_out.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/espnow_link.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/lora_mission.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/neopixel_rgb.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/oled.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/pca9685_aux.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/sd_log.cpp.o
+Compiling .pio/build/esp32-rmt/src/drivers/thruster_link.cpp.o
+Compiling .pio/build/esp32-rmt/src/main.cpp.o
+Compiling .pio/build/esp32-rmt/src/tasks/task_buzzer.cpp.o
+Compiling .pio/build/esp32-rmt/src/tasks/task_control_loop.cpp.o
+In file included from src/comms/mav_commands.h:8,
+                 from src/tasks/task_buzzer.cpp:19:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/comms/mav_commands.h:8,
+                 from src/tasks/task_control_loop.cpp:25:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32-rmt/src/tasks/task_dshot_rmt.cpp.o
+Compiling .pio/build/esp32-rmt/src/tasks/task_lora_sd.cpp.o
+Compiling .pio/build/esp32-rmt/src/tasks/task_mavlink.cpp.o
+In file included from src/tasks/task_lora_sd.cpp:11:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/tasks/task_mavlink.cpp:11:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Compiling .pio/build/esp32-rmt/src/tasks/task_sensor_read.cpp.o
+Compiling .pio/build/esp32-rmt/src/tasks/task_ui_status.cpp.o
+In file included from src/tasks/task_sensor_read.cpp:14:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from src/comms/mav_commands.h:8,
+                 from src/tasks/task_ui_status.cpp:10:
+src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+ #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Building .pio/build/esp32-rmt/bootloader.bin
+Generating partitions .pio/build/esp32-rmt/partitions.bin
+Compiling .pio/build/esp32-rmt/liba33/Wire/Wire.cpp.o
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 1 ELF section
+Successfully created esp32 image.
+Compiling .pio/build/esp32-rmt/lib30b/SPI/SPI.cpp.o
+Archiving .pio/build/esp32-rmt/liba33/libWire.a
+Indexing .pio/build/esp32-rmt/liba33/libWire.a
+Archiving .pio/build/esp32-rmt/lib30b/libSPI.a
+Indexing .pio/build/esp32-rmt/lib30b/libSPI.a
+Compiling .pio/build/esp32-rmt/lib505/Adafruit BusIO/Adafruit_BusIO_Register.cpp.o
+Compiling .pio/build/esp32-rmt/lib505/Adafruit BusIO/Adafruit_GenericDevice.cpp.o
+Compiling .pio/build/esp32-rmt/lib505/Adafruit BusIO/Adafruit_I2CDevice.cpp.o
+Compiling .pio/build/esp32-rmt/lib505/Adafruit BusIO/Adafruit_SPIDevice.cpp.o
+Compiling .pio/build/esp32-rmt/libf27/Adafruit Unified Sensor/Adafruit_Sensor.cpp.o
+Archiving .pio/build/esp32-rmt/lib505/libAdafruit BusIO.a
+Indexing .pio/build/esp32-rmt/lib505/libAdafruit BusIO.a
+Compiling .pio/build/esp32-rmt/libd2f/Adafruit BNO08x/Adafruit_BNO08x.cpp.o
+Archiving .pio/build/esp32-rmt/libf27/libAdafruit Unified Sensor.a
+Indexing .pio/build/esp32-rmt/libf27/libAdafruit Unified Sensor.a
+Compiling .pio/build/esp32-rmt/libd2f/Adafruit BNO08x/sh2.c.o
+Compiling .pio/build/esp32-rmt/libd2f/Adafruit BNO08x/sh2_SensorValue.c.o
+Compiling .pio/build/esp32-rmt/libd2f/Adafruit BNO08x/sh2_util.c.o
+Compiling .pio/build/esp32-rmt/libd2f/Adafruit BNO08x/shtp.c.o
+Compiling .pio/build/esp32-rmt/lib3e2/LoRa/LoRa.cpp.o
+Archiving .pio/build/esp32-rmt/libd2f/libAdafruit BNO08x.a
+Indexing .pio/build/esp32-rmt/libd2f/libAdafruit BNO08x.a
+Compiling .pio/build/esp32-rmt/lib8d9/Adafruit PWM Servo Driver Library/Adafruit_PWMServoDriver.cpp.o
+Archiving .pio/build/esp32-rmt/lib3e2/libLoRa.a
+Indexing .pio/build/esp32-rmt/lib3e2/libLoRa.a
+Compiling .pio/build/esp32-rmt/lib31f/Adafruit GFX Library/Adafruit_GFX.cpp.o
+Archiving .pio/build/esp32-rmt/lib8d9/libAdafruit PWM Servo Driver Library.a
+Indexing .pio/build/esp32-rmt/lib8d9/libAdafruit PWM Servo Driver Library.a
+Compiling .pio/build/esp32-rmt/lib31f/Adafruit GFX Library/Adafruit_GrayOLED.cpp.o
+Compiling .pio/build/esp32-rmt/lib31f/Adafruit GFX Library/Adafruit_SPITFT.cpp.o
+Compiling .pio/build/esp32-rmt/lib31f/Adafruit GFX Library/glcdfont.c.o
+Compiling .pio/build/esp32-rmt/libb36/Adafruit SH110X/Adafruit_SH1106G.cpp.o
+Archiving .pio/build/esp32-rmt/lib31f/libAdafruit GFX Library.a
+Indexing .pio/build/esp32-rmt/lib31f/libAdafruit GFX Library.a
+Compiling .pio/build/esp32-rmt/libb36/Adafruit SH110X/Adafruit_SH1107.cpp.o
+Compiling .pio/build/esp32-rmt/libb36/Adafruit SH110X/Adafruit_SH110X.cpp.o
+Compiling .pio/build/esp32-rmt/libe70/Preferences/Preferences.cpp.o
+Archiving .pio/build/esp32-rmt/libb36/libAdafruit SH110X.a
+Indexing .pio/build/esp32-rmt/libb36/libAdafruit SH110X.a
+Compiling .pio/build/esp32-rmt/lib2a3/MS5837/MS5837.cpp.o
+Archiving .pio/build/esp32-rmt/libe70/libPreferences.a
+Indexing .pio/build/esp32-rmt/libe70/libPreferences.a
+Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFi.cpp.o
+Archiving .pio/build/esp32-rmt/lib2a3/libMS5837.a
+Indexing .pio/build/esp32-rmt/lib2a3/libMS5837.a
+Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiAP.cpp.o
+Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiClient.cpp.o
+Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiGeneric.cpp.o
+Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiMulti.cpp.o
+Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiSTA.cpp.o
+Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiScan.cpp.o
+Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiServer.cpp.o
+Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiUdp.cpp.o
+Compiling .pio/build/esp32-rmt/lib7aa/FS/FS.cpp.o
+Archiving .pio/build/esp32-rmt/lib989/libWiFi.a
+Indexing .pio/build/esp32-rmt/lib989/libWiFi.a
+Compiling .pio/build/esp32-rmt/lib7aa/FS/vfs_api.cpp.o
+Compiling .pio/build/esp32-rmt/lib770/SD/SD.cpp.o
+Archiving .pio/build/esp32-rmt/lib7aa/libFS.a
+Indexing .pio/build/esp32-rmt/lib7aa/libFS.a
+Compiling .pio/build/esp32-rmt/lib770/SD/sd_diskio.cpp.o
+Compiling .pio/build/esp32-rmt/lib770/SD/sd_diskio_crc.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/Esp.cpp.o
+Archiving .pio/build/esp32-rmt/lib770/libSD.a
+Indexing .pio/build/esp32-rmt/lib770/libSD.a
+Compiling .pio/build/esp32-rmt/FrameworkArduino/FirmwareMSC.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/FunctionalInterrupt.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/HWCDC.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/HardwareSerial.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/IPAddress.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/IPv6Address.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/MD5Builder.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/Print.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/Stream.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/StreamString.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/Tone.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/USB.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/USBCDC.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/USBMSC.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/WMath.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/WString.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/base64.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/cbuf.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-adc.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-bt.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-cpu.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-dac.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-gpio.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-i2c-slave.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-i2c.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-ledc.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-matrix.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-misc.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-psram.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-rgb-led.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-rmt.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-sigmadelta.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-spi.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-time.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-timer.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-tinyusb.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-touch.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-uart.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/firmware_msc_fat.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/libb64/cdecode.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/libb64/cencode.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/main.cpp.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/stdlib_noniso.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/wiring_pulse.c.o
+Compiling .pio/build/esp32-rmt/FrameworkArduino/wiring_shift.c.o
+Archiving .pio/build/esp32-rmt/libFrameworkArduino.a
+Indexing .pio/build/esp32-rmt/libFrameworkArduino.a
+Linking .pio/build/esp32-rmt/firmware.elf
+Retrieving maximum program size .pio/build/esp32-rmt/firmware.elf
+Checking size .pio/build/esp32-rmt/firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [==        ]  24.6% (used 80556 bytes from 327680 bytes)
+Flash: [===       ]  29.9% (used 939221 bytes from 3145728 bytes)
+Building .pio/build/esp32-rmt/firmware.bin with action:
+  "$PYTHONEXE" "$OBJCOPY" --chip esp32 elf2image --flash_mode ${__get_board_flash_mode(__env__)} --flash_freq ${__get_board_f_image(__env__)} --flash_size 4MB --elf-sha256-offset 0xb0 -o $TARGET $SOURCES
+Building .pio/build/esp32-rmt/firmware.bin
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 27 ELF sections
+Successfully created esp32 image.
+========================= [SUCCESS] Took 61.91 seconds =========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+esp32-rmt      SUCCESS   00:01:01.905
+========================= 1 succeeded in 00:01:01.905 =========================

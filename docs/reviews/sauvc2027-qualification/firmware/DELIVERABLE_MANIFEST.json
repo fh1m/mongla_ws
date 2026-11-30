@@ -1,0 +1,157 @@
+[
+  {
+    "path": "FIRMWARE_REVIEW.md",
+    "sha256": "22f1a179a635df1f9bedf58fe5729135818ae8f7c2a9af3d5e45f3f58289725d",
+    "bytes": 16581
+  },
+  {
+    "path": "TARGET_BUILD_COMMANDS.md",
+    "sha256": "c7d97322af828848367c1554d88577d55c48c26161a3a99819766f34f638ca5c",
+    "bytes": 4923
+  },
+  {
+    "path": "issue_drafts.json",
+    "sha256": "e728bc6ed1c9087db7d5070ff66604c05dd184fc1c0a4b5f961631fb3b5ab1eb",
+    "bytes": 7867
+  },
+  {
+    "path": "evidence/PATCH_MANIFEST.json",
+    "sha256": "7346a4b2b85cca4081b14804f67d1aadffe71b411340b9adcb1972ba475def6b",
+    "bytes": 2002
+  },
+  {
+    "path": "evidence/calibration-snapshot-mutations.json",
+    "sha256": "a3201b61d983c1573e72c52341239647479d49a94a8b8b54bf1e0e595d9b3e63",
+    "bytes": 669
+  },
+  {
+    "path": "evidence/output-permission-mutations.json",
+    "sha256": "dc48316dc5937c2e341b8c7900a6bcc9ff43a6474cd7303a8060f569d53bf4f4",
+    "bytes": 1049
+  },
+  {
+    "path": "evidence/patch-composition-verification.json",
+    "sha256": "163a38a1f537148c7ba9a32de8d06a053bd8408de17b90094c5c21039a5ae95a",
+    "bytes": 830
+  },
+  {
+    "path": "evidence/rmt-admission-mutations.json",
+    "sha256": "231db8369d3338e15a890aeafdf56e7d1dcd43f4dc02c0788e548fa4506c56a1",
+    "bytes": 1038
+  },
+  {
+    "path": "evidence/sdk-rmt-wait-result.json",
+    "sha256": "07f912d9e3d92250a7c8c638b931e178e67dbc757df64c7d64e25312913b2895",
+    "bytes": 442
+  },
+  {
+    "path": "evidence/calibration-snapshot.patch",
+    "sha256": "fa035a6e89172166dced54e3987b20a55c0f4ddf815503541db9f9c1e44908d8",
+    "bytes": 9566
+  },
+  {
+    "path": "evidence/output-permission-main.patch",
+    "sha256": "a036257ed0008a29195b46e29e4040b0898be04b7a2e5510e5b5bda45c5fd330",
+    "bytes": 31063
+  },
+  {
+    "path": "evidence/output-permission-recovered.patch",
+    "sha256": "a20f797aae71e5e76deb632a7cc660878808a61fdf1c1667c29ffc139d9b15b7",
+    "bytes": 30934
+  },
+  {
+    "path": "evidence/recovered64.patch",
+    "sha256": "280d4cc7b6975f5f376d6127f1c026ad9ce0d43738ec315fce1ba0fab5838f56",
+    "bytes": 189630
+  },
+  {
+    "path": "evidence/rmt-build-environment.patch",
+    "sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+    "bytes": 1703
+  },
+  {
+    "path": "evidence/rmt-driver-main.patch",
+    "sha256": "cf421906d697bf8570dd61fff6451b72414230ca0e51780c3e4ae57d3755cec9",
+    "bytes": 13666
+  },
+  {
+    "path": "evidence/rmt-driver-recovered.patch",
+    "sha256": "9e3cffb70905a6eca737b9d1d2310d1f036c6a8f7e01902da6a5f636817611cb",
+    "bytes": 14287
+  },
+  {
+    "path": "evidence/output-permission-main-final-tests.log",
+    "sha256": "7a070f9b8e867987df89a546b9844240e53ff200e80e43619d0e528ca4425e24",
+    "bytes": 2795
+  },
+  {
+    "path": "evidence/output-permission-driver-tests.log",
+    "sha256": "7a070f9b8e867987df89a546b9844240e53ff200e80e43619d0e528ca4425e24",
+    "bytes": 2795
+  },
+  {
+    "path": "evidence/calibration-main-final-tests.log",
+    "sha256": "9086ac3b14964952f01fbbbb8b8c5623a01495c74ffae9185a1103d98de8e6c5",
+    "bytes": 93
+  },
+  {
+    "path": "evidence/calibration-driver-tests.log",
+    "sha256": "9086ac3b14964952f01fbbbb8b8c5623a01495c74ffae9185a1103d98de8e6c5",
+    "bytes": 93
+  },
+  {
+    "path": "evidence/rmt-admission-main-final-tests.log",
+    "sha256": "5ebf74fd1474b46e344c705c03af60cbcf6194958d3728344ba0e900027e8cdd",
+    "bytes": 93
+  },
+  {
+    "path": "evidence/rmt-admission-tests.log",
+    "sha256": "5ebf74fd1474b46e344c705c03af60cbcf6194958d3728344ba0e900027e8cdd",
+    "bytes": 93
+  },
+  {
+    "path": "evidence/recovered-driver-regressions.log",
+    "sha256": "36ace5d877523154d385d70d9a34dafbe8f7d2d131fa8ceecef35b108836a5c5",
+    "bytes": 190
+  },
+  {
+    "path": "evidence/reproduce_sdk_rmt_wait.py",
+    "sha256": "f0d8d42206177287fd1e19a0254d2980b8c6969c3514572743bb6d9de3af2c9c",
+    "bytes": 3602
+  },
+  {
+    "path": "evidence/esp-idf-v4.4.7-rmt.c",
+    "sha256": "296168565bec32bc59ac25578c913165218c5ee45b42d9f64d6d6a8f9c237df6",
+    "bytes": 57652
+  },
+  {
+    "path": "evidence/arduino-2.0.17-esp-idf-version.h",
+    "sha256": "56be0b78266695b3b2a5fd8af5e8661e26e270f7ea35cf0961b9444712c09aaa",
+    "bytes": 2011
+  },
+  {
+    "path": "evidence/cold-zero-main.patch",
+    "sha256": "01d6ec597fd4e493d9770c1836829acbeba4252a63ab76514de4aeb60de7ba3b",
+    "bytes": 4463
+  },
+  {
+    "path": "evidence/cold-zero-main-result.json",
+    "sha256": "194fa72c12907aad833ad1430932ebceee1affb768e9dc7535d9ce4a6df1a353",
+    "bytes": 863
+  },
+  {
+    "path": "evidence/cold-zero-main-before-fix.log",
+    "sha256": "8af4706a4778dbe4f7e0a472b330477f77522077bfb55315d3ff5c007e502161",
+    "bytes": 685
+  },
+  {
+    "path": "evidence/cold-zero-main-after-fix.log",
+    "sha256": "7c7be8701567ad0aac7350ed097be39c593dfc207e9477565bca79344ff580c3",
+    "bytes": 139
+  },
+  {
+    "path": "evidence/cold-zero-main-mutation.log",
+    "sha256": "39bb160400e5317fbec1c5215e3f031fa0ef9f4034bb7347dd56c00635669ff2",
+    "bytes": 685
+  }
+]

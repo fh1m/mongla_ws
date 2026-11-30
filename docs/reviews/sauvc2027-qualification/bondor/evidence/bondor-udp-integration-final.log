@@ -1,0 +1,10 @@
+✔ actual loopback UDP and MAVLink codecs exchange heartbeat, command, scoped ACK and signed RPM (36.176244ms)
+✔ Bondor refuses a shared UDP port and leaves every datagram with the incumbent companion (39.831715ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 723.410374

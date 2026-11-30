@@ -1,0 +1,503 @@
+diff --git a/.claude/context/packages/mongla_vision/README.md b/.claude/context/packages/mongla_vision/README.md
+index 0c371e54..8cfd9b81 100644
+--- a/.claude/context/packages/mongla_vision/README.md
++++ b/.claude/context/packages/mongla_vision/README.md
+@@ -57,6 +57,42 @@ frames, not every sensor exposure. It establishes source provenance for a
+ capture audit; it does not implement stereo pairing or carry lineage through
+ the detection/localization messages.
+ 
++#### Three-camera capture bench
++
++`capture_three.launch.py` starts three camera nodes with roles `forward`
++(left, preserving the mission DSL's existing role), `forward_right`, and
++`downward`. Supply all three paths and two mode strings obtained from the
++installed devices' inventories. A mode string is a **request**, for example
++`WIDTHxHEIGHT@FPS:MJPG` or `WIDTHxHEIGHT@FPS:YUYV`; neither the sensor model nor
++the mode request proves its sustained delivered rate. GREY/Bayer formats are
++not decoded by the current mailbox.
++
++```bash
++ros2 launch mongla_vision capture_three.launch.py \
++  left_device:=/dev/mongla_cam_forward_left \
++  right_device:=/dev/mongla_cam_forward_right \
++  down_device:=/dev/mongla_cam_downward \
++  front_mode:="$FRONT_MODE" down_mode:="$DOWN_MODE"
++```
++
++The launch refuses missing devices/modes, aliases of one video endpoint, and
++multiple endpoints of one USB camera when sysfs identifies their shared
++physical parent. Calibration lookup is independent for `forward`,
++`forward_right`, and `downward`; it never imports a Pi camera profile's lens.
++Explicit per-role calibration files are also supported. A named missing,
++wrong-role, or wet calibration refuses launch; absent role calibration is
++reported and leaves size-only CameraInfo for calibration work. USB VID/PID
++matching in the camera node does not distinguish two same-model units, so
++the installed serial, port, lens and calibration revision remain evidence
++to collect.
++
++This graph starts cameras only. It does not enable SROT triggering, a stereo
++pairer, disparity/depth, Hailo, optical flow or vehicle control. A source that
++falls back to OpenCV reports that source kind and unknown driver timing in
++capture metadata; such records cannot qualify synchronized capture. Existing
++full mission launches remain separate until their three-camera consumers and
++measured admission gates are implemented and exercised.
++
+ ### 2. Know what the lens does
+ 
+ A camera behind a flat window is not the camera in the datasheet: water bends every ray, and
+@@ -202,6 +238,7 @@ with no summary line shows as *(no summary)* until it gets one.
+ | `_text_engine.py` | TrueType text rendering engine for HUD widgets. |
+ | `camera_node.py` | read from a Camera and publish standard ROS image topics. |
+ | `capture_metadata.py` | Capture diagnostics with explicit limits, for bag review and admission tests. |
++| `capture_roles.py` | Explicit three-camera capture requests, without borrowing old hardware profiles. |
+ | `config.py` | Named camera profiles. THIS DICT IS THE ONE THE CODE READS. |
+ | `continuity.py` | Detection continuity: the statistics the whole lock ladder is tuned on. |
+ | `detector_dual_node.py` | The whole vision stack in ONE process: two cameras, two detectors, no hop. |
+diff --git a/.claude/context/reference/commands.md b/.claude/context/reference/commands.md
+index 335bf6d5..177b7874 100644
+--- a/.claude/context/reference/commands.md
++++ b/.claude/context/reference/commands.md
+@@ -171,6 +171,19 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
+ | `fwd_device_path` | `` | (passed to vision_pi.launch.py, which sets the default) |
+ | `dwn_device_path` | `` | (passed to vision_pi.launch.py, which sets the default) |
+ 
++### `mongla_vision/capture_three.launch.py`
++
++| argument | default | what it does |
++|---|---|---|
++| `left_device` | `` | Required forward-left /dev/ path; semantic role forward. |
++| `right_device` | `` | Required distinct forward-right /dev/ path. |
++| `down_device` | `` | Required distinct downward /dev/ path. |
++| `front_mode` | `` | Required requested mode WIDTHxHEIGHT@FPS:MJPG or :YUYV for both forward cameras. |
++| `down_mode` | `` | Required requested downward mode WIDTHxHEIGHT@FPS:MJPG or :YUYV. |
++| `left_calibration` | `` | Air-lens calibration; empty looks up applies_to forward independently. |
++| `right_calibration` | `` | Air-lens calibration; empty looks up applies_to forward_right independently. |
++| `down_calibration` | `` | Air-lens calibration; empty looks up applies_to downward independently. |
++
+ ### `mongla_vision/video.launch.py`
+ 
+ | argument | default | what it does |
+@@ -406,7 +419,7 @@ manager's `vision.*` gains are declared from a table and are listed in
+ | `allow_unknown_kill_switch` | `False` |
+ | `shield_max_depth_m` | `0.0` |
+ 
+-**`mongla_vision/camera_node.py`** — 19 parameters
++**`mongla_vision/camera_node.py`** — 20 parameters
+ 
+ | parameter | default |
+ |---|---|
+@@ -418,6 +431,7 @@ manager's `vision.*` gains are declared from a table and are listed in
+ | `device_path` | `''` |
+ | `width` | `640` |
+ | `height` | `480` |
++| `fourcc` | `'MJPG'` |
+ | `fps` | `0` |
+ | `frame_id` | `''` |
+ | `calibration` | `''` |
+diff --git a/src/mongla_manager/config/bringup.example.yaml b/src/mongla_manager/config/bringup.example.yaml
+index 56c6cd2d..420a0a92 100644
+--- a/src/mongla_manager/config/bringup.example.yaml
++++ b/src/mongla_manager/config/bringup.example.yaml
+@@ -273,6 +273,15 @@
+ #     width: 1280
+ #     height: 720
+ #     batighor: true
++#   capture_three:
++#     left_device: ''
++#     right_device: ''
++#     down_device: ''
++#     front_mode: ''
++#     down_mode: ''
++#     left_calibration: ''
++#     right_calibration: ''
++#     down_calibration: ''
+ #   video:
+ #     fwd_video: ''
+ #     dwn_video: ''
+diff --git a/src/mongla_manager/test/test_capture_three_launch.py b/src/mongla_manager/test/test_capture_three_launch.py
+new file mode 100644
+index 00000000..24555457
+--- /dev/null
++++ b/src/mongla_manager/test/test_capture_three_launch.py
+@@ -0,0 +1,40 @@
++"""Render the capture graph's real launch, without launching a camera or DDS."""
++from pathlib import Path
++import sys
++
++import pytest
++
++pytest.importorskip('launch_ros')
++
++ROOT = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(ROOT / 'tools'))
++from launch_render import render, source_tree  # noqa: E402
++
++LAUNCH = ROOT / 'src/mongla_vision/launch/capture_three.launch.py'
++ARGS = {'left_device': '/dev/capture-test-left', 'right_device': '/dev/capture-test-right',
++        'down_device': '/dev/capture-test-down',
++        'front_mode': '640x480@60:MJPG', 'down_mode': '640x480@30:YUYV'}
++
++
++def test_three_camera_roles_and_modes_reach_camera_nodes(monkeypatch):
++    monkeypatch.setenv('MONGLA_BRINGUP', 'none')
++    with source_tree():
++        nodes = render(ARGS, LAUNCH, params=True)
++    assert [executable for executable, _ in nodes] == ['mongla_vision/camera_node'] * 3
++    params = [params for _, params in nodes]
++    assert [p['name'] for p in params] == ['forward', 'forward_right', 'downward']
++    assert [p['device_path'] for p in params] == [ARGS[k] for k in (
++        'left_device', 'right_device', 'down_device')]
++    assert params[2]['fps'] == 30 and params[2]['fourcc'] == 'YUYV'
++
++
++def test_launch_without_devices_and_modes_refuses_before_starting(monkeypatch):
++    monkeypatch.setenv('MONGLA_BRINGUP', 'none')
++    with source_tree(), pytest.raises(RuntimeError, match='explicit /dev/'):
++        render({}, LAUNCH)
++
++
++def test_two_roles_cannot_request_one_camera(monkeypatch):
++    monkeypatch.setenv('MONGLA_BRINGUP', 'none')
++    with source_tree(), pytest.raises(RuntimeError, match='same camera'):
++        render({**ARGS, 'right_device': ARGS['left_device']}, LAUNCH)
+diff --git a/src/mongla_manager/test/test_every_launch_file_renders.py b/src/mongla_manager/test/test_every_launch_file_renders.py
+index 7996a94c..6856ec43 100644
+--- a/src/mongla_manager/test/test_every_launch_file_renders.py
++++ b/src/mongla_manager/test/test_every_launch_file_renders.py
+@@ -20,7 +20,14 @@ from launch_render import render, source_tree, switches  # noqa: E402
+ 
+ LAUNCH = sorted((ROOT / 'src').glob('*/launch/*.launch.py'))
+ # What a file needs before it starts anything; it refuses loudly without.
+-REQUIRED = {'video.launch.py': {'fwd_video': '/footage/gate.mp4'}}
++REQUIRED = {
++    'video.launch.py': {'fwd_video': '/footage/gate.mp4'},
++    'capture_three.launch.py': {
++        'left_device': '/dev/capture-test-left', 'right_device': '/dev/capture-test-right',
++        'down_device': '/dev/capture-test-down',
++        'front_mode': '640x480@60:MJPG', 'down_mode': '640x480@60:YUYV',
++    },
++}
+ CASES = []
+ with source_tree():
+     for lf in LAUNCH:
+diff --git a/src/mongla_runtime/mongla_runtime/launch_defaults.py b/src/mongla_runtime/mongla_runtime/launch_defaults.py
+index 313c3897..ca0543f3 100644
+--- a/src/mongla_runtime/mongla_runtime/launch_defaults.py
++++ b/src/mongla_runtime/mongla_runtime/launch_defaults.py
+@@ -77,7 +77,7 @@ NODES_KEY = 'nodes'
+ LAUNCH_KEY = 'launch'
+ # Launch files other than bringup that read a section of the file. A test
+ # compares this with the launch files in the repository.
+-SECTIONS = ('batighor', 'calibrate', 'video', 'vision', 'vision_dual', 'vision_pi')
++SECTIONS = ('batighor', 'calibrate', 'capture_three', 'video', 'vision', 'vision_dual', 'vision_pi')
+ DEFAULT_PATH = Path.home() / '.mongla' / 'bringup.yaml'
+ 
+ 
+diff --git a/src/mongla_vision/launch/capture_three.launch.py b/src/mongla_vision/launch/capture_three.launch.py
+new file mode 100644
+index 00000000..a66adc50
+--- /dev/null
++++ b/src/mongla_vision/launch/capture_three.launch.py
+@@ -0,0 +1,68 @@
++"""Capture-only bench graph for forward left/right and downward cameras.
++
++Supply three explicit device paths and modes from their actual mode inventory.
++This starts no detector, stereo solver, flow estimator, manager, or SROT trigger.
++It is a way to capture source evidence, not a declaration of mission readiness.
++"""
++from functools import partial
++
++from launch import LaunchDescription
++from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
++from launch.substitutions import LaunchConfiguration
++from launch_ros.actions import Node
++
++from mongla_runtime import launch_defaults
++from mongla_runtime.launch_respawn import respawning
++from mongla_vision.capture_roles import capture_plan
++
++
++def _setup(context):
++    def value(name):
++        return LaunchConfiguration(name).perform(context)
++
++    try:
++        plan = capture_plan(
++            {'forward': value('left_device'), 'forward_right': value('right_device'),
++             'downward': value('down_device')},
++            {'forward': value('front_mode'), 'forward_right': value('front_mode'),
++             'downward': value('down_mode')},
++            {'forward': value('left_calibration'),
++             'forward_right': value('right_calibration'),
++             'downward': value('down_calibration')})
++    except ValueError as exc:
++        raise RuntimeError(f'capture_three.launch.py: {exc}') from exc
++    actions = [LogInfo(msg='Capture only: independent source clocks/sequences do not '
++                       'prove stereo pairs or physical trigger/exposure timing.')]
++    for params in plan:
++        role = params['name']
++        if not params['calibration']:
++            actions.append(LogInfo(msg=f'{role}: no role calibration found; '
++                                   'CameraInfo is size-only (K=0).'))
++        camera = partial(Node, package='mongla_vision', executable='camera_node',
++                         name=f'mongla_capture_{role}', output='screen',
++                         parameters=[params])
++        actions.extend(respawning(camera, f'the {role} capture camera'))
++    return actions
++
++
++def generate_launch_description():
++    args = [
++        DeclareLaunchArgument('left_device', default_value='',
++                              description='Required forward-left /dev/ path; semantic role forward.'),
++        DeclareLaunchArgument('right_device', default_value='',
++                              description='Required distinct forward-right /dev/ path.'),
++        DeclareLaunchArgument('down_device', default_value='',
++                              description='Required distinct downward /dev/ path.'),
++        DeclareLaunchArgument('front_mode', default_value='',
++                              description='Required requested mode WIDTHxHEIGHT@FPS:MJPG or :YUYV for both forward cameras.'),
++        DeclareLaunchArgument('down_mode', default_value='',
++                              description='Required requested downward mode WIDTHxHEIGHT@FPS:MJPG or :YUYV.'),
++        DeclareLaunchArgument('left_calibration', default_value='',
++                              description='Air-lens calibration; empty looks up applies_to forward independently.'),
++        DeclareLaunchArgument('right_calibration', default_value='',
++                              description='Air-lens calibration; empty looks up applies_to forward_right independently.'),
++        DeclareLaunchArgument('down_calibration', default_value='',
++                              description='Air-lens calibration; empty looks up applies_to downward independently.'),
++    ]
++    args, settings = launch_defaults.for_launch_file(args, __file__)
++    return LaunchDescription(args + settings + [OpaqueFunction(function=_setup)])
+diff --git a/src/mongla_vision/mongla_vision/camera_node.py b/src/mongla_vision/mongla_vision/camera_node.py
+index 3c48097c..bcf60ffb 100644
+--- a/src/mongla_vision/mongla_vision/camera_node.py
++++ b/src/mongla_vision/mongla_vision/camera_node.py
+@@ -118,6 +118,7 @@ class CameraNode(Node):
+         self.declare_parameter('device_path',     '')        # e.g. /dev/v4l/by-path/...-video-index0
+         self.declare_parameter('width',           640)
+         self.declare_parameter('height',          480)
++        self.declare_parameter('fourcc',          'MJPG')    # non-profile capture mode
+         # fps / publish_rate_hz declared as int so launch ints pass through
+         # cleanly; we cast to float at the timer site.
+         # 0 = "the profile decides", which is what the comment in
+@@ -418,6 +419,7 @@ class CameraNode(Node):
+                 width=int(self.get_parameter('width').value),
+                 height=int(self.get_parameter('height').value),
+                 fps=fps_explicit,
++                fourcc=str(self.get_parameter('fourcc').value).strip(),
+                 **self._asked_controls(None),
+             )
+         elif source == 'ros_topic':
+diff --git a/src/mongla_vision/mongla_vision/capture_roles.py b/src/mongla_vision/mongla_vision/capture_roles.py
+new file mode 100644
+index 00000000..29b06adc
+--- /dev/null
++++ b/src/mongla_vision/mongla_vision/capture_roles.py
+@@ -0,0 +1,77 @@
++"""Explicit three-camera capture requests, without borrowing old hardware profiles."""
++import json
++import os
++import re
++from pathlib import Path
++
++from mongla_vision.calibration.binding import calibration_for_profile
++
++ROLES = ('forward', 'forward_right', 'downward')
++
++
++def _usb_parent(device):
++    """Physical USB attachment path when sysfs exposes it; never VID:PID.
++
++    Two same-model cameras share VID:PID. Conversely, two V4L2 endpoints
++    on one USB camera have different /dev paths but are not two cameras.
++    """
++    p = Path(os.path.realpath('/sys/class/video4linux/' + Path(device).name + '/device'))
++    for parent in (p, *p.parents):
++        if (parent / 'idVendor').is_file() and (parent / 'idProduct').is_file():
++            return str(parent)
++    return ''
++
++
++def capture_plan(devices, modes, calibrations=None):
++    """Node parameter records after all roles pass one admission check.
++
++    Modes are requests, not measurements: ``WIDTHxHEIGHT@FPS:MJPG|YUYV``.
++    Absent calibration is allowed for capture/calibration work and yields
++    size-only CameraInfo. A named calibration must belong to its own role.
++    """
++    calibrations = calibrations or {}
++    if set(devices) != set(ROLES) or set(modes) != set(ROLES):
++        raise ValueError(f'capture_three needs exactly these roles: {ROLES}')
++    plan, seen = [], {}
++    for role in ROLES:
++        device = str(devices[role]).strip()
++        if not device.startswith('/dev/'):
++            raise ValueError(f'{role}: supply an explicit /dev/ device path')
++        resolved = os.path.realpath(device)
++        attachment = _usb_parent(resolved)
++        for key in (resolved, attachment):
++            if not key:
++                continue
++            if key in seen:
++                raise ValueError(f'{role} and {seen[key]} name the same camera: {key}')
++            seen[key] = role
++
++        mode = re.fullmatch(r'([1-9][0-9]*)x([1-9][0-9]*)@([1-9][0-9]*):(MJPG|YUYV)',
++                            str(modes[role]).strip())
++        if mode is None:
++            raise ValueError(f'{role}: supply mode WIDTHxHEIGHT@FPS:MJPG or :YUYV '
++                             'from the device mode inventory')
++        width, height, fps = map(int, mode.group(1, 2, 3))
++        fourcc = mode.group(4)
++        if fourcc == 'YUYV' and width % 2:
++            raise ValueError(f'{role}: YUYV needs an even pixel width')
++
++        calibration = str(calibrations.get(role) or '').strip() or calibration_for_profile(role)
++        if calibration:
++            calibration = os.path.expanduser(calibration)
++            try:
++                with open(calibration) as stream:
++                    cal = json.load(stream)
++                applies = cal.get('applies_to') or []
++                if not isinstance(applies, list) or (applies and role not in applies):
++                    raise ValueError(f'applies_to {applies!r} does not name {role}')
++                if cal.get('medium', 'air') != 'air':
++                    raise ValueError('CameraInfo needs the air lens; a wet stereo fit '
++                                     'belongs to its separate refractive geometry path')
++            except (OSError, ValueError, AttributeError) as exc:
++                raise ValueError(f'{role}: calibration {calibration!r}: {exc}') from exc
++
++        plan.append({'source': 'v4l2', 'name': role, 'frame_id': role + '_optical',
++                     'device_path': device, 'width': width, 'height': height,
++                     'fps': fps, 'fourcc': fourcc, 'calibration': calibration})
++    return plan
+diff --git a/src/mongla_vision/test/test_camera_node_takes_what_it_is_given.py b/src/mongla_vision/test/test_camera_node_takes_what_it_is_given.py
+index 8d87f616..e748866f 100644
+--- a/src/mongla_vision/test/test_camera_node_takes_what_it_is_given.py
++++ b/src/mongla_vision/test/test_camera_node_takes_what_it_is_given.py
+@@ -53,6 +53,18 @@ def test_no_invented_thirty_hz():
+     assert "get('fps') or 30.0" not in src
+ 
+ 
++def test_an_explicit_non_profile_fourcc_reaches_the_driver(monkeypatch):
++    me, _ = _me({'device_path': '/dev/left', 'profile': '', 'source': 'v4l2',
++                 'name': 'forward', 'frame_id': 'forward_optical', 'fps': 120,
++                 'fourcc': 'YUYV', 'width': 1920, 'height': 1200,
++                 'controls': '', 'exposure_us': 4000})
++    monkeypatch.setattr(camera_node, 'make_camera', lambda source, **kw: (source, kw))
++    source, params = camera_node.CameraNode._build_camera(me)
++    assert source == 'v4l2'
++    assert params['fourcc'] == 'YUYV' and params['device'] == '/dev/left'
++    assert params['fps'] == 120 and params['exposure_us'] == 4000
++
++
+ def test_a_control_set_during_a_reopen_is_refused(monkeypatch):
+     monkeypatch.setattr(camera_node, 'changes', lambda node, ps: ps)
+     me, _ = _me({})
+diff --git a/src/mongla_vision/test/test_capture_roles.py b/src/mongla_vision/test/test_capture_roles.py
+new file mode 100644
+index 00000000..7086620b
+--- /dev/null
++++ b/src/mongla_vision/test/test_capture_roles.py
+@@ -0,0 +1,102 @@
++"""Three requested physical roles cannot silently collapse to one device."""
++import json
++
++import pytest
++
++from mongla_vision import capture_roles as C
++
++
++def _requests():
++    return ({'forward': '/dev/capture-left', 'forward_right': '/dev/capture-right',
++             'downward': '/dev/capture-down'},
++            {'forward': '1920x1200@120:MJPG', 'forward_right': '1920x1200@120:MJPG',
++             'downward': '640x480@60:YUYV'})
++
++
++@pytest.fixture(autouse=True)
++def _no_host_calibration(monkeypatch):
++    monkeypatch.setattr(C, 'calibration_for_profile', lambda role: '')
++    monkeypatch.setattr(C, '_usb_parent', lambda device: '')
++
++
++def test_three_explicit_roles_keep_their_device_mode_and_optical_frame():
++    plan = C.capture_plan(*_requests())
++    assert [p['name'] for p in plan] == list(C.ROLES)
++    assert [p['device_path'] for p in plan] == list(_requests()[0].values())
++    assert [p['frame_id'] for p in plan] == [r + '_optical' for r in C.ROLES]
++    assert (plan[0]['width'], plan[0]['height'], plan[0]['fps']) == (1920, 1200, 120)
++    assert plan[2]['fourcc'] == 'YUYV'
++    assert all(p['source'] == 'v4l2' and 'profile' not in p for p in plan)
++
++
++@pytest.mark.parametrize('bad', ['', '0', '/tmp/left'])
++def test_no_fallback_device_index(bad):
++    devices, modes = _requests()
++    devices['forward'] = bad
++    with pytest.raises(ValueError, match='explicit /dev/'):
++        C.capture_plan(devices, modes)
++
++
++def test_aliases_of_one_video_endpoint_are_refused_before_any_node_starts(monkeypatch):
++    devices, modes = _requests()
++    real = C.os.path.realpath
++    monkeypatch.setattr(C.os.path, 'realpath', lambda p: '/dev/video0'
++                        if p in (devices['forward'], devices['forward_right']) else real(p))
++    with pytest.raises(ValueError, match='same camera'):
++        C.capture_plan(devices, modes)
++
++
++def test_two_endpoints_on_one_usb_camera_are_not_two_physical_cameras(monkeypatch):
++    monkeypatch.setattr(C, '_usb_parent', lambda device: '/sys/devices/usb1/1-3')
++    with pytest.raises(ValueError, match='same camera'):
++        C.capture_plan(*_requests())
++
++
++@pytest.mark.parametrize('bad', ['', '120', '1920x1200@0:MJPG',
++                               '1920x1200@120:GREY', '641x480@60:YUYV'])
++def test_modes_are_explicit_supported_requests(bad):
++    devices, modes = _requests()
++    modes['downward'] = bad
++    with pytest.raises(ValueError, match='mode|YUYV'):
++        C.capture_plan(devices, modes)
++
++
++def test_calibration_is_resolved_independently_for_each_role(monkeypatch, tmp_path):
++    calls, files = [], {}
++    for role in C.ROLES:
++        path = tmp_path / (role + '.json')
++        path.write_text(json.dumps({'applies_to': [role], 'medium': 'air'}))
++        files[role] = str(path)
++
++    def lookup(role):
++        calls.append(role)
++        return files[role]
++
++    monkeypatch.setattr(C, 'calibration_for_profile', lookup)
++    plan = C.capture_plan(*_requests())
++    assert calls == list(C.ROLES)
++    assert [p['calibration'] for p in plan] == list(files.values())
++
++
++@pytest.mark.parametrize('data', [
++    {'applies_to': ['pi_forward']},
++    {'applies_to': 'forward'},
++    {'applies_to': ['forward'], 'medium': 'water'},
++])
++def test_a_named_wrong_role_or_wet_lens_is_refused(data, tmp_path):
++    path = tmp_path / 'wrong.json'
++    path.write_text(json.dumps(data))
++    with pytest.raises(ValueError, match='forward: calibration'):
++        C.capture_plan(*_requests(), {'forward': str(path)})
++
++
++def test_a_missing_named_calibration_is_not_an_implicit_size_only_request(tmp_path):
++    with pytest.raises(ValueError, match='forward: calibration'):
++        C.capture_plan(*_requests(), {'forward': str(tmp_path / 'absent.json')})
++
++
++def test_a_missing_role_is_refused():
++    devices, modes = _requests()
++    devices.pop('forward_right')
++    with pytest.raises(ValueError, match='exactly these roles'):
++        C.capture_plan(devices, modes)

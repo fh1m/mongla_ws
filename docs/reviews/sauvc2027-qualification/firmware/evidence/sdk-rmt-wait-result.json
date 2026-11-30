@@ -1,0 +1,10 @@
+{
+  "wait_tx_done": false,
+  "prior_tx_unfinished": true,
+  "requested_semaphore_wait_ticks": 4294967295,
+  "blocking_request_observed": true,
+  "hardware_measured": false,
+  "source_sha256": "296168565bec32bc59ac25578c913165218c5ee45b42d9f64d6d6a8f9c237df6",
+  "function_sha256": "d9db80dbc6603ce7f3c9e85cc08f31dd436a9de703d1fcbc11a369eff15a8d78",
+  "source_url": "https://github.com/espressif/esp-idf/blob/v4.4.7/components/driver/rmt.c"
+}

@@ -1,0 +1,15 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bondor@0.1.0 typecheck
+> npm run typecheck:node && npm run typecheck:web
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bondor@0.1.0 typecheck:node
+> tsc --noEmit -p tsconfig.node.json
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bondor@0.1.0 typecheck:web
+> tsc --noEmit -p tsconfig.web.json
+

@@ -1,0 +1,22 @@
+{
+  "baseline_tree": "9cf902c9374c777485194ed43f2d8fd34657f3ec",
+  "test": "enhanced actual-driver rmt_admission.cpp",
+  "first_command": "all eight zero-throttle channels",
+  "before_fix_exit_code": 1,
+  "before_fix_assertion": "item.level0==1 && item.level1==0",
+  "before_fix_detected": true,
+  "hardware_measured": false,
+  "after_fix_exit_code": 0,
+  "after_fix_passed": true,
+  "first_zero_all_channels": true,
+  "repeated_zero": true,
+  "crc_and_timed_items": true,
+  "reinitialization_zero": true,
+  "retains_readiness_busy_partial_error_tests": true,
+  "cache_invalidation_mutation_detected": true,
+  "mutation_exit_code": 1,
+  "final_source_tree": "58186a2241d6e2a52ce6448150909f9ecaae7b0e",
+  "additive_patch_applies_to_stable_four_patch_main": true,
+  "reconstructed_tree_matches_tested_composition": true,
+  "existing_patch_hashes_unchanged": true
+}

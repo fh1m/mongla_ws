@@ -1,0 +1,10 @@
+{
+  "base": "c01a27c9e1266a9216501e36adf1de88f72cd24a",
+  "base_tree": "0b8e2a49abeca27ced99ef217d845d0b8ff7bac1",
+  "tree": "21274b4bfc1b06443460812c8f0c7fdc74d2fc4d",
+  "head": "92b6faad20637af06d420eb35d85057f7177775e",
+  "source_payload_sha256": "da4e6c73b3e4c4639e74d140a69b8bd2e36bb61839534eb0908b66ef8e641d5b",
+  "source_payload_bytes": 425798,
+  "entry_count": 32,
+  "note": "Publication metadata only; source-content payload deliberately omitted. This does not independently certify test execution on the published SHA."
+}

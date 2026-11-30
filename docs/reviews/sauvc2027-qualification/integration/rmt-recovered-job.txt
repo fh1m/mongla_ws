@@ -1,0 +1,666 @@
+﻿2026-11-30T20:39:52.9194514Z Current runner version: '2.338.2'
+2026-11-30T20:39:52.9222808Z ##[group]Runner Image Provisioner
+2026-11-30T20:39:52.9223872Z Hosted Compute Agent
+2026-11-30T20:39:52.9224729Z Version: 20261111.635
+2026-11-30T20:39:52.9225542Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T20:39:52.9226746Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T20:39:52.9227620Z Worker ID: {85d00bce-b9fa-4d50-93ae-b2f4412ef09f}
+2026-11-30T20:39:52.9228680Z Region: centralus
+2026-11-30T20:39:52.9229392Z Cloud: Azure
+2026-11-30T20:39:52.9230062Z ##[endgroup]
+2026-11-30T20:39:52.9231980Z ##[group]Operating System
+2026-11-30T20:39:52.9232774Z Ubuntu
+2026-11-30T20:39:52.9233396Z 24.04.5
+2026-11-30T20:39:52.9234179Z LTS
+2026-11-30T20:39:52.9234867Z ##[endgroup]
+2026-11-30T20:39:52.9235596Z ##[group]Runner Image
+2026-11-30T20:39:52.9236612Z Image: ubuntu-24.04
+2026-11-30T20:39:52.9237400Z Version: 20261122.23.1
+2026-11-30T20:39:52.9239016Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T20:39:52.9241002Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T20:39:52.9242237Z ##[endgroup]
+2026-11-30T20:39:52.9243698Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T20:39:52.9245821Z Contents: read
+2026-11-30T20:39:52.9246766Z Metadata: read
+2026-11-30T20:39:52.9247586Z ##[endgroup]
+2026-11-30T20:39:52.9250029Z Secret source: Actions
+2026-11-30T20:39:52.9251253Z Cache mode: write
+2026-11-30T20:39:52.9252149Z Prepare workflow directory
+2026-11-30T20:39:52.9639902Z Prepare all required actions
+2026-11-30T20:39:52.9693081Z Getting action download info
+2026-11-30T20:39:53.1924747Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-30T20:39:53.2884765Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T20:39:53.5261290Z Complete job name: ESP32 RMT recovered
+2026-11-30T20:39:53.5941089Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-30T20:39:53.5941917Z with:
+2026-11-30T20:39:53.5942292Z   persist-credentials: false
+2026-11-30T20:39:53.5942716Z   repository: fh1m/mongla_ws
+2026-11-30T20:39:53.5945724Z   token: ***
+2026-11-30T20:39:53.5946079Z   ssh-strict: true
+2026-11-30T20:39:53.5946596Z   ssh-user: git
+2026-11-30T20:39:53.5946943Z   clean: true
+2026-11-30T20:39:53.5947312Z   sparse-checkout-cone-mode: true
+2026-11-30T20:39:53.5947739Z   fetch-depth: 1
+2026-11-30T20:39:53.5948091Z   fetch-tags: false
+2026-11-30T20:39:53.5948454Z   show-progress: true
+2026-11-30T20:39:53.5948820Z   lfs: false
+2026-11-30T20:39:53.5949161Z   submodules: false
+2026-11-30T20:39:53.5949528Z   set-safe-directory: true
+2026-11-30T20:39:53.5949936Z   allow-unsafe-pr-checkout: false
+2026-11-30T20:39:53.5950517Z env:
+2026-11-30T20:39:53.5950873Z   PLATFORMIO_SETTING_ENABLE_TELEMETRY: no
+2026-11-30T20:39:53.5951320Z ##[endgroup]
+2026-11-30T20:39:53.8065276Z Syncing repository: fh1m/mongla_ws
+2026-11-30T20:39:53.8067251Z ##[group]Getting Git version info
+2026-11-30T20:39:53.8067979Z Working directory is '/home/runner/work/mongla_ws/mongla_ws'
+2026-11-30T20:39:53.8068907Z [command]/usr/bin/git version
+2026-11-30T20:39:53.8162048Z git version 2.56.1
+2026-11-30T20:39:53.8182501Z ##[endgroup]
+2026-11-30T20:39:53.8197343Z Temporarily overriding HOME='/home/runner/work/_temp/f0f281ae-2bd7-409c-9cff-452dd693509a' before making global git config changes
+2026-11-30T20:39:53.8199397Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T20:39:53.8200848Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/mongla_ws/mongla_ws
+2026-11-30T20:39:53.8246477Z Deleting the contents of '/home/runner/work/mongla_ws/mongla_ws'
+2026-11-30T20:39:53.8249778Z ##[group]Determining repository object format
+2026-11-30T20:39:53.8251663Z ##[endgroup]
+2026-11-30T20:39:53.8252918Z ##[group]Initializing the repository
+2026-11-30T20:39:53.8255705Z [command]/usr/bin/git init /home/runner/work/mongla_ws/mongla_ws
+2026-11-30T20:39:53.8334016Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T20:39:53.8335117Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T20:39:53.8335907Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T20:39:53.8336723Z hint: call:
+2026-11-30T20:39:53.8337082Z hint:
+2026-11-30T20:39:53.8337550Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T20:39:53.8338087Z hint:
+2026-11-30T20:39:53.8338601Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T20:39:53.8339386Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T20:39:53.8340019Z hint:
+2026-11-30T20:39:53.8340400Z hint: 	git branch -m <name>
+2026-11-30T20:39:53.8340811Z hint:
+2026-11-30T20:39:53.8341395Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T20:39:53.8348090Z Initialized empty Git repository in /home/runner/work/mongla_ws/mongla_ws/.git/
+2026-11-30T20:39:53.8358723Z [command]/usr/bin/git remote add origin https://github.com/fh1m/mongla_ws
+2026-11-30T20:39:53.8407024Z ##[endgroup]
+2026-11-30T20:39:53.8408171Z ##[group]Disabling automatic garbage collection
+2026-11-30T20:39:53.8410656Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T20:39:53.8469565Z ##[endgroup]
+2026-11-30T20:39:53.8470939Z ##[group]Setting up auth
+2026-11-30T20:39:53.8499529Z Removing SSH command configuration
+2026-11-30T20:39:53.8500822Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T20:39:53.8508907Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T20:39:53.8825599Z Removing HTTP extra header
+2026-11-30T20:39:53.8831290Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T20:39:53.8882703Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T20:39:53.9121132Z Removing includeIf entries pointing to credentials config files
+2026-11-30T20:39:53.9125409Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T20:39:53.9163760Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T20:39:53.9369448Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-a2dc09ee-1a00-444d-9744-fdbdab7b489e.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T20:39:53.9414121Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/mongla_ws/mongla_ws/.git.path /home/runner/work/_temp/git-credentials-a2dc09ee-1a00-444d-9744-fdbdab7b489e.config
+2026-11-30T20:39:53.9455158Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/mongla_ws/mongla_ws/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-a2dc09ee-1a00-444d-9744-fdbdab7b489e.config
+2026-11-30T20:39:53.9497776Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-a2dc09ee-1a00-444d-9744-fdbdab7b489e.config
+2026-11-30T20:39:53.9537561Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-a2dc09ee-1a00-444d-9744-fdbdab7b489e.config
+2026-11-30T20:39:53.9577868Z ##[endgroup]
+2026-11-30T20:39:53.9579512Z ##[group]Fetching the repository
+2026-11-30T20:39:53.9583650Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +5ca4836bafd7bcc4ba3f715405edeaacde61cd22:refs/remotes/pull/535/merge
+2026-11-30T20:39:55.3956863Z From https://github.com/fh1m/mongla_ws
+2026-11-30T20:39:55.3958629Z  * [new ref]         5ca4836bafd7bcc4ba3f715405edeaacde61cd22 -> pull/535/merge
+2026-11-30T20:39:55.3961296Z ##[endgroup]
+2026-11-30T20:39:55.3962275Z ##[group]Determining the checkout info
+2026-11-30T20:39:55.3963335Z ##[endgroup]
+2026-11-30T20:39:55.3964609Z [command]/usr/bin/git sparse-checkout disable
+2026-11-30T20:39:55.4026049Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-30T20:39:55.4067458Z ##[group]Checking out the ref
+2026-11-30T20:39:55.4068673Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/535/merge
+2026-11-30T20:39:55.5879778Z Note: switching to 'refs/remotes/pull/535/merge'.
+2026-11-30T20:39:55.5880519Z 
+2026-11-30T20:39:55.5881078Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-30T20:39:55.5882475Z changes and commit them, and you can discard any commits you make in this
+2026-11-30T20:39:55.5883905Z state without impacting any branches by switching back to a branch.
+2026-11-30T20:39:55.5884697Z 
+2026-11-30T20:39:55.5885306Z If you want to create a new branch to retain commits you create, you may
+2026-11-30T20:39:55.5886821Z do so (now or later) by using -c with the switch command. Example:
+2026-11-30T20:39:55.5887825Z 
+2026-11-30T20:39:55.5888272Z   git switch -c <new-branch-name>
+2026-11-30T20:39:55.5888979Z 
+2026-11-30T20:39:55.5889476Z Or undo this operation with:
+2026-11-30T20:39:55.5890211Z 
+2026-11-30T20:39:55.5890715Z   git switch -
+2026-11-30T20:39:55.5891414Z 
+2026-11-30T20:39:55.5892354Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-30T20:39:55.5893417Z 
+2026-11-30T20:39:55.5894616Z HEAD is now at 5ca4836 Merge add79544a7057e1e480f6cafdd442903a0d6c3c3 into c01a27c9e1266a9216501e36adf1de88f72cd24a
+2026-11-30T20:39:55.6188158Z ##[endgroup]
+2026-11-30T20:39:55.6238862Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T20:39:55.6273713Z 5ca4836bafd7bcc4ba3f715405edeaacde61cd22
+2026-11-30T20:39:55.6281790Z ##[group]Removing auth
+2026-11-30T20:39:55.6282191Z Removing SSH command configuration
+2026-11-30T20:39:55.6285554Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T20:39:55.6322331Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T20:39:55.6529951Z Removing HTTP extra header
+2026-11-30T20:39:55.6532771Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T20:39:55.6570417Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T20:39:55.6773643Z Removing includeIf entries pointing to credentials config files
+2026-11-30T20:39:55.6777563Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T20:39:55.6812814Z includeif.gitdir:/home/runner/work/mongla_ws/mongla_ws/.git.path
+2026-11-30T20:39:55.6813553Z includeif.gitdir:/home/runner/work/mongla_ws/mongla_ws/.git/worktrees/*.path
+2026-11-30T20:39:55.6814084Z includeif.gitdir:/github/workspace/.git.path
+2026-11-30T20:39:55.6814517Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T20:39:55.6819354Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/mongla_ws/mongla_ws/.git.path
+2026-11-30T20:39:55.6849145Z /home/runner/work/_temp/git-credentials-a2dc09ee-1a00-444d-9744-fdbdab7b489e.config
+2026-11-30T20:39:55.6858290Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/mongla_ws/mongla_ws/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-a2dc09ee\-1a00\-444d\-9744\-fdbdab7b489e\.config
+2026-11-30T20:39:55.6900534Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/mongla_ws/mongla_ws/.git/worktrees/*.path
+2026-11-30T20:39:55.6931513Z /home/runner/work/_temp/git-credentials-a2dc09ee-1a00-444d-9744-fdbdab7b489e.config
+2026-11-30T20:39:55.6938503Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/mongla_ws/mongla_ws/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-a2dc09ee\-1a00\-444d\-9744\-fdbdab7b489e\.config
+2026-11-30T20:39:55.6976716Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-30T20:39:55.7007970Z /github/runner_temp/git-credentials-a2dc09ee-1a00-444d-9744-fdbdab7b489e.config
+2026-11-30T20:39:55.7013985Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-a2dc09ee\-1a00\-444d\-9744\-fdbdab7b489e\.config
+2026-11-30T20:39:55.7052358Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-30T20:39:55.7082261Z /github/runner_temp/git-credentials-a2dc09ee-1a00-444d-9744-fdbdab7b489e.config
+2026-11-30T20:39:55.7088989Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-a2dc09ee\-1a00\-444d\-9744\-fdbdab7b489e\.config
+2026-11-30T20:39:55.7127427Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T20:39:55.7360378Z Removing credentials config '/home/runner/work/_temp/git-credentials-a2dc09ee-1a00-444d-9744-fdbdab7b489e.config'
+2026-11-30T20:39:55.7368876Z ##[endgroup]
+2026-11-30T20:39:55.7622290Z ##[group]Run python3 -m venv "$RUNNER_TEMP/rmt-venv"
+2026-11-30T20:39:55.7622711Z [36;1mpython3 -m venv "$RUNNER_TEMP/rmt-venv"[0m
+2026-11-30T20:39:55.7623188Z [36;1m"$RUNNER_TEMP/rmt-venv/bin/python" -m pip install --disable-pip-version-check 'platformio==6.2.0'[0m
+2026-11-30T20:39:55.7664915Z shell: /usr/bin/bash -e {0}
+2026-11-30T20:39:55.7665192Z env:
+2026-11-30T20:39:55.7665410Z   PLATFORMIO_SETTING_ENABLE_TELEMETRY: no
+2026-11-30T20:39:55.7665665Z ##[endgroup]
+2026-11-30T20:39:58.5812920Z Collecting platformio==6.2.0
+2026-11-30T20:39:58.6314122Z   Downloading platformio-6.2.0-py3-none-any.whl.metadata (7.2 kB)
+2026-11-30T20:39:58.6526025Z Requirement already satisfied: pip in /home/runner/work/_temp/rmt-venv/lib/python3.12/site-packages (from platformio==6.2.0) (24.0)
+2026-11-30T20:39:58.6804803Z Collecting bottle==0.13.* (from platformio==6.2.0)
+2026-11-30T20:39:58.6903525Z   Downloading bottle-0.13.5-py2.py3-none-any.whl.metadata (1.6 kB)
+2026-11-30T20:39:58.7266565Z Collecting click!=8.3,<8.6,>=8.0.4 (from platformio==6.2.0)
+2026-11-30T20:39:58.7363289Z   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+2026-11-30T20:39:58.7653904Z Collecting colorama (from platformio==6.2.0)
+2026-11-30T20:39:58.7751058Z   Downloading colorama-0.4.6-py2.py3-none-any.whl.metadata (17 kB)
+2026-11-30T20:39:58.8416420Z Collecting marshmallow<5,>=3 (from platformio==6.2.0)
+2026-11-30T20:39:58.8515123Z   Downloading marshmallow-4.4.0-py3-none-any.whl.metadata (6.8 kB)
+2026-11-30T20:39:58.8884959Z Collecting pyelftools<1,>=0.27 (from platformio==6.2.0)
+2026-11-30T20:39:58.8983414Z   Downloading pyelftools-0.33-py3-none-any.whl.metadata (1.0 kB)
+2026-11-30T20:39:58.9222604Z Collecting pyserial==3.5.* (from platformio==6.2.0)
+2026-11-30T20:39:58.9319844Z   Downloading pyserial-3.5-py2.py3-none-any.whl.metadata (1.6 kB)
+2026-11-30T20:39:58.9726931Z Collecting requests==2.* (from platformio==6.2.0)
+2026-11-30T20:39:58.9871620Z   Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+2026-11-30T20:39:59.0136750Z Collecting semantic_version==2.10.* (from platformio==6.2.0)
+2026-11-30T20:39:59.0233681Z   Downloading semantic_version-2.10.0-py2.py3-none-any.whl.metadata (9.7 kB)
+2026-11-30T20:39:59.0493434Z Collecting tabulate==0.* (from platformio==6.2.0)
+2026-11-30T20:39:59.0590927Z   Downloading tabulate-0.10.0-py3-none-any.whl.metadata (40 kB)
+2026-11-30T20:39:59.0674520Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 40.8/40.8 kB 5.2 MB/s eta 0:00:00
+2026-11-30T20:39:59.0963767Z Collecting ajsonrpc==1.2.* (from platformio==6.2.0)
+2026-11-30T20:39:59.1062949Z   Downloading ajsonrpc-1.2.0-py3-none-any.whl.metadata (6.9 kB)
+2026-11-30T20:39:59.1536301Z Collecting starlette<2 (from platformio==6.2.0)
+2026-11-30T20:39:59.1638242Z   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+2026-11-30T20:39:59.2080523Z Collecting uvicorn<1 (from platformio==6.2.0)
+2026-11-30T20:39:59.2179672Z   Downloading uvicorn-0.55.0-py3-none-any.whl.metadata (6.8 kB)
+2026-11-30T20:39:59.2426367Z Collecting wsproto==1.* (from platformio==6.2.0)
+2026-11-30T20:39:59.2523070Z   Downloading wsproto-1.3.2-py3-none-any.whl.metadata (5.2 kB)
+2026-11-30T20:39:59.4019299Z Collecting charset_normalizer<4,>=2 (from requests==2.*->platformio==6.2.0)
+2026-11-30T20:39:59.4126359Z   Downloading charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (43 kB)
+2026-11-30T20:39:59.4159606Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 43.3/43.3 kB 18.1 MB/s eta 0:00:00
+2026-11-30T20:39:59.4450853Z Collecting idna<4,>=2.5 (from requests==2.*->platformio==6.2.0)
+2026-11-30T20:39:59.4547709Z   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+2026-11-30T20:39:59.4997108Z Collecting urllib3<3,>=1.26 (from requests==2.*->platformio==6.2.0)
+2026-11-30T20:39:59.5095036Z   Downloading urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+2026-11-30T20:39:59.5424229Z Collecting certifi>=2023.5.7 (from requests==2.*->platformio==6.2.0)
+2026-11-30T20:39:59.5523047Z   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+2026-11-30T20:39:59.5856779Z Collecting h11<1,>=0.16.0 (from wsproto==1.*->platformio==6.2.0)
+2026-11-30T20:39:59.5954385Z   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+2026-11-30T20:39:59.6383557Z Collecting anyio<5,>=4.0.0 (from starlette<2->platformio==6.2.0)
+2026-11-30T20:39:59.6482125Z   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+2026-11-30T20:39:59.6811568Z Collecting typing-extensions>=4.10.0 (from starlette<2->platformio==6.2.0)
+2026-11-30T20:39:59.6927336Z   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+2026-11-30T20:39:59.7655737Z Downloading platformio-6.2.0-py3-none-any.whl (418 kB)
+2026-11-30T20:39:59.7882579Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 418.6/418.6 kB 19.4 MB/s eta 0:00:00
+2026-11-30T20:39:59.7982783Z Downloading ajsonrpc-1.2.0-py3-none-any.whl (22 kB)
+2026-11-30T20:39:59.8095212Z Downloading bottle-0.13.5-py2.py3-none-any.whl (104 kB)
+2026-11-30T20:39:59.8128697Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 104.8/104.8 kB 51.4 MB/s eta 0:00:00
+2026-11-30T20:39:59.8228190Z Downloading pyserial-3.5-py2.py3-none-any.whl (90 kB)
+2026-11-30T20:39:59.8258672Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 90.6/90.6 kB 44.1 MB/s eta 0:00:00
+2026-11-30T20:39:59.8355556Z Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+2026-11-30T20:39:59.8387795Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.1/73.1 kB 32.7 MB/s eta 0:00:00
+2026-11-30T20:39:59.8483356Z Downloading semantic_version-2.10.0-py2.py3-none-any.whl (15 kB)
+2026-11-30T20:39:59.8601540Z Downloading tabulate-0.10.0-py3-none-any.whl (39 kB)
+2026-11-30T20:39:59.8715029Z Downloading wsproto-1.3.2-py3-none-any.whl (24 kB)
+2026-11-30T20:39:59.8828433Z Downloading click-8.5.1-py3-none-any.whl (126 kB)
+2026-11-30T20:39:59.8862000Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 126.2/126.2 kB 58.1 MB/s eta 0:00:00
+2026-11-30T20:39:59.8958483Z Downloading marshmallow-4.4.0-py3-none-any.whl (53 kB)
+2026-11-30T20:39:59.8987495Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 53.7/53.7 kB 26.5 MB/s eta 0:00:00
+2026-11-30T20:39:59.9083804Z Downloading pyelftools-0.33-py3-none-any.whl (201 kB)
+2026-11-30T20:39:59.9118889Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 201.2/201.2 kB 84.7 MB/s eta 0:00:00
+2026-11-30T20:39:59.9215940Z Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+2026-11-30T20:39:59.9405851Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 80.6/80.6 kB 4.0 MB/s eta 0:00:00
+2026-11-30T20:39:59.9503320Z Downloading uvicorn-0.55.0-py3-none-any.whl (87 kB)
+2026-11-30T20:39:59.9536092Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 87.5/87.5 kB 38.4 MB/s eta 0:00:00
+2026-11-30T20:39:59.9635850Z Downloading colorama-0.4.6-py2.py3-none-any.whl (25 kB)
+2026-11-30T20:39:59.9748456Z Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+2026-11-30T20:39:59.9780292Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.5/134.5 kB 64.9 MB/s eta 0:00:00
+2026-11-30T20:39:59.9876571Z Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+2026-11-30T20:39:59.9906934Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 127.9/127.9 kB 64.8 MB/s eta 0:00:00
+2026-11-30T20:40:00.0003940Z Downloading charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (257 kB)
+2026-11-30T20:40:00.0048989Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 257.1/257.1 kB 76.6 MB/s eta 0:00:00
+2026-11-30T20:40:00.0151356Z Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+2026-11-30T20:40:00.0271148Z Downloading idna-3.20-py3-none-any.whl (69 kB)
+2026-11-30T20:40:00.0307834Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 69.6/69.6 kB 29.6 MB/s eta 0:00:00
+2026-11-30T20:40:00.0413383Z Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-11-30T20:40:00.0449937Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 kB 18.8 MB/s eta 0:00:00
+2026-11-30T20:40:00.0552360Z Downloading urllib3-2.8.0-py3-none-any.whl (135 kB)
+2026-11-30T20:40:00.0590138Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 135.7/135.7 kB 58.1 MB/s eta 0:00:00
+2026-11-30T20:40:00.1167588Z Installing collected packages: pyserial, bottle, urllib3, typing-extensions, tabulate, semantic_version, pyelftools, marshmallow, idna, h11, colorama, click, charset_normalizer, certifi, ajsonrpc, wsproto, uvicorn, requests, anyio, starlette, platformio
+2026-11-30T20:40:01.1407035Z Successfully installed ajsonrpc-1.2.0 anyio-4.16.0 bottle-0.13.5 certifi-2026.11.20 charset_normalizer-3.5.3 click-8.5.1 colorama-0.4.6 h11-0.16.0 idna-3.20 marshmallow-4.4.0 platformio-6.2.0 pyelftools-0.33 pyserial-3.5 requests-2.34.2 semantic_version-2.10.0 starlette-1.10.0 tabulate-0.10.0 typing-extensions-4.16.0 urllib3-2.8.0 uvicorn-0.55.0 wsproto-1.3.2
+2026-11-30T20:40:01.3004903Z ##[group]Run "$RUNNER_TEMP/rmt-venv/bin/python" tools/ci/build_rmt_candidate.py "$RMT_VARIANT" "$RUNNER_TEMP/rmt-$RMT_VARIANT"
+2026-11-30T20:40:01.3005569Z [36;1m"$RUNNER_TEMP/rmt-venv/bin/python" tools/ci/build_rmt_candidate.py "$RMT_VARIANT" "$RUNNER_TEMP/rmt-$RMT_VARIANT"[0m
+2026-11-30T20:40:01.3044331Z shell: /usr/bin/bash -e {0}
+2026-11-30T20:40:01.3044539Z env:
+2026-11-30T20:40:01.3044721Z   PLATFORMIO_SETTING_ENABLE_TELEMETRY: no
+2026-11-30T20:40:01.3044964Z   RMT_VARIANT: recovered
+2026-11-30T20:40:01.3045155Z ##[endgroup]
+2026-11-30T20:40:02.2448953Z ********************************************************************************
+2026-11-30T20:40:02.2449417Z If you like PlatformIO, please:
+2026-11-30T20:40:02.2450087Z - star it on GitHub > https://github.com/platformio/platformio-core
+2026-11-30T20:40:02.2450826Z - follow us on LinkedIn to stay up-to-date on the latest project news > https://www.linkedin.com/company/platformio/
+2026-11-30T20:40:02.2451655Z - try PlatformIO IDE for embedded development > https://platformio.org/platformio-ide
+2026-11-30T20:40:02.2452206Z ********************************************************************************
+2026-11-30T20:40:02.2452468Z 
+2026-11-30T20:40:02.2485914Z Processing esp32-rmt (platform: espressif32@^6.9.0; board: esp32doit-devkit-v1; framework: arduino)
+2026-11-30T20:40:02.2486726Z --------------------------------------------------------------------------------
+2026-11-30T20:40:02.2492878Z Platform Manager: Installing espressif32 @ ^6.9.0
+2026-11-30T20:40:06.3248479Z Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:06.5139998Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:06.6061228Z Platform Manager: espressif32@6.13.0 has been installed!
+2026-11-30T20:40:06.6102891Z Tool Manager: Installing espressif/toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5
+2026-11-30T20:40:08.8099839Z Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:11.5637536Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:11.8471648Z Tool Manager: toolchain-xtensa-esp32@8.4.0+2021r2-patch5 has been installed!
+2026-11-30T20:40:11.8476868Z Tool Manager: Installing platformio/framework-arduinoespressif32 @ ~3.20017.0
+2026-11-30T20:40:14.2618907Z Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:22.2029983Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:23.5668721Z Tool Manager: framework-arduinoespressif32@3.20017.241212+sha.dcc1105b has been installed!
+2026-11-30T20:40:23.5674785Z Tool Manager: Installing platformio/tool-esptoolpy @ ~2.41100.0
+2026-11-30T20:40:25.6252497Z Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:25.6725991Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:26.3112586Z Collecting cryptography~=46.0.0
+2026-11-30T20:40:26.3717588Z   Downloading cryptography-46.0.7-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (5.7 kB)
+2026-11-30T20:40:26.3998376Z Collecting ecdsa~=0.19.1
+2026-11-30T20:40:26.4151782Z   Downloading ecdsa-0.19.2-py2.py3-none-any.whl.metadata (29 kB)
+2026-11-30T20:40:26.4582496Z Collecting bitstring~=4.3.1
+2026-11-30T20:40:26.4742298Z   Downloading bitstring-4.3.1-py3-none-any.whl.metadata (5.3 kB)
+2026-11-30T20:40:26.5049580Z Collecting reedsolo~=1.7.0
+2026-11-30T20:40:26.5215191Z   Downloading reedsolo-1.7.0-py3-none-any.whl.metadata (23 kB)
+2026-11-30T20:40:26.5478981Z Collecting intelhex~=2.3.0
+2026-11-30T20:40:26.5629335Z   Downloading intelhex-2.3.0-py2.py3-none-any.whl.metadata (2.7 kB)
+2026-11-30T20:40:26.6782922Z Collecting cffi>=2.0.0 (from cryptography~=46.0.0)
+2026-11-30T20:40:26.6936967Z   Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+2026-11-30T20:40:26.7219950Z Collecting six>=1.9.0 (from ecdsa~=0.19.1)
+2026-11-30T20:40:26.7376735Z   Downloading six-1.17.0-py2.py3-none-any.whl.metadata (1.7 kB)
+2026-11-30T20:40:27.0418213Z Collecting bitarray<4.0,>=3.0.0 (from bitstring~=4.3.1)
+2026-11-30T20:40:27.0575072Z   Downloading bitarray-3.12.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (40 kB)
+2026-11-30T20:40:27.0651362Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 40.1/40.1 kB 5.4 MB/s eta 0:00:00
+2026-11-30T20:40:27.0958219Z Collecting pycparser (from cffi>=2.0.0->cryptography~=46.0.0)
+2026-11-30T20:40:27.1109699Z   Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+2026-11-30T20:40:27.1333245Z Downloading cryptography-46.0.7-cp311-abi3-manylinux_2_34_x86_64.whl (4.5 MB)
+2026-11-30T20:40:27.2312908Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 46.3 MB/s eta 0:00:00
+2026-11-30T20:40:27.2472588Z Downloading ecdsa-0.19.2-py2.py3-none-any.whl (150 kB)
+2026-11-30T20:40:27.2507525Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 150.8/150.8 kB 69.5 MB/s eta 0:00:00
+2026-11-30T20:40:27.2671100Z Downloading bitstring-4.3.1-py3-none-any.whl (71 kB)
+2026-11-30T20:40:27.2702167Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 71.9/71.9 kB 35.2 MB/s eta 0:00:00
+2026-11-30T20:40:27.2859694Z Downloading reedsolo-1.7.0-py3-none-any.whl (32 kB)
+2026-11-30T20:40:27.3031981Z Downloading intelhex-2.3.0-py2.py3-none-any.whl (50 kB)
+2026-11-30T20:40:27.3060414Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 50.9/50.9 kB 28.4 MB/s eta 0:00:00
+2026-11-30T20:40:27.3228061Z Downloading bitarray-3.12.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (405 kB)
+2026-11-30T20:40:27.3278676Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 405.6/405.6 kB 110.8 MB/s eta 0:00:00
+2026-11-30T20:40:27.3429341Z Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+2026-11-30T20:40:27.3463505Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 221.8/221.8 kB 99.5 MB/s eta 0:00:00
+2026-11-30T20:40:27.3618047Z Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
+2026-11-30T20:40:27.3782146Z Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+2026-11-30T20:40:27.3813818Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.6/62.6 kB 31.2 MB/s eta 0:00:00
+2026-11-30T20:40:27.4531368Z Installing collected packages: reedsolo, intelhex, six, pycparser, bitarray, ecdsa, cffi, bitstring, cryptography
+2026-11-30T20:40:27.6008513Z Successfully installed bitarray-3.12.4 bitstring-4.3.1 cffi-2.1.1 cryptography-46.0.7 ecdsa-0.19.2 intelhex-2.3.0 pycparser-3.12 reedsolo-1.7.0 six-1.17.0
+2026-11-30T20:40:27.7480738Z Tool Manager: tool-esptoolpy@2.41100.260830 has been installed!
+2026-11-30T20:40:27.7511546Z Tool Manager: Installing platformio/tool-scons @ ~4.41101.0
+2026-11-30T20:40:29.6099534Z Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:29.6841634Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:29.7051600Z Tool Manager: tool-scons@4.41101.0 has been installed!
+2026-11-30T20:40:29.7090314Z Library Manager: Installing adafruit/Adafruit BNO08x
+2026-11-30T20:40:32.0853706Z Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:32.0950504Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:32.0991495Z Library Manager: Adafruit BNO08x@1.2.7 has been installed!
+2026-11-30T20:40:32.0993137Z Library Manager: Resolving dependencies...
+2026-11-30T20:40:32.1064638Z Library Manager: Installing Adafruit Unified Sensor
+2026-11-30T20:40:34.1920214Z Downloading 0% 10% 20%
+2026-11-30T20:40:34.1955610Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70%
+2026-11-30T20:40:34.1972342Z Library Manager: Adafruit Unified Sensor@1.1.15 has been installed!
+2026-11-30T20:40:34.1976001Z Library Manager: Installing Adafruit BusIO
+2026-11-30T20:40:36.4003513Z Downloading 0% 10% 20% 30%
+2026-11-30T20:40:36.4079541Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:36.4128863Z Library Manager: Adafruit BusIO@1.17.4 has been installed!
+2026-11-30T20:40:36.4134636Z Library Manager: Installing sandeepmistry/LoRa
+2026-11-30T20:40:38.5969006Z Downloading 0% 10% 20%
+2026-11-30T20:40:38.6028188Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:38.6065424Z Library Manager: LoRa@0.8.0 has been installed!
+2026-11-30T20:40:38.6070790Z Library Manager: Installing adafruit/Adafruit PWM Servo Driver Library
+2026-11-30T20:40:40.6755836Z Downloading 0% 10% 20%
+2026-11-30T20:40:40.6803525Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:40.6830323Z Library Manager: Adafruit PWM Servo Driver Library@3.0.3 has been installed!
+2026-11-30T20:40:40.6832108Z Library Manager: Resolving dependencies...
+2026-11-30T20:40:40.6837193Z Library Manager: Installing adafruit/Adafruit GFX Library
+2026-11-30T20:40:43.3197834Z Downloading 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:43.3494179Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:43.3612751Z Library Manager: Adafruit GFX Library@2.0.0 has been installed!
+2026-11-30T20:40:43.3613636Z Library Manager: Resolving dependencies...
+2026-11-30T20:40:43.3619885Z Library Manager: Installing adafruit/Adafruit SH110X
+2026-11-30T20:40:45.5596360Z Downloading 0% 10% 20%
+2026-11-30T20:40:45.5648254Z Unpacking 0% 10% 20% 30% 40% 50% 60% 70% 80% 90% 100%
+2026-11-30T20:40:45.5677146Z Library Manager: Adafruit SH110X@2.1.15 has been installed!
+2026-11-30T20:40:45.5678860Z Library Manager: Resolving dependencies...
+2026-11-30T20:40:45.9015515Z Verbose mode can be enabled via `-v, --verbose` option
+2026-11-30T20:40:45.9102358Z CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32doit-devkit-v1.html
+2026-11-30T20:40:45.9103036Z PLATFORM: Espressif 32 (6.13.0) > DOIT ESP32 DEVKIT V1
+2026-11-30T20:40:45.9103457Z HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+2026-11-30T20:40:45.9104515Z DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+2026-11-30T20:40:45.9105558Z PACKAGES: 
+2026-11-30T20:40:45.9105918Z  - framework-arduinoespressif32 @ 3.20017.241212+sha.dcc1105b 
+2026-11-30T20:40:45.9106561Z  - tool-esptoolpy @ 2.41100.260830 (4.11.0) 
+2026-11-30T20:40:45.9106968Z  - toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5
+2026-11-30T20:40:45.9276482Z LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+2026-11-30T20:40:45.9277066Z LDF Modes: Finder ~ chain, Compatibility ~ soft
+2026-11-30T20:40:46.0071864Z Found 42 compatible libraries
+2026-11-30T20:40:46.0072260Z Scanning dependencies...
+2026-11-30T20:40:46.5825551Z Dependency Graph
+2026-11-30T20:40:46.5825932Z |-- Adafruit BNO08x @ 1.2.7
+2026-11-30T20:40:46.5826414Z |-- LoRa @ 0.8.0
+2026-11-30T20:40:46.5827684Z |-- Adafruit PWM Servo Driver Library @ 3.0.3
+2026-11-30T20:40:46.5828496Z |-- Adafruit GFX Library @ 2.0.0
+2026-11-30T20:40:46.5829303Z |-- Adafruit SH110X @ 2.1.15
+2026-11-30T20:40:46.5829823Z |-- Preferences @ 2.0.0
+2026-11-30T20:40:46.5836806Z |-- MS5837 @ 0.3.3
+2026-11-30T20:40:46.5837075Z |-- Wire @ 2.0.0
+2026-11-30T20:40:46.5837312Z |-- WiFi @ 2.0.0
+2026-11-30T20:40:46.5837542Z |-- FS @ 2.0.0
+2026-11-30T20:40:46.5837768Z |-- SD @ 2.0.0
+2026-11-30T20:40:46.5837978Z |-- SPI @ 2.0.0
+2026-11-30T20:40:46.5838230Z |-- mavlink
+2026-11-30T20:40:46.6318567Z Building in release mode
+2026-11-30T20:40:46.8506374Z Compiling .pio/build/esp32-rmt/src/comms/command_inbox.cpp.o
+2026-11-30T20:40:46.8691099Z Compiling .pio/build/esp32-rmt/src/comms/mav_commands.cpp.o
+2026-11-30T20:40:47.2239931Z In file included from src/comms/command_inbox.h:3,
+2026-11-30T20:40:47.2240607Z                  from src/comms/command_inbox.cpp:1:
+2026-11-30T20:40:47.2241330Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:47.2242266Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:47.2242772Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:47.2248498Z In file included from src/comms/mav_commands.h:8,
+2026-11-30T20:40:47.2249167Z                  from src/comms/mav_commands.cpp:5:
+2026-11-30T20:40:47.2250139Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:47.2250775Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:47.5165776Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:47.5166140Z Compiling .pio/build/esp32-rmt/src/comms/mav_stream.cpp.o
+2026-11-30T20:40:47.7217893Z Compiling .pio/build/esp32-rmt/src/comms/mavlink_bridge.cpp.o
+2026-11-30T20:40:47.8758267Z In file included from src/comms/mav_stream.cpp:6:
+2026-11-30T20:40:47.8758930Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:47.8759565Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:47.8759992Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:48.0665777Z In file included from src/comms/mavlink_bridge.cpp:5:
+2026-11-30T20:40:48.0667220Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:48.0668215Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:48.0668851Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:48.4157203Z Compiling .pio/build/esp32-rmt/src/comms/mission.cpp.o
+2026-11-30T20:40:48.4600465Z Compiling .pio/build/esp32-rmt/src/comms/params.cpp.o
+2026-11-30T20:40:48.7676491Z In file included from src/comms/mission.h:15,
+2026-11-30T20:40:48.7676925Z                  from src/comms/mission.cpp:5:
+2026-11-30T20:40:48.7677520Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:48.7678213Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:48.7678634Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:48.8578468Z Compiling .pio/build/esp32-rmt/src/comms/ui_log.cpp.o
+2026-11-30T20:40:49.1342920Z Compiling .pio/build/esp32-rmt/src/control/arming.cpp.o
+2026-11-30T20:40:49.1610274Z Compiling .pio/build/esp32-rmt/src/control/attitude_control.cpp.o
+2026-11-30T20:40:49.4555493Z Compiling .pio/build/esp32-rmt/src/control/autotune.cpp.o
+2026-11-30T20:40:49.5263805Z Compiling .pio/build/esp32-rmt/src/control/calibration.cpp.o
+2026-11-30T20:40:49.8116582Z In file included from src/control/autotune.cpp:11:
+2026-11-30T20:40:49.8117471Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:49.8118366Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:49.8119014Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:49.9655400Z Compiling .pio/build/esp32-rmt/src/control/depth_control.cpp.o
+2026-11-30T20:40:50.2073439Z Compiling .pio/build/esp32-rmt/src/control/feedforward.cpp.o
+2026-11-30T20:40:50.3082860Z Compiling .pio/build/esp32-rmt/src/control/mixer.cpp.o
+2026-11-30T20:40:50.5385847Z Compiling .pio/build/esp32-rmt/src/control/motor_tune.cpp.o
+2026-11-30T20:40:50.6663257Z Compiling .pio/build/esp32-rmt/src/control/movement.cpp.o
+2026-11-30T20:40:50.9123088Z In file included from src/control/motor_tune.cpp:9:
+2026-11-30T20:40:50.9123814Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:50.9124514Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:50.9124942Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:51.0222408Z Compiling .pio/build/esp32-rmt/src/control/pattern.cpp.o
+2026-11-30T20:40:51.2226467Z Compiling .pio/build/esp32-rmt/src/control/safety_monitor.cpp.o
+2026-11-30T20:40:51.3476834Z Compiling .pio/build/esp32-rmt/src/control/stunt.cpp.o
+2026-11-30T20:40:51.5365109Z Compiling .pio/build/esp32-rmt/src/control/thrust_trim.cpp.o
+2026-11-30T20:40:51.6653728Z Compiling .pio/build/esp32-rmt/src/control/yaw_ref.cpp.o
+2026-11-30T20:40:51.8605553Z Compiling .pio/build/esp32-rmt/src/drivers/analog_mon.cpp.o
+2026-11-30T20:40:52.0125354Z Compiling .pio/build/esp32-rmt/src/drivers/bar30.cpp.o
+2026-11-30T20:40:52.1677569Z Compiling .pio/build/esp32-rmt/src/drivers/bno085.cpp.o
+2026-11-30T20:40:52.3401293Z Compiling .pio/build/esp32-rmt/src/drivers/buzzer.cpp.o
+2026-11-30T20:40:52.5239145Z Compiling .pio/build/esp32-rmt/src/drivers/dshot_out.cpp.o
+2026-11-30T20:40:52.6767112Z Compiling .pio/build/esp32-rmt/src/drivers/espnow_link.cpp.o
+2026-11-30T20:40:52.8665501Z Compiling .pio/build/esp32-rmt/src/drivers/lora_mission.cpp.o
+2026-11-30T20:40:53.0726674Z Compiling .pio/build/esp32-rmt/src/drivers/neopixel_rgb.cpp.o
+2026-11-30T20:40:53.2058721Z Compiling .pio/build/esp32-rmt/src/drivers/oled.cpp.o
+2026-11-30T20:40:53.3949548Z Compiling .pio/build/esp32-rmt/src/drivers/pca9685_aux.cpp.o
+2026-11-30T20:40:53.5735429Z Compiling .pio/build/esp32-rmt/src/drivers/sd_log.cpp.o
+2026-11-30T20:40:53.7038087Z Compiling .pio/build/esp32-rmt/src/drivers/thruster_link.cpp.o
+2026-11-30T20:40:53.9412891Z Compiling .pio/build/esp32-rmt/src/main.cpp.o
+2026-11-30T20:40:54.0367689Z Compiling .pio/build/esp32-rmt/src/tasks/task_buzzer.cpp.o
+2026-11-30T20:40:54.2860581Z Compiling .pio/build/esp32-rmt/src/tasks/task_control_loop.cpp.o
+2026-11-30T20:40:54.3906860Z In file included from src/comms/mav_commands.h:8,
+2026-11-30T20:40:54.3907688Z                  from src/tasks/task_buzzer.cpp:19:
+2026-11-30T20:40:54.3908553Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:54.3909249Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:54.3909683Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:54.6388705Z In file included from src/comms/mav_commands.h:8,
+2026-11-30T20:40:54.6390143Z                  from src/tasks/task_control_loop.cpp:25:
+2026-11-30T20:40:54.6391172Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:54.6391919Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:54.6392425Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:54.6959297Z Compiling .pio/build/esp32-rmt/src/tasks/task_dshot_rmt.cpp.o
+2026-11-30T20:40:55.0054818Z Compiling .pio/build/esp32-rmt/src/tasks/task_lora_sd.cpp.o
+2026-11-30T20:40:55.0961919Z Compiling .pio/build/esp32-rmt/src/tasks/task_mavlink.cpp.o
+2026-11-30T20:40:55.3571814Z In file included from src/tasks/task_lora_sd.cpp:11:
+2026-11-30T20:40:55.3572555Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:55.3573258Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:55.3573697Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:55.4449939Z In file included from src/tasks/task_mavlink.cpp:11:
+2026-11-30T20:40:55.4450793Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:55.4451542Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:55.4452085Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:55.7424799Z Compiling .pio/build/esp32-rmt/src/tasks/task_sensor_read.cpp.o
+2026-11-30T20:40:55.7704604Z Compiling .pio/build/esp32-rmt/src/tasks/task_ui_status.cpp.o
+2026-11-30T20:40:56.0918851Z In file included from src/tasks/task_sensor_read.cpp:14:
+2026-11-30T20:40:56.0919597Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:56.0920299Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:56.0920731Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:56.1233054Z In file included from src/comms/mav_commands.h:8,
+2026-11-30T20:40:56.1233696Z                  from src/tasks/task_ui_status.cpp:10:
+2026-11-30T20:40:56.1234395Z src/comms/mavlink_bridge.h:16:32: warning: unknown option after '#pragma GCC diagnostic' kind [-Wpragmas]
+2026-11-30T20:40:56.1235551Z  #pragma GCC diagnostic ignored "-Waddress-of-packed-member"
+2026-11-30T20:40:56.1236114Z                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-11-30T20:40:56.4955259Z Building .pio/build/esp32-rmt/bootloader.bin
+2026-11-30T20:40:56.6086431Z Generating partitions .pio/build/esp32-rmt/partitions.bin
+2026-11-30T20:40:56.6189285Z esptool.py v4.11.0
+2026-11-30T20:40:56.6189701Z Creating esp32 image...
+2026-11-30T20:40:56.6189968Z Merged 1 ELF section
+2026-11-30T20:40:56.6190269Z Successfully created esp32 image.
+2026-11-30T20:40:56.6934902Z Compiling .pio/build/esp32-rmt/liba33/Wire/Wire.cpp.o
+2026-11-30T20:40:56.7830606Z Compiling .pio/build/esp32-rmt/lib30b/SPI/SPI.cpp.o
+2026-11-30T20:40:57.1270104Z Archiving .pio/build/esp32-rmt/liba33/libWire.a
+2026-11-30T20:40:57.1575820Z Indexing .pio/build/esp32-rmt/liba33/libWire.a
+2026-11-30T20:40:57.2212733Z Archiving .pio/build/esp32-rmt/lib30b/libSPI.a
+2026-11-30T20:40:57.2600029Z Indexing .pio/build/esp32-rmt/lib30b/libSPI.a
+2026-11-30T20:40:57.3215811Z Compiling .pio/build/esp32-rmt/lib723/Adafruit BusIO/Adafruit_BusIO_Register.cpp.o
+2026-11-30T20:40:57.3691712Z Compiling .pio/build/esp32-rmt/lib723/Adafruit BusIO/Adafruit_GenericDevice.cpp.o
+2026-11-30T20:40:57.7511472Z Compiling .pio/build/esp32-rmt/lib723/Adafruit BusIO/Adafruit_I2CDevice.cpp.o
+2026-11-30T20:40:57.8798041Z Compiling .pio/build/esp32-rmt/lib723/Adafruit BusIO/Adafruit_SPIDevice.cpp.o
+2026-11-30T20:40:58.2175781Z Compiling .pio/build/esp32-rmt/lib58e/Adafruit Unified Sensor/Adafruit_Sensor.cpp.o
+2026-11-30T20:40:58.2989590Z Archiving .pio/build/esp32-rmt/lib723/libAdafruit BusIO.a
+2026-11-30T20:40:58.3054700Z Indexing .pio/build/esp32-rmt/lib723/libAdafruit BusIO.a
+2026-11-30T20:40:58.4090535Z Compiling .pio/build/esp32-rmt/lib81e/Adafruit BNO08x/Adafruit_BNO08x.cpp.o
+2026-11-30T20:40:58.7692974Z Archiving .pio/build/esp32-rmt/lib58e/libAdafruit Unified Sensor.a
+2026-11-30T20:40:58.8178094Z Indexing .pio/build/esp32-rmt/lib58e/libAdafruit Unified Sensor.a
+2026-11-30T20:40:58.9256541Z Compiling .pio/build/esp32-rmt/lib81e/Adafruit BNO08x/sh2.c.o
+2026-11-30T20:40:58.9408047Z Compiling .pio/build/esp32-rmt/lib81e/Adafruit BNO08x/sh2_SensorValue.c.o
+2026-11-30T20:40:59.1337028Z Compiling .pio/build/esp32-rmt/lib81e/Adafruit BNO08x/sh2_util.c.o
+2026-11-30T20:40:59.2216868Z Compiling .pio/build/esp32-rmt/lib81e/Adafruit BNO08x/shtp.c.o
+2026-11-30T20:40:59.3192558Z Compiling .pio/build/esp32-rmt/lib979/LoRa/LoRa.cpp.o
+2026-11-30T20:40:59.3412775Z Archiving .pio/build/esp32-rmt/lib81e/libAdafruit BNO08x.a
+2026-11-30T20:40:59.3490608Z Indexing .pio/build/esp32-rmt/lib81e/libAdafruit BNO08x.a
+2026-11-30T20:40:59.4216793Z Compiling .pio/build/esp32-rmt/lib82d/Adafruit PWM Servo Driver Library/Adafruit_PWMServoDriver.cpp.o
+2026-11-30T20:40:59.8711430Z Archiving .pio/build/esp32-rmt/lib979/libLoRa.a
+2026-11-30T20:40:59.8737979Z Archiving .pio/build/esp32-rmt/lib82d/libAdafruit PWM Servo Driver Library.a
+2026-11-30T20:40:59.9074848Z Indexing .pio/build/esp32-rmt/lib979/libLoRa.a
+2026-11-30T20:40:59.9076792Z Indexing .pio/build/esp32-rmt/lib82d/libAdafruit PWM Servo Driver Library.a
+2026-11-30T20:41:00.0879429Z Compiling .pio/build/esp32-rmt/libe49/Adafruit GFX Library/Adafruit_GFX.cpp.o
+2026-11-30T20:41:00.0960256Z Compiling .pio/build/esp32-rmt/libe49/Adafruit GFX Library/Adafruit_GrayOLED.cpp.o
+2026-11-30T20:41:00.4711215Z Compiling .pio/build/esp32-rmt/libe49/Adafruit GFX Library/Adafruit_SPITFT.cpp.o
+2026-11-30T20:41:00.8676011Z Compiling .pio/build/esp32-rmt/libe49/Adafruit GFX Library/glcdfont.c.o
+2026-11-30T20:41:00.9469597Z Compiling .pio/build/esp32-rmt/libaea/Adafruit SH110X/Adafruit_SH1106G.cpp.o
+2026-11-30T20:41:00.9523797Z Archiving .pio/build/esp32-rmt/libe49/libAdafruit GFX Library.a
+2026-11-30T20:41:00.9579411Z Indexing .pio/build/esp32-rmt/libe49/libAdafruit GFX Library.a
+2026-11-30T20:41:00.9691414Z Compiling .pio/build/esp32-rmt/libaea/Adafruit SH110X/Adafruit_SH1107.cpp.o
+2026-11-30T20:41:01.2618116Z Compiling .pio/build/esp32-rmt/libaea/Adafruit SH110X/Adafruit_SH110X.cpp.o
+2026-11-30T20:41:01.3367803Z Compiling .pio/build/esp32-rmt/libe70/Preferences/Preferences.cpp.o
+2026-11-30T20:41:01.5797044Z Archiving .pio/build/esp32-rmt/libaea/libAdafruit SH110X.a
+2026-11-30T20:41:01.5846787Z Indexing .pio/build/esp32-rmt/libaea/libAdafruit SH110X.a
+2026-11-30T20:41:01.6486842Z Compiling .pio/build/esp32-rmt/lib3ab/MS5837/MS5837.cpp.o
+2026-11-30T20:41:01.7165168Z Archiving .pio/build/esp32-rmt/libe70/libPreferences.a
+2026-11-30T20:41:01.7213286Z Indexing .pio/build/esp32-rmt/libe70/libPreferences.a
+2026-11-30T20:41:01.7897344Z Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFi.cpp.o
+2026-11-30T20:41:02.0163169Z Archiving .pio/build/esp32-rmt/lib3ab/libMS5837.a
+2026-11-30T20:41:02.0209320Z Indexing .pio/build/esp32-rmt/lib3ab/libMS5837.a
+2026-11-30T20:41:02.0309512Z Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiAP.cpp.o
+2026-11-30T20:41:02.1593545Z Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiClient.cpp.o
+2026-11-30T20:41:02.4387353Z Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiGeneric.cpp.o
+2026-11-30T20:41:02.6864344Z Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiMulti.cpp.o
+2026-11-30T20:41:03.0959776Z Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiSTA.cpp.o
+2026-11-30T20:41:03.1173633Z Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiScan.cpp.o
+2026-11-30T20:41:03.4966928Z Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiServer.cpp.o
+2026-11-30T20:41:03.5594726Z Compiling .pio/build/esp32-rmt/lib989/WiFi/WiFiUdp.cpp.o
+2026-11-30T20:41:03.9143787Z Compiling .pio/build/esp32-rmt/lib7aa/FS/FS.cpp.o
+2026-11-30T20:41:03.9196781Z Archiving .pio/build/esp32-rmt/lib989/libWiFi.a
+2026-11-30T20:41:03.9271278Z Indexing .pio/build/esp32-rmt/lib989/libWiFi.a
+2026-11-30T20:41:03.9477181Z Compiling .pio/build/esp32-rmt/lib7aa/FS/vfs_api.cpp.o
+2026-11-30T20:41:04.3797822Z Compiling .pio/build/esp32-rmt/lib770/SD/SD.cpp.o
+2026-11-30T20:41:04.4422453Z Archiving .pio/build/esp32-rmt/lib7aa/libFS.a
+2026-11-30T20:41:04.4481871Z Indexing .pio/build/esp32-rmt/lib7aa/libFS.a
+2026-11-30T20:41:04.4677951Z Compiling .pio/build/esp32-rmt/lib770/SD/sd_diskio.cpp.o
+2026-11-30T20:41:04.7640873Z Compiling .pio/build/esp32-rmt/lib770/SD/sd_diskio_crc.c.o
+2026-11-30T20:41:04.8541777Z Compiling .pio/build/esp32-rmt/FrameworkArduino/Esp.cpp.o
+2026-11-30T20:41:04.8982002Z Archiving .pio/build/esp32-rmt/lib770/libSD.a
+2026-11-30T20:41:04.9033711Z Indexing .pio/build/esp32-rmt/lib770/libSD.a
+2026-11-30T20:41:04.9143898Z Compiling .pio/build/esp32-rmt/FrameworkArduino/FirmwareMSC.cpp.o
+2026-11-30T20:41:04.9407574Z Compiling .pio/build/esp32-rmt/FrameworkArduino/FunctionalInterrupt.cpp.o
+2026-11-30T20:41:05.2383620Z Compiling .pio/build/esp32-rmt/FrameworkArduino/HWCDC.cpp.o
+2026-11-30T20:41:05.2522937Z Compiling .pio/build/esp32-rmt/FrameworkArduino/HardwareSerial.cpp.o
+2026-11-30T20:41:05.2605785Z Compiling .pio/build/esp32-rmt/FrameworkArduino/IPAddress.cpp.o
+2026-11-30T20:41:05.5706367Z Compiling .pio/build/esp32-rmt/FrameworkArduino/IPv6Address.cpp.o
+2026-11-30T20:41:05.6421992Z Compiling .pio/build/esp32-rmt/FrameworkArduino/MD5Builder.cpp.o
+2026-11-30T20:41:05.8841140Z Compiling .pio/build/esp32-rmt/FrameworkArduino/Print.cpp.o
+2026-11-30T20:41:05.9520191Z Compiling .pio/build/esp32-rmt/FrameworkArduino/Stream.cpp.o
+2026-11-30T20:41:06.2410541Z Compiling .pio/build/esp32-rmt/FrameworkArduino/StreamString.cpp.o
+2026-11-30T20:41:06.2995020Z Compiling .pio/build/esp32-rmt/FrameworkArduino/Tone.cpp.o
+2026-11-30T20:41:06.5531222Z Compiling .pio/build/esp32-rmt/FrameworkArduino/USB.cpp.o
+2026-11-30T20:41:06.5752781Z Compiling .pio/build/esp32-rmt/FrameworkArduino/USBCDC.cpp.o
+2026-11-30T20:41:06.5959253Z Compiling .pio/build/esp32-rmt/FrameworkArduino/USBMSC.cpp.o
+2026-11-30T20:41:06.6034131Z Compiling .pio/build/esp32-rmt/FrameworkArduino/WMath.cpp.o
+2026-11-30T20:41:06.6212509Z Compiling .pio/build/esp32-rmt/FrameworkArduino/WString.cpp.o
+2026-11-30T20:41:06.6706707Z Compiling .pio/build/esp32-rmt/FrameworkArduino/base64.cpp.o
+2026-11-30T20:41:06.9650201Z Compiling .pio/build/esp32-rmt/FrameworkArduino/cbuf.cpp.o
+2026-11-30T20:41:07.0463779Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-adc.c.o
+2026-11-30T20:41:07.1377417Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-bt.c.o
+2026-11-30T20:41:07.1673197Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-cpu.c.o
+2026-11-30T20:41:07.2236437Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-dac.c.o
+2026-11-30T20:41:07.2879849Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-gpio.c.o
+2026-11-30T20:41:07.3084190Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-i2c-slave.c.o
+2026-11-30T20:41:07.4204109Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-i2c.c.o
+2026-11-30T20:41:07.4808421Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-ledc.c.o
+2026-11-30T20:41:07.5358357Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-matrix.c.o
+2026-11-30T20:41:07.5933387Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-misc.c.o
+2026-11-30T20:41:07.6187355Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-psram.c.o
+2026-11-30T20:41:07.6960354Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-rgb-led.c.o
+2026-11-30T20:41:07.7185310Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-rmt.c.o
+2026-11-30T20:41:07.7813374Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-sigmadelta.c.o
+2026-11-30T20:41:07.8727802Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-spi.c.o
+2026-11-30T20:41:07.8828416Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-time.c.o
+2026-11-30T20:41:08.0009107Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-timer.c.o
+2026-11-30T20:41:08.1347855Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-tinyusb.c.o
+2026-11-30T20:41:08.1458591Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-touch.c.o
+2026-11-30T20:41:08.1587851Z Compiling .pio/build/esp32-rmt/FrameworkArduino/esp32-hal-uart.c.o
+2026-11-30T20:41:08.2397908Z Compiling .pio/build/esp32-rmt/FrameworkArduino/firmware_msc_fat.c.o
+2026-11-30T20:41:08.3261906Z Compiling .pio/build/esp32-rmt/FrameworkArduino/libb64/cdecode.c.o
+2026-11-30T20:41:08.3675420Z Compiling .pio/build/esp32-rmt/FrameworkArduino/libb64/cencode.c.o
+2026-11-30T20:41:08.4012038Z Compiling .pio/build/esp32-rmt/FrameworkArduino/main.cpp.o
+2026-11-30T20:41:08.4158363Z Compiling .pio/build/esp32-rmt/FrameworkArduino/stdlib_noniso.c.o
+2026-11-30T20:41:08.5013732Z Compiling .pio/build/esp32-rmt/FrameworkArduino/wiring_pulse.c.o
+2026-11-30T20:41:08.5850776Z Compiling .pio/build/esp32-rmt/FrameworkArduino/wiring_shift.c.o
+2026-11-30T20:41:08.6969843Z Archiving .pio/build/esp32-rmt/libFrameworkArduino.a
+2026-11-30T20:41:08.7102806Z Indexing .pio/build/esp32-rmt/libFrameworkArduino.a
+2026-11-30T20:41:08.7400665Z Linking .pio/build/esp32-rmt/firmware.elf
+2026-11-30T20:41:11.4279814Z Retrieving maximum program size .pio/build/esp32-rmt/firmware.elf
+2026-11-30T20:41:11.4280451Z Checking size .pio/build/esp32-rmt/firmware.elf
+2026-11-30T20:41:11.4306937Z Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+2026-11-30T20:41:11.4307554Z RAM:   [==        ]  25.0% (used 81796 bytes from 327680 bytes)
+2026-11-30T20:41:11.4307851Z Flash: [===       ]  30.0% (used 942933 bytes from 3145728 bytes)
+2026-11-30T20:41:11.4735831Z Building .pio/build/esp32-rmt/firmware.bin with action:
+2026-11-30T20:41:11.4737111Z   "$PYTHONEXE" "$OBJCOPY" --chip esp32 elf2image --flash_mode ${__get_board_flash_mode(__env__)} --flash_freq ${__get_board_f_image(__env__)} --flash_size 4MB --elf-sha256-offset 0xb0 -o $TARGET $SOURCES
+2026-11-30T20:41:11.4738140Z Building .pio/build/esp32-rmt/firmware.bin
+2026-11-30T20:41:11.5596377Z esptool.py v4.11.0
+2026-11-30T20:41:11.5596702Z Creating esp32 image...
+2026-11-30T20:41:11.5596962Z Merged 27 ELF sections
+2026-11-30T20:41:11.5597219Z Successfully created esp32 image.
+2026-11-30T20:41:11.7691013Z ========================= [SUCCESS] Took 69.52 seconds =========================
+2026-11-30T20:41:11.7691372Z 
+2026-11-30T20:41:11.7694212Z Environment    Status    Duration
+2026-11-30T20:41:11.7694554Z -------------  --------  ------------
+2026-11-30T20:41:11.7695317Z esp32-rmt      SUCCESS   00:01:09.520
+2026-11-30T20:41:11.7695682Z ========================= 1 succeeded in 00:01:09.520 =========================
+2026-11-30T20:41:12.0463129Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-11-30T20:41:12.0463470Z with:
+2026-11-30T20:41:12.0463701Z   name: rmt-recovered-5ca4836bafd7bcc4ba3f715405edeaacde61cd22
+2026-11-30T20:41:12.0464306Z   path: /home/runner/work/_temp/rmt-recovered/*.json
+/home/runner/work/_temp/rmt-recovered/*.txt
+/home/runner/work/_temp/rmt-recovered/board/.pio/build/esp32-rmt/firmware.*
+
+2026-11-30T20:41:12.0464832Z   if-no-files-found: error
+2026-11-30T20:41:12.0465020Z   compression-level: 6
+2026-11-30T20:41:12.0465380Z   overwrite: false
+2026-11-30T20:41:12.0465554Z   include-hidden-files: false
+2026-11-30T20:41:12.0465740Z env:
+2026-11-30T20:41:12.0465915Z   PLATFORMIO_SETTING_ENABLE_TELEMETRY: no
+2026-11-30T20:41:12.0466143Z ##[endgroup]
+2026-11-30T20:41:12.1850234Z (node:3017) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T20:41:12.1851021Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T20:41:12.1937445Z With the provided path, there will be 4 files uploaded
+2026-11-30T20:41:12.1941445Z Artifact name is valid!
+2026-11-30T20:41:12.1941890Z Root directory input is valid!
+2026-11-30T20:41:12.4726429Z Beginning upload of artifact content to blob storage
+2026-11-30T20:41:12.5093877Z (node:3017) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T20:41:12.7459265Z Uploaded bytes 82919
+2026-11-30T20:41:12.7830222Z Finished uploading artifact content to blob storage!
+2026-11-30T20:41:12.7830763Z SHA256 digest of uploaded artifact zip is 928e1c84b0115298c6b5b4068ee50ac60fe0746458a08cced07f77f760d1ccba
+2026-11-30T20:41:12.7832419Z Finalizing artifact upload
+2026-11-30T20:41:13.1680485Z Artifact rmt-recovered-5ca4836bafd7bcc4ba3f715405edeaacde61cd22.zip successfully finalized. Artifact ID 15421562095
+2026-11-30T20:41:13.1681691Z Artifact rmt-recovered-5ca4836bafd7bcc4ba3f715405edeaacde61cd22 has been successfully uploaded! Final size is 82919 bytes. Artifact ID is 15421562095
+2026-11-30T20:41:13.1686671Z Artifact download URL: https://github.com/fh1m/mongla_ws/actions/runs/46508511208/artifacts/15421562095
+2026-11-30T20:41:13.1904620Z Post job cleanup.
+2026-11-30T20:41:13.2634936Z [command]/usr/bin/git version
+2026-11-30T20:41:13.2692826Z git version 2.56.1
+2026-11-30T20:41:13.2722107Z Temporarily overriding HOME='/home/runner/work/_temp/d6c5dfa3-3060-4c1f-87c6-7fbee1fb3b83' before making global git config changes
+2026-11-30T20:41:13.2723171Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T20:41:13.2725886Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/mongla_ws/mongla_ws
+2026-11-30T20:41:13.2759525Z Removing SSH command configuration
+2026-11-30T20:41:13.2765232Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T20:41:13.2800473Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T20:41:13.3060920Z Removing HTTP extra header
+2026-11-30T20:41:13.3061526Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T20:41:13.3095316Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T20:41:13.3317464Z Removing includeIf entries pointing to credentials config files
+2026-11-30T20:41:13.3322636Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T20:41:13.3363029Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T20:41:13.3724131Z Cleaning up orphan processes
+2026-11-30T20:41:13.4015257Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

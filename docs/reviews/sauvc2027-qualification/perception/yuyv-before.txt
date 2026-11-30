@@ -1,0 +1,77 @@
+F..FF                                                                    [100%]
+=================================== FAILURES ===================================
+______________________ test_granted_yuyv_stride_is_obeyed ______________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f7ac386d5b0>
+
+    def test_granted_yuyv_stride_is_obeyed(monkeypatch):
+        cam = camera(monkeypatch)
+        actual = rows()
+        payload = actual[0].tobytes() + bytes([255, 0, 255, 0]) + actual[1].tobytes()
+        expected = cv2.cvtColor(actual.reshape(2, 4, 2), cv2.COLOR_YUV2BGR_YUYV)
+>       np.testing.assert_array_equal(cam._decode_yuyv(payload), expected)
+
+src/mongla_vision/test/test_yuyv_row_stride.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = (<built-in function eq>, array([[[ 19,  19,  19],
+        [ 19,  19,  19],
+        [ 19,  19,  19],
+        [ 19,  19,...],
+
+       [[191, 191, 191],
+        [191, 191, 191],
+        [191, 191, 191],
+        [191, 191, 191]]], dtype=uint8))
+kwds = {'err_msg': '', 'header': 'Arrays are not equal', 'strict': False, 'verbose': True}
+
+    @wraps(func)
+    def inner(*args, **kwds):
+        with self._recreate_cm():
+>           return func(*args, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           Arrays are not equal
+E           
+E           Mismatched elements: 6 / 24 (25%)
+E           Max absolute difference: 117
+E           Max relative difference: 0.61256545
+E            x: array([[[ 19,  19,  19],
+E                   [ 19,  19,  19],
+E                   [ 19,  19,  19],...
+E            y: array([[[ 19,  19,  19],
+E                   [ 19,  19,  19],
+E                   [ 19,  19,  19],...
+
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py:81: AssertionError
+_____________________ test_short_padded_payload_is_refused _____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f7abd917860>
+
+    def test_short_padded_payload_is_refused(monkeypatch):
+        cam = camera(monkeypatch)
+        # Enough for width * height * 2, but not enough for the last padded row.
+>       assert cam._decode_yuyv(rows().tobytes()) is None
+E       AssertionError: assert array([[[ 19,  19,  19],\n        [ 19,  19,  19],\n        [ 19,  19,  19],\n        [ 19,  19,  19]],\n\n       [[191, 191, 191],\n        [191, 191, 191],\n        [191, 191, 191],\n        [191, 191, 191]]], dtype=uint8) is None
+E        +  where array([[[ 19,  19,  19],\n        [ 19,  19,  19],\n        [ 19,  19,  19],\n        [ 19,  19,  19]],\n\n       [[191, 191, 191],\n        [191, 191, 191],\n        [191, 191, 191],\n        [191, 191, 191]]], dtype=uint8) = _decode_yuyv(b' \x80 \x80 \x80 \x80\xb4\x80\xb4\x80\xb4\x80\xb4\x80')
+E        +    where _decode_yuyv = <V4L2MailboxCamera name=base kind=v4l2_mailbox>._decode_yuyv
+E        +    and   b' \x80 \x80 \x80 \x80\xb4\x80\xb4\x80\xb4\x80\xb4\x80' = <built-in method tobytes of numpy.ndarray object at 0x7f7aa670f6f0>()
+E        +      where <built-in method tobytes of numpy.ndarray object at 0x7f7aa670f6f0> = array([[ 32, 128,  32, 128,  32, 128,  32, 128],\n       [180, 128, 180, 128, 180, 128, 180, 128]], dtype=uint8).tobytes
+E        +        where array([[ 32, 128,  32, 128,  32, 128,  32, 128],\n       [180, 128, 180, 128, 180, 128, 180, 128]], dtype=uint8) = rows()
+
+src/mongla_vision/test/test_yuyv_row_stride.py:51: AssertionError
+______________ test_stride_smaller_than_the_pixel_row_is_refused _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f7aa7bf80b0>
+
+    def test_stride_smaller_than_the_pixel_row_is_refused(monkeypatch):
+>       with pytest.raises(ValueError, match='stride'):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+src/mongla_vision/test/test_yuyv_row_stride.py:55: Failed
+=========================== short test summary info ============================
+FAILED src/mongla_vision/test/test_yuyv_row_stride.py::test_granted_yuyv_stride_is_obeyed
+FAILED src/mongla_vision/test/test_yuyv_row_stride.py::test_short_padded_payload_is_refused
+FAILED src/mongla_vision/test/test_yuyv_row_stride.py::test_stride_smaller_than_the_pixel_row_is_refused
+3 failed, 2 passed in 0.26s

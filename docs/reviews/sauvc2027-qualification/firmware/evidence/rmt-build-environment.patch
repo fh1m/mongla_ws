@@ -1,0 +1,36 @@
+--- a/include/config.h
++++ b/include/config.h
+@@ -188,7 +188,12 @@
+ //   on the Pico). Frees all 8 RMT channels; see shared/thruster_link_proto.h.
+ #define THRUSTER_RMT            0
+ #define THRUSTER_PICO          1
++#ifndef THRUSTER_BACKEND
+ #define THRUSTER_BACKEND       THRUSTER_PICO
++#endif
++#if THRUSTER_BACKEND != THRUSTER_RMT && THRUSTER_BACKEND != THRUSTER_PICO
++#error "THRUSTER_BACKEND must be THRUSTER_RMT or THRUSTER_PICO"
++#endif
+ 
+ // ESP32 <-> Pico 2 link (UART2; pins are freed former-DShot GPIOs, non-strapping).
+ #define PIN_PICO_TX            17           // ESP32 UART2 TX -> Pico GP1 (Serial1 RX)
+--- a/platformio.ini
++++ b/platformio.ini
+@@ -84,6 +84,18 @@
+ ; MAVLink headers are vendored under lib/mavlink/ (not from the registry) —
+ ; see that folder's README. Run the git-clone there before building Phase 2.
+ 
++; -------- Explicit alternate ESP32 backend (compile qualification) ------------
++; Same flight-controller hardware and dependency set, but all eight legacy RMT
++; channels drive PIN_THR1..8 directly. This is NOT the installed Pico wiring.
++; Build only: pio run -e esp32-rmt. A successful build is not electrical or
++; output-fault qualification, and this environment must not be flashed to a
++; Pico-wired vehicle without a separately reviewed hardware configuration.
++[env:esp32-rmt]
++extends = env:esp32doit-devkit-v1
++build_flags =
++    ${env:esp32doit-devkit-v1.build_flags}
++    -D THRUSTER_BACKEND=THRUSTER_RMT
++
+ ; -------- Pico 2 (RP2350) thruster + RPM co-processor -------------------------
+ ; Uses the earlephilhower arduino-pico core (RP2350 support) via the community
+ ; platform, and the bastian2001 PIO bidirectional-DShot library. Compiles ONLY

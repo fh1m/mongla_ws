@@ -1,0 +1,1449 @@
+{
+  "schema": "mongla.qualification-evidence.v1",
+  "packaged_utc": "2026-11-30T21:24:24.405902+00:00",
+  "user_review_date": "2026-12-01",
+  "user_timezone": "Asia/Dhaka",
+  "report_branch_base": "5a4d5533c5e6e3d03e8183e14c8019f3c4820888",
+  "hardware_qualified": false,
+  "original_records_preserved": true,
+  "files": [
+    {
+      "path": "bondor/GITHUB_UPDATES.json",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/GITHUB_UPDATES.json",
+      "bytes": 14716,
+      "sha256": "e40b5c532b5d338ade73576afd1070d3455d1a0ffa6fd3d3737946ec6122f1fb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/HANDOFF.json",
+      "source_workspace_path": "bondor-evidence/HANDOFF.json",
+      "bytes": 2779,
+      "sha256": "f5c82ea1b7e119c51b4ce3e0d16c23a1820f6f642fa9997135e60a9910cf2a4e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/MANIFEST.json",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/MANIFEST.json",
+      "bytes": 12503,
+      "sha256": "966869c6905ef74b3090caf3958d19103a582827d6dc5c1169f5a06962d8d4cb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/PR_BODY.md",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/PR_BODY.md",
+      "bytes": 2893,
+      "sha256": "58680a63777bea1848596302c96d2435b488fed95b2fdcbbc0c7ab9077298515",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/README.md",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/README.md",
+      "bytes": 12761,
+      "sha256": "5cddf9f1b98505b18c8d7404e711ee6264f7db60c95de19bfb72bd8b10db6108",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/SOURCE_COVERAGE.json",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/SOURCE_COVERAGE.json",
+      "bytes": 14788,
+      "sha256": "529b7979d8473ce46630a3082fe92073b8ee7936bbc04368ad8eff31fc91569d",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/bondor-integration.patch",
+      "source_workspace_path": "bondor-evidence/bondor-integration.patch",
+      "bytes": 164220,
+      "sha256": "25ef87f5a71d46720b425773efcc35ad8a5dae8feab631598ff27dd94ef88678",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-bench-persistence.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-bench-persistence.log",
+      "bytes": 270,
+      "sha256": "f2832f19d0799608504927347eaa20e4714653fd681d9442c475b571b1c9ff46",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-browser-install.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-browser-install.log",
+      "bytes": 4933,
+      "sha256": "2c0e84e5819a41b9dd81cb617d438a9b15d7162efc339713e1f17c6afb90df4c",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-build-baseline.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-build-baseline.log",
+      "bytes": 756,
+      "sha256": "0cc33e242d66e101b7b55dfb15c7f3ff118cc3e15a850cf3651929b64d7cdb17",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-build-final.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-build-final.log",
+      "bytes": 779,
+      "sha256": "8c1826330e6e334542afddffccdcdf1cc70d99dfb43f96561378f3008d205151",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-electron-baseline.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-electron-baseline.log",
+      "bytes": 1455,
+      "sha256": "81c30f725dbf0c8773eaa3026ca97d6d7b31943e5272eb22179510c2edf24ef0",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-electron-native-binding.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-electron-native-binding.log",
+      "bytes": 65,
+      "sha256": "b344b760f616f58c03700b72f5c7ed375329a9c1257d90b5f13c2c9021365850",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-electron-node-tests.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-electron-node-tests.log",
+      "bytes": 3598,
+      "sha256": "18ee9ced910f0df042a888cfe1eb4af5de7ef3094a5d4c0ee6743faff8b7411e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-electron-rebuild.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-electron-rebuild.log",
+      "bytes": 260,
+      "sha256": "969a490dfe6f1d46cd0ac508d7b96603493772f42bf138af107730258fe53fe8",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-electron-smoke.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-electron-smoke.log",
+      "bytes": 7557,
+      "sha256": "2a60518e1c67b7182e3460ace1e7eb1332f990e99bab63d373f0239f0aace1a9",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-install.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-install.log",
+      "bytes": 1858,
+      "sha256": "faca5c1e4bae1aed2fbcdcf587fa841f39d2f5722e9b18ebb11739908ea58899",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-regression-baseline-final.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-regression-baseline-final.log",
+      "bytes": 11064,
+      "sha256": "8f089c5705b4a9e604628ea16081e5d6d5905c3aa276fd0a2389ae9c856faecf",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-regression-final.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-regression-final.log",
+      "bytes": 1789,
+      "sha256": "30b6c780b03d60934112c1889c350223664b457d5d416ac360868f422ffbfe9a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-typecheck-baseline.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-typecheck-baseline.log",
+      "bytes": 663,
+      "sha256": "34d375bd8422199a12f2dd8cd5d81d9cff6cabe55a76e73b70cced90e77d1d6c",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-typecheck-final.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-typecheck-final.log",
+      "bytes": 691,
+      "sha256": "aa8f1371efb131a95325ca454f2a487a53af5e116980bd39df493c3679a261d2",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "bondor/evidence/bondor-udp-integration-final.log",
+      "source_workspace_path": "bondor/docs/reviews/bondor-20261130/evidence/bondor-udp-integration-final.log",
+      "bytes": 333,
+      "sha256": "b0d3029afedae209c12197edba36008a1fe868497279286cd6bb4bbfd931d2cf",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/DELIVERABLE_MANIFEST.json",
+      "source_workspace_path": "firmware/DELIVERABLE_MANIFEST.json",
+      "bytes": 4960,
+      "sha256": "954da71a93e53d86a34e1be83e7bfadb5c7c8e3d019da40e17cf68f8fb7149ff",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/FIRMWARE_REVIEW.md",
+      "source_workspace_path": "firmware/FIRMWARE_REVIEW.md",
+      "bytes": 16581,
+      "sha256": "22f1a179a635df1f9bedf58fe5729135818ae8f7c2a9af3d5e45f3f58289725d",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/TARGET_BUILD_COMMANDS.md",
+      "source_workspace_path": "firmware/TARGET_BUILD_COMMANDS.md",
+      "bytes": 4923,
+      "sha256": "c7d97322af828848367c1554d88577d55c48c26161a3a99819766f34f638ca5c",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/PATCH_MANIFEST.json",
+      "source_workspace_path": "firmware/evidence/PATCH_MANIFEST.json",
+      "bytes": 2002,
+      "sha256": "7346a4b2b85cca4081b14804f67d1aadffe71b411340b9adcb1972ba475def6b",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/arduino-2.0.17-esp-idf-version.h",
+      "source_workspace_path": "firmware/evidence/arduino-2.0.17-esp-idf-version.h",
+      "bytes": 2011,
+      "sha256": "56be0b78266695b3b2a5fd8af5e8661e26e270f7ea35cf0961b9444712c09aaa",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/calibration-driver-tests.log",
+      "source_workspace_path": "firmware/evidence/calibration-driver-tests.log",
+      "bytes": 93,
+      "sha256": "9086ac3b14964952f01fbbbb8b8c5623a01495c74ffae9185a1103d98de8e6c5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/calibration-main-final-tests.log",
+      "source_workspace_path": "firmware/evidence/calibration-main-final-tests.log",
+      "bytes": 93,
+      "sha256": "9086ac3b14964952f01fbbbb8b8c5623a01495c74ffae9185a1103d98de8e6c5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/calibration-snapshot-mutations.json",
+      "source_workspace_path": "firmware/evidence/calibration-snapshot-mutations.json",
+      "bytes": 669,
+      "sha256": "a3201b61d983c1573e72c52341239647479d49a94a8b8b54bf1e0e595d9b3e63",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/calibration-snapshot.patch",
+      "source_workspace_path": "firmware/evidence/calibration-snapshot.patch",
+      "bytes": 9566,
+      "sha256": "fa035a6e89172166dced54e3987b20a55c0f4ddf815503541db9f9c1e44908d8",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/cold-zero-main-after-fix.log",
+      "source_workspace_path": "firmware/evidence/cold-zero-main-after-fix.log",
+      "bytes": 139,
+      "sha256": "7c7be8701567ad0aac7350ed097be39c593dfc207e9477565bca79344ff580c3",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/cold-zero-main-before-fix.log",
+      "source_workspace_path": "firmware/evidence/cold-zero-main-before-fix.log",
+      "bytes": 685,
+      "sha256": "8af4706a4778dbe4f7e0a472b330477f77522077bfb55315d3ff5c007e502161",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/cold-zero-main-mutation.log",
+      "source_workspace_path": "firmware/evidence/cold-zero-main-mutation.log",
+      "bytes": 685,
+      "sha256": "39bb160400e5317fbec1c5215e3f031fa0ef9f4034bb7347dd56c00635669ff2",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/cold-zero-main-result.json",
+      "source_workspace_path": "firmware/evidence/cold-zero-main-result.json",
+      "bytes": 863,
+      "sha256": "194fa72c12907aad833ad1430932ebceee1affb768e9dc7535d9ce4a6df1a353",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/cold-zero-main.patch",
+      "source_workspace_path": "firmware/evidence/cold-zero-main.patch",
+      "bytes": 4463,
+      "sha256": "01d6ec597fd4e493d9770c1836829acbeba4252a63ab76514de4aeb60de7ba3b",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/esp-idf-v4.4.7-rmt.c",
+      "source_workspace_path": "firmware/evidence/esp-idf-v4.4.7-rmt.c",
+      "bytes": 57652,
+      "sha256": "296168565bec32bc59ac25578c913165218c5ee45b42d9f64d6d6a8f9c237df6",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/output-permission-driver-tests.log",
+      "source_workspace_path": "firmware/evidence/output-permission-driver-tests.log",
+      "bytes": 2795,
+      "sha256": "7a070f9b8e867987df89a546b9844240e53ff200e80e43619d0e528ca4425e24",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/output-permission-main-final-tests.log",
+      "source_workspace_path": "firmware/evidence/output-permission-main-final-tests.log",
+      "bytes": 2795,
+      "sha256": "7a070f9b8e867987df89a546b9844240e53ff200e80e43619d0e528ca4425e24",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/output-permission-main.patch",
+      "source_workspace_path": "firmware/evidence/output-permission-main.patch",
+      "bytes": 31063,
+      "sha256": "a036257ed0008a29195b46e29e4040b0898be04b7a2e5510e5b5bda45c5fd330",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/output-permission-mutations.json",
+      "source_workspace_path": "firmware/evidence/output-permission-mutations.json",
+      "bytes": 1049,
+      "sha256": "dc48316dc5937c2e341b8c7900a6bcc9ff43a6474cd7303a8060f569d53bf4f4",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/output-permission-recovered.patch",
+      "source_workspace_path": "firmware/evidence/output-permission-recovered.patch",
+      "bytes": 30934,
+      "sha256": "a20f797aae71e5e76deb632a7cc660878808a61fdf1c1667c29ffc139d9b15b7",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/patch-composition-verification.json",
+      "source_workspace_path": "firmware/evidence/patch-composition-verification.json",
+      "bytes": 830,
+      "sha256": "163a38a1f537148c7ba9a32de8d06a053bd8408de17b90094c5c21039a5ae95a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/recovered-driver-regressions.log",
+      "source_workspace_path": "firmware/evidence/recovered-driver-regressions.log",
+      "bytes": 190,
+      "sha256": "36ace5d877523154d385d70d9a34dafbe8f7d2d131fa8ceecef35b108836a5c5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/recovered64.patch",
+      "source_workspace_path": "firmware/evidence/recovered64.patch",
+      "bytes": 189630,
+      "sha256": "280d4cc7b6975f5f376d6127f1c026ad9ce0d43738ec315fce1ba0fab5838f56",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/reproduce_sdk_rmt_wait.py",
+      "source_workspace_path": "firmware/evidence/reproduce_sdk_rmt_wait.py",
+      "bytes": 3602,
+      "sha256": "f0d8d42206177287fd1e19a0254d2980b8c6969c3514572743bb6d9de3af2c9c",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/rmt-admission-main-final-tests.log",
+      "source_workspace_path": "firmware/evidence/rmt-admission-main-final-tests.log",
+      "bytes": 93,
+      "sha256": "5ebf74fd1474b46e344c705c03af60cbcf6194958d3728344ba0e900027e8cdd",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/rmt-admission-mutations.json",
+      "source_workspace_path": "firmware/evidence/rmt-admission-mutations.json",
+      "bytes": 1038,
+      "sha256": "231db8369d3338e15a890aeafdf56e7d1dcd43f4dc02c0788e548fa4506c56a1",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/rmt-admission-tests.log",
+      "source_workspace_path": "firmware/evidence/rmt-admission-tests.log",
+      "bytes": 93,
+      "sha256": "5ebf74fd1474b46e344c705c03af60cbcf6194958d3728344ba0e900027e8cdd",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/rmt-build-environment.patch",
+      "source_workspace_path": "firmware/evidence/rmt-build-environment.patch",
+      "bytes": 1703,
+      "sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/rmt-driver-main.patch",
+      "source_workspace_path": "firmware/evidence/rmt-driver-main.patch",
+      "bytes": 13666,
+      "sha256": "cf421906d697bf8570dd61fff6451b72414230ca0e51780c3e4ae57d3755cec9",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/rmt-driver-recovered.patch",
+      "source_workspace_path": "firmware/evidence/rmt-driver-recovered.patch",
+      "bytes": 14287,
+      "sha256": "9e3cffb70905a6eca737b9d1d2310d1f036c6a8f7e01902da6a5f636817611cb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/evidence/sdk-rmt-wait-result.json",
+      "source_workspace_path": "firmware/evidence/sdk-rmt-wait-result.json",
+      "bytes": 442,
+      "sha256": "07f912d9e3d92250a7c8c638b931e178e67dbc757df64c7d64e25312913b2895",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/issue_drafts.json",
+      "source_workspace_path": "firmware/issue_drafts.json",
+      "bytes": 7867,
+      "sha256": "e728bc6ed1c9087db7d5070ff66604c05dd184fc1c0a4b5f961631fb3b5ab1eb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/allocation-oracle.json",
+      "source_workspace_path": "integration-evidence/allocation-oracle.json",
+      "bytes": 214894,
+      "sha256": "f1d85a9922b38c0fc36a0d669d46092ac6eb08939c492387a8ef8a70036732c6",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/allocation-tests.txt",
+      "source_workspace_path": "integration-evidence/allocation-tests.txt",
+      "bytes": 420,
+      "sha256": "dfae09bae8b6a86e7b9d1935ed1d5e7e26e047c9d5bde51ac4cf258d9372bc6e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/allocator-independent-review.log",
+      "source_workspace_path": "allocator-independent-review.log",
+      "bytes": 624,
+      "sha256": "13835f1b470c42f43633b3bcf257f8941f811929abd1f4b1b5e6df2f45adf547",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/host-targeted-final.txt",
+      "source_workspace_path": "integration-evidence/host-targeted-final.txt",
+      "bytes": 500,
+      "sha256": "7935be112a13177c0d301fd33fe8610cba6a365dde554f903dc0d0e7ea98d852",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/identity-local-host.json",
+      "source_workspace_path": "integration-evidence/identity-local-host.json",
+      "bytes": 3368,
+      "sha256": "6f35d25611718d733cea9c5bc07eac04ab3f9af18837c83b15eb7a6a4e26f560",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15421644013/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15421644013/resolved-packages.txt",
+      "bytes": 521,
+      "sha256": "7f0ddfe94e2d99190bb10e07a9f5ef9a948183e5ee0544558ef73d90da123f59",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15421644013/result.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15421644013/result.json",
+      "bytes": 1198,
+      "sha256": "d7f99a21460393bdfa5732ee3a5c3126c826783f90bf5c3e8edc958bec2a1350",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15421644013/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15421644013/verified-artifact.json",
+      "bytes": 1553,
+      "sha256": "8ffaae67f708624bc62bb3390614bb879a2a94403c42db8c7a43e35160f0a96d",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422122849/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422122849/resolved-packages.txt",
+      "bytes": 996,
+      "sha256": "5236d71448e917e98d0e3bb89cc1eec377394708666f89d2fbec2944882f596e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422122849/result.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422122849/result.json",
+      "bytes": 2016,
+      "sha256": "46318a52c68da7814adfacf2c62097a6ae0f5b445bff7422894281cf7cb3d4e2",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422122849/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422122849/verified-artifact.json",
+      "bytes": 2394,
+      "sha256": "d5bc27cfb7207197e2d84ef765c6102a83106e676ef37682a9a7ec470d3cc2f4",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422172791/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422172791/resolved-packages.txt",
+      "bytes": 996,
+      "sha256": "5236d71448e917e98d0e3bb89cc1eec377394708666f89d2fbec2944882f596e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422172791/result.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422172791/result.json",
+      "bytes": 1372,
+      "sha256": "1d81792e6932c3ab67de7ee9c65087e798ad1c3e5a488ea2e9652611c052486a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422172791/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422172791/verified-artifact.json",
+      "bytes": 1721,
+      "sha256": "4c88f541853849830496fdae20b524e8a3b9382bb7328c65f8ab90ec8f21bfd5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422697604/native-tests.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422697604/native-tests.txt",
+      "bytes": 2981,
+      "sha256": "33cea8432141cf42f7a689dd38f5e2e058473585b4d6fb1f173abce9f37d0fbb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422697604/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422697604/resolved-packages.txt",
+      "bytes": 996,
+      "sha256": "5236d71448e917e98d0e3bb89cc1eec377394708666f89d2fbec2944882f596e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422697604/result.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422697604/result.json",
+      "bytes": 2454,
+      "sha256": "873c10a5d3400b72f51e11926b87650cbde0f3c6bdd65a5b074c898fd4d93e53",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422697604/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422697604/verified-artifact.json",
+      "bytes": 2852,
+      "sha256": "0bec72689c906888a250e14ebaeeda99faeac7b34a65f4ce63b4d043ca51698a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422712547/native-tests.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422712547/native-tests.txt",
+      "bytes": 2981,
+      "sha256": "33cea8432141cf42f7a689dd38f5e2e058473585b4d6fb1f173abce9f37d0fbb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422712547/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422712547/resolved-packages.txt",
+      "bytes": 996,
+      "sha256": "5236d71448e917e98d0e3bb89cc1eec377394708666f89d2fbec2944882f596e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422712547/result.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422712547/result.json",
+      "bytes": 1788,
+      "sha256": "049a1c98a87c3e8dab7c2389d0478ed0f807d134c9c8d80673c9e0e925fa40c4",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422712547/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422712547/verified-artifact.json",
+      "bytes": 2157,
+      "sha256": "02782b73e148269d68158f5600a371dea8dfb68c8b27796791ea36df668b3910",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422822371/native-tests.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422822371/native-tests.txt",
+      "bytes": 2981,
+      "sha256": "33cea8432141cf42f7a689dd38f5e2e058473585b4d6fb1f173abce9f37d0fbb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422822371/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422822371/resolved-packages.txt",
+      "bytes": 1006,
+      "sha256": "752362ebaa4507fd209ba0fec4e123dd7fa1d3bba4348f742d187b994e7d851f",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422822371/result.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422822371/result.json",
+      "bytes": 1788,
+      "sha256": "a92fe524d67a6bef1ba13057b0f50a3ecabc81a3a5fdafc5bfd22fbf531d971a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422822371/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422822371/verified-artifact.json",
+      "bytes": 2165,
+      "sha256": "a642ff0796620b53e490aee50291c4156fe625ddaab53bf2862107a097c3a2ba",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422962355/native-tests.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422962355/native-tests.txt",
+      "bytes": 2981,
+      "sha256": "33cea8432141cf42f7a689dd38f5e2e058473585b4d6fb1f173abce9f37d0fbb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422962355/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422962355/resolved-packages.txt",
+      "bytes": 1006,
+      "sha256": "752362ebaa4507fd209ba0fec4e123dd7fa1d3bba4348f742d187b994e7d851f",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422962355/result.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422962355/result.json",
+      "bytes": 2453,
+      "sha256": "c1775f9f995f580a6ed451f692572a1327dea129db040f25ed4a6131a3d6fb7a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/15422962355/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/15422962355/verified-artifact.json",
+      "bytes": 2859,
+      "sha256": "9ef2a7ddbe397afa8974db59da917662c9c7adcfd0aca45aeea01314ee119885",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-expanded/VERIFIED_BUILDS.json",
+      "source_workspace_path": "integration-evidence/rmt-expanded/VERIFIED_BUILDS.json",
+      "bytes": 16527,
+      "sha256": "75cda3e339723f07c04d73984ccf3bbbb3a7d7ce7413baefc3c8a3e6ef3fbbe0",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-main-job.txt",
+      "source_workspace_path": "integration-evidence/rmt-main-job.txt",
+      "bytes": 62005,
+      "sha256": "8d828ab3ccc406a52e6463424db9cbf5a1838d50a906754d95deaa1cbe792f3c",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-main/compiler.txt",
+      "source_workspace_path": "integration-evidence/rmt-main/compiler.txt",
+      "bytes": 22353,
+      "sha256": "43ab5de9219b89ab319a0726defdcf041102155e92303a1e1c0f913e970337ee",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-main/linked-symbols.txt",
+      "source_workspace_path": "integration-evidence/rmt-main/linked-symbols.txt",
+      "bytes": 270874,
+      "sha256": "9d12451a5e05f7ff7db765233494c5014371b441d040cf4ec39892185cbbb4a1",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-main/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-main/resolved-packages.txt",
+      "bytes": 996,
+      "sha256": "5236d71448e917e98d0e3bb89cc1eec377394708666f89d2fbec2944882f596e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-main/result.json",
+      "source_workspace_path": "integration-evidence/rmt-main/result.json",
+      "bytes": 1183,
+      "sha256": "c1c36fef1cd08d2bd40acd800a104302108c40e8fe6ff56a3cc155d9459500f6",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-recovered-job.txt",
+      "source_workspace_path": "integration-evidence/rmt-recovered-job.txt",
+      "bytes": 62294,
+      "sha256": "1c0b5f4f7b7512ca222a44430158c4c94fddb32c7068d756f3d4b7722a9361e5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/01-yuyv-row-stride.patch",
+      "source_workspace_path": "perception-evidence/01-yuyv-row-stride.patch",
+      "bytes": 5369,
+      "sha256": "39fd0a574958504573f6fe297af2b52da38b0806c3f41b4752bd0e59410d2e7e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/02-flow-floor-freshness.patch",
+      "source_workspace_path": "perception-evidence/02-flow-floor-freshness.patch",
+      "bytes": 9299,
+      "sha256": "fe13a9b28bb5c51e7ef6a31cbee0f0f439f78d8061550232872f83e1718f3ac1",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/03-capture-provenance.patch",
+      "source_workspace_path": "perception-evidence/03-capture-provenance.patch",
+      "bytes": 21940,
+      "sha256": "d0759ec6f06b7c11e9cc4ff60bcc41587df7dd68500698d5cf3c021725ad9cf2",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/04-three-camera-capture.patch",
+      "source_workspace_path": "perception-evidence/04-three-camera-capture.patch",
+      "bytes": 23979,
+      "sha256": "24bd910a14915a13b27e4afa510d30e78439fc5cf42a791a1a0443982a7565bb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/05-corrupt-buffer-refusal.patch",
+      "source_workspace_path": "perception-evidence/05-corrupt-buffer-refusal.patch",
+      "bytes": 3937,
+      "sha256": "5d356ec0fc7b90952010cedadd99fc5278cc199b8b718c90bb8167bb53567988",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/PERCEPTION_REVIEW.md",
+      "source_workspace_path": "perception-evidence/PERCEPTION_REVIEW.md",
+      "bytes": 16184,
+      "sha256": "83429926319210bc0b415b964b310553efa856d3932db63c5ec5ab990f1cf305",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/camera-metadata-after.txt",
+      "source_workspace_path": "perception-evidence/camera-metadata-after.txt",
+      "bytes": 191,
+      "sha256": "0884d4ba83fc92921b14a6ecc2f8e4d320b627973711f62b0483d01c5fd7dd51",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/capture-fourcc-after.txt",
+      "source_workspace_path": "perception-evidence/capture-fourcc-after.txt",
+      "bytes": 204,
+      "sha256": "70e1a6c0d68741ed2ae5368a88d902d5ee8e71f2ca247b5baf7f89bc1c5e0b6f",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/capture-integrity.txt",
+      "source_workspace_path": "perception-evidence/capture-integrity.txt",
+      "bytes": 8325,
+      "sha256": "5e9f0ee4fab51592f4c24263d7f6c09614a100e71a93fecdef4f6dfe46bf0145",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/capture-roles-after.txt",
+      "source_workspace_path": "perception-evidence/capture-roles-after.txt",
+      "bytes": 99,
+      "sha256": "2b7db0a4fd20b5b92400c225d8702e99063bef432fc63fda480435992adfe4bb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/comment-515-capture-progress.md",
+      "source_workspace_path": "perception-evidence/comment-515-capture-progress.md",
+      "bytes": 2342,
+      "sha256": "50e66ab017da35d3b7b6be3305c683d82fb32e57b339cc5a0f4c629c146d9cff",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/corrupt-buffer-after.txt",
+      "source_workspace_path": "perception-evidence/corrupt-buffer-after.txt",
+      "bytes": 99,
+      "sha256": "aaf09e1aec2073955a96bcc79f044907d645c79fba10e68fcb669f5c6687560e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/corrupt-buffer-before.txt",
+      "source_workspace_path": "perception-evidence/corrupt-buffer-before.txt",
+      "bytes": 2104,
+      "sha256": "39f122379e765b642f78fa35bb5419bcdcaa718b6977ba4b0c48a5e8e6c462d3",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/flow-after.txt",
+      "source_workspace_path": "perception-evidence/flow-after.txt",
+      "bytes": 180,
+      "sha256": "6512bc17c9b7d6193044198fdd15888d02fcb0bfcb15e97132ff73d0515e980b",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/flow-before.txt",
+      "source_workspace_path": "perception-evidence/flow-before.txt",
+      "bytes": 5636,
+      "sha256": "f63f78527fdaed3b38a7d508aaf588ba68cdb59b50aee9d81ea793ba1afeda0e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/issue-corrupt-camera-buffer.md",
+      "source_workspace_path": "perception-evidence/issue-corrupt-camera-buffer.md",
+      "bytes": 2107,
+      "sha256": "5d66e9f42949cc92307aea23ed0829567586ea32677db911953a54e5b1c4e7a4",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/issue-flow-floor-freshness.md",
+      "source_workspace_path": "perception-evidence/issue-flow-floor-freshness.md",
+      "bytes": 3070,
+      "sha256": "699d1778d3f9e838024621e0ac1c114473551e6a3d70381dddc9384b2ebd5d9c",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/issue-yuyv-stride.md",
+      "source_workspace_path": "perception-evidence/issue-yuyv-stride.md",
+      "bytes": 2373,
+      "sha256": "c9f556e3dab3cbd76e2c22aff3339447215fb76836846d40b516f6eb4172d738",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/provenance-after.txt",
+      "source_workspace_path": "perception-evidence/provenance-after.txt",
+      "bytes": 99,
+      "sha256": "da6d8044c2ed34c6f8b581336d25860a2d53bed92761c947e12fd8076dbad8a5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/provenance-before.txt",
+      "source_workspace_path": "perception-evidence/provenance-before.txt",
+      "bytes": 5934,
+      "sha256": "b1f289e6f4d4cb835df418578ed1e8c43ec94adbac2188426e0feeb93f8b8c87",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/run_camera_source_tests.py",
+      "source_workspace_path": "perception-evidence/run_camera_source_tests.py",
+      "bytes": 2021,
+      "sha256": "b4861a11a883c01de2d403ff488e297a0ce6cd5700c31df8ce1c5a9866a0aec7",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/run_flow_source_tests.py",
+      "source_workspace_path": "perception-evidence/run_flow_source_tests.py",
+      "bytes": 1061,
+      "sha256": "c58257f84e90d4403e25f91bcc3aaa7c62cb8cafb810994aa1f521debcecfa85",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/yuyv-after.txt",
+      "source_workspace_path": "perception-evidence/yuyv-after.txt",
+      "bytes": 99,
+      "sha256": "368a0f6bf97c6404fce903b6f5b895894a5cde03eb8e0224476ae992a19751ca",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "perception/yuyv-before.txt",
+      "source_workspace_path": "perception-evidence/yuyv-before.txt",
+      "bytes": 4347,
+      "sha256": "755d7d37831244750bdc485cc7f91077c32dc12fb8d06f87d34b95782f634a74",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/01-dive-offline.png",
+      "source_workspace_path": "integration-evidence/bondor-desktop/01-dive-offline.png",
+      "bytes": 99328,
+      "sha256": "fb77de1fa446f22608c45d0be7b0c995e10ebd161af6db8244085582005a65e7",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/02-parameters-offline.png",
+      "source_workspace_path": "integration-evidence/bondor-desktop/02-parameters-offline.png",
+      "bytes": 74745,
+      "sha256": "5fef60ebb21aee104deecfe621ff265cd391389bb3653503a24dc1c27236f330",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/03-inspector-offline.png",
+      "source_workspace_path": "integration-evidence/bondor-desktop/03-inspector-offline.png",
+      "bytes": 44043,
+      "sha256": "fac0ca7da58f541fd4e15c48502bab8d105a5a5795e7768b2e2d46211c5458cd",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/artifact-hashes.json",
+      "source_workspace_path": "integration-evidence/bondor-desktop/artifact-hashes.json",
+      "bytes": 3735,
+      "sha256": "01869abf730320d27df2d4b43e30b6e4425545f1e96a643322abbaa28007d670",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/artifact-verification.json",
+      "source_workspace_path": "integration-evidence/bondor-desktop/artifact-verification.json",
+      "bytes": 858,
+      "sha256": "b64e13f70875c0b651a02c590b1e4727437ab9f13a2071754c6b005ccca504f5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/bundle-hashes.json",
+      "source_workspace_path": "integration-evidence/bondor-desktop/bundle-hashes.json",
+      "bytes": 539,
+      "sha256": "26199cb022005fa9054aa03a9bbf021d1707223fbaf6813120ec424c8b7e7836",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/desktop-install.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/desktop-install.txt",
+      "bytes": 4421,
+      "sha256": "29cb624ca6cd99185a5255b57a124e786fd40bae388794503216ea58807302fd",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/electron-desktop.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/electron-desktop.txt",
+      "bytes": 1428,
+      "sha256": "e5289e187e4869646f15cb4e4da4c7ba94817a2ee7f22747b751c9414b531761",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/electron-node-tests.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/electron-node-tests.txt",
+      "bytes": 3510,
+      "sha256": "f854683db37af61218517cceef5e38f9df4e0e4ad0cc94e33cce9225124757b5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/electron-smoke.json",
+      "source_workspace_path": "integration-evidence/bondor-desktop/electron-smoke.json",
+      "bytes": 6382,
+      "sha256": "cf59afb2a8f807f753b1191a4a340539a49c0467c12ec622fad4b3ea8fc5b7b2",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/git-checkout.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/git-checkout.txt",
+      "bytes": 43,
+      "sha256": "e0b0c68936a09bfb7ad4fadc579a27e2e86835500388f858b6f820caa2b137fe",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/git-fetch.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/git-fetch.txt",
+      "bytes": 131,
+      "sha256": "343f589e8ae06c4f418a1e988098d25a86594f0ea2519cf33aa245cdb5bd6493",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/git-init.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/git-init.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/host-commit.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/host-commit.txt",
+      "bytes": 41,
+      "sha256": "d641be52497b11c909e8e0ec76c99ca08e927c3ac11cd71b6cc5edda463e2c3c",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/native-binding.json",
+      "source_workspace_path": "integration-evidence/bondor-desktop/native-binding.json",
+      "bytes": 905,
+      "sha256": "a70ec614d42a2c994d2efb6a135ca31d5f3bbb8f35ef9cba28bc10614fd357a5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/native-binding.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/native-binding.txt",
+      "bytes": 712,
+      "sha256": "dfb3fbba8628b5ae36cda63eaa2ff1154c501c024f65090f44550643b532a94a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/node-tests.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/node-tests.txt",
+      "bytes": 3783,
+      "sha256": "5391758140a501c833bbe76fa9752b0a704d75dd12a89cb7176ffbf52ed7d639",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/node-version.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/node-version.txt",
+      "bytes": 9,
+      "sha256": "17e666b140e321b57eec7d7066da9f774ad2457620dc275d6386b5224ab416ac",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/npm-ci.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/npm-ci.txt",
+      "bytes": 1613,
+      "sha256": "92b748ef403cb42deb36db661fe817786c8cfb6e2aeb648353f088586a629e81",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/npm-version.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/npm-version.txt",
+      "bytes": 7,
+      "sha256": "d49bd31f65cb736f4045946e1c8365657cfed300dc0e4f173af5e93ab4500e1a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/patch-apply.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/patch-apply.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/patch-check.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/patch-check.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/production-build.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/production-build.txt",
+      "bytes": 895,
+      "sha256": "efcfd8eaba1a1a1f3f383711a76577fd7da5350894739949d54dfdf6d0c4edff",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/result.json",
+      "source_workspace_path": "integration-evidence/bondor-desktop/result.json",
+      "bytes": 10434,
+      "sha256": "534e7afc38c4a2f364ca03ed3b924cfd62b48f97245edcef1f1ae7fa7ab0b5e9",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/source-commit.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/source-commit.txt",
+      "bytes": 41,
+      "sha256": "9a409058f04e75fd231d4265153021977679ac81fcdeb941c3fd6b83cf746763",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/source-hashes.json",
+      "source_workspace_path": "integration-evidence/bondor-desktop/source-hashes.json",
+      "bytes": 7145,
+      "sha256": "72967bb73ddf56f5d8f8b3fd2031ca24d5a3239e9a98164cd4a6490491c60505",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/source-tree.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/source-tree.txt",
+      "bytes": 41,
+      "sha256": "c67d32b5438c1934bda2091a78d4be3d4648a55a94f7e47e18f43fe0d086338a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/source-unchanged.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/source-unchanged.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/typecheck.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/typecheck.txt",
+      "bytes": 213,
+      "sha256": "6312e09ae7c231520493f1d7279f7e9e368b2c9de443a28ca68480f84d8d4bf9",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/worker-kernel.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/worker-kernel.txt",
+      "bytes": 128,
+      "sha256": "48b48cbadc1525ca9b4f237dc16e28832a8bf5062ca192a6a70d98f923686655",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/bondor-desktop/xvfb.txt",
+      "source_workspace_path": "integration-evidence/bondor-desktop/xvfb.txt",
+      "bytes": 2348,
+      "sha256": "b987a262609a3720f450ab6815ed90b2069dd47b7b012959ca19c325aebf5d55",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/VERIFIED_BUILDS.json",
+      "source_workspace_path": "integration-evidence/rmt-final/VERIFIED_BUILDS.json",
+      "bytes": 16721,
+      "sha256": "83bed9b0caa8b20663771c3d65ba58f154b5ab15af73c5026ff4db998ebc12bc",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15423960126/result.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15423960126/result.json",
+      "bytes": 2448,
+      "sha256": "82633f0b5f561f273bbe683ccd36d5a7511d198ae7a764195843304018d49d4c",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15423960126/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15423960126/resolved-packages.txt",
+      "bytes": 1006,
+      "sha256": "752362ebaa4507fd209ba0fec4e123dd7fa1d3bba4348f742d187b994e7d851f",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15423960126/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15423960126/verified-artifact.json",
+      "bytes": 2854,
+      "sha256": "2fa9f5262dd57a9bcdbce63f0ff5749e81c68573ea9d700654a3b2d04a32f5dc",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15423960126/native-tests.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15423960126/native-tests.txt",
+      "bytes": 2981,
+      "sha256": "33cea8432141cf42f7a689dd38f5e2e058473585b4d6fb1f173abce9f37d0fbb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15423742189/result.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15423742189/result.json",
+      "bytes": 1885,
+      "sha256": "7dc3960aede7754259b74369256c317732840a3caa9ac800ca46390b280c6821",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15423742189/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15423742189/resolved-packages.txt",
+      "bytes": 996,
+      "sha256": "5236d71448e917e98d0e3bb89cc1eec377394708666f89d2fbec2944882f596e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15423742189/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15423742189/verified-artifact.json",
+      "bytes": 2256,
+      "sha256": "19b1f8aa0760e03a5204f6e5c05333455e1f4ff2ccd73550d09bed4bc5450da8",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15423742189/native-tests.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15423742189/native-tests.txt",
+      "bytes": 3027,
+      "sha256": "55ff30146c5e1fba278d44f1d99f3a342c56d92ad1da80c81ce206a361c178f5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422853347/result.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15422853347/result.json",
+      "bytes": 1197,
+      "sha256": "9b82df126946ff1e50d73aee75539ddebcfe9a7f7c342c840ada3db83d5d7b13",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422853347/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15422853347/resolved-packages.txt",
+      "bytes": 521,
+      "sha256": "7f0ddfe94e2d99190bb10e07a9f5ef9a948183e5ee0544558ef73d90da123f59",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422853347/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15422853347/verified-artifact.json",
+      "bytes": 1552,
+      "sha256": "ac91e7582b9c6ef32ce903d8a902aa7fa2001328c8299a9d4d7665034fe00cde",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422533893/result.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15422533893/result.json",
+      "bytes": 2016,
+      "sha256": "0cc7b04d2b646c0c68b774722a0dbda9eaf94c1f94cd762b91293e8452956483",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422533893/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15422533893/resolved-packages.txt",
+      "bytes": 996,
+      "sha256": "5236d71448e917e98d0e3bb89cc1eec377394708666f89d2fbec2944882f596e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422533893/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15422533893/verified-artifact.json",
+      "bytes": 2394,
+      "sha256": "fef5689e60eac72dac935f81c5774a479a5554c0c4727323ee62163e715ee798",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422348502/result.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15422348502/result.json",
+      "bytes": 2454,
+      "sha256": "c336b163b78eeda7260aab1e85d094df663383750bb63da8838a7a9d4efe6c14",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422348502/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15422348502/resolved-packages.txt",
+      "bytes": 996,
+      "sha256": "5236d71448e917e98d0e3bb89cc1eec377394708666f89d2fbec2944882f596e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422348502/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15422348502/verified-artifact.json",
+      "bytes": 2852,
+      "sha256": "4841ff5a2aba3010a94153e499e6adaa5a19d1cdddb5ed5876931881352e0c14",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422348502/native-tests.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15422348502/native-tests.txt",
+      "bytes": 2981,
+      "sha256": "33cea8432141cf42f7a689dd38f5e2e058473585b4d6fb1f173abce9f37d0fbb",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422203583/result.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15422203583/result.json",
+      "bytes": 1371,
+      "sha256": "124d0c48ecfec65d044c95a5fbcea5fffa2f227a36bc9129d2fb260d6354ba80",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422203583/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15422203583/resolved-packages.txt",
+      "bytes": 996,
+      "sha256": "5236d71448e917e98d0e3bb89cc1eec377394708666f89d2fbec2944882f596e",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15422203583/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15422203583/verified-artifact.json",
+      "bytes": 1720,
+      "sha256": "fe20db8ddfa70d581d519c2f9114018abd8654d99788a0e8cafc5f063cf69f6c",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15421864615/result.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15421864615/result.json",
+      "bytes": 1884,
+      "sha256": "d9767e85310d010055a6d3249e2150feebb61e1c4cac163bcb0ad8fd3c621d6b",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15421864615/resolved-packages.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15421864615/resolved-packages.txt",
+      "bytes": 1006,
+      "sha256": "752362ebaa4507fd209ba0fec4e123dd7fa1d3bba4348f742d187b994e7d851f",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15421864615/verified-artifact.json",
+      "source_workspace_path": "integration-evidence/rmt-final/15421864615/verified-artifact.json",
+      "bytes": 2263,
+      "sha256": "e7e5647fdfe18ecebe90758e4f26dcc9aa67e8a0c4a647ae39a78f229b6c4f4a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/rmt-final/15421864615/native-tests.txt",
+      "source_workspace_path": "integration-evidence/rmt-final/15421864615/native-tests.txt",
+      "bytes": 3027,
+      "sha256": "55ff30146c5e1fba278d44f1d99f3a342c56d92ad1da80c81ce206a361c178f5",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/host-initial-failures/capture-consumer-before.txt",
+      "source_workspace_path": "integration-evidence/capture-consumer-before.txt",
+      "bytes": 4399,
+      "sha256": "233c68891eb5e2708743627f3bb463c73fa80ea05adbdf59f75d602c41fac7bf",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/host-initial-failures/capture-consumer-after.txt",
+      "source_workspace_path": "integration-evidence/capture-consumer-after.txt",
+      "bytes": 430,
+      "sha256": "2dbb3b73b8c745ccd62e689b877364edae3e3e4865cdadd5e1eb4c0e99244794",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/host-initial-failures/capture-right-consumer-before.txt",
+      "source_workspace_path": "integration-evidence/capture-right-consumer-before.txt",
+      "bytes": 1361,
+      "sha256": "808af8c1bb0600989b162c2d51c9b3863bea857a95cc04baa91bfcb97f41e625",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/host-initial-failures/capture-right-consumer-after.txt",
+      "source_workspace_path": "integration-evidence/capture-right-consumer-after.txt",
+      "bytes": 113,
+      "sha256": "9d980cfe70505e745dabad6ecb660f4030fcfc156e1981b394a1d0e29a2027c6",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/supplemental/esc-provenance-native-tests.log",
+      "source_workspace_path": "firmware/evidence/esc-provenance-native-tests.log",
+      "bytes": 5051,
+      "sha256": "0a09e15502ef12f15e95ea0a795f56fdeb6e358f912ff841a56e07d90be56194",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/supplemental/esc-provenance-native-result.json",
+      "source_workspace_path": "firmware/evidence/esc-provenance-native-result.json",
+      "bytes": 1214,
+      "sha256": "044b6095cda06815c31d69653a59dff1cac8b0c81f0a666267f96492534841c2",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/supplemental/ESC_PROVENANCE_PR.md",
+      "source_workspace_path": "firmware/ESC_PROVENANCE_PR.md",
+      "bytes": 931,
+      "sha256": "1c28a7f57d5d83a4b94b32b7fde533dd6b8cfbcf6a2dda5939677fff662c0ac4",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "firmware/supplemental/esc-provenance-native-publication-verification.json",
+      "source_workspace_path": "firmware/evidence/esc-provenance-native-publication-verification.json",
+      "bytes": 2472,
+      "sha256": "93ec5669144feaf3718cdf6692ab71167132b720e9ff9f9d39d0c2114f8e3bcf",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/ros-follow-up/capture-layout-discovery-before.txt",
+      "source_workspace_path": "integration-evidence/capture-layout-discovery-before.txt",
+      "bytes": 6037,
+      "sha256": "e541ab6b2331a97003be7df5902d542921d06ce3b57381371299664bcd87a32a",
+      "copy": "byte-for-byte"
+    },
+    {
+      "path": "integration/ros-follow-up/capture-layout-discovery-after.txt",
+      "source_workspace_path": "integration-evidence/capture-layout-discovery-after.txt",
+      "bytes": 627,
+      "sha256": "bd5b585d9a59fd35fe72d2700465652ce11ce064aeb3e137f36992fb47fbd94d",
+      "copy": "byte-for-byte"
+    }
+  ],
+  "exclusions": [
+    "integration-evidence/host-publication.json and host-parts.json: redundant API publication payloads",
+    "integration-evidence/rmt-main-evidence.zip: archive duplicates retained text evidence",
+    "bondor-evidence/GITHUB_FILES.json: redundant API publication payload",
+    "bondor-evidence/bondor-code-and-tests.patch: subset of the retained complete bondor-integration.patch",
+    "compiler images, executables, dependency trees and caches: no binary or generated build payload is packaged",
+    "integration-evidence/rmt-expanded: ZIP archives, compiler images and duplicate compiler/symbol text omitted; verified result/package/native-test records retained with artifact links",
+    "integration-evidence/bondor-desktop/artifact.zip: duplicate archive omitted; all extracted desktop text records and three actual UI PNGs retained",
+    "integration-evidence/rmt-final: ZIP archives, compiler images and duplicate compiler/symbol text omitted; all seven result/package/verification records and four native-test logs retained with original artifact links",
+    "integration-evidence/host-ros-failed-142172123234.txt and host-ros-failed-142172123649.txt: full bulky job logs omitted; exact failure/identity/terminal excerpts, original sizes and hashes, line ranges and job links retained",
+    "integration-evidence/ros-job-142177922428.txt, ros-job-142177923105.txt, ros-job-142182943871.txt and ros-job-142182944261.txt: bulky full ROS logs omitted; exact identity/result/failure excerpts, original hashes and byte sizes, line ranges and job links retained"
+  ],
+  "generated_files": [
+    {
+      "path": "FINAL_RESULTS.md",
+      "bytes": 13049,
+      "sha256": "1e2dcbefdd0d780817171d19f0a237cec3747f52c0d4be17b08787a26f748d77"
+    },
+    {
+      "path": "PACKAGE_CHECK.json",
+      "bytes": 357,
+      "sha256": "9685ebe6f0a2b648b267ca4c03344b6265b15f4bcc2c4a7f604de317d716c8ed"
+    },
+    {
+      "path": "PACKAGE_VALIDATION.json",
+      "bytes": 8427,
+      "sha256": "746e4faf556ba49c0ad0bf56c4313c2f01f8615a936e5c67c8b62ee6b17cdfa1"
+    },
+    {
+      "path": "PUBLICATION_AND_ACCESS.md",
+      "bytes": 5935,
+      "sha256": "4405d094bfa6653fac33926fa3ff2c6de842507650b0d567850db6b1734a3cdf"
+    },
+    {
+      "path": "README.md",
+      "bytes": 13302,
+      "sha256": "b6f55292e77194c8a54642665c9ce461b9991e4815220be05025a80f35721716"
+    },
+    {
+      "path": "integration/bondor-desktop/README.md",
+      "bytes": 2395,
+      "sha256": "022e2c22439f74fd9af2f8555865796b4db0fca59fc02f3f41a08ec6dce5f951"
+    },
+    {
+      "path": "integration/bondor-desktop/RUN_CONTEXT.json",
+      "bytes": 1050,
+      "sha256": "aa220408153de307eb03169fb52df789db27087033b1a91174878a0ac5740d5a"
+    },
+    {
+      "path": "integration/host-initial-failures/README.md",
+      "bytes": 3259,
+      "sha256": "37a3c0d9af9fd0c02911f34dcaf9a1a32fd72b44c146dbac07838f7d35546f00"
+    },
+    {
+      "path": "integration/host-initial-failures/RUN_CONTEXT.json",
+      "bytes": 3944,
+      "sha256": "4ebd1a4d2582adfbcd1d0113645e6193b6f77918a30d9b8e4deda8b132c758d4"
+    },
+    {
+      "path": "integration/host-initial-failures/humble-job-142172123649-excerpt.txt",
+      "bytes": 5530,
+      "sha256": "a32753c12157a3004b5619e958ee5a659576dcd7f6aedfaa64c85487b354ea77"
+    },
+    {
+      "path": "integration/host-initial-failures/jazzy-job-142172123234-excerpt.txt",
+      "bytes": 5529,
+      "sha256": "742c346d1dfe8a3b58fed575f6bce0cf120e1e97651f5896b14948645ede6d22"
+    },
+    {
+      "path": "integration/host-publication-summary.json",
+      "bytes": 532,
+      "sha256": "ac0b55fba886c396fa292f4a9e882182f3f1985a4b3e3c594ff8f2960144e99d"
+    },
+    {
+      "path": "integration/publication/STATUS.json",
+      "bytes": 8649,
+      "sha256": "b44afbb560d9fa7f2cb69d69e50c08c47e0f8f3cb4398c41950d24c3dc076cc7"
+    },
+    {
+      "path": "integration/publication/bondor-6-comment.json",
+      "bytes": 2432,
+      "sha256": "5db52aa415418b820f16434605a8519f2cba0c83bb4ee8c02deb0738bec0528f"
+    },
+    {
+      "path": "integration/rmt-expanded/README.md",
+      "bytes": 4712,
+      "sha256": "7e9e97f77ce367c616ca753a4f9305b2bba22783746831df7c0f93e24d08e2ff"
+    },
+    {
+      "path": "integration/rmt-expanded/RUN_CONTEXT.json",
+      "bytes": 2880,
+      "sha256": "e763e1796bbedee356b1da52e2eb58f4e19ff6203bf9e22a6dbace2bb28fa9a4"
+    },
+    {
+      "path": "integration/rmt-final/README.md",
+      "bytes": 4428,
+      "sha256": "761ebfa0befb442c10dacd84ae9f65d46e2a7e3efd5171ec22e63091dee9bff3"
+    },
+    {
+      "path": "integration/rmt-final/RUN_CONTEXT.json",
+      "bytes": 3264,
+      "sha256": "6cfbf7ee36f6fc9c41db206bceb5b679bcba6ea0a67be521620b1f876c193e64"
+    },
+    {
+      "path": "integration/ros-follow-up/README.md",
+      "bytes": 4280,
+      "sha256": "933ab44470a2cc5c57567ca9c87416941cfb749b5826cf81f324db40ab2dc180"
+    },
+    {
+      "path": "integration/ros-follow-up/RUN_CONTEXT.json",
+      "bytes": 7204,
+      "sha256": "92efe2f642f6476bbe12249e92f528af420122ccca38b8aed548243052011979"
+    },
+    {
+      "path": "integration/ros-follow-up/pr535-humble-job-142177922428-excerpt.txt",
+      "bytes": 726,
+      "sha256": "4e8f66e3a5cd14238e2c265db465c29575a82e70fdfb553fb6badf7a60da7256"
+    },
+    {
+      "path": "integration/ros-follow-up/pr535-jazzy-job-142177923105-excerpt.txt",
+      "bytes": 725,
+      "sha256": "f661d4eadfc1bc180f7d53f6d6cf852c82378eefc4f3dfadb9b7dd522b44cd3c"
+    },
+    {
+      "path": "integration/ros-follow-up/pr536-humble-job-142182944261-excerpt.txt",
+      "bytes": 9059,
+      "sha256": "848afd073ef0683c7093a3285ec6c19b674be08c935171044c74d5f785227e07"
+    },
+    {
+      "path": "integration/ros-follow-up/pr536-jazzy-job-142182943871-excerpt.txt",
+      "bytes": 9058,
+      "sha256": "8a477462deb19dc87a4d90c4b65ee978a86c1526d1dc58a891adc09e1ca900a0"
+    },
+    {
+      "path": "package-append-guards.txt",
+      "bytes": 180,
+      "sha256": "0cfecbb8f34560dbb6c31a1d33db79d4c66d180ce42c0f6ef426106d76e9f53e"
+    },
+    {
+      "path": "package-final-guards.txt",
+      "bytes": 180,
+      "sha256": "e42eb1663eb956fea271b33bbacb33ca81b8d56285d745cb1c271ca24ab8b76a"
+    },
+    {
+      "path": "package-guards.txt",
+      "bytes": 180,
+      "sha256": "bd1abd1a0780929a9383877aae336ab69c2ce22f6a654f577b781bd77883b5e9"
+    },
+    {
+      "path": "package-publication-guards.txt",
+      "bytes": 180,
+      "sha256": "4742bc052c1a3b582c61d25eff51fcd125405e900b5e5db3aff93fb2c71047ba"
+    },
+    {
+      "path": "perception/REPRODUCE.md",
+      "bytes": 2506,
+      "sha256": "c1b3e5044e311102ac25e185af655fde906a396955831e6f73957517b04bf950"
+    }
+  ],
+  "source_manifest_verified": {
+    "path": "firmware/DELIVERABLE_MANIFEST.json",
+    "listed_records": 31,
+    "verified_records": 31
+  }
+}

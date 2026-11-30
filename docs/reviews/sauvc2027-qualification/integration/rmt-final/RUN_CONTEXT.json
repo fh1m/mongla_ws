@@ -1,0 +1,77 @@
+{
+  "scope": "Final seven-entry target compiler matrix including the main cold-zero patch; no firmware flashing or hardware execution",
+  "workflow_run_url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118876",
+  "pull_request_url": "https://github.com/fh1m/mongla_ws/pull/535",
+  "pull_request_head": "5cc6209ce0628679da18778196818ccd2deb78ea",
+  "tested_merge_commit": "234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+  "tested_merge_ref": "refs/pull/535/merge",
+  "status": "all seven build entries passed",
+  "source_of_commit_mapping": "Parent audit verified the GitHub PR head and test-merge ref; result.json records the checked-out merge commit",
+  "image_verification_scope": "Parent audit downloaded each original artifact and compared ELF, BIN and MAP image bytes with recorded hashes; compact verification records are retained here",
+  "hardware_qualified": false,
+  "artifacts": [
+    {
+      "id": 15423960126,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118876/artifacts/15423960126",
+      "variant": "candidate-recovered",
+      "backend": "esp32doit-devkit-v1",
+      "source_tree": "731ca3cf4667d4cd74e32df34abaacbd17205aef",
+      "image_bytes_verified": true,
+      "native_tests_passed": true
+    },
+    {
+      "id": 15423742189,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118876/artifacts/15423742189",
+      "variant": "candidate-main",
+      "backend": "esp32-rmt",
+      "source_tree": "58186a2241d6e2a52ce6448150909f9ecaae7b0e",
+      "image_bytes_verified": true,
+      "native_tests_passed": true
+    },
+    {
+      "id": 15422853347,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118876/artifacts/15422853347",
+      "variant": "bridge",
+      "backend": "groundstation-esp32",
+      "source_tree": "6da61651997827ddbcd786c8d7902fd77b29ca4f",
+      "image_bytes_verified": true,
+      "native_tests_passed": null
+    },
+    {
+      "id": 15422533893,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118876/artifacts/15422533893",
+      "variant": "recovered",
+      "backend": "esp32-rmt",
+      "source_tree": "be28b32eec105c75a2f54e63e4ededd31e5065cf",
+      "image_bytes_verified": true,
+      "native_tests_passed": null
+    },
+    {
+      "id": 15422348502,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118876/artifacts/15422348502",
+      "variant": "candidate-recovered",
+      "backend": "esp32-rmt",
+      "source_tree": "731ca3cf4667d4cd74e32df34abaacbd17205aef",
+      "image_bytes_verified": true,
+      "native_tests_passed": true
+    },
+    {
+      "id": 15422203583,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118876/artifacts/15422203583",
+      "variant": "main",
+      "backend": "esp32-rmt",
+      "source_tree": "2b9e0b4309686d6c6d6501cc1cd6b439c0e98ef2",
+      "image_bytes_verified": true,
+      "native_tests_passed": null
+    },
+    {
+      "id": 15421864615,
+      "url": "https://github.com/fh1m/mongla_ws/actions/runs/46512118876/artifacts/15421864615",
+      "variant": "candidate-main",
+      "backend": "esp32doit-devkit-v1",
+      "source_tree": "58186a2241d6e2a52ce6448150909f9ecaae7b0e",
+      "image_bytes_verified": true,
+      "native_tests_passed": true
+    }
+  ]
+}

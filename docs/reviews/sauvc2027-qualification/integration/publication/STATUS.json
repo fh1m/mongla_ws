@@ -1,0 +1,193 @@
+{
+  "schema": "mongla.qualification-publication.v1",
+  "observed_utc": "2026-11-30 21:20:57 UTC",
+  "source": "Read-only GitHub connector metadata and comment readback; parent signed-in browser observations separately attributed",
+  "hardware_qualified": false,
+  "access": {
+    "canonical_organization": "Compasless",
+    "account": "fh1m",
+    "organization_role": {
+      "value": "Owner",
+      "verification": "Parent audit observed the signed-in organization People page",
+      "url": "https://github.com/orgs/Compasless/people"
+    },
+    "signed_in_browser": {
+      "issues_and_comments": "Created and read back in canonical repositories",
+      "branch_file_commits_and_draft_pr": "Created and read back as Compasless/srot-esc-firmware PR #2",
+      "merges_or_main_branch_writes": "Not performed"
+    },
+    "github_connector": {
+      "reads": "PR metadata, issue bodies and comment readback succeeded",
+      "canonical_branch_writes": "Earlier create_branch attempts returned 403 Resource not accessible by integration; no new write probe performed",
+      "collaborator_permission_read": {
+        "error": "GitHub API error 403: {\"message\":\"Resource not accessible by integration\",\"documentation_url\":\"https://docs.github.com/rest/collaborators/collaborators#get-repository-permissions-for-a-user\",\"status\":\"403\"}",
+        "error_code": "FORBIDDEN",
+        "error_data": {
+          "message": "Resource not accessible by integration",
+          "documentation_url": "https://docs.github.com/rest/collaborators/collaborators#get-repository-permissions-for-a-user",
+          "status": "403"
+        }
+      },
+      "interpretation": "The connector authorization failure does not negate the user's organization ownership or the demonstrated signed-in publication route"
+    }
+  },
+  "pull_requests": [
+    {
+      "url": "https://github.com/Compasless/srot-esc-firmware/pull/2",
+      "number": 2,
+      "title": "Correct assembler provenance for externally supplied executables",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "mergeable": true,
+      "base": "main",
+      "base_sha": "35ba14dc82552187a7e480828ea9adf29e3837b0",
+      "head": "audit/assembler-provenance-20261201",
+      "head_sha": "62f9bc0bce89b001d69ad8a58e2ff92a89b39e1a",
+      "merge_commit_sha": "5867e275dff2b08b3278ba9e80ce7245db8e09e6",
+      "created_at": "2026-11-30T21:19:08Z",
+      "updated_at": "2026-11-30T21:19:08Z",
+      "changed_files": 2
+    },
+    {
+      "url": "https://github.com/Compasless/srot-control-board/pull/75",
+      "number": 75,
+      "title": "Safety: output-path watchdog, IMU-loss demands, link-age race, armed-command refusals, arm-into-manoeuvre",
+      "state": "open",
+      "draft": false,
+      "merged": false,
+      "mergeable": false,
+      "base": "main",
+      "base_sha": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+      "head": "review-2026-09-24/safety",
+      "head_sha": "69701666b1ee44bd8a4d5161ab768350afa4813d",
+      "merge_commit_sha": null,
+      "created_at": "2026-11-10T13:06:42Z",
+      "updated_at": "2026-11-30T20:57:01Z",
+      "changed_files": 11
+    },
+    {
+      "url": "https://github.com/fh1m/mongla_ws/pull/534",
+      "number": 534,
+      "title": "SAUVC 2027 deep audit: builds, ROS graph, output faults, timing and control research",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "mergeable": true,
+      "base": "main",
+      "base_sha": "b112893ee5ae35587038a8e892e27bb26b6c735c",
+      "head": "review/sauvc2027-deep-evidence-20261201",
+      "head_sha": "5a4d5533c5e6e3d03e8183e14c8019f3c4820888",
+      "merge_commit_sha": "74b8034d53d307e3a0f54afb00f3ff3be18a4c94",
+      "created_at": "2026-11-30T19:34:12Z",
+      "updated_at": "2026-11-30T19:52:53Z",
+      "changed_files": 184
+    },
+    {
+      "url": "https://github.com/fh1m/mongla_ws/pull/535",
+      "number": 535,
+      "title": "Build both firmware backends and exercise the integrated Bondor application",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "mergeable": true,
+      "base": "bench/receipt-age-evidence-20261201",
+      "base_sha": "c01a27c9e1266a9216501e36adf1de88f72cd24a",
+      "head": "audit/rmt-build-20261201",
+      "head_sha": "5cc6209ce0628679da18778196818ccd2deb78ea",
+      "merge_commit_sha": "234c6d0cdfeebcbe1d6ee468972e235d2bd18073",
+      "created_at": "2026-11-30T20:39:46Z",
+      "updated_at": "2026-11-30T21:00:33Z",
+      "changed_files": 16
+    },
+    {
+      "url": "https://github.com/fh1m/mongla_ws/pull/536",
+      "number": 536,
+      "title": "Prepare final-geometry allocation and three-camera capture evidence",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "mergeable": true,
+      "base": "bench/receipt-age-evidence-20261201",
+      "base_sha": "c01a27c9e1266a9216501e36adf1de88f72cd24a",
+      "head": "audit/qualification-contracts-20261201",
+      "head_sha": "0748fc892562401793a89ea9bfab78ff73fef33f",
+      "merge_commit_sha": "0a509333cefecd39e9d90f35ef364f7c81305e92",
+      "created_at": "2026-11-30T20:51:02Z",
+      "updated_at": null,
+      "changed_files": 38,
+      "previous_observed_head": "ed77f5226ddf752a1e93f0be68809d49afc010d2",
+      "updated_at_note": "Head and merge refreshed by independent read-only get_pr_info; earlier update timestamp omitted instead of reusing it"
+    }
+  ],
+  "canonical_issue_transfers": [
+    {
+      "url": "https://github.com/Compasless/srot-control-board/issues/85",
+      "number": 85,
+      "title": "[P2][RMT] Nonblocking DShot submission can wait forever for previous TX and discards SDK errors",
+      "state": "open",
+      "updated_at": "2026-11-30T20:56:29Z",
+      "verification": "Independent read-only connector fetch"
+    },
+    {
+      "url": "https://github.com/Compasless/srot-control-board/issues/86",
+      "number": 86,
+      "title": "Calibration mutex miss reverses calibrated motor direction while armed",
+      "state": "open",
+      "updated_at": "2026-11-30T21:07:29Z",
+      "verification": "Independent read-only connector fetch"
+    },
+    {
+      "url": "https://github.com/Compasless/srot-esc-firmware/issues/1",
+      "number": 1,
+      "title": "Build manifest falsely attributes externally supplied assembler to the Windows archive",
+      "state": "open",
+      "updated_at": "2026-11-30T21:19:10Z",
+      "verification": "Independent read-only connector fetch"
+    }
+  ],
+  "bondor_actual_ci_comment": {
+    "url": "https://github.com/Compasless/srot-ground-station/issues/6#issuecomment-7292006143",
+    "id": 7292006143,
+    "author": "fh1m",
+    "verification": "Independent read-only comment fetch"
+  },
+  "other_bondor_updates": [
+    {
+      "url": "https://github.com/Compasless/srot-ground-station/issues/1",
+      "verification": "Parent audit posted and verified through the signed-in browser"
+    },
+    {
+      "url": "https://github.com/Compasless/srot-ground-station/issues/5",
+      "verification": "Parent audit posted and verified through the signed-in browser"
+    },
+    {
+      "url": "https://github.com/Compasless/srot-ground-station/issues/8",
+      "verification": "Parent audit posted and verified through the signed-in browser"
+    },
+    {
+      "url": "https://github.com/Compasless/srot-ground-station/issues/9",
+      "verification": "Parent audit posted and verified through the signed-in browser"
+    },
+    {
+      "url": "https://github.com/Compasless/srot-ground-station/issues/10",
+      "verification": "Parent audit posted and verified through the signed-in browser"
+    },
+    {
+      "url": "https://github.com/Compasless/srot-ground-station/issues/13",
+      "verification": "Parent audit posted and verified through the signed-in browser"
+    },
+    {
+      "url": "https://github.com/Compasless/srot-ground-station/issues/15",
+      "verification": "Parent audit posted and verified through the signed-in browser"
+    }
+  ],
+  "new_bondor_issue": {
+    "url": "https://github.com/Compasless/srot-ground-station/issues/16",
+    "verification": "Parent audit posted and verified through the signed-in browser"
+  },
+  "publication_boundary": "Open review proposals and issue handoffs; no inference that transfer patches were merged, installed or physically qualified",
+  "historical_records": "Earlier raw reports retain the original integration-denied publication context; this snapshot describes the later working signed-in route",
+  "native_host_rechecked_utc": "2026-11-30T21:23:26.024722+00:00",
+  "esc_published_file_verification": "../../firmware/supplemental/esc-provenance-native-publication-verification.json"
+}

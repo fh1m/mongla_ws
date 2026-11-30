@@ -1,0 +1,7 @@
+[3167:1130/210155.379374:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3167:1130/210155.379450:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3167:1130/210155.379459:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3167:1130/210155.379465:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3167:1130/210155.379469:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3167:1130/210155.589978:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+{"status":"passed","screenshots":[{"file":"01-dive-offline.png","width":1280,"height":820,"sampled_colors":32},{"file":"02-parameters-offline.png","width":1280,"height":820,"sampled_colors":32},{"file":"03-inspector-offline.png","width":1280,"height":820,"sampled_colors":32}],"ipc_calls":{"bondor:getStatus":5,"bondor:getSettings":1}}

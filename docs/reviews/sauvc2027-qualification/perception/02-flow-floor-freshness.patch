@@ -1,0 +1,199 @@
+diff --git a/.claude/context/packages/mongla_vision/README.md b/.claude/context/packages/mongla_vision/README.md
+index d9c8f6fe..2cb79ecb 100644
+--- a/.claude/context/packages/mongla_vision/README.md
++++ b/.claude/context/packages/mongla_vision/README.md
+@@ -74,6 +74,12 @@ worst error **1.09 cm**, with the implied height coming back 0.72 / 0.69 / 0.70
+ 0.72 m measurement. When the image cannot support a measurement it reports **nothing** — never
+ a confident zero.
+ 
++Surveyed floor scaling requires a usable pool position whose original capture
++is still within the localizer's freshness bound. An old or unusable estimate
++does not become fresh when it reaches flow. Missing, excessively future or reordered
++capture stamps cannot select a falsely precise point on a sloping floor;
++flow keeps the existing survey-range fallback and its uncertainty.
++
+ ---
+ 
+ ## Nodes
+diff --git a/src/mongla_vision/mongla_vision/flow/flow_frame.py b/src/mongla_vision/mongla_vision/flow/flow_frame.py
+index 9b19a7e3..4b7a096c 100644
+--- a/src/mongla_vision/mongla_vision/flow/flow_frame.py
++++ b/src/mongla_vision/mongla_vision/flow/flow_frame.py
+@@ -363,7 +363,7 @@ class FlowFrameMixin:
+         """
+         pts = getattr(self, '_floor_pts', [])
+         odom = getattr(self, '_odom_xy', None)
+-        if pts and odom is not None and now - odom[3] <= ODOM_MAX_AGE_S:
++        if pts and odom is not None and 0.0 <= now - odom[3] <= ODOM_MAX_AGE_S:
+             got = floor_depth_at(pts, odom[0], odom[1])
+             if got is not None:
+                 d, fit, grad = got
+diff --git a/src/mongla_vision/mongla_vision/flow/flow_node.py b/src/mongla_vision/mongla_vision/flow/flow_node.py
+index 4e941110..413d6578 100644
+--- a/src/mongla_vision/mongla_vision/flow/flow_node.py
++++ b/src/mongla_vision/mongla_vision/flow/flow_node.py
+@@ -368,7 +368,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
+         if getattr(self, '_floor_pts', None):
+             odom = getattr(self, '_odom_xy', None)
+             from mongla_localization.localization_publish import ODOM_MAX_AGE_S
+-            fresh = odom is not None and time.monotonic() - odom[3] <= ODOM_MAX_AGE_S
++            fresh = (odom is not None
++                     and 0.0 <= time.monotonic() - odom[3] <= ODOM_MAX_AGE_S)
+             return 'survey' if fresh else 'survey, no position'
+         if math.isfinite(self._pool_depth) and self._pool_depth > 0.0:
+             return 'pool_depth'
+diff --git a/src/mongla_vision/mongla_vision/flow/flow_setup.py b/src/mongla_vision/mongla_vision/flow/flow_setup.py
+index 9536b145..a898afe2 100644
+--- a/src/mongla_vision/mongla_vision/flow/flow_setup.py
++++ b/src/mongla_vision/mongla_vision/flow/flow_setup.py
+@@ -11,6 +11,7 @@ from sensor_msgs.msg import Image
+ from std_msgs.msg import String
+ from geometry_msgs.msg import Vector3Stamped
+ from mongla_interfaces.msg import MonglaState
++from mongla_localization.localization_publish import ODOM_MAX_AGE_S
+ from mongla_vision.flow.flow_math import Intrinsics
+ from mongla_vision.optics import RefractiveRectifier
+ from mongla_vision.stamps import capture_monotonic
+@@ -399,7 +400,7 @@ class FlowSetupMixin:
+         `_floor_depth_now` scales on the middle of the surveyed depths with
+         their spread.
+         """
+-        if not (msg.frame == 'pool' and msg.anchored and msg.fixes > 0
++        if not (msg.usable and msg.frame == 'pool' and msg.anchored and msg.fixes > 0
+                 and math.isfinite(msg.x_m) and math.isfinite(msg.y_m)):
+             self._odom_xy = None
+             return
+@@ -408,8 +409,22 @@ class FlowSetupMixin:
+         if not (math.isfinite(msg.sigma_xy_m) and msg.sigma_xy_m >= 0.0):
+             self._odom_xy = None
+             return
++        wall_now = time.time()
++        captured, why = capture_monotonic(
++            getattr(msg, 'header', None), max_age_s=ODOM_MAX_AGE_S)
++        if why:
++            self._odom_xy = None
++            return
++        stamp = msg.header.stamp
++        source_wall = float(stamp.sec) + float(stamp.nanosec) * 1e-9
++        # Match the manager's localization admission: a bounded source-clock
++        # lead consumes freshness budget; it cannot mint a fresh pose at receipt.
++        captured -= max(0.0, source_wall - wall_now)
++        if source_wall <= getattr(self, '_odom_wall', -math.inf):
++            return
++        self._odom_wall = source_wall
+         self._odom_xy = (float(msg.x_m), float(msg.y_m), float(msg.sigma_xy_m),
+-                         time.monotonic())
++                         captured)
+ 
+     def _on_state(self, msg: MonglaState) -> None:
+         """Depth, stamped when it was MEASURED rather than when it arrived.
+diff --git a/src/mongla_vision/test/test_floor_depth_follows_the_slope.py b/src/mongla_vision/test/test_floor_depth_follows_the_slope.py
+index b1ebd1d2..0c910a49 100644
+--- a/src/mongla_vision/test/test_floor_depth_follows_the_slope.py
++++ b/src/mongla_vision/test/test_floor_depth_follows_the_slope.py
+@@ -87,9 +87,14 @@ def _node_stub():
+ 
+ 
+ def _state(frame, anchored, fixes, x=17.5, y=0.0):
++    import time
+     from types import SimpleNamespace
++    captured = time.time()
++    sec = int(captured)
+     return SimpleNamespace(frame=frame, anchored=anchored, fixes=fixes,
+-                           x_m=x, y_m=y, sigma_xy_m=0.5)
++                           x_m=x, y_m=y, sigma_xy_m=0.5, usable=True,
++                           header=SimpleNamespace(stamp=SimpleNamespace(
++                               sec=sec, nanosec=int((captured - sec) * 1e9))))
+ 
+ 
+ def test_the_survey_waits_for_a_real_pool_position():
+diff --git a/src/mongla_vision/test/test_flow_floor_position_capture.py b/src/mongla_vision/test/test_flow_floor_position_capture.py
+new file mode 100644
+index 00000000..979a1e98
+--- /dev/null
++++ b/src/mongla_vision/test/test_flow_floor_position_capture.py
+@@ -0,0 +1,71 @@
++"""The surveyed floor uses a usable pose at capture time, not arrival time."""
++import math
++import time
++from types import SimpleNamespace as NS
++
++import pytest
++
++from mongla_vision.flow.flow_setup import FlowSetupMixin
++from mongla_vision.flow.flow_frame import FlowFrameMixin
++
++
++class Floor(FlowSetupMixin, FlowFrameMixin):
++    def __init__(self):
++        self._floor_pts = [(0., 0., 1.28), (17.5, 0., 2.)]
++        self._pool_depth = math.nan
++        self._odom_xy = None
++
++
++def state(age, *, usable=True, x=17.5):
++    stamp = time.time() - age
++    sec = int(stamp)
++    return NS(header=NS(stamp=NS(sec=sec, nanosec=int((stamp - sec) * 1e9))),
++              frame='pool', anchored=True, fixes=1, usable=usable,
++              x_m=x, y_m=0., sigma_xy_m=.05)
++
++
++@pytest.mark.parametrize('age,usable', [(2., True), (-.6, True), (.01, False)])
++def test_old_future_or_unusable_position_cannot_select_the_floor(age, usable):
++    floor = Floor()
++    floor._on_loc_state(state(age, usable=usable))
++    assert floor._odom_xy is None
++    assert floor._floor_depth_now(time.monotonic()) == pytest.approx(1.64)
++    assert floor._floor_source == 'survey, no position'
++
++
++def test_no_capture_stamp_cannot_refresh_the_survey_position():
++    floor = Floor()
++    floor._on_loc_state(state(.01))
++    assert floor._odom_xy is not None
++    message = state(.01)
++    message.header.stamp = NS(sec=0, nanosec=0)
++    floor._on_loc_state(message)
++    assert floor._odom_xy is None
++
++
++def test_capture_expires_before_a_recent_delivery():
++    floor = Floor()
++    floor._on_loc_state(state(.2))
++    assert floor._floor_depth_now(time.monotonic()) == pytest.approx(2.)
++    assert floor._floor_depth_now(time.monotonic() + .35) == pytest.approx(1.64)
++
++
++def test_older_usable_position_does_not_replace_a_newer_one():
++    floor = Floor()
++    floor._on_loc_state(state(.05, x=0.))
++    floor._on_loc_state(state(.2, x=17.5))
++    assert floor._floor_depth_now(time.monotonic()) == pytest.approx(1.28)
++
++
++def test_permitted_clock_lead_consumes_the_same_freshness_budget():
++    floor = Floor()
++    floor._on_loc_state(state(-.4))
++    assert floor._floor_depth_now(time.monotonic()) == pytest.approx(2.)
++    assert floor._floor_depth_now(time.monotonic() + .15) == pytest.approx(1.64)
++
++
++def test_a_fresh_usable_position_still_selects_the_survey():
++    floor = Floor()
++    floor._on_loc_state(state(.01))
++    assert floor._floor_depth_now(time.monotonic()) == pytest.approx(2.)
++    assert floor._floor_source == 'survey'
+diff --git a/src/mongla_vision/test/test_flow_setup_holds_no_stale_input.py b/src/mongla_vision/test/test_flow_setup_holds_no_stale_input.py
+index 4acd4985..53098d63 100644
+--- a/src/mongla_vision/test/test_flow_setup_holds_no_stale_input.py
++++ b/src/mongla_vision/test/test_flow_setup_holds_no_stale_input.py
+@@ -24,7 +24,7 @@ def test_a_nan_heading_clears_the_held_one(monkeypatch):
+ 
+ def test_a_position_with_no_spread_is_not_given_one():
+     me = SimpleNamespace(_odom_xy=(0, 0, 0, 0))
+-    msg = SimpleNamespace(frame='pool', anchored=True, fixes=1, x_m=1.0, y_m=2.0,
++    msg = SimpleNamespace(frame='pool', anchored=True, fixes=1, usable=True, x_m=1.0, y_m=2.0,
+                           sigma_xy_m=math.nan)
+     cls = [v for v in vars(flow_setup).values()
+            if isinstance(v, type) and hasattr(v, '_on_loc_state')][0]

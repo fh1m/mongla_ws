@@ -1,0 +1,410 @@
+[
+  {
+    "artifact_id": 15422962355,
+    "artifact_name": "firmware-candidate-recovered-esp32doit-devkit-v1-242eaec6f0ccf434bbc144af45ed54158a9c7895",
+    "artifact_digest": "sha256:2b61c4a685b2b5be9a7f47c4936de7b7c95f728cbd3a40a1a3dda55284480284",
+    "image_bytes_verified": true,
+    "result": {
+      "started_utc": "2026-11-30T20:55:05.564957+00:00",
+      "variant": "candidate-recovered",
+      "backend": "esp32doit-devkit-v1",
+      "hardware_qualified": false,
+      "build_passed": true,
+      "host_candidate_commit": "242eaec6f0ccf434bbc144af45ed54158a9c7895",
+      "rmt_patch_sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+      "board_base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+      "paired_candidate": {
+        "repository": "https://github.com/Compasless/srot-control-board.git",
+        "base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+        "base_behaviour_revision": 14,
+        "patch": "firmware_candidate.patch",
+        "patch_sha256": "280d4cc7b6975f5f376d6127f1c026ad9ce0d43738ec315fce1ba0fab5838f56",
+        "result_tree": "de061a532ff6f81719537b8e92acb2fe0153ec9d",
+        "candidate_behaviour_revision": 15,
+        "status": "reviewed proposal; not board main or deployed firmware",
+        "verified_tree": "de061a532ff6f81719537b8e92acb2fe0153ec9d",
+        "validation_scope": "proposed host/firmware pair; no board deployment"
+      },
+      "proposal_patches": {
+        "firmware_rmt_environment.patch": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+        "output-permission-recovered.patch": "a20f797aae71e5e76deb632a7cc660878808a61fdf1c1667c29ffc139d9b15b7",
+        "calibration-snapshot.patch": "fa035a6e89172166dced54e3987b20a55c0f4ddf815503541db9f9c1e44908d8",
+        "rmt-driver-recovered.patch": "9e3cffb70905a6eca737b9d1d2310d1f036c6a8f7e01902da6a5f636817611cb"
+      },
+      "source_tree": "731ca3cf4667d4cd74e32df34abaacbd17205aef",
+      "expected_source_tree_verified": "731ca3cf4667d4cd74e32df34abaacbd17205aef",
+      "native_tests_passed": true,
+      "command": [
+        "/home/runner/work/_temp/rmt-venv/bin/python",
+        "-m",
+        "platformio",
+        "run",
+        "-e",
+        "esp32doit-devkit-v1",
+        "-j",
+        "2"
+      ],
+      "compiler_exit": 0,
+      "linked_backend_symbols_verified": [
+        "thruster_link::send("
+      ],
+      "images": {
+        "firmware.elf": {
+          "bytes": 16087316,
+          "sha256": "6481544442af0a6876607e7293bd3215fed77f2d82d229ae8af1029f3825d328"
+        },
+        "firmware.bin": {
+          "bytes": 946896,
+          "sha256": "79c48f3d0220a3d70f2d38a08e2e07933d9f1761fe529ab621e72a08a5adf1e8"
+        },
+        "firmware.map": {
+          "bytes": 11913440,
+          "sha256": "cc84d2fc060549e9c1df0ad29b98bd744b6fcce582368855a36154e46ba95a46"
+        }
+      },
+      "elapsed_seconds": 72.16568466199999,
+      "finished_utc": "2026-11-30T20:56:17.732066+00:00"
+    }
+  },
+  {
+    "artifact_id": 15422822371,
+    "artifact_name": "firmware-candidate-main-esp32doit-devkit-v1-242eaec6f0ccf434bbc144af45ed54158a9c7895",
+    "artifact_digest": "sha256:7cde9edb780086cb8630c606a637672949491937e0d9965b5e333e89df079011",
+    "image_bytes_verified": true,
+    "result": {
+      "started_utc": "2026-11-30T20:55:02.776979+00:00",
+      "variant": "candidate-main",
+      "backend": "esp32doit-devkit-v1",
+      "hardware_qualified": false,
+      "build_passed": true,
+      "host_candidate_commit": "242eaec6f0ccf434bbc144af45ed54158a9c7895",
+      "rmt_patch_sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+      "board_base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+      "proposal_patches": {
+        "firmware_rmt_environment.patch": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+        "output-permission-main.patch": "a036257ed0008a29195b46e29e4040b0898be04b7a2e5510e5b5bda45c5fd330",
+        "calibration-snapshot.patch": "fa035a6e89172166dced54e3987b20a55c0f4ddf815503541db9f9c1e44908d8",
+        "rmt-driver-main.patch": "cf421906d697bf8570dd61fff6451b72414230ca0e51780c3e4ae57d3755cec9"
+      },
+      "source_tree": "9cf902c9374c777485194ed43f2d8fd34657f3ec",
+      "expected_source_tree_verified": "9cf902c9374c777485194ed43f2d8fd34657f3ec",
+      "native_tests_passed": true,
+      "command": [
+        "/home/runner/work/_temp/rmt-venv/bin/python",
+        "-m",
+        "platformio",
+        "run",
+        "-e",
+        "esp32doit-devkit-v1",
+        "-j",
+        "2"
+      ],
+      "compiler_exit": 0,
+      "linked_backend_symbols_verified": [
+        "thruster_link::send("
+      ],
+      "images": {
+        "firmware.elf": {
+          "bytes": 16013584,
+          "sha256": "4004fd246a41d6e0ba3b66a24f64585dc76316e0a0b9c65e301d473de7481cbb"
+        },
+        "firmware.bin": {
+          "bytes": 943152,
+          "sha256": "d608df6e5892c0eaa16958f81b0f1261e11a3316dc6540b30af0f853bbe2f902"
+        },
+        "firmware.map": {
+          "bytes": 11899530,
+          "sha256": "6068c0943aaedb8282b90c6c55c5cd895ca96244ad184c880d54dc8742808a61"
+        }
+      },
+      "elapsed_seconds": 64.439837557,
+      "finished_utc": "2026-11-30T20:56:07.217970+00:00"
+    }
+  },
+  {
+    "artifact_id": 15422712547,
+    "artifact_name": "firmware-candidate-main-esp32-rmt-242eaec6f0ccf434bbc144af45ed54158a9c7895",
+    "artifact_digest": "sha256:dce6f8cad666bd09e606b859e5b000aca9844209b74173e25931c07ce51ad742",
+    "image_bytes_verified": true,
+    "result": {
+      "started_utc": "2026-11-30T20:55:03.956665+00:00",
+      "variant": "candidate-main",
+      "backend": "esp32-rmt",
+      "hardware_qualified": false,
+      "build_passed": true,
+      "host_candidate_commit": "242eaec6f0ccf434bbc144af45ed54158a9c7895",
+      "rmt_patch_sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+      "board_base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+      "proposal_patches": {
+        "firmware_rmt_environment.patch": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+        "output-permission-main.patch": "a036257ed0008a29195b46e29e4040b0898be04b7a2e5510e5b5bda45c5fd330",
+        "calibration-snapshot.patch": "fa035a6e89172166dced54e3987b20a55c0f4ddf815503541db9f9c1e44908d8",
+        "rmt-driver-main.patch": "cf421906d697bf8570dd61fff6451b72414230ca0e51780c3e4ae57d3755cec9"
+      },
+      "source_tree": "9cf902c9374c777485194ed43f2d8fd34657f3ec",
+      "expected_source_tree_verified": "9cf902c9374c777485194ed43f2d8fd34657f3ec",
+      "native_tests_passed": true,
+      "command": [
+        "/home/runner/work/_temp/rmt-venv/bin/python",
+        "-m",
+        "platformio",
+        "run",
+        "-e",
+        "esp32-rmt",
+        "-j",
+        "2"
+      ],
+      "compiler_exit": 0,
+      "linked_backend_symbols_verified": [
+        "dshot_out::begin()",
+        "rmt_write_items"
+      ],
+      "images": {
+        "firmware.elf": {
+          "bytes": 16157144,
+          "sha256": "ec676238ebd86d98a936a4343ac30a152ba8fb1927386f7b23c429a2b08a8784"
+        },
+        "firmware.bin": {
+          "bytes": 946672,
+          "sha256": "2417e9e5363ce145e715c2f9acb27384481989038bec92fe1ec0850162fb444f"
+        },
+        "firmware.map": {
+          "bytes": 11811346,
+          "sha256": "bf74202b15f24b38906319935949c9d35caf50be93bb99d8ba8560cd6726299d"
+        }
+      },
+      "elapsed_seconds": 69.95708498,
+      "finished_utc": "2026-11-30T20:56:13.914961+00:00"
+    }
+  },
+  {
+    "artifact_id": 15422697604,
+    "artifact_name": "firmware-candidate-recovered-esp32-rmt-242eaec6f0ccf434bbc144af45ed54158a9c7895",
+    "artifact_digest": "sha256:4c52d76c29fe4908378d550fc8f72c7a1e561d9d18e7b35fde89701b893ffb1c",
+    "image_bytes_verified": true,
+    "result": {
+      "started_utc": "2026-11-30T20:55:03.543174+00:00",
+      "variant": "candidate-recovered",
+      "backend": "esp32-rmt",
+      "hardware_qualified": false,
+      "build_passed": true,
+      "host_candidate_commit": "242eaec6f0ccf434bbc144af45ed54158a9c7895",
+      "rmt_patch_sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+      "board_base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+      "paired_candidate": {
+        "repository": "https://github.com/Compasless/srot-control-board.git",
+        "base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+        "base_behaviour_revision": 14,
+        "patch": "firmware_candidate.patch",
+        "patch_sha256": "280d4cc7b6975f5f376d6127f1c026ad9ce0d43738ec315fce1ba0fab5838f56",
+        "result_tree": "de061a532ff6f81719537b8e92acb2fe0153ec9d",
+        "candidate_behaviour_revision": 15,
+        "status": "reviewed proposal; not board main or deployed firmware",
+        "verified_tree": "de061a532ff6f81719537b8e92acb2fe0153ec9d",
+        "validation_scope": "proposed host/firmware pair; no board deployment"
+      },
+      "proposal_patches": {
+        "firmware_rmt_environment.patch": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+        "output-permission-recovered.patch": "a20f797aae71e5e76deb632a7cc660878808a61fdf1c1667c29ffc139d9b15b7",
+        "calibration-snapshot.patch": "fa035a6e89172166dced54e3987b20a55c0f4ddf815503541db9f9c1e44908d8",
+        "rmt-driver-recovered.patch": "9e3cffb70905a6eca737b9d1d2310d1f036c6a8f7e01902da6a5f636817611cb"
+      },
+      "source_tree": "731ca3cf4667d4cd74e32df34abaacbd17205aef",
+      "expected_source_tree_verified": "731ca3cf4667d4cd74e32df34abaacbd17205aef",
+      "native_tests_passed": true,
+      "command": [
+        "/home/runner/work/_temp/rmt-venv/bin/python",
+        "-m",
+        "platformio",
+        "run",
+        "-e",
+        "esp32-rmt",
+        "-j",
+        "2"
+      ],
+      "compiler_exit": 0,
+      "linked_backend_symbols_verified": [
+        "dshot_out::begin()",
+        "rmt_write_items"
+      ],
+      "images": {
+        "firmware.elf": {
+          "bytes": 16230876,
+          "sha256": "e1754381c7a4d883f566556b94809e3706b417fc1063ae8c098c2080a5a5f8c1"
+        },
+        "firmware.bin": {
+          "bytes": 950480,
+          "sha256": "7566463ad8bfa0ab47724a67e03fcbaada3ba78a978b9bd0ff64f7194462237f"
+        },
+        "firmware.map": {
+          "bytes": 11824381,
+          "sha256": "cc1e8acf810467b3d3c7c01ccd5f10189d2de57bbbb6f4d1344e95d424af3c35"
+        }
+      },
+      "elapsed_seconds": 74.50548616600001,
+      "finished_utc": "2026-11-30T20:56:18.050090+00:00"
+    }
+  },
+  {
+    "artifact_id": 15422172791,
+    "artifact_name": "firmware-main-esp32-rmt-242eaec6f0ccf434bbc144af45ed54158a9c7895",
+    "artifact_digest": "sha256:740a8e218d4f9b4a0e46aa4e64c53921e4c7f838fea3e2ed727d3c05993f6baf",
+    "image_bytes_verified": true,
+    "result": {
+      "started_utc": "2026-11-30T20:54:55.544262+00:00",
+      "variant": "main",
+      "backend": "esp32-rmt",
+      "hardware_qualified": false,
+      "build_passed": true,
+      "host_candidate_commit": "242eaec6f0ccf434bbc144af45ed54158a9c7895",
+      "rmt_patch_sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+      "board_base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+      "proposal_patches": {
+        "firmware_rmt_environment.patch": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e"
+      },
+      "source_tree": "2b9e0b4309686d6c6d6501cc1cd6b439c0e98ef2",
+      "command": [
+        "/home/runner/work/_temp/rmt-venv/bin/python",
+        "-m",
+        "platformio",
+        "run",
+        "-e",
+        "esp32-rmt",
+        "-j",
+        "2"
+      ],
+      "compiler_exit": 0,
+      "linked_backend_symbols_verified": [
+        "dshot_out::begin()",
+        "rmt_write_items"
+      ],
+      "images": {
+        "firmware.elf": {
+          "bytes": 16148152,
+          "sha256": "6467024ccf350c34757f1a7c3a3e64fc9a16c4eaad469c4a6142d326873000b7"
+        },
+        "firmware.bin": {
+          "bytes": 945792,
+          "sha256": "f61aa7f9710864b553c0dd8deb8ff001b4a5623f633cf18332b278830b7970b8"
+        },
+        "firmware.map": {
+          "bytes": 11808611,
+          "sha256": "575aec8ff8560184637789669d9f3b812fd2ae7c0b4774615c0e699a35c738f7"
+        }
+      },
+      "elapsed_seconds": 62.604629127999985,
+      "finished_utc": "2026-11-30T20:55:58.150230+00:00"
+    }
+  },
+  {
+    "artifact_id": 15422122849,
+    "artifact_name": "firmware-recovered-esp32-rmt-242eaec6f0ccf434bbc144af45ed54158a9c7895",
+    "artifact_digest": "sha256:6d8385e0b25fbd3a0537d437769203a37211b47498161f68d961579151cff0b2",
+    "image_bytes_verified": true,
+    "result": {
+      "started_utc": "2026-11-30T20:55:05.585272+00:00",
+      "variant": "recovered",
+      "backend": "esp32-rmt",
+      "hardware_qualified": false,
+      "build_passed": true,
+      "host_candidate_commit": "242eaec6f0ccf434bbc144af45ed54158a9c7895",
+      "rmt_patch_sha256": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e",
+      "board_base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+      "paired_candidate": {
+        "repository": "https://github.com/Compasless/srot-control-board.git",
+        "base_commit": "db3004740a2a509f9cf39f7a74219f4a6fff8eae",
+        "base_behaviour_revision": 14,
+        "patch": "firmware_candidate.patch",
+        "patch_sha256": "280d4cc7b6975f5f376d6127f1c026ad9ce0d43738ec315fce1ba0fab5838f56",
+        "result_tree": "de061a532ff6f81719537b8e92acb2fe0153ec9d",
+        "candidate_behaviour_revision": 15,
+        "status": "reviewed proposal; not board main or deployed firmware",
+        "verified_tree": "de061a532ff6f81719537b8e92acb2fe0153ec9d",
+        "validation_scope": "proposed host/firmware pair; no board deployment"
+      },
+      "proposal_patches": {
+        "firmware_rmt_environment.patch": "56de9e5e05c4e73c1a8ab85d91f6553284cc60469d3fc750743becf3ad3dd17e"
+      },
+      "source_tree": "be28b32eec105c75a2f54e63e4ededd31e5065cf",
+      "command": [
+        "/home/runner/work/_temp/rmt-venv/bin/python",
+        "-m",
+        "platformio",
+        "run",
+        "-e",
+        "esp32-rmt",
+        "-j",
+        "2"
+      ],
+      "compiler_exit": 0,
+      "linked_backend_symbols_verified": [
+        "dshot_out::begin()",
+        "rmt_write_items"
+      ],
+      "images": {
+        "firmware.elf": {
+          "bytes": 16222648,
+          "sha256": "6ebef1e2d32383501a9fad8d8c328d01d42d0a858b4c187cb87135330ffa90af"
+        },
+        "firmware.bin": {
+          "bytes": 949504,
+          "sha256": "83a153beb3107268567c2f003a90a084042be67a334446001c7f84f6e8f18753"
+        },
+        "firmware.map": {
+          "bytes": 11821693,
+          "sha256": "1957874c6876b7a6d9bb7e798f660c4b3eec5ccad8ab92cc7727ddbc95440021"
+        }
+      },
+      "elapsed_seconds": 64.496880826,
+      "finished_utc": "2026-11-30T20:56:10.083401+00:00"
+    }
+  },
+  {
+    "artifact_id": 15421644013,
+    "artifact_name": "firmware-bridge-groundstation-esp32-242eaec6f0ccf434bbc144af45ed54158a9c7895",
+    "artifact_digest": "sha256:2b722810ac13049d626e56ecaa8fe187ee5764bbeb444655d2ffd63654f76b18",
+    "image_bytes_verified": true,
+    "result": {
+      "started_utc": "2026-11-30T20:54:58.836754+00:00",
+      "variant": "bridge",
+      "backend": "groundstation-esp32",
+      "hardware_qualified": false,
+      "build_passed": true,
+      "host_candidate_commit": "242eaec6f0ccf434bbc144af45ed54158a9c7895",
+      "rmt_patch_sha256": null,
+      "board_base_commit": "444f29a87c4eaaa9370c56784e842e355421de2a",
+      "proposal_patches": {},
+      "source_tree": "6da61651997827ddbcd786c8d7902fd77b29ca4f",
+      "command": [
+        "/home/runner/work/_temp/rmt-venv/bin/python",
+        "-m",
+        "platformio",
+        "run",
+        "-e",
+        "groundstation-esp32",
+        "-j",
+        "2"
+      ],
+      "compiler_exit": 0,
+      "linked_backend_symbols_verified": [
+        "LoRaClass::begin("
+      ],
+      "images": {
+        "firmware.elf": {
+          "bytes": 6091172,
+          "sha256": "47b77e4fe2f810ce09594bb0b342777c9ee4f3a15a2a44be7586b6f829ba5d70"
+        },
+        "firmware.bin": {
+          "bytes": 266656,
+          "sha256": "09eba15c50a497543ad3dd0fca0d1e46e8cf0df3e116cab18d4a85b7fd0ba1d9"
+        },
+        "firmware.map": {
+          "bytes": 7780210,
+          "sha256": "3a88d1cb4353b100492cceb8af52102706558489d24d63e37cf520183b78564d"
+        }
+      },
+      "elapsed_seconds": 42.009091389000005,
+      "finished_utc": "2026-11-30T20:55:40.847421+00:00"
+    }
+  }
+]

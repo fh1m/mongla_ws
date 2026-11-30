@@ -1,0 +1,26 @@
+[
+  {
+    "mutation": "disable_wall_time_expiry",
+    "scenario": "frozen",
+    "compile_exit_code": 0,
+    "test_exit_code": -6,
+    "assertion": "probe: /workspace/scratch/cb72b171fdaf/firmware/board/test/output_permission/output_task.cpp:135: int main(int, char**): Assertion `f.active == (f.elapsed <= CTRL_OUTPUT_MAX_AGE_MS)' failed.",
+    "detected": true
+  },
+  {
+    "mutation": "allow_armed_recovery",
+    "scenario": "recover",
+    "compile_exit_code": 0,
+    "test_exit_code": -6,
+    "assertion": "probe: /workspace/scratch/cb72b171fdaf/firmware/board/test/output_permission/output_task.cpp:138: int main(int, char**): Assertion `f.estop' failed.",
+    "detected": true
+  },
+  {
+    "mutation": "ignore_authoritative_disarm",
+    "scenario": "authoritative_disarm",
+    "compile_exit_code": 0,
+    "test_exit_code": -6,
+    "assertion": "probe: /workspace/scratch/cb72b171fdaf/firmware/board/test/output_permission/output_task.cpp:134: int main(int, char**): Assertion `f.active == (f.elapsed < 10)' failed.",
+    "detected": true
+  }
+]

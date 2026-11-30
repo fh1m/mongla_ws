@@ -1,0 +1,263 @@
+{
+  "baseline": "444f29a87c4eaaa9370c56784e842e355421de2a",
+  "files": [
+    {
+      "path": "bondor/src/main/index.ts",
+      "baseline_sha256": "b9ccc071c3ad39253ec56c6033c5d76333b4b7c1744b4abdc3720072cc897c1b",
+      "candidate_sha256": "b9ccc071c3ad39253ec56c6033c5d76333b4b7c1744b4abdc3720072cc897c1b",
+      "candidate_lines": 100,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/main/mavlink/connection.ts",
+      "baseline_sha256": "d94262e63fc1f963428e520b1025ae0ea2020738e120d7480cefa3d830781817",
+      "candidate_sha256": "78515f4af0f44d79f0d2175e6f11143a1611a1651d1f71ee43710acdb71f6bb3",
+      "candidate_lines": 269,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/main/mavlink/link.ts",
+      "baseline_sha256": "35c6d90b1386252e71938a3e97c93ce85079e392cc1c93c146fde4ba9a2d627d",
+      "candidate_sha256": "2db4a57f28dc4c6501c4adf0f1e189813dea59ab29fd37eb90c259a7529db4ca",
+      "candidate_lines": 32,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/main/mavlink/serialLink.ts",
+      "baseline_sha256": "12b7de8f7bbfe2eb12ef8ee1f91ed9fe1fd3ab0813f9c66792d1fbb586fa3d6a",
+      "candidate_sha256": "92daf632f86fa0eb3d8755aa53ba715e28ef3aa3ba1b0224802c26742c13ed79",
+      "candidate_lines": 72,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/main/mavlink/udpLink.ts",
+      "baseline_sha256": "74e416a9a2c40b73ca7becc6732287d32394540df4fc1cacae451badb5e9bf2a",
+      "candidate_sha256": "54cb125a950732d51dd34a95ac833c1558a5ca30eca57655cc9c1fe8f76192f0",
+      "candidate_lines": 238,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/main/settings.ts",
+      "baseline_sha256": "2134eb582987837bf5276c52ab40193abfcdfdf28ba37488742d6b8427a61fb0",
+      "candidate_sha256": "2134eb582987837bf5276c52ab40193abfcdfdf28ba37488742d6b8427a61fb0",
+      "candidate_lines": 40,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/preload/index.d.ts",
+      "baseline_sha256": "aa9d1e604d12c274518745d9b459fbae3194aed61a9940833ba9c9527ad78f6f",
+      "candidate_sha256": "aa9d1e604d12c274518745d9b459fbae3194aed61a9940833ba9c9527ad78f6f",
+      "candidate_lines": 9,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/preload/index.ts",
+      "baseline_sha256": "58cea6e36143a56cb0c8d1d8d8fdb220e0feac5fa35109a9bb6bd7bba50512f1",
+      "candidate_sha256": "58cea6e36143a56cb0c8d1d8d8fdb220e0feac5fa35109a9bb6bd7bba50512f1",
+      "candidate_lines": 51,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/App.tsx",
+      "baseline_sha256": "19ead1e79f5962e154d03e2e1214cadad5519e4b77c824d4d1dd48bcaababbc0",
+      "candidate_sha256": "19ead1e79f5962e154d03e2e1214cadad5519e4b77c824d4d1dd48bcaababbc0",
+      "candidate_lines": 162,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/AttitudeIndicator.tsx",
+      "baseline_sha256": "604babce7208c15b6b49f6568aedeb17d7563796c7ab94516a9df44a7754af17",
+      "candidate_sha256": "604babce7208c15b6b49f6568aedeb17d7563796c7ab94516a9df44a7754af17",
+      "candidate_lines": 104,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/ConnectionBar.tsx",
+      "baseline_sha256": "f0dbd69f746e1f499f1bbb1c6f3402937f9a2d2ab58f501ffa67211415832b9b",
+      "candidate_sha256": "f5f28db35109c207987c741d497d00bcab2de157fea83c89b7874a38c55022e1",
+      "candidate_lines": 261,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/HeadingIndicator.tsx",
+      "baseline_sha256": "3ede4d5aeffc58e8ec11f2e47744858bda471235f82d62fe8d93ce6ecf29564e",
+      "candidate_sha256": "3ede4d5aeffc58e8ec11f2e47744858bda471235f82d62fe8d93ce6ecf29564e",
+      "candidate_lines": 88,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/LiveChart.tsx",
+      "baseline_sha256": "cffeb5e4c0fd63354be55669ee4aefb168af261cd792123307c8f61c31458f64",
+      "candidate_sha256": "cffeb5e4c0fd63354be55669ee4aefb168af261cd792123307c8f61c31458f64",
+      "candidate_lines": 99,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/ParamControls.tsx",
+      "baseline_sha256": "aecf2ce95dde0c514f267fe93c816ae5110e9586b10dec3c495ec733713020ee",
+      "candidate_sha256": "aecf2ce95dde0c514f267fe93c816ae5110e9586b10dec3c495ec733713020ee",
+      "candidate_lines": 150,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/Placeholder.tsx",
+      "baseline_sha256": "4eb8b8bd13611ea1f5be5b4babb6a7536fb95d5ced432ecc1f76a6f1c79b964f",
+      "candidate_sha256": "4eb8b8bd13611ea1f5be5b4babb6a7536fb95d5ced432ecc1f76a6f1c79b964f",
+      "candidate_lines": 27,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/components/StatusConsole.tsx",
+      "baseline_sha256": "b28f70fee148d51d511377388b17554ad98e98289f7ec57a73a164d9247419da",
+      "candidate_sha256": "b28f70fee148d51d511377388b17554ad98e98289f7ec57a73a164d9247419da",
+      "candidate_lines": 55,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/joystick/useGamepad.ts",
+      "baseline_sha256": "45b4854d297e4dadee3dd80356cbfea033d5c47bf8ce9017f2889dc21944e4ad",
+      "candidate_sha256": "45b4854d297e4dadee3dd80356cbfea033d5c47bf8ce9017f2889dc21944e4ad",
+      "candidate_lines": 141,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/main.tsx",
+      "baseline_sha256": "2de5448f5231dbd26bda37cac6fff783f3d02b6b3b05347567fc398edb1d054a",
+      "candidate_sha256": "2de5448f5231dbd26bda37cac6fff783f3d02b6b3b05347567fc398edb1d054a",
+      "candidate_lines": 18,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/metadata/srotParams.ts",
+      "baseline_sha256": "275c28417e22d5786b34947eab21b13ceb5b63890f854997e9c589f14c9292af",
+      "candidate_sha256": "275c28417e22d5786b34947eab21b13ceb5b63890f854997e9c589f14c9292af",
+      "candidate_lines": 460,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/store/telemetry.ts",
+      "baseline_sha256": "1358c18603ca2ded743756e3aa0c803eb321254176ce399db49ac3dae5f8a84e",
+      "candidate_sha256": "5ba3887916454ca947b13ab0a63262d19b6efddabe836015b110d233bf59e854",
+      "candidate_lines": 710,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/theme/theme.ts",
+      "baseline_sha256": "c2a3dfaf87b3297ca2d1212147b040c124e18dee65b5ef69ac17f5798c8abd63",
+      "candidate_sha256": "c2a3dfaf87b3297ca2d1212147b040c124e18dee65b5ef69ac17f5798c8abd63",
+      "candidate_lines": 77,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/utils/files.ts",
+      "baseline_sha256": "4dd7eac972c3f1e414a203426f84f86206c22241b9911d60b561eb1d84ce046f",
+      "candidate_sha256": "4dd7eac972c3f1e414a203426f84f86206c22241b9911d60b561eb1d84ce046f",
+      "candidate_lines": 46,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/utils/paramFile.ts",
+      "baseline_sha256": "3857ebc5338278aa5b48e598fdca0fbbae3fcd2096fc71a7bc8f73423fa22936",
+      "candidate_sha256": "3857ebc5338278aa5b48e598fdca0fbbae3fcd2096fc71a7bc8f73423fa22936",
+      "candidate_lines": 176,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/AnalyzeView.tsx",
+      "baseline_sha256": "a6b0c63d0b7f7ce2491ce34e422515a9f7cb8e07c6f2887c8bbfb1377aa38fab",
+      "candidate_sha256": "a6b0c63d0b7f7ce2491ce34e422515a9f7cb8e07c6f2887c8bbfb1377aa38fab",
+      "candidate_lines": 175,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/DiveView.tsx",
+      "baseline_sha256": "68a135c0b717816154767408dbdbf9f14f1ff4f65ab1ca39d1cc44ae589d74b8",
+      "candidate_sha256": "14d5bc4529735d8be11db54245842ede37019d2da36b08f56519b716f520ea34",
+      "candidate_lines": 376,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/InspectorView.tsx",
+      "baseline_sha256": "ed51f868ac9985fcde0914e4ba1f21a182dbdf65f459115896be3c8ed91ca3d1",
+      "candidate_sha256": "ed51f868ac9985fcde0914e4ba1f21a182dbdf65f459115896be3c8ed91ca3d1",
+      "candidate_lines": 89,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/JoystickView.tsx",
+      "baseline_sha256": "6bb7e982a16b47312ecc869295901ee0e758f6b562f00d2c35bb03e19c1049b1",
+      "candidate_sha256": "6bb7e982a16b47312ecc869295901ee0e758f6b562f00d2c35bb03e19c1049b1",
+      "candidate_lines": 183,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/LoraView.tsx",
+      "baseline_sha256": "f767422fc2815f0da610030fcc89554fc8957d4c470a02691d6e352204399171",
+      "candidate_sha256": "f767422fc2815f0da610030fcc89554fc8957d4c470a02691d6e352204399171",
+      "candidate_lines": 80,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/MissionView.tsx",
+      "baseline_sha256": "1b5289b05a22be783b080df2fbf152fac95a32773ff52ef4926ee6d22360c772",
+      "candidate_sha256": "1b5289b05a22be783b080df2fbf152fac95a32773ff52ef4926ee6d22360c772",
+      "candidate_lines": 11,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/ModesView.tsx",
+      "baseline_sha256": "42c694695182d40c4272e4efe7905c611aab217fcc15ffad216d28d190fb7746",
+      "candidate_sha256": "42c694695182d40c4272e4efe7905c611aab217fcc15ffad216d28d190fb7746",
+      "candidate_lines": 197,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/ParamsView.tsx",
+      "baseline_sha256": "d8f4abf1229a3e471eac70664531dd5cc59a7c2cd5dcfd66edc45efccb6ff45a",
+      "candidate_sha256": "88d494579c190da1b8f44bbd469eed8a62a04c67db43fe72973810502e648172",
+      "candidate_lines": 332,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/PayloadView.tsx",
+      "baseline_sha256": "834f66045d9562a7024d93975e15566bcb77e077e144627ee1cfcdc8ce82e9b2",
+      "candidate_sha256": "834f66045d9562a7024d93975e15566bcb77e077e144627ee1cfcdc8ce82e9b2",
+      "candidate_lines": 183,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/SetupView.tsx",
+      "baseline_sha256": "b5c352a846017cf4338cab5365700ffe856f783da0f6da4c625fb90fa0df28f4",
+      "candidate_sha256": "b5c352a846017cf4338cab5365700ffe856f783da0f6da4c625fb90fa0df28f4",
+      "candidate_lines": 230,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/renderer/src/views/TuningView.tsx",
+      "baseline_sha256": "b0ee2d487b8bd060df298a4ce159c7896d18b0db7ef7ad8170d6e6a92d906fd3",
+      "candidate_sha256": "b0ee2d487b8bd060df298a4ce159c7896d18b0db7ef7ad8170d6e6a92d906fd3",
+      "candidate_lines": 120,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    },
+    {
+      "path": "bondor/src/shared/protocol.ts",
+      "baseline_sha256": "72e2f6f90d75b012dc7d68337b39a1e6c3c5c4002ea79e646cd11047ddc1e2d0",
+      "candidate_sha256": "d459ee98f072600df9265a45f62a92cdc21dae16667744da030be7748f303cdc",
+      "candidate_lines": 218,
+      "scope": "source reviewed; included in TypeScript checks and production bundle; dynamic coverage is test-specific"
+    }
+  ],
+  "exclusions": [
+    "vendored generated MAVLink header implementation",
+    "node_modules dependency source",
+    "physical hardware behavior"
+  ],
+  "additional_source_review": [
+    "src/groundstation/main.cpp",
+    "shared/lora_telem_proto.h",
+    "platformio.ini"
+  ],
+  "review_date_utc": "2026-11-30",
+  "source_file_count": 35,
+  "candidate_total_lines": 5579
+}

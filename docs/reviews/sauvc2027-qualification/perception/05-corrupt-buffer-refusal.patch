@@ -1,0 +1,79 @@
+diff --git a/.claude/context/packages/mongla_vision/README.md b/.claude/context/packages/mongla_vision/README.md
+index 8cfd9b81..42fe8715 100644
+--- a/.claude/context/packages/mongla_vision/README.md
++++ b/.claude/context/packages/mongla_vision/README.md
+@@ -32,6 +32,12 @@ is refused. `test_yuyv_row_stride.py` exercises the real negotiation and decoder
+ with padded and unpadded inputs; this is a software check, not a new camera-rate
+ measurement.
+ 
++Driver buffers carrying `V4L2_BUF_FLAG_ERROR` are discarded before decoding,
++even if their bytes could be decoded. Repeated reads do not recount the same
++bad buffer; consecutive damaged frames use the existing unusable-frame health
++gate, and the next valid frame recovers normally. This follows the kernel's
++[buffer corruption flag](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/buffer.html).
++
+ Each decoded V4L2 frame now retains the driver's sequence, buffer flags,
+ timestamp clock/event, and a fresh epoch identifier for each source open in
+ `FrameMeta`. A camera's driver sequence is local to that stream; it is not a
+diff --git a/src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py b/src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py
+index f8f820cd..1d8ed422 100644
+--- a/src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py
++++ b/src/mongla_vision/mongla_vision/cameras/v4l2_mailbox.py
+@@ -114,6 +114,7 @@ CONTROLS = {
+ V4L2_BUF_TYPE_VIDEO_CAPTURE = 1
+ V4L2_MEMORY_MMAP = 1
+ V4L2_FIELD_NONE = 1
++V4L2_BUF_FLAG_ERROR = 0x00000040
+ V4L2_BUF_FLAG_TIMESTAMP_MASK = 0x0000E000
+ V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC = 0x00002000
+ # WHICH INSTANT the stamp marks -- a separate field from which CLOCK it is on,
+@@ -732,6 +733,15 @@ class V4L2MailboxCamera(Camera):
+             meta.stamp_store = store_t
+             return None, meta
+ 
++        if flags & V4L2_BUF_FLAG_ERROR:
++            # DQBUF may succeed while the driver marks the data damaged.
++            # A decoder succeeding does not make those pixels an observation.
++            # Consume it once; the next valid frame resumes the same stream.
++            self._served = seq
++            self._decode_fail += 1
++            meta.fresh = False
++            return None, meta
++
+         frame = self._decoder(payload)
+         if frame is None:
+             # Counted: a source that never decodes is not healthy (vl_7 M4).
+diff --git a/src/mongla_vision/test/test_capture_provenance.py b/src/mongla_vision/test/test_capture_provenance.py
+index bbd55bcc..d3fe1602 100644
+--- a/src/mongla_vision/test/test_capture_provenance.py
++++ b/src/mongla_vision/test/test_capture_provenance.py
+@@ -127,3 +127,29 @@ def test_receipt_only_source_does_not_acquire_driver_evidence():
+     assert record['source_store_monotonic_s'] is None
+     assert record['negotiated_mode']['fps'] is None
+     json.dumps(record, allow_nan=False)
++
++
++def test_driver_marked_corrupt_buffer_is_refused_even_if_it_would_decode():
++    cam = _camera()
++    cam._decode_fail = 0
++    decoded = []
++    cam._decoder = lambda data: decoded.append(data) or np.zeros((2, 4, 3), np.uint8)
++    flags = M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC | 0x00000040  # V4L2_BUF_FLAG_ERROR
++    meta = _deliver(cam, 7, flags)
++    assert not meta.fresh
++    assert not decoded
++    assert cam._decode_fail == 1
++    assert cam.read()[0] is None  # polling one failed buffer is not 30 failures
++    assert cam._decode_fail == 1
++    valid = _deliver(cam, 8, M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC)
++    assert valid.fresh and len(decoded) == 1 and cam._decode_fail == 0
++
++
++def test_persistent_driver_corruption_trips_existing_unusable_frame_health_gate():
++    cam = _camera()
++    cam._decode_fail = cam._consec_fail = 0
++    cam._clock_monotonic, cam._last_ok = True, time.monotonic()
++    flags = M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC | 0x00000040
++    for seq in range(30):
++        _deliver(cam, seq, flags)
++    assert not cam.is_healthy()

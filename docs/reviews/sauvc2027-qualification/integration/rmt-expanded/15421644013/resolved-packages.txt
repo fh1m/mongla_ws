@@ -1,0 +1,8 @@
+Resolving groundstation-esp32 dependencies...
+Platform espressif32 @ 6.13.0 (required: espressif32 @ ^6.9.0)
+├── framework-arduinoespressif32 @ 3.20017.241212+sha.dcc1105b (required: platformio/framework-arduinoespressif32 @ ~3.20017.0)
+├── tool-esptoolpy @ 2.41100.260830 (required: platformio/tool-esptoolpy @ ~2.41100.0)
+└── toolchain-riscv32-esp @ 8.4.0+2021r2-patch5 (required: espressif/toolchain-riscv32-esp @ 8.4.0+2021r2-patch5)
+
+Libraries
+└── LoRa @ 0.8.0 (required: sandeepmistry/LoRa)

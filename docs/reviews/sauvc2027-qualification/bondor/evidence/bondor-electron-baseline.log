@@ -1,0 +1,10 @@
+[6:1201/023212.570672:ERROR:bus.cc(407)] Failed to connect to the bus: Failed to open socket: Operation not permitted
+[6:1201/023212.795951:ERROR:bus.cc(407)] Failed to connect to the bus: Failed to open socket: Operation not permitted
+[6:1201/023212.796014:ERROR:bus.cc(407)] Failed to connect to the bus: Failed to open socket: Operation not permitted
+[6:1201/023212.796979:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[6:1201/023212.797018:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[6:1201/023212.797075:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[6:1201/023212.797082:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[6:1201/023212.797272:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[6:1201/023212.797359:ERROR:address_tracker_linux.cc(216)] Could not create NETLINK socket: Operation not permitted (1)
+[6:1201/023212.798485:ERROR:udev_watcher.cc(51)] Failed to initialize a udev monitor.

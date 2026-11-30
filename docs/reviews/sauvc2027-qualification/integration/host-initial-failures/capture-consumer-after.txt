@@ -1,0 +1,7 @@
+Command: python3 -m pytest -q src/mongla_batighor/test/test_views.py src/mongla_vision/test/test_no_topic_is_published_and_unread.py -k not demand_caption
+Scope: views/layout and topic-wiring tests. One demand-caption test imports ROS overlay and is left for the full ROS CI; no ROS imports are mocked here.
+
+....................................                                     [100%]
+36 passed, 1 deselected in 0.57s
+
+exit=0

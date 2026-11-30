@@ -1,0 +1,102 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+________ test_every_layout_topic_is_published_somewhere[batighor.json] _________
+
+path = PosixPath('/workspace/scratch/cb72b171fdaf/integration/src/mongla_batighor/layouts/batighor.json')
+
+    @pytest.mark.parametrize('path', _LAYOUTS, ids=lambda p: p.name)
+    def test_every_layout_topic_is_published_somewhere(path):
+        src = _published()
+        layout = json.loads(path.read_text())
+        for topic in _topics(layout):
+            if topic.startswith('/mongla/move/_action'):
+                continue                                    # the action server's own
+            # Matched on the last two segments, since 'compressed' alone names
+            # every image topic. A camera's own topics are built from `{ns}`.
+            cam, leaf = topic.rsplit('/', 2)[-2:]
+            literal = topic in src
+            alts = [rf"f'[^']*/{re.escape(cam)}/{re.escape(leaf)}'"]
+            if cam in ('forward', 'downward'):
+                alts.append(rf"f'[^']*{{ns(?:_out)?}}/{re.escape(leaf)}'")
+            # A solver variant publishes `<base>_<variant>` (pnp_node.py), and a
+            # launch file passes the variant by name.
+            if cam in ('forward', 'downward') and '_' in leaf:
+                base, var = leaf.rsplit('_', 1)
+                if re.search(rf"{{ns}}/{re.escape(base)}' \+ \(f'_{{variant}}'", src) \
+                        and re.search(rf"'variant':\s*'{re.escape(var)}'", src):
+                    alts.append('.')
+            templated = any(re.search(a, src) for a in alts)
+>           assert literal or templated, f'{path.name}: nothing publishes {topic}'
+E           AssertionError: batighor.json: nothing publishes /mongla/vision/forward_right/capture_metadata
+E           assert (False or False)
+
+src/mongla_batighor/test/test_layouts.py:56: AssertionError
+_____ test_every_layout_topic_is_published_somewhere[batighor_pilot.json] ______
+
+path = PosixPath('/workspace/scratch/cb72b171fdaf/integration/src/mongla_batighor/layouts/batighor_pilot.json')
+
+    @pytest.mark.parametrize('path', _LAYOUTS, ids=lambda p: p.name)
+    def test_every_layout_topic_is_published_somewhere(path):
+        src = _published()
+        layout = json.loads(path.read_text())
+        for topic in _topics(layout):
+            if topic.startswith('/mongla/move/_action'):
+                continue                                    # the action server's own
+            # Matched on the last two segments, since 'compressed' alone names
+            # every image topic. A camera's own topics are built from `{ns}`.
+            cam, leaf = topic.rsplit('/', 2)[-2:]
+            literal = topic in src
+            alts = [rf"f'[^']*/{re.escape(cam)}/{re.escape(leaf)}'"]
+            if cam in ('forward', 'downward'):
+                alts.append(rf"f'[^']*{{ns(?:_out)?}}/{re.escape(leaf)}'")
+            # A solver variant publishes `<base>_<variant>` (pnp_node.py), and a
+            # launch file passes the variant by name.
+            if cam in ('forward', 'downward') and '_' in leaf:
+                base, var = leaf.rsplit('_', 1)
+                if re.search(rf"{{ns}}/{re.escape(base)}' \+ \(f'_{{variant}}'", src) \
+                        and re.search(rf"'variant':\s*'{re.escape(var)}'", src):
+                    alts.append('.')
+            templated = any(re.search(a, src) for a in alts)
+>           assert literal or templated, f'{path.name}: nothing publishes {topic}'
+E           AssertionError: batighor_pilot.json: nothing publishes /mongla/vision/forward_right/capture_metadata
+E           assert (False or False)
+
+src/mongla_batighor/test/test_layouts.py:56: AssertionError
+_________ test_every_layout_topic_is_published_somewhere[inspect.json] _________
+
+path = PosixPath('/workspace/scratch/cb72b171fdaf/integration/src/mongla_batighor/layouts/inspect.json')
+
+    @pytest.mark.parametrize('path', _LAYOUTS, ids=lambda p: p.name)
+    def test_every_layout_topic_is_published_somewhere(path):
+        src = _published()
+        layout = json.loads(path.read_text())
+        for topic in _topics(layout):
+            if topic.startswith('/mongla/move/_action'):
+                continue                                    # the action server's own
+            # Matched on the last two segments, since 'compressed' alone names
+            # every image topic. A camera's own topics are built from `{ns}`.
+            cam, leaf = topic.rsplit('/', 2)[-2:]
+            literal = topic in src
+            alts = [rf"f'[^']*/{re.escape(cam)}/{re.escape(leaf)}'"]
+            if cam in ('forward', 'downward'):
+                alts.append(rf"f'[^']*{{ns(?:_out)?}}/{re.escape(leaf)}'")
+            # A solver variant publishes `<base>_<variant>` (pnp_node.py), and a
+            # launch file passes the variant by name.
+            if cam in ('forward', 'downward') and '_' in leaf:
+                base, var = leaf.rsplit('_', 1)
+                if re.search(rf"{{ns}}/{re.escape(base)}' \+ \(f'_{{variant}}'", src) \
+                        and re.search(rf"'variant':\s*'{re.escape(var)}'", src):
+                    alts.append('.')
+            templated = any(re.search(a, src) for a in alts)
+>           assert literal or templated, f'{path.name}: nothing publishes {topic}'
+E           AssertionError: inspect.json: nothing publishes /mongla/vision/forward_right/capture_metadata
+E           assert (False or False)
+
+src/mongla_batighor/test/test_layouts.py:56: AssertionError
+=========================== short test summary info ============================
+FAILED src/mongla_batighor/test/test_layouts.py::test_every_layout_topic_is_published_somewhere[batighor.json]
+FAILED src/mongla_batighor/test/test_layouts.py::test_every_layout_topic_is_published_somewhere[batighor_pilot.json]
+FAILED src/mongla_batighor/test/test_layouts.py::test_every_layout_topic_is_published_somewhere[inspect.json]
+3 failed in 0.66s
+
+exit=1
