@@ -1,0 +1,50 @@
+[
+  {
+    "backend": "PICO",
+    "command": [
+      "g++",
+      "-std=c++17",
+      "-fsyntax-only",
+      "-Wno-address-of-packed-member",
+      "-I/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/test/host/shim",
+      "-I/tmp/hengla-syntax-ukigc2n2/PICO",
+      "-I/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src",
+      "-I/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/shared",
+      "-I/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/lib/mavlink",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/comms/mav_commands.cpp",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/comms/mav_stream.cpp",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/tasks/task_control_loop.cpp",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/tasks/task_dshot_rmt.cpp",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/tasks/task_lora_sd.cpp",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/tasks/task_mavlink.cpp"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "",
+    "method": "Actual complete changed task/comms units, host hardware headers; RMT selects backend only in temporary include copy"
+  },
+  {
+    "backend": "RMT",
+    "command": [
+      "g++",
+      "-std=c++17",
+      "-fsyntax-only",
+      "-Wno-address-of-packed-member",
+      "-I/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/test/host/shim",
+      "-I/tmp/hengla-syntax-ukigc2n2/RMT",
+      "-I/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src",
+      "-I/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/shared",
+      "-I/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/lib/mavlink",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/comms/mav_commands.cpp",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/comms/mav_stream.cpp",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/tasks/task_control_loop.cpp",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/tasks/task_dshot_rmt.cpp",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/tasks/task_lora_sd.cpp",
+      "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime/src/tasks/task_mavlink.cpp"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "",
+    "method": "Actual complete changed task/comms units, host hardware headers; RMT selects backend only in temporary include copy"
+  }
+]

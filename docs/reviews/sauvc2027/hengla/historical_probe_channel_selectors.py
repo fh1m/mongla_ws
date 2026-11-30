@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Portable offline proof: compile the actual firmware command cases, not replicas.
+Usage: python probe_channel_selectors.py /path/to/srot-control-board [--expect-fixed]
+Requires Python 3 and g++; uses this checkout's vendored MAVLink. No hardware/network.
+Only fractional/range inputs with defined baseline casts are executed here. The
+regression suite additionally verifies huge/nonfinite inputs after validation.
+"""
+import argparse,json,pathlib,subprocess,tempfile
+SHIMS = {'Arduino.h': '#pragma once\n// Host-only API boundary. Clock and I/O are deterministic fixtures, not hardware.\n#include <cmath>\n#include <cstdint>\n#include <cstddef>\n#include <cstdio>\n#include <cstdlib>\n#include <cstring>\n#include <cassert>\n#include <map>\n#include <string>\n#include <vector>\n#define PI 3.14159265358979323846f\n#define TWO_PI (2.0f * PI)\n#define DEG_TO_RAD (PI / 180.0f)\n#define RAD_TO_DEG (180.0f / PI)\n#define constrain(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))\n#define min(a, b) ((a) < (b) ? (a) : (b))\n#define max(a, b) ((a) > (b) ? (a) : (b))\nusing std::isfinite;\ninline uint32_t host_millis = 0;\ninline uint32_t millis() { return host_millis; }\ninline void delay(uint32_t ms) { host_millis += ms; }\ninline void delayMicroseconds(uint32_t) {}\n#define HIGH 1\n#define LOW 0\n#define OUTPUT 1\n#define INPUT 0\n#define INPUT_PULLUP 2\ninline int host_pin[64]{};\ninline void pinMode(int, int) {}\ninline void digitalWrite(int pin, int level) { host_pin[pin] = level; }\ninline int digitalRead(int pin) { return host_pin[pin]; }\ninline int analogRead(int) { return 1500; }\nstruct HostSerial {\n    void begin(int) {}\n    void flush() {}\n    template<class... T> void print(T...) {}\n    template<class... T> void println(T...) {}\n};\ninline HostSerial Serial;\nstruct HostEsp { void restart(); uint32_t getFreeHeap(); };\nextern HostEsp ESP;\n', 'freertos/FreeRTOS.h': '#pragma once\n#include <cstdint>\nusing TickType_t = uint32_t;\nusing BaseType_t = int32_t;\nusing UBaseType_t = uint32_t;\n#define pdTRUE 1\n#define pdFALSE 0\n#define pdMS_TO_TICKS(ms) ((TickType_t)(ms))\n#define portMAX_DELAY UINT32_MAX\nusing portMUX_TYPE = int;\n#define portMUX_INITIALIZER_UNLOCKED 0\n// Tests are single threaded. These delimit real production critical sections;\n// they do not establish scheduler timing or cross-core race freedom on a host.\n#define portENTER_CRITICAL(m) ((void)(m))\n#define portEXIT_CRITICAL(m) ((void)(m))\nTickType_t xTaskGetTickCount();\nvoid vTaskDelay(TickType_t);\nvoid vTaskDelayUntil(TickType_t*,TickType_t);\nUBaseType_t uxTaskGetStackHighWaterMark(void*);\n', 'freertos/semphr.h': '#pragma once\n#include <cassert>\n#include "FreeRTOS.h"\nstruct HostMutex { bool held = false; unsigned fail_next = 0; unsigned misses = 0; };\nusing SemaphoreHandle_t = HostMutex*;\ninline SemaphoreHandle_t xSemaphoreCreateMutex() { return new HostMutex; }\ninline BaseType_t xSemaphoreTake(SemaphoreHandle_t m, TickType_t) {\n    if (!m) return pdFALSE;\n    if (m->fail_next) { --m->fail_next; ++m->misses; return pdFALSE; }\n    if (m->held) { ++m->misses; return pdFALSE; }\n    m->held = true; return pdTRUE;\n}\ninline BaseType_t xSemaphoreGive(SemaphoreHandle_t m) {\n    assert(m && m->held); m->held = false; return pdTRUE;\n}\n'}
+FIXTURE = '#include <cstdio>\n#include "state_types.h"\n#include "comms/params.h"\n#include "comms/mavlink_bridge.h"\nSystemState g_state;\nParams g_params{};\nnamespace mav_stream { void sendStatusText(uint8_t,const char*) {} }\n#include "selector_helper.inc"\nstatic uint8_t dispatch(uint16_t command,const float p[7]) {\n switch(command) {\n#include "selector_cases.inc"\n default: return MAV_RESULT_UNSUPPORTED;\n }\n}\nint main() {\n g_state.initMutexes(); g_state.control.armed=true;\n struct Case { const char* name; uint16_t cmd; float id; bool valid; };\n Case cases[]={\n  {"motor_fraction",MAV_CMD_DO_MOTOR_TEST,1.9f,false},\n  {"last_motor_fraction",MAV_CMD_DO_MOTOR_TEST,8.9f,false},\n  {"servo_fraction",MAV_CMD_DO_SET_SERVO,9.9f,false},\n  {"relay_fraction",MAV_CMD_DO_SET_RELAY,.9f,false},\n  {"negative_relay",MAV_CMD_DO_SET_RELAY,-1.f,false},\n  {"valid_motor",MAV_CMD_DO_MOTOR_TEST,8.f,true},\n  {"valid_servo",MAV_CMD_DO_SET_SERVO,9.f,true},\n  {"valid_relay",MAV_CMD_DO_SET_RELAY,0.f,true}\n };\n for (const auto& c:cases) {\n  g_state.aux=AuxState{}; g_state.thrusters=ThrusterState{};\n  for(int i=0;i<PCA9685_NUM_CH;++i) g_params.servo_role[i]=2;\n  float p[7]={c.id,1600,10,1,0,0,0};\n  if(c.cmd==MAV_CMD_DO_MOTOR_TEST) p[1]=0;\n  if(c.cmd==MAV_CMD_DO_SET_RELAY) p[1]=1;\n  int result=dispatch(c.cmd,p), selected=-1;\n  if(g_state.thrusters.test_override) selected=g_state.thrusters.test_motor+1;\n  else for(int i=0;i<PCA9685_NUM_CH;++i) if(g_state.aux.switch_on[i] || g_state.aux.servo_us[i]) selected=i+1;\n  printf("{\\"case\\":\\"%s\\",\\"selector\\":%.3f,\\"valid_input\\":%s,\\"result\\":%d,\\"selected_output_1based\\":%d}\\n",c.name,c.id,c.valid?"true":"false",result,selected);\n }\n}'
+
+p=argparse.ArgumentParser(); p.add_argument('source',type=pathlib.Path); p.add_argument('--expect-fixed',action='store_true'); a=p.parse_args(); root=a.source.resolve()
+source=(root/'src/comms/mav_commands.cpp').read_text()
+with tempfile.TemporaryDirectory(prefix='selector-proof-') as tmp:
+ d=pathlib.Path(tmp)
+ for name,content in SHIMS.items():
+  f=d/name; f.parent.mkdir(parents=True,exist_ok=True); f.write_text(content)
+ helper=source[source.index('static bool integerInRange('):source.index('// p[0..6]')] if 'static bool integerInRange(' in source else ''
+ (d/'selector_helper.inc').write_text(helper)
+ chunks=[]
+ for begin,end in [('MAV_CMD_DO_MOTOR_TEST','MAV_CMD_PREFLIGHT_CALIBRATION'),('MAV_CMD_DO_SET_SERVO','MAV_CMD_USER_1')]:
+  start=source.index('        case '+begin+':'); chunks.append(source[start:source.index('        case '+end+':',start)])
+ (d/'selector_cases.inc').write_text('\n'.join(chunks)); (d/'probe.cpp').write_text(FIXTURE)
+ cmd=['g++','-std=c++17','-O0','-Wno-address-of-packed-member','-I'+str(d)]
+ cmd+=['-I'+str(root/i) for i in ['include','src','shared','lib/mavlink']]
+ cmd+=[str(d/'probe.cpp'),'-o',str(d/'probe')]
+ subprocess.run(cmd,check=True)
+ rows=[json.loads(line) for line in subprocess.check_output([str(d/'probe')],text=True).splitlines()]
+ for row in rows: print(json.dumps(row))
+ if a.expect_fixed:
+  assert all(r['result']==(0 if r['valid_input'] else 2) for r in rows),rows
+  assert all(r['valid_input'] or r['selected_output_1based']==-1 for r in rows),rows

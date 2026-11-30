@@ -1,0 +1,22 @@
+trim: Ki=0/0.1/1/2, both signs, clamp, current+next cycle conserved
+trim: PASS
+dshot: all eight cold zero frames, CRC, nonzero/zero and cache restart
+dshot: PASS
+mission: requester destinations, upload ownership, retransmit and target filtering
+mission: PASS
+second board: failed/short/invalid reads cut; ON recovery latched; OFF then ON resets
+second_board: PASS
+second board: failed/short/invalid reads cut; ON recovery latched; OFF then ON resets
+second_board: active-low normal/initial-fault PASS
+ESP-NOW: 0/1/2/unknown preserve boolean kill; explicit fault and stale indication
+espnow: PASS
+motor detect: sticky start/ABORT, TX backpressure, success/partial FAIL, mask and uint32 wrap
+calibration_reports: PASS
+inbox: no Preferences reentry; full/retry, bounded drain, source IDs and receive-age retained
+inbox: PASS
+movement: heartbeat lock scope, snapshot validity, reached/timeout/cancel, stopped depth goal, sequence/TX retries
+movement: PASS
+disarm: active override cleared, lock-miss local stop, both output gates, armed deadline wrap
+disarm: PASS
+selectors: fractional/huge/nonfinite/negative/out-of-range denied before casts; valid edge outputs retained
+channel_selectors: PASS

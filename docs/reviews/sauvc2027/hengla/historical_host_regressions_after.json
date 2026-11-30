@@ -1,0 +1,13 @@
+{
+  "command": "python3 test/host/run_regressions.py",
+  "cwd": "/workspace/scratch/2f20be5c0294/worktrees/firmware-runtime",
+  "exit_code": 0,
+  "test_families": 10,
+  "second_board_polarities": [
+    0,
+    1
+  ],
+  "stdout": "trim: Ki=0/0.1/1/2, both signs, clamp, current+next cycle conserved\ntrim: PASS\ndshot: all eight cold zero frames, CRC, nonzero/zero and cache restart\ndshot: PASS\nmission: requester destinations, upload ownership, retransmit and target filtering\nmission: PASS\nsecond board: failed/short/invalid reads cut; ON recovery latched; OFF then ON resets\nsecond_board: PASS\nsecond board: failed/short/invalid reads cut; ON recovery latched; OFF then ON resets\nsecond_board: active-low normal/initial-fault PASS\nESP-NOW: 0/1/2/unknown preserve boolean kill; explicit fault and stale indication\nespnow: PASS\nmotor detect: sticky start/ABORT, TX backpressure, success/partial FAIL, mask and uint32 wrap\ncalibration_reports: PASS\ninbox: no Preferences reentry; full/retry, bounded drain, source IDs and receive-age retained\ninbox: PASS\nmovement: heartbeat lock scope, snapshot validity, reached/timeout/cancel, stopped depth goal, sequence/TX retries\nmovement: PASS\ndisarm: active override cleared, lock-miss local stop, both output gates, armed deadline wrap\ndisarm: PASS\nselectors: fractional/huge/nonfinite/negative/out-of-range denied before casts; valid edge outputs retained\nchannel_selectors: PASS\n",
+  "execution_evidence": "exec session 48167 completed exit 0; transcript copied verbatim",
+  "limits": "Host boundaries and extracted complete production blocks, not target build or hardware timing"
+}
