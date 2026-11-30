@@ -1568,3 +1568,19 @@ delivery across a clock adjustment, retained age, one-time consumption and
 recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
+
+### V4L2 clock fault did not refuse pixels `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+The non-monotonic-clock part of issue #34 was recorded as a camera health
+fault, while `read()` still decoded and served every buffer as fresh using a
+monotonic-to-wall conversion. `CameraNode` continues polling while the reopen
+grace interval expires, so the health flag did not enforce frame admission.
+The first buffer's clock flag also cannot authorize a later buffer on a
+different clock.
+
+`read()` now refuses every buffer whose clock flag is not MONOTONIC before
+decode or publication. The existing unusable-frame counter counts a refused
+sequence once, and a later valid sequence can resume. Four actual-source
+regressions failed before the change, covering UNKNOWN, COPY, an unsupported
+clock value, and a good/bad/good sequence. This fixes software admission only;
+the trigger/exposure and camera-to-IMU measurements in #34 and #515 remain owed.
