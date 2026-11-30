@@ -10,19 +10,37 @@ on:
       - 'tools/bench/control_bench/FIRMWARE_CANDIDATE.json'
       - 'tools/bench/control_bench/firmware_candidate.patch'
       - 'tools/bench/control_bench/firmware_rmt_environment.patch'
+      - 'tools/bench/control_bench/output-permission-*.patch'
+      - 'tools/bench/control_bench/calibration-snapshot.patch'
+      - 'tools/bench/control_bench/rmt-driver-*.patch'
+      - 'tools/bench/control_bench/FIRMWARE_QUALIFICATION.json'
 
 permissions:
   contents: read
 
 jobs:
   rmt:
-    name: ESP32 RMT ${{ matrix.variant }}
+    name: Firmware ${{ matrix.variant }} ${{ matrix.environment }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        variant: [main, recovered]
+        include:
+          - variant: main
+            environment: esp32-rmt
+          - variant: recovered
+            environment: esp32-rmt
+          - variant: candidate-main
+            environment: esp32-rmt
+          - variant: candidate-main
+            environment: esp32doit-devkit-v1
+          - variant: candidate-recovered
+            environment: esp32-rmt
+          - variant: candidate-recovered
+            environment: esp32doit-devkit-v1
+          - variant: bridge
+            environment: groundstation-esp32
     env:
       PLATFORMIO_SETTING_ENABLE_TELEMETRY: 'no'
     steps:
@@ -37,14 +55,16 @@ jobs:
       - name: Build and verify linked backend
         env:
           RMT_VARIANT: ${{ matrix.variant }}
-        run: '"$RUNNER_TEMP/rmt-venv/bin/python" tools/ci/build_rmt_candidate.py "$RMT_VARIANT" "$RUNNER_TEMP/rmt-$RMT_VARIANT"'
+          RMT_ENVIRONMENT: ${{ matrix.environment }}
+        run: '"$RUNNER_TEMP/rmt-venv/bin/python" tools/ci/build_rmt_candidate.py "$RMT_VARIANT" "$RUNNER_TEMP/rmt-$RMT_VARIANT" --environment "$RMT_ENVIRONMENT"'
       - name: Retain raw compiler and image evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: rmt-${{ matrix.variant }}-${{ github.sha }}
+          name: firmware-${{ matrix.variant }}-${{ matrix.environment }}-${{ github.sha }}
           path: |
             ${{ runner.temp }}/rmt-${{ matrix.variant }}/*.json
             ${{ runner.temp }}/rmt-${{ matrix.variant }}/*.txt
-            ${{ runner.temp }}/rmt-${{ matrix.variant }}/board/.pio/build/esp32-rmt/firmware.*
+            ${{ runner.temp }}/rmt-${{ matrix.variant }}/board/.pio/build/${{ matrix.environment }}/firmware.*
           if-no-files-found: error
+          include-hidden-files: true

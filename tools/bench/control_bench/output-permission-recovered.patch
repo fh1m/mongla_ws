@@ -1,0 +1,667 @@
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index 4573b5a..986fc74 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -143,6 +143,13 @@ linearization (`MOT_THST_EXPO`) → deadband lift into `[MOT_SPIN_MIN,1]` → 3D
+   stabilisation path makes the vehicle oscillate. RPM is used for telemetry, health and the
+   slow `thrust_trim` gain — not as a control setpoint. See ALGORITHMS.md §9/§11.1.
+ 
++Both backends now require a fresh control publication and recent arming authority
++at the final output boundary. The software age policy is 20 ms; a fault latches
++until a fresh disarmed publication and authority observation, followed by a later
++arm. A task stall is not a measured physical stop bound. See
++[`OUTPUT_PERMISSION.md`](docs/OUTPUT_PERMISSION.md) for recovery, tests, alternate
++RMT build selection and the independent hardware qualification still required.
++
+ ### Safety & housekeeping
+ Failsafes (leak / low-batt / GCS-loss → SURFACE); arming enforcement (the 2nd-board
+ thruster-kill is display-only, never gates arming); motor-test 2 Hz keep-alive with
+diff --git a/JETSON_COMMS.md b/JETSON_COMMS.md
+index c2a2841..30331f2 100644
+--- a/JETSON_COMMS.md
++++ b/JETSON_COMMS.md
+@@ -47,6 +47,16 @@ m.wait_heartbeat()                      # vehicle is sysid 1
+ `param1` = `1` arm / `0` disarm. Arming runs the pre-arm checks; a rejection comes back as a
+ `STATUSTEXT` (`"PreArm: ..."`) and a `COMMAND_ACK` of `MAV_RESULT_FAILED`.
+ 
++The output-permission proposal adds an independent final software gate: a stalled
++control publication or lost arming authority stops both output backends and
++latches the stop. A resumed armed producer does not restart the motors. Require
++a fresh disarmed publication and authority observation, then a later new arm.
++`Output authority lost - stop requested` and the subsequent disarmed-recovery
++status are operator diagnostics, not an acknowledgement that a physical motor
++has stopped. Host/Bondor should preserve the fault and deliberate recovery path;
++see [OUTPUT_PERMISSION.md](docs/OUTPUT_PERMISSION.md). The software freshness
++limit is not a measured physical stop-time guarantee or a new on-wire identity.
++
+ ```python
+ m.mav.command_long_send(1,1, mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM,0, 1,0,0,0,0,0,0)  # arm
+ ```
+diff --git a/docs/OUTPUT_PERMISSION.md b/docs/OUTPUT_PERMISSION.md
+new file mode 100644
+index 0000000..cdd3a05
+--- /dev/null
++++ b/docs/OUTPUT_PERMISSION.md
+@@ -0,0 +1,87 @@
++# Output permission and the alternate RMT build
++
++This is a review proposal following board PR75. It implements the output-liveness
++part of that proposal with elapsed-time admission and a disarm-before-rearm latch.
++PR75's other sensor, command and maneuver changes remain independent review work.
++
++## What gives an output permission
++
++`Task_ControlLoop` publishes `output_valid`, `output_stamp_ms` and `output_seq`
++under the same thruster mutex as its DShot payload, normalized demand and armed
++state. Reading a demand, transmitting it to the Pico or receiving telemetry never
++refreshes this producer timestamp. The timestamp may legitimately be zero at boot;
++the separate validity flag distinguishes an unpublished value.
++
++The output task also observes `ControlState::armed` through a separate **zero-wait**
++lock attempt. A producer with an old armed input cannot override a freshly observed
++disarm. A short mutex miss may use the last authority observation for at most the
++configured software age limit. No nested lock is introduced.
++
++The default `CTRL_OUTPUT_MAX_AGE_MS=20` is an engineering admission policy. A
++snapshot at exactly 20 ms is admitted; an older snapshot is refused at the next
++execution of the output task. Under a synthetic 2 ms fixture, first refusal occurs
++at 22 ms. That result is **not** a measured hardware stop-time guarantee. If the
++output task is delayed for 200 ms, it refuses on its first subsequent execution;
++counting another ten iterations would extend the stale-output window further.
++
++When armed output loses producer freshness or arming authority, the task clears
++every raw/RPM payload, requests disarmed output, and asserts the existing Pico
++e-stop flag/line. The RMT path attempts zero commands. The fault is latched: a returning
++producer that still says armed cannot restart thrust. Both a fresh disarmed demand
++and a newly obtained disarmed authority observation after the fault are required
++to clear the latch; a cached pre-fault disarm cannot clear it. A later
++new arm is required to drive. The backend command/e-stop attempt precedes diagnostic
++queue work. Status text reports loss and disarmed recovery through a best-effort
++four-entry queue; it can be dropped and is not machine-readable applied-output
++evidence or a physical-stop acknowledgement.
++
++Normal disarm can briefly precede the control producer's matching publication.
++The output task requests a stop and may report this permission disagreement; it
++clears when the disarmed publication arrives. The policy intentionally prefers a
++stop over the cached armed demand during that handoff.
++
++## Scope and boundaries
++
++No MAVLink command number, enum ordering, packed Pico frame or parameter default
++is changed. This proposal does not establish a new behavior-revision capability
++set: do not bump the firmware revision past the coordinated revision-15 proposal
++without integrating and verifying that proposal's complete contract. The new
++state fields are internal to the ESP32, not a new on-wire identity handshake.
++
++The guard cannot execute while the output task itself is stalled. Pico command
++timeout, hardware watchdog, ESC behavior and a separately qualified physical kill
++remain necessary. It does not prove a coherent sensor/input snapshot, repair all
++arming admission paths, validate GPIO electrical levels, prevent an RMT driver
++call from blocking, measure thrust cessation, or qualify the seven-motor geometry.
++RMT cold-start zero-frame initialization is already addressed by the recovered
++revision-15 proposal and must accompany an RMT deployment.
++
++## Build the actual RMT branch
++
++```sh
++PLATFORMIO_SETTING_ENABLE_TELEMETRY=no pio run -e esp32-rmt -j 2
++```
++
++`esp32-rmt` inherits the flight-controller toolchain and libraries, but explicitly
++selects `THRUSTER_RMT`. The ordinary `esp32doit-devkit-v1` environment still selects
++Pico. Invalid backend values fail preprocessing. The eight RMT output pins include
++pins assigned to the Pico UART/e-stop in the default configuration; this build
++must not be flashed to the Pico-wired vehicle without a separate hardware review.
++All eight legacy RMT channels are occupied. Do not allocate another RMT camera
++trigger channel by assuming the Pico-backend resource map also applies here.
++
++## Executed software checks
++
++`python3 test/output_permission/run.py` compiles the real output-task translation
++unit and runs ten deterministic schedules on Pico raw, Pico RPM and RMT. It checks
++healthy progress, disarmed nonzero payload suppression, no publication, frozen
++producer, demand/authority mutex misses, authoritative disarm, a long scheduler
++gap, latched recovery and clock rollover. Direct production-class checks cover
++20/21 ms producer and authority expiry across rollover, and reject a cached
++pre-fault disarm as latch-reset evidence. The test I/O boundary never opens a
++serial port or operates hardware. Mutation checks additionally remove expiry,
++allow armed recovery and ignore authoritative disarm; each must be detected.
++
++Before deployment, build the complete ESP32 image for both selected backends and
++the coordinated recovered source set, then measure software/physical stop timing,
++fault persistence and deliberate rearm under load on the assembled vehicle.
+diff --git a/include/config.h b/include/config.h
+index 266d336..2daf5db 100644
+--- a/include/config.h
++++ b/include/config.h
+@@ -390,6 +390,9 @@
+ #define TASK_DSHOT_PRIO         5
+ #define TASK_DSHOT_STACK        4096
+ #define TASK_DSHOT_HZ           500         // match the 500 Hz control loop
++// Software age limit at the final output boundary, not a measured physical stop
++// bound. A producer/authority fault latches until a fresh disarmed publication.
++#define CTRL_OUTPUT_MAX_AGE_MS   20
+ 
+ // -----------------------------------------------------------------------------
+ // SECTION 7 — DEFAULT TUNING CONSTANTS (NVS fallbacks; live-editable via QGC)
+diff --git a/include/state_types.h b/include/state_types.h
+index 4b9eb39..e13c6f3 100644
+--- a/include/state_types.h
++++ b/include/state_types.h
+@@ -207,6 +207,11 @@ struct ThrusterState {
+     uint8_t  esc_fault = 0;         // bit i = thruster i faulted (present but stalled)
+     uint8_t  esc_present = 0;       // bit i = thruster i sending telemetry (connected)
+     bool     link_ok = false;       // Pico link alive (fresh telemetry)
++    // Control producer evidence. Written with throttle/norm/armed under this
++    // mutex; consumers must not refresh it on reads or telemetry reception.
++    bool     output_valid = false;
++    uint32_t output_stamp_ms = 0;
++    uint32_t output_seq = 0;
+     // Normalized mixer demand (−1..1) per thruster — used to derive the signed target
+     // RPM in closed-loop RPM mode (throttle[] is the open-loop DShot value).
+     float    norm[NUM_THRUSTERS] = {0};
+diff --git a/src/control/output_permission.h b/src/control/output_permission.h
+new file mode 100644
+index 0000000..660974b
+--- /dev/null
++++ b/src/control/output_permission.h
+@@ -0,0 +1,64 @@
++#pragma once
++
++#include <stdint.h>
++
++// Final software permission at the output boundary. This does not replace the
++// Pico/ESC timeout or a physical kill. It can act only when the output task runs.
++class OutputPermission {
++public:
++    explicit OutputPermission(uint32_t maximum_age_ms) : maximum_age_ms_(maximum_age_ms) {}
++
++    void observeAuthority(bool armed, uint32_t observed_ms) {
++        authority_valid_ = true;
++        authority_armed_ = armed;
++        authority_ms_ = observed_ms;
++        ++authority_observation_;
++    }
++
++    bool allow(bool published, uint32_t published_ms, bool demand_armed, uint32_t now_ms) {
++        // Both timestamps are copied before the caller reads now_ms. Unsigned
++        // subtraction handles millis() rollover; a cached demand is never made
++        // fresh merely because the output task could read it again.
++        const bool demand_fresh = published && (now_ms - published_ms <= maximum_age_ms_);
++        const bool authority_fresh = authority_valid_ && (now_ms - authority_ms_ <= maximum_age_ms_);
++
++        if (faulted_) {
++            // An armed producer resuming cannot restart thrust. Require a fresh
++            // disarmed publication AND a new disarmed authority observation
++            // after the fault, then a later arm.
++            if (demand_fresh && authority_fresh && !demand_armed && !authority_armed_ &&
++                authority_observation_ != fault_authority_observation_)
++                faulted_ = false;
++            previously_allowed_ = false;
++            return false;
++        }
++
++        if (!demand_fresh || !authority_fresh || (demand_armed && !authority_armed_)) {
++            if (demand_armed || previously_allowed_)
++                markFault();
++            previously_allowed_ = false;
++            return false;
++        }
++
++        previously_allowed_ = demand_armed && authority_armed_;
++        return previously_allowed_;
++    }
++
++    bool faulted() const { return faulted_; }
++
++private:
++    void markFault() {
++        if (!faulted_) fault_authority_observation_ = authority_observation_;
++        faulted_ = true;
++        previously_allowed_ = false;
++    }
++
++    const uint32_t maximum_age_ms_;
++    uint32_t authority_observation_ = 0;
++    uint32_t fault_authority_observation_ = 0;
++    uint32_t authority_ms_ = 0;
++    bool authority_valid_ = false;
++    bool authority_armed_ = false;
++    bool previously_allowed_ = false;
++    bool faulted_ = false;
++};
+diff --git a/src/tasks/task_control_loop.cpp b/src/tasks/task_control_loop.cpp
+index fa65302..3e505bc 100644
+--- a/src/tasks/task_control_loop.cpp
++++ b/src/tasks/task_control_loop.cpp
+@@ -968,6 +968,9 @@ void Task_ControlLoop(void* pv) {
+                                                         : (norm[i] * (float)in.dir[i]);
+                 }
+                 g_state.thrusters.armed = armed;
++                g_state.thrusters.output_stamp_ms = millis();
++                ++g_state.thrusters.output_seq;
++                g_state.thrusters.output_valid = true;
+             }
+         }
+         {
+diff --git a/src/tasks/task_dshot_rmt.cpp b/src/tasks/task_dshot_rmt.cpp
+index 111a9f4..cb02056 100644
+--- a/src/tasks/task_dshot_rmt.cpp
++++ b/src/tasks/task_dshot_rmt.cpp
+@@ -9,6 +9,9 @@
+ #include "tasks.h"
+ #include "config.h"
+ #include "state_types.h"
++#include "control/output_permission.h"
++#include "comms/mav_stream.h"
++#include "comms/mavlink_bridge.h"
+ #if THRUSTER_BACKEND == THRUSTER_PICO
+   #include "drivers/thruster_link.h"
+   #include "thruster_link_proto.h"   // TL_ST_PRESENT
+@@ -35,12 +38,15 @@ void Task_DShot_RMT(void* pv) {
+     dshot_out::begin();
+ #endif
+ 
+-    // These persist across cycles so a missed state-lock reuses the LAST command instead of
+-    // sending nothing — the Pico is request/response, so a skipped send = no telemetry that
+-    // cycle, and a run of lock misses would flap the link. Init to a safe stop/disarmed.
++    // A cached command can bridge a short mutex miss, but its producer timestamp
++    // never changes on a read. OutputPermission bounds that reuse in wall time.
+     int16_t out[NUM_THRUSTERS] = {0};
+     float   nrm[NUM_THRUSTERS] = {0};
+-    bool    armed = false, testing = false;
++    bool    demand_armed = false, testing = false;
++    bool    output_valid = false;
++    uint32_t output_stamp_ms = 0;
++    OutputPermission permission(CTRL_OUTPUT_MAX_AGE_MS);
++    bool previous_output_fault = false;
+     uint32_t stk_cnt = 0;
+     int beep_frames = 0;      // when >0, tag outgoing frames with the beep flag
+     bool prev_link = false;   // Pico link edge, for the gap-reason diagnostic
+@@ -66,11 +72,21 @@ void Task_DShot_RMT(void* pv) {
+             StateLock lk(g_state.mtx_thrusters, pdMS_TO_TICKS(2));
+             if (lk.ok()) {   // refresh the cache; on a miss we keep the previous command
+                 for (int i = 0; i < NUM_THRUSTERS; ++i) { out[i] = g_state.thrusters.throttle[i]; nrm[i] = g_state.thrusters.norm[i]; }
+-                armed = g_state.thrusters.armed;
++                demand_armed = g_state.thrusters.armed;
+                 testing = g_state.thrusters.test_override;
++                output_valid = g_state.thrusters.output_valid;
++                output_stamp_ms = g_state.thrusters.output_stamp_ms;
+             }
+         }
+ 
++        // Observe authoritative arming independently of a frozen producer. This
++        // extra lock never waits; a brief miss is bounded by the same age limit.
++        {
++            StateLock lk(g_state.mtx_control, 0);
++            if (lk.ok()) permission.observeAuthority(g_state.control.armed, millis());
++        }
++        const bool armed = permission.allow(output_valid, output_stamp_ms, demand_armed, millis());
++        const bool output_fault = permission.faulted();
+         // Enforce the shared snapshot's armed permission at the final backend
+         // boundary too. An inconsistent/stale nonzero payload tagged disarmed
+         // must never become an RMT frame or a Pico RPM target.
+@@ -112,9 +128,9 @@ void Task_DShot_RMT(void* pv) {
+                 float r = nrm[i] * rpm_full;
+                 tgt[i] = (int16_t)constrain(r, -32000.0f, 32000.0f);
+             }
+-            thruster_link::send(tgt, armed, false, true, beep);
++            thruster_link::send(tgt, armed, output_fault, true, beep);
+         } else {
+-            thruster_link::send(out, armed, false, false, beep);
++            thruster_link::send(out, armed, output_fault, false, beep);
+         }
+         // Drain the Pico's telemetry reply and publish RPM/status back to state.
+         int16_t rpm[NUM_THRUSTERS];
+@@ -227,6 +243,14 @@ void Task_DShot_RMT(void* pv) {
+         dshot_out::write(out);   // cached command on a lock miss
+ #endif
+ 
++        // Attempt the backend command/e-stop before diagnostic queue work.
++        if (output_fault != previous_output_fault) {
++            mav_stream::queueStatusText(output_fault ? MAV_SEVERITY_ERROR : MAV_SEVERITY_INFO,
++                output_fault ? "Output authority lost - stop requested"
++                             : "Output recovered disarmed - re-arm required");
++            previous_output_fault = output_fault;
++        }
++
+         vTaskDelayUntil(&last, period);
+     }
+ }
+diff --git a/test/output_permission/README.md b/test/output_permission/README.md
+new file mode 100644
+index 0000000..3451346
+--- /dev/null
++++ b/test/output_permission/README.md
+@@ -0,0 +1,16 @@
++# Output task regression schedules
++
++Run `python3 test/output_permission/run.py`. Requires a C++17 host compiler.
++Use `--source /path/to/checkout` to compile that checkout's actual task and headers.
++
++The fixture models clock, mutex outcomes and backend I/O. All production output
++task statements execute. It performs no serial I/O and does not emulate the RTOS,
++ESP32 instruction timing, electrical DShot, Pico firmware or physical motor stop.
++
++Ten schedules run against each of Pico raw, Pico RPM and RMT. Assertions require
++zero output after expiry or lost authority, and no restart merely because an
++armed control producer resumes. An explicit fresh disarmed publication must be
++observed before a later arm can drive. The rollover case treats timestamp zero as
++a valid published time, while the unpublished case exercises the validity bit.
++
++See `docs/OUTPUT_PERMISSION.md` for the policy and deployment boundaries.
+diff --git a/test/output_permission/output_task.cpp b/test/output_permission/output_task.cpp
+new file mode 100644
+index 0000000..754deae
+--- /dev/null
++++ b/test/output_permission/output_task.cpp
+@@ -0,0 +1,179 @@
++// Real output-task translation unit, deterministic clock/RTOS/I/O boundaries.
++// No hardware is opened; none of these times are measured MCU stop times.
++#include <cassert>
++#include <cstdio>
++#include <stdexcept>
++#include <string>
++#include <vector>
++#include "comms/params.h"
++#include "tasks/task_dshot_rmt.cpp"
++
++SystemState g_state;
++Params g_params{};
++volatile uint32_t g_stack_hw[6]{};
++volatile bool g_thr_beep_req = false;
++static std::string scenario;
++static uint32_t start_ms;
++struct Frame { uint32_t elapsed; bool active; bool estop; };
++static std::vector<Frame> frames;
++static unsigned fault_messages;
++static unsigned recovery_messages;
++
++static uint32_t elapsed() { return host_millis - start_ms; }
++static void publish(bool armed) {
++    g_state.thrusters.output_valid = true;
++    g_state.thrusters.output_stamp_ms = host_millis;
++    ++g_state.thrusters.output_seq;
++    g_state.thrusters.armed = armed;
++    for (int i = 0; i < NUM_THRUSTERS; ++i) {
++        // Deliberately retain inconsistent nonzero data while disarmed: the
++        // final output gate must dominate raw and RPM payloads on both backends.
++        g_state.thrusters.throttle[i] = 600;
++        g_state.thrusters.norm[i] = 0.25f;
++    }
++}
++
++TickType_t xTaskGetTickCount() { return host_millis; }
++void vTaskDelay(TickType_t n) { host_millis += n; }
++UBaseType_t uxTaskGetStackHighWaterMark(void*) { return 4096; }
++void vTaskDelayUntil(TickType_t* previous, TickType_t n) {
++    *previous += n;
++    host_millis = *previous;
++    if (scenario == "scheduler_gap" && elapsed() == 2) {
++        *previous += 198;
++        host_millis = *previous;
++    }
++    if (elapsed() > 200) throw std::runtime_error("end deterministic schedule");
++    if (scenario == "normal" || scenario == "rollover" || scenario == "authority_mutex")
++        publish(true);
++    if (scenario == "thruster_mutex") g_state.mtx_thrusters->held = true;
++    if (scenario == "authority_mutex") g_state.mtx_control->held = true;
++    if (scenario == "authoritative_disarm") {
++        // A still-running producer retains old armed input. It does not gain
++        // permission from publishing new data; authoritative disarm dominates.
++        publish(true);
++        if (elapsed() >= 10) g_state.control.armed = false;
++        if (elapsed() >= 40) g_state.control.armed = true;
++    }
++    if (scenario == "recover") {
++        if (elapsed() >= 100) publish(true);
++        if (elapsed() >= 140 && elapsed() < 160) {
++            g_state.control.armed = false;
++            publish(false);
++        }
++        if (elapsed() >= 160) { g_state.control.armed = true; publish(true); }
++    }
++    if (scenario == "disarmed") publish(false);
++}
++
++static void record(const int16_t* cmd, bool armed, bool estop) {
++    bool active = false;
++    for (int i = 0; i < NUM_THRUSTERS; ++i) {
++        if (!armed) assert(cmd[i] == DSHOT_DISARMED);
++        active |= cmd[i] != DSHOT_DISARMED;
++    }
++    assert(!estop || !active);
++    frames.push_back({elapsed(), active, estop});
++}
++
++namespace thruster_link {
++void begin() {}
++void send(const int16_t* cmd, bool armed, bool estop, bool, bool) { record(cmd, armed, estop); }
++bool poll(int16_t*, uint8_t*, uint8_t&) { return false; }
++bool linkOk() { return true; }
++uint32_t picoUptime() { return host_millis; }
++bool bytesRecent() { return true; }
++void resyncRx() {}
++uint32_t flapCount() { return 0; }
++void sendConfig(float,float,float,float,float,float,float,uint8_t,uint8_t,float,float) {}
++}
++namespace dshot_out {
++bool begin() { return true; }
++void write(const int16_t* cmd) {
++    bool active = false;
++    for (int i = 0; i < NUM_THRUSTERS; ++i) active |= cmd[i] != DSHOT_DISARMED;
++    record(cmd, active, false);
++}
++}
++namespace thrust_trim {
++void reset() {}
++void update(const float*, const int16_t*, uint8_t, float, bool) {}
++}
++namespace ui_log { void set(const char*) {} }
++namespace mav_stream {
++void queueStatusText(uint8_t severity, const char* message) {
++    if (std::string(message) == "Output authority lost - stop requested") {
++        assert(!frames.empty() && frames.back().elapsed == elapsed() && !frames.back().active);
++    }
++    if (severity == MAV_SEVERITY_ERROR) ++fault_messages;
++    if (severity == MAV_SEVERITY_INFO) ++recovery_messages;
++}
++}
++
++static void testAgeAcrossRollover() {
++    const uint32_t before = UINT32_MAX - 9;
++    OutputPermission producer_age(20);
++    producer_age.observeAuthority(true, 10);
++    assert(producer_age.allow(true, before, true, 10)); // age 20 across rollover
++    producer_age.observeAuthority(true, 11);
++    assert(!producer_age.allow(true, before, true, 11) && producer_age.faulted());
++    OutputPermission authority_age(20);
++    authority_age.observeAuthority(true, before);
++    assert(authority_age.allow(true, 10, true, 10)); // fresh demand, authority age 20
++    assert(!authority_age.allow(true, 11, true, 11) && authority_age.faulted());
++}
++
++static void testPostFaultAuthority() {
++    OutputPermission gate(20);
++    gate.observeAuthority(false, 0);
++    assert(!gate.allow(true, 1, true, 1) && gate.faulted());
++    // Cached pre-fault disarm is still recent, but cannot clear the fault.
++    assert(!gate.allow(true, 2, false, 2) && gate.faulted());
++    gate.observeAuthority(true, 3);
++    assert(!gate.allow(true, 3, true, 3) && gate.faulted());
++    gate.observeAuthority(false, 4);
++    assert(!gate.allow(true, 4, false, 4) && !gate.faulted());
++    gate.observeAuthority(true, 5);
++    assert(gate.allow(true, 5, true, 5));
++}
++
++int main(int argc, char** argv) {
++    testAgeAcrossRollover();
++    testPostFaultAuthority();
++    assert(argc >= 2);
++    scenario = argv[1];
++    start_ms = scenario == "rollover" ? UINT32_MAX - 9 : 0;
++    host_millis = start_ms;
++    g_state.initMutexes();
++    g_state.control.armed = scenario != "disarmed";
++    publish(scenario != "disarmed");
++    if (scenario == "unpublished") g_state.thrusters.output_valid = false;
++    if (argc > 2 && std::string(argv[2]) == "rpm") {
++        g_params.rpm_loop = 1;
++        g_params.rpm_max = 4000;
++    }
++    try { Task_DShot_RMT(nullptr); } catch (const std::runtime_error&) {}
++    assert(!frames.empty());
++    unsigned active_count = 0;
++    uint32_t first_stop = UINT32_MAX;
++    for (const auto& f : frames) {
++        active_count += f.active;
++        if (!f.active && first_stop == UINT32_MAX) first_stop = f.elapsed;
++        if (scenario == "normal" || scenario == "rollover") assert(f.active);
++        else if (scenario == "disarmed" || scenario == "unpublished") assert(!f.active);
++        else if (scenario == "recover")
++            assert(f.active == (f.elapsed <= CTRL_OUTPUT_MAX_AGE_MS || f.elapsed >= 160));
++        else if (scenario == "authoritative_disarm") assert(f.active == (f.elapsed < 10));
++        else assert(f.active == (f.elapsed <= CTRL_OUTPUT_MAX_AGE_MS));
++        if (THRUSTER_BACKEND == THRUSTER_PICO && !f.active &&
++            scenario != "disarmed" && !(scenario == "recover" && f.elapsed >= 140))
++            assert(f.estop);
++    }
++    if (scenario == "frozen" || scenario == "thruster_mutex" || scenario == "authority_mutex")
++        assert(first_stop == 22 && active_count == 11 && fault_messages == 1);
++    if (scenario == "scheduler_gap") assert(first_stop == 200 && fault_messages == 1);
++    if (scenario == "recover") assert(fault_messages == 1 && recovery_messages == 1);
++    printf("scenario=%s backend=%s frames=%zu active=%u first_stop_simulated_ms=%u PASS\n",
++        scenario.c_str(), THRUSTER_BACKEND == THRUSTER_PICO ? "pico" : "rmt",
++        frames.size(), active_count, first_stop);
++}
+diff --git a/test/output_permission/run.py b/test/output_permission/run.py
+new file mode 100644
+index 0000000..5a84e77
+--- /dev/null
++++ b/test/output_permission/run.py
+@@ -0,0 +1,29 @@
++#!/usr/bin/env python3
++"""Run the actual output task against synthetic clock/RTOS/I/O boundaries."""
++from pathlib import Path
++import argparse
++import subprocess
++import tempfile
++
++HERE = Path(__file__).resolve().parent
++parser = argparse.ArgumentParser(description=__doc__)
++parser.add_argument("--source", type=Path, default=HERE.parents[1])
++args = parser.parse_args()
++root = args.source.resolve()
++scenarios = ("normal", "disarmed", "unpublished", "frozen", "thruster_mutex",
++             "authority_mutex", "authoritative_disarm", "scheduler_gap", "recover", "rollover")
++with tempfile.TemporaryDirectory(prefix="hengla-output-permission-") as directory:
++    for backend in ("THRUSTER_PICO", "THRUSTER_RMT"):
++        binary = Path(directory) / backend
++        subprocess.run([
++            "g++", "-std=c++17", "-O0", "-g", "-Wno-address-of-packed-member",
++            "-DTHRUSTER_BACKEND=" + backend, "-I" + str(HERE / "shim"),
++            "-I" + str(root / "include"), "-I" + str(root / "src"),
++            "-I" + str(root / "shared"), "-I" + str(root / "lib/mavlink"),
++            str(HERE / "output_task.cpp"), "-o", str(binary)], check=True)
++        for scenario in scenarios:
++            subprocess.run([str(binary), scenario], check=True)
++        if backend == "THRUSTER_PICO":
++            for scenario in scenarios:
++                subprocess.run([str(binary), scenario, "rpm"], check=True)
++print("30 real-output-task schedules passed; all timings are simulated, no hardware operated")
+diff --git a/test/output_permission/shim/Arduino.h b/test/output_permission/shim/Arduino.h
+new file mode 100644
+index 0000000..91ed870
+--- /dev/null
++++ b/test/output_permission/shim/Arduino.h
+@@ -0,0 +1,43 @@
++#pragma once
++// Host-only API boundary. Clock and I/O are deterministic fixtures, not hardware.
++#include <cmath>
++#include <cstdint>
++#include <cstddef>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <cassert>
++#include <map>
++#include <string>
++#include <vector>
++#define PI 3.14159265358979323846f
++#define TWO_PI (2.0f * PI)
++#define DEG_TO_RAD (PI / 180.0f)
++#define RAD_TO_DEG (180.0f / PI)
++#define constrain(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
++#define min(a, b) ((a) < (b) ? (a) : (b))
++#define max(a, b) ((a) > (b) ? (a) : (b))
++using std::isfinite;
++inline uint32_t host_millis = 0;
++inline uint32_t millis() { return host_millis; }
++inline void delay(uint32_t ms) { host_millis += ms; }
++inline void delayMicroseconds(uint32_t) {}
++#define HIGH 1
++#define LOW 0
++#define OUTPUT 1
++#define INPUT 0
++#define INPUT_PULLUP 2
++inline int host_pin[64]{};
++inline void pinMode(int, int) {}
++inline void digitalWrite(int pin, int level) { host_pin[pin] = level; }
++inline int digitalRead(int pin) { return host_pin[pin]; }
++inline int analogRead(int) { return 1500; }
++struct HostSerial {
++    void begin(int) {}
++    void flush() {}
++    template<class... T> void print(T...) {}
++    template<class... T> void println(T...) {}
++};
++inline HostSerial Serial;
++struct HostEsp { void restart(); uint32_t getFreeHeap(); };
++extern HostEsp ESP;
+diff --git a/test/output_permission/shim/freertos/FreeRTOS.h b/test/output_permission/shim/freertos/FreeRTOS.h
+new file mode 100644
+index 0000000..901c4ee
+--- /dev/null
++++ b/test/output_permission/shim/freertos/FreeRTOS.h
+@@ -0,0 +1,19 @@
++#pragma once
++#include <cstdint>
++using TickType_t = uint32_t;
++using BaseType_t = int32_t;
++using UBaseType_t = uint32_t;
++#define pdTRUE 1
++#define pdFALSE 0
++#define pdMS_TO_TICKS(ms) ((TickType_t)(ms))
++#define portMAX_DELAY UINT32_MAX
++using portMUX_TYPE = int;
++#define portMUX_INITIALIZER_UNLOCKED 0
++// Tests are single threaded. These delimit real production critical sections;
++// they do not establish scheduler timing or cross-core race freedom on a host.
++#define portENTER_CRITICAL(m) ((void)(m))
++#define portEXIT_CRITICAL(m) ((void)(m))
++TickType_t xTaskGetTickCount();
++void vTaskDelay(TickType_t);
++void vTaskDelayUntil(TickType_t*,TickType_t);
++UBaseType_t uxTaskGetStackHighWaterMark(void*);
+diff --git a/test/output_permission/shim/freertos/semphr.h b/test/output_permission/shim/freertos/semphr.h
+new file mode 100644
+index 0000000..5f1dccb
+--- /dev/null
++++ b/test/output_permission/shim/freertos/semphr.h
+@@ -0,0 +1,15 @@
++#pragma once
++#include <cassert>
++#include "FreeRTOS.h"
++struct HostMutex { bool held = false; unsigned fail_next = 0; unsigned misses = 0; };
++using SemaphoreHandle_t = HostMutex*;
++inline SemaphoreHandle_t xSemaphoreCreateMutex() { return new HostMutex; }
++inline BaseType_t xSemaphoreTake(SemaphoreHandle_t m, TickType_t) {
++    if (!m) return pdFALSE;
++    if (m->fail_next) { --m->fail_next; ++m->misses; return pdFALSE; }
++    if (m->held) { ++m->misses; return pdFALSE; }
++    m->held = true; return pdTRUE;
++}
++inline BaseType_t xSemaphoreGive(SemaphoreHandle_t m) {
++    assert(m && m->held); m->held = false; return pdTRUE;
++}
