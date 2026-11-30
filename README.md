@@ -737,6 +737,10 @@ over the cable and the LoRa bridge. Batighor talks to the stack on Kutum: what t
 see, what the lock holds, what the filter believes, what the planner is about to do. The two
 answer different questions, and neither commits to the other's repository.
 
+<p align="center"><img src="docs/imgs/readme/batighor-two-screens.webp" alt="Batighor on a two-screen laptop, animated: above, the pilot console with both cameras, the gate locked, the downward camera's flow points, the pool in 3D and the mission's verbs; below on the strip screen, STOP SURFACE DISARM, depth, compass, armed and AUTO, eight ESC speeds, attitude and the pool map with the vehicle on it. A banner reads for illustration." width="100%"></p>
+
+<sub>For illustration only. The board is the test suite's fake board and the position is emulated, so the depth, heading, track and ESC speeds are made up; the pictures are recorded pool footage and every box, lock, flow point and verb was computed by the real stack on Kutum, which ran a scripted mission through the real manager and planner. Nothing here has been in water.</sub>
+
 <p align="center"><img src="docs/imgs/readme/batighor-cockpit.webp" alt="Batighor's cockpit view: forward and downward cameras with detections and the lock drawn over them, the Control Center with STOP, SURFACE and DISARM pinned at the top, the vehicle's compass and depth gauge, the hull in 3D, and the Vision instrument showing each camera's lock ladder." width="100%"></p>
 
 **One console, fourteen tabs**: Cockpit, Mission, Helm, Navigation, Vision, Flow, Thrust,

@@ -359,6 +359,7 @@ def main(argv=None) -> int:
     ap.add_argument('host', nargs='?', default='kutum.local', help="Kutum's name or address")
     ap.add_argument('--port', type=int, default=8000, help="Batighor's web port")
     ap.add_argument('--bridge', type=int, default=8765, help="foxglove_bridge's port")
+    ap.add_argument('--god', action='store_true', help=argparse.SUPPRESS)   # the easter egg
     ap.add_argument('--view', help='open on this view (default: the console, batighor)')
     ap.add_argument('--scale', type=float, help='the app\'s scale (default: from the screen\'s density)')
     ap.add_argument('--list', action='store_true', help="print Kutum's views and exit")
@@ -408,6 +409,19 @@ def main(argv=None) -> int:
     if app is None:
         print('ERROR: the lichtblick desktop app is not on PATH', file=sys.stderr)
         return 1
+    # God mode: the author's Zenbook Duo whole, or nothing. A window already
+    # open would take the link and keep its view, with no second screen.
+    if a.god:
+        try:
+            duo = two_screens(json.loads(hyprland('j/monitors') or '[]'))
+        except (OSError, ValueError):
+            duo = None
+        if not duo or VITALS_VIEW not in views or running():
+            print('ERROR: god mode needs a screen under the main one, Kutum serving vitals, '
+                  'and no Lichtblick open: close it and run this again', file=sys.stderr)
+            return 1
+        a.screen, a.vitals = duo
+        print('ok  god mode: the pictures and the keys above, the vehicle below')
     # Two screens by default where Hyprland shows a screen under the main
     # one: the pictures and the pilot's tools above, Vitals below.
     if not a.one_screen and not a.vitals:
