@@ -63,6 +63,9 @@ FOREIGN = ('JETSON_COMMS', 'JETSON_FEEDBACK')
 
 # path prefix -> why it may name the retired stack
 EXEMPT = {
+    'tools/bench/control_bench/firmware_candidate.patch':
+        'Byte-identical foreign firmware proposal verified by base, patch hash '
+        'and resulting tree; quoted upstream names are not a live host backend.',
     '.claude/context/sota/': 'prior art: what other teams run is a fact about them',
     '.claude/context/upstream/': 'asks sent to the firmware team, quoted as sent',
     '.claude/context/scouting/': 'what other teams run is a fact about them',
