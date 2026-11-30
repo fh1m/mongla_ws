@@ -14,7 +14,7 @@ import numpy as np
 
 from geometry_msgs.msg import (PointStamped, TwistWithCovarianceStamped)
 from sensor_msgs.msg import Imu
-from std_msgs.msg import Float32, String
+from std_msgs.msg import String
 
 from mongla_interfaces.msg import FloorHeading, HeadingAnchor, MonglaState
 

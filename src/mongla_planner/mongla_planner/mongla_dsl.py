@@ -503,9 +503,9 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
             outcome = FireOutcome(False, ch, str(exc), code=code,
                                   uncertain=uncertain,
                                   off_unconfirmed=code == FIRE_OFF_UNCONFIRMED)
-            if uncertain:
+            if outcome.no_retry:
                 uncertain_channels[ch] = outcome
-                self.log.error(f'[FIRE ] ch={ch} UNKNOWN -- may have fired; '
+                self.log.error(f'[FIRE ] ch={ch} UNKNOWN -- may_have_fired={outcome.may_have_fired}; '
                                f'no retry in this mission. {exc}')
             else:
                 self.log.error(f'[FIRE ] ch={ch} REFUSED -- {exc}')

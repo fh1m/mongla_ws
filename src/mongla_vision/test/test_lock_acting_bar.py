@@ -20,12 +20,15 @@ exercise the shipped acceptance logic without a ROS graph.
 from __future__ import annotations
 
 import types
+import time
 
 import pytest
 
 pytest.importorskip('vision_msgs')
-from vision_msgs.msg import (Detection2D, Detection2DArray,        # noqa: E402
+from vision_msgs.msg import (Detection2D,        # noqa: E402
                              ObjectHypothesisWithPose)
+from mongla_interfaces.msg import DetectionFrame  # noqa: E402
+from mongla_vision.detection.stream import StreamGate  # noqa: E402
 import sys as _sys_ct
 import pathlib as _pl_ct
 _sys_ct.path.insert(0, str(_pl_ct.Path(__file__).resolve().parents[3] / 'tools'))
@@ -51,6 +54,10 @@ class _Stub:
 
     def __init__(self, act_conf: float):
         import threading
+        self._stream = StreamGate()
+        self._stream.identity = ('acting-fixture', 1)
+        self._stream.model_identity, self._stream.stamp = 'gate', (1, 0)
+        self._gen = 0
         self._act_conf = act_conf
         self._cls = ''
         self._lock = threading.Lock()
@@ -81,8 +88,11 @@ def _on_det(stub, msg):
     LockNode._on_det(stub, msg)
 
 
-def _msg(*dets) -> Detection2DArray:
-    m = Detection2DArray()
+def _msg(*dets) -> DetectionFrame:
+    from rclpy.time import Time
+    m = DetectionFrame(producer_id='acting-fixture', generation=1,
+                       model_identity='gate', observed=True)
+    m.header.stamp = Time(seconds=time.time()).to_msg()
     m.detections = list(dets)
     return m
 

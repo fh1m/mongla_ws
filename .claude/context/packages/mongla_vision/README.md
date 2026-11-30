@@ -232,7 +232,9 @@ with no summary line shows as *(no summary)* until it gets one.
 | `detection/hef_file.py` | What a `.hef` and its sidecar say about themselves, read without a device. |
 | `detection/messages.py` | Convert internal Detection objects to vision_msgs. |
 | `detection/rangecrop.py` | Trade field of view for range, automatically, when the target is far. |
+| `detection/recorded.py` | Decode detection bags by their recorded schema, preserving legacy evidence. |
 | `detection/seg_decode.py` | Host-side decode of a RAW YOLOv8/v11-seg head, in the QUANTISED domain. |
+| `detection/stream.py` | Capture-ordered model generations, shared by every detection consumer. |
 | `detection/yolo.py` | Ultralytics YOLO11 (or any compatible model file). |
 | `flow/floor_read.py` | Where the floor's tile grid and lane line lie in the picture, for an operator to see. |
 | `flow/flow_checks.py` | FlowVelocityNode, part 2 of 5: the checks that decide a measurement may be published. |

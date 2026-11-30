@@ -5,7 +5,7 @@ import pytest
 from mongla_vision.detection.recorded import RecordedDetections
 
 
-def setup(monkeypatch, typename):
+def make_decoder(monkeypatch, typename):
     class Legacy: pass
     class Envelope: pass
     classes={'vision_msgs/msg/Detection2DArray':Legacy,
@@ -22,7 +22,7 @@ def setup(monkeypatch, typename):
 
 
 def test_legacy_bag_keeps_legacy_type_and_has_no_invented_provenance(monkeypatch):
-    decoder,seen,classes=setup(monkeypatch,'vision_msgs/msg/Detection2DArray')
+    decoder,seen,classes=make_decoder(monkeypatch,'vision_msgs/msg/Detection2DArray')
     legacy=N(detections=[])
     assert decoder.decode('/det',legacy) is legacy
     assert seen==[classes['vision_msgs/msg/Detection2DArray']]
@@ -30,7 +30,7 @@ def test_legacy_bag_keeps_legacy_type_and_has_no_invented_provenance(monkeypatch
 
 
 def test_new_bags_skip_reset_and_refuse_mixed_model_populations(monkeypatch):
-    decoder,seen,classes=setup(monkeypatch,'mongla_interfaces/msg/DetectionFrame')
+    decoder,seen,classes=make_decoder(monkeypatch,'mongla_interfaces/msg/DetectionFrame')
     def msg(gen,observed=True):return N(observed=observed,producer_id='p',generation=gen,model_identity='gate',detections=[])
     assert decoder.decode('/det',msg(1,False)) is None
     assert decoder.decode('/det',msg(1)).observed
@@ -40,6 +40,6 @@ def test_new_bags_skip_reset_and_refuse_mixed_model_populations(monkeypatch):
 
 
 def test_unknown_recorded_schema_is_not_guessed(monkeypatch):
-    decoder,_,_=setup(monkeypatch,'unknown/msg/Array')
+    decoder,_,_=make_decoder(monkeypatch,'unknown/msg/Array')
     with pytest.raises(ValueError,match='unsupported recorded'):
         decoder.decode('/det',b'bytes')

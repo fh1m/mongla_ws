@@ -22,11 +22,12 @@ gate in the stack is MONOTONIC, because wall time can step. Both offsets are
 read at the same instant here so the difference between them is the conversion
 and nothing else.
 
-Fail safe, not fail silent. A stamp that is absent, in the future, or absurdly
-old means a publisher we do not understand -- `use_sim_time`, an NTP step, a
-node still stamping `now()`. Arrival time is then the HONEST answer, and the
-caller is told so it can say it once. The alternative is handing a control loop
-a negative age, which every gate in the stack reads as maximally fresh.
+A stamp that is absent, in the future beyond the allowed skew, or absurdly
+old is not usable capture evidence. The returned arrival instant is only a
+diagnostic fallback and the nonempty reason is mandatory to check before
+admitting a sample to control, a ladder rung or a fusion window. It does not
+make the source fresh. A valid wall stamp also does not prove physical exposure
+timing; that needs the camera and clock provenance contract.
 """
 from __future__ import annotations
 

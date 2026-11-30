@@ -271,7 +271,7 @@ def test_an_unwatched_detector_is_unknown_and_does_not_claim_its_topic_is_gone()
     Batighor on the bench, 2026-11-12)."""
     h = R.detector(None)
     assert h.state is State.UNKNOWN
-    assert 'topic' not in h.evidence and 'vision verb' in h.evidence
+    assert 'topic' not in h.evidence and 'observation rate' in h.evidence
 
 
 def test_the_gyro_is_actually_REQUESTED_from_the_board():

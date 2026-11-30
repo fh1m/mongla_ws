@@ -125,7 +125,8 @@ def test_range_to_is_true_through_a_flat_port_off_centre(monkeypatch):
     m._cam_k = {'forward': FANTECH}
     m.medium = 'water'
     got = MonglaMission.range_to(m, 'gate')
-    assert got[0] == pytest.approx(Z, rel=0.01)
+    import math
+    assert got[0] == pytest.approx(math.hypot(Z, X), rel=0.01)
 
 
 def test_air_uses_the_calibration_as_a_plain_pinhole():

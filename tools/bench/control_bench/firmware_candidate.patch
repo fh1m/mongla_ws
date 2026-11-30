@@ -1,0 +1,3749 @@
+diff --git a/ALGORITHMS.md b/ALGORITHMS.md
+index 75ffab7..35e50fd 100644
+--- a/ALGORITHMS.md
++++ b/ALGORITHMS.md
+@@ -241,11 +241,17 @@ steady rate-PID integrator. Bleed that steady integrator into a persistent feed-
+ so the integrator returns toward zero:
+ ```
+ if angle-stabilized and TRIM_EN and sticks≈centre:      # "learn" gate
+-    trim_roll  = clamp(trim_roll  + TRIM_LEAK · I_roll , ±TRIM_MAX)
+-    trim_pitch = clamp(trim_pitch + TRIM_LEAK · I_pitch, ±TRIM_MAX)
+-    trim_thr   = clamp(trim_thr   + TRIM_LEAK · I_depth, ±TRIM_MAX)   # depth modes only
++    requested = clamp(trim + TRIM_LEAK · (Ki · I), ±TRIM_MAX) − trim
++    moved = PID.remove_integral_output(requested)  # never past zero; zero Ki moves zero
++    trim += moved
++    current_PID_output −= moved                   # already computed before transfer
+ roll += trim_roll ; pitch += trim_pitch ; throttle += trim_thr
+ ```
++Apply this accounting independently to roll/pitch and, in depth modes, heave.
++The stored total `Ki·I + trim` and the current cycle's effort are conserved, including
++partial trim-clamp acceptance. `I` remains a raw error-time accumulator; `trim` is
++in normalized output units. Disabling `TRIM_EN` freezes learning while retaining
++the learned trim until the existing mode/reset boundary, avoiding a disable step.
+ As the trim grows, the angle error shrinks → `I` unwinds → the trim converges to hold the
+ bias with `I ≈ 0`. **Benefit:** full I-term headroom for real disturbances, no slow windup,
+ faster recovery, and a drifting trim value is a health signal. **Not a benefit:** it does
+@@ -265,11 +271,14 @@ out[m] = Σ_axis  M[m][axis] · demand[axis]
+ ```
+ M1-4 (horizontal) carry yaw/forward/lateral; M5-8 (vertical) carry heave/roll/pitch.
+ 
+-**Saturation** — if any `|out[m]| > 1`, scale the whole set down uniformly so the *relative*
+-mix (control authority) is preserved rather than clipping one motor:
++**Saturation** — normalize the horizontal and vertical groups independently. If a
++group exceeds unit demand, scale all four outputs in that group by the same amount:
+ ```
+-s = max(1, max_m |out[m]|) ;   out[m] /= s
++for group in [M1..M4, M5..M8]:
++    s = max(1, max_m_in_group |out[m]|) ;   out[m] /= s
+ ```
++This preserves ratios inside each group. It does not implement axis priorities or
++feed the achieved allocation back to the PID integrators.
+ 
+ ### 6.2 Per-thruster shaping → DShot (`oneToDshot`)
+ Each normalized output becomes a 3D-DShot value through, in order:
+@@ -305,15 +314,20 @@ For each thruster, a settle→thrust→detect state machine:
+ ```
+ SETTLE:  hold all motors neutral; wait until gyro is quiet (|ω|² small) for 500 ms
+ THRUST:  pulse motor m at +0.30 for 200 ms
+-DETECT:  read the peak gyro response; compare its sign on the dominant axis to the
+-         mixer's expected angular factor for m  →  MOT_(m)_DIRECTION = ±1
++DETECT:  project each live gyro vector onto the expected angular factor for m;
++         retain the signed peak and reject a weak or large cross-axis response
+ ```
+ The expected response comes from `mixer::motorAngular(m)` (the roll/pitch/yaw row of `M`).
+-If the measured sign matches, dir = +1; if opposite, dir = −1. The effective direction is
++If the measured sign matches, keep the existing detect correction; if opposite,
++multiply that correction by −1. An inconclusive motor leaves its correction unchanged
++and makes the overall result FAIL. The effective direction is
+ `MOT_n_DIRECTION × detect`, and it is baked into the **published `norm[]`** (in
+ `task_control_loop.cpp`) so it applies exactly once and reverses a thruster identically on the
+ raw DShot path **and** the Pico closed-loop RPM path (which derives its signed target from
+ `norm`). So the ArduSub-style setup reversal works on the Pico backend in both modes.
++Run-correlated start, terminal status and the conclusive-motor mask are documented
++in [`docs/MOTOR_DETECT_RESULTS.md`](docs/MOTOR_DETECT_RESULTS.md). Direction lists alone
++are not a successful calibration result.
+ 
+ ---
+ 
+@@ -412,15 +426,16 @@ is purely time-based, no distance sensor or estimate. Start is ramped:
+ 
+ Until then, treat a timed move as repeatable only at a **constant** state of charge.
+ 
+-### 11.2 On-board braking (no coast / no drift)
++### 11.2 On-board braking
+ At the end of the duration the ESP32 does **not** coast — it applies **reverse thrust** along the
+ travel axis to null momentum:
+ ```
+ brake demand = −axis · MOVE_BRAKE_GAIN · S          # opposite the cruise, scaled by speed
+ brake time   = MOVE_BRAKE_K · |S|   (seconds)       # more speed → longer brake
+ ```
+-Momentum ∝ the (known, RPM-held) cruise speed, so scaling the brake impulse by `S` stops the AUV in
+-the same place repeatably. The Jetson never sends a brake.
++This is a timed reverse impulse based on commanded demand. It has no measured
++vehicle velocity or position feedback and does not guarantee a stopping distance.
++The default backend is open loop; the Jetson does not add a second brake pulse.
+ 
+ ### 11.3 Smooth dive (no splash)
+ `DIVE` ramps the depth **setpoint** toward the goal at `MOVE_DEPTH_RATE` (m/s) rather than stepping
+@@ -435,12 +450,17 @@ heading when `|err| < 0.03 rad` (~1.7°). `ARC` is `FWD` + a signed turn rate at
+ 
+ ### 11.5 Style, preemption, safety, feedback
+ `STYLE` delegates to the spin controller (§ stunt: N×360° roll) then re-levels. Every command has a
+-**timeout** (brakes out) and is **preemptible** — a new command runs a quick brake then takes over.
++**timeout** (brakes out) and is **preemptible** — a new command takes over directly;
++an explicit STOP uses the preceding travel axis and speed for its brake.
+ The safety monitor (tumble > `ST_ANGLE_MAX`, rate > `ST_RATE_MAX`, RPM/NaN) aborts + disarms; dives
+ are intended, so the depth-runaway check in AUTO guards the **setpoint** (`depth::target()`), not
+ the depth the leg started at — passing the current depth made the delta identically zero and left
+ AUTO with no depth protection at all (`AUDIT.md` B9). `progress()` (elapsed/duration, then
+ brake tail) feeds the `COMMAND_ACK` progress stream (`MV_STATE`/`MV_PROG`/`MV_TYPE` telemetry).
++Normal completion, timeout and cancellation retain distinct terminal outcomes
++associated with the movement sequence. DIVE timeout stops advancing the old depth
++goal; it holds the current depth only when the existing finite/fresh depth checks
++allow that measurement. See [`docs/MOVEMENT_RESULTS.md`](docs/MOVEMENT_RESULTS.md).
+ 
+ ---
+ 
+diff --git a/ARCHITECTURE.md b/ARCHITECTURE.md
+index bb1975d..4573b5a 100644
+--- a/ARCHITECTURE.md
++++ b/ARCHITECTURE.md
+@@ -31,9 +31,13 @@ Loop period = **2 ms (500 Hz)** — the fastest whole-ms rate on the 1 kHz FreeR
+   **skip a cycle on miss** rather than block. `StateLock`'s default timeout is bounded
+   (20 ms), so a comms handler can never freeze forever on a contended mutex.
+ - **No flash write ever happens on the flight loop** — calibration- and autotune-complete
+-  set a pending flag; the comms core (Core 0) performs the NVS write.
+-- `g_params` is written from both cores but only via single aligned 32-bit float stores
+-  (atomic, lock-free by contract).
++  set a pending flag; Task_MAVLink on Core 0 performs the NVS write and is the single
++  command-dispatch owner for UART and queued LoRa requests. This prevents overlapping
++  `Preferences` transactions. On the classic ESP32, flash operations can still pause
++  both CPUs; moving the caller to Core 0 does not remove that control-loop stall.
++- `g_params` is written from both cores. Readers rely on aligned 32-bit hardware
++  accesses; there is no coherent multi-field snapshot or language-level
++  synchronization for the whole object. This remains a separate concurrency limit.
+ 
+ ---
+ 
+@@ -118,15 +122,19 @@ require healthy, fresh depth data; refusal falls back to STABILIZE and reports
+ 
+ ### The mixer & thrust shaping — `control/mixer.cpp`
+ Six body demands → 8 thrusters via a fixed **SUB_FRAME_VECTORED_6DOF** matrix (M1-4
+-horizontal = yaw/surge/sway; M5-8 vertical = heave/roll/pitch). On saturation the whole set
+-scales down uniformly (preserves the mix). Each output → DShot via: direction
++horizontal = yaw/surge/sway; M5-8 vertical = heave/roll/pitch). Saturation scales each
++four-motor group independently, preserving its internal ratios without reducing
++the other group's authority. Each output → DShot via: direction
+ (`MOT_n_DIRECTION` × detect sign) → centre→neutral 1048 (or `MOT_SPIN_ARM` idle) → thrust
+ linearization (`MOT_THST_EXPO`) → deadband lift into `[MOT_SPIN_MIN,1]` → 3D band
+ (1049-2047 fwd / 1047-48 rev).
+ 
+ ### Thruster backend (`config.h THRUSTER_BACKEND`)
+ - **RMT** — on-board ESP32 DShot on the 8 thruster pins; rebuilds a frame only on change,
+-  always re-emits; disarmed = 0. No RPM.
++  always re-emits; its first disarmed write builds a complete DShot-0 frame. No RPM.
++  Disarm clears motor-test overrides, and both the control publisher and output task
++  force zero throttle/normalized demand when the output snapshot is disarmed. This
++  final permission gate applies to RMT and Pico alike.
+ - **PICO** (default) — the task sends the 8 throttle values to a **Pico 2 co-processor** over
+   UART2. The Pico drives bidirectional DShot and returns RPM + fault flags → `ESC_STATUS` +
+   a `STATUSTEXT` on a fault. Wiring: `HARDWARE.md`.
+@@ -158,7 +166,8 @@ are not the supported configuration path. See [docs/BLUEOS.md](docs/BLUEOS.md).
+ - **Mode IDs:** existing mode integers remain fixed for companion compatibility.
+   The additional service and mission modes are listed above.
+ - **Persistence:** NVS (`Preferences`), parameters in `srot_prm` and calibration in
+-  `srot_cal`. Saves run on Core 0, outside the real-time control path.
++  `srot_cal`. Saves run under the single comms owner on Core 0, outside state-lock
++  scopes. Both CPUs can still be paused by flash operations; see upstream issue #47.
+ 
+ Start with [High-level Compute Integration](HIGH_LEVEL_COMPUTE_INTEGRATION.md);
+ [JETSON_COMMS.md](JETSON_COMMS.md) remains the authoritative wire contract.
+diff --git a/JETSON_COMMS.md b/JETSON_COMMS.md
+index 8eb35ec..c2a2841 100644
+--- a/JETSON_COMMS.md
++++ b/JETSON_COMMS.md
+@@ -164,7 +164,10 @@ srot_move(m, 6)                                      # stop / brake now
+ 
+ ### Feedback contract (drives the ROS Move action)
+ 
+-**Every command reaches exactly one terminal result.**
++The board produces an explicit terminal outcome for each tracked move and retries
++that terminal frame until the UART TX helper accepts it. Link delivery is not
++acknowledged by the receiver. Clients still need a timeout and must treat missing
++confirmation as unknown, rather than successful completion.
+ 
+ > This claim was **false between 2026-07-30 and 2026-08-01** and the companion team found it.
+ > A leak / low-battery / GCS-loss failsafe — or any operator mode change — displaced AUTO
+@@ -181,14 +184,22 @@ srot_move(m, 6)                                      # stop / brake now
+ | Result | Meaning | Action outcome |
+ |---|---|---|
+ | `ACCEPTED`, progress 100 | Completed normally | **succeed** |
+-| `CANCELLED`, progress 0 | **Preempted** — a newer `SROT_MOVE` displaced this one | **abort** (expected; preemption is documented behaviour) |
+-| `FAILED`, progress 0 | Could not start. In practice: the board refused AUTO because no depth sensor is fitted, so it fell back to STABILIZE | **abort** and check `STATUSTEXT` |
++| `CANCELLED`, progress 0 | Preempted, explicitly cancelled, disarmed or displaced from AUTO | **abort** |
++| `FAILED`, progress 0 | Timed out, or AUTO was refused and the move could not start | **abort** and check `STATUSTEXT` |
+ | `DENIED` (immediate, no `IN_PROGRESS` first) | Rejected at dispatch — bad type code, or **any non-finite parameter** | **reject** |
+ 
+-> ⚠️ **There is a fifth reply, and it is NOT terminal.** `MAV_RESULT_TEMPORARILY_REJECTED` is
+-> returned when the board could not take its control mutex in time. The command never started.
+-> **Retry it.** A client that treats the four above as exhaustive will wait out its whole
+-> deadline on a command that was simply refused in a microsecond.
++`MAV_RESULT_TEMPORARILY_REJECTED` means this admission attempt was refused, for
++example because the control mutex could not be acquired. The command did not
++start; a caller can retry according to its policy. It is not an IN_PROGRESS result.
++
++Behaviour revision 15 binds a terminal outcome to `mv_done_seq`. Idle telemetry or
++a missed state snapshot cannot establish success. DIVE timeout stops advancing the
++old goal and only adopts measured depth when finite and fresh under the existing
++barometer checks. `MV_STATE` phase values and command type numbers are unchanged.
++The internal one-slot command state still cannot preserve an arbitrary burst of
++multiple preemptions between communications snapshots. See
++[`docs/MOVEMENT_RESULTS.md`](docs/MOVEMENT_RESULTS.md) for the precise retry and
++correlation limits.
+ 
+ A tumble / leak / over-angle safety abort disarms and ends the stream.
+ 
+@@ -390,13 +401,13 @@ Everything the firmware dispatches. **Anything not listed returns `MAV_RESULT_UN
+ | `COMPONENT_ARM_DISARM` | 400 | p1 1=arm / 0=disarm. Rejection → `STATUSTEXT "PreArm: …"` + `MAV_RESULT_FAILED` |
+ | `DO_SET_MODE` | 176 | **p2** = custom_mode (table §3) |
+ | **`SROT_MOVE`** | **31000** | the movement verb — §5 |
+-| `DO_MOTOR_TEST` | 209 | p1 motor (1-based), p2 throttle type (0 = percent), p3 throttle, p4 timeout s. **Requires ARMED.** Re-send ≥2 Hz as a keep-alive; window 600–3000 ms |
++| `DO_MOTOR_TEST` | 209 | p1 integral motor 1–8, p2 throttle type (0 = percent), p3 throttle, p4 timeout s. **Requires ARMED.** Re-send ≥2 Hz as a keep-alive; window 600–3000 ms |
+ | `PREFLIGHT_CALIBRATION` | 241 | p1 gyro · p2 mag · p3 baro · p5 1 = accel 6-point, 2/4 = level |
+ | `ACCELCAL_VEHICLE_POS` | 42429 | p1 = 1..6 face, during the 6-point accel cal |
+ | `DO_START_MAG_CAL` | 42424 | compass cal |
+ | `PREFLIGHT_STORAGE` | 245 | **p1 = 1** save params · **p1 = 2** factory reset (params **and** learned motor directions) |
+-| `DO_SET_SERVO` | 183 | p1 channel (1-based), p2 µs — PCA9685 |
+-| `DO_SET_RELAY` | 181 | p1 relay instance (0-based), p2 1/0. **Reaches PCA channels 9–16 only** (instance → `PCA_RELAY_BASE_CH + n`). To drive a switch channel in the 1–8 range use `DO_SET_SERVO` — on a `SERVOn_ROLE = 2` channel its pulse width is a level, **≥ 1500 µs = ON**. |
++| `DO_SET_SERVO` | 183 | p1 integral channel 1–16, p2 µs — PCA9685 |
++| `DO_SET_RELAY` | 181 | p1 integral relay instance 0–7, p2 1/0. **Reaches PCA channels 9–16 only** (instance → `PCA_RELAY_BASE_CH + n`). To drive a switch channel in the 1–8 range use `DO_SET_SERVO` — on a `SERVOn_ROLE = 2` channel its pulse width is a level, **≥ 1500 µs = ON**. |
+ | `USER_1/2/3` | 31010-31012 | yaw / pitch / roll spin (stunt) |
+ | `USER_4` | 31013 | pattern |
+ | `USER_5` | 31014 | autotune start |
+@@ -412,6 +423,29 @@ Everything the firmware dispatches. **Anything not listed returns `MAV_RESULT_UN
+ `COMMAND_INT` maps `x`/`y`/`z` → p5/p6/p7, so an INT-encoded `SROT_MOVE` works (timeout lands in `x`
+ as an integer).
+ 
++Revision 15 rejects fractional, non-finite and out-of-range motor/servo/relay
++selectors before converting them to integers. It does not round or truncate a
++selector to a different actuator.
++
++### Revision 15 result and transport additions
++
++- MOTOR_DETECT reports `MotorDetect start: <run_id>` followed by
++  `MotorDetect result: <run_id> <SUCCESS|FAIL|ABORT> valid=<HH>`. A successful run
++  requires matching markers, `SUCCESS valid=FF`, and a later confirmed
++  MANUAL/DISARMED state. Old firmware's direction lists cannot confirm success.
++  See [`docs/MOTOR_DETECT_RESULTS.md`](docs/MOTOR_DETECT_RESULTS.md).
++- `KILL_FAULT` is 1 for a fresh second-board encoder-fault reason, 0 for a fresh
++  packet without that reason, and NaN when the auxiliary link is invalid. Existing
++  `KILL` Boolean meaning is unchanged. See
++  [`docs/SECOND_BOARD_FAULTS.md`](docs/SECOND_BOARD_FAULTS.md).
++- Mission upload requests and all mission replies target the actual requester's
++  MAVLink system/component. Items from a different upload peer cannot advance
++  the active upload. Mission execution remains unimplemented (upstream #38).
++- LoRa messages enter a bounded queue and dispatch only on Task_MAVLink. Full or
++  expired requests are not acknowledged as accepted. Their original receive time
++  is retained; waiting in the queue does not refresh pilot/link liveness. See
++  [`docs/COMMAND_DISPATCH.md`](docs/COMMAND_DISPATCH.md).
++
+ ### Things that will bite you
+ - **A re-sent `SROT_MOVE` re-runs.** Start is edge-triggered on `mv_seq`, which increments per
+   accepted command — there is no idempotency key. Send once and track the ACK.
+@@ -423,7 +457,8 @@ as an integer).
+ - `MV_STATE` / `mv_active` are published **unconditionally**, not only in AUTO. That is
+   deliberate: the transition an ACK most needs to observe is a move ending *because AUTO was
+   taken away*, and gating the publish on AUTO made exactly that case invisible.
+-- On completion `MV_TYPE` is **not** re-sent; you get `MV_STATE = 0` and `MV_PROG = 1.0`.
++- On completion `MV_TYPE` is **not** re-sent; you get `MV_STATE = 0` and
++  `MV_PROG = 1.0` for success, or 0 for failure/cancellation.
+ - Autotune and motor-tune now **require ARMED**, and **disarming aborts them** (as does leaving the
+   mode). Motor test no longer auto-disarms when you stop sending the keep-alive.
+ - **Absolute `TURN` (`p4 = 1`) needs `MAG_YAW_REF = 1`.** Without it, yaw has no earth reference,
+diff --git a/docs/BEHAVIOUR_REV_15.md b/docs/BEHAVIOUR_REV_15.md
+new file mode 100644
+index 0000000..a9228a5
+--- /dev/null
++++ b/docs/BEHAVIOUR_REV_15.md
+@@ -0,0 +1,29 @@
++# Hengla behaviour revision 15
++
++`AUTOPILOT_VERSION.middleware_sw_version` and the configuration banner now report
++15. Companion software must update its expected behaviour revision in the same
++integration. The firmware version remains 0.2.0; `PARAM_DEFAULTS_VER` remains 4.
++No persisted tuning is reset and no physical gain or threshold is introduced.
++
++| Area | Observable change |
++|---|---|
++| Bar30 compensation | MS5837 second-order temperature/pressure compensation is applied in the manufacturer-specified order, including the warm 30BA branch. |
++| Physical power knob | Invalid AS5600 reads cut power and latch until a valid OFF position; reason 2 extends the existing kill byte, and KILL_FAULT reports that reason. |
++| Disarm/output | Motor-test overrides clear on disarm; both demand publication and backend output suppress throttle when their snapshot is disarmed. |
++| RMT startup | The first zero write generates a complete timed DShot stop frame. |
++| CoB trim | Integral effort transfers in output units and conserves the already-computed current-cycle demand. |
++| MOTOR_DETECT | Sticky run-correlated start/result messages distinguish SUCCESS, FAIL and ABORT, with an eight-motor validity mask. |
++| Command ownership | LoRa commands queue to the MAVLink task; stale or full-queue requests are not accepted and receive timestamps survive dispatch. |
++| Mission transfer | Requests/count/items/ACKs target the requester, with upload peer and target checks. Mission execution remains absent. |
++| Heartbeat/movement | Nested control-lock heartbeat reads are removed; invalid snapshots are not reported; sequence-bound reached/timeout/cancel outcomes survive retry. |
++| Actuator selectors | MOTOR_TEST 1–8, SERVO 1–16 and RELAY 0–7 must be finite integers before conversion. |
++
++The new MOTOR_DETECT success guarantee is unavailable on older firmware. A host
++must report an unconfirmed operation if the new matching evidence is missing;
++direction text or a return to MANUAL/DISARMED is insufficient. Old kill receivers
++that interpret nonzero as killed retain their safety meaning for reason 2, but
++cannot distinguish an encoder fault.
++
++Contract details are in `JETSON_COMMS.md`, `MOTOR_DETECT_RESULTS.md`,
++`MOVEMENT_RESULTS.md`, `SECOND_BOARD_FAULTS.md` and `COMMAND_DISPATCH.md`.
++Offline tests and their hardware limits are in `test/host/README.md`.
+diff --git a/docs/COMMAND_DISPATCH.md b/docs/COMMAND_DISPATCH.md
+new file mode 100644
+index 0000000..c8a3be3
+--- /dev/null
++++ b/docs/COMMAND_DISPATCH.md
+@@ -0,0 +1,43 @@
++# Command ownership and persistence
++
++`Task_MAVLink` is the sole runtime owner of MAVLink command dispatch, parameter
++NVS transactions and deferred calibration/tune saves. UART requests dispatch on
++that task. `Task_LoRaSD` parses incoming frames and enqueues complete messages; it
++does not call the handlers or open the shared `Preferences` object.
++
++The static inbox holds four records. Each carries the complete MAVLink message,
++its actual receive time and its origin. A short ESP32 `portMUX` protects only the
++bounded copy and indices. No handler, state mutex, UART or NVS operation runs
++under that spinlock. One communications pass drains at most four inbox records
++and accepts at most four decoded UART messages before servicing periodic work.
++This bounds dispatch count, not each handler's duration or malformed-byte parsing.
++
++A full inbox rejects the new record and queues a warning. A record whose age has
++reached the existing `MANUAL_FRESH_MS` budget is discarded with a retry warning;
++no new physical timeout was introduced. Neither path sends an accepted command
++ACK. Clients may therefore time out and retry. Accepted heartbeat and manual
++records keep their receive timestamp, so delayed dispatch cannot manufacture
++current link presence or extend the full-authority pilot interval.
++
++Source and target identities remain in the copied frame. Existing replies still
++use UART plus the enabled LoRa downlink tap. There is no new per-link routing or
++delivery acknowledgement. The queue's origin is retained so link policy can be
++applied consistently; a LoRa request does not masquerade as a UART receive.
++
++## What ownership fixes
++
++The previous two tasks could overlap `begin`, reads/writes and `end` on the same
++`Preferences` instance. A second `begin` could fail and its `end` could close the
++first caller's handle. Serial dispatch removes that shared-handle interleaving.
++The host regression injects a LoRa parameter request during a real `params::set`
++transaction and verifies that it runs only after the first transaction closes.
++
++This does not make flash writes real time. On the classic ESP32, flash access can
++block the other CPU while caches are unavailable. Moving the API caller to Core 0
++does not isolate Core 1. Upstream issue #47 still requires an armed-write policy
++and measured blackout handling. Live `g_params` also has writers on both cores;
++there is no multi-field configuration transaction in this change.
++
++The regression covers queue full/empty, FIFO identities and timestamps, bounded
++drain under refill, expiry across timer wrap and deterministic NVS interleaving.
++It does not simulate SMP scheduling or establish the duration of flash stalls.
+diff --git a/docs/MOTOR_DETECT_RESULTS.md b/docs/MOTOR_DETECT_RESULTS.md
+new file mode 100644
+index 0000000..b7da6dc
+--- /dev/null
++++ b/docs/MOTOR_DETECT_RESULTS.md
+@@ -0,0 +1,61 @@
++# MOTOR_DETECT results
++
++Selecting `MOTOR_DETECT` still uses the existing flight-mode interface. A run that
++actually starts now emits these two `STATUSTEXT` messages, each shorter than the
++50-byte MAVLink text field:
++
++```text
++MotorDetect start: <run_id>
++MotorDetect result: <run_id> <SUCCESS|FAIL|ABORT> valid=<HH>
++```
++
++`run_id` is an unsigned 32-bit decimal counter local to this boot. Zero is
++reserved; the counter wraps from 4294967295 to 1. `HH` is a two-digit uppercase
++hexadecimal mask. Bit 0 corresponds to motor 1, through bit 7 for motor 8. A bit
++is set only after that motor's measurement is conclusive and its direction is
++committed to calibration RAM. `SUCCESS` requires `valid=FF`. `FAIL` can retain
++valid corrections for some motors; it does not request automatic persistence.
++`ABORT` records cancellation or leaving the routine. Neither a direction change
++nor the MANUAL/DISARMED end state implies success.
++
++The control loop assigns the ID and resets the mask under the calibration mutex.
++Start and terminal markers occupy a sticky report slot. The communications task
++always transmits a pending start before its terminal result, even when both were
++produced before its next snapshot. A new detect cannot replace pending markers.
++Each marker is cleared only after the existing bounded UART TX helper accepts
++its frame. A TX failure leaves the marker pending for a later pass. A mutex miss
++while clearing can cause a duplicate marker with the same ID, which clients
++should tolerate. No state mutex is held during a UART wait.
++
++The existing diagnostics remain, frozen at completion:
++
++```text
++MotorDetect: <eight direction signs>
++MotorDetect eff: <eight effective direction signs>
++```
++
++Clients must observe a new start after their request, a matching terminal result,
++and a subsequent confirmed MANUAL/DISARMED vehicle state. Missing, malformed or
++mismatched markers leave the operation **unconfirmed**. FAIL and ABORT are not
++successful calibration. A matching SUCCESS additionally requires all eight
++valid bits. Old firmware, which sends only direction lists, cannot confirm this
++contract.
++
++## Delivery limits and next interface
++
++UART TX acceptance is not a ground-station acknowledgement. Link loss, receiver
++loss, a reset, or the bounded LoRa downlink tap can still lose accepted frames.
++The sticky slot is not a persistent outbox, and the boot-local ID is not unique
++across resets. SET_MODE carries no client request ID, so concurrent callers and
++late messages from an earlier request cannot be completely correlated by this
++extension. A client must therefore fail unconfirmed when evidence is incomplete.
++
++A future typed long-running command should carry a caller-supplied request ID,
++acknowledge admission separately from completion, retain a queryable result, and
++support explicit cancellation. That is a protocol change requiring coordinated
++firmware and client implementations; this bounded repair does not implement it.
++
++The host regression compiles the actual calibration module and the complete
++reporting block from `mav_stream.cpp`. It covers fast start/abort, a completion
++lock miss, TX backpressure, full success, partial validity/FAIL and counter wrap.
++It does not validate motor direction physics, sensor freshness or radio delivery.
+diff --git a/docs/MOVEMENT_RESULTS.md b/docs/MOVEMENT_RESULTS.md
+new file mode 100644
+index 0000000..5db9244
+--- /dev/null
++++ b/docs/MOVEMENT_RESULTS.md
+@@ -0,0 +1,59 @@
++# Movement outcome and snapshot contract
++
++`MAV_CMD_SROT_MOVE` retains its command ID, parameter mapping and `MV_STATE` phase
++values. Admission still records one pending command and returns IN_PROGRESS.
++The armed check and command update share one control-state lock; the immediate
++heartbeat is emitted only after that lock is released. A failed control-state
++snapshot suppresses heartbeat and movement reporting for that pass rather than
++publishing zero-initialized armed/mode/result values.
++
++The movement module now retains an outcome separately from its phase:
++
++| Internal outcome | Terminal MAV_RESULT | Terminal progress |
++|---|---|---|
++| REACHED | ACCEPTED | 100 |
++| TIMED_OUT | FAILED | 0 |
++| CANCELLED | CANCELLED | 0 |
++
++The control task publishes that outcome together with `mv_done_seq`. Publication
++runs outside the AUTO-only branch and retries after a control-lock miss. AUTO
++entry retains an unpublished prior outcome. A new movement does not replace it
++until the prior sequence/result pair has reached shared state.
++
++The communications task resolves only a matching sequence. Idle phase, an old
++completion sequence, or a missed snapshot cannot imply success. When a newer
++request appears, the previous tracked request is resolved first: with its known
++terminal outcome if available, otherwise as cancelled by preemption. Its chosen
++result and original requester address survive a TX failure. No state lock is
++held during the TX wait. The existing refused-AUTO escape path still produces
++FAILED rather than success.
++
++## Timeout and depth
++
++A timeout enters the existing brake tail and retains TIMED_OUT through completion.
++It is checked before advancing the DIVE setpoint. Timeout/cancel stops the old
++depth goal. A finite depth measurement may become the hold target only while
++valid under the existing `DEPTH_STALE_MS` check. Otherwise the last ramp value is
++held and the existing sensor-invalid/failsafe logic determines vehicle behavior.
++The cached input's age is checked every cycle, including a sensor-lock miss.
++No depth threshold, gain or braking constant changed.
++
++## Remaining limits
++
++UART acceptance is not receiver acknowledgement. The state and ACK protocol still
++carry one current request rather than a queue of caller-supplied transaction IDs.
++Multiple preemptions between communications observations cannot all be retained.
++A received command that is disarmed before the control task starts it is part of
++the broader queued-arming problem in upstream #75; this result repair does not
++claim to solve that race or provide an output-task control watchdog.
++
++Clients must resolve FAILED and CANCELLED distinctly from ACCEPTED and keep an
++independent timeout for missing results. `MV_STATE = 0` is only a phase report.
++Timed translation/braking has no vehicle position or velocity feedback, so a
++successful timer completion is not proof of traveled distance or zero motion.
++
++The host fixture compiles the actual movement module and complete production
++command, snapshot, start/publication and reporting blocks. It covers reached,
++timeout, cancel, stale/non-finite depth, snapshot/lock misses, retained publication,
++late first observation, sequence mismatch and terminal TX retry across preemption.
++It is not a full RTOS or vehicle dynamics simulation.
+diff --git a/docs/SECOND_BOARD_FAULTS.md b/docs/SECOND_BOARD_FAULTS.md
+new file mode 100644
+index 0000000..e9157cc
+--- /dev/null
++++ b/docs/SECOND_BOARD_FAULTS.md
+@@ -0,0 +1,49 @@
++# Power-knob read faults
++
++The second board treats an AS5600 I2C address/write error, short request, short
++read buffer, negative byte read, or out-of-range 12-bit angle as a fault. The
++same loop pass commands thruster power OFF. There is no new debounce or timing
++threshold. The existing angular windows and hysteresis are unchanged.
++
++The fault is latched. A recovered encoder that still reports an ON angle cannot
++restore power. The operator must first reach a valid OFF zone beyond the existing
++hysteresis, then return to an ON zone. A boot with an unreadable encoder follows
++this recovery rule. A boot with a valid encoder retains the existing policy of
++adopting its position immediately; power restoration after a board reset remains
++a separate operational policy.
++
++`actual_output_state` is now the logical power state. `setPower()` maps it to the
++gate level using `SECOND_KILL_ACTIVE_LOW`. The shipped value 0 retains HIGH=ON,
++LOW=OFF. Value 1 uses the documented inverse wiring, including the OFF level at
++startup and on faults. The wiring must agree with the configured polarity.
++
++## Compatible ESP-NOW extension
++
++The packed packet remains exactly six bytes. The existing kill byte means:
++
++| Value | Meaning | Boolean kill |
++|---|---|---|
++| 0 | Power live | false |
++| 1 | Physical OFF position | true |
++| 2 | Encoder fault latched; power cut | true |
++| Other nonzero | Unknown reason | true |
++
++The shipped older receiver tests `!=0`; its OLED, MAVLink KILL value and LoRa flag
++already consume that Boolean. It continues to indicate killed for value 2 but
++cannot identify the reason. The new receiver also reports `KILL_FAULT` as a
++`NAMED_VALUE_FLOAT`: 1 for the explicit value-2 encoder fault, 0 when a fresh
++packet does not report that reason, and NaN when link freshness is unavailable.
++Unknown nonzero reasons still assert KILL. A rising encoder fault also queues a
++human-readable status message.
++
++These are indications on the control board. The physical power cut and recovery
++latch run on the second board and do not depend on ESP-NOW delivery. Link expiry
++retains the existing control-board display policy; it does not restore power on
++the second board. The shared receiver snapshot is protected against mixed value
++and timestamp updates from the WiFi callback.
++
++Offline tests compile the actual second-board setup/loop and ESP-NOW decoder with
++in-memory I2C, GPIO and radio boundaries. They cover read failures, ON recovery,
++OFF-then-ON recovery, boot failure, old Boolean receiver semantics, all new reason
++codes, unknown nonzero codes and link expiry. MOSFET wiring, I2C timeout duration,
++radio delivery and physical power interruption require bench measurements.
+diff --git a/include/config.h b/include/config.h
+index 48797fe..f710e88 100644
+--- a/include/config.h
++++ b/include/config.h
+@@ -802,7 +802,15 @@
+ // INTERMITTENT unhealthy spell is readable from a recording after the fact, and makes the
+ // jitter threshold a parameter (BARO_JIT_MAX) so it can be raised over UDP at the water
+ // instead of needing a USB flash mid-session.
+-#define SROT_FW_BEHAVIOUR_REV   14
++// Rev 15: explicit correlated MOTOR_DETECT start/result markers (run ID and
++// valid-motor mask); movement reached/timeout/cancel outcomes with sequence-bound
++// terminal ACKs; no heartbeat/result fabricated from a missing control snapshot.
++// Also: encoder-fault power latch/reason, disarmed output gates and cold RMT stop
++// frames, CoB transfer in output units, corrected MS5837 compensation, one command
++// dispatch owner for persistence, requester-addressed mission transfers, and
++// integer/range validation before motor/servo/relay selector casts.
++// See docs/BEHAVIOUR_REV_15.md for compatibility and remaining validation limits.
++#define SROT_FW_BEHAVIOUR_REV   15
+ // Marker for the one-shot PM2_VMULT units migration (volts-per-count -> aux trim). A marker,
+ // not a value test: re-testing the value on every boot would overwrite a small trim the
+ // operator set deliberately, which is the failure this round removed from PM1_VMULT.
+diff --git a/include/state_types.h b/include/state_types.h
+index 875ae81..4b9eb39 100644
+--- a/include/state_types.h
++++ b/include/state_types.h
+@@ -72,7 +72,11 @@ enum class CalRoutine : uint8_t {
+ };
+ 
+ // Result of the last calibration routine (for GCS feedback).
+-enum class CalResult : uint8_t { NONE = 0, SUCCESS = 1, FAIL = 2 };
++enum class CalResult : uint8_t { NONE = 0, SUCCESS = 1, FAIL = 2, ABORT = 3 };
++
++// Internal movement outcome, stored beside its completion sequence. MV_STATE
++// remains the existing phase enum; MAVLink ACK translates this explicit result.
++enum class MoveOutcome : uint8_t { NONE = 0, REACHED = 1, TIMED_OUT = 2, CANCELLED = 3 };
+ 
+ // PCA9685 per-channel role (mirrors PCA_* macros in config.h).
+ // NOTE: members are prefixed AUX_ because the ESP32 HAL #defines DISABLED/etc.
+@@ -122,6 +126,7 @@ struct SensorState {
+     bool     aux_valid = false;  // link fresh right now
+     bool     leak = false;       // leak detector
+     bool     kill_switch = false;// thruster kill from 2nd board (display-only)
++    bool     kill_encoder_fault = false; // explicit ESP-NOW fault reason; aux_valid gates it
+ 
+     // Validity / freshness
+     bool     imu_valid = false;      // fresh attitude right now (false during a reset)
+@@ -185,7 +190,8 @@ struct ControlState {
+     uint8_t     mv_state = 0;        // active phase (movement state), 0 = idle
+     float       mv_progress = 0;     // 0..1
+     bool        mv_active = false;
+-    uint32_t    mv_done_seq = 0;     // set to mv_seq when that command finishes (→ ACCEPTED ACK)
++    uint32_t    mv_done_seq = 0;     // sequence of the terminal outcome below
++    MoveOutcome mv_done_outcome = MoveOutcome::NONE;
+ };
+ 
+ // -----------------------------------------------------------------------------
+@@ -248,6 +254,18 @@ struct AuxState {
+ // -----------------------------------------------------------------------------
+ // CalState — calibration state machine, driven by Task_ControlLoop
+ // -----------------------------------------------------------------------------
++// One sticky report slot for MOTOR_DETECT. Start and terminal survive a run that
++// begins and aborts between comms snapshots. A new run cannot overwrite either
++// pending marker. Only Task_MAVLink clears a marker after TX accepts its frame.
++struct MotorDetectReport {
++    uint32_t run_id = 0;       // increments per actual start; zero is not a run
++    bool start_pending = false;
++    bool terminal_pending = false;
++    CalResult result = CalResult::NONE;
++    uint8_t valid_mask = 0;    // bit i: motor i was conclusive AND committed
++    int8_t motor_dir[NUM_THRUSTERS] = {1,1,1,1,1,1,1,1};
++};
++
+ struct CalState {
+     CalRoutine routine = CalRoutine::NONE;
+     uint8_t    step = 0;          // routine-specific step index
+@@ -256,6 +274,7 @@ struct CalState {
+     CalResult  result = CalResult::NONE;      // last-completed routine result
+     CalRoutine last_routine = CalRoutine::NONE; // which routine produced `result`
+     uint8_t    result_seq = 0;                // bumps each completion (edge for comms)
++    MotorDetectReport motor_detect;
+ 
+     // Results (applied by Task_SensorRead). Scales default to 1, dirs to +1.
+     Vec3f      accel_offset{0, 0, 0}, accel_scale{1, 1, 1};
+diff --git a/lib/MS5837/MS5837.cpp b/lib/MS5837/MS5837.cpp
+index dd905e2..ceea344 100644
+--- a/lib/MS5837/MS5837.cpp
++++ b/lib/MS5837/MS5837.cpp
+@@ -43,7 +43,7 @@ bool MS5837::reset(uint8_t mathMode)
+   {
+     return false;
+   }
+-  //  ---- SROT DEVIATION 1 of 3 (2026-08-02) --------------------------------------
++  //  ---- SROT DEVIATION 1 of 4 (2026-08-02) --------------------------------------
+   //  Upstream reads `uint32_t start = millis();` and then compares `micros() - start`.
+   //  micros() is ~1000x larger, so the condition is false on its FIRST evaluation and the
+   //  loop body NEVER RUNS: the mandatory post-RESET delay was zero. The MS5837 needs ~2.8 ms
+@@ -67,7 +67,7 @@ bool MS5837::reset(uint8_t mathMode)
+   {
+     return false;
+   }
+-  //  ---- SROT DEVIATION 2 of 3 ---------------------------------------------------
++  //  ---- SROT DEVIATION 2 of 4 ---------------------------------------------------
+   //  Upstream says "SKIP CRC check (for now)". The PROM carries a 4-bit CRC for precisely
+   //  the failure above, and skipping it is what let a garbage coefficient set present itself
+   //  as a healthy sensor. A bad PROM corrupts dT, and dT feeds `offset` and `sens` — so it
+@@ -179,10 +179,8 @@ int MS5837::read(uint8_t bits)
+   //  determine pressure
+   float offset = C[2] + dT * C[4];
+   float sens   = C[1] + dT * C[3];
+-  //                         1 / 2^21                    C[7] / 100
+-  _pressure = (_D1 * sens * 4.76837158203E-7 - offset) * C[7] * 0.01;
+-  if (_type == MS5837_TYPE_30) _pressure *= 10;
+-
++  //  SROT DEVIATION 4 of 4: apply second-order terms before pressure; include
++  //  the MS5837-30BA warm-temperature branch (TE datasheet rev C6, Fig. 10).
+   //  Second order compensation
+   //  Comment to save footprint (trade accuracy)
+   if ((_temperature * 0.01) < 20)
+@@ -234,6 +232,20 @@ int MS5837::read(uint8_t bits)
+     sens         -= sens2;
+     _temperature -= ti;
+   }
++  else if (_type == MS5837_TYPE_30)
++  {
++    //  MS5837-30BA datasheet, second-order compensation at >= 20 C.
++    //  The low-temperature branch alone is insufficient in a warm pool.
++    float t2 = (_temperature - 2000) * (_temperature - 2000);
++    offset -= t2 * 0.0625;                    // OFFi = (TEMP - 2000)^2 / 16
++    _temperature -= dT * dT * 1.455191522837E-11; // Ti = 2*dT^2 / 2^37
++  }
++
++  //  Compute pressure from the COMPENSATED sensitivity and offset. Computing
++  //  it above the second-order block silently discarded every OFFi/SENSi term.
++  //                         1 / 2^21                    C[7] / 100
++  _pressure = (_D1 * sens * 4.76837158203E-7 - offset) * C[7] * 0.01;
++  if (_type == MS5837_TYPE_30) _pressure *= 10;
+ 
+   _temperature *= 0.01;
+ 
+@@ -444,7 +456,7 @@ void MS5837::initConstants(uint8_t mathMode)
+ }
+ 
+ 
+-//  ---- SROT DEVIATION 3 of 3 -----------------------------------------------------
++//  ---- SROT DEVIATION 3 of 4 -----------------------------------------------------
+ //  MS5837 PROM CRC-4, per the datasheet's AN520 reference implementation.
+ //  Word 0 holds the 4-bit CRC in bits 15..12; it is computed over words 0..6 with that
+ //  nibble zeroed, plus a zero-valued 8th word.
+diff --git a/lib/MS5837/README b/lib/MS5837/README
+index 81fe6c2..28dd197 100644
+--- a/lib/MS5837/README
++++ b/lib/MS5837/README
+@@ -32,10 +32,10 @@ The fix cannot live in src/drivers/bar30.cpp: the race is internal to reset() (R
+ delay between the two. And a fix applied under .pio/libdeps is not a fix at all — that tree
+ is regenerated by any clean build, so it would reappear as "the temperature bug came back".
+ 
+-THE THREE DEVIATIONS FROM UPSTREAM
++THE FOUR DEVIATIONS FROM UPSTREAM
+ ----------------------------------
+-Each is marked `SROT DEVIATION n of 3` in MS5837.cpp. If you re-vendor a newer upstream,
+-re-apply all three or re-open all of the above.
++Each is marked `SROT DEVIATION n of 4` in MS5837.cpp. If you re-vendor a newer upstream,
++re-apply all four or re-open all of the above.
+ 
+   1. reset()          millis()-vs-millis(), 20 ms wait (was micros()-vs-millis(), 0 ms).
+   2. reset()          validate the PROM's own CRC-4 and fail begin() when it does not match.
+@@ -50,3 +50,13 @@ code, and _temperature/_pressure are now initialised (they were uninitialised me
+ across calls).
+ 
+ This follows the same convention as lib/mavlink/ — see lib/README.
++
++  4. read()           compute pressure AFTER compensating offset/sensitivity, and apply
++                      the MS5837-30BA >=20 C correction. The old order corrected only
++                      temperature while leaving pressure first-order.
++
++Second-order source: TE Connectivity MS5837-30BA rev C6 (02/2025), Fig. 10.
++https://www.mouser.com/datasheet/2/418/10/ENG_DS_MS5837_30BA_C6-1955841.pdf
++Validated by compiling this driver with synthetic ADC inputs and independent
++datasheet arithmetic at -20, -15, 0, 10, 19.99, 20, 25, 30 and 45 C. This checks
++conversion arithmetic; it is not a sensor calibration or an in-water qualification.
+diff --git a/shared/espnow_proto.h b/shared/espnow_proto.h
+index 64ec950..b93c895 100644
+--- a/shared/espnow_proto.h
++++ b/shared/espnow_proto.h
+@@ -38,15 +38,23 @@
+ // nothing and only adds airtime.
+ #define ESPNOW_TX_HZ 4
+ 
++// Compatible extension of the existing kill byte. Every nonzero value means
++// power cut, including values a receiver does not recognize. Older receivers
++// use !=0 and therefore retain the correct kill indication for the new fault.
++#define ESPNOW_KILL_CLEAR         0
++#define ESPNOW_KILL_PHYSICAL      1
++#define ESPNOW_KILL_ENCODER_FAULT 2
++
+ #pragma pack(push, 1)
+ typedef struct {
+     uint8_t magic;          // ESPNOW_MSG_MAGIC
+-    uint8_t thruster_kill;  // 1 = thruster power is CUT, 0 = live (see the note below)
++    uint8_t thruster_kill;  // 0 live, 1 physical OFF, 2 encoder fault (power cut)
+     float   aux_voltage;    // THRUSTER pack voltage, volts
+ } espnow_from_second_t;     // 6 bytes
+ #pragma pack(pop)
+ 
+-// thruster_kill polarity: 1 means "thrusters are killed / power removed". The
++// thruster_kill polarity: ANY nonzero means "power removed". Value 2 adds an
++// encoder-fault reason without changing the size or existing kill semantics. The
+ // control board treats this as INDICATION ONLY (OLED, the KILL telemetry value and a
+ // LoRa flag) — it does not gate thrust — so an inverted sense misreports but cannot
+ // cause or prevent a stop. Verify it on the bench before trusting the indicator.
+diff --git a/src/comms/command_inbox.cpp b/src/comms/command_inbox.cpp
+new file mode 100644
+index 0000000..3028b11
+--- /dev/null
++++ b/src/comms/command_inbox.cpp
+@@ -0,0 +1,38 @@
++#include "comms/command_inbox.h"
++#include <freertos/FreeRTOS.h>
++
++namespace command_inbox {
++static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
++static Entry s_entries[CAPACITY];
++static uint8_t s_head = 0, s_count = 0;
++
++bool push(const mavlink_message_t& message, uint32_t received_ms, Origin origin) {
++    bool accepted = false;
++    // Copy a bounded record only. Never dispatch, wait for I/O, or take a state
++    // mutex while holding the spinlock. Static storage cannot fail at startup.
++    portENTER_CRITICAL(&s_mux);
++    if (s_count < CAPACITY) {
++        Entry& slot = s_entries[(s_head+s_count)%CAPACITY];
++        slot.message = message;
++        slot.received_ms = received_ms;
++        slot.origin = origin;
++        ++s_count;
++        accepted = true;
++    }
++    portEXIT_CRITICAL(&s_mux);
++    return accepted;
++}
++
++bool pop(Entry& entry) {
++    bool available = false;
++    portENTER_CRITICAL(&s_mux);
++    if (s_count) {
++        entry = s_entries[s_head];
++        s_head = (s_head+1)%CAPACITY;
++        --s_count;
++        available = true;
++    }
++    portEXIT_CRITICAL(&s_mux);
++    return available;
++}
++} // namespace command_inbox
+diff --git a/src/comms/command_inbox.h b/src/comms/command_inbox.h
+new file mode 100644
+index 0000000..2bd3b0d
+--- /dev/null
++++ b/src/comms/command_inbox.h
+@@ -0,0 +1,18 @@
++#pragma once
++
++#include "comms/mavlink_bridge.h"
++
++// Cross-task inbound messages. Only Task_MAVLink dispatches them. The full MAVLink
++// source/target fields and receive timestamp survive the handoff; replies retain
++// the existing UART plus enabled LoRa-tap route.
++namespace command_inbox {
++enum class Origin : uint8_t { LORA = 1 };
++struct Entry {
++    mavlink_message_t message;
++    uint32_t received_ms;
++    Origin origin;
++};
++constexpr uint8_t CAPACITY = 4;
++bool push(const mavlink_message_t& message, uint32_t received_ms, Origin origin);
++bool pop(Entry& entry);
++} // namespace command_inbox
+diff --git a/src/comms/mav_commands.cpp b/src/comms/mav_commands.cpp
+index 4399937..bca623a 100644
+--- a/src/comms/mav_commands.cpp
++++ b/src/comms/mav_commands.cpp
+@@ -3,6 +3,7 @@
+ // =============================================================================
+ 
+ #include "comms/mav_commands.h"
++#include "comms/command_inbox.h"
+ #include "comms/mav_stream.h"
+ #include "comms/params.h"
+ #include "comms/mission.h"
+@@ -98,9 +99,10 @@ static bool matchesCompanion(uint8_t sysid, uint8_t compid) {
+     return (want_s == 0 || sysid == want_s) && (want_c == 0 || compid == want_c);
+ }
+ 
+-void feedGcs() {
++static uint32_t s_received_ms = 0;
++static void feedGcsAt(uint32_t received_ms) {
+     s_gcs_seen = true;
+-    s_gcs_last_ms = millis();
++    s_gcs_last_ms = received_ms;
+ }
+ 
+ bool paramDownloadActive() { return s_param_streaming; }
+@@ -181,8 +183,14 @@ static bool isSupportedMode(uint8_t m) {
+ // Set the flight mode (ControlState). Returns false if unsupported.
+ static bool setMode(uint8_t mode) {
+     if (!isSupportedMode(mode)) return false;
++    if (mode == (uint8_t)FlightMode::MOTOR_DETECT) {
++        StateLock lk(g_state.mtx_cal);
++        if (!lk.ok() || g_state.cal.motor_detect.start_pending ||
++            g_state.cal.motor_detect.terminal_pending) return false;
++    }
+     StateLock lk(g_state.mtx_control);
+-    if (lk.ok()) g_state.control.mode = (FlightMode)mode;
++    if (!lk.ok()) return false;
++    g_state.control.mode = (FlightMode)mode;
+     return true;
+ }
+ 
+@@ -274,6 +282,14 @@ static void setArmed(bool armed) {
+ static uint8_t s_cmd_src_sys = 0, s_cmd_src_comp = 0;
+ 
+ // --- command dispatch --------------------------------------------------------
++// MAVLink transports selectors as floats. Validate the original value before
++// narrowing: truncating 9.9 to channel 9 can actuate a different physical output,
++// and converting a huge finite float to an integer is outside the cast's domain.
++static bool integerInRange(float value, int first, int last) {
++    return isfinite(value) && value >= (float)first && value <= (float)last &&
++           floorf(value) == value;
++}
++
+ // p[0..6] = param1..param7.
+ static uint8_t dispatchCommand(uint16_t command, const float p[7]) {
+     // Reject non-finite parameters up front, for EVERY command. This is the single
+@@ -325,40 +341,29 @@ static uint8_t dispatchCommand(uint16_t command, const float p[7]) {
+             //   Braking is on-board. See docs/JETSON_COMMS.md.  (wire type + 1 = movement::Type)
+             int wire = (int)p[0];
+             if (wire < 0 || wire > 9) return MAV_RESULT_DENIED;
++            bool admitted = false;
+             {
+-                // MUST BE ARMED. The movement state machine advances on its own profile and
+-                // does not consult the arm state, so a move commanded while disarmed runs the
+-                // full leg with the thrusters silent, reports progress 10..90 and finishes
+-                // MAV_RESULT_ACCEPTED at 100%. MEASURED 2026-08-07: a 3 m FORWARD "completed"
+-                // in 3.5 s, disarmed, having moved nothing.
+-                //
+-                // That is a command reporting success for work it never did -- the same class
+-                // of fault as the stale DEPTH_OUT (rev 9) and the false CLAMP (rev 12), and
+-                // the worst one yet, because the ROS workspace sequences mission legs back-to-back on
+-                // these completions and would advance through an entire mission on a dead hull.
+-                //
+-                // Refuse it the way MOTOR_DETECT already refuses (task_control_loop.cpp:382).
+-                StateLock alk(g_state.mtx_control, pdMS_TO_TICKS(5));
+-                const bool armed = alk.ok() ? g_state.control.armed : false;
+-                if (!armed) {
+-                    mav_stream::sendStatusText(MAV_SEVERITY_WARNING,
+-                                               "SROT_MOVE refused: arm first");
+-                    return MAV_RESULT_TEMPORARILY_REJECTED;
++                StateLock lk(g_state.mtx_control, pdMS_TO_TICKS(5));
++                if (lk.ok() && g_state.control.armed) {
++                    auto& c = g_state.control;
++                    c.mode        = FlightMode::AUTO;
++                    c.mv_type     = (uint8_t)(wire + 1);
++                    c.mv_primary  = p[1];
++                    c.mv_speed    = p[2];
++                    c.mv_submode  = (uint8_t)p[3];
++                    c.mv_aux      = p[3];
++                    c.mv_timeout  = p[4];
++                    c.mv_src_sys  = s_cmd_src_sys;
++                    c.mv_src_comp = s_cmd_src_comp;
++                    c.mv_seq++;
++                    admitted = true;
+                 }
++            } // release before snapshot()/UART; neither may run under mtx_control
++            if (!admitted) {
++                mav_stream::sendStatusText(MAV_SEVERITY_WARNING,
++                                           "SROT_MOVE refused: arm first / state busy");
++                return MAV_RESULT_TEMPORARILY_REJECTED;
+             }
+-            StateLock lk(g_state.mtx_control);
+-            if (!lk.ok()) return MAV_RESULT_TEMPORARILY_REJECTED;
+-            auto& c = g_state.control;
+-            c.mode        = FlightMode::AUTO;
+-            c.mv_type     = (uint8_t)(wire + 1);        // → movement::Type
+-            c.mv_primary  = p[1];
+-            c.mv_speed    = p[2];
+-            c.mv_submode  = (uint8_t)p[3];              // turn: 0 rel / 1 abs
+-            c.mv_aux      = p[3];                       // arc: signed yaw rate (deg/s)
+-            c.mv_timeout  = p[4];
+-            c.mv_src_sys  = s_cmd_src_sys;
+-            c.mv_src_comp = s_cmd_src_comp;
+-            c.mv_seq++;                                 // edge → control loop starts it
+             mav_stream::sendHeartbeatNow();             // reflect AUTO immediately
+             return MAV_RESULT_IN_PROGRESS;              // progress ACKs stream until done
+         }
+@@ -368,7 +373,8 @@ static uint8_t dispatchCommand(uint16_t command, const float p[7]) {
+             //   (0=percent 0..100, 1=raw PWM µs, 2=pilot→reject), p3=throttle.
+             //   p4/p5 ignored; timeout is a ≥2 Hz keep-alive (auto-disarm on gap).
+             //   Motors must be ARMED.
+-            int8_t motor = (int8_t)p[0] - 1;
++            if (!integerInRange(p[0], 1, NUM_THRUSTERS)) return MAV_RESULT_DENIED;
++            int8_t motor = (int8_t)((int)p[0] - 1);
+             int    ttype = (int)p[1];
+             if (motor < 0 || motor >= NUM_THRUSTERS) return MAV_RESULT_DENIED;
+             if (ttype == 2) {   // MOTOR_TEST_THROTTLE_PILOT — not supported
+@@ -479,6 +485,7 @@ static uint8_t dispatchCommand(uint16_t command, const float p[7]) {
+             return MAV_RESULT_ACCEPTED;
+ 
+         case MAV_CMD_DO_SET_SERVO: {
++            if (!integerInRange(p[0], 1, PCA9685_NUM_CH)) return MAV_RESULT_DENIED;
+             int ch = (int)p[0] - 1;            // channel (1-based in MAVLink)
+             if (ch < 0 || ch >= PCA9685_NUM_CH) return MAV_RESULT_DENIED;
+             StateLock lk(g_state.mtx_aux);
+@@ -505,6 +512,8 @@ static uint8_t dispatchCommand(uint16_t command, const float p[7]) {
+         case MAV_CMD_DO_SET_RELAY: {
+             // param1 = relay INSTANCE (0-based) → PCA switch channel, matching the
+             // joystick relay-button mapping (setRelay uses PCA_RELAY_BASE_CH + idx).
++            if (!integerInRange(p[0], 0, PCA9685_NUM_CH-PCA_RELAY_BASE_CH-1))
++                return MAV_RESULT_DENIED;
+             int ch = PCA_RELAY_BASE_CH + (int)p[0];
+             if (ch < 0 || ch >= PCA9685_NUM_CH) return MAV_RESULT_DENIED;
+             StateLock lk(g_state.mtx_aux);
+@@ -718,7 +727,7 @@ static void onManualControl(const mavlink_message_t& msg) {
+             g_state.control.sp_throttle = ((z - 500.0f) / 500.0f) * gain;
+             g_state.control.sp_yaw      = (r / 1000.0f) * gain;
+             // Stamp AT RECEIPT so the flight loop can age these out. See sp_stamp_ms.
+-            g_state.control.sp_stamp_ms = millis();
++            g_state.control.sp_stamp_ms = s_received_ms;
+         }
+     }
+ 
+@@ -739,7 +748,8 @@ static void onSetMode(const mavlink_message_t& msg) {
+     setMode((uint8_t)sm.custom_mode);
+ }
+ 
+-void handle(const mavlink_message_t& msg) {
++void handle(const mavlink_message_t& msg, uint32_t received_ms) {
++    s_received_ms = received_ms;
+     // MAVLink mission upload/download (ArduSub-style) is handled first.
+     if (mission::handle(msg)) return;
+ 
+@@ -748,11 +758,11 @@ void handle(const mavlink_message_t& msg) {
+             // Any heartbeat that isn't ours counts as a live GCS/companion link.
+             if (msg.compid != MAV_COMPONENT_ID || msg.sysid != MAV_SYSTEM_ID) {
+                 s_gcs_seen = true;
+-                s_gcs_last_ms = millis();
++                s_gcs_last_ms = received_ms;
+                 // ...and separately, is this the companion the failsafe is scoped to?
+                 if (companionConfigured() && matchesCompanion(msg.sysid, msg.compid)) {
+                     s_companion_seen = true;
+-                    s_companion_last_ms = millis();
++                    s_companion_last_ms = received_ms;
+                 }
+             }
+             break;
+@@ -787,10 +797,34 @@ void handle(const mavlink_message_t& msg) {
+     }
+ }
+ 
++bool enqueueLoRa(const mavlink_message_t& msg, uint32_t received_ms) {
++    return command_inbox::push(msg, received_ms, command_inbox::Origin::LORA);
++}
++
++static void serviceInbox() {
++    command_inbox::Entry entry;
++    bool expired = false;
++    // Bound work per pass. A stalled comms task must not execute old ARM/button/
++    // manual intent or turn an old heartbeat into fresh link evidence. Reuse the
++    // existing full-authority pilot freshness budget; add no physical timeout.
++    for (uint8_t n=0; n<command_inbox::CAPACITY && command_inbox::pop(entry); ++n) {
++        if (millis()-entry.received_ms >= MANUAL_FRESH_MS) {
++            expired = true;
++            continue;
++        }
++        if (entry.origin == command_inbox::Origin::LORA) feedGcsAt(entry.received_ms);
++        handle(entry.message, entry.received_ms);
++    }
++    if (expired) mav_stream::sendStatusText(MAV_SEVERITY_WARNING,
++        "LoRa queued request expired - retry");
++}
++
+ void update(uint32_t now) {
+     (void)now;
+-    // Deferred NVS flash writes run HERE (Core 0 / comms task) so a calibration- or
+-    // autotune-complete never stalls the 500 Hz flight loop on Core 1.
++    serviceInbox();
++    // One comms owner performs deferred NVS operations outside state locks.
++    // This avoids Preferences re-entry; it does NOT isolate Core 1 from flash
++    // stalls. Classic ESP32 flash writes can pause both CPUs (upstream #47).
+     {
+         bool cal_pending = false;
+         {   // scope the lock so it releases BEFORE the flash write
+diff --git a/src/comms/mav_commands.h b/src/comms/mav_commands.h
+index b51a8ca..353115a 100644
+--- a/src/comms/mav_commands.h
++++ b/src/comms/mav_commands.h
+@@ -10,8 +10,14 @@
+ namespace mav_commands {
+ 
+ // Dispatch one received message (params, commands, SET_MODE, MANUAL_CONTROL,
+-// GCS heartbeat tracking).
+-void handle(const mavlink_message_t& msg);
++// GCS heartbeat tracking). Task_MAVLink is the sole runtime owner. received_ms
++// is the receive time, never the later time at which a queued command is handled.
++void handle(const mavlink_message_t& msg, uint32_t received_ms = millis());
++
++// Nonblocking LoRa-task handoff. False means not accepted; no command ACK or
++// parameter response has been sent. The producer must report/drop/retry, never
++// call handle() as a fallback. No NVS operation runs on the producer task.
++bool enqueueLoRa(const mavlink_message_t& msg, uint32_t received_ms);
+ 
+ // Live pilot gain (0.1..1.0), stepped by the JS_GAIN_* button functions. Runtime only —
+ // JS_GAIN_DEFAULT stays the power-on value. Reported to the GCS as NAMED_VALUE_FLOAT
+@@ -34,10 +40,6 @@ bool companionLost();
+ bool companionConfigured();
+ bool companionSeen();
+ 
+-// Mark GCS activity now (any inbound packet counts as a live link). Used by the
+-// LoRa uplink path so the link stays "up" while commands flow, not only heartbeats.
+-void feedGcs();
+-
+ // True while a full parameter-list download is streaming (telemetry throttles
+ // itself so QGC's download completes quickly and its setup tabs latch).
+ bool paramDownloadActive();
+diff --git a/src/comms/mav_stream.cpp b/src/comms/mav_stream.cpp
+index b9271ad..bd32d08 100644
+--- a/src/comms/mav_stream.cpp
++++ b/src/comms/mav_stream.cpp
+@@ -26,6 +26,7 @@ namespace mav_stream {
+ 
+ // --- state snapshot (taken under mutexes, then used lock-free) ---------------
+ struct Snap {
++    bool    control_valid = false;
+     bool    armed = false;
+     uint8_t mode = 0;
+     float   roll = 0, pitch = 0, yaw = 0, gx = 0, gy = 0, gz = 0;
+@@ -34,6 +35,7 @@ struct Snap {
+     float   pm1 = 0, pm2 = 0, curr = 0;
+     bool    pm1_present = false, pm2_present = false;
+     bool    leak = false, kill = false;
++    float   kill_fault = NAN;  // 1 explicit encoder fault, 0 absent, NaN link unknown
+     uint8_t mag_acc = 0;        // BNO085 magnetic accuracy 0..3 (published as MAGACC)
+     bool    imu_ok = false, depth_ok = false;   // real sensor health for SYS_STATUS
+     float   stunt_prog = 0;
+@@ -47,6 +49,7 @@ struct Snap {
+     uint8_t  mv_type = 0, mv_state = 0, mv_src_sys = 0, mv_src_comp = 0;
+     float    mv_progress = 0;
+     uint32_t mv_seq = 0, mv_done_seq = 0;
++    MoveOutcome mv_done_outcome = MoveOutcome::NONE;
+ };
+ 
+ static void snapshot(Snap& s) {
+@@ -63,6 +66,7 @@ static void snapshot(Snap& s) {
+             s.pm1 = x.pm1_voltage; s.pm2 = x.pm2_voltage; s.curr = x.curr_a;
+             s.pm1_present = x.pm1_present; s.pm2_present = x.pm2_present;
+             s.leak = x.leak; s.kill = x.kill_switch;
++            s.kill_fault = x.aux_valid ? (x.kill_encoder_fault ? 1.0f : 0.0f) : NAN;
+             s.mag_acc = x.cal_mag;
+             s.imu_ok = x.imu_valid;
+             s.depth_ok = x.baro_valid && (x.baro_stamp_ms != 0) &&
+@@ -72,6 +76,7 @@ static void snapshot(Snap& s) {
+     {
+         StateLock lk(g_state.mtx_control, pdMS_TO_TICKS(5));
+         if (lk.ok()) {
++            s.control_valid = true;
+             const ControlState& c = g_state.control;
+             s.armed = c.armed;
+             s.mode = (uint8_t)c.mode;
+@@ -81,6 +86,7 @@ static void snapshot(Snap& s) {
+             s.mv_active = c.mv_active; s.mv_type = c.mv_type; s.mv_state = c.mv_state;
+             s.mv_progress = c.mv_progress;
+             s.mv_seq = c.mv_seq; s.mv_done_seq = c.mv_done_seq;
++            s.mv_done_outcome = c.mv_done_outcome;
+             s.mv_src_sys = c.mv_src_sys; s.mv_src_comp = c.mv_src_comp;
+         }
+     }
+@@ -203,6 +209,7 @@ static void sendEscStatus(const Snap& s, uint32_t t) {
+ 
+ // --- individual senders ------------------------------------------------------
+ static void sendHeartbeat(const Snap& s) {
++    if (!s.control_valid) return; // a missed snapshot cannot report DISARMED
+     mavlink_message_t m;
+     // base_mode advertises: we use a custom mode enum, we stabilize, and we accept
+     // manual input. SAFETY_ARMED reflects the real arm state.
+@@ -338,17 +345,21 @@ static void sendNamed(uint32_t t, const char* name, float v) {
+     mav::tx(m);
+ }
+ 
+-void sendStatusText(uint8_t severity, const char* text) {
++static bool trySendStatusText(uint8_t severity, const char* text) {
+     ui_log::set(text);    // mirror onto the OLED log ticker
+     mavlink_message_t m;
+     mavlink_msg_statustext_pack(MAV_SYSTEM_ID, MAV_COMPONENT_ID, &m,
+         severity, text, 0, 0);
+-    mav::txReliable(m);   // user-facing messages (arm/cal/reset) shouldn't drop
++    return mav::txReliable(m);
++}
++
++void sendStatusText(uint8_t severity, const char* text) {
++    (void)trySendStatusText(severity, text);
+ }
+ 
+ // --- cross-core STATUSTEXT queue ---------------------------------------------
+-// The Core-1 control loop must not write UART0 (it would add a third writer to the
+-// tx mutex and stall the real-time loop), but it is where auto-disarms and failsafes
++// The Core-1 control loop must not write UART0 (a TX wait would stall the real-time
++// loop), but it is where auto-disarms and failsafes
+ // are decided. So it queues the text here and Task_MAVLink drains it below.
+ static portMUX_TYPE s_qmux = portMUX_INITIALIZER_UNLOCKED;
+ static const uint8_t QCAP = 4;
+@@ -406,6 +417,51 @@ static void sendMagReport(bool ok, float ox, float oy, float oz) {
+     mav::tx(m);
+ }
+ 
++// Do not rely on observing routine transitions: start+abort can happen between
++// two comms snapshots. Clear each sticky marker only after UART TX accepts it.
++// TX acceptance is not receipt/acknowledgement; clients must fail unconfirmed if
++// either marker is missing. No state mutex is held while waiting for UART space.
++static void sendMotorDetectReport(const MotorDetectReport& report) {
++    if (report.run_id == 0) return;
++    char b[50];
++    if (report.start_pending) {
++        snprintf(b, sizeof(b), "MotorDetect start: %lu", (unsigned long)report.run_id);
++        if (!trySendStatusText(MAV_SEVERITY_INFO, b)) return;
++        StateLock lk(g_state.mtx_cal, pdMS_TO_TICKS(3));
++        if (!lk.ok() || g_state.cal.motor_detect.run_id != report.run_id) return;
++        g_state.cal.motor_detect.start_pending = false;
++    }
++    if (!report.terminal_pending) return;
++    const char* result = report.result == CalResult::SUCCESS ? "SUCCESS"
++                       : report.result == CalResult::FAIL ? "FAIL"
++                       : report.result == CalResult::ABORT ? "ABORT" : nullptr;
++    if (!result) return;
++    const uint8_t severity = report.result == CalResult::SUCCESS ? MAV_SEVERITY_INFO
++                           : report.result == CalResult::FAIL ? MAV_SEVERITY_ERROR
++                           : MAV_SEVERITY_WARNING;
++    snprintf(b, sizeof(b), "MotorDetect result: %lu %s valid=%02X",
++             (unsigned long)report.run_id, result, (unsigned)report.valid_mask);
++    if (!trySendStatusText(severity, b)) return;
++    {
++        StateLock lk(g_state.mtx_cal, pdMS_TO_TICKS(3));
++        if (!lk.ok() || g_state.cal.motor_detect.run_id != report.run_id) return;
++        g_state.cal.motor_detect.terminal_pending = false;
++    }
++    // Compatibility diagnostics, frozen at completion. Neither line implies
++    // SUCCESS: only the correlated terminal result and full valid mask do.
++    char detected[50] = "MotorDetect:", effective[50] = "MotorDetect eff:";
++    for (int i=0; i<NUM_THRUSTERS; ++i) {
++        char t[4];
++        snprintf(t, sizeof(t), " %c", report.motor_dir[i] < 0 ? '-' : '+');
++        strncat(detected, t, sizeof(detected)-strlen(detected)-1);
++        const int8_t pdir = g_params.mot_dir[i] < 0 ? -1 : 1;
++        snprintf(t, sizeof(t), " %c", report.motor_dir[i]*pdir < 0 ? '-' : '+');
++        strncat(effective, t, sizeof(effective)-strlen(effective)-1);
++    }
++    sendStatusText(MAV_SEVERITY_INFO, detected);
++    sendStatusText(MAV_SEVERITY_INFO, effective);
++}
++
+ // Watch the calibration state and emit QGC-facing progress/result messages.
+ static void updateCalReports(uint32_t now) {
+     static uint8_t s_last_seq = 0;
+@@ -415,7 +471,7 @@ static void updateCalReports(uint32_t now) {
+     CalResult result = CalResult::NONE;
+     uint8_t seq = 0;
+     float prog = 0, ox = 0, oy = 0, oz = 0;
+-    int8_t mdir[NUM_THRUSTERS];
++    MotorDetectReport motor_detect;
+     {
+         StateLock lk(g_state.mtx_cal, pdMS_TO_TICKS(3));
+         if (!lk.ok()) return;
+@@ -425,9 +481,11 @@ static void updateCalReports(uint32_t now) {
+         seq = g_state.cal.result_seq;
+         prog = g_state.cal.progress;
+         ox = g_state.cal.mag_offset.x; oy = g_state.cal.mag_offset.y; oz = g_state.cal.mag_offset.z;
+-        for (int i = 0; i < NUM_THRUSTERS; ++i) mdir[i] = g_state.cal.motor_dir[i];
++        motor_detect = g_state.cal.motor_detect;
+     }
+ 
++    sendMotorDetectReport(motor_detect);
++
+     // Live compass progress while the MAG routine runs.
+     if (routine == CalRoutine::MAG && now - s_last_prog >= 200) {
+         s_last_prog = now;
+@@ -454,36 +512,9 @@ static void updateCalReports(uint32_t now) {
+             case CalRoutine::LEVEL:
+                 sendStatusText(MAV_SEVERITY_INFO, "Level calibration complete");
+                 break;
+-            case CalRoutine::MOTOR_DETECT: {
+-                // Show what it decided, so the result is visible without digging through
+-                // NVS. NOTE: these multiply with the MOT_n_DIRECTION params — don't also
+-                // flip a param for a motor that detect already reversed.
+-                // Print DETECTED and EFFECTIVE. Printing only the detected value is how the
+-                // 2026-08-07 confusion happened: the log showed "+ + + + - - - -" while
+-                // Bondor's Setup tab showed MOT_n_DIRECTION unchanged, and the operator
+-                // reasonably read that as the log not being applied. Both were truthful --
+-                // detect writes CAL_MDIR and never touches the param -- but the two MULTIPLY,
+-                // and neither display showed the product that actually reaches the mixer.
+-                char b[96] = "MotorDetect:";
+-                for (int i = 0; i < NUM_THRUSTERS; ++i) {
+-                    char t[6];
+-                    snprintf(t, sizeof(t), " %c", mdir[i] < 0 ? '-' : '+');
+-                    strncat(b, t, sizeof(b) - strlen(b) - 1);
+-                }
+-                sendStatusText(MAV_SEVERITY_INFO, b);
+-                // Effective on its OWN line. Both together exceed the 50-char STATUSTEXT
+-                // budget, and a truncated direction list is actively misleading.
+-                char e[64] = "MotorDetect eff:";
+-                for (int i = 0; i < NUM_THRUSTERS; ++i) {
+-                    const int8_t pdir = (g_params.mot_dir[i] < 0) ? -1 : 1;
+-                    const int8_t eff  = (int8_t)(mdir[i] * pdir);
+-                    char t[6];
+-                    snprintf(t, sizeof(t), " %c", eff < 0 ? '-' : '+');
+-                    strncat(e, t, sizeof(e) - strlen(e) - 1);
+-                }
+-                sendStatusText(MAV_SEVERITY_INFO, e);
++            case CalRoutine::MOTOR_DETECT:
++                // Reported by the independent sticky slot, not the uint8 edge.
+                 break;
+-            }
+             default:
+                 break;
+         }
+@@ -540,101 +571,73 @@ void sendAutopilotVersion() {
+ }
+ 
+ // COMMAND_ACK addressed back to the move's sender (Jetson), carrying progress %.
+-static void sendMoveAck(const Snap& s, uint8_t result, uint8_t progress) {
++static bool sendMoveAck(uint8_t sys, uint8_t comp, uint8_t result, uint8_t progress) {
+     mavlink_message_t m;
+     mavlink_msg_command_ack_pack(MAV_SYSTEM_ID, MAV_COMPONENT_ID, &m,
+-        MAV_CMD_SROT_MOVE, result, progress, 0, s.mv_src_sys, s.mv_src_comp);
+-    mav::txReliable(m);   // ACK/completion must not drop — it drives the ROS action result
++        MAV_CMD_SROT_MOVE, result, progress, 0, sys, comp);
++    return mav::txReliable(m);
+ }
+ 
+-// Stream SROT_MOVE feedback: IN_PROGRESS ACKs (~3 Hz) with % + live state via
+-// NAMED_VALUE_FLOAT, then one ACCEPTED ACK on completion → the companion's move-action result.
++static uint8_t moveResult(MoveOutcome outcome) {
++    switch (outcome) {
++        case MoveOutcome::REACHED: return MAV_RESULT_ACCEPTED;
++        case MoveOutcome::CANCELLED: return MAV_RESULT_CANCELLED;
++        case MoveOutcome::TIMED_OUT:
++        case MoveOutcome::NONE:
++        default: return MAV_RESULT_FAILED;
++    }
++}
++
++// Completion is explicit and sequence-bound. Neither a failed snapshot nor an
++// idle phase implies success. Preserve the chosen result/address across TX retries.
+ static void updateMove(const Snap& s, uint32_t now) {
+-    static uint32_t s_seq = 0;          // seq currently being tracked (0 = idle)
+-    static uint32_t t_ack = 0;
+-    static bool     s_seen_active = false;   // the control loop confirmed it started
+-    static uint32_t s_track_ms = 0;
+-    // Who sent the move we are tracking. Cached because ControlState's mv_src_* is
+-    // OVERWRITTEN the instant a preempting command arrives — so by the time we notice the
+-    // preemption, the address of the command being cancelled is already gone.
+-    static uint8_t  s_src_sys = 0, s_src_comp = 0;
+-    static bool     s_resolved = false;   // this seq already got its terminal ACK
+-
+-    // A new (or preempting) command started → track it, ACK immediately.
+-    // Track on the seq change ALONE — do not require mv_active. A short move can start
+-    // AND finish before this function next runs (it used to be skipped entirely for the
+-    // duration of a parameter download), and mv_active is false again by then. Gating on
+-    // it left s_seq at 0, so no terminal ACK was ever sent and the companion's action
+-    // waited forever on a result that had already happened.
++    if (!s.control_valid) return;
++    static uint32_t s_seq = 0, t_ack = 0, s_track_ms = 0;
++    static bool s_seen_active = false, s_resolved = false;
++    static uint8_t s_src_sys = 0, s_src_comp = 0;
++    static uint8_t s_result = MAV_RESULT_IN_PROGRESS;
++
++    auto terminal = [&]() -> bool {
++        const uint8_t pct = s_result == MAV_RESULT_ACCEPTED ? 100 : 0;
++        if (!sendMoveAck(s_src_sys, s_src_comp, s_result, pct)) return false;
++        sendNamed(now, "MV_STATE", 0); // phase values are unchanged
++        sendNamed(now, "MV_PROG", s_result == MAV_RESULT_ACCEPTED ? 1.0f : 0.0f);
++        s_resolved = true;
++        return true;
++    };
++
+     if (s.mv_seq != 0 && s.mv_seq != s_seq) {
+-        // PREEMPTION: a move was still being tracked and a new one displaced it. Resolve the
+-        // old one before adopting the new, or its action never gets a terminal result and
+-        // hangs — the same failure as a lost completion ACK, just triggered by the
+-        // documented "a new move preempts the running one" behaviour rather than by timing.
+-        //
+-        // Report what actually happened. If the control loop had already latched the old
+-        // sequence as COMPLETE (mv_done_seq) in the same window the new command arrived, then
+-        // it finished and was not cancelled — saying CANCELLED there would be a lie the
+-        // companion may well act on.
+-        // ...but only if it had NOT already been resolved. A command that already got its
+-        // terminal ACK is finished business; ACKing it again as CANCELLED would contradict
+-        // the ACCEPTED the companion already acted on.
+         if (s_seq != 0 && !s_resolved) {
+-            const bool old_completed = (s.mv_done_seq == s_seq);
+-            mavlink_message_t m;
+-            mavlink_msg_command_ack_pack(MAV_SYSTEM_ID, MAV_COMPONENT_ID, &m,
+-                MAV_CMD_SROT_MOVE,
+-                old_completed ? MAV_RESULT_ACCEPTED : MAV_RESULT_CANCELLED,
+-                old_completed ? 100 : 0, 0, s_src_sys, s_src_comp);
+-            mav::txReliable(m);
++            if (s_result == MAV_RESULT_IN_PROGRESS) {
++                s_result = s.mv_done_seq == s_seq
++                    ? moveResult(s.mv_done_outcome) : MAV_RESULT_CANCELLED;
++            }
++            if (!terminal()) return; // keep old peer/result until this frame is accepted
+         }
+         s_seq = s.mv_seq; t_ack = 0; s_seen_active = false; s_track_ms = now;
+-        s_resolved = false;
++        s_resolved = false; s_result = MAV_RESULT_IN_PROGRESS;
+         s_src_sys = s.mv_src_sys; s_src_comp = s.mv_src_comp;
+     }
+-    // Nothing to track, or this command is already finished.
+-    //
+-    // `s_resolved` replaces the old `s_seq = 0` sentinel, which caused an INFINITE terminal-ACK
+-    // LOOP: zeroing s_seq made the very next cycle see `mv_seq != s_seq` and re-adopt the SAME
+-    // completed command as if it were new, whereupon `mv_done_seq == s_seq` was still true, so
+-    // it re-sent the terminal and zeroed s_seq again. Measured on the bench at ~14 Hz,
+-    // indefinitely, after every completed move — on a 115200 link shared with all telemetry.
+-    // Keeping s_seq means the re-adopt test only fires for a genuinely new sequence.
+     if (s_seq == 0 || s_resolved) return;
+     if (s.mv_active) s_seen_active = true;
+ 
+-    // Never resolve on "!mv_active" until we have actually SEEN it active: on the first
+-    // cycle after a command, mv_active is still false simply because the control loop has
+-    // not run yet, and treating that as completion would ACK 100% before the move began.
+-    // mv_done_seq is latched by the control loop, so a completion we missed is still
+-    // recoverable however late we get here.
+-    //
+-    // The escape hatch: the command handler forces AUTO, but the control loop REFUSES
+-    // AUTO when there is no depth sensor and falls back to STABILIZE. The move then never
+-    // starts and nothing would ever resolve it — so fail it explicitly instead of
+-    // streaming IN_PROGRESS for ever.
+-    if (!s_seen_active && s.mode != (uint8_t)FlightMode::AUTO && (now - s_track_ms) > 500) {
+-        sendMoveAck(s, MAV_RESULT_FAILED, 0);
+-        sendNamed(now, "MV_STATE", 0);
+-        s_resolved = true;
+-        return;
+-    }
+-
+-    bool done = (s.mv_done_seq == s_seq) || (s_seen_active && !s.mv_active);
+-    if (done) {
+-        sendMoveAck(s, MAV_RESULT_ACCEPTED, 100);
+-        sendNamed(now, "MV_STATE", 0);
+-        sendNamed(now, "MV_PROG",  1.0f);
+-        s_resolved = true;
+-        return;
++    if (s_result == MAV_RESULT_IN_PROGRESS) {
++        if (s.mv_done_seq == s_seq) {
++            s_result = moveResult(s.mv_done_outcome);
++        } else if (!s_seen_active && s.mode != (uint8_t)FlightMode::AUTO &&
++                   (now-s_track_ms) > 500) {
++            // Existing refused-AUTO escape hatch, now retried on TX failure too.
++            s_result = MAV_RESULT_FAILED;
++        }
+     }
+-    if (now - t_ack >= 300) {
++    if (s_result != MAV_RESULT_IN_PROGRESS) { terminal(); return; }
++    if (now-t_ack >= 300) {
+         t_ack = now;
+-        uint8_t prog = (uint8_t)constrain(s.mv_progress * 100.0f, 0.0f, 99.0f);
+-        sendMoveAck(s, MAV_RESULT_IN_PROGRESS, prog);
++        const uint8_t pct = (uint8_t)constrain(s.mv_progress*100.0f, 0.0f, 99.0f);
++        sendMoveAck(s_src_sys, s_src_comp, MAV_RESULT_IN_PROGRESS, pct);
+         sendNamed(now, "MV_STATE", (float)s.mv_state);
+-        sendNamed(now, "MV_PROG",  s.mv_progress);
+-        sendNamed(now, "MV_TYPE",  (float)s.mv_type);
++        sendNamed(now, "MV_PROG", s.mv_progress);
++        sendNamed(now, "MV_TYPE", (float)s.mv_type);
+     }
+ }
+ 
+@@ -844,6 +847,7 @@ void update(uint32_t now) {
+             sendNamed(now, "AT_OKPCT", autotune::consensusPct());
+         }
+         sendNamed(now, "KILL", s.kill ? 1.0f : 0.0f);
++        sendNamed(now, "KILL_FAULT", s.kill_fault);
+         sendNamed(now, "CURR", s.curr);
+         // Live pilot gain — the gain buttons change this at runtime, so a joystick UI has
+         // no other way to know the current value (JS_GAIN_DEFAULT is only the boot value).
+diff --git a/src/comms/mavlink_bridge.cpp b/src/comms/mavlink_bridge.cpp
+index ffa1f28..d5e44a8 100644
+--- a/src/comms/mavlink_bridge.cpp
++++ b/src/comms/mavlink_bridge.cpp
+@@ -9,10 +9,9 @@
+ 
+ namespace mav {
+ 
+-// UART0 is now written by TWO Core-0 tasks (Task_MAVLink streaming + Task_LoRa_SD
+-// dispatching LoRa-uplink command replies). Serialise the write so frames can't
+-// interleave. Function-local static init is thread-safe (compiler guard). Buffers
+-// are local (not static) so two callers never share the encode scratch.
++// Task_MAVLink owns command dispatch and UART0 sends; Task_LoRa_SD enqueues its
++// uplink requests. Keep the transport mutex as an independent framing boundary.
++// Buffers are local, so callers never share the encode scratch.
+ static SemaphoreHandle_t txMutex() {
+     static SemaphoreHandle_t m = xSemaphoreCreateMutex();
+     return m;
+diff --git a/src/comms/mission.cpp b/src/comms/mission.cpp
+index 59a1b00..b31c2da 100644
+--- a/src/comms/mission.cpp
++++ b/src/comms/mission.cpp
+@@ -14,6 +14,12 @@ static uint16_t s_count = 0;
+ static bool     s_uploading = false;
+ static uint16_t s_expected = 0;   // total items being uploaded
+ static uint16_t s_next_req = 0;   // next seq we expect
++static uint8_t  s_upload_sysid = 0, s_upload_compid = 0;
++
++static bool addressedToUs(uint8_t system, uint8_t component) {
++    return (system == 0 || system == MAV_SYSTEM_ID) &&
++           (component == 0 || component == MAV_COMPONENT_ID);
++}
+ 
+ uint16_t count() { return s_count; }
+ 
+@@ -26,30 +32,30 @@ bool getItem(uint16_t seq, mavlink_mission_item_int_t& out) {
+ static void sendRequest(uint16_t seq) {
+     mavlink_message_t m;
+     mavlink_msg_mission_request_int_pack(MAV_SYSTEM_ID, MAV_COMPONENT_ID, &m,
+-        MAV_SYSTEM_ID, MAV_COMPONENT_ID, seq, MAV_MISSION_TYPE_MISSION);
++        s_upload_sysid, s_upload_compid, seq, MAV_MISSION_TYPE_MISSION);
+     mav::tx(m);
+ }
+ 
+-static void sendAck(uint8_t type) {
++static void sendAck(uint8_t type, uint8_t target_system, uint8_t target_component) {
+     mavlink_message_t m;
+     mavlink_msg_mission_ack_pack(MAV_SYSTEM_ID, MAV_COMPONENT_ID, &m,
+-        MAV_SYSTEM_ID, MAV_COMPONENT_ID, type, MAV_MISSION_TYPE_MISSION, 0);
++        target_system, target_component, type, MAV_MISSION_TYPE_MISSION, 0);
+     mav::tx(m);
+ }
+ 
+-static void sendCount() {
++static void sendCount(uint8_t target_system, uint8_t target_component) {
+     mavlink_message_t m;
+     mavlink_msg_mission_count_pack(MAV_SYSTEM_ID, MAV_COMPONENT_ID, &m,
+-        MAV_SYSTEM_ID, MAV_COMPONENT_ID, s_count, MAV_MISSION_TYPE_MISSION, 0);
++        target_system, target_component, s_count, MAV_MISSION_TYPE_MISSION, 0);
+     mav::tx(m);
+ }
+ 
+-static void sendItem(uint16_t seq) {
+-    if (seq >= s_count) { sendAck(MAV_MISSION_ERROR); return; }
++static void sendItem(uint16_t seq, uint8_t target_system, uint8_t target_component) {
++    if (seq >= s_count) { sendAck(MAV_MISSION_ERROR, target_system, target_component); return; }
+     mavlink_message_t m;
+     const mavlink_mission_item_int_t& it = s_items[seq];
+     mavlink_msg_mission_item_int_pack(MAV_SYSTEM_ID, MAV_COMPONENT_ID, &m,
+-        MAV_SYSTEM_ID, MAV_COMPONENT_ID, it.seq, it.frame, it.command,
++        target_system, target_component, it.seq, it.frame, it.command,
+         it.current, it.autocontinue, it.param1, it.param2, it.param3, it.param4,
+         it.x, it.y, it.z, MAV_MISSION_TYPE_MISSION);
+     mav::tx(m);
+@@ -60,52 +66,65 @@ bool handle(const mavlink_message_t& msg) {
+         case MAVLINK_MSG_ID_MISSION_COUNT: {
+             mavlink_mission_count_t mc;
+             mavlink_msg_mission_count_decode(&msg, &mc);
+-            if (mc.mission_type != MAV_MISSION_TYPE_MISSION) { sendAck(MAV_MISSION_UNSUPPORTED); return true; }
+-            if (mc.count > MAX_ITEMS) { sendAck(MAV_MISSION_NO_SPACE); return true; }
++            if (!addressedToUs(mc.target_system, mc.target_component)) return true;
++            if (mc.mission_type != MAV_MISSION_TYPE_MISSION) { sendAck(MAV_MISSION_UNSUPPORTED, msg.sysid, msg.compid); return true; }
++            if (mc.count > MAX_ITEMS) { sendAck(MAV_MISSION_NO_SPACE, msg.sysid, msg.compid); return true; }
+             s_uploading = true;
++            s_upload_sysid = msg.sysid;
++            s_upload_compid = msg.compid;
+             s_expected = mc.count;
+             s_next_req = 0;
+             s_count = 0;
+-            if (s_expected == 0) { s_uploading = false; sendAck(MAV_MISSION_ACCEPTED); }
++            if (s_expected == 0) { s_uploading = false; sendAck(MAV_MISSION_ACCEPTED, s_upload_sysid, s_upload_compid); }
+             else                 sendRequest(0);
+             return true;
+         }
+         case MAVLINK_MSG_ID_MISSION_ITEM_INT: {
+             mavlink_mission_item_int_t it;
+             mavlink_msg_mission_item_int_decode(&msg, &it);
+-            if (!s_uploading) return true;
++            if (!addressedToUs(it.target_system, it.target_component)) return true;
++            if (!s_uploading || msg.sysid != s_upload_sysid || msg.compid != s_upload_compid)
++                return true;   // another station cannot supply this upload's items
+             if (it.seq != s_next_req) { sendRequest(s_next_req); return true; }  // re-request
+             s_items[it.seq] = it;
+             s_next_req++;
+             if (s_next_req >= s_expected) {
+                 s_count = s_expected;
+                 s_uploading = false;
+-                sendAck(MAV_MISSION_ACCEPTED);
++                sendAck(MAV_MISSION_ACCEPTED, s_upload_sysid, s_upload_compid);
+             } else {
+                 sendRequest(s_next_req);
+             }
+             return true;
+         }
+         case MAVLINK_MSG_ID_MISSION_REQUEST_LIST: {
+-            sendCount();
++            mavlink_mission_request_list_t rq;
++            mavlink_msg_mission_request_list_decode(&msg, &rq);
++            if (!addressedToUs(rq.target_system, rq.target_component)) return true;
++            sendCount(msg.sysid, msg.compid);
+             return true;
+         }
+         case MAVLINK_MSG_ID_MISSION_REQUEST_INT: {
+             mavlink_mission_request_int_t rq;
+             mavlink_msg_mission_request_int_decode(&msg, &rq);
+-            sendItem(rq.seq);
++            if (!addressedToUs(rq.target_system, rq.target_component)) return true;
++            sendItem(rq.seq, msg.sysid, msg.compid);
+             return true;
+         }
+         case MAVLINK_MSG_ID_MISSION_REQUEST: {   // legacy download request
+             mavlink_mission_request_t rq;
+             mavlink_msg_mission_request_decode(&msg, &rq);
+-            sendItem(rq.seq);
++            if (!addressedToUs(rq.target_system, rq.target_component)) return true;
++            sendItem(rq.seq, msg.sysid, msg.compid);
+             return true;
+         }
+         case MAVLINK_MSG_ID_MISSION_CLEAR_ALL: {
++            mavlink_mission_clear_all_t rq;
++            mavlink_msg_mission_clear_all_decode(&msg, &rq);
++            if (!addressedToUs(rq.target_system, rq.target_component)) return true;
+             s_count = 0;
+             s_uploading = false;
+-            sendAck(MAV_MISSION_ACCEPTED);
++            sendAck(MAV_MISSION_ACCEPTED, msg.sysid, msg.compid);
+             return true;
+         }
+         case MAVLINK_MSG_ID_MISSION_ACK:
+diff --git a/src/comms/mission.h b/src/comms/mission.h
+index ab2c99e..2bededa 100644
+--- a/src/comms/mission.h
++++ b/src/comms/mission.h
+@@ -6,6 +6,9 @@
+ //  Implements the standard MISSION_* handshake so QGC/BlueOS can upload and
+ //  download a waypoint mission over MAVLink. LoRa mission upload is an extra,
+ //  parallel path (drivers/lora_mission). Only MAV_MISSION_TYPE_MISSION is stored.
++//  Replies use the requester's system/component IDs as their destination. Upload
++//  item requests and terminal ACKs retain the initiating peer for the session.
++//  Storage/transfer support does not imply a waypoint-execution consumer.
+ // =============================================================================
+ 
+ #include <Arduino.h>
+diff --git a/src/comms/params.cpp b/src/comms/params.cpp
+index bc93703..a137c37 100644
+--- a/src/comms/params.cpp
++++ b/src/comms/params.cpp
+@@ -687,8 +687,9 @@ bool saveAll() {
+     return ok;
+ }
+ 
+-// Deferred save: the flight loop (autotune) requests; Core 0 services it so the
+-// blocking flash write never stalls the 500 Hz loop.
++// Deferred save: the flight loop requests; the comms owner services it outside
++// state locks. Classic ESP32 flash operations can still pause both CPUs; this
++// ownership rule alone does not make an armed flash write real-time safe (#47).
+ //
+ // serviceSaveAll() RETURNS the outcome. It used to discard it — `if (s_save_req) {
+ // s_save_req = false; saveAll(); }` — which made every bulk save unconditionally silent.
+diff --git a/src/comms/params.h b/src/comms/params.h
+index 6adae2d..aa87c90 100644
+--- a/src/comms/params.h
++++ b/src/comms/params.h
+@@ -7,9 +7,11 @@
+ //  P2's MAVLink layer wraps PARAM_REQUEST_LIST/READ/SET around this table; other
+ //  tasks just read the fields of g_params directly.
+ //
+-//  Concurrency: values are single 32-bit floats written only by the MAVLink task
+-//  and read by others — aligned 32-bit access is atomic on ESP32, so reads are
+-//  lock-free (a reader may see an old or new value, never a torn one).
++//  Concurrency: Task_MAVLink owns NVS and command-originated writes. Core-1 tune
++//  and sensor paths also change live fields. Readers currently rely on aligned
++//  32-bit hardware accesses; there is no coherent multi-field snapshot or C++
++//  synchronization for the whole Params object. Single NVS ownership does not
++//  make live configuration transactions atomic or isolate flash stalls.
+ // =============================================================================
+ 
+ #include <Arduino.h>
+diff --git a/src/control/attitude_control.cpp b/src/control/attitude_control.cpp
+index 7909fb3..f6b9c81 100644
+--- a/src/control/attitude_control.cpp
++++ b/src/control/attitude_control.cpp
+@@ -140,6 +140,22 @@ void bleedRateIntegral(int axis, float amount) {
+     }
+ }
+ 
++float rateIntegralOutput(int axis) {
++    switch (axis) {
++        case 0:  return s_rate_roll.integralOutput();
++        case 1:  return s_rate_pitch.integralOutput();
++        default: return s_rate_yaw.integralOutput();
++    }
++}
++
++float bleedRateIntegralOutput(int axis, float amount) {
++    switch (axis) {
++        case 0:  return s_rate_roll.bleedIntegralOutput(amount);
++        case 1:  return s_rate_pitch.bleedIntegralOutput(amount);
++        default: return s_rate_yaw.bleedIntegralOutput(amount);
++    }
++}
++
+ float rateAxis(int axis, float rate_cmd, float meas_rate, float dt) {
+     loadGains();
+     switch (axis) {
+diff --git a/src/control/attitude_control.h b/src/control/attitude_control.h
+index 3c5200a..95c7a9d 100644
+--- a/src/control/attitude_control.h
++++ b/src/control/attitude_control.h
+@@ -46,8 +46,7 @@ void acro(float stick_roll, float stick_pitch, float stick_yaw,
+ // axis: 0=roll,1=pitch,2=yaw. rate_cmd in rad/s. Returns torque (−1..1).
+ float rateAxis(int axis, float rate_cmd, float meas_rate, float dt);
+ 
+-// Rate-PID integrator state for one axis (0=roll,1=pitch,2=yaw) — read by the
+-// CoB auto-trim to learn the steady bias holding against static buoyancy torque.
++// Raw rate-PID integral for diagnostics (0=roll,1=pitch,2=yaw), in error*time.
+ float rateIntegral(int axis);
+ 
+ // Remove `amount` of accumulated rate-PID integrator on one axis (never past zero,
+@@ -55,4 +54,9 @@ float rateIntegral(int axis);
+ // own feedforward trim, so the effort is HANDED OVER rather than counted twice.
+ void bleedRateIntegral(int axis, float amount);
+ 
++// CoB trim transfers normalized output effort, not the raw integral above.
++// The bleed returns the signed amount actually removed, never crossing zero.
++float rateIntegralOutput(int axis);
++float bleedRateIntegralOutput(int axis, float amount);
++
+ }  // namespace attitude
+diff --git a/src/control/calibration.cpp b/src/control/calibration.cpp
+index a5325b5..0aff3da 100644
+--- a/src/control/calibration.cpp
++++ b/src/control/calibration.cpp
+@@ -130,21 +130,32 @@ static float       s_md_peak[3] = {0, 0, 0};
+ // Set when ANY thruster's detect was inconclusive, so the routine reports FAIL and is
+ // therefore never persisted (finish() only flags persist_pending on SUCCESS).
+ static bool        s_md_inconclusive = false;
++static bool        s_md_abort_requested = false;
++static bool        s_clear_override_pending = false;
+ 
+-static void beginRoutine(CalRoutine r, uint32_t now) {
++static bool beginRoutine(CalRoutine r, uint32_t now) {
++    StateLock lk(g_state.mtx_cal);
++    if (!lk.ok()) return false;
++    if (r == CalRoutine::MOTOR_DETECT) {
++        MotorDetectReport& report = g_state.cal.motor_detect;
++        if (report.start_pending || report.terminal_pending) return false;
++        if (++report.run_id == 0) ++report.run_id; // reserve zero across uint32 wrap
++        report.start_pending = true;
++        report.result = CalResult::NONE;
++        report.valid_mask = 0;
++        s_md_abort_requested = false;
++    }
+     s_active = r; s_start = now; s_count = 0;
+     s_ax = s_ay = s_az = 0;
+     for (int i = 0; i < 3; ++i) { s_min[i] = 1e9f; s_max[i] = -1e9f; }
+     s_face_mask = 0; s_last_step = 0xFF; s_motor_idx = 0;
+     s_md_phase = 0; s_md_t = now; s_md_peak[0] = s_md_peak[1] = s_md_peak[2] = 0;
+     s_md_inconclusive = false;
+-    StateLock lk(g_state.mtx_cal);
+-    if (lk.ok()) {
+-        g_state.cal.progress = 0;
+-        s_gyro_off0[0] = g_state.cal.gyro_offset.x;
+-        s_gyro_off0[1] = g_state.cal.gyro_offset.y;
+-        s_gyro_off0[2] = g_state.cal.gyro_offset.z;
+-    }
++    g_state.cal.progress = 0;
++    s_gyro_off0[0] = g_state.cal.gyro_offset.x;
++    s_gyro_off0[1] = g_state.cal.gyro_offset.y;
++    s_gyro_off0[2] = g_state.cal.gyro_offset.z;
++    return true;
+ }
+ 
+ static void setProgress(float pr) {
+@@ -158,8 +169,19 @@ static void finish(CalResult result = CalResult::SUCCESS) {
+     CalRoutine done = s_active;
+     {
+         StateLock lk(g_state.mtx_cal);
+-        if (lk.ok()) {
+-            g_state.cal.routine = CalRoutine::NONE;
++        if (!lk.ok()) return; // retain the active routine and retry its completion
++        {
++            if (done == CalRoutine::MOTOR_DETECT) {
++                MotorDetectReport& report = g_state.cal.motor_detect;
++                const uint8_t all = (uint8_t)((1u << NUM_THRUSTERS) - 1u);
++                if (result == CalResult::SUCCESS && report.valid_mask != all)
++                    result = CalResult::FAIL;
++                report.result = result;
++                report.terminal_pending = true;
++                for (int i=0; i<NUM_THRUSTERS; ++i) report.motor_dir[i] = g_state.cal.motor_dir[i];
++                s_md_abort_requested = false;
++            }
++            if (g_state.cal.routine == done) g_state.cal.routine = CalRoutine::NONE;
+             g_state.cal.progress = 1.0f;
+             g_state.cal.result = result;
+             g_state.cal.last_routine = done;
+@@ -182,11 +204,41 @@ static void driveTestMotor(int8_t motor, float thr, uint32_t dur_ms) {
+     }
+ }
+ 
++static void clearCancelledOverride() {
++    if (!s_clear_override_pending) return;
++    StateLock lk(g_state.mtx_thrusters);
++    if (lk.ok()) {
++        g_state.thrusters.test_override = false;
++        g_state.thrusters.test_motor = -1;
++        g_state.thrusters.test_throttle = 0;
++        g_state.thrusters.test_expire_ms = 0;
++        s_clear_override_pending = false;
++    }
++}
++
++void cancelMotorDetect() {
++    // Retain the clear independently of the terminal report: finish() may
++    // succeed while this separate thruster lock is busy on the mode edge.
++    s_clear_override_pending = true;
++    if (s_active == CalRoutine::MOTOR_DETECT) {
++        s_md_abort_requested = true;
++        finish(CalResult::ABORT);
++    } else {
++        StateLock lk(g_state.mtx_cal);
++        if (lk.ok() && g_state.cal.routine == CalRoutine::MOTOR_DETECT)
++            g_state.cal.routine = CalRoutine::NONE; // requested but never started
++    }
++    // Separate scope/lock from calibration state; never hold two state mutexes.
++    clearCancelledOverride();
++}
++
+ void update(float roll, float pitch, float yaw,
+             float gx, float gy, float gz,
+             float grav_x, float grav_y, float grav_z,
+             float mx, float my, float mz,
+             float pressure_mbar, uint32_t now) {
++    clearCancelledOverride();
++    if (s_clear_override_pending) return;
+     // Detect a newly-requested routine. (NVS persistence is handled off-core by the
+     // comms task via cal.persist_pending — no flash writes on this flight loop.)
+     CalRoutine req;
+@@ -198,8 +250,13 @@ void update(float roll, float pitch, float yaw,
+         step = g_state.cal.step;
+     }
+ 
++    if (s_active == CalRoutine::MOTOR_DETECT &&
++        (s_md_abort_requested || req != CalRoutine::MOTOR_DETECT)) {
++        cancelMotorDetect();
++        return;
++    }
+     if (req == CalRoutine::NONE) { s_active = CalRoutine::NONE; return; }
+-    if (req != s_active) beginRoutine(req, now);
++    if (req != s_active && !beginRoutine(req, now)) return;
+ 
+     uint32_t elapsed = now - s_start;
+ 
+@@ -404,7 +461,8 @@ void update(float roll, float pitch, float yaw,
+                         int8_t cur = g_state.cal.motor_dir[s_motor_idx];
+                         if (cur == 0) cur = 1;          // never multiply a stored 0 to 0
+                         g_state.cal.motor_dir[s_motor_idx] = (int8_t)(cur * agree);
+-                    }
++                        g_state.cal.motor_detect.valid_mask |= (uint8_t)(1u << s_motor_idx);
++                    } else s_md_inconclusive = true;
+                 } else {
+                     // INCONCLUSIVE — LEAVE THE STORED VALUE ALONE.
+                     //
+diff --git a/src/control/calibration.h b/src/control/calibration.h
+index 9eb5353..8083f71 100644
+--- a/src/control/calibration.h
++++ b/src/control/calibration.h
+@@ -31,6 +31,10 @@ uint32_t    nvsSaveOkCount();
+ // Persist g_state.cal results to NVS.
+ void saveToNVS();
+ 
++// Control-loop owner only. Stops a running detect and publishes ABORT; a lock
++// miss is retried by update(), so a one-cycle mode/disarm edge cannot lose it.
++void cancelMotorDetect();
++
+ // Advance the active routine one control step. Reads the freshly published
+ // sensor sample (passed in to avoid re-locking). `now` = millis().
+ // If a motor drive is requested (MOTOR_DETECT/TEST), sets *test_motor/*test_thr.
+diff --git a/src/control/depth_control.cpp b/src/control/depth_control.cpp
+index 8f660c7..e1000e6 100644
+--- a/src/control/depth_control.cpp
++++ b/src/control/depth_control.cpp
+@@ -35,6 +35,8 @@ void setTarget(float depth_m) { s_target = depth_m; }
+ float target() { return s_target; }
+ float integral() { return s_pid.integral(); }
+ void  bleedIntegral(float amount) { s_pid.bleedIntegral(amount); }
++float integralOutput() { return s_pid.integralOutput(); }
++float bleedIntegralOutput(float amount) { return s_pid.bleedIntegralOutput(amount); }
+ 
+ float update(float stick_throttle, float meas_depth, float dt, float& target_out) {
+     s_pid.setGains(g_params.depth_p, g_params.depth_i, g_params.depth_d);
+diff --git a/src/control/depth_control.h b/src/control/depth_control.h
+index 9b3c979..e7ff742 100644
+--- a/src/control/depth_control.h
++++ b/src/control/depth_control.h
+@@ -51,4 +51,8 @@ bool outputFresh();
+ // trim, so the effort is HANDED OVER rather than duplicated.
+ void bleedIntegral(float amount);
+ 
++// Integral contribution and transfer in normalized heave-output units.
++float integralOutput();
++float bleedIntegralOutput(float amount);
++
+ }  // namespace depth
+diff --git a/src/control/feedforward.cpp b/src/control/feedforward.cpp
+index c118948..335500d 100644
+--- a/src/control/feedforward.cpp
++++ b/src/control/feedforward.cpp
+@@ -65,21 +65,32 @@ void apply(float& roll, float& pitch, float& yaw, float& throttle,
+     //    the error reverses, so the same charge was re-transferred every cycle and the
+     //    trim ramped straight to its clamp (at leak 0.002 x 500 Hz that is under a second),
+     //    after which the PID had to fight its own trim. Bleeding the transferred amount out
+-    //    of the integrator makes the total effort conserved, which is what the design
+-    //    always claimed to do.
++    //    of the integrator makes the total effort conserved. Transfer Ki*I in output
++    //    units; raw I alone over-transfers for Ki<1 and under-transfers for Ki>1.
+     if (angle_hold && g_params.trim_en > 0.5f && learn) {
+         const float leak = g_params.trim_leak;
+         const float mx   = g_params.trim_max;
+-        auto shift = [&](float& trim, float integ) -> float {
+-            const float want = leak * integ;
+-            const float before = trim;
+-            trim = constrain(trim + want, -mx, mx);
+-            return trim - before;      // what the clamp actually accepted
++        auto wanted = [&](float trim, float effort) -> float {
++            if (!isfinite(leak) || !isfinite(mx) || leak <= 0.0f || mx < 0.0f)
++                return 0.0f;
++            return constrain(trim + leak * effort, -mx, mx) - trim;
+         };
+-        attitude::bleedRateIntegral(0, shift(s_trim_roll,  attitude::rateIntegral(0)));
+-        attitude::bleedRateIntegral(1, shift(s_trim_pitch, attitude::rateIntegral(1)));
+-        if (depth_mode)
+-            depth::bleedIntegral(shift(s_trim_thr, depth::integral()));
++        const float roll_shift = attitude::bleedRateIntegralOutput(
++            0, wanted(s_trim_roll, attitude::rateIntegralOutput(0)));
++        const float pitch_shift = attitude::bleedRateIntegralOutput(
++            1, wanted(s_trim_pitch, attitude::rateIntegralOutput(1)));
++        s_trim_roll += roll_shift;
++        s_trim_pitch += pitch_shift;
++        // The caller computed this cycle's PID output before the transfer. Remove
++        // the same effort from that output before adding the updated trim below.
++        roll -= roll_shift;
++        pitch -= pitch_shift;
++        if (depth_mode) {
++            const float thr_shift = depth::bleedIntegralOutput(
++                wanted(s_trim_thr, depth::integralOutput()));
++            s_trim_thr += thr_shift;
++            throttle -= thr_shift;
++        }
+     }
+     roll     += s_trim_roll;
+     pitch    += s_trim_pitch;
+diff --git a/src/control/movement.cpp b/src/control/movement.cpp
+index cc75858..d1c348e 100644
+--- a/src/control/movement.cpp
++++ b/src/control/movement.cpp
+@@ -27,6 +27,7 @@ static float    s_target_yaw = 0;               // rad (absolute turn goal)
+ static float    s_span = 0, s_remain = 0;
+ static float    s_depth_ramp = 0, s_depth_goal = 0;   // smoothed / commanded depth setpoint
+ static bool     s_running = false;
++static MoveOutcome s_outcome = MoveOutcome::NONE;
+ // Pending one-shot heading lock, emitted on the next update() and then cleared.
+ static float    s_yaw_lock = 0;
+ static bool     s_yaw_lock_pending = false;
+@@ -53,11 +54,14 @@ void enter(float cur_depth) {
+     s_depth_ramp = s_depth_goal = cur_depth;
+     s_type = Type::NONE; s_phase = PH_IDLE; s_running = false; s_cur_speed = 0;
+     s_yaw_lock_pending = false;
++    // Retain the last terminal outcome until a new command starts. AUTO can be
++    // re-entered before a previously missed control-state publish is retried.
+ }
+ 
+ void start(Type t, float primary, float speed, uint8_t submode, float aux,
+            float timeout_s, float cur_yaw, float cur_depth) {
+     s_type = t; s_start_ms = millis(); s_running = true;
++    s_outcome = MoveOutcome::NONE;
+     s_timeout_ms = (timeout_s > 0) ? (uint32_t)(timeout_s * 1000.0f) : 60000;
+     s_speed = constrain(speed, 0.0f, g_params.move_cruise_max);
+     s_depth_goal = s_depth_ramp;                 // hold depth unless DIVE
+@@ -138,7 +142,19 @@ void start(Type t, float primary, float speed, uint8_t submode, float aux,
+     s_phase = PH_CRUISE;
+ }
+ 
+-void abort() {
++static void stopDepthGoal(float cur_depth, bool depth_valid) {
++    // Stop a cancelled/timed-out dive from continuing toward its old destination.
++    // The flight caller supplies the existing baro health/freshness gate. With no
++    // valid measurement, freeze the command; the caller's sensor-loss mode owns
++    // the vehicle. Never adopt NaN as a depth target.
++    if (depth_valid && isfinite(cur_depth)) s_depth_ramp = cur_depth;
++    s_depth_goal = s_depth_ramp;
++}
++
++void abort(float cur_depth, bool depth_valid) {
++    if (!s_running) return;
++    stopDepthGoal(cur_depth, depth_valid);
++    s_outcome = MoveOutcome::CANCELLED;
+     s_type = Type::STOP; s_phase = PH_BRAKE; s_start_ms = millis();
+     s_brake_ms = brakeMs(s_cur_speed); s_running = true;
+     // Don't re-latch a heading here: abort is a safety/preemption path and the current
+@@ -147,14 +163,17 @@ void abort() {
+ 
+ // See the header for why this is not abort(). Straight to the idle terminal state so
+ // type() reports NONE on the very next publish and the ACK machine can resolve the move.
+-void cancel() {
++void cancel(float cur_depth, bool depth_valid) {
++    if (s_running) s_outcome = MoveOutcome::CANCELLED;
++    stopDepthGoal(cur_depth, depth_valid);
+     s_type = Type::NONE; s_phase = PH_IDLE; s_running = false;
+     s_cur_speed = 0; s_uf = s_ul = 0; s_yaw_rate = 0;
+     s_yaw_lock_pending = false;
+ }
+ 
+ Demand update(float roll, float pitch, float yaw, float gx, float gy, float gz,
+-              float depth, const int16_t rpm[NUM_THRUSTERS], float dt, bool& running) {
++              float depth, const int16_t rpm[NUM_THRUSTERS], float dt, bool& running,
++              bool depth_valid) {
+     (void)rpm;   // RPM no longer integrated (distance estimate removed; timer-based only)
+     Demand d;
+     const uint32_t now = millis();
+@@ -166,17 +185,21 @@ Demand update(float roll, float pitch, float yaw, float gx, float gy, float gz,
+         s_yaw_lock_pending = false;
+     }
+ 
++    // Record timeout before advancing the ramp. A timed-out dive must stop
++    // pursuing its old depth on this very cycle, not merely report itself idle.
++    if (s_running && s_phase != PH_BRAKE && s_phase != PH_DONE &&
++        (now - s_start_ms) > s_timeout_ms) {
++        s_outcome = MoveOutcome::TIMED_OUT;
++        stopDepthGoal(depth, depth_valid);
++        s_phase = PH_BRAKE; s_start_ms = now; s_brake_ms = brakeMs(s_cur_speed);
++    }
++
+     // Smooth depth-target ramp toward the goal (no splash / lurch).
+     const float dstep = g_params.move_depth_rate * dt;
+     if      (s_depth_ramp < s_depth_goal) s_depth_ramp = min(s_depth_ramp + dstep, s_depth_goal);
+     else                                  s_depth_ramp = max(s_depth_ramp - dstep, s_depth_goal);
+     d.depth_target = s_depth_ramp;
+ 
+-    // Global timeout → brake out.
+-    if (s_running && s_phase != PH_BRAKE && (now - s_start_ms) > s_timeout_ms) {
+-        s_phase = PH_BRAKE; s_start_ms = now; s_brake_ms = brakeMs(s_cur_speed);
+-    }
+-
+     switch (s_phase) {
+         case PH_CRUISE: {
+             if (s_cur_speed < s_speed) s_cur_speed = min(s_cur_speed + g_params.move_accel * dt, s_speed);
+@@ -192,14 +215,17 @@ Demand update(float roll, float pitch, float yaw, float gx, float gy, float gz,
+             d.fwd = -s_uf * g * s_speed;      // reverse along the travel axis to null momentum
+             d.lat = -s_ul * g * s_speed;
+             s_cur_speed = 0;
+-            if (now - s_start_ms >= s_brake_ms) s_phase = PH_DONE;
++            if (now - s_start_ms >= s_brake_ms) {
++                if (s_outcome == MoveOutcome::NONE) s_outcome = MoveOutcome::REACHED;
++                s_phase = PH_DONE;
++            }
+             break;
+         }
+         case PH_TURN: {
+             float err = wrapPi(s_target_yaw - yaw);
+             s_remain = fabsf(err);          // progress() divides this by the latched span
+             if (fabsf(err) < 0.03f) {
+-                d.yaw = 0; s_phase = PH_DONE;
++                d.yaw = 0; s_phase = PH_DONE; s_outcome = MoveOutcome::REACHED;
+                 // Hold the heading we were ASKED for, not the one the ~1.7° completion
+                 // threshold happened to stop at — otherwise "turn to 90°" settles
+                 // anywhere in 88.3..91.7° and then holds that error forever, and the
+@@ -213,20 +239,24 @@ Demand update(float roll, float pitch, float yaw, float gx, float gy, float gz,
+         }
+         case PH_DIVE:
+             s_remain = fabsf(depth - s_depth_goal);   // progress() divides by the latched span
+-            if (fabsf(s_depth_ramp - s_depth_goal) < 0.01f && fabsf(depth - s_depth_goal) < 0.15f)
+-                s_phase = PH_DONE;
++            if (depth_valid && isfinite(depth) && fabsf(s_depth_ramp - s_depth_goal) < 0.01f &&
++                fabsf(depth - s_depth_goal) < 0.15f) {
++                s_phase = PH_DONE; s_outcome = MoveOutcome::REACHED;
++            }
+             break;
+         case PH_STYLE: {
+             bool spinning = stunt::update(roll, pitch, gx, gy, gz, dt, d.roll, d.pitch, d.yaw);
+             d.spin = true;
+-            if (!spinning) { s_phase = PH_DONE; d.spin = false; }
++            if (!spinning) { s_phase = PH_DONE; d.spin = false; s_outcome = MoveOutcome::REACHED; }
+             break;
+         }
+         case PH_HOLD:
+             // Everything stays zero: d.fwd/lat/yaw default to 0, so the attitude loop
+             // holds heading and the depth ramp holds the latched depth. A 0-second hold
+             // runs until the global timeout brakes it out.
+-            if (s_dur_ms && (now - s_start_ms) >= s_dur_ms) s_phase = PH_DONE;
++            if (s_dur_ms && (now - s_start_ms) >= s_dur_ms) {
++                s_phase = PH_DONE; s_outcome = MoveOutcome::REACHED;
++            }
+             break;
+         case PH_DONE:
+             s_type = Type::NONE; s_phase = PH_IDLE; s_running = false;
+@@ -242,6 +272,7 @@ Demand update(float roll, float pitch, float yaw, float gx, float gy, float gz,
+ 
+ Type    type()     { return s_type; }
+ uint8_t phase()    { return s_phase; }
++MoveOutcome outcome() { return s_outcome; }
+ 
+ float progress() {
+     if (!s_running) return 1.0f;
+diff --git a/src/control/movement.h b/src/control/movement.h
+index add3438..a7e33a9 100644
+--- a/src/control/movement.h
++++ b/src/control/movement.h
+@@ -5,10 +5,10 @@
+ //  One robust state machine for every high-level verb: forward / back / strafe /
+ //  turn / dive / arc / style / stop / hold. Translation cruises at an open-loop
+ //  normalised thrust for a duration, then the ESP32 BRAKES (reverse thrust scaled
+-//  by the cruise speed) so distance is repeatable with no drift. Run-to-run
+-//  repeatability as the pack drains comes from the mixer's voltage feedforward and
+-//  the slow RPM-learned thrust trim (MOT_BAT_V_MAX / THR_TRIM_EN) — NOT from an RPM
+-//  setpoint; RPM left the attitude path deliberately (it oscillated).
++//  by commanded cruise demand). No measured velocity or position closes this
++//  translation path, so stopping distance is not guaranteed. Optional voltage
++//  feedforward and RPM-learned trim do not change that contract. The default fast
++//  thruster path is open loop; RPM feedback is disabled by default.
+ //
+ //  Depth changes are ramped (smooth, no splash); turns are rate-limited and pick
+ //  the shortest direction; style delegates to the spin controller. Heading- and
+@@ -19,6 +19,7 @@
+ 
+ #include <Arduino.h>
+ #include "config.h"
++#include "state_types.h"
+ 
+ namespace movement {
+ 
+@@ -50,7 +51,7 @@ void enter(float cur_depth);
+ void start(Type t, float primary, float speed, uint8_t submode, float aux,
+            float timeout_s, float cur_yaw, float cur_depth);
+ 
+-void abort();   // brake→stop the current command (preemption / safety)
++void abort(float cur_depth = NAN, bool depth_valid = false); // brake, then CANCELLED
+ 
+ // Force the command to its IDLE terminal state immediately, with no brake phase.
+ //
+@@ -64,14 +65,16 @@ void abort();   // brake→stop the current command (preemption / safety)
+ // Braking is not possible here anyway — the incoming mode owns the thrusters from this cycle
+ // on, and it is the one that must deal with the remaining momentum. So this reports the
+ // command finished and gets out of the way.
+-void cancel();
++void cancel(float cur_depth = NAN, bool depth_valid = false);
+ 
+ // One control step. Sets `running` true while a command executes (false = idle station-keep).
+ Demand update(float roll, float pitch, float yaw, float gx, float gy, float gz,
+-              float depth, const int16_t rpm[NUM_THRUSTERS], float dt, bool& running);
++              float depth, const int16_t rpm[NUM_THRUSTERS], float dt, bool& running,
++              bool depth_valid = true);
+ 
+ Type    type();       // active command type (NONE when idle)
+ float   progress();   // 0..1
+ uint8_t phase();      // internal phase (telemetry)
++MoveOutcome outcome(); // retained until start(); not inferred from idle
+ 
+ }  // namespace movement
+diff --git a/src/control/pid.h b/src/control/pid.h
+index 445aaf9..b8872f5 100644
+--- a/src/control/pid.h
++++ b/src/control/pid.h
+@@ -108,6 +108,26 @@ public:
+     // Current integrator state (for CoB auto-trim / diagnostics).
+     float integral() const { return _integ; }
+ 
++    // Integral contribution in output units. The raw accumulator is error*time;
++    // handing it to an additive output term without Ki changes the total effort.
++    float integralOutput() const {
++        const float effort = _ki * _integ;
++        return isfinite(effort) ? effort : 0.0f;
++    }
++
++    // Transfer only effort already held by the integrator. Return the signed
++    // output actually removed, including rounding and the stop-at-zero bound.
++    // Zero Ki has no output to transfer and must never be used as a divisor.
++    float bleedIntegralOutput(float amount) {
++        if (!isfinite(amount) || !isfinite(_ki) || _ki == 0.0f ||
++            !isfinite(_integ)) return 0.0f;
++        const float raw = amount / _ki;
++        if (!isfinite(raw) || raw * _integ <= 0.0f) return 0.0f;
++        const float before = _integ;
++        bleedIntegral(raw);
++        return _ki * (before - _integ);
++    }
++
+     // Remove `amount` from the integrator, saturating at zero and never changing sign.
+     // Used by the CoB auto-trim to actually HAND OVER steady effort to its feedforward
+     // trim: it used to only add to the trim while leaving the integrator untouched, so
+diff --git a/src/drivers/dshot_out.cpp b/src/drivers/dshot_out.cpp
+index fb9af6f..8b68cd8 100644
+--- a/src/drivers/dshot_out.cpp
++++ b/src/drivers/dshot_out.cpp
+@@ -19,12 +19,15 @@ static const uint16_t T0H = 200, T0L = 333;
+ // Fixed compile-time thruster pins (RMT fallback backend only).
+ static const uint8_t  s_pins[NUM_THRUSTERS] = THRUSTER_PINS;
+ static rmt_item32_t   s_items[NUM_THRUSTERS][16];
+-static int16_t        s_last[NUM_THRUSTERS] = {0};   // last value → skip rebuild if unchanged
++static int16_t        s_last[NUM_THRUSTERS] = {0};   // valid only after begin invalidates it
+ static bool           s_ok = false;
+ 
+ bool begin() {
+     s_ok = true;
+     for (int i = 0; i < NUM_THRUSTERS; ++i) {
++        // Zero throttle still needs sixteen timed DShot bits. Invalidate the cache
++        // so the first write(0), including after reinitialization, builds that frame.
++        s_last[i] = -1;
+         rmt_config_t cfg = RMT_DEFAULT_CONFIG_TX((gpio_num_t)s_pins[i], (rmt_channel_t)i);
+         cfg.clk_div = 1;   // 12.5 ns/tick
+         if (rmt_config(&cfg) != ESP_OK) { s_ok = false; continue; }
+diff --git a/src/drivers/espnow_link.cpp b/src/drivers/espnow_link.cpp
+index 75e2a2a..3651442 100644
+--- a/src/drivers/espnow_link.cpp
++++ b/src/drivers/espnow_link.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include "drivers/espnow_link.h"
+ #include "config.h"
++#include <freertos/FreeRTOS.h>
+ 
+ #if ESPNOW_ENABLE
+ #include <WiFi.h>
+@@ -14,10 +15,11 @@
+ 
+ namespace espnow_link {
+ 
+-static volatile bool     s_kill = false;
+-static volatile float    s_aux = 0;
+-static volatile uint32_t s_last_ms = 0;
+-static volatile bool     s_got = false;
++static portMUX_TYPE s_rx_mux = portMUX_INITIALIZER_UNLOCKED;
++static uint8_t  s_kill_code = ESPNOW_KILL_CLEAR;
++static float    s_aux = 0;
++static uint32_t s_last_ms = 0;
++static bool     s_got = false;
+ 
+ // arduino-esp32 2.0.17 RX callback signature.
+ static void onRecv(const uint8_t* mac, const uint8_t* data, int len) {
+@@ -26,10 +28,13 @@ static void onRecv(const uint8_t* mac, const uint8_t* data, int len) {
+     FromSecond p;
+     memcpy(&p, data, sizeof(p));
+     if (p.magic != MAGIC) return;
+-    s_kill = (p.thruster_kill != 0);
++    const uint32_t received_ms = millis();
++    portENTER_CRITICAL(&s_rx_mux);
++    s_kill_code = p.thruster_kill;
+     s_aux = p.aux_voltage;
+-    s_last_ms = millis();
++    s_last_ms = received_ms;
+     s_got = true;
++    portEXIT_CRITICAL(&s_rx_mux);
+ }
+ 
+ bool begin() {
+@@ -42,11 +47,19 @@ bool begin() {
+     return true;
+ }
+ 
+-void poll(bool& kill, float& aux_v, bool& fresh) {
+-    bool f = s_got && (millis() - s_last_ms < ESPNOW_STALE_MS);
+-    fresh = f;
++void poll(bool& kill, float& aux_v, bool& fresh, bool& encoder_fault) {
++    // WiFi's callback and the consumer take one coherent value/stamp snapshot.
++    portENTER_CRITICAL(&s_rx_mux);
++    const bool got = s_got;
++    const uint32_t received_ms = s_last_ms;
++    const uint8_t kill_code = s_kill_code;
+     aux_v = s_aux;
+-    kill = f ? s_kill : false;   // link lost → don't assert kill (display-only)
++    portEXIT_CRITICAL(&s_rx_mux);
++    // Read the clock after the snapshot: a callback between an earlier clock
++    // read and the lock could otherwise make a new packet appear UINT32-old.
++    fresh = got && (millis() - received_ms < ESPNOW_STALE_MS);
++    kill = fresh && (kill_code != ESPNOW_KILL_CLEAR);
++    encoder_fault = fresh && (kill_code == ESPNOW_KILL_ENCODER_FAULT);
+ }
+ 
+ }  // namespace espnow_link
+@@ -55,7 +68,9 @@ void poll(bool& kill, float& aux_v, bool& fresh) {
+ 
+ namespace espnow_link {
+ bool begin() { return false; }
+-void poll(bool& kill, float& aux_v, bool& fresh) { kill = false; aux_v = 0; fresh = false; }
++void poll(bool& kill, float& aux_v, bool& fresh, bool& encoder_fault) {
++    kill = false; aux_v = 0; fresh = false; encoder_fault = false;
++}
+ }  // namespace espnow_link
+ 
+ #endif
+diff --git a/src/drivers/espnow_link.h b/src/drivers/espnow_link.h
+index 69ebcea..cb841b2 100644
+--- a/src/drivers/espnow_link.h
++++ b/src/drivers/espnow_link.h
+@@ -26,6 +26,9 @@ bool begin();
+ 
+ // Latest values. `kill`/`aux_v` reflect the most recent packet; `fresh` is false
+ // once the link has been silent for ESPNOW_STALE_MS (then kill is forced false).
+-void poll(bool& kill, float& aux_v, bool& fresh);
++// encoder_fault is true only for the explicit value-2 fault reason. Unknown
++// nonzero codes still assert kill. Both indicators are false on a stale link;
++// callers must use fresh to distinguish absence from a reported clear state.
++void poll(bool& kill, float& aux_v, bool& fresh, bool& encoder_fault);
+ 
+ }  // namespace espnow_link
+diff --git a/src/second_board/main.cpp b/src/second_board/main.cpp
+index 76a7f30..f05ce9d 100644
+--- a/src/second_board/main.cpp
++++ b/src/second_board/main.cpp
+@@ -43,7 +43,9 @@
+ #define ENABLE_DEBUG            1
+ // The MOSFET drives thruster power. If your wiring is inverted (HIGH = cut), flip
+ // this: the packet's thruster_kill must mean "power is CUT" whichever way the FET goes.
++#ifndef SECOND_KILL_ACTIVE_LOW
+ #define SECOND_KILL_ACTIVE_LOW  0
++#endif
+ // Must match the control board's ESPNOW_CHANNEL.
+ #define ESPNOW_CHANNEL          1
+ 
+@@ -63,6 +65,19 @@ static float on_angle_deg  = 240.0f, off_angle_deg  = 330.0f;
+ static float on_angle_deg2 =  60.0f, off_angle_deg2 = 120.0f;
+ static int   on_angle_raw, off_angle_raw, on_angle_raw2, off_angle_raw2;
+ static bool  actual_output_state = false;
++// A read fault cuts power immediately. Recovery alone cannot restore power:
++// the operator must first reach a valid OFF zone beyond the existing deadband.
++static bool  encoder_fault_latched = false;
++
++static void setPower(bool on) {
++    actual_output_state = on;  // logical power state, independent of gate polarity
++    digitalWrite(SWITCH_PIN, (on != (bool)SECOND_KILL_ACTIVE_LOW) ? HIGH : LOW);
++}
++
++static void encoderFault() {
++    encoder_fault_latched = true;
++    setPower(false);
++}
+ 
+ // --- Voltage -----------------------------------------------------------------
+ // Calibrated volts per ADC count for this board's divider. Same constant the control
+@@ -112,13 +127,8 @@ static void espnowSend() {
+     if (!espnow_up) return;
+     espnow_from_second_t pkt;
+     pkt.magic = ESPNOW_MSG_MAGIC;
+-    // "kill" = thruster power is CUT. actual_output_state is the MOSFET gate level, so
+-    // kill is its logical inverse (or the same, on inverted wiring).
+-#if SECOND_KILL_ACTIVE_LOW
+-    pkt.thruster_kill = actual_output_state ? 1 : 0;
+-#else
+-    pkt.thruster_kill = actual_output_state ? 0 : 1;
+-#endif
++    pkt.thruster_kill = encoder_fault_latched ? ESPNOW_KILL_ENCODER_FAULT
++        : (actual_output_state ? ESPNOW_KILL_CLEAR : ESPNOW_KILL_PHYSICAL);
+     pkt.aux_voltage = local_thruster_voltage;
+     esp_now_send(BROADCAST, (const uint8_t*)&pkt, sizeof(pkt));
+ }
+@@ -138,10 +148,11 @@ static int angularDifference(int a, int b) {
+ static int readRawAngle() {
+     Wire.beginTransmission(AS5600_ADDR);
+     Wire.write(RAW_ANGLE_REG);
+-    Wire.endTransmission(false);
+-    Wire.requestFrom(AS5600_ADDR, 2);
+-    if (Wire.available() == 2) return (Wire.read() << 8) | Wire.read();
+-    return -1;   // no encoder / bus fault
++    if (Wire.endTransmission(false) != 0) return -1;
++    if (Wire.requestFrom(AS5600_ADDR, 2) != 2 || Wire.available() != 2) return -1;
++    const int hi = Wire.read(), lo = Wire.read();
++    if (hi < 0 || hi > 0x0F || lo < 0 || lo > 0xFF) return -1;
++    return (hi << 8) | lo;   // raw angle is an unsigned 12-bit register
+ }
+ 
+ // =============================================================================
+@@ -154,7 +165,7 @@ void setup() {
+     // Default to thrusters OFF until the encoder says otherwise — a boot with an
+     // unreadable encoder must not energise them.
+     pinMode(SWITCH_PIN, OUTPUT);
+-    digitalWrite(SWITCH_PIN, LOW);
++    setPower(false);
+ 
+     Wire.begin(AS5600_SDA, AS5600_SCL);
+     Wire.setClock(400000);
+@@ -182,10 +193,9 @@ void setup() {
+     // on a brown-out recovery instead of waiting for the knob to be moved.
+     int initial = readRawAngle();
+     if (initial != -1) {
+-        actual_output_state = isAngleInOnZone(initial, on_angle_raw,  off_angle_raw) ||
+-                              isAngleInOnZone(initial, on_angle_raw2, off_angle_raw2);
+-        digitalWrite(SWITCH_PIN, actual_output_state ? HIGH : LOW);
+-    }
++        setPower(isAngleInOnZone(initial, on_angle_raw, off_angle_raw) ||
++                 isAngleInOnZone(initial, on_angle_raw2, off_angle_raw2));
++    } else encoderFault();
+ }
+ 
+ void loop() {
+@@ -208,14 +218,17 @@ void loop() {
+                                angularDifference(raw, off_angle_raw2)));
+         bool past_deadband = (min_dist > HYSTERESIS_RAW);
+ 
+-        if (!actual_output_state && in_on && past_deadband) {
+-            actual_output_state = true;
+-            digitalWrite(SWITCH_PIN, HIGH);
++        if (encoder_fault_latched) {
++            // Do not restore power just because a disconnected encoder returns
++            // an ON angle again. A deliberate OFF observation resets the latch.
++            if (!in_on && past_deadband) encoder_fault_latched = false;
++            setPower(false);
++        } else if (!actual_output_state && in_on && past_deadband) {
++            setPower(true);
+         } else if (actual_output_state && !in_on && past_deadband) {
+-            actual_output_state = false;
+-            digitalWrite(SWITCH_PIN, LOW);
++            setPower(false);
+         }
+-    }
++    } else encoderFault();
+ 
+     // 2. Thruster-pack voltage: oversample at 20 Hz, average every 500 ms. The ESP32
+     //    ADC is noisy enough that a single read wanders by tenths of a volt.
+@@ -251,6 +264,7 @@ void loop() {
+         Serial.print(" | tx ");  Serial.print(tx_ok);
+         Serial.print(" fail ");  Serial.print(tx_fail);
+         if (raw == -1) Serial.print(" | AS5600 NOT READ");
++        if (encoder_fault_latched) Serial.print(" | encoder fault: turn OFF to reset");
+         Serial.println();
+     }
+ #endif
+diff --git a/src/tasks/task_control_loop.cpp b/src/tasks/task_control_loop.cpp
+index 8e4fcc5..fa65302 100644
+--- a/src/tasks/task_control_loop.cpp
++++ b/src/tasks/task_control_loop.cpp
+@@ -33,6 +33,7 @@ struct LoopIn {
+     // sensors
+     float      roll, pitch, yaw, gx, gy, gz, depth;
+     bool       depth_ok;     // Bar30 present AND reporting recently — see readInputs()
++    uint32_t   depth_stamp_ms; // age cached depth even on a later sensor-lock miss
+     bool       imu_ok;       // fused attitude fresh (drives the in-flight health warning)
+     bool       imu_ever_valid; // has the IMU EVER produced a fix? gates the "lost" warning
+                                // so a cold boot (BNO needs seconds) is not reported as a
+@@ -109,7 +110,8 @@ static void readInputs(LoopIn& in) {
+             // driver's health flag AND a recent sample, so a sensor that dies mid-dive is
+             // caught too.
+             in.depth_ok = s.baro_valid && (s.baro_stamp_ms != 0) &&
+-                          (millis() - s.baro_stamp_ms < DEPTH_STALE_MS);
++                          isfinite(s.depth_m) && (millis() - s.baro_stamp_ms < DEPTH_STALE_MS);
++            in.depth_stamp_ms = s.baro_stamp_ms;
+             in.imu_ok   = s.imu_valid;
+             in.imu_ever_valid = s.imu_ever_valid;
+             in.grav_x = s.gravity.x; in.grav_y = s.gravity.y; in.grav_z = s.gravity.z;
+@@ -226,7 +228,8 @@ static void computeDemands(const LoopIn& in, float dt,
+             // the movement primitive (which brakes on-board). STYLE spins via the demand directly.
+             bool running = false;
+             movement::Demand md = movement::update(in.roll, in.pitch, in.yaw,
+-                                                   in.gx, in.gy, in.gz, in.depth, in.rpm, dt, running);
++                                                   in.gx, in.gy, in.gz, in.depth, in.rpm, dt, running,
++                                                   in.depth_ok);
+             if (md.spin) {
+                 roll = md.roll; pitch = md.pitch; yaw = md.yaw; thr = in.sp_throttle;
+                 fwd = 0; lat = 0;
+@@ -270,7 +273,6 @@ void Task_ControlLoop(void* pv) {
+     bool prev_autotune = false;
+     bool prev_mtune = false;
+     uint32_t prev_mv_seq = 0;        // AUTO move-command edge
+-    bool mv_was_active = false;
+     float at_depth0 = 0;             // depth captured at autotune start (runaway guard)
+     const float dt = CONTROL_LOOP_DT;
+     uint32_t stk_cnt = 0;
+@@ -279,6 +281,8 @@ void Task_ControlLoop(void* pv) {
+ 
+     for (;;) {
+         readInputs(in);
++        in.depth_ok = in.depth_ok && in.depth_stamp_ms != 0 &&
++                      millis()-in.depth_stamp_ms < DEPTH_STALE_MS && isfinite(in.depth);
+         if (++stk_cnt >= CONTROL_LOOP_HZ) { stk_cnt = 0; g_stack_hw[2] = uxTaskGetStackHighWaterMark(nullptr); }
+ 
+         // Advance any active calibration routine (it may drive motors via the
+@@ -311,9 +315,26 @@ void Task_ControlLoop(void* pv) {
+         // armed gate, so a tune/move interrupted by a disarm silently continued and then
+         // drove the motors again on the next arm.
+         if (!in.armed && prev_armed) {
++            calibration::cancelMotorDetect();
++            // A motor-test/calibration override must not outlive disarm. Clear the
++            // local snapshot even if the shared-state lock is busy; the final
++            // armed gate below independently protects this cycle's output.
++            {
++                StateLock lk(g_state.mtx_thrusters, pdMS_TO_TICKS(2));
++                if (lk.ok()) {
++                    g_state.thrusters.test_override = false;
++                    g_state.thrusters.test_motor = -1;
++                    g_state.thrusters.test_throttle = 0;
++                    g_state.thrusters.test_expire_ms = 0;
++                }
++            }
++            in.test_override = false;
++            in.test_motor = -1;
++            in.test_throttle = 0;
++            in.test_expire = 0;
+             motor_tune::abort();
+             autotune::abort();
+-            movement::abort();
++            movement::abort(in.depth, in.depth_ok);
+             // STUNT and PATTERN had no abort(), so they kept their phase across a disarm
+             // and resumed driving thrusters on the next arm with no new command — e.g. a
+             // panic-disarm 200 deg into a 360 deg spin would finish the remaining 160 deg
+@@ -377,11 +398,11 @@ void Task_ControlLoop(void* pv) {
+             if (lk.ok()) g_state.control.mode = FlightMode::STABILIZE;
+         }
+ 
+-        // MOTOR_DETECT finished (the routine cleared itself) -> return to STABILIZE so the
++        // MOTOR_DETECT finished (the routine cleared itself) -> return to MANUAL so the
+         // vehicle doesn't sit in a mode whose job is done. prev_mode is still MOTOR_DETECT
+         // here, so the leave-mode cleanup below is a no-op and this is the only transition.
+         if (in.mode == FlightMode::MOTOR_DETECT && prev_mode == FlightMode::MOTOR_DETECT) {
+-            bool detect_running = false;
++            bool detect_running = true; // a lock miss is not proof of completion
+             { StateLock lk(g_state.mtx_cal, pdMS_TO_TICKS(2));
+               if (lk.ok()) detect_running = (g_state.cal.routine == CalRoutine::MOTOR_DETECT); }
+             if (!detect_running) {
+@@ -451,9 +472,11 @@ void Task_ControlLoop(void* pv) {
+             }
+             // Leaving MOTOR_DETECT must stop it driving motors.
+             if (prev_mode == FlightMode::MOTOR_DETECT && in.mode != FlightMode::MOTOR_DETECT) {
+-                StateLock lk(g_state.mtx_cal, pdMS_TO_TICKS(2));
+-                if (lk.ok() && g_state.cal.routine == CalRoutine::MOTOR_DETECT)
+-                    g_state.cal.routine = CalRoutine::NONE;
++                calibration::cancelMotorDetect();
++                in.test_override = false;
++                in.test_motor = -1;
++                in.test_throttle = 0;
++                in.test_expire = 0;
+             }
+             // Leaving AUTO must END the running move, or it is stranded on IN_PROGRESS for
+             // ever and the companion's action hangs. (JETSON_FEEDBACK.md §1 — their highest
+@@ -476,7 +499,7 @@ void Task_ControlLoop(void* pv) {
+             // loop, after this block has run — so it is caught on the next cycle (2 ms later),
+             // by which point computeDemands() has already stopped calling movement::update().
+             if (prev_mode == FlightMode::AUTO && in.mode != FlightMode::AUTO) {
+-                movement::cancel();
++                movement::cancel(in.depth, in.depth_ok);
+             }
+             prev_mode = in.mode;
+         }
+@@ -495,9 +518,23 @@ void Task_ControlLoop(void* pv) {
+         // and the companion sequences legs back-to-back deliberately), the doc is corrected to
+         // describe what actually happens. See Stage C3 of the L0 plan.
+         if (in.mode == FlightMode::AUTO && in.mv_seq != prev_mv_seq) {
+-            movement::start((movement::Type)in.mv_type, in.mv_primary, in.mv_speed,
+-                            in.mv_submode, in.mv_aux, in.mv_timeout, in.yaw, in.depth);
+-            prev_mv_seq = in.mv_seq;
++            bool prior_result_saved = true;
++            if (prev_mv_seq != 0 && movement::type() == movement::Type::NONE &&
++                movement::outcome() != MoveOutcome::NONE) {
++                StateLock lk(g_state.mtx_control, pdMS_TO_TICKS(1));
++                prior_result_saved = lk.ok();
++                if (lk.ok()) {
++                    g_state.control.mv_done_seq = prev_mv_seq;
++                    g_state.control.mv_done_outcome = movement::outcome();
++                }
++            }
++            // A new start resets the module's terminal outcome. If its prior
++            // publication missed the lock, retry before consuming the new seq.
++            if (prior_result_saved) {
++                movement::start((movement::Type)in.mv_type, in.mv_primary, in.mv_speed,
++                                in.mv_submode, in.mv_aux, in.mv_timeout, in.yaw, in.depth);
++                prev_mv_seq = in.mv_seq;
++            }
+         }
+ 
+         // Tune modes. AUTOTUNE = flight-loop relay tune (ATUNE param also triggers it).
+@@ -585,7 +622,7 @@ void Task_ControlLoop(void* pv) {
+                                            mt_active ? in.rpm : nullptr, mt_active ? NUM_THRUSTERS : 0, &why,
+                                            spinning, depth_ref_valid);
+             if (!safe) {
+-                autotune::abort(); motor_tune::abort(); movement::abort();
++                autotune::abort(); motor_tune::abort(); movement::abort(in.depth, in.depth_ok);
+                 stunt::abort(); pattern::abort();
+                 char b[64]; snprintf(b, sizeof(b), "Disarmed: %s", why ? why : "safety abort");
+                 mav_stream::queueStatusText(MAV_SEVERITY_ERROR, b);   // -> GCS log + OLED
+@@ -791,7 +828,8 @@ void Task_ControlLoop(void* pv) {
+         }
+ 
+         // --- Motor test override takes precedence over the mixer. ---
+-        bool test_active = in.test_override && (millis() < in.test_expire);
++        bool test_active = armed && in.test_override &&
++                           ((int32_t)(in.test_expire - millis()) > 0);
+         if (in.test_override && !test_active) {
+             // Motor test keep-alive lapsed (normally: the operator released the button).
+             // Clear the override so the motor stops immediately — but do NOT disarm.
+@@ -898,6 +936,16 @@ void Task_ControlLoop(void* pv) {
+             mixer::toDshot(norm, in.dir, armed, dshot);
+         }
+ 
++        // Disarm dominates every demand producer, including service overrides.
++        // Both backends receive an explicit stop; do not rely on the Pico alone
++        // to suppress a nonzero throttle tagged with armed=false.
++        if (!armed) {
++            for (int i = 0; i < NUM_THRUSTERS; ++i) {
++                dshot[i] = DSHOT_DISARMED;
++                norm[i] = 0.0f;
++            }
++        }
++
+         // --- Publish thruster demand + loop timestamp. ---
+         {
+             StateLock lk(g_state.mtx_thrusters, pdMS_TO_TICKS(2));
+@@ -927,14 +975,9 @@ void Task_ControlLoop(void* pv) {
+             if (lk.ok()) g_state.control.loop_stamp_ms = millis();
+         }
+ 
+-        // Publish movement state for Task_MAVLink (ACK progress/complete + telemetry).
+-        //
+-        // UNCONDITIONAL, deliberately. This used to be gated on `in.mode == AUTO`, which meant
+-        // the one transition the ACK machine most needs to observe — a move ending because
+-        // AUTO was taken away — was the one it could never see. The falling edge below is what
+-        // latches mv_done_seq, and it has to be reachable from outside AUTO for the cancel()
+-        // above to mean anything. Outside AUTO the movement is idle, so this simply publishes
+-        // "not active" and the edge fires exactly once.
++        // Publish outside AUTO too, so displacement/cancel is observable. Retain
++        // the explicit terminal outcome until it is copied; an active->idle edge
++        // can be missed entirely when a lock fails during a short operation.
+         {
+             bool now_active = (movement::type() != movement::Type::NONE);
+             StateLock lk(g_state.mtx_control, pdMS_TO_TICKS(1));
+@@ -942,11 +985,11 @@ void Task_ControlLoop(void* pv) {
+                 g_state.control.mv_active   = now_active;
+                 g_state.control.mv_state    = movement::phase();
+                 g_state.control.mv_progress = movement::progress();
+-                if (mv_was_active && !now_active) g_state.control.mv_done_seq = prev_mv_seq;  // completed
++                if (!now_active && prev_mv_seq != 0 && movement::outcome() != MoveOutcome::NONE) {
++                    g_state.control.mv_done_seq = prev_mv_seq;
++                    g_state.control.mv_done_outcome = movement::outcome();
++                }
+             }
+-            // Only advance the edge tracker when the write landed. On a lock miss the state
+-            // was not published, so clearing mv_was_active here would drop the completion.
+-            if (lk.ok()) mv_was_active = now_active;
+         }
+ 
+         vTaskDelayUntil(&last, period);
+diff --git a/src/tasks/task_dshot_rmt.cpp b/src/tasks/task_dshot_rmt.cpp
+index 6218021..111a9f4 100644
+--- a/src/tasks/task_dshot_rmt.cpp
++++ b/src/tasks/task_dshot_rmt.cpp
+@@ -71,6 +71,17 @@ void Task_DShot_RMT(void* pv) {
+             }
+         }
+ 
++        // Enforce the shared snapshot's armed permission at the final backend
++        // boundary too. An inconsistent/stale nonzero payload tagged disarmed
++        // must never become an RMT frame or a Pico RPM target.
++        if (!armed) {
++            for (int i = 0; i < NUM_THRUSTERS; ++i) {
++                out[i] = DSHOT_DISARMED;
++                nrm[i] = 0.0f;
++            }
++            testing = false;
++        }
++
+ #if THRUSTER_BACKEND == THRUSTER_PICO
+         // One-shot ESC beacon chirp: latch the request and tag ~6 consecutive frames so
+         // the Pico can't miss it. Only sent once the link is up, and only while disarmed.
+diff --git a/src/tasks/task_lora_sd.cpp b/src/tasks/task_lora_sd.cpp
+index 81b807d..f38ed4f 100644
+--- a/src/tasks/task_lora_sd.cpp
++++ b/src/tasks/task_lora_sd.cpp
+@@ -18,17 +18,21 @@
+ extern volatile uint32_t g_stack_hw[6];   // [4] = this task
+ 
+ // MAVLink received over LoRa (uplink from the ground station): parse on a dedicated
+-// channel and dispatch through the SAME handler as UART0 — so arm/mode/autotune/
+-// motor-tune/SROT_MOVE/MANUAL_CONTROL all work wirelessly. (Replies go out UART0.)
+-static volatile uint16_t s_ul_rx = 0;         // diag: uplink MAVLink msgs handled over LoRa
++// channel, then hand off to the sole dispatcher in Task_MAVLink. NVS and command
++// session state must never be entered concurrently by these two tasks.
++static volatile uint16_t s_ul_rx = 0;         // diag: decoded uplink MAVLink messages
+ static volatile uint32_t s_last_uplink_ms = 0; // last LoRa uplink packet (→ LoRa GCS active)
+ static void onLoraUplink(const uint8_t* buf, int len) {
+     s_last_uplink_ms = millis();
+-    mav_commands::feedGcs();   // ANY uplink packet keeps the vehicle's GCS link alive
+     mavlink_message_t msg;
+     mavlink_status_t st;
+     for (int i = 0; i < len; ++i)
+-        if (mavlink_parse_char(MAVLINK_COMM_1, buf[i], &msg, &st)) { mav_commands::handle(msg); s_ul_rx++; }
++        if (mavlink_parse_char(MAVLINK_COMM_1, buf[i], &msg, &st)) {
++            ++s_ul_rx;
++            if (!mav_commands::enqueueLoRa(msg, millis()))
++                mav_stream::queueStatusText(MAV_SEVERITY_WARNING,
++                    "LoRa command queue full - request dropped");
++        }
+ }
+ 
+ void Task_LoRa_SD(void* pv) {
+@@ -186,11 +190,13 @@ void Task_LoRa_SD(void* pv) {
+         }
+         if (espnow_started) {
+             bool kill, fresh; float aux_v;
+-            espnow_link::poll(kill, aux_v, fresh);
++            bool encoder_fault = false;
++            espnow_link::poll(kill, aux_v, fresh, encoder_fault);
+             {
+                 StateLock lk(g_state.mtx_sensors, pdMS_TO_TICKS(2));
+                 if (lk.ok()) {
+                     g_state.sensors.kill_switch = kill;
++                    g_state.sensors.kill_encoder_fault = encoder_fault;
+                     // Publish freshness, not just the value. This is the THRUSTER battery and
+                     // it feeds the low-battery failsafe and the mixer's voltage compensation —
+                     // consuming a silently-held stale reading would be unsafe.
+@@ -212,6 +218,11 @@ void Task_LoRa_SD(void* pv) {
+                     g_state.sensors.aux_valid = fresh;
+                 }
+             }
++            static bool had_encoder_fault = false;
++            if (fresh && encoder_fault && !had_encoder_fault)
++                mav_stream::queueStatusText(MAV_SEVERITY_ERROR,
++                    "Power knob fault - power cut; turn OFF to reset");
++            if (fresh) had_encoder_fault = encoder_fault;
+             // Announce the link edges. Losing this link degrades SILENTLY and safely: the
+             // mixer's voltage compensation stops and the low-battery failsafe goes inert
+             // again, so nothing misbehaves — but the pilot has no way to know the
+diff --git a/src/tasks/task_mavlink.cpp b/src/tasks/task_mavlink.cpp
+index 8f324d2..4a57482 100644
+--- a/src/tasks/task_mavlink.cpp
++++ b/src/tasks/task_mavlink.cpp
+@@ -141,9 +141,10 @@ void Task_MAVLink(void* pv) {
+     }
+ 
+     for (;;) {
+-        // Drain all pending inbound messages.
++        // Bound USB dispatch per pass so a continuous RX stream cannot starve
++        // the LoRa inbox, reporting or housekeeping on this single owner.
+         mavlink_message_t msg;
+-        while (mav::poll(msg)) {
++        for (uint8_t n=0; n<4 && mav::poll(msg); ++n) {
+             mav_commands::handle(msg);
+         }
+ 
+diff --git a/test/host/README.md b/test/host/README.md
+new file mode 100644
+index 0000000..2ce3219
+--- /dev/null
++++ b/test/host/README.md
+@@ -0,0 +1,42 @@
++# Offline behavioral regressions
++
++Run from the firmware root with Python 3 and a C++17 `g++` compiler:
++
++```sh
++python3 test/host/run_regressions.py
++python3 test/host/run_regressions.py --case movement --case calibration_reports
++python3 test/host/run_regressions.py --source /path/to/older/checkout --case dshot
++```
++
++The runner builds temporary executables. It does not open serial, network, GPIO,
++flash, hardware or a vehicle. It uses the selected checkout's real source and
++vendored MAVLink headers. The runner extracts complete production blocks when
++the surrounding task/module depends on unrelated hardware services; it does not
++rewrite the algorithm under test. New-interface cases need the revision-15 source
++and may not compile against an older API.
++
++| Case | Boundary exercised |
++|---|---|
++| trim | Actual attitude/depth/feedforward modules: nonunit/zero Ki, signed transfers, clamps and current/next-cycle effort conservation. |
++| dshot | Actual RMT driver: initial and repeated stop frames, valid bit timing/CRC, nonzero-to-stop and restart. |
++| mission | Actual mission module and MAVLink: requester addressing, upload retries/order/peer/target checks, download, clear and errors. |
++| second_board | Actual setup/loop: read faults, latched ON recovery, OFF-then-ON reset and unreadable boot under both output polarities. |
++| espnow | Actual decoder: packet shape, old/new reason semantics, unknown nonzero reason and link expiry. |
++| calibration_reports | Actual calibration/mixer/trim and complete report block: fast start/abort, lock/TX retry, partial FAIL, full SUCCESS and run-ID wrap. |
++| inbox | Actual inbox, dispatch block and params::set: bounded FIFO/full/expiry behavior and request arrival during an NVS transaction. |
++| movement | Actual movement and complete command/snapshot/publication/report blocks: heartbeat lock lifetime, outcome/sequence correlation, depth timeout and retries. |
++| disarm | Actual publisher/backend/override blocks: disarm dominance, lock miss, armed test and expiry wrap. |
++| channel_selectors | Actual command cases: fractional/huge/non-finite/range rejection before casts and valid edge actuator selection. |
++
++The mutex shim can inject acquisition failure and rejects recursive acquisition.
++It does not schedule FreeRTOS tasks. `portMUX` operations are inert in this
++single-thread fixture; concurrency tests inject specific source-level interleavings
++at I/O boundaries. NVS, I2C, UART/radio and GPIO are in-memory replacements. These
++tests establish the checked software behavior, not task deadlines, real library
++ABI compatibility, DShot waveform quality, radio reliability, pressure calibration,
++motor direction or a safe vehicle response.
++
++Build the three actual PlatformIO targets separately with their configured
++toolchains before flashing. Then verify timing, sensor age, physical power-cut
++polarity/recovery and wet control behavior on the actual hull. No such build,
++flash or hardware execution is performed by this runner.
+diff --git a/test/host/fixtures/calibration_reports.cpp b/test/host/fixtures/calibration_reports.cpp
+new file mode 100644
+index 0000000..439501c
+--- /dev/null
++++ b/test/host/fixtures/calibration_reports.cpp
+@@ -0,0 +1,102 @@
++#include <vector>
++#include <string>
++#include <cassert>
++#include <cstdio>
++#include "state_types.h"
++#include "comms/params.h"
++#include "comms/mavlink_bridge.h"
++#include "control/calibration.h"
++#include "control/mixer.h"
++SystemState g_state;
++Params g_params{};
++static std::vector<std::string> status;
++static bool accept_tx=true;
++namespace ui_log { void set(const char*) {} }
++namespace mav {
++bool tx(const mavlink_message_t&) { return true; }
++bool txReliable(const mavlink_message_t& m,uint32_t) {
++    if (!accept_tx) return false;
++    if (m.msgid==MAVLINK_MSG_ID_STATUSTEXT) {
++        mavlink_statustext_t text; mavlink_msg_statustext_decode(&m,&text);
++        status.emplace_back(text.text,strnlen(text.text,sizeof(text.text)));
++    }
++    return true;
++}
++}
++// The runner extracts the unchanged complete reporting block from mav_stream.cpp.
++// This compiles its actual reporting/TX/marker-clearing code, without UART hardware.
++#include "calibration_reporting.inc"
++static void step(float x=0,float y=0,float z=0) {
++    host_millis+=20;
++    calibration::update(0,0,0,x,y,z,0,0,9.80665f,0,0,0,1013.25f,host_millis);
++}
++static void run(uint8_t valid) {
++    g_state.cal.routine=CalRoutine::MOTOR_DETECT;
++    g_state.cal.persist_pending=false;
++    for (int n=0;n<1500 && g_state.cal.routine!=CalRoutine::NONE;++n) {
++        float x=0,y=0,z=0;
++        const int motor=g_state.thrusters.test_motor;
++        if (motor>=0 && (valid&(1<<motor)) && g_state.thrusters.test_throttle>0) {
++            mixer::motorAngular(motor,x,y,z);
++            float scale=(motor==0 ? -0.20f : 0.20f)/sqrtf(x*x+y*y+z*z);
++            x*=scale; y*=scale; z*=scale;
++        }
++        step(x,y,z);
++    }
++    assert(g_state.cal.routine==CalRoutine::NONE);
++}
++static void check(const char* result,unsigned mask,uint32_t id) {
++    updateCalReports(host_millis);
++    assert(status.size()==4);
++    assert(status[0]=="MotorDetect start: "+std::to_string(id));
++    char want[80]; snprintf(want,sizeof(want),"MotorDetect result: %lu %s valid=%02X",
++        (unsigned long)id,result,mask);
++    assert(status[1]==want);
++    for (const auto& text:status) assert(text.size()<50);
++    assert(status[2].find("MotorDetect:")==0 && status[3].find("MotorDetect eff:")==0);
++    assert(!g_state.cal.motor_detect.start_pending && !g_state.cal.motor_detect.terminal_pending);
++    status.clear();
++}
++int main() {
++    g_state.initMutexes();
++    // Fast abort before any telemetry snapshot: both markers must survive.
++    g_state.cal.routine=CalRoutine::MOTOR_DETECT; step();
++    assert(g_state.cal.motor_detect.start_pending && g_state.cal.motor_detect.run_id==1);
++    g_state.mtx_cal->fail_next=1; // completion lock failure must not lose ABORT
++    calibration::cancelMotorDetect();
++    assert(!g_state.cal.motor_detect.terminal_pending);
++    step(); assert(g_state.cal.motor_detect.terminal_pending);
++    accept_tx=false; updateCalReports(host_millis); assert(status.empty());
++    assert(g_state.cal.motor_detect.start_pending && g_state.cal.motor_detect.terminal_pending);
++    accept_tx=true; check("ABORT",0,1);
++    // Start already sent; terminal-only backpressure and an independent output
++    // clear lock miss must retain both pieces of pending work.
++    g_state.cal.routine=CalRoutine::MOTOR_DETECT; step();
++    updateCalReports(host_millis);
++    assert(status.size()==1 && !g_state.cal.motor_detect.start_pending);
++    g_state.thrusters.test_override=true;
++    g_state.mtx_thrusters->fail_next=1;
++    calibration::cancelMotorDetect();
++    assert(g_state.thrusters.test_override && g_state.cal.motor_detect.terminal_pending);
++    step(); assert(!g_state.thrusters.test_override);
++    accept_tx=false; updateCalReports(host_millis);
++    assert(status.size()==1 && g_state.cal.motor_detect.terminal_pending);
++    accept_tx=true; check("ABORT",0,2);
++    // Complete real detect with synthetic response for every actual mixer axis.
++    g_state.cal.motor_detect.run_id=UINT32_MAX-1;
++    run(0xFF);
++    assert(g_state.cal.result==CalResult::SUCCESS && g_state.cal.persist_pending);
++    assert(g_state.cal.motor_detect.valid_mask==0xFF);
++    check("SUCCESS",255,UINT32_MAX);
++    // Mixed conclusive/inconclusive run: accepted corrections survive, outcome fails.
++    run(0x01);
++    assert(g_state.cal.result==CalResult::FAIL && !g_state.cal.persist_pending);
++    assert(g_state.cal.motor_detect.valid_mask==1 && g_state.cal.motor_detect.run_id==1);
++    // An unreported pair cannot be overwritten by another start request.
++    g_state.cal.routine=CalRoutine::MOTOR_DETECT;
++    step(); assert(g_state.cal.motor_detect.run_id==1);
++    assert(g_state.cal.motor_detect.result==CalResult::FAIL);
++    g_state.cal.routine=CalRoutine::NONE;
++    check("FAIL",1,1);
++    puts("motor detect: sticky start/ABORT, TX backpressure, success/partial FAIL, mask and uint32 wrap");
++}
+diff --git a/test/host/fixtures/channel_selectors.cpp b/test/host/fixtures/channel_selectors.cpp
+new file mode 100644
+index 0000000..b04f259
+--- /dev/null
++++ b/test/host/fixtures/channel_selectors.cpp
+@@ -0,0 +1,50 @@
++#include <cassert>
++#include <cstdio>
++#include "state_types.h"
++#include "comms/params.h"
++#include "comms/mavlink_bridge.h"
++SystemState g_state;
++Params g_params{};
++namespace mav_stream { void sendStatusText(uint8_t,const char*) {} }
++#include "selector_helper.inc"
++static uint8_t dispatch(uint16_t command,const float p[7]) {
++    switch (command) {
++#include "selector_cases.inc"
++    default: return MAV_RESULT_UNSUPPORTED;
++    }
++}
++static void clean() { g_state.aux=AuxState{}; g_state.thrusters=ThrusterState{}; }
++static void rejected(uint16_t command,float id) {
++    clean(); float p[7]={id,1600,10,1,0,0,0};
++    if (command==MAV_CMD_DO_MOTOR_TEST) p[1]=0;
++    if (command==MAV_CMD_DO_SET_RELAY) p[1]=1;
++    assert(dispatch(command,p)==MAV_RESULT_DENIED);
++    assert(!g_state.aux.dirty && !g_state.thrusters.test_override);
++}
++int main() {
++    g_state.initMutexes(); g_state.control.armed=true;
++    for (uint16_t command: {MAV_CMD_DO_MOTOR_TEST,MAV_CMD_DO_SET_SERVO,MAV_CMD_DO_SET_RELAY}) {
++        for (float id: {-1e30f,1e30f,NAN,INFINITY,-INFINITY,.9f,1.9f}) rejected(command,id);
++    }
++    for (float id: {0.0f,8.1f,9.0f}) rejected(MAV_CMD_DO_MOTOR_TEST,id);
++    for (float id: {0.0f,9.9f,16.1f,17.0f}) rejected(MAV_CMD_DO_SET_SERVO,id);
++    for (float id: {-8.0f,-.1f,7.1f,8.0f}) rejected(MAV_CMD_DO_SET_RELAY,id);
++    for (int id: {1,NUM_THRUSTERS}) {
++        clean(); float p[7]={(float)id,0,10,1,0,0,0};
++        assert(dispatch(MAV_CMD_DO_MOTOR_TEST,p)==MAV_RESULT_ACCEPTED);
++        assert(g_state.thrusters.test_override && g_state.thrusters.test_motor==id-1);
++    }
++    for (int id: {1,9,PCA9685_NUM_CH}) {
++        clean(); g_params.servo_role[id-1]=(id==1 ? 1 : 2);
++        float p[7]={(float)id,1600,0,0,0,0,0};
++        assert(dispatch(MAV_CMD_DO_SET_SERVO,p)==MAV_RESULT_ACCEPTED && g_state.aux.dirty);
++        if (id==1) assert(g_state.aux.servo_us[0]==1600);
++        else assert(g_state.aux.switch_on[id-1]);
++    }
++    for (int id: {0,PCA9685_NUM_CH-PCA_RELAY_BASE_CH-1}) {
++        clean(); float p[7]={(float)id,1,0,0,0,0,0};
++        assert(dispatch(MAV_CMD_DO_SET_RELAY,p)==MAV_RESULT_ACCEPTED);
++        assert(g_state.aux.switch_on[PCA_RELAY_BASE_CH+id]);
++    }
++    puts("selectors: fractional/huge/nonfinite/negative/out-of-range denied before casts; valid edge outputs retained");
++}
+diff --git a/test/host/fixtures/disarm.cpp b/test/host/fixtures/disarm.cpp
+new file mode 100644
+index 0000000..226ed16
+--- /dev/null
++++ b/test/host/fixtures/disarm.cpp
+@@ -0,0 +1,55 @@
++#include <cassert>
++#include <cstdio>
++#include "state_types.h"
++#include "comms/params.h"
++#include "control/mixer.h"
++#include "comms/mavlink_bridge.h"
++SystemState g_state;
++Params g_params{};
++namespace mav_stream { void queueStatusText(uint8_t,const char*) {} }
++namespace calibration { void cancelMotorDetect() {} }
++namespace motor_tune { void abort() {} }
++namespace autotune { void abort() {} }
++namespace movement { void abort(float=NAN,bool=false) {} }
++namespace stunt { void abort() {} }
++namespace pattern { void abort() {} }
++#include "loop_input.inc"
++static void disarm(bool miss) {
++    LoopIn in{}; bool prev_armed=true;
++    in.armed=false; in.test_override=true; in.test_motor=0;
++    in.test_throttle=.15f; in.test_expire=host_millis+3000;
++    g_state.thrusters.test_override=true;
++    for (int i=0;i<NUM_THRUSTERS;++i) in.dir[i]=1;
++    g_state.mtx_thrusters->fail_next=miss ? 1 : 0;
++#include "disarm_edge.inc"
++    assert(!in.test_override && in.test_motor==-1 && in.test_throttle==0);
++    if (!miss) assert(!g_state.thrusters.test_override);
++    bool armed=in.armed;
++    int16_t dshot[NUM_THRUSTERS]{};
++#include "motor_test.inc"
++    assert(!test_active);
++    for (int value:dshot) assert(value==DSHOT_DISARMED);
++}
++static void gates() {
++    bool armed=false,testing=true;
++    int16_t out[NUM_THRUSTERS],dshot[NUM_THRUSTERS];
++    float nrm[NUM_THRUSTERS],norm[NUM_THRUSTERS];
++    for (int i=0;i<NUM_THRUSTERS;++i) { out[i]=dshot[i]=1500; nrm[i]=norm[i]=.6f; }
++#include "backend_gate.inc"
++#include "publisher_gate.inc"
++    assert(!testing);
++    for (int i=0;i<NUM_THRUSTERS;++i)
++        assert(out[i]==0 && dshot[i]==0 && nrm[i]==0 && norm[i]==0);
++}
++int main() {
++    g_state.initMutexes(); host_millis=100;
++    disarm(false); disarm(true); gates();
++    // The armed service path still works, including a deadline across wrap.
++    LoopIn in{}; in.test_override=true; in.test_motor=0; in.test_throttle=.15f;
++    for (int i=0;i<NUM_THRUSTERS;++i) in.dir[i]=1;
++    host_millis=UINT32_MAX-50; in.test_expire=host_millis+200;
++    bool armed=true; int16_t dshot[NUM_THRUSTERS]{};
++#include "motor_test.inc"
++    assert(test_active && dshot[0]>1048);
++    puts("disarm: active override cleared, lock-miss local stop, both output gates, armed deadline wrap");
++}
+diff --git a/test/host/fixtures/dshot.cpp b/test/host/fixtures/dshot.cpp
+new file mode 100644
+index 0000000..9d84154
+--- /dev/null
++++ b/test/host/fixtures/dshot.cpp
+@@ -0,0 +1,31 @@
++#include <cassert>
++#include <cstdio>
++#include "drivers/dshot_out.h"
++#include "driver/rmt.h"
++static unsigned packet(int ch) {
++    unsigned bits=0;
++    for (auto bit:host_frames[ch]) {
++        assert(bit.level0==1 && bit.level1==0);
++        assert(bit.duration0>0 && bit.duration1>0);
++        bits=(bits<<1)|(bit.duration0>bit.duration1);
++    }
++    const unsigned data=bits>>4;
++    assert((bits&15)==((data^(data>>4)^(data>>8))&15));
++    return data>>1;
++}
++int main() {
++    assert(dshot_out::begin());
++    int16_t out[NUM_THRUSTERS]{};
++    dshot_out::write(out);
++    for (int ch=0;ch<NUM_THRUSTERS;++ch) assert(packet(ch)==0);
++    dshot_out::write(out);
++    for (int ch=0;ch<NUM_THRUSTERS;++ch) { out[ch]=600+ch; }
++    dshot_out::write(out);
++    for (int ch=0;ch<NUM_THRUSTERS;++ch) { assert(packet(ch)==unsigned(out[ch])); out[ch]=0; }
++    dshot_out::write(out);
++    for (int ch=0;ch<NUM_THRUSTERS;++ch) assert(packet(ch)==0);
++    // Cache invalidation is tested with a successful mocked driver restart.
++    assert(dshot_out::begin()); dshot_out::write(out);
++    for (int ch=0;ch<NUM_THRUSTERS;++ch) assert(packet(ch)==0);
++    puts("dshot: all eight cold zero frames, CRC, nonzero/zero and cache restart");
++}
+diff --git a/test/host/fixtures/espnow.cpp b/test/host/fixtures/espnow.cpp
+new file mode 100644
+index 0000000..36d2d2d
+--- /dev/null
++++ b/test/host/fixtures/espnow.cpp
+@@ -0,0 +1,21 @@
++#include <cassert>
++#include <cstdio>
++#include "drivers/espnow_link.h"
++#include "esp_now.h"
++#include "config.h"
++int main() {
++    assert(espnow_link::begin() && host_esp_rx);
++    for (uint8_t code: {0,1,2,255}) {
++        espnow_from_second_t packet{0x53,code,16.0f};
++        host_millis+=10;
++        host_esp_rx(nullptr,(const uint8_t*)&packet,sizeof(packet));
++        bool kill=false,fresh=false,fault=false; float volts=0;
++        espnow_link::poll(kill,volts,fresh,fault);
++        assert(fresh && volts==16.0f);
++        assert(kill==(code!=0)); assert(fault==(code==2));
++        host_millis+=ESPNOW_STALE_MS;
++        espnow_link::poll(kill,volts,fresh,fault);
++        assert(!fresh && !kill && !fault);
++    }
++    puts("ESP-NOW: 0/1/2/unknown preserve boolean kill; explicit fault and stale indication");
++}
+diff --git a/test/host/fixtures/inbox.cpp b/test/host/fixtures/inbox.cpp
+new file mode 100644
+index 0000000..953eab4
+--- /dev/null
++++ b/test/host/fixtures/inbox.cpp
+@@ -0,0 +1,88 @@
++#include <functional>
++#include <vector>
++#include <map>
++#include <cassert>
++#include <cstdio>
++#include "comms/command_inbox.h"
++#include "config.h"
++static std::function<void()> preempt;
++class Preferences {
++    bool opened=false;
++public:
++    inline static std::map<std::string,float> stored;
++    bool begin(const char*,bool) { assert(!opened); opened=true; return true; }
++    void end() { assert(opened); opened=false; }
++    float getFloat(const char* k,float fallback) {
++        assert(opened);
++        if (preempt) { auto hook=preempt; preempt=nullptr; hook(); }
++        return stored.count(k) ? stored[k] : fallback;
++    }
++    size_t putFloat(const char* k,float v) { assert(opened); stored[k]=v; return 4; }
++};
++namespace params {
++static float live=0;
++struct Desc { const char* name; const char* nvskey; float* ptr; float def; uint8_t cal_id; };
++static Desc s_table[]={{"A","A",&live,0,0}};
++static constexpr uint8_t CALP_NONE=0;
++static Preferences s_prefs;
++static int indexOf(const char* n) { return !strcmp(n,"A") ? 0 : -1; }
++static bool calSet(uint8_t,float) { assert(false); return false; }
++#include "params_set.inc"
++}
++namespace mav_stream { static unsigned notices=0; void sendStatusText(uint8_t,const char*) { ++notices; } }
++namespace mav_commands {
++static std::vector<uint32_t> handled;
++static uint32_t gcs_stamp=0;
++static bool refill=false;
++static void feedGcsAt(uint32_t t) { gcs_stamp=t; }
++static void handle(const mavlink_message_t& m,uint32_t received) {
++    handled.push_back(received);
++    assert(m.sysid==255 && m.compid==190);
++    if (m.msgid==MAVLINK_MSG_ID_PARAM_SET) {
++        mavlink_param_set_t p; mavlink_msg_param_set_decode(&m,&p);
++        assert(p.target_system==1 && p.target_component==1);
++        bool persisted=false; assert(params::set("A",p.param_value,&persisted) && persisted);
++    }
++    if (refill) assert(command_inbox::push(m,received,command_inbox::Origin::LORA));
++}
++#include "inbox_dispatch.inc"
++}
++int main() {
++    host_millis=100;
++    mavlink_message_t m;
++    mavlink_msg_param_set_pack(255,190,&m,1,1,"A",2.0f,MAV_PARAM_TYPE_REAL32);
++    preempt=[&] {
++        // Simulate LoRa receiving a write while the USB owner's Preferences
++        // session is open. The real enqueue path cannot dispatch or close it.
++        assert(mav_commands::enqueueLoRa(m,host_millis));
++        assert(mav_commands::handled.empty());
++    };
++    bool persisted=false;
++    assert(params::set("A",1.0f,&persisted) && persisted);
++    assert(params::live==1 && Preferences::stored["A"]==1);
++    mav_commands::serviceInbox();
++    assert(params::live==2 && Preferences::stored["A"]==2);
++    assert(mav_commands::handled.size()==1);
++    mav_commands::handled.clear();
++    mavlink_msg_heartbeat_pack(255,190,&m,0,0,0,0,0);
++    for (unsigned i=0;i<command_inbox::CAPACITY;++i)
++        assert(mav_commands::enqueueLoRa(m,host_millis+i));
++    assert(!mav_commands::enqueueLoRa(m,host_millis)); // full: nothing acknowledged/executed
++    host_millis+=10; mav_commands::refill=true;
++    mav_commands::serviceInbox();
++    assert(mav_commands::handled.size()==command_inbox::CAPACITY); // bounded despite refills
++    mav_commands::refill=false; mav_commands::serviceInbox();
++    assert(mav_commands::handled.size()==2*command_inbox::CAPACITY);
++    mav_commands::handled.clear();
++    host_millis=5000; assert(mav_commands::enqueueLoRa(m,4500));
++    mav_commands::serviceInbox(); assert(mav_commands::gcs_stamp==4500);
++    assert(mav_commands::handled[0]==4500); // receive time, not dispatch time
++    mav_commands::handled.clear();
++    assert(mav_commands::enqueueLoRa(m,host_millis-MANUAL_FRESH_MS));
++    mav_commands::serviceInbox();
++    assert(mav_commands::handled.empty() && mav_stream::notices==1);
++    // Unsigned wrap retains the same existing age budget.
++    host_millis=40; assert(mav_commands::enqueueLoRa(m,UINT32_MAX-20));
++    mav_commands::serviceInbox(); assert(mav_commands::handled.size()==1);
++    puts("inbox: no Preferences reentry; full/retry, bounded drain, source IDs and receive-age retained");
++}
+diff --git a/test/host/fixtures/mission.cpp b/test/host/fixtures/mission.cpp
+new file mode 100644
+index 0000000..549218f
+--- /dev/null
++++ b/test/host/fixtures/mission.cpp
+@@ -0,0 +1,63 @@
++#include <vector>
++#include <cassert>
++#include <cstdio>
++#include "comms/mission.h"
++#include "config.h"
++static std::vector<mavlink_message_t> sent;
++namespace mav { bool tx(const mavlink_message_t& m) { sent.push_back(m); return true; } }
++static void reply(unsigned id, uint8_t sys=255, uint8_t comp=190) {
++    assert(sent.size()==1 && sent[0].msgid==id);
++    const auto m=sent[0]; sent.clear();
++    assert(m.sysid==MAV_SYSTEM_ID && m.compid==MAV_COMPONENT_ID);
++    uint8_t ts=0,tc=0;
++    switch (id) {
++    case MAVLINK_MSG_ID_MISSION_REQUEST_INT: {
++        mavlink_mission_request_int_t x; mavlink_msg_mission_request_int_decode(&m,&x);
++        ts=x.target_system; tc=x.target_component; break; }
++    case MAVLINK_MSG_ID_MISSION_ACK: {
++        mavlink_mission_ack_t x; mavlink_msg_mission_ack_decode(&m,&x);
++        ts=x.target_system; tc=x.target_component; break; }
++    case MAVLINK_MSG_ID_MISSION_COUNT: {
++        mavlink_mission_count_t x; mavlink_msg_mission_count_decode(&m,&x);
++        ts=x.target_system; tc=x.target_component; break; }
++    case MAVLINK_MSG_ID_MISSION_ITEM_INT: {
++        mavlink_mission_item_int_t x; mavlink_msg_mission_item_int_decode(&m,&x);
++        ts=x.target_system; tc=x.target_component; break; }
++    default: assert(false);
++    }
++    assert(ts==sys && tc==comp);
++}
++static void item(uint8_t sys, uint8_t comp, uint8_t target, uint16_t seq) {
++    mavlink_message_t m;
++    mavlink_msg_mission_item_int_pack(sys,comp,&m,target,1,seq,MAV_FRAME_LOCAL_NED,
++        MAV_CMD_NAV_WAYPOINT,1,1,0,0,0,0,10000,20000,2,MAV_MISSION_TYPE_MISSION);
++    assert(mission::handle(m));
++}
++int main() {
++    mavlink_message_t m;
++    mavlink_msg_mission_count_pack(255,190,&m,1,1,2,MAV_MISSION_TYPE_MISSION,0);
++    mission::handle(m); reply(MAVLINK_MSG_ID_MISSION_REQUEST_INT);
++    item(254,191,1,0); assert(sent.empty()); // another peer cannot supply this upload
++    item(255,190,2,0); assert(sent.empty()); // addressed elsewhere
++    item(255,190,1,1); reply(MAVLINK_MSG_ID_MISSION_REQUEST_INT); // re-request expected item
++    item(255,190,1,0); reply(MAVLINK_MSG_ID_MISSION_REQUEST_INT);
++    item(255,190,1,1); reply(MAVLINK_MSG_ID_MISSION_ACK);
++    assert(mission::count()==2);
++    mavlink_msg_mission_request_list_pack(254,191,&m,1,1,MAV_MISSION_TYPE_MISSION);
++    mission::handle(m); reply(MAVLINK_MSG_ID_MISSION_COUNT,254,191);
++    mavlink_msg_mission_request_int_pack(254,191,&m,1,1,0,MAV_MISSION_TYPE_MISSION);
++    mission::handle(m); reply(MAVLINK_MSG_ID_MISSION_ITEM_INT,254,191);
++    mavlink_msg_mission_request_pack(255,190,&m,1,1,1,MAV_MISSION_TYPE_MISSION);
++    mission::handle(m); reply(MAVLINK_MSG_ID_MISSION_ITEM_INT);
++    mavlink_msg_mission_request_int_pack(255,190,&m,1,1,20,MAV_MISSION_TYPE_MISSION);
++    mission::handle(m); reply(MAVLINK_MSG_ID_MISSION_ACK);
++    mavlink_msg_mission_clear_all_pack(255,190,&m,2,1,MAV_MISSION_TYPE_MISSION);
++    mission::handle(m); assert(sent.empty() && mission::count()==2);
++    mavlink_msg_mission_clear_all_pack(254,191,&m,1,1,MAV_MISSION_TYPE_MISSION);
++    mission::handle(m); reply(MAVLINK_MSG_ID_MISSION_ACK,254,191); assert(mission::count()==0);
++    mavlink_msg_mission_count_pack(254,191,&m,1,1,0,MAV_MISSION_TYPE_MISSION,0);
++    mission::handle(m); reply(MAVLINK_MSG_ID_MISSION_ACK,254,191);
++    mavlink_msg_mission_count_pack(255,190,&m,1,1,65,MAV_MISSION_TYPE_MISSION,0);
++    mission::handle(m); reply(MAVLINK_MSG_ID_MISSION_ACK);
++    puts("mission: requester destinations, upload ownership, retransmit and target filtering");
++}
+diff --git a/test/host/fixtures/movement.cpp b/test/host/fixtures/movement.cpp
+new file mode 100644
+index 0000000..48ad8ea
+--- /dev/null
++++ b/test/host/fixtures/movement.cpp
+@@ -0,0 +1,125 @@
++#include <vector>
++#include <cassert>
++#include <cstdio>
++#include "state_types.h"
++#include "comms/params.h"
++#include "comms/mavlink_bridge.h"
++#include "control/movement.h"
++SystemState g_state;
++Params g_params{};
++volatile uint32_t g_stack_hw[6]{};
++#define MAV_CMD_SROT_MOVE 31000
++static std::vector<mavlink_message_t> sent;
++static bool accept_tx=true;
++namespace mav {
++bool tx(const mavlink_message_t& m) { sent.push_back(m); return true; }
++bool txReliable(const mavlink_message_t& m,uint32_t) {
++    if (!accept_tx) return false; sent.push_back(m); return true;
++}
++}
++namespace mav_stream {
++static void sendNamed(uint32_t,const char*,float) {}
++void sendStatusText(uint8_t,const char*) {}
++#include "move_reporting.inc"
++}
++static uint8_t s_cmd_src_sys=255, s_cmd_src_comp=190;
++static int command(float p[7]) {
++    switch (MAV_CMD_SROT_MOVE) {
++#include "move_command.inc"
++    default: return 0;
++    }
++}
++static void publish(uint32_t prev_mv_seq) {
++#include "move_publish.inc"
++}
++struct MoveInput {
++    FlightMode mode=FlightMode::AUTO;
++    uint32_t mv_seq=12;
++    uint8_t mv_type=(uint8_t)movement::Type::DIVE, mv_submode=0;
++    float mv_primary=4, mv_speed=0, mv_aux=0, mv_timeout=2, yaw=0, depth=1;
++};
++static void startNew(const MoveInput& in,uint32_t& prev_mv_seq) {
++#include "move_start.inc"
++}
++static movement::Demand tick(float depth,bool valid=true) {
++    host_millis+=20; bool running=false; int16_t rpm[8]{};
++    return movement::update(0,0,0,0,0,0,depth,rpm,.02f,running,valid);
++}
++static mavlink_command_ack_t ack(size_t i=0) {
++    assert(i<sent.size() && sent[i].msgid==MAVLINK_MSG_ID_COMMAND_ACK);
++    mavlink_command_ack_t a; mavlink_msg_command_ack_decode(&sent[i],&a); return a;
++}
++int main() {
++    g_state.initMutexes(); host_millis=100;
++    g_state.control.armed=true;
++    float p[7]={5,3,0,0,1,0,0};
++    assert(command(p)==MAV_RESULT_IN_PROGRESS);
++    assert(g_state.mtx_control->misses==0 && sent.size()==1);
++    mavlink_heartbeat_t hb; mavlink_msg_heartbeat_decode(&sent[0],&hb);
++    assert(hb.base_mode&MAV_MODE_FLAG_SAFETY_ARMED);
++    assert(hb.custom_mode==(uint32_t)FlightMode::AUTO);
++    sent.clear();
++    g_state.mtx_control->fail_next=1;
++    mav_stream::sendHeartbeatNow(); assert(sent.empty()); // no invented disarmed heartbeat
++
++    g_params.move_depth_rate=.2f; g_params.move_brake_k=.2f;
++    g_params.move_brake_gain=.3f; g_params.move_cruise_max=.5f;
++    g_params.move_accel=.3f; g_params.pilot_yaw_rate=90;
++    movement::enter(1); movement::start(movement::Type::DIVE,4,0,0,0,.1f,0,1);
++    for (int i=0;i<20;++i) {
++        auto d=tick(1.05f);
++        if (i>=5) assert(fabsf(d.depth_target-1.05f)<1e-6f);
++    }
++    assert(movement::type()==movement::Type::NONE);
++    assert(movement::outcome()==MoveOutcome::TIMED_OUT);
++    movement::enter(1); movement::start(movement::Type::DIVE,4,0,0,0,.1f,0,1);
++    for (int i=0;i<20;++i) assert(isfinite(tick(NAN,false).depth_target));
++    assert(movement::outcome()==MoveOutcome::TIMED_OUT);
++    movement::enter(1); movement::start(movement::Type::DIVE,1.02f,0,0,0,2,0,1);
++    for (int i=0;i<20;++i) tick(1.02f);
++    assert(movement::outcome()==MoveOutcome::REACHED);
++    assert(movement::type()==movement::Type::NONE);
++    // Completion survives a missed publication even if active was never published.
++    g_state.mtx_control->fail_next=1; publish(11); assert(g_state.control.mv_done_seq==0);
++    publish(11); assert(g_state.control.mv_done_seq==11);
++    assert(g_state.control.mv_done_outcome==MoveOutcome::REACHED);
++    // AUTO re-entry and a new request cannot erase an unpublished old result.
++    movement::enter(1);
++    assert(movement::outcome()==MoveOutcome::REACHED);
++    g_state.control.mv_done_seq=0;
++    uint32_t previous=11; MoveInput next;
++    g_state.mtx_control->fail_next=1; startNew(next,previous);
++    assert(previous==11 && movement::type()==movement::Type::NONE);
++    startNew(next,previous);
++    assert(previous==12 && movement::type()==movement::Type::DIVE);
++    assert(g_state.control.mv_done_seq==11 && g_state.control.mv_done_outcome==MoveOutcome::REACHED);
++    movement::enter(1); movement::start(movement::Type::TURN,90,30,0,0,.1f,0,1);
++    for (int i=0;i<20;++i) tick(1);
++    assert(movement::outcome()==MoveOutcome::TIMED_OUT);
++    movement::enter(1); movement::start(movement::Type::DIVE,4,0,0,0,2,0,1);
++    tick(1.1f); movement::cancel(1.1f,true);
++    assert(movement::outcome()==MoveOutcome::CANCELLED);
++    assert(fabsf(tick(1.1f).depth_target-1.1f)<1e-6f);
++
++    using mav_stream::Snap; using mav_stream::updateMove;
++    Snap s; s.control_valid=true; s.mode=(uint8_t)FlightMode::AUTO;
++    s.mv_seq=21; s.mv_done_seq=21; s.mv_done_outcome=MoveOutcome::TIMED_OUT;
++    s.mv_src_sys=255; s.mv_src_comp=190;
++    updateMove(s,1000); assert(ack().result==MAV_RESULT_FAILED); sent.clear();
++    s.mv_seq=22; s.mv_active=true; updateMove(s,1500); sent.clear();
++    s.control_valid=false; s.mv_active=false; updateMove(s,2000); assert(sent.empty());
++    s.control_valid=true; s.mv_done_outcome=MoveOutcome::REACHED; // result belongs to 21
++    updateMove(s,2400); assert(ack().result==MAV_RESULT_IN_PROGRESS); sent.clear();
++    s.mv_done_seq=22; s.mv_done_outcome=MoveOutcome::TIMED_OUT;
++    accept_tx=false; updateMove(s,2500); assert(sent.empty());
++    s.mv_seq=23; s.mv_active=true; s.mv_src_sys=42; s.mv_src_comp=195;
++    s.mv_done_seq=23; s.mv_done_outcome=MoveOutcome::REACHED;
++    accept_tx=true; updateMove(s,2600);
++    assert(ack(0).result==MAV_RESULT_FAILED && ack(0).target_system==255);
++    assert(ack(1).result==MAV_RESULT_ACCEPTED && ack(1).target_system==42);
++    sent.clear(); updateMove(s,3000); assert(sent.empty()); // terminal is not repeated forever
++    s.mv_seq=24; s.mv_active=true; updateMove(s,3400); sent.clear();
++    s.mv_seq=25; s.mv_src_sys=43; updateMove(s,3800);
++    assert(ack(0).result==MAV_RESULT_CANCELLED && ack(0).target_system==42);
++    puts("movement: heartbeat lock scope, snapshot validity, reached/timeout/cancel, stopped depth goal, sequence/TX retries");
++}
+diff --git a/test/host/fixtures/second_board.cpp b/test/host/fixtures/second_board.cpp
+new file mode 100644
+index 0000000..136a785
+--- /dev/null
++++ b/test/host/fixtures/second_board.cpp
+@@ -0,0 +1,30 @@
++#include <cassert>
++#include <cstdio>
++#include "second_board/main.cpp"
++static bool powered() { return host_pin[SWITCH_PIN] == (SECOND_KILL_ACTIVE_LOW ? LOW : HIGH); }
++static void tick() { host_millis+=250; loop(); }
++static void good(int angle) { Wire.tx_error=0; Wire.requested=2; Wire.available_bytes=2; Wire.angle=angle; tick(); }
++int main(int argc,char**) {
++    if (argc>1) {
++        Wire.requested=0; Wire.available_bytes=0; setup();
++        assert(!powered()); good(1024); assert(!powered());
++        assert(host_esp_packet[1]==2);
++        good(0); assert(!powered()); good(1024); assert(powered());
++    } else {
++        setup(); assert(powered());
++    }
++    for (int fault=0;fault<4;++fault) {
++        if (fault==0) Wire.tx_error=2;              // address/write failure
++        if (fault==1) Wire.requested=1;             // short request
++        if (fault==2) Wire.available_bytes=1;       // short buffer
++        if (fault==3) Wire.angle=0xF123;            // impossible 12-bit register
++        tick(); assert(!powered()); assert(host_esp_packet[1]==2);
++        assert(host_esp_packet[1]!=0);              // shipped legacy receiver semantics
++        good(1024); assert(!powered()); assert(host_esp_packet[1]==2);
++        good(on_angle_raw2); assert(!powered()); assert(host_esp_packet[1]==2);
++        good(0); assert(!powered()); assert(host_esp_packet[1]==1);
++        good(on_angle_raw2); assert(!powered());    // hysteresis retained
++        good(1024); assert(powered()); assert(host_esp_packet[1]==0);
++    }
++    puts("second board: failed/short/invalid reads cut; ON recovery latched; OFF then ON resets");
++}
+diff --git a/test/host/fixtures/trim.cpp b/test/host/fixtures/trim.cpp
+new file mode 100644
+index 0000000..5d91299
+--- /dev/null
++++ b/test/host/fixtures/trim.cpp
+@@ -0,0 +1,49 @@
++#include <cstdio>
++#include <cassert>
++#include "comms/params.h"
++#include "control/attitude_control.h"
++#include "control/depth_control.h"
++#include "control/feedforward.h"
++Params g_params{};
++static void close(float a, float b) { assert(fabsf(a-b) < 2e-6f); }
++int main() {
++    // Synthetic gains exercise units and clamp behavior; these are not hull tuning.
++    const float kis[] = {0.0f, 0.1f, 1.0f, 2.0f};
++    const float signs[] = {-1.0f, 1.0f};
++    for (float ki: kis) for (float sign: signs) for (float limit: {0.001f, 0.3f}) {
++        g_params = Params{};
++        g_params.rat_rll_i = g_params.rat_pit_i = g_params.depth_i = ki;
++        g_params.rat_rll_imax = g_params.rat_pit_imax = 1.0f;
++        g_params.trim_en = 1; g_params.trim_leak = 0.25f; g_params.trim_max = limit;
++        attitude::reset(); depth::reset(1.0f); feedforward::reset();
++        float target;
++        for (int i=0; i<10; ++i) {
++            attitude::rateAxis(0, sign * 0.1f, 0, 0.01f);
++            attitude::rateAxis(1, -sign * 0.1f, 0, 0.01f);
++            depth::update(0, 1.0f + sign * 0.1f, 0.01f, target);
++        }
++        const float initial_r = ki * attitude::rateIntegral(0);
++        const float initial_p = ki * attitude::rateIntegral(1);
++        const float initial_t = ki * depth::integral();
++        for (int i=0; i<40; ++i) {
++            // Real current-cycle PID outputs; zero new error isolates the transfer.
++            float r=attitude::rateAxis(0,0,0,.01f), p=attitude::rateAxis(1,0,0,.01f);
++            float t=depth::update(0,1,.01f,target), y=0;
++            feedforward::apply(r,p,y,t,0,0,0,FlightMode::DEPTH_HOLD,true);
++            close(r,initial_r); close(p,initial_p); close(t,initial_t);
++            float tr=0,tp=0,tt=0,ty=0;
++            feedforward::apply(tr,tp,ty,tt,0,0,0,FlightMode::DEPTH_HOLD,false);
++            assert(fabsf(tr) <= limit+2e-6f && fabsf(tp) <= limit+2e-6f && fabsf(tt) <= limit+2e-6f);
++            close(ki*attitude::rateIntegral(0)+tr,initial_r);
++            close(ki*attitude::rateIntegral(1)+tp,initial_p);
++            close(ki*depth::integral()+tt,initial_t);
++        }
++        // Disabling learning keeps the existing trim and total effort stable.
++        g_params.trim_en=0;
++        float r=attitude::rateAxis(0,0,0,.01f),p=attitude::rateAxis(1,0,0,.01f);
++        float t=depth::update(0,1,.01f,target),y=0;
++        feedforward::apply(r,p,y,t,0,0,0,FlightMode::DEPTH_HOLD,true);
++        close(r,initial_r); close(p,initial_p); close(t,initial_t);
++    }
++    puts("trim: Ki=0/0.1/1/2, both signs, clamp, current+next cycle conserved");
++}
+diff --git a/test/host/run_regressions.py b/test/host/run_regressions.py
+new file mode 100644
+index 0000000..0800608
+--- /dev/null
++++ b/test/host/run_regressions.py
+@@ -0,0 +1,126 @@
++#!/usr/bin/env python3
++"""Compile actual firmware modules against deterministic host I/O boundaries.
++
++No serial/network access. No production code is copied into fixtures. Use --source
++to test the same behavioral assertions against an older checkout. The shim does
++not establish physical timing, FreeRTOS scheduling or hardware correctness.
++"""
++import argparse
++from pathlib import Path
++import subprocess
++import tempfile
++import sys
++import resource
++
++resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
++
++HERE = Path(__file__).resolve().parent
++parser = argparse.ArgumentParser()
++parser.add_argument('--source', type=Path, default=HERE.parents[1])
++parser.add_argument('--case', action='append')
++args = parser.parse_args()
++root = args.source.resolve()
++cases = {
++    'trim': ['control/attitude_control.cpp', 'control/depth_control.cpp', 'control/feedforward.cpp'],
++    'dshot': ['drivers/dshot_out.cpp'],
++    'mission': ['comms/mission.cpp'],
++    'second_board': [],
++    'espnow': ['drivers/espnow_link.cpp'],
++    'calibration_reports': ['control/calibration.cpp','control/mixer.cpp','control/thrust_trim.cpp'],
++    'inbox': ['comms/command_inbox.cpp'],
++    'movement': ['control/movement.cpp','control/stunt.cpp','control/attitude_control.cpp'],
++    'disarm': ['control/mixer.cpp','control/thrust_trim.cpp'],
++    'channel_selectors': [],
++}
++failed = []
++for name, modules in cases.items():
++    if args.case and name not in args.case:
++        continue
++    with tempfile.TemporaryDirectory(prefix='hengla-'+name+'-') as d:
++        binary=Path(d)/name
++        if name=='calibration_reports':
++            source=(root/'src/comms/mav_stream.cpp').read_text()
++            start=source.index('static bool trySendStatusText(')
++            end=source.index('// --- public ',start)
++            (Path(d)/'calibration_reporting.inc').write_text(source[start:end])
++        if name=='inbox':
++            source=(root/'src/comms/mav_commands.cpp').read_text()
++            start=source.index('bool enqueueLoRa(')
++            end=source.index('void update(',start)
++            (Path(d)/'inbox_dispatch.inc').write_text(source[start:end])
++            source=(root/'src/comms/params.cpp').read_text()
++            (Path(d)/'params_set.inc').write_text(source[source.index('bool set('):source.index('bool saveAll(')])
++        if name=='movement':
++            source=(root/'src/comms/mav_stream.cpp').read_text()
++            chunks=[source[source.index('struct Snap {'):source.index('// (Thruster stalls')],
++                    source[source.index('static void sendHeartbeat('):source.index('static void sendAttitude(')],
++                    source[source.index('void sendHeartbeatNow('):source.index('void sendBootIdentity(')],
++                    source[source.index('static bool sendMoveAck('):source.index('// --- runtime stream rates')]]
++            (Path(d)/'move_reporting.inc').write_text('\n'.join(chunks))
++            source=(root/'src/comms/mav_commands.cpp').read_text()
++            start=source.index('        case MAV_CMD_SROT_MOVE:')
++            end=source.index('        case MAV_CMD_DO_MOTOR_TEST:',start)
++            (Path(d)/'move_command.inc').write_text(source[start:end])
++            source=(root/'src/tasks/task_control_loop.cpp').read_text()
++            start=source.index('        if (in.mode == FlightMode::AUTO && in.mv_seq != prev_mv_seq) {')
++            end=source.index('        // Tune modes.',start)
++            (Path(d)/'move_start.inc').write_text(source[start:end])
++            start=source.index('        {\n            bool now_active =')
++            end=source.index('        vTaskDelayUntil(',start)
++            (Path(d)/'move_publish.inc').write_text(source[start:end])
++        if name=='disarm':
++            source=(root/'src/tasks/task_control_loop.cpp').read_text()
++            (Path(d)/'loop_input.inc').write_text(source[source.index('struct LoopIn {'):source.index('static void readInputs')])
++            (Path(d)/'disarm_edge.inc').write_text(source[source.index('        if (!in.armed && prev_armed) {'):source.index('        prev_armed = in.armed;')])
++            (Path(d)/'motor_test.inc').write_text(source[source.index('        bool test_active ='):source.index('        } else if (mt_active) {')]+'        }\n')
++            anchor='        // Disarm dominates every demand producer'
++            gate=source[source.index(anchor):source.index('        // --- Publish thruster demand')] if anchor in source else ''
++            (Path(d)/'publisher_gate.inc').write_text(gate)
++            source=(root/'src/tasks/task_dshot_rmt.cpp').read_text()
++            anchor='        // Enforce the shared snapshot'
++            gate=source[source.index(anchor):source.index('#if THRUSTER_BACKEND',source.index(anchor))] if anchor in source else ''
++            (Path(d)/'backend_gate.inc').write_text(gate)
++        if name=='channel_selectors':
++            source=(root/'src/comms/mav_commands.cpp').read_text()
++            helper=source[source.index('static bool integerInRange('):source.index('// p[0..6]')] if 'static bool integerInRange(' in source else ''
++            (Path(d)/'selector_helper.inc').write_text(helper)
++            chunks=[]
++            for begin,end in [('MAV_CMD_DO_MOTOR_TEST','MAV_CMD_PREFLIGHT_CALIBRATION'),
++                              ('MAV_CMD_DO_SET_SERVO','MAV_CMD_USER_1')]:
++                start=source.index('        case '+begin+':')
++                chunks.append(source[start:source.index('        case '+end+':',start)])
++            (Path(d)/'selector_cases.inc').write_text('\n'.join(chunks))
++        cmd=['g++','-std=c++17','-O0','-g','-Wno-address-of-packed-member',
++             '-include','initializer_list', '-I'+d, '-I'+str(HERE/'shim'),
++             '-I'+str(root/'include'), '-I'+str(root/'src'),
++             '-I'+str(root/'shared'), '-I'+str(root/'lib/mavlink'),
++             str(HERE/'fixtures'/f'{name}.cpp')]
++        cmd += [str(root/'src'/m) for m in modules] + ['-o',str(binary)]
++        build=subprocess.run(cmd,text=True,capture_output=True)
++        if build.returncode:
++            print(build.stderr); failed.append(name); continue
++        run=subprocess.run([str(binary)],text=True,capture_output=True)
++        print(run.stdout,end='')
++        if run.returncode:
++            print(name+': FAIL '+run.stderr); failed.append(name)
++        else:
++            print(name+': PASS')
++        if name=='second_board' and run.returncode==0:
++            boot=subprocess.run([str(binary),'initial-fault'],text=True,capture_output=True)
++            print(boot.stdout,end='')
++            if boot.returncode:
++                print(name+': initial-fault FAIL '+boot.stderr); failed.append(name)
++            inverse_cmd=cmd.copy()
++            inverse_cmd.insert(1, '-DSECOND_KILL_ACTIVE_LOW=1')
++            inverse_build=subprocess.run(inverse_cmd,text=True,capture_output=True)
++            if inverse_build.returncode:
++                print(inverse_build.stderr); failed.append(name+'-active-low')
++            else:
++                for extra in ([], ['initial-fault']):
++                    inverse=subprocess.run([str(binary)]+extra,text=True,capture_output=True)
++                    if inverse.returncode:
++                        print(name+': active-low FAIL '+inverse.stderr)
++                        failed.append(name+'-active-low')
++                if name+'-active-low' not in failed:
++                    print(name+': active-low normal/initial-fault PASS')
++sys.exit(bool(failed))
+diff --git a/test/host/shim/Arduino.h b/test/host/shim/Arduino.h
+new file mode 100644
+index 0000000..91ed870
+--- /dev/null
++++ b/test/host/shim/Arduino.h
+@@ -0,0 +1,43 @@
++#pragma once
++// Host-only API boundary. Clock and I/O are deterministic fixtures, not hardware.
++#include <cmath>
++#include <cstdint>
++#include <cstddef>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <cassert>
++#include <map>
++#include <string>
++#include <vector>
++#define PI 3.14159265358979323846f
++#define TWO_PI (2.0f * PI)
++#define DEG_TO_RAD (PI / 180.0f)
++#define RAD_TO_DEG (180.0f / PI)
++#define constrain(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
++#define min(a, b) ((a) < (b) ? (a) : (b))
++#define max(a, b) ((a) > (b) ? (a) : (b))
++using std::isfinite;
++inline uint32_t host_millis = 0;
++inline uint32_t millis() { return host_millis; }
++inline void delay(uint32_t ms) { host_millis += ms; }
++inline void delayMicroseconds(uint32_t) {}
++#define HIGH 1
++#define LOW 0
++#define OUTPUT 1
++#define INPUT 0
++#define INPUT_PULLUP 2
++inline int host_pin[64]{};
++inline void pinMode(int, int) {}
++inline void digitalWrite(int pin, int level) { host_pin[pin] = level; }
++inline int digitalRead(int pin) { return host_pin[pin]; }
++inline int analogRead(int) { return 1500; }
++struct HostSerial {
++    void begin(int) {}
++    void flush() {}
++    template<class... T> void print(T...) {}
++    template<class... T> void println(T...) {}
++};
++inline HostSerial Serial;
++struct HostEsp { void restart(); uint32_t getFreeHeap(); };
++extern HostEsp ESP;
+diff --git a/test/host/shim/Preferences.h b/test/host/shim/Preferences.h
+new file mode 100644
+index 0000000..c61ad0f
+--- /dev/null
++++ b/test/host/shim/Preferences.h
+@@ -0,0 +1,14 @@
++#pragma once
++#include <map>
++#include <string>
++// In-memory NVS boundary for calibration state-machine tests, not flash timing.
++class Preferences {
++public:
++    inline static std::map<std::string,double> data;
++    bool begin(const char*,bool=false) { return true; }
++    void end() {}
++    size_t putFloat(const char* k,float v) { data[k]=v; return 4; }
++    size_t putChar(const char* k,int8_t v) { data[k]=v; return 1; }
++    float getFloat(const char* k,float v=0) { return data.count(k)?data[k]:v; }
++    int8_t getChar(const char* k,int8_t v=0) { return data.count(k)?data[k]:v; }
++};
+diff --git a/test/host/shim/SPI.h b/test/host/shim/SPI.h
+new file mode 100644
+index 0000000..8dac2f3
+--- /dev/null
++++ b/test/host/shim/SPI.h
+@@ -0,0 +1,3 @@
++#pragma once
++#define VSPI 1
++struct SPIClass { explicit SPIClass(int) {} void begin(int,int,int,int) {} };
+diff --git a/test/host/shim/WiFi.h b/test/host/shim/WiFi.h
+new file mode 100644
+index 0000000..be51ac9
+--- /dev/null
++++ b/test/host/shim/WiFi.h
+@@ -0,0 +1,4 @@
++#pragma once
++#define WIFI_STA 1
++struct HostWiFi { void mode(int) {} const char* macAddress() { return "offline"; } };
++inline HostWiFi WiFi;
+diff --git a/test/host/shim/Wire.h b/test/host/shim/Wire.h
+new file mode 100644
+index 0000000..0f73620
+--- /dev/null
++++ b/test/host/shim/Wire.h
+@@ -0,0 +1,14 @@
++#pragma once
++#include <cstdint>
++struct TwoWire {
++    int angle=1024, index=0, tx_error=0, requested=2, available_bytes=2;
++    void begin(int,int) {}
++    void setClock(int) {}
++    void beginTransmission(int) {}
++    void write(int) {}
++    int endTransmission(bool=true) { return tx_error; }
++    int requestFrom(int,int) { index=0; return requested; }
++    int available() { return available_bytes; }
++    int read() { return index++==0 ? (angle>>8) : (angle&255); }
++};
++inline TwoWire Wire;
+diff --git a/test/host/shim/driver/rmt.h b/test/host/shim/driver/rmt.h
+new file mode 100644
+index 0000000..f5f7d3f
+--- /dev/null
++++ b/test/host/shim/driver/rmt.h
+@@ -0,0 +1,15 @@
++#pragma once
++#include <cstdint>
++using gpio_num_t = int;
++using rmt_channel_t = int;
++struct rmt_item32_t { uint32_t level0=0, duration0=0, level1=0, duration1=0; };
++struct rmt_config_t { int channel, clk_div; };
++#define RMT_DEFAULT_CONFIG_TX(pin,ch) rmt_config_t{ch,0}
++#define ESP_OK 0
++inline rmt_item32_t host_frames[8][16];
++inline int rmt_config(rmt_config_t*) { return 0; }
++inline int rmt_driver_install(int, int, int) { return 0; }
++inline int rmt_write_items(int ch, const rmt_item32_t* items, int n, bool) {
++    for (int j=0; j<n; ++j) host_frames[ch][j] = items[j];
++    return 0;
++}
+diff --git a/test/host/shim/esp_now.h b/test/host/shim/esp_now.h
+new file mode 100644
+index 0000000..9b26aee
+--- /dev/null
++++ b/test/host/shim/esp_now.h
+@@ -0,0 +1,16 @@
++#pragma once
++#include <cstdint>
++#include <cstring>
++#define ESP_OK 0
++#define ESP_NOW_SEND_SUCCESS 0
++using esp_now_send_status_t = int;
++struct esp_now_peer_info_t { uint8_t peer_addr[6]; int channel; bool encrypt; };
++inline uint8_t host_esp_packet[6]{};
++inline void (*host_esp_rx)(const uint8_t*, const uint8_t*, int) = nullptr;
++inline int esp_now_init() { return 0; }
++inline void esp_now_register_send_cb(void(*)(const uint8_t*,esp_now_send_status_t)) {}
++inline void esp_now_register_recv_cb(void(*fn)(const uint8_t*,const uint8_t*,int)) { host_esp_rx=fn; }
++inline int esp_now_add_peer(esp_now_peer_info_t*) { return 0; }
++inline int esp_now_send(const uint8_t*,const uint8_t* data,int len) {
++    if (len==6) std::memcpy(host_esp_packet,data,6); return 0;
++}
+diff --git a/test/host/shim/esp_wifi.h b/test/host/shim/esp_wifi.h
+new file mode 100644
+index 0000000..bc7fb01
+--- /dev/null
++++ b/test/host/shim/esp_wifi.h
+@@ -0,0 +1,5 @@
++#pragma once
++#define WIFI_SECOND_CHAN_NONE 0
++#define WIFI_PS_NONE 0
++inline void esp_wifi_set_channel(int,int) {}
++inline void esp_wifi_set_ps(int) {}
+diff --git a/test/host/shim/freertos/FreeRTOS.h b/test/host/shim/freertos/FreeRTOS.h
+new file mode 100644
+index 0000000..901c4ee
+--- /dev/null
++++ b/test/host/shim/freertos/FreeRTOS.h
+@@ -0,0 +1,19 @@
++#pragma once
++#include <cstdint>
++using TickType_t = uint32_t;
++using BaseType_t = int32_t;
++using UBaseType_t = uint32_t;
++#define pdTRUE 1
++#define pdFALSE 0
++#define pdMS_TO_TICKS(ms) ((TickType_t)(ms))
++#define portMAX_DELAY UINT32_MAX
++using portMUX_TYPE = int;
++#define portMUX_INITIALIZER_UNLOCKED 0
++// Tests are single threaded. These delimit real production critical sections;
++// they do not establish scheduler timing or cross-core race freedom on a host.
++#define portENTER_CRITICAL(m) ((void)(m))
++#define portEXIT_CRITICAL(m) ((void)(m))
++TickType_t xTaskGetTickCount();
++void vTaskDelay(TickType_t);
++void vTaskDelayUntil(TickType_t*,TickType_t);
++UBaseType_t uxTaskGetStackHighWaterMark(void*);
+diff --git a/test/host/shim/freertos/semphr.h b/test/host/shim/freertos/semphr.h
+new file mode 100644
+index 0000000..5f1dccb
+--- /dev/null
++++ b/test/host/shim/freertos/semphr.h
+@@ -0,0 +1,15 @@
++#pragma once
++#include <cassert>
++#include "FreeRTOS.h"
++struct HostMutex { bool held = false; unsigned fail_next = 0; unsigned misses = 0; };
++using SemaphoreHandle_t = HostMutex*;
++inline SemaphoreHandle_t xSemaphoreCreateMutex() { return new HostMutex; }
++inline BaseType_t xSemaphoreTake(SemaphoreHandle_t m, TickType_t) {
++    if (!m) return pdFALSE;
++    if (m->fail_next) { --m->fail_next; ++m->misses; return pdFALSE; }
++    if (m->held) { ++m->misses; return pdFALSE; }
++    m->held = true; return pdTRUE;
++}
++inline BaseType_t xSemaphoreGive(SemaphoreHandle_t m) {
++    assert(m && m->held); m->held = false; return pdTRUE;
++}
+diff --git a/test/host/shim/nvs_flash.h b/test/host/shim/nvs_flash.h
+new file mode 100644
+index 0000000..e5d0097
+--- /dev/null
++++ b/test/host/shim/nvs_flash.h
+@@ -0,0 +1,10 @@
++#pragma once
++#include <cstddef>
++using esp_err_t = int;
++#define ESP_OK 0
++#define ESP_ERR_NVS_NO_FREE_PAGES 1
++#define ESP_ERR_NVS_NEW_VERSION_FOUND 2
++struct nvs_stats_t { size_t used_entries, free_entries, total_entries, namespace_count; };
++esp_err_t nvs_get_stats(const char*,nvs_stats_t*);
++esp_err_t nvs_flash_init();
++esp_err_t nvs_flash_erase();

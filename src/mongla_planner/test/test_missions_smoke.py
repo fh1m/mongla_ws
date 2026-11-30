@@ -97,13 +97,15 @@ def test_syntax_error_file_is_skipped_not_fatal(tmp_path, monkeypatch):
 #  DSL-M2: the runner disarms on EVERY exit (success + failure), so a          #
 #  standalone task chunk can never finish ARMED.                               #
 # --------------------------------------------------------------------------- #
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 from mongla_planner.mission import _safe_shutdown
 
 
 def test_safe_shutdown_stops_then_disarms():
     d = MagicMock()
-    _safe_shutdown(d)
+    d.disarm.return_value = SimpleNamespace(success=True)
+    assert _safe_shutdown(d) is True
     assert [c[0] for c in d.mock_calls] == ['stop', 'disarm']
 
 

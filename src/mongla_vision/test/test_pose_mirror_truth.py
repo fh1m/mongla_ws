@@ -13,6 +13,8 @@ is 25 - psi_now.
 What would FALSIFY the rule, test by test, is stated in each docstring.
 """
 import math
+import time
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -212,6 +214,8 @@ def test_the_wire_carries_both_branches_only_when_they_exist():
 def _node_with(pub_sink):
     from mongla_vision.pose_fuse_node import PoseFuseNode
     n = PoseFuseNode.__new__(PoseFuseNode)
+    from mongla_vision.detection.stream import StreamGate
+    n._stream = StreamGate()
     n._cluster = PoseCluster()
     n._yaw_hist = []
     n._pub = type('P', (), {'publish': lambda _s, m: pub_sink.append(m)})()
@@ -222,15 +226,18 @@ def _feed_node(n, samples):
     from mongla_vision.pnp_node import to_msg
     from mongla_vision.anchor.pose import TargetPose as TP
     from std_msgs.msg import Header
+    from rclpy.time import Time
+    wall0, mono0 = time.time() - 1.0, time.monotonic() - 1.0
     for s in samples:
-        n._yaw_hist.append((s.t, s.vehicle_yaw_deg))
-        h = Header()
-        h.stamp.sec = int(s.t)
-        h.stamp.nanosec = int((s.t - int(s.t)) * 1e9)
-        n._on_pose(to_msg(TP(ok=True, yaw_deg=s.yaw_deg, alt_yaw_deg=s.alt_yaw_deg,
-                             bearing_deg=s.bearing_deg, range_m=s.range_m,
-                             reproj_px=s.reproj_px, ambiguity=s.ambiguity,
-                             n_points=s.n_points), header=h))
+        wall, mono = wall0 + s.t * 0.05, mono0 + s.t * 0.05
+        n._yaw_hist.append((mono - 1e-4, s.vehicle_yaw_deg))
+        h = Header(stamp=Time(seconds=wall).to_msg())
+        msg = to_msg(TP(ok=True, yaw_deg=s.yaw_deg, alt_yaw_deg=s.alt_yaw_deg,
+                       bearing_deg=s.bearing_deg, range_m=s.range_m,
+                       reproj_px=s.reproj_px, ambiguity=s.ambiguity,
+                       n_points=s.n_points), header=h)
+        msg.producer_id, msg.generation, msg.model_identity = 'mirror-fixture', 1, 'board'
+        n._on_pose(msg)
 
 
 def test_the_fuse_node_publishes_the_DISAGREEMENT_not_a_vote():
@@ -255,6 +262,20 @@ def test_the_fuse_node_resolves_a_translating_approach():
     assert last.yaw_deg == pytest.approx(_true_now(s), abs=0.5)
 
 
+def _mission_evidence(m, msg):
+    from rclpy.time import Time
+    from mongla_vision.detection.stream import StreamGate
+    m._subscribe_detections = lambda camera: None
+    gate = StreamGate()
+    assert gate.check(msg).accepted
+    m._det_streams = {'forward': gate}
+    m._det_models = {'forward': (('board',), 1)}
+    t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+    m._yaw_hist = [(t - 0.01, 0.0), (t + 0.01, 0.0)]
+    m.client = SimpleNamespace(node=SimpleNamespace(
+        get_clock=lambda: SimpleNamespace(now=lambda: Time(seconds=time.time()))))
+
+
 def test_the_DSL_hands_back_the_refusal_with_both_candidates():
     """`anchor_heading` used to wait for ok=True and time out as 'no fused
     pose', throwing the reason away. Falsified if the mission log cannot see
@@ -267,7 +288,7 @@ def test_the_DSL_hands_back_the_refusal_with_both_candidates():
     m._fused_subs = {'forward': object()}
     import time as _t
     m._fused_pose = {'forward': (out[-1], _t.monotonic())}
-    m.client = type('C', (), {'node': None})()
+    _mission_evidence(m, out[-1])
     import mongla_planner.dsl_heading as D       # where _wait_fused_pose spins
     real = D.rclpy.spin_once
     D.rclpy.spin_once = lambda *a, **k: None
@@ -289,7 +310,7 @@ def _wait(msg, arrived_ago):
     m = MonglaMission.__new__(MonglaMission)
     m._fused_subs = {'forward': object()}
     m._fused_pose = {'forward': (msg, _t.monotonic() - arrived_ago)}
-    m.client = type('C', (), {'node': None})()
+    _mission_evidence(m, msg)
     real = D.rclpy.spin_once
     D.rclpy.spin_once = lambda *a, **k: None
     try:
@@ -304,6 +325,9 @@ def test_issue_57_a_STALE_resolved_pose_cannot_anchor_a_heading():
     from mongla_interfaces.msg import TargetPose as Msg
     old = Msg(ok=True, yaw_deg=10.0, range_m=3.0, n_points=10,
               yaw_spread_deg=1.0, reason=RULE_VIEWPOINT)
+    from rclpy.time import Time
+    old.header.stamp = Time(seconds=time.time()).to_msg()
+    old.producer_id, old.generation, old.model_identity = 'mirror-fixture', 1, 'board'
     got = _wait(old, arrived_ago=30.0)
     assert got is not None and not got.decided
     assert 'old' in got.reason and 'stopped' in got.reason

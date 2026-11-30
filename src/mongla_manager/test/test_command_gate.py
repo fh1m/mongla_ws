@@ -61,7 +61,7 @@ def test_a_safety_verb_still_preempts_a_running_command(verb):
     assert gate.claim(safety, goal_acceptance, signal) == (True, True)
     signal.assert_called_once_with()
     assert gate.release(old) is False
-    assert gate.owns(gate.confirm(safety))
+    assert gate.confirm(safety) is gate._token
 
 
 def test_an_ordinary_verb_is_still_rejected_while_busy():
@@ -98,7 +98,7 @@ def test_cancel_for_an_old_owner_preserves_pending_disarm():
     assert not gate.cancel(move, signal)
     signal.assert_not_called()
     safety_token = gate.confirm(disarm)
-    assert gate.owns(safety_token)
+    assert (gate.active and gate._token is safety_token)
     assert not gate.release(old)
     assert gate.active
     assert gate.release(safety_token)
@@ -145,7 +145,7 @@ def test_only_latest_same_verb_request_can_confirm():
     gate.claim(second, goal_acceptance)
     assert gate.confirm(first) is None
     latest = gate.confirm(second)
-    assert gate.owns(latest)
+    assert (gate.active and gate._token is latest)
     assert gate.confirm(second) is None
     assert not gate.release(first)
     assert not gate.release(None)
@@ -156,18 +156,18 @@ def test_preemption_stays_revoked_after_safety_finishes_or_request_is_reused():
     gate, old, safety = _CommandGate(), request('arm'), request('disarm')
     gate.claim(old, goal_acceptance)
     token = gate.confirm(old)
-    assert gate.owns(token)
+    assert (gate.active and gate._token is token)
     assert not gate.revoked(token)
     gate.claim(safety, goal_acceptance)
-    assert not gate.owns(token)
+    assert not (gate.active and gate._token is token)
     assert gate.revoked(token)
     assert gate.release(gate.confirm(safety))
-    assert not gate.active and not gate.owns(token)
+    assert not gate.active and not (gate.active and gate._token is token)
     assert gate.revoked(token)
     # Request identity alone cannot be an immutable admission token.
     gate.claim(old, goal_acceptance)
     later = gate.confirm(old)
-    assert gate.owns(later) and not gate.owns(token)
+    assert (gate.active and gate._token is later) and not (gate.active and gate._token is token)
     assert gate.revoked(token) and not gate.revoked(later)
     assert not gate.release(token)
 
@@ -177,7 +177,7 @@ def test_normal_completion_does_not_cancel_its_admitted_async_payload():
     gate.claim(goal, goal_acceptance)
     token = gate.confirm(goal)
     assert gate.release(token)
-    assert not gate.owns(token)
+    assert not (gate.active and gate._token is token)
     assert not gate.revoked(token)
     assert gate.revoked(None)
 

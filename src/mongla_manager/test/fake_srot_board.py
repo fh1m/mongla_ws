@@ -56,7 +56,7 @@ ACK_CANCELLED = 6
 
 
 class FakeSrotBoard:
-    def __init__(self, port: int, *, behaviour_rev: int = 14,
+    def __init__(self, port: int, *, behaviour_rev: int = 15,
                  params: dict | None = None, boot_lines: list | None = None,
                  bench_motion: bool = False):
         self.port = port

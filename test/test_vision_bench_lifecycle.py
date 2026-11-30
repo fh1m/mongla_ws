@@ -11,7 +11,7 @@ import pytest
 
 @pytest.fixture
 def bench():
-    path = Path(__file__).with_name('srot_vision_bench.py')
+    path = Path(__file__).resolve().parents[1] / 'tools' / 'bench' / 'srot_vision_bench.py'
     tree = ast.parse(path.read_text())
     names = {'state', 'MIX', 'PILOT_LEASE_S', 'FRAME_MAX_AGE_S'}
     tree.body = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))

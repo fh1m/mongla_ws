@@ -112,11 +112,15 @@ class PoseFuseNode(Node):
             f'min {self._cluster.min_poses} agreeing)')
 
     def _on_state(self, msg: MonglaState) -> None:
+        # Hull yaw is paired to a pose's capture time. An arrival fallback
+        # cannot establish that pairing any more than it can timestamp a pose.
+        t, why = capture_monotonic(getattr(msg, 'header', None))
+        if why:
+            return
         yaw = float(getattr(msg, 'yaw_deg', float('nan')))
         # NaN is this stack's "missing numeric" convention, and feeding one in
         # would poison the regression with a silent NaN slope.
         self._yaw_deg = None if yaw != yaw else yaw
-        t, _ = capture_monotonic(getattr(msg, 'header', None))
         self._yaw_hist.append((t, self._yaw_deg))
 
     def yaw_at(self, t: float):
@@ -145,6 +149,12 @@ class PoseFuseNode(Node):
         return hist[i - 1][1] if i else None
 
     def _on_pose(self, msg: TargetPose) -> None:
+        # Reject unusable capture clocks before changing stream identity or
+        # its timestamp watermark. Arrival is not capture evidence, and a
+        # rejected future stamp must not poison subsequent valid frames.
+        t, why = capture_monotonic(getattr(msg, 'header', None))
+        if why:
+            return
         decision = self._stream.check(msg)
         if not decision.accepted:
             return
@@ -169,7 +179,6 @@ class PoseFuseNode(Node):
         if label != getattr(self, '_label', None):
             self._label = label
             self._cluster.reset()
-        t, _ = capture_monotonic(getattr(msg, 'header', None))
         both = bool(getattr(msg, 'branches_valid', False))
         self._cluster.add(PoseSample(
             t=t, yaw_deg=float(msg.yaw_deg), range_m=float(msg.range_m),

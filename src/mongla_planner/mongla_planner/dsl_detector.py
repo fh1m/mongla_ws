@@ -53,16 +53,36 @@ class DetectorMixin:
             return
         # Names, not the epoch: the epoch resets to 1 when a detector restarts,
         # so "newer epoch" would refuse a real switch on a respawned node.
+        # VisionInfo is configuration diagnostics only. In particular, a latched
+        # announcement on a restarted or stalled detector never confirms inference.
+        # Keep it during this wait so a refusal can distinguish "never selected"
+        # from "selected, but no usable observed frame" for the operator.
+        from vision_msgs.msg import VisionInfo
+        from mongla_vision.qos import LATCHED
+        announced = [None]
+
+        def note_configuration(msg):
+            announced[0] = (str(msg.database_location), int(msg.database_version))
+
+        node = self.client.node
+        sub = node.create_subscription(
+            VisionInfo, f'/mongla/vision/{camera}/vision_info',
+            note_configuration, LATCHED)
         deadline = _t.monotonic() + timeout_s
         got = None
-        while _t.monotonic() < deadline:
-            got = self.active_models(camera, timeout=0.05)
-            if got and list(got[0][:len(want)]) == want:
-                self.log.info(f'[DSL  ] {camera}: model {name!r} confirmed live '
-                              f'(generation {got[1]}); frame identity verified')
-                return
-        raise RuntimeError(f'set_model({name!r}): detector on {camera!r} did not confirm '
-                           f'within {timeout_s:.1f} s (last observed model: {got})')
+        try:
+            while _t.monotonic() < deadline:
+                got = self.active_models(camera, timeout=0.05)
+                if got and list(got[0][:len(want)]) == want:
+                    self.log.info(f'[DSL  ] {camera}: model {name!r} confirmed live '
+                                  f'(generation {got[1]}); frame identity verified')
+                    return
+            raise RuntimeError(
+                f'set_model({name!r}): detector on {camera!r} did not confirm '
+                f'within {timeout_s:.1f} s (last observed model: {got}; '
+                f'last announced configuration, not inference: {announced[0]})')
+        finally:
+            node.destroy_subscription(sub)
 
     def _detector_node(self, camera: str | None = None,
                        node: str | None = None) -> str:

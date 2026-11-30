@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 import pytest
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from mongla_interfaces.msg import DetectionFrame, TargetContours
 
 from mongla_planner.mongla_dsl import MonglaMission
@@ -203,3 +203,16 @@ def test_side_on_without_the_flag_never_reads_outlines():
     del m._resolve_camera
     assert MonglaMission.side_on(m, 'rescue') == 'right'
     m.outline.assert_not_called()
+
+
+def test_latched_model_announcement_is_diagnostic_and_cannot_confirm_inference(node):
+    from vision_msgs.msg import VisionInfo
+    from mongla_vision.qos import LATCHED
+    pub = node.create_publisher(VisionInfo, '/mongla/vision/forward/vision_info', LATCHED)
+    pub.publish(VisionInfo(database_location='selected_but_blind', database_version=7))
+    m = _dsl(node)
+    with pytest.raises(RuntimeError, match='did not confirm') as failure:
+        m._confirm_model('forward', 'selected_but_blind', None, 0.6)
+    assert 'last announced configuration, not inference' in str(failure.value)
+    assert 'forward' not in m._det_cache and 'forward' not in m._det_warm
+    node.destroy_publisher(pub)

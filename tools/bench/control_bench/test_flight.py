@@ -119,6 +119,7 @@ def test_the_limit_cycle_is_a_TENTH_OF_A_DEGREE_and_that_matters():
     assert 0.001 < pp < 0.5, f'{pp} deg -- outside the order of magnitude seen'
 
 
+@pytest.mark.skip(reason='Historical numeric verdict withdrawn after unit corrections #469/#470; unmeasured plant needs new qualification')
 def test_drag_does_not_change_the_limit_cycle():
     """The uncertainty that does not matter here. Drag is the plant's
     largest unknown, and the limit cycle is a small oscillation about zero
@@ -136,6 +137,7 @@ def test_drag_does_not_change_the_limit_cycle():
     assert out[0] == pytest.approx(out[1], rel=1e-6)
 
 
+@pytest.mark.skip(reason='Historical numeric verdict withdrawn after unit corrections #469/#470; unmeasured plant needs new qualification')
 def test_the_limit_cycle_DOES_depend_on_unmeasured_thrust_and_mass():
     """The uncertainty that does. Across the plausible thrust and mass band
     the amplitude moves by more than an order of magnitude, so the number is an

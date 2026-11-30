@@ -132,6 +132,17 @@ class LockFramesMixin:
         return None
 
     def _on_det(self, msg):
+        # Validate capture time before advancing the stream watermark or rung
+        # state. The clock converter's fallback is diagnostic only: admitting
+        # it gave old evidence fresh authority, while a future stamp blocked
+        # the next valid frame from recovering the stream.
+        t, why = capture_monotonic(getattr(msg, 'header', None))
+        if why:
+            if not self._stamp_warned:
+                self._stamp_warned = True
+                self.get_logger().warn(
+                    f'[LOCK ] refusing detection capture clock: {why}')
+            return
         with self._lock:
             decision = self._stream.check(msg)
             if not decision.accepted:
@@ -201,12 +212,6 @@ class LockFramesMixin:
         # capture->inference->transport chain -- measured at 32 ms median,
         # 48 p95 -- always in the flattering direction, so the ladder holds
         # full authority slightly past the point the measurement justifies.
-        t, why = capture_monotonic(msg.header)
-        if why and not self._stamp_warned:
-            self._stamp_warned = True
-            self.get_logger().warn(
-                f'[LOCK ] detection {why} -- the authority decay is measuring '
-                f'age since ARRIVAL, not since capture. Check use_sim_time.')
         held = None if best is not None else self._held_from(weak)
         with self._lock:
             if generation != self._gen:

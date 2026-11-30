@@ -48,5 +48,5 @@ def test_a_mirror_pair_still_reports_its_separation():
 def test_every_float_of_the_message_is_listed():
     """A field added to TargetPose must be decided here, not left at 0.0."""
     from mongla_interfaces.msg import TargetPose
-    floats = {k for k, v in TargetPose.get_fields_and_field_types().items() if v == 'float'}
+    floats = {k for k, v in TargetPose.get_fields_and_field_types().items() if v in ('float', 'double')}
     assert floats == set(_FLOATS)
