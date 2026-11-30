@@ -9,7 +9,7 @@
       "sha": "de0051017c11354cf958a319ed54a3320f9b3697",
       "tree": "aac834c8ed2b0d245ba7b781dd99d79c14f0cdf3",
       "runtime_sha": "e351810fd7a332986f1d11a4d394185a89798591",
-      "ci": "At 77a2026: Jazzy 6209 passed/80 skipped; Humble 6207 passed/2 failed/80 skipped. Exact evidence in validation/CI_STATUS.json; deterministic-fixture correction tracked in PR508. Fast integrity/contract passed.",
+      "ci": "Full Humble/Jazzy each 6210 passed, 80 skipped at de005101; integrity and workflow contract passed. See validation/CI_FOLLOWUP_PASSED.json. Earlier failed attempts retained.",
       "previous_sha": "77a2026437a19891aec795f12444c0ddb17cf013"
     },
     {
@@ -34,7 +34,7 @@
       "sha": "c01a27c9e1266a9216501e36adf1de88f72cd24a",
       "tree": "0b8e2a49abeca27ced99ef217d845d0b8ff7bac1",
       "parent": "de0051017c11354cf958a319ed54a3320f9b3697",
-      "ci": "At badc8f5: full Humble and Jazzy each 6224 passed/80 skipped. Repository-integrity and workflow-contract checks passed. Same runtime parent plus three benchmark files; this does not erase PR508 failed attempt.",
+      "ci": "Full Humble/Jazzy each 6225 passed, 80 skipped at c01a27c9; integrity and workflow contract passed. Same corrected runtime parent plus three benchmark files.",
       "previous_sha": "badc8f5d948879ea1125d3c96a781b6dc8f2f96a"
     }
   ],
@@ -58,5 +58,11 @@
     524
   ],
   "branch_policy": "Review branches only. No main update, merge, flash or actuation.",
-  "canonical_write_routing": "Canonical Compasless writes were unavailable; all transfer packages are published in Mongla under explicit user authorization."
+  "canonical_write_routing": "Canonical Compasless writes were unavailable; all transfer packages are published in Mongla under explicit user authorization.",
+  "deep_audit_pull_request": {
+    "number": 534,
+    "url": "https://github.com/fh1m/mongla_ws/pull/534",
+    "initial_sha": "c1bfb1dff8c582b26a4cf2c3a486be4a22708ca2",
+    "branch": "review/sauvc2027-deep-evidence-20261201"
+  }
 }

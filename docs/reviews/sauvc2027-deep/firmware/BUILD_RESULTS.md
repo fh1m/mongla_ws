@@ -58,7 +58,7 @@ Command, from unchanged ESC main:
 python3 tools/build.py --all --assembler /absolute/path/to/asem-linux-emulated --output /absolute/path/to/esc-all --jobs 2
 ```
 
-The actual absolute command, UTC start/end, **105.65 s** elapsed time and exit 0 are in `evidence/logs/esc-all-1008.json`; the progress log reaches all 1,008 targets and reports the package. `evidence/esc-all-build-manifest.json` lists every target, target layout/MCU/deadtime/PWM, flash bytes, HEX hash, image hash and policy-check result. `evidence/esc-all-SHA256SUMS` lists every generated HEX digest. No image validation was skipped or weakened.
+The actual absolute command, UTC start/end, **105.65 s** elapsed time and exit 0 are in `evidence/records/esc-all-1008.json`; the progress log reaches all 1,008 targets and reports the package. `evidence/esc-all-build-manifest.json` lists every target, target layout/MCU/deadtime/PWM, flash bytes, HEX hash, image hash and policy-check result. `evidence/esc-all-SHA256SUMS` lists every generated HEX digest. No image validation was skipped or weakened.
 
 The repository's default verified build invokes native Windows `ASEMW.EXE`; an unchanged default invocation on this Linux worker was attempted and correctly rejected with `The verified build uses native Windows ASEMW.EXE; run on Windows.` It remains a distinct blocked native-Windows route.
 

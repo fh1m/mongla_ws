@@ -10,4 +10,4 @@ Validation: all 37 Python unit tests passed, including three new tests covering 
 
 Apply in a separate review branch with `git apply --check` followed by `git apply`. Do not apply to main or automatically publish a release. The parent audit has permission to hand the patch off in Mongla because canonical Compasless writes were actually denied403 in the prior publication task.
 
-Logs: `evidence/logs/esc-provenance-tests.log`, `evidence/logs/esc-provenance-build.log`, and their JSON command records. The native Windows default build was separately attempted and reported its Linux platform blocker; it was not silently counted as a successful Windows build.
+Logs: `evidence/records/esc-provenance-tests.log`, `evidence/records/esc-provenance-build.log`, and their JSON command records. The native Windows default build was separately attempted and reported its Linux platform blocker; it was not silently counted as a successful Windows build.

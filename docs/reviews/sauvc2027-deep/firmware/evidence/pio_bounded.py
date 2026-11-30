@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Network diagnostic launcher: unchanged PlatformIO and project; finite read timeouts.
-import faulthandler,sys
+import faulthandler
 faulthandler.dump_traceback_later(45,repeat=True)
 import platformio.http
 platformio.http.__default_requests_timeout__=(10,30)

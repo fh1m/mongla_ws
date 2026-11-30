@@ -66,13 +66,14 @@ def test_a_water_field_of_view_says_it_is_computed():
 
 EIGHT = re.compile(r'8 ?(×|x) ?T200|eight (vectored )?T200|eight-thruster'
                    r'|8-thruster|vectored[-_ ]?8\b', re.I)
-WHOSE = re.compile(r'dubomini|firmware|board|mixer|old(er)? vehicle', re.I)
+# Cuttlefish is DFKI's named research platform in the INDI review, not Mongla.
+WHOSE = re.compile(r'dubomini|firmware|board|mixer|old(er)? vehicle|\bcuttlefish\b', re.I)
 
 
 def test_an_eight_thruster_figure_names_whose_it_is():
     bad = _unqualified(_tracked('*.md', '*.html'), EIGHT, WHOSE, reach=2)
     assert not bad, ('an eight-thruster figure that does not say it is the '
-                     "board's mixer or the old Dubomini vehicle; the Mongla "
+                     "board's mixer, old Dubomini vehicle or DFKI Cuttlefish; the Mongla "
                      'hull has 5 in the CAD and 7 when finished '
                      '(vehicle-spec.md, "The body"):\n' + '\n'.join(bad))
 

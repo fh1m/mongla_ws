@@ -14,12 +14,12 @@ docs/reviews/sauvc2027-deep/firmware/patches/esc_assembler_provenance.patch -whi
 docs/reviews/sauvc2027-deep/anchor-fallback/patches/anchor_explicit_hef_fallback.patch -whitespace
 
 # Preserve hashed raw compiler output, including vendor trailing whitespace.
-docs/reviews/sauvc2027-deep/firmware/evidence/logs/flasher-both-targets.log -whitespace
-docs/reviews/sauvc2027-deep/firmware/evidence/logs/main-esp32-registry-probe.log -whitespace
-docs/reviews/sauvc2027-deep/firmware/evidence/logs/main-pico.log -whitespace
-docs/reviews/sauvc2027-deep/firmware/evidence/logs/main-second-board.log -whitespace
-docs/reviews/sauvc2027-deep/firmware/evidence/logs/recovered-esp32-second-board.log -whitespace
-docs/reviews/sauvc2027-deep/firmware/evidence/logs/recovered-pico.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/records/flasher-both-targets.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/records/main-esp32-registry-probe.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/records/main-pico.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/records/main-second-board.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/records/recovered-esp32-second-board.log -whitespace
+docs/reviews/sauvc2027-deep/firmware/evidence/records/recovered-pico.log -whitespace
 
 # Hashed host evidence is raw tool output, not edited source.
 docs/reviews/sauvc2027-deep/host/evidence/candidate_protocol_and_control_bench.log -whitespace

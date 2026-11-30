@@ -19,7 +19,7 @@ Read [BUILD_RESULTS.md](BUILD_RESULTS.md) for exact targets, versions, memory, c
 
 - `patches/esc_assembler_provenance.patch` and its README: exact base, scope and validation.
 - `probes/`: executable real-source reproducers, source hashes and recorded results. They demonstrate faults under explicit mocks; their simulated milliseconds are not MCU measurements.
-- `evidence/logs/`: successful builds/tests plus superseded provisioning failures and exact command records.
+- `evidence/records/`: successful builds/tests plus superseded provisioning failures and exact command records.
 - `evidence/resolved_dependencies.json`: resolved platform/compiler/library versions, full Git/submodule refs and file fingerprints.
 - `evidence/esc-all-build-manifest.json`, `esc-all-SHA256SUMS` and `esc_actual_toolchain_provenance.json`: all 1,008 target records, hashes and truthful toolchain attribution. Preserve the original manifest's provenance defect as evidence, using the sidecar to identify the actual toolchain.
 - `artifact_hashes.json`: exact publication-file hashes, excluding the manifest itself.

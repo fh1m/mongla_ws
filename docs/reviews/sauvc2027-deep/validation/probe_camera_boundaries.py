@@ -35,7 +35,6 @@ respawn.MAX_RESTARTS = next(ast.literal_eval(n.value) for n in respawn_tree.body
 sys.modules['mongla_runtime.launch_respawn'] = respawn
 
 from mongla_vision.cameras.v4l2_mailbox import V4L2MailboxCamera
-from mongla_vision.cameras.camera import FrameMeta
 from mongla_vision.cameras.reopen import CameraWatch, ABSENT, GAVE_UP, REOPEN
 from mongla_vision.config import get_profile, CAMERA_PROFILES
 from mongla_vision.calibration import binding
