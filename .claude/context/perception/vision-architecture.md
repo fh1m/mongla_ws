@@ -88,6 +88,14 @@ src/mongla_vision/mongla_vision/
 Naming rule: every file is named after the thing inside it. No `base.py`,
 no `to_ros.py`, no `nodes/` or `viz/` subfolders.
 
+`ros_topic` camera input preserves a usable source capture stamp and the newest
+capture by that stamp. Missing, zero, future or at-least-two-second-old headers
+are refused before conversion; they never become fresh receipt-time frames.
+Duplicate and reordered captures cannot replace a newer waiting image. A bag's
+historical clock requires an explicit replay mapping; elapsed age alone cannot
+distinguish a replay from a delayed live frame. This is separate from
+`VideoFileCamera`, which deliberately timestamps replay handover.
+
 ## Topic contract
 
 ```
