@@ -182,7 +182,7 @@ def test_the_firmware_is_pinned_to_one_exact_commit():
              if l.strip() and not l.startswith('#')]
     assert len(lines) == 1, lines
     repo, rev = lines[0].split()
-    assert repo == 'https://github.com/RakibulIslam1/srot-control-board.git'
+    assert repo == 'https://github.com/Compasless/srot-control-board.git'
     assert re.fullmatch(r'[0-9a-f]{40}', rev), rev
 
 
@@ -193,7 +193,9 @@ def test_ci_builds_the_bench_from_the_pin_and_checks_what_it_fetched():
     assert '!= "$fw_rev"' in code, 'the fetched commit is not compared with the pin'
     assert 'export SROT_FW_DIR="$fw_dir" SROT_FIRMWARE="$fw_dir"' in code
     assert 'bash tools/bench/control_bench/build.sh' in code
+    verified = code.index('python3 tools/ci/apply_firmware_candidate.py')
     build = code.index('bash tools/bench/control_bench/build.sh')
+    assert verified < build, 'never compile an unverified firmware proposal'
     run = code.index('-m pytest')
     assert build < run, 'the bench is built after the tests that need it'
     assert 'tools/bench/control_bench' in code[run:].splitlines()[0]

@@ -4,7 +4,7 @@ from types import SimpleNamespace as NS
 from unittest.mock import patch
 import pytest
 from mongla_control.motion_vision import align_loop, ALIGNED, DRIFTED
-from mongla_control.motion_vision.control import _forward_range_hold, _clamp
+from mongla_control.motion_vision.control import _clamp
 class Clock:
     def __init__(self): self.t=100.0
     def now(self): return self.t

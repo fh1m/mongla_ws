@@ -14,7 +14,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from mongla_vision.anchor.pose import (TargetPose, patch_object_points,  # noqa: E402
+from euclidean_grid import patch_object_points  # noqa: E402
+from mongla_vision.anchor.pose import (TargetPose,  # noqa: E402
                                         solve_pnp)
 
 

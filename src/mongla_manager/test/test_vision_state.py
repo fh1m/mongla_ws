@@ -198,7 +198,8 @@ def _msg_stamped_wall(t_wall, dets=()):
         header=SimpleNamespace(
             stamp=SimpleNamespace(sec=sec,
                                   nanosec=int((t_wall - sec) * 1e9))),
-        detections=list(dets))
+        detections=list(dets), producer_id='timing-fixture', generation=1,
+        model_identity='gate', observed=True)
 
 
 def _bare_vstate(log=None):
@@ -234,25 +235,24 @@ def test_a_stamp_slightly_in_the_future_never_yields_a_negative_age():
     assert time.monotonic() - vs._latest_stamp >= 0.0
 
 
-def test_an_absurd_stamp_falls_back_to_arrival_and_says_so_ONCE():
+def test_an_absurd_stamp_is_refused_and_says_so_ONCE():
     """`use_sim_time`, an NTP step, or a publisher still stamping `now()` --
-    all produce a stamp we cannot interpret. Arrival time is then the honest
-    answer (the pre-fix behaviour) and it must be announced, not silently
-    substituted. Once: a per-message warning at 36 Hz is a DoS on the log."""
+    all produce a stamp we cannot interpret. It must never be promoted to a
+    fresh observation. Warn once: a per-frame warning would flood the log."""
     log = _CapturingLog()
     vs = _bare_vstate(log)
     for _ in range(5):
         vs._on_detections(_msg_stamped_wall(time.time() - 3600.0))
     assert len(log.warnings) == 1, log.warnings
-    assert (time.monotonic() - vs._latest_stamp) < 0.02, \
-        'fallback must use arrival time, not the absurd stamp'
+    assert vs._latest_stamp == 0.0 and vs._latest_array is None
+    assert vs._stream_rejected == 5
 
 
-def test_a_missing_stamp_falls_back_rather_than_raising():
+def test_a_missing_stamp_is_refused_rather_than_raising():
     """A publisher with no header at all must not take down the callback."""
     vs = _bare_vstate()
     vs._on_detections(SimpleNamespace(detections=[]))
-    assert (time.monotonic() - vs._latest_stamp) < 0.02
+    assert vs._latest_stamp == 0.0 and vs._latest_array is None
 
 
 def test_a_zero_stamp_is_treated_as_absent():
@@ -260,7 +260,7 @@ def test_a_zero_stamp_is_treated_as_absent():
     it must read as 'no stamp', not as 56 years of age."""
     vs = _bare_vstate()
     vs._on_detections(_msg_stamped_wall(0.0))
-    assert (time.monotonic() - vs._latest_stamp) < 0.02
+    assert vs._latest_stamp == 0.0 and vs._latest_array is None
 
 
 def test_stamps_stay_ordered_so_is_new_frame_still_works():
@@ -388,6 +388,7 @@ def test_the_COAST_gap_is_measured_from_capture_not_from_the_query():
 def _pose_msg(off_axis, yaw_spread=0.0, pitch_spread=0.0, ok=True, wall=None):
     return SimpleNamespace(
         header=_msg_stamped_wall(time.time() if wall is None else wall).header,
+        producer_id='timing-fixture', generation=1, model_identity='gate',
         ok=ok, reason='', off_axis_deg=off_axis, yaw_spread_deg=yaw_spread,
         pitch_spread_deg=pitch_spread, yaw_deg=off_axis, pitch_deg=0.0,
         roll_deg=0.0, range_m=1.5, reproj_px=1.0, ambiguity=0.2, n_points=80)
@@ -398,6 +399,7 @@ def test_square_within_uses_the_WORSE_flip_branch():
     fires on the lucky one, which is the exact failure the whole 6-DoF path
     exists to prevent: a 3 deg estimate with a 20 deg interval is not square."""
     vs = _bare_vstate()
+    vs._on_detections(_msg_stamped_wall(time.time() - 4.0))
     vs._on_target_pose(_pose_msg(off_axis=3.0, yaw_spread=20.0))
     assert vs.square_within(5.0) is False
     vs._on_target_pose(_pose_msg(off_axis=3.0, yaw_spread=1.0))
@@ -412,6 +414,7 @@ def test_NO_POSE_is_NOT_SQUARE():
 
 def test_a_REFUSED_pose_is_not_square_however_small_its_numbers():
     vs = _bare_vstate()
+    vs._on_detections(_msg_stamped_wall(time.time() - 4.0))
     vs._on_target_pose(_pose_msg(off_axis=0.0, ok=False))
     assert vs.square_within(45.0) is False
 
@@ -420,6 +423,7 @@ def test_a_STALE_pose_is_not_square():
     """The pose ages on the CAPTURE clock like everything else. A hull that has
     moved since the last pose is not known to be square any more."""
     vs = _bare_vstate()
+    vs._on_detections(_msg_stamped_wall(time.time() - 4.0))
     vs._on_target_pose(_pose_msg(off_axis=0.5, wall=time.time() - 3.0))
     assert vs.square_within(5.0, max_age_s=1.0) is False
     assert vs.square_within(5.0, max_age_s=0.0) is True, \

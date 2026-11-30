@@ -1,9 +1,12 @@
 """The autotune CLI: briefing without the token, the tune with it, Ctrl-C aborts."""
+import os
 import threading
 import time
 from unittest.mock import MagicMock
 
 import pytest
+
+os.environ.setdefault('MAVLINK20', '1')
 
 from mongla_control.fc import srot_protocol as sp
 from mongla_manager.srot_autotune import run

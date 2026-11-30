@@ -17,11 +17,14 @@ import pytest
 pytest.importorskip('mongla_interfaces')
 from mongla_interfaces.msg import TargetCorrespondences, TargetPose   # noqa: E402
 
+from mongla_vision.detection.stream import StreamGate                 # noqa: E402
 from mongla_manager.vision_state import VisionState                  # noqa: E402
 
 
 def _pose(label, off_axis=2.0, range_m=2.0):
-    m = TargetPose()
+    from rclpy.time import Time
+    m = TargetPose(producer_id='identity-fixture', generation=1, model_identity='gate')
+    m.header.stamp = Time(seconds=time.time()).to_msg()
     m.ok, m.target_label = True, label
     m.off_axis_deg, m.range_m = off_axis, range_m
     return m
@@ -59,8 +62,10 @@ def test_pnp_passes_the_label_through_on_success_and_refusal():
     from mongla_vision import pnp_node
     sent = []
     fake = SimpleNamespace(_pub=SimpleNamespace(publish=sent.append), _cam='forward',
-                           _K_full=None)
-    msg = TargetCorrespondences()
+                           _K_full=None, _stream=StreamGate())
+    from rclpy.time import Time
+    msg = TargetCorrespondences(producer_id='identity-fixture', generation=1, model_identity='gate')
+    msg.header.stamp = Time(seconds=time.time()).to_msg()
     msg.target_label, msg.camera = 'torpedo_board', 'forward'
     fake._refuse = lambda m, why: pnp_node.PnPNode._refuse(fake, m, why)
     pnp_node.PnPNode._on_corr(fake, msg)          # no camera_info: a refusal
@@ -74,7 +79,7 @@ def test_the_fuse_node_never_votes_across_targets():
     fake = SimpleNamespace(
         _pub=SimpleNamespace(publish=sent.append),
         _cluster=PoseCluster(min_poses=2, window_s=10.0, tol_deg=5.0),
-        yaw_at=lambda t: 0.0)
+        yaw_at=lambda t: 0.0, _stream=StreamGate())
 
     def feed(label, yaw):
         m = _pose(label)
@@ -108,7 +113,16 @@ def _wait_for(msg, target_class):
     m = MonglaMission.__new__(MonglaMission)
     m._fused_subs = {'forward': object()}
     m._fused_pose = {'forward': (msg, time.monotonic())}
-    m.client = SimpleNamespace(node=None)
+    from rclpy.time import Time
+    m._subscribe_detections = lambda camera: None
+    gate = StreamGate()
+    gate.check(msg)
+    m._det_streams = {'forward': gate}
+    m._det_models = {'forward': (('gate',), 1)}
+    t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+    m._yaw_hist = [(t - 0.01, 0.0), (t + 0.01, 0.0)]
+    m.client = SimpleNamespace(node=SimpleNamespace(
+        get_clock=lambda: SimpleNamespace(now=lambda: Time(seconds=time.time()))))
     real = D.rclpy.spin_once
     D.rclpy.spin_once = lambda *a, **k: None
     try:

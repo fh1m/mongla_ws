@@ -1,7 +1,6 @@
-# The firmware commit the control bench is built from and judged against in
-# CI (tools/ci/ci_ros.sh). A local build uses the checkout beside the
-# workspace, and build.sh says so when that checkout is another commit.
-# One line: the repository, then the full commit. Moving it is a deliberate
-# pull request, which re-runs the bench and the wire drift guard against the
-# new firmware. We only ever read that repository.
-https://github.com/RakibulIslam1/srot-control-board.git f1d3ba92667b7fd25010bcbab155de4184b9f9ea
+# Exact upstream base of the paired firmware PROPOSAL tested by this host.
+# FIRMWARE_CANDIDATE.json pins the immutable patch and resulting tree.
+# CI verifies all three before building. Upstream main is still behaviour14;
+# it does not satisfy this host's required behaviour15 and must not be armed.
+# Nothing here writes the upstream repository or flashes a board.
+https://github.com/Compasless/srot-control-board.git db3004740a2a509f9cf39f7a74219f4a6fff8eae

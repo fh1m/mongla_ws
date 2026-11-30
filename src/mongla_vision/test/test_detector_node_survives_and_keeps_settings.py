@@ -16,6 +16,11 @@ class _Log:
 
 def _node():
     n = object.__new__(DetectorNode)
+    import threading
+    n._swap_lock = threading.Lock()
+    n._model_epoch = 1
+    n._producer_id = 'worker-fixture'
+    n._active_name, n._single_model_name = 'fixture', None
     n.get_logger = lambda: _Log()
     return n
 

@@ -609,7 +609,7 @@ def test_downward_fwd_is_the_surge_axis_and_there_is_no_descent():
     assert set(kw['axes'].split(',')) == {'lat', 'depth'}  # surge rides 'depth'
     assert kw['offset_lat'] == pytest.approx(0.0)
     assert kw['offset_depth'] == pytest.approx(5.0)        # user fwd -> surge offset
-    assert kw['fwd_fill'] == pytest.approx(0.0)            # never a fill descent
+    assert 'fwd_fill' not in kw                         # no fill/descent demand
 
 
 def test_downward_fwd_zero_is_active_surge_centre():
@@ -621,7 +621,7 @@ def test_downward_fwd_zero_is_active_surge_centre():
     _, kw = send.call_args
     assert set(kw['axes'].split(',')) == {'lat', 'depth'}
     assert kw['offset_depth'] == pytest.approx(0.0)
-    assert kw['fwd_fill'] == pytest.approx(0.0)
+    assert 'fwd_fill' not in kw
 
 
 def test_an_align_with_no_centring_axis_raises():

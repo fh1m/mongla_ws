@@ -114,7 +114,8 @@ def _node(first: _Source, build):
     log = _Log()
     node = types.SimpleNamespace(_cam=first, _cam_name='downward',
                                  _build_camera=build, get_logger=lambda: log,
-                                 _cam_lock=threading.Lock())
+                                 _cam_lock=threading.Lock(),
+                                 _load_calibration=lambda: None)
     node._reopen = lambda kind: camera_node.CameraNode._reopen(node, kind)
     return node, log
 

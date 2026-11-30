@@ -34,9 +34,10 @@ def _stub(active='gate_sharks'):
     from mongla_vision.detector_node import DetectorNode
     sent = []
     obj = types.SimpleNamespace(
-        _active_name=active, _single_model_name=None, _model_epoch=0,
+        _active_name=active, _single_model_name=None, _model_epoch=1,
         _pub_vinfo=types.SimpleNamespace(publish=sent.append),
         get_clock=lambda: types.SimpleNamespace(now=Time))
+    obj._model_identity = types.MethodType(DetectorNode._model_identity, obj)
     obj.publish = types.MethodType(DetectorNode._publish_vision_info, obj)
     return obj, sent
 
@@ -51,16 +52,17 @@ def test_the_model_name_is_published_and_is_the_STEM():
         'else -- set_model, ClassRef and the .yaml sidecar all key on it')
 
 
-def test_every_switch_bumps_the_version():
-    """A consumer compares two reads. Equal versions must mean no switch."""
+def test_diagnostic_republication_does_not_advance_the_runtime_generation():
+    """Diagnostic publication cannot retire otherwise-valid frame evidence."""
     pytest.importorskip('rclpy')
     obj, sent = _stub()
     for _ in range(3):
         obj.publish()
-    versions = [m.database_version for m in sent]
-    assert versions == sorted(set(versions)) and len(set(versions)) == 3, (
-        f'versions {versions} -- a repeated or unordered version makes a '
-        f'switch invisible to the comparison this field exists for')
+    assert [m.database_version for m in sent] == [1, 1, 1]
+    obj._model_epoch = 2       # the model-switch path owns the generation
+    obj.publish()
+    assert sent[-1].database_version == 2
+
 
 
 def test_it_is_latched_and_published_at_startup_and_on_every_switch():

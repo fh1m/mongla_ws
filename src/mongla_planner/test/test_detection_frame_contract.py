@@ -20,6 +20,7 @@ def frame(t, *, generation=1,producer='one',model='gate',observed=True):
 @pytest.fixture
 def rig(monkeypatch):
     now=[1000.0]; monkeypatch.setattr('time.time',lambda:now[0]);monkeypatch.setattr('time.monotonic',lambda:now[0]-900)
+    monkeypatch.setattr('mongla_planner.dsl_detector.rclpy.spin_once', lambda *a, **k: None)
     m=Mission();m.log=MagicMock();m.client=N(node=object())
     m._det_cache={};m._det_seen={};m._det_warm=set();m._yaw_hist=deque()
     return m,now

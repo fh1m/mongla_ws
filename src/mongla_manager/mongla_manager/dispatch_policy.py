@@ -116,11 +116,6 @@ class _CommandGate:
             self._confirmed = True
             return self._token
 
-    def owns(self, token) -> bool:
-        """Whether an execution still holds the active gate claim."""
-        with self._lock:
-            return token is not None and token is self._token
-
     def revoked(self, token) -> bool:
         """Sticky cancellation, distinct from normal completion of the verb.
 
