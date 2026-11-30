@@ -91,6 +91,31 @@ record would be a confident demand the thrusters never saw. The echo needs firmw
 [srot-control-board#33](https://github.com/RakibulIslam1/srot-control-board/pull/33); without
 it, behaviour is exactly as before.
 
+## Recorder shutdown ownership
+
+The raw MAVLink recorder keeps its bounded queue and drops/counts a new record
+when that queue is full. File writes, final flushing and closing belong to the
+writer thread. `stop()` atomically ends admission and waits up to the existing
+three-second grace for that owner. It never flushes or closes from the caller.
+If I/O remains blocked, `stop()` returns `False` and reports incomplete shutdown;
+the manager reports that step as incomplete and continues closing its other
+observers. The writer retains its handle and bounded pending data until I/O
+returns or the process exits. A timeout does not confirm those records persisted.
+
+`True` means the writer finished its final I/O attempts; queue drops and recorded
+I/O errors still apply, and the recorder does not promise `fsync` durability.
+Messages after the stop boundary are outside that recording and are ignored.
+Instances are single-use: manager bring-up already constructs a new instance,
+and a second `start()` is rejected before opening/truncating a file. The previous
+implementation never cleared its stop event, so restarting an instance was not a
+supported fresh session.
+
+`test_recorder_shutdown_ownership.py` holds a real buffered writer at controlled
+I/O boundaries and expires only the wait budget. It checks bounded return,
+exclusive finalization, unchanged overflow counting, restart refusal and honest
+emergency cleanup reporting. These are native software tests, not disk or vehicle
+timing measurements.
+
 ## Entry points
 
 | Command | What it does |
