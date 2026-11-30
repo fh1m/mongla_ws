@@ -73,7 +73,9 @@ def _plain(title: str) -> str:
 
 def render(entries: list[Entry]) -> str:
     e = html.escape
-    tallest = max(x.rows for x in entries)
+    # A ledger whose entries carry no tables has nothing to scale against; draw
+    # every core at the floor height rather than divide by zero (issue #375).
+    tallest = max((x.rows for x in entries), default=0) or 1
     back = [x for x in entries if x.kind == 'back']
     said_no = [x for x in entries if x.kind == 'no']
     rows = sum(x.rows for x in entries)

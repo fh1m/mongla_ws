@@ -151,3 +151,16 @@ def test_two_props_placed_in_one_pass_have_a_better_SPACING_than_position():
         pos_err.append(np.linalg.norm(placed[0] - TRUTH))
         gap_err.append(abs(np.linalg.norm(placed[1] - placed[0]) - 1.0))
     assert np.median(gap_err) < 0.33 * np.median(pos_err)
+
+
+def test_a_degenerate_covariance_with_a_prior_is_judged_not_raised():
+    """Issue #340: identical sightings, zero hull and yaw uncertainty, and a
+    prior raised LinAlgError in the solve."""
+    from mongla_localization.prop_placement import Sighting, place
+    s = [Sighting((0.0, 0.0), 5.0, 0.0, 0.0)] * 3
+    p = place(s, hull_cov_xy=[[0.0, 0.0], [0.0, 0.0]], yaw_sigma_deg=0.0,
+              prior_xy=(5.5, 0.0))
+    assert p.ok and p.prior_disagrees
+    same = place(s, hull_cov_xy=[[0.0, 0.0], [0.0, 0.0]], yaw_sigma_deg=0.0,
+                 prior_xy=(p.x_m, p.y_m))
+    assert not same.prior_disagrees

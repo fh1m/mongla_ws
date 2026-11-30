@@ -170,3 +170,28 @@ def test_a_clean_log_is_not_accused_of_gaps(tmp_path, capsys):
     analyse(_write_log(tmp_path))
 
     assert 'no gaps' in capsys.readouterr().out
+
+
+def test_a_recording_shorter_than_every_window_says_so():
+    """Issue #352: empty arrays reached characterise and raised IndexError."""
+    tau, sigma = overlapping_allan(np.zeros(32), 100.0, taus=np.array([5.0, 10.0]))
+    assert len(tau) == 0
+    with pytest.raises(SystemExit, match='no averaging window'):
+        characterise(tau, sigma, 'gyro')
+
+
+@pytest.mark.parametrize('msg_type', ['RAW_IMU', 'HIGHRES_IMU', None])
+def test_a_record_of_unknown_units_is_refused(tmp_path, msg_type):
+    """Issue #353: the metadata existed, so any msg_type was scaled as SCALED_IMU."""
+    import json
+    import allan_variance as av
+    rec = np.zeros(4, dtype=av.RECORD)
+    rec['bms'] = [0, 10, 20, 30]
+    rec['t'] = [0.0, 0.01, 0.02, 0.03]
+    path = tmp_path / 'imu.bin'
+    rec.tofile(path)
+    path.with_suffix('.meta.json').write_text(json.dumps({'msg_type': msg_type}))
+    with pytest.raises(SystemExit, match='msg_type'):
+        av.load_record(path)
+    path.with_suffix('.meta.json').write_text(json.dumps({'msg_type': 'SCALED_IMU2'}))
+    assert av.load_record(path)['msg_type'] == 'SCALED_IMU2'

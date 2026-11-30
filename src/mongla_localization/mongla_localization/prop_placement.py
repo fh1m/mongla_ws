@@ -118,7 +118,12 @@ def place(sightings: Sequence[Sighting], *, hull_cov_xy, yaw_sigma_deg: float,
     if prior_xy is not None:
         d = np.subtract(est, np.asarray(prior_xy, dtype=float))
         offset = float(np.hypot(*d))
-        disagrees = float(d @ np.linalg.solve(cov, d)) > CHI2_2DOF_99
+        try:
+            disagrees = float(d @ np.linalg.solve(cov, d)) > CHI2_2DOF_99
+        except np.linalg.LinAlgError:
+            # A singular covariance claims no spread on some axis, so any
+            # offset at all lies outside its ellipse (issue #340).
+            disagrees = offset > 0.0
     return Placement(True, x_m=float(est[0]), y_m=float(est[1]),
                      cov=tuple(map(tuple, cov)), cov_noise=tuple(map(tuple, noise)),
                      n=n, prior_offset_m=offset, prior_disagrees=disagrees)

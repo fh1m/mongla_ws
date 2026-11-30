@@ -29,12 +29,20 @@ def reach_m(sigma_m: float, tolerance_m: float, scale_sigma: float) -> float:
     stops LOST when that passes the tolerance. This is the scale term alone,
     so it is the most the hull gets: per-frame noise only shortens it. From a
     0.15 m fix at the 0.5 m default, 13.2 m.
+
+    Invalid input is NaN, never a number (issue #311): every argument must be
+    finite, `sigma_m` and `scale_sigma` non-negative, `tolerance_m` positive.
+    A zero scale error never grows the sigma, so the reach is infinite.
     """
     import math
-    if not (math.isfinite(sigma_m) and scale_sigma > 0.0):
+    vals = (sigma_m, tolerance_m, scale_sigma)
+    if not (all(math.isfinite(float(v)) for v in vals)
+            and sigma_m >= 0.0 and tolerance_m > 0.0 and scale_sigma >= 0.0):
         return float('nan')
     if sigma_m >= tolerance_m:
         return 0.0
+    if scale_sigma == 0.0:
+        return float('inf')
     return math.sqrt(tolerance_m ** 2 - sigma_m ** 2) / scale_sigma
 
 
