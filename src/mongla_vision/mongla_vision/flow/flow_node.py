@@ -368,7 +368,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         if getattr(self, '_floor_pts', None):
             odom = getattr(self, '_odom_xy', None)
             from mongla_localization.localization_publish import ODOM_MAX_AGE_S
-            fresh = odom is not None and time.monotonic() - odom[3] <= ODOM_MAX_AGE_S
+            fresh = (odom is not None
+                     and 0.0 <= time.monotonic() - odom[3] <= ODOM_MAX_AGE_S)
             return 'survey' if fresh else 'survey, no position'
         if math.isfinite(self._pool_depth) and self._pool_depth > 0.0:
             return 'pool_depth'

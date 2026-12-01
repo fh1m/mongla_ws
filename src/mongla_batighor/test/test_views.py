@@ -30,9 +30,24 @@ def test_a_split_is_weighted_as_written():
 
 def test_a_new_camera_reaches_every_per_camera_view(monkeypatch):
     monkeypatch.setattr(views, 'CAMERAS', (*CAMERAS, 'aft'))
-    for name in ('cockpit', 'vision', 'weak_link'):
+    for name in ('cockpit', 'vision', 'weak_link', 'inspect'):
         text = json.dumps(views.build(name))
         assert '/mongla/vision/aft/' in text, name
+
+
+def test_inspect_exposes_each_cameras_capture_provenance():
+    """Capture clocks and per-open sequence identity need an actual operator reader."""
+    built = views.build('inspect')
+    placed = json.dumps(built['layout'])
+    raw = {cfg.get('topicPath'): pid for pid, cfg in built['configById'].items()
+           if pid.startswith('RawMessages!')}
+    for camera in (*CAMERAS, 'forward_right'):
+        topic = f'/mongla/vision/{camera}/capture_metadata'
+        assert topic in raw, topic
+        assert placed.count(f'"{raw[topic]}"') == 1, topic
+    assert '/mongla/state' in raw
+    for view in ('cockpit', 'vision', 'forward', 'downward', 'weak_link'):
+        assert '/forward_right/' not in views.render(view), view
 
 
 def test_every_panel_in_a_view_is_placed_once():

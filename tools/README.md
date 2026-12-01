@@ -98,6 +98,7 @@ For an engineer at the bench, with the board or the Pi: hardware probes, latency
 | `srot_vision_bench.py` | Live bench: camera -> Hailo -> control law -> srot board -> thrusters. |
 | `td_measure.py` | Measure the camera <-> gyro time offset `td` on the bench. |
 | `v4l2_latency.py` | Measure camera latency against the KERNEL's own capture timestamp. |
+| `vehicle_identity.py` | Collect passive local identity evidence on Kutum without opening serial ports. |
 | `vision_latency_bench.py` | Measure image-header event age at image/detection receipt, with raw evidence. |
 | `vision_stage_profile.py` | Where the milliseconds go, stage by stage, on ONE clock. |
 | `wake_latency.py` | How late a periodic Python loop wakes on this kernel, idle and loaded. |

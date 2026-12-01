@@ -67,6 +67,15 @@ class FrameMeta:
     # mailbox; empty elsewhere). The operator's video is these bytes, so a
     # browser decodes what the sensor sent and Kutum never encodes a frame.
     jpeg:            bytes = b''
+    # Driver evidence, not a stereo-pair or trigger identity. The driver's
+    # sequence may skip between reads and resets when a stream is reopened;
+    # frame_index above is only this consumer's counter. Unknown sources
+    # leave these unset rather than turning receipt time into exposure time.
+    driver_sequence: Optional[int] = None
+    source_epoch:    str = ''
+    driver_flags:    Optional[int] = None
+    timestamp_clock: str = 'unknown'
+    timestamp_event: str = 'unknown'  # driver-reported SOE / EOF, not scope-verified
 
 
 class Camera:
