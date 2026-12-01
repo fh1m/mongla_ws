@@ -69,6 +69,10 @@ def intersect(u: float, v: float, *, fx: float, fy: float, cx: float, cy: float,
     surface-hung gate bar). None when the ray never reaches it -- pointing away
     from it, or within MIN_GRAZING_DEG of parallel.
     """
+    vals = (u, v, fx, fy, cx, cy, plane_below_m, pitch_deg, pixel_sigma,
+            pitch_sigma_deg, plane_sigma_m)
+    if not all(math.isfinite(float(x)) for x in vals):
+        return None
     if fx <= 0.0 or fy <= 0.0 or plane_below_m == 0.0:
         return None
     xc = (float(u) - cx) / fx
