@@ -11,6 +11,7 @@ from sensor_msgs.msg import Image
 from std_msgs.msg import String
 from geometry_msgs.msg import Vector3Stamped
 from mongla_interfaces.msg import MonglaState
+from mongla_localization.localization_publish import ODOM_MAX_AGE_S
 from mongla_vision.flow.flow_math import Intrinsics
 from mongla_vision.optics import RefractiveRectifier
 from mongla_vision.stamps import capture_monotonic
@@ -399,7 +400,7 @@ class FlowSetupMixin:
         `_floor_depth_now` scales on the middle of the surveyed depths with
         their spread.
         """
-        if not (msg.frame == 'pool' and msg.anchored and msg.fixes > 0
+        if not (msg.usable and msg.frame == 'pool' and msg.anchored and msg.fixes > 0
                 and math.isfinite(msg.x_m) and math.isfinite(msg.y_m)):
             self._odom_xy = None
             return
@@ -408,8 +409,22 @@ class FlowSetupMixin:
         if not (math.isfinite(msg.sigma_xy_m) and msg.sigma_xy_m >= 0.0):
             self._odom_xy = None
             return
+        wall_now = time.time()
+        captured, why = capture_monotonic(
+            getattr(msg, 'header', None), max_age_s=ODOM_MAX_AGE_S)
+        if why:
+            self._odom_xy = None
+            return
+        stamp = msg.header.stamp
+        source_wall = float(stamp.sec) + float(stamp.nanosec) * 1e-9
+        # Match the manager's localization admission: a bounded source-clock
+        # lead consumes freshness budget; it cannot mint a fresh pose at receipt.
+        captured -= max(0.0, source_wall - wall_now)
+        if source_wall <= getattr(self, '_odom_wall', -math.inf):
+            return
+        self._odom_wall = source_wall
         self._odom_xy = (float(msg.x_m), float(msg.y_m), float(msg.sigma_xy_m),
-                         time.monotonic())
+                         captured)
 
     def _on_state(self, msg: MonglaState) -> None:
         """Depth, stamped when it was MEASURED rather than when it arrived.

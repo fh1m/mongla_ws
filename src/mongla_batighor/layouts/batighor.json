@@ -950,6 +950,24 @@
       "lichtblickPanelTitle": "undistorted, once a fit exists"
     },
     "mongla.batighor.Calibrate!calibrate.calibrate": {},
+    "RawMessages!inspect.forward_capture": {
+      "topicPath": "/mongla/vision/forward/capture_metadata",
+      "diffEnabled": false,
+      "expansion": "all",
+      "lichtblickPanelTitle": "forward capture"
+    },
+    "RawMessages!inspect.forward_right_capture": {
+      "topicPath": "/mongla/vision/forward_right/capture_metadata",
+      "diffEnabled": false,
+      "expansion": "all",
+      "lichtblickPanelTitle": "forward right capture"
+    },
+    "RawMessages!inspect.downward_capture": {
+      "topicPath": "/mongla/vision/downward/capture_metadata",
+      "diffEnabled": false,
+      "expansion": "all",
+      "lichtblickPanelTitle": "downward capture"
+    },
     "mongla.batighor.Chain!inspect.chain": {},
     "SourceInfo!inspect.topics": {
       "lichtblickPanelTitle": "every topic, its type and rate"
@@ -1298,8 +1316,23 @@
             "second": {
               "direction": "row",
               "first": "SourceInfo!inspect.topics",
-              "second": "RawMessages!inspect.raw",
-              "splitPercentage": 50.0
+              "second": {
+                "direction": "row",
+                "first": "RawMessages!inspect.raw",
+                "second": {
+                  "direction": "column",
+                  "first": "RawMessages!inspect.forward_capture",
+                  "second": {
+                    "direction": "column",
+                    "first": "RawMessages!inspect.forward_right_capture",
+                    "second": "RawMessages!inspect.downward_capture",
+                    "splitPercentage": 50.0
+                  },
+                  "splitPercentage": 33.3
+                },
+                "splitPercentage": 50.0
+              },
+              "splitPercentage": 34.0
             },
             "splitPercentage": 58.0
           }
@@ -1310,7 +1343,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "0b76d3690fcc"
+    "layoutRev": "2eb0d0c70dc0"
   },
   "userNodes": {
     "mongla-detections-per-frame": {

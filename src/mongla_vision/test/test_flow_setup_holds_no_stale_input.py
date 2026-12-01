@@ -24,7 +24,7 @@ def test_a_nan_heading_clears_the_held_one(monkeypatch):
 
 def test_a_position_with_no_spread_is_not_given_one():
     me = SimpleNamespace(_odom_xy=(0, 0, 0, 0))
-    msg = SimpleNamespace(frame='pool', anchored=True, fixes=1, x_m=1.0, y_m=2.0,
+    msg = SimpleNamespace(frame='pool', anchored=True, fixes=1, usable=True, x_m=1.0, y_m=2.0,
                           sigma_xy_m=math.nan)
     cls = [v for v in vars(flow_setup).values()
            if isinstance(v, type) and hasattr(v, '_on_loc_state')][0]
