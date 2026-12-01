@@ -34,6 +34,11 @@ _TOOL = _ROOT / 'tools' / 'ci' / 'topic_wiring_sweep.py'
 
 # Published with no in-graph subscriber -> the consumer that DOES read it.
 PUBLISHED_UNREAD = {
+    '/capture_metadata':
+        'capture provenance for a human: Batighor Inspect places a RawMessages '
+        'panel for each configured camera (views.py, inspect). The browser '
+        'subscribes while that view is open; the camera publishes only when '
+        'watched. test_views.py verifies each camera has a placed consumer.',
     '/anchor_decomposition':
         'a DIAGNOSTIC. The anchor\'s rotation and scale, published beside the '
         'lock so a consumer can fuse them; nothing is forced to. Read on a '

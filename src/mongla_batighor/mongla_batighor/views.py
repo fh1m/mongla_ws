@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from mongla_batighor.seat import CAMERAS
+from mongla_vision.capture_roles import ROLES as CAPTURE_ROLES
 
 V = '/mongla/vision'
 RUNG = '.detections[0].results[0].hypothesis'
@@ -730,17 +731,26 @@ def weak_link(v: View):
 def inspect(v: View):
     """Everything on the wire, for when a number looks wrong: the chain from
     photons to thrust drawn stage by stage, every topic with its type and
-    rate, and the vehicle's state message whole, field by field. Parameters
+    rate, the vehicle state and each camera's capture provenance. Parameters
     stay closed to a browser (batighor.launch.py, BRIDGE_LIMITS)."""
     # The chain drawn, where Lichtblick's topic graph was: that put ~90 nodes
     # and topics in one band, unreadable even across a 3824 px screen
     # (2026-11-24, bead 318.2). Grouped by stage, each box says its rate and
     # age, and what the board does not send is drawn as the gap it is.
+    # The watched-only capture record exposes the source-open epoch, driver
+    # sequence and timestamp clock/event without claiming measured exposure
+    # timing. RawMessages subscribes only while this view is open.
+    # Capture-only roles are visible here without entering the mission roster.
+    capture_cameras = dict.fromkeys((*CAPTURE_ROLES, *CAMERAS))
+    captures = col(*(v(f'{c}_capture', ('RawMessages', {
+        'topicPath': f'{V}/{c}/capture_metadata',
+        'diffEnabled': False, 'expansion': 'all'})) for c in capture_cameras))
     return col((58, v('chain', instrument('Chain'))),
-               (42, row((50, v('topics', ('SourceInfo', {}))),
-                        (50, v('raw', ('RawMessages', {'topicPath': '/mongla/state',
+               (42, row((34, v('topics', ('SourceInfo', {}))),
+                        (33, v('raw', ('RawMessages', {'topicPath': '/mongla/state',
                                                        'diffEnabled': False,
-                                                       'expansion': 'all'}))))))
+                                                       'expansion': 'all'}))),
+                        (33, captures))))
 
 
 def files(v: View):

@@ -72,6 +72,7 @@ import os
 import select
 import threading
 import time
+import uuid
 from typing import Optional, Tuple
 
 import cv2
@@ -113,6 +114,7 @@ CONTROLS = {
 V4L2_BUF_TYPE_VIDEO_CAPTURE = 1
 V4L2_MEMORY_MMAP = 1
 V4L2_FIELD_NONE = 1
+V4L2_BUF_FLAG_ERROR = 0x00000040
 V4L2_BUF_FLAG_TIMESTAMP_MASK = 0x0000E000
 V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC = 0x00002000
 # WHICH INSTANT the stamp marks -- a separate field from which CLOCK it is on,
@@ -303,6 +305,8 @@ class V4L2MailboxCamera(Camera):
         self._frame_id = str(frame_id)
         self._log = logger
         self._device = device
+        # A sequence number identifies a frame only within one stream open.
+        self._source_epoch = uuid.uuid4().hex
         unknown = sorted(set(controls or {}) - set(CONTROLS))
         if unknown:
             raise ValueError(f'v4l2: unknown control(s) {unknown}; known: {sorted(CONTROLS)}')
@@ -427,6 +431,13 @@ class V4L2MailboxCamera(Camera):
         self._w, self._h = int(g.fmt.pix.width), int(g.fmt.pix.height)
         got = int(g.fmt.pix.pixelformat)
         self._fourcc = ''.join(chr((got >> (8 * i)) & 0xFF) for i in range(4))
+        # Raw rows may include driver padding. Treating it as image data
+        # shifts every later row, corrupting both geometry and colour.
+        self._bytesperline = int(g.fmt.pix.bytesperline)
+        if self._fourcc == 'YUYV':
+            self._bytesperline = self._bytesperline or self._w * 2
+            if self._bytesperline < self._w * 2:
+                raise ValueError('v4l2: YUYV row stride is smaller than its pixels')
 
         p = _Streamparm()
         p.type = V4L2_BUF_TYPE_VIDEO_CAPTURE
@@ -631,6 +642,7 @@ class V4L2MailboxCamera(Camera):
 
             cap_t = b.timestamp.tv_sec + b.timestamp.tv_usec / 1e6
             seq = int(b.sequence)
+            flags = int(b.flags)  # DQBUF evidence; QBUF may change the struct
             payload = bytes(self._maps[b.index][:b.bytesused])
             # B23 (SECOND site, found by the test written for the first). This
             # one is on the MAIN path -- it runs for every frame, not only when
@@ -677,7 +689,7 @@ class V4L2MailboxCamera(Camera):
 
             # One atomic store. The tuple is built first and published last,
             # so a reader never observes a partially-assembled frame.
-            self._slot = (payload, cap_t, seq, time.monotonic())
+            self._slot = (payload, cap_t, seq, time.monotonic(), flags)
             self._new.set()
 
     # ------------------------------------------------------------------ #
@@ -698,12 +710,19 @@ class V4L2MailboxCamera(Camera):
 
     def read(self) -> Tuple[Optional[np.ndarray], FrameMeta]:
         slot = self._slot          # one atomic load; see __init__
-        meta = FrameMeta(frame_index=self._idx, width=self._w, height=self._h)
+        meta = FrameMeta(frame_index=self._idx, width=self._w, height=self._h,
+                         source_epoch=self._source_epoch)
         if slot is None or self._stop.is_set():   # a closed source serves nothing
             meta.fresh = False
             return None, meta
 
-        payload, cap_t, seq, store_t = slot
+        payload, cap_t, seq, store_t, flags = slot
+        meta.driver_sequence = seq
+        meta.driver_flags = flags
+        meta.timestamp_clock = (
+            'monotonic' if (flags & V4L2_BUF_FLAG_TIMESTAMP_MASK)
+            == V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC else 'unknown')
+        meta.timestamp_event = stamp_source(flags)
         if seq == self._served:
             # Asked faster than the camera produces. Returning the same frame
             # again would make it look like a new observation to every
@@ -712,6 +731,15 @@ class V4L2MailboxCamera(Camera):
             meta.fresh = False
             meta.stamp_monotonic = cap_t
             meta.stamp_store = store_t
+            return None, meta
+
+        if flags & V4L2_BUF_FLAG_ERROR:
+            # DQBUF may succeed while the driver marks the data damaged.
+            # A decoder succeeding does not make those pixels an observation.
+            # Consume it once; the next valid frame resumes the same stream.
+            self._served = seq
+            self._decode_fail += 1
+            meta.fresh = False
             return None, meta
 
         frame = self._decoder(payload)
@@ -743,12 +771,15 @@ class V4L2MailboxCamera(Camera):
         return cv2.imdecode(np.frombuffer(payload, np.uint8), cv2.IMREAD_COLOR)
 
     def _decode_yuyv(self, payload: bytes):
-        arr = np.frombuffer(payload, np.uint8)
-        want = self._w * self._h * 2
-        if arr.size < want:
+        row = self._w * 2
+        stride = self._bytesperline
+        # No need to read padding after the final row, but every pixel in
+        # that row must exist. A truncated payload is not a smaller image.
+        if len(payload) < (self._h - 1) * stride + row:
             return None
-        return cv2.cvtColor(arr[:want].reshape(self._h, self._w, 2),
-                            cv2.COLOR_YUV2BGR_YUYV)
+        pixels = np.ndarray((self._h, self._w, 2), dtype=np.uint8,
+                            buffer=payload, strides=(stride, 2, 1))
+        return cv2.cvtColor(pixels, cv2.COLOR_YUV2BGR_YUYV)
 
     def is_healthy(self) -> bool:
         # A non-monotonic clock is a fault, not a warning (issue #34). Every
@@ -776,6 +807,7 @@ class V4L2MailboxCamera(Camera):
             'fps': self._fps,
             'frame_id': self._frame_id,
             'device': self._device,
+            'source_epoch': self._source_epoch,
             'fourcc': self._fourcc,
             'buffers': self._nbuf,
             'captured': self._captured,

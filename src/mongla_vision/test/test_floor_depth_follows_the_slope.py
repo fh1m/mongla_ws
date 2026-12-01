@@ -87,9 +87,14 @@ def _node_stub():
 
 
 def _state(frame, anchored, fixes, x=17.5, y=0.0):
+    import time
     from types import SimpleNamespace
+    captured = time.time()
+    sec = int(captured)
     return SimpleNamespace(frame=frame, anchored=anchored, fixes=fixes,
-                           x_m=x, y_m=y, sigma_xy_m=0.5)
+                           x_m=x, y_m=y, sigma_xy_m=0.5, usable=True,
+                           header=SimpleNamespace(stamp=SimpleNamespace(
+                               sec=sec, nanosec=int((captured - sec) * 1e9))))
 
 
 def test_the_survey_waits_for_a_real_pool_position():
