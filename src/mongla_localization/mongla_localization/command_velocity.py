@@ -72,6 +72,10 @@ class _Axis:
 
     def __init__(self, lam: float):
         self.lam = float(lam)
+        # The update divides by lam: 0 makes the covariance infinite on the first
+        # sample, and above 1 it grows without bound. Forgetting is (0, 1].
+        if not (math.isfinite(self.lam) and 0.0 < self.lam <= 1.0):
+            raise ValueError(f'forgetting factor lam={lam!r} must be in (0, 1]')
         self.theta = np.zeros(2)
         self.P = np.eye(2) * 100.0
         self.n = 0

@@ -78,14 +78,14 @@ class AlphaBeta:
             self.reset()
             return None
         if self.x is None or self._t is None or (now - self._t) > self.max_gap_s:
-            self.x, self.v, self._t = float(z), 0.0, now
+            self.x, self.v, self._t = self._wrap(float(z)), 0.0, now
             return self.x
         dt = max(1e-3, now - self._t)
         self._t = now
         pred = self._wrap(self.x + self.v * dt)
         resid = self._diff(z, pred)
         if abs(resid) > self.gate:
-            self.x, self.v = float(z), 0.0
+            self.x, self.v = self._wrap(float(z)), 0.0
             self.resets += 1
         else:
             self.x = self._wrap(pred + self.alpha * resid)
