@@ -273,6 +273,15 @@
 #     width: 1280
 #     height: 720
 #     batighor: true
+#   capture_three:
+#     left_device: ''
+#     right_device: ''
+#     down_device: ''
+#     front_mode: ''
+#     down_mode: ''
+#     left_calibration: ''
+#     right_calibration: ''
+#     down_calibration: ''
 #   video:
 #     fwd_video: ''
 #     dwn_video: ''

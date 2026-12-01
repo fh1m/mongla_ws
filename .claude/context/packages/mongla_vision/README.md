@@ -26,6 +26,79 @@ A camera driver's queue hands you the *oldest* frame it is holding. Underwater t
 from a vehicle that has since moved. The camera path keeps a mailbox instead — one slot,
 newest wins — measured at **16.9 ms** stale against **396 ms** for a plain queue.
 
+Raw YUYV capture follows the driver's granted row stride, including padding.
+Padding is excluded from decoded pixels; a payload missing the final pixel row
+is refused. `test_yuyv_row_stride.py` exercises the real negotiation and decoder
+with padded and unpadded inputs; this is a software check, not a new camera-rate
+measurement.
+
+Driver buffers carrying `V4L2_BUF_FLAG_ERROR` are discarded before decoding,
+even if their bytes could be decoded. Repeated reads do not recount the same
+bad buffer; consecutive damaged frames use the existing unusable-frame health
+gate, and the next valid frame recovers normally. This follows the kernel's
+[buffer corruption flag](https://www.kernel.org/doc/html/latest/userspace-api/media/v4l/buffer.html).
+
+Each decoded V4L2 frame now retains the driver's sequence, buffer flags,
+timestamp clock/event, and a fresh epoch identifier for each source open in
+`FrameMeta`. A camera's driver sequence is local to that stream; it is not a
+shared SROT trigger number. The driver-reported SOE/EOF flag is not physical
+exposure verification.
+
+`/mongla/vision/<role>/capture_metadata` exposes this evidence as
+`std_msgs/String` JSON (`mongla.capture.v1`) only while a reader subscribes.
+Its `stamp_ros_ns` and `frame_id` match the image header, including frames
+sent directly to a composed sink between topic publish slots. The payload
+includes the opened path and driver-reported mode, not a verified installed
+camera serial or an achieved frame rate. Receipt-only sources report unknown
+driver clock/event/sequence. `trigger_sequence` remains null and
+`physical_exposure_verified` false. Record it with the image and calibration:
+
+```bash
+ros2 bag record /mongla/vision/forward/image_raw \
+  /mongla/vision/forward/camera_info /mongla/vision/forward/capture_metadata
+```
+
+This best-effort diagnostic may drop records under load and observes consumed
+frames, not every sensor exposure. It establishes source provenance for a
+capture audit; it does not implement stereo pairing or carry lineage through
+the detection/localization messages.
+
+#### Three-camera capture bench
+
+`capture_three.launch.py` starts three camera nodes with roles `forward`
+(left, preserving the mission DSL's existing role), `forward_right`, and
+`downward`. Supply all three paths and two mode strings obtained from the
+installed devices' inventories. A mode string is a **request**, for example
+`WIDTHxHEIGHT@FPS:MJPG` or `WIDTHxHEIGHT@FPS:YUYV`; neither the sensor model nor
+the mode request proves its sustained delivered rate. GREY/Bayer formats are
+not decoded by the current mailbox.
+
+```bash
+ros2 launch mongla_vision capture_three.launch.py \
+  left_device:=/dev/mongla_cam_forward_left \
+  right_device:=/dev/mongla_cam_forward_right \
+  down_device:=/dev/mongla_cam_downward \
+  front_mode:="$FRONT_MODE" down_mode:="$DOWN_MODE"
+```
+
+The launch refuses missing devices/modes, aliases of one video endpoint, and
+multiple endpoints of one USB camera when sysfs identifies their shared
+physical parent. Calibration lookup is independent for `forward`,
+`forward_right`, and `downward`; it never imports a Pi camera profile's lens.
+Explicit per-role calibration files are also supported. A named missing,
+wrong-role, or wet calibration refuses launch; absent role calibration is
+reported and leaves size-only CameraInfo for calibration work. USB VID/PID
+matching in the camera node does not distinguish two same-model units, so
+the installed serial, port, lens and calibration revision remain evidence
+to collect.
+
+This graph starts cameras only. It does not enable SROT triggering, a stereo
+pairer, disparity/depth, Hailo, optical flow or vehicle control. A source that
+falls back to OpenCV reports that source kind and unknown driver timing in
+capture metadata; such records cannot qualify synchronized capture. Existing
+full mission launches remain separate until their three-camera consumers and
+measured admission gates are implemented and exercised.
+
 ### 2. Know what the lens does
 
 A camera behind a flat window is not the camera in the datasheet: water bends every ray, and
@@ -67,6 +140,12 @@ translation scales with height and rotation does not. Against a tape: three 30 c
 worst error **1.09 cm**, with the implied height coming back 0.72 / 0.69 / 0.70 m against a
 0.72 m measurement. When the image cannot support a measurement it reports **nothing** — never
 a confident zero.
+
+Surveyed floor scaling requires a usable pool position whose original capture
+is still within the localizer's freshness bound. An old or unusable estimate
+does not become fresh when it reaches flow. Missing, excessively future or reordered
+capture stamps cannot select a falsely precise point on a sloping floor;
+flow keeps the existing survey-range fallback and its uncertainty.
 
 ---
 
@@ -164,6 +243,8 @@ with no summary line shows as *(no summary)* until it gets one.
 |---|---|
 | `_text_engine.py` | TrueType text rendering engine for HUD widgets. |
 | `camera_node.py` | read from a Camera and publish standard ROS image topics. |
+| `capture_metadata.py` | Capture diagnostics with explicit limits, for bag review and admission tests. |
+| `capture_roles.py` | Explicit three-camera capture requests, without borrowing old hardware profiles. |
 | `config.py` | Named camera profiles. THIS DICT IS THE ONE THE CODE READS. |
 | `continuity.py` | Detection continuity: the statistics the whole lock ladder is tuned on. |
 | `detector_dual_node.py` | The whole vision stack in ONE process: two cameras, two detectors, no hop. |

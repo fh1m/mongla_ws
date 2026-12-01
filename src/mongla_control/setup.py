@@ -11,7 +11,7 @@ setup(
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
     ],
-    install_requires=['setuptools', 'pymavlink', 'pyserial'],
+    install_requires=['setuptools', 'pymavlink', 'pyserial', 'numpy>=1.24,<2.0'],
     zip_safe=True,
     maintainer='Muhammad Fahim Faisal',
     description='Mongla control stack: the SROT board driver and the Mongla command facade',
