@@ -140,6 +140,12 @@ def anchor_from(fused, hull_relative_yaw_deg: float,
         return Anchor(False, support=support, spread_deg=spread, rule=rule,
                       reason=f'pose spread {spread:.1f} deg is too wide to '
                              f'redefine a heading')
+    angles = (getattr(fused, 'yaw_deg', float('nan')), hull_relative_yaw_deg,
+              board_world_bearing_deg)
+    if not all(math.isfinite(float(x)) for x in angles):
+        return Anchor(False, support=support, spread_deg=spread, rule=rule,
+                      reason=f'no finite heading to anchor (pose yaw, hull yaw, '
+                             f'board bearing = {angles})')
     absolute = absolute_heading(float(fused.yaw_deg), board_world_bearing_deg)
     offset = _wrap180(absolute - float(hull_relative_yaw_deg))
     # A hull heading the board did not give (head() returns NaN) is not a

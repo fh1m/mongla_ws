@@ -114,6 +114,20 @@ def so3_log(R) -> np.ndarray:
     if theta < _SMALL_ANGLE:
         return np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0],
                          R[1, 0] - R[0, 1]]) * 0.5
+    if math.pi - theta < 1e-3:
+        # Near a half turn sin(theta) -> 0 and the skew part carries no axis,
+        # so the general formula returns ~0 for diag(1,-1,-1). Read the axis
+        # from the symmetric part, sym(R) = cos I + (1 - cos) a a^T, using its
+        # largest diagonal for conditioning, and take the sign from the skew
+        # part where it still has one.
+        B = ((R + R.T) / 2.0 - c * np.eye(3)) / (1.0 - c)     # = a a^T exactly
+        k = int(np.argmax(np.diag(B)))
+        axis = B[:, k] / math.sqrt(max(B[k, k], 1e-12))
+        axis = axis / np.linalg.norm(axis)
+        skew = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
+        if float(axis @ skew) < 0.0:
+            axis = -axis
+        return theta * axis
     return (theta / (2.0 * math.sin(theta))) * np.array(
         [R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
 
@@ -266,11 +280,18 @@ class RIEKF:
         number.
         """
         dt = float(dt)
-        if dt <= 0.0:
+        if not (math.isfinite(dt) and dt > 0.0):
             return
-        self._gyro = np.asarray(gyro, dtype=float).reshape(3).copy()
+        gyro = np.asarray(gyro, dtype=float).reshape(3)
+        accel_in = np.asarray(accel, dtype=float).reshape(3)
+        # An invalid inertial sample is refused before anything moves: one NaN
+        # propagated here would make every later estimate NaN.
+        if not (np.all(np.isfinite(gyro)) and np.all(np.isfinite(accel_in))):
+            self.imu_refused = getattr(self, 'imu_refused', 0) + 1
+            return
+        self._gyro = gyro.copy()
         w = self._gyro - self.X.bg
-        a = np.asarray(accel, dtype=float).reshape(3) - self.X.ba
+        a = accel_in - self.X.ba
 
         R = self.X.R
         # The PRE-STEP v and p, for A and for the noise map alike (issue

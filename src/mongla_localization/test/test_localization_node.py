@@ -851,6 +851,21 @@ def test_a_lane_line_along_the_hull_is_applied_and_counted():
     assert n._n['lane'] == 1
 
 
+@pytest.mark.parametrize('bad', [float('nan'), float('inf')])
+def test_a_nonfinite_floor_heading_never_becomes_the_reference(bad):
+    """Issue #330: the first read after an anchor is stored as the reference,
+    so a non-finite one must be refused, and a later finite read must still be
+    able to establish it."""
+    n = _node()
+    n._anchored = True
+    n._on_floor_grid(type('F', (), {'heading_deg': bad})())
+    assert 'grid' not in n._floor_ref and n._n['grid_refused'] == 1
+    n._on_floor_grid(type('F', (), {'heading_deg': 0.0})())   # the reference
+    assert math.isfinite(n._floor_ref['grid'])
+    n._on_floor_grid(type('F', (), {'heading_deg': 0.0})())
+    assert n._n['grid'] == 1
+
+
 def test_the_lane_line_is_ignored_until_anchored():
     n = _node()
     n._anchored = False
