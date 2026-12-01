@@ -32,6 +32,11 @@ from ..channel import channel_number
 # (`SERVO{n}_ROLE`) instead of holding an opinion about it.
 _FIRE_PULSE_S = 0.6   # > any PCA service tick; long enough for a servo to travel
 _FIRE_ACK_S   = 0.35  # ACK budget. MUST stay < _FIRE_PULSE_S -- see fire().
+# OFF is idempotent, and the board answers TEMPORARILY_REJECTED before touching
+# the channel when its aux-state lock is busy (issue #439), so OFF is sent again.
+# Bounded: three tries hold the coil at most 3 x _FIRE_ACK_S past the pulse.
+_OFF_ATTEMPTS = 3
+_OFF_RETRY_GAP_S = 0.05
 
 
 class SrotPayload:
@@ -59,6 +64,9 @@ class SrotPayload:
         # vision path already ASSUMED this lock existed (vision_verbs.py) when only
         # the legacy USB driver had one.
         self._fire_lock = threading.Lock()
+        # Channels whose OFF was never confirmed: they may still be energised.
+        # No ON goes to one until an OFF to it is accepted (issue #439).
+        self._off_owed: set = set()
 
     def _fireable_text(self) -> str:
         """The board's own answer to "which channel, then?" for a refusal.
@@ -276,6 +284,15 @@ class SrotPayload:
         # refused one, because it fires after the hull has moved off target.
         if not self._fire_lock.acquire(blocking=False):
             return FireResult(FIRE_BUSY, ch, 'another fire is mid-pulse')
+        if ch in self._off_owed:
+            off, off_error = self._send_off(ch)
+            if off != sp.ACK_ACCEPTED:
+                self._fire_lock.release()
+                return FireResult(FIRE_OFF_UNCONFIRMED, ch,
+                                  f'channel {ch}: OFF still owed from an earlier shot and '
+                                  f'not confirmed ({off_error or sp.ACK_NAMES.get(off, "NO ACK")}) '
+                                  '-- channel may still be ENERGISED; not fired')
+            self._off_owed.discard(ch)
         attempted = False
         off = None
         off_error = ''
@@ -306,11 +323,12 @@ class SrotPayload:
             # Always de-energise. A MOSFET held on burns the solenoid coil, and NO
             # board-side failsafe clears it: leak, disarm and GCS-loss all leave an
             # energised channel energised (only a reboot clears AuxState).
-            try:
-                if attempted:
-                    off = self._fc.set_servo_acked(ch, sp.PCA_SWITCH_OFF_US, _FIRE_ACK_S)
-            except Exception as exc:   # noqa: BLE001 -- best-effort de-energise
-                off_error = repr(exc)
+            if attempted:
+                off, off_error = self._send_off(ch)
+                if off == sp.ACK_ACCEPTED:
+                    self._off_owed.discard(ch)
+                else:
+                    self._off_owed.add(ch)
             if attempted and off != sp.ACK_ACCEPTED and self._log:
                 self._log.error(
                     f'[PAYLOAD] ch {ch}: OFF not confirmed '
@@ -323,6 +341,26 @@ class SrotPayload:
                               f'({off_error or sp.ACK_NAMES.get(off, "NO ACK")}) -- '
                               'channel may still be ENERGISED; do not retry the shot')
         return result
+
+    def _send_off(self, ch: int):
+        """De-energise `ch`, up to _OFF_ATTEMPTS times. Returns (ack, error text).
+
+        Every answer but ACCEPTED is a failure: TEMPORARILY_REJECTED, DENIED, no
+        ACK and an exception alike leave the channel possibly energised. Never
+        aborted: this is the cleanup, and ON is never resent from here.
+        """
+        off, off_error = None, ''
+        for attempt in range(_OFF_ATTEMPTS):
+            if attempt:
+                time.sleep(_OFF_RETRY_GAP_S)
+            try:
+                off = self._fc.set_servo_acked(ch, sp.PCA_SWITCH_OFF_US, _FIRE_ACK_S)
+                off_error = ''
+            except Exception as exc:   # noqa: BLE001 -- best-effort de-energise
+                off, off_error = None, repr(exc)
+            if off == sp.ACK_ACCEPTED:
+                break
+        return off, off_error
 
     def _ack_to_result(self, ch: int, ack) -> FireResult:
         """Map the board's COMMAND_ACK for the ON command onto a FireResult."""
