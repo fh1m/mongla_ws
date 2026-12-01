@@ -1053,8 +1053,8 @@ def main():
     rclpy.init()
     node = CameraNode()
     from mongla_runtime.params_file import refuse_unknown
-    refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
     try:
+        refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
         from mongla_runtime.spin import spin
         spin(node)
     except KeyboardInterrupt:
