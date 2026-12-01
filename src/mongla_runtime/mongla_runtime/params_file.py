@@ -41,31 +41,42 @@ def flatten(params: dict, prefix: str = '') -> dict:
     out = {}
     for k, v in params.items():
         name = f'{prefix}{k}'
-        if isinstance(v, dict):
-            out.update(flatten(v, name + '.'))
-        else:
-            out[name] = v
+        sub = flatten(v, name + '.') if isinstance(v, dict) else {name: v}
+        # `a.b: 1` beside `a: {b: 2}` names one parameter twice; which one won
+        # depended on the order the file listed them in.
+        clash = sorted(set(sub) & set(out))
+        if clash:
+            raise ValueError(f'parameter {clash[0]!r} is given twice, once dotted '
+                             f'and once nested')
+        out.update(sub)
     return out
 
 
 def section_for(body: dict, node_name: str) -> dict:
     """This node's `ros__parameters`, flattened. Matches `name` or `/name`."""
-    for key, sec in (body or {}).items():
-        if str(key).strip('/') == node_name.strip('/'):
-            return flatten((sec or {}).get('ros__parameters') or {})
-    return {}
+    hits = [key for key in (body or {}) if str(key).strip('/') == node_name.strip('/')]
+    if len(hits) > 1:
+        raise ValueError(f'node {node_name!r} has {len(hits)} sections '
+                         f'({", ".join(map(repr, hits))}); keep one')
+    if not hits:
+        return {}
+    return flatten((body[hits[0]] or {}).get('ros__parameters') or {})
 
 
 def unknown(keys, declared) -> list[str]:
     """One line per key in `keys` that is not in `declared`, with the closest name."""
     out = []
-    for k in sorted(set(keys) - set(declared)):
-        close = difflib.get_close_matches(k, list(declared), n=1)
+    for k in sorted(set(keys) - set(declared), key=str):
+        close = difflib.get_close_matches(str(k), list(declared), n=1)
         out.append(f'{k!r}' + (f' (did you mean {close[0]!r}?)' if close else ''))
     return out
 
 
 def _same(a, b) -> bool:
+    # ROS types a bool apart from an int, and Python's True == 1 must not hide
+    # an override of one by the other.
+    if isinstance(a, bool) or isinstance(b, bool):
+        return type(a) is type(b) and a == b
     if isinstance(a, (int, float)) and isinstance(b, (int, float)) \
             and not isinstance(a, bool) and not isinstance(b, bool):
         return math.isclose(float(a), float(b), rel_tol=1e-9, abs_tol=1e-12) or \
