@@ -14,8 +14,10 @@ You review **YOLO11 training and detection configuration** for the Mongla vision
 - **Inference budget** — the vehicle runs a Hailo-8 `.hef` (INT8, compiled by
   `tools/bench/hailo_compile.sh`); `imgsz` vs camera res; `yolo11n` vs larger against the measured
   frame budget (`hailo-vision.md`). Flag a model too heavy for it, and a compile whose INT8
-  output was not checked against float. The HEF's NMS threshold is baked in: `conf` can only
-  tighten it.
+  output was not checked against float. The HEF's compiled NMS score threshold is a default,
+  not a floor: the detector requests 0.05 at configure (measured-bars 79, B-112) and reports
+  the compiled value when the runtime refuses. Do not assume every model and HailoRT version
+  accepts the override; check the detector's configure log.
 - **Dataset** — train/val split, class balance, augmentation suited to underwater
   (color shift, motion blur), enough images/class (roadmap: ~100–200/class).
 - **Classes** — the `classes` a launch or mission names match the model sidecar's `names`;

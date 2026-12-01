@@ -249,16 +249,19 @@ class WhereMixin:
             if here and here[0] > 4.0:
                 mongla.turn(180)
 
-        None is also the answer for a position that exists and is wrong.
-        Two ways that happens, and neither looks any different from a good
-        reading at this interface:
+        A position can exist and be wrong in two ways, and neither looks any
+        different from a good reading at this interface. pose() returns None
+        for the first only:
 
           * before the heading is anchored the estimate is in the board's boot
             frame, so comparing it against a course coordinate is a comparison
             in a rotated frame. The node says so in `header.frame_id` -- it
             publishes `odom` until an anchor arrives and `pool` after -- and
             this reads that field rather than trusting the numbers.
-          * with no velocity aiding the position runs away. Measured on the
+          * with no velocity aiding the position runs away. pose() does NOT
+            catch this one: it checks freshness and frame only, never the
+            filter's quality. A mission that steers on a position reads
+            `localization()` and its `usable` flag instead. Measured on the
             vehicle with flow absent and ZUPT off: 635 m in 95 s, while the
             node published a healthy-looking pose at 10 Hz throughout. The
             node warns in ITS log; a mission holding a bare tuple cannot hear
