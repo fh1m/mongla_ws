@@ -235,11 +235,14 @@ def CourseNode():
             except OSError:
                 mtime = None
             frame = POOL_FRAME if self._anchored() else START_FRAME
-            key = (name, path, mtime, doc.get('error'), frame)
+            source = 'mission' if self.mission else 'deck'
+            # The source is published, so it is part of what changed: the same
+            # course selected by a mission after the deck must go out again.
+            key = (name, path, mtime, doc.get('error'), frame, source)
             if key == self.seen:
                 return
             self.seen = key
-            doc['from'] = 'mission' if self.mission else 'deck'
+            doc['from'] = source
             doc['stamp'] = time.time()
             self.pub.publish(String(data=json.dumps(doc)))
             self.scene_pub.publish(pool_scene(doc, self.get_clock().now().to_msg(), frame))

@@ -146,18 +146,18 @@ class HeadingMixin:
                 f'(and floor: points where it slopes) in '
                 f'~/mongla/deck/courses/{course.name}.yaml.')
             return
-        params = {}
-        if floor:
-            params['pool_floor_xyz'] = [float(v) for p in floor for v in p]
+        # Every field this course governs is set, the ones it omits included:
+        # a field left out kept the previous course's survey and bounds
+        # (issue #315). Flow reads [0.0] as no survey and NaN as no bound. A
+        # live depth must be a positive number, so a survey-only course sends
+        # the survey alone; the survey then sets the height wherever it applies.
+        params = {'pool_floor_xyz': [float(v) for p in floor for v in p] if floor else [0.0]}
         if pool is None:
-            depth, lo, hi = float('nan'), float('nan'), float('nan')
+            depth = float('nan')
         else:
             depth, lo, hi = pool
-            params['pool_depth_m'] = depth
-        if lo == lo:
-            params['pool_depth_min_m'] = lo
-        if hi == hi:
-            params['pool_depth_max_m'] = hi
+            params.update(pool_depth_m=float(depth), pool_depth_min_m=float(lo),
+                          pool_depth_max_m=float(hi))
         try:
             self.set_node('flow', **params)
         except Exception as exc:                         # noqa: BLE001
@@ -361,28 +361,37 @@ class HeadingMixin:
                            and 0.0 <= now - t <= FUSED_POSE_MAX_AGE_S
                            and _time.monotonic() - arrived <= FUSED_POSE_MAX_AGE_S) else None
 
+        def decided(msg):
+            """A fresh ok pose with its capture-paired board yaw, or None."""
+            if msg is None or not msg.ok:
+                return None
+            st = msg.header.stamp
+            yaw = paired_yaw(getattr(self, '_yaw_hist', ()),
+                             float(st.sec) + float(st.nanosec) * 1e-9,
+                             max_gap_s=FUSED_POSE_MAX_AGE_S)
+            if yaw is None:
+                return None        # wait for the board sample after capture
+            return Fused(decided=True, yaw_deg=float(msg.yaw_deg),
+                         range_m=float(msg.range_m),
+                         support=int(msg.n_points),
+                         spread_deg=float(msg.yaw_spread_deg),
+                         rule=str(msg.reason),
+                         capture_stamp=(int(st.sec), int(st.nanosec)),
+                         vehicle_yaw_deg=yaw)
+
         deadline = _time.monotonic() + float(timeout)
         while _time.monotonic() < deadline:
             rclpy.spin_once(self.client.node, timeout_sec=0.05)
-            msg = fresh()
-            if msg is not None and msg.ok:
-                st = msg.header.stamp
-                yaw = paired_yaw(getattr(self, '_yaw_hist', ()),
-                                 float(st.sec) + float(st.nanosec) * 1e-9,
-                                 max_gap_s=FUSED_POSE_MAX_AGE_S)
-                if yaw is None:
-                    continue       # wait for the board sample after capture
-                return Fused(decided=True, yaw_deg=float(msg.yaw_deg),
-                             range_m=float(msg.range_m),
-                             support=int(msg.n_points),
-                             spread_deg=float(msg.yaw_spread_deg),
-                             rule=str(msg.reason),
-                             capture_stamp=(int(st.sec), int(st.nanosec)),
-                             vehicle_yaw_deg=yaw)
+            got = decided(fresh())
+            if got is not None:
+                return got
         # A refusal is an answer. The fuser publishes ok=False WITH the
         # reason -- for a mirror pair, both candidate yaws (issue #55). Timing
         # out as "no fused pose" would throw that away; hand it back instead.
         msg = fresh()
+        got = decided(msg)       # timeout=0 never entered the loop (issue #314)
+        if got is not None:
+            return got
         if msg is not None:
             return Fused(decided=False, reason=('no capture-paired board yaw'
                          if msg.ok else str(msg.reason)))
