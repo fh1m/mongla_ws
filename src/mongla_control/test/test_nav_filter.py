@@ -139,3 +139,11 @@ def test_a_depth_step_snaps():
     f = DepthFilter()
     _feed(f, [-1.0] * 20, dt=0.2)
     assert f.update(-3.0, 100.0) == pytest.approx(-3.0)   # also a gap
+
+
+def test_heading_filter_wraps_its_first_sample_and_after_a_gap():
+    """Issue #420: the 0-360 contract holds on initialisation and gap reset too."""
+    from mongla_control.nav_filter import HeadingFilter
+    f = HeadingFilter()
+    assert f.update(361.0, 0.0) == pytest.approx(1.0)
+    assert f.update(-10.0, 100.0) == pytest.approx(350.0)
