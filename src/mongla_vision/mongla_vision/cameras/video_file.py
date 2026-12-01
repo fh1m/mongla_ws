@@ -8,9 +8,10 @@ Behaviour
 ---------
 - `loop:=true` (default) rewinds to frame 0 when the file ends so detection
   keeps running indefinitely.  Use `loop:=false` to stop at EOF.
-- The frame rate defaults to the file's encoded FPS.  Override with `fps` if
-  you want faster/slower playback (affects topic publish rate only — no
-  interpolation is done).
+- The frame rate defaults to the file's encoded FPS. `fps` changes the replay
+  pacing: the next frame is decoded 1/fps after the last, so `fps=15` on a
+  30 fps file plays it at half speed. Frames are neither dropped nor
+  interpolated.
 - `read()` returns `(last_frame, meta with fresh=False)` when paused or on
   decode failure; the camera_node handles the fresh=False case the same way it
   handles a dropped USB frame.

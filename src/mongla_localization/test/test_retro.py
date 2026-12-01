@@ -195,3 +195,28 @@ def test_a_late_event_splits_the_step_it_lands_in():
             rd.run(stream[j][0] + h, _vel)
     np.testing.assert_allclose(f.X.v, ref.X.v, atol=1e-9)
     np.testing.assert_allclose(f.P, ref.P, atol=1e-9)
+
+
+def test_a_late_event_that_raises_leaves_log_and_filter_as_they_were():
+    """Issue #418: the tail was cut out before the late callback ran."""
+    from mongla_localization.inekf import RIEKF
+    from mongla_localization.retro import Retrodictor
+    import numpy as np
+    f = RIEKF()
+    rd = Retrodictor(f, horizon_s=5.0)
+
+    def step(filt):
+        filt.X.p = filt.X.p + 1.0
+    rd.run(0.0, step)
+    rd.run(1.0, step)
+    p_before, n_before = f.X.p.copy(), len(rd._events)
+
+    def boom(filt):
+        raise RuntimeError('late update failed')
+    try:
+        rd.run(0.5, boom)
+    except RuntimeError:
+        pass
+    assert rd.newest_t() == 1.0 and len(rd._events) == n_before
+    assert np.array_equal(f.X.p, p_before)
+    assert rd.late == 0 and rd.replayed == 0
