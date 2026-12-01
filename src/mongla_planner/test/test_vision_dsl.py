@@ -371,7 +371,7 @@ def test_wait_for_returns_true_when_target_appears(monkeypatch):
     m = _ready_mission(monkeypatch, dd)
     # Target absent for the first 2 polls; on the 3rd the pump lands a frame.
     state = {'n': 0}
-    def fake_pump(cam):
+    def fake_pump(cam, until=None):
         state['n'] += 1
         if state['n'] >= 3:
             m._on_detections(cam, _fake_msg('gate'))
