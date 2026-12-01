@@ -30,11 +30,19 @@ HISTORICAL = ('.claude/context/upstream/', '.claude/context/sota/',
               '.claude/context/measured-bars.md', '.claude/skills/')
 
 
-def _tracked(*globs):
-    out = subprocess.run(['git', 'ls-files', *globs], cwd=ROOT,
+def _tracked(*globs, root=ROOT):
+    # NUL-separated: a tracked name may contain spaces (issue #324).
+    out = subprocess.run(['git', 'ls-files', '-z', *globs], cwd=root,
                          capture_output=True, text=True, check=True).stdout
-    return [f for f in out.split() if not f.startswith(HISTORICAL)
-            and (ROOT / f).is_file()]
+    return [f for f in out.split('\0') if f and not f.startswith(HISTORICAL)
+            and (root / f).is_file()]
+
+
+def test_a_tracked_name_with_a_space_is_one_file(tmp_path):
+    subprocess.run(['git', 'init', '-q'], cwd=tmp_path, check=True)
+    (tmp_path / 'recording one.md').write_text('x')
+    subprocess.run(['git', 'add', '.'], cwd=tmp_path, check=True)
+    assert _tracked(root=tmp_path) == ['recording one.md']
 
 
 def _unqualified(files, claim, qualifier, reach):

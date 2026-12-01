@@ -138,11 +138,19 @@ def pytest_runtest_logreport(report):
         _OUTCOMES[report.nodeid] = outcome
 
 
+def _whole_directories(session) -> bool:
+    sys.path.insert(0, str(_ROOT / 'tools' / 'ci'))
+    import published_counts
+    return published_counts.whole_directories(session.config.args,
+                                              session.config.invocation_params.dir)
+
+
 def _full_run(session) -> bool:
     opt = session.config.option
     narrowed = (opt.keyword or opt.markexpr or opt.maxfail or getattr(opt, 'lf', False)
                 or getattr(opt, 'deselect', None) or getattr(opt, 'failedfirst', False))
     return (not narrowed and session.testscollected > 0
+            and _whole_directories(session)
             and len(_OUTCOMES) == session.testscollected)
 
 

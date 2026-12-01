@@ -28,6 +28,8 @@ MISSIONS_DST="src/mongla_planner/mongla_planner/missions"
 
 # sync_dir <src> <dst> <label> [exclude]
 #   Copy every regular file from <src> into <dst> (additive; never deletes).
+#   A file git tracks in <dst> is never replaced: a personal copy with the same
+#   name is skipped with a WARNING instead (issue #350).
 #   Missing <src> is a soft skip (dev box). `exclude` = also append each copied
 #   file to .git/info/exclude (per-clone, local) so untracked personal files
 #   never show up in `git status` or get committed by accident.
@@ -43,10 +45,15 @@ sync_dir() {
     # `-f` test below, so n stays 0. Keeps this portable across bash/zsh/sh.
     for f in "$src"/*; do
         [ -f "$f" ] || continue          # flat folders; ignore any subdirs
+        base="$(basename -- "$f")"
+        if git ls-files --error-unmatch -- "$dst/$base" >/dev/null 2>&1 \
+                && ! cmp -s -- "$f" "$dst/$base"; then
+            echo "  WARNING: $label: $base is tracked in $dst and differs from $f; kept the tracked file, rename yours"
+            continue
+        fi
         cp -p -- "$f" "$dst/"
         n=$((n + 1))
         if [ "$do_exclude" = "exclude" ] && [ -d .git ]; then
-            base="$(basename -- "$f")"
             pat="/$dst/$base"
             grep -qxF -- "$pat" "$exclude_file" 2>/dev/null \
                 || echo "$pat" >> "$exclude_file"

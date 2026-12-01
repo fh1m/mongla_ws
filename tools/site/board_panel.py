@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -76,6 +77,19 @@ def render(d: dict) -> str:
         f'<span>{e(state)}</span><em>{e(detail)}</em></li>'
         for label, state, detail, ok in checks)
     volt = next(iter(d['batteries'].values()), {}).get('voltage_mv') or 0
+    # Every claim in the prose comes from the snapshot, never typed (issue
+    # #378: the caption said disarmed while the status row said YES).
+    armed = bool(d['heartbeat']['armed'])
+    m = re.match(r'CFG r(\d+) FR=(-?\d+) DIR=([-0-9,]+)', cfg)
+    rev, fr, dirs = (m[1], m[2], [int(x) for x in m[3].split(',')]) if m else ('—', '—', [])
+    all_negative = bool(dirs) and all(x == -1 for x in dirs)
+    double_inversion = (
+        f'{len(dirs)} motor directions, and <b>not</b> all &minus;1 — so the double inversion two '
+        'sections above is not present on this hull, and the board is the one saying so.'
+        if dirs and not all_negative else
+        f'{len(dirs)} motor directions, <b>all</b> &minus;1 — with <code>FRAME_REVERSE</code> set, the '
+        'double inversion two sections above IS present.' if dirs else
+        'the board sent no configuration line in this window.')
     return (
         '  <figure class="board-live" aria-label="A live reading taken off the SROT board">\n'
         f'   <header><span class="silk">Live off the board <i>//</i> {e(d["taken"])}</span>'
@@ -96,14 +110,14 @@ def render(d: dict) -> str:
         '   </div>\n'
         '   <p class="board-live__cfg"><span class="silk">and the board states its own configuration</span>'
         f'<code>{e(cfg)}</code>'
-        '<span>revision <b>14</b> · <code>FRAME_REVERSE = 1</code> · eight motor directions, and '
-        '<b>not</b> all &minus;1 — so the double inversion two sections above is not present on this '
-        'hull, and the board is the one saying so.</span></p>\n'
+        f'<span>revision <b>{e(rev)}</b> · <code>FRAME_REVERSE = {e(fr)}</code> · '
+        f'{double_inversion}</span></p>\n'
         '   <figcaption>Read by <code>tools/site/board_snapshot.py</code> over the USB-C cable with DTR and '
         'RTS deasserted, so attaching did not reset the board; rendered by '
         '<code>tools/site/board_panel.py</code> from <code>docs/data/board.json</code>. Nothing was '
         'transmitted but the parameter reads. The electronics pack reads '
-        f'<strong>{volt / 1000:.2f} V</strong>, the vehicle is <strong>disarmed</strong>, and there are '
+        f'<strong>{volt / 1000:.2f} V</strong>, the vehicle is '
+        f'<strong>{"ARMED" if armed else "disarmed"}</strong>, and there are '
         'no thrusters attached to it.</figcaption>\n'
         '  </figure>')
 
