@@ -1,0 +1,520 @@
+{
+  "input_sha256": "8ca3353b13bc8c8e222f825bc54e07870ecb40ce0f708237940b1337530275b0",
+  "frame": "original CAD XYZ, right-handed",
+  "datum_definition": "midpoint of bbox centres of part_18 and part_30; construction datum only, NOT CG or CB",
+  "datum_origin_mm": [
+    -19.6931064128876,
+    21.6678383204087,
+    4.821591613814235
+  ],
+  "thrusters": [
+    {
+      "motor_instance": "part_01",
+      "propeller_instance": "part_37",
+      "cad_axis": "Z",
+      "positive_sign": "arbitrary CAD-positive force",
+      "axis_point_nearest_datum_mm": [
+        -19.693106412887634,
+        21.667838320408674,
+        4.821591613814235
+      ],
+      "lever_arm_from_datum_m": [
+        -3.1974423109204506e-17,
+        -2.4868995751603507e-17,
+        0.0
+      ],
+      "unit_direction_cad": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "allocation_column": [
+        0.0,
+        0.0,
+        1.0,
+        -2.4868995751603507e-17,
+        3.1974423109204506e-17,
+        0.0
+      ],
+      "motor_propeller_axis_residual_mm": 7.00704664897814e-14
+    },
+    {
+      "motor_instance": "part_03",
+      "propeller_instance": "part_17",
+      "cad_axis": "Y",
+      "positive_sign": "arbitrary CAD-positive force",
+      "axis_point_nearest_datum_mm": [
+        -19.693106412887616,
+        21.6678383204087,
+        -256.67840838618577
+      ],
+      "lever_arm_from_datum_m": [
+        -1.4210854715202004e-17,
+        0.0,
+        -0.2615
+      ],
+      "unit_direction_cad": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "allocation_column": [
+        0.0,
+        1.0,
+        0.0,
+        0.2615,
+        0.0,
+        -1.4210854715202004e-17
+      ],
+      "motor_propeller_axis_residual_mm": 1.9227370455233212e-13
+    },
+    {
+      "motor_instance": "part_04",
+      "propeller_instance": "part_57",
+      "cad_axis": "Y",
+      "positive_sign": "arbitrary CAD-positive force",
+      "axis_point_nearest_datum_mm": [
+        -135.63440583207094,
+        21.667838320408805,
+        5.204892623184383
+      ],
+      "lever_arm_from_datum_m": [
+        -0.11594129941918334,
+        1.0658141036401502e-16,
+        0.00038330100937014855
+      ],
+      "unit_direction_cad": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "allocation_column": [
+        0.0,
+        1.0,
+        0.0,
+        -0.00038330100937014855,
+        0.0,
+        -0.11594129941918334
+      ],
+      "motor_propeller_axis_residual_mm": 6.042506295474817e-13
+    },
+    {
+      "motor_instance": "part_07",
+      "propeller_instance": "part_70",
+      "cad_axis": "X",
+      "positive_sign": "arbitrary CAD-positive force",
+      "axis_point_nearest_datum_mm": [
+        -19.6931064128876,
+        20.607178148628915,
+        -171.877453734291
+      ],
+      "lever_arm_from_datum_m": [
+        0.0,
+        -0.0010606601717797837,
+        -0.17669904534810524
+      ],
+      "unit_direction_cad": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "allocation_column": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.17669904534810524,
+        0.0010606601717797837
+      ],
+      "motor_propeller_axis_residual_mm": 4.590641768099533e-13
+    },
+    {
+      "motor_instance": "part_53",
+      "propeller_instance": "part_58",
+      "cad_axis": "X",
+      "positive_sign": "arbitrary CAD-positive force",
+      "axis_point_nearest_datum_mm": [
+        -19.6931064128876,
+        20.607178148629014,
+        181.1803074131554
+      ],
+      "lever_arm_from_datum_m": [
+        0.0,
+        -0.0010606601717796842,
+        0.17635871579934115
+      ],
+      "unit_direction_cad": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "allocation_column": [
+        1.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.17635871579934115,
+        0.0010606601717796842
+      ],
+      "motor_propeller_axis_residual_mm": 9.096095573054211e-14
+    },
+    {
+      "motor_instance": "part_54",
+      "propeller_instance": "part_08",
+      "cad_axis": "Y",
+      "positive_sign": "arbitrary CAD-positive force",
+      "axis_point_nearest_datum_mm": [
+        -19.693106412887616,
+        21.6678383204087,
+        262.32159161381423
+      ],
+      "lever_arm_from_datum_m": [
+        -1.4210854715202004e-17,
+        0.0,
+        0.2575
+      ],
+      "unit_direction_cad": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "allocation_column": [
+        0.0,
+        1.0,
+        0.0,
+        -0.2575,
+        0.0,
+        -1.4210854715202004e-17
+      ],
+      "motor_propeller_axis_residual_mm": 1.7866300027947316e-13
+    },
+    {
+      "motor_instance": "part_61",
+      "propeller_instance": "part_60",
+      "cad_axis": "Y",
+      "positive_sign": "arbitrary CAD-positive force",
+      "axis_point_nearest_datum_mm": [
+        95.87834814773204,
+        21.667838320408762,
+        6.043984638009824
+      ],
+      "lever_arm_from_datum_m": [
+        0.11557145456061964,
+        6.394884621840901e-17,
+        0.001222393024195589
+      ],
+      "unit_direction_cad": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "allocation_column": [
+        0.0,
+        1.0,
+        0.0,
+        -0.001222393024195589,
+        0.0,
+        0.11557145456061964
+      ],
+      "motor_propeller_axis_residual_mm": 1.0990074093678149e-13
+    }
+  ],
+  "wrench_order": [
+    "Fx",
+    "Fy",
+    "Fz",
+    "Mx",
+    "My",
+    "Mz"
+  ],
+  "force_column_order": [
+    "part_01",
+    "part_03",
+    "part_04",
+    "part_07",
+    "part_53",
+    "part_54",
+    "part_61"
+  ],
+  "B_cad_SI": [
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ],
+    [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      -2.4868995751603507e-17,
+      0.2615,
+      -0.00038330100937014855,
+      0.0,
+      -0.0,
+      -0.2575,
+      -0.001222393024195589
+    ],
+    [
+      3.1974423109204506e-17,
+      0.0,
+      0.0,
+      -0.17669904534810524,
+      0.17635871579934115,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      -1.4210854715202004e-17,
+      -0.11594129941918334,
+      0.0010606601717797837,
+      0.0010606601717796842,
+      -1.4210854715202004e-17,
+      0.11557145456061964
+    ]
+  ],
+  "rank": 6,
+  "nullspace": [
+    [
+      1.2746370691756193e-16
+    ],
+    [
+      -0.4945834858370627
+    ],
+    [
+      0.4991863589461078
+    ],
+    [
+      2.803103176799732e-17
+    ],
+    [
+      -2.8031031767997355e-17
+    ],
+    [
+      -0.5053866983933876
+    ],
+    [
+      0.5007838252843423
+    ]
+  ],
+  "condition_scaling_length_m": 0.25,
+  "scaled_singular_values": [
+    2.0000125834061815,
+    1.4679897552580752,
+    1.4142304167415136,
+    0.9999999999999999,
+    0.9985976869066583,
+    0.6548087628777024
+  ],
+  "scaled_condition_number": 3.054346088187156,
+  "single_thruster_failures": [
+    {
+      "removed_motor_instance": "part_01",
+      "rank": 5,
+      "scaled_singular_values": [
+        2.0000125834061806,
+        1.4679897552580743,
+        1.414230416741513,
+        0.9985976869066587,
+        0.6548087628777023,
+        3.340573552034917e-19
+      ]
+    },
+    {
+      "removed_motor_instance": "part_03",
+      "rank": 6,
+      "scaled_singular_values": [
+        1.8573312201772922,
+        1.4142304169371696,
+        1.0,
+        0.9985976869066593,
+        0.7818371439439067,
+        0.6547932418848829
+      ]
+    },
+    {
+      "removed_motor_instance": "part_04",
+      "rank": 6,
+      "scaled_singular_values": [
+        1.75351711157844,
+        1.4679664609854992,
+        1.414226941290504,
+        1.0,
+        0.9985976868961562,
+        0.3728274412991471
+      ]
+    },
+    {
+      "removed_motor_instance": "part_07",
+      "rank": 5,
+      "scaled_singular_values": [
+        2.000012583404306,
+        1.4679897551380914,
+        1.2237906548560973,
+        1.0,
+        0.6548107507435847,
+        6.631878455871425e-17
+      ]
+    },
+    {
+      "removed_motor_instance": "part_53",
+      "rank": 5,
+      "scaled_singular_values": [
+        2.0000125834043074,
+        1.4679897551381378,
+        1.22457586525527,
+        1.0,
+        0.6548107606425541,
+        1.002134784903927e-16
+      ]
+    },
+    {
+      "removed_motor_instance": "part_54",
+      "rank": 6,
+      "scaled_singular_values": [
+        1.859386614739667,
+        1.4142304168885036,
+        1.0,
+        0.9985976869066587,
+        0.7980151745481074,
+        0.6548068180534741
+      ]
+    },
+    {
+      "removed_motor_instance": "part_61",
+      "rank": 6,
+      "scaled_singular_values": [
+        1.75368744635961,
+        1.4679253490404414,
+        1.4142269412741628,
+        1.0,
+        0.9985976868961711,
+        0.37399468707603767
+      ]
+    }
+  ],
+  "ideal_symmetric_1N_per_thruster_authority": [
+    {
+      "axis": "Fx",
+      "max_positive_pure_wrench": 1.998073959323925,
+      "unit": "N",
+      "thruster_forces_N": [
+        1.7556080571371582e-19,
+        -2.2111281917570545e-05,
+        0.00916142153171953,
+        0.9980739593239247,
+        0.9999999999999999,
+        7.328563644949381e-06,
+        -0.009146638813446906
+      ],
+      "residual_other_axes": 9.021897928480652e-18
+    },
+    {
+      "axis": "Fy",
+      "max_positive_pure_wrench": 3.9876493465285923,
+      "unit": "N",
+      "thruster_forces_N": [
+        2.3658601809153503e-16,
+        0.9908392785063798,
+        0.9968100680222133,
+        3.650000385740841e-16,
+        -3.647772213678885e-16,
+        1.0,
+        0.9999999999999997
+      ],
+      "residual_other_axes": 6.859401322557775e-16
+    },
+    {
+      "axis": "Fz",
+      "max_positive_pure_wrench": 1.0,
+      "unit": "N",
+      "thruster_forces_N": [
+        0.9999999999999998,
+        -1.4443742796679568e-16,
+        -1.93413217800269e-16,
+        -4.714756173115591e-16,
+        1.5744297560610617e-16,
+        1.155302790996611e-16,
+        5.623168004378141e-17
+      ],
+      "residual_other_axes": 3.949902875667391e-16
+    },
+    {
+      "axis": "Mx",
+      "max_positive_pure_wrench": 0.519,
+      "unit": "N m",
+      "thruster_forces_N": [
+        1.3452112834457952e-16,
+        1.0,
+        -2.5760643618255585e-16,
+        -4.504491683555872e-17,
+        4.5043931128703023e-17,
+        -0.9999999999999996,
+        -3.2612801348363973e-16
+      ],
+      "residual_other_axes": 1.7100706770034156e-16
+    },
+    {
+      "axis": "My",
+      "max_positive_pure_wrench": 0.35305776114744636,
+      "unit": "N m",
+      "thruster_forces_N": [
+        8.649056142892735e-17,
+        -7.592651283144762e-16,
+        -3.890170923976395e-16,
+        -1.0000000000000002,
+        1.0,
+        7.604382397718804e-16,
+        4.173916504755835e-16
+      ],
+      "residual_other_axes": 4.6206471638851135e-16
+    },
+    {
+      "axis": "Mz",
+      "max_positive_pure_wrench": 0.23151275397980298,
+      "unit": "N m",
+      "thruster_forces_N": [
+        -8.918943620626158e-18,
+        0.0016167476200869592,
+        -1.0,
+        -9.998069545465167e-17,
+        1.0012528820023962e-16,
+        -0.0016167476200873831,
+        0.9999999999999998
+      ],
+      "residual_other_axes": 6.962562118566316e-16
+    }
+  ],
+  "distances_mm": {
+    "side_Y_axis_spacing_X_mm": 231.512753979803,
+    "side_Y_axis_delta_Z_mm": 0.8390920148254404,
+    "side_Y_axis_midpoint_offset_X_mm": -0.18492242928184766,
+    "end_Y_axis_spacing_Z_mm": 519.0,
+    "transverse_X_axis_spacing_Z_mm": 353.0577611474464,
+    "transverse_X_axis_offset_Y_mm": -1.0606601717797837
+  },
+  "limitations": [
+    "No propeller reaction torque included; model requires bench identification.",
+    "No real thrust bounds, voltage dependence, actuator dynamics, CG, CB, hydrodynamic terms, physical body frame, or command polarities are inferred.",
+    "Rank and ideal LP authority do not certify closed-loop stability or bounded thrust feasibility on the built AUV."
+  ]
+}

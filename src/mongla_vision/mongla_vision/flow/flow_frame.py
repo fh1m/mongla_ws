@@ -363,7 +363,7 @@ class FlowFrameMixin:
         """
         pts = getattr(self, '_floor_pts', [])
         odom = getattr(self, '_odom_xy', None)
-        if pts and odom is not None and now - odom[3] <= ODOM_MAX_AGE_S:
+        if pts and odom is not None and 0.0 <= now - odom[3] <= ODOM_MAX_AGE_S:
             got = floor_depth_at(pts, odom[0], odom[1])
             if got is not None:
                 d, fit, grad = got
