@@ -1,4 +1,5 @@
-"""Pure-math tests for the downward optical-flow distance core (no ROS/cv2)."""
+"""Pure-math tests for the downward optical-flow distance core. No ROS runtime;
+the planar-motion and undistortion cases need OpenCV (cv2), imported where used."""
 
 import math
 import pathlib

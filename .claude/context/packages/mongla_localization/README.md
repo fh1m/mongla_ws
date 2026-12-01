@@ -44,8 +44,9 @@ to fool with a large initial error.
 the shutter opened, but arrives tens of milliseconds later, after the filter has moved on.
 Applying it to *now* compares the past against the present and calls the difference error.
 `retro.py` keeps a short event log, restores the filter to the moment the measurement
-describes, applies it there, and replays what followed. The cost scales with how late a
-measurement is, not with the length of the log.
+describes, applies it there, and replays what followed. The filter work scales with how late
+a measurement is, not with the length of the log; finding its place is a bisection over the
+log, so that part grows only as log n.
 
 ## What the filter is allowed to believe
 
@@ -103,7 +104,7 @@ known to within its tolerance, and stops when either goes bad.
 |---|---|---|
 | `go_to` · `go_to_prop` (verbs, DSL) | the state | surge and sway to a pool point; the board holds depth and heading |
 | the vision lock (`mongla_vision`) | `/mongla/odom` | where a lost target should be now, from how the hull moved since |
-| `motion()` (DSL) | `/mongla/odom` | moving, still, or blocked: thrust commanded and the floor not moving |
+| `motion()` (DSL) | `/mongla/localization/motion` (the verdict, latched), `/mongla/odom` (freshness only) | `'ok'`, `'blocked'` (thrust commanded and the floor not moving) or `'unknown'` (no evidence, which is not stationary); `None` while odometry is stale or localization is not running |
 | `anchor_on` · `fix_from_prop` · `place_prop` | detections + course | heading, position, and props placed from where the hull is |
 | the manager's uplinks | `/mongla/odom` | position and velocity to the board, once its firmware reads them |
 | Batighor | the state | usable, reason, aiding and motion, live |
@@ -142,9 +143,10 @@ candidates were ranked and each was tested, shipped, blocked or discarded; the t
 A competition course is known in advance — roughly. A course file holds the whole venue:
 the pool's floor and depth floor, and each prop's class, position, facing and measured
 width. Nothing is baked into a mission: the deck names the venue (`course:` in
-`~/mongla/deck/bringup.yaml`), and the loader prefers the deck copy
-(`~/mongla/deck/courses`) over the packaged template, so a survey on the day overrides the
-shipped guess with no rebuild. Every key, who reads it, and the order of a pool day:
+`~/mongla/deck/bringup.yaml`), and the loader takes the first copy it finds in
+`$MONGLA_COURSE_DIR`, `~/mongla/deck/courses`, the legacy `~/.mongla/courses` (the deck again
+on Kutum, an older layout elsewhere), then the packaged template, so a survey on the day
+overrides the shipped guess with no rebuild. Every key, who reads it, and the order of a pool day:
 **[the course file](../../missions/course-file.md)**.
 
 ```bash

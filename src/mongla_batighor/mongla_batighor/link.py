@@ -4,8 +4,11 @@ foxglove_bridge sends one client its messages in arrival order. When the
 pictures need more than the link carries, everything waits behind them, the
 vehicle's armed state included: three captures on 2026-11-23 showed it
 seconds old with the stack healthy (the pictures ~1.5 MB/s, the link measured
-0.96 MB/s that day). Each browser measures its own queueing lag from
-`/mongla/state`'s stamp and reports it to the helm (`op: link`); this decides
+0.96 MB/s that day). Each browser measures its own queueing lag from when
+`/mongla/state` reached it against when Kutum's bridge took it (Lichtblick's
+`receiveTime`), falling back to the state's header stamp only when the bridge
+gives no receive time; that fallback also counts the board's data age, so the
+two are not the same signal. It reports the lag to the helm (`op: link`); this decides
 what the cameras' `stream` topics run at. Only the viewers' copy: detection
 reads `image_raw`, so perception never slows for a slow laptop.
 

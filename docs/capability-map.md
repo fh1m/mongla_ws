@@ -103,7 +103,7 @@ already inside the board and had nowhere to go until we asked.
 | Per-thruster RPM | measured by the ESCs, returned on the command wire | fw Pico + `thruster_link.cpp`; needs Bluejay from `srot-esc-flasher` | BENCH |
 | Thruster presence | computed on the board and dropped before the wire — a one-line ask, open | `.claude/context/upstream/pr-f-esc-presence-on-the-wire.md`; 958/958 frames read zero with nothing attached | BLOCKED |
 | Trustworthy timestamps | stamped on the board's own clock: period **100.000 ms, sd 0.000** at the source, against **sd 4.741 ms** by arrival | `measured-bars.md` §14 | BENCH |
-| Reading the board live | `ros2 run mongla_manager connect` prints everything the board sends — no ROS graph, no built workspace needed | `mongla_manager/srot_connect.py` | BENCH |
+| Reading the board live | `ros2 run mongla_manager connect` prints everything the board sends — no running ROS graph needed; it is a console entry point, so the workspace must be built and sourced | `mongla_manager/srot_connect.py` | BENCH |
 | A preflight that gates rather than guesses | `bringup_check` grades each subsystem and exits non-zero on a real fault | `mongla_manager/bringup_check.py` | BENCH |
 
 ---

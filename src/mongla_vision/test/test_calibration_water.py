@@ -236,14 +236,15 @@ def test_a_setting_that_is_not_one_is_refused():
     assert next_capture(_AIR, {'square': 0})[0] is None
 
 
-def test_the_refraction_matches_OUR_OWN_measured_pair(fs):
-    """Tie the conversion to a measurement, not to itself.
+def test_the_water_conversion_returns_our_measured_air_figure(fs):
+    """A numerical regression on one measured number, not a water validation.
 
-    This camera measured 63.8 deg in air (held out, checked against a tape),
-    and 46.7 deg is that figure carried into water by Snell's law. Feeding the water figure in must give the air one
-    back. A sign flip or a wrong refractive index fails here and nowhere
-    else -- the synthetic 70/43 pair above only checks the code against
-    itself.
+    63.8 deg is MEASURED, in air (held out, checked against a tape). 46.72 deg
+    is COMPUTED from it by Snell's law, written down once; nothing has measured
+    it in water. Feeding the computed water figure in must give the measured
+    air one back, so a sign flip or a changed refractive index fails here --
+    the synthetic 70/43 pair above only checks the code against itself. The
+    physical check, a tape in water, is still open (BUGS.md section 11 item 2).
     """
     out, _ = fs.fov_for_medium(
         {'hfov_air': 46.72, 'vfov_air': 30.0,

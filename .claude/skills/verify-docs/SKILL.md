@@ -12,7 +12,7 @@ Dispatch the `doc-verifier` agent over `src/<package>/` and summarize API-drift 
 
 ## Steps
 
-1. Resolve the target: `src/<package>/` (default to all six packages if none given).
+1. Resolve the target: `src/<package>/` (default to every package under `src/` if none given).
 2. Launch the `doc-verifier` agent with that scope. It greps external-API call sites
    (pymavlink, ultralytics, supervision, onnxruntime, cv2, rclpy) and compares each
    against current upstream docs (context7 MCP first, then allow-listed WebFetch domains).

@@ -270,6 +270,9 @@ panel minus the time Kutum's bridge took it (Lichtblick's `receiveTime`), minus 
 that over the last minute, so the clocks' offset cancels. Amber over 0.5 s, red over 2 s. Not
 the state's header stamp: that is the board's capture time, data age rather than this
 screen's lag, and it read a steady 0.56 s while a raw socket in the same page read 17 ms.
+The panel falls back to that header stamp only when a message carries no `receiveTime`
+(`extension.js`, `statusFold`), and then the cell includes the state's data age as well, so
+the two readings are not interchangeable.
 Measured on the dev box over Tailscale: 0.00 to 0.01 s. After its first 15 s on screen (a page that has just loaded lags while its panels
 mount) and then every 2 s, the browser reports that lag to the helm
 (`op: link`, anyone, logged only when it changes something), and `link.py` sets the cameras'

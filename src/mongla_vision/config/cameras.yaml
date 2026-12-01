@@ -128,8 +128,10 @@ mongla_vision:
       fps:      30
       frame_id: downward_cam
 
-    # Auto-discover: pick first available USB device. Use discover_on_start:=true
-    # on camera_node to log which physical devices map to which indices.
+    # Not discovery: this opens /dev/video0, whatever is there. Name another
+    # device with device:=N, or a stable path with device_path:=/dev/v4l/...,
+    # on camera_node; discover_on_start:=true only LOGS which device sits at
+    # which index.
     auto:
       source:   webcam
       device:   0

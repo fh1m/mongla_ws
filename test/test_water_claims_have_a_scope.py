@@ -43,7 +43,10 @@ HISTORICAL = ('.claude/context/upstream/', '.claude/context/sota/',
 # A sentence naming one of these is scoped to the current platform.
 SCOPE = ('SROT', 'Kutum', 'Mongla hull', 'current platform')
 _NEVER = re.compile(r'never (?:been )?(?:in|under) ?water|in water\W{0,3}never'
-                    r'|never swum|\b0 dives\b', re.I)
+                    r'|never swum|\b0 dives\b'
+                    # The whole stack, not one platform: CITATION.cff (#397)
+                    r'|nothing in (?:this|the) (?:stack|software|project|repository)'
+                    r'\b.{0,20}\bbeen in water', re.I)
 _IN_WATER = re.compile(r'water trials?|in-water test|(?:tested|validated|proven) '
                        r'(?:in|under) ?water|\bswam\b|\bdived\b|been in water'
                        r'|completed\b.{0,60}\bin water', re.I)
@@ -190,7 +193,7 @@ def test_the_record_keeps_the_predecessors_and_the_current_platform_honest():
 # ── the public pages ────────────────────────────────────────────────────────
 def _surfaces() -> dict[str, str]:
     names = [f for f in _tracked()
-             if (f.endswith('.md') or f == 'docs/index.html')
+             if (f.endswith('.md') or f in ('docs/index.html', 'CITATION.cff'))
              and not f.startswith(HISTORICAL)]
     return {f: (ROOT / f).read_text(errors='replace') for f in sorted(names)
             if (ROOT / f).is_file()}
@@ -227,6 +230,7 @@ FALSE_CURRENT = ('The current SROT and Kutum configuration completed end-to-end 
     FALSE_CURRENT,                                        # #87's own reproduction
     'This vehicle has never been in water.',             # the README that shipped
     'In water: 0 dives.',
+    'Nothing in this stack has been in water.',          # the citation that shipped
     'The Kutum stack was validated in water last week.',
 ])
 def test_a_planted_claim_fails(planted):

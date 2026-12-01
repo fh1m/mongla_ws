@@ -16,13 +16,13 @@ copies are kept the same by [`.github/workflows/wiki.yml`](../../../.github/work
 
 | you do this | what happens |
 |---|---|
-| edit a page in the wiki | the page is turned back into its file, the doc guards below run, and the change is committed to `main` under your name |
-| …and it breaks a guard | nothing reaches `main`. A branch and a pull request say what failed; the edit stays in the wiki |
+| edit a page in the wiki | the page is turned back into its file, the doc guards below run, and the change goes to a review branch and a pull request. `main` changes only when that pull request merges; someone with write access presses **Approve workflows to run** to start its checks |
+| …and it breaks a guard | the same branch and pull request, which says what failed and must not be merged until it passes; the edit stays in the wiki meanwhile |
 | create a page in the wiki | it lands in `.claude/context/wiki/`. Link it from Home (the book), or the contract guard fails: a page nobody can reach is lost |
 | push to `main` | the wiki is rebuilt from the files, so a code change and its documentation still land in one commit |
 | delete a page in the wiki | **nothing.** GitHub does not report deletions. Delete the file in the repository; the page goes with it |
 
-Only someone with write access to the repository gets a wiki edit committed. Anyone else's edit
+Only an edit by someone with write access to the repository is proposed at all. Anyone else's edit
 stays in the wiki and the workflow says why.
 
 The conversion is [`tools/ci/wiki_build.py`](../../../tools/ci/wiki_build.py). Links between documents

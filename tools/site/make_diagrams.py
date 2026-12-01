@@ -239,6 +239,12 @@ def package_map():
     arrow(182, 392, 182, 420, SEA_L)
     o.append(txt(192, 410, 'flow velocity', 'b'))
 
+    # the operator center is one more client of the action; runtime is how
+    # every node above runs (spin, parameters, launch defaults, restarts)
+    box(400, 424, 250, 62, 'mongla_batighor', [], DIM, 'the helm: goals on /mongla/move')
+    arrow(525, 424, 525, 234, RED_L, dash=True)
+    box(400, 494, 250, 62, 'mongla_runtime', [], DIM, 'how every node runs')
+
     # the one node, the library, the cable, the board
     box(720, 100, 408, 130, 'mongla_manager', ['auv_manager_node: the ONLY node',
         'on the board. Serves the action,', 'runs the vision loops, publishes state'], RED,

@@ -6341,8 +6341,9 @@ the reflex meant to absorb ordinary ones.
 right and stay.
 
 **Warning: §50's candidate is WITHDRAWN.** It read 0.33 / 1.12 / 1.84 / 3.04 / 7.64 s,
-sized on the person alone. In water p99 is **0.47 s**, so coasting 1.12 s would
-hold a dead target more than twice as long as any real gap — and a coast that
+sized on the person alone. In water p90 is **0.47 s** (p99 3.53 s is one gap of
+45; corrected from "p99 0.47 s", issue #399), so coasting 1.12 s would hold a dead
+target more than twice as long as nine real gaps in ten — and a coast that
 outlives the target is how a vehicle steers confidently at nothing. Shipped
 two commits before real footage refuted it.
 

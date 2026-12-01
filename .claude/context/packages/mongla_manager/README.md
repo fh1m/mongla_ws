@@ -96,7 +96,7 @@ it, behaviour is exactly as before.
 | Command | What it does |
 |---|---|
 | `ros2 run mongla_manager start` | the node itself (also `auv_manager`, `auv_manager_node`) |
-| `ros2 run mongla_manager connect` | open the board's link and print everything it sends — no ROS graph, no built workspace needed. `--watch` for live, `--json` for machines |
+| `ros2 run mongla_manager connect` | open the board's link and print everything it sends — no running ROS graph needed, but the workspace must be built and sourced (it is a console entry point). `--watch` for live, `--json` for machines |
 | `ros2 run mongla_manager bringup_check` | preflight that grades each subsystem and exits non-zero on a real fault; the board is checked whenever one answers (`--skip-mavlink` skips it, `--strict` fails on a WARN) |
 | `ros2 run mongla_manager autotune` | run the board's own gain tuning, in water, behind a typed confirmation |
 | `ros2 run mongla_manager flare_order` | send the competition's flare order to the vehicle over the radio |

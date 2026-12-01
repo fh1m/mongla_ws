@@ -341,7 +341,7 @@ def render() -> str:
           '| interface | type | notes |', '|---|---|---|',
           '| `/mongla/move` | `mongla_interfaces/action/Move` | one verb per goal |',
           '| `/mongla/state` | `mongla_interfaces/msg/MonglaState` | armed, mode, yaw, depth, '
-          'battery; **`NaN` when absent, never `0.0`**; published on change |',
+          'battery; **`NaN` when absent, never `0.0`**; published every 0.5 s telemetry tick |',
           '',
           'ERROR: `/mongla/arm`, `/mongla/depth_cmd`, `Attitude.msg` and `RCOverride.msg` appear in '
           'older notes. **None of them exist.**', '']

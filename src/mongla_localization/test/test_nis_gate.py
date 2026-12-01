@@ -1,8 +1,9 @@
 """The gate that keeps one confident wrong detection out of the estimate.
 
-Every measurement in this filter except depth originates in a detector, and a
-detector does not fail by adding noise -- it fails by being certain about the
-wrong object. A mirrored PnP branch, a mislabelled prop, a second torpedo hole:
+The position fixes and prop headings in this filter originate in a detector
+(depth, flow velocity, the board's attitude and zero-velocity updates do not,
+and the gate covers those too). A detector does not fail by adding noise -- it
+fails by being certain about the wrong object. A mirrored PnP branch, a mislabelled prop, a second torpedo hole:
 each is a metre-scale innovation that an ungated filter accepts at full gain.
 """
 import numpy as np
