@@ -13,6 +13,7 @@
 #                    nowhere but the vehicle.
 #   ~/mongla/deck    the deck: bringup.yaml and the venue course files
 #                    (~/.mongla links to it; a link copies as a link, so the folder is named)
+#   ~/mongla/datasheets  vendor manuals sent on request (not published, not in git)
 #   ~/calib_*        the calibration captures the guide resumes from
 #   ~/hailort_src, ~/hailort_drivers, ~/hailo_dkms
 #                    HailoRT 4.24 and its PCIe driver, built from source. The
@@ -32,7 +33,7 @@ host="${TARGET#*@}"; host="${host%%.*}"
 DEST="${KUTUM_BACKUP:-$HOME/kutum-backup}/$host"
 mkdir -p "$DEST"
 
-what=(hailo_models mongla/deck 'calib_*' hailort_src hailort_drivers hailo_dkms)
+what=(hailo_models mongla/deck mongla/datasheets 'calib_*' hailort_src hailort_drivers hailo_dkms)
 [ "${2:-}" = "--runs" ] && what+=(mongla_runs data)
 
 copied=0
