@@ -324,6 +324,9 @@ def _floor_points(raw, path):
             raise ValueError(f'{path}: pool.floor[{i}] is {row!r}; write '
                              f'[x_m, y_m, depth_m]')
         x, y, d = (float(v) for v in row)
+        if not all(math.isfinite(c) for c in (x, y, d)):
+            raise ValueError(f'{path}: pool.floor[{i}] is {row!r}; every value must be '
+                             f'a finite number of metres')
         if not d > 0.0:
             raise ValueError(f'{path}: pool.floor[{i}] depth {d!r} must be positive '
                              f'metres (the floor is BELOW the surface)')
@@ -342,7 +345,11 @@ def _outline_points(raw, path):
     for i, row in enumerate(raw):
         if not (isinstance(row, (list, tuple)) and len(row) == 2):
             raise ValueError(f'{path}: pool.outline[{i}] is {row!r}; write [x_m, y_m]')
-        pts.append((float(row[0]), float(row[1])))
+        x, y = float(row[0]), float(row[1])
+        if not (math.isfinite(x) and math.isfinite(y)):
+            raise ValueError(f'{path}: pool.outline[{i}] is {row!r}; corners must be '
+                             f'finite metres')
+        pts.append((x, y))
     return pts
 
 

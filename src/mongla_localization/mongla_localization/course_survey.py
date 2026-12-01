@@ -107,6 +107,8 @@ def survey_pool(course: str, *, floor=(), tile_m=None, shield_m=None,
     pool = raw.get('pool') or {}
     pts = list(pool.get('floor') or [])
     for x, y, d in floor:
+        if not all(math.isfinite(float(c)) for c in (x, y, d)):
+            raise ValueError(f'floor sounding ({x}, {y}, {d}) is not finite')
         if not d > 0.0:
             raise ValueError(f'floor depth {d} must be POSITIVE metres below the surface')
         pts.append([float(x), float(y), float(d)])
