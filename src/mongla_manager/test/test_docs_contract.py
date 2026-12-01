@@ -498,6 +498,24 @@ def test_the_board_panel_prose_follows_the_snapshot():
     assert 'IS present' in out
 
 
+def test_an_absent_battery_reading_is_not_drawn_as_zero_volts():
+    """Issue #400: an empty batteries mapping rendered "0.00 V"."""
+    import copy
+    import importlib.util
+    import json
+    spec = importlib.util.spec_from_file_location(
+        '_board_panel', ROOT / 'tools' / 'site' / 'board_panel.py')
+    bp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bp)
+    d = json.loads((DOCS / 'data' / 'board.json').read_text())
+    for batteries in ({}, {'0': {}}, {'0': {'voltage_mv': None}}):
+        none = copy.deepcopy(d)
+        none['batteries'] = batteries
+        out = bp.render(none)
+        assert '0.00 V' not in out, batteries
+        assert 'no battery reading' in out, batteries
+
+
 def test_the_shift_card_groups_tasks_by_their_core(monkeypatch):
     """Issue #379: a core-1 task at 400 Hz was drawn under core 0."""
     import importlib.util

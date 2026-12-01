@@ -76,7 +76,10 @@ def render(d: dict) -> str:
         f'<li class="{"ok" if ok else "no" if ok is False else "warn"}"><b>{e(label)}</b>'
         f'<span>{e(state)}</span><em>{e(detail)}</em></li>'
         for label, state, detail, ok in checks)
-    volt = next(iter(d['batteries'].values()), {}).get('voltage_mv') or 0
+    # An absent reading says so; 0.00 V would be a reading the board never gave.
+    mv = next(iter(d['batteries'].values()), {}).get('voltage_mv')
+    volt = ('no battery reading' if mv is None
+            else f'<strong>{mv / 1000:.2f} V</strong>')
     # Every claim in the prose comes from the snapshot, never typed (issue
     # #378: the caption said disarmed while the status row said YES).
     armed = bool(d['heartbeat']['armed'])
@@ -116,7 +119,7 @@ def render(d: dict) -> str:
         'RTS deasserted, so attaching did not reset the board; rendered by '
         '<code>tools/site/board_panel.py</code> from <code>docs/data/board.json</code>. Nothing was '
         'transmitted but the parameter reads. The electronics pack reads '
-        f'<strong>{volt / 1000:.2f} V</strong>, the vehicle is '
+        f'{volt}, the vehicle is '
         f'<strong>{"ARMED" if armed else "disarmed"}</strong>, and there are '
         'no thrusters attached to it.</figcaption>\n'
         '  </figure>')
