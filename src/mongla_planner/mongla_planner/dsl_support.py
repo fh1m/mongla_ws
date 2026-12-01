@@ -14,6 +14,22 @@ from rcl_interfaces.msg import ParameterValue, ParameterType
 # Tuple, not a class, so it copies trivially off the (reused) ROS message.
 #   (class_lower, cx_px, cy_px, w_px, h_px, conf)
 
+
+def new_file(folder: str, stem: str, ext: str, mode: str):
+    """Open a NEW file `<stem>_<YYYYmmdd_HHMMSS>[_n]<ext>` in `folder`, never an
+    existing one. The timestamp has one-second resolution, so two captures or
+    reports in one second took the same name and the second replaced the first
+    (issues #294 #407 #408); exclusive creation picks the next free suffix."""
+    ts = _time.strftime('%Y%m%d_%H%M%S')
+    for n in range(1000):
+        path = os.path.join(folder, f'{stem}_{ts}{"" if n == 0 else f"_{n}"}{ext}')
+        try:
+            return open(path, mode.replace('w', 'x'))
+        except FileExistsError:
+            continue
+    raise FileExistsError(f'{folder}: 1000 files named {stem}_{ts}*{ext}')
+
+
 def _det_class_id(det) -> str:
     """Class id of a Detection2D's top hypothesis -- handles both layouts.
 
@@ -212,8 +228,8 @@ def _write_ppm(img, folder: str, stem: str):
     if enc == 'bgr8':
         rows = [bytes(b for i in range(0, 3 * w, 3) for b in (row[i + 2], row[i + 1], row[i]))
                 for row in rows]
-    path = os.path.join(folder, f'{stem}_{_time.strftime("%Y%m%d_%H%M%S")}.ppm')
-    with open(path, 'wb') as fh:
+    with new_file(folder, stem, '.ppm', 'wb') as fh:
+        path = fh.name
         fh.write(f'P6 {w} {h} 255\n'.encode())
         fh.write(b''.join(rows))
     return path

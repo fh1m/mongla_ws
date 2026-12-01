@@ -503,7 +503,7 @@ class WhereMixin:
             self._floor_h = None
 
             def _keep(msg):
-                self._floor_h = (float(msg.range), _t.time())
+                self._floor_h = (float(msg.range), _t.monotonic())
             self._floor_h_sub = node.create_subscription(
                 Range, '/mongla/vision/downward/floor_height', _keep, 10)
         deadline = _t.monotonic() + float(timeout)
@@ -513,7 +513,9 @@ class WhereMixin:
         if self._floor_h is None:
             return None
         h, rx = self._floor_h
-        return h if _t.time() - rx <= float(max_age_s) else None
+        # Monotonic on both sides: a wall-clock step back made an old reading
+        # look fresh (issue #312).
+        return h if _t.monotonic() - rx <= float(max_age_s) else None
 
     def flare_order(self, *, timeout: float = 0.0, max_age_s: float = 3.0):
         """The flare order the operator sent over LoRa this mission, or None.

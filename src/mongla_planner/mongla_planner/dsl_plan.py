@@ -184,6 +184,12 @@ class PlanMixin:
         from mongla_planner.run_budget import Task, by_points_per_second
 
         steps = list(steps)
+        # Names key the ranking and the scorecard: two steps with one name ran
+        # the second twice and the first never (issue #295).
+        names = [s['name'] for s in steps]
+        dup = sorted({n for n in names if names.count(n) > 1})
+        if dup:
+            raise ValueError(f'run_plan: step names must be unique; repeated: {dup}')
         if order == 'by_value':
             ranked = by_points_per_second([
                 Task(s['name'], s['points'], s['worst_case_s'],

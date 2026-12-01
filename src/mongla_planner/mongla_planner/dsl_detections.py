@@ -180,7 +180,7 @@ class SeeMixin:
         if self._detector_present(camera, settle=self._DISCOVERY_SETTLE_S):
             self._activate_camera(camera)
 
-    def _pump_detections(self, camera: str) -> None:
+    def _pump_detections(self, camera: str, until: float | None = None) -> None:
         """Spin the node until a /detections frame newer than now arrives.
 
         The detector publishes every frame, so a live pipeline lands a fresh
@@ -192,7 +192,7 @@ class SeeMixin:
         node = self.client.node
         start = _time.monotonic()
         budget = self._PUMP_WARM_S if camera in self._det_warm else self._PUMP_COLD_S
-        deadline = start + budget
+        deadline = start + budget if until is None else min(start + budget, until)
         while _time.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=self._PUMP_SLICE_S)
             entry = self._det_cache.get(camera)
@@ -339,7 +339,10 @@ class SeeMixin:
         self._subscribe_detections(cam)
         deadline = _time.monotonic() + max(float(timeout), 0.0)
         while _time.monotonic() < deadline:
-            self._pump_detections(cam)
+            self._pump_detections(cam, until=deadline)
+            # A detection counts only inside the window asked for (issue #309).
+            if _time.monotonic() > deadline:
+                return False
             if self._present(cam, target_class, stale_after):
                 return True
         return False

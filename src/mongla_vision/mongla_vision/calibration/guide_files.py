@@ -314,8 +314,12 @@ def apply_calibration(cal_dir, src_file, dev, applies_to):
     # A file that merely omits it is read as air by convention, and a
     # convention is not evidence.
     d['medium'] = medium
-    d.update({k: v for k, v in ident.items()
-              if k in ('usb_vid', 'usb_pid', 'usb_serial', 'card', 'bus')})
+    # Clear the previous camera's identity first: a camera with no readable
+    # serial kept the OLD serial beside its own VID/PID (issue #386).
+    keys = ('usb_vid', 'usb_pid', 'usb_serial', 'card', 'bus')
+    for k in keys:
+        d.pop(k, None)
+    d.update({k: v for k, v in ident.items() if k in keys and v})
     d['identity_source'] = 'operator asserted at apply time'
     d['applied_from'] = os.path.basename(src_file)
     d['applied_on'] = time.strftime('%Y-%m-%d %H:%M')

@@ -12,6 +12,7 @@ being read as the first at least four times.
 """
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 from mongla_control.fc.srot_protocol import NAME_BARO_HEALTH
@@ -268,6 +269,9 @@ def allocator(sat) -> Health:
     surfacing, not worth refusing to fly over.
     """
     h, v = (sat if sat is not None else (None, None))
+    # A non-finite reading is an unseen one, not a clean one: NaN failed the
+    # `< 0.98` test and graded OK (issue #411).
+    h, v = (None if x is None or not math.isfinite(float(x)) else x for x in (h, v))
     if h is None and v is None:
         return unknown('allocator', 'MIX_SAT_* absent (firmware PR #20)')
     parts, worst = [], 1.0

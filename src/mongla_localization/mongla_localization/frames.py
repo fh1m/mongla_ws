@@ -80,8 +80,15 @@ def _vec(v, name: str) -> Optional[Vec3]:
 
 def load(path: Optional[pathlib.Path] = None) -> Offsets:
     """Read the offsets. Raises on a malformed entry rather than guessing."""
-    data = yaml.safe_load(pathlib.Path(path or _YAML).read_text()) or {}
-    imu_to = data.get('imu_to') or {}
+    data = yaml.safe_load(pathlib.Path(path or _YAML).read_text())
+    data = {} if data is None else data
+    if not isinstance(data, dict):
+        raise ValueError(f'frames.yaml: expected a mapping, got {data!r}')
+    imu_to = data.get('imu_to')
+    imu_to = {} if imu_to is None else imu_to
+    if not isinstance(imu_to, dict):
+        raise ValueError(f'frames.yaml: imu_to must be a mapping of offsets, or null; '
+                         f'got {imu_to!r}')
     names = ('downward_cam', 'forward_cam', 'baro')
     # A misspelt name would load as "not measured", and the offset someone
     # taped would be silently unused.

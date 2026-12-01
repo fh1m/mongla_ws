@@ -79,3 +79,17 @@ def test_the_survey_writes_the_pool_outline_and_refuses_a_line(tmp_path, monkeyp
     bad.write_text(bad.read_text().replace('- - 25.0\n    - 8.0\n', '- - 25.0\n'))
     with pytest.raises(ValueError, match='outline'):
         load_course('sauvc26')
+
+
+@pytest.mark.parametrize('first', [False, True])
+def test_a_refused_combined_survey_writes_nothing(tmp_path, monkeypatch, first):
+    """Issue #336: a valid prop beside an invalid floor sounding was written
+    before the floor was refused. The deck copy must be as it was."""
+    monkeypatch.setenv(cm._ENV, str(tmp_path))
+    if first:
+        main(['--course', 'sauvc26', '--prop', 'final_gate', '--x', '1', '--y', '2'])
+    deck = tmp_path / 'sauvc26.yaml'
+    before = deck.read_bytes() if deck.exists() else None
+    assert main(['--course', 'sauvc26', '--prop', 'orange_flare', '--x', '6', '--y', '1',
+                 '--floor', '0', '0', '-1.2']) == 2
+    assert (deck.read_bytes() if deck.exists() else None) == before
