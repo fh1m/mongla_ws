@@ -131,13 +131,14 @@ def test_the_mailbox_hands_over_the_payload_it_decoded():
     cam = object.__new__(V4L2MailboxCamera)
     cam._stop = __import__('threading').Event()     # open: not closed
     jpg = _jpeg()
-    cam._slot = (jpg, 1.0, 7, 1.001)
+    cam._source_epoch = 'fake-open'
+    cam._slot = (jpg, 1.0, 7, 1.001, 0x2000)
     cam._served, cam._idx, cam._w, cam._h = 6, 0, 64, 36
     cam._fourcc = 'MJPG'
     cam._decoder = cam._decode_mjpeg
     frame, meta = cam.read()
     assert meta.fresh and frame is not None and frame.shape == (36, 64, 3)
     assert meta.jpeg is jpg
-    cam._slot, cam._fourcc = (jpg, 2.0, 8, 2.001), 'YUYV'
+    cam._slot, cam._fourcc = (jpg, 2.0, 8, 2.001, 0x2000), 'YUYV'
     cam._decoder = lambda _payload: np.zeros((36, 64, 3), np.uint8)
     assert cam.read()[1].jpeg == b''

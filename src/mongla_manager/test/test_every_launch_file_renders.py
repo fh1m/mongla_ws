@@ -20,7 +20,14 @@ from launch_render import render, source_tree, switches  # noqa: E402
 
 LAUNCH = sorted((ROOT / 'src').glob('*/launch/*.launch.py'))
 # What a file needs before it starts anything; it refuses loudly without.
-REQUIRED = {'video.launch.py': {'fwd_video': '/footage/gate.mp4'}}
+REQUIRED = {
+    'video.launch.py': {'fwd_video': '/footage/gate.mp4'},
+    'capture_three.launch.py': {
+        'left_device': '/dev/capture-test-left', 'right_device': '/dev/capture-test-right',
+        'down_device': '/dev/capture-test-down',
+        'front_mode': '640x480@60:MJPG', 'down_mode': '640x480@60:YUYV',
+    },
+}
 CASES = []
 with source_tree():
     for lf in LAUNCH:

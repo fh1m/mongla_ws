@@ -53,6 +53,18 @@ def test_no_invented_thirty_hz():
     assert "get('fps') or 30.0" not in src
 
 
+def test_an_explicit_non_profile_fourcc_reaches_the_driver(monkeypatch):
+    me, _ = _me({'device_path': '/dev/left', 'profile': '', 'source': 'v4l2',
+                 'name': 'forward', 'frame_id': 'forward_optical', 'fps': 120,
+                 'fourcc': 'YUYV', 'width': 1920, 'height': 1200,
+                 'controls': '', 'exposure_us': 4000})
+    monkeypatch.setattr(camera_node, 'make_camera', lambda source, **kw: (source, kw))
+    source, params = camera_node.CameraNode._build_camera(me)
+    assert source == 'v4l2'
+    assert params['fourcc'] == 'YUYV' and params['device'] == '/dev/left'
+    assert params['fps'] == 120 and params['exposure_us'] == 4000
+
+
 def test_a_control_set_during_a_reopen_is_refused(monkeypatch):
     monkeypatch.setattr(camera_node, 'changes', lambda node, ps: ps)
     me, _ = _me({})
