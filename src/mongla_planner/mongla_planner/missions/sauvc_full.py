@@ -12,9 +12,10 @@ must not happen at depth.
     "The first task, Navigation, is mandatory and must be completed before
      attempting any other task."  -- https://sauvc.org/rulebook/
 
-A blind gate transit cannot confirm the pass. The run proceeds anyway (zero is
-worse) and the scoreboard says `unconfirmed`, so a later score is not read as
-built on a confirmed gate.
+A blind or failed gate transit cannot authorize later tasks. Unconfirmed or
+abandoned navigation ends the run through its surface/disarm cleanup. A positive
+vision report is an estimated crossing, not independently measured hull passage;
+the scoreboard preserves that limit rather than calling it confirmed.
 
 Task 3 (Target Reacquisition, 60) is skipped by name: it needs a gripper this
 vehicle does not carry. Task 4 is OFF (`SAUVC_FLARES_ENABLED`) until the flare
@@ -69,7 +70,10 @@ def run(mongla, log=None):
         mongla.arm()
         mongla.set_depth(SAUVC_SEARCH_DEPTH_M, timeout=30)
 
-        _navigation(mongla, log)
+        if not _navigation(mongla, log):
+            mongla.note('remaining_tasks',
+                        'skipped: navigation prerequisite unconfirmed', success=False)
+            return
         mongla.note('target_reacquisition', 'skipped: no gripper fitted', success=False)
         _target_acquisition(mongla, log)
         if SAUVC_FLARES_ENABLED:
@@ -87,15 +91,19 @@ def run(mongla, log=None):
 
 
 def _navigation(mongla, log):
-    confirmed = False
+    passed = False
     try:
         with mongla.task('navigation', deadline_s=SAUVC_NAV_BUDGET_S):
-            confirmed = sauvc_navigation.navigate(mongla, log)
+            passed = bool(sauvc_navigation.navigate(mongla, log))
     except TaskAbandoned:
-        pass
-    mongla.note('navigation', 'confirmed' if confirmed else
+        # A task may abandon while exiting after navigate returned. Its earlier
+        # result must not survive the failed task boundary.
+        passed = False
+    mongla.note('navigation',
+                'estimated crossing: vision report, not independently verified' if passed else
                 'unconfirmed: no vision pass (blind transit or abandoned)',
-                success=bool(confirmed))
+                success=passed)
+    return passed
 
 
 def _target_acquisition(mongla, log):
