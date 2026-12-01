@@ -34,6 +34,7 @@ def repo(tmp_path):
     _git(work, 'commit', '-q', '-m', 'a')
     _git(work, 'remote', 'add', 'origin', str(origin))
     _git(work, 'push', '-q', 'origin', 'main')
+    head = _git(work, 'rev-parse', '--short', 'HEAD')
     bin_ = tmp_path / 'bin'
     bin_.mkdir()
     log = tmp_path / 'gh.log'
@@ -41,7 +42,7 @@ def repo(tmp_path):
     (bin_ / 'gh').chmod(0o755)
     manifest = tmp_path / 'release.json'
     manifest.write_text(json.dumps({
-        'commit': 'abc from devbox', 'host': 'mongla', 'vehicle_gate': 'pass',
+        'commit': f'{head} from devbox', 'host': 'mongla', 'vehicle_gate': 'pass',
         'vehicle_gate_utc': '2026-11-10T00:00:00Z', 'board_firmware_rev_required': 14,
         'models': {'gate.hef': 'x'}, 'calibration': {'pi_downward_1280x720.json': 'y'},
         'ros_distro': 'jazzy', 'hailortcli': 'HailoRT-CLI version 4.24.0'}))
@@ -84,6 +85,24 @@ def test_a_commit_that_is_not_on_main_is_not_released(repo):
     _git(work, 'commit', '-q', '-m', 'local only')
     out, gh = _cut(repo)
     assert gh is None and 'is not on main' in out
+
+
+@pytest.mark.parametrize('commit', [
+    'abc from devbox',                       # issue #409's own case
+    '0000000 from devbox',                   # a real-looking, different commit
+    '{head} +uncommitted from devbox',       # the vehicle got uncommitted code
+    'unknown from devbox',
+    '',
+])
+def test_a_manifest_for_another_commit_is_not_released(repo, commit):
+    """Issue #409: the tag named local HEAD while the attached manifest
+    described whatever the vehicle was given; nothing compared the two."""
+    head = _git(repo[0], 'rev-parse', '--short', 'HEAD')
+    doc = json.loads(repo[2].read_text())
+    doc['commit'] = commit.format(head=head)
+    repo[2].write_text(json.dumps(doc))
+    out, gh = _cut(repo)
+    assert gh is None and 'manifest' in out, out
 
 
 def test_a_missing_manifest_is_not_released(repo):

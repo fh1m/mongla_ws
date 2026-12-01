@@ -136,6 +136,38 @@ def test_a_wrong_hash_writes_nothing(tmp_path):
     assert not (tmp_path / 'web').exists()
 
 
+def test_a_failed_promotion_keeps_the_working_install(tmp_path, monkeypatch):
+    """Issue #404: the old install was removed before the new one was in place,
+    so a failed rename left no Lichtblick at all."""
+    web = tmp_path / 'web'
+    web.mkdir()
+    (web / 'index.html').write_bytes(b'old')
+    tgz, digest = _tarball(tmp_path, {'index.html': b'new'})
+    real = Path.rename
+    failed = []
+
+    def refuse_into_web(self, target):          # the promotion fails, once
+        if Path(target) == web and not failed:
+            failed.append(self)
+            raise OSError('injected rename failure')
+        return real(self, target)
+    monkeypatch.setattr(Path, 'rename', refuse_into_web)
+    with pytest.raises(OSError, match='injected'):
+        fetch.unpack(tgz, web, digest)
+    assert (web / 'index.html').read_bytes() == b'old'
+    assert [p.name for p in tmp_path.iterdir() if p.name.startswith('.batighor-')] == []
+
+
+def test_a_replaced_install_holds_the_new_build(tmp_path):
+    web = tmp_path / 'web'
+    web.mkdir()
+    (web / 'index.html').write_bytes(b'old')
+    tgz, digest = _tarball(tmp_path, {'index.html': b'new'})
+    fetch.unpack(tgz, web, digest)
+    assert (web / 'index.html').read_bytes() == b'new'
+    assert [p.name for p in tmp_path.iterdir() if p.name.startswith('.batighor-')] == []
+
+
 def test_an_unsafe_path_in_the_tarball_is_refused(tmp_path):
     tgz, digest = _tarball(tmp_path, {'../evil': b'x', 'index.html': b'x'})
     with pytest.raises(ValueError, match='unsafe'):
