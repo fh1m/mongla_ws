@@ -27,6 +27,7 @@ Pure Python + the filter. No ROS.
 from __future__ import annotations
 
 import bisect
+import math
 from dataclasses import dataclass
 from typing import Callable, List, Optional
 
@@ -73,6 +74,11 @@ class Retrodictor:
         (`make(duration) -> fn`), which is what lets a later, late measurement
         split it.
         """
+        if not math.isfinite(float(t)):
+            # A non-finite time cannot be ordered: refuse it before it touches
+            # the log rather than let bisect fail half way through a replay.
+            self.refused += 1
+            return False
         ev = self._events
         if not ev or t >= ev[-1].t:
             self._exec_append(t, fn, span, make)
