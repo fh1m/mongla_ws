@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 from mongla_localization.inekf import (
-    GRAVITY, RIEKF, State, skew, so3_exp, so3_log,
+    GRAVITY, RIEKF, State, so3_exp, so3_log,
 )
 
 
@@ -178,12 +178,23 @@ def test_covariance_stays_positive_definite_through_updates():
 def test_the_attitude_block_of_the_transition_does_not_depend_on_attitude():
     # The property the filter was chosen for. Build the same step at two very
     # different attitudes and compare the state-independent block.
+    # Issue #331: observe the transition predict actually used. With the same
+    # navigation covariance, no bias covariance (so the -R bias columns act on
+    # nothing) and the hull at rest, the propagated navigation block must not
+    # depend on attitude. A transition built from R (say skew(R.T @ g)) fails.
+    rng = np.random.default_rng(7)
+    M = rng.normal(size=(9, 9))
+    P0 = np.zeros((RIEKF.DIM, RIEKF.DIM))
+    P0[:9, :9] = M @ M.T * 1e-3 + np.eye(9) * 1e-4
     a = RIEKF(state=State(R=np.eye(3)))
-    b = RIEKF(state=State(R=_rz(137.0)))
+    # Tilted as well as turned: a turn about z alone leaves gravity where it was,
+    # and would hide a transition that rotates it.
+    b = RIEKF(state=State(R=_rz(137.0) @ so3_exp([math.radians(60.0), 0.0, 0.0])))
+    a.P, b.P = P0.copy(), P0.copy()
     a.predict([0, 0, 0], -GRAVITY, 0.01)
     b.predict([0, 0, 0], b.X.R.T @ (-GRAVITY), 0.01)
-    assert np.allclose(skew(GRAVITY), skew(GRAVITY))     # the A[3:6,0:3] block
-    assert a.X.p.shape == b.X.p.shape
+    assert not np.allclose(a.P[:9, :9], P0[:9, :9])       # the step did something
+    assert np.allclose(a.P[:9, :9], b.P[:9, :9], atol=1e-12)
 
 
 def test_velocity_is_stored_in_the_WORLD_frame():

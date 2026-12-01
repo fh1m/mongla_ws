@@ -88,31 +88,40 @@ class Retrodictor:
             self.refused += 1
             return False
         i = bisect.bisect_right([e.t for e in ev], t)
-        restore(self.filt, ev[i].before)
-        tail = ev[i:]
-        del ev[i:]
-        self.late += 1
-        first = tail[0]
-        if make is None and first.make is not None and first.t - first.span < t:
-            # The late event lands inside a propagation (issue #31). Applying
-            # it before that step evaluated it at the PREVIOUS IMU sample, up
-            # to one step (20 ms at 50 Hz) earlier than it happened. Split the
-            # step at `t`: propagate to `t`, apply, propagate the rest. The
-            # IMU sample is held across both halves, exactly as the unsplit
-            # step held it, so this introduces no new approximation.
-            head = t - (first.t - first.span)
-            self._exec_append(t, first.make(head), head, first.make)
-            self._exec_append(t, fn, span, make)
-            rest = first.t - t
-            self._exec_append(first.t, first.make(rest), rest, first.make)
-            tail = tail[1:]
-            self.replayed += 1
-        else:
-            self._exec_append(t, fn, span, make)
-        for e in tail:
-            self._exec_append(e.t, e.fn, e.span, e.make)
-        self.replayed += len(tail)
-        return True
+        # A late event that raises must leave the log and the filter exactly
+        # as they were; otherwise the tail it cut out is lost (issue #418).
+        saved = (snapshot(self.filt), list(ev), self.late, self.replayed)
+        try:
+            restore(self.filt, ev[i].before)
+            tail = ev[i:]
+            del ev[i:]
+            self.late += 1
+            first = tail[0]
+            if make is None and first.make is not None and first.t - first.span < t:
+                # The late event lands inside a propagation (issue #31). Applying
+                # it before that step evaluated it at the PREVIOUS IMU sample, up
+                # to one step (20 ms at 50 Hz) earlier than it happened. Split the
+                # step at `t`: propagate to `t`, apply, propagate the rest. The
+                # IMU sample is held across both halves, exactly as the unsplit
+                # step held it, so this introduces no new approximation.
+                head = t - (first.t - first.span)
+                self._exec_append(t, first.make(head), head, first.make)
+                self._exec_append(t, fn, span, make)
+                rest = first.t - t
+                self._exec_append(first.t, first.make(rest), rest, first.make)
+                tail = tail[1:]
+                self.replayed += 1
+            else:
+                self._exec_append(t, fn, span, make)
+            for e in tail:
+                self._exec_append(e.t, e.fn, e.span, e.make)
+            self.replayed += len(tail)
+            return True
+        except Exception:
+            state, events, self.late, self.replayed = saved
+            ev[:] = events
+            restore(self.filt, state)
+            raise
 
     def newest_t(self):
         return self._events[-1].t if self._events else None
