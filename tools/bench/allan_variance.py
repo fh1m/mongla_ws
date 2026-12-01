@@ -210,7 +210,7 @@ def log_imu(port: str, hours: float, out_path: Path) -> Path:
                       flush=True)
                 complained = True
 
-            msg = m.recv_match(type=['SCALED_IMU2', 'RAW_IMU', 'SCALED_IMU'],
+            msg = m.recv_match(type=list(SCALED_TYPES),
                                blocking=True, timeout=5.0)
             if msg is None:
                 continue

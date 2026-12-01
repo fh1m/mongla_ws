@@ -195,3 +195,13 @@ def test_a_record_of_unknown_units_is_refused(tmp_path, msg_type):
         av.load_record(path)
     path.with_suffix('.meta.json').write_text(json.dumps({'msg_type': 'SCALED_IMU2'}))
     assert av.load_record(path)['msg_type'] == 'SCALED_IMU2'
+
+
+def test_the_recorder_records_only_what_the_analyser_accepts():
+    """A recording takes hours. The recorder took whichever IMU message came
+    first, RAW_IMU's ADC counts included, which load_record then refuses
+    (#353): the whole recording would be thrown away after the fact."""
+    import inspect
+    import allan_variance
+    src = inspect.getsource(allan_variance.log_imu)
+    assert 'RAW_IMU' not in src and 'type=list(SCALED_TYPES)' in src
