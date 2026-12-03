@@ -48,6 +48,12 @@ describes, applies it there, and replays what followed. The filter work scales w
 a measurement is, not with the length of the log; finding its place is a bisection over the
 log, so that part grows only as log n.
 
+A measurement that raises part-way leaves the filter, the event log and the replay counters as
+they were before it, then re-raises: in order, late, or while a later event is replayed after
+a late insertion ([#418](https://github.com/fh1m/mongla_ws/issues/418)). Only filter state is
+restored, so a callback must not do I/O or change node state that replay cannot undo.
+`test_retro.py` injects partial updates on each path.
+
 ## What the filter is allowed to believe
 
 A Kalman filter carries two things: a guess, and how sure it is of the guess. The second is
