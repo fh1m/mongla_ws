@@ -61,10 +61,36 @@ _MODEL = 'sauvc_sim'
 # becomes an empty allowlist and a silent [] every frame.
 _FLARE_CLASS = {'red': 'flare_red', 'yellow': 'flare_yellow', 'blue': 'flare_blue'}
 
+# Each task once: its points (the rulebook's, quoted in each task's module) and
+# its worst case. The run budget's verdicts and the opening plan both read it.
+_TASKS = {
+    'navigation': (15, SAUVC_NAV_BUDGET_S),
+    'target_acquisition': (30, SAUVC_DRUM_WORST_S),
+    'flares': (120, SAUVC_FLARES_WORST_S),
+}
+
+
+def _worth(mongla, name):
+    points, worst_s = _TASKS[name]
+    return mongla.worth_attempting(name, points=points, worst_case_s=worst_s)
+
+
+def _note_the_plan(mongla, budget):
+    """Put the budget's dry run on the scoreboard before the clock starts.
+
+    Every task at its worst case, in running order: what the clock allows
+    before anything has gone wrong. A run that later skips a task can then be
+    read against what was expected of it."""
+    from mongla_planner.run_budget import Task
+    names = [n for n in _TASKS if n != 'flares' or SAUVC_FLARES_ENABLED]
+    for name, mode, points in budget.plan(
+            [Task(n, _TASKS[n][0], _TASKS[n][1]) for n in names]):
+        mongla.note(f'plan:{name}', f'{mode} at worst case, {points} points')
+
 
 def run(mongla, log=None):
     mongla.mission_reset()
-    mongla.use_budget(SAUVC_RUN_BUDGET_S, reserve_s=SAUVC_RESERVE_S)
+    _note_the_plan(mongla, mongla.use_budget(SAUVC_RUN_BUDGET_S, reserve_s=SAUVC_RESERVE_S))
     try:
         mongla.countdown(SAUVC_TETHER_PAUSE_S)
         mongla.arm()
@@ -107,8 +133,7 @@ def _navigation(mongla, log):
 
 
 def _target_acquisition(mongla, log):
-    v = mongla.worth_attempting('target_acquisition', points=30,
-                                worst_case_s=SAUVC_DRUM_WORST_S)
+    v = _worth(mongla, 'target_acquisition')
     if not v.attempt:
         return
     try:
@@ -119,7 +144,7 @@ def _target_acquisition(mongla, log):
 
 
 def _flares(mongla, log):
-    v = mongla.worth_attempting('flares', points=120, worst_case_s=SAUVC_FLARES_WORST_S)
+    v = _worth(mongla, 'flares')
     if not v.attempt:
         return
     try:

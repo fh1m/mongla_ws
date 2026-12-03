@@ -11,6 +11,7 @@ import mission_ast as MA
 from mongla_interfaces.action import Move
 from mongla_planner.client import MoveFailed, TaskAbandoned
 from mongla_planner.missions import sauvc_full
+from mongla_planner.run_budget import RunBudget
 
 
 
@@ -42,6 +43,10 @@ class _Rec:
         if name in self._abandon:
             raise TaskAbandoned(name)
         yield
+
+    def use_budget(self, total_s, reserve_s=45.0):
+        self.calls.append(('use_budget', (total_s,), {'reserve_s': reserve_s}))
+        return RunBudget(total_s, reserve_s=reserve_s)
 
     def worth_attempting(self, name, **_k):
         return SimpleNamespace(attempt=True, mode='full')
@@ -200,3 +205,32 @@ def test_every_flare_class_exists_in_the_shipped_model():
     names = set(yaml.safe_load(sidecar.read_text())['names'].values())
     assert set(sauvc_full._FLARE_CLASS.values()) <= names
     assert {c for c in sauvc_full.SAUVC_FLARE_DEFAULT_ORDER} <= set(sauvc_full._FLARE_CLASS)
+
+
+def test_the_run_opens_with_the_budget_s_plan_on_the_scoreboard():
+    """`RunBudget.plan()` had no caller but a word in a YAML comment. The run
+    now notes, before arming, what the clock allows each task at its worst
+    case, so a skip later in the run can be read against the plan."""
+    d = _run()
+    plans = {k: v for k, v in d.notes.items() if k.startswith('plan:')}
+    assert list(plans) == ['plan:navigation', 'plan:target_acquisition'], plans
+    assert all(ok for (_msg, ok), in plans.values())
+    assert plans['plan:navigation'][0][0].startswith(('full', 'fallback', 'skip'))
+    s = d.sent
+    assert s.index('use_budget') < s.index('arm')
+
+
+def test_the_plan_and_the_verdicts_ask_about_the_same_tasks(monkeypatch):
+    """One table of points and worst cases: the verdict a task is asked for
+    mid-run carries the same numbers the opening plan used."""
+    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+    asked = {}
+    d = _Rec()
+    d.worth_attempting = lambda name, **k: (asked.__setitem__(name, k),
+                                            SimpleNamespace(attempt=False, mode='skip'))[1]
+    sauvc_full.run(d)
+    for name, k in asked.items():
+        assert (k['points'], k['worst_case_s']) == sauvc_full._TASKS[name]
+    assert set(asked) == {'target_acquisition', 'flares'}
+    assert 'plan:flares' in d.notes
+
