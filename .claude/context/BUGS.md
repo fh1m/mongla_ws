@@ -1550,7 +1550,7 @@ the active one, and the doctor FAILs when a running node's `PYTHONPATH` names
 another release. A shell that never sources `env.sh` again is still stale:
 launch from a new shell, and the doctor says so.
 
-### Topic camera source-age admission `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+### Topic camera source-age admission `REPRODUCED 2026-12-01` **FIXED** (#582)
 
 `RosTopicCamera` preserved capture time only for headers younger than two
 seconds. Older, future and absent headers became fresh receipt-time images;
