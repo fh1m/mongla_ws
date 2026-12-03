@@ -172,11 +172,40 @@ def test_the_shift_credits_the_firmware_lead_and_names_all_four_repositories():
         assert codename in text, f'{codename} is not named'
 
 
+_STATES = ('WATER', 'RIG', 'BENCH', 'BUILT', 'BLOCKED')
+
+
+def _state_cells(text: str) -> list:
+    """(capability, State cell) for every row of every table with a State column."""
+    out, header = [], None
+    for line in text.splitlines():
+        if not line.startswith('|'):
+            header = None
+            continue
+        cells = [c.strip() for c in line.strip().strip('|').split('|')]
+        if header is None:
+            header = cells
+        elif not set(line) <= set('|-: ') and 'State' in header:
+            out.append((cells[0], cells[header.index('State')]))
+    return out
+
+
+def test_a_row_with_an_empty_state_fails_even_with_the_legend_present():
+    """Issue #374: the five words anywhere on the page passed for every row."""
+    page = ('| state | meaning |\n|---|---|\n' + ''.join(
+        f'| **{s}** | x |\n' for s in _STATES) +
+        '\n| Capability | How | Evidence | State |\n|---|---|---|---|\n'
+        '| Thing | a | b |  |\n')
+    assert [r for r in _state_cells(page) if r[1] not in _STATES] == [('Thing', '')]
+
+
 def test_the_capability_map_states_a_verification_state_on_every_row():
     """A capability map that quietly drops the honest states is marketing."""
     text = (DOCS / 'capability-map.md').read_text()
-    for state in ('WATER', 'RIG', 'BENCH', 'BUILT', 'BLOCKED'):
-        assert state in text, f'the {state} state is not used'
+    rows = _state_cells(text)
+    assert len(rows) >= 40, 'the capability tables were not found'
+    bad = [r for r in rows if r[1] not in _STATES]
+    assert not bad, f'rows without a verification state: {bad}'
     assert 'has not been in water' in text, (
         'the map no longer says this platform has never flown -- if that changed, '
         'the rows should say WATER and this test should be updated deliberately')
@@ -447,3 +476,56 @@ def test_readme_section_banners_exist_and_are_referenced():
         assert (ROOT / src).exists(), f'README references {src}, which does not exist'
     assert readme.count('docs/imgs/banners/') == 4, \
         'expected the four section banners in the README'
+
+
+def test_the_board_panel_prose_follows_the_snapshot():
+    """Issue #378: the caption said disarmed whatever the heartbeat said, and
+    the revision and FRAME_REVERSE were typed rather than read."""
+    import copy
+    import importlib.util
+    import json
+    spec = importlib.util.spec_from_file_location(
+        '_board_panel', ROOT / 'tools' / 'site' / 'board_panel.py')
+    bp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bp)
+    d = json.loads((DOCS / 'data' / 'board.json').read_text())
+    armed = copy.deepcopy(d)
+    armed['heartbeat']['armed'] = True
+    armed['statustext'] = ['CFG r15 FR=0 DIR=-1,-1,-1,-1,-1,-1,-1,-1']
+    out = bp.render(armed)
+    assert '<strong>ARMED</strong>' in out and 'disarmed' not in out
+    assert 'revision <b>15</b>' in out and 'FRAME_REVERSE = 0' in out
+    assert 'IS present' in out
+
+
+def test_an_absent_battery_reading_is_not_drawn_as_zero_volts():
+    """Issue #400: an empty batteries mapping rendered "0.00 V"."""
+    import copy
+    import importlib.util
+    import json
+    spec = importlib.util.spec_from_file_location(
+        '_board_panel', ROOT / 'tools' / 'site' / 'board_panel.py')
+    bp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bp)
+    d = json.loads((DOCS / 'data' / 'board.json').read_text())
+    for batteries in ({}, {'0': {}}, {'0': {'voltage_mv': None}}):
+        none = copy.deepcopy(d)
+        none['batteries'] = batteries
+        out = bp.render(none)
+        assert '0.00 V' not in out, batteries
+        assert 'no battery reading' in out, batteries
+
+
+def test_the_shift_card_groups_tasks_by_their_core(monkeypatch):
+    """Issue #379: a core-1 task at 400 Hz was drawn under core 0."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        '_site_pages', ROOT / 'tools' / 'site' / 'site_pages.py')
+    sp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sp)
+    monkeypatch.setattr(sp, 'board_timetable',
+                        lambda: [('1', 'fast loop', '400 Hz'), ('0', 'slow job', '20 Hz')])
+    out = sp.render()
+    core1, core0 = out.split('core 0 —', 1)
+    assert 'fast loop' in core1 and '400<u>Hz' in core1
+    assert 'fast loop' not in core0 and 'slow job' in core0

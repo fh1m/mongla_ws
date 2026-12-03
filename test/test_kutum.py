@@ -292,3 +292,22 @@ def test_the_doctor_reads_which_release_a_process_loaded(tmp_path):
     r = subprocess.run(['bash', '-c', fn.group(0) + f'\nloaded_releases {environ}'],
                        capture_output=True, text=True)
     assert r.stdout.split() == ['new-2', 'old-1'], r.stdout + r.stderr
+
+
+def test_a_cable_straight_to_a_laptop_needs_no_dhcp():
+    """A NetworkManager laptop sharing its connection is always 10.42.0.1 and
+    hands out 10.42.0.10-254 from dnsmasq. On 2026-12-01 that dnsmasq listened
+    and never answered (Kutum's requests were seen leaving eth0), so eth0 fell
+    back to 169.254 and the laptop, with no link-local address of its own,
+    could not reach it. A fixed address below the pool needs no reply."""
+    import ipaddress
+    import yaml
+    eth0 = yaml.safe_load((KUTUM / 'system/netplan/60-kutum-eth.yaml').read_text())[
+        'network']['ethernets']['eth0']
+    assert eth0['dhcp4'] is True, 'DHCP stays for a router'
+    shared = ipaddress.ip_network('10.42.0.0/24')
+    fixed = [ipaddress.ip_interface(a) for a in eth0.get('addresses', [])]
+    mine = [a for a in fixed if a.network == shared]
+    assert mine, 'eth0 needs a fixed address on the laptop-sharing network'
+    host = int(mine[0].ip) - int(shared.network_address)
+    assert 1 < host < 10, f'{mine[0]} collides with the laptop (.1) or its pool (.10-.254)'

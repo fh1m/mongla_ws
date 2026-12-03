@@ -661,9 +661,9 @@ def main(args=None):
     from mongla_runtime.spin import spin
     rclpy.init(args=args)
     node = HelmNode()
-    refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
-    node._publish_state(force=True)
     try:
+        refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
+        node._publish_state(force=True)
         # Every callback returns at once (service calls finish in their
         # done-callbacks), so the single-threaded events executor fits.
         spin(node)

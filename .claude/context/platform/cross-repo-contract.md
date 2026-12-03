@@ -53,8 +53,8 @@ exception is raised, the vehicle just behaves wrong.
    `DENIED`, plus `TEMPORARILY_REJECTED` on a mutex miss. `IN_PROGRESS` is not terminal. An
    action client that never gets a terminal result **hangs** — worse than any error.
 
-4. **Depth sign: `VFR_HUD.alt` is negative below the surface.** `MonglaState.depth` carries
-   it unchanged, and consumers do arithmetic on it — the flow node's height above the floor
+4. **Depth sign: `VFR_HUD.alt` is negative below the surface.** `MonglaState.depth_m` carries
+   it unchanged (the ROS field is `depth_m`; on the wire it is `VFR_HUD.alt`), and consumers do arithmetic on it — the flow node's height above the floor
    is `pool_depth_m + depth_m` (`flow/flow_math.py`). A sign flip does not error; it makes
    every such number plausible and wrong. We shipped exactly that bug once and it was
    invisible until read.

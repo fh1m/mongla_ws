@@ -70,7 +70,9 @@ def mixin_files(path: pathlib.Path) -> list:
     out = []
     for n in tree.body:
         if isinstance(n, ast.ImportFrom) and n.level == 1 and n.module:
-            if any(a.name in bases for a in n.names):
+            # The base is named by its LOCAL binding: `import X as Y` makes
+            # the class `class C(Y)` (issue #355).
+            if any((a.asname or a.name) in bases for a in n.names):
                 f = path.parent / (n.module.replace('.', '/') + '.py')
                 if f.is_file():
                     out.append(f)

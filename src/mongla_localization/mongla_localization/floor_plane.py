@@ -45,8 +45,8 @@ import math
 from typing import NamedTuple, Optional
 
 # Below this angle the ray is nearly parallel to the plane and `h / sin^2`
-# makes the answer meaningless: at 5 deg one degree of pitch is 131 % of h per
-# degree. A refusal, not a clamp -- a clamped range is a plausible wrong number.
+# makes the answer meaningless: at 5 deg the range moves by h/sin^2 = 131 h
+# per radian, so one degree of pitch is 230 % of h. A refusal, not a clamp -- a clamped range is a plausible wrong number.
 MIN_GRAZING_DEG = 5.0
 
 

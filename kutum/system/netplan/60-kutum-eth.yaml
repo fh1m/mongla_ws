@@ -1,7 +1,11 @@
 # Kutum: Ethernet. Merged with cloud-init's 50-cloud-init.yaml, which already
-# asks for DHCP on eth0. This adds the three things that file does not:
+# asks for DHCP on eth0. This adds the four things that file does not:
 #   link-local   an address with no DHCP server at all (a cable straight to a
 #                laptop), so kutum.local still resolves over it
+#   addresses    10.42.0.2, fixed: a NetworkManager laptop sharing its
+#                connection is always 10.42.0.1 and leases from .10 up, so a
+#                cable straight to it works even when its DHCP never answers
+#                (seen 2026-12-01: requests left eth0, no reply came back)
 #   optional     boot does not wait for a cable that is not plugged in
 #   critical     a lost DHCP lease keeps its address (networkd KeepConfiguration).
 #                A router that lets a lease lapse would otherwise renumber eth0
@@ -12,6 +16,7 @@ network:
   ethernets:
     eth0:
       dhcp4: true
+      addresses: [10.42.0.2/24]
       optional: true
       critical: true
       link-local: [ipv4, ipv6]

@@ -111,8 +111,11 @@ class ModelRegistry:
 
     Access::
 
-        mongla.models.gate.gate     # ClassRef('gate', 'gate')
-        mongla.models.gate.flare    # ClassRef('gate', 'flare')
+        mongla.models.gate.gate     # ClassRef('gate_flare_medium_100ep', 'gate')
+        mongla.models.gate.flare    # ClassRef('gate_flare_medium_100ep', 'flare')
+
+    A ClassRef carries the model STEM, never the alias: the alias is only
+    how this mission spells it, and the detector knows the stem.
 
     Optional strict class list (validates at access time)::
 

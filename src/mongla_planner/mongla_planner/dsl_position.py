@@ -29,12 +29,20 @@ def reach_m(sigma_m: float, tolerance_m: float, scale_sigma: float) -> float:
     stops LOST when that passes the tolerance. This is the scale term alone,
     so it is the most the hull gets: per-frame noise only shortens it. From a
     0.15 m fix at the 0.5 m default, 13.2 m.
+
+    Invalid input is NaN, never a number (issue #311): every argument must be
+    finite, `sigma_m` and `scale_sigma` non-negative, `tolerance_m` positive.
+    A zero scale error never grows the sigma, so the reach is infinite.
     """
     import math
-    if not (math.isfinite(sigma_m) and scale_sigma > 0.0):
+    vals = (sigma_m, tolerance_m, scale_sigma)
+    if not (all(math.isfinite(float(v)) for v in vals)
+            and sigma_m >= 0.0 and tolerance_m > 0.0 and scale_sigma >= 0.0):
         return float('nan')
     if sigma_m >= tolerance_m:
         return 0.0
+    if scale_sigma == 0.0:
+        return float('inf')
     return math.sqrt(tolerance_m ** 2 - sigma_m ** 2) / scale_sigma
 
 
@@ -249,16 +257,19 @@ class WhereMixin:
             if here and here[0] > 4.0:
                 mongla.turn(180)
 
-        None is also the answer for a position that exists and is wrong.
-        Two ways that happens, and neither looks any different from a good
-        reading at this interface:
+        A position can exist and be wrong in two ways, and neither looks any
+        different from a good reading at this interface. pose() returns None
+        for the first only:
 
           * before the heading is anchored the estimate is in the board's boot
             frame, so comparing it against a course coordinate is a comparison
             in a rotated frame. The node says so in `header.frame_id` -- it
             publishes `odom` until an anchor arrives and `pool` after -- and
             this reads that field rather than trusting the numbers.
-          * with no velocity aiding the position runs away. Measured on the
+          * with no velocity aiding the position runs away. pose() does NOT
+            catch this one: it checks freshness and frame only, never the
+            filter's quality. A mission that steers on a position reads
+            `localization()` and its `usable` flag instead. Measured on the
             vehicle with flow absent and ZUPT off: 635 m in 95 s, while the
             node published a healthy-looking pose at 10 Hz throughout. The
             node warns in ITS log; a mission holding a bare tuple cannot hear

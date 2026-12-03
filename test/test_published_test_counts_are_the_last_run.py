@@ -64,3 +64,27 @@ def test_every_package_with_tests_is_a_published_suite():
     have = {p.parent.name for p in (ROOT / 'src').glob('*/test')
             if any(p.glob('test_*.py'))}
     assert have <= set(pc.SUITE_NAMES), sorted(have - set(pc.SUITE_NAMES))
+
+
+def test_check_with_code_writes_nothing(tmp_path, monkeypatch):
+    """Issue #376: `--code --check` rewrote stats.json."""
+    stats = tmp_path / 'stats.json'
+    stats.write_text(pc.STATS.read_text(encoding='utf-8'), encoding='utf-8')
+    before = stats.read_text(encoding='utf-8')
+    monkeypatch.setattr(pc, 'STATS', stats)
+    monkeypatch.setattr(pc, 'code_stats', lambda: {'changed': True})
+    monkeypatch.setattr(pc, 'apply', lambda s, check: 0)
+    pc.main(['--code', '--check'])
+    assert stats.read_text(encoding='utf-8') == before
+    pc.main(['--code'])
+    assert '"changed"' in stats.read_text(encoding='utf-8')
+
+
+def test_a_run_of_single_files_is_not_a_full_run():
+    """Issue #377: one test file per suite reached the publication call."""
+    whole = pc.whole_directories
+    assert whole(['src/mongla_control/test', 'test'], ROOT)
+    assert whole([], ROOT)
+    assert not whole(['src/mongla_control/test/test_code_text.py', 'test'], ROOT)
+    assert not whole(['test/test_published_test_counts_are_the_last_run.py::'
+                      'test_the_stats_add_up'], ROOT)

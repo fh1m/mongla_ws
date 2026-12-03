@@ -225,12 +225,18 @@ def test_published_velocity_is_body_frame():
     world vector under a body label is a silent 90-degree error at any heading
     but zero."""
     n = _node()
-    # Heading +90 deg, moving along world +x at 1 m/s -> body -y.
+    _fly_board(n, 100.0, 0.2, 0.0)          # an input, so the node publishes
+    # Heading +90 deg, moving along world +x at 1 m/s -> body -y. Read off the
+    # message the publisher emits (issue #372: this computed R.T @ v itself).
     R = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
     n._filter.X = State(R=R, v=np.array([1.0, 0.0, 0.0]))
-    v_body = n._filter.X.R.T @ n._filter.X.v
-    assert pytest.approx(0.0, abs=1e-12) == v_body[0]
-    assert pytest.approx(-1.0, abs=1e-12) == v_body[1]
+    out = []
+    n._pub = type('P', (), {'publish': lambda _s, m: out.append(m)})()
+    n._publish()
+    m = out[-1]
+    assert m.child_frame_id == frames.BODY
+    assert pytest.approx(0.0, abs=1e-12) == m.twist.twist.linear.x
+    assert pytest.approx(-1.0, abs=1e-12) == m.twist.twist.linear.y
 
 
 # --------------------------------------------------------------------------- #

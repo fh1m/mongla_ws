@@ -34,6 +34,9 @@ import gen_lineage  # noqa: E402
 
 STATUSES = {'HISTORICAL_WATER', 'RECORDED_WATER_REPLAY', 'CURRENT_WATER', 'NOT_YET'}
 KINDS = {'path', 'commit', 'upstream', 'archive', 'recording'}
+# What a recording is: a bag or a video. Any other tracked file is a document,
+# and a document cannot earn CURRENT_WATER (issue #321).
+RECORDING_SUFFIXES = ('.mcap', '.db3', '.bag', '.mp4', '.mkv', '.webm', '.mov', '.avi')
 FORMAT = {'year': '%Y', 'month': '%Y-%m', 'day': '%Y-%m-%d'}
 
 # Records of a day: they quote the state at the time (as in
@@ -54,10 +57,18 @@ _CURRENT = ('Kutum', 'current platform', 'Mongla hull', 'current SROT',
 
 
 # ── the registry ────────────────────────────────────────────────────────────
-def _tracked() -> set[str]:
-    out = subprocess.run(['git', 'ls-files'], cwd=ROOT, check=True,
+def _tracked(root=ROOT) -> set[str]:
+    # NUL-separated: a tracked name may contain spaces (issue #324).
+    out = subprocess.run(['git', 'ls-files', '-z'], cwd=root, check=True,
                          capture_output=True, text=True).stdout
-    return set(out.split())
+    return {f for f in out.split('\0') if f}
+
+
+def test_a_tracked_name_with_a_space_is_one_file(tmp_path):
+    subprocess.run(['git', 'init', '-q'], cwd=tmp_path, check=True)
+    (tmp_path / 'recording one.mcap').write_text('x')
+    subprocess.run(['git', 'add', '.'], cwd=tmp_path, check=True)
+    assert _tracked(tmp_path) == {'recording one.mcap'}
 
 
 def validate(reg: dict, tracked: set[str]) -> list[str]:
@@ -89,6 +100,9 @@ def validate(reg: dict, tracked: set[str]) -> list[str]:
                 errs.append(f'{i}: evidence kind {kind!r}')
             elif kind in ('path', 'recording') and ref not in tracked:
                 errs.append(f'{i}: {ref!r} is not a tracked file')
+            elif kind == 'recording' and not ref.lower().endswith(RECORDING_SUFFIXES):
+                errs.append(f'{i}: {ref!r} is not a recording '
+                            f'(one of {", ".join(RECORDING_SUFFIXES)})')
             elif kind == 'commit' and not re.fullmatch(r'[0-9a-f]{7,40}', ref):
                 errs.append(f'{i}: {ref!r} is not a commit id')
             if not e.get('note'):
@@ -129,6 +143,8 @@ def test_the_registry_is_sound():
     (lambda r: r['events'][-1].update(status='CURRENT_WATER'),
      'needs a recording'),
     (lambda r: r['events'][0].update(evidence=[]), 'no evidence'),
+    (lambda r: r['events'][0]['evidence'].append(
+        {'kind': 'recording', 'ref': 'README.md', 'note': 'x'}), 'is not a recording'),
 ])
 def test_the_validator_refuses_each_broken_registry(break_it, needle):
     reg = _registry()
@@ -163,6 +179,17 @@ def test_a_first_dive_in_the_registry_changes_both_front_pages():
     assert 'has never been in water; its predecessors' \
         not in pages[gen_lineage.README]
     assert st['sentence'] in pages[gen_lineage.README]
+    # The lineage page says the same, and links the recording into the
+    # repository instead of calling it off-repository (issue #322).
+    reg['events'][-1]['evidence'] = [
+        {'kind': 'recording', 'ref': 'bags/first_dive.mcap', 'note': 'the dive'}]
+    reg['events'][-1].update(observed='first dive', place='', code_in_water='',
+                             code_identity='x', active_today='yes')
+    page = gen_lineage.render(reg)
+    assert 'this platform has not been' not in page
+    assert st['sentence'][1:] in page
+    assert '[`bags/first_dive.mcap`](../../bags/first_dive.mcap)' in page
+    assert 'off-repository' not in page.split('| `W-TEST` |')[1].split('\n')[0]
 
 
 def test_a_status_sentence_reworded_by_hand_is_refused(tmp_path, monkeypatch):

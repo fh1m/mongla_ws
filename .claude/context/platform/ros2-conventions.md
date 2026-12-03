@@ -111,7 +111,9 @@ mongla_ws/src/
 ├── mongla_manager/       # auv_manager_node: the action server, telemetry, the VisionState pool
 ├── mongla_vision/        # cameras, Hailo detection, the lock ladder, flow, optics, the HUD
 ├── mongla_localization/  # the right-invariant EKF, retrodiction, course priors, frames
-└── mongla_planner/       # MonglaClient, the mission DSL, the missions, the `mongla` CLI
+├── mongla_planner/       # MonglaClient, the mission DSL, the missions, the `mongla` CLI
+├── mongla_runtime/       # how every node runs: spin, parameters, launch defaults, restarts
+└── mongla_batighor/      # the operator center: Lichtblick, the overlay, the helm
 ```
 
 There are **no** `mongla_driver`, `mongla_bringup`, `mongla_teleop` or `mongla_mission`
@@ -157,18 +159,21 @@ class MyNode(Node):
 
 
 def main(args=None):
+    from mongla_runtime.orphan import die_with_parent
+    from mongla_runtime.params_file import refuse_unknown
+    from mongla_runtime.spin import spin
+    die_with_parent()          # an orphan holds devices and duplicates topics
     rclpy.init(args=args)
     node = MyNode()
     try:
-        rclpy.spin(node)
+        refuse_unknown(node)   # bringup.yaml `nodes:` typos stop here, with cleanup
+        spin(node)             # the executor mongla_runtime chooses (events on Jazzy)
     except KeyboardInterrupt:
         pass
     finally:
         node.destroy_node()
-        try:
+        if rclpy.ok():
             rclpy.shutdown()
-        except Exception as e:
-            node.get_logger().debug(f'shutdown ignored: {e!r}')
 
 
 if __name__ == '__main__':
