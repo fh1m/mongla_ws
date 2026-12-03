@@ -193,3 +193,33 @@ def test_a_closed_webcam_reads_unhealthy_and_never_raises():
     assert cam.is_healthy() is False
     frame, meta = cam.read()
     assert frame is None and meta.fresh is False
+
+
+def test_a_camera_that_recovers_every_time_is_never_given_up():
+    """A hub that drops a camera and brings it back, again and again, across a
+    long run. Each reopen works and the camera then runs for minutes. The limit
+    is for a camera that will not come back, so it counts reopens in a row
+    without a recovery, not every drop since launch. Counting since launch
+    left the fourth recovered drop of a run permanently blind."""
+    watch, t, dropped = CameraWatch('v4l2_mailbox'), 0.0, 0
+    verdicts = []
+    for _ in range(MAX_RESTARTS + 3):
+        dead_until = t + LOST_AFTER_S + 1.0          # one drop, one reopen
+        while t < dead_until:
+            verdicts.append(watch.step(False, t)); t += 0.5
+        dropped += 1
+        healthy_until = t + 120.0                    # then two minutes of frames
+        while t < healthy_until:
+            verdicts.append(watch.step(True, t)); t += 0.5
+    assert dropped > MAX_RESTARTS
+    assert GAVE_UP not in verdicts
+    assert verdicts.count(REOPEN) == dropped
+
+
+def test_a_camera_that_flickers_back_for_a_moment_still_gives_up():
+    """One good frame between failures is not a recovery: a dying device
+    that delivers a frame per reopen must still exhaust the limit."""
+    watch, t, verdicts = CameraWatch('v4l2_mailbox'), 0.0, []
+    while t < 120.0:
+        verdicts.append(watch.step(int(t * 2) % 20 == 0, t)); t += 0.5
+    assert GAVE_UP in verdicts
