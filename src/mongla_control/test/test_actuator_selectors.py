@@ -13,8 +13,11 @@ from test_mongla import _mongla
 @pytest.mark.parametrize('bad', [1.9, 8.9, -0.9, math.nan, math.inf, 1e30])
 def test_motor_selector_refused_before_output(bad):
     fc = _fc()
+    # Armed, so the refusal can only come from the selector: unarmed, the
+    # ARMED check refused first and this test passed with no selector check.
+    fc.is_armed = lambda: True
     ok, why = fc.motor_test(bad, 10, 0.01)
-    assert not ok
+    assert not ok and 'motor' in why, why
     assert not fc.master.mav.sent
 
 

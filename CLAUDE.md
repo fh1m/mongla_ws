@@ -199,7 +199,7 @@ surface**.
 Eight packages, one page each in [`.claude/context/packages/`](.claude/context/packages/README.md):
 `mongla_control` (verbs + the board driver) · `mongla_manager` (the node) ·
 `mongla_vision` · `mongla_localization` · `mongla_planner` (CLI, DSL, missions) ·
-`mongla_interfaces` (one action, one state topic) · `mongla_runtime` (how every node
+`mongla_interfaces` (one action for every command, one state topic, and the telemetry messages) · `mongla_runtime` (how every node
 runs: spin, parameters, launch defaults, restarts) · `mongla_batighor` (the operator
 center: Lichtblick served from Kutum, `batighor:=true`).
 
@@ -224,7 +224,7 @@ automatically.
 
 - **Action** `/mongla/move` (`mongla_interfaces/action/Move`) — one verb per goal.
 - **Topic** `/mongla/state` (`MonglaState`) — armed, mode, yaw, depth, battery; `NaN` when
-  absent, published on change.
+  absent, published every 0.5 s telemetry tick.
 - Params: `mav_device` (empty = find the board), `payload_channels`, `velocity_uplink`,
   `position_uplink`, `allow_fw_behaviour_mismatch`, plus the `vision.*` tunables in
   `vision_tunables.py`. There is one board, one heading (the board's AHRS) and one link, so

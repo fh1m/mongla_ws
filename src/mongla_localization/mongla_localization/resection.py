@@ -72,10 +72,15 @@ def fix_from_bearings(sightings: Dict[str, float],
     already in world terms (relative bearing plus an anchored heading).
 
     Each sighting says we lie on the ray leaving the prop along the reverse
-    bearing. Two such lines intersect; more are least-squared. Solved in normal
-    form -- for a line through `L` with direction `d`, every point `P` on it
-    satisfies `n . (P - L) = 0` where `n` is perpendicular to `d` -- because
-    that is linear in `P` and needs no per-landmark range as an unknown.
+    bearing. The solve uses the whole LINE, undirected: two lines intersect;
+    more are least-squared, in normal form -- for a line through `L` with
+    direction `d`, every point `P` on it satisfies `n . (P - L) = 0` where `n`
+    is perpendicular to `d` -- because that is linear in `P` and needs no
+    per-landmark range as an unknown. The residual is the mean perpendicular
+    distance to those lines and cannot see direction, so the RAY is enforced
+    separately after the solve: every prop must lie ahead of the fix along its
+    bearing, or the fix is refused (a bearing reversed by 180 deg crosses at
+    zero residual).
 
     The geometry is checked before the algebra. Two nearly parallel lines
     still intersect, just a long way away and with enormous sensitivity: at

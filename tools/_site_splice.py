@@ -21,8 +21,10 @@ def splice(name: str, block: str, check: bool, target: Path = PAGE, indent: str 
     begin, end = f'<!-- {name}:begin -->', f'<!-- {name}:end -->'
     PAGE = target
     page = PAGE.read_text(encoding='utf-8')
-    if page.count(begin) != 1 or page.count(end) != 1:
-        print(f'expected exactly one {begin} / {end} pair in {PAGE}', file=sys.stderr)
+    if (page.count(begin) != 1 or page.count(end) != 1
+            or page.index(end) < page.index(begin)):        # reversed pair (issue #358)
+        print(f'expected exactly one {begin} / {end} pair, in that order, in {PAGE}',
+              file=sys.stderr)
         return 2
     head, rest = page.split(begin, 1)
     _, tail = rest.split(end, 1)

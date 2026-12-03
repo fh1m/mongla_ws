@@ -220,3 +220,30 @@ def test_a_late_event_that_raises_leaves_log_and_filter_as_they_were():
     assert rd.newest_t() == 1.0 and len(rd._events) == n_before
     assert np.array_equal(f.X.p, p_before)
     assert rd.late == 0 and rd.replayed == 0
+
+
+def test_finding_a_late_events_place_reads_log_n_times_not_the_log():
+    """Issues #369, #395: the lookup built a list of every retained time before
+    bisecting, so a late arrival cost the whole log however late it was."""
+    from mongla_localization import retro
+
+    reads = [0]
+
+    class Counted(retro._Event):
+        @property
+        def t(self):
+            reads[0] += 1
+            return self.__dict__['t']
+
+        @t.setter
+        def t(self, value):
+            self.__dict__['t'] = value
+
+    f = I.RIEKF()
+    r = Retrodictor(f, horizon_s=1e9)
+    for k in range(4096):
+        r.run(float(k), lambda f: None)
+    r._events = [Counted(**{**e.__dict__}) for e in r._events]
+    reads[0] = 0
+    assert r.run(4094.5, lambda f: None) and r.late == 1     # behind the newest
+    assert reads[0] < 200, f'{reads[0]} time reads for one late event in a log of 4096'

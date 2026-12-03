@@ -29,9 +29,11 @@
 #
 # An earlier version of this file changed all five, sized from (A) alone:
 # 0.33 / 1.12 / 1.84 / 3.04 / 7.64 s. Real footage refutes it. In water,
-# p99 is 0.47 s, so coasting 1.12 s would hold a dead target more than twice
-# as long as any real gap -- and a coast that outlives the target is how a
-# vehicle steers confidently at nothing. Withdrawn.
+# p90 is 0.47 s, so coasting 1.12 s would hold a dead target more than twice
+# as long as nine real gaps in ten -- and a coast that outlives the target is
+# how a vehicle steers confidently at nothing. Withdrawn. (Same distribution as
+# the candidate below: p90 0.47, p95 0.53, p99 3.53 s; measured-bars line
+# "p50 0.13 ... p99 3.53".)
 
 shipped:
   freshness_zero_s:  0.20

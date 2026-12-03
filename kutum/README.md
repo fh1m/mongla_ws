@@ -25,7 +25,9 @@ kutum/
   requirements.txt    the pip packages, pinned to what runs on the vehicle
   constraints.txt     numpy < 2, applied to every pip install
   system/
-    udev/99-mongla-cameras.rules   stable camera names by USB port
+    udev/99-mongla-cameras.rules   stable camera names by camera MODEL today (ID_MODEL);
+                                   by USB port (ID_PATH, commented out) once two
+                                   identical cameras are fitted
     udev/51-hailo-udev.rules       /dev/hailo0 readable without root
     udev/make_srot_rule.sh         pin the SROT board to /dev/srot (once per board)
     systemd/cpu-performance.service + set-cpu-performance   CPU governor at boot
@@ -216,7 +218,8 @@ The repo rebuilds everything except what was made on the vehicle, and `backup.sh
 that. From a blank SD card to a gated vehicle:
 
 1. **Flash** Ubuntu Server 24.04 LTS (64-bit) for the Raspberry Pi with Raspberry Pi
-   Imager. In its settings: hostname `mongla`, user `fh1m`, your SSH public key.
+   Imager. In its settings: hostname `kutum` (the name `setup.sh` also sets, so the card
+   answers as `kutum.local` from its first boot), user `fh1m`, your SSH public key.
 2. **Seat the AI HAT+** and its PCIe ribbon. Boot on Ethernet, then
    `ssh fh1m@kutum.local`.
 3. **Install ROS 2 Jazzy** `ros-base`, following the official

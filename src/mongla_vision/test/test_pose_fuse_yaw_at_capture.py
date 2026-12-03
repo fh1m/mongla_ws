@@ -1,7 +1,7 @@
 """pose_fuse pairs a pose with the heading IN EFFECT when its frame was captured.
 
-`/mongla/state` is published on change, so during a turn the latest heading to
-arrive is from after the frame. The egomotion rule compares pose yaw against hull
+`/mongla/state` arrives every 0.5 s telemetry tick, so during a turn the latest
+heading to arrive can be from after the frame. The egomotion rule compares pose yaw against hull
 yaw; pairing with a later heading feeds it a turn that had not happened yet.
 """
 import time

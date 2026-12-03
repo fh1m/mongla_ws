@@ -402,7 +402,7 @@ function initPanel(context, kind = "ControlCenter") {
     if (mPick.options.length !== ms.length) {
       mPick.replaceChildren(...ms.map((m) => el("option", { value: m }, m)));
     }
-    // The state is sent on change and at least twice a second: older, it is
+    // The state is sent every 0.5 s telemetry tick: older than 2 s, it is
     // the vehicle as it was, and says so.
     const old = vehicle && (Date.now() - vehicleAt) / 1000 > 2;
     vehLine.replaceChildren(...(vehicle

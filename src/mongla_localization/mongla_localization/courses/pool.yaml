@@ -12,7 +12,11 @@ frame: "pool: origin where the vehicle starts, +x the way it first faces (bearin
 
 # The venue, in one place: every package reads these from here, and a deck
 # file that also sets one is refused at launch. Unset until measured: a
-# mission refuses to start until flow has a floor (depth_m or floor points).
+# mission refuses to start until flow has a floor: depth_m, floor points, or
+# a height flow measured itself off the tiles. A tile_m set here is only the
+# pitch; preflight accepts `tiles` once flow has actually locked a height on
+# the grid, never on the pitch alone (preflight.HEIGHT_OK; issue #298 is the
+# separate defect in how that height updates).
 #
 #   depth_m              floor depth, POSITIVE metres below the surface
 #   depth_min_m/_max_m   where a sloping or stepped floor actually lies

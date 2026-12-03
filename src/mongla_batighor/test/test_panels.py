@@ -956,3 +956,16 @@ def test_every_layout_is_stamped_and_a_change_changes_the_stamp():
     from mongla_batighor import views
     revs = {n: views.build(n)['globalVariables']['layoutRev'] for n in views.CONSOLES}
     assert len(set(revs.values())) == len(revs), revs
+
+def test_a_stale_interfaces_build_is_named_not_a_bare_key_error(monkeypatch):
+    """Issue #406: a Move.Goal built before a field was added raised a bare
+    KeyError('x_m'); the operator needs to know to rebuild the interfaces."""
+    from mongla_interfaces.action import Move
+    fields = dict(Move.Goal.get_fields_and_field_types())
+    fields.pop('x_m')
+    monkeypatch.setattr(Move.Goal, 'get_fields_and_field_types',
+                        classmethod(lambda cls: fields))
+    with pytest.raises(RuntimeError) as got:
+        panels.verbs()
+    said = str(got.value).lower()
+    assert 'x_m' in said and 'mongla_interfaces' in said and 'rebuild' in said

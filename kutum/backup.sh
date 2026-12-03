@@ -47,7 +47,11 @@ for w in "${what[@]}"; do
   fi
   while IFS= read -r src; do
     [[ -n "$src" ]] || continue
-    rsync -aR --protect-args --info=stats0 --exclude '/*/build*/' "$TARGET:~/./$src" "$DEST/"
+    # -R keeps ~/mongla/deck at <backup>/mongla/deck, so a restore puts it back
+    # where the stack reads it (#506). The path is relative to the login's home:
+    # --protect-args sends it past the remote shell, so a "~" in it would be a
+    # folder literally named ~ (rsync exit 23, measured on Kutum 2026-12-02).
+    rsync -aR --protect-args --info=stats0 --exclude '/*/build*/' "$TARGET:$src" "$DEST/"
     copied=$((copied + 1))
     echo "  ok   ~/$src -> $DEST/$src ($(du -sh "$DEST/$src" | cut -f1))"
   done <<< "$sources"

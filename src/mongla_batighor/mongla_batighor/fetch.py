@@ -62,9 +62,21 @@ def unpack(tarball: Path, dest: Path, expected: str) -> int:
                         shutil.copyfileobj(src, dst)
         if not (tmp / 'index.html').exists():
             raise ValueError(f'{tarball}: no index.html; not a web build')
+        # The working install moves aside, not away, until the new one is in
+        # place: a failed rename puts it back (issue #404).
+        old = None
         if dest.exists():
-            shutil.rmtree(dest)
-        tmp.rename(dest)
+            old = Path(tempfile.mkdtemp(prefix='.batighor-old-', dir=dest.parent))
+            old.rmdir()
+            dest.rename(old)
+        try:
+            tmp.rename(dest)
+        except BaseException:
+            if old is not None:
+                old.rename(dest)
+            raise
+        if old is not None:
+            shutil.rmtree(old)
     finally:
         if tmp.exists():
             shutil.rmtree(tmp)

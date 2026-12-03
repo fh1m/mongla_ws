@@ -28,8 +28,10 @@ from code_text import source_of  # noqa: E402  (the node and its mixins)
 
 # ---- used, and what for ---------------------------------------------------
 USED = {
-    '/mongla/imu':                      'prediction (board IMU, 50 Hz)',
-    '/mongla/state':                    'depth, yaw and attitude from the board',
+    '/mongla/imu':                      'prediction, and the board attitude update '
+                                        '(quaternion, _on_imu)',
+    '/mongla/state':                    'depth, and yaw only with use_yaw '
+                                        '(_on_state)',
     'velocity':                         'downward optical flow as a DVL',
     '/mongla/localization/fix':         'position: prop resection AND loop closure',
     '/mongla/localization/heading':     'the latched earth-referenced heading',

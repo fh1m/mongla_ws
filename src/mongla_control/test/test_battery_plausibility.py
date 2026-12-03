@@ -13,9 +13,10 @@ floating ADC to `battery_voltage` anyway. The manager printed `BAT main 1.39V`
 on a perfectly healthy bench, which to an operator or a failsafe reads as a
 vehicle about to die.
 
-The cost was not only cosmetic. `/mongla/state` publishes ON CHANGE, with a
-0.20 V battery threshold. In one manager run on that bench, **2939 of 2939
-state-change publications were this pin** -- every single one. Real state
+The cost was not only cosmetic. The manager's state LOG prints on change, with
+a 0.20 V battery threshold (`_maybe_print_state`; `/mongla/state` itself is
+published every 0.5 s telemetry tick). In one manager run on that bench, **2939
+of 2939 state-change log lines were this pin** -- every single one. Real state
 changes had nowhere to appear.
 
 Sibling coverage: `test_srot_fc.py` already tests WHICH instance is reported and

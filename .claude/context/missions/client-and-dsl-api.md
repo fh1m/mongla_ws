@@ -132,7 +132,8 @@ mongla.absolute_heading()          # ...and read it back
 ```
 
 Course files live in `mongla_localization/courses/`, and your own copy in `~/mongla/deck/courses`
-wins over the packaged one — so a survey on competition day needs no rebuild.
+wins over the packaged one — so a survey on competition day needs no rebuild. The full order is
+`$MONGLA_COURSE_DIR`, the deck, the legacy `~/.mongla/courses`, then the package.
 
 A course also carries the venue's floor, and `use_course` hands it to optical flow while the
 mission runs, so the depth that scales every flow velocity comes from the venue file rather

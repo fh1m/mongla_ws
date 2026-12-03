@@ -55,6 +55,18 @@ def suite_of(path: str) -> str | None:
     return None
 
 
+def whole_directories(args, rootdir) -> bool:
+    """Every collection argument is a directory, never a file or a node id.
+
+    One file from each suite covered every suite and published its handful of
+    tests as the project's counts (issue #377). The root conftest asks this
+    before it records a run.
+    """
+    if any('::' in str(a) for a in args or []):
+        return False
+    return all(Path(rootdir, a).is_dir() for a in (args or ['.']))
+
+
 def num(n: int) -> str:
     """4018 -> '4 018', the house style for counts (a plain space)."""
     return f'{n:,}'.replace(',', ' ')
@@ -180,10 +192,14 @@ def record(counts: dict[str, dict[str, int]], collected: int) -> dict:
 
 def main(argv: list[str]) -> int:
     s = load()
+    check = '--check' in argv
     if '--code' in argv:
         s['code'] = code_stats()
-        STATS.write_text(json.dumps(s, indent=2) + '\n', encoding='utf-8')
-    return apply(s, check='--check' in argv)
+        # --check writes nothing, stats included (issue #376): the re-measured
+        # code numbers are compared in memory only.
+        if not check:
+            STATS.write_text(json.dumps(s, indent=2) + '\n', encoding='utf-8')
+    return apply(s, check=check)
 
 
 if __name__ == '__main__':

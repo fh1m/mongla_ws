@@ -69,17 +69,18 @@ def render() -> str:
     e = html.escape
     tally, total = capability_tally()
     table = board_timetable()
-    fast = [r for r in table if r[2].replace('*', '') == '500 Hz']
-    slow = [r for r in table if r not in fast]
+    # Grouped by the Core column, each at its own rate (issue #379: a core-1
+    # task at another rate went under core 0 and read 500 Hz).
+    def items(core):
+        return ''.join(
+            f'<li><span>{e(t)}</span><b>{e(r.replace("*", "").replace(" Hz", ""))}<u>Hz</u></b></li>'
+            for c, t, r in table if c == core)
 
     bars = ''.join(
         f'<li class="t--{cls}"><b>{n}</b><span class="silk">{word.lower()}</span>'
         f'<i style="--w:{n / total * 100:.1f}%"></i><em>{e(blurb)}</em></li>'
         for word, cls, blurb, n in tally)
-    core1 = ''.join(f'<li><span>{e(t)}</span><b>500<u>Hz</u></b></li>' for _, t, _ in fast)
-    core0 = ''.join(
-        f'<li><span>{e(t)}</span><b>{e(r.replace("*", "").replace(" Hz", ""))}<u>Hz</u></b></li>'
-        for _, t, r in slow)
+    core1, core0 = items('1'), items('0')
     return (
         '  <div class="pages">\n'
         '   <a class="pages__card" href="the-shift.html">\n'
