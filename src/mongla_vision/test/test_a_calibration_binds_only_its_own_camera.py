@@ -1,6 +1,7 @@
 """A camera uses only a calibration measured on the unit plugged in (audit
-vl_5 F6, vl_6 F9; owner 2026-11-24: forward is the Fantech C30, downward the
-Sonix global shutter)."""
+vl_5 F6, vl_6 F9). The shipped files are the Fantech C30's (no longer on the
+vehicle) and the Sonix global shutter's; the forward cameras are now the DECXIN
+pair, which has none yet, and the downward camera is to be the GXVISION."""
 import json
 import pathlib
 
@@ -9,6 +10,7 @@ from mongla_vision.calibration import binding
 CAL = pathlib.Path(__file__).resolve().parents[1] / 'config' / 'calibration'
 NODE = pathlib.Path(__file__).resolve().parents[1] / 'mongla_vision' / 'camera_node.py'
 FANTECH, SONIX = ('1d6c', '0103'), ('0c45', '636d')
+DECXIN = ('1bcf', '2cd1')       # both AR0234 units, lsusb on Kutum 2026-12-03
 
 
 def test_the_verdicts():
@@ -24,7 +26,16 @@ def test_the_shipped_files_pair_with_the_vehicles_cameras():
     dwn = json.loads((CAL / 'pi_downward_1280x720.json').read_text())
     assert binding.pairing(fwd, FANTECH) == 'match'
     assert binding.pairing(fwd, SONIX) == 'different'      # never on the downward
-    assert binding.pairing(dwn, SONIX) == 'unverified'     # no id recorded: retake
+    assert binding.pairing(dwn, SONIX) == 'match'
+
+
+def test_no_shipped_lens_reaches_a_DECXIN():
+    """Neither file was measured on a DECXIN, and each must say so by its USB
+    id. Before 2026-12-03 the downward file recorded no id, so the node would
+    have USED the Sonix's lens ('unverified') on any camera bound to it."""
+    for name in ('pi_forward_1280x720.json', 'pi_downward_1280x720.json'):
+        cal = json.loads((CAL / name).read_text())
+        assert binding.pairing(cal, DECXIN) == 'different', name
 
 
 def test_the_node_refuses_another_units_calibration():

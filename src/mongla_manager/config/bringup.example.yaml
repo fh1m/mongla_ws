@@ -122,7 +122,7 @@
 # camera: forward
 
 #   Camera HARDWARE profile (CAMERA_PROFILES in mongla_vision/config.py -- the
-#   loaded copy). Default pi_forward is the vehicle's Fantech.
+#   loaded copy). Default pi_forward is the left camera of the DECXIN pair.
 # camera_profile: pi_forward
 
 #   vision_stack:=generic -- model stem in mongla_vision/models/ (a

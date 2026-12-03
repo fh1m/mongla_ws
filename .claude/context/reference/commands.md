@@ -133,7 +133,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `lock` | `true` | vision_stack:=pi -- start lock_node (follower + XFeat anchor continuity ladder). |
 | `paused` | `true` | vision_stack:=pi -- start both detectors paused; the mission resumes the one it needs. false = both infer and compete. |
 | `camera` | `forward` | Camera ROLE -- names the topics and nodes (forward|downward). Change `camera_profile`, not this, to point a role at other hardware. |
-| `camera_profile` | `pi_forward` | Camera HARDWARE profile (CAMERA_PROFILES in mongla_vision/config.py -- the loaded copy). Default pi_forward is the vehicle's Fantech. |
+| `camera_profile` | `pi_forward` | Camera HARDWARE profile (CAMERA_PROFILES in mongla_vision/config.py -- the loaded copy). Default pi_forward is the left camera of the DECXIN pair. |
 | `model` | `gate_sharks` | vision_stack:=generic -- model stem in mongla_vision/models/ (a <stem>.yaml sidecar must sit beside it). |
 | `models` | `` | vision_stack:=generic -- multi-model registry, CSV name=stem: "gate=gate_sharks,bins=bin_fire_blood" |
 | `active_model` | `` | Registry key to start with (requires models:="..." to be set) |

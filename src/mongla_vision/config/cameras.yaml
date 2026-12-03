@@ -38,57 +38,43 @@ mongla_vision:
       frame_id: laptop_cam
 
     # ── Raspberry Pi 5 + AI HAT+ ────────────────────────────────────────────
-    # MEASURED on the vehicle 2026-09-07, not requested and not assumed.
+    # MEASURED on the vehicle with raw `v4l2-ctl --stream-mmap`, not requested
+    # and not assumed. device_path, not device: an index is not port-stable.
     #
-    # The two PI profiles used to be swapped. The global-shutter Sonix is
-    # the BOTTOM camera and the Fantech is the FORWARD one; the udev rules
-    # bound the names the other way (and the `forward` rule named a USB port
-    # that matched no device at all, so that symlink was hand-made and stale).
-    # `pi_forward` therefore opened the bottom camera while every node, launch
-    # file and mission looked correct. See kutum/system/udev/99-mongla-cameras.rules.
+    # The forward stereo pair: two identical DECXIN AR0234 global-shutter
+    # modules, named left and right by USB port in
+    # kutum/system/udev/99-mongla-cameras.rules (which also says how left was
+    # measured). Kutum 2026-12-03: MJPG 1280x720 requested at 60 delivers
+    # 60.06 fps; at 120, 119.99 with both streaming on separate buses.
     #
-    #   Sonix   MJPG 640x360 210.17 Hz | 640x400 210.21 | YUYV flat 35.26
-    #   Fantech flat 15.00 Hz in EVERY format, resolution and requested rate
+    # 60 rather than 120 because the Hailo-8 serves all detectors at about 99
+    # inferences a second together, and each frame costs 6.84 ms to decode.
+    # backlight_compensation is the bridge's TRIGGER MODE (0 = free running),
+    # stored across power cycles, so it is set at every open.
     #
-    # `fourcc` is a profile field because FORMAT IS PER-CAMERA: it is worth 6x
-    # on the Sonix and nothing at all on the Fantech. It could not be
-    # expressed before -- the builder hardcoded MJPG.
-    #
-    # device_path, not device: an index is not port-stable and the two units
-    # have already swapped across a reboot.
+    # No calibration is held for either unit yet: the Fantech's file records
+    # the Fantech's USB id and is refused for a DECXIN.
     pi_forward:
-      # The FANTECH -- forward, detection, rolling shutter.
-      #
-      # It delivers 15.0 fps. Raw `v4l2-ctl --stream-mmap` on Kutum,
-      # 2026-11-10: 14.97-15.06 fps at MJPG 640x360, requested 30 or 60,
-      # auto exposure or manual 5/30/100 ms. The driver reports 30/1 back,
-      # so the reported rate is not evidence, and the exposure controls are
-      # inert (mean 124.5-124.8 at every setting). The 2026-09-09 30.18 Hz
-      # does not reproduce (measured-bars "Forward camera rate").
-      #
-      # Asking for 60 stays: it costs nothing when ignored and takes what a
-      # better unit offers. For more frames, use pi_forward_global_shutter.
+      # LEFT, and what every single-camera forward graph opens.
       source:      v4l2
       device_path: /dev/mongla_cam_forward
-      width:       640
-      height:      360
+      width:       1280
+      height:      720
       fps:         60
       fourcc:      MJPG
+      controls:    {backlight_compensation: 0}
       frame_id:    forward_cam
 
-    # The Sonix global-shutter unit moved to the FORWARD port, until the
-    # board-triggered sensor arrives. `fwd_profile:=pi_forward_global_shutter`;
-    # the Fantech stays the default. udev names a Sonix on the forward port
-    # /dev/mongla_cam_forward. Its lens is pi_downward_1280x720.json.
-    pi_forward_global_shutter:
+    pi_forward_right:
+      # RIGHT. Capture and, later, stereo; nothing detects on it yet.
       source:      v4l2
-      device_path: /dev/mongla_cam_forward
-      width:       640
-      height:      360
-      fps:         210
+      device_path: /dev/mongla_cam_forward_right
+      width:       1280
+      height:      720
+      fps:         60
       fourcc:      MJPG
-      frame_id:    forward_cam
-      controls:    {auto_exposure: 3, exposure_dynamic_framerate: 1}
+      controls:    {backlight_compensation: 0}
+      frame_id:    forward_right_cam
 
     # The SONIX GLOBAL SHUTTER -- bottom, and the optical-flow velocity sensor
     # that stands in for the DVL. Global shutter is the right sensor for that
