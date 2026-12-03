@@ -66,6 +66,9 @@ def _vec(v, name: str) -> Optional[Vec3]:
         raise ValueError(f'frames.yaml: imu_to.{name} must be null or [x, y, z]'
                          f' in metres, got {v!r}')
     out = tuple(float(c) for c in v)
+    if not all(math.isfinite(c) for c in out):
+        raise ValueError(f'frames.yaml: imu_to.{name} = {out} is not finite; a '
+                         f'measured offset is three numbers in metres, or null')
     # A lever arm longer than the hull is a unit error (mm typed as m), not a
     # vehicle: the hull is 0.702 m long.
     if any(abs(c) > 1.0 for c in out):
@@ -77,8 +80,15 @@ def _vec(v, name: str) -> Optional[Vec3]:
 
 def load(path: Optional[pathlib.Path] = None) -> Offsets:
     """Read the offsets. Raises on a malformed entry rather than guessing."""
-    data = yaml.safe_load(pathlib.Path(path or _YAML).read_text()) or {}
-    imu_to = data.get('imu_to') or {}
+    data = yaml.safe_load(pathlib.Path(path or _YAML).read_text())
+    data = {} if data is None else data
+    if not isinstance(data, dict):
+        raise ValueError(f'frames.yaml: expected a mapping, got {data!r}')
+    imu_to = data.get('imu_to')
+    imu_to = {} if imu_to is None else imu_to
+    if not isinstance(imu_to, dict):
+        raise ValueError(f'frames.yaml: imu_to must be a mapping of offsets, or null; '
+                         f'got {imu_to!r}')
     names = ('downward_cam', 'forward_cam', 'baro')
     # A misspelt name would load as "not measured", and the offset someone
     # taped would be silently unused.

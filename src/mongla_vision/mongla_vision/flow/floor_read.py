@@ -64,9 +64,12 @@ def lane_axis(angle_deg: float, offset_px: float, decimate: int, size) -> tuple:
     t = math.radians(angle_deg)
     nx, ny = -math.sin(t), math.cos(t)
     # The small frame's centre is the full frame's, less the half pixel the
-    # resize moves it by, on the normal.
+    # resize moves it by, on the normal. cv2.resize with fx = 1/d ROUNDS the
+    # size (640x320 / 3 -> 213x107), and integer division put the centre of
+    # a size that rounds up half a small pixel off (issue #414).
     w, h = size
-    cs = ((w // d) * 0.5 + 0.5) * d - 0.5 - w * 0.5, ((h // d) * 0.5 + 0.5) * d - 0.5 - h * 0.5
+    ws, hs = int(round(w / d)), int(round(h / d))
+    cs = (ws * 0.5 + 0.5) * d - 0.5 - w * 0.5, (hs * 0.5 + 0.5) * d - 0.5 - h * 0.5
     return angle_deg % 180.0, offset_px * d + cs[0] * nx + cs[1] * ny
 
 

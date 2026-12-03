@@ -20,9 +20,8 @@ Run it:
     ros2 launch mongla_manager bringup.launch.py vision:=true
     ros2 run mongla_planner mission sauvc_navigation
 
-`run()` is self-contained (arm, dive, navigate, surface, disarm) because
-Navigation is currently the whole run. A future SAUVC combinator should call
-`navigate()` instead and own arming itself.
+`run()` is self-contained (arm, dive, navigate, surface, disarm). The full SAUVC
+combinator calls `navigate()` instead and owns arming and cleanup itself.
 
 Not flown. Verified only that it imports, that its class names match the
 shipped sauvc_sim model, that its depths respect the sloping floor and that its
@@ -96,8 +95,9 @@ def run(mongla, log=None):
 def navigate(mongla, log=None):
     """The task itself. Assumes armed and at search depth.
 
-    Returns True only when the vision transit reported the pass; a blind
-    transit or no attempt returns False (the run may still proceed on it).
+    Returns True only when the vision transit reported an estimated pass;
+    this is not independently measured whole-hull crossing evidence. A blind
+    transit or no attempt returns False, which blocks later tasks in the full run.
     """
     mongla.resume_detector('forward')
     mongla.set_model(_MODEL, node=_FWD)

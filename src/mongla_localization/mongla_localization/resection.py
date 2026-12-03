@@ -84,6 +84,12 @@ def fix_from_bearings(sightings: Dict[str, float],
     so a thin geometry is REFUSED rather than reported with a large residual.
     """
     named = [(k, v) for k, v in sightings.items() if k in positions]
+    bad = [k for k, b in named
+           if not (math.isfinite(float(b)) and all(math.isfinite(float(c))
+                                                   for c in positions[k]))]
+    if bad:
+        return Fix(False, used=len(named),
+                   reason=f'non-finite bearing or position for {", ".join(sorted(bad))}')
     if len(named) < 2:
         return Fix(False, used=len(named),
                    reason=f'{len(named)} sighted props have known positions, '
@@ -126,6 +132,19 @@ def fix_from_bearings(sightings: Dict[str, float],
         nx, ny = -dy, dx
         resid += abs(nx * (x - lx) + ny * (y - ly))
     resid /= len(named)
+    # A bearing is a direction, not a line: the prop must lie AHEAD of the fix
+    # along it. Two lines also cross where every sighting points away from its
+    # prop, at zero residual, so that case is refused here (issue #341).
+    behind = []
+    for name, bearing in named:
+        lx, ly = positions[name]
+        dx, dy = _unit(bearing)
+        if (lx - x) * dx + (ly - y) * dy <= 0.0:
+            behind.append(name)
+    if behind:
+        return Fix(False, used=len(named), residual_m=resid, separation_deg=sep,
+                   reason=f'the crossing is not behind {", ".join(sorted(behind))} '
+                          f'along its bearing; the sightings contradict the map')
     return Fix(True, x_m=x, y_m=y, used=len(named), residual_m=resid,
                separation_deg=sep)
 

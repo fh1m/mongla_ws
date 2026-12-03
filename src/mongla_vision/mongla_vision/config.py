@@ -10,6 +10,8 @@ So the two files must agree, and `test_camera_profiles.py` asserts they do
 rather than a docstring asking politely. If you change a profile, change both;
 the test tells you when you did not.
 """
+import copy
+
 
 
 CAMERA_PROFILES = {
@@ -184,4 +186,5 @@ def get_profile(name):
     if name not in CAMERA_PROFILES:
         known = ', '.join(sorted(CAMERA_PROFILES))
         raise ValueError(f"unknown camera profile {name!r}. known: {known}")
-    return dict(CAMERA_PROFILES[name])
+    # Deep: a caller editing a nested `controls` changed the next lookup (#384).
+    return copy.deepcopy(CAMERA_PROFILES[name])

@@ -153,3 +153,18 @@ def test_the_localization_node_SENDS_the_moving_edge_and_the_anchor_edge():
         (F.MAP_ENU, F.ODOM_ENU)]
     n._on_heading(T._heading(n, -55.0, board=30.0))
     assert len(static) == 1, 'the anchor edge must be sent once, not per anchor'
+
+
+@pytest.mark.parametrize('text', ['imu_to: false\n', 'imu_to: [1, 2]\n', 'false\n'])
+def test_an_imu_to_that_is_not_a_mapping_is_refused(tmp_path, text):
+    """Issue #343: `imu_to: false` loaded as three unmeasured offsets."""
+    p = tmp_path / 'frames.yaml'
+    p.write_text(text)
+    with pytest.raises(ValueError, match='mapping'):
+        F.load(p)
+
+
+def test_a_null_imu_to_is_still_unmeasured(tmp_path):
+    p = tmp_path / 'frames.yaml'
+    p.write_text('imu_to:\n')
+    assert F.load(p).downward_cam is None
