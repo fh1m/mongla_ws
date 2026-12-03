@@ -294,6 +294,22 @@ def test_killing_a_lateral_tunnel_costs_yaw_but_keeps_the_vehicle_flying(alloc):
     assert got.disabled == ('lateral_a',)
 
 
+def test_re_enabling_restores_exactly_the_healthy_solution(alloc):
+    """A thruster brought back must leave no trace of its outage: the same
+    factorization, rank and outputs as an allocator that never lost it (#495
+    names disable and re-enable; a cached pseudo-inverse from the degraded
+    geometry would keep steering around a thruster that works again)."""
+    demand = dict(surge=0.3, sway=0.2, heave=-0.1, roll=0.02, pitch=0.01, yaw=0.03)
+    healthy = GeometricAllocator().allocate(**demand)
+    alloc.disable('roll_a', 'lateral_b')
+    degraded = alloc.allocate(**demand)
+    assert degraded.thrusts != healthy.thrusts
+    got = alloc.enable_all().allocate(**demand)
+    assert got.thrusts == healthy.thrusts
+    assert got.achieved == healthy.achieved
+    assert got.disabled == () and got.refused == healthy.refused
+
+
 def test_killing_a_lateral_tunnel_makes_sway_and_yaw_inseparable(alloc):
     """With one lateral tunnel left, sway and yaw share a single actuator: you
     cannot have one without the other. The allocator must SHOW that rather than
