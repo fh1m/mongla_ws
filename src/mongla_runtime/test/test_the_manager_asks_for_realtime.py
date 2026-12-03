@@ -62,6 +62,17 @@ def test_off_changes_nothing():
     assert not calls and sys.getswitchinterval() == before and took.startswith('off')
 
 
+def test_off_reports_the_interval_in_force_not_a_default():
+    """Issue #362: off reported 5 ms whatever the interval actually was."""
+    before = sys.getswitchinterval()
+    try:
+        sys.setswitchinterval(0.002)
+        took = realtime.apply(_Log(), env={realtime.ENV: 'off'})
+        assert '2.0 ms' in took and '5 ms' not in took, took
+    finally:
+        sys.setswitchinterval(before)
+
+
 def test_a_misspelt_choice_is_refused():
     with pytest.raises(ValueError):
         realtime.apply(_Log(), env={realtime.ENV: 'yes'})

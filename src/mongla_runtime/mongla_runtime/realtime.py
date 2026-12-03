@@ -41,6 +41,17 @@ def choice(env=None) -> str:
     return value
 
 
+def _policy_name() -> str:
+    """This process's scheduling policy, read back, or 'unknown'."""
+    try:
+        policy = os.sched_getscheduler(0)
+    except (AttributeError, OSError):
+        return 'unknown'
+    names = {getattr(os, k): k[6:] for k in ('SCHED_OTHER', 'SCHED_FIFO', 'SCHED_RR',
+                                             'SCHED_BATCH', 'SCHED_IDLE') if hasattr(os, k)}
+    return names.get(policy, str(policy))
+
+
 def apply(logger=None, env=None, setscheduler=None) -> str:
     """Apply it to this process; returns what took effect, as one line.
 
@@ -48,7 +59,10 @@ def apply(logger=None, env=None, setscheduler=None) -> str:
     the scheduling class of the thread that creates it.
     """
     if choice(env) == 'off':
-        return 'off (MONGLA_REALTIME=off): default scheduler, 5 ms switch interval'
+        # Off changes nothing, so it reports what is in force rather than
+        # quoting defaults it did not set (issue #362).
+        return (f'off (MONGLA_REALTIME=off): left unchanged, switch interval '
+                f'{sys.getswitchinterval() * 1e3:.1f} ms, scheduler {_policy_name()}')
     sys.setswitchinterval(SWITCH_INTERVAL_S)
     setscheduler = setscheduler or getattr(os, 'sched_setscheduler', None)
     try:

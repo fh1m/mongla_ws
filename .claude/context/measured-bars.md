@@ -7361,6 +7361,7 @@ Which numbers are decisions, which are derived and which are measured:
 | `launch_respawn.MAX_RESTARTS` | **3** restarts | owner decision | enough to ride out a transient (a Hailo timeout, a USB re-enumeration); a fault that survives three tries is real, and restarting it for the rest of the run hides it. The camera reopen imports the same number |
 | `launch_respawn.DELAY_S` | **2 s** | owner decision | long enough for a device to settle after its process dies, short against a run |
 | `reopen.LOST_AFTER_S` | **3 s** | derived | `is_healthy()` already turns False 2 s after the last frame; a device that has just reappeared gets 3 s before it is opened. Measured below: a replugged Fantech opened cleanly on the first try after that wait |
+| `reopen.RECOVERED_AFTER_S` | **30 s** | derived | ten times `LOST_AFTER_S`: health held this long after a reopen is a recovery, and the count of reopens in a row starts again. The limit is for a camera that will not come back; counting every drop since launch left the fourth recovered hub drop of a run blind for good (2026-12-01, when the vehicle went to four cameras with one on a powered hub). A device that manages one frame per reopen still uses up its three |
 | `camera_node._WATCH_PERIOD_S` | **0.5 s** | derived | one `is_healthy()` call; 10 % of the ~5 s it acts on |
 
 **Derived: a verb in flight during a restart reports LOST.** A vision verb

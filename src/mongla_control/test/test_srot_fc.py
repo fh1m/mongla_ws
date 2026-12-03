@@ -532,9 +532,12 @@ def test_srot_payload_fire_is_a_bounded_pulse_on_the_board_channel():
     res = pay.fire(9)
     servo_cmds = [c for c in fc.master.mav.sent
                   if c[0] == 'cmd' and c[1] == sp.CMD_DO_SET_SERVO]
-    # channel is passed straight through, and it is a pulse: ON then OFF.
+    # channel is passed straight through, and it is a pulse: ON then OFF. With
+    # no ACK the OFF is unconfirmed, so it is sent again, a bounded number of
+    # times (#439); ON is never resent.
+    from mongla_control.fc.srot_payload import _OFF_ATTEMPTS
     assert [(p[0], p[1]) for _, _, p in servo_cmds] == [
-        (9.0, float(sp.PCA_SWITCH_ON_US)), (9.0, float(sp.PCA_SWITCH_OFF_US))]
+        (9.0, float(sp.PCA_SWITCH_ON_US))] + [(9.0, float(sp.PCA_SWITCH_OFF_US))] * _OFF_ATTEMPTS
     # This fake board never sends COMMAND_ACK -> the outcome is UNKNOWN, not FIRED.
     assert res.code == FIRE_OFF_UNCONFIRMED and not res.ok
 
@@ -1729,3 +1732,14 @@ def test_a_heartbeat_heard_after_the_command_confirms_set_mode():
             _timestamp=time.time() + 0.01)
     master.mav.command_long_send = send
     assert fc.set_mode('STABILIZE', timeout=1.0) == (True, 'STABILIZE')
+
+
+def test_a_stale_main_battery_is_absent_in_both_accessors():
+    """Issue #421: get_batteries expired a minute-old PM1, get_battery kept it."""
+    fc = _fc()
+    fc.master.messages['BATTERY_STATUS'] = SimpleNamespace(voltages=[16000])
+    assert fc.get_battery() is not None
+    v, c, _ = fc._battery_cache[sp.BATTERY_ID_MAIN]
+    fc._battery_cache[sp.BATTERY_ID_MAIN] = (v, c, time.monotonic() - 60.0)
+    assert fc.get_batteries() == {}
+    assert fc.get_battery() is None

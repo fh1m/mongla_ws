@@ -141,6 +141,10 @@ def _fit_slope(tau, sigma, slope, lo, hi):
 
 def characterise(tau: np.ndarray, sigma: np.ndarray, kind: str) -> dict:
     """Pull the three coefficients off an Allan curve, refusing to guess."""
+    if len(tau) == 0:
+        # Every averaging window asked for is longer than the record (#352).
+        raise SystemExit(f'{kind}: no averaging window fits this recording; '
+                         f'record for longer')
     out: dict = {'tau_min_s': float(tau[0]), 'tau_max_s': float(tau[-1])}
 
     # white noise: the tau^-1/2 region, conventionally read at tau = 1 s
@@ -206,7 +210,7 @@ def log_imu(port: str, hours: float, out_path: Path) -> Path:
                       flush=True)
                 complained = True
 
-            msg = m.recv_match(type=['SCALED_IMU2', 'RAW_IMU', 'SCALED_IMU'],
+            msg = m.recv_match(type=list(SCALED_TYPES),
                                blocking=True, timeout=5.0)
             if msg is None:
                 continue
@@ -239,6 +243,9 @@ def log_imu(port: str, hours: float, out_path: Path) -> Path:
     return out_path
 
 
+SCALED_TYPES = ('SCALED_IMU', 'SCALED_IMU2', 'SCALED_IMU3')
+
+
 def load_record(path: Path) -> dict:
     """Read a streamed log back. Refuses rather than guessing the scaling."""
     r = np.fromfile(path, dtype=RECORD)
@@ -252,6 +259,12 @@ def load_record(path: Path) -> dict:
         raise SystemExit(f'{meta_path.name} is missing -- the message type, and '
                          f'so the units, are unknown. Refusing to analyse.')
     meta = json.loads(meta_path.read_text())
+    # The scaling in analyse() is SCALED_IMU's (mrad/s, mG). Any other message,
+    # RAW_IMU's ADC counts included, would be scaled into a plausible lie (#353).
+    if meta.get('msg_type') not in SCALED_TYPES:
+        raise SystemExit(f'{path.name}: msg_type {meta.get("msg_type")!r} is not one of '
+                         f'{", ".join(SCALED_TYPES)}; its units are unknown here. '
+                         f'Refusing to analyse.')
 
     bms = r['bms'].astype(float)
     # Prefer the board clock. Fall back to arrival time only if the board does
