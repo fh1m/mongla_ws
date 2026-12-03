@@ -110,6 +110,15 @@ thrusters:
 # roll pair's hubs differ by 0.370 mm in x and 0.839 mm in z. The vertical pair
 # is 519.000 mm apart, as before. None is rounded away: a symmetric matrix
 # would be a claim the drawing does not make.
+#
+# The lateral asymmetry is a DEFECT, not a design: both lateral motors sit off
+# their tunnels' axes (issue #507). The tunnels' axes are at STEP y 21.668 and
+# z 177.822 / -172.178 (their solids' centres); the hubs are at y 20.607 and
+# z 181.180 / -171.877, offsets of 3.52 and 1.10 mm against a 0.9 mm nominal
+# propeller-to-bore gap, so the CAD propellers cut their ducts. The 1.061 mm
+# drop below the axis and the 1.659 mm fore-aft difference are those offsets.
+# The vertical hubs are concentric with their tunnels. When the mounts are
+# corrected, re-run step_to_glb.py --thrusters and these rows change.
 
 axial:
   state: FOUND
