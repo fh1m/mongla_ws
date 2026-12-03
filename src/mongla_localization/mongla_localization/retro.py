@@ -80,16 +80,33 @@ class Retrodictor:
             self.refused += 1
             return False
         ev = self._events
-        if not ev or t >= ev[-1].t:
+        # A propagation covers [t - span, t]; a measurement is the instant t.
+        start = t - span if make is not None else t
+        if make is not None and ev and 0.0 < ev[-1].t - start <= math.ulp(t):
+            # Subtracting a duration can land one floating-point step below
+            # the previous interval's end. That boundary is not an overlap.
+            start = ev[-1].t
+        if not ev or start >= ev[-1].t:
             self._exec_append(t, fn, span, make)
             self._prune()
             return True
-        if t < ev[0].t:
-            self.refused += 1
-            return False
         # Bisect on the events themselves: building a list of every time first
         # made each late arrival cost the whole retained log (issues #369, #395).
-        i = bisect.bisect_right(ev, t, key=lambda e: e.t)
+        i = bisect.bisect_right(ev, start, key=lambda e: e.t)
+        if make is not None and ev[i].t - start <= math.ulp(t):
+            start = ev[i].t
+            i = bisect.bisect_right(ev, start, key=lambda e: e.t)
+        if start < ev[0].t:
+            self.refused += 1
+            return False
+        # A propagation can contain measurements delivered before it (#547).
+        # They are replayed between pieces of THIS propagation, as a late
+        # measurement splits one already in the log. Two overlapping
+        # propagations would integrate the same time twice: refused.
+        if make is not None and any(e.make is not None and e.t - e.span < t
+                                    for e in ev[i:]):
+            self.refused += 1
+            return False
         # A late event that raises must leave the log and the filter exactly
         # as they were; otherwise the tail it cut out is lost (issue #418).
         # Only ev[i:] is cut and re-appended, so only it is saved: a copy of
@@ -101,6 +118,19 @@ class Retrodictor:
             del ev[i:]
             self.late += 1
             first = tail[0]
+            if make is not None:
+                cursor = start
+                for e in tail:
+                    end = min(e.t, t)
+                    if end > cursor:
+                        self._exec_append(end, make(end - cursor), end - cursor, make)
+                        cursor = end
+                    self._exec_append(e.t, e.fn, e.span, e.make)
+                if cursor < t:
+                    self._exec_append(t, make(t - cursor), t - cursor, make)
+                self.replayed += len(tail)
+                self._prune()
+                return True
             if make is None and first.make is not None and first.t - first.span < t:
                 # The late event lands inside a propagation (issue #31). Applying
                 # it before that step evaluated it at the PREVIOUS IMU sample, up
@@ -120,6 +150,7 @@ class Retrodictor:
             for e in tail:
                 self._exec_append(e.t, e.fn, e.span, e.make)
             self.replayed += len(tail)
+            self._prune()
             return True
         except Exception:
             state, tail, self.late, self.replayed = saved
