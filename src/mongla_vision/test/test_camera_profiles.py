@@ -218,21 +218,14 @@ def test_the_webcam_fallback_carries_the_format_too():
 
 
 @pytest.mark.parametrize('name,expect_fps', (('pi_forward', 60),
-                                             ('pi_forward_global_shutter', 210),
+                                             ('pi_forward_right', 60),
                                              ('pi_downward', 210)))
 def test_the_pi_profiles_carry_the_MEASURED_rate(name, expect_fps):
-    """Pinned to hardware, because both numbers were wrong and wrong in the
-    direction that hides: the profiles asked for 210 and 90.
+    """Pinned to hardware, because earlier numbers were wrong in the direction
+    that hides: profiles once asked for 210 and 90 from cameras that had
+    neither, and the forward and downward ones were swapped.
 
-    The two were also SWAPPED. The global-shutter Sonix is the BOTTOM camera
-    (210 Hz, and the optical-flow velocity sensor) and the Fantech is the
-    FORWARD one. Asking pi_downward for 90 was asking the wrong camera for a
-    rate neither of them has.
-
-    pi_forward asks for 60 and the Fantech delivers 15.0 (raw
-    `v4l2-ctl --stream-mmap` on Kutum, 2026-11-10; the 30.18 Hz of
-    2026-09-09 does not reproduce). The request is pinned anyway: it costs
-    nothing when the camera ignores it, and a 15 here once read as the
-    hardware ceiling and was defended as one. The global-shutter profile is
-    the measured 210."""
+    The DECXIN pair delivers 60.06 fps at MJPG 1280x720 requested at 60 (raw
+    `v4l2-ctl --stream-mmap` on Kutum, 2026-12-03, measured-bars 116, "The DECXIN
+    pair on Kutum"). The downward Sonix delivers 210."""
     assert CAMERA_PROFILES[name]['fps'] == expect_fps

@@ -211,13 +211,13 @@ def _cal_named(name):
 
 
 def test_another_cameras_calibration_is_refused_and_its_own_is_used():
-    """The launch passes the Fantech's file for the forward slot whatever sits
-    there. With the global-shutter unit forward, publishing the Fantech's
-    focal would give confident bearings wrong by a fixed factor (the round-38
-    defect). The loader must take the file that names the profile."""
+    """A launch that passes one camera's file for another's slot must not
+    publish it: the wrong focal gives confident bearings wrong by a fixed
+    factor (the round-38 defect). The loader takes the file that names the
+    profile instead."""
     load, _ = _methods()
     fantech = os.path.join(_CAL_DIR, 'pi_forward_1280x720.json')
-    s = _Stub(fantech, profile='pi_forward_global_shutter')
+    s = _Stub(fantech, profile='pi_downward')
     s._calib = load(s)
     sonix_fx = _cal_named('pi_downward_1280x720.json')['camera_matrix'][0][0]
     fantech_fx = _cal_named('pi_forward_1280x720.json')['camera_matrix'][0][0]

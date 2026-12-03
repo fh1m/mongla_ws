@@ -101,12 +101,12 @@ def test_bearing_to_returns_none_for_an_unseen_prop():
 
 def test_bearing_to_uses_the_WATER_field_of_view_of_THAT_camera():
     # Water, not air (air would stretch every bearing by ~37 %), and per camera:
-    # forward is the Fantech at 53.6 deg, downward the global shutter at 46.7
-    # (both computed by Snell from the air calibration).
+    # forward is the DECXIN's 1280x720 crop at 37.1 deg (vendor focal),
+    # downward the global shutter at 46.7 (both computed by Snell from air).
     fake = _fake(seen={'gate': 1.0}, heading=0.0)
     fake.bearing_to = MonglaMission.bearing_to.__get__(fake)
     fake.where_offset.side_effect = lambda cls, camera=None: 1.0
-    assert fake.bearing_to('gate', camera='forward') == pytest.approx(53.6 / 2.0)
+    assert fake.bearing_to('gate', camera='forward') == pytest.approx(37.1 / 2.0)
     assert fake.bearing_to('gate', camera='downward') == pytest.approx(46.7 / 2.0)
 
 

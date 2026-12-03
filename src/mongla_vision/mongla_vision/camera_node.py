@@ -324,7 +324,7 @@ class CameraNode(Node):
                     f'Deliberate: a camera outrunning its detector spends CPU '
                     f'decoding frames the detector drops.')
             # A profile's device_path names a udev symlink that exists on ONE
-            # host. `pi_forward` is the Pi box's Fantech; `forward` is a
+            # host. `pi_forward` is the Pi's left DECXIN; `forward` is a
             # generic USB role. Running the wrong one for the host
             # otherwise fails inside the V4L2 open with no mention of the
             # profile, which is the single most likely way to lose a pool
@@ -903,8 +903,8 @@ class CameraNode(Node):
                 return None
             # Only the unit it was measured on: a lens fitted on another
             # camera gives confident bearings wrong by a fixed factor, which
-            # is worse than none (vl_5 F6, vl_6 F9). Forward is the Fantech
-            # C30 and downward the Sonix global shutter (owner, 2026-11-24).
+            # is worse than none (vl_5 F6, vl_6 F9). The shipped files are the
+            # Fantech C30's and the Sonix's, so neither reaches a DECXIN.
             verdict, dev_id = self._calibration_pairing(c)
             if verdict == 'different':
                 self.get_logger().warn(

@@ -209,7 +209,7 @@ same "$KUTUM/system/udev/99-mongla-cameras.rules" /etc/udev/rules.d/99-mongla-ca
 # the other camera has no name at all, so a vision node opens the wrong one
 # and the launch looks right (2026-11-22: the Sonix in the forward port and
 # the Fantech both claimed mongla_cam_forward, and nothing was downward).
-for name in mongla_cam_forward mongla_cam_downward; do
+for name in mongla_cam_forward mongla_cam_forward_right mongla_cam_downward; do
   who=""
   for v in /dev/video*; do
     links="$(udevadm info -q property -n "$v" 2>/dev/null | sed -n 's/^DEVLINKS=//p')"

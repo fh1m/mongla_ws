@@ -238,8 +238,11 @@ def test_the_vehicle_masks_the_timers_it_never_runs_and_the_doctor_checks_them()
     assert "s/^QUIET_TIMERS=" in doctor and '"$KUTUM/setup.sh"' in doctor
 
 
-def _calibration_gate(tmp_path, vehicle, here):
-    """Run deploy.sh's calibration gate with the vehicle simulated on disk."""
+def _calibration_gate(tmp_path, vehicle, here, committed_before=None):
+    """Run deploy.sh's calibration gate with the vehicle simulated on disk.
+
+    `committed_before`: files committed in the repo before `here` is written
+    and committed over them, so the repo has a history."""
     text = (ROOT / 'kutum' / 'deploy.sh').read_text()
     gate = text[text.index('CAL=src/mongla_vision'):]
     gate = gate[:gate.index('\nfi\n') + 4]
@@ -248,6 +251,19 @@ def _calibration_gate(tmp_path, vehicle, here):
         (tmp_path / root / cal).mkdir(parents=True)
         for name, body in files.items():
             (tmp_path / root / cal / name).write_text(body)
+    repo = tmp_path / 'repo'
+    (repo / 'kutum').mkdir()
+    shutil.copy(KUTUM / 'vehicle_only_calibrations.sh', repo / 'kutum')
+    if committed_before is not None:
+        git = lambda *a: subprocess.run(['git', '-C', str(repo), *a], check=True,
+                                        capture_output=True)
+        git('init', '-q')
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', '0')
+        for body_set in (committed_before, here):
+            for name, body in body_set.items():
+                (repo / cal / name).write_text(body)
+            git('add', '-A')
+            git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'c')
     (tmp_path / 'home').mkdir()
     (tmp_path / 'home' / 'mongla_ws').symlink_to(tmp_path / 'vehicle')
     script = ('set -euo pipefail\nr() { bash -c "$*"; }\n'
@@ -311,3 +327,17 @@ def test_a_cable_straight_to_a_laptop_needs_no_dhcp():
     assert mine, 'eth0 needs a fixed address on the laptop-sharing network'
     host = int(mine[0].ip) - int(shared.network_address)
     assert 1 < host < 10, f'{mine[0]} collides with the laptop (.1) or its pool (.10-.254)'
+
+
+def test_a_committed_edit_to_a_calibration_does_not_block_a_deploy(tmp_path):
+    """Comparing with the working tree alone made an older committed version
+    of a shipped file, still on the vehicle, look like a fit solved there, and
+    refused every deploy that carried the edit (2026-12-03: recording the
+    Sonix's USB id). A file no commit ever held is still refused."""
+    vehicle = {'pi_downward_1280x720.json': 'committed, no usb id',
+               'solved_here.json': 'solved on the vehicle'}
+    r = _calibration_gate(tmp_path, vehicle,
+                          {'pi_downward_1280x720.json': 'committed, with usb id'},
+                          committed_before={'pi_downward_1280x720.json': 'committed, no usb id'})
+    assert r.returncode == 3, r.stdout + r.stderr
+    assert 'solved_here.json' in r.stdout and 'pi_downward' not in r.stdout, r.stdout

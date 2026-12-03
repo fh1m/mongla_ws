@@ -35,83 +35,65 @@ CAMERA_PROFILES = {
         'frame_id': 'laptop_cam',
     },
 
-    # ---- Generic USB roles (no calibration declared) ------------------- #
-    # Override with  device:=N  if enumeration differs.
     # ── Raspberry Pi 5 + AI HAT+ (see cameras.yaml for the full rationale) ──
-    # 640x360@210 is what makes the Hailo's 70-80 Hz visible: with the 30 fps
-    # 'forward' profile the ROS graph published 29.2 Hz, camera-capped.
-    # 210 is a property of the MICRODIA global-shutter unit on this bench, not
-    # of the Pi and not of the vehicle's cameras.
-    # These two were swapped, and the fps figures belonged to each other.
-    # The global-shutter Sonix is the BOTTOM camera and the Fantech is the
-    # FORWARD one; the udev rules bound the names the other way round (one of
-    # them to a port that matched no device at all), so `pi_forward` opened
-    # the bottom camera. Corrected in kutum/system/udev/99-mongla-cameras.rules.
     #
-    # `fps` and `fourcc` are MEASURED on the vehicle, not requested, except where
-    # a profile asks on purpose (pi_forward, below). Both were
-    # previously absent or wrong, and `fourcc` could not be expressed at all:
-    # the builder hardcoded MJPG, so a camera that is faster in another format
-    # was unconfigurable.
+    # `fps` and `fourcc` are MEASURED on the vehicle with raw `v4l2-ctl
+    # --stream-mmap`, never taken from what the driver reports back.
+    #
+    # THE FORWARD STEREO PAIR: two DECXIN AR0234 global-shutter modules,
+    # identical units, named left and right by their USB port
+    # (kutum/system/udev/99-mongla-cameras.rules, where the measurement that
+    # says which is left lives). Measured on Kutum 2026-12-03, each on its own
+    # USB bus: MJPG 1280x720 requested at 60 delivers 60.06 fps; at 120 both
+    # deliver 119.99 together; 1920x1200 at 90 delivers 90.1 (measured-bars 116).
+    #
+    # 1280x720 is a centre CROP of the sensor, not a downscale: only the
+    # 1920-wide modes see the lens's whole width (measured on Kutum by
+    # matching each mode against 1920x1200). So this mode sees 50.2 deg in air,
+    # 37.1 in water (vendor focal), against 70.2 / 51.1 at 1920x1080, at the
+    # same pixels per degree. The trade, measured on Kutum with one thread:
+    # 1280x720 decodes in 8.5 ms, 1920x1080 in 18.8 ms, so 1280x720 at 60 and
+    # 1920x1080 at 30 cost the same CPU. Kept here because the detector's
+    # 640-wide input then gets 2x, not 3x, fewer pixels per degree than the
+    # camera, which is what a far target needs. The wide mode is an edit here
+    # (width 1920, height 1080, fps 30), because a profile's size is not a
+    # launch argument (camera_node says so if one is passed). At 60 rather
+    # than 120 because the Hailo-8 serves every detector at about 99
+    # inferences a second in all (measured-bars 3).
+    #
+    # `backlight_compensation` is NOT backlight on this bridge: it is the
+    # trigger mode (0 free running, 1-4 software, hardware, command and
+    # button trigger). The bridge stores it across power cycles, so a camera
+    # left in a trigger mode by a bench tool delivers no frame at all and
+    # looks dead. Free running is set at every open until the board drives the
+    # trigger (upstream pr-w).
+    #
+    # No calibration is held for either unit yet. `pi_forward_1280x720.json`
+    # is the Fantech's lens and records the Fantech's USB id, so the node
+    # refuses it for a DECXIN and publishes size-only CameraInfo until the
+    # pair is calibrated on the Calibrate tab.
     'pi_forward': {
-        # The FANTECH, a rolling-shutter webcam, forward because it is the
-        # colour camera (measured-bars "Forward camera rate").
-        #
-        # Its rate follows the scene's light and the host cannot set it:
-        # 10.0 fps at mean grey 28, 15.0 at 125, 30 in afternoon light. On
-        # Kutum on 2026-11-10, raw `v4l2-ctl
-        # --stream-mmap` (no OpenCV) gave 14.97-15.06 fps at MJPG 640x360,
-        # requested at 30 or 60, in auto exposure and in manual 5, 30 and
-        # 100 ms. The driver accepts the request and reports 30/1 back, so
-        # the reported rate is not evidence. The exposure controls are
-        # accepted and read back, but they are inert: mean brightness was
-        # 124.5-124.8 at every setting.
-        #
-        # A 2026-09-09 run measured 30.18 Hz here; that does not reproduce
-        # (measured-bars "Forward camera rate"). Asking for 60 stays,
-        # because the request costs nothing when the camera ignores it and
-        # takes whatever a better unit offers. A camera that must deliver
-        # more is the global-shutter profile below, and in the end a
-        # board-triggered sensor (upstream pr-w).
+        # The LEFT camera, and the one every single-camera forward graph opens.
         'source':      'v4l2',
         'device_path': '/dev/mongla_cam_forward',
-        'width':       640,
-        'height':      360,
+        'width':       1280,
+        'height':      720,
         'fps':         60,
         'fourcc':      'MJPG',
+        'controls':    {'backlight_compensation': 0},
         'frame_id':    'forward_cam',
     },
-    'pi_forward_global_shutter': {
-        # The Sonix global-shutter unit, on the FORWARD port, until the
-        # board-triggered sensor arrives (upstream pr-w). Selected with
-        # `fwd_profile:=pi_forward_global_shutter`; the Fantech stays the
-        # default. udev names a Sonix on the forward port
-        # /dev/mongla_cam_forward (99-mongla-cameras.rules), and it runs at
-        # the downward profile's measured MJPG 640x360 @ 210.
-        #
-        # 14x the Fantech's frames, and no rolling-shutter skew while the
-        # hull turns. Its lens is the one in pi_downward_1280x720.json, which
-        # names this profile too; with only one Sonix on the vehicle, the
-        # bottom camera is absent while it sits forward.
+    'pi_forward_right': {
+        # The RIGHT camera of the pair. Nothing detects on it yet: it is for
+        # capture (capture_three.launch.py) and, later, stereo.
         'source':      'v4l2',
-        'device_path': '/dev/mongla_cam_forward',
-        'width':       640,
-        'height':      360,
-        'fps':         210,
+        'device_path': '/dev/mongla_cam_forward_right',
+        'width':       1280,
+        'height':      720,
+        'fps':         60,
         'fourcc':      'MJPG',
-        # Set at every open, not inherited: this camera keeps the controls
-        # the last process left (an exposure sweep's 30 ms was still set an
-        # hour later). Measured on this unit, 2026-11-18, room light:
-        # dynamic framerate OFF gives a black frame (mean 0.0) at 120 and 210
-        # fps, because exposure is capped by the frame period; ON keeps 211
-        # fps with no repeated payloads and statistically independent frames
-        # (consecutive-difference variance / temporal variance 1.01), reads
-        # 4 ms exposure, and lifts the mean to 87-129 by gain. Short exposure
-        # and every frame a new one is what flow needs. The control's name
-        # promises a lower rate; on this bridge it does not (measured-bars
-        # "Global-shutter exposure at speed").
-        'controls':    {'auto_exposure': 3, 'exposure_dynamic_framerate': 1},
-        'frame_id':    'forward_cam',
+        'controls':    {'backlight_compensation': 0},
+        'frame_id':    'forward_right_cam',
     },
     'pi_downward': {
         # The SONIX GLOBAL SHUTTER -- the optical-flow velocity sensor, which
