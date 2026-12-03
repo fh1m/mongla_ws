@@ -24,12 +24,10 @@ _BATT_FLAT_V = 12.0     # below this -> almost certainly a dying/low pack
 # --------------------------------------------------------------------------- #
 # main
 # --------------------------------------------------------------------------- #
-# A still bench barometer is stable to well under 1 mbar; this is deliberately loose
-# so ordinary weather/HVAC drift over a few seconds cannot trip it.
-_BARO_JITTER_MBAR = 15.0
-
-
-_BARO_SANE_LO, _BARO_SANE_HI = 800.0, 1100.0
+# One bar for both host barometer checks: `connect` reports with it and this
+# gate grades with it, so they cannot disagree about the same window.
+from .srot_connect import BARO_JITTER_MBAR as _BARO_JITTER_MBAR  # noqa: E402
+from .srot_connect import BARO_SANE_HI as _BARO_SANE_HI, BARO_SANE_LO as _BARO_SANE_LO  # noqa: E402
 
 
 # |DEPTH_OUT| at/above this while disarmed = the loop is already demanding full heave.
@@ -195,7 +193,7 @@ def _baro_noise_verdict(press: list[float]) -> tuple[str, str, str]:
     if spread > _BARO_JITTER_MBAR:
         return (FAIL, 'barometer NOISE',
                 f'{len(press)} samples span {spread:.1f} mbar ({min(press):.0f}..'
-                f'{max(press):.0f}); a still bench baro is stable to <1 mbar. Each '
+                f'{max(press):.0f}); a healthy Bar30 spans at most about 12 mbar here. Each '
                 f'sample is inside the firmware plausibility band, so the board still '
                 f'reports it HEALTHY -- reseat the Bar30 connector / check I2C. Depth '
                 f'and the depth loop are fiction until this is fixed')
