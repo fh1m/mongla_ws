@@ -114,8 +114,9 @@ and one in `BUGS.md`.
 Reading the Onshape document on 2026-09-23 for `hull_geometry.yaml`, the thruster positions
 came out of the tunnel bores and one axial placeholder, because the fitted units in the model
 are three A2212 placeholders. Once the real unit exists, **name the bodies** — a consistent
-part name per thruster is what lets `tools/site/pull_hull_geometry.js` re-derive geometry every time
-the design moves, instead of us identifying a thruster by where it happens to sit.
+part name per thruster is what lets `tools/site/step_to_glb.py --thrusters` re-derive geometry every
+time the design moves, instead of us identifying a thruster by where it happens to sit. (The
+2026-11-30 STEP does this: every thruster is an A2212 plus a `T200-THRUSTER-R1` propeller.)
 
 And while it is on the list: **assign materials.** Onshape reports no material on any part,
 so mass, centre of mass and the inertia tensor are not merely unmeasured but *uncomputable*.
@@ -152,7 +153,7 @@ died — which is §2.3 — not for it to never die.
 | §2.2 symmetry | bollard thrust at ±command, matched pairs; `REVERSE_EFFICIENCY` retires when the ratio is within measurement error of 1.0 |
 | §2.3 telemetry | rpm and current must move with a *known* mechanical change (a fouled prop, a held shaft) — a non-zero reading is not evidence, per the 958-frame result |
 | §2.4 curve | the fitted curve predicts a held-out thrust point; the number lands in `measured-bars.md` with voltage and method |
-| §2.5 CAD | `tools/site/pull_hull_geometry.js` re-runs and reports `materials_assigned: true`, and identifies every thruster by name rather than by position |
+| §2.5 CAD | `tools/site/step_to_glb.py --thrusters` finds every thruster by part name (met by the 2026-11-30 STEP); a mass-properties read from Onshape reports a material on every part (not met) |
 
 ---
 

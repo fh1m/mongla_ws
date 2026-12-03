@@ -33,8 +33,8 @@ Two things make or break it, and both are modelled here rather than assumed:
      with a loose output clamp; INDI does not.
 
   3. It must not be pointed at an unactuated axis at all. Discovered on this
-     bench: running INDI on roll -- which this hull cannot actuate, the
-     allocator's B having rank 5 of 6 -- wound the roll increment to its clamp,
+     bench: running INDI on roll -- which the five-thruster hull could not
+     actuate, its B having rank 5 of 6 -- wound the roll increment to its clamp,
      and the Euler coupling then dragged yaw off target while the yaw axis
      itself sat saturated. The cascade survives the same mistake because its
      output is a bounded PID and the allocator simply refuses the demand.
@@ -120,11 +120,11 @@ class IndiAttitude:
                  tau_limits=(1.0, 1.0, 1.0), axes=(False, True, True)):
         """`axes` -- which of (roll, pitch, yaw) this controller may drive.
 
-        Roll defaults to off because this hull cannot actuate it. That is not
-        a tuning choice, it is the geometry: `geometric_allocation` finds B to
-        be rank 5 of 6 with roll the null axis, and the plant's own wrench
-        matrix reaches the same conclusion independently. Roll is held by the
-        restoring moment instead.
+        Roll defaults to off. The rule behind it was found on the five-thruster
+        hull, where roll had no actuator. The final hull's roll pair actuates
+        it, but INDI on roll has not been compared against the cascade on this
+        bench; until it has, roll stays with the cascade, and with a dead roll
+        pair it must stay off (`GeometricAllocator.unactuated` says when).
 
         `tau_limits` should be what the ALLOCATOR can actually achieve on each
         axis, not +-1. See the windup note in the module docstring.

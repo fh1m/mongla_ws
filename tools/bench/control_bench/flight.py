@@ -1,14 +1,14 @@
 """Close the loop: the board's own control code flying the Fossen plant.
 
     stabilize / acro   FIRMWARE, compiled from the checkout   attitude -> torque
-      -> allocator     OURS (geometric_allocation)            torque  -> 5 demands
+      -> allocator     OURS (geometric_allocation)            torque  -> 7 demands
       -> oneToDshot    FIRMWARE, per thruster                 demand  -> DShot
       -> plant                                                force   -> motion
       -> gyro + AHRS                                          motion  -> back in
 
 Why the firmware mixer is not in that chain, and it is not an oversight.
 `mixer.cpp` allocates for `vectored_6dof` -- EIGHT T200s at 45 degrees. The hull
-in CAD has FIVE orthogonal thrusters with roll unactuated. Pushing one through
+in CAD has SEVEN orthogonal thrusters, two of them a roll pair. Pushing one through
 the other would simulate a vehicle that does not exist, so the loop uses our
 geometric allocator exactly where the firmware's matrix is wrong for this hull,
 and real firmware everywhere the firmware is hull-INDEPENDENT:
@@ -66,17 +66,18 @@ MODE_AUTO = 23
 #  The frame seam, and it produced a runaway the first time it was missed
 # ═══════════════════════════════════════════════════════════════════════════ #
 #
-# `geometric_allocation` reads `hull_geometry.yaml` straight through, so it
-# works in the CAD FRAME: X lateral, Y the long axis, Z the vertical bore. The
-# plant is Fossen: x forward, y starboard, z DOWN. The map between them,
+# `geometric_allocation` mirrors `hull_geometry.yaml`, so it works in the CAD
+# FRAME: x across, y up, z the long axis. The plant is Fossen: x forward,
+# y starboard, z DOWN. The map between them,
 #
-#     body = (cad.y, cad.x, -cad.z)
+#     body = (cad.z, -cad.x, -cad.y)
 #
 # is a PROPER rotation (determinant +1), so moments transform exactly like
-# forces -- and two of the six axes come back negated:
+# forces -- and four of the six axes come back negated:
 #
-#     surge  sway  roll  pitch    same sign
-#     heave  yaw                  INVERTED, because body z = -cad z
+#     surge  roll                 same sign (body x = cad z)
+#     sway   pitch                INVERTED, because body y = -cad x
+#     heave  yaw                  INVERTED, because body z = -cad y
 #
 # The first version of this file missed it and the yaw loop ran away to
 # -1988 degrees in six seconds -- positive feedback, because the allocator
@@ -86,7 +87,7 @@ MODE_AUTO = 23
 #
 # So the conversion is a named function with a test, not an inline minus sign.
 
-_FLIP = ('heave', 'yaw')
+_FLIP = ('sway', 'heave', 'pitch', 'yaw')
 
 
 def body_to_cad(**axes) -> dict:
@@ -206,12 +207,18 @@ class Vehicle:
             drag_gain_scale: float | None = None,
             control_hz: float | None = None,
             controller=None,
-            quantise: bool = True) -> Trace:
+            quantise: bool = True,
+            initial_eta=None) -> Trace:
         """Run the closed loop. `stick` returns (roll, pitch, yaw) each tick.
 
         `quantise=False` bypasses `oneToDshot` and drives the plant with the raw
         allocator demand -- which is not the vehicle, and exists only to MEASURE
         what MOT_SPIN_MIN costs by difference.
+
+        `initial_eta` -- the pose the run starts from, (x y z phi theta psi).
+        It is an argument because the plant is reset here: setting
+        `plant.eta` before calling `fly` is overwritten, and a test that did
+        so once measured a hull starting level while claiming 20 degrees.
         """
         # Reset the plant, not just the board. An earlier version reset only
         # the controller, so a reused Vehicle started each run from the previous
@@ -219,8 +226,10 @@ class Vehicle:
         # effect rather than like leftover state. A bench that carries state
         # between runs is worse than no bench, because its output is plausible.
         self.plant.nu = [0.0] * 6
-        self.plant.eta = [0.0] * 6
-        delivered = [0.0] * 5
+        self.plant.eta = [0.0] * 6 if initial_eta is None else [float(v) for v in initial_eta]
+        if len(self.plant.eta) != 6:
+            raise ValueError('initial_eta is (x, y, z, phi, theta, psi)')
+        delivered = [0.0] * len(self.thrusters)
         self._applied_norm = (0.0, 0.0, 0.0)
         if controller is not None:
             controller.reset()

@@ -20,7 +20,7 @@ against. A scale still collapses it, and it should still be run.
 And the best result here needs no volume at all. Lamb's added-mass
 coefficients are functions of the FINENESS RATIO alone. They are dimensionless,
 mass-free, volume-free, and exact for a body of revolution -- which our hull is,
-to within the 4 mm difference between its 176.1 mm and 172.1 mm cross-section.
+to within the 5 mm difference between its 176.1 mm and 171.1 mm cross-section.
 Everything in `LAMB` below is knowable with a tape measure.
 
 What this is not. It is not a substitute for Round 4's in-water identification.
@@ -38,10 +38,13 @@ import math
 from dataclasses import dataclass
 
 # ── the hull, as measured off the CAD ────────────────────────────────────────
-# 2026-09-20, validated against Onshape to 0.08 %. Millimetres.
+# The body without its two roll pods, read from Mongla.step (2026-11-30 export)
+# by `tools/site/step_to_glb.py`; `config/hull_geometry.yaml` has the source.
+# Millimetres. The pods widen the vehicle to 319.5 mm but sit outside the
+# faired body and are not part of this envelope.
 HULL_LENGTH_MM = 702.0
-HULL_BEAM_MM = 176.1          # the X cross-section
-HULL_HEIGHT_MM = 172.1        # the Z cross-section
+HULL_BEAM_MM = 176.1          # across (STEP x)
+HULL_HEIGHT_MM = 171.1        # vertical (STEP y)
 
 # Water is not one density, and the difference is not negligible: 2.8 %
 # between a fresh pool and the sea, which lands directly on every force claim.
@@ -66,9 +69,10 @@ CP_CYLINDER = 1.0
 # band whose LOWER bound was above the corrected best estimate.
 #
 # Read from `config/hull_geometry.yaml`, which is the CAD: two lateral bores
-# 150 mm long and two vertical bores 130.2 mm long, all 84 mm.
+# 148.3 mm long and two vertical bores 124.8 mm long, all 84 mm. The roll
+# pair's ducts are outside the body, so they are not voids in it.
 TUNNEL_BORE_MM = 84.0
-TUNNEL_LENGTHS_MM = (150.0, 150.0, 130.2, 130.2)
+TUNNEL_LENGTHS_MM = (148.3, 148.3, 124.8, 124.8)
 
 
 @dataclass(frozen=True)
@@ -136,8 +140,8 @@ def lamb_coefficients(length_m: float, diameter_m: float) -> AddedMass:
 def hull_added_mass() -> AddedMass:
     """This vehicle's coefficients, from the CAD envelope.
 
-    The cross-section is 176.1 x 172.1 mm -- not quite round. The mean is
-    used, and the 4 mm of asymmetry is below the precision of treating a faired
+    The cross-section is 176.1 x 171.1 mm -- not quite round. The mean is
+    used, and the 5 mm of asymmetry is below the precision of treating a faired
     hull as a spheroid at all.
     """
     return lamb_coefficients(HULL_LENGTH_MM / 1000.0,
@@ -151,7 +155,7 @@ def enclosing_cylinder_volume_m3() -> float:
 
 
 def tunnel_void_m3() -> float:
-    """Volume of the four free-flooding thruster tunnels. 3.106 L.
+    """Volume of the four free-flooding thruster tunnels. 3.027 L.
 
     This is water that travels WITH the vehicle. It is not displaced, so it
     subtracts from buoyancy -- and it is entrained, so it adds to the mass that
@@ -266,8 +270,8 @@ def duct_response_s(*, bore_mm: float, duct_length_mm: float,
         tau ~ 1/sqrt(T)   four times the thrust, half the lag
         tau ~ bore        a narrower bore is faster, but makes less thrust
 
-    For this hull's CAD tunnels at 20 N: 79 ms on the 150 mm lateral bores and
-    68 ms on the 130 mm vertical ones. That is already SEVEN TIMES faster than
+    For this hull's CAD tunnels at 20 N: 78 ms on the 148.3 mm lateral bores
+    and 66 ms on the 124.8 mm vertical ones. That is already SEVEN TIMES faster than
     the ~0.59 s reported for a T100-class unit, before anybody designs
     anything -- short tunnel thrusters are inherently quick.
 

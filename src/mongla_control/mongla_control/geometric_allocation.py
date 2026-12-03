@@ -4,20 +4,19 @@ Why this exists, and why it is not `allocation.py`. That module mirrors the
 BOARD's mixer -- an 8x6 matrix of +-1 for a vectored-6DOF frame -- to predict
 what the firmware will do to a demand we already composed. This module does the
 opposite job for a different vehicle: given a wrench we WANT, it solves for the
-thruster commands that produce it, on the five thrusters in the current CAD.
-The final hull has seven, including a roll thruster on each side. A cached SVD
-handles redundant and rank-deficient geometries without normal equations.
-The default below remains the historical five-thruster fixture; the final CAD
-frame, installed motor signs and channel map must be qualified explicitly.
+thruster commands that produce it, on the seven thrusters of the final Mongla
+hull (`config/hull_geometry.yaml`, read from Mongla.step). A cached SVD handles
+redundant and rank-deficient geometries without normal equations; the seven
+have rank 6 and one null direction (the four verticals span three rows).
 
 The two describe different vehicles and both are correct about theirs. Keeping
 them apart is deliberate; merging them would produce one matrix that is wrong
-about both.
+about both. The board flies its own mixer until firmware PR #39 replaces it.
 
 What a +-1 mixer costs. Used as a force sum, +-1 entries overstate surge and
 sway by 1/cos(45 deg) = 41 %, they carry no moment arms at all, and they cannot
-express a dead thruster. Here the moment arms are measured: 0.1750 m for yaw,
-0.2595 m for pitch, read off the CAD.
+express a dead thruster. Here the moment arms are measured: 0.177 / 0.176 m for
+yaw, 0.259 / 0.261 m for pitch and 0.116 m for roll, read off the CAD.
 
 The units are not newtons, and this module will not pretend otherwise.
 `thrust` is a signed fraction of one thruster's full output, -1..1. Converting
@@ -26,17 +25,15 @@ purpose, and predicting motion needs a mass the CAD cannot give (no material is
 assigned to any part). So the wrench rows are "force-like" and "moment-like" in
 consistent units, exact in DIRECTION and RATIO, and silent about magnitude.
 
-The frame is the CAD'S, and its signs are not settled. Y is the long axis, X
-the lateral tunnels' bore, Z the vertical tunnels'. Which end of Y is the bow,
-and whether the axial unit is a tractor or a pusher, are open questions
-(`hull_geometry.yaml`). Magnitudes and moment arms below are measured; a sign
-convention is a decision, and this module does not invent one.
+The frame is the STEP's: z the long axis with the axial unit at +z, y up, x
+across. Up is settled by the parts; whether +z is the bow, and each motor's
+polarity on its channel, are facts the vehicle settles (`hull_geometry.yaml`).
 
-On the default historical geometry roll is unactuated and refused. Every
-thruster's line of action passes through the roll axis, so no combination of
-them produces roll -- it is a property of the geometry, not a tuning limit.
-Silently dropping a roll request would let a caller believe the vehicle is
-holding an attitude it cannot hold.
+Every axis is actuated on this hull, so nothing is refused. An axis whose
+thrusters are disabled becomes unactuated, computed from the live geometry,
+and a demand on it is then REFUSED rather than silently dropped: rounding an
+impossible request to zero would let a caller believe the vehicle holds an
+attitude it cannot hold.
 """
 from __future__ import annotations
 
@@ -45,36 +42,33 @@ import math
 from typing import Sequence, Tuple
 
 # One truth, two copies -- handled the way `MIXER` handles it. These mirror
-# `config/hull_geometry.yaml`, which was read off the Onshape model on
-# 2026-09-23. The file is not parsed at runtime; its regression asserts the
-# two agree instead of trusting them to.
+# `config/hull_geometry.yaml`, read from Mongla.step on 2026-12-03. The file is
+# not parsed at runtime; its regression asserts the two agree instead of
+# trusting them to. Positions are each propeller's hub, in metres from the hull
+# axis at mid-length; axes are the CAD's positive direction.
 #
-# And the CAD is a moving design: custom thrusters are being designed and not
-# all are fitted. Re-run `tools/site/pull_hull_geometry.js` when it changes.
-#
-#   name          position (m, CAD frame)        axis
+#   name          position (m, STEP frame about the origin)   axis
 THRUSTERS: Tuple[Tuple[str, Tuple[float, float, float], Tuple[float, float, float]], ...] = (
-    ('lateral_a',  (0.0, -0.1750, 0.0),    (1.0, 0.0, 0.0)),
-    ('lateral_b',  (0.0,  0.1750, 0.0),    (1.0, 0.0, 0.0)),
-    ('vertical_a', (0.0, -0.2595, 0.0),    (0.0, 0.0, 1.0)),
-    ('vertical_b', (0.0,  0.2595, 0.0),    (0.0, 0.0, 1.0)),
-    # z IS THE PROP HUB, NOT THE MOTOR (issue #9). The A2212's bounding box
-    # centres 8.06 mm off the axis because its mount bracket pulls the box
-    # sideways; the prop hub in the same export sits at +0.12 mm and the duct
-    # ring at 0.00. A thruster's position is its THRUST LINE. The 8.06 mm
-    # invented a surge->pitch moment the allocator then spent the vertical pair
-    # cancelling.
-    ('axial',      (0.0, -0.3306, 0.00012), (0.0, 1.0, 0.0)),
+    ('lateral_a',  (0.008350, -0.001061,  0.177358), (1.0, 0.0, 0.0)),
+    ('lateral_b',  (0.008350, -0.001061, -0.175699), (1.0, 0.0, 0.0)),
+    ('vertical_a', (0.0,       0.007450,  0.258500), (0.0, 1.0, 0.0)),
+    ('vertical_b', (0.0,       0.007450, -0.260500), (0.0, 1.0, 0.0)),
+    ('axial',      (0.0,       0.0,       0.323550), (0.0, 0.0, 1.0)),
+    ('roll_a',     (-0.115941, 0.005482,  0.001383), (0.0, 1.0, 0.0)),
+    ('roll_b',     (0.115571,  0.005802,  0.002222), (0.0, 1.0, 0.0)),
 )
 
-# Wrench rows, in the CAD frame. Named for what they physically are so a
+# Wrench rows, in the STEP frame. Named for what they physically are so a
 # diagnostic can say WHICH authority ran out rather than printing an index.
-AXES: Tuple[str, ...] = ('sway', 'surge', 'heave', 'pitch', 'roll', 'yaw')
+AXES: Tuple[str, ...] = ('sway', 'heave', 'surge', 'pitch', 'yaw', 'roll')
 #                          Fx      Fy       Fz      Mx      My     Mz
 
 # An axis is unactuated when no thruster contributes to it at all. Computed,
-# never declared: if a thruster moves, this follows it.
+# never declared: if a thruster moves or dies, this follows it.
 _UNACTUATED_TOL = 1e-6
+
+# The most passes the priority fit makes; it stops as soon as one changes nothing.
+_MAX_PASSES = 64
 
 
 def _cross(a: Sequence[float], b: Sequence[float]) -> Tuple[float, float, float]:
@@ -83,16 +77,16 @@ def _cross(a: Sequence[float], b: Sequence[float]) -> Tuple[float, float, float]
             a[0] * b[1] - a[1] * b[0])
 
 
-# Moments are taken about this point, in the CAD frame.
+# Moments are taken about this point, in the STEP frame.
 #
-# It is the bounding-box centre because the centre of mass is unknown, not
-# Because the two are the same (issue #9). Onshape has no material on any part,
-# so `hull_geometry.yaml` holds `unknown.centre_of_mass_m: null`, and a test
-# keeps this constant at the origin until that entry gets a value -- then
-# requires the two to agree. What it moves when set: a CoM `h` below the
-# thrust plane makes the roll row `h` times the sway row, so pure sway rolls
-# the hull and roll stops being cleanly unactuated; and every arm shifts by
-# the offset. Measure it (a float test and a tilt test), do not estimate it.
+# It is the construction origin (the hull axis at mid-length) because the
+# centre of mass is unknown, not because the two are the same (issue #9).
+# Onshape has no material on any part, so `hull_geometry.yaml` holds
+# `unknown.centre_of_mass_m: null`, and a test keeps this constant at the
+# origin until that entry gets a value -- then requires the two to agree. What
+# it moves when set: a CoM `h` below the thrust lines adds `h` times the sway
+# row to the roll row, so pure sway rolls the hull; and every arm shifts by the
+# offset. Measure it (a float test and a tilt test), do not estimate it.
 REFERENCE_M: Tuple[float, float, float] = (0.0, 0.0, 0.0)
 
 
@@ -153,9 +147,9 @@ VERTICAL_PRIORITY: Tuple[str, ...] = ('roll', 'pitch', 'heave')
 def priority_order(unactuated: Sequence[str] = UNACTUATED) -> Tuple[str, ...]:
     """The order axes are granted authority in, for one geometry.
 
-    An unactuated axis is dropped BEFORE ranking (issue #9): on the tunnel hull
-    roll heads the vertical ladder, and leaving it there would make it a rank
-    nothing can fill. The two ladders are then interleaved by rank -- yaw and
+    An unactuated axis is dropped BEFORE ranking (issue #9): with the roll pair
+    dead, roll heads the vertical ladder, and leaving it there would make it a
+    rank nothing can fill. The two ladders are then interleaved by rank -- yaw and
     pitch, then sway and heave, then surge -- because they share thrusters
     wherever the geometry couples them (the axial unit's offset puts surge into
     pitch), and running one ladder to completion first would let ITS last axis
@@ -203,7 +197,7 @@ class GeometricAllocator:
     """Least-squares allocation over the measured geometry.
 
     A dead thruster is a LIMIT, not a rewrite: `disable('lateral_a')` removes
-    its column and the remaining four re-solve. A +-1 mixer cannot express that
+    its column and the remaining six re-solve. A +-1 mixer cannot express that
     at all, which is the single strongest argument in the literature for
     allocating over geometry.
     """
@@ -340,9 +334,9 @@ class GeometricAllocator:
         """Solve for thruster outputs producing the requested wrench.
 
         An unactuated axis is refused, not silently dropped. Asking for roll
-        on this hull is not a small request -- it is an impossible one, and a
-        caller that cannot tell the difference will integrate against it
-        forever.
+        with the roll pair dead is not a small request -- it is an impossible
+        one, and a caller that cannot tell the difference will integrate
+        against it forever.
 
         On saturation the axes are granted authority in `priority_order` --
         yaw first -- so the axis that comes up short is the one the stack
@@ -351,7 +345,9 @@ class GeometricAllocator:
         and losing magnitude on every axis alike; it is kept as the baseline
         the priority fit is measured against.
         """
-        want = [sway, surge, heave, pitch, roll, yaw]
+        asked = {'sway': sway, 'surge': surge, 'heave': heave,
+                 'pitch': pitch, 'roll': roll, 'yaw': yaw}
+        want = [asked[a] for a in AXES]
         if not all(math.isfinite(v) for v in want):
             raise ValueError('wrench must be finite')
         if not math.isfinite(limit) or not 0.0 <= limit <= 1.0:
@@ -419,8 +415,9 @@ class GeometricAllocator:
         mixed units; there is only an ORDER, and the order is a control
         decision already made in `allocation.py`.
 
-        For the historical five-thruster fixture the actuated rows form a
-        square system. For one redundant direction, each grant also uses the
+        Where the live thrusters exactly span the actuated rows (five, with
+        the roll pair dead) the system is square. For one redundant direction
+        (all seven: the four verticals span three rows), each grant also uses the
         available nullspace interval. Higher nullity remains conservative.
         On rank loss the projected axis directions may couple: this is not
         a general lexicographic optimizer or a physical authority certificate.
@@ -449,8 +446,13 @@ class GeometricAllocator:
         # pinned it. One pass would leave that room unspent and short the
         # higher axis while its thrusters had it.
         # Each pass only ADDS to a grant, highest rank first, so a later pass
-        # can never take from an axis what an earlier one gave.
-        for _ in range(len(order) + 1):
+        # can never take from an axis what an earlier one gave. The passes run
+        # until nothing moves. A cap of one pass per axis was enough while no
+        # thruster served two attitude axes; the roll pods sit 1-2 mm off the
+        # pitch plane, so pitch and heave nudge them off the stop roll pinned
+        # them at, by less each pass. Seven passes left them 0.2 % short with
+        # no thruster clamped. The cap only bounds the worst case.
+        for _ in range(_MAX_PASSES):
             moved = False
             for k in order:
                 du = dirs[k]

@@ -10,7 +10,7 @@ Every banner carries ONE motif and it is never an illustration of the idea; it
 is the measurement itself:
 
     fundamentals  a 500 Hz comb, and the step response of the loop it drives
-    machine       the hull in profile, dimensioned -- 702.0 mm off the CAD
+    machine       the hull in profile with its seven thrusters, dimensioned off the CAD
     ledger        one mark per ledger entry, the retractions struck through (counted)
     open          the waterline, and how far under it this vehicle has been
 
@@ -64,22 +64,52 @@ def comb() -> str:
             f'<text x="640" y="122" class="tiny">2 ms per tick · 500 Hz</text></g>')
 
 
+def _hull_numbers():
+    """Fineness and the thruster stations, read from `hull_geometry.yaml`, and
+    the shipped mesh's triangle count from its own header: never typed."""
+    import struct
+    import yaml
+    repo = Path(__file__).resolve().parents[2]
+    geo = yaml.safe_load((repo / 'src' / 'mongla_control' / 'config' / 'hull_geometry.yaml').read_text())
+    head = (repo / 'docs' / 'assets' / 'cad' / 'hull.mgla').read_bytes()[:16]
+    return geo, struct.unpack_from('<I', head, 12)[0]
+
+
 def hull() -> str:
-    """The hull in profile at 702.0 mm, with the five thrusters marked and the
-    length dimensioned the way a drawing dimensions it."""
+    """The hull in profile at 702.0 mm, its seven thrusters at their CAD
+    stations, the length dimensioned the way a drawing dimensions it."""
+    geo, _ = _hull_numbers()
     L, y0 = 640.0, 74
+    length = geo['envelope_mm']['vehicle'][2]
+    px = L / length
+
+    def at(z_m):                    # the axial end on the right, as on the site
+        return 20 + (z_m * 1000 + length / 2) * px
     body = (f'M20,{y0} C20,{y0 - 30} 90,{y0 - 40} 190,{y0 - 40} '
             f'L{20 + L - 90},{y0 - 40} C{20 + L - 20},{y0 - 40} {20 + L},{y0 - 24} {20 + L},{y0} '
             f'C{20 + L},{y0 + 24} {20 + L - 20},{y0 + 40} {20 + L - 90},{y0 + 40} '
             f'L190,{y0 + 40} C90,{y0 + 40} 20,{y0 + 30} 20,{y0} Z')
-    tun = ''.join(f'<circle cx="{x}" cy="{y0}" r="19" fill="none" stroke="{INK2}" stroke-width="1.6"/>'
-                  f'<circle cx="{x}" cy="{y0}" r="6" fill="{INK3}"/>' for x in (250, 400, 520))
-    nose = f'<circle cx="52" cy="{y0}" r="13" fill="none" stroke="{RED}" stroke-width="1.8"/>'
+    marks = []
+    for t in geo['thrusters']:
+        x = at(t['position_m'][2])
+        if t['axis'] == [1, 0, 0]:          # a lateral bore, seen end-on from the side
+            marks.append(f'<circle cx="{x:.1f}" cy="{y0}" r="19" fill="none" stroke="{INK2}" stroke-width="1.6"/>'
+                         f'<circle cx="{x:.1f}" cy="{y0}" r="6" fill="{INK3}"/>')
+        elif t['axis'] == [0, 0, 1]:        # the axial unit
+            marks.append(f'<circle cx="{x:.1f}" cy="{y0}" r="13" fill="none" stroke="{RED}" stroke-width="1.8"/>')
+        elif t['name'].startswith('vertical'):   # a vertical bore, seen side-on
+            marks.append(f'<rect x="{x - 19:.1f}" y="{y0 - 40}" width="38" height="80" fill="none" '
+                         f'stroke="{INK2}" stroke-width="1.2" stroke-dasharray="4 4"/>')
+        elif t['name'] == 'roll_b':         # one pod is enough in profile: they overlap
+            marks.append(f'<rect x="{x - 20:.1f}" y="{y0 - 12}" width="40" height="24" rx="4" fill="none" '
+                         f'stroke="{RED}" stroke-width="1.6"/>')
+    fineness = geo['added_mass']['fineness']
     dim = (f'<line x1="20" y1="158" x2="{20 + L}" y2="158" stroke="{INK3}"/>'
            f'<line x1="20" y1="150" x2="20" y2="166" stroke="{INK3}"/>'
            f'<line x1="{20 + L}" y1="150" x2="{20 + L}" y2="166" stroke="{INK3}"/>'
-           f'<text x="{20 + L / 2}" y="182" class="tiny" text-anchor="middle">702.0 mm · fineness 3.99</text>')
-    return (f'<g><path d="{body}" fill="none" stroke="{RED}" stroke-width="2.2"/>{tun}{nose}{dim}</g>')
+           f'<text x="{20 + L / 2}" y="182" class="tiny" text-anchor="middle">'
+           f'{length:.1f} mm · fineness {fineness:.2f} · seven thrusters</text>')
+    return f'<g><path d="{body}" fill="none" stroke="{RED}" stroke-width="2.2"/>{"".join(marks)}{dim}</g>'
 
 
 def _ledger():
@@ -139,7 +169,7 @@ BANNERS = [
     ('fundamentals', 'Act one // the fundamentals', 'How any of this works.',
      '500', 'Hz', 'the loop everything else hangs off', comb),
     ('machine', 'Act two // the machine', 'The body it all has to move.',
-     '84,248', '△', 'triangles, read off the CAD itself', hull),
+     f'{_hull_numbers()[1]:,}', '△', 'triangles, read off the CAD itself', hull),
     ('ledger', 'The evidence // the ledger', 'Every number, and what it cost.',
      ledger_rows(), 'rows', 'measurements, with the ones we took back', ledger),
     ('open', 'Act three // open', 'This platform has never been in water.',

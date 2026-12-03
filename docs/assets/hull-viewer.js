@@ -2,23 +2,27 @@
  *
  * Reads the .mgla container written by tools/site/pack_hull.py:
  *   'MGLA' | u16 version | u16 indexBytes | u32 verts | u32 tris
- *   f32 centre[3] | f32 scale | int16 pos[3]*verts | uint16|uint32 idx[3]*tris
+ *   f32 centre[3] | f32 scale | u16 parts | f32 dir[3]*parts
+ *   int16 pos[3]*verts | uint8 rgb[3]*verts | uint8 part*verts
+ *   int8 normal[3]*verts, zero pad to 4 bytes (version 4) | uint16|uint32 idx[3]*tris
  *
- * Positions are quantised to the model's bounding sphere, so a vertex costs
- * 6 bytes and no normal is stored — the facet normal is recovered in the
- * fragment shader from screen-space derivatives. On a CAD mesh that is not a
- * compromise: it gives exactly the crisp facet-and-edge reading a machined
- * part should have, and it is the reason the full 0.9 mm tessellation fits.
+ * From version 4 every vertex carries the CAD surface's own normal, so a
+ * curved fairing shades smooth and a machined edge stays sharp (the packer
+ * never welds across one). An older container has none, and the facet normal
+ * is recovered from screen-space derivatives.
  */
 (function () {
   'use strict';
 
-  const MAX_PARTS = 64;
+  /* 128 vec3 uniforms: half of WebGL2's guaranteed 256 vertex uniform vectors.
+     `tools/site/pack_hull.py` reads this line and refuses a hull with more. */
+  const MAX_PARTS = 128;
 
   const VERT = `#version 300 es
   in vec3 p;
   in vec3 c;            /* the part's own material colour, straight from the CAD */
   in float part;        /* which CAD body this vertex belongs to */
+  in vec3 nrm;          /* the B-rep surface normal, model space */
   uniform mat4 mvp, mv;
   uniform vec3 uDir[${MAX_PARTS}];   /* unit explode direction per body */
   uniform float uExplode;                 /* 0 assembled, 1 fully apart */
@@ -26,6 +30,7 @@
   out vec3 vE;
   out vec3 vO;
   out vec3 vC;
+  out vec3 vN;
   out float vDim;
   void main(){
     vec3 d = uDir[int(part + 0.5)];
@@ -34,6 +39,7 @@
     vDim = (uFocus < 0.0 || abs(uFocus - part) < 0.5) ? 1.0 : 0.18;
     vec4 e = mv * vec4(q, 1.0);
     vE = e.xyz;
+    vN = mat3(mv) * nrm;    /* mv is a rotation and a translation: no scale */
     gl_Position = mvp * vec4(q, 1.0);
   }`;
 
@@ -45,12 +51,13 @@
      losing range to water is the whole problem this vehicle exists inside. */
   const FRAG = `#version 300 es
   precision highp float;
-  in vec3 vE; in vec3 vO; in vec3 vC; in float vDim; out vec4 o;
+  in vec3 vE; in vec3 vO; in vec3 vC; in vec3 vN; in float vDim; out vec4 o;
   uniform vec3 uRim, uAmbient;
-  uniform float uNear, uFar, uLivery;
+  uniform float uNear, uFar, uLivery, uSmooth;
 
   void main(){
-    vec3 n = normalize(cross(dFdx(vE), dFdy(vE)));   /* facet normal, free */
+    vec3 n = uSmooth > 0.5 ? normalize(vN)
+                           : normalize(cross(dFdx(vE), dFdy(vE)));   /* facet normal */
     vec3 v = normalize(-vE);
     if (dot(n, v) < 0.0) n = -n;
 
@@ -119,9 +126,11 @@
     let col = null;
     if (version >= 2) { col = new Uint8Array(buf, off, nv * 3); off += nv * 3; }
     if (version >= 3) { parts = new Uint8Array(buf, off, nv); off += nv; }
+    let nrm = null;
+    if (version >= 4) { nrm = new Int8Array(buf, off, nv * 3); off += nv * 3; off = (off + 3) & ~3; }
     const idx = idxBytes === 2 ? new Uint16Array(buf, off, nt * 3)
                                : new Uint32Array(buf, off, nt * 3);
-    return { pos, col, parts, dirs, nParts, idx, nv, nt, version };
+    return { pos, col, parts, dirs, nParts, nrm, idx, nv, nt, version };
   }
 
   window.MonglaHull = function (canvas, url, opts) {
@@ -153,8 +162,28 @@
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) spin = false;
 
+    /* The hull is the CAD at full tessellation, tens of megabytes: read it as
+       a stream so the page can say how much has arrived (opts.progress). */
     return fetch(url)
-      .then(r => { if (!r.ok) throw new Error('hull ' + r.status); return r.arrayBuffer(); })
+      .then(r => {
+        if (!r.ok) throw new Error('hull ' + r.status);
+        const total = +r.headers.get('content-length') || 0;
+        if (!opts.progress || !r.body) return r.arrayBuffer();
+        const reader = r.body.getReader(), chunks = [];
+        let got = 0;
+        const pump = () => reader.read().then(({ done, value }) => {
+          if (done) {
+            const all = new Uint8Array(got);
+            let o = 0;
+            for (const c of chunks) { all.set(c, o); o += c.length; }
+            return all.buffer;
+          }
+          chunks.push(value); got += value.length;
+          opts.progress(got, total);
+          return pump();
+        });
+        return pump();
+      })
       .then(buf => {
         const m = parse(buf);
 
@@ -175,14 +204,28 @@
           gl.vertexAttribPointer(ploc, 1, gl.UNSIGNED_BYTE, false, 0, 0);
           /* the direction table is small enough to live in uniforms; indexing a
              uniform array by an attribute is legal in GLSL ES 3.00 */
-          const pad = new Float32Array(64 * 3);
-          pad.set(m.dirs.subarray(0, Math.min(m.dirs.length, 64 * 3)));
+          if (m.nParts > MAX_PARTS) throw new Error(`${m.nParts} bodies; the viewer holds ${MAX_PARTS}`);
+          const pad = new Float32Array(MAX_PARTS * 3);
+          pad.set(m.dirs);
           gl.uniform3fv(uDir, pad);
         } else {
           gl.disableVertexAttribArray(gl.getAttribLocation(prog, 'part'));
           gl.vertexAttrib1f(gl.getAttribLocation(prog, 'part'), 0);
-          gl.uniform3fv(uDir, new Float32Array(64 * 3));
+          gl.uniform3fv(uDir, new Float32Array(MAX_PARTS * 3));
         }
+
+        const nloc = gl.getAttribLocation(prog, 'nrm');
+        if (m.nrm) {
+          const nb = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, nb);
+          gl.bufferData(gl.ARRAY_BUFFER, m.nrm, gl.STATIC_DRAW);
+          gl.enableVertexAttribArray(nloc);
+          gl.vertexAttribPointer(nloc, 3, gl.BYTE, true, 0, 0);
+        } else if (nloc >= 0) {
+          gl.disableVertexAttribArray(nloc);
+          gl.vertexAttrib3f(nloc, 0, 0, 1);
+        }
+        gl.uniform1f(gl.getUniformLocation(prog, 'uSmooth'), m.nrm ? 1 : 0);
 
         if (m.col) {
           const cb = gl.createBuffer();

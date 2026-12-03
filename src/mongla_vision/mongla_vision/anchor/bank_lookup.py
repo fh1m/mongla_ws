@@ -169,8 +169,9 @@ class LookupMixin:
         """Largest per-axis attitude difference, wrapped. NaN if either is unknown.
 
         Per-axis rather than a single rotation angle: the axes fail for
-        different reasons -- roll is unactuated on the five-thruster CAD, yaw is where the
-        board's rev-10 inversion lived -- and a combined magnitude would hide
+        different reasons -- roll has the shortest couple and passive stiffness
+        decides much of it, yaw is where the board's rev-10 inversion lived --
+        and a combined magnitude would hide
         which one disagrees.
         """
         if a is None or b is None:

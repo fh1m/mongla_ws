@@ -76,7 +76,6 @@ For an engineer at the bench, with the board or the Pi: hardware probes, latency
 | `hailo_stages.py` | Where does a Hailo detector call go? Per stage, one or two detectors at once. |
 | `hef_map.py` | mAP50 of a compiled HEF on a labelled YOLO split, run on the real Hailo. |
 | `hef_vs_cpu.py` | Does XFeat still MATCH after INT8? The gate that makes the HEF a result. |
-| `hull_stations.py` | Read EXACT thruster stations out of an Onshape GLB export. |
 | `imu_rest_stats.py` | What the board's IMU says when the vehicle is NOT moving. |
 | `label_contact_sheet.py` | Render every clip's strongest detection of one class, so a human can label. |
 | `lighterglue_export.py` | Export XFeat's LighterGlue matcher to ONNX, for the anchor's CPU. |
@@ -146,18 +145,19 @@ For the figures and pages of the project site.
 | `fig_kutum.py` | Draw Kutum as the stack it is: six layers, what each one holds, and which file in kutum/ owns it. |
 | `fig_launch_switches.py` | Draw which processes each bringup switch starts, from the launch files themselves. |
 | `fig_prop_placement.py` | Draw why `prop_placement` adds the hull's error once: one pass, top view. |
+| `hull_elevations.py` | Draw the hull's starboard, plan and bow elevations from the STEP, as SVG. |
 | `hull_render_rig.html` | then open http://127.0.0.1:8777/_preview_shot.html |
 | `ledger_strip.py` | The measurement ledger as a core sample -- counted, not characterised. |
 | `make_banner.py` | The README banner: a sounding chart, drawn by a browser. |
 | `make_diagrams.py` | Generate the site's technical drawings. |
 | `pack_hull.py` | Pack a GLB hull export into the compact .mgla container the site's viewer reads. |
 | `preview_docs.py` | Render docs/*.md through the Jekyll layout so the site can be checked in a browser without a Ruby toolchain. |
-| `pull_hull_geometry.js` | Re-read the hull's thruster geometry from Onshape, in the browser. |
 | `readme_figures.py` | The README's figures, captured from the site's own components. |
 | `render_real_stills.py` | Run the REAL 2025 models over REAL competition footage and render the real HUD. |
 | `robosub_record.py` | The competition record, read out of RoboNation's own published score sheets. |
 | `section_banners.py` | The README's section banners: four slim charts, drawn from real numbers. |
 | `site_pages.py` | The two long-form pages, previewed on the front page from their own text. |
+| `step_to_glb.py` | Turn the hull STEP into the GLB `pack_hull.py` reads, and its thruster table. |
 | `upload_sink.py` | Tiny sink for tools/site/hull_render_rig.html: accepts "<name>\|<dataURL>" POSTs on 127.0.0.1:8778 and writes each frame as a PNG. |
 | `wire_frame.py` | One verb, on the wire -- the byte figure on the site, generated, not drawn. |
 

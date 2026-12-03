@@ -62,7 +62,7 @@ success while doing nothing.
 > automatic mode every move uses. If you are here to judge whether the software works underwater, the honest answer is
 > that nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 156 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 157 measurement entries, of
 which 19 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -615,11 +615,12 @@ it that way.
 
 <p align="center"><img src="docs/imgs/readme/cores.webp" alt="The ESP32 two cores as orbits: core 1 runs sensors, control and DShot at 500 Hz; core 0 runs MAVLink, the display, LoRa and the SD card." width="46%"></p>
 
-The hull, measured off the CAD and validated against Onshape to **0.08 %**: **702.0 × 176.1 ×
-172.1 mm**, fineness **3.99**, four ⌀84 mm tunnel thrusters (lateral pair 350 mm apart, vertical
-pair 519 mm apart) plus one axial unit in the nose. That is five thrusters, with roll
-unactuated. **The final hull adds two roll thrusters, one on each side: seven thrusters, all six
-axes actuated.** The CAD for that pair is not finished, so no number here describes it yet.
+The hull, read from the CAD's STEP export: a body of **702.0 × 176.1 × 171.1 mm**, fineness
+**4.04**, with four ⌀84 mm tunnel thrusters (lateral pair 353.1 mm apart, vertical pair
+519.0 mm apart), one axial unit on the hull axis, and **two roll thrusters, one in a pod on each
+side**, which make the vehicle 319.5 mm wide. **Seven thrusters, all six axes actuated.** The
+positions are each propeller's hub, and an independent reading of the same file agrees to
+under a micrometre.
 
 > **Caution: The board still mixes for a different vehicle.** The firmware's matrix is for eight
 > vectored T200s, from the old Dubomini vehicle. A geometry-driven replacement is open as
@@ -971,10 +972,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **156 entries, 1,246 rows of numbers**, each with the method, the conditions and the bar it had
+on: **157 entries, 1,261 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**19 of those 156 entries say in their own title that they took an earlier result back.** 10
+**19 of those 157 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 

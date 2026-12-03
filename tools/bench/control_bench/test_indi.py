@@ -44,8 +44,9 @@ def _indi(v, k_rate=20.0, cutoff=30.0):
 
 def test_indi_must_not_be_pointed_at_an_unactuated_axis():
     """Found by running it. An incremental law keeps adding until it sees the
-    acceleration it asked for. On roll -- which this hull cannot actuate, B
-    being rank 5 of 6 -- no acceleration is ever coming, so the increment winds
+    acceleration it asked for. On roll with no roll actuator -- the five-thruster
+    hull, or the final one with its roll pair dead -- no acceleration is ever
+    coming, so the increment winds
     to its clamp and the Euler coupling drags yaw off target.
 
     A cascade survives the same mistake because its output is a bounded PID and
@@ -53,7 +54,7 @@ def test_indi_must_not_be_pointed_at_an_unactuated_axis():
     a = IndiAttitude(inertia_xyz=[0.031, 0.284, 0.284],
                      torque_per_unit_nm=20.0,
                      tau_limits=(0.0, 0.52, 0.35))
-    assert a.enabled[0] is False, 'roll must default to OFF on this hull'
+    assert a.enabled[0] is False, 'roll must default to OFF'
     out = a.update(attitude=(0.5, 0.0, 0.0), rates=(0, 0, 0),
                    target=(0, 0, 0.5), tau_applied=(0, 0, 0), dt=0.002)
     assert out[0] == 0.0, 'a demand on an unactuated axis must be exactly zero'

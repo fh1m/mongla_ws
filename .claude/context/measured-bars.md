@@ -185,6 +185,7 @@ is how `recommend()` happened.
 - [112. THE ANCHOR OFF THE LOCK TICK: NO MEASURABLE LOCK-AGE GAIN (142 -> 87 ms RETRACTED, 2026-11-24)](#112-the-anchor-off-the-lock-tick-no-measurable-lock-age-gain-142---87-ms-retracted-2026-11-24) — *taken back*
 - [113. FOUR MORE TEAMS' DATA AND 40 MORE EPOCHS DO NOT TRANSFER: mAP50 0.879 AGAINST 0.882 (2026-11-24)](#113-four-more-teams-data-and-40-more-epochs-do-not-transfer-map50-0879-against-0882-2026-11-24)
 - [114. DROPPING SIDEWAYS FLARES FROM TRAINING MAKES THE MODEL WORSE: flare AP50 0.635 AGAINST 0.680 (2026-11-25)](#114-dropping-sideways-flares-from-training-makes-the-model-worse-flare-ap50-0635-against-0680-2026-11-25)
+- [115. THE FINAL CAD, READ FROM THE STEP: SEVEN THRUSTERS, RANK 6, AND A HULL SHADED BY ITS OWN NORMALS (2026-12-03)](#115-the-final-cad-read-from-the-step-seven-thrusters-rank-6-and-a-hull-shaded-by-its-own-normals-2026-12-03)
 <!-- contents:end -->
 
 ---
@@ -9552,3 +9553,61 @@ are not shipped or compiled. Removing those frames also removed their gates and 
 other flares, so this does not show the rotated frames were harmless, only that dropping
 whole images costs more than it gains. One seed. Neither model is on the vehicle: the
 vehicle's models are the development harnesses in `src/mongla_vision/models/`.
+
+## 115. THE FINAL CAD, READ FROM THE STEP: SEVEN THRUSTERS, RANK 6, AND A HULL SHADED BY ITS OWN NORMALS (2026-12-03)
+
+**Why it was run.** The site, the allocator, Batighor and the control bench all described
+the CAD of 2026-09-23: five thrusters, roll unactuated. The final CAD (`Mongla.step`,
+exported from Onshape 2026-11-30, sha256 `8ca3353b...275b0`) has seven.
+
+**Method.** `tools/site/step_to_glb.py` reads the STEP with OpenCascade, composes every
+placement in the assembly tree and writes each motor and propeller's placement; a thruster's
+position is its propeller hub, never a bounding box. The origin is the hull axis at
+mid-length, STEP (-19.693, 21.668, 3.822) mm. PR #534 read the same file by another route;
+`test_geometric_allocation.py` requires the two to agree to 0.01 mm after the 1 mm datum
+difference, and they agree to 0.5 um.
+
+| quantity | earlier CAD (to 2026-12-03) | final CAD |
+|---|---|---|
+| thrusters | 5 | 7: lateral pair, vertical pair, axial, roll pair |
+| allocation rank | 5 of 6, roll unactuated | 6 of 6, nullity 1 (four verticals span three rows) |
+| lateral pair | 350.0 mm apart | 353.1 mm (z +177.358 / -175.699), 1.061 mm below the axis |
+| vertical pair | 519.0 mm | 519.0 mm (z +258.5 / -260.5) |
+| roll pair | none | 231.5 mm apart (x -115.941 / +115.571), 0.37 mm asymmetric |
+| axial | in the nose | on the hull axis at z +323.55 mm: no moment |
+| envelope, long x wide x tall | 702.0 x 176.1 x 172.1 mm | 702.0 x 176.1 x 171.1 mm; 319.5 mm wide across the roll pods |
+| fineness | 3.99 | 4.04 (k1 0.0803, k2 0.8616, kp 0.6128, ratio 1.723) |
+| free-flooding tunnels | | 3.027 L (extents 148.3 and 124.8 mm) |
+| bodies | 40 | 72 |
+
+Frontal area, rasterised from the tessellated solids along the long axis: **297.8
+cm2** for the vehicle, **219.8 cm2** without the roll pods. The rasteriser was first run on
+a disc and a square of known area and came within 0.3 %. The four bores' aperture is 221.7
+cm2, 1.01 times the body's frontal area. The pressure can (STEP Part 21) is a square tube,
+113 x 113 mm inside with a 3 mm wall, 248 mm long: about **3.17 L** inside the tube. The end
+caps leave a 1 to 5 mm flange region, so the sealed volume is not settled by the STEP.
+
+**Retracted.** The earlier page's frontal area 160.9 cm2, wetted area 1.107 m2 and can
+volume 3.310 L. None has a recorded method, and none can be re-derived from the old CAD's
+mesh; they are dropped, not replaced with a guess. The 346.6 / 520.4 mm pair separations
+read off a decimated mesh were retracted earlier (the old CAD's true 350.0 / 519.0).
+
+**The site's model.** The viewer flat-shaded every triangle, so a curved fairing read as
+facets however fine the mesh. On a 2800 px close-up, faceted at 0.25 rad and with B-rep
+normals at three angular deflections, each against the finest (0.1 rad, 2,763,491
+triangles, 48.9 MB):
+
+| mesh | pixels off by more than 16 grey levels | more than 48 | container |
+|---|---|---|---|
+| flat-shaded, 0.25 rad, 0.9 mm weld (as shipped before) | 58,475 | 4,569 | 1.4 MB |
+| normals, 0.25 rad | 3,527 | 782 | 12.6 MB |
+| normals, 0.15 rad, 0.1 mm (shipped) | 2,394 | 367 | 23.2 MB |
+
+Of 4,900,000 pixels. The normals are the change the eye sees; the triangle count only
+rounds silhouettes. Shipped: 0.15 rad, 0.1 mm chordal, a 0.05 mm weld that never joins
+vertices whose normals differ, so machined edges stay sharp: 1,175,520 triangles and 745,345
+vertices, container version 4. The elevations are no longer traced from a raster:
+`tools/site/hull_elevations.py` runs OpenCascade's exact hidden-line removal over the solids.
+
+**Still unknown.** Mass, centre of mass and inertia: Onshape assigns no material to any
+part. Which end is the bow. Net buoyancy, which a float test measures better than CAD.

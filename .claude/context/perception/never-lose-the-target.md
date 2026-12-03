@@ -589,10 +589,10 @@ evaluation:**
    frame-to-frame with LK's drift. A time-to-contact or standoff controller would read exactly this
    signal; none exists yet (measured-bars section 62).
 2. **`theta` is an in-plane rotation** measured against a fixed reference. On a
-   hull whose roll is unactuated (the five thrusters in the current CAD) that is
-   a direct observation of the one attitude the controller cannot command, and
-   the RIEKF has no visual roll aiding at all. The final hull adds a roll pair,
-   which turns it into a check on a commanded axis instead.
+   hull with a roll pair (the final CAD, seven thrusters) that is an independent
+   check on a commanded axis, and the RIEKF has no visual roll aiding at all.
+   On the earlier five-thruster CAD, roll was unactuated and this was the only
+   view of an attitude the controller could not command.
 
 **Caution: Neither is wired here, and neither should be on this evidence.** `scale` is
 metric only if the reference patch's true width is known (the locked class's
