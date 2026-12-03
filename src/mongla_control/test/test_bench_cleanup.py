@@ -49,3 +49,22 @@ def test_abort_callback_exception_still_disarms():
     with pytest.raises(RuntimeError, match='worker failed'):
         fc.motor_test(1, 10, seconds=1, abort_fn=abort)
     assert calls == ['DISARM']
+
+
+@pytest.mark.parametrize('method, token', [
+    ('motor_detect', sp.MOTOR_DETECT_TOKEN), ('autotune', sp.AUTOTUNE_TOKEN),
+    ('motor_tune', sp.MOTOR_TUNE_TOKEN)])
+def test_a_timed_out_procedure_disarms_then_leaves_its_mode(method, token):
+    """Issue #431: a timeout left the board armed AND in the procedure's mode,
+    so the next arm restarted it. Cleanup is DISARM first, then a mode that is
+    not the procedure, and success needs both confirmed."""
+    fc, calls = fixture_fc()
+    def set_mode(mode, *a, **kw):
+        calls.append(mode)
+        return (True, '') if mode not in ('MOTOR_DETECT', 'AUTOTUNE', 'MOTOR_TUNE') \
+            else (False, 'unconfirmed')
+    fc.set_mode = set_mode
+    ok, why = getattr(fc, method)(token, timeout=0.01)
+    assert not ok
+    exits = calls[calls.index('DISARM'):]
+    assert len(exits) == 2 and exits[1] not in ('MOTOR_DETECT', 'AUTOTUNE', 'MOTOR_TUNE'), calls

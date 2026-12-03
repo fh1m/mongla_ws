@@ -44,6 +44,15 @@ def verbs() -> dict:
     from mongla_interfaces.action import Move
 
     types = Move.Goal.get_fields_and_field_types()
+    # A verb naming a field the imported Move.Goal lacks means the generated
+    # interfaces are older than the source: say so, not KeyError (#406).
+    missing = sorted({f for row in COMMANDS.values() for f in row['fields']} - set(types))
+    if missing:
+        raise RuntimeError(
+            f'the imported Move.Goal has no {", ".join(missing)}: the generated '
+            'mongla_interfaces is older than its source. Rebuild it '
+            '(colcon build --packages-select mongla_interfaces) and source '
+            'install/setup.bash again.')
     return {name: {'help': row['help'],
                    'fields': {f: types[f] for f in row['fields']},
                    'defaults': row.get('defaults', {}),

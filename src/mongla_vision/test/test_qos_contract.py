@@ -22,7 +22,6 @@ Two layers, deliberately:
   * a SOURCE SCAN -- so a new file that constructs its own QoSProfile for one of
     these topics is caught rather than quietly bypassing the table
 """
-import re
 import sys
 from pathlib import Path
 
@@ -154,14 +153,21 @@ _EXEMPT = {
 
 def _guarded_calls(path: Path):
     """Yield (lineno, text) for create_publisher/create_subscription calls that
-    name a guarded topic. Calls are matched across line breaks."""
+    name a guarded topic. Parsed, not pattern-matched: a regex anchored at the
+    line's end skipped a call followed by a comment (issue #381)."""
+    import ast
     text = path.read_text()
-    for m in re.finditer(r'create_(?:publisher|subscription)\s*\((.*?)\)\s*$',
-                         text, re.S | re.M):
-        call = m.group(1)
+    for node in ast.walk(ast.parse(text)):
+        if not isinstance(node, ast.Call):
+            continue
+        f = node.func
+        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, 'id', '')
+        if name not in ('create_publisher', 'create_subscription'):
+            continue
+        call = ast.get_source_segment(text, node) or ''
         if not any(f'/{t}' in call or f"'{t}'" in call for t in _GUARDED):
             continue
-        yield text[:m.start()].count('\n') + 1, ' '.join(call.split())
+        yield node.lineno, ' '.join(call.split())
 
 
 def test_no_file_hand_rolls_a_qos_for_a_guarded_topic():
@@ -205,3 +211,12 @@ def test_the_scan_would_notice_a_new_offender(tmp_path):
         "    QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE))\n")
     found = [c for _, c in _guarded_calls(bad) if 'QoSProfile(' in c]
     assert found, 'the scan does not detect a hand-rolled QoS on a guarded topic'
+
+
+def test_a_comment_after_the_call_does_not_hide_it(tmp_path):
+    """Issue #381."""
+    bad = tmp_path / 'offender.py'
+    bad.write_text(
+        "node.create_subscription(Image, '/x/image_raw', cb,\n"
+        "    QoSProfile(depth=5))  # tuned on the bench\n")
+    assert [c for _, c in _guarded_calls(bad) if 'QoSProfile(' in c]

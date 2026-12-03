@@ -18,7 +18,13 @@ def bench():
                  or isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id in names for t in n.targets)]
     clock=NS(now=100.0)
     clock.monotonic=clock.perf_counter=lambda: clock.now
-    clock.sleep=lambda n: setattr(clock,'now',clock.now+max(n,.02))
+    def sleep(n):
+        # A loop that never ends on the fake clock is a failure, not a hang
+        # (issue #449: no lease expiry kept the worker driving forever).
+        clock.now += max(n, .02)
+        if clock.now > 160.0:
+            raise AssertionError('command loop still running 60 s after start')
+    clock.sleep=sleep
     env=dict(threading=threading, time=clock, math=math, sys=sys,
              BaseHTTPRequestHandler=object, parse_qs=parse_qs, urlsplit=urlsplit,
              _stop=threading.Event(), A=NS(hz=50,gain=25,dev='fixture',model='fixture',conf=.5,klass='person',device=0),

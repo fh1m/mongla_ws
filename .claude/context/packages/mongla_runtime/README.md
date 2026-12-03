@@ -17,7 +17,7 @@ vision, the manager and Batighor depend on the estimator to start a node.
 
 | File | What a node gets from it | Who uses it |
 |---|---|---|
-| `spin.py` | the executor (`MONGLA_EXECUTOR`) and a Ctrl-C that ends without a traceback | every node |
+| `spin.py` | the executor (`MONGLA_EXECUTOR`) and a Ctrl-C that ends without a traceback | every node but two, each with its own clean shutdown: the manager keeps a multi-threaded executor (its action callbacks block for a move while telemetry ticks), and the off-vehicle display viewer calls `rclpy.spin` per window. Both are listed, with their reasons, in `test_every_node_spins_on_the_chosen_executor.py` |
 | `orphan.py` | `die_with_parent`: a node holding a device dies with its launch | vision and localization nodes (the manager guards this itself, because it must disarm first) |
 | `params_file.py` | the `nodes:` section of `bringup.yaml`; refuses an unknown or doubly set key | every node |
 | `launch_defaults.py` | launch argument defaults from `bringup.yaml`; typed `name:=value` still wins; `has_screen` (a local display only) and `viewer_quit_shuts_launch` (only a clean `q` ends the launch, BUGS B-129) | every launch file |

@@ -9,7 +9,8 @@
 #
 #   - the vehicle's own gate (bringup_check) exited 0;
 #   - the tree had no uncommitted changes (DIRTY is empty);
-#   - HEAD is on origin/main, so the tag points at reviewed code.
+#   - HEAD is on origin/main, so the tag points at reviewed code;
+#   - the manifest's commit is that same HEAD, with nothing uncommitted.
 #
 # The asset is that release's release.json: the commit, the firmware floor,
 # model, calibration and hull hashes, apt, pip and HailoRT versions, and the
@@ -35,6 +36,16 @@ if ! git fetch -q origin main 2>/dev/null; then
 fi
 if ! git merge-base --is-ancestor "$full" origin/main; then
   say "no release: ${full:0:8} is not on main"; exit 0
+fi
+# The manifest must describe the commit being tagged (#409). deploy.sh writes
+# "<short sha>[ +uncommitted] from <host>"; anything else names another build.
+said="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("commit") or "")' "$manifest" 2>/dev/null || true)"
+msha="${said%% *}"
+if [[ "$said" == *"+uncommitted"* ]]; then
+  say "no release: the manifest says the vehicle got uncommitted code ($said)"; exit 0
+fi
+if [[ ! "$msha" =~ ^[0-9a-f]{7,40}$ || "$full" != "$msha"* ]]; then
+  say "no release: the manifest describes '${said:-nothing}', not ${full:0:8}"; exit 0
 fi
 if ! command -v gh > /dev/null; then
   say "no release: gh is not installed"; exit 0

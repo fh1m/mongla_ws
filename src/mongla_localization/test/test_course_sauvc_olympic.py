@@ -21,11 +21,25 @@ def test_the_course_loads_through_the_real_loader():
     assert {'final_gate', 'qual_gate', 'surfacing_square'} <= set(c.props)
 
 
+# The keys the loader reads (issue #339: this checked `x` and `y`, which the
+# loader ignores, so a single populated `x_m` passed).
+_SURVEYED = ('x_m', 'y_m', 'depth_m', 'bearing_deg')
+
+
+def _guesses(props):
+    return [f'{name}.{k}' for name, body in props.items() for k in _SURVEYED
+            if body.get(k) is not None] + \
+           [f'{name}.measured' for name, body in props.items()
+            if body.get('measured') is not False]
+
+
 def test_every_prop_ships_unmeasured_and_without_a_position():
-    for name, body in _olympic().items():
-        assert body.get('measured') is False, name
-        for k in ('x', 'y', 'depth_m', 'bearing_deg'):
-            assert body.get(k) is None, f'{name}.{k} is a guess, not a survey'
+    assert set(_SURVEYED) <= set(cm.PROP_KEYS)
+    assert not _guesses(_olympic()), 'a guess, not a survey'
+
+
+def test_one_populated_coordinate_is_caught():
+    assert _guesses({'gate': {'x_m': 4.0, 'measured': False}}) == ['gate.x_m']
 
 
 def test_the_two_venues_name_the_same_model_classes():

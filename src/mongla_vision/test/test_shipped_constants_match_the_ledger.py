@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import importlib
 import pathlib
+import re
 
 import pytest
 
@@ -100,6 +101,25 @@ LEDGER_BOUND = {
 }
 
 
+# attr -> the ledger section (its `## N.` number) that holds the measurement.
+# The needle is looked for in that section only, heading included: found
+# anywhere else in the file it proves nothing about this constant (issue #327).
+SECTION = {
+    'ODOM_MAX_AGE_S': 91, 'MIN_PATCH_STD': 58, 'FLOW_SCALE_SIGMA_FRAC': 13,
+    'FLOW_UNCALIBRATED_SCALE_SIGMA_FRAC': 17, 'FLOW_TD_MEASURED_S': 108,
+    '_GYRO_GAIN_X_DEFAULT': 107, '_GYRO_GAIN_Y_DEFAULT': 107,
+    'FLOW_ROT_RESIDUAL_CALIBRATED': 12, 'MAX_RESTARTS': 69, 'DELAY_S': 69,
+    'LOST_AFTER_S': 69, 'UNCALIBRATED_BEARING_SIGMA_DEG': 17,
+}
+
+
+def _section(text: str, number: int) -> str:
+    """Section `## <number>.` of the ledger, heading through to the next `## `."""
+    found = re.search(rf'(?ms)^## {number}\. .*?(?=^## |\Z)', text)
+    assert found, f'measured-bars.md has no section ## {number}.'
+    return found.group(0)
+
+
 def _ledger_text():
     if not _LEDGER.is_file():
         pytest.skip(f'ledger not found at {_LEDGER}')
@@ -131,10 +151,11 @@ def test_the_ledger_still_states_the_number(mod, attr):
     itself still contains the digits, so deleting the entry breaks the build
     rather than quietly orphaning the constant."""
     _want, needle, _why = LEDGER_BOUND[mod][attr]
-    text = _ledger_text()
+    assert attr in SECTION, f'{mod}.{attr} cites the ledger but names no section'
+    text = _section(_ledger_text(), SECTION[attr])
     assert needle in text, (
         f'{mod}.{attr} claims a measurement but "{needle}" is no longer in '
-        f'measured-bars.md. Either the entry was deleted or renumbered, or '
+        f'measured-bars.md section {SECTION[attr]}. Either the entry was deleted or renumbered, or '
         f'the constant is now unsupported -- and an unsupported constant in '
         f'the detection path is the defect this file exists for.')
 
@@ -153,3 +174,11 @@ def test_the_register_is_not_empty_and_names_its_reasons():
     for mod, entries in LEDGER_BOUND.items():
         for attr, (_v, _n, why) in entries.items():
             assert why and len(why) > 20, f'{mod}.{attr} has no stated reason'
+
+
+def test_a_needle_found_only_in_another_section_does_not_count():
+    """Issue #327: the needle was searched in the whole file, so moving the
+    measurement left the check green wherever the wording recurred."""
+    text = '## 1. One\nthe number 42 ms\n## 2. Two\nnothing here\n'
+    assert '42 ms' in _section(text, 1)
+    assert '42 ms' not in _section(text, 2)

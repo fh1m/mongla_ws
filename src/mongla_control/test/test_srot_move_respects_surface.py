@@ -158,3 +158,17 @@ def test_the_manager_asks_for_a_fast_heartbeat():
     from mongla_manager.node_support import SROT_MESSAGE_RATES
     hz = SROT_MESSAGE_RATES.get(mavutil.mavlink.MAVLINK_MSG_ID_HEARTBEAT, 1)
     assert hz >= 10, 'at 1 Hz a failsafe SURFACE is invisible for up to a second'
+
+
+def test_a_wall_clock_step_back_cannot_make_a_pre_ack_heartbeat_vouch():
+    """Issue #432. The heartbeat in hand arrived BEFORE the ACK, but the wall
+    clock stepped back between them, so its wall stamp reads later than the
+    ACK's. Ordered by wall time it vouched for the move: ARMED and AUTO, so
+    SUCCEEDED, whatever a failsafe did after it. Ordered by receipt on the
+    monotonic clock it is older, and the move is unverified."""
+    fc = _fc_with_board('AUTO')
+    fc.master.messages['HEARTBEAT']._timestamp = time.time() + 60.0
+    _board_answers(fc, hb_after_ack=False)
+    res = fc.move('move_forward', duration=3.0, gain=50.0)
+    assert res.code == FAILED, res.reason
+    assert 'unverified' in res.reason
