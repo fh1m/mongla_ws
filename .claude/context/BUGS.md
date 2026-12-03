@@ -1593,3 +1593,20 @@ failures and one positive-control pass before the repair. They expire only the
 wait boundary and execute the real recorder and buffered I/O behavior. This is
 software ownership evidence, not a disk benchmark, durability claim or vehicle
 stop-time qualification.
+
+### A terminal Ctrl-C interrupted the manager's disarm confirmation `REPRODUCED 2026-12-03` **FIXED**
+
+Issue #533. A Ctrl-C reaches the manager twice: the terminal signals the group and
+`ros2 launch` forwards its own. Every vision node already went deaf at the top of its
+teardown (`spin.deaf_to_ctrl_c`); the manager and the Batighor nodes did not, so the second
+SIGINT landed in `_emergency_stop`'s disarm poll. On Kutum, bringup with the bench board and
+a group SIGINT, three of three: exit -2, `KeyboardInterrupt` from `_emergency_stop`, and no
+confirmed disarm in the log. A second form of the same stop, Jazzy's handler shutting the
+context down while the executor built its wait set, raised `RCLError` and exited 1 after a
+clean disarm. Now every launched `main` goes deaf first, and `spin.spin_executor` treats any
+failure after the context is down as the stop. With the fix, three of three finished cleanly
+with the disarm confirmed. `test_ctrl_c_twice_is_a_clean_stop.py` finds every spinning
+`main` by reading the source; `test_ctrl_c_in_any_form_is_a_stop.py` holds the helper.
+Measurement trap: a background job of a non-interactive bash starts with SIGINT ignored, so
+`setsid ros2 launch ... &` never sees a group SIGINT; spawn with SIGINT at its default.
+
