@@ -38,6 +38,22 @@
 > of `set_depth(0.0)` and returns `SUCCEED` unconditionally — a failed ascent
 > reported as success. Fix it **before** the FSM is ever switched on for a run.
 
+## Follow-up: mixed flare telemetry and advancing latch estimates
+
+**REPRODUCED 2026-12-01; fixed on the review branch.** The host previously read
+three independent named-value cache entries as one order. A new colour sequence
+could borrow an old nonce and age, while republication recomputed `latched_at`
+from an unchanging cached age and a moving wall clock. Malformed nonce fields
+could also raise or be silently truncated.
+
+Admission now requires one vehicle source and board stream tick, finite valid
+fields, and fresh monotonic receipts. Conflicts poison that triplet; duplicate
+packets keep their first receipt, and a board restart clears the snapshot. The
+manager publishes the retained latch estimate. Regression cases exercise real
+MAVLink encoding/decoding, partial and reordered triplets, uint32 wrap, malformed
+fields, cache-reader interleaving and repeated publication. First-delivery
+latency and authenticated mission identity remain outside this repair.
+
 ## How to read this
 
 Severity is about *consequence on the vehicle*, not about how hard the fix is.
