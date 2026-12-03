@@ -9,8 +9,8 @@ the bug. Architecture and reasoning: [The Shift](../../../docs/the-shift.md).
 
 | Part | Fitted | Notes |
 |---|---|---|
-| Hull | **the Mongla hull, 702.0 × 176.1 × 172.1 mm**, from the CAD | see [The body](#the-body-seven-thrusters) below. The octagonal 5083 aluminium hull earlier versions of this page named belongs to the older vehicles |
-| Thrusters | **7 on the final hull** (5 in the CAD today) | the board still mixes for 8: see [The body](#the-body-seven-thrusters) |
+| Hull | **the Mongla hull, 702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods), from the CAD | see [The body](#the-body-seven-thrusters) below. The octagonal 5083 aluminium hull earlier versions of this page named belongs to the older vehicles |
+| Thrusters | **7 on the final hull**, all in the CAD | the board still mixes for 8: see [The body](#the-body-seven-thrusters) |
 | ESCs | BLHeli_S reflashed to **Bluejay** | bidirectional DShot — this is what makes RPM telemetry exist |
 | Flight controller | **SROT board**, firmware **Hengla** | ESP32 (dual core) + RP2350 Pico |
 | Companion | **Raspberry Pi 5 + Hailo-8 AI HAT** | ROS 2 Jazzy on the vehicle |
@@ -46,8 +46,8 @@ the bug. Architecture and reasoning: [The Shift](../../../docs/the-shift.md).
 
 | count | what it is | state |
 |---|---|---|
-| **7** | **the final Mongla hull**: the five below, plus two roll thrusters, one on each side. All six axes are actuated | the CAD for the roll pair is not done. Their positions come from it, never from an estimate |
-| **5** | the current CAD. Lateral tunnel pair 350.00 mm apart (sway and yaw), vertical tunnel pair 519.00 mm apart (heave and pitch), one axial unit in the nose (surge). Four ⌀84 mm tunnels, fineness 3.99. Roll unactuated | measured off Onshape: `mongla_control/config/hull_geometry.yaml`, mirrored in `geometric_allocation.py`, which refuses a roll demand |
+| **7** | **the final Mongla hull, in the CAD** (`Mongla.step`, exported 2026-11-30). Lateral tunnel pair 353.06 mm apart (sway and yaw), vertical tunnel pair 519.00 mm apart (heave and pitch), one axial unit on the hull axis at one end (surge), and a roll pair 231.51 mm apart, one pod on each side (roll and heave). Four ⌀84 mm tunnels, body fineness 4.04. All six axes are actuated; the four vertical thrusters span three axes, so one direction is redundant | read from the STEP by `tools/site/step_to_glb.py --thrusters` into `mongla_control/config/hull_geometry.yaml`, mirrored in `geometric_allocation.py` and checked against an independent reading (PR #534's fixture) |
+| **5** | the earlier CAD, to 2026-12-03: the same tunnels and axial unit with no roll pair, lateral pair 350.00 mm apart, so roll was unactuated and refused | git history; `measured-bars.md` §115 |
 | **8** | the old **Dubomini** vehicle: `vectored_6dof`, 8 × T200, M1–M4 horizontal at 45°, M5–M8 vertical | **still the matrix the firmware mixes for.** `allocation.py` mirrors it, because it predicts what the board will do, for as long as the board does it. [srot-control-board#39](https://github.com/RakibulIslam1/srot-control-board/pull/39) replaces it with a geometry table, where the roll pair is two rows |
 
 So a number that came from a competition run (RoboSub 2023/2025) belongs to an older

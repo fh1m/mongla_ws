@@ -1,15 +1,17 @@
 """The geometric allocator, against the hull it claims to describe.
 
 These are TRUTH tests. The matrix is not compared against another matrix we
-wrote; each case asserts something physical about a vehicle whose thruster
-positions were read off the CAD on 2026-09-23 -- that pushing two tunnels the
-same way makes no moment, that pushing them opposite ways makes yaw with the
-measured lever arm, and that no combination of any of them makes roll.
+wrote; each case asserts something physical about a vehicle whose seven
+thruster hubs were read off Mongla.step on 2026-12-03 -- that pushing two
+tunnels together makes no yaw, that pushing them apart makes yaw with the
+measured lever arms, that the roll pair makes roll, and that a geometry with
+its thrusters dead says what it can no longer do.
 
 Units are signed fractions of one thruster's output, never newtons. There is
 no `k_n_per_rpm2` in this tree and the CAD has no material, so nothing here
 converts to force or predicts motion.
 """
+import json
 import math
 from pathlib import Path
 
@@ -19,6 +21,8 @@ from mongla_control.geometric_allocation import (
     AXES, B, THRUSTERS, UNACTUATED, GeometricAllocator, build_b)
 
 IDX = {name: i for i, name in enumerate(AXES)}
+COL = {t[0]: j for j, t in enumerate(THRUSTERS)}
+CONFIG = Path(__file__).resolve().parents[1] / 'config' / 'hull_geometry.yaml'
 
 
 @pytest.fixture()
@@ -34,87 +38,119 @@ def test_the_mirrored_geometry_matches_the_yaml_it_came_from():
     one truth in two copies -- the same risk `MIXER` carries against
     `mixer.cpp`, handled the same way: by comparing them rather than trusting."""
     yaml = pytest.importorskip('yaml')
-    path = Path(__file__).resolve().parents[1] / 'config' / 'hull_geometry.yaml'
-    if not path.exists():
-        pytest.skip(f'{path} not present')
-
-    spec = yaml.safe_load(path.read_text())['thrusters']
-    assert len(spec) == len(THRUSTERS), 'thruster COUNT drifted from the CAD'
+    spec = yaml.safe_load(CONFIG.read_text())['thrusters']
+    assert len(spec) == len(THRUSTERS) == 7, 'thruster COUNT drifted from the CAD'
     for entry, (name, pos, axis) in zip(spec, THRUSTERS):
         assert entry['name'] == name
         assert entry['position_m'] == pytest.approx(list(pos), abs=1e-9)
         assert [float(v) for v in entry['axis']] == pytest.approx(list(axis))
 
 
+def test_the_seven_agree_with_the_independent_reading_of_the_same_step():
+    """PR #534 read the same file (same sha256) by another route: action lines
+    through a datum 1 mm further along z. Moved to that datum, every column
+    here must be one of its columns. Hubs read off the wrong part, an axis
+    swapped, or a sign flipped in transcription all fail this."""
+    yaml = pytest.importorskip('yaml')
+    data = json.loads((Path(__file__).parent / 'data/final7_geometry.json').read_text())
+    ours = yaml.safe_load(CONFIG.read_text())['frame']['origin_in_step_mm']
+    shift = [(a - b) / 1000.0 for a, b in zip(ours, data['datum_origin_mm'])]
+    moved = tuple((n, tuple(p + s for p, s in zip(pos, shift)), ax)
+                  for n, pos, ax in THRUSTERS)
+    b = build_b(moved)
+    theirs = [list(col) for col in zip(*data['B_cad_SI'])]
+    assert data['input_sha256'] in CONFIG.read_text()
+    for j, (name, _, _) in enumerate(THRUSTERS):
+        col = [b[i][j] for i in range(6)]
+        best = min(max(abs(x - y) for x, y in zip(col, t)) for t in theirs)
+        assert best < 1e-5, f'{name} matches no independently read action line'
+
+
 def test_the_moment_reference_is_the_yaml_s_centre_of_mass_or_the_origin():
     """Issue #9: every arm is referenced to a point, and the right point is the
-    CoM. While the yaml says it is unknown the reference stays at the box
-    centre; once it is measured, the constant must follow it."""
+    CoM. While the yaml says it is unknown the reference stays at the
+    construction origin; once it is measured, the constant must follow it."""
     from mongla_control.geometric_allocation import REFERENCE_M
     yaml = pytest.importorskip('yaml')
-    path = Path(__file__).resolve().parents[1] / 'config' / 'hull_geometry.yaml'
-    com = yaml.safe_load(path.read_text())['unknown']['centre_of_mass_m']
+    com = yaml.safe_load(CONFIG.read_text())['unknown']['centre_of_mass_m']
     expected = (0.0, 0.0, 0.0) if com is None else tuple(com)
     assert REFERENCE_M == pytest.approx(expected, abs=1e-9)
 
 
-def test_a_com_below_the_thrust_plane_ties_roll_to_sway():
-    """What setting the CoM will change, pinned before anyone sets it: with
-    the CoM h below the thrust plane, the roll row is h times the sway row
-    (My = r_z * Fx, with r_z = +h for every thruster), so pure sway rolls. The
-    sign is this CAD frame's; the proportionality is the physics."""
+def test_a_com_below_the_thrust_lines_ties_roll_to_sway():
+    """What setting the CoM will change, pinned before anyone sets it: with the
+    CoM h below the origin (-y), every thruster's roll entry changes by -h times
+    its sway entry, so pure sway rolls the hull. The sign is this CAD frame's;
+    the proportionality is the physics."""
     h = 0.011
-    b = build_b(reference=(0.0, 0.0, -h))
+    base = build_b()
+    b = build_b(reference=(0.0, -h, 0.0))
     for j in range(len(THRUSTERS)):
-        assert b[IDX['roll']][j] == pytest.approx(h * b[IDX['sway']][j], abs=1e-12)
-    assert 'roll' not in __import__(
-        'mongla_control.geometric_allocation', fromlist=['x']).unactuated_axes(b)
+        assert b[IDX['roll']][j] - base[IDX['roll']][j] == pytest.approx(
+            -h * b[IDX['sway']][j], abs=1e-12)
 
 
 # ── what the geometry says about the vehicle ────────────────────────────────
 
-def test_roll_is_unactuated_and_that_is_derived_not_declared():
-    """Every thruster's line of action passes through the roll axis. This is a
-    property of the positions, so it is COMPUTED from them -- if a thruster ever
-    moves off-centre, the list follows it instead of lying."""
-    assert UNACTUATED == ('roll',)
+def test_every_axis_is_actuated_and_that_is_derived_not_declared():
+    """The roll pair is what changed: the five-thruster hull could not roll.
+    Computed from the positions, so a thruster that moves or dies changes
+    this list instead of leaving it lying."""
+    assert UNACTUATED == ()
+    assert GeometricAllocator().rank == 6
+    assert GeometricAllocator().nullity == 1     # four verticals, three rows
 
 
-def test_the_five_other_axes_are_actuated():
-    for axis in ('sway', 'surge', 'heave', 'pitch', 'yaw'):
-        assert axis not in UNACTUATED
+def test_the_yaw_lever_arms_are_the_measured_ones():
+    """0.1774 m fore and 0.1757 m aft, read off the CAD -- not a sign, and not
+    symmetric. This is the number a +-1 mixer throws away."""
+    assert B[IDX['yaw']][COL['lateral_a']] == pytest.approx(0.177358, abs=1e-9)
+    assert B[IDX['yaw']][COL['lateral_b']] == pytest.approx(-0.175699, abs=1e-9)
 
 
-def test_the_yaw_lever_arm_is_the_measured_one():
-    """0.1750 m, read off the CAD -- not a sign. This is the number a +-1 mixer
-    throws away."""
-    assert B[IDX['yaw']][0] == pytest.approx(0.1750, abs=1e-6)
-    assert B[IDX['yaw']][1] == pytest.approx(-0.1750, abs=1e-6)
+def test_the_pitch_lever_arms_are_the_measured_ones():
+    assert B[IDX['pitch']][COL['vertical_a']] == pytest.approx(-0.2585, abs=1e-9)
+    assert B[IDX['pitch']][COL['vertical_b']] == pytest.approx(0.2605, abs=1e-9)
 
 
-def test_the_pitch_lever_arm_is_the_measured_one():
-    assert B[IDX['pitch']][2] == pytest.approx(-0.2595, abs=1e-6)
-    assert B[IDX['pitch']][3] == pytest.approx(0.2595, abs=1e-6)
+def test_the_roll_lever_arms_are_the_measured_ones():
+    assert B[IDX['roll']][COL['roll_a']] == pytest.approx(-0.115941, abs=1e-9)
+    assert B[IDX['roll']][COL['roll_b']] == pytest.approx(0.115571, abs=1e-9)
 
 
-def test_the_axial_thrust_line_is_the_prop_hub_not_the_motor_box():
-    """Issue #9. The A2212's box centres 8.06 mm off the axis because of its
-    bracket; the prop hub is at +0.12 mm. The 8.06 mm put a surge->pitch moment
-    of 8.1 mN.m per unit into B that the hull does not have."""
-    assert THRUSTERS[4][1][2] == pytest.approx(0.00012, abs=1e-9)
-    assert abs(B[IDX['pitch']][4]) < 2e-4
+def test_the_axial_thrust_line_is_the_prop_hub_on_the_hull_axis():
+    """Issue #9: a motor's box is not its thrust line. The axial hub sits on
+    the hull axis, so it makes no moment at all -- pure surge."""
+    j = COL['axial']
+    assert [B[i][j] for i in range(6)] == pytest.approx([0, 0, 1, 0, 0, 0], abs=1e-12)
 
 
 # ── the physics, stated as behaviour ────────────────────────────────────────
 
 def test_two_lateral_tunnels_together_make_sway_and_no_yaw(alloc):
-    """They sit at +-0.1750 m, so driving them the same way cancels the moment
-    exactly. If this fails, the two positions are not symmetric."""
+    """Their arms differ by 1.659 mm, so EQUAL thrusts would yaw the hull; the
+    solver splits them in the ratio of the arms and the yaw cancels exactly."""
     got = alloc.allocate(sway=0.5)
 
     assert got.achieved[IDX['sway']] == pytest.approx(0.5, abs=1e-9)
     assert got.achieved[IDX['yaw']] == pytest.approx(0.0, abs=1e-9)
-    assert got.thrusts[0] == pytest.approx(got.thrusts[1], abs=1e-9)
+    a, b = got.thrusts[COL['lateral_a']], got.thrusts[COL['lateral_b']]
+    assert a * 0.177358 == pytest.approx(b * 0.175699, abs=1e-9)
+    assert a != pytest.approx(b, abs=1e-4), 'the asymmetry must be in the solve'
+
+
+def test_the_lateral_pair_s_drop_is_trimmed_by_the_roll_pair(alloc):
+    """The lateral tunnels sit 1.061 mm below the hull axis, so sway rolls the
+    hull a little. Asked for sway with roll = 0, the roll pair cancels it --
+    a correction a +-1 mixer has no way to know it needs."""
+    got = alloc.allocate(sway=0.5)
+
+    uncorrected = sum(B[IDX['roll']][COL[n]] * got.thrusts[COL[n]]
+                      for n in ('lateral_a', 'lateral_b'))
+    assert uncorrected == pytest.approx(0.001061 * 0.5, abs=1e-9)
+    assert got.achieved[IDX['roll']] == pytest.approx(0.0, abs=1e-12)
+    assert got.thrusts[COL['roll_a']] == pytest.approx(-got.thrusts[COL['roll_b']], rel=0.01)
+    assert abs(got.thrusts[COL['roll_a']]) > 1e-3
 
 
 def test_two_lateral_tunnels_opposed_make_yaw_and_no_sway(alloc):
@@ -122,14 +158,25 @@ def test_two_lateral_tunnels_opposed_make_yaw_and_no_sway(alloc):
 
     assert got.achieved[IDX['yaw']] == pytest.approx(0.05, abs=1e-9)
     assert got.achieved[IDX['sway']] == pytest.approx(0.0, abs=1e-9)
-    assert got.thrusts[0] == pytest.approx(-got.thrusts[1], abs=1e-9)
+    assert got.thrusts[COL['lateral_a']] * got.thrusts[COL['lateral_b']] < 0
 
 
-def test_heave_uses_only_the_vertical_pair(alloc):
+def test_roll_comes_from_the_roll_pair(alloc):
+    got = alloc.allocate(roll=0.05)
+
+    assert got.achieved[IDX['roll']] == pytest.approx(0.05, abs=1e-9)
+    assert got.thrusts[COL['roll_a']] < 0 < got.thrusts[COL['roll_b']]
+    for n in ('lateral_a', 'lateral_b', 'axial'):
+        assert got.thrusts[COL[n]] == pytest.approx(0.0, abs=1e-9)
+
+
+def test_heave_uses_all_four_vertical_thrusters_and_nothing_else(alloc):
     got = alloc.allocate(heave=0.4)
 
-    assert got.thrusts[0] == pytest.approx(0.0, abs=1e-9)
-    assert got.thrusts[1] == pytest.approx(0.0, abs=1e-9)
+    for n in ('lateral_a', 'lateral_b', 'axial'):
+        assert got.thrusts[COL[n]] == pytest.approx(0.0, abs=1e-9)
+    for n in ('vertical_a', 'vertical_b', 'roll_a', 'roll_b'):
+        assert got.thrusts[COL[n]] > 0.05
     assert got.achieved[IDX['heave']] == pytest.approx(0.4, abs=1e-9)
 
 
@@ -137,42 +184,41 @@ def test_surge_comes_from_the_axial_unit(alloc):
     """It is the ONLY source of forward thrust on this hull."""
     got = alloc.allocate(surge=0.6)
 
-    assert got.thrusts[4] == pytest.approx(0.6, abs=1e-9)
+    assert got.thrusts[COL['axial']] == pytest.approx(0.6, abs=1e-9)
     assert got.achieved[IDX['surge']] == pytest.approx(0.6, abs=1e-9)
-    # The lateral pair contributes nothing: their axis has no surge component.
-    assert got.thrusts[0] == pytest.approx(0.0, abs=1e-9)
-    assert got.thrusts[1] == pytest.approx(0.0, abs=1e-9)
+    for n in THRUSTERS:
+        if n[0] != 'axial':
+            assert got.thrusts[COL[n[0]]] == pytest.approx(0.0, abs=1e-9)
 
 
-def _offset_axial(z_m):
-    """The hull with its axial unit moved off the centreline -- the case a
-    re-mounted motor, or a CoM that turns out not to sit on the thrust plane,
-    would create."""
+def _offset_axial(y_m):
+    """The hull with its axial unit moved off the axis -- the case a re-mounted
+    motor, or a CoM that turns out not to sit on the thrust line, would create."""
     moved = list(THRUSTERS)
-    name, pos, axis = moved[4]
-    moved[4] = (name, (pos[0], pos[1], z_m), axis)
+    j = COL['axial']
+    name, pos, axis = moved[j]
+    moved[j] = (name, (pos[0], y_m, pos[2]), axis)
     return GeometricAllocator(thrusters=tuple(moved))
 
 
 def test_the_vertical_pair_TRIMS_OUT_an_off_axis_thruster():
-    """The capability a +-1 mixer cannot have. Shown on a CONSTRUCTED 8.1 mm
-    offset: the figure first came from the motor's bounding box and is not the
-    hull's (#9), but the capability is real for any off-axis thrust line.
+    """The capability a +-1 mixer cannot have, on a CONSTRUCTED 8.1 mm offset
+    (the figure an A2212's bracket once put into the matrix, issue #9).
 
-    0.6 of surge alone would make a pitch of -0.00486. Asked for surge with
+    0.6 of surge alone would make a pitch of +0.00486. Asked for surge with
     pitch = 0, the solver fires the vertical pair and cancels it EXACTLY. A +-1
     mixer carries no moment arms, so it cannot know a thruster pitches the
-    hull at all: the vehicle would nose up whenever it accelerated, and it
-    would read as a trim nobody could explain."""
+    hull at all: the vehicle would nose over whenever it accelerated."""
     alloc = _offset_axial(0.0081)
     got = alloc.allocate(surge=0.6)
 
-    uncorrected = alloc.b[IDX['pitch']][4] * 0.6
-    assert uncorrected == pytest.approx(-0.00486, abs=1e-5)
+    uncorrected = alloc.b[IDX['pitch']][COL['axial']] * 0.6
+    assert uncorrected == pytest.approx(0.00486, abs=1e-5)
 
     assert got.achieved[IDX['pitch']] == pytest.approx(0.0, abs=1e-12)
-    assert got.thrusts[2] == pytest.approx(-got.thrusts[3], abs=1e-12)
-    assert abs(got.thrusts[2]) > 1e-4, 'the verticals must actually work here'
+    va, vb = got.thrusts[COL['vertical_a']], got.thrusts[COL['vertical_b']]
+    assert va * vb < 0
+    assert abs(va) > 1e-4, 'the verticals must actually work here'
 
 
 def test_letting_pitch_float_is_not_the_same_as_demanding_zero():
@@ -183,34 +229,53 @@ def test_letting_pitch_float_is_not_the_same_as_demanding_zero():
     demanded = alloc.allocate(surge=0.6, pitch=0.0)
     tilted = alloc.allocate(surge=0.6, pitch=0.05)
 
+    j = COL['vertical_a']
     assert demanded.achieved[IDX['pitch']] == pytest.approx(0.0, abs=1e-12)
     assert tilted.achieved[IDX['pitch']] == pytest.approx(0.05, abs=1e-9)
-    assert tilted.thrusts[2] != pytest.approx(demanded.thrusts[2], abs=1e-6)
+    assert tilted.thrusts[j] != pytest.approx(demanded.thrusts[j], abs=1e-6)
 
 
 # ── refusal, which is the point ─────────────────────────────────────────────
 
-def test_a_roll_demand_is_REFUSED_not_quietly_dropped(alloc):
-    """The failure this guards. Rounding an impossible request to zero lets a
-    controller integrate against an axis with no actuator behind it, forever."""
-    got = alloc.allocate(roll=0.5)
+NO_YAW = ('lateral_a', 'lateral_b')
 
-    assert 'roll' in got.refused
-    assert got.residual[IDX['roll']] == pytest.approx(0.5, abs=1e-9)
+
+def test_a_demand_on_a_dead_axis_is_REFUSED_not_quietly_dropped():
+    """The failure this guards. Rounding an impossible request to zero lets a
+    controller integrate against an axis with no actuator behind it, forever.
+    With both lateral tunnels dead, yaw has nothing behind it."""
+    got = GeometricAllocator(disabled=NO_YAW).allocate(yaw=0.5)
+
+    assert 'yaw' in got.refused
+    assert got.residual[IDX['yaw']] == pytest.approx(0.5, abs=1e-9)
     assert all(t == pytest.approx(0.0, abs=1e-9) for t in got.thrusts)
 
 
-def test_a_roll_demand_does_not_corrupt_the_achievable_axes(alloc):
+def test_a_refused_demand_does_not_corrupt_the_achievable_axes():
     """Asking for something impossible must not degrade what IS possible."""
-    clean = alloc.allocate(surge=0.3, yaw=0.04)
-    dirty = alloc.allocate(surge=0.3, yaw=0.04, roll=0.9)
+    a = GeometricAllocator(disabled=NO_YAW)
+    clean = a.allocate(surge=0.3, roll=0.04)
+    dirty = a.allocate(surge=0.3, roll=0.04, yaw=0.9)
 
     assert dirty.thrusts == pytest.approx(clean.thrusts, abs=1e-9)
-    assert 'roll' in dirty.refused
+    assert 'yaw' in dirty.refused
 
 
-def test_no_roll_asked_means_nothing_refused(alloc):
-    assert alloc.allocate(surge=0.2, heave=0.2).refused == ()
+def test_nothing_asked_of_a_live_axis_is_refused(alloc):
+    assert alloc.allocate(surge=0.2, heave=0.2, roll=0.1, yaw=0.1).refused == ()
+
+
+def test_without_the_roll_pair_roll_is_only_a_by_product_of_sway():
+    """Honest about a coupling a list cannot show. The lateral pair's 1 mm drop
+    keeps roll formally in the span, so it is not refused -- but it can only
+    come with 940 times as much sway, and the least-squares fit leaves the
+    demand in `span_residual` instead of rolling the hull by strafing."""
+    a = GeometricAllocator(disabled=('roll_a', 'roll_b'))
+    got = a.allocate(roll=0.01)
+
+    assert a.rank == 5
+    assert 'roll' not in a.unactuated
+    assert got.span_residual[IDX['roll']] == pytest.approx(0.01, rel=1e-4)
 
 
 # ── a dead thruster is a limit, not a rewrite ───────────────────────────────
@@ -218,14 +283,14 @@ def test_no_roll_asked_means_nothing_refused(alloc):
 def test_killing_a_lateral_tunnel_costs_yaw_but_keeps_the_vehicle_flying(alloc):
     """The single strongest argument for allocating over geometry: a +-1
     mixer cannot express a dead thruster AT ALL. Here it is one call, and the
-    remaining four re-solve."""
+    remaining six re-solve."""
     alloc.disable('lateral_a')
 
     got = alloc.allocate(surge=0.5, heave=0.3)
 
     assert got.achieved[IDX['surge']] == pytest.approx(0.5, abs=1e-9)
     assert got.achieved[IDX['heave']] == pytest.approx(0.3, abs=1e-9)
-    assert got.thrusts[0] == 0.0
+    assert got.thrusts[COL['lateral_a']] == 0.0
     assert got.disabled == ('lateral_a',)
 
 
@@ -241,12 +306,12 @@ def test_killing_a_lateral_tunnel_makes_sway_and_yaw_inseparable(alloc):
         'a single lateral tunnel must induce yaw')
 
 
-def test_killing_both_lateral_tunnels_makes_yaw_unactuated_too(alloc):
+def test_killing_both_lateral_tunnels_makes_yaw_and_sway_unactuated(alloc):
     """`unactuated` is recomputed from the LIVE geometry, so a fault grows the
     list. That is what makes it useful as a health signal."""
-    alloc.disable('lateral_a', 'lateral_b')
+    alloc.disable(*NO_YAW)
 
-    assert set(alloc.unactuated) >= {'roll', 'yaw', 'sway'}
+    assert set(alloc.unactuated) == {'yaw', 'sway'}
     assert 'yaw' in alloc.allocate(yaw=0.1).refused
 
 
@@ -326,12 +391,12 @@ def test_the_geometric_columns_are_unit_vectors_not_signs():
 
 def test_build_b_is_a_pure_function_of_the_geometry():
     """Position and axis in, matrix out -- so a CAD change is a data change."""
-    moved = (('only', (0.0, 0.5, 0.0), (1.0, 0.0, 0.0)),)
+    moved = (('only', (0.0, 0.0, 0.5), (1.0, 0.0, 0.0)),)
 
     b = build_b(moved)
 
     assert b[IDX['sway']][0] == pytest.approx(1.0)
-    assert b[IDX['yaw']][0] == pytest.approx(-0.5)   # r x axis, arm 0.5 m
+    assert b[IDX['yaw']][0] == pytest.approx(0.5)    # r x axis, arm 0.5 m
 
 
 # ── priority: who comes up short when the thrusters run out (#44) ─────────
@@ -348,37 +413,40 @@ def test_the_ladder_is_the_boards_ladder_renamed():
 
 
 def test_an_unactuated_axis_holds_no_rank():
-    """Issue #9: roll heads the vertical ladder and this hull cannot produce
-    roll. It is dropped before ranking, so pitch is first, not second."""
+    """Issue #9: roll heads the vertical ladder. With the roll pair live it
+    ranks second; with it dead it is dropped before ranking, so pitch moves up
+    instead of sitting behind a rank nothing can fill."""
     from mongla_control.geometric_allocation import priority_order
-    assert priority_order() == ('yaw', 'pitch', 'sway', 'heave', 'surge')
+    assert priority_order() == ('yaw', 'roll', 'sway', 'pitch', 'surge', 'heave')
+    assert priority_order(('roll',)) == ('yaw', 'pitch', 'sway', 'heave', 'surge')
 
 
-L_YAW = 0.1750
+L_FORE, L_AFT = 0.177358, 0.175699
 
 
 @pytest.mark.parametrize('sway,yaw', [(1.5, 0.10), (1.5, 0.15), (1.9, 0.20)])
 def test_yaw_is_delivered_whole_and_sway_gets_what_is_left(alloc, sway, yaw):
     """The falsifier from #44, and the closed form it must equal.
 
-    The lateral pair is a 2x2 block: yaw needs a differential of yaw/L, and
-    sway gets 2*limit minus that. Total-error least squares delivered 88 %,
+    The lateral pair is a 2x2 block. With yaw held exactly, sway grows until
+    the fore tunnel reaches its limit, and the aft one is then fixed by the yaw
+    balance: sway = 1 + (L_fore - yaw) / L_aft, the arms being unequal. Total-error least squares delivered 88 %,
     60 % and 11 % of these yaws -- the last worse than the uniform scale it was
     written to beat -- because a unit of yaw error weighs 1/33 of a unit of
     sway error in mixed units."""
     got = alloc.allocate(sway=sway, yaw=yaw)
 
     assert got.achieved[IDX['yaw']] == pytest.approx(yaw, abs=1e-9)
-    assert got.achieved[IDX['sway']] == pytest.approx(2.0 - yaw / L_YAW, abs=1e-9)
+    assert got.achieved[IDX['sway']] == pytest.approx(1.0 + (L_FORE - yaw) / L_AFT, abs=1e-9)
 
 
 def test_pitch_is_delivered_whole_before_heave(alloc):
     """The vertical half: attitude before throttle. Least squares gave up 29 %
     of this pitch to keep heave."""
-    got = alloc.allocate(heave=1.2, pitch=0.30)
+    got = alloc.allocate(heave=2.5, pitch=0.50)
 
-    assert got.achieved[IDX['pitch']] == pytest.approx(0.30, abs=1e-9)
-    assert got.achieved[IDX['heave']] < 1.2
+    assert got.achieved[IDX['pitch']] == pytest.approx(0.50, abs=1e-9)
+    assert got.achieved[IDX['heave']] < 2.5
 
 
 def test_a_saturating_surge_no_longer_steals_heave_authority(alloc):
@@ -395,7 +463,8 @@ def test_a_saturating_surge_no_longer_steals_heave_authority(alloc):
     assert 'axial' in ranked.clamped
 
 
-HULLS = [(), ('lateral_b',), ('vertical_a',), ('lateral_b', 'vertical_a', 'vertical_b')]
+HULLS = [(), ('lateral_b',), ('vertical_a',), ('roll_a', 'roll_b'),
+         ('lateral_b', 'vertical_a', 'vertical_b')]
 
 
 @pytest.mark.parametrize('disabled', HULLS)
@@ -468,20 +537,21 @@ def test_no_thruster_ever_exceeds_its_limit(alloc):
         assert max(abs(t) for t in got.thrusts) <= 1.0 + 1e-9, req
 
 
-def test_priority_still_refuses_an_unactuated_axis(alloc):
+def test_priority_still_refuses_an_unactuated_axis():
     """Saturation handling must not quietly re-admit an impossible request."""
-    got = alloc.allocate(heave=1.9, roll=0.8)
+    got = GeometricAllocator(disabled=NO_YAW).allocate(heave=4.5, yaw=0.8)
 
-    assert 'roll' in got.refused
-    assert got.residual[IDX['roll']] == pytest.approx(0.8, abs=1e-9)
+    assert got.saturated
+    assert 'yaw' in got.refused
+    assert got.residual[IDX['yaw']] == pytest.approx(0.8, abs=1e-9)
 
 
 def test_a_single_thruster_left_is_still_bounded(alloc):
     """With a single thruster left the fit has one axis to grant, and the
     output must still sit at the limit, not past it."""
-    alloc.disable('lateral_a', 'lateral_b', 'vertical_a', 'vertical_b')
+    alloc.disable(*(t[0] for t in THRUSTERS if t[0] != 'axial'))
 
     got = alloc.allocate(surge=5.0)
 
-    assert abs(got.thrusts[4]) == pytest.approx(1.0, abs=1e-9)
+    assert abs(got.thrusts[COL['axial']]) == pytest.approx(1.0, abs=1e-9)
     assert got.saturated

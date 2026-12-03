@@ -3,8 +3,8 @@
 Caution: the geometry below is the old Dubomini vehicle's, not Mongla's. The
 signs are the firmware's `vectored_6dof` columns, four horizontal thrusters at
 45 deg, because that is the matrix the board mixes for today. The Mongla hull
-has five thrusters in the CAD and seven when finished (the two added are roll
-thrusters), none of them at 45 deg. Before this gets a caller, replace
+has seven (four tunnels, one axial unit and a roll pair), none of them at
+45 deg. Before this gets a caller, replace
 `_FWD_SIGN`, `_LAT_SIGN` and `_HORIZ_COS` with the columns of
 `mongla_control.geometric_allocation.THRUSTERS`. The parts that do not depend
 on the hull (T = k n^2, `REVERSE_EFFICIENCY`, the bollard-pull bias below)

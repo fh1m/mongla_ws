@@ -133,12 +133,12 @@ def test_the_effective_mass_ratio_needs_no_mass():
     driving -- this hull has TWO lateral thrusters against ONE axial unit, so
     the heavier axis may also be the better-actuated one. That comparison needs
     the allocator and a drag number."""
-    assert hy.effective_mass_ratio() == pytest.approx(1.722, abs=0.01)
+    assert hy.effective_mass_ratio() == pytest.approx(1.723, abs=0.01)
 
 
 def test_this_hull_is_slender_enough_to_care():
     k = hy.hull_added_mass()
-    assert k.fineness == pytest.approx(4.03, abs=0.01)
+    assert k.fineness == pytest.approx(4.04, abs=0.01)
     assert k.k1 < 0.1, 'surge should be nearly free of added mass'
     assert k.k2 > 0.85, 'sway and heave should nearly double the inertia'
 
@@ -171,7 +171,7 @@ def test_the_free_flooding_tunnels_are_subtracted():
     vehicle, so it is inside the envelope and outside the displaced volume.
     Omitting them overstated the mass by 23 % -- enough that the published
     LOWER bound (11.1 kg) sat above the corrected best estimate (10.2 kg)."""
-    assert hy.tunnel_void_m3() * 1000 == pytest.approx(3.106, abs=0.01)
+    assert hy.tunnel_void_m3() * 1000 == pytest.approx(3.027, abs=0.01)
     gross = hy.enclosing_cylinder_volume_m3() * hy.CP_TORPEDO
     assert hy.displaced_volume_m3() == pytest.approx(gross - hy.tunnel_void_m3())
     assert hy.tunnel_void_m3() / gross > 0.20, 'this is not a rounding error'
@@ -237,7 +237,7 @@ def test_uniform_inertia_is_flagged_as_the_weak_one():
     figure sizes a gain and never claims a moment -- free-decay does that."""
     ixx, iyy = hy.uniform_inertia_per_kg()
     assert ixx < iyy, 'a slender body is far easier to roll than to pitch'
-    assert iyy / ixx == pytest.approx(8.6, abs=0.3)
+    assert iyy / ixx == pytest.approx(8.7, abs=0.3)
 
 
 # --------------------------------------------------------------------------- #
@@ -255,7 +255,7 @@ def test_the_duct_term_beats_the_rotor_term():
 
 
 def test_our_tunnels_are_already_far_quicker_than_a_T100():
-    """~68-79 ms against the ~0.59 s reported for a T100-class unit. Short
+    """~66-78 ms against the ~0.59 s reported for a T100-class unit. Short
     tunnel thrusters are inherently fast, and we start ahead."""
     r = hy.hull_thruster_response_s(20.0)
     assert 0.06 < r['vertical'] < r['lateral'] < 0.09

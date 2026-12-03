@@ -30,16 +30,33 @@ BAND = Damping.from_cd(cd_axial=0.25, cd_transverse=1.00,
 #  The frame seam
 # ═══════════════════════════════════════════════════════════════════════════ #
 
-def test_only_heave_and_yaw_flip_between_the_frames():
-    """body = (cad.y, cad.x, -cad.z). Swapping two axes and negating a third
-    is a PROPER rotation, so moments follow forces -- and exactly the two
-    z-referenced axes come back negated."""
+def test_sway_heave_pitch_and_yaw_flip_between_the_frames():
+    """body = (cad.z, -cad.x, -cad.y), a PROPER rotation, so moments follow
+    forces -- and the four axes referenced to cad x and cad y come back
+    negated."""
     got = body_to_cad(surge=1.0, sway=1.0, heave=1.0,
                       roll=1.0, pitch=1.0, yaw=1.0)
-    assert got['surge'] == 1.0 and got['sway'] == 1.0
-    assert got['roll'] == 1.0 and got['pitch'] == 1.0
-    assert got['heave'] == -1.0, 'body z is DOWN, cad z is up'
+    assert got['surge'] == 1.0 and got['roll'] == 1.0
+    assert got['sway'] == -1.0 and got['pitch'] == -1.0, 'body y is -cad x'
+    assert got['heave'] == -1.0, 'body z is DOWN, cad y is up'
     assert got['yaw'] == -1.0, 'the sign that caused the -1988 degree runaway'
+
+
+def test_the_flips_agree_with_the_plant_s_own_remap():
+    """Two code paths, one truth. The allocator builds its matrix in the CAD
+    frame; the plant remaps every thruster into Fossen axes and builds its own.
+    For each thruster, each body row must be the allocator's row of the same
+    name, negated exactly when `body_to_cad` negates it. A seam fixed in one
+    place and not the other fails here before it can run away in a loop."""
+    from flight import ga
+    from plant import cad_hull_thrusters, wrench_matrix
+    body = wrench_matrix(cad_hull_thrusters(1.0))
+    cad = ga.B
+    sign = body_to_cad(surge=1.0, sway=1.0, heave=1.0, roll=1.0, pitch=1.0, yaw=1.0)
+    for i, name in enumerate(('surge', 'sway', 'heave', 'roll', 'pitch', 'yaw')):
+        for j in range(len(ga.THRUSTERS)):
+            assert body[i][j] == pytest.approx(
+                sign[name] * cad[ga.AXES.index(name)][j], abs=1e-12), (name, j)
 
 
 def test_the_conversion_is_its_own_inverse():
@@ -68,24 +85,43 @@ def test_a_yaw_step_converges(step_deg):
     assert math.degrees(tr.yaw[-1]) == pytest.approx(step_deg, abs=0.5)
 
 
-def test_roll_is_never_commanded_because_it_cannot_be():
-    """The allocator refuses roll rather than zeroing it, and the closed loop
-    must carry that refusal rather than quietly dropping it."""
+def test_the_roll_pair_takes_a_roll_stick():
+    """The five-thruster hull refused every roll demand. With the roll pair it
+    is an ordinary axis: nothing is refused and the hull rolls toward the
+    stick."""
     v = Vehicle(damping=BAND)
     tr = v.fly(seconds=2.0, hold_yaw=0.0,
                stick=lambda t: (0.6, 0.0, 0.0))      # hard roll stick
-    assert any('roll' in r for r in tr.refused), (
-        'a roll demand on a hull with no roll authority must be REFUSED')
+    assert not any(tr.refused)
+    assert math.degrees(tr.roll[-1]) > 10.0
 
 
-def test_the_hull_rights_itself_in_roll_without_a_thruster():
-    """The question that decides whether roll can stay unactuated. Knocked
-    over and left alone, does BG bring it back? Nothing actuates roll, so the
-    answer is entirely the restoring moment's."""
+def _knocked_over(disabled):
+    from flight import ga
     v = Vehicle(damping=BAND)
-    v.plant.eta[3] = math.radians(20.0)
-    tr = v.fly(seconds=12.0, hold_yaw=0.0)
-    assert abs(math.degrees(tr.roll[-1])) < 20.0, 'roll must decay, not grow'
+    v.alloc = ga.GeometricAllocator(disabled=disabled)
+    tr = v.fly(seconds=12.0, hold_yaw=0.0,
+               initial_eta=(0, 0, 0, math.radians(20.0), 0, 0))
+    assert math.degrees(tr.roll[0]) == pytest.approx(20.0), 'the run must start tilted'
+    return tr
+
+
+def test_the_hull_rights_itself_in_roll_without_the_roll_pair():
+    """The question for a dead roll pair. Knocked over and left alone, does BG
+    bring it back? Nothing else acts on roll, so the answer is entirely the
+    restoring moment's -- at the plant's ASSUMED BG, which nobody has measured."""
+    tr = _knocked_over(('roll_a', 'roll_b'))
+    late = [abs(math.degrees(r)) for r, t in zip(tr.roll, tr.t) if t > 4.0]
+    assert max(late) < 10.0, 'roll must decay, not grow'
+
+
+def test_the_roll_pair_levels_the_hull_before_bg_could():
+    """What the roll pair buys over BG alone, at the same assumed BG."""
+    def at_one_second(tr):
+        return abs(math.degrees(next(r for r, t in zip(tr.roll, tr.t) if t >= 1.0)))
+    active = at_one_second(_knocked_over(()))
+    passive = at_one_second(_knocked_over(('roll_a', 'roll_b')))
+    assert active < 1.0 < 5.0 < passive
 
 
 # ═══════════════════════════════════════════════════════════════════════════ #

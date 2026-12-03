@@ -6,16 +6,16 @@ into binary STL meshes when it starts, one per livery colour, and a URDF
 whose root link is `mongla`, the body frame the localization publishes on
 `/tf`. Lichtblick draws the URDF where `/tf` puts that frame.
 
-Axes. The container is in glTF's axes, as Onshape exports them: z along the
-702 mm long axis, y up, x across. `hull_geometry.yaml` puts the nose (the
-axial unit) at CAD y = -0.3306, which glTF's z = -y_cad makes +z. The body
-frame is FRD (x forward, y right, z down, `frames.py`), so
+Axes. The container and `hull_geometry.yaml` share one frame, the STEP's:
+z along the 702 mm long axis with the axial unit at +z, y up, x across, in
+metres about the hull axis at mid-length (`tools/site/step_to_glb.py` writes
+both). The body frame is FRD (x forward, y right, z down, `frames.py`), so
 
-    body = ( z_gltf, -x_gltf, -y_gltf ) = ( -y_cad, -x_cad, -z_cad )
+    body = ( z, -x, -y )
 
-both proper rotations. The up sense rests on the export being Onshape's
-standard Y-up, as the site's viewer, which draws the hull upright, assumes;
-`hull_geometry.yaml` itself leaves signs to be fixed against the vehicle.
+a proper rotation, for the mesh and the thrusters alike. Up is settled by the
+parts; that +z is the bow is `hull_geometry.yaml`'s stated convention, to be
+fixed against the vehicle.
 
 STL, not glTF: STL has no up convention to get wrong, and each livery colour
 becomes one mesh with its own URDF material.
@@ -51,21 +51,43 @@ def load(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     if ver >= 3:
         nparts = struct.unpack_from('<H', b, off)[0]
         off += 2 + nparts * 12
-    q = np.frombuffer(b, '<i2', nv * 3, off).reshape(-1, 3).astype(np.float64)
-    off += nv * 6
-    col = (np.frombuffer(b, 'u1', nv * 3, off).reshape(-1, 3) if ver >= 2
-           else np.full((nv, 3), 0x99, np.uint8))
-    off += nv * 3 if ver >= 2 else 0
-    off += nv if ver >= 3 else 0
-    idx = np.frombuffer(b, '<u2' if ibytes == 2 else '<u4', nt * 3, off).reshape(-1, 3)
+    if ver > 5:
+        raise ValueError(f'{path}: container version {ver}; this reader knows up to 5')
+    if ver == 5:
+        # Per-component byte planes and relative indices (tools/site/pack_hull.py).
+        def unplane(n, dtype):
+            nonlocal off
+            k = np.dtype(dtype).itemsize
+            raw = np.frombuffer(b, 'u1', n * k, off).reshape(k, n).T.copy()
+            off += n * k
+            return raw.view(dtype).reshape(-1)
+        q = unplane(nv * 3, '<i2').reshape(3, nv).T.astype(np.float64)
+        col = np.frombuffer(b, 'u1', nv * 3, off).reshape(3, nv).T.copy()
+        off += nv * 3 + nv + nv * 3                          # colour, part, normals
+        code = unplane(nt * 3, '<u4').astype(np.int64)
+        zero = (code == 0).astype(np.int64)
+        idx = (np.cumsum(zero) - zero - code).reshape(-1, 3)
+    else:
+        q = np.frombuffer(b, '<i2', nv * 3, off).reshape(-1, 3).astype(np.float64)
+        off += nv * 6
+        col = (np.frombuffer(b, 'u1', nv * 3, off).reshape(-1, 3) if ver >= 2
+               else np.full((nv, 3), 0x99, np.uint8))
+        off += nv * 3 if ver >= 2 else 0
+        off += nv if ver >= 3 else 0
+        if ver >= 4:                    # the CAD normals, then padding to 4 bytes
+            off += nv * 3
+            off += -off % 4
+        idx = np.frombuffer(b, '<u2' if ibytes == 2 else '<u4', nt * 3, off).reshape(-1, 3)
     g = q / 32767.0 * scale + centre                       # glTF axes, metres
     body = np.stack([g[:, 2], -g[:, 0], -g[:, 1]], axis=1)
     return body, col, idx.astype(np.int64)
 
 
 def cad_to_body(p) -> tuple[float, float, float]:
-    """A point or direction in the CAD frame (`hull_geometry.yaml`) in the body frame."""
-    return (-p[1], -p[0], -p[2])
+    """A point or direction in the CAD frame (`hull_geometry.yaml`) in the body frame.
+
+    The same map `load` applies to the mesh, because the two share a frame."""
+    return (p[2], -p[0], -p[1])
 
 
 def _stl(pos: np.ndarray, tris: np.ndarray) -> bytes:

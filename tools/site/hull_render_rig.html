@@ -21,12 +21,12 @@ canvas{width:700px;height:438px;display:block}</style>
 <script src="assets/hull-viewer.js"></script>
 <script>
 const SHOTS = [                        // [name, yaw, pitch] in radians
-  ['iso',          -0.72,   0.30],
-  ['bow',          -1.5708, 0.00],
+  ['iso',          -0.72,   0.30],      // yaw 0 looks down the long axis at the
+  ['bow',           0.00,   0.00],      // axial unit's end; -pi/2 is side-on
   ['quarter-aft',   1.92,   0.34],
   ['plan',         -1.5708, 1.2400],
   ['low-three',    -0.42,  -0.30],
-  ['profile',       0.00,   0.02],
+  ['profile',      -1.5708, 0.02],
 ];
 window.__done = []; window.__err = null;
 MonglaHull(document.getElementById('c'), 'assets/cad/hull.mgla', { fixed: true })

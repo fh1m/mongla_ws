@@ -14,19 +14,34 @@ THRUSTERS = model.thrusters(GEOMETRY)
 
 
 def test_the_hull_is_the_cads_size_along_the_body_axes():
-    """702 x 176 x 172 mm (CLAUDE.md, the current CAD): long along x, the
-    width across y, the height down z. A wrong axis swap fails here."""
+    """702 x 319.5 x 171.1 mm (`hull_geometry.yaml` envelope, roll pods
+    included): long along x, the width across y, the height down z. A wrong
+    axis swap fails here."""
+    import yaml
+    vx, vy, vz = yaml.safe_load(GEOMETRY.read_text())['envelope_mm']['vehicle']
     pos, _, idx = model.load(HULL)
-    ext = pos.max(0) - pos.min(0)
-    assert abs(ext[0] - 0.702) < 0.002, ext
-    assert abs(ext[1] - 0.1761) < 0.002, ext
-    assert abs(ext[2] - 0.1721) < 0.002, ext
+    ext = (pos.max(0) - pos.min(0)) * 1000.0
+    assert abs(ext[0] - vz) < 2.0, ext
+    assert abs(ext[1] - vx) < 2.0, ext
+    assert abs(ext[2] - vy) < 2.0, ext
     assert idx.max() < len(pos)
 
 
+def test_the_mesh_and_the_thrusters_share_an_origin():
+    """Both are about the hull axis at mid-length: the mesh is centred on it
+    along the length, and every thruster hub falls inside the drawn hull. A
+    mesh exported about another origin would draw the thrusters beside it."""
+    pos, _, _ = model.load(HULL)
+    lo, hi = pos.min(0), pos.max(0)
+    assert abs(lo[0] + hi[0]) < 0.002, (lo, hi)
+    for name, p, _ in THRUSTERS:
+        b = np.array(model.cad_to_body(p))
+        assert (lo - 0.001 <= b).all() and (b <= hi + 0.001).all(), name
+
+
 def test_the_nose_is_forward():
-    """The axial unit is at the nose (hull_geometry.yaml): in the body frame it
-    is at +x, inside the hull's own length, on the centreline."""
+    """The axial unit's end is forward (hull_geometry.yaml): in the body frame
+    it is at +x, inside the hull's own length, on the centreline."""
     axial = dict((n, p) for n, p, _ in THRUSTERS)['axial']
     x, y, z = model.cad_to_body(axial)
     pos, _, _ = model.load(HULL)
@@ -73,9 +88,9 @@ def test_every_mesh_the_urdf_names_is_served_beside_it(tmp_path):
     assert {m.get('filename') for m in root.iter('mesh')} | {'mongla.urdf'} == set(out)
 
 
-def test_the_thrusters_drawn_are_the_measured_five():
+def test_the_thrusters_drawn_are_the_measured_seven():
     """Read from the measured file; the allocator's mirror must agree with it
-    (test_geometric_allocation.py), so this is the same five."""
+    (test_geometric_allocation.py), so this is the same seven."""
     from mongla_control.geometric_allocation import THRUSTERS as MIRROR
     assert [(n, p, a) for n, p, a in THRUSTERS] == \
         [(n, tuple(map(float, p)), tuple(map(float, a))) for n, p, a in MIRROR]

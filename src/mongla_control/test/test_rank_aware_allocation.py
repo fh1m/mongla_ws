@@ -1,8 +1,9 @@
 """Final-CAD algebra in its original coordinates, never an installed channel map.
 
 Fixture provenance: PR534 at 5a4d5533, STEP SHA recorded inside the fixture.
-The generic allocator's historical axis names label rows here; no body-frame
-rotation, motor polarity, thrust calibration or vehicle qualification follows.
+The fixture's frame is the STEP's, which is now the allocator's own, so its axis
+names label these rows physically; no motor polarity, thrust calibration or
+vehicle qualification follows.
 """
 import itertools
 import json
@@ -120,7 +121,7 @@ def test_zero_limit_and_all_disabled_produce_only_zero_commands():
     out = a.allocate(surge=1)
     assert out.thrusts == (0.0,) * 7
     assert out.rank == 0
-    assert out.span_residual == (0, 1, 0, 0, 0, 0)
+    assert out.span_residual == tuple(float(a == 'surge') for a in AXES)
 
 
 @pytest.mark.parametrize('geometry', [

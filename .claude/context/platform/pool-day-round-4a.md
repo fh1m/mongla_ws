@@ -18,7 +18,7 @@ Four things are currently **guesses** that every control claim rests on:
 | `q/I` — drag over inertia | a `Cd` guess, swept 0.15–0.30 | the plant's only unmeasured term |
 | net buoyancy | assumed neutral | every force claim; the depth loop's standing effort |
 | inertia `I` | a **uniform-body guess** | **Warning: INDI** — [§12 of `measured-bars`](../measured-bars.md) found INDI destabilises when `I` is 1.7× off |
-| `BG` | assumed 10 mm | the passive roll stability the **unactuated roll axis** depends on |
+| `BG` | assumed 10 mm | the passive roll stiffness the roll pair works with or against |
 
 Three of the four are settled without ever arming a thruster (§2).
 
@@ -84,9 +84,9 @@ ros2 bag record /mongla/imu /mongla/state -o roll_decay
 ```
 
 Release from ~20°, let it settle completely. This is the only direct evidence
-that **passive roll stability is sufficient** on the five-thruster hull, where roll is
-unactuated. The final hull adds a roll thruster on each side; this test still measures the
-righting moment that pair will work against.
+of the hull's **passive roll stiffness**. The final hull drives roll with a thruster on each
+side, on the shortest couple of the three (231.5 mm); this test measures the righting moment
+that pair works with, and what is left if one of them fails.
 
 ---
 

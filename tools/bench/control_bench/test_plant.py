@@ -178,38 +178,41 @@ def test_the_fit_needs_the_inertia_and_that_is_the_catch():
 #  The hull's own geometry, reached through a second code path
 # ═══════════════════════════════════════════════════════════════════════════ #
 
-def test_the_wrench_matrix_says_roll_is_unactuated():
+def test_the_wrench_matrix_says_every_axis_is_actuated():
     """An independent confirmation, not a restatement. `geometric_allocation`
-    already found rank 5 of 6 with roll the unactuated axis. This builds B from
-    the same CAD file through completely different code and reaches the same
-    conclusion -- every roll entry exactly zero. Two derivations agreeing is
-    worth more than one asserted twice."""
+    finds rank 6 with one redundant vertical. This builds B from the same CAD
+    file through completely different code (and in Fossen axes) and reaches
+    the same conclusion. Two derivations agreeing is worth more than one
+    asserted twice."""
+    import numpy as np
     b = wrench_matrix(cad_hull_thrusters(20.0))
-    assert all(v == 0.0 for v in b[3]), f'roll row should be empty: {b[3]}'
-    assert any(v != 0.0 for v in b[4]), 'pitch must be actuated'
-    assert any(v != 0.0 for v in b[5]), 'yaw must be actuated'
+    assert np.linalg.matrix_rank(np.asarray(b), tol=1e-6) == 6
+    t = [x.name for x in cad_hull_thrusters(20.0)]
+    roll = dict(zip(t, b[3]))
+    assert abs(roll['roll_a']) > 0.1 and abs(roll['roll_b']) > 0.1, 'the roll pair rolls'
 
 
 def test_the_axial_thrust_line_is_on_the_axis():
-    """The nose unit's PROP HUB sits 0.12 mm off the centreline; the 8.1 mm
-    once recorded here was its motor's bounding box, pulled sideways by the
-    mount bracket (issue #9). Pure surge therefore does not pitch this hull."""
+    """The axial unit's PROP HUB is on the hull axis; an 8.1 mm once recorded
+    on the old hull was its motor's bounding box, pulled sideways by the mount
+    bracket (issue #9). Pure surge therefore makes no moment at all."""
     b = wrench_matrix(cad_hull_thrusters(20.0))
-    axial = -1
+    axial = [x.name for x in cad_hull_thrusters(20.0)].index('axial')
     assert b[0][axial] == pytest.approx(1.0), 'axial must be pure surge in force'
-    assert abs(b[4][axial]) == pytest.approx(0.00012, abs=1e-5)
+    assert [b[i][axial] for i in (3, 4, 5)] == pytest.approx([0, 0, 0], abs=1e-12)
 
 
 def test_the_frame_remap_puts_the_long_axis_on_surge():
-    """The CAD long axis is Y AND FOSSEN'S IS X. A remap error here would be
+    """The CAD long axis is Z AND FOSSEN'S IS X. A remap error here would be
     invisible until the vehicle drove sideways on a surge command."""
     t = {x.name: x for x in cad_hull_thrusters(20.0)}
     assert t['axial'].axis[0] == pytest.approx(1.0)
-    assert t['lateral_a'].axis[1] == pytest.approx(1.0)
-    assert abs(t['vertical_a'].axis[2]) == pytest.approx(1.0)
+    assert t['lateral_a'].axis[1] == pytest.approx(-1.0)      # cad +x is port
+    assert t['vertical_a'].axis[2] == pytest.approx(-1.0)     # cad +y is up
     # the vertical pair straddles the bow-stern axis, the lateral pair too
-    assert t['vertical_a'].position_m[0] == pytest.approx(-0.2595)
-    assert t['lateral_a'].position_m[0] == pytest.approx(-0.1750)
+    assert t['vertical_a'].position_m[0] == pytest.approx(0.2585)
+    assert t['lateral_a'].position_m[0] == pytest.approx(0.177358)
+    assert t['roll_a'].position_m[1] == pytest.approx(0.115941)   # starboard
 
 
 # ═══════════════════════════════════════════════════════════════════════════ #
@@ -234,9 +237,9 @@ def test_damping_needs_all_six_axes():
 
 def test_the_added_mass_ratio_survives_into_the_mass_matrix():
     """The plant must carry Lamb's result, not quietly re-derive it: sway
-    inertia over surge inertia is the 1.722 the hull's shape dictates."""
+    inertia over surge inertia is the 1.723 the hull's shape dictates."""
     m = Inertia().mass_matrix()
-    assert m[1] / m[0] == pytest.approx(1.722, abs=0.01)
+    assert m[1] / m[0] == pytest.approx(1.723, abs=0.01)
     assert m[1] == pytest.approx(m[2]), 'sway and heave are the same axis class'
     assert m[4] == pytest.approx(m[5]), 'pitch and yaw likewise'
 

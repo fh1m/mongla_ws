@@ -27,9 +27,10 @@ FRAME. Fossen body-fixed: x forward, y starboard, z DOWN, so depth is +z and
 heave is positive downward.
     nu  = [u v w p q r]   body-frame linear and angular velocity
     eta = [x y z phi theta psi]
-The CAD frame is not this frame: there the long axis is Y. The mapping is
-CAD +Y -> body +x, and `hull_geometry.yaml` says so at the top. A sign error
-here is the kind that looks like a tuning problem for a whole pool day.
+The CAD frame is not this frame: there the long axis is Z and Y is up. The
+mapping is body = (cad z, -cad x, -cad y), and `hull_geometry.yaml` names the
+CAD axes at the top. A sign error here is the kind that looks like a tuning
+problem for a whole pool day.
 """
 from __future__ import annotations
 
@@ -187,21 +188,20 @@ class Thruster:
 
 
 def cad_hull_thrusters(max_thrust_n: float) -> tuple[Thruster, ...]:
-    """The five-thruster CAD hull, in FOSSEN body axes.
+    """The seven-thruster CAD hull, in FOSSEN body axes.
 
     The axis remap is the whole point of this function. `hull_geometry.yaml`
-    is in the CAD frame, where the long axis is Y and Z is up-ish. Fossen is
+    is in the STEP's frame: z the long axis, y up, x across. Fossen is
     x-forward, y-starboard, z-DOWN. The mapping applied here is
 
-        CAD +Y -> body +x      (long axis, bow positive)
-        CAD +X -> body +y      (lateral bore -> starboard)
-        CAD -Z -> body +z      (vertical bore -> DOWN)
+        CAD +Z -> body +x      (long axis, axial unit's end forward)
+        CAD -X -> body +y      (lateral bore -> starboard)
+        CAD -Y -> body +z      (vertical bore -> DOWN)
 
-    The bow direction is still a convention, not a measurement.
-    `hull_geometry.yaml` says so explicitly: the axial unit sits at CAD
-    y = -0.3306 with a duct ring just beyond it at y = -351, which suggests
-    that end is the stern. Taken here as bow = CAD +Y. If that is backwards,
-    surge reverses -- verify against the vehicle before trusting any sign.
+    a proper rotation. Up is settled by the parts; the bow is not:
+    `hull_geometry.yaml` takes the axial unit's end (+z) as forward and says
+    so. If that is backwards, surge and sway reverse -- verify against the
+    vehicle before trusting any sign.
     """
     import yaml
     cfg = _CONTROL / 'config' / 'hull_geometry.yaml'
@@ -212,8 +212,8 @@ def cad_hull_thrusters(max_thrust_n: float) -> tuple[Thruster, ...]:
         ax, ay, az = t['axis']
         out.append(Thruster(
             name=t['name'],
-            position_m=(cy, cx, -cz),
-            axis=(ay, ax, -az),
+            position_m=(cz, -cx, -cy),
+            axis=(az, -ax, -ay),
             max_thrust_n=max_thrust_n))
     return tuple(out)
 
@@ -274,9 +274,9 @@ class Plant:
     def restoring(self, eta) -> list:
         """g(eta) -- the righting moment from CG sitting below CB.
 
-        This is why roll can be left unactuated. With no roll thruster the
-        only thing returning the hull to upright is BG, and the bench can now
-        say whether it is enough. Assumes neutral buoyancy, so the
+        The passive half of roll. The roll pair actuates it; with that pair
+        dead the only thing returning the hull to upright is BG, and the bench
+        can say whether it is enough. Assumes neutral buoyancy, so the
         force rows are zero and only the moments survive.
         """
         phi, theta = eta[3], eta[4]
