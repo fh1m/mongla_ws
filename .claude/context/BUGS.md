@@ -1593,3 +1593,26 @@ failures and one positive-control pass before the repair. They expire only the
 wait boundary and execute the real recorder and buffered I/O behavior. This is
 software ownership evidence, not a disk benchmark, durability claim or vehicle
 stop-time qualification.
+
+### Every armed move refused on entering AUTO; a timed-out move read as "could not start" `SEEN 2026-12-03` **FIXED**
+
+First armed bench check with the Bar30 fitted (no thrusters, the owner at the board).
+Every `set_depth` failed. Two defects stacked:
+
+- **Board.** Entering AUTO armed latched `Output authority lost - stop requested`
+  on 10 of 10 entries, so every `SROT_MOVE` was refused. The output task read the
+  arming authority with a zero-wait lock try. `Task_ControlLoop` runs on the same
+  core at the same priority and held `mtx_control` at every try for 21-40 ms, past
+  the 20 ms age limit (diagnostic builds: cause `w4`, holder `ControlLoop`). Fixed
+  upstream in Compasless/srot-control-board#107 (bce3d3c): a two-tick bounded wait.
+  On the board, 4 of 4 armed AUTO entries then ran the closed depth loop to their
+  timeout, with zero lock misses and no reboot.
+- **Host.** The board sends FAILED both for its own move timeout and for a move
+  that never entered AUTO. `srot_motion` said "could not start" for both, and it
+  appended whatever STATUSTEXT came last, including the board's 60 s INFO config
+  banner. It now reports a FAILED that arrives at 90 % or more of the p5 timeout
+  as "ran ... and the board ended it at its timeout", and it appends only board
+  text of WARNING severity or worse.
+
+Regression: `test_move_failure_reason.py`. Two of four tests fail with either host
+change reverted. The firmware half is the `authority_sliced` native scenario.

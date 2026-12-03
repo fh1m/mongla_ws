@@ -21,6 +21,14 @@ from .srot_moves import (  # noqa: F401
 )
 
 
+# A FAILED this late against the p5 timeout is the board's own move timeout. The
+# board counts from its start, after our send and its ACK, so the host sees slightly
+# less than p5. Its other FAILED, a move that never entered AUTO, comes at 0.5 s, so a
+# timeout under about 0.6 s cannot be told apart and reads as could-not-start.
+_TIMED_OUT_FRACTION = 0.9
+_SEVERITY_WARNING = 4   # MAV_SEVERITY_WARNING; INFO (6) and DEBUG (7) explain nothing
+
+
 class SrotMotion:
     """Methods of `SrotFC`; see `srot_fc.py` for the node."""
 
@@ -309,7 +317,8 @@ class SrotMotion:
                 return MoveResult(DENIED, f'{verb}: cancelled or SURFACE was requested')
             self._last_leg = None
             res = self._relay_move_ack(verb, on_progress, abort_fn,
-                                       _ack_budget_s(verb, p1, p2, p5))
+                                       _ack_budget_s(verb, p1, p2, p5),
+                                       board_timeout_s=p5)
         except BaseException:
             # The GCS heartbeat is independent and may remain alive after this
             # callback fails; a board AUTO primitive will otherwise keep running.
@@ -349,7 +358,8 @@ class SrotMotion:
         return MoveResult(hold.code, f'{res.reason} -- hold {settle:g} s did not '
                                      f'complete: {hold.reason}')
 
-    def _relay_move_ack(self, verb, on_progress, abort_fn, budget) -> MoveResult:
+    def _relay_move_ack(self, verb, on_progress, abort_fn, budget,
+                        board_timeout_s=None) -> MoveResult:
         """Wait for the terminal ACK. A STALL IS SILENCE, not slowness (B39).
 
         The MAVLink command protocol is explicit about this: *"The GCS should have
@@ -391,6 +401,14 @@ class SrotMotion:
                             return MoveResult(FAILED, f'{verb}: {cut}')
                     if on_progress is not None and code == SUCCEEDED:
                         on_progress(1.0)
+                    # The board sends FAILED both for its own move timeout and for a
+                    # move that never entered AUTO; only the time tells them apart.
+                    ran_s = time.monotonic() - started
+                    if (code == FAILED and board_timeout_s is not None and
+                            board_timeout_s > 0 and
+                            ran_s >= _TIMED_OUT_FRACTION * board_timeout_s):
+                        return MoveResult(code, self._timed_out_reason(
+                            verb, board_timeout_s, ran_s))
                     return MoveResult(
                         code, self._terminal_reason(verb, code, ack.result))
                 if ack.result == sp.ACK_IN_PROGRESS:
@@ -424,12 +442,32 @@ class SrotMotion:
                 f'not stuck in a refusing mode; a DEPTH_HOLD/AUTO refusal from an '
                 f'unhealthy Bar30 looks exactly like this')
 
+    def _timed_out_reason(self, verb, timeout_s, ran_s) -> str:
+        st = self._failure_text()
+        return (f'{verb}: ran for {ran_s:.1f}s and the board ended it at its '
+                f'{timeout_s:g}s timeout without reaching the target'
+                + (f' ({st})' if st else ''))
+
+    def _failure_text(self) -> str:
+        """The board's last STATUSTEXT, if it can explain a failure.
+
+        Only WARNING or worse. The board also sends INFO lines on its own
+        schedule (the 60 s configuration banner), and one of those landing
+        inside a move was appended to its failure as if it were the cause.
+        A message with no severity (a fake, an old reader) is kept.
+        """
+        msg = self._cache('STATUSTEXT')
+        severity = getattr(msg, 'severity', None) if msg is not None else None
+        if severity is not None and severity > _SEVERITY_WARNING:
+            return ''
+        return self._statustext()
+
     def _terminal_reason(self, verb, code, result=None) -> str:
         if code == SUCCEEDED:
             return f'{verb}: completed'
         if code == PREEMPTED:
             return f'{verb}: preempted by a newer move'
-        st = self._statustext()
+        st = self._failure_text()
         if result == sp.ACK_TEMPORARILY_REJECTED:
             # Distinct from a plain FAILED: the board did not start the move. But
             # fw rev 13 gave this code a SECOND meaning -- SROT_MOVE now requires
