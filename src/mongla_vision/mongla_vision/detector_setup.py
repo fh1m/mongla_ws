@@ -251,6 +251,14 @@ class DetectorSetupMixin:
             pending = self._pending_allowlist
             if pending is not allowlist:
                 det.update_allowlist(pending)
+            # conf and max_det likewise: a callback accepted during the load
+            # had no detector to reach and left only these (#554).
+            pending_conf = getattr(self, '_pending_conf', None)
+            if pending_conf is not None and pending_conf != conf:
+                det.update_conf(pending_conf)
+            pending_max = getattr(self, '_pending_max_det', None)
+            if pending_max is not None and pending_max != max_det:
+                det.update_max_det(pending_max)
             self._det = det
             self._model_epoch += 1
             if getattr(self, '_pending_model_conf', ''):
@@ -505,10 +513,13 @@ class DetectorSetupMixin:
                 # Apply across the whole registry (mirror max_det) so a live
                 # set_conf survives a later set_model switch -- otherwise it only
                 # touched the active model and reverted to the launch conf on the
-                # next switch. Single-model mode just updates self._det.
-                for det in (self._registry.values() if self._registry
-                            else ([self._det] if self._det is not None else [])):
-                    det.update_conf(new_conf)
+                # next switch. Single-model mode just updates self._det. Kept
+                # under the install lock so a model still loading takes it too.
+                with self._swap_lock:
+                    self._pending_conf = new_conf
+                    for det in (self._registry.values() if self._registry
+                                else ([self._det] if self._det is not None else [])):
+                        det.update_conf(new_conf)
                 self.get_logger().info(f"[DET  ] conf → {new_conf:.3f}")
 
             elif p.name == 'assoc_conf':
@@ -550,10 +561,13 @@ class DetectorSetupMixin:
 
             elif p.name == 'max_det':
                 new_max = int(p.value)
-                # Apply across the whole registry so a model switch keeps the cap.
-                for det in (self._registry.values() if self._registry
-                            else ([self._det] if self._det is not None else [])):
-                    det.update_max_det(new_max)
+                # Apply across the whole registry so a model switch keeps the cap,
+                # and under the install lock so a model still loading keeps it.
+                with self._swap_lock:
+                    self._pending_max_det = new_max
+                    for det in (self._registry.values() if self._registry
+                                else ([self._det] if self._det is not None else [])):
+                        det.update_max_det(new_max)
                 self.get_logger().info(f"[DET  ] max_det → {new_max}")
 
         return SetParametersResult(successful=True)

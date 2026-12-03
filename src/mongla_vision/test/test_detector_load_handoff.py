@@ -1,4 +1,5 @@
-"""An accepted class filter survives both phases of an asynchronous load."""
+"""Accepted settings survive both phases of an asynchronous load: the class
+filter (#552) and the scalar conf and max_det (#554)."""
 import threading
 from types import SimpleNamespace
 
@@ -78,3 +79,50 @@ def test_accepted_filter_is_applied_before_ready_generation(monkeypatch, during)
     assert node._det is made
     assert node._pending_allowlist == made.allowlist == ['drum_blue']
     assert node._published == [(3, ['drum_blue'])]
+
+
+class _ScalarDetector(_Detector):
+    def __init__(self, allowlist, conf, max_det):
+        super().__init__(allowlist)
+        self.conf, self.max_det = conf, max_det
+
+    def update_conf(self, value):
+        self.conf = value
+
+    def update_max_det(self, value):
+        self.max_det = value
+
+
+@pytest.mark.parametrize('during', ['construct', 'final_settings', 'after_ready'])
+def test_scalar_settings_accepted_during_load_reach_the_ready_model(monkeypatch, during):
+    node = _LoadingNode()
+
+    def change(phase):
+        if phase == during:
+            result = node._on_parameter_change([
+                SimpleNamespace(name='conf', value=0.8),
+                SimpleNamespace(name='max_det', value=3)])
+            assert result.successful
+
+    def construct(**kw):
+        change('construct')
+        return _ScalarDetector(kw['class_allowlist'], kw['conf'], kw['max_det'])
+
+    monkeypatch.setattr(S, 'make_detector', construct)
+    node._apply_assoc_conf = lambda _det: change('final_settings')
+    node._load_single_model_async(
+        model_path='fixture', device='auto', conf=0.45, iou=0.5,
+        imgsz=640, half=False, max_det=100, allowlist=node._pending_allowlist)
+    change('after_ready')     # the positive control: a model already live
+    assert (node._det.conf, node._det.max_det) == (0.8, 3)
+
+
+def test_a_load_with_no_late_change_keeps_its_construction_settings(monkeypatch):
+    node = _LoadingNode()
+    monkeypatch.setattr(S, 'make_detector', lambda **kw: _ScalarDetector(
+        kw['class_allowlist'], kw['conf'], kw['max_det']))
+    node._apply_assoc_conf = lambda _det: None
+    node._load_single_model_async(
+        model_path='fixture', device='auto', conf=0.45, iou=0.5,
+        imgsz=640, half=False, max_det=100, allowlist=node._pending_allowlist)
+    assert (node._det.conf, node._det.max_det) == (0.45, 100)
