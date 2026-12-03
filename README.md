@@ -163,8 +163,9 @@ silently win over your value.
 | a vision gain, for one test | `ros2 param set /mongla_manager vision.kp_yaw 80.0` | until restart |
 | a value for one call in a mission | the verb's own argument | that call |
 
-Every capability is **off until you switch it on**, so you bring the vehicle up bare and add one
-switch at a time. The template, with every key and its default, is
+Every capability is a switch with its own default, so you can bring the vehicle up bare and add
+one switch at a time. Most are off by default; `localization` is on and `retrodict` is off. Each
+default is in the generated list below. The template, with every key and its default, is
 [`config/bringup.example.yaml`](src/mongla_manager/config/bringup.example.yaml). It is generated
 from the code, as is the [full list of switches, nodes and parameters](.claude/context/reference/commands.md).
 Combinations worth knowing: [`launch-combinations.md`](.claude/context/platform/launch-combinations.md).
@@ -970,7 +971,7 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **156 entries, 1,245 rows of numbers**, each with the method, the conditions and the bar it had
+on: **156 entries, 1,246 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
 **19 of those 156 entries say in their own title that they took an earlier result back.** 10

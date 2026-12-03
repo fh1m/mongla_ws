@@ -1732,3 +1732,14 @@ def test_a_heartbeat_heard_after_the_command_confirms_set_mode():
             _timestamp=time.time() + 0.01)
     master.mav.command_long_send = send
     assert fc.set_mode('STABILIZE', timeout=1.0) == (True, 'STABILIZE')
+
+
+def test_a_stale_main_battery_is_absent_in_both_accessors():
+    """Issue #421: get_batteries expired a minute-old PM1, get_battery kept it."""
+    fc = _fc()
+    fc.master.messages['BATTERY_STATUS'] = SimpleNamespace(voltages=[16000])
+    assert fc.get_battery() is not None
+    v, c, _ = fc._battery_cache[sp.BATTERY_ID_MAIN]
+    fc._battery_cache[sp.BATTERY_ID_MAIN] = (v, c, time.monotonic() - 60.0)
+    assert fc.get_batteries() == {}
+    assert fc.get_battery() is None

@@ -59,12 +59,14 @@ def spin(*nodes, classic=None) -> None:
     """`rclpy.spin`, on the chosen executor, for one node or several."""
     ex, name = make_executor(nodes[0].get_logger(), classic)
     from .tether import declare
-    for n in nodes:
-        declare(n)                  # does this process survive the tether?
-        ex.add_node(n)
-    nodes[0].get_logger().info(f'[EXEC ] spinning on the {name} executor')
     from rclpy.executors import ExternalShutdownException
     try:
+        # Setup is inside the executor's lifetime: a node that fails to
+        # declare or register still gets the executor shut down (issue #366).
+        for n in nodes:
+            declare(n)              # does this process survive the tether?
+            ex.add_node(n)
+        nodes[0].get_logger().info(f'[EXEC ] spinning on the {name} executor')
         ex.spin()
     except ExternalShutdownException:
         # Ctrl-C on Jazzy: the signal handler shut the context down. That is

@@ -254,3 +254,20 @@ def test_a_camera_is_shown_the_air_lens_the_stack_loads(g, tmp_path, monkeypatch
     [cam] = g.list_cameras(d)
     assert cam['calibration']['file'] == 'b_air.json'
     assert cam['match'] == 'confirmed'
+
+
+def test_apply_does_not_keep_the_previous_cameras_serial(g, tmp_path, monkeypatch):
+    """Issue #386: a camera with no readable serial kept the source's serial."""
+    d = str(tmp_path)
+    _write(d, 'pi_forward_1280x720.json')
+    src = os.path.join(d, 'pi_forward_1280x720.json')
+    doc = json.load(open(src))
+    doc.update(usb_vid='1bcf', usb_pid='2cd1', usb_serial='OLD-SERIAL')
+    json.dump(doc, open(src, 'w'))
+    monkeypatch.setattr(g, 'camera_identity', lambda dev: {
+        'usb_vid': '0c45', 'usb_pid': '636d', 'usb_serial': '', 'card': 'Mono'})
+    name, err = g.apply_calibration(d, 'pi_forward_1280x720.json',
+                                    '/dev/video7', 'pi_downward')
+    assert err is None
+    out = json.load(open(os.path.join(d, name)))
+    assert out['usb_vid'] == '0c45' and 'usb_serial' not in out

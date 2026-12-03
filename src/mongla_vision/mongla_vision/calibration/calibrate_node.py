@@ -411,9 +411,9 @@ def main(args=None):
     from mongla_runtime.spin import spin
     rclpy.init(args=args)
     node = CalibrateNode.build()()
-    refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
-    node._publish(force=True)
     try:
+        refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
+        node._publish(force=True)
         spin(node)
     except KeyboardInterrupt:
         pass

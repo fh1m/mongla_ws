@@ -40,7 +40,7 @@ never matters:
 | Link | How it gets an address |
 |---|---|
 | Ethernet to a router | DHCP |
-| Ethernet straight to a laptop sharing its internet | DHCP from the laptop. On a NetworkManager laptop: `nmcli connection modify "<wired connection>" ipv4.method shared`, then reconnect |
+| Ethernet straight to a laptop sharing its internet | always **10.42.0.2**, fixed, plus DHCP from the laptop when it answers. On a NetworkManager laptop: `nmcli connection modify "<wired connection>" ipv4.method shared`, then reconnect; `ssh fh1m@10.42.0.2` works even when the laptop's DHCP does not |
 | Ethernet straight to a laptop, no sharing | a link-local address (169.254.x.x); `kutum.local` still resolves |
 | Wi-Fi | joins the network `setup.sh --system` asked for, on every boot when it is in range |
 

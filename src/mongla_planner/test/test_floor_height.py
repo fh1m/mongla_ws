@@ -31,7 +31,7 @@ def _run(publish_age_s=None, max_age_s=1.0):
                 if m._floor_h is not None:
                     break
             if m._floor_h is not None:
-                m._floor_h = (m._floor_h[0], time.time() - publish_age_s)
+                m._floor_h = (m._floor_h[0], time.monotonic() - publish_age_s)
         return MonglaMission.floor_height(m, timeout=0.05, max_age_s=max_age_s)
     finally:
         node.destroy_node()

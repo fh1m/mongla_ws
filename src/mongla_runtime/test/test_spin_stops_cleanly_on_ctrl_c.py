@@ -34,3 +34,25 @@ def test_an_external_shutdown_returns_from_spin(monkeypatch):
         info=lambda *_: None))
     S.spin(node)
     assert shut == [True]
+
+
+def test_a_node_that_fails_to_register_still_shuts_the_executor_down(monkeypatch):
+    """Issue #366: add_node raising escaped before the try/finally."""
+    shut = []
+
+    class _Ex:
+        def add_node(self, n):
+            raise RuntimeError('registration failed')
+
+        def spin(self):
+            raise AssertionError('must not spin')
+
+        def shutdown(self):
+            shut.append(True)
+
+    monkeypatch.setattr(S, 'make_executor', lambda *a, **k: (_Ex(), 'events'))
+    node = types.SimpleNamespace(get_logger=lambda: types.SimpleNamespace(
+        info=lambda *_: None))
+    with pytest.raises(RuntimeError, match='registration failed'):
+        S.spin(node)
+    assert shut == [True]

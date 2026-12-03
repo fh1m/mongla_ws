@@ -434,7 +434,7 @@ class SrotTelemetry:
             out[bid] = {'voltage': v, 'current': c}
         return out
 
-    def get_battery(self):
+    def get_battery(self, max_age_s: float = 5.0):
         """{'voltage','current'} (V/A) for the MAIN battery (id 0), or None.
 
         The manager reads battery['voltage'] for /mongla/state. Pinned to id 0 rather than 'whatever arrived
@@ -444,7 +444,11 @@ class SrotTelemetry:
         hit = self._battery_cache.get(sp.BATTERY_ID_MAIN)
         if hit is None:
             return None
-        voltage, current, _ = hit
+        voltage, current, stamp = hit
+        # The same expiry as get_batteries: a minute-old reading is not the
+        # pack's voltage now (issue #421).
+        if time.monotonic() - stamp > max_age_s:
+            return None
         if not self.battery_trusted(sp.BATTERY_ID_MAIN):
             voltage = math.nan            # a floating pin is absence (battery_trusted)
         return {'voltage': voltage, 'current': current}
