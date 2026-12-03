@@ -57,10 +57,18 @@ _CURRENT = ('Kutum', 'current platform', 'Mongla hull', 'current SROT',
 
 
 # ── the registry ────────────────────────────────────────────────────────────
-def _tracked() -> set[str]:
-    out = subprocess.run(['git', 'ls-files'], cwd=ROOT, check=True,
+def _tracked(root=ROOT) -> set[str]:
+    # NUL-separated: a tracked name may contain spaces (issue #324).
+    out = subprocess.run(['git', 'ls-files', '-z'], cwd=root, check=True,
                          capture_output=True, text=True).stdout
-    return set(out.split())
+    return {f for f in out.split('\0') if f}
+
+
+def test_a_tracked_name_with_a_space_is_one_file(tmp_path):
+    subprocess.run(['git', 'init', '-q'], cwd=tmp_path, check=True)
+    (tmp_path / 'recording one.mcap').write_text('x')
+    subprocess.run(['git', 'add', '.'], cwd=tmp_path, check=True)
+    assert _tracked(tmp_path) == {'recording one.mcap'}
 
 
 def validate(reg: dict, tracked: set[str]) -> list[str]:
