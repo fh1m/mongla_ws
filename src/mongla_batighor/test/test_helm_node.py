@@ -4,6 +4,7 @@ A fake manager records every goal that reaches it. Requests go through the
 real service, the way foxglove_bridge relays a browser's call, so each test
 reads the one thing that matters: which goals the vehicle was sent.
 """
+import contextlib
 import json
 import os
 import threading
@@ -72,57 +73,88 @@ class FakeDetector(Node):
 DISCOVERY_S = 20.0
 
 
-@pytest.fixture
-def rig(tmp_path, monkeypatch):
+class _Spinning:
+    """An executor spun on a thread this test owns: shut down, then joined (#566).
+
+    `ex.shutdown()` alone returns while the outer `ex.spin` thread may still be
+    inside a wait; destroying the nodes under it is the overlap the native
+    crash in #566 was caught in. Failing to stop is a failure, not a leak.
+    """
+
+    def __init__(self, ex, name):
+        self.ex = ex
+        self.thread = threading.Thread(target=ex.spin, daemon=True, name=name)
+        self.thread.start()
+
+    def stop(self):
+        self.ex.shutdown(timeout_sec=5.0)
+        self.thread.join(timeout=5.0)
+        assert not self.thread.is_alive(), f'{self.thread.name} did not stop'
+
+
+@contextlib.contextmanager
+def _helm_rig(tmp_path, monkeypatch, *, discovery_s=None):
+    """Everything the rig owns is released in `finally`, setup failures included."""
+    discovery_s = DISCOVERY_S if discovery_s is None else discovery_s
     # Three beats' slack: at 0.6 one slow service call on a loaded jazzy
     # runner lost a beating pilot and stopped the move (bead 35h).
     monkeypatch.setattr(seat_rules, 'LOST_S', 1.5)
     rclpy.init()
-    helm, mgr, me = HelmNode(log_path=tmp_path / 'helm.log'), FakeManager(), Node('browser')
-    dets = {c: FakeDetector(c) for c in ('forward', 'downward')}
-    ex = MultiThreadedExecutor(num_threads=4)
-    for n in (helm, mgr, me, *dets.values()):
-        ex.add_node(n)
-    spin = threading.Thread(target=ex.spin, daemon=True)
-    spin.start()
-    cli = me.create_client(Helm, '/mongla/batighor/helm')
-    # Discovery only: a wait costs time when it is slow, and a loaded CI
-    # runner took longer than 5 s to see the action server (#207, 2026-11-21).
-    assert cli.wait_for_service(timeout_sec=DISCOVERY_S)
-    states = []
-    me.create_subscription(String, '/mongla/batighor/helm_state',
-                           lambda m: states.append(json.loads(m.data)), LATCHED)
-    assert helm.move.wait_for_server(timeout_sec=DISCOVERY_S)
-    for c in dets:
-        assert helm._set[c].wait_for_service(timeout_sec=DISCOVERY_S)
+    owned, spinner = [], None
+    try:
+        helm, mgr, me = HelmNode(log_path=tmp_path / 'helm.log'), FakeManager(), Node('browser')
+        dets = {c: FakeDetector(c) for c in ('forward', 'downward')}
+        owned = [helm, mgr, me, *dets.values()]
+        ex = MultiThreadedExecutor(num_threads=4)
+        for n in owned:
+            ex.add_node(n)
+        spinner = _Spinning(ex, 'helm-rig-spin')
+        cli = me.create_client(Helm, '/mongla/batighor/helm')
+        # Discovery only: a wait costs time when it is slow, and a loaded CI
+        # runner took longer than 5 s to see the action server (#207, 2026-11-21).
+        assert cli.wait_for_service(timeout_sec=discovery_s)
+        states = []
+        me.create_subscription(String, '/mongla/batighor/helm_state',
+                               lambda m: states.append(json.loads(m.data)), LATCHED)
+        assert helm.move.wait_for_server(timeout_sec=discovery_s)
+        for c in dets:
+            assert helm._set[c].wait_for_service(timeout_sec=discovery_s)
 
-    def call(who, op, **kw):
-        req = Helm.Request(who=who, op=op, **kw)
-        fut = cli.call_async(req)
-        t0 = time.monotonic()
-        while not fut.done() and time.monotonic() - t0 < 5.0:
-            time.sleep(0.01)
-        return fut.result()
+        def call(who, op, **kw):
+            req = Helm.Request(who=who, op=op, **kw)
+            fut = cli.call_async(req)
+            t0 = time.monotonic()
+            while not fut.done() and time.monotonic() - t0 < 5.0:
+                time.sleep(0.01)
+            return fut.result()
 
-    def sent(n=1, timeout=3.0):
-        t0 = time.monotonic()
-        while len(mgr.goals) < n and time.monotonic() - t0 < timeout:
-            time.sleep(0.02)
-        return [g[0] for g in mgr.goals]
+        def sent(n=1, timeout=3.0):
+            t0 = time.monotonic()
+            while len(mgr.goals) < n and time.monotonic() - t0 < timeout:
+                time.sleep(0.02)
+            return [g[0] for g in mgr.goals]
 
-    def arrived(first):
-        # The first goal's arrival, on its own allowance: a test that then
-        # watches a short window for a second goal (a stop that must not come)
-        # had also to fit the first one in it, and on a loaded jazzy runner
-        # the first took longer than the 2 s window (#272, 2026-11-24).
-        return sent(1, timeout=DISCOVERY_S)[:1] == [first]
+        def arrived(first):
+            # The first goal's arrival, on its own allowance: a test that then
+            # watches a short window for a second goal (a stop that must not come)
+            # had also to fit the first one in it, and on a loaded jazzy runner
+            # the first took longer than the 2 s window (#272, 2026-11-24).
+            return sent(1, timeout=discovery_s)[:1] == [first]
 
-    sent.arrived = arrived
-    yield Rig((call, sent, mgr, states, tmp_path / 'helm.log'), dets)
-    ex.shutdown()
-    for n in (helm, mgr, me, *dets.values()):
-        n.destroy_node()
-    rclpy.shutdown()
+        sent.arrived = arrived
+        yield Rig((call, sent, mgr, states, tmp_path / 'helm.log'), dets)
+    finally:
+        if spinner is not None:
+            spinner.stop()
+        for n in owned:
+            n.destroy_node()
+        rclpy.shutdown()
+
+
+@pytest.fixture
+def rig(tmp_path, monkeypatch):
+    with _helm_rig(tmp_path, monkeypatch) as r:
+        yield r
 
 
 def test_a_watcher_cannot_drive_and_nothing_reaches_the_vehicle(rig):
@@ -212,7 +244,8 @@ def test_a_running_mission_is_not_stopped_when_the_pilot_goes_quiet(rig):
     def mission():
         while not stop_beating.wait(0.2):
             beat.publish(String(data='qualify'))
-    threading.Thread(target=mission, daemon=True).start()
+    beating = threading.Thread(target=mission, daemon=True)
+    beating.start()
     try:
         call('ana', 'request')
         call('ana', 'command', cmd='move_forward', fields_json='{"duration": 3}')
@@ -220,6 +253,8 @@ def test_a_running_mission_is_not_stopped_when_the_pilot_goes_quiet(rig):
         assert sent(2, timeout=2.0) == ['move_forward']
     finally:
         stop_beating.set()
+        beating.join(timeout=5.0)     # a publish in flight must end before teardown
+        assert not beating.is_alive()
 
 
 def _until(check, timeout=3.0):
@@ -300,7 +335,7 @@ def test_a_calibration_op_reaches_the_calibration_node_by_the_tuning_rule(rig):
     cal.create_service(Helm, '/mongla/vision/calibration/op', serve)
     ex = MultiThreadedExecutor(num_threads=2)
     ex.add_node(cal)
-    threading.Thread(target=ex.spin, daemon=True).start()
+    spinning = _Spinning(ex, 'calibration-spin')
     try:
         assert _until(lambda: call('raf', 'calibrate', cmd='configure',
                                    fields_json='{"medium": "water"}').ok)
@@ -316,7 +351,7 @@ def test_a_calibration_op_reaches_the_calibration_node_by_the_tuning_rule(rig):
         assert not r.ok and 'qualify' in r.message
         assert [g[1] for g in got] == ['configure']
     finally:
-        ex.shutdown()
+        spinning.stop()
         cal.destroy_node()
 
 
@@ -402,8 +437,7 @@ def test_a_lagging_browser_halves_the_viewers_video_and_nothing_else(rig):
     ex = rclpy.executors.SingleThreadedExecutor()
     for n in cams.values():
         ex.add_node(n)
-    t = threading.Thread(target=ex.spin, daemon=True)
-    t.start()
+    spinning = _Spinning(ex, 'camera-spin')
     try:
         assert not call('', 'link', fields_json='{"lag_s": "slow"}').ok
         assert _param(cams['forward'], 'stream_rate_hz') == 30.0
@@ -420,6 +454,21 @@ def test_a_lagging_browser_halves_the_viewers_video_and_nothing_else(rig):
         assert _until(lambda: states and states[-1].get('video_by') == 'c3d4x')
         assert 'link' not in [json.loads(l).get('op') for l in log.read_text().splitlines()]
     finally:
-        ex.shutdown()
+        spinning.stop()
         for n in cams.values():
             n.destroy_node()
+
+
+def test_a_rig_whose_discovery_fails_still_releases_everything(tmp_path, monkeypatch):
+    """#566: a discovery assert after the executor started bypassed the
+    fixture's teardown. The failure is forced rather than arranged on the graph,
+    because DDS keeps a destroyed server discoverable for a while."""
+    from rclpy.action import ActionClient
+    monkeypatch.setattr(ActionClient, 'wait_for_server', lambda self, timeout_sec=None: False)
+    before = {t.name for t in threading.enumerate()}
+    with pytest.raises(AssertionError):
+        with _helm_rig(tmp_path, monkeypatch, discovery_s=0.5):
+            pass
+    assert not rclpy.ok(), 'the context outlived a failed setup'
+    left = {t.name for t in threading.enumerate()} - before
+    assert not {n for n in left if n.startswith(('helm-rig-spin', 'helm-mission-list'))}, left
