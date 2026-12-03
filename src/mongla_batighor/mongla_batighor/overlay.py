@@ -1020,8 +1020,8 @@ def main(args=None):
     from mongla_runtime.spin import spin
     rclpy.init(args=args)
     node = Overlay()
-    refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
     try:
+        refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
         spin(node)
     except KeyboardInterrupt:
         pass

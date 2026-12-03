@@ -176,7 +176,14 @@ def main(args=None):
     from mongla_runtime.spin import spin
     rclpy.init(args=args)
     node = Deck()
-    refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
+    try:
+        refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
+    except BaseException:
+        # A refusal still ends the ROS context it opened (issue #345).
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+        raise
     threading.Thread(target=spin, args=(node,), daemon=True).start()
 
     def loop(scr):

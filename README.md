@@ -163,8 +163,9 @@ silently win over your value.
 | a vision gain, for one test | `ros2 param set /mongla_manager vision.kp_yaw 80.0` | until restart |
 | a value for one call in a mission | the verb's own argument | that call |
 
-Every capability is **off until you switch it on**, so you bring the vehicle up bare and add one
-switch at a time. The template, with every key and its default, is
+Every capability is a switch with its own default, so you can bring the vehicle up bare and add
+one switch at a time. Most are off by default; `localization` is on and `retrodict` is off. Each
+default is in the generated list below. The template, with every key and its default, is
 [`config/bringup.example.yaml`](src/mongla_manager/config/bringup.example.yaml). It is generated
 from the code, as is the [full list of switches, nodes and parameters](.claude/context/reference/commands.md).
 Combinations worth knowing: [`launch-combinations.md`](.claude/context/platform/launch-combinations.md).

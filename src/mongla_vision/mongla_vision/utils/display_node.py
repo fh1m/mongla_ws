@@ -465,8 +465,12 @@ def main(args=None):
     from mongla_runtime.params_file import refuse_unknown
     try:
         refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
-    except Exception:
+    except BaseException:
         node.stop_pipeline()       # or the camera and detector it spawned live on
+        # A refusal still ends the ROS context it opened (issue #345).
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
         raise
 
     from rclpy.executors import ExternalShutdownException
