@@ -5,7 +5,8 @@ abstract: >-
   An independent ROS 2 control, mission and perception stack for autonomous
   underwater vehicles: reflexes on a 500 Hz flight board, thinking on a
   Raspberry Pi 5 with a Hailo-8, and a public measurement ledger that keeps its
-  own retractions. Nothing in this stack has been in water.
+  own retractions. The current platform, this stack on the SROT board in the
+  Mongla hull, has not been in water.
 type: software
 license: MIT
 repository-code: "https://github.com/fh1m/mongla_ws"

@@ -193,6 +193,7 @@ _GYRO_GAIN_LENS_PIVOT = (1.058, 0.830)
 HEIGHT_STALE_S = 2.0
 
 # How old the board's heading may be when a distance run places an interval
-# by it. /mongla/state publishes on change, so this is generous: a still hull
-# with a steady heading republishes rarely.
+# by it. /mongla/state is published every telemetry tick (0.5 s,
+# node_setup.py), so 2 s is four missed ticks: generous on purpose, since a
+# heading older than that means the manager or its link has stalled.
 HEADING_MAX_AGE_S = 2.0

@@ -78,7 +78,7 @@ took back. A test compares the code's constants with the ledger, in both directi
 |---|---|---|
 | **driving it** (pool day, the deck, a laptop and a cable) | [Pool day](../platform/pool-day.md) | [Every launch switch](../platform/launch-combinations.md) · [Recording a run](../platform/foxglove-and-bags.md) |
 | **writing a mission** | [The mission cookbook](../missions/mission-cookbook.md) | [The vision verbs](../missions/command-reference.md) · [The client and the DSL](../missions/client-and-dsl-api.md) |
-| **changing the code** | [The six packages](../packages/README.md) | [How the docs stay true](../reference/how-the-docs-stay-true.md) · [Every known defect](../BUGS.md) |
+| **changing the code** | [Package index](../packages/README.md) | [How the docs stay true](../reference/how-the-docs-stay-true.md) · [Every known defect](../BUGS.md) |
 | **working on the firmware side** | [How the host drives the board](../platform/srot-integration.md) | [The cross-repo contract](../platform/cross-repo-contract.md) · [What we have asked for](../upstream/README.md) |
 | **just curious** | [The Shift](../../../docs/the-shift.md) | [What owning the whole chain buys](../the-whole-chain.md) · [the site](https://fh1m.github.io/mongla_ws/), where the explainers let you turn the knobs |
 

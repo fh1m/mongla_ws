@@ -676,7 +676,7 @@ rather than a desk, so they are written to be reused:
 | [`mongla_batighor`](.claude/context/packages/mongla_batighor/README.md) | Batighor, the operator center: Lichtblick served from Kutum, on our layouts | 267 | 2 |
 
 **412 test files against the source.** The ROS surface really is that small: one action
-`/mongla/move` carrying one verb per goal, and one topic `/mongla/state` publishing on change,
+`/mongla/move` carrying one verb per goal, and one topic `/mongla/state` published twice a second,
 where an absent value is `NaN` and never `0.0`.
 
 ### Adding a verb is two edits

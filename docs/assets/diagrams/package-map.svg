@@ -29,6 +29,14 @@
 <line x1="182" y1="392" x2="182" y2="420" stroke="#5a8dff" stroke-width="1.6"/>
 <path d="M182,420 L178.2,411.9 L185.8,411.9 z" fill="#5a8dff"/>
 <text x="192.0" y="410.0" class="b" text-anchor="start">flow velocity</text>
+<rect x="400" y="424" width="250" height="62" fill="#0a0d13" stroke="#788294" stroke-width="1"/>
+<text x="416.0" y="448.0" class="v" text-anchor="start">mongla_batighor</text>
+<text x="416.0" y="472.0" class="v" text-anchor="start">the helm: goals on /mongla/move</text>
+<line x1="525" y1="424" x2="525" y2="234" stroke="#ff2a14" stroke-width="1.6" stroke-dasharray="5 4"/>
+<path d="M525,234 L528.8,242.1 L521.2,242.1 z" fill="#ff2a14"/>
+<rect x="400" y="494" width="250" height="62" fill="#0a0d13" stroke="#788294" stroke-width="1"/>
+<text x="416.0" y="518.0" class="v" text-anchor="start">mongla_runtime</text>
+<text x="416.0" y="542.0" class="v" text-anchor="start">how every node runs</text>
 <rect x="720" y="100" width="408" height="130" fill="#0a0d13" stroke="#ff0000" stroke-width="1"/>
 <text x="736.0" y="124.0" class="v" text-anchor="start">mongla_manager</text>
 <text x="736.0" y="146.0" class="l" text-anchor="start">auv_manager_node: the ONLY node</text>

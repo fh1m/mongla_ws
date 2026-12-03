@@ -87,10 +87,14 @@ class Retrodictor:
         if t < ev[0].t:
             self.refused += 1
             return False
-        i = bisect.bisect_right([e.t for e in ev], t)
+        # Bisect on the events themselves: building a list of every time first
+        # made each late arrival cost the whole retained log (issues #369, #395).
+        i = bisect.bisect_right(ev, t, key=lambda e: e.t)
         # A late event that raises must leave the log and the filter exactly
         # as they were; otherwise the tail it cut out is lost (issue #418).
-        saved = (snapshot(self.filt), list(ev), self.late, self.replayed)
+        # Only ev[i:] is cut and re-appended, so only it is saved: a copy of
+        # the whole log would cost what the bisection saves.
+        saved = (snapshot(self.filt), ev[i:], self.late, self.replayed)
         try:
             restore(self.filt, ev[i].before)
             tail = ev[i:]
@@ -118,8 +122,8 @@ class Retrodictor:
             self.replayed += len(tail)
             return True
         except Exception:
-            state, events, self.late, self.replayed = saved
-            ev[:] = events
+            state, tail, self.late, self.replayed = saved
+            ev[i:] = tail
             restore(self.filt, state)
             raise
 

@@ -13,8 +13,10 @@ def discover_cameras(max_probe: int = 8) -> list[dict]:
 
     Resolves /dev/v4l/by-id/ symlinks (stable names) first, then
     probes cv2.VideoCapture(i) for indices 0..max_probe-1 as fallback.
-    The index fallback includes only indices where VideoCapture.isOpened()
-    returns True. By-id links are listed without opening them.
+    Every entry is opened once for capture before it is listed, by-id links
+    included: the by-id set also holds metadata nodes, which do not open. So
+    enumeration probes the devices; do not run it against a camera another
+    process is streaming from.
     """
     found: dict[int, dict] = {}
 

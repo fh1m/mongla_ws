@@ -29,8 +29,10 @@ deploy or by `release.sh prune`.
 
 The packaged courses in `src/mongla_localization/mongla_localization/courses/` are
 templates: classes and nominal sizes, every position unset. The loader reads the deck copy
-first (`$MONGLA_COURSE_DIR`, then `~/mongla/deck/courses`, then the package), so a survey
-on the day needs no rebuild.
+first: `$MONGLA_COURSE_DIR`, then `~/mongla/deck/courses`, then the legacy
+`~/.mongla/courses`, then the package (`course_map._search_dirs`). On Kutum `~/.mongla` is
+a link to the deck, so the legacy step is the deck again; on another machine an old file
+there shadows the packaged template. A survey on the day needs no rebuild.
 
 ## What the file holds, and who reads each part
 

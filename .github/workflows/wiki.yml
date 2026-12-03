@@ -11,9 +11,10 @@ name: Wiki
 #                             guards, commit to a review branch and open a PR.
 #   merge PR      -> publish: regenerate wiki from the approved main branch
 #
-# If a wiki edit breaks a guard (a link to no page, a stale constant), it is not
-# committed to main: it goes to a branch and a pull request says what failed.
-# The edit stays in the wiki meanwhile. Opening that pull request needs the repo
+# Every wiki edit goes to a branch and a pull request, whether the doc guards
+# pass or not; main changes only when that PR merges. A guard failure (a link
+# to no page, a stale constant) is written into the PR, and it must not be
+# merged until it passes. The edit stays in the wiki meanwhile. Opening that pull request needs the repo
 # setting Actions -> General -> "Allow GitHub Actions to create and approve pull
 # requests"; without it the branch is still pushed and the run says so.
 #
