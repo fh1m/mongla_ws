@@ -1568,3 +1568,14 @@ delivery across a clock adjustment, retained age, one-time consumption and
 recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
+
+### A failed rate negotiation reported the requested rate `REPRODUCED 2026-12-01` **FIXED**
+
+Issue #555. `V4L2MailboxCamera._negotiate` built its `VIDIOC_S_PARM` request as
+`1 / fps` and read the answer from that same struct, so a refused `S_PARM`, or a reply of
+`0/0`, came back as the requested rate. It reached the capture record as
+`negotiated_mode.fps`. The period is now read back with `VIDIOC_G_PARM`. With no usable
+readback the rate is NaN: the node logs it as unreported and the record writes null.
+On Kutum both DECXIN units read back 60, 120 and 30 for those requests.
+`test_v4l2_rate_is_read_back.py`: 8 of 10 fail with the old negotiation.
+
