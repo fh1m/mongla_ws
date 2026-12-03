@@ -261,8 +261,8 @@ def main(args=None):
     from mongla_runtime.spin import spin
     rclpy.init(args=args)
     node = CourseNode()
-    refuse_unknown(node)
     try:
+        refuse_unknown(node)
         spin(node)
     except KeyboardInterrupt:
         pass
