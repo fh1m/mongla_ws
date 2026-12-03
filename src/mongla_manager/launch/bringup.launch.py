@@ -317,7 +317,7 @@ def generate_launch_description():
         DeclareLaunchArgument('camera_profile', default_value='pi_forward',
                               description='Camera HARDWARE profile (CAMERA_PROFILES in '
                                           'mongla_vision/config.py -- the loaded copy). '
-                                          'Default pi_forward is the vehicle\'s Fantech.'),
+                                          'Default pi_forward is the left camera of the DECXIN pair.'),
         DeclareLaunchArgument('model',      default_value='gate_sharks',
                               description='vision_stack:=generic -- model stem in '
                                           'mongla_vision/models/ (a <stem>.yaml '
