@@ -1568,3 +1568,18 @@ delivery across a clock adjustment, retained age, one-time consumption and
 recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
+
+### Odometry reached the board unadmitted, and a refused pose moved the reset history `REPRODUCED 2026-12-01` **FIXED**
+
+Issue #561, dormant: `position_uplink` and `velocity_uplink` default off, and the board
+has no consumer yet. `_on_odom_uplink` checked only that the clock fit was good and the
+stamp positive. It sent a 10 s old or future pose, a pose in another frame, and duplicate
+or reordered stamps. `_send_position_uplink` moved `_pos_last` and `_pos_reset` before
+the sender validated the pose, and the sender checked only four covariance diagonals of
+the 21 it transmits. So a NaN pose between two good ones hid a 5 m jump, and a refused
+pose invented two resets. Now: the freshness bound every odometry consumer uses
+(`ODOM_MAX_AGE_S` through `capture_monotonic`); strictly increasing stamps; frames
+`odom_ned` or `pool` to `mongla`; every transmitted covariance entry finite (x, y, z and
+yaw variance positive, roll and pitch at least zero); and the reset history committed only
+when the pose is sent. `test_uplink_board_capture.py`: 12 of 22 fail without the fix.
+
