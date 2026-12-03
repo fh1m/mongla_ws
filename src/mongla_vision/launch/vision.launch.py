@@ -24,9 +24,11 @@ Usage:
     # Replay a recorded run:
     ros2 launch mongla_vision vision.launch.py video_file:=/tmp/pool_run.mp4 classes:=gate
 
-    # Any sensor_msgs/Image topic (a bag replay, a re-published stream):
+    # A live sensor_msgs/Image stream stamped on this host's wall clock. A
+    # recorded bag is refused here (its stamps are old, and an old stamp is
+    # never made fresh, #545): replay a bag with bringup's replay:=true.
     ros2 launch mongla_vision vision.launch.py camera:=forward \\
-        topic:=/replay/forward/image_raw
+        topic:=/live/forward/image_raw
 
     # Start paused (resume per task to save GPU):
     ros2 launch mongla_vision vision.launch.py camera:=forward paused:=true
