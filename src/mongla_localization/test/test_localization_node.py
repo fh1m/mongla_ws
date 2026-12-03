@@ -7,6 +7,7 @@ a filter fed a NaN, a zero, or a 2-second dt still publishes a confident pose.
 import math
 import time
 from collections import deque
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -43,6 +44,14 @@ class _Header:
         self.stamp = _Stamp(t)
 
 
+def _heading(n, absolute, board=0.0):
+    """A capture-paired heading, using this fixture's input clock."""
+    header = _Header(n._last_input_t or 100.0)
+    header.frame_id = 'pool'
+    return SimpleNamespace(header=header, absolute_yaw_deg=absolute,
+                           board_yaw_deg=board)
+
+
 class _Imu:
     def __init__(self, t, gyro=(0.0, 0.0, 0.0), accel=(0.0, 0.0, -9.80665),
                  attitude=True):
@@ -71,6 +80,8 @@ def _node(disarmed: bool = False):
     obj = ln.LocalizationNode.__new__(ln.LocalizationNode)
     obj._filter = RIEKF(P0_accel_bias=ln.ACCEL_BIAS_PRIOR,   # as the node builds it
                          odometry_scale_sigma=ln.FLOW_SCALE_SIGMA)
+    obj.get_clock = lambda: SimpleNamespace(now=lambda: SimpleNamespace(
+        nanoseconds=int((obj._last_input_t or 100.0) * 1e9)))
     obj._last_imu_t = None
     obj._imu_gap_warned = True          # suppress the logger call
     obj._n = {'imu': 0, 'att': 0, 'depth': 0, 'yaw': 0, 'flow': 0, 'fix': 0, 'fix_refused': 0,
@@ -478,7 +489,7 @@ def test_an_anchor_reaches_the_filter_and_flips_the_frame():
     n = _node()
     n._on_imu(_Imu(100.0))                     # clock only
     n._on_imu(_Imu(100.02))                    # the board attitude to pair with
-    n._on_heading(type('F', (), {'data': 137.0})())
+    n._on_heading(_heading(n, 137.0))
     assert n._anchored is True
     assert n._n['yaw'] == 1
     assert n._filter.X.yaw_deg() == pytest.approx(137.0, abs=0.5)
@@ -490,7 +501,7 @@ def test_an_anchor_with_no_board_attitude_is_REFUSED_not_claimed():
     heard the board may be minutes old; claiming `pool` on it is a wrong
     heading zero that nothing downstream can detect."""
     n = _node()
-    n._on_heading(type('F', (), {'data': 137.0})())
+    n._on_heading(_heading(n, 137.0))
     assert n._anchored is False
     assert n._yaw_offset_deg == 0.0
 
@@ -635,7 +646,7 @@ def test_the_anchor_HOLDS_against_50hz_board_attitude():
     t = _fly_board(n, 100.0, 1.0, 30.0)
     assert n._filter.X.yaw_deg() == pytest.approx(30.0, abs=0.5)
     assert _published_frame(n) == frames.ODOM
-    n._on_heading(type('F', (), {'data': -60.0})())
+    n._on_heading(_heading(n, -60.0, board=30.0))
     t = _fly_board(n, t, 5.0, 30.0)
     assert n._filter.X.yaw_deg() == pytest.approx(-60.0, abs=1.0)
     assert _published_frame(n) == frames.POOL
@@ -654,9 +665,9 @@ def test_the_anchor_HOLDS_against_50hz_board_attitude():
 def test_a_later_anchor_replaces_the_offset_rather_than_stacking():
     n = _node()
     t = _fly_board(n, 100.0, 1.0, 30.0)
-    n._on_heading(type('F', (), {'data': -60.0})())
+    n._on_heading(_heading(n, -60.0, board=30.0))
     t = _fly_board(n, t, 1.0, 30.0)
-    n._on_heading(type('F', (), {'data': -55.0})())     # a better look
+    n._on_heading(_heading(n, -55.0, board=30.0))     # a better look
     _fly_board(n, t, 2.0, 30.0)
     assert n._filter.X.yaw_deg() == pytest.approx(-55.0, abs=1.0)
 
@@ -670,7 +681,7 @@ def test_flow_dead_reckons_along_the_POOL_heading_after_the_anchor():
     R it runs along +30, labelled `pool`."""
     n = _node()
     t = _fly_board(n, 100.0, 1.0, 30.0)
-    n._on_heading(type('F', (), {'data': -60.0})())
+    n._on_heading(_heading(n, -60.0, board=30.0))
     t0 = _fly_board(n, t, 1.0, 30.0)
     p0 = n._filter.X.p[:2].copy()
     t = _fly_board(n, t0, 1.0, 30.0, speed=lambda tt: 0.5 * (tt - t0),
@@ -690,7 +701,7 @@ def test_the_anchor_survives_a_retrodicted_replay_across_it():
     n = _node()
     n._retro = ln.Retrodictor(n._filter, horizon_s=2.0)
     t = _fly_board(n, 100.0, 1.0, 30.0)
-    n._on_heading(type('F', (), {'data': -60.0})())
+    n._on_heading(_heading(n, -60.0, board=30.0))
     t = _fly_board(n, t, 0.5, 30.0)
     late = type('T', (), {})()
     late.header = _Header(t - 0.8)                  # before the anchor
@@ -698,8 +709,9 @@ def test_the_anchor_survives_a_retrodicted_replay_across_it():
     late.twist.twist = type('T3', (), {})()
     late.twist.twist.linear = type('L', (), {'x': 0.0, 'y': 0.0, 'z': 0.0})()
     late.twist.covariance = [0.0] * 36
+    late_before = n._retro.late  # the capture-stamped anchor can itself be late
     n._on_flow(late)
-    assert n._retro.late == 1
+    assert n._retro.late == late_before + 1
     _fly_board(n, t, 0.5, 30.0)
     assert n._filter.X.yaw_deg() == pytest.approx(-60.0, abs=1.0)
 
@@ -711,7 +723,7 @@ def test_a_floor_correction_is_KEPT_not_undone_by_the_board():
     board sample pulls yaw straight back and the drift bound bounds nothing."""
     n = _node(disarmed=True)
     t = _fly_board(n, 100.0, 1.0, 30.0)
-    n._on_heading(type('F', (), {'data': -60.0})())
+    n._on_heading(_heading(n, -60.0, board=30.0))
     n._on_floor_grid(type('F', (), {'heading_deg': -60.0})())   # the reference
     t = _fly_board(n, t, 1.0, 32.0)                     # drifted board
     assert n._filter.X.yaw_deg() == pytest.approx(-58.0, abs=0.5)
@@ -746,13 +758,17 @@ def test_a_late_floor_heading_is_judged_against_the_yaw_of_its_frame():
     n = _node(disarmed=True)
     n._retro = ln.Retrodictor(n._filter, horizon_s=2.0)
     t = _fly_board(n, 100.0, 1.0, 30.0)
-    n._on_heading(type('F', (), {'data': -60.0})())    # pool = board - 90
+    n._on_heading(_heading(n, -60.0, board=30.0))    # pool = board - 90
     t = _fly_board(n, t, 1.0, 30.0)
-    late_s, board = 0.3, 30.0
+    late_s, board, turn_start = 0.3, 30.0, t
     for _ in range(20):                                # 30 -> 50 deg, 10 deg/s
         t = _fly_board(n, t, 0.1, board + 1.0, from_yaw=board, turn_s=0.1)
         board += 1.0
-        n._on_floor_grid(_grid_seen_at(t - late_s, (board - 10.0 * late_s) - 90.0))
+        # The first delayed frames predate the turn: their true board yaw
+        # is still 30 degrees, not an extrapolated 27/28 degrees. Evaluate
+        # the prescribed trajectory at capture time independently of filter.
+        capture_yaw = 30.0 + 10.0 * max(0.0, t - late_s - turn_start)
+        n._on_floor_grid(_grid_seen_at(t - late_s, capture_yaw - 90.0))
     t = _fly_board(n, t, 1.0, board)                   # the board has the last word
     assert n._n['grid'] > 0, 'no grid reading was applied -- the test proves nothing'
     assert n._filter.X.yaw_deg() == pytest.approx(board - 90.0, abs=0.5)
@@ -833,6 +849,21 @@ def test_a_lane_line_along_the_hull_is_applied_and_counted():
     n._on_lane_line(type('F', (), {'heading_deg': 0.0})())   # the reference
     n._on_lane_line(type('F', (), {'heading_deg': 0.0})())
     assert n._n['lane'] == 1
+
+
+@pytest.mark.parametrize('bad', [float('nan'), float('inf')])
+def test_a_nonfinite_floor_heading_never_becomes_the_reference(bad):
+    """Issue #330: the first read after an anchor is stored as the reference,
+    so a non-finite one must be refused, and a later finite read must still be
+    able to establish it."""
+    n = _node()
+    n._anchored = True
+    n._on_floor_grid(type('F', (), {'heading_deg': bad})())
+    assert 'grid' not in n._floor_ref and n._n['grid_refused'] == 1
+    n._on_floor_grid(type('F', (), {'heading_deg': 0.0})())   # the reference
+    assert math.isfinite(n._floor_ref['grid'])
+    n._on_floor_grid(type('F', (), {'heading_deg': 0.0})())
+    assert n._n['grid'] == 1
 
 
 def test_the_lane_line_is_ignored_until_anchored():
@@ -1484,7 +1515,7 @@ def test_a_rendered_floor_bounds_drift_under_any_mount(feature):
     n = _node(disarmed=True)
     handler = n._on_lane_line if on == 'lane' else n._on_floor_grid
     t = _fly_board(n, 100.0, 1.0, 30.0)
-    n._on_heading(type('F', (), {'data': -60.0})())
+    n._on_heading(_heading(n, -60.0, board=30.0))
     handler(_floor_msg(read(-60.0)))                  # the reference read
     t = _fly_board(n, t, 1.0, 33.0)                   # board drifts, hull holds
     assert n._filter.X.yaw_deg() == pytest.approx(-57.0, abs=0.5)

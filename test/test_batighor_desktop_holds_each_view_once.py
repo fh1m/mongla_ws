@@ -291,3 +291,22 @@ def test_two_windows_placed_at_once_both_end_full_screen_and_both_are_pressed(mo
         assert all(pool.map(lambda w: mod.place(*w), [(1, 'eDP-1'), (2, 'DP-2')]))
     assert state['fs'] == {'0xa': 1, '0xb': 1}
     assert state['pressed'] == {'0xa': len(mod.PRESS_AT_S), '0xb': len(mod.PRESS_AT_S)}
+
+
+def test_god_mode_is_both_screens_or_nothing(desk, capsys):
+    """One window already open takes a second launch's link and keeps its view,
+    so the second screen never appears. God mode says so instead of half doing it."""
+    duo = [{'name': 'eDP-1', 'width': 3840, 'height': 2160, 'x': 0, 'y': 0, 'physicalWidth': 340},
+           {'name': 'DP-2', 'width': 3840, 'height': 1100, 'x': 0, 'y': 1080, 'physicalWidth': 340}]
+    desk.hyprland = lambda cmd: json.dumps(duo)
+    assert desk.main(['h', '--god']) == 0
+    assert '--defaultLayout=batighor_pilot' in desk.launches[0]
+    assert '--defaultLayout=vitals' in desk.launches[1]
+    assert 'god mode' in capsys.readouterr().out
+    desk.launches.clear()
+    desk.hyprland = lambda cmd: json.dumps(duo[:1])
+    assert desk.main(['h', '--god']) == 1 and not desk.launches
+    desk.hyprland = lambda cmd: json.dumps(duo)
+    desk.running = lambda: True
+    assert desk.main(['h', '--god']) == 1 and not desk.launches
+    assert 'close' in capsys.readouterr().err

@@ -140,6 +140,12 @@ def anchor_from(fused, hull_relative_yaw_deg: float,
         return Anchor(False, support=support, spread_deg=spread, rule=rule,
                       reason=f'pose spread {spread:.1f} deg is too wide to '
                              f'redefine a heading')
+    angles = (getattr(fused, 'yaw_deg', float('nan')), hull_relative_yaw_deg,
+              board_world_bearing_deg)
+    if not all(math.isfinite(float(x)) for x in angles):
+        return Anchor(False, support=support, spread_deg=spread, rule=rule,
+                      reason=f'no finite heading to anchor (pose yaw, hull yaw, '
+                             f'board bearing = {angles})')
     absolute = absolute_heading(float(fused.yaw_deg), board_world_bearing_deg)
     offset = _wrap180(absolute - float(hull_relative_yaw_deg))
     # A hull heading the board did not give (head() returns NaN) is not a
@@ -165,6 +171,33 @@ def apply_offset(relative_deg: float, offset_deg: Optional[float]) -> float:
     if offset_deg is None or offset_deg != offset_deg:
         return _wrap360(relative_deg)
     return _wrap360(float(relative_deg) + float(offset_deg))
+
+
+def paired_yaw(history, t: float, *, max_gap_s: float) -> Optional[float]:
+    """Interpolate raw board yaw at a capture instant, without extrapolation.
+
+    Exact samples need no interpolation. Otherwise both neighbours must be
+    finite and their interval bounded by the caller's existing freshness bar.
+    A turn through +/-180 follows the short angular arc.
+    """
+    if not math.isfinite(t):
+        return None
+    rows = sorted(dict(history).items())     # last message wins a stamp tie
+    before = None
+    for stamp, yaw in rows:
+        if stamp == t:
+            return float(yaw) if yaw is not None and math.isfinite(yaw) else None
+        if stamp > t:
+            if before is None:
+                return None
+            tb, yb = before
+            if (not 0.0 < stamp - tb <= max_gap_s
+                    or yb is None or yaw is None
+                    or not (math.isfinite(yb) and math.isfinite(yaw))):
+                return None
+            return _wrap180(yb + (t - tb) / (stamp - tb) * _wrap180(yaw - yb))
+        before = stamp, yaw
+    return None
 
 
 # A floor feature bounds heading DRIFT. `flow_floor` measures the grid's or the

@@ -13,15 +13,15 @@ def test_a_tool_with_no_numbers_is_not_measured(monkeypatch):
     monkeypatch.setattr(tool, '_load', lambda: {'grabber2': {'camera': 'forward'}})
     assert tool.is_measured('grabber2') is False
     assert tool.offset_m('grabber2') is None
-    assert tool.pixel_offset('grabber2', fx=500, fy=500, range_m=2.0) is None
+    assert tool.pixel_offset('grabber2', fx=500, fy=500, optical_depth_m=2.0) is None
 
 
 def test_an_offset_is_refused_in_the_other_cameras_image(monkeypatch):
     monkeypatch.setattr(tool, '_load', lambda: {'dropper': {
         'camera': 'downward', 'x': 0.05, 'y': 0.0, 'z': 0.0}})
-    assert tool.pixel_offset('dropper', fx=500, fy=500, range_m=1.0,
+    assert tool.pixel_offset('dropper', fx=500, fy=500, optical_depth_m=1.0,
                              camera='downward') == (25.0, 0.0)
-    assert tool.pixel_offset('dropper', fx=500, fy=500, range_m=1.0,
+    assert tool.pixel_offset('dropper', fx=500, fy=500, optical_depth_m=1.0,
                              camera='forward') is None
 
 

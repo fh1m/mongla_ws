@@ -258,3 +258,8 @@ class TrackKalmanSmoother:
     def reset(self) -> None:
         self._filters.clear()
         self._last_t.clear()
+        # Scores belong to the detector generation just as the tracks do.
+        # Retaining their percentiles makes a newly selected model inherit
+        # the old model's measurement-noise weighting.
+        if self._conf_model is not None:
+            self._conf_model = ConfidenceModel()

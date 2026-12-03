@@ -34,6 +34,11 @@ extern "C" unsigned long bench_millis_value = 0;
 
 extern "C" {
 
+#ifndef BENCH_FIRMWARE_REVISION
+#define BENCH_FIRMWARE_REVISION "unknown (build without provenance)"
+#endif
+const char* bench_firmware_revision(void) { return BENCH_FIRMWARE_REVISION; }
+
 int bench_num_thrusters(void) { return NUM_THRUSTERS; }
 
 // ---- parameters ---------------------------------------------------------- //

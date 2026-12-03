@@ -87,6 +87,7 @@ class _Fake(M.V4L2MailboxCamera):
     def __init__(self, w=64, h=48):
         self.name, self._frame_id, self._log = 'fake', 'fake', None
         self._device, self._requested = '/dev/null', (w, h, 60)
+        self._source_epoch = 'fake-open'
         self._w, self._h, self._fps = w, h, 60.0
         self._fourcc, self._nbuf = 'MJPG', 4
         self._decoder = lambda _payload: np.zeros((h, w, 3), np.uint8)
@@ -115,7 +116,9 @@ class _Fake(M.V4L2MailboxCamera):
         """
         with self._lock:
             self._slot = (b'x', cap_t,
-                          seq, time.monotonic() if store_t is None else store_t)
+                          seq, time.monotonic() if store_t is None else store_t,
+                          M.V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC
+                          | M.V4L2_BUF_FLAG_TSTAMP_SRC_SOE)
 
     def close(self):
         self._stop.set()

@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from mongla_localization.inekf import RIEKF
-from mongla_localization.localization_inputs import _R_from_quat
+from mongla_localization.localization_inputs import MIN_PREDICT_DT_S, _R_from_quat
 
 DATA = Path(__file__).parent / 'data' / 'board_still_2026-09-15.json'
 
@@ -30,7 +30,13 @@ def _run(map_accel: bool):
         if prev is None:
             f.X.R, prev = R, t
             continue
-        dt, prev = t - prev, t
+        dt = t - prev
+        if dt <= MIN_PREDICT_DT_S:
+            # The live callback's policy (issue #354): 158 of these rows repeat
+            # a stamp, and `_on_imu` returns before predict or attitude for
+            # them, keeping the last integrated instant.
+            continue
+        prev = t
         f.predict(tuple(g), acc, dt)
         f.update_attitude(R, sigma_deg=0.5)
         if k % 50 == 0:

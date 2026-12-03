@@ -312,7 +312,7 @@ def read_roles(conn, timeout: float = 0.6) -> dict:
 
 
 def read_safety_gates(conn, timeout: float = 0.6) -> dict:
-    """{param: float|None} for every gate in `sp.SAFETY_GATES`.
+    """{param: float|None} for every gate and its configuration dependencies.
 
     Same one-at-a-time PARAM_VALUE dance as `read_roles` and for the same
     reason: PARAM_VALUE is a single pymavlink slot, so a burst request would
@@ -322,7 +322,7 @@ def read_safety_gates(conn, timeout: float = 0.6) -> dict:
     if sp is None:
         return {}
     out = {}
-    for name, _exp, _sev, _gates in sp.SAFETY_GATES:
+    for name in sp.SAFETY_GATE_READ_PARAMS:
         out[name] = None
         for _attempt in range(3):
             conn.mav.param_request_read_send(conn.target_system,

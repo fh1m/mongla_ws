@@ -11,6 +11,7 @@ subscriber callback (`VisionState._on_lock`) and the real `bbox_error`.
 """
 from __future__ import annotations
 
+import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -18,7 +19,7 @@ import pytest
 
 pytest.importorskip('vision_msgs')
 from std_msgs.msg import Header                                    # noqa: E402
-from vision_msgs.msg import Detection2DArray                       # noqa: E402
+from mongla_interfaces.msg import DetectionFrame                       # noqa: E402
 
 from mongla_manager.vision_state import VisionState                # noqa: E402
 from mongla_vision.lock_publish import LockPublishMixin            # noqa: E402
@@ -33,6 +34,8 @@ class _Lock(LockPublishMixin):
     def __init__(self, cls='', det_cls='', anchor_label=''):
         self._cls, self._det_cls, self._anchor_label = cls, det_cls, anchor_label
         self._pub_min_dt, self._last_pub_rung, self._last_pub_t = 0.0, None, 0.0
+        self._stream_source = SimpleNamespace(producer_id='ladder-fixture',
+            generation=1, model_identity='gate', observed=True)
         self.sent = []
         self._pub = SimpleNamespace(publish=self.sent.append)
 
@@ -44,14 +47,18 @@ def _ladder(rung, **ids):
     lk = _Lock(**ids)
     st = SimpleNamespace(have_target=True, rung=rung, confidence=0.8, authority=0.8,
                          xyxy=(300.0, 200.0, 380.0, 280.0))
-    lk._publish(st, Header())
+    from rclpy.time import Time
+    header = Header(stamp=Time(seconds=time.time()).to_msg())
+    lk._publish(st, header)
     return lk.sent[-1]
 
 
 def _consumer(lock_msg):
     vs = VisionState(MagicMock(), camera='forward')
     vs._image_size = (W, H)
-    vs._latest_array = Detection2DArray()          # the detector sees nothing live
+    primary = DetectionFrame(header=lock_msg.header, producer_id=lock_msg.producer_id,
+        generation=lock_msg.generation, model_identity=lock_msg.model_identity, observed=True)
+    vs._on_detections(primary)    # a fresh empty inference in the same live stream
     vs._on_lock(lock_msg)
     return vs
 

@@ -41,8 +41,9 @@ def run(mongla, log):
     course = mongla.use_course(COURSE)
     mongla.set_model(MODEL)
     mongla.arm()
-    mongla.set_depth(DEPTH_M, timeout=30.0)
     try:
+        # Inside the try: a dive that raises after arm must still disarm (#318).
+        mongla.set_depth(DEPTH_M, timeout=30.0)
         anchor = mongla.anchor_on(ANCHOR_PROP)
         if not anchor.ok:
             # Every placement would be refused (bearings relative to boot),

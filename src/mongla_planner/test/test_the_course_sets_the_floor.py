@@ -57,8 +57,23 @@ def test_use_course_gives_flow_the_floor(tmp_path, monkeypatch):
     m = _mission()
     m._course_floor_to_flow = lambda c: MonglaMission._course_floor_to_flow(m, c)
     MonglaMission.use_course(m, 'venue')
-    m.set_node.assert_called_once_with('flow', pool_depth_m=1.6,
+    m.set_node.assert_called_once_with('flow', pool_floor_xyz=[0.0], pool_depth_m=1.6,
                                        pool_depth_min_m=1.2, pool_depth_max_m=1.6)
+
+
+def test_a_second_course_clears_what_it_does_not_state(tmp_path, monkeypatch):
+    """Issue #315: a course giving only a depth must not inherit the previous
+    course's floor survey and range."""
+    m = _mission()
+    m._course_floor_to_flow = lambda c: MonglaMission._course_floor_to_flow(m, c)
+    _course_file(tmp_path, monkeypatch, 'pool:\n  depth_m: 2.0\n  depth_min_m: 1.8\n'
+                 '  depth_max_m: 2.2\n  floor:\n    - [0, 0, 2.0]\n')
+    MonglaMission.use_course(m, 'venue')
+    _course_file(tmp_path, monkeypatch, 'pool:\n  depth_m: 3.0\n')
+    MonglaMission.use_course(m, 'venue')
+    last = m.set_node.call_args.kwargs
+    assert last['pool_depth_m'] == 3.0 and last['pool_floor_xyz'] == [0.0]
+    assert math.isnan(last['pool_depth_min_m']) and math.isnan(last['pool_depth_max_m'])
 
 
 def test_a_course_without_a_floor_leaves_flow_alone_and_says_so(tmp_path, monkeypatch):
@@ -104,6 +119,15 @@ def test_flow_takes_the_floor_live_and_refuses_a_bad_one():
             bad = n.set_parameters([Parameter('pool_depth_m', value=0.0)])
             assert not bad[0].successful
             assert n._pool_depth == 1.6, 'a refused depth must not land'
+            # What use_course sends for a depth-only course after a surveyed one.
+            n.set_parameters([Parameter('pool_floor_xyz', value=[0.0, 0.0, 2.0])])
+            ok = n.set_parameters([Parameter('pool_floor_xyz', value=[0.0]),
+                                   Parameter('pool_depth_m', value=3.0),
+                                   Parameter('pool_depth_min_m', value=float('nan')),
+                                   Parameter('pool_depth_max_m', value=float('nan'))])
+            assert all(r.successful for r in ok)
+            assert n._floor_pts == [] and n._pool_depth == 3.0
+            assert math.isnan(n._pool_lo) and math.isnan(n._pool_hi)
         finally:
             n.destroy_node()
     finally:

@@ -93,28 +93,52 @@ switch_to() {
 # Keep it whole, as a release that is never pruned and never rolled back to
 # (its install/ was built at the old path), and replace it with the symlink.
 migrate() {
+  MIGRATED_LEGACY=""
   if [[ -e "$LIVE" && ! -L "$LIVE" ]]; then
     local legacy
     legacy="$RELEASES/legacy-$(date -u +%Y%m%dT%H%M%S)"
     mv "$LIVE" "$legacy"
+    MIGRATED_LEGACY="$legacy"
     ok "kept the old workspace as $(basename "$legacy") (never pruned)"
   fi
 }
 
 activate() {
-  local id="$1" desc="$2" dir="$RELEASES/$1" cur
+  local id="$1" desc="$2" dir="$RELEASES/$1" cur old_target="" old_previous="" had_previous=0
   valid_id "$id"
   preflight
   [[ -e "$dir/.build-ok" ]] || die "$id was never built successfully; refusing to activate it"
   mkdir -p "$BASE"
+  [[ ! -L "$LIVE" ]] || old_target="$(readlink "$LIVE")"
+  if [[ -f "$PREVIOUS" ]]; then
+    had_previous=1; old_previous="$(cat "$PREVIOUS")"
+  fi
   migrate
   cur="$(active)"
   if [[ -n "$cur" && "$cur" != "$id" ]]; then
     printf '%s\n' "$cur" > "$PREVIOUS.next" && mv -T "$PREVIOUS.next" "$PREVIOUS"
   fi
   switch_to "$dir"
+  if ! python3 "$dir/kutum/release_manifest.py" write "$dir" "$desc"; then
+    # Activation is incomplete without its manifest. Restore the actual prior
+    # state, including the first migration from a plain workspace directory.
+    if [[ -n "$MIGRATED_LEGACY" ]]; then
+      rm -f "$LIVE"
+      mv "$MIGRATED_LEGACY" "$LIVE" || die "manifest failed; restoring the old workspace FAILED"
+    elif [[ -n "$old_target" ]]; then
+      switch_to "$old_target" || die "manifest failed; restoring the old symlink FAILED"
+    else
+      rm -f "$LIVE"
+    fi
+    if (( had_previous )); then
+      printf '%s\n' "$old_previous" > "$PREVIOUS.next"
+      mv -T "$PREVIOUS.next" "$PREVIOUS"
+    else
+      rm -f "$PREVIOUS"
+    fi
+    die "manifest failed; activation reverted to the prior workspace"
+  fi
   ok "active release: $id (previous: ${cur:-none})"
-  python3 "$dir/kutum/release_manifest.py" write "$dir" "$desc"
 }
 
 rollback() {

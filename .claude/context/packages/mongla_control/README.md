@@ -148,6 +148,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `actuation_model.py` | What the board actually does with a demand, and how to undo it. |
 | `allocation.py` | What the mixer will actually deliver, computed before we ask for it. |
 | `bearing.py` | Pixels to bearings. The conversion that gives our vision gains units. |
+| `channel.py` | Exact integer identities at actuator boundaries; never round a channel. |
 | `commands.py` | Single source of truth for every /mongla/move command. |
 | `errors.py` | Verb-layer exceptions. |
 | `geometric_allocation.py` | Allocate a wrench to thrusters using the hull's real geometry. |
@@ -165,6 +166,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `fc/srot_bench.py` | Bench verbs: motor test, motor detect, autotune and motor tune. |
 | `fc/srot_fc.py` | the host side of the SROT board (firmware Hengla). |
 | `fc/srot_health.py` | What the board says about itself: its announcements, reboots, thrusters and leak. |
+| `fc/srot_link.py` | Receive and heartbeat service for an exclusively owned standalone SROT link. |
 | `fc/srot_motion.py` | Motion: the SROT_MOVE verbs, their ACK relay, and MANUAL_CONTROL. |
 | `fc/srot_moves.py` | What one SROT_MOVE may ask for, and how long to wait for its answer. |
 | `fc/srot_params.py` | Board parameters and the preflight checks that read them. |

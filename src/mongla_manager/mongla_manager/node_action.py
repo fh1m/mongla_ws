@@ -130,6 +130,8 @@ class ActionMixin:
         # `_reap_stale_claim()` clears it from the telemetry timer -- loudly,
         # because a leak means an assumption above is wrong.
         self._gate = _CommandGate()
+        self._cancelled_goals = set()
+        self._cancel_lock = threading.Lock()
         self.action_server  = ActionServer(
             self, Move, '/mongla/move',
             execute_callback=self.execute_callback,
@@ -195,7 +197,8 @@ class ActionMixin:
         # ONE atomic operation: decide and claim together. `goal_acceptance` stays
         # the pure policy (and stays unit-testable); the gate applies it under its
         # own lock so no second caller can observe the pre-claim state.
-        accept, signal_abort = self._gate.claim(goal_request.cmd, goal_acceptance)
+        accept, signal_abort = self._gate.claim(
+            goal_request, goal_acceptance, self.mongla.request_abort)
         if not accept:
             self.get_logger().warn(
                 f'[ACT  ] Rejected {goal_request.cmd} -- command already active')
@@ -207,29 +210,28 @@ class ActionMixin:
             # loop exits at its next tick, releasing the lock for us.
             self.get_logger().info(
                 f'[ACT  ] {goal_request.cmd} (safety) accepted -- signalling abort')
-            self.mongla.request_abort()
         return GoalResponse.ACCEPT
 
     def cancel_callback(self, goal_handle):
-        self.get_logger().info('[ACT  ] Cancel requested -- stopping thrusters')
+        self.get_logger().info('[ACT  ] Cancel requested for this goal')
         # Remembered HERE, before the abort below: the running verb can exit
         # and reach `execute_callback`'s result before rclpy has moved the goal
         # to CANCELING, so `is_cancel_requested` alone loses the race.
-        self._cancelled_goals = getattr(self, '_cancelled_goals', set())
-        self._cancelled_goals.add(bytes(goal_handle.goal_id.uuid))
-        # Signal abort FIRST so the running loop exits at its next tick (its
-        # own finally neutralises lock-aware), and free the active gate so a
-        # queued safety verb (disarm) gets through. Then a backstop neutral.
-        self.mongla.request_abort()
-        # Releasing here is deliberate (a queued `disarm` must get through) and
-        # it is ALSO how a cancel let an ordinary `move_*` in while the cancelled
-        # loop was still winding down: the gate is freed for every verb, not just
-        # the safety ones. Keep the release -- a stuck gate is worse -- but mark it
-        # DRAINING, which `claim()` treats as busy for everything except a safety
-        # verb. The cancelled loop clears it from its own `finally`.
-        self._gate.begin_drain()
-        self.fc.send_neutral()
+        with self._cancel_lock:
+            if not goal_handle.is_active:
+                return CancelResponse.REJECT
+            self._cancelled_goals.add(bytes(goal_handle.goal_id.uuid))
+            # Owner check and cooperative signal are one short operation. A
+            # cancel for an older goal cannot disturb a new disarm/surface.
+            # The facade owns neutralisation under its command lock.
+            self._gate.cancel(goal_handle.request, self.mongla.request_abort)
         return CancelResponse.ACCEPT
+
+    def _cancel_requested(self, goal_handle) -> bool:
+        """Accepted cancellation remains true through dispatch and cleanup."""
+        with self._cancel_lock:
+            return (bytes(goal_handle.goal_id.uuid) in self._cancelled_goals
+                    or bool(goal_handle.is_cancel_requested))
 
     def _was_cancelled(self, goal_handle, wait_s: float = 0.5) -> bool:
         """True once the goal is CANCELING; waits briefly for rclpy to get there.
@@ -239,118 +241,119 @@ class ActionMixin:
         rclpy's own state change follows on another executor thread within
         milliseconds. Not cancelled at all: False at once, no wait.
         """
-        uid = bytes(goal_handle.goal_id.uuid)
-        if uid not in getattr(self, '_cancelled_goals', set()):
-            return bool(goal_handle.is_cancel_requested)
-        self._cancelled_goals.discard(uid)
+        if not self._cancel_requested(goal_handle):
+            return False
         deadline = time.monotonic() + wait_s
         while not goal_handle.is_cancel_requested and time.monotonic() < deadline:
             time.sleep(0.005)
         return bool(goal_handle.is_cancel_requested)
 
+    def _finish_goal(self, goal_handle, cmd, result):
+        """Choose the terminal state atomically against cancellation acceptance."""
+        with self._cancel_lock:
+            cancelled = (bytes(goal_handle.goal_id.uuid) in self._cancelled_goals
+                         or bool(goal_handle.is_cancel_requested))
+            if not cancelled:
+                if result.success:
+                    goal_handle.succeed()
+                    self.get_logger().info(f'[ACT  ] {cmd} -> DONE ({result.message})')
+                    return _doing.DONE, result.message, result.final_value
+                goal_handle.abort()
+                self.get_logger().error(f'[ACT  ] {cmd} -> FAILED ({result.message})')
+                return _doing.FAILED, result.message, result.final_value
+
+        # A verb may return a successful loop outcome while a cancel is being
+        # accepted. That still ends this goal unsuccessfully. Wait outside the
+        # cancellation lock for rclpy's CANCELING transition after the callback.
+        result.success = False
+        result.code = Move.Result.ABORTED
+        result.message = f'{cmd}: cancelled ({result.message})'
+        if self._was_cancelled(goal_handle):
+            goal_handle.canceled()
+            self.get_logger().warning(f'[ACT  ] {cmd} -> CANCELED ({result.message})')
+            return _doing.CANCELED, result.message, result.final_value
+        goal_handle.abort()
+        self.get_logger().error(
+            f'[ACT  ] {cmd}: cancel accepted but ROS did not enter CANCELING; aborted')
+        return _doing.FAILED, result.message, result.final_value
+
     def execute_callback(self, goal_handle):
         request = goal_handle.request
         cmd     = request.cmd
 
-        if cmd not in COMMANDS:
-            result = Move.Result()
-            result.success = False
-            result.code = Move.Result.DENIED
-            result.message = f'Unknown command: {cmd}'
-            goal_handle.abort()
-            return result
-
         # Already claimed in goal_callback. Confirm the hand-off arrived, and take
         # the claim's token: only that token can release the gate, so a loop a
         # safety verb pre-empted cannot free the gate while the safety verb runs.
-        token = self._gate.confirm(cmd)
-        if token is None:
-            # Reaped as a leak, or a later claim took the gate over before this
-            # goal started (a second `stop` behind the first). Running now would
-            # drive the board with nothing guarding it.
-            result = Move.Result()
-            result.success = False
-            result.code = Move.Result.PREEMPTED
-            result.message = f'{cmd}: superseded before it started -- not run'
-            goal_handle.abort()
-            self.get_logger().warn(f'[ACT  ] {cmd} -> NOT RUN (gate held by a later claim)')
-            return result
+        token = self._gate.confirm(request)
         try:
             gid = bytes(bytearray(goal_handle.goal_id.uuid)).hex()[:8]
         except Exception:                   # noqa: BLE001 -- a log field only
             gid = '?'
-        self.get_logger().info(f'[ACT  ] {cmd} -> EXECUTING (goal {gid})')
-        self._say_doing('start', cmd, request, gid)
         ended = (_doing.FAILED, 'ended without a result', None)
 
         try:
-            with FeedbackPump(self.fc, goal_handle,
-                              yaw_provider=self._effective_yaw_deg,
-                              vision_provider=self.mongla.vision_telemetry):
-                # Re-snapshot params for every goal so freshly-set
-                # `vision.*` values land on the very next command.
-                snap = snapshot_from_node(self)
-                runtime = runtime_defaults_for_command(cmd, snap)
-                self.mongla.vision_mixer_aware = bool(
-                    snap.get('vision.mixer_aware', True))
-                kwargs = fields_for(cmd, request, runtime_defaults=runtime)
-                method = getattr(self.mongla, cmd)
-                if cmd in _BOARD_VERBS_WITH_PROGRESS:
-                    kwargs['on_progress'] = self._progress_relay(cmd, goal_handle)
-                result = method(**kwargs)
-
-            ended = (_doing.DONE, result.message, result.final_value)
-            if result.success:
-                goal_handle.succeed()
-                self.get_logger().info(
-                    f'[ACT  ] {cmd} -> DONE ({result.message})')
-            elif self._was_cancelled(goal_handle):
-                # A cancelled goal ends canceled, not ABORTED (issue #22's
-                # executor test found it). The action contract has two terminal
-                # failure states for a reason: "you asked me to stop" and "I
-                # could not do it" are different facts, and a bag or a tool
-                # reading the status could not tell an operator's cancel from a
-                # failed verb.
-                if result.code not in (Move.Result.ABORTED, Move.Result.PREEMPTED):
-                    result.code = Move.Result.ABORTED
-                goal_handle.canceled()
-                ended = (_doing.CANCELED, result.message, result.final_value)
-                self.get_logger().warning(
-                    f'[ACT  ] {cmd} -> CANCELED ({result.message})')
-            else:
-                goal_handle.abort()
-                ended = (_doing.FAILED, result.message, result.final_value)
-                self.get_logger().error(
-                    f'[ACT  ] {cmd} -> REJECTED ({result.message})')
-            return result
-
-        except Exception as exc:
-            # Best-effort: surface current depth so the operator sees
-            # *something*. Detail (target/current/error) is in
-            # result.message.
-            attitude = self.fc.get_attitude()
-            result = Move.Result()
-            result.success     = False
-            result.code        = Move.Result.FAILED
-            result.message     = f'{cmd}: exception -- {exc}'
-            result.final_value = float(attitude['depth']) if attitude else math.nan
-            result.error_value = 0.0
-            goal_handle.abort()
-            self.get_logger().error(f'[ACT  ] {cmd} FAILED: {exc}')
-            ended = (_doing.FAILED, result.message, None)
-
-            # A verb that raised mid-loop skipped its own neutral, so the
-            # last MANUAL_CONTROL demand may still be in force. Zero it so
-            # the next verb starts from a known state.
             try:
-                self.fc.send_neutral()
-            except Exception as cleanup_exc:
-                self.get_logger().warn(
-                    f'[ACT  ] post-failure neutralise raised: {cleanup_exc}')
+                if cmd not in COMMANDS or token is None:
+                    result = Move.Result()
+                    result.success = False
+                    result.code = (Move.Result.DENIED if cmd not in COMMANDS
+                                   else Move.Result.PREEMPTED)
+                    result.message = f'{cmd}: not admitted or superseded before dispatch'
+                elif self._cancel_requested(goal_handle):
+                    result = Move.Result()
+                    result.success = False
+                    result.code = Move.Result.ABORTED
+                    result.message = f'{cmd}: cancelled before dispatch'
+                else:
+                    self.get_logger().info(f'[ACT  ] {cmd} -> EXECUTING (goal {gid})')
+                    self._say_doing('start', cmd, request, gid)
+                    with self.mongla.command_context(
+                            cancelled=lambda: (self._cancel_requested(goal_handle)
+                                               or self._gate.revoked(token)),
+                            abort_current=lambda: self._gate.signal_if_current(
+                                token, self.mongla.request_abort)):
+                        with FeedbackPump(self.fc, goal_handle,
+                                          yaw_provider=self._effective_yaw_deg,
+                                          vision_provider=self.mongla.vision_telemetry):
+                            snap = snapshot_from_node(self)
+                            runtime = runtime_defaults_for_command(cmd, snap)
+                            self.mongla.vision_mixer_aware = bool(
+                                snap.get('vision.mixer_aware', True))
+                            kwargs = fields_for(cmd, request, runtime_defaults=runtime)
+                            method = getattr(self.mongla, cmd)
+                            if cmd in _BOARD_VERBS_WITH_PROGRESS:
+                                kwargs['on_progress'] = self._progress_relay(cmd, goal_handle)
+                            # Safety verbs may bypass the facade's long-running
+                            # command scope. They still need an admission check
+                            # here; the facade/FC also checks at the TX boundary
+                            # to close a pre-emption between this check and send.
+                            if (self._cancel_requested(goal_handle)
+                                    or self._gate.revoked(token)):
+                                result = Move.Result()
+                                result.success = False
+                                result.code = Move.Result.PREEMPTED
+                                result.message = f'{cmd}: admission revoked before dispatch'
+                            else:
+                                result = method(**kwargs)
+            except Exception as exc:
+                result = Move.Result()
+                result.success = False
+                result.code = Move.Result.FAILED
+                result.message = f'{cmd}: exception -- {exc}'
+                result.final_value = math.nan
+                try:
+                    attitude = self.fc.get_attitude()
+                    if attitude is not None:
+                        result.final_value = float(attitude['depth'])
+                except Exception:
+                    pass                       # reporting must not mask the failure
+                self.get_logger().error(f'[ACT  ] {cmd} FAILED: {exc}')
+            ended = self._finish_goal(goal_handle, cmd, result)
             return result
-
         finally:
             self._gate.release(token)
+            with self._cancel_lock:
+                self._cancelled_goals.discard(bytes(goal_handle.goal_id.uuid))
             self._say_doing('end', gid, *ended)
 
     @staticmethod

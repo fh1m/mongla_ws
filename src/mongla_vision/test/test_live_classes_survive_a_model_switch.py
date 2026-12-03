@@ -20,6 +20,11 @@ class _Log:
 
 def _node(monkeypatch):
     n = object.__new__(DetectorNode)
+    import threading
+    n._swap_lock = threading.Lock()
+    n._model_epoch = 1
+    n._producer_id = 'worker-fixture'
+    n._active_name, n._single_model_name = 'fixture', None
     a, b = _Det(), _Det()
     n._registry = {'a': a, 'b': b}
     n._stem_to_key = {}

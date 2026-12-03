@@ -108,3 +108,12 @@ the host brake and kicked the hull twice.
 Related: [`srot-integration.md`](srot-integration.md) ·
 [`cross-repo-contract.md`](cross-repo-contract.md) ·
 [`upstream/`](../upstream/README.md)
+
+## Local audit repair: revision 15
+
+The paired host and firmware patch require behavior revision15 at arm. This is
+not a parameter-default reset; defaults schema stays4. Revision15 carries truthful
+DIVE completion/timeout/interruption, correlated MOTOR_DETECT run/valid-mask results,
+output disable/cold-stop and encoder-fault corrections. Older firmware is readable
+for diagnosis but does not satisfy the arm gate without the existing explicit
+override. No live target build, flash or water qualification has been performed.

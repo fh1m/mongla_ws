@@ -107,7 +107,7 @@ class TargetPose:
     yaw_deg: float = float('nan')     # + = target's normal points RIGHT of us
     pitch_deg: float = float('nan')   # + = normal points DOWN
     roll_deg: float = float('nan')    # in-plane
-    range_m: float = float('nan')
+    range_m: float = float('nan')    # Euclidean distance, ||tvec||
     reproj_px: float = float('nan')
     ambiguity: float = float('nan')   # best/second reproj error; 1.0 = hopeless
     # How far apart the two flip branches are. THE number a firing gate reads:
@@ -124,6 +124,9 @@ class TargetPose:
     # (issue #55). NaN when the solver returned one branch only.
     alt_yaw_deg: float = float('nan')
     bearing_deg: float = float('nan')
+    # Pinhole scale/aim uses Z, which is not the slant distance above.
+    # A normal's tilt (`off_axis_deg`) cannot reconstruct this component.
+    optical_depth_m: float = float('nan')
 
     @property
     def off_axis_deg(self) -> float:
@@ -150,32 +153,6 @@ class TargetPose:
         worst = self.off_axis_deg + max(self.yaw_spread_deg,
                                         self.pitch_spread_deg)
         return worst <= float(tol_deg)
-
-
-def patch_object_points(ref_pts, centre_px, width_px: float, width_m: float):
-    """A snapped reference patch's points as object-plane metres, or None.
-
-    The patch adapter: `ref_pts` are reference pixels, `centre_px` the centre
-    of the reference REGION in the SAME pixel frame (rectified when they are),
-    `width_px` its width and `width_m` its true width -- the one piece of world
-    knowledge that makes the answer metric. The patch is planar by
-    construction (one snapped view), so z = 0, and the origin is the region's
-    centre. Any other evidence source that knows where its points are ON THE
-    TARGET calls `solve_pnp` with its own object points instead.
-
-    The origin is the region's centre in frame pixels, not half its width:
-    the anchor keeps FULL-FRAME keypoints, so `w / 2` put the origin at the
-    frame's left edge plus half a box, and a box away from the corner moved
-    every object point by its own offset (second-pass audit 2026-11-19).
-    """
-    ref = np.asarray(ref_pts, np.float64).reshape(-1, 2)
-    if not (width_px > 0.0 and width_m > 0.0) or len(ref) == 0:
-        return None
-    m_per_px = float(width_m) / float(width_px)
-    obj = np.zeros((len(ref), 3), np.float64)
-    obj[:, 0] = (ref[:, 0] - float(centre_px[0])) * m_per_px
-    obj[:, 1] = (ref[:, 1] - float(centre_px[1])) * m_per_px
-    return obj
 
 
 def ambiguity_ratio(errs) -> float:
@@ -343,7 +320,8 @@ def solve_pnp(obj_pts, img_pts, K, *, dist=None,
     return TargetPose(ok=True, yaw_deg=yaw, pitch_deg=pitch, roll_deg=roll,
                       range_m=rng, reproj_px=float(best_rms), ambiguity=ratio,
                       yaw_spread_deg=yaw_spread, pitch_spread_deg=pitch_spread,
-                      n_points=len(obj), alt_yaw_deg=alt, bearing_deg=bearing)
+                      n_points=len(obj), alt_yaw_deg=alt, bearing_deg=bearing,
+                      optical_depth_m=float(t[2]))
 
 
 def _angles(rvec):

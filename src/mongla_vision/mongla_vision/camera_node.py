@@ -29,6 +29,7 @@ ros2 run mongla_vision camera_node --ros-args \\
 """
 
 import math
+import json
 import os
 os.environ.setdefault('RCUTILS_CONSOLE_OUTPUT_FORMAT', '[{severity}] {message}')
 
@@ -41,7 +42,7 @@ from rclpy.node import Node
 from rclpy.time import Time
 
 from sensor_msgs.msg import CameraInfo, CompressedImage, Image
-from std_msgs.msg import Header
+from std_msgs.msg import Header, String
 from std_msgs.msg     import Float32, Int32
 from std_srvs.srv     import SetBool
 from mongla_vision import image_msg
@@ -55,6 +56,7 @@ from mongla_vision import (
 from mongla_vision.calibration.binding import calibration_for_profile
 from mongla_vision.cameras.discover import discover_cameras
 from mongla_vision.cameras.reopen import ABSENT, GAVE_UP, REOPEN, CameraWatch
+from mongla_vision.capture_metadata import capture_record
 from mongla_runtime.tether import changes
 
 
@@ -116,6 +118,7 @@ class CameraNode(Node):
         self.declare_parameter('device_path',     '')        # e.g. /dev/v4l/by-path/...-video-index0
         self.declare_parameter('width',           640)
         self.declare_parameter('height',          480)
+        self.declare_parameter('fourcc',          'MJPG')    # non-profile capture mode
         # fps / publish_rate_hz declared as int so launch ints pass through
         # cleanly; we cast to float at the timer site.
         # 0 = "the profile decides", which is what the comment in
@@ -187,6 +190,10 @@ class CameraNode(Node):
                                                self._img_qos)
         self._pub_info = self.create_publisher(
             CameraInfo, f'{ns}/camera_info', qos.CAMERA_INFO)
+        # A demand-driven diagnostic. Best effort keeps recording from
+        # back-pressuring capture; a bag may miss records, just as images.
+        self._pub_capture = self.create_publisher(
+            String, f'{ns}/capture_metadata', qos.IMAGE)
         self._jpeg_out = [
             [self.create_publisher(CompressedImage, topic, qos.IMAGE),
              1.0 / rate if rate > 0 else None, -1e9]
@@ -412,6 +419,7 @@ class CameraNode(Node):
                 width=int(self.get_parameter('width').value),
                 height=int(self.get_parameter('height').value),
                 fps=fps_explicit,
+                fourcc=str(self.get_parameter('fourcc').value).strip(),
                 **self._asked_controls(None),
             )
         elif source == 'ros_topic':
@@ -583,6 +591,7 @@ class CameraNode(Node):
                     else:
                         time.sleep(self._IDLE_WAIT_S)
                     continue
+                self._publish_capture(meta)
                 if wanted:
                     self._sink.submit_frame(frame, self._make_header(meta))
                 if self._time_to_next_slot() <= 0.0:
@@ -663,6 +672,9 @@ class CameraNode(Node):
                 pass
             return True
         self._cam = fresh
+        self._info = fresh.info()
+        self._calib = self._load_calibration()
+        self._aspect_warned = False
         self.get_logger().warning(
             f'[CAM  ] {self._cam_name} reopened ({kind}); frames resume')
         return True
@@ -751,6 +763,22 @@ class CameraNode(Node):
             submit_info(info)
         self._sent += 1
 
+    def _publish_capture(self, meta):
+        """Driver provenance for each decoded frame, only while it is watched.
+
+        Includes frames handed directly to a composed sink between topic
+        publish slots. It does not change which frames are read or decoded.
+        """
+        pub = getattr(self, '_pub_capture', None)
+        if pub is None or pub.get_subscription_count() == 0:
+            return
+        header = self._make_header(meta)
+        record = capture_record(
+            meta, self._cam.info(), role=self._cam_name,
+            frame_id=header.frame_id,
+            stamp_ros_ns=header.stamp.sec * 1_000_000_000 + header.stamp.nanosec)
+        pub.publish(String(data=json.dumps(record, separators=(',', ':'), allow_nan=False)))
+
     def _publish_jpeg(self, meta, header, now=None, frame=None):
         """The camera's JPEG, unchanged, to whichever video topic is due.
 
@@ -800,18 +828,13 @@ class CameraNode(Node):
     def _calibration_pairing(self, cal):
         """('match'|'different'|'unverified'|'unknown', connected USB id)."""
         from mongla_vision.calibration.binding import device_usb_id, pairing
-        source = str(self.get_parameter('source').value or '').strip()
-        if source in ('video_file', 'ros_topic'):
+        # The factory already resolved profile/path/index precedence. Pair
+        # against what it opened, not a second interpretation of the request.
+        info = self._cam.info()
+        source = info.get('source_kind', getattr(self._cam, 'source_kind', ''))
+        dev = info.get('device')
+        if source in ('video_file', 'ros_topic') or dev is None or dev == '':
             return 'unknown', ('', '')
-        dev = str(self.get_parameter('device_path').value or '').strip()
-        if not dev:
-            profile = str(self.get_parameter('profile').value or '').strip()
-            try:
-                dev = str((get_profile(profile) if profile else {}).get('device_path') or '')
-            except Exception:
-                dev = ''
-        if not dev:
-            dev = str(self.get_parameter('device').value)
         ident = device_usb_id(dev)
         return pairing(cal, ident), ident
 
@@ -1030,8 +1053,8 @@ def main():
     rclpy.init()
     node = CameraNode()
     from mongla_runtime.params_file import refuse_unknown
-    refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
     try:
+        refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
         from mongla_runtime.spin import spin
         spin(node)
     except KeyboardInterrupt:

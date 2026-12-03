@@ -85,6 +85,7 @@ def rig():
 def _send(ac, cmd, **fields):
     g = Move.Goal()
     g.cmd = cmd
+    g.set_fields = list(fields)
     for k, v in fields.items():
         setattr(g, k, v)
     fut = ac.send_goal_async(g)

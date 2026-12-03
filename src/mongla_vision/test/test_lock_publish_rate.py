@@ -53,7 +53,7 @@ def test_the_real_value_is_assigned_after_the_placeholder():
 def test_a_rung_change_is_never_rate_limited():
     """The transition is the information. Assert the guard is conditioned on
     the rung being UNCHANGED, not on time alone."""
-    i = _SRC.index('def _publish(self, st, header)')
+    i = _SRC.index('def _publish(self, st, header, source=None)')
     body = _SRC[i:i + 1400]
     m = re.search(r'if self\._pub_min_dt > 0\.0 and ([^:]+):', body)
     assert m, 'no rate-limit condition found in _publish'

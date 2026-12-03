@@ -11,7 +11,7 @@ import time as _time
 
 import rclpy
 
-from .dsl_support import _write_ppm
+from .dsl_support import _write_ppm, new_file
 
 
 _RUN_DIR_ENV     = 'MONGLA_RUN_DIR'
@@ -54,7 +54,7 @@ class ReportMixin:
         server.
         """
         import math as _math
-        info = self.__dict__.get('_vinfo', {}).get(camera)
+        info = self.__dict__.get('_det_models', {}).get(camera)
         evidence = {
             'target': str(target), 'camera': str(camera),
             'outcome': res.reason, 'saw_target': bool(res.saw_target),
@@ -286,10 +286,12 @@ class ReportMixin:
             # (_run_dir mkdir can raise on a read-only / full disk).
             try:
                 if json_path == 'auto':
-                    ts   = _time.strftime('%Y%m%d_%H%M%S')
                     name = (mission or 'mission').replace('/', '_')
-                    json_path = os.path.join(_run_dir(), f'{name}_{ts}.json')
-                with open(json_path, 'w') as fh:
+                    fh = new_file(_run_dir(), name, '.json', 'w')
+                else:
+                    fh = open(json_path, 'w')
+                json_path = fh.name
+                with fh:
                     json.dump(payload, fh, indent=2)
                 self.log.info(f'[DSL  ] scoreboard → {json_path}')
             except OSError as exc:

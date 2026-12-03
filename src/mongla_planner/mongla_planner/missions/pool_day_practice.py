@@ -186,8 +186,9 @@ def run(mongla, log=None):
                 err=FINE_ERR_PX, gain=FINE_GAIN,
                 duration=TORPEDO_LOCK_S, fallback=creep_forward):
             shot = mongla.fire(TORPEDO_FIRE_CHANNEL)
-            info('[torpedo] fired' if shot else
-                 f'[torpedo] NOT fired -- {shot.reason}')
+            info('[torpedo] activation and OFF confirmed' if shot else
+                 f'[torpedo] UNKNOWN, may have fired; do not retry -- {shot.reason}'
+                 if shot.uncertain else f'[torpedo] refused -- {shot.reason}')
         else:
             info('[torpedo] hole never locked — holding fire')
         mongla.pause(2.0)
@@ -216,8 +217,9 @@ def run(mongla, log=None):
                 info('[bin] aligned — holding for stability...')
                 mongla.pause(BIN_STABILITY_PAUSE_S)
                 drop = mongla.fire(BIN_DROP_CHANNEL)
-                info('[bin] drop complete' if drop else
-                     f'[bin] NOT dropped -- {drop.reason}')
+                info('[bin] activation and OFF confirmed' if drop else
+                     f'[bin] UNKNOWN, may have dropped; do not retry -- {drop.reason}'
+                     if drop.uncertain else f'[bin] refused -- {drop.reason}')
             else:
                 info('[bin] never centred — skipping drop')
 

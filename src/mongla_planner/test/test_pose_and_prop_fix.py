@@ -133,7 +133,7 @@ def test_range_is_the_pinhole_relation():
     # A box of f*W/Z px must read back as Z.
     f_px, z_true = 500.0, 3.0
     px = f_px * w / z_true
-    got = MonglaMission.range_to(_ranger([('gate', 0.0, 0.0, px, px, 0.9)],
+    got = MonglaMission.range_to(_ranger([('gate', 320.0, 240.0, px, px, 0.9)],
                                          f_px=f_px), 'gate')
     assert got is not None
     z, sigma = got

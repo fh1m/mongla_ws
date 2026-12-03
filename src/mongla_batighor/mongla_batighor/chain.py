@@ -68,13 +68,13 @@ def stages(cameras=CAMERAS) -> list:
                   'sensor_msgs/CameraInfo', 'CAMERA_INFO', True,
                   'capture, host wall clock'),
             Stage(f'detect:{c}', f'{c} detect', f'{v}/{c}/detections',
-                  'vision_msgs/Detection2DArray', 'DETECTIONS', True,
+                  'mongla_interfaces/DetectionFrame', 'DETECTIONS', True,
                   'the frame it describes'),
             Stage(f'track:{c}', f'{c} track', f'{v}/{c}/tracks',
-                  'vision_msgs/Detection2DArray', 'DETECTIONS', True,
+                  'mongla_interfaces/DetectionFrame', 'DETECTIONS', True,
                   'the frame it describes'),
             Stage(f'lock:{c}', f'{c} lock', f'{v}/{c}/lock',
-                  'vision_msgs/Detection2DArray', 'DETECTIONS', True,
+                  'mongla_interfaces/DetectionFrame', 'DETECTIONS', True,
                   'the frame the winning rung saw'),
         ]
     rows += [
@@ -281,8 +281,8 @@ def main(args=None):
     from mongla_runtime.spin import spin
     rclpy.init(args=args)
     node = ChainNode()
-    refuse_unknown(node)
     try:
+        refuse_unknown(node)
         spin(node)
     except KeyboardInterrupt:
         pass

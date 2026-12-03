@@ -209,7 +209,8 @@ if [ "${1:-}" = "--system" ]; then
   # lapsed lease's address and adds a link-local one, so a cable straight to a laptop with no DHCP server
   # still answers on kutum.local. A laptop sharing its internet over that
   # cable (NetworkManager: IPv4 "Shared to other computers") hands out an
-  # address by DHCP, and the Pi takes it like any router's.
+  # address by DHCP, and the Pi takes it like any router's; it also holds
+  # 10.42.0.2 fixed, so that cable works when the laptop's DHCP does not.
   install -m 0600 "$KUTUM/system/netplan/60-kutum-eth.yaml" /etc/netplan/
   # The Wi-Fi password is typed here, by whoever runs this, and lands only in
   # /etc/netplan (mode 0600) -- never in the repo. Rerun to change networks.
@@ -219,8 +220,8 @@ if [ "${1:-}" = "--system" ]; then
     if [ -n "$ssid" ]; then
       read -r -s -p "  password for $ssid: " psk; echo
       umask 077
-      printf 'network:\n  version: 2\n  wifis:\n    wlan0:\n      optional: true\n      dhcp4: true\n      regulatory-domain: "%s"\n      access-points:\n        "%s":\n          password: "%s"\n' \
-        "$KUTUM_WIFI_COUNTRY" "$ssid" "$psk" > "$wifi"
+      printf '%s\0%s\0%s\0' "$KUTUM_WIFI_COUNTRY" "$ssid" "$psk" \
+        | python3 "$KUTUM/netplan_wifi.py" "$wifi"
       umask 022
       unset psk
     fi

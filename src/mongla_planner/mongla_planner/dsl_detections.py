@@ -5,12 +5,15 @@ node and the caches these methods read.
 """
 from __future__ import annotations
 
+import math
 import time as _time
 
 import rclpy
 from rclpy.qos import QoSProfile, QoSReliabilityPolicy
 from sensor_msgs.msg import CameraInfo
-from vision_msgs.msg import Detection2DArray
+from mongla_interfaces.msg import DetectionFrame
+from mongla_vision.detection.stream import StreamGate
+from mongla_vision.stamps import capture_monotonic
 
 from .model_context import ClassRef
 
@@ -44,12 +47,13 @@ class SeeMixin:
         if camera in self._det_subs:
             return
         node = self.client.node
+        self.__dict__.setdefault('_det_streams', {}).setdefault(camera, StreamGate())
         self._subscribe_heading_history(node)
         # Match VisionState's QoS so we connect to the same publishers.
         qos = QoSProfile(depth=10, reliability=QoSReliabilityPolicy.RELIABLE)
         ns = f'/mongla/vision/{camera}'
         self._det_subs[camera] = node.create_subscription(
-            Detection2DArray, f'{ns}/detections',
+            DetectionFrame, f'{ns}/detections',
             lambda msg, cam=camera: self._on_detections(cam, msg), qos)
         self._info_subs[camera] = node.create_subscription(
             CameraInfo, f'{ns}/camera_info',
@@ -73,8 +77,8 @@ class SeeMixin:
         y = float(msg.yaw_deg)
         st = msg.header.stamp
         t = float(st.sec) + float(st.nanosec) * 1e-9
-        if y == y and t > 0.0:
-            self._yaw_hist.append((t, y))
+        if t > 0.0:
+            self._yaw_hist.append((t, y if math.isfinite(y) else None))
 
     def _turned_since(self, camera: str) -> float:
         """Degrees the hull has turned since `camera`'s newest frame was
@@ -86,14 +90,31 @@ class SeeMixin:
         t_cap = float(cap[0]) + float(cap[1]) * 1e-9
         hist.sort(key=lambda h: h[0])
         before = [y for t, y in hist if t <= t_cap]
-        if not before:
+        if not before or before[-1] is None or hist[-1][1] is None:
             return 0.0
         return ((hist[-1][1] - before[-1] + 180.0) % 360.0) - 180.0
 
     def _on_detections(self, camera: str, msg) -> None:
-        # Copy to plain Python immediately (rclpy reuses the C++ buffer across
-        # callbacks; holding the message would corrupt the cache).
-        now     = _time.monotonic()
+        now, why = capture_monotonic(getattr(msg, 'header', None))
+        if why:
+            warned = self.__dict__.setdefault('_det_clock_warned', set())
+            if camera not in warned:
+                warned.add(camera)
+                self.log.warning(f'[DSL  ] {camera}: refusing detection capture clock: {why}')
+            return
+        gate = self.__dict__.setdefault('_det_streams', {}).setdefault(camera, StreamGate())
+        decision = gate.check(msg)
+        if not decision.accepted:
+            return
+        if decision.changed or not decision.observed:
+            for name in ('_det_cache', '_det_seen', '_det_capture', '_det_models', '_contours'):
+                self.__dict__.setdefault(name, {}).pop(camera, None)
+            self._det_warm.discard(camera)
+        if not decision.observed:
+            return
+        self.__dict__.setdefault('_det_models', {})[camera] = (
+            tuple(x for x in gate.model_identity.split(',') if x), gate.identity[1])
+        # Copy the accepted observation to the mission's plain Python cache.
         records = _parse_detections(msg)
         self._det_cache[camera] = (now, records)        # latest frame: where() reads this
         # The frame's CAPTURE stamp, so a fix computed from it can say when it
@@ -159,7 +180,7 @@ class SeeMixin:
         if self._detector_present(camera, settle=self._DISCOVERY_SETTLE_S):
             self._activate_camera(camera)
 
-    def _pump_detections(self, camera: str) -> None:
+    def _pump_detections(self, camera: str, until: float | None = None) -> None:
         """Spin the node until a /detections frame newer than now arrives.
 
         The detector publishes every frame, so a live pipeline lands a fresh
@@ -171,7 +192,7 @@ class SeeMixin:
         node = self.client.node
         start = _time.monotonic()
         budget = self._PUMP_WARM_S if camera in self._det_warm else self._PUMP_COLD_S
-        deadline = start + budget
+        deadline = start + budget if until is None else min(start + budget, until)
         while _time.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=self._PUMP_SLICE_S)
             entry = self._det_cache.get(camera)
@@ -318,7 +339,10 @@ class SeeMixin:
         self._subscribe_detections(cam)
         deadline = _time.monotonic() + max(float(timeout), 0.0)
         while _time.monotonic() < deadline:
-            self._pump_detections(cam)
+            self._pump_detections(cam, until=deadline)
+            # A detection counts only inside the window asked for (issue #309).
+            if _time.monotonic() > deadline:
+                return False
             if self._present(cam, target_class, stale_after):
                 return True
         return False
@@ -430,12 +454,21 @@ class SeeMixin:
         if isinstance(target_class, ClassRef):
             target_class = target_class.class_name
         cam = camera or self.camera
+        self._subscribe_detections(cam)
         subs = self.__dict__.setdefault('_contour_subs', {})
         frames = self.__dict__.setdefault('_contours', {})
         node = self.client.node
         if cam not in subs:
+            stream = StreamGate()
             def _keep(msg, c=cam):
-                frames[c] = (_t.monotonic(), msg)
+                primary = self._det_streams.get(c)
+                if (primary is None or (msg.producer_id, msg.generation) != primary.identity
+                        or msg.model_identity != primary.model_identity):
+                    return
+                captured, why = capture_monotonic(msg.header)
+                if why or not stream.check(msg).accepted:
+                    return
+                frames[c] = (captured, msg)
             subs[cam] = node.create_subscription(
                 TargetContours, f'/mongla/vision/{cam}/contours', _keep,
                 QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE))

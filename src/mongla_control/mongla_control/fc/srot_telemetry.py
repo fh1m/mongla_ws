@@ -209,6 +209,24 @@ class SrotTelemetry:
         att = self._cache('ATTITUDE')
         return None if att is None else _rx_age(att)
 
+    def get_depth_sample(self):
+        """Finite depth and its monotonic receipt instant, or None.
+
+        Depth is carried by VFR_HUD, independently of ATTITUDE. A newer IMU
+        packet cannot make an old pressure sample verify a reference reset.
+        This is receipt evidence; MAVLink VFR_HUD has no capture timestamp.
+        """
+        msg = self._fresh('VFR_HUD')
+        if msg is None or self._baro_healthy() is False:
+            return None
+        try:
+            depth, stamp = float(msg.alt), float(msg._mono)
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            return None
+        if not math.isfinite(depth) or not math.isfinite(stamp):
+            return None
+        return depth, stamp
+
     def get_mode(self):
         """The board's mode, or 'UNKNOWN' -- including when the link has gone quiet.
 
@@ -416,7 +434,7 @@ class SrotTelemetry:
             out[bid] = {'voltage': v, 'current': c}
         return out
 
-    def get_battery(self):
+    def get_battery(self, max_age_s: float = 5.0):
         """{'voltage','current'} (V/A) for the MAIN battery (id 0), or None.
 
         The manager reads battery['voltage'] for /mongla/state. Pinned to id 0 rather than 'whatever arrived
@@ -426,7 +444,11 @@ class SrotTelemetry:
         hit = self._battery_cache.get(sp.BATTERY_ID_MAIN)
         if hit is None:
             return None
-        voltage, current, _ = hit
+        voltage, current, stamp = hit
+        # The same expiry as get_batteries: a minute-old reading is not the
+        # pack's voltage now (issue #421).
+        if time.monotonic() - stamp > max_age_s:
+            return None
         if not self.battery_trusted(sp.BATTERY_ID_MAIN):
             voltage = math.nan            # a floating pin is absence (battery_trusted)
         return {'voltage': voltage, 'current': current}

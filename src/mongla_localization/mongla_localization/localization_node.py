@@ -51,9 +51,10 @@ from geometry_msgs.msg import (PointStamped, TwistWithCovarianceStamped,
                                Vector3Stamped)
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import Imu
-from std_msgs.msg import Float32, String
+from std_msgs.msg import String
 
-from mongla_interfaces.msg import FloorHeading, LocalizationState, MonglaState
+from mongla_interfaces.msg import (FloorHeading, HeadingAnchor,
+                                   LocalizationState, MonglaState)
 
 from mongla_localization.command_velocity import (CommandVelocityModel,
                                                   MotionCheck)
@@ -183,15 +184,17 @@ class LocalizationNode(LocalizationInputsMixin, LocalizationPublishMixin, Node):
         # one whose absence is worth noticing in the diagnostic line.
         self.create_subscription(
             PointStamped, '/mongla/localization/fix', self._on_fix, 10)
-        # The anchored world heading, latched by `anchor_on()`. Until one
+        # A fresh capture-paired heading correction from `anchor_on()`. Until one
         # arrives the filter's attitude is the BOARD's, which is boot-relative
         # or magnetic -- a perfectly good attitude in a frame that is not the
         # pool's. Receiving this is what makes the output frame honest.
         latched = QoSProfile(depth=1,
                              reliability=QoSReliabilityPolicy.RELIABLE,
                              durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
-        self.create_subscription(Float32, '/mongla/localization/heading',
-                                 self._on_heading, latched)
+        self.create_subscription(
+            HeadingAnchor, '/mongla/localization/heading', self._on_heading,
+            QoSProfile(depth=1, reliability=QoSReliabilityPolicy.RELIABLE,
+                       durability=QoSDurabilityPolicy.VOLATILE))
         self.create_subscription(String, f'/mongla/vision/{cam}/flow_calibration',
                                  self._on_flow_calibration, latched)
         self.create_subscription(Vector3Stamped, '/mongla/demand',
@@ -256,8 +259,8 @@ def main(args=None):
     rclpy.init(args=args)
     node = LocalizationNode()
     from mongla_runtime.params_file import refuse_unknown
-    refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
     try:
+        refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
         from mongla_runtime.spin import spin
         spin(node)
     except KeyboardInterrupt:

@@ -30,7 +30,7 @@ from collections import Counter
 import rclpy
 from rclpy.node import Node
 
-from vision_msgs.msg import Detection2DArray
+from mongla_interfaces.msg import DetectionFrame
 
 from mongla_vision import qos
 from mongla_vision.utils.check_pipeline import _class_of
@@ -103,7 +103,14 @@ def main(argv=None):
         'id_frames':      0,
     }
 
-    def _on_tracks(msg: Detection2DArray) -> None:
+    def _on_tracks(msg: DetectionFrame) -> None:
+        decision = stream.check(msg)
+        if not decision.accepted:
+            return
+        if decision.changed:
+            state['prev_ids'] = set()
+        if not decision.observed:
+            return
         state['msg_count'] += 1
         ids_this_frame = set()
         has_track = False
@@ -119,7 +126,7 @@ def main(argv=None):
                 continue
             has_track = True
             state['total_tracks'] += 1
-            ids_this_frame.add(tid)
+            ids_this_frame.add((msg.producer_id, msg.generation, tid))
 
             # class name from hypothesis
             class_name = _class_of(d)
@@ -144,7 +151,9 @@ def main(argv=None):
         state['all_ids']     |= ids_this_frame
         state['prev_ids']     = ids_this_frame
 
-    node.create_subscription(Detection2DArray, f'{ns}/tracks', _on_tracks,
+    from mongla_vision.detection.stream import StreamGate
+    stream = StreamGate()
+    node.create_subscription(DetectionFrame, f'{ns}/tracks', _on_tracks,
                              qos.DETECTIONS)
 
     print(f"[tracker_check] watching {ns}/tracks for {args.duration:.1f}s ...")

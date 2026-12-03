@@ -51,6 +51,8 @@ class _Mav:
             elif name == 'command_long_send':
                 m.messages['COMMAND_ACK'] = type(
                     'A', (), {'command': a[2], 'result': sp.ACK_ACCEPTED})()
+                if a[2] == 400:
+                    m.armed = bool(a[4])
                 if a[2] == 176:                       # MAV_CMD_DO_SET_MODE
                     m.mode = int(a[5])
         return _send
@@ -67,6 +69,10 @@ class _Hb:
         """Always just received: the board streams HEARTBEAT at 10 Hz, and the
         driver confirms a mode change only on one heard after the command."""
         return time.monotonic()
+
+    @property
+    def base_mode(self):
+        return 128 if self._m.armed else 0
 
     @property
     def custom_mode(self):
@@ -205,9 +211,9 @@ def test_autotune_abort_LEAVES_THE_MODE_AND_DISARMS():
         return calls['n'] > 1
 
     disarmed = {'v': False}
-    fc.disarm = lambda: disarmed.__setitem__('v', True)
+    fc.disarm = lambda *a, **kw: (disarmed.__setitem__('v', True) or True, 'DISARMED')
     ok, why = fc.autotune(sp.AUTOTUNE_TOKEN, timeout=5.0, abort_fn=_abort)
-    assert ok is False and 'aborted' in why
+    assert ok is False and 'abort' in why.lower()
     assert disarmed['v'], 'abort must DISARM, not only change mode'
     assert sp.MODE_STABILIZE in _mode_sets(fc)
 

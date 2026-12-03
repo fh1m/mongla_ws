@@ -7,7 +7,7 @@ numbers get in at the venue: one prop per call, written to the DECK copy
 The loader reads the deck copy first, so no rebuild is needed.
 
     course_survey --course sauvc26 --list
-    course_survey --course sauvc26 --prop final_gate --x 16.0 --y 0.0 --bearing 0
+    course_survey --course sauvc26 --prop final_gate --x 16.0 --y 0.0 --bearing 180
     course_survey --course sauvc26 --prop flare_red --x 9.5 --y 2.1 --depth -0.8
     course_survey --course sauvc26 --prop final_gate --width 1.50
     course_survey --course sauvc26 --floor 0 0 1.28 --floor 17.5 0 2.0 --shield 1.5
@@ -107,6 +107,8 @@ def survey_pool(course: str, *, floor=(), tile_m=None, shield_m=None,
     pool = raw.get('pool') or {}
     pts = list(pool.get('floor') or [])
     for x, y, d in floor:
+        if not all(math.isfinite(float(c)) for c in (x, y, d)):
+            raise ValueError(f'floor sounding ({x}, {y}, {d}) is not finite')
         if not d > 0.0:
             raise ValueError(f'floor depth {d} must be POSITIVE metres below the surface')
         pts.append([float(x), float(y), float(d)])
@@ -141,7 +143,8 @@ def main(argv=None) -> int:
     ap.add_argument('--y', type=float)
     ap.add_argument('--depth', type=float, help='metres, NEGATIVE below the surface; shown on the Batighor map, '
                     'not read by a mission')
-    ap.add_argument('--bearing', type=float, help='compass bearing the prop face points')
+    ap.add_argument('--bearing', type=float, help='compass bearing the outward face normal '
+                    '(opposite the head-on passage heading)')
     ap.add_argument('--detect-class', default='')
     ap.add_argument('--width', type=float,
                     help='metres: what the detector boxes, measured on the real prop')
@@ -160,6 +163,18 @@ def main(argv=None) -> int:
     if a.depth is not None and a.depth > 0.0:
         print('depth must be NEGATIVE below the surface (this stack\'s sign)')
         return 2
+    # One invocation is one edit: a refused pool value must not leave the prop
+    # half of a combined request written (issue #336). Snapshot the deck copy
+    # and put it back on any refusal.
+    deck = deck_dir() / f'{a.course}.yaml'
+    before = deck.read_bytes() if deck.is_file() else None
+
+    def undo():
+        if before is not None:
+            deck.write_bytes(before)
+        elif deck.is_file():
+            deck.unlink()              # created by this refused invocation only
+
     if a.prop:
         try:
             path = survey(a.course, a.prop,
@@ -176,6 +191,7 @@ def main(argv=None) -> int:
                                lane_lines=None if a.lane_lines is None
                                else a.lane_lines == 'true', corners=a.corner)
         except (FileNotFoundError, ValueError) as exc:
+            undo()
             print(f'refused: {exc}')
             return 2
         print(f'wrote {path}')

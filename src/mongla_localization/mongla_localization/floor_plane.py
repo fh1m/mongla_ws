@@ -45,8 +45,8 @@ import math
 from typing import NamedTuple, Optional
 
 # Below this angle the ray is nearly parallel to the plane and `h / sin^2`
-# makes the answer meaningless: at 5 deg one degree of pitch is 131 % of h per
-# degree. A refusal, not a clamp -- a clamped range is a plausible wrong number.
+# makes the answer meaningless: at 5 deg the range moves by h/sin^2 = 131 h
+# per radian, so one degree of pitch is 230 % of h. A refusal, not a clamp -- a clamped range is a plausible wrong number.
 MIN_GRAZING_DEG = 5.0
 
 
@@ -69,6 +69,10 @@ def intersect(u: float, v: float, *, fx: float, fy: float, cx: float, cy: float,
     surface-hung gate bar). None when the ray never reaches it -- pointing away
     from it, or within MIN_GRAZING_DEG of parallel.
     """
+    vals = (u, v, fx, fy, cx, cy, plane_below_m, pitch_deg, pixel_sigma,
+            pitch_sigma_deg, plane_sigma_m)
+    if not all(math.isfinite(float(x)) for x in vals):
+        return None
     if fx <= 0.0 or fy <= 0.0 or plane_below_m == 0.0:
         return None
     xc = (float(u) - cx) / fx

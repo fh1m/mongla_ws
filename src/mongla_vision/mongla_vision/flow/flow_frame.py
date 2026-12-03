@@ -347,10 +347,12 @@ class FlowFrameMixin:
             return None
         if now - self._depth_t > HEIGHT_STALE_S:
             return None
-        return height_above_floor(self._floor_depth_now(now), self._depth_m,
-                                  self._lens_below_baro)
+        floor = self._floor_depth_now(now)
+        if floor is None:
+            return None              # no floor known: tiles alone may scale
+        return height_above_floor(floor, self._depth_m, self._lens_below_baro)
 
-    def _floor_depth_now(self, now: float) -> float:
+    def _floor_depth_now(self, now: float):
         """The floor depth to scale this interval on, and its sigma.
 
         The surveyed floor under the hull when localization gives a fresh
@@ -363,7 +365,7 @@ class FlowFrameMixin:
         """
         pts = getattr(self, '_floor_pts', [])
         odom = getattr(self, '_odom_xy', None)
-        if pts and odom is not None and now - odom[3] <= ODOM_MAX_AGE_S:
+        if pts and odom is not None and 0.0 <= now - odom[3] <= ODOM_MAX_AGE_S:
             got = floor_depth_at(pts, odom[0], odom[1])
             if got is not None:
                 d, fit, grad = got
@@ -379,6 +381,12 @@ class FlowFrameMixin:
             self._floor_sigma_m = getattr(self, '_range_sigma_m', 0.0)
             self._floor_source = 'pool_depth'
             return self._pool_depth
+        if not pts:
+            # Neither a survey nor a pool depth: no floor to measure height
+            # from. A tile-only configuration lands here (issue #298), and its
+            # tile height still scales the frame.
+            self._floor_source = 'none'
+            return None
         ds = [p[2] for p in pts]
         lo, hi = min(ds), max(ds)
         self._floor_sigma_m = (hi - lo) / math.sqrt(12.0)
@@ -463,13 +471,22 @@ class FlowFrameMixin:
         # accumulated whatever LK returned, including a covered lens.
         if self._acc.active:
             heading = getattr(self, '_acc_heading', False)
+            now = time.monotonic()
+            # Frames/rates use ROS wall stamps; state measurement instants
+            # are mapped to host monotonic. Compare only within that domain,
+            # both against source liveness and against the captured frame.
+            frame_at = t + (now - time.time())
+            yaw_at = getattr(self, '_yaw_t', -math.inf)
             fresh = (self._yaw_deg is not None
-                     and t - getattr(self, '_yaw_t', -math.inf) <= HEADING_MAX_AGE_S)
+                     and 0.0 <= now - yaw_at <= HEADING_MAX_AGE_S
+                     and abs(frame_at - yaw_at) <= HEADING_MAX_AGE_S)
             if heading and not fresh:
                 # A world-frame run with no current heading: this interval's
                 # travel cannot be placed, so it is left out and counted.
                 self._n_heading_gap = getattr(self, '_n_heading_gap', 0) + 1
+                self._distance_incomplete = True
             else:
                 yaw = math.radians(self._yaw_deg if heading else 0.0)
                 self._acc.add_body_velocity(v.vx, v.vy, yaw, dt)
+                self._distance_intervals = getattr(self, '_distance_intervals', 0) + 1
         self._publish_distance(self._acc.distance_m)

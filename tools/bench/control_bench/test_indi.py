@@ -1,14 +1,12 @@
-"""Round 5 -- INDI against the tuned cascade, on our own plant.
+"""INDI structural checks and historical, withdrawn comparative assertions.
 
-The plan's falsifier, quoted: "against the tuned cascade PID from Round 3,
-under an injected disturbance, INDI must win on the bench before it is ever
-proposed for the board. If it cannot beat a well-tuned PID on our own plant, it
-does not fly -- and that is a publishable result either way."
-
-**It does not fly.** These tests pin why, so the conclusion survives contact
-with anyone who wants to re-open it.
+The six historical verdict cases used inconsistent torque/inertia units (#469,
+#470). They are kept as a record but explicitly skipped rather than retuned to
+force a winner. Corrected exploratory results and limits are in the audit bundle;
+measured actuation and water data are required for a new controller decision.
 """
 import math
+import pytest
 import sys
 from pathlib import Path
 
@@ -36,6 +34,7 @@ def _indi(v, k_rate=20.0, cutoff=30.0):
                    for j in range(5)))
     I = [v.plant.M[3], v.plant.M[4], v.plant.M[5]]
     return IndiAttitude(inertia_xyz=I, k_rate=(0.0, 8.0, k_rate),
+                        torque_per_unit_nm=v.torque_per_unit_demand(),
                         tau_limits=(0.0, 0.52, ymax), cutoff_hz=cutoff)
 
 
@@ -52,6 +51,7 @@ def test_indi_must_not_be_pointed_at_an_unactuated_axis():
     A cascade survives the same mistake because its output is a bounded PID and
     the allocator simply refuses the demand. INDI does not."""
     a = IndiAttitude(inertia_xyz=[0.031, 0.284, 0.284],
+                     torque_per_unit_nm=20.0,
                      tau_limits=(0.0, 0.52, 0.35))
     assert a.enabled[0] is False, 'roll must default to OFF on this hull'
     out = a.update(attitude=(0.5, 0.0, 0.0), rates=(0, 0, 0),
@@ -62,7 +62,8 @@ def test_indi_must_not_be_pointed_at_an_unactuated_axis():
 def test_the_increment_is_limited_to_ACHIEVABLE_torque():
     """The other windup source. Clamping at +-1 when the allocator can only
     deliver 0.35 lets the increment run 3x past anything the hull can do."""
-    r = IndiRate(inertia=0.284, k_rate=20.0, tau_limit=0.35)
+    r = IndiRate(inertia=0.284, k_rate=20.0, tau_limit=0.35,
+                 torque_per_unit_nm=20.0)
     for _ in range(200):
         out = r.update(omega=0.0, omega_des=2.0, tau_applied=0.0, dt=0.002)
     assert abs(out) <= 0.35 + 1e-9
@@ -72,6 +73,7 @@ def test_the_increment_is_limited_to_ACHIEVABLE_torque():
 #  The verdict
 # ═══════════════════════════════════════════════════════════════════════════ #
 
+@pytest.mark.skip(reason='Historical verdict withdrawn: unit corrections #469/#470; requires new measured qualification')
 def test_indi_does_win_the_step_response():
     """Stated because it is true and because the verdict should not read as a
     hatchet job: on a clean 30 deg step INDI settles about 24 % faster than the
@@ -83,6 +85,7 @@ def test_indi_does_win_the_step_response():
             < 0.85 * casc.settle_time(TARGET, math.radians(2.0)))
 
 
+@pytest.mark.skip(reason='Historical verdict withdrawn: unit corrections #469/#470; requires new measured qualification')
 def test_but_indi_LOSES_disturbance_rejection_which_is_the_falsifier():
     """The test the plan actually set, and INDI fails it. Against a 1.5 N.m
     torque burst INDI deviates about 3.6x further than the cascade -- the
@@ -96,6 +99,7 @@ def test_but_indi_LOSES_disturbance_rejection_which_is_the_falsifier():
     assert peak_i > 2.5 * peak_c, f'INDI {peak_i:.3f} vs cascade {peak_c:.3f}'
 
 
+@pytest.mark.skip(reason='Historical verdict withdrawn: unit corrections #469/#470; requires new measured qualification')
 def test_indis_no_drag_model_advantage_is_real_but_worthless_here():
     """Why the headline claim does not pay. Indi needs no drag model. Neither
     does the cascade on this vehicle: swing drag 10x and the cascade's settle
@@ -112,6 +116,7 @@ def test_indis_no_drag_model_advantage_is_real_but_worthless_here():
     assert max(times) / min(times) < 1.10
 
 
+@pytest.mark.skip(reason='Historical verdict withdrawn: unit corrections #469/#470; requires new measured qualification')
 def test_indi_destabilises_when_the_inertia_estimate_is_wrong():
     """The result that decides it, and it relocates the blocker.
 
@@ -135,6 +140,7 @@ def test_indi_destabilises_when_the_inertia_estimate_is_wrong():
     assert good.settle_time(TARGET, math.radians(2.0)) is not None
 
 
+@pytest.mark.skip(reason='Historical verdict withdrawn: unit corrections #469/#470; requires new measured qualification')
 def test_the_cascade_is_robust_at_every_corner_we_can_construct():
     """The incumbent's case, measured rather than assumed. Across a 10x drag
     swing and a 2.7x mass swing the cascade settles every time, and its settle

@@ -16,7 +16,7 @@ from mongla_localization import localization_inputs as li
 from mongla_localization import localization_publish as lp
 from mongla_localization.inekf import RIEKF, State, _wrap180, so3_exp
 
-from test_localization_node import _Imu, _node
+from test_localization_node import _Imu, _node, _heading
 
 
 # ── inputs ───────────────────────────────────────────────────────────────────
@@ -69,7 +69,7 @@ def test_a_non_finite_heading_is_ignored():
     n = _node()
     n._on_imu(_Imu(100.0))
     before = n._yaw_offset_deg
-    n._on_heading(SimpleNamespace(data=float('nan')))
+    n._on_heading(_heading(n, float('nan')))
     assert n._yaw_offset_deg == before
 
 
@@ -172,7 +172,7 @@ def test_a_heading_the_filter_refuses_leaves_the_offset_alone():
     assert n._board_R is not None
     before = n._yaw_offset_deg
     n._apply = lambda *a, **k: False
-    n._on_heading(SimpleNamespace(data=90.0))
+    n._on_heading(_heading(n, 90.0))
     assert n._yaw_offset_deg == before
 
 
@@ -275,7 +275,7 @@ def test_an_anchor_paired_with_an_old_board_attitude_is_refused():
     n._on_imu(_Imu(100.0))
     n._on_imu(_Imu(100.02))
     n._board_R_at = _t.monotonic() - 30.0
-    n._on_heading(SimpleNamespace(data=90.0))
+    n._on_heading(_heading(n, 90.0))
     assert n._anchored is False
 
 

@@ -30,6 +30,8 @@ class VisionLinkMixin:
         cache_key = camera
 
         with self._vision_lock:
+            if preflight:
+                self._health_vision_camera = camera
             cached = self._vision_states.get(cache_key)
             if cached is not None:
                 return cached
@@ -96,10 +98,12 @@ class VisionLinkMixin:
         back to whatever is there. Absence stays None -- the reporters render
         that as UNKNOWN, which is the honest answer before any goal has run.
         """
-        pool = getattr(self, '_vision_states', None) or {}
-        if not pool:
-            return None
-        return pool.get('forward') or next(iter(pool.values()))
+        with self._vision_lock:
+            pool = self._vision_states
+            if not pool:
+                return None
+            selected = getattr(self, '_health_vision_camera', None)
+            return pool.get(selected) or pool.get('forward') or next(iter(pool.values()))
 
     def _detection_rate_hz(self):
         """Detections per second, or None if we are not subscribed at all.
@@ -109,11 +113,10 @@ class VisionLinkMixin:
         watching it.
         """
         vs = self._live_vision_state()
-        st = getattr(vs, 'stats', None) if vs else None
-        if st is None:
+        if vs is None:
             return None
         try:
-            return float(st().get('det_hz'))
+            return float(vs.diagnostics()['det_hz'])
         except Exception:                       # noqa: BLE001
             return None
 

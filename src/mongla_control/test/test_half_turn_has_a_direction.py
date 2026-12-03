@@ -12,6 +12,7 @@ So the facade splits any relative turn wider than MAX_TURN_LEG_DEG into equal
 legs: 180 is two 90s, 360 three 120s, each unambiguous.
 """
 import math
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -27,6 +28,14 @@ class _Facade:
         self._fail_leg = fail_leg
         self._abort_after = abort_after
         self._abort_event = SimpleNamespace(is_set=lambda: self._aborted())
+
+    _relative_turn_legs = M.Mongla._relative_turn_legs
+
+    def _command_scope(self, _verb):
+        return nullcontext()  # segmentation only; real ownership has its own tests
+
+    def _abort_fn(self):
+        return self._aborted()
 
     def _aborted(self):
         return self._abort_after is not None and len(self.legs) >= self._abort_after

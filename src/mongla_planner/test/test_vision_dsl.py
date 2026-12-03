@@ -253,7 +253,7 @@ def _rec(cls, cx=320.0, cy=240.0, w=40.0, h=40.0, conf=0.9):
 
 
 def _fake_msg(*classes, cx=320.0, cy=240.0, w=40.0, h=40.0, conf=0.9):
-    """Minimal Detection2DArray duck-type for driving _on_detections (no ROS).
+    """Minimal DetectionFrame duck-type for driving _on_detections (no ROS).
 
     Humble-flat Pose2D (center has .x/.y, no .position) so _det_center takes the
     flat branch; one ObjectHypothesisWithPose per class with .hypothesis.class_id.
@@ -264,7 +264,11 @@ def _fake_msg(*classes, cx=320.0, cy=240.0, w=40.0, h=40.0, conf=0.9):
         center = SimpleNamespace(x=cx, y=cy)
         bbox   = SimpleNamespace(center=center, size_x=w, size_y=h)
         dets.append(SimpleNamespace(results=[hyp], bbox=bbox))
-    return SimpleNamespace(detections=dets)
+    import time
+    ns = time.time_ns()
+    return SimpleNamespace(detections=dets,
+        header=SimpleNamespace(stamp=SimpleNamespace(sec=ns//10**9, nanosec=ns%10**9)),
+        producer_id='dsl-test', generation=1, model_identity='fixture', observed=True)
 
 
 def _ready_mission(monkeypatch, dd, camera='forward'):
@@ -367,7 +371,7 @@ def test_wait_for_returns_true_when_target_appears(monkeypatch):
     m = _ready_mission(monkeypatch, dd)
     # Target absent for the first 2 polls; on the 3rd the pump lands a frame.
     state = {'n': 0}
-    def fake_pump(cam):
+    def fake_pump(cam, until=None):
         state['n'] += 1
         if state['n'] >= 3:
             m._on_detections(cam, _fake_msg('gate'))
@@ -435,7 +439,7 @@ def test_align_no_fire_defaults_to_empty():
     _dsl(send).align('gate', yaw=0, lat=0)
     _, kwargs = send.call_args
     assert kwargs['fire_channels'] == ''
-    assert kwargs['fire_t'] == pytest.approx(0.0)
+    assert 'fire_t' not in kwargs
 
 
 # --------------------------------------------------------------------------- #
@@ -583,12 +587,12 @@ def test_align_hold_sent_when_given():
 
 
 def test_align_hold_defaults_to_zero():
-    # No hold -> hold_s=0.0 (exit-on-stable, unchanged behaviour).
+    # No hold -> omitted so the server resolves its default (currently zero).
     send = MagicMock(return_value=_result(ALIGNED, 0.0))
     dsl = _dsl(send)
     dsl.align('gate', yaw=0, lat=0)
     _, kwargs = send.call_args
-    assert kwargs['hold_s'] == pytest.approx(0.0)
+    assert 'hold_s' not in kwargs
 
 
 # --------------------------------------------------------------------------- #
@@ -605,7 +609,7 @@ def test_downward_fwd_is_the_surge_axis_and_there_is_no_descent():
     assert set(kw['axes'].split(',')) == {'lat', 'depth'}  # surge rides 'depth'
     assert kw['offset_lat'] == pytest.approx(0.0)
     assert kw['offset_depth'] == pytest.approx(5.0)        # user fwd -> surge offset
-    assert kw['fwd_fill'] == pytest.approx(0.0)            # never a fill descent
+    assert 'fwd_fill' not in kw                         # no fill/descent demand
 
 
 def test_downward_fwd_zero_is_active_surge_centre():
@@ -617,7 +621,7 @@ def test_downward_fwd_zero_is_active_surge_centre():
     _, kw = send.call_args
     assert set(kw['axes'].split(',')) == {'lat', 'depth'}
     assert kw['offset_depth'] == pytest.approx(0.0)
-    assert kw['fwd_fill'] == pytest.approx(0.0)
+    assert 'fwd_fill' not in kw
 
 
 def test_an_align_with_no_centring_axis_raises():

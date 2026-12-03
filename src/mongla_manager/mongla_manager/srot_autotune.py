@@ -28,6 +28,7 @@ from pymavlink import mavutil                                        # noqa: E40
 from mongla_control.fc import srot_protocol as sp                    # noqa: E402
 from mongla_control.fc.port_guard import PortGuard, PortBusy         # noqa: E402
 from mongla_control.fc.srot_fc import SrotFC                         # noqa: E402
+from mongla_control.fc.srot_link import SrotStandaloneLink          # noqa: E402
 
 from .connection_config import SROT_BAUD, resolve_srot_profile       # noqa: E402
 
@@ -35,19 +36,43 @@ from .connection_config import SROT_BAUD, resolve_srot_profile       # noqa: E40
 def _open(path: str, baud: int):
     guard = PortGuard(path)
     guard.acquire()
-    kw = {'baud': baud} if path.startswith('/dev/') else {}
-    conn = mavutil.mavlink_connection(path, **kw, source_system=sp.SOURCE_SYSID,
-                                      source_component=sp.SOURCE_COMPID)
-    if conn.wait_heartbeat(timeout=10) is None:
-        raise ConnectionError(f'no HEARTBEAT on {path}')
-    return guard, conn
+    conn = None
+    try:
+        kw = {'baud': baud} if path.startswith('/dev/') else {}
+        conn = mavutil.mavlink_connection(path, **kw, source_system=sp.SOURCE_SYSID,
+                                         source_component=sp.SOURCE_COMPID)
+        if conn.wait_heartbeat(timeout=10) is None:
+            raise ConnectionError(f'no HEARTBEAT on {path}')
+        return guard, conn
+    except BaseException:
+        try:
+            if conn is not None:
+                conn.close()
+        finally:
+            guard.release()
+        raise
 
 
-def run(fc, confirm: str | None, timeout: float, stop: threading.Event, out=print) -> int:
+def run(fc, confirm: str | None, timeout: float, stop: threading.Event, out=print,
+        *, check_link=None) -> int:
+    def abort():
+        if check_link is not None:
+            try:
+                check_link()
+            except Exception:
+                return True  # take the tuner's ordinary confirmed-cleanup path
+        return stop.is_set()
+
+    if check_link is not None:
+        check_link()
     if confirm != sp.AUTOTUNE_TOKEN:
         out(fc.autotune_briefing())
+        if check_link is not None:
+            check_link()
         return 1
-    ok, why = fc.autotune(confirm, timeout=timeout, abort_fn=stop.is_set)
+    ok, why = fc.autotune(confirm, timeout=timeout, abort_fn=abort)
+    if check_link is not None:
+        check_link()  # report the worker fault after the tuner attempted cleanup
     out(why)
     return 0 if ok else 1
 
@@ -70,10 +95,16 @@ def main(argv=None) -> int:
         print(f'could not reach the board on {path}: {exc}', file=sys.stderr)
         return 2
     stop = threading.Event()
-    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    previous_sigint = signal.signal(signal.SIGINT, lambda *_: stop.set())
     try:
-        return run(SrotFC(conn, log=None), a.confirm, a.timeout, stop)
+        fc = SrotFC(conn, log=None)
+        with SrotStandaloneLink(fc) as link:
+            return run(fc, a.confirm, a.timeout, stop, check_link=link.check)
+    except Exception as exc:
+        print(f'autotune failed: {exc}', file=sys.stderr)
+        return 2
     finally:
+        signal.signal(signal.SIGINT, previous_sigint)
         try:
             conn.close()
         finally:

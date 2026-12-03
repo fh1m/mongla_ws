@@ -68,6 +68,23 @@ def test_solver_forward_and_inverse_share_the_index(monkeypatch):
     assert note, 'a derived air figure must carry the "not measured" note'
 
 
+def test_rectifier_and_fov_share_a_runtime_index_override(monkeypatch):
+    """#425: the ray map and its matching focal scale use the same index."""
+    import math
+    import numpy as np
+    monkeypatch.setattr(optics, 'N_WATER', SALT)
+    K = np.array([[500., 0., 320.], [0., 510., 240.], [0., 0., 1.]])
+    rect, K_water, _ = optics.rectifier_for(K, 'water')
+    assert rect.n == SALT
+    assert K_water[0, 0] == pytest.approx(K[0, 0] * SALT)
+    edge = np.array([[320. + 500. * math.tan(math.radians(40.)), 240.]])
+    u, v = rect.rectify(edge)[0]
+    angle = math.degrees(math.atan2(u - K_water[0, 2], K_water[0, 0]))
+    assert 2. * angle == pytest.approx(optics.fov_air_to_water(80.), abs=1e-10)
+    explicit = optics.RefractiveRectifier(500., 510., 320., 240., n=1.)
+    assert explicit.rectify(edge) == pytest.approx(edge)
+
+
 def test_no_live_literal_copies_of_the_index_remain():
     """A second copy of a physical constant is how B22 happened."""
     import ast

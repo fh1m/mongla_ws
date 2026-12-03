@@ -29,12 +29,20 @@ def reach_m(sigma_m: float, tolerance_m: float, scale_sigma: float) -> float:
     stops LOST when that passes the tolerance. This is the scale term alone,
     so it is the most the hull gets: per-frame noise only shortens it. From a
     0.15 m fix at the 0.5 m default, 13.2 m.
+
+    Invalid input is NaN, never a number (issue #311): every argument must be
+    finite, `sigma_m` and `scale_sigma` non-negative, `tolerance_m` positive.
+    A zero scale error never grows the sigma, so the reach is infinite.
     """
     import math
-    if not (math.isfinite(sigma_m) and scale_sigma > 0.0):
+    vals = (sigma_m, tolerance_m, scale_sigma)
+    if not (all(math.isfinite(float(v)) for v in vals)
+            and sigma_m >= 0.0 and tolerance_m > 0.0 and scale_sigma >= 0.0):
         return float('nan')
     if sigma_m >= tolerance_m:
         return 0.0
+    if scale_sigma == 0.0:
+        return float('inf')
     return math.sqrt(tolerance_m ** 2 - sigma_m ** 2) / scale_sigma
 
 
@@ -162,7 +170,18 @@ class WhereMixin:
             # on how far it is from the centre in BOTH axes. Reading every box
             # on row cy undid them for a point that was not there.
             v = WhereMixin._box_row(self, prop_class, cam, K_rect[1][2])
-            u_r = float(rect.rectify([[u, v]])[0][0])
+            name = str(getattr(prop_class, 'class_name', prop_class)).strip().lower()
+            boxes = [r for r in self._records(cam, 1.0) if r[0] == name]
+            if boxes:
+                big = max(boxes, key=lambda r: float(r[3]))
+                edges = rect.rectify([[big[1] - big[3] / 2.0, big[2]],
+                                      [big[1] + big[3] / 2.0, big[2]]])
+                # Rectify first, then take the midpoint. Refraction is
+                # nonlinear: rectifying the raw box centre bends the bearing
+                # away from the centre whose width supplies range_to().
+                u_r = 0.5 * (float(edges[0][0]) + float(edges[1][0]))
+            else:
+                u_r = float(rect.rectify([[u, v]])[0][0])
             # Azimuth of a pinhole ray is atan(x/f) whatever its height.
             rel = _math.degrees(_math.atan((u_r - K_rect[0][2]) / K_rect[0][0]))
             # The heading of that frame, not of now (issue #37): mid-turn
@@ -238,16 +257,19 @@ class WhereMixin:
             if here and here[0] > 4.0:
                 mongla.turn(180)
 
-        None is also the answer for a position that exists and is wrong.
-        Two ways that happens, and neither looks any different from a good
-        reading at this interface:
+        A position can exist and be wrong in two ways, and neither looks any
+        different from a good reading at this interface. pose() returns None
+        for the first only:
 
           * before the heading is anchored the estimate is in the board's boot
             frame, so comparing it against a course coordinate is a comparison
             in a rotated frame. The node says so in `header.frame_id` -- it
             publishes `odom` until an anchor arrives and `pool` after -- and
             this reads that field rather than trusting the numbers.
-          * with no velocity aiding the position runs away. Measured on the
+          * with no velocity aiding the position runs away. pose() does NOT
+            catch this one: it checks freshness and frame only, never the
+            filter's quality. A mission that steers on a position reads
+            `localization()` and its `usable` flag instead. Measured on the
             vehicle with flow absent and ZUPT off: 635 m in 95 s, while the
             node published a healthy-looking pose at 10 Hz throughout. The
             node warns in ITS log; a mission holding a bare tuple cannot hear
@@ -484,7 +506,7 @@ class WhereMixin:
             self._floor_h = None
 
             def _keep(msg):
-                self._floor_h = (float(msg.range), _t.time())
+                self._floor_h = (float(msg.range), _t.monotonic())
             self._floor_h_sub = node.create_subscription(
                 Range, '/mongla/vision/downward/floor_height', _keep, 10)
         deadline = _t.monotonic() + float(timeout)
@@ -494,7 +516,9 @@ class WhereMixin:
         if self._floor_h is None:
             return None
         h, rx = self._floor_h
-        return h if _t.time() - rx <= float(max_age_s) else None
+        # Monotonic on both sides: a wall-clock step back made an old reading
+        # look fresh (issue #312).
+        return h if _t.monotonic() - rx <= float(max_age_s) else None
 
     def flare_order(self, *, timeout: float = 0.0, max_age_s: float = 3.0):
         """The flare order the operator sent over LoRa this mission, or None.
@@ -543,12 +567,15 @@ class WhereMixin:
 
     def range_to(self, prop_class: str, *, camera: str | None = None,
                  stale_after: float = 1.0):
-        """Metres to a visible prop of known width, or None. Also its sigma.
+        """Horizontal radial metres to a visible prop, or None, and its sigma.
 
         Returns `(range_m, sigma_m)`. The pinhole relation `Z = f W / w` needs
         nothing but the prop's real width and its box width in pixels, both of
         which we already have -- `target_geometry` is the measured width table
-        and the detector gives the box.
+        and the detector gives the box. For the level forward camera this
+        axial depth becomes horizontal range `r = Z * sqrt(1 + (X/Z)^2)`.
+        This assumes the visible known-width face is frontoparallel; an
+        unknown face tilt, clipped box or camera pitch needs a pose solution.
 
         The sigma is derived, not chosen. Differentiating gives
         `dZ/dw = -Z^2 / (f W)`, so range error grows with the SQUARE of range:
@@ -566,6 +593,10 @@ class WhereMixin:
         if not real_w > 0.0:          # NaN: no committed width
             return None
         cam = camera or self.camera
+        if cam != 'forward':
+            # A downward optical axis measures height, not horizontal range.
+            # No measured camera-to-pool attitude is available on this path.
+            return None
         self._subscribe_detections(cam)
         self._pump_detections(cam)
         target = str(prop_class).strip().lower()
@@ -591,9 +622,13 @@ class WhereMixin:
         if w_px <= 0.0:
             return None
         z = f_px * real_w / w_px
+        import math as _math
+        u = 0.5 * (float(e[0][0]) + float(e[1][0]))
+        radial_scale = _math.hypot(1.0, (u - float(K_rect[0][2])) / f_px)
+        r = z * radial_scale
         # One pixel of box-width noise, which is optimistic for a YOLO box and
         # stated as such rather than padded with an invented factor.
-        return (z, (z * z) * 1.0 / (f_px * real_w))
+        return (r, radial_scale * (z * z) * 1.0 / (f_px * real_w))
 
     def floor_range(self, target: str, *, plane_below_m: float, pitch_deg: float,
                     camera: str | None = None,

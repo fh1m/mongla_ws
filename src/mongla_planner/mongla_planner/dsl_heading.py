@@ -146,18 +146,18 @@ class HeadingMixin:
                 f'(and floor: points where it slopes) in '
                 f'~/mongla/deck/courses/{course.name}.yaml.')
             return
-        params = {}
-        if floor:
-            params['pool_floor_xyz'] = [float(v) for p in floor for v in p]
+        # Every field this course governs is set, the ones it omits included:
+        # a field left out kept the previous course's survey and bounds
+        # (issue #315). Flow reads [0.0] as no survey and NaN as no bound. A
+        # live depth must be a positive number, so a survey-only course sends
+        # the survey alone; the survey then sets the height wherever it applies.
+        params = {'pool_floor_xyz': [float(v) for p in floor for v in p] if floor else [0.0]}
         if pool is None:
-            depth, lo, hi = float('nan'), float('nan'), float('nan')
+            depth = float('nan')
         else:
             depth, lo, hi = pool
-            params['pool_depth_m'] = depth
-        if lo == lo:
-            params['pool_depth_min_m'] = lo
-        if hi == hi:
-            params['pool_depth_max_m'] = hi
+            params.update(pool_depth_m=float(depth), pool_depth_min_m=float(lo),
+                          pool_depth_max_m=float(hi))
         try:
             self.set_node('flow', **params)
         except Exception as exc:                         # noqa: BLE001
@@ -233,7 +233,11 @@ class HeadingMixin:
             from mongla_localization.heading_anchor import Anchor
             return Anchor(False, reason=f'no fused pose on {cam} within '
                                         f'{timeout:.0f}s')
-        got = anchor_from(fused, self.head(), float(bearing_deg))
+        if fused.decided and (fused.capture_stamp is None
+                              or fused.vehicle_yaw_deg is None):
+            from mongla_localization.heading_anchor import Anchor
+            return Anchor(False, reason='no capture-paired board yaw for the fused pose')
+        got = anchor_from(fused, fused.vehicle_yaw_deg, float(bearing_deg))
         if got.ok:
             self._heading_offset = got.offset_deg
             # Tell the filter. Until this line the anchor was a mission-local
@@ -244,33 +248,39 @@ class HeadingMixin:
             # `/mongla/odom` claimed a pool frame it had no way to be in, and
             # flow would have dead-reckoned off along that unmeasured offset.
             # Same no-caller defect as the filter itself, one layer up.
-            self._publish_heading(got.absolute_deg)
+            self._publish_heading(got.absolute_deg, fused.vehicle_yaw_deg,
+                                  fused.capture_stamp)
             self.log.info(
-                f'[ANCH ] heading anchored: relative {self.head():.1f} is truly '
+                f'[ANCH ] heading anchored: paired relative {fused.vehicle_yaw_deg:.1f} is truly '
                 f'{got.absolute_deg:.1f} (offset {got.offset_deg:+.1f}, '
                 f'{got.support} frames, rule={got.rule})')
         else:
             self.log.warning(f'[ANCH ] heading NOT anchored: {got.reason}')
         return got
 
-    def _publish_heading(self, absolute_deg: float) -> None:
+    def _publish_heading(self, absolute_deg: float, board_yaw_deg: float,
+                         capture_stamp: tuple) -> None:
         """Hand the anchored world heading to the invariant filter.
 
-        Latched, because the anchor is a one-shot event and the filter may
-        start after the mission does -- a VOLATILE publish would be heard by
-        nobody and leave the estimator in the boot frame while every log line
-        said it was anchored.
+        Volatile: a restarted localizer needs a new observation. The paired
+        headings preserve the correction across transport delay without
+        combining an old absolute heading with today's raw board yaw.
         """
         try:
-            from std_msgs.msg import Float32
+            from mongla_interfaces.msg import HeadingAnchor
             if getattr(self, '_heading_pub', None) is None:
                 qos = QoSProfile(
                     depth=1,
                     reliability=QoSReliabilityPolicy.RELIABLE,
-                    durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
+                    durability=QoSDurabilityPolicy.VOLATILE)
                 self._heading_pub = self.client.node.create_publisher(
-                    Float32, '/mongla/localization/heading', qos)
-            self._heading_pub.publish(Float32(data=float(absolute_deg)))
+                    HeadingAnchor, '/mongla/localization/heading', qos)
+            msg = HeadingAnchor()
+            msg.header.frame_id = 'pool'
+            msg.header.stamp.sec, msg.header.stamp.nanosec = capture_stamp
+            msg.board_yaw_deg = float(board_yaw_deg)
+            msg.absolute_yaw_deg = float(absolute_deg)
+            self._heading_pub.publish(msg)
         except Exception as exc:            # noqa: BLE001 -- best-effort
             self.log.warning(f'[ANCH ] heading not published to the filter: {exc}')
 
@@ -306,6 +316,8 @@ class HeadingMixin:
         stack launched without `lock:=true` has no such topic to subscribe to.
         """
         from mongla_interfaces.msg import TargetPose
+        from mongla_localization.heading_anchor import paired_yaw
+        self._subscribe_detections(camera)   # identity and stamped board history
 
         subs = getattr(self, '_fused_subs', None)
         if subs is None:
@@ -334,26 +346,55 @@ class HeadingMixin:
             if entry is None:
                 return None
             msg, arrived = entry
+            stream = getattr(self, '_det_streams', {}).get(camera)
+            if (stream is None
+                    or stream.identity != (msg.producer_id, msg.generation)
+                    or stream.model_identity != msg.model_identity
+                    or camera not in getattr(self, '_det_models', {})):
+                return None     # a pose from a retired/reset model is no anchor
             if target_class and getattr(msg, 'target_label', '') != target_class:
                 return None                     # another prop's pose (#76)
-            return msg if _time.monotonic() - arrived <= FUSED_POSE_MAX_AGE_S else None
+            stamp = msg.header.stamp
+            t = float(stamp.sec) + float(stamp.nanosec) * 1e-9
+            now = self.client.node.get_clock().now().nanoseconds * 1e-9
+            return msg if (t > 0.0
+                           and 0.0 <= now - t <= FUSED_POSE_MAX_AGE_S
+                           and _time.monotonic() - arrived <= FUSED_POSE_MAX_AGE_S) else None
+
+        def decided(msg):
+            """A fresh ok pose with its capture-paired board yaw, or None."""
+            if msg is None or not msg.ok:
+                return None
+            st = msg.header.stamp
+            yaw = paired_yaw(getattr(self, '_yaw_hist', ()),
+                             float(st.sec) + float(st.nanosec) * 1e-9,
+                             max_gap_s=FUSED_POSE_MAX_AGE_S)
+            if yaw is None:
+                return None        # wait for the board sample after capture
+            return Fused(decided=True, yaw_deg=float(msg.yaw_deg),
+                         range_m=float(msg.range_m),
+                         support=int(msg.n_points),
+                         spread_deg=float(msg.yaw_spread_deg),
+                         rule=str(msg.reason),
+                         capture_stamp=(int(st.sec), int(st.nanosec)),
+                         vehicle_yaw_deg=yaw)
 
         deadline = _time.monotonic() + float(timeout)
         while _time.monotonic() < deadline:
             rclpy.spin_once(self.client.node, timeout_sec=0.05)
-            msg = fresh()
-            if msg is not None and msg.ok:
-                return Fused(decided=True, yaw_deg=float(msg.yaw_deg),
-                             range_m=float(msg.range_m),
-                             support=int(msg.n_points),
-                             spread_deg=float(msg.yaw_spread_deg),
-                             rule=str(msg.reason))
+            got = decided(fresh())
+            if got is not None:
+                return got
         # A refusal is an answer. The fuser publishes ok=False WITH the
         # reason -- for a mirror pair, both candidate yaws (issue #55). Timing
         # out as "no fused pose" would throw that away; hand it back instead.
         msg = fresh()
+        got = decided(msg)       # timeout=0 never entered the loop (issue #314)
+        if got is not None:
+            return got
         if msg is not None:
-            return Fused(decided=False, reason=str(msg.reason))
+            return Fused(decided=False, reason=('no capture-paired board yaw'
+                         if msg.ok else str(msg.reason)))
         entry = self._fused_pose.get(camera)
         label = getattr(entry[0], 'target_label', '') if entry is not None else ''
         if entry is not None and target_class and label != target_class:

@@ -256,6 +256,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
                                               ctrl_qos)
 
         self._acc = DistanceAccumulator()
+        self._distance_incomplete = False
+        self._distance_intervals = 0
         self._rate_buf: deque = deque(maxlen=128)
         self._yaw_rate_buf: deque = deque(maxlen=128)
         self._depth_m = None
@@ -366,7 +368,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         if getattr(self, '_floor_pts', None):
             odom = getattr(self, '_odom_xy', None)
             from mongla_localization.localization_publish import ODOM_MAX_AGE_S
-            fresh = odom is not None and time.monotonic() - odom[3] <= ODOM_MAX_AGE_S
+            fresh = (odom is not None
+                     and 0.0 <= time.monotonic() - odom[3] <= ODOM_MAX_AGE_S)
             return 'survey' if fresh else 'survey, no position'
         if math.isfinite(self._pool_depth) and self._pool_depth > 0.0:
             return 'pool_depth'
@@ -478,8 +481,8 @@ def main(args=None):
     rclpy.init(args=args)
     node = FlowVelocityNode()
     from mongla_runtime.params_file import refuse_unknown
-    refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
     try:
+        refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
         from mongla_runtime.spin import spin
         spin(node)
     except KeyboardInterrupt:

@@ -12,7 +12,10 @@ being read as the first at least four times.
 """
 from __future__ import annotations
 
+import math
 from typing import Optional
+
+from mongla_control.fc.srot_protocol import NAME_BARO_HEALTH
 
 from .health import Health, degraded, failed, ok, unknown
 
@@ -96,7 +99,7 @@ def barometer(named_value, sys_healthy=None) -> Health:
     `sys_healthy` is SYS_STATUS's absolute-pressure bit (`SrotFC._baro_healthy`),
     True / False / None, graded as `bringup_check` grades it when the board's own
     BARO_HEALTH code is absent, so the row and the gate never disagree."""
-    v = named_value('BARO_HEALTH')
+    v = named_value(NAME_BARO_HEALTH)
     if v is None:
         if sys_healthy is False:
             return failed('barometer', (
@@ -266,6 +269,9 @@ def allocator(sat) -> Health:
     surfacing, not worth refusing to fly over.
     """
     h, v = (sat if sat is not None else (None, None))
+    # A non-finite reading is an unseen one, not a clean one: NaN failed the
+    # `< 0.98` test and graded OK (issue #411).
+    h, v = (None if x is None or not math.isfinite(float(x)) else x for x in (h, v))
     if h is None and v is None:
         return unknown('allocator', 'MIX_SAT_* absent (firmware PR #20)')
     parts, worst = [], 1.0
@@ -343,9 +349,9 @@ def detector(rate_hz: Optional[float], min_hz: float = 5.0) -> Health:
     if rate_hz is None:
         # The rate is read from a vision verb's subscription, so before the
         # first one runs it is unknown even while the detectors publish.
-        return unknown('detector', 'not watched until a vision verb runs')
+        return unknown('detector', 'no usable observation rate yet')
     if rate_hz <= 0.0:
-        return failed('detector', 'publishing nothing')
+        return failed('detector', 'no usable detection frames in the receive window')
     return ok('detector', f'{rate_hz:.1f} Hz') if rate_hz >= min_hz else \
         degraded('detector', f'{rate_hz:.1f} Hz (below {min_hz:.0f})')
 

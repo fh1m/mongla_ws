@@ -120,27 +120,6 @@
       "lichtblickPanelTitle": "demand"
     },
     "mongla.batighor.ControlCenter!helm.control": {},
-    "Teleop!helm.pad": {
-      "topic": "/mongla/batighor/teleop",
-      "publishRate": 4,
-      "upButton": {
-        "field": "linear-x",
-        "value": 1
-      },
-      "downButton": {
-        "field": "linear-x",
-        "value": -1
-      },
-      "leftButton": {
-        "field": "angular-z",
-        "value": 1
-      },
-      "rightButton": {
-        "field": "angular-z",
-        "value": -1
-      },
-      "lichtblickPanelTitle": "pad: one short step per press, seated pilot only"
-    },
     "CallService!helm.raw_helm": {
       "serviceName": "/mongla/batighor/helm",
       "requestPayload": "{\n \"who\": \"button\",\n \"op\": \"command\",\n \"cmd\": \"stop\",\n \"fields_json\": \"\",\n \"mission\": \"\",\n \"confirms\": []\n}",
@@ -971,6 +950,24 @@
       "lichtblickPanelTitle": "undistorted, once a fit exists"
     },
     "mongla.batighor.Calibrate!calibrate.calibrate": {},
+    "RawMessages!inspect.forward_capture": {
+      "topicPath": "/mongla/vision/forward/capture_metadata",
+      "diffEnabled": false,
+      "expansion": "all",
+      "lichtblickPanelTitle": "forward capture"
+    },
+    "RawMessages!inspect.forward_right_capture": {
+      "topicPath": "/mongla/vision/forward_right/capture_metadata",
+      "diffEnabled": false,
+      "expansion": "all",
+      "lichtblickPanelTitle": "forward right capture"
+    },
+    "RawMessages!inspect.downward_capture": {
+      "topicPath": "/mongla/vision/downward/capture_metadata",
+      "diffEnabled": false,
+      "expansion": "all",
+      "lichtblickPanelTitle": "downward capture"
+    },
     "mongla.batighor.Chain!inspect.chain": {},
     "SourceInfo!inspect.topics": {
       "lichtblickPanelTitle": "every topic, its type and rate"
@@ -1057,13 +1054,8 @@
           "layout": {
             "direction": "row",
             "first": "mongla.batighor.ControlCenter!helm.control",
-            "second": {
-              "direction": "column",
-              "first": "Teleop!helm.pad",
-              "second": "CallService!helm.raw_helm",
-              "splitPercentage": 62.5
-            },
-            "splitPercentage": 50.0
+            "second": "CallService!helm.raw_helm",
+            "splitPercentage": 72.0
           }
         },
         {
@@ -1324,8 +1316,23 @@
             "second": {
               "direction": "row",
               "first": "SourceInfo!inspect.topics",
-              "second": "RawMessages!inspect.raw",
-              "splitPercentage": 50.0
+              "second": {
+                "direction": "row",
+                "first": "RawMessages!inspect.raw",
+                "second": {
+                  "direction": "column",
+                  "first": "RawMessages!inspect.forward_capture",
+                  "second": {
+                    "direction": "column",
+                    "first": "RawMessages!inspect.forward_right_capture",
+                    "second": "RawMessages!inspect.downward_capture",
+                    "splitPercentage": 50.0
+                  },
+                  "splitPercentage": 33.3
+                },
+                "splitPercentage": 50.0
+              },
+              "splitPercentage": 34.0
             },
             "splitPercentage": 58.0
           }
@@ -1336,7 +1343,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "d579b19e7940"
+    "layoutRev": "2eb0d0c70dc0"
   },
   "userNodes": {
     "mongla-detections-per-frame": {

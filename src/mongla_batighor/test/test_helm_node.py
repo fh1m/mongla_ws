@@ -11,7 +11,7 @@ import time
 
 import pytest
 import rclpy
-from rclpy.action import ActionServer
+from rclpy.action import ActionServer, CancelResponse
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from std_msgs.msg import String
@@ -30,13 +30,19 @@ class FakeManager(Node):
     def __init__(self):
         super().__init__('fake_manager')
         self.goals = []
-        ActionServer(self, Move, '/mongla/move', self._run)
+        self.cancelled = []
+        ActionServer(self, Move, '/mongla/move', self._run,
+                     cancel_callback=lambda handle: CancelResponse.ACCEPT)
 
     def _run(self, handle):
         self.goals.append((handle.request.cmd, list(handle.request.set_fields)))
         if handle.request.cmd.startswith('move_') or handle.request.cmd == 'surface':
             t0 = time.monotonic()
             while time.monotonic() - t0 < self.HOLD_S:
+                if handle.is_cancel_requested:
+                    self.cancelled.append(handle.request.cmd)
+                    handle.canceled()
+                    return Move.Result(success=False, message='cancelled')
                 time.sleep(0.02)
         handle.succeed()
         return Move.Result(success=True, message='ok')
@@ -150,15 +156,14 @@ def test_arm_without_both_ticks_is_refused_before_the_vehicle(rig):
     assert sent(1, timeout=0.5) == []
 
 
-def test_a_silent_pilots_running_verb_is_followed_by_stop(rig):
-    call, sent, _, states, _ = rig
+def test_a_silent_pilots_running_verb_is_cancelled(rig):
+    call, sent, mgr, states, _ = rig
     call('ana', 'request')
     call('ana', 'command', cmd='move_forward', fields_json='{"duration": 3}')
     assert sent.arrived('move_forward')
     # No heartbeat: the helm is lost after LOST_S, while the move still runs.
-    assert sent(2, timeout=4.5) == ['move_forward', 'stop']
-    # The stop is sent first and the freed helm published after it, so the
-    # state may arrive a moment later (seen on jazzy CI).
+    assert _until(lambda: mgr.cancelled == ['move_forward'], timeout=4.5)
+    assert sent(1) == ['move_forward']
     assert _until(lambda: states and states[-1]['pilot'] == '')
 
 

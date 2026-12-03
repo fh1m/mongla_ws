@@ -1,12 +1,8 @@
-# Committed prop geometry — the one piece of world knowledge that makes a
-# monocular answer METRIC.
+# Committed nominal widths for calibrated apparent-width range estimates.
+# A width alone does not establish a target's Euclidean plane or orientation.
 #
 # What the number means. `width_m` is the true width of WHAT THE DETECTOR
-# BOXES, not the prop's largest dimension. `lock_node` enrols its anchor
-# from the detection bbox (`roi=det_box` in `lock_anchor.py`, snapped in
-# `anchor/bank.py`) and
-# `anchor/pose.py::patch_object_points` scales that region by
-# `m_per_px = width_m / w_px`. So for a vertical pole spanning the pool the
+# BOXES, not the prop's largest dimension. For a vertical pole spanning the pool the
 # right number is the POLE DIAMETER, not the span between two poles — using the
 # span would make every range wrong by a fixed factor, in the flattering
 # direction, with nothing logging a fault.
@@ -17,8 +13,8 @@
 # mission switched to by the first prop's width. A measured prop goes here,
 # or in the deck override below, under its class.
 #
-# What this file is. Only the per-DETECTION-CLASS widths the pose solver
-# consumes, keyed by the class names our models actually emit -- not an arena
+# What this file is. Only per-DETECTION-CLASS widths, keyed by the class names
+# our models actually emit -- not an arena
 # description. The one copy of each class's number; nothing else in the stack
 # states it. Two classes that are ONE prop share it by YAML alias (`torpedo`,
 # `shaw_fish`); two props that only share a handbook size (the 12 in symbols)
@@ -28,10 +24,14 @@
 # in the deck override or the venue's course file (below), which wins over
 # these nominals: that is what the SAUVC tolerance (+/- 5 %) allows for.
 # There is no `measured:` key.
+# Snapshot anchors remain tracking-only: even a tape-measured width cannot
+# undo perspective in an arbitrary enrollment image. Metric PnP needs measured
+# per-feature plane coordinates or a measured landmark-to-reference mapping
+# with provenance. No current reference asset supplies that evidence.
 #
 # Our pool is not the venue, so these are defaults, not hardcodings.
 # We practise against props we built, and ours are not the handbook's sizes. A
-# range is `m_per_px = width_m / w_px`, so a home-cut gate 40 % narrower than
+# width-based range scales with `width_m`, so a home-cut gate 40 % narrower than
 # the venue's makes every range 40 % wrong -- in whichever direction, silently.
 # Override per class, WITHOUT editing this file and WITHOUT a colcon build:
 #

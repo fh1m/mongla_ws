@@ -16,6 +16,9 @@
 # mongla_vision/anchor/pose.py::solve_pnp.
 
 std_msgs/Header header      # stamp = the CAPTURE instant of the frame matched
+string producer_id         # originating detector process UUID
+uint64 generation          # originating model/class configuration generation
+string model_identity      # model selection used for this observation
 
 string camera               # whose camera_info gives K, e.g. 'forward'
 string target_label         # the class/target these points lie on
@@ -42,11 +45,14 @@ uint32 image_width
 uint32 image_height
 
 # Points on the TARGET's own frame, in METRES, flat: [x0,y0,z0, x1,y1,z1, ...].
-# Metres and target-frame together are what make the answer metric and what let
-# a caller use a published layout instead of a snapped patch. A planar target
-# has z = 0 throughout and is the case that carries a flip ambiguity.
+# These must be measured Euclidean coordinates, not arbitrary reference-image
+# pixels scaled by a target width. A planar target has z = 0 throughout and
+# carries a flip ambiguity. The current snapshot `source='anchor'` has no
+# measured reference-plane geometry: it deliberately leaves object_points
+# empty, retaining image diagnostics while refusing a metric/normal solve.
 float64[] object_points
 
 # The matching pixels, flat: [u0,v0, u1,v1, ...], in `camera`'s frame.
-# len(image_points)/2 MUST equal len(object_points)/3, and both at least 4.
+# A qualified solve candidate requires len(image_points)/2 ==
+# len(object_points)/3 >= 4. A refusal may carry image-only diagnostics.
 float64[] image_points

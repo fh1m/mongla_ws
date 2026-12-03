@@ -146,8 +146,9 @@ def interp_rate(buffer: Sequence[Tuple[float, float, float]],
     `buffer` is a time-ordered sequence of (stamp_s, pitch_rate, roll_rate).
     Rotation-comp is ~1:1 with the signal, so "latest sample" is wrong at 20-50
     Hz async -- linearly interpolate to the flow frame-pair midpoint instead.
-    Returns None on an empty buffer, or when the interval ends more than
-    MAX_RATE_HOLD_S after the newest sample; clamps to the ends otherwise.
+    Returns None only on an empty buffer. Outside the buffer it CLAMPS to the
+    nearest end sample: it makes no freshness promise. Staleness is judged by
+    `integrate_rate`, which refuses an interval past MAX_RATE_HOLD_S.
     """
     if not buffer:
         return None

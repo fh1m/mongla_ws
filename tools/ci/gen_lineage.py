@@ -79,7 +79,9 @@ def _evidence(items) -> str:
     out = []
     for e in items:
         ref = e['ref']
-        if e['kind'] == 'path':
+        if e['kind'] in ('path', 'recording'):
+            # A recording is a tracked file too (the validator requires it), so
+            # it links into the repository like any path (issue #322).
             depth = '../../' if not ref.startswith('docs/') else '../'
             link = f'[`{ref}`]({depth}{ref[5:] if ref.startswith("docs/") else ref})'
         elif e['kind'] == 'commit':
@@ -93,6 +95,16 @@ def _evidence(items) -> str:
     return '<br>'.join(out)
 
 
+def _key_point(reg: dict) -> str:
+    """The page's opening claim, from the same status the front pages use."""
+    st = status(reg)
+    if not st['dives']:
+        return ('**Key point:** the vehicles before this one were in water; this '
+                'platform has not been.')
+    return (f'**Key point:** the vehicles before this one were in water, and so has '
+            f'this one: {st["sentence"][0].lower()}{st["sentence"][1:]}.')
+
+
 def render(reg: dict) -> str:
     cur = reg['current_platform']
     lines = [
@@ -103,8 +115,7 @@ def render(reg: dict) -> str:
         '',
         reg['about'],
         '',
-        '**Key point:** the vehicles before this one were in water; this platform has not '
-        'been. A status belongs to the platform and code it was earned on. Code here that '
+        _key_point(reg) + ' A status belongs to the platform and code it was earned on. Code here that '
         'descends from a water-tested predecessor carries its own state in '
         '[`capability-map.md`](../capability-map.md).',
         '',

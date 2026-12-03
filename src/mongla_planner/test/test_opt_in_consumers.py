@@ -11,9 +11,8 @@ from unittest.mock import MagicMock
 import pytest
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
-from vision_msgs.msg import VisionInfo
-from mongla_interfaces.msg import TargetContours
+from rclpy.qos import QoSProfile, ReliabilityPolicy
+from mongla_interfaces.msg import DetectionFrame, TargetContours
 
 from mongla_planner.mongla_dsl import MonglaMission
 from mongla_planner.dsl_support import _pick_outline
@@ -80,18 +79,11 @@ def node():
 
 
 def _dsl(node):
-    m = MagicMock()
-    m.__dict__['camera'] = 'forward'
-    m.client = SimpleNamespace(node=node)
-    m._det_cache = {'forward': (time.monotonic(), [('gate', 1, 1, 1, 1, 0.9)])}
-    m._det_seen = {'forward': {'gate': time.monotonic()}}
-    m.log = MagicMock()
-    m.active_models = lambda cam=None, timeout=1.0: MonglaMission.active_models(m, cam, timeout=timeout)
-    return m
+    return MonglaMission(SimpleNamespace(node=node), MagicMock(), camera='forward')
 
 
 def _contours(*items):
-    msg = TargetContours()
+    msg = TargetContours(producer_id='fixture', generation=1, model_identity='fixture')
     msg.camera, msg.image_width, msg.image_height = 'forward', 640, 480
     off, pts = [0], []
     for name, score, angle, area, poly in items:
@@ -120,9 +112,11 @@ def test_outline_reads_the_live_topic_and_goes_stale(node):
     pub = node.create_publisher(TargetContours, '/mongla/vision/forward/contours',
                                 QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE))
     m = _dsl(node)
+    _model_stream(node, 'fixture', 1)
     assert MonglaMission.outline(m, 'gate', timeout=0.05) is None     # nothing sent
     msg = _contours(('gate', 0.8, 5, 900, [(1, 1), (31, 1), (31, 31)]))
     for _ in range(40):
+        msg.header.stamp = node.get_clock().now().to_msg()
         pub.publish(msg)
         got = MonglaMission.outline(m, 'gate', timeout=0.05)
         if got:
@@ -133,46 +127,45 @@ def test_outline_reads_the_live_topic_and_goes_stale(node):
     assert MonglaMission.outline(m, 'gate', stale_after=1.0, timeout=0.0) is None
 
 
-def _latched(node):
-    return node.create_publisher(VisionInfo, '/mongla/vision/forward/vision_info',
-                                 QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
-                                            durability=DurabilityPolicy.TRANSIENT_LOCAL))
+def _model_stream(node, models, generation, *, producer='fixture', observed=True):
+    pub = node.create_publisher(DetectionFrame, '/mongla/vision/forward/detections',
+                               QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE))
+    msg = DetectionFrame(producer_id=producer, generation=generation,
+                         model_identity=models, observed=observed)
+    def tick():
+        msg.header.stamp = node.get_clock().now().to_msg()
+        pub.publish(msg)
+    return node.create_timer(0.03, tick)
 
 
-def _info(stems, epoch):
-    v = VisionInfo()
-    v.database_location, v.database_version = stems, epoch
-    return v
-
-
-def test_active_models_reads_the_latched_announcement(node):
-    pub = _latched(node)
-    pub.publish(_info('gate_sharks,gate_seg', 3))
+def test_active_models_reads_observed_frame_identity(node):
+    _model_stream(node, 'gate_sharks,gate_seg', 3)
     m = _dsl(node)
-    assert MonglaMission.active_models(m, 'forward', timeout=2.0) == \
-        (('gate_sharks', 'gate_seg'), 3)
+    assert m.active_models('forward', timeout=2.0) == (('gate_sharks', 'gate_seg'), 3)
 
 
-def test_confirm_waits_for_the_new_model_then_drops_pre_switch_detections(node):
-    pub = _latched(node)
-    pub.publish(_info('old_model', 4))
+def test_confirm_requires_inference_after_reset_and_retains_new_frame(node):
+    timer = _model_stream(node, 'old_model', 4)
     m = _dsl(node)
-    before = MonglaMission.active_models(m, 'forward', timeout=2.0)
-    with pytest.raises(RuntimeError):                    # never announced
-        MonglaMission._confirm_model(m, 'forward', 'new_model', before, 0.3)
-    assert 'forward' in m._det_cache                     # nothing flushed on failure
-    pub.publish(_info('new_model', 1))                   # a RESTARTED detector: epoch reset
-    MonglaMission._confirm_model(m, 'forward', 'new_model', before, 2.0)
-    assert 'forward' not in m._det_cache and 'forward' not in m._det_seen
+    before = m.active_models('forward', timeout=2.0)
+    node.destroy_timer(timer)
+    timer = _model_stream(node, 'new_model', 1, producer='restarted', observed=False)
+    with pytest.raises(RuntimeError):
+        m._confirm_model('forward', 'new_model', before, 0.3)
+    assert 'forward' not in m._det_cache and 'forward' not in m._det_warm
+    node.destroy_timer(timer)
+    _model_stream(node, 'new_model', 1, producer='restarted')
+    m._confirm_model('forward', 'new_model', before, 2.0)
+    assert m._det_models['forward'] == (('new_model',), 1)
+    assert 'forward' in m._det_cache and 'forward' in m._det_warm
 
 
-def test_confirming_the_model_already_live_returns_at_once_and_keeps_detections(node):
-    pub = _latched(node)
-    pub.publish(_info('gate_sharks', 9))
+def test_confirming_model_already_observed_returns_at_once(node):
+    _model_stream(node, 'gate_sharks', 9)
     m = _dsl(node)
-    before = MonglaMission.active_models(m, 'forward', timeout=2.0)
+    before = m.active_models('forward', timeout=2.0)
     t0 = time.monotonic()
-    MonglaMission._confirm_model(m, 'forward', 'gate_sharks', before, 5.0)
+    m._confirm_model('forward', 'gate_sharks', before, 5.0)
     assert time.monotonic() - t0 < 1.0
     assert 'forward' in m._det_cache
 
@@ -210,3 +203,16 @@ def test_side_on_without_the_flag_never_reads_outlines():
     del m._resolve_camera
     assert MonglaMission.side_on(m, 'rescue') == 'right'
     m.outline.assert_not_called()
+
+
+def test_latched_model_announcement_is_diagnostic_and_cannot_confirm_inference(node):
+    from vision_msgs.msg import VisionInfo
+    from mongla_vision.qos import LATCHED
+    pub = node.create_publisher(VisionInfo, '/mongla/vision/forward/vision_info', LATCHED)
+    pub.publish(VisionInfo(database_location='selected_but_blind', database_version=7))
+    m = _dsl(node)
+    with pytest.raises(RuntimeError, match='did not confirm') as failure:
+        m._confirm_model('forward', 'selected_but_blind', None, 0.6)
+    assert 'last announced configuration, not inference' in str(failure.value)
+    assert 'forward' not in m._det_cache and 'forward' not in m._det_warm
+    node.destroy_publisher(pub)

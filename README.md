@@ -163,8 +163,9 @@ silently win over your value.
 | a vision gain, for one test | `ros2 param set /mongla_manager vision.kp_yaw 80.0` | until restart |
 | a value for one call in a mission | the verb's own argument | that call |
 
-Every capability is **off until you switch it on**, so you bring the vehicle up bare and add one
-switch at a time. The template, with every key and its default, is
+Every capability is a switch with its own default, so you can bring the vehicle up bare and add
+one switch at a time. Most are off by default; `localization` is on and `retrodict` is off. Each
+default is in the generated list below. The template, with every key and its default, is
 [`config/bringup.example.yaml`](src/mongla_manager/config/bringup.example.yaml). It is generated
 from the code, as is the [full list of switches, nodes and parameters](.claude/context/reference/commands.md).
 Combinations worth knowing: [`launch-combinations.md`](.claude/context/platform/launch-combinations.md).
@@ -737,6 +738,10 @@ over the cable and the LoRa bridge. Batighor talks to the stack on Kutum: what t
 see, what the lock holds, what the filter believes, what the planner is about to do. The two
 answer different questions, and neither commits to the other's repository.
 
+<p align="center"><img src="docs/imgs/readme/batighor-two-screens.webp" alt="Batighor on a two-screen laptop, animated: above, the pilot console with both cameras, the gate locked, the downward camera's flow points, the pool in 3D and the mission's verbs; below on the strip screen, STOP SURFACE DISARM, depth, compass, armed and AUTO, eight ESC speeds, attitude and the pool map with the vehicle on it. A banner reads for illustration." width="100%"></p>
+
+<sub>For illustration only. The board is the test suite's fake board and the position is emulated, so the depth, heading, track and ESC speeds are made up; the pictures are recorded pool footage and every box, lock, flow point and verb was computed by the real stack on Kutum, which ran a scripted mission through the real manager and planner. Nothing here has been in water.</sub>
+
 <p align="center"><img src="docs/imgs/readme/batighor-cockpit.webp" alt="Batighor's cockpit view: forward and downward cameras with detections and the lock drawn over them, the Control Center with STOP, SURFACE and DISARM pinned at the top, the vehicle's compass and depth gauge, the hull in 3D, and the Vision instrument showing each camera's lock ladder." width="100%"></p>
 
 **One console, fourteen tabs**: Cockpit, Mission, Helm, Navigation, Vision, Flow, Thrust,
@@ -966,7 +971,7 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **156 entries, 1,245 rows of numbers**, each with the method, the conditions and the bar it had
+on: **156 entries, 1,246 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
 **19 of those 156 entries say in their own title that they took an earlier result back.** 10

@@ -647,14 +647,17 @@ class Track:
 
     def note(self, t, x, y, z, frame) -> bool:
         """Keep (t, x, y, z) if it moved; True when the line changed."""
+        changed = frame != self.frame
         if frame != self.frame:
             self.frame, self.points = frame, []
         old = len(self.points)
         self.points = [p for p in self.points if t - p[0] <= TRACK_S]
+        changed = changed or len(self.points) != old
         last = self.points[-1] if self.points else None
         if last is None or (x - last[1]) ** 2 + (y - last[2]) ** 2 + (z - last[3]) ** 2 >= TRACK_STEP_M ** 2:
             self.points.append((t, x, y, z))
-        return len(self.points) != old
+            changed = True
+        return changed
 
 
 def track_scene(track: Track, stamp):
@@ -758,10 +761,10 @@ def main(args=None):
     from rcl_interfaces.srv import GetParameters
     from sensor_msgs.msg import CameraInfo
     from std_msgs.msg import String
-    from vision_msgs.msg import Detection2DArray, VisionInfo
-
-    from mongla_interfaces.msg import FloorRead, FlowTracks, TargetContours, TargetCorrespondences
+    from mongla_interfaces.msg import (DetectionFrame, FloorRead, FlowTracks,
+                                       TargetContours, TargetCorrespondences)
     from mongla_vision import qos
+    from mongla_vision.detection.stream import StreamGate
 
     LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
     LAYERS = ('detections', 'tracks', 'lock', 'candidates', 'contours', 'features', 'size',
@@ -787,6 +790,8 @@ def main(args=None):
                 pub = self.create_publisher(ImageAnnotations, f'{ns}/annotations', 5)
                 hud_pub = self.create_publisher(String, f'{ns}/hud', 1)
                 trails = Trails()
+                streams = {key: StreamGate() for key in
+                           ('detections', 'tracks', 'lock', 'candidates', 'contours', 'features')}
 
                 def say(c, latest=latest, hud_pub=hud_pub):
                     # A changed state goes at once; the same state with new
@@ -827,21 +832,45 @@ def main(args=None):
                         feats if fresh(feats, stamp, FEATURES_MAX_AGE_S) else None,
                         latest['size'], trails=trails.lines(now)))
 
-                def on_detections(msg, latest=latest, draw=draw):
+                def on_detections(msg, latest=latest, draw=draw, streams=streams,
+                                  trails=trails, pub=pub, say=say, cam=cam):
+                    decision = streams['detections'].check(msg)
+                    if not decision.accepted:
+                        return
+                    if decision.changed or not decision.observed:
+                        for key in streams:
+                            latest[key] = None
+                        latest['arrivals'].clear()
+                        trails.paths.clear()
+                        latest['latency'] = None
+                        latest['since'] = time.monotonic()
+                        pub.publish(annotate(msg.header.stamp, size=latest['size']))
+                    latest['model'] = msg.model_identity
+                    if not decision.observed:
+                        c = caption(cam, latest['model'], latest['size'], (), None,
+                                    silent_s=0.0)
+                        c.update(state='waiting', alarm=True)
+                        c['lines'][-1] = 'model reset: waiting for an observed frame'
+                        say(c)
+                        return
                     latest['detections'] = msg
                     latest['arrivals'].append(time.monotonic())
                     now = self.get_clock().now().nanoseconds * 1e-9
                     latest['latency'] = now - (msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9)
                     draw()
 
-                def on_model(msg, latest=latest):
-                    latest['model'] = msg.database_location or None
-
-                def on_same_frame(key, latest=latest, draw=draw):
+                def on_same_frame(key, latest=latest, draw=draw, streams=streams):
                     # The tracker answers after the detector, on its stamp:
                     # the frame is drawn again with its tracks.
                     def cb(msg):
-                        latest[key] = msg
+                        primary = streams['detections']
+                        if ((msg.producer_id, msg.generation) != primary.identity
+                                or msg.model_identity != primary.model_identity):
+                            return
+                        decision = streams[key].check(msg)
+                        if not decision.accepted:
+                            return
+                        latest[key] = msg if decision.observed else None
                         det = latest['detections']
                         if det is not None and same_frame(msg, det.header.stamp):
                             draw()
@@ -863,26 +892,23 @@ def main(args=None):
                         say(caption(cam, latest['model'], latest['size'], (), None,
                                     silent_s=quiet, paused=paused))
 
-                def keep(key, latest=latest):
-                    return lambda msg: latest.__setitem__(key, msg)
-
                 # The detector paces the overlay: one set of boxes per frame
                 # it saw. The other layers arrive on their own clocks and are
                 # drawn as they last were. The anchor's matched features are
                 # in the matcher's pixels; the camera's size scales them.
                 self.watched.append(Watched(self, pub, [
-                    (Detection2DArray, f'{ns}/detections', on_detections, qos.DETECTIONS),
-                    (Detection2DArray, f'{ns}/tracks', on_same_frame('tracks'), qos.DETECTIONS),
-                    (Detection2DArray, f'{ns}/lock', keep('lock'), qos.DETECTIONS),
-                    (Detection2DArray, f'{ns}/candidates', on_same_frame('candidates'),
+                    (DetectionFrame, f'{ns}/detections', on_detections, qos.DETECTIONS),
+                    (DetectionFrame, f'{ns}/tracks', on_same_frame('tracks'), qos.DETECTIONS),
+                    (DetectionFrame, f'{ns}/lock', on_same_frame('lock'), qos.DETECTIONS),
+                    (DetectionFrame, f'{ns}/candidates', on_same_frame('candidates'),
                      qos.DETECTIONS),
                     (TargetContours, f'{ns}/contours', on_same_frame('contours'), qos.DETECTIONS),
-                    (TargetCorrespondences, f'{ns}/correspondences', keep('features'),
+                    (TargetCorrespondences, f'{ns}/correspondences', on_same_frame('features'),
                      qos.DETECTIONS),
                     (CameraInfo, f'{ns}/camera_info', on_info, qos.CAMERA_INFO),
-                    (VisionInfo, f'{ns}/vision_info', on_model, qos.LATCHED),
-                ], on_drop=lambda latest=latest: (latest.update(dict.fromkeys(LAYERS), since=None),
-                                                  latest.update(arrivals=deque(maxlen=RATE_WINDOW)))))
+                ], on_drop=lambda latest=latest, trails=trails: (
+                    latest.update(dict.fromkeys(LAYERS), since=None), trails.paths.clear(),
+                    latest.update(arrivals=deque(maxlen=RATE_WINDOW)))))
 
                 floor_pub = self.create_publisher(
                     ImageAnnotations, f'{ns}/floor_annotations', 5)
@@ -994,8 +1020,8 @@ def main(args=None):
     from mongla_runtime.spin import spin
     rclpy.init(args=args)
     node = Overlay()
-    refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
     try:
+        refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
         spin(node)
     except KeyboardInterrupt:
         pass

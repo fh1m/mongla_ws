@@ -11,6 +11,7 @@ from sensor_msgs.msg import Image
 from std_msgs.msg import String
 from geometry_msgs.msg import Vector3Stamped
 from mongla_interfaces.msg import MonglaState
+from mongla_localization.localization_publish import ODOM_MAX_AGE_S
 from mongla_vision.flow.flow_math import Intrinsics
 from mongla_vision.optics import RefractiveRectifier
 from mongla_vision.stamps import capture_monotonic
@@ -399,7 +400,7 @@ class FlowSetupMixin:
         `_floor_depth_now` scales on the middle of the surveyed depths with
         their spread.
         """
-        if not (msg.frame == 'pool' and msg.anchored and msg.fixes > 0
+        if not (msg.usable and msg.frame == 'pool' and msg.anchored and msg.fixes > 0
                 and math.isfinite(msg.x_m) and math.isfinite(msg.y_m)):
             self._odom_xy = None
             return
@@ -408,8 +409,22 @@ class FlowSetupMixin:
         if not (math.isfinite(msg.sigma_xy_m) and msg.sigma_xy_m >= 0.0):
             self._odom_xy = None
             return
+        wall_now = time.time()
+        captured, why = capture_monotonic(
+            getattr(msg, 'header', None), max_age_s=ODOM_MAX_AGE_S)
+        if why:
+            self._odom_xy = None
+            return
+        stamp = msg.header.stamp
+        source_wall = float(stamp.sec) + float(stamp.nanosec) * 1e-9
+        # Match the manager's localization admission: a bounded source-clock
+        # lead consumes freshness budget; it cannot mint a fresh pose at receipt.
+        captured -= max(0.0, source_wall - wall_now)
+        if source_wall <= getattr(self, '_odom_wall', -math.inf):
+            return
+        self._odom_wall = source_wall
         self._odom_xy = (float(msg.x_m), float(msg.y_m), float(msg.sigma_xy_m),
-                         time.monotonic())
+                         captured)
 
     def _on_state(self, msg: MonglaState) -> None:
         """Depth, stamped when it was MEASURED rather than when it arrived.
@@ -441,8 +456,8 @@ class FlowSetupMixin:
             self._depth_hist.append((t, self._depth_m))
         # NaN means the board has no heading now, so neither does this node:
         # holding the last one rotated the distance by a heading nobody had.
-        self._yaw_deg = None if np.isnan(msg.yaw_deg) else float(msg.yaw_deg)
-        self._yaw_t = time.monotonic()
+        self._yaw_deg = float(msg.yaw_deg) if math.isfinite(msg.yaw_deg) else None
+        self._yaw_t = t  # measurement time in this host's monotonic domain
 
     def _on_control(self, msg: String) -> None:
         cmd = str(msg.data or '').strip().lower()
@@ -459,12 +474,18 @@ class FlowSetupMixin:
                     '[FLOW ] distance started with no heading: it is measured '
                     'along the BODY axis, so a turn during it is not removed')
             self._acc.start(math.radians(yaw), lateral)
+            self._distance_incomplete = False
+            self._distance_intervals = 0
             self._reset_lk()
             self.get_logger().info(
                 f'[FLOW ] ACTIVE axis_yaw={yaw:.1f} '
                 f'{"lateral" if lateral else "axial"}')
         elif cmd == 'stop':
             d = self._acc.stop()
+            if getattr(self, '_distance_intervals', 0) == 0:
+                self._distance_incomplete = True
+            if self._distance_incomplete:
+                d = math.nan
             self._publish_distance(d)
             self.get_logger().info(
                 f'[FLOW ] STOPPED total={d:+.3f}m  '

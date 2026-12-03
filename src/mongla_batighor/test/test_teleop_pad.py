@@ -1,4 +1,4 @@
-"""Lichtblick's Teleop pad drives through the helm, one short step per press."""
+"""Legacy pad decoding is diagnostic only; shipped layouts use named Helm requests."""
 import json
 
 from mongla_batighor.helm import TELEOP_TOPIC, teleop_step
@@ -14,10 +14,10 @@ def test_each_key_is_one_short_step():
     assert json.loads(teleop_step(1.0, 0.0)[1])['duration'] <= 1.0
 
 
-def test_the_pad_and_the_helm_name_one_topic():
-    assert views.TELEOP_TOPIC == TELEOP_TOPIC
-    kind, cfg = views.teleop()
-    assert kind == 'Teleop' and cfg['topic'] == TELEOP_TOPIC
+def test_anonymous_pad_is_not_offered_by_the_generated_helm():
+    assert TELEOP_TOPIC == '/mongla/batighor/teleop'  # legacy diagnostic sink
+    config = views.build('helm')['configById']
+    assert not any(key.startswith('Teleop!') for key in config)
 
 
 def test_the_buttons_only_send_verbs_open_to_everyone():

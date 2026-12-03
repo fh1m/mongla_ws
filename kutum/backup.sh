@@ -13,6 +13,7 @@
 #                    nowhere but the vehicle.
 #   ~/mongla/deck    the deck: bringup.yaml and the venue course files
 #                    (~/.mongla links to it; a link copies as a link, so the folder is named)
+#   ~/mongla/datasheets  vendor manuals sent on request (not published, not in git)
 #   ~/calib_*        the calibration captures the guide resumes from
 #   ~/hailort_src, ~/hailort_drivers, ~/hailo_dkms
 #                    HailoRT 4.24 and its PCIe driver, built from source. The
@@ -32,15 +33,28 @@ host="${TARGET#*@}"; host="${host%%.*}"
 DEST="${KUTUM_BACKUP:-$HOME/kutum-backup}/$host"
 mkdir -p "$DEST"
 
-what=(hailo_models mongla/deck 'calib_*' hailort_src hailort_drivers hailo_dkms)
+what=(hailo_models mongla/deck mongla/datasheets 'calib_*' hailort_src hailort_drivers hailo_dkms)
 [ "${2:-}" = "--runs" ] && what+=(mongla_runs data)
 
+copied=0
 for w in "${what[@]}"; do
   # A glob is expanded on the vehicle; a name that is absent there is skipped.
-  for src in $(ssh -o BatchMode=yes "$TARGET" "cd ~ && ls -d $w 2>/dev/null"); do
-    rsync -a --info=stats0 --exclude '/*/build*/' "$TARGET:~/$src" "$DEST/"
+  # Test missing paths remotely without hiding transport/authentication errors.
+  if ! sources=$(ssh -o BatchMode=yes "$TARGET" \
+      "cd ~ && for item in $w; do if [ -e \"\$item\" ]; then printf '%s\\n' \"\$item\"; fi; done"); then
+    echo "Backup failed while listing $w on $TARGET; no success stamp written" >&2
+    exit 1
+  fi
+  while IFS= read -r src; do
+    [[ -n "$src" ]] || continue
+    rsync -aR --protect-args --info=stats0 --exclude '/*/build*/' "$TARGET:~/./$src" "$DEST/"
+    copied=$((copied + 1))
     echo "  ok   ~/$src -> $DEST/$src ($(du -sh "$DEST/$src" | cut -f1))"
-  done
+  done <<< "$sources"
 done
+if (( copied == 0 )); then
+  echo "Backup copied no source paths; no success stamp written" >&2
+  exit 1
+fi
 date -u +%FT%TZ > "$DEST/.backed-up"
 echo "Backed up to $DEST"

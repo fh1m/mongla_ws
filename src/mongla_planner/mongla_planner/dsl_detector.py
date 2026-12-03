@@ -16,39 +16,31 @@ from .dsl_support import _param_value
 
 class DetectorMixin:
     def active_models(self, camera: str | None = None, *, timeout: float = 1.0):
-        """`(model_stems, epoch)` the detector says is live on `camera`, or None.
+        """`(model_names, generation)` on a fresh observed frame, or None.
 
-        Read from the detector's latched `vision_info`: `database_location` is the
-        comma list of live stems (primary first) and `database_version` an epoch
-        bumped on every switch. None when the detector has not announced one.
+        A configuration announcement is not evidence that the model has inferred.
+        This reads the identity carried by the same accepted detection stream.
         """
         import time as _t
-        from vision_msgs.msg import VisionInfo
-        from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
         cam = camera or self.camera
-        subs = self.__dict__.setdefault('_vinfo_subs', {})
-        latest = self.__dict__.setdefault('_vinfo', {})
+        self._subscribe_detections(cam)
+        latest = self.__dict__.setdefault('_det_models', {})
         node = self.client.node
-        if cam not in subs:
-            def _keep(msg, c=cam):
-                stems = tuple(x for x in str(msg.database_location).split(',') if x)
-                latest[c] = (stems, int(msg.database_version))
-            subs[cam] = node.create_subscription(
-                VisionInfo, f'/mongla/vision/{cam}/vision_info', _keep,
-                QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
-                           durability=DurabilityPolicy.TRANSIENT_LOCAL))
         deadline = _t.monotonic() + float(timeout)
         rclpy.spin_once(node, timeout_sec=0.0)
-        while cam not in latest and _t.monotonic() < deadline:
+        while True:
+            entry = self._det_cache.get(cam)
+            if entry is not None and _t.monotonic() - entry[0] <= self._DETECTOR_FRESH_S:
+                return latest.get(cam)
+            if _t.monotonic() >= deadline:
+                return None
             rclpy.spin_once(node, timeout_sec=0.05)
-        return latest.get(cam)
 
     def _confirm_model(self, camera: str, name: str, before, timeout_s: float) -> None:
-        """Block until `vision_info` shows `name` live with a NEW epoch, then drop
-        every detection cached before it. Raises if the detector never confirms.
+        """Wait for an observed frame from `name`, not a configuration event.
 
         WHY: the parameter set returning is not the model running. Until the
-        detector republishes `vision_info`, frames in the cache came from the OLD
+        detector emits an observation of the new generation, cached frames came from the OLD
         model, and a `detected()` right after a switch can answer about a class
         the new model does not even have.
         """
@@ -61,18 +53,36 @@ class DetectorMixin:
             return
         # Names, not the epoch: the epoch resets to 1 when a detector restarts,
         # so "newer epoch" would refuse a real switch on a respawned node.
+        # VisionInfo is configuration diagnostics only. In particular, a latched
+        # announcement on a restarted or stalled detector never confirms inference.
+        # Keep it during this wait so a refusal can distinguish "never selected"
+        # from "selected, but no usable observed frame" for the operator.
+        from vision_msgs.msg import VisionInfo
+        from mongla_vision.qos import LATCHED
+        announced = [None]
+
+        def note_configuration(msg):
+            announced[0] = (str(msg.database_location), int(msg.database_version))
+
+        node = self.client.node
+        sub = node.create_subscription(
+            VisionInfo, f'/mongla/vision/{camera}/vision_info',
+            note_configuration, LATCHED)
         deadline = _t.monotonic() + timeout_s
         got = None
-        while _t.monotonic() < deadline:
-            got = self.active_models(camera, timeout=0.05)
-            if got and list(got[0][:len(want)]) == want:
-                self._det_cache.pop(camera, None)
-                self._det_seen.pop(camera, None)
-                self.log.info(f'[DSL  ] {camera}: model {name!r} confirmed live '
-                              f'(epoch {got[1]}); pre-switch detections dropped')
-                return
-        raise RuntimeError(f'set_model({name!r}): detector on {camera!r} did not confirm '
-                           f'within {timeout_s:.1f} s (last vision_info: {got})')
+        try:
+            while _t.monotonic() < deadline:
+                got = self.active_models(camera, timeout=0.05)
+                if got and list(got[0][:len(want)]) == want:
+                    self.log.info(f'[DSL  ] {camera}: model {name!r} confirmed live '
+                                  f'(generation {got[1]}); frame identity verified')
+                    return
+            raise RuntimeError(
+                f'set_model({name!r}): detector on {camera!r} did not confirm '
+                f'within {timeout_s:.1f} s (last observed model: {got}; '
+                f'last announced configuration, not inference: {announced[0]})')
+        finally:
+            node.destroy_subscription(sub)
 
     def _detector_node(self, camera: str | None = None,
                        node: str | None = None) -> str:

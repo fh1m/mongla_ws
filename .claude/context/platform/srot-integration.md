@@ -658,8 +658,10 @@ mission that still names one fails at the node with `Unknown command`.
 
 ## Bench bring-up runbook (each step gates the next)
 
-Prereqs (operator, via **Bondor** — no mongla_ws code): ESCs on **Bluejay** (`DSHOT_BIDIR=1`,
-`RPM_LOOP=1`) or ESC RPM is absent; thruster **directions** verified (motor-detect);
+Prereqs (operator, via **Bondor** — no mongla_ws code): ESCs on a compatible **Bluejay** build with bidirectional DShot telemetry
+(`DSHOT_BIDIR=1`). Keep `RPM_LOOP=0` for the current open-loop propulsion path;
+`RPM_LOOP` selects a different control law and is not an RPM telemetry enable.
+Verify actual RPM receipts; thruster **directions** verified (motor-detect);
 **Bar30 fitted**; a **`.params` export** taken (a `PARAM_DEFAULTS_VER` bump wipes `CAL_*` —
 otherwise unrecoverable).
 

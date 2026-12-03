@@ -42,6 +42,7 @@ Threading model:
 
 from __future__ import annotations
 
+from collections import deque
 import threading
 import time
 from typing import List, Optional
@@ -52,10 +53,14 @@ from sensor_msgs.msg import CameraInfo
 
 from mongla_vision import qos
 from mongla_vision.stamps import capture_monotonic
-from vision_msgs.msg import Detection2D, Detection2DArray
+from mongla_vision.detection.stream import StreamGate
+from mongla_interfaces.msg import DetectionFrame
+from vision_msgs.msg import Detection2D
 
 from .vision_choice import (ChoiceMixin, _hypothesis_class_id,
-                            _hypothesis_matches)
+                            _hypothesis_matches, _valid_detection)
+
+_RATE_WINDOW_S = 2.0
 
 
 class VisionState(ChoiceMixin):
@@ -74,8 +79,8 @@ class VisionState(ChoiceMixin):
         self._camera  = camera
         self._log     = logger or node.get_logger()
 
-        self._lock          = threading.Lock()
-        self._latest_array: Optional[Detection2DArray] = None
+        self._lock          = threading.RLock()
+        self._latest_array: Optional[DetectionFrame] = None
         self._latest_stamp: float = 0.0           # monotonic seconds
         self._evict_warned: bool  = False
         self._stamp_warned: bool  = False        # one-shot, see _capture_monotonic
@@ -95,9 +100,14 @@ class VisionState(ChoiceMixin):
         # received NOTHING and the counter sat at 0 for ever. See the class
         # docstring; `preflight.wait_vision_state_ready` gated on it.
         self._det_msgs:    int    = 0
+        self._det_arrivals = deque(maxlen=512)
+        self._rate_started = time.monotonic()
+        self._stream_rejected = 0
+        self._stream_error = ''
+        self._streams = {name: StreamGate() for name in ('detections', 'tracks', 'lock', 'pose')}
         # Coast layer (opt-in, used only when bbox_error(coast_s>0)): the /tracks
         # topic is the coast SOURCE; /detections stays the authoritative primary.
-        self._latest_tracks: Optional[Detection2DArray] = None
+        self._latest_tracks: Optional[DetectionFrame] = None
         self._last_real: dict = {}                # track_id -> (monotonic_t, score) of last REAL detection
 
         ns = f'/mongla/vision/{camera}'
@@ -110,21 +120,21 @@ class VisionState(ChoiceMixin):
         self._pose = None            # latest TargetPose msg
         self._pose_stamp = 0.0       # its CAPTURE instant
         self._sub_det   = node.create_subscription(
-            Detection2DArray, f'{ns}/detections',   self._on_detections,
+            DetectionFrame, f'{ns}/detections',   self._on_detections,
             qos.DETECTIONS)
         # Coast source. Cheap to subscribe; only CONSULTED when coast_s>0, so a
         # mission that never sets vision.coast_s behaves exactly as before. If
         # the tracker node isn't running, this simply never delivers and coast
         # silently never engages (degrades to raw-/detections behaviour).
         self._sub_trk   = node.create_subscription(
-            Detection2DArray, f'{ns}/tracks',        self._on_tracks,
+            DetectionFrame, f'{ns}/tracks',        self._on_tracks,
             qos.DETECTIONS)
         # LADDER source. Same shape as the coast subscription above: cheap to
         # subscribe, only CONSULTED when `lock_s > 0`, and if `lock_node` is not
         # running it simply never delivers and the ladder never engages. A
         # mission that does not opt in behaves exactly as before.
         self._sub_lock  = node.create_subscription(
-            Detection2DArray, f'{ns}/lock',          self._on_lock,
+            DetectionFrame, f'{ns}/lock',          self._on_lock,
             qos.DETECTIONS)
         # 6-DoF target pose. Cheap to subscribe, only consulted by a caller
         # that asks -- an absent lock_node simply never delivers and every
@@ -148,17 +158,35 @@ class VisionState(ChoiceMixin):
     # ------------------------------------------------------------------ #
     #  Subscriber callbacks                                              #
     # ------------------------------------------------------------------ #
-    def _on_detections(self, msg: Detection2DArray) -> None:
+    def _on_detections(self, msg: DetectionFrame) -> None:
         stamp = self._capture_monotonic(msg)
         with self._lock:
-            self._latest_array = msg
-            self._latest_stamp = stamp
-            self._det_msgs += 1
+            if stamp is None:
+                self._stream_rejected += 1
+                self._stream_error = 'capture clock is invalid; observation refused'
+                return
+            decision = self._streams['detections'].check(msg)
+            if not decision.accepted:
+                self._stream_rejected += 1
+                self._stream_error = decision.reason
+                return
+            if decision.changed or not decision.observed:
+                self._latest_array = self._latest_tracks = self._lock_array = self._pose = None
+                self._latest_stamp = self._lock_stamp = self._pose_stamp = 0.0
+                self._last_real.clear()
+                self._det_arrivals.clear()
+                self._rate_started = time.monotonic()
+            if decision.observed:
+                self._latest_array = msg
+                self._latest_stamp = stamp
+                self._det_msgs += 1
+                self._det_arrivals.append(time.monotonic())
+                self._stream_error = ''
         # Outside the lock: waking a waiter must not make it block on the very
         # lock it is about to need.
         self._new_sample.set()
 
-    def _capture_monotonic(self, msg) -> float:
+    def _capture_monotonic(self, msg) -> Optional[float]:
         """The instant the FRAME WAS CAPTURED, on the monotonic clock.
 
         This used to be `time.monotonic()` at message arrival, and everything
@@ -187,15 +215,24 @@ class VisionState(ChoiceMixin):
         if why and not self._stamp_warned:
             self._stamp_warned = True
             self._log.warn(
-                f'[VST  ] detection {why} -- falling back to arrival time, so '
-                f'freshness and the coast ladder measure age since arrival '
-                f'(the pre-fix behaviour) rather than a wrong number. Check '
-                f'use_sim_time and the clock on the vision host.')
-        return t
+                f'[VST  ] detection {why} -- refusing unknown capture age. '
+                f'Check use_sim_time and the clock on the vision host.')
+        return None if why else t
 
-    def _on_tracks(self, msg: Detection2DArray) -> None:
+    def _on_tracks(self, msg: DetectionFrame) -> None:
+        if self._capture_monotonic(msg) is None:
+            return
         with self._lock:
-            self._latest_tracks = msg
+            if self._accept_derived('tracks', msg):
+                self._latest_tracks = msg if msg.observed else None
+
+    def _accept_derived(self, kind, msg) -> bool:
+        """Caller holds _lock; derived evidence must belong to the live detector."""
+        primary = self._streams['detections']
+        if ((msg.producer_id, msg.generation) != primary.identity
+                or msg.model_identity != primary.model_identity):
+            return False
+        return self._streams[kind].check(msg).accepted
 
     def _on_info(self, msg: CameraInfo) -> None:
         if msg.width and msg.height:
@@ -294,6 +331,8 @@ class VisionState(ChoiceMixin):
         best_detection: Optional[Detection2D] = None
         best_area:      float = 0.0
         for detection in detections_array.detections:
+            if not _valid_detection(detection):
+                continue
             if class_name and not _hypothesis_matches(detection, class_name):
                 continue
             area = float(detection.bbox.size_x) * float(detection.bbox.size_y)
@@ -306,14 +345,24 @@ class VisionState(ChoiceMixin):
         """Latest ladder output. Kept whole; the rung name and confidence ride
         in `class_id`/`score` and the followed class in `Detection2D.id`
         (#74), so nothing here needs to know how many rungs exist."""
+        stamp = self._capture_monotonic(msg)
+        if stamp is None:
+            return
         with self._lock:
-            self._lock_array = msg
-            self._lock_stamp = self._capture_monotonic(msg)
+            if not self._accept_derived('lock', msg):
+                return
+            self._lock_array = msg if msg.observed else None
+            self._lock_stamp = stamp or 0.0
 
     def _on_target_pose(self, msg) -> None:
+        stamp = self._capture_monotonic(msg)
+        if stamp is None:
+            return
         with self._lock:
+            if not self._accept_derived('pose', msg):
+                return
             self._pose = msg
-            self._pose_stamp = self._capture_monotonic(msg)
+            self._pose_stamp = stamp or 0.0
 
     def target_pose(self, max_age_s: float = 1.0, class_name: str = ''):
         """The latest 6-DoF target pose, or None if absent/stale/refused.
@@ -388,7 +437,8 @@ class VisionState(ChoiceMixin):
         if m is None or not getattr(m, 'ok', False):
             return None
         return pixel_offset(tool, fx=float(K[0]), fy=float(K[4]),
-                            range_m=float(m.range_m), camera=str(self._camera or ''))
+                            optical_depth_m=float(getattr(m, 'optical_depth_m', float('nan'))),
+                            camera=str(self._camera or ''))
 
     def obliquity_deg(self, max_age_s: float = 1.0, class_name: str = ''):
         """Worst-case angle between the target's face and our axis, or None.
@@ -425,11 +475,20 @@ class VisionState(ChoiceMixin):
     def diagnostics(self) -> dict:
         """Snapshot for the [STATE] / [VST  ] log line."""
         with self._lock:
+            now = time.monotonic()
+            while self._det_arrivals and self._det_arrivals[0] <= now - _RATE_WINDOW_S:
+                self._det_arrivals.popleft()
+            span = min(_RATE_WINDOW_S, max(now - self._rate_started, 1e-6))
+            rate = (None if not self._det_arrivals and now - self._rate_started < _RATE_WINDOW_S
+                    else len(self._det_arrivals) / span)
             return {
                 'camera':       self._camera,
                 'image_size':   self._image_size,
                 'info_seen':    self._info_seen,
                 'det_msgs':     self._det_msgs,
+                'det_hz':       rate,
+                'rejected_msgs': self._stream_rejected,
+                'stream_error': self._stream_error,
                 'last_age_s':   (time.monotonic() - self._latest_stamp
                                  if self._latest_array is not None
                                  else float('inf')),

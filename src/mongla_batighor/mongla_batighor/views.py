@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from mongla_batighor.seat import CAMERAS
+from mongla_vision.capture_roles import ROLES as CAPTURE_ROLES
 
 V = '/mongla/vision'
 RUNG = '.detections[0].results[0].hypothesis'
@@ -246,7 +247,6 @@ def slider(var: str, lo: float, hi: float, step: float = 1.0) -> tuple:
 
 
 HELM_SERVICE = '/mongla/batighor/helm'
-TELEOP_TOPIC = '/mongla/batighor/teleop'
 
 
 def call(cmd: str, colour: str, tooltip: str) -> tuple:
@@ -257,16 +257,6 @@ def call(cmd: str, colour: str, tooltip: str) -> tuple:
     return 'CallService', {'serviceName': HELM_SERVICE, 'requestPayload': payload,
                            'layout': 'vertical', 'buttonText': cmd.upper(),
                            'buttonTooltip': tooltip, 'buttonColor': colour}
-
-
-def teleop() -> tuple:
-    """Lichtblick's pad. The helm turns each press into one short step for
-    the seated pilot (helm.py, `_on_teleop`)."""
-    return 'Teleop', {'topic': TELEOP_TOPIC, 'publishRate': 4,
-                      'upButton': {'field': 'linear-x', 'value': 1},
-                      'downButton': {'field': 'linear-x', 'value': -1},
-                      'leftButton': {'field': 'angular-z', 'value': 1},
-                      'rightButton': {'field': 'angular-z', 'value': -1}}
 
 
 def instrument(name: str, **config) -> tuple:
@@ -708,13 +698,14 @@ def tune(v: View):
 
 
 def helm(v: View, center: str = 'ControlCenter'):
-    """Driving by hand: the Control Center, Lichtblick's pad for short steps,
-    and the helm's request typed whole (prefilled with stop), for when a
-    button is not enough to see what the helm answers. All through the seat.
+    """Driving by hand through named, seat-checked Helm requests.
+
+    The Control Center includes motion commands and their fields. The raw
+    request is prefilled with the everyone-safe stop command. Anonymous pads
+    cannot identify their operator and are deliberately absent.
     The hull is Vitals' and the cockpit's, not repeated here."""
-    return row((50, v('control', instrument(center))),
-               (50, col((5, v('pad', teleop())),
-                        (3, v('raw_helm', call('stop', AMBER, 'any helm request, typed as JSON'))))))
+    return row((72, v('control', instrument(center))),
+               (28, v('raw_helm', call('stop', AMBER, 'any helm request, typed as JSON'))))
 
 
 def command(v: View):
@@ -740,17 +731,26 @@ def weak_link(v: View):
 def inspect(v: View):
     """Everything on the wire, for when a number looks wrong: the chain from
     photons to thrust drawn stage by stage, every topic with its type and
-    rate, and the vehicle's state message whole, field by field. Parameters
+    rate, the vehicle state and each camera's capture provenance. Parameters
     stay closed to a browser (batighor.launch.py, BRIDGE_LIMITS)."""
     # The chain drawn, where Lichtblick's topic graph was: that put ~90 nodes
     # and topics in one band, unreadable even across a 3824 px screen
     # (2026-11-24, bead 318.2). Grouped by stage, each box says its rate and
     # age, and what the board does not send is drawn as the gap it is.
+    # The watched-only capture record exposes the source-open epoch, driver
+    # sequence and timestamp clock/event without claiming measured exposure
+    # timing. RawMessages subscribes only while this view is open.
+    # Capture-only roles are visible here without entering the mission roster.
+    capture_cameras = dict.fromkeys((*CAPTURE_ROLES, *CAMERAS))
+    captures = col(*(v(f'{c}_capture', ('RawMessages', {
+        'topicPath': f'{V}/{c}/capture_metadata',
+        'diffEnabled': False, 'expansion': 'all'})) for c in capture_cameras))
     return col((58, v('chain', instrument('Chain'))),
-               (42, row((50, v('topics', ('SourceInfo', {}))),
-                        (50, v('raw', ('RawMessages', {'topicPath': '/mongla/state',
+               (42, row((34, v('topics', ('SourceInfo', {}))),
+                        (33, v('raw', ('RawMessages', {'topicPath': '/mongla/state',
                                                        'diffEnabled': False,
-                                                       'expansion': 'all'}))))))
+                                                       'expansion': 'all'}))),
+                        (33, captures))))
 
 
 def files(v: View):

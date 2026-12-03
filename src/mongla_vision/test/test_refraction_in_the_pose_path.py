@@ -26,7 +26,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from mongla_vision.anchor.pose import (TargetPose, patch_object_points,  # noqa: E402
+from euclidean_grid import patch_object_points  # noqa: E402
+from mongla_vision.anchor.pose import (TargetPose,  # noqa: E402
                                         solve_pnp)
 from mongla_vision.optics import N_WATER, RefractiveRectifier  # noqa: E402
 import sys as _sys_ct
@@ -238,6 +239,10 @@ def _pnp(medium='water', **params):
 def _corr_msg(obj_m, img_px, **kw):
     from mongla_interfaces.msg import TargetCorrespondences as TC
     m = TC()
+    from rclpy.time import Time
+    import time
+    m.header.stamp = Time(seconds=time.time()).to_msg()
+    m.producer_id, m.generation, m.model_identity = 'refraction-fixture', 1, 'measured-board'
     m.camera = kw.get('camera', 'forward')
     m.target_label = 'gate'
     m.source = 'test'

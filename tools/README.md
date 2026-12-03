@@ -98,7 +98,8 @@ For an engineer at the bench, with the board or the Pi: hardware probes, latency
 | `srot_vision_bench.py` | Live bench: camera -> Hailo -> control law -> srot board -> thrusters. |
 | `td_measure.py` | Measure the camera <-> gyro time offset `td` on the bench. |
 | `v4l2_latency.py` | Measure camera latency against the KERNEL's own capture timestamp. |
-| `vision_latency_bench.py` | How OLD is the picture when the control loop acts on it? Every FPS number in this repo answers "how many frames per second". |
+| `vehicle_identity.py` | Collect passive local identity evidence on Kutum without opening serial ports. |
+| `vision_latency_bench.py` | Measure image-header event age at image/detection receipt, with raw evidence. |
 | `vision_stage_profile.py` | Where the milliseconds go, stage by stage, on ONE clock. |
 | `wake_latency.py` | How late a periodic Python loop wakes on this kernel, idle and loaded. |
 | `xfeat_export.py` | Export XFeat to ONNX for the vehicle. |
@@ -113,6 +114,7 @@ For the checks and generators CI runs, and the audits behind them.
 
 | tool | what it does |
 |---|---|
+| `apply_firmware_candidate.py` | Verify and apply the exact paired firmware proposal in an isolated CI checkout. |
 | `backlog_drift.py` | Where the written backlog has drifted from what GitHub says is true (#88 G3). |
 | `ci_contract.py` | The shape the two required workflows must keep, as an allowlist. |
 | `ci_ros.sh` | One ROS distro, from a clean ros:<distro>-ros-base container: the declared dependencies, a clean build, and every test (#65). |

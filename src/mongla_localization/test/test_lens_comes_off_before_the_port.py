@@ -115,6 +115,8 @@ def _solve(medium, with_d=True):
     with _pnp(medium) as (node, got):
         node._on_info(_info(with_d))
         c = TargetCorrespondences()
+        c.header.stamp = node.get_clock().now().to_msg()
+        c.producer_id, c.generation, c.model_identity = 'lens-fixture', 1, 'measured-board'
         c.camera = 'forward'
         c.optics = TargetCorrespondences.OPTICS_RAW
         c.image_width, c.image_height = W, H

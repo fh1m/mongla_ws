@@ -114,6 +114,20 @@ def so3_log(R) -> np.ndarray:
     if theta < _SMALL_ANGLE:
         return np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0],
                          R[1, 0] - R[0, 1]]) * 0.5
+    if math.pi - theta < 1e-3:
+        # Near a half turn sin(theta) -> 0 and the skew part carries no axis,
+        # so the general formula returns ~0 for diag(1,-1,-1). Read the axis
+        # from the symmetric part, sym(R) = cos I + (1 - cos) a a^T, using its
+        # largest diagonal for conditioning, and take the sign from the skew
+        # part where it still has one.
+        B = ((R + R.T) / 2.0 - c * np.eye(3)) / (1.0 - c)     # = a a^T exactly
+        k = int(np.argmax(np.diag(B)))
+        axis = B[:, k] / math.sqrt(max(B[k, k], 1e-12))
+        axis = axis / np.linalg.norm(axis)
+        skew = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
+        if float(axis @ skew) < 0.0:
+            axis = -axis
+        return theta * axis
     return (theta / (2.0 * math.sin(theta))) * np.array(
         [R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
 
@@ -228,6 +242,11 @@ class RIEKF:
         self.odometry_scale_sigma = float(odometry_scale_sigma)
         self._odo_ref_var = float(P0_position) ** 2
         self._odo_dist = 0.0
+        # Reference state belongs to the replayed estimate. Keeping it only
+        # in callback closures makes a replay use information from its future.
+        self._anchored = False
+        self._yaw_offset_deg = 0.0
+        self._floor_ref = {}
 
     # ── replay ───────────────────────────────────────────────────────────────
     # Every attribute a predict or an update can change, named in one place
@@ -238,7 +257,7 @@ class RIEKF:
     # in neither list, so the next counter cannot be missed the same way.
     REPLAY_STATE = ('X', 'P', 'accepted', 'rejected', 'reject_streak',
                     'lockout_breaks', 'gated', '_gyro', '_odo_ref_var',
-                    '_odo_dist')
+                    '_odo_dist', '_anchored', '_yaw_offset_deg', '_floor_ref')
     CONFIGURATION = ('Q', 'vel_sigma_gate', 'odometry_scale_sigma')
 
     def replay_state(self) -> dict:
@@ -261,11 +280,18 @@ class RIEKF:
         number.
         """
         dt = float(dt)
-        if dt <= 0.0:
+        if not (math.isfinite(dt) and dt > 0.0):
             return
-        self._gyro = np.asarray(gyro, dtype=float).reshape(3).copy()
+        gyro = np.asarray(gyro, dtype=float).reshape(3)
+        accel_in = np.asarray(accel, dtype=float).reshape(3)
+        # An invalid inertial sample is refused before anything moves: one NaN
+        # propagated here would make every later estimate NaN.
+        if not (np.all(np.isfinite(gyro)) and np.all(np.isfinite(accel_in))):
+            self.imu_refused = getattr(self, 'imu_refused', 0) + 1
+            return
+        self._gyro = gyro.copy()
         w = self._gyro - self.X.bg
-        a = np.asarray(accel, dtype=float).reshape(3) - self.X.ba
+        a = accel_in - self.X.ba
 
         R = self.X.R
         # The PRE-STEP v and p, for A and for the noise map alike (issue
@@ -620,7 +646,8 @@ class RIEKF:
                            kind='attitude')
 
     # ── re-expressing the world frame ────────────────────────────────────────
-    def rotate_world_yaw(self, delta_deg: float) -> None:
+    def rotate_world_yaw(self, delta_deg: float, *,
+                         preserve_position: bool = False) -> None:
         """Re-express the whole estimate in a world frame yawed by `delta_deg`.
 
         Not a measurement, and it must not be one. The heading anchor does
@@ -641,17 +668,28 @@ class RIEKF:
         Position turns about the WORLD ORIGIN, which is wherever the filter
         started: the path flown so far is re-expressed in the new axes, not
         moved. The origin is still not the pool's until a fix arrives.
+
+        After the first anchor, the axes already ARE the pool's. A new yaw
+        correction then changes attitude and velocity direction, not the
+        hull's pool position. For that case `preserve_position` maps the
+        right-invariant error by theta'=G theta, v'=G v and
+        dp'=dp + skew(p)(G-I)theta. This retains the corresponding cross
+        covariance instead of pretending the position error also rotated.
         """
         a = math.radians(float(delta_deg))
         c, s = math.cos(a), math.sin(a)
         G = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
         self.X.R = G @ self.X.R
         self.X.v = G @ self.X.v
-        self.X.p = G @ self.X.p
+        if not preserve_position:
+            self.X.p = G @ self.X.p
         T = np.eye(self.DIM)
         T[0:3, 0:3] = G
         T[3:6, 3:6] = G
-        T[6:9, 6:9] = G
+        if preserve_position:
+            T[6:9, 0:3] = skew(self.X.p) @ (G - np.eye(3))
+        else:
+            T[6:9, 6:9] = G
         self.P = T @ self.P @ T.T
         self.P = 0.5 * (self.P + self.P.T)
 

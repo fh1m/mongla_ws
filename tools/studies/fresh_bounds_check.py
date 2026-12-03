@@ -26,7 +26,7 @@ import time
 
 import rclpy
 from rclpy.node import Node
-from vision_msgs.msg import Detection2DArray
+from mongla_interfaces.msg import DetectionFrame
 
 from mongla_vision import qos
 from mongla_control.motion_vision import (
@@ -41,10 +41,13 @@ class _Watch(Node):
         self.ages, self.gaps = [], []
         self._last_cap = None
         self.create_subscription(
-            Detection2DArray, f'/mongla/vision/{camera}/detections',
+            DetectionFrame, f'/mongla/vision/{camera}/detections',
             self._cb, qos.DETECTIONS)
 
     def _cb(self, msg):
+        if not msg.observed:
+            self._last_cap = None
+            return
         st_ = msg.header.stamp
         cap = st_.sec + st_.nanosec * 1e-9
         if cap <= 0:

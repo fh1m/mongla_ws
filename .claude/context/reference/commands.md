@@ -171,6 +171,19 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `fwd_device_path` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_device_path` | `` | (passed to vision_pi.launch.py, which sets the default) |
 
+### `mongla_vision/capture_three.launch.py`
+
+| argument | default | what it does |
+|---|---|---|
+| `left_device` | `` | Required forward-left /dev/ path; semantic role forward. |
+| `right_device` | `` | Required distinct forward-right /dev/ path. |
+| `down_device` | `` | Required distinct downward /dev/ path. |
+| `front_mode` | `` | Required requested mode WIDTHxHEIGHT@FPS:MJPG or :YUYV for both forward cameras. |
+| `down_mode` | `` | Required requested downward mode WIDTHxHEIGHT@FPS:MJPG or :YUYV. |
+| `left_calibration` | `` | Air-lens calibration; empty looks up applies_to forward independently. |
+| `right_calibration` | `` | Air-lens calibration; empty looks up applies_to forward_right independently. |
+| `down_calibration` | `` | Air-lens calibration; empty looks up applies_to downward independently. |
+
 ### `mongla_vision/video.launch.py`
 
 | argument | default | what it does |
@@ -406,7 +419,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `allow_unknown_kill_switch` | `False` |
 | `shield_max_depth_m` | `0.0` |
 
-**`mongla_vision/camera_node.py`** — 19 parameters
+**`mongla_vision/camera_node.py`** — 20 parameters
 
 | parameter | default |
 |---|---|
@@ -418,6 +431,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `device_path` | `''` |
 | `width` | `640` |
 | `height` | `480` |
+| `fourcc` | `'MJPG'` |
 | `fps` | `0` |
 | `frame_id` | `''` |
 | `calibration` | `''` |
@@ -602,7 +616,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `SOURCE_SYSID` | `255` |
 | `SOURCE_COMPID` | `191` |
 | `CMD_SROT_MOVE` | `31000` |
-| `FW_BEHAVIOUR_REV_REQUIRED` | `10` |
+| `FW_BEHAVIOUR_REV_REQUIRED` | `15` |
 | `GCS_FAILSAFE_MS` | `5000` |
 | `MOVE_CRUISE_MAX` | `0.8` |
 | `MOVE_YAW_RATE` | `45.0` |

@@ -6,7 +6,7 @@
 # (`mongla.localization()`), `bringup_check` and Batighor. `usable` is the
 # single answer; `reason` says why not. Absence is NaN, never 0.0.
 
-std_msgs/Header header   # stamp: the newest IMU sample (board clock); 0 before any
+std_msgs/Header header   # newest IMU capture, board clock mapped to host wall time; 0 before any
 string  frame            # 'pool' once anchored, 'odom_ned' before, '' before any input
 bool    anchored         # the heading has been made absolute from a prop
 float32 x_m              # position in `frame`, NED; NaN before any input
