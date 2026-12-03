@@ -186,6 +186,7 @@ is how `recommend()` happened.
 - [113. FOUR MORE TEAMS' DATA AND 40 MORE EPOCHS DO NOT TRANSFER: mAP50 0.879 AGAINST 0.882 (2026-11-24)](#113-four-more-teams-data-and-40-more-epochs-do-not-transfer-map50-0879-against-0882-2026-11-24)
 - [114. DROPPING SIDEWAYS FLARES FROM TRAINING MAKES THE MODEL WORSE: flare AP50 0.635 AGAINST 0.680 (2026-11-25)](#114-dropping-sideways-flares-from-training-makes-the-model-worse-flare-ap50-0635-against-0680-2026-11-25)
 - [115. THE FINAL CAD, READ FROM THE STEP: SEVEN THRUSTERS, RANK 6, AND A HULL SHADED BY ITS OWN NORMALS (2026-12-03)](#115-the-final-cad-read-from-the-step-seven-thrusters-rank-6-and-a-hull-shaded-by-its-own-normals-2026-12-03)
+- [116. THE DECXIN PAIR ON KUTUM: 60.06 fps AT 1280x720, AND 1280x720 IS A CROP (2026-12-03)](#116-the-decxin-pair-on-kutum-6006-fps-at-1280x720-and-1280x720-is-a-crop-2026-12-03)
 <!-- contents:end -->
 
 ---
@@ -9628,3 +9629,69 @@ position, colour, normal and part id, winding kept.
 
 **Still unknown.** Mass, centre of mass and inertia: Onshape assigns no material to any
 part. Which end is the bow. Net buoyancy, which a float test measures better than CAD.
+
+## 116. THE DECXIN PAIR ON KUTUM: 60.06 fps AT 1280x720, AND 1280x720 IS A CROP (2026-12-03)
+
+**Why it was run.** The forward cameras are now two DECXIN AR0234 global-shutter modules
+(`perception/four-cameras.md`). Every number about them was a vendor claim; the profiles
+need delivered rates, the udev rules need to know which unit is left, and the bearing
+fallback needs the field of view of the mode that runs.
+
+**Setup.** Kutum, both cameras plugged straight into the Pi, one per USB controller
+(`xhci-hcd.0` and `xhci-hcd.1`, the board's CH340 beside the second). Room light, auto
+exposure, free-running trigger mode. Rates from raw `v4l2-ctl --stream-mmap` (no OpenCV),
+never from what the driver reports back.
+
+**Identity.** Both units report `ID_MODEL=DECXIN_CAMERA`, USB `1bcf:2cd1` and
+`ID_SERIAL_SHORT=01.00.00`: identical. Only the port tells them apart.
+
+**Which one is left.** One frame from each, side by side on the bench, 1019 ORB matches
+surviving a fundamental-matrix RANSAC at 1 px: x in the `xhci-hcd.1` camera minus x in the
+`xhci-hcd.0` camera is positive for every one (median 41.8 px, 5th to 95th percentile 34.0
+to 47.0, at 1280x720). Left minus right is positive in a stereo pair, so `xhci-hcd.1` is
+LEFT. The 54.7 px vertical offset is the loose bench mount. Re-measure in the hull.
+
+**Rates (MJPG).**
+
+| mode, requested | one camera alone | both together, one per bus |
+|---|---|---|
+| 1920x1200 at 90 | 89.95 | 90.08 / 90.09 |
+| 1280x720 at 120 | 115.99 / 116.03 | 119.99 / 119.99 |
+| 640x480 at 120 | 115.99 / 116.03 | not run |
+| 1280x720 at 60 | 60.06 / 60.06 | not run |
+
+**Which part of the sensor each mode sees.** Each mode's frame matched (SIFT, ratio 0.7,
+similarity RANSAC at 2 px) against the 1920x1200 frame of the same camera:
+
+| mode | scale to full | sensor columns | sensor rows | HFOV air / water |
+|---|---|---|---|---|
+| 1920x1080 | 1.000 | 0 to 1920 | 60 to 1140 | 70.2 / 51.1 |
+| 1600x1200, 1280x960, 1024x768 | 1.000, 1.250, 1.563 | 160 to 1760 | 0 to 1200 | 60.7 / 44.5 |
+| 1280x1024 | 1.000 | 320 to 1600 | 88 to 1112 | 50.2 / 37.1 |
+| 1280x720 | 1.000 | 324 to 1604 | 244 to 964 | 50.2 / 37.1 |
+| 960x720, 800x600, 640x480, 320x240 | 1.000 to 3.000 | 484 to 1444 | 244 to 964 | 38.7 / 28.8 |
+
+So **1280x720 is a centre crop, not a downscale**, and 640x480 is a crop of 960x720 scaled
+down. Only the 1920-wide modes see the lens's whole width. The vendor documents say none
+of this. The scales and crops are measured; the angles use the vendor's 4.1 mm focal and
+3.0 um pixels and are computed, the water column by Snell at n 1.333 through a flat port,
+not measured in water.
+
+**Decode cost** on Kutum, `cv2.imdecode`, one thread, median of 60 on one real frame:
+1920x1200 20.91 ms (12.72 at half scale), 1920x1080 18.78 (11.41), 1280x720 8.49 (5.27).
+The JPEGs were 563, 507 and 246 kB: the earlier 6.84 ms at 1280x720 was another camera's
+JPEG.
+
+**Decision.** `pi_forward` (left) and `pi_forward_right` run MJPG 1280x720 at 60, with
+`backlight_compensation` 0 (on this bridge that control is the trigger mode, stored across
+power cycles) set at every open. 1280x720 at 60 and 1920x1080 at 30 cost the same CPU;
+the crop keeps the detector's 640-wide input at 2x rather than 3x fewer pixels per degree
+than the camera, which favours far targets, and the wide mode is a profile edit. The bearing
+fallback for an uncalibrated forward camera is the crop's 37.1 deg in water
+(`dsl_position.HFOV_WATER_DEG_BY_CAMERA`). Neither unit is calibrated: the shipped
+forward file is the Fantech's and records its USB id, so the node refuses it for a DECXIN.
+
+**Not settled.** Calibration of both units (Calibrate tab, deck). The hub, the downward
+GXVISION and the colour camera: not plugged in. A 30-minute soak and a hub drop
+(`four-cameras.md` section 5). What the JPEG quality does at 90 and 120 fps, where 563 kB a
+frame would exceed what USB 2 can carry.

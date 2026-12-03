@@ -1,7 +1,6 @@
 {
   "applies_to": [
-    "pi_downward",
-    "pi_forward_global_shutter"
+    "pi_downward"
   ],
   "applies_to_note": "Which camera PROFILE this calibration describes. It exists because the file was previously named pi_forward_1280x720.json and wired to the FORWARD camera, while its own metadata says pi_test_global_shutter (Microdia/Sonix, USB 0c45) -- the DOWNWARD unit. It was captured 2026-09-03, four days before the udev rules were found to have the two cameras swapped, so it was named for the camera the system then believed it was looking at. Both halves were live: the forward camera published a CameraInfo belonging to another lens, and the DVL camera got none. test_calibration_binding.py now fails if a launch wires a calibration to a profile it does not list here.",
   "image_width": 1280,
@@ -62,5 +61,8 @@
     "verdict": "CONSISTENT"
   },
   "systematic_uncertainty_note": "A second independent calibration of this camera on a different (more bowed) board gave fx 1008.02 / HFOV water 47.42 deg -- 1.93 % away, which is 21x either run k-fold spread. Quote HFOV +/- 0.7 deg, not the +/-0.05 the fold spread implies: k-fold resamples within ONE capture and cannot see a bias shared by every view in it.",
-  "medium": "air"
+  "medium": "air",
+  "usb_vid": "0c45",
+  "usb_pid": "636d",
+  "usb_id_note": "Added 2026-12-03, not recorded at capture: the file's own `camera` field names the Microdia bench unit, and the only Microdia camera ever measured here is 0c45:636d (hailo-vision.md, measured-bars). Recorded so the node refuses this lens for any other downward camera, such as the GXVISION. A USB id names the bridge model, not the lens: a second unit of the same model would still pass, so recalibrate each unit."
 }

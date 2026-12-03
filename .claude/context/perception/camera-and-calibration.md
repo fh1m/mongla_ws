@@ -143,7 +143,12 @@ from a good one.
 
 ---
 
-## 6. THE CAMERA: what we measured on the Fantech Luminous C30
+## 6. THE OLD FORWARD CAMERA: what we measured on the Fantech Luminous C30
+
+The Fantech is no longer on the vehicle: since 2026-12-03 the forward cameras are the
+DECXIN AR0234 pair ([`four-cameras.md`](four-cameras.md), `measured-bars.md` section 116).
+This section is kept because its exposure and rate findings explain choices still in the
+code.
 
 **Auto exposure chose a 200 ms shutter.** Same room, same lens:
 
@@ -176,14 +181,9 @@ The two "Fantech ran at 30 Hz" records (30.3, and the 30.18 of 2026-09-09
 in `measured-bars.md`, which checked the serial) do not reproduce. Neither
 is explained, and neither is what the camera does now.
 
-**What replaces it.** Until a forward camera that can be commanded arrives,
-the Sonix global-shutter unit can look forward. udev names it
-`/dev/mongla_cam_downward` in any port, so the launch names it:
-`fwd_profile:=pi_forward_global_shutter fwd_device_path:=/dev/mongla_cam_downward`
-runs it at its measured MJPG 640×360 @ 210 with its own calibration (the
-camera node refuses a calibration that names a different profile). The end
-state is a global-shutter sensor that the board triggers:
-[`upstream/pr-w`](../upstream/pr-w-the-board-triggers-the-eyes.md).
+**What replaced it.** The DECXIN AR0234 pair, global shutter, delivering the
+rate it is asked for (60.06 fps at 1280x720). The end state is the same pair
+triggered by the board: [`upstream/pr-w`](../upstream/pr-w-the-board-triggers-the-eyes.md).
 
 **No focus control exists in v4l2** on this camera, despite the marketing
 claiming autofocus. If it does refocus, we cannot lock it — and calib.io's
@@ -218,11 +218,14 @@ we measure **HFOV 73.1°**.
 `camera_node` reads the connected camera's USB id from sysfs and compares it with
 the id the calibration recorded at capture. Recorded and different: not used,
 size-only CameraInfo (k=0) and a warning to calibrate this unit. Not recorded: used,
-with a warning that the pairing is unverified. The vehicle's pairing (owner,
-2026-11-24): forward is the Fantech C30 (`1d6c:0103`), downward the Sonix global
-shutter (`0c45:636d`). Both shipped files need a retake: the forward one is the
-Fantech's own but fails its bar (max ERE 14.5 px against 1.0), and the downward
-one recorded no id and was never assessed (bead filed 2026-11-24).
+with a warning that the pairing is unverified. The shipped files are the Fantech C30's
+(`1d6c:0103`, which also fails its own bar: max ERE 14.5 px against 1.0) and the Sonix
+global shutter's (`0c45:636d`, recorded in the file on 2026-12-03 from its own `camera`
+field, so it is no longer 'unverified' and is refused for any other downward camera).
+The forward cameras are the DECXIN pair (`1bcf:2cd1`, both units) and have no
+calibration yet, so both publish size-only CameraInfo until they are calibrated on the
+Calibrate tab. A USB id names the bridge model, not the unit: the two DECXINs share
+one, so each still needs its own file, bound by profile.
 
 ## 8. THE LIBRARY: every calibration is kept, and re-appliable
 

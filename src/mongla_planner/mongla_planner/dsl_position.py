@@ -51,11 +51,15 @@ class WhereMixin:
     # published a calibrated CameraInfo. Derived from the committed calibration
     # files through the flat port (`optics.fov_air_to_water`):
     #   downward  Microdia global shutter, fx 1027.87 @1280: 63.8 air -> 46.7 water
-    #   forward   Fantech Luminous C30,    fx  851.23 @1280: 73.9 air -> 53.6 water
+    #   forward   DECXIN AR0234 at 1280x720, which is a centre CROP of the
+    #             1920-wide sensor (measured on Kutum 2026-12-03, scale 1.000):
+    #             fx 1366.7 from the vendor's 4.1 mm lens and 3.0 um pixels,
+    #             50.2 air -> 37.1 water. A vendor focal, not a calibration:
+    #             replace it when the pair is calibrated.
     # Per camera, never one shared value: the lenses differ, and the downward
     # camera's 46.7 applied to the forward one reads every range 17 % long and
     # every bearing 13 % short, with nothing logging a fault.
-    HFOV_WATER_DEG_BY_CAMERA = {'forward': 53.6, 'downward': 46.7}
+    HFOV_WATER_DEG_BY_CAMERA = {'forward': 37.1, 'downward': 46.7}
     UNCALIBRATED_BEARING_SIGMA_DEG = UNCALIBRATED_BEARING_SIGMA_DEG
 
     def _optics(self, camera):

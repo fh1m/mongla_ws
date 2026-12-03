@@ -7,9 +7,10 @@ it, streamed only when a task needs downward colour. With the SROT board that is
 devices against Kutum's four ports. The owner decided on a powered hub. This page is the
 wiring that follows from that, what the vendor manuals say, and what is still unmeasured.
 
-**State: BUILT, NEVER FLOWN.** None of the four cameras has been plugged into Kutum at the
-time of writing. Every number below is a vendor claim or arithmetic until the bench rows in
-section 5 are filled in.
+**State: BUILT, NEVER FLOWN.** Since 2026-12-03 the two DECXIN modules are on Kutum, named
+by udev and measured (`measured-bars.md` section 116); the rows of section 5 that they could
+fill are filled. The downward mono camera, the colour camera and the hub are not plugged in
+yet, so every number about them is still a vendor claim or arithmetic.
 
 ## 1. The manuals
 
@@ -35,8 +36,8 @@ SHA-256: module sheet `05907758…be653`, bridge manual `df6e65fd…594da`.
 | MJPEG | 1920x1200, 1920x1080, 1600x1200, 1280x960, 1024x768 at 90 fps; 1280x720, 960x720, 800x600, 640x480, 320x240 at 120 fps | 1600x1200, 1024x768 and 960x720 only in the bridge manual |
 | YUYV | 1920x1200, 1920x1080, 1600x1200, 1280x960 at 5 fps; 1024x768 at 10; 1280x720 at 10 or 15; 960x720 at 15; 800x600 at 20; 640x480 at 30; 320x240 at 90 | **1280x720 YUYV: 15 fps in the module sheet, 10 in the bridge manual** |
 | lens | fixed focus, EFL 4.1 mm, F2.0, IR-cut, distortion under 1 %, M12 thread (written "M12*P0.2") | the pitch as written is unusual; check the lens before ordering spares |
-| field of view (air) | H 71 deg, V 48 deg, D 80 deg | the drawing's table says D 90; H and V give D 80.1 by arithmetic, and 1920 x 3.0 um behind 4.1 mm gives H 70.2, so **80 is right and 90 is a typo** |
-| field of view (water, flat port, computed) | H 51.7 deg, V 35.5 deg | Snell at n = 1.333; not measured |
+| field of view (air) | H 71 deg, V 48 deg, D 80 deg | the drawing's table says D 90; H and V give D 80.1 by arithmetic, and 1920 x 3.0 um behind 4.1 mm gives H 70.2, so **80 is right and 90 is a typo**. **Only the 1920-wide modes see all of it**: 1280x720 is a centre crop (H 50.2) and 640x480 a scaled crop (H 38.7), measured on Kutum (`measured-bars.md` section 116) |
+| field of view (water, flat port, computed) | H 51.7 deg, V 35.5 deg at the full sensor; H 37.1 at 1280x720 | Snell at n = 1.333; not measured |
 | image | SNR 38 dB, dynamic range 71.4 dB, sensitivity 1.4 V/lux-s at 550 nm, minimum 0.5 lux | |
 | power | 5 V from USB, **80 to 280 mA** | |
 | size | 38 x 38 x 24 mm board, mounting holes 34 mm apart, lens barrel 16 mm diameter | drawing on page 5 |
@@ -98,7 +99,10 @@ add bandwidth: everything behind it shares the bus of the port it hangs from.
 
 The hub: powered from the vehicle's 5 V regulator, not from a wall adapter; it must not feed
 power back into the Pi's port; short shielded leads with strain relief and a ferrite near each
-end. Camera identity is the physical path (`kutum/system/udev/99-mongla-cameras.rules`), and
+end. On Kutum today controller A is `xhci-hcd.1` (the left DECXIN and the board) and controller B
+is `xhci-hcd.0` (the right DECXIN). udev names them `/dev/mongla_cam_forward` (left) and
+`/dev/mongla_cam_forward_right`; how left was measured is in the rules file.
+Camera identity is the physical path (`kutum/system/udev/99-mongla-cameras.rules`), and
 through a hub that path includes the hub port, so each camera keeps its name as long as it
 stays in the same hub port and the hub in the same Pi port. Label both.
 
@@ -141,8 +145,8 @@ fps.
 
 | check | how | pass |
 |---|---|---|
-| each camera's modes | `v4l2-ctl -d DEV --list-formats-ext` per camera | the table above, or this page is corrected |
-| bandwidth per mode | start the streams one at a time in the wiring above, each at its intended mode | all four stream together; no "No space left on device" |
+| each camera's modes | `v4l2-ctl -d DEV --list-formats-ext` per camera | **DECXIN pair, 2026-12-03: done.** Both list the same modes. The table above is short of two MJPG modes the cameras offer (1280x1024 and 1024x1024, at 90) and YUYV 1280x720 is 10 fps, as the bridge manual says. Which part of the sensor each mode sees is in `measured-bars.md` section 116 |
+| bandwidth per mode | start the streams one at a time in the wiring above, each at its intended mode | all four stream together; no "No space left on device". **DECXIN pair, one per bus, 2026-12-03:** 90.08 / 90.09 fps together at 1920x1200, 119.99 / 119.99 at 1280x720; the other two cameras not yet plugged in |
 | a 30-minute soak | all four streaming, the board linked, `dmesg -w` open | no USB disconnect, every rate held, nothing throttled |
 | a hub drop | pull the hub's lead for 2 s, mid-soak, three times | both downward cameras back within 10 s each time, the board link never drops |
 | current | a USB meter on each camera at its intended mode | under the port or hub budget with margin |
