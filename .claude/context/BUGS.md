@@ -1550,7 +1550,7 @@ the active one, and the doctor FAILs when a running node's `PYTHONPATH` names
 another release. A shell that never sources `env.sh` again is still stale:
 launch from a new shell, and the doctor says so.
 
-### Topic camera source-age admission `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+### Topic camera source-age admission `REPRODUCED 2026-12-01` **FIXED** (#582)
 
 `RosTopicCamera` preserved capture time only for headers younger than two
 seconds. Older, future and absent headers became fresh receipt-time images;
@@ -1568,3 +1568,28 @@ delivery across a clock adjustment, retained age, one-time consumption and
 recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
+
+### Recorder shutdown file ownership - reproduced and repaired
+
+`SrotRecorder.stop()` joined its writer for three seconds, then called `_flush()`
+and `close()` from the caller even when the writer was still alive. With a real
+buffered writer over controlled blocked raw I/O, the caller remained blocked on
+the file after that join budget, both with an empty queue and under queue load.
+At a legal pause after the writer's `write()`, the caller instead closed the file
+and set `_fh=None`; the resumed writer raised on `flush()`. Two records were in
+the file but only one was counted written. Queue overflow itself remained bounded
+and correctly counted; that intended loss policy was not the defect.
+
+The writer now owns final flushing and closing. `stop()` ends admission and waits
+only for owner completion within the existing three-second budget. On timeout it
+returns `False`, keeps the handle with that owner and reports incomplete shutdown;
+the manager reports the incomplete step and continues other cleanup. A new
+instance is required for a new recording: repeated `start()` cannot overwrite an
+owned file, and the old implementation never reset its stop event for a restart.
+Failed flush batches remain deliberately discarded and reported, as before.
+
+Regression: seven native cases in `test_recorder_shutdown_ownership.py` gave six
+failures and one positive-control pass before the repair. They expire only the
+wait boundary and execute the real recorder and buffered I/O behavior. This is
+software ownership evidence, not a disk benchmark, durability claim or vehicle
+stop-time qualification.
