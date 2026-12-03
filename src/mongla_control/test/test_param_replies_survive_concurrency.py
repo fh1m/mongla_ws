@@ -99,3 +99,82 @@ def test_the_reader_routes_every_param_value_to_the_table():
     src = (pathlib.Path(__file__).resolve().parents[2] / 'mongla_manager'
            / 'mongla_manager' / 'auv_manager_node.py').read_text(encoding='utf-8')
     assert "'PARAM_VALUE': note_param" in src
+
+
+class _Clock:
+    def __init__(self):
+        self.t = 100.0
+
+    def monotonic(self):
+        return self.t
+
+    def sleep(self, dt):
+        self.t += dt
+
+
+@pytest.mark.parametrize('reader', [False, True])
+@pytest.mark.parametrize('write', [False, True])
+def test_a_reply_while_waiting_for_tx_is_not_this_requests_echo(monkeypatch, reader, write):
+    """Another writer owns TX; its reply arrives before this request can send."""
+    from mongla_control.fc import srot_params
+    fc, clock = _fc(), _Clock()
+    monkeypatch.setattr(srot_params, 'time', clock)
+    if reader:
+        fc.note_param_value(_reply('WARMUP', 0.0))
+
+    class WaitingForWriter:
+        def __enter__(self):
+            clock.t += 0.05
+            old = _reply('SERVO9_ROLE', 2.0)
+            if reader:
+                fc.note_param_value(old)
+            else:
+                fc.master.messages['PARAM_VALUE'] = old
+            clock.t += 0.05
+
+        def __exit__(self, *_args):
+            pass
+
+    fc._tx_lock = WaitingForWriter()
+    sent = []
+    fc.master.mav.param_request_read_send = lambda *args: sent.append(args)
+    fc.master.mav.param_set_send = lambda *args: sent.append(args)
+    if write:
+        assert fc.set_param('SERVO9_ROLE', 2.0, timeout=0.2) is False
+    else:
+        assert fc.get_param('SERVO9_ROLE', timeout=0.2) is None
+    assert len(sent) == 1
+
+
+@pytest.mark.parametrize('reader', [False, True])
+@pytest.mark.parametrize('write', [False, True])
+def test_reply_budget_begins_when_the_parameter_request_can_send(monkeypatch, reader, write):
+    """A queued request still has its response budget after it owns the wire."""
+    from mongla_control.fc import srot_params
+    fc, clock = _fc(), _Clock()
+    monkeypatch.setattr(srot_params, 'time', clock)
+    if reader:
+        fc.note_param_value(_reply('WARMUP', 0.0))
+
+    class WaitingForWriter:
+        def __enter__(self):
+            clock.t += 1.0          # longer than the response timeout
+
+        def __exit__(self, *_args):
+            pass
+
+    fc._tx_lock = WaitingForWriter()
+
+    def respond(*_args):
+        reply = _reply('SERVO9_ROLE', 2.0)
+        if reader:
+            fc.note_param_value(reply)
+        else:
+            fc.master.messages['PARAM_VALUE'] = reply
+
+    fc.master.mav.param_request_read_send = respond
+    fc.master.mav.param_set_send = respond
+    if write:
+        assert fc.set_param('SERVO9_ROLE', 2.0, timeout=0.2) is True
+    else:
+        assert fc.get_param('SERVO9_ROLE', timeout=0.2) == 2.0
