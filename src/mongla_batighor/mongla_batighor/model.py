@@ -51,18 +51,33 @@ def load(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     if ver >= 3:
         nparts = struct.unpack_from('<H', b, off)[0]
         off += 2 + nparts * 12
-    q = np.frombuffer(b, '<i2', nv * 3, off).reshape(-1, 3).astype(np.float64)
-    off += nv * 6
-    col = (np.frombuffer(b, 'u1', nv * 3, off).reshape(-1, 3) if ver >= 2
-           else np.full((nv, 3), 0x99, np.uint8))
-    off += nv * 3 if ver >= 2 else 0
-    off += nv if ver >= 3 else 0
-    if ver >= 4:                    # the CAD normals, then padding to 4 bytes
-        off += nv * 3
-        off += -off % 4
-    if ver > 4:
-        raise ValueError(f'{path}: container version {ver}; this reader knows up to 4')
-    idx = np.frombuffer(b, '<u2' if ibytes == 2 else '<u4', nt * 3, off).reshape(-1, 3)
+    if ver > 5:
+        raise ValueError(f'{path}: container version {ver}; this reader knows up to 5')
+    if ver == 5:
+        # Per-component byte planes and relative indices (tools/site/pack_hull.py).
+        def unplane(n, dtype):
+            nonlocal off
+            k = np.dtype(dtype).itemsize
+            raw = np.frombuffer(b, 'u1', n * k, off).reshape(k, n).T.copy()
+            off += n * k
+            return raw.view(dtype).reshape(-1)
+        q = unplane(nv * 3, '<i2').reshape(3, nv).T.astype(np.float64)
+        col = np.frombuffer(b, 'u1', nv * 3, off).reshape(3, nv).T.copy()
+        off += nv * 3 + nv + nv * 3                          # colour, part, normals
+        code = unplane(nt * 3, '<u4').astype(np.int64)
+        zero = (code == 0).astype(np.int64)
+        idx = (np.cumsum(zero) - zero - code).reshape(-1, 3)
+    else:
+        q = np.frombuffer(b, '<i2', nv * 3, off).reshape(-1, 3).astype(np.float64)
+        off += nv * 6
+        col = (np.frombuffer(b, 'u1', nv * 3, off).reshape(-1, 3) if ver >= 2
+               else np.full((nv, 3), 0x99, np.uint8))
+        off += nv * 3 if ver >= 2 else 0
+        off += nv if ver >= 3 else 0
+        if ver >= 4:                    # the CAD normals, then padding to 4 bytes
+            off += nv * 3
+            off += -off % 4
+        idx = np.frombuffer(b, '<u2' if ibytes == 2 else '<u4', nt * 3, off).reshape(-1, 3)
     g = q / 32767.0 * scale + centre                       # glTF axes, metres
     body = np.stack([g[:, 2], -g[:, 0], -g[:, 1]], axis=1)
     return body, col, idx.astype(np.int64)

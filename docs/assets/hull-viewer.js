@@ -5,6 +5,8 @@
  *   f32 centre[3] | f32 scale | u16 parts | f32 dir[3]*parts
  *   int16 pos[3]*verts | uint8 rgb[3]*verts | uint8 part*verts
  *   int8 normal[3]*verts, zero pad to 4 bytes (version 4) | uint16|uint32 idx[3]*tris
+ * Version 5 holds the same geometry laid out for gzip (pack_hull.py says how):
+ * per-component attributes, byte planes, and each index as `next - index`.
  *
  * From version 4 every vertex carries the CAD surface's own normal, so a
  * curved fairing shades smooth and a machined edge stays sharp (the packer
@@ -109,6 +111,33 @@
   const trans = (x,y,z) => { const m = ident(); m[12]=x; m[13]=y; m[14]=z; return m; };
   const hex = h => [parseInt(h.slice(1,3),16)/255, parseInt(h.slice(3,5),16)/255, parseInt(h.slice(5,7),16)/255];
 
+  /* Item i's byte b is at plane b: back to ordinary little-endian items. */
+  function unplane(buf, off, n, k) {
+    const src = new Uint8Array(buf, off, n * k), out = new Uint8Array(n * k);
+    for (let b = 0; b < k; b++) { const p = b * n; for (let i = 0; i < n; i++) out[i * k + b] = src[p + i]; }
+    return out.buffer;
+  }
+  /* All x, then all y, then all z: back to x y z per vertex. */
+  function interleave(soa, nv, Out) {
+    const out = new Out(nv * 3);
+    for (let i = 0; i < nv; i++) { out[3*i] = soa[i]; out[3*i+1] = soa[nv+i]; out[3*i+2] = soa[2*nv+i]; }
+    return out;
+  }
+  function parse5(buf, off, nv, nt, dirs, nParts) {
+    const pos = interleave(new Int16Array(unplane(buf, off, nv * 3, 2)), nv, Int16Array); off += nv * 6;
+    const col = interleave(new Uint8Array(buf, off, nv * 3), nv, Uint8Array); off += nv * 3;
+    const parts = new Uint8Array(buf.slice(off, off + nv)); off += nv;
+    const nrm = interleave(new Int8Array(buf, off, nv * 3), nv, Int8Array); off += nv * 3;
+    const code = new Uint32Array(unplane(buf, off, nt * 3, 4));
+    const idx = new Uint32Array(nt * 3);
+    let next = 0;
+    for (let i = 0; i < idx.length; i++) {
+      const c = code[i]; idx[i] = next - c; if (c === 0) next++;
+    }
+    if (next > nv) throw new Error('hull container: indices name ' + next + ' of ' + nv + ' vertices');
+    return { pos, col, parts, dirs, nParts, nrm, idx, nv, nt, version: 5 };
+  }
+
   function parse(buf) {
     const dv = new DataView(buf);
     const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
@@ -122,6 +151,7 @@
       nParts = dv.getUint16(off, true); off += 2;
       dirs = new Float32Array(buf.slice(off, off + nParts * 12)); off += nParts * 12;
     }
+    if (version >= 5) return parse5(buf, off, nv, nt, dirs, nParts);
     const pos = new Int16Array(buf, off, nv * 3); off += nv * 6;
     let col = null;
     if (version >= 2) { col = new Uint8Array(buf, off, nv * 3); off += nv * 3; }

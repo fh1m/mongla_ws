@@ -9606,8 +9606,25 @@ triangles, 48.9 MB):
 Of 4,900,000 pixels. The normals are the change the eye sees; the triangle count only
 rounds silhouettes. Shipped: 0.15 rad, 0.1 mm chordal, a 0.05 mm weld that never joins
 vertices whose normals differ, so machined edges stay sharp: 1,175,520 triangles and 745,345
-vertices, container version 4. The elevations are no longer traced from a raster:
+vertices. The elevations are no longer traced from a raster:
 `tools/site/hull_elevations.py` runs OpenCascade's exact hidden-line removal over the solids.
+
+**What the full mesh costs, and the layout that cut it.** Git stores every blob zlib
+compressed and GitHub Pages serves this file gzipped (checked: `Content-Encoding: gzip` on
+the live `hull.mgla`), so the cost a clone or a visitor pays is the compressed size, not
+the 23.2 MB on disk. Git LFS was rejected: Pages serves an LFS pointer, not the object, so
+the page would load no hull. Same mesh, same quantisation, gzip -9:
+
+| container | on disk | gzipped |
+|---|---|---|
+| version 4: vertices in weld order, interleaved, indices as stored | 23.2 MB | 7.7 MB |
+| version 4 with vertices renumbered by first use, nothing else | 23.2 MB | 8.1 MB |
+| version 5: first-use order, indices as `next - index`, byte planes per component | 23.2 MB | 4.7 MB |
+
+Renumbering alone made it worse; the relative indices and the planes are what gzip can use.
+Version 5 is lossless: decoded by the site viewer's own parser (in node) and by Batighor's
+reader, every one of the 1,175,520 triangles matches a version 4 triangle exactly in
+position, colour, normal and part id, winding kept.
 
 **Still unknown.** Mass, centre of mass and inertia: Onshape assigns no material to any
 part. Which end is the bow. Net buoyancy, which a float test measures better than CAD.

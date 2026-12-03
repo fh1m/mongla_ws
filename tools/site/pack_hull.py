@@ -11,11 +11,26 @@ full tessellation: the site shows the hull at full quality.
 
     python3 tools/site/pack_hull.py hull.glb [--cell-mm 0.05] [-o docs/assets/cad/hull.mgla]
 
-Container (version 4):
-    'MGLA' | u16 version | u16 indexBytes | u32 verts | u32 tris
+Container (version 5):
+    'MGLA' | u16 version | u16 4 | u32 verts | u32 tris
     f32 centre[3] | f32 scale | u16 parts | f32 dir[3]*parts
-    int16 pos[3]*verts | uint8 rgb[3]*verts | uint8 part*verts | int8 normal[3]*verts
-    zero padding to a multiple of 4 bytes | uint16|uint32 idx[3]*tris
+    planes(int16 x[verts], y[verts], z[verts])
+    uint8 r[verts], g[verts], b[verts] | uint8 part[verts]
+    int8 nx[verts], ny[verts], nz[verts]
+    planes(uint32 code[3*tris])
+
+Version 5 holds exactly the geometry version 4 did, arranged so that gzip (which
+GitHub Pages applies, and git applies to every blob) can find its patterns:
+7.7 MB gzipped became 4.7 at the same triangles (measured-bars 115). Three
+moves, each undone by the readers in a few lines:
+  - vertices are numbered in the order the triangles first use them, so a
+    vertex's neighbours in the file are its neighbours on the hull;
+  - each index is stored as `code = next - index`, where `next` is the number
+    of vertices used so far: a vertex used for the first time is code 0, and a
+    recent one a small number. Read back as index = next - code, next += 1 on 0;
+  - `planes(a)` stores every item's first byte, then every second byte, and so
+    on, so the near-constant high bytes sit together. Attributes are stored
+    per component (all x, then all y, then all z) for the same reason.
 
 Colour comes from each primitive's own glTF material, so the hull renders in
 the livery it is built in. Welding runs INSIDE each material group and only
@@ -186,6 +201,36 @@ def cluster(verts, normals, faces, cell_m):
     return merged, mn, tri[keep]
 
 
+def planes(a: np.ndarray) -> bytes:
+    """Byte i of every item, for i = 0 .. itemsize - 1 (little-endian items)."""
+    a = np.ascontiguousarray(a)
+    return a.view(np.uint8).reshape(-1, a.itemsize).T.tobytes()
+
+
+def first_use_order(faces: np.ndarray, nv: int) -> np.ndarray:
+    """Old vertex ids, in the order the index buffer first names them; unused last."""
+    flat = faces.reshape(-1)
+    used, first = np.unique(flat, return_index=True)
+    order = used[np.argsort(first, kind="stable")]
+    return np.concatenate([order, np.setdiff1d(np.arange(nv), used)])
+
+
+def index_codes(faces: np.ndarray) -> np.ndarray:
+    """`next - index` per index; `faces` must already be in first-use numbering."""
+    flat = faces.reshape(-1).astype(np.int64)
+    nxt = np.concatenate([[0], np.maximum.accumulate(flat)[:-1] + 1])
+    code = nxt - flat
+    if code.min() < 0:
+        raise ValueError("faces are not in first-use order")
+    return code.astype("<u4")
+
+
+def decode_indices(code: np.ndarray) -> np.ndarray:
+    """The inverse of `index_codes`: index = next - code, next counts the zeros."""
+    zero = (code == 0).astype(np.int64)
+    return np.cumsum(zero) - zero - code.astype(np.int64)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -244,17 +289,19 @@ def main(argv=None):
             d = radial / n
         dirs[i] = d
     quant = np.clip(np.round((verts - centre) / scale * 32767), -32767, 32767).astype("<i2")
-    idx_dtype = "<u2" if len(verts) < 65536 else "<u4"
-    idx = faces.astype(idx_dtype)
     nq = np.clip(np.round(normals * 127), -127, 127).astype("i1")
 
-    header = struct.pack("<4sHHII3ffH", b"MGLA", 4, np.dtype(idx_dtype).itemsize,
+    order = first_use_order(faces, len(verts))
+    renumber = np.empty(len(verts), dtype=np.int64)
+    renumber[order] = np.arange(len(verts))
+    codes = index_codes(renumber[faces])
+    soa = lambda a: np.ascontiguousarray(a[order].T)        # all x, then all y, ...
+
+    header = struct.pack("<4sHHII3ffH", b"MGLA", 5, 4,
                          len(verts), len(faces), *centre, scale, len(bodies))
     blob = (header + dirs.astype("<f4").tobytes()
-            + quant.tobytes() + colours.tobytes() + parts.tobytes() + nq.tobytes())
-    # A typed array over the indices must start on its own alignment; three
-    # bytes of normal per vertex leave the offset anywhere.
-    blob += b"\0" * (-len(blob) % 4) + idx.tobytes()
+            + planes(soa(quant)) + soa(colours).tobytes() + parts[order].tobytes()
+            + soa(nq).tobytes() + planes(codes))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(blob)
     shown = (args.out.resolve().relative_to(REPO)
