@@ -56,7 +56,9 @@ def _visible(rel: Path) -> bool:
 
 
 def listing(shelves: dict | None = None) -> dict:
-    """{shelf: [{path, size, mtime}]}, newest first; a missing shelf is []."""
+    """{shelf: [{path, size, mtime, why}]}, newest first; a missing shelf is [].
+
+    `why` is '' for a file `read` serves, else the reason it refuses."""
     out = {}
     for name, root in (shelves or SHELVES).items():
         files = []
@@ -73,7 +75,12 @@ def listing(shelves: dict | None = None) -> dict:
                     if base not in p.resolve().parents:       # a link out of the shelf
                         continue
                     st = p.stat()
-                    files.append({'path': rel.as_posix(), 'size': st.st_size, 'mtime': st.st_mtime})
+                    # Listed with the reason a read would refuse it, so the
+                    # list never offers what the viewer cannot open (#405).
+                    why = (f'larger than {MAX_BYTES // 1024} KB'
+                           if st.st_size > MAX_BYTES else '')
+                    files.append({'path': rel.as_posix(), 'size': st.st_size,
+                                  'mtime': st.st_mtime, 'why': why})
         out[name] = sorted(files, key=lambda f: -f['mtime'])
     return out
 

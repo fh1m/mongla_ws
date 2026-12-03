@@ -38,6 +38,14 @@ def test_a_mission_is_listed_and_read_and_nothing_else_is(shelf):
     assert shelves.read('missions', 'sauvc/gate.py', shelf) == (b'mongla.arm()\n', '')
 
 
+def test_a_listed_file_says_whether_it_can_be_read(shelf):
+    """Issue #405: a file over the read limit was listed as an ordinary entry,
+    then refused when opened. Each entry now carries the read's own verdict."""
+    got = {f['path']: f for f in shelves.listing(shelf)['missions']}
+    assert got['big.txt']['why'] == shelves.read('missions', 'big.txt', shelf)[1] != ''
+    assert got['sauvc/gate.py']['why'] == ''
+
+
 @pytest.mark.parametrize('shelf_name, rel, why', [
     ('missions', '../outside.yaml', 'outside'),
     ('missions', 'link.yaml', 'outside'),

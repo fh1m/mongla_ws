@@ -87,9 +87,13 @@ Read by the doctor, `lscpu` and `hailortcli` on 2026-11-07.
 | Health | never throttled since boot, 38–51 °C |
 | Build | 6 packages, clean `colcon build` in **44.4 s** |
 
-**Warning:** every one of those Python versions is a pin for a reason. numpy 2 breaks
-`cv_bridge`, a pip OpenCV shadows the system one, and `trackers` 2.5.0 on PyPI is an empty
-wheel. [The environment traps](pi-and-env-traps.md) has each one, with the symptom you will
+That table is the machine as measured on its date, not the current pins: the pins are
+[`kutum/requirements.txt`](../../../kutum/requirements.txt) and
+[`kutum/constraints.txt`](../../../kutum/constraints.txt), and the doctor refuses a machine
+that does not match them (onnxruntime, for one, has moved on from the 1.29.0 above).
+**Warning:** the pins exist for a reason. numpy 2 breaks `cv_bridge`, a pip OpenCV shadows
+the system one, and `trackers` 2.5.0 on PyPI is an empty wheel.
+[The environment traps](pi-and-env-traps.md) has each one, with the symptom you will
 actually see.
 
 ## The home folder
@@ -150,6 +154,6 @@ The steps, in order, are in [`kutum/README.md`](../../../kutum/README.md#when-ku
 ## See also
 
 - [The Pi + AI HAT+ vision box](pi-hailo-vision-box.md) — the measurement that chose this machine
-- [Environment traps](pi-and-env-traps.md) — the five ways the environment takes the vision launch down
+- [Environment traps](pi-and-env-traps.md) — the ways the environment takes the stack down, each with the symptom you will see
 - [Ground-station remote access](remote-access.md) — mosh, tmux, and never needing a desktop
 - [The operator runbook](../platform/launch-combinations.md) — what to launch once Kutum is up
