@@ -347,10 +347,12 @@ class FlowFrameMixin:
             return None
         if now - self._depth_t > HEIGHT_STALE_S:
             return None
-        return height_above_floor(self._floor_depth_now(now), self._depth_m,
-                                  self._lens_below_baro)
+        floor = self._floor_depth_now(now)
+        if floor is None:
+            return None              # no floor known: tiles alone may scale
+        return height_above_floor(floor, self._depth_m, self._lens_below_baro)
 
-    def _floor_depth_now(self, now: float) -> float:
+    def _floor_depth_now(self, now: float):
         """The floor depth to scale this interval on, and its sigma.
 
         The surveyed floor under the hull when localization gives a fresh
@@ -379,6 +381,12 @@ class FlowFrameMixin:
             self._floor_sigma_m = getattr(self, '_range_sigma_m', 0.0)
             self._floor_source = 'pool_depth'
             return self._pool_depth
+        if not pts:
+            # Neither a survey nor a pool depth: no floor to measure height
+            # from. A tile-only configuration lands here (issue #298), and its
+            # tile height still scales the frame.
+            self._floor_source = 'none'
+            return None
         ds = [p[2] for p in pts]
         lo, hi = min(ds), max(ds)
         self._floor_sigma_m = (hi - lo) / math.sqrt(12.0)

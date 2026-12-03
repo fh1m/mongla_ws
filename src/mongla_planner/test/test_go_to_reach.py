@@ -78,3 +78,16 @@ def test_go_to_prop_refuses_without_a_course_a_position_or_an_estimate():
         'gate': Prop(name='gate', x_m=1.0, y_m=0.0)})
     assert MonglaMission.go_to_prop(m, 'gate') is None
     m._send.assert_not_called()
+
+
+@pytest.mark.parametrize('args', [(-1.0, 0.5, 0.036), (0.1, float('inf'), 0.036),
+                                  (0.1, 0.5, float('inf')), (0.1, 0.0, 0.036),
+                                  (0.1, 0.5, -0.036), (0.1, float('nan'), 0.036)])
+def test_invalid_reach_input_is_nan(args):
+    """Issue #311: a negative sigma raised; infinities gave inf or zero."""
+    assert math.isnan(reach_m(*args))
+
+
+def test_zero_uncertainty_is_valid():
+    assert reach_m(0.0, 0.5, 0.036) == pytest.approx(0.5 / 0.036)
+    assert reach_m(0.1, 0.5, 0.0) == float('inf')

@@ -202,7 +202,9 @@ def flow_velocity(dx_px: float, dy_px: float, dt: float, *,
     ratio = 0.0
     if dispersion_px is not None:
         ratio = float(dispersion_px) / max(net, 1e-9)
-        if ratio > max_dispersion_ratio:
+        # NaN fails every comparison, so `ratio > max` let it through as
+        # coherent (issue #300). A spread that is not a number is not evidence.
+        if not (math.isfinite(ratio) and ratio <= max_dispersion_ratio):
             return FlowVelocity(ok=False, rot_fraction=frac, net_flow_px=net,
                                 dispersion_ratio=ratio, height_m=height_m,
                                 reason=f'incoherent flow (dispersion '

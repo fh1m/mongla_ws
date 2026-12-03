@@ -160,3 +160,27 @@ def test_before_the_anchor_the_pool_is_drawn_by_its_start_and_says_so():
     assert before.frame_id == 'odom_ned' and after.frame_id == 'pool'
     assert any('not anchored' in t.text for t in before.texts)
     assert not any('not anchored' in t.text for t in after.texts)
+
+
+def test_the_same_course_named_by_a_mission_is_published_again(tmp_path, monkeypatch):
+    """Issue #367: `from` is published, so deck -> mission (and back) for the
+    SAME course must go out again, not be deduplicated away."""
+    rclpy = pytest.importorskip('rclpy')
+    monkeypatch.setenv(cm._ENV, str(tmp_path))
+    rclpy.init()
+    try:
+        node = course.CourseNode()
+        sent = []
+        node.pub = type('P', (), {'publish': lambda _s, m: sent.append(json.loads(m.data))})()
+        node.scene_pub = type('P', (), {'publish': lambda _s, m: None})()
+        node.name, node.mission, node.seen = 'pool', '', None
+        node._tick()
+        node.mission = 'pool'
+        node._tick()
+        node.mission = ''
+        node._tick()
+        node._tick()                                   # nothing changed: no publish
+        assert [d['from'] for d in sent] == ['deck', 'mission', 'deck']
+        node.destroy_node()
+    finally:
+        rclpy.shutdown()

@@ -187,3 +187,21 @@ def test_nothing_that_steers_reads_a_zone():
                      if '/test/' not in str(p) and re.search(r'\.zones\b|\[.zones.\]', p.read_text(errors='ignore')))
     assert readers == ['mongla_batighor/mongla_batighor/course.py',
                        'mongla_localization/mongla_localization/course_map.py'], readers
+
+
+@pytest.mark.parametrize('section', ['pool', 'props', 'zones'])
+def test_a_section_that_is_not_a_mapping_is_refused(tmp_path, monkeypatch, section):
+    """Issue #338: `props: false` loaded as an empty course."""
+    monkeypatch.setenv(cm._ENV, str(tmp_path))
+    (tmp_path / 'venue.yaml').write_text(f'course: venue\n{section}: false\n')
+    with pytest.raises(ValueError, match=section):
+        cm.load_course('venue')
+
+
+def test_two_props_that_normalise_to_one_name_are_refused(tmp_path, monkeypatch):
+    """Issue #337: `gate` and `Gate` are one prop; the later silently won."""
+    monkeypatch.setenv(cm._ENV, str(tmp_path))
+    (tmp_path / 'venue.yaml').write_text(
+        'course: venue\nprops:\n  gate: {x_m: 1, y_m: 0}\n  Gate: {x_m: 9, y_m: 0}\n')
+    with pytest.raises(ValueError, match="'gate' and 'Gate'"):
+        cm.load_course('venue')

@@ -85,3 +85,12 @@ def test_the_accessor_exists_on_the_backend_with_both_names():
     from mongla_control.fc.srot_fc import SrotFC
     assert hasattr(SrotFC, 'allocator_saturation')
     assert SrotFC.ALLOCATOR_SAT_NAMES == ('MIX_SAT_H', 'MIX_SAT_V')
+
+
+@pytest.mark.parametrize('bad', [float('nan'), float('inf')])
+def test_a_nonfinite_group_is_unseen_not_clean(bad):
+    """Issue #411: (NaN, 1.0) graded OK."""
+    assert allocator((bad, 1.0)).state is State.UNKNOWN
+    assert allocator((bad, bad)).state is State.UNKNOWN
+    # A confirmed saturation in the other group still stands.
+    assert allocator((bad, 0.5)).state is State.DEGRADED
