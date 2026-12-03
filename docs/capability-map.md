@@ -20,7 +20,7 @@ date — and a **state**. The states are not blurred:
 | **BLOCKED** | waiting on hardware or on a firmware merge |
 
 A capability map that hides the last two is marketing. The blocked rows are listed in full at
-the bottom, and **no row in this document is yet** — this platform has not been in water.
+the bottom, and **no row in this document is yet WATER** — this platform has not been in water.
 
 <!-- site-only: the site runs this; the wiki leaves it out (tools/ci/wiki_build.py) -->
 <figure class="tally" id="tally" aria-live="polite">
@@ -136,7 +136,8 @@ IMU, the depth sensor and the downward camera. Without it, a distance move is a 
 | Camera-to-IMU time offset | the image's rotation correlated with the board's gyro, in the flight mode: **−13.4 ms**, two 15 s windows within 0.02 ms; flow starts from it | `tools/bench/td_measure.py`; `measured-bars.md` §108 | RIG |
 | Distance accuracy | three 30 cm slides: worst error **1.09 cm (3.6 %)**; recovered height 0.72 / 0.69 / 0.70 m against a 0.72 m tape | `measured-bars.md` §13 | BENCH |
 | Refusing to guess | 727 static intervals produced **zero** velocity reports: an unmeasurable interval is never published as "0 m/s" | `measured-bars.md` §10 | BENCH |
-| Height above the floor | from a single pixel on a known plane | `mongla_localization/floor_plane.py` | BUILT |
+| Range along a known plane | horizontal range to a pixel, given the camera's height above that plane; it does not estimate the height | `mongla_localization/floor_plane.py` | BUILT |
+| Height above the floor | the downward camera off the pool tiles, read by `floor_height()` | `mongla_planner/dsl_position.py` | BUILT |
 | Pose filter | a right-invariant EKF over IMU, depth, flow, heading and fixes | `mongla_localization/inekf.py` | BUILT |
 | Late measurements | replayed at the instant they describe, with the tail re-run, behind `retrodict` (off by default) | `mongla_localization/retro.py`, `test_retro.py` | BUILT |
 | Absolute position | a fix from a prop whose location is known, or resection from two bearings | `course_map.py`, `resection.py`, `pnp_node.py` | BUILT |
