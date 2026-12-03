@@ -1549,3 +1549,22 @@ Fix: `env.sh` drops every path into the workspace or a release before it adds
 the active one, and the doctor FAILs when a running node's `PYTHONPATH` names
 another release. A shell that never sources `env.sh` again is still stale:
 launch from a new shell, and the doctor says so.
+
+### Topic camera source-age admission `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+`RosTopicCamera` preserved capture time only for headers younger than two
+seconds. Older, future and absent headers became fresh receipt-time images;
+`CameraNode` then passed the replacement stamp to both direct consumers and
+published topics. An existing test incorrectly inferred "another clock" from
+a one-hour-old header and asserted that replacement. Reordered arrivals could
+also evict a newer image waiting in the source mailbox.
+
+The source now refuses stamps outside its existing two-second admission window
+before conversion and keeps only strictly increasing source capture stamps.
+It never infers a replay clock from elapsed age. The explicit video-file replay
+path still stamps its handover deliberately. Eleven deterministic source tests
+cover age, missing headers, pending-frame preservation, capture order, duplicate
+delivery across a clock adjustment, retained age, one-time consumption and
+recovery. Nine failed before the change; all eleven pass after, alongside the
+three existing video/topic timing tests. This is source behavior with transport
+fixtures; physical capture timing and a live ROS graph remain separate checks.

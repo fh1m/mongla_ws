@@ -4,7 +4,7 @@ A docs pass on 2026-11-07 found the same shape of error three times: a number
 or a state that was true of something, written where it read as true of
 something else.
 
-- The water field of view, 46.7 deg (downward) and 53.6 deg (forward), is
+- The water field of view, 46.7 deg (downward) and 37.1 deg (forward), is
   computed from the air calibration by Snell's law. Eighteen files called it
   measured in water. Nothing has been measured in water.
 - The firmware mixes for eight thrusters. That matrix belongs to the old
@@ -58,7 +58,7 @@ def _unqualified(files, claim, qualifier, reach):
     return found
 
 
-WATER_FOV = re.compile(r'(?<![\d.])(46\.7|53\.6)\d?\s*(°|deg)')
+WATER_FOV = re.compile(r'(?<![\d.])(46\.7|53\.6|37\.1)\d?\s*(°|deg)')
 COMPUTED = re.compile(r'snell|computed|by refraction|derived|predict'
                       r'|not (yet )?(checked|measured)', re.I)
 

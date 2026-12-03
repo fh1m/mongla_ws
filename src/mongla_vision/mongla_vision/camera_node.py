@@ -324,7 +324,7 @@ class CameraNode(Node):
                     f'Deliberate: a camera outrunning its detector spends CPU '
                     f'decoding frames the detector drops.')
             # A profile's device_path names a udev symlink that exists on ONE
-            # host. `pi_forward` is the Pi box's Fantech; `forward` is a
+            # host. `pi_forward` is the Pi's left DECXIN; `forward` is a
             # generic USB role. Running the wrong one for the host
             # otherwise fails inside the V4L2 open with no mention of the
             # profile, which is the single most likely way to lose a pool
@@ -740,8 +740,9 @@ class CameraNode(Node):
         #
         # `meta.stamp_wall` is the capture instant on the wall clock, derived
         # by the source from the kernel's monotonic capture stamp. Sources that
-        # cannot know better set it when they read or receive the frame: a video
-        # file at read time, a ROS topic at arrival.
+        # cannot know better set it when they read the frame, such as a video
+        # file at read time. A ROS topic retains its admitted source header;
+        # an unusable header is refused rather than restamped on arrival.
         header = self._make_header(meta)
 
         info = CameraInfo()
@@ -902,8 +903,8 @@ class CameraNode(Node):
                 return None
             # Only the unit it was measured on: a lens fitted on another
             # camera gives confident bearings wrong by a fixed factor, which
-            # is worse than none (vl_5 F6, vl_6 F9). Forward is the Fantech
-            # C30 and downward the Sonix global shutter (owner, 2026-11-24).
+            # is worse than none (vl_5 F6, vl_6 F9). The shipped files are the
+            # Fantech C30's and the Sonix's, so neither reaches a DECXIN.
             verdict, dev_id = self._calibration_pairing(c)
             if verdict == 'different':
                 self.get_logger().warn(

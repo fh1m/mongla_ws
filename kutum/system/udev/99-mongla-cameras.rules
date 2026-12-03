@@ -1,81 +1,53 @@
-# Port-stable camera identity: /dev/mongla_cam_forward and _downward.
+# Camera names: /dev/mongla_cam_forward, _forward_right and _downward.
 #
-# Why this file exists. `cameras.yaml` has always named the cameras by
-# `/dev/v4l/by-path/platform-xhci-hcd.N-usb-...`, and those ID_PATH values are
-# correct -- udevadm reports exactly them. But Raspberry Pi OS's udev rules
-# create only `/dev/v4l/by-id/` for USB video, never `/dev/v4l/by-path/`. So on
-# this Pi both profiles named a symlink the distro does not make, both fell
-# through to the integer index, and both cameras resolved to /dev/video0 --
-# whichever node started first won and the other died with "failed to open".
-# That is worse than the swap the by-path convention exists to prevent.
-#
-# Why not by-id. The vehicle carries two identical Blue Robotics cameras and
-# the Sonix module already here reports `SN0001` -- a serial the vendor did not
-# bother to make unique. by-id cannot tell two of them apart; the USB port can,
-# which is the whole point of by-path.
-#
-# ID_PATH is the physical port, so re-plugging into the same socket keeps the
-# name and moving to another socket changes it. That is the intended behaviour:
-# a camera in the wrong port should be an error, not a silent swap.
-#
-# index0 only: a UVC camera exposes a second /dev/video* node for metadata that
-# cannot capture, and opening it looks exactly like a dead camera.
-#
-# kutum/setup.sh installs this file and kutum/doctor.sh checks the installed
-# copy still matches it. Check the result with:
+# kutum/setup.sh installs this file and kutum/doctor.sh checks that the
+# installed copy matches it and that no name is claimed twice. Check with:
 #   ls -l /dev/mongla_cam_*
+# Re-derive a port with:
+#   udevadm info -n /dev/videoN | grep -E 'ID_MODEL=|ID_PATH='
 #
-# Re-derive the ports for a new build with:
-#   udevadm info -n /dev/videoN | grep ID_PATH=
+# Raspberry Pi OS makes /dev/v4l/by-id/ for USB video but never
+# /dev/v4l/by-path/, so a profile cannot name a by-path link: it would fall
+# through to an integer index, and two cameras would both open /dev/video0.
+# These rules make the names instead.
+#
+# index0 only: a UVC camera exposes a second /dev/video* node for metadata
+# that cannot capture, and opening it looks exactly like a dead camera.
 
 SUBSYSTEM!="video4linux", GOTO="mongla_cam_end"
 ATTR{index}!="0", GOTO="mongla_cam_end"
 
-# Both earlier lines were wrong, in two different ways.
+# THE FORWARD STEREO PAIR: two DECXIN AR0234 global-shutter modules. The
+# units are identical down to the serial (both report ID_SERIAL_SHORT
+# 01.00.00, measured on Kutum 2026-12-03), so neither the model nor the serial
+# can tell them apart and only the physical port can. ID_MODEL is required as
+# well, so another camera put in one of these ports gets no forward name.
 #
-# Measured on the vehicle (`udevadm info -n /dev/videoN`):
+# Which one is LEFT was measured, not assumed: with both mounted side by side
+# on the bench, every one of 1019 feature matches lay further right in the
+# hcd.1 camera's image than in the hcd.0 camera's (median disparity 41.8 px at
+# 1280x720), and a positive left-minus-right disparity is what the left camera
+# of a pair sees. So hcd.1 is left. Re-measure when the pair goes into the
+# hull, because that measurement belongs to the bench mount.
 #
-#   Sonix "USB_2.0_Camera"    ID_PATH=platform-xhci-hcd.1-usb-0:1:1.0
-#   Fantech_Luminous_C30      ID_PATH=platform-xhci-hcd.0-usb-0:1:1.0
+# The left camera is `mongla_cam_forward`, the name every single-camera
+# forward graph already opens, so detection runs on it unchanged.
 #
-# 1. The old `forward` line named `hcd.1-usb-0:2:1.0`, which matches no
-#    device. So udev never created that symlink and the one on the box was
-#    hand-made and stale -- it survived only because nothing checked.
-# 2. The old `downward` line matched the Fantech, but the Fantech is the
-#    forward camera. The global-shutter Sonix is the bottom one.
-#
-# So the two cameras were swapped in software: `pi_forward` opened the bottom
-# camera and `pi_downward` opened the forward one, while every node, launch
-# file and mission looked entirely correct.
-#
-# That is not a cosmetic swap. The bottom camera is the optical-flow velocity
-# sensor (our DVL substitute). A global shutter is what makes that work -- a
-# rolling shutter skews the frame while the hull moves and corrupts the very
-# displacement flow is measuring -- and the Sonix is also the only one of the
-# two that exceeds 30 Hz. Measured: Sonix MJPG 640x360 210.17 Hz, Fantech a
-# flat 15.00 Hz in every format and resolution.
-#
-# Match on the model, not the port, while the two units are different models.
-# The by-port scheme below is the right answer only for two identical cameras
-# (the vehicle's future pair of Blue Robotics units, whose serials are not
-# unique). Today the models differ, so the model is both more specific and
-# port-independent: moving a camera to another socket keeps it correct instead
-# of silently renaming it.
-ENV{ID_MODEL}=="Fantech_Luminous_C30", SYMLINK+="mongla_cam_forward"
+# A camera moved to another socket loses its name, and that is intended: a
+# camera in the wrong port should be an error, not a silent swap of left and
+# right. Through a hub the path includes the hub's port: re-derive it.
+ENV{ID_MODEL}=="DECXIN_CAMERA", ENV{ID_PATH}=="platform-xhci-hcd.1-usb-0:1:1.0", SYMLINK+="mongla_cam_forward"
+ENV{ID_MODEL}=="DECXIN_CAMERA", ENV{ID_PATH}=="platform-xhci-hcd.0-usb-0:1:1.0", SYMLINK+="mongla_cam_forward_right"
 
-# The Sonix is the downward camera wherever it is plugged (owner, 2026-11-20).
-# A port exception that made it forward in the Fantech's socket named both
-# cameras forward and none downward once the ports were swapped (2026-11-22,
-# kutum/doctor.sh now reports a name claimed twice). To run the Sonix forward
-# while the second global-shutter unit is away, name its device at launch:
-# `fwd_profile:=pi_forward_global_shutter fwd_device_path:=/dev/mongla_cam_downward`.
-ENV{ID_MODEL}=="USB_2.0_Camera",       SYMLINK+="mongla_cam_downward"
+# THE DOWNWARD CAMERA, by model. Today that is the Sonix global-shutter unit
+# (the bench's downward camera, `USB_2.0_Camera`). The vehicle's own downward
+# camera, the GXVISION S1MO3 monochrome module, has not been plugged into
+# Kutum yet, so its ID_MODEL is not known: add its line from `udevadm info`
+# when it is, and keep exactly one camera claiming this name.
+ENV{ID_MODEL}=="USB_2.0_Camera", SYMLINK+="mongla_cam_downward"
 
-# When the two identical Blue Robotics cameras land, the model stops
-# discriminating and these take over. Re-derive each ID_PATH on the real build
-# (`udevadm info -n /dev/videoN | grep ID_PATH=`) -- do not copy these values,
-# one of them was wrong for exactly that reason.
-#ENV{ID_PATH}=="platform-xhci-hcd.0-usb-0:1:1.0", SYMLINK+="mongla_cam_forward"
-#ENV{ID_PATH}=="platform-xhci-hcd.1-usb-0:1:1.0", SYMLINK+="mongla_cam_downward"
+# The Fantech C30 that used to be forward has no line any more: it is not on
+# the vehicle, and a line for it would claim mongla_cam_forward beside the
+# left DECXIN.
 
 LABEL="mongla_cam_end"

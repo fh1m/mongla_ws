@@ -92,8 +92,7 @@ CAL=src/mongla_vision/config/calibration
 LIVE_REAL="$(r 'readlink -f ~/mongla_ws 2>/dev/null || true')"
 if [[ -n "$LIVE_REAL" ]]; then
   on_vehicle="$(r "cd '$LIVE_REAL/$CAL' 2>/dev/null && sha1sum -- *.json 2>/dev/null" || true)"
-  here="$(cd "$REPO_ROOT/$CAL" && sha1sum -- *.json)"
-  only="$(comm -23 <(sort <<<"$on_vehicle") <(sort <<<"$here") | awk '{print $2}' | tr '\n' ' ')"
+  only="$("$REPO_ROOT/kutum/vehicle_only_calibrations.sh" "$REPO_ROOT" <<<"$on_vehicle")"
   [[ -z "${only// /}" ]] || die "the vehicle holds calibration(s) this tree does not: $only-- copy them here (scp $TARGET:mongla_ws/$CAL/<file> $CAL/), commit them, and rerun"
   ok "no calibration exists only on the vehicle"
 fi

@@ -23,7 +23,7 @@ working unchanged, and an operator can always point at a file by hand.
 
 Note on why `forward` finds nothing and that is correct: `forward` and
 `pi_forward` are DIFFERENT PHYSICAL CAMERAS (a generic USB role vs
-the Fantech on the Pi). We hold calibrations for the two Pi units only, so
+the Pi's left DECXIN). We hold calibrations for Pi units only, so
 `camera:=forward` resolves to '' and says so. Binding it to the Pi file
 because the names look alike is exactly the round-38 defect
 (`test_calibration_binding.py`) in a new costume.

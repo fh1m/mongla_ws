@@ -16,6 +16,16 @@ from mongla_planner.mongla_dsl import MonglaMission
 
 W, H = 640.0, 480.0
 N = 1.333
+# A wide lens, where a linear reading and the ray-traced truth differ most, so
+# the off-axis cases can tell them apart. The property is the model's, not one
+# lens's: the shipped forward camera (37.1 deg, computed by Snell) is narrower and would put the
+# test's point outside its field.
+WIDE = 53.6
+
+
+@pytest.fixture(autouse=True)
+def _a_wide_forward_lens(monkeypatch):
+    monkeypatch.setitem(MonglaMission.HFOV_WATER_DEG_BY_CAMERA, 'forward', WIDE)
 
 
 def _fov_k(camera='forward'):
@@ -61,7 +71,7 @@ def test_an_off_axis_range_is_true_without_camera_info(monkeypatch):
     assert got[0] == pytest.approx(math.hypot(4.0, 1.4), rel=0.01)
     # The single focal it replaced, on the same pixels: the case must tell
     # the two apart, or it proves nothing.
-    f_one = (W / 2.0) / math.tan(math.radians(53.6 / 2.0))
+    f_one = (W / 2.0) / math.tan(math.radians(WIDE / 2.0))
     assert abs(f_one * 1.5 / box[3] - 4.0) / 4.0 > 0.05
 
 
@@ -77,7 +87,7 @@ def test_an_off_axis_bearing_is_true_without_camera_info():
     truth = math.degrees(math.atan2(1.4, 4.0))
     assert got == pytest.approx(truth, abs=0.05)
     # The linear FOV reading it replaced misses by more than the tolerance.
-    assert abs((u / (W / 2.0) - 1.0) * 53.6 / 2.0 - truth) > 0.5
+    assert abs((u / (W / 2.0) - 1.0) * WIDE / 2.0 - truth) > 0.5
 
 
 def test_floor_range_refuses_rather_than_centre_the_principal_row():
