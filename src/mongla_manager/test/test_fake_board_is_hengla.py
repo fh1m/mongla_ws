@@ -123,3 +123,28 @@ def test_a_move_past_its_timeout_fails_with_timed_out(link):
     _cmd(host, fb.CMD_SROT_MOVE, 5, 1.0, 0, 0, 0.4)  # dive, 0.4 s board timeout
     acks = _acks(host, fb.CMD_SROT_MOVE, lambda m: m.result != fb.ACK_IN_PROGRESS)
     assert acks[-1].result == fb.ACK_FAILED and acks[-1].result_param2 == TIMED_OUT
+
+
+def test_a_silent_companion_surfaces_an_armed_board(link):
+    """task_control_loop.cpp: companionLost() -> SURFACE, once it has been heard."""
+    board, host = link
+    board.failsafe_s = 0.6                           # GCS_FAILSAFE_MS is 5 s; shortened here
+    host.mav.heartbeat_send(ML.MAV_TYPE_ONBOARD_CONTROLLER, ML.MAV_AUTOPILOT_INVALID, 0, 0, 0)
+    _arm(host)
+    assert _mode(host, timeout=1.5) == fb.MODE_SURFACE
+
+
+def test_a_companion_never_heard_cannot_trigger_the_failsafe(link):
+    board, host = link
+    board.failsafe_s = 0.3
+    _arm(host)
+    assert _mode(host, timeout=1.0) != fb.MODE_SURFACE
+
+
+def test_a_muted_board_sends_nothing(link):
+    board, host = link
+    board.mute = True
+    time.sleep(0.2)
+    while host.recv_match(blocking=False) is not None:
+        pass
+    assert host.recv_match(blocking=True, timeout=0.5) is None

@@ -23,7 +23,10 @@ board behaviour the docs record:
     to DEPTH_HOLD (STABILIZE without a barometer), or, past its p5 timeout
     (`move_overrun_s` makes a move miss), FAILED with TIMED_OUT. MOVE_STOP
     cancels a running move and completes at once;
-  * PARAM_REQUEST_READ -> PARAM_VALUE from a table.
+  * PARAM_REQUEST_READ -> PARAM_VALUE from a table;
+  * link loss both ways: the companion (255/191) silent for `failsafe_s` once
+    heard surfaces an armed board (Hengla's companionLost(), GCS_FAILSAFE_MS
+    5 s); `mute = True` stops everything the board sends.
 
 Everything it received is kept in `self.received` so a test can assert on
 what actually crossed the wire.
@@ -97,6 +100,9 @@ class FakeSrotBoard:
         self.baro_healthy = True
         self.move_overrun_s = 0.0      # > 0: a move misses its target by this long
         self._requester = (0, 0)       # (sys, comp) of the running move's sender
+        self.failsafe_s = 5.0          # GCS_FAILSAFE_MS
+        self._companion_seen = None    # monotonic time of the last 255/191 heartbeat
+        self.mute = False              # board -> host link lost
         self.yaw = 0.0
         self.received: list = []
         self._move = None              # (t_end, duration) of the running move
@@ -105,6 +111,9 @@ class FakeSrotBoard:
         self._t0 = time.monotonic()
         self._link = mavutil.mavlink_connection(
             f'udpout:127.0.0.1:{port}', source_system=1, source_component=1)
+        # Every frame leaves through this write; a muted board drops them all.
+        send = self._link.write
+        self._link.write = lambda buf: None if self.mute else send(buf)
         self._thread = threading.Thread(target=self._run, daemon=True)
 
     # -- lifecycle -------------------------------------------------------- #
@@ -131,6 +140,16 @@ class FakeSrotBoard:
 
     def _ack(self, command, result, progress=0, detail=0, to=(0, 0)):
         self._link.mav.command_ack_send(command, result, progress, detail, *to)
+
+    def _companion_failsafe(self):
+        """companionLost(): only once the companion has been heard (task_control_loop.cpp)."""
+        seen = self._companion_seen
+        if (self.armed and seen is not None and self.mode != MODE_SURFACE
+                and time.monotonic() - seen >= self.failsafe_s):
+            self._move = None
+            self.mode = MODE_SURFACE
+            self._link.mav.statustext_send(ML.MAV_SEVERITY_CRITICAL,
+                                           b'Failsafe: companion lost - SURFACE')
 
     def _heartbeat(self):
         base = ML.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED
@@ -310,6 +329,8 @@ class FakeSrotBoard:
                 with self._lock:
                     self.received.append(m)
                 t = m.get_type()
+                if t == 'HEARTBEAT' and (m.get_srcSystem(), m.get_srcComponent()) == (255, 191):
+                    self._companion_seen = time.monotonic()
                 if t == 'COMMAND_LONG':
                     self._on_command(m)
                 elif t == 'PARAM_REQUEST_READ':
@@ -323,6 +344,7 @@ class FakeSrotBoard:
             # and what a finished move waits on -- a move is only believed done on
             # a heartbeat heard after its ACK.
             if now - last_hb >= 0.1:
+                self._companion_failsafe()
                 self._depth_guard()
                 self._heartbeat()
                 last_hb = now
