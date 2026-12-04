@@ -115,6 +115,14 @@ exception anywhere in a stage still stops the thrusters.
 The heartbeat and the heading source live in `mongla_manager` (`_HeartbeatThread`,
 `yaw_source.BoardYaw`), next to the link they serve.
 
+Parameter reads and writes establish their reply boundary while owning the transmit
+lock, immediately before the request is sent. An echo received while the caller
+waits behind another writer cannot confirm that request. The single-slot tool path
+also clears its old reply at this boundary, and the response timeout starts there.
+This preserves the per-name reader table and concurrent requests for different names.
+MAVLink parameter replies carry no request identifier, so this timing check does not
+distinguish an older same-name request's delayed reply that arrives after a newer send.
+
 ## Why `allocation.py` exists
 
 Ask for full forward *and* full yaw and the mixer cannot give you both. The board scales the

@@ -14,6 +14,7 @@ def _camera(epoch='open-a'):
     cam = object.__new__(M.V4L2MailboxCamera)
     cam._source_epoch = epoch
     cam._idx, cam._served = 0, -1
+    cam._decode_fail = 0
     cam._w, cam._h, cam._fourcc = 4, 2, 'MJPG'
     cam._stop = threading.Event()
     cam._decoder = lambda _: np.zeros((2, 4, 3), np.uint8)

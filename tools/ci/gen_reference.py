@@ -262,8 +262,12 @@ def wire_constants() -> list[tuple[str, str]]:
              'MOVE_CRUISE_MAX', 'MOVE_YAW_RATE', 'MOVE_DEPTH_RATE']
     out = [(n, repr(getattr(sp, n))) for n in names if hasattr(sp, n)]
     moves = sorted((getattr(sp, n), n) for n in dir(sp)
-                   if n.startswith('MOVE_') and isinstance(getattr(sp, n), int))
+                   if n.startswith('MOVE_') and not n.startswith('MOVE_DETAIL_')
+                   and isinstance(getattr(sp, n), int))
     out.append(('SROT_MOVE p1 codes', ', '.join(f'{v}={n}' for v, n in moves)))
+    details = sorted((getattr(sp, n), n) for n in dir(sp) if n.startswith('MOVE_DETAIL_'))
+    if details:
+        out.append(('SROT_MOVE ACK details', ', '.join(f'{v}={n}' for v, n in details)))
     modes = sorted((getattr(sp, n), n) for n in dir(sp)
                    if n.startswith('MODE_') and isinstance(getattr(sp, n), int))
     out.append(('flight modes', ', '.join(f'{v}={n[5:]}' for v, n in modes)))

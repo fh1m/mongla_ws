@@ -300,8 +300,13 @@ def _emergency_stop(node) -> None:
     # ended -- whether the disarm was acknowledged, what the board said while it
     # happened -- is the part you go back to the log for, and a recorder closed
     # at the top of this function records everything except that.
-    _step('close replay log',   lambda: node._recorder.stop()
-                                        if getattr(node, '_recorder', None) else None)
+    def _close_replay_log():
+        recorder = getattr(node, '_recorder', None)
+        if recorder is not None and recorder.stop() is False:
+            raise RuntimeError('recording shutdown incomplete; I/O owner retains '
+                               'the file and pending records are unconfirmed')
+
+    _step('close replay log', _close_replay_log)
     _step('close yaw source',   lambda: node.yaw_source.close())
     for cam, vstate in list(node._vision_states.items()):
         _step(f'close vision[{cam}]', lambda v=vstate: v.close())

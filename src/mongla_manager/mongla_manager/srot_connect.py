@@ -109,7 +109,9 @@ _CHANGE_LOG_LINES = 12
 # [300, 40000] mbar, chosen deliberately loose so it cannot ground the vehicle by
 # accident -- but that band is applied PER SAMPLE, so it cannot see a sensor whose
 # every reading is individually plausible and collectively noise. This is that check.
-BARO_JITTER_MBAR = 15.0     # a still bench baro is stable to well under 1 mbar
+# A healthy Bar30 at the firmware's OSR 256 spans up to 11.68 mbar over this 6 s
+# window; the fault this exists for spanned 557 (measured-bars 117).
+BARO_JITTER_MBAR = 15.0
 BARO_SANE_LO, BARO_SANE_HI = 800.0, 1100.0
 
 # Modes in which the depth controller is not closed, so DEPTH_OUT is idle by
@@ -222,8 +224,8 @@ def baro_verdict(press: list[float]) -> tuple[str, str]:
     if spread > BARO_JITTER_MBAR:
         return ('FAIL',
                 f'NOISE: {len(press)} samples span {spread:.1f} mbar '
-                f'({min(press):.1f}..{max(press):.1f}). A still bench baro is stable to '
-                f'<1 mbar. Every sample is inside the firmware plausibility band, so the '
+                f'({min(press):.1f}..{max(press):.1f}). A healthy Bar30 spans at most about 12 '
+                f'mbar here. Every sample is inside the firmware plausibility band, so the '
                 f'board reports it HEALTHY -- check the Bar30 connector/I2C wiring')
     if not (BARO_SANE_LO <= mean <= BARO_SANE_HI):
         return ('FAIL', f'{mean:.1f} mbar -- outside {BARO_SANE_LO:.0f}..{BARO_SANE_HI:.0f} '

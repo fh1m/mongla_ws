@@ -746,9 +746,13 @@ class V4L2MailboxCamera(Camera):
             meta.stamp_store = store_t
             return None, meta
 
-        if flags & V4L2_BUF_FLAG_ERROR:
+        if (flags & V4L2_BUF_FLAG_ERROR
+                or meta.timestamp_clock != 'monotonic'):
             # DQBUF may succeed while the driver marks the data damaged.
             # A decoder succeeding does not make those pixels an observation.
+            # A timestamp from another/unknown clock likewise cannot be
+            # converted with the monotonic offset below. Health/reopen checks
+            # run later; refusal belongs here, before a consumer gets pixels.
             # Consume it once; the next valid frame resumes the same stream.
             self._served = seq
             self._decode_fail += 1
@@ -797,9 +801,8 @@ class V4L2MailboxCamera(Camera):
     def is_healthy(self) -> bool:
         # A non-monotonic clock is a fault, not a warning (issue #34). Every
         # frame age is `time.monotonic() - cap_t`; on any other clock that is a
-        # plausible, meaningless number, and the freshness gates and the fire
-        # gate would keep acting on it. Unhealthy is how the camera node and
-        # everything behind it learn to stop.
+        # plausible, meaningless number. read() refuses each such buffer
+        # immediately; this health fault also drives the reopen policy.
         return (not self._stop.is_set()
                 and self._clock_monotonic is not False
                 and self._consec_fail < 30
