@@ -25,12 +25,55 @@ These are not tests, they are permissions. A NO here ends the day.
 | 0.3 | leak dry, kill clear | same screen | `leak dry`, `kill switch clear` |
 | 0.4 | subsystem grade | `ros2 run mongla_manager bringup_check` | exits 0 |
 | 0.5 | propellers clear, human on the kill switch | — | stated aloud |
+| 0.6 | **the board runs merged firmware**, not a draft build | `connect --watch` banner, against the merged commit | the flashed hash is on Hengla `main` |
+| 0.7 | **the mixer drives this hull** | `ros2 run mongla_planner mongla motor_test --target N --gain 10 --duration 1` per output, in air | each output spins the thruster the mixer thinks it does, in the direction it thinks |
+
+**Warning: 0.7 is not met by any firmware today (2026-12-04).** Hengla release
+builds mix for the old eight-thruster Dubomini frame (`FRAME_CLASS 0`); the
+geometric allocator merged in srot-control-board #39 offers only `mongla5` (no
+roll pair) and `vectored8_geom`, and only in an experimental build. The
+seven-thruster hull has no frame class yet (srot-control-board #82, #102). Until
+it does, every move verb thrusts through a matrix built for another vehicle:
+test motion only as far as `motor_test` and a short, tethered `move_forward`
+proves the axes are right.
 
 **Warning: 0.2 gates most of this document.** An unhealthy barometer refuses
 `DEPTH_HOLD`/`AUTO`/`PATTERN`, and since `SROT_MOVE` enters `AUTO` **every move
 verb is denied** — the vehicle arms and does not move. It also means no
 altitude, so **loop closure cannot fire at all** (§39). On the bench on
 2026-09-24 it read *not initialised*.
+
+---
+
+## Every verb on the day: how to run it, what proves it
+
+One line per verb in `reference/commands.md`. CLI is
+`ros2 run mongla_planner mongla <verb> --field value`; a mission calls the same
+verb as `mongla.<verb>(...)` (vision: `vision.align` / `vision.move`). "Proves it"
+is the value to look at, never the verb's own success line (CLAUDE.md §8.6).
+
+| verb | needs | proves it | cannot be tested, and why |
+|---|---|---|---|
+| `arm` / `disarm` | kill switch known (or bench override) | HEARTBEAT armed bit flips; `/mongla/state` `armed` | — |
+| `set_mode` | — | the mode re-read off HEARTBEAT | — |
+| `calibrate_depth`, `mission_reset` | disarmed, at the surface | depth reads 0.00 m afterwards | — |
+| `set_depth` | healthy barometer; AUTO | `/mongla/state` depth settles at the target; afterwards the board is in DEPTH_HOLD | the DEPTH_HOLD→AUTO crash seen 2026-08-07 needs a live barometer: watch for a reboot banner |
+| `move_forward` / `back` / `left` / `right`, `pause` | AUTO (depth loop closes on every move); 0.7 | heading and depth held during the move; ACK REACHED | distance: no DVL. `calc_distance` brackets it with the downward camera |
+| `turn`, `yaw_left`, `yaw_right` | AUTO; `turn` absolute needs `MAG_YAW_REF` | `head` before and after | heading truth in a steel-framed pool is the compass's own |
+| `style_roll` | roll thrusters in the mixer | the roll itself, on video | **not testable**: no firmware frame maps the roll pair (0.7) |
+| `stop`, `surface` | — | depth goes to 0 after `surface`; `surface` is the last motion | — |
+| `fire` | the channel's `SERVOn_ROLE` = SWITCH | the payload fires, on video | — |
+| `motor_test` | armed | the named thruster spins | — |
+| `head` | — | matches a phone compass held on the hull | — |
+| `vision_align`, `vision_move` | a model that emits the class; camera calibrated | the log line "entering DEPTH_HOLD automatically: it will hold the depth it is at now, X m", then depth flat on `/mongla/state` while it aligns | the target class must exist in the day's model (`set_model`) |
+| `go_to`, `locate` | `localization:=true`, flow, a course prior | `locate` sigma, then the hull at the point on outside video | absolute position truth: only the outside camera and the tape |
+| `calc_distance` | downward camera, flow | metres against a tape on the pool floor | — |
+
+Each depth-hold verb (`vision_align`, `vision_move`, `go_to`) **enters DEPTH_HOLD
+itself** and holds the depth the hull is at when it enters, never an earlier
+`set_depth`: Hengla resets the depth loop on every mode change. So `set_depth`
+first, let it settle, then align. At the surface the log says so. `keep_mode=true`
+stays in STABILIZE, where nothing holds depth.
 
 ---
 
