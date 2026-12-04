@@ -153,6 +153,15 @@ COMMANDS = {
         'defaults': {'gain': 80.0, 'settle': 0.0},
     },
 
+    'move_arc': {
+        'help':     'Drive a native SROT forward arc: `duration` in seconds, '
+                    '`target` signed yaw rate in deg/s (+right), `gain` percent, '
+                    '`timeout` in seconds.',
+        'fields':   ['duration', 'target', 'gain', 'timeout'],
+        'defaults': {'gain': 25.0, 'timeout': 30.0},
+        'required': ['duration', 'target'],
+    },
+
     # ---- Style maneuvers ------------------------------------------- #
     'style_roll': {
         'help':     'Style: `flips` x 360 deg roll, run by the board '
