@@ -199,6 +199,29 @@ def test_speed_estimate_carries_body_velocity_board_time_and_variances():
     assert cov[8] == sp.SPEED_Z_UNOBSERVED_VAR   # z unobserved, never a confident 0
 
 
+def test_velocity_packet_preserves_frd_sign_and_board_capture_clock():
+    from io import BytesIO
+
+    dialect = pytest.importorskip('pymavlink.dialects.v20.ardupilotmega')
+    wire = BytesIO()
+    master = _Master()
+    master.mav = dialect.MAVLink(wire, srcSystem=sp.SOURCE_SYSID, srcComponent=sp.SOURCE_COMPID)
+    fc = SrotFC(master, log=None)
+
+    assert fc.send_speed_estimate(0.31, -0.07, 0.0004, 0.0009, 812.25)
+
+    payload = wire.getvalue()
+    assert payload[0] == 0xfd
+    msg, = dialect.MAVLink(None).parse_buffer(payload)
+    assert msg.get_msgId() == 103
+    assert (msg.get_srcSystem(), msg.get_srcComponent()) == (sp.SOURCE_SYSID, sp.SOURCE_COMPID)
+    assert msg.usec == 812250000
+    assert (msg.x, msg.y, msg.z) == pytest.approx((0.31, -0.07, 0.0))
+    assert msg.covariance[0] == pytest.approx(0.0004)
+    assert msg.covariance[4] == pytest.approx(0.0009)
+    assert msg.covariance[8] == pytest.approx(sp.SPEED_Z_UNOBSERVED_VAR)
+
+
 def test_no_board_time_or_bad_numbers_sends_nothing():
     for a in [(0.3, 0.0, 1e-4, 1e-4, None),
               (0.3, 0.0, 1e-4, 1e-4, float('nan')),
