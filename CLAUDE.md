@@ -441,7 +441,10 @@ not port it back. A capability that needs something from it is rebuilt against t
   every queued PR after each merge was most of CI's wall time). So **`main`'s own push run
   is the proof of every merge**: ROS and the integrity gate run on each push to `main`, and
   while one is red nothing else merges until it is fixed. A defect that lives only in the
-  combination of two PRs shows there, on the merge that made it. The integrity gate runs
+  combination of two PRs shows there, on the merge that made it. **What lands, and what CI
+  runs, is the owner's:** rulesets require the owner's review on `main` (`.github/CODEOWNERS`),
+  and only the owner creates branches or tags here, so a contributor's PR comes from a fork
+  and its workflows run read-only. The integrity gate runs
   `tools/ci/run_repo_integrity.py`, the one list of guards: a new guard is a line there, and
   any skip or a guard file with no passing test fails it. Three of them are the linters,
   pinned in the workflow and run by the edit hook on every save: `ruff check --select F,E9`
