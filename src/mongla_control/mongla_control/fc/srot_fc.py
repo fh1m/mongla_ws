@@ -111,6 +111,12 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         # name -> (value, monotonic receipt). Our own de-multiplexing of NAMED_VALUE_FLOAT,
         # because pymavlink keeps one message per msgid and SROT rides ~15 names on this one.
         self._named_cache = {}
+        # The last COMMAND_ACK addressed to us (or broadcast), kept by the reader
+        # thread. pymavlink's one slot per msgid also holds ACKs Hengla addresses
+        # to Bondor, which landed on ours and erased it (#627). Until the reader
+        # has fed it, `_move_ack` reads the slot (tests and standalone tools).
+        self._own_ack = None
+        self._own_ack_fed = False
         self._flare_lock = threading.Lock()
         self._flare_parts = {}
         self._flare_tick = None
@@ -220,6 +226,18 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         """
         self.master.messages.pop('COMMAND_ACK', None)
         self.master.messages.pop('STATUSTEXT', None)
+        self._own_ack = None
+
+    def note_command_ack(self, msg):
+        """Reader-thread hook: keep a COMMAND_ACK only if the board sent it to us."""
+        self._own_ack_fed = True
+        if (getattr(msg, 'get_srcSystem', lambda: sp.VEHICLE_SYSID)() != sp.VEHICLE_SYSID
+                or getattr(msg, 'get_srcComponent', lambda: sp.VEHICLE_COMPID)() != sp.VEHICLE_COMPID):
+            return
+        if (getattr(msg, 'target_system', 0) not in (0, sp.SOURCE_SYSID)
+                or getattr(msg, 'target_component', 0) not in (0, sp.SOURCE_COMPID)):
+            return
+        self._own_ack = msg
 
     def _named_value(self, name, max_age_s: float = NAMED_MAX_AGE_S):
         """Latest NAMED_VALUE_FLOAT for `name`, or None if it has not arrived recently.

@@ -1716,3 +1716,14 @@ was about 6 %, so this is judged after the next 100 runs. Two Jazzy jobs also
 hung for about an hour on 2026-12-03; the test run is now bounded at 40 minutes
 and dumps every thread's stack after 5 minutes on one test. The edit hook runs
 `gen_reference.py --check` on every Python save.
+
+### Another controller's MOVE ACK erased ours `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+Hengla addresses each MOVE ACK to its requester. pymavlink keeps one COMMAND_ACK
+per msgid, so with Bondor on the link its ACK landed in the slot ours was in.
+Before #597 the host took it as its own result (#627); after #597 it refused it,
+but our terminal ACK was already gone and the move waited out its budget. The
+reader threads (manager and standalone link) now hand every COMMAND_ACK to
+`SrotFC.note_command_ack`, which keeps only one addressed to us or broadcast, and
+`_move_ack` reads that. Still open in #627: a request token for same-recipient
+retries, which needs a firmware decision.
