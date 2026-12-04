@@ -11,15 +11,22 @@ board behaviour the docs record:
 
   * HEARTBEAT (vehicle, autopilot GENERIC) carrying armed and custom_mode;
   * ATTITUDE and VFR_HUD (depth as altitude, negative below the surface);
-  * SYS_STATUS with a healthy barometer;
+  * SYS_STATUS with a healthy barometer (`baro_healthy = False` takes it away,
+    and DEPTH_HOLD/AUTO then fall to STABILIZE as Hengla's control loop does);
   * AUTOPILOT_VERSION on request, with the firmware behaviour revision in
     `middleware_sw_version`;
   * COMPONENT_ARM_DISARM, DO_SET_MODE;
-  * SROT_MOVE: refused while disarmed ("arm first", TEMPORARILY_REJECTED,
-    fw rev 13+), otherwise enters AUTO, streams IN_PROGRESS with progress and
-    ends ACCEPTED; MOVE_STOP cancels a running move and completes at once.
-    AUTO never exits by itself;
-  * PARAM_REQUEST_READ -> PARAM_VALUE from a table.
+  * SROT_MOVE as Hengla main runs it (#626): a wire type outside 0..9 is
+    DENIED; refused while disarmed ("arm first", TEMPORARILY_REJECTED);
+    otherwise AUTO, IN_PROGRESS with progress, every ACK addressed to the
+    requester. It ends ACCEPTED with REACHED in result_param2 and hands back
+    to DEPTH_HOLD (STABILIZE without a barometer), or, past its p5 timeout
+    (`move_overrun_s` makes a move miss), FAILED with TIMED_OUT. MOVE_STOP
+    cancels a running move and completes at once;
+  * PARAM_REQUEST_READ -> PARAM_VALUE from a table;
+  * link loss both ways: the companion (255/191) silent for `failsafe_s` once
+    heard surfaces an armed board (Hengla's companionLost(), GCS_FAILSAFE_MS
+    5 s); `mute = True` stops everything the board sends.
 
 Everything it received is kept in `self.received` so a test can assert on
 what actually crossed the wire.
@@ -51,8 +58,15 @@ MODE_SURFACE = 9
 BENCH_ASCENT_MPS = 0.25
 ACK_ACCEPTED = 0
 ACK_TEMPORARILY_REJECTED = 1
+ACK_DENIED = 2
+ACK_FAILED = 4
 ACK_IN_PROGRESS = 5
 ACK_CANCELLED = 6
+MODE_DEPTH_HOLD = 2
+MOVE_DETAIL_TIMED_OUT = 1
+MOVE_DETAIL_REACHED = 4
+# Modes Hengla refuses without a healthy barometer (task_control_loop.cpp).
+_NEEDS_DEPTH = frozenset({MODE_DEPTH_HOLD, MODE_AUTO, 101})
 
 
 class FakeSrotBoard:
@@ -83,6 +97,12 @@ class FakeSrotBoard:
         self.armed = False
         self.mode = MODE_STABILIZE
         self.depth_m = -0.5
+        self.baro_healthy = True
+        self.move_overrun_s = 0.0      # > 0: a move misses its target by this long
+        self._requester = (0, 0)       # (sys, comp) of the running move's sender
+        self.failsafe_s = 5.0          # GCS_FAILSAFE_MS
+        self._companion_seen = None    # monotonic time of the last 255/191 heartbeat
+        self.mute = False              # board -> host link lost
         self.yaw = 0.0
         self.received: list = []
         self._move = None              # (t_end, duration) of the running move
@@ -91,6 +111,9 @@ class FakeSrotBoard:
         self._t0 = time.monotonic()
         self._link = mavutil.mavlink_connection(
             f'udpout:127.0.0.1:{port}', source_system=1, source_component=1)
+        # Every frame leaves through this write; a muted board drops them all.
+        send = self._link.write
+        self._link.write = lambda buf: None if self.mute else send(buf)
         self._thread = threading.Thread(target=self._run, daemon=True)
 
     # -- lifecycle -------------------------------------------------------- #
@@ -115,8 +138,18 @@ class FakeSrotBoard:
     def _boot_ms(self):
         return int((time.monotonic() - self._t0) * 1000)
 
-    def _ack(self, command, result, progress=0):
-        self._link.mav.command_ack_send(command, result, progress, 0, 0, 0)
+    def _ack(self, command, result, progress=0, detail=0, to=(0, 0)):
+        self._link.mav.command_ack_send(command, result, progress, detail, *to)
+
+    def _companion_failsafe(self):
+        """companionLost(): only once the companion has been heard (task_control_loop.cpp)."""
+        seen = self._companion_seen
+        if (self.armed and seen is not None and self.mode != MODE_SURFACE
+                and time.monotonic() - seen >= self.failsafe_s):
+            self._move = None
+            self.mode = MODE_SURFACE
+            self._link.mav.statustext_send(ML.MAV_SEVERITY_CRITICAL,
+                                           b'Failsafe: companion lost - SURFACE')
 
     def _heartbeat(self):
         base = ML.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED
@@ -190,8 +223,16 @@ class FakeSrotBoard:
         if self.bench_motion:
             # A healthy BNO085; without it the manager withholds every rate.
             baro |= ML.MAV_SYS_STATUS_SENSOR_3D_GYRO | ML.MAV_SYS_STATUS_SENSOR_3D_ACCEL
-        self._link.mav.sys_status_send(baro, baro, baro, 100, 16000, -1, -1,
+        health = baro if self.baro_healthy else baro & ~ML.MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE
+        self._link.mav.sys_status_send(baro, baro, health, 100, 16000, -1, -1,
                                        0, 0, 0, 0, 0, 0)
+
+    def _depth_guard(self):
+        """Hengla forces STABILIZE when a depth mode has no barometer."""
+        if self.mode in _NEEDS_DEPTH and not self.baro_healthy:
+            self.mode = MODE_STABILIZE
+            self._link.mav.statustext_send(
+                ML.MAV_SEVERITY_WARNING, b'Depth refused: baro not initialised')
 
     def _on_command(self, m):
         c = m.command
@@ -218,24 +259,34 @@ class FakeSrotBoard:
             self._heartbeat()
         elif c == CMD_SROT_MOVE:
             prim = int(m.param1)
+            to = (m.get_srcSystem(), m.get_srcComponent())
+            if not 0 <= prim <= 9:
+                self._ack(c, ACK_DENIED, to=to)
+                return
             if prim == MOVE_STOP:
                 if self._move is not None:
                     self._move = None
-                    self._ack(c, ACK_CANCELLED)
-                self._ack(c, ACK_ACCEPTED, 100)
+                    self._ack(c, ACK_CANCELLED, to=self._requester)
+                self._ack(c, ACK_ACCEPTED, 100, to=to)
                 return
             if not self.armed:
                 self._link.mav.statustext_send(
                     ML.MAV_SEVERITY_WARNING, b'SROT_MOVE refused: arm first')
-                self._ack(c, ACK_TEMPORARILY_REJECTED)
+                self._ack(c, ACK_TEMPORARILY_REJECTED, to=to)
                 return
             if prim in (MOVE_TURN, MOVE_DIVE):
                 duration = 0.5
             else:
                 duration = max(0.1, float(m.param2))
+            duration += self.move_overrun_s
+            timeout = float(m.param5)
+            missed = timeout > 0 and duration > timeout
+            if missed:
+                duration = timeout
             self.mode = MODE_AUTO
-            self._move = (time.monotonic() + duration, duration)
-            self._ack(c, ACK_IN_PROGRESS, 0)
+            self._requester = to
+            self._move = (time.monotonic() + duration, duration, missed)
+            self._ack(c, ACK_IN_PROGRESS, 0, to=to)
         else:
             self._ack(c, ACK_ACCEPTED)
 
@@ -249,14 +300,23 @@ class FakeSrotBoard:
     def _advance_move(self):
         if self._move is None:
             return
-        t_end, duration = self._move
+        t_end, duration, missed = self._move
         now = time.monotonic()
+        to = self._requester
         if now >= t_end:
             self._move = None
-            self._ack(CMD_SROT_MOVE, ACK_ACCEPTED, 100)
+            if missed:
+                self._ack(CMD_SROT_MOVE, ACK_FAILED, 0, MOVE_DETAIL_TIMED_OUT, to=to)
+            else:
+                self._ack(CMD_SROT_MOVE, ACK_ACCEPTED, 100, MOVE_DETAIL_REACHED, to=to)
+            # The board's own handoff (task_control_loop.cpp): out of AUTO, into
+            # DEPTH_HOLD when depth is healthy, else STABILIZE.
+            if self.armed and self.mode == MODE_AUTO:
+                self.mode = MODE_DEPTH_HOLD if self.baro_healthy else MODE_STABILIZE
+            self._heartbeat()
         else:
             frac = 1.0 - (t_end - now) / duration
-            self._ack(CMD_SROT_MOVE, ACK_IN_PROGRESS, int(frac * 100))
+            self._ack(CMD_SROT_MOVE, ACK_IN_PROGRESS, int(frac * 100), to=to)
 
     def _run(self):
         last_hb = last_tel = last_sys = last_prog = 0.0
@@ -269,6 +329,8 @@ class FakeSrotBoard:
                 with self._lock:
                     self.received.append(m)
                 t = m.get_type()
+                if t == 'HEARTBEAT' and (m.get_srcSystem(), m.get_srcComponent()) == (255, 191):
+                    self._companion_seen = time.monotonic()
                 if t == 'COMMAND_LONG':
                     self._on_command(m)
                 elif t == 'PARAM_REQUEST_READ':
@@ -282,6 +344,8 @@ class FakeSrotBoard:
             # and what a finished move waits on -- a move is only believed done on
             # a heartbeat heard after its ACK.
             if now - last_hb >= 0.1:
+                self._companion_failsafe()
+                self._depth_guard()
                 self._heartbeat()
                 last_hb = now
             if now - last_tel >= 0.05:
