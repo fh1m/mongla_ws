@@ -359,12 +359,19 @@ HEAP_FAIL_BYTES = 32768
 def _heap_verdict(named: dict) -> tuple[str, str, str]:
     """Is the control board running out of heap?
 
-    Sent since the telemetry existed, read by nothing but a printout. Same
-    story as the stack marks beside it. Limit: this is CURRENT free heap, so a
-    leak that recovers between reads is invisible -- the right instrument is
-    ESP.getMinFreeHeap(), the heap's own high-water mark, which is a one-line
-    firmware PR (queued in the research queue).
+    HEAP is current free heap, so a leak that recovers between reads is
+    invisible in it. HEAP_MIN (rev 15) is ESP.getMinFreeHeap(), the lowest it
+    has been since boot. It is graded against the absolute floor only: the
+    baseline below was measured on HEAP, and no baseline for the minimum has
+    been measured yet.
     """
+    low = named.get('HEAP_MIN')
+    if low is not None and low == low and int(low) < HEAP_FAIL_BYTES:
+        return (FAIL, 'board heap came near exhaustion',
+                f'{int(low)} B free at its lowest since boot (< {HEAP_FAIL_BYTES}). '
+                'An allocation failure on the ESP32 resets the control board mid-run')
+    low_s = (f', {int(low)} B at its lowest since boot' if low is not None and low == low
+             else ', low-water mark not reported')
     heap = named.get('HEAP')
     if heap is None:
         return (WARN, 'board heap unknown',
@@ -379,7 +386,7 @@ def _heap_verdict(named: dict) -> tuple[str, str, str]:
         return (WARN, 'board heap below its measured baseline',
                 f'{heap} B free vs {HEAP_BASELINE_BYTES} B measured at rest '
                 f'(warn under {floor}). A leak or a new allocation path')
-    return (PASS, 'board heap', f'{heap} B free (baseline {HEAP_BASELINE_BYTES} B)')
+    return (PASS, 'board heap', f'{heap} B free (baseline {HEAP_BASELINE_BYTES} B){low_s}')
 
 
 def _resolve_srot_for_check(device: str = '') -> tuple[str, str]:
