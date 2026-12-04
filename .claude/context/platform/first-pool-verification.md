@@ -26,6 +26,7 @@ These are not tests, they are permissions. A NO here ends the day.
 | 0.4 | subsystem grade | `ros2 run mongla_manager bringup_check` | exits 0 |
 | 0.5 | propellers clear, human on the kill switch | — | stated aloud |
 | 0.6 | **the board runs merged firmware**, not a draft build | `connect --watch` banner, against the merged commit | the flashed hash is on Hengla `main` |
+| 0.65 | **each transverse propeller turns free in its duct** (#507: the CAD leaves 0.9 mm radial margin and intersects at sampled angles) | turn each by hand, unpowered, through a full revolution | no contact, no scrape mark |
 | 0.7 | **the mixer drives this hull** | `ros2 run mongla_planner mongla motor_test --target <n> --gain 10 --duration 1` per output, in air | each output spins the thruster the mixer thinks it does, in the direction it thinks |
 
 **Warning: 0.7 is not met by any firmware today (2026-12-04).** Hengla release
