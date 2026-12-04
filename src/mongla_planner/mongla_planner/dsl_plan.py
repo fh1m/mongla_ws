@@ -112,7 +112,11 @@ class PlanMixin:
         e.g. `note('navigation', 'unconfirmed: blind transit', success=False)` --
         a run that proceeds on an attempt must not read as a confirmed pass.
         """
-        (self.log.info if success else self.log.warning)(f'[NOTE ] {name}: {msg}')
+        # Two call sites: rclpy refuses one line that changes severity.
+        if success:
+            self.log.info(f'[NOTE ] {name}: {msg}')
+        else:
+            self.log.warning(f'[NOTE ] {name}: {msg}')
         self._scoreboard.append({'cmd': f'note:{name}', 'success': bool(success),
                                  'elapsed': 0.0, 'msg': str(msg)})
 
@@ -132,8 +136,11 @@ class PlanMixin:
             v = budget.verdict(Task(str(name), int(points), float(worst_case_s),
                                     fallback_s=float(fallback_s),
                                     fallback_points=int(fallback_points)))
-            (self.log.info if v.attempt else self.log.warning)(
-                f'[BUDG ] {name}: {v.mode} -- {v.reason}')
+            # Two call sites: rclpy refuses one line that changes severity.
+            if v.attempt:
+                self.log.info(f'[BUDG ] {name}: {v.mode} -- {v.reason}')
+            else:
+                self.log.warning(f'[BUDG ] {name}: {v.mode} -- {v.reason}')
         self._scoreboard.append({'cmd': f'budget:{name}', 'success': bool(v.attempt),
                                  'elapsed': 0.0, 'msg': f'{v.mode}: {v.reason}'})
         return v

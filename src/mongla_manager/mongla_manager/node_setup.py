@@ -320,8 +320,11 @@ class SetupMixin:
         # Say so when the board disagrees, or raising the board's cap silently
         # does nothing to autonomous moves.
         cm_ok, cm_reason = self.fc.check_move_cruise_max()
-        (self.get_logger().info if cm_ok else self.get_logger().warning)(
-            f'[SROT ] {cm_reason}')
+        # Two call sites: rclpy refuses one line that changes severity.
+        if cm_ok:
+            self.get_logger().info(f'[SROT ] {cm_reason}')
+        else:
+            self.get_logger().warning(f'[SROT ] {cm_reason}')
         # Set the pilot gain to full so autonomous MANUAL_CONTROL isn't halved.
         if not self.fc.set_default_gain():
             self.get_logger().warning(
@@ -335,14 +338,20 @@ class SetupMixin:
         # YAW_REF (fw rev 9). Only LOCKED means ATTITUDE.yaw is a magnetic heading;
         # anything else and an absolute `turn` is aiming at a boot-relative number.
         yr_ok, yr_reason = self.fc.check_yaw_reference()
-        (self.get_logger().info if yr_ok else self.get_logger().warning)(
-            f'[SROT ] {yr_reason}')
+        # Two call sites: rclpy refuses one line that changes severity.
+        if yr_ok:
+            self.get_logger().info(f'[SROT ] {yr_reason}')
+        else:
+            self.get_logger().warning(f'[SROT ] {yr_reason}')
         # A yaw demand the board ACCEPTS and the mixer turns into no thrust: the
         # dead band opens if PILOT_YAW_RATE falls below ~80 deg/s, which is what a
         # params reset does. Written 2026-09-23 and called by nothing until here.
         ya_ok, ya_reason = self.fc.check_yaw_authority()
-        (self.get_logger().info if ya_ok else self.get_logger().warning)(
-            f'[SROT ] {ya_reason}')
+        # Two call sites: rclpy refuses one line that changes severity.
+        if ya_ok:
+            self.get_logger().info(f'[SROT ] {ya_reason}')
+        else:
+            self.get_logger().warning(f'[SROT ] {ya_reason}')
         # Boot announcements that change behaviour (a defaults reset halves the
         # pilot gain and disables the leak failsafe). The board sends them once,
         # in a burst at boot. On USB our own port open reboots it, so the burst
