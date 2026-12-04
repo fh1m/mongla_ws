@@ -20,7 +20,7 @@ def _run(probe: str):
            f'const VERBS={json.dumps(verbs())};')
     js = (pre + (PANELS / 'common.js').read_text() + (PANELS / 'instruments' / 'extension.js').read_text()
           + '\nconst X=module.exports;\n' + probe)
-    out = subprocess.run(['node', '-e', js], capture_output=True, text=True, timeout=30)
+    out = subprocess.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
 
@@ -36,7 +36,7 @@ def test_the_board_flag_is_the_verb_table_the_reference_reads():
     spec.loader.exec_module(gen)
     board = {n for n, v in verbs().items() if v['board']}
     assert board == gen.board_verbs()
-    assert {'set_depth', 'move_forward', 'turn', 'stop'} <= board
+    assert {'set_depth', 'move_forward', 'move_distance', 'turn', 'stop'} <= board
     assert not board & {'surface', 'vision_align', 'go_to', 'arm'}
 
 
@@ -75,13 +75,15 @@ const depth = X.goalsOf({verb:"set_depth"}, {target:-1.0}, {v})[0];
 const turn = X.goalsOf({verb:"turn"}, {target:10}, {v})[0];
 const go = X.goalsOf({verb:"go_to"}, {x_m:3, y_m:4, tolerance_m:0.5}, {v, odom:{pose:{pose:{position:{x:0,y:0}}}}})[0];
 const prog = X.goalsOf({verb:"move_forward"}, {}, {v, fb:{phase:"move_forward", current_value:0.25}});
+const distance = X.goalsOf({verb:"move_distance"}, {target:-0.4, target_name:"sway"},
+  {v, fb:{phase:"move_distance", current_value:0.5}});
 const none = X.goalsOf({verb:"move_forward"}, {}, {v, fb:{phase:"EXECUTING", current_value:-0.6}});
 process.stdout.write(JSON.stringify([+depth.err.toFixed(3), turn.err, go.err, go.band,
-  prog.map((g) => [g.what, g.now]), none.length]));''')
+  prog.map((g) => [g.what, g.now]), distance.map((g) => [g.what, g.now]), none.length]));''')
     # Depth 0.4 m shallow of target; 350 to 10 deg is 20 deg the short way;
     # (0,0) to (3,4) is 5 m; the board's progress counts only when the
     # feedback's phase is the verb (the vision pump's EXECUTING is not).
-    assert out == [0.4, -20, 5, 0.5, [["board's progress", 25]], 0]
+    assert out == [0.4, -20, 5, 0.5, [["board's progress", 25]], [["board's progress", 50]], 0]
 
 
 @NEEDS_NODE
@@ -95,6 +97,7 @@ const w = (verb, s) => X.cannotOf({ verb }, { ...VERBS[verb].defaults }, s, now)
 process.stdout.write(JSON.stringify({
   fine: w("set_depth", { ...base, health: healthy }),
   baro: w("set_depth", { ...base, health: sick }),
+  distanceBaro: w("move_distance", { ...base, health: sick }),
   surfaceBaro: w("surface", { ...base, health: sick }),
   disarmed: w("move_forward", { ...base, v: { armed: false }, health: healthy }),
   stale: w("set_depth", { ...base, vAt: now - 5000, health: healthy }),
@@ -104,6 +107,8 @@ process.stdout.write(JSON.stringify({
 }));''')
     assert out['fine'] == []
     assert len(out['baro']) == 1 and 'barometer unhealthy' in out['baro'][0] and 'AUTO' in out['baro'][0]
+    assert out['distanceBaro'] == [
+        'barometer unhealthy (PROM CRC failed): move_distance requires healthy depth control']
     assert out['surfaceBaro'] == []                     # surface is SURFACE mode, not AUTO
     assert out['disarmed'] == ['disarmed: the board moves nothing']
     assert 'no /mongla/state for 5 s' in out['stale'][0]

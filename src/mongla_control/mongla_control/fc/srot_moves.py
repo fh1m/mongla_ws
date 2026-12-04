@@ -223,6 +223,19 @@ def _build_params(verb: str, kw: dict):
     dur   = _bounded_time('duration', kw.get('duration', 0.0) or 0.0)
     tmo   = _bounded_time('timeout',  kw.get('timeout', 0.0) or 0.0)
     speed = _speed_from_gain(kw)
+    if verb == 'move_distance':
+        metres = float(kw.get('target', 0.0))
+        cap_mps = float(kw.get('speed_mps', 0.0))
+        axis = kw.get('target_name')
+        if not 0 < abs(metres) <= sp.DIST_MAX_M:
+            raise ValueError(f'distance magnitude must be in (0, {sp.DIST_MAX_M}] m')
+        if not 0 < cap_mps <= sp.DIST_MAX_SPEED_MPS:
+            raise ValueError(f'speed must be in (0, {sp.DIST_MAX_SPEED_MPS}] m/s')
+        if not 0 < tmo <= sp.DIST_MAX_TIMEOUT_S:
+            raise ValueError(f'timeout must be in (0, {sp.DIST_MAX_TIMEOUT_S}] s')
+        if axis not in ('surge', 'sway'):
+            raise ValueError('axis must be surge or sway')
+        return (sp.MOVE_DIST, metres, cap_mps, float(axis == 'sway'), tmo)
     if verb == 'move_forward':
         return (sp.MOVE_FORWARD, dur, speed, 0.0, tmo)
     if verb == 'move_back':

@@ -136,17 +136,13 @@ class SrotMotion:
             f'{"AUTO is where a completed SROT_MOVE leaves the board; " if mode == "AUTO" else ""}'
             f'reach STABILIZE first (vision_verbs._require_srot_vision_mode does).')
 
-    def _cut_short_by_mode_change(self, t_ack: float):
+    def _cut_short_by_mode_change(self, t_ack: float, *, reached: bool = False):
         """Why a move ACKed ACCEPTED,100 did not really complete -- or None.
 
-        The board reports a cancelled move as done. When a failsafe (leak,
-        battery, companion loss), a baro loss or a disarm displaces AUTO, the
-        running move is cancelled and then latched as finished, so the terminal
-        ACK is ACCEPTED at 100 %. Taken at its word, the mission advances to its
-        next leg -- which (without the SURFACE refusal in `move`) would pull the
-        board straight back out of the failsafe. A move only completed if the
-        board is still ARMED and in AUTO afterwards: a completed move never
-        leaves AUTO (it never exits by itself).
+        Older firmware could report ACCEPTED even when a failsafe ended AUTO.
+        The sequence-bound REACHED detail identifies a confirmed completion,
+        which current firmware can follow with an armed handoff to DEPTH_HOLD or
+        STABILIZE. Legacy ACKs still require an armed AUTO heartbeat.
 
         Judged on monotonic reader receipt stamps. Missing receipt evidence is
         unverified; a wall-clock step cannot reorder the ACK and heartbeat.
@@ -180,10 +176,22 @@ class SrotMotion:
             return 'unverified -- heartbeat omits a recognized mode or armed state'
         if base is not None and not (base & _ARMED_FLAG):
             return 'cut short -- the board DISARMED during the move (ACK said 100 %)'
-        if mode != 'AUTO':
+        if mode != 'AUTO' and not (reached and mode in ('DEPTH_HOLD', 'STABILIZE')):
             return (f'cut short -- the board left AUTO for {mode} during the move '
                     f'(ACK said 100 %); a failsafe or mode change cancelled it')
         return None
+
+    def _move_ack(self):
+        ack = self._cache('COMMAND_ACK')
+        if ack is None or getattr(ack, 'command', None) != sp.CMD_SROT_MOVE:
+            return None
+        if (getattr(ack, 'get_srcSystem', lambda: sp.VEHICLE_SYSID)() != sp.VEHICLE_SYSID
+                or getattr(ack, 'get_srcComponent', lambda: sp.VEHICLE_COMPID)() != sp.VEHICLE_COMPID):
+            return None
+        if (getattr(ack, 'target_system', 0) not in (0, sp.SOURCE_SYSID)
+                or getattr(ack, 'target_component', 0) not in (0, sp.SOURCE_COMPID)):
+            return None
+        return ack
 
     def _drain_move_acks(self, wait_s: float = MOVE_ACK_DRAIN_S) -> int:
         """Consume the terminal SROT_MOVE ACKs a STOP sets in flight (issue #10).
@@ -194,7 +202,7 @@ class SrotMotion:
         stream task's next tick, followed by the STOP's own terminal ACK. Both
         ARRIVE AFTER the following command's send, so no timestamp filter can
         exclude them, and the move ACK carries no sequence id to bind to
-        (`result_param2` is always 0 -- an upstream ask). Returning without
+        (`result_param2` carries result detail). Returning without
         consuming them let `yaw_right` report SUCCEEDED in ~20 ms off the STOP's
         ACCEPTED while the board had only just begun the turn.
 
@@ -205,9 +213,8 @@ class SrotMotion:
         seen, deadline = 0, time.monotonic() + float(wait_s)
         last = None
         while seen < 2 and time.monotonic() < deadline:
-            ack = self._cache('COMMAND_ACK')
+            ack = self._move_ack()
             if (ack is not None and ack is not last
-                    and getattr(ack, 'command', None) == sp.CMD_SROT_MOVE
                     and getattr(ack, 'result', None) in sp.TERMINAL_ACKS):
                 seen += 1
                 last = ack
@@ -299,6 +306,12 @@ class SrotMotion:
                               f'(failsafe or operator). A SROT_MOVE would switch it '
                               f'back to AUTO and re-dive. Leave SURFACE deliberately first.')
 
+        if verb == 'move_distance':
+            if self._named_value('DIST_CAP', max_age_s=2.0) != 1.0:
+                return MoveResult(DENIED, 'move_distance: SROT has not reported DIST capability')
+            if self.get_mode() != 'DEPTH_HOLD':
+                return MoveResult(DENIED, 'move_distance: enter DEPTH_HOLD first')
+
         # No host-side brake before a 'stop' any more: fw rev 2 brakes on-board.
         self._clear_ack()
         if abort_fn is not None and abort_fn():
@@ -380,19 +393,21 @@ class SrotMotion:
                 self.stop_motion()       # real brake, then STOP -> board CANCELs the seq
                 self._drain_move_acks()  # issue #10: leave nothing for the NEXT move
                 return MoveResult(ABORTED, f'{verb}: aborted (braked to a stop)')
-            ack = self._cache('COMMAND_ACK')
-            if ack is not None and ack.command == sp.CMD_SROT_MOVE:
+            ack = self._move_ack()
+            if ack is not None:
                 if ack.result in sp.TERMINAL_ACKS:
                     code = _ACK_TO_CODE[ack.result]
                     if code == SUCCEEDED:
                         cut = self._cut_short_by_mode_change(
-                            getattr(ack, '_mono', None))
+                            getattr(ack, '_mono', None),
+                            reached=getattr(ack, 'result_param2', 0) == sp.MOVE_DETAIL_REACHED)
                         if cut is not None:
                             return MoveResult(FAILED, f'{verb}: {cut}')
                     if on_progress is not None and code == SUCCEEDED:
                         on_progress(1.0)
                     return MoveResult(
-                        code, self._terminal_reason(verb, code, ack.result))
+                        code, self._terminal_reason(verb, code, ack.result,
+                                                    getattr(ack, 'result_param2', 0)))
                 if ack.result == sp.ACK_IN_PROGRESS:
                     prog = float(getattr(ack, 'progress', 0)) / 100.0
                     if prog != last_prog:
@@ -424,12 +439,19 @@ class SrotMotion:
                 f'not stuck in a refusing mode; a DEPTH_HOLD/AUTO refusal from an '
                 f'unhealthy Bar30 looks exactly like this')
 
-    def _terminal_reason(self, verb, code, result=None) -> str:
+    def _terminal_reason(self, verb, code, result=None, detail=0) -> str:
         if code == SUCCEEDED:
             return f'{verb}: completed'
         if code == PREEMPTED:
             return f'{verb}: preempted by a newer move'
-        st = self._statustext()
+        if result == sp.ACK_FAILED:
+            if detail == sp.MOVE_DETAIL_TIMED_OUT:
+                return f'{verb}: board timeout before reaching the target'
+            if detail == sp.MOVE_DETAIL_NOT_STARTED:
+                return f'{verb}: the board did not start the move in AUTO'
+            if detail == sp.MOVE_DETAIL_VELOCITY_LOST:
+                return f'{verb}: board stopped after losing fresh velocity'
+        st = self._statustext(max_severity=sp.MAV_SEVERITY_WARNING)
         if result == sp.ACK_TEMPORARILY_REJECTED:
             # Distinct from a plain FAILED: the board did not start the move. But
             # fw rev 13 gave this code a SECOND meaning -- SROT_MOVE now requires
@@ -450,5 +472,5 @@ class SrotMotion:
             return (f'{verb}: NOT SUPPORTED by this firmware -- do not retry; '
                     f'flash a build that implements it')
         if code == FAILED:
-            return f'{verb}: could not start' + (f' ({st})' if st else '')
+            return f'{verb}: board reported a failure' + (f' ({st})' if st else '')
         return f'{verb}: denied' + (f' ({st})' if st else '')

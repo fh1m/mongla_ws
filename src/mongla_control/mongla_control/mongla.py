@@ -234,6 +234,11 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         return self._board('move_right', on_progress, duration=duration,
                            gain=gain, settle=settle)
 
+    def move_distance(self, target, target_name='surge', speed_mps=0.2, timeout=30.0,
+                      on_progress=None):
+        return self._board('move_distance', on_progress, target=target,
+                           target_name=target_name, speed_mps=speed_mps, timeout=timeout)
+
     def yaw_left(self, target, timeout=30.0, settle=0.0, on_progress=None):
         return self._relative_turn('yaw_left', target, timeout, settle, on_progress)
 

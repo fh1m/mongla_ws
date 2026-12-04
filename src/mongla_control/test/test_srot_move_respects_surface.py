@@ -46,6 +46,7 @@ def _hb(mode, armed=True, t=None):
 def _fc_with_board(mode, armed=True):
     m = _FakeMaster()
     m.messages['HEARTBEAT'] = _hb(mode, armed)
+    m.messages['HEARTBEAT']._mono -= 0.1
     return SrotFC(m)
 
 

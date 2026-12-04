@@ -98,6 +98,12 @@ ACK_NAMES = {ACK_ACCEPTED: 'ACCEPTED', ACK_TEMPORARILY_REJECTED: 'TEMPORARILY_RE
              ACK_DENIED: 'DENIED', ACK_UNSUPPORTED: 'UNSUPPORTED', ACK_FAILED: 'FAILED',
              ACK_IN_PROGRESS: 'IN_PROGRESS', ACK_CANCELLED: 'CANCELLED'}
 
+MOVE_DETAIL_TIMED_OUT = 1
+MOVE_DETAIL_NOT_STARTED = 2
+MOVE_DETAIL_REACHED = 4
+MOVE_DETAIL_VELOCITY_LOST = 3
+MAV_SEVERITY_WARNING = 4
+
 CMD_SROT_MOVE = 31000      # the one custom verb; rides inside a COMMAND_LONG
 CMD_DO_SET_SERVO = 183     # PCA9685 servo channel -> µs (payload release servo)
 CMD_DO_SET_RELAY = 181     # PCA9685 MOSFET/switch channel on/off (payload solenoid)
@@ -206,6 +212,10 @@ MOVE_STOP     = 6   # brake to a halt
 MOVE_HOLD     = 7   # p2=seconds (0=until timeout); station-keep (0 translation, hold depth+heading)
 MOVE_STYLE    = 8   # p2=count of 360 rolls (always ROLL at 90 deg/s)
 MOVE_ARC      = 9   # p2=duration_s   p3=fwd speed 0..1   p4=signed yaw rate deg/s
+MOVE_DIST     = 10  # experimental, requires live DIST_CAP=1
+DIST_MAX_M = 20.0
+DIST_MAX_SPEED_MPS = 0.5
+DIST_MAX_TIMEOUT_S = 300.0
 
 # Absolute vs relative for MOVE_TURN p4. Absolute needs MAG_YAW_REF=1 on the board.
 TURN_RELATIVE = 0
