@@ -1585,6 +1585,20 @@ recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
 
+### Helm's mission discovery outlived its node, and its tests did not own their threads `SEEN 2026-12-01` **FIXED**
+
+Issues #567 and #566. `HelmNode.__init__` started an unretained daemon thread that ran
+`ros2 run mongla_planner mission --list` and could log, so publish, after `destroy_node`.
+The worker is now owned: `destroy_node` sets a closing flag under the lock every report
+takes, kills the list process and joins the thread, so a failure finished afterwards
+publishes nothing. The test rig built its nodes and started an executor thread before
+discovery asserts that, on failure, skipped its teardown; it never joined that thread or the
+heartbeat publisher. The rig is now a context manager whose `finally` releases everything,
+and every spinner is shut down and then joined. `test_helm_discovery_lifetime.py`: 2 of 5
+fail with the close removed. The PR557 Humble segfault is not claimed fixed: no native
+backtrace identified it.
+
+
 ### A failed rate negotiation reported the requested rate `REPRODUCED 2026-12-01` **FIXED**
 
 Issue #555. `V4L2MailboxCamera._negotiate` built its `VIDIOC_S_PARM` request as
