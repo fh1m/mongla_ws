@@ -720,3 +720,54 @@ def test_the_serial_transport_is_still_a_real_uart():
     cfg = _read('include', 'config.h')
     assert re.search(r'#define\s+MAVLINK_SERIAL\s+Serial\b', cfg), (
         'MAVLINK_SERIAL is no longer UART0 (`Serial`) -- the transport changed')
+
+
+# ── What the board supports, one table, checked against its source (#611) ──────
+
+def test_every_board_capability_has_one_known_state():
+    assert sp.BOARD_SUPPORT, 'the support table is empty'
+    for name, (state, source, _note) in sp.BOARD_SUPPORT.items():
+        assert state in sp.SUPPORT_STATES, f'{name}: unknown state {state!r}'
+        assert source, f'{name}: no firmware source named'
+
+
+def test_mission_items_are_stored_never_executed():
+    """mission.cpp keeps an item array; nothing outside it reads one back."""
+    assert sp.BOARD_SUPPORT['mission_storage'][0] == 'storage_only'
+    assert sp.BOARD_SUPPORT['mission_execution'][0] == 'unavailable'
+    readers = []
+    for p in _FW.joinpath('src').rglob('*.cpp'):
+        if p.name == 'mission.cpp':
+            continue
+        if 'mission::getItem' in p.read_text(errors='ignore'):
+            readers.append(p.name)
+    assert not readers, (f'{readers} read stored mission items: the board may now '
+                         'execute missions; re-read it and update BOARD_SUPPORT')
+
+
+def test_the_stock_move_types_are_the_dispatch_range():
+    src = _read('src', 'comms', 'mav_commands.cpp')
+    m = re.search(r'wire\s*<\s*0\s*\|\|\s*wire\s*>\s*(\d+)', src)
+    assert m, 'the SROT_MOVE wire-type range check moved'
+    assert set(range(int(m.group(1)) + 1)) == set(sp.VALID_MOVE_TYPES)
+    assert sp.BOARD_SUPPORT['srot_move'][0] == 'stock'
+    # Measured distance rides wire type 10, which stock firmware DENIES.
+    assert 10 not in sp.VALID_MOVE_TYPES
+    assert sp.BOARD_SUPPORT['measured_distance'][0] == 'experimental'
+
+
+def test_stunts_and_the_pattern_are_handled_but_not_exposed():
+    src = _read('src', 'comms', 'mav_commands.cpp')
+    for c in ('MAV_CMD_USER_1', 'MAV_CMD_USER_2', 'MAV_CMD_USER_3', 'MAV_CMD_USER_4'):
+        assert f'case {c}' in src, f'{c} no longer dispatched'
+    for name in ('axis_stunt', 'fixed_pattern'):
+        assert sp.BOARD_SUPPORT[name][0] == 'stock_not_exposed'
+
+
+def test_no_host_code_uploads_a_mission():
+    """Nothing here may treat a stored route, or its ACK, as onboard execution."""
+    root = Path(__file__).resolve().parents[2]
+    hits = [p for pkg in ('mongla_control', 'mongla_manager', 'mongla_planner')
+            for p in (root / pkg / pkg).rglob('*.py')
+            if re.search(r'mission_(count|item_int|item)_send', p.read_text())]
+    assert not hits, f'{hits} upload a mission to a board with no executor'

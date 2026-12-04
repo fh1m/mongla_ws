@@ -150,6 +150,7 @@ a missing number in `MonglaState` is `NaN`.
 ```bash
 ros2 run mongla_manager connect --watch      # everything the board sends; no ROS graph needed
 ros2 run mongla_manager bringup_check # grades each subsystem, exits non-zero on a fault
+ros2 run mongla_manager connect --support   # what the board can do: stock, experimental, storage only
 ```
 
 `connect` **reports** (always exits 0); `bringup_check` **grades and gates**. Use the first to
