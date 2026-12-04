@@ -301,7 +301,7 @@ with no reason.
 | `lock` | `true` | XFeat anchor + LK follower ladder | `lock_node` | holds the target through detection gaps (the manager steers on it, `vision.lock_s` 1.0) and its XFeat bank publishes loop-closure fixes |
 | `paused` | `true` | detectors idle until a mission resumes one | detectors | one model alone has the chip (downward 58.6 Hz against 32 with both); the mission resumes what it needs, `use_both_cameras()` for both |
 | `medium` | `water` | flat-port rectification in flow, lock, pnp | three nodes | the vehicle works in water; `air` is the bench |
-| `velocity_uplink` | `false` | RIEKF body velocity → board (103) | manager | the board drops msgid 103 until firmware PR #23 lands, and the link is 51.8 % full at idle |
+| `velocity_uplink` | `false` | RIEKF body velocity → board (103); each sample sent is echoed on `/mongla/velocity_uplink` and the reason it is or is not sending on `/mongla/velocity_uplink/status`, shown in Batighor's Flow and Navigation tabs (#602) | manager | the board drops msgid 103 until firmware PR #23 lands, and the link is 51.8 % full at idle |
 | `position_uplink` | `false` | RIEKF pose → board (102) | manager | no firmware consumes msgid 102 yet |
 | `mixer_aware` | `true` | srot vision frames prioritised yaw-first + saturation-aware anti-windup | manager `vision.mixer_aware` | measured on the board's mixer |
 | `zupt` | `true` | zero-velocity updates when still — and only after the thruster demand has been known-centred for max(1 s, 3 τ) (#25) | localization | bounds drift while holding still |

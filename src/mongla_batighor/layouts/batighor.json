@@ -203,6 +203,11 @@
           "value": "/mongla/localization/aiding.data",
           "label": "aiding",
           "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/mongla/velocity_uplink/status.data",
+          "label": "velocity uplink",
+          "timestampMethod": "receiveTime"
         }
       ],
       "isSynced": false,
@@ -601,6 +606,16 @@
         {
           "value": "/mongla/odom.twist.twist.linear.y",
           "label": "filter vy m/s",
+          "enabled": true
+        },
+        {
+          "value": "/mongla/velocity_uplink.twist.twist.linear.x",
+          "label": "sent vx m/s",
+          "enabled": true
+        },
+        {
+          "value": "/mongla/velocity_uplink.twist.twist.linear.y",
+          "label": "sent vy m/s",
           "enabled": true
         }
       ],
@@ -1097,7 +1112,7 @@
                 },
                 "splitPercentage": 21.4
               },
-              "splitPercentage": 30.0
+              "splitPercentage": 39.1
             },
             "splitPercentage": 50.0
           }
@@ -1343,7 +1358,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "2eb0d0c70dc0"
+    "layoutRev": "3d0e1f60f6ec"
   },
   "userNodes": {
     "mongla-detections-per-frame": {

@@ -492,6 +492,7 @@ class TelemetryMixin:
             msg.data = [int(r) for r in tel.rpm]
             self.esc_rpm_publisher.publish(msg)
         self._publish_flare_order()
+        self._vel_uplink_watchdog()
 
         # LEAK is edge-latched, not spammed: the board streams it as a
         # NAMED_VALUE_FLOAT and this tick runs at 2 Hz, so an un-latched log would

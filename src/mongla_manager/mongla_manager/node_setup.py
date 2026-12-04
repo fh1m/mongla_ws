@@ -657,6 +657,15 @@ class SetupMixin:
         # `ros2 param set ... velocity_uplink true` works mid-run -- the
         # startup-only-timer defect this file has already had once.
         from nav_msgs.msg import Odometry
+        from geometry_msgs.msg import TwistWithCovarianceStamped
+        from std_msgs.msg import String
+        from mongla_vision.qos import LATCHED
+        # What the operator sees of it (#602): each velocity actually sent, and
+        # why it is not sending, latched so a late Batighor reads it.
+        self.vel_uplink_publisher = self.create_publisher(
+            TwistWithCovarianceStamped, '/mongla/velocity_uplink', 10)
+        self.vel_uplink_status_publisher = self.create_publisher(
+            String, '/mongla/velocity_uplink/status', LATCHED)
         self._vel_uplink_n = 0
         self._pos_uplink_n = 0
         self._pos_reset = 0
