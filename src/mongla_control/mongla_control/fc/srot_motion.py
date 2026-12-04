@@ -136,13 +136,16 @@ class SrotMotion:
             f'{"AUTO is where a completed SROT_MOVE leaves the board; " if mode == "AUTO" else ""}'
             f'reach STABILIZE first (vision_verbs._require_srot_vision_mode does).')
 
-    def _cut_short_by_mode_change(self, t_ack: float, *, reached: bool = False):
+    def _cut_short_by_mode_change(self, t_ack: float, *, reached: bool = False,
+                                  owns_depth: bool = False):
         """Why a move ACKed ACCEPTED,100 did not really complete -- or None.
 
         Older firmware could report ACCEPTED even when a failsafe ended AUTO.
         The sequence-bound REACHED detail identifies a confirmed completion,
         which current firmware can follow with an armed handoff to DEPTH_HOLD or
-        STABILIZE. Legacy ACKs still require an armed AUTO heartbeat.
+        STABILIZE. Legacy ACKs still require an armed AUTO heartbeat. The board
+        picks STABILIZE only when depth is unhealthy, and STABILIZE flies the
+        pilot's throttle, so a move that owns depth (set_depth) has not held it.
 
         Judged on monotonic reader receipt stamps. Missing receipt evidence is
         unverified; a wall-clock step cannot reorder the ACK and heartbeat.
@@ -176,6 +179,9 @@ class SrotMotion:
             return 'unverified -- heartbeat omits a recognized mode or armed state'
         if base is not None and not (base & _ARMED_FLAG):
             return 'cut short -- the board DISARMED during the move (ACK said 100 %)'
+        if mode == 'STABILIZE' and reached and owns_depth:
+            return ('reached, then lost depth control -- the board handed over to '
+                    'STABILIZE, which it does only when depth is unhealthy')
         if mode != 'AUTO' and not (reached and mode in ('DEPTH_HOLD', 'STABILIZE')):
             return (f'cut short -- the board left AUTO for {mode} during the move '
                     f'(ACK said 100 %); a failsafe or mode change cancelled it')
@@ -394,7 +400,8 @@ class SrotMotion:
                     if code == SUCCEEDED:
                         cut = self._cut_short_by_mode_change(
                             getattr(ack, '_mono', None),
-                            reached=getattr(ack, 'result_param2', 0) == sp.MOVE_DETAIL_REACHED)
+                            reached=getattr(ack, 'result_param2', 0) == sp.MOVE_DETAIL_REACHED,
+                            owns_depth=(verb == 'set_depth'))
                         if cut is not None:
                             return MoveResult(FAILED, f'{verb}: {cut}')
                     if on_progress is not None and code == SUCCEEDED:
