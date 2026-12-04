@@ -402,3 +402,35 @@ def test_close_twice_closes_once(monkeypatch):
     M.V4L2MailboxCamera.close(c)
     M.V4L2MailboxCamera.close(c)
     assert closed == [99]
+
+
+@pytest.mark.parametrize('clock_flags', [0x0000, 0x4000, 0x6000])
+def test_unusable_clock_is_refused_before_decode_not_after_reopen_grace(clock_flags):
+    c = _Fake()
+    c._clock_monotonic = False
+    decoded = []
+    c._decoder = lambda p: decoded.append(p) or np.zeros((48, 64, 3), np.uint8)
+    # The number deliberately looks recent on this machine. UNKNOWN/COPY
+    # cannot become monotonic evidence merely by having a plausible value.
+    now = time.monotonic()
+    c._slot = (b'jpeg', now - .01, 7, now, clock_flags)
+    frame, meta = c.read()
+    assert frame is None and not meta.fresh
+    assert meta.timestamp_clock == 'unknown' and meta.driver_sequence == 7
+    assert decoded == []
+    assert not c.is_healthy()
+    assert c._decode_fail == 1
+    c.read()
+    assert c._decode_fail == 1
+
+
+def test_each_buffers_clock_is_checked_even_after_a_good_first_buffer():
+    c = _Fake()
+    c.deliver(7, time.monotonic() - .01)
+    assert c.read()[1].fresh
+    now = time.monotonic()
+    c._slot = (b'jpeg', now - .01, 8, now, 0)
+    assert c.read()[0] is None
+    c.deliver(9, now)
+    frame, meta = c.read()
+    assert frame is not None and meta.fresh and c._decode_fail == 0

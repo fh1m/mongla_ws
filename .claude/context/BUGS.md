@@ -38,6 +38,22 @@
 > of `set_depth(0.0)` and returns `SUCCEED` unconditionally — a failed ascent
 > reported as success. Fix it **before** the FSM is ever switched on for a run.
 
+## Follow-up: mixed flare telemetry and advancing latch estimates
+
+**REPRODUCED 2026-12-01; fixed on the review branch.** The host previously read
+three independent named-value cache entries as one order. A new colour sequence
+could borrow an old nonce and age, while republication recomputed `latched_at`
+from an unchanging cached age and a moving wall clock. Malformed nonce fields
+could also raise or be silently truncated.
+
+Admission now requires one vehicle source and board stream tick, finite valid
+fields, and fresh monotonic receipts. Conflicts poison that triplet; duplicate
+packets keep their first receipt, and a board restart clears the snapshot. The
+manager publishes the retained latch estimate. Regression cases exercise real
+MAVLink encoding/decoding, partial and reordered triplets, uint32 wrap, malformed
+fields, cache-reader interleaving and repeated publication. First-delivery
+latency and authenticated mission identity remain outside this repair.
+
 ## How to read this
 
 Severity is about *consequence on the vehicle*, not about how hard the fix is.
@@ -1550,7 +1566,7 @@ the active one, and the doctor FAILs when a running node's `PYTHONPATH` names
 another release. A shell that never sources `env.sh` again is still stale:
 launch from a new shell, and the doctor says so.
 
-### Topic camera source-age admission `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+### Topic camera source-age admission `REPRODUCED 2026-12-01` **FIXED** (#582)
 
 `RosTopicCamera` preserved capture time only for headers younger than two
 seconds. Older, future and absent headers became fresh receipt-time images;
@@ -1583,3 +1599,70 @@ both construction and final-setup boundaries: the final-setup case failed
 before the change and both pass after. This correction concerns the class
 filter handoff, not the separate scalar `conf`/`max_det` settings handoff or
 effective model/calibration provenance tracked in #504.
+### Odometry reached the board unadmitted, and a refused pose moved the reset history `REPRODUCED 2026-12-01` **FIXED**
+
+Issue #561, dormant: `position_uplink` and `velocity_uplink` default off, and the board
+has no consumer yet. `_on_odom_uplink` checked only that the clock fit was good and the
+stamp positive. It sent a 10 s old or future pose, a pose in another frame, and duplicate
+or reordered stamps. `_send_position_uplink` moved `_pos_last` and `_pos_reset` before
+the sender validated the pose, and the sender checked only four covariance diagonals of
+the 21 it transmits. So a NaN pose between two good ones hid a 5 m jump, and a refused
+pose invented two resets. Now: the freshness bound every odometry consumer uses
+(`ODOM_MAX_AGE_S` through `capture_monotonic`); strictly increasing stamps; frames
+`odom_ned` or `pool` to `mongla`; every transmitted covariance entry finite (x, y, z and
+yaw variance positive, roll and pitch at least zero); and the reset history committed only
+when the pose is sent. `test_uplink_board_capture.py`: 12 of 22 fail without the fix.
+
+### Recorder shutdown file ownership - reproduced and repaired
+
+`SrotRecorder.stop()` joined its writer for three seconds, then called `_flush()`
+and `close()` from the caller even when the writer was still alive. With a real
+buffered writer over controlled blocked raw I/O, the caller remained blocked on
+the file after that join budget, both with an empty queue and under queue load.
+At a legal pause after the writer's `write()`, the caller instead closed the file
+and set `_fh=None`; the resumed writer raised on `flush()`. Two records were in
+the file but only one was counted written. Queue overflow itself remained bounded
+and correctly counted; that intended loss policy was not the defect.
+
+The writer now owns final flushing and closing. `stop()` ends admission and waits
+only for owner completion within the existing three-second budget. On timeout it
+returns `False`, keeps the handle with that owner and reports incomplete shutdown;
+the manager reports the incomplete step and continues other cleanup. A new
+instance is required for a new recording: repeated `start()` cannot overwrite an
+owned file, and the old implementation never reset its stop event for a restart.
+Failed flush batches remain deliberately discarded and reported, as before.
+
+Regression: seven native cases in `test_recorder_shutdown_ownership.py` gave six
+failures and one positive-control pass before the repair. They expire only the
+wait boundary and execute the real recorder and buffered I/O behavior. This is
+software ownership evidence, not a disk benchmark, durability claim or vehicle
+stop-time qualification.
+
+### V4L2 clock fault did not refuse pixels `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+The non-monotonic-clock part of issue #34 was recorded as a camera health
+fault, while `read()` still decoded and served every buffer as fresh using a
+monotonic-to-wall conversion. `CameraNode` continues polling while the reopen
+grace interval expires, so the health flag did not enforce frame admission.
+The first buffer's clock flag also cannot authorize a later buffer on a
+different clock.
+
+`read()` now refuses every buffer whose clock flag is not MONOTONIC before
+decode or publication. The existing unusable-frame counter counts a refused
+sequence once, and a later valid sequence can resume. Four actual-source
+regressions failed before the change, covering UNKNOWN, COPY, an unsupported
+clock value, and a good/bad/good sequence. This fixes software admission only;
+the trigger/exposure and camera-to-IMU measurements in #34 and #515 remain owed.
+
+### CI red without a defect: the helm rig's discovery, and an unnamed hang `SEEN 2026-12-04` **MITIGATED**
+
+Of the last 100 `ROS` workflow runs (2026-12-01 to 12-04), 15 failed. Nine were
+real catches: the generated command reference stale (7), an orphaned function,
+the Ctrl-C guard. Six were the Batighor helm rig failing setup, a service not
+discovered in 20 s, three of them on `main`. None was a module's first test, so
+each test now builds its graph in a domain of its own (`fresh_ros_domain`), and
+a discovery failure prints what discovery did see. Not proven gone: the rate
+was about 6 %, so this is judged after the next 100 runs. Two Jazzy jobs also
+hung for about an hour on 2026-12-03; the test run is now bounded at 40 minutes
+and dumps every thread's stack after 5 minutes on one test. The edit hook runs
+`gen_reference.py --check` on every Python save.
