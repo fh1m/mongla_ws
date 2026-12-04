@@ -34,7 +34,7 @@ Not flown. Guards check names, depths and budgets only.
 ON SROT, `move_*`, `set_depth`, `pause` and `stop` are SROT_MOVE primitives: they
 enter AUTO, which closes the never-closed depth loop, so the board denies them until
 the two bench checks pass. That includes the search creep fallback. The vision
-verbs themselves run in STABILIZE and are not gated (test_sauvc_srot_port.py).
+verbs enter DEPTH_HOLD themselves and hold the hover depth while they align.
 """
 
 from mongla_planner.missions.competition_config import (
@@ -44,11 +44,13 @@ from mongla_planner.missions.competition_config import (
     SAUVC_DRUM_CENTRE_ERR_PX,
     SAUVC_DRUM_CLASS,
     SAUVC_DRUM_HOVER_DEPTH_M,
+    SAUVC_DRUM_RECHECK_S,
     SAUVC_DRUM_SETTLE_S,
     SEARCH_CREEP_S,
     SEARCH_FORWARD_GAIN,
 )
 
+_TASK = 'target_acquisition'
 _DWN = '/mongla_detector_downward'
 _MODEL = 'sauvc_sim'
 
@@ -64,6 +66,11 @@ def acquire(mongla, log=None):
     # cannot see. The skip-or-abort answer is configured (CAMERA_REQUIRED).
     if not mongla.camera_usable('downward', task='SAUVC drum drop'):
         return
+    # No dropper, no dive: the shipped channel is 0 until the deck assigns one.
+    if not (isinstance(SAUVC_DROPPER_CHANNEL, int) and 1 <= SAUVC_DROPPER_CHANNEL <= 16):
+        mongla.note(_TASK, f'no dropper channel assigned ({SAUVC_DROPPER_CHANNEL!r}): '
+                    'skipped before diving', success=False)
+        return
     mongla.set_depth(SAUVC_DRUM_HOVER_DEPTH_M, timeout=30)
     mongla.use_camera('downward')
     try:
@@ -77,13 +84,37 @@ def acquire(mongla, log=None):
         # No blind drop here, and that is deliberate -- unlike the gate, an
         # off-target release scores NOTHING rather than something, and the ball
         # is spent. Holding it costs nothing.
-        if aligned:
-            mongla.pause(SAUVC_DRUM_SETTLE_S)
-            mongla.fire(SAUVC_DROPPER_CHANNEL)
+        if not aligned:
+            mongla.note(_TASK, f'never centred over {SAUVC_DRUM_CLASS}: ball held',
+                        success=False)
+            if log:
+                log(f'[SAUVC] never centred over {SAUVC_DRUM_CLASS} -- ball HELD. '
+                    'Check the downward detector resumed and vision.surge_sign.')
+            return
+        mongla.pause(SAUVC_DRUM_SETTLE_S)
+        # The settle can drift the hull off the mouth: release only over a drum
+        # seen and centred now, never on the first alignment (#604). No fallback.
+        still_over = mongla.vision.align(
+            SAUVC_DRUM_CLASS, camera='downward', lat=0, fwd=0,
+            err=SAUVC_DRUM_CENTRE_ERR_PX, gain=SAUVC_ALIGN_GAIN,
+            duration=SAUVC_DRUM_RECHECK_S)
+        if not still_over:
+            mongla.note(_TASK, 'drum not centred after the settle: ball held',
+                        success=False)
+        else:
+            out = mongla.fire(SAUVC_DROPPER_CHANNEL)
             mongla.pause(2.0)
-        elif log:
-            log(f'[SAUVC] never centred over {SAUVC_DRUM_CLASS} -- ball HELD. '
-                'Check the downward detector resumed and vision.surge_sign.')
+            # One attempt, whatever it said: an uncertain release may have
+            # dropped the ball, and nothing on the vehicle senses it leave.
+            if out:
+                mongla.note(_TASK, 'released electrically; the drop is not observed '
+                            'on the vehicle: score it from outside video')
+            elif getattr(out, 'uncertain', False):
+                mongla.note(_TASK, f'release UNCERTAIN ({out.reason}): not retried, '
+                            'inspect the dropper', success=False)
+            else:
+                mongla.note(_TASK, f'release refused: {getattr(out, "reason", "")}',
+                            success=False)
     finally:
         mongla.use_camera('forward')
 

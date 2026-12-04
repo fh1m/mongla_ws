@@ -256,6 +256,7 @@ SAUVC_DRUM_HOVER_DEPTH_M = -0.7   # hover height for the drop. Drums stand on th
 SAUVC_DRUM_CENTRE_ERR_PX = 30     # how tightly to centre over the 0.60 m mouth
 SAUVC_DRUM_ALIGN_S       = 60.0   # budget for the downward centring
 SAUVC_DRUM_SETTLE_S      = 3.0    # settle over the drum before releasing
+SAUVC_DRUM_RECHECK_S     = 5.0    # re-centre after the settle; no drum, no drop
 SAUVC_DROPPER_CHANNEL    = None   # set below, from DROPPER_1_CHANNEL (B53)
 
 # ── SAUVC combinator (sauvc_full) ─────────────────────────────────────────────

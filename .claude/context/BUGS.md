@@ -1752,6 +1752,16 @@ reader threads (manager and standalone link) now hand every COMMAND_ACK to
 `_move_ack` reads that. Still open in #627: a request token for same-recipient
 retries, which needs a firmware decision.
 
+### The drum release fired without a dropper, without the drum, and kept no outcome `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+`sauvc_target_acquisition.acquire()` dived to hover depth with the shipped dropper
+channel 0, released after the settle without checking the drum was still under the
+hull, and discarded the `FireOutcome`, so a refusal, an uncertain release and an
+electrical one all read the same. Now an unassigned channel skips the task before any
+motion; a fresh centring after the settle (`SAUVC_DRUM_RECHECK_S`, no fallback) gates
+the release; and the outcome is noted as released, UNCERTAIN (never retried) or
+refused. A release is never a scored drop: nothing on the vehicle senses the ball,
+so the score comes from outside video. Issue #604.
 ### A flare was pushed after an approach that never reached it `SEEN 2026-12-04` **FIXED IN REVIEW**
 
 `sauvc_full.bump()` gated the approach on a successful align but ignored what
