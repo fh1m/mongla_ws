@@ -9,8 +9,10 @@ wrong; the package sizes were off by up to 1 740 lines. Now there is one file:
     docs/stats.json      written by every FULL test run (the root conftest.py)
 
 and this tool copies it into the places that show it. A full run is the whole
-of `testpaths` -- all six suites, no `-k`, no `-m`, nothing stopped early --
-so a partial run never overwrites the published numbers with a smaller one.
+of `testpaths` -- every suite in SUITES, no `-k`, no `-m`, nothing stopped
+early -- so a partial run never overwrites the published numbers with a
+smaller one. The control bench, which only the CI run collects, and any other
+path are counted too (EXTRA_SUITES): no outcome is dropped from the totals.
 
     python3 tools/ci/published_counts.py           # re-copy docs/stats.json into the pages
     python3 tools/ci/published_counts.py --code    # also re-measure the code (no test run)
@@ -43,6 +45,14 @@ SUITES = (
     ('test/', 'nothing unreachable, the retired stack stays retired'),
 )
 SUITE_NAMES = tuple(name for name, _ in SUITES)
+# Collected only by the CI run (tools/ci/ci_ros.sh), never by the repo's
+# testpaths, so a run without them is still complete; when they ran, their
+# outcomes count like any other (#480). 'other' catches any path not named
+# here, so no outcome is ever dropped from the totals.
+EXTRA_SUITES = (
+    ('tools/bench', 'the control bench against the firmware candidate'),
+    ('other', 'tests outside every named suite'),
+)
 
 
 def suite_of(path: str) -> str | None:
@@ -52,7 +62,24 @@ def suite_of(path: str) -> str | None:
         return 'test/'
     if len(parts) > 2 and parts[0] == 'src' and parts[2] == 'test':
         return parts[1]
+    if parts[:2] == ('tools', 'bench'):
+        return 'tools/bench'
     return None
+
+
+def group(outcomes: dict[str, str]) -> dict[str, dict[str, int]]:
+    """nodeid -> outcome, into suite -> outcome -> count. Nothing is dropped."""
+    counts: dict[str, dict[str, int]] = {}
+    for nodeid, outcome in outcomes.items():
+        suite = suite_of(nodeid.split('::')[0]) or 'other'
+        c = counts.setdefault(suite, {})
+        c[outcome] = c.get(outcome, 0) + 1
+    return counts
+
+
+def complete(counts: dict) -> bool:
+    """Every named suite ran (the extras are optional)."""
+    return set(SUITE_NAMES) <= set(counts)
 
 
 def whole_directories(args, rootdir) -> bool:
@@ -74,8 +101,8 @@ def num(n: int) -> str:
 
 def _table(s: dict) -> str:
     label = {'test/': 'test/ (repo-wide)'}
-    rows = [f'{label.get(name, name):<20}{num(s["suites"][name]["passed"]):>6} passed        {what}'
-            for name, what in SUITES]
+    rows = [f'{label.get(name, name):<20}{num(s["suites"][name].get("passed", 0)):>6} passed        {what}'
+            for name, what in SUITES + EXTRA_SUITES if name in s['suites']]
     tail = f'{num(s["passed"])} passed, {s["failed"]} failed'
     return '```\n' + '\n'.join(rows) + '\n' + ' ' * 21 + '─' * 13 + '\n' + ' ' * 21 + tail + '\n```'
 
@@ -175,16 +202,23 @@ def load() -> dict:
     return json.loads(STATS.read_text(encoding='utf-8'))
 
 
-def record(counts: dict[str, dict[str, int]], collected: int) -> dict:
-    """Write docs/stats.json from per-suite outcome counts; splice the pages."""
+def summarise(counts: dict[str, dict[str, int]], collected: int) -> dict:
+    """The published numbers: totals over EVERY suite that ran, extras included."""
     # An error (a broken fixture) is published as a failure: both mean red.
-    counts = {name: {**c, 'failed': c.get('failed', 0) + c.pop('error', 0)}
+    counts = {name: {**c, 'failed': c.get('failed', 0) + c.get('error', 0)}
               for name, c in counts.items()}
+    for c in counts.values():
+        c.pop('error', None)
     totals = {k: sum(c.get(k, 0) for c in counts.values())
               for k in ('passed', 'failed', 'skipped', 'xfailed', 'xpassed')}
-    s = {'collected': collected, **totals,
-         'suites': {name: counts.get(name, {}) for name in SUITE_NAMES},
-         'code': code_stats()}
+    suites = {name: counts.get(name, {}) for name in SUITE_NAMES}
+    suites.update({name: counts[name] for name, _ in EXTRA_SUITES if name in counts})
+    return {'collected': collected, **totals, 'suites': suites}
+
+
+def record(counts: dict[str, dict[str, int]], collected: int) -> dict:
+    """Write docs/stats.json from per-suite outcome counts; splice the pages."""
+    s = {**summarise(counts, collected), 'code': code_stats()}
     STATS.write_text(json.dumps(s, indent=2) + '\n', encoding='utf-8')
     apply(s, check=False)
     return s

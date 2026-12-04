@@ -166,14 +166,8 @@ def pytest_sessionfinish(session, exitstatus):
     sys.path.insert(0, str(_ROOT / 'tools'))  # shared libraries
     sys.path.insert(0, str(_ROOT / 'tools' / 'ci'))
     import published_counts
-    counts = {}
-    for nodeid, outcome in _OUTCOMES.items():
-        suite = published_counts.suite_of(nodeid.split('::')[0])
-        if suite is None:
-            continue
-        c = counts.setdefault(suite, {})
-        c[outcome] = c.get(outcome, 0) + 1
-    if set(counts) != set(published_counts.SUITE_NAMES):
+    counts = published_counts.group(_OUTCOMES)    # nothing dropped (#480)
+    if not published_counts.complete(counts):
         return                      # not every suite ran: not a full run
     published_counts.record(counts, session.testscollected)
 
