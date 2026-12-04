@@ -158,16 +158,17 @@ look, the second to decide.
 
 ### Where each verb runs
 
-25 verbs; the generated list is [`reference/commands.md`](.claude/context/reference/commands.md).
+26 verbs; the generated list is [`reference/commands.md`](.claude/context/reference/commands.md).
 
 | Group | Verbs | Where it runs |
 |---|---|---|
 | On the board | `move_forward` `move_back` `move_left` `move_right` `yaw_left` `yaw_right` `turn` `set_depth` `stop` `pause` `style_roll` | one `SROT_MOVE`, braked on the board |
-| Host | `arm` `disarm` `set_mode` `head` `surface` `mission_reset` `calibrate_depth` `calc_distance` `fire` `motor_test` `vision_align` `vision_move` `locate` `go_to` | a loop here, or one message |
+| Host | `arm` `disarm` `set_mode` `head` `surface` `mission_reset` `calibrate_depth` `calc_distance` `fire` `motor_test` `vision_align` `vision_move` `locate` `go_to` `drive` | a loop here, or one message |
 
 The board holds heading and depth at 500 Hz, so there is no host heading lock and no
 distance-closed move: those verbs needed a host-side heading source or a DVL and went with the
-old backend. `vision_align` / `vision_move` (and `go_to`) actuate through `MANUAL_CONTROL` in
+old backend. `drive` is the open-loop compound leg: surge, sway, heave and yaw rate in one
+frame for a lease of at most 10 s, neutral at the end. `vision_align` / `vision_move` (and `go_to`) actuate through `MANUAL_CONTROL` in
 DEPTH_HOLD, which they enter themselves, logging the depth it will hold: the board holds the
 depth it is at on entry, never an earlier `set_depth`. `keep_mode=true` stays in STABILIZE,
 without depth hold; SURFACE is never left.
@@ -190,7 +191,7 @@ surface**.
 
 ```
 [mongla CLI] ─┐
-[mission]    ─┼── /mongla/move (one action, 25 verbs) ──► auv_manager_node ──USB-C──► SROT board
+[mission]    ─┼── /mongla/move (one action, 26 verbs) ──► auv_manager_node ──USB-C──► SROT board
 [run_plan]   ─┘                                              │                         (500 Hz)
                                                              └──► /mongla/state, /mongla/imu,
                                                                   /mongla/esc_rpm, /mongla/demand,
