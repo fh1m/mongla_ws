@@ -24,6 +24,10 @@ board behaviour the docs record:
     (`move_overrun_s` makes a move miss), FAILED with TIMED_OUT. MOVE_STOP
     cancels a running move and completes at once;
   * PARAM_REQUEST_READ -> PARAM_VALUE from a table;
+  * MANUAL_CONTROL applied to its state, kinematically (#626): x/y/z/r as
+    onManualControl reads them, neutral after MANUAL_FRESH_MS. STABILIZE
+    flies the throttle stick plus `buoyancy_mps`; DEPTH_HOLD holds the depth
+    latched when the mode was entered, as depth::reset does;
   * link loss both ways: the companion (255/191) silent for `failsafe_s` once
     heard surfaces an armed board (Hengla's companionLost(), GCS_FAILSAFE_MS
     5 s); `mute = True` stops everything the board sends.
@@ -65,6 +69,12 @@ ACK_CANCELLED = 6
 MODE_DEPTH_HOLD = 2
 MOVE_DETAIL_TIMED_OUT = 1
 MOVE_DETAIL_REACHED = 4
+# Kinematic bench rates, not hull figures: they only have to make a stick
+# move depth and heading visibly, and the right mode hold them.
+BENCH_HEAVE_MPS = 0.5
+BENCH_YAW_RPS = 1.0
+MANUAL_FRESH_S = 1.0          # MANUAL_FRESH_MS
+STICK_DEADBAND = 0.05         # depth_control.cpp
 # Modes Hengla refuses without a healthy barometer (task_control_loop.cpp).
 _NEEDS_DEPTH = frozenset({MODE_DEPTH_HOLD, MODE_AUTO, 101})
 
@@ -103,6 +113,11 @@ class FakeSrotBoard:
         self.failsafe_s = 5.0          # GCS_FAILSAFE_MS
         self._companion_seen = None    # monotonic time of the last 255/191 heartbeat
         self.mute = False              # board -> host link lost
+        self.buoyancy_mps = 0.0        # > 0 rises when nothing holds depth
+        self._stick = None             # (x, y, z, r) in -1..1, monotonic receipt
+        self._held_mode = None         # the mode the depth target was latched in
+        self._depth_target = self.depth_m
+        self._t_fly = None
         self.yaw = 0.0
         self.received: list = []
         self._move = None              # (t_end, duration) of the running move
@@ -150,6 +165,28 @@ class FakeSrotBoard:
             self.mode = MODE_SURFACE
             self._link.mav.statustext_send(ML.MAV_SEVERITY_CRITICAL,
                                            b'Failsafe: companion lost - SURFACE')
+
+    def _fly(self):
+        """One kinematic step: what the board's loop does with the pilot stick."""
+        now = time.monotonic()
+        dt, self._t_fly = (0.0 if self._t_fly is None else now - self._t_fly), now
+        if self.mode != self._held_mode:          # depth::reset on every mode change
+            self._held_mode, self._depth_target = self.mode, self.depth_m
+        if not self.armed or self.mode == MODE_SURFACE:
+            return
+        x = y = r = thr = 0.0
+        if self._stick is not None and now - self._stick[1] < MANUAL_FRESH_S:
+            x, y, z, r = self._stick[0]
+            thr = (z - 500.0) / 500.0
+        if self.mode == MODE_STABILIZE:
+            self.depth_m += (thr * BENCH_HEAVE_MPS + self.buoyancy_mps) * dt
+        elif self.mode == MODE_DEPTH_HOLD:
+            if abs(thr) > STICK_DEADBAND:
+                self._depth_target += thr * BENCH_HEAVE_MPS * dt
+            self.depth_m = self._depth_target
+        if self.mode in (MODE_STABILIZE, MODE_DEPTH_HOLD):
+            self.yaw = math.remainder(self.yaw + r / 1000.0 * BENCH_YAW_RPS * dt, 2 * math.pi)
+        self.depth_m = min(0.0, self.depth_m)
 
     def _heartbeat(self):
         base = ML.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED
@@ -331,6 +368,11 @@ class FakeSrotBoard:
                 t = m.get_type()
                 if t == 'HEARTBEAT' and (m.get_srcSystem(), m.get_srcComponent()) == (255, 191):
                     self._companion_seen = time.monotonic()
+                if t == 'MANUAL_CONTROL':
+                    clamp = lambda v, lo, hi: max(lo, min(hi, float(v)))  # noqa: E731
+                    self._stick = ((clamp(m.x, -1000, 1000), clamp(m.y, -1000, 1000),
+                                    clamp(m.z, 0, 1000), clamp(m.r, -1000, 1000)),
+                                   time.monotonic())
                 if t == 'COMMAND_LONG':
                     self._on_command(m)
                 elif t == 'PARAM_REQUEST_READ':
@@ -348,6 +390,7 @@ class FakeSrotBoard:
                 self._depth_guard()
                 self._heartbeat()
                 last_hb = now
+            self._fly()
             if now - last_tel >= 0.05:
                 self._telemetry()
                 last_tel = now

@@ -148,3 +148,71 @@ def test_a_muted_board_sends_nothing(link):
     while host.recv_match(blocking=False) is not None:
         pass
     assert host.recv_match(blocking=True, timeout=0.5) is None
+
+
+# --------------------------------------------------------------------------- #
+#  MANUAL_CONTROL reaches the board's state (#626)                             #
+# --------------------------------------------------------------------------- #
+# A kinematic bench model, not hydrodynamics: what it pins is WHICH mode holds
+# depth. STABILIZE flies the throttle stick (plus buoyancy); DEPTH_HOLD latches
+# the depth at entry and holds it (task_control_loop.cpp computeDemands).
+
+def _stream(host, seconds, *, x=0, y=0, z=500, r=0):
+    t_end = time.monotonic() + seconds
+    while time.monotonic() < t_end:
+        host.mav.manual_control_send(1, x, y, z, r, 0)
+        time.sleep(0.05)
+
+
+def _depth(host):
+    m = host.recv_match(type='VFR_HUD', blocking=True, timeout=1.0)
+    while True:
+        n = host.recv_match(type='VFR_HUD', blocking=False)
+        if n is None:
+            return m.alt
+        m = n
+
+
+def test_stabilize_drifts_on_buoyancy_with_a_neutral_stick(link):
+    board, host = link
+    board.buoyancy_mps = 0.2                          # positively buoyant: rises
+    _arm(host)
+    d0 = _depth(host)
+    _stream(host, 1.0)
+    assert _depth(host) > d0 + 0.1
+
+
+def test_depth_hold_holds_the_depth_it_entered_at(link):
+    board, host = link
+    board.buoyancy_mps = 0.2
+    _arm(host)
+    _cmd(host, ML.MAV_CMD_DO_SET_MODE, 1, DEPTH_HOLD)
+    time.sleep(0.2)
+    d0 = _depth(host)
+    _stream(host, 1.0)
+    assert abs(_depth(host) - d0) < 0.03
+
+
+def test_the_throttle_stick_moves_depth_in_stabilize(link):
+    board, host = link
+    _arm(host)
+    d0 = _depth(host)
+    _stream(host, 1.0, z=0)                           # full down
+    assert _depth(host) < d0 - 0.1
+
+
+def test_a_stale_stick_is_neutral_after_a_second(link):
+    board, host = link
+    _arm(host)
+    _stream(host, 0.2, z=0)
+    time.sleep(1.2)                                   # MANUAL_FRESH_MS = 1000
+    d0 = _depth(host)
+    time.sleep(0.5)
+    assert abs(_depth(host) - d0) < 0.02
+
+
+def test_yaw_stick_turns_the_heading(link):
+    board, host = link
+    _arm(host)
+    _stream(host, 1.0, r=1000)
+    assert board.yaw > 0.2
