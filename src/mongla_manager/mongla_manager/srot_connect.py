@@ -449,6 +449,45 @@ def as_dict(snap: Snapshot) -> dict:
     }
 
 
+def params_from_messages(msgs) -> dict:
+    """A snapshot from PARAM_VALUE messages: values, the board's count, and gaps."""
+    params, seen, count = {}, set(), None
+    for m in msgs:
+        name = m.param_id
+        name = (name.decode(errors='ignore') if isinstance(name, bytes) else str(name))
+        name = name.strip('\x00').strip()
+        params[name] = float(m.param_value)
+        seen.add(int(m.param_index))
+        count = int(m.param_count)
+    missing = sorted(set(range(count)) - seen) if count is not None else []
+    return {'count': count, 'params': params, 'missing': missing}
+
+
+def diff_params(a: dict, b: dict) -> list[tuple]:
+    """(kind, name, before, after) for every parameter that differs."""
+    pa, pb = a.get('params', {}), b.get('params', {})
+    out = [('changed', k, pa[k], pb[k]) for k in sorted(pa.keys() & pb.keys())
+           if pa[k] != pb[k]]
+    out += [('added', k, None, pb[k]) for k in sorted(pb.keys() - pa.keys())]
+    out += [('removed', k, pa[k], None) for k in sorted(pa.keys() - pb.keys())]
+    return out
+
+
+def _snapshot_params(conn, timeout_s: float = 20.0) -> dict:
+    """Read every parameter (PARAM_REQUEST_LIST). Read-only: nothing is written."""
+    conn.mav.param_request_list_send(conn.target_system, conn.target_component)
+    msgs, end, count = [], time.monotonic() + timeout_s, None
+    while time.monotonic() < end:
+        m = conn.recv_match(type='PARAM_VALUE', blocking=True, timeout=1.0)
+        if m is None:
+            continue
+        msgs.append(m)
+        count = int(m.param_count)
+        if count and len({int(x.param_index) for x in msgs}) >= count:
+            break
+    return params_from_messages(msgs)
+
+
 def main(argv=None) -> int:
     # Imported here because the report reads this module. Same two forms as
     # srot_format above: in the package, or run as a file.
@@ -472,7 +511,21 @@ def main(argv=None) -> int:
     ap.add_argument('--json', action='store_true', help='machine-readable output')
     ap.add_argument('--no-roles', action='store_true',
                     help='skip the PCA9685 role read (16 param round-trips)')
+    ap.add_argument('--params-out', metavar='FILE',
+                    help='read every board parameter into FILE (JSON) and exit; '
+                         'read-only, indices that never arrived are listed as missing')
+    ap.add_argument('--params-diff', nargs=2, metavar=('A', 'B'),
+                    help='compare two --params-out snapshots; exits 1 if they differ')
     args = ap.parse_args(argv)
+    if args.params_diff:
+        a, b = (json.loads(open(f).read()) for f in args.params_diff)
+        rows = diff_params(a, b)
+        for kind, name, before, after in rows:
+            print(f'{kind:<8} {name:<18} {before!s:>12} -> {after!s}')
+        for label, snap in zip(args.params_diff, (a, b)):
+            if snap.get('missing'):
+                print(f'WARNING: {label} is missing indices {snap["missing"]}')
+        return 1 if rows else 0
 
     # Same resolver the manager uses, so `connect`, `bringup_check` and
     # `start` can never disagree about WHERE the board is -- a tool that looks in a
@@ -527,6 +580,19 @@ def main(argv=None) -> int:
             print('  Is the serial->UDP bridge running? After a reflash, restart it.',
                   file=sys.stderr)
         return 2
+
+    if args.params_out:
+        snap = _snapshot_params(conn)
+        snap['taken'] = time.strftime('%Y-%m-%dT%H:%M:%S%z')
+        snap['device'] = path
+        with open(args.params_out, 'w') as fh:
+            json.dump(snap, fh, indent=2, sort_keys=True)
+        n = len(snap['params'])
+        print(f'{n} of {snap["count"]} parameters -> {args.params_out}')
+        if snap['count'] is None or snap['missing']:
+            print(f'WARNING: incomplete, missing {snap["missing"] or "all"}', file=sys.stderr)
+            return 1
+        return 0
 
     # Read-only: AUTOPILOT_VERSION is not streamed, it must be asked for. Nothing
     # else in this tool ever writes to the vehicle.
