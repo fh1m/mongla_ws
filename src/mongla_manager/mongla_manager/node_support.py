@@ -334,7 +334,7 @@ def _load_sensor_offsets():
         return None
 
 
-def _kill_text(kill) -> str:
+def _kill_text(kill, fault=None) -> str:
     """Three states, because the wire has three.
 
     `KILL clear` was printed whenever the value was not True -- including when
@@ -346,7 +346,11 @@ def _kill_text(kill) -> str:
     """
     if kill is None:
         return 'UNKNOWN (no 2nd-board link)'
-    return 'ENGAGED' if kill else 'clear'
+    if not kill:
+        return 'clear'
+    # KILL_FAULT names only the encoder fault: OFF and any other reason read 0.
+    return {True: 'ENGAGED (encoder fault latched)',
+            False: 'ENGAGED (not an encoder fault)'}.get(fault, 'ENGAGED')
 
 
 def _quat_from_rpy(roll: float, pitch: float, yaw: float):

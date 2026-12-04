@@ -165,9 +165,13 @@ def _depth(snap: Snapshot) -> list[str]:
     _kill = n.get('KILL')
     _leak_s = sfmt.bool_word(None if _leak is None else _leak >= 0.5,
                              RED + 'WET' + RESET, 'dry')
+    _fault = n.get('KILL_FAULT')
+    _why = ('' if _kill is None or _kill < 0.5 or _fault is None or _fault != _fault
+            else ' (encoder fault latched)' if _fault >= 0.5 else ' (not an encoder fault)')
     L.append(f'  leak            {_leak_s}'
              f'          kill switch '
-             f'{sfmt.bool_word(None if _kill is None else _kill >= 0.5, "ENGAGED", "clear")}')
+             f'{sfmt.bool_word(None if _kill is None else _kill >= 0.5, "ENGAGED", "clear")}'
+             f'{_why}')
     if sysst is not None:
         healthy = bool(_baro_ok)
         L.append(f'  board says baro {"healthy" if healthy else "UNHEALTHY"}'
