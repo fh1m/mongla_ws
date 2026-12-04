@@ -4,7 +4,7 @@
 > `python3 tools/ci/gen_reference.py`. A test fails if it has drifted from the source.
 > Every row below was read out of the file named beside it, never written from memory.
 
-**26 verbs.** On the SROT board **11** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
+**27 verbs.** On the SROT board **12** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
 
 ## 1. Verbs — `mongla_control/commands.py`
 
@@ -21,6 +21,7 @@
 | `locate` | — | — | host | Is localization usable, and where does it put the hull? success = usable; the message says why not, and gives the pool position, sigma, aiding and motion. final_value = the horizontal sigma in metres. Works disarmed. |
 | `mission_reset` | — | — | host | Clear the abort flag, zero the demand, and re-zero depth if disarmed at the surface. First line of every mission. |
 | `motor_test` | `target`, `gain`, `duration` | `target=1.0`, `gain=20.0`, `duration=2.0` | host | Spin ONE thruster (1-8) at `gain` percent for `duration` s. Requires ARMED. The board expires the test and DISARMS within 3 s of the last keep-alive, which is the safety mechanism -- there is no stop command. PROPS OFF OR VEHICLE RESTRAINED. |
+| `move_arc` | `duration`, `target`, `gain`, `timeout` | `gain=25.0`, `timeout=30.0` | on the board | Drive a native SROT forward arc: `duration` in seconds, `target` signed yaw rate in deg/s (+right), `gain` percent, `timeout` in seconds. |
 | `move_back` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Drive backward for `duration` s at `gain` percent thrust. |
 | `move_forward` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Drive forward for `duration` s at `gain` percent thrust. |
 | `move_left` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Strafe left for `duration` s at `gain` percent thrust. |
