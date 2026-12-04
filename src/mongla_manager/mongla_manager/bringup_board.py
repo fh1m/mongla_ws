@@ -420,17 +420,20 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
     """
     out: list[tuple[str, str, str]] = []
     try:
-        from .connection_config import SROT_BAUD, resolve_srot_profile
+        from .connection_config import resolve_srot_profile
     except Exception as exc:                       # noqa: BLE001
         return [(FAIL, 'connection_config import', str(exc))]
 
     # `device` is normally supplied by _resolve_srot_for_check so the whole section
     # agrees on one transport; the fallback keeps this callable on its own.
-    port = device or resolve_srot_profile()['conn']
-    is_serial = port.startswith('/dev/')
-    baud_kw = {'baud': SROT_BAUD} if is_serial else {}
-    if is_serial:
-        out.append((PASS, 'SROT serial port', f'{port} @ {SROT_BAUD}'))
+    try:
+        profile = resolve_srot_profile(device)
+    except ValueError as exc:
+        return [(FAIL, 'SROT serial baud', str(exc))]
+    port, baud = profile['conn'], profile['baud']
+    baud_kw = {'baud': baud} if baud is not None else {}
+    if baud is not None:
+        out.append((PASS, 'SROT serial port', f'{port} @ {baud}'))
     else:
         out.append((PASS, 'SROT endpoint (bridged)', port))
 
