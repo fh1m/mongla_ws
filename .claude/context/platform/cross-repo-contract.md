@@ -113,7 +113,7 @@ GCS teams own those, with their own agents. Our obligation to them is exactly on
 
 | direction | mechanism |
 |---|---|
-| **them → us** | a **pull request on `mongla_ws`** ([#5](https://github.com/fh1m/mongla_ws/pull/5) is the template). They never commit to `main` directly. The firmware lead holds WRITE here since 2026-12-04 so a PR's checks can be re-run, and a PR branch can be pushed in this repo; `main` stays protected by the four required checks. |
+| **them → us** | a **pull request on `mongla_ws`** ([#5](https://github.com/fh1m/mongla_ws/pull/5) is the template). They never commit to `main` directly. The firmware lead holds WRITE here since 2026-12-04 so a PR's checks can be re-run. Rulesets keep the rest the owner's: a PR comes from a fork (branches and tags here are the owner's), and it reaches `main` only with the owner's review (`.github/CODEOWNERS`), after the four required checks. A fork's workflows run with a read-only token, so CI runs only code the owner has merged. |
 | **us → them** | a **pull request on their repo**, appending a numbered Round to `TASKS_FROM_DUBURI_WS.md` ([srot-control-board#1](https://github.com/RakibulIslam1/srot-control-board/pull/1) is the template). Symmetric with the above: a PR is a *request*, and they merge it. |
 | **proof of harmony** | `Mongla_others/srot-control-board` is our **read-only mirror** of the firmware. Fast-forward it to the flashed baseline, then run `test_srot_protocol_drift.py` — it reads their headers directly and fails on any divergence. |
 
