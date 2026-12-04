@@ -91,3 +91,37 @@ def test_a_stream_the_board_gave_up_on_is_reported_incomplete(link):
     snap = sc._snapshot_params(host, timeout_s=3.0)
     assert snap['missing'] == [1, 3]
     assert len(snap['params']) == len(board.params) - 2
+
+
+# ── Build provenance: which firmware a snapshot came from (#617) ─────────────
+
+def test_the_build_of_an_unanswered_request_is_unknown_not_zero():
+    assert sc.build_of(None) == {'behaviour_rev': None, 'flight_sw': None,
+                                 'custom_tag': None, 'exact_build_verified': False}
+
+
+def test_the_build_names_the_behaviour_rev_and_version():
+    av = NS(middleware_sw_version=15, flight_sw_version=(0 << 24) | (2 << 16) | (1 << 8),
+            flight_custom_version=b'HENGLA\x00\x00')
+    assert sc.build_of(av) == {'behaviour_rev': 15, 'flight_sw': 'v0.2.1',
+                               'custom_tag': 'HENGLA', 'exact_build_verified': False}
+
+
+def test_a_diff_across_builds_says_so(tmp_path, capsys):
+    a, b, c = (tmp_path / f'{n}.json' for n in 'abc')
+    a.write_text(json.dumps({'params': {'X': 1.0}, 'build': {'behaviour_rev': 14}}))
+    b.write_text(json.dumps({'params': {'X': 1.0}, 'build': {'behaviour_rev': 15}}))
+    c.write_text(json.dumps({'params': {'X': 1.0}}))
+    sc.main(['--params-diff', str(a), str(b)])
+    assert 'different builds' in capsys.readouterr().out
+    sc.main(['--params-diff', str(a), str(c)])
+    assert 'no build record' in capsys.readouterr().out
+    sc.main(['--params-diff', str(a), str(a)])
+    out = capsys.readouterr().out
+    assert 'different builds' not in out and 'no build record' not in out
+
+
+def test_a_snapshot_records_the_build_the_board_reports(link):
+    board, host = link
+    build = sc._request_build(host, timeout_s=3.0)
+    assert build['behaviour_rev'] is not None and build['exact_build_verified'] is False

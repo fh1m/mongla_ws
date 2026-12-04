@@ -33,6 +33,7 @@ GUARDS = (
     'test/test_one_log_line_one_severity.py',
     'test/test_conftest_reimport_keeps_one_tmp.py',
     'test/test_every_outcome_reaches_the_published_counts.py',
+    'test/test_maintenance_commands_stay_out_of_the_stack.py',
     'test/test_tools_point_at_files_that_exist.py',
     'test/test_workspace_stays_clean.py',
     'test/test_notes_never_leave_the_machine.py',
