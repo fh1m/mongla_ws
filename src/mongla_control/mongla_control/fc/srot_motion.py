@@ -136,28 +136,13 @@ class SrotMotion:
             f'{"AUTO is where a completed SROT_MOVE leaves the board; " if mode == "AUTO" else ""}'
             f'reach STABILIZE first (vision_verbs._require_srot_vision_mode does).')
 
-    def _cut_short_by_mode_change(self, t_ack: float):
-        """Why a move ACKed ACCEPTED,100 did not really complete -- or None.
+    def _cut_short_by_mode_change(self, t_ack: float, *, reached=False,
+                                  allow_stabilize=True):
+        """Require fresh, still-armed mode evidence even after ACCEPTED.
 
-        The board reports a cancelled move as done. When a failsafe (leak,
-        battery, companion loss), a baro loss or a disarm displaces AUTO, the
-        running move is cancelled and then latched as finished, so the terminal
-        ACK is ACCEPTED at 100 %. Taken at its word, the mission advances to its
-        next leg -- which (without the SURFACE refusal in `move`) would pull the
-        board straight back out of the failsafe. A move only completed if the
-        board is still ARMED and in AUTO afterwards: a completed move never
-        leaves AUTO (it never exits by itself).
-
-        Judged on monotonic reader receipt stamps. Missing receipt evidence is
-        unverified; a wall-clock step cannot reorder the ACK and heartbeat.
-
-        An older heartbeat is not evidence. If none newer than the ACK lands
-        inside the wait, the only heartbeat in hand was sent BEFORE the move
-        ended -- ARMED and in AUTO by construction, whatever the failsafe did
-        since. Judging on it reported every cut-short move as completed exactly
-        when the link was struggling. The manager asks for HEARTBEAT at 10 Hz, so
-        silence for _POST_ACK_HB_WAIT_S is itself the news: fail, unverified.
-        (Cloud audit, 2026-11-07.)
+        Explicit REACHED permits the stock board's normal AUTO handoff.
+        Legacy ACKs can still pass only in AUTO: a generic success from an
+        older board is not evidence that it finished before leaving AUTO.
         """
         hb = self._vehicle_hb()
         if not isinstance(t_ack, (int, float)) or not math.isfinite(t_ack):
@@ -180,6 +165,10 @@ class SrotMotion:
             return 'unverified -- heartbeat omits a recognized mode or armed state'
         if base is not None and not (base & _ARMED_FLAG):
             return 'cut short -- the board DISARMED during the move (ACK said 100 %)'
+        if mode == 'DEPTH_HOLD' and reached:
+            return None
+        if mode == 'STABILIZE' and reached and allow_stabilize:
+            return None
         if mode != 'AUTO':
             return (f'cut short -- the board left AUTO for {mode} during the move '
                     f'(ACK said 100 %); a failsafe or mode change cancelled it')
@@ -386,7 +375,9 @@ class SrotMotion:
                     code = _ACK_TO_CODE[ack.result]
                     if code == SUCCEEDED:
                         cut = self._cut_short_by_mode_change(
-                            getattr(ack, '_mono', None))
+                            getattr(ack, '_mono', None),
+                            reached=getattr(ack, 'result_param2', 0) == sp.MOVE_DETAIL_REACHED,
+                            allow_stabilize=(verb != 'set_depth'))
                         if cut is not None:
                             return MoveResult(FAILED, f'{verb}: {cut}')
                     if on_progress is not None and code == SUCCEEDED:
