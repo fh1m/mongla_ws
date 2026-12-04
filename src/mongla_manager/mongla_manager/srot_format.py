@@ -126,6 +126,31 @@ def bool_word(flag, true_word: str, false_word: str, unknown=ABSENT) -> str:
     return true_word if flag else false_word
 
 
+def reported_firmware_identity(version_message) -> dict:
+    """Compatibility data from SROT, not proof of the installed binary.
+
+    Stock Hengla writes a product tag to flight_custom_version, not a build hash.
+    Preserve opaque bytes for diagnosis without interpreting them as attestation.
+    """
+    custom = getattr(version_message, 'flight_custom_version', None)
+    if isinstance(custom, (bytes, bytearray, list, tuple)) and len(custom) <= 8:
+        try:
+            raw = bytes(custom)
+        except (TypeError, ValueError, OverflowError):
+            raw = b''
+    else:
+        raw = b''
+    text = raw.rstrip(b'\x00')
+    tag = text.decode('ascii') if text and all(32 <= value < 127 for value in text) else None
+    version = getattr(version_message, 'flight_sw_version', None)
+    return {
+        'software_version_packed': version if isinstance(version, int) and version > 0 else None,
+        'custom_tag': tag,
+        'custom_hex': raw.hex() if any(raw) else None,
+        'exact_build_verified': False,
+    }
+
+
 def fw_version(packed) -> str:
     """AUTOPILOT_VERSION.flight_sw_version (packed MAJ.MIN.PAT.<type>) -> 'v0.2.0'."""
     if not packed:
