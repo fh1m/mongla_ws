@@ -30,6 +30,7 @@ from mongla_interfaces.action import Move
 
 from .vision_verbs import VisionVerbs
 from .localization_verbs import LocalizationVerbs
+from .drive_verb import DriveVerb
 from .fc.base      import FireResult, FIRE_NOT_READY, FIRE_THRUSTER_FAULT, FIRE_DENIED
 from .fc.base      import SUCCEEDED, FAILED, ABORTED
 from .errors       import MovementError, NotArmedError
@@ -78,7 +79,7 @@ def _fresh_depth(fc, *, since=None):
     return depth
 
 
-class Mongla(VisionVerbs, LocalizationVerbs):
+class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
     """Serialised verb facade over the board driver.
 
     fc                    -- the board driver (`SrotFC`)
