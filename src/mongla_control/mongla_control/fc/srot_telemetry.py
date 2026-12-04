@@ -246,12 +246,24 @@ class SrotTelemetry:
         if not fresh(hb, 0.75) or not (getattr(hb, 'base_mode', 0) & _ARMED_FLAG):
             return 'no fresh armed heartbeat'
         if sp.mode_name(getattr(hb, 'custom_mode', None)) != 'DEPTH_HOLD':
-            return 'board not in DEPTH_HOLD; go_to does not change mode'
+            return 'board left DEPTH_HOLD'
         bit = mavutil.mavlink.MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE
         if not fresh(health, 1.5) or not (getattr(health, 'onboard_control_sensors_health', 0) & bit):
             return 'no fresh healthy pressure status in DEPTH_HOLD'
         if not fresh(pressure, 0.75) or not _finite(getattr(pressure, 'alt', None)):
             return 'no fresh finite pressure-derived depth in DEPTH_HOLD'
+        return ''
+
+    def mode_kept_refusal(self, mode: str) -> str:
+        """Why a verb run with keep_mode must stop: '' while the board is still
+        armed in `mode` on a fresh heartbeat, the reason otherwise."""
+        hb = self._vehicle_hb()
+        at = getattr(hb, '_mono', None)
+        if not (_finite(at) and 0.0 <= time.monotonic() - at <= 0.75) \
+                or not (getattr(hb, 'base_mode', 0) & _ARMED_FLAG):
+            return 'no fresh armed heartbeat'
+        if sp.mode_name(getattr(hb, 'custom_mode', None)) != mode:
+            return f'board left {mode}'
         return ''
 
     def get_mode(self):

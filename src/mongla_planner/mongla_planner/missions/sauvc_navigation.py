@@ -71,7 +71,7 @@ def run(mongla, log=None):
         mongla.countdown(SAUVC_TETHER_PAUSE_S)
         mongla.arm()
         mongla.set_depth(SAUVC_SEARCH_DEPTH_M, timeout=30)
-        # The board holds heading itself at 500 Hz (STABILIZE for vision, AUTO
+        # The board holds heading itself at 500 Hz (DEPTH_HOLD for vision, AUTO
         # for moves), which is what keeps the blind-transit line straight.
         # Alone, the run has no other deadline: a stuck search would run until
         # the operator stopped it (bead bx8). The task cancels at the budget.

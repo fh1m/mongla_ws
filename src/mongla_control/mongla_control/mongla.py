@@ -288,8 +288,12 @@ class Mongla(VisionVerbs, LocalizationVerbs):
                            timeout=timeout, settle=settle)
 
     def set_depth(self, target, timeout=30.0, settle=0.0, on_progress=None):
-        return self._board('set_depth', on_progress, target=target,
-                           timeout=timeout, settle=settle)
+        res = self._board('set_depth', on_progress, target=target,
+                          timeout=timeout, settle=settle)
+        # The goal a later DEPTH_HOLD entry is compared against: the board holds
+        # where it is on entry, never this (vision_verbs._depth_hold_entry_note).
+        self.fc.depth_goal_alt = float(target) if getattr(res, 'success', False) else None
+        return res
 
     def stop(self, on_progress=None):
         # A stop is a safety verb: shots still queued from the last align are
@@ -329,6 +333,7 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         next verb clears it at its own entry. So the wait does not poll the
         abort flag -- it is bounded by `timeout` alone.
         """
+        self.fc.depth_goal_alt = None   # a surfaced or disarmed hull has no depth goal
         import time
         cancelled = self._begin_safety()
         self.fc.stop_motion(abort_fn=cancelled)
@@ -383,6 +388,7 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         """Signals abort first. Without it a `vision_align` kept streaming
         MANUAL_CONTROL into a board that would re-arm under it, and a queued
         shot still left the tube -- the one thing a disarm must prevent."""
+        self.fc.depth_goal_alt = None   # a surfaced or disarmed hull has no depth goal
         cancelled = self._begin_safety()
         accepted, reason = self.fc.disarm(timeout, abort_fn=cancelled)
         return self._make_result(accepted, f'disarm: {reason}')

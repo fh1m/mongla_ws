@@ -1625,3 +1625,18 @@ sequence once, and a later valid sequence can resume. Four actual-source
 regressions failed before the change, covering UNKNOWN, COPY, an unsupported
 clock value, and a good/bad/good sequence. This fixes software admission only;
 the trigger/exposure and camera-to-IMU measurements in #34 and #515 remain owed.
+
+### Vision verbs flew in STABILIZE, where nothing holds depth `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+`vision_align` / `vision_move` switched the board to STABILIZE, and `go_to` did the
+same. Hengla's `computeDemands` flies `thr = in.sp_throttle` in STABILIZE; only
+DEPTH_HOLD runs `depth::update`. The vision loops never command heave, so every
+approach drifted on buoyancy, while five docs said the board held depth underneath.
+It was never seen because no vision verb has run in water on this board. Now every
+verb that needs depth hold enters DEPTH_HOLD itself, verifies it took, and logs the
+depth it will hold. On entry Hengla resets the depth loop (`depth::reset(in.depth)`:
+the target is the depth at that instant, integrator zeroed), so the log names that
+depth, says when it is the surface, and says how far it is from the last
+successful `set_depth`. A board that falls back to STABILIZE (unhealthy barometer)
+is refused. `keep_mode=true` is the operator's bypass: stay in DEPTH_HOLD or
+STABILIZE as found. SURFACE is never left. Issue #603; `go_to` carried from #621.

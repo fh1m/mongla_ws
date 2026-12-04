@@ -155,7 +155,8 @@ class LocalizationVerbs:
                 ok, f'locate: {line}',
                 final_value=float(s.sigma_xy_m) if s is not None else math.nan)
 
-    def go_to(self, x_m, y_m, tolerance_m=0.5, duration=60.0, gain=30.0):
+    def go_to(self, x_m, y_m, tolerance_m=0.5, duration=60.0, gain=30.0,
+              keep_mode=False):
         """Drive to pool point (x_m, y_m) on the filter's estimate.
 
         `success` is ARRIVED; `final_value` the distance left, `error_value`
@@ -173,7 +174,17 @@ class LocalizationVerbs:
                 self.log.warning(f'[LOCAL] go_to refused: {why}')
                 return self._make_result(False, f'go_to REFUSED: {why}',
                                          final_value=math.nan)
-            why = self.fc.depth_hold_refusal()
+            from .errors import MovementError
+            from .vision_verbs import _require_srot_vision_mode
+            try:
+                mode = _require_srot_vision_mode(self.fc, self.log, 'go_to',
+                                                 self._abort_fn,
+                                                 keep_mode=bool(keep_mode))
+            except MovementError as exc:
+                return self._make_result(False, str(exc), final_value=math.nan)
+            guard = (self.fc.depth_hold_refusal if mode == 'DEPTH_HOLD'
+                     else lambda: self.fc.mode_kept_refusal(mode))
+            why = guard()
             if why:
                 self.log.warning(f'[LOCAL] go_to refused: {why}')
                 return self._make_result(False, f'go_to REFUSED: {why}',
@@ -187,7 +198,7 @@ class LocalizationVerbs:
                     duration=float(duration), gain=float(gain),
                     abort_fn=self._abort_fn, log=self.log,
                     mixer_aware=bool(getattr(self, 'vision_mixer_aware', True)),
-                    control_guard=self.fc.depth_hold_refusal)
+                    control_guard=guard)
             finally:
                 self._send_neutral_and_settle()
             (self.log.info if out.code == ARRIVED else self.log.warning)(

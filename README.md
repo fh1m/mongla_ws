@@ -329,7 +329,7 @@ sequenceDiagram
     H->>L: decode 0.02 ms — NMS ran on-chip
     Note over CAM,L: photon → detection: 18.0 ms median
     L->>V: a lock, or an honest LOST
-    V->>B: MANUAL_CONTROL in STABILIZE, ≥ 10 Hz
+    V->>B: MANUAL_CONTROL in DEPTH_HOLD, ≥ 10 Hz
     Note over B: the board has already corrected<br/>~25 times since the frame was taken
     B->>T: mixer → bidirectional DShot
     T-->>B: RPM comes back
