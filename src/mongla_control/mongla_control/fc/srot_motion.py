@@ -392,7 +392,8 @@ class SrotMotion:
                     if on_progress is not None and code == SUCCEEDED:
                         on_progress(1.0)
                     return MoveResult(
-                        code, self._terminal_reason(verb, code, ack.result))
+                        code, self._terminal_reason(verb, code, ack.result,
+                                                    getattr(ack, 'result_param2', 0)))
                 if ack.result == sp.ACK_IN_PROGRESS:
                     prog = float(getattr(ack, 'progress', 0)) / 100.0
                     if prog != last_prog:
@@ -424,12 +425,17 @@ class SrotMotion:
                 f'not stuck in a refusing mode; a DEPTH_HOLD/AUTO refusal from an '
                 f'unhealthy Bar30 looks exactly like this')
 
-    def _terminal_reason(self, verb, code, result=None) -> str:
+    def _terminal_reason(self, verb, code, result=None, detail=0) -> str:
         if code == SUCCEEDED:
             return f'{verb}: completed'
         if code == PREEMPTED:
             return f'{verb}: preempted by a newer move'
-        st = self._statustext()
+        if result == sp.ACK_FAILED:
+            if detail == sp.MOVE_DETAIL_TIMED_OUT:
+                return f'{verb}: board timeout before reaching the target'
+            if detail == sp.MOVE_DETAIL_NOT_STARTED:
+                return f'{verb}: the board did not start the move in AUTO'
+        st = self._statustext(max_severity=sp.MAV_SEVERITY_WARNING)
         if result == sp.ACK_TEMPORARILY_REJECTED:
             # Distinct from a plain FAILED: the board did not start the move. But
             # fw rev 13 gave this code a SECOND meaning -- SROT_MOVE now requires
@@ -450,5 +456,5 @@ class SrotMotion:
             return (f'{verb}: NOT SUPPORTED by this firmware -- do not retry; '
                     f'flash a build that implements it')
         if code == FAILED:
-            return f'{verb}: could not start' + (f' ({st})' if st else '')
+            return f'{verb}: board reported a failure' + (f' ({st})' if st else '')
         return f'{verb}: denied' + (f' ({st})' if st else '')

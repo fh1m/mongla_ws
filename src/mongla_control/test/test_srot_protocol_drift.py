@@ -81,6 +81,16 @@ def test_srot_move_command_id():
     assert sp.CMD_SROT_MOVE == 31000
 
 
+def test_move_failure_details_match_the_firmware():
+    cfg = _read('include', 'config.h')
+    timeout = _define(cfg, 'SROT_MOVE_DETAIL_TIMED_OUT')
+    not_started = _define(cfg, 'SROT_MOVE_DETAIL_NOT_STARTED')
+    if timeout is None and not_started is None:
+        pytest.skip('This firmware predates move failure details')
+    assert timeout == sp.MOVE_DETAIL_TIMED_OUT
+    assert not_started == sp.MOVE_DETAIL_NOT_STARTED
+
+
 def test_move_type_codes_match_the_firmware_enum():
     """p1 is a 0-based WIRE code; the firmware stores movement::Type = p1 + 1.
 

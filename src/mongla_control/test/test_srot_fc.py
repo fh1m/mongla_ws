@@ -54,6 +54,11 @@ class _FakeMav:
         # The board's next heartbeat, heard after this command: `reply_armed`
         # True/False scripts what it shows, None scripts silence.
         if cmd == _ARM_CMD and self._m.reply_armed is not None:
+            # The reader receives a real reply after the send. A synchronous
+            # fake can otherwise land on the same Windows monotonic tick.
+            sent = time.monotonic()
+            while time.monotonic() == sent:
+                time.sleep(0.001)
             self._m.messages['HEARTBEAT'] = _hb(self._m.reply_armed)
 
     def manual_control_send(self, target, x, y, z, r, buttons):

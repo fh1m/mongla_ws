@@ -18,7 +18,7 @@ from typing import Optional
 # these map onto them, plus the host-side TIMEOUT and ABORTED.
 SUCCEEDED = 0   # SROT ACCEPTED   -> Move.Result.success = True
 PREEMPTED = 1   # SROT CANCELLED  -> a newer move displaced this one (abort, expected)
-FAILED    = 2   # SROT FAILED     -> could not start (e.g. no depth sensor); abort + STATUSTEXT
+FAILED    = 2   # SROT FAILED     -> move failed; inspect the board's result detail
 DENIED    = 3   # SROT DENIED     -> rejected at dispatch (bad type / non-finite param)
 TIMEOUT   = 4   # host/client deadline elapsed with no terminal ACK
 ABORTED   = 5   # cooperative host abort (goal cancelled)
