@@ -1585,6 +1585,20 @@ recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
 
+### Async model load lost a late class filter `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+The single-model loader read its pending allowlist before final model setup
+and before taking the swap lock. A `classes` callback during that setup could
+successfully announce the new filter while no model was installed; the loader
+then installed its older filter and announced a newer ready generation. The
+configuration acknowledgement and the actual model disagreed.
+
+Pending-filter lookup and application now share the model-install lock with
+class callbacks. The real load and parameter-change methods are exercised at
+both construction and final-setup boundaries: the final-setup case failed
+before the change and both pass after. This correction concerns the class
+filter handoff, not the separate scalar `conf`/`max_det` settings handoff or
+effective model/calibration provenance tracked in #504.
 ### Odometry reached the board unadmitted, and a refused pose moved the reset history `REPRODUCED 2026-12-01` **FIXED**
 
 Issue #561, dormant: `position_uplink` and `velocity_uplink` default off, and the board
