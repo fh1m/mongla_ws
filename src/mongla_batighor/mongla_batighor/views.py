@@ -614,8 +614,9 @@ def forward(v: View):
 
 def vehicle(v: View):
     """The vehicle at a glance, in Lichtblick's own instruments: dials for
-    depth and both packs, lamps for arming, mode, leak, kill and the
-    barometer, and the board's diagnostics row by row with their values."""
+    depth and both packs, lamps for arming, mode, leak, kill, the barometer
+    and the running move, and the board's diagnostics row by row with their
+    values."""
     lamps = row(
         # Each label names its lamp: a lamp's title is cut to one letter in a
         # narrow panel (seen on the ScreenPad), so "unknown" alone said nothing.
@@ -636,7 +637,18 @@ def vehicle(v: View):
                             unknown='kill unseen')),
         v('baro', indicator('/mongla/safety.baro', [(*TRIPPED, RED_LIT, 'BARO FAULT: no moves'),
                                                    (*CLEAR, SEA_LIT, 'baro ok')],
-                            unknown='baro unknown')))
+                            unknown='baro unknown')),
+        # The board reports a phase only while a move runs: between moves the
+        # lamp reads 'no move', never a last phase (#615).
+        v('move', indicator('/mongla/move_report.phase',
+                            [('=', 'cruise', TEAL, 'move: cruise'),
+                             ('=', 'turn', TEAL, 'move: turn'),
+                             ('=', 'dive', TEAL, 'move: dive'),
+                             ('=', 'style', TEAL, 'move: style'),
+                             ('=', 'hold', SEA_LIT, 'move: hold'),
+                             ('=', 'brake', AMBER, 'move: brake'),
+                             ('=', 'done', SEA_LIT, 'move: done')],
+                            unknown='no move')))
     dials = row(v('depth_gauge', gauge('/mongla/state.depth_m', -4.0, 0.0)),
                 v('pack_gauge', gauge('/mongla/thruster_pack.voltage', 13.2, 16.8)),
                 v('rail_gauge', gauge('/mongla/state.battery_voltage', 0.0, 5.5)))

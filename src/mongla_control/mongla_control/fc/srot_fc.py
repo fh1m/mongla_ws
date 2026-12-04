@@ -267,6 +267,27 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         value, stamp = hit
         return value if (time.monotonic() - stamp) <= max_age_s else None
 
+    def move_report(self):
+        """`(phase, type, progress)` of the move the board reports running now.
+
+        `''`, `''`, NaN when nothing was reported within `MOVE_REPORT_MAX_AGE_S`:
+        the board goes quiet between moves, and a phase heard earlier is not the
+        phase now. A hint for the operator and the scorecard; the terminal ACK
+        alone decides completion (#615).
+        """
+        def fresh(name):
+            return self._named_value(name, max_age_s=sp.MOVE_REPORT_MAX_AGE_S)
+
+        def named(table, v):
+            if v is None:
+                return ''
+            return table.get(int(v), f'unknown {int(v)}')
+
+        prog = fresh('MV_PROG')
+        return (named(sp.MV_STATE_NAMES, fresh('MV_STATE')),
+                named(sp.MV_TYPE_NAMES, fresh('MV_TYPE')),
+                float(prog) if prog is not None else math.nan)
+
     def named_values(self) -> dict:
         """Every channel heard so far: name -> (value or None once stale, age in s).
 

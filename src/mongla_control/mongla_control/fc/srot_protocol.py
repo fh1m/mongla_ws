@@ -218,6 +218,18 @@ TURN_ABSOLUTE = 1
 
 VALID_MOVE_TYPES = frozenset(range(0, 10))   # p1 0..9; anything else the board DENIEs
 
+# MV_TYPE reports movement::Type, which is the wire p1 + 1 (see above).
+MV_TYPE_NAMES = {
+    MOVE_FORWARD + 1: 'forward', MOVE_BACK + 1: 'back', MOVE_STRAFE_L + 1: 'strafe_left',
+    MOVE_STRAFE_R + 1: 'strafe_right', MOVE_TURN + 1: 'turn', MOVE_DIVE + 1: 'dive',
+    MOVE_STOP + 1: 'stop', MOVE_HOLD + 1: 'hold', MOVE_STYLE + 1: 'style',
+    MOVE_ARC + 1: 'arc',
+}
+# The board streams MV_STATE / MV_TYPE / MV_PROG every 300 ms while a move runs
+# (mav_stream.cpp, the move tracker) and stops when it ends, so a report older
+# than three of those ticks is not the phase now (#615).
+MOVE_REPORT_MAX_AGE_S = 1.0
+
 # What the board can do, in one place (#611). An ACK, an advertised capability
 # bit or a stored item is not execution: `MAV_PROTOCOL_CAPABILITY_MISSION_INT`
 # is set and mission upload is ACCEPTED, but nothing on the board reads a stored

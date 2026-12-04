@@ -21,6 +21,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/BoardLink.msg"
   "msg/MessageRate.msg"
   "msg/NamedValue.msg"
+  "msg/MoveReport.msg"
   "msg/FlowTracks.msg"
   "msg/FloorRead.msg"
   "srv/Helm.srv"

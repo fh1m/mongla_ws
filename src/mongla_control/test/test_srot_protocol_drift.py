@@ -771,3 +771,25 @@ def test_no_host_code_uploads_a_mission():
             for p in (root / pkg / pkg).rglob('*.py')
             if re.search(r'mission_(count|item_int|item)_send', p.read_text())]
     assert not hits, f'{hits} upload a mission to a board with no executor'
+
+
+def test_every_named_channel_the_board_sends_has_a_host_reader():
+    """The inventory of #615: each NAMED_VALUE_FLOAT the firmware streams is
+    read by a module that runs, not by a test alone. A channel nobody reads is
+    data the board spends link on for nothing, or a sense we forgot we had."""
+    sent = set(re.findall(r'sendNamed\(\s*\w+\s*,\s*"([A-Z0-9_]+)"',
+                          _read('src', 'comms', 'mav_stream.cpp')))
+    assert len(sent) >= 30, sent                       # the scan itself still works
+    src = Path(__file__).resolve().parents[2]
+    host = '\n'.join(p.read_text(errors='ignore') for p in src.rglob('*.py')
+                     if '/test/' not in p.as_posix())
+    unread = sorted(n for n in sent if not re.search(rf"""['"]{n}['"]""", host))
+    assert not unread, f'the board sends these and no host module reads them: {unread}'
+
+
+def test_move_type_names_cover_the_firmware_enum():
+    """MV_TYPE reports movement::Type; /mongla/move_report names it (#615)."""
+    hdr = _read('src', 'control', 'movement.h')
+    body = re.search(r'enum\s+class\s+Type\s*[^{]*\{([^}]*)\}', hdr, re.S).group(1)
+    names = [n.strip().split('=')[0].strip() for n in body.split(',') if n.strip()]
+    assert sorted(sp.MV_TYPE_NAMES) == list(range(1, len(names))), names

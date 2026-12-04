@@ -123,6 +123,57 @@
       ],
       "lichtblickPanelTitle": "baro"
     },
+    "Indicator!move": {
+      "path": "/mongla/move_report.phase",
+      "style": "background",
+      "fallbackColor": "#3a4256",
+      "fallbackLabel": "no move",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "cruise",
+          "color": "#22d3c5",
+          "label": "move: cruise"
+        },
+        {
+          "operator": "=",
+          "rawValue": "turn",
+          "color": "#22d3c5",
+          "label": "move: turn"
+        },
+        {
+          "operator": "=",
+          "rawValue": "dive",
+          "color": "#22d3c5",
+          "label": "move: dive"
+        },
+        {
+          "operator": "=",
+          "rawValue": "style",
+          "color": "#22d3c5",
+          "label": "move: style"
+        },
+        {
+          "operator": "=",
+          "rawValue": "hold",
+          "color": "#5a8dff",
+          "label": "move: hold"
+        },
+        {
+          "operator": "=",
+          "rawValue": "brake",
+          "color": "#f88701",
+          "label": "move: brake"
+        },
+        {
+          "operator": "=",
+          "rawValue": "done",
+          "color": "#5a8dff",
+          "label": "move: done"
+        }
+      ],
+      "lichtblickPanelTitle": "move"
+    },
     "Gauge!depth_gauge": {
       "path": "/mongla/state.depth_m",
       "minValue": -4.0,
@@ -179,7 +230,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "19cd89eac5ab"
+    "layoutRev": "e56a6bdc4c4b"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
@@ -206,14 +257,19 @@
             "second": {
               "direction": "row",
               "first": "Indicator!kill",
-              "second": "Indicator!baro",
-              "splitPercentage": 50.0
+              "second": {
+                "direction": "row",
+                "first": "Indicator!baro",
+                "second": "Indicator!move",
+                "splitPercentage": 50.0
+              },
+              "splitPercentage": 33.3
             },
-            "splitPercentage": 33.3
+            "splitPercentage": 25.0
           },
-          "splitPercentage": 25.0
+          "splitPercentage": 20.0
         },
-        "splitPercentage": 20.0
+        "splitPercentage": 16.7
       },
       "second": {
         "direction": "column",
