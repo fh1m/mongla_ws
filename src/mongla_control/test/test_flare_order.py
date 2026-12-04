@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -130,9 +131,13 @@ class _Master:
 
 def _fc_with(**named):
     fc = SrotFC(_Master())
-    now = time.time()
+    now = time.monotonic()
     for k, v in named.items():
-        fc._named_cache[k] = v if isinstance(v, tuple) else (v, now)
+        value, rx = v if isinstance(v, tuple) else (v, now)
+        fc.note_named_value(SimpleNamespace(
+            name=k, value=value, time_boot_ms=50_000, _mono=rx,
+            get_srcSystem=lambda: sp.VEHICLE_SYSID,
+            get_srcComponent=lambda: sp.VEHICLE_COMPID))
     return fc
 
 
@@ -142,8 +147,11 @@ def test_no_order_published_reads_None():
 
 def test_a_latched_order_is_read():
     fc = _fc_with(FLARE_ORD=312.0, FLARE_NON=9.0, FLARE_AGE=4.5)
-    assert fc.flare_order() == {'colours': ('yellow', 'red', 'blue'),
-                                'nonce': 9, 'age_s': 4.5}
+    order = fc.flare_order()
+    assert order['colours'] == ('yellow', 'red', 'blue')
+    assert order['nonce'] == 9
+    assert order['age_s'] == pytest.approx(4.5, abs=0.05)
+    assert order['latched_at'] == pytest.approx(time.time() - 4.5, abs=0.05)
 
 
 def test_an_order_that_stopped_arriving_reads_None():

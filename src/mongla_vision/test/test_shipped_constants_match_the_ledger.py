@@ -93,6 +93,11 @@ LEDGER_BOUND = {
                          'a reappeared device waits this long before it is '
                          'opened; a replugged Fantech opened first try'),
     },
+    'mongla_manager.srot_connect': {
+        'BARO_JITTER_MBAR': (15.0, '**max 11.68 mbar**',
+                             'mbar peak-to-peak over the 6 s host window; a healthy '
+                             'Bar30 at OSR 256 reached 11.68'),
+    },
     'mongla_planner.dsl_position': {
         'UNCALIBRATED_BEARING_SIGMA_DEG': (1.264, '**+1.264°**',
                                            'principal-point aiming bias a fix '
@@ -110,6 +115,7 @@ SECTION = {
     '_GYRO_GAIN_X_DEFAULT': 107, '_GYRO_GAIN_Y_DEFAULT': 107,
     'FLOW_ROT_RESIDUAL_CALIBRATED': 12, 'MAX_RESTARTS': 69, 'DELAY_S': 69,
     'LOST_AFTER_S': 69, 'UNCALIBRATED_BEARING_SIGMA_DEG': 17,
+    'BARO_JITTER_MBAR': 117,
 }
 
 

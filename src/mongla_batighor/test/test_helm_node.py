@@ -72,8 +72,16 @@ class FakeDetector(Node):
 DISCOVERY_S = 20.0
 
 
+def _graph(node):
+    """What discovery did see, so a setup failure says which half was missing."""
+    import os
+    return (f"domain {os.environ.get('ROS_DOMAIN_ID')}; nodes "
+            f"{sorted(node.get_node_names())}; services "
+            f"{sorted(n for n, _ in node.get_service_names_and_types() if 'mongla' in n)}")
+
+
 @pytest.fixture
-def rig(tmp_path, monkeypatch):
+def rig(tmp_path, monkeypatch, fresh_ros_domain):
     # Three beats' slack: at 0.6 one slow service call on a loaded jazzy
     # runner lost a beating pilot and stopped the move (bead 35h).
     monkeypatch.setattr(seat_rules, 'LOST_S', 1.5)
@@ -88,13 +96,13 @@ def rig(tmp_path, monkeypatch):
     cli = me.create_client(Helm, '/mongla/batighor/helm')
     # Discovery only: a wait costs time when it is slow, and a loaded CI
     # runner took longer than 5 s to see the action server (#207, 2026-11-21).
-    assert cli.wait_for_service(timeout_sec=DISCOVERY_S)
+    assert cli.wait_for_service(timeout_sec=DISCOVERY_S), _graph(me)
     states = []
     me.create_subscription(String, '/mongla/batighor/helm_state',
                            lambda m: states.append(json.loads(m.data)), LATCHED)
-    assert helm.move.wait_for_server(timeout_sec=DISCOVERY_S)
+    assert helm.move.wait_for_server(timeout_sec=DISCOVERY_S), _graph(me)
     for c in dets:
-        assert helm._set[c].wait_for_service(timeout_sec=DISCOVERY_S)
+        assert helm._set[c].wait_for_service(timeout_sec=DISCOVERY_S), _graph(me)
 
     def call(who, op, **kw):
         req = Helm.Request(who=who, op=op, **kw)
