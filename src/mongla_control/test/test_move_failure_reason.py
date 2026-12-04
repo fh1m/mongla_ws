@@ -26,7 +26,8 @@ def test_move_failed_uses_only_the_board_detail(detail, text):
 
 @pytest.mark.parametrize(('mode', 'armed', 'detail', 'expected'), [
     (sp.MODE_DEPTH_HOLD, True, sp.MOVE_DETAIL_REACHED, SUCCEEDED),
-    (sp.MODE_STABILIZE, True, sp.MOVE_DETAIL_REACHED, SUCCEEDED),
+    # set_depth owns depth: STABILIZE after it means depth control was lost.
+    (sp.MODE_STABILIZE, True, sp.MOVE_DETAIL_REACHED, FAILED),
     (sp.MODE_SURFACE, True, sp.MOVE_DETAIL_REACHED, FAILED),
     (sp.MODE_DEPTH_HOLD, False, sp.MOVE_DETAIL_REACHED, FAILED),
     (sp.MODE_DEPTH_HOLD, True, 0, FAILED),
@@ -59,3 +60,19 @@ def test_legacy_failure_can_still_show_board_warnings():
     fc = SrotFC(SimpleNamespace(messages={'COMMAND_ACK': ack, 'STATUSTEXT': warning}), log=None)
     result = fc._relay_move_ack('set_depth', None, None, 0.1)
     assert result.reason == 'set_depth: board reported a failure (Barometer jitter)'
+
+
+def test_a_reached_depth_that_ends_in_stabilize_is_not_a_held_depth():
+    """The board hands a finished move to STABILIZE only when depth is not
+    healthy (task_control_loop.cpp: `depth_ok ? DEPTH_HOLD : STABILIZE`), and
+    STABILIZE flies the pilot's throttle, not the pressure loop. A set_depth
+    that ends there has lost the depth it was asked for (#609, #620)."""
+    def run(verb):
+        ack = SimpleNamespace(command=sp.CMD_SROT_MOVE, result=sp.ACK_ACCEPTED,
+                              result_param2=sp.MOVE_DETAIL_REACHED, _mono=1.0)
+        heartbeat = SimpleNamespace(base_mode=128, custom_mode=sp.MODE_STABILIZE, _mono=1.1)
+        fc = SrotFC(SimpleNamespace(messages={'COMMAND_ACK': ack, 'HEARTBEAT': heartbeat}), log=None)
+        return fc._relay_move_ack(verb, None, None, 0.1)
+    held = run('set_depth')
+    assert held.code == FAILED and 'depth' in held.reason
+    assert run('move_forward').code == SUCCEEDED

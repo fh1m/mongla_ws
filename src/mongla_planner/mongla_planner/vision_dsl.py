@@ -203,6 +203,7 @@ class _VisionDSL:
               brake: bool = True,
               brake_gain: Optional[float] = None,
               hold: Optional[float] = None,
+              keep_mode: bool = False,
               fire=None,
               fire_t: Optional[float] = None,
               lock_on: bool = False,
@@ -373,6 +374,7 @@ class _VisionDSL:
                 brake_gain=float(brake_gain) if brake_gain is not None else None,
                 hold_s=float(hold) if hold is not None else None,
                 hold_through_loss=(fallback is None),
+                keep_mode=bool(keep_mode),
                 fire_channels=fire_csv,
                 fire_t=float(fire_t) if fire_t is not None else None,
                 lock_target=bool(lock_on),
@@ -408,7 +410,8 @@ class _VisionDSL:
              brake: bool = True,
              brake_gain: Optional[float] = None,
              fallback: Optional[Callable] = None,
-             camera: Optional[str] = None) -> VisionResult:
+             camera: Optional[str] = None,
+             keep_mode: bool = False) -> VisionResult:
         """Drive forward toward ``target``; stop at a fill ratio or pass through.
 
         ``fwd`` is the bbox fill % at which to stop. **Leave it unset
@@ -458,7 +461,8 @@ class _VisionDSL:
                 gain_lat=float(lat_gain) if lat_gain is not None else None,
                 brake_off=(not brake),
                 brake_gain=float(brake_gain) if brake_gain is not None else None,
-                hold_through_loss=(fallback is None))
+                hold_through_loss=(fallback is None),
+                keep_mode=bool(keep_mode))
 
         return self._orchestrate('move', tgt, cam, duration, fallback,
                                  _one_shot)

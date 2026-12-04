@@ -89,6 +89,7 @@ VIDIOC_QBUF = 0xC058560F
 VIDIOC_DQBUF = 0xC0585611
 VIDIOC_STREAMON = 0x40045612
 VIDIOC_STREAMOFF = 0x40045613
+VIDIOC_G_PARM = 0xC0CC5615
 VIDIOC_S_PARM = 0xC0CC5616
 VIDIOC_G_CTRL = 0xC008561B
 VIDIOC_S_CTRL = 0xC008561C
@@ -447,9 +448,21 @@ class V4L2MailboxCamera(Camera):
             fcntl.ioctl(self._fd, VIDIOC_S_PARM, p)
         except OSError:
             pass        # not every driver honours S_PARM; the rate is advisory
-        den = p.parm.capture.timeperframe_den or int(fps)
-        num = p.parm.capture.timeperframe_num or 1
-        self._fps = float(den) / float(num)
+        # Read the period BACK, as G_FMT does for the format: the request struct
+        # is not an answer, and a failed or zero reply used to be reported as
+        # the requested rate (#555). No usable readback is an unknown rate,
+        # NaN, which the node logs as unreported and the capture record as
+        # null. Even a valid readback is the driver's claim, not delivery:
+        # the health line measures that.
+        r = _Streamparm()
+        r.type = V4L2_BUF_TYPE_VIDEO_CAPTURE
+        try:
+            fcntl.ioctl(self._fd, VIDIOC_G_PARM, r)
+            num = int(r.parm.capture.timeperframe_num)
+            den = int(r.parm.capture.timeperframe_den)
+        except OSError:
+            num = den = 0
+        self._fps = float(den) / float(num) if num > 0 and den > 0 else float('nan')
 
     def _default_control(self, name):
         q = _Queryctrl(CONTROLS[name])

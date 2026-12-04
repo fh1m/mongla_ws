@@ -62,7 +62,7 @@ success while doing nothing.
 > automatic mode every move uses. If you are here to judge whether the software works underwater, the honest answer is
 > that nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 158 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 159 measurement entries, of
 which 19 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -329,7 +329,7 @@ sequenceDiagram
     H->>L: decode 0.02 ms — NMS ran on-chip
     Note over CAM,L: photon → detection: 18.0 ms median
     L->>V: a lock, or an honest LOST
-    V->>B: MANUAL_CONTROL in STABILIZE, ≥ 10 Hz
+    V->>B: MANUAL_CONTROL in DEPTH_HOLD, ≥ 10 Hz
     Note over B: the board has already corrected<br/>~25 times since the frame was taken
     B->>T: mixer → bidirectional DShot
     T-->>B: RPM comes back
@@ -972,10 +972,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **158 entries, 1,276 rows of numbers**, each with the method, the conditions and the bar it had
+on: **159 entries, 1,284 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**19 of those 158 entries say in their own title that they took an earlier result back.** 10
+**19 of those 159 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 

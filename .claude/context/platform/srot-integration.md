@@ -620,7 +620,8 @@ but a surface nobody saw is not reported as reached; `fire` → `SrotPayload` (t
 PCA9685 over `DO_SET_SERVO`), which takes the **board channel directly** (`fire(9)` =
 `DO_SET_SERVO param1 = 9` = `SERVO9_ROLE`) and refuses any channel the board does not call a
 SWITCH; `head`, `mission_reset`, `calibrate_depth`, `calc_distance`, `motor_test`;
-`vision_align` / `vision_move` via `manual()` in STABILIZE.
+`vision_align` / `vision_move` via `manual()` in DEPTH_HOLD (entered by the verb; STABILIZE
+only with `keep_mode`).
 
 **Warning: `surface()` is the last motion.** `stop` is itself a `SROT_MOVE`, which enters AUTO, so a
 `stop()` after `surface()` takes the hull back out of SURFACE. `test_sauvc_srot_port.py`
