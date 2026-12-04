@@ -247,3 +247,33 @@ def test_finding_a_late_events_place_reads_log_n_times_not_the_log():
     reads[0] = 0
     assert r.run(4094.5, lambda f: None) and r.late == 1     # behind the newest
     assert reads[0] < 200, f'{reads[0]} time reads for one late event in a log of 4096'
+
+
+@pytest.mark.parametrize('late', [False, True])
+def test_a_failed_event_restores_the_filter_and_history(late):
+    """A callback can fail after mutating state; no partial event may survive,
+    in order (the case #418's late-path fix left open) or late (#418)."""
+    f = I.RIEKF()
+    rd = Retrodictor(f, horizon_s=2.0)
+    rd.run(0.0, lambda g: g.update_position((0.2, 0.1)))
+    rd.run(1.0, lambda g: g.predict((0, 0, 0), (0, 0, -9.80665), 0.1))
+    before = f.replay_state()
+    events = tuple(rd._events)
+
+    def broken(g):
+        g.X.p[:] = 999.0
+        g.P[:] = 0.0
+        g.reject_streak['position'] = 4
+        g._floor_ref['grid'] = 90.0
+        raise RuntimeError('measurement failed after a partial update')
+
+    with pytest.raises(RuntimeError, match='partial update'):
+        rd.run(0.5 if late else 2.0, broken)
+    assert tuple(rd._events) == events
+    assert rd.newest_t() == 1.0
+    assert rd.late == rd.replayed == rd.refused == 0
+    np.testing.assert_array_equal(f.X.p, before['X'].p)
+    np.testing.assert_array_equal(f.X.v, before['X'].v)
+    np.testing.assert_array_equal(f.P, before['P'])
+    assert f.reject_streak == before['reject_streak']
+    assert f._floor_ref == before['_floor_ref']
