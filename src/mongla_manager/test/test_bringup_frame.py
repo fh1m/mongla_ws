@@ -1,0 +1,59 @@
+"""bringup_check names the thrust allocation the board flies (water gate 0.7).
+
+FRAME_CLASS 0 is Hengla's legacy eight-thruster Dubomini matrix, the only one
+a release build flies. FRAME_ACT, the allocation actually in force, is sent in
+the first three boot banners only, so a check that connects later cannot see it:
+a nonzero FRAME_CLASS is a request, not a confirmed frame.
+"""
+from mongla_manager.bringup_board import _frame_verdict
+from mongla_manager.bringup_grade import FAIL, PASS, WARN
+
+
+def test_class_zero_is_the_legacy_matrix_and_warns():
+    level, title, why = _frame_verdict(0.0, None)
+    assert level == WARN and 'eight-thruster' in why and '#114' in why
+
+
+def test_a_nonzero_request_without_frame_act_is_unconfirmed():
+    level, title, why = _frame_verdict(1.0, None)
+    assert level == WARN and 'not confirmed' in why
+
+
+def test_a_confirmed_frame_is_named():
+    level, title, why = _frame_verdict(1.0, 1.0)
+    assert 'mongla5' in why
+
+
+def test_an_unreadable_parameter_is_unknown_not_legacy():
+    level, title, why = _frame_verdict(None, None)
+    assert level == WARN and 'unknown' in title
+
+
+def test_no_verdict_passes_while_no_frame_maps_the_seven_thruster_hull():
+    for p, a in ((0.0, None), (1.0, None), (1.0, 1.0), (2.0, 2.0), (None, None)):
+        assert _frame_verdict(p, a)[0] != PASS
+    assert FAIL                                            # imported for the levels
+
+
+def test_the_class_numbers_are_the_firmware_enum():
+    """FRAME_NAMES restates frames.h; this keeps the two in step."""
+    import os
+    import re
+    from pathlib import Path
+
+    import pytest
+
+    from mongla_manager.bringup_board import FRAME_NAMES
+    roots = [os.environ.get('SROT_FW_DIR', '')] + [
+        str(p / 'Mongla_others' / 'srot-control-board')
+        for p in Path(__file__).resolve().parents]
+    hdr = next((Path(r) / 'src' / 'control' / 'frames.h' for r in roots
+                if r and (Path(r) / 'src' / 'control' / 'frames.h').is_file()), None)
+    if hdr is None:
+        pytest.skip('SROT firmware not checked out beside this workspace')
+    enum = {int(v): n for n, v in re.findall(r'CLASS_([A-Z0-9_]+)\s*=\s*(\d+)',
+                                             hdr.read_text())}
+    assert set(enum) == set(FRAME_NAMES), (enum, FRAME_NAMES)
+    assert enum[0] == 'LEGACY_VECTORED8'
+    assert FRAME_NAMES[1].upper() == enum[1]
+    assert FRAME_NAMES[2].upper() == enum[2]
