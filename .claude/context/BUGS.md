@@ -1760,3 +1760,11 @@ still pushed into open water or the wrong flare. The push now needs an approach 
 reached contact range; any other outcome is noted with its reason, not pushed, and
 backs off (an operator abort moves no further). A push is noted as an attempt, since
 nothing observes the ball fall. Off by default (`SAUVC_FLARES_ENABLED`). Issue #607.
+### A depth floor that was set, but for another pool, passed the SAUVC preflight `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+#622 made a `sauvc_*` start refuse an absent `shield_max_depth_m`, but any finite
+positive value passed. A floor surveyed for a 3 m pool would then let the hull past
+the qualification lane's shallowest water (1.28 m at the wall), and
+`SAUVC_QUAL_MAX_DEPTH_M`, which states that bound, was read by nothing. A mission
+module now declares `MAX_DEPTH_M`; the preflight refuses a deeper floor and logs the
+limit it read. Qualification declares its own from that constant. Issue #605.

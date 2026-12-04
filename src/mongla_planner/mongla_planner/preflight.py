@@ -60,6 +60,16 @@ def shield_warning(floor_m) -> str:
             'in the venue\'s course, ~/mongla/deck/courses/<name>.yaml.')
 
 
+def mission_depth_bound(mission_fn):
+    """The mission module's `MAX_DEPTH_M` (positive metres), else None."""
+    mod = sys.modules.get(getattr(mission_fn, '__module__', ''), None)
+    try:
+        b = float(getattr(mod, 'MAX_DEPTH_M', None))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return b if math.isfinite(b) and b > 0.0 else None
+
+
 def course_for(mission_fn) -> str:
     """The mission module's `COURSE`, else the deck's `course:`, else ''."""
     mod = sys.modules.get(getattr(mission_fn, '__module__', ''), None)
@@ -127,7 +137,19 @@ def _manager_param(node, name: str, timeout: float = 2.0):
 def run(mongla, node, log, mission_fn, *, allow_no_height: bool,
         require_depth_guard: bool = False) -> None:
     """Give flow the course's floor, then refuse a run flow cannot scale."""
-    warn = shield_warning(_manager_param(node, 'shield_max_depth_m'))
+    limit = _manager_param(node, 'shield_max_depth_m')
+    warn = shield_warning(limit)
+    if not warn:
+        # A limit that is set is not one that fits: a floor surveyed for a
+        # deeper pool still lets the hull past this mission's water (#605).
+        bound = mission_depth_bound(mission_fn)
+        if bound is not None and float(limit) > bound:
+            raise RuntimeError(
+                f'preflight refused: shield_max_depth_m {float(limit):.2f} m is deeper '
+                f'than this mission allows ({bound:.2f} m, its MAX_DEPTH_M). Set the '
+                f'venue\'s surveyed limit for this lane.')
+        log.info(f'[PRE  ] depth floor {float(limit):.2f} m (manager shield_max_depth_m'
+                 + (f'; mission allows {bound:.2f} m)' if bound is not None else ')'))
     if warn:
         if require_depth_guard:
             raise RuntimeError(

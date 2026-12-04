@@ -47,6 +47,7 @@ from mongla_planner.missions.competition_config import (
     SAUVC_QUAL_BLIND_OUT_S,
     SAUVC_QUAL_GATE_ALIGN_S,
     SAUVC_QUAL_GATE_MOVE_S,
+    SAUVC_QUAL_MAX_DEPTH_M,
     SAUVC_QUAL_PASS_DEPTH_M,
     SAUVC_QUAL_STANDOFF_S,
     SAUVC_QUAL_TURN_DEG,
@@ -55,6 +56,10 @@ from mongla_planner.missions.competition_config import (
     SEARCH_CREEP_S,
     SEARCH_FORWARD_GAIN,
 )
+
+# The deepest water this run may use, as positive metres: the preflight refuses
+# a manager depth floor deeper than it (#605). The lane's shallowest point sets it.
+MAX_DEPTH_M = -SAUVC_QUAL_MAX_DEPTH_M
 
 _FWD = '/mongla_detector_forward'
 
