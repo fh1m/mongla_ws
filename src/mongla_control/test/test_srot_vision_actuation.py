@@ -190,8 +190,8 @@ def test_a_bad_mode_is_SET_before_it_is_refused():
     AUTO is that common case: every SROT_MOVE leaves the board there."""
     fc = _ModeFC(mode='AUTO', accepts=True)
     _require_srot_vision_mode(fc, None, 'vision_align')
-    assert fc.set_calls == ['STABILIZE']
-    assert fc.get_mode() == 'STABILIZE'
+    assert fc.set_calls == ['DEPTH_HOLD']
+    assert fc.get_mode() == 'DEPTH_HOLD'
 
 
 def test_SURFACE_is_never_switched_out_of_even_when_the_board_would_take_it():
@@ -229,8 +229,8 @@ def test_MANUAL_is_switched_to_STABILIZE_and_not_accepted():
     assert 'MANUAL' not in _SROT_VISION_MODES
     fc = _ModeFC(mode='MANUAL')
     _require_srot_vision_mode(fc, None, 'vision_align')
-    assert fc.set_calls == ['STABILIZE'], (
-        'a board in MANUAL must be moved to STABILIZE, not accepted as-is')
+    assert fc.set_calls == ['DEPTH_HOLD'], (
+        'a board in MANUAL must be moved to DEPTH_HOLD, not accepted as-is')
 
 
 def test_the_check_re_reads_rather_than_trusting_set_mode():
@@ -240,7 +240,7 @@ def test_the_check_re_reads_rather_than_trusting_set_mode():
     fc = _ModeFC(mode='AUTO', accepts=False)
     with pytest.raises(MovementError):
         _require_srot_vision_mode(fc, None, 'vision_move')
-    assert fc.set_calls == ['STABILIZE'], 'it must at least try'
+    assert fc.set_calls == ['DEPTH_HOLD'], 'it must at least try'
 
 
 def test_an_unknown_mode_is_refused_not_assumed_fine():
@@ -320,8 +320,41 @@ def test_vision_align_SETS_the_mode_when_the_board_will_take_it():
     h = _VerbHarness(fc)
     with pytest.raises(AssertionError, match='mode gate did NOT fire'):
         h.vision_align(camera='forward', target_class='gate', axes='lat,yaw')
-    assert fc.set_calls == ['STABILIZE']
-    assert fc.get_mode() == 'STABILIZE'
+    assert fc.set_calls == ['DEPTH_HOLD']
+    assert fc.get_mode() == 'DEPTH_HOLD'
+
+
+def test_a_vision_loop_holds_depth():
+    """STABILIZE flies the pilot's throttle (`thr = in.sp_throttle` in Hengla's
+    computeDemands) and the vision loops never command heave, so an align in
+    STABILIZE drifted on buoyancy. DEPTH_HOLD is STABILIZE plus the pressure
+    loop: same attitude call, same pilot surge and sway (#603)."""
+    fc = _ModeFC(mode='AUTO', accepts=True)
+    _require_srot_vision_mode(fc, None, 'vision_align')
+    assert fc.get_mode() == 'DEPTH_HOLD'
+
+
+class _BaroDownFC(_ModeFC):
+    """Asked for DEPTH_HOLD with an unhealthy barometer, Hengla falls back to
+    STABILIZE (task_control_loop.cpp, "Depth refused: ...")."""
+
+    def set_mode(self, mode, timeout=8.0, **kw):
+        self.set_calls.append(mode)
+        self._mode = 'STABILIZE' if mode == 'DEPTH_HOLD' else mode
+        return (True, mode)
+
+
+def test_a_board_that_will_not_hold_depth_is_refused_not_flown_in_stabilize():
+    fc = _BaroDownFC(mode='AUTO')
+    with pytest.raises(MovementError, match='depth'):
+        _require_srot_vision_mode(fc, None, 'vision_align')
+    assert fc.set_calls == ['DEPTH_HOLD']
+
+
+def test_stabilize_chosen_by_the_operator_is_kept():
+    fc = _ModeFC(mode='STABILIZE')
+    _require_srot_vision_mode(fc, None, 'vision_align')
+    assert fc.set_calls == []
 
 
 # =========================================================================== #
