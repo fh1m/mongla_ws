@@ -176,10 +176,21 @@ def bump(mongla, cls):
     if not locked:
         mongla.note(cls, 'never centred: not bumped', success=False)
         return
-    mongla.vision.move(cls, camera='forward', fwd=SAUVC_FLARE_STOP_FILL, mode='height',
-                       gain=SAUVC_FLARE_GAIN, duration=SAUVC_FLARE_MOVE_S)
+    approach = mongla.vision.move(cls, camera='forward', fwd=SAUVC_FLARE_STOP_FILL,
+                                  mode='height', gain=SAUVC_FLARE_GAIN,
+                                  duration=SAUVC_FLARE_MOVE_S)
+    reason = getattr(approach, 'reason', 'FAILED')
+    if not approach:
+        # The push is timed and blind: only an approach that reached contact
+        # range may start it (#607). An operator abort moves no further.
+        mongla.note(cls, f'approach {reason}: not pushed', success=False)
+        if reason != 'ABORTED':
+            mongla.move_back(SAUVC_FLARE_BACKOFF_S, gain=SAUVC_FLARE_GAIN)
+        return
     mongla.move_forward(SAUVC_FLARE_PUSH_S, gain=SAUVC_FLARE_GAIN)
     mongla.move_back(SAUVC_FLARE_BACKOFF_S, gain=SAUVC_FLARE_GAIN)
+    # Nothing watches the ball fall, so a push is an attempt, not a score.
+    mongla.note(cls, 'contact attempted; knock-off not confirmed')
 
 
 def creep_forward(mongla):
