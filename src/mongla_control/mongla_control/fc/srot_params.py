@@ -63,6 +63,26 @@ class SrotParams:
                            p1=float(message_id), p2=interval_us)
         return None
 
+    def message_interval_hz(self, message_id, timeout: float = 1.0):
+        """The rate the board itself reports for a stream (GET_MESSAGE_INTERVAL, 510).
+
+        Hz; 0.0 for a stream the board has disabled; None when it does not own
+        the stream (interval 0) or did not answer. The reply is a MESSAGE_INTERVAL
+        message, not the ACK, and only our own requests produce one, so the slot
+        is cleared first and a reply for another stream is not taken.
+        """
+        self.master.messages.pop('MESSAGE_INTERVAL', None)
+        self._command_long(mavutil.mavlink.MAV_CMD_GET_MESSAGE_INTERVAL,
+                           p1=float(message_id))
+        deadline = time.monotonic() + float(timeout)
+        while time.monotonic() < deadline:
+            m = self._cache('MESSAGE_INTERVAL')
+            if m is not None and int(m.message_id) == int(message_id):
+                us = int(m.interval_us)
+                return None if us == 0 else 0.0 if us < 0 else 1e6 / us
+            time.sleep(0.02)
+        return None
+
     def calibrate_barometer(self, timeout: float = 6.0):
         """Re-zero the depth reference: PREFLIGHT_CALIBRATION (241) p3=1 (baro)."""
         self._clear_ack()
@@ -296,3 +316,15 @@ class SrotParams:
         authority. Returns True on a PARAM_VALUE echo confirming the value.
         """
         return self.set_param('JS_GAIN_DEFAULT', value, timeout=timeout)
+
+
+def rate_shortfalls(asked: dict, got: dict, tol: float = 0.02) -> list[str]:
+    """One line per stream the board does not run at the requested rate."""
+    out = []
+    for mid, hz in asked.items():
+        have = got.get(mid)
+        if have is None:
+            out.append(f'msgid {mid}: asked {hz} Hz, rate not confirmed by the board')
+        elif hz > 0 and abs(have - hz) > tol * hz:
+            out.append(f'msgid {mid}: asked {hz} Hz, the board runs {have:.1f} Hz')
+    return out
