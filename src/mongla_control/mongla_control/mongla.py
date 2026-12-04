@@ -234,13 +234,17 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         return self._board('move_right', on_progress, duration=duration,
                            gain=gain, settle=settle)
 
-    def yaw_left(self, target, timeout=30.0, settle=0.0, on_progress=None):
-        return self._relative_turn('yaw_left', target, timeout, settle, on_progress)
+    def yaw_left(self, target, timeout=30.0, settle=0.0, on_progress=None,
+                 *, yaw_rate_deg_s=0.0):
+        return self._relative_turn('yaw_left', target, timeout, settle, on_progress,
+                                   yaw_rate_deg_s=yaw_rate_deg_s)
 
-    def yaw_right(self, target, timeout=30.0, settle=0.0, on_progress=None):
-        return self._relative_turn('yaw_right', target, timeout, settle, on_progress)
+    def yaw_right(self, target, timeout=30.0, settle=0.0, on_progress=None,
+                 *, yaw_rate_deg_s=0.0):
+        return self._relative_turn('yaw_right', target, timeout, settle, on_progress,
+                                   yaw_rate_deg_s=yaw_rate_deg_s)
 
-    def _relative_turn(self, verb, target, timeout, settle, on_progress):
+    def _relative_turn(self, verb, target, timeout, settle, on_progress, *, yaw_rate_deg_s=0.0):
         """A relative turn, in legs of at most MAX_TURN_LEG_DEG.
 
         The board picks a relative turn's direction from the sign of
@@ -254,6 +258,7 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         fails ends the turn and says which leg; an abort between legs is
         honoured, because the next leg's command scope would clear it.
         """
+        rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         try:
             total = float(target)
         except (TypeError, ValueError):
@@ -261,11 +266,11 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         if not math.isfinite(total) or abs(total) <= MAX_TURN_LEG_DEG or abs(total) > 360.0:
             # One leg, or a bad target the verb table refuses with its own reason.
             return self._board(verb, on_progress, target=target,
-                               timeout=timeout, settle=settle)
+                               timeout=timeout, settle=settle, **rate_field)
         with self._command_scope(verb):
-            return self._relative_turn_legs(verb, total, timeout, settle, on_progress)
+            return self._relative_turn_legs(verb, total, timeout, settle, on_progress, **rate_field)
 
-    def _relative_turn_legs(self, verb, total, timeout, settle, on_progress):
+    def _relative_turn_legs(self, verb, total, timeout, settle, on_progress, **rate_field):
         # One immutable owner and command lock cover ALL legs. A newer command
         # cannot clear cancellation between two individually scoped board moves.
         n = math.ceil(abs(total) / MAX_TURN_LEG_DEG)
@@ -277,15 +282,17 @@ class Mongla(VisionVerbs, LocalizationVerbs):
             prog = None if on_progress is None else \
                 (lambda f, k=k: on_progress((k + f) / n))
             res = self._board(verb, prog, target=total / n, timeout=timeout,
-                              settle=settle if k == n - 1 else 0.0)
+                              settle=settle if k == n - 1 else 0.0, **rate_field)
             if not res.success:
                 res.message = f'{verb} {total:+.0f} deg, leg {k + 1}/{n}: {res.message}'
                 return res
         return res
 
-    def turn(self, target, timeout=30.0, settle=0.0, on_progress=None):
+    def turn(self, target, timeout=30.0, settle=0.0, on_progress=None,
+                 *, yaw_rate_deg_s=0.0):
+        rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._board('turn', on_progress, target=target,
-                           timeout=timeout, settle=settle)
+                           timeout=timeout, settle=settle, **rate_field)
 
     def set_depth(self, target, timeout=30.0, settle=0.0, on_progress=None):
         res = self._board('set_depth', on_progress, target=target,
