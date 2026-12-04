@@ -34,6 +34,9 @@ the two bench checks pass. That includes the search creep fallback. The vision
 verbs themselves run in STABILIZE and are not gated (test_sauvc_srot_port.py).
 """
 
+from dataclasses import dataclass
+
+from mongla_control.motion_vision import _CODE_NAME
 from mongla_planner.client import TaskAbandoned
 from mongla_planner.missions.competition_config import (
     SAUVC_NAV_BUDGET_S,
@@ -92,12 +95,46 @@ def run(mongla, log=None):
             mongla.disarm()
 
 
+# What the gate leg can claim, strongest first. Only an estimated crossing
+# admits later tasks; none of these is measured whole-hull passage (#79, #518).
+NAV_TIERS = (
+    'ESTIMATED_CROSSING',  # the gate ran off the frame around the camera axis
+    'COMMIT_UNVERIFIED',   # the commit leg ran; nothing says the hull crossed
+    'BLIND_TRANSIT',       # a timed leg on heading alone
+    'NOT_LOCKED',          # the gate was never centred; nothing was driven
+)
+# A pass-through that ended without a commit, under the vision verb's own name
+# (the server's outcome names, plus the DSL's 'FAILED'), when no blind leg
+# follows it. Read from the one table, so a new outcome cannot be refused here.
+VISION_MISSES = tuple(sorted(
+    {n for n in _CODE_NAME.values() if n not in ('ALIGNED',) + NAV_TIERS} | {'FAILED'}))
+
+
+@dataclass(frozen=True)
+class NavOutcome:
+    """The gate leg's result, by the evidence it was earned on.
+
+    True only for ESTIMATED_CROSSING, so `if navigate(...)` keeps meaning what
+    it meant; the tier name is what reaches the scoreboard. A vision verdict
+    that is not a crossing (LOST, TIMEOUT, ...) passes through under its own
+    name when no blind leg follows it.
+    """
+    tier: str
+
+    def __post_init__(self):
+        if self.tier not in NAV_TIERS + VISION_MISSES:
+            raise ValueError(f'not a navigation outcome: {self.tier!r}')
+
+    def __bool__(self):
+        return self.tier == 'ESTIMATED_CROSSING'
+
+
 def navigate(mongla, log=None):
     """The task itself. Assumes armed and at search depth.
 
-    Returns True only when the vision transit reported an estimated pass;
-    this is not independently measured whole-hull crossing evidence. A blind
-    transit or no attempt returns False, which blocks later tasks in the full run.
+    Returns a `NavOutcome`, true only when the vision transit reported an
+    estimated pass; this is not independently measured whole-hull crossing
+    evidence. Every other tier blocks later tasks in the full run.
     """
     mongla.resume_detector('forward')
     mongla.set_model(_MODEL, node=_FWD)
@@ -140,14 +177,28 @@ def navigate(mongla, log=None):
     # Not after a commit leg (#79): an unverified pass-through already drove
     # past where the gate was last seen, and a second, blind leg on top of
     # it is the one way to reach the far wall.
-    if SAUVC_BLIND_TRANSIT_ENABLED and not passed and not getattr(passed, 'committed', False):
+    if passed:
+        outcome = NavOutcome('ESTIMATED_CROSSING')
+    elif getattr(passed, 'committed', False):
+        outcome = NavOutcome('COMMIT_UNVERIFIED')
+    elif SAUVC_BLIND_TRANSIT_ENABLED:
         if log:
             log('[SAUVC] gate never locked -- blind transit, '
                 f'{SAUVC_BLIND_TRANSIT_S:.0f}s at gain {SAUVC_BLIND_GAIN}')
         mongla.move_forward(SAUVC_BLIND_TRANSIT_S, gain=SAUVC_BLIND_GAIN)
+        outcome = NavOutcome('BLIND_TRANSIT')
+    elif passed is None:
+        outcome = NavOutcome('NOT_LOCKED')
+    else:
+        name = getattr(passed, 'reason', None)
+        if name not in VISION_MISSES:
+            if log:
+                log(f'[SAUVC] gate leg ended {name!r}, recorded as FAILED')
+            name = 'FAILED'
+        outcome = NavOutcome(name)
 
     mongla.pause_detector('forward')
-    return bool(passed)
+    return outcome
 
 
 # ── Mission-authored fallback search pattern (pure control) ────────────────────

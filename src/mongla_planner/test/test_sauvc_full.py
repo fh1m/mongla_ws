@@ -87,7 +87,7 @@ def test_a_blind_or_failed_gate_is_recorded_unconfirmed():
     msg, ok = d.notes['navigation'][-1]
     assert not ok and msg.startswith('unconfirmed')
     msg, ok = _run().notes['navigation'][-1]
-    assert ok and msg.startswith('estimated crossing')
+    assert ok and msg.startswith('ESTIMATED_CROSSING')
     assert 'not independently verified' in msg
 
 
