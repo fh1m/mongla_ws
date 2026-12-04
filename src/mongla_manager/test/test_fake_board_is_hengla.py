@@ -19,6 +19,8 @@ import socket
 import sys
 import time
 
+os.environ.setdefault('MAVLINK20', '1')   # before pymavlink picks its dialect
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fake_srot_board as fb  # noqa: E402  (MAVLink 2 before pymavlink loads)
 
