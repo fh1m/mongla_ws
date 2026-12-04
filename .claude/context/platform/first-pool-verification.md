@@ -33,7 +33,8 @@ These are not tests, they are permissions. A NO here ends the day.
 builds mix for the old eight-thruster Dubomini frame (`FRAME_CLASS 0`); the
 geometric allocator merged in srot-control-board #39 offers only `mongla5` (no
 roll pair) and `vectored8_geom`, and only in an experimental build. The
-seven-thruster hull has no frame class yet (srot-control-board #82, #102). Until
+seven-thruster hull has no frame class yet (srot-control-board #82, #102, #114). `bringup_check`
+names the class it reads and never passes this row while that holds. Until
 it does, every move verb thrusts through a matrix built for another vehicle:
 test motion only as far as `motor_test` and a short, tethered `move_forward`
 proves the axes are right.

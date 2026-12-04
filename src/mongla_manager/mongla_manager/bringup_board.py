@@ -382,6 +382,38 @@ def _heap_verdict(named: dict) -> tuple[str, str, str]:
     return (PASS, 'board heap', f'{heap} B free (baseline {HEAP_BASELINE_BYTES} B)')
 
 
+# Hengla FRAME_CLASS values (mixer.cpp). None maps the seven-thruster hull yet:
+# srot-control-board#114 asks for it, so no answer here can be a PASS.
+FRAME_NAMES = {0: 'legacy eight-thruster Dubomini matrix', 1: 'mongla5',
+               2: 'vectored8_geom'}
+
+
+def _frame_verdict(requested: float | None,
+                   active: float | None) -> tuple[str, str, str]:
+    """Which thrust allocation the board flies (water gate 0.7).
+
+    FRAME_ACT is sent in the first three boot banners only, so a check that
+    connects later sees the request (FRAME_CLASS) and cannot confirm it took.
+    """
+    if requested is None:
+        return (WARN, 'thrust allocation unknown',
+                'FRAME_CLASS unreadable: the mixer this board flies is not known')
+    req = int(round(requested))
+    name = FRAME_NAMES.get(req, f'unknown class {req}')
+    if req == 0:
+        return (WARN, 'thrust allocation: legacy',
+                f'FRAME_CLASS 0, the {name}, not the seven-thruster hull '
+                '(srot-control-board#114)')
+    if active is None:
+        return (WARN, 'thrust allocation not confirmed',
+                f'FRAME_CLASS {req} ({name}) requested but not confirmed: FRAME_ACT is '
+                'sent only at boot, and the boot can refuse it (FRAME_CLASS REFUSED)')
+    act = int(round(active))
+    return (WARN, 'thrust allocation',
+            f'FRAME_ACT {act} ({FRAME_NAMES.get(act, "unknown")}): no class maps the '
+            'seven-thruster hull yet (srot-control-board#114)')
+
+
 def _resolve_srot_for_check(device: str = '') -> tuple[str, str]:
     """(conn, probe_state) for the SROT board. `probe_state` is '', 'mavlink',
     'busy' or 'silent' -- '' when the operator named the endpoint explicitly.
@@ -580,6 +612,8 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
 
         # Bench mode, saved to flash. See _gcs_failsafe_verdict for why this is graded
         # rather than left to the "check it before every session" line in the docs.
+        out.append(_frame_verdict(_read_param(conn, 'FRAME_CLASS'),
+                                  named.get('FRAME_ACT')))
         out.append(_gcs_failsafe_verdict(_read_param(conn, 'FS_GCS_ENABLE'),
                                          _read_param(conn, 'FS_GCS_COMPID')))
     except Exception as exc:                       # noqa: BLE001

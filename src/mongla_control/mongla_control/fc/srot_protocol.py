@@ -218,6 +218,36 @@ TURN_ABSOLUTE = 1
 
 VALID_MOVE_TYPES = frozenset(range(0, 10))   # p1 0..9; anything else the board DENIEs
 
+# What the board can do, in one place (#611). An ACK, an advertised capability
+# bit or a stored item is not execution: `MAV_PROTOCOL_CAPABILITY_MISSION_INT`
+# is set and mission upload is ACCEPTED, but nothing on the board reads a stored
+# item back. Mission sequencing runs on the companion. `connect` prints this
+# table; test_srot_protocol_drift.py checks each row against the firmware source.
+SUPPORT_STATES = ('stock', 'stock_not_exposed', 'storage_only', 'experimental',
+                  'unavailable')
+BOARD_SUPPORT = {
+    # name: (state, firmware source, what it means for an operator)
+    'srot_move': ('stock', 'mav_commands.cpp MAV_CMD_SROT_MOVE',
+                  'wire types 0..9, run and braked on the board'),
+    'manual_control': ('stock', 'mav_commands.cpp onManualControl',
+                       'pilot stick; neutral after 1 s without a frame'),
+    'set_mode': ('stock', 'mav_commands.cpp MAV_CMD_DO_SET_MODE',
+                 'accepted is not taken: re-read HEARTBEAT'),
+    'motor_test': ('stock', 'mav_commands.cpp MAV_CMD_DO_MOTOR_TEST', 'armed only'),
+    'axis_stunt': ('stock_not_exposed', 'mav_commands.cpp MAV_CMD_USER_1..3',
+                   'N x 360 on one axis; no Mongla verb (#612)'),
+    'fixed_pattern': ('stock_not_exposed', 'mav_commands.cpp MAV_CMD_USER_4',
+                      'one built-in pattern, not an arbitrary route (#612)'),
+    'mission_storage': ('storage_only', 'mission.cpp',
+                        'upload, download and clear of an item array only'),
+    'mission_execution': ('unavailable', 'mission.cpp (no reader)',
+                          'the board never flies a stored route'),
+    'measured_distance': ('experimental', 'srot-control-board#110 (wire type 10)',
+                          'stock firmware DENIES it; separate build profile'),
+    'velocity_uplink': ('experimental', 'srot-control-board#108',
+                        'bench receiver profile; stock ignores it'),
+}
+
 # ---------------------------------------------------------------------- #
 #  Flight modes -- HEARTBEAT.custom_mode (JETSON_COMMS.md §3)             #
 # ---------------------------------------------------------------------- #

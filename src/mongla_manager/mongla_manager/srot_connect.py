@@ -488,6 +488,16 @@ def _snapshot_params(conn, timeout_s: float = 20.0) -> dict:
     return params_from_messages(msgs)
 
 
+def support_table(as_json: bool = False) -> str:
+    """The board's capability contract (srot_protocol.BOARD_SUPPORT), for an operator."""
+    from mongla_control.fc import srot_protocol as sp
+    if as_json:
+        return json.dumps({k: {'state': st, 'source': src, 'note': note}
+                           for k, (st, src, note) in sp.BOARD_SUPPORT.items()}, indent=2)
+    rows = [f'{k:<18} {st:<18} {note}' for k, (st, _src, note) in sp.BOARD_SUPPORT.items()]
+    return '\n'.join([f'{"capability":<18} {"state":<18} meaning', *rows])
+
+
 def main(argv=None) -> int:
     # Imported here because the report reads this module. Same two forms as
     # srot_format above: in the package, or run as a file.
@@ -511,6 +521,9 @@ def main(argv=None) -> int:
     ap.add_argument('--json', action='store_true', help='machine-readable output')
     ap.add_argument('--no-roles', action='store_true',
                     help='skip the PCA9685 role read (16 param round-trips)')
+    ap.add_argument('--support', action='store_true',
+                    help='print what the board supports (stock, experimental, '
+                         'storage only, unavailable) and exit; no board needed')
     ap.add_argument('--params-out', metavar='FILE',
                     help='read every board parameter into FILE (JSON) and exit; '
                          'read-only, indices that never arrived are listed as missing')
@@ -526,6 +539,9 @@ def main(argv=None) -> int:
             if snap.get('missing'):
                 print(f'WARNING: {label} is missing indices {snap["missing"]}')
         return 1 if rows else 0
+    if args.support:
+        print(support_table(as_json=args.json))
+        return 0
 
     # Same resolver the manager uses, so `connect`, `bringup_check` and
     # `start` can never disagree about WHERE the board is -- a tool that looks in a
