@@ -30,6 +30,7 @@ GUARDS = (
     'test/test_no_capability_is_unreachable_anywhere.py',
     'test/test_the_retired_stack_stays_retired.py',
     'test/test_package_xml_declares_imports.py',
+    'test/test_one_log_line_one_severity.py',
     'test/test_tools_point_at_files_that_exist.py',
     'test/test_workspace_stays_clean.py',
     'test/test_notes_never_leave_the_machine.py',

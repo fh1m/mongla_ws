@@ -22,6 +22,17 @@ lines that matter:
   still arming.
 - **Depth loop settled** — refuses to arm while the depth controller is saturated.
 
+Then record what the board is configured with, and compare it with the last session:
+
+```bash
+ros2 run mongla_manager connect --params-out "$MONGLA_RUN_DIR/params.json"
+ros2 run mongla_manager connect --params-diff <last session>/params.json "$MONGLA_RUN_DIR/params.json"
+```
+
+The snapshot is read-only and exits non-zero when the board's stream left gaps, naming the
+missing indices. The diff exits 1 on any difference. A changed `FRAME_REVERSE`, motor
+direction or depth gain between sessions is a reason to stop before arming, not a footnote.
+
 **Warning: The board's automatic-mode depth loop has never run closed in water.** It closed
 in `DEPTH_HOLD`, on the old hull, in the firmware team's 2026-08-06/07 tests, and the switch from
 there to `AUTO` crashed the board. Two armed bench checks gate every on-board move, including
@@ -38,8 +49,11 @@ Both battery packs, per-ESC RPM and temperature, the depth controller's own comm
 output, leak, kill, water temperature, heap and stacks. A value the board cannot stand behind
 renders `--`, never `0.0`.
 
-**Kill switch:** confirm it is live before anything is armed. Until the open firmware ask
-lands, "power is live" and "I cannot hear the power board" can look the same from here.
+**Kill switch:** confirm it is live before anything is armed. The kill line has three
+states: `clear`, `ENGAGED`, and `UNKNOWN` when the second board's link is down, which
+refuses arming unless the bench override is set. On rev-15 firmware an engaged switch also
+says why: `encoder fault latched` (clear it at the second board) or `not an encoder fault`
+(the switch is OFF, or a reason the board cannot name).
 
 ## Bringing the stack up
 

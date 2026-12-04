@@ -164,7 +164,12 @@ def run(mongla, node, log, mission_fn, *, allow_no_height: bool,
         log.info('[PRE  ] no course named (mission COURSE or the deck\'s course:)')
     src = _latched_string(node, '/mongla/flow/height_source', 2.5, good=HEIGHT_OK)
     ok, msg = height_decision(src, allow_no_height)
-    (log.info if msg.startswith('ok') else log.warning if ok else log.error)(
-        f'[PRE  ] {msg}')
+    # Two call sites: rclpy refuses one line that changes severity.
+    if msg.startswith('ok'):
+        log.info(f'[PRE  ] {msg}')
+    elif ok:
+        log.warning(f'[PRE  ] {msg}')
+    else:
+        log.error(f'[PRE  ] {msg}')
     if not ok:
         raise RuntimeError(msg)

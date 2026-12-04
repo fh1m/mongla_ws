@@ -589,7 +589,7 @@ class TelemetryMixin:
             f'WTEMP {self._tel(tel.water_temp_c, "{:.1f}", "C")} | '
             f'MAGACC {self._tel(tel.mag_accuracy, "{:.0f}")} | '
             f'LEAK {"--" if tel.leak is None else ("WET" if tel.leak else "dry")} | '
-            f'KILL {_kill_text(tel.kill_switch)}')
+            f'KILL {_kill_text(tel.kill_switch, getattr(tel, "kill_fault", None))}')
         self.get_logger().info(f'[SROT ] RPM  {rpm}')
         if tel.esc_temp_c:
             self.get_logger().info(f'[SROT ] ESC°C{etemp}')

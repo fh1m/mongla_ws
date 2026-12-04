@@ -7,6 +7,8 @@ disabled stream, 0 for one it does not own (mav_stream.cpp getMessageInterval).
 """
 from types import SimpleNamespace as NS
 
+import os
+os.environ['MAVLINK20'] = '1'   # before pymavlink, or ESC/v2 frames decode as UNKNOWN (fc/_srot_base.py)
 from pymavlink import mavutil
 
 from mongla_control.fc.srot_fc import SrotFC

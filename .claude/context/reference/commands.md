@@ -4,7 +4,7 @@
 > `python3 tools/ci/gen_reference.py`. A test fails if it has drifted from the source.
 > Every row below was read out of the file named beside it, never written from memory.
 
-**25 verbs.** On the SROT board **11** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
+**26 verbs.** On the SROT board **11** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
 
 ## 1. Verbs — `mongla_control/commands.py`
 
@@ -14,6 +14,7 @@
 | `calc_distance` | `phase` | `phase=start` | host | Downward optical-flow distance bracket: phase='start' latches the axis + resets, 'stop' returns accumulated metres in final_value. |
 | `calibrate_depth` | — | — | host | Re-zero the barometer at the surface so depth reads 0 before a dive. DISARMED + surface only; verifies the re-zero took. Auto-run by mission_reset; also standalone. |
 | `disarm` | `timeout` | `timeout=20.0` | host | Disarm and confirm it took on the board's HEARTBEAT. Signals abort first, so a running verb stops. |
+| `drive` | `surge`, `sway`, `heave`, `yaw_rate`, `duration`, `gain`, `keep_mode` | `surge=0.0`, `sway=0.0`, `heave=0.0`, `yaw_rate=0.0`, `gain=30.0`, `keep_mode=False` | host | One compound leg: surge, sway, heave and yaw_rate (each -1..1 of the gain cap, unset = 0) in one MANUAL_CONTROL frame for a lease of `duration` s (at most 10). Enters DEPTH_HOLD itself, where heave moves the depth target; keep_mode=true stays in STABILIZE, where heave is open-loop thrust. Never leaves SURFACE; ends neutral; stops if the mode is lost. No streamed roll or pitch. |
 | `fire` | `fire_channel` | `fire_channel=0.0` | host | Activate payload BOARD channel N (1..16) -- the same n as SERVO{n}_ROLE, no host-side map. The board decides: a SWITCH channel fires, a PWM/SERVO channel is REFUSED (it is the on-board arm). `mongla_manager connect` lists which is which. |
 | `go_to` | `x_m`, `y_m`, `tolerance_m`, `duration`, `gain`, `keep_mode` | `tolerance_m=0.5`, `duration=60.0`, `gain=30.0`, `keep_mode=False` | host | Drive to pool point (x_m, y_m) on the localization estimate: surge and sway in verified DEPTH_HOLD, depth and heading held by the board; enters DEPTH_HOLD itself unless keep_mode. Refused before anything moves unless localization is usable and its sigma is within tolerance_m; stops if it goes bad or motion reads blocked. final_value = metres left. |
 | `head` | — | — | host | Read current heading (degrees) at execution time. Result is in final_value. Also works as a magic value in other CLI commands: --target head resolves to the live heading the moment the command runs. |

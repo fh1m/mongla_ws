@@ -30,6 +30,7 @@ from mongla_interfaces.action import Move
 
 from .vision_verbs import VisionVerbs
 from .localization_verbs import LocalizationVerbs
+from .drive_verb import DriveVerb
 from .fc.base      import FireResult, FIRE_NOT_READY, FIRE_THRUSTER_FAULT, FIRE_DENIED
 from .fc.base      import SUCCEEDED, FAILED, ABORTED
 from .errors       import MovementError, NotArmedError
@@ -78,7 +79,7 @@ def _fresh_depth(fc, *, since=None):
     return depth
 
 
-class Mongla(VisionVerbs, LocalizationVerbs):
+class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
     """Serialised verb facade over the board driver.
 
     fc                    -- the board driver (`SrotFC`)
@@ -609,8 +610,13 @@ class Mongla(VisionVerbs, LocalizationVerbs):
                                      'calibrate_depth: unverified', final_value=pre)
         verified = abs(post) <= self._BARO_ZERO_TOL_M
         tag = 'OK' if verified else 'FAILED (post not ~0)'
-        (self.log.info if verified else self.log.warning)(
-            f'[BARO ] depth re-zero: pre={pre:+.3f}m -> post={post:+.3f}m  {tag}')
+        # Two call sites: rclpy refuses one line that changes severity.
+        if verified:
+            self.log.info(
+                f'[BARO ] depth re-zero: pre={pre:+.3f}m -> post={post:+.3f}m  {tag}')
+        else:
+            self.log.warning(
+                f'[BARO ] depth re-zero: pre={pre:+.3f}m -> post={post:+.3f}m  {tag}')
         return self._make_result(verified or not strict,
                                  f'calibrate_depth: {tag}', final_value=post)
 

@@ -1778,3 +1778,18 @@ the qualification lane's shallowest water (1.28 m at the wall), and
 `SAUVC_QUAL_MAX_DEPTH_M`, which states that bound, was read by nothing. A mission
 module now declares `MAX_DEPTH_M`; the preflight refuses a deeper floor and logs the
 limit it read. Qualification declares its own from that constant. Issue #605.
+
+### A mission raised in its own logging the first time a verb failed after one succeeded `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+rclpy identifies a logging call by its source line and refuses a line that changes
+severity: `(log.info if ok else log.warning)(msg)` logs once, then raises `ValueError:
+Logger severity cannot be changed between calls` the first time it logs at the other
+level. The mission runner hands the DSL `node.get_logger()`, so `MonglaMission._send`
+(every verb's outcome line) and `note()` raised the first time a failure followed a
+success, before the scoreboard entry was written, and the mission ended there. Nine
+other lines had the same shape (`go_to`, `calibrate_depth`, the budget note, preflight,
+three manager start-up checks, the accel-frame vote, the flow height source). Every
+test used a Python stub logger, which never raises. Found by `drive`'s end-to-end test
+through the real manager. Each is now an if/else with one call per severity;
+`test/test_one_log_line_one_severity.py` rejects the pattern in any source, and
+`test_mission_logging_under_rclpy.py` runs the DSL against a real rclpy logger.

@@ -99,3 +99,20 @@ def test_the_heap_verdict_is_actually_graded_in_the_srot_section():
     src = code_of_file(Path(__file__).resolve().parents[1] / 'mongla_manager'
            / 'bringup_board.py')
     assert 'out.append(_heap_verdict(named))' in src
+
+
+# The low-water mark (HEAP_MIN, rev 15): a leak that recovers between two reads of
+# HEAP never shows in a current value, so the minimum since boot is graded too.
+def test_a_low_water_mark_near_exhaustion_fails_though_heap_recovered():
+    v = _heap_verdict({'HEAP': 156180.0, 'HEAP_MIN': HEAP_FAIL_BYTES - 1.0})
+    assert v[0] == FAIL and 'since boot' in v[2]
+
+
+def test_a_healthy_low_water_mark_is_reported_on_the_pass():
+    v = _heap_verdict({'HEAP': 156180.0, 'HEAP_MIN': 140000.0})
+    assert v[0] == PASS and '140000' in v[2]
+
+
+def test_older_firmware_without_heap_min_grades_as_before():
+    assert _heap_verdict({'HEAP': 156180.0})[0] == PASS
+    assert 'low-water' in _heap_verdict({'HEAP': 156180.0})[2]

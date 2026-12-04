@@ -74,7 +74,7 @@ def _mixer_saturated(lat_pct: float, yaw_pct: float, fwd_pct: float) -> bool:
 
 
 def _srot_drive(fc, *, fwd_pct: float, lat_pct: float, yaw_pct: float,
-                prioritise: bool = True, frame_at=None) -> None:
+                prioritise: bool = True, frame_at=None, up_pct: float = 0.0) -> None:
     """Write one MANUAL_CONTROL frame for the srot board.
 
     Prioritised before it leaves. The board scales a saturated horizontal
@@ -97,7 +97,8 @@ def _srot_drive(fc, *, fwd_pct: float, lat_pct: float, yaw_pct: float,
     # the board driver can record frame-to-command (bead a2c); none for a
     # command from no frame.
     extra = {} if frame_at is None else {'frame_at': frame_at}
-    fc.manual(fwd=fwd, lat=lat, up=0.0, yaw=yaw, **extra)
+    # Heave is its own group on the mixer and is not fitted with the others.
+    fc.manual(fwd=fwd, lat=lat, up=up_pct / 100.0, yaw=yaw, **extra)
 
 
 def _srot_yaw_expressible(mag_pct: float, cap_pct: float) -> float:

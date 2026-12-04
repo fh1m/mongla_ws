@@ -380,10 +380,17 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         if src != self._hsrc_last:
             self._hsrc_last = src
             self._pub_hsrc.publish(String(data=src))
-            (self.get_logger().warn if src == 'none' else self.get_logger().info)(
-                f'[FLOW ] height source: {src}'
-                + (' -- every interval is refused until a course or pool_depth_m '
-                   'gives the floor' if src == 'none' else ''))
+            # Two call sites: rclpy refuses one line that changes severity.
+            if src == 'none':
+                self.get_logger().warn(
+                    f'[FLOW ] height source: {src}'
+                    + (' -- every interval is refused until a course or pool_depth_m '
+                       'gives the floor' if src == 'none' else ''))
+            else:
+                self.get_logger().info(
+                    f'[FLOW ] height source: {src}'
+                    + (' -- every interval is refused until a course or pool_depth_m '
+                       'gives the floor' if src == 'none' else ''))
 
     def _set_pool(self, depth: float, lo: float, hi: float, *,
                   live: bool = False) -> None:
