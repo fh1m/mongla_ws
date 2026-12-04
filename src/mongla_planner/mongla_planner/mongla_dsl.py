@@ -312,9 +312,11 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
         # among the successes. The operator's eye is the last line of defence
         # during a run; give it something to catch.
         ok = bool(getattr(result, 'success', False))
-        (self.log.info if ok else self.log.warning)(
-            _format_outcome(cmd, result) if ok
-            else '!! ' + _format_outcome(cmd, result).lstrip())
+        # Two call sites: rclpy refuses one line that changes severity.
+        if ok:
+            self.log.info(_format_outcome(cmd, result))
+        else:
+            self.log.warning('!! ' + _format_outcome(cmd, result).lstrip())
         self._scoreboard.append({
             'cmd':     cmd,
             'success': bool(getattr(result, 'success', False)),

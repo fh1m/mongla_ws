@@ -609,8 +609,13 @@ class Mongla(VisionVerbs, LocalizationVerbs):
                                      'calibrate_depth: unverified', final_value=pre)
         verified = abs(post) <= self._BARO_ZERO_TOL_M
         tag = 'OK' if verified else 'FAILED (post not ~0)'
-        (self.log.info if verified else self.log.warning)(
-            f'[BARO ] depth re-zero: pre={pre:+.3f}m -> post={post:+.3f}m  {tag}')
+        # Two call sites: rclpy refuses one line that changes severity.
+        if verified:
+            self.log.info(
+                f'[BARO ] depth re-zero: pre={pre:+.3f}m -> post={post:+.3f}m  {tag}')
+        else:
+            self.log.warning(
+                f'[BARO ] depth re-zero: pre={pre:+.3f}m -> post={post:+.3f}m  {tag}')
         return self._make_result(verified or not strict,
                                  f'calibrate_depth: {tag}', final_value=post)
 

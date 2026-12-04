@@ -632,11 +632,14 @@ class SrotTelemetry:
             log = getattr(self, '_log', None)
             if log is not None:
                 try:
-                    (log.info if frame is None else log.warning)(
-                        f'[SROT ] SCALED_IMU2 accel frame '
-                        f'{"proven" if frame is None else "CHANGED from " + repr(frame) + " to"}: '
-                        f'{proven!r} ({self._ACCEL_FRAME_VOTES} consecutive samples '
-                        f'against the attitude-predicted gravity)')
+                    # Two call sites: rclpy refuses one line that changes severity.
+                    tail = (f'{proven!r} ({self._ACCEL_FRAME_VOTES} consecutive samples '
+                            f'against the attitude-predicted gravity)')
+                    if frame is None:
+                        log.info(f'[SROT ] SCALED_IMU2 accel frame proven: {tail}')
+                    else:
+                        log.warning(f'[SROT ] SCALED_IMU2 accel frame CHANGED from '
+                                    f'{frame!r} to: {tail}')
                 except Exception:   # noqa: BLE001 -- logging must not break telemetry
                     pass
             self._accel_frame = frame = proven

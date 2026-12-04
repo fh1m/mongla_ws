@@ -201,8 +201,11 @@ class LocalizationVerbs:
                     control_guard=guard)
             finally:
                 self._send_neutral_and_settle()
-            (self.log.info if out.code == ARRIVED else self.log.warning)(
-                f'[LOCAL] go_to {out.name}: {out.reason}')
+            # Two call sites: rclpy refuses one line that changes severity.
+            if out.code == ARRIVED:
+                self.log.info(f'[LOCAL] go_to {out.name}: {out.reason}')
+            else:
+                self.log.warning(f'[LOCAL] go_to {out.name}: {out.reason}')
             return self._make_result(
                 out.code == ARRIVED, f'go_to {out.name}: {out.reason}',
                 final_value=out.remaining_m, error_value=out.sigma_m,
