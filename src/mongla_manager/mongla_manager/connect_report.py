@@ -43,6 +43,8 @@ def _board(snap: Snapshot) -> list[str]:
     L.append(f'{BOLD}== SROT board =={RESET}')
     L.append(f'  firmware        Hengla {sfmt.fw_version(fsw)}   '
              f'behaviour rev {_f(rev, "{:.0f}")}')
+    tag = sfmt.reported_firmware_identity(av)['custom_tag']
+    L.append(f'  build identity  unverified{f" (reported tag: {tag})" if tag else ""}')
     L.append(f'  state           {RED + "ARMED" + RESET if armed else "disarmed"}   '
              f'mode {mode}')
     if rev is not None and sp is not None and rev < sp.FW_BEHAVIOUR_REV_REQUIRED:

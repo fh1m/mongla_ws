@@ -1585,6 +1585,20 @@ recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
 
+### Helm's mission discovery outlived its node, and its tests did not own their threads `SEEN 2026-12-01` **FIXED**
+
+Issues #567 and #566. `HelmNode.__init__` started an unretained daemon thread that ran
+`ros2 run mongla_planner mission --list` and could log, so publish, after `destroy_node`.
+The worker is now owned: `destroy_node` sets a closing flag under the lock every report
+takes, kills the list process and joins the thread, so a failure finished afterwards
+publishes nothing. The test rig built its nodes and started an executor thread before
+discovery asserts that, on failure, skipped its teardown; it never joined that thread or the
+heartbeat publisher. The rig is now a context manager whose `finally` releases everything,
+and every spinner is shut down and then joined. `test_helm_discovery_lifetime.py`: 2 of 5
+fail with the close removed. The PR557 Humble segfault is not claimed fixed: no native
+backtrace identified it.
+
+
 ### A failed rate negotiation reported the requested rate `REPRODUCED 2026-12-01` **FIXED**
 
 Issue #555. `V4L2MailboxCamera._negotiate` built its `VIDIOC_S_PARM` request as
@@ -1680,6 +1694,20 @@ regressions failed before the change, covering UNKNOWN, COPY, an unsupported
 clock value, and a good/bad/good sequence. This fixes software admission only;
 the trigger/exposure and camera-to-IMU measurements in #34 and #515 remain owed.
 
+### Vision verbs flew in STABILIZE, where nothing holds depth `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+`vision_align` / `vision_move` switched the board to STABILIZE, and `go_to` did the
+same. Hengla's `computeDemands` flies `thr = in.sp_throttle` in STABILIZE; only
+DEPTH_HOLD runs `depth::update`. The vision loops never command heave, so every
+approach drifted on buoyancy, while five docs said the board held depth underneath.
+It was never seen because no vision verb has run in water on this board. Now every
+verb that needs depth hold enters DEPTH_HOLD itself, verifies it took, and logs the
+depth it will hold. On entry Hengla resets the depth loop (`depth::reset(in.depth)`:
+the target is the depth at that instant, integrator zeroed), so the log names that
+depth, says when it is the surface, and says how far it is from the last
+successful `set_depth`. A board that falls back to STABILIZE (unhealthy barometer)
+is refused. `keep_mode=true` is the operator's bypass: stay in DEPTH_HOLD or
+STABILIZE as found. SURFACE is never left. Issue #603; `go_to` carried from #621.
 ### A reached set_depth that ended in STABILIZE counted as held `SEEN 2026-12-04` **FIXED IN REVIEW**
 
 With #597 the host accepts the board's REACHED detail followed by an armed
@@ -1713,3 +1741,13 @@ asked 0.8 / 3, ran 0.45 / 100. Both callbacks now record the accepted value unde
 install lock, and the loader applies it when it installs the model.
 `test_detector_load_handoff.py` covers construction, final setup and an already-live
 model; the two load-time cases fail without the fix.
+### Another controller's MOVE ACK erased ours `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+Hengla addresses each MOVE ACK to its requester. pymavlink keeps one COMMAND_ACK
+per msgid, so with Bondor on the link its ACK landed in the slot ours was in.
+Before #597 the host took it as its own result (#627); after #597 it refused it,
+but our terminal ACK was already gone and the move waited out its budget. The
+reader threads (manager and standalone link) now hand every COMMAND_ACK to
+`SrotFC.note_command_ack`, which keeps only one addressed to us or broadcast, and
+`_move_ack` reads that. Still open in #627: a request token for same-recipient
+retries, which needs a firmware decision.

@@ -30,7 +30,8 @@ duration and the standoff are unmeasured; the detector is sim-trained.
 ON SROT, `move_*`, `set_depth`, `pause`, `stop` and `yaw_right` are SROT_MOVE
 primitives: they enter AUTO, which closes the never-closed depth loop, so the
 board denies them until the two bench checks pass -- the U-turn included. The
-vision verbs run in STABILIZE and are not gated (test_sauvc_srot_port.py).
+vision verbs enter DEPTH_HOLD themselves and are refused when the board will
+not hold depth (test_sauvc_srot_port.py).
 """
 
 from mongla_planner.client import TaskAbandoned

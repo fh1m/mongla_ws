@@ -54,6 +54,13 @@ a late insertion ([#418](https://github.com/fh1m/mongla_ws/issues/418)). Only fi
 restored, so a callback must not do I/O or change node state that replay cannot undo.
 `test_retro.py` injects partial updates on each path.
 
+Delivery can also put a camera or depth update ahead of the IMU interval that contains its
+stamp ([#547](https://github.com/fh1m/mongla_ws/issues/547)). When that interval arrives, the
+log restores its beginning, splits the propagation at each measurement time, and replays the
+updates between the pieces. Overlapping IMU intervals are refused rather than integrating the
+same span twice. `test_retro.py` checks all six delivery orders of two measurements and their
+interval against a filter split by hand.
+
 ## What the filter is allowed to believe
 
 A Kalman filter carries two things: a guess, and how sure it is of the guess. The second is

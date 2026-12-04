@@ -47,6 +47,7 @@ import re
 import signal
 import threading
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -183,6 +184,9 @@ LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 # ONE latched message, so the history travels as one: the last HISTORY_LINES
 # lines as a JSON array on LOG_TAIL, re-latched on every entry.
 HISTORY_LINES = 200
+LIST_CMD = ['ros2', 'run', 'mongla_planner', 'mission', '--list']
+LIST_TIMEOUT_S = 30.0
+LIST_JOIN_S = 5.0
 LOG_TAIL = '/mongla/batighor/log_tail'
 
 class HelmNode(Node):
@@ -214,7 +218,15 @@ class HelmNode(Node):
         self._teleop_said = 0.0
         self.create_timer(0.2, self._tick)
         self.missions = []
-        threading.Thread(target=self._list_missions, daemon=True).start()
+        # Discovery is owned (#567): destroy_node closes `_closing` under
+        # `_alive`, kills the list process and joins the thread, so nothing it
+        # finishes later can publish on a destroyed node.
+        self._alive = threading.Lock()
+        self._closing = threading.Event()
+        self._list_proc = None
+        self._list_thread = threading.Thread(target=self._list_missions, daemon=True,
+                                             name='helm-mission-list')
+        self._list_thread.start()
         # The detectors: their settings, read once a second, and the camera.
         self.tuning = {}                # camera -> {setting: value}
         self.camera = ''
@@ -410,15 +422,44 @@ class HelmNode(Node):
         # depends on mongla_manager, which launches this package, so an
         # import would be a cycle colcon refuses.
         try:
-            run = subprocess.run(['ros2', 'run', 'mongla_planner', 'mission', '--list'],
-                                 capture_output=True, text=True, timeout=30)
-            if run.returncode:
-                self._log(event=f'could not list the missions: exit {run.returncode}: '
-                                f'{run.stderr.strip()[-200:]}')
+            with self._alive:
+                if self._closing.is_set():
+                    return
+                self._list_proc = subprocess.Popen(
+                    LIST_CMD, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                out, err = self._list_proc.communicate(timeout=LIST_TIMEOUT_S)
+            except subprocess.TimeoutExpired:
+                self._list_proc.kill()
+                self._list_proc.communicate()
+                raise
+            if self._list_proc.returncode:
+                self._list_said(f'could not list the missions: exit '
+                                f'{self._list_proc.returncode}: {err.strip()[-200:]}')
                 return
-            self.missions = sorted(l.strip() for l in run.stdout.splitlines() if l.strip())
+            with self._alive:
+                if not self._closing.is_set():
+                    self.missions = sorted(ln.strip() for ln in out.splitlines() if ln.strip())
         except (OSError, subprocess.TimeoutExpired) as exc:
-            self._log(event=f'could not list the missions: {exc!r}')
+            self._list_said(f'could not list the missions: {exc!r}')
+
+    def _list_said(self, event):
+        with self._alive:
+            if not self._closing.is_set():     # never on a destroyed node
+                self._log(event=event)
+
+    def destroy_node(self):
+        """Stop discovery before the publishers it reports on go away."""
+        with self._alive:
+            self._closing.set()
+            proc = self._list_proc
+        if proc is not None and proc.poll() is None:
+            proc.kill()
+        self._list_thread.join(timeout=LIST_JOIN_S)
+        if self._list_thread.is_alive():
+            # Cannot publish (closing is set), but say it rather than hide it.
+            print('helm: mission-list worker did not stop', file=sys.stderr)
+        return super().destroy_node()
 
     def _start_mission(self, who, name):
         v = self.seat.may_send(who, 'mission')

@@ -9,9 +9,9 @@ the align/move outcome rides in ``Move.Result.final_value`` as an
 integer code so the mission DSL branches on it and the action client
 never raises on a miss.
 
-Both stream MANUAL_CONTROL to the board in STABILIZE: the board holds
-attitude, heading and depth at 500 Hz and these verbs add lat / yaw / forward
-on top. Neither moves the depth setpoint -- the board takes none over this
+Both stream MANUAL_CONTROL to the board in DEPTH_HOLD: the board holds
+attitude, heading and pressure depth at 500 Hz and these verbs add lat / yaw /
+forward on top. Neither moves the depth setpoint -- the board takes none over this
 wire -- so a forward ``depth`` axis and a downward fill-driven descent are
 REFUSED with the reason, never run as a verb that silently holds depth.
 
@@ -111,30 +111,49 @@ def _derotation_inputs(fc, vstate):
     return float(rates['yaw_rate']), float(ppr)
 
 
-# Modes in which a streamed MANUAL_CONTROL actually reaches the thrusters.
+# Modes in which a streamed MANUAL_CONTROL moves the hull with attitude held.
 #
-# STABILIZE ONLY: the board holds attitude and heading at 500 Hz and lat/yaw/fwd
-# servo on top. MANUAL is deliberately NOT here.
+# DEPTH_HOLD is the mode a vision verb sets. In Hengla's computeDemands it is
+# STABILIZE plus the pressure loop: the same attitude::stabilize call, the same
+# pilot surge and sway, and depth::update on heave, which holds its target while
+# the stick is neutral. The vision loops never command heave, so in STABILIZE,
+# which flies `thr = in.sp_throttle`, an align drifted on buoyancy (#603).
 #
-# (The two sentences above used to be preceded by their own contradiction -- the
-# pre-correction text "MANUAL works too ... and is allowed" was left in place
-# when the rule was reversed, so the first thing a reader met was the opposite
-# of the code directly below. Deleted rather than annotated: a comment block
-# that argues with itself is worse than either version alone.)
+# Any other mode, STABILIZE included, is switched to DEPTH_HOLD automatically and
+# the log says so. STABILIZE is used only with keep_mode, the operator's bypass,
+# and the log says depth is not held. A board asked for DEPTH_HOLD that lands in
+# STABILIZE has refused depth (an unhealthy barometer) and the verb refuses.
 #
-# MANUAL passes translation through, which is why the first version of this
-# check accepted it. That reasoning was wrong, and the firmware's own contract
-# says so plainly: "MANUAL (mode 19) is raw passthrough with no stabilization
-# at all -- no heading hold, no attitude hold. It is the escape hatch, not a
-# driving mode. Fly STABILIZE." (JETSON_COMMS.md §6.)
-#
-# For a vision loop that is worse than it sounds. `MANUAL_CONTROL` carries no
-# roll or pitch field, so in MANUAL those demands sit at zero and NOTHING
-# corrects an attitude disturbance -- the hull is free to drift off level and
-# stay there. The bounding box then moves for reasons that have nothing to do
-# with the vehicle's position, and the loop chases them. Every gain in
-# `precision-alignment.md` assumes the board is holding attitude underneath.
-_SROT_VISION_MODES = ('STABILIZE',)
+# MANUAL is never accepted: raw passthrough with no attitude or heading hold,
+# and MANUAL_CONTROL carries no roll or pitch, so nothing corrects a
+# disturbance and the bounding box moves for reasons unrelated to position.
+_SROT_VISION_TARGET_MODE = 'DEPTH_HOLD'
+
+# What DEPTH_HOLD holds on entry: Hengla resets the depth loop on every mode
+# change (`depth::reset(in.depth)`: target = the depth measured at that instant,
+# integrator zeroed), the board's own after-move handoff included. It never
+# returns to an earlier set_depth goal. So the announcement names the depth that
+# will be held, and says when it is the surface or away from the last goal.
+# Message thresholds only; nothing here changes control.
+_SURFACE_BAND_M = 0.15
+_GOAL_DRIFT_M = 0.15
+
+
+def _depth_hold_entry_note(fc) -> str:
+    """What the board will hold if it enters DEPTH_HOLD now."""
+    sample = getattr(fc, 'get_depth_sample', lambda: None)()
+    if sample is None:
+        return 'no fresh depth reading; the board refuses DEPTH_HOLD without one'
+    alt = sample[0]                           # altitude: negative below the surface
+    note = f'it will hold the depth it is at now, {-alt:.2f} m'
+    if alt > -_SURFACE_BAND_M:
+        note += ' -- at the surface: no depth was set, run set_depth first to dive'
+    goal = getattr(fc, 'depth_goal_alt', None)
+    if goal is not None and abs(alt - goal) > _GOAL_DRIFT_M:
+        note += (f' -- {abs(alt - goal):.2f} m from the last set_depth '
+                 f'({-goal:.2f} m); set_depth again to return to it')
+    return note
+_SROT_VISION_MODES = ('DEPTH_HOLD', 'STABILIZE')
 
 # The mode that made this check necessary. SURFACE is a FAILSAFE DESTINATION,
 # and the firmware deliberately zeroes translation and yaw in it:
@@ -152,54 +171,76 @@ _SROT_VISION_MODES = ('STABILIZE',)
 # because a consumer would advance a mission on a dead hull.
 
 
-def _require_srot_vision_mode(fc, log, verb: str, abort_fn=None) -> None:
-    """Put the board in a mode where MANUAL_CONTROL actually moves it.
+def _require_srot_vision_mode(fc, log, verb: str, abort_fn=None, *,
+                              keep_mode: bool = False) -> str:
+    """Put the board where MANUAL_CONTROL moves it with depth held; return the mode.
 
-    Sets STABILIZE if it is not already in an acceptable mode, then VERIFIES
-    the change took. Verification is the point: `set_mode` is best-effort on
-    this wire (the firmware's `onSetMode` discards its own return value and
-    sends no ACK), so a request that is silently refused looks identical to one
-    that worked.
+    A verb that needs depth hold enters DEPTH_HOLD itself, because that is what
+    the operator expects it to do, and says so in the log. `keep_mode` is the
+    operator's bypass: the board stays in the mode it is in, if that mode holds
+    attitude (DEPTH_HOLD, or STABILIZE without depth), and is refused otherwise.
 
-    Surface is never switched out of -- only refused. It used to be treated
-    like any other wrong mode and "corrected" to STABILIZE, which let a vision
-    verb pull the hull out of a leak / low-battery / GCS-loss failsafe, or out
-    of the operator's own `surface`, and drive it back down. The board reached
-    SURFACE for a reason this verb cannot see; leaving it is the operator's
-    call (an explicit `set_mode`), never a side-effect of an align. Refused
-    with the same MovementError as a refused STABILIZE, so the manager turns
-    it into a failed Result exactly as before.
+    The change is VERIFIED: `set_mode` is best-effort on this wire (the
+    firmware's `onSetMode` discards its own return value and sends no ACK), so a
+    silent refusal looks identical to success. A board asked for DEPTH_HOLD that
+    lands in STABILIZE has refused depth (an unhealthy barometer) and the verb
+    refuses rather than fly without it.
+
+    SURFACE is never left, only refused: it is a failsafe destination (leak,
+    thruster battery, GCS loss) or the operator's own surface, and leaving it is
+    an explicit set_mode, never a side effect of a verb.
     """
     if abort_fn is not None and abort_fn():
         raise MovementError(f'{verb}: cancelled before mode admission')
     mode = (fc.get_mode() or '').upper()
-    if mode in _SROT_VISION_MODES:
-        return
     if mode == 'SURFACE':
         raise MovementError(
-            f'{verb}: the board is in SURFACE and a vision verb will not take it '
+            f'{verb}: the board is in SURFACE and a verb will not take it '
             f'out. SURFACE is a failsafe destination (leak, thruster battery, GCS '
             f'loss) or an operator surface; the firmware zeroes translation and '
             f'yaw there, so this verb would move nothing. Refusing. Check the '
-            f'failsafe, then set_mode STABILIZE explicitly if it is safe to dive.')
+            f'failsafe, then set_mode DEPTH_HOLD explicitly if it is safe to dive.')
+    if mode == _SROT_VISION_TARGET_MODE:
+        return mode
+    if keep_mode:
+        if mode in _SROT_VISION_MODES:
+            if log is not None:
+                log.warning(f'[CMD  ] {verb}: keep_mode -- staying in {mode}; '
+                            f'depth is NOT held during this verb')
+            return mode
+        raise MovementError(
+            f'{verb}: keep_mode, and the board is in {mode or "an unknown mode"}, '
+            f'which does not hold attitude under MANUAL_CONTROL '
+            f'(DEPTH_HOLD or STABILIZE do). Refusing.')
     if log is not None:
-        log.info(f'[CMD  ] {verb}: board is in {mode or "?"} -- '
-                 f'switching to STABILIZE so MANUAL_CONTROL reaches the thrusters')
+        log.warning(f'[CMD  ] {verb}: board is in {mode or "?"} -- entering '
+                    f'DEPTH_HOLD automatically: {_depth_hold_entry_note(fc)} '
+                    f'(keep_mode=true to stay in {mode or "it"})')
     if abort_fn is not None and abort_fn():
         raise MovementError(f'{verb}: cancelled before mode admission')
-    ok, reason = fc.set_mode('STABILIZE', preserve_surface=True, abort_fn=abort_fn)
+    ok, reason = fc.set_mode(_SROT_VISION_TARGET_MODE, preserve_surface=True,
+                             abort_fn=abort_fn)
     if not ok:
-        raise MovementError(f'{verb}: STABILIZE unconfirmed: {reason}')
+        raise MovementError(f'{verb}: DEPTH_HOLD unconfirmed: {reason}')
     if abort_fn is not None and abort_fn():
         raise MovementError(f'{verb}: cancelled during mode admission')
     mode = (fc.get_mode() or '').upper()
-    if mode not in _SROT_VISION_MODES:
+    if mode == 'STABILIZE':
+        raise MovementError(
+            f'{verb}: the board refused DEPTH_HOLD and fell back to STABILIZE, '
+            f'which it does when depth is unhealthy (barometer); this verb would '
+            f'fly with no depth loop. Refusing. Check the barometer, or pass '
+            f'keep_mode=true from STABILIZE to run without depth hold.')
+    if mode != _SROT_VISION_TARGET_MODE:
         raise MovementError(
             f'{verb}: the board is in {mode or "an unknown mode"} and would not '
-            f'accept STABILIZE. In SURFACE the firmware zeroes translation and '
+            f'accept DEPTH_HOLD. In SURFACE the firmware zeroes translation and '
             f'yaw, so this verb would run, report success, and move nothing. '
             f'Refusing. (A board in SURFACE is usually there because a failsafe '
             f'put it there -- check LEAK, thruster battery, and the GCS link.)')
+    if log is not None:
+        log.info(f'[CMD  ] {verb}: board confirmed in DEPTH_HOLD')
+    return mode
 
 
 
@@ -301,7 +342,7 @@ class VisionVerbs:
                      hold_through_loss=False,
                      fire_channels='', fire_t=0.0,
                      kp_lat=0.0, kp_yaw=0.0,
-                     lost_grace_s=0.0, align_stable_frames=0.0,
+                     lost_grace_s=0.0, align_stable_frames=0.0, keep_mode=False,
                      lock_target=False, ctrl_conf=0.0,
                      range_gain_floor=0.0, ki_lat=0.0, coast_s=0.0,
                      lock_s=0.0,
@@ -395,7 +436,8 @@ class VisionVerbs:
             # Mode FIRST, before resolving the camera: a board in SURFACE
             # discards everything this verb sends, so there is no point waiting
             # for a CameraInfo only to refuse afterwards.
-            _require_srot_vision_mode(self.fc, self.log, 'vision_align', self._abort_fn)
+            _require_srot_vision_mode(self.fc, self.log, 'vision_align', self._abort_fn,
+                                      keep_mode=bool(keep_mode))
             vstate = self._resolve_vision_state(camera)
             stable = int(align_stable_frames) or 3
             fire_note = (f' fire={channels}@{eff_fire_t:.1f}s' if channels else '')
@@ -565,7 +607,7 @@ class VisionVerbs:
                     brake_off=False, brake_gain=0.0,
                     hold_through_loss=False,
                     kp_forward=0.0, kp_lat=0.0, lost_grace_s=0.0,
-                    range_gain_floor=0.0, coast_s=0.0, lock_s=0.0):
+                    range_gain_floor=0.0, coast_s=0.0, lock_s=0.0, keep_mode=False):
         """Drive forward until ``target_class`` fills ``fwd_fill`` % of the frame.
 
         ``mode`` is the fill metric (area/width/height). ``maintain_on``
@@ -592,7 +634,8 @@ class VisionVerbs:
         passthrough = float(fwd_fill) <= 0.0
         with self._command_scope('vision_move'):
             self._send_neutral_and_settle()
-            _require_srot_vision_mode(self.fc, self.log, 'vision_move', self._abort_fn)
+            _require_srot_vision_mode(self.fc, self.log, 'vision_move', self._abort_fn,
+                                      keep_mode=bool(keep_mode))
             vstate = self._resolve_vision_state(camera)
             self.log.info(
                 f'[CMD  ] vision_move camera={camera!r} class={target_class!r} '

@@ -128,8 +128,12 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
         # presence reaches the wire, and that line is sent once, at first arm.
         note_text = getattr(self.fc, 'note_statustext', None)
         note_param = getattr(self.fc, 'note_param_value', None)
+        # COMMAND_ACK: Hengla addresses each ACK to its requester, and Bondor's
+        # landed in the one slot on top of ours (#627).
+        note_ack = getattr(self.fc, 'note_command_ack', None)
         _DEMUX = {'NAMED_VALUE_FLOAT': note, 'BATTERY_STATUS': note_batt,
-                  'STATUSTEXT': note_text, 'PARAM_VALUE': note_param}
+                  'STATUSTEXT': note_text, 'PARAM_VALUE': note_param,
+                  'COMMAND_ACK': note_ack}
         # SCALED_IMU2 + ATTITUDE: EVERY sample, not whichever one a 50 Hz timer
         # happens to find in a one-slot cache. Polling a 50 Hz stream at 50 Hz
         # aliases -- measured 2026-09-15: 384 of 2501 `/mongla/imu` messages
