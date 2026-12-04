@@ -68,6 +68,38 @@ exception is raised, the vehicle just behaves wrong.
 
 ---
 
+## DIST and velocity uplink rollout (proposed)
+
+Coordinate [firmware PR #23](https://github.com/Compasless/srot-control-board/pull/23)
+with the companion uplink admission in [#590](https://github.com/fh1m/mongla_ws/pull/590).
+The current distance verbs remain refused on SROT while the firmware and captured
+velocity stream are verified.
+
+1. Qualify the velocity feed while disarmed, before enabling a distance command.
+   The direct companion sends MAVLink 2 `VISION_SPEED_ESTIMATE` (103). The
+   Mongla/SROT convention is body FRD: positive X is forward, positive Y is right.
+   Values are in m/s, with positive finite horizontal variances in covariance
+   entries 0 and 4. Vertical velocity is unavailable from this feed.
+2. `usec` is the velocity estimate's capture time on the board clock. Check the
+   actual stream after reconnect and board reboot. The receiver must reject
+   old, future, repeated and out-of-order captures so a retransmission cannot
+   restore motion authority. Confirm source IDs, sign and clock on a disarmed
+   replay, including a delayed stream and an interrupted stream. Please provide
+   the firmware and companion commits, observed capture age, update interval and
+   the board-reported accepted samples. Position estimate (102) can be reviewed
+   separately since this move does not consume position packets.
+3. Review the append-only command together. Command 31000, p1=10, p2=signed
+   metres, p3=speed cap in m/s, p4=0 for surge or 1 for sway, p5=timeout seconds
+   are the proposed fields. Confirm limits, defaults and a firmware capability
+   signal before registering this mapping in Mongla and Bondor. Bondor's radio
+   path should continue to carry operator traffic while the velocity feed stays
+   on direct USB.
+4. Re-run native and bench scenarios for refusal with no fresh feed, timeout,
+   stale feed during motion, cancellation, disarm, mode takeover and failsafe.
+   Require one terminal ACK addressed to the move's sender, with the outcome
+   bound to its command sequence. Verify accelerometer axes on the board and
+   complete a measured wet run before enabling distance commands in missions.
+
 ## Rules specific to this repo
 
 **`srot_protocol.py` is the one copy.** Every SROT wire constant lives there and nowhere else.
