@@ -99,7 +99,8 @@ def find_srot_serial() -> str | None:
       1. `/dev/srot` -- the udev link for this board's physical port, if made
       2. a SROT-branded by-id name (the firmware ask) -- unique by construction
       3. the generic patterns TOGETHER, de-duplicated by device: exactly one ->
-         use it; more than one -> AmbiguousSrotSerial, listing them
+         use it, unless a raw node no by-id link names exists beside it (two
+         CH340s sharing one link); more than one -> AmbiguousSrotSerial
       4. raw ttyUSB/ACM nodes, under the same one-or-refuse rule
     """
     if os.path.exists(SROT_UDEV_LINK):
@@ -110,9 +111,17 @@ def find_srot_serial() -> str | None:
     generic = []
     for pattern in _SROT_BY_ID_GLOBS:
         generic += sorted(glob(pattern))
-    tiers = (_distinct(branded + generic),
-             _distinct([p for p in _SROT_RAW_FALLBACK if os.path.exists(p)]))
+    raw = _distinct([p for p in _SROT_RAW_FALLBACK if os.path.exists(p)])
+    tiers = (_distinct(branded + generic), raw)
     for found in tiers:
+        if len(found) == 1 and found is tiers[0]:
+            # A generic link is unique, the device behind it need not be: two
+            # serial-less CH340s share one by-id name, and the kernel gives it
+            # to whichever enumerated last. A raw node that no by-id link names
+            # has no identity, so it may be the board.
+            named = {os.path.realpath(p) for p in glob('/dev/serial/by-id/*')}
+            unnamed = [p for p in raw if os.path.realpath(p) not in named]
+            found = _distinct(found + unnamed)
         if len(found) == 1:
             return found[0]
         if len(found) > 1:

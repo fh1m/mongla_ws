@@ -244,7 +244,9 @@ that. From a blank SD card to a gated vehicle:
    the tree (they are untracked files in `src/mongla_vision/models/`, so they come from
    the dev box's copy). It builds and runs `bringup_check`.
 8. **Plug in the board** and pin it once:
-   `~/mongla_ws/kutum/system/udev/make_srot_rule.sh`.
+   `~/mongla_ws/kutum/system/udev/make_srot_rule.sh`. Without the pin the manager refuses
+   to guess: the board's CH340 has no serial number, so a second CH340 can share its by-id
+   name, and any USB serial node no by-id name points to counts as a possible board.
 
 `setup.sh --system` also initialises rosdep, and the doctor runs `rosdep check`
 against the package.xml files, so a dependency the code imports and nothing
