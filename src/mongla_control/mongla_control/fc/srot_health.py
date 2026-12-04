@@ -188,9 +188,9 @@ class SrotHealth:
             return None, set(self._esc_lost)
         return set(self._esc_present) - self._esc_lost, set(self._esc_lost)
 
-    def _statustext(self) -> str:
+    def _statustext(self, *, max_severity: int = 7) -> str:
         msg = self._cache('STATUSTEXT')
-        if msg is None:
+        if msg is None or getattr(msg, 'severity', max_severity) > max_severity:
             return ''
         text = getattr(msg, 'text', '')
         return text.decode() if isinstance(text, bytes) else str(text)

@@ -28,7 +28,7 @@ align. `align_loop` refuses both shapes that would pretend otherwise, with the r
 - a `'depth'` axis on the forward camera (image-Y → depth) raises `ValueError`;
 - a fill target on the downward camera (a fill-driven descent) raises `ValueError`.
 
-The demand leaves as `MANUAL_CONTROL` in STABILIZE: `x` = surge, `y` = lateral, `r` = yaw,
+The demand leaves as `MANUAL_CONTROL` in DEPTH_HOLD: `x` = surge, `y` = lateral, `r` = yaw,
 at 50 Hz (`motion_rates.VISION_LOOP_HZ`).
 
 ## The kwarg mapping (what you type)

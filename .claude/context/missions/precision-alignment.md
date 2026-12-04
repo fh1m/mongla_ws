@@ -4,7 +4,7 @@
 > unassigned (0, refused by `fire()`) until the payload is wired to a SWITCH channel.
 >
 > **The board holds depth and heading at 500 Hz the whole time.** `align` streams lateral,
-> yaw and (with `fwd=`) forward demand on top, as `MANUAL_CONTROL` in STABILIZE. Depth is not
+> yaw and (with `fwd=`) forward demand on top, as `MANUAL_CONTROL` in DEPTH_HOLD. Depth is not
 > a vision axis: `set_depth` first, then align. The verb contract is
 > [`command-reference.md`](command-reference.md).
 

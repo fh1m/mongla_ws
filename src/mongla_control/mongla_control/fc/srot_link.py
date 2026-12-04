@@ -38,7 +38,8 @@ class SrotStandaloneLink:
                 ('NAMED_VALUE_FLOAT', 'note_named_value'),
                 ('BATTERY_STATUS', 'note_battery'),
                 ('STATUSTEXT', 'note_statustext'),
-                ('PARAM_VALUE', 'note_param_value'))}
+                ('PARAM_VALUE', 'note_param_value'),
+                ('COMMAND_ACK', 'note_command_ack'))}
             next_heartbeat = 0.0
             while not self._stop.is_set():
                 now = time.monotonic()

@@ -78,7 +78,7 @@ import os
 import sys
 
 import rclpy
-from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
+from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 
@@ -510,11 +510,8 @@ def main():
         launcher.get_logger().info(f'[COMP ] spinning on the {which} executor')
         for n in nodes:
             ex.add_node(n)
-        ex.spin()
-    except (KeyboardInterrupt, ExternalShutdownException):
-        # Ctrl-C (Jazzy raises the second) is a stop: an exit 1 made the
-        # launch report this process died and restart it on a normal stop.
-        pass
+        from mongla_runtime.spin import spin_executor
+        spin_executor(ex)   # Ctrl-C in any form Jazzy raises it is a stop
     finally:
         from mongla_runtime.spin import deaf_to_ctrl_c
         deaf_to_ctrl_c()      # a second Ctrl-C must not interrupt the teardown

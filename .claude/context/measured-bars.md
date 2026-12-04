@@ -187,6 +187,7 @@ is how `recommend()` happened.
 - [114. DROPPING SIDEWAYS FLARES FROM TRAINING MAKES THE MODEL WORSE: flare AP50 0.635 AGAINST 0.680 (2026-11-25)](#114-dropping-sideways-flares-from-training-makes-the-model-worse-flare-ap50-0635-against-0680-2026-11-25)
 - [115. THE FINAL CAD, READ FROM THE STEP: SEVEN THRUSTERS, RANK 6, AND A HULL SHADED BY ITS OWN NORMALS (2026-12-03)](#115-the-final-cad-read-from-the-step-seven-thrusters-rank-6-and-a-hull-shaded-by-its-own-normals-2026-12-03)
 - [116. THE DECXIN PAIR ON KUTUM: 60.06 fps AT 1280x720, AND 1280x720 IS A CROP (2026-12-03)](#116-the-decxin-pair-on-kutum-6006-fps-at-1280x720-and-1280x720-is-a-crop-2026-12-03)
+- [117. THE BAR30, REFITTED: HEALTHY, 3 CM STEPS, AND THE 15 MBAR BAR HAS 1.28x MARGIN (2026-12-03)](#117-the-bar30-refitted-healthy-3-cm-steps-and-the-15-mbar-bar-has-128x-margin-2026-12-03)
 <!-- contents:end -->
 
 ---
@@ -9695,3 +9696,41 @@ forward file is the Fantech's and records its USB id, so the node refuses it for
 GXVISION and the colour camera: not plugged in. A 30-minute soak and a hub drop
 (`four-cameras.md` section 5). What the JPEG quality does at 90 and 120 fps, where 563 kB a
 frame would exceed what USB 2 can carry.
+
+---
+
+## 117. THE BAR30, REFITTED: HEALTHY, 3 CM STEPS, AND THE 15 MBAR BAR HAS 1.28x MARGIN (2026-12-03)
+
+**2026-12-03, on Kutum with the bench SROT board** (Compasless main 12076fb, rev 15), the
+Bar30 refitted by the owner. Disarmed, still, in air. Read-only: a pymavlink logger of
+`SCALED_PRESSURE2` and `VFR_HUD`, 600 s.
+
+| quantity | value |
+|---|---|
+| `SCALED_PRESSURE2` | 3000 samples, **5.00 Hz**, board stamps 200 ms apart, no gaps |
+| `press_abs` | mean 1002.78 mbar, **sd 1.65**, 999.26 .. 1011.04; one sample beyond 4 sd |
+| distinct values | **40**, in five clusters **2.94 mbar** apart (999.3, 1002.25, 1005.2, 1008.1, 1011.0) |
+| 1-minute means | 1002.48 .. 1002.97 mbar over 9 minutes |
+| `VFR_HUD.alt` | 10.0 Hz, mean +0.034 m, **sd 0.0174 m**, -0.050 .. +0.100; 1-minute means within 5 mm |
+| host check window, 6 s (30 samples), 591 windows | peak-to-peak median 5.87, p95 8.76, p99 8.79, **max 11.68 mbar** |
+| `bringup_check` the same hour | barometer PASS 1001.9 mbar, spread 5.84; Bar30 health PASS; 0 FAIL |
+
+**The steps are the sensor's OSR, not noise.** Within a cluster the values step by
+0.025 mbar, which is the temperature terms drifting, so the raw pressure count is constant
+inside a cluster: the firmware reads at OSR 256 (the library default) and each step is
+about 3.0 cm of fresh water. Float32 rounding in `MS5837::read` is under 0.01 mbar at these
+magnitudes, so it is not that. The fix is a non-blocking conversion at a higher OSR; the
+measurement and a bar are on Compasless/srot-control-board #60.
+
+**What it settles here.**
+- `depth_sigma` 0.02 m (localization) holds: the depth the filter takes has sd 0.0174 m.
+- `BARO_JITTER_MBAR` stays **15.0**, now with its margin stated. A healthy sensor's 6 s
+  spread reached 11.68 mbar, so the bar is 1.28 times the worst healthy window. The fault it
+  exists for spanned 317 .. 874 mbar (2026-08-02), 37 times the bar. The old comment, "a still
+  bench baro is stable to well under 1 mbar", was never measured and is false for this
+  sensor at OSR 256. When the firmware's OSR rises, re-run this record: the healthy spread
+  should fall by about ten times, and the bar can tighten with it.
+- The disarmed `DEPTH_HOLD` <-> `AUTO` transition, ten cycles by `DO_SET_MODE`: every one
+  acknowledged and taken, no reboot (uptime 585 to 658 s). The August crash happened ARMED;
+  this does not clear it.
+

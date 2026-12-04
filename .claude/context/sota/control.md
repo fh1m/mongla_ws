@@ -14,7 +14,7 @@
 
 One board, one driver (`fc/srot_fc.py`). The host sends *intent* (`SROT_MOVE`, cmd 31000) and
 the board runs every attitude, depth and timed-motion loop at 500 Hz; the only streamed host
-loop left is the vision loop, over `MANUAL_CONTROL` in STABILIZE.
+loop left is the vision loop, over `MANUAL_CONTROL` in DEPTH_HOLD.
 
 **Every controller on the host is P or PI on a scalar pixel error.** There is no state-space,
 no LQR, no MPC, no QP, no pseudo-inverse, no feedforward plant model, no added mass, no drag
