@@ -30,8 +30,17 @@ ros2 run mongla_manager connect --params-diff <last session>/params.json "$MONGL
 ```
 
 The snapshot is read-only and exits non-zero when the board's stream left gaps, naming the
-missing indices. The diff exits 1 on any difference. A changed `FRAME_REVERSE`, motor
+missing indices. It also records the build the board reports (behaviour rev, version, tag:
+compatibility data, not proof of the binary), and the diff warns when the two snapshots
+came from different builds, where a changed value may be the firmware's new default rather
+than an edit. The diff exits 1 on any difference. A changed `FRAME_REVERSE`, motor
 direction or depth gain between sessions is a reason to stop before arming, not a footnote.
+
+Nothing in the stack resets parameters, reboots the board or enters its bootloader; a
+reset also clears the learned motor directions and flips `FRAME_REVERSE`. The one tool that
+saves to flash is `tools/pool/srot_fix_gcs_id.py`: it refuses an armed board, reads every
+write back and waits for the board's own "Params saved" line
+(`test_maintenance_commands_stay_out_of_the_stack.py`).
 
 **Warning: The board's automatic-mode depth loop has never run closed in water.** It closed
 in `DEPTH_HOLD`, on the old hull, in the firmware team's 2026-08-06/07 tests, and the switch from

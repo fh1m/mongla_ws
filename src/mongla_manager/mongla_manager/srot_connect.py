@@ -488,6 +488,30 @@ def _snapshot_params(conn, timeout_s: float = 20.0) -> dict:
     return params_from_messages(msgs)
 
 
+def build_of(av) -> dict:
+    """Which firmware a snapshot came from, from AUTOPILOT_VERSION, or None.
+
+    An unanswered request is an unknown build, never `v0.0.0` / rev 0. The
+    reported version and tag are compatibility data, not proof of the binary.
+    """
+    ident = sfmt.reported_firmware_identity(av) if av is not None else {}
+    packed = ident.get('software_version_packed')
+    return {'behaviour_rev': int(av.middleware_sw_version) if av is not None else None,
+            'flight_sw': sfmt.fw_version(packed) if packed else None,
+            'custom_tag': ident.get('custom_tag'),
+            'exact_build_verified': False}
+
+
+def _request_build(conn, timeout_s: float = 3.0) -> dict:
+    """Ask for AUTOPILOT_VERSION (read-only) and return `build_of` its answer."""
+    conn.mav.command_long_send(
+        conn.target_system, conn.target_component,
+        mavutil.mavlink.MAV_CMD_REQUEST_MESSAGE, 0,
+        float(MSG_AUTOPILOT_VERSION), 0, 0, 0, 0, 0, 0)
+    return build_of(conn.recv_match(type='AUTOPILOT_VERSION', blocking=True,
+                                    timeout=timeout_s))
+
+
 def support_table(as_json: bool = False) -> str:
     """The board's capability contract (srot_protocol.BOARD_SUPPORT), for an operator."""
     from mongla_control.fc import srot_protocol as sp
@@ -538,6 +562,12 @@ def main(argv=None) -> int:
         for label, snap in zip(args.params_diff, (a, b)):
             if snap.get('missing'):
                 print(f'WARNING: {label} is missing indices {snap["missing"]}')
+            if 'build' not in snap:
+                print(f'WARNING: {label} has no build record; its firmware is unknown')
+        # A changed value across two builds may be the firmware's new default,
+        # not an operator's edit: say so before anyone restores it.
+        if 'build' in a and 'build' in b and a['build'] != b['build']:
+            print(f'WARNING: different builds: {a["build"]} -> {b["build"]}')
         return 1 if rows else 0
     if args.support:
         print(support_table(as_json=args.json))
@@ -599,12 +629,16 @@ def main(argv=None) -> int:
 
     if args.params_out:
         snap = _snapshot_params(conn)
+        snap['build'] = _request_build(conn)
         snap['taken'] = time.strftime('%Y-%m-%dT%H:%M:%S%z')
         snap['device'] = path
         with open(args.params_out, 'w') as fh:
             json.dump(snap, fh, indent=2, sort_keys=True)
         n = len(snap['params'])
         print(f'{n} of {snap["count"]} parameters -> {args.params_out}')
+        if snap['build']['behaviour_rev'] is None:
+            print('WARNING: the board did not report its build; the snapshot says so',
+                  file=sys.stderr)
         if snap['count'] is None or snap['missing']:
             print(f'WARNING: incomplete, missing {snap["missing"] or "all"}', file=sys.stderr)
             return 1
