@@ -9,7 +9,7 @@ string  cmd          # arm | disarm | set_mode | head | stop | pause | surface |
 float32 duration     # seconds  (move_*, pause, motor_test, vision_*)
 float32 gain         # 0-100 %  (move_*, motor_test; vision_*: hard max-speed cap)
 float32 target       # metres   (set_depth, negative below the surface),
-                     # degrees  (yaw_*, turn), or the motor index (motor_test)
+                     # degrees  (yaw_*, turn), deg/s (move_arc, signed), or motor index (motor_test)
 # WARNING: WHICH FIELDS THE SENDER ACTUALLY SET (issue #14). A float field defaults
 # to 0.0, so "0.0" could not be told from "not given": `move_forward(gain=0)`
 # became 80 % thrust and `turn` with no target turned to NORTH. The client lists

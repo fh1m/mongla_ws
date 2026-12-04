@@ -546,6 +546,12 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
                           duration=float(seconds),
                           gain=gain, settle=settle)
 
+    def move_arc(self, seconds: float, yaw_rate_deg_s: float, *,
+                 gain: float = 25.0, timeout: float = 30.0):
+        """Board-side timed forward arc; positive yaw rate turns right."""
+        return self._send('move_arc', duration=seconds, target=yaw_rate_deg_s,
+                          gain=gain, timeout=timeout)
+
     def yaw_left(self, degrees: float, *, timeout: float = 30.0,
                  settle: float = 0.0):
         return self._send('yaw_left',
