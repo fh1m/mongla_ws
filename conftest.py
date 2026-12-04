@@ -110,8 +110,14 @@ import shutil as _shutil  # noqa: E402
 import tempfile as _tempfile  # noqa: E402
 
 _os.environ.setdefault('PYTEST_DEBUG_TEMPROOT', _tempfile.gettempdir())
-SESSION_TMP = _tempfile.mkdtemp(prefix='mongla-test-session-',
-                                dir=_os.environ['PYTEST_DEBUG_TEMPROOT'])
+# A test may import this file again under another name; that import must reuse
+# the directory the registered plugin will remove, not make one nobody removes
+# (#479). The variable is per process, so a new pytest run still gets its own.
+SESSION_TMP = _os.environ.get('MONGLA_TEST_SESSION_TMP', '')
+if not (SESSION_TMP and _os.path.isdir(SESSION_TMP)):
+    SESSION_TMP = _tempfile.mkdtemp(prefix='mongla-test-session-',
+                                    dir=_os.environ['PYTEST_DEBUG_TEMPROOT'])
+    _os.environ['MONGLA_TEST_SESSION_TMP'] = SESSION_TMP
 _os.environ['TMPDIR'] = SESSION_TMP
 _tempfile.tempdir = None        # gettempdir() caches; read TMPDIR again
 
