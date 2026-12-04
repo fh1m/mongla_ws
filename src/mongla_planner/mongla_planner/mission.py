@@ -263,7 +263,8 @@ def main(args=None):
         # flow cannot scale; the depth-floor warning at every start.
         from . import preflight
         preflight.run(mongla, node, log, missions[parsed.name],
-                      allow_no_height=parsed.allow_no_height)
+                      allow_no_height=parsed.allow_no_height,
+                      require_depth_guard=parsed.name.startswith('sauvc_'))
         log.info(f'=== mission "{parsed.name}" -- start ===')
         missions[parsed.name](mongla, log_fn)
         # Disarm on the SUCCESS path too (DSL-M2). A directly-runnable chunk

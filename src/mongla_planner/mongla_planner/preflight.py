@@ -19,6 +19,7 @@ here; `run()` does the ROS half.
 """
 from __future__ import annotations
 
+import math
 import sys
 import time
 
@@ -50,9 +51,9 @@ def shield_warning(floor_m) -> str:
     """'' when a depth floor is set, else the line to print at every start."""
     try:
         f = float(floor_m)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         f = 0.0
-    if f > 0.0:
+    if math.isfinite(f) and f > 0.0:
         return ''
     return ('WARNING: no depth floor. shield_max_depth_m is unset, so nothing below '
             'the mission stops a dive past the pool. Set pool: shield_max_depth_m '
@@ -123,10 +124,16 @@ def _manager_param(node, name: str, timeout: float = 2.0):
         node.destroy_client(cli)
 
 
-def run(mongla, node, log, mission_fn, *, allow_no_height: bool) -> None:
+def run(mongla, node, log, mission_fn, *, allow_no_height: bool,
+        require_depth_guard: bool = False) -> None:
     """Give flow the course's floor, then refuse a run flow cannot scale."""
     warn = shield_warning(_manager_param(node, 'shield_max_depth_m'))
     if warn:
+        if require_depth_guard:
+            raise RuntimeError(
+                'SAUVC preflight refused: the manager did not report an active '
+                'finite positive shield_max_depth_m. Set and verify the surveyed '
+                'test-lane limit before running. Flow height is not a depth guard.')
         log.warning(warn)
     course = course_for(mission_fn)
     if course:
