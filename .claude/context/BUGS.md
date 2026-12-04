@@ -1585,6 +1585,20 @@ recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
 
+### Odometry reached the board unadmitted, and a refused pose moved the reset history `REPRODUCED 2026-12-01` **FIXED**
+
+Issue #561, dormant: `position_uplink` and `velocity_uplink` default off, and the board
+has no consumer yet. `_on_odom_uplink` checked only that the clock fit was good and the
+stamp positive. It sent a 10 s old or future pose, a pose in another frame, and duplicate
+or reordered stamps. `_send_position_uplink` moved `_pos_last` and `_pos_reset` before
+the sender validated the pose, and the sender checked only four covariance diagonals of
+the 21 it transmits. So a NaN pose between two good ones hid a 5 m jump, and a refused
+pose invented two resets. Now: the freshness bound every odometry consumer uses
+(`ODOM_MAX_AGE_S` through `capture_monotonic`); strictly increasing stamps; frames
+`odom_ned` or `pool` to `mongla`; every transmitted covariance entry finite (x, y, z and
+yaw variance positive, roll and pitch at least zero); and the reset history committed only
+when the pose is sent. `test_uplink_board_capture.py`: 12 of 22 fail without the fix.
+
 ### Recorder shutdown file ownership - reproduced and repaired
 
 `SrotRecorder.stop()` joined its writer for three seconds, then called `_flush()`
@@ -1635,3 +1649,16 @@ STABILIZE`), and STABILIZE flies the pilot's throttle, so a `set_depth` that end
 there has lost the depth it reached. It now fails with that reason; the other
 board verbs still succeed, since the next one is refused by the board anyway.
 Carried from the owner's draft #620 onto #597's decoder (#609).
+
+### CI red without a defect: the helm rig's discovery, and an unnamed hang `SEEN 2026-12-04` **MITIGATED**
+
+Of the last 100 `ROS` workflow runs (2026-12-01 to 12-04), 15 failed. Nine were
+real catches: the generated command reference stale (7), an orphaned function,
+the Ctrl-C guard. Six were the Batighor helm rig failing setup, a service not
+discovered in 20 s, three of them on `main`. None was a module's first test, so
+each test now builds its graph in a domain of its own (`fresh_ros_domain`), and
+a discovery failure prints what discovery did see. Not proven gone: the rate
+was about 6 %, so this is judged after the next 100 runs. Two Jazzy jobs also
+hung for about an hour on 2026-12-03; the test run is now bounded at 40 minutes
+and dumps every thread's stack after 5 minutes on one test. The edit hook runs
+`gen_reference.py --check` on every Python save.

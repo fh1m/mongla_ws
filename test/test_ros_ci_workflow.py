@@ -201,3 +201,12 @@ def test_ci_builds_the_bench_from_the_pin_and_checks_what_it_fetched():
     assert 'tools/bench/control_bench' in code[run:].splitlines()[0]
     assert re.search(r'git (-C \S+ )?(push|commit)', code) is None, \
         'CI only ever reads the firmware repository'
+
+
+def test_a_hung_test_is_named_and_bounded():
+    """A hang held two required jobs for an hour on 2026-12-03 with no name in
+    the log. The run is bounded and a slow test dumps every thread's stack."""
+    code = '\n'.join(l for l in SCRIPT.splitlines() if not l.lstrip().startswith('#'))
+    line = next(l for l in code.splitlines() if re.search(r'-m pytest\b', l))
+    assert re.search(r'^\s*timeout\b[^|]*\s\d+m\s+python3 -m pytest\b', line), line
+    assert re.search(r'-o faulthandler_timeout=\d+', line), line
