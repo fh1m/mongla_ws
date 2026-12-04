@@ -165,9 +165,15 @@ class SrotUplink:
             c = [[float(cov6[r][k]) for k in range(6)] for r in range(6)]
         except (TypeError, IndexError, ValueError):
             return False
-        if any(not math.isfinite(c[i][i]) or c[i][i] <= 0.0 for i in (0, 1, 2, 5)):
-            return False
         tri = [c[r][k] for r in range(6) for k in range(r, 6)]
+        # Every entry that goes on the wire must be a number (#561): x, y, z
+        # and yaw are observed, so their variance is positive; roll and pitch
+        # are the board's own, carried but not taken, so zero is allowed and
+        # negative is not.
+        if not all(math.isfinite(v) for v in tri):
+            return False
+        if any(c[i][i] <= 0.0 for i in (0, 1, 2, 5)) or any(c[i][i] < 0.0 for i in (3, 4)):
+            return False
         with self._tx_lock:
             self.master.mav.vision_position_estimate_send(
                 int(board_s * 1e6), float(x), float(y), float(z),
