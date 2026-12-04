@@ -559,12 +559,6 @@ def test_bondor_mirrors_the_same_payload_function_enum():
             f'Bondor has {fw_suffix}={m.group(1)}, we have {getattr(sp, host_attr)}')
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason='srot-ground-station#3 -- Bondor is at 2, we require 10. STRICT so that when '
-           'they fix it this test XPASSes and forces us to retire the xfail, rather than '
-           'the divergence quietly resolving and nobody updating the mirror.',
-)
 def test_bondor_warns_at_least_as_early_as_we_refuse():
     """Bondor's pre-dive banner must not be more permissive than our arming gate.
 
@@ -577,7 +571,7 @@ def test_bondor_warns_at_least_as_early_as_we_refuse():
     The band is not hypothetical. Rev 10 is the yaw-sense fix: below it, `ATTITUDE.yaw`
     is INVERTED, STABILIZE spins the hull, and absolute MOVE_TURN targets mean the
     opposite of what they say (firmware config.h rev-10 note, measured in water
-    2026-08-07). With Bondor at 2, every revision from 2..13 shows green.
+    2026-08-07).
 
     We referee a constant we do not own for the same reason the payload-function test
     above does: Bondor's own gate is `npm run typecheck`, which cannot see either of the
@@ -588,8 +582,7 @@ def test_bondor_warns_at_least_as_early_as_we_refuse():
         pytest.skip('Bondor repo not checked out beside this workspace')
     text = gs.read_text(errors='ignore')
     m = re.search(r'FW_BEHAVIOUR_REV_REQUIRED\s*=\s*(\d+)', text)
-    if not m:
-        pytest.skip('Bondor does not define FW_BEHAVIOUR_REV_REQUIRED')
+    assert m, 'Bondor must define FW_BEHAVIOUR_REV_REQUIRED'
     assert int(m.group(1)) >= sp.FW_BEHAVIOUR_REV_REQUIRED, (
         f'Bondor warns below rev {m.group(1)} but we refuse to arm below '
         f'{sp.FW_BEHAVIOUR_REV_REQUIRED}: revisions {m.group(1)}..'
@@ -692,6 +685,21 @@ def test_the_companion_link_baud_matches_the_firmware():
         f'opens either way and every frame fails CRC -- BAD_DATA, no heartbeat, '
         f'no exception. Change both sides in the same session, or the vehicle '
         f'is silently mute.')
+
+
+def test_the_opt_in_fast_profile_matches_the_firmware():
+    from configparser import ConfigParser
+    from mongla_manager.connection_config import SROT_BAUD_FAST
+
+    fast_baud = _define(_read('include', 'config.h'), 'MAVLINK_BAUD_FAST')
+    pio = ConfigParser()
+    pio.read_string(_read('platformio.ini'))
+    profile = 'env:esp32-usb-1m'
+    if fast_baud is None and not pio.has_section(profile):
+        pytest.skip('Standard firmware without the optional fast profile')
+    assert fast_baud == SROT_BAUD_FAST
+    assert pio.getint(profile, 'monitor_speed') == SROT_BAUD_FAST
+    assert 'SROT_USB_1MBAUD' in pio.get(profile, 'build_flags', raw=True)
 
 
 def test_the_serial_transport_is_still_a_real_uart():

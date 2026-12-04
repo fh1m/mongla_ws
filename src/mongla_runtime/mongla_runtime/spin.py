@@ -59,7 +59,6 @@ def spin(*nodes, classic=None) -> None:
     """`rclpy.spin`, on the chosen executor, for one node or several."""
     ex, name = make_executor(nodes[0].get_logger(), classic)
     from .tether import declare
-    from rclpy.executors import ExternalShutdownException
     try:
         # Setup is inside the executor's lifetime: a node that fails to
         # declare or register still gets the executor shut down (issue #366).
@@ -67,14 +66,31 @@ def spin(*nodes, classic=None) -> None:
             declare(n)              # does this process survive the tether?
             ex.add_node(n)
         nodes[0].get_logger().info(f'[EXEC ] spinning on the {name} executor')
-        ex.spin()
-    except ExternalShutdownException:
-        # Ctrl-C on Jazzy: the signal handler shut the context down. That is
-        # a stop, not a crash; raising it made every node exit 1 with a
-        # traceback and the launch report each one as died.
-        pass
+        spin_executor(ex)
     finally:
         ex.shutdown()
+
+
+def spin_executor(ex) -> None:
+    """`ex.spin()`, where a Ctrl-C is a stop and every other failure still raises.
+
+    Jazzy's SIGINT handler shuts the context down under the spinning executor.
+    Usually that surfaces as ExternalShutdownException, but caught while the
+    executor builds its wait set it is an RCLError ("the given context is not
+    valid"): on Kutum the manager exited 1 that way after a clean disarm, and
+    the launch reported it died. Either is a stop once the context is down; an
+    exit 1 invites a restart. A failure while the context is still up is a
+    real fault and is raised.
+    """
+    from rclpy.executors import ExternalShutdownException
+    try:
+        ex.spin()
+    except (KeyboardInterrupt, ExternalShutdownException):
+        return
+    except Exception:
+        import rclpy
+        if rclpy.ok(context=getattr(ex, 'context', None)):
+            raise
 
 
 def deaf_to_ctrl_c() -> None:

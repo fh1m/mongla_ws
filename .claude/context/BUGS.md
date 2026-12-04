@@ -1585,6 +1585,30 @@ recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
 
+### A failed rate negotiation reported the requested rate `REPRODUCED 2026-12-01` **FIXED**
+
+Issue #555. `V4L2MailboxCamera._negotiate` built its `VIDIOC_S_PARM` request as
+`1 / fps` and read the answer from that same struct, so a refused `S_PARM`, or a reply of
+`0/0`, came back as the requested rate. It reached the capture record as
+`negotiated_mode.fps`. The period is now read back with `VIDIOC_G_PARM`. With no usable
+readback the rate is NaN: the node logs it as unreported and the record writes null.
+On Kutum both DECXIN units read back 60, 120 and 30 for those requests.
+`test_v4l2_rate_is_read_back.py`: 8 of 10 fail with the old negotiation.
+
+### Async model load lost a late class filter `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+The single-model loader read its pending allowlist before final model setup
+and before taking the swap lock. A `classes` callback during that setup could
+successfully announce the new filter while no model was installed; the loader
+then installed its older filter and announced a newer ready generation. The
+configuration acknowledgement and the actual model disagreed.
+
+Pending-filter lookup and application now share the model-install lock with
+class callbacks. The real load and parameter-change methods are exercised at
+both construction and final-setup boundaries: the final-setup case failed
+before the change and both pass after. This correction concerns the class
+filter handoff, not the separate scalar `conf`/`max_det` settings handoff or
+effective model/calibration provenance tracked in #504.
 ### Odometry reached the board unadmitted, and a refused pose moved the reset history `REPRODUCED 2026-12-01` **FIXED**
 
 Issue #561, dormant: `position_uplink` and `velocity_uplink` default off, and the board
@@ -1623,6 +1647,22 @@ failures and one positive-control pass before the repair. They expire only the
 wait boundary and execute the real recorder and buffered I/O behavior. This is
 software ownership evidence, not a disk benchmark, durability claim or vehicle
 stop-time qualification.
+
+### A terminal Ctrl-C interrupted the manager's disarm confirmation `REPRODUCED 2026-12-03` **FIXED**
+
+Issue #533. A Ctrl-C reaches the manager twice: the terminal signals the group and
+`ros2 launch` forwards its own. Every vision node already went deaf at the top of its
+teardown (`spin.deaf_to_ctrl_c`); the manager and the Batighor nodes did not, so the second
+SIGINT landed in `_emergency_stop`'s disarm poll. On Kutum, bringup with the bench board and
+a group SIGINT, three of three: exit -2, `KeyboardInterrupt` from `_emergency_stop`, and no
+confirmed disarm in the log. A second form of the same stop, Jazzy's handler shutting the
+context down while the executor built its wait set, raised `RCLError` and exited 1 after a
+clean disarm. Now every launched `main` goes deaf first, and `spin.spin_executor` treats any
+failure after the context is down as the stop. With the fix, three of three finished cleanly
+with the disarm confirmed. `test_ctrl_c_twice_is_a_clean_stop.py` finds every spinning
+`main` by reading the source; `test_ctrl_c_in_any_form_is_a_stop.py` holds the helper.
+Measurement trap: a background job of a non-interactive bash starts with SIGINT ignored, so
+`setsid ros2 launch ... &` never sees a group SIGINT; spawn with SIGINT at its default.
 
 ### V4L2 clock fault did not refuse pixels `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
 
