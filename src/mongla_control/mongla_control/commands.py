@@ -82,7 +82,7 @@ COMMANDS = {
     },
     'go_to': {
         'help':     'Drive to pool point (x_m, y_m) on the localization estimate: '
-                    'surge and sway in STABILIZE, depth and heading held by the '
+                    'surge and sway in verified DEPTH_HOLD, depth and heading held by the '
                     'board. Refused before anything moves unless localization is '
                     'usable and its sigma is within tolerance_m; stops if it goes '
                     'bad or motion reads blocked. final_value = metres left.',

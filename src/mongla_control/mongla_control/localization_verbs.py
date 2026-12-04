@@ -3,8 +3,8 @@
 `locate` reads `/mongla/localization/state` and says whether the estimate is
 usable, and why not. `go_to` drives to a pool-frame point on that estimate.
 
-`go_to` streams MANUAL_CONTROL in STABILIZE, as the vision verbs do: the board
-holds depth and heading at 500 Hz and this loop adds surge and sway, rotated
+`go_to` streams horizontal MANUAL_CONTROL only while the board is armed in
+DEPTH_HOLD, with fresh pressure and mode evidence. It adds surge and sway, rotated
 from the pool error into the body by the filter's heading. It never commands
 yaw or depth: `turn` and `set_depth` do those, on the board.
 
@@ -27,7 +27,6 @@ import math
 import time
 from dataclasses import dataclass
 
-from .errors import MovementError
 from .motion_vision.srot_drive import _srot_drive
 
 # The error at which `go_to` reaches its speed cap; closer in, the demand
@@ -104,7 +103,7 @@ class GoToOutcome:
 
 def go_to_loop(*, fc, provider, x_m, y_m, tolerance_m, duration, gain,
                abort_fn, log, clock=time.monotonic, sleep=time.sleep,
-               mixer_aware=True) -> GoToOutcome:
+               mixer_aware=True, control_guard=None) -> GoToOutcome:
     """Drive until within `tolerance_m` of (x_m, y_m), or say why not."""
     t0 = clock()
     remaining = sigma = math.nan
@@ -115,6 +114,8 @@ def go_to_loop(*, fc, provider, x_m, y_m, tolerance_m, duration, gain,
     while True:
         if abort_fn():
             return done(ABORTED, 'aborted')
+        if control_guard is not None and (why := control_guard()):
+            return done(LOST, why)
         s = provider()
         why = refusal(s, tolerance_m)
         if why:
@@ -172,20 +173,23 @@ class LocalizationVerbs:
                 self.log.warning(f'[LOCAL] go_to refused: {why}')
                 return self._make_result(False, f'go_to REFUSED: {why}',
                                          final_value=math.nan)
-            from .vision_verbs import _require_srot_vision_mode
-            try:
-                _require_srot_vision_mode(self.fc, self.log, 'go_to', self._abort_fn)
-            except MovementError as exc:
-                return self._make_result(False, str(exc), final_value=math.nan)
+            why = self.fc.depth_hold_refusal()
+            if why:
+                self.log.warning(f'[LOCAL] go_to refused: {why}')
+                return self._make_result(False, f'go_to REFUSED: {why}',
+                                         final_value=math.nan)
             self.log.info(f'[LOCAL] go_to ({x_m:+.2f}, {y_m:+.2f}) m, '
                           f'tolerance {tol:.2f} m, gain {float(gain):.0f}%')
-            out = go_to_loop(
-                fc=self.fc, provider=self._localization_state,
-                x_m=x_m, y_m=y_m, tolerance_m=tol,
-                duration=float(duration), gain=float(gain),
-                abort_fn=self._abort_fn, log=self.log,
-                mixer_aware=bool(getattr(self, 'vision_mixer_aware', True)))
-            self._send_neutral_and_settle()
+            try:
+                out = go_to_loop(
+                    fc=self.fc, provider=self._localization_state,
+                    x_m=x_m, y_m=y_m, tolerance_m=tol,
+                    duration=float(duration), gain=float(gain),
+                    abort_fn=self._abort_fn, log=self.log,
+                    mixer_aware=bool(getattr(self, 'vision_mixer_aware', True)),
+                    control_guard=self.fc.depth_hold_refusal)
+            finally:
+                self._send_neutral_and_settle()
             (self.log.info if out.code == ARRIVED else self.log.warning)(
                 f'[LOCAL] go_to {out.name}: {out.reason}')
             return self._make_result(
