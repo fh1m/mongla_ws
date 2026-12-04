@@ -167,3 +167,7 @@ class Telemetry:
     # difference. `srot_fc` only asserts True/False when the 2nd-board link is
     # proven alive by BATTERY_STATUS instance 1 being present.
     kill_switch:      Optional[bool] = None
+    # Why, when killed: True = the second board latched an encoder fault, False
+    # = a fresh packet with another reason (OFF, or one it cannot name), None =
+    # not reported (older firmware, or KILL_FAULT NaN for an invalid link).
+    kill_fault:       Optional[bool] = None

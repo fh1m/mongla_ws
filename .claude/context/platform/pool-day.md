@@ -38,8 +38,11 @@ Both battery packs, per-ESC RPM and temperature, the depth controller's own comm
 output, leak, kill, water temperature, heap and stacks. A value the board cannot stand behind
 renders `--`, never `0.0`.
 
-**Kill switch:** confirm it is live before anything is armed. Until the open firmware ask
-lands, "power is live" and "I cannot hear the power board" can look the same from here.
+**Kill switch:** confirm it is live before anything is armed. The kill line has three
+states: `clear`, `ENGAGED`, and `UNKNOWN` when the second board's link is down, which
+refuses arming unless the bench override is set. On rev-15 firmware an engaged switch also
+says why: `encoder fault latched` (clear it at the second board) or `not an encoder fault`
+(the switch is OFF, or a reason the board cannot name).
 
 ## Bringing the stack up
 

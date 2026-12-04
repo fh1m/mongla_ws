@@ -116,15 +116,19 @@ class SrotArming:
         stop. The bench, where the second board is often off, sets the flag
         (issue #71; owner decision 2026-11-09).
         """
+        fault = None
         try:
-            kill = self.telemetry().kill_switch
+            tel = self.telemetry()
+            kill, fault = tel.kill_switch, getattr(tel, 'kill_fault', None)
         except Exception as exc:                  # noqa: BLE001 -- unreadable is unknown
             kill, why = None, f'kill switch unreadable ({exc})'
         else:
             why = 'kill switch state UNKNOWN (no second-board link)'
         if kill is True:
-            return False, ('thruster power is CUT at the 2nd-board rotary switch -- '
-                           'arming would run the whole mission against dead thrusters')
+            reason = {True: ': encoder fault latched, clear it at the second board',
+                      False: ' (not an encoder fault)'}.get(fault, '')
+            return False, (f'thruster power is CUT at the 2nd-board rotary switch{reason} '
+                           '-- arming would run the whole mission against dead thrusters')
         if kill is None:
             if getattr(self, 'allow_unknown_kill_switch', False):
                 self._log_warn(f'[SROT ] !! OVERRIDDEN: {why}')

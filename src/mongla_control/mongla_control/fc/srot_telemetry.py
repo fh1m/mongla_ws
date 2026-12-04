@@ -149,6 +149,9 @@ class SrotTelemetry:
         else:
             kill = self._named_value('KILL')
             t.kill_switch = None if kill is None else (kill >= 0.5)
+            fault = self._named_value('KILL_FAULT')
+            t.kill_fault = (None if fault is None or fault != fault   # NaN: link invalid
+                            else fault >= 0.5)
         return t
 
     # ------------------------------------------------------------------ #
