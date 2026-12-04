@@ -1751,3 +1751,12 @@ reader threads (manager and standalone link) now hand every COMMAND_ACK to
 `SrotFC.note_command_ack`, which keeps only one addressed to us or broadcast, and
 `_move_ack` reads that. Still open in #627: a request token for same-recipient
 retries, which needs a firmware decision.
+
+### A depth floor that was set, but for another pool, passed the SAUVC preflight `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+#622 made a `sauvc_*` start refuse an absent `shield_max_depth_m`, but any finite
+positive value passed. A floor surveyed for a 3 m pool would then let the hull past
+the qualification lane's shallowest water (1.28 m at the wall), and
+`SAUVC_QUAL_MAX_DEPTH_M`, which states that bound, was read by nothing. A mission
+module now declares `MAX_DEPTH_M`; the preflight refuses a deeper floor and logs the
+limit it read. Qualification declares its own from that constant. Issue #605.
