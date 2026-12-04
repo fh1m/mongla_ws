@@ -23,7 +23,9 @@ board behaviour the docs record:
     to DEPTH_HOLD (STABILIZE without a barometer), or, past its p5 timeout
     (`move_overrun_s` makes a move miss), FAILED with TIMED_OUT. MOVE_STOP
     cancels a running move and completes at once;
-  * PARAM_REQUEST_READ -> PARAM_VALUE from a table;
+  * PARAM_REQUEST_READ -> PARAM_VALUE from a table; PARAM_REQUEST_LIST streams
+    every row with its index and the table count, as sendParam does, except
+    the indices in `drop_param_indices` (a stream Hengla gave up on);
   * MANUAL_CONTROL applied to its state, kinematically (#626): x/y/z/r as
     onManualControl reads them, neutral after MANUAL_FRESH_MS. STABILIZE
     flies the throttle stick plus `buoyancy_mps`; DEPTH_HOLD holds the depth
@@ -84,6 +86,7 @@ class FakeSrotBoard:
                  params: dict | None = None, boot_lines: list | None = None,
                  bench_motion: bool = False):
         self.port = port
+        self.drop_param_indices: set = set()
         # A board on a bench: a slight tremor, a healthy IMU sending
         # SCALED_IMU2, and both BATTERY_STATUS instances, so every Batighor
         # plot moves. Off for the tests, which assert on a board at rest.
@@ -327,12 +330,20 @@ class FakeSrotBoard:
         else:
             self._ack(c, ACK_ACCEPTED)
 
+    def _send_param(self, name):
+        names = sorted(self.params)
+        index = names.index(name) if name in names else 65535
+        self._link.mav.param_value_send(name.encode(), float(self.params.get(name, 0.0)),
+                                        ML.MAV_PARAM_TYPE_REAL32, len(names), index)
+
     def _on_param_read(self, m):
         name = m.param_id if isinstance(m.param_id, str) else m.param_id.decode()
-        name = name.rstrip('\0')
-        value = float(self.params.get(name, 0.0))
-        self._link.mav.param_value_send(name.encode(), value,
-                                        ML.MAV_PARAM_TYPE_REAL32, 1, 0)
+        self._send_param(name.rstrip('\0'))
+
+    def _on_param_list(self):
+        for i, name in enumerate(sorted(self.params)):
+            if i not in self.drop_param_indices:
+                self._send_param(name)
 
     def _advance_move(self):
         if self._move is None:
@@ -377,6 +388,8 @@ class FakeSrotBoard:
                     self._on_command(m)
                 elif t == 'PARAM_REQUEST_READ':
                     self._on_param_read(m)
+                elif t == 'PARAM_REQUEST_LIST':
+                    self._on_param_list()
                 elif t == 'PARAM_SET':
                     name = (m.param_id if isinstance(m.param_id, str)
                             else m.param_id.decode()).rstrip('\0')
