@@ -623,10 +623,10 @@ positions are each propeller's hub, and an independent reading of the same file 
 under a micrometre.
 
 > **Caution: The board still mixes for a different vehicle.** The firmware's matrix is for eight
-> vectored T200s, from the old Dubomini vehicle. A geometry-driven replacement is open as
-> [srot-control-board#39](https://github.com/RakibulIslam1/srot-control-board/pull/39), where
-> the roll pair is two rows of a table. Until it lands, every number here says which hull it
-> belongs to. Onshape reports **no material assigned to any part**, so mass, centre of buoyancy
+> vectored T200s, from the old Dubomini vehicle. The geometry-driven replacement,
+> [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39), merged on 2026-12-03, but release builds compile it out and it
+> has no class for the seven-thruster hull yet (srot #114). Until one flies, every number here
+> says which hull it belongs to. Onshape reports **no material assigned to any part**, so mass, centre of buoyancy
 > and drag cannot be computed yet, and are therefore not quoted.
 
 You can take the hull apart yourself on the [front page](https://fh1m.github.io/mongla_ws/#body):
