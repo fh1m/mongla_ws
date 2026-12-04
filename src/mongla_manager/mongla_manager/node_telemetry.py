@@ -79,6 +79,7 @@ class TelemetryMixin:
         and reuses the last-known armed/mode/battery from telemetry_tick.
         """
         self._publish_demand()
+        self._publish_move_report()
         attitude = self.fc.get_attitude()
         if attitude is None:
             return
@@ -664,6 +665,18 @@ class TelemetryMixin:
             stamp.nanosec = int((bs[0] - sec) * 1e9)
             return stamp
         return self.get_clock().now().to_msg()
+
+    def _publish_move_report(self):
+        """20 Hz: the board's running move, or '' and NaN between moves (#615)."""
+        report = getattr(self.fc, 'move_report', None)
+        if report is None:
+            return                       # backend reports no move phase
+        msg = self._MoveReport()
+        msg.header.stamp = self._state_stamp()
+        msg.header.frame_id = _BODY_FRAME
+        msg.phase, msg.type, prog = report()
+        msg.progress = float(prog)
+        self.move_report_publisher.publish(msg)
 
     def _publish_state(self, attitude, battery, mode, armed, yaw_deg):
         if attitude is None and battery is None:

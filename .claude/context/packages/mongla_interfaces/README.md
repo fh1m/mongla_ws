@@ -62,7 +62,22 @@ int8    baro              # CLEAR = fault code 0; TRIPPED = any other code
 string  baro_text         # the fault code as words, '' when unknown
 ```
 
-Their own message, not fields on `MonglaState`: a bag replays against today's definition, so a
+## `MoveReport.msg`: the board's running move, on `/mongla/move_report`
+
+```
+std_msgs/Header header
+string  phase      # idle/cruise/brake/turn/dive/style/hold/done, 'unknown N', or ''
+string  type       # forward/back/.../arc, 'unknown N', or ''
+float32 progress   # 0..1, NaN when not reported
+```
+
+From the board's MV_STATE / MV_TYPE / MV_PROG, published at 20 Hz. The board streams them
+every 300 ms while a move runs and goes quiet between moves, so a report older than
+`MOVE_REPORT_MAX_AGE_S` (1 s, three board ticks) reads `''` and NaN, never the phase last
+heard. A hint for the operator (the Batighor deck shows it) and the recorder; the terminal
+ACK alone decides completion (#615).
+
+Their own messages, not fields on `MonglaState`: a bag replays against today's definition, so a
 field added to a recorded message leaves every earlier bag undecodable (0 of 39534 state
 messages, 2026-11-22). Both messages are frozen by `test_recorded_messages_keep_their_shape.py`.
 A tri-state's default is UNKNOWN (0), never clear.

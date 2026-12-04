@@ -78,3 +78,16 @@ def test_a_command_is_ok_only_once_the_manager_accepts_it():
     sent = render(200, None, {}, [json.dumps({'t': 0, 'op': 'command', 'cmd': 'stop',
                                               'ok': None, 'message': 'sent'})])
     assert not any(' ok' in line.split('command stop')[-1] for line in sent if 'command stop' in line)
+
+
+def test_the_running_move_shows_only_while_the_board_reports_one():
+    """#615: quiet between moves is not 'idle', so nothing is shown then."""
+    v = SimpleNamespace(armed=True, mode='AUTO', depth_m=-1.0, yaw_deg=90.0,
+                        battery_voltage=4.1)
+    moving = SimpleNamespace(phase='cruise', type='forward', progress=0.42)
+    assert 'move forward cruise 42%' in render(160, v, {}, [], move=moving)[0]
+    quiet = SimpleNamespace(phase='', type='', progress=math.nan)
+    assert 'move' not in render(160, v, {}, [], move=quiet)[0]
+    assert 'move' not in render(160, v, {}, [])[0]
+    no_prog = SimpleNamespace(phase='brake', type='stop', progress=math.nan)
+    assert 'move stop brake --' in render(160, v, {}, [], move=no_prog)[0]

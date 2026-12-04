@@ -488,6 +488,11 @@ class SetupMixin:
         # on their own topic for the same reason.
         from mongla_interfaces.msg import MonglaSafety
         self.safety_publisher = self.create_publisher(MonglaSafety, '/mongla/safety', 10)
+        # The board's running move (#615), on its own topic for the same reason.
+        from mongla_interfaces.msg import MoveReport
+        self._MoveReport = MoveReport
+        self.move_report_publisher = self.create_publisher(
+            MoveReport, '/mongla/move_report', 10)
 
         # Body-frame angular rates for the downward optical-flow distance
         # estimator (rotation compensation). Vector3Stamped: x=pitch_rate,
