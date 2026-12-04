@@ -84,6 +84,10 @@ class FakeSrotBoard:
                  params: dict | None = None, boot_lines: list | None = None,
                  bench_motion: bool = False):
         self.port = port
+        # mav_stream.cpp s_rates: the streams the board owns, in ms (its defaults).
+        self.stream_ms = {0: 1000, 1: 500, 30: 100, 116: 100, 137: 200, 74: 200,
+                          147: 1000, 125: 1000, 291: 200, 251: 500}
+        self._stream_default_ms = dict(self.stream_ms)
         # A board on a bench: a slight tremor, a healthy IMU sending
         # SCALED_IMU2, and both BATTERY_STATUS instances, so every Batighor
         # plot moves. Off for the tests, which assert on a board at rest.
@@ -273,6 +277,24 @@ class FakeSrotBoard:
 
     def _on_command(self, m):
         c = m.command
+        if c == ML.MAV_CMD_SET_MESSAGE_INTERVAL:
+            # setMessageInterval: clamp to 20..10000 ms, 0 restores, <0 disables,
+            # HEARTBEAT cannot be disabled, an unowned stream is DENIED.
+            mid, us = int(m.param1), int(m.param2)
+            if mid not in self.stream_ms or (mid == 0 and us < 0):
+                self._ack(c, ACK_DENIED)
+                return
+            self.stream_ms[mid] = (0 if us < 0 else self._stream_default_ms[mid] if us == 0
+                                   else max(20, min(10000, us // 1000)))
+            self._ack(c, ACK_ACCEPTED)
+            return
+        if c == ML.MAV_CMD_GET_MESSAGE_INTERVAL:
+            mid = int(m.param1)
+            ms = self.stream_ms.get(mid)
+            self._link.mav.message_interval_send(
+                mid, 0 if ms is None else (ms * 1000 if ms else -1))
+            self._ack(c, ACK_ACCEPTED)
+            return
         if c == ML.MAV_CMD_REQUEST_MESSAGE and int(m.param1) == 148:
             # capabilities, flight_sw, MIDDLEWARE_SW (= behaviour rev), os_sw, ...
             self._link.mav.autopilot_version_send(

@@ -17,6 +17,7 @@ from mongla_control import Mongla
 from mongla_control.fc._srot_base import mavutil
 from mongla_control.fc.port_guard import PortGuard
 from mongla_control.fc.srot_fc import SrotFC
+from mongla_control.fc.srot_params import rate_shortfalls
 from mongla_control.fc.srot_payload import SrotPayload
 from mongla_control.fc.srot_protocol import SOURCE_COMPID as SROT_SOURCE_COMPID, SOURCE_SYSID as SROT_SOURCE_SYSID
 
@@ -316,6 +317,14 @@ class SetupMixin:
         fw_ok, fw_reason = self.fc.check_behaviour_rev()
         if not fw_ok:
             self.get_logger().error(f'[NET  ] {fw_reason}')
+        # SET_MESSAGE_INTERVAL is ACCEPTED even when clamped, so read back what
+        # the board runs: a host loop sized for a rate it does not get (#615).
+        got = {mid: self.fc.message_interval_hz(mid) for mid in SROT_MESSAGE_RATES}
+        short = rate_shortfalls(SROT_MESSAGE_RATES, got)
+        for line in short:
+            self.get_logger().warning(f'[SROT ] telemetry rate: {line}')
+        if not short:
+            self.get_logger().info('[SROT ] telemetry rates confirmed by the board')
         # B34: the host clamps every move to its OWN copy of MOVE_CRUISE_MAX.
         # Say so when the board disagrees, or raising the board's cap silently
         # does nothing to autonomous moves.
