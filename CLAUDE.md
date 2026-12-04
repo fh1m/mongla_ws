@@ -43,7 +43,7 @@ belongs to the platform it was earned on and is never inherited.
 | Companion | **Raspberry Pi 5 + Hailo-8 AI HAT** (ROS 2 Jazzy on the vehicle; Humble on dev boxes) |
 | Link | **one USB-C cable**, MAVLink 2 at 115200, compid **191** (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
 | IMU / depth / leak / kill / batteries / ESC RPM | all **on the board** |
-| Thrusters | **final hull: 7**, all in the CAD (`Mongla.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The firmware still mixes for 8 × T200 vectored: that matrix is from the old Dubomini vehicle (firmware PR #39 replaces it with geometry). Bluejay ESCs, bidirectional DShot |
+| Thrusters | **final hull: 7**, all in the CAD (`Mongla.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The firmware still mixes for 8 × T200 vectored: that matrix is from the old Dubomini vehicle. The geometric allocator (firmware PR #39, merged 2026-12-03) is compiled out of release builds and has no seven-thruster class yet (srot #114). Bluejay ESCs, bidirectional DShot |
 | Cameras | forward + downward USB; measured calibration in `mongla_vision/config/calibration/` |
 | Velocity / distance | **the downward camera** — no DVL is fitted, and none has ever been validated in water |
 | Payload | board channels over MAVLink (`fire(N)` = **board channel N**, 1–16) |
@@ -55,7 +55,7 @@ belongs to the platform it was earned on and is never inherited.
 > |---|---|---|
 > | **7** | **the final Mongla hull, in the CAD.** Body **702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods), fineness **4.04**; four ⌀84 mm tunnels (lateral pair 353.1 mm apart, vertical pair 519.0 mm apart), one axial unit on the hull axis, and a roll pair 231.5 mm apart; all six axes actuated | `Mongla.step` read by `tools/site/step_to_glb.py` into `mongla_control/config/hull_geometry.yaml`, `geometric_allocation.py`, `docs/assets/cad/hull.mgla` |
 > | **5** | the earlier CAD (to 2026-12-03): the same tunnels and axial unit with no roll pair, so roll was unactuated. Docs dated before then that say "five thrusters" mean it | git history; measured-bars §115 |
-> | **8** | the old Dubomini vehicle. Its `vectored_6dof` matrix (8 × T200 at 45°) is **still what the firmware mixes for**, so `allocation.py` mirrors it for as long as the board flies it | firmware `mixer.cpp`; replaced by geometry in [srot-control-board#39](https://github.com/RakibulIslam1/srot-control-board/pull/39) |
+> | **8** | the old Dubomini vehicle. Its `vectored_6dof` matrix (8 × T200 at 45°) is **still what the firmware mixes for**, so `allocation.py` mirrors it for as long as the board flies it | firmware `mixer.cpp`; the geometric allocator of [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) is merged but compiled out of release builds (`SROT_ENABLE_GEOMETRIC_FRAMES` 0) and offers no seven-thruster class yet |
 >
 > The 8-thruster figures in older docs (RoboSub 2023/2025) belong to the old vehicle. Mass,
 > net buoyancy and drag are not concluded: Onshape assigns **no material to any part**, and a

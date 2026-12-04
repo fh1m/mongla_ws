@@ -1,7 +1,7 @@
 # PR P — the geometric allocator, written
 
 **Target:** `srot-control-board` · **Branch:** `duburi-ws/geometric-allocator`
-**Status:** opened 2026-11-07 as PR [#39](https://github.com/RakibulIslam1/srot-control-board/pull/39), five commits. The fourth fixes a call the
+**Status:** merged 2026-12-03 as PR [#39](https://github.com/Compasless/srot-control-board/pull/39), behind the build flag `SROT_ENABLE_GEOMETRIC_FRAMES` (0 in release builds) and `FRAME_CLASS` (default 0, the legacy matrix). Opened 2026-11-07 with five commits. The fourth fixes a call the
 patch had left stale: its native tests passed, but the ESP32 build failed because
 `mixer.cpp` still passed the `avail` argument the second commit removed. The fifth
 replaces glyph markers in comments with plain labels.

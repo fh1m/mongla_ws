@@ -62,7 +62,7 @@ not by competition, with a deck-side override for every venue constant.
 | G1 | **Board depth loop has never run closed under this stack.** Every srot move enters AUTO, which closes depth, so this gates `move_forward` too. It did close in `DEPTH_HOLD`, on the old hull in the firmware team's 2026-08-06/07 water tests, where the DEPTH_HOLD to AUTO transition crashed the board (fw `09d0033`, `f533bd2`) | OPEN (last read 2026-09-15: `DEPTH_OUT` absent while disarmed; re-checked 2026-11-10: no board attached to the dev box or Kutum, so not re-read; closing needs the armed checks) | bench: the two armed checks in `srot-integration.md` |
 | G1b | **Warning: `FRAME_REVERSE` vs MOTOR_DETECT.** On this hull `FRAME_REVERSE = 1`, and MOTOR_DETECT converges to the configuration that cancels it — so a detect run leaves every axis inverted in every closed-loop mode, and Motor Test confirms the wrong answer. **Do not run MOTOR_DETECT on this hull until upstream `pr-q` lands** | OPEN (upstream, [#34](https://github.com/RakibulIslam1/srot-control-board/issues/34)) | `upstream/pr-q-motor-detect-and-frame-reverse.md`; source-read, not bench-verified |
 | G2 | **Thrusters fitted and ESC RPM non-zero.** 958/958 ESC frames read 0 with nothing attached; `THR_TRIM_EN=0` WARN | OPEN (hardware) | blocks `thrust_model`, the RPM velocity sensor, ESC current as a BLOCKED channel |
-| G3 | **Firmware PR merge.** 28 of our PRs open on `srot-control-board` (#1-#39), none ever merged (re-checked 2026-11-09: all 28 OPEN). `tools/ci/backlog_drift.py` re-reads each cited one weekly | OPEN | `gh pr list -R RakibulIslam1/srot-control-board`; see §3 |
+| G3 | **Firmware PR merge.** Our branches on `srot-control-board`, re-checked 2026-12-04: 9 merged (#10, #14-#17, #19, #24, #31, #39), 19 closed, 1 open (#111, ARC). #39's allocator is compiled out of release builds and has no seven-thruster class (srot #114). `tools/ci/backlog_drift.py` re-reads each cited one weekly | OPEN (#111, #114) | `gh pr list -R Compasless/srot-control-board --state all`; see §3 |
 | G4 | Board config applied 2026-09-15: Bar30 re-zeroed (+0.005 m), `LEAK_EN=1`, `MOT_BAT_V_MAX=16.8`, read back | DONE (re-verify after any reflash) | operator |
 | G5 | Tool offsets: torpedo and dropper are `unmeasured: true`, so every fire through them warns and aims the camera centre | OPEN (tape measure) | `src/mongla_vision/config/tool_geometry.yaml` |
 
@@ -100,8 +100,9 @@ first**; twice already the thing to ask for was already open.
 ### 2026-09-25 batch — written then, sent 2026-11-07
 
 Bodies in [`upstream/`](upstream/README.md). They waited six weeks because the session
-that wrote them had read-only GitHub access. Now **P is PR [#39](https://github.com/RakibulIslam1/srot-control-board/pull/39)** (the
-patch built natively but not for the ESP32 until one stale call was fixed), and
+that wrote them had read-only GitHub access. **P is PR [#39](https://github.com/Compasless/srot-control-board/pull/39)**, merged 2026-12-03 behind a
+build flag that release builds leave off (the patch built natively but not for the ESP32
+until one stale call was fixed), and
 **Q, R, S, T, U are issues [#34](https://github.com/RakibulIslam1/srot-control-board/issues/34) to [#38](https://github.com/RakibulIslam1/srot-control-board/issues/38)**. #25 carries the
 corrected geometry and the final seven-thruster hull.
 

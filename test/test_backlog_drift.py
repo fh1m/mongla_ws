@@ -17,14 +17,15 @@ sys.path.insert(0, str(ROOT / 'tools' / 'ci'))
 import backlog_drift as bd  # noqa: E402
 
 TODAY = dt.date(2026, 11, 9)
-FW = 'RakibulIslam1/srot-control-board'
+FW = 'Compasless/srot-control-board'
+OLD = 'RakibulIslam1/srot-control-board'   # links from before the move
 
 
 def test_an_upstream_merge_is_reported_with_every_page_that_cites_it():
     docs = {
         'a.md': f'waits on https://github.com/{FW}/pull/39 to land',
         'b.md': 'the latch is upstream (srot-control-board#41)',
-        'c.md': f'also https://github.com/{FW}/issues/41',
+        'c.md': f'also https://github.com/{OLD}/issues/41',
     }
     cited = bd.upstream_citations(docs)
     assert cited == {(FW, 39): ['a.md'], (FW, 41): ['b.md', 'c.md']}
