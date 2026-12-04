@@ -39,6 +39,20 @@ def test_completion_requires_the_board_detail_for_an_auto_handoff(mode, armed, d
     assert fc._relay_move_ack('set_depth', None, None, 0.1).code == expected
 
 
+def test_bondor_and_other_vehicle_acks_cannot_complete_a_mongla_move():
+    ack = SimpleNamespace(command=sp.CMD_SROT_MOVE, result=sp.ACK_ACCEPTED,
+                          target_system=sp.SOURCE_SYSID, target_component=190,
+                          get_srcSystem=lambda: sp.VEHICLE_SYSID,
+                          get_srcComponent=lambda: sp.VEHICLE_COMPID)
+    fc = SrotFC(SimpleNamespace(messages={'COMMAND_ACK': ack}), log=None)
+    assert fc._move_ack() is None
+    ack.target_component = sp.SOURCE_COMPID
+    ack.get_srcSystem = lambda: 2
+    assert fc._move_ack() is None
+    ack.get_srcSystem = lambda: sp.VEHICLE_SYSID
+    assert fc._move_ack() is ack
+
+
 def test_legacy_failure_can_still_show_board_warnings():
     ack = SimpleNamespace(command=sp.CMD_SROT_MOVE, result=sp.ACK_FAILED)
     warning = SimpleNamespace(text='Barometer jitter', severity=4)

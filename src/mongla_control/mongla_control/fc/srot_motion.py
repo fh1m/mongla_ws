@@ -181,6 +181,18 @@ class SrotMotion:
                     f'(ACK said 100 %); a failsafe or mode change cancelled it')
         return None
 
+    def _move_ack(self):
+        ack = self._cache('COMMAND_ACK')
+        if ack is None or getattr(ack, 'command', None) != sp.CMD_SROT_MOVE:
+            return None
+        if (getattr(ack, 'get_srcSystem', lambda: sp.VEHICLE_SYSID)() != sp.VEHICLE_SYSID
+                or getattr(ack, 'get_srcComponent', lambda: sp.VEHICLE_COMPID)() != sp.VEHICLE_COMPID):
+            return None
+        if (getattr(ack, 'target_system', 0) not in (0, sp.SOURCE_SYSID)
+                or getattr(ack, 'target_component', 0) not in (0, sp.SOURCE_COMPID)):
+            return None
+        return ack
+
     def _drain_move_acks(self, wait_s: float = MOVE_ACK_DRAIN_S) -> int:
         """Consume the terminal SROT_MOVE ACKs a STOP sets in flight (issue #10).
 
@@ -190,7 +202,7 @@ class SrotMotion:
         stream task's next tick, followed by the STOP's own terminal ACK. Both
         ARRIVE AFTER the following command's send, so no timestamp filter can
         exclude them, and the move ACK carries no sequence id to bind to
-        (`result_param2` is always 0 -- an upstream ask). Returning without
+        (`result_param2` carries result detail). Returning without
         consuming them let `yaw_right` report SUCCEEDED in ~20 ms off the STOP's
         ACCEPTED while the board had only just begun the turn.
 
@@ -201,9 +213,8 @@ class SrotMotion:
         seen, deadline = 0, time.monotonic() + float(wait_s)
         last = None
         while seen < 2 and time.monotonic() < deadline:
-            ack = self._cache('COMMAND_ACK')
+            ack = self._move_ack()
             if (ack is not None and ack is not last
-                    and getattr(ack, 'command', None) == sp.CMD_SROT_MOVE
                     and getattr(ack, 'result', None) in sp.TERMINAL_ACKS):
                 seen += 1
                 last = ack
@@ -376,8 +387,8 @@ class SrotMotion:
                 self.stop_motion()       # real brake, then STOP -> board CANCELs the seq
                 self._drain_move_acks()  # issue #10: leave nothing for the NEXT move
                 return MoveResult(ABORTED, f'{verb}: aborted (braked to a stop)')
-            ack = self._cache('COMMAND_ACK')
-            if ack is not None and ack.command == sp.CMD_SROT_MOVE:
+            ack = self._move_ack()
+            if ack is not None:
                 if ack.result in sp.TERMINAL_ACKS:
                     code = _ACK_TO_CODE[ack.result]
                     if code == SUCCEEDED:
