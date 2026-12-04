@@ -433,7 +433,12 @@ not port it back. A capability that needs something from it is rebuilt against t
   `test/test_wiki_publish_never_overwrites_an_edit.py` protect the workflow contract.
 - **Four required checks, and none may be talked past.** `ROS humble` and `ROS jazzy`
   build the whole stack from a clean container and run every test on both distros
-  (`.github/workflows/ros.yml`, all of it in `tools/ci/ci_ros.sh`). The integrity gate runs
+  (`.github/workflows/ros.yml`, all of it in `tools/ci/ci_ros.sh`). A PR need not be up
+  to date with `main` to merge (branch protection `strict` off since 2026-12-04: re-running
+  every queued PR after each merge was most of CI's wall time). So **`main`'s own push run
+  is the proof of every merge**: ROS and the integrity gate run on each push to `main`, and
+  while one is red nothing else merges until it is fixed. A defect that lives only in the
+  combination of two PRs shows there, on the merge that made it. The integrity gate runs
   `tools/ci/run_repo_integrity.py`, the one list of guards: a new guard is a line there, and
   any skip or a guard file with no passing test fails it. Three of them are the linters,
   pinned in the workflow and run by the edit hook on every save: `ruff check --select F,E9`
