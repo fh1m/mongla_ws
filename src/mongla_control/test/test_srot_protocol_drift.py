@@ -687,6 +687,21 @@ def test_the_companion_link_baud_matches_the_firmware():
         f'is silently mute.')
 
 
+def test_the_opt_in_fast_profile_matches_the_firmware():
+    from configparser import ConfigParser
+    from mongla_manager.connection_config import SROT_BAUD_FAST
+
+    fast_baud = _define(_read('include', 'config.h'), 'MAVLINK_BAUD_FAST')
+    pio = ConfigParser()
+    pio.read_string(_read('platformio.ini'))
+    profile = 'env:esp32-usb-1m'
+    if fast_baud is None and not pio.has_section(profile):
+        pytest.skip('Standard firmware without the optional fast profile')
+    assert fast_baud == SROT_BAUD_FAST
+    assert pio.getint(profile, 'monitor_speed') == SROT_BAUD_FAST
+    assert 'SROT_USB_1MBAUD' in pio.get(profile, 'build_flags', raw=True)
+
+
 def test_the_serial_transport_is_still_a_real_uart():
     """The premise under the baud pin, asserted rather than remembered.
 
