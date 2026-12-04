@@ -1680,6 +1680,16 @@ regressions failed before the change, covering UNKNOWN, COPY, an unsupported
 clock value, and a good/bad/good sequence. This fixes software admission only;
 the trigger/exposure and camera-to-IMU measurements in #34 and #515 remain owed.
 
+### A reached set_depth that ended in STABILIZE counted as held `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+With #597 the host accepts the board's REACHED detail followed by an armed
+handoff, to DEPTH_HOLD or STABILIZE. Hengla hands a finished move to STABILIZE
+only when depth is unhealthy (`task_control_loop.cpp`, `depth_ok ? DEPTH_HOLD :
+STABILIZE`), and STABILIZE flies the pilot's throttle, so a `set_depth` that ends
+there has lost the depth it reached. It now fails with that reason; the other
+board verbs still succeed, since the next one is refused by the board anyway.
+Carried from the owner's draft #620 onto #597's decoder (#609).
+
 ### CI red without a defect: the helm rig's discovery, and an unnamed hang `SEEN 2026-12-04` **MITIGATED**
 
 Of the last 100 `ROS` workflow runs (2026-12-01 to 12-04), 15 failed. Nine were
