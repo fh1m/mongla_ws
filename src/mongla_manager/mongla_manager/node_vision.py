@@ -226,9 +226,15 @@ class VisionLinkMixin:
         """
         if not getattr(self, '_imu_clock_ok', False):
             return
-        host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-        if host_s <= 0.0:
+        why = self._odom_uplink_refusal(msg)
+        if why:
+            if why != getattr(self, '_odom_uplink_why', ''):
+                self._odom_uplink_why = why     # once per reason, not per sample
+                self.get_logger().warning(f'[POS  ] odometry not uplinked: {why}')
             return
+        self._odom_uplink_why = ''
+        host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        self._odom_uplink_last_s = host_s
         if bool(self.get_parameter('position_uplink').value):
             self._send_position_uplink(msg, self._imu_clock.to_board(host_s))
         if not bool(self.get_parameter('velocity_uplink').value):
@@ -249,6 +255,33 @@ class VisionLinkMixin:
                     '[VEL  ] velocity uplink live: RIEKF body velocity -> board '
                     '(VISION_SPEED_ESTIMATE, board-clock stamped)')
 
+    def _odom_uplink_refusal(self, msg) -> str:
+        """Why this odometry may not reach the board, or '' (#561).
+
+        The same freshness bound every odometry consumer uses (ODOM_MAX_AGE_S,
+        through the shared stamp converter and its bounded clock lead), stamps
+        strictly increasing (a duplicate or reordered delivery is not a newer
+        estimate), and the frames the localization node publishes: NED
+        `odom_ned` or `pool`, body FRD `mongla`. Those messages carry no frame
+        field, so a pose in any other frame would arrive unlabelled.
+        """
+        from mongla_localization import frames
+        from mongla_localization.localization_publish import ODOM_MAX_AGE_S
+        from mongla_vision.stamps import capture_monotonic
+        _, why = capture_monotonic(getattr(msg, 'header', None), max_age_s=ODOM_MAX_AGE_S)
+        if why:
+            return why
+        host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        last = getattr(self, '_odom_uplink_last_s', None)
+        if last is not None and host_s <= last:
+            return 'stamp not newer than the last one sent (duplicate or reordered)'
+        frame = str(getattr(msg.header, 'frame_id', ''))
+        child = str(getattr(msg, 'child_frame_id', ''))
+        if frame not in (frames.ODOM, frames.POOL) or child != frames.BODY:
+            return (f'frames {frame!r} -> {child!r}, not {frames.ODOM!r} or '
+                    f'{frames.POOL!r} -> {frames.BODY!r}')
+        return ''
+
     def _send_position_uplink(self, msg, board_s) -> None:
         """One RIEKF pose to the board, with a reset counter that is honest.
 
@@ -260,22 +293,28 @@ class VisionLinkMixin:
         p = msg.pose.pose.position
         q = msg.pose.pose.orientation
         frame = str(getattr(msg.header, 'frame_id', ''))
+        yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+        if not all(math.isfinite(float(v)) for v in (p.x, p.y, p.z, q.w, q.x, q.y, q.z)):
+            return          # nothing below may learn from a pose that is not one
+        # The reset decision is a CANDIDATE until the board has the pose: a
+        # refused sample must neither move the reference nor count a reset,
+        # or the next real jump hides behind it (#561).
         last = getattr(self, '_pos_last', None)
+        reset = getattr(self, '_pos_reset', 0)
         if last is not None:
             jump = math.hypot(p.x - last[1], p.y - last[2])
             if frame != last[0] or jump > sp.POS_RESET_JUMP_M:
-                self._pos_reset = getattr(self, '_pos_reset', 0) + 1
-        self._pos_last = (frame, p.x, p.y)
-        yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+                reset += 1
         c = msg.pose.covariance
         cov6 = [[c[r * 6 + k] for k in range(6)] for r in range(6)]
         try:
-            sent = self.fc.send_position_estimate(p.x, p.y, p.z, yaw, cov6, board_s,
-                                                  getattr(self, '_pos_reset', 0))
+            sent = self.fc.send_position_estimate(p.x, p.y, p.z, yaw, cov6, board_s, reset)
         except Exception as exc:                            # noqa: BLE001
             self.get_logger().warn(f'[POS  ] position_estimate send failed: {exc}')
             return
         if sent:
+            self._pos_last = (frame, p.x, p.y)
+            self._pos_reset = reset
             self._pos_uplink_n = getattr(self, '_pos_uplink_n', 0) + 1
             if self._pos_uplink_n == 1:
                 self.get_logger().info(
