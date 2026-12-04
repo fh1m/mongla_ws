@@ -13,6 +13,12 @@ Raspberry Pi 5 + Hailo-8  ──USB serial 115200──  SROT board  ──1 Mba
                                                        └── LoRa ── Bondor (srot-ground-station)
 ```
 
+Standard direct USB uses 115200. For disarmed qualification against the optional
+SROT `esp32-usb-1m` build, export `SROT_USB_BAUD=1000000` for manager bring-up and
+its preflight check. `connect` and `srot_autotune` accept `--baud 1000000`.
+Bondor's own serial settings must match when it owns the USB port.
+With the standard firmware, unset `SROT_USB_BAUD` and use 115200.
+
 **No router, no network hop.** The Pi 5 connects to the board's USB-C port directly. Bondor is a
 parallel, independent link and is **not** in the control path.
 

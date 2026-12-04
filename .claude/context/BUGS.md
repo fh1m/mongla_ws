@@ -1585,6 +1585,44 @@ recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
 
+### A failed rate negotiation reported the requested rate `REPRODUCED 2026-12-01` **FIXED**
+
+Issue #555. `V4L2MailboxCamera._negotiate` built its `VIDIOC_S_PARM` request as
+`1 / fps` and read the answer from that same struct, so a refused `S_PARM`, or a reply of
+`0/0`, came back as the requested rate. It reached the capture record as
+`negotiated_mode.fps`. The period is now read back with `VIDIOC_G_PARM`. With no usable
+readback the rate is NaN: the node logs it as unreported and the record writes null.
+On Kutum both DECXIN units read back 60, 120 and 30 for those requests.
+`test_v4l2_rate_is_read_back.py`: 8 of 10 fail with the old negotiation.
+
+### Async model load lost a late class filter `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+The single-model loader read its pending allowlist before final model setup
+and before taking the swap lock. A `classes` callback during that setup could
+successfully announce the new filter while no model was installed; the loader
+then installed its older filter and announced a newer ready generation. The
+configuration acknowledgement and the actual model disagreed.
+
+Pending-filter lookup and application now share the model-install lock with
+class callbacks. The real load and parameter-change methods are exercised at
+both construction and final-setup boundaries: the final-setup case failed
+before the change and both pass after. This correction concerns the class
+filter handoff, not the separate scalar `conf`/`max_det` settings handoff or
+effective model/calibration provenance tracked in #504.
+### Odometry reached the board unadmitted, and a refused pose moved the reset history `REPRODUCED 2026-12-01` **FIXED**
+
+Issue #561, dormant: `position_uplink` and `velocity_uplink` default off, and the board
+has no consumer yet. `_on_odom_uplink` checked only that the clock fit was good and the
+stamp positive. It sent a 10 s old or future pose, a pose in another frame, and duplicate
+or reordered stamps. `_send_position_uplink` moved `_pos_last` and `_pos_reset` before
+the sender validated the pose, and the sender checked only four covariance diagonals of
+the 21 it transmits. So a NaN pose between two good ones hid a 5 m jump, and a refused
+pose invented two resets. Now: the freshness bound every odometry consumer uses
+(`ODOM_MAX_AGE_S` through `capture_monotonic`); strictly increasing stamps; frames
+`odom_ned` or `pool` to `mongla`; every transmitted covariance entry finite (x, y, z and
+yaw variance positive, roll and pitch at least zero); and the reset history committed only
+when the pose is sent. `test_uplink_board_capture.py`: 12 of 22 fail without the fix.
+
 ### Recorder shutdown file ownership - reproduced and repaired
 
 `SrotRecorder.stop()` joined its writer for three seconds, then called `_flush()`
@@ -1609,6 +1647,22 @@ failures and one positive-control pass before the repair. They expire only the
 wait boundary and execute the real recorder and buffered I/O behavior. This is
 software ownership evidence, not a disk benchmark, durability claim or vehicle
 stop-time qualification.
+
+### A terminal Ctrl-C interrupted the manager's disarm confirmation `REPRODUCED 2026-12-03` **FIXED**
+
+Issue #533. A Ctrl-C reaches the manager twice: the terminal signals the group and
+`ros2 launch` forwards its own. Every vision node already went deaf at the top of its
+teardown (`spin.deaf_to_ctrl_c`); the manager and the Batighor nodes did not, so the second
+SIGINT landed in `_emergency_stop`'s disarm poll. On Kutum, bringup with the bench board and
+a group SIGINT, three of three: exit -2, `KeyboardInterrupt` from `_emergency_stop`, and no
+confirmed disarm in the log. A second form of the same stop, Jazzy's handler shutting the
+context down while the executor built its wait set, raised `RCLError` and exited 1 after a
+clean disarm. Now every launched `main` goes deaf first, and `spin.spin_executor` treats any
+failure after the context is down as the stop. With the fix, three of three finished cleanly
+with the disarm confirmed. `test_ctrl_c_twice_is_a_clean_stop.py` finds every spinning
+`main` by reading the source; `test_ctrl_c_in_any_form_is_a_stop.py` holds the helper.
+Measurement trap: a background job of a non-interactive bash starts with SIGINT ignored, so
+`setsid ros2 launch ... &` never sees a group SIGINT; spawn with SIGINT at its default.
 
 ### V4L2 clock fault did not refuse pixels `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
 
@@ -1640,3 +1694,25 @@ depth, says when it is the surface, and says how far it is from the last
 successful `set_depth`. A board that falls back to STABILIZE (unhealthy barometer)
 is refused. `keep_mode=true` is the operator's bypass: stay in DEPTH_HOLD or
 STABILIZE as found. SURFACE is never left. Issue #603; `go_to` carried from #621.
+### A reached set_depth that ended in STABILIZE counted as held `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+With #597 the host accepts the board's REACHED detail followed by an armed
+handoff, to DEPTH_HOLD or STABILIZE. Hengla hands a finished move to STABILIZE
+only when depth is unhealthy (`task_control_loop.cpp`, `depth_ok ? DEPTH_HOLD :
+STABILIZE`), and STABILIZE flies the pilot's throttle, so a `set_depth` that ends
+there has lost the depth it reached. It now fails with that reason; the other
+board verbs still succeed, since the next one is refused by the board anyway.
+Carried from the owner's draft #620 onto #597's decoder (#609).
+
+### CI red without a defect: the helm rig's discovery, and an unnamed hang `SEEN 2026-12-04` **MITIGATED**
+
+Of the last 100 `ROS` workflow runs (2026-12-01 to 12-04), 15 failed. Nine were
+real catches: the generated command reference stale (7), an orphaned function,
+the Ctrl-C guard. Six were the Batighor helm rig failing setup, a service not
+discovered in 20 s, three of them on `main`. None was a module's first test, so
+each test now builds its graph in a domain of its own (`fresh_ros_domain`), and
+a discovery failure prints what discovery did see. Not proven gone: the rate
+was about 6 %, so this is judged after the next 100 runs. Two Jazzy jobs also
+hung for about an hour on 2026-12-03; the test run is now bounded at 40 minutes
+and dumps every thread's stack after 5 minutes on one test. The edit hook runs
+`gen_reference.py --check` on every Python save.
