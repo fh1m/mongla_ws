@@ -426,6 +426,7 @@ def as_dict(snap: Snapshot) -> dict:
         snap.named, sp.mode_name(getattr(hb, 'custom_mode', -1)) if (hb and sp) else None)
     return {
         'behaviour_rev': int(getattr(av, 'middleware_sw_version', 0)) if av else None,
+        'reported_firmware': sfmt.reported_firmware_identity(av),
         'armed': bool(getattr(hb, 'base_mode', 0)
                       & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED) if hb else None,
         'mode': sp.mode_name(getattr(hb, 'custom_mode', -1)) if (hb and sp) else None,

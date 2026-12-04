@@ -85,7 +85,7 @@ and why the split exists.
 | Companion computer silent | surface — but only once it has been heard at least once | fw `task_control_loop.cpp` | BUILT |
 | Surfaced and idle | auto-disarm | fw `config.h` | BUILT |
 | The command stream stops mid-move | authority fades to zero between 1.0 s and 1.5 s instead of latching | `measured-bars.md` §4 | BENCH |
-| Firmware too old to trust | the host **refuses to arm** below behaviour revision 10, because revision 10 inverted yaw | `srot_protocol.py` (`FW_BEHAVIOUR_REV_REQUIRED`), guarded by `test_doc_drift.py` | BUILT |
+| Firmware too old to trust | the host checks the minimum behaviour revision in `FW_BEHAVIOUR_REV_REQUIRED` before arming. Passing the revision check does not verify the installed firmware binary | `srot_protocol.py` (`FW_BEHAVIOUR_REV_REQUIRED`), guarded by `test_doc_drift.py` | BUILT |
 
 ---
 
