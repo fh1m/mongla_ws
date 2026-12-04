@@ -7335,6 +7335,11 @@ Kept `systemd-timesyncd` over chrony: every duration here is monotonic, every
 stamp conversion tolerates a step (`stamps.capture_monotonic`,
 `ClockMap.STEP_*`), and untethered there is no time source to step to; the RTC
 removes the hours-long first-sync step that made those guards necessary.
+What "tolerates" means is pinned against chosen clocks in
+`test_clock_steps_and_sim_time.py` (#529): a forward step only ages a frame, a
+backward step past `SKEW_TOL_S` refuses it, and the one error toward fresh is a
+backward step inside `SKEW_TOL_S`, bounded by it. A sim-time stamp is refused, so
+nothing run under `use_sim_time` gains authority through this conversion.
 
 **A half turn has no direction on the board.** A relative TURN aims at
 `wrapPi(cur + angle)` and turns by the sign of `wrapPi(target - yaw)`
