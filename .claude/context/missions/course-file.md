@@ -44,7 +44,7 @@ there shadows the packaged template. A survey on the day needs no rebuild.
 | `pool: floor` | soundings `[x, y, depth]` in the pool frame | mission runner → flow `pool_floor_xyz` | no slope model |
 | `pool: tile_m` | floor tile pitch: a second height and a yaw bound | bringup → flow `tile_m` | off |
 | `pool: lane_lines` | the floor has lane lines (a yaw bound, mod 180) | bringup → flow `lane_lines` | off |
-| `pool: shield_max_depth_m` | the manager surfaces a hull past this depth for 1 s | bringup → manager | **no depth floor**, warned at every mission start |
+| `pool: shield_max_depth_m` | the manager surfaces a hull past this depth for 1 s | bringup → manager | **no depth floor**: warned at every mission start, and a `sauvc_*` mission refuses to start. A mission's `MAX_DEPTH_M` also refuses a floor deeper than its water |
 | `props: <name>: detect_class` | the class the detector emits for it | DSL, vision | the prop name |
 | `props: <name>: x_m, y_m, depth_m` | where it is | `go_to_prop`, `fix_from_prop`, `resection` | the loader refuses to answer, never a zero |
 | `props: <name>: bearing_deg` | the compass direction its face points | `anchor_on`, `go_to_prop` | no heading anchor from it |
