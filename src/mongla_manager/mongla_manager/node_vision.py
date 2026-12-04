@@ -224,20 +224,24 @@ class VisionLinkMixin:
         Nothing is sent until that fit is good: an unstamped velocity would be
         integrated at the wrong instant.
         """
+        vel_on = bool(self.get_parameter('velocity_uplink').value)
         if not getattr(self, '_imu_clock_ok', False):
+            self._vel_uplink_status('no board clock fit yet' if vel_on else 'off')
             return
         why = self._odom_uplink_refusal(msg)
         if why:
             if why != getattr(self, '_odom_uplink_why', ''):
                 self._odom_uplink_why = why     # once per reason, not per sample
                 self.get_logger().warning(f'[POS  ] odometry not uplinked: {why}')
+            self._vel_uplink_status(f'not sent: {why}' if vel_on else 'off')
             return
         self._odom_uplink_why = ''
         host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         self._odom_uplink_last_s = host_s
         if bool(self.get_parameter('position_uplink').value):
             self._send_position_uplink(msg, self._imu_clock.to_board(host_s))
-        if not bool(self.get_parameter('velocity_uplink').value):
+        if not vel_on:
+            self._vel_uplink_status('off')
             return
         cov = msg.twist.covariance
         try:
@@ -247,13 +251,58 @@ class VisionLinkMixin:
                 self._imu_clock.to_board(host_s))
         except Exception as exc:                            # noqa: BLE001
             self.get_logger().warn(f'[VEL  ] speed_estimate send failed: {exc}')
+            self._vel_uplink_status(f'send failed: {exc}')
             return
-        if sent:
-            self._vel_uplink_n += 1
-            if self._vel_uplink_n == 1:
-                self.get_logger().info(
-                    '[VEL  ] velocity uplink live: RIEKF body velocity -> board '
-                    '(VISION_SPEED_ESTIMATE, board-clock stamped)')
+        if not sent:
+            self._vel_uplink_status('refused by the sender: non-finite value or '
+                                    'non-positive variance')
+            return
+        self._vel_uplink_echo(msg)
+        self._vel_uplink_n += 1
+        if self._vel_uplink_n == 1:
+            self.get_logger().info(
+                '[VEL  ] velocity uplink live: RIEKF body velocity -> board '
+                '(VISION_SPEED_ESTIMATE, board-clock stamped)')
+
+    def _vel_uplink_echo(self, msg) -> None:
+        """The velocity exactly as sent, at the instant it describes (#602).
+
+        Published only when a sample reaches the wire, so a plot of it goes
+        stale when the uplink stops; it never holds a last value. Host 'sent',
+        not board 'accepted': the board reports no acceptance yet.
+        """
+        from geometry_msgs.msg import TwistWithCovarianceStamped
+        echo = TwistWithCovarianceStamped()
+        echo.header.stamp.sec = int(msg.header.stamp.sec)
+        echo.header.stamp.nanosec = int(msg.header.stamp.nanosec)
+        echo.header.frame_id = 'mongla'                      # body FRD, as on the wire
+        echo.twist.twist.linear.x = float(msg.twist.twist.linear.x)
+        echo.twist.twist.linear.y = float(msg.twist.twist.linear.y)
+        echo.twist.twist.linear.z = math.nan                 # unobserved, never 0
+        cov = [0.0] * 36
+        cov[0], cov[7] = float(msg.twist.covariance[0]), float(msg.twist.covariance[7])
+        cov[14] = math.inf
+        echo.twist.covariance = cov
+        self.vel_uplink_publisher.publish(echo)
+        self._vel_uplink_sent_mono = time.monotonic()
+        self._vel_uplink_status('sending')
+
+    def _vel_uplink_status(self, text: str) -> None:
+        """Why the velocity uplink is or is not sending, on change only."""
+        if text == getattr(self, '_vel_uplink_said', None):
+            return
+        self._vel_uplink_said = text
+        from std_msgs.msg import String
+        self.vel_uplink_status_publisher.publish(String(data=text))
+
+    def _vel_uplink_watchdog(self) -> None:
+        """2 Hz: odometry that stops arriving fires no callback, so 'sending'
+        would stay lit for ever. Past the odometry age bound it says so."""
+        if getattr(self, '_vel_uplink_said', None) != 'sending':
+            return
+        from mongla_localization.localization_publish import ODOM_MAX_AGE_S
+        if time.monotonic() - getattr(self, '_vel_uplink_sent_mono', 0.0) > ODOM_MAX_AGE_S:
+            self._vel_uplink_status('no odometry')
 
     def _odom_uplink_refusal(self, msg) -> str:
         """Why this odometry may not reach the board, or '' (#561).
