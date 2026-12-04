@@ -1731,6 +1731,16 @@ hung for about an hour on 2026-12-03; the test run is now bounded at 40 minutes
 and dumps every thread's stack after 5 minutes on one test. The edit hook runs
 `gen_reference.py --check` on every Python save.
 
+
+### Async model load lost a late conf or max_det `REPRODUCED 2026-12-01` **FIXED**
+
+Issue #554, the scalar twin of the class-filter entry above. A `conf` or `max_det`
+callback accepted while the single model was still loading found no detector to update,
+reported success and kept nothing, so the model went live with its construction values:
+asked 0.8 / 3, ran 0.45 / 100. Both callbacks now record the accepted value under the
+install lock, and the loader applies it when it installs the model.
+`test_detector_load_handoff.py` covers construction, final setup and an already-live
+model; the two load-time cases fail without the fix.
 ### Another controller's MOVE ACK erased ours `SEEN 2026-12-04` **FIXED IN REVIEW**
 
 Hengla addresses each MOVE ACK to its requester. pymavlink keeps one COMMAND_ACK
