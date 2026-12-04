@@ -1751,3 +1751,12 @@ reader threads (manager and standalone link) now hand every COMMAND_ACK to
 `SrotFC.note_command_ack`, which keeps only one addressed to us or broadcast, and
 `_move_ack` reads that. Still open in #627: a request token for same-recipient
 retries, which needs a firmware decision.
+
+### A flare was pushed after an approach that never reached it `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+`sauvc_full.bump()` gated the approach on a successful align but ignored what
+`vision.move` returned, then ran a timed blind push: a LOST or TIMEOUT approach
+still pushed into open water or the wrong flare. The push now needs an approach that
+reached contact range; any other outcome is noted with its reason, not pushed, and
+backs off (an operator abort moves no further). A push is noted as an attempt, since
+nothing observes the ball fall. Off by default (`SAUVC_FLARES_ENABLED`). Issue #607.
