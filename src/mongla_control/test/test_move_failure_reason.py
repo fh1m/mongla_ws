@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from mongla_control.fc import srot_protocol as sp
-from mongla_control.fc.base import FAILED
+from mongla_control.fc.base import FAILED, SUCCEEDED
 from mongla_control.fc.srot_fc import SrotFC
 
 
@@ -22,6 +22,21 @@ def test_move_failed_uses_only_the_board_detail(detail, text):
     result = fc._relay_move_ack('set_depth', None, None, 0.1)
     assert result.code == FAILED
     assert result.reason == f'set_depth: {text}'
+
+
+@pytest.mark.parametrize(('mode', 'armed', 'detail', 'expected'), [
+    (sp.MODE_DEPTH_HOLD, True, sp.MOVE_DETAIL_REACHED, SUCCEEDED),
+    (sp.MODE_STABILIZE, True, sp.MOVE_DETAIL_REACHED, SUCCEEDED),
+    (sp.MODE_SURFACE, True, sp.MOVE_DETAIL_REACHED, FAILED),
+    (sp.MODE_DEPTH_HOLD, False, sp.MOVE_DETAIL_REACHED, FAILED),
+    (sp.MODE_DEPTH_HOLD, True, 0, FAILED),
+])
+def test_completion_requires_the_board_detail_for_an_auto_handoff(mode, armed, detail, expected):
+    ack = SimpleNamespace(command=sp.CMD_SROT_MOVE, result=sp.ACK_ACCEPTED,
+                          result_param2=detail, _mono=1.0)
+    heartbeat = SimpleNamespace(base_mode=128 if armed else 0, custom_mode=mode, _mono=1.1)
+    fc = SrotFC(SimpleNamespace(messages={'COMMAND_ACK': ack, 'HEARTBEAT': heartbeat}), log=None)
+    assert fc._relay_move_ack('set_depth', None, None, 0.1).code == expected
 
 
 def test_legacy_failure_can_still_show_board_warnings():

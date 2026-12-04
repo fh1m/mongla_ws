@@ -89,6 +89,7 @@ def test_move_failure_details_match_the_firmware():
         pytest.skip('This firmware predates move failure details')
     assert timeout == sp.MOVE_DETAIL_TIMED_OUT
     assert not_started == sp.MOVE_DETAIL_NOT_STARTED
+    assert _define(cfg, 'SROT_MOVE_DETAIL_REACHED') == sp.MOVE_DETAIL_REACHED
 
 
 def test_move_type_codes_match_the_firmware_enum():

@@ -136,17 +136,13 @@ class SrotMotion:
             f'{"AUTO is where a completed SROT_MOVE leaves the board; " if mode == "AUTO" else ""}'
             f'reach STABILIZE first (vision_verbs._require_srot_vision_mode does).')
 
-    def _cut_short_by_mode_change(self, t_ack: float):
+    def _cut_short_by_mode_change(self, t_ack: float, *, reached: bool = False):
         """Why a move ACKed ACCEPTED,100 did not really complete -- or None.
 
-        The board reports a cancelled move as done. When a failsafe (leak,
-        battery, companion loss), a baro loss or a disarm displaces AUTO, the
-        running move is cancelled and then latched as finished, so the terminal
-        ACK is ACCEPTED at 100 %. Taken at its word, the mission advances to its
-        next leg -- which (without the SURFACE refusal in `move`) would pull the
-        board straight back out of the failsafe. A move only completed if the
-        board is still ARMED and in AUTO afterwards: a completed move never
-        leaves AUTO (it never exits by itself).
+        Older firmware could report ACCEPTED even when a failsafe ended AUTO.
+        The sequence-bound REACHED detail identifies a confirmed completion,
+        which current firmware can follow with an armed handoff to DEPTH_HOLD or
+        STABILIZE. Legacy ACKs still require an armed AUTO heartbeat.
 
         Judged on monotonic reader receipt stamps. Missing receipt evidence is
         unverified; a wall-clock step cannot reorder the ACK and heartbeat.
@@ -180,7 +176,7 @@ class SrotMotion:
             return 'unverified -- heartbeat omits a recognized mode or armed state'
         if base is not None and not (base & _ARMED_FLAG):
             return 'cut short -- the board DISARMED during the move (ACK said 100 %)'
-        if mode != 'AUTO':
+        if mode != 'AUTO' and not (reached and mode in ('DEPTH_HOLD', 'STABILIZE')):
             return (f'cut short -- the board left AUTO for {mode} during the move '
                     f'(ACK said 100 %); a failsafe or mode change cancelled it')
         return None
@@ -386,7 +382,8 @@ class SrotMotion:
                     code = _ACK_TO_CODE[ack.result]
                     if code == SUCCEEDED:
                         cut = self._cut_short_by_mode_change(
-                            getattr(ack, '_mono', None))
+                            getattr(ack, '_mono', None),
+                            reached=getattr(ack, 'result_param2', 0) == sp.MOVE_DETAIL_REACHED)
                         if cut is not None:
                             return MoveResult(FAILED, f'{verb}: {cut}')
                     if on_progress is not None and code == SUCCEEDED:
