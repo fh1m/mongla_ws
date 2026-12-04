@@ -1625,3 +1625,16 @@ sequence once, and a later valid sequence can resume. Four actual-source
 regressions failed before the change, covering UNKNOWN, COPY, an unsupported
 clock value, and a good/bad/good sequence. This fixes software admission only;
 the trigger/exposure and camera-to-IMU measurements in #34 and #515 remain owed.
+
+### CI red without a defect: the helm rig's discovery, and an unnamed hang `SEEN 2026-12-04` **MITIGATED**
+
+Of the last 100 `ROS` workflow runs (2026-12-01 to 12-04), 15 failed. Nine were
+real catches: the generated command reference stale (7), an orphaned function,
+the Ctrl-C guard. Six were the Batighor helm rig failing setup, a service not
+discovered in 20 s, three of them on `main`. None was a module's first test, so
+each test now builds its graph in a domain of its own (`fresh_ros_domain`), and
+a discovery failure prints what discovery did see. Not proven gone: the rate
+was about 6 %, so this is judged after the next 100 runs. Two Jazzy jobs also
+hung for about an hour on 2026-12-03; the test run is now bounded at 40 minutes
+and dumps every thread's stack after 5 minutes on one test. The edit hook runs
+`gen_reference.py --check` on every Python save.
