@@ -70,6 +70,10 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
     (the connection lives in the manager / connection_config)."""
 
     name = 'srot'
+    # The last set_depth goal (altitude, negative below the surface) the facade
+    # saw succeed; None after surface or disarm. Only reported, never commanded:
+    # the board holds where it is when it enters DEPTH_HOLD.
+    depth_goal_alt = None
 
     def __init__(self, master, log=None):
         self.master = master
@@ -663,7 +667,7 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
 
 # The verbs the board runs as one SROT_MOVE. Every other verb is host-side:
 # arm/disarm/set_mode, fire, motor_test and the two vision verbs (which stream
-# MANUAL_CONTROL in STABILIZE, never entering AUTO).
+# MANUAL_CONTROL in DEPTH_HOLD, never entering AUTO).
 MOVE_VERBS = frozenset({
     'move_forward', 'move_back', 'move_left', 'move_right',
     'yaw_left', 'yaw_right', 'turn', 'set_depth', 'stop', 'pause', 'style_roll',

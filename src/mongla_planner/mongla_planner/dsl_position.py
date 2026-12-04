@@ -388,7 +388,7 @@ class WhereMixin:
         return self._loc if fresh() else None
 
     def go_to(self, x_m: float, y_m: float, *, tolerance: float = 0.5,
-              duration: float = 60.0, gain: float = 30.0):
+              duration: float = 60.0, gain: float = 30.0, keep_mode: bool = False):
         """Drive to pool point (x_m, y_m) on the localization estimate.
 
         Returns the Move result: `.success` is arrived, `.final_value` the
@@ -415,7 +415,8 @@ class WhereMixin:
                     f'LOST; fix position from a prop on the way')
         return self._send('go_to', x_m=float(x_m), y_m=float(y_m),
                           tolerance_m=float(tolerance),
-                          duration=float(duration), gain=float(gain))
+                          duration=float(duration), gain=float(gain),
+                          keep_mode=bool(keep_mode))
 
     def go_to_prop(self, prop: str, *, standoff: float = 1.0,
                    tolerance: float = 0.5, duration: float = 60.0,

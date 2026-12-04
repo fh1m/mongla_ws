@@ -1,7 +1,7 @@
 """Motion: the SROT_MOVE verbs, their ACK relay, and MANUAL_CONTROL.
 
 `move()` sends one SROT_MOVE and relays the board's progress and terminal ACKs;
-`manual()` and `demand()` are the STABILIZE path the vision verbs use.
+`manual()` and `demand()` are the DEPTH_HOLD path the vision verbs use.
 
 Mixed into `SrotFC`.
 """
@@ -134,7 +134,7 @@ class SrotMotion:
             f'[SROT ] !! MANUAL_CONTROL sent while the board is in {mode} -- the '
             f'firmware DISCARDS every axis of it and reports nothing (B28). '
             f'{"AUTO is where a completed SROT_MOVE leaves the board; " if mode == "AUTO" else ""}'
-            f'reach STABILIZE first (vision_verbs._require_srot_vision_mode does).')
+            f'reach DEPTH_HOLD first (vision_verbs._require_srot_vision_mode does).')
 
     def _cut_short_by_mode_change(self, t_ack: float, *, reached: bool = False,
                                   owns_depth: bool = False):

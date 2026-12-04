@@ -36,7 +36,7 @@ class Vision:
 def test_nonfinite_goal_is_rejected_before_wire(field,bad):
     board=Board(); mongla=Mongla(board,Log(),vision_state_provider=lambda c:Vision())
     requested=dict(camera='forward',target_class='target',axes='lat',duration=.3,
-                   gain=30.,brake_off=True,verify_off=True)
+                   gain=30.,brake_off=True,verify_off=True,keep_mode=True)
     requested[field]=bad
     goal=Move.Goal()
     for key,value in requested.items():setattr(goal,key,value)
@@ -57,6 +57,6 @@ def test_finite_negative_offset_correction_keeps_its_sign():
     clock=Clock(); board=Board(); mongla=Mongla(board,Log(),vision_state_provider=lambda c:Vision())
     with patch('time.monotonic',clock.now),patch('time.sleep',clock.sleep):
         mongla.vision_align('forward','target','lat',offset_lat=0.,duration=.3,
-                            gain=30.,brake_off=True,verify_off=True)
+                            gain=30.,brake_off=True,verify_off=True,keep_mode=True)
     assert any(f['y'] < 0 for f in board.master.mav.frames)
     assert all(f['y'] <= 0 for f in board.master.mav.frames)

@@ -2024,7 +2024,7 @@
     <span class="k">return</span> search_pattern(mongla)
 <span class="k">if</span> res.x_px &gt; <span class="s">0</span>:              <span class="c"># it ended right of centre, so recover right</span>
     mongla.move_right(duration=<span class="s">0.6</span>)</pre>
-  <p class="quiet" style="font-size:var(--fs-caption);margin-top:10px">On the board this runs as streamed <code>MANUAL_CONTROL</code> in STABILIZE; an axis that would move the depth setpoint is refused, and comes back as <code>FAILED</code> rather than an exception.</p>
+  <p class="quiet" style="font-size:var(--fs-caption);margin-top:10px">On the board this runs as streamed <code>MANUAL_CONTROL</code> in DEPTH_HOLD; an axis that would move the depth setpoint is refused, and comes back as <code>FAILED</code> rather than an exception.</p>
   </div>
   <figure class="result" aria-label="What a vision verb returns">
     <span class="silk silk--b">what comes back · VisionResult</span>
@@ -4020,7 +4020,7 @@
       src: 'mongla_control/vision_verbs.py · motion_rates.py:32', state: 'bench' },
     { n: 'the cable', num: '21.0', unit: '%', lab: 'of the link, measured today', ms: 0,
       title: 'One cable, and how full it is',
-      body: 'The demand crosses a single USB-C cable as a MAVLink <code>MANUAL_CONTROL</code> frame, in STABILIZE — the only mode in which a streamed demand reaches the thrusters. Read off the board on 2026-09-22 the link runs at <b>21.0 %</b> of its 11,520 bytes a second. The bar this project ships against is 60 %.',
+      body: 'The demand crosses a single USB-C cable as a MAVLink <code>MANUAL_CONTROL</code> frame, in DEPTH_HOLD — STABILIZE plus the board&#39;s pressure loop, so the hull keeps its depth while vision steers it. Read off the board on 2026-09-22 the link runs at <b>21.0 %</b> of its 11,520 bytes a second. The bar this project ships against is 60 %.',
       theory: 'A serial link is a queue with a service rate, so the same law as the mailbox applies — and the wait does not grow gently. Above about 70 % utilisation the expected delay climbs as <span class="num">ρ/(1−ρ)</span>, which is why headroom, not bandwidth, is the number worth quoting.',
       cite: ['Kleinrock — queueing theory (M/M/1 delay)', 'https://en.wikipedia.org/wiki/M/M/1_queue'],
       src: 'mongla_control/fc/srot_fc.py:711 · manual()', state: 'bench' },
