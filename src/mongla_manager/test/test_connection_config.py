@@ -7,10 +7,17 @@ environment probes touch sockets / `/dev`, so they are monkeypatched here.
 
 import time
 
+import pytest
+
 from mongla_manager import connection_config as cc
 
 
 # --- resolve_srot_profile: direct USB serial ---------------------------------
+
+@pytest.fixture(autouse=True)
+def default_srot_baud(monkeypatch):
+    monkeypatch.delenv('SROT_USB_BAUD', raising=False)
+
 
 def test_srot_mav_device_override_serial():
     p = cc.resolve_srot_profile('/dev/ttyUSB0')
@@ -28,6 +35,20 @@ def test_srot_autodetect_uses_found_serial(monkeypatch):
                         lambda: '/dev/serial/by-id/usb-Silicon_Labs_CP2102')
     p = cc.resolve_srot_profile('')
     assert 'CP2102' in p['conn'] and p['baud'] == cc.SROT_BAUD
+
+
+def test_fast_usb_profile_applies_to_explicit_and_detected_serial(monkeypatch):
+    monkeypatch.setenv('SROT_USB_BAUD', '1000000')
+    monkeypatch.setattr(cc, 'find_srot_serial', lambda: '/dev/ttyUSB1')
+    assert cc.resolve_srot_profile('/dev/ttyUSB0')['baud'] == cc.SROT_BAUD_FAST
+    assert cc.resolve_srot_profile()['baud'] == cc.SROT_BAUD_FAST
+    assert cc.resolve_srot_profile('udpin:0.0.0.0:14550')['baud'] is None
+
+
+def test_invalid_usb_profile_is_rejected_before_opening_serial(monkeypatch):
+    monkeypatch.setenv('SROT_USB_BAUD', '100000')
+    with pytest.raises(ValueError, match='SROT_USB_BAUD'):
+        cc.resolve_srot_profile('/dev/ttyUSB0')
 
 
 # --- resolve_srot_profile: auto-detect serial OR UDP --------------------------
