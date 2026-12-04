@@ -666,5 +666,5 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
 # MANUAL_CONTROL in STABILIZE, never entering AUTO).
 MOVE_VERBS = frozenset({
     'move_forward', 'move_back', 'move_left', 'move_right',
-    'yaw_left', 'yaw_right', 'turn', 'set_depth', 'stop', 'pause', 'style_roll',
+    'yaw_left', 'yaw_right', 'turn', 'set_depth', 'stop', 'pause', 'style_roll', 'move_arc',
 })
