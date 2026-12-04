@@ -230,3 +230,17 @@ def _own_ros_domain():
         _os.environ.pop('ROS_DOMAIN_ID', None)
     else:
         _os.environ['ROS_DOMAIN_ID'] = old
+
+
+@pytest.fixture
+def fresh_ros_domain(monkeypatch):
+    """A domain of its own for one test that builds and tears down a whole graph.
+
+    The module domain still left the helm rig failing setup on CI, a service
+    not discovered in 20 s, six times in 100 runs to 2026-12-04, and never in
+    a module's first test: what the previous test's context left on the wire
+    was still being discovered. The same counter, so it never meets a module.
+    """
+    _domain_next[0] = _domain_next[0] % _DOMAIN_SPAN + 1
+    monkeypatch.setenv('ROS_DOMAIN_ID', str(_domain_next[0]))
+    return _domain_next[0]
