@@ -59,7 +59,8 @@ Only two, and they are pixel-native: no metric model of the world is needed to u
 
 Neither raises. Both return an outcome — aligned, lost, timed out, no camera, aborted,
 drifted — plus where the target was when the verb ended, so a mission can recover instead of
-guessing. They actuate through `MANUAL_CONTROL` in STABILIZE at 50 Hz.
+guessing. They actuate through `MANUAL_CONTROL` in DEPTH_HOLD at 50 Hz, entering it
+themselves and logging the depth it will hold; `keep_mode` stays in STABILIZE.
 
 ### One tick of `vision_align`
 

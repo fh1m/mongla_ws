@@ -48,6 +48,10 @@ float32 gain_yaw           # yaw speed cap       (vision_align yaw)
 # brake; PASS-THROUGH and abort/loss exits never brake. ON by default: brake_off
 # is the inversion so the rosidl `False`==unset rule leaves braking enabled.
 bool    brake_off          # true = coast (disable the arrival brake); default false = brake on
+# vision_align / vision_move / go_to need the board holding depth, and enter
+# DEPTH_HOLD themselves, logging that they did. keep_mode is the operator's bypass:
+# stay in the current mode (DEPTH_HOLD, or STABILIZE without depth); default false.
+bool    keep_mode
 float32 brake_gain         # reverse-kick scale vs exit-velocity EMA (0 = default)
 # shared.
 float32 err_px             # pixel tolerance: aligned when |err| <= this (0 = default 40)

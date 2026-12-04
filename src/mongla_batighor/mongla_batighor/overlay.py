@@ -1026,6 +1026,8 @@ def main(args=None):
     except KeyboardInterrupt:
         pass
     finally:
+        from mongla_runtime.spin import deaf_to_ctrl_c
+        deaf_to_ctrl_c()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

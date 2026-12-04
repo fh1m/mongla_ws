@@ -57,7 +57,7 @@ os.environ['MAVLINK20'] = '1'
 
 import rclpy                                                             # noqa: E402
 from rclpy.node import Node                                              # noqa: E402
-from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor  # noqa: E402
+from rclpy.executors import MultiThreadedExecutor  # noqa: E402
 
 from .node_health import HealthMixin                                     # noqa: E402
 from .node_setup import SetupMixin                                       # noqa: E402
@@ -128,8 +128,12 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
         # presence reaches the wire, and that line is sent once, at first arm.
         note_text = getattr(self.fc, 'note_statustext', None)
         note_param = getattr(self.fc, 'note_param_value', None)
+        # COMMAND_ACK: Hengla addresses each ACK to its requester, and Bondor's
+        # landed in the one slot on top of ours (#627).
+        note_ack = getattr(self.fc, 'note_command_ack', None)
         _DEMUX = {'NAMED_VALUE_FLOAT': note, 'BATTERY_STATUS': note_batt,
-                  'STATUSTEXT': note_text, 'PARAM_VALUE': note_param}
+                  'STATUSTEXT': note_text, 'PARAM_VALUE': note_param,
+                  'COMMAND_ACK': note_ack}
         # SCALED_IMU2 + ATTITUDE: EVERY sample, not whichever one a 50 Hz timer
         # happens to find in a one-slot cache. Polling a 50 Hz stream at 50 Hz
         # aliases -- measured 2026-09-15: 384 of 2501 `/mongla/imu` messages
@@ -378,13 +382,16 @@ def main(args=None):
         # board link is already open by now.
         from mongla_runtime.params_file import refuse_unknown
         refuse_unknown(node)   # bringup.yaml `nodes:` typos stop here
-        executor.spin()
-    except (KeyboardInterrupt, ExternalShutdownException):
-        # Ctrl-C (Jazzy raises the second): a stop, not a crash. An exit 1
-        # here reads as died and invites a restart; the teardown below runs
-        # either way.
-        pass
+        # Ctrl-C is a stop, not a crash, in every form Jazzy raises it: an
+        # exit 1 reads as died and invites a restart (#533). The teardown
+        # below runs either way.
+        from mongla_runtime.spin import spin_executor
+        spin_executor(executor)
     finally:
+        # A second Ctrl-C (terminal group plus launch forwarding) must not land
+        # inside the teardown below (#533).
+        from mongla_runtime.spin import deaf_to_ctrl_c
+        deaf_to_ctrl_c()
         _emergency_stop(node)
         # Drain executor threads before destroying the node.  Without this,
         # a timer callback (telemetry_tick / _health_tick) can fire on a

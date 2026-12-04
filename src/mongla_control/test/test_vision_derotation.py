@@ -5,8 +5,12 @@ seen through a camera that yaws at a known rate, with a known capture age. The
 uncorrected error is the phantom offset; the corrected one must be near zero.
 """
 import math
+from types import SimpleNamespace
+
+import pytest
 
 from mongla_control.motion_vision import _derotated_ex, DEROTATE_MAX_AGE_S
+from mongla_control.motion_vision import align, control
 
 from test_motion_vision import _FakeVision, _FakeBoard, _sample, _align
 
@@ -85,14 +89,31 @@ def test_a_coasted_box_is_not_derotated_twice():
     assert all(v == raw[0] for v in raw + fixed)
 
 
-def test_resolver_returning_none_or_raising_changes_nothing():
+@pytest.mark.parametrize('sleep_overshoot', [0.0, 0.002])
+def test_resolver_returning_none_or_raising_changes_nothing(monkeypatch, sleep_overshoot):
     s = _sample(ex=60.0 / HALF_W, age_s=0.05)
-    raw = _run(None, s)
+
+    def run(resolver):
+        now = 100.0
+
+        def sleep(delay):
+            nonlocal now
+            now += delay + sleep_overshoot
+
+        # Reset the clock so each resolver sees the same observation schedule.
+        clock = SimpleNamespace(monotonic=lambda: now, sleep=sleep)
+        with monkeypatch.context() as patch:
+            patch.setattr(align, 'time', clock)
+            patch.setattr(control, 'time', clock)
+            return _run(resolver, s)
 
     def boom():
         raise RuntimeError('no attitude')
-    assert _run(lambda: None, s) == raw
-    assert _run(boom, s) == raw
+
+    raw = run(None)
+    assert raw
+    assert run(lambda: None) == raw
+    assert run(boom) == raw
 
 
 # --------------------------------------------------------------------------- #
