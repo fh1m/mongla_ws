@@ -72,7 +72,7 @@ ACK_IN_PROGRESS = 5
 ACK_CANCELLED   = 6
 
 # Current SROT's positive evidence that this move actually reached its target.
-MOVE_DETAIL_REACHED = 4
+ACK_MOVE_REACHED_DETAIL = 4
 # TEMPORARILY_REJECTED is the FIFTH dispatch outcome and is NOT in the four-result
 # table JETSON_COMMS.md §5 documents -- but the firmware returns it whenever it
 # misses a state mutex at dispatch: SROT_MOVE (mav_commands.cpp:329), accel-cal

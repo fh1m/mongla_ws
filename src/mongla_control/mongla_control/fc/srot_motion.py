@@ -376,7 +376,7 @@ class SrotMotion:
                     if code == SUCCEEDED:
                         cut = self._cut_short_by_mode_change(
                             getattr(ack, '_mono', None),
-                            reached=getattr(ack, 'result_param2', 0) == sp.MOVE_DETAIL_REACHED,
+                            reached=getattr(ack, 'result_param2', 0) == sp.ACK_MOVE_REACHED_DETAIL,
                             allow_stabilize=(verb != 'set_depth'))
                         if cut is not None:
                             return MoveResult(FAILED, f'{verb}: {cut}')
