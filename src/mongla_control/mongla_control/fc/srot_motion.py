@@ -182,7 +182,8 @@ class SrotMotion:
         return None
 
     def _move_ack(self):
-        ack = self._cache('COMMAND_ACK')
+        ack = (self._own_ack if getattr(self, '_own_ack_fed', False)
+               else self._cache('COMMAND_ACK'))
         if ack is None or getattr(ack, 'command', None) != sp.CMD_SROT_MOVE:
             return None
         if (getattr(ack, 'get_srcSystem', lambda: sp.VEHICLE_SYSID)() != sp.VEHICLE_SYSID
