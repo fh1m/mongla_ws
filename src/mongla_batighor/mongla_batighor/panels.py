@@ -64,8 +64,8 @@ def on_the_board(verb: str) -> bool:
     """Does the board run this verb as one SROT_MOVE? Asked of the verb table
     the driver itself uses (`srot_moves._build_params`), so no second list:
     an unmapped verb raises KeyError, a mapped one returns or refuses the
-    sample fields with ValueError. The instruments need it because every
-    board verb runs in AUTO, which an unhealthy barometer refuses."""
+    sample fields with ValueError. The instruments use this to identify
+    board motion and display the board's preconditions."""
     from mongla_control.fc.srot_moves import _build_params
     try:
         _build_params(verb, {'duration': 1.0, 'timeout': 1.0, 'target': -1.0, 'gain': 50.0})

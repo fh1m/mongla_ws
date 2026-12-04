@@ -224,9 +224,9 @@ def _build_params(verb: str, kw: dict):
     tmo   = _bounded_time('timeout',  kw.get('timeout', 0.0) or 0.0)
     speed = _speed_from_gain(kw)
     if verb == 'move_distance':
-        metres = float(kw['target'])
-        cap_mps = float(kw['speed_mps'])
-        axis = kw['target_name']
+        metres = float(kw.get('target', 0.0))
+        cap_mps = float(kw.get('speed_mps', 0.0))
+        axis = kw.get('target_name')
         if not 0 < abs(metres) <= sp.DIST_MAX_M:
             raise ValueError(f'distance magnitude must be in (0, {sp.DIST_MAX_M}] m')
         if not 0 < cap_mps <= sp.DIST_MAX_SPEED_MPS:
