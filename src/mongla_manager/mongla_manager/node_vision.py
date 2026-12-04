@@ -124,8 +124,8 @@ class VisionLinkMixin:
         """Republish the board's latched flare order, if it has one.
 
         Nothing is published until an order exists; a mission reads silence as "no
-        order", never a default. latched_at is host wall-clock, derived from the board's
-        own FLARE_AGE, so a consumer can refuse an order from before its mission started.
+        order", never a default. latched_at is the retained host-wall estimate from
+        one coherent board triplet. Republishing cannot move a previous latch forward.
         """
         if self.flare_order_publisher is None:
             return
@@ -133,10 +133,9 @@ class VisionLinkMixin:
         if order is None:
             return
         import json
-        latched_at = time.time() - order['age_s']
         msg = self._String()
         msg.data = json.dumps({'colours': list(order['colours']),
-                               'nonce': order['nonce'], 'latched_at': latched_at})
+                               'nonce': order['nonce'], 'latched_at': order['latched_at']})
         self.flare_order_publisher.publish(msg)
         key = (order['colours'], order['nonce'])
         if key != self._flare_key:
@@ -240,6 +239,8 @@ class VisionLinkMixin:
             self._send_position_uplink(msg, self._imu_clock.to_board(host_s))
         if not bool(self.get_parameter('velocity_uplink').value):
             return
+        if not self._velocity_has_recent_flow(msg, host_s):
+            return
         cov = msg.twist.covariance
         try:
             sent = self.fc.send_speed_estimate(
@@ -255,6 +256,23 @@ class VisionLinkMixin:
                 self.get_logger().info(
                     '[VEL  ] velocity uplink live: RIEKF body velocity -> board '
                     '(VISION_SPEED_ESTIMATE, board-clock stamped)')
+
+    def _velocity_has_recent_flow(self, odom, odom_stamp_s, *, wall_s=None) -> bool:
+        """Only stream velocity backed by a recent calibrated flow update."""
+        state = self._localization_state()
+        if state is None or state.aiding != 'aided' or not state.flow_fused:
+            return False
+        if state.header.frame_id != odom.header.frame_id:
+            return False
+        stamp = state.header.stamp
+        state_s = stamp.sec + stamp.nanosec * 1e-9
+        # The localization odometry and status are adjacent publications at
+        # 10 Hz and can arrive in either order. Do not pair across a gap.
+        if abs(state_s - odom_stamp_s) > 0.2:
+            return False
+        now = time.time() if wall_s is None else wall_s
+        age = float(state.flow_age_s)
+        return 0 <= age <= 0.4 and age + abs(now - state_s) < 0.4
 
     def _odom_uplink_refusal(self, msg) -> str:
         """Why this odometry may not reach the board, or '' (#561).

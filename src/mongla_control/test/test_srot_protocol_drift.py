@@ -81,6 +81,17 @@ def test_srot_move_command_id():
     assert sp.CMD_SROT_MOVE == 31000
 
 
+def test_move_failure_details_match_the_firmware():
+    cfg = _read('include', 'config.h')
+    timeout = _define(cfg, 'SROT_MOVE_DETAIL_TIMED_OUT')
+    not_started = _define(cfg, 'SROT_MOVE_DETAIL_NOT_STARTED')
+    if timeout is None and not_started is None:
+        pytest.skip('This firmware predates move failure details')
+    assert timeout == sp.MOVE_DETAIL_TIMED_OUT
+    assert not_started == sp.MOVE_DETAIL_NOT_STARTED
+    assert _define(cfg, 'SROT_MOVE_DETAIL_REACHED') == sp.MOVE_DETAIL_REACHED
+
+
 def test_move_type_codes_match_the_firmware_enum():
     """p1 is a 0-based WIRE code; the firmware stores movement::Type = p1 + 1.
 
@@ -103,6 +114,11 @@ def test_move_type_codes_match_the_firmware_enum():
         (sp.MOVE_STOP,     'STOP'),  (sp.MOVE_HOLD,     'HOLD'),
         (sp.MOVE_STYLE,    'STYLE'), (sp.MOVE_ARC,      'ARC'),
     ]
+    if 'DIST' in order:
+        ours.append((sp.MOVE_DIST, 'DIST'))
+        cfg = _read('include', 'config.h')
+        assert _define(cfg, 'SROT_MOVE_DIST_WIRE') == sp.MOVE_DIST
+        assert _define(cfg, 'SROT_MOVE_DETAIL_VELOCITY_LOST') == sp.MOVE_DETAIL_VELOCITY_LOST
     for wire_code, fw_name in ours:
         assert order[wire_code] == fw_name, (
             f'wire p1={wire_code} maps to movement::Type {order[wire_code]}, '
@@ -384,11 +400,17 @@ def test_the_firmware_still_rejects_p1_outside_our_valid_range():
     something it DENIEs (annoying) or refuse something it would accept (a verb we
     cannot reach)."""
     src = _read('src', 'comms', 'mav_commands.cpp')
-    m = re.search(r'wire\s*<\s*0\s*\|\|\s*wire\s*>\s*(\d+)', src)
-    assert m, 'could not find the SROT_MOVE p1 range check in mav_commands.cpp'
-    assert int(m.group(1)) == max(sp.VALID_MOVE_TYPES), (
-        f'firmware accepts p1 up to {m.group(1)}, we allow up to '
-        f'{max(sp.VALID_MOVE_TYPES)}')
+    cfg = _read('include', 'config.h')
+    standard = _define(cfg, 'SROT_MOVE_MAX_STANDARD_WIRE')
+    if standard is None:
+        legacy = re.search(r'wire\s*<\s*0\s*\|\|\s*wire\s*>\s*(\d+)', src)
+        assert legacy, 'could not find the legacy SROT_MOVE bound'
+        standard = int(legacy.group(1))
+    else:
+        assert re.search(r'else\s+SROT_MOVE_MAX_STANDARD_WIRE;\s*#endif\s*'
+                         r'if \(!integerInRange\(p\[0\], 0, last_wire_type\)\)', src)
+        assert _define(cfg, 'SROT_MOVE_DIST_WIRE') == sp.MOVE_DIST == standard + 1
+    assert standard == max(sp.VALID_MOVE_TYPES)
 
 
 # --------------------------------------------------------------------------- #

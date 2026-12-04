@@ -42,6 +42,7 @@ so a bug report names a file:
 from __future__ import annotations
 
 import collections
+import math
 import threading
 import time
 
@@ -103,9 +104,14 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         # DEPTH_CMD back into metres of depth error through it, so a retune of the gain
         # cannot silently move the physical threshold. None -> the firmware default.
         self.depth_p = None
-        # name -> (value, wall-clock stamp). Our own de-multiplexing of NAMED_VALUE_FLOAT,
+        # name -> (value, monotonic receipt). Our own de-multiplexing of NAMED_VALUE_FLOAT,
         # because pymavlink keeps one message per msgid and SROT rides ~15 names on this one.
         self._named_cache = {}
+        self._flare_lock = threading.Lock()
+        self._flare_parts = {}
+        self._flare_tick = None
+        self._flare_ambiguous = False
+        self._flare_last = None
         # STATUSTEXT ring. Same one-slot hazard as NAMED_VALUE_FLOAT: the board
         # bursts ~13 announcements at boot back to back, and pymavlink keeps one
         # message per msgid, so sampling the slot sees the LAST one and loses the
@@ -256,17 +262,44 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
     def flare_order(self, max_age_s: float = 3.0):
         """The run order the board latched, or None.
 
-        Returns {'colours': (...), 'nonce': int, 'age_s': float}, where age_s is the
-        board's own count of seconds since the latch. None until all three FLARE_* values
-        are fresh and FLARE_ORD decodes -- the board publishes nothing before an order
-        arrives, so None is the honest "no order", never a default.
+        The three scalars must belong to the same board stream tick. Cached
+        age advances on the monotonic clock; latched_at is a retained wall-time
+        estimate, never recomputed from the current publish time. It includes
+        unknown first-delivery latency and is not an authenticated mission ID.
         """
-        colours = sp.flare_order_from_digits(self._named_value('FLARE_ORD', max_age_s))
-        nonce = self._named_value('FLARE_NON', max_age_s)
-        age = self._named_value('FLARE_AGE', max_age_s)
-        if colours is None or nonce is None or age is None:
-            return None
-        return {'colours': colours, 'nonce': int(nonce), 'age_s': float(age)}
+        self._drain_named()
+        with self._flare_lock:
+            if self._flare_ambiguous:
+                return None
+            parts = [self._flare_parts.get(n) for n in
+                     ('FLARE_ORD', 'FLARE_NON', 'FLARE_AGE')]
+            now = time.monotonic()
+            if any(p is None or not 0.0 <= now - p[2] <= max_age_s for p in parts):
+                return None
+            if len({p[1] for p in parts}) != 1:
+                return None
+            digits, nonce, age = (p[0] for p in parts)
+            if not all(math.isfinite(v) for v in (digits, nonce, age)):
+                return None
+            colours = sp.flare_order_from_digits(digits)
+            if (colours is None or not nonce.is_integer()
+                    or not 0 <= nonce <= 65535 or age < 0.0):
+                return None
+            board_ms = parts[0][1]
+            latched_at = parts[2][3] - age
+            last = self._flare_last
+            if last is not None:
+                delta = (board_ms - last[0]) & 0xffffffff
+                if delta >= 0x80000000:
+                    return None
+                same_order = (colours, int(nonce)) == last[1:3]
+                if delta == 0 and not same_order:
+                    return None  # two identities in one stream tick are ambiguous
+                if same_order:
+                    latched_at = min(latched_at, last[3])
+            self._flare_last = (board_ms, colours, int(nonce), latched_at)
+            return {'colours': colours, 'nonce': int(nonce),
+                    'age_s': age + now - parts[2][2], 'latched_at': latched_at}
 
     def _drain_named(self):
         """Fold the currently-cached NAMED_VALUE_FLOAT into our per-name table.
@@ -299,6 +332,37 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         mname = mname.strip('\x00').strip()
         if mname:
             self._named_cache[mname] = (float(msg.value), time.monotonic())
+        if mname in ('FLARE_ORD', 'FLARE_NON', 'FLARE_AGE'):
+            try:
+                if (msg.get_srcSystem(), msg.get_srcComponent()) != (
+                        sp.VEHICLE_SYSID, sp.VEHICLE_COMPID):
+                    return
+                board_ms = msg.time_boot_ms
+                rx = float(msg._mono)
+                now, wall = time.monotonic(), time.time()
+                if (not isinstance(board_ms, int) or not 0 <= board_ms <= 0xffffffff
+                        or not math.isfinite(rx) or rx > now):
+                    return
+            except (AttributeError, TypeError, ValueError):
+                return
+            with self._flare_lock:
+                if self._flare_tick is not None:
+                    delta = (board_ms - self._flare_tick) & 0xffffffff
+                    if delta >= 0x80000000:
+                        return
+                else:
+                    delta = 1
+                if delta:
+                    self._flare_parts.clear()
+                    self._flare_tick = board_ms
+                    self._flare_ambiguous = False
+                previous = self._flare_parts.get(mname)
+                if previous is not None:
+                    if float(msg.value) != previous[0]:
+                        self._flare_ambiguous = True
+                    return  # an identical cohort replay cannot renew receipt age
+                self._flare_parts[mname] = (float(msg.value), board_ms, rx,
+                                            wall - (now - rx))
 
     def _log_info(self, msg):
         if self._log is not None:
@@ -603,4 +667,5 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
 MOVE_VERBS = frozenset({
     'move_forward', 'move_back', 'move_left', 'move_right',
     'yaw_left', 'yaw_right', 'turn', 'set_depth', 'stop', 'pause', 'style_roll',
+    'move_distance',
 })

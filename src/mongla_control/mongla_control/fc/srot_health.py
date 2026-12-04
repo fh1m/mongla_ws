@@ -188,9 +188,9 @@ class SrotHealth:
             return None, set(self._esc_lost)
         return set(self._esc_present) - self._esc_lost, set(self._esc_lost)
 
-    def _statustext(self) -> str:
+    def _statustext(self, *, max_severity: int = 7) -> str:
         msg = self._cache('STATUSTEXT')
-        if msg is None:
+        if msg is None or getattr(msg, 'severity', max_severity) > max_severity:
             return ''
         text = getattr(msg, 'text', '')
         return text.decode() if isinstance(text, bytes) else str(text)
@@ -226,6 +226,11 @@ class SrotHealth:
         if now_ms < prev - self._REBOOT_DROP_MS:
             self._reboots += 1
             self._peak_boot_ms = now_ms
+            with self._flare_lock:
+                self._flare_parts.clear()
+                self._flare_tick = None
+                self._flare_ambiguous = False
+                self._flare_last = None
             if self._log is not None:
                 self._log.error(
                     f'[SROT ] FLIGHT CONTROLLER REBOOTED -- uptime fell '

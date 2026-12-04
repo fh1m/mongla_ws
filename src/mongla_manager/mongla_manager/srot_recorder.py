@@ -61,7 +61,11 @@ _FLUSH_S = 1.0
 
 
 class SrotRecorder:
-    """Append-only .tlog writer fed from the MAVLink reader thread."""
+    """Single-use .tlog writer fed from the MAVLink reader thread.
+
+    Once started, only the writer thread flushes or closes the file. A stopped
+    instance cannot be restarted; use a new instance for a new recording.
+    """
 
     def __init__(self, path, log=None, queue_max: int = _QUEUE_MAX):
         self.path = Path(path)
@@ -69,11 +73,13 @@ class SrotRecorder:
         self._q = collections.deque(maxlen=queue_max)
         self._lock = threading.Lock()
         self.dropped = 0
-        self.write_errors = 0          # B44: flushes that raised (disk full, etc)
+        self.write_errors = 0          # writes/flushes/closes that raised
         self.last_write_error = ''
         self._consec_write_fail = 0
         self.written = 0
         self._stop = threading.Event()
+        self._closed = threading.Event()
+        self._started = False
         self._fh = None
         self._thread = None
 
@@ -83,7 +89,8 @@ class SrotRecorder:
 
         A message with no buffer (synthesised, or a decode failure) is skipped
         rather than logged as empty -- an empty frame in a tlog desynchronises
-        every reader after it.
+        every reader after it. stop() ends admission; later messages are outside
+        this recording and are ignored, without filling an ownerless queue.
         """
         try:
             buf = msg.get_msgbuf()
@@ -93,6 +100,8 @@ class SrotRecorder:
             return
         rec = struct.pack('>Q', int(time.time() * 1e6)) + bytes(buf)
         with self._lock:
+            if self._stop.is_set():
+                return
             if len(self._q) == self._q.maxlen:
                 self.dropped += 1
                 return
@@ -100,28 +109,55 @@ class SrotRecorder:
 
     # -- lifecycle --------------------------------------------------------- #
     def start(self) -> 'SrotRecorder':
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._fh = open(self.path, 'wb')
-        self._thread = threading.Thread(target=self._drain, daemon=True,
-                                        name='srot_recorder')
-        self._thread.start()
+        with self._lock:
+            if self._started or self._stop.is_set():
+                raise RuntimeError('SrotRecorder is single-use; create a new recording')
+            self._started = True
+        # Opening may block too. Never hold the producer admission lock over
+        # I/O; a concurrent stop can still end admission and report incomplete.
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._fh = open(self.path, 'wb')
+            self._thread = threading.Thread(target=self._drain, daemon=True,
+                                            name='srot_recorder')
+            self._thread.start()
+        except Exception:
+            # No writer took ownership if opening/thread startup failed.
+            try:
+                if self._fh is not None:
+                    self._fh.close()
+            finally:
+                self._fh = None
+                self._closed.set()
+            raise
         if self._log is not None:
             self._log.info(f'[REC  ] recording raw MAVLink to {self.path}')
         return self
 
-    def stop(self) -> None:
-        self._stop.set()
-        if self._thread is not None:
-            self._thread.join(timeout=3.0)
-        self._flush()
-        if self._fh is not None:
-            self._fh.close()
-            self._fh = None
+    def stop(self) -> bool:
+        """End admission and wait at most the existing 3 s owner grace.
+
+        False means I/O is still incomplete; the daemon retains the handle and
+        finishes if I/O resumes. True means final I/O attempts finished, not
+        that every record was persisted (see dropped/write_errors; no fsync).
+        """
+        with self._lock:
+            self._stop.set()
+            if not self._started:
+                self._closed.set()
+        if not self._closed.wait(timeout=3.0):
+            if self._log is not None:
+                self._log.error(
+                    f'[REC  ] shutdown incomplete after 3 s: the I/O owner '
+                    f'still holds {self.path}. Pending records are not confirmed '
+                    'written; shutdown continues without closing its handle.')
+            return False
         if self._log is not None:
             self._log.info(
                 f'[REC  ] {self.written} frames to {self.path.name}'
                 + (f' -- {self.dropped} DROPPED (writer fell behind)'
                    if self.dropped else ''))
+        return True
 
     # -- consumer side ----------------------------------------------------- #
     def _flush(self) -> None:
@@ -149,28 +185,44 @@ class SrotRecorder:
         growing batch against a disk that is not coming back, which turns a lost
         log into a lost mission. What changes is that it is now COUNTED and SAID.
         """
-        while not self._stop.is_set():
+        try:
+            while not self._stop.is_set():
+                self._safe_flush()
+                self._stop.wait(_FLUSH_S)
             self._safe_flush()
-            self._stop.wait(_FLUSH_S)
-        self._safe_flush()
+        finally:
+            # Even after stop's grace expires, this thread owns both the
+            # in-flight batch and the handle. Caller-side close can block on a
+            # buffered writer's lock or race the next write/flush operation.
+            try:
+                if self._fh is not None:
+                    self._fh.close()
+            except Exception as exc:              # close can flush and fail
+                self._note_write_error(exc)
+            finally:
+                self._fh = None
+                self._closed.set()
 
     def _safe_flush(self) -> None:
         try:
             self._flush()
             self._consec_write_fail = 0
         except Exception as exc:                  # noqa: BLE001 -- see _drain
-            self.write_errors += 1
-            self._consec_write_fail = getattr(self, '_consec_write_fail', 0) + 1
-            self.last_write_error = f'{type(exc).__name__}: {exc}'
-            # First, then rarely: a full disk fails every flush, and at 1/_FLUSH_S
-            # that would bury the line it is trying to be found in.
-            if self._log is not None and (self._consec_write_fail == 1
-                                          or self._consec_write_fail % 60 == 0):
-                self._log.error(
-                    f'[REC  ] !! tlog write FAILED ({self.write_errors} total): '
-                    f'{self.last_write_error}. Recording is DEGRADED -- the '
-                    f'session log will be incomplete. Check free space on '
-                    f'{self.path}.')
+            self._note_write_error(exc)
+
+    def _note_write_error(self, exc) -> None:
+        self.write_errors += 1
+        self._consec_write_fail = getattr(self, '_consec_write_fail', 0) + 1
+        self.last_write_error = f'{type(exc).__name__}: {exc}'
+        # First, then rarely: a full disk fails every flush, and at 1/_FLUSH_S
+        # that would bury the line it is trying to be found in.
+        if self._log is not None and (self._consec_write_fail == 1
+                                      or self._consec_write_fail % 60 == 0):
+            self._log.error(
+                f'[REC  ] !! tlog write FAILED ({self.write_errors} total): '
+                f'{self.last_write_error}. Recording is DEGRADED -- the '
+                f'session log will be incomplete. Check free space on '
+                f'{self.path}.')
 
 
 def run_dir() -> Path:

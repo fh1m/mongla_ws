@@ -3,6 +3,8 @@ is good, and absent -- never guessed -- when it is not."""
 import time
 from types import SimpleNamespace
 
+import pytest
+
 from mongla_manager.auv_manager_node import AUVManagerNode
 
 
@@ -88,6 +90,8 @@ def _unode(enabled=True, ok=True, position=False):
     n = _node(ok)
     n.fc = _FC()
     n._vel_uplink_n = 0
+    n._localization_state = lambda: SimpleNamespace(
+        header=_odom(_now(-0.08)).header, aiding='aided', flow_age_s=0.05, flow_fused=1)
     params = {'velocity_uplink': enabled, 'position_uplink': position}
     n.get_parameter = lambda name: _Param(params[name])
     n.warned = []
@@ -107,6 +111,20 @@ def test_velocity_uplink_maps_the_odom_stamp_to_board_time():
     (usec, vx, vy, _vz, _cov, _reset), = n.fc.calls
     assert (vx, vy) == (0.2, -0.1)
     assert abs(usec * 1e-6 - (t - BOOT)) < 1e-3
+
+
+@pytest.mark.parametrize(('aiding', 'flow_age_s', 'flow_fused'), [
+    ('unaided', 0.0, 1), ('aided (flow uncalibrated)', 0.0, 1),
+    ('aided', 0.6, 1), ('aided', float('nan'), 1), ('aided', 0.0, 0),
+])
+def test_fresh_pose_without_recent_calibrated_flow_is_not_velocity_evidence(
+        aiding, flow_age_s, flow_fused):
+    n = _unode(position=True)
+    msg = _odom(_now(-0.05))
+    n._localization_state = lambda: SimpleNamespace(
+        header=msg.header, aiding=aiding, flow_age_s=flow_age_s, flow_fused=flow_fused)
+    n._on_odom_uplink(msg)
+    assert n.fc.calls == [] and len(n.fc.pos) == 1
 
 
 def test_velocity_uplink_off_or_unmapped_sends_nothing():
@@ -146,9 +164,6 @@ def test_position_uplink_off_or_unmapped_sends_nothing():
 # --------------------------------------------------------------------------- #
 #  Admission (#561): nothing reaches the board that a consumer could not trust
 # --------------------------------------------------------------------------- #
-import pytest  # noqa: E402
-
-
 @pytest.mark.parametrize('what,msg', [
     ('10 s old', lambda: _odom(_now(-10.0))),
     ('10 s in the future', lambda: _odom(_now(10.0))),
