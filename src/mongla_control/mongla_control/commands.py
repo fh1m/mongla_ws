@@ -148,16 +148,16 @@ COMMANDS = {
     # ---- Yaw  (sharp pivots) --------------------------------------- #
     'yaw_left': {
         'help':     'Sharp pivot left by `target` degrees within `timeout` s.',
-        'fields':   ['target', 'timeout', 'settle'],
-        'defaults': {'timeout': 30.0, 'settle': 0.0},
+        'fields':   ['target', 'timeout', 'settle', 'yaw_rate_deg_s'],
+        'defaults': {'timeout': 30.0, 'settle': 0.0, 'yaw_rate_deg_s': 0.0},
         # A forgotten target would be a real one (north / the surface / 0 deg)
         # and is refused instead -- issue #14.
         'required': ['target'],
     },
     'yaw_right': {
         'help':     'Sharp pivot right by `target` degrees within `timeout` s.',
-        'fields':   ['target', 'timeout', 'settle'],
-        'defaults': {'timeout': 30.0, 'settle': 0.0},
+        'fields':   ['target', 'timeout', 'settle', 'yaw_rate_deg_s'],
+        'defaults': {'timeout': 30.0, 'settle': 0.0, 'yaw_rate_deg_s': 0.0},
         # A forgotten target would be a real one (north / the surface / 0 deg)
         # and is refused instead -- issue #14.
         'required': ['target'],
@@ -165,8 +165,8 @@ COMMANDS = {
     'turn': {
         'help':     'Rotate to absolute heading `target` degrees (0-360) via shortest '
                     'arc. Direction (left/right) is chosen automatically.',
-        'fields':   ['target', 'timeout', 'settle'],
-        'defaults': {'timeout': 30.0, 'settle': 0.0},
+        'fields':   ['target', 'timeout', 'settle', 'yaw_rate_deg_s'],
+        'defaults': {'timeout': 30.0, 'settle': 0.0, 'yaw_rate_deg_s': 0.0},
         # A forgotten target would be a real one (north / the surface / 0 deg)
         # and is refused instead -- issue #14.
         'required': ['target'],

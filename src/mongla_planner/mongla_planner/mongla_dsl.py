@@ -547,19 +547,21 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
                           gain=gain, settle=settle)
 
     def yaw_left(self, degrees: float, *, timeout: float = 30.0,
-                 settle: float = 0.0):
+                 settle: float = 0.0, yaw_rate_deg_s: float = 0.0):
+        rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._send('yaw_left',
                           target=float(degrees),
-                          timeout=timeout, settle=settle)
+                          timeout=timeout, settle=settle, **rate_field)
 
     def yaw_right(self, degrees: float, *, timeout: float = 30.0,
-                  settle: float = 0.0):
+                  settle: float = 0.0, yaw_rate_deg_s: float = 0.0):
+        rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._send('yaw_right',
                           target=float(degrees),
-                          timeout=timeout, settle=settle)
+                          timeout=timeout, settle=settle, **rate_field)
 
     def turn(self, degrees: float, *, timeout: float = 30.0,
-             settle: float = 0.0):
+             settle: float = 0.0, yaw_rate_deg_s: float = 0.0):
         """Rotate to absolute heading `degrees` (0-360) via shortest arc.
 
         Direction is chosen automatically — no left/right prefix needed.
@@ -571,9 +573,10 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
             mongla.turn(0)           # face north (shortest path)
             mongla.turn(270)         # face west
         """
+        rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._send('turn',
                           target=float(degrees),
-                          timeout=timeout, settle=settle)
+                          timeout=timeout, settle=settle, **rate_field)
 
     def style_roll(self, *, flips: int = 1, timeout: float = 20.0):
         """`flips` x 360 deg roll, run by the board. `timeout` bounds the whole manoeuvre."""
