@@ -39,6 +39,14 @@ case "$f" in
   *) exit 0 ;;
 esac
 
+# The generated command reference reads the verb table, the driver, the launch
+# files and every declared parameter. It drifted in 7 of the 15 red CI runs to
+# 2026-12-04, each found 13 minutes later; the check takes about a second.
+case "$f" in
+  *.py) ( cd "$WS" && python3 tools/ci/gen_reference.py --check >/dev/null 2>&1 ) \
+          || echo "[Hook] WARNING: commands.md has drifted: run python3 tools/ci/gen_reference.py" ;;
+esac
+
 pkg=$(echo "$f" | grep -oP "src/\K[^/]+")
 [ -z "$pkg" ] && exit 0
 

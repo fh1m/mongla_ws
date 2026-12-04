@@ -133,7 +133,14 @@ class Retrodictor:
     def _exec_append(self, t: float, fn: Callable, span: float = 0.0,
                      make: Optional[Callable] = None) -> None:
         before = snapshot(self.filt)
-        fn(self.filt)
+        try:
+            fn(self.filt)
+        except BaseException:
+            # A measurement that raises part-way must not leave a half-applied
+            # update behind for the next one to build on (the in-order half of
+            # #418; the late path restores its whole transaction in run()).
+            restore(self.filt, before)
+            raise
         self._events.append(_Event(t, fn, before, span, make))
 
     def _prune(self) -> None:

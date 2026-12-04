@@ -73,6 +73,14 @@ class FakeDetector(Node):
 DISCOVERY_S = 20.0
 
 
+def _graph(node):
+    """What discovery did see, so a setup failure says which half was missing."""
+    import os
+    return (f"domain {os.environ.get('ROS_DOMAIN_ID')}; nodes "
+            f"{sorted(node.get_node_names())}; services "
+            f"{sorted(n for n, _ in node.get_service_names_and_types() if 'mongla' in n)}")
+
+
 class _Spinning:
     """An executor spun on a thread this test owns: shut down, then joined (#566).
 
@@ -112,13 +120,13 @@ def _helm_rig(tmp_path, monkeypatch, *, discovery_s=None):
         cli = me.create_client(Helm, '/mongla/batighor/helm')
         # Discovery only: a wait costs time when it is slow, and a loaded CI
         # runner took longer than 5 s to see the action server (#207, 2026-11-21).
-        assert cli.wait_for_service(timeout_sec=discovery_s)
+        assert cli.wait_for_service(timeout_sec=discovery_s), _graph(me)
         states = []
         me.create_subscription(String, '/mongla/batighor/helm_state',
                                lambda m: states.append(json.loads(m.data)), LATCHED)
-        assert helm.move.wait_for_server(timeout_sec=discovery_s)
+        assert helm.move.wait_for_server(timeout_sec=discovery_s), _graph(me)
         for c in dets:
-            assert helm._set[c].wait_for_service(timeout_sec=discovery_s)
+            assert helm._set[c].wait_for_service(timeout_sec=discovery_s), _graph(me)
 
         def call(who, op, **kw):
             req = Helm.Request(who=who, op=op, **kw)
@@ -152,7 +160,7 @@ def _helm_rig(tmp_path, monkeypatch, *, discovery_s=None):
 
 
 @pytest.fixture
-def rig(tmp_path, monkeypatch):
+def rig(tmp_path, monkeypatch, fresh_ros_domain):
     with _helm_rig(tmp_path, monkeypatch) as r:
         yield r
 
@@ -459,7 +467,8 @@ def test_a_lagging_browser_halves_the_viewers_video_and_nothing_else(rig):
             n.destroy_node()
 
 
-def test_a_rig_whose_discovery_fails_still_releases_everything(tmp_path, monkeypatch):
+def test_a_rig_whose_discovery_fails_still_releases_everything(tmp_path, monkeypatch,
+                                                               fresh_ros_domain):
     """#566: a discovery assert after the executor started bypassed the
     fixture's teardown. The failure is forced rather than arranged on the graph,
     because DDS keeps a destroyed server discoverable for a while."""

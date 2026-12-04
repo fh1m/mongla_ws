@@ -57,7 +57,7 @@ os.environ['MAVLINK20'] = '1'
 
 import rclpy                                                             # noqa: E402
 from rclpy.node import Node                                              # noqa: E402
-from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor  # noqa: E402
+from rclpy.executors import MultiThreadedExecutor  # noqa: E402
 
 from .node_health import HealthMixin                                     # noqa: E402
 from .node_setup import SetupMixin                                       # noqa: E402
@@ -300,8 +300,13 @@ def _emergency_stop(node) -> None:
     # ended -- whether the disarm was acknowledged, what the board said while it
     # happened -- is the part you go back to the log for, and a recorder closed
     # at the top of this function records everything except that.
-    _step('close replay log',   lambda: node._recorder.stop()
-                                        if getattr(node, '_recorder', None) else None)
+    def _close_replay_log():
+        recorder = getattr(node, '_recorder', None)
+        if recorder is not None and recorder.stop() is False:
+            raise RuntimeError('recording shutdown incomplete; I/O owner retains '
+                               'the file and pending records are unconfirmed')
+
+    _step('close replay log', _close_replay_log)
     _step('close yaw source',   lambda: node.yaw_source.close())
     for cam, vstate in list(node._vision_states.items()):
         _step(f'close vision[{cam}]', lambda v=vstate: v.close())
@@ -373,13 +378,16 @@ def main(args=None):
         # board link is already open by now.
         from mongla_runtime.params_file import refuse_unknown
         refuse_unknown(node)   # bringup.yaml `nodes:` typos stop here
-        executor.spin()
-    except (KeyboardInterrupt, ExternalShutdownException):
-        # Ctrl-C (Jazzy raises the second): a stop, not a crash. An exit 1
-        # here reads as died and invites a restart; the teardown below runs
-        # either way.
-        pass
+        # Ctrl-C is a stop, not a crash, in every form Jazzy raises it: an
+        # exit 1 reads as died and invites a restart (#533). The teardown
+        # below runs either way.
+        from mongla_runtime.spin import spin_executor
+        spin_executor(executor)
     finally:
+        # A second Ctrl-C (terminal group plus launch forwarding) must not land
+        # inside the teardown below (#533).
+        from mongla_runtime.spin import deaf_to_ctrl_c
+        deaf_to_ctrl_c()
         _emergency_stop(node)
         # Drain executor threads before destroying the node.  Without this,
         # a timer callback (telemetry_tick / _health_tick) can fire on a
