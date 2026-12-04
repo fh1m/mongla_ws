@@ -117,18 +117,20 @@ def run(mongla, log=None):
 
 
 def _navigation(mongla, log):
-    passed = False
+    tier = 'ABANDONED'
     try:
         with mongla.task('navigation', deadline_s=SAUVC_NAV_BUDGET_S):
-            passed = bool(sauvc_navigation.navigate(mongla, log))
+            tier = sauvc_navigation.navigate(mongla, log).tier
     except TaskAbandoned:
         # A task may abandon while exiting after navigate returned. Its earlier
         # result must not survive the failed task boundary.
-        passed = False
-    mongla.note('navigation',
-                'estimated crossing: vision report, not independently verified' if passed else
-                'unconfirmed: no vision pass (blind transit or abandoned)',
-                success=passed)
+        tier = 'ABANDONED'
+    passed = tier == 'ESTIMATED_CROSSING'
+    if passed:
+        msg = f'{tier}: vision report, not independently verified'
+    else:
+        msg = f'unconfirmed ({tier}): no vision crossing, later tasks not admitted'
+    mongla.note('navigation', msg, success=passed)
     return passed
 
 
