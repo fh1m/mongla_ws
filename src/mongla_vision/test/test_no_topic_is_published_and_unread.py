@@ -57,6 +57,13 @@ PUBLISHED_UNREAD = {
         'operator telemetry: each vision command\'s frame-to-command (bead a2c), '
         'read by Batighor\'s chain node only while someone watches the Chain '
         'view, and plotted there; nothing acts on it.',
+    '/mongla/velocity_uplink':
+        'operator telemetry: the body velocity successfully sent to SROT, '
+        'plotted alongside flow and filter velocity in the Batighor Flow '
+        'tab (views.py). Board receipt is a separate measurement.',
+    '/mongla/velocity_uplink/status':
+        'operator telemetry: the velocity sender state and refusal reason, '
+        'shown in the Batighor Navigation aiding strip (views.py).',
     '/mongla/board_link':
         'operator telemetry: what the link carries and every named channel '
         'with its age, for a human in Batighor\'s board_link layout. The '

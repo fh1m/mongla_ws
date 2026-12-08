@@ -93,7 +93,16 @@ def _unode(enabled=True, ok=True, position=False):
     n.warned = []
     n.get_logger = lambda: SimpleNamespace(info=lambda m: None, warn=lambda m: None,
                                            warning=n.warned.append)
+    n.vel_uplink_publisher, n.vel_uplink_status_publisher = _Pub(), _Pub()
     return n
+
+
+class _Pub:
+    def __init__(self):
+        self.msgs = []
+
+    def publish(self, m):
+        self.msgs.append(m)
 
 
 def _resets(n):
@@ -214,3 +223,55 @@ def test_a_refused_pose_between_two_good_ones_invents_no_reset():
     n._on_odom_uplink(_odom(t + 0.10, px=0.0))
     assert [c[1] for c in n.fc.pos] == [0.0, 0.0]
     assert _resets(n) == [0, 0]
+
+
+# --------------------------------------------------------------------------- #
+#  What the operator sees (#602): the velocity SENT, and why when it is not
+# --------------------------------------------------------------------------- #
+from mongla_manager import auv_manager_node as _amn   # noqa: E402
+
+
+def _status(n):
+    return [m.data for m in n.vel_uplink_status_publisher.msgs]
+
+
+def test_a_sent_velocity_is_echoed_as_sent_with_its_instant():
+    n = _unode()
+    t = _now(-0.05)
+    n._on_odom_uplink(_odom(t))
+    (echo,) = n.vel_uplink_publisher.msgs
+    lin = echo.twist.twist.linear
+    assert (lin.x, lin.y) == (0.2, -0.1) and echo.header.frame_id == 'mongla'
+    assert abs(echo.header.stamp.sec + echo.header.stamp.nanosec * 1e-9 - t) < 1e-6
+    assert echo.twist.covariance[0] == 1e-3 and echo.twist.covariance[7] == 2e-3
+    assert _status(n) == ['sending']
+
+
+def test_nothing_sent_is_never_echoed_and_says_why():
+    cases = [(_unode(enabled=False), _odom(_now(-0.05)), 'off'),
+             (_unode(ok=False), _odom(_now(-0.05)), 'no board clock fit yet'),
+             (_unode(), _odom(_now(-10.0)), 'not sent: '),
+             (_unode(), _odom(_now(-0.05), vx_var=0.0), 'refused by the sender')]
+    for n, msg, why in cases:
+        n._on_odom_uplink(msg)
+        assert n.vel_uplink_publisher.msgs == [], why
+        assert _status(n) and _status(n)[-1].startswith(why), (why, _status(n))
+
+
+def test_the_status_is_published_on_change_not_per_sample():
+    n = _unode()
+    t = _now(-0.2)
+    for k in range(5):
+        n._on_odom_uplink(_odom(t + 0.01 * k))
+    assert _status(n) == ['sending'] and len(n.vel_uplink_publisher.msgs) == 5
+
+
+def test_a_silent_odometry_stream_goes_stale_not_green():
+    """No callback fires when odometry stops, so the watchdog must say so."""
+    n = _unode()
+    n._on_odom_uplink(_odom(_now(-0.05)))
+    n._vel_uplink_sent_mono -= 10.0                       # ten seconds of silence
+    _amn.AUVManagerNode._vel_uplink_watchdog(n)
+    assert _status(n)[-1] == 'no odometry'
+    _amn.AUVManagerNode._vel_uplink_watchdog(n)
+    assert _status(n).count('no odometry') == 1

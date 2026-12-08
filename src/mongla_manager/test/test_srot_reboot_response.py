@@ -78,6 +78,9 @@ class _Node:
     def _publish_flare_order(self):
         pass
 
+    def _vel_uplink_watchdog(self):
+        pass
+
     def _reapply_srot_config(self):
         """B43: a reboot must also RE-PUSH the config it cleared.
 
