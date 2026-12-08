@@ -156,7 +156,7 @@ def _tracking_node(t, control=True):
     n._intr = Intrinsics(500., 500., 160., 120., np.zeros(5), 320, 240)
     n._refract = RefractiveRectifier(500., 500., 160., 120.)
     n._f_px = n._refract.f_ref
-    n._depth_m, n._depth_t, n._range_sigma_m = 1., time.monotonic(), .02
+    n._depth_m, n._depth_t, n._range_sigma_m = -1., time.monotonic(), .02
     n._control_velocity_enabled, n._control_velocity_time = control, time.monotonic()
     n._anchor_gray = n._anchor_pts = n._anchor_t = None
     n._want_pts, n._buckets, n._fb_px = 80, 4, 2.
