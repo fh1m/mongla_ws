@@ -141,6 +141,78 @@ class SrotUplink:
                 int(board_s * 1e6), float(vx), float(vy), 0.0, cov, 0)
         return True
 
+    def send_flow_velocity(self, vx: float, vy: float, var_x: float,
+                           var_y: float, board_s: Optional[float]) -> bool:
+        """One downward-camera flow measurement to a board that asked for it.
+
+        Message 103 again, with two differences from `send_speed_estimate`. It
+        is the camera's measurement over one interval with the variance computed
+        for that interval, because the board weighs each sample by it. And it
+        leaves as the camera component (`FLOW_SOURCE_COMPID`), which is how the
+        board tells it from our filter's output and the only source it accepts
+        (srot-control-board#132).
+
+        `board_s` is the capture instant on the board clock. Returns whether it
+        was sent; non-finite input and a missing stamp are refused, not clamped.
+        """
+        vals = (vx, vy, var_x, var_y)
+        if board_s is None or not (math.isfinite(board_s) and board_s > 0.0):
+            return False
+        if not all(math.isfinite(float(v)) for v in vals) or var_x <= 0.0 or var_y <= 0.0:
+            return False
+        cov = (float(var_x), 0.0, 0.0,
+               0.0, float(var_y), 0.0,
+               0.0, 0.0, sp.SPEED_Z_UNOBSERVED_VAR)
+        with self._tx_lock:
+            # One link, two senders. The source component is set for this frame
+            # alone and put back under the same lock, so no other message can
+            # leave as the camera.
+            mav = self.master.mav
+            ours = getattr(mav, 'srcComponent', sp.SOURCE_COMPID)
+            mav.srcComponent = sp.FLOW_SOURCE_COMPID
+            try:
+                mav.vision_speed_estimate_send(
+                    int(board_s * 1e6), float(vx), float(vy), 0.0, cov, 0)
+            finally:
+                mav.srcComponent = ours
+        return True
+
+    def note_flow_ingest(self) -> None:
+        """The board announced that it ingests camera flow (FLOW_CAP)."""
+        self._flow_ingest_mono = time.monotonic()
+
+    def ingests_flow(self) -> bool:
+        """Whether the board said so within the last three announcements."""
+        heard = getattr(self, '_flow_ingest_mono', None)
+        return heard is not None and (
+            time.monotonic() - heard <= sp.VELOCITY_INGEST_MAX_AGE_S)
+
+    def note_manual_ext(self, bits: int) -> None:
+        """The board announced which MANUAL_CONTROL extension axes it reads."""
+        self._manual_ext = (int(bits), time.monotonic())
+
+    def manual_ext(self) -> int:
+        """The extension bits the board said it reads within the last three
+        announcements, or 0: an axis nobody confirmed is never sent."""
+        bits, heard = getattr(self, '_manual_ext', (0, None))
+        if heard is None or time.monotonic() - heard > sp.VELOCITY_INGEST_MAX_AGE_S:
+            return 0
+        return bits & (sp.MC_EXT_PITCH | sp.MC_EXT_ROLL)
+
+    def note_velocity_ingest(self) -> None:
+        """The board announced that it ingests companion velocity (DIST_CAP).
+
+        Only a firmware built with distance control sends it, once a second;
+        a stock build drops message 103 without a word.
+        """
+        self._velocity_ingest_mono = time.monotonic()
+
+    def ingests_velocity(self) -> bool:
+        """Whether the board said so within the last three announcements."""
+        heard = getattr(self, '_velocity_ingest_mono', None)
+        return heard is not None and (
+            time.monotonic() - heard <= sp.VELOCITY_INGEST_MAX_AGE_S)
+
     def send_position_estimate(self, x: float, y: float, z: float, yaw: float,
                                cov6, board_s: Optional[float],
                                reset_counter: int) -> bool:

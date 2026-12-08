@@ -63,7 +63,7 @@ class FlowPublishMixin:
         t -= self._td
         return t
 
-    def _publish_velocity(self, v, t, n_used, disp, h, dt, quality) -> None:
+    def _velocity_message(self, v, t, n_used, disp, h, dt, model_variance):
         m = TwistWithCovarianceStamped()
         t = self._stamp_for(t, dt)
         m.header.stamp.sec = int(t)
@@ -82,12 +82,23 @@ class FlowPublishMixin:
         sigma_px = (disp if disp is not None else 1.0) / math.sqrt(
             max(n_used, 1))
         var = (scale * sigma_px) ** 2
-        var += self._model_variance(v, h)
+        var += model_variance
+        if getattr(v, 'low_motion', False):
+            var += (scale * self._min_flow) ** 2
         m.twist.covariance[0] = var          # vx
         m.twist.covariance[7] = var          # vy
         for i in (14, 21, 28, 35):           # z / rpy unobserved here
             m.twist.covariance[i] = -1.0
-        self._pub_vel.publish(m)
+        return m
+
+    def _publish_control_velocity(self, v, t, n_used, disp, h, dt, model_variance) -> None:
+        m = self._velocity_message(v, t, n_used, disp, h, dt, model_variance)
+        m.header.frame_id = 'mongla'   # flow_velocity already gives body FRD
+        self._pub_control_vel.publish(m)
+
+    def _publish_velocity(self, v, t, n_used, disp, h, dt, quality) -> None:
+        self._pub_vel.publish(self._velocity_message(v, t, n_used, disp, h, dt,
+                                                    self._model_variance(v, h)))
 
         qm = UInt8()
         qm.data = int(quality)

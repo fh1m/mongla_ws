@@ -180,6 +180,18 @@ class SrotParams:
         """(horizontal, vertical) delivered fraction, each 0..1 or None."""
         return tuple(self._named_value(n) for n in self.ALLOCATOR_SAT_NAMES)
 
+    # ------------------------------------------------------------------ #
+    #  Battery compensation (srot-control-board#131, reported by #143)     #
+    # ------------------------------------------------------------------ #
+    #  The pack fraction the board divides each thruster's duty by, so the
+    #  same demand gives the same thrust as the pack drains. 0 = off: not
+    #  configured, or no thruster-pack voltage has reached the board.
+    BATTERY_COMP_NAME = 'BAT_COMP'
+
+    def battery_compensation(self):
+        """The pack fraction in use (0 = off), or None if the board does not say."""
+        return self._named_value(self.BATTERY_COMP_NAME)
+
     def check_move_cruise_max(self, timeout: float = 3.0):
         """Compare the BOARD's speed cap with the host's own clamp (B34).
 

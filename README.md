@@ -10,7 +10,7 @@
 for, a neural accelerator that does nothing but see, and a rule that no number appears anywhere
 in this repository without the measurement that produced it.**
 
-[![tests](https://img.shields.io/badge/tests-5%20835%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20not%20yet-orange)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
+[![tests](https://img.shields.io/badge/tests-7%20336%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20not%20yet-orange)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 **Lineage.** The stack this repository began as competed at **RoboSub 2026** (8th of 58,
 6 234 points) on the programme's Pixhawk vehicle, a year after the author's vision stack did
@@ -62,7 +62,7 @@ success while doing nothing.
 > automatic mode every move uses. If you are here to judge whether the software works underwater, the honest answer is
 > that nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 159 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 161 measurement entries, of
 which 19 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -120,7 +120,7 @@ git clone https://github.com/fh1m/mongla_ws && cd mongla_ws
 ./build_mongla.sh                      # colcon build, eight packages
 source install/setup.bash
 
-# the tests (8 suites, 5 852 of them, ~5 minutes)
+# the tests (8 suites, 7 354 of them, ~5 minutes)
 python3 -m pytest -q                   # all six; a full run rewrites docs/stats.json
 ```
 </details>
@@ -624,8 +624,8 @@ under a micrometre.
 
 > **Caution: The board still mixes for a different vehicle.** The firmware's matrix is for eight
 > vectored T200s, from the old Dubomini vehicle. The geometry-driven replacement,
-> [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39), merged on 2026-12-03, but release builds compile it out and it
-> has no class for the seven-thruster hull yet (srot #114). Until one flies, every number here
+> [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39), merged on 2026-12-03, but release builds compile it out. The seven-thruster class,
+> `FRAME_CLASS` 3 (srot #125), merged on 2026-12-08 and has not been flown. Until it flies, every number here
 > says which hull it belongs to. Onshape reports **no material assigned to any part**, so mass, centre of buoyancy
 > and drag cannot be computed yet, and are therefore not quoted.
 
@@ -667,16 +667,16 @@ rather than a desk, so they are written to be reused:
 
 | package | what it owns | Python LOC | test files |
 |---|---|---:|---:|
-| [`mongla_vision`](.claude/context/packages/mongla_vision/README.md) | cameras, Hailo detection, the lock ladder, optical flow, optics | 28 154 | 179 |
-| [`mongla_control`](.claude/context/packages/mongla_control/README.md) | the verbs and the board driver — a pure library, **zero entry points** | 11 174 | 69 |
-| [`mongla_planner`](.claude/context/packages/mongla_planner/README.md) | the `mongla` CLI, the mission DSL, the missions | 8 590 | 54 |
-| [`mongla_manager`](.claude/context/packages/mongla_manager/README.md) | `auv_manager_node` — the one node that talks to the board | 9 039 | 77 |
-| [`mongla_localization`](.claude/context/packages/mongla_localization/README.md) | the right-invariant EKF, retrodiction, course priors, heading anchor | 4 207 | 33 |
+| [`mongla_vision`](.claude/context/packages/mongla_vision/README.md) | cameras, Hailo detection, the lock ladder, optical flow, optics | 29 046 | 198 |
+| [`mongla_control`](.claude/context/packages/mongla_control/README.md) | the verbs and the board driver — a pure library, **zero entry points** | 12 603 | 90 |
+| [`mongla_planner`](.claude/context/packages/mongla_planner/README.md) | the `mongla` CLI, the mission DSL, the missions | 9 027 | 63 |
+| [`mongla_manager`](.claude/context/packages/mongla_manager/README.md) | `auv_manager_node` — the one node that talks to the board | 9 782 | 95 |
+| [`mongla_localization`](.claude/context/packages/mongla_localization/README.md) | the right-invariant EKF, retrodiction, course priors, heading anchor | 4 437 | 35 |
 | [`mongla_interfaces`](.claude/context/packages/mongla_interfaces/README.md) | one action, one state topic — the entire ROS surface | IDL | — |
 | [`mongla_runtime`](.claude/context/packages/mongla_runtime/README.md) | how every node runs: executor, clean Ctrl-C, `bringup.yaml`, restarts, realtime | 600 | 5 |
 | [`mongla_batighor`](.claude/context/packages/mongla_batighor/README.md) | Batighor, the operator center: Lichtblick served from Kutum, on our layouts | 267 | 2 |
 
-**412 test files against the source.** The ROS surface really is that small: one action
+**481 test files against the source.** The ROS surface really is that small: one action
 `/mongla/move` carrying one verb per goal, and one topic `/mongla/state` published twice a second,
 where an absent value is `NaN` and never `0.0`.
 
@@ -946,9 +946,13 @@ reading taken off the board on 2026-09-22** ([`docs/data/board.json`](docs/data/
   both the pre-arm refusal and the surface failsafe on that one parameter). The live extended health
   word now reports `LEAK` present, enabled and healthy, reading dry.
   ([`srot-board-soul.md`](.claude/context/platform/srot-board-soul.md) §4 records the old state.)
-- **The kill link is still ambiguous.** `KILL = 0` means "live" *or* "the power board is not talking
-  to us". The host shows `UNKNOWN` when the second board is silent, and `arm()` refuses only on a
-  *known* engaged switch. ([`measured-bars.md`](.claude/context/measured-bars.md) §26)
+- **Kill requires a live power-board measurement.** A scalar `KILL = 0` alone is not proof of
+  power. The host cross-checks thruster battery instance 1, shows `UNKNOWN` without it, and
+  `arm()` refuses both known CUT and, by default, UNKNOWN. The separate
+  [SROT power subsystem](https://github.com/Compasless/srot_power_subsystem) supplies the existing
+  ESP-NOW voltage/kill path with an A3144 Hall switch and local MOSFET. Its wiring, bench
+  evidence and `/mongla/thruster_pack` / `/mongla/safety` integration are documented
+  [here](.claude/context/platform/power-subsystem.md). This adds no host ESP-NOW listener.
 
 The same reading prints the board's own configuration line — `CFG r14 FR=1 DIR=-1,1,1,1,1,1,1,-1`
 — which is the sign chain above, stated by the board itself: firmware revision 14,
@@ -972,10 +976,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **159 entries, 1,284 rows of numbers**, each with the method, the conditions and the bar it had
+on: **161 entries, 1,292 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**19 of those 159 entries say in their own title that they took an earlier result back.** 10
+**19 of those 161 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 
@@ -990,16 +994,17 @@ is how a team finds out at the venue.
 
 <!-- stats:table:begin -->
 ```
-mongla_control       1 280 passed        the verbs, the wire, the refusals
-mongla_vision        1 823 passed        detection, the lock ladder, optics, flow
-mongla_manager         926 passed        the node, bring-up gates, the docs contract
-mongla_planner         507 passed        the CLI, the DSL, the missions
-mongla_localization    418 passed        the filter, retrodiction, course priors
-mongla_runtime          43 passed        how every node runs, restarts and stops
-mongla_batighor        322 passed        the operator center
-test/ (repo-wide)      516 passed        nothing unreachable, the retired stack stays retired
+mongla_control       1 943 passed        the verbs, the wire, the refusals
+mongla_vision        2 014 passed        detection, the lock ladder, optics, flow
+mongla_manager       1 122 passed        the node, bring-up gates, the docs contract
+mongla_planner         629 passed        the CLI, the DSL, the missions
+mongla_localization    504 passed        the filter, retrodiction, course priors
+mongla_runtime          72 passed        how every node runs, restarts and stops
+mongla_batighor        353 passed        the operator center
+test/ (repo-wide)      594 passed        nothing unreachable, the retired stack stays retired
+tools/bench            105 passed        the control bench against the firmware candidate
                      ─────────────
-                     5 835 passed, 0 failed
+                     7 336 passed, 0 failed
 ```
 <!-- stats:table:end -->
 
@@ -1019,7 +1024,7 @@ Some of those tests are unusual enough to be worth naming:
 ```mermaid
 flowchart LR
     DEV["a change"] --> HOOK["editor hooks<br/>py_compile + the matching test file<br/>+ the doc guards on a doc edit"]
-    HOOK --> UNIT["8 suites · 5 835 tests"]
+    HOOK --> UNIT["8 suites · 7 336 tests"]
     UNIT --> GUARD["the drift guards"]
     GUARD --> G1["test_doc_drift<br/>docs vs code"]
     GUARD --> G2["test_srot_protocol_drift<br/>our wire copy vs THEIR headers"]
@@ -1053,7 +1058,7 @@ flowchart TB
     B --> B2["saw it, then lost it?<br/>the lock ladder logs which rung it ended on"]
     C --> C1["ACK was DENIED / UNSUPPORTED<br/>— the board refused, and said so"]
     C --> C2["ACK was ACCEPTED but nothing moved<br/>— ESC RPM is the only witness,<br/>and it reads 0 with nothing attached"]
-    C --> C3["AUTO never exited<br/>— MANUAL_CONTROL is discarded until the mode changes"]
+    C --> C3["still in AUTO after a cancelled move<br/>— MANUAL_CONTROL is discarded until the mode changes"]
     A1 --> LOG["the run folder: MONGLA_RUN_DIR<br/>bag + scorecard + every state change"]
     B1 --> LOG
     B2 --> LOG
@@ -1105,7 +1110,7 @@ constant the code no longer holds. The [command reference](.claude/context/refer
 is generated from the code, and the test counts on this page and the site are rewritten by
 every full test run ([`tools/ci/published_counts.py`](tools/ci/published_counts.py)).
 
-Read them in order as **[the Mongla book](.claude/context/README.md)** — 71 chapters in nine parts,
+Read them in order as **[the Mongla book](.claude/context/README.md)** — 73 chapters in nine parts,
 from why the vehicle exists to every number it has measured. Or dip in:
 
 **Start here**
@@ -1252,6 +1257,7 @@ is no third category, and nothing here is owned by an institution.
   we need there is a pull request.<br><br>
   <a href="https://github.com/RakibulIslam1/srot-control-board">srot-control-board</a> ·
   <a href="https://github.com/RakibulIslam1/srot-ground-station">srot-ground-station</a> ·
+  <a href="https://github.com/Compasless/srot_power_subsystem">srot_power_subsystem</a> ·
   <a href="https://github.com/RakibulIslam1">@RakibulIslam1</a>
   </div>
 </div>

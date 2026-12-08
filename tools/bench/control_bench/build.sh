@@ -24,20 +24,12 @@ REV="$(git -C "$FW" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 DIRTY=""
 git -C "$FW" diff --quiet HEAD -- 2>/dev/null || DIRTY=" (dirty)"
 echo "revision: ${REV}${DIRTY}"
-# The proposal is staged by the verifier. Include its tree in the binary's
-# identity, so a result cannot be attributed to the unpatched base revision.
-if [[ -n "$DIRTY" ]] && git -C "$FW" diff --quiet --; then
-  TREE="$(git -C "$FW" write-tree)"
-  REV="${REV}+tree-${TREE}"
-  echo "staged candidate tree: $TREE (proposal, not an upstream commit)"
-fi
-
-# CI verifies the base in FIRMWARE_PIN, then the exact candidate patch and
-# resulting tree in FIRMWARE_CANDIDATE.json. Local checkouts remain identifiable.
+# CI builds from the commit in FIRMWARE_PIN. A local checkout elsewhere still
+# builds, and says so, so a result is never attributed to the wrong firmware.
 PIN="$(grep -v '^#' "$HERE/FIRMWARE_PIN" | awk '{print $2}')"
 FULL="$(git -C "$FW" rev-parse HEAD 2>/dev/null || echo unknown)"
 if [[ "$FULL" != "$PIN" || -n "$DIRTY" ]]; then
-  echo "WARNING: this checkout is ${REV}${DIRTY}; CI verifies base ${PIN:0:7} plus FIRMWARE_CANDIDATE.json patch/tree" >&2
+  echo "WARNING: this checkout is ${REV}${DIRTY}; CI builds from the pin ${PIN:0:7}" >&2
 fi
 
 SRC=(

@@ -1749,8 +1749,18 @@ Before #597 the host took it as its own result (#627); after #597 it refused it,
 but our terminal ACK was already gone and the move waited out its budget. The
 reader threads (manager and standalone link) now hand every COMMAND_ACK to
 `SrotFC.note_command_ack`, which keeps only one addressed to us or broadcast, and
-`_move_ack` reads that. Still open in #627: a request token for same-recipient
-retries, which needs a firmware decision.
+`_move_ack` reads that.
+
+The same-recipient half: two of our own requests were indistinguishable, so a
+late terminal ACK of move N could complete move N+1. Every `SROT_MOVE` now
+carries a request token in param6, and `_move_ack(token=...)` refuses an ACK
+that names another request. The token comes back inside `result_param2`, above
+the detail byte, once the firmware returns it (srot-control-board#119, in
+review). Firmware without it ignores param6, replies as before and is matched
+as before, so until #119 is on the board this half is **BUILT, NEVER FLOWN**.
+`test_move_ack_recipient.py` holds the cases; the drift test checks the bit
+layout against the firmware header and fails once the firmware has tokens and
+the support table still says experimental.
 
 ### The drum release fired without a dropper, without the drum, and kept no outcome `SEEN 2026-12-04` **FIXED IN REVIEW**
 

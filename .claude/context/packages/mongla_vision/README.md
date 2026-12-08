@@ -179,7 +179,12 @@ runs found no lock-age difference (measured-bars 112, retracted gain).
 
 Under `vision_pi`, flow runs inside the vision process beside the downward camera and takes its
 frames by reference (`direct_feed`, measured-bars section 89); `vision` and `vision_dual` still
-start it as `flow_node` on the topic. It is split the same way, under `flow/`: `flow_node.py` (the per-frame pipeline),
+start it as `flow_node` on the topic. By default (`dwn_detect` false) the downward camera is the flow
+sensor and nothing else: its process holds the camera and flow only, frames are decoded to one
+channel (`mono8`), and no downward detector, lock ladder, tracker or pose solver starts
+(measured-bars section 118). That is the arrangement for the vehicle's monochrome downward
+camera; a mission then branches on `camera_available('downward')`, and `dwn_detect:=true` puts
+the detector back beside it. It is split the same way, under `flow/`: `flow_node.py` (the per-frame pipeline),
 `flow_setup.py` (parameters, intrinsics, input callbacks), `flow_checks.py` (every check that
 may refuse a frame), `flow_floor.py` (tile-grid heading and lane lines), `flow_publish.py`
 (topics and the log) and `flow_constants.py` (the measured constants, each in

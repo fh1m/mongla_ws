@@ -199,6 +199,29 @@ def test_speed_estimate_carries_body_velocity_board_time_and_variances():
     assert cov[8] == sp.SPEED_Z_UNOBSERVED_VAR   # z unobserved, never a confident 0
 
 
+def test_velocity_packet_preserves_frd_sign_and_board_capture_clock():
+    from io import BytesIO
+
+    dialect = pytest.importorskip('pymavlink.dialects.v20.ardupilotmega')
+    wire = BytesIO()
+    master = _Master()
+    master.mav = dialect.MAVLink(wire, srcSystem=sp.SOURCE_SYSID, srcComponent=sp.SOURCE_COMPID)
+    fc = SrotFC(master, log=None)
+
+    assert fc.send_speed_estimate(0.31, -0.07, 0.0004, 0.0009, 812.25)
+
+    payload = wire.getvalue()
+    assert payload[0] == 0xfd
+    msg, = dialect.MAVLink(None).parse_buffer(payload)
+    assert msg.get_msgId() == 103
+    assert (msg.get_srcSystem(), msg.get_srcComponent()) == (sp.SOURCE_SYSID, sp.SOURCE_COMPID)
+    assert msg.usec == 812250000
+    assert (msg.x, msg.y, msg.z) == pytest.approx((0.31, -0.07, 0.0))
+    assert msg.covariance[0] == pytest.approx(0.0004)
+    assert msg.covariance[4] == pytest.approx(0.0009)
+    assert msg.covariance[8] == pytest.approx(sp.SPEED_Z_UNOBSERVED_VAR)
+
+
 def test_no_board_time_or_bad_numbers_sends_nothing():
     for a in [(0.3, 0.0, 1e-4, 1e-4, None),
               (0.3, 0.0, 1e-4, 1e-4, float('nan')),
@@ -250,3 +273,63 @@ def test_position_estimate_refuses_what_it_cannot_stand_behind():
               (1, 2, 0.5, 0.1, [[0.0]], 5.0, 0)):
         ok, args = _pos(*a)
         assert not ok and args is None
+
+
+def test_flow_leaves_as_the_camera_component_and_the_next_frame_does_not():
+    """The fused-distance board accepts message 103 only from the camera
+    component (srot-control-board#132), so the bytes are what is checked."""
+    from io import BytesIO
+
+    dialect = pytest.importorskip('pymavlink.dialects.v20.ardupilotmega')
+    wire = BytesIO()
+    master = _Master()
+    master.mav = dialect.MAVLink(wire, srcSystem=sp.SOURCE_SYSID, srcComponent=sp.SOURCE_COMPID)
+    fc = SrotFC(master, log=None)
+
+    assert fc.send_flow_velocity(0.12, -0.03, 4e-6, 9e-6, 812.25)
+    assert fc.send_speed_estimate(0.31, -0.07, 0.0004, 0.0009, 812.30)
+
+    flow, ours = dialect.MAVLink(None).parse_buffer(wire.getvalue())
+    assert flow.get_msgId() == ours.get_msgId() == 103
+    assert flow.get_srcComponent() == sp.FLOW_SOURCE_COMPID == 100
+    assert ours.get_srcComponent() == sp.SOURCE_COMPID
+    assert flow.usec == 812250000
+    assert (flow.x, flow.y) == pytest.approx((0.12, -0.03))
+    assert flow.covariance[0] == pytest.approx(4e-6)
+    assert flow.covariance[4] == pytest.approx(9e-6)
+    assert not fc.send_flow_velocity(0.1, 0.0, 0.0, 1e-6, 812.4)      # no variance
+    assert not fc.send_flow_velocity(0.1, 0.0, 1e-6, 1e-6, None)      # no stamp
+
+
+def test_only_a_board_that_says_flow_cap_ingests_flow():
+    from types import SimpleNamespace
+    fc = SrotFC(_Master(), log=None)
+    assert not fc.ingests_flow()
+    fc.note_named_value(SimpleNamespace(name=b'FLOW_CAP\x00\x00', value=0.0))
+    assert not fc.ingests_flow()
+    fc.note_named_value(SimpleNamespace(name=b'FLOW_CAP\x00\x00', value=1.0))
+    assert fc.ingests_flow() and not fc.ingests_velocity()
+
+
+def test_flow_packet_goes_out_as_the_camera_and_the_next_packet_is_ours_again():
+    """The board takes flow only from component 100. Read back off the encoded
+    bytes, so a swapped axis, a wrong unit or a component left switched shows."""
+    from io import BytesIO
+
+    dialect = pytest.importorskip('pymavlink.dialects.v20.ardupilotmega')
+    wire = BytesIO()
+    master = _Master()
+    master.mav = dialect.MAVLink(wire, srcSystem=sp.SOURCE_SYSID, srcComponent=sp.SOURCE_COMPID)
+    fc = SrotFC(master, log=None)
+    fc.note_flow_ingest()
+
+    assert fc.send_flow_velocity(0.31, -0.07, 0.0004, 0.0009, 812.25)
+    master.mav.heartbeat_send(18, 8, 0, 0, 0)
+
+    flow, beat = dialect.MAVLink(None).parse_buffer(wire.getvalue())
+    assert flow.get_msgId() == 103
+    assert (flow.get_srcSystem(), flow.get_srcComponent()) == (sp.SOURCE_SYSID, sp.FLOW_SOURCE_COMPID)
+    assert flow.usec == 812250000
+    assert (flow.x, flow.y, flow.z) == pytest.approx((0.31, -0.07, 0.0))
+    assert (flow.covariance[0], flow.covariance[4]) == pytest.approx((0.0004, 0.0009))
+    assert beat.get_srcComponent() == sp.SOURCE_COMPID

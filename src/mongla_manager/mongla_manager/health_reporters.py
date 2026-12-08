@@ -259,7 +259,7 @@ def allocator(sat) -> Health:
     own clamp, so an axis inside its clamp but scaled to 0.667 keeps
     integrating against a limit it cannot observe.
 
-    Absent is unknown, not OK. Until #20 merges these names never arrive,
+    Absent is unknown, not OK. A board flashed before srot-control-board#127 never sends these names,
     and reporting OK would assert the one thing we cannot see. Same rule as the
     thruster reporter: a silent allocator and a saturating one are
     indistinguishable, so say so.
@@ -273,7 +273,7 @@ def allocator(sat) -> Health:
     # `< 0.98` test and graded OK (issue #411).
     h, v = (None if x is None or not math.isfinite(float(x)) else x for x in (h, v))
     if h is None and v is None:
-        return unknown('allocator', 'MIX_SAT_* absent (firmware PR #20)')
+        return unknown('allocator', 'MIX_SAT_* absent (a board before srot-control-board#127 does not send them)')
     parts, worst = [], 1.0
     for name, val in (('horiz', h), ('vert', v)):
         if val is None:
@@ -288,13 +288,38 @@ def allocator(sat) -> Health:
         return degraded('allocator',
                         f'SATURATED -- {(1.0 - worst) * 100:.0f} % of a group\'s '
                         f'demand discarded ({detail}). The axis is not achieving '
-                        f'its command and the board\'s PID cannot see that.')
+                        f'its command.')
     # One group reading clean does not clear the other. Reporting OK here
     # would assert that the vertical stack is delivering when we never heard
     # from it -- the same false-OK the thruster reporter exists to avoid.
     if h is None or v is None:
         return unknown('allocator', f'only half the allocator is visible ({detail})')
     return ok('allocator', f'no saturation ({detail})')
+
+
+def battery_compensation(scale) -> Health:
+    """Is the same demand the same thrust on this pack? (BAT_COMP)
+
+    `scale` is `fc.battery_compensation()`: the pack fraction the board divides
+    each thruster's duty by, 0 when compensation is off, None when unseen.
+
+    Off is DEGRADED, not FAILED: the vehicle flies, but every open-loop leg
+    (`drive`, a timed move) and every tuned gain then depends on the charge.
+    Absent is unknown: a board before srot-control-board#143 does not send it,
+    and whether it compensates cannot be read from here.
+    """
+    if scale is None or not math.isfinite(float(scale)):
+        return unknown('battery_compensation',
+                       'BAT_COMP absent (a board before srot-control-board#143 does not send it)')
+    scale = float(scale)
+    if scale <= 0.0:
+        return degraded('battery_compensation',
+                        'OFF -- MOT_BAT_V_MAX is 0 or no thruster-pack voltage has '
+                        'reached the board. The same demand gives less thrust as the '
+                        'pack drains.')
+    return ok('battery_compensation',
+              f'on, pack at {scale * 100:.0f} % of full; thrust per demand does not '
+              f'depend on the charge')
 
 
 def thrusters(health) -> Health:

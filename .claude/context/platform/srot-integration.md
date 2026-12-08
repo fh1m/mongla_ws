@@ -58,6 +58,11 @@
 > Board-side source of truth: `Mongla_others/srot-control-board/{DUBURI_WS_INTEGRATION,
 > JETSON_COMMS,ALGORITHMS,AUDIT,PARAMETERS}.md`.
 
+The separate ESP32-C3 Hall-switch power board is documented in
+[SROT power subsystem — Hall switch and battery telemetry](power-subsystem.md).
+It joins the existing battery-instance-1 and kill path; the companion still
+connects only to Hengla's USB port.
+
 ## Bench history, 2026-08 — what the board taught us
 
 The vehicle is **one USB-C cable** from the Pi to the board. In August the board was reached
@@ -610,6 +615,13 @@ fc/port_guard.py    one process per serial port
 | `pause` | 7 hold | station-keep (there is no channel release on this board) |
 | `style_roll` | 8 style | p2=count (roll only, 90°/s) |
 
+Firmware #138 applies the same 600 s duration/timeout, 10 m depth, and
+360° turn envelope as these builders. STYLE requires a whole count from
+1 through 150. The action's unset zero count keeps its existing one-roll
+default, and invalid explicit counts are refused before transmission.
+The pinned firmware includes #137, which feeds TURN/ARC body yaw rates
+directly into the controller, independent of joystick expo.
+
 **On the host, not through `move()`:** `arm` / `disarm` / `set_mode` (COMPONENT_ARM_DISARM
 400 / DO_SET_MODE 176, with the mode **verified** on a heartbeat heard *after* the command,
 because a silent refusal looks exactly like success and a cached heartbeat already in that
@@ -623,8 +635,9 @@ SWITCH; `head`, `mission_reset`, `calibrate_depth`, `calc_distance`, `motor_test
 `vision_align` / `vision_move` via `manual()` in DEPTH_HOLD (entered by the verb; STABILIZE
 only with `keep_mode`).
 
-**Warning: `surface()` is the last motion.** `stop` is itself a `SROT_MOVE`, which enters AUTO, so a
-`stop()` after `surface()` takes the hull back out of SURFACE. `test_sauvc_srot_port.py`
+**Warning: `surface()` is the last motion.** `stop` is itself a `SROT_MOVE`. The host refuses one
+while the board is in SURFACE, and firmware from srot #129 denies it; a board flashed before
+that enters AUTO and re-dives. `test_sauvc_srot_port.py`
 refuses a board move after `surface()` in any mission.
 
 **What is not here, and why.** A host heading lock, distance-closed moves (`*_dist`), `arc`
@@ -1035,3 +1048,25 @@ to decide — is [`ROADMAP.md`](../ROADMAP.md), the one status file. The integra
 
 Cross-repo rules: [`cross-repo-contract.md`](cross-repo-contract.md) (mirrored as `AGENTS.md`
 in each sibling repo).
+
+## Battery compensation: the same demand is the same thrust
+
+With `MOT_BAT_V_MAX` set (16.8 on our board) the firmware divides each thruster's duty by
+the pack's fraction of full (srot #131), so a demand gives the same thrust as the pack drains.
+The thruster-pack voltage comes from the power board over ESP-NOW.
+
+**Key point:** nothing is capped on a full pack. A low pack is given more duty, and what it
+cannot reach is cut by the allocation, not by one thruster.
+
+| what | state |
+|---|---|
+| thrust equals demand at 16.8, 14.8 and 13.2 V; a trapezoid and an S-curve leg travel the same distance on any pack | RUNS TODAY on the control bench, through the firmware's own `oneToDshot` (`tools/bench/control_bench/test_pack_independent_motion.py`). Switched off, the same leg at 13.2 V falls more than a tenth short |
+| a low pack's cut is scaled across the group and shows in `MIX_SAT_H/V`; a lost voltage source holds its value while armed; the board reports `BAT_COMP` | firmware [srot #143](https://github.com/Compasless/srot-control-board/pull/143), ours, open |
+| the manager's `battery_compensation` health line | reads `BAT_COMP`: unknown until #143 is flashed, degraded when 0 (off), ok with the pack fraction |
+| pack voltage from the ESCs as a second source | upstream ask, [srot #144](https://github.com/Compasless/srot-control-board/issues/144) |
+
+**Warning: the curve is not measured on our thrusters.** The bench proves the arithmetic,
+not the motor. Blue Robotics' full-throttle T200 figures give a thrust ratio of 0.707 at
+three quarters of the voltage; the board's curve with `MOT_THST_EXPO` 0.65 gives 0.628. With
+propellers off, the bench session can check the premise only: at a fixed demand, RPM should
+not move when the supply voltage does.

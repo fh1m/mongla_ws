@@ -4,7 +4,7 @@
 > `python3 tools/ci/gen_reference.py`. A test fails if it has drifted from the source.
 > Every row below was read out of the file named beside it, never written from memory.
 
-**27 verbs.** On the SROT board **12** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
+**28 verbs.** On the SROT board **13** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
 
 ## 1. Verbs — `mongla_control/commands.py`
 
@@ -14,7 +14,7 @@
 | `calc_distance` | `phase` | `phase=start` | host | Downward optical-flow distance bracket: phase='start' latches the axis + resets, 'stop' returns accumulated metres in final_value. |
 | `calibrate_depth` | — | — | host | Re-zero the barometer at the surface so depth reads 0 before a dive. DISARMED + surface only; verifies the re-zero took. Auto-run by mission_reset; also standalone. |
 | `disarm` | `timeout` | `timeout=20.0` | host | Disarm and confirm it took on the board's HEARTBEAT. Signals abort first, so a running verb stops. |
-| `drive` | `surge`, `sway`, `heave`, `yaw_rate`, `duration`, `gain`, `keep_mode` | `surge=0.0`, `sway=0.0`, `heave=0.0`, `yaw_rate=0.0`, `gain=30.0`, `keep_mode=False` | host | One compound leg: surge, sway, heave and yaw_rate (each -1..1 of the gain cap, unset = 0) in one MANUAL_CONTROL frame for a lease of `duration` s (at most 10). Enters DEPTH_HOLD itself, where heave moves the depth target; keep_mode=true stays in STABILIZE, where heave is open-loop thrust. Never leaves SURFACE; ends neutral; stops if the mode is lost. No streamed roll or pitch. |
+| `drive` | `surge`, `sway`, `heave`, `yaw_rate`, `duration`, `gain`, `keep_mode`, `pitch`, `roll` | `surge=0.0`, `sway=0.0`, `heave=0.0`, `yaw_rate=0.0`, `gain=30.0`, `keep_mode=False`, `pitch=0.0`, `roll=0.0` | host | One compound leg: surge, sway, heave and yaw_rate (each -1..1 of the gain cap, unset = 0) in one MANUAL_CONTROL frame for a lease of `duration` s (at most 10). Enters DEPTH_HOLD itself, where heave moves the depth target; keep_mode=true stays in STABILIZE, where heave is open-loop thrust. Never leaves SURFACE; ends neutral; stops if the mode is lost. pitch and roll (-1..1 of the board's lean limit, not of the gain) are held as an angle, and refused unless the board says it reads them (MC_EXT). |
 | `fire` | `fire_channel` | `fire_channel=0.0` | host | Activate payload BOARD channel N (1..16) -- the same n as SERVO{n}_ROLE, no host-side map. The board decides: a SWITCH channel fires, a PWM/SERVO channel is REFUSED (it is the on-board arm). `mongla_manager connect` lists which is which. |
 | `go_to` | `x_m`, `y_m`, `tolerance_m`, `duration`, `gain`, `keep_mode` | `tolerance_m=0.5`, `duration=60.0`, `gain=30.0`, `keep_mode=False` | host | Drive to pool point (x_m, y_m) on the localization estimate: surge and sway in verified DEPTH_HOLD, depth and heading held by the board; enters DEPTH_HOLD itself unless keep_mode. Refused before anything moves unless localization is usable and its sigma is within tolerance_m; stops if it goes bad or motion reads blocked. final_value = metres left. |
 | `head` | — | — | host | Read current heading (degrees) at execution time. Result is in final_value. Also works as a magic value in other CLI commands: --target head resolves to the live heading the moment the command runs. |
@@ -23,6 +23,7 @@
 | `motor_test` | `target`, `gain`, `duration` | `target=1.0`, `gain=20.0`, `duration=2.0` | host | Spin ONE thruster (1-8) at `gain` percent for `duration` s. Requires ARMED. The board expires the test and DISARMS within 3 s of the last keep-alive, which is the safety mechanism -- there is no stop command. PROPS OFF OR VEHICLE RESTRAINED. |
 | `move_arc` | `duration`, `target`, `gain`, `timeout` | `gain=25.0`, `timeout=30.0` | on the board | Drive a native SROT forward arc: `duration` in seconds, `target` signed yaw rate in deg/s (+right), `gain` percent, `timeout` in seconds. |
 | `move_back` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Drive backward for `duration` s at `gain` percent thrust. |
+| `move_distance` | `target`, `target_name`, `speed_mps`, `timeout` | `target_name=surge`, `speed_mps=0.2`, `timeout=30.0` | on the board | Move a signed distance (target in metres) on surge or sway (target_name), at a speed cap in m/s. Requires the SROT measured-distance test profile and fresh downward flow. |
 | `move_forward` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Drive forward for `duration` s at `gain` percent thrust. |
 | `move_left` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Strafe left for `duration` s at `gain` percent thrust. |
 | `move_right` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Strafe right for `duration` s at `gain` percent thrust. |
@@ -120,7 +121,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `pool_depth_max_m` | `nan` | flow:=true -- the venue's deepest floor, metres (#35). |
 | `course` | `` | the venue's course (file stem in ~/mongla/deck/courses): its pool: floor scales flow before every mission. |
 | `pool_depth_m` | `nan` | flow:=true -- metres from the DOWNWARD camera to the floor, until a mission's use_course() sets the venue's own. With neither, flow publishes quality 0 and refuses, by design. |
-| `velocity_uplink` | `false` | manager: RIEKF body velocity -> board (VISION_SPEED_ESTIMATE). Needs fw PR #23 to act. |
+| `velocity_uplink` | `true` | manager: RIEKF body velocity -> board (VISION_SPEED_ESTIMATE). A stock board drops it; /mongla/velocity_uplink/status says so. |
 | `position_uplink` | `false` | manager: RIEKF pose -> board (VISION_POSITION_ESTIMATE). |
 | `mixer_aware` | `true` | manager: srot vision frames fitted to the mixer yaw-first + saturation-aware anti-windup. |
 | `zupt` | `true` | localization: zero-velocity updates when still. |
@@ -151,6 +152,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `dwn_profile` | `pi_downward` | (passed to vision_pi.launch.py, which sets the default) |
 | `fwd_models` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_models` | `` | (passed to vision_pi.launch.py, which sets the default) |
+| `dwn_detect` | `false` | (passed to vision_pi.launch.py, which sets the default) false: the downward camera feeds optical flow only (the monochrome flow camera). No downward detector. true: detect on it too, at about half the flow rate. |
 | `fwd_active` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_active` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `contours` | `true` | (passed to vision_pi.launch.py, which sets the default) |
@@ -290,6 +292,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `dwn_model` | `bin_fire_blood` |  |
 | `fwd_models` | `` |  |
 | `dwn_models` | `` |  |
+| `dwn_detect` | `false` | false: the downward camera feeds optical flow only (the monochrome flow camera). No downward detector. true: detect on it too, at about half the flow rate. |
 | `fwd_active` | `` |  |
 | `dwn_active` | `` |  |
 | `contours` | `true` |  |
@@ -410,7 +413,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `vision_uplink_class` | `''` |
 | `vision_uplink_hz` | `25.0` |
 | `vision_uplink_medium` | `'water'` |
-| `velocity_uplink` | `False` |
+| `velocity_uplink` | `True` |
 | `position_uplink` | `False` |
 | `payload_channels` | `''` |
 | `payload_fire_map` | `''` |
@@ -421,7 +424,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `allow_unknown_kill_switch` | `False` |
 | `shield_max_depth_m` | `0.0` |
 
-**`mongla_vision/camera_node.py`** — 20 parameters
+**`mongla_vision/camera_node.py`** — 21 parameters
 
 | parameter | default |
 |---|---|
@@ -445,8 +448,9 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `discover_on_start` | `False` |
 | `exposure_us` | `0` |
 | `controls` | `''` |
+| `mono` | `False` |
 
-**`mongla_vision/detector_dual_node.py`** — 6 parameters
+**`mongla_vision/detector_dual_node.py`** — 7 parameters
 
 | parameter | default |
 |---|---|
@@ -456,6 +460,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `cameras` | `'forward` |
 | `lock` | `False` |
 | `flow` | `False` |
+| `dwn_detect` | `False` |
 
 **`mongla_vision/detector_node.py`** — 24 parameters
 
@@ -623,8 +628,8 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `MOVE_CRUISE_MAX` | `0.8` |
 | `MOVE_YAW_RATE` | `45.0` |
 | `MOVE_DEPTH_RATE` | `0.2` |
-| `SROT_MOVE p1 codes` | `0=MOVE_FORWARD, 1=MOVE_BACK, 2=MOVE_STRAFE_L, 3=MOVE_STRAFE_R, 4=MOVE_TURN, 5=MOVE_DIVE, 6=MOVE_STOP, 7=MOVE_HOLD, 8=MOVE_STYLE, 9=MOVE_ARC` |
-| `SROT_MOVE ACK details` | `1=MOVE_DETAIL_TIMED_OUT, 2=MOVE_DETAIL_NOT_STARTED, 4=MOVE_DETAIL_REACHED` |
+| `SROT_MOVE p1 codes` | `0=MOVE_FORWARD, 1=MOVE_BACK, 1=MOVE_CAP_TOKEN, 2=MOVE_STRAFE_L, 3=MOVE_STRAFE_R, 4=MOVE_TURN, 5=MOVE_DIVE, 6=MOVE_STOP, 7=MOVE_HOLD, 8=MOVE_STYLE, 8=MOVE_TOKEN_SHIFT, 9=MOVE_ARC, 10=MOVE_DIST, 8388607=MOVE_TOKEN_MAX` |
+| `SROT_MOVE ACK details` | `1=MOVE_DETAIL_TIMED_OUT, 2=MOVE_DETAIL_NOT_STARTED, 3=MOVE_DETAIL_VELOCITY_LOST, 4=MOVE_DETAIL_REACHED, 255=MOVE_DETAIL_MASK` |
 | `flight modes` | `0=STABILIZE, 1=ACRO, 2=DEPTH_HOLD, 9=SURFACE, 19=MANUAL, 20=MOTOR_DETECT, 21=AUTOTUNE, 22=MOTOR_TUNE, 23=AUTO, 100=STUNT, 101=PATTERN` |
 
 ## 6. The ROS surface

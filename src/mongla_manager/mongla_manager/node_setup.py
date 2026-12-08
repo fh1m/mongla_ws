@@ -83,10 +83,11 @@ class SetupMixin:
         # VELOCITY uplink: the RIEKF's body velocity (/mongla/odom) to the
         # board as VISION_SPEED_ESTIMATE, at the rate localization publishes
         # it. The Pi measures; the board integrates at 500 Hz and closes the
-        # distance loop. OFF by default for the same reason as the bearing
-        # uplink: the board drops msgid 103 until the firmware PR lands, and
-        # the link is 51.8 % full at idle.
-        self.declare_parameter('velocity_uplink', False)
+        # distance loop. ON by default: the downward camera is the vehicle's
+        # velocity sensor, and 68 bytes at 10 Hz is 5.9 % of the host-to-board
+        # direction (measured-bars 119). A stock board drops the message; the
+        # status topic says which kind of board is listening.
+        self.declare_parameter('velocity_uplink', True)
         # POSITION uplink: the RIEKF pose as VISION_POSITION_ESTIMATE, same
         # clock and gating as velocity. OFF by default: no firmware consumes
         # msgid 102 yet. With `reset_counter` bumped on frame changes and fix
@@ -666,6 +667,10 @@ class SetupMixin:
             TwistWithCovarianceStamped, '/mongla/velocity_uplink', 10)
         self.vel_uplink_status_publisher = self.create_publisher(
             String, '/mongla/velocity_uplink/status', LATCHED)
+        self.control_flow_request_publisher = self.create_publisher(
+            String, '/mongla/flow/control_velocity_request', 2)
+        self.create_timer(0.5, self._control_flow_request_tick,
+                          callback_group=self.timer_group)
         self._vel_uplink_n = 0
         self._pos_uplink_n = 0
         self._pos_reset = 0
@@ -673,3 +678,12 @@ class SetupMixin:
         self.create_subscription(Odometry, '/mongla/odom',
                                  self._on_odom_uplink, 10,
                                  callback_group=self.timer_group)
+        # The camera's own flow, for a board that runs its own estimator and
+        # says so (FLOW_CAP). Best effort, as the flow node publishes it.
+        from rclpy.qos import QoSProfile, QoSReliabilityPolicy
+        self._flow_uplink_n = 0
+        self.create_subscription(
+            TwistWithCovarianceStamped, '/mongla/vision/downward/control_velocity',
+            self._on_flow_uplink,
+            QoSProfile(depth=2, reliability=QoSReliabilityPolicy.BEST_EFFORT),
+            callback_group=self.timer_group)

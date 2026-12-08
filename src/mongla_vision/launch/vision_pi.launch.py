@@ -34,7 +34,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
 from launch.conditions import IfCondition, UnlessCondition
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from mongla_runtime import launch_defaults
@@ -126,6 +126,21 @@ def arguments() -> list:
         # Not free. The accelerator runs one graph at a time and each
         # handover costs ~4 ms, so two models is the SUM plus the swaps --
         # measured 37.5 Hz for a pair against 95 Hz for one.
+        # The downward camera's job. true: it detects, and flow shares its
+        # frames (the bench arrangement, one camera doing both). false: it is
+        # the flow sensor and nothing else, which is what the vehicle's
+        # monochrome downward camera is for. Then its process holds the camera
+        # and flow only: no detector, lock ladder, tracker or pose solver, no
+        # Hailo graph, and frames decoded to one channel. Composed beside the
+        # detector, flow got about 110 of the camera's 204 frames a second
+        # (measured-bars 89), and the speed it can follow scales with that
+        # rate. A mission then finds no downward detector and must branch on
+        # `camera_available('downward')`.
+        DeclareLaunchArgument(
+            'dwn_detect', default_value='false',
+            description='false: the downward camera feeds optical flow only '
+                        '(the monochrome flow camera). No downward detector. '
+                        'true: detect on it too, at about half the flow rate.'),
         DeclareLaunchArgument('fwd_active',  default_value=''),
         DeclareLaunchArgument('dwn_active',  default_value=''),
         # The outline topic. On by default and cheap -- measured 0.075 ms for
@@ -464,6 +479,8 @@ def generate_launch_description():
                 # downward camera's own, so the two cannot disagree.
                 'flow':                ParameterValue(
                     LaunchConfiguration('flow'), value_type=bool),
+                'dwn_detect':          ParameterValue(
+                    LaunchConfiguration('dwn_detect'), value_type=bool),
                 'flow_medium':         LaunchConfiguration('medium'),
                 'flow_pool_depth_m':   ParameterValue(
                     LaunchConfiguration('pool_depth_m'), value_type=float),
@@ -483,6 +500,16 @@ def generate_launch_description():
             }],
         )
 
+    def when(switch: str, camera_name: str):
+        """`switch`, and for the downward camera also `dwn_detect`: a tracker
+        or solver with no detector upstream publishes nothing and reads as a
+        healthy node."""
+        if camera_name != 'downward':
+            return IfCondition(LaunchConfiguration(switch))
+        return IfCondition(PythonExpression([
+            "'", LaunchConfiguration(switch), "'.lower() == 'true' and '",
+            LaunchConfiguration('dwn_detect'), "'.lower() == 'true'"]))
+
     def tracker(camera_name: str) -> Node:
         return Node(
             package='mongla_vision', executable='tracker_node',
@@ -496,7 +523,7 @@ def generate_launch_description():
                          # floor: above it NO track is created and
                          # /tracks stays empty while looking healthy.
                          'detector_conf': LaunchConfiguration('conf')}],
-            condition=IfCondition(LaunchConfiguration('tracking')),
+            condition=when('tracking', camera_name),
         )
 
     def solver(camera_name: str) -> Node:
@@ -515,7 +542,7 @@ def generate_launch_description():
                 'camera': camera_name,
                 'medium': LaunchConfiguration('medium'),
             }],
-            condition=IfCondition(LaunchConfiguration('lock')),
+            condition=when('lock', camera_name),
         )
 
     def solver_near(camera_name: str) -> Node:
@@ -541,7 +568,7 @@ def generate_launch_description():
                 'variant':       'near',
                 'max_reproj_px': 100.0,
             }],
-            condition=IfCondition(LaunchConfiguration('lock')),
+            condition=when('lock', camera_name),
         )
 
     def pose_fuse(camera_name):
@@ -557,7 +584,7 @@ def generate_launch_description():
             package='mongla_vision', executable='pose_fuse_node',
             name=f'mongla_pose_fuse_{camera_name}', output='screen',
             parameters=[{'camera': camera_name}],
-            condition=IfCondition(LaunchConfiguration('lock')),
+            condition=when('lock', camera_name),
         )
 
     # `launch: vision_pi:` in ~/.mongla/bringup.yaml re-defaults these, and its

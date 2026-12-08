@@ -828,7 +828,9 @@ function cannotOf(d, f, s, now) {
   const rows = healthNow(s, now);
   const baro = rows.find((r) => r.name === "barometer" || r.name.endsWith(": barometer"));
   if (spec.board && d.verb !== "surface" && baro && baro.level === 2)
-    why.push(`barometer unhealthy (${baro.message}): the board refuses AUTO, and every board verb runs in AUTO`);
+    why.push(d.verb === "move_distance"
+      ? `barometer unhealthy (${baro.message}): move_distance requires healthy depth control`
+      : `barometer unhealthy (${baro.message}): the board refuses AUTO`);
   if (d.verb === "vision_align" || d.verb === "vision_move") {
     const cam = f.camera || "forward";
     const { rung } = rungOf((s.lock || {})[cam]);
@@ -872,7 +874,12 @@ function intentDraw(s, now) {
   const why = cannotOf(d, f, s, now);
   if (why.length) out.push(el("div", { class: "cannot" }, el("b", { class: "err" }, "cannot"), ...why.map((w) => el("span", { class: "err" }, w))));
   const goals = goalsOf(d, f, s);
-  if (!goals.length) out.push(el("div", { class: "note" }, `${d.verb} reports no measurable goal: it is timed, or a one-shot`));
+  if (!goals.length) {
+    const note = d.verb === "move_distance"
+      ? `Target ${num(f.target, 2)} m along ${f.target_name}. Waiting for board progress.`
+      : `${d.verb} reports no measurable goal: it is timed, or a one-shot`;
+    out.push(el("div", { class: "note" }, note));
+  }
   for (const g of goals) {
     const vd = verdictOf(g, (s.hist || {})[g.what], now);
     const fmt = (x) => (typeof x === "string" ? x : num(x, g.unit === "px" || g.unit === "%" ? 0 : 2));

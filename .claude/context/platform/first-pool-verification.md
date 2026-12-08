@@ -31,9 +31,9 @@ These are not tests, they are permissions. A NO here ends the day.
 
 **Warning: 0.7 is not met by any firmware today (2026-12-04).** Hengla release
 builds mix for the old eight-thruster Dubomini frame (`FRAME_CLASS 0`); the
-geometric allocator merged in srot-control-board #39 offers only `mongla5` (no
-roll pair) and `vectored8_geom`, and only in an experimental build. The
-seven-thruster hull has no frame class yet (srot-control-board #82, #102, #114). `bringup_check`
+geometric allocator merged in srot-control-board #39 offers `mongla5` (no roll pair), `vectored8_geom` and, since
+srot-control-board #125, `mongla7` for the seven-thruster hull, all only in an experimental build.
+Its motor order and directions have not been checked on the vehicle. `bringup_check`
 names the class it reads and never passes this row while that holds. Until
 it does, every move verb thrusts through a matrix built for another vehicle:
 test motion only as far as `motor_test` and a short, tethered `move_forward`

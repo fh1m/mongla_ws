@@ -32,9 +32,14 @@ parallel, independent link and is **not** in the control path.
 | **srot-control-board** | every real-time control loop at 500 Hz, arming, all failsafes |
 | **srot-ground-station** | parameters, calibration, tuning, motor test, manual piloting |
 | **srot-esc-flasher** | one-time bench tool; Bluejay onto the ESCs (precondition for RPM) |
+| **[srot_power_subsystem](https://github.com/Compasless/srot_power_subsystem)** | local Hall/MOSFET thruster power cut, analog battery measurement and existing ESP-NOW voltage/kill sender |
 
 **The division is deliberate: the Pi does perception; the board does control.** See
 [`vision-control-split.md`](vision-control-split.md) for the vision half of that contract.
+
+The power board feeds Hengla; it adds no ROS serial reader or ESP-NOW listener.
+Its measured pin map, telemetry path and commissioning checks are in
+[SROT power subsystem — Hall switch and battery telemetry](power-subsystem.md).
 
 ---
 
@@ -138,7 +143,11 @@ SROT_FW_DIR=$PWD/Mongla_others/srot-control-board python -m pytest src/mongla_co
 # then move the commit in tools/bench/control_bench/FIRMWARE_PIN, in its own pull request
 ```
 
-**Key point: CI judges against one pinned firmware commit.** The ROS job fetches the
+**Key point: CI judges against one pinned firmware commit.** The pin is a commit on the
+firmware's own `main`, and nothing is patched on top of it: from 2026-11-30 to 2026-12-08 it
+was an older commit plus a candidate patch, kept while the host needed a revision the
+firmware had not merged, and it outlived that reason by a week, so CI judged `main` against a
+firmware nobody ran. The ROS job fetches the
 firmware read-only at the commit in `tools/bench/control_bench/FIRMWARE_PIN`, builds the
 control bench from it (the board's own mixer, attitude, depth and feedforward sources,
 compiled for the host) and runs its 94 tests, and the drift suite reads the same checkout.

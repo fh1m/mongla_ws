@@ -100,7 +100,36 @@ ACK_NAMES = {ACK_ACCEPTED: 'ACCEPTED', ACK_TEMPORARILY_REJECTED: 'TEMPORARILY_RE
 
 MOVE_DETAIL_TIMED_OUT = 1
 MOVE_DETAIL_NOT_STARTED = 2
+MOVE_DETAIL_VELOCITY_LOST = 3
 MOVE_DETAIL_REACHED = 4
+
+# Request token (srot-control-board#119, firmware include/config.h). SROT_MOVE
+# param6 carries a whole number 1..MOVE_TOKEN_MAX, and every COMMAND_ACK for
+# that request returns it in result_param2 above the detail byte, in the same
+# frame. A board that does this says so with MOVE_CAP bit 0; one that does not
+# ignores param6 and replies with the bare detail.
+MOVE_DETAIL_MASK = 0xFF
+MOVE_TOKEN_SHIFT = 8
+MOVE_TOKEN_MAX = 0x7FFFFF
+MOVE_CAP_TOKEN = 1
+
+
+def move_ack_token(result_param2) -> int:
+    """The request token in a SROT_MOVE ACK's result_param2; 0 when it has none."""
+    try:
+        value = int(result_param2)
+    except (TypeError, ValueError):
+        return 0
+    return value >> MOVE_TOKEN_SHIFT if value > 0 else 0
+
+
+def move_ack_detail(result_param2) -> int:
+    """The MOVE_DETAIL_* in a SROT_MOVE ACK's result_param2, with or without a token."""
+    try:
+        value = int(result_param2)
+    except (TypeError, ValueError):
+        return 0
+    return value & MOVE_DETAIL_MASK if value > 0 else 0
 MAV_SEVERITY_WARNING = 4
 
 CMD_SROT_MOVE = 31000      # the one custom verb; rides inside a COMMAND_LONG
@@ -211,6 +240,35 @@ MOVE_STOP     = 6   # brake to a halt
 MOVE_HOLD     = 7   # p2=seconds (0=until timeout); station-keep (0 translation, hold depth+heading)
 MOVE_STYLE    = 8   # p2=count of 360 rolls (always ROLL at 90 deg/s)
 MOVE_ARC      = 9   # p2=duration_s   p3=fwd speed 0..1   p4=signed yaw rate deg/s
+# Measured distance. Only a firmware built with SROT_DISTANCE_CONTROL accepts it
+# (srot-control-board#110); stock DENIES it, so it is not in VALID_MOVE_TYPES. It
+# is named here because movement::Type has it and MV_TYPE can report it.
+MOVE_DIST     = 10
+DIST_MAX_M = 20.0
+DIST_MAX_SPEED_MPS = 0.5
+DIST_MAX_TIMEOUT_S = 300.0
+# The board says it ingests companion velocity with NAMED_VALUE_FLOAT DIST_CAP,
+# once a second (mav_stream.cpp). Three missed announcements and it is not known.
+VELOCITY_INGEST_NAME = 'DIST_CAP'
+VELOCITY_INGEST_MAX_AGE_S = 3.0
+# A board built with the fused distance leg (srot-control-board#132) runs its
+# own estimator on its own IMU, and says so with FLOW_CAP. It then takes message
+# 103 only from the camera component: the camera's own measurement, never our
+# filter's output, which coasts on the same IMU the board already has.
+# MANUAL_CONTROL's extension axes. A board that reads them says which, once a
+# second, with NAMED_VALUE_FLOAT MC_EXT (srot-control-board#126, manual_axes.h):
+# bit 0 = s is pitch, bit 1 = t is roll. A board that does not say so drops both
+# without a word, so nothing is sent on them until it is heard.
+MANUAL_EXT_NAME = 'MC_EXT'
+MC_EXT_PITCH = 0x01
+MC_EXT_ROLL = 0x02
+FLOW_INGEST_NAME = 'FLOW_CAP'
+FLOW_SOURCE_COMPID = 100          # MAV_COMP_ID_CAMERA
+# The board ends a leg when its newest capture is this old, so an older sample
+# is not worth the link. A sample stamped ahead of now is a clock fault.
+FLOW_MAX_AGE_S = 0.4
+FLOW_MAX_AHEAD_S = 0.05
+FLOW_CONTROL_MAX_AGE_S = 0.22  # leave transport margin under Hengla's 250 ms settling gate
 
 # Absolute vs relative for MOVE_TURN p4. Absolute needs MAG_YAW_REF=1 on the board.
 TURN_RELATIVE = 0
@@ -223,7 +281,7 @@ MV_TYPE_NAMES = {
     MOVE_FORWARD + 1: 'forward', MOVE_BACK + 1: 'back', MOVE_STRAFE_L + 1: 'strafe_left',
     MOVE_STRAFE_R + 1: 'strafe_right', MOVE_TURN + 1: 'turn', MOVE_DIVE + 1: 'dive',
     MOVE_STOP + 1: 'stop', MOVE_HOLD + 1: 'hold', MOVE_STYLE + 1: 'style',
-    MOVE_ARC + 1: 'arc',
+    MOVE_ARC + 1: 'arc', MOVE_DIST + 1: 'distance',
 }
 # The board streams MV_STATE / MV_TYPE / MV_PROG every 300 ms while a move runs
 # (mav_stream.cpp, the move tracker) and stops when it ends, so a report older
@@ -256,8 +314,18 @@ BOARD_SUPPORT = {
                           'the board never flies a stored route'),
     'measured_distance': ('experimental', 'srot-control-board#110 (wire type 10)',
                           'stock firmware DENIES it; separate build profile'),
+    'move_request_token': ('stock', 'srot-control-board#119 (SROT_MOVE param6)',
+                           'every move carries one; a board flashed before it says no '
+                           'MOVE_CAP and ignores it'),
     'velocity_uplink': ('experimental', 'srot-control-board#108',
-                        'bench receiver profile; stock ignores it'),
+                        'sent by default; only a distance-control build ingests it '
+                        'and says so with DIST_CAP, stock drops it'),
+    'manual_pitch_roll': ('stock', 'srot-control-board#126 (MANUAL_CONTROL s, t)',
+                          'drive sends pitch and roll only to a board that says MC_EXT; '
+                          'a board flashed before it holds both level'),
+    'flow_uplink': ('experimental', 'srot-control-board#132 (esp32-mongla7-fused-distance)',
+                    'the camera flow itself, sent as the camera component, only to a '
+                    'fused-distance build that says FLOW_CAP'),
 }
 
 # ---------------------------------------------------------------------- #
@@ -669,6 +737,11 @@ FW_BEHAVIOUR_REV = 15
 # RAISED 10 -> 15 by the paired runtime repair. Earlier boards can report a
 # DIVE timeout as success and cannot provide correlated MOTOR_DETECT results;
 # revision 15 also carries the board output-disable and power-fault corrections.
+# The first revision whose ARC takes the yaw rate with its sign (srot #111). An
+# earlier board turns the wrong way for one of the two signs, and nothing else
+# on the wire tells the two apart (srot #134), so the verb is refused below it.
+ARC_MIN_BEHAVIOUR_REV = 16
+
 FW_BEHAVIOUR_REV_REQUIRED = 15
 
 # Where the board reports it: `AUTOPILOT_VERSION.middleware_sw_version`. The board has

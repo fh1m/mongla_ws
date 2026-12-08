@@ -33,3 +33,28 @@ def test_arc_rejects_invalid_parameters_before_admission(invalid):
     goal.update(invalid)
     with pytest.raises(ValueError):
         _build_params('move_arc', goal)
+
+
+@pytest.mark.parametrize('reported, admitted', [(None, False), (15, False), (16, True), (17, True)])
+def test_arc_is_refused_by_a_board_older_than_the_signed_arc(reported, admitted):
+    """Below revision 16 one sign of the arc turns the wrong way (srot #134)."""
+    from mongla_control.fc.base import DENIED
+    from mongla_control.fc.srot_fc import SrotFC
+    fc = SrotFC(SimpleNamespace(messages={}), log=None)
+    fc.read_behaviour_rev = lambda *a, **k: reported
+    sent = []
+    fc._send_move = lambda *a, **k: sent.append(a) or (_ for _ in ()).throw(RuntimeError('sent'))
+    try:
+        result = fc.move('move_arc', duration=3.0, target=-20.0, gain=25.0, timeout=9.0)
+    except Exception:
+        result = None                      # it got past the gate and tried to transmit
+    if admitted:
+        assert result is None or 'behaviour revision' not in (result.reason or '')
+    else:
+        assert result is not None and result.code == DENIED
+        assert 'behaviour revision' in result.reason and '16' in result.reason
+        assert not sent
+
+
+def test_the_arc_floor_is_not_below_what_the_firmware_proposed():
+    assert sp.ARC_MIN_BEHAVIOUR_REV == 16

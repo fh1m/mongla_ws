@@ -43,7 +43,7 @@ belongs to the platform it was earned on and is never inherited.
 | Companion | **Raspberry Pi 5 + Hailo-8 AI HAT** (ROS 2 Jazzy on the vehicle; Humble on dev boxes) |
 | Link | **one USB-C cable**, MAVLink 2 at 115200, compid **191** (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
 | IMU / depth / leak / kill / batteries / ESC RPM | all **on the board** |
-| Thrusters | **final hull: 7**, all in the CAD (`Mongla.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The firmware still mixes for 8 × T200 vectored: that matrix is from the old Dubomini vehicle. The geometric allocator (firmware PR #39, merged 2026-12-03) is compiled out of release builds and has no seven-thruster class yet (srot #114). Bluejay ESCs, bidirectional DShot |
+| Thrusters | **final hull: 7**, all in the CAD (`Mongla.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The firmware still mixes for 8 × T200 vectored: that matrix is from the old Dubomini vehicle. The geometric allocator (firmware PR #39, merged 2026-12-03) is compiled out of release builds; in the `esp32-mongla7` build it has a seven-thruster class, `FRAME_CLASS` 3 (srot #125, merged 2026-12-08), whose motor order and directions are not yet checked on the vehicle. Bluejay ESCs, bidirectional DShot |
 | Cameras | forward + downward USB; measured calibration in `mongla_vision/config/calibration/` |
 | Velocity / distance | **the downward camera** — no DVL is fitted, and none has ever been validated in water |
 | Payload | board channels over MAVLink (`fire(N)` = **board channel N**, 1–16) |
@@ -55,7 +55,7 @@ belongs to the platform it was earned on and is never inherited.
 > |---|---|---|
 > | **7** | **the final Mongla hull, in the CAD.** Body **702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods), fineness **4.04**; four ⌀84 mm tunnels (lateral pair 353.1 mm apart, vertical pair 519.0 mm apart), one axial unit on the hull axis, and a roll pair 231.5 mm apart; all six axes actuated | `Mongla.step` read by `tools/site/step_to_glb.py` into `mongla_control/config/hull_geometry.yaml`, `geometric_allocation.py`, `docs/assets/cad/hull.mgla` |
 > | **5** | the earlier CAD (to 2026-12-03): the same tunnels and axial unit with no roll pair, so roll was unactuated. Docs dated before then that say "five thrusters" mean it | git history; measured-bars §115 |
-> | **8** | the old Dubomini vehicle. Its `vectored_6dof` matrix (8 × T200 at 45°) is **still what the firmware mixes for**, so `allocation.py` mirrors it for as long as the board flies it | firmware `mixer.cpp`; the geometric allocator of [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) is merged but compiled out of release builds (`SROT_ENABLE_GEOMETRIC_FRAMES` 0) and offers no seven-thruster class yet |
+> | **8** | the old Dubomini vehicle. Its `vectored_6dof` matrix (8 × T200 at 45°) is **still what the firmware mixes for**, so `allocation.py` mirrors it for as long as the board flies it | firmware `mixer.cpp`; the geometric allocator of [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) is merged but compiled out of release builds (`SROT_ENABLE_GEOMETRIC_FRAMES` 0); the `esp32-mongla7` build offers the seven-thruster class, `FRAME_CLASS` 3 (firmware #125) |
 >
 > The 8-thruster figures in older docs (RoboSub 2023/2025) belong to the old vehicle. Mass,
 > net buoyancy and drag are not concluded: Onshape assigns **no material to any part**, and a
@@ -65,11 +65,16 @@ Full hardware detail: [`vehicle-spec.md`](.claude/context/platform/vehicle-spec.
 [`srot-architecture.md`](.claude/context/platform/srot-architecture.md) ·
 [`srot-board-soul.md`](.claude/context/platform/srot-board-soul.md)
 
-### The other three repositories
+### Related firmware and operator repositories
 
 `srot-control-board` (**Hengla**, firmware) · `srot-ground-station` (**Bondor**, GCS +
 LoRa bridge) · `srot-esc-flasher` (bench tool). **Firmware development team lead: Rakibul
 Islam.**
+
+[`srot_power_subsystem`](https://github.com/Compasless/srot_power_subsystem)
+owns the local A3144/MOSFET thruster power switch and ESP-NOW battery sender.
+It reuses Hengla's existing PM2/KILL path; the ROS surfaces and boundaries are
+in [SROT power subsystem — Hall switch and battery telemetry](.claude/context/platform/power-subsystem.md).
 
 **Warning: We never commit to their repos; they never commit here.** Pull requests only. The shared
 wire constants are frozen on both sides, `fc/srot_protocol.py` is our **single copy**, and
@@ -126,9 +131,11 @@ start-up latches the new manager until DISARMED (`BUGS.md` B-93, B-94, B-97).
 mission asked for, and holds the same latch. It is 0, off, until set, and `bringup_check`
 warns. The board has no floor of its own yet (upstream ask Y, `BUGS.md` B-111).
 
-**Warning: `AUTO` never exits by itself.** After a move, MANUAL_CONTROL frames are discarded until
-the mode changes. The vision verbs handle this by setting the mode and **verifying it took**
-(`set_mode` is best-effort on this wire — a silent refusal looks exactly like success).
+**Warning: A finished move leaves `AUTO`; a cancelled one does not.** A move that completes or
+times out hands the board back to `DEPTH_HOLD` (`STABILIZE` with no fresh depth) and says so in
+a STATUSTEXT. A cancelled move does not, and in `AUTO` every MANUAL_CONTROL frame is discarded.
+So the vision verbs never assume the mode: they set it and **verify it took** (`set_mode` is
+best-effort on this wire — a silent refusal looks exactly like success).
 
 **pymavlink decoding traps, each of which returns a plausible number:**
 - `BATTERY_STATUS` is instanced and pymavlink caches per msgid — sampling that slot alternates
@@ -168,7 +175,9 @@ look, the second to decide.
 The board holds heading and depth at 500 Hz, so there is no host heading lock and no
 distance-closed move: those verbs needed a host-side heading source or a DVL and went with the
 old backend. `drive` is the open-loop compound leg: surge, sway, heave and yaw rate in one
-frame for a lease of at most 10 s, neutral at the end. `vision_align` / `vision_move` (and `go_to`) actuate through `MANUAL_CONTROL` in
+frame for a lease of at most 10 s, neutral at the end. It also takes `pitch` and `roll`,
+held by the board as an angle, and refuses them unless the board says it reads them
+(`MC_EXT`, firmware from srot #126). `vision_align` / `vision_move` (and `go_to`) actuate through `MANUAL_CONTROL` in
 DEPTH_HOLD, which they enter themselves, logging the depth it will hold: the board holds the
 depth it is at on entry, never an earlier `set_depth`. `keep_mode=true` stays in STABILIZE,
 without depth hold; SURFACE is never left.
@@ -177,8 +186,9 @@ fill-driven descent both raise `ValueError` — `set_depth` first, then align. D
 surge runs normally.
 
 **Warning: `surface()` is the last motion.** Every board verb — `stop` included — is a `SROT_MOVE`,
-which enters AUTO and so takes the hull back out of SURFACE. A cleanup that ends
-`surface(); stop()` holds the vehicle at depth; `test_sauvc_srot_port.py` refuses it.
+and the host refuses one while the board is in SURFACE. Firmware from srot #129 denies it
+too; a board flashed before that enters AUTO and re-dives. A cleanup that ends
+`surface(); stop()` is wrong either way; `test_sauvc_srot_port.py` refuses it.
 
 Modes are STABILIZE · ACRO · DEPTH_HOLD · SURFACE · MANUAL · AUTO · PATTERN plus the tuning
 modes; a name the board does not have (`ALT_HOLD`, `POSHOLD`, `GUIDED`) resolves to nothing and is refused.
@@ -305,7 +315,7 @@ ros2 run mongla_planner mission --list                       # missions
 
 **Every capability is a switch with a defensible default** (ROADMAP §9): `vision`,
 `localization`, `flow`, `lock`, `retrodict`, `zupt`, `demand_aid`, `use_yaw`, `tile_m`,
-`lane_lines`, `caustics`, `mixer_aware`, `velocity_uplink`, `position_uplink`. Bring the
+`lane_lines`, `caustics`, `dwn_detect`, `mixer_aware`, `velocity_uplink`, `position_uplink`. Bring the
 vehicle up bare, then add one at a time and measure what it costs.
 [`launch-combinations.md`](.claude/context/platform/launch-combinations.md)
 

@@ -12,6 +12,11 @@ by udev and measured (`measured-bars.md` section 116); the rows of section 5 tha
 fill are filled. The downward mono camera, the colour camera and the hub are not plugged in
 yet, so every number about them is still a vendor claim or arithmetic.
 
+**The mono camera is the flow sensor and nothing else.** `dwn_detect` is `false` by default, which gives it to optical flow alone, decoded
+to one channel, with no detector in its process; the reader accepts 8-bit `GREY` as well as
+MJPG and YUYV, whichever the module grants (`measured-bars.md` section 118). Downward colour,
+when a task needs it, is the Blue Robotics camera's job.
+
 ## 1. The manuals
 
 The vendor sent two documents on request; they are not published anywhere. They are kept

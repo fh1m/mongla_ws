@@ -294,6 +294,33 @@ def test_drive_positive_yaw_rate_turns_right(armed):
     assert board.yaw > 0.1, board.yaw
 
 
+def test_drive_refuses_pitch_on_a_board_that_does_not_say_it_reads_it(armed):
+    ac, board = armed
+    board.mode = fake_srot_board.MODE_DEPTH_HOLD
+    board.named.pop('MC_EXT', None)
+    board.lean_asked.clear()
+    r = _wait(_send(ac, 'drive', surge=0.2, pitch=0.25, duration=0.5))
+    assert not r.result.success and 'MC_EXT' in r.result.message
+    assert all(lean == (0.0, 0.0) for lean in board.lean_asked), board.lean_asked
+
+
+def test_drive_asks_a_board_that_reads_them_for_pitch_and_roll_then_ends_level(armed):
+    ac, board = armed
+    board.mode = fake_srot_board.MODE_DEPTH_HOLD
+    board.named['MC_EXT'] = 3.0
+    try:
+        time.sleep(1.5)                     # an announcement has to arrive first
+        board.lean_asked.clear()
+        r = _wait(_send(ac, 'drive', pitch=0.25, roll=-0.5, gain=100.0, duration=0.5))
+        assert r.result.success, r.result.message
+        assert (0.25, -0.5) in board.lean_asked, board.lean_asked
+        assert 'pitch +0.25' in r.result.message
+        time.sleep(0.3)
+        assert board.lean_asked[-1] == (0.0, 0.0), 'the leg did not end level'
+    finally:
+        board.named.pop('MC_EXT', None)
+
+
 def test_drive_never_leaves_surface_and_sends_nothing(armed):
     """SURFACE as the host last heard it. A failsafe SURFACE inside the last
     heartbeat period is the board's to keep: the fake, like Hengla, would take a

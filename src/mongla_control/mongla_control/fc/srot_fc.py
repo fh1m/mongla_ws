@@ -117,6 +117,10 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         # has fed it, `_move_ack` reads the slot (tests and standalone tools).
         self._own_ack = None
         self._own_ack_fed = False
+        # The token of the last SROT_MOVE sent (param6), and whether this board
+        # returns tokens: it said so with MOVE_CAP, or a reply carried one.
+        self._move_token = int(time.monotonic() * 1000) % sp.MOVE_TOKEN_MAX
+        self._board_tokens = False
         self._flare_lock = threading.Lock()
         self._flare_parts = {}
         self._flare_tick = None
@@ -375,6 +379,16 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         mname = mname.strip('\x00').strip()
         if mname:
             self._named_cache[mname] = (float(msg.value), time.monotonic())
+        if mname == 'MOVE_CAP' and math.isfinite(float(msg.value)) and (
+                int(msg.value) & sp.MOVE_CAP_TOKEN):
+            self._board_tokens = True
+        if mname == sp.VELOCITY_INGEST_NAME and float(msg.value) == 1.0:
+            self.note_velocity_ingest()
+        if mname == sp.MANUAL_EXT_NAME and math.isfinite(float(msg.value)) \
+                and 0.0 <= float(msg.value) < 256.0:
+            self.note_manual_ext(int(msg.value))
+        if mname == sp.FLOW_INGEST_NAME and float(msg.value) == 1.0:
+            self.note_flow_ingest()
         if mname in ('FLARE_ORD', 'FLARE_NON', 'FLARE_AGE'):
             try:
                 if (msg.get_srcSystem(), msg.get_srcComponent()) != (
@@ -709,5 +723,6 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
 # MANUAL_CONTROL in DEPTH_HOLD, never entering AUTO).
 MOVE_VERBS = frozenset({
     'move_forward', 'move_back', 'move_left', 'move_right',
-    'yaw_left', 'yaw_right', 'turn', 'set_depth', 'stop', 'pause', 'style_roll', 'move_arc',
+    'yaw_left', 'yaw_right', 'turn', 'set_depth', 'stop', 'pause', 'style_roll',
+    'move_distance', 'move_arc',
 })

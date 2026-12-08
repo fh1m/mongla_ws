@@ -67,10 +67,16 @@ def test_a_height_that_never_arrived_is_None_not_zero():
 def test_the_evaluation_asks_for_a_fresh_height_every_frame():
     """The guard is only a guard if the frame path uses it: the height must
     be recomputed from `_fresh_height`, never held from an earlier frame."""
-    import inspect
-    from mongla_vision.flow.flow_node import FlowVelocityNode
-    src = inspect.getsource(FlowVelocityNode._evaluate)
-    assert 'self._last_height = self._fresh_height(time.monotonic())' in src
+    import time
+    from test_flow_runtime_contracts import _tracking_node
+    n = _tracking_node(time.time())
+    heights = iter([1.0, None])
+    n._fresh_height = lambda now: next(heights)
+    n._evaluate((10., 0.), .01, .13, time.time(), 40)
+    assert len(n.velocities) == 1 and n._last_height == 1.0
+    n._evaluate((10., 0.), .01, .13, time.time(), 40)
+    assert len(n.velocities) == 1 and n._last_height is None
+    assert n._n_refused == 1
 
 
 def test_the_debug_topic_reports_an_absent_height_as_nan():

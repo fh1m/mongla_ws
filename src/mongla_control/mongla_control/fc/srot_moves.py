@@ -50,6 +50,9 @@ MAX_DEPTH_M = 10.0
 # A turn of more than a full revolution is a units bug (3600 = deg x 10).
 MAX_TURN_DEG = 360.0
 
+# The fastest TURN or ARC rate the board admits (SROT_MOVE_MAX_YAW_RATE_DPS).
+MAX_YAW_RATE_DPS = 360.0
+
 
 # A single leg longer than ten minutes is a typo in a run that lasts ~15; a
 # negative one (-30 for -3.0) has no meaning on the board, which is unverified.
@@ -63,6 +66,7 @@ _ACK_MIN_BUDGET_S = 8.0    # floor, so a 0.5 s leg still tolerates a slow first 
 
 
 _STYLE_ROLL_S     = 360.0 / 90.0   # MOVE_STYLE is always a roll at 90 deg/s
+MAX_STYLE_COUNT   = int(MAX_DURATION_S / _STYLE_ROLL_S)
 
 
 # A progressing move may refresh its silence window this many times over before
@@ -215,9 +219,10 @@ def _turn_rate(kw) -> float:
     rate = _finite_param('yaw_rate_deg_s', kw.get('yaw_rate_deg_s', 0.0))
     # The firmware uses its default for all p3 <= 1. Reject non-zero values
     # in that region so an explicit request is never silently ignored.
-    if rate == 0.0 or 1.0 < rate <= 360.0:
+    if rate == 0.0 or 1.0 < rate <= MAX_YAW_RATE_DPS:
         return rate
-    raise ValueError('yaw_rate_deg_s must be 0 (board default), or >1 and <=360 deg/s')
+    raise ValueError('yaw_rate_deg_s must be 0 (board default), or >1 and '
+                     f'<={MAX_YAW_RATE_DPS:g} deg/s')
 
 
 def _build_params(verb: str, kw: dict):
@@ -232,6 +237,19 @@ def _build_params(verb: str, kw: dict):
     dur   = _bounded_time('duration', kw.get('duration', 0.0) or 0.0)
     tmo   = _bounded_time('timeout', kw.get('timeout', 30.0 if verb == 'move_arc' else 0.0) or 0.0)
     speed = _speed_from_gain(kw)
+    if verb == 'move_distance':
+        metres = float(kw.get('target', 0.0))
+        cap_mps = float(kw.get('speed_mps', 0.0))
+        axis = kw.get('target_name')
+        if not 0 < abs(metres) <= sp.DIST_MAX_M:
+            raise ValueError(f'distance magnitude must be in (0, {sp.DIST_MAX_M}] m')
+        if not 0 < cap_mps <= sp.DIST_MAX_SPEED_MPS:
+            raise ValueError(f'speed must be in (0, {sp.DIST_MAX_SPEED_MPS}] m/s')
+        if not 0 < tmo <= sp.DIST_MAX_TIMEOUT_S:
+            raise ValueError(f'timeout must be in (0, {sp.DIST_MAX_TIMEOUT_S}] s')
+        if axis not in ('surge', 'sway'):
+            raise ValueError('axis must be surge or sway')
+        return (sp.MOVE_DIST, metres, cap_mps, float(axis == 'sway'), tmo)
     if verb == 'move_forward':
         return (sp.MOVE_FORWARD, dur, speed, 0.0, tmo)
     if verb == 'move_back':
@@ -268,5 +286,8 @@ def _build_params(verb: str, kw: dict):
         # No channel-release on SROT -> station-keep hold (type 7) until timeout.
         return (sp.MOVE_HOLD, dur, 0.0, 0.0, tmo)
     if verb == 'style_roll':
-        return (sp.MOVE_STYLE, float(kw.get('flips', 1.0) or 1.0), 0.0, 0.0, tmo)
+        flips = _finite_param('flips', kw.get('flips', 1.0) or 1.0)
+        if not flips.is_integer() or not 1 <= flips <= MAX_STYLE_COUNT:
+            raise ValueError(f'flips must be a whole number from 1 to {MAX_STYLE_COUNT}')
+        return (sp.MOVE_STYLE, flips, 0.0, 0.0, tmo)
     raise KeyError(f"verb '{verb}' has no SROT_MOVE mapping")
