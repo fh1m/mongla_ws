@@ -98,11 +98,13 @@ COMMANDS = {
                     'of `duration` s (at most 10). Enters DEPTH_HOLD itself, where heave '
                     'moves the depth target; keep_mode=true stays in STABILIZE, where '
                     'heave is open-loop thrust. Never leaves SURFACE; ends neutral; '
-                    'stops if the mode is lost. No streamed roll or pitch.',
+                    'stops if the mode is lost. pitch and roll (-1..1 of the board\'s '
+                    'lean limit, not of the gain) are held as an angle, and refused '
+                    'unless the board says it reads them (MC_EXT).',
         'fields':   ['surge', 'sway', 'heave', 'yaw_rate', 'duration', 'gain',
-                     'keep_mode'],
+                     'keep_mode', 'pitch', 'roll'],
         'defaults': {'surge': 0.0, 'sway': 0.0, 'heave': 0.0, 'yaw_rate': 0.0,
-                     'gain': 30.0, 'keep_mode': False},
+                     'gain': 30.0, 'keep_mode': False, 'pitch': 0.0, 'roll': 0.0},
         # A forgotten lease would be refused anyway; asking makes it deliberate.
         'required': ['duration'],
     },

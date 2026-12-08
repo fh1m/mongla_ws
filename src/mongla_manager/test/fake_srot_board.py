@@ -114,6 +114,7 @@ class FakeSrotBoard:
         self.armed = False
         self.mode = MODE_STABILIZE
         self.depth_m = -0.5
+        self.lean_asked = []            # distinct (pitch, roll) setpoints, in order
         self.baro_healthy = True
         self.move_overrun_s = 0.0      # > 0: a move misses its target by this long
         self._requester = (0, 0)       # (sys, comp) of the running move's sender
@@ -406,6 +407,14 @@ class FakeSrotBoard:
                     self._stick = ((clamp(m.x, -1000, 1000), clamp(m.y, -1000, 1000),
                                     clamp(m.z, 0, 1000), clamp(m.r, -1000, 1000)),
                                    time.monotonic())
+                    # The extension axes, as manual_axes.h reads them: an axis
+                    # whose bit is not set is level, whatever s or t holds.
+                    ext = int(getattr(m, 'enabled_extensions', 0))
+                    lean = (clamp(m.s, -1000, 1000) / 1000.0 if ext & 0x01 else 0.0,
+                            clamp(m.t, -1000, 1000) / 1000.0 if ext & 0x02 else 0.0)
+                    with self._lock:
+                        if not self.lean_asked or self.lean_asked[-1] != lean:
+                            self.lean_asked.append(lean)
                 if t == 'COMMAND_LONG':
                     self._on_command(m)
                 elif t == 'PARAM_REQUEST_READ':
