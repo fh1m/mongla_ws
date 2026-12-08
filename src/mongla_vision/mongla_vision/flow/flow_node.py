@@ -224,6 +224,12 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
 
         self._pub_vel = self.create_publisher(
             TwistWithCovarianceStamped, f'{ns}/velocity', 10)
+        self._control_velocity_enabled = False
+        self._control_velocity_time = 0.0
+        self._pub_control_vel = self.create_publisher(
+            TwistWithCovarianceStamped, f'{ns}/control_velocity', 2)
+        self.create_subscription(String, '/mongla/flow/control_velocity_request',
+                                 self._on_control_velocity_request, 2)
         self._pub_quality = self.create_publisher(UInt8, f'{ns}/flow_quality', 10)
         # The floor's grid orientation, absolute in the POOL frame modulo 90
         # degrees. Its own topic rather than folded into the velocity message,
@@ -360,6 +366,10 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
                 self._pool_depth, self._pool_lo, float(v), live=True),
             'pool_floor_xyz': self._set_floor,
         })
+
+    def _on_control_velocity_request(self, msg) -> None:
+        self._control_velocity_time = time.monotonic()
+        self._control_velocity_enabled = msg.data == 'enabled'
 
     def height_source(self) -> str:
         """'tiles', 'survey', 'survey, no position', 'pool_depth' or 'none'."""

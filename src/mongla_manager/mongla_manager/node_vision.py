@@ -225,21 +225,28 @@ class VisionLinkMixin:
         integrated at the wrong instant.
         """
         vel_on = bool(self.get_parameter('velocity_uplink').value)
+        direct_flow = self._direct_flow_profile()
+        if direct_flow and not self.get_parameter('position_uplink').value:
+            return
         if not getattr(self, '_imu_clock_ok', False):
-            self._vel_uplink_status('no board clock fit yet' if vel_on else 'off')
+            if not direct_flow:
+                self._vel_uplink_status('no board clock fit yet' if vel_on else 'off')
             return
         why = self._odom_uplink_refusal(msg)
         if why:
             if why != getattr(self, '_odom_uplink_why', ''):
                 self._odom_uplink_why = why     # once per reason, not per sample
                 self.get_logger().warning(f'[POS  ] odometry not uplinked: {why}')
-            self._vel_uplink_status(f'not sent: {why}' if vel_on else 'off')
+            if not direct_flow:
+                self._vel_uplink_status(f'not sent: {why}' if vel_on else 'off')
             return
         self._odom_uplink_why = ''
         host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         self._odom_uplink_last_s = host_s
         if bool(self.get_parameter('position_uplink').value):
             self._send_position_uplink(msg, self._imu_clock.to_board(host_s))
+        if direct_flow:
+            return
         if not vel_on:
             self._vel_uplink_status('off')
             return
@@ -264,7 +271,46 @@ class VisionLinkMixin:
                 '[VEL  ] velocity uplink live: RIEKF body velocity -> board '
                 '(VISION_SPEED_ESTIMATE, board-clock stamped)')
 
-    def _vel_uplink_echo(self, msg) -> None:
+    def _direct_flow_profile(self) -> bool:
+        return getattr(self.fc, 'ingests_direct_flow', lambda: False)()
+
+    def _control_flow_request_tick(self) -> None:
+        from std_msgs.msg import String
+        active = self._direct_flow_profile() and bool(self.get_parameter('velocity_uplink').value)
+        self.control_flow_request_publisher.publish(String(data='enabled' if active else 'off'))
+        if active and time.monotonic() - getattr(self, '_last_control_flow_sent', 0.0) > 0.4:
+            self._vel_uplink_status('waiting for a calibrated downward camera sample')
+
+    def _on_control_flow(self, msg) -> None:
+        if not self._direct_flow_profile() or not self.get_parameter('velocity_uplink').value:
+            return
+        if not getattr(self, '_imu_clock_ok', False):
+            self._vel_uplink_status('no board clock fit yet')
+            return
+        if msg.header.frame_id != 'mongla':
+            return
+        from mongla_vision.stamps import capture_monotonic
+        _, why = capture_monotonic(msg.header, max_age_s=0.22, skew_tol_s=0.0)
+        if why:
+            return
+        host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        if host_s <= getattr(self, '_last_control_flow_stamp', 0.0):
+            return
+        twist = msg.twist.twist.linear
+        covariance = msg.twist.covariance
+        try:
+            sent = self.fc.send_speed_estimate(
+                twist.x, twist.y, covariance[0], covariance[7],
+                self._imu_clock.to_board(host_s), direct_flow=True)
+        except (OSError, ValueError) as exc:
+            self.get_logger().warning(f'[VEL  ] downward camera send failed: {exc}')
+            return
+        if sent:
+            self._last_control_flow_stamp = host_s
+            self._last_control_flow_sent = time.monotonic()
+            self._vel_uplink_echo(msg, direct_flow=True)
+
+    def _vel_uplink_echo(self, msg, *, direct_flow: bool = False) -> None:
         """The velocity exactly as sent, at the instant it describes (#602).
 
         Published only when a sample reaches the wire, so a plot of it goes
@@ -285,6 +331,9 @@ class VisionLinkMixin:
         echo.twist.covariance = cov
         self.vel_uplink_publisher.publish(echo)
         self._vel_uplink_sent_mono = time.monotonic()
+        if direct_flow:
+            self._vel_uplink_status('sending independent downward camera velocity')
+            return
         self._vel_uplink_status(
             'sending; the board ingests it' if self.fc.ingests_velocity() else
             'sending; this board does not say it ingests velocity (no DIST_CAP)')
@@ -300,7 +349,7 @@ class VisionLinkMixin:
     def _vel_uplink_watchdog(self) -> None:
         """2 Hz: odometry that stops arriving fires no callback, so 'sending'
         would stay lit for ever. Past the odometry age bound it says so."""
-        if not str(getattr(self, '_vel_uplink_said', '')).startswith('sending'):
+        if self._direct_flow_profile() or not str(getattr(self, '_vel_uplink_said', '')).startswith('sending'):
             return
         from mongla_localization.localization_publish import ODOM_MAX_AGE_S
         if time.monotonic() - getattr(self, '_vel_uplink_sent_mono', 0.0) > ODOM_MAX_AGE_S:

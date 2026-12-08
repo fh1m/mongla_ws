@@ -124,6 +124,36 @@ def test_velocity_uplink_off_or_unmapped_sends_nothing():
         assert n.fc.calls == []
 
 
+def test_direct_flow_board_receives_only_stamped_camera_component():
+    from io import BytesIO
+
+    from mongla_control.fc._srot_base import mavutil
+
+    n = _unode()
+    n.fc.note_direct_flow()
+    wire = BytesIO()
+    n.fc.master.mav = mavutil.mavlink.MAVLink(wire, srcSystem=255, srcComponent=191)
+    n._on_odom_uplink(_odom(_now(-0.06)))
+    assert wire.getvalue() == b''
+    n._on_control_flow(_odom(_now(-1.0), frame='mongla'))
+    n._on_control_flow(_odom(_now(-0.05), frame='dwn_cam'))
+    assert wire.getvalue() == b''
+    t = _now(-0.05)
+    measurement = _odom(t, frame='mongla')
+    n._on_control_flow(measurement)
+    length = len(wire.getvalue())
+    assert length > 0
+    n._on_control_flow(measurement)
+    assert len(wire.getvalue()) == length
+    message = mavutil.mavlink.MAVLink(None).parse_char(wire.getvalue())
+    assert message.get_type() == 'VISION_SPEED_ESTIMATE'
+    assert (message.get_srcSystem(), message.get_srcComponent()) == (255, 100)
+    assert abs(message.usec * 1e-6 - (t - BOOT)) < 1e-3
+    assert math.isclose(message.x, 0.2, abs_tol=1e-6)
+    assert math.isclose(message.y, -0.1, abs_tol=1e-6)
+    assert n.fc.master.mav.srcComponent == 191
+
+
 def test_position_uplink_sends_pose_yaw_and_board_time():
     n = _unode(enabled=False, position=True)
     t = _now(-0.05)

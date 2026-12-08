@@ -247,6 +247,8 @@ MOVE_DIST     = 10
 # once a second (mav_stream.cpp). Three missed announcements and it is not known.
 VELOCITY_INGEST_NAME = 'DIST_CAP'
 VELOCITY_INGEST_MAX_AGE_S = 3.0
+DIRECT_FLOW_NAME = 'FLOW_CAP'
+DIRECT_FLOW_COMPONENT = 100  # MAV_COMP_ID_CAMERA
 
 # Absolute vs relative for MOVE_TURN p4. Absolute needs MAG_YAW_REF=1 on the board.
 TURN_RELATIVE = 0
