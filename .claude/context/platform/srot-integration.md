@@ -610,6 +610,13 @@ fc/port_guard.py    one process per serial port
 | `pause` | 7 hold | station-keep (there is no channel release on this board) |
 | `style_roll` | 8 style | p2=count (roll only, 90°/s) |
 
+Firmware #138 applies the same 600 s duration/timeout, 10 m depth, and
+360° turn envelope as these builders. STYLE requires a whole count from
+1 through 150. The action's unset zero count keeps its existing one-roll
+default, and invalid explicit counts are refused before transmission.
+The pinned firmware includes #137, which feeds TURN/ARC body yaw rates
+directly into the controller, independent of joystick expo.
+
 **On the host, not through `move()`:** `arm` / `disarm` / `set_mode` (COMPONENT_ARM_DISARM
 400 / DO_SET_MODE 176, with the mode **verified** on a heartbeat heard *after* the command,
 because a silent refusal looks exactly like success and a cached heartbeat already in that

@@ -43,6 +43,17 @@ def test_the_bounds_are_not_tuning_values():
     assert mod.MAX_DURATION_S >= 300.0
 
 
+@pytest.mark.parametrize('flips', [-1, .5, 1.5, 151, 1e20, float('nan'), float('inf')])
+def test_style_refuses_counts_the_board_cannot_execute(flips):
+    with pytest.raises(ValueError, match='flips'):
+        _build_params('style_roll', {'flips': flips})
+
+
+@pytest.mark.parametrize('flips, expected', [(0, 1), (1, 1), (150, 150)])
+def test_style_keeps_the_unset_action_default_and_whole_count_edges(flips, expected):
+    assert _build_params('style_roll', {'flips': flips})[1] == expected
+
+
 def test_an_unlocked_turn_is_WARNED_not_refused():
     """`turn(head() + step)` is right in the board's own frame, locked or not."""
     from test_srot_fc import _fc
