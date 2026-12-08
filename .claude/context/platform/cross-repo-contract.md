@@ -32,9 +32,14 @@ parallel, independent link and is **not** in the control path.
 | **srot-control-board** | every real-time control loop at 500 Hz, arming, all failsafes |
 | **srot-ground-station** | parameters, calibration, tuning, motor test, manual piloting |
 | **srot-esc-flasher** | one-time bench tool; Bluejay onto the ESCs (precondition for RPM) |
+| **[srot_power_subsystem](https://github.com/Compasless/srot_power_subsystem)** | local Hall/MOSFET thruster power cut, analog battery measurement and existing ESP-NOW voltage/kill sender |
 
 **The division is deliberate: the Pi does perception; the board does control.** See
 [`vision-control-split.md`](vision-control-split.md) for the vision half of that contract.
+
+The power board feeds Hengla; it adds no ROS serial reader or ESP-NOW listener.
+Its measured pin map, telemetry path and commissioning checks are in
+[SROT power subsystem — Hall switch and battery telemetry](power-subsystem.md).
 
 ---
 
