@@ -29,7 +29,8 @@ def _alive(pid: int) -> bool:
     try:
         with open(f'/proc/{pid}/stat') as f:
             return f.read().split()[2] != 'Z'
-    except FileNotFoundError:
+    except (FileNotFoundError, ProcessLookupError):
+        # Gone between the open and the read: the read fails with ESRCH.
         return False
 
 
@@ -44,5 +45,7 @@ def test_the_parents_exit_after_registration_terminates_the_child():
             time.sleep(0.05)
         assert not _alive(pid), 'the child outlived its parent after registering'
     finally:
-        if _alive(pid):
+        try:
             os.kill(pid, 9)
+        except ProcessLookupError:
+            pass        # already gone, which is what the test wants
