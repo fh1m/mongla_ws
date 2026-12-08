@@ -194,7 +194,7 @@ class _Launcher(Node):
         # has the camera's every frame and the interpreter to itself, and the
         # frames are decoded to one channel. For the vehicle's monochrome
         # downward camera, which a colour-trained detector cannot use anyway.
-        self.declare_parameter('dwn_detect', True)
+        self.declare_parameter('dwn_detect', False)
         for name, p in list(self._parameter_overrides.items()):
             if name.startswith('flow_'):
                 self.declare_parameter(name, p.value)

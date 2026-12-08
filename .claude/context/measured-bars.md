@@ -189,6 +189,7 @@ is how `recommend()` happened.
 - [116. THE DECXIN PAIR ON KUTUM: 60.06 fps AT 1280x720, AND 1280x720 IS A CROP (2026-12-03)](#116-the-decxin-pair-on-kutum-6006-fps-at-1280x720-and-1280x720-is-a-crop-2026-12-03)
 - [117. THE BAR30, REFITTED: HEALTHY, 3 CM STEPS, AND THE 15 MBAR BAR HAS 1.28x MARGIN (2026-12-03)](#117-the-bar30-refitted-healthy-3-cm-steps-and-the-15-mbar-bar-has-128x-margin-2026-12-03)
 - [118. THE MONO FLOW CAMERA: ONE-CHANNEL DECODE TAKES 54 TO 63 % OF THE COLOUR PATH, SAME PIXELS; A FLOW-ONLY DOWNWARD PROCESS, RATE NOT YET MEASURED (2026-12-08)](#118-the-mono-flow-camera-one-channel-decode-takes-54-to-63--of-the-colour-path-same-pixels-a-flow-only-downward-process-rate-not-yet-measured-2026-12-08)
+- [119. THE VELOCITY UPLINK COSTS 680 BYTES A SECOND, IN THE DIRECTION THAT WAS NEVER FULL (2026-12-08)](#119-the-velocity-uplink-costs-680-bytes-a-second-in-the-direction-that-was-never-full-2026-12-08)
 <!-- contents:end -->
 
 ---
@@ -9753,7 +9754,9 @@ camera's 204 frames a second (section 89).
 decodes to one channel at the source (grey JPEG decode, the luma plane of YUYV, `GREY` as it
 is) and publishes `mono8`. `dwn_detect:=false` gives the downward camera to flow alone: no
 detector, lock ladder, tracker or pose solver, and no Hailo graph in that process. Default
-`true`, the bench arrangement, until the rate below is measured.
+`false` from 2026-12-08, the owner's decision: the vehicle's mono camera is the flow sensor
+and nothing else. `dwn_detect:=true` is the bench arrangement, one colour camera doing both
+jobs. The rate below is still owed.
 
 **Bar, written before the run** (`tools/bench/mono_decode_cost.py`): the one-channel decode
 takes under 70 % of colour decode plus conversion, and no pixel differs by more than 2 grey
@@ -9774,7 +9777,33 @@ does not, and the frames are re-encoded footage, not this camera's own JPEGs.
 `dwn_detect:=false` on Kutum. **Bar, written now:** flow takes at least 190 of the camera's
 204 frames a second (section 89 measured 193 as its own process and 110 composed beside the
 detector), with the forward detector no slower than beside a detecting downward camera.
-**Falsified by** fewer than 150, or a slower forward detector; then the switch stays off and
-this section says so. Also open until the module is on Kutum: which formats and rates the
+**Falsified by** fewer than 150, or a slower forward detector; then a flow-only process buys
+nothing over the composed one and this section says so. Also open until the module is on Kutum: which formats and rates the
 GXVISION offers, its udev line, and its calibration.
+
+## 119. THE VELOCITY UPLINK COSTS 680 BYTES A SECOND, IN THE DIRECTION THAT WAS NEVER FULL (2026-12-08)
+
+**Why this was looked at.** `velocity_uplink` was off with two reasons written beside it: the
+stock board drops message 103, and "the link is 51.8 % full at idle". The second reason is
+about the other direction. The 51.8 % is board to host (5969 of 11520 bytes a second of
+telemetry, the table above that names it); the uplink travels host to board, on the other
+wire of the pair, and competes with the heartbeat and commands only.
+
+**Measured**, by packing the frame with the same pymavlink dialect the driver uses
+(`MAVLink_vision_speed_estimate_message(...).pack()`, covariance filled, MAVLink 2):
+
+| quantity | value |
+|---|---|
+| one `VISION_SPEED_ESTIMATE` frame | 68 bytes |
+| rate (`PUBLISH_PERIOD_S` 0.1 s) | 10 Hz |
+| cost | 680 bytes a second, 5.9 % of 11520 |
+| board dispatch budget | 4 messages a 10 ms pass (`task_mavlink.cpp`), 400 a second |
+
+**Shipped.** `velocity_uplink` defaults to true. A stock board still drops the message, so
+`/mongla/velocity_uplink/status` no longer says a bare `sending`: it says whether the board
+announces ingest (`DIST_CAP`, once a second, only from a distance-control build) or does not.
+
+**Not measured.** Anything on the board: the frame is computed, not captured off the wire,
+and no board has received it since the default changed. What the board does with the
+velocity is firmware #110's distance move, which stock firmware denies.
 

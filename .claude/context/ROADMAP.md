@@ -136,8 +136,8 @@ re-ask.
 
 | # | Item | State | Note |
 |---|---|---|---|
-| C1 | A distance-closed move | **OPEN, firmware** | no host verb exists; it needs velocity ingest on the board (#23). When it merges, add the verb as a board primitive and flip `velocity_uplink` default to true in the same change. The host heading lock, `arc` and the STYLE yaw spin left with the old backend (2026-11-06): the board holds heading, and its own primitives cover the rest |
-| C2 | `velocity_uplink` / `position_uplink` on by default | OFF (both `False`) | gated on #23 and G1 |
+| C1 | A distance-closed move | **OPEN, firmware flag** | the board has it as wire type 10 behind `SROT_DISTANCE_CONTROL` (firmware #110), which stock builds deny; the host verb is #598. The host heading lock, `arc` and the STYLE yaw spin left with the old backend (2026-11-06): the board holds heading, and its own primitives cover the rest |
+| C2 | `velocity_uplink` / `position_uplink` on by default | velocity **ON** (2026-12-08), position OFF | velocity costs 680 B/s host to board (measured-bars 119) and the status topic says whether the board ingests it; nothing on the board reads a position yet |
 | C3 | Altitude HOLD verb (height above floor as a Z mode) | OPEN | height is published (`floor_height`, `mongla.floor_height()`); holding it needs G1 |
 | C4 | Near-surface gain set | **DEFERRED (evidence) 2026-09-17** | board depth PID is one fixed gain set (`depth_control.cpp:40`); near-surface suction/wave coupling is a moving-body-in-waves effect and SAUVC 2026 is indoor. After G1, log `DEPTH_ERR` vs depth; add gains (firmware PR) only if the data show a near-surface error |
 | C5 | Autotune entry point | **DONE 2026-09-17 (operator, not mission)** | `ros2 run mongla_manager autotune` prints the live PID briefing; `--confirm "RUN AUTOTUNE IN WATER"` runs it; Ctrl-C aborts to STABILIZE + disarm; refuses a port the manager holds. Deliberately NOT a mission verb. Needs G1 before it is useful |
@@ -305,7 +305,7 @@ with no reason.
 | `lock` | `true` | XFeat anchor + LK follower ladder | `lock_node` | holds the target through detection gaps (the manager steers on it, `vision.lock_s` 1.0) and its XFeat bank publishes loop-closure fixes |
 | `paused` | `true` | detectors idle until a mission resumes one | detectors | one model alone has the chip (downward 58.6 Hz against 32 with both); the mission resumes what it needs, `use_both_cameras()` for both |
 | `medium` | `water` | flat-port rectification in flow, lock, pnp | three nodes | the vehicle works in water; `air` is the bench |
-| `velocity_uplink` | `false` | RIEKF body velocity → board (103); each sample sent is echoed on `/mongla/velocity_uplink` and the reason it is or is not sending on `/mongla/velocity_uplink/status`, shown in Batighor's Flow and Navigation tabs (#602) | manager | the board drops msgid 103 until firmware PR #23 lands, and the link is 51.8 % full at idle |
+| `velocity_uplink` | `true` | RIEKF body velocity → board (103); each sample sent is echoed on `/mongla/velocity_uplink` and the reason it is or is not sending on `/mongla/velocity_uplink/status`, which also says whether the board announces ingest (`DIST_CAP`); shown in Batighor's Flow and Navigation tabs (#602) | manager | 680 B/s host to board (measured-bars 119); a stock board drops msgid 103, only a distance-control build ingests it |
 | `position_uplink` | `false` | RIEKF pose → board (102) | manager | no firmware consumes msgid 102 yet |
 | `mixer_aware` | `true` | srot vision frames prioritised yaw-first + saturation-aware anti-windup | manager `vision.mixer_aware` | measured on the board's mixer |
 | `zupt` | `true` | zero-velocity updates when still — and only after the thruster demand has been known-centred for max(1 s, 3 τ) (#25) | localization | bounds drift while holding still |
@@ -313,7 +313,7 @@ with no reason.
 | `use_yaw` | `false` | fuse the landmark heading anchor | localization | until `anchor_on()` makes heading absolute, fusing it converges to its own construction; the mission turns it on with the anchor |
 | `retrodict` | `false` | apply flow/depth/fixes at their own stamp, replaying later events | localization | measured on Kutum (measured-bars 90): +3.9 to +6.1 % of a core while moving, over the 5 % bar, for an accuracy gain not yet measured. Reversal: a moving-truth run that shows on-arrival flow costs position |
 | `caustics` | `true` | sun-caustic erosion + bare-floor refusal | flow `caustic_suppression` | measured on the real archive: flow tracks the waves without it |
-| `dwn_detect` | `true` | `false`: the downward camera feeds flow only, one channel, no detector in its process | vision process | the bench camera does both jobs; the vehicle's mono camera is flow only, and the rate that decides the default is not measured yet (measured-bars 118) |
+| `dwn_detect` | `false` | the downward camera feeds flow only, one channel, no detector in its process; `true` puts a detector beside it at about half the flow rate | vision process | the vehicle's mono camera is the velocity sensor (owner, 2026-12-08); the flow rate on Kutum is still owed (measured-bars 118) |
 | `lane_lines` | `false` | lane-line heading (mod 180) yaw bound | flow | a path marker is also a dark band, and the reader cannot tell them apart yet (`_read_the_lane`) |
 | `tile_m` | `0.0` | tile grating height + yaw bound (0 = off; the venue's tile size = on) | flow | the tile size is the venue's; a wrong one is a wrong height, so it is set on the day in `~/mongla/deck/bringup.yaml` |
 | `baro_calibration` | `true` | re-zero the Bar30 in `mission_reset` | manager | depth is read relative to the surface on the day |

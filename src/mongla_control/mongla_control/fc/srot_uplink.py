@@ -141,6 +141,20 @@ class SrotUplink:
                 int(board_s * 1e6), float(vx), float(vy), 0.0, cov, 0)
         return True
 
+    def note_velocity_ingest(self) -> None:
+        """The board announced that it ingests companion velocity (DIST_CAP).
+
+        Only a firmware built with distance control sends it, once a second;
+        a stock build drops message 103 without a word.
+        """
+        self._velocity_ingest_mono = time.monotonic()
+
+    def ingests_velocity(self) -> bool:
+        """Whether the board said so within the last three announcements."""
+        heard = getattr(self, '_velocity_ingest_mono', None)
+        return heard is not None and (
+            time.monotonic() - heard <= sp.VELOCITY_INGEST_MAX_AGE_S)
+
     def send_position_estimate(self, x: float, y: float, z: float, yaw: float,
                                cov6, board_s: Optional[float],
                                reset_counter: int) -> bool:

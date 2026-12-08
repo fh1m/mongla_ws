@@ -243,6 +243,10 @@ MOVE_ARC      = 9   # p2=duration_s   p3=fwd speed 0..1   p4=signed yaw rate deg
 # (srot-control-board#110); stock DENIES it, so it is not in VALID_MOVE_TYPES. It
 # is named here because movement::Type has it and MV_TYPE can report it.
 MOVE_DIST     = 10
+# The board says it ingests companion velocity with NAMED_VALUE_FLOAT DIST_CAP,
+# once a second (mav_stream.cpp). Three missed announcements and it is not known.
+VELOCITY_INGEST_NAME = 'DIST_CAP'
+VELOCITY_INGEST_MAX_AGE_S = 3.0
 
 # Absolute vs relative for MOVE_TURN p4. Absolute needs MAG_YAW_REF=1 on the board.
 TURN_RELATIVE = 0
@@ -291,7 +295,8 @@ BOARD_SUPPORT = {
     'move_request_token': ('experimental', 'srot-control-board#119 (SROT_MOVE param6)',
                            'every move carries one; firmware without MOVE_CAP ignores it'),
     'velocity_uplink': ('experimental', 'srot-control-board#108',
-                        'bench receiver profile; stock ignores it'),
+                        'sent by default; only a distance-control build ingests it '
+                        'and says so with DIST_CAP, stock drops it'),
 }
 
 # ---------------------------------------------------------------------- #

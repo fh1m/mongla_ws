@@ -83,10 +83,11 @@ class SetupMixin:
         # VELOCITY uplink: the RIEKF's body velocity (/mongla/odom) to the
         # board as VISION_SPEED_ESTIMATE, at the rate localization publishes
         # it. The Pi measures; the board integrates at 500 Hz and closes the
-        # distance loop. OFF by default for the same reason as the bearing
-        # uplink: the board drops msgid 103 until the firmware PR lands, and
-        # the link is 51.8 % full at idle.
-        self.declare_parameter('velocity_uplink', False)
+        # distance loop. ON by default: the downward camera is the vehicle's
+        # velocity sensor, and 68 bytes at 10 Hz is 5.9 % of the host-to-board
+        # direction (measured-bars 119). A stock board drops the message; the
+        # status topic says which kind of board is listening.
+        self.declare_parameter('velocity_uplink', True)
         # POSITION uplink: the RIEKF pose as VISION_POSITION_ESTIMATE, same
         # clock and gating as velocity. OFF by default: no firmware consumes
         # msgid 102 yet. With `reset_counter` bumped on frame changes and fix
