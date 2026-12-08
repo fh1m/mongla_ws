@@ -227,7 +227,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._control_velocity_enabled = False
         self._control_velocity_time = 0.0
         self._pub_control_vel = self.create_publisher(
-            TwistWithCovarianceStamped, f'{ns}/control_velocity', 2)
+            TwistWithCovarianceStamped, f'{ns}/control_velocity',
+            QoSProfile(depth=2, reliability=QoSReliabilityPolicy.BEST_EFFORT))
         self.create_subscription(String, '/mongla/flow/control_velocity_request',
                                  self._on_control_velocity_request, 2)
         self._pub_quality = self.create_publisher(UInt8, f'{ns}/flow_quality', 10)
@@ -455,6 +456,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
                                                int(gray.shape[0]))):
                     continue
                 self._process(gray, t, seq)
+                self._process_control(gray, t)
             except Exception as exc:            # never let the thread die
                 if not self.context.ok():
                     return          # the node shut down mid-frame: a stop, not a fault

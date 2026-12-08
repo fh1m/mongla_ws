@@ -301,6 +301,7 @@ class VisionLinkMixin:
             self._vel_uplink_status('no board clock fit yet')
             return
         if msg.header.frame_id != 'mongla':
+            self._vel_uplink_status(f'not sent: flow frame {msg.header.frame_id!r}, needs body mongla')
             return
         host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         age = time.time() - host_s
