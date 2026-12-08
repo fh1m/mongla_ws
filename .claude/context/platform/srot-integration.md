@@ -1043,3 +1043,25 @@ to decide — is [`ROADMAP.md`](../ROADMAP.md), the one status file. The integra
 
 Cross-repo rules: [`cross-repo-contract.md`](cross-repo-contract.md) (mirrored as `AGENTS.md`
 in each sibling repo).
+
+## Battery compensation: the same demand is the same thrust
+
+With `MOT_BAT_V_MAX` set (16.8 on our board) the firmware divides each thruster's duty by
+the pack's fraction of full (srot #131), so a demand gives the same thrust as the pack drains.
+The thruster-pack voltage comes from the power board over ESP-NOW.
+
+**Key point:** nothing is capped on a full pack. A low pack is given more duty, and what it
+cannot reach is cut by the allocation, not by one thruster.
+
+| what | state |
+|---|---|
+| thrust equals demand at 16.8, 14.8 and 13.2 V; a trapezoid and an S-curve leg travel the same distance on any pack | RUNS TODAY on the control bench, through the firmware's own `oneToDshot` (`tools/bench/control_bench/test_pack_independent_motion.py`). Switched off, the same leg at 13.2 V falls more than a tenth short |
+| a low pack's cut is scaled across the group and shows in `MIX_SAT_H/V`; a lost voltage source holds its value while armed; the board reports `BAT_COMP` | firmware [srot #143](https://github.com/Compasless/srot-control-board/pull/143), ours, open |
+| the manager's `battery_compensation` health line | reads `BAT_COMP`: unknown until #143 is flashed, degraded when 0 (off), ok with the pack fraction |
+| pack voltage from the ESCs as a second source | upstream ask, [srot #144](https://github.com/Compasless/srot-control-board/issues/144) |
+
+**Warning: the curve is not measured on our thrusters.** The bench proves the arithmetic,
+not the motor. Blue Robotics' full-throttle T200 figures give a thrust ratio of 0.707 at
+three quarters of the voltage; the board's curve with `MOT_THST_EXPO` 0.65 gives 0.628. With
+propellers off, the bench session can check the premise only: at a fixed demand, RPM should
+not move when the supply voltage does.

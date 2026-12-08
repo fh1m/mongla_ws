@@ -297,6 +297,31 @@ def allocator(sat) -> Health:
     return ok('allocator', f'no saturation ({detail})')
 
 
+def battery_compensation(scale) -> Health:
+    """Is the same demand the same thrust on this pack? (BAT_COMP)
+
+    `scale` is `fc.battery_compensation()`: the pack fraction the board divides
+    each thruster's duty by, 0 when compensation is off, None when unseen.
+
+    Off is DEGRADED, not FAILED: the vehicle flies, but every open-loop leg
+    (`drive`, a timed move) and every tuned gain then depends on the charge.
+    Absent is unknown: a board before srot-control-board#143 does not send it,
+    and whether it compensates cannot be read from here.
+    """
+    if scale is None or not math.isfinite(float(scale)):
+        return unknown('battery_compensation',
+                       'BAT_COMP absent (a board before srot-control-board#143 does not send it)')
+    scale = float(scale)
+    if scale <= 0.0:
+        return degraded('battery_compensation',
+                        'OFF -- MOT_BAT_V_MAX is 0 or no thruster-pack voltage has '
+                        'reached the board. The same demand gives less thrust as the '
+                        'pack drains.')
+    return ok('battery_compensation',
+              f'on, pack at {scale * 100:.0f} % of full; thrust per demand does not '
+              f'depend on the charge')
+
+
 def thrusters(health) -> Health:
     """Grade the DRIVER's own presence verdict. Never a message count.
 
