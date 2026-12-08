@@ -74,7 +74,8 @@ def _mixer_saturated(lat_pct: float, yaw_pct: float, fwd_pct: float) -> bool:
 
 
 def _srot_drive(fc, *, fwd_pct: float, lat_pct: float, yaw_pct: float,
-                prioritise: bool = True, frame_at=None, up_pct: float = 0.0) -> None:
+                prioritise: bool = True, frame_at=None, up_pct: float = 0.0,
+                pitch=None, roll=None) -> None:
     """Write one MANUAL_CONTROL frame for the srot board.
 
     Prioritised before it leaves. The board scales a saturated horizontal
@@ -98,6 +99,12 @@ def _srot_drive(fc, *, fwd_pct: float, lat_pct: float, yaw_pct: float,
     # command from no frame.
     extra = {} if frame_at is None else {'frame_at': frame_at}
     # Heave is its own group on the mixer and is not fitted with the others.
+    # Pitch and roll are fractions of the board's lean limit, not of the gain,
+    # and are named only by a caller that asked for them.
+    if pitch is not None:
+        extra['pitch'] = pitch
+    if roll is not None:
+        extra['roll'] = roll
     fc.manual(fwd=fwd, lat=lat, up=up_pct / 100.0, yaw=yaw, **extra)
 
 

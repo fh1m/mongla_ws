@@ -560,6 +560,16 @@ def test_the_flow_uplink_contract_matches_the_fused_distance_build():
     assert sp.BOARD_SUPPORT['flow_uplink'][0] == 'experimental', (
         'FLOW_CAP is still only in a build with SROT_FUSED_DISTANCE')
     assert re.search(r'#ifdef SROT_FUSED_DISTANCE\s*\n\s*sendNamed\(now, "FLOW_CAP"', stream)
+def test_the_manual_control_extension_bits_match_the_firmware():
+    """A wrong bit sends a pitch the board reads as roll, or as nothing."""
+    axes = _read('src', 'comms', 'manual_axes.h')
+    bit = lambda name: int(re.search(  # noqa: E731
+        rf'{name}\s*=\s*(0x[0-9A-Fa-f]+)', axes).group(1), 16)
+    assert bit('EXT_PITCH') == sp.MC_EXT_PITCH
+    assert bit('EXT_ROLL') == sp.MC_EXT_ROLL
+    stream = _read('src', 'comms', 'mav_stream.cpp')
+    assert f'"{sp.MANUAL_EXT_NAME}"' in stream
+    assert sp.BOARD_SUPPORT['manual_pitch_roll'][0] == 'stock'
 
 
 # --------------------------------------------------------------------------- #
