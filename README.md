@@ -946,9 +946,13 @@ reading taken off the board on 2026-09-22** ([`docs/data/board.json`](docs/data/
   both the pre-arm refusal and the surface failsafe on that one parameter). The live extended health
   word now reports `LEAK` present, enabled and healthy, reading dry.
   ([`srot-board-soul.md`](.claude/context/platform/srot-board-soul.md) §4 records the old state.)
-- **The kill link is still ambiguous.** `KILL = 0` means "live" *or* "the power board is not talking
-  to us". The host shows `UNKNOWN` when the second board is silent, and `arm()` refuses only on a
-  *known* engaged switch. ([`measured-bars.md`](.claude/context/measured-bars.md) §26)
+- **Kill requires a live power-board measurement.** A scalar `KILL = 0` alone is not proof of
+  power. The host cross-checks thruster battery instance 1, shows `UNKNOWN` without it, and
+  `arm()` refuses both known CUT and, by default, UNKNOWN. The separate
+  [SROT power subsystem](https://github.com/Compasless/srot_power_subsystem) supplies the existing
+  ESP-NOW voltage/kill path with an A3144 Hall switch and local MOSFET. Its wiring, bench
+  evidence and `/mongla/thruster_pack` / `/mongla/safety` integration are documented
+  [here](.claude/context/platform/power-subsystem.md). This adds no host ESP-NOW listener.
 
 The same reading prints the board's own configuration line — `CFG r14 FR=1 DIR=-1,1,1,1,1,1,1,-1`
 — which is the sign chain above, stated by the board itself: firmware revision 14,
@@ -1253,6 +1257,7 @@ is no third category, and nothing here is owned by an institution.
   we need there is a pull request.<br><br>
   <a href="https://github.com/RakibulIslam1/srot-control-board">srot-control-board</a> ·
   <a href="https://github.com/RakibulIslam1/srot-ground-station">srot-ground-station</a> ·
+  <a href="https://github.com/Compasless/srot_power_subsystem">srot_power_subsystem</a> ·
   <a href="https://github.com/RakibulIslam1">@RakibulIslam1</a>
   </div>
 </div>

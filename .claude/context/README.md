@@ -31,6 +31,7 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 6. [The srot board / Hengla firmware — architecture, why it is built this way, and where we disagree](platform/srot-architecture.md)
 7. [The SROT board, read end to end — and what it means for `mongla_ws`](platform/srot-board-soul.md)
 8. [SROT board integration — how the host drives Hengla](platform/srot-integration.md)
+   - [SROT power subsystem — Hall switch and battery telemetry](platform/power-subsystem.md)
 9. [Firmware revisions — what each Hengla behaviour revision changed for this host](platform/firmware-revisions.md)
 10. [Cross-repo contract — mongla_ws ↔ SROT ↔ Bondor](platform/cross-repo-contract.md)
 11. [The Pi↔SROT vision/control split](platform/vision-control-split.md)

@@ -65,11 +65,16 @@ Full hardware detail: [`vehicle-spec.md`](.claude/context/platform/vehicle-spec.
 [`srot-architecture.md`](.claude/context/platform/srot-architecture.md) ·
 [`srot-board-soul.md`](.claude/context/platform/srot-board-soul.md)
 
-### The other three repositories
+### Related firmware and operator repositories
 
 `srot-control-board` (**Hengla**, firmware) · `srot-ground-station` (**Bondor**, GCS +
 LoRa bridge) · `srot-esc-flasher` (bench tool). **Firmware development team lead: Rakibul
 Islam.**
+
+[`srot_power_subsystem`](https://github.com/Compasless/srot_power_subsystem)
+owns the local A3144/MOSFET thruster power switch and ESP-NOW battery sender.
+It reuses Hengla's existing PM2/KILL path; the ROS surfaces and boundaries are
+in [SROT power subsystem — Hall switch and battery telemetry](.claude/context/platform/power-subsystem.md).
 
 **Warning: We never commit to their repos; they never commit here.** Pull requests only. The shared
 wire constants are frozen on both sides, `fc/srot_protocol.py` is our **single copy**, and

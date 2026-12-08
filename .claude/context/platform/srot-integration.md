@@ -58,6 +58,11 @@
 > Board-side source of truth: `Mongla_others/srot-control-board/{DUBURI_WS_INTEGRATION,
 > JETSON_COMMS,ALGORITHMS,AUDIT,PARAMETERS}.md`.
 
+The separate ESP32-C3 Hall-switch power board is documented in
+[SROT power subsystem — Hall switch and battery telemetry](power-subsystem.md).
+It joins the existing battery-instance-1 and kill path; the companion still
+connects only to Hengla's USB port.
+
 ## Bench history, 2026-08 — what the board taught us
 
 The vehicle is **one USB-C cable** from the Pi to the board. In August the board was reached
