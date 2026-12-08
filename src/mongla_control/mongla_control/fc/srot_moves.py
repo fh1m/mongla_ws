@@ -63,6 +63,7 @@ _ACK_MIN_BUDGET_S = 8.0    # floor, so a 0.5 s leg still tolerates a slow first 
 
 
 _STYLE_ROLL_S     = 360.0 / 90.0   # MOVE_STYLE is always a roll at 90 deg/s
+MAX_STYLE_COUNT   = int(MAX_DURATION_S / _STYLE_ROLL_S)
 
 
 # A progressing move may refresh its silence window this many times over before
@@ -271,5 +272,8 @@ def _build_params(verb: str, kw: dict):
         # No channel-release on SROT -> station-keep hold (type 7) until timeout.
         return (sp.MOVE_HOLD, dur, 0.0, 0.0, tmo)
     if verb == 'style_roll':
-        return (sp.MOVE_STYLE, float(kw.get('flips', 1.0) or 1.0), 0.0, 0.0, tmo)
+        flips = _finite_param('flips', kw.get('flips', 1.0) or 1.0)
+        if not flips.is_integer() or not 1 <= flips <= MAX_STYLE_COUNT:
+            raise ValueError(f'flips must be a whole number from 1 to {MAX_STYLE_COUNT}')
+        return (sp.MOVE_STYLE, flips, 0.0, 0.0, tmo)
     raise KeyError(f"verb '{verb}' has no SROT_MOVE mapping")
