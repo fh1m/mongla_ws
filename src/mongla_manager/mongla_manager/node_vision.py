@@ -243,6 +243,11 @@ class VisionLinkMixin:
         if not vel_on:
             self._vel_uplink_status('off')
             return
+        if self.fc.ingests_flow():
+            # This board estimates for itself and takes the camera's flow
+            # (`_on_flow_uplink`). Our filter's velocity coasts on the IMU the
+            # board already has, and the board refuses it.
+            return
         cov = msg.twist.covariance
         try:
             sent = self.fc.send_speed_estimate(
@@ -264,7 +269,51 @@ class VisionLinkMixin:
                 '[VEL  ] velocity uplink live: RIEKF body velocity -> board '
                 '(VISION_SPEED_ESTIMATE, board-clock stamped)')
 
-    def _vel_uplink_echo(self, msg) -> None:
+    def _on_flow_uplink(self, msg) -> None:
+        """Forward one downward-camera flow measurement to a board that asked.
+
+        Only a board that announces FLOW_CAP gets it. The stamp is the flow
+        node's effective capture instant on this host's clock, mapped to the
+        board's through the same fit as everything else; a sample the board
+        would no longer use (`FLOW_MAX_AGE_S`), or one stamped ahead of now, is
+        not sent.
+        """
+        from mongla_control.fc import srot_protocol as sp
+        if not bool(self.get_parameter('velocity_uplink').value):
+            return
+        if not self.fc.ingests_flow():
+            return                       # the odometry path owns the status then
+        if not getattr(self, '_imu_clock_ok', False):
+            self._vel_uplink_status('no board clock fit yet')
+            return
+        host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        age = time.time() - host_s
+        if not math.isfinite(age) or age > sp.FLOW_MAX_AGE_S or age < -sp.FLOW_MAX_AHEAD_S:
+            self._vel_uplink_status(
+                f'not sent: flow sample {age:+.2f} s from now (the board uses '
+                f'captures under {sp.FLOW_MAX_AGE_S} s old)')
+            return
+        cov = msg.twist.covariance
+        try:
+            sent = self.fc.send_flow_velocity(
+                float(msg.twist.twist.linear.x), float(msg.twist.twist.linear.y),
+                float(cov[0]), float(cov[7]), self._imu_clock.to_board(host_s))
+        except Exception as exc:                            # noqa: BLE001
+            self.get_logger().warn(f'[VEL  ] flow velocity send failed: {exc}')
+            self._vel_uplink_status(f'send failed: {exc}')
+            return
+        if not sent:
+            self._vel_uplink_status('refused by the sender: non-finite value or '
+                                    'non-positive variance')
+            return
+        self._vel_uplink_echo(msg, 'sending camera flow; the board ingests it (FLOW_CAP)')
+        self._flow_uplink_n += 1
+        if self._flow_uplink_n == 1:
+            self.get_logger().info(
+                '[VEL  ] flow uplink live: downward-camera flow -> board '
+                '(VISION_SPEED_ESTIMATE from the camera component, board-clock stamped)')
+
+    def _vel_uplink_echo(self, msg, status: str = '') -> None:
         """The velocity exactly as sent, at the instant it describes (#602).
 
         Published only when a sample reaches the wire, so a plot of it goes
@@ -286,6 +335,7 @@ class VisionLinkMixin:
         self.vel_uplink_publisher.publish(echo)
         self._vel_uplink_sent_mono = time.monotonic()
         self._vel_uplink_status(
+            status if status else
             'sending; the board ingests it' if self.fc.ingests_velocity() else
             'sending; this board does not say it ingests velocity (no DIST_CAP)')
 

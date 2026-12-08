@@ -674,3 +674,12 @@ class SetupMixin:
         self.create_subscription(Odometry, '/mongla/odom',
                                  self._on_odom_uplink, 10,
                                  callback_group=self.timer_group)
+        # The camera's own flow, for a board that runs its own estimator and
+        # says so (FLOW_CAP). Best effort, as the flow node publishes it.
+        from rclpy.qos import QoSProfile, QoSReliabilityPolicy
+        self._flow_uplink_n = 0
+        self.create_subscription(
+            TwistWithCovarianceStamped, '/mongla/vision/downward/velocity',
+            self._on_flow_uplink,
+            QoSProfile(depth=20, reliability=QoSReliabilityPolicy.BEST_EFFORT),
+            callback_group=self.timer_group)
