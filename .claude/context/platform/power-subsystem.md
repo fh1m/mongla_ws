@@ -88,8 +88,10 @@ when testing sender loss. Do not call a cached last voltage a new reading.
 
 Invalid ADC input causes the C3 to send 0 V while retaining its kill byte.
 Hengla then marks PM2 unavailable, suppresses direct-USB battery instance 1
-and `KILL`, and disables voltage compensation/low-voltage checks for that
-absent measurement. After cache expiry, Mongla reports the pack unavailable
+and `KILL`, and disables the low-voltage check for that absent measurement.
+Voltage compensation keeps the value it had while armed and lets go of it
+when disarmed (firmware from srot #143); before that it switched off in one
+tick, a step in every thruster's duty. After cache expiry, Mongla reports the pack unavailable
 and kill UNKNOWN. The physical switch still operates locally.
 
 Bondor can consume the same MAVLink data through USB or the independent

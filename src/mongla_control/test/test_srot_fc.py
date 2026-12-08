@@ -902,9 +902,11 @@ def test_sys_status_extended_health_is_not_readable_on_this_pymavlink():
 
 
 def test_behaviour_rev_required_still_matches_what_we_assume():
-    """The paired host requires rev15 motion/results and output-fault behavior."""
-    assert sp.FW_BEHAVIOUR_REV == 15
+    """The host mirrors rev 16 and still requires 15: rev 16 is needed only by
+    the arc, which carries its own floor."""
+    assert sp.FW_BEHAVIOUR_REV == 16
     assert sp.FW_BEHAVIOUR_REV_REQUIRED == 15
+    assert sp.ARC_MIN_BEHAVIOUR_REV == 16
 
 
 def test_a_dead_link_ages_out_instead_of_being_restamped_forever():

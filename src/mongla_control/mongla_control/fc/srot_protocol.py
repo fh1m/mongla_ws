@@ -718,7 +718,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 15
+FW_BEHAVIOUR_REV = 16
 
 # The minimum revision this host code assumes. Flashing older firmware than this
 # re-opens the coasting MOVE_STOP with no host brake left to cover it.
@@ -742,6 +742,10 @@ FW_BEHAVIOUR_REV = 15
 # on the wire tells the two apart (srot #134), so the verb is refused below it.
 ARC_MIN_BEHAVIOUR_REV = 16
 
+# NOT raised 15 -> 16. What rev 16 changes for a move this host sends is the
+# arc, which is gated on its own above, and a relative turn past 180 degrees,
+# which a rev-15 board takes the short way to the same heading. Neither is worth
+# refusing a working rev-15 board for.
 FW_BEHAVIOUR_REV_REQUIRED = 15
 
 # Where the board reports it: `AUTOPILOT_VERSION.middleware_sw_version`. The board has
