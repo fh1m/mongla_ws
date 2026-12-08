@@ -60,6 +60,7 @@ class FlowFloorMixin:
         # Only a finite positive height is kept: `_evaluate` prefers this one
         # over the depth path, so a NaN here would replace a good height.
         self._tile_height = h if (math.isfinite(h) and h > 0.0) else None
+        self._tile_height_stamp = t
         self._tile_angle = g.heading_deg()
         if self._tile_height is not None:
             r = Range()

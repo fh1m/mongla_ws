@@ -667,6 +667,10 @@ class SetupMixin:
             TwistWithCovarianceStamped, '/mongla/velocity_uplink', 10)
         self.vel_uplink_status_publisher = self.create_publisher(
             String, '/mongla/velocity_uplink/status', LATCHED)
+        self.control_flow_request_publisher = self.create_publisher(
+            String, '/mongla/flow/control_velocity_request', 2)
+        self.create_timer(0.5, self._control_flow_request_tick,
+                          callback_group=self.timer_group)
         self._vel_uplink_n = 0
         self._pos_uplink_n = 0
         self._pos_reset = 0
@@ -679,7 +683,7 @@ class SetupMixin:
         from rclpy.qos import QoSProfile, QoSReliabilityPolicy
         self._flow_uplink_n = 0
         self.create_subscription(
-            TwistWithCovarianceStamped, '/mongla/vision/downward/velocity',
+            TwistWithCovarianceStamped, '/mongla/vision/downward/control_velocity',
             self._on_flow_uplink,
-            QoSProfile(depth=20, reliability=QoSReliabilityPolicy.BEST_EFFORT),
+            QoSProfile(depth=2, reliability=QoSReliabilityPolicy.BEST_EFFORT),
             callback_group=self.timer_group)

@@ -225,15 +225,20 @@ class VisionLinkMixin:
         integrated at the wrong instant.
         """
         vel_on = bool(self.get_parameter('velocity_uplink').value)
+        flow = self.fc.ingests_flow()
+        if flow and not self.get_parameter('position_uplink').value:
+            return
         if not getattr(self, '_imu_clock_ok', False):
-            self._vel_uplink_status('no board clock fit yet' if vel_on else 'off')
+            if not flow:
+                self._vel_uplink_status('no board clock fit yet' if vel_on else 'off')
             return
         why = self._odom_uplink_refusal(msg)
         if why:
             if why != getattr(self, '_odom_uplink_why', ''):
                 self._odom_uplink_why = why     # once per reason, not per sample
                 self.get_logger().warning(f'[POS  ] odometry not uplinked: {why}')
-            self._vel_uplink_status(f'not sent: {why}' if vel_on else 'off')
+            if not flow:
+                self._vel_uplink_status(f'not sent: {why}' if vel_on else 'off')
             return
         self._odom_uplink_why = ''
         host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
@@ -243,7 +248,7 @@ class VisionLinkMixin:
         if not vel_on:
             self._vel_uplink_status('off')
             return
-        if self.fc.ingests_flow():
+        if flow:
             # This board estimates for itself and takes the camera's flow
             # (`_on_flow_uplink`). Our filter's velocity coasts on the IMU the
             # board already has, and the board refuses it.
@@ -269,13 +274,22 @@ class VisionLinkMixin:
                 '[VEL  ] velocity uplink live: RIEKF body velocity -> board '
                 '(VISION_SPEED_ESTIMATE, board-clock stamped)')
 
+    def _control_flow_request_tick(self) -> None:
+        from std_msgs.msg import String
+        active = self.fc.ingests_flow() and bool(self.get_parameter('velocity_uplink').value)
+        self.control_flow_request_publisher.publish(String(data='enabled' if active else 'off'))
+        if active and not self._imu_clock_ok:
+            self._vel_uplink_status('no board clock fit yet')
+        elif active and time.monotonic() - getattr(self, '_vel_uplink_sent_mono', 0.0) > 0.4:
+            self._vel_uplink_status('waiting for a calibrated downward camera sample')
+
     def _on_flow_uplink(self, msg) -> None:
         """Forward one downward-camera flow measurement to a board that asked.
 
         Only a board that announces FLOW_CAP gets it. The stamp is the flow
         node's effective capture instant on this host's clock, mapped to the
         board's through the same fit as everything else; a sample the board
-        would no longer use (`FLOW_MAX_AGE_S`), or one stamped ahead of now, is
+        could not use for settlement, or one stamped ahead of now, is
         not sent.
         """
         from mongla_control.fc import srot_protocol as sp
@@ -286,12 +300,17 @@ class VisionLinkMixin:
         if not getattr(self, '_imu_clock_ok', False):
             self._vel_uplink_status('no board clock fit yet')
             return
+        if msg.header.frame_id != 'mongla':
+            self._vel_uplink_status(f'not sent: flow frame {msg.header.frame_id!r}, needs body mongla')
+            return
         host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         age = time.time() - host_s
-        if not math.isfinite(age) or age > sp.FLOW_MAX_AGE_S or age < -sp.FLOW_MAX_AHEAD_S:
+        if not math.isfinite(age) or not 0.0 <= age <= sp.FLOW_CONTROL_MAX_AGE_S:
             self._vel_uplink_status(
                 f'not sent: flow sample {age:+.2f} s from now (the board uses '
-                f'captures under {sp.FLOW_MAX_AGE_S} s old)')
+                f'captures under {sp.FLOW_CONTROL_MAX_AGE_S} s old)')
+            return
+        if host_s <= getattr(self, '_flow_uplink_last_s', 0.0):
             return
         cov = msg.twist.covariance
         try:
@@ -306,7 +325,8 @@ class VisionLinkMixin:
             self._vel_uplink_status('refused by the sender: non-finite value or '
                                     'non-positive variance')
             return
-        self._vel_uplink_echo(msg, 'sending camera flow; the board ingests it (FLOW_CAP)')
+        self._flow_uplink_last_s = host_s
+        self._vel_uplink_echo(msg, 'sending camera flow (FLOW_CAP)')
         self._flow_uplink_n += 1
         if self._flow_uplink_n == 1:
             self.get_logger().info(
@@ -350,7 +370,7 @@ class VisionLinkMixin:
     def _vel_uplink_watchdog(self) -> None:
         """2 Hz: odometry that stops arriving fires no callback, so 'sending'
         would stay lit for ever. Past the odometry age bound it says so."""
-        if not str(getattr(self, '_vel_uplink_said', '')).startswith('sending'):
+        if self.fc.ingests_flow() or not str(getattr(self, '_vel_uplink_said', '')).startswith('sending'):
             return
         from mongla_localization.localization_publish import ODOM_MAX_AGE_S
         if time.monotonic() - getattr(self, '_vel_uplink_sent_mono', 0.0) > ODOM_MAX_AGE_S:

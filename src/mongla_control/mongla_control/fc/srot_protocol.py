@@ -264,6 +264,7 @@ FLOW_SOURCE_COMPID = 100          # MAV_COMP_ID_CAMERA
 # is not worth the link. A sample stamped ahead of now is a clock fault.
 FLOW_MAX_AGE_S = 0.4
 FLOW_MAX_AHEAD_S = 0.05
+FLOW_CONTROL_MAX_AGE_S = 0.22  # leave transport margin under Hengla's 250 ms settling gate
 
 # Absolute vs relative for MOVE_TURN p4. Absolute needs MAG_YAW_REF=1 on the board.
 TURN_RELATIVE = 0

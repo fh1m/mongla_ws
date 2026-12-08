@@ -25,12 +25,20 @@ from mongla_vision.flow.flow_features import (
     caustic_score,
     detect_corners,
     suppress_caustics,
+    CAUSTIC_NCC_MIN,
+    forward_backward_error,
+    patch_ncc_median,
 )
 from mongla_vision.flow.flow_velocity import flow_velocity
 from .flow_constants import (_FEATURE_PARAMS, _LK_PARAMS, _MIN_TRACKS, HEADING_MAX_AGE_S,
                              HEIGHT_STALE_S)
 # One bound for "is this position current": the localiser's own (B-126).
 from mongla_localization.localization_publish import ODOM_MAX_AGE_S
+
+CONTROL_FLOW_BASELINE_S = 0.12
+CONTROL_FLOW_MAX_BASELINE_S = 0.24
+CONTROL_FLOW_MIN_TRACKS = 20
+CONTROL_FLOW_LOW_MOTION_DISPERSION_PX = 0.5
 
 
 class FlowFrameMixin:
@@ -393,26 +401,102 @@ class FlowFrameMixin:
         self._floor_source = 'survey, no position'
         return 0.5 * (lo + hi)
 
-    def _evaluate(self, flow, disp, dt, t, n_used) -> None:
+    def _control_flow_camera(self) -> bool:
+        return (getattr(self, '_control_velocity_enabled', False)
+                and time.monotonic() - self._control_velocity_time <= 1.5
+                and getattr(self, '_cam', '') == 'downward'
+                and self._medium == 'water' and not self._cal_problem
+                and self._mid and self._fb_px > 0.0
+                and self._intr is not None and self._refract is not None)
+
+    def _new_control_anchor(self, gray, t):
+        caustic = (caustic_score(gray) > CAUSTIC_TOPHAT_MAX and
+                   bool(self.get_parameter('caustic_suppression').value))
+        track = suppress_caustics(gray) if caustic else gray
+        return track, self._bucketed_corners(track), t, caustic
+
+    def _process_control(self, gray, t) -> None:
+        """A short-baseline measurement with its own anchor for the board."""
+        if not self._control_flow_camera():
+            self._control_anchor = None
+            return
+        anchor = getattr(self, '_control_anchor', None)
+        if anchor is None:
+            self._control_anchor = self._new_control_anchor(gray, t)
+            return
+        previous, points, started, caustic = anchor
+        dt = t - started
+        if 0.0 < dt < CONTROL_FLOW_BASELINE_S:
+            return
+        self._control_anchor = self._new_control_anchor(gray, t)
+        if not CONTROL_FLOW_BASELINE_S <= dt <= CONTROL_FLOW_MAX_BASELINE_S:
+            return
+        if points is None or len(points) < CONTROL_FLOW_MIN_TRACKS:
+            return
+        track = suppress_caustics(gray) if caustic else gray
+        nxt, status, _ = cv2.calcOpticalFlowPyrLK(previous, track, points, None, **_LK_PARAMS)
+        if nxt is None or status is None:
+            return
+        fb = forward_backward_error(previous, track, points, nxt, _LK_PARAMS)
+        if fb is None:
+            return
+        keep = np.asarray(status).reshape(-1).astype(bool)
+        keep &= fb <= self._fb_px
+        n_used = int(keep.sum())
+        if n_used < CONTROL_FLOW_MIN_TRACKS:
+            return
+        status = keep.astype(np.uint8).reshape(-1, 1)
+        if caustic and patch_ncc_median(previous, track, points.reshape(-1, 2)[keep],
+                                       nxt.reshape(-1, 2)[keep]) < CAUSTIC_NCC_MIN:
+            return
+        flow = robust_flow(points, nxt, status, min_tracks=CONTROL_FLOW_MIN_TRACKS)
+        disp = flow_dispersion(points, nxt, status)
+        flow, n_used, disp = self._planar_refit(gray, nxt, status, dt, flow, n_used, disp,
+                                               anchor_points=points, record=False)
+        if flow is not None and n_used >= CONTROL_FLOW_MIN_TRACKS:
+            self._evaluate(flow, disp, dt, t, n_used, control=True)
+
+    def _evaluate(self, flow, disp, dt, t, n_used, *, control=False) -> None:
         ok, why = self._scale_ready()
         if not ok:
-            self._refuse(why)
+            if not control:
+                self._refuse(why)
             return
 
         # Recomputed every frame from a FRESH depth, never held: when depth
         # stops arriving the height goes with it (B10).
-        self._last_height = self._fresh_height(time.monotonic())
-        h = self._last_height
+        h = self._fresh_height(time.monotonic())
+        if not control:
+            self._last_height = h
         # The floor's own answer, when it has one. Preferred over the
         # pool-depth path because it is a direct measurement of the quantity we
         # actually need, with no `pool_depth_m` in it -- and because when the
         # two disagree the one derived from an unmeasured constant is the one
         # to doubt. Falls back silently; a floor without tiles is the common
         # case and not an error.
-        if self._tile_height is not None:
+        tile_fresh = (self._tile_height is not None and
+                      0.0 <= t - getattr(self, '_tile_height_stamp', -math.inf) <= HEIGHT_STALE_S)
+        if self._tile_height is not None and (not control or tile_fresh):
             h = self._tile_height
         if h is None:
-            self._refuse('no fresh depth, so no height above the floor')
+            if not control:
+                self._refuse('no fresh depth, so no height above the floor')
+            return
+        # A surveyed floor with a fresh fix, a direct tile-height read, or a
+        # known pool-depth range supplies metric scale. A guessed constant
+        # with no uncertainty can still feed the existing visualization.
+        control_scale = (tile_fresh or
+                         getattr(self, '_floor_source', '') == 'survey' or
+                         (getattr(self, '_floor_source', '') == 'pool_depth' and
+                          getattr(self, '_range_sigma_m', 0.0) > 0.0))
+        control_flow = (control and self._control_flow_camera() and control_scale and
+                        0.02 <= dt <= CONTROL_FLOW_MAX_BASELINE_S and
+                        n_used >= CONTROL_FLOW_MIN_TRACKS)
+        if control_flow:
+            yaw_rates = [(stamp, abs(rate), 0.0) for stamp, rate in list(self._yaw_rate_buf)]
+            yaw = integrate_rate(yaw_rates, t - dt - self._td, t - self._td)
+            control_flow = yaw is not None and yaw[0] * dt <= 0.03
+        if control and not control_flow:
             return
 
         # The MEAN rate over the baseline, not a midpoint sample: with an
@@ -432,7 +516,8 @@ class FlowFrameMixin:
         else:
             # Uncompensated flow is not "slightly worse", it is a different
             # quantity: at 0.6 rad/s the rotational term alone is ~200 px.
-            self._refuse('no gyro sample for this interval')
+            if not control:
+                self._refuse('no gyro sample for this interval')
             return
 
         # The gains carry the sign, so the residual is measured minus fitted.
@@ -451,12 +536,21 @@ class FlowFrameMixin:
             dispersion_px=disp,
             rot_fraction_max=self._rot_max,
             min_net_flow_px=self._min_flow,
-            max_dispersion_ratio=self._max_disp)
+            max_dispersion_ratio=self._max_disp,
+            low_motion_dispersion_px=(CONTROL_FLOW_LOW_MOTION_DISPERSION_PX
+                                      if control_flow and dt >= CONTROL_FLOW_BASELINE_S
+                                      else None))
 
         if not v.ok:
-            self._refuse(v.reason)
+            if not control:
+                self._refuse(v.reason)
             return
 
+        if control:
+            variance = self._model_variance(v, h, rates=(pitch_rate, roll_rate),
+                                           tile_height=tile_fresh)
+            self._publish_control_velocity(v, t, n_used, disp, h, dt, variance)
+            return
         self._cross_check_yaw(t, dt)
         self._cross_check_height()
         self._n_ok += 1

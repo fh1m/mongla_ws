@@ -238,3 +238,14 @@ def test_a_nan_flow_or_rate_is_refused_not_ok(kw):
     dx = kw.pop('dx', 20.0)
     r = flow_velocity(dx, 0.0, DT, f_px=F, height_m=1.5, **kw)
     assert not r.ok
+def test_qualified_slow_flow_keeps_the_measured_velocity():
+    from mongla_vision.flow.flow_velocity import flow_velocity
+
+    inputs = dict(dt=0.12, f_px=500.0, height_m=0.5, dispersion_px=0.2)
+    assert not flow_velocity(0.05, -0.06, **inputs).ok
+    observation = flow_velocity(0.05, -0.06, **inputs, low_motion_dispersion_px=0.5)
+    assert observation.ok and observation.low_motion
+    assert observation.vx < 0.0 < observation.vy
+    for invalid in ({'dispersion_px': 0.9}, {'roll_rate': 0.05}, {'height_m': None}):
+        assert not flow_velocity(0.05, -0.06, **(inputs | invalid),
+                                 low_motion_dispersion_px=0.5).ok

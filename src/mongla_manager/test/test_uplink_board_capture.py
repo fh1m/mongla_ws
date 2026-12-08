@@ -124,6 +124,39 @@ def test_velocity_uplink_off_or_unmapped_sends_nothing():
         assert n.fc.calls == []
 
 
+def test_direct_flow_board_receives_only_stamped_camera_component():
+    from io import BytesIO
+
+    from mongla_control.fc._srot_base import mavutil
+
+    n = _unode()
+    n.fc.note_flow_ingest()
+    n._flow_uplink_n = 0
+    wire = BytesIO()
+    n.fc.master.mav = mavutil.mavlink.MAVLink(wire, srcSystem=255, srcComponent=191)
+    n._on_odom_uplink(_odom(_now(-0.06)))
+    assert wire.getvalue() == b''
+    n._on_flow_uplink(_odom(_now(-0.3), frame='mongla'))
+    n._on_flow_uplink(_odom(_now(0.001), frame='mongla'))
+    n._on_flow_uplink(_odom(_now(-0.05), frame='dwn_cam'))
+    assert 'flow frame' in n.vel_uplink_status_publisher.msgs[-1].data
+    assert wire.getvalue() == b''
+    t = _now(-0.05)
+    measurement = _odom(t, frame='mongla')
+    n._on_flow_uplink(measurement)
+    length = len(wire.getvalue())
+    assert length > 0
+    n._on_flow_uplink(measurement)
+    assert len(wire.getvalue()) == length
+    message = mavutil.mavlink.MAVLink(None).parse_char(wire.getvalue())
+    assert message.get_type() == 'VISION_SPEED_ESTIMATE'
+    assert (message.get_srcSystem(), message.get_srcComponent()) == (255, 100)
+    assert abs(message.usec * 1e-6 - (t - BOOT)) < 1e-3
+    assert math.isclose(message.x, 0.2, abs_tol=1e-6)
+    assert math.isclose(message.y, -0.1, abs_tol=1e-6)
+    assert n.fc.master.mav.srcComponent == 191
+
+
 def test_position_uplink_sends_pose_yaw_and_board_time():
     n = _unode(enabled=False, position=True)
     t = _now(-0.05)
@@ -337,7 +370,7 @@ def _flow(stamp_s, vx=0.12, vy=-0.03, var=4e-6):
     cov = [0.0] * 36
     cov[0] = cov[7] = var
     return SimpleNamespace(
-        header=SimpleNamespace(frame_id='downward_cam', stamp=SimpleNamespace(
+        header=SimpleNamespace(frame_id='mongla', stamp=SimpleNamespace(
             sec=int(stamp_s), nanosec=int((stamp_s % 1) * 1e9))),
         twist=SimpleNamespace(twist=SimpleNamespace(
             linear=SimpleNamespace(x=vx, y=vy)), covariance=cov))
