@@ -76,7 +76,7 @@ MANAGER_SIGTERM_TIMEOUT_S = 12
 # leak described below, and bringup.yaml refused them as unknown.
 # `test_bringup_settings_file` fails if this list and the two files disagree.
 VISION_PI_PASSTHROUGH = (
-    'fwd_profile', 'dwn_profile', 'fwd_models', 'dwn_models', 'fwd_active',
+    'fwd_profile', 'dwn_profile', 'fwd_models', 'dwn_models', 'dwn_detect', 'fwd_active',
     'dwn_active', 'contours', 'assoc_conf', 'range_crop',
     'tracking', 'tracker_type', 'kalman_adaptive_noise',
     'dwn_calibration', 'fwd_calibration', 'dwn_lock_class', 'bank_forward', 'bank_downward',

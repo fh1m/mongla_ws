@@ -169,6 +169,20 @@ def stamp_source(flags: int) -> str:
     return 'unknown'
 
 
+#: The pixel formats this reader decodes. GREY is 8-bit monochrome, what a
+#: mono sensor's bridge offers when it does not compress.
+DECODED_FOURCCS = ('MJPG', 'YUYV', 'GREY')
+
+
+def require_decodable(fourcc: str, device) -> None:
+    """Refuse a granted format nothing here decodes: read as another one it
+    is garbage or nothing, every frame, with the camera reading healthy
+    (vl_7 M1)."""
+    if fourcc not in DECODED_FOURCCS:
+        raise ValueError(f'v4l2: {device!r} granted {fourcc!r}; only '
+                         f'{", ".join(DECODED_FOURCCS)} are decoded')
+
+
 def _fourcc(s: str) -> int:
     return (ord(s[0]) | (ord(s[1]) << 8) | (ord(s[2]) << 16) | (ord(s[3]) << 24))
 
@@ -298,11 +312,16 @@ class V4L2MailboxCamera(Camera):
     # 16 buffers is about 64 ms of slack at the ~250 Hz measured above, and
     # about 270 ms at the 60 fps that pi_forward requests.
     _NBUF = 16
+    _mono = False
+    _bytesperline = 0
 
     def __init__(self, device='/dev/video0', width=640, height=360, fps=60,
                  frame_id='cam', name='cam', logger=None, fourcc='MJPG',
-                 controls=None):
+                 controls=None, mono=False):
         self.name = str(name)
+        # One channel out, whatever the wire format: the consumer is optical
+        # flow, which reads intensity only. Colour consumers need False.
+        self._mono = bool(mono)
         self._frame_id = str(frame_id)
         self._log = logger
         self._device = device
@@ -321,11 +340,7 @@ class V4L2MailboxCamera(Camera):
         self._fd = os.open(str(device), os.O_RDWR)
         try:
             self._negotiate(width, height, fps, fourcc)
-            if self._fourcc not in ('MJPG', 'YUYV'):
-                # Anything else decoded as YUYV is garbage or nothing, every
-                # frame, with the camera reading healthy (vl_7 M1).
-                raise ValueError(f'v4l2: {device!r} granted {self._fourcc!r}; '
-                                 f'only MJPG and YUYV are decoded')
+            require_decodable(self._fourcc, device)
             self.auto_mode = self._default_control('auto_exposure')
             if self.auto_mode is not None and not any(
                     k in self._controls_asked
@@ -341,8 +356,7 @@ class V4L2MailboxCamera(Camera):
             os.close(self._fd)
             raise
 
-        self._decoder = (self._decode_mjpeg if self._fourcc == 'MJPG'
-                         else self._decode_yuyv)
+        self._decoder = self.decoder()
 
         # The mailbox -- lock-free, by an atomic reference store.
         #
@@ -439,6 +453,10 @@ class V4L2MailboxCamera(Camera):
             self._bytesperline = self._bytesperline or self._w * 2
             if self._bytesperline < self._w * 2:
                 raise ValueError('v4l2: YUYV row stride is smaller than its pixels')
+        elif self._fourcc == 'GREY':
+            self._bytesperline = self._bytesperline or self._w
+            if self._bytesperline < self._w:
+                raise ValueError('v4l2: GREY row stride is smaller than its pixels')
 
         p = _Streamparm()
         p.type = V4L2_BUF_TYPE_VIDEO_CAPTURE
@@ -784,18 +802,38 @@ class V4L2MailboxCamera(Camera):
             meta.jpeg = payload
         return frame, meta
 
+    def decoder(self):
+        """The decode for the granted format. One channel when `mono`."""
+        return {'MJPG': self._decode_mjpeg, 'YUYV': self._decode_yuyv,
+                'GREY': self._decode_grey}[self._fourcc]
+
     def _decode_mjpeg(self, payload: bytes):
-        return cv2.imdecode(np.frombuffer(payload, np.uint8), cv2.IMREAD_COLOR)
+        # Grey skips the chroma planes and the colour conversion inside the
+        # JPEG decoder, and the BGR-to-grey flow would otherwise do after it.
+        return cv2.imdecode(np.frombuffer(payload, np.uint8),
+                            cv2.IMREAD_GRAYSCALE if self._mono else cv2.IMREAD_COLOR)
+
+    def _decode_grey(self, payload: bytes):
+        stride = self._bytesperline or self._w
+        if len(payload) < (self._h - 1) * stride + self._w:
+            return None
+        # A copy: the buffer goes back to the driver, and the rows lose their
+        # padding on the way.
+        grey = np.ascontiguousarray(np.ndarray(
+            (self._h, self._w), dtype=np.uint8, buffer=payload, strides=(stride, 1)))
+        return grey if self._mono else cv2.cvtColor(grey, cv2.COLOR_GRAY2BGR)
 
     def _decode_yuyv(self, payload: bytes):
         row = self._w * 2
-        stride = self._bytesperline
+        stride = self._bytesperline or row
         # No need to read padding after the final row, but every pixel in
         # that row must exist. A truncated payload is not a smaller image.
         if len(payload) < (self._h - 1) * stride + row:
             return None
         pixels = np.ndarray((self._h, self._w, 2), dtype=np.uint8,
                             buffer=payload, strides=(stride, 2, 1))
+        if self._mono:
+            return np.ascontiguousarray(pixels[:, :, 0])    # the luma plane
         return cv2.cvtColor(pixels, cv2.COLOR_YUV2BGR_YUYV)
 
     def is_healthy(self) -> bool:
@@ -825,6 +863,7 @@ class V4L2MailboxCamera(Camera):
             'device': self._device,
             'source_epoch': self._source_epoch,
             'fourcc': self._fourcc,
+            'mono': self._mono,
             'buffers': self._nbuf,
             'captured': self._captured,
             'dropped_by_driver': self._dropped_by_driver,

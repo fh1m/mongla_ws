@@ -84,6 +84,10 @@ mongla_vision:
     # 640x400 also runs at 210 and gives 40 more rows of floor texture for
     # free. Kept at 360 because every calibration and bench number we hold was
     # taken there -- fx is unchanged at the same width, cy is not.
+    #
+    # `mono: true` here, or `dwn_detect:=false` at launch, decodes to one
+    # channel at the source: flow reads intensity only. A camera a detector
+    # also reads must stay colour.
     pi_downward:
       source:      v4l2
       device_path: /dev/mongla_cam_downward

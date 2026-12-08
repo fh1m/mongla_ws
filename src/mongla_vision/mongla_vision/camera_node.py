@@ -5,7 +5,7 @@ One camera per node instance. Pick the source via the `profile` ROS param
 (matched against `CAMERA_PROFILES`) OR by passing `source` + source-specific
 overrides. The node publishes:
 
-  /mongla/vision/<cam>/image_raw     sensor_msgs/Image      (bgr8)
+  /mongla/vision/<cam>/image_raw     sensor_msgs/Image      (bgr8; mono8 from a `mono` camera)
   /mongla/vision/<cam>/camera_info   sensor_msgs/CameraInfo (K/D from the
                                                               calibration bound
                                                               to the profile;
@@ -70,6 +70,11 @@ def _encode_jpeg(frame) -> bytes:
     import cv2
     ok, buf = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, STREAM_JPEG_QUALITY])
     return buf.tobytes() if ok else b''
+
+
+def encoding_of(frame) -> str:
+    """The image encoding of a decoded frame: one channel is `mono8`."""
+    return 'mono8' if frame.ndim == 2 else 'bgr8'
 
 
 def advance_slot(last: float, period: float, now: float) -> float:
@@ -156,6 +161,11 @@ class CameraNode(Node):
         # apply live on the V4L2 source and are read back; see _on_set.
         self.declare_parameter('exposure_us',     0)
         self.declare_parameter('controls',        '')
+        # One channel per frame, decoded that way at the source. For a camera
+        # whose only consumer is optical flow (`dwn_detect:=false`); a
+        # detector needs three. Read by the v4l2 source; another source gives
+        # the frames it has and flow converts them.
+        self.declare_parameter('mono',            False)
 
         if self.get_parameter('discover_on_start').get_parameter_value().bool_value:
             cams = discover_cameras()
@@ -308,6 +318,9 @@ class CameraNode(Node):
             fps_override = int(self.get_parameter('fps').value)
             if profile.get('source') in ('v4l2', 'webcam'):
                 profile.update(self._asked_controls(profile.get('controls')))
+                if (profile.get('source') == 'v4l2'
+                        and bool(self.get_parameter('mono').value)):
+                    profile['mono'] = True
             if fps_override > 0:
                 profile['fps'] = fps_override
                 # Only when there is an override: a warning with none would
@@ -422,6 +435,8 @@ class CameraNode(Node):
                 fourcc=str(self.get_parameter('fourcc').value).strip(),
                 **self._asked_controls(None),
             )
+            if source == 'v4l2' and bool(self.get_parameter('mono').value):
+                kwargs['mono'] = True
         elif source == 'ros_topic':
             kwargs.update(
                 node=self,
@@ -722,7 +737,7 @@ class CameraNode(Node):
         img_msg = None
         if self._pub_img.get_subscription_count() > 0:
             try:
-                img_msg = image_msg.to_msg(frame, 'bgr8')
+                img_msg = image_msg.to_msg(frame, encoding_of(frame))
             except Exception as exc:
                 self.get_logger().warning(f"[CAM  ] image encode failed: {exc!r}")
                 self._dropped += 1
