@@ -1,73 +1,77 @@
 {
-  "collected": 5852,
-  "passed": 5835,
+  "collected": 7248,
+  "passed": 7230,
   "failed": 0,
-  "skipped": 16,
-  "xfailed": 1,
+  "skipped": 18,
+  "xfailed": 0,
   "xpassed": 0,
   "suites": {
     "mongla_control": {
-      "passed": 1280,
-      "skipped": 3,
-      "xfailed": 1,
+      "passed": 1897,
+      "skipped": 1,
       "failed": 0
     },
     "mongla_vision": {
-      "passed": 1823,
+      "passed": 1997,
       "skipped": 3,
       "failed": 0
     },
     "mongla_manager": {
-      "passed": 926,
-      "skipped": 10,
+      "passed": 1091,
+      "skipped": 7,
       "failed": 0
     },
     "mongla_planner": {
-      "passed": 507,
+      "passed": 629,
       "failed": 0
     },
     "mongla_localization": {
-      "passed": 418,
+      "passed": 504,
       "failed": 0
     },
     "mongla_runtime": {
-      "passed": 43,
+      "passed": 72,
       "failed": 0
     },
     "mongla_batighor": {
-      "passed": 322,
+      "passed": 353,
       "failed": 0
     },
     "test/": {
-      "passed": 516,
+      "passed": 588,
+      "failed": 0
+    },
+    "tools/bench": {
+      "passed": 99,
+      "skipped": 7,
       "failed": 0
     }
   },
   "code": {
     "packages": {
       "mongla_vision": {
-        "loc": 28154,
-        "test_files": 179
+        "loc": 28913,
+        "test_files": 198
       },
       "mongla_control": {
-        "loc": 11174,
-        "test_files": 69
+        "loc": 12379,
+        "test_files": 89
       },
       "mongla_planner": {
-        "loc": 8590,
-        "test_files": 54
+        "loc": 9027,
+        "test_files": 63
       },
       "mongla_manager": {
-        "loc": 9039,
-        "test_files": 77
+        "loc": 9662,
+        "test_files": 93
       },
       "mongla_localization": {
-        "loc": 4207,
-        "test_files": 33
+        "loc": 4437,
+        "test_files": 35
       }
     },
-    "test_files": 412,
-    "chapters": 71,
+    "test_files": 478,
+    "chapters": 73,
     "parts": 9
   }
 }
