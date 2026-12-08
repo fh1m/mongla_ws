@@ -31,7 +31,9 @@ def test_every_published_count_has_exactly_one_home_on_its_page():
 
 def test_the_stats_add_up():
     s = pc.load()
-    assert set(s['suites']) == set(pc.SUITE_NAMES)
+    # Every suite of testpaths, plus only the extra ones the tool itself counts.
+    extra = {name for name, _ in pc.EXTRA_SUITES}
+    assert set(pc.SUITE_NAMES) <= set(s['suites']) <= set(pc.SUITE_NAMES) | extra
     for k in ('passed', 'failed', 'skipped', 'xfailed'):
         assert s[k] == sum(c.get(k, 0) for c in s['suites'].values()), k
     assert s['collected'] == sum(s[k] for k in ('passed', 'failed', 'skipped',
