@@ -247,6 +247,16 @@ MOVE_DIST     = 10
 # once a second (mav_stream.cpp). Three missed announcements and it is not known.
 VELOCITY_INGEST_NAME = 'DIST_CAP'
 VELOCITY_INGEST_MAX_AGE_S = 3.0
+# A board built with the fused distance leg (srot-control-board#132) runs its
+# own estimator on its own IMU, and says so with FLOW_CAP. It then takes message
+# 103 only from the camera component: the camera's own measurement, never our
+# filter's output, which coasts on the same IMU the board already has.
+FLOW_INGEST_NAME = 'FLOW_CAP'
+FLOW_SOURCE_COMPID = 100          # MAV_COMP_ID_CAMERA
+# The board ends a leg when its newest capture is this old, so an older sample
+# is not worth the link. A sample stamped ahead of now is a clock fault.
+FLOW_MAX_AGE_S = 0.4
+FLOW_MAX_AHEAD_S = 0.05
 
 # Absolute vs relative for MOVE_TURN p4. Absolute needs MAG_YAW_REF=1 on the board.
 TURN_RELATIVE = 0
@@ -297,6 +307,9 @@ BOARD_SUPPORT = {
     'velocity_uplink': ('experimental', 'srot-control-board#108',
                         'sent by default; only a distance-control build ingests it '
                         'and says so with DIST_CAP, stock drops it'),
+    'flow_uplink': ('experimental', 'srot-control-board#132',
+                    'the camera flow itself, sent as the camera component, only to a '
+                    'fused-distance build that says FLOW_CAP'),
 }
 
 # ---------------------------------------------------------------------- #
