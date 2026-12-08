@@ -130,20 +130,21 @@ def test_direct_flow_board_receives_only_stamped_camera_component():
     from mongla_control.fc._srot_base import mavutil
 
     n = _unode()
-    n.fc.note_direct_flow()
+    n.fc.note_flow_ingest()
+    n._flow_uplink_n = 0
     wire = BytesIO()
     n.fc.master.mav = mavutil.mavlink.MAVLink(wire, srcSystem=255, srcComponent=191)
     n._on_odom_uplink(_odom(_now(-0.06)))
     assert wire.getvalue() == b''
-    n._on_control_flow(_odom(_now(-1.0), frame='mongla'))
-    n._on_control_flow(_odom(_now(-0.05), frame='dwn_cam'))
+    n._on_flow_uplink(_odom(_now(-0.3), frame='mongla'))
+    n._on_flow_uplink(_odom(_now(-0.05), frame='dwn_cam'))
     assert wire.getvalue() == b''
     t = _now(-0.05)
     measurement = _odom(t, frame='mongla')
-    n._on_control_flow(measurement)
+    n._on_flow_uplink(measurement)
     length = len(wire.getvalue())
     assert length > 0
-    n._on_control_flow(measurement)
+    n._on_flow_uplink(measurement)
     assert len(wire.getvalue()) == length
     message = mavutil.mavlink.MAVLink(None).parse_char(wire.getvalue())
     assert message.get_type() == 'VISION_SPEED_ESTIMATE'
@@ -334,3 +335,86 @@ def test_a_silent_odometry_stream_goes_stale_not_green():
     assert _status(n)[-1] == 'no odometry'
     _amn.AUVManagerNode._vel_uplink_watchdog(n)
     assert _status(n).count('no odometry') == 1
+
+
+# --------------------------------------------------------------------------- #
+#  The camera's own flow, for a board that estimates for itself (FLOW_CAP)
+# --------------------------------------------------------------------------- #
+from mongla_control.fc import srot_protocol as _sp   # noqa: E402
+
+
+class _FlowFC(SrotUplink):
+    """Records each velocity frame with the component it left as."""
+
+    def __init__(self, hears_flow_cap):
+        self.calls, self.pos = [], []
+        self._tx_lock = threading.Lock()
+        mav = SimpleNamespace(srcComponent=_sp.SOURCE_COMPID)
+        mav.vision_speed_estimate_send = lambda *a: self.calls.append((mav.srcComponent, a))
+        mav.vision_position_estimate_send = lambda *a: self.pos.append(a)
+        self.master = SimpleNamespace(mav=mav)
+        if hears_flow_cap:
+            self.note_flow_ingest()
+
+
+def _fnode(hears_flow_cap=True, enabled=True, ok=True):
+    n = _unode(enabled=enabled, ok=ok)
+    n.fc = _FlowFC(hears_flow_cap)
+    n._flow_uplink_n = 0
+    return n
+
+
+def _flow(stamp_s, vx=0.12, vy=-0.03, var=4e-6):
+    cov = [0.0] * 36
+    cov[0] = cov[7] = var
+    return SimpleNamespace(
+        header=SimpleNamespace(frame_id='mongla', stamp=SimpleNamespace(
+            sec=int(stamp_s), nanosec=int((stamp_s % 1) * 1e9))),
+        twist=SimpleNamespace(twist=SimpleNamespace(
+            linear=SimpleNamespace(x=vx, y=vy)), covariance=cov))
+
+
+def test_flow_goes_out_as_the_camera_with_its_own_variance_and_capture_time():
+    n = _fnode()
+    t = _now(-0.05)
+    n._on_flow_uplink(_flow(t))
+    ((comp, (usec, vx, vy, vz, cov, reset)),) = n.fc.calls
+    assert comp == _sp.FLOW_SOURCE_COMPID == 100
+    assert (vx, vy) == (0.12, -0.03) and cov[0] == cov[4] == 4e-6
+    assert abs(usec * 1e-6 - (t - BOOT)) < 1e-3
+    # No later frame may leave as the camera.
+    assert n.fc.master.mav.srcComponent == _sp.SOURCE_COMPID
+    assert _status(n)[-1].startswith('sending camera flow')
+
+
+def test_a_board_that_does_not_ask_for_flow_gets_none():
+    n = _fnode(hears_flow_cap=False)
+    n._on_flow_uplink(_flow(_now(-0.05)))
+    assert n.fc.calls == []
+    # And the filter's velocity still goes, as itself.
+    n._on_odom_uplink(_odom(_now(-0.05)))
+    ((comp, _args),) = n.fc.calls
+    assert comp == _sp.SOURCE_COMPID
+
+
+def test_a_board_that_takes_flow_is_not_sent_the_filters_velocity():
+    n = _fnode()
+    n._on_odom_uplink(_odom(_now(-0.05)))
+    assert n.fc.calls == []
+
+
+def test_a_flow_sample_the_board_would_not_use_is_not_sent():
+    for dt in (-(_sp.FLOW_MAX_AGE_S + 0.2), _sp.FLOW_MAX_AHEAD_S + 0.2):
+        n = _fnode()
+        n._on_flow_uplink(_flow(_now(dt)))
+        assert n.fc.calls == [], dt
+        assert _status(n)[-1].startswith('not sent: flow sample'), _status(n)
+
+
+def test_flow_is_not_sent_with_the_uplink_off_or_no_clock_or_a_bad_variance():
+    for n, msg in ((_fnode(enabled=False), _flow(_now(-0.05))),
+                   (_fnode(ok=False), _flow(_now(-0.05))),
+                   (_fnode(), _flow(_now(-0.05), var=0.0)),
+                   (_fnode(), _flow(_now(-0.05), vx=float('nan')))):
+        n._on_flow_uplink(msg)
+        assert n.fc.calls == []

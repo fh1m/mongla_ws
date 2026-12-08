@@ -250,3 +250,39 @@ def test_position_estimate_refuses_what_it_cannot_stand_behind():
               (1, 2, 0.5, 0.1, [[0.0]], 5.0, 0)):
         ok, args = _pos(*a)
         assert not ok and args is None
+
+
+def test_flow_leaves_as_the_camera_component_and_the_next_frame_does_not():
+    """The fused-distance board accepts message 103 only from the camera
+    component (srot-control-board#132), so the bytes are what is checked."""
+    from io import BytesIO
+
+    dialect = pytest.importorskip('pymavlink.dialects.v20.ardupilotmega')
+    wire = BytesIO()
+    master = _Master()
+    master.mav = dialect.MAVLink(wire, srcSystem=sp.SOURCE_SYSID, srcComponent=sp.SOURCE_COMPID)
+    fc = SrotFC(master, log=None)
+
+    assert fc.send_flow_velocity(0.12, -0.03, 4e-6, 9e-6, 812.25)
+    assert fc.send_speed_estimate(0.31, -0.07, 0.0004, 0.0009, 812.30)
+
+    flow, ours = dialect.MAVLink(None).parse_buffer(wire.getvalue())
+    assert flow.get_msgId() == ours.get_msgId() == 103
+    assert flow.get_srcComponent() == sp.FLOW_SOURCE_COMPID == 100
+    assert ours.get_srcComponent() == sp.SOURCE_COMPID
+    assert flow.usec == 812250000
+    assert (flow.x, flow.y) == pytest.approx((0.12, -0.03))
+    assert flow.covariance[0] == pytest.approx(4e-6)
+    assert flow.covariance[4] == pytest.approx(9e-6)
+    assert not fc.send_flow_velocity(0.1, 0.0, 0.0, 1e-6, 812.4)      # no variance
+    assert not fc.send_flow_velocity(0.1, 0.0, 1e-6, 1e-6, None)      # no stamp
+
+
+def test_only_a_board_that_says_flow_cap_ingests_flow():
+    from types import SimpleNamespace
+    fc = SrotFC(_Master(), log=None)
+    assert not fc.ingests_flow()
+    fc.note_named_value(SimpleNamespace(name=b'FLOW_CAP\x00\x00', value=0.0))
+    assert not fc.ingests_flow()
+    fc.note_named_value(SimpleNamespace(name=b'FLOW_CAP\x00\x00', value=1.0))
+    assert fc.ingests_flow() and not fc.ingests_velocity()

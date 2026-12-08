@@ -857,3 +857,40 @@ def test_move_type_names_cover_the_firmware_enum():
     body = re.search(r'enum\s+class\s+Type\s*[^{]*\{([^}]*)\}', hdr, re.S).group(1)
     names = [n.strip().split('=')[0].strip() for n in body.split(',') if n.strip()]
     assert sorted(sp.MV_TYPE_NAMES) == list(range(1, len(names))), names
+
+
+def test_the_boards_seven_thruster_frame_is_our_cad_geometry():
+    """FRAME_CLASS 3 (srot-control-board#125) and `geometric_allocation.THRUSTERS`
+    are two copies of one CAD read. The board mixes with its copy and the host
+    plans with ours, so a thruster moved in one and not the other is a hull the
+    two disagree about. The board's axes are x sway, y surge, z heave; ours are
+    the STEP's, x sway, y heave, z surge."""
+    from mongla_control.geometric_allocation import THRUSTERS
+    frames = _read('src', 'control', 'frames.h')
+    table = re.search(r'MONGLA7_T\[7\]\s*=\s*\{(.*?)\n\};', frames, re.S)
+    if table is None:
+        pytest.skip('This firmware predates the seven-thruster frame')
+    num = r'(-?\d+\.\d+)f'
+    rows = re.findall(
+        r'\{\s*"(\w+)",\s*\{\s*' + num + r',\s*' + num + r',\s*' + num + r'\s*\},\s*'
+        r'\{\s*' + num + r',\s*' + num + r',\s*' + num + r'\s*\}\s*\}', table.group(1))
+    assert len(rows) == 7 == len(THRUSTERS)
+    board = [([float(x), float(y), float(z)], [float(ax), float(ay), float(az)])
+             for _name, x, y, z, ax, ay, az in rows]
+    # The two tables name and order their thrusters differently, so each of ours
+    # is matched to the board's by where it is. Swapping y and z alone would turn
+    # a right-handed frame left-handed; the board's x is ours negated.
+    used = set()
+    for name, pos, axis in THRUSTERS:
+        ours_pos = [-pos[0], pos[2], pos[1]]
+        ours_axis = [-axis[0], axis[2], axis[1]]
+        near = [i for i, (bpos, _a) in enumerate(board)
+                if all(abs(b - o) < 2e-5 for b, o in zip(bpos, ours_pos))]
+        assert len(near) == 1, f'{name} at {ours_pos} m (board frame): the board has {near}'
+        used.add(near[0])
+        # Which way along its line a thruster pushes is MOT_n_DIRECTION's, set
+        # against the vehicle, so the line is compared and not its sign.
+        baxis = board[near[0]][1]
+        dot = sum(b * o for b, o in zip(baxis, ours_axis))
+        assert abs(abs(dot) - 1.0) < 1e-6, f'{name}: board axis {baxis}, host {ours_axis}'
+    assert len(used) == 7

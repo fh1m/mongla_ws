@@ -384,10 +384,8 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
             self._board_tokens = True
         if mname == sp.VELOCITY_INGEST_NAME and float(msg.value) == 1.0:
             self.note_velocity_ingest()
-        if (mname == sp.DIRECT_FLOW_NAME and float(msg.value) == 1.0
-                and (msg.get_srcSystem(), msg.get_srcComponent()) ==
-                (sp.VEHICLE_SYSID, sp.VEHICLE_COMPID)):
-            self.note_direct_flow()
+        if mname == sp.FLOW_INGEST_NAME and float(msg.value) == 1.0:
+            self.note_flow_ingest()
         if mname in ('FLARE_ORD', 'FLARE_NON', 'FLARE_AGE'):
             try:
                 if (msg.get_srcSystem(), msg.get_srcComponent()) != (

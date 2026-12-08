@@ -669,9 +669,6 @@ class SetupMixin:
             String, '/mongla/velocity_uplink/status', LATCHED)
         self.control_flow_request_publisher = self.create_publisher(
             String, '/mongla/flow/control_velocity_request', 2)
-        self.create_subscription(TwistWithCovarianceStamped,
-                                 '/mongla/vision/downward/control_velocity',
-                                 self._on_control_flow, 2, callback_group=self.timer_group)
         self.create_timer(0.5, self._control_flow_request_tick,
                           callback_group=self.timer_group)
         self._vel_uplink_n = 0
@@ -681,3 +678,10 @@ class SetupMixin:
         self.create_subscription(Odometry, '/mongla/odom',
                                  self._on_odom_uplink, 10,
                                  callback_group=self.timer_group)
+        # The camera's own flow, for a board that runs its own estimator and
+        # says so (FLOW_CAP). Keep the control subscription shallow.
+        self._flow_uplink_n = 0
+        self.create_subscription(
+            TwistWithCovarianceStamped, '/mongla/vision/downward/control_velocity',
+            self._on_flow_uplink, 2,
+            callback_group=self.timer_group)

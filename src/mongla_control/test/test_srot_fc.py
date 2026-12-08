@@ -1774,24 +1774,3 @@ def test_only_a_board_that_says_so_ingests_velocity(monkeypatch):
     monkeypatch.setattr(time, 'monotonic',
                         lambda: real() + sp.VELOCITY_INGEST_MAX_AGE_S + 0.5)
     assert fc.ingests_velocity() is False
-
-
-def test_direct_flow_capability_and_velocity_sender_use_distinct_component():
-    from io import BytesIO
-
-    wire = BytesIO()
-    fc = _fc()
-    board = mavutil.mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
-    other = mavutil.mavlink.MAVLink(None, srcSystem=255, srcComponent=191)
-    parser = mavutil.mavlink.MAVLink(None)
-    message = board.named_value_float_encode(1000, b'FLOW_CAP', 1.0)
-    fc.note_named_value(parser.parse_char(message.pack(other)))
-    assert not fc.ingests_direct_flow()
-    fc.note_named_value(parser.parse_char(message.pack(board)))
-    assert fc.ingests_direct_flow()
-    fc.master.mav = mavutil.mavlink.MAVLink(wire, srcSystem=255, srcComponent=191)
-    assert fc.send_speed_estimate(0.18, -0.04, 0.001, 0.002, 1.25, direct_flow=True)
-    encoded = parser.parse_char(wire.getvalue())
-    assert (encoded.get_srcSystem(), encoded.get_srcComponent()) == (255, 100)
-    assert encoded.usec == 1250000
-    assert fc.master.mav.srcComponent == 191
