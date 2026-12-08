@@ -47,7 +47,16 @@ def test_it_is_called_BEFORE_the_height_is_consumed():
 def test_the_tile_height_is_PREFERRED_over_the_pool_depth_path():
     """`pool_depth_m` is, by this node's own comment, "the one input nobody
     measures carefully". The floor's answer contains no pool depth at all."""
-    assert 'if self._tile_height is not None:\n            h = self._tile_height' in SRC
+    import time
+    import numpy as np
+    from test_flow_runtime_contracts import _tracking_node
+    t = time.time()
+    pool, tile = _tracking_node(t), _tracking_node(t)
+    tile._tile_height, tile._tile_height_stamp = .5, t
+    for node in (pool, tile):
+        node._evaluate((10., 0.), .01, .13, t, 40)
+    assert pool.velocities and tile.velocities
+    np.testing.assert_allclose(tile.velocities, np.asarray(pool.velocities) * .5)
 
 
 def test_tile_m_defaults_to_OFF():
