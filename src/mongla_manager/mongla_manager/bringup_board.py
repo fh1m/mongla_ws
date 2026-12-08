@@ -389,10 +389,13 @@ def _heap_verdict(named: dict) -> tuple[str, str, str]:
     return (PASS, 'board heap', f'{heap} B free (baseline {HEAP_BASELINE_BYTES} B){low_s}')
 
 
-# Hengla FRAME_CLASS values (mixer.cpp). None maps the seven-thruster hull yet:
-# srot-control-board#114 asks for it, so no answer here can be a PASS.
+# Hengla FRAME_CLASS values (frames.h). Class 3 is the seven-thruster hull, from
+# the same CAD read as `geometric_allocation.py`. Which output drives which
+# thruster, and which way, has not been checked on the vehicle, so no answer here
+# is a PASS yet.
 FRAME_NAMES = {0: 'legacy eight-thruster Dubomini matrix', 1: 'mongla5',
-               2: 'vectored8_geom'}
+               2: 'vectored8_geom', 3: 'mongla7'}
+HULL_FRAME_CLASS = 3
 
 
 def _frame_verdict(requested: float | None,
@@ -410,15 +413,19 @@ def _frame_verdict(requested: float | None,
     if req == 0:
         return (WARN, 'thrust allocation: legacy',
                 f'FRAME_CLASS 0, the {name}, not the seven-thruster hull '
-                '(srot-control-board#114)')
+                f'(that is FRAME_CLASS {HULL_FRAME_CLASS}, in a build with geometric frames)')
     if active is None:
         return (WARN, 'thrust allocation not confirmed',
                 f'FRAME_CLASS {req} ({name}) requested but not confirmed: FRAME_ACT is '
                 'sent only at boot, and the boot can refuse it (FRAME_CLASS REFUSED)')
     act = int(round(active))
+    if act == HULL_FRAME_CLASS:
+        return (WARN, 'thrust allocation: the seven-thruster hull, unchecked',
+                f'FRAME_ACT {act} ({FRAME_NAMES[act]}): the geometry is this hull\'s; which '
+                'output drives which thruster, and which way, is not yet checked on the vehicle')
     return (WARN, 'thrust allocation',
-            f'FRAME_ACT {act} ({FRAME_NAMES.get(act, "unknown")}): no class maps the '
-            'seven-thruster hull yet (srot-control-board#114)')
+            f'FRAME_ACT {act} ({FRAME_NAMES.get(act, "unknown")}): not the seven-thruster '
+            f'hull, which is FRAME_CLASS {HULL_FRAME_CLASS}')
 
 
 def _resolve_srot_for_check(device: str = '') -> tuple[str, str]:
