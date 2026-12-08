@@ -101,8 +101,9 @@ during a mission. `stop` brakes and `pause` holds station; both are board primit
 enter AUTO.
 
 **Warning: `surface()` is the last motion.** Every board verb — `stop` included — is a `SROT_MOVE`,
-which enters AUTO and takes the hull back out of SURFACE. A cleanup that ends
-`surface(); stop()` holds the vehicle at depth.
+and the host refuses one while the board is in SURFACE. Firmware from srot #129 denies it
+too; a board flashed before that enters AUTO and re-dives. A cleanup that ends
+`surface(); stop()` is wrong either way.
 
 `mission_reset` belongs at the top of every mission: it clears the abort flag carried over
 from a previous run and re-zeroes the barometer while the vehicle is still on the surface. Which is

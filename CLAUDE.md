@@ -179,8 +179,9 @@ fill-driven descent both raise `ValueError` — `set_depth` first, then align. D
 surge runs normally.
 
 **Warning: `surface()` is the last motion.** Every board verb — `stop` included — is a `SROT_MOVE`,
-which enters AUTO and so takes the hull back out of SURFACE. A cleanup that ends
-`surface(); stop()` holds the vehicle at depth; `test_sauvc_srot_port.py` refuses it.
+and the host refuses one while the board is in SURFACE. Firmware from srot #129 denies it
+too; a board flashed before that enters AUTO and re-dives. A cleanup that ends
+`surface(); stop()` is wrong either way; `test_sauvc_srot_port.py` refuses it.
 
 Modes are STABILIZE · ACRO · DEPTH_HOLD · SURFACE · MANUAL · AUTO · PATTERN plus the tuning
 modes; a name the board does not have (`ALT_HOLD`, `POSHOLD`, `GUIDED`) resolves to nothing and is refused.

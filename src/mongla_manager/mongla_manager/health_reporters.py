@@ -259,7 +259,7 @@ def allocator(sat) -> Health:
     own clamp, so an axis inside its clamp but scaled to 0.667 keeps
     integrating against a limit it cannot observe.
 
-    Absent is unknown, not OK. Until #20 merges these names never arrive,
+    Absent is unknown, not OK. A board flashed before srot-control-board#127 never sends these names,
     and reporting OK would assert the one thing we cannot see. Same rule as the
     thruster reporter: a silent allocator and a saturating one are
     indistinguishable, so say so.
@@ -273,7 +273,7 @@ def allocator(sat) -> Health:
     # `< 0.98` test and graded OK (issue #411).
     h, v = (None if x is None or not math.isfinite(float(x)) else x for x in (h, v))
     if h is None and v is None:
-        return unknown('allocator', 'MIX_SAT_* absent (firmware PR #20)')
+        return unknown('allocator', 'MIX_SAT_* absent (a board before srot-control-board#127 does not send them)')
     parts, worst = [], 1.0
     for name, val in (('horiz', h), ('vert', v)):
         if val is None:
@@ -288,7 +288,7 @@ def allocator(sat) -> Health:
         return degraded('allocator',
                         f'SATURATED -- {(1.0 - worst) * 100:.0f} % of a group\'s '
                         f'demand discarded ({detail}). The axis is not achieving '
-                        f'its command and the board\'s PID cannot see that.')
+                        f'its command.')
     # One group reading clean does not clear the other. Reporting OK here
     # would assert that the vertical stack is delivering when we never heard
     # from it -- the same false-OK the thruster reporter exists to avoid.

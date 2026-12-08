@@ -623,8 +623,9 @@ SWITCH; `head`, `mission_reset`, `calibrate_depth`, `calc_distance`, `motor_test
 `vision_align` / `vision_move` via `manual()` in DEPTH_HOLD (entered by the verb; STABILIZE
 only with `keep_mode`).
 
-**Warning: `surface()` is the last motion.** `stop` is itself a `SROT_MOVE`, which enters AUTO, so a
-`stop()` after `surface()` takes the hull back out of SURFACE. `test_sauvc_srot_port.py`
+**Warning: `surface()` is the last motion.** `stop` is itself a `SROT_MOVE`. The host refuses one
+while the board is in SURFACE, and firmware from srot #129 denies it; a board flashed before
+that enters AUTO and re-dives. `test_sauvc_srot_port.py`
 refuses a board move after `surface()` in any mission.
 
 **What is not here, and why.** A host heading lock, distance-closed moves (`*_dist`), `arc`
