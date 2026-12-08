@@ -113,6 +113,7 @@ def test_move_type_codes_match_the_firmware_enum():
         (sp.MOVE_TURN,     'TURN'),  (sp.MOVE_DIVE,     'DIVE'),
         (sp.MOVE_STOP,     'STOP'),  (sp.MOVE_HOLD,     'HOLD'),
         (sp.MOVE_STYLE,    'STYLE'), (sp.MOVE_ARC,      'ARC'),
+        (sp.MOVE_DIST,     'DIST'),
     ]
     for wire_code, fw_name in ours:
         assert order[wire_code] == fw_name, (
@@ -390,16 +391,35 @@ def test_the_wire_to_movement_type_offset_is_still_plus_one():
         f'verb this host sends is off by {int(m.group(1)) - 1}.')
 
 
+def _stock_last_wire_type() -> int:
+    """The largest SROT_MOVE p1 a stock build admits, from the dispatch itself.
+
+    Two shapes: the bound written into the comparison, and (from
+    srot-control-board#110) `integerInRange(p[0], 0, last_wire_type)` with the
+    bound chosen by SROT_DISTANCE_CONTROL. The stock branch is the `#else`.
+    """
+    src = _read('src', 'comms', 'mav_commands.cpp')
+    m = re.search(r'wire\s*<\s*0\s*\|\|\s*wire\s*>\s*(\d+)', src)
+    if m:
+        return int(m.group(1))
+    assert re.search(r'integerInRange\(\s*p\[0\]\s*,\s*0\s*,\s*last_wire_type\s*\)', src), \
+        'could not find the SROT_MOVE p1 range check in mav_commands.cpp'
+    m = re.search(r'last_wire_type\s*=\s*#ifdef\s+SROT_DISTANCE_CONTROL\s+(\w+)\s*;'
+                  r'\s*#else\s+(\w+)\s*;\s*#endif', src)
+    assert m, 'last_wire_type is no longer chosen by SROT_DISTANCE_CONTROL'
+    assert m.group(1) == 'SROT_MOVE_DIST_WIRE', m.group(1)
+    last = _define(_read('include', 'config.h'), m.group(2))
+    assert last is not None, f'{m.group(2)} is not a #define in config.h'
+    return last
+
+
 def test_the_firmware_still_rejects_p1_outside_our_valid_range():
     """VALID_MOVE_TYPES must match the firmware's dispatch bound, or we either send
     something it DENIEs (annoying) or refuse something it would accept (a verb we
     cannot reach)."""
-    src = _read('src', 'comms', 'mav_commands.cpp')
-    m = re.search(r'wire\s*<\s*0\s*\|\|\s*wire\s*>\s*(\d+)', src)
-    assert m, 'could not find the SROT_MOVE p1 range check in mav_commands.cpp'
-    assert int(m.group(1)) == max(sp.VALID_MOVE_TYPES), (
-        f'firmware accepts p1 up to {m.group(1)}, we allow up to '
-        f'{max(sp.VALID_MOVE_TYPES)}')
+    last = _stock_last_wire_type()
+    assert last == max(sp.VALID_MOVE_TYPES), (
+        f'firmware accepts p1 up to {last}, we allow up to {max(sp.VALID_MOVE_TYPES)}')
 
 
 # --------------------------------------------------------------------------- #
@@ -746,13 +766,13 @@ def test_mission_items_are_stored_never_executed():
 
 
 def test_the_stock_move_types_are_the_dispatch_range():
-    src = _read('src', 'comms', 'mav_commands.cpp')
-    m = re.search(r'wire\s*<\s*0\s*\|\|\s*wire\s*>\s*(\d+)', src)
-    assert m, 'the SROT_MOVE wire-type range check moved'
-    assert set(range(int(m.group(1)) + 1)) == set(sp.VALID_MOVE_TYPES)
+    assert set(range(_stock_last_wire_type() + 1)) == set(sp.VALID_MOVE_TYPES)
     assert sp.BOARD_SUPPORT['srot_move'][0] == 'stock'
-    # Measured distance rides wire type 10, which stock firmware DENIES.
-    assert 10 not in sp.VALID_MOVE_TYPES
+    # Measured distance rides its own wire type, which stock firmware DENIES.
+    dist = _define(_read('include', 'config.h'), 'SROT_MOVE_DIST_WIRE')
+    if dist is not None:
+        assert dist == sp.MOVE_DIST
+    assert sp.MOVE_DIST not in sp.VALID_MOVE_TYPES
     assert sp.BOARD_SUPPORT['measured_distance'][0] == 'experimental'
 
 
