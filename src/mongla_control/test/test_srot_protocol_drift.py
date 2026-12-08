@@ -92,6 +92,31 @@ def test_move_failure_details_match_the_firmware():
     assert _define(cfg, 'SROT_MOVE_DETAIL_REACHED') == sp.MOVE_DETAIL_REACHED
 
 
+def test_move_request_token_layout_matches_the_firmware():
+    """The token and the detail share result_param2; a different shift or mask
+    reads another request's token, or a token as a failure reason."""
+    cfg = _read('include', 'config.h')
+    shift = _define(cfg, 'SROT_MOVE_TOKEN_SHIFT')
+    if shift is None:
+        # Firmware before srot-control-board#119 ignores param6. The row says so.
+        assert sp.BOARD_SUPPORT['move_request_token'][0] == 'experimental'
+        pytest.skip('This firmware predates the SROT_MOVE request token')
+    assert shift == sp.MOVE_TOKEN_SHIFT
+    hexdef = lambda name: int(re.search(  # noqa: E731
+        rf'^\s*#define\s+{name}\s+(0x[0-9A-Fa-f]+|\d+)', cfg, re.M).group(1), 0)
+    assert hexdef('SROT_MOVE_DETAIL_MASK') == sp.MOVE_DETAIL_MASK
+    assert hexdef('SROT_MOVE_TOKEN_MAX') == sp.MOVE_TOKEN_MAX
+    assert hexdef('SROT_MOVE_CAP_TOKEN') == sp.MOVE_CAP_TOKEN
+    # The largest token with the largest detail is still a positive int32.
+    assert (sp.MOVE_TOKEN_MAX << sp.MOVE_TOKEN_SHIFT | sp.MOVE_DETAIL_MASK) < 2 ** 31
+    # The token rides param6 and the capability is named MOVE_CAP.
+    assert re.search(r'srotMoveToken\(\s*p\[5\]\s*\)', _read('src', 'comms', 'mav_commands.cpp'))
+    assert '"MOVE_CAP"' in _read('src', 'comms', 'mav_stream.cpp')
+    assert sp.BOARD_SUPPORT['move_request_token'][0] == 'stock', (
+        'the firmware beside this workspace returns request tokens: '
+        'mark the BOARD_SUPPORT row stock')
+
+
 def test_move_type_codes_match_the_firmware_enum():
     """p1 is a 0-based WIRE code; the firmware stores movement::Type = p1 + 1.
 
