@@ -571,9 +571,25 @@ def test_the_flow_uplink_contract_matches_the_fused_distance_build():
     rx = _read('src', 'comms', 'vision_speed_bench.h')
     age_us = int(re.search(r'maxAgeUs\s*=\s*(\d+)', rx).group(1))
     assert age_us == round(sp.FLOW_MAX_AGE_S * 1e6)
+    fused = _read('src', 'control', 'fused_distance.h')
+    settle_us = int(re.search(r'settle_age_us\s*=\s*(\d+)', fused).group(1))
+    assert 0 < sp.FLOW_CONTROL_MAX_AGE_S * 1e6 < settle_us <= age_us
     assert sp.BOARD_SUPPORT['flow_uplink'][0] == 'experimental', (
         'FLOW_CAP is still only in a build with SROT_FUSED_DISTANCE')
     assert re.search(r'#ifdef SROT_FUSED_DISTANCE\s*\n\s*sendNamed\(now, "FLOW_CAP"', stream)
+
+
+def test_measured_distance_limits_match_the_firmware():
+    cfg = _read('include', 'config.h')
+    for name, ours in (
+        ('SROT_DIST_MAX_M', sp.DIST_MAX_M),
+        ('SROT_DIST_MAX_SPEED_MPS', sp.DIST_MAX_SPEED_MPS),
+        ('SROT_DIST_MAX_TIMEOUT_S', sp.DIST_MAX_TIMEOUT_S),
+    ):
+        match = re.search(rf'^\s*#define\s+{name}\s+([\d.]+)f?', cfg, re.M)
+        assert match, name
+        assert float(match.group(1)) == ours, name
+
 def test_the_manual_control_extension_bits_match_the_firmware():
     """A wrong bit sends a pitch the board reads as roll, or as nothing."""
     axes = _read('src', 'comms', 'manual_axes.h')
