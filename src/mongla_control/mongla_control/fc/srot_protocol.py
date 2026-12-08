@@ -251,6 +251,13 @@ VELOCITY_INGEST_MAX_AGE_S = 3.0
 # own estimator on its own IMU, and says so with FLOW_CAP. It then takes message
 # 103 only from the camera component: the camera's own measurement, never our
 # filter's output, which coasts on the same IMU the board already has.
+# MANUAL_CONTROL's extension axes. A board that reads them says which, once a
+# second, with NAMED_VALUE_FLOAT MC_EXT (srot-control-board#126, manual_axes.h):
+# bit 0 = s is pitch, bit 1 = t is roll. A board that does not say so drops both
+# without a word, so nothing is sent on them until it is heard.
+MANUAL_EXT_NAME = 'MC_EXT'
+MC_EXT_PITCH = 0x01
+MC_EXT_ROLL = 0x02
 FLOW_INGEST_NAME = 'FLOW_CAP'
 FLOW_SOURCE_COMPID = 100          # MAV_COMP_ID_CAMERA
 # The board ends a leg when its newest capture is this old, so an older sample
@@ -303,12 +310,16 @@ BOARD_SUPPORT = {
                           'the board never flies a stored route'),
     'measured_distance': ('experimental', 'srot-control-board#110 (wire type 10)',
                           'stock firmware DENIES it; separate build profile'),
-    'move_request_token': ('experimental', 'srot-control-board#119 (SROT_MOVE param6)',
-                           'every move carries one; firmware without MOVE_CAP ignores it'),
+    'move_request_token': ('stock', 'srot-control-board#119 (SROT_MOVE param6)',
+                           'every move carries one; a board flashed before it says no '
+                           'MOVE_CAP and ignores it'),
     'velocity_uplink': ('experimental', 'srot-control-board#108',
                         'sent by default; only a distance-control build ingests it '
                         'and says so with DIST_CAP, stock drops it'),
-    'flow_uplink': ('experimental', 'srot-control-board#132',
+    'manual_pitch_roll': ('stock', 'srot-control-board#126 (MANUAL_CONTROL s, t)',
+                          'drive sends pitch and roll only to a board that says MC_EXT; '
+                          'a board flashed before it holds both level'),
+    'flow_uplink': ('experimental', 'srot-control-board#132 (esp32-mongla7-fused-distance)',
                     'the camera flow itself, sent as the camera component, only to a '
                     'fused-distance build that says FLOW_CAP'),
 }

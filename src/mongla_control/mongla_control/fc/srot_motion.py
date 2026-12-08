@@ -25,7 +25,7 @@ class SrotMotion:
     """Methods of `SrotFC`; see `srot_fc.py` for the node."""
 
     def manual(self, fwd: float, lat: float, up: float, yaw: float,
-               frame_at=None) -> None:
+               frame_at=None, pitch=None, roll=None) -> None:
         """One MANUAL_CONTROL frame. x=fwd, y=lat(+starboard), z=heave(+up), r=yaw;
         all axes -1..1 (the board clamps; we clamp in srot_protocol). Buttons=0.
 
@@ -60,8 +60,20 @@ class SrotMotion:
         y = sp.unit_to_mc(_safe(lat))
         r = sp.unit_to_mc(_safe(yaw))
         z = sp.unit_to_mc_z(_safe(up))
+        # Pitch and roll ride the extension axes, each behind its own bit, and
+        # only a bit the board said it reads is ever set (`manual_ext`). With
+        # neither asked for the frame is byte for byte what it always was.
+        ext = self.manual_ext() if (pitch is not None or roll is not None) else 0
+        bits = ((sp.MC_EXT_PITCH if pitch is not None else 0)
+                | (sp.MC_EXT_ROLL if roll is not None else 0)) & ext
         with self._tx_lock:
-            self.master.mav.manual_control_send(sp.VEHICLE_SYSID, x, y, z, r, 0)
+            if bits:
+                self.master.mav.manual_control_send(
+                    sp.VEHICLE_SYSID, x, y, z, r, 0, 0, bits,
+                    sp.unit_to_mc(_safe(pitch)) if bits & sp.MC_EXT_PITCH else 0,
+                    sp.unit_to_mc(_safe(roll)) if bits & sp.MC_EXT_ROLL else 0)
+            else:
+                self.master.mav.manual_control_send(sp.VEHICLE_SYSID, x, y, z, r, 0)
         # What was SENT, after coercion and clamping -- the one funnel every
         # srot writer passes through. Read by `demand()`.
         #

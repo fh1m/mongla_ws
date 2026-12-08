@@ -152,3 +152,29 @@ def test_the_token_counter_wraps_inside_the_valid_range():
     fc = _fc()
     fc._move_token = sp.MOVE_TOKEN_MAX
     assert fc._next_move_token() == 1.0
+
+
+def test_a_board_that_returns_tokens_over_the_wire_completes_only_its_own_request():
+    """The same two cases through the bytes a board with srot-control-board#119
+    sends: a COMMAND_ACK from the vehicle, addressed to us, with the token packed
+    into result_param2 above the detail byte."""
+    from io import BytesIO
+    import pytest
+    dialect = pytest.importorskip('pymavlink.dialects.v20.ardupilotmega')
+    wire = BytesIO()
+    board = dialect.MAVLink(wire, srcSystem=sp.VEHICLE_SYSID, srcComponent=sp.VEHICLE_COMPID)
+    board.named_value_float_send(1000, b'MOVE_CAP', float(sp.MOVE_CAP_TOKEN))
+    board.command_ack_send(sp.CMD_SROT_MOVE, sp.ACK_ACCEPTED, 100,
+                           _tok(5, sp.MOVE_DETAIL_REACHED), sp.SOURCE_SYSID, sp.SOURCE_COMPID)
+    cap, ack = dialect.MAVLink(None).parse_buffer(wire.getvalue())
+    ack._mono = 1.0
+    fc = _fc()
+    fc.master.mav = SimpleNamespace(command_long_send=lambda *a, **k: None)   # the brake after a refusal
+    fc.note_named_value(cap)
+    _feed(fc, ack)
+    assert sp.move_ack_token(ack.result_param2) == 5
+    assert sp.move_ack_detail(ack.result_param2) == sp.MOVE_DETAIL_REACHED
+    assert fc._move_ack(token=6) is None
+    assert fc._relay_move_ack('move_forward', None, None, 0.2, token=6).code != SUCCEEDED
+    _feed(fc, ack)                                     # the refusal consumed it
+    assert fc._relay_move_ack('move_forward', None, None, 0.5, token=5).code == SUCCEEDED

@@ -32,7 +32,7 @@ def test_absent_telemetry_is_UNKNOWN_not_OK():
     for absent in (None, (None, None)):
         h = allocator(absent)
         assert h.state is State.UNKNOWN
-        assert '#20' in h.evidence, 'the reason it is absent should be findable'
+        assert '#127' in h.evidence, 'the reason it is absent should be findable'
 
 
 def test_a_clean_reading_is_OK():

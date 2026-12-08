@@ -187,6 +187,18 @@ class SrotUplink:
         return heard is not None and (
             time.monotonic() - heard <= sp.VELOCITY_INGEST_MAX_AGE_S)
 
+    def note_manual_ext(self, bits: int) -> None:
+        """The board announced which MANUAL_CONTROL extension axes it reads."""
+        self._manual_ext = (int(bits), time.monotonic())
+
+    def manual_ext(self) -> int:
+        """The extension bits the board said it reads within the last three
+        announcements, or 0: an axis nobody confirmed is never sent."""
+        bits, heard = getattr(self, '_manual_ext', (0, None))
+        if heard is None or time.monotonic() - heard > sp.VELOCITY_INGEST_MAX_AGE_S:
+            return 0
+        return bits & (sp.MC_EXT_PITCH | sp.MC_EXT_ROLL)
+
     def note_velocity_ingest(self) -> None:
         """The board announced that it ingests companion velocity (DIST_CAP).
 
