@@ -21,6 +21,7 @@ class _Log:
 
 def _me(params):
     log = _Log()
+    params = {'mono': False, **params}
     me = types.SimpleNamespace(
         get_parameter=lambda n: types.SimpleNamespace(value=params[n]),
         get_logger=lambda: log)

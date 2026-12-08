@@ -36,7 +36,8 @@ def _build(monkeypatch, fps):
               'width': 640, 'height': 480}
     log = _Log()
     me = types.SimpleNamespace(
-        get_parameter=lambda n: types.SimpleNamespace(value=params[n]),
+        get_parameter=lambda n: types.SimpleNamespace(
+            value={'mono': False, **params}[n]),
         get_logger=lambda: log)
     me._asked_controls = lambda base, *a: camera_node.CameraNode._asked_controls(me, base, *a)
     got = {}

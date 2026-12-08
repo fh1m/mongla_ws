@@ -305,7 +305,7 @@ ros2 run mongla_planner mission --list                       # missions
 
 **Every capability is a switch with a defensible default** (ROADMAP §9): `vision`,
 `localization`, `flow`, `lock`, `retrodict`, `zupt`, `demand_aid`, `use_yaw`, `tile_m`,
-`lane_lines`, `caustics`, `mixer_aware`, `velocity_uplink`, `position_uplink`. Bring the
+`lane_lines`, `caustics`, `dwn_detect`, `mixer_aware`, `velocity_uplink`, `position_uplink`. Bring the
 vehicle up bare, then add one at a time and measure what it costs.
 [`launch-combinations.md`](.claude/context/platform/launch-combinations.md)
 

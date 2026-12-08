@@ -150,6 +150,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `dwn_profile` | `pi_downward` | (passed to vision_pi.launch.py, which sets the default) |
 | `fwd_models` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_models` | `` | (passed to vision_pi.launch.py, which sets the default) |
+| `dwn_detect` | `true` | (passed to vision_pi.launch.py, which sets the default) false: the downward camera feeds optical flow only (the monochrome flow camera). No downward detector. |
 | `fwd_active` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_active` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `contours` | `true` | (passed to vision_pi.launch.py, which sets the default) |
@@ -289,6 +290,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `dwn_model` | `bin_fire_blood` |  |
 | `fwd_models` | `` |  |
 | `dwn_models` | `` |  |
+| `dwn_detect` | `true` | false: the downward camera feeds optical flow only (the monochrome flow camera). No downward detector. |
 | `fwd_active` | `` |  |
 | `dwn_active` | `` |  |
 | `contours` | `true` |  |
@@ -420,7 +422,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `allow_unknown_kill_switch` | `False` |
 | `shield_max_depth_m` | `0.0` |
 
-**`mongla_vision/camera_node.py`** — 20 parameters
+**`mongla_vision/camera_node.py`** — 21 parameters
 
 | parameter | default |
 |---|---|
@@ -444,8 +446,9 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `discover_on_start` | `False` |
 | `exposure_us` | `0` |
 | `controls` | `''` |
+| `mono` | `False` |
 
-**`mongla_vision/detector_dual_node.py`** — 6 parameters
+**`mongla_vision/detector_dual_node.py`** — 7 parameters
 
 | parameter | default |
 |---|---|
@@ -455,6 +458,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `cameras` | `'forward` |
 | `lock` | `False` |
 | `flow` | `False` |
+| `dwn_detect` | `True` |
 
 **`mongla_vision/detector_node.py`** — 24 parameters
 

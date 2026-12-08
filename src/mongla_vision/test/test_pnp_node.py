@@ -67,7 +67,9 @@ def test_the_solver_launches_wherever_the_ladder_does():
     # The ladders are COMPOSED into the detector for both cameras (one per
     # live camera, `lock:=`), so both solvers must be started, on that gate.
     assert "solver('forward')" in src and "solver('downward')" in src
-    assert src.count("condition=IfCondition(LaunchConfiguration('lock'))") >= 1
+    # `when` adds `dwn_detect` for the downward camera: no solver behind a
+    # camera that has no detector (test_mono_flow_camera.py evaluates it).
+    assert src.count("condition=when('lock', camera_name)") == 3
 
 
 def test_one_medium_argument_reaches_all_three_nodes():

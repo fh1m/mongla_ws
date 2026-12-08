@@ -86,6 +86,7 @@ For an engineer at the bench, with the board or the Pi: hardware probes, latency
 | `mine_hard_negatives.py` | Mine the frames the detector is most confidently WRONG about. |
 | `mixer_map.py` | Measure what the mixer ACTUALLY does, using the Pico's console as readback. |
 | `model_inventory.py` | Every model on this box, what it detects, and whether it has been checked. |
+| `mono_decode_cost.py` | What decoding the flow camera's JPEG to one channel saves, on real frames. |
 | `overclock_soak.py` | Is a faster ARM clock worth keeping on Kutum? A soak with the answer. |
 | `restart_blind_time.py` | How long the vehicle is blind while its vision process starts: frame and detection. |
 | `retro_cost.py` | What retrodiction costs the localiser, on the machine that runs it. |

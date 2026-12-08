@@ -177,6 +177,11 @@
 #   (passed to vision_pi.launch.py, which sets the default)
 # dwn_models: ''
 
+#   (passed to vision_pi.launch.py, which sets the default) false: the
+#   downward camera feeds optical flow only (the monochrome flow camera). No
+#   downward detector.
+# dwn_detect: true
+
 #   (passed to vision_pi.launch.py, which sets the default)
 # fwd_active: ''
 
@@ -371,6 +376,7 @@
 #     dwn_model: bin_fire_blood
 #     fwd_models: ''
 #     dwn_models: ''
+#     dwn_detect: true
 #     fwd_active: ''
 #     dwn_active: ''
 #     contours: true

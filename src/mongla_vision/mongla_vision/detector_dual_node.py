@@ -189,6 +189,12 @@ class _Launcher(Node):
         # off DDS, 44 % of its samples (measured-bars 87). `flow_*` values are
         # forwarded with the prefix stripped; flow_node keeps its own defaults.
         self.declare_parameter('flow', False)
+        # False: the downward camera is the flow sensor and nothing else. No
+        # detector, no lock ladder and no Hailo graph in its process, so flow
+        # has the camera's every frame and the interpreter to itself, and the
+        # frames are decoded to one channel. For the vehicle's monochrome
+        # downward camera, which a colour-trained detector cannot use anyway.
+        self.declare_parameter('dwn_detect', True)
         for name, p in list(self._parameter_overrides.items()):
             if name.startswith('flow_'):
                 self.declare_parameter(name, p.value)
@@ -213,9 +219,10 @@ class _Launcher(Node):
                                      value=self.get_parameter(name).value))
         return out
 
-    def camera_overrides(self, cam: str, camera: str):
+    def camera_overrides(self, cam: str, camera: str, mono: bool = False):
         out = [Parameter('name', value=camera),
-               Parameter('frame_id', value=camera)]
+               Parameter('frame_id', value=camera),
+               Parameter('mono', value=bool(mono))]
         for key in _CAM_PER_CAMERA:
             out.append(Parameter(
                 key, value=self.get_parameter(f'{cam}_cam_{key}').value))
@@ -402,8 +409,13 @@ def main():
         unknown = sorted(set(wanted) - {'forward', 'downward'})
         if unknown or not wanted:
             raise ValueError(f"cameras={wanted}: name forward and/or downward")
+        flow_only = not bool(launcher.get_parameter('dwn_detect').value)
         for cam, camera in (('fwd', 'forward'), ('dwn', 'downward')):
             if camera not in wanted:
+                continue
+            if camera == 'downward' and flow_only:
+                if _flow_camera(launcher, nodes, cam, camera, replay):
+                    live.append(camera)
                 continue
             # Built SEQUENTIALLY on purpose. The second one configures a second
             # network group on the device the first created; doing that from a
@@ -524,6 +536,45 @@ def main():
             rclpy.shutdown()
         except Exception:
             pass
+
+
+def _flow_camera(launcher, nodes: list, cam: str, camera: str, replay: bool) -> bool:
+    """The downward camera with optical flow as its only consumer.
+
+    True when it came up. A camera that fails to open leaves the rest of the
+    stack running, as in the detecting arrangement; flow switched off here is
+    refused, because a camera nothing reads looks healthy and measures nothing.
+    """
+    flow = _compose_flow(launcher, nodes, camera, direct=True)
+    if flow is None:
+        raise ValueError('dwn_detect=false leaves the downward camera to '
+                         'optical flow, and flow is off: set flow:=true, or '
+                         'dwn_detect:=true to detect on it')
+    if replay:
+        _ReplayFeed(launcher, camera, flow)
+        launcher.get_logger().info(
+            f'[COMP ] {camera}: REPLAY, flow only -- no camera and no detector')
+        return True
+    try:
+        cam_node = CameraNode(
+            f'mongla_camera_{camera}',
+            parameter_overrides=launcher.camera_overrides(cam, camera, mono=True),
+            frame_sink=flow)
+    except Exception as exc:      # noqa: BLE001 -- any open failure
+        nodes.remove(flow)
+        flow.destroy_node()
+        launcher.get_logger().error(
+            f'[COMP ] {camera} camera did NOT come up: {exc}')
+        launcher.get_logger().error(
+            '[COMP ] running WITHOUT optical flow: no measured velocity this '
+            'session, so localization is not aided and nothing is sent to the '
+            'board as velocity.')
+        return False
+    nodes.append(cam_node)
+    launcher.get_logger().info(
+        f'[COMP ] {camera}: camera -> flow DIRECT, one channel, no detector '
+        f'(dwn_detect=false)')
+    return True
 
 
 if __name__ == '__main__':
