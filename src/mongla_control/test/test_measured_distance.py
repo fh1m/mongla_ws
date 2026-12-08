@@ -41,3 +41,25 @@ def test_distance_requires_fresh_board_capability_and_depth_hold():
     fc.master.messages['COMMAND_ACK'] = ack
     result = fc._relay_move_ack('move_distance', None, None, 0.1)
     assert 'fresh velocity' in result.reason
+
+
+@pytest.mark.parametrize('verb, loses_depth', [
+    ('move_distance', True), ('set_depth', True), ('move_forward', False)])
+def test_a_leg_that_reached_and_then_lost_depth_control_is_not_a_success(verb, loses_depth):
+    """The board hands a finished move to STABILIZE only when depth is unhealthy.
+    For a verb that holds depth that is a failure even though the ACK says REACHED."""
+    import time
+    from mongla_control.fc.base import FAILED, SUCCEEDED
+    fc = SrotFC(SimpleNamespace(messages={}), log=None)
+    now = time.monotonic()
+    fc.master.messages['COMMAND_ACK'] = SimpleNamespace(
+        result=sp.ACK_ACCEPTED, command=sp.CMD_SROT_MOVE, progress=100,
+        result_param2=sp.MOVE_DETAIL_REACHED, _mono=now)
+    fc.master.messages['HEARTBEAT'] = SimpleNamespace(
+        base_mode=128, custom_mode=sp.MODE_STABILIZE, _timestamp=time.time(),
+        _mono=now + 0.01)
+    result = fc._relay_move_ack(verb, None, None, 0.5)
+    if loses_depth:
+        assert result.code == FAILED and 'lost depth control' in result.reason
+    else:
+        assert result.code == SUCCEEDED
