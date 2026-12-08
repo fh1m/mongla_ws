@@ -217,8 +217,9 @@ def run(mongla, log):
    The mission runner stops, brakes and disarms on any exit, including Ctrl-C.
 
 7. **`surface()` is the last motion.** Every board verb is a `SROT_MOVE`,
-   which enters AUTO and takes the hull back out of SURFACE. A cleanup that ends
-   `surface(); stop()` holds the vehicle at depth; `test_sauvc_srot_port.py`
+   and the host refuses one while the board is in SURFACE. Firmware from srot #129
+   denies it too; a board flashed before that enters AUTO and re-dives. A cleanup
+   that ends `surface(); stop()` is wrong either way; `test_sauvc_srot_port.py`
    refuses it.
 
 ---

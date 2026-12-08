@@ -170,7 +170,9 @@ look, the second to decide.
 The board holds heading and depth at 500 Hz, so there is no host heading lock and no
 distance-closed move: those verbs needed a host-side heading source or a DVL and went with the
 old backend. `drive` is the open-loop compound leg: surge, sway, heave and yaw rate in one
-frame for a lease of at most 10 s, neutral at the end. `vision_align` / `vision_move` (and `go_to`) actuate through `MANUAL_CONTROL` in
+frame for a lease of at most 10 s, neutral at the end. It also takes `pitch` and `roll`,
+held by the board as an angle, and refuses them unless the board says it reads them
+(`MC_EXT`, firmware from srot #126). `vision_align` / `vision_move` (and `go_to`) actuate through `MANUAL_CONTROL` in
 DEPTH_HOLD, which they enter themselves, logging the depth it will hold: the board holds the
 depth it is at on entry, never an earlier `set_depth`. `keep_mode=true` stays in STABILIZE,
 without depth hold; SURFACE is never left.
@@ -179,8 +181,9 @@ fill-driven descent both raise `ValueError` — `set_depth` first, then align. D
 surge runs normally.
 
 **Warning: `surface()` is the last motion.** Every board verb — `stop` included — is a `SROT_MOVE`,
-which enters AUTO and so takes the hull back out of SURFACE. A cleanup that ends
-`surface(); stop()` holds the vehicle at depth; `test_sauvc_srot_port.py` refuses it.
+and the host refuses one while the board is in SURFACE. Firmware from srot #129 denies it
+too; a board flashed before that enters AUTO and re-dives. A cleanup that ends
+`surface(); stop()` is wrong either way; `test_sauvc_srot_port.py` refuses it.
 
 Modes are STABILIZE · ACRO · DEPTH_HOLD · SURFACE · MANUAL · AUTO · PATTERN plus the tuning
 modes; a name the board does not have (`ALT_HOLD`, `POSHOLD`, `GUIDED`) resolves to nothing and is refused.

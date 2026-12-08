@@ -77,7 +77,8 @@ class FlowChecksMixin:
                 return True
         return False
 
-    def _planar_refit(self, gray, nxt, status, dt, flow, n_used, disp):
+    def _planar_refit(self, gray, nxt, status, dt, flow, n_used, disp,
+                      *, anchor_points=None, record=True):
         """Translation, yaw and scale fitted together, when enabled.
 
         -> (flow, n_used, disp)"""
@@ -88,14 +89,15 @@ class FlowChecksMixin:
         # that silently degrades to its weaker estimator is one that reports
         # phantom translation under rotation without ever saying so.
         h_, w_ = gray.shape[:2]
-        a_pts, n_pts = self._anchor_pts, nxt
+        a_pts = self._anchor_pts if anchor_points is None else anchor_points
+        n_pts = nxt
         if self._intr is not None and self._undistort:
             # Remove the lens BEFORE fitting. Distortion scales a
             # displacement by a factor that depends on RADIUS, and a
             # 640x360 frame is 1.8x wider than tall -- so the horizontal
             # axis samples a radial range the vertical one never reaches.
             # Measured shift at the frame edge: 3.37 px in x, 1.62 px in y.
-            a_pts = self._intr.undistort_points(self._anchor_pts)
+            a_pts = self._intr.undistort_points(a_pts)
             n_pts = self._intr.undistort_points(nxt)
         cx_ = self._intr.cx if self._intr is not None else w_ / 2.0
         cy_ = self._intr.cy if self._intr is not None else h_ / 2.0
@@ -113,7 +115,7 @@ class FlowChecksMixin:
         # A raw-pixel median paired with a rectified focal scale is biased.
         flow = robust_flow(a_pts, n_pts, status)
         disp = flow_dispersion(a_pts, n_pts, status)
-        self._last_yaw_img = self._last_scale_rate = float('nan')
+        yaw_img = scale_rate = float('nan')
         if self._use_planar:
             pm = solve_planar_motion(a_pts, n_pts, status, dt,
                                      cx=cx_, cy=cy_,
@@ -122,14 +124,14 @@ class FlowChecksMixin:
                 flow = (pm.dx_px, pm.dy_px)
                 n_used = pm.n_inliers
                 disp = pm.residual_px
-                self._last_yaw_img = self._yaw_sign * pm.yaw_rate
-                self._last_scale_rate = pm.scale_rate
-            else:
+                yaw_img = self._yaw_sign * pm.yaw_rate
+                scale_rate = pm.scale_rate
+            elif record:
                 self._n_median_fallback += 1
                 # This interval has no image yaw or divergence. Holding the
                 # last ones paired them with this interval's gyro and baro.
-                self._last_yaw_img = float('nan')
-                self._last_scale_rate = float('nan')
+        if record:
+            self._last_yaw_img, self._last_scale_rate = yaw_img, scale_rate
         return flow, n_used, disp
 
     def _cross_check_height(self) -> None:
@@ -272,7 +274,7 @@ class FlowChecksMixin:
         self._publish_distance(self._acc.distance_m)
         self._maybe_log()
 
-    def _model_variance(self, v, h) -> float:
+    def _model_variance(self, v, h, *, rates=None, tile_height=None) -> float:
         """Variance the fit cannot see: scale and un-removed rotation (#23)."""
         speed = math.hypot(float(v.vx), float(v.vy))
         var = (FLOW_SCALE_SIGMA_FRAC * speed) ** 2
@@ -282,9 +284,11 @@ class FlowChecksMixin:
             var += (FLOW_UNCALIBRATED_SCALE_SIGMA_FRAC * speed) ** 2
         # The floor's own spread, while the height comes from the typed
         # constant rather than read off the floor (#35): v scales with h.
-        if getattr(self, '_tile_height', None) is None and float(h) > 0.0:
+        if tile_height is None:
+            tile_height = getattr(self, '_tile_height', None) is not None
+        if not tile_height and float(h) > 0.0:
             var += (speed * getattr(self, '_floor_sigma_m', 0.0) / float(h)) ** 2
-        pr, rr = getattr(self, '_last_rates', (0.0, 0.0))
+        pr, rr = getattr(self, '_last_rates', (0.0, 0.0)) if rates is None else rates
         for rate, gain in ((pr, self._gy), (rr, self._gx)):
             fitted = gain != 0.0 and getattr(self, '_gains_fitted', True)
             residual = FLOW_ROT_RESIDUAL_CALIBRATED if fitted else 1.0

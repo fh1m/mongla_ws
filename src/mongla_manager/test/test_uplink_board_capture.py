@@ -137,7 +137,9 @@ def test_direct_flow_board_receives_only_stamped_camera_component():
     n._on_odom_uplink(_odom(_now(-0.06)))
     assert wire.getvalue() == b''
     n._on_flow_uplink(_odom(_now(-0.3), frame='mongla'))
+    n._on_flow_uplink(_odom(_now(0.001), frame='mongla'))
     n._on_flow_uplink(_odom(_now(-0.05), frame='dwn_cam'))
+    assert 'flow frame' in n.vel_uplink_status_publisher.msgs[-1].data
     assert wire.getvalue() == b''
     t = _now(-0.05)
     measurement = _odom(t, frame='mongla')

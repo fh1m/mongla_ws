@@ -10,6 +10,7 @@ import time
 from types import SimpleNamespace
 
 import numpy as np
+import cv2
 import pytest
 
 pytest.importorskip('sensor_msgs.msg')
@@ -147,3 +148,99 @@ def test_fallback_and_fit_use_the_rectified_pixel_model(count, planar):
     assert v.ok
     assert used == count
     assert v.vy == pytest.approx(.1, abs=1e-5)
+
+
+def _tracking_node(t, control=True):
+    n = _Node()
+    n._cam, n._medium = 'downward', 'water'
+    n._intr = Intrinsics(500., 500., 160., 120., np.zeros(5), 320, 240)
+    n._refract = RefractiveRectifier(500., 500., 160., 120.)
+    n._f_px = n._refract.f_ref
+    n._depth_m, n._depth_t, n._range_sigma_m = -1., time.monotonic(), .02
+    n._control_velocity_enabled, n._control_velocity_time = control, time.monotonic()
+    n._anchor_gray = n._anchor_pts = n._anchor_t = None
+    n._want_pts, n._buckets, n._fb_px = 80, 4, 2.
+    n._target_px, n._max_px, n._max_baseline, n._max_rot_rad = 8., 40., .75, .1
+    n._frame_i = n._n_rot_anchor = n._n_median_fallback = 0
+    n._use_planar, n._undistort, n._ransac_px, n._yaw_sign = True, True, 2., -1.
+    n._mid, n._exposure_units, n._stamp_src = True, 0., 'start'
+    n._rate_buf.extend([(t-1., 0., 0.), (t+2., 0., 0.)])
+    n._yaw_rate_buf.extend([(t-1., 0.), (t+2., 0.)])
+    n._cross_check_yaw = lambda *args: None
+    n._cross_check_height = lambda: None
+    n._read_the_floor = n._publish_tracks = lambda *args: None
+    n.get_parameter = lambda name: SimpleNamespace(value=False)
+    n.control_messages = []
+    n._pub_control_vel = SimpleNamespace(publish=n.control_messages.append)
+    return n
+
+
+def _texture():
+    pixels = np.random.default_rng(42).integers(0, 256, (240, 320), dtype=np.uint8)
+    return cv2.GaussianBlur(pixels, (3, 3), 0)
+
+
+def test_control_anchor_keeps_the_localization_measurements_and_baseline():
+    t = time.time() - 1.
+    off, on = _tracking_node(t, False), _tracking_node(t)
+    texture = _texture()
+    for i in range(21):
+        gray = cv2.warpAffine(texture, np.float32([[1, 0, .5*i], [0, 1, 0]]), (320, 240))
+        for n in (off, on):
+            n._control_velocity_time = time.monotonic()
+            n._process(gray, t+i*.04, i)
+            n._process_control(gray, t+i*.04)
+    assert on.velocities
+    np.testing.assert_allclose(on.velocities, off.velocities, atol=1e-12)
+    assert on.distances == off.distances
+    assert on._anchor_t == off._anchor_t
+    np.testing.assert_array_equal(on._anchor_pts, off._anchor_pts)
+    assert on._n_ok == off._n_ok and on._n_refused == off._n_refused
+    assert len(on.control_messages) >= 4
+    assert not off.control_messages
+
+
+def test_stationary_control_flow_is_measured_and_a_covered_lens_publishes_nothing():
+    t = time.time() - 1.
+    n = _tracking_node(t)
+    n._last_rates = (50., 50.)
+    texture = _texture()
+    n._process_control(texture, t)
+    n._process_control(texture, t+.13)
+    assert len(n.control_messages) == 1
+    message = n.control_messages[0]
+    assert message.header.frame_id == 'mongla'
+    assert abs(message.twist.twist.linear.x) < 1e-5
+    assert abs(message.twist.twist.linear.y) < 1e-5
+    assert message.twist.covariance[0] > 0
+    assert message.twist.covariance[0] < .001
+    assert n._last_rates == (50., 50.)
+    n._process_control(np.zeros_like(texture), t+.26)
+    n._process_control(np.zeros_like(texture), t+.39)
+    assert len(n.control_messages) == 1
+    assert not n.velocities and n._n_refused == 0
+
+
+def test_control_flow_expires_and_restarts_its_own_anchor():
+    t = time.time() - 1.
+    n = _tracking_node(t)
+    texture = _texture()
+    n._process_control(texture, t)
+    n._control_velocity_time -= 2.
+    n._process_control(texture, t+.13)
+    assert n._control_anchor is None and not n.control_messages
+    n._control_velocity_time = time.monotonic()
+    n._process_control(texture, t+.26)
+    assert not n.control_messages
+    n._process_control(texture, t+.39)
+    assert len(n.control_messages) == 1
+
+
+@pytest.mark.parametrize('tile_age, expected', [(3., 0), (-.01, 0), (0., 1)])
+def test_control_flow_requires_a_current_tile_height_when_no_floor_is_known(tile_age, expected):
+    t = time.time() - .1
+    n = _tracking_node(t)
+    n._pool_depth, n._tile_height, n._tile_height_stamp = 0., .6, t-tile_age
+    n._evaluate((.01, .01), .01, .13, t, 40, control=True)
+    assert len(n.control_messages) == expected
+    assert not n.velocities and n._n_refused == 0

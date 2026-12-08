@@ -545,6 +545,33 @@ def test_the_named_values_we_read_are_still_emitted():
             f'still reads it -- that sensor will silently read as absent forever')
 
 
+def test_the_flow_uplink_contract_matches_the_fused_distance_build():
+    """The camera flow is refused without a word when any of these drift: the
+    board counts a rejection and the host goes on saying it is sending."""
+    stream = _read('src', 'comms', 'mav_stream.cpp')
+    assert f'"{sp.FLOW_INGEST_NAME}"' in stream
+    task = _read('src', 'tasks', 'task_mavlink.cpp')
+    gate = re.search(r'#ifdef SROT_FUSED_DISTANCE(.*?)#else', task, re.S).group(1)
+    assert 'companion_compid = MAV_COMP_ID_CAMERA' in gate
+    assert sp.FLOW_SOURCE_COMPID == 100          # MAV_COMP_ID_CAMERA in the dialect
+    rx = _read('src', 'comms', 'vision_speed_bench.h')
+    age_us = int(re.search(r'maxAgeUs\s*=\s*(\d+)', rx).group(1))
+    assert age_us == round(sp.FLOW_MAX_AGE_S * 1e6)
+    assert sp.BOARD_SUPPORT['flow_uplink'][0] == 'experimental', (
+        'FLOW_CAP is still only in a build with SROT_FUSED_DISTANCE')
+    assert re.search(r'#ifdef SROT_FUSED_DISTANCE\s*\n\s*sendNamed\(now, "FLOW_CAP"', stream)
+def test_the_manual_control_extension_bits_match_the_firmware():
+    """A wrong bit sends a pitch the board reads as roll, or as nothing."""
+    axes = _read('src', 'comms', 'manual_axes.h')
+    bit = lambda name: int(re.search(  # noqa: E731
+        rf'{name}\s*=\s*(0x[0-9A-Fa-f]+)', axes).group(1), 16)
+    assert bit('EXT_PITCH') == sp.MC_EXT_PITCH
+    assert bit('EXT_ROLL') == sp.MC_EXT_ROLL
+    stream = _read('src', 'comms', 'mav_stream.cpp')
+    assert f'"{sp.MANUAL_EXT_NAME}"' in stream
+    assert sp.BOARD_SUPPORT['manual_pitch_roll'][0] == 'stock'
+
+
 # --------------------------------------------------------------------------- #
 #  The GCS-failsafe identity coupling                                           #
 # --------------------------------------------------------------------------- #

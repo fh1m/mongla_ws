@@ -12,9 +12,14 @@ What the board does with each axis (task_control_loop.cpp, depth_control.cpp):
                 (depth::update, at up to MAX_CLIMB_MS), it is not thrust
     STABILIZE   surge, sway, yaw rate; heave is open-loop thrust, no depth loop
 
-In both, attitude::stabilize holds roll and pitch level: MANUAL_CONTROL
-carries no roll or pitch, so stock firmware has no streamed roll or pitch
-and this verb does not pretend otherwise.
+In both, attitude::stabilize holds roll and pitch at the angle asked for,
+level unless `pitch` or `roll` is given. Those two ride MANUAL_CONTROL's
+extension axes (s and t), which a board reads only from srot-control-board#126
+on and says so with MC_EXT. A leg that asks for one is refused until the
+board has said it reads that axis, and ends if it stops saying so: a board
+that drops the axis would otherwise fly the leg level and report success.
+Each is a fraction of the board's lean limit (MAX_LEAN_RAD, 0.6 rad, through
+its stick expo), and is not scaled by the gain.
 """
 from __future__ import annotations
 
@@ -41,13 +46,36 @@ _HONOURED = {
     'STABILIZE': ('surge, sway and yaw rate as given; heave is open-loop thrust, '
                   'no depth loop'),
 }
-_NO_ROLL_PITCH = ('roll and pitch held level by the board: no streamed roll or pitch '
-                  'on stock firmware')
+_NO_ROLL_PITCH = 'roll and pitch held level by the board'
+_EXT_BITS = {'pitch': 0x01, 'roll': 0x02}     # sp.MC_EXT_PITCH, sp.MC_EXT_ROLL
 
 
-def honoured_axes(mode: str) -> str:
+def honoured_axes(mode: str, attitude: dict = None) -> str:
     """What the board does with each axis of this leg, in words."""
-    return f'{mode}: {_HONOURED.get(mode, "unknown mode")}; {_NO_ROLL_PITCH}'
+    asked = ', '.join(f'{k} {v:+.2f} of the lean limit' for k, v in (attitude or {}).items())
+    held = (f'{asked}, held as an angle by the board' if asked else _NO_ROLL_PITCH)
+    return f'{mode}: {_HONOURED.get(mode, "unknown mode")}; {held}'
+
+
+def attitude_demand(*, pitch, roll) -> dict:
+    """The attitude axes this leg asks for: only the ones that are not zero."""
+    out = {}
+    for name, v in (('pitch', pitch), ('roll', roll)):
+        v = float(v)
+        if not (math.isfinite(v) and -1.0 <= v <= 1.0):
+            raise ValueError(f'drive: {name} must be in [-1, 1], got {v}')
+        if v != 0.0:
+            out[name] = v
+    return out
+
+
+def attitude_refusal(attitude: dict, ext_bits: int) -> str:
+    """Why the board cannot be asked for these axes: '' when it reads them all."""
+    missing = [k for k in attitude if not (int(ext_bits) & _EXT_BITS[k])]
+    if not missing:
+        return ''
+    return (f'the board does not say it reads {" or ".join(missing)} on MANUAL_CONTROL '
+            '(no MC_EXT, srot-control-board#126); it would hold level and say nothing')
 
 
 def drive_demand(*, surge, sway, heave, yaw_rate, gain) -> dict:
@@ -104,7 +132,7 @@ class DriveVerb:
     """`drive`; mixed into `Mongla`."""
 
     def drive(self, surge=0.0, sway=0.0, heave=0.0, yaw_rate=0.0, duration=2.0,
-              gain=30.0, keep_mode=False):
+              gain=30.0, keep_mode=False, pitch=0.0, roll=0.0):
         """One compound leg: every axis in one frame, for a bounded lease.
 
         Unspecified axes are zero. Enters DEPTH_HOLD itself unless `keep_mode`
@@ -115,6 +143,7 @@ class DriveVerb:
         try:
             demand = drive_demand(surge=surge, sway=sway, heave=heave,
                                   yaw_rate=yaw_rate, gain=gain)
+            attitude = attitude_demand(pitch=pitch, roll=roll)
         except (TypeError, ValueError) as exc:
             return self._make_result(False, str(exc), final_value=math.nan)
         why = lease_refusal(duration)
@@ -128,20 +157,26 @@ class DriveVerb:
                                                  keep_mode=bool(keep_mode))
             except MovementError as exc:
                 return self._make_result(False, str(exc), final_value=math.nan)
-            guard = (self.fc.depth_hold_refusal if mode == 'DEPTH_HOLD'
-                     else lambda: self.fc.mode_kept_refusal(mode))
+            mode_guard = (self.fc.depth_hold_refusal if mode == 'DEPTH_HOLD'
+                          else lambda: self.fc.mode_kept_refusal(mode))
+            fc = self.fc
+
+            def guard():
+                why = mode_guard()
+                if why or not attitude:
+                    return why
+                return attitude_refusal(attitude, fc.manual_ext())
             why = guard()
             if why:
                 return self._make_result(False, f'drive REFUSED: {why}',
                                          final_value=math.nan)
-            axes = honoured_axes(mode)
+            axes = honoured_axes(mode, attitude)
             self.log.info(f'[CMD  ] drive {duration:g} s at gain {float(gain):g}%: '
                           f'{demand}; {axes}')
-            fc = self.fc
 
             def send(**d):
                 # Raw demand: the operator set each axis, so nothing is refitted.
-                _srot_drive(fc, prioritise=False, **d)
+                _srot_drive(fc, prioritise=False, **d, **attitude)
 
             try:
                 out = drive_loop(send=send, demand=demand, duration=duration,

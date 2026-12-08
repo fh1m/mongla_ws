@@ -27,6 +27,8 @@ float32 surge        # `drive`: -1..1 of the gain cap (+ forward)
 float32 sway         # `drive`: -1..1 of the gain cap (+ starboard)
 float32 heave        # `drive`: -1..1 (+ up); DEPTH_HOLD moves the depth target
 float32 yaw_rate     # `drive`: -1..1 of the gain cap (+ turn right)
+float32 pitch        # `drive`: -1..1 of the board's lean limit (the board's ATTITUDE sign); needs MC_EXT
+float32 roll         # `drive`: -1..1 of the board's lean limit (the board's ATTITUDE sign); needs MC_EXT
 float32 x_m          # `go_to`: pool-frame goal, metres (NED: x along bearing 0)
 float32 y_m          # `go_to`: pool-frame goal, metres (y along bearing 90)
 float32 tolerance_m  # `go_to`: arrived within this; also the sigma it must be known to

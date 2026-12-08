@@ -25,4 +25,14 @@ report very small motion with increased variance. If the bottom slips out of
 view or a required measurement becomes stale, the dedicated stream stops.
 Older boards keep receiving the existing localization velocity.
 
+`/mongla/vision/downward/velocity` feeds localization on its adaptive
+displacement baseline. The board-control feed has its own anchor, measured
+over 0.12–0.24 s, and publishes `/mongla/vision/downward/control_velocity`.
+Both paths use the shared rectified planar fit. Control observations require
+forward/backward-consistent tracks and use their own interval's gyro rates
+in the covariance. Midpoint timestamping and forward/backward checking must
+be enabled. Missing texture, expired requests, unknown scale, stale
+tile height, and capture overruns stop control observations. The manager
+reports frame refusals and rejects future, duplicate or over-age captures.
+
 [Paired Hengla profile](https://github.com/Compasless/srot-control-board/pull/132)
