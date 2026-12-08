@@ -1065,8 +1065,12 @@ cannot reach is cut by the allocation, not by one thruster.
 | the manager's `battery_compensation` health line | reads `BAT_COMP`: unknown until #143 is flashed, degraded when 0 (off), ok with the pack fraction |
 | pack voltage from the ESCs as a second source | upstream ask, [srot #144](https://github.com/Compasless/srot-control-board/issues/144) |
 
-**Warning: the curve is not measured on our thrusters.** The bench proves the arithmetic,
-not the motor. Blue Robotics' full-throttle T200 figures give a thrust ratio of 0.707 at
-three quarters of the voltage; the board's curve with `MOT_THST_EXPO` 0.65 gives 0.628. With
-propellers off, the bench session can check the premise only: at a fixed demand, RPM should
-not move when the supply voltage does.
+**Warning: not measured on our thrusters.** The bench proves the arithmetic, not the
+motor. Compensation is exact if thrust depends on duty and supply voltage only through their
+product; the curve's `MOT_THST_EXPO` does not enter into it (it decides whether half the demand
+is half the thrust, a separate question). `tools/bench/thrust_voltage_law.py` is the load-cell
+test for both, with its pass and fail bars written before the run: `--plan` prints the
+procedure (three supply voltages, nine duties, each direction, about ten minutes), and scoring
+a CSV fits the voltage exponent and the curve and checks the fit against a voltage it was not
+given. With propellers off, the bench session can check the premise only: at a fixed demand,
+RPM should not move when the supply voltage does.

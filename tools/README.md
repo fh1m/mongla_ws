@@ -97,6 +97,7 @@ For an engineer at the bench, with the board or the Pi: hardware probes, latency
 | `srot_rate_check.py` | Live: can we actually raise ATTITUDE to the firmware's 20 ms floor? SROT_MESSAGE_RATES has asked for 50 Hz since the srot backend was written, but the board has only ever been observed at its 10 Hz ... |
 | `srot_vision_bench.py` | Live bench: camera -> Hailo -> control law -> srot board -> thrusters. |
 | `td_measure.py` | Measure the camera <-> gyro time offset `td` on the bench. |
+| `thrust_voltage_law.py` | Does battery compensation hold on our thrusters? A load-cell test, scored. |
 | `v4l2_latency.py` | Measure camera latency against the KERNEL's own capture timestamp. |
 | `vehicle_identity.py` | Collect passive local identity evidence on Kutum without opening serial ports. |
 | `vision_latency_bench.py` | Measure image-header event age at image/detection receipt, with raw evidence. |
