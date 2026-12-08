@@ -83,7 +83,7 @@ class FlowPublishMixin:
             max(n_used, 1))
         var = (scale * sigma_px) ** 2
         var += self._model_variance(v, h)
-        if v.low_motion:
+        if getattr(v, 'low_motion', False):
             var += (scale * self._min_flow) ** 2
         m.twist.covariance[0] = var          # vx
         m.twist.covariance[7] = var          # vy

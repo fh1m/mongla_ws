@@ -802,6 +802,8 @@ NOT_SHOWN = {
     'image_raw': 'the raw frame; every view shows the same frame as stream/compressed',
     'image_debug': "the detector's own drawn frame; the browser draws over the camera's JPEG",
     'distance_control': 'a command to the flow distance bracket, not an observation',
+    'control_velocity_request': 'the manager requests qualified flow while Hengla advertises FLOW_CAP',
+    'control_velocity': 'the operator sees the forwarded samples and status under /mongla/velocity_uplink',
     'video_seek_frame': "a replay command from the display node",
     'video_seek_rel': "a replay command from the display node",
     'video_speed': "a replay command from the display node",
