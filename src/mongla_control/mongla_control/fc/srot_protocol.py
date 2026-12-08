@@ -211,6 +211,10 @@ MOVE_STOP     = 6   # brake to a halt
 MOVE_HOLD     = 7   # p2=seconds (0=until timeout); station-keep (0 translation, hold depth+heading)
 MOVE_STYLE    = 8   # p2=count of 360 rolls (always ROLL at 90 deg/s)
 MOVE_ARC      = 9   # p2=duration_s   p3=fwd speed 0..1   p4=signed yaw rate deg/s
+# Measured distance. Only a firmware built with SROT_DISTANCE_CONTROL accepts it
+# (srot-control-board#110); stock DENIES it, so it is not in VALID_MOVE_TYPES. It
+# is named here because movement::Type has it and MV_TYPE can report it.
+MOVE_DIST     = 10
 
 # Absolute vs relative for MOVE_TURN p4. Absolute needs MAG_YAW_REF=1 on the board.
 TURN_RELATIVE = 0
@@ -223,7 +227,7 @@ MV_TYPE_NAMES = {
     MOVE_FORWARD + 1: 'forward', MOVE_BACK + 1: 'back', MOVE_STRAFE_L + 1: 'strafe_left',
     MOVE_STRAFE_R + 1: 'strafe_right', MOVE_TURN + 1: 'turn', MOVE_DIVE + 1: 'dive',
     MOVE_STOP + 1: 'stop', MOVE_HOLD + 1: 'hold', MOVE_STYLE + 1: 'style',
-    MOVE_ARC + 1: 'arc',
+    MOVE_ARC + 1: 'arc', MOVE_DIST + 1: 'distance',
 }
 # The board streams MV_STATE / MV_TYPE / MV_PROG every 300 ms while a move runs
 # (mav_stream.cpp, the move tracker) and stops when it ends, so a report older
