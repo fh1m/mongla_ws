@@ -304,11 +304,11 @@ class VisionLinkMixin:
             self._vel_uplink_status(f'not sent: flow frame {msg.header.frame_id!r}, needs body mongla')
             return
         host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-        age = time.time() - host_s
-        if not math.isfinite(age) or not 0.0 <= age <= sp.FLOW_CONTROL_MAX_AGE_S:
-            self._vel_uplink_status(
-                f'not sent: flow sample {age:+.2f} s from now (the board uses '
-                f'captures under {sp.FLOW_CONTROL_MAX_AGE_S} s old)')
+        from mongla_vision.stamps import capture_monotonic
+        _, why = capture_monotonic(msg.header, skew_tol_s=0.0,
+                                   max_age_s=sp.FLOW_CONTROL_MAX_AGE_S)
+        if why:
+            self._vel_uplink_status(f'not sent: flow sample {why}')
             return
         if host_s <= getattr(self, '_flow_uplink_last_s', 0.0):
             return

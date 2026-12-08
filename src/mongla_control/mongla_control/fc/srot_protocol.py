@@ -100,6 +100,7 @@ ACK_NAMES = {ACK_ACCEPTED: 'ACCEPTED', ACK_TEMPORARILY_REJECTED: 'TEMPORARILY_RE
 
 MOVE_DETAIL_TIMED_OUT = 1
 MOVE_DETAIL_NOT_STARTED = 2
+MOVE_DETAIL_VELOCITY_LOST = 3
 MOVE_DETAIL_REACHED = 4
 
 # Request token (srot-control-board#119, firmware include/config.h). SROT_MOVE
@@ -243,6 +244,9 @@ MOVE_ARC      = 9   # p2=duration_s   p3=fwd speed 0..1   p4=signed yaw rate deg
 # (srot-control-board#110); stock DENIES it, so it is not in VALID_MOVE_TYPES. It
 # is named here because movement::Type has it and MV_TYPE can report it.
 MOVE_DIST     = 10
+DIST_MAX_M = 20.0
+DIST_MAX_SPEED_MPS = 0.5
+DIST_MAX_TIMEOUT_S = 300.0
 # The board says it ingests companion velocity with NAMED_VALUE_FLOAT DIST_CAP,
 # once a second (mav_stream.cpp). Three missed announcements and it is not known.
 VELOCITY_INGEST_NAME = 'DIST_CAP'

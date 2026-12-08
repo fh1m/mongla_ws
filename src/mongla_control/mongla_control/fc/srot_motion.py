@@ -346,6 +346,12 @@ class SrotMotion:
                               f'(failsafe or operator). A SROT_MOVE would switch it '
                               f'back to AUTO and re-dive. Leave SURFACE deliberately first.')
 
+        if verb == 'move_distance':
+            if not self.ingests_velocity():
+                return MoveResult(DENIED, 'move_distance: SROT has not reported DIST capability')
+            if self.get_mode() != 'DEPTH_HOLD':
+                return MoveResult(DENIED, 'move_distance: enter DEPTH_HOLD first')
+
         # No host-side brake before a 'stop' any more: fw rev 2 brakes on-board.
         self._clear_ack()
         if abort_fn is not None and abort_fn():
@@ -438,7 +444,7 @@ class SrotMotion:
                             getattr(ack, '_mono', None),
                             reached=sp.move_ack_detail(
                                 getattr(ack, 'result_param2', 0)) == sp.MOVE_DETAIL_REACHED,
-                            owns_depth=(verb == 'set_depth'))
+                            owns_depth=(verb in ('set_depth', 'move_distance')))
                         if cut is not None:
                             return MoveResult(FAILED, f'{verb}: {cut}')
                     if on_progress is not None and code == SUCCEEDED:
@@ -488,6 +494,8 @@ class SrotMotion:
                 return f'{verb}: board timeout before reaching the target'
             if detail == sp.MOVE_DETAIL_NOT_STARTED:
                 return f'{verb}: the board did not start the move in AUTO'
+            if detail == sp.MOVE_DETAIL_VELOCITY_LOST:
+                return f'{verb}: board stopped after losing fresh velocity'
         st = self._statustext(max_severity=sp.MAV_SEVERITY_WARNING)
         if result == sp.ACK_TEMPORARILY_REJECTED:
             # Distinct from a plain FAILED: the board did not start the move. But

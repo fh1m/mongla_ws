@@ -80,6 +80,14 @@ COMMANDS = {
         'fields':   [],
         'defaults': {},
     },
+    'move_distance': {
+        'help':     'Move a signed distance (target in metres) on surge or sway '
+                    '(target_name), at a speed cap in m/s. Requires the SROT '
+                    'measured-distance test profile and fresh downward flow.',
+        'fields':   ['target', 'target_name', 'speed_mps', 'timeout'],
+        'defaults': {'target_name': 'surge', 'speed_mps': 0.2, 'timeout': 30.0},
+        'required': ['target'],
+    },
     'go_to': {
         'help':     'Drive to pool point (x_m, y_m) on the localization estimate: '
                     'surge and sway in verified DEPTH_HOLD, depth and heading held by the '

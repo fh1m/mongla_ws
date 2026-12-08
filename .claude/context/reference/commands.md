@@ -4,7 +4,7 @@
 > `python3 tools/ci/gen_reference.py`. A test fails if it has drifted from the source.
 > Every row below was read out of the file named beside it, never written from memory.
 
-**26 verbs.** On the SROT board **11** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
+**27 verbs.** On the SROT board **12** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
 
 ## 1. Verbs — `mongla_control/commands.py`
 
@@ -22,6 +22,7 @@
 | `mission_reset` | — | — | host | Clear the abort flag, zero the demand, and re-zero depth if disarmed at the surface. First line of every mission. |
 | `motor_test` | `target`, `gain`, `duration` | `target=1.0`, `gain=20.0`, `duration=2.0` | host | Spin ONE thruster (1-8) at `gain` percent for `duration` s. Requires ARMED. The board expires the test and DISARMS within 3 s of the last keep-alive, which is the safety mechanism -- there is no stop command. PROPS OFF OR VEHICLE RESTRAINED. |
 | `move_back` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Drive backward for `duration` s at `gain` percent thrust. |
+| `move_distance` | `target`, `target_name`, `speed_mps`, `timeout` | `target_name=surge`, `speed_mps=0.2`, `timeout=30.0` | on the board | Move a signed distance (target in metres) on surge or sway (target_name), at a speed cap in m/s. Requires the SROT measured-distance test profile and fresh downward flow. |
 | `move_forward` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Drive forward for `duration` s at `gain` percent thrust. |
 | `move_left` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Strafe left for `duration` s at `gain` percent thrust. |
 | `move_right` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Strafe right for `duration` s at `gain` percent thrust. |
@@ -627,7 +628,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `MOVE_YAW_RATE` | `45.0` |
 | `MOVE_DEPTH_RATE` | `0.2` |
 | `SROT_MOVE p1 codes` | `0=MOVE_FORWARD, 1=MOVE_BACK, 1=MOVE_CAP_TOKEN, 2=MOVE_STRAFE_L, 3=MOVE_STRAFE_R, 4=MOVE_TURN, 5=MOVE_DIVE, 6=MOVE_STOP, 7=MOVE_HOLD, 8=MOVE_STYLE, 8=MOVE_TOKEN_SHIFT, 9=MOVE_ARC, 10=MOVE_DIST, 8388607=MOVE_TOKEN_MAX` |
-| `SROT_MOVE ACK details` | `1=MOVE_DETAIL_TIMED_OUT, 2=MOVE_DETAIL_NOT_STARTED, 4=MOVE_DETAIL_REACHED, 255=MOVE_DETAIL_MASK` |
+| `SROT_MOVE ACK details` | `1=MOVE_DETAIL_TIMED_OUT, 2=MOVE_DETAIL_NOT_STARTED, 3=MOVE_DETAIL_VELOCITY_LOST, 4=MOVE_DETAIL_REACHED, 255=MOVE_DETAIL_MASK` |
 | `flight modes` | `0=STABILIZE, 1=ACRO, 2=DEPTH_HOLD, 9=SURFACE, 19=MANUAL, 20=MOTOR_DETECT, 21=AUTOTUNE, 22=MOTOR_TUNE, 23=AUTO, 100=STUNT, 101=PATTERN` |
 
 ## 6. The ROS surface
