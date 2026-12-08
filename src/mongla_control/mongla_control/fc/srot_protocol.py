@@ -737,6 +737,11 @@ FW_BEHAVIOUR_REV = 15
 # RAISED 10 -> 15 by the paired runtime repair. Earlier boards can report a
 # DIVE timeout as success and cannot provide correlated MOTOR_DETECT results;
 # revision 15 also carries the board output-disable and power-fault corrections.
+# The first revision whose ARC takes the yaw rate with its sign (srot #111). An
+# earlier board turns the wrong way for one of the two signs, and nothing else
+# on the wire tells the two apart (srot #134), so the verb is refused below it.
+ARC_MIN_BEHAVIOUR_REV = 16
+
 FW_BEHAVIOUR_REV_REQUIRED = 15
 
 # Where the board reports it: `AUTOPILOT_VERSION.middleware_sw_version`. The board has

@@ -235,7 +235,7 @@ def _build_params(verb: str, kw: dict):
     # Validated at the boundary, so no per-verb branch below can forget it.
     # `speed` needs no check: sanitize_speed maps NaN to 0.0 and clamps inf.
     dur   = _bounded_time('duration', kw.get('duration', 0.0) or 0.0)
-    tmo   = _bounded_time('timeout',  kw.get('timeout', 0.0) or 0.0)
+    tmo   = _bounded_time('timeout', kw.get('timeout', 30.0 if verb == 'move_arc' else 0.0) or 0.0)
     speed = _speed_from_gain(kw)
     if verb == 'move_distance':
         metres = float(kw.get('target', 0.0))
@@ -258,6 +258,16 @@ def _build_params(verb: str, kw: dict):
         return (sp.MOVE_STRAFE_L, dur, speed, 0.0, tmo)
     if verb == 'move_right':
         return (sp.MOVE_STRAFE_R, dur, speed, 0.0, tmo)
+    if verb == 'move_arc':
+        rate = _finite_param('arc yaw rate', kw['target'])
+        gain = _finite_param('arc gain', kw.get('gain', 25.0))
+        if dur <= 0.0 or tmo < dur:
+            raise ValueError('arc needs positive duration and timeout >= duration')
+        if not 0.0 < gain <= 100.0:
+            raise ValueError('arc gain must be in (0, 100] percent')
+        if not 0.0 < abs(rate) <= 360.0:
+            raise ValueError('arc yaw rate must be nonzero and within ±360 deg/s')
+        return (sp.MOVE_ARC, dur, sp.sanitize_speed(gain / 100.0), rate, tmo)
     if verb == 'yaw_left':
         return (sp.MOVE_TURN, -abs(_bounded_turn(kw)), _turn_rate(kw),
                 float(sp.TURN_RELATIVE), tmo)

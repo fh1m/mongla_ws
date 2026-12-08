@@ -235,6 +235,11 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
         return self._board('move_right', on_progress, duration=duration,
                            gain=gain, settle=settle)
 
+    def move_arc(self, duration, target, gain=25.0, timeout=30.0, on_progress=None):
+        """Run the board's native timed arc, with signed yaw rate in deg/s."""
+        return self._board('move_arc', on_progress, duration=duration,
+                           target=target, gain=gain, timeout=timeout)
+
     def move_distance(self, target, target_name='surge', speed_mps=0.2, timeout=30.0,
                       on_progress=None):
         return self._board('move_distance', on_progress, target=target,

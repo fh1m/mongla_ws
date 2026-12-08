@@ -346,6 +346,13 @@ class SrotMotion:
                               f'(failsafe or operator). A SROT_MOVE would switch it '
                               f'back to AUTO and re-dive. Leave SURFACE deliberately first.')
 
+        if verb == 'move_arc':
+            rev = self.read_behaviour_rev()
+            if rev is None or rev < sp.ARC_MIN_BEHAVIOUR_REV:
+                return MoveResult(DENIED, (
+                    f'move_arc: the board reports behaviour revision {rev}, and the '
+                    f'signed arc needs {sp.ARC_MIN_BEHAVIOUR_REV} (srot #134): an '
+                    f'earlier board turns the wrong way for one sign'))
         if verb == 'move_distance':
             if not self.ingests_velocity():
                 return MoveResult(DENIED, 'move_distance: SROT has not reported DIST capability')
