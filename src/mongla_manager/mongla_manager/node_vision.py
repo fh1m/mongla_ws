@@ -269,7 +269,7 @@ class VisionLinkMixin:
 
         Published only when a sample reaches the wire, so a plot of it goes
         stale when the uplink stops; it never holds a last value. Host 'sent',
-        not board 'accepted': the board reports no acceptance yet.
+        not board 'accepted': the status says whether the board announces ingest.
         """
         from geometry_msgs.msg import TwistWithCovarianceStamped
         echo = TwistWithCovarianceStamped()
@@ -285,7 +285,9 @@ class VisionLinkMixin:
         echo.twist.covariance = cov
         self.vel_uplink_publisher.publish(echo)
         self._vel_uplink_sent_mono = time.monotonic()
-        self._vel_uplink_status('sending')
+        self._vel_uplink_status(
+            'sending; the board ingests it' if self.fc.ingests_velocity() else
+            'sending; this board does not say it ingests velocity (no DIST_CAP)')
 
     def _vel_uplink_status(self, text: str) -> None:
         """Why the velocity uplink is or is not sending, on change only."""
@@ -298,7 +300,7 @@ class VisionLinkMixin:
     def _vel_uplink_watchdog(self) -> None:
         """2 Hz: odometry that stops arriving fires no callback, so 'sending'
         would stay lit for ever. Past the odometry age bound it says so."""
-        if getattr(self, '_vel_uplink_said', None) != 'sending':
+        if not str(getattr(self, '_vel_uplink_said', '')).startswith('sending'):
             return
         from mongla_localization.localization_publish import ODOM_MAX_AGE_S
         if time.monotonic() - getattr(self, '_vel_uplink_sent_mono', 0.0) > ODOM_MAX_AGE_S:

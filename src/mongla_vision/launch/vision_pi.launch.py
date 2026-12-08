@@ -137,9 +137,10 @@ def arguments() -> list:
         # rate. A mission then finds no downward detector and must branch on
         # `camera_available('downward')`.
         DeclareLaunchArgument(
-            'dwn_detect', default_value='true',
+            'dwn_detect', default_value='false',
             description='false: the downward camera feeds optical flow only '
-                        '(the monochrome flow camera). No downward detector.'),
+                        '(the monochrome flow camera). No downward detector. '
+                        'true: detect on it too, at about half the flow rate.'),
         DeclareLaunchArgument('fwd_active',  default_value=''),
         DeclareLaunchArgument('dwn_active',  default_value=''),
         # The outline topic. On by default and cheap -- measured 0.075 ms for

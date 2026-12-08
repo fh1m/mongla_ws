@@ -223,3 +223,15 @@ def test_bringup_passes_the_switch_through():
            / 'bringup.launch.py').read_text()
     block = src[src.index('VISION_PI_PASSTHROUGH = ('):]
     assert "'dwn_detect'" in block[:block.index(')')]
+
+
+def test_the_downward_camera_is_the_flow_sensor_unless_told_otherwise():
+    """The default, in both places that state it: flow alone. A detector
+    beside it is the choice someone makes, with `dwn_detect:=true`."""
+    from pathlib import Path
+    pkg = Path(__file__).resolve().parents[1]
+    node = (pkg / 'mongla_vision' / 'detector_dual_node.py').read_text()
+    assert "declare_parameter('dwn_detect', False)" in node
+    launch = (pkg / 'launch' / 'vision_pi.launch.py').read_text()
+    at = launch.index("'dwn_detect', default_value=")
+    assert launch[at:at + 50].startswith("'dwn_detect', default_value='false'")

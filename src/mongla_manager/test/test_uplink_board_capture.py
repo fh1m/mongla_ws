@@ -231,6 +231,9 @@ def test_a_refused_pose_between_two_good_ones_invents_no_reset():
 from mongla_manager import auv_manager_node as _amn   # noqa: E402
 
 
+SENT_UNHEARD = 'sending; this board does not say it ingests velocity (no DIST_CAP)'
+
+
 def _status(n):
     return [m.data for m in n.vel_uplink_status_publisher.msgs]
 
@@ -244,7 +247,7 @@ def test_a_sent_velocity_is_echoed_as_sent_with_its_instant():
     assert (lin.x, lin.y) == (0.2, -0.1) and echo.header.frame_id == 'mongla'
     assert abs(echo.header.stamp.sec + echo.header.stamp.nanosec * 1e-9 - t) < 1e-6
     assert echo.twist.covariance[0] == 1e-3 and echo.twist.covariance[7] == 2e-3
-    assert _status(n) == ['sending']
+    assert _status(n) == [SENT_UNHEARD]
 
 
 def test_nothing_sent_is_never_echoed_and_says_why():
@@ -263,7 +266,33 @@ def test_the_status_is_published_on_change_not_per_sample():
     t = _now(-0.2)
     for k in range(5):
         n._on_odom_uplink(_odom(t + 0.01 * k))
-    assert _status(n) == ['sending'] and len(n.vel_uplink_publisher.msgs) == 5
+    assert _status(n) == [SENT_UNHEARD] and len(n.vel_uplink_publisher.msgs) == 5
+
+
+def test_sending_says_whether_the_board_ingests_it():
+    """'sending' alone read as 'the board has a velocity' on a stock board,
+    which drops the message. The board says it ingests with DIST_CAP."""
+    n = _unode()
+    t = _now(-0.3)
+    n._on_odom_uplink(_odom(t))
+    assert _status(n) == [SENT_UNHEARD]
+    n.fc.note_velocity_ingest()
+    n._on_odom_uplink(_odom(t + 0.05))
+    assert _status(n)[-1] == 'sending; the board ingests it'
+    n.fc._velocity_ingest_mono -= 10.0          # the announcement stopped
+    n._on_odom_uplink(_odom(t + 0.10))
+    assert _status(n)[-1] == SENT_UNHEARD
+
+
+def test_the_velocity_uplink_is_on_unless_turned_off():
+    """The downward camera is the vehicle's velocity sensor: its estimate
+    goes to the board by default, in the node and in the launch file."""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parents[1]
+    setup = (root / 'mongla_manager' / 'node_setup.py').read_text()
+    assert "declare_parameter('velocity_uplink', True)" in setup
+    launch = (root / 'launch' / 'bringup.launch.py').read_text()
+    assert "DeclareLaunchArgument('velocity_uplink', default_value='true'" in launch
 
 
 def test_a_silent_odometry_stream_goes_stale_not_green():

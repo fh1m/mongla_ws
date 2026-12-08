@@ -119,7 +119,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `pool_depth_max_m` | `nan` | flow:=true -- the venue's deepest floor, metres (#35). |
 | `course` | `` | the venue's course (file stem in ~/mongla/deck/courses): its pool: floor scales flow before every mission. |
 | `pool_depth_m` | `nan` | flow:=true -- metres from the DOWNWARD camera to the floor, until a mission's use_course() sets the venue's own. With neither, flow publishes quality 0 and refuses, by design. |
-| `velocity_uplink` | `false` | manager: RIEKF body velocity -> board (VISION_SPEED_ESTIMATE). Needs fw PR #23 to act. |
+| `velocity_uplink` | `true` | manager: RIEKF body velocity -> board (VISION_SPEED_ESTIMATE). A stock board drops it; /mongla/velocity_uplink/status says so. |
 | `position_uplink` | `false` | manager: RIEKF pose -> board (VISION_POSITION_ESTIMATE). |
 | `mixer_aware` | `true` | manager: srot vision frames fitted to the mixer yaw-first + saturation-aware anti-windup. |
 | `zupt` | `true` | localization: zero-velocity updates when still. |
@@ -150,7 +150,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `dwn_profile` | `pi_downward` | (passed to vision_pi.launch.py, which sets the default) |
 | `fwd_models` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_models` | `` | (passed to vision_pi.launch.py, which sets the default) |
-| `dwn_detect` | `true` | (passed to vision_pi.launch.py, which sets the default) false: the downward camera feeds optical flow only (the monochrome flow camera). No downward detector. |
+| `dwn_detect` | `false` | (passed to vision_pi.launch.py, which sets the default) false: the downward camera feeds optical flow only (the monochrome flow camera). No downward detector. true: detect on it too, at about half the flow rate. |
 | `fwd_active` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_active` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `contours` | `true` | (passed to vision_pi.launch.py, which sets the default) |
@@ -290,7 +290,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `dwn_model` | `bin_fire_blood` |  |
 | `fwd_models` | `` |  |
 | `dwn_models` | `` |  |
-| `dwn_detect` | `true` | false: the downward camera feeds optical flow only (the monochrome flow camera). No downward detector. |
+| `dwn_detect` | `false` | false: the downward camera feeds optical flow only (the monochrome flow camera). No downward detector. true: detect on it too, at about half the flow rate. |
 | `fwd_active` | `` |  |
 | `dwn_active` | `` |  |
 | `contours` | `true` |  |
@@ -411,7 +411,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `vision_uplink_class` | `''` |
 | `vision_uplink_hz` | `25.0` |
 | `vision_uplink_medium` | `'water'` |
-| `velocity_uplink` | `False` |
+| `velocity_uplink` | `True` |
 | `position_uplink` | `False` |
 | `payload_channels` | `''` |
 | `payload_fire_map` | `''` |
@@ -458,7 +458,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `cameras` | `'forward` |
 | `lock` | `False` |
 | `flow` | `False` |
-| `dwn_detect` | `True` |
+| `dwn_detect` | `False` |
 
 **`mongla_vision/detector_node.py`** — 24 parameters
 

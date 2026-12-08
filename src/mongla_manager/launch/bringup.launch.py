@@ -243,9 +243,10 @@ def generate_launch_description():
         # --- feature switches: every one defaults to what the node ships, so a
         # plain launch is unchanged; flip one at a time to test it alone. The
         # full list and what each one gates: .claude/context/ROADMAP.md §9.
-        DeclareLaunchArgument('velocity_uplink', default_value='false',
+        DeclareLaunchArgument('velocity_uplink', default_value='true',
                               description='manager: RIEKF body velocity -> board '
-                                          '(VISION_SPEED_ESTIMATE). Needs fw PR #23 to act.'),
+                                          '(VISION_SPEED_ESTIMATE). A stock board drops '
+                                          'it; /mongla/velocity_uplink/status says so.'),
         DeclareLaunchArgument('position_uplink', default_value='false',
                               description='manager: RIEKF pose -> board '
                                           '(VISION_POSITION_ESTIMATE).'),

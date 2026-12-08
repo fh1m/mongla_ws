@@ -69,9 +69,9 @@
 
 #   pool_depth_m: set in the course file (pool: depth_m), not here
 
-#   manager: RIEKF body velocity -> board (VISION_SPEED_ESTIMATE). Needs fw PR
-#   #23 to act.
-# velocity_uplink: false
+#   manager: RIEKF body velocity -> board (VISION_SPEED_ESTIMATE). A stock
+#   board drops it; /mongla/velocity_uplink/status says so.
+# velocity_uplink: true
 
 #   manager: RIEKF pose -> board (VISION_POSITION_ESTIMATE).
 # position_uplink: false
@@ -179,8 +179,8 @@
 
 #   (passed to vision_pi.launch.py, which sets the default) false: the
 #   downward camera feeds optical flow only (the monochrome flow camera). No
-#   downward detector.
-# dwn_detect: true
+#   downward detector. true: detect on it too, at about half the flow rate.
+# dwn_detect: false
 
 #   (passed to vision_pi.launch.py, which sets the default)
 # fwd_active: ''
@@ -376,7 +376,7 @@
 #     dwn_model: bin_fire_blood
 #     fwd_models: ''
 #     dwn_models: ''
-#     dwn_detect: true
+#     dwn_detect: false
 #     fwd_active: ''
 #     dwn_active: ''
 #     contours: true

@@ -382,6 +382,8 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         if mname == 'MOVE_CAP' and math.isfinite(float(msg.value)) and (
                 int(msg.value) & sp.MOVE_CAP_TOKEN):
             self._board_tokens = True
+        if mname == sp.VELOCITY_INGEST_NAME and float(msg.value) == 1.0:
+            self.note_velocity_ingest()
         if mname in ('FLARE_ORD', 'FLARE_NON', 'FLARE_AGE'):
             try:
                 if (msg.get_srcSystem(), msg.get_srcComponent()) != (

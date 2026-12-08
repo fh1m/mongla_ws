@@ -1748,3 +1748,29 @@ def test_a_stale_main_battery_is_absent_in_both_accessors():
     fc._battery_cache[sp.BATTERY_ID_MAIN] = (v, c, time.monotonic() - 60.0)
     assert fc.get_batteries() == {}
     assert fc.get_battery() is None
+
+
+def _named(fc, name, value):
+    fc.note_named_value(type('N', (), {'name': name, 'value': value})())
+    return fc
+
+
+def test_only_a_board_that_says_so_ingests_velocity(monkeypatch):
+    """DIST_CAP is the board's word that it reads message 103.
+
+    A stock build sends nothing and drops the message without a reply, so
+    silence means no. A value other than 1 means no. And the word goes stale:
+    a board that stops announcing has stopped being known to ingest.
+    """
+    fc = _fc()
+    assert fc.ingests_velocity() is False
+    _named(fc, b'DIST_CAP\x00\x00', 0.0)
+    assert fc.ingests_velocity() is False
+    _named(fc, b'MOVE_CAP\x00\x00', 1.0)
+    assert fc.ingests_velocity() is False
+    _named(fc, b'DIST_CAP\x00\x00', 1.0)
+    assert fc.ingests_velocity() is True
+    real = time.monotonic
+    monkeypatch.setattr(time, 'monotonic',
+                        lambda: real() + sp.VELOCITY_INGEST_MAX_AGE_S + 0.5)
+    assert fc.ingests_velocity() is False
