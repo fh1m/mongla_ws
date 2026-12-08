@@ -117,3 +117,12 @@ DIVE completion/timeout/interruption, correlated MOTOR_DETECT run/valid-mask res
 output disable/cold-stop and encoder-fault corrections. Older firmware is readable
 for diagnosis but does not satisfy the arm gate without the existing explicit
 override. No live target build, flash or water qualification has been performed.
+
+## Revision 16 (firmware 37a2da1, 2026-12-08)
+
+Signed ARC selector, full signed relative TURN, AUTOTUNE rollback on abort, flash saves
+deferred to disarm, a retry for a camera sample that met a busy control lock, and arming
+refused on a fresh Hall power cut. Paired with `move_arc` here, which is denied below 16
+(`ARC_MIN_BEHAVIOUR_REV`). The required floor stays 15: a rev-15 board takes a relative
+turn past 180 degrees the short way, to the same heading, and nothing else this host sends
+changes meaning. Not flashed on our board at the time of writing.

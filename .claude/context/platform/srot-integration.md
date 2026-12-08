@@ -1061,8 +1061,8 @@ cannot reach is cut by the allocation, not by one thruster.
 | what | state |
 |---|---|
 | thrust equals demand at 16.8, 14.8 and 13.2 V; a trapezoid and an S-curve leg travel the same distance on any pack | RUNS TODAY on the control bench, through the firmware's own `oneToDshot` (`tools/bench/control_bench/test_pack_independent_motion.py`). Switched off, the same leg at 13.2 V falls more than a tenth short |
-| a low pack's cut is scaled across the group and shows in `MIX_SAT_H/V`; a lost voltage source holds its value while armed; the board reports `BAT_COMP` | firmware [srot #143](https://github.com/Compasless/srot-control-board/pull/143), ours, open |
-| the manager's `battery_compensation` health line | reads `BAT_COMP`: unknown until #143 is flashed, degraded when 0 (off), ok with the pack fraction |
+| a low pack's cut is scaled across the group and shows in `MIX_SAT_H/V`; a lost voltage source holds its value while armed; the board reports `BAT_COMP` | firmware [srot #143](https://github.com/Compasless/srot-control-board/pull/143), merged 2026-12-08 (a non-finite voltage is treated as a missing source). BUILT, NEVER FLOWN: not flashed |
+| the manager's `battery_compensation` health line | reads `BAT_COMP`: unknown on a board flashed before #143, degraded when 0 (off), ok with the pack fraction |
 | pack voltage from the ESCs as a second source | upstream ask, [srot #144](https://github.com/Compasless/srot-control-board/issues/144) |
 
 **Warning: not measured on our thrusters.** The bench proves the arithmetic, not the
