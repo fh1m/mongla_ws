@@ -90,6 +90,7 @@ def test_move_request_envelope_matches_the_firmware():
         ('SROT_MOVE_MAX_DURATION_S', srot_moves.MAX_DURATION_S),
         ('SROT_MOVE_MAX_DEPTH_M', srot_moves.MAX_DEPTH_M),
         ('SROT_MOVE_MAX_TURN_DEG', srot_moves.MAX_TURN_DEG),
+        ('SROT_MOVE_MAX_YAW_RATE_DPS', srot_moves.MAX_YAW_RATE_DPS),
         ('SROT_MOVE_MAX_STYLE_COUNT', srot_moves.MAX_STYLE_COUNT),
     ):
         assert _define(cfg, name) == ours, name
