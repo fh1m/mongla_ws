@@ -16,8 +16,8 @@ flowchart LR
     Power -->|local GPIO3 enable| FET[MOSFET and thruster power]
     Power -->|ESP-NOW channel 1, 4 Hz| Hengla[SROT / Hengla]
     Hengla -->|USB MAVLink 2, 115200| Manager[auv_manager_node / SrotFC]
-    Manager --> Battery[/mongla/thruster_pack]
-    Manager --> Safety[/mongla/safety]
+    Manager --> Battery["/mongla/thruster_pack"]
+    Manager --> Safety["/mongla/safety"]
     Hengla -->|parallel USB or LoRa| Bondor[Bondor]
 ```
 
