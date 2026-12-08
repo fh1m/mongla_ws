@@ -68,34 +68,37 @@ not by competition, with a deck-side override for every venue constant.
 
 ---
 
-## 3. Firmware PR queue — ours, open, in merge order
+## 3. Firmware asks from September — where each one is now
 
-Ordered by what each unlocks. **Do not author a new firmware PR without checking this list
-first**; twice already the thing to ask for was already open.
+The first batch went to the firmware team as pull requests numbered 1 to 28. Most are
+merged; the rest were moved to issues on 2026-12-03, so the old numbers no longer open
+anything. **Do not author a new firmware PR without checking this list and the open
+issues first**; twice already the thing to ask for was already open. State checked against
+`Compasless/srot-control-board` on 2026-12-08.
 
-| Tier | PR | What it unlocks |
+| Tier | Ask | State |
 |---|---|---|
-| Safety | **#15** AUTO never exits (MANUAL_CONTROL discarded after a move) | any mix of host servo and board moves |
-| Safety | **#8** SROT_MOVE reports ACCEPTED at 100 % while still running | trustworthy move completion |
-| Safety | **#12** KILL=0 is ambiguous; nothing refuses a cut kill switch | arm interlock |
-| Safety | **#14** `wrapPi` never terminates for a large finite input from PARAM_SET | a param write cannot hang the loop |
-| Safety | **#1** water-test readiness (stale `DEPTH_OUT`) | G1 diagnosis |
-| Link | **#17** companion link 115200 → 1 Mbaud (51.8 % full at idle) | headroom for every uplink |
-| Link | **#5** protocol honesty (REQUEST_MESSAGE, TIMESYNC) | a measured clock instead of an estimated one |
-| Nav | **#11** OPTICAL_FLOW_RAD ingest | flow on the board |
-| Nav | **#23** DIST leg (KF + cascaded PID, variance weighting, VISION_POSITION stage 1) | `move_*_dist` on srot — see §4 C1 |
-| Vision | **#18** LANDING_TARGET ingest + echo, actuates nothing | stages 2–4 of `VISION_API.md` |
-| Vision | **#19** standoff validity bound (35°) | safe standoff on the board |
-| Vision | **#2** VISION_API FOV + 31001 allocated twice | ID hygiene |
-| Control | **#20** mixer saturation computed then discarded; PIDs wind up | board anti-windup; host `allocator` reporter becomes real |
-| Control | **#21** setpoint shaping: Ruckig measured, NOT recommended | decision record only |
-| Health | **#10** ESC presence dropped one line from the wire | thruster health without inference |
-| Health | **#4** Pico ESC voltage/current/temp decoded then discarded | per-thruster health, ESC current channel |
-| Health | **#3** telemetry: log the decisions (+54 B/record) | post-run explanation |
-| Sensors | **#22** thruster as a velocity sensor | needs G2 |
-| Docs | **#16** MANUAL_CONTROL.z deviates from spec | — |
-| SAUVC | **#24** flare order over LoRa (`MAV_CMD_SROT_FLARE_ORDER` 31020) | Task 4; also needs H1 |
-| GS | ground station **#4** absent telemetry renders 0.00 m; joystick disable sends no neutral | operator display honesty |
+| Safety | AUTO never exits (MANUAL_CONTROL discarded after a move) | **merged** (PR 15, 2026-12-03): a finished move hands back to DEPTH_HOLD |
+| Safety | SROT_MOVE reports ACCEPTED at 100 % while still running | **fixed** by firmware #109 (issue 96 closed 2026-12-08) |
+| Safety | KILL=0 is ambiguous; nothing refuses a cut kill switch | PR 12 closed unmerged; the live asks are issues 41 and 61, and our #83 |
+| Safety | `wrapPi` never terminates for a large finite input from PARAM_SET | **merged** (PR 14) |
+| Safety | water-test readiness (stale `DEPTH_OUT`) | open, issue 91 |
+| Link | companion link 115200 to 1 Mbaud | **merged** (PR 17) as the `esp32-usb-1m` profile; the release build stays at 115200 |
+| Link | protocol honesty (REQUEST_MESSAGE, TIMESYNC) | open, issue 95 |
+| Nav | OPTICAL_FLOW_RAD ingest | open, issue 97; superseded in practice by the `VISION_SPEED_ESTIMATE` receiver |
+| Nav | DIST leg on the board | PR 23 closed; **merged** as firmware #110 behind `SROT_DISTANCE_CONTROL`, host side is #598 |
+| Vision | LANDING_TARGET ingest + echo, actuates nothing | open, issue 98 |
+| Vision | standoff validity bound (35 deg) | **merged** (PR 19) |
+| Vision | VISION_API FOV + 31001 allocated twice | open, issue 92 |
+| Control | mixer saturation computed then discarded; PIDs wind up | open, issue 99 |
+| Control | setpoint shaping: Ruckig measured, NOT recommended | decision record, issue 100 |
+| Health | ESC presence dropped one line from the wire | **merged** (PR 10) |
+| Health | Pico ESC voltage/current/temp decoded then discarded | open, issue 94 |
+| Health | telemetry: log the decisions (+54 B/record) | open, issue 93 |
+| Sensors | thruster as a velocity sensor | open, issue 101; needs G2 |
+| Docs | MANUAL_CONTROL.z deviates from spec | **merged** (PR 16) |
+| SAUVC | flare order over LoRa (`MAV_CMD_SROT_FLARE_ORDER` 31020) | **merged** (PR 24); also needs H1 |
+| GS | ground station: absent telemetry renders 0.00 m; joystick disable sends no neutral | ground-station PR 4 closed unmerged; re-check Bondor before relying on either |
 
 ### 2026-09-25 batch — written then, sent 2026-11-07
 
