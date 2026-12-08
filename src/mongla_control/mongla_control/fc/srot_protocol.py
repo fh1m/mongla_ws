@@ -101,6 +101,34 @@ ACK_NAMES = {ACK_ACCEPTED: 'ACCEPTED', ACK_TEMPORARILY_REJECTED: 'TEMPORARILY_RE
 MOVE_DETAIL_TIMED_OUT = 1
 MOVE_DETAIL_NOT_STARTED = 2
 MOVE_DETAIL_REACHED = 4
+
+# Request token (srot-control-board#119, firmware include/config.h). SROT_MOVE
+# param6 carries a whole number 1..MOVE_TOKEN_MAX, and every COMMAND_ACK for
+# that request returns it in result_param2 above the detail byte, in the same
+# frame. A board that does this says so with MOVE_CAP bit 0; one that does not
+# ignores param6 and replies with the bare detail.
+MOVE_DETAIL_MASK = 0xFF
+MOVE_TOKEN_SHIFT = 8
+MOVE_TOKEN_MAX = 0x7FFFFF
+MOVE_CAP_TOKEN = 1
+
+
+def move_ack_token(result_param2) -> int:
+    """The request token in a SROT_MOVE ACK's result_param2; 0 when it has none."""
+    try:
+        value = int(result_param2)
+    except (TypeError, ValueError):
+        return 0
+    return value >> MOVE_TOKEN_SHIFT if value > 0 else 0
+
+
+def move_ack_detail(result_param2) -> int:
+    """The MOVE_DETAIL_* in a SROT_MOVE ACK's result_param2, with or without a token."""
+    try:
+        value = int(result_param2)
+    except (TypeError, ValueError):
+        return 0
+    return value & MOVE_DETAIL_MASK if value > 0 else 0
 MAV_SEVERITY_WARNING = 4
 
 CMD_SROT_MOVE = 31000      # the one custom verb; rides inside a COMMAND_LONG
@@ -260,6 +288,8 @@ BOARD_SUPPORT = {
                           'the board never flies a stored route'),
     'measured_distance': ('experimental', 'srot-control-board#110 (wire type 10)',
                           'stock firmware DENIES it; separate build profile'),
+    'move_request_token': ('experimental', 'srot-control-board#119 (SROT_MOVE param6)',
+                           'every move carries one; firmware without MOVE_CAP ignores it'),
     'velocity_uplink': ('experimental', 'srot-control-board#108',
                         'bench receiver profile; stock ignores it'),
 }

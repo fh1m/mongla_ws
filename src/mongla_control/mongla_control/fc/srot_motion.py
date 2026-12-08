@@ -187,7 +187,20 @@ class SrotMotion:
                     f'(ACK said 100 %); a failsafe or mode change cancelled it')
         return None
 
-    def _move_ack(self):
+    def _next_move_token(self) -> float:
+        """A fresh request token for SROT_MOVE param6: a whole number in
+        1..MOVE_TOKEN_MAX, which a float carries exactly."""
+        self._move_token = getattr(self, '_move_token', 0) % sp.MOVE_TOKEN_MAX + 1
+        return float(self._move_token)
+
+    def _move_ack(self, token=None):
+        """Our latest SROT_MOVE ACK, or None.
+
+        With `token`, an ACK that names another request is not ours: a late
+        terminal ACK of the previous move cannot complete this one (#627). An
+        ACK that names none is ours only on a board that does not return
+        tokens. Without `token` (the drain) every ACK of ours is returned.
+        """
         ack = (self._own_ack if getattr(self, '_own_ack_fed', False)
                else self._cache('COMMAND_ACK'))
         if ack is None or getattr(ack, 'command', None) != sp.CMD_SROT_MOVE:
@@ -198,6 +211,12 @@ class SrotMotion:
         if (getattr(ack, 'target_system', 0) not in (0, sp.SOURCE_SYSID)
                 or getattr(ack, 'target_component', 0) not in (0, sp.SOURCE_COMPID)):
             return None
+        if token is not None:
+            named = sp.move_ack_token(getattr(ack, 'result_param2', 0))
+            if named:
+                self._board_tokens = True
+            if named != int(token) and (named or getattr(self, '_board_tokens', False)):
+                return None
         return ack
 
     def _drain_move_acks(self, wait_s: float = MOVE_ACK_DRAIN_S) -> int:
@@ -208,8 +227,10 @@ class SrotMotion:
         sequence's CANCELLED (or ACCEPTED, if it had just completed) -- on its
         stream task's next tick, followed by the STOP's own terminal ACK. Both
         ARRIVE AFTER the following command's send, so no timestamp filter can
-        exclude them, and the move ACK carries no sequence id to bind to
-        (`result_param2` carries result detail). Returning without
+        exclude them, and on firmware without request tokens the move ACK
+        carries nothing to bind to (`result_param2` is only the detail). With
+        tokens `_move_ack(token=...)` refuses them by name, and this drain is
+        what still covers a board that has none. Returning without
         consuming them let `yaw_right` report SUCCEEDED in ~20 ms off the STOP's
         ACCEPTED while the board had only just begun the turn.
 
@@ -255,7 +276,7 @@ class SrotMotion:
         if self.get_mode() == 'SURFACE':
             return False
         return self._command_long(sp.CMD_SROT_MOVE, p1=float(sp.MOVE_STOP),
-                                  abort_fn=abort_fn)
+                                  p6=self._next_move_token(), abort_fn=abort_fn)
 
     # ------------------------------------------------------------------ #
     #  move() -- the mongla-verb -> SROT_MOVE mapping + ACK state machine #
@@ -318,12 +339,13 @@ class SrotMotion:
         if abort_fn is not None and abort_fn():
             return MoveResult(ABORTED, f'{verb}: aborted before send')
         try:
+            token = self._next_move_token()
             if self._command_long(sp.CMD_SROT_MOVE, p1=p1, p2=p2, p3=p3, p4=p4,
-                                  p5=p5, abort_fn=abort_fn) is False:
+                                  p5=p5, p6=token, abort_fn=abort_fn) is False:
                 return MoveResult(DENIED, f'{verb}: cancelled or SURFACE was requested')
             self._last_leg = None
             res = self._relay_move_ack(verb, on_progress, abort_fn,
-                                       _ack_budget_s(verb, p1, p2, p5))
+                                       _ack_budget_s(verb, p1, p2, p5), token=token)
         except BaseException:
             # The GCS heartbeat is independent and may remain alive after this
             # callback fails; a board AUTO primitive will otherwise keep running.
@@ -363,7 +385,8 @@ class SrotMotion:
         return MoveResult(hold.code, f'{res.reason} -- hold {settle:g} s did not '
                                      f'complete: {hold.reason}')
 
-    def _relay_move_ack(self, verb, on_progress, abort_fn, budget) -> MoveResult:
+    def _relay_move_ack(self, verb, on_progress, abort_fn, budget,
+                        token=None) -> MoveResult:
         """Wait for the terminal ACK. A STALL IS SILENCE, not slowness (B39).
 
         The MAVLink command protocol is explicit about this: *"The GCS should have
@@ -394,22 +417,24 @@ class SrotMotion:
                 self.stop_motion()       # real brake, then STOP -> board CANCELs the seq
                 self._drain_move_acks()  # issue #10: leave nothing for the NEXT move
                 return MoveResult(ABORTED, f'{verb}: aborted (braked to a stop)')
-            ack = self._move_ack()
+            ack = self._move_ack(token=token)
             if ack is not None:
                 if ack.result in sp.TERMINAL_ACKS:
                     code = _ACK_TO_CODE[ack.result]
                     if code == SUCCEEDED:
                         cut = self._cut_short_by_mode_change(
                             getattr(ack, '_mono', None),
-                            reached=getattr(ack, 'result_param2', 0) == sp.MOVE_DETAIL_REACHED,
+                            reached=sp.move_ack_detail(
+                                getattr(ack, 'result_param2', 0)) == sp.MOVE_DETAIL_REACHED,
                             owns_depth=(verb == 'set_depth'))
                         if cut is not None:
                             return MoveResult(FAILED, f'{verb}: {cut}')
                     if on_progress is not None and code == SUCCEEDED:
                         on_progress(1.0)
                     return MoveResult(
-                        code, self._terminal_reason(verb, code, ack.result,
-                                                    getattr(ack, 'result_param2', 0)))
+                        code, self._terminal_reason(
+                            verb, code, ack.result,
+                            sp.move_ack_detail(getattr(ack, 'result_param2', 0))))
                 if ack.result == sp.ACK_IN_PROGRESS:
                     prog = float(getattr(ack, 'progress', 0)) / 100.0
                     if prog != last_prog:
