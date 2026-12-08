@@ -302,12 +302,13 @@ BOARD_SUPPORT = {
                           'the board never flies a stored route'),
     'measured_distance': ('experimental', 'srot-control-board#110 (wire type 10)',
                           'stock firmware DENIES it; separate build profile'),
-    'move_request_token': ('experimental', 'srot-control-board#119 (SROT_MOVE param6)',
-                           'every move carries one; firmware without MOVE_CAP ignores it'),
+    'move_request_token': ('stock', 'srot-control-board#119 (SROT_MOVE param6)',
+                           'every move carries one; a board flashed before it says no '
+                           'MOVE_CAP and ignores it'),
     'velocity_uplink': ('experimental', 'srot-control-board#108',
                         'sent by default; only a distance-control build ingests it '
                         'and says so with DIST_CAP, stock drops it'),
-    'flow_uplink': ('experimental', 'srot-control-board#132',
+    'flow_uplink': ('experimental', 'srot-control-board#132 (esp32-mongla7-fused-distance)',
                     'the camera flow itself, sent as the camera component, only to a '
                     'fused-distance build that says FLOW_CAP'),
 }
