@@ -276,6 +276,8 @@ class HealthMixin:
         # watching, rather than the capability arriving with no consumer.
         self._health.register('allocator', lambda: _hr.allocator(
             getattr(fc, 'allocator_saturation', lambda: None)()))
+        self._health.register('battery_compensation', lambda: _hr.battery_compensation(
+            getattr(fc, 'battery_compensation', lambda: None)()))
         self._health.register('thrusters', lambda: _hr.thrusters(
             getattr(fc, 'thruster_health', lambda: None)()))
         self._health.register('thruster_power', lambda: _hr.thruster_power(

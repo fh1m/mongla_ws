@@ -81,6 +81,14 @@ def test_srot_move_command_id():
     assert sp.CMD_SROT_MOVE == 31000
 
 
+def test_the_battery_compensation_name_matches_the_firmware():
+    from mongla_control.fc.srot_fc import SrotFC
+    stream = _read('src', 'comms', 'mav_stream.cpp')
+    if '"BAT_COMP"' not in stream:
+        pytest.skip('This firmware does not report its battery compensation (srot #143)')
+    assert f'"{SrotFC.BATTERY_COMP_NAME}"' in stream
+
+
 def test_move_request_envelope_matches_the_firmware():
     from mongla_control.fc import srot_moves
     cfg = _read('include', 'config.h')
