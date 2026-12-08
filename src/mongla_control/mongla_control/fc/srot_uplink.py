@@ -13,7 +13,6 @@ import time
 from typing import Optional
 
 from . import srot_protocol as sp
-from ._srot_base import mavutil
 
 
 class SrotUplink:
@@ -106,8 +105,7 @@ class SrotUplink:
                 0)                               # position_valid = 0, angle-only
 
     def send_speed_estimate(self, vx: float, vy: float, var_x: float,
-                            var_y: float, board_s: Optional[float], *,
-                            direct_flow: bool = False) -> bool:
+                            var_y: float, board_s: Optional[float]) -> bool:
         """Our filtered BODY velocity to the board, as VISION_SPEED_ESTIMATE (103).
 
         The PI measures, the board closes the loop. A distance move is an
@@ -139,15 +137,7 @@ class SrotUplink:
                0.0, float(var_y), 0.0,
                0.0, 0.0, sp.SPEED_Z_UNOBSERVED_VAR)
         with self._tx_lock:
-            encoder = self.master.mav
-            if direct_flow:
-                camera_encoder = getattr(self, '_flow_encoder', None)
-                if camera_encoder is None or camera_encoder.file is not encoder.file:
-                    camera_encoder = self._flow_encoder = mavutil.mavlink.MAVLink(
-                        encoder.file, srcSystem=encoder.srcSystem,
-                        srcComponent=sp.DIRECT_FLOW_COMPONENT)
-                encoder = camera_encoder
-            encoder.vision_speed_estimate_send(
+            self.master.mav.vision_speed_estimate_send(
                 int(board_s * 1e6), float(vx), float(vy), 0.0, cov, 0)
         return True
 
@@ -210,13 +200,6 @@ class SrotUplink:
         heard = getattr(self, '_velocity_ingest_mono', None)
         return heard is not None and (
             time.monotonic() - heard <= sp.VELOCITY_INGEST_MAX_AGE_S)
-
-    def ingests_direct_flow(self) -> bool:
-        heard = getattr(self, '_direct_flow_cap_mono', None)
-        return heard is not None and time.monotonic() - heard <= sp.VELOCITY_INGEST_MAX_AGE_S
-
-    def note_direct_flow(self) -> None:
-        self._direct_flow_cap_mono = time.monotonic()
 
     def send_position_estimate(self, x: float, y: float, z: float, yaw: float,
                                cov6, board_s: Optional[float],
