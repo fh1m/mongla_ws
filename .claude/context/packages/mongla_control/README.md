@@ -59,7 +59,8 @@ Only two, and they are pixel-native: no metric model of the world is needed to u
 
 Neither raises. Both return an outcome — aligned, lost, timed out, no camera, aborted,
 drifted — plus where the target was when the verb ended, so a mission can recover instead of
-guessing. They actuate through `MANUAL_CONTROL` in STABILIZE at 50 Hz.
+guessing. They actuate through `MANUAL_CONTROL` in DEPTH_HOLD at 50 Hz, entering it
+themselves and logging the depth it will hold; `keep_mode` stays in STABILIZE.
 
 ### One tick of `vision_align`
 
@@ -158,6 +159,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `bearing.py` | Pixels to bearings. The conversion that gives our vision gains units. |
 | `channel.py` | Exact integer identities at actuator boundaries; never round a channel. |
 | `commands.py` | Single source of truth for every /mongla/move command. |
+| `drive_verb.py` | `drive`: one leased compound leg on MANUAL_CONTROL (#614). |
 | `errors.py` | Verb-layer exceptions. |
 | `geometric_allocation.py` | Allocate a wrench to thrusters using the hull's real geometry. |
 | `hydrodynamics.py` | What the hull's SHAPE implies, before anybody weighs anything. |

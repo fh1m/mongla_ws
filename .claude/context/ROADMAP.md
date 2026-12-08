@@ -62,46 +62,50 @@ not by competition, with a deck-side override for every venue constant.
 | G1 | **Board depth loop has never run closed under this stack.** Every srot move enters AUTO, which closes depth, so this gates `move_forward` too. It did close in `DEPTH_HOLD`, on the old hull in the firmware team's 2026-08-06/07 water tests, where the DEPTH_HOLD to AUTO transition crashed the board (fw `09d0033`, `f533bd2`) | OPEN (last read 2026-09-15: `DEPTH_OUT` absent while disarmed; re-checked 2026-11-10: no board attached to the dev box or Kutum, so not re-read; closing needs the armed checks) | bench: the two armed checks in `srot-integration.md` |
 | G1b | **Warning: `FRAME_REVERSE` vs MOTOR_DETECT.** On this hull `FRAME_REVERSE = 1`, and MOTOR_DETECT converges to the configuration that cancels it — so a detect run leaves every axis inverted in every closed-loop mode, and Motor Test confirms the wrong answer. **Do not run MOTOR_DETECT on this hull until upstream `pr-q` lands** | OPEN (upstream, [#34](https://github.com/RakibulIslam1/srot-control-board/issues/34)) | `upstream/pr-q-motor-detect-and-frame-reverse.md`; source-read, not bench-verified |
 | G2 | **Thrusters fitted and ESC RPM non-zero.** 958/958 ESC frames read 0 with nothing attached; `THR_TRIM_EN=0` WARN | OPEN (hardware) | blocks `thrust_model`, the RPM velocity sensor, ESC current as a BLOCKED channel |
-| G3 | **Firmware PR merge.** 28 of our PRs open on `srot-control-board` (#1-#39), none ever merged (re-checked 2026-11-09: all 28 OPEN). `tools/ci/backlog_drift.py` re-reads each cited one weekly | OPEN | `gh pr list -R RakibulIslam1/srot-control-board`; see §3 |
+| G3 | **Firmware PR merge.** Our branches on `srot-control-board`, re-checked 2026-12-04: 9 merged (#10, #14-#17, #19, #24, #31, #39), 19 closed, 1 open (#111, ARC). #39's allocator is compiled out of release builds; its seven-thruster class, `FRAME_CLASS` 3, merged on 2026-12-08 (#125) with #123 and #128, and its motor order is unchecked on the vehicle. `tools/ci/backlog_drift.py` re-reads each cited one weekly | OPEN (#111, #114) | `gh pr list -R Compasless/srot-control-board --state all`; see §3 |
 | G4 | Board config applied 2026-09-15: Bar30 re-zeroed (+0.005 m), `LEAK_EN=1`, `MOT_BAT_V_MAX=16.8`, read back | DONE (re-verify after any reflash) | operator |
 | G5 | Tool offsets: torpedo and dropper are `unmeasured: true`, so every fire through them warns and aims the camera centre | OPEN (tape measure) | `src/mongla_vision/config/tool_geometry.yaml` |
 
 ---
 
-## 3. Firmware PR queue — ours, open, in merge order
+## 3. Firmware asks from September — where each one is now
 
-Ordered by what each unlocks. **Do not author a new firmware PR without checking this list
-first**; twice already the thing to ask for was already open.
+The first batch went to the firmware team as pull requests numbered 1 to 28. Most are
+merged; the rest were moved to issues on 2026-12-03, so the old numbers no longer open
+anything. **Do not author a new firmware PR without checking this list and the open
+issues first**; twice already the thing to ask for was already open. State checked against
+`Compasless/srot-control-board` on 2026-12-08.
 
-| Tier | PR | What it unlocks |
+| Tier | Ask | State |
 |---|---|---|
-| Safety | **#15** AUTO never exits (MANUAL_CONTROL discarded after a move) | any mix of host servo and board moves |
-| Safety | **#8** SROT_MOVE reports ACCEPTED at 100 % while still running | trustworthy move completion |
-| Safety | **#12** KILL=0 is ambiguous; nothing refuses a cut kill switch | arm interlock |
-| Safety | **#14** `wrapPi` never terminates for a large finite input from PARAM_SET | a param write cannot hang the loop |
-| Safety | **#1** water-test readiness (stale `DEPTH_OUT`) | G1 diagnosis |
-| Link | **#17** companion link 115200 → 1 Mbaud (51.8 % full at idle) | headroom for every uplink |
-| Link | **#5** protocol honesty (REQUEST_MESSAGE, TIMESYNC) | a measured clock instead of an estimated one |
-| Nav | **#11** OPTICAL_FLOW_RAD ingest | flow on the board |
-| Nav | **#23** DIST leg (KF + cascaded PID, variance weighting, VISION_POSITION stage 1) | `move_*_dist` on srot — see §4 C1 |
-| Vision | **#18** LANDING_TARGET ingest + echo, actuates nothing | stages 2–4 of `VISION_API.md` |
-| Vision | **#19** standoff validity bound (35°) | safe standoff on the board |
-| Vision | **#2** VISION_API FOV + 31001 allocated twice | ID hygiene |
-| Control | **#20** mixer saturation computed then discarded; PIDs wind up | board anti-windup; host `allocator` reporter becomes real |
-| Control | **#21** setpoint shaping: Ruckig measured, NOT recommended | decision record only |
-| Health | **#10** ESC presence dropped one line from the wire | thruster health without inference |
-| Health | **#4** Pico ESC voltage/current/temp decoded then discarded | per-thruster health, ESC current channel |
-| Health | **#3** telemetry: log the decisions (+54 B/record) | post-run explanation |
-| Sensors | **#22** thruster as a velocity sensor | needs G2 |
-| Docs | **#16** MANUAL_CONTROL.z deviates from spec | — |
-| SAUVC | **#24** flare order over LoRa (`MAV_CMD_SROT_FLARE_ORDER` 31020) | Task 4; also needs H1 |
-| GS | ground station **#4** absent telemetry renders 0.00 m; joystick disable sends no neutral | operator display honesty |
+| Safety | AUTO never exits (MANUAL_CONTROL discarded after a move) | **merged** (PR 15, 2026-12-03): a finished move hands back to DEPTH_HOLD |
+| Safety | SROT_MOVE reports ACCEPTED at 100 % while still running | **fixed** by firmware #109 (issue 96 closed 2026-12-08) |
+| Safety | KILL=0 is ambiguous; nothing refuses a cut kill switch | PR 12 closed unmerged; the live asks are issues 41 and 61, and our #83 |
+| Safety | `wrapPi` never terminates for a large finite input from PARAM_SET | **merged** (PR 14) |
+| Safety | water-test readiness (stale `DEPTH_OUT`) | open, issue 91 |
+| Link | companion link 115200 to 1 Mbaud | **merged** (PR 17) as the `esp32-usb-1m` profile; the release build stays at 115200 |
+| Link | protocol honesty (REQUEST_MESSAGE, TIMESYNC) | open, issue 95 |
+| Nav | OPTICAL_FLOW_RAD ingest | open, issue 97; superseded in practice by the `VISION_SPEED_ESTIMATE` receiver |
+| Nav | DIST leg on the board | PR 23 closed; **merged** as firmware #110 behind `SROT_DISTANCE_CONTROL`, host side is #598 |
+| Vision | LANDING_TARGET ingest + echo, actuates nothing | open, issue 98 |
+| Vision | standoff validity bound (35 deg) | **merged** (PR 19) |
+| Vision | VISION_API FOV + 31001 allocated twice | open, issue 92 |
+| Control | mixer saturation computed then discarded; PIDs wind up | open, issue 99 |
+| Control | setpoint shaping: Ruckig measured, NOT recommended | decision record, issue 100 |
+| Health | ESC presence dropped one line from the wire | **merged** (PR 10) |
+| Health | Pico ESC voltage/current/temp decoded then discarded | open, issue 94 |
+| Health | telemetry: log the decisions (+54 B/record) | open, issue 93 |
+| Sensors | thruster as a velocity sensor | open, issue 101; needs G2 |
+| Docs | MANUAL_CONTROL.z deviates from spec | **merged** (PR 16) |
+| SAUVC | flare order over LoRa (`MAV_CMD_SROT_FLARE_ORDER` 31020) | **merged** (PR 24); also needs H1 |
+| GS | ground station: absent telemetry renders 0.00 m; joystick disable sends no neutral | ground-station PR 4 closed unmerged; re-check Bondor before relying on either |
 
 ### 2026-09-25 batch — written then, sent 2026-11-07
 
 Bodies in [`upstream/`](upstream/README.md). They waited six weeks because the session
-that wrote them had read-only GitHub access. Now **P is PR [#39](https://github.com/RakibulIslam1/srot-control-board/pull/39)** (the
-patch built natively but not for the ESP32 until one stale call was fixed), and
+that wrote them had read-only GitHub access. **P is PR [#39](https://github.com/Compasless/srot-control-board/pull/39)**, merged 2026-12-03 behind a
+build flag that release builds leave off (the patch built natively but not for the ESP32
+until one stale call was fixed), and
 **Q, R, S, T, U are issues [#34](https://github.com/RakibulIslam1/srot-control-board/issues/34) to [#38](https://github.com/RakibulIslam1/srot-control-board/issues/38)**. #25 carries the
 corrected geometry and the final seven-thruster hull.
 
@@ -132,8 +136,8 @@ re-ask.
 
 | # | Item | State | Note |
 |---|---|---|---|
-| C1 | A distance-closed move | **OPEN, firmware** | no host verb exists; it needs velocity ingest on the board (#23). When it merges, add the verb as a board primitive and flip `velocity_uplink` default to true in the same change. The host heading lock, `arc` and the STYLE yaw spin left with the old backend (2026-11-06): the board holds heading, and its own primitives cover the rest |
-| C2 | `velocity_uplink` / `position_uplink` on by default | OFF (both `False`) | gated on #23 and G1 |
+| C1 | A distance-closed move | **OPEN, firmware flag** | the board has it as wire type 10 behind `SROT_DISTANCE_CONTROL` (firmware #110), which stock builds deny; the host verb is #598. The host heading lock, `arc` and the STYLE yaw spin left with the old backend (2026-11-06): the board holds heading, and its own primitives cover the rest |
+| C2 | `velocity_uplink` / `position_uplink` on by default | velocity **ON** (2026-12-08), position OFF | velocity costs 680 B/s host to board (measured-bars 119) and the status topic says whether the board ingests it; nothing on the board reads a position yet |
 | C3 | Altitude HOLD verb (height above floor as a Z mode) | OPEN | height is published (`floor_height`, `mongla.floor_height()`); holding it needs G1 |
 | C4 | Near-surface gain set | **DEFERRED (evidence) 2026-09-17** | board depth PID is one fixed gain set (`depth_control.cpp:40`); near-surface suction/wave coupling is a moving-body-in-waves effect and SAUVC 2026 is indoor. After G1, log `DEPTH_ERR` vs depth; add gains (firmware PR) only if the data show a near-surface error |
 | C5 | Autotune entry point | **DONE 2026-09-17 (operator, not mission)** | `ros2 run mongla_manager autotune` prints the live PID briefing; `--confirm "RUN AUTOTUNE IN WATER"` runs it; Ctrl-C aborts to STABILIZE + disarm; refuses a port the manager holds. Deliberately NOT a mission verb. Needs G1 before it is useful |
@@ -301,7 +305,7 @@ with no reason.
 | `lock` | `true` | XFeat anchor + LK follower ladder | `lock_node` | holds the target through detection gaps (the manager steers on it, `vision.lock_s` 1.0) and its XFeat bank publishes loop-closure fixes |
 | `paused` | `true` | detectors idle until a mission resumes one | detectors | one model alone has the chip (downward 58.6 Hz against 32 with both); the mission resumes what it needs, `use_both_cameras()` for both |
 | `medium` | `water` | flat-port rectification in flow, lock, pnp | three nodes | the vehicle works in water; `air` is the bench |
-| `velocity_uplink` | `false` | RIEKF body velocity → board (103) | manager | the board drops msgid 103 until firmware PR #23 lands, and the link is 51.8 % full at idle |
+| `velocity_uplink` | `true` | RIEKF body velocity → board (103); each sample sent is echoed on `/mongla/velocity_uplink` and the reason it is or is not sending on `/mongla/velocity_uplink/status`, which also says whether the board announces ingest (`DIST_CAP`). A board that runs its own estimator says `FLOW_CAP` instead (srot-control-board#132): it is sent the downward camera's flow itself, each interval with its own variance, as the camera component (100), and our filter's velocity is then not sent. Shown in Batighor's Flow and Navigation tabs (#602) | manager | 680 B/s host to board (measured-bars 119); a stock board drops msgid 103, only a distance-control build ingests it |
 | `position_uplink` | `false` | RIEKF pose → board (102) | manager | no firmware consumes msgid 102 yet |
 | `mixer_aware` | `true` | srot vision frames prioritised yaw-first + saturation-aware anti-windup | manager `vision.mixer_aware` | measured on the board's mixer |
 | `zupt` | `true` | zero-velocity updates when still — and only after the thruster demand has been known-centred for max(1 s, 3 τ) (#25) | localization | bounds drift while holding still |
@@ -309,6 +313,7 @@ with no reason.
 | `use_yaw` | `false` | fuse the landmark heading anchor | localization | until `anchor_on()` makes heading absolute, fusing it converges to its own construction; the mission turns it on with the anchor |
 | `retrodict` | `false` | apply flow/depth/fixes at their own stamp, replaying later events | localization | measured on Kutum (measured-bars 90): +3.9 to +6.1 % of a core while moving, over the 5 % bar, for an accuracy gain not yet measured. Reversal: a moving-truth run that shows on-arrival flow costs position |
 | `caustics` | `true` | sun-caustic erosion + bare-floor refusal | flow `caustic_suppression` | measured on the real archive: flow tracks the waves without it |
+| `dwn_detect` | `false` | the downward camera feeds flow only, one channel, no detector in its process; `true` puts a detector beside it at about half the flow rate | vision process | the vehicle's mono camera is the velocity sensor (owner, 2026-12-08); the flow rate on Kutum is still owed (measured-bars 118) |
 | `lane_lines` | `false` | lane-line heading (mod 180) yaw bound | flow | a path marker is also a dark band, and the reader cannot tell them apart yet (`_read_the_lane`) |
 | `tile_m` | `0.0` | tile grating height + yaw bound (0 = off; the venue's tile size = on) | flow | the tile size is the venue's; a wrong one is a wrong height, so it is set on the day in `~/mongla/deck/bringup.yaml` |
 | `baro_calibration` | `true` | re-zero the Bar30 in `mission_reset` | manager | depth is read relative to the surface on the day |

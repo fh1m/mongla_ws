@@ -211,6 +211,15 @@ def _bounded_turn(kw) -> float:
     return v
 
 
+def _turn_rate(kw) -> float:
+    rate = _finite_param('yaw_rate_deg_s', kw.get('yaw_rate_deg_s', 0.0))
+    # The firmware uses its default for all p3 <= 1. Reject non-zero values
+    # in that region so an explicit request is never silently ignored.
+    if rate == 0.0 or 1.0 < rate <= 360.0:
+        return rate
+    raise ValueError('yaw_rate_deg_s must be 0 (board default), or >1 and <=360 deg/s')
+
+
 def _build_params(verb: str, kw: dict):
     """mongla verb + Move.Goal-ish kwargs -> (p1, p2, p3, p4, p5). Raises KeyError
     for an unmapped verb, ValueError for a bad parameter. This is THE verb table.
@@ -245,14 +254,14 @@ def _build_params(verb: str, kw: dict):
     if verb == 'move_right':
         return (sp.MOVE_STRAFE_R, dur, speed, 0.0, tmo)
     if verb == 'yaw_left':
-        return (sp.MOVE_TURN, -abs(_bounded_turn(kw)), 0.0,
+        return (sp.MOVE_TURN, -abs(_bounded_turn(kw)), _turn_rate(kw),
                 float(sp.TURN_RELATIVE), tmo)
     if verb == 'yaw_right':
-        return (sp.MOVE_TURN, abs(_bounded_turn(kw)), 0.0,
+        return (sp.MOVE_TURN, abs(_bounded_turn(kw)), _turn_rate(kw),
                 float(sp.TURN_RELATIVE), tmo)
     if verb == 'turn':
         # mongla 'turn' is an ABSOLUTE heading -> needs MAG_YAW_REF=1 on the board.
-        return (sp.MOVE_TURN, _bounded_turn(kw), 0.0,
+        return (sp.MOVE_TURN, _bounded_turn(kw), _turn_rate(kw),
                 float(sp.TURN_ABSOLUTE), tmo)
     if verb == 'set_depth':
         return (sp.MOVE_DIVE, _depth_to_dive(kw), 0.0, 0.0, tmo)

@@ -224,6 +224,12 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
 
         self._pub_vel = self.create_publisher(
             TwistWithCovarianceStamped, f'{ns}/velocity', 10)
+        self._control_velocity_enabled = False
+        self._control_velocity_time = 0.0
+        self._pub_control_vel = self.create_publisher(
+            TwistWithCovarianceStamped, f'{ns}/control_velocity', 2)
+        self.create_subscription(String, '/mongla/flow/control_velocity_request',
+                                 self._on_control_velocity_request, 2)
         self._pub_quality = self.create_publisher(UInt8, f'{ns}/flow_quality', 10)
         # The floor's grid orientation, absolute in the POOL frame modulo 90
         # degrees. Its own topic rather than folded into the velocity message,
@@ -361,6 +367,10 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
             'pool_floor_xyz': self._set_floor,
         })
 
+    def _on_control_velocity_request(self, msg) -> None:
+        self._control_velocity_time = time.monotonic()
+        self._control_velocity_enabled = msg.data == 'enabled'
+
     def height_source(self) -> str:
         """'tiles', 'survey', 'survey, no position', 'pool_depth' or 'none'."""
         if getattr(self, '_tile_height', None) is not None:
@@ -380,10 +390,17 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         if src != self._hsrc_last:
             self._hsrc_last = src
             self._pub_hsrc.publish(String(data=src))
-            (self.get_logger().warn if src == 'none' else self.get_logger().info)(
-                f'[FLOW ] height source: {src}'
-                + (' -- every interval is refused until a course or pool_depth_m '
-                   'gives the floor' if src == 'none' else ''))
+            # Two call sites: rclpy refuses one line that changes severity.
+            if src == 'none':
+                self.get_logger().warn(
+                    f'[FLOW ] height source: {src}'
+                    + (' -- every interval is refused until a course or pool_depth_m '
+                       'gives the floor' if src == 'none' else ''))
+            else:
+                self.get_logger().info(
+                    f'[FLOW ] height source: {src}'
+                    + (' -- every interval is refused until a course or pool_depth_m '
+                       'gives the floor' if src == 'none' else ''))
 
     def _set_pool(self, depth: float, lo: float, hi: float, *,
                   live: bool = False) -> None:

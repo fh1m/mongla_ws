@@ -87,7 +87,7 @@ def test_a_blind_or_failed_gate_is_recorded_unconfirmed():
     msg, ok = d.notes['navigation'][-1]
     assert not ok and msg.startswith('unconfirmed')
     msg, ok = _run().notes['navigation'][-1]
-    assert ok and msg.startswith('estimated crossing')
+    assert ok and msg.startswith('ESTIMATED_CROSSING')
     assert 'not independently verified' in msg
 
 
@@ -234,3 +234,39 @@ def test_the_plan_and_the_verdicts_ask_about_the_same_tasks(monkeypatch):
     assert set(asked) == {'target_acquisition', 'flares'}
     assert 'plan:flares' in d.notes
 
+
+
+# --------------------------------------------------------------------------- #
+#  A flare is pushed only after an approach that reached contact range (#607)  #
+# --------------------------------------------------------------------------- #
+
+def _bump(approach):
+    from mongla_planner.vision_dsl import VisionResult
+    d = _Rec()
+    d.vision.move = lambda *a, **k: (d.calls.append(('vision_move', a, k)), approach)[1]
+    sauvc_full.bump(d, 'yellow_flare')
+    return d, VisionResult
+
+
+@pytest.mark.parametrize('reason', ['LOST', 'TIMEOUT', 'DRIFTED', 'NO_CAMERA', 'FAILED'])
+def test_an_approach_that_did_not_reach_contact_range_never_pushes(reason):
+    from mongla_planner.vision_dsl import VisionResult
+    d, _ = _bump(VisionResult(ok=False, reason=reason))
+    assert 'move_forward' not in d.sent
+    assert d.sent[-1] == 'move_back'                    # clear of the flare
+    msg, ok = d.notes['yellow_flare'][-1]
+    assert not ok and reason in msg and 'not pushed' in msg
+
+
+def test_an_aborted_approach_moves_no_further():
+    from mongla_planner.vision_dsl import VisionResult
+    d, _ = _bump(VisionResult(ok=False, reason='ABORTED'))
+    assert d.sent[-1] == 'vision_move'
+
+
+def test_a_push_is_reported_as_contact_attempted_not_knocked_off():
+    from mongla_planner.vision_dsl import VisionResult
+    d, _ = _bump(VisionResult(ok=True, reason='ALIGNED'))
+    assert d.sent[-2:] == ['move_forward', 'move_back']
+    msg, _ok = d.notes['yellow_flare'][-1]
+    assert 'contact attempted' in msg and 'not confirmed' in msg

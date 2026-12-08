@@ -186,6 +186,13 @@ def test_the_firmware_is_pinned_to_one_exact_commit():
     assert re.fullmatch(r'[0-9a-f]{40}', rev), rev
 
 
+def test_the_pin_is_the_whole_firmware_identity():
+    """No candidate patch beside the pin: one commit says which firmware CI ran."""
+    bench = PIN.parent
+    assert not list(bench.glob('*.patch')) and not list(bench.glob('FIRMWARE_CANDIDATE*'))
+    assert not (ROOT / 'tools/ci/apply_firmware_candidate.py').exists()
+
+
 def test_ci_builds_the_bench_from_the_pin_and_checks_what_it_fetched():
     code = '\n'.join(l for l in SCRIPT.splitlines() if not l.lstrip().startswith('#'))
     assert 'tools/bench/control_bench/FIRMWARE_PIN' in code
@@ -193,11 +200,25 @@ def test_ci_builds_the_bench_from_the_pin_and_checks_what_it_fetched():
     assert '!= "$fw_rev"' in code, 'the fetched commit is not compared with the pin'
     assert 'export SROT_FW_DIR="$fw_dir" SROT_FIRMWARE="$fw_dir"' in code
     assert 'bash tools/bench/control_bench/build.sh' in code
-    verified = code.index('python3 tools/ci/apply_firmware_candidate.py')
+    checked = code.index('!= "$fw_rev"')
     build = code.index('bash tools/bench/control_bench/build.sh')
-    assert verified < build, 'never compile an unverified firmware proposal'
+    assert checked < build, 'never compile a firmware that is not the pin'
+    # The pin is a commit on the firmware's own main. CI judges that tree as it
+    # is: a patch applied on top would be a firmware nobody else has.
+    assert re.search(r'git (-C \S+ )?(apply|am|cherry-pick)\b', code) is None, \
+        'CI must not patch the pinned firmware'
+    assert 'apply_firmware_candidate' not in code
     run = code.index('-m pytest')
     assert build < run, 'the bench is built after the tests that need it'
     assert 'tools/bench/control_bench' in code[run:].splitlines()[0]
     assert re.search(r'git (-C \S+ )?(push|commit)', code) is None, \
         'CI only ever reads the firmware repository'
+
+
+def test_a_hung_test_is_named_and_bounded():
+    """A hang held two required jobs for an hour on 2026-12-03 with no name in
+    the log. The run is bounded and a slow test dumps every thread's stack."""
+    code = '\n'.join(l for l in SCRIPT.splitlines() if not l.lstrip().startswith('#'))
+    line = next(l for l in code.splitlines() if re.search(r'-m pytest\b', l))
+    assert re.search(r'^\s*timeout\b[^|]*\s\d+m\s+python3 -m pytest\b', line), line
+    assert re.search(r'-o faulthandler_timeout=\d+', line), line

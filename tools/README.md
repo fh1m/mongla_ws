@@ -86,6 +86,7 @@ For an engineer at the bench, with the board or the Pi: hardware probes, latency
 | `mine_hard_negatives.py` | Mine the frames the detector is most confidently WRONG about. |
 | `mixer_map.py` | Measure what the mixer ACTUALLY does, using the Pico's console as readback. |
 | `model_inventory.py` | Every model on this box, what it detects, and whether it has been checked. |
+| `mono_decode_cost.py` | What decoding the flow camera's JPEG to one channel saves, on real frames. |
 | `overclock_soak.py` | Is a faster ARM clock worth keeping on Kutum? A soak with the answer. |
 | `restart_blind_time.py` | How long the vehicle is blind while its vision process starts: frame and detection. |
 | `retro_cost.py` | What retrodiction costs the localiser, on the machine that runs it. |
@@ -113,7 +114,6 @@ For the checks and generators CI runs, and the audits behind them.
 
 | tool | what it does |
 |---|---|
-| `apply_firmware_candidate.py` | Verify and apply the exact paired firmware proposal in an isolated CI checkout. |
 | `backlog_drift.py` | Where the written backlog has drifted from what GitHub says is true (#88 G3). |
 | `ci_contract.py` | The shape the two required workflows must keep, as an allowlist. |
 | `ci_ros.sh` | One ROS distro, from a clean ros:<distro>-ros-base container: the declared dependencies, a clean build, and every test (#65). |
@@ -174,6 +174,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `aqualoc_replay.py` | Replay real underwater data through the shipped filter and flow chain. |
 | `attenuation_range.py` | Is the WATER ITSELF a rangefinder? Turbidity as signal, not noise. |
 | `autolabel_score.py` | Score an auto-labeller's boxes against hand labels it never saw. |
+| `axis_response.py` | How hard each axis of the hull answers a demand, from the CAD. |
 | `bag_gaps.py` | Read a recorded session and report what it is WORTH as a fixture. |
 | `bank_scaling_bench.py` | How large can the checkpoint bank get before it stops fitting the budget? `CheckpointBank` ships a capacity of 5, ported from a prototype gallery rather than measured. |
 | `bank_shortlist_accuracy.py` | Does a cheap signature retrieve the RIGHT reference out of a large bank? `bank_scaling_bench.py` measured that a shortlist makes bank size free: 100 references cost what 10 do, because only the top-k ... |

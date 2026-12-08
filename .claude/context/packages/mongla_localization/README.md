@@ -48,6 +48,19 @@ describes, applies it there, and replays what followed. The filter work scales w
 a measurement is, not with the length of the log; finding its place is a bisection over the
 log, so that part grows only as log n.
 
+A measurement that raises part-way leaves the filter, the event log and the replay counters as
+they were before it, then re-raises: in order, late, or while a later event is replayed after
+a late insertion ([#418](https://github.com/fh1m/mongla_ws/issues/418)). Only filter state is
+restored, so a callback must not do I/O or change node state that replay cannot undo.
+`test_retro.py` injects partial updates on each path.
+
+Delivery can also put a camera or depth update ahead of the IMU interval that contains its
+stamp ([#547](https://github.com/fh1m/mongla_ws/issues/547)). When that interval arrives, the
+log restores its beginning, splits the propagation at each measurement time, and replays the
+updates between the pieces. Overlapping IMU intervals are refused rather than integrating the
+same span twice. `test_retro.py` checks all six delivery orders of two measurements and their
+interval against a filter split by hand.
+
 ## What the filter is allowed to believe
 
 A Kalman filter carries two things: a guess, and how sure it is of the guess. The second is

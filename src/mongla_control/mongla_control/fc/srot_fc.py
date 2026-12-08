@@ -70,6 +70,10 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
     (the connection lives in the manager / connection_config)."""
 
     name = 'srot'
+    # The last set_depth goal (altitude, negative below the surface) the facade
+    # saw succeed; None after surface or disarm. Only reported, never commanded:
+    # the board holds where it is when it enters DEPTH_HOLD.
+    depth_goal_alt = None
 
     def __init__(self, master, log=None):
         self.master = master
@@ -107,6 +111,16 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         # name -> (value, monotonic receipt). Our own de-multiplexing of NAMED_VALUE_FLOAT,
         # because pymavlink keeps one message per msgid and SROT rides ~15 names on this one.
         self._named_cache = {}
+        # The last COMMAND_ACK addressed to us (or broadcast), kept by the reader
+        # thread. pymavlink's one slot per msgid also holds ACKs Hengla addresses
+        # to Bondor, which landed on ours and erased it (#627). Until the reader
+        # has fed it, `_move_ack` reads the slot (tests and standalone tools).
+        self._own_ack = None
+        self._own_ack_fed = False
+        # The token of the last SROT_MOVE sent (param6), and whether this board
+        # returns tokens: it said so with MOVE_CAP, or a reply carried one.
+        self._move_token = int(time.monotonic() * 1000) % sp.MOVE_TOKEN_MAX
+        self._board_tokens = False
         self._flare_lock = threading.Lock()
         self._flare_parts = {}
         self._flare_tick = None
@@ -216,6 +230,18 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         """
         self.master.messages.pop('COMMAND_ACK', None)
         self.master.messages.pop('STATUSTEXT', None)
+        self._own_ack = None
+
+    def note_command_ack(self, msg):
+        """Reader-thread hook: keep a COMMAND_ACK only if the board sent it to us."""
+        self._own_ack_fed = True
+        if (getattr(msg, 'get_srcSystem', lambda: sp.VEHICLE_SYSID)() != sp.VEHICLE_SYSID
+                or getattr(msg, 'get_srcComponent', lambda: sp.VEHICLE_COMPID)() != sp.VEHICLE_COMPID):
+            return
+        if (getattr(msg, 'target_system', 0) not in (0, sp.SOURCE_SYSID)
+                or getattr(msg, 'target_component', 0) not in (0, sp.SOURCE_COMPID)):
+            return
+        self._own_ack = msg
 
     def _named_value(self, name, max_age_s: float = NAMED_MAX_AGE_S):
         """Latest NAMED_VALUE_FLOAT for `name`, or None if it has not arrived recently.
@@ -244,6 +270,27 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
             return None
         value, stamp = hit
         return value if (time.monotonic() - stamp) <= max_age_s else None
+
+    def move_report(self):
+        """`(phase, type, progress)` of the move the board reports running now.
+
+        `''`, `''`, NaN when nothing was reported within `MOVE_REPORT_MAX_AGE_S`:
+        the board goes quiet between moves, and a phase heard earlier is not the
+        phase now. A hint for the operator and the scorecard; the terminal ACK
+        alone decides completion (#615).
+        """
+        def fresh(name):
+            return self._named_value(name, max_age_s=sp.MOVE_REPORT_MAX_AGE_S)
+
+        def named(table, v):
+            if v is None:
+                return ''
+            return table.get(int(v), f'unknown {int(v)}')
+
+        prog = fresh('MV_PROG')
+        return (named(sp.MV_STATE_NAMES, fresh('MV_STATE')),
+                named(sp.MV_TYPE_NAMES, fresh('MV_TYPE')),
+                float(prog) if prog is not None else math.nan)
 
     def named_values(self) -> dict:
         """Every channel heard so far: name -> (value or None once stale, age in s).
@@ -332,6 +379,13 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         mname = mname.strip('\x00').strip()
         if mname:
             self._named_cache[mname] = (float(msg.value), time.monotonic())
+        if mname == 'MOVE_CAP' and math.isfinite(float(msg.value)) and (
+                int(msg.value) & sp.MOVE_CAP_TOKEN):
+            self._board_tokens = True
+        if mname == sp.VELOCITY_INGEST_NAME and float(msg.value) == 1.0:
+            self.note_velocity_ingest()
+        if mname == sp.FLOW_INGEST_NAME and float(msg.value) == 1.0:
+            self.note_flow_ingest()
         if mname in ('FLARE_ORD', 'FLARE_NON', 'FLARE_AGE'):
             try:
                 if (msg.get_srcSystem(), msg.get_srcComponent()) != (
@@ -663,7 +717,7 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
 
 # The verbs the board runs as one SROT_MOVE. Every other verb is host-side:
 # arm/disarm/set_mode, fire, motor_test and the two vision verbs (which stream
-# MANUAL_CONTROL in STABILIZE, never entering AUTO).
+# MANUAL_CONTROL in DEPTH_HOLD, never entering AUTO).
 MOVE_VERBS = frozenset({
     'move_forward', 'move_back', 'move_left', 'move_right',
     'yaw_left', 'yaw_right', 'turn', 'set_depth', 'stop', 'pause', 'style_roll',

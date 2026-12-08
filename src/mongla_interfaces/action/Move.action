@@ -2,7 +2,7 @@
 # `cmd` is any verb in the COMMANDS registry (mongla_control/commands.py is
 # the single source of truth; this list is illustrative, not exhaustive):
 string  cmd          # arm | disarm | set_mode | head | stop | pause | surface |
-                     # mission_reset | calibrate_depth | calc_distance | locate | go_to |
+                     # mission_reset | calibrate_depth | calc_distance | locate | go_to | drive |
                      # move_forward | move_back | move_left | move_right |
                      # yaw_left | yaw_right | turn | set_depth | style_roll |
                      # vision_align | vision_move | motor_test | fire
@@ -20,8 +20,13 @@ string[] set_fields
 string  target_name  # mode (set_mode) or 'surge' / 'sway' (move_distance)
 float32 speed_mps    # positive velocity-reference cap (move_distance)
 float32 timeout      # max wait (all commands)
+float32 yaw_rate_deg_s  # optional TURN rate magnitude in deg/s; 0 = board default
 float32 settle       # post-command neutral-hold seconds; 0 = axis-natural settle only
 string  phase        # `calc_distance`: 'start' | 'stop' (downward optical-flow odometry bracket)
+float32 surge        # `drive`: -1..1 of the gain cap (+ forward)
+float32 sway         # `drive`: -1..1 of the gain cap (+ starboard)
+float32 heave        # `drive`: -1..1 (+ up); DEPTH_HOLD moves the depth target
+float32 yaw_rate     # `drive`: -1..1 of the gain cap (+ turn right)
 float32 x_m          # `go_to`: pool-frame goal, metres (NED: x along bearing 0)
 float32 y_m          # `go_to`: pool-frame goal, metres (y along bearing 90)
 float32 tolerance_m  # `go_to`: arrived within this; also the sigma it must be known to
@@ -49,6 +54,10 @@ float32 gain_yaw           # yaw speed cap       (vision_align yaw)
 # brake; PASS-THROUGH and abort/loss exits never brake. ON by default: brake_off
 # is the inversion so the rosidl `False`==unset rule leaves braking enabled.
 bool    brake_off          # true = coast (disable the arrival brake); default false = brake on
+# vision_align / vision_move / go_to need the board holding depth, and enter
+# DEPTH_HOLD themselves, logging that they did. keep_mode is the operator's bypass:
+# stay in the current mode (DEPTH_HOLD, or STABILIZE without depth); default false.
+bool    keep_mode
 float32 brake_gain         # reverse-kick scale vs exit-velocity EMA (0 = default)
 # shared.
 float32 err_px             # pixel tolerance: aligned when |err| <= this (0 = default 40)

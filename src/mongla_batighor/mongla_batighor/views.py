@@ -418,7 +418,8 @@ def vision(v: View):
 
 
 def flow(v: View):
-    """The downward camera as a speed sensor: the floor tracked, and what it measured."""
+    """The downward camera as a speed sensor: the floor tracked, what it
+    measured, and what of it the board is sent."""
     d = f'{V}/downward'
     return row(
         # The floor camera at its 16:9 shape; under it how far it says it went
@@ -433,7 +434,13 @@ def flow(v: View):
             (3, v('velocity', plot(series(f'{d}/velocity.twist.twist.linear.x', 'flow vx m/s'),
                                series(f'{d}/velocity.twist.twist.linear.y', 'flow vy m/s'),
                                series('/mongla/odom.twist.twist.linear.x', 'filter vx m/s'),
-                               series('/mongla/odom.twist.twist.linear.y', 'filter vy m/s')))),
+                               series('/mongla/odom.twist.twist.linear.y', 'filter vy m/s'),
+                               # Only what reached the wire: a gap here is a
+                               # gap the board saw, never a held value (#602).
+                               series('/mongla/velocity_uplink.twist.twist.linear.x',
+                                      'sent vx m/s'),
+                               series('/mongla/velocity_uplink.twist.twist.linear.y',
+                                      'sent vy m/s')))),
             (3, v('calibration', states(series(f'{d}/flow_calibration.data', 'scale from',
                                                True),
                                         # tiles | survey | survey, no position |
@@ -466,9 +473,16 @@ def localization(v: View):
         (50, col(
             # Motion is on the localization map and the mode on the status
             # strip; as rows here the strip needed 350 px and showed one row.
-            (6, v('aiding', states(series('/mongla/localization/state.usable', 'usable', True),
+            (9, v('aiding', states(series('/mongla/localization/state.usable', 'usable', True),
                                    series('/mongla/localization/state.reason', 'why not', True),
-                                   series('/mongla/localization/aiding.data', 'aiding', True)))),
+                                   series('/mongla/localization/aiding.data', 'aiding', True),
+                                   # Why the board is or is not sent the velocity,
+                                   # beside what fed it: the host's 'sending', not
+                                   # the board's 'accepted', which it does not
+                                   # report yet (srot #108). 'unaided' is a
+                                   # prediction, not flow (#602).
+                                   series('/mongla/velocity_uplink/status.data',
+                                          'velocity uplink', True)))),
             (3, v('pos', plot(series('/mongla/odom.pose.pose.position.x', 'x m'),
                               series('/mongla/odom.pose.pose.position.y', 'y m'),
                               series('/mongla/odom.pose.pose.position.z', 'z m (down)'),
@@ -614,8 +628,9 @@ def forward(v: View):
 
 def vehicle(v: View):
     """The vehicle at a glance, in Lichtblick's own instruments: dials for
-    depth and both packs, lamps for arming, mode, leak, kill and the
-    barometer, and the board's diagnostics row by row with their values."""
+    depth and both packs, lamps for arming, mode, leak, kill, the barometer
+    and the running move, and the board's diagnostics row by row with their
+    values."""
     lamps = row(
         # Each label names its lamp: a lamp's title is cut to one letter in a
         # narrow panel (seen on the ScreenPad), so "unknown" alone said nothing.
@@ -636,7 +651,18 @@ def vehicle(v: View):
                             unknown='kill unseen')),
         v('baro', indicator('/mongla/safety.baro', [(*TRIPPED, RED_LIT, 'BARO FAULT: no moves'),
                                                    (*CLEAR, SEA_LIT, 'baro ok')],
-                            unknown='baro unknown')))
+                            unknown='baro unknown')),
+        # The board reports a phase only while a move runs: between moves the
+        # lamp reads 'no move', never a last phase (#615).
+        v('move', indicator('/mongla/move_report.phase',
+                            [('=', 'cruise', TEAL, 'move: cruise'),
+                             ('=', 'turn', TEAL, 'move: turn'),
+                             ('=', 'dive', TEAL, 'move: dive'),
+                             ('=', 'style', TEAL, 'move: style'),
+                             ('=', 'hold', SEA_LIT, 'move: hold'),
+                             ('=', 'brake', AMBER, 'move: brake'),
+                             ('=', 'done', SEA_LIT, 'move: done')],
+                            unknown='no move')))
     dials = row(v('depth_gauge', gauge('/mongla/state.depth_m', -4.0, 0.0)),
                 v('pack_gauge', gauge('/mongla/thruster_pack.voltage', 13.2, 16.8)),
                 v('rail_gauge', gauge('/mongla/state.battery_voltage', 0.0, 5.5)))

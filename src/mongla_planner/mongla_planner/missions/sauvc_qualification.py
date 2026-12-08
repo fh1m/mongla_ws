@@ -30,7 +30,8 @@ duration and the standoff are unmeasured; the detector is sim-trained.
 ON SROT, `move_*`, `set_depth`, `pause`, `stop` and `yaw_right` are SROT_MOVE
 primitives: they enter AUTO, which closes the never-closed depth loop, so the
 board denies them until the two bench checks pass -- the U-turn included. The
-vision verbs run in STABILIZE and are not gated (test_sauvc_srot_port.py).
+vision verbs enter DEPTH_HOLD themselves and are refused when the board will
+not hold depth (test_sauvc_srot_port.py).
 """
 
 from mongla_planner.client import TaskAbandoned
@@ -46,6 +47,7 @@ from mongla_planner.missions.competition_config import (
     SAUVC_QUAL_BLIND_OUT_S,
     SAUVC_QUAL_GATE_ALIGN_S,
     SAUVC_QUAL_GATE_MOVE_S,
+    SAUVC_QUAL_MAX_DEPTH_M,
     SAUVC_QUAL_PASS_DEPTH_M,
     SAUVC_QUAL_STANDOFF_S,
     SAUVC_QUAL_TURN_DEG,
@@ -54,6 +56,10 @@ from mongla_planner.missions.competition_config import (
     SEARCH_CREEP_S,
     SEARCH_FORWARD_GAIN,
 )
+
+# The deepest water this run may use, as positive metres: the preflight refuses
+# a manager depth floor deeper than it (#605). The lane's shallowest point sets it.
+MAX_DEPTH_M = -SAUVC_QUAL_MAX_DEPTH_M
 
 _FWD = '/mongla_detector_forward'
 

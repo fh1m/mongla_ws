@@ -1585,6 +1585,44 @@ recovery. Nine failed before the change; all eleven pass after, alongside the
 three existing video/topic timing tests. This is source behavior with transport
 fixtures; physical capture timing and a live ROS graph remain separate checks.
 
+### Helm's mission discovery outlived its node, and its tests did not own their threads `SEEN 2026-12-01` **FIXED**
+
+Issues #567 and #566. `HelmNode.__init__` started an unretained daemon thread that ran
+`ros2 run mongla_planner mission --list` and could log, so publish, after `destroy_node`.
+The worker is now owned: `destroy_node` sets a closing flag under the lock every report
+takes, kills the list process and joins the thread, so a failure finished afterwards
+publishes nothing. The test rig built its nodes and started an executor thread before
+discovery asserts that, on failure, skipped its teardown; it never joined that thread or the
+heartbeat publisher. The rig is now a context manager whose `finally` releases everything,
+and every spinner is shut down and then joined. `test_helm_discovery_lifetime.py`: 2 of 5
+fail with the close removed. The PR557 Humble segfault is not claimed fixed: no native
+backtrace identified it.
+
+
+### A failed rate negotiation reported the requested rate `REPRODUCED 2026-12-01` **FIXED**
+
+Issue #555. `V4L2MailboxCamera._negotiate` built its `VIDIOC_S_PARM` request as
+`1 / fps` and read the answer from that same struct, so a refused `S_PARM`, or a reply of
+`0/0`, came back as the requested rate. It reached the capture record as
+`negotiated_mode.fps`. The period is now read back with `VIDIOC_G_PARM`. With no usable
+readback the rate is NaN: the node logs it as unreported and the record writes null.
+On Kutum both DECXIN units read back 60, 120 and 30 for those requests.
+`test_v4l2_rate_is_read_back.py`: 8 of 10 fail with the old negotiation.
+
+### Async model load lost a late class filter `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
+
+The single-model loader read its pending allowlist before final model setup
+and before taking the swap lock. A `classes` callback during that setup could
+successfully announce the new filter while no model was installed; the loader
+then installed its older filter and announced a newer ready generation. The
+configuration acknowledgement and the actual model disagreed.
+
+Pending-filter lookup and application now share the model-install lock with
+class callbacks. The real load and parameter-change methods are exercised at
+both construction and final-setup boundaries: the final-setup case failed
+before the change and both pass after. This correction concerns the class
+filter handoff, not the separate scalar `conf`/`max_det` settings handoff or
+effective model/calibration provenance tracked in #504.
 ### Odometry reached the board unadmitted, and a refused pose moved the reset history `REPRODUCED 2026-12-01` **FIXED**
 
 Issue #561, dormant: `position_uplink` and `velocity_uplink` default off, and the board
@@ -1624,6 +1662,22 @@ wait boundary and execute the real recorder and buffered I/O behavior. This is
 software ownership evidence, not a disk benchmark, durability claim or vehicle
 stop-time qualification.
 
+### A terminal Ctrl-C interrupted the manager's disarm confirmation `REPRODUCED 2026-12-03` **FIXED**
+
+Issue #533. A Ctrl-C reaches the manager twice: the terminal signals the group and
+`ros2 launch` forwards its own. Every vision node already went deaf at the top of its
+teardown (`spin.deaf_to_ctrl_c`); the manager and the Batighor nodes did not, so the second
+SIGINT landed in `_emergency_stop`'s disarm poll. On Kutum, bringup with the bench board and
+a group SIGINT, three of three: exit -2, `KeyboardInterrupt` from `_emergency_stop`, and no
+confirmed disarm in the log. A second form of the same stop, Jazzy's handler shutting the
+context down while the executor built its wait set, raised `RCLError` and exited 1 after a
+clean disarm. Now every launched `main` goes deaf first, and `spin.spin_executor` treats any
+failure after the context is down as the stop. With the fix, three of three finished cleanly
+with the disarm confirmed. `test_ctrl_c_twice_is_a_clean_stop.py` finds every spinning
+`main` by reading the source; `test_ctrl_c_in_any_form_is_a_stop.py` holds the helper.
+Measurement trap: a background job of a non-interactive bash starts with SIGINT ignored, so
+`setsid ros2 launch ... &` never sees a group SIGINT; spawn with SIGINT at its default.
+
 ### V4L2 clock fault did not refuse pixels `REPRODUCED 2026-12-01` **FIXED IN REVIEW**
 
 The non-monotonic-clock part of issue #34 was recorded as a camera health
@@ -1639,3 +1693,113 @@ sequence once, and a later valid sequence can resume. Four actual-source
 regressions failed before the change, covering UNKNOWN, COPY, an unsupported
 clock value, and a good/bad/good sequence. This fixes software admission only;
 the trigger/exposure and camera-to-IMU measurements in #34 and #515 remain owed.
+
+### Vision verbs flew in STABILIZE, where nothing holds depth `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+`vision_align` / `vision_move` switched the board to STABILIZE, and `go_to` did the
+same. Hengla's `computeDemands` flies `thr = in.sp_throttle` in STABILIZE; only
+DEPTH_HOLD runs `depth::update`. The vision loops never command heave, so every
+approach drifted on buoyancy, while five docs said the board held depth underneath.
+It was never seen because no vision verb has run in water on this board. Now every
+verb that needs depth hold enters DEPTH_HOLD itself, verifies it took, and logs the
+depth it will hold. On entry Hengla resets the depth loop (`depth::reset(in.depth)`:
+the target is the depth at that instant, integrator zeroed), so the log names that
+depth, says when it is the surface, and says how far it is from the last
+successful `set_depth`. A board that falls back to STABILIZE (unhealthy barometer)
+is refused. `keep_mode=true` is the operator's bypass: stay in DEPTH_HOLD or
+STABILIZE as found. SURFACE is never left. Issue #603; `go_to` carried from #621.
+### A reached set_depth that ended in STABILIZE counted as held `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+With #597 the host accepts the board's REACHED detail followed by an armed
+handoff, to DEPTH_HOLD or STABILIZE. Hengla hands a finished move to STABILIZE
+only when depth is unhealthy (`task_control_loop.cpp`, `depth_ok ? DEPTH_HOLD :
+STABILIZE`), and STABILIZE flies the pilot's throttle, so a `set_depth` that ends
+there has lost the depth it reached. It now fails with that reason; the other
+board verbs still succeed, since the next one is refused by the board anyway.
+Carried from the owner's draft #620 onto #597's decoder (#609).
+
+### CI red without a defect: the helm rig's discovery, and an unnamed hang `SEEN 2026-12-04` **MITIGATED**
+
+Of the last 100 `ROS` workflow runs (2026-12-01 to 12-04), 15 failed. Nine were
+real catches: the generated command reference stale (7), an orphaned function,
+the Ctrl-C guard. Six were the Batighor helm rig failing setup, a service not
+discovered in 20 s, three of them on `main`. None was a module's first test, so
+each test now builds its graph in a domain of its own (`fresh_ros_domain`), and
+a discovery failure prints what discovery did see. Not proven gone: the rate
+was about 6 %, so this is judged after the next 100 runs. Two Jazzy jobs also
+hung for about an hour on 2026-12-03; the test run is now bounded at 40 minutes
+and dumps every thread's stack after 5 minutes on one test. The edit hook runs
+`gen_reference.py --check` on every Python save.
+
+
+### Async model load lost a late conf or max_det `REPRODUCED 2026-12-01` **FIXED**
+
+Issue #554, the scalar twin of the class-filter entry above. A `conf` or `max_det`
+callback accepted while the single model was still loading found no detector to update,
+reported success and kept nothing, so the model went live with its construction values:
+asked 0.8 / 3, ran 0.45 / 100. Both callbacks now record the accepted value under the
+install lock, and the loader applies it when it installs the model.
+`test_detector_load_handoff.py` covers construction, final setup and an already-live
+model; the two load-time cases fail without the fix.
+### Another controller's MOVE ACK erased ours `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+Hengla addresses each MOVE ACK to its requester. pymavlink keeps one COMMAND_ACK
+per msgid, so with Bondor on the link its ACK landed in the slot ours was in.
+Before #597 the host took it as its own result (#627); after #597 it refused it,
+but our terminal ACK was already gone and the move waited out its budget. The
+reader threads (manager and standalone link) now hand every COMMAND_ACK to
+`SrotFC.note_command_ack`, which keeps only one addressed to us or broadcast, and
+`_move_ack` reads that.
+
+The same-recipient half: two of our own requests were indistinguishable, so a
+late terminal ACK of move N could complete move N+1. Every `SROT_MOVE` now
+carries a request token in param6, and `_move_ack(token=...)` refuses an ACK
+that names another request. The token comes back inside `result_param2`, above
+the detail byte, once the firmware returns it (srot-control-board#119, in
+review). Firmware without it ignores param6, replies as before and is matched
+as before, so until #119 is on the board this half is **BUILT, NEVER FLOWN**.
+`test_move_ack_recipient.py` holds the cases; the drift test checks the bit
+layout against the firmware header and fails once the firmware has tokens and
+the support table still says experimental.
+
+### The drum release fired without a dropper, without the drum, and kept no outcome `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+`sauvc_target_acquisition.acquire()` dived to hover depth with the shipped dropper
+channel 0, released after the settle without checking the drum was still under the
+hull, and discarded the `FireOutcome`, so a refusal, an uncertain release and an
+electrical one all read the same. Now an unassigned channel skips the task before any
+motion; a fresh centring after the settle (`SAUVC_DRUM_RECHECK_S`, no fallback) gates
+the release; and the outcome is noted as released, UNCERTAIN (never retried) or
+refused. A release is never a scored drop: nothing on the vehicle senses the ball,
+so the score comes from outside video. Issue #604.
+### A flare was pushed after an approach that never reached it `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+`sauvc_full.bump()` gated the approach on a successful align but ignored what
+`vision.move` returned, then ran a timed blind push: a LOST or TIMEOUT approach
+still pushed into open water or the wrong flare. The push now needs an approach that
+reached contact range; any other outcome is noted with its reason, not pushed, and
+backs off (an operator abort moves no further). A push is noted as an attempt, since
+nothing observes the ball fall. Off by default (`SAUVC_FLARES_ENABLED`). Issue #607.
+### A depth floor that was set, but for another pool, passed the SAUVC preflight `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+#622 made a `sauvc_*` start refuse an absent `shield_max_depth_m`, but any finite
+positive value passed. A floor surveyed for a 3 m pool would then let the hull past
+the qualification lane's shallowest water (1.28 m at the wall), and
+`SAUVC_QUAL_MAX_DEPTH_M`, which states that bound, was read by nothing. A mission
+module now declares `MAX_DEPTH_M`; the preflight refuses a deeper floor and logs the
+limit it read. Qualification declares its own from that constant. Issue #605.
+
+### A mission raised in its own logging the first time a verb failed after one succeeded `SEEN 2026-12-04` **FIXED IN REVIEW**
+
+rclpy identifies a logging call by its source line and refuses a line that changes
+severity: `(log.info if ok else log.warning)(msg)` logs once, then raises `ValueError:
+Logger severity cannot be changed between calls` the first time it logs at the other
+level. The mission runner hands the DSL `node.get_logger()`, so `MonglaMission._send`
+(every verb's outcome line) and `note()` raised the first time a failure followed a
+success, before the scoreboard entry was written, and the mission ended there. Nine
+other lines had the same shape (`go_to`, `calibrate_depth`, the budget note, preflight,
+three manager start-up checks, the accel-frame vote, the flow height source). Every
+test used a Python stub logger, which never raises. Found by `drive`'s end-to-end test
+through the real manager. Each is now an if/else with one call per severity;
+`test/test_one_log_line_one_severity.py` rejects the pattern in any source, and
+`test_mission_logging_under_rclpy.py` runs the DSL against a real rclpy logger.

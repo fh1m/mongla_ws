@@ -146,3 +146,73 @@ def test_the_mission_restores_the_forward_camera():
 def test_the_mission_is_discoverable_by_the_runner():
     from mongla_planner.missions import discover
     assert _NAME in discover()
+
+
+# ── 2. the release: dropper present, drum still under us, outcome kept (#604) ──
+
+from types import SimpleNamespace as _NS                                # noqa: E402
+
+from mongla_planner.missions import sauvc_target_acquisition as TA     # noqa: E402
+from mongla_planner.mongla_dsl import FireOutcome                      # noqa: E402
+
+
+class _Drum:
+    def __init__(self, aligns, fire=None):
+        self.calls, self.notes, self._aligns = [], [], list(aligns)
+        self._fire = fire if fire is not None else FireOutcome(True, 3, 'ok')
+        rec = self
+        self.vision = _NS(align=lambda *a, **k: (rec.calls.append('align'),
+                                                 rec._aligns.pop(0))[1])
+
+    def note(self, name, msg, success=True):
+        self.notes.append((name, msg, success))
+
+    def fire(self, ch):
+        self.calls.append('fire')
+        return self._fire
+
+    def camera_usable(self, *a, **k):
+        return True
+
+    def __getattr__(self, name):
+        def _call(*a, **k):
+            self.calls.append(name)
+        return _call
+
+
+def _acquire(monkeypatch, aligns, *, channel=3, fire=None):
+    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', channel)
+    d = _Drum(aligns, fire)
+    TA.acquire(d)
+    return d
+
+
+@pytest.mark.parametrize('channel', [0, None, 17])
+def test_no_dropper_assigned_skips_before_any_motion(monkeypatch, channel):
+    d = _acquire(monkeypatch, [], channel=channel)
+    assert 'set_depth' not in d.calls and 'fire' not in d.calls
+    assert d.notes and not d.notes[-1][2] and 'dropper' in d.notes[-1][1]
+
+
+def test_a_drum_lost_while_settling_holds_the_ball(monkeypatch):
+    d = _acquire(monkeypatch, [True, False])
+    assert 'fire' not in d.calls
+    assert 'held' in d.notes[-1][1] and not d.notes[-1][2]
+
+
+def test_a_refused_release_is_recorded_as_refused(monkeypatch):
+    d = _acquire(monkeypatch, [True, True], fire=FireOutcome(False, 3, 'not a SWITCH'))
+    assert 'refused' in d.notes[-1][1] and 'not a SWITCH' in d.notes[-1][1]
+    assert d.calls.count('fire') == 1
+
+
+def test_an_uncertain_release_is_never_retried_and_says_so(monkeypatch):
+    d = _acquire(monkeypatch, [True, True], fire=FireOutcome(False, 3, 'no ACK', uncertain=True))
+    assert d.calls.count('fire') == 1
+    assert 'UNCERTAIN' in d.notes[-1][1]
+
+
+def test_an_electrical_release_is_not_a_scored_drop(monkeypatch):
+    d = _acquire(monkeypatch, [True, True])
+    name, msg, ok = d.notes[-1]
+    assert ok and 'released' in msg and 'not observed' in msg

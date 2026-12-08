@@ -8,3 +8,21 @@ Every `/mongla/move` verb's implementation, and one class per flight controller 
 Start here for the system as a whole:
 [The Shift](../../docs/the-shift.md) · [Capability Map](../../docs/capability-map.md) ·
 [all packages](../../.claude/context/packages/README.md)
+
+### Camera velocity for Hengla measured moves
+
+A board that announces `FLOW_CAP = 1` receives fresh downward camera velocity
+over direct USB as MAVLink message 103 from component 100. The sample describes
+the effective capture midpoint on the board boot clock, with forward and
+starboard velocity in body FRD and per-axis variances. The position uplink can
+continue independently.
+
+The downward camera requires an applicable calibration, a usable underwater
+rectification and a known bottom scale. It can use direct tile height, a
+surveyed floor with a fresh position, or an explicitly bounded pool depth
+with fresh pressure. A short capture interval with coherent floor tracks can
+report very small motion with increased variance. If the bottom slips out of
+view or a required measurement becomes stale, the dedicated stream stops.
+Older boards keep receiving the existing localization velocity.
+
+[Paired Hengla profile](https://github.com/Compasless/srot-control-board/pull/132)

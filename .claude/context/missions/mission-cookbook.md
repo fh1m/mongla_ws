@@ -234,8 +234,9 @@ what runs here: [`reference/commands.md`](../reference/commands.md).
 **Warning: Every motion verb below enters the board's AUTO mode, and AUTO closes the
 depth loop -- and AUTO has never run closed in water.** (The board's 2026-08-06/07
 water tests closed DEPTH_HOLD on the old hull, and crashed going to AUTO.) Two armed bench checks
-gate them all (CLAUDE.md §2). The vision verbs run in STABILIZE and are not
-gated.
+gate them all (CLAUDE.md §2). The vision verbs and `go_to` enter DEPTH_HOLD
+themselves (closed in water on the old hull) and are refused when the board
+will not hold depth; `keep_mode=True` runs them in STABILIZE, without depth.
 
 #### Power & mode
 
@@ -296,8 +297,10 @@ mongla.stop()          # the board's MOVE_STOP brake
 mongla.pause(2.0)      # station-keep for 2 s
 ```
 
-**Warning: AUTO never exits by itself.** After a move, manual frames are discarded
-until the mode changes. The vision verbs set STABILIZE and verify it took.
+**Warning: A finished move leaves AUTO; a cancelled one does not.** A move that completes
+or times out hands the board back to DEPTH_HOLD (STABILIZE with no fresh depth). A cancelled
+one stays in AUTO, where manual frames are discarded. The vision verbs set the mode they
+need and verify it took.
 
 A verb that is not in the table does not exist: the manager answers
 `Unknown command` and nothing reaches the board.
@@ -760,8 +763,9 @@ if maintain_on:                     # optional lateral hold while driving
 # yaw and depth are NEVER commanded by move: the board holds both in STABILIZE
 ```
 
-- The demand goes out as `MANUAL_CONTROL` in STABILIZE; the board's 500 Hz loop holds depth
-  and heading underneath it. A forward-camera depth axis raises `ValueError`.
+- The demand goes out as `MANUAL_CONTROL` in DEPTH_HOLD, which the verb enters itself and
+  logs; the board's 500 Hz loop holds depth and heading underneath it. DEPTH_HOLD holds the
+  depth the hull is at when it enters, not an earlier `set_depth`. A forward-camera depth axis raises `ValueError`.
 - Sign rules (forward cam): `ex>0` = target right, `ey>0` = target below. A positive yaw
   demand turns right and a positive lateral demand strafes right, so neither yaw nor lat is
   negated — both share `ex` polarity. The downward surge sign depends on the mount:

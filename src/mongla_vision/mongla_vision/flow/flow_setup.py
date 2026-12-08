@@ -493,7 +493,10 @@ class FlowSetupMixin:
 
     def _on_image(self, msg: Image) -> None:
         try:
-            frame = image_msg.to_array(msg, 'bgr8')
+            # A mono camera's image is already what flow reads: no round trip
+            # through three channels.
+            frame = image_msg.to_array(
+                msg, None if msg.encoding == 'mono8' else 'bgr8')
         except Exception as exc:
             self.get_logger().warning(f'[FLOW ] image decode failed: {exc!r}')
             return

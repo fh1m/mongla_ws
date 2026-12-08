@@ -82,9 +82,10 @@ def test_a_wildly_skewed_clock_falls_back_rather_than_lying():
 def test_there_is_exactly_ONE_copy_of_the_bounds():
     """Two copies of a bound is how the simulator's scorer came to grade a
     torpedo board that no longer existed."""
+    import re
+    defines = re.compile(r'^\s*SKEW_TOL_S\s*[:=]', re.M)
     root = Path(__file__).resolve().parents[2]
-    hits = [p for p in root.rglob('*.py')
-            if 'SKEW_TOL_S' in p.read_text() and p.name != 'test_stamps.py']
+    hits = [p for p in root.rglob('*.py') if defines.search(p.read_text())]
     assert [p.name for p in hits] == ['stamps.py'], hits
 
 

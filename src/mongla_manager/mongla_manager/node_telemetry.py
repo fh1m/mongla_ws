@@ -79,6 +79,7 @@ class TelemetryMixin:
         and reuses the last-known armed/mode/battery from telemetry_tick.
         """
         self._publish_demand()
+        self._publish_move_report()
         attitude = self.fc.get_attitude()
         if attitude is None:
             return
@@ -491,6 +492,7 @@ class TelemetryMixin:
             msg.data = [int(r) for r in tel.rpm]
             self.esc_rpm_publisher.publish(msg)
         self._publish_flare_order()
+        self._vel_uplink_watchdog()
 
         # LEAK is edge-latched, not spammed: the board streams it as a
         # NAMED_VALUE_FLOAT and this tick runs at 2 Hz, so an un-latched log would
@@ -589,7 +591,7 @@ class TelemetryMixin:
             f'WTEMP {self._tel(tel.water_temp_c, "{:.1f}", "C")} | '
             f'MAGACC {self._tel(tel.mag_accuracy, "{:.0f}")} | '
             f'LEAK {"--" if tel.leak is None else ("WET" if tel.leak else "dry")} | '
-            f'KILL {_kill_text(tel.kill_switch)}')
+            f'KILL {_kill_text(tel.kill_switch, getattr(tel, "kill_fault", None))}')
         self.get_logger().info(f'[SROT ] RPM  {rpm}')
         if tel.esc_temp_c:
             self.get_logger().info(f'[SROT ] ESC°C{etemp}')
@@ -664,6 +666,18 @@ class TelemetryMixin:
             stamp.nanosec = int((bs[0] - sec) * 1e9)
             return stamp
         return self.get_clock().now().to_msg()
+
+    def _publish_move_report(self):
+        """20 Hz: the board's running move, or '' and NaN between moves (#615)."""
+        report = getattr(self.fc, 'move_report', None)
+        if report is None:
+            return                       # backend reports no move phase
+        msg = self._MoveReport()
+        msg.header.stamp = self._state_stamp()
+        msg.header.frame_id = _BODY_FRAME
+        msg.phase, msg.type, prog = report()
+        msg.progress = float(prog)
+        self.move_report_publisher.publish(msg)
 
     def _publish_state(self, attitude, battery, mode, armed, yaw_deg):
         if attitude is None and battery is None:

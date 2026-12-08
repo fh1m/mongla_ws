@@ -312,9 +312,11 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
         # among the successes. The operator's eye is the last line of defence
         # during a run; give it something to catch.
         ok = bool(getattr(result, 'success', False))
-        (self.log.info if ok else self.log.warning)(
-            _format_outcome(cmd, result) if ok
-            else '!! ' + _format_outcome(cmd, result).lstrip())
+        # Two call sites: rclpy refuses one line that changes severity.
+        if ok:
+            self.log.info(_format_outcome(cmd, result))
+        else:
+            self.log.warning('!! ' + _format_outcome(cmd, result).lstrip())
         self._scoreboard.append({
             'cmd':     cmd,
             'success': bool(getattr(result, 'success', False)),
@@ -547,19 +549,21 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
                           gain=gain, settle=settle)
 
     def yaw_left(self, degrees: float, *, timeout: float = 30.0,
-                 settle: float = 0.0):
+                 settle: float = 0.0, yaw_rate_deg_s: float = 0.0):
+        rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._send('yaw_left',
                           target=float(degrees),
-                          timeout=timeout, settle=settle)
+                          timeout=timeout, settle=settle, **rate_field)
 
     def yaw_right(self, degrees: float, *, timeout: float = 30.0,
-                  settle: float = 0.0):
+                  settle: float = 0.0, yaw_rate_deg_s: float = 0.0):
+        rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._send('yaw_right',
                           target=float(degrees),
-                          timeout=timeout, settle=settle)
+                          timeout=timeout, settle=settle, **rate_field)
 
     def turn(self, degrees: float, *, timeout: float = 30.0,
-             settle: float = 0.0):
+             settle: float = 0.0, yaw_rate_deg_s: float = 0.0):
         """Rotate to absolute heading `degrees` (0-360) via shortest arc.
 
         Direction is chosen automatically — no left/right prefix needed.
@@ -571,9 +575,10 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
             mongla.turn(0)           # face north (shortest path)
             mongla.turn(270)         # face west
         """
+        rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._send('turn',
                           target=float(degrees),
-                          timeout=timeout, settle=settle)
+                          timeout=timeout, settle=settle, **rate_field)
 
     def style_roll(self, *, flips: int = 1, timeout: float = 20.0):
         """`flips` x 360 deg roll, run by the board. `timeout` bounds the whole manoeuvre."""

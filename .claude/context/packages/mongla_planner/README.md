@@ -102,6 +102,10 @@ every verb, the line of that file that sent it on `/mongla/mission/line` (both l
 
 `sauvc_full` is the current shape of a full run: the gate, then the drum, then — optionally —
 the flares. One dive, budgeted, each task bounded by a deadline, every outcome recorded.
+The gate admits the later tasks only on an `ESTIMATED_CROSSING`; `navigate()` returns a
+`NavOutcome` whose tier (`ESTIMATED_CROSSING`, `COMMIT_UNVERIFIED`, `BLIND_TRANSIT`,
+`NOT_LOCKED`, or the vision verb's own miss) is what the scoreboard records (#518). None of
+them is measured whole-hull passage.
 **No mission has been flown on this platform yet**; their guards check names, depths, budgets,
 and which verbs a backend will accept.
 

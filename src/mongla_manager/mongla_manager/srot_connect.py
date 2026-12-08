@@ -109,7 +109,9 @@ _CHANGE_LOG_LINES = 12
 # [300, 40000] mbar, chosen deliberately loose so it cannot ground the vehicle by
 # accident -- but that band is applied PER SAMPLE, so it cannot see a sensor whose
 # every reading is individually plausible and collectively noise. This is that check.
-BARO_JITTER_MBAR = 15.0     # a still bench baro is stable to well under 1 mbar
+# A healthy Bar30 at the firmware's OSR 256 spans up to 11.68 mbar over this 6 s
+# window; the fault this exists for spanned 557 (measured-bars 117).
+BARO_JITTER_MBAR = 15.0
 BARO_SANE_LO, BARO_SANE_HI = 800.0, 1100.0
 
 # Modes in which the depth controller is not closed, so DEPTH_OUT is idle by
@@ -222,8 +224,8 @@ def baro_verdict(press: list[float]) -> tuple[str, str]:
     if spread > BARO_JITTER_MBAR:
         return ('FAIL',
                 f'NOISE: {len(press)} samples span {spread:.1f} mbar '
-                f'({min(press):.1f}..{max(press):.1f}). A still bench baro is stable to '
-                f'<1 mbar. Every sample is inside the firmware plausibility band, so the '
+                f'({min(press):.1f}..{max(press):.1f}). A healthy Bar30 spans at most about 12 '
+                f'mbar here. Every sample is inside the firmware plausibility band, so the '
                 f'board reports it HEALTHY -- check the Bar30 connector/I2C wiring')
     if not (BARO_SANE_LO <= mean <= BARO_SANE_HI):
         return ('FAIL', f'{mean:.1f} mbar -- outside {BARO_SANE_LO:.0f}..{BARO_SANE_HI:.0f} '
@@ -424,6 +426,7 @@ def as_dict(snap: Snapshot) -> dict:
         snap.named, sp.mode_name(getattr(hb, 'custom_mode', -1)) if (hb and sp) else None)
     return {
         'behaviour_rev': int(getattr(av, 'middleware_sw_version', 0)) if av else None,
+        'reported_firmware': sfmt.reported_firmware_identity(av),
         'armed': bool(getattr(hb, 'base_mode', 0)
                       & mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED) if hb else None,
         'mode': sp.mode_name(getattr(hb, 'custom_mode', -1)) if (hb and sp) else None,
@@ -444,6 +447,79 @@ def as_dict(snap: Snapshot) -> dict:
         'depth_loop': {'verdict': depth_lvl, 'detail': depth_msg},
         'pca_roles': snap.roles,
     }
+
+
+def params_from_messages(msgs) -> dict:
+    """A snapshot from PARAM_VALUE messages: values, the board's count, and gaps."""
+    params, seen, count = {}, set(), None
+    for m in msgs:
+        name = m.param_id
+        name = (name.decode(errors='ignore') if isinstance(name, bytes) else str(name))
+        name = name.strip('\x00').strip()
+        params[name] = float(m.param_value)
+        seen.add(int(m.param_index))
+        count = int(m.param_count)
+    missing = sorted(set(range(count)) - seen) if count is not None else []
+    return {'count': count, 'params': params, 'missing': missing}
+
+
+def diff_params(a: dict, b: dict) -> list[tuple]:
+    """(kind, name, before, after) for every parameter that differs."""
+    pa, pb = a.get('params', {}), b.get('params', {})
+    out = [('changed', k, pa[k], pb[k]) for k in sorted(pa.keys() & pb.keys())
+           if pa[k] != pb[k]]
+    out += [('added', k, None, pb[k]) for k in sorted(pb.keys() - pa.keys())]
+    out += [('removed', k, pa[k], None) for k in sorted(pa.keys() - pb.keys())]
+    return out
+
+
+def _snapshot_params(conn, timeout_s: float = 20.0) -> dict:
+    """Read every parameter (PARAM_REQUEST_LIST). Read-only: nothing is written."""
+    conn.mav.param_request_list_send(conn.target_system, conn.target_component)
+    msgs, end, count = [], time.monotonic() + timeout_s, None
+    while time.monotonic() < end:
+        m = conn.recv_match(type='PARAM_VALUE', blocking=True, timeout=1.0)
+        if m is None:
+            continue
+        msgs.append(m)
+        count = int(m.param_count)
+        if count and len({int(x.param_index) for x in msgs}) >= count:
+            break
+    return params_from_messages(msgs)
+
+
+def build_of(av) -> dict:
+    """Which firmware a snapshot came from, from AUTOPILOT_VERSION, or None.
+
+    An unanswered request is an unknown build, never `v0.0.0` / rev 0. The
+    reported version and tag are compatibility data, not proof of the binary.
+    """
+    ident = sfmt.reported_firmware_identity(av) if av is not None else {}
+    packed = ident.get('software_version_packed')
+    return {'behaviour_rev': int(av.middleware_sw_version) if av is not None else None,
+            'flight_sw': sfmt.fw_version(packed) if packed else None,
+            'custom_tag': ident.get('custom_tag'),
+            'exact_build_verified': False}
+
+
+def _request_build(conn, timeout_s: float = 3.0) -> dict:
+    """Ask for AUTOPILOT_VERSION (read-only) and return `build_of` its answer."""
+    conn.mav.command_long_send(
+        conn.target_system, conn.target_component,
+        mavutil.mavlink.MAV_CMD_REQUEST_MESSAGE, 0,
+        float(MSG_AUTOPILOT_VERSION), 0, 0, 0, 0, 0, 0)
+    return build_of(conn.recv_match(type='AUTOPILOT_VERSION', blocking=True,
+                                    timeout=timeout_s))
+
+
+def support_table(as_json: bool = False) -> str:
+    """The board's capability contract (srot_protocol.BOARD_SUPPORT), for an operator."""
+    from mongla_control.fc import srot_protocol as sp
+    if as_json:
+        return json.dumps({k: {'state': st, 'source': src, 'note': note}
+                           for k, (st, src, note) in sp.BOARD_SUPPORT.items()}, indent=2)
+    rows = [f'{k:<18} {st:<18} {note}' for k, (st, _src, note) in sp.BOARD_SUPPORT.items()]
+    return '\n'.join([f'{"capability":<18} {"state":<18} meaning', *rows])
 
 
 def main(argv=None) -> int:
@@ -469,7 +545,33 @@ def main(argv=None) -> int:
     ap.add_argument('--json', action='store_true', help='machine-readable output')
     ap.add_argument('--no-roles', action='store_true',
                     help='skip the PCA9685 role read (16 param round-trips)')
+    ap.add_argument('--support', action='store_true',
+                    help='print what the board supports (stock, experimental, '
+                         'storage only, unavailable) and exit; no board needed')
+    ap.add_argument('--params-out', metavar='FILE',
+                    help='read every board parameter into FILE (JSON) and exit; '
+                         'read-only, indices that never arrived are listed as missing')
+    ap.add_argument('--params-diff', nargs=2, metavar=('A', 'B'),
+                    help='compare two --params-out snapshots; exits 1 if they differ')
     args = ap.parse_args(argv)
+    if args.params_diff:
+        a, b = (json.loads(open(f).read()) for f in args.params_diff)
+        rows = diff_params(a, b)
+        for kind, name, before, after in rows:
+            print(f'{kind:<8} {name:<18} {before!s:>12} -> {after!s}')
+        for label, snap in zip(args.params_diff, (a, b)):
+            if snap.get('missing'):
+                print(f'WARNING: {label} is missing indices {snap["missing"]}')
+            if 'build' not in snap:
+                print(f'WARNING: {label} has no build record; its firmware is unknown')
+        # A changed value across two builds may be the firmware's new default,
+        # not an operator's edit: say so before anyone restores it.
+        if 'build' in a and 'build' in b and a['build'] != b['build']:
+            print(f'WARNING: different builds: {a["build"]} -> {b["build"]}')
+        return 1 if rows else 0
+    if args.support:
+        print(support_table(as_json=args.json))
+        return 0
 
     # Same resolver the manager uses, so `connect`, `bringup_check` and
     # `start` can never disagree about WHERE the board is -- a tool that looks in a
@@ -524,6 +626,23 @@ def main(argv=None) -> int:
             print('  Is the serial->UDP bridge running? After a reflash, restart it.',
                   file=sys.stderr)
         return 2
+
+    if args.params_out:
+        snap = _snapshot_params(conn)
+        snap['build'] = _request_build(conn)
+        snap['taken'] = time.strftime('%Y-%m-%dT%H:%M:%S%z')
+        snap['device'] = path
+        with open(args.params_out, 'w') as fh:
+            json.dump(snap, fh, indent=2, sort_keys=True)
+        n = len(snap['params'])
+        print(f'{n} of {snap["count"]} parameters -> {args.params_out}')
+        if snap['build']['behaviour_rev'] is None:
+            print('WARNING: the board did not report its build; the snapshot says so',
+                  file=sys.stderr)
+        if snap['count'] is None or snap['missing']:
+            print(f'WARNING: incomplete, missing {snap["missing"] or "all"}', file=sys.stderr)
+            return 1
+        return 0
 
     # Read-only: AUTOPILOT_VERSION is not streamed, it must be asked for. Nothing
     # else in this tool ever writes to the vehicle.

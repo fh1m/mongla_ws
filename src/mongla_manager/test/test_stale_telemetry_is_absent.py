@@ -160,3 +160,25 @@ def test_the_safety_states_go_out_with_the_state_and_unheard_is_unknown():
     assert safety.header == state.header
     u = MonglaSafety.SAFETY_UNKNOWN
     assert (safety.leak, safety.kill_switch, safety.baro, safety.baro_text) == (u, u, u, '')
+
+
+def test_the_move_report_is_typed_and_forgets_a_quiet_board():
+    """#615: a fresh board report is typed on /mongla/move_report; a stale one
+    is '' and NaN, never the phase last heard."""
+    from mongla_control.fc import srot_protocol as sp
+    from mongla_interfaces.msg import MoveReport
+    node = _StubNode(_fc_with_attitude(0.0))
+    node._MoveReport, node.move_report_publisher = MoveReport, _Pub()
+    now = time.monotonic()
+    node.fc._named_cache.update({'MV_STATE': (float(sp.MV_TURN), now),
+                                 'MV_TYPE': (float(sp.MOVE_TURN + 1), now),
+                                 'MV_PROG': (0.5, now)})
+    amn.AUVManagerNode._publish_move_report(node)
+    msg = node.move_report_publisher.msgs[-1]
+    assert (msg.phase, msg.type, msg.progress) == ('turn', 'turn', 0.5)
+    old = now - sp.MOVE_REPORT_MAX_AGE_S - 0.5
+    for k in ('MV_STATE', 'MV_TYPE', 'MV_PROG'):
+        node.fc._named_cache[k] = (node.fc._named_cache[k][0], old)
+    amn.AUVManagerNode._publish_move_report(node)
+    msg = node.move_report_publisher.msgs[-1]
+    assert (msg.phase, msg.type) == ('', '') and math.isnan(msg.progress)

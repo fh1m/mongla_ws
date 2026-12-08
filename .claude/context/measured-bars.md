@@ -187,6 +187,9 @@ is how `recommend()` happened.
 - [114. DROPPING SIDEWAYS FLARES FROM TRAINING MAKES THE MODEL WORSE: flare AP50 0.635 AGAINST 0.680 (2026-11-25)](#114-dropping-sideways-flares-from-training-makes-the-model-worse-flare-ap50-0635-against-0680-2026-11-25)
 - [115. THE FINAL CAD, READ FROM THE STEP: SEVEN THRUSTERS, RANK 6, AND A HULL SHADED BY ITS OWN NORMALS (2026-12-03)](#115-the-final-cad-read-from-the-step-seven-thrusters-rank-6-and-a-hull-shaded-by-its-own-normals-2026-12-03)
 - [116. THE DECXIN PAIR ON KUTUM: 60.06 fps AT 1280x720, AND 1280x720 IS A CROP (2026-12-03)](#116-the-decxin-pair-on-kutum-6006-fps-at-1280x720-and-1280x720-is-a-crop-2026-12-03)
+- [117. THE BAR30, REFITTED: HEALTHY, 3 CM STEPS, AND THE 15 MBAR BAR HAS 1.28x MARGIN (2026-12-03)](#117-the-bar30-refitted-healthy-3-cm-steps-and-the-15-mbar-bar-has-128x-margin-2026-12-03)
+- [118. THE MONO FLOW CAMERA: ONE-CHANNEL DECODE TAKES 54 TO 63 % OF THE COLOUR PATH, SAME PIXELS; A FLOW-ONLY DOWNWARD PROCESS, RATE NOT YET MEASURED (2026-12-08)](#118-the-mono-flow-camera-one-channel-decode-takes-54-to-63--of-the-colour-path-same-pixels-a-flow-only-downward-process-rate-not-yet-measured-2026-12-08)
+- [119. THE VELOCITY UPLINK COSTS 680 BYTES A SECOND, IN THE DIRECTION THAT WAS NEVER FULL (2026-12-08)](#119-the-velocity-uplink-costs-680-bytes-a-second-in-the-direction-that-was-never-full-2026-12-08)
 <!-- contents:end -->
 
 ---
@@ -7334,6 +7337,11 @@ Kept `systemd-timesyncd` over chrony: every duration here is monotonic, every
 stamp conversion tolerates a step (`stamps.capture_monotonic`,
 `ClockMap.STEP_*`), and untethered there is no time source to step to; the RTC
 removes the hours-long first-sync step that made those guards necessary.
+What "tolerates" means is pinned against chosen clocks in
+`test_clock_steps_and_sim_time.py` (#529): a forward step only ages a frame, a
+backward step past `SKEW_TOL_S` refuses it, and the one error toward fresh is a
+backward step inside `SKEW_TOL_S`, bounded by it. A sim-time stamp is refused, so
+nothing run under `use_sim_time` gains authority through this conversion.
 
 **A half turn has no direction on the board.** A relative TURN aims at
 `wrapPi(cur + angle)` and turns by the sign of `wrapPi(target - yaw)`
@@ -9695,3 +9703,107 @@ forward file is the Fantech's and records its USB id, so the node refuses it for
 GXVISION and the colour camera: not plugged in. A 30-minute soak and a hub drop
 (`four-cameras.md` section 5). What the JPEG quality does at 90 and 120 fps, where 563 kB a
 frame would exceed what USB 2 can carry.
+
+---
+
+## 117. THE BAR30, REFITTED: HEALTHY, 3 CM STEPS, AND THE 15 MBAR BAR HAS 1.28x MARGIN (2026-12-03)
+
+**2026-12-03, on Kutum with the bench SROT board** (Compasless main 12076fb, rev 15), the
+Bar30 refitted by the owner. Disarmed, still, in air. Read-only: a pymavlink logger of
+`SCALED_PRESSURE2` and `VFR_HUD`, 600 s.
+
+| quantity | value |
+|---|---|
+| `SCALED_PRESSURE2` | 3000 samples, **5.00 Hz**, board stamps 200 ms apart, no gaps |
+| `press_abs` | mean 1002.78 mbar, **sd 1.65**, 999.26 .. 1011.04; one sample beyond 4 sd |
+| distinct values | **40**, in five clusters **2.94 mbar** apart (999.3, 1002.25, 1005.2, 1008.1, 1011.0) |
+| 1-minute means | 1002.48 .. 1002.97 mbar over 9 minutes |
+| `VFR_HUD.alt` | 10.0 Hz, mean +0.034 m, **sd 0.0174 m**, -0.050 .. +0.100; 1-minute means within 5 mm |
+| host check window, 6 s (30 samples), 591 windows | peak-to-peak median 5.87, p95 8.76, p99 8.79, **max 11.68 mbar** |
+| `bringup_check` the same hour | barometer PASS 1001.9 mbar, spread 5.84; Bar30 health PASS; 0 FAIL |
+
+**The steps are the sensor's OSR, not noise.** Within a cluster the values step by
+0.025 mbar, which is the temperature terms drifting, so the raw pressure count is constant
+inside a cluster: the firmware reads at OSR 256 (the library default) and each step is
+about 3.0 cm of fresh water. Float32 rounding in `MS5837::read` is under 0.01 mbar at these
+magnitudes, so it is not that. The fix is a non-blocking conversion at a higher OSR; the
+measurement and a bar are on Compasless/srot-control-board #60.
+
+**What it settles here.**
+- `depth_sigma` 0.02 m (localization) holds: the depth the filter takes has sd 0.0174 m.
+- `BARO_JITTER_MBAR` stays **15.0**, now with its margin stated. A healthy sensor's 6 s
+  spread reached 11.68 mbar, so the bar is 1.28 times the worst healthy window. The fault it
+  exists for spanned 317 .. 874 mbar (2026-08-02), 37 times the bar. The old comment, "a still
+  bench baro is stable to well under 1 mbar", was never measured and is false for this
+  sensor at OSR 256. When the firmware's OSR rises, re-run this record: the healthy spread
+  should fall by about ten times, and the bar can tighten with it.
+- The disarmed `DEPTH_HOLD` <-> `AUTO` transition, ten cycles by `DO_SET_MODE`: every one
+  acknowledged and taken, no reboot (uptime 585 to 658 s). The August crash happened ARMED;
+  this does not clear it.
+
+## 118. THE MONO FLOW CAMERA: ONE-CHANNEL DECODE TAKES 54 TO 63 % OF THE COLOUR PATH, SAME PIXELS; A FLOW-ONLY DOWNWARD PROCESS, RATE NOT YET MEASURED (2026-12-08)
+
+The vehicle's downward camera is a monochrome module whose only job is optical flow. Three
+things in the capture chain assumed colour. The V4L2 reader refused every granted format but
+MJPG and YUYV, so a module offering 8-bit `GREY` would not have opened. Every frame was
+decoded to BGR and converted back to grey by flow. And the downward camera could not run
+without a detector in its process, where flow shares the interpreter and gets about 110 of the
+camera's 204 frames a second (section 89).
+
+**What changed.** The reader decodes `GREY` at the driver's row stride. A `mono` camera
+decodes to one channel at the source (grey JPEG decode, the luma plane of YUYV, `GREY` as it
+is) and publishes `mono8`. `dwn_detect:=false` gives the downward camera to flow alone: no
+detector, lock ladder, tracker or pose solver, and no Hailo graph in that process. Default
+`false` from 2026-12-08, the owner's decision: the vehicle's mono camera is the flow sensor
+and nothing else. `dwn_detect:=true` is the bench arrangement, one colour camera doing both
+jobs. The rate below is still owed.
+
+**Bar, written before the run** (`tools/bench/mono_decode_cost.py`): the one-channel decode
+takes under 70 % of colour decode plus conversion, and no pixel differs by more than 2 grey
+levels. Its `--self-test` shows the pixel comparison fails on a picture shifted 3 px.
+
+**Measured**, dev box, 300 frames from each of two pool clips, resized to 640x360 and
+encoded as grey JPEG at quality 85, best of five passes:
+
+| clip | colour decode + convert | one channel | ratio | worst difference |
+|---|---|---|---|---|
+| water polo pool | 0.567 ms | 0.306 ms | 0.54 | 0 levels |
+| gate run | 0.860 ms | 0.538 ms | 0.63 | 0 levels |
+
+The bar holds. These are dev-box milliseconds: the ratio carries to Kutum, the absolute cost
+does not, and the frames are re-encoded footage, not this camera's own JPEGs.
+
+**Not measured, and it is the number that matters.** Flow's frame rate with
+`dwn_detect:=false` on Kutum. **Bar, written now:** flow takes at least 190 of the camera's
+204 frames a second (section 89 measured 193 as its own process and 110 composed beside the
+detector), with the forward detector no slower than beside a detecting downward camera.
+**Falsified by** fewer than 150, or a slower forward detector; then a flow-only process buys
+nothing over the composed one and this section says so. Also open until the module is on Kutum: which formats and rates the
+GXVISION offers, its udev line, and its calibration.
+
+## 119. THE VELOCITY UPLINK COSTS 680 BYTES A SECOND, IN THE DIRECTION THAT WAS NEVER FULL (2026-12-08)
+
+**Why this was looked at.** `velocity_uplink` was off with two reasons written beside it: the
+stock board drops message 103, and "the link is 51.8 % full at idle". The second reason is
+about the other direction. The 51.8 % is board to host (5969 of 11520 bytes a second of
+telemetry, the table above that names it); the uplink travels host to board, on the other
+wire of the pair, and competes with the heartbeat and commands only.
+
+**Measured**, by packing the frame with the same pymavlink dialect the driver uses
+(`MAVLink_vision_speed_estimate_message(...).pack()`, covariance filled, MAVLink 2):
+
+| quantity | value |
+|---|---|
+| one `VISION_SPEED_ESTIMATE` frame | 68 bytes |
+| rate (`PUBLISH_PERIOD_S` 0.1 s) | 10 Hz |
+| cost | 680 bytes a second, 5.9 % of 11520 |
+| board dispatch budget | 4 messages a 10 ms pass (`task_mavlink.cpp`), 400 a second |
+
+**Shipped.** `velocity_uplink` defaults to true. A stock board still drops the message, so
+`/mongla/velocity_uplink/status` no longer says a bare `sending`: it says whether the board
+announces ingest (`DIST_CAP`, once a second, only from a distance-control build) or does not.
+
+**Not measured.** Anything on the board: the frame is computed, not captured off the wire,
+and no board has received it since the default changed. What the board does with the
+velocity is firmware #110's distance move, which stock firmware denies.
+

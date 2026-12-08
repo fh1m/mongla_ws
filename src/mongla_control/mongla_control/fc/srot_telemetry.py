@@ -12,7 +12,7 @@ import collections
 import math
 import time
 
-from ._srot_base import _ARMED_FLAG, _LINK_STALE_S, _rx_age, mavutil
+from ._srot_base import _ARMED_FLAG, _LINK_STALE_S, _rx_age, mavutil, _finite
 from .base import Telemetry
 from . import srot_protocol as sp
 
@@ -149,6 +149,9 @@ class SrotTelemetry:
         else:
             kill = self._named_value('KILL')
             t.kill_switch = None if kill is None else (kill >= 0.5)
+            fault = self._named_value('KILL_FAULT')
+            t.kill_fault = (None if fault is None or fault != fault   # NaN: link invalid
+                            else fault >= 0.5)
         return t
 
     # ------------------------------------------------------------------ #
@@ -226,6 +229,45 @@ class SrotTelemetry:
         if not math.isfinite(depth) or not math.isfinite(stamp):
             return None
         return depth, stamp
+
+    def depth_hold_refusal(self) -> str:
+        """Why horizontal motion cannot presently rely on pressure depth hold.
+
+        Read the armed bit and mode from the same heartbeat. Status and the
+        pressure-derived altitude must separately carry recent receipt stamps.
+        Refusing does not change mode or arm/disarm the board.
+        """
+        hb = self._vehicle_hb()
+        health = self._cache('SYS_STATUS')
+        pressure = self._cache('VFR_HUD')
+        now = time.monotonic()
+
+        def fresh(msg, max_age):
+            at = getattr(msg, '_mono', None)
+            return _finite(at) and 0.0 <= now - at <= max_age
+
+        if not fresh(hb, 0.75) or not (getattr(hb, 'base_mode', 0) & _ARMED_FLAG):
+            return 'no fresh armed heartbeat'
+        if sp.mode_name(getattr(hb, 'custom_mode', None)) != 'DEPTH_HOLD':
+            return 'board left DEPTH_HOLD'
+        bit = mavutil.mavlink.MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE
+        if not fresh(health, 1.5) or not (getattr(health, 'onboard_control_sensors_health', 0) & bit):
+            return 'no fresh healthy pressure status in DEPTH_HOLD'
+        if not fresh(pressure, 0.75) or not _finite(getattr(pressure, 'alt', None)):
+            return 'no fresh finite pressure-derived depth in DEPTH_HOLD'
+        return ''
+
+    def mode_kept_refusal(self, mode: str) -> str:
+        """Why a verb run with keep_mode must stop: '' while the board is still
+        armed in `mode` on a fresh heartbeat, the reason otherwise."""
+        hb = self._vehicle_hb()
+        at = getattr(hb, '_mono', None)
+        if not (_finite(at) and 0.0 <= time.monotonic() - at <= 0.75) \
+                or not (getattr(hb, 'base_mode', 0) & _ARMED_FLAG):
+            return 'no fresh armed heartbeat'
+        if sp.mode_name(getattr(hb, 'custom_mode', None)) != mode:
+            return f'board left {mode}'
+        return ''
 
     def get_mode(self):
         """The board's mode, or 'UNKNOWN' -- including when the link has gone quiet.
@@ -590,11 +632,14 @@ class SrotTelemetry:
             log = getattr(self, '_log', None)
             if log is not None:
                 try:
-                    (log.info if frame is None else log.warning)(
-                        f'[SROT ] SCALED_IMU2 accel frame '
-                        f'{"proven" if frame is None else "CHANGED from " + repr(frame) + " to"}: '
-                        f'{proven!r} ({self._ACCEL_FRAME_VOTES} consecutive samples '
-                        f'against the attitude-predicted gravity)')
+                    # Two call sites: rclpy refuses one line that changes severity.
+                    tail = (f'{proven!r} ({self._ACCEL_FRAME_VOTES} consecutive samples '
+                            f'against the attitude-predicted gravity)')
+                    if frame is None:
+                        log.info(f'[SROT ] SCALED_IMU2 accel frame proven: {tail}')
+                    else:
+                        log.warning(f'[SROT ] SCALED_IMU2 accel frame CHANGED from '
+                                    f'{frame!r} to: {tail}')
                 except Exception:   # noqa: BLE001 -- logging must not break telemetry
                     pass
             self._accel_frame = frame = proven

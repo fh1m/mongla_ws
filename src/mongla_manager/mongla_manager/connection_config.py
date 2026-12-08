@@ -10,6 +10,7 @@ The board plugs into the Pi over ONE USB Type-C cable (a CH340 at 115200).
   4. nothing                       -> the UDP listener, and say so LOUDLY
 
 Override: ``-p mav_device:=/dev/srot`` or ``-p mav_device:=udpin:0.0.0.0:14550``.
+For the SROT ``esp32-usb-1m`` bench build, set ``SROT_USB_BAUD=1000000``.
 """
 
 import os
@@ -55,6 +56,15 @@ _SROT_RAW_FALLBACK = (
     '/dev/ttyUSB0', '/dev/ttyUSB1', '/dev/ttyACM0', '/dev/ttyACM1',
 )
 SROT_BAUD = 115200
+SROT_BAUD_FAST = 1000000
+
+
+def srot_serial_baud() -> int:
+    """Baud for the direct USB build selected for this bench session."""
+    value = os.environ.get('SROT_USB_BAUD', str(SROT_BAUD)).strip()
+    if value not in (str(SROT_BAUD), str(SROT_BAUD_FAST)):
+        raise ValueError(f'SROT_USB_BAUD={value!r}: use {SROT_BAUD} or {SROT_BAUD_FAST}')
+    return int(value)
 
 
 # A udev symlink naming THIS board by its physical USB port -- the only stable
@@ -89,7 +99,8 @@ def find_srot_serial() -> str | None:
       1. `/dev/srot` -- the udev link for this board's physical port, if made
       2. a SROT-branded by-id name (the firmware ask) -- unique by construction
       3. the generic patterns TOGETHER, de-duplicated by device: exactly one ->
-         use it; more than one -> AmbiguousSrotSerial, listing them
+         use it, unless a raw node no by-id link names exists beside it (two
+         CH340s sharing one link); more than one -> AmbiguousSrotSerial
       4. raw ttyUSB/ACM nodes, under the same one-or-refuse rule
     """
     if os.path.exists(SROT_UDEV_LINK):
@@ -100,9 +111,17 @@ def find_srot_serial() -> str | None:
     generic = []
     for pattern in _SROT_BY_ID_GLOBS:
         generic += sorted(glob(pattern))
-    tiers = (_distinct(branded + generic),
-             _distinct([p for p in _SROT_RAW_FALLBACK if os.path.exists(p)]))
+    raw = _distinct([p for p in _SROT_RAW_FALLBACK if os.path.exists(p)])
+    tiers = (_distinct(branded + generic), raw)
     for found in tiers:
+        if len(found) == 1 and found is tiers[0]:
+            # A generic link is unique, the device behind it need not be: two
+            # serial-less CH340s share one by-id name, and the kernel gives it
+            # to whichever enumerated last. A raw node that no by-id link names
+            # has no identity, so it may be the board.
+            named = {os.path.realpath(p) for p in glob('/dev/serial/by-id/*')}
+            unnamed = [p for p in raw if os.path.realpath(p) not in named]
+            found = _distinct(found + unnamed)
         if len(found) == 1:
             return found[0]
         if len(found) > 1:
@@ -211,17 +230,18 @@ def resolve_srot_profile(mav_device: str = '', *, logger=None,
          has to name the override rather than imply patience will fix it.
     """
     if mav_device:
-        baud = SROT_BAUD if mav_device.startswith('/dev/') else None
+        baud = srot_serial_baud() if mav_device.startswith('/dev/') else None
         if logger:
-            how = f'serial @ {SROT_BAUD}' if baud else 'network endpoint'
+            how = f'serial @ {baud}' if baud else 'network endpoint'
             logger.info(f'[NET  ] SROT mav_device override -> {mav_device} ({how})')
         return {'conn': mav_device, 'baud': baud}
 
     path = find_srot_serial()
     if path is not None:
+        baud = srot_serial_baud()
         if logger:
-            logger.info(f'[NET  ] SROT: auto-detected USB serial {path} @ {SROT_BAUD}')
-        return {'conn': path, 'baud': SROT_BAUD}
+            logger.info(f'[NET  ] SROT: auto-detected USB serial {path} @ {baud}')
+        return {'conn': path, 'baud': baud}
 
     state = probe_udp_mavlink(MAV_UDP_PORT, udp_probe_s) if udp_probe_s > 0 \
         else 'silent'

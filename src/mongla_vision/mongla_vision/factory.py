@@ -44,7 +44,8 @@ def _build_webcam(*, device=None, device_path=None, width=640, height=480,
 
 def _build_v4l2(*, device=None, device_path=None, width=640, height=360,
                 fps=60, frame_id='cam', name='cam', logger=None,
-                fourcc='MJPG', exposure_us=0, controls=None, **rest):
+                fourcc='MJPG', exposure_us=0, controls=None, mono=False,
+                **rest):
     """The low-latency path: a keep-up thread and a one-deep mailbox.
 
     Falls back to `webcam` when the device is not a real V4L2 node -- an int
@@ -77,7 +78,7 @@ def _build_v4l2(*, device=None, device_path=None, width=640, height=360,
         return V4L2MailboxCamera(
             device=dev, width=width, height=height, fps=fps,
             frame_id=frame_id, name=name, logger=logger, fourcc=fourcc,
-            controls=asked)
+            controls=asked, mono=mono)
     except OSError as exc:
         if logger:
             logger.warning(

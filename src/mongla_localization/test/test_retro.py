@@ -8,6 +8,7 @@ Truth by construction. Three filters see the SAME IMU and attitude stream:
 `retro` must equal `on_time` to numerical precision; `arrival` must not.
 """
 import copy
+import itertools
 
 import numpy as np
 import pytest
@@ -247,3 +248,109 @@ def test_finding_a_late_events_place_reads_log_n_times_not_the_log():
     reads[0] = 0
     assert r.run(4094.5, lambda f: None) and r.late == 1     # behind the newest
     assert reads[0] < 200, f'{reads[0]} time reads for one late event in a log of 4096'
+
+
+@pytest.mark.parametrize('late', [False, True])
+def test_a_failed_event_restores_the_filter_and_history(late):
+    """A callback can fail after mutating state; no partial event may survive,
+    in order (the case #418's late-path fix left open) or late (#418)."""
+    f = I.RIEKF()
+    rd = Retrodictor(f, horizon_s=2.0)
+    rd.run(0.0, lambda g: g.update_position((0.2, 0.1)))
+    rd.run(1.0, lambda g: g.predict((0, 0, 0), (0, 0, -9.80665), 0.1))
+    before = f.replay_state()
+    events = tuple(rd._events)
+
+    def broken(g):
+        g.X.p[:] = 999.0
+        g.P[:] = 0.0
+        g.reject_streak['position'] = 4
+        g._floor_ref['grid'] = 90.0
+        raise RuntimeError('measurement failed after a partial update')
+
+    with pytest.raises(RuntimeError, match='partial update'):
+        rd.run(0.5 if late else 2.0, broken)
+    assert tuple(rd._events) == events
+    assert rd.newest_t() == 1.0
+    assert rd.late == rd.replayed == rd.refused == 0
+    np.testing.assert_array_equal(f.X.p, before['X'].p)
+    np.testing.assert_array_equal(f.X.v, before['X'].v)
+    np.testing.assert_array_equal(f.P, before['P'])
+    assert f.reject_streak == before['reject_streak']
+    assert f._floor_ref == before['_floor_ref']
+
+
+@pytest.mark.parametrize('arrives_before_imu', [True, False])
+def test_a_measurement_inside_an_imu_interval_is_independent_of_arrival_order(
+        arrives_before_imu):
+    """Camera/depth delivery may precede the IMU that spans its source stamp."""
+    stream = _stream()
+    j, h = 40, 0.013
+    reference = I.RIEKF()
+    f = I.RIEKF()
+    rd = Retrodictor(f, horizon_s=1.0)
+    for k, (t, g, a, R) in enumerate(stream):
+        if k == j + 1:
+            reference.predict(g, a, h)
+            _vel(reference)
+            reference.predict(g, a, DT - h)
+            reference.update_attitude(R, sigma_deg=0.5)
+        else:
+            _step(reference, g, a, R)
+        make = lambda d, g=g, a=a: (lambda filt: filt.predict(g, a, d))
+        rd.run(t, make(DT), span=DT, make=make)
+        rd.run(t, lambda filt, R=R: filt.update_attitude(R, sigma_deg=0.5))
+        if k == (j if arrives_before_imu else j + 5):
+            assert rd.run(stream[j][0] + h, _vel)
+    np.testing.assert_allclose(f.X.p, reference.X.p, atol=1e-9)
+    np.testing.assert_allclose(f.X.v, reference.X.v, atol=1e-9)
+    np.testing.assert_allclose(f.P, reference.P, atol=1e-9)
+    assert f.accepted == reference.accepted
+
+
+@pytest.mark.parametrize('order', list(itertools.permutations(('imu', 'fix', 'flow'))))
+def test_two_measurements_inside_one_interval_match_the_split_reference(order):
+    """All six deliveries describe the same acquisition times and IMU hold."""
+    reference = I.RIEKF()
+    f = I.RIEKF()
+    rd = Retrodictor(f)
+    rd.run(0.0, lambda g: None)
+
+    def predict(duration):
+        return lambda g: g.predict((0.0, 0.0, 0.4), (0.3, 0.0, -9.80665), duration)
+
+    def fix(g):
+        return g.update_position((0.2, 0.1))
+
+    def flow(g):
+        return g.update_body_velocity((0.2, -0.05, 0.0))
+
+    predict(0.005)(reference)
+    fix(reference)
+    predict(0.008)(reference)
+    flow(reference)
+    predict(0.007)(reference)
+    events = {'imu': lambda: rd.run(0.02, predict(0.02), span=0.02, make=predict),
+              'fix': lambda: rd.run(0.005, fix),
+              'flow': lambda: rd.run(0.013, flow)}
+    for key in order:
+        assert events[key]()
+    np.testing.assert_allclose(f.X.p, reference.X.p, atol=1e-12)
+    np.testing.assert_allclose(f.X.v, reference.X.v, atol=1e-12)
+    np.testing.assert_allclose(f.P, reference.P, atol=1e-12)
+    assert f.accepted == reference.accepted
+
+
+@pytest.mark.parametrize('start,end', [(0.0, 0.02), (0.01, 0.03)])
+def test_overlapping_propagation_is_refused_without_changing_state(start, end):
+    f = I.RIEKF()
+    rd = Retrodictor(f)
+    rd.run(0.0, lambda g: None)
+    make = lambda d: (lambda g: g.coast(d))
+    rd.run(0.02, make(0.02), span=0.02, make=make)
+    before = f.replay_state()
+    events = tuple(rd._events)
+    assert rd.run(end, make(end - start), span=end - start, make=make) is False
+    assert tuple(rd._events) == events
+    np.testing.assert_array_equal(f.P, before['P'])
+    assert rd.refused == 1

@@ -74,6 +74,11 @@
           "value": "/mongla/localization/aiding.data",
           "label": "aiding",
           "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/mongla/velocity_uplink/status.data",
+          "label": "velocity uplink",
+          "timestampMethod": "receiveTime"
         }
       ],
       "isSynced": false,
@@ -220,7 +225,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "ec1464554f9e"
+    "layoutRev": "b0f3d2ff2829"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
@@ -268,7 +273,7 @@
         },
         "splitPercentage": 21.4
       },
-      "splitPercentage": 30.0
+      "splitPercentage": 39.1
     },
     "splitPercentage": 50.0
   }

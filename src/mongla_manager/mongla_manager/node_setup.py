@@ -17,6 +17,7 @@ from mongla_control import Mongla
 from mongla_control.fc._srot_base import mavutil
 from mongla_control.fc.port_guard import PortGuard
 from mongla_control.fc.srot_fc import SrotFC
+from mongla_control.fc.srot_params import rate_shortfalls
 from mongla_control.fc.srot_payload import SrotPayload
 from mongla_control.fc.srot_protocol import SOURCE_COMPID as SROT_SOURCE_COMPID, SOURCE_SYSID as SROT_SOURCE_SYSID
 
@@ -82,10 +83,11 @@ class SetupMixin:
         # VELOCITY uplink: the RIEKF's body velocity (/mongla/odom) to the
         # board as VISION_SPEED_ESTIMATE, at the rate localization publishes
         # it. The Pi measures; the board integrates at 500 Hz and closes the
-        # distance loop. OFF by default for the same reason as the bearing
-        # uplink: the board drops msgid 103 until the firmware PR lands, and
-        # the link is 51.8 % full at idle.
-        self.declare_parameter('velocity_uplink', False)
+        # distance loop. ON by default: the downward camera is the vehicle's
+        # velocity sensor, and 68 bytes at 10 Hz is 5.9 % of the host-to-board
+        # direction (measured-bars 119). A stock board drops the message; the
+        # status topic says which kind of board is listening.
+        self.declare_parameter('velocity_uplink', True)
         # POSITION uplink: the RIEKF pose as VISION_POSITION_ESTIMATE, same
         # clock and gating as velocity. OFF by default: no firmware consumes
         # msgid 102 yet. With `reset_counter` bumped on frame changes and fix
@@ -316,12 +318,23 @@ class SetupMixin:
         fw_ok, fw_reason = self.fc.check_behaviour_rev()
         if not fw_ok:
             self.get_logger().error(f'[NET  ] {fw_reason}')
+        # SET_MESSAGE_INTERVAL is ACCEPTED even when clamped, so read back what
+        # the board runs: a host loop sized for a rate it does not get (#615).
+        got = {mid: self.fc.message_interval_hz(mid) for mid in SROT_MESSAGE_RATES}
+        short = rate_shortfalls(SROT_MESSAGE_RATES, got)
+        for line in short:
+            self.get_logger().warning(f'[SROT ] telemetry rate: {line}')
+        if not short:
+            self.get_logger().info('[SROT ] telemetry rates confirmed by the board')
         # B34: the host clamps every move to its OWN copy of MOVE_CRUISE_MAX.
         # Say so when the board disagrees, or raising the board's cap silently
         # does nothing to autonomous moves.
         cm_ok, cm_reason = self.fc.check_move_cruise_max()
-        (self.get_logger().info if cm_ok else self.get_logger().warning)(
-            f'[SROT ] {cm_reason}')
+        # Two call sites: rclpy refuses one line that changes severity.
+        if cm_ok:
+            self.get_logger().info(f'[SROT ] {cm_reason}')
+        else:
+            self.get_logger().warning(f'[SROT ] {cm_reason}')
         # Set the pilot gain to full so autonomous MANUAL_CONTROL isn't halved.
         if not self.fc.set_default_gain():
             self.get_logger().warning(
@@ -335,14 +348,20 @@ class SetupMixin:
         # YAW_REF (fw rev 9). Only LOCKED means ATTITUDE.yaw is a magnetic heading;
         # anything else and an absolute `turn` is aiming at a boot-relative number.
         yr_ok, yr_reason = self.fc.check_yaw_reference()
-        (self.get_logger().info if yr_ok else self.get_logger().warning)(
-            f'[SROT ] {yr_reason}')
+        # Two call sites: rclpy refuses one line that changes severity.
+        if yr_ok:
+            self.get_logger().info(f'[SROT ] {yr_reason}')
+        else:
+            self.get_logger().warning(f'[SROT ] {yr_reason}')
         # A yaw demand the board ACCEPTS and the mixer turns into no thrust: the
         # dead band opens if PILOT_YAW_RATE falls below ~80 deg/s, which is what a
         # params reset does. Written 2026-09-23 and called by nothing until here.
         ya_ok, ya_reason = self.fc.check_yaw_authority()
-        (self.get_logger().info if ya_ok else self.get_logger().warning)(
-            f'[SROT ] {ya_reason}')
+        # Two call sites: rclpy refuses one line that changes severity.
+        if ya_ok:
+            self.get_logger().info(f'[SROT ] {ya_reason}')
+        else:
+            self.get_logger().warning(f'[SROT ] {ya_reason}')
         # Boot announcements that change behaviour (a defaults reset halves the
         # pilot gain and disables the leak failsafe). The board sends them once,
         # in a burst at boot. On USB our own port open reboots it, so the burst
@@ -470,6 +489,11 @@ class SetupMixin:
         # on their own topic for the same reason.
         from mongla_interfaces.msg import MonglaSafety
         self.safety_publisher = self.create_publisher(MonglaSafety, '/mongla/safety', 10)
+        # The board's running move (#615), on its own topic for the same reason.
+        from mongla_interfaces.msg import MoveReport
+        self._MoveReport = MoveReport
+        self.move_report_publisher = self.create_publisher(
+            MoveReport, '/mongla/move_report', 10)
 
         # Body-frame angular rates for the downward optical-flow distance
         # estimator (rotation compensation). Vector3Stamped: x=pitch_rate,
@@ -634,6 +658,19 @@ class SetupMixin:
         # `ros2 param set ... velocity_uplink true` works mid-run -- the
         # startup-only-timer defect this file has already had once.
         from nav_msgs.msg import Odometry
+        from geometry_msgs.msg import TwistWithCovarianceStamped
+        from std_msgs.msg import String
+        from mongla_vision.qos import LATCHED
+        # What the operator sees of it (#602): each velocity actually sent, and
+        # why it is not sending, latched so a late Batighor reads it.
+        self.vel_uplink_publisher = self.create_publisher(
+            TwistWithCovarianceStamped, '/mongla/velocity_uplink', 10)
+        self.vel_uplink_status_publisher = self.create_publisher(
+            String, '/mongla/velocity_uplink/status', LATCHED)
+        self.control_flow_request_publisher = self.create_publisher(
+            String, '/mongla/flow/control_velocity_request', 2)
+        self.create_timer(0.5, self._control_flow_request_tick,
+                          callback_group=self.timer_group)
         self._vel_uplink_n = 0
         self._pos_uplink_n = 0
         self._pos_reset = 0
@@ -641,3 +678,10 @@ class SetupMixin:
         self.create_subscription(Odometry, '/mongla/odom',
                                  self._on_odom_uplink, 10,
                                  callback_group=self.timer_group)
+        # The camera's own flow, for a board that runs its own estimator and
+        # says so (FLOW_CAP). Keep the control subscription shallow.
+        self._flow_uplink_n = 0
+        self.create_subscription(
+            TwistWithCovarianceStamped, '/mongla/vision/downward/control_velocity',
+            self._on_flow_uplink, 2,
+            callback_group=self.timer_group)

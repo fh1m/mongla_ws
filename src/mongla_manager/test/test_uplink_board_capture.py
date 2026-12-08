@@ -3,8 +3,6 @@ is good, and absent -- never guessed -- when it is not."""
 import time
 from types import SimpleNamespace
 
-import pytest
-
 from mongla_manager.auv_manager_node import AUVManagerNode
 
 
@@ -90,14 +88,21 @@ def _unode(enabled=True, ok=True, position=False):
     n = _node(ok)
     n.fc = _FC()
     n._vel_uplink_n = 0
-    n._localization_state = lambda: SimpleNamespace(
-        header=_odom(_now(-0.08)).header, aiding='aided', flow_age_s=0.05, flow_fused=1)
     params = {'velocity_uplink': enabled, 'position_uplink': position}
     n.get_parameter = lambda name: _Param(params[name])
     n.warned = []
     n.get_logger = lambda: SimpleNamespace(info=lambda m: None, warn=lambda m: None,
                                            warning=n.warned.append)
+    n.vel_uplink_publisher, n.vel_uplink_status_publisher = _Pub(), _Pub()
     return n
+
+
+class _Pub:
+    def __init__(self):
+        self.msgs = []
+
+    def publish(self, m):
+        self.msgs.append(m)
 
 
 def _resets(n):
@@ -113,24 +118,41 @@ def test_velocity_uplink_maps_the_odom_stamp_to_board_time():
     assert abs(usec * 1e-6 - (t - BOOT)) < 1e-3
 
 
-@pytest.mark.parametrize(('aiding', 'flow_age_s', 'flow_fused'), [
-    ('unaided', 0.0, 1), ('aided (flow uncalibrated)', 0.0, 1),
-    ('aided', 0.6, 1), ('aided', float('nan'), 1), ('aided', 0.0, 0),
-])
-def test_fresh_pose_without_recent_calibrated_flow_is_not_velocity_evidence(
-        aiding, flow_age_s, flow_fused):
-    n = _unode(position=True)
-    msg = _odom(_now(-0.05))
-    n._localization_state = lambda: SimpleNamespace(
-        header=msg.header, aiding=aiding, flow_age_s=flow_age_s, flow_fused=flow_fused)
-    n._on_odom_uplink(msg)
-    assert n.fc.calls == [] and len(n.fc.pos) == 1
-
-
 def test_velocity_uplink_off_or_unmapped_sends_nothing():
     for n in (_unode(enabled=False), _unode(ok=False)):
         n._on_odom_uplink(_odom(_now(-0.05)))
         assert n.fc.calls == []
+
+
+def test_direct_flow_board_receives_only_stamped_camera_component():
+    from io import BytesIO
+
+    from mongla_control.fc._srot_base import mavutil
+
+    n = _unode()
+    n.fc.note_flow_ingest()
+    n._flow_uplink_n = 0
+    wire = BytesIO()
+    n.fc.master.mav = mavutil.mavlink.MAVLink(wire, srcSystem=255, srcComponent=191)
+    n._on_odom_uplink(_odom(_now(-0.06)))
+    assert wire.getvalue() == b''
+    n._on_flow_uplink(_odom(_now(-0.3), frame='mongla'))
+    n._on_flow_uplink(_odom(_now(-0.05), frame='dwn_cam'))
+    assert wire.getvalue() == b''
+    t = _now(-0.05)
+    measurement = _odom(t, frame='mongla')
+    n._on_flow_uplink(measurement)
+    length = len(wire.getvalue())
+    assert length > 0
+    n._on_flow_uplink(measurement)
+    assert len(wire.getvalue()) == length
+    message = mavutil.mavlink.MAVLink(None).parse_char(wire.getvalue())
+    assert message.get_type() == 'VISION_SPEED_ESTIMATE'
+    assert (message.get_srcSystem(), message.get_srcComponent()) == (255, 100)
+    assert abs(message.usec * 1e-6 - (t - BOOT)) < 1e-3
+    assert math.isclose(message.x, 0.2, abs_tol=1e-6)
+    assert math.isclose(message.y, -0.1, abs_tol=1e-6)
+    assert n.fc.master.mav.srcComponent == 191
 
 
 def test_position_uplink_sends_pose_yaw_and_board_time():
@@ -164,6 +186,9 @@ def test_position_uplink_off_or_unmapped_sends_nothing():
 # --------------------------------------------------------------------------- #
 #  Admission (#561): nothing reaches the board that a consumer could not trust
 # --------------------------------------------------------------------------- #
+import pytest  # noqa: E402
+
+
 @pytest.mark.parametrize('what,msg', [
     ('10 s old', lambda: _odom(_now(-10.0))),
     ('10 s in the future', lambda: _odom(_now(10.0))),
@@ -229,3 +254,167 @@ def test_a_refused_pose_between_two_good_ones_invents_no_reset():
     n._on_odom_uplink(_odom(t + 0.10, px=0.0))
     assert [c[1] for c in n.fc.pos] == [0.0, 0.0]
     assert _resets(n) == [0, 0]
+
+
+# --------------------------------------------------------------------------- #
+#  What the operator sees (#602): the velocity SENT, and why when it is not
+# --------------------------------------------------------------------------- #
+from mongla_manager import auv_manager_node as _amn   # noqa: E402
+
+
+SENT_UNHEARD = 'sending; this board does not say it ingests velocity (no DIST_CAP)'
+
+
+def _status(n):
+    return [m.data for m in n.vel_uplink_status_publisher.msgs]
+
+
+def test_a_sent_velocity_is_echoed_as_sent_with_its_instant():
+    n = _unode()
+    t = _now(-0.05)
+    n._on_odom_uplink(_odom(t))
+    (echo,) = n.vel_uplink_publisher.msgs
+    lin = echo.twist.twist.linear
+    assert (lin.x, lin.y) == (0.2, -0.1) and echo.header.frame_id == 'mongla'
+    assert abs(echo.header.stamp.sec + echo.header.stamp.nanosec * 1e-9 - t) < 1e-6
+    assert echo.twist.covariance[0] == 1e-3 and echo.twist.covariance[7] == 2e-3
+    assert _status(n) == [SENT_UNHEARD]
+
+
+def test_nothing_sent_is_never_echoed_and_says_why():
+    cases = [(_unode(enabled=False), _odom(_now(-0.05)), 'off'),
+             (_unode(ok=False), _odom(_now(-0.05)), 'no board clock fit yet'),
+             (_unode(), _odom(_now(-10.0)), 'not sent: '),
+             (_unode(), _odom(_now(-0.05), vx_var=0.0), 'refused by the sender')]
+    for n, msg, why in cases:
+        n._on_odom_uplink(msg)
+        assert n.vel_uplink_publisher.msgs == [], why
+        assert _status(n) and _status(n)[-1].startswith(why), (why, _status(n))
+
+
+def test_the_status_is_published_on_change_not_per_sample():
+    n = _unode()
+    t = _now(-0.2)
+    for k in range(5):
+        n._on_odom_uplink(_odom(t + 0.01 * k))
+    assert _status(n) == [SENT_UNHEARD] and len(n.vel_uplink_publisher.msgs) == 5
+
+
+def test_sending_says_whether_the_board_ingests_it():
+    """'sending' alone read as 'the board has a velocity' on a stock board,
+    which drops the message. The board says it ingests with DIST_CAP."""
+    n = _unode()
+    t = _now(-0.3)
+    n._on_odom_uplink(_odom(t))
+    assert _status(n) == [SENT_UNHEARD]
+    n.fc.note_velocity_ingest()
+    n._on_odom_uplink(_odom(t + 0.05))
+    assert _status(n)[-1] == 'sending; the board ingests it'
+    n.fc._velocity_ingest_mono -= 10.0          # the announcement stopped
+    n._on_odom_uplink(_odom(t + 0.10))
+    assert _status(n)[-1] == SENT_UNHEARD
+
+
+def test_the_velocity_uplink_is_on_unless_turned_off():
+    """The downward camera is the vehicle's velocity sensor: its estimate
+    goes to the board by default, in the node and in the launch file."""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parents[1]
+    setup = (root / 'mongla_manager' / 'node_setup.py').read_text()
+    assert "declare_parameter('velocity_uplink', True)" in setup
+    launch = (root / 'launch' / 'bringup.launch.py').read_text()
+    assert "DeclareLaunchArgument('velocity_uplink', default_value='true'" in launch
+
+
+def test_a_silent_odometry_stream_goes_stale_not_green():
+    """No callback fires when odometry stops, so the watchdog must say so."""
+    n = _unode()
+    n._on_odom_uplink(_odom(_now(-0.05)))
+    n._vel_uplink_sent_mono -= 10.0                       # ten seconds of silence
+    _amn.AUVManagerNode._vel_uplink_watchdog(n)
+    assert _status(n)[-1] == 'no odometry'
+    _amn.AUVManagerNode._vel_uplink_watchdog(n)
+    assert _status(n).count('no odometry') == 1
+
+
+# --------------------------------------------------------------------------- #
+#  The camera's own flow, for a board that estimates for itself (FLOW_CAP)
+# --------------------------------------------------------------------------- #
+from mongla_control.fc import srot_protocol as _sp   # noqa: E402
+
+
+class _FlowFC(SrotUplink):
+    """Records each velocity frame with the component it left as."""
+
+    def __init__(self, hears_flow_cap):
+        self.calls, self.pos = [], []
+        self._tx_lock = threading.Lock()
+        mav = SimpleNamespace(srcComponent=_sp.SOURCE_COMPID)
+        mav.vision_speed_estimate_send = lambda *a: self.calls.append((mav.srcComponent, a))
+        mav.vision_position_estimate_send = lambda *a: self.pos.append(a)
+        self.master = SimpleNamespace(mav=mav)
+        if hears_flow_cap:
+            self.note_flow_ingest()
+
+
+def _fnode(hears_flow_cap=True, enabled=True, ok=True):
+    n = _unode(enabled=enabled, ok=ok)
+    n.fc = _FlowFC(hears_flow_cap)
+    n._flow_uplink_n = 0
+    return n
+
+
+def _flow(stamp_s, vx=0.12, vy=-0.03, var=4e-6):
+    cov = [0.0] * 36
+    cov[0] = cov[7] = var
+    return SimpleNamespace(
+        header=SimpleNamespace(frame_id='mongla', stamp=SimpleNamespace(
+            sec=int(stamp_s), nanosec=int((stamp_s % 1) * 1e9))),
+        twist=SimpleNamespace(twist=SimpleNamespace(
+            linear=SimpleNamespace(x=vx, y=vy)), covariance=cov))
+
+
+def test_flow_goes_out_as_the_camera_with_its_own_variance_and_capture_time():
+    n = _fnode()
+    t = _now(-0.05)
+    n._on_flow_uplink(_flow(t))
+    ((comp, (usec, vx, vy, vz, cov, reset)),) = n.fc.calls
+    assert comp == _sp.FLOW_SOURCE_COMPID == 100
+    assert (vx, vy) == (0.12, -0.03) and cov[0] == cov[4] == 4e-6
+    assert abs(usec * 1e-6 - (t - BOOT)) < 1e-3
+    # No later frame may leave as the camera.
+    assert n.fc.master.mav.srcComponent == _sp.SOURCE_COMPID
+    assert _status(n)[-1].startswith('sending camera flow')
+
+
+def test_a_board_that_does_not_ask_for_flow_gets_none():
+    n = _fnode(hears_flow_cap=False)
+    n._on_flow_uplink(_flow(_now(-0.05)))
+    assert n.fc.calls == []
+    # And the filter's velocity still goes, as itself.
+    n._on_odom_uplink(_odom(_now(-0.05)))
+    ((comp, _args),) = n.fc.calls
+    assert comp == _sp.SOURCE_COMPID
+
+
+def test_a_board_that_takes_flow_is_not_sent_the_filters_velocity():
+    n = _fnode()
+    n._on_odom_uplink(_odom(_now(-0.05)))
+    assert n.fc.calls == []
+
+
+def test_a_flow_sample_the_board_would_not_use_is_not_sent():
+    for dt in (-(_sp.FLOW_MAX_AGE_S + 0.2), _sp.FLOW_MAX_AHEAD_S + 0.2):
+        n = _fnode()
+        n._on_flow_uplink(_flow(_now(dt)))
+        assert n.fc.calls == [], dt
+        assert _status(n)[-1].startswith('not sent: flow sample'), _status(n)
+
+
+def test_flow_is_not_sent_with_the_uplink_off_or_no_clock_or_a_bad_variance():
+    for n, msg in ((_fnode(enabled=False), _flow(_now(-0.05))),
+                   (_fnode(ok=False), _flow(_now(-0.05))),
+                   (_fnode(), _flow(_now(-0.05), var=0.0)),
+                   (_fnode(), _flow(_now(-0.05), vx=float('nan')))):
+        n._on_flow_uplink(msg)
+        assert n.fc.calls == []

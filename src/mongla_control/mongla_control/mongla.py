@@ -30,6 +30,7 @@ from mongla_interfaces.action import Move
 
 from .vision_verbs import VisionVerbs
 from .localization_verbs import LocalizationVerbs
+from .drive_verb import DriveVerb
 from .fc.base      import FireResult, FIRE_NOT_READY, FIRE_THRUSTER_FAULT, FIRE_DENIED
 from .fc.base      import SUCCEEDED, FAILED, ABORTED
 from .errors       import MovementError, NotArmedError
@@ -78,7 +79,7 @@ def _fresh_depth(fc, *, since=None):
     return depth
 
 
-class Mongla(VisionVerbs, LocalizationVerbs):
+class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
     """Serialised verb facade over the board driver.
 
     fc                    -- the board driver (`SrotFC`)
@@ -239,13 +240,17 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         return self._board('move_distance', on_progress, target=target,
                            target_name=target_name, speed_mps=speed_mps, timeout=timeout)
 
-    def yaw_left(self, target, timeout=30.0, settle=0.0, on_progress=None):
-        return self._relative_turn('yaw_left', target, timeout, settle, on_progress)
+    def yaw_left(self, target, timeout=30.0, settle=0.0, on_progress=None,
+                 *, yaw_rate_deg_s=0.0):
+        return self._relative_turn('yaw_left', target, timeout, settle, on_progress,
+                                   yaw_rate_deg_s=yaw_rate_deg_s)
 
-    def yaw_right(self, target, timeout=30.0, settle=0.0, on_progress=None):
-        return self._relative_turn('yaw_right', target, timeout, settle, on_progress)
+    def yaw_right(self, target, timeout=30.0, settle=0.0, on_progress=None,
+                 *, yaw_rate_deg_s=0.0):
+        return self._relative_turn('yaw_right', target, timeout, settle, on_progress,
+                                   yaw_rate_deg_s=yaw_rate_deg_s)
 
-    def _relative_turn(self, verb, target, timeout, settle, on_progress):
+    def _relative_turn(self, verb, target, timeout, settle, on_progress, *, yaw_rate_deg_s=0.0):
         """A relative turn, in legs of at most MAX_TURN_LEG_DEG.
 
         The board picks a relative turn's direction from the sign of
@@ -259,6 +264,7 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         fails ends the turn and says which leg; an abort between legs is
         honoured, because the next leg's command scope would clear it.
         """
+        rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         try:
             total = float(target)
         except (TypeError, ValueError):
@@ -266,11 +272,11 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         if not math.isfinite(total) or abs(total) <= MAX_TURN_LEG_DEG or abs(total) > 360.0:
             # One leg, or a bad target the verb table refuses with its own reason.
             return self._board(verb, on_progress, target=target,
-                               timeout=timeout, settle=settle)
+                               timeout=timeout, settle=settle, **rate_field)
         with self._command_scope(verb):
-            return self._relative_turn_legs(verb, total, timeout, settle, on_progress)
+            return self._relative_turn_legs(verb, total, timeout, settle, on_progress, **rate_field)
 
-    def _relative_turn_legs(self, verb, total, timeout, settle, on_progress):
+    def _relative_turn_legs(self, verb, total, timeout, settle, on_progress, **rate_field):
         # One immutable owner and command lock cover ALL legs. A newer command
         # cannot clear cancellation between two individually scoped board moves.
         n = math.ceil(abs(total) / MAX_TURN_LEG_DEG)
@@ -282,19 +288,25 @@ class Mongla(VisionVerbs, LocalizationVerbs):
             prog = None if on_progress is None else \
                 (lambda f, k=k: on_progress((k + f) / n))
             res = self._board(verb, prog, target=total / n, timeout=timeout,
-                              settle=settle if k == n - 1 else 0.0)
+                              settle=settle if k == n - 1 else 0.0, **rate_field)
             if not res.success:
                 res.message = f'{verb} {total:+.0f} deg, leg {k + 1}/{n}: {res.message}'
                 return res
         return res
 
-    def turn(self, target, timeout=30.0, settle=0.0, on_progress=None):
+    def turn(self, target, timeout=30.0, settle=0.0, on_progress=None,
+                 *, yaw_rate_deg_s=0.0):
+        rate_field = {'yaw_rate_deg_s': yaw_rate_deg_s} if yaw_rate_deg_s != 0.0 else {}
         return self._board('turn', on_progress, target=target,
-                           timeout=timeout, settle=settle)
+                           timeout=timeout, settle=settle, **rate_field)
 
     def set_depth(self, target, timeout=30.0, settle=0.0, on_progress=None):
-        return self._board('set_depth', on_progress, target=target,
-                           timeout=timeout, settle=settle)
+        res = self._board('set_depth', on_progress, target=target,
+                          timeout=timeout, settle=settle)
+        # The goal a later DEPTH_HOLD entry is compared against: the board holds
+        # where it is on entry, never this (vision_verbs._depth_hold_entry_note).
+        self.fc.depth_goal_alt = float(target) if getattr(res, 'success', False) else None
+        return res
 
     def stop(self, on_progress=None):
         # A stop is a safety verb: shots still queued from the last align are
@@ -334,6 +346,7 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         next verb clears it at its own entry. So the wait does not poll the
         abort flag -- it is bounded by `timeout` alone.
         """
+        self.fc.depth_goal_alt = None   # a surfaced or disarmed hull has no depth goal
         import time
         cancelled = self._begin_safety()
         self.fc.stop_motion(abort_fn=cancelled)
@@ -388,6 +401,7 @@ class Mongla(VisionVerbs, LocalizationVerbs):
         """Signals abort first. Without it a `vision_align` kept streaming
         MANUAL_CONTROL into a board that would re-arm under it, and a queued
         shot still left the tube -- the one thing a disarm must prevent."""
+        self.fc.depth_goal_alt = None   # a surfaced or disarmed hull has no depth goal
         cancelled = self._begin_safety()
         accepted, reason = self.fc.disarm(timeout, abort_fn=cancelled)
         return self._make_result(accepted, f'disarm: {reason}')
@@ -601,8 +615,13 @@ class Mongla(VisionVerbs, LocalizationVerbs):
                                      'calibrate_depth: unverified', final_value=pre)
         verified = abs(post) <= self._BARO_ZERO_TOL_M
         tag = 'OK' if verified else 'FAILED (post not ~0)'
-        (self.log.info if verified else self.log.warning)(
-            f'[BARO ] depth re-zero: pre={pre:+.3f}m -> post={post:+.3f}m  {tag}')
+        # Two call sites: rclpy refuses one line that changes severity.
+        if verified:
+            self.log.info(
+                f'[BARO ] depth re-zero: pre={pre:+.3f}m -> post={post:+.3f}m  {tag}')
+        else:
+            self.log.warning(
+                f'[BARO ] depth re-zero: pre={pre:+.3f}m -> post={post:+.3f}m  {tag}')
         return self._make_result(verified or not strict,
                                  f'calibrate_depth: {tag}', final_value=post)
 

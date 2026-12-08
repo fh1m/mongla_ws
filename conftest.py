@@ -110,8 +110,14 @@ import shutil as _shutil  # noqa: E402
 import tempfile as _tempfile  # noqa: E402
 
 _os.environ.setdefault('PYTEST_DEBUG_TEMPROOT', _tempfile.gettempdir())
-SESSION_TMP = _tempfile.mkdtemp(prefix='mongla-test-session-',
-                                dir=_os.environ['PYTEST_DEBUG_TEMPROOT'])
+# A test may import this file again under another name; that import must reuse
+# the directory the registered plugin will remove, not make one nobody removes
+# (#479). The variable is per process, so a new pytest run still gets its own.
+SESSION_TMP = _os.environ.get('MONGLA_TEST_SESSION_TMP', '')
+if not (SESSION_TMP and _os.path.isdir(SESSION_TMP)):
+    SESSION_TMP = _tempfile.mkdtemp(prefix='mongla-test-session-',
+                                    dir=_os.environ['PYTEST_DEBUG_TEMPROOT'])
+    _os.environ['MONGLA_TEST_SESSION_TMP'] = SESSION_TMP
 _os.environ['TMPDIR'] = SESSION_TMP
 _tempfile.tempdir = None        # gettempdir() caches; read TMPDIR again
 
@@ -160,14 +166,8 @@ def pytest_sessionfinish(session, exitstatus):
     sys.path.insert(0, str(_ROOT / 'tools'))  # shared libraries
     sys.path.insert(0, str(_ROOT / 'tools' / 'ci'))
     import published_counts
-    counts = {}
-    for nodeid, outcome in _OUTCOMES.items():
-        suite = published_counts.suite_of(nodeid.split('::')[0])
-        if suite is None:
-            continue
-        c = counts.setdefault(suite, {})
-        c[outcome] = c.get(outcome, 0) + 1
-    if set(counts) != set(published_counts.SUITE_NAMES):
+    counts = published_counts.group(_OUTCOMES)    # nothing dropped (#480)
+    if not published_counts.complete(counts):
         return                      # not every suite ran: not a full run
     published_counts.record(counts, session.testscollected)
 
@@ -230,3 +230,17 @@ def _own_ros_domain():
         _os.environ.pop('ROS_DOMAIN_ID', None)
     else:
         _os.environ['ROS_DOMAIN_ID'] = old
+
+
+@pytest.fixture
+def fresh_ros_domain(monkeypatch):
+    """A domain of its own for one test that builds and tears down a whole graph.
+
+    The module domain still left the helm rig failing setup on CI, a service
+    not discovered in 20 s, six times in 100 runs to 2026-12-04, and never in
+    a module's first test: what the previous test's context left on the wire
+    was still being discovered. The same counter, so it never meets a module.
+    """
+    _domain_next[0] = _domain_next[0] % _DOMAIN_SPAN + 1
+    monkeypatch.setenv('ROS_DOMAIN_ID', str(_domain_next[0]))
+    return _domain_next[0]

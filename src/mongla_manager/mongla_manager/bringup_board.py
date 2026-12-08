@@ -24,12 +24,10 @@ _BATT_FLAT_V = 12.0     # below this -> almost certainly a dying/low pack
 # --------------------------------------------------------------------------- #
 # main
 # --------------------------------------------------------------------------- #
-# A still bench barometer is stable to well under 1 mbar; this is deliberately loose
-# so ordinary weather/HVAC drift over a few seconds cannot trip it.
-_BARO_JITTER_MBAR = 15.0
-
-
-_BARO_SANE_LO, _BARO_SANE_HI = 800.0, 1100.0
+# One bar for both host barometer checks: `connect` reports with it and this
+# gate grades with it, so they cannot disagree about the same window.
+from .srot_connect import BARO_JITTER_MBAR as _BARO_JITTER_MBAR  # noqa: E402
+from .srot_connect import BARO_SANE_HI as _BARO_SANE_HI, BARO_SANE_LO as _BARO_SANE_LO  # noqa: E402
 
 
 # |DEPTH_OUT| at/above this while disarmed = the loop is already demanding full heave.
@@ -195,7 +193,7 @@ def _baro_noise_verdict(press: list[float]) -> tuple[str, str, str]:
     if spread > _BARO_JITTER_MBAR:
         return (FAIL, 'barometer NOISE',
                 f'{len(press)} samples span {spread:.1f} mbar ({min(press):.0f}..'
-                f'{max(press):.0f}); a still bench baro is stable to <1 mbar. Each '
+                f'{max(press):.0f}); a healthy Bar30 spans at most about 12 mbar here. Each '
                 f'sample is inside the firmware plausibility band, so the board still '
                 f'reports it HEALTHY -- reseat the Bar30 connector / check I2C. Depth '
                 f'and the depth loop are fiction until this is fixed')
@@ -361,12 +359,19 @@ HEAP_FAIL_BYTES = 32768
 def _heap_verdict(named: dict) -> tuple[str, str, str]:
     """Is the control board running out of heap?
 
-    Sent since the telemetry existed, read by nothing but a printout. Same
-    story as the stack marks beside it. Limit: this is CURRENT free heap, so a
-    leak that recovers between reads is invisible -- the right instrument is
-    ESP.getMinFreeHeap(), the heap's own high-water mark, which is a one-line
-    firmware PR (queued in the research queue).
+    HEAP is current free heap, so a leak that recovers between reads is
+    invisible in it. HEAP_MIN (rev 15) is ESP.getMinFreeHeap(), the lowest it
+    has been since boot. It is graded against the absolute floor only: the
+    baseline below was measured on HEAP, and no baseline for the minimum has
+    been measured yet.
     """
+    low = named.get('HEAP_MIN')
+    if low is not None and low == low and int(low) < HEAP_FAIL_BYTES:
+        return (FAIL, 'board heap came near exhaustion',
+                f'{int(low)} B free at its lowest since boot (< {HEAP_FAIL_BYTES}). '
+                'An allocation failure on the ESP32 resets the control board mid-run')
+    low_s = (f', {int(low)} B at its lowest since boot' if low is not None and low == low
+             else ', low-water mark not reported')
     heap = named.get('HEAP')
     if heap is None:
         return (WARN, 'board heap unknown',
@@ -381,7 +386,46 @@ def _heap_verdict(named: dict) -> tuple[str, str, str]:
         return (WARN, 'board heap below its measured baseline',
                 f'{heap} B free vs {HEAP_BASELINE_BYTES} B measured at rest '
                 f'(warn under {floor}). A leak or a new allocation path')
-    return (PASS, 'board heap', f'{heap} B free (baseline {HEAP_BASELINE_BYTES} B)')
+    return (PASS, 'board heap', f'{heap} B free (baseline {HEAP_BASELINE_BYTES} B){low_s}')
+
+
+# Hengla FRAME_CLASS values (frames.h). Class 3 is the seven-thruster hull, from
+# the same CAD read as `geometric_allocation.py`. Which output drives which
+# thruster, and which way, has not been checked on the vehicle, so no answer here
+# is a PASS yet.
+FRAME_NAMES = {0: 'legacy eight-thruster Dubomini matrix', 1: 'mongla5',
+               2: 'vectored8_geom', 3: 'mongla7'}
+HULL_FRAME_CLASS = 3
+
+
+def _frame_verdict(requested: float | None,
+                   active: float | None) -> tuple[str, str, str]:
+    """Which thrust allocation the board flies (water gate 0.7).
+
+    FRAME_ACT is sent in the first three boot banners only, so a check that
+    connects later sees the request (FRAME_CLASS) and cannot confirm it took.
+    """
+    if requested is None:
+        return (WARN, 'thrust allocation unknown',
+                'FRAME_CLASS unreadable: the mixer this board flies is not known')
+    req = int(round(requested))
+    name = FRAME_NAMES.get(req, f'unknown class {req}')
+    if req == 0:
+        return (WARN, 'thrust allocation: legacy',
+                f'FRAME_CLASS 0, the {name}, not the seven-thruster hull '
+                f'(that is FRAME_CLASS {HULL_FRAME_CLASS}, in a build with geometric frames)')
+    if active is None:
+        return (WARN, 'thrust allocation not confirmed',
+                f'FRAME_CLASS {req} ({name}) requested but not confirmed: FRAME_ACT is '
+                'sent only at boot, and the boot can refuse it (FRAME_CLASS REFUSED)')
+    act = int(round(active))
+    if act == HULL_FRAME_CLASS:
+        return (WARN, 'thrust allocation: the seven-thruster hull, unchecked',
+                f'FRAME_ACT {act} ({FRAME_NAMES[act]}): the geometry is this hull\'s; which '
+                'output drives which thruster, and which way, is not yet checked on the vehicle')
+    return (WARN, 'thrust allocation',
+            f'FRAME_ACT {act} ({FRAME_NAMES.get(act, "unknown")}): not the seven-thruster '
+            f'hull, which is FRAME_CLASS {HULL_FRAME_CLASS}')
 
 
 def _resolve_srot_for_check(device: str = '') -> tuple[str, str]:
@@ -422,17 +466,20 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
     """
     out: list[tuple[str, str, str]] = []
     try:
-        from .connection_config import SROT_BAUD, resolve_srot_profile
+        from .connection_config import resolve_srot_profile
     except Exception as exc:                       # noqa: BLE001
         return [(FAIL, 'connection_config import', str(exc))]
 
     # `device` is normally supplied by _resolve_srot_for_check so the whole section
     # agrees on one transport; the fallback keeps this callable on its own.
-    port = device or resolve_srot_profile()['conn']
-    is_serial = port.startswith('/dev/')
-    baud_kw = {'baud': SROT_BAUD} if is_serial else {}
-    if is_serial:
-        out.append((PASS, 'SROT serial port', f'{port} @ {SROT_BAUD}'))
+    try:
+        profile = resolve_srot_profile(device)
+    except ValueError as exc:
+        return [(FAIL, 'SROT serial baud', str(exc))]
+    port, baud = profile['conn'], profile['baud']
+    baud_kw = {'baud': baud} if baud is not None else {}
+    if baud is not None:
+        out.append((PASS, 'SROT serial port', f'{port} @ {baud}'))
     else:
         out.append((PASS, 'SROT endpoint (bridged)', port))
 
@@ -579,6 +626,8 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
 
         # Bench mode, saved to flash. See _gcs_failsafe_verdict for why this is graded
         # rather than left to the "check it before every session" line in the docs.
+        out.append(_frame_verdict(_read_param(conn, 'FRAME_CLASS'),
+                                  named.get('FRAME_ACT')))
         out.append(_gcs_failsafe_verdict(_read_param(conn, 'FS_GCS_ENABLE'),
                                          _read_param(conn, 'FS_GCS_COMPID')))
     except Exception as exc:                       # noqa: BLE001

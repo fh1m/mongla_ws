@@ -224,22 +224,34 @@ class VisionLinkMixin:
         Nothing is sent until that fit is good: an unstamped velocity would be
         integrated at the wrong instant.
         """
+        vel_on = bool(self.get_parameter('velocity_uplink').value)
+        flow = self.fc.ingests_flow()
+        if flow and not self.get_parameter('position_uplink').value:
+            return
         if not getattr(self, '_imu_clock_ok', False):
+            if not flow:
+                self._vel_uplink_status('no board clock fit yet' if vel_on else 'off')
             return
         why = self._odom_uplink_refusal(msg)
         if why:
             if why != getattr(self, '_odom_uplink_why', ''):
                 self._odom_uplink_why = why     # once per reason, not per sample
                 self.get_logger().warning(f'[POS  ] odometry not uplinked: {why}')
+            if not flow:
+                self._vel_uplink_status(f'not sent: {why}' if vel_on else 'off')
             return
         self._odom_uplink_why = ''
         host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         self._odom_uplink_last_s = host_s
         if bool(self.get_parameter('position_uplink').value):
             self._send_position_uplink(msg, self._imu_clock.to_board(host_s))
-        if not bool(self.get_parameter('velocity_uplink').value):
+        if not vel_on:
+            self._vel_uplink_status('off')
             return
-        if not self._velocity_has_recent_flow(msg, host_s):
+        if flow:
+            # This board estimates for itself and takes the camera's flow
+            # (`_on_flow_uplink`). Our filter's velocity coasts on the IMU the
+            # board already has, and the board refuses it.
             return
         cov = msg.twist.covariance
         try:
@@ -249,30 +261,119 @@ class VisionLinkMixin:
                 self._imu_clock.to_board(host_s))
         except Exception as exc:                            # noqa: BLE001
             self.get_logger().warn(f'[VEL  ] speed_estimate send failed: {exc}')
+            self._vel_uplink_status(f'send failed: {exc}')
             return
-        if sent:
-            self._vel_uplink_n += 1
-            if self._vel_uplink_n == 1:
-                self.get_logger().info(
-                    '[VEL  ] velocity uplink live: RIEKF body velocity -> board '
-                    '(VISION_SPEED_ESTIMATE, board-clock stamped)')
+        if not sent:
+            self._vel_uplink_status('refused by the sender: non-finite value or '
+                                    'non-positive variance')
+            return
+        self._vel_uplink_echo(msg)
+        self._vel_uplink_n += 1
+        if self._vel_uplink_n == 1:
+            self.get_logger().info(
+                '[VEL  ] velocity uplink live: RIEKF body velocity -> board '
+                '(VISION_SPEED_ESTIMATE, board-clock stamped)')
 
-    def _velocity_has_recent_flow(self, odom, odom_stamp_s, *, wall_s=None) -> bool:
-        """Only stream velocity backed by a recent calibrated flow update."""
-        state = self._localization_state()
-        if state is None or state.aiding != 'aided' or not state.flow_fused:
-            return False
-        if state.header.frame_id != odom.header.frame_id:
-            return False
-        stamp = state.header.stamp
-        state_s = stamp.sec + stamp.nanosec * 1e-9
-        # The localization odometry and status are adjacent publications at
-        # 10 Hz and can arrive in either order. Do not pair across a gap.
-        if abs(state_s - odom_stamp_s) > 0.2:
-            return False
-        now = time.time() if wall_s is None else wall_s
-        age = float(state.flow_age_s)
-        return 0 <= age <= 0.4 and age + abs(now - state_s) < 0.4
+    def _control_flow_request_tick(self) -> None:
+        from std_msgs.msg import String
+        active = self.fc.ingests_flow() and bool(self.get_parameter('velocity_uplink').value)
+        self.control_flow_request_publisher.publish(String(data='enabled' if active else 'off'))
+        if active and not self._imu_clock_ok:
+            self._vel_uplink_status('no board clock fit yet')
+        elif active and time.monotonic() - getattr(self, '_vel_uplink_sent_mono', 0.0) > 0.4:
+            self._vel_uplink_status('waiting for a calibrated downward camera sample')
+
+    def _on_flow_uplink(self, msg) -> None:
+        """Forward one downward-camera flow measurement to a board that asked.
+
+        Only a board that announces FLOW_CAP gets it. The stamp is the flow
+        node's effective capture instant on this host's clock, mapped to the
+        board's through the same fit as everything else; a sample the board
+        could not use for settlement, or one stamped ahead of now, is
+        not sent.
+        """
+        from mongla_control.fc import srot_protocol as sp
+        if not bool(self.get_parameter('velocity_uplink').value):
+            return
+        if not self.fc.ingests_flow():
+            return                       # the odometry path owns the status then
+        if not getattr(self, '_imu_clock_ok', False):
+            self._vel_uplink_status('no board clock fit yet')
+            return
+        if msg.header.frame_id != 'mongla':
+            return
+        host_s = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        age = time.time() - host_s
+        if not math.isfinite(age) or not 0.0 <= age <= sp.FLOW_CONTROL_MAX_AGE_S:
+            self._vel_uplink_status(
+                f'not sent: flow sample {age:+.2f} s from now (the board uses '
+                f'captures under {sp.FLOW_CONTROL_MAX_AGE_S} s old)')
+            return
+        if host_s <= getattr(self, '_flow_uplink_last_s', 0.0):
+            return
+        cov = msg.twist.covariance
+        try:
+            sent = self.fc.send_flow_velocity(
+                float(msg.twist.twist.linear.x), float(msg.twist.twist.linear.y),
+                float(cov[0]), float(cov[7]), self._imu_clock.to_board(host_s))
+        except Exception as exc:                            # noqa: BLE001
+            self.get_logger().warn(f'[VEL  ] flow velocity send failed: {exc}')
+            self._vel_uplink_status(f'send failed: {exc}')
+            return
+        if not sent:
+            self._vel_uplink_status('refused by the sender: non-finite value or '
+                                    'non-positive variance')
+            return
+        self._flow_uplink_last_s = host_s
+        self._vel_uplink_echo(msg, 'sending camera flow (FLOW_CAP)')
+        self._flow_uplink_n += 1
+        if self._flow_uplink_n == 1:
+            self.get_logger().info(
+                '[VEL  ] flow uplink live: downward-camera flow -> board '
+                '(VISION_SPEED_ESTIMATE from the camera component, board-clock stamped)')
+
+    def _vel_uplink_echo(self, msg, status: str = '') -> None:
+        """The velocity exactly as sent, at the instant it describes (#602).
+
+        Published only when a sample reaches the wire, so a plot of it goes
+        stale when the uplink stops; it never holds a last value. Host 'sent',
+        not board 'accepted': the status says whether the board announces ingest.
+        """
+        from geometry_msgs.msg import TwistWithCovarianceStamped
+        echo = TwistWithCovarianceStamped()
+        echo.header.stamp.sec = int(msg.header.stamp.sec)
+        echo.header.stamp.nanosec = int(msg.header.stamp.nanosec)
+        echo.header.frame_id = 'mongla'                      # body FRD, as on the wire
+        echo.twist.twist.linear.x = float(msg.twist.twist.linear.x)
+        echo.twist.twist.linear.y = float(msg.twist.twist.linear.y)
+        echo.twist.twist.linear.z = math.nan                 # unobserved, never 0
+        cov = [0.0] * 36
+        cov[0], cov[7] = float(msg.twist.covariance[0]), float(msg.twist.covariance[7])
+        cov[14] = math.inf
+        echo.twist.covariance = cov
+        self.vel_uplink_publisher.publish(echo)
+        self._vel_uplink_sent_mono = time.monotonic()
+        self._vel_uplink_status(
+            status if status else
+            'sending; the board ingests it' if self.fc.ingests_velocity() else
+            'sending; this board does not say it ingests velocity (no DIST_CAP)')
+
+    def _vel_uplink_status(self, text: str) -> None:
+        """Why the velocity uplink is or is not sending, on change only."""
+        if text == getattr(self, '_vel_uplink_said', None):
+            return
+        self._vel_uplink_said = text
+        from std_msgs.msg import String
+        self.vel_uplink_status_publisher.publish(String(data=text))
+
+    def _vel_uplink_watchdog(self) -> None:
+        """2 Hz: odometry that stops arriving fires no callback, so 'sending'
+        would stay lit for ever. Past the odometry age bound it says so."""
+        if self.fc.ingests_flow() or not str(getattr(self, '_vel_uplink_said', '')).startswith('sending'):
+            return
+        from mongla_localization.localization_publish import ODOM_MAX_AGE_S
+        if time.monotonic() - getattr(self, '_vel_uplink_sent_mono', 0.0) > ODOM_MAX_AGE_S:
+            self._vel_uplink_status('no odometry')
 
     def _odom_uplink_refusal(self, msg) -> str:
         """Why this odometry may not reach the board, or '' (#561).

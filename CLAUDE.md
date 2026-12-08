@@ -43,7 +43,7 @@ belongs to the platform it was earned on and is never inherited.
 | Companion | **Raspberry Pi 5 + Hailo-8 AI HAT** (ROS 2 Jazzy on the vehicle; Humble on dev boxes) |
 | Link | **one USB-C cable**, MAVLink 2 at 115200, compid **191** (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
 | IMU / depth / leak / kill / batteries / ESC RPM | all **on the board** |
-| Thrusters | **final hull: 7**, all in the CAD (`Mongla.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The firmware still mixes for 8 × T200 vectored: that matrix is from the old Dubomini vehicle (firmware PR #39 replaces it with geometry). Bluejay ESCs, bidirectional DShot |
+| Thrusters | **final hull: 7**, all in the CAD (`Mongla.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The firmware still mixes for 8 × T200 vectored: that matrix is from the old Dubomini vehicle. The geometric allocator (firmware PR #39, merged 2026-12-03) is compiled out of release builds; in the `esp32-mongla7` build it has a seven-thruster class, `FRAME_CLASS` 3 (srot #125, merged 2026-12-08), whose motor order and directions are not yet checked on the vehicle. Bluejay ESCs, bidirectional DShot |
 | Cameras | forward + downward USB; measured calibration in `mongla_vision/config/calibration/` |
 | Velocity / distance | **the downward camera** — no DVL is fitted, and none has ever been validated in water |
 | Payload | board channels over MAVLink (`fire(N)` = **board channel N**, 1–16) |
@@ -55,7 +55,7 @@ belongs to the platform it was earned on and is never inherited.
 > |---|---|---|
 > | **7** | **the final Mongla hull, in the CAD.** Body **702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods), fineness **4.04**; four ⌀84 mm tunnels (lateral pair 353.1 mm apart, vertical pair 519.0 mm apart), one axial unit on the hull axis, and a roll pair 231.5 mm apart; all six axes actuated | `Mongla.step` read by `tools/site/step_to_glb.py` into `mongla_control/config/hull_geometry.yaml`, `geometric_allocation.py`, `docs/assets/cad/hull.mgla` |
 > | **5** | the earlier CAD (to 2026-12-03): the same tunnels and axial unit with no roll pair, so roll was unactuated. Docs dated before then that say "five thrusters" mean it | git history; measured-bars §115 |
-> | **8** | the old Dubomini vehicle. Its `vectored_6dof` matrix (8 × T200 at 45°) is **still what the firmware mixes for**, so `allocation.py` mirrors it for as long as the board flies it | firmware `mixer.cpp`; replaced by geometry in [srot-control-board#39](https://github.com/RakibulIslam1/srot-control-board/pull/39) |
+> | **8** | the old Dubomini vehicle. Its `vectored_6dof` matrix (8 × T200 at 45°) is **still what the firmware mixes for**, so `allocation.py` mirrors it for as long as the board flies it | firmware `mixer.cpp`; the geometric allocator of [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) is merged but compiled out of release builds (`SROT_ENABLE_GEOMETRIC_FRAMES` 0); the `esp32-mongla7` build offers the seven-thruster class, `FRAME_CLASS` 3 (firmware #125) |
 >
 > The 8-thruster figures in older docs (RoboSub 2023/2025) belong to the old vehicle. Mass,
 > net buoyancy and drag are not concluded: Onshape assigns **no material to any part**, and a
@@ -126,9 +126,11 @@ start-up latches the new manager until DISARMED (`BUGS.md` B-93, B-94, B-97).
 mission asked for, and holds the same latch. It is 0, off, until set, and `bringup_check`
 warns. The board has no floor of its own yet (upstream ask Y, `BUGS.md` B-111).
 
-**Warning: `AUTO` never exits by itself.** After a move, MANUAL_CONTROL frames are discarded until
-the mode changes. The vision verbs handle this by setting the mode and **verifying it took**
-(`set_mode` is best-effort on this wire — a silent refusal looks exactly like success).
+**Warning: A finished move leaves `AUTO`; a cancelled one does not.** A move that completes or
+times out hands the board back to `DEPTH_HOLD` (`STABILIZE` with no fresh depth) and says so in
+a STATUSTEXT. A cancelled move does not, and in `AUTO` every MANUAL_CONTROL frame is discarded.
+So the vision verbs never assume the mode: they set it and **verify it took** (`set_mode` is
+best-effort on this wire — a silent refusal looks exactly like success).
 
 **pymavlink decoding traps, each of which returns a plausible number:**
 - `BATTERY_STATUS` is instanced and pymavlink caches per msgid — sampling that slot alternates
@@ -150,6 +152,7 @@ a missing number in `MonglaState` is `NaN`.
 ```bash
 ros2 run mongla_manager connect --watch      # everything the board sends; no ROS graph needed
 ros2 run mongla_manager bringup_check # grades each subsystem, exits non-zero on a fault
+ros2 run mongla_manager connect --support   # what the board can do: stock, experimental, storage only
 ```
 
 `connect` **reports** (always exits 0); `bringup_check` **grades and gates**. Use the first to
@@ -157,16 +160,20 @@ look, the second to decide.
 
 ### Where each verb runs
 
-25 verbs; the generated list is [`reference/commands.md`](.claude/context/reference/commands.md).
+26 verbs; the generated list is [`reference/commands.md`](.claude/context/reference/commands.md).
 
 | Group | Verbs | Where it runs |
 |---|---|---|
 | On the board | `move_forward` `move_back` `move_left` `move_right` `yaw_left` `yaw_right` `turn` `set_depth` `stop` `pause` `style_roll` | one `SROT_MOVE`, braked on the board |
-| Host | `arm` `disarm` `set_mode` `head` `surface` `mission_reset` `calibrate_depth` `calc_distance` `fire` `motor_test` `vision_align` `vision_move` `locate` `go_to` | a loop here, or one message |
+| Host | `arm` `disarm` `set_mode` `head` `surface` `mission_reset` `calibrate_depth` `calc_distance` `fire` `motor_test` `vision_align` `vision_move` `locate` `go_to` `drive` | a loop here, or one message |
 
 The board holds heading and depth at 500 Hz, so there is no host heading lock and no
 distance-closed move: those verbs needed a host-side heading source or a DVL and went with the
-old backend. `vision_align` / `vision_move` actuate through `MANUAL_CONTROL` in STABILIZE.
+old backend. `drive` is the open-loop compound leg: surge, sway, heave and yaw rate in one
+frame for a lease of at most 10 s, neutral at the end. `vision_align` / `vision_move` (and `go_to`) actuate through `MANUAL_CONTROL` in
+DEPTH_HOLD, which they enter themselves, logging the depth it will hold: the board holds the
+depth it is at on entry, never an earlier `set_depth`. `keep_mode=true` stays in STABILIZE,
+without depth hold; SURFACE is never left.
 **Warning: The vision loops never command depth**: the forward camera's image-Y axis and a
 fill-driven descent both raise `ValueError` — `set_depth` first, then align. Downward lat +
 surge runs normally.
@@ -186,7 +193,7 @@ surface**.
 
 ```
 [mongla CLI] ─┐
-[mission]    ─┼── /mongla/move (one action, 25 verbs) ──► auv_manager_node ──USB-C──► SROT board
+[mission]    ─┼── /mongla/move (one action, 26 verbs) ──► auv_manager_node ──USB-C──► SROT board
 [run_plan]   ─┘                                              │                         (500 Hz)
                                                              └──► /mongla/state, /mongla/imu,
                                                                   /mongla/esc_rpm, /mongla/demand,
@@ -300,7 +307,7 @@ ros2 run mongla_planner mission --list                       # missions
 
 **Every capability is a switch with a defensible default** (ROADMAP §9): `vision`,
 `localization`, `flow`, `lock`, `retrodict`, `zupt`, `demand_aid`, `use_yaw`, `tile_m`,
-`lane_lines`, `caustics`, `mixer_aware`, `velocity_uplink`, `position_uplink`. Bring the
+`lane_lines`, `caustics`, `dwn_detect`, `mixer_aware`, `velocity_uplink`, `position_uplink`. Bring the
 vehicle up bare, then add one at a time and measure what it costs.
 [`launch-combinations.md`](.claude/context/platform/launch-combinations.md)
 
@@ -433,7 +440,15 @@ not port it back. A capability that needs something from it is rebuilt against t
   `test/test_wiki_publish_never_overwrites_an_edit.py` protect the workflow contract.
 - **Four required checks, and none may be talked past.** `ROS humble` and `ROS jazzy`
   build the whole stack from a clean container and run every test on both distros
-  (`.github/workflows/ros.yml`, all of it in `tools/ci/ci_ros.sh`). The integrity gate runs
+  (`.github/workflows/ros.yml`, all of it in `tools/ci/ci_ros.sh`). A PR need not be up
+  to date with `main` to merge (branch protection `strict` off since 2026-12-04: re-running
+  every queued PR after each merge was most of CI's wall time). So **`main`'s own push run
+  is the proof of every merge**: ROS and the integrity gate run on each push to `main`, and
+  while one is red nothing else merges until it is fixed. A defect that lives only in the
+  combination of two PRs shows there, on the merge that made it. **What lands, and what CI
+  runs, is the owner's:** rulesets require the owner's review on `main` (`.github/CODEOWNERS`),
+  and only the owner creates branches or tags here, so a contributor's PR comes from a fork
+  and its workflows run read-only. The integrity gate runs
   `tools/ci/run_repo_integrity.py`, the one list of guards: a new guard is a line there, and
   any skip or a guard file with no passing test fails it. Three of them are the linters,
   pinned in the workflow and run by the edit hook on every save: `ruff check --select F,E9`

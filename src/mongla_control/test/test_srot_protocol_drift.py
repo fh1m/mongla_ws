@@ -81,6 +81,25 @@ def test_srot_move_command_id():
     assert sp.CMD_SROT_MOVE == 31000
 
 
+def test_the_docs_say_what_the_board_does_after_a_move():
+    """A finished move hands back to DEPTH_HOLD; our docs said AUTO never exits
+    for five days after the firmware stopped doing that."""
+    loop = _read('src', 'tasks', 'task_control_loop.cpp')
+    hands_back = re.search(
+        r'if \(handoff\)\s*\{\s*control\.mode = in\.depth_ok \? '
+        r'FlightMode::DEPTH_HOLD : FlightMode::STABILIZE;', loop)
+    not_cancelled = 'outcome != MoveOutcome::CANCELLED' in loop
+    root = Path(__file__).resolve().parents[3]
+    for doc in ('CLAUDE.md', '.claude/context/missions/mission-cookbook.md', 'README.md'):
+        text = (root / doc).read_text()
+        says_never = re.search(r'AUTO`? never exit', text) is not None
+        if hands_back and not_cancelled:
+            assert not says_never, f'{doc} says AUTO never exits; the board hands back'
+        else:
+            assert says_never or 'leaves `AUTO`' not in text, (
+                f'{doc} says a finished move leaves AUTO; this firmware does not')
+
+
 def test_move_failure_details_match_the_firmware():
     cfg = _read('include', 'config.h')
     timeout = _define(cfg, 'SROT_MOVE_DETAIL_TIMED_OUT')
@@ -90,6 +109,31 @@ def test_move_failure_details_match_the_firmware():
     assert timeout == sp.MOVE_DETAIL_TIMED_OUT
     assert not_started == sp.MOVE_DETAIL_NOT_STARTED
     assert _define(cfg, 'SROT_MOVE_DETAIL_REACHED') == sp.MOVE_DETAIL_REACHED
+
+
+def test_move_request_token_layout_matches_the_firmware():
+    """The token and the detail share result_param2; a different shift or mask
+    reads another request's token, or a token as a failure reason."""
+    cfg = _read('include', 'config.h')
+    shift = _define(cfg, 'SROT_MOVE_TOKEN_SHIFT')
+    if shift is None:
+        # Firmware before srot-control-board#119 ignores param6. The row says so.
+        assert sp.BOARD_SUPPORT['move_request_token'][0] == 'experimental'
+        pytest.skip('This firmware predates the SROT_MOVE request token')
+    assert shift == sp.MOVE_TOKEN_SHIFT
+    hexdef = lambda name: int(re.search(  # noqa: E731
+        rf'^\s*#define\s+{name}\s+(0x[0-9A-Fa-f]+|\d+)', cfg, re.M).group(1), 0)
+    assert hexdef('SROT_MOVE_DETAIL_MASK') == sp.MOVE_DETAIL_MASK
+    assert hexdef('SROT_MOVE_TOKEN_MAX') == sp.MOVE_TOKEN_MAX
+    assert hexdef('SROT_MOVE_CAP_TOKEN') == sp.MOVE_CAP_TOKEN
+    # The largest token with the largest detail is still a positive int32.
+    assert (sp.MOVE_TOKEN_MAX << sp.MOVE_TOKEN_SHIFT | sp.MOVE_DETAIL_MASK) < 2 ** 31
+    # The token rides param6 and the capability is named MOVE_CAP.
+    assert re.search(r'srotMoveToken\(\s*p\[5\]\s*\)', _read('src', 'comms', 'mav_commands.cpp'))
+    assert '"MOVE_CAP"' in _read('src', 'comms', 'mav_stream.cpp')
+    assert sp.BOARD_SUPPORT['move_request_token'][0] == 'stock', (
+        'the firmware beside this workspace returns request tokens: '
+        'mark the BOARD_SUPPORT row stock')
 
 
 def test_move_type_codes_match_the_firmware_enum():
@@ -113,12 +157,8 @@ def test_move_type_codes_match_the_firmware_enum():
         (sp.MOVE_TURN,     'TURN'),  (sp.MOVE_DIVE,     'DIVE'),
         (sp.MOVE_STOP,     'STOP'),  (sp.MOVE_HOLD,     'HOLD'),
         (sp.MOVE_STYLE,    'STYLE'), (sp.MOVE_ARC,      'ARC'),
+        (sp.MOVE_DIST,     'DIST'),
     ]
-    if 'DIST' in order:
-        ours.append((sp.MOVE_DIST, 'DIST'))
-        cfg = _read('include', 'config.h')
-        assert _define(cfg, 'SROT_MOVE_DIST_WIRE') == sp.MOVE_DIST
-        assert _define(cfg, 'SROT_MOVE_DETAIL_VELOCITY_LOST') == sp.MOVE_DETAIL_VELOCITY_LOST
     for wire_code, fw_name in ours:
         assert order[wire_code] == fw_name, (
             f'wire p1={wire_code} maps to movement::Type {order[wire_code]}, '
@@ -395,22 +435,35 @@ def test_the_wire_to_movement_type_offset_is_still_plus_one():
         f'verb this host sends is off by {int(m.group(1)) - 1}.')
 
 
+def _stock_last_wire_type() -> int:
+    """The largest SROT_MOVE p1 a stock build admits, from the dispatch itself.
+
+    Two shapes: the bound written into the comparison, and (from
+    srot-control-board#110) `integerInRange(p[0], 0, last_wire_type)` with the
+    bound chosen by SROT_DISTANCE_CONTROL. The stock branch is the `#else`.
+    """
+    src = _read('src', 'comms', 'mav_commands.cpp')
+    m = re.search(r'wire\s*<\s*0\s*\|\|\s*wire\s*>\s*(\d+)', src)
+    if m:
+        return int(m.group(1))
+    assert re.search(r'integerInRange\(\s*p\[0\]\s*,\s*0\s*,\s*last_wire_type\s*\)', src), \
+        'could not find the SROT_MOVE p1 range check in mav_commands.cpp'
+    m = re.search(r'last_wire_type\s*=\s*#ifdef\s+SROT_DISTANCE_CONTROL\s+(\w+)\s*;'
+                  r'\s*#else\s+(\w+)\s*;\s*#endif', src)
+    assert m, 'last_wire_type is no longer chosen by SROT_DISTANCE_CONTROL'
+    assert m.group(1) == 'SROT_MOVE_DIST_WIRE', m.group(1)
+    last = _define(_read('include', 'config.h'), m.group(2))
+    assert last is not None, f'{m.group(2)} is not a #define in config.h'
+    return last
+
+
 def test_the_firmware_still_rejects_p1_outside_our_valid_range():
     """VALID_MOVE_TYPES must match the firmware's dispatch bound, or we either send
     something it DENIEs (annoying) or refuse something it would accept (a verb we
     cannot reach)."""
-    src = _read('src', 'comms', 'mav_commands.cpp')
-    cfg = _read('include', 'config.h')
-    standard = _define(cfg, 'SROT_MOVE_MAX_STANDARD_WIRE')
-    if standard is None:
-        legacy = re.search(r'wire\s*<\s*0\s*\|\|\s*wire\s*>\s*(\d+)', src)
-        assert legacy, 'could not find the legacy SROT_MOVE bound'
-        standard = int(legacy.group(1))
-    else:
-        assert re.search(r'else\s+SROT_MOVE_MAX_STANDARD_WIRE;\s*#endif\s*'
-                         r'if \(!integerInRange\(p\[0\], 0, last_wire_type\)\)', src)
-        assert _define(cfg, 'SROT_MOVE_DIST_WIRE') == sp.MOVE_DIST == standard + 1
-    assert standard == max(sp.VALID_MOVE_TYPES)
+    last = _stock_last_wire_type()
+    assert last == max(sp.VALID_MOVE_TYPES), (
+        f'firmware accepts p1 up to {last}, we allow up to {max(sp.VALID_MOVE_TYPES)}')
 
 
 # --------------------------------------------------------------------------- #
@@ -570,12 +623,6 @@ def test_bondor_mirrors_the_same_payload_function_enum():
             f'Bondor has {fw_suffix}={m.group(1)}, we have {getattr(sp, host_attr)}')
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason='srot-ground-station#3 -- Bondor is at 2, we require 10. STRICT so that when '
-           'they fix it this test XPASSes and forces us to retire the xfail, rather than '
-           'the divergence quietly resolving and nobody updating the mirror.',
-)
 def test_bondor_warns_at_least_as_early_as_we_refuse():
     """Bondor's pre-dive banner must not be more permissive than our arming gate.
 
@@ -588,7 +635,7 @@ def test_bondor_warns_at_least_as_early_as_we_refuse():
     The band is not hypothetical. Rev 10 is the yaw-sense fix: below it, `ATTITUDE.yaw`
     is INVERTED, STABILIZE spins the hull, and absolute MOVE_TURN targets mean the
     opposite of what they say (firmware config.h rev-10 note, measured in water
-    2026-08-07). With Bondor at 2, every revision from 2..13 shows green.
+    2026-08-07).
 
     We referee a constant we do not own for the same reason the payload-function test
     above does: Bondor's own gate is `npm run typecheck`, which cannot see either of the
@@ -599,8 +646,7 @@ def test_bondor_warns_at_least_as_early_as_we_refuse():
         pytest.skip('Bondor repo not checked out beside this workspace')
     text = gs.read_text(errors='ignore')
     m = re.search(r'FW_BEHAVIOUR_REV_REQUIRED\s*=\s*(\d+)', text)
-    if not m:
-        pytest.skip('Bondor does not define FW_BEHAVIOUR_REV_REQUIRED')
+    assert m, 'Bondor must define FW_BEHAVIOUR_REV_REQUIRED'
     assert int(m.group(1)) >= sp.FW_BEHAVIOUR_REV_REQUIRED, (
         f'Bondor warns below rev {m.group(1)} but we refuse to arm below '
         f'{sp.FW_BEHAVIOUR_REV_REQUIRED}: revisions {m.group(1)}..'
@@ -705,6 +751,21 @@ def test_the_companion_link_baud_matches_the_firmware():
         f'is silently mute.')
 
 
+def test_the_opt_in_fast_profile_matches_the_firmware():
+    from configparser import ConfigParser
+    from mongla_manager.connection_config import SROT_BAUD_FAST
+
+    fast_baud = _define(_read('include', 'config.h'), 'MAVLINK_BAUD_FAST')
+    pio = ConfigParser()
+    pio.read_string(_read('platformio.ini'))
+    profile = 'env:esp32-usb-1m'
+    if fast_baud is None and not pio.has_section(profile):
+        pytest.skip('Standard firmware without the optional fast profile')
+    assert fast_baud == SROT_BAUD_FAST
+    assert pio.getint(profile, 'monitor_speed') == SROT_BAUD_FAST
+    assert 'SROT_USB_1MBAUD' in pio.get(profile, 'build_flags', raw=True)
+
+
 def test_the_serial_transport_is_still_a_real_uart():
     """The premise under the baud pin, asserted rather than remembered.
 
@@ -723,3 +784,113 @@ def test_the_serial_transport_is_still_a_real_uart():
     cfg = _read('include', 'config.h')
     assert re.search(r'#define\s+MAVLINK_SERIAL\s+Serial\b', cfg), (
         'MAVLINK_SERIAL is no longer UART0 (`Serial`) -- the transport changed')
+
+
+# ── What the board supports, one table, checked against its source (#611) ──────
+
+def test_every_board_capability_has_one_known_state():
+    assert sp.BOARD_SUPPORT, 'the support table is empty'
+    for name, (state, source, _note) in sp.BOARD_SUPPORT.items():
+        assert state in sp.SUPPORT_STATES, f'{name}: unknown state {state!r}'
+        assert source, f'{name}: no firmware source named'
+
+
+def test_mission_items_are_stored_never_executed():
+    """mission.cpp keeps an item array; nothing outside it reads one back."""
+    assert sp.BOARD_SUPPORT['mission_storage'][0] == 'storage_only'
+    assert sp.BOARD_SUPPORT['mission_execution'][0] == 'unavailable'
+    readers = []
+    for p in _FW.joinpath('src').rglob('*.cpp'):
+        if p.name == 'mission.cpp':
+            continue
+        if 'mission::getItem' in p.read_text(errors='ignore'):
+            readers.append(p.name)
+    assert not readers, (f'{readers} read stored mission items: the board may now '
+                         'execute missions; re-read it and update BOARD_SUPPORT')
+
+
+def test_the_stock_move_types_are_the_dispatch_range():
+    assert set(range(_stock_last_wire_type() + 1)) == set(sp.VALID_MOVE_TYPES)
+    assert sp.BOARD_SUPPORT['srot_move'][0] == 'stock'
+    # Measured distance rides its own wire type, which stock firmware DENIES.
+    dist = _define(_read('include', 'config.h'), 'SROT_MOVE_DIST_WIRE')
+    if dist is not None:
+        assert dist == sp.MOVE_DIST
+    assert sp.MOVE_DIST not in sp.VALID_MOVE_TYPES
+    assert sp.BOARD_SUPPORT['measured_distance'][0] == 'experimental'
+
+
+def test_stunts_and_the_pattern_are_handled_but_not_exposed():
+    src = _read('src', 'comms', 'mav_commands.cpp')
+    for c in ('MAV_CMD_USER_1', 'MAV_CMD_USER_2', 'MAV_CMD_USER_3', 'MAV_CMD_USER_4'):
+        assert f'case {c}' in src, f'{c} no longer dispatched'
+    for name in ('axis_stunt', 'fixed_pattern'):
+        assert sp.BOARD_SUPPORT[name][0] == 'stock_not_exposed'
+
+
+def test_no_host_code_uploads_a_mission():
+    """Nothing here may treat a stored route, or its ACK, as onboard execution."""
+    root = Path(__file__).resolve().parents[2]
+    hits = [p for pkg in ('mongla_control', 'mongla_manager', 'mongla_planner')
+            for p in (root / pkg / pkg).rglob('*.py')
+            if re.search(r'mission_(count|item_int|item)_send', p.read_text())]
+    assert not hits, f'{hits} upload a mission to a board with no executor'
+
+
+def test_every_named_channel_the_board_sends_has_a_host_reader():
+    """The inventory of #615: each NAMED_VALUE_FLOAT the firmware streams is
+    read by a module that runs, not by a test alone. A channel nobody reads is
+    data the board spends link on for nothing, or a sense we forgot we had."""
+    sent = set(re.findall(r'sendNamed\(\s*\w+\s*,\s*"([A-Z0-9_]+)"',
+                          _read('src', 'comms', 'mav_stream.cpp')))
+    assert len(sent) >= 30, sent                       # the scan itself still works
+    src = Path(__file__).resolve().parents[2]
+    host = '\n'.join(p.read_text(errors='ignore') for p in src.rglob('*.py')
+                     if '/test/' not in p.as_posix())
+    unread = sorted(n for n in sent if not re.search(rf"""['"]{n}['"]""", host))
+    assert not unread, f'the board sends these and no host module reads them: {unread}'
+
+
+def test_move_type_names_cover_the_firmware_enum():
+    """MV_TYPE reports movement::Type; /mongla/move_report names it (#615)."""
+    hdr = _read('src', 'control', 'movement.h')
+    body = re.search(r'enum\s+class\s+Type\s*[^{]*\{([^}]*)\}', hdr, re.S).group(1)
+    names = [n.strip().split('=')[0].strip() for n in body.split(',') if n.strip()]
+    assert sorted(sp.MV_TYPE_NAMES) == list(range(1, len(names))), names
+
+
+def test_the_boards_seven_thruster_frame_is_our_cad_geometry():
+    """FRAME_CLASS 3 (srot-control-board#125) and `geometric_allocation.THRUSTERS`
+    are two copies of one CAD read. The board mixes with its copy and the host
+    plans with ours, so a thruster moved in one and not the other is a hull the
+    two disagree about. The board's axes are x sway, y surge, z heave; ours are
+    the STEP's, x sway, y heave, z surge."""
+    from mongla_control.geometric_allocation import THRUSTERS
+    frames = _read('src', 'control', 'frames.h')
+    table = re.search(r'MONGLA7_T\[7\]\s*=\s*\{(.*?)\n\};', frames, re.S)
+    if table is None:
+        pytest.skip('This firmware predates the seven-thruster frame')
+    num = r'(-?\d+\.\d+)f'
+    rows = re.findall(
+        r'\{\s*"(\w+)",\s*\{\s*' + num + r',\s*' + num + r',\s*' + num + r'\s*\},\s*'
+        r'\{\s*' + num + r',\s*' + num + r',\s*' + num + r'\s*\}\s*\}', table.group(1))
+    assert len(rows) == 7 == len(THRUSTERS)
+    board = [([float(x), float(y), float(z)], [float(ax), float(ay), float(az)])
+             for _name, x, y, z, ax, ay, az in rows]
+    # The two tables name and order their thrusters differently, so each of ours
+    # is matched to the board's by where it is. Swapping y and z alone would turn
+    # a right-handed frame left-handed; the board's x is ours negated.
+    used = set()
+    for name, pos, axis in THRUSTERS:
+        ours_pos = [-pos[0], pos[2], pos[1]]
+        ours_axis = [-axis[0], axis[2], axis[1]]
+        near = [i for i, (bpos, _a) in enumerate(board)
+                if all(abs(b - o) < 2e-5 for b, o in zip(bpos, ours_pos))]
+        assert len(near) == 1, f'{name} at {ours_pos} m (board frame): the board has {near}'
+        used.add(near[0])
+        # Which way along its line a thruster pushes is MOT_n_DIRECTION's, set
+        # against the vehicle, so the line is compared and not its sign.
+        baxis = board[near[0]][1]
+        dot = sum(b * o for b, o in zip(baxis, ours_axis))
+        assert abs(abs(dot) - 1.0) < 1e-6, f'{name}: board axis {baxis}, host {ours_axis}'
+    assert len(used) == 7

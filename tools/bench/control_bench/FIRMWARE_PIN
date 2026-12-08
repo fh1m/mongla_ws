@@ -1,6 +1,9 @@
-# Exact upstream base of the paired firmware PROPOSAL tested by this host.
-# FIRMWARE_CANDIDATE.json pins the immutable patch and resulting tree.
-# CI verifies all three before building. Upstream main is still behaviour14;
-# it does not satisfy this host's required behaviour15 and must not be armed.
-# Nothing here writes the upstream repository or flashes a board.
-https://github.com/Compasless/srot-control-board.git db3004740a2a509f9cf39f7a74219f4a6fff8eae
+# The firmware commit CI judges this host against: one commit on Hengla's main.
+# CI fetches exactly this commit read-only, builds the control bench from it and
+# points the drift tests at it. Nothing is patched on top.
+# It is not what is flashed: the board reports its own revision and build, and
+# bringup_check reads those. Sharing a behaviour revision does not make two
+# builds identical.
+# Moving it is its own pull request: run the drift tests against the new commit
+# first (cross-repo-contract.md).
+https://github.com/Compasless/srot-control-board.git 054763103391dd007b720515a547744926752fd6

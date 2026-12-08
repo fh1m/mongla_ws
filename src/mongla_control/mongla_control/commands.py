@@ -90,14 +90,29 @@ COMMANDS = {
     },
     'go_to': {
         'help':     'Drive to pool point (x_m, y_m) on the localization estimate: '
-                    'surge and sway in STABILIZE, depth and heading held by the '
-                    'board. Refused before anything moves unless localization is '
+                    'surge and sway in verified DEPTH_HOLD, depth and heading held by the '
+                    'board; enters DEPTH_HOLD itself unless keep_mode. Refused before anything moves unless localization is '
                     'usable and its sigma is within tolerance_m; stops if it goes '
                     'bad or motion reads blocked. final_value = metres left.',
-        'fields':   ['x_m', 'y_m', 'tolerance_m', 'duration', 'gain'],
-        'defaults': {'tolerance_m': 0.5, 'duration': 60.0, 'gain': 30.0},
+        'fields':   ['x_m', 'y_m', 'tolerance_m', 'duration', 'gain', 'keep_mode'],
+        'defaults': {'tolerance_m': 0.5, 'duration': 60.0, 'gain': 30.0,
+                     'keep_mode': False},
         # A forgotten coordinate would drive to the pool origin.
         'required': ['x_m', 'y_m'],
+    },
+    'drive': {
+        'help':     'One compound leg: surge, sway, heave and yaw_rate (each -1..1 of '
+                    'the gain cap, unset = 0) in one MANUAL_CONTROL frame for a lease '
+                    'of `duration` s (at most 10). Enters DEPTH_HOLD itself, where heave '
+                    'moves the depth target; keep_mode=true stays in STABILIZE, where '
+                    'heave is open-loop thrust. Never leaves SURFACE; ends neutral; '
+                    'stops if the mode is lost. No streamed roll or pitch.',
+        'fields':   ['surge', 'sway', 'heave', 'yaw_rate', 'duration', 'gain',
+                     'keep_mode'],
+        'defaults': {'surge': 0.0, 'sway': 0.0, 'heave': 0.0, 'yaw_rate': 0.0,
+                     'gain': 30.0, 'keep_mode': False},
+        # A forgotten lease would be refused anyway; asking makes it deliberate.
+        'required': ['duration'],
     },
     'calc_distance': {
         'help':     "Downward optical-flow distance bracket: phase='start' latches "
@@ -156,16 +171,16 @@ COMMANDS = {
     # ---- Yaw  (sharp pivots) --------------------------------------- #
     'yaw_left': {
         'help':     'Sharp pivot left by `target` degrees within `timeout` s.',
-        'fields':   ['target', 'timeout', 'settle'],
-        'defaults': {'timeout': 30.0, 'settle': 0.0},
+        'fields':   ['target', 'timeout', 'settle', 'yaw_rate_deg_s'],
+        'defaults': {'timeout': 30.0, 'settle': 0.0, 'yaw_rate_deg_s': 0.0},
         # A forgotten target would be a real one (north / the surface / 0 deg)
         # and is refused instead -- issue #14.
         'required': ['target'],
     },
     'yaw_right': {
         'help':     'Sharp pivot right by `target` degrees within `timeout` s.',
-        'fields':   ['target', 'timeout', 'settle'],
-        'defaults': {'timeout': 30.0, 'settle': 0.0},
+        'fields':   ['target', 'timeout', 'settle', 'yaw_rate_deg_s'],
+        'defaults': {'timeout': 30.0, 'settle': 0.0, 'yaw_rate_deg_s': 0.0},
         # A forgotten target would be a real one (north / the surface / 0 deg)
         # and is refused instead -- issue #14.
         'required': ['target'],
@@ -173,8 +188,8 @@ COMMANDS = {
     'turn': {
         'help':     'Rotate to absolute heading `target` degrees (0-360) via shortest '
                     'arc. Direction (left/right) is chosen automatically.',
-        'fields':   ['target', 'timeout', 'settle'],
-        'defaults': {'timeout': 30.0, 'settle': 0.0},
+        'fields':   ['target', 'timeout', 'settle', 'yaw_rate_deg_s'],
+        'defaults': {'timeout': 30.0, 'settle': 0.0, 'yaw_rate_deg_s': 0.0},
         # A forgotten target would be a real one (north / the surface / 0 deg)
         # and is refused instead -- issue #14.
         'required': ['target'],
@@ -211,6 +226,7 @@ COMMANDS = {
                     'override the cap per axis (0 = inherit gain). '
                     'On arrival the lateral inertia is braked (reverse-kick) so the hull '
                     'stops square; brake_off=true coasts, brake_gain scales the kick. '
+                    'Enters DEPTH_HOLD itself; keep_mode=true stays in STABILIZE. '
                     'hold_s>0 keeps correcting for hold_s seconds once centred (station-'
                     'keep for a shot) -- budget duration >= approach + hold_s. '
                     'fire_channels (CSV e.g. "9,10") fires those board channels ONCE, '
@@ -234,7 +250,7 @@ COMMANDS = {
                      'offset_lat', 'offset_yaw', 'offset_depth',
                      'err_px', 'duration', 'gain',
                      'gain_lat', 'gain_yaw',
-                     'brake_off', 'brake_gain', 'hold_s', 'hold_through_loss',
+                     'brake_off', 'brake_gain', 'hold_s', 'hold_through_loss', 'keep_mode',
                      'fire_channels', 'fire_t',
                      'kp_lat', 'kp_yaw',
                      'lost_grace_s', 'align_stable_frames',
@@ -249,6 +265,7 @@ COMMANDS = {
                      'duration': 20.0, 'gain': 30.0,
                      'gain_lat': 0.0, 'gain_yaw': 0.0,
                      'brake_off': False, 'brake_gain': 0.0, 'hold_s': 0.0,
+                     'keep_mode': False,
                      'hold_through_loss': False,
                      'fire_channels': '', 'fire_t': 0.0,
                      'kp_lat': 60.0, 'kp_yaw': 60.0,
@@ -274,11 +291,12 @@ COMMANDS = {
                     'On a fill-stop arrival the forward (and maintain) inertia is braked so '
                     'the hull halts in front of the target instead of creeping in; '
                     'PASS-THROUGH never brakes (it must coast through the gate). '
-                    'brake_off=true coasts, brake_gain scales the kick. Does NOT re-centre.',
+                    'brake_off=true coasts, brake_gain scales the kick. Does NOT re-centre. '
+                    'Enters DEPTH_HOLD itself; keep_mode=true stays in STABILIZE.',
         'fields':   ['camera', 'target_class', 'fwd_fill', 'mode',
                      'maintain_px', 'maintain_on', 'hold_s',
                      'err_px', 'duration', 'gain', 'gain_lat',
-                     'brake_off', 'brake_gain', 'hold_through_loss',
+                     'brake_off', 'brake_gain', 'hold_through_loss', 'keep_mode',
                      'kp_forward', 'kp_lat', 'lost_grace_s', 'range_gain_floor',
                      'coast_s', 'lock_s'],
         'defaults': {'camera': 'forward', 'target_class': '',
@@ -286,7 +304,7 @@ COMMANDS = {
                      'maintain_px': 0.0, 'maintain_on': False,
                      'hold_s': 0.0, 'err_px': 40.0,
                      'duration': 20.0, 'gain': 30.0, 'gain_lat': 0.0,
-                     'brake_off': False, 'brake_gain': 0.0,
+                     'brake_off': False, 'brake_gain': 0.0, 'keep_mode': False,
                      'hold_through_loss': False,
                      'kp_forward': 200.0, 'kp_lat': 60.0, 'lost_grace_s': 1.0,
                      'range_gain_floor': 1.0, 'coast_s': 0.8,
@@ -341,7 +359,7 @@ STRING_FIELDS = ('target_name', 'camera', 'target_class', 'axes', 'mode',
                  'fire_channels', 'phase', 'tool')
 
 # Field names that carry a bool. rosidl init these to False.
-BOOL_FIELDS = ('maintain_on', 'hold_through_loss', 'brake_off', 'lock_target',
+BOOL_FIELDS = ('maintain_on', 'hold_through_loss', 'brake_off', 'keep_mode', 'lock_target',
                'fire_pass_enabled', 'verify_off')
 
 

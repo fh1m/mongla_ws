@@ -8,8 +8,10 @@
 > for a round:
 >
 > * **`vision_align` / `vision_move` are NOT refused on srot.** They were
->   un-refused in round 26 and actuate today through `MANUAL_CONTROL` in
->   `STABILIZE`, measured end to end at 70 Hz. Only `STABILIZE` — a vision loop
+>   un-refused in round 26 and actuate through `MANUAL_CONTROL`, measured end to
+>   end at 70 Hz in `STABILIZE`. Since 2026-12-04 they enter `DEPTH_HOLD`, which is
+>   STABILIZE plus the pressure loop (STABILIZE flies the pilot's throttle, so the
+>   hull drifted in depth); `STABILIZE` only with `keep_mode`. Never `MANUAL` — a vision loop
 >   in `MANUAL` has no attitude or heading hold, so the bounding box moves for
 >   reasons unrelated to the vehicle's position (`vision_verbs._SROT_VISION_MODES`).
 > * **"Nothing in this document is live" is wrong.** The `LANDING_TARGET`

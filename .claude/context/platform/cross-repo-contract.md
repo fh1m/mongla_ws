@@ -13,6 +13,12 @@ Raspberry Pi 5 + Hailo-8  ──USB serial 115200──  SROT board  ──1 Mba
                                                        └── LoRa ── Bondor (srot-ground-station)
 ```
 
+Standard direct USB uses 115200. For disarmed qualification against the optional
+SROT `esp32-usb-1m` build, export `SROT_USB_BAUD=1000000` for manager bring-up and
+its preflight check. `connect` and `srot_autotune` accept `--baud 1000000`.
+Bondor's own serial settings must match when it owns the USB port.
+With the standard firmware, unset `SROT_USB_BAUD` and use 115200.
+
 **No router, no network hop.** The Pi 5 connects to the board's USB-C port directly. Bondor is a
 parallel, independent link and is **not** in the control path.
 
@@ -107,7 +113,7 @@ GCS teams own those, with their own agents. Our obligation to them is exactly on
 
 | direction | mechanism |
 |---|---|
-| **them → us** | a **pull request on `mongla_ws`** ([#5](https://github.com/fh1m/mongla_ws/pull/5) is the template). They never commit here directly. |
+| **them → us** | a **pull request on `mongla_ws`** ([#5](https://github.com/fh1m/mongla_ws/pull/5) is the template). They never commit to `main` directly. The firmware lead holds WRITE here since 2026-12-04 so a PR's checks can be re-run. Rulesets keep the rest the owner's: a PR comes from a fork (branches and tags here are the owner's), and it reaches `main` only with the owner's review (`.github/CODEOWNERS`), after the four required checks. A fork's workflows run with a read-only token, so CI runs only code the owner has merged. |
 | **us → them** | a **pull request on their repo**, appending a numbered Round to `TASKS_FROM_DUBURI_WS.md` ([srot-control-board#1](https://github.com/RakibulIslam1/srot-control-board/pull/1) is the template). Symmetric with the above: a PR is a *request*, and they merge it. |
 | **proof of harmony** | `Mongla_others/srot-control-board` is our **read-only mirror** of the firmware. Fast-forward it to the flashed baseline, then run `test_srot_protocol_drift.py` — it reads their headers directly and fails on any divergence. |
 
@@ -132,7 +138,11 @@ SROT_FW_DIR=$PWD/Mongla_others/srot-control-board python -m pytest src/mongla_co
 # then move the commit in tools/bench/control_bench/FIRMWARE_PIN, in its own pull request
 ```
 
-**Key point: CI judges against one pinned firmware commit.** The ROS job fetches the
+**Key point: CI judges against one pinned firmware commit.** The pin is a commit on the
+firmware's own `main`, and nothing is patched on top of it: from 2026-11-30 to 2026-12-08 it
+was an older commit plus a candidate patch, kept while the host needed a revision the
+firmware had not merged, and it outlived that reason by a week, so CI judged `main` against a
+firmware nobody ran. The ROS job fetches the
 firmware read-only at the commit in `tools/bench/control_bench/FIRMWARE_PIN`, builds the
 control bench from it (the board's own mixer, attitude, depth and feedforward sources,
 compiled for the host) and runs its 94 tests, and the drift suite reads the same checkout.

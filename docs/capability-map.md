@@ -67,7 +67,7 @@ and why the split exists.
 | Attitude and heading hold | ours: angle → rate → torque, with gains we can change | fw `src/control/attitude.*`, `task_control_loop.cpp` | BENCH |
 | Heading stability at rest | drift **+0.001 °/min**, span **0.064° over 10 min**, the SROT board on Kutum under this stack | `measured-bars.md` §106 (2026-11-22); earlier §27 at rest | RIG |
 | Heading under motion | yawed freely by hand for 9.4 min, the board's heading returns to one wall edge within **3.5° rms** (worst 6.5°), scatter not drift; image-rotation yaw scored 46° and is not fused | `measured-bars.md` §109; `tools/bench/yaw_returns.py` | RIG |
-| Thruster mixing | the board mixes for vectored-8, the old Dubomini matrix, and we can read it. The Mongla hull has seven thrusters in the CAD, a roll pair among them (see `vehicle-spec.md`); a geometry-driven mixer is open as srot-control-board#39 | fw `src/control/mixer.h`, `docs/THRUSTER_MAP.md` | BENCH |
+| Thruster mixing | the board mixes for vectored-8, the old Dubomini matrix, and we can read it. The Mongla hull has seven thrusters in the CAD, a roll pair among them (see `vehicle-spec.md`); the geometry-driven mixer (srot-control-board#39) is merged but compiled out of release builds; its seven-thruster class, `FRAME_CLASS` 3 (srot #125), merged on 2026-12-08 and has not been flown | fw `src/control/mixer.h`, `docs/THRUSTER_MAP.md` | BENCH |
 | Saturation behaviour | the whole demand scales together so the *shape* of the move survives; the host also fits the demand yaw-first before sending | fw `mixer.h`; host `mongla_control/allocation.py` | BUILT |
 | Flight modes | **eleven**, including two tuning modes and a pattern runner | fw `include/state_types.h` | BENCH |
 | Movement primitives | **ten**, run and braked on the board: forward, back, strafe L/R, turn, dive, stop, hold, style, arc | `srot_protocol.py` (`CMD_SROT_MOVE = 31000`); fw `src/comms/mav_commands.cpp` | BUILT |
@@ -85,7 +85,7 @@ and why the split exists.
 | Companion computer silent | surface — but only once it has been heard at least once | fw `task_control_loop.cpp` | BUILT |
 | Surfaced and idle | auto-disarm | fw `config.h` | BUILT |
 | The command stream stops mid-move | authority fades to zero between 1.0 s and 1.5 s instead of latching | `measured-bars.md` §4 | BENCH |
-| Firmware too old to trust | the host **refuses to arm** below behaviour revision 10, because revision 10 inverted yaw | `srot_protocol.py` (`FW_BEHAVIOUR_REV_REQUIRED`), guarded by `test_doc_drift.py` | BUILT |
+| Firmware too old to trust | the host checks the minimum behaviour revision in `FW_BEHAVIOUR_REV_REQUIRED` before arming. Passing the revision check does not verify the installed firmware binary | `srot_protocol.py` (`FW_BEHAVIOUR_REV_REQUIRED`), guarded by `test_doc_drift.py` | BUILT |
 
 ---
 

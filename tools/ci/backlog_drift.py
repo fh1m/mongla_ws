@@ -40,8 +40,9 @@ STALE_DAYS = 7          # ROADMAP.md: "an OPEN row older than a week"
 
 # The sibling repositories, by link or by the `srot-control-board#41`
 # shorthand the docs also use. The shorthand names no owner; every sibling
-# lives under the firmware lead's account.
-UPSTREAM_OWNER = 'RakibulIslam1'
+# lives in the Compasless organisation (older links to the firmware lead's
+# account redirect there).
+UPSTREAM_OWNER = 'Compasless'
 _UPSTREAM = re.compile(
     r'github\.com/(?P<repo>[A-Za-z0-9_.-]+/srot-[A-Za-z0-9_.-]+)/(?:pull|issues)/(?P<n>\d+)'
     r'|(?<![/\w-])(?P<short>srot-[a-z-]+)#(?P<sn>\d+)')
@@ -56,8 +57,11 @@ def upstream_citations(files: dict[str, str]) -> dict[tuple[str, int], list[str]
     out: dict[tuple[str, int], list[str]] = {}
     for path, text in sorted(files.items()):
         for m in _UPSTREAM.finditer(text):
-            key = ((m['repo'], int(m['n'])) if m['repo'] else
-                   (f'{UPSTREAM_OWNER}/{m["short"]}', int(m['sn'])))
+            # One key per sibling whatever owner a link names: an old link
+            # and its shorthand are the same issue, and one moved repo must
+            # not read as two citations.
+            key = ((f'{UPSTREAM_OWNER}/{m["repo"].split("/", 1)[1]}', int(m['n']))
+                   if m['repo'] else (f'{UPSTREAM_OWNER}/{m["short"]}', int(m['sn'])))
             if path not in out.setdefault(key, []):
                 out[key].append(path)
     return out

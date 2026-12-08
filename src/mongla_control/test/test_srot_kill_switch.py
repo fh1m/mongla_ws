@@ -44,9 +44,10 @@ class _FC(SrotFC):
     library instead of our wrapper). The production method is called here.
     """
 
-    def __init__(self, *, kill, link_up):
+    def __init__(self, *, kill, link_up, fault=None):
         self._kill = kill
         self._link = link_up
+        self._fault = fault
 
     # -- the six inputs telemetry() actually reads ------------------------- #
     def _vehicle_hb(self):
@@ -68,6 +69,8 @@ class _FC(SrotFC):
             if self._link else {}
 
     def _named_value(self, name):
+        if name == 'KILL_FAULT':
+            return self._fault
         if name != 'KILL':
             return None
         return None if self._kill is None else (1.0 if self._kill else 0.0)
@@ -117,6 +120,7 @@ class _ArmFC(SrotFC):
         from mongla_control.fc.base import Telemetry
         t = Telemetry()
         t.kill_switch = self._kill
+        t.kill_fault = getattr(self, '_fault', None)
         return t
 
 
@@ -163,3 +167,35 @@ def test_the_gate_is_WIRED_INTO_arm():
     """A gate nothing calls is not a gate -- the defect `check_for_reboot()` had."""
     src = code_of(SrotFC.arm)
     assert 'check_thruster_power' in src
+
+
+# --------------------------------------------------------------------------- #
+#  Why it is killed (#615): KILL_FAULT, rev 15 (docs/SECOND_BOARD_FAULTS.md)
+# --------------------------------------------------------------------------- #
+def _fault_of(fault, *, kill=True, link_up=True):
+    return _FC(kill=kill, link_up=link_up, fault=fault).telemetry().kill_fault
+
+
+def test_kill_fault_is_one_zero_or_unknown():
+    assert _fault_of(1.0) is True
+    assert _fault_of(0.0) is False
+    assert _fault_of(float('nan')) is None, 'NaN is the board saying the link is invalid'
+    assert _fault_of(None) is None, 'older firmware never sends it'
+
+
+def test_no_link_means_no_reason_either():
+    assert _fault_of(1.0, link_up=False) is None
+
+
+def test_the_arm_refusal_names_an_encoder_fault():
+    fc = _ArmFC(True)
+    fc._fault = True
+    ok, why = fc.check_thruster_power()
+    assert ok is False and 'encoder fault' in why
+
+
+def test_the_arm_refusal_without_a_fault_says_so():
+    fc = _ArmFC(True)
+    fc._fault = False
+    ok, why = fc.check_thruster_power()
+    assert ok is False and 'not an encoder fault' in why

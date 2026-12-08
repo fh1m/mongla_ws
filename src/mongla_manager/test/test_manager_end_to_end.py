@@ -269,3 +269,41 @@ def test_an_idle_manager_says_so_from_the_start(rig):
         ex.spin_once(timeout_sec=0.05)
     sub_node.destroy_node()
     assert got and 'recent' in got[-1], 'nothing latched on /mongla/doing'
+
+
+# ── drive: one compound leg, through the action server, on the fake Hengla ────
+def test_drive_heave_in_depth_hold_moves_the_held_depth(armed):
+    """DEPTH_HOLD's heave stick moves the target at MAX_CLIMB_MS (0.5 m/s full)."""
+    ac, board = armed
+    board.mode, board.depth_m = fake_srot_board.MODE_STABILIZE, -2.0
+    r = _wait(_send(ac, 'drive', heave=1.0, gain=100.0, duration=1.0))
+    assert r.result.success, r.result.message
+    assert board.mode == fake_srot_board.MODE_DEPTH_HOLD
+    assert 'depth target' in r.result.message
+    assert -1.75 < board.depth_m < -1.35, board.depth_m      # ~0.5 m up in ~1 s
+    held = board.depth_m
+    time.sleep(0.5)
+    assert board.depth_m == pytest.approx(held), 'the leg did not end neutral'
+
+
+def test_drive_positive_yaw_rate_turns_right(armed):
+    ac, board = armed
+    board.mode, board.yaw = fake_srot_board.MODE_DEPTH_HOLD, 0.0
+    r = _wait(_send(ac, 'drive', yaw_rate=0.5, gain=100.0, duration=0.5))
+    assert r.result.success, r.result.message
+    assert board.yaw > 0.1, board.yaw
+
+
+def test_drive_never_leaves_surface_and_sends_nothing(armed):
+    """SURFACE as the host last heard it. A failsafe SURFACE inside the last
+    heartbeat period is the board's to keep: the fake, like Hengla, would take a
+    DEPTH_HOLD request then, and preserve_surface only sees what has arrived."""
+    ac, board = armed
+    board.mode = fake_srot_board.MODE_SURFACE
+    board._heartbeat()
+    time.sleep(0.3)                     # the host sees SURFACE before the goal
+    before = board._stick
+    r = _wait(_send(ac, 'drive', surge=0.5, duration=1.0))
+    assert not r.result.success and 'SURFACE' in r.result.message
+    assert board.mode == fake_srot_board.MODE_SURFACE
+    assert board._stick is before, 'a MANUAL_CONTROL frame reached the board'

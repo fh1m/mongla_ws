@@ -87,12 +87,12 @@ def test_the_freshness_bound_covers_several_board_periods():
 
 
 def test_both_state_publishers_use_the_helper():
-    """There are TWO publishers of MonglaState (the fast path and the telemetry
-    path). One left on the host clock would make the topic's time base depend
-    on which code path produced the message."""
+    """Two publishers of MonglaState (the fast path and the telemetry path) and
+    the move report (#615). One left on the host clock would make a topic's time
+    base depend on which code path produced the message."""
     src = code_of_file(Path(__file__).resolve().parents[1] / 'mongla_manager'
            / 'node_telemetry.py')
-    assert src.count('msg.header.stamp = self._state_stamp()') == 2
+    assert src.count('msg.header.stamp = self._state_stamp()') == 3
     assert 'msg.header.stamp    = self.get_clock().now().to_msg()' not in src
 
 

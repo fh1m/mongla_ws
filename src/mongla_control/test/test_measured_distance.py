@@ -32,7 +32,7 @@ def test_distance_requires_fresh_board_capability_and_depth_hold():
     fc.get_mode = lambda: 'DEPTH_HOLD'
     result = fc.move('move_distance', **args)
     assert result.code == DENIED and 'capability' in result.reason
-    fc._named_value = lambda *a, **kw: 1.0
+    fc.note_velocity_ingest()
     fc.get_mode = lambda: 'STABILIZE'
     result = fc.move('move_distance', **args)
     assert result.code == DENIED and 'DEPTH_HOLD' in result.reason

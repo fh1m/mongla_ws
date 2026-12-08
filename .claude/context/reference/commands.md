@@ -4,7 +4,7 @@
 > `python3 tools/ci/gen_reference.py`. A test fails if it has drifted from the source.
 > Every row below was read out of the file named beside it, never written from memory.
 
-**26 verbs.** On the SROT board **12** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
+**27 verbs.** On the SROT board **12** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
 
 ## 1. Verbs — `mongla_control/commands.py`
 
@@ -14,8 +14,9 @@
 | `calc_distance` | `phase` | `phase=start` | host | Downward optical-flow distance bracket: phase='start' latches the axis + resets, 'stop' returns accumulated metres in final_value. |
 | `calibrate_depth` | — | — | host | Re-zero the barometer at the surface so depth reads 0 before a dive. DISARMED + surface only; verifies the re-zero took. Auto-run by mission_reset; also standalone. |
 | `disarm` | `timeout` | `timeout=20.0` | host | Disarm and confirm it took on the board's HEARTBEAT. Signals abort first, so a running verb stops. |
+| `drive` | `surge`, `sway`, `heave`, `yaw_rate`, `duration`, `gain`, `keep_mode` | `surge=0.0`, `sway=0.0`, `heave=0.0`, `yaw_rate=0.0`, `gain=30.0`, `keep_mode=False` | host | One compound leg: surge, sway, heave and yaw_rate (each -1..1 of the gain cap, unset = 0) in one MANUAL_CONTROL frame for a lease of `duration` s (at most 10). Enters DEPTH_HOLD itself, where heave moves the depth target; keep_mode=true stays in STABILIZE, where heave is open-loop thrust. Never leaves SURFACE; ends neutral; stops if the mode is lost. No streamed roll or pitch. |
 | `fire` | `fire_channel` | `fire_channel=0.0` | host | Activate payload BOARD channel N (1..16) -- the same n as SERVO{n}_ROLE, no host-side map. The board decides: a SWITCH channel fires, a PWM/SERVO channel is REFUSED (it is the on-board arm). `mongla_manager connect` lists which is which. |
-| `go_to` | `x_m`, `y_m`, `tolerance_m`, `duration`, `gain` | `tolerance_m=0.5`, `duration=60.0`, `gain=30.0` | host | Drive to pool point (x_m, y_m) on the localization estimate: surge and sway in STABILIZE, depth and heading held by the board. Refused before anything moves unless localization is usable and its sigma is within tolerance_m; stops if it goes bad or motion reads blocked. final_value = metres left. |
+| `go_to` | `x_m`, `y_m`, `tolerance_m`, `duration`, `gain`, `keep_mode` | `tolerance_m=0.5`, `duration=60.0`, `gain=30.0`, `keep_mode=False` | host | Drive to pool point (x_m, y_m) on the localization estimate: surge and sway in verified DEPTH_HOLD, depth and heading held by the board; enters DEPTH_HOLD itself unless keep_mode. Refused before anything moves unless localization is usable and its sigma is within tolerance_m; stops if it goes bad or motion reads blocked. final_value = metres left. |
 | `head` | — | — | host | Read current heading (degrees) at execution time. Result is in final_value. Also works as a magic value in other CLI commands: --target head resolves to the live heading the moment the command runs. |
 | `locate` | — | — | host | Is localization usable, and where does it put the hull? success = usable; the message says why not, and gives the pool position, sigma, aiding and motion. final_value = the horizontal sigma in metres. Works disarmed. |
 | `mission_reset` | — | — | host | Clear the abort flag, zero the demand, and re-zero depth if disarmed at the surface. First line of every mission. |
@@ -31,11 +32,11 @@
 | `stop` | — | — | on the board | Halt now: the board's MOVE_STOP brake. |
 | `style_roll` | `flips`, `timeout` | `flips=1`, `timeout=20.0` | on the board | Style: `flips` x 360 deg roll, run by the board (MOVE_STYLE). `timeout` bounds the whole manoeuvre. |
 | `surface` | `timeout` | `timeout=60.0` | host | Emergency surface: brake, then the board's SURFACE mode (ascend and hold). Bypasses the busy gate, so it works during a running mission. |
-| `turn` | `target`, `timeout`, `settle` | `timeout=30.0`, `settle=0.0` | on the board | Rotate to absolute heading `target` degrees (0-360) via shortest arc. Direction (left/right) is chosen automatically. |
-| `vision_align` | `camera`, `target_class`, `axes`, `offset_lat`, `offset_yaw`, `offset_depth`, `err_px`, `duration`, `gain`, `gain_lat`, `gain_yaw`, `brake_off`, `brake_gain`, `hold_s`, `hold_through_loss`, `fire_channels`, `fire_t`, `kp_lat`, `kp_yaw`, `lost_grace_s`, `align_stable_frames`, `lock_target`, `ctrl_conf`, `range_gain_floor`, `ki_lat`, `coast_s`, `lock_s`, `fwd_fill`, `mode`, `kp_forward`, `settle_px`, `verify_off`, `fire_pass_enabled`, `surge_sign`, `fire_gap`, `standoff_max_tilt_deg`, `fire_max_tilt_deg`, `tool` | `camera=forward`, `target_class=`, `axes=`, `offset_lat=0.0`, `offset_yaw=0.0`, `offset_depth=0.0`, `err_px=40.0`, `duration=20.0`, `gain=30.0`, `gain_lat=0.0`, `gain_yaw=0.0`, `brake_off=False`, `brake_gain=0.0`, `hold_s=0.0`, `hold_through_loss=False`, `fire_channels=`, `fire_t=0.0`, `kp_lat=60.0`, `kp_yaw=60.0`, `lost_grace_s=1.0`, `align_stable_frames=3.0`, `lock_target=False`, `ctrl_conf=0.0`, `range_gain_floor=1.0`, `ki_lat=0.0`, `coast_s=0.8`, `lock_s=1.0`, `fwd_fill=0.0`, `mode=area`, `kp_forward=200.0`, `settle_px=0.0`, `verify_off=False`, `fire_pass_enabled=False`, `surge_sign=0.0`, `fire_gap=0.0`, `standoff_max_tilt_deg=0.0`, `fire_max_tilt_deg=0.0`, `tool=` | host | Centre target_class on the active axes (CSV of lat,yaw; on the downward camera also depth, which drives SURGE) each at its signed pixel offset (offset_lat/yaw/depth; 0=centre). Aligned when every active axis is within err_px. gain caps speed; gain_lat/gain_yaw override the cap per axis (0 = inherit gain). On arrival the lateral inertia is braked (reverse-kick) so the hull stops square; brake_off=true coasts, brake_gain scales the kick. hold_s>0 keeps correcting for hold_s seconds once centred (station-keep for a shot) -- budget duration >= approach + hold_s. fire_channels (CSV e.g. "9,10") fires those board channels ONCE, fire_t seconds into the hold, on a background thread so the loop keeps correcting while the shot leaves. fire_gap spaces multi-channel shots apart in seconds. fire_pass_enabled fires at command end even if never fully aligned, as long as the target was seen recently. hold_through_loss=true coasts on target loss. lock_target=true steers to the box nearest the last-accepted centre, not the largest. ctrl_conf is a control-side min score. range_gain_floor softens gain when the bbox fills the frame. ki_lat adds a lateral integral during the hold. fwd_fill>0 (forward camera) adds a forward range-hold axis (mode=area/width/height, kp_forward gain) to that fill %% and gates the shot on the standoff. settle_px>0 declares aligned only once the hull is in-band AND barely moving. VERIFY (verify_off=true skips it) re-measures on align_stable_frames new frames after braking: DRIFTED if out of band, LOST if not re-seen. surge_sign (+1/-1) flips the downward surge for the mount. The board holds depth and heading itself; a forward depth axis and a downward fwd_fill are REFUSED. |
-| `vision_move` | `camera`, `target_class`, `fwd_fill`, `mode`, `maintain_px`, `maintain_on`, `hold_s`, `err_px`, `duration`, `gain`, `gain_lat`, `brake_off`, `brake_gain`, `hold_through_loss`, `kp_forward`, `kp_lat`, `lost_grace_s`, `range_gain_floor`, `coast_s`, `lock_s` | `camera=forward`, `target_class=`, `fwd_fill=95.0`, `mode=area`, `maintain_px=0.0`, `maintain_on=False`, `hold_s=0.0`, `err_px=40.0`, `duration=20.0`, `gain=30.0`, `gain_lat=0.0`, `brake_off=False`, `brake_gain=0.0`, `hold_through_loss=False`, `kp_forward=200.0`, `kp_lat=60.0`, `lost_grace_s=1.0`, `range_gain_floor=1.0`, `coast_s=0.8`, `lock_s=1.0` | host | Drive forward toward target_class. fwd_fill > 0 stops once the bbox fills that %% of the frame (mode = area/width/height; height for tall slalom). fwd_fill <= 0 (e.g. --fwd_fill -1, or DSL move(fwd=None)) is PASS-THROUGH: drive until the target is seen and then leaves the frame, plus a commit overshoot (hold_s, else ~2s) to carry the hull through a gate. maintain_on holds a maintain_px lateral offset while moving; depth and heading are held by the board. gain caps forward speed; gain_lat overrides the cap on the maintain strafe (0 = inherit gain). On a fill-stop arrival the forward (and maintain) inertia is braked so the hull halts in front of the target instead of creeping in; PASS-THROUGH never brakes (it must coast through the gate). brake_off=true coasts, brake_gain scales the kick. Does NOT re-centre. |
-| `yaw_left` | `target`, `timeout`, `settle` | `timeout=30.0`, `settle=0.0` | on the board | Sharp pivot left by `target` degrees within `timeout` s. |
-| `yaw_right` | `target`, `timeout`, `settle` | `timeout=30.0`, `settle=0.0` | on the board | Sharp pivot right by `target` degrees within `timeout` s. |
+| `turn` | `target`, `timeout`, `settle`, `yaw_rate_deg_s` | `timeout=30.0`, `settle=0.0`, `yaw_rate_deg_s=0.0` | on the board | Rotate to absolute heading `target` degrees (0-360) via shortest arc. Direction (left/right) is chosen automatically. |
+| `vision_align` | `camera`, `target_class`, `axes`, `offset_lat`, `offset_yaw`, `offset_depth`, `err_px`, `duration`, `gain`, `gain_lat`, `gain_yaw`, `brake_off`, `brake_gain`, `hold_s`, `hold_through_loss`, `keep_mode`, `fire_channels`, `fire_t`, `kp_lat`, `kp_yaw`, `lost_grace_s`, `align_stable_frames`, `lock_target`, `ctrl_conf`, `range_gain_floor`, `ki_lat`, `coast_s`, `lock_s`, `fwd_fill`, `mode`, `kp_forward`, `settle_px`, `verify_off`, `fire_pass_enabled`, `surge_sign`, `fire_gap`, `standoff_max_tilt_deg`, `fire_max_tilt_deg`, `tool` | `camera=forward`, `target_class=`, `axes=`, `offset_lat=0.0`, `offset_yaw=0.0`, `offset_depth=0.0`, `err_px=40.0`, `duration=20.0`, `gain=30.0`, `gain_lat=0.0`, `gain_yaw=0.0`, `brake_off=False`, `brake_gain=0.0`, `hold_s=0.0`, `keep_mode=False`, `hold_through_loss=False`, `fire_channels=`, `fire_t=0.0`, `kp_lat=60.0`, `kp_yaw=60.0`, `lost_grace_s=1.0`, `align_stable_frames=3.0`, `lock_target=False`, `ctrl_conf=0.0`, `range_gain_floor=1.0`, `ki_lat=0.0`, `coast_s=0.8`, `lock_s=1.0`, `fwd_fill=0.0`, `mode=area`, `kp_forward=200.0`, `settle_px=0.0`, `verify_off=False`, `fire_pass_enabled=False`, `surge_sign=0.0`, `fire_gap=0.0`, `standoff_max_tilt_deg=0.0`, `fire_max_tilt_deg=0.0`, `tool=` | host | Centre target_class on the active axes (CSV of lat,yaw; on the downward camera also depth, which drives SURGE) each at its signed pixel offset (offset_lat/yaw/depth; 0=centre). Aligned when every active axis is within err_px. gain caps speed; gain_lat/gain_yaw override the cap per axis (0 = inherit gain). On arrival the lateral inertia is braked (reverse-kick) so the hull stops square; brake_off=true coasts, brake_gain scales the kick. Enters DEPTH_HOLD itself; keep_mode=true stays in STABILIZE. hold_s>0 keeps correcting for hold_s seconds once centred (station-keep for a shot) -- budget duration >= approach + hold_s. fire_channels (CSV e.g. "9,10") fires those board channels ONCE, fire_t seconds into the hold, on a background thread so the loop keeps correcting while the shot leaves. fire_gap spaces multi-channel shots apart in seconds. fire_pass_enabled fires at command end even if never fully aligned, as long as the target was seen recently. hold_through_loss=true coasts on target loss. lock_target=true steers to the box nearest the last-accepted centre, not the largest. ctrl_conf is a control-side min score. range_gain_floor softens gain when the bbox fills the frame. ki_lat adds a lateral integral during the hold. fwd_fill>0 (forward camera) adds a forward range-hold axis (mode=area/width/height, kp_forward gain) to that fill %% and gates the shot on the standoff. settle_px>0 declares aligned only once the hull is in-band AND barely moving. VERIFY (verify_off=true skips it) re-measures on align_stable_frames new frames after braking: DRIFTED if out of band, LOST if not re-seen. surge_sign (+1/-1) flips the downward surge for the mount. The board holds depth and heading itself; a forward depth axis and a downward fwd_fill are REFUSED. |
+| `vision_move` | `camera`, `target_class`, `fwd_fill`, `mode`, `maintain_px`, `maintain_on`, `hold_s`, `err_px`, `duration`, `gain`, `gain_lat`, `brake_off`, `brake_gain`, `hold_through_loss`, `keep_mode`, `kp_forward`, `kp_lat`, `lost_grace_s`, `range_gain_floor`, `coast_s`, `lock_s` | `camera=forward`, `target_class=`, `fwd_fill=95.0`, `mode=area`, `maintain_px=0.0`, `maintain_on=False`, `hold_s=0.0`, `err_px=40.0`, `duration=20.0`, `gain=30.0`, `gain_lat=0.0`, `brake_off=False`, `brake_gain=0.0`, `keep_mode=False`, `hold_through_loss=False`, `kp_forward=200.0`, `kp_lat=60.0`, `lost_grace_s=1.0`, `range_gain_floor=1.0`, `coast_s=0.8`, `lock_s=1.0` | host | Drive forward toward target_class. fwd_fill > 0 stops once the bbox fills that %% of the frame (mode = area/width/height; height for tall slalom). fwd_fill <= 0 (e.g. --fwd_fill -1, or DSL move(fwd=None)) is PASS-THROUGH: drive until the target is seen and then leaves the frame, plus a commit overshoot (hold_s, else ~2s) to carry the hull through a gate. maintain_on holds a maintain_px lateral offset while moving; depth and heading are held by the board. gain caps forward speed; gain_lat overrides the cap on the maintain strafe (0 = inherit gain). On a fill-stop arrival the forward (and maintain) inertia is braked so the hull halts in front of the target instead of creeping in; PASS-THROUGH never brakes (it must coast through the gate). brake_off=true coasts, brake_gain scales the kick. Does NOT re-centre. Enters DEPTH_HOLD itself; keep_mode=true stays in STABILIZE. |
+| `yaw_left` | `target`, `timeout`, `settle`, `yaw_rate_deg_s` | `timeout=30.0`, `settle=0.0`, `yaw_rate_deg_s=0.0` | on the board | Sharp pivot left by `target` degrees within `timeout` s. |
+| `yaw_right` | `target`, `timeout`, `settle`, `yaw_rate_deg_s` | `timeout=30.0`, `settle=0.0`, `yaw_rate_deg_s=0.0` | on the board | Sharp pivot right by `target` degrees within `timeout` s. |
 
 ## 2. Executables — each package's `setup.py`
 
@@ -119,7 +120,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `pool_depth_max_m` | `nan` | flow:=true -- the venue's deepest floor, metres (#35). |
 | `course` | `` | the venue's course (file stem in ~/mongla/deck/courses): its pool: floor scales flow before every mission. |
 | `pool_depth_m` | `nan` | flow:=true -- metres from the DOWNWARD camera to the floor, until a mission's use_course() sets the venue's own. With neither, flow publishes quality 0 and refuses, by design. |
-| `velocity_uplink` | `false` | manager: RIEKF body velocity -> board (VISION_SPEED_ESTIMATE). Needs fw PR #23 to act. |
+| `velocity_uplink` | `true` | manager: RIEKF body velocity -> board (VISION_SPEED_ESTIMATE). A stock board drops it; /mongla/velocity_uplink/status says so. |
 | `position_uplink` | `false` | manager: RIEKF pose -> board (VISION_POSITION_ESTIMATE). |
 | `mixer_aware` | `true` | manager: srot vision frames fitted to the mixer yaw-first + saturation-aware anti-windup. |
 | `zupt` | `true` | localization: zero-velocity updates when still. |
@@ -150,6 +151,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `dwn_profile` | `pi_downward` | (passed to vision_pi.launch.py, which sets the default) |
 | `fwd_models` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_models` | `` | (passed to vision_pi.launch.py, which sets the default) |
+| `dwn_detect` | `false` | (passed to vision_pi.launch.py, which sets the default) false: the downward camera feeds optical flow only (the monochrome flow camera). No downward detector. true: detect on it too, at about half the flow rate. |
 | `fwd_active` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_active` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `contours` | `true` | (passed to vision_pi.launch.py, which sets the default) |
@@ -289,6 +291,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `dwn_model` | `bin_fire_blood` |  |
 | `fwd_models` | `` |  |
 | `dwn_models` | `` |  |
+| `dwn_detect` | `false` | false: the downward camera feeds optical flow only (the monochrome flow camera). No downward detector. true: detect on it too, at about half the flow rate. |
 | `fwd_active` | `` |  |
 | `dwn_active` | `` |  |
 | `contours` | `true` |  |
@@ -409,7 +412,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `vision_uplink_class` | `''` |
 | `vision_uplink_hz` | `25.0` |
 | `vision_uplink_medium` | `'water'` |
-| `velocity_uplink` | `False` |
+| `velocity_uplink` | `True` |
 | `position_uplink` | `False` |
 | `payload_channels` | `''` |
 | `payload_fire_map` | `''` |
@@ -420,7 +423,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `allow_unknown_kill_switch` | `False` |
 | `shield_max_depth_m` | `0.0` |
 
-**`mongla_vision/camera_node.py`** — 20 parameters
+**`mongla_vision/camera_node.py`** — 21 parameters
 
 | parameter | default |
 |---|---|
@@ -444,8 +447,9 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `discover_on_start` | `False` |
 | `exposure_us` | `0` |
 | `controls` | `''` |
+| `mono` | `False` |
 
-**`mongla_vision/detector_dual_node.py`** — 6 parameters
+**`mongla_vision/detector_dual_node.py`** — 7 parameters
 
 | parameter | default |
 |---|---|
@@ -455,6 +459,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `cameras` | `'forward` |
 | `lock` | `False` |
 | `flow` | `False` |
+| `dwn_detect` | `False` |
 
 **`mongla_vision/detector_node.py`** — 24 parameters
 
@@ -622,8 +627,8 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `MOVE_CRUISE_MAX` | `0.8` |
 | `MOVE_YAW_RATE` | `45.0` |
 | `MOVE_DEPTH_RATE` | `0.2` |
-| `SROT_MOVE p1 codes` | `0=MOVE_FORWARD, 1=MOVE_BACK, 2=MOVE_STRAFE_L, 3=MOVE_STRAFE_R, 4=MOVE_TURN, 5=MOVE_DIVE, 6=MOVE_STOP, 7=MOVE_HOLD, 8=MOVE_STYLE, 9=MOVE_ARC, 10=MOVE_DIST` |
-| `SROT_MOVE ACK details` | `1=MOVE_DETAIL_TIMED_OUT, 2=MOVE_DETAIL_NOT_STARTED, 3=MOVE_DETAIL_VELOCITY_LOST, 4=MOVE_DETAIL_REACHED` |
+| `SROT_MOVE p1 codes` | `0=MOVE_FORWARD, 1=MOVE_BACK, 1=MOVE_CAP_TOKEN, 2=MOVE_STRAFE_L, 3=MOVE_STRAFE_R, 4=MOVE_TURN, 5=MOVE_DIVE, 6=MOVE_STOP, 7=MOVE_HOLD, 8=MOVE_STYLE, 8=MOVE_TOKEN_SHIFT, 9=MOVE_ARC, 10=MOVE_DIST, 8388607=MOVE_TOKEN_MAX` |
+| `SROT_MOVE ACK details` | `1=MOVE_DETAIL_TIMED_OUT, 2=MOVE_DETAIL_NOT_STARTED, 3=MOVE_DETAIL_VELOCITY_LOST, 4=MOVE_DETAIL_REACHED, 255=MOVE_DETAIL_MASK` |
 | `flight modes` | `0=STABILIZE, 1=ACRO, 2=DEPTH_HOLD, 9=SURFACE, 19=MANUAL, 20=MOTOR_DETECT, 21=AUTOTUNE, 22=MOTOR_TUNE, 23=AUTO, 100=STUNT, 101=PATTERN` |
 
 ## 6. The ROS surface

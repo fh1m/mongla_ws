@@ -32,6 +32,11 @@ from .flow_constants import (_FEATURE_PARAMS, _LK_PARAMS, _MIN_TRACKS, HEADING_M
 # One bound for "is this position current": the localiser's own (B-126).
 from mongla_localization.localization_publish import ODOM_MAX_AGE_S
 
+CONTROL_FLOW_BASELINE_S = 0.12
+CONTROL_FLOW_MAX_BASELINE_S = 0.24
+CONTROL_FLOW_MIN_TRACKS = 20
+CONTROL_FLOW_LOW_MOTION_DISPERSION_PX = 0.5
+
 
 class FlowFrameMixin:
     """Per-frame tracking and evaluation; mixed into `FlowVelocityNode`."""
@@ -256,6 +261,8 @@ class FlowFrameMixin:
         # the fix; a better initial guess is not.
         rot = self._rotation_since_anchor(t)
         ripe = self._is_ripe(mag, n_used, dt, rot)
+        if dt >= CONTROL_FLOW_BASELINE_S and self._control_flow_camera():
+            ripe = True
         if not ripe:
             self._n_tracks = n_used
             return
@@ -393,6 +400,13 @@ class FlowFrameMixin:
         self._floor_source = 'survey, no position'
         return 0.5 * (lo + hi)
 
+    def _control_flow_camera(self) -> bool:
+        return (getattr(self, '_control_velocity_enabled', False)
+                and time.monotonic() - self._control_velocity_time <= 1.5
+                and getattr(self, '_cam', '') == 'downward'
+                and self._medium == 'water' and not self._cal_problem
+                and self._intr is not None and self._refract is not None)
+
     def _evaluate(self, flow, disp, dt, t, n_used) -> None:
         ok, why = self._scale_ready()
         if not ok:
@@ -414,6 +428,20 @@ class FlowFrameMixin:
         if h is None:
             self._refuse('no fresh depth, so no height above the floor')
             return
+        # A surveyed floor with a fresh fix, a direct tile-height read, or a
+        # known pool-depth range supplies metric scale. A guessed constant
+        # with no uncertainty can still feed the existing visualization.
+        control_scale = (self._tile_height is not None or
+                         getattr(self, '_floor_source', '') == 'survey' or
+                         (getattr(self, '_floor_source', '') == 'pool_depth' and
+                          getattr(self, '_range_sigma_m', 0.0) > 0.0))
+        control_flow = (self._control_flow_camera() and control_scale and
+                        0.02 <= dt <= CONTROL_FLOW_MAX_BASELINE_S and
+                        n_used >= CONTROL_FLOW_MIN_TRACKS)
+        if control_flow:
+            yaw_rates = [(stamp, abs(rate), 0.0) for stamp, rate in list(self._yaw_rate_buf)]
+            yaw = integrate_rate(yaw_rates, t - dt - self._td, t - self._td)
+            control_flow = yaw is not None and yaw[0] * dt <= 0.03
 
         # The MEAN rate over the baseline, not a midpoint sample: with an
         # adaptive baseline dt reaches ~0.5 s at 2 cm/s, and de-rotation
@@ -451,7 +479,10 @@ class FlowFrameMixin:
             dispersion_px=disp,
             rot_fraction_max=self._rot_max,
             min_net_flow_px=self._min_flow,
-            max_dispersion_ratio=self._max_disp)
+            max_dispersion_ratio=self._max_disp,
+            low_motion_dispersion_px=(CONTROL_FLOW_LOW_MOTION_DISPERSION_PX
+                                      if control_flow and dt >= CONTROL_FLOW_BASELINE_S
+                                      else None))
 
         if not v.ok:
             self._refuse(v.reason)
@@ -461,6 +492,10 @@ class FlowFrameMixin:
         self._cross_check_height()
         self._n_ok += 1
         quality = self._quality(v, n_used, disp)
+        if control_flow:
+            self._publish_control_velocity(v, t, n_used, disp, h, dt)
+        if v.low_motion:
+            return
         self._last_quality = quality
         self._last_reason = 'ok'
         self._last_rates = (pitch_rate, roll_rate)

@@ -70,52 +70,53 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 39. [Mongla Mission Cookbook](missions/mission-cookbook.md)
 40. [The course file — the venue in one place](missions/course-file.md)
 41. [The verbs the board could give us, and has not yet](missions/verbs-srot-unlocks.md)
+42. [SAUVC controls ledger — each leg, its call, and what proves it](missions/sauvc-controls-ledger.md)
 
 ## Part V — Running it
 
-42. [The operator runbook — every command, verified](platform/launch-combinations.md)
-43. [First pool day — what to verify, in order](platform/first-pool-verification.md)
-44. [Pool day](platform/pool-day.md)
-45. [The first swim — control only, as a script](platform/first-swim.md)
-46. [Round 4a — the identification pool day, as a script](platform/pool-day-round-4a.md)
-47. [Environment traps — dependency pitfalls that take down the vision launch](kutum/pi-and-env-traps.md)
-48. [Ground-station remote access — drive the Pi without a remote desktop](kutum/remote-access.md)
-49. [Operator tooling — Foxglove, rosbag record/replay, scorecards](platform/foxglove-and-bags.md)
-50. [Batighor, view by view — what the operator sees](platform/batighor-views.md)
-51. [ROS 2 conventions — the surface and the coding standards](platform/ros2-conventions.md)
+43. [The operator runbook — every command, verified](platform/launch-combinations.md)
+44. [First pool day — what to verify, in order](platform/first-pool-verification.md)
+45. [Pool day](platform/pool-day.md)
+46. [The first swim — control only, as a script](platform/first-swim.md)
+47. [Round 4a — the identification pool day, as a script](platform/pool-day-round-4a.md)
+48. [Environment traps — dependency pitfalls that take down the vision launch](kutum/pi-and-env-traps.md)
+49. [Ground-station remote access — drive the Pi without a remote desktop](kutum/remote-access.md)
+50. [Operator tooling — Foxglove, rosbag record/replay, scorecards](platform/foxglove-and-bags.md)
+51. [Batighor, view by view — what the operator sees](platform/batighor-views.md)
+52. [ROS 2 conventions — the surface and the coding standards](platform/ros2-conventions.md)
 
 ## Part VI — Reference
 
-52. [Command reference — generated from the code](reference/commands.md)
-53. [The packages](packages/README.md)
-54. [How the docs stay true — the wiki, the files, and the guards](reference/how-the-docs-stay-true.md)
+53. [Command reference — generated from the code](reference/commands.md)
+54. [The packages](packages/README.md)
+55. [How the docs stay true — the wiki, the files, and the guards](reference/how-the-docs-stay-true.md)
 
 ## Part VII — The record
 
-55. [Measured bars — every number the stack ships, and what measured it](measured-bars.md)
-56. [Bug register — every defect in mongla_ws, open and fixed](BUGS.md)
-57. [Upstream asks — `mongla_ws` → `srot-control-board`](upstream/README.md)
-58. [Read coverage of the SROT / Hengla / Bondor repos](upstream/COVERAGE.md)
+56. [Measured bars — every number the stack ships, and what measured it](measured-bars.md)
+57. [Bug register — every defect in mongla_ws, open and fixed](BUGS.md)
+58. [Upstream asks — `mongla_ws` → `srot-control-board`](upstream/README.md)
+59. [Read coverage of the SROT / Hengla / Bondor repos](upstream/COVERAGE.md)
 
 ## Part VIII — Against the world
 
-59. [The verdict — Mongla against the world, in one document](sota/VERDICT.md)
-60. [Against the world — how Mongla compares to the best work there is](sota/README.md)
-61. [Control, against the world](sota/control.md)
-62. [Vision, against the world](sota/vision.md)
-63. [Localization, against the world](sota/localization.md)
-64. [Planning, the DSL and the mission executive, against the world](sota/planning.md)
-65. [The gap ledger — every move, ranked](sota/SOTA-GAPS.md)
+60. [The verdict — Mongla against the world, in one document](sota/VERDICT.md)
+61. [Against the world — how Mongla compares to the best work there is](sota/README.md)
+62. [Control, against the world](sota/control.md)
+63. [Vision, against the world](sota/vision.md)
+64. [Localization, against the world](sota/localization.md)
+65. [Planning, the DSL and the mission executive, against the world](sota/planning.md)
+66. [The gap ledger — every move, ranked](sota/SOTA-GAPS.md)
 
 ## Part IX — The workbench
 
-66. [The workbench — what is being measured, and what it said](workbench/README.md)
-67. [Bench — everything provable without water](workbench/BENCH.md)
-68. [Pool — one section per session, agenda written before travel](workbench/POOL.md)
-69. [Research owed — the questions the sweeps could not answer](workbench/RESEARCH-OWED.md)
+67. [The workbench — what is being measured, and what it said](workbench/README.md)
+68. [Bench — everything provable without water](workbench/BENCH.md)
+69. [Pool — one section per session, agenda written before travel](workbench/POOL.md)
+70. [Research owed — the questions the sweeps could not answer](workbench/RESEARCH-OWED.md)
 
 ## Appendix — Elsewhere
 
-70. [RoboSub Team Intelligence — Mongla Vision Roadmap](scouting/README.md)
-71. [Bumblebee — RoboSub 2025 (1st Place)](scouting/bumblebee-2025.md)
-72. [Future TODO -- shrink `commands.py` registry](future/future-registry-shrinkage.md)
+71. [RoboSub Team Intelligence — Mongla Vision Roadmap](scouting/README.md)
+72. [Bumblebee — RoboSub 2025 (1st Place)](scouting/bumblebee-2025.md)
+73. [Future TODO -- shrink `commands.py` registry](future/future-registry-shrinkage.md)

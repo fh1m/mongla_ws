@@ -620,7 +620,8 @@ but a surface nobody saw is not reported as reached; `fire` → `SrotPayload` (t
 PCA9685 over `DO_SET_SERVO`), which takes the **board channel directly** (`fire(9)` =
 `DO_SET_SERVO param1 = 9` = `SERVO9_ROLE`) and refuses any channel the board does not call a
 SWITCH; `head`, `mission_reset`, `calibrate_depth`, `calc_distance`, `motor_test`;
-`vision_align` / `vision_move` via `manual()` in STABILIZE.
+`vision_align` / `vision_move` via `manual()` in DEPTH_HOLD (entered by the verb; STABILIZE
+only with `keep_mode`).
 
 **Warning: `surface()` is the last motion.** `stop` is itself a `SROT_MOVE`, which enters AUTO, so a
 `stop()` after `surface()` takes the hull back out of SURFACE. `test_sauvc_srot_port.py`
@@ -637,7 +638,9 @@ mission that still names one fails at the node with `Unknown command`.
 - **Message rates are pinnable** (fw rev ≥ 2): `MAV_CMD_SET_MESSAGE_INTERVAL` (511) and
   `GET_MESSAGE_INTERVAL` (510) work; ATTITUDE pinned from 10.8 Hz to **55.2 Hz** on the bench.
   `SROT_MESSAGE_RATES` in the manager sets them. HEARTBEAT cannot be disabled, and an unknown
-  msgid is DENIED rather than accepted-and-dropped.
+  msgid is DENIED rather than accepted-and-dropped. A rate past the 20 ms floor is ACCEPTED
+  and clamped, so the manager reads each stream back with 510 at start-up and logs
+  `telemetry rate: asked N Hz, the board runs M Hz` for any it does not get.
 - **`MANUAL_CONTROL` always carries all four axes.** There is no RC override and no per-axis
   release; an axis you are not driving is sent as 0 and the board's centred-stick hold keeps
   it.

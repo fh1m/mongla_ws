@@ -190,8 +190,8 @@ def test_a_bad_mode_is_SET_before_it_is_refused():
     AUTO is that common case: every SROT_MOVE leaves the board there."""
     fc = _ModeFC(mode='AUTO', accepts=True)
     _require_srot_vision_mode(fc, None, 'vision_align')
-    assert fc.set_calls == ['STABILIZE']
-    assert fc.get_mode() == 'STABILIZE'
+    assert fc.set_calls == ['DEPTH_HOLD']
+    assert fc.get_mode() == 'DEPTH_HOLD'
 
 
 def test_SURFACE_is_never_switched_out_of_even_when_the_board_would_take_it():
@@ -209,10 +209,13 @@ def test_SURFACE_is_never_switched_out_of_even_when_the_board_would_take_it():
 
 def test_an_acceptable_mode_is_left_alone():
     """A board already in an acceptable mode must not be switched mid-verb."""
+    fc = _ModeFC(mode='DEPTH_HOLD')
+    _require_srot_vision_mode(fc, None, 'vision_align')
+    assert fc.set_calls == [], 'DEPTH_HOLD should not have been changed'
     for mode in _SROT_VISION_MODES:
         fc = _ModeFC(mode=mode)
-        _require_srot_vision_mode(fc, None, 'vision_align')
-        assert fc.set_calls == [], f'{mode} should not have been changed'
+        _require_srot_vision_mode(fc, None, 'vision_align', keep_mode=True)
+        assert fc.set_calls == [], f'{mode} should not have been changed under keep_mode'
 
 
 def test_MANUAL_is_switched_to_STABILIZE_and_not_accepted():
@@ -229,8 +232,8 @@ def test_MANUAL_is_switched_to_STABILIZE_and_not_accepted():
     assert 'MANUAL' not in _SROT_VISION_MODES
     fc = _ModeFC(mode='MANUAL')
     _require_srot_vision_mode(fc, None, 'vision_align')
-    assert fc.set_calls == ['STABILIZE'], (
-        'a board in MANUAL must be moved to STABILIZE, not accepted as-is')
+    assert fc.set_calls == ['DEPTH_HOLD'], (
+        'a board in MANUAL must be moved to DEPTH_HOLD, not accepted as-is')
 
 
 def test_the_check_re_reads_rather_than_trusting_set_mode():
@@ -240,7 +243,7 @@ def test_the_check_re_reads_rather_than_trusting_set_mode():
     fc = _ModeFC(mode='AUTO', accepts=False)
     with pytest.raises(MovementError):
         _require_srot_vision_mode(fc, None, 'vision_move')
-    assert fc.set_calls == ['STABILIZE'], 'it must at least try'
+    assert fc.set_calls == ['DEPTH_HOLD'], 'it must at least try'
 
 
 def test_an_unknown_mode_is_refused_not_assumed_fine():
@@ -320,8 +323,72 @@ def test_vision_align_SETS_the_mode_when_the_board_will_take_it():
     h = _VerbHarness(fc)
     with pytest.raises(AssertionError, match='mode gate did NOT fire'):
         h.vision_align(camera='forward', target_class='gate', axes='lat,yaw')
-    assert fc.set_calls == ['STABILIZE']
-    assert fc.get_mode() == 'STABILIZE'
+    assert fc.set_calls == ['DEPTH_HOLD']
+    assert fc.get_mode() == 'DEPTH_HOLD'
+
+
+def test_a_vision_loop_holds_depth():
+    """STABILIZE flies the pilot's throttle (`thr = in.sp_throttle` in Hengla's
+    computeDemands) and the vision loops never command heave, so an align in
+    STABILIZE drifted on buoyancy. DEPTH_HOLD is STABILIZE plus the pressure
+    loop: same attitude call, same pilot surge and sway (#603)."""
+    fc = _ModeFC(mode='AUTO', accepts=True)
+    _require_srot_vision_mode(fc, None, 'vision_align')
+    assert fc.get_mode() == 'DEPTH_HOLD'
+
+
+class _BaroDownFC(_ModeFC):
+    """Asked for DEPTH_HOLD with an unhealthy barometer, Hengla falls back to
+    STABILIZE (task_control_loop.cpp, "Depth refused: ...")."""
+
+    def set_mode(self, mode, timeout=8.0, **kw):
+        self.set_calls.append(mode)
+        self._mode = 'STABILIZE' if mode == 'DEPTH_HOLD' else mode
+        return (True, mode)
+
+
+def test_a_board_that_will_not_hold_depth_is_refused_not_flown_in_stabilize():
+    fc = _BaroDownFC(mode='AUTO')
+    with pytest.raises(MovementError, match='depth'):
+        _require_srot_vision_mode(fc, None, 'vision_align')
+    assert fc.set_calls == ['DEPTH_HOLD']
+
+
+def test_stabilize_is_switched_to_depth_hold_and_the_operator_is_told():
+    """Owner, 2026-12-04: a verb that needs depth hold enters it, as the
+    operator expects, and says so; keep_mode is the bypass."""
+    logs = []
+    log = type('L', (), {'warning': lambda self, m: logs.append(m),
+                         'info': lambda self, m: logs.append(m)})()
+    fc = _ModeFC(mode='STABILIZE')
+    assert _require_srot_vision_mode(fc, log, 'vision_align') == 'DEPTH_HOLD'
+    assert fc.set_calls == ['DEPTH_HOLD']
+    assert any('entering DEPTH_HOLD automatically' in m and 'keep_mode' in m for m in logs)
+
+
+def test_keep_mode_stays_in_stabilize_and_says_depth_is_not_held():
+    logs = []
+    log = type('L', (), {'warning': lambda self, m: logs.append(m),
+                         'info': lambda self, m: logs.append(m)})()
+    fc = _ModeFC(mode='STABILIZE')
+    assert _require_srot_vision_mode(fc, log, 'vision_align', keep_mode=True) == 'STABILIZE'
+    assert fc.set_calls == []
+    assert any('NOT held' in m for m in logs)
+
+
+@pytest.mark.parametrize('mode', ['AUTO', 'MANUAL', 'ACRO'])
+def test_keep_mode_refuses_a_mode_without_attitude_hold(mode):
+    fc = _ModeFC(mode=mode)
+    with pytest.raises(MovementError, match='keep_mode'):
+        _require_srot_vision_mode(fc, None, 'vision_align', keep_mode=True)
+    assert fc.set_calls == []
+
+
+def test_keep_mode_never_leaves_surface_either():
+    fc = _ModeFC(mode='SURFACE', accepts=True)
+    with pytest.raises(MovementError, match='SURFACE'):
+        _require_srot_vision_mode(fc, None, 'vision_align', keep_mode=True)
+    assert fc.set_calls == []
 
 
 # =========================================================================== #
@@ -558,3 +625,42 @@ def test_translation_only_aligns_reach_the_loop_on_srot(kw, _stop_at_loop):
     h = _GateHarness(_ModeFC(mode='STABILIZE'))
     with pytest.raises(_Reached):
         h.vision_align(target_class='gate', **kw)
+
+
+# --------------------------------------------------------------------------- #
+#  What DEPTH_HOLD holds when a verb enters it                                 #
+# --------------------------------------------------------------------------- #
+# Hengla resets the depth loop on every mode change (depth::reset(in.depth)):
+# the target is the depth measured at that instant, never an earlier set_depth.
+
+def _entry_log(alt, goal=None, sample=True):
+    logs = []
+    log = type('L', (), {'warning': lambda self, m: logs.append(m),
+                         'info': lambda self, m: logs.append(m)})()
+    fc = _ModeFC(mode='STABILIZE')
+    fc.get_depth_sample = (lambda: (alt, 1.0)) if sample else (lambda: None)
+    fc.depth_goal_alt = goal
+    _require_srot_vision_mode(fc, log, 'vision_align')
+    return next(m for m in logs if 'automatically' in m)
+
+
+def test_entry_names_the_depth_that_will_be_held():
+    assert '0.80 m' in _entry_log(-0.80)
+
+
+def test_entry_at_the_surface_says_no_depth_was_set():
+    msg = _entry_log(-0.02)
+    assert 'at the surface' in msg and 'set_depth first' in msg
+
+
+def test_entry_away_from_the_last_goal_says_how_far():
+    msg = _entry_log(-0.40, goal=-0.80)
+    assert '0.40 m from the last set_depth (0.80 m)' in msg
+
+
+def test_entry_near_the_goal_does_not_cry_drift():
+    assert 'last set_depth' not in _entry_log(-0.78, goal=-0.80)
+
+
+def test_entry_without_a_depth_reading_says_the_board_will_refuse():
+    assert 'no fresh depth reading' in _entry_log(0.0, sample=False)

@@ -68,7 +68,8 @@ def accepted_entry(future, cmd: str, fields_json: str) -> dict:
                 message='accepted by the manager')
 
 
-def render(width: int, vehicle, helm: dict, log_lines: list, prompt: str = '') -> list:
+def render(width: int, vehicle, helm: dict, log_lines: list, prompt: str = '',
+           move=None) -> list:
     """The screen as lines of at most `width` characters.
 
     Absence renders `--`, never 0 (CLAUDE.md section 2): a depth nobody
@@ -84,6 +85,9 @@ def render(width: int, vehicle, helm: dict, log_lines: list, prompt: str = '') -
              f"{vehicle.mode or '--'}  depth {_num(vehicle.depth_m, '%.2f m')}  "
              f"heading {_num(vehicle.yaw_deg, '%.0f')}  "
              f"battery {_num(vehicle.battery_voltage, '%.1f V')}")
+        if move is not None and move.phase:   # quiet between moves is not 'idle'
+            v += (f"  move {move.type or '--'} {move.phase} "
+                  f"{_num(move.progress * 100, '%.0f%%')}")
     pilot = helm.get('pilot') or 'nobody'
     h = f"helm     {pilot}"
     if helm.get('asker'):
@@ -127,7 +131,7 @@ def main(args=None):
 
     from mongla_batighor.helm import LATCHED, LOG_PATH, build_goal
     from mongla_interfaces.action import Move
-    from mongla_interfaces.msg import MonglaState
+    from mongla_interfaces.msg import MonglaState, MoveReport
 
     who = f"term:{os.environ.get('USER', '?')}"
 
@@ -139,6 +143,9 @@ def main(args=None):
             self.pub_log = self.create_publisher(String, '/mongla/batighor/log', 50)
             self.create_subscription(MonglaState, '/mongla/state',
                                      lambda m: setattr(self, 'vehicle', m), 10)
+            self.move_report = None
+            self.create_subscription(MoveReport, '/mongla/move_report',
+                                     lambda m: setattr(self, 'move_report', m), 10)
             self.create_subscription(String, '/mongla/batighor/helm_state',
                                      lambda m: setattr(self, 'helm', json.loads(m.data)),
                                      LATCHED)
@@ -196,7 +203,8 @@ def main(args=None):
             prompt = f':{typing}' if typing is not None else ''
             scr.erase()
             for y, line in enumerate(render(w - 1, node.vehicle, node.helm,
-                                            node.log[-room:], prompt)[:h]):
+                                            node.log[-room:], prompt,
+                                            node.move_report)[:h]):
                 scr.addstr(y, 0, line)
             scr.refresh()
             k = scr.getch()
@@ -232,6 +240,8 @@ def main(args=None):
     except KeyboardInterrupt:
         pass
     finally:
+        from mongla_runtime.spin import deaf_to_ctrl_c
+        deaf_to_ctrl_c()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
