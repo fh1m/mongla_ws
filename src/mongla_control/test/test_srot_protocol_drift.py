@@ -81,6 +81,25 @@ def test_srot_move_command_id():
     assert sp.CMD_SROT_MOVE == 31000
 
 
+def test_the_docs_say_what_the_board_does_after_a_move():
+    """A finished move hands back to DEPTH_HOLD; our docs said AUTO never exits
+    for five days after the firmware stopped doing that."""
+    loop = _read('src', 'tasks', 'task_control_loop.cpp')
+    hands_back = re.search(
+        r'if \(handoff\)\s*\{\s*control\.mode = in\.depth_ok \? '
+        r'FlightMode::DEPTH_HOLD : FlightMode::STABILIZE;', loop)
+    not_cancelled = 'outcome != MoveOutcome::CANCELLED' in loop
+    root = Path(__file__).resolve().parents[3]
+    for doc in ('CLAUDE.md', '.claude/context/missions/mission-cookbook.md', 'README.md'):
+        text = (root / doc).read_text()
+        says_never = re.search(r'AUTO`? never exit', text) is not None
+        if hands_back and not_cancelled:
+            assert not says_never, f'{doc} says AUTO never exits; the board hands back'
+        else:
+            assert says_never or 'leaves `AUTO`' not in text, (
+                f'{doc} says a finished move leaves AUTO; this firmware does not')
+
+
 def test_move_failure_details_match_the_firmware():
     cfg = _read('include', 'config.h')
     timeout = _define(cfg, 'SROT_MOVE_DETAIL_TIMED_OUT')

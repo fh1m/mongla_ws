@@ -1053,7 +1053,7 @@ flowchart TB
     B --> B2["saw it, then lost it?<br/>the lock ladder logs which rung it ended on"]
     C --> C1["ACK was DENIED / UNSUPPORTED<br/>— the board refused, and said so"]
     C --> C2["ACK was ACCEPTED but nothing moved<br/>— ESC RPM is the only witness,<br/>and it reads 0 with nothing attached"]
-    C --> C3["AUTO never exited<br/>— MANUAL_CONTROL is discarded until the mode changes"]
+    C --> C3["still in AUTO after a cancelled move<br/>— MANUAL_CONTROL is discarded until the mode changes"]
     A1 --> LOG["the run folder: MONGLA_RUN_DIR<br/>bag + scorecard + every state change"]
     B1 --> LOG
     B2 --> LOG

@@ -126,9 +126,11 @@ start-up latches the new manager until DISARMED (`BUGS.md` B-93, B-94, B-97).
 mission asked for, and holds the same latch. It is 0, off, until set, and `bringup_check`
 warns. The board has no floor of its own yet (upstream ask Y, `BUGS.md` B-111).
 
-**Warning: `AUTO` never exits by itself.** After a move, MANUAL_CONTROL frames are discarded until
-the mode changes. The vision verbs handle this by setting the mode and **verifying it took**
-(`set_mode` is best-effort on this wire — a silent refusal looks exactly like success).
+**Warning: A finished move leaves `AUTO`; a cancelled one does not.** A move that completes or
+times out hands the board back to `DEPTH_HOLD` (`STABILIZE` with no fresh depth) and says so in
+a STATUSTEXT. A cancelled move does not, and in `AUTO` every MANUAL_CONTROL frame is discarded.
+So the vision verbs never assume the mode: they set it and **verify it took** (`set_mode` is
+best-effort on this wire — a silent refusal looks exactly like success).
 
 **pymavlink decoding traps, each of which returns a plausible number:**
 - `BATTERY_STATUS` is instanced and pymavlink caches per msgid — sampling that slot alternates

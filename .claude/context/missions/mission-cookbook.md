@@ -297,8 +297,10 @@ mongla.stop()          # the board's MOVE_STOP brake
 mongla.pause(2.0)      # station-keep for 2 s
 ```
 
-**Warning: AUTO never exits by itself.** After a move, manual frames are discarded
-until the mode changes. The vision verbs set STABILIZE and verify it took.
+**Warning: A finished move leaves AUTO; a cancelled one does not.** A move that completes
+or times out hands the board back to DEPTH_HOLD (STABILIZE with no fresh depth). A cancelled
+one stays in AUTO, where manual frames are discarded. The vision verbs set the mode they
+need and verify it took.
 
 A verb that is not in the table does not exist: the manager answers
 `Unknown command` and nothing reaches the board.
