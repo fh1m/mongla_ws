@@ -71,7 +71,7 @@ def _published():
     src = views.LAYOUTS.parents[1]
     out = set()
     for p in src.rglob('*.py'):
-        if '/test/' in str(p):
+        if 'test' in p.relative_to(src).parts:
             continue
         for m in re.finditer(r"create_publisher\(\s*[\w.]+\s*,\s*f?'([^']+)'", p.read_text()):
             out.add(m.group(1))
