@@ -50,6 +50,9 @@ MAX_DEPTH_M = 10.0
 # A turn of more than a full revolution is a units bug (3600 = deg x 10).
 MAX_TURN_DEG = 360.0
 
+# The fastest TURN or ARC rate the board admits (SROT_MOVE_MAX_YAW_RATE_DPS).
+MAX_YAW_RATE_DPS = 360.0
+
 
 # A single leg longer than ten minutes is a typo in a run that lasts ~15; a
 # negative one (-30 for -3.0) has no meaning on the board, which is unverified.
@@ -216,9 +219,10 @@ def _turn_rate(kw) -> float:
     rate = _finite_param('yaw_rate_deg_s', kw.get('yaw_rate_deg_s', 0.0))
     # The firmware uses its default for all p3 <= 1. Reject non-zero values
     # in that region so an explicit request is never silently ignored.
-    if rate == 0.0 or 1.0 < rate <= 360.0:
+    if rate == 0.0 or 1.0 < rate <= MAX_YAW_RATE_DPS:
         return rate
-    raise ValueError('yaw_rate_deg_s must be 0 (board default), or >1 and <=360 deg/s')
+    raise ValueError('yaw_rate_deg_s must be 0 (board default), or >1 and '
+                     f'<={MAX_YAW_RATE_DPS:g} deg/s')
 
 
 def _build_params(verb: str, kw: dict):

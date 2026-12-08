@@ -244,3 +244,61 @@ def test_control_flow_requires_a_current_tile_height_when_no_floor_is_known(tile
     n._evaluate((.01, .01), .01, .13, t, 40, control=True)
     assert len(n.control_messages) == expected
     assert not n.velocities and n._n_refused == 0
+
+
+# The gates between a tracked image and the board's estimator. Each is a way a
+# control sample could go out that the board would take as metric velocity.
+def _still_pair(n, t):
+    texture = _texture()
+    n._process_control(texture, t)
+    n._process_control(texture, t+.13)
+
+
+_STILL, _MOVING = ((.01, .01), .01), ((0., 5.), .3)      # (flow px, dispersion px)
+
+
+@pytest.mark.parametrize('flow, disp', [_STILL, _MOVING])
+def test_control_flow_is_withheld_when_the_height_has_no_stated_uncertainty(flow, disp):
+    t = time.time() - .1
+    n = _tracking_node(t)
+    n._evaluate(flow, disp, .13, t, 40, control=True)
+    assert len(n.control_messages) == 1          # the fixture's floor has a sigma
+    guessed = _tracking_node(t)
+    guessed._range_sigma_m = 0.                   # a constant pool depth, nothing measured
+    guessed._evaluate(flow, disp, .13, t, 40, control=True)
+    assert not guessed.control_messages
+
+
+@pytest.mark.parametrize('flow, disp', [_STILL, _MOVING])
+def test_control_flow_is_withheld_below_its_track_floor(flow, disp):
+    t = time.time() - .1
+    n = _tracking_node(t)
+    n._evaluate(flow, disp, .13, t, 19, control=True)
+    assert not n.control_messages
+    n._evaluate(flow, disp, .13, t, 20, control=True)
+    assert len(n.control_messages) == 1
+
+
+@pytest.mark.parametrize('flow, disp', [_STILL, _MOVING])
+def test_control_flow_is_withheld_while_the_hull_yaws_through_the_interval(flow, disp):
+    t = time.time() - .1
+    n = _tracking_node(t)
+    n._yaw_rate_buf.clear()
+    n._yaw_rate_buf.extend([(t-1., 1.), (t+2., 1.)])      # 1 rad/s: 0.13 rad in the window
+    n._evaluate(flow, disp, .13, t, 40, control=True)
+    assert not n.control_messages
+    n._yaw_rate_buf.clear()                               # and with no yaw rate at all
+    n._evaluate(flow, disp, .13, t, 40, control=True)
+    assert not n.control_messages
+
+
+def test_the_control_fit_leaves_the_localization_cross_checks_alone():
+    t = time.time() - 1.
+    n = _tracking_node(t)
+    n._last_yaw_img, n._last_scale_rate = 123., 456.
+    texture = _texture()
+    for i in range(4):
+        gray = cv2.warpAffine(texture, np.float32([[1, 0, 2.*i], [0, 1, 0]]), (320, 240))
+        n._process_control(gray, t+i*.13)
+    assert n.control_messages
+    assert (n._last_yaw_img, n._last_scale_rate) == (123., 456.)
