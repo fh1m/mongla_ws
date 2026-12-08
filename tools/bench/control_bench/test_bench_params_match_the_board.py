@@ -243,27 +243,39 @@ def test_the_capture_covers_every_bench_parameter():
         f'captured but not a bench parameter: {sorted(captured - names)}')
 
 
-def test_battery_compensation_does_not_move_a_threshold():
+def test_battery_compensation_is_the_full_pack_figure_and_rises_as_the_pack_drains():
     """The board has MOT_BAT_V_MAX = 16.8, so compensation is configured on
     the vehicle, while `batteryScale()` returns 0 -- uncompensated -- until the
     board has seen a pack voltage, which is the state the mixer_ladder capture
-    was taken in. Measured: across the whole 13.2-16.8 V range the output moves
-    by at most ONE percentage point, so every threshold quoted upstream stands.
-    This test is what lets those numbers be quoted without a pack voltage."""
+    was taken in.
+
+    From srot-control-board#131 the duty is the curve's value divided by the
+    pack's fraction of full. So the uncompensated figure IS the full-pack
+    figure, and a drained pack is given more duty for the same demand. At the
+    small demands the upstream thresholds are quoted at, that is about one
+    point across the whole 13.2-16.8 V range, so those numbers stand. At full
+    demand it is fifteen, so a duty quoted there needs its pack voltage.
+
+    The pack state is the mixer's, not the Board object's, and `reset()` does
+    not clear it: the uncompensated case says 0 V to clear it."""
     def out(volts, pct):
         b = Board().from_board()
         b.reset()
-        if volts is not None:
-            for _ in range(40):
-                b.set_battery(volts, 0.1)
+        for _ in range(40):
+            b.set_battery(volts, 0.1)
         for _ in range(50):
             _, _, y = b.stabilize(stick_yaw=pct / 100.0)
         d = b.drive(yaw=y)
         return _magnitude(d) / 999
 
     for pct in (2.86, 5.0, 100.0):
-        base = out(None, pct)
-        for volts in (16.8, 14.7, 13.2):
-            assert abs(out(volts, pct) - base) <= 0.011, (
-                f'{pct} % at {volts} V moved more than one point from the '
-                f'uncompensated figure -- the upstream numbers need a pack voltage')
+        base = out(0.0, pct)
+        full, mid, low = (out(v, pct) for v in (16.8, 14.7, 13.2))
+        assert abs(full - base) <= 0.002, f'{pct} %: a full pack is not the uncompensated figure'
+        assert low >= mid >= full, f'{pct} %: duty does not rise as the pack drains'
+        if pct <= 5.0:
+            assert low - base <= 0.012, (
+                f'{pct} % moved {low - base:.3f} across the pack: the upstream '
+                f'thresholds need a pack voltage')
+    assert out(13.2, 100.0) - out(0.0, 100.0) > 0.10, (
+        'full demand no longer depends on the pack: is compensation still on?')
