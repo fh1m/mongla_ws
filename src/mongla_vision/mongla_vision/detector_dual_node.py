@@ -141,6 +141,19 @@ _DEFAULTS = {
 }
 
 
+def runtime_set_refusal(names) -> str:
+    """Why a parameter change on the launcher after start-up is refused.
+
+    The launcher copies its parameters into the nodes it starts, once, so a
+    later change here would be accepted and change nothing.
+    """
+    return (f'{", ".join(names)}: mongla_detector_dual copies its parameters into '
+            'the nodes it starts, once. Set it on the node that runs: '
+            '/mongla_detector_forward or /mongla_detector_downward (detector), '
+            '/mongla_camera_forward or /mongla_camera_downward (camera), '
+            '/mongla_lock_forward (lock ladder)')
+
+
 class _Launcher(Node):
     """Holds the prefixed parameters. Not a detector; it owns no topics."""
 
@@ -198,6 +211,14 @@ class _Launcher(Node):
         for name, p in list(self._parameter_overrides.items()):
             if name.startswith('flow_'):
                 self.declare_parameter(name, p.value)
+        # Last, after every declaration: rclpy runs this callback for a
+        # declaration too.
+        self.add_on_set_parameters_callback(self._refuse_runtime_set)
+
+    def _refuse_runtime_set(self, params):
+        from rcl_interfaces.msg import SetParametersResult
+        return SetParametersResult(
+            successful=False, reason=runtime_set_refusal([p.name for p in params]))
 
     def lock_overrides(self, cam: str, camera: str):
         # Generic `lock_X` first, then this camera's `fwd_lock_X`: rclpy keeps
