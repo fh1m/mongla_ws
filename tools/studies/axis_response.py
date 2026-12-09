@@ -100,6 +100,32 @@ def response(mass_kg: float, thrust_n: float = 1.0, auth: dict | None = None) ->
     return {axis: auth[axis] * thrust_n / inert[axis] for axis in LINEAR + ANGULAR}
 
 
+# Drag coefficients for a streamlined body of fineness about 4, on the area the
+# flow meets: along the hull on the frontal ellipse, across it on the side
+# profile. A band from the handbook figures for such bodies (Hoerner, Fluid-
+# Dynamic Drag, chapters 3 and 6), not a measurement: appendages, the roll pods
+# and the open tunnels all add drag, so the low end is the optimistic one. A
+# terminal speed timed in the pool replaces the band (`--cd-surge`).
+CD_BAND = {'surge': (0.15, 0.40), 'sway': (0.8, 1.2), 'heave': (0.8, 1.2)}
+
+
+def flow_area_m2(hd) -> dict:
+    """The area each linear axis pushes through the water."""
+    import math
+    length, beam, height = (hd.HULL_LENGTH_MM / 1e3, hd.HULL_BEAM_MM / 1e3,
+                            hd.HULL_HEIGHT_MM / 1e3)
+    return {'surge': math.pi / 4 * beam * height,
+            'sway': math.pi / 4 * length * height,
+            'heave': math.pi / 4 * length * beam}
+
+
+def terminal_speed(force_n: float, cd: float, area_m2: float, rho: float) -> float:
+    """Steady speed where drag 0.5 rho Cd A v^2 equals the force."""
+    if not force_n > 0.0 or not cd > 0.0 or not area_m2 > 0.0:
+        raise ValueError('force, Cd and area must be positive')
+    return (2.0 * force_n / (rho * cd * area_m2)) ** 0.5
+
+
 def ratios(resp: dict) -> dict:
     """The comparisons that survive not knowing the mass or the thrust."""
     return {
@@ -147,7 +173,17 @@ def self_test() -> int:
     check('added mass is larger across the hull than along it',
           inert['sway'] > 1.5 * inert['surge'] and inert['heave'] == inert['sway'])
 
-    # 6. A refusal, not a number, for a hull with no mass.
+    # 6. Terminal speed: 0.5 * 1000 * 1.0 * 0.02 * v^2 = 10 N gives v = 1 m/s,
+    #    and four times the force doubles it.
+    v1, v4 = terminal_speed(10.0, 1.0, 0.02, 1000.0), terminal_speed(40.0, 1.0, 0.02, 1000.0)
+    check('terminal speed balances drag against force',
+          abs(v1 - 1.0) < 1e-9 and abs(v4 / v1 - 2.0) < 1e-9)
+
+    # 7. The hull meets less water going forwards than sideways.
+    area = flow_area_m2(_load('hydrodynamics'))
+    check('frontal area is the smallest', area['surge'] < min(area['sway'], area['heave']))
+
+    # 8. A refusal, not a number, for a hull with no mass.
     try:
         response(0.0)
         check('zero mass is refused', False)
@@ -175,12 +211,25 @@ def main() -> int:
     for axis in LINEAR + ANGULAR:
         row = '   '.join(f'{response(m, args.thrust_n, auth)[axis]:8.4f}' for m in masses)
         print(f'{axis:<8} {auth[axis]:8.4f}   {row}')
+    area, rho = flow_area_m2(hd), hd.RHO_FRESH
+    print(f'\nTerminal speed at full demand{unit}, fresh water (m/s; Cd band, not measured)\n')
+    print('axis     area m^2   Cd band      speed band')
+    for axis in LINEAR:
+        lo_cd, hi_cd = CD_BAND[axis]
+        force = auth[axis] * args.thrust_n
+        fast, slow = (terminal_speed(force, lo_cd, area[axis], rho),
+                      terminal_speed(force, hi_cd, area[axis], rho))
+        print(f'{axis:<8} {area[axis]:8.4f}   {lo_cd:4.2f}-{hi_cd:4.2f}   {slow:5.3f}-{fast:5.3f}')
+    print('Speed grows as the square root of the thrust: 4 N of one thruster doubles these.')
     print('\nFree of mass and thrust:')
     for name, value in ratios(response(masses[0], 1.0, auth)).items():
         print(f'  {name:<14} {value:5.2f}')
     print('\nNot known: roll inertia (uniform spheroid assumed), the mass '
           f'({"given" if args.mass_kg else "a band"}), one thruster\'s force '
-          f'({"given" if args.thrust_n != 1.0 else "per newton"}), and drag.')
+          f'({"given" if args.thrust_n != 1.0 else "per newton"}), and drag (a band).\n'
+          'What measures each: the hull on a scale (mass); one thruster on a load cell\n'
+          '(tools/bench/thrust_voltage_law.py: force); a timed run at full demand per\n'
+          'axis in the pool (terminal speed, so Cd); a roll free-decay (roll inertia).')
     return 0
 
 

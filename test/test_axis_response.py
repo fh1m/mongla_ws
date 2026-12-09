@@ -59,3 +59,14 @@ def test_the_table_is_per_newton_until_a_thrust_is_given():
     out = subprocess.run([sys.executable, str(TOOL)], capture_output=True, text=True).stdout
     assert 'per newton of one thruster' in out
     assert 'Not known' in out
+
+
+def test_terminal_speed_is_banded_and_slowest_sideways():
+    """Moving sideways meets the most water, so at one newton per unit of
+    authority it is the slowest axis in either end of the drag band."""
+    hd = ar._load('hydrodynamics')
+    area, auth = ar.flow_area_m2(hd), ar.authority()
+    for end in (0, 1):
+        speed = {a: ar.terminal_speed(auth[a], ar.CD_BAND[a][end], area[a], hd.RHO_FRESH)
+                 for a in ar.LINEAR}
+        assert speed['sway'] < speed['heave'] < speed['surge'], speed
