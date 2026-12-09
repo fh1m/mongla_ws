@@ -27,17 +27,17 @@ These are not tests, they are permissions. A NO here ends the day.
 | 0.5 | propellers clear, human on the kill switch | — | stated aloud |
 | 0.6 | **the board runs merged firmware**, not a draft build | `connect --watch` banner, against the merged commit | the flashed hash is on Hengla `main` |
 | 0.65 | **each transverse propeller turns free in its duct** (#507: the CAD leaves 0.9 mm radial margin and intersects at sampled angles) | turn each by hand, unpowered, through a full revolution | no contact, no scrape mark |
+| 0.66 | **the board flies frame 4** | `ros2 run mongla_manager bringup_check` | `FRAME_ACT 4 (torpedo7)`; set with `connect --param-set FRAME_CLASS 4` and a reboot |
+| 0.67 | **the Pico arms with the board** | same | `thruster link` passes: `PIC_PROTO` 3. Any other and the board refuses to arm ("Pico firmware update needed") |
 | 0.7 | **the mixer drives this hull** | `ros2 run mongla_planner mongla motor_test --target <n> --gain 10 --duration 1` per output, in air | each output spins the thruster the mixer thinks it does, in the direction it thinks |
 
-**Warning: 0.7 is not met by any firmware today (2026-12-04).** Hengla release
-builds mix for the old eight-thruster Dubomini frame (`FRAME_CLASS 0`); the
-geometric allocator merged in srot-control-board #39 offers `mongla5` (no roll pair), `vectored8_geom` and, since
-srot-control-board #125, `mongla7` for the seven-thruster hull, all only in an experimental build.
-Its motor order and directions have not been checked on the vehicle. `bringup_check`
-names the class it reads and never passes this row while that holds. Until
-it does, every move verb thrusts through a matrix built for another vehicle:
-test motion only as far as `motor_test` and a short, tethered `move_forward`
-proves the axes are right.
+**Warning: 0.7 has never been checked on this vehicle.** Since srot #147 every build
+carries the geometric frames, and the vehicle flies `FRAME_CLASS 4` (torpedo7, rev 20:
+the owner's output numbering, the axial unit a pusher at the stern; M8 disabled). The
+default is still 0, the old Dubomini matrix, so 0.66 must read 4. Each output's
+direction is not yet checked: `bringup_check` names the class and never passes this
+row until it is. Test motion only as far as `motor_test` and a short, tethered
+`move_forward` proves the axes are right.
 
 **Warning: 0.2 gates most of this document.** An unhealthy barometer refuses
 `DEPTH_HOLD`/`AUTO`/`PATTERN`, and since `SROT_MOVE` enters `AUTO` **every move
@@ -90,6 +90,14 @@ watch that transition first.
 Follow the two armed bench checks in
 [`srot-integration.md`](srot-integration.md). An in-air move is **not**
 partial validation — at ~0 m, target and measurement agree.
+
+**Caution: rev 17 changed the depth gains' meaning.** The integral's limit now bounds
+its push, not error × time, and the depth loop's limit was not rescaled, so on the
+bench the same gains overshoot a 2 m step by 0.65 m instead of 0.31 m
+(srot-control-board#154, measured-bars section 15.3). Start shallow: a 0.5 m step
+(0.18 m overshoot on both), then 1 m, and keep **0.8 m** of clearance below any
+target until #154 is fixed and re-measured. If it bounces, lower `DEPTH_I` before
+touching `DEPTH_P`.
 
 **Pass:** commanded depth held within a stated band, no runaway, `DEPTH_OUT`
 present. **Record:** depth, demand and mode for the whole run.
