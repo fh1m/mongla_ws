@@ -189,8 +189,8 @@ or strobe pad is unknown until the right sheet or the board itself is read.
 
 ## 7. Durbin: the stereo head's own controller
 
-**State: RUNS TODAY on the bench for synchronised capture; inertial samples, calibration,
-depth and odometry do not work yet.** Durbin is a separate project and repository
+**State: RUNS TODAY on the bench for synchronised capture and inertial samples; frame
+identity, calibration, depth and odometry are not done.** Durbin is a separate project and repository
 (`fh1m/durbin`, private), written by the owner; the circuit is the hardware team's. It is a
 XIAO ESP32-S3 with a BNO08x beside the two DECXIN modules. It pulses both trigger pins from
 one output, captures both strobes, and timestamps the inertial samples on the same clock.
@@ -221,9 +221,17 @@ not yet prove which JPEG belongs to which exposure. The strobe is also live when
 free-runs: the forward camera at 60 fps under auto exposure showed 16 656 us periods and
 8 298 us exposures, so exposure time can be read without triggering.
 
-**Warning: the inertial unit is silent.** The controller reports it configured (stage 5),
-yet it sent no sample: 9 interrupts since boot, interrupt line high. Odometry is blocked on
-this. The first thing to try is the SPI wiring already on the board.
+**The inertial unit runs, on I2C.** It was silent under the prototype firmware, which never
+pulsed its reset line. With that added (Durbin firmware 1.2.0) it started on 10 of 10
+controller restarts: accelerometer 263 Hz, gyro 205 to 206 Hz, no message lost, and the
+120 Hz trigger still gave 599 of 599 exposures with it streaming. SPI cannot be selected on
+this board: the unit answered on I2C under every setting of the mode pin and never on SPI
+(0 of 97 resets), so it is strapped for I2C in hardware.
+
+**Durbin's clock is known on Kutum to about half a millisecond.** 400 clock probes over USB:
+residual 1.1 ms standard deviation over all of them (worst 6.6 ms), 0.5 ms keeping the
+fastest quarter. That is the accuracy of any Durbin timestamp against board data, since
+there is no wire between them.
 
 ### The circuit (revision 2.1)
 
@@ -266,7 +274,7 @@ again on Kutum on 2026-12-09.
 | USB "left" is strobe input R on that unit | **not so on Kutum**: strobe input L is the forward port. The mapping follows the ports, so it is identified at start-up |
 | 800x600 corrupts USB buffers | one source |
 | live streaming runs at 30 Hz; 120 Hz only in verified bursts; timing rejections of about 4.2 ms happen and are recovered | one source |
-| the IMU sometimes stops at start-up, cause unknown | **seen here**: silent on Kutum. Consistent with the BNO08x's I2C clock stretching |
+| the IMU sometimes stops at start-up, cause unknown | **explained here**: the prototype firmware never pulsed the reset line; with it, 10 of 10 starts |
 
 **What Durbin does not have:** a qualified stereo calibration (its vertical residual is 2 to
 8 px, so it withholds metric depth), camera-to-IMU extrinsics, optical proof of which frame
@@ -278,7 +286,7 @@ must keep NumPy 1.x. The new repository's core uses only the standard library an
 
 ### What comes next, in order
 
-1. The inertial unit reporting reliably (SPI), with its samples on the trigger clock.
+1. Inertial axes against the cameras, and its samples checked against the trigger clock.
 2. An optical time code in view of both cameras, so frame identity is proved and not inferred.
 3. Metric stereo calibration and camera-to-IMU calibration, in air and again in water.
 4. Stereo measurements with covariance into the localization filter.
