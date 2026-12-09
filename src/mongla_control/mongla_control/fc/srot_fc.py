@@ -143,6 +143,8 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         # not "all healthy". See `esc_presence()`.
         self._esc_present = None
         self._esc_lost = set()
+        self._esc_silent = set()
+        self._esc_turned = set()
         self._last_nvf = None
         # battery id -> (voltage_v, current_a, stamp). SAME single-slot trap as
         # NAMED_VALUE_FLOAT, one layer down: the board sends TWO BATTERY_STATUS

@@ -10,6 +10,7 @@ Mixed into `SrotFC`; it uses the link that class owns (`self._cache`,
 """
 from __future__ import annotations
 
+import math
 import re
 import struct
 import time
@@ -93,9 +94,7 @@ class SrotHealth:
         LEAK_EN back to 0, and "NVS reformatted" additionally loses the sensor
         calibration.
 
-        Also parses the per-thruster presence lines, which are the only place
-        `esc_present` reaches the wire at all -- the board holds the bitmask in
-        state and publishes it exclusively as English.
+        Also parses the per-thruster presence lines (`_note_esc_line`).
         """
         text = getattr(msg, 'text', '')
         text = text.decode(errors='replace') if isinstance(text, bytes) else str(text)
@@ -119,16 +118,13 @@ class SrotHealth:
     def _note_esc_line(self, text: str) -> None:
         """Per-thruster presence, from the board's own announcements.
 
-        The board decides presence from bidirectional-DShot telemetry and holds
-        it in `thrusters.esc_present`, but that bitmask NEVER reaches the wire
-        as data -- only as these two sentences, once each:
-
-            "Thrusters wired: all 8"            (INFO,  at the first arm)
-            "Thrusters wired: 1,2,4 (absent: 3)"(WARN,  at the first arm)
-            "Thruster 3 LOST telemetry"         (ERROR, on a regression only)
-
-        The summary is sent ONCE per boot and the LOST lines are edge-triggered,
-        so this has to be captured as it goes past. There is no way to ask again.
+        Firmware from srot 7e10b99 sends presence as data, `ESC_PRES`
+        (`_esc_seen`), and two sentences for a thruster silent while it is
+        commanded: "Thruster 3 no telemetry under demand" (WARNING, it never
+        answered) and "Thruster 3 LOST telemetry under demand" (ERROR, it
+        had). Older firmware sends a summary once, at the first arm, and a
+        bare "Thruster 3 LOST telemetry". Every sentence is edge-triggered,
+        so it is captured as it goes past.
         """
         m = re.match(r'Thrusters wired: all (\d+)', text)
         if m:
@@ -142,6 +138,10 @@ class SrotHealth:
         m = re.match(r'Thruster (\d+) LOST telemetry', text)
         if m:
             self._esc_lost.add(int(m.group(1)))
+            return
+        m = re.match(r'Thruster (\d+) no telemetry under demand', text)
+        if m:
+            self._esc_silent.add(int(m.group(1)))
 
     def statustext_log(self, since: float = 0.0):
         """(timestamp, severity, text) newest last, optionally since a time."""
@@ -185,24 +185,34 @@ class SrotHealth:
     def esc_presence(self):
         """(present:set|None, lost:set) -- per-thruster telemetry presence.
 
-        `present is None` means the board has not announced yet, which is NOT
-        the same as "all healthy" and must never be graded as one. The summary
-        is emitted at the FIRST ARM, so a disarmed bench session legitimately
-        has nothing to report.
+        `present is None` means the board has said nothing yet, which is NOT
+        the same as "all healthy" and must never be graded as one. A disarmed
+        bench session on older firmware legitimately has nothing to report.
         """
         self._esc_answered_by_speed()
-        if self._esc_present is None:
+        seen = self._esc_seen()
+        if self._esc_present is None and seen is None:
             return None, set(self._esc_lost)
-        return set(self._esc_present) - self._esc_lost, set(self._esc_lost)
+        present = set(self._esc_present or ()) | (seen | self._esc_turned if seen is not None else set())
+        return present - self._esc_lost, set(self._esc_lost)
+
+    def _esc_seen(self):
+        """Outputs that have answered since boot, from `ESC_PRES`, or None.
+
+        A bitmask, bit 0 being output 1. It is evidence that an ESC answered
+        and never that one is missing: it reads 0 until something has turned.
+        """
+        mask = self._named_value('ESC_PRES')
+        if mask is None or not math.isfinite(mask) or mask < 0:
+            return None
+        return {i + 1 for i in range(8) if int(mask) >> i & 1}
 
     def _esc_answered_by_speed(self) -> None:
         """A thruster reporting a speed is present, whatever was announced.
 
-        The announcements are sent once and never withdrawn: the summary at
-        the instant of the first arm, before a motor at rest has answered, and
-        a LOST line at a later arm for the same reason. A non-zero speed is the
-        ESC's own telemetry, so it outranks both. It cannot add a thruster
-        before the summary: until the board has announced, presence stays
+        The sentences are sent once and never withdrawn. A speed is the ESC's
+        own telemetry, so it outranks them. It cannot add a thruster before
+        the board has said anything about presence: until then presence stays
         unknown.
         """
         rpm = self.esc_status_rpm()
@@ -211,6 +221,8 @@ class SrotHealth:
         turning = {i + 1 for i, v in enumerate(rpm)
                    if v is not None and abs(v) >= _TURNING_RPM}
         self._esc_lost -= turning
+        self._esc_silent -= turning
+        self._esc_turned |= turning
         if self._esc_present is not None:
             self._esc_present |= turning
 
@@ -329,8 +341,8 @@ class SrotHealth:
         """(ok, reason) -- is every thruster reporting and turning as commanded?
 
         `ok is None` means UNKNOWN, and that is the important return value. The
-        board announces presence only at the FIRST ARM and only as English, and
-        ESC telemetry exists only on ESCs flashed with Bluejay -- stock BLHeli_S
+        board can say an ESC answered (`ESC_PRES`) and that a commanded one is
+        silent; it cannot say an uncommanded one is missing. ESC telemetry exists only on ESCs flashed with Bluejay -- stock BLHeli_S
         has no bidirectional DShot at all, so an un-flashed ESC is silent while
         the motor spins perfectly. A gate that answered "healthy" for a vehicle
         nothing has reported on would be worse than no gate, because it reads as
@@ -346,9 +358,19 @@ class SrotHealth:
             return False, ('thruster(s) '
                            + ', '.join(str(n) for n in sorted(lost))
                            + ' LOST telemetry mid-session')
+        if self._esc_silent:
+            return False, ('thruster(s) '
+                           + ', '.join(str(n) for n in sorted(self._esc_silent))
+                           + ' gave no telemetry under demand (unflashed ESC, or unwired)')
+        if self._esc_present is None and present is not None:
+            # The mask alone: it can say an ESC answered, not that one is missing.
+            return None, ('thruster telemetry UNKNOWN -- answered so far: '
+                          + (', '.join(str(n) for n in sorted(present)) or 'none')
+                          + '; the rest have not answered yet, and the board '
+                          'reports a silent one only once it is commanded')
         if present is None:
-            return None, ('thruster telemetry UNKNOWN -- the board announces '
-                          'presence at the first arm only, and an ESC without '
+            return None, ('thruster telemetry UNKNOWN -- the board has said '
+                          'nothing about presence yet, and an ESC without '
                           'Bluejay never reports at all')
         missing = sorted(set(range(1, 9)) - present)
         if missing:

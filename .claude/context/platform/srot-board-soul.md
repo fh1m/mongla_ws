@@ -252,10 +252,15 @@ returns `MAVLink_unknown` carrying the whole frame (`UNKNOWN_291`), 434/434
 CRC-valid on a recorded dive. **That return happens BEFORE the CRC check**, so
 validate `x25crc` with `crc_extra = 10` yourself. Built: `esc_status_rpm()`.
 
-**Per-thruster presence.** `thrusters.esc_present` reaches the wire ONLY as
-English — `"Thrusters wired: 1,2,4 (absent: 3)"` at the first arm, and
-`"Thruster N LOST telemetry"` edge-triggered. Sent once each. Built:
-`esc_presence()` / `thruster_health()`, parsed from the STATUSTEXT ring.
+**Per-thruster presence.** Firmware from srot `7e10b99` sends `ESC_PRES`, a
+bitmask of the outputs that have answered since boot (bit 0 is output 1), and
+two sentences for an output silent while it is commanded:
+`"Thruster N no telemetry under demand"` (it never answered) and
+`"Thruster N LOST telemetry under demand"` (it had). The mask says an ESC
+answered, never that one is missing. Older firmware sends
+`"Thrusters wired: 1,2,4 (absent: 3)"` once, at the first arm, and a bare
+`"Thruster N LOST telemetry"`; the host reads both. Built: `esc_presence()` /
+`thruster_health()`.
 
 **Presence UNKNOWN is not presence OK.** An ESC without Bluejay has no
 bidirectional DShot at all and reports nothing while its motor spins perfectly.

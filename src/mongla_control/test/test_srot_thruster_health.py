@@ -319,3 +319,56 @@ def test_the_idle_reading_of_an_unflashed_esc_does_not_count_as_turning():
     fc.note_statustext(_text('Thruster 2 LOST telemetry', 3))
     fc.note_statustext(_text('Thruster 4 LOST telemetry', 3))
     assert fc.esc_presence()[1] == {2, 4}
+
+
+# --------------------------------------------------------------------------- #
+#  Firmware from srot 7e10b99: no summary sentence; ESC_PRES and two lines
+# --------------------------------------------------------------------------- #
+
+def _named(name, value):
+    return type('N', (), {'name': name.encode(), 'value': float(value)})()
+
+
+def test_presence_is_read_from_the_ESC_PRES_mask():
+    """The board sends the outputs that have answered since boot as a bitmask,
+    bit 0 being output 1. No sentence is needed."""
+    fc = _fc()
+    fc.note_named_value(_named('ESC_PRES', 0b0001011))
+    present, lost = fc.esc_presence()
+    assert present == {1, 2, 4} and not lost
+
+
+def test_an_output_that_has_not_answered_yet_is_unknown_not_absent():
+    """The mask is evidence that an ESC answered, never that one is missing:
+    it reads 0 for every output until something has turned."""
+    fc = _fc()
+    fc.note_named_value(_named('ESC_PRES', 0))
+    ok, why = fc.thruster_health()
+    assert ok is None and 'not answered' in why
+
+
+def test_no_telemetry_under_demand_names_the_thruster():
+    fc = _fc()
+    fc.note_named_value(_named('ESC_PRES', 0b0000101))
+    fc.note_statustext(_text('Thruster 2 no telemetry under demand', 4))
+    ok, why = fc.thruster_health()
+    assert ok is False and '2' in why and 'under demand' in why
+
+
+def test_the_new_LOST_line_is_still_a_loss():
+    fc = _fc()
+    fc.note_named_value(_named('ESC_PRES', 0b0000111))
+    fc.note_statustext(_text('Thruster 3 LOST telemetry under demand', 3))
+    ok, why = fc.thruster_health()
+    assert ok is False and '3' in why
+
+
+def test_a_silent_thruster_that_then_turns_is_cleared():
+    fc = _fc()
+    fc.note_named_value(_named('ESC_PRES', 0b0000001))
+    fc.note_statustext(_text('Thruster 2 no telemetry under demand', 4))
+    assert fc.thruster_health()[0] is False
+    fc.master.messages['UNKNOWN_291'] = _Msg(esc_frame(0, [0, 4200, 0, 0]))
+    ok, why = fc.thruster_health()
+    assert ok is not False, why
+    assert 2 in fc.esc_presence()[0]
