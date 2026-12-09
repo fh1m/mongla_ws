@@ -30,14 +30,14 @@ BAND = Damping.from_cd(cd_axial=0.25, cd_transverse=1.00,
 #  The frame seam
 # ═══════════════════════════════════════════════════════════════════════════ #
 
-def test_sway_heave_pitch_and_yaw_flip_between_the_frames():
-    """body = (cad.z, -cad.x, -cad.y), a PROPER rotation, so moments follow
-    forces -- and the four axes referenced to cad x and cad y come back
-    negated."""
+def test_surge_heave_roll_and_yaw_flip_between_the_frames():
+    """body = (-cad.z, cad.x, -cad.y): the bow at -z with the axial pusher at
+    the stern (frame 4). A PROPER rotation, so moments follow forces -- and the
+    four axes referenced to cad z and cad y come back negated."""
     got = body_to_cad(surge=1.0, sway=1.0, heave=1.0,
                       roll=1.0, pitch=1.0, yaw=1.0)
-    assert got['surge'] == 1.0 and got['roll'] == 1.0
-    assert got['sway'] == -1.0 and got['pitch'] == -1.0, 'body y is -cad x'
+    assert got['sway'] == 1.0 and got['pitch'] == 1.0, 'body y is cad x'
+    assert got['surge'] == -1.0 and got['roll'] == -1.0, 'body x is -cad z'
     assert got['heave'] == -1.0, 'body z is DOWN, cad y is up'
     assert got['yaw'] == -1.0, 'the sign that caused the -1988 degree runaway'
 

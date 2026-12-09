@@ -194,14 +194,12 @@ def cad_hull_thrusters(max_thrust_n: float) -> tuple[Thruster, ...]:
     is in the STEP's frame: z the long axis, y up, x across. Fossen is
     x-forward, y-starboard, z-DOWN. The mapping applied here is
 
-        CAD +Z -> body +x      (long axis, axial unit's end forward)
-        CAD -X -> body +y      (lateral bore -> starboard)
+        CAD -Z -> body +x      (long axis: the axial unit pushes from the stern)
+        CAD +X -> body +y      (lateral bore -> starboard)
         CAD -Y -> body +z      (vertical bore -> DOWN)
 
-    a proper rotation. Up is settled by the parts; the bow is not:
-    `hull_geometry.yaml` takes the axial unit's end (+z) as forward and says
-    so. If that is backwards, surge and sway reverse -- verify against the
-    vehicle before trusting any sign.
+    a proper rotation: `hull_geometry.yaml` `frame` (bow -z, starboard +x),
+    the firmware's frame 4.
     """
     import yaml
     cfg = _CONTROL / 'config' / 'hull_geometry.yaml'
@@ -212,8 +210,8 @@ def cad_hull_thrusters(max_thrust_n: float) -> tuple[Thruster, ...]:
         ax, ay, az = t['axis']
         out.append(Thruster(
             name=t['name'],
-            position_m=(cz, -cx, -cy),
-            axis=(az, -ax, -ay),
+            position_m=(-cz, cx, -cy),
+            axis=(-az, ax, -ay),
             max_thrust_n=max_thrust_n))
     return tuple(out)
 

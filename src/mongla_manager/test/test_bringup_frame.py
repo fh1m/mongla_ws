@@ -11,7 +11,7 @@ from mongla_manager.bringup_grade import FAIL, PASS, WARN
 
 def test_class_zero_is_the_legacy_matrix_and_warns():
     level, title, why = _frame_verdict(0.0, None)
-    assert level == WARN and 'eight-thruster' in why and 'FRAME_CLASS 3' in why
+    assert level == WARN and 'eight-thruster' in why and 'FRAME_CLASS 4' in why
 
 
 def test_a_nonzero_request_without_frame_act_is_unconfirmed():
@@ -29,21 +29,30 @@ def test_an_unreadable_parameter_is_unknown_not_legacy():
     assert level == WARN and 'unknown' in title
 
 
-def test_the_seven_thruster_class_is_named_and_says_what_is_unchecked():
-    level, title, why = _frame_verdict(3.0, 3.0)
-    assert level == WARN and 'mongla7' in why and 'not yet checked' in why
-    level, title, why = _frame_verdict(3.0, None)
-    assert level == WARN and 'mongla7' in why and 'not confirmed' in why
+def test_the_hull_class_is_torpedo7_and_says_what_is_unchecked():
+    """Frame 4, the owner's numbering with the axial pusher at the stern, is the
+    one the vehicle flies (owner, 2026-12-10)."""
+    level, title, why = _frame_verdict(4.0, 4.0)
+    assert level == WARN and 'torpedo7' in why and 'not yet checked' in why
+    level, title, why = _frame_verdict(4.0, None)
+    assert level == WARN and 'torpedo7' in why and 'not confirmed' in why
 
 
 def test_another_confirmed_class_says_it_is_not_the_hull():
-    for cls in (1.0, 2.0):
-        assert 'FRAME_CLASS 3' in _frame_verdict(cls, cls)[2]
+    for cls in (1.0, 2.0, 3.0):
+        assert 'FRAME_CLASS 4' in _frame_verdict(cls, cls)[2]
+
+
+def test_frame_three_is_named_as_the_earlier_channel_order():
+    """Same seven thrusters, the hull turned end for end and other channels:
+    flying it would mix every axis for the wrong outputs."""
+    why = _frame_verdict(3.0, 3.0)[2]
+    assert 'mongla7' in why and 'channel order' in why
 
 
 def test_no_verdict_passes_before_the_motor_order_is_checked_on_the_vehicle():
     for p, a in ((0.0, None), (1.0, None), (1.0, 1.0), (2.0, 2.0), (3.0, None),
-                 (3.0, 3.0), (None, None)):
+                 (3.0, 3.0), (4.0, None), (4.0, 4.0), (None, None)):
         assert _frame_verdict(p, a)[0] != PASS
     assert FAIL                                            # imported for the levels
 
@@ -71,3 +80,4 @@ def test_the_class_numbers_are_the_firmware_enum():
     assert FRAME_NAMES[1].upper() == enum[1]
     assert FRAME_NAMES[2].upper() == enum[2]
     assert FRAME_NAMES[3].upper() == enum[3]
+    assert FRAME_NAMES[4].upper() == enum[4]

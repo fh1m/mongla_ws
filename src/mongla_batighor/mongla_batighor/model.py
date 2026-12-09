@@ -9,13 +9,13 @@ whose root link is `mongla`, the body frame the localization publishes on
 Axes. The container and `hull_geometry.yaml` share one frame, the STEP's:
 z along the 702 mm long axis with the axial unit at +z, y up, x across, in
 metres about the hull axis at mid-length (`tools/site/step_to_glb.py` writes
-both). The body frame is FRD (x forward, y right, z down, `frames.py`), so
+both). The body frame is FRD (x forward, y right, z down, `frames.py`). The
+axial unit is a pusher at the stern, so the bow is -z and starboard +x
+(`hull_geometry.yaml` `frame`, the firmware's frame 4), and
 
-    body = ( z, -x, -y )
+    body = ( -z, x, -y )
 
-a proper rotation, for the mesh and the thrusters alike. Up is settled by the
-parts; that +z is the bow is `hull_geometry.yaml`'s stated convention, to be
-fixed against the vehicle.
+a proper rotation, for the mesh and the thrusters alike.
 
 STL, not glTF: STL has no up convention to get wrong, and each livery colour
 becomes one mesh with its own URDF material.
@@ -79,7 +79,7 @@ def load(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
             off += -off % 4
         idx = np.frombuffer(b, '<u2' if ibytes == 2 else '<u4', nt * 3, off).reshape(-1, 3)
     g = q / 32767.0 * scale + centre                       # glTF axes, metres
-    body = np.stack([g[:, 2], -g[:, 0], -g[:, 1]], axis=1)
+    body = np.stack([-g[:, 2], g[:, 0], -g[:, 1]], axis=1)
     return body, col, idx.astype(np.int64)
 
 
@@ -87,7 +87,7 @@ def cad_to_body(p) -> tuple[float, float, float]:
     """A point or direction in the CAD frame (`hull_geometry.yaml`) in the body frame.
 
     The same map `load` applies to the mesh, because the two share a frame."""
-    return (p[2], -p[0], -p[1])
+    return (-p[2], p[0], -p[1])
 
 
 def _stl(pos: np.ndarray, tris: np.ndarray) -> bytes:

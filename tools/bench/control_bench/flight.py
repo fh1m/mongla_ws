@@ -70,13 +70,14 @@ MODE_AUTO = 23
 # FRAME: x across, y up, z the long axis. The plant is Fossen: x forward,
 # y starboard, z DOWN. The map between them,
 #
-#     body = (cad.z, -cad.x, -cad.y)
+#     body = (-cad.z, cad.x, -cad.y)
 #
-# is a PROPER rotation (determinant +1), so moments transform exactly like
-# forces -- and four of the six axes come back negated:
+# (the bow at -z: the axial unit pushes from the stern, `hull_geometry.yaml`
+# `frame`) is a PROPER rotation (determinant +1), so moments transform exactly
+# like forces -- and four of the six axes come back negated:
 #
-#     surge  roll                 same sign (body x = cad z)
-#     sway   pitch                INVERTED, because body y = -cad x
+#     sway   pitch                same sign (body y = cad x)
+#     surge  roll                 INVERTED, because body x = -cad z
 #     heave  yaw                  INVERTED, because body z = -cad y
 #
 # The first version of this file missed it and the yaw loop ran away to
@@ -87,7 +88,7 @@ MODE_AUTO = 23
 #
 # So the conversion is a named function with a test, not an inline minus sign.
 
-_FLIP = ('sway', 'heave', 'pitch', 'yaw')
+_FLIP = ('surge', 'heave', 'roll', 'yaw')
 
 
 def body_to_cad(**axes) -> dict:

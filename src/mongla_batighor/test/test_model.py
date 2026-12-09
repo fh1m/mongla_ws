@@ -40,12 +40,23 @@ def test_the_mesh_and_the_thrusters_share_an_origin():
 
 
 def test_the_nose_is_forward():
-    """The axial unit's end is forward (hull_geometry.yaml): in the body frame
-    it is at +x, inside the hull's own length, on the centreline."""
+    """The axial unit is a pusher at the stern (frame 4, `hull_geometry.yaml`
+    `frame.bow`): in the body frame it is at -x, inside the hull's own length,
+    on the centreline, so the nose is the other end."""
     axial = dict((n, p) for n, p, _ in THRUSTERS)['axial']
     x, y, z = model.cad_to_body(axial)
     pos, _, _ = model.load(HULL)
-    assert 0.3 < x <= pos[:, 0].max() and abs(y) < 1e-6 and abs(z) < 1e-3
+    assert pos[:, 0].min() <= x < -0.3 and abs(y) < 1e-6 and abs(z) < 1e-3
+
+
+def test_the_map_is_the_one_the_geometry_file_states():
+    """One truth: the bow and starboard written in `hull_geometry.yaml`."""
+    import yaml
+    frame = yaml.safe_load(GEOMETRY.read_text())['frame']
+    axis = {'+x': (1, 0, 0), '-x': (-1, 0, 0), '+z': (0, 0, 1), '-z': (0, 0, -1)}
+    assert model.cad_to_body(axis[frame['bow']]) == (1, 0, 0)
+    assert model.cad_to_body(axis[frame['starboard']]) == (0, 1, 0)
+    assert model.cad_to_body((0, 1, 0)) == (0, 0, -1)
 
 
 def test_the_frame_change_is_a_rotation_not_a_mirror():

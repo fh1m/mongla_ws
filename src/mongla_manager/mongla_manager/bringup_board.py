@@ -394,8 +394,11 @@ def _heap_verdict(named: dict) -> tuple[str, str, str]:
 # thruster, and which way, has not been checked on the vehicle, so no answer here
 # is a PASS yet.
 FRAME_NAMES = {0: 'legacy eight-thruster Dubomini matrix', 1: 'mongla5',
-               2: 'vectored8_geom', 3: 'mongla7'}
-HULL_FRAME_CLASS = 3
+               2: 'vectored8_geom', 3: 'mongla7', 4: 'torpedo7'}
+# Frame 4: the owner's output numbering with the axial pusher at the stern, the
+# frame the vehicle flies (owner, 2026-12-10). Frame 3 is the same seven
+# thrusters with the hull end for end and other channels.
+HULL_FRAME_CLASS = 4
 
 
 def _frame_verdict(requested: float | None,
@@ -419,6 +422,10 @@ def _frame_verdict(requested: float | None,
                 f'FRAME_CLASS {req} ({name}) requested but not confirmed: FRAME_ACT is '
                 'sent only at boot, and the boot can refuse it (FRAME_CLASS REFUSED)')
     act = int(round(active))
+    if act == 3:
+        return (WARN, 'thrust allocation: the earlier seven-thruster order',
+                f'FRAME_ACT 3 (mongla7): the earlier channel order, with the hull end for '
+                f'end; this vehicle is wired for FRAME_CLASS {HULL_FRAME_CLASS} (torpedo7)')
     if act == HULL_FRAME_CLASS:
         return (WARN, 'thrust allocation: the seven-thruster hull, unchecked',
                 f'FRAME_ACT {act} ({FRAME_NAMES[act]}): the geometry is this hull\'s; which '

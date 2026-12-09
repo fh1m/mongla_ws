@@ -26,8 +26,9 @@ assigned to any part). So the wrench rows are "force-like" and "moment-like" in
 consistent units, exact in DIRECTION and RATIO, and silent about magnitude.
 
 The frame is the STEP's: z the long axis with the axial unit at +z, y up, x
-across. Up is settled by the parts; whether +z is the bow, and each motor's
-polarity on its channel, are facts the vehicle settles (`hull_geometry.yaml`).
+across. The axial unit pushes from the stern, so the bow is -z and starboard
++x (`hull_geometry.yaml` `frame`, the firmware's frame 4); each motor's
+polarity on its channel is the vehicle's to settle.
 
 Every axis is actuated on this hull, so nothing is refused. An axis whose
 thrusters are disabled becomes unactuated, computed from the live geometry,

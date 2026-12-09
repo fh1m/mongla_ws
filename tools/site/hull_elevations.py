@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the hull's starboard, plan and bow elevations from the STEP, as SVG.
+"""Draw the hull's port, plan and stern elevations from the STEP, as SVG.
 
     PYTHONNOUSERSITE=1 env -u PYTHONPATH ~/.venvs/cad/bin/python -I \\
         tools/site/hull_elevations.py Mongla.step [-o docs/assets/diagrams/hull-elevations.svg]
@@ -11,11 +11,12 @@ curves, discretised only at the end to a deflection far below a pixel. The
 venv and the reader are `step_to_glb.py`'s.
 
 Frame: the STEP's, about the hull-axis origin in `hull_geometry.yaml` (z the
-long axis with the axial unit at +z, y up, x across). Views, as an observer
-stands:
-    starboard  from -x, bow (+z) to the right, up is +y
-    plan       from above, bow to the right, port (+x) at the top
-    bow        from ahead, looking aft; port (+x) on the right
+long axis with the axial unit at +z, y up, x across). The axial unit is a
+pusher at the stern, so the bow is -z and starboard +x (`hull_geometry.yaml`
+`frame`). Views, as an observer stands:
+    port       from -x, stern (+z) to the right, up is +y
+    plan       from above, stern to the right, starboard (+x) at the top
+    stern      from astern, looking forward; starboard (+x) on the right
 Thrusters (each A2212 motor and its propeller) are drawn in the accent
 colour; smooth seams are drawn lighter than sharp edges. The dimensions are
 the STEP's exact envelope, from `hull_geometry.yaml`.
@@ -45,9 +46,9 @@ DEFLECTION_MM = 0.02            # curve discretisation, about a fortieth of a pi
 INK, SEAM, ACCENT = '#2a5bd7', '#1b3a7a', '#004eff'
 
 # view -> (normal toward the observer, image x direction)
-VIEWS = {'starboard': ((-1, 0, 0), (0, 0, 1)),
+VIEWS = {'port': ((-1, 0, 0), (0, 0, 1)),
          'plan': ((0, 1, 0), (0, 0, 1)),
-         'bow': ((0, 0, 1), (1, 0, 0))}
+         'stern': ((0, 0, 1), (1, 0, 0))}
 
 
 def _polylines(shape):
@@ -98,7 +99,7 @@ def svg(views, envelope_mm) -> str:
         boxes[view] = (min(p[0] for p in pts), min(p[1] for p in pts),
                        max(p[0] for p in pts), max(p[1] for p in pts))
     width = max(b[2] - b[0] for b in boxes.values()) * SCALE + 2 * m
-    titles = {'starboard': 'STARBOARD ELEVATION', 'plan': 'PLAN', 'bow': 'BOW'}
+    titles = {'port': 'PORT ELEVATION', 'plan': 'PLAN', 'stern': 'STERN'}
     y = m + 30
     body, tops = [], {}
     for view, groups in views.items():
@@ -118,7 +119,7 @@ def svg(views, envelope_mm) -> str:
                 body.append(f'<path class="{kind}" d="{d}" stroke="{colour}" stroke-width="{width_px}"/>')
         body.append('</g>')
         y = tops[view][1] + gap
-    t, b = tops['starboard']
+    t, b = tops['port']
     body.append(f'<text class="dim" x="{width / 2:.0f}" y="{b + 24:.1f}" '
                 f'text-anchor="middle">{long_:.1f} mm</text>')
     body.append(f'<text class="dim" x="{m - 24:.0f}" y="{(t + b) / 2:.0f}" text-anchor="end">{up:.1f}</text>')

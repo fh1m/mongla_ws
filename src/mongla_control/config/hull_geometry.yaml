@@ -35,14 +35,17 @@ frame:
   #   z  the 702 mm long axis; the axial unit is at +z      -> SURGE
   #   y  up: the skids and the batteries are at -y          -> HEAVE
   #   x  across; the roll pods sit at -x and +x            -> SWAY
-  # Up is settled by the parts (skids below, deck plates above). Which end is
-  # the BOW is not: the axial unit is at +z, and whether it is a tractor at the
-  # bow or a pusher at the stern is a fact about the vehicle, fixed against it,
-  # not guessed from a part list. Every consumer here treats +z as forward and
-  # says so, so one edit moves them all if the vehicle says otherwise.
+  # Up is settled by the parts (skids below, deck plates above). The bow is
+  # settled by the vehicle: the axial unit is a pusher at the STERN, so the bow
+  # is -z and starboard +x. That is the firmware's FRAME_CLASS 4 (torpedo7, x
+  # starboard, y bow, z up), the frame the vehicle flies (owner, 2026-12-10;
+  # srot-control-board THRUSTER_MAP.md). Every consumer maps the body frame
+  # from these two lines, and a test holds each one to them.
   long_axis: z
   sway_axis: x
   heave_axis: y
+  bow: '-z'
+  starboard: '+x'
   # The origin: the hull axis (the central tube's axis, on which the axial
   # unit's thrust line lies) at the middle of the 702.0 mm length. In STEP
   # millimetres, x = (-79.193 + 39.807) / 2, y = (-37.832 + 81.168) / 2,
@@ -123,7 +126,7 @@ thrusters:
 axial:
   state: FOUND
   # One unit, on the hull axis, at +z: the vehicle's only source of surge.
-  # Still open: whether +z is the bow (see `frame`).
+  # A pusher at the stern (see `frame`).
 
 unknown:
   # Mass is computable to a band, not measured: `hydrodynamics.py` gives
