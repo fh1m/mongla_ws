@@ -127,7 +127,7 @@ _NAMED_GROUPS = (
                     'MIX_ZSUM', 'MIX_ZNUM', 'BARO_P2P', 'BARO_HEALT')),
     ('move',       ('MV_STATE', 'MV_TYPE', 'MV_PROG', 'STUNT_PRG')),
     ('vehicle',    ('GAIN', 'KILL', 'LEAK', 'WTEMP', 'CURR', 'MAGACC', 'ATUNE',
-                    'COMP_SEEN')),
+                    'COMP_SEEN', 'ESC_PRES')),
     ('firmware',   ('HEAP', 'STK_MAV', 'STK_SEN', 'STK_CTL', 'STK_UI',
                     'STK_LORA', 'STK_DSH')),
 )
