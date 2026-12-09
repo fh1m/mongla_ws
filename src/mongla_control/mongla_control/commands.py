@@ -337,7 +337,8 @@ COMMANDS = {
     # This turns a thruster. Props off, or the vehicle restrained.
     'motor_test': {
         'help':     'Spin ONE thruster (1-8) at `gain` percent for `duration` s. '
-                    'Requires ARMED. The board expires the test and '
+                    'Requires ARMED and MANUAL (any other mode turns other '
+                    'thrusters). The board expires the test and '
                     'DISARMS within 3 s of the last keep-alive, which is the '
                     'safety mechanism -- there is no stop command. '
                     'PROPS OFF OR VEHICLE RESTRAINED.',

@@ -431,7 +431,7 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
         reverse) for `duration` s.
 
         This turns a thruster. Props off or the vehicle restrained, and a
-        human on the kill switch.
+        human on the kill switch. Refused outside MANUAL.
 
         It is the primitive under every per-thruster question: the thrust
         curve, which thruster is dead (an ESC frame count proves nothing --
@@ -446,6 +446,15 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
             motor = channel_number(target, low=1, high=8, name='motor')
         except ValueError as exc:
             return self._make_result(False, f'motor_test: {exc}')
+        # Only MANUAL leaves every other output still. A mode that holds
+        # attitude or depth runs its loops the moment the board is armed, so
+        # a tilted hull on the bench turns other thrusters beside the one
+        # under test and the test cannot say which output drives which.
+        mode = self.fc.get_mode()
+        if mode != 'MANUAL':
+            return self._make_result(
+                False, f'motor_test: the board is in {mode}, where its own '
+                'loops turn other thrusters; set_mode MANUAL first')
         with self._command_scope('motor_test'):
             ok, reason = self.fc.motor_test(motor, float(gain), float(duration),
                                             abort_fn=self._abort_fn)

@@ -95,7 +95,10 @@ automatic mode and **every** primitive there closes the depth loop — including
 in `DEPTH_HOLD` on the old hull: it bounced at `DEPTH_P` 3.0, was tuned in water to
 P 0.5 / I 0.1 / D 0.01 (now the defaults), and a `DEPTH_HOLD` to `AUTO` transition crashed the
 board, which the bench could not reproduce because it needs a live barometer. So nothing has
-validated `AUTO`, the mode every move verb uses. The firmware's own comments still say "never
+validated `AUTO` in water, the mode every move verb uses. On the bench on 2026-12-09, armed with
+a live barometer and propellers off, the loop pushed the right way for a target below it and
+`DEPTH_HOLD` to `AUTO` and back ran three times with no reset (`srot-integration.md`,
+*Whole-chain bench*). The firmware's own comments still say "never
 run closed", which is older than that test. An in-air move is *not* partial validation (at ~0 m, target and
 measurement agree). [`srot-integration.md`](.claude/context/platform/srot-integration.md)
 

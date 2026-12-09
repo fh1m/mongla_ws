@@ -47,7 +47,10 @@ SRC=(
 # 999; that tolerance does not leave room for a different rounding model.
 STAGING="$(mktemp -d "$HERE/.controlbench-build.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
-g++ -O2 -fPIC -shared -ffp-contract=off \
+# The bench models the legacy eight-thruster matrix and links no allocator, so
+# it names that build. Firmware that compiles the frame selector in by default
+# (srot #147) would otherwise pull the allocator and the MAVLink stream in.
+g++ -O2 -fPIC -shared -ffp-contract=off -DSROT_ENABLE_GEOMETRIC_FRAMES=0 \
     "-DBENCH_FIRMWARE_REVISION=\"${REV}${DIRTY}\"" \
     -I"$HERE/shim" -I"$FW/include" -I"$FW/src" \
     "${SRC[@]}" -o "$STAGING/libcontrolbench.so"

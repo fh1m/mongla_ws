@@ -15,8 +15,11 @@ from mongla_control.commands import COMMANDS
 class _FakeBoard:
     """Records each motor test the board is asked for."""
 
-    def __init__(self, ok=True, reason='tested'):
-        self.ok, self.reason, self.calls = ok, reason, []
+    def __init__(self, ok=True, reason='tested', mode='MANUAL'):
+        self.ok, self.reason, self.calls, self.mode = ok, reason, [], mode
+
+    def get_mode(self):
+        return self.mode
 
     def is_armed(self):
         return True
@@ -141,3 +144,26 @@ def test_a_long_test_is_not_truncated_by_the_client_backstop():
     from mongla_planner.client import MonglaClient
     assert MonglaClient._result_deadline(None, _Goal()) == pytest.approx(
         30.0 + _RESULT_TIMEOUT_MARGIN_S)
+
+
+# --------------------------------------------------------------------------- #
+#  Only one thruster turns
+# --------------------------------------------------------------------------- #
+
+@pytest.mark.parametrize('mode', ['STABILIZE', 'DEPTH_HOLD', 'AUTO', 'UNKNOWN'])
+def test_it_refuses_outside_manual_where_the_board_would_turn_others(mode):
+    """Armed in a mode that holds attitude or depth, the board's own loops
+    drive thrusters. On the bench on 2026-12-09, with the hull tilted 22
+    degrees, testing output 1 in STABILIZE had output 3 at 4 020 rpm beside
+    it, so the test could not say which thruster an output drives."""
+    fc = _FakeBoard(mode=mode)
+    result = _mongla(fc).motor_test(target=1, gain=10, duration=1)
+    assert not result.success
+    assert 'MANUAL' in result.message and mode in result.message
+    assert fc.calls == [], 'the board was asked to spin a motor anyway'
+
+
+def test_it_runs_in_manual():
+    fc = _FakeBoard(mode='MANUAL')
+    assert _mongla(fc).motor_test(target=2, gain=10, duration=1).success
+    assert [c[0] for c in fc.calls] == [2]
