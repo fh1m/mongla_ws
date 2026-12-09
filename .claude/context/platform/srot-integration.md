@@ -1088,13 +1088,16 @@ it holds a depth.
 |---|---|
 | the frame the board flies | boot banner `Frame: mongla7, 6 DOF`, `AUTH sw1.99 su1.00 hv3.99 pi0.52 rl0.23 yw0.35`. `FRAME_ACT` is sent at boot only, so `bringup_check` run later says "requested but not confirmed" (firmware PR srot #147 sends it every cycle) |
 | capabilities announced | `MOVE_CAP` 1, `MC_EXT` 3, `DIST_CAP` 1, `FLOW_CAP` 1, `BAT_COMP` 0.851 at 14.3 V (14.3 / 16.8) |
-| which outputs have an ESC | 1 to 4 answer; 5 to 8 have none. Outputs 1 and 3 reach about 6 700 rpm at 20 %; **outputs 2 and 4 never read above 200 rpm** and the board logged `Thruster 2 LOST telemetry` and `Thruster 4 STALLED`. Not resolved: wiring, ESC or motor |
+| which outputs have an ESC | 1 to 4 answer; 5 to 8 have none. Outputs 1 and 3 reach about 6 700 rpm at 20 %; **outputs 2 and 4 never read above 200 rpm** and the board logged `Thruster 2 LOST telemetry` and `Thruster 4 STALLED`. The owner's answer: those two ESCs are not flashed yet |
 | the mixer against the table | `drive` in STABILIZE at 25 %: sway turned output 1, heave output 3, surge neither of 1 to 4 (surge is output 5). Matches `MONGLA7_T` for what four outputs can show |
 | the kill switch while armed | the manager disarmed, the board confirmed, `arm` was refused with the power-cut reason and a move with "disarmed"; after release it armed again |
 | `DEPTH_HOLD` | entered; `DEPTH_OUT` and the depth error start being reported |
 | `set_depth` -0.5 m, hull in air | error -0.50 m, `DEPTH_OUT` to -0.34 (down), and the verb **failed with a timeout** as it should |
 | `DEPTH_HOLD` to `AUTO` and back, live barometer | three times (`set_depth`, `move_forward`, `yaw_left`), no reset. The crash of 2026-08-07 did not recur on the bench at this revision |
 | `move_distance` with no flow source | refused in MANUAL by the host; from DEPTH_HOLD denied by the board: "DIST needs DEPTH_HOLD and fresh velocity" |
+| Ctrl-C on the manager while armed | the board was left disarmed |
+| the manager killed outright while armed in `DEPTH_HOLD` | about 5 s later `Failsafe: surfacing (companion lost)` and SURFACE; 5 s after that `Failsafe: surfaced - disarmed`. `COMP_SEEN` 1 |
+| the other board verbs, from `DEPTH_HOLD` | `move_left`, `move_right`, `move_back`, `move_arc` and `pause` completed; `turn` and `style_roll` timed out on a hull that cannot move and failed; `drive` with pitch and roll was accepted (`MC_EXT` 3); `surface` reached SURFACE and `stop` after it was not sent |
 | `motor_test` in STABILIZE | turned output 3 at 4 020 rpm beside the output under test, from the attitude loop. The verb now refuses outside MANUAL |
 
 **Not checked:** output order and rotation sense on the hull (numbering is not

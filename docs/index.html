@@ -111,7 +111,7 @@
       <b>1.09 cm</b><span>worst error over a 30 cm slide, against a tape measure. The red sliver on the tape is that error, to scale.</span>
     </div>
     <div class="f"><span class="silk">Tests</span><b>7 336</b><span>passing, none failing</span></div>
-    <div class="s"><span class="silk">Status</span><b>Rig tested</b><span>The SROT board, Kutum and the downward camera, fixed together and moved by hand against a tape: flow reads 98.5 % of a 30 cm slide with gains fitted on the rig (the hull re-fits them), the camera-to-gyro offset is measured in the flight mode, and the heading holds 0.001 °/min at rest. One step from water.</span></div>
+    <div class="s"><span class="silk">Status</span><b>Armed on the bench</b><span>On 2026-12-09 the whole chain ran armed for the first time: Kutum, the SROT board on the seven-thruster frame, the power board, ESCs and motors, propellers off. The depth loop pushed the right way and the automatic mode was entered and left three times without a reset; the kill switch and the link-loss failsafe both stopped it. Before that, on the rig, flow read 98.5 % of a 30 cm slide. One step from water.</span></div>
     <div class="g warn"><span class="silk">In water</span><b>0 dives</b><span>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has never been in water. Its predecessors competed at RoboSub 2025 and 2026 (<a href="https://github.com/fh1m/mongla_ws/blob/main/docs/evidence/lineage.md">lineage</a>).</span></div>
   </div>
  </div>
@@ -1200,7 +1200,7 @@
     <tr><td>Hold the lock</td><td>Live box, then tracker coast, then a geometric anchor matching image structure</td>
         <td class="numr">175 frames</td><td>Refuses rather than inventing. The ladder ends in a stated loss</td></tr>
     <tr><td>Drive through</td><td>One <code>SROT_MOVE</code>; the board runs and brakes the primitive itself</td>
-        <td class="numr">500 Hz board</td><td>The automatic mode closes the depth loop under <em>every</em> primitive, and that mode has never run closed in water</td></tr>
+        <td class="numr">500 Hz board</td><td>The automatic mode closes the depth loop under <em>every</em> primitive, and that mode has run closed on the bench (2026-12-09) and never in water</td></tr>
     <tr><td>Know where it went</td><td>A right-invariant filter on board IMU, depth, and velocity from the downward camera; late measurements replayed at the instant they describe, behind a switch that is off by default</td>
         <td class="num">—</td><td>No GPS, no DVL. The downward camera is the only velocity there is</td></tr>
    </tbody>
@@ -1911,6 +1911,9 @@
     <p>The sign was inverted until it was found, and the sensor was not fitted when it was written.
       Two armed bench checks now gate every automatic move — including a plain forward command,
       because on this board every automatic primitive closes the depth loop.</p>
+    <p>On 2026-12-09 both checks ran, armed, with a live barometer and the propellers off: a target
+      below the hull drove the output down, and the automatic mode was entered and left three times
+      without a reset. That is the bench. It has still never held a depth in water.</p>
   </div>
   </div>
    <blockquote class="pull">“It doesn’t make any difference how beautiful your guess is… If it disagrees with experiment, <em>it’s wrong</em>.”
