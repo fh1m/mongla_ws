@@ -88,10 +88,10 @@ def _load_srot_protocol():
 sp = _load_srot_protocol()
 
 try:
-    from . import srot_format as sfmt
+    from . import firmware_manifest, srot_format as sfmt
     from . import srot_changes
 except ImportError:                                                  # direct execution
-    from mongla_manager import srot_format as sfmt
+    from mongla_manager import firmware_manifest, srot_format as sfmt
     from mongla_manager import srot_changes
 
 BOLD, DIM, RESET = sfmt.BOLD, sfmt.DIM, sfmt.RESET
@@ -492,14 +492,21 @@ def build_of(av) -> dict:
     """Which firmware a snapshot came from, from AUTOPILOT_VERSION, or None.
 
     An unanswered request is an unknown build, never `v0.0.0` / rev 0. The
-    reported version and tag are compatibility data, not proof of the binary.
+    reported version and tag are compatibility data, not proof of the binary;
+    the build identity is, once a clean CI manifest on the deck matches it.
     """
     ident = sfmt.reported_firmware_identity(av) if av is not None else {}
     packed = ident.get('software_version_packed')
+    v = firmware_manifest.verify(ident, firmware_manifest.load())
     return {'behaviour_rev': int(av.middleware_sw_version) if av is not None else None,
             'flight_sw': sfmt.fw_version(packed) if packed else None,
             'custom_tag': ident.get('custom_tag'),
-            'exact_build_verified': False}
+            'identity_schema': ident.get('identity_schema'),
+            'build_id': v['build_id'],
+            'source_commit': v['commit'],
+            'profile': v['profile'],
+            'exact_build_verified': v['verified'],
+            'verification': v['reason']}
 
 
 def _request_build(conn, timeout_s: float = 3.0) -> dict:

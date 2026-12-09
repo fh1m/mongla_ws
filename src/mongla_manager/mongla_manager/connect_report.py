@@ -11,7 +11,7 @@ import statistics
 
 from .srot_connect import (_NAMED_GROUPS, Snapshot, _armed, _baro_healthy, _f,
                            _mode, baro_verdict, depth_loop_verdict,
-                           read_safety_gates, sfmt, sp)
+                           firmware_manifest, read_safety_gates, sfmt, sp)
 
 BOLD, DIM, RESET = sfmt.BOLD, sfmt.DIM, sfmt.RESET
 RED, YEL, GRN = sfmt.RED, sfmt.YEL, sfmt.GRN
@@ -43,8 +43,10 @@ def _board(snap: Snapshot) -> list[str]:
     L.append(f'{BOLD}== SROT board =={RESET}')
     L.append(f'  firmware        Hengla {sfmt.fw_version(fsw)}   '
              f'behaviour rev {_f(rev, "{:.0f}")}')
-    tag = sfmt.reported_firmware_identity(av)['custom_tag']
-    L.append(f'  build identity  unverified{f" (reported tag: {tag})" if tag else ""}')
+    ident = sfmt.reported_firmware_identity(av)
+    tag = ident['custom_tag']
+    L.append(f'  build identity  {firmware_manifest.describe(ident)}'
+             f'{f"   (tag: {tag})" if tag else ""}')
     L.append(f'  state           {RED + "ARMED" + RESET if armed else "disarmed"}   '
              f'mode {mode}')
     if rev is not None and sp is not None and rev < sp.FW_BEHAVIOUR_REV_REQUIRED:

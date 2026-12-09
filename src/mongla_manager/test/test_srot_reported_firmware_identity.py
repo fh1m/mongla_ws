@@ -8,7 +8,8 @@ def test_stock_hengla_product_tag_is_not_build_identity():
         NS(flight_custom_version=list(b'HENGLA\x00\x00'), flight_sw_version=131072))
     assert observed == {
         'software_version_packed': 131072, 'custom_tag': 'HENGLA',
-        'custom_hex': '48454e474c410000', 'exact_build_verified': False,
+        'custom_hex': '48454e474c410000', 'identity_schema': None,
+        'build_id': None, 'exact_build_verified': False,
     }
 
 
