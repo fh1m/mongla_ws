@@ -172,7 +172,7 @@ Not the hardware — the *verbs*. Six things that follow from being able to read
 change every layer, including the one that keeps the vehicle level:
 
 1. **We can measure inside the loop.** The board publishes its own depth error, output and
-   command. That is how we know the automatic mode's depth loop has never truly run — something a closed
+   command. That is how we knew the automatic mode's depth loop had never truly run, and how we saw it run on the bench on 2026-12-09 — something a closed
    autopilot would never have told us.
 2. **We can prove firmware and host agree.** A test here reads the firmware's headers
    directly and fails if our copy of a shared constant drifts. Two codebases, one truth.
@@ -194,7 +194,7 @@ change every layer, including the one that keeps the vehicle level:
 
 | Blocked | Why | Unblocked by |
 |---|---|---|
-| Depth hold in water | `AUTO`'s depth loop has never run closed in water, and it gates every automatic move | two armed bench checks, in water |
+| Depth hold in water | `AUTO`'s depth loop ran armed on the bench on 2026-12-09 (right sign, three mode transitions, no reset) and has never run closed in water; it gates every automatic move | a commanded depth held in water |
 | Thruster health | presence is computed then dropped before the wire, so "eight healthy" and "none attached" look identical | a one-line firmware merge |
 | Distance moves on srot | `move_*_dist` are refused; they need a board-side measured move | firmware PR #23 |
 | Velocity and position sent to the board | the board has no velocity ingest of any kind today | a firmware merge accepting the standard optical-flow message |

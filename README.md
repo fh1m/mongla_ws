@@ -59,7 +59,9 @@ success while doing nothing.
 > ([lineage](docs/evidence/lineage.md)). Every number in this README was measured on a bench,
 > on real recorded footage, or on the live board over a cable. The board's depth loop has run
 > closed in water only in its own team's 2026-08-06/07 test, on an older hull, and never in the
-> automatic mode every move uses. If you are here to judge whether the software works underwater, the honest answer is
+> automatic mode every move uses. On 2026-12-09 this stack ran armed for the first time, on the
+> bench with the propellers off: the loop pushed the right way and the automatic mode was entered
+> and left three times without a reset. If you are here to judge whether the software works underwater, the honest answer is
 > that nobody knows yet, and this page will not pretend otherwise.
 
 That is also why there is a [ledger of retractions](#the-ledger): 161 measurement entries, of
