@@ -161,10 +161,13 @@ a missing number in `MonglaState` is `NaN`.
 ros2 run mongla_manager connect --watch      # everything the board sends; no ROS graph needed
 ros2 run mongla_manager bringup_check # grades each subsystem, exits non-zero on a fault
 ros2 run mongla_manager connect --support   # what the board can do: stock, experimental, storage only
+ros2 run mongla_manager connect --param-set FRAME_CLASS 3   # one parameter, disarmed, manager stopped
 ```
 
 `connect` **reports** (always exits 0); `bringup_check` **grades and gates**. Use the first to
-look, the second to decide.
+look, the second to decide. `--param-set` is the one option that writes: it is refused unless
+the board is disarmed, prints the value before and after, and exits 1 unless the board echoes
+the value asked for. Take a `--params-out` snapshot first.
 
 ### Where each verb runs
 
