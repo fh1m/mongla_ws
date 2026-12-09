@@ -216,10 +216,33 @@ An earlier attempt is kept whole as `fh1m/durbin-prototype`, for reference only.
 | 33 333 us (30 Hz) | 152 | 152 | 152 | 604 us | 1 276 us | 0 us |
 | 8 328 us (120.08 Hz) | 598 | 598 | 598 | 603 to 604 us | 1 276 to 1 347 us | -1 to 0 us |
 
-No controller message was lost. These are electrical timings from the strobe pins: they do
-not yet prove which JPEG belongs to which exposure. The strobe is also live when a camera
-free-runs: the forward camera at 60 fps under auto exposure showed 16 656 us periods and
-8 298 us exposures, so exposure time can be read without triggering.
+No controller message was lost. The strobe is also live when a camera free-runs: the forward
+camera at 60 fps under auto exposure showed 16 656 us periods and 8 298 us exposures.
+
+**The cameras are slaved to the pulse only at 99.5 Hz and slower.** Measured by sweeping the
+gap between two pulses in 20 us steps (Durbin `tools/trigger_window.py`):
+
+| the next pulse arrives | what the camera does |
+|---|---|
+| up to 9 580 us after the last accepted one | kept running: the exposure starts on the camera's own 8 328 us frame timer, whenever the pulse came |
+| 9 600 to 10 020 us after (at 600 us exposure; later with longer exposure) | dropped: no exposure |
+| 10 040 us or more after | slaved: the exposure starts 1 276 us after the pulse, every time |
+
+So at 90 Hz and 60 Hz every pulse fired at exactly 1 276 us for a minute (5 401 and 3 581
+pulses, left and right 0 us apart). At 120 Hz the pair runs on its own timer, kept in step:
+86 450 of 86 450 exposures in 12 minutes, but the delay climbs 13.7 us a second and snaps
+back every 110 s, cutting one exposure to 427 us; once in seven snaps the two cameras
+snapped a frame apart, 1 499 us out of step for one pair. Every exposure is still stamped by
+its strobe, and the pairs to drop are found from the strobes alone.
+
+**Each picture is its own exposure's.** With the exposure stepped between 407 and 2 385 us
+at 30 Hz, every picture's brightness was that of the exposure nearest it in time: 0
+disagreements on both cameras in 6 of 6 runs, against 7 per run for the exposure before
+(Durbin `tools/frame_identity.py`). Proved at 30 Hz, not yet at 120 Hz.
+
+**Caution: the cameras must be in their 120 fps mode when triggered.** Left at 30 fps, which
+is what OpenCV does unless told, the exposure is not what was asked (400 gave 603 us) and
+the strobe pin goes silent at long exposures while the pictures still brighten.
 
 **The inertial unit runs, on I2C.** It was silent under the prototype firmware, which never
 pulsed its reset line. With that added (Durbin firmware 1.2.0) it started on 10 of 10
@@ -249,7 +272,8 @@ can glitch at reset, the trigger among them. Count frames only after a deliberat
 
 - Trigger from the RMT peripheral at 1 us resolution; high time 3 to 5 ms, as the manual requires.
 - Edges from MCPWM capture at 80 MHz (group 0: loopback, left, right).
-- Continuous streaming only at **8 328 us** or **33 333 us**, under a 750 ms keep-alive lease.
+- Continuous streaming at any period from 8 200 to 35 000 us (firmware 1.3.0; the prototype
+  allowed only 8 328 or 33 333), under a 750 ms keep-alive lease.
 - Accelerometer and uncalibrated gyro at a 5 ms interval, stamped from the interrupt edge.
   When several interrupts arrive during one read only the newest is kept, and the count of
   the rest is reported. The report's own delay field is decoded and not applied to the
@@ -267,18 +291,17 @@ again on Kutum on 2026-12-09.
 | both cameras report serial `01.00.00`; only the port tells them apart | **confirmed here** |
 | exact exposure through `sharpness`, written on a running stream: 600 us asked, 603 to 604 measured | **reproduced here**. That a write before the stream is ignored: one source |
 | trigger to strobe **1.276 ms** (the manual says 1.456) | **reproduced here**: 1 276 us at 30 Hz, up to 1 347 us at 120 Hz |
-| a period of **8 328 us** holds every exposure (120.08 Hz) | **reproduced here**, 598 of 598 |
-| 8 340 us gave 104 strobes of 120; 10 050 us gave half; 11 111 us gave all | one source. Odd enough to need its own sweep |
-| the bridge holds the newest image until the next trigger, and a JPEG belongs to the strobe after the one its USB stamp suggests | one source, from shutter-width correlation of 0.914 to 0.997. **Not optical proof** |
+| a period of **8 328 us** holds every exposure (120.08 Hz) | **reproduced here**, 86 450 of 86 450 in 12 minutes, with the re-timing above |
+| 8 340 us gave 104 strobes of 120; 10 050 us gave half; 11 111 us gave all | **explained here** by the dead window: 8 340 gave 107, 10 000 gave half, 10 050 and 11 111 gave all |
+| the bridge holds the newest image until the next trigger, and a JPEG belongs to the strobe after the one its USB stamp suggests | **contradicted here** at 30 Hz: a picture at a new exposure reached Kutum 19 to 24 ms after the exposure write began, inside one 33.3 ms period |
 | left and right strobes agree to 0 to 0.5 us | **reproduced here** (within 1 us). Electrical only, and expected: both come from one edge |
 | USB "left" is strobe input R on that unit | **not so on Kutum**: strobe input L is the forward port. The mapping follows the ports, so it is identified at start-up |
 | 800x600 corrupts USB buffers | one source |
 | live streaming runs at 30 Hz; 120 Hz only in verified bursts; timing rejections of about 4.2 ms happen and are recovered | one source |
 | the IMU sometimes stops at start-up, cause unknown | **explained here**: the prototype firmware never pulsed the reset line; with it, 10 of 10 starts |
 
-**What Durbin does not have:** a qualified stereo calibration (its vertical residual is 2 to
-8 px, so it withholds metric depth), camera-to-IMU extrinsics, optical proof of which frame
-belongs to which trigger, or qualified odometry.
+**What Durbin does not have:** a stereo calibration (the prototype's vertical residual was 2
+to 8 px), camera-to-IMU extrinsics, frame identity at 120 Hz, or odometry.
 
 **Caution:** the prototype's host needs Python 3.14, NumPy 2, OpenCV 5 and CUDA, and Kutum
 must keep NumPy 1.x. The new repository's core uses only the standard library and
@@ -287,6 +310,6 @@ must keep NumPy 1.x. The new repository's core uses only the standard library an
 ### What comes next, in order
 
 1. Inertial axes against the cameras, and its samples checked against the trigger clock.
-2. An optical time code in view of both cameras, so frame identity is proved and not inferred.
+2. Frame identity repeated at 120 Hz.
 3. Metric stereo calibration and camera-to-IMU calibration, in air and again in water.
 4. Stereo measurements with covariance into the localization filter.
