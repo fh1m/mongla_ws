@@ -67,10 +67,13 @@ _PROBE = textwrap.dedent('''
     n = rclpy.create_node('graph_probe')
     want = set(json.loads(sys.argv[1]))
 
+    seen = set()
+
     def snapshot():
         out = {}
         for name, ns in n.get_node_names_and_namespaces():
             full = ns.rstrip('/') + '/' + name
+            seen.add(full)
             if full in want:
                 subs = n.get_subscriber_names_and_types_by_node(name, ns)
                 out[full] = {t: len(n.get_publishers_info_by_topic(t)) for t, _ in subs}
@@ -83,15 +86,25 @@ _PROBE = textwrap.dedent('''
     def up():
         return n.count_publishers('/mongla/state') > 0
 
-    deadline, last, still = time.monotonic() + 120.0, None, 0
+    # CI on humble once saw neither node for the whole wait while the manager
+    # ran (bead vv6). A participant that missed discovery is replaced every
+    # 20 s, and the answer says what was seen, so a failure can name why.
+    start = time.monotonic()
+    deadline, last, still, renewed, made = start + 120.0, None, 0, 0, start
     while time.monotonic() < deadline:
+        if not want <= set(last or ()) and time.monotonic() - made > 20.0:
+            n.destroy_node()
+            n = rclpy.create_node('graph_probe')
+            renewed, made = renewed + 1, time.monotonic()
         now = snapshot()
         still = still + 1 if (now == last and want <= set(now) and up()) else 0
         last = now
         if still >= 6:
             break
         time.sleep(0.5)
-    print(json.dumps(last))
+    print(json.dumps({'graph': last, 'seen': sorted(seen), 'renewed': renewed,
+                      'waited_s': round(time.monotonic() - start, 1),
+                      'state_publishers': n.count_publishers('/mongla/state')}))
 ''')
 
 
@@ -119,7 +132,8 @@ def graph(tmp_path_factory):
         r = subprocess.run([sys.executable, '-c', _PROBE, json.dumps(sorted(NODES))],
                            env=env, capture_output=True, text=True, timeout=150)
         assert r.returncode == 0, r.stderr[-2000:]
-        yield json.loads(r.stdout.strip().splitlines()[-1]), tmp / 'launch.log'
+        probe = json.loads(r.stdout.strip().splitlines()[-1])
+        yield probe['graph'] or {}, tmp / 'launch.log', probe
     finally:
         os.killpg(launch.pid, signal.SIGINT)
         try:
@@ -151,8 +165,9 @@ def _why_not_up(log: Path) -> str:
 
 
 def test_both_vehicle_nodes_came_up(graph):
+    probe = {k: v for k, v in graph[2].items() if k != 'graph'}
     assert NODES <= set(graph[0]), (
-        f'launched {sorted(graph[0])}; from the log:\n{_why_not_up(graph[1])}')
+        f'launched {sorted(graph[0])}; the probe {probe}; from the log:\n{_why_not_up(graph[1])}')
 
 
 def test_every_subscription_is_fed_or_says_who_feeds_it(graph):
