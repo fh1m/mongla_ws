@@ -624,10 +624,10 @@ side**, which make the vehicle 319.5 mm wide. **Seven thrusters, all six axes ac
 positions are each propeller's hub, and an independent reading of the same file agrees to
 under a micrometre.
 
-> **Caution: The board still mixes for a different vehicle.** The firmware's matrix is for eight
-> vectored T200s, from the old Dubomini vehicle. The geometry-driven replacement,
-> [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39), merged on 2026-12-03, but release builds compile it out. The seven-thruster class,
-> `FRAME_CLASS` 3 (srot #125), merged on 2026-12-08 and has not been flown. Until it flies, every number here
+> **Caution: the board's default frame is a different vehicle's.** `FRAME_CLASS` 0 is eight
+> vectored T200s, from the old Dubomini vehicle. The geometric frames of
+> [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) are in every build since #147, and the vehicle flies
+> `FRAME_CLASS` 4 (torpedo7, rev 20: the axial unit a pusher at the stern), not yet flown. Until it flies, every number here
 > says which hull it belongs to. Onshape reports **no material assigned to any part**, so mass, centre of buoyancy
 > and drag cannot be computed yet, and are therefore not quoted.
 

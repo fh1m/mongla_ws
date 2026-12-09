@@ -52,7 +52,7 @@ trap 'rm -rf "$STAGING"' EXIT
 # (srot #147) would otherwise pull the allocator and the MAVLink stream in.
 g++ -O2 -fPIC -shared -ffp-contract=off -DSROT_ENABLE_GEOMETRIC_FRAMES=0 \
     "-DBENCH_FIRMWARE_REVISION=\"${REV}${DIRTY}\"" \
-    -I"$HERE/shim" -I"$FW/include" -I"$FW/src" \
+    -I"$HERE/shim" -I"$FW/include" -I"$FW/src" -I"$FW/shared" \
     "${SRC[@]}" -o "$STAGING/libcontrolbench.so"
 
 # Publish only a successfully linked artifact. Revision is also embedded in

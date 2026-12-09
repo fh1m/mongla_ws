@@ -718,7 +718,12 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 16
+FW_BEHAVIOUR_REV = 20
+
+# The ESP32-to-Pico thruster link protocol the board arms with (firmware
+# shared/thruster_link_proto.h TL_PROTOCOL_REV; rev 19-20 refuse to arm with any
+# other: "Pico firmware update needed"). The Pico reports its own as PIC_PROTO.
+PICO_PROTOCOL_REV = 3
 
 # The minimum revision this host code assumes. Flashing older firmware than this
 # re-opens the coasting MOVE_STOP with no host brake left to cover it.
@@ -746,7 +751,12 @@ ARC_MIN_BEHAVIOUR_REV = 16
 # arc, which is gated on its own above, and a relative turn past 180 degrees,
 # which a rev-15 board takes the short way to the same heading. Neither is worth
 # refusing a working rev-15 board for.
-FW_BEHAVIOUR_REV_REQUIRED = 15
+# RAISED 15 -> 20 (2026-12-10). This host models frame 4 (torpedo7) and its
+# active-output mask, which exist from revision 20; rev 17 moved the PID
+# integral into output units, so gains tuned on an older board do not carry;
+# rev 18 names the battery roles this host reads. Below 20 the board flies a
+# frame and gains this host does not describe.
+FW_BEHAVIOUR_REV_REQUIRED = 20
 
 # Where the board reports it: `AUTOPILOT_VERSION.middleware_sw_version`. The board has
 # no middleware, so that field was zero and free; request the message with

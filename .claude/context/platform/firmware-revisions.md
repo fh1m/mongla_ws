@@ -126,3 +126,27 @@ refused on a fresh Hall power cut. Paired with `move_arc` here, which is denied 
 (`ARC_MIN_BEHAVIOUR_REV`). The required floor stays 15: a rev-15 board takes a relative
 turn past 180 degrees the short way, to the same heading, and nothing else this host sends
 changes meaning. Not flashed on our board at the time of writing.
+
+## Revisions 17 to 20 (firmware 4ec820c, 2026-12-09 and 10)
+
+Pushed to the firmware's `main` without pull requests; the drift test found them
+(srot-control-board#153 asks for PRs on companion-facing changes).
+
+- **17**: the PID integral is stored in output units and a zero IMAX is honoured. The
+  firmware's own note: existing tuning needs requalifying in water. The depth hold is
+  the first check of the next water session.
+- **18**: the propulsion pack is identified in `SYS_STATUS` and the battery functions;
+  both Bar30 profiles advance conversions across sensor ticks.
+- **19**: the Pico path is qualified at arm, and a Pico fault recovers through an
+  acknowledged SURFACE demand and neutral output (paired Pico protocol 2). Companion
+  loss applies to AUTO and companion-owned sticks; Bondor's manual control is independent.
+- **20**: `FRAME_CLASS 4` (torpedo7): the owner's output numbering, the axial unit a
+  pusher at the stern, the bow at the other end; and active-output masks (paired Pico
+  protocol 3), so a motor test on an inactive output (M8) is denied.
+
+**The floor is 20 here.** This host models frame 4 and its mask, which exist from 20;
+gains tuned before 17 do not carry; 18 names the battery roles. The vehicle flies frame
+4 (owner, 2026-12-10), and `hull_geometry.yaml` `frame` records its bow (-z). The ICM-42605
+diagnostics (`ICM_*`, the `esp32-icm-bench` build only) are not a control input yet.
+`connect` shows them, the Pico identity and the ESC masks in its `thrusters` and
+`icm-42605` groups; `bringup_check` fails a Pico on any protocol but 3, as the board does.

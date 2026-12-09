@@ -623,7 +623,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `SOURCE_SYSID` | `255` |
 | `SOURCE_COMPID` | `191` |
 | `CMD_SROT_MOVE` | `31000` |
-| `FW_BEHAVIOUR_REV_REQUIRED` | `15` |
+| `FW_BEHAVIOUR_REV_REQUIRED` | `20` |
 | `GCS_FAILSAFE_MS` | `5000` |
 | `MOVE_CRUISE_MAX` | `0.8` |
 | `MOVE_YAW_RATE` | `45.0` |

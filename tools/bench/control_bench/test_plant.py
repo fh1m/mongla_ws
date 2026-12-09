@@ -198,7 +198,7 @@ def test_the_axial_thrust_line_is_on_the_axis():
     bracket (issue #9). Pure surge therefore makes no moment at all."""
     b = wrench_matrix(cad_hull_thrusters(20.0))
     axial = [x.name for x in cad_hull_thrusters(20.0)].index('axial')
-    assert b[0][axial] == pytest.approx(1.0), 'axial must be pure surge in force'
+    assert abs(b[0][axial]) == pytest.approx(1.0), 'axial must be pure surge in force'
     assert [b[i][axial] for i in (3, 4, 5)] == pytest.approx([0, 0, 0], abs=1e-12)
 
 
@@ -206,13 +206,15 @@ def test_the_frame_remap_puts_the_long_axis_on_surge():
     """The CAD long axis is Z AND FOSSEN'S IS X. A remap error here would be
     invisible until the vehicle drove sideways on a surge command."""
     t = {x.name: x for x in cad_hull_thrusters(20.0)}
-    assert t['axial'].axis[0] == pytest.approx(1.0)
-    assert t['lateral_a'].axis[1] == pytest.approx(-1.0)      # cad +x is port
+    assert abs(t['axial'].axis[0]) == pytest.approx(1.0)       # its line; polarity is MOT_n's
+    assert t['axial'].position_m[0] == pytest.approx(-0.32355)  # a pusher at the stern
+    assert t['lateral_a'].axis[1] == pytest.approx(1.0)       # cad +x is starboard
     assert t['vertical_a'].axis[2] == pytest.approx(-1.0)     # cad +y is up
-    # the vertical pair straddles the bow-stern axis, the lateral pair too
-    assert t['vertical_a'].position_m[0] == pytest.approx(0.2585)
-    assert t['lateral_a'].position_m[0] == pytest.approx(0.177358)
-    assert t['roll_a'].position_m[1] == pytest.approx(0.115941)   # starboard
+    # the vertical pair straddles the bow-stern axis, the lateral pair too;
+    # the "_a" of each sits on the axial unit's side, aft (frame 4's M4 and M3)
+    assert t['vertical_a'].position_m[0] == pytest.approx(-0.2585)
+    assert t['lateral_a'].position_m[0] == pytest.approx(-0.177358)
+    assert t['roll_a'].position_m[1] == pytest.approx(-0.115941)  # port: frame 4's M7
 
 
 # ═══════════════════════════════════════════════════════════════════════════ #

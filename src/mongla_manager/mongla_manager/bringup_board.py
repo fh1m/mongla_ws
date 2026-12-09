@@ -1,4 +1,4 @@
-"""Bringup checks of the SROT board (`bringup_check`): firmware, barometer, depth loop, failsafe, memory.
+"""Bringup checks of the SROT board (`bringup_check`): firmware, barometer, depth loop, failsafe, memory, frame, Pico link, ESC warnings.
 
 The verdict functions are pure -- they take values already read -- so each is tested
 without a board. `_check_srot` is the one that talks to it, read-only.
@@ -394,16 +394,51 @@ def _heap_verdict(named: dict) -> tuple[str, str, str]:
 # thruster, and which way, has not been checked on the vehicle, so no answer here
 # is a PASS yet.
 FRAME_NAMES = {0: 'legacy eight-thruster Dubomini matrix', 1: 'mongla5',
-               2: 'vectored8_geom', 3: 'mongla7'}
-HULL_FRAME_CLASS = 3
+               2: 'vectored8_geom', 3: 'mongla7', 4: 'torpedo7'}
+# Frame 4: the owner's output numbering with the axial pusher at the stern, the
+# frame the vehicle flies (owner, 2026-12-10). Frame 3 is the same seven
+# thrusters with the hull end for end and other channels.
+HULL_FRAME_CLASS = 4
+
+
+def _pico_verdict(named: dict) -> tuple[str, str, str]:
+    """The Pico's identity against the protocol the board arms with.
+
+    The board refuses to arm on any other (`arming.cpp`), so this says it first.
+    """
+    from mongla_control.fc import srot_protocol as sp
+    schema, proto = named.get('PIC_SCHEMA'), named.get('PIC_PROTO')
+    if not schema or proto is None or proto != proto:
+        return (FAIL, 'thruster link: no Pico identity',
+                'no Pico identity (PIC_SCHEMA/PIC_PROTO): the board will not arm '
+                'until the Pico reports one')
+    have = int(round(proto))
+    ident = (f"protocol {have}, target {named.get('PIC_TARGET', float('nan')):g}, "
+             f"backend {named.get('PIC_BACKND', float('nan')):g}")
+    if have != sp.PICO_PROTOCOL_REV:
+        return (FAIL, 'thruster link: Pico firmware',
+                f'Pico firmware update needed: it reports protocol {have}, the board '
+                f'arms only with {sp.PICO_PROTOCOL_REV}')
+    return (PASS, 'thruster link', ident)
+
+
+def _esc_warning_verdict(mask: float | None) -> tuple[str, str, str]:
+    """ESC_WARN: one bit per output whose ESC flags a warning. Absent is not zero."""
+    if mask is None or mask != mask:
+        return (WARN, 'ESC warnings not seen', 'ESC_WARN absent: no fresh ESC status')
+    bits = int(round(mask))
+    if not bits:
+        return (PASS, 'ESC warnings', 'none')
+    outs = ', '.join(f'M{i + 1}' for i in range(8) if bits >> i & 1)
+    return (WARN, 'ESC warnings', f'warning on {outs}')
 
 
 def _frame_verdict(requested: float | None,
                    active: float | None) -> tuple[str, str, str]:
     """Which thrust allocation the board flies (water gate 0.7).
 
-    FRAME_ACT is sent in the first three boot banners only, so a check that
-    connects later sees the request (FRAME_CLASS) and cannot confirm it took.
+    FRAME_ACT is reported every telemetry cycle (srot #147); before that it was
+    sent at boot only, so a board without it is checked against the request alone.
     """
     if requested is None:
         return (WARN, 'thrust allocation unknown',
@@ -416,9 +451,13 @@ def _frame_verdict(requested: float | None,
                 f'(that is FRAME_CLASS {HULL_FRAME_CLASS}, in a build with geometric frames)')
     if active is None:
         return (WARN, 'thrust allocation not confirmed',
-                f'FRAME_CLASS {req} ({name}) requested but not confirmed: FRAME_ACT is '
-                'sent only at boot, and the boot can refuse it (FRAME_CLASS REFUSED)')
+                f'FRAME_CLASS {req} ({name}) requested but not confirmed: FRAME_ACT not '
+                'seen (older firmware sends it at boot only; the boot can refuse the class)')
     act = int(round(active))
+    if act == 3:
+        return (WARN, 'thrust allocation: the earlier seven-thruster order',
+                f'FRAME_ACT 3 (mongla7): the earlier channel order, with the hull end for '
+                f'end; this vehicle is wired for FRAME_CLASS {HULL_FRAME_CLASS} (torpedo7)')
     if act == HULL_FRAME_CLASS:
         return (WARN, 'thrust allocation: the seven-thruster hull, unchecked',
                 f'FRAME_ACT {act} ({FRAME_NAMES[act]}): the geometry is this hull\'s; which '
@@ -628,6 +667,8 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
         # rather than left to the "check it before every session" line in the docs.
         out.append(_frame_verdict(_read_param(conn, 'FRAME_CLASS'),
                                   named.get('FRAME_ACT')))
+        out.append(_pico_verdict(named))
+        out.append(_esc_warning_verdict(named.get('ESC_WARN')))
         out.append(_gcs_failsafe_verdict(_read_param(conn, 'FS_GCS_ENABLE'),
                                          _read_param(conn, 'FS_GCS_COMPID')))
     except Exception as exc:                       # noqa: BLE001

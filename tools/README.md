@@ -146,7 +146,7 @@ For the figures and pages of the project site.
 | `fig_kutum.py` | Draw Kutum as the stack it is: six layers, what each one holds, and which file in kutum/ owns it. |
 | `fig_launch_switches.py` | Draw which processes each bringup switch starts, from the launch files themselves. |
 | `fig_prop_placement.py` | Draw why `prop_placement` adds the hull's error once: one pass, top view. |
-| `hull_elevations.py` | Draw the hull's starboard, plan and bow elevations from the STEP, as SVG. |
+| `hull_elevations.py` | Draw the hull's port, plan and stern elevations from the STEP, as SVG. |
 | `hull_render_rig.html` | then open http://127.0.0.1:8777/_preview_shot.html |
 | `ledger_strip.py` | The measurement ledger as a core sample -- counted, not characterised. |
 | `make_banner.py` | The README banner: a sounding chart, drawn by a browser. |
