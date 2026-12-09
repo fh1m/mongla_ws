@@ -64,14 +64,16 @@ class LinkMeter:
         """(frames lost, frames sent) over the window, from the senders' sequence."""
         with self._lock:
             self._trim(now)
-            lost = sum(n for _, n in self._loss)
-            return lost, lost + len(self._loss)
+            loss = list(self._loss)
+        lost = sum(n for _, n in loss)
+        return lost, lost + len(loss)
 
     def read_bad(self, now: float) -> int:
         """Frames that arrived and failed to parse, over the window."""
         with self._lock:
             self._trim(now)
-            return sum(1 for _, kind, _ in self._hits if kind == 'BAD_DATA')
+            hits = list(self._hits)
+        return sum(1 for _, kind, _ in hits if kind == 'BAD_DATA')
 
     def read(self, now: float) -> tuple[float, dict]:
         """(bytes per second, {message type: frames per second}) over the window."""
