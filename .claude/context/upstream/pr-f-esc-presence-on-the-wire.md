@@ -8,6 +8,12 @@ can pass and one that is structurally incapable of passing.
 `include/state_types.h:201-202`, `src/tasks/task_dshot_rmt.cpp:133-134`,
 `shared/thruster_link_proto.h` (`TL_ST_PRESENT`)
 
+> **Answered.** Firmware main from `7e10b99` (2026-12-09) sends `ESC_PRES`, the
+> outputs that have answered since boot, and warns about an output only while
+> it is commanded and silent. The host reads it: `esc_presence()` in
+> `mongla_control/fc/srot_health.py`. Not yet seen on our board, which has not
+> been flashed with that build. The rest of this page is the ask as sent.
+
 > **Rank this ABOVE PR C.** PR C asks for volts/amps/°C and needs a dual
 > reflash. This asks for one byte that is already sitting in the function that
 > builds the message, and it unblocks more.
