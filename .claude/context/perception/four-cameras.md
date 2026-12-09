@@ -219,14 +219,15 @@ An earlier attempt is kept whole as `fh1m/durbin-prototype`, for reference only.
 No controller message was lost. The strobe is also live when a camera free-runs: the forward
 camera at 60 fps under auto exposure showed 16 656 us periods and 8 298 us exposures.
 
-**The cameras are slaved to the pulse only at 99.5 Hz and slower.** Measured by sweeping the
+**The cameras are slaved to the pulse only when the period is at least the exposure plus
+9 440 us: 99.5 Hz at 600 us of exposure, 87 Hz at 2 ms, 74 Hz at 4 ms.** Measured by sweeping the
 gap between two pulses in 20 us steps (Durbin `tools/trigger_window.py`):
 
 | the next pulse arrives | what the camera does |
 |---|---|
 | up to 9 580 us after the last accepted one | kept running: the exposure starts on the camera's own 8 328 us frame timer, whenever the pulse came |
-| 9 600 to 10 020 us after (at 600 us exposure; later with longer exposure) | dropped: no exposure |
-| 10 040 us or more after | slaved: the exposure starts 1 276 us after the pulse, every time |
+| from 9 600 us until the exposure plus 9 420 us | dropped: no exposure |
+| the exposure plus 9 440 us or more after | slaved: the exposure starts 1 276 us after the pulse, every time. Edges measured at 600, 2 000, 4 000, 5 900 and 8 000 us of exposure |
 
 So at 90 Hz and 60 Hz every pulse fired at exactly 1 276 us for a minute (5 401 and 3 581
 pulses, left and right 0 us apart). At 120 Hz the pair runs on its own timer, kept in step:
@@ -234,6 +235,18 @@ pulses, left and right 0 us apart). At 120 Hz the pair runs on its own timer, ke
 back every 110 s, cutting one exposure to 427 us; once in seven snaps the two cameras
 snapped a frame apart, 1 499 us out of step for one pair. Every exposure is still stamped by
 its strobe, and the pairs to drop are found from the strobes alone.
+
+**90 Hz holds only up to 1.67 ms of exposure.** At 2 ms, a 90 Hz train gave 1 350 exposures
+for 2 698 pulses; at 11 500 us it gave 2 609 of 2 609. In the slaved regime every pulse also
+gives a picture of the exposure asked (434 of 434 at 2 ms, 369 of 369 at 4 ms, 326 of 326 at
+5.9 ms). The exposure a pool needs has not been measured, so the rate is not fixed yet.
+
+**120 Hz can be held in step, for exposures up to 1.8 ms.** The camera's frame is about
+8 328.10 us. Durbin firmware 1.6 trims the trigger period in sixty-fourths of a microsecond
+and holds the delay between 1 150 and 1 400 us: 86 456 of 86 456 exposures on each camera in
+12 minutes, no re-timing, left and right within 1 us. Above about 1.8 ms of exposure the
+cameras deliver only 60 pictures a second at 120 Hz (301 of 599 at 2.2 ms) while the strobe
+still fires on every pulse: **a strobe is not proof of a picture.**
 
 **Each picture is its own exposure's.** With the exposure stepped between 407 and 2 385 us
 at 30 Hz, every picture's brightness was that of the exposure nearest it in time: 0
@@ -247,7 +260,8 @@ the strobe pin goes silent at long exposures while the pictures still brighten.
 **The inertial unit runs, on I2C.** It was silent under the prototype firmware, which never
 pulsed its reset line. With that added (Durbin firmware 1.2.0) it started on 10 of 10
 controller restarts: accelerometer 263 Hz, gyro 205 to 206 Hz, no message lost, and the
-120 Hz trigger still gave 599 of 599 exposures with it streaming. SPI cannot be selected on
+120 Hz trigger still gave 599 of 599 exposures with it streaming. Ten minutes beside a
+90 Hz trigger: 153 684 and 120 090 samples (256.1 and 200.2 Hz), no sequence break. SPI cannot be selected on
 this board: the unit answered on I2C under every setting of the mode pin and never on SPI
 (0 of 97 resets), so it is strapped for I2C in hardware.
 
@@ -255,6 +269,11 @@ this board: the unit answered on I2C under every setting of the mode pin and nev
 residual 1.1 ms standard deviation over all of them (worst 6.6 ms), 0.5 ms keeping the
 fastest quarter. That is the accuracy of any Durbin timestamp against board data, since
 there is no wire between them.
+
+**Caution: the controller's USB link to Kutum drops and comes back.** Seen with the port
+held open and idle: the kernel logged a bad cable, error -71 and a port power cycle, and the
+controller did not restart. A running trigger stream stops when its lease is not renewed, so
+the cameras go dark until the host reconnects. Cable, connector or port: not determined.
 
 ### The circuit (revision 2.1)
 
