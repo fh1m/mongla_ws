@@ -269,3 +269,53 @@ def test_the_replay_request_is_answered_by_the_burst_not_the_ack():
     fc._command_long = replay
     assert fc.request_boot_announcements(timeout=0.5) is True
     assert [t for _, t in fc.boot_warnings()] == ['MAG cal MISSING - heading stays relative']
+
+
+# --------------------------------------------------------------------------- #
+#  Measured speed outranks an announcement
+# --------------------------------------------------------------------------- #
+def test_a_thruster_that_turns_after_its_LOST_line_is_not_lost():
+    """Bench, 2026-12-09: the board announced `Thruster 1 LOST telemetry` at an
+    arm, with the motor at rest, and seconds later the same thruster reported
+    6 700 rpm. The LOST line is sent once and never withdrawn, so health read
+    FAILED for the rest of the session on a thruster that was turning."""
+    fc = _fc()
+    fc.note_statustext(_text('Thrusters wired: all 8'))
+    fc.note_statustext(_text('Thruster 1 LOST telemetry', 3))
+    assert fc.thruster_health()[0] is False
+    fc.master.messages['UNKNOWN_291'] = _Msg(esc_frame(0, [6700, 0, 0, 0]))
+    ok, why = fc.thruster_health()
+    assert ok is True, why
+    present, lost = fc.esc_presence()
+    assert 1 in present and lost == set()
+
+
+def test_a_lost_thruster_that_stays_silent_stays_lost():
+    fc = _fc(UNKNOWN_291=_Msg(esc_frame(0, [0, 6700, 0, 0])))
+    fc.note_statustext(_text('Thrusters wired: all 8'))
+    fc.note_statustext(_text('Thruster 1 LOST telemetry', 3))
+    ok, why = fc.thruster_health()
+    assert ok is False and '1' in why
+
+
+def test_a_summary_sent_before_any_esc_answered_is_corrected_by_speed():
+    """The board sends its one summary at the instant of the first arm. With
+    nothing turning yet it said `none`, and two of the four ESCs answered on
+    the first motor test."""
+    fc = _fc()
+    fc.note_statustext(
+        _text('Thrusters wired: none (absent: 1,2,3,4,5,6,7,8)', 4))
+    fc.master.messages['UNKNOWN_291'] = _Msg(esc_frame(0, [5282, 0, -5489, 0]))
+    present, lost = fc.esc_presence()
+    assert present == {1, 3}
+    ok, why = fc.thruster_health()
+    assert ok is False and '2' in why and '1,' not in why.replace(' ', '')
+
+
+def test_the_idle_reading_of_an_unflashed_esc_does_not_count_as_turning():
+    """Outputs 2 and 4 read 180 to 302 rpm on the bench and were not turning."""
+    fc = _fc(UNKNOWN_291=_Msg(esc_frame(0, [0, 302, 0, -191])))
+    fc.note_statustext(_text('Thrusters wired: all 8'))
+    fc.note_statustext(_text('Thruster 2 LOST telemetry', 3))
+    fc.note_statustext(_text('Thruster 4 LOST telemetry', 3))
+    assert fc.esc_presence()[1] == {2, 4}

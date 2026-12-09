@@ -66,6 +66,12 @@ _SYS_STATUS_BASE_LEN = 31
 _SYS_STATUS_EXT_END  = 43
 
 
+# A speed that says the motor is turning. On the bench two outputs whose ESCs
+# were not flashed read up to 302 rpm with the motor still, and the outputs
+# that turned read 4 000 and above at the lowest command (srot-integration.md,
+# Whole-chain bench).
+_TURNING_RPM = 1000
+
 class SrotHealth:
     """The health part of `SrotFC` (see the module docstring)."""
 
@@ -184,9 +190,29 @@ class SrotHealth:
         is emitted at the FIRST ARM, so a disarmed bench session legitimately
         has nothing to report.
         """
+        self._esc_answered_by_speed()
         if self._esc_present is None:
             return None, set(self._esc_lost)
         return set(self._esc_present) - self._esc_lost, set(self._esc_lost)
+
+    def _esc_answered_by_speed(self) -> None:
+        """A thruster reporting a speed is present, whatever was announced.
+
+        The announcements are sent once and never withdrawn: the summary at
+        the instant of the first arm, before a motor at rest has answered, and
+        a LOST line at a later arm for the same reason. A non-zero speed is the
+        ESC's own telemetry, so it outranks both. It cannot add a thruster
+        before the summary: until the board has announced, presence stays
+        unknown.
+        """
+        rpm = self.esc_status_rpm()
+        if rpm is None:
+            return
+        turning = {i + 1 for i, v in enumerate(rpm)
+                   if v is not None and abs(v) >= _TURNING_RPM}
+        self._esc_lost -= turning
+        if self._esc_present is not None:
+            self._esc_present |= turning
 
     def _statustext(self, *, max_severity: int = 7) -> str:
         msg = self._cache('STATUSTEXT')
