@@ -853,18 +853,28 @@
       "paths": [
         {
           "value": "/mongla/board_link.board_drop_pct",
-          "label": "drop %",
+          "label": "board drop %",
           "enabled": true
         },
         {
           "value": "/mongla/board_link.board_errors",
-          "label": "errors",
+          "label": "board errors",
+          "enabled": true
+        },
+        {
+          "value": "/mongla/board_link.host_lost_pct",
+          "label": "host lost %",
+          "enabled": true
+        },
+        {
+          "value": "/mongla/board_link.host_bad_per_s",
+          "label": "host bad/s",
           "enabled": true
         }
       ],
       "showLegend": true,
       "legendDisplay": "left",
-      "sidebarDimension": 117,
+      "sidebarDimension": 186,
       "followingViewWidth": 60,
       "isSynced": true,
       "xAxisVal": "timestamp",
@@ -1349,7 +1359,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "db07808f59eb"
+    "layoutRev": "60500aa8fe54"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
