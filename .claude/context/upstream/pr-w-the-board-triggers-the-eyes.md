@@ -5,6 +5,13 @@
 [issue #44](https://github.com/RakibulIslam1/srot-control-board/issues/44). Read against `srot-control-board`
 `origin/main` `f1d3ba9` (2026-08-08).
 
+**Narrowed 2026-12-09.** The forward pair is now two DECXIN global-shutter modules whose
+trigger and strobe pins are 1.8 V, and they get their trigger from their own controller,
+Durbin ([`four-cameras.md`](../perception/four-cameras.md), section 7). What the board is
+still asked for is smaller: **timestamp one 3.3 V edge from Durbin on the board's clock and
+say so on the wire** (sections 1's `CAM_STROBE` capture and section 2's message, at Durbin's
+sync rate, not once per frame). Generating the trigger train on the board is no longer asked.
+
 ## The problem
 
 The board knows when it moved the hull: its IMU and its control loop run on its

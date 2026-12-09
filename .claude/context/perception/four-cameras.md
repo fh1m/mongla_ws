@@ -8,9 +8,10 @@ devices against Kutum's four ports. The owner decided on a powered hub. This pag
 wiring that follows from that, what the vendor manuals say, and what is still unmeasured.
 
 **State: BUILT, NEVER FLOWN.** Since 2026-12-03 the two DECXIN modules are on Kutum, named
-by udev and measured (`measured-bars.md` section 116); the rows of section 5 that they could
-fill are filled. The downward mono camera, the colour camera and the hub are not plugged in
-yet, so every number about them is still a vendor claim or arithmetic.
+by udev and measured (`measured-bars.md` section 116). Since 2026-12-09 the mono downward
+camera is there too, and all three were measured together (section 6). The colour camera and
+the hub are not plugged in yet, so every number about them is still a vendor claim or
+arithmetic. The stereo pair gets its trigger from its own controller, Durbin (section 7).
 
 **The mono camera is the flow sensor and nothing else.** `dwn_detect` is `false` by default, which gives it to optical flow alone, decoded
 to one channel, with no detector in its process; the reader accepts 8-bit `GREY` as well as
@@ -144,7 +145,8 @@ fps.
 - The front cameras' mode for stereo (resolution against decode cost and baseline accuracy):
   issue #515 and session 4 of the audit plan.
 - Hardware trigger: needs the level shifter above, and the firmware's trigger output.
-- The mono and colour cameras' own modes, rates and currents: unmeasured.
+- The mono camera's modes and rates are in section 6; its current and its manual are not.
+  The colour camera: unmeasured.
 
 ## 5. The bench rows (fill in on Kutum, then this page loses its "estimated")
 
@@ -156,3 +158,104 @@ fps.
 | a hub drop | pull the hub's lead for 2 s, mid-soak, three times | both downward cameras back within 10 s each time, the board link never drops |
 | current | a USB meter on each camera at its intended mode | under the port or hub budget with margin |
 | underwater field of view | a target at a known distance in the tank | replaces the computed 51.7 / 35.5 deg |
+
+## 6. Three cameras on Kutum, 2026-12-09
+
+Bench, in air, the hull on a table. Raw `v4l2-ctl --stream-mmap` unless a row says otherwise.
+
+| what | result |
+|---|---|
+| roles | `/dev/mongla_cam_forward` (USB controller 1), `/dev/mongla_cam_forward_right` and `/dev/mongla_cam_downward` (both on controller 0) |
+| DECXIN, free running (mode 0), 1280x720 MJPG | **120.23 fps** each |
+| DECXIN as found | both stored in **hardware trigger (mode 2)**, manual exposure, and delivering **no frames** in 6 s: nothing was pulsing the trigger pin. Durbin's host leaves them in that mode on purpose; our profiles set mode 0 at every open, which is why the stack still sees them |
+| DECXIN software trigger (mode 1) at `hue` 20, 30, 60, 90, 120 | **no frames**, set before the stream or during it. The manual says frames at the `hue` rate |
+| DECXIN command trigger (mode 3), six writes of 100 to `hue` | **no frames**. The manual says one frame per write |
+| mono camera identity | Sonix bridge `0c45:636d`, "USB 2.0 Camera", serial `SN0001`, USB 2.0, declares 500 mA |
+| mono camera modes | MJPG 1280x720 at 120, 640x400 and 640x360 at 210; YUYV 1280x720 at 10, 640x400 and 640x360 at 35 |
+| mono camera delivered | **211.25 fps** at 640x360, **210.52** at 640x400, **120.48** at 1280x720 |
+| all three together | the stack's forward (60 requested, published at 40) and downward (**210 to 211 Hz**) with the right camera streaming beside them: **119.99 fps** at 1280x720, **90.09** at 1920x1200. No throttle flag; the Pi read 71 C |
+| the capture launch (`capture_three.launch.py`, 1280x720 at 120 and 640x360 at 210) | all three roles publish. Through ROS the forward pair published at **79 and 82 Hz**, the downward at **210.6 Hz** |
+| left and right stamps, free running | unrelated: nearest-stamp offset had a standard deviation of 77 ms over 12 s. A free-running pair is two cameras, not a stereo pair |
+| downward picture | mean grey **0.16 of 255**: covered or face down. Flow refused every interval, so the flow chain into the board was not exercised |
+
+**Key point: only the hardware trigger synchronises these cameras.** Modes 1 and 3 do nothing
+on this bridge firmware (`01.00.00`), whatever the manual says.
+
+**The mono camera's manual is missing.** Its modes are those of an OV9281-class global
+shutter module behind a Sonix bridge. The vendor sheet we were handed for it
+(`GXIVISION-LS1M02`) describes a different product: a two-lens module, 2560x720 at 30 fps,
+"electronic rolling shutter". Nothing in it applies. Whether this module has a trigger
+or strobe pad is unknown until the right sheet or the board itself is read.
+
+## 7. Durbin: the stereo head's own controller
+
+**State: BUILT, NEVER FLOWN, and not yet on Kutum.** Durbin is a separate project and
+repository (`fh1m/durbin`, private), written by the owner; the circuit is the hardware
+team's. It is a XIAO ESP32-S3 with a BNO08x beside the two DECXIN modules. It pulses both
+trigger pins from one output, captures both strobes, and timestamps the inertial samples on
+the same clock. Decided 2026-12-09:
+
+- **Durbin triggers the pair, and one 3.3 V wire ties its clock to the board's.** The
+  flight controller timestamps one edge; it does not generate triggers or capture strobes.
+  That shrinks the ask in [`pr-w-the-board-triggers-the-eyes.md`](../upstream/pr-w-the-board-triggers-the-eyes.md).
+  Without the wire Durbin still works, on its own clock, mapped by the host at millisecond level.
+- **The goal is stereo visual-inertial odometry**, so the head needs raw inertial samples at
+  200 Hz or more on the trigger clock, a camera-to-IMU calibration, and a metric stereo
+  calibration. None of the three exists yet.
+- **The board moves to Kutum's Ethernet port**, which frees a USB port for Durbin.
+
+### The circuit (revision 2.1)
+
+| net | parts | what it does |
+|---|---|---|
+| trigger | GPIO4, 4.8 k in series, 10 k to ground at each camera | 3.3 V becomes **1.68 V** at pin 3 of both cameras, from one edge |
+| loopback | GPIO4 through 100 ohm to GPIO7 | the controller timestamps its own trigger |
+| strobe, each camera | pin 4 through 4.8 k to a 2N2222 base (10 k to ground), collector pulled to 3.3 V by 10 k, to GPIO1 and GPIO2 | inverts: **exposure start is the falling edge** at the GPIO. The transistor saturates, so that edge is fast and the rising one (exposure end) is late by its storage time |
+| IMU | BNO08x on I2C at 400 kHz (GPIO5, GPIO6), interrupt on GPIO44; SPI pins wired, unused | |
+
+GPIO43 is the boot ROM's serial output and sits on the IMU's address pin; GPIO1 to GPIO20
+can glitch at reset, the trigger among them. Count frames only after a deliberate quiet gap.
+
+### What its firmware does (read 2026-12-09, `durbin_firmware.ino`)
+
+- Trigger from the RMT peripheral at 1 us resolution; high time 3 to 5 ms, as the manual requires.
+- Edges from MCPWM capture (all three channels of group 0: loopback, left, right). **The
+  board's sync edge needs group 1.**
+- Continuous streaming only at **8 328 us** or **33 333 us**, under a 750 ms keep-alive lease.
+- Accelerometer and uncalibrated gyro at a 5 ms interval, stamped from the interrupt edge.
+  When several interrupts arrive during one read only the newest is kept, and the count of
+  the rest is reported. The report's own delay field is decoded and not applied to the
+  fused-rate records.
+- Lines are CRC-16 protected and carry a boot id and a message number.
+
+### Durbin's own measurements, and how far to trust them
+
+These come from Durbin's ledger, on the dev box with the same pair. **None was reproduced
+here**, and it was written without an independent optical check, which it says itself.
+
+| claim | standing |
+|---|---|
+| both cameras report serial `01.00.00`; only the port tells them apart | **confirmed here** |
+| exact exposure through `sharpness` takes effect only when written **after** the stream starts; requests of 600 and 3 200 us measured 603 to 604 and 3 182 to 3 183 us on the strobes | plausible, one source |
+| trigger to strobe **1.27 to 1.28 ms** (the manual says 1.456) | plausible; includes the interface circuit |
+| a period of **8 328 us** holds every exposure (120.08 Hz); 8 340 us gave 104 strobes of 120; 10 050 us gave half; 11 111 us gave all | one source. The pattern is odd enough to need a second measurement before any period is shipped |
+| the bridge holds the newest image until the next trigger, and a JPEG belongs to the strobe after the one its USB stamp suggests | one source, from shutter-width correlation of 0.914 to 0.997. **Not optical proof** |
+| left and right strobes agree to 0 to 0.5 us | electrical only, and expected: both come from one edge |
+| USB "left" is strobe input R on that unit | one source; settle by covering one lens |
+| 800x600 corrupts USB buffers | one source |
+| live streaming runs at 30 Hz; 120 Hz only in verified bursts; timing rejections of about 4.2 ms happen and are recovered | one source |
+| the IMU sometimes stops at start-up, cause unknown | consistent with the BNO08x's I2C clock stretching; the fix to try is the SPI wiring already on the board |
+
+**What Durbin does not have:** a qualified stereo calibration (its vertical residual is 2 to
+8 px, so it withholds metric depth), camera-to-IMU extrinsics, optical proof of which frame
+belongs to which trigger, or qualified odometry.
+
+**Caution:** Durbin's host is built for the dev box: Python 3.14, NumPy 2, OpenCV 5, CUDA.
+Kutum must keep NumPy 1.x. Nothing of it installs on the vehicle as it stands.
+
+### What comes next, in order
+
+1. Durbin on Kutum, and the hardware trigger reproduced there: every row above marked "one source".
+2. An optical time code in view of both cameras, so frame identity is proved and not inferred.
+3. The sync wire and the board's one timestamped edge.
+4. The IMU on SPI; then metric stereo calibration and camera-to-IMU calibration, in air and again in water.
