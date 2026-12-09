@@ -512,6 +512,56 @@ def _request_build(conn, timeout_s: float = 3.0) -> dict:
                                     timeout=timeout_s))
 
 
+def _read_one_param(conn, name: str, timeout_s: float = 1.5):
+    """The board's value for `name`, or None if it never answers."""
+    sp = _load_srot_protocol()
+    conn.mav.param_request_read_send(sp.VEHICLE_SYSID, sp.VEHICLE_COMPID,
+                                     name.encode(), -1)
+    return _await_param(conn, name, timeout_s)
+
+
+def _await_param(conn, name: str, timeout_s: float):
+    end = time.monotonic() + timeout_s
+    while time.monotonic() < end:
+        msg = conn.recv_match(type='PARAM_VALUE', blocking=True, timeout=0.3)
+        if msg is None:
+            continue
+        pid = msg.param_id
+        if isinstance(pid, bytes):
+            pid = pid.decode(errors='ignore')
+        if pid.strip('\x00').strip() == name:
+            return float(msg.param_value)
+    return None
+
+
+def write_param(conn, name: str, value: float, armed):
+    """Write one parameter; (ok, before, after, why).
+
+    Refused unless the board is known to be disarmed, and for a name the board
+    does not answer to, both before anything is sent. The board replies to a
+    write it refuses with the value it kept, so success is the echo matching
+    the value asked for and nothing weaker.
+    """
+    import math
+    sp = _load_srot_protocol()
+    if armed is not False:
+        state = 'armed' if armed else 'of unknown arming state'
+        return False, None, None, f'the board is {state}; parameters are written disarmed'
+    if not math.isfinite(float(value)):
+        return False, None, None, f'{value!r} is not a finite number'
+    before = _read_one_param(conn, name)
+    if before is None:
+        return False, None, None, f'the board has no parameter {name} (or did not answer)'
+    conn.mav.param_set_send(sp.VEHICLE_SYSID, sp.VEHICLE_COMPID, name.encode(),
+                            float(value), mavutil.mavlink.MAV_PARAM_TYPE_REAL32)
+    after = _await_param(conn, name, 2.0)
+    if after is None:
+        return False, before, None, 'the board did not answer the write'
+    if abs(after - float(value)) > 1e-3 * max(1.0, abs(float(value))):
+        return False, before, after, f'the board kept {after:g}'
+    return True, before, after, 'written'
+
+
 def support_table(as_json: bool = False) -> str:
     """The board's capability contract (srot_protocol.BOARD_SUPPORT), for an operator."""
     from mongla_control.fc import srot_protocol as sp
@@ -553,6 +603,10 @@ def main(argv=None) -> int:
                          'read-only, indices that never arrived are listed as missing')
     ap.add_argument('--params-diff', nargs=2, metavar=('A', 'B'),
                     help='compare two --params-out snapshots; exits 1 if they differ')
+    ap.add_argument('--param-set', nargs=2, metavar=('NAME', 'VALUE'),
+                    help='write one board parameter and exit: refused unless the board '
+                         'is disarmed, prints the value before and after, exits 1 '
+                         'unless the board echoes VALUE. Take a --params-out first')
     args = ap.parse_args(argv)
     if args.params_diff:
         a, b = (json.loads(open(f).read()) for f in args.params_diff)
@@ -626,6 +680,23 @@ def main(argv=None) -> int:
             print('  Is the serial->UDP bridge running? After a reflash, restart it.',
                   file=sys.stderr)
         return 2
+
+    if args.param_set:
+        name, raw = args.param_set
+        try:
+            value = float(raw)
+        except ValueError:
+            print(f'ERROR: {raw!r} is not a number', file=sys.stderr)
+            return 1
+        hb = conn.messages.get('HEARTBEAT')
+        ok, before, after, why = write_param(
+            conn, name, value, armed=_armed(hb) if hb is not None else None)
+        if not ok:
+            print(f'ERROR: {name} not written: {why}', file=sys.stderr)
+            return 1
+        print(f'ok {name}: {before:g} -> {after:g}. Some parameters, FRAME_CLASS '
+              'among them, take effect at the next boot.')
+        return 0
 
     if args.params_out:
         snap = _snapshot_params(conn)
