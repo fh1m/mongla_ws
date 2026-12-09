@@ -1002,3 +1002,13 @@ def test_the_geometry_file_puts_the_bow_where_frame_four_does():
     frame = yaml.safe_load((Path(__file__).resolve().parents[1] / 'config'
                             / 'hull_geometry.yaml').read_text())['frame']
     assert frame['bow'] == '-z' and frame['starboard'] == '+x'
+
+
+def test_the_pico_link_protocol_is_the_boards():
+    """The board arms only with a Pico on TL_PROTOCOL_REV; bringup_check grades
+    PIC_PROTO against our copy of it."""
+    proto = _FW / 'shared' / 'thruster_link_proto.h'
+    if not proto.is_file():
+        pytest.skip('This firmware predates the shared thruster link header')
+    m = re.search(r'#define\s+TL_PROTOCOL_REV\s+(\d+)', proto.read_text())
+    assert m and int(m.group(1)) == sp.PICO_PROTOCOL_REV

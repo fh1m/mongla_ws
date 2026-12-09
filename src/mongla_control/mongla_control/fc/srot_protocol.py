@@ -720,6 +720,11 @@ YAW_REF_NAMES = {
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
 FW_BEHAVIOUR_REV = 20
 
+# The ESP32-to-Pico thruster link protocol the board arms with (firmware
+# shared/thruster_link_proto.h TL_PROTOCOL_REV; rev 19-20 refuse to arm with any
+# other: "Pico firmware update needed"). The Pico reports its own as PIC_PROTO.
+PICO_PROTOCOL_REV = 3
+
 # The minimum revision this host code assumes. Flashing older firmware than this
 # re-opens the coasting MOVE_STOP with no host brake left to cover it.
 #
