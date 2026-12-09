@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GATE 0 from the mission host: identify each thruster, then learn its sign.
+"""GATE 0 from the mission host: map outputs to ESCs, identify each thruster, learn its sign.
 
 Both halves of this procedure have been implemented on the board the whole
 time and reachable only from Bondor, which is not where the operator is
@@ -11,6 +11,13 @@ standing when the hull is in the water.
              how the physical numbering is established, and it is a
              prerequisite for believing anything `detect` reports.
   detect     pulse all eight and CORRECT each sign from the gyro response.
+  axes       in MANUAL (no hold loops), drive one axis at a time, each sign,
+             and read the signed RPM of every output: the mixer's columns for
+             the outputs that have a thruster, measured through the board.
+  map        spin every output in turn and read which ESC answered, from the
+             RPM telemetry, and how long it took to stop. This is the output
+             -> ESC half of the map firmware #82 asks for; which thruster
+             turned, and which way, is still the human's half.
 
 Order matters and the tool does not enforce it, because enforcing it would
 mean tracking state we cannot verify. `detect` writes signs derived from an
@@ -26,9 +33,11 @@ which is why the firmware revision is checked here rather than assumed.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 os.environ['MAVLINK20'] = '1'   # before pymavlink, or ESC/v2 frames decode as UNKNOWN (fc/_srot_base.py)
 import sys
+import threading
 import time
 
 WS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
@@ -42,6 +51,173 @@ from mongla_control.fc import srot_protocol as sp               # noqa: E402
 from mongla_control.fc.port_guard import PortGuard              # noqa: E402
 from mongla_control.fc.srot_fc import SrotFC                    # noqa: E402
 from mongla_control.fc.srot_link import SrotStandaloneLink      # noqa: E402
+
+
+# A stopped Bluejay reports 0; a spinning one at 15 % is in the thousands. A
+# few hundred rpm separates them with room on both sides, and catches the wash
+# from a neighbour, which is why a second channel above it is reported.
+TURNING_RPM = 300
+# DShot 0 after the last keep-alive window (600..3000 ms, we ask 1 s) plus the
+# rotor's coast. Above this a thruster is reported as slow to stop.
+SETTLE_LIMIT_S = 1.5
+
+
+def answered(rows, floor=TURNING_RPM):
+    """{channel (1-based): peak rpm} for every channel that turned in `rows`.
+
+    `rows` is [(t, rpm tuple or None)]; a None row is a telemetry gap and
+    proves nothing either way.
+    """
+    out = {}
+    for _, rpm in rows:
+        for i, r in enumerate(rpm or ()):
+            if r is not None and r >= floor:
+                out[i + 1] = max(out.get(i + 1, 0), int(r))
+    return out
+
+
+def settle_s(rows, t_end, channel, floor=TURNING_RPM):
+    """Seconds from `t_end` (last keep-alive) until `channel` reads below
+    `floor`, or None if it never did within `rows`."""
+    for t, rpm in rows:
+        if t < t_end or not rpm or len(rpm) < channel:
+            continue
+        r = rpm[channel - 1]
+        if r is not None and r < floor:
+            return t - t_end
+    return None
+
+
+def verdict(output, turned, settle):
+    """One line on one output: 'ok' or what is wrong with it."""
+    if not turned:
+        return f'no ESC answered output {output} (unpowered, unplugged or no telemetry)'
+    if output not in turned:
+        return f'output {output}: channel(s) {sorted(turned)} turned instead (crossed cable?)'
+    others = sorted(c for c in turned if c != output)
+    if others:
+        return f'output {output}: channel(s) {others} also turned (wash, or a shared signal)'
+    if settle is None:
+        return f'output {output} did not stop within the record'
+    if settle > SETTLE_LIMIT_S:
+        return f'output {output} slow to stop: {settle:.2f} s'
+    return 'ok'
+
+
+def _rpm_now(fc):
+    """The eight ESC_TELEMETRY rpm values, None for a block not yet heard."""
+    out = []
+    for name in ('ESC_TELEMETRY_1_TO_4', 'ESC_TELEMETRY_5_TO_8'):
+        block = fc._cache(name)
+        rpm = getattr(block, 'rpm', None) if block is not None else None
+        out += list(rpm) if rpm else [None] * 4
+    return tuple(out)
+
+
+def _await_kill_state(fc, timeout_s=3.0):
+    """The kill state is a telemetry value: asked before the first one arrives
+    it reads UNKNOWN and arming is refused for the wrong reason."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline and fc.telemetry().kill_switch is None:
+        time.sleep(0.1)
+
+
+def map_outputs(fc, outputs, throttle, seconds, aborted, after_s=2.0):
+    """Spin each output, sampling RPM at 20 Hz throughout. One record each."""
+    _await_kill_state(fc)
+    records = []
+    for n in outputs:
+        ok, why = fc.set_mode('MANUAL')
+        if ok:
+            ok, why = fc.arm()
+        if not ok:
+            records.append({'output': n, 'ran': False, 'why': why})
+            print(f'output {n}: not run -- {why}')
+            break
+        rows, stop, t0 = [], threading.Event(), time.monotonic()
+
+        def sample():
+            while not stop.is_set():
+                rows.append((time.monotonic() - t0, _rpm_now(fc)))
+                stop.wait(0.05)
+        th = threading.Thread(target=sample, daemon=True)
+        th.start()
+        print(f'output {n} at {throttle:.0f}% for {seconds:.1f}s -- WATCH WHICH ONE TURNS')
+        ok, why = fc.motor_test(n, throttle, seconds=seconds, abort_fn=aborted)
+        t_end = time.monotonic() - t0
+        time.sleep(after_s)
+        stop.set()
+        th.join(1.0)
+        turned = answered(rows)
+        settle = settle_s(rows, t_end, n) if n in turned else None
+        line = verdict(n, turned, settle)
+        records.append({'output': n, 'ran': True, 'test_ok': ok, 'why': why,
+                        'turned': turned, 'settle_s': settle, 'verdict': line})
+        print(f'  {line}; peak {turned}; test: {why}')
+        if not ok or aborted():
+            break
+        time.sleep(1.0)
+    return records
+
+
+def axis_legs(level):
+    """(axis, signed demand) for both signs of the four MANUAL_CONTROL axes."""
+    return [(a, s * level) for a in ('fwd', 'lat', 'up', 'yaw') for s in (1, -1)]
+
+
+def held_level(rows, hold_s):
+    """Per channel, the median rpm over the second half of a `hold_s` leg.
+
+    The first half is the spin-up; the median ignores one bad frame. A channel
+    never heard in that half is None, not 0.
+    """
+    half = [rpm for t, rpm in rows if t >= hold_s / 2 and rpm]
+    out = []
+    for i in range(8):
+        vals = sorted(r[i] for r in half if len(r) > i and r[i] is not None)
+        out.append(vals[len(vals) // 2] if vals else None)
+    return out
+
+
+def _signed_rpm_now(fc):
+    """ESC_STATUS signed rpm (sign from the commanded direction), else the
+    ESC_TELEMETRY magnitude."""
+    signed = fc.esc_status_rpm()
+    return tuple(signed) if signed is not None else _rpm_now(fc)
+
+
+def axis_probe(fc, level, seconds, aborted):
+    """One MANUAL leg per axis and sign. Returns [(axis, demand, levels)]."""
+    _await_kill_state(fc)
+    out = []
+    for axis, demand in axis_legs(level):
+        ok, why = fc.set_mode('MANUAL')
+        if ok:
+            ok, why = fc.arm()
+        if not ok:
+            print(f'{axis} {demand:+.2f}: not run -- {why}')
+            break
+        cmd = dict(fwd=0.0, lat=0.0, up=0.0, yaw=0.0)
+        cmd[axis] = demand
+        rows, t0 = [], time.monotonic()
+        try:
+            while time.monotonic() - t0 < seconds and not aborted():
+                fc.manual(**cmd)
+                rows.append((time.monotonic() - t0, _signed_rpm_now(fc)))
+                time.sleep(0.05)
+        finally:
+            for _ in range(5):
+                fc.manual(0.0, 0.0, 0.0, 0.0)
+                time.sleep(0.05)
+            dok, dwhy = fc.disarm()
+        lv = held_level(rows, seconds)
+        out.append((axis, demand, lv))
+        cells = ' '.join('    --' if v is None else f'{v:6d}' for v in lv)
+        print(f'{axis:3} {demand:+.2f}  {cells}   {"" if dok else "DISARM: " + dwhy}')
+        if not dok or aborted():
+            break
+        time.sleep(1.0)
+    return out
 
 
 def _connect(dev):
@@ -68,11 +244,14 @@ def _connect(dev):
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('action', choices=('briefing', 'test', 'detect'))
+    ap.add_argument('action', choices=('briefing', 'test', 'detect', 'map', 'axes'))
     ap.add_argument('--dev', default='/dev/ttyUSB0')
     ap.add_argument('--motor', type=int, default=1, help='test: 1..8')
     ap.add_argument('--throttle', type=float, default=15.0, help='test: -100..100')
     ap.add_argument('--seconds', type=float, default=2.0, help='test: duration')
+    ap.add_argument('--outputs', default='1,2,3,4,5,6,7,8',
+                    help='map: comma-separated outputs, in order')
+    ap.add_argument('--out', help='map: write the records here as JSON')
     ap.add_argument('--yes', action='store_true',
                     help='detect: supply the confirmation token')
     A = ap.parse_args()
@@ -90,6 +269,25 @@ def main() -> int:
             if A.action == 'briefing':
                 print(fc.motor_detect_briefing())
                 return 0
+
+            if A.action == 'axes':
+                print('axis demand ' + ' '.join(f'    o{i}' for i in range(1, 9)))
+                res = axis_probe(fc, A.throttle / 100.0, A.seconds, aborted)
+                if A.out:
+                    with open(A.out, 'w') as fh:
+                        json.dump({'level': A.throttle / 100.0, 'seconds': A.seconds,
+                                   'legs': res}, fh, indent=2)
+                return 0 if len(res) == 8 else 1
+
+            if A.action == 'map':
+                outs = [int(x) for x in A.outputs.split(',') if x.strip()]
+                recs = map_outputs(fc, outs, A.throttle, A.seconds, aborted)
+                if A.out:
+                    with open(A.out, 'w') as fh:
+                        json.dump({'throttle': A.throttle, 'seconds': A.seconds,
+                                   'records': recs}, fh, indent=2)
+                bad = [r for r in recs if not r.get('ran') or r.get('verdict') != 'ok']
+                return 1 if bad or len(recs) < len(outs) else 0
 
             rev = fc.read_behaviour_rev()
             if A.action == 'detect' and (rev is None or rev < 15):

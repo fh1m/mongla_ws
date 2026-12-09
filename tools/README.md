@@ -34,7 +34,7 @@ For the operator, on a pool or competition day: consoles, recorders, calibration
 | `replay_check.sh` | replay_check.sh -- run the REAL vision graph on a RECORDED session. |
 | `srot_axis_snapshot.py` | Snapshot the axis configuration — step 1 of the pre-dive gate sequence. |
 | `srot_fix_gcs_id.py` | Set FS_GCS_SYSID/FS_GCS_COMPID to 255/191 and PROVE it reached flash. |
-| `srot_gate0.py` | GATE 0 from the mission host: identify each thruster, then learn its sign. |
+| `srot_gate0.py` | GATE 0 from the mission host: map outputs to ESCs, identify each thruster, learn its sign. |
 | `srot_replay.py` | Replay and analyse a recorded dive from its raw MAVLink log. |
 | `srot_uplink_check.py` | Live: pixels -> bearing -> LANDING_TARGET on the wire, read back and checked. |
 | `water_check.py` | Thin wrapper -- the implementation is the installed node so `ros2 run mongla_vision water_check` and this script cannot drift. |
