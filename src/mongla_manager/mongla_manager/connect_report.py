@@ -320,6 +320,11 @@ def _link(snap: Snapshot) -> list[str]:
         if present:
             L.append(f'  {DIM}{grp:<11}{RESET} ' +
                      '  '.join(f'{k}={v:g}' for k, v in present))
+    # A name in no group is still on the wire: firmware adds channels.
+    grouped = {k for _, keys in _NAMED_GROUPS for k in keys}
+    rest = sorted((k, v) for k, v in n.items() if k not in grouped)
+    if rest:
+        L.append(f'  {DIM}{"other":<11}{RESET} ' + '  '.join(f'{k}={v:g}' for k, v in rest))
 
     if snap.statustexts:
         L.append(f'\n{BOLD}== STATUSTEXT =={RESET}')

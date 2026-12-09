@@ -1105,7 +1105,10 @@ decided), outputs 5 to 7, the cameras and the flow chain (none connected),
 pack-independence at two voltages, anything in water. `FRAME_REVERSE` is still 1
 and the `MOT_n_DIRECTION` values are those of the old vehicle; both are decided
 with the thruster numbering. `MIX_VERT` and `MIX_VSGN` read 0 on this frame: the
-firmware probes outputs 5 to 8, the old vehicle's verticals.
+firmware probes outputs 5 to 8, the old vehicle's verticals. Firmware main from
+`01f03a4` projects each of the active frame's vertical thrusters onto vehicle-up
+and adds `MIX_ZSUM` and `MIX_ZNUM`; not yet read on our board, which has not been
+flashed with it.
 
 Raw logs and both parameter snapshots are on Kutum under
 `~/mongla/runs/bench-20261209/`.
