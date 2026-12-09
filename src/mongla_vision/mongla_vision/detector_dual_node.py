@@ -82,6 +82,8 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 
+from mongla_runtime.tether import changes
+
 from .camera_node   import CameraNode
 from .detector_node import DetectorNode
 from .detector_params import CONF, NMS_FLOOR
@@ -211,12 +213,13 @@ class _Launcher(Node):
         for name, p in list(self._parameter_overrides.items()):
             if name.startswith('flow_'):
                 self.declare_parameter(name, p.value)
-        # Last, after every declaration: rclpy runs this callback for a
-        # declaration too.
         self.add_on_set_parameters_callback(self._refuse_runtime_set)
 
     def _refuse_runtime_set(self, params):
         from rcl_interfaces.msg import SetParametersResult
+        params = changes(self, params)     # a declaration is not a change (B-145)
+        if not params:
+            return SetParametersResult(successful=True)
         return SetParametersResult(
             successful=False, reason=runtime_set_refusal([p.name for p in params]))
 
