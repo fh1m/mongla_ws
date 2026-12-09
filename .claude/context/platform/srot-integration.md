@@ -1074,3 +1074,35 @@ procedure (three supply voltages, nine duties, each direction, about ten minutes
 a CSV fits the voltage exponent and the curve and checks the fit against a voltage it was not
 given. With propellers off, the bench session can check the premise only: at a fixed demand,
 RPM should not move when the supply voltage does.
+
+## Whole-chain bench, 2026-12-09: the first armed run of this stack
+
+Kutum, the board, the power board, the ESCs and four motors, propellers off, a
+person on the kill switch, the hull resting at about 22 degrees of pitch. The
+board carried `esp32-mongla7-fused-distance` built from firmware main at 34ffecd
+(revision 16) with `FRAME_CLASS` 3. **This is a bench result. Nothing here was in
+water**, and an in-air depth target says the loop pushes the right way, not that
+it holds a depth.
+
+| what was checked | what was seen |
+|---|---|
+| the frame the board flies | boot banner `Frame: mongla7, 6 DOF`, `AUTH sw1.99 su1.00 hv3.99 pi0.52 rl0.23 yw0.35`. `FRAME_ACT` is sent at boot only, so `bringup_check` run later says "requested but not confirmed" (firmware PR srot #147 sends it every cycle) |
+| capabilities announced | `MOVE_CAP` 1, `MC_EXT` 3, `DIST_CAP` 1, `FLOW_CAP` 1, `BAT_COMP` 0.851 at 14.3 V (14.3 / 16.8) |
+| which outputs have an ESC | 1 to 4 answer; 5 to 8 have none. Outputs 1 and 3 reach about 6 700 rpm at 20 %; **outputs 2 and 4 never read above 200 rpm** and the board logged `Thruster 2 LOST telemetry` and `Thruster 4 STALLED`. Not resolved: wiring, ESC or motor |
+| the mixer against the table | `drive` in STABILIZE at 25 %: sway turned output 1, heave output 3, surge neither of 1 to 4 (surge is output 5). Matches `MONGLA7_T` for what four outputs can show |
+| the kill switch while armed | the manager disarmed, the board confirmed, `arm` was refused with the power-cut reason and a move with "disarmed"; after release it armed again |
+| `DEPTH_HOLD` | entered; `DEPTH_OUT` and the depth error start being reported |
+| `set_depth` -0.5 m, hull in air | error -0.50 m, `DEPTH_OUT` to -0.34 (down), and the verb **failed with a timeout** as it should |
+| `DEPTH_HOLD` to `AUTO` and back, live barometer | three times (`set_depth`, `move_forward`, `yaw_left`), no reset. The crash of 2026-08-07 did not recur on the bench at this revision |
+| `move_distance` with no flow source | refused in MANUAL by the host; from DEPTH_HOLD denied by the board: "DIST needs DEPTH_HOLD and fresh velocity" |
+| `motor_test` in STABILIZE | turned output 3 at 4 020 rpm beside the output under test, from the attitude loop. The verb now refuses outside MANUAL |
+
+**Not checked:** output order and rotation sense on the hull (numbering is not
+decided), outputs 5 to 7, the cameras and the flow chain (none connected),
+pack-independence at two voltages, anything in water. `FRAME_REVERSE` is still 1
+and the `MOT_n_DIRECTION` values are those of the old vehicle; both are decided
+with the thruster numbering. `MIX_VERT` and `MIX_VSGN` read 0 on this frame: the
+firmware probes outputs 5 to 8, the old vehicle's verticals.
+
+Raw logs and both parameter snapshots are on Kutum under
+`~/mongla/runs/bench-20261209/`.
