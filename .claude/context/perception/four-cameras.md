@@ -9,7 +9,7 @@ wiring that follows from that, what the vendor manuals say, and what is still un
 
 **State: BUILT, NEVER FLOWN.** Since 2026-12-03 the two DECXIN modules are on Kutum, named
 by udev and measured (`measured-bars.md` section 116). Since 2026-12-09 the mono downward
-camera is there too, and all three were measured together (section 6). The colour camera and
+camera has been there too, and all three were measured together (section 6). The colour camera and
 the hub are not plugged in yet, so every number about them is still a vendor claim or
 arithmetic. The stereo pair gets its trigger from its own controller, Durbin (section 7).
 
@@ -189,20 +189,41 @@ or strobe pad is unknown until the right sheet or the board itself is read.
 
 ## 7. Durbin: the stereo head's own controller
 
-**State: BUILT, NEVER FLOWN, and not yet on Kutum.** Durbin is a separate project and
-repository (`fh1m/durbin`, private), written by the owner; the circuit is the hardware
-team's. It is a XIAO ESP32-S3 with a BNO08x beside the two DECXIN modules. It pulses both
-trigger pins from one output, captures both strobes, and timestamps the inertial samples on
-the same clock. Decided 2026-12-09:
+**State: RUNS TODAY on the bench for synchronised capture; inertial samples, calibration,
+depth and odometry do not work yet.** Durbin is a separate project and repository
+(`fh1m/durbin`, private), written by the owner; the circuit is the hardware team's. It is a
+XIAO ESP32-S3 with a BNO08x beside the two DECXIN modules. It pulses both trigger pins from
+one output, captures both strobes, and timestamps the inertial samples on the same clock.
+An earlier attempt is kept whole as `fh1m/durbin-prototype`, for reference only. Decided
+2026-12-09:
 
-- **Durbin triggers the pair, and one 3.3 V wire ties its clock to the board's.** The
-  flight controller timestamps one edge; it does not generate triggers or capture strobes.
-  That shrinks the ask in [`pr-w-the-board-triggers-the-eyes.md`](../upstream/pr-w-the-board-triggers-the-eyes.md).
-  Without the wire Durbin still works, on its own clock, mapped by the host at millisecond level.
-- **The goal is stereo visual-inertial odometry**, so the head needs raw inertial samples at
-  200 Hz or more on the trigger clock, a camera-to-IMU calibration, and a metric stereo
-  calibration. None of the three exists yet.
-- **The board moves to Kutum's Ethernet port**, which frees a USB port for Durbin.
+- **Durbin is independent of the board.** It is a self-contained stereo-inertial head, like
+  a ZED or a VersaVIS: no sync wire to the flight controller. Its clock is mapped onto
+  Kutum's by the host. The trigger ask in
+  [`pr-w-the-board-triggers-the-eyes.md`](../upstream/pr-w-the-board-triggers-the-eyes.md)
+  is therefore not needed for the forward pair.
+- **The goal is stereo visual-inertial odometry, fed to the existing localization filter**
+  as measurements with covariance, not a second pose estimate beside it.
+- **The board moves to Kutum's Ethernet port**, which frees a USB port. Until then the
+  downward camera is unplugged to make room.
+
+### Measured on Kutum, 2026-12-09 (`tools/trigger_check.py` in the Durbin repository)
+
+1280x720 MJPG, exposure asked 600 us, both cameras in hardware trigger mode, 5 s each:
+
+| trigger period | triggers | exposures, each camera | USB frames, each | exposure | trigger to exposure | right minus left |
+|---|---|---|---|---|---|---|
+| 33 333 us (30 Hz) | 152 | 152 | 152 | 604 us | 1 276 us | 0 us |
+| 8 328 us (120.08 Hz) | 598 | 598 | 598 | 603 to 604 us | 1 276 to 1 347 us | -1 to 0 us |
+
+No controller message was lost. These are electrical timings from the strobe pins: they do
+not yet prove which JPEG belongs to which exposure. The strobe is also live when a camera
+free-runs: the forward camera at 60 fps under auto exposure showed 16 656 us periods and
+8 298 us exposures, so exposure time can be read without triggering.
+
+**Warning: the inertial unit is silent.** The controller reports it configured (stage 5),
+yet it sent no sample: 9 interrupts since boot, interrupt line high. Odometry is blocked on
+this. The first thing to try is the SPI wiring already on the board.
 
 ### The circuit (revision 2.1)
 
@@ -219,8 +240,7 @@ can glitch at reset, the trigger among them. Count frames only after a deliberat
 ### What its firmware does (read 2026-12-09, `durbin_firmware.ino`)
 
 - Trigger from the RMT peripheral at 1 us resolution; high time 3 to 5 ms, as the manual requires.
-- Edges from MCPWM capture (all three channels of group 0: loopback, left, right). **The
-  board's sync edge needs group 1.**
+- Edges from MCPWM capture at 80 MHz (group 0: loopback, left, right).
 - Continuous streaming only at **8 328 us** or **33 333 us**, under a 750 ms keep-alive lease.
 - Accelerometer and uncalibrated gyro at a 5 ms interval, stamped from the interrupt edge.
   When several interrupts arrive during one read only the newest is kept, and the count of
@@ -230,32 +250,35 @@ can glitch at reset, the trigger among them. Count frames only after a deliberat
 
 ### Durbin's own measurements, and how far to trust them
 
-These come from Durbin's ledger, on the dev box with the same pair. **None was reproduced
-here**, and it was written without an independent optical check, which it says itself.
+These come from the prototype's ledger, on the dev box with the same pair, written without
+an independent optical check, which it says itself. The rows marked reproduced were measured
+again on Kutum on 2026-12-09.
 
 | claim | standing |
 |---|---|
 | both cameras report serial `01.00.00`; only the port tells them apart | **confirmed here** |
-| exact exposure through `sharpness` takes effect only when written **after** the stream starts; requests of 600 and 3 200 us measured 603 to 604 and 3 182 to 3 183 us on the strobes | plausible, one source |
-| trigger to strobe **1.27 to 1.28 ms** (the manual says 1.456) | plausible; includes the interface circuit |
-| a period of **8 328 us** holds every exposure (120.08 Hz); 8 340 us gave 104 strobes of 120; 10 050 us gave half; 11 111 us gave all | one source. The pattern is odd enough to need a second measurement before any period is shipped |
+| exact exposure through `sharpness`, written on a running stream: 600 us asked, 603 to 604 measured | **reproduced here**. That a write before the stream is ignored: one source |
+| trigger to strobe **1.276 ms** (the manual says 1.456) | **reproduced here**: 1 276 us at 30 Hz, up to 1 347 us at 120 Hz |
+| a period of **8 328 us** holds every exposure (120.08 Hz) | **reproduced here**, 598 of 598 |
+| 8 340 us gave 104 strobes of 120; 10 050 us gave half; 11 111 us gave all | one source. Odd enough to need its own sweep |
 | the bridge holds the newest image until the next trigger, and a JPEG belongs to the strobe after the one its USB stamp suggests | one source, from shutter-width correlation of 0.914 to 0.997. **Not optical proof** |
-| left and right strobes agree to 0 to 0.5 us | electrical only, and expected: both come from one edge |
-| USB "left" is strobe input R on that unit | one source; settle by covering one lens |
+| left and right strobes agree to 0 to 0.5 us | **reproduced here** (within 1 us). Electrical only, and expected: both come from one edge |
+| USB "left" is strobe input R on that unit | **not so on Kutum**: strobe input L is the forward port. The mapping follows the ports, so it is identified at start-up |
 | 800x600 corrupts USB buffers | one source |
 | live streaming runs at 30 Hz; 120 Hz only in verified bursts; timing rejections of about 4.2 ms happen and are recovered | one source |
-| the IMU sometimes stops at start-up, cause unknown | consistent with the BNO08x's I2C clock stretching; the fix to try is the SPI wiring already on the board |
+| the IMU sometimes stops at start-up, cause unknown | **seen here**: silent on Kutum. Consistent with the BNO08x's I2C clock stretching |
 
 **What Durbin does not have:** a qualified stereo calibration (its vertical residual is 2 to
 8 px, so it withholds metric depth), camera-to-IMU extrinsics, optical proof of which frame
 belongs to which trigger, or qualified odometry.
 
-**Caution:** Durbin's host is built for the dev box: Python 3.14, NumPy 2, OpenCV 5, CUDA.
-Kutum must keep NumPy 1.x. Nothing of it installs on the vehicle as it stands.
+**Caution:** the prototype's host needs Python 3.14, NumPy 2, OpenCV 5 and CUDA, and Kutum
+must keep NumPy 1.x. The new repository's core uses only the standard library and
+`pyserial` for that reason.
 
 ### What comes next, in order
 
-1. Durbin on Kutum, and the hardware trigger reproduced there: every row above marked "one source".
+1. The inertial unit reporting reliably (SPI), with its samples on the trigger clock.
 2. An optical time code in view of both cameras, so frame identity is proved and not inferred.
-3. The sync wire and the board's one timestamped edge.
-4. The IMU on SPI; then metric stereo calibration and camera-to-IMU calibration, in air and again in water.
+3. Metric stereo calibration and camera-to-IMU calibration, in air and again in water.
+4. Stereo measurements with covariance into the localization filter.
