@@ -3314,6 +3314,11 @@ independent of step size.**
 So the honest number is an **order of magnitude — a tenth of a degree — not a
 measurement.** Quoting three significant figures off this bench would be wrong.
 
+**On rev 20 (4ec820c, 2026-12-10) the same flight measures 0.0026° with the
+quantiser (0.129° on rev 16, 34ffecd); which change in revs 17 to 20 removed the hunt
+is not identified.** `test_the_spin_min_floor_no_longer_makes_the_yaw_hold_hunt`
+holds it.
+
 **Warning: AND IT PARTLY REFUTES OUR OWN UPSTREAM ARGUMENT.** [Ask I](upstream/pr-i-spin-min-relay.md)
 and [ask M](upstream/pr-m-thruster-requirements-from-control.md) both lean on
 `MOT_SPIN_MIN` hurting precision alignment. At ~0.1° peak-to-peak that is **3.5 mm
@@ -3683,6 +3688,14 @@ undershoots that because it never reaches terminal descent.
 > **Warning: Leave at least 0.4 m of clearance below any commanded depth**, and the
 > same above it when rising. A `set_depth` that lands 0.3 m from the floor will
 > touch it.
+>
+> **Warning: on rev 17 and later the overshoot doubles, so 0.4 m is not enough.**
+> The same bench on 4ec820c (rev 20, 2026-12-10): 0.183 m at 0.5 m, 0.315 m at 1 m,
+> **0.649 m at 2 m, 0.598 m at 3 and 5 m**. Rev 17 bounds the integral's contribution
+> rather than error × time, and the depth loop's limit of 1.0 was not rescaled, so its
+> cap went from 0.1 to 1.0 (srot-control-board#154). Until that is fixed, leave **0.8 m**
+> and re-check the depth hold in water first. The two tests that held the 0.307 m
+> figure are strict expected failures linked to #154.
 
 **Caution:** Settling to ±0.05 m takes **7.5 s at 0.5 m and 11–16 s at 1.5–5 m.** A mission
 that commands a depth and immediately acts on it is acting during the overshoot.

@@ -135,18 +135,22 @@ def _limit_cycle_pp_deg(quantise: bool, **kw) -> float:
     return max(tail) - min(tail)
 
 
-def test_the_spin_min_floor_causes_a_yaw_limit_cycle():
-    """The actuator floor cannot be held at zero, so the hold hunts. Removing
-    the quantiser removes the hunt, which is what identifies the cause."""
-    assert _limit_cycle_pp_deg(True) > 20 * _limit_cycle_pp_deg(False)
+def test_the_spin_min_floor_no_longer_makes_the_yaw_hold_hunt():
+    """On firmware up to rev 16 the actuator floor made the hold hunt: 0.129 deg
+    peak-to-peak with the quantiser, 0.0002 without, the quantiser identified as
+    the cause. On rev 20 (4ec820c) the same flight measures 0.0026 deg; which
+    change between them removed it is not yet identified. Held here so a return
+    of the hunt fails."""
+    assert _limit_cycle_pp_deg(True) < 0.02
 
 
 def test_the_limit_cycle_is_a_TENTH_OF_A_DEGREE_and_that_matters():
     """A correction to our own upstream argument, and it belongs in a test so
     it is not quietly forgotten. Asks I and M lean on MOT_SPIN_MIN hurting
     precision alignment. Measured in closed loop, the steady-state cost is of
-    order a TENTH OF A DEGREE peak-to-peak -- about 3.5 mm at 2 m range, which
-    is far below the pixel tolerances the vision servo works to.
+    order a TENTH OF A DEGREE peak-to-peak on firmware to rev 16 (about 3.5 mm
+    at 2 m range, far below the vision servo's pixel tolerances), and a few
+    thousandths of a degree on rev 20 (measured-bars section 15).
 
     So the floor's real cost is NOT steady-state pointing jitter. It is the
     16.22 % LURCH when a small correction finally crosses the gate. The asks
