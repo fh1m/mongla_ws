@@ -148,3 +148,5 @@ Pushed to the firmware's `main` without pull requests; the drift test found them
 gains tuned before 17 do not carry; 18 names the battery roles. The vehicle flies frame
 4 (owner, 2026-12-10), and `hull_geometry.yaml` `frame` records its bow (-z). The ICM-42605
 diagnostics (`ICM_*`, the `esp32-icm-bench` build only) are not a control input yet.
+`connect` shows them, the Pico identity and the ESC masks in its `thrusters` and
+`icm-42605` groups; `bringup_check` fails a Pico on any protocol but 3, as the board does.

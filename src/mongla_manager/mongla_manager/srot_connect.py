@@ -127,7 +127,15 @@ _NAMED_GROUPS = (
                     'MIX_ZSUM', 'MIX_ZNUM', 'BARO_P2P', 'BARO_HEALT')),
     ('move',       ('MV_STATE', 'MV_TYPE', 'MV_PROG', 'STUNT_PRG')),
     ('vehicle',    ('GAIN', 'KILL', 'LEAK', 'WTEMP', 'CURR', 'MAGACC', 'ATUNE',
-                    'COMP_SEEN', 'FRAME_ACT', 'ESC_PRES')),
+                    'COMP_SEEN', 'FRAME_ACT', 'ESC_PRES', 'USER_CAP')),
+    # The ESP32-to-Pico link (rev 19-20 arm only on PIC_PROTO 3) and its ESCs:
+    # ESC_WARN, RPM_DIR and RPM_REV are masks of outputs, RPM_CAP the RPM schema.
+    ('thrusters',  ('PIC_SCHEMA', 'PIC_PROTO', 'PIC_TARGET', 'PIC_BACKND',
+                    'ESC_WARN', 'RPM_DIR', 'RPM_REV', 'RPM_CAP')),
+    # The ICM-42605 (esp32-icm-bench build): diagnostics, not yet a control input.
+    ('icm-42605',  ('ICM_OK', 'ICM_CTRL', 'ICM_N', 'ICM_MISS', 'ICM_IO', 'ICM_AGE',
+                    'ICM_BNO', 'ICM_BARO', 'ICM_TASK', 'ICM_GX', 'ICM_GY', 'ICM_GZ',
+                    'ICM_AX', 'ICM_AY', 'ICM_AZ')),
     ('firmware',   ('HEAP', 'STK_MAV', 'STK_SEN', 'STK_CTL', 'STK_UI',
                     'STK_LORA', 'STK_DSH')),
 )
