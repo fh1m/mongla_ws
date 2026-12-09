@@ -535,15 +535,17 @@ def board_health(v: View):
 
 
 def board_link(v: View):
-    """The one USB-C line: its use against capacity, the board's drops, every channel."""
+    """The one USB-C line: its use against capacity, drops each way, every channel."""
     # The per-message rates and named channels are tables in the Link
     # instrument; as raw message trees they read as JSON, not as a link.
     return row(
         (55, col(v('bytes', plot(series('/mongla/board_link.bytes_per_s', 'bytes/s'),
                                  series('/mongla/board_link.capacity_bytes_per_s',
                                         'capacity'))),
-                 v('drops', plot(series('/mongla/board_link.board_drop_pct', 'drop %'),
-                                 series('/mongla/board_link.board_errors', 'errors'))))),
+                 v('drops', plot(series('/mongla/board_link.board_drop_pct', 'board drop %'),
+                                 series('/mongla/board_link.board_errors', 'board errors'),
+                                 series('/mongla/board_link.host_lost_pct', 'host lost %'),
+                                 series('/mongla/board_link.host_bad_per_s', 'host bad/s'))))),
         (45, v('link', instrument('Link'))))
 
 

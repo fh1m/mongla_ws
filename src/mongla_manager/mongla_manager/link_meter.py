@@ -8,6 +8,12 @@ reads it into `/mongla/board_link`.
 The line is 115200 baud, 8N1: ten bits a byte, so 11520 bytes/s is all it can
 carry. The board's own view of the link (SYS_STATUS drop rate and error
 count) is kept beside ours, as it last arrived; absent until it does.
+
+That view is the board's RECEIVE side. Its transmit side is ours to count:
+every MAVLink frame carries its sender's sequence number, so a jump in it is
+frames the board sent that never reached the parser here (a bad frame, an
+overrun buffer, a dropped USB transfer). Without it a gap in a stream cannot
+be told from a board that stopped sending.
 """
 from __future__ import annotations
 
@@ -23,6 +29,8 @@ class LinkMeter:
     def __init__(self, window_s: float = WINDOW_S):
         self.window_s = window_s
         self._hits = collections.deque()          # (monotonic, type, bytes)
+        self._loss = collections.deque()          # (monotonic, frames lost before this one)
+        self._last_seq = {}                       # (sysid, compid) -> last sequence number
         self._lock = threading.Lock()
         self.drop_pct = math.nan
         self.errors = math.nan
@@ -37,9 +45,33 @@ class LinkMeter:
         if kind == 'SYS_STATUS':
             self.drop_pct = getattr(msg, 'drop_rate_comm', math.nan) / 100.0
             self.errors = float(getattr(msg, 'errors_comm', math.nan))
+        lost = None
+        try:
+            src = (msg.get_srcSystem(), msg.get_srcComponent())
+            seq = int(msg.get_seq())
+        except Exception:                          # noqa: BLE001 -- a bad frame has no header
+            src = None
         with self._lock:
+            if src is not None and kind != 'BAD_DATA':
+                last = self._last_seq.get(src)
+                lost = 0 if last is None else (seq - last - 1) % 256
+                self._last_seq[src] = seq
+                self._loss.append((now, lost))
             self._hits.append((now, kind, nbytes))
             self._trim(now)
+
+    def read_loss(self, now: float) -> tuple[int, int]:
+        """(frames lost, frames sent) over the window, from the senders' sequence."""
+        with self._lock:
+            self._trim(now)
+            lost = sum(n for _, n in self._loss)
+            return lost, lost + len(self._loss)
+
+    def read_bad(self, now: float) -> int:
+        """Frames that arrived and failed to parse, over the window."""
+        with self._lock:
+            self._trim(now)
+            return sum(1 for _, kind, _ in self._hits if kind == 'BAD_DATA')
 
     def read(self, now: float) -> tuple[float, dict]:
         """(bytes per second, {message type: frames per second}) over the window."""
@@ -54,3 +86,5 @@ class LinkMeter:
         cut = now - self.window_s
         while self._hits and self._hits[0][0] < cut:
             self._hits.popleft()
+        while self._loss and self._loss[0][0] < cut:
+            self._loss.popleft()

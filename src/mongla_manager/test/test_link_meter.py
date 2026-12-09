@@ -50,3 +50,44 @@ def test_a_frame_with_no_buffer_counts_and_never_raises():
 
 def test_the_line_is_115200_baud_8n1():
     assert LINE_BYTES_PER_S == 11520
+
+
+class Seq(Frame):
+    """A frame with a MAVLink sequence number and a source."""
+    def __init__(self, kind, seq, src=(1, 1)):
+        super().__init__(kind, 30)
+        self._seq, self._src = seq, src
+
+    def get_seq(self):
+        return self._seq
+
+    def get_srcSystem(self):
+        return self._src[0]
+
+    def get_srcComponent(self):
+        return self._src[1]
+
+
+def test_frames_the_board_sent_and_we_never_parsed_are_counted():
+    m = LinkMeter(window_s=2.0)
+    seqs = [s % 256 for s in range(250, 300) if s not in (260, 261, 262)]   # 3 lost, across the wrap
+    for i, s in enumerate(seqs):
+        m.note(Seq('ATTITUDE', s), i * 0.02)
+    assert m.read_loss(0.99) == (3, 47 + 3)
+
+
+def test_two_sources_keep_their_own_sequence():
+    m = LinkMeter(window_s=2.0)
+    for i in range(20):
+        m.note(Seq('ATTITUDE', i, (1, 1)), i * 0.02)
+        m.note(Seq('HEARTBEAT', 100 + i, (255, 190)), i * 0.02 + 0.01)
+    assert m.read_loss(0.5)[0] == 0
+
+
+def test_loss_ages_out_of_the_window_and_bad_frames_are_counted():
+    m = LinkMeter(window_s=1.0)
+    m.note(Seq('ATTITUDE', 0), 0.0)
+    m.note(Seq('ATTITUDE', 10), 0.1)            # 9 lost
+    m.note(Frame('BAD_DATA', None), 0.2)
+    assert m.read_loss(0.5) == (9, 11) and m.read_bad(0.5) == 1
+    assert m.read_loss(5.0) == (0, 0) and m.read_bad(5.0) == 0

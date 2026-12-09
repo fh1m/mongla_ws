@@ -362,6 +362,9 @@ class TelemetryMixin:
         msg.capacity_bytes_per_s = float(LINE_BYTES_PER_S)
         msg.board_drop_pct = float(self._link_meter.drop_pct)
         msg.board_errors = float(self._link_meter.errors)
+        lost, sent = self._link_meter.read_loss(time.monotonic())
+        msg.host_lost_pct = 100.0 * lost / sent if sent else math.nan
+        msg.host_bad_per_s = self._link_meter.read_bad(time.monotonic()) / self._link_meter.window_s
         msg.rates = [MessageRate(type=k, hz=float(v)) for k, v in rates.items()]
         msg.named = [NamedValue(name=k, value=math.nan if v is None else float(v),
                                 age_s=float(age))

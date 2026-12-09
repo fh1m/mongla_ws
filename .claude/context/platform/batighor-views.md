@@ -182,6 +182,11 @@ rows below (its clock and RTC cell, disk, the Hailo's temperature and clock, pow
 and temperature). `UNKNOWN` is a state, not a failure: on the bench there is no
 second board, so the kill switch is unseen, and the panel says that.
 
+The link view's drops plot carries both directions: the board's receive side
+(`SYS_STATUS` drop rate and errors) and ours (`host lost %`, frames the board
+sent that never parsed here, and `host bad/s`). A gap in `/mongla/imu` with no
+host loss is the board not sending; with it, the line or this end lost them.
+
 ![The board link view: bytes per second against the line's capacity, drops and errors, the share of the line in use, and tables of frames per second by message and the board's named channels.](../../../docs/imgs/batighor/board_link.webp)
 
 The one USB-C line: its use against capacity, the board's drops and errors, the
