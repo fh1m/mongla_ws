@@ -1112,3 +1112,30 @@ flashed with it.
 
 Raw logs and both parameter snapshots are on Kutum under
 `~/mongla/runs/bench-20261209/`.
+
+### Afternoon, 2026-12-09: the output map, the kill latch and firmware 317988c
+
+Same bench, hull level within 10 degrees, thruster power on, a person on the
+switch. Motors on outputs 1 and 3 only (our ESC firmware); the ESCs on 2 and 4
+answer and turn nothing; 5 to 8 are not attached. **Bench, not water.**
+
+| what was checked | what was seen |
+|---|---|
+| output to ESC (`tools/pool/srot_gate0.py map`, 15 % for 2 s each) | output 1 turned channel 1 only (5 818 rpm), 3 turned 3 only (6 005), 4 read 337 on 4, the rest none. No output turned a second channel. Each was below 300 rpm 0.18 to 0.43 s after the last keep-alive |
+| the mixer in MANUAL (`srot_gate0.py axes`, 30 %, 4 s legs) | sway and yaw turn output 1 (6 890 and 8 000 rpm, both signs), heave output 3 (8 300, both signs), surge neither. The `MONGLA7_T` order for the four wired outputs |
+| reversal | with 2 s legs sway minus and heave plus read near idle: an unloaded motor still coasting from the previous leg took over a second to reverse. 4 s legs are symmetric |
+| `drive` in DEPTH_HOLD | output 3 turned through every leg, surge and yaw included: the board levels a hull resting at -10 degrees of pitch. A bench drive in a holding mode cannot show what one axis demand does; MANUAL can |
+| thruster power cut while a host keeps demanding, firmware before 354d935 | the board stayed armed and accepted every keep-alive with the power off. Nothing restarted at power-up under a constant demand, which is the ESC refusing to start, not a latch |
+| the same, on 317988c | `Thruster power cut - outputs inhibited` and every keep-alive refused from the cut; output 1 under 300 rpm in 0.28 s; after power returned `Thruster power restored - disarm to re-arm` and 0 rpm to the end of the 30 s demand. The board saw the cut 0.5 s before the host's `KILL` changed |
+| the flash | full 4 MB backed up first (on Kutum, `backup-pre317988c.bin`), partition table byte-identical, app only at 0x10000, hash verified, all 241 parameters unchanged |
+| the vertical probe on 317988c | `MIX_VERT` 1, `MIX_VSGN` 4, `MIX_ZSUM` 3.988, `MIX_ZNUM` 4, `FRAME_ACT` 3, `ESC_PRES` 15 |
+
+**Caution:** the board's `CFG` line gives effective directions
+`-1,1,1,1,1,1,1,-1` while `MOT_1..8_DIRECTION` read `-1,1,1,1,-1,-1,-1,1`:
+stored motor-detect signs flip outputs 5 to 8 (firmware #34). They take effect
+the moment those outputs are wired, so read the `CFG` line, not the parameters,
+when the remaining thrusters go on.
+
+Still open: which physical thruster each output drives and its rotation sense,
+the bow reference, and outputs 5 to 7. Evidence is on firmware #82 and #41.
+Raw records are on Kutum under `~/mongla/runs/bench-20261209b/`.
