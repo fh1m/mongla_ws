@@ -96,15 +96,21 @@ def test_a_stream_the_board_gave_up_on_is_reported_incomplete(link):
 # ── Build provenance: which firmware a snapshot came from (#617) ─────────────
 
 def test_the_build_of_an_unanswered_request_is_unknown_not_zero():
-    assert sc.build_of(None) == {'behaviour_rev': None, 'flight_sw': None,
-                                 'custom_tag': None, 'exact_build_verified': False}
+    assert sc.build_of(None) == {
+        'behaviour_rev': None, 'flight_sw': None, 'custom_tag': None,
+        'exact_build_verified': False, 'identity_schema': None, 'build_id': None, 'source_commit': None,
+            'profile': None,
+            'verification': 'the board sends no build identity (firmware before 77f963d)'}
 
 
 def test_the_build_names_the_behaviour_rev_and_version():
     av = NS(middleware_sw_version=15, flight_sw_version=(0 << 24) | (2 << 16) | (1 << 8),
             flight_custom_version=b'HENGLA\x00\x00')
-    assert sc.build_of(av) == {'behaviour_rev': 15, 'flight_sw': 'v0.2.1',
-                               'custom_tag': 'HENGLA', 'exact_build_verified': False}
+    assert sc.build_of(av) == {
+        'behaviour_rev': 15, 'flight_sw': 'v0.2.1', 'custom_tag': 'HENGLA',
+        'exact_build_verified': False, 'identity_schema': None, 'build_id': None, 'source_commit': None,
+            'profile': None,
+            'verification': 'the board sends no build identity (firmware before 77f963d)'}
 
 
 def test_a_diff_across_builds_says_so(tmp_path, capsys):

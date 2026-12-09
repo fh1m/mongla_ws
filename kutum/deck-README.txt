@@ -5,6 +5,10 @@ The deck: everything the operator sets on the day, in one place.
   courses/<name>.yaml     the venue, ONE file: pool depth and floor survey,
                           tile size, lane lines, the depth floor, and every
                           prop's position, heading and measured width.
+  firmware/<id>.json      the build manifest (build-manifest.json from the
+                          firmware CI artifact) of each SROT build flashed.
+                          `connect` names a board whose identity matches one;
+                          any other build reads unverified.
 
 Nothing about the venue goes in bringup.yaml: a value set in both is refused
 at launch. Edit, then check before anything moves:

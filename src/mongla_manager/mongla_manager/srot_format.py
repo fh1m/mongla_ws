@@ -131,6 +131,8 @@ def reported_firmware_identity(version_message) -> dict:
 
     Stock Hengla writes a product tag to flight_custom_version, not a build hash.
     Preserve opaque bytes for diagnosis without interpreting them as attestation.
+    The build identity is decoded here and verified only by a CI manifest
+    (`firmware_manifest`), so `exact_build_verified` stays False in this dict.
     """
     custom = getattr(version_message, 'flight_custom_version', None)
     if isinstance(custom, (bytes, bytearray, list, tuple)) and len(custom) <= 8:
@@ -147,8 +149,28 @@ def reported_firmware_identity(version_message) -> dict:
         'software_version_packed': version if isinstance(version, int) and version > 0 else None,
         'custom_tag': tag,
         'custom_hex': raw.hex() if any(raw) else None,
+        **_build_identity(version_message),
         'exact_build_verified': False,
     }
+
+
+def _build_identity(version_message) -> dict:
+    """Identity schema 1 (firmware 77f963d): middleware_custom_version then
+    os_custom_version, 16 raw bytes, as lowercase hex. Schema 0, a missing
+    field or an all-zero identity is no identity. Matching it to a CI manifest
+    is `firmware_manifest.verify`'s job; this only decodes it."""
+    schema = getattr(version_message, 'os_sw_version', None)
+    schema = schema if isinstance(schema, int) else None
+    bid = None
+    if schema == 1:
+        try:
+            raw = (bytes(getattr(version_message, 'middleware_custom_version'))
+                   + bytes(getattr(version_message, 'os_custom_version')))
+        except (TypeError, ValueError, AttributeError):
+            raw = b''
+        if len(raw) == 16 and any(raw):
+            bid = raw.hex()
+    return {'identity_schema': schema, 'build_id': bid}
 
 
 def fw_version(packed) -> str:

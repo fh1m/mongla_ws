@@ -148,6 +148,13 @@ timing measurements.
 `connect` **reports**; `bringup_check` **grades and gates**. Use the first to look, the second
 to decide.
 
+`connect` also names the firmware build. From firmware 77f963d the board reports a
+128-bit build identity; `firmware_manifest.py` matches it against the CI build
+manifests kept in `~/mongla/deck/firmware/` (`$MONGLA_FIRMWARE_MANIFESTS`), and only a
+clean, unpatched CI build verifies. A local build reports its identity and reads
+unverified, because CI did not build it. A `--params-out` snapshot records the same
+identity, commit and verdict, so a parameter set says which binary it came from.
+
 ## The map
 
 | File | Role |
@@ -227,6 +234,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `dispatch_policy.py` | Pure goal-acceptance policy for the /mongla/move action server. |
 | `distance_state.py` | manager-side bridge to the downward distance estimator. |
 | `doing.py` | What the vehicle is doing: every verb the manager takes, as it starts and as it ends. |
+| `firmware_manifest.py` | Which firmware build is on the board: its identity, matched to a CI manifest. |
 | `flare_order_send.py` | ``ros2 run mongla_manager flare_order R-B-Y --port /dev/ttyACM0`` -- tell the vehicle. |
 | `health.py` | One health surface. Four states, and UNKNOWN is not OK. |
 | `health_reporters.py` | Each subsystem's private dialect, translated once. |
