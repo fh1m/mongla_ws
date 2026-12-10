@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "steps": [
+    {"op": "depth", "meters": 0.3},
+    {"op": "forward", "seconds": 1, "thrust": 0.2},
+    {"op": "wait", "seconds": 5},
+    {"op": "backward", "seconds": 1, "thrust": 0.2},
+    {"op": "left", "seconds": 1, "thrust": 0.2},
+    {"op": "right", "seconds": 1, "thrust": 0.2},
+    {"op": "yaw", "degrees": 15},
+    {"op": "depth", "meters": 0}
+  ]
+}

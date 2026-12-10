@@ -41,3 +41,12 @@ def test_the_linter_catches_what_it_exists_for():
         assert ck.check(cmd, 'operator doc', ''), f'not caught: {cmd}'
     assert not ck.check('ros2 launch mongla_manager bringup.launch.py vision:=true',
                         'operator doc', '')
+
+
+def test_timed_mission_file_paths():
+    ck = command_lint.Checker()
+    for command in ('ros2 run mongla_planner mission --file does-not-exist.json',
+                    'ros2 run mongla_planner mission --file --check'):
+        assert ck.check(command, 'operator doc', '')
+    assert not ck.check('ros2 run mongla_planner mission --file config/timed-water-test.json --check',
+                        'operator doc', '')

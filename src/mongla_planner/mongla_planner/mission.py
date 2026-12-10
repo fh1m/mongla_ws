@@ -23,6 +23,7 @@ manager's mission watchdog.
 """
 
 import argparse
+from pathlib import Path
 import sys
 import threading
 
@@ -33,6 +34,7 @@ from rclpy.signals import SignalHandlerOptions
 from .client      import MonglaClient
 from .mongla_dsl  import MonglaMission
 from .missions    import discover
+from . import timed_mission
 
 
 _ABORT_BANNER = """\
@@ -121,6 +123,10 @@ def _build_parser(known):
         help=f'mission to run. Known: {sorted(known)}')
     parser.add_argument(
         '--list', action='store_true', help='list known missions and exit')
+    parser.add_argument('--file', type=Path, help='run a version 1 timed-move JSON file')
+    parser.add_argument('--check', action='store_true', help='validate --file and exit before connecting')
+    parser.add_argument('--countdown', type=int, default=0,
+                        help='disarmed tether removal window in seconds for --file')
     parser.add_argument(
         '--allow-no-height', action='store_true',
         help='start even though flow has no floor (a bench run): every '
@@ -228,14 +234,29 @@ class MissionText:
 
 def main(args=None):
     missions = discover()
-    parsed   = _build_parser(missions).parse_args(args)
+    parser = _build_parser(missions)
+    parsed = parser.parse_args(args)
+    steps = None
+    if parsed.file:
+        if parsed.name or parsed.list or parsed.allow_no_height or not 0 <= parsed.countdown <= 120:
+            parser.error('--file accepts --check and --countdown (0–120 seconds)')
+        try:
+            steps = timed_mission.parse(parsed.file.read_text(encoding='utf-8-sig'))
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        if parsed.check:
+            print(f'{parsed.file}: {len(steps)} valid timed steps')
+            return
+        parsed.name = parsed.file.name
+    elif parsed.check or parsed.countdown:
+        parser.error('--check and --countdown require --file')
 
     if parsed.list or not parsed.name:
         for name in sorted(missions):
             print(name)
         sys.exit(0 if parsed.list else 2)
 
-    if parsed.name not in missions:
+    if steps is None and parsed.name not in missions:
         print(f"Unknown mission '{parsed.name}'. Known: {sorted(missions)}",
               file=sys.stderr)
         sys.exit(2)
@@ -258,15 +279,19 @@ def main(args=None):
     try:
         client.wait_for_connection(timeout=15.0)
         keepalive = MissionKeepAlive(node, parsed.name).start()
-        client.on_send = MissionText(node, parsed.name, missions[parsed.name]).on_send
-        # Before anything moves: the course's floor to flow, then refuse a run
-        # flow cannot scale; the depth-floor warning at every start.
         from . import preflight
-        preflight.run(mongla, node, log, missions[parsed.name],
-                      allow_no_height=parsed.allow_no_height,
-                      require_depth_guard=parsed.name.startswith('sauvc_'))
+        if steps is None:
+            client.on_send = MissionText(node, parsed.name, missions[parsed.name]).on_send
+            preflight.run(mongla, node, log, missions[parsed.name],
+                          allow_no_height=parsed.allow_no_height,
+                          require_depth_guard=parsed.name.startswith('sauvc_'))
+        else:
+            preflight.timed_depth_guard(node, log, steps)
         log.info(f'=== mission "{parsed.name}" -- start ===')
-        missions[parsed.name](mongla, log_fn)
+        if steps is None:
+            missions[parsed.name](mongla, log_fn)
+        else:
+            timed_mission.run_steps(mongla, steps, log_fn, countdown=parsed.countdown)
         # Disarm on the SUCCESS path too (DSL-M2). A directly-runnable chunk
         # (task_bin / task_gate / task_slalom / task_return) only restores its
         # camera on exit -- run STANDALONE it would otherwise finish ARMED. Doing

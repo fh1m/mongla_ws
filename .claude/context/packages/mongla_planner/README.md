@@ -149,6 +149,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `preflight.py` | Before a mission moves: does the velocity sensor have a floor, and is there a depth floor? |
 | `resilience.py` | Make a task survive its own failures. The idiom, without the tree library. |
 | `run_budget.py` | What is still worth attempting, given the clock. Effort is not points. |
+| `timed_mission.py` | Validated control-only mission files shared with the Bondor operator workflow. |
 | `vision_dsl.py` | mongla.vision.* closed-loop sub-namespace (two verbs). |
 | `missions/competition_config.py` | Competition pool-day constants for RoboSub 2026. |
 | `missions/demo_dual_camera.py` | gate → bin → torpedo across TWO cameras, ONE detector at a time. |
