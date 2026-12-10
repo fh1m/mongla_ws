@@ -17,6 +17,7 @@ against the code that will actually receive it:
   ros2 run PKG EXE             EXE is a console_script of PKG
   ... mongla VERB --flag x     parsed by the real `mongla` CLI parser
   ... mission NAME             NAME is a mission module with a run()
+  ... mission --file PATH       PATH is a valid timed-mission JSON file
 
 Nothing is executed: no node starts, no board is touched.
 
@@ -33,6 +34,7 @@ from __future__ import annotations
 import argparse
 import ast
 import re
+import runpy
 import shlex
 import sys
 from dataclasses import dataclass
@@ -207,7 +209,7 @@ def sources():
                 continue
             # A test holds wrong commands on purpose (injections); it is
             # not something an operator reads.
-            if p == Path(__file__).resolve() or '/test/' in str(p):
+            if p == Path(__file__).resolve() or 'test' in p.relative_to(ROOT).parts:
                 continue
             seen.add(p)
             yield p
@@ -314,6 +316,20 @@ class Checker:
         if '--ros-args' in args:
             args = args[:args.index('--ros-args')]
         if pkg == 'mongla_planner' and exe == 'mission':
+            if '--file' in args:
+                index = args.index('--file') + 1
+                if index >= len(args) or args[index].startswith('--'):
+                    return ['`mission --file` requires a path']
+                filename = args[index]
+                if _PLACEHOLDER.search(filename):
+                    return []
+                try:
+                    source = (ROOT / filename).read_text(encoding='utf-8-sig')
+                    parser = runpy.run_path(str(self.pkgs[pkg] / pkg / 'timed_mission.py'))['parse']
+                    parser(source)
+                except (OSError, ValueError) as exc:
+                    return [f'timed mission `{filename}`: {exc}']
+                return []
             names = [a for a in args if not a.startswith('-')]
             # A document that says "drop this in missions/<name>.py" is
             # teaching the reader to CREATE that mission; it is not a typo.
