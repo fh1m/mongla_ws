@@ -1,4 +1,4 @@
-"""Bringup checks of the SROT board (`bringup_check`): firmware, barometer, depth loop, failsafe, memory, frame, Pico link, ESC warnings.
+"""Bringup checks of the SROT board (`bringup_check`): firmware, barometer, depth loop, failsafe, memory, frame, Pico link, ESC warnings, ICM.
 
 The verdict functions are pure -- they take values already read -- so each is tested
 without a board. `_check_srot` is the one that talks to it, read-only.
@@ -422,6 +422,32 @@ def _pico_verdict(named: dict) -> tuple[str, str, str]:
     return (PASS, 'thruster link', ident)
 
 
+def _icm_verdict(named: dict) -> tuple[str, str, str]:
+    """The ICM-42605, graded as the build uses it.
+
+    ICM_CTRL is sent only by an SROT_ICM_CONTROL build, which flies on the ICM
+    and refuses to arm when it is stale (`arming.cpp`); ICM_REF adds that the
+    attitude is not coasting on holdover. ICM_OK alone is the diagnostic build.
+    """
+    def one(key):
+        v = named.get(key)
+        return v is not None and v == v and v >= 0.5
+    if 'ICM_CTRL' in named:
+        if not (one('ICM_CTRL') and one('ICM_OK')):
+            return (FAIL, 'ICM-42605: control IMU',
+                    'ICM attitude unavailable: this build flies on the ICM and the '
+                    'board will not arm until it is fresh')
+        if not one('ICM_REF'):
+            return (FAIL, 'ICM-42605: control IMU',
+                    'ICM attitude on holdover (ICM_REF 0): not a verified reference')
+        return (PASS, 'ICM-42605', 'control IMU, fresh and verified')
+    if 'ICM_OK' in named:
+        if one('ICM_OK'):
+            return (PASS, 'ICM-42605', 'diagnostics only: the board flies on the BNO08x')
+        return (WARN, 'ICM-42605', 'fitted but not fresh (ICM_OK 0); control is on the BNO08x')
+    return (WARN, 'ICM-42605', 'not reported: this build flies on the BNO08x alone')
+
+
 def _esc_warning_verdict(mask: float | None) -> tuple[str, str, str]:
     """ESC_WARN: one bit per output whose ESC flags a warning. Absent is not zero."""
     if mask is None or mask != mask:
@@ -669,6 +695,7 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
                                   named.get('FRAME_ACT')))
         out.append(_pico_verdict(named))
         out.append(_esc_warning_verdict(named.get('ESC_WARN')))
+        out.append(_icm_verdict(named))
         out.append(_gcs_failsafe_verdict(_read_param(conn, 'FS_GCS_ENABLE'),
                                          _read_param(conn, 'FS_GCS_COMPID')))
     except Exception as exc:                       # noqa: BLE001

@@ -29,6 +29,7 @@ These are not tests, they are permissions. A NO here ends the day.
 | 0.65 | **each transverse propeller turns free in its duct** (#507: the CAD leaves 0.9 mm radial margin and intersects at sampled angles) | turn each by hand, unpowered, through a full revolution | no contact, no scrape mark |
 | 0.66 | **the board flies frame 4** | `ros2 run mongla_manager bringup_check` | `FRAME_ACT 4 (torpedo7)`; set with `connect --param-set FRAME_CLASS 4` and a reboot |
 | 0.67 | **the Pico arms with the board** | same | `thruster link` passes: `PIC_PROTO` 3. Any other and the board refuses to arm ("Pico firmware update needed") |
+| 0.68 | **the attitude source is the one the build flies on** | same | `ICM-42605` row: a control build (ICM_CTRL sent) passes only fresh and verified; a BNO08x build says so |
 | 0.7 | **the mixer drives this hull** | `ros2 run mongla_planner mongla motor_test --target <n> --gain 10 --duration 1` per output, in air | each output spins the thruster the mixer thinks it does, in the direction it thinks |
 
 **Warning: 0.7 has never been checked on this vehicle.** Since srot #147 every build
