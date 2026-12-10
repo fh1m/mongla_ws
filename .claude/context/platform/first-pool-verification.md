@@ -61,7 +61,14 @@ the mission in two panes of one tmux session on Kutum.
 | 2 | `ros2 run mongla_planner mission wet_verbs` | on | every board verb once at 0.5 m and gain 30, then `drive` |
 | 3 | `ros2 run mongla_planner mission out_and_back` | pulled in the countdown | the untethered run: dive, out, half turn, back, kill-switch hold |
 
-A refused verb ends stages 1 and 2 with `surface()` and `disarm()`. Every
+A refused verb ends stages 1 and 2 with `surface()` and `disarm()`.
+
+Each stage ends with the board in SURFACE, where every move is refused. The next
+mission's `mission_reset` leaves it for STABILIZE only when the board is disarmed
+and the host reads the leak sensor dry, and says so in the log; armed, or wet, it
+stays in SURFACE, and the board refuses to arm into a leak anyway (`arming.cpp`).
+**Before starting the next stage, read why the board surfaced** (the mission's
+last lines, or Batighor): a failsafe is a reason to stop, not to restart. Every
 mission ends on `surface()`, and `test_surface_is_the_last_motion_of_every_mission`
 holds that for every mission in the package. Rakibul's timed JSON files
 (`docs/timed-water-test.md`) are the same verbs from Bondor.

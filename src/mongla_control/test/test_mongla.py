@@ -292,6 +292,48 @@ def test_mission_reset_survives_calibration_error():
     assert m.mission_reset().success is True
 
 
+def test_mission_reset_leaves_surface_when_disarmed(monkeypatch):
+    """The water-day rehearsal: a stage ending in surface() leaves the board in
+    SURFACE, and the next stage's first move is refused. A mission start while
+    DISARMED is the operator's deliberate act, so mission_reset leaves SURFACE
+    for STABILIZE and says so; arming still goes through the board's leak and
+    kill checks."""
+    monkeypatch.setattr(time, 'sleep', lambda *_: None)
+    m = _mongla(armed=False, depth=0.0)
+    m.fc._mode = 'SURFACE'
+    r = m.mission_reset()
+    assert r.success is True and m.fc.get_mode() == 'STABILIZE'
+    assert 'SURFACE' in r.message
+
+
+def test_mission_reset_never_leaves_surface_while_armed():
+    """Armed in SURFACE is a failsafe or the operator's surface mid-run:
+    leaving it would re-dive the hull."""
+    m = _mongla(armed=True, depth=-0.3)
+    m.fc._mode = 'SURFACE'
+    m.mission_reset()
+    assert m.fc.get_mode() == 'SURFACE'
+
+
+def test_mission_reset_never_leaves_surface_on_a_leak(monkeypatch):
+    monkeypatch.setattr(time, 'sleep', lambda *_: None)
+    m = _mongla(armed=False, depth=0.0)
+    m.fc._mode = 'SURFACE'
+    m.fc.leak_state = lambda: (True, True)
+    r = m.mission_reset()
+    assert r.success is False and 'LEAK' in r.message
+    assert m.fc.get_mode() == 'SURFACE'
+
+
+def test_mission_reset_says_when_surface_would_not_clear(monkeypatch):
+    monkeypatch.setattr(time, 'sleep', lambda *_: None)
+    m = _mongla(armed=False, depth=0.0)
+    m.fc._mode = 'SURFACE'
+    m.fc.set_mode = lambda name, timeout=8.0, **kw: (False, 'TIMEOUT')
+    r = m.mission_reset()
+    assert r.success is False and 'SURFACE' in r.message
+
+
 # ── calc_distance (downward optical-flow odometry bracket) ───────────────────
 class _FakeDistanceState:
     def __init__(self, dist=1.23):
