@@ -77,7 +77,7 @@ def _build_parser():
     parser = argparse.ArgumentParser(prog='mongla')
     sub    = parser.add_subparsers(dest='cmd', required=True)
     for name, spec in COMMANDS.items():
-        cmd_parser = sub.add_parser(name, help=spec['help'])
+        cmd_parser = sub.add_parser(name, help=spec['help'], aliases=['wait'] if name == 'pause' else [])
         live_tuned = name in _LIVE_TUNED_COMMANDS
         for field in spec['fields']:
             has_default = field in spec['defaults']
@@ -123,6 +123,8 @@ def _fields_from_args(cmd, args):
 
 def main():
     args = _build_parser().parse_args()
+    if args.cmd == 'wait':
+        args.cmd = 'pause'
 
     # NO rclpy SIGINT handler. rclpy's default one SHUTS THE CONTEXT DOWN on
     # Ctrl-C, so the abort path below cannot publish a cancel, stop or

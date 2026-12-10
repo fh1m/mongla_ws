@@ -134,6 +134,19 @@ def _manager_param(node, name: str, timeout: float = 2.0):
         node.destroy_client(cli)
 
 
+def timed_depth_guard(node, log, steps):
+    """Control-only files use the manager depth guard without requiring optical flow."""
+    deepest = max((s['meters'] for s in steps if s['op'] == 'depth'), default=0)
+    limit = _manager_param(node, 'shield_max_depth_m')
+    warning = shield_warning(limit)
+    if warning:
+        if deepest > 0:
+            raise RuntimeError('Timed mission dive refused. ' + warning)
+        log.warning(warning)
+    elif deepest > float(limit):
+        raise RuntimeError(f'Timed mission depth {deepest:g} m exceeds the manager guard {limit:g} m')
+
+
 def run(mongla, node, log, mission_fn, *, allow_no_height: bool,
         require_depth_guard: bool = False) -> None:
     """Give flow the course's floor, then refuse a run flow cannot scale."""
