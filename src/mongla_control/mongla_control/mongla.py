@@ -566,6 +566,30 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
                 self._run_baro_calibration(settle_s=2.5, strict=False)
             except Exception as exc:   # noqa: BLE001 -- reset must always complete
                 self.log.warning(f'[BARO ] mission_reset calibration skipped: {exc!r}')
+            # A run that ended in surface() leaves the board in SURFACE, where
+            # every SROT_MOVE is refused, so the next mission would stop at its
+            # first move. Starting a mission while DISARMED is the deliberate
+            # exit that refusal asks for; armed in SURFACE (a failsafe, or a
+            # surface mid-run) is never left here.
+            if not self.fc.is_armed() and self.fc.get_mode() == 'SURFACE':
+                # A leak also surfaces the board. The board refuses to arm into
+                # one (arming.cpp), and this never leaves SURFACE while the host
+                # reads it wet either.
+                leak_state = getattr(self.fc, 'leak_state', None)
+                if leak_state is not None and leak_state()[1] is True:
+                    self.log.error('[MODE ] mission_reset: board in SURFACE with a LEAK '
+                                   '-- staying in SURFACE')
+                    return self._make_result(
+                        False, 'mission_reset: LEAK -- the board stays in SURFACE')
+                ok, why = self.fc.set_mode('STABILIZE', 8.0, abort_fn=self._abort_fn)
+                if not ok:
+                    self.log.error(f'[MODE ] mission_reset could not leave SURFACE: {why}')
+                    return self._make_result(
+                        False, f'mission_reset: board stays in SURFACE ({why}); every '
+                               f'move will be refused')
+                self.log.warning('[MODE ] mission_reset left SURFACE for STABILIZE (disarmed)')
+                return self._make_result(True, 'mission_reset: completed, left SURFACE '
+                                               'for STABILIZE')
             return self._make_result(True, 'mission_reset: completed')
 
     def calibrate_depth(self, settle_s=2.5):

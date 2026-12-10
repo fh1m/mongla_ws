@@ -236,6 +236,23 @@ class MissionText:
             pass
 
 
+def failure_chain(exc: BaseException) -> str:
+    """Every error in the chain, the first cause first.
+
+    A mission that ends in `finally: surface()` replaces its own error with the
+    surface's when that raises too, and the operator then reads why the surface
+    failed and never why the stage stopped. Python keeps the earlier one on
+    `__context__` (or `__cause__`); this prints the whole chain.
+    """
+    chain, seen = [], set()
+    e = exc
+    while e is not None and id(e) not in seen:
+        seen.add(id(e))
+        chain.append(f'{type(e).__name__}: {e}')
+        e = e.__cause__ or e.__context__
+    return ' -> then '.join(reversed(chain))
+
+
 def main(args=None):
     missions = discover()
     parser = _build_parser(missions)
@@ -315,7 +332,7 @@ def main(args=None):
         disarmed = _abort_sequence(mongla, log, parsed.name)
         exit_code = 130
     except Exception as exc:
-        log.error(f'mission "{parsed.name}" FAILED: {exc}')
+        log.error(f'mission "{parsed.name}" FAILED: {failure_chain(exc)}')
         # A mission that raised mid-flight leaves the sub ARMED (and possibly with
         # a heading lock streaming Ch4). Best-effort release+stop+disarm here so an
         # unhandled exception never ends with thrusters live or the lock driving
