@@ -57,11 +57,15 @@ the mission in two panes of one tmux session on Kutum.
 
 | stage | mission | tether | what it proves |
 |---|---|---|---|
-| 1 | `ros2 run mongla_planner mission wet_depth` | on | depth loop in `AUTO`: 0.3 m then 0.5 m, a 20 s hold at each |
-| 2 | `ros2 run mongla_planner mission wet_verbs` | on | every board verb once at 0.5 m and gain 30, then `drive` |
+| 1 | `ros2 run mongla_planner mission wet_depth` | pulled in the countdown | depth loop in `AUTO`: 0.3 m then 0.5 m, a 20 s hold at each |
+| 2 | `ros2 run mongla_planner mission wet_verbs` | pulled in the countdown | every board verb once at 0.5 m and gain 30, then `drive` |
 | 3 | `ros2 run mongla_planner mission out_and_back` | pulled in the countdown | the untethered run: dive, out, half turn, back, kill-switch hold |
 
-A refused verb ends stages 1 and 2 with `surface()` and `disarm()`.
+Each stage counts down 15 s on Kutum before it arms (`TETHER_S`), and refuses
+the countdown outside tmux; with the tether kept on, the countdown is only a
+wait (`test_water_stages_count_down_before_arming.py`). A refused verb ends
+stages 1 and 2 with `surface()` and `disarm()`, and the run's record in
+`~/mongla_runs/` names it as a failed row, with the release's commit in `git_sha`.
 
 Each stage ends with the board in SURFACE, where every move is refused. The next
 mission's `mission_reset` leaves it for STABILIZE only when the board is disarmed

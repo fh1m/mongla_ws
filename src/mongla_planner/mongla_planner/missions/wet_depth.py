@@ -1,8 +1,9 @@
 """wet_depth -- the first wet run: the board's depth loop, closed in AUTO, shallow.
 
 Stage 1 of the control-only water test (first-pool-verification.md section 1).
-Run it tethered, with a human on the kill switch: no countdown, because the
-operator watches every step from the dev box.
+Run it inside tmux on the vehicle, with a human on the kill switch. It counts
+down TETHER_S on the host before arming, so the tether can be pulled; tethered,
+the countdown is just a wait.
 
     arm -> 0.3 m, hold -> 0.5 m, hold -> surface -> disarm
 
@@ -17,6 +18,7 @@ depth it never reached. Watch `depth`, `DEPTH_OUT` and the mode in Batighor.
 BUILT, NEVER FLOWN.
 """
 
+TETHER_S    = 15       # countdown before arming, on the host
 MAX_DEPTH_M = 1.5        # the deepest floor this run accepts (shield_max_depth_m)
 STEPS_M     = (0.3, 0.5) # positive metres down, shallow first
 SETTLE_S    = 3.0        # the board must hold the target this long to finish set_depth
@@ -32,6 +34,7 @@ def _must(result, what):
 def run(mongla, log=None):
     mongla.mission_reset()
     try:
+        mongla.countdown(TETHER_S)
         mongla.arm()
         for down in STEPS_M:
             _must(mongla.set_depth(-down, timeout=TIMEOUT_S, settle=SETTLE_S),

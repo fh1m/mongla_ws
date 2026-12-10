@@ -74,3 +74,37 @@ def test_git_sha_never_raises(monkeypatch):
         raise FileNotFoundError('git')
     monkeypatch.setattr(dsl_report.subprocess, 'run', _boom)
     assert dsl_report._git_sha() == ''
+
+
+def test_a_verb_that_raises_is_recorded_as_a_failure(tmp_path, monkeypatch):
+    """The client RAISES on a refused goal (MoveFailed). The row used to be
+    appended only after send() returned, so the verb that ended a run was
+    missing and a failed mission's record read `fail_count: 0` (Kutum,
+    out_and_back on the real board, 2026-12-10)."""
+    import pytest
+    from mongla_planner.client import MoveFailed
+
+    def refuse(cmd, **fields):
+        raise MoveFailed(f'Goal "{cmd}" FAILED: arm: PREARM_REJECTED')
+
+    m = _board([])
+    m.client = SimpleNamespace(send=refuse, last_goal_id='')
+    with pytest.raises(MoveFailed):
+        m._send('arm', timeout=1.0)
+    assert m._scoreboard and m._scoreboard[-1]['cmd'] == 'arm'
+    assert m._scoreboard[-1]['success'] is False
+    assert 'PREARM_REJECTED' in m._scoreboard[-1]['msg']
+
+    monkeypatch.setenv('MONGLA_RUN_DIR', str(tmp_path))
+    m.log_scoreboard(json_path='auto', mission='out_and_back')
+    payload = json.loads(next(tmp_path.glob('out_and_back_*.json')).read_text())
+    assert payload['fail_count'] == 1
+
+
+def test_a_kutum_release_names_its_commit(tmp_path):
+    """A release is an rsync with no .git, so the record's git_sha was ''."""
+    (tmp_path / '.kutum-deployed').write_text('f2af35bd from auv-dev 2026-12-10T11:00:21Z\n')
+    deep = tmp_path / 'install' / 'mongla_planner' / 'lib'
+    deep.mkdir(parents=True)
+    assert dsl_report._deployed_sha(str(deep)) == 'f2af35bd'
+    assert dsl_report._deployed_sha(str(tmp_path.parent)) == ''

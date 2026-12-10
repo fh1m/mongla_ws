@@ -1,6 +1,7 @@
 """wet_verbs -- stage 2 of the control-only water test: every motion verb once.
 
-Run it tethered, with a human on the kill switch, after wet_depth passes. At one
+Run it inside tmux after wet_depth passes, with a human on the kill switch;
+like out_and_back it counts down TETHER_S before arming, so it runs untethered. At one
 shallow depth, each board verb runs once at a low gain with a hold between, then
 `drive` (the MANUAL_CONTROL path the vision verbs use, in DEPTH_HOLD) runs once:
 
@@ -14,6 +15,7 @@ depth after each one. A refused verb ends the run.
 BUILT, NEVER FLOWN. The gains are a first guess, low on purpose.
 """
 
+TETHER_S    = 15       # countdown before arming, on the host
 MAX_DEPTH_M = 1.5
 DEPTH_M     = 0.5
 LEG_S       = 2.0
@@ -32,6 +34,7 @@ def _must(result, what):
 def run(mongla, log=None):
     mongla.mission_reset()
     try:
+        mongla.countdown(TETHER_S)
         mongla.arm()
         _must(mongla.set_depth(-DEPTH_M, timeout=40.0, settle=3.0), f'set_depth {DEPTH_M} m')
         steps = (

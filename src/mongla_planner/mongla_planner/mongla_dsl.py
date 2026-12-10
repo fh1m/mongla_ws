@@ -304,7 +304,18 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
     def _send(self, cmd: str, **fields):
         fields = {k: _to_float(v) for k, v in fields.items()}
         t0     = _time.monotonic()
-        result = self.client.send(cmd, **fields)
+        try:
+            result = self.client.send(cmd, **fields)
+        except Exception as exc:
+            # The client raises on a refused or failed goal. Record it before
+            # re-raising: the verb that ends a run is the row the record needs.
+            self._scoreboard.append({
+                'cmd': cmd, 'success': False,
+                'elapsed': round(_time.monotonic() - t0, 2),
+                'msg': f'{type(exc).__name__}: {exc}',
+                'goal': str(getattr(self.client, 'last_goal_id', '') or '')[:8],
+            })
+            raise
         elapsed = _time.monotonic() - t0
         # Level by outcome. Every verb used to log at INFO, so a failure and a
         # success were visually identical in a pool scrollback and differed only
