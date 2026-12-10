@@ -366,8 +366,9 @@ class Board:
 
     def feedforward(self, *, roll=0.0, pitch=0.0, yaw=0.0, throttle=0.0,
                     gx=0.0, gy=0.0, gz=0.0, mode=0, learn=False):
-        """`feedforward::apply` -- the drag / cross-coupling / CoB-trim layer
-        that sits between the mode and the mixer. Returns the modified demands."""
+        """`feedforward::applyTrim` -- the centre-of-buoyancy trim between the
+        mode and the mixer (drag and cross-coupling are in the rate loop since
+        Hengla afc213d). Returns the demands; yaw passes through."""
         vals = [ctypes.c_float(v) for v in (roll, pitch, yaw, throttle)]
         self._lib.bench_feedforward(*[ctypes.byref(v) for v in vals],
                                     gx, gy, gz, int(mode), 1 if learn else 0)

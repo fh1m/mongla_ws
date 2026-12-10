@@ -207,33 +207,37 @@ def test_each_run_starts_from_rest():
 #  Round 3a -- the feedforward gains, and the row the bench KILLED
 # ═══════════════════════════════════════════════════════════════════════════ #
 
-def test_the_feedforward_layer_is_actually_reached():
-    """The bug that made the first 3a run meaningless. `feedforward::apply`
-    returns the demands untouched unless `mode` is one of its `stabilized` set,
-    and FlightMode::STABILIZE is 0 -- an earlier run passed 3, which is not a
-    FlightMode at all. Every gain then measured identically, which reads as
-    "the layer does nothing" rather than "it was never called"."""
+def test_drag_feedforward_is_reached_in_the_rate_loop_from_the_command():
+    """Hengla afc213d moved drag and cross-coupling out of `feedforward::` and
+    into the rate loop, computed from the COMMANDED rate (their #73: drag from
+    the measured rate was damping inside the loop). So the trim layer no longer
+    touches yaw, and a drag gain changes the rate loop's output for a commanded
+    yaw rate with no measured rate at all."""
     from control_bench import Board
     from flight import MODE_STABILIZE
     b = Board().from_board()
     b.set_feedforward(drag_yaw=0.01, drag_rll=0.0, drag_pit=0.0)
     _, _, yaw, _ = b.feedforward(yaw=0.0, gz=2.0, mode=MODE_STABILIZE)
-    assert yaw == pytest.approx(0.01 * 2.0 * 2.0, rel=1e-4)
-    _, _, off, _ = b.feedforward(yaw=0.0, gz=2.0, mode=19)      # MANUAL
-    assert off == 0.0, 'MANUAL must be raw passthrough'
+    assert yaw == 0.0, 'the trim layer no longer applies drag'
+    b.reset()
+    _, _, with_drag = b.acro(stick_yaw=0.5)
+    b.set_feedforward(drag_yaw=0.0, drag_rll=0.0, drag_pit=0.0)
+    b.reset()
+    _, _, without = b.acro(stick_yaw=0.5)
+    assert with_drag > without, (with_drag, without)
 
 
-def test_a_drag_gain_far_above_ideal_is_destabilising():
-    """The safety margin, measured. Around the ideal value the response
-    improves; at 4x the loop over-cancels its own drag, and the result is
-    WORSE than leaving the gain at zero."""
+def test_a_wrong_drag_gain_now_costs_overshoot_not_stability():
+    """Measured on 5aba45f against 4ec820c, same plant, 90 deg yaw hold
+    (measured-bars section 15). With drag fed from the command, a gain 4x
+    the ideal overshoots 3.1 deg (25.2 deg on rev 20) and 8x settles in
+    0.9 s (rev 20 never settled): the error is proportional, not unstable."""
     v = Vehicle(damping=BAND)
     tgt = math.radians(90.0)
-    good = v.fly(seconds=12.0, hold_yaw=tgt, drag_gain_scale=1.0)
-    bad = v.fly(seconds=12.0, hold_yaw=tgt, drag_gain_scale=4.0)
-    assert bad.overshoot(tgt) > 10 * good.overshoot(tgt)
-    off = v.fly(seconds=12.0, hold_yaw=tgt, drag_gain_scale=None)
-    assert bad.settle_time(tgt, math.radians(2)) > off.settle_time(tgt, math.radians(2))
+    for scale, most_deg in ((4.0, 5.0), (8.0, 10.0)):
+        tr = v.fly(seconds=12.0, hold_yaw=tgt, drag_gain_scale=scale)
+        assert math.degrees(tr.overshoot(tgt)) < most_deg, scale
+        assert tr.settle_time(tgt, math.radians(2)) is not None, scale
 
 
 def test_the_yaw_axis_is_RATE_limited_not_drag_limited():

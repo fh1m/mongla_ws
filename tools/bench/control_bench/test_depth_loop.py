@@ -77,16 +77,6 @@ def test_the_integrator_absorbs_net_buoyancy():
         assert final == pytest.approx(1.5, abs=0.02), f'{buoy} N left an offset'
 
 
-# Rev 17 (8755b85) bounds the integral's contribution, not error x time, and the
-# depth loop's limit of 1.0 was not rescaled: the cap went from Ki x 1.0 = 0.1 to
-# 1.0, and a 2 m step overshoots 0.65 m, not 0.31 (srot-control-board#154).
-# Strict: a firmware that fixes it makes these pass, which fails the run until
-# the mark is removed.
-_REV17_DEPTH = pytest.mark.xfail(strict=True, reason='srot-control-board#154: rev 17 '
-                                 'integral limit not rescaled; overshoot doubled')
-
-
-@_REV17_DEPTH
 def test_overshoot_saturates_at_a_fixed_DISTANCE():
     """The mission-design number, and it is a distance rather than a
     percentage. The hull accelerates to a drag-limited descent (~0.68 m/s) and
@@ -101,7 +91,6 @@ def test_overshoot_saturates_at_a_fixed_DISTANCE():
     assert 0.25 < overs[2.0] < 0.40
 
 
-@_REV17_DEPTH
 def test_the_overshoot_survives_the_whole_uncertainty_band():
     """0.263 .. 0.391 m across drag, thrust and mass -- a 1.5x spread, which is
     tight enough to design against. Quote 0.4 m of clearance, not 0.3."""

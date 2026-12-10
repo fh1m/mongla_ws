@@ -240,8 +240,11 @@ void bench_feedforward_reset(void) { feedforward::reset(); }
 
 void bench_feedforward(float* roll, float* pitch, float* yaw, float* throttle,
                        float gx, float gy, float gz, int mode, int learn) {
-    feedforward::apply(*roll, *pitch, *yaw, *throttle, gx, gy, gz,
-                       (FlightMode)mode, learn != 0);
+    // Hengla afc213d moved the drag and cross-coupling terms into the rate
+    // loop (attitude::stabilize / acro, from the commanded rate), so only the
+    // centre-of-buoyancy trim is left here; yaw and the gyro pass through.
+    (void)yaw; (void)gx; (void)gy; (void)gz;
+    feedforward::applyTrim(*roll, *pitch, *throttle, (FlightMode)mode, learn != 0);
 }
 
 void  bench_set_drag(float rll, float pit, float yaw) {

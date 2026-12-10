@@ -113,9 +113,10 @@ partial validation — at ~0 m, target and measurement agree.
 **Caution: rev 17 changed the depth gains' meaning.** The integral's limit now bounds
 its push, not error × time, and the depth loop's limit was not rescaled, so on the
 bench the same gains overshoot a 2 m step by 0.65 m instead of 0.31 m
-(srot-control-board#154, measured-bars section 15.3). Start shallow: a 0.5 m step
-(0.18 m overshoot on both), then 1 m, and keep **0.8 m** of clearance below any
-target until #154 is fixed and re-measured. If it bounces, lower `DEPTH_I` before
+(srot-control-board#154, measured-bars section 15.3). Hengla 3c44008 fixes it (0.306 m
+again on the bench), so with a build from 3c44008 on keep 0.4 m of clearance, and
+0.8 m on anything older. Either way, start shallow: `wet_depth` steps 0.3 m, then
+0.5 m. If it bounces, lower `DEPTH_I` before
 touching `DEPTH_P`.
 
 **Pass:** commanded depth held within a stated band, no runaway, `DEPTH_OUT`

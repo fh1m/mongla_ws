@@ -3696,6 +3696,25 @@ undershoots that because it never reaches terminal descent.
 > cap went from 0.1 to 1.0 (srot-control-board#154). Until that is fixed, leave **0.8 m**
 > and re-check the depth hold in water first. The two tests that held the 0.307 m
 > figure are strict expected failures linked to #154.
+>
+> **Fixed in Hengla 3c44008 (2026-12-10).** On 5aba45f the same bench reads 0.306 m at
+> 2 m and 0.305 m at 5 m again, and both tests pass unmarked. A board flashed from
+> 3c44008 or later needs the 0.4 m above; anything older, 0.8 m.
+
+**Drag feedforward from the command (Hengla afc213d).** Drag and cross-coupling moved
+from the trim layer, where they used the measured rate, into the rate loop, fed from
+the commanded rate. 90 deg yaw hold, same plant, overshoot by drag gain (x the ideal):
+
+| gain | 4ec820c (rev 20) | 5aba45f |
+|---|---|---|
+| 0 | 0.108 deg | 0.108 deg |
+| 1x | 1.257 deg | 0.495 deg |
+| 2x | 4.747 deg | 1.317 deg |
+| 4x | **25.246 deg**, settles 1.57 s | **3.050 deg**, settles 0.87 s |
+| 8x | never settles in 12 s | 6.469 deg, settles 0.89 s |
+
+A wrong drag gain now costs overshoot in proportion instead of stability;
+`test_a_wrong_drag_gain_now_costs_overshoot_not_stability` holds it.
 
 **Caution:** Settling to ±0.05 m takes **7.5 s at 0.5 m and 11–16 s at 1.5–5 m.** A mission
 that commands a depth and immediately acts on it is acting during the overshoot.
