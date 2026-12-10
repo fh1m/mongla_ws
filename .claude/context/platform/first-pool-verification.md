@@ -47,6 +47,24 @@ altitude, so **loop closure cannot fire at all** (§39). On the bench on
 
 ---
 
+## Control-only water test: three missions, in order
+
+Each one starts only when the one before it passed, and each refuses to start
+until the course sets a depth floor (`shield_max_depth_m` under `pool:` in
+`~/mongla/deck/courses/<name>.yaml`, measured at the lane). Run the manager and
+the mission in two panes of one tmux session on Kutum.
+
+| stage | mission | tether | what it proves |
+|---|---|---|---|
+| 1 | `ros2 run mongla_planner mission wet_depth` | on | depth loop in `AUTO`: 0.3 m then 0.5 m, a 20 s hold at each |
+| 2 | `ros2 run mongla_planner mission wet_verbs` | on | every board verb once at 0.5 m and gain 30, then `drive` |
+| 3 | `ros2 run mongla_planner mission out_and_back` | pulled in the countdown | the untethered run: dive, out, half turn, back, kill-switch hold |
+
+A refused verb ends stages 1 and 2 with `surface()` and `disarm()`. Every
+mission ends on `surface()`, and `test_surface_is_the_last_motion_of_every_mission`
+holds that for every mission in the package. Rakibul's timed JSON files
+(`docs/timed-water-test.md`) are the same verbs from Bondor.
+
 ## Every verb on the day: how to run it, what proves it
 
 One line per verb in `reference/commands.md`. CLI is

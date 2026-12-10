@@ -166,7 +166,7 @@ def run(mongla, node, log, mission_fn, *, allow_no_height: bool,
     if warn:
         if require_depth_guard:
             raise RuntimeError(
-                'SAUVC preflight refused: the manager did not report an active '
+                'preflight refused: the manager did not report an active '
                 'finite positive shield_max_depth_m. Set and verify the surveyed '
                 'test-lane limit before running. Flow height is not a depth guard.')
         log.warning(warn)

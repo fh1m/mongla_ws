@@ -36,6 +36,10 @@ from .mongla_dsl  import MonglaMission
 from .missions    import discover
 from . import timed_mission
 
+# Missions that dive in real water refuse to start without a depth floor: the
+# competition runs, the control-only water stages, and the untethered out-and-back.
+DEPTH_GUARD_REQUIRED = ('sauvc_', 'wet_', 'out_and_back')
+
 
 _ABORT_BANNER = """\
 \033[1;31m
@@ -284,7 +288,7 @@ def main(args=None):
             client.on_send = MissionText(node, parsed.name, missions[parsed.name]).on_send
             preflight.run(mongla, node, log, missions[parsed.name],
                           allow_no_height=parsed.allow_no_height,
-                          require_depth_guard=parsed.name.startswith('sauvc_'))
+                          require_depth_guard=parsed.name.startswith(DEPTH_GUARD_REQUIRED))
         else:
             preflight.timed_depth_guard(node, log, steps)
         log.info(f'=== mission "{parsed.name}" -- start ===')

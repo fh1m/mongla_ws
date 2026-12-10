@@ -32,7 +32,8 @@ Every move is a SROT_MOVE, so the two armed depth checks (CLAUDE.md section 2) g
 """
 
 TETHER_S      = 15       # countdown before arming, on the host
-DEPTH_M       = -0.8     # negative is below the surface
+MAX_DEPTH_M   = 1.5      # the deepest floor this run accepts (shield_max_depth_m)
+DEPTH_M       = -0.5     # negative is below the surface; the depth wet_depth proved
 DEPTH_TIMEOUT = 30.0
 OUT_S         = 10.0     # forward leg, seconds of thrust
 BACK_S        = 10.0     # the same leg home; make it equal OUT_S unless measured
