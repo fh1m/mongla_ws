@@ -31,14 +31,34 @@ def _git_sha() -> str:
     Returns '' if git/the repo is unavailable -- traceability is a nice-to-have,
     never a reason to raise on pool day.
     """
+    here = os.path.dirname(os.path.abspath(__file__))
     try:
         out = subprocess.run(
             ['git', 'rev-parse', '--short', 'HEAD'],
-            cwd=os.path.dirname(os.path.abspath(__file__)),
-            capture_output=True, text=True, timeout=2.0)
-        return out.stdout.strip() if out.returncode == 0 else ''
+            cwd=here, capture_output=True, text=True, timeout=2.0)
+        if out.returncode == 0 and out.stdout.strip():
+            return out.stdout.strip()
     except Exception:
-        return ''
+        pass
+    return _deployed_sha(here)
+
+
+def _deployed_sha(start: str) -> str:
+    """The commit a Kutum release was built from. A release is an rsync, not a
+    git checkout, so `kutum/deploy.sh` writes `.kutum-deployed` ("<sha> from
+    ...") at its root; walk up from `start` to find it."""
+    d = start
+    while True:
+        try:
+            with open(os.path.join(d, '.kutum-deployed')) as fh:
+                words = fh.read().split()
+                return words[0] if words else ''
+        except OSError:
+            pass
+        parent = os.path.dirname(d)
+        if parent == d:
+            return ''
+        d = parent
 
 
 class ReportMixin:
