@@ -173,4 +173,6 @@ with no summary line shows as *(no summary)* until it gets one.
 | `missions/task_slalom.py` | Slalom task — weave through red pipes. |
 | `missions/task_torpedo.py` | Torpedo task — align on board, approach via blood, standoff-lock hole, fire. |
 | `missions/test.py` | a scratch bench mission, retargeted 2026-09-28. |
+| `missions/wet_depth.py` | the first wet run: the board's depth loop, closed in AUTO, shallow. |
+| `missions/wet_verbs.py` | stage 2 of the control-only water test: every motion verb once. |
 <!-- modules:end -->

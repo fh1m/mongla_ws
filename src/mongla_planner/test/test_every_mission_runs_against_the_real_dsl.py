@@ -181,10 +181,12 @@ class _Run:
     def __init__(self, truth):
         self.truth = truth
         self.calls = 0
+        self.trace = []
         self.goal_fields = _goal_fields()
 
     def tick(self, what):
         self.calls += 1
+        self.trace.append(what)
         if self.calls == BUDGET:
             raise _Budget(what)
 
@@ -216,6 +218,44 @@ def test_mission_runs_to_its_end_against_real_signatures(name, run, truth,
                                       'RuntimeError', 'ValueError',
                                       'AssertionError'):
             pytest.fail(f'{name}: {type(exc).__name__}: {exc}')
+
+
+# Every verb that moves the hull or changes what the board holds. After
+# `surface` any of them re-enters a mode that holds depth, and the board, or a
+# host on firmware before srot #129, takes the hull back down (CLAUDE.md
+# section 2: surface() is the last motion).
+MOTION = {'move_forward', 'move_back', 'move_left', 'move_right', 'yaw_left',
+          'yaw_right', 'turn', 'set_depth', 'stop', 'pause', 'style_roll', 'head',
+          'drive', 'go_to', 'vision_align', 'vision_move', 'motor_test', 'set_mode'}
+
+
+def motion_after_surface(trace):
+    """The first motion verb sent after the last `surface`, else None."""
+    last = max((i for i, w in enumerate(trace) if w == 'mongla.surface'), default=None)
+    if last is None:
+        return None
+    for w in trace[last + 1:]:
+        if w.startswith('mongla.vision.') or w.split('.', 1)[-1] in MOTION:
+            return w
+    return None
+
+
+@pytest.mark.parametrize('name,run', MISSIONS, ids=[n for n, _ in MISSIONS])
+def test_surface_is_the_last_motion_of_every_mission(name, run, monkeypatch):
+    monkeypatch.setattr(time, 'sleep', lambda s: None)
+    r = _Run(True)
+    try:
+        run(_Mission(r), _Any(True))
+    except BaseException:                              # noqa: BLE001
+        pass                     # the trace up to the end or the refusal is what counts
+    late = motion_after_surface(r.trace)
+    assert late is None, f'{name}: {late} after surface() would take the hull back down'
+
+
+def test_the_surface_check_can_fail():
+    assert motion_after_surface(['mongla.arm', 'mongla.surface', 'mongla.stop']) == 'mongla.stop'
+    assert motion_after_surface(['mongla.surface', 'mongla.vision.align']) == 'mongla.vision.align'
+    assert motion_after_surface(['mongla.set_depth', 'mongla.surface', 'mongla.disarm']) is None
 
 
 def test_the_stand_in_catches_the_defect_it_exists_for():

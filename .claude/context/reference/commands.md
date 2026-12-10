@@ -359,6 +359,8 @@ Run with `ros2 run mongla_planner mission <name>`. A model marked *not shipped* 
 | `task_slalom` | Slalom task — weave through red pipes. | `slalom_red_pipe` (not shipped) | `move_forward`, `pause`, `turn` |
 | `task_torpedo` | Torpedo task — align on board, approach via blood, standoff-lock hole, fire. | `torpedo_blood_hole` (not shipped) | `move_forward`, `pause`, `set_depth`, `turn` |
 | `test` | a scratch bench mission, retargeted 2026-09-28. | `gate_sharks` | `move_forward`, `move_left`, `pause`, `set_depth`, `stop` |
+| `wet_depth` | the first wet run: the board's depth loop, closed in AUTO, shallow. | — | `pause`, `set_depth` |
+| `wet_verbs` | stage 2 of the control-only water test: every motion verb once. | — | `move_back`, `move_forward`, `move_left`, `move_right`, `pause`, `set_depth`, `yaw_left`, `yaw_right` |
 
 ## 4. Node parameters — `declare_parameter`
 
