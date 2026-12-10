@@ -117,10 +117,11 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         # has fed it, `_move_ack` reads the slot (tests and standalone tools).
         self._own_ack = None
         self._own_ack_fed = False
-        # The token of the last SROT_MOVE sent (param6), and whether this board
-        # returns tokens: it said so with MOVE_CAP, or a reply carried one.
+        # Token allocator (param6), and whether MOVE_CAP or a reply confirmed tokens.
         self._move_token = int(time.monotonic() * 1000) % sp.MOVE_TOKEN_MAX
         self._board_tokens = False
+        # Successful local MOVE sends in wire order, including STOP.
+        self._move_sends = collections.deque(maxlen=32)
         self._flare_lock = threading.Lock()
         self._flare_parts = {}
         self._flare_tick = None
@@ -203,10 +204,13 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
             surface = mode_change and int(p2) == sp.MODE_INTS['SURFACE']
             if surface:
                 self._surface_requested = True
+            move_sent_at = time.monotonic() if command == sp.CMD_SROT_MOVE else None
             self.master.mav.command_long_send(
                 sp.VEHICLE_SYSID, sp.VEHICLE_COMPID, command, confirmation,
                 float(p1), float(p2), float(p3), float(p4),
                 float(p5), float(p6), float(p7))
+            if move_sent_at is not None:
+                self._move_sends.append((p6, move_sent_at))
             if mode_change and not surface:
                 self._surface_requested = False
         return True

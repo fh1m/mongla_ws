@@ -260,10 +260,14 @@ client.last_goal_id                    # the same 8 hex characters the manager l
 | code | means | what a mission usually does |
 |---|---|---|
 | `DENIED` | refused before it started: an unknown verb, a bad field | a bug in the mission; stop |
-| `FAILED` | could not be done: the board's FAILED (often the barometer), or an exception | read `connect --watch`; surface |
+| `FAILED` | could not be done: a board failure or cancellation, or an exception | read the reason and `connect --watch`; surface |
 | `TIMEOUT` | a deadline passed with no answer | retry once, or move on |
 | `ABORTED` | cancelled, by the operator or an abort | stop; someone meant it |
 | `PREEMPTED` | a newer goal took over | usually expected |
+
+A cancelled SROT move includes the latest board warning received between its
+request and terminal ACK, when available. Mongla reports a newer move as the
+reason only if it sent one before receiving the cancellation.
 
 ```python
 try:
