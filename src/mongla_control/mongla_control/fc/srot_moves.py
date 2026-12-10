@@ -7,15 +7,15 @@ turn a verb's fields into SROT_MOVE parameters. Shared by `srot_fc.py` and
 """
 from __future__ import annotations
 import math
-from .base import SUCCEEDED, PREEMPTED, FAILED, DENIED
+from .base import SUCCEEDED, FAILED, DENIED
 from . import srot_protocol as sp
 
 
 # COMMAND_ACK.result -> MoveResult code. Terminal set + values live in
-# srot_protocol (pinned, since older pymavlink dialects lack CANCELLED=6).
+# srot_protocol. CANCELLED is resolved separately from the send and warning history.
 # TEMPORARILY_REJECTED means the board missed a state mutex at dispatch, so the
 # move never started -- same outcome as FAILED for a caller, different reason text.
-_ACK_TO_CODE = {sp.ACK_ACCEPTED: SUCCEEDED, sp.ACK_CANCELLED: PREEMPTED,
+_ACK_TO_CODE = {sp.ACK_ACCEPTED: SUCCEEDED,
                 sp.ACK_FAILED: FAILED, sp.ACK_DENIED: DENIED,
                 sp.ACK_TEMPORARILY_REJECTED: FAILED,
                 # UNSUPPORTED is a DENIED, not a FAILED: the board will never run

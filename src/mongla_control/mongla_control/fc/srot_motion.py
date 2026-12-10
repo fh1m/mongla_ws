@@ -444,6 +444,8 @@ class SrotMotion:
                 return MoveResult(ABORTED, f'{verb}: aborted (braked to a stop)')
             ack = self._move_ack(token=token)
             if ack is not None:
+                if ack.result == sp.ACK_CANCELLED:
+                    return self._cancelled_move(verb, token, ack)
                 if ack.result in sp.TERMINAL_ACKS:
                     code = _ACK_TO_CODE[ack.result]
                     if code == SUCCEEDED:
@@ -491,11 +493,26 @@ class SrotMotion:
                 f'not stuck in a refusing mode; a DEPTH_HOLD/AUTO refusal from an '
                 f'unhealthy Bar30 looks exactly like this')
 
+    def _cancelled_move(self, verb, token, ack) -> MoveResult:
+        received_at = getattr(ack, '_mono', time.monotonic())
+        # Use actual sends: a token may have been allocated for a rejected command.
+        with self._tx_lock:
+            sends = list(self._move_sends)
+        for index in reversed(range(len(sends))):
+            sent_token, sent_at = sends[index]
+            if sent_token != token:
+                continue
+            for stamp, severity, text in reversed(self.statustext_receipts(sent_at)):
+                if stamp <= received_at and severity <= sp.MAV_SEVERITY_WARNING:
+                    return MoveResult(FAILED, f'{verb}: cancelled by the board: {text}')
+            if any(stamp <= received_at for _, stamp in sends[index + 1:]):
+                return MoveResult(PREEMPTED, f'{verb}: preempted by a newer move')
+            break
+        return MoveResult(FAILED, f'{verb}: cancelled by the board')
+
     def _terminal_reason(self, verb, code, result=None, detail=0) -> str:
         if code == SUCCEEDED:
             return f'{verb}: completed'
-        if code == PREEMPTED:
-            return f'{verb}: preempted by a newer move'
         if result == sp.ACK_FAILED:
             if detail == sp.MOVE_DETAIL_TIMED_OUT:
                 return f'{verb}: board timeout before reaching the target'

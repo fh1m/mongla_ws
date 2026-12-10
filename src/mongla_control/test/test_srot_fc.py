@@ -177,11 +177,100 @@ def test_move_accepted_succeeds_and_reports_progress():
     assert cmd[2][0] == sp.MOVE_FORWARD and cmd[2][2] == pytest.approx(0.5)
 
 
-def test_move_cancelled_is_preempted_not_hang():
+def test_move_cancelled_without_warning_reports_board_cancellation():
     fc = _fc()
     fc.master.auto_ack = _ack(sp.ACK_CANCELLED)
     res = fc.move('move_forward', duration=3.0, gain=50.0)
-    assert res.code == PREEMPTED and not res.ok
+    assert res.code == FAILED and not res.ok
+    assert res.reason == 'move_forward: cancelled by the board'
+
+
+def test_move_cancelled_after_barometer_warning_reports_board_reason(monkeypatch):
+    fc = _fc()
+    send = fc.master.mav.command_long_send
+
+    def send_with_warning(*args):
+        send(*args)
+        fc.note_statustext(SimpleNamespace(
+            text='Depth refused: baro sample stale', severity=sp.MAV_SEVERITY_WARNING))
+        ack = _ack(sp.ACK_CANCELLED)
+        ack.result_param2 = int(args[9]) << 8  # COMMAND_LONG param6
+        fc.note_command_ack(ack)
+
+    monkeypatch.setattr(fc.master.mav, 'command_long_send', send_with_warning)
+    res = fc.move('move_forward', duration=20.0, gain=12.0)
+
+    assert [msg[1] for msg in fc.master.mav.sent] == [sp.CMD_SROT_MOVE]
+    assert res.reason == 'move_forward: cancelled by the board: Depth refused: baro sample stale'
+    assert res.code == FAILED and not res.ok
+
+
+@pytest.mark.parametrize('later_move_sent', [True, False])
+def test_move_cancelled_requires_a_newer_local_send_to_report_preemption(later_move_sent):
+    fc = _fc()
+    fc.master.auto_ack = _ack(sp.ACK_IN_PROGRESS, progress=10)
+
+    def finish_move(_progress):
+        original_move = fc.master.mav.sent[0]
+        token = int(original_move[2][5])
+        fc.master.auto_ack = None
+        if later_move_sent:
+            assert fc.stop_motion()
+        else:
+            next_token = fc._next_move_token()
+            assert not fc._command_long(sp.CMD_SROT_MOVE, p6=next_token, abort_fn=lambda: True)
+        ack = _ack(sp.ACK_CANCELLED)
+        ack.result_param2 = token << 8
+        fc.note_command_ack(ack)
+
+    res = fc.move('move_forward', duration=3.0, gain=50.0, on_progress=finish_move)
+
+    if later_move_sent:
+        assert res.code == PREEMPTED
+        assert res.reason == 'move_forward: preempted by a newer move'
+    else:
+        assert res.code == FAILED
+        assert res.reason == 'move_forward: cancelled by the board'
+
+
+def test_move_cancelled_ignores_warnings_outside_the_board_reply(monkeypatch):
+    fc = _fc()
+    fc.master.auto_ack = _ack(sp.ACK_CANCELLED)
+    send = fc.master.mav.command_long_send
+    warning = sp.MAV_SEVERITY_WARNING
+    fc.note_statustext(SimpleNamespace(
+        text='Earlier board warning', severity=warning, _mono=time.monotonic() - 1.0))
+
+    def send_with_other_warnings(*args):
+        send(*args)
+        fc.note_statustext(SimpleNamespace(
+            text='Later board warning', severity=warning, _mono=fc.master.auto_ack._mono + 1.0))
+
+    monkeypatch.setattr(fc.master.mav, 'command_long_send', send_with_other_warnings)
+    res = fc.move('move_forward', duration=3.0, gain=50.0)
+
+    assert res.code == FAILED
+    assert res.reason == 'move_forward: cancelled by the board'
+
+
+def test_bondor_warning_does_not_explain_a_board_cancellation(monkeypatch):
+    fc = _fc()
+    send = fc.master.mav.command_long_send
+
+    def send_with_bondor_warning(*args):
+        send(*args)
+        fc.note_statustext(SimpleNamespace(
+            text='Bondor transport warning', severity=sp.MAV_SEVERITY_WARNING,
+            get_srcSystem=lambda: 255, get_srcComponent=lambda: 190))
+        ack = _ack(sp.ACK_CANCELLED)
+        ack.result_param2 = int(args[9]) << 8  # COMMAND_LONG param6
+        fc.note_command_ack(ack)
+
+    monkeypatch.setattr(fc.master.mav, 'command_long_send', send_with_bondor_warning)
+    res = fc.move('move_forward', duration=3.0, gain=50.0)
+
+    assert res.reason == 'move_forward: cancelled by the board'
+    assert res.code == FAILED
 
 
 def test_move_failed_is_failed_with_statustext():

@@ -17,7 +17,7 @@ from typing import Optional
 # The SROT board resolves every move to exactly one of four MAVLink results;
 # these map onto them, plus the host-side TIMEOUT and ABORTED.
 SUCCEEDED = 0   # SROT ACCEPTED   -> Move.Result.success = True
-PREEMPTED = 1   # SROT CANCELLED  -> a newer move displaced this one (abort, expected)
+PREEMPTED = 1   # a locally superseded move or an expected host abort
 FAILED    = 2   # SROT FAILED     -> move failed; inspect the board's result detail
 DENIED    = 3   # SROT DENIED     -> rejected at dispatch (bad type / non-finite param)
 TIMEOUT   = 4   # host/client deadline elapsed with no terminal ACK

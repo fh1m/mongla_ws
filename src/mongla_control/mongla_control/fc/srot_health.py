@@ -96,6 +96,10 @@ class SrotHealth:
 
         Also parses the per-thruster presence lines (`_note_esc_line`).
         """
+        if (getattr(msg, 'get_srcSystem', lambda: sp.VEHICLE_SYSID)() != sp.VEHICLE_SYSID
+                or getattr(msg, 'get_srcComponent', lambda: sp.VEHICLE_COMPID)()
+                != sp.VEHICLE_COMPID):
+            return
         text = getattr(msg, 'text', '')
         text = text.decode(errors='replace') if isinstance(text, bytes) else str(text)
         text = text.strip('\x00').strip()
@@ -104,7 +108,7 @@ class SrotHealth:
         sev = int(getattr(msg, 'severity', 6))
         self._statustext_log.append((time.time(), sev, text))
         # Separate from the display log: command evidence must not use wall time.
-        self._statustext_receipts.append((time.monotonic(), sev, text))
+        self._statustext_receipts.append((getattr(msg, '_mono', time.monotonic()), sev, text))
         if text.startswith(_BOOT_MARK):
             self._boot_lines = []            # a new boot: forget the last one's
         if self._boot_lines is not None and any(k in text for k in _BOOT_WARNINGS):
