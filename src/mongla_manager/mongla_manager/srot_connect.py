@@ -135,7 +135,11 @@ _NAMED_GROUPS = (
     # The ICM-42605 (esp32-icm-bench build): diagnostics, not yet a control input.
     ('icm-42605',  ('ICM_OK', 'ICM_CTRL', 'ICM_N', 'ICM_MISS', 'ICM_IO', 'ICM_AGE',
                     'ICM_BNO', 'ICM_BARO', 'ICM_TASK', 'ICM_GX', 'ICM_GY', 'ICM_GZ',
-                    'ICM_AX', 'ICM_AY', 'ICM_AZ')),
+                    'ICM_AX', 'ICM_AY', 'ICM_AZ', 'ICM_REF', 'ICM_CTL_LO',
+                    'ICM_ARM_LK', 'ICM_EDGE', 'ICM_SKIP', 'ICM_DEFER', 'ICM_OVR',
+                    'ICM_REINIT', 'ICM_ST_RDY', 'ICM_ST_0', 'ICM_ST_IO', 'ICM_GAP',
+                    'ICM_LATE')),
+    ('rate loop',  ('PD_RLL', 'PD_PIT', 'PD_YAW')),
     ('firmware',   ('HEAP', 'STK_MAV', 'STK_SEN', 'STK_CTL', 'STK_UI',
                     'STK_LORA', 'STK_DSH')),
 )

@@ -225,7 +225,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | module | what it is |
 |---|---|
 | `auv_manager_node.py` | AUV Manager Node -- Terminal 1. |
-| `bringup_board.py` | Bringup checks of the SROT board (`bringup_check`): firmware, barometer, depth loop, failsafe, memory, frame, Pico link, ESC warnings. |
+| `bringup_board.py` | Bringup checks of the SROT board (`bringup_check`): firmware, barometer, depth loop, failsafe, memory, frame, Pico link, ESC warnings, ICM. |
 | `bringup_check.py` | the pre-flight gate for the SROT vehicle. |
 | `bringup_grade.py` | How every bringup check reports: a grade and one aligned line. |
 | `bringup_host.py` | Bringup checks of the computer itself: ROS, disk, drivers, cameras, models, the Hailo, power. |
