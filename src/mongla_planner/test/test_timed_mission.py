@@ -49,7 +49,7 @@ def test_control_only_wait_and_signs_in_order():
 
 @pytest.mark.parametrize('step', [
     {'op': 'forward', 'seconds': 2, 'thrust': 0},
-    {'op': 'wait', 'seconds': True}, {'op': 'wait', 'seconds': 121},
+    {'op': 'wait', 'seconds': True}, {'op': 'wait', 'seconds': 56},
     {'op': 'depth', 'meters': -.2}, {'op': 'yaw', 'degrees': float('nan')},
     {'op': 'left', 'seconds': 2, 'thrust': .2, 'extra': 1},
     {'op': 'unknown'},
@@ -65,3 +65,10 @@ def test_failed_wait_stops_before_next_step():
     with pytest.raises(RuntimeError, match='step 1.*test refusal'):
         timed_mission.run_steps(driver, steps, lambda _: None)
     assert [event[0] for event in driver.events] == ['arm', 'pause']
+
+
+def test_refused_arm_sends_no_step():
+    driver = Driver(fail='arm')
+    with pytest.raises(RuntimeError, match='arm was not confirmed'):
+        timed_mission.run_steps(driver, [{'op': 'wait', 'seconds': 5}], lambda _: None)
+    assert [event[0] for event in driver.events] == ['arm']

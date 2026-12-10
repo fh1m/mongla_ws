@@ -31,10 +31,12 @@ def parse(text):
                 raise ValueError('expected an operation object')
             op = step['op']
             if op in _MOVE and set(step) == {'op', 'seconds', 'thrust'}:
-                _number(step, 'seconds', .1, 120)
+                # Mongla's translation and pause verbs use the board's 60 s
+                # default timeout. Leave room for the translation brake phase.
+                _number(step, 'seconds', .1, 55)
                 _number(step, 'thrust', 0, 1, positive=True)
             elif op == 'wait' and set(step) == {'op', 'seconds'}:
-                _number(step, 'seconds', .1, 120)
+                _number(step, 'seconds', .1, 55)
             elif op == 'yaw' and set(step) == {'op', 'degrees'}:
                 _number(step, 'degrees', -360, 360, positive=True)
             elif op == 'depth' and set(step) == {'op', 'meters'}:
@@ -49,7 +51,8 @@ def parse(text):
 def run_steps(mongla, steps, log, *, countdown=0):
     if countdown:
         mongla.countdown(countdown)
-    mongla.arm()
+    if not getattr(mongla.arm(), 'success', False):
+        raise RuntimeError('timed mission arm was not confirmed')
     for i, step in enumerate(steps, 1):
         op = step['op']
         log(f'Timed mission {i}/{len(steps)} · {op}')

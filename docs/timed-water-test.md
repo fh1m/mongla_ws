@@ -18,8 +18,8 @@ before the normal end-of-mission stop and disarm.
 
 | Operation | Fields |
 | --- | --- |
-| `forward`, `backward`, `left`, `right` | `seconds` 0.1–120 and `thrust` above 0 through 1 |
-| `wait` | `seconds` 0.1–120. The board holds depth and heading |
+| `forward`, `backward`, `left`, `right` | `seconds` 0.1–55 and `thrust` above 0 through 1 |
+| `wait` | `seconds` 0.1–55. The board holds depth and heading |
 | `yaw` | Signed relative `degrees`, −360 through 360, excluding zero. Positive turns right |
 | `depth` | Positive-down `meters` from 0 through 10, bounded by the manager depth guard |
 
