@@ -645,13 +645,6 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
             # sign regressed and every depth guard is silently disabled.
             out.append((PASS, 'depth telemetry', f'{depth:+.2f} m (negative = submerged)'))
 
-        # VFR_HUD.alt keeps streaming even when the board has declared the baro dead, so
-        # the line above cannot tell you the reading is trustworthy. This one can.
-        sysst = conn.messages.get('SYS_STATUS')
-        out.append(_baro_health_verdict(
-            None if sysst is None else int(getattr(sysst, 'onboard_control_sensors_health', 0)),
-            None if sysst is None else int(getattr(sysst, 'onboard_control_sensors_present', 0))))
-
         # Barometer + depth loop. Both need SEVERAL samples (the failure mode is
         # variance, not a bad single reading), so gather a window before judging.
         press, named = [], {}
@@ -670,6 +663,15 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
                 nm = nm.decode() if isinstance(nm, bytes) else str(nm)
                 nm = nm.strip('\x00').strip()
                 named[nm] = float(msg.value)
+
+        # VFR_HUD.alt can outlive a barometer fault. Grade with SYS_STATUS and use
+        # the initialisation code from the same capture window to explain it.
+        sysst = conn.messages.get('SYS_STATUS')
+        grade, label, detail = _baro_health_verdict(
+            None if sysst is None else int(getattr(sysst, 'onboard_control_sensors_health', 0)),
+            None if sysst is None else int(getattr(sysst, 'onboard_control_sensors_present', 0)))
+        init = sp.baro_init_text(named.get(sp.NAME_BARO_INIT))
+        out.append((grade, label, f'{detail} | BARO_INIT {init}'))
         out.append(_baro_noise_verdict(press))
         out.append(_depth_loop_verdict(named.get('DEPTH_CMD'),
                                        _read_param(conn, 'DEPTH_P')))

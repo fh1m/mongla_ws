@@ -803,6 +803,7 @@ BATTERY_ID_THRUSTER = 1   # PM2, thruster pack, via ESP-NOW
 # misreading of this signal: BARO_HEALT was read as a health SCORE, so `3` looked
 # excellent when it means NOT INITIALISED.
 NAME_BARO_HEALTH = 'BARO_HEALT'
+NAME_BARO_INIT = 'BARO_INIT'
 
 # bar30.h:33. A fault CODE, not a score -- larger is worse, and 0 is the good one.
 BARO_HEALTH_TEXT = {
@@ -828,6 +829,26 @@ def baro_health_text(value):
     except (TypeError, ValueError):
         return 'not reported'
     return BARO_HEALTH_TEXT.get(code, f'unknown code {code}')
+
+
+# bar30::InitStatus (src/drivers/bar30.h). This describes start-up, while
+# BARO_HEALT also covers faults after the first valid pressure sample.
+_BARO_INIT_TEXT = {
+    0: 'ready',
+    1: 'awaiting pressure',
+    2: 'reset I2C error',
+    3: 'PROM I2C error',
+    4: 'PROM short read',
+    5: 'PROM CRC or contents invalid',
+    6: 'no valid pressure',
+}
+
+
+def baro_init_text(value: float | None) -> str:
+    """Decode the named wire value without rounding malformed enum values."""
+    if value is None or not math.isfinite(value):
+        return 'not reported'
+    return _BARO_INIT_TEXT.get(value, f'unknown code {value:g}')
 
 
 # ---------------------------------------------------------------------- #

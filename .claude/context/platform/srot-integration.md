@@ -724,6 +724,11 @@ Rev 3 landed with the board **in the vehicle**, and its theme is that the firmwa
    enters `AUTO`, so this means **every move verb is denied** — `move_forward` included.
    `bringup_check` reads it via `_baro_health_verdict` off `SYS_STATUS`, because on
    the deck the symptom is "it arms and then does nothing".
+   The Bar30 rows in `connect` and `bringup_check` also decode `BARO_INIT`. It
+   distinguishes waiting for the first valid pressure sample from reset or PROM
+   I²C errors, short reads, and invalid calibration or pressure. Older firmware
+   without the field shows "not reported". `bringup_check` still grades Bar30 health
+   from `SYS_STATUS`.
 3. **`WTEMP` and `SCALED_PRESSURE2` are suppressed when the baro is unhealthy**, and
    `SCALED_IMU2.temperature` sends MAVLink's `0` "not provided". Absence is the signal.
    **Caution: `VFR_HUD` is NOT gated on `depth_ok`** — and `VFR_HUD.alt` is where we read depth. So

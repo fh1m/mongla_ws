@@ -124,7 +124,7 @@ _NAMED_GROUPS = (
     # 'BARO_HEALT' is the TRUNCATED wire name -- NAMED_VALUE_FLOAT.name is 10 chars
     # and the board does not shorten its own string. See sp.NAME_BARO_HEALTH.
     ('depth loop', ('DEPTH_CMD', 'DEPTH_ERR', 'DEPTH_OUT', 'MIX_VERT', 'MIX_VSGN',
-                    'MIX_ZSUM', 'MIX_ZNUM', 'BARO_P2P', 'BARO_HEALT')),
+                    'MIX_ZSUM', 'MIX_ZNUM', 'BARO_P2P', 'BARO_HEALT', 'BARO_INIT')),
     ('move',       ('MV_STATE', 'MV_TYPE', 'MV_PROG', 'STUNT_PRG')),
     ('vehicle',    ('GAIN', 'KILL', 'LEAK', 'WTEMP', 'CURR', 'MAGACC', 'ATUNE',
                     'COMP_SEEN', 'FRAME_ACT', 'ESC_PRES', 'USER_CAP')),

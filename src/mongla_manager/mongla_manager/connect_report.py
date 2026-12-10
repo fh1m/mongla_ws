@@ -137,10 +137,11 @@ def _depth(snap: Snapshot) -> list[str]:
     L.append(f'\n{BOLD}== depth / environment =={RESET}')
     # WHY the baro is unhealthy, not just that depth withdrew. 0 is the GOOD code,
     # so an absent reading must never be rendered as 0.
-    _bh = n.get('BARO_HEALT')
+    _bh = n.get(sp.NAME_BARO_HEALTH)
     _bh_col = GRN if _bh == 0 else (DIM if _bh is None else RED)
+    init = sp.baro_init_text(n.get(sp.NAME_BARO_INIT))
     L.append(f'  baro health     {_bh_col}{sp.baro_health_text(_bh)}{RESET}'
-             f'   {DIM}(BARO_HEALTH; 0=healthy, 3=not initialised){RESET}')
+             f'   {DIM}(BARO_HEALT)   BARO_INIT {init}{RESET}')
     lvl, msg = baro_verdict(snap.press_samples)
     col = {'OK': GRN, 'WARN': YEL, 'FAIL': RED}[lvl]
     L.append(f'  barometer       {col}{lvl}{RESET}  {msg}')
