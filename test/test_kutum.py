@@ -349,8 +349,9 @@ def test_the_board_is_found_on_any_usb_port():
     and the manager see nothing (2026-12-14, the bench)."""
     rule = (KUTUM / 'system/udev/99-srot.rules').read_text()
     lines = [ln for ln in rule.splitlines() if ln and not ln.startswith('#')]
-    assert len(lines) == 1, lines
-    ln = lines[0]
+    board = [ln for ln in lines if 'SYMLINK+="srot"' in ln]
+    assert len(board) == 1, lines
+    ln = board[0]
     assert 'ATTRS{idVendor}=="1a86"' in ln and 'ATTRS{idProduct}=="7523"' in ln
     assert 'SYMLINK+="srot"' in ln and 'srot-router.service' in ln
     for pinned in ('ID_PATH', 'KERNELS', 'DEVPATH'):
@@ -358,3 +359,14 @@ def test_the_board_is_found_on_any_usb_port():
     setup = (KUTUM / 'setup.sh').read_text()
     assert '99-srot.rules' in setup and 'subsystem-match=tty' in setup
     assert '99-srot.rules' in (KUTUM / 'doctor.sh').read_text()
+
+
+def test_modem_manager_leaves_the_board_and_the_pico_alone():
+    """Falsified by a serial rule without ID_MM_DEVICE_IGNORE: ModemManager runs
+    on Kutum (Ubuntu's default) and marked both ports ID_MM_CANDIDATE=1 on
+    2026-12-14, free to write AT probes into the MAVLink stream or the Pico."""
+    rule = (KUTUM / 'system/udev/99-srot.rules').read_text()
+    lines = [ln for ln in rule.splitlines() if ln and not ln.startswith('#')]
+    assert any('SYMLINK+="srot_pico"' in ln for ln in lines)
+    for ln in lines:
+        assert 'ENV{ID_MM_DEVICE_IGNORE}="1"' in ln, ln
