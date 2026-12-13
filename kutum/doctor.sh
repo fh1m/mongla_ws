@@ -205,6 +205,7 @@ same() {   # declared file, installed path, what it is
   else warn "$3 differs from kutum/system ($2) -- run kutum/setup.sh --system"; fi
 }
 same "$KUTUM/system/udev/99-mongla-cameras.rules" /etc/udev/rules.d/99-mongla-cameras.rules "camera names"
+same "$KUTUM/system/udev/99-srot.rules" /etc/udev/rules.d/99-srot.rules "the board's name, /dev/srot"
 # Two cameras on one name: udev gives the link to whichever came last and
 # the other camera has no name at all, so a vision node opens the wrong one
 # and the launch looks right (2026-11-22: the Sonix in the forward port and
@@ -243,7 +244,7 @@ for unit in $(sed -n "s/^QUIET_TIMERS='\(.*\)'$/\1/p" "$KUTUM/setup.sh"); do
   esac
 done
 [ -e /dev/srot ] && ok "/dev/srot (the board, pinned to its port)" \
-  || warn "no /dev/srot -- the board is found by searching (kutum/system/udev/make_srot_rule.sh pins it)"
+  || warn "no /dev/srot -- board unplugged, or kutum/system/udev/99-srot.rules not installed (setup.sh --system)"
 # The router is what Bondor and the tools reach the board through; without it
 # Bondor has no link and each tool's open of the port resets the board.
 if [ ! -x /usr/local/bin/mavlink-routerd ]; then

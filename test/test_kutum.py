@@ -341,3 +341,20 @@ def test_a_committed_edit_to_a_calibration_does_not_block_a_deploy(tmp_path):
                           committed_before={'pi_downward_1280x720.json': 'committed, no usb id'})
     assert r.returncode == 3, r.stdout + r.stderr
     assert 'solved_here.json' in r.stdout and 'pi_downward' not in r.stdout, r.stdout
+
+
+def test_the_board_is_found_on_any_usb_port():
+    """Falsified by a rule tied to one port (ID_PATH / KERNELS): the board in
+    another socket then has no /dev/srot, the router never starts, and Bondor
+    and the manager see nothing (2026-12-14, the bench)."""
+    rule = (KUTUM / 'system/udev/99-srot.rules').read_text()
+    lines = [ln for ln in rule.splitlines() if ln and not ln.startswith('#')]
+    assert len(lines) == 1, lines
+    ln = lines[0]
+    assert 'ATTRS{idVendor}=="1a86"' in ln and 'ATTRS{idProduct}=="7523"' in ln
+    assert 'SYMLINK+="srot"' in ln and 'srot-router.service' in ln
+    for pinned in ('ID_PATH', 'KERNELS', 'DEVPATH'):
+        assert pinned not in ln, f'{pinned} ties /dev/srot to one port'
+    setup = (KUTUM / 'setup.sh').read_text()
+    assert '99-srot.rules' in setup and 'subsystem-match=tty' in setup
+    assert '99-srot.rules' in (KUTUM / 'doctor.sh').read_text()

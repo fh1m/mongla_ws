@@ -29,8 +29,8 @@ kutum/
                                    by USB port (ID_PATH, commented out) once two
                                    identical cameras are fitted
     udev/51-hailo-udev.rules       /dev/hailo0 readable without root
-    udev/make_srot_rule.sh         pin the SROT board to /dev/srot (once per board);
-                                   the rule also starts srot-router.service
+    udev/99-srot.rules             the SROT board is /dev/srot on any USB port;
+                                   the link also starts srot-router.service
     mavlink-router/main.conf       the board's one port, shared: manager, tools, Bondor
     systemd/srot-router.service    runs the router while /dev/srot exists
     systemd/cpu-performance.service + set-cpu-performance   CPU governor at boot
@@ -277,10 +277,10 @@ that. From a blank SD card to a gated vehicle:
 7. From the dev box: `kutum/deploy.sh fh1m@kutum.local`. The detector models travel with
    the tree (they are untracked files in `src/mongla_vision/models/`, so they come from
    the dev box's copy). It builds and runs `bringup_check`.
-8. **Plug in the board** and pin it once:
-   `~/mongla_ws/kutum/system/udev/make_srot_rule.sh`. Without the pin the manager refuses
-   to guess: the board's CH340 has no serial number, so a second CH340 can share its by-id
-   name, and any USB serial node no by-id name points to counts as a possible board.
+8. **Plug in the board**, into any USB port: `99-srot.rules` (installed in step 4) names
+   it `/dev/srot` and starts the router. Keep other CH340 devices (an ESC flasher, a LoRa
+   dongle) off Kutum: the board's CH340 has no serial number, so a second one would claim
+   the same name.
 
 `setup.sh --system` also initialises rosdep, and the doctor runs `rosdep check`
 against the package.xml files, so a dependency the code imports and nothing
