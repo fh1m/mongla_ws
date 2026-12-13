@@ -9,4 +9,13 @@
 #
 # The link starts srot-router.service (kutum/system/mavlink-router/), which
 # stops again when the board is unplugged.
-SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", SYMLINK+="srot", MODE="0660", GROUP="dialout", TAG+="systemd", ENV{SYSTEMD_WANTS}+="srot-router.service"
+#
+# ModemManager is not to touch either port. It marks every USB serial device a
+# modem candidate and may write AT probes into it; on the board that is bytes in
+# the MAVLink stream, on the Pico bytes into its console.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", SYMLINK+="srot", MODE="0660", GROUP="dialout", TAG+="systemd", ENV{SYSTEMD_WANTS}+="srot-router.service", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# /dev/srot_pico: the board's RP2350 thruster co-processor when its USB is
+# plugged into Kutum, for its per-thruster console and for flashing it.
+# 2e8a:000f is the running firmware's CDC port, not the BOOTSEL drive.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2e8a", ATTRS{idProduct}=="000f", SYMLINK+="srot_pico", MODE="0660", GROUP="dialout", ENV{ID_MM_DEVICE_IGNORE}="1"

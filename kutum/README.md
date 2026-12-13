@@ -29,7 +29,8 @@ kutum/
                                    by USB port (ID_PATH, commented out) once two
                                    identical cameras are fitted
     udev/51-hailo-udev.rules       /dev/hailo0 readable without root
-    udev/99-srot.rules             the SROT board is /dev/srot on any USB port;
+    udev/99-srot.rules             the SROT board is /dev/srot on any USB port, its Pico
+                                   /dev/srot_pico; ModemManager ignores both;
                                    the link also starts srot-router.service
     mavlink-router/main.conf       the board's one port, shared: manager, tools, Bondor
     systemd/srot-router.service    runs the router while /dev/srot exists
