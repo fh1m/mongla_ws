@@ -242,6 +242,19 @@ for unit in $(sed -n "s/^QUIET_TIMERS='\(.*\)'$/\1/p" "$KUTUM/setup.sh"); do
 done
 [ -e /dev/srot ] && ok "/dev/srot (the board, pinned to its port)" \
   || warn "no /dev/srot -- the board is found by searching (kutum/system/udev/make_srot_rule.sh pins it)"
+# The router is what Bondor and the tools reach the board through; without it
+# Bondor has no link and each tool's open of the port resets the board.
+if [ ! -x /usr/local/bin/mavlink-routerd ]; then
+  warn "no /usr/local/bin/mavlink-routerd -- Bondor cannot reach the board (sudo kutum/setup.sh --system)"
+elif ! systemctl is-enabled --quiet srot-router.service 2>/dev/null; then
+  warn "srot-router.service not enabled -- Bondor cannot reach the board (sudo kutum/setup.sh --system)"
+elif [ -e /dev/srot ] && ! systemctl is-active --quiet srot-router.service; then
+  warn "srot-router.service is not running with the board attached (journalctl -u srot-router)"
+elif [ -e /dev/srot ]; then
+  ok "srot-router.service shares the board (Bondor: UDP kutum.local:14550)"
+else
+  ok "srot-router.service enabled (starts when /dev/srot appears)"
+fi
 
 # --------------------------------------------------------------------------- #
 say "Network"

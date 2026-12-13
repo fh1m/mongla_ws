@@ -154,7 +154,8 @@ class SetupMixin:
                     f'debug:=true: could not raise logger level to DEBUG ({exc}); '
                     f'tag will still apply but [MAV ] lines may not print')
 
-        self._profile = resolve_srot_profile(mav_device, logger=self.get_logger())
+        self._profile = resolve_srot_profile(mav_device, logger=self.get_logger(),
+                                             role='manager')
 
     def _setup_mavlink(self) -> None:
         """Open MAVLink connection, wait for heartbeat, pin telemetry rates."""

@@ -5,6 +5,7 @@ The board plugs into the Pi over ONE USB Type-C cable (a CH340 at 115200).
 `resolve_srot_profile()` turns that into a pymavlink ``{'conn', 'baud'}``:
 
   1. ``mav_device`` set           -> use it (a device path or any pymavlink conn)
+  1b. Kutum's router is running   -> its endpoint (``router_active``)
   2. exactly one SROT-like serial -> use it (``find_srot_serial``, refuses to guess)
   3. MAVLink arriving on UDP 14550 -> a serial->UDP bridge on another host
   4. nothing                       -> the UDP listener, and say so LOUDLY
@@ -70,6 +71,26 @@ def srot_serial_baud() -> int:
 # A udev symlink naming THIS board by its physical USB port -- the only stable
 # identity a serial-less CH340 has. Written by `kutum/system/udev/make_srot_rule.sh`.
 SROT_UDEV_LINK = '/dev/srot'
+
+# Kutum's MAVLink router (srot-router.service, kutum/system/mavlink-router/
+# main.conf) holds the board's serial port while the board is plugged in, and
+# shares it: the manager on its own UDP endpoint, the operator tools on the TCP
+# server (any number at once), Bondor over the network. With it running, an
+# open of the serial port would reset the board under the router, so the
+# router's endpoint wins over a serial port that is present.
+# test_the_router_endpoints_match_the_router_config reads the config file.
+ROUTER_TCP_PORT = 5760
+ROUTER_TOOL_CONN = f'tcp:127.0.0.1:{ROUTER_TCP_PORT}'
+ROUTER_MANAGER_CONN = 'udpin:127.0.0.1:14551'
+
+
+def router_active(timeout: float = 0.3) -> bool:
+    """True when Kutum's router accepts a connection on its local TCP port."""
+    try:
+        with socket.create_connection(('127.0.0.1', ROUTER_TCP_PORT), timeout=timeout):
+            return True
+    except OSError:
+        return False
 
 
 class AmbiguousSrotSerial(RuntimeError):
@@ -209,7 +230,7 @@ def probe_udp_mavlink(port: int, timeout: float = 2.0) -> str:
 
 
 def resolve_srot_profile(mav_device: str = '', *, logger=None,
-                         udp_probe_s: float = 2.0) -> dict:
+                         udp_probe_s: float = 2.0, role: str = 'tool') -> dict:
     """{'conn','baud'} for the SROT board -- auto-detects serial OR UDP.
 
     ``mav_device`` overrides everything and takes EITHER form:
@@ -235,6 +256,13 @@ def resolve_srot_profile(mav_device: str = '', *, logger=None,
             how = f'serial @ {baud}' if baud else 'network endpoint'
             logger.info(f'[NET  ] SROT mav_device override -> {mav_device} ({how})')
         return {'conn': mav_device, 'baud': baud}
+
+    if router_active():
+        conn = ROUTER_MANAGER_CONN if role == 'manager' else ROUTER_TOOL_CONN
+        if logger:
+            logger.info(f'[NET  ] SROT: through the Kutum router -> {conn} '
+                        f'(srot-router.service holds the serial port)')
+        return {'conn': conn, 'baud': None}
 
     path = find_srot_serial()
     if path is not None:

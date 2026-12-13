@@ -29,7 +29,10 @@ kutum/
                                    by USB port (ID_PATH, commented out) once two
                                    identical cameras are fitted
     udev/51-hailo-udev.rules       /dev/hailo0 readable without root
-    udev/make_srot_rule.sh         pin the SROT board to /dev/srot (once per board)
+    udev/make_srot_rule.sh         pin the SROT board to /dev/srot (once per board);
+                                   the rule also starts srot-router.service
+    mavlink-router/main.conf       the board's one port, shared: manager, tools, Bondor
+    systemd/srot-router.service    runs the router while /dev/srot exists
     systemd/cpu-performance.service + set-cpu-performance   CPU governor at boot
     netplan/60-kutum-eth.yaml      Ethernet: DHCP that keeps its address, plus a link-local fallback
 ```
@@ -125,6 +128,37 @@ host key under `kutum.local`; it is the same key (compare
 **The login banner** is `system/motd/01-kutum`: the release, the CPU clock and
 temperature, the Hailo, the board's port and what runs in tmux, read from
 files so a login never waits on ROS.
+
+## The board, shared: srot-router and Bondor
+
+`srot-router.service` runs [mavlink-router](https://github.com/mavlink-router/mavlink-router)
+(v4, built from a pinned commit by `setup.sh --system`) whenever the board is
+plugged in: udev starts it when `/dev/srot` appears and systemd stops it when the
+link goes, so nobody has to log in. It is the only process that opens the
+board's serial port, and it keeps it open. Every open of that port resets the
+board (`mongla_control/fc/port_guard.py`), so with the router up a manager
+restart or a `bringup_check` no longer reboots the flight controller.
+
+| who | endpoint | how it is chosen |
+|---|---|---|
+| the manager | `udpin:127.0.0.1:14551` | automatic while the router runs (`connection_config.router_active`) |
+| `connect`, `bringup_check`, the deploy's armed probe | `tcp:127.0.0.1:5760`, any number at once | automatic, the same check |
+| **Bondor** | UDP, host `kutum.local` (or `10.42.0.2`), port `14550` | Bondor's *Direct UDP* with that host and port; local port 14550 |
+
+Bondor's endpoint is a server: the router learns where Bondor is from Bondor's
+first packet (its 1 Hz heartbeat), so Bondor must be given Kutum's address, and
+whichever laptop on the vehicle network connects last is the one served.
+Bondor gets the whole stream and may send anything, including parameter writes
+and arming, alongside a running manager: one operator commands at a time.
+
+```bash
+systemctl status srot-router              # running? which endpoints opened?
+journalctl -u srot-router -n 20
+ros2 run mongla_manager connect           # reads through the router while it runs
+```
+
+A process given `/dev/srot` explicitly (`--path`, `mav_device:=`) still opens the
+port and resets the board under the router. Do not.
 
 ## The clock
 

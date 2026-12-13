@@ -26,7 +26,7 @@ if [ -z "$dev" ]; then
 fi
 path="$(udevadm info -q property -n "$dev" | sed -n 's/^ID_PATH=//p')"
 [ -n "$path" ] || { echo "no ID_PATH for $dev" >&2; exit 1; }
-rule="SUBSYSTEM==\"tty\", ATTRS{idVendor}==\"1a86\", ENV{ID_PATH}==\"$path\", SYMLINK+=\"srot\", MODE=\"0660\", GROUP=\"dialout\""
+rule="SUBSYSTEM==\"tty\", ATTRS{idVendor}==\"1a86\", ENV{ID_PATH}==\"$path\", SYMLINK+=\"srot\", MODE=\"0660\", GROUP=\"dialout\", TAG+=\"systemd\", ENV{SYSTEMD_WANTS}+=\"srot-router.service\""
 echo "$rule"
 if [ "${DRY_RUN:-0}" = "1" ]; then exit 0; fi
 echo "$rule" | sudo tee /etc/udev/rules.d/99-srot.rules >/dev/null

@@ -23,6 +23,8 @@ KUTUM="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # One version for the driver, the firmware, the runtime and the Python
 # bindings. They must match exactly; the doctor fails a machine where they do not.
 HAILORT_V=4.24.0
+# mavlink-router (srot-router.service): tag v4, this commit, with its MAVLink submodule.
+MAVROUTER_COMMIT=42529d55b665e0a9a29e424e186f514c56c2e5b5
 # Timers the vehicle never runs (the doctor reads the same list).
 QUIET_TIMERS='fwupd-refresh.timer'
 # Wi-Fi regulatory domain (ISO 3166). Bangladesh; change it where the vehicle goes.
@@ -65,7 +67,7 @@ if [ "${1:-}" = "--system" ]; then
         ros-jazzy-rosbag2-storage-mcap
         python3-numpy python3-opencv python3-pil python3-serial python3-yaml
         python3-colcon-common-extensions python3-rosdep
-        libopenblas0-pthread mosh tmux wpasupplicant avahi-daemon"
+        libopenblas0-pthread mosh tmux wpasupplicant avahi-daemon meson ninja-build"
   MISSING=""
   # dpkg-query, not `dpkg -s`: a removed package that left its config files
   # behind ("deinstall ok config-files") passes `dpkg -s`, and wpasupplicant
@@ -130,6 +132,20 @@ if [ "${1:-}" = "--system" ]; then
     ldconfig
   else echo "  HailoRT $HAILORT_V present"; fi
 
+  # The board's MAVLink router: shares its one serial port between the
+  # manager, the operator tools and Bondor (kutum/system/mavlink-router/).
+  # Not packaged for Ubuntu, so built from source at a pinned commit.
+  if ! /usr/local/bin/mavlink-routerd --version 2>/dev/null | grep -q 'version v4'; then
+    src="$OWNER_HOME/mongla/vendor/mavlink-router-v4"
+    [ -d "$src/.git" ] || as_owner git clone -q --branch v4 --recurse-submodules \
+        https://github.com/mavlink-router/mavlink-router.git "$src"
+    [ "$(git -C "$src" rev-parse HEAD)" = "$MAVROUTER_COMMIT" ] \
+      || { echo "mavlink-router at $src is not $MAVROUTER_COMMIT" >&2; exit 1; }
+    as_owner meson setup --wipe "$src/build" "$src" --buildtype=release -Dsystemdsystemunitdir=no
+    as_owner ninja -C "$src/build" src/mavlink-routerd
+    install -m 0755 "$src/build/src/mavlink-routerd" /usr/local/bin/
+  else echo "  mavlink-router v4 present"; fi
+
   say "4/8  kutum/system/ -> the machine"
   install -m 0644 "$KUTUM/system/udev/99-mongla-cameras.rules" /etc/udev/rules.d/
   install -m 0644 "$KUTUM/system/udev/51-hailo-udev.rules"     /etc/udev/rules.d/
@@ -151,6 +167,14 @@ if [ "${1:-}" = "--system" ]; then
   install -m 0644 "$KUTUM/system/systemd/hailort.service" /etc/systemd/system/
   systemctl daemon-reload
   systemctl enable --now hailort.service
+  # The board's router starts when /dev/srot appears and stops when it goes;
+  # /dev/srot's rule comes from kutum/system/udev/make_srot_rule.sh.
+  install -d -m 0755 /etc/mavlink-router
+  install -m 0644 "$KUTUM/system/mavlink-router/main.conf" /etc/mavlink-router/
+  install -m 0644 "$KUTUM/system/systemd/srot-router.service" /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable srot-router.service
+  [ -e /dev/srot ] && systemctl restart srot-router.service
 
   say "5/8  units that start a program that no longer exists"
   # hailo-web.service (a model switcher from before this repo) pointed into
