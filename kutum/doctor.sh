@@ -225,6 +225,8 @@ same "$KUTUM/system/udev/51-hailo-udev.rules"     /etc/udev/rules.d/51-hailo-ude
 same "$KUTUM/system/systemd/set-cpu-performance"  /usr/local/sbin/set-cpu-performance      "governor script"
 same "$KUTUM/system/systemd/cpu-performance.service" /etc/systemd/system/cpu-performance.service "cpu-performance.service"
 same "$KUTUM/system/systemd/hailort.service"  /etc/systemd/system/hailort.service     "hailort.service"
+same "$KUTUM/system/systemd/srot-router.service" /etc/systemd/system/srot-router.service "srot-router.service"
+same "$KUTUM/system/mavlink-router/main.conf" /etc/mavlink-router/main.conf "the board router's endpoints"
 same "$KUTUM/system/limits/99-mongla-realtime.conf" /etc/security/limits.d/99-mongla-realtime.conf "realtime limits"
 same "$KUTUM/system/netplan/60-kutum-eth.yaml"  /etc/netplan/60-kutum-eth.yaml          "Ethernet link-local"
 same "$KUTUM/system/networkd-dispatcher/50-kutum-source-routes" /etc/networkd-dispatcher/routable.d/50-kutum-source-routes "per-interface reply routes"

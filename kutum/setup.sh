@@ -169,6 +169,9 @@ if [ "${1:-}" = "--system" ]; then
   systemctl enable --now hailort.service
   # The board's router starts when /dev/srot appears and stops when it goes;
   # /dev/srot's rule comes from kutum/system/udev/make_srot_rule.sh.
+  id -u srot-router >/dev/null 2>&1 \
+    || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin srot-router
+  usermod -aG dialout srot-router
   install -d -m 0755 /etc/mavlink-router
   install -m 0644 "$KUTUM/system/mavlink-router/main.conf" /etc/mavlink-router/
   install -m 0644 "$KUTUM/system/systemd/srot-router.service" /etc/systemd/system/

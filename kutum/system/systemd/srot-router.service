@@ -13,7 +13,9 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=simple
-DynamicUser=yes
+# Its own user (#67), in dialout for the board's port and nothing else.
+User=srot-router
+Group=srot-router
 SupplementaryGroups=dialout
 ExecStart=/usr/local/bin/mavlink-routerd -c /etc/mavlink-router/main.conf
 Restart=always
