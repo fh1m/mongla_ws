@@ -1,0 +1,12 @@
+# /dev/srot: the SROT board, on whichever USB port it is plugged into.
+#
+# The board's bridge is a CH340 (1a86:7523) with no serial number, so the only
+# thing that tells it apart from another CH340 is the port. Kutum carries one
+# CH340, the board, so any port will do: the board is found wherever it goes in.
+# A second CH340 on Kutum (an ESC flasher, a LoRa dongle) would also claim
+# /dev/srot; plug those into the dev box instead. With two present the newest
+# wins the link, and find_srot_serial() still refuses to guess without it.
+#
+# The link starts srot-router.service (kutum/system/mavlink-router/), which
+# stops again when the board is unplugged.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", SYMLINK+="srot", MODE="0660", GROUP="dialout", TAG+="systemd", ENV{SYSTEMD_WANTS}+="srot-router.service"

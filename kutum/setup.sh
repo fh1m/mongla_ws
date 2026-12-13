@@ -148,13 +148,14 @@ if [ "${1:-}" = "--system" ]; then
 
   say "4/8  kutum/system/ -> the machine"
   install -m 0644 "$KUTUM/system/udev/99-mongla-cameras.rules" /etc/udev/rules.d/
+  install -m 0644 "$KUTUM/system/udev/99-srot.rules"           /etc/udev/rules.d/
   install -m 0644 "$KUTUM/system/udev/51-hailo-udev.rules"     /etc/udev/rules.d/
   install -m 0755 "$KUTUM/system/systemd/set-cpu-performance"  /usr/local/sbin/
   install -m 0644 "$KUTUM/system/systemd/cpu-performance.service" /etc/systemd/system/
   # The manager asks for a realtime priority (measured-bars 76); this permits it.
   install -m 0644 "$KUTUM/system/limits/99-mongla-realtime.conf" /etc/security/limits.d/
   udevadm control --reload-rules
-  udevadm trigger --subsystem-match=video4linux --subsystem-match=hailo_chardev
+  udevadm trigger --subsystem-match=video4linux --subsystem-match=hailo_chardev --subsystem-match=tty
   systemctl daemon-reload
   systemctl enable --now cpu-performance.service
   # HailoRT's own install drops a unit that points at /usr/bin; ours replaces it.
@@ -167,8 +168,8 @@ if [ "${1:-}" = "--system" ]; then
   install -m 0644 "$KUTUM/system/systemd/hailort.service" /etc/systemd/system/
   systemctl daemon-reload
   systemctl enable --now hailort.service
-  # The board's router starts when /dev/srot appears and stops when it goes;
-  # /dev/srot's rule comes from kutum/system/udev/make_srot_rule.sh.
+  # The board's router starts when /dev/srot appears (99-srot.rules, any USB
+  # port) and stops when it goes.
   id -u srot-router >/dev/null 2>&1 \
     || useradd --system --user-group --no-create-home --shell /usr/sbin/nologin srot-router
   usermod -aG dialout srot-router

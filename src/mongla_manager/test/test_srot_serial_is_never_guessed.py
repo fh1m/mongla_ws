@@ -41,7 +41,7 @@ def test_two_ch340s_are_REFUSED_with_both_named(monkeypatch):
     with pytest.raises(cc.AmbiguousSrotSerial) as e:
         cc.find_srot_serial()
     assert BOARD in str(e.value) and OTHER in str(e.value)
-    assert 'make_srot_rule.sh' in str(e.value)
+    assert '99-srot.rules' in str(e.value)
 
 
 def test_the_udev_link_wins_over_any_ambiguity(monkeypatch):

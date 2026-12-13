@@ -1,7 +1,7 @@
 # The SROT board's MAVLink router (kutum/system/mavlink-router/main.conf).
 #
 # Started by udev when /dev/srot appears (the board's rule carries
-# TAG+="systemd" and SYSTEMD_WANTS, kutum/system/udev/make_srot_rule.sh) and
+# TAG+="systemd" and SYSTEMD_WANTS, kutum/system/udev/99-srot.rules) and
 # stopped when it goes, so whenever Kutum is powered with the board attached,
 # Bondor can reach it with no one logged in. Restarted 1 s after any exit;
 # each restart reopens the port, which resets the board, so it must not flap.

@@ -68,8 +68,8 @@ def srot_serial_baud() -> int:
     return int(value)
 
 
-# A udev symlink naming THIS board by its physical USB port -- the only stable
-# identity a serial-less CH340 has. Written by `kutum/system/udev/make_srot_rule.sh`.
+# A udev symlink naming the board: on Kutum, the one CH340 on any USB port
+# (`kutum/system/udev/99-srot.rules`).
 SROT_UDEV_LINK = '/dev/srot'
 
 # Kutum's MAVLink router (srot-router.service, kutum/system/mavlink-router/
@@ -149,8 +149,8 @@ def find_srot_serial() -> str | None:
             raise AmbiguousSrotSerial(
                 f'{len(found)} devices could be the SROT board: {found}. Opening '
                 f'the wrong one RESETS it. Unplug the others, pass '
-                f'mav_device:=<path>, or pin this board once with '
-                f'kutum/system/udev/make_srot_rule.sh (-> {SROT_UDEV_LINK}).')
+                f'mav_device:=<path>, or install kutum/system/udev/99-srot.rules '
+                f'(-> {SROT_UDEV_LINK}) with only the board plugged in.')
     return None
 
 
