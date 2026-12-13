@@ -214,3 +214,17 @@ def test_deploy_checks_safety_before_it_writes_anything():
     assert d.index('preflight < "$REPO_ROOT/kutum/release.sh"') < first_write
     assert d.index('armed_probe.py') < first_write
     assert d.index('release.sh build') < d.index('release.sh activate')
+
+
+def test_the_armed_probe_reads_through_a_running_router(monkeypatch):
+    # With srot-router.service up, opening the serial port would reset the board
+    # under the router, so the probe must read the router's endpoint and nothing else.
+    m = _probe()
+    monkeypatch.setattr(m, '_router_listening', lambda: True)
+    monkeypatch.setattr(m.glob, 'glob', lambda pattern: ['/dev/ttyUSB0'])
+    assert m.candidates() == [m.ROUTER_TOOL_CONN]
+
+
+def test_the_armed_probe_names_the_routers_endpoint():
+    from mongla_manager import connection_config as cc
+    assert _probe().ROUTER_TOOL_CONN == cc.ROUTER_TOOL_CONN

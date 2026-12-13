@@ -11,12 +11,16 @@ import pytest
 
 from mongla_manager import connection_config as cc
 
+_REAL_ROUTER_ACTIVE = getattr(cc, 'router_active', None)
+
 
 # --- resolve_srot_profile: direct USB serial ---------------------------------
 
 @pytest.fixture(autouse=True)
 def default_srot_baud(monkeypatch):
     monkeypatch.delenv('SROT_USB_BAUD', raising=False)
+    # No router unless a test says so: a dev box running one must not change results.
+    monkeypatch.setattr(cc, 'router_active', lambda: False, raising=False)
 
 
 def test_srot_mav_device_override_serial():
@@ -179,3 +183,41 @@ def test_probe_reports_silent_only_after_waiting_the_whole_timeout():
     t0 = time.monotonic()
     assert cc.probe_udp_mavlink(14994, 0.6) == 'silent'
     assert time.monotonic() - t0 >= 0.5, 'returned "silent" without waiting'
+
+
+# --- the Kutum router (kutum/system/mavlink-router/main.conf) -----------------
+#
+# When srot-router.service holds the board's port, every other open of that
+# port resets the board. So auto-detect must take the router's endpoint even
+# though /dev/srot exists, and the manager and the tools take different ones.
+
+def test_a_running_router_wins_over_the_serial_port(monkeypatch):
+    monkeypatch.setattr(cc, 'router_active', lambda: True)
+    monkeypatch.setattr(cc, 'find_srot_serial', lambda: '/dev/srot')
+    tool = cc.resolve_srot_profile('')
+    assert tool == {'conn': cc.ROUTER_TOOL_CONN, 'baud': None}
+    manager = cc.resolve_srot_profile('', role='manager')
+    assert manager == {'conn': cc.ROUTER_MANAGER_CONN, 'baud': None}
+
+
+def test_the_router_endpoints_match_the_router_config():
+    import pathlib
+    import re
+    conf = (pathlib.Path(__file__).resolve().parents[3]
+            / 'kutum/system/mavlink-router/main.conf').read_text()
+    tcp = re.search(r'^TcpServerPort\s*=\s*(\d+)', conf, re.M).group(1)
+    assert cc.ROUTER_TOOL_CONN == f'tcp:127.0.0.1:{tcp}'
+    mongla = re.search(r'\[UdpEndpoint mongla\](.*?)(?=^\[|\Z)', conf, re.M | re.S).group(1)
+    port = re.search(r'^Port\s*=\s*(\d+)', mongla, re.M).group(1)
+    assert cc.ROUTER_MANAGER_CONN == f'udpin:127.0.0.1:{port}'
+    assert cc.ROUTER_TCP_PORT == int(tcp)
+
+
+def test_an_explicit_device_still_overrides_the_router(monkeypatch):
+    monkeypatch.setattr(cc, 'router_active', lambda: True)
+    assert cc.resolve_srot_profile('udpin:0.0.0.0:14550')['conn'] == 'udpin:0.0.0.0:14550'
+
+
+def test_router_active_is_false_with_nothing_listening(monkeypatch):
+    monkeypatch.setattr(cc, 'ROUTER_TCP_PORT', 1)   # nothing listens on port 1
+    assert _REAL_ROUTER_ACTIVE() is False

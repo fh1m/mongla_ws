@@ -113,6 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     srot_conn, srot_state = _resolve_srot_for_check(srot_device)
     section('D-F. SROT control board'
             + ('' if not srot_conn
+               else ' (through the Kutum router)' if srot_conn.startswith('tcp:127.0.0.1:')
                else ' (bridged over UDP)' if not srot_conn.startswith('/dev/')
                else ' (direct USB serial)'))
     if srot_state.startswith('ambiguous'):

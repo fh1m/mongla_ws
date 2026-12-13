@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import glob
 import os
+import socket
 import sys
 
 MAV_MODE_FLAG_SAFETY_ARMED = 128
@@ -25,8 +26,27 @@ MAV_AUTOPILOT_INVALID = 8
 LISTEN_S = 3.0
 
 
+# srot-router.service (kutum/system/mavlink-router/main.conf) holds the
+# board's port while it runs; opening the port then would reset the board under
+# it. Same value as connection_config.ROUTER_TOOL_CONN (a test compares them):
+# this file runs before anything is synced, so it cannot import that module.
+ROUTER_TOOL_CONN = 'tcp:127.0.0.1:5760'
+
+
+def _router_listening() -> bool:
+    try:
+        port = int(ROUTER_TOOL_CONN.rsplit(':', 1)[1])
+        with socket.create_connection(('127.0.0.1', port), timeout=0.3):
+            return True
+    except OSError:
+        return False
+
+
 def candidates():
-    """The board's stable name first, then any USB serial device."""
+    """The router's endpoint while it runs; otherwise the board's stable name
+    first, then any USB serial device."""
+    if _router_listening():
+        return [ROUTER_TOOL_CONN]
     devs = [d for d in ('/dev/srot',) if os.path.exists(d)]
     devs += sorted(glob.glob('/dev/ttyACM*') + glob.glob('/dev/ttyUSB*'))
     seen, out = set(), []

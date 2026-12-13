@@ -225,6 +225,8 @@ same "$KUTUM/system/udev/51-hailo-udev.rules"     /etc/udev/rules.d/51-hailo-ude
 same "$KUTUM/system/systemd/set-cpu-performance"  /usr/local/sbin/set-cpu-performance      "governor script"
 same "$KUTUM/system/systemd/cpu-performance.service" /etc/systemd/system/cpu-performance.service "cpu-performance.service"
 same "$KUTUM/system/systemd/hailort.service"  /etc/systemd/system/hailort.service     "hailort.service"
+same "$KUTUM/system/systemd/srot-router.service" /etc/systemd/system/srot-router.service "srot-router.service"
+same "$KUTUM/system/mavlink-router/main.conf" /etc/mavlink-router/main.conf "the board router's endpoints"
 same "$KUTUM/system/limits/99-mongla-realtime.conf" /etc/security/limits.d/99-mongla-realtime.conf "realtime limits"
 same "$KUTUM/system/netplan/60-kutum-eth.yaml"  /etc/netplan/60-kutum-eth.yaml          "Ethernet link-local"
 same "$KUTUM/system/networkd-dispatcher/50-kutum-source-routes" /etc/networkd-dispatcher/routable.d/50-kutum-source-routes "per-interface reply routes"
@@ -242,6 +244,19 @@ for unit in $(sed -n "s/^QUIET_TIMERS='\(.*\)'$/\1/p" "$KUTUM/setup.sh"); do
 done
 [ -e /dev/srot ] && ok "/dev/srot (the board, pinned to its port)" \
   || warn "no /dev/srot -- the board is found by searching (kutum/system/udev/make_srot_rule.sh pins it)"
+# The router is what Bondor and the tools reach the board through; without it
+# Bondor has no link and each tool's open of the port resets the board.
+if [ ! -x /usr/local/bin/mavlink-routerd ]; then
+  warn "no /usr/local/bin/mavlink-routerd -- Bondor cannot reach the board (sudo kutum/setup.sh --system)"
+elif ! systemctl is-enabled --quiet srot-router.service 2>/dev/null; then
+  warn "srot-router.service not enabled -- Bondor cannot reach the board (sudo kutum/setup.sh --system)"
+elif [ -e /dev/srot ] && ! systemctl is-active --quiet srot-router.service; then
+  warn "srot-router.service is not running with the board attached (journalctl -u srot-router)"
+elif [ -e /dev/srot ]; then
+  ok "srot-router.service shares the board (Bondor: UDP kutum.local:14550)"
+else
+  ok "srot-router.service enabled (starts when /dev/srot appears)"
+fi
 
 # --------------------------------------------------------------------------- #
 say "Network"

@@ -507,9 +507,12 @@ def _resolve_srot_for_check(device: str = '') -> tuple[str, str]:
         return device, ''
     try:
         from .connection_config import (find_srot_serial, probe_udp_mavlink,
+                                        router_active, ROUTER_TOOL_CONN,
                                         SROT_UDP_CONN, MAV_UDP_PORT)
     except Exception:                              # noqa: BLE001
         return device or '/dev/ttyUSB0', ''
+    if router_active():
+        return ROUTER_TOOL_CONN, 'mavlink'
     try:
         path = find_srot_serial()
     except Exception as exc:                       # noqa: BLE001 -- AmbiguousSrotSerial
