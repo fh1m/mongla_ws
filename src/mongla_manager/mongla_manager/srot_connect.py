@@ -139,7 +139,8 @@ _NAMED_GROUPS = (
                     'ICM_ARM_LK', 'ICM_EDGE', 'ICM_SKIP', 'ICM_DEFER', 'ICM_OVR',
                     'ICM_REINIT', 'ICM_ST_RDY', 'ICM_ST_0', 'ICM_ST_IO', 'ICM_GAP',
                     'ICM_LATE')),
-    ('rate loop',  ('PD_RLL', 'PD_PIT', 'PD_YAW')),
+    # CTRL_CAP: the board can stream its PID trace (CTRL_TRACE, srot #183); 2 = schema 2.
+    ('rate loop',  ('PD_RLL', 'PD_PIT', 'PD_YAW', 'CTRL_CAP')),
     ('firmware',   ('HEAP', 'STK_MAV', 'STK_SEN', 'STK_CTL', 'STK_UI',
                     'STK_LORA', 'STK_DSH')),
 )

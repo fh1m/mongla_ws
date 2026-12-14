@@ -64,7 +64,7 @@ success while doing nothing.
 > and left three times without a reset. If you are here to judge whether the software works underwater, the honest answer is
 > that nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 162 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 163 measurement entries, of
 which 19 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -978,10 +978,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **162 entries, 1,295 rows of numbers**, each with the method, the conditions and the bar it had
+on: **163 entries, 1,300 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**19 of those 162 entries say in their own title that they took an earlier result back.** 10
+**19 of those 163 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 
