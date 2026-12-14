@@ -1590,6 +1590,31 @@ Open, for the hardware team: a ferrite on the cable, a short shielded cable, and
 ground between Pi and board. The doctor now warns on each drop this boot, so the next
 one is counted rather than missed.
 
+### B-155: the countdown never learned whether pulling the tether kills the manager `SEEN 2026-12-14` **FIXED 2026-12-14**
+
+`countdown()` asks every Mongla node for `tether_bound` and refuses while one
+would stop with the cable. Only `mongla_runtime.spin.spin()` declared it, and
+the manager builds its own executor, so it answered "Parameter not set" and the
+countdown went on with `[TETH ] no tether answer from: mongla_manager`. A
+manager started from a bare ssh session would have died at the pull, armed or
+about to be. The two-camera detector had the same gap. Found by a disarmed
+rehearsal on Kutum that ran the real mission runner and dropped `eth0` for 40 s.
+
+**Fix.** `spin_executor()`, the one call every process makes, declares it for
+every node on the executor. The old test read `spin.py` for the text; the new
+one spins real nodes on the manager's executor type.
+
+### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
+
+With `eth0` set down on Kutum, a mission already running kept its action client
+and finished (7 of 7 verbs, the keep-alive never lapsed), but a CLI started
+during the cut did not find `/mongla/move` in 13 s, nor a bare subscriber its
+publisher in 22 s. `ROS_STATIC_PEERS=127.0.0.1` made no difference. So a node
+that crashes and respawns untethered would not rejoin until the cable is back.
+The control-only missions start nothing after the countdown. `ip link set down`
+also removes the routes, which a pulled cable may not: measure a real pull
+before choosing a fix.
+
 ### Topic camera source-age admission `REPRODUCED 2026-12-01` **FIXED** (#582)
 
 `RosTopicCamera` preserved capture time only for headers younger than two

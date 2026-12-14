@@ -58,12 +58,10 @@ def make_executor(logger=None, classic=None, env=None):
 def spin(*nodes, classic=None) -> None:
     """`rclpy.spin`, on the chosen executor, for one node or several."""
     ex, name = make_executor(nodes[0].get_logger(), classic)
-    from .tether import declare
     try:
         # Setup is inside the executor's lifetime: a node that fails to
-        # declare or register still gets the executor shut down (issue #366).
+        # register still gets the executor shut down (issue #366).
         for n in nodes:
-            declare(n)              # does this process survive the tether?
             ex.add_node(n)
         nodes[0].get_logger().info(f'[EXEC ] spinning on the {name} executor')
         spin_executor(ex)
@@ -81,8 +79,15 @@ def spin_executor(ex) -> None:
     the launch reported it died. Either is a stop once the context is down; an
     exit 1 invites a restart. A failure while the context is still up is a
     real fault and is raised.
+
+    Every node also declares here whether the tether kills it, because this is
+    the one call no process skips: the manager and the two-camera detector
+    build their own executor and never pass through `spin()` (BUGS.md B-155).
     """
     from rclpy.executors import ExternalShutdownException
+    from .tether import declare
+    for n in getattr(ex, 'get_nodes', list)():
+        declare(n)
     try:
         ex.spin()
     except (KeyboardInterrupt, ExternalShutdownException):
