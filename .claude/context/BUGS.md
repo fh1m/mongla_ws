@@ -1619,6 +1619,15 @@ limit and no depth-floor check. The constant is now read from the function's own
 globals, and any mission that states `MAX_DEPTH_M` is refused without a floor.
 `test_a_copy_keeps_the_depth_guard_of_the_file_it_came_from`.
 
+### B-159: the pre-dive gate passed a vehicle with a dead motor controller `REPRODUCED 2026-12-14` **FIXED**
+
+M1's controller went silent on the bench (1997 of 1997 polls unanswered) and the
+board refused to arm, "expected ESC absent", while `bringup_check` said 0 FAIL.
+`ESC_PRES` still read 127: it is "answered at least once since boot", and nothing
+graded the live counts. The gate now reads `ESC_ERPM/EDT/CRC/NONE` per output: a
+silent one is a FAIL by name, over 1 % missed is a WARN.
+`test_a_silent_controller_fails_although_esc_pres_still_claims_it`.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client
