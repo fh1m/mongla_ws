@@ -191,6 +191,7 @@ is how `recommend()` happened.
 - [118. THE MONO FLOW CAMERA: ONE-CHANNEL DECODE TAKES 54 TO 63 % OF THE COLOUR PATH, SAME PIXELS; A FLOW-ONLY DOWNWARD PROCESS, RATE NOT YET MEASURED (2026-12-08)](#118-the-mono-flow-camera-one-channel-decode-takes-54-to-63--of-the-colour-path-same-pixels-a-flow-only-downward-process-rate-not-yet-measured-2026-12-08)
 - [119. THE VELOCITY UPLINK COSTS 680 BYTES A SECOND, IN THE DIRECTION THAT WAS NEVER FULL (2026-12-08)](#119-the-velocity-uplink-costs-680-bytes-a-second-in-the-direction-that-was-never-full-2026-12-08)
 - [120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14)](#120-free-heap-on-hengla-c7e4c0d-is-78-824-bytes-flat-2026-12-14)
+- [121. ESC STARTUP POWER 102/38: EVERY START UNDER 0.42 S, AGAINST STALLS AND 10 S BEFORE (2026-12-14)](#121-esc-startup-power-10238-every-start-under-042-s-against-stalls-and-10-s-before-2026-12-14)
 <!-- contents:end -->
 
 ---
@@ -9871,4 +9872,33 @@ firmware, and against it every run warned.
 Half the heap this board had in September is in use now. The floor that fails the
 gate is still 32 768, so the margin is 46 kB. Not measured: a fresh boot, or a
 long run with logging.
+
+## 121. ESC STARTUP POWER 102/38: EVERY START UNDER 0.42 S, AGAINST STALLS AND 10 S BEFORE (2026-12-14)
+
+Bench, propellers off, in air, firmware `c7e4c0d`, Bluejay 0.21.0 `J_H_30` 48 kHz on
+all seven ESCs. Each trial is a `DO_MOTOR_TEST` from rest (the motor reads 0 rpm for 1 s
+first), timed on the board's RPM at 30 Hz. The scorer was written before the run:
+a trial fails if the motor does not reach 1000 rpm within 2 s; the bar is 20 of 20 starts
+and 90 % of them within 0.5 s.
+
+Bluejay's startup power, raw min/max, from the default 21/5 to 102/38 (on the ESC's
+own chip, not in any repository). M2, 40 trials each side (+10 %, -10 %, +5 %, reversal):
+
+| | 21/5 (default) | 102/38 |
+|---|---|---|
+| failed starts | 5 of 40 | 0 of 40 |
+| median start | 0.59 s | 0.12 s |
+| p90 start | 1.13 s or longer | 0.30 s |
+| speed at 10 % | 5028 rpm | 5034 rpm |
+
+Then all seven at 102/38, 20 trials each: 0 failures on every motor, p90 0.24 to 0.37 s.
+M5 (the axial unit) had stayed below 1000 rpm for 3 to 10 s before; it now starts in
+0.32 s median. On the earlier tilt test at 21/5, four motors spent 30 to 38 % of the
+armed time stalled near 185 rpm.
+
+The setting weakens Bluejay's give-up-when-stalled protection, so a jammed propeller
+draws more current before the ESC stops. Not measured: in water, or with propellers.
+The values live only on the ESCs: a replaced ESC, or a restore of a backup taken before
+this change, brings the default back. Kutum keeps the backup with them,
+`~/mongla/esc-backup/2026-12-14-startpower-102-38`. Repeat this trial after any ESC change.
 
