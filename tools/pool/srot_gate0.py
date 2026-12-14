@@ -49,7 +49,6 @@ from pymavlink import mavutil                                   # noqa: E402
 
 from mongla_control.fc import srot_protocol as sp               # noqa: E402
 from mongla_control.fc.port_guard import PortGuard              # noqa: E402
-from mongla_control.fc._srot_base import _rx_age                # noqa: E402
 from mongla_control.fc.srot_fc import SrotFC                    # noqa: E402
 from mongla_control.fc.srot_link import SrotStandaloneLink      # noqa: E402
 
@@ -134,8 +133,8 @@ class RpmSampler:
         if block is None or block is self._seen.get(name):
             return None
         self._seen[name] = block
-        t = time.monotonic() - self.t0 - _rx_age(block)
-        return None if t < 0.0 else (t, block)
+        heard = getattr(block, '_mono', None)
+        return None if heard is None or heard < self.t0 else (heard - self.t0, block)
 
     def rows(self):
         out = []

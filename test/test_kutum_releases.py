@@ -36,6 +36,16 @@ def pi(tmp_path):
         'mkdir -p install && touch install/setup.bash\n'
         'echo "Summary: 7 packages finished"\n')
     (bin_ / 'colcon').chmod(0o755)
+    # The real pgrep, minus processes of the machine the test runs on: a fake
+    # vehicle has its own process list, told apart here by its HOME.
+    (bin_ / 'pgrep').write_text(
+        '#!/bin/bash\n'
+        f'{shutil.which("pgrep")} "$@" | while read -r pid rest; do\n'
+        '  [[ "$rest" == *"$0 "* ]] && continue       # this wrapper names the pattern too\n'
+        '  tr "\\0" "\\n" 2>/dev/null <"/proc/$pid/environ" | grep -qxF "HOME=$HOME" '
+        '&& echo "$pid${rest:+ $rest}"\n'
+        'done; true\n')
+    (bin_ / 'pgrep').chmod(0o755)
     ros = tmp_path / 'ros_setup.bash'
     ros.write_text('')
     env = dict(os.environ, HOME=str(home), KUTUM_ROS_SETUP=str(ros),
@@ -118,7 +128,7 @@ def test_a_running_stack_refuses_without_touching_anything(pi):
     deploy(home, env, 'good-1')
     stage(home, 'next-2')
     assert rel(env, 'build', 'next-2').returncode == 0
-    dummy = subprocess.Popen(['bash', '-c', 'exec -a mongla_manager sleep 30'])
+    dummy = subprocess.Popen(['bash', '-c', 'exec -a mongla_manager sleep 30'], env=env)
     try:
         time.sleep(0.2)
         before = sorted(p.name for p in (home / 'mongla/releases').iterdir())
@@ -129,6 +139,17 @@ def test_a_running_stack_refuses_without_touching_anything(pi):
         assert sorted(p.name for p in (home / 'mongla/releases').iterdir()) == before
     finally:
         dummy.kill()
+
+
+def test_a_process_of_the_test_machine_is_not_the_vehicles(pi):
+    """One bystander named like the stack on a dev box failed 8 of 15 of these."""
+    _, env = pi
+    bystander = subprocess.Popen(['bash', '-c', 'exec -a mongla_manager sleep 30'])
+    try:
+        time.sleep(0.2)
+        assert rel(env, 'preflight').returncode == 0
+    finally:
+        bystander.kill()
 
 
 def test_preflight_does_not_refuse_itself(pi):

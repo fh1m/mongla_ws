@@ -104,7 +104,7 @@ MAX_REPROJ_PX = 4.0
 class TargetPose:
     """Where the target is, and how much of it to believe."""
     ok: bool
-    yaw_deg: float = float('nan')     # + = target's normal points RIGHT of us
+    yaw_deg: float = float('nan')     # + = its face is turned to our LEFT
     pitch_deg: float = float('nan')   # + = normal points DOWN
     roll_deg: float = float('nan')    # in-plane
     range_m: float = float('nan')    # Euclidean distance, ||tvec||
