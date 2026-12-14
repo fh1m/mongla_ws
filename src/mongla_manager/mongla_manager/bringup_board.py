@@ -445,6 +445,50 @@ def _icm_verdict(named: dict) -> tuple[str, str, str]:
     return (WARN, 'ICM-42605', 'not reported: this build flies on the BNO08x alone')
 
 
+# Outputs each geometric frame drives, all contiguous from M1 (`frames.h`).
+FRAME_OUTPUTS = {0: 8, 1: 5, 2: 8, 3: 7, 4: 7}
+# Over this share of polls unanswered, a controller that still answers is losing its wire.
+ESC_LOSS_WARN = 0.01
+
+
+def _esc_reply_verdict(named: dict) -> tuple[str, str, str]:
+    """Which motor controllers answer NOW, from the per-second reply counts.
+
+    Not `ESC_PRES`: that mask is "answered at least once since boot", so it still
+    read 127 with M1 silent while the board refused to arm, "expected ESC absent"
+    (B-159). ESC_ERPM + ESC_EDT are the replies, ESC_CRC + ESC_NONE the misses.
+    """
+    title = 'motor controllers'
+    if named.get('KILL', 0.0) >= 0.5:
+        return (WARN, f'{title} not checked', 'the kill switch cuts their power: '
+                'switch it on and run this again')
+    frame = named.get('FRAME_ACT')
+    outputs = None if frame is None or frame != frame else FRAME_OUTPUTS.get(int(round(frame)))
+    if outputs is None:
+        return (WARN, f'{title} not checked', 'FRAME_ACT not seen: the number fitted is not known')
+    silent, losing, unknown = [], [], []
+    for n in range(1, outputs + 1):
+        counts = [named.get(f'ESC_{k}{n}') for k in ('ERPM', 'EDT', 'CRC', 'NONE')]
+        if any(c is None or c != c for c in counts):
+            unknown.append(f'M{n}')
+            continue
+        got, missed = counts[0] + counts[1], counts[2] + counts[3]
+        if got <= 0:
+            silent.append(f'M{n}')
+        elif missed > ESC_LOSS_WARN * (got + missed):
+            losing.append(f'M{n} {missed:.0f} of {got + missed:.0f}')
+    if silent:
+        return (FAIL, f'{title}: no answer from {", ".join(silent)}',
+                'the board will not arm (expected ESC absent). One silent: its signal or '
+                'ground wire, then its power joint. All silent: thruster power')
+    if unknown:
+        return (WARN, f'{title} not checked', f'no reply counts for {", ".join(unknown)}')
+    if losing:
+        return (WARN, f'{title}: replies lost', f'{"; ".join(losing)} per second: a loose '
+                'signal or ground wire')
+    return (PASS, title, f'M1 to M{outputs} all answering')
+
+
 def _esc_warning_verdict(mask: float | None) -> tuple[str, str, str]:
     """ESC_WARN: one bit per output whose ESC flags a warning. Absent is not zero."""
     if mask is None or mask != mask:
@@ -696,6 +740,7 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
         out.append(_frame_verdict(_read_param(conn, 'FRAME_CLASS'),
                                   named.get('FRAME_ACT')))
         out.append(_pico_verdict(named))
+        out.append(_esc_reply_verdict(named))
         out.append(_esc_warning_verdict(named.get('ESC_WARN')))
         out.append(_icm_verdict(named))
         out.append(_gcs_failsafe_verdict(_read_param(conn, 'FS_GCS_ENABLE'),
