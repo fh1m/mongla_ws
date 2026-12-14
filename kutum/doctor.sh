@@ -258,6 +258,22 @@ elif [ -e /dev/srot ]; then
 else
   ok "srot-router.service enabled (starts when /dev/srot appears)"
 fi
+# The board's USB port can be shut off by the host on a signal error ("disabled by
+# hub (EMI?)"). The link comes back in about a second, so nothing else notices it,
+# but every tool holding the old port dies with it (BUGS.md B-154).
+if [ -e /dev/srot ]; then
+  usbdev=$(basename "$(dirname "$(dirname "$(readlink -f "/sys/class/tty/$(basename "$(readlink -f /dev/srot)")/device")")")")
+  case "$usbdev" in
+    *.*) port="${usbdev%.*}-port${usbdev##*.}" ;;
+    *)   port="usb${usbdev%%-*}-port${usbdev#*-}" ;;
+  esac
+  drops=$(journalctl -k -b --no-pager 2>/dev/null | grep -c "$port: disabled by hub")
+  if [ "$drops" -gt 0 ]; then
+    warn "the board's USB port ($port) was shut off $drops time(s) this boot on a signal error -- check grounding and fit a ferrite (B-154; journalctl -k -b | grep '$port')"
+  else
+    ok "board USB port $port: no signal-error drops this boot"
+  fi
+fi
 
 # --------------------------------------------------------------------------- #
 say "Network"

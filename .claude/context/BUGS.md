@@ -1566,6 +1566,30 @@ the active one, and the doctor FAILs when a running node's `PYTHONPATH` names
 another release. A shell that never sources `env.sh` again is still stale:
 launch from a new shell, and the doctor says so.
 
+### B-154: the board's USB port dropped twice while the vehicle was handled armed `SEEN 2026-12-14` **OPEN** (hardware)
+
+Bench, propellers off, armed in STABILIZE while a person tilted the vehicle by hand.
+The Pi shut the board's USB port off twice, 69 s apart (`usb4-port1: disabled by hub
+(EMI?)`), and the CH340 came back about a second later each time. The board did not
+reset and stayed armed. The Pi's supply was clean (`get_throttled=0x0`, 5.085 V), and the
+USB cable did not move. Twenty seconds of hard stick load with nobody touching the
+vehicle gave no drop, and nor did earlier armed motor tests at 5000 to 6000 rpm, so it
+points at static or ground coupling through the hull, not thruster load.
+
+What a drop does: every process holding the TCP or serial link dies with it. The
+router restarts in a second. The board's companion failsafe still covers a dead
+script: measured the same day, a companion (255/191) killed while it owned the
+sticks gave `surfacing (companion lost)` 7 s later and `surfaced - disarmed` at 12 s,
+with a Bondor stand-in still connected. A bench script that sends as any other
+system ID is NOT covered while Bondor is connected: Bondor's heartbeat keeps the
+general link check alive, and that run stayed armed for 2.5 minutes until disarmed.
+Bondor is for pre-water and tethered checks only, never connected during an autonomous
+run (owner, 2026-12-14), so in a mission the general check covers a dead companion.
+
+Open, for the hardware team: a ferrite on the cable, a short shielded cable, and one
+ground between Pi and board. The doctor now warns on each drop this boot, so the next
+one is counted rather than missed.
+
 ### Topic camera source-age admission `REPRODUCED 2026-12-01` **FIXED** (#582)
 
 `RosTopicCamera` preserved capture time only for headers younger than two
