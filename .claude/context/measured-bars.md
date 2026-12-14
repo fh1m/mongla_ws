@@ -3689,13 +3689,17 @@ undershoots that because it never reaches terminal descent.
 > same above it when rising. A `set_depth` that lands 0.3 m from the floor will
 > touch it.
 >
-> **Warning: on rev 17 and later the overshoot doubles, so 0.4 m is not enough.**
-> The same bench on 4ec820c (rev 20, 2026-12-10): 0.183 m at 0.5 m, 0.315 m at 1 m,
-> **0.649 m at 2 m, 0.598 m at 3 and 5 m**. Rev 17 bounds the integral's contribution
-> rather than error × time, and the depth loop's limit of 1.0 was not rescaled, so its
-> cap went from 0.1 to 1.0 (srot-control-board#154). Until that is fixed, leave **0.8 m**
-> and re-check the depth hold in water first. The two tests that held the 0.307 m
-> figure are strict expected failures linked to #154.
+> **Key point: rev 17 doubled this, and 3c44008 restored it.** On 4ec820c (rev 20,
+> 2026-12-10) a 2 m step overshot **0.649 m**: rev 17 bounded the integral's
+> contribution and the depth loop's limit of 1.0 was not rescaled
+> (srot-control-board#154). Bisected 2026-12-14: every commit before 3c44008 gives
+> 0.649 m, every commit from it 0.306 m. Re-measured on 4c8fd61: 0.183 m at 0.5 m,
+> 0.305–0.306 m at 1, 1.5, 2, 3 and 5 m, and 0.275–0.362 m over the drag and mass
+> corners (Cd 0.80/1.20 × 8.0/13.6 kg; thrust is not a parameter of this run).
+>
+> **Caution: these are STEP targets**, which the vehicle sees only on entering
+> DEPTH_HOLD. An AUTO `set_depth` ramps the target at `MOVE_DEPTH_RATE` (0.2 m/s), a
+> different path; its numbers are section 15.6.
 
 **Caution:** Settling to ±0.05 m takes **7.5 s at 0.5 m and 11–16 s at 1.5–5 m.** A mission
 that commands a depth and immediately acts on it is acting during the overshoot.
@@ -3736,6 +3740,40 @@ distribute a surge command completely differently — so *"a forward move holds
 depth"* is established for the hull in CAD and the allocator in
 [ask K](upstream/pr-k-the-mixer-is-for-a-different-hull.md), and is **untested for
 the frame the board actually mixes for.**
+
+### 15.6 The vehicle's path, the thrust curve, and the gains that win everywhere
+
+**2026-12-14, firmware 4c8fd61.** Sections 15.3 and 15.4 drive a STEP target with no Bar30
+stamps. The vehicle never runs that path: the Bar30 task stamps every sample (21 Hz, 60 ms
+worst gap, measured on the board for srot-control-board#164), which selects the pressure-rate
+derivative, and an AUTO `set_depth` ramps the target at `MOVE_DEPTH_RATE` (0.2 m/s).
+`test_depth_loop.dive_auto` runs that path, one process per run, because once stamped
+`depth::update` never takes the other branch again.
+
+Scored over 60 cases (goals 0.5, 1, 2, 3, 5 m; Cd 0.80/1.20; 8.0/13.6 kg; net buoyancy
+−2/0/+2 N), 60 s each, Bar30 noise 2 mm, in two thrust models: the bench's own (DShot
+fraction drives a linear plant, so `MOT_THST_EXPO` 0.65 and `MOT_SPIN_MIN` 0.15 become the
+nonlinearity) and a linear one (the board's compensation matches the thruster). Worst
+overshoot, AUTO ramp / step:
+
+| gains P / I / D | ESC curve, no lag | ESC curve, 0.3 s lag | linear, no lag | linear, 0.3 s lag |
+|---|---|---|---|---|
+| shipped 0.5 / 0.1 / 0.01 | 0.104 / 0.409 m | 0.493 / 0.612 m | 0.455 / 0.564 m | 0.541 / 0.658 m |
+| 2.0 / 0.1 / 1.0 | 0.036 / 0.042 m | 0.172 / 0.177 m | 0.146 / 0.144 m | 0.182 / 0.210 m |
+
+**Key point: 2.0 / 0.1 / 1.0 beats the shipped gains in every model and both paths**, and
+settles on every run where the shipped gains settle on few. No gain set stays under 0.05 m
+in every model, because the answer turns on two things nobody has measured.
+
+**Warning: with the ESC curve and a 0.3 s thruster lag every gain set limit-cycles** (about
+±7 cm, period ~6 s at 2 m). Making thrust linear removes it (0.15 m to 0.007 m
+peak-to-peak); noise, sample delay and the integral do not. So the real thrust curve
+against `MOT_THST_EXPO` / `MOT_SPIN_MIN`, and the real thruster lag, decide whether the
+vehicle hunts. Measure both before tuning further.
+
+A firmware variant that damps the rate ERROR (pressure rate minus the target's own rate)
+and holds the integral while the target moves took the linear AUTO worst case from 0.146
+to 0.115 m and did not remove the limit cycle: not worth a firmware change before water.
 
 ### 15.5 What this is not
 

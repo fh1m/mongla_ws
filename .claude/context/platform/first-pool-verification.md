@@ -27,13 +27,13 @@ These are not tests, they are permissions. A NO here ends the day.
 | 0.5 | propellers clear, human on the kill switch | — | stated aloud |
 | 0.6 | **the board runs merged firmware**, not a draft build | `connect --watch` banner, against the merged commit | the flashed hash is on Hengla `main` |
 | 0.65 | **each transverse propeller turns free in its duct** (#507: the CAD leaves 0.9 mm radial margin and intersects at sampled angles) | turn each by hand, unpowered, through a full revolution | no contact, no scrape mark |
-| 0.66 | **the board flies frame 4** | `ros2 run mongla_manager bringup_check` | `FRAME_ACT 4 (torpedo7)`; set with `connect --param-set FRAME_CLASS 4` and a reboot |
+| 0.66 | **the board flies frame 4** | `ros2 run mongla_manager bringup_check` | `FRAME_ACT 4 (mongla)`; set with `connect --param-set FRAME_CLASS 4` and a reboot |
 | 0.67 | **the Pico arms with the board** | same | `thruster link` passes: `PIC_PROTO` 3. Any other and the board refuses to arm ("Pico firmware update needed") |
 | 0.68 | **the attitude source is the one the build flies on** | same | `ICM-42605` row: a control build (ICM_CTRL sent) passes only fresh and verified; a BNO08x build says so |
 | 0.7 | **the mixer drives this hull** | `ros2 run mongla_planner mongla motor_test --target <n> --gain 10 --duration 1` per output, in air | each output spins the thruster the mixer thinks it does, in the direction it thinks |
 
 **Warning: 0.7 has never been checked on this vehicle.** Since srot #147 every build
-carries the geometric frames, and the vehicle flies `FRAME_CLASS 4` (torpedo7, rev 20:
+carries the geometric frames, and the vehicle flies `FRAME_CLASS 4` (`mongla`, rev 20:
 the owner's output numbering, the axial unit a pusher at the stern; M8 disabled). The
 default is still 0, the old Dubomini matrix, so 0.66 must read 4. Each output's
 direction is not yet checked: `bringup_check` names the class and never passes this
@@ -121,13 +121,14 @@ Follow the two armed bench checks in
 [`srot-integration.md`](srot-integration.md). An in-air move is **not**
 partial validation — at ~0 m, target and measurement agree.
 
-**Caution: rev 17 changed the depth gains' meaning.** The integral's limit now bounds
-its push, not error × time, and the depth loop's limit was not rescaled, so on the
-bench the same gains overshoot a 2 m step by 0.65 m instead of 0.31 m
-(srot-control-board#154, measured-bars section 15.3). Start shallow: a 0.5 m step
-(0.18 m overshoot on both), then 1 m, and keep **0.8 m** of clearance below any
-target until #154 is fixed and re-measured. If it bounces, lower `DEPTH_I` before
-touching `DEPTH_P`.
+**Caution: the bench predicts overshoot, and only water measures it.** With the gains
+`DEPTH_P` 2.0, `DEPTH_I` 0.1, `DEPTH_D` 1.0 the bench's worst case is 0.21 m; the old
+0.5 / 0.1 / 0.01 reached 0.66 m (measured-bars section 15.6). Read the three values off the
+board before the first dive. Start shallow: a 0.5 m target, then 1 m, and keep **0.5 m**
+of clearance below any target until the water record agrees. Watch `DEPTH_OUT` in a hold:
+a steady swing of several centimetres every few seconds is the thrust-curve limit cycle of
+section 15.6, not a gain problem, so check `MOT_SPIN_MIN` and `MOT_THST_EXPO` before
+touching the depth gains. Do not run depth autotune to fix it: it caps `DEPTH_D` at 0.5 and would undo the 1.0 the bench chose.
 
 **Pass:** commanded depth held within a stated band, no runaway, `DEPTH_OUT`
 present. **Record:** depth, demand and mode for the whole run.

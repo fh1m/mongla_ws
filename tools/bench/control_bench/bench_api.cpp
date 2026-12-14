@@ -118,6 +118,13 @@ float bench_depth_update(float stick_throttle, float meas_depth, float dt,
     return depth::update(stick_throttle, meas_depth, dt, *target_out);
 }
 
+// The AUTO path: the move executor ramps the target (MOVE_DEPTH_RATE) and the
+// Bar30 task stamps each sample, which selects the pressure-rate derivative.
+void bench_depth_set_target(float depth_m) { depth::setTarget(depth_m); }
+void bench_depth_pressure_stamp(unsigned long stamp_ms) {
+    depth::setPressureSampleStamp((uint32_t)stamp_ms);
+}
+
 // ---- parameters BY MAVLINK NAME ------------------------------------------ //
 //
 // WARNING: WHY THIS EXISTS, AND IT IS THE MOST EXPENSIVE LESSON THE BENCH HAS TAUGHT.
@@ -240,8 +247,11 @@ void bench_feedforward_reset(void) { feedforward::reset(); }
 
 void bench_feedforward(float* roll, float* pitch, float* yaw, float* throttle,
                        float gx, float gy, float gz, int mode, int learn) {
-    feedforward::apply(*roll, *pitch, *yaw, *throttle, gx, gy, gz,
-                       (FlightMode)mode, learn != 0);
+    // Drag and cross-coupling moved into the rate loop (srot afc213d): the
+    // model torque now follows the commanded rates inside attitude::stabilize
+    // and acro. What is left here is the centre-of-buoyancy trim.
+    (void)yaw; (void)gx; (void)gy; (void)gz;
+    feedforward::applyTrim(*roll, *pitch, *throttle, (FlightMode)mode, learn != 0);
 }
 
 void  bench_set_drag(float rll, float pit, float yaw) {

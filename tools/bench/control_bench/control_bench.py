@@ -111,6 +111,8 @@ def _load() -> ctypes.CDLL:
     lib.bench_depth_reset.restype = None
     lib.bench_depth_update.argtypes = [f32, f32, f32, f32p]
     lib.bench_depth_update.restype = f32
+    lib.bench_depth_set_target.argtypes = [f32]
+    lib.bench_depth_pressure_stamp.argtypes = [ctypes.c_ulong]
     lib.bench_feedforward.argtypes = [f32p] * 4 + [f32] * 3 + [ctypes.c_int] * 2
     lib.bench_set_drag.argtypes = [f32] * 3
     lib.bench_set_xc_yaw2rll.argtypes = [f32]
@@ -330,6 +332,19 @@ class Board:
         self._lib.bench_depth_reset(ctypes.c_float(current_depth))
         return self
 
+    def depth_set_target(self, depth_m: float) -> 'Board':
+        """`depth::setTarget`, as the AUTO move executor calls it each tick with
+        its MOVE_DEPTH_RATE ramp. Positive metres down."""
+        self._lib.bench_depth_set_target(ctypes.c_float(depth_m))
+        return self
+
+    def depth_pressure_stamp(self, stamp_ms: int) -> 'Board':
+        """`depth::setPressureSampleStamp`: the Bar30 receipt time of the depth
+        passed next. Any call selects the pressure-rate derivative branch the
+        vehicle runs; a zero stamp withdraws it."""
+        self._lib.bench_depth_pressure_stamp(ctypes.c_ulong(stamp_ms))
+        return self
+
     def depth_update(self, *, stick_throttle: float, depth_m: float,
                      dt: float = 0.002) -> tuple:
         """One tick of `depth::update`. Returns (throttle_demand, target_m).
@@ -366,8 +381,11 @@ class Board:
 
     def feedforward(self, *, roll=0.0, pitch=0.0, yaw=0.0, throttle=0.0,
                     gx=0.0, gy=0.0, gz=0.0, mode=0, learn=False):
-        """`feedforward::apply` -- the drag / cross-coupling / CoB-trim layer
-        that sits between the mode and the mixer. Returns the modified demands."""
+        """`feedforward::applyTrim` -- the centre-of-buoyancy trim between the
+        mode and the mixer. Returns the modified demands; `yaw` passes through.
+        The drag and cross-coupling model is not here: it follows the commanded
+        rate inside the rate loop (srot afc213d), so `stabilize` and `acro`
+        already include it."""
         vals = [ctypes.c_float(v) for v in (roll, pitch, yaw, throttle)]
         self._lib.bench_feedforward(*[ctypes.byref(v) for v in vals],
                                     gx, gy, gz, int(mode), 1 if learn else 0)

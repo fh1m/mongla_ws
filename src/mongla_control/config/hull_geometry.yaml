@@ -37,7 +37,7 @@ frame:
   #   x  across; the roll pods sit at -x and +x            -> SWAY
   # Up is settled by the parts (skids below, deck plates above). The bow is
   # settled by the vehicle: the axial unit is a pusher at the STERN, so the bow
-  # is -z and starboard +x. That is the firmware's FRAME_CLASS 4 (torpedo7, x
+  # is -z and starboard +x. That is the firmware's FRAME_CLASS 4 (mongla, x
   # starboard, y bow, z up), the frame the vehicle flies (owner, 2026-12-10;
   # srot-control-board THRUSTER_MAP.md). Every consumer maps the body frame
   # from these two lines, and a test holds each one to them.

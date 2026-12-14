@@ -2,6 +2,10 @@
 
 Part of the 2026-09-24 ecosystem review, round 2 (see ../README.md).
 
+**Status: fixed** in Compasless/srot-control-board afc213d (2026-12-10). The model torque now
+follows the commanded rate inside the rate loop; the control bench's
+`test_the_drag_model_follows_the_COMMANDED_rate_never_the_measured_one` holds it.
+
 ## Summary
 `feedforward::apply()` adds `ATC_DRAG_* · ω·|ω|` to each rate-loop output, with ω the **measured** gyro rate. The intent is to pre-inject the counter-torque for quadratic drag, so that "the rate PID then sees a ~linear plant". But hydrodynamic drag already *opposes* the motion. A torque proportional to the measured rate, in the direction of the motion, is positive velocity feedback: it cancels the vehicle's natural damping. With K equal to the true drag coefficient the axis becomes undamped. With K above it, net damping is **negative**, and the rate loop has to overcome an unstable plant. The cross-coupling terms (`XC_YAW2RLL/PIT · gz`) have the same structure and an unanalysed sign.
 

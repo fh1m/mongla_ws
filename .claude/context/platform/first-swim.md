@@ -104,7 +104,7 @@ Read, in this order:
    thrusters, the old Dubomini matrix. The Mongla hull has five in the CAD and
    seven when finished. The geometric allocator,
    [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39), merged on 2026-12-03, is in every build since #147. The vehicle
-   flies `FRAME_CLASS` 4 (torpedo7, rev 20; owner 2026-12-10), unflown.
+   flies `FRAME_CLASS` 4 (`mongla`, rev 20; owner 2026-12-10), unflown.
    The decision is made; what remains is the check on the vehicle that each output
    pushes its thruster the way frame 4 expects, before step 5.
 

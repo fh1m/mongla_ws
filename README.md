@@ -627,7 +627,7 @@ under a micrometre.
 > **Caution: the board's default frame is a different vehicle's.** `FRAME_CLASS` 0 is eight
 > vectored T200s, from the old Dubomini vehicle. The geometric frames of
 > [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) are in every build since #147, and the vehicle flies
-> `FRAME_CLASS` 4 (torpedo7, rev 20: the axial unit a pusher at the stern), not yet flown. Until it flies, every number here
+> `FRAME_CLASS` 4 (`mongla`, rev 20: the axial unit a pusher at the stern), not yet flown. Until it flies, every number here
 > says which hull it belongs to. Onshape reports **no material assigned to any part**, so mass, centre of buoyancy
 > and drag cannot be computed yet, and are therefore not quoted.
 
@@ -978,7 +978,7 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **161 entries, 1,292 rows of numbers**, each with the method, the conditions and the bar it had
+on: **161 entries, 1,295 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
 **19 of those 161 entries say in their own title that they took an earlier result back.** 10

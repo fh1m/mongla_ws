@@ -207,33 +207,55 @@ def test_each_run_starts_from_rest():
 #  Round 3a -- the feedforward gains, and the row the bench KILLED
 # ═══════════════════════════════════════════════════════════════════════════ #
 
-def test_the_feedforward_layer_is_actually_reached():
-    """The bug that made the first 3a run meaningless. `feedforward::apply`
-    returns the demands untouched unless `mode` is one of its `stabilized` set,
-    and FlightMode::STABILIZE is 0 -- an earlier run passed 3, which is not a
-    FlightMode at all. Every gain then measured identically, which reads as
-    "the layer does nothing" rather than "it was never called"."""
+def test_the_drag_model_follows_the_COMMANDED_rate_never_the_measured_one():
+    """What srot-control-board afc213d fixed (upstream #73, our review finding
+    32). The old layer added ATC_DRAG x omega x |omega| with omega the MEASURED
+    gyro rate: a push in the direction of motion, which is positive feedback
+    that cancels the hull's own damping. The model torque now lives inside the
+    rate loop and follows the commanded rate, K x r x |r|: linear in the gain,
+    odd in the command, and nothing at all for a hull that spins with nothing
+    commanded. The stick-to-rate shaping is the firmware's and is not assumed."""
     from control_bench import Board
-    from flight import MODE_STABILIZE
+
+    def yaw_torque(drag, stick, gz):
+        b = Board().from_board()
+        b.reset()
+        b.set_feedforward(drag_yaw=drag, drag_rll=0.0, drag_pit=0.0)
+        return b.acro(stick_yaw=stick, gz=gz)[2]
+
+    model = yaw_torque(0.01, 0.5, 0.0) - yaw_torque(0.0, 0.5, 0.0)
+    assert model > 0.0, 'a commanded yaw rate must gain model torque'
+    assert yaw_torque(0.02, 0.5, 0.0) - yaw_torque(0.0, 0.5, 0.0) == pytest.approx(2 * model, rel=1e-4)
+    assert yaw_torque(0.01, -0.5, 0.0) - yaw_torque(0.0, -0.5, 0.0) == pytest.approx(-model, rel=1e-4)
+    spinning = yaw_torque(0.01, 0.0, 2.0) - yaw_torque(0.0, 0.0, 2.0)
+    assert spinning == 0.0, 'the drag model must not feed back the measured rate'
+
+
+def test_the_cob_trim_leaves_manual_untouched():
+    """MANUAL is raw passthrough: the centre-of-buoyancy trim, all that remains
+    of the old feedforward layer, must not touch it."""
+    from control_bench import Board
     b = Board().from_board()
-    b.set_feedforward(drag_yaw=0.01, drag_rll=0.0, drag_pit=0.0)
-    _, _, yaw, _ = b.feedforward(yaw=0.0, gz=2.0, mode=MODE_STABILIZE)
-    assert yaw == pytest.approx(0.01 * 2.0 * 2.0, rel=1e-4)
-    _, _, off, _ = b.feedforward(yaw=0.0, gz=2.0, mode=19)      # MANUAL
-    assert off == 0.0, 'MANUAL must be raw passthrough'
+    assert b.feedforward(roll=0.3, pitch=-0.2, yaw=0.1, throttle=0.4, mode=19) == \
+        pytest.approx((0.3, -0.2, 0.1, 0.4))
 
 
-def test_a_drag_gain_far_above_ideal_is_destabilising():
-    """The safety margin, measured. Around the ideal value the response
-    improves; at 4x the loop over-cancels its own drag, and the result is
-    WORSE than leaving the gain at zero."""
+def test_a_drag_gain_far_above_ideal_only_costs_response():
+    """The safety margin, measured on firmware 4c8fd61 (90 deg yaw hold, band
+    midpoint). With the model on the commanded rate, more gain only adds
+    overshoot, smoothly: off 0.11 deg / 0.77 s to 2 deg, ideal 0.50 deg /
+    0.69 s, 4x 3.05 deg / 0.87 s, 8x 6.47 deg / 0.89 s. Nothing goes unstable,
+    but 4x is still worse than leaving the gain at zero."""
     v = Vehicle(damping=BAND)
     tgt = math.radians(90.0)
-    good = v.fly(seconds=12.0, hold_yaw=tgt, drag_gain_scale=1.0)
-    bad = v.fly(seconds=12.0, hold_yaw=tgt, drag_gain_scale=4.0)
-    assert bad.overshoot(tgt) > 10 * good.overshoot(tgt)
-    off = v.fly(seconds=12.0, hold_yaw=tgt, drag_gain_scale=None)
-    assert bad.settle_time(tgt, math.radians(2)) > off.settle_time(tgt, math.radians(2))
+    runs = {k: v.fly(seconds=12.0, hold_yaw=tgt, drag_gain_scale=k)
+            for k in (None, 1.0, 2.0, 4.0, 8.0)}
+    over = [runs[k].overshoot(tgt) for k in (1.0, 2.0, 4.0, 8.0)]
+    assert over == sorted(over), 'overshoot must grow with the gain'
+    assert runs[8.0].overshoot(tgt) < math.radians(10.0), 'and stay bounded'
+    two = math.radians(2)
+    assert runs[4.0].settle_time(tgt, two) > runs[None].settle_time(tgt, two)
+    assert runs[4.0].overshoot(tgt) > runs[None].overshoot(tgt)
 
 
 def test_the_yaw_axis_is_RATE_limited_not_drag_limited():
