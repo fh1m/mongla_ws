@@ -86,19 +86,6 @@ WIRED: dict = {}
 # NOT wired, ON PURPOSE, each with the consumer it needs. A row here is a debt
 # with a name, not a silent gap. Same contract as the vision register.
 DEFERRED = {
-    'mongla_control/mongla_control/geometric_allocation.py': (
-        'RESULT: THE BIGGEST ONE, and it is the allocator for the hull actually being '
-        'built: measured moment arms, roll refused rather than rounded, a dead '
-        'thruster expressible. Nothing that flies imports it -- only its own test '
-        'and tools/bench/control_bench, which are off the mission path. The live path is '
-        '`allocation.py`, an 8x6 matrix of +-1 that mirrors what the firmware '
-        'mixes today (the old Dubomini vehicle), and motion_vision imports that '
-        'one at runtime for its anti-windup. Waits on the board reporting '
-        'FRAME_CLASS on the wire, which srot-control-board#39 adds (open, '
-        're-checked 2026-11-10), so srot_fc can read which '
-        'allocation is live and hand motion_vision the matching one. Until then '
-        'wiring it would mean GUESSING which hull the board is flying, which is '
-        'the whole defect it exists to fix.'),
     'mongla_control/mongla_control/hydrodynamics.py': (
         'computes the added-mass coefficients and the 8.0-13.6 kg mass band that '
         '`hull_geometry.yaml` cites, from the hull shape alone. No control '

@@ -36,6 +36,7 @@ SRC=(
   "$HERE/bench_api.cpp"
   "$FW/src/control/mixer.cpp"
   "$FW/src/control/thrust_trim.cpp"
+  "$FW/src/control/allocator.cpp"
   "$FW/src/control/attitude_control.cpp"
   "$FW/src/control/feedforward.cpp"
   "$FW/src/control/depth_control.cpp"
@@ -47,9 +48,9 @@ SRC=(
 # 999; that tolerance does not leave room for a different rounding model.
 STAGING="$(mktemp -d "$HERE/.controlbench-build.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
-# The bench models the legacy eight-thruster matrix and links no allocator, so
-# it names that build. Firmware that compiles the frame selector in by default
-# (srot #147) would otherwise pull the allocator and the MAVLink stream in.
+# `mixer::mix` here is the legacy eight-thruster matrix: with the frame selector
+# compiled in, mixer.cpp pulls in the MAVLink stream. The geometric allocator is
+# linked on its own and reached through `bench_frame_allocate`.
 g++ -O2 -fPIC -shared -ffp-contract=off -DSROT_ENABLE_GEOMETRIC_FRAMES=0 \
     "-DBENCH_FIRMWARE_REVISION=\"${REV}${DIRTY}\"" \
     -I"$HERE/shim" -I"$FW/include" -I"$FW/src" -I"$FW/shared" \

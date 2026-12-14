@@ -417,17 +417,6 @@ def test_build_b_is_a_pure_function_of_the_geometry():
 
 # ── priority: who comes up short when the thrusters run out (#44) ─────────
 
-def test_the_ladder_is_the_boards_ladder_renamed():
-    """One law, two vocabularies. The order is `allocation.py`'s; this module
-    restates it only because the bench loads it without the package. If either
-    table moves alone, this fails."""
-    from mongla_control import allocation
-    from mongla_control.geometric_allocation import (
-        BOARD_AXIS, HORIZONTAL_PRIORITY, VERTICAL_PRIORITY)
-    assert tuple(BOARD_AXIS[a] for a in HORIZONTAL_PRIORITY) == allocation.HORIZONTAL_PRIORITY
-    assert tuple(BOARD_AXIS[a] for a in VERTICAL_PRIORITY) == allocation.VERTICAL_PRIORITY
-
-
 def test_an_unactuated_axis_holds_no_rank():
     """Issue #9: roll heads the vertical ladder. With the roll pair live it
     ranks second; with it dead it is dropped before ranking, so pitch moves up

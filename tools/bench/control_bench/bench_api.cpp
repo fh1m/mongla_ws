@@ -22,6 +22,7 @@
 #include "config.h"
 #include "comms/params.h"
 #include "control/mixer.h"
+#include "control/allocator.h"
 #include "control/attitude_control.h"
 #include "control/feedforward.h"
 #include "control/depth_control.h"
@@ -279,6 +280,23 @@ void bench_mix(float roll, float pitch, float yaw,
                float throttle, float forward, float lateral,
                float* out) {
     mixer::mix(roll, pitch, yaw, throttle, forward, lateral, out);
+}
+
+// The geometric allocator on one FRAME_CLASS, with the axis mapping of
+// `mixer::mix`. Returns the scale applied to every axis (uniform policy), or
+// -1 when this firmware has no such frame.
+float bench_frame_allocate(int frame_class, float roll, float pitch, float yaw,
+                           float throttle, float forward, float lateral,
+                           float* out) {
+    if (!allocator::begin(frame_class)) return -1.0f;
+    float d[allocator::AX_COUNT];
+    d[allocator::AX_SWAY]  = lateral;
+    d[allocator::AX_SURGE] = forward;
+    d[allocator::AX_HEAVE] = throttle;
+    d[allocator::AX_PITCH] = pitch;
+    d[allocator::AX_ROLL]  = roll;
+    d[allocator::AX_YAW]   = yaw * frames::get(frame_class)->yaw_sign;
+    return allocator::allocate(d, allocator::PRIO_UNIFORM, out).scale_attitude;
 }
 
 void bench_to_dshot(const float* norm, const int8_t* dir, int armed,

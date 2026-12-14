@@ -1635,6 +1635,18 @@ failsafe was enabled, so the lowered limit would have gone unnoticed on the next
 now holds the value and warns `LOWERED`
 (`test_a_battery_limit_left_lowered_is_reported_and_not_called_disabled`).
 
+### B-161: the vision drive fitted its demands to the old eight-thruster hull `READ 2026-12-15` **FIXED**
+
+`allocation.py` mirrored the Dubomini matrix, where forward, sway and yaw share four motors. On this
+hull forward is the stern unit alone. So a vision approach that was also correcting sideways had its
+forward cut for nothing: forward 1.0, lateral 0.6, yaw 0.3 was sent as forward 0.1. The lateral
+integrator froze for the same wrong reason. It also said depth and level were safe from a sway and
+yaw cut; the board scales all six axes together, so they are not.
+
+`allocation.py` now uses `geometric_allocation.py`, the hull's own geometry.
+`tools/bench/control_bench/test_frame4_allocation.py` compares it with the firmware's compiled
+allocator at the pinned commit over 15 625 demands, to 1e-4. Not run in water.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client

@@ -126,10 +126,15 @@ distinguish an older same-name request's delayed reply that arrives after a newe
 
 ## Why `allocation.py` exists
 
-Ask for full forward *and* full yaw and the mixer cannot give you both. The board scales the
-whole set down uniformly, which quietly steals authority from the axis you cared about. So the
-host fits the demand first — yaw first, because that is what the tool points with — and sends
-something the mixer can honour. Below saturation it changes nothing.
+Ask for full sway *and* full yaw and the hull cannot give you both: they use the same two
+tunnels. The board then scales **every** axis down by one number, depth and level included. So the
+host fits the demand first, yaw first because that is what the tool points with, and sends
+something the hull can deliver. Forward is the stern unit alone and is left as asked. Below
+saturation nothing changes.
+
+The geometry comes from `geometric_allocation.py`.
+`tools/bench/control_bench/test_frame4_allocation.py` compares the prediction with the firmware's
+own compiled allocator over 15 625 demands, to 1e-4.
 
 ## Testing
 
@@ -155,7 +160,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | module | what it is |
 |---|---|
 | `actuation_model.py` | What the board actually does with a demand, and how to undo it. |
-| `allocation.py` | What the mixer will actually deliver, computed before we ask for it. |
+| `allocation.py` | What the board will deliver of a demand, computed before it is sent. |
 | `bearing.py` | Pixels to bearings. The conversion that gives our vision gains units. |
 | `channel.py` | Exact integer identities at actuator boundaries; never round a channel. |
 | `commands.py` | Single source of truth for every /mongla/move command. |

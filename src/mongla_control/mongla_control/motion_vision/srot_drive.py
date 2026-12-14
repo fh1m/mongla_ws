@@ -78,10 +78,9 @@ def _srot_drive(fc, *, fwd_pct: float, lat_pct: float, yaw_pct: float,
                 pitch=None, roll=None) -> None:
     """Write one MANUAL_CONTROL frame for the srot board.
 
-    Prioritised before it leaves. The board scales a saturated horizontal
-    group UNIFORMLY, so a large lateral correction steals yaw in the same
-    proportion -- measured on the mixer at fwd 0.9 / lat 0.9 / yaw 0.3, yaw
-    arrives at 0.143. `prioritise` fits the demand host-side, yaw first, so the
+    Prioritised before it leaves. The board scales a saturated demand
+    UNIFORMLY, so a large lateral correction steals yaw, and the depth and
+    level hold, in the same proportion. `prioritise` fits the demand host-side, yaw first, so the
     axis the tool points with keeps what it asked for. Below saturation it
     returns the demand unchanged, so an unsaturated frame is identical to
     before. A failure degrades to the raw demand, which is the old behaviour.
@@ -98,7 +97,7 @@ def _srot_drive(fc, *, fwd_pct: float, lat_pct: float, yaw_pct: float,
     # the board driver can record frame-to-command (bead a2c); none for a
     # command from no frame.
     extra = {} if frame_at is None else {'frame_at': frame_at}
-    # Heave is its own group on the mixer and is not fitted with the others.
+    # Heave uses no thruster that sway, surge or yaw use, so it is not fitted.
     # Pitch and roll are fractions of the board's lean limit, not of the gain,
     # and are named only by a caller that asked for them.
     if pitch is not None:
