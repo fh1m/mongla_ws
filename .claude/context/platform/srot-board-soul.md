@@ -131,7 +131,7 @@ Two things follow, and the second is a pre-water gate:
 | `THR_TRIM_EN` | 0.0 | correct on a bench (a prop in air would drive the gains to their clamps) |
 | `FRAME_REVERSE` | 1.0 | all six axis demands negated |
 | `MAG_YAW_REF` | 1.0 | heading is absolute; `YAW_REF` reads 2 = LOCKED |
-| `DEPTH_P/I/D` | 0.5 / 0.1 / 0.01 | **measured in water 2026-08-07**, not reasoned |
+| `DEPTH_P/I/D` | 0.5 / 0.1 / 0.01 | **measured in water 2026-08-07**, not reasoned; the board has run 2.0 / 0.1 / 1.0 since 2026-12-14 (bench-scored, measured-bars 15.6) |
 | `BARO_JIT_MAX` | 25.0 | raised from the 15 default |
 | `RPM_LOOP` | 0.0 | correct — an RPM setpoint inside the attitude loop oscillates |
 | `ARMING_CHECK` | 1.0 | pre-arm checks active |

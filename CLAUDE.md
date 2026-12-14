@@ -93,7 +93,7 @@ final either — a capability that needs a new sensor is a conversation with the
 automatic mode and **every** primitive there closes the depth loop — including a plain
 `move_forward`. Two armed bench checks gate all of them. The 2026-08-06/07 water tests closed it
 in `DEPTH_HOLD` on the old hull: it bounced at `DEPTH_P` 3.0, was tuned in water to
-P 0.5 / I 0.1 / D 0.01 (now the defaults), and a `DEPTH_HOLD` to `AUTO` transition crashed the
+P 0.5 / I 0.1 / D 0.01 (the defaults are now P 2.0 / I 0.1 / D 1.0, bench-scored, not yet in water), and a `DEPTH_HOLD` to `AUTO` transition crashed the
 board, which the bench could not reproduce because it needs a live barometer. So nothing has
 validated `AUTO` in water, the mode every move verb uses. On the bench on 2026-12-09, armed with
 a live barometer and propellers off, the loop pushed the right way for a target below it and

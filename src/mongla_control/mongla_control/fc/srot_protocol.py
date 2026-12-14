@@ -673,16 +673,15 @@ DEPTH_CMD_SATURATED = 0.99
 DEPTH_OFFSET_WARN_M = 0.20
 
 # fw `DEF_DEPTH_P` (include/config.h). Fallback when the board never answered the
-# param read -- pinned by the drift test so it cannot rot, and the pin EARNED ITS KEEP:
-# fw f533bd2 moved it 3.0 -> 0.5 after the 2026-08-07 water test ("my structural estimate
-# of P was right; D was 20x too strong" -- the working set is P 0.5 / I 0.1 / D 0.01).
+# param read, pinned by the drift test so it cannot rot. srot #175 set 2.0 from the
+# bench depth scoring (measured-bars 15.6); water has not confirmed it.
 #
-# The direction of this error is what matters. `check_depth_loop_settled` recovers the
-# depth error as `DEPTH_CMD / depth_p`, so assuming 3.0 against a board running 0.5
-# divides the recovered error by SIX: 1.8 m of real error would read as 0.30 m and pass
-# the arming guard. It fails OPEN, on the one check standing between a phantom baro and
-# full vertical thrust. Read from the board when it answers; this is only the fallback.
-DEPTH_P_DEFAULT = 0.5
+# The direction of an error here matters. `check_depth_loop_settled` recovers the
+# depth error as `DEPTH_CMD / depth_p`, so assuming a gain HIGHER than the board runs
+# shrinks the recovered error and the arming guard fails OPEN. A board still on the
+# old 0.5 read through this fallback would do that, so the board's own value is used
+# whenever it answers.
+DEPTH_P_DEFAULT = 2.0
 
 # YAW_REF (NAMED_VALUE_FLOAT, fw rev 9) -- `yaw_ref::State`. ONLY 2 means the heading
 # is absolute; anything else and ATTITUDE.yaw is relative to wherever the BNO booted,
