@@ -204,3 +204,18 @@ const bad = X.classesOf("blood,fire", " gate , fire");
 const all = X.classesOf("gate", "");
 process.stdout.write(JSON.stringify([ok.missing, bad.missing, all.filter, X.classesOf(undefined, "gate")]));''')
     assert out == [[], ['gate'], [], None]
+
+
+@NEEDS_NODE
+def test_an_esc_with_no_speed_is_absence_not_a_speed_to_scale_by():
+    """/mongla/esc_rpm marks a slot with no measured speed INT32_MIN
+    (node_telemetry). Falsified by drawing it as a speed: |INT32_MIN| becomes
+    the scale and every real thruster's bar flattens to nothing."""
+    out = _run(r'''
+const now = 100000;
+const rpm = X.rpmOf([2700, -2147483648, 5300, 0]);
+const g = X.vitalsOf({ v: {}, vAt: now, rpm, rAt: now - 100 }, now);
+process.stdout.write(JSON.stringify([rpm, g.peak]));''')
+    rpm, peak = out
+    assert rpm == [2700, None, 5300, 0]       # the slot kept, the speed absent
+    assert peak == 5300
