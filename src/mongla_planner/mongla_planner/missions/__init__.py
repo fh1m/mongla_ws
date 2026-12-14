@@ -34,6 +34,13 @@ Note: hot-reload covers ONLY mission ``.py`` files. Changes to DSL code
 (``mongla_dsl.py``, ``client.py``, etc.) still require a rebuild because
 those are imported as regular packages, not loaded by path.
 
+Deck missions
+-------------
+``~/mongla/deck/missions/*.py`` (``MONGLA_DECK_MISSIONS`` overrides) is loaded
+too. That folder is the operator's: it needs no build and a deploy never
+touches it. A deck file with a packaged mission's name replaces it, said on
+every start. ``mission --new NAME --from OTHER`` writes one.
+
 The runner ([mission.py](../mission.py)) calls `discover()` once at
 startup and dispatches into the matching `run`.
 """
@@ -93,7 +100,44 @@ def _find_src_missions_dir() -> Path | None:
     return None
 
 
+def deck_dir() -> Path:
+    """The operator's own missions: survives every deploy, needs no build."""
+    return Path(os.environ.get('MONGLA_DECK_MISSIONS')
+                or Path.home() / 'mongla' / 'deck' / 'missions').expanduser()
+
+
+def _load_dir(folder: Path, package: str) -> Dict[str, Callable]:
+    found: Dict[str, Callable] = {}
+    for py_file in sorted(folder.glob('*.py')):
+        name = py_file.stem
+        if name.startswith('_'):
+            continue
+        try:
+            spec = importlib.util.spec_from_file_location(f'{package}.{name}', py_file)
+            if spec is None or spec.loader is None:
+                continue
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)  # type: ignore[union-attr]
+        except Exception as exc:   # noqa: BLE001 -- one bad file must not brick the registry
+            _warn_bad_mission(str(py_file), exc)
+            continue
+        run = getattr(module, 'run', None)
+        if callable(run):
+            found[name] = run
+    return found
+
+
 def discover() -> Dict[str, Callable]:
+    """Every mission: the packaged ones, then the deck's on top."""
+    found = _packaged()
+    deck = _load_dir(deck_dir(), 'mongla_deck_missions')
+    for name in sorted(set(found) & set(deck)):
+        print(f'[missions] {name}: using the deck copy, {deck_dir() / (name + ".py")}',
+              file=sys.stderr)
+    return {**found, **deck}
+
+
+def _packaged() -> Dict[str, Callable]:
     """Walk missions and return {mission_name: run_callable}.
 
     Skips private modules (``_*.py``) and modules that don't expose a
@@ -108,25 +152,7 @@ def discover() -> Dict[str, Callable]:
     src_dir = _find_src_missions_dir()
 
     if src_dir is not None:
-        found: Dict[str, Callable] = {}
-        for py_file in sorted(src_dir.glob('*.py')):
-            name = py_file.stem
-            if name.startswith('_'):
-                continue
-            try:
-                spec = importlib.util.spec_from_file_location(
-                    f'mongla_planner.missions.{name}', py_file)
-                if spec is None or spec.loader is None:
-                    continue
-                module = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(module)  # type: ignore[union-attr]
-            except Exception as exc:   # noqa: BLE001 -- one bad file must not brick the registry
-                _warn_bad_mission(name, exc)
-                continue
-            run = getattr(module, 'run', None)
-            if callable(run):
-                found[name] = run
-        return found
+        return _load_dir(src_dir, 'mongla_planner.missions')
 
     # Fallback: installed package (no hot-reload)
     found = {}
@@ -145,4 +171,4 @@ def discover() -> Dict[str, Callable]:
     return found
 
 
-__all__ = ['discover']
+__all__ = ['discover', 'deck_dir']

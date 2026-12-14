@@ -297,6 +297,7 @@ with no reason.
 
 | Switch | Default | Gates | Lands on | Why |
 |---|---|---|---|---|
+| `record` | `` | every byte from the board, to a `.tlog` beside the run's scorecard | `mongla_manager` | a bench launch needs no log; `mongla-up` turns it on for every pool session |
 | `vision` | `true` | the whole vision stack | include | this is the vehicle launch; `vision:=false` is for a board-only bench session |
 | `vision_stack` | `pi` | `pi` (dual camera + Hailo) or `generic` | include | the vehicle is the Pi with the Hailo-8; `generic` is a dev box |
 | `localization` | `true` | the RIEKF node | `mongla_localization` | read-only: it publishes `/mongla/odom` and commands nothing |

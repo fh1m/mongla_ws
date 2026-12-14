@@ -169,6 +169,9 @@ def generate_launch_description():
                               description="SROT serial device, '' = autodetect. A path "
                                           '(/dev/serial/by-id/...) or any pymavlink '
                                           'connection string'),
+        DeclareLaunchArgument('record', default_value='',
+                              description="tag: log every byte from the board to "
+                                          "<tag>_<time>.tlog in $MONGLA_RUN_DIR, '' = off"),
         DeclareLaunchArgument('payload_channels', default_value='',
                               description='OPTIONAL labels for the log, '
                                           '"<board_channel>:<name>", e.g. '
@@ -389,6 +392,7 @@ def generate_launch_description():
         ros_arguments=['--log-level', 'warn', '--log-level', 'mongla_manager:=info'],
         parameters=[{
             'mav_device':           LaunchConfiguration('mav_device'),
+            'record':               LaunchConfiguration('record'),
             'payload_channels':     LaunchConfiguration('payload_channels'),
             # value_type=bool so a malformed value fails HERE, at launch, with a clear
             # ValueError -- rather than reaching the node as a str/int and dying in

@@ -338,9 +338,10 @@ COMMANDS = {
     'motor_test': {
         'help':     'Spin ONE thruster (1-8) at `gain` percent for `duration` s. '
                     'Requires ARMED and MANUAL (any other mode turns other '
-                    'thrusters). The board expires the test and '
-                    'DISARMS within 3 s of the last keep-alive, which is the '
-                    'safety mechanism -- there is no stop command. '
+                    'thrusters). The board stops the motor '
+                    'within 3 s of the last keep-alive and stays armed; this '
+                    'verb then disarms and confirms it. A test from Bondor '
+                    'leaves the board ARMED. '
                     'PROPS OFF OR VEHICLE RESTRAINED.',
         # `target` carries the MOTOR INDEX (1..8). It is already the overloaded
         # axis-quantity field -- metres for set_depth, degrees for yaw_* -- so

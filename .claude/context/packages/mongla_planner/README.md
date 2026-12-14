@@ -135,6 +135,7 @@ with no summary line shows as *(no summary)* until it gets one.
 |---|---|
 | `cli.py` | mongla CLI -- argparse wrapper auto-built from `COMMANDS`. |
 | `client.py` | blocking Python API over the /mongla/move ActionServer. |
+| `dry_run.py` | Run a mission's code with no vehicle: print every command it would send, in order. |
 | `dsl_cameras.py` | Which camera is live: one detector at a time, because the Hailo holds one model. |
 | `dsl_detections.py` | What the cameras see: detected(), wait_for(), where(), outline(). |
 | `dsl_detector.py` | Tuning the detectors and the manager mid-mission: models, classes, confidence, parameters. |
@@ -161,6 +162,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `missions/out_and_back.py` | dive, swim straight, turn clockwise, swim back. Control only. |
 | `missions/pool_day_practice.py` | Pool day practice run: Gate → Slalom → Torpedo → Bin. |
 | `missions/pool_day_torpedo.py` | Pool day torpedo practice: align → approach → fine-lock → fire. |
+| `missions/pool_route.py` | dive, hold, forward, turn round clockwise, forward, hold, surface. |
 | `missions/sauvc_full.py` | SAUVC 2026 full run: Navigation, Target Acquisition, then (opt-in) the flares. |
 | `missions/sauvc_navigation.py` | SAUVC 2026 Navigation — swim through the red/green gate. THE mandatory task. |
 | `missions/sauvc_qualification.py` | SAUVC Qualification — through the hanging gate, U-turn, back through it. |

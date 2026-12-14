@@ -144,13 +144,14 @@ restart or a `bringup_check` no longer reboots the flight controller.
 |---|---|---|
 | the manager | `udpin:127.0.0.1:14551` | automatic while the router runs (`connection_config.router_active`) |
 | `connect`, `bringup_check`, the deploy's armed probe | `tcp:127.0.0.1:5760`, any number at once | automatic, the same check |
-| **Bondor** | UDP, host `kutum.local` (or `10.42.0.2`), port `14550` | Bondor's *Direct UDP* with that host and port; local port 14550 |
+| **Bondor** | TCP, host `10.42.0.2`, port `5760` | its default since srot-ground-station #46; host and port are remembered |
+| Bondor, the old way | UDP, host `10.42.0.2`, port `14550` | *Direct UDP*; one client only |
 | any other laptop tool (pymavlink scripts, a second ground station) | `tcp:kutum.local:5760` (or `tcp:10.42.0.2:5760`), any number at once | the same TCP server as the Kutum tools; it listens on every interface |
 
-Bondor's endpoint is a server: the router learns where Bondor is from Bondor's
-first packet (its 1 Hz heartbeat), so Bondor must be given Kutum's address, and
-whichever laptop on the vehicle network connects last is the one served.
-Two clients on this endpoint split the stream between them: measured
+Every TCP client gets the whole stream: two at once received the same 59
+attitude samples with no gap between their sets (2026-12-14). The UDP endpoint
+does not work that way. It learns one client from its first packet, and
+two clients on it split the stream between them: measured
 2026-12-13, a test script got 18 of 30 heartbeats while Bondor ran beside it.
 One UDP client only; everything else goes over TCP 5760.
 Bondor gets the whole stream and may send anything, including parameter writes

@@ -72,12 +72,13 @@ and concluded it should stay switched off.
 
 ## Who are you?
 
-Four different people read a repository like this one, and they want four different doors.
+Five different people read a repository like this one, and they want five different doors.
 Take yours.
 
 | If you are… | Start here | Then |
 |---|---|---|
 | **judging this project** (a professor, a competition judge, a reviewer) | [What is true today](#what-is-true-today) · [Capability map](https://fh1m.github.io/mongla_ws/capability-map.html) — every capability with its evidence and an honest state | [The ledger](#the-ledger), including everything we got wrong |
+| **taking the vehicle to the pool** | [Pool day: first command to last](#pool-day-first-command-to-last) | [When it says no](#when-it-says-no) |
 | **thinking of contributing** | [Run it](#run-it) · [The eight packages](#the-eight-packages) | [Adding a verb](#adding-a-verb-is-two-edits) — it is two edits, and `.claude/context/` has a page per package |
 | **an embedded / firmware engineer** | [What crosses the cable](#what-crosses-the-cable-44-bytes) · [The four repositories](#four-repositories-one-wire) | [`fc/srot_protocol.py`](src/mongla_control/mongla_control/fc/srot_protocol.py) — our single copy of the wire contract, and the [asks we have sent upstream](.claude/context/upstream/README.md) |
 | **learning robotics** (you have never built one of these) | [The fundamentals](#the-fundamentals) — control loops, PID, state estimation, optical flow, detection, underwater optics, from first principles | the **[interactive explainers](https://fh1m.github.io/mongla_ws/#pid)** on the site, where you can turn the gains yourself and watch it fail |
@@ -101,7 +102,7 @@ ros2 launch mongla_vision video.launch.py fwd_video:=/path/to/gate.mp4
 ros2 launch mongla_manager bringup.launch.py vision:=true
 ros2 run mongla_planner mongla arm
 ros2 run mongla_planner mongla move_forward --duration 3 --gain 40
-ros2 run mongla_planner mongla --help          # all 25 verbs, generated from one table
+ros2 run mongla_planner mongla --help          # all 28 verbs, generated from one table
 ```
 
 With the board attached, these two answer the only two questions that matter before you put
@@ -126,6 +127,304 @@ source install/setup.bash
 python3 -m pytest -q                   # all six; a full run rewrites docs/stats.json
 ```
 </details>
+
+---
+
+## Pool day: first command to last
+
+The whole day in order, with the board and the thrusters only: no camera is needed for any of
+it. Each step starts when the one before it passed. Steps 1 to 3 are done from the pilot PC in
+**Bondor**; from step 4 on everything is typed on **Kutum**, the vehicle's computer.
+
+**State: BUILT, NEVER FLOWN.** The movement commands have run on the bench, armed, with the
+propellers off. Nothing has moved this hull in water, so the first dive is also the test.
+
+| step | where | what you get |
+|---|---|---|
+| [0. Before you leave](#0-before-you-leave) | dev PC | the code on the vehicle, batteries, a backup |
+| [1. Power up and connect](#1-power-up-and-connect) | deck | the vehicle answers on the cable |
+| [2. Check it dry, in Bondor](#2-check-it-dry-in-bondor) | pilot PC | sensors, kill switch, packs |
+| [3. Check it wet, in Bondor, tether on](#3-check-it-wet-in-bondor-tether-on) | pilot PC | each motor pushes the right way, depth holds |
+| [4. Start Mongla](#4-start-mongla) | Kutum | the manager running in tmux, and recording |
+| [5. One command at a time](#5-one-command-at-a-time-tether-on) | Kutum | each verb seen working in water |
+| [6. Write and check your mission](#6-write-and-check-your-mission) | Kutum | a file you edited, checked dry |
+| [7. Run it with the tether on](#7-run-it-with-the-tether-on) | Kutum | the full route, recoverable |
+| [8. Run it untethered](#8-run-it-untethered-with-the-countdown) | Kutum | the run for the video |
+| [9. Stop, save, power off](#9-stop-save-power-off) | Kutum | the logs on your PC |
+
+**Two people, always:** one on the keyboard, one with a hand on the kill switch who watches the
+vehicle and not the screen.
+
+### 0. Before you leave
+
+On the dev PC, with Kutum on the network:
+
+```bash
+kutum/deploy.sh fh1m@kutum.local              # send the code, build it there, run the checks
+kutum/backup.sh fh1m@kutum.local              # copy off what only the vehicle has
+```
+
+`deploy.sh` ends with the vehicle's own check and exits non-zero if it fails. Then tell the vehicle
+about the pool, once per pool. It is one file on Kutum:
+
+```bash
+nano ~/mongla/deck/courses/pool.yaml
+```
+
+```yaml
+pool:
+  depth_m: 1.5               # the real floor, metres below the surface
+  shield_max_depth_m: 1.0    # the manager surfaces the vehicle if it stays deeper than this
+```
+
+No dive mission starts until `shield_max_depth_m` is set. Keep it well above the floor and deeper
+than any depth your mission asks for.
+
+### 1. Power up and connect
+
+1. Kill switch **OFF**. Connect the batteries. Plug the Ethernet tether into the pilot PC.
+2. Wait about 20 seconds. Kutum starts by itself, and so does the program that shares the board
+   (`srot-router`). Nobody has to log in.
+3. From the pilot PC:
+
+```bash
+ping 10.42.0.2
+ssh fh1m@kutum.local          # or fh1m@10.42.0.2
+```
+
+| who connects | to | note |
+|---|---|---|
+| **Bondor** | **TCP**, host `10.42.0.2`, port `5760` | its default. Any number of programs can use this at once |
+| your terminal | `ssh fh1m@kutum.local` | commands and missions |
+| Mongla's manager | the board, through `srot-router` | automatic |
+
+Both can be connected together, but **only one of them commands at a time**.
+
+### 2. Check it dry, in Bondor
+
+Open Bondor, **Connect**, transport **TCP**. Wait for **Link OK** and **DISARMED**.
+
+- **Setup > Health:** ICM and BNO healthy, all seven motor outputs present.
+- **Dive:** tilt the vehicle by hand; the attitude follows the same way.
+- **Kill switch:** turn it. It must read **CUT**, then **CLEAR**. `UNKNOWN` means the power board's
+  radio link is down, and the board will refuse to arm.
+- **Leak** reads dry. **PM2 (propulsion)** shows the thruster pack. The electronics pack reads near
+  zero when the Pi is powered from outside; that is expected.
+- **Setup > Sensors > Zero depth** with the vehicle at the surface. **Depth** then reads about zero.
+
+A missing value shows `--`. Treat that as a fault to fix, never as zero.
+
+### 3. Check it wet, in Bondor, tether on
+
+Vehicle in the water and held, people and tether clear of the propellers.
+
+- **Setup > Motors**, mode **Manual**, lowest level: **Arm**, then **M1** to **M7** one at a time.
+  **Warning: the board stays ARMED between tests and after the last one.** Letting go stops that
+  motor, nothing more. Click **Disarm** before anyone touches the vehicle. Use Manual and not
+  Stabilize, where the other motors turn by themselves to level it.
+
+| motor | where | a positive test must push the hull | the water jet goes |
+|---|---|---|---|
+| M1 | bow, vertical | up, the bow rises | down |
+| M2 | bow, sideways | right, the bow turns right | left |
+| M3 | stern, sideways | right, the stern goes right | left |
+| M4 | stern, vertical | up, the stern rises | down |
+| M5 | stern, along the hull | forward | backward |
+| M6 | starboard | up, the starboard side rises | down |
+| M7 | port | up, the port side rises | down |
+
+  Right and left are as seen facing the bow. This is what the firmware's `FRAME_CLASS` 4 expects,
+  from its source; the [full sheet](https://github.com/Compasless/srot-ground-station/blob/main/bondor/MOTOR_DIRECTIONS.md)
+  adds which motors work for each movement.
+
+  **Warning:** which way each one pushes has never been checked on this hull. If one pushes the wrong
+  way: **Disarm**, then **Setup > Motors > Thruster direction**, change only that motor
+  (`MOT_n_DIRECTION`) and wait for **verified**. It saves itself. Test it again. Leave
+  `FRAME_REVERSE` and Motor Detect alone. Stop here until all seven
+  are right: every later step depends on it.
+- **Dive:** mode **Stabilize**, then **Arm**. It should hold itself level. Then **Depth Hold** at
+  about 0.3 m: it should settle and not bounce.
+- **Disarm. Disconnect. Close Bondor.** It also sends commands, so it stays closed during a mission.
+
+### 4. Start Mongla
+
+```bash
+ssh fh1m@kutum.local
+mongla-up                     # start everything, in tmux, and open it
+```
+
+You get two panes. **Left:** the manager, the one program that talks to the board. **Right:** yours;
+it says `ready` when the board answers. Then, in the right pane:
+
+```bash
+mongla-check                  # can it arm? Read every FAIL and fix it first
+mongla-board                  # everything the board says, live (Ctrl-C to leave)
+```
+
+`mongla-up` runs the stack so that **pulling the cable does not stop it**. If the connection drops,
+`ssh` in again and type `mongla-up`: it reopens the same session, still running. Ctrl-b then `d`
+leaves it running and gives you your shell back. Each session records itself into
+`~/mongla/runs/<time>/`.
+
+### 5. One command at a time, tether on
+
+Each command prints its result. Look at the vehicle, not only at `OK`.
+
+```bash
+mongla mission_reset                        # clear old stops, zero the depth at the surface
+mongla arm
+mongla set_depth --target -0.4              # go to 0.4 m. Negative is DOWN
+mongla pause --duration 5                   # hold still for 5 s
+mongla move_forward --duration 3 --gain 40  # 3 s at 40 % thrust
+mongla yaw_right --target 90                # turn 90 degrees clockwise
+mongla yaw_left --target 90
+mongla move_back --duration 3 --gain 40
+mongla move_left --duration 2 --gain 40
+mongla move_right --duration 2 --gain 40
+mongla surface                              # always the last movement
+mongla disarm
+```
+
+**To stop, from any terminal, even while something is running:**
+
+| you want | type |
+|---|---|
+| stop moving, stay at depth | `mongla stop` |
+| come up | `mongla surface` |
+| motors off now | `mongla disarm` |
+| anything looks wrong | the **kill switch**: it cuts the thrusters' power and needs no computer |
+
+Do not send `stop` after `surface`; any movement command would take it down again.
+Every command and its options: `mongla --help`, or the
+[generated list](.claude/context/reference/commands.md).
+
+The packaged missions do the same in order. Run these two before any route:
+
+```bash
+mission wet_depth --countdown 0             # 0.3 m then 0.5 m, 20 s at each
+mission wet_verbs --countdown 0             # every movement once, at 0.5 m
+```
+
+### 6. Write and check your mission
+
+`pool_route` is the route for the video:
+
+> down to 0.4 m, hold 3 s, forward 3 s, turn right 90 degrees twice, forward 3 s along the same
+> line, hold 5 s (the moment to show the kill switch), surface, disarm.
+
+Make your own copy and edit it. There is nothing to build:
+
+```bash
+mission --list                              # every mission there is
+mission --new my_route --from pool_route    # copies it to ~/mongla/deck/missions/my_route.py
+nano ~/mongla/deck/missions/my_route.py     # Ctrl-O saves, Ctrl-X leaves
+mission my_route --dry-run                  # print each command. Nothing is sent
+```
+
+The numbers to change are at the top of the file:
+
+```python
+TETHER_S     = 15       # countdown before arming
+MAX_DEPTH_M  = 1.5      # refuse if the pool's depth floor is set deeper than this
+DEPTH_M      = -0.4     # metres, negative is down
+HOLD_START_S = 3.0
+OUT_S        = 3.0      # forward, seconds
+GAIN         = 40.0     # thrust, percent
+HOLD_END_S   = 5.0      # the kill-switch window
+```
+
+Below them is the route itself, one command per line, with the same names as step 5:
+
+```python
+def run(mongla, log=None):
+    mongla.mission_reset()
+    try:
+        mongla.countdown(TETHER_S)          # the untethered timer: BEFORE arm()
+        mongla.arm()
+        mongla.set_depth(DEPTH_M)
+        mongla.pause(HOLD_START_S)
+        mongla.move_forward(OUT_S, gain=GAIN)
+        mongla.yaw_right(90)
+        mongla.yaw_right(90)
+        mongla.move_forward(OUT_S, gain=GAIN)
+        mongla.pause(HOLD_END_S)
+    finally:                                # runs even if a step above failed
+        try:
+            mongla.surface()
+        finally:
+            mongla.disarm()
+```
+
+Keep the `finally` block: it is what brings the vehicle up when a step fails. `--dry-run` fails on a
+misspelt command, a move before `arm`, a move after `surface`, a positive depth, a depth past
+`MAX_DEPTH_M`, and a mission that does not surface or disarm.
+
+### 7. Run it with the tether on
+
+```bash
+mission my_route --countdown 0              # 0 = no countdown, the tether stays on
+```
+
+Ctrl-C ends it early: the `finally` block surfaces the vehicle, then disarms. A second Ctrl-C does
+not wait for the surface and disarms at once.
+
+### 8. Run it untethered, with the countdown
+
+```bash
+mission my_route                            # the countdown in the file, TETHER_S
+mission my_route --countdown 30             # or your own, in seconds
+```
+
+1. Type it in the right pane of `mongla-up`, with the vehicle at the surface.
+2. The countdown starts. **Unplug the tether at the vehicle** and close its connector.
+3. At zero it arms and goes, alone. Nobody can send it a command now. The kill switch is the only stop.
+4. During the last hold, turn the **kill switch**. The thrusters stop, the manager sees it, ends the
+   mission and disarms. With no thrust the vehicle will not climb by itself unless it floats, so the
+   diver brings it up.
+5. Plug the tether back in, `ssh` in, `mongla-up`: the session is still there with the result.
+
+The countdown refuses to start if anything it depends on would stop with the cable. If it says so,
+you are outside `mongla-up`.
+
+**If nobody touches it:** a step that fails ends in surface and disarm. If Kutum itself stops, the
+board comes up on its own after 5 seconds of silence.
+
+### 9. Stop, save, power off
+
+```bash
+mongla-down                                 # stops the manager (it disarms first) and closes the log
+sudo poweroff                               # then wait 10 s before pulling the batteries
+```
+
+Back on the dev PC, `kutum/backup.sh fh1m@kutum.local --runs` copies the recordings.
+
+### The files you may edit
+
+All on Kutum, in `~/mongla/deck/`. A deploy never touches them.
+
+| file | what is in it | check it with |
+|---|---|---|
+| `courses/pool.yaml` | the pool: floor depth and the depth limit | `mongla-check` |
+| `missions/<name>.py` | your missions | `mission <name> --dry-run` |
+| `no-hailo` | an empty file: the AI HAT was taken out on purpose. `touch` it, and `rm` it when the HAT is back | `kutum/doctor.sh` |
+| `bringup.yaml` | the vehicle: switches and tuning. Nothing to change for this day | `mongla-check` |
+
+Motor directions, depth gains and everything else on the board are set in Bondor, then saved there.
+
+### When it says no
+
+| you see | it means | do |
+|---|---|---|
+| `arm` refused, kill switch `UNKNOWN` | the power board's radio link is down | power the power board, check again |
+| `arm` refused, an ESC is missing | that thruster's ESC is silent | check the propulsion pack and its wire |
+| it arms, but every move is refused | the depth sensor is not healthy | `mongla-board`: depth must be a number, not `--` |
+| `did not report an active ... shield_max_depth_m` | no `shield_max_depth_m` for this pool | step 0 |
+| `shield_max_depth_m ... is deeper than this mission allows` | the pool's limit is past the mission's `MAX_DEPTH_M` | change the one that is wrong |
+| `countdown refused` | you are outside tmux | `mongla-up`, and run it in the right pane |
+| `the kill switch was engaged while armed ...` | the manager is still making it safe | switch back to CLEAR, `mongla disarm`, then `mongla mission_reset` |
+| `the board was ARMED when this manager started` | a move from before may still be running | `mongla disarm` |
+| `no /dev/srot` | the board is off or its USB cable is out | plug it in; the link starts by itself |
+| commands hang and find nothing | they started while the cable was out | `mongla-down`, `mongla-up` |
 
 ---
 
@@ -213,7 +512,7 @@ thinking on the Pi.**
 flowchart TB
     subgraph PI["Raspberry Pi 5 + Hailo-8 · the thinking half"]
         direction TB
-        CLI["mongla CLI<br/>25 verbs"] --> ACT
+        CLI["mongla CLI<br/>28 verbs"] --> ACT
         MIS["mission scripts<br/>Python DSL"] --> ACT
         ACT["/mongla/move<br/>one ROS action"] --> MGR
         MGR["auv_manager_node<br/>the ONLY node that talks to the board"]
@@ -252,7 +551,7 @@ flowchart LR
     B["<b>Bondor</b><br/>srot-ground-station<br/><i>Rakibul Islam</i>"]
     F["srot-esc-flasher<br/><i>Rakibul Islam</i>"]
     M -->|"MAVLink 2 over USB-C"| H
-    B -->|"serial · UDP 14550 · LoRa 433 MHz"| H
+    B -->|"TCP 5760 through Kutum · serial · LoRa 433 MHz"| H
     F -->|"4-way interface, on the bench"| H
     M -.->|"pull requests and issues only<br/>each with its evidence"| H
     H -.->|"never commits here"| M
@@ -695,7 +994,7 @@ where an absent value is `NaN` and never `0.0`.
 ```
 
 The CLI, the action server and the Python client all read that one table, so `--help`, argument
-parsing and dispatch follow automatically. **25 verbs** today.
+parsing and dispatch follow automatically. **28 verbs** today.
 
 **Warning: There is no verb the board cannot run.** A host heading lock and distance-closed moves
 existed for the old backend; the board holds heading itself
@@ -1124,7 +1423,7 @@ from why the vehicle exists to every number it has measured. Or dip in:
 | [`ROADMAP.md`](.claude/context/ROADMAP.md) | **the one status file** — where we are, what is left, what is blocked |
 | [`measured-bars.md`](.claude/context/measured-bars.md) | every shipped constant with the measurement behind it, retractions included |
 | [`BUGS.md`](.claude/context/BUGS.md) | the single defect register |
-| [`reference/commands.md`](.claude/context/reference/commands.md) | **generated from the code**: all 25 verbs with their fields and defaults, which ones run on the board, every executable, launch argument, node parameter and wire constant |
+| [`reference/commands.md`](.claude/context/reference/commands.md) | **generated from the code**: all 28 verbs with their fields and defaults, which ones run on the board, every executable, launch argument, node parameter and wire constant |
 
 <details>
 <summary>**The platform** — [`.claude/context/platform/`](.claude/context/platform/) · 15 documents</summary>
@@ -1157,7 +1456,7 @@ from why the vehicle exists to every number it has measured. Or dip in:
 <details>
 <summary>**Missions** — [`.claude/context/missions/`](.claude/context/missions/) · 7 documents</summary>
 
-`command-reference` (all 25 verbs) · `client-and-dsl-api` · `mission-cookbook` · `detected-paradigm` ·
+`command-reference` (all 28 verbs) · `client-and-dsl-api` · `mission-cookbook` · `detected-paradigm` ·
 `precision-alignment` · `vision-results` · `verbs-srot-unlocks`
 
 </details>

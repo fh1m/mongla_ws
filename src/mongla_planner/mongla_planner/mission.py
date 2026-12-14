@@ -4,6 +4,9 @@
 Usage:
     ros2 run mongla_planner mission <name>            # run a mission
     ros2 run mongla_planner mission --list            # list known missions
+    ros2 run mongla_planner mission <name> --dry-run  # print its commands, send nothing
+    ros2 run mongla_planner mission <name> --countdown 30   # tether window, 0 = none
+    ros2 run mongla_planner mission --new mine --from pool_route   # copy to the deck
 
 Every mission module under `mongla_planner.missions` exposes a
 `run(mongla, log)` function where `mongla` is the `MonglaMission` DSL
@@ -33,11 +36,13 @@ from rclpy.signals import SignalHandlerOptions
 
 from .client      import MonglaClient
 from .mongla_dsl  import MonglaMission
-from .missions    import discover
+from .missions    import deck_dir, discover
 from . import timed_mission
 
 # Missions that dive in real water refuse to start without a depth floor: the
 # competition runs, the control-only water stages, and the untethered out-and-back.
+# Any other mission that states MAX_DEPTH_M is held to the same rule (preflight.run),
+# so a deck copy under a new name keeps its guard.
 DEPTH_GUARD_REQUIRED = ('sauvc_', 'wet_', 'out_and_back')
 
 
@@ -129,8 +134,16 @@ def _build_parser(known):
         '--list', action='store_true', help='list known missions and exit')
     parser.add_argument('--file', type=Path, help='run a version 1 timed-move JSON file')
     parser.add_argument('--check', action='store_true', help='validate --file and exit before connecting')
-    parser.add_argument('--countdown', type=int, default=0,
-                        help='disarmed tether removal window in seconds for --file')
+    parser.add_argument('--countdown', type=int, default=None,
+                        help='disarmed tether removal window in seconds (0..120) for this run; '
+                             '0 = none, for a tethered run. Default: the mission\'s own')
+    parser.add_argument('--dry-run', action='store_true',
+                        help='print every command the mission would send, check their order, '
+                             'and send nothing (needs no vehicle)')
+    parser.add_argument('--new', metavar='NAME',
+                        help='copy a mission to the deck as NAME, to edit without a build')
+    parser.add_argument('--from', dest='source', metavar='MISSION', default='pool_route',
+                        help='the mission --new copies (default: pool_route)')
     parser.add_argument(
         '--allow-no-height', action='store_true',
         help='start even though flow has no floor (a bench run): every '
@@ -236,6 +249,30 @@ class MissionText:
             pass
 
 
+def new_mission(name: str, source: str, missions) -> Path:
+    """Copy mission `source` to the deck as `name`; never over an existing file."""
+    import inspect
+    if not (name.isidentifier() and name.islower()) or name.startswith('_'):
+        raise ValueError(f'{name!r}: use lower-case letters, digits and _, starting with a letter')
+    if source not in missions:
+        raise ValueError(f'no mission {source!r} to copy. Known: {sorted(missions)}')
+    target = deck_dir() / f'{name}.py'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    text = Path(inspect.getsourcefile(missions[source])).read_text(encoding='utf-8')
+    with open(target, 'x', encoding='utf-8') as f:      # 'x': refuse to overwrite
+        f.write(text)
+    return target
+
+
+def counts_down(fn) -> bool:
+    """Does the mission's own file open a tether window?"""
+    import inspect
+    try:
+        return 'mongla.countdown(' in Path(inspect.getsourcefile(fn)).read_text(encoding='utf-8')
+    except (OSError, TypeError):
+        return False
+
+
 def failure_chain(exc: BaseException) -> str:
     """Every error in the chain, the first cause first.
 
@@ -258,8 +295,17 @@ def main(args=None):
     parser = _build_parser(missions)
     parsed = parser.parse_args(args)
     steps = None
+    if parsed.countdown is not None and not 0 <= parsed.countdown <= 120:
+        parser.error('--countdown is 0 to 120 seconds')
+    if parsed.new:
+        try:
+            print(f'wrote {new_mission(parsed.new, parsed.source, missions)}')
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print(f'edit it, then: ros2 run mongla_planner mission {parsed.new} --dry-run')
+        return
     if parsed.file:
-        if parsed.name or parsed.list or parsed.allow_no_height or not 0 <= parsed.countdown <= 120:
+        if parsed.name or parsed.list or parsed.allow_no_height or parsed.dry_run:
             parser.error('--file accepts --check and --countdown (0–120 seconds)')
         try:
             steps = timed_mission.parse(parsed.file.read_text(encoding='utf-8-sig'))
@@ -269,8 +315,8 @@ def main(args=None):
             print(f'{parsed.file}: {len(steps)} valid timed steps')
             return
         parsed.name = parsed.file.name
-    elif parsed.check or parsed.countdown:
-        parser.error('--check and --countdown require --file')
+    elif parsed.check:
+        parser.error('--check requires --file; for a mission use --dry-run')
 
     if parsed.list or not parsed.name:
         for name in sorted(missions):
@@ -282,6 +328,13 @@ def main(args=None):
               file=sys.stderr)
         sys.exit(2)
 
+    if parsed.countdown and steps is None and not counts_down(missions[parsed.name]):
+        parser.error(f'{parsed.name} has no mongla.countdown(...) line before arm, so '
+                     '--countdown would do nothing. Add one.')
+    if parsed.dry_run:
+        from . import dry_run
+        sys.exit(dry_run.run(parsed.name, missions[parsed.name], countdown=parsed.countdown))
+
     # NO rclpy SIGINT handler. rclpy's default one SHUTS THE CONTEXT DOWN on
     # Ctrl-C, so the abort path below cannot publish a cancel, stop or
     # disarm -- measured: `publisher's context is invalid`. Python's own
@@ -291,6 +344,7 @@ def main(args=None):
     log    = node.get_logger()
     client = MonglaClient(node)
     mongla = MonglaMission(client, log)
+    mongla.countdown_s = parsed.countdown
     # Mission scripts call log('message') — wrap logger as a plain callable.
     log_fn = lambda msg: log.info(str(msg))
 
@@ -312,7 +366,7 @@ def main(args=None):
         if steps is None:
             missions[parsed.name](mongla, log_fn)
         else:
-            timed_mission.run_steps(mongla, steps, log_fn, countdown=parsed.countdown)
+            timed_mission.run_steps(mongla, steps, log_fn, countdown=parsed.countdown or 0)
         # Disarm on the SUCCESS path too (DSL-M2). A directly-runnable chunk
         # (task_bin / task_gate / task_slalom / task_return) only restores its
         # camera on exit -- run STANDALONE it would otherwise finish ARMED. Doing

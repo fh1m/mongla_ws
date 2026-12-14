@@ -37,3 +37,11 @@ export HAILORT_LOGGER_PATH=~/.hailo/hailort
 # Where the HailoRT service listens (kutum/system/systemd/hailort.service). The
 # library reads it once, when it loads.
 export HAILORT_SERVICE_ADDRESS=unix:///run/hailo/hailort_uds.sock
+
+# Short names for the pool deck. Each is the long command, nothing more.
+mongla()       { ros2 run mongla_planner mongla "$@"; }
+mission()      { ros2 run mongla_planner mission "$@"; }
+mongla-up()    { bash ~/mongla_ws/kutum/stack.sh up "$@"; }
+mongla-down()  { bash ~/mongla_ws/kutum/stack.sh down; }
+mongla-check() { ros2 run mongla_manager bringup_check "$@"; }
+mongla-board() { ros2 run mongla_manager connect --watch "$@"; }

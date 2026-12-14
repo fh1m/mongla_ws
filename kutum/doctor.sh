@@ -102,11 +102,20 @@ done
 
 # --------------------------------------------------------------------------- #
 say "The Hailo-8"
-if [ -e /dev/hailo0 ]; then ok "/dev/hailo0"
+# ~/mongla/deck/no-hailo says the HAT was taken out on purpose, for a day without
+# cameras. Without that file a missing chip is still a FAIL: it may have come loose.
+hat_out=false
+if [ -e /dev/hailo0 ]; then
+  ok "/dev/hailo0"
+  [ ! -e "$HOME/mongla/deck/no-hailo" ] || warn "the HAT is back: rm ~/mongla/deck/no-hailo"
+elif [ -e "$HOME/mongla/deck/no-hailo" ]; then
+  hat_out=true
+  warn "the AI HAT is out on purpose (~/mongla/deck/no-hailo): no detection, so no camera mission"
 else fail "no /dev/hailo0 -- the detector has no flight path (driver not loaded, or the HAT not seated)"; fi
 rt="$(hailortcli --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
 fw="$(hailortcli fw-control identify 2>/dev/null | sed -n 's/^Firmware Version: \([0-9.]*\).*/\1/p')"
 if [ -z "$rt" ]; then fail "hailortcli missing -- HailoRT is not installed"
+elif $hat_out; then ok "HailoRT $rt (no chip to ask)"
 elif [ -z "$fw" ]; then fail "HailoRT $rt, but the device does not answer (another process holds it?)"
 elif [ "$rt" = "$fw" ]; then ok "HailoRT $rt, firmware $fw"
 else fail "HailoRT $rt against firmware $fw -- they must match exactly"; fi

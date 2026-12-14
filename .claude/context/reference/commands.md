@@ -20,7 +20,7 @@
 | `head` | — | — | host | Read current heading (degrees) at execution time. Result is in final_value. Also works as a magic value in other CLI commands: --target head resolves to the live heading the moment the command runs. |
 | `locate` | — | — | host | Is localization usable, and where does it put the hull? success = usable; the message says why not, and gives the pool position, sigma, aiding and motion. final_value = the horizontal sigma in metres. Works disarmed. |
 | `mission_reset` | — | — | host | Clear the abort flag, zero the demand, and re-zero depth if disarmed at the surface. First line of every mission. |
-| `motor_test` | `target`, `gain`, `duration` | `target=1.0`, `gain=20.0`, `duration=2.0` | host | Spin ONE thruster (1-8) at `gain` percent for `duration` s. Requires ARMED and MANUAL (any other mode turns other thrusters). The board expires the test and DISARMS within 3 s of the last keep-alive, which is the safety mechanism -- there is no stop command. PROPS OFF OR VEHICLE RESTRAINED. |
+| `motor_test` | `target`, `gain`, `duration` | `target=1.0`, `gain=20.0`, `duration=2.0` | host | Spin ONE thruster (1-8) at `gain` percent for `duration` s. Requires ARMED and MANUAL (any other mode turns other thrusters). The board stops the motor within 3 s of the last keep-alive and stays armed; this verb then disarms and confirms it. A test from Bondor leaves the board ARMED. PROPS OFF OR VEHICLE RESTRAINED. |
 | `move_arc` | `duration`, `target`, `gain`, `timeout` | `gain=25.0`, `timeout=30.0` | on the board | Drive a native SROT forward arc: `duration` in seconds, `target` signed yaw rate in deg/s (+right), `gain` percent, `timeout` in seconds. |
 | `move_back` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Drive backward for `duration` s at `gain` percent thrust. |
 | `move_distance` | `target`, `target_name`, `speed_mps`, `timeout` | `target_name=surge`, `speed_mps=0.2`, `timeout=30.0` | on the board | Move a signed distance (target in metres) on surge or sway (target_name), at a speed cap in m/s. Requires the SROT measured-distance test profile and fresh downward flow. |
@@ -107,6 +107,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | argument | default | what it does |
 |---|---|---|
 | `mav_device` | `` | SROT serial device, '' = autodetect. A path (/dev/serial/by-id/...) or any pymavlink connection string |
+| `record` | `` | tag: log every byte from the board to <tag>_<time>.tlog in $MONGLA_RUN_DIR, '' = off |
 | `payload_channels` | `` | OPTIONAL labels for the log, "<board_channel>:<name>", e.g. "9:torpedo_1, 11:dropper_1". Labels ONLY -- fire(N) always addresses board channel N; nothing here routes a shot |
 | `allow_fw_behaviour_mismatch` | `false` | Arm against firmware older than FW_BEHAVIOUR_REV_REQUIRED. Accepts an un-braked stop -- leave false |
 | `vision` | `true` | The vision stack: both cameras, detectors, lock ladder, flow. vision:=false for a board-only bench session. |
@@ -347,6 +348,7 @@ Run with `ros2 run mongla_planner mission <name>`. A model marked *not shipped* 
 | `out_and_back` | dive, swim straight, turn clockwise, swim back. Control only. | — | `move_forward`, `set_depth`, `yaw_right` |
 | `pool_day_practice` | Pool day practice run: Gate → Slalom → Torpedo → Bin. | `bin_fire_blood`, `gate_sharks`, `slalom_red_pipe` (not shipped), `torpedo_blood_hole` (not shipped) | `move_forward`, `pause`, `set_depth`, `stop`, `turn` |
 | `pool_day_torpedo` | Pool day torpedo practice: align → approach → fine-lock → fire. | `torpedo_blood_hole` (not shipped) | `move_forward`, `set_depth`, `stop`, `turn` |
+| `pool_route` | dive, hold, forward, turn round clockwise, forward, hold, surface. | — | `move_forward`, `pause`, `set_depth`, `yaw_right` |
 | `sauvc_full` | SAUVC 2026 full run: Navigation, Target Acquisition, then (opt-in) the flares. | `sauvc_sim` | `move_back`, `move_forward`, `set_depth` |
 | `sauvc_navigation` | SAUVC 2026 Navigation — swim through the red/green gate. THE mandatory task. | `sauvc_sim` | `move_forward`, `set_depth` |
 | `sauvc_qualification` | SAUVC Qualification — through the hanging gate, U-turn, back through it. | `sauvc_sim` | `move_forward`, `set_depth`, `yaw_right` |

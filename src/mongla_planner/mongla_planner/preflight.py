@@ -60,11 +60,23 @@ def shield_warning(floor_m) -> str:
             'in the venue\'s course, ~/mongla/deck/courses/<name>.yaml.')
 
 
+def mission_const(mission_fn, name: str):
+    """A constant of the mission's own file, or None.
+
+    Read from the function's globals: a mission loaded by path (the deck, the
+    source tree) is not in `sys.modules`, and looking there skipped its
+    MAX_DEPTH_M without a word.
+    """
+    mod = sys.modules.get(getattr(mission_fn, '__module__', ''), None)
+    if hasattr(mod, name):
+        return getattr(mod, name)
+    return getattr(mission_fn, '__globals__', {}).get(name)
+
+
 def mission_depth_bound(mission_fn):
     """The mission module's `MAX_DEPTH_M` (positive metres), else None."""
-    mod = sys.modules.get(getattr(mission_fn, '__module__', ''), None)
     try:
-        b = float(getattr(mod, 'MAX_DEPTH_M', None))
+        b = float(mission_const(mission_fn, 'MAX_DEPTH_M'))
     except (TypeError, ValueError, OverflowError):
         return None
     return b if math.isfinite(b) and b > 0.0 else None
@@ -72,8 +84,7 @@ def mission_depth_bound(mission_fn):
 
 def course_for(mission_fn) -> str:
     """The mission module's `COURSE`, else the deck's `course:`, else ''."""
-    mod = sys.modules.get(getattr(mission_fn, '__module__', ''), None)
-    c = getattr(mod, 'COURSE', None)
+    c = mission_const(mission_fn, 'COURSE')
     if isinstance(c, str) and c.strip():
         return c.strip()
     return deck_course()
@@ -164,7 +175,7 @@ def run(mongla, node, log, mission_fn, *, allow_no_height: bool,
         log.info(f'[PRE  ] depth floor {float(limit):.2f} m (manager shield_max_depth_m'
                  + (f'; mission allows {bound:.2f} m)' if bound is not None else ')'))
     if warn:
-        if require_depth_guard:
+        if require_depth_guard or mission_depth_bound(mission_fn) is not None:
             raise RuntimeError(
                 'preflight refused: the manager did not report an active '
                 'finite positive shield_max_depth_m. Set and verify the surveyed '

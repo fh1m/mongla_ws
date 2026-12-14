@@ -3,6 +3,10 @@
 The order of operations for an in-water session, and the reasons behind it. Nothing here is a
 ritual: every step exists because skipping it cost a run.
 
+**The commands, first to last, with examples, are in the README:
+[Pool day: first command to last](../../../README.md#pool-day-first-command-to-last).** This page is
+the reasons, and the long form with the cameras.
+
 ---
 
 ## Before the vehicle gets wet
@@ -65,6 +69,11 @@ says why: `encoder fault latched` (clear it at the second board) or `not an enco
 (the switch is OFF, or a reason the board cannot name).
 
 ## Bringing the stack up
+
+On Kutum, `mongla-up` (`kutum/stack.sh`) starts the manager in tmux without cameras or
+localization, records the control topics and the board's raw stream into one folder, and reopens
+the same session after a dropped cable. `mongla-up vision:=true localization:=true` adds the rest.
+By hand it is:
 
 ```bash
 ros2 launch mongla_manager bringup.launch.py vision:=true

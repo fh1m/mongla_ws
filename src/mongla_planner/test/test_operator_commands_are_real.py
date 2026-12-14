@@ -34,6 +34,8 @@ def test_the_linter_catches_what_it_exists_for():
         'ros2 launch mongla_manager no_such.launch.py',
         'ros2 run mongla_manager no_such_exe',
         'ros2 run mongla_planner mission no_such_mission',
+        'ros2 run mongla_planner mission no_such_mission --countdown 30',
+        'ros2 run mongla_planner mission --new mine --from no_such_mission',
         'ros2 run mongla_planner mongla fire --channel 1',
         'ros2 run mongla_planner mongla lock_heading --target 0',
     ]
@@ -41,6 +43,13 @@ def test_the_linter_catches_what_it_exists_for():
         assert ck.check(cmd, 'operator doc', ''), f'not caught: {cmd}'
     assert not ck.check('ros2 launch mongla_manager bringup.launch.py vision:=true',
                         'operator doc', '')
+
+
+def test_the_short_names_in_a_bash_block_are_checked_too():
+    ck = command_lint.Checker()
+    doc = '```bash\nmission pool_rout          # typo\nmongla move_foward --duration 3\n```\nmission nothing\n'
+    found = [c for _, c in command_lint.commands_in(doc)]
+    assert len(found) == 2 and all(ck.check(c, 'operator doc', doc) for c in found)
 
 
 def test_timed_mission_file_paths():

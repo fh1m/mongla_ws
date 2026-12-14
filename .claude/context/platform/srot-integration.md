@@ -15,7 +15,7 @@
 > **Caution: "Rev 7 is additive — nothing that worked on rev 6 changes" is true of the FIRMWARE
 > DEFAULTS and false of THIS HULL** (corrected on merge of PR #5, 2026-08-07). Five other
 > commits shipped inside the single 6→7 bump, and two of them change how this vehicle
-> moves: **`FRAME_REVERSE`** (new param, default 0, **set to 1 here**) negates all six axis
+> moves: **`FRAME_REVERSE`** (new param, default 0, 1 on the old hull, **0 on the Mongla hull**) negates all six axis
 > demands, and **`MOT_1`/`MOT_8_DIRECTION` now default to −1**. Do not arm on the strength
 > of "additive" — read
 > [the motor-direction section](#rev-7-frame_reverse-changes-what-mot_n_direction-should-be)
@@ -311,6 +311,11 @@ runtime-only: **Save on the Parameters tab only after in-water verification.**
 
 ### Rev 7: FRAME_REVERSE changes what MOT_n_DIRECTION should be
 
+> **This section is the old Dubomini hull.** On the Mongla hull (`FRAME_CLASS` 4) the board reads
+> `FRAME_REVERSE` **0** and `MOT_n_DIRECTION` `-1,1,1,1,-1,-1,-1,1` (2026-12-14, firmware
+> `6135a88`). Every "set to 1" below is history. Directions on this hull are settled one motor at a
+> time with `MOT_n_DIRECTION`; none is checked in water yet.
+
 **Everything above this heading describes the rev ≤ 6 world and is now superseded on the
 motor-direction question.** Read this before acting on the `[-1] × 8` advice above.
 
@@ -333,7 +338,7 @@ side flips. Negating at the *setpoints* instead would invert the pilot's stick b
 stabilisation loops — the half-fix that leaves a hull flyable in MANUAL and divergent in
 STABILIZE, which is exactly where this vehicle sat on 2026-08-06.
 
-`DEF_FRAME_REVERSE = 0.0f`, so no other frame is affected. **It is set to 1 on this hull.**
+`DEF_FRAME_REVERSE = 0.0f`, so no other frame is affected. It was set to 1 on the old hull.
 
 **The two params now have genuinely separate jobs, and this is the bit to internalise:**
 

@@ -94,8 +94,8 @@ Read, in this order:
    wrong way.
 2. **Barometer healthy.** An unhealthy barometer makes the board refuse every
    move while still arming: the vehicle arms and does nothing.
-3. **`FRAME_REVERSE` is 1** on this hull, and the motor directions were not
-   changed to cancel it.
+3. **`FRAME_REVERSE` is 0** on this hull (it was 1 on the old one), and every
+   motor pushes the way the [motor table](../../../README.md#3-check-it-wet-in-bondor-tether-on) says.
 4. **The two armed depth checks** in
    [`srot-integration.md`](srot-integration.md#bench-bring-up-runbook-each-step-gates-the-next)
    (step 4 there). Every move in this mission closes the depth loop, including

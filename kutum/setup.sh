@@ -376,6 +376,7 @@ say "6/6  The deck: ~/mongla/deck, where the operator looks on the day"
 # reads that path; nothing moves twice.
 #   ~/mongla/deck/bringup.yaml           the vehicle and the run (course: names the venue)
 #   ~/mongla/deck/courses/<venue>.yaml   the venue: pool, floor, depth floor, props
+#   ~/mongla/deck/missions/<name>.py     the operator's own missions (mission --new)
 deck="$HOME/mongla/deck"
 mkdir -p "$HOME/mongla"
 if [ -d "$HOME/.mongla" ] && [ ! -L "$HOME/.mongla" ]; then
@@ -389,7 +390,7 @@ if [ -d "$HOME/.mongla" ] && [ ! -L "$HOME/.mongla" ]; then
 elif [ ! -e "$HOME/.mongla" ]; then
   mkdir -p "$deck" && ln -s mongla/deck "$HOME/.mongla"
 fi
-mkdir -p "$deck/courses"
+mkdir -p "$deck/courses" "$deck/missions"
 [ -f "$deck/README.txt" ] || cp "$KUTUM/deck-README.txt" "$deck/README.txt"
 # A starter deck, only where there is none: it names the blank pool course, so
 # bringup_check and every mission start say exactly what is still unmeasured.

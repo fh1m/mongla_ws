@@ -8,7 +8,7 @@ import importlib
 
 import pytest
 
-STAGES = ('wet_depth', 'wet_verbs', 'out_and_back')
+STAGES = ('wet_depth', 'wet_verbs', 'out_and_back', 'pool_route')
 
 
 class _Recorder:
