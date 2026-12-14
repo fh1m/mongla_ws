@@ -113,8 +113,8 @@ soundings with their spread as its uncertainty (`survey, no position`).
 
 **Measure `tile_m` carefully: every height scales with it.** Grout centre to grout centre,
 across ten tiles with a tape and divided by ten, on both axes. If the two differ the tiles
-are not square, and the grating may read either axis (measured-bars section 101), so say
-so in the notes and do not trust tile heights there yet. Before trusting it in water, hold
+are not square: the grating refuses them past 7 %, and reads up to 13 % low under that
+(measured-bars section 123), so say so in the notes and leave `tile_m` unset. Before trusting it in water, hold
 the downward camera at a taped height over the tiles for ten seconds and grade the clip:
 `tools/studies/tile_grating_real.py CLIP --tape-m H --tile-m T --water` (median < 3 %).
 

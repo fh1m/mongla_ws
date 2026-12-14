@@ -1681,6 +1681,14 @@ silence the count restarts, because the 8-bit sequence has wrapped by then.
 #710. Every field is now checked for type and value, the build id must be the start of the ELF hash, and
 `connect` names each file it ignored and why.
 
+### B-167: the tile height was read along one side of the tile only `MEASURED 2026-12-15` **FIXED**
+
+A tilted camera sees square tiles as oblong. `tile_grating.detect` used the stronger grout direction
+alone, so the height, and every flow speed scaled by it, read 9 to 13 % high at 20 degrees; on oblong
+tiles it took either side, up to 50 % out. It now reads both directions, takes the tilt out, and
+refuses tiles that are not square. Rendered floors only: no clean real floor has been graded
+(measured-bars section 123).
+
 ### B-168: a drive ran while the board was taking its sticks from Bondor `READ 2026-12-15` **FIXED**
 
 The board takes `MANUAL_CONTROL` from one sender at a time, the first, until it has been quiet for a

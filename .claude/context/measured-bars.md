@@ -193,6 +193,7 @@ is how `recommend()` happened.
 - [120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14)](#120-free-heap-on-hengla-c7e4c0d-is-78-824-bytes-flat-2026-12-14)
 - [121. ESC STARTUP POWER 102/38: EVERY START UNDER 0.42 S, AGAINST STALLS AND 10 S BEFORE (2026-12-14)](#121-esc-startup-power-10238-every-start-under-042-s-against-stalls-and-10-s-before-2026-12-14)
 - [122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS (2026-12-14)](#122-first-water-hands-off-it-holds-level-within-23-degrees-rms-2026-12-14)
+- [123. TILE HEIGHT FROM A TILTED CAMERA: worst error 13.4 % to 0.5 % on rendered floors (2026-12-15)](#123-tile-height-from-a-tilted-camera-worst-error-134--to-05--on-rendered-floors-2026-12-15)
 <!-- contents:end -->
 
 ---
@@ -9031,6 +9032,10 @@ which agrees with the 51 a second two of them share in a live launch.
 rate. yolov8n is the training default from here. Per class the two differ only
 in which class costs them (yolo11n loses on class 3, yolov8n on class 2), on 42
 images; a larger held-out set is what would separate them, if anything does.
+
+**Against the uncompressed models** (2026-12-15, the same 42 images and `hef_map.py` scorer, conf 0.001,
+IoU 0.7): yolov8n 0.982 and yolo11n 0.988, so INT8 cost 0.001 and 0.007. The script the compiler stored in
+each `.har` has fine-tune off as asked, and every class output ends in a sigmoid.
 At two cameras of 120 fps, yolov8n asks 75 % of the chip (240 / 319); yolo11n
 could not (245 %).
 
@@ -9983,3 +9988,30 @@ stayed dry all evening.
 the firmware default is 0.135), `ATC_RAT_RLL_D` and `ATC_RAT_PIT_D` 0.002, `ATC_RAT_YAW_IMAX` 0.05 (from
 0.222). **Bar:** a 30 degree roll released comes back within 5 degrees in under 1.5 s with no
 shaking, and a 90 degree turn is within 3 degrees after 2 s.
+
+## 123. TILE HEIGHT FROM A TILTED CAMERA: worst error 13.4 % to 0.5 % on rendered floors (2026-12-15)
+
+`flow/tile_grating.py`, bead 4bq, BUGS B-167. The grating read one grout direction. A tilted camera
+sees square tiles as oblong, so the height came out high, and on oblong tiles it took either side.
+Both directions together give the stretch, and with it the height a level camera would read.
+
+**Bar, written 2026-11-21, before the fix:** rendered tiles at 0 to 20 degrees of tilt, height within 3 %
+of truth or refused; square tiles seen level unchanged.
+
+| rendered, 40 floors a row (0.6 to 1.2 m, any tilt direction, any yaw) | before: median, worst | after: median, worst |
+|---|---|---|
+| square, level | 0.02 %, 0.06 % | 0.05 %, 0.37 % |
+| square, 10 degrees | 1.98 %, 3.11 % | 0.03 %, 0.21 % |
+| square, 15 degrees | 4.71 %, 7.39 % | 0.05 %, 0.16 % |
+| square, 20 degrees | 8.70 %, 13.44 % | 0.09 %, 0.48 % |
+| 5 x 5.5 cm, level | 0.04 %, 9.12 % | refused 40/40 |
+| 5 x 6.65 cm, level | 24.80 %, 24.84 % | refused 40/40 |
+
+Every square floor was answered. The read costs 6.4 ms at 720p on the dev box (6.8 before).
+
+**Real footage does not prove it yet.** `final_run/octagon_Bottom.mkv`, two frames a second: 435 of 1 056
+answered before, and 70 of 354 neighbouring answers differed by over 10 %; 17 answered after. A table
+and baskets cover the middle of that view and the lens is a fisheye, so a refusal is the right
+answer there, and it says nothing about a clean floor. The tape test of section 101 still decides.
+
+**What it cannot see:** tiles oblong by less than 7 % pass as a tilt, and read up to about 13 % low.
