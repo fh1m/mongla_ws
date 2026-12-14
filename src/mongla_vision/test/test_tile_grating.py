@@ -309,3 +309,49 @@ def test_the_peak_is_located_to_a_fraction_of_a_percent():
             assert g is not None
             errs.append(abs(g.period_px / p - 1.0))
     assert max(errs) < 0.004, max(errs)
+
+
+# A tilted camera (measured-bars section 123). It sees square tiles as oblong,
+# and reading one grout direction put the height 9 % high at 20 degrees.
+
+def seen_from(h, tilt, tilt_dir, yaw, tile=(0.05, 0.05), f=1028.0, W=640, H=480):
+    """Tiles on a floor `h` metres below a camera tilted by `tilt` degrees."""
+    ss = 2
+    y, x = np.mgrid[0:H * ss, 0:W * ss].astype(np.float64)
+    rays = np.stack([((x + .5) / ss - W / 2) / f, ((y + .5) / ss - H / 2) / f,
+                     np.ones_like(x)], -1)
+    a, k = math.radians(tilt), math.radians(tilt_dir)
+    ax = (-math.sin(k), math.cos(k), 0.0)
+    K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+    R = np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
+    p = rays @ R.T
+    X, Y = h * p[..., 0] / p[..., 2], h * p[..., 1] / p[..., 2]
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    u, v = X * c + Y * s + .013, -X * s + Y * c + .021
+    g = np.where((np.mod(u, tile[0]) < .06 * tile[0])
+                 | (np.mod(v, tile[1]) < .06 * tile[1]), 120.0, 200.0)
+    g = g.reshape(H, ss, W, ss).mean((1, 3))
+    return (g + np.random.default_rng(0).normal(0, 5, g.shape)).clip(0, 255).astype(np.uint8)
+
+
+TILTS = [(t, d, y) for t in (0, 10, 20) for d in (0, 35, 110) for y in (4, 40, 71)]
+
+
+@pytest.mark.parametrize('tilt,tilt_dir,yaw', TILTS)
+def test_a_tilted_camera_still_reads_the_true_height_and_heading(tilt, tilt_dir, yaw):
+    g = measure(seen_from(0.8, tilt, tilt_dir, yaw))
+    assert g is not None
+    assert abs(g.height_m(1028.0, 0.05) / 0.8 - 1.0) < 0.01
+    off = (g.heading_deg() - yaw + 45.0) % 90.0 - 45.0
+    assert abs(off) < 0.3, g
+
+
+@pytest.mark.parametrize('tile', [(0.05, 0.055), (0.05, 0.0665)])
+def test_oblong_tiles_are_refused_not_read_along_either_side(tile):
+    for yaw in (4, 40, 71):
+        assert measure(seen_from(0.8, 0, 0, yaw, tile)) is None
+
+
+def test_stripes_are_not_tiles():
+    im = np.tile(np.where(np.arange(480) % 40 < 3, 120, 200), (480, 1)).astype(np.uint8)
+    assert measure(im) is None

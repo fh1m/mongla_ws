@@ -1647,6 +1647,14 @@ yaw cut; the board scales all six axes together, so they are not.
 `tools/bench/control_bench/test_frame4_allocation.py` compares it with the firmware's compiled
 allocator at the pinned commit over 15 625 demands, to 1e-4. Not run in water.
 
+### B-167: the tile height was read along one side of the tile only `MEASURED 2026-12-15` **FIXED**
+
+A tilted camera sees square tiles as oblong. `tile_grating.detect` used the stronger grout direction
+alone, so the height, and every flow speed scaled by it, read 9 to 13 % high at 20 degrees; on oblong
+tiles it took either side, up to 50 % out. It now reads both directions, takes the tilt out, and
+refuses tiles that are not square. Rendered floors only: no clean real floor has been graded
+(measured-bars section 123).
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client
