@@ -41,7 +41,7 @@ belongs to the platform it was earned on and is never inherited.
 | Flight controller | **SROT board**, firmware **Hengla** — ESP32 (dual core) + RP2350 Pico |
 | Control loop | **500 Hz** on ESP32 core 1 (sensors, control, DShot). Core 0: MAVLink 100 Hz, LoRa/SD 20 Hz, display 30 Hz |
 | Companion | **Raspberry Pi 5 + Hailo-8 AI HAT** (ROS 2 Jazzy on the vehicle; Humble on dev boxes) |
-| Link | **one USB-C cable**, MAVLink 2 at 115200, compid **191** (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
+| Link | **one USB-C cable**, MAVLink 2 at 1 Mbaud (the vehicle build, srot #166; `SROT_BAUD`), compid **191** (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
 | IMU / depth / leak / kill / batteries / ESC RPM | all **on the board** |
 | Thrusters | **final hull: 7**, all in the CAD (`Mongla.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The axial unit is a **pusher at the stern**. The vehicle flies **`FRAME_CLASS` 4** (torpedo7, the owner's output numbering, firmware rev 20; owner 2026-12-10), whose motor directions are not yet checked on the vehicle. The frame selector is in every build (srot #147), but the default is still 0, the old Dubomini 8 × T200 matrix, so the class must be set. Bluejay ESCs, bidirectional DShot |
 | Cameras | forward + downward USB; measured calibration in `mongla_vision/config/calibration/` |

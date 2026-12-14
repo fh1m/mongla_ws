@@ -380,7 +380,7 @@ def worker():
     done = threading.Event()
     guard.acquire()
     try:
-        m = mavutil.mavlink_connection(A.dev, baud=115200,
+        m = mavutil.mavlink_connection(A.dev, baud=1000000,
                                       source_system=sp.SOURCE_SYSID,
                                       source_component=sp.SOURCE_COMPID)
         if m.wait_heartbeat(timeout=10) is None:

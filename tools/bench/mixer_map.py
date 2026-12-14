@@ -56,7 +56,7 @@ from pathlib import Path
 # which is the same reason `connection_config.py` matches on them.
 MAV_GLOB = '/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0'   # ESP32, MAVLink
 PICO_GLOB = '/dev/serial/by-id/usb-Raspberry_Pi_Pico_2_*-if00'  # RP2350 console
-BAUD = 115200
+BAUD = 1000000
 
 
 def _resolve(pattern: str, what: str) -> str:

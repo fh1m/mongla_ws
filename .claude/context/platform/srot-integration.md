@@ -78,7 +78,7 @@ session — a link can stream perfectly in one direction and carry nothing in th
 ```python
 import os; os.environ['MAVLINK20'] = '1'      # BEFORE importing pymavlink
 from pymavlink import mavutil
-m  = mavutil.mavlink_connection('/dev/ttyUSB0', baud=115200)
+m  = mavutil.mavlink_connection('/dev/ttyUSB0', baud=1000000)
 hb = m.wait_heartbeat(timeout=15)
 m.mav.param_request_read_send(m.target_system, hb.get_srcComponent() or 1,
                               b'FRAME_REVERSE', -1)
@@ -667,7 +667,7 @@ mission that still names one fails at the node with `Unknown command`.
 - **Modes are the board's** (STABILIZE 0, ACRO 1, DEPTH_HOLD 2, SURFACE 9, MANUAL 19, AUTO 23,
   STUNT 100, PATTERN 101, plus the tuning modes 20–22). A mode name the board does not have (`ALT_HOLD`, `POSHOLD`) resolves to
   nothing and `set_mode` refuses it.
-- **Transport:** one USB-C cable at 115200. `connection_config.resolve_srot_profile()` finds
+- **Transport:** one USB-C cable at 1 Mbaud (the vehicle build). `connection_config.resolve_srot_profile()` finds
   the board (CP210x / CH340 / CH9102 by-id, `ttyUSB*`/`ttyACM*` fallback) and refuses to guess
   between two; `-p mav_device:=` overrides with a path or any pymavlink connection string.
   Vehicle sysid/compid 1/1; we are 255/191.

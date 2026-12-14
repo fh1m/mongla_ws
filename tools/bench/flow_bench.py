@@ -84,7 +84,7 @@ class Gyro:
     say whether they agree.
     """
 
-    def __init__(self, port='/dev/ttyUSB0', baud=115200):
+    def __init__(self, port='/dev/ttyUSB0', baud=1000000):
         from pymavlink import mavutil
         self._m = mavutil.mavlink_connection(port, baud=baud)
         self.buf = deque(maxlen=4096)       # (t, pitch_rate, roll_rate)

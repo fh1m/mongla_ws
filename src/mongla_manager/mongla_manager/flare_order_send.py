@@ -80,7 +80,7 @@ def main(argv=None) -> int:
     ap.add_argument('order', help="e.g. R-B-Y, RBY or red,blue,yellow")
     ap.add_argument('--port', required=True,
                     help='LoRa ground station USB, e.g. /dev/ttyACM0')
-    ap.add_argument('--baud', type=int, default=115200)
+    ap.add_argument('--baud', type=int, default=1000000)
     ap.add_argument('--timeout', type=float, default=60.0)
     args = ap.parse_args(argv)
     try:

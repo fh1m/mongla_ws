@@ -41,11 +41,11 @@ def test_srot_autodetect_uses_found_serial(monkeypatch):
     assert 'CP2102' in p['conn'] and p['baud'] == cc.SROT_BAUD
 
 
-def test_fast_usb_profile_applies_to_explicit_and_detected_serial(monkeypatch):
-    monkeypatch.setenv('SROT_USB_BAUD', '1000000')
+def test_legacy_usb_profile_applies_to_explicit_and_detected_serial(monkeypatch):
+    monkeypatch.setenv('SROT_USB_BAUD', '115200')
     monkeypatch.setattr(cc, 'find_srot_serial', lambda: '/dev/ttyUSB1')
-    assert cc.resolve_srot_profile('/dev/ttyUSB0')['baud'] == cc.SROT_BAUD_FAST
-    assert cc.resolve_srot_profile()['baud'] == cc.SROT_BAUD_FAST
+    assert cc.resolve_srot_profile('/dev/ttyUSB0')['baud'] == cc.SROT_BAUD_LEGACY
+    assert cc.resolve_srot_profile()['baud'] == cc.SROT_BAUD_LEGACY
     assert cc.resolve_srot_profile('udpin:0.0.0.0:14550')['baud'] is None
 
 

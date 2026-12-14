@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How the manager finds the SROT board.
 
-The board plugs into the Pi over ONE USB Type-C cable (a CH340 at 115200).
+The board plugs into the Pi over ONE USB Type-C cable (a CH340 at 1 Mbaud).
 `resolve_srot_profile()` turns that into a pymavlink ``{'conn', 'baud'}``:
 
   1. ``mav_device`` set           -> use it (a device path or any pymavlink conn)
@@ -11,7 +11,7 @@ The board plugs into the Pi over ONE USB Type-C cable (a CH340 at 115200).
   4. nothing                       -> the UDP listener, and say so LOUDLY
 
 Override: ``-p mav_device:=/dev/srot`` or ``-p mav_device:=udpin:0.0.0.0:14550``.
-For the SROT ``esp32-usb-1m`` bench build, set ``SROT_USB_BAUD=1000000``.
+A board flashed without ``SROT_USB_1MBAUD`` runs at 115200: set ``SROT_USB_BAUD=115200``.
 """
 
 import os
@@ -56,15 +56,27 @@ _SROT_BY_ID_GLOBS = (
 _SROT_RAW_FALLBACK = (
     '/dev/ttyUSB0', '/dev/ttyUSB1', '/dev/ttyACM0', '/dev/ttyACM1',
 )
-SROT_BAUD = 115200
-SROT_BAUD_FAST = 1000000
+# The vehicle build (the firmware env Kutum flashes) sets SROT_USB_1MBAUD:
+# 115200 was 87 % full with diagnostics alone (2026-12-14, #720), and every
+# heartbeat, move and depth frame queued behind them. One copy: the router
+# (kutum/system/mavlink-router/main.conf), the link meter and every tool read
+# this; test_srot_protocol_drift compares it with the firmware's vehicle env.
+SROT_BAUD = 1000000
+SROT_BAUD_LEGACY = 115200
+
+# A baud mismatch raises nothing: every frame fails CRC and the board looks
+# dead. Every "no heartbeat" message says so, first.
+SILENT_BOARD_HINT = (
+    f'Check the speed first: the link runs at {SROT_BAUD} baud, so the board must run '
+    f'the vehicle build (SROT_USB_1MBAUD); any other build, or a tool or Bondor '
+    f'opening the board directly at {SROT_BAUD_LEGACY}, hears nothing and reports no error.')
 
 
 def srot_serial_baud() -> int:
     """Baud for the direct USB build selected for this bench session."""
     value = os.environ.get('SROT_USB_BAUD', str(SROT_BAUD)).strip()
-    if value not in (str(SROT_BAUD), str(SROT_BAUD_FAST)):
-        raise ValueError(f'SROT_USB_BAUD={value!r}: use {SROT_BAUD} or {SROT_BAUD_FAST}')
+    if value not in (str(SROT_BAUD), str(SROT_BAUD_LEGACY)):
+        raise ValueError(f'SROT_USB_BAUD={value!r}: use {SROT_BAUD} or {SROT_BAUD_LEGACY}')
     return int(value)
 
 

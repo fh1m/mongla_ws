@@ -6,18 +6,20 @@ This is `mongla_ws`'s copy of the shared agent instructions. Each sibling repo c
 ## The system
 
 ```
-Raspberry Pi 5 + Hailo-8  ──USB serial 115200──  SROT board  ──1 Mbaud UART──  RP2350 Pico ── T200s
+Raspberry Pi 5 + Hailo-8  ──USB serial 1 Mbaud──  SROT board  ──1 Mbaud UART──  RP2350 Pico ── T200s
   mongla_ws (this repo):                          "Hengla"                      thruster/RPM
   ROS 2 Jazzy, Hailo detection,                (srot-control-board)
   missions, payload, mission DSL                      │
                                                        └── LoRa ── Bondor (srot-ground-station)
 ```
 
-Standard direct USB uses 115200. For disarmed qualification against the optional
-SROT `esp32-usb-1m` build, export `SROT_USB_BAUD=1000000` for manager bring-up and
-its preflight check. `connect` and `srot_autotune` accept `--baud 1000000`.
-Bondor's own serial settings must match when it owns the USB port.
-With the standard firmware, unset `SROT_USB_BAUD` and use 115200.
+The vehicle build runs the link at **1 Mbaud** (`SROT_USB_1MBAUD`, srot #166): at
+115200 it was 87 % full with diagnostics alone. One host constant, `SROT_BAUD`,
+feeds the router's `Baud`, the link meter and every tool, and
+`test_srot_protocol_drift` compares it with the firmware's vehicle env. A board on a
+build without the flag runs at 115200: `SROT_USB_BAUD=115200` (or `--baud 115200`) for
+that session. **A mismatch raises nothing; the board just looks dead.** Bondor plugged
+straight into the board must use the same speed.
 
 **No router, no network hop.** The Pi 5 connects to the board's USB-C port directly. Bondor is a
 parallel, independent link and is **not** in the control path.
@@ -50,7 +52,7 @@ exception is raised, the vehicle just behaves wrong.
 
 1. **The wire constants are frozen unless changed on both sides in the same PR.**
    `MAV_CMD_SROT_MOVE = 31000`; the `SROT_MOVE` p1 type codes and their ordering; the
-   `FlightMode` integers; `PCA_RELAY_BASE_CH = 8`; `MAVLINK_BAUD = 115200`;
+   `FlightMode` integers; `PCA_RELAY_BASE_CH = 8`; the vehicle env's baud (`MAVLINK_BAUD_FAST` under `SROT_USB_1MBAUD`);
    `GCS_FAILSAFE_MS = 5000`.
    We mirror them in `src/mongla_control/mongla_control/fc/srot_protocol.py` — **our one
    copy** — and `test_srot_protocol_drift.py` reads the firmware headers directly and fails on

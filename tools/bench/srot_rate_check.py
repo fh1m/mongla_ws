@@ -17,7 +17,7 @@ from mongla_control.fc.port_guard import PortGuard
 DEV='/dev/ttyUSB0'
 ATT = mavutil.mavlink.MAVLINK_MSG_ID_ATTITUDE
 g=PortGuard(DEV); g.acquire()
-m = mavutil.mavlink_connection(DEV, baud=115200,
+m = mavutil.mavlink_connection(DEV, baud=1000000,
         source_system=sp.SOURCE_SYSID, source_component=sp.SOURCE_COMPID)
 m.wait_heartbeat(timeout=10)
 print("connected\n")
