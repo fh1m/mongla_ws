@@ -30,6 +30,8 @@ import time
 os.environ['MAVLINK20'] = '1'
 from pymavlink import mavutil                      # noqa: E402
 
+from . import srot_protocol as sp                  # noqa: E402
+
 _ARMED_FLAG = mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED
 
 _POLL_S = 0.05    # cache-poll granularity for ack/arm/mode loops
@@ -57,6 +59,14 @@ def _rx_age(msg) -> float:
     if mono is not None:
         return time.monotonic() - float(mono)
     return time.time() - getattr(msg, '_timestamp', 0.0)
+
+
+def _ack_is_ours(ack) -> bool:
+    """The board sent this COMMAND_ACK, to this computer or to everyone."""
+    return (getattr(ack, 'get_srcSystem', lambda: sp.VEHICLE_SYSID)() == sp.VEHICLE_SYSID
+            and getattr(ack, 'get_srcComponent', lambda: sp.VEHICLE_COMPID)() == sp.VEHICLE_COMPID
+            and getattr(ack, 'target_system', 0) in (0, sp.SOURCE_SYSID)
+            and getattr(ack, 'target_component', 0) in (0, sp.SOURCE_COMPID))
 
 
 def _finite(*vals) -> bool:

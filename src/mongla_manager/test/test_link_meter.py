@@ -92,3 +92,42 @@ def test_loss_ages_out_of_the_window_and_bad_frames_are_counted():
     m.note(Frame('BAD_DATA', None), 0.2)
     assert m.read_loss(0.5) == (9, 11) and m.read_bad(0.5) == 1
     assert m.read_loss(5.0) == (0, 0) and m.read_bad(5.0) == 0
+
+
+def test_a_frame_delivered_twice_is_not_255_lost():
+    m = LinkMeter()
+    m.note(Seq('ATTITUDE', 10), 0.00)
+    m.note(Seq('ATTITUDE', 10), 0.01)
+    assert m.read_loss(0.02) == (0, 1)
+
+
+def test_a_late_frame_takes_back_the_loss_it_was_counted_as():
+    m = LinkMeter()
+    for i, seq in enumerate((8, 10, 9, 11)):       # 9 arrives after 10
+        m.note(Seq('ATTITUDE', seq), i * 0.01)
+    assert m.read_loss(0.05) == (0, 4)
+
+
+def test_a_late_frame_whose_skip_left_the_window_is_not_negative_loss():
+    m = LinkMeter(window_s=0.1)
+    m.note(Seq('ATTITUDE', 8), 0.00)
+    m.note(Seq('ATTITUDE', 10), 0.01)
+    m.note(Seq('ATTITUDE', 9), 0.12)
+    assert m.read_loss(0.12) == (0, 1)
+
+
+def test_a_reboot_is_not_counted_as_loss():
+    """The sequence restarts at 0 after over a second of silence."""
+    m = LinkMeter()
+    m.note(Seq('ATTITUDE', 200), 0.0)
+    m.note(Seq('HEARTBEAT', 0), 1.8)
+    m.note(Seq('ATTITUDE', 1), 1.81)
+    assert m.read_loss(1.9) == (0, 3)
+
+
+def test_a_gap_shorter_than_the_wrap_is_still_counted_in_full():
+    """The 0.16 to 0.55 s IMU gaps this meter exists to explain, at 200 Hz."""
+    m = LinkMeter()
+    m.note(Seq('ATTITUDE', 0), 0.0)
+    m.note(Seq('ATTITUDE', 110), 0.55)
+    assert m.read_loss(0.6) == (109, 111)

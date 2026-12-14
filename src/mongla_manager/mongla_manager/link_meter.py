@@ -25,6 +25,12 @@ from .connection_config import SROT_BAUD
 
 WINDOW_S = 4.0
 LINE_BYTES_PER_S = SROT_BAUD / 10
+# The MAVLink sequence is 8 bits: at the board's 150 to 200 frames a second it
+# wraps in about 1.3 s, so after a longer silence it cannot say what was lost. A
+# reboot (which restarts it) and an unplugged cable are both that long.
+SEQ_SILENCE_S = 1.0
+# A frame this far BEHIND the newest arrived late (UDP), it was not sent 250 later.
+REORDER_FRAMES = 16
 
 
 class LinkMeter:
@@ -32,7 +38,7 @@ class LinkMeter:
         self.window_s = window_s
         self._hits = collections.deque()          # (monotonic, type, bytes)
         self._loss = collections.deque()          # (monotonic, frames lost before this one)
-        self._last_seq = {}                       # (sysid, compid) -> last sequence number
+        self._last_seq = {}                       # (sysid, compid) -> (newest sequence, when)
         self._lock = threading.Lock()
         self.drop_pct = math.nan
         self.errors = math.nan
@@ -47,7 +53,6 @@ class LinkMeter:
         if kind == 'SYS_STATUS':
             self.drop_pct = getattr(msg, 'drop_rate_comm', math.nan) / 100.0
             self.errors = float(getattr(msg, 'errors_comm', math.nan))
-        lost = None
         try:
             src = (msg.get_srcSystem(), msg.get_srcComponent())
             seq = int(msg.get_seq())
@@ -55,19 +60,39 @@ class LinkMeter:
             src = None
         with self._lock:
             if src is not None and kind != 'BAD_DATA':
-                last = self._last_seq.get(src)
-                lost = 0 if last is None else (seq - last - 1) % 256
-                self._last_seq[src] = seq
-                self._loss.append((now, lost))
+                self._note_seq(src, seq, now)
             self._hits.append((now, kind, nbytes))
             self._trim(now)
 
+    def _note_seq(self, src, seq: int, now: float) -> None:
+        """File one frame's gap. Called with the lock held."""
+        last, heard = self._last_seq.get(src, (None, now))
+        if last is None or now - heard > SEQ_SILENCE_S:
+            self._last_seq[src] = (seq, now)
+            self._loss.append((now, 0))
+            return
+        ahead = (seq - last) % 256
+        if ahead == 0:                             # the same frame again, not a new one
+            self._last_seq[src] = (last, now)
+            return
+        if ahead >= 256 - REORDER_FRAMES:          # late: it was counted lost when skipped
+            self._last_seq[src] = (last, now)
+            self._loss.append((now, -1))
+            return
+        self._last_seq[src] = (seq, now)
+        self._loss.append((now, ahead - 1))
+
     def read_loss(self, now: float) -> tuple[int, int]:
-        """(frames lost, frames sent) over the window, from the senders' sequence."""
+        """(frames lost, frames sent) over the window, INFERRED from the sequence.
+
+        A gap means frames we never parsed. No gap does not prove the board took
+        a given sensor sample, and a silence over `SEQ_SILENCE_S` is not counted
+        at all: sample age is the evidence for both.
+        """
         with self._lock:
             self._trim(now)
             loss = list(self._loss)
-        lost = sum(n for _, n in loss)
+        lost = max(0, sum(n for _, n in loss))     # the skip may have left the window
         return lost, lost + len(loss)
 
     def read_bad(self, now: float) -> int:

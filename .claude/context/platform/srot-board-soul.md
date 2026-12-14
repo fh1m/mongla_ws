@@ -250,7 +250,9 @@ frame, because a dead IMU freezes the attitude rather than dropping it.
 `ESC_TELEMETRY_*` is `uint16` magnitude. pymavlink does not discard 291 — it
 returns `MAVLink_unknown` carrying the whole frame (`UNKNOWN_291`), 434/434
 CRC-valid on a recorded dive. **That return happens BEFORE the CRC check**, so
-validate `x25crc` with `crc_extra = 10` yourself. Built: `esc_status_rpm()`.
+validate `x25crc` with `crc_extra = 10` yourself. Built: `esc_status_rpm()`. The two halves
+(motors 1-4, 5-8) come back to back, so the reader must file each one: a poll of the
+slot misses the first (`BUGS.md` B-163).
 
 **Per-thruster presence.** Firmware from srot `7e10b99` sends `ESC_PRES`, a
 bitmask of the outputs that have answered since boot (bit 0 is output 1), and

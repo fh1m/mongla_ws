@@ -16,6 +16,7 @@ graded silence as health would be worse than no gate.
 """
 import struct
 import sys
+import time
 from pathlib import Path
 
 import os
@@ -42,8 +43,9 @@ def esc_frame(index, rpm, corrupt=False, truncate=None):
 
 
 class _Msg:
-    def __init__(self, buf):
+    def __init__(self, buf, age=0.0):
         self._buf = buf
+        self._mono = time.monotonic() - age     # the reader stamps every message
 
     def get_msgbuf(self):
         return self._buf
@@ -81,6 +83,34 @@ def test_both_halves_of_the_hull_are_assembled():
     got = fc.esc_status_rpm()
     assert got[4:] == (10, 20, 30, 40)
     assert got[:4] == (None, None, None, None), 'unseen thrusters must be None'
+
+
+def test_the_second_half_does_not_erase_the_first():
+    """What the reader does with the board's burst: both halves, every time."""
+    fc = _fc()
+    for msg in (_Msg(esc_frame(0, [1, 2, 3, 4])), _Msg(esc_frame(4, [5, -6, 7, 0]))):
+        fc.master.messages['UNKNOWN_291'] = msg
+        fc.note_esc_status(msg)
+    assert fc.esc_status_rpm() == (1, 2, 3, 4, 5, -6, 7, 0)
+
+
+def test_a_motor_that_stopped_reporting_is_not_still_turning():
+    fc = _fc()
+    fc.note_esc_status(_Msg(esc_frame(0, [6700, 0, 0, 0]), age=5.0))
+    fc.note_esc_status(_Msg(esc_frame(4, [0, 0, 900, 0])))
+    assert fc.esc_status_rpm() == (None, None, None, None, 0, 0, 900, 0)
+    assert fc.thruster_stalled({1: +1, 7: +1}) == []
+    silent = _fc(UNKNOWN_291=_Msg(esc_frame(0, [6700, 0, 0, 0]), age=5.0))
+    assert silent.esc_status_rpm() is None
+
+
+def test_every_reader_files_both_halves():
+    """A hook nobody registers is how this stayed broken with passing tests."""
+    import inspect
+    from mongla_control.fc.srot_link import SrotStandaloneLink
+    assert "('UNKNOWN_291', 'note_esc_status')" in inspect.getsource(SrotStandaloneLink)
+    node = (Path(__file__).parents[2] / 'mongla_manager/mongla_manager/auv_manager_node.py')
+    assert "_DEMUX['UNKNOWN_291'] = getattr(self.fc, 'note_esc_status', None)" in node.read_text()
 
 
 def test_a_corrupted_frame_is_refused_not_decoded():

@@ -9032,6 +9032,10 @@ which agrees with the 51 a second two of them share in a live launch.
 rate. yolov8n is the training default from here. Per class the two differ only
 in which class costs them (yolo11n loses on class 3, yolov8n on class 2), on 42
 images; a larger held-out set is what would separate them, if anything does.
+
+**Against the uncompressed models** (2026-12-15, the same 42 images and `hef_map.py` scorer, conf 0.001,
+IoU 0.7): yolov8n 0.982 and yolo11n 0.988, so INT8 cost 0.001 and 0.007. The script the compiler stored in
+each `.har` has fine-tune off as asked, and every class output ends in a sigmoid.
 At two cameras of 120 fps, yolov8n asks 75 % of the chip (240 / 319); yolo11n
 could not (245 %).
 
