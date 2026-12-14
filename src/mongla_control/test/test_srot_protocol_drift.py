@@ -84,8 +84,9 @@ def _vehicle_baud():
     pio = ConfigParser(interpolation=None)
     pio.read_string(_read('platformio.ini'))
     env = next((f'env:{e}' for e in VEHICLE_ENVS if pio.has_section(f'env:{e}')), None)
-    assert env, f'no vehicle env {VEHICLE_ENVS} in platformio.ini'
     cfg = _read('include', 'config.h')
+    if env is None:                       # firmware from before the vehicle env
+        return 'env:esp32doit-devkit-v1', _define(cfg, 'MAVLINK_BAUD')
     fast = 'SROT_USB_1MBAUD' in pio.get(env, 'build_flags', fallback='')
     return env, _define(cfg, 'MAVLINK_BAUD_FAST' if fast else 'MAVLINK_BAUD')
 
