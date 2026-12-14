@@ -83,11 +83,11 @@ def absolute_heading(board_yaw_deg: float, board_world_bearing_deg: float) -> fl
     `board_world_bearing_deg` (B) is the compass bearing the board's FACE
     points along -- the direction its outward normal points in the world.
     `board_yaw_deg` (θ) is this stack's `TargetPose.yaw_deg`: positive when the
-    board's normal points RIGHT of the optical axis.
+    board's outward normal points LEFT of the optical axis.
 
     To see a board's face you must be in front of it, looking back along its
     normal, so head-on the hull's heading is B - 180. A normal that appears θ
-    to the right means the hull has yawed θ to the LEFT of head-on. Hence
+    to the left means the hull has yawed θ to the LEFT of head-on. Hence
 
         H = B - 180 - θ
 
@@ -96,7 +96,7 @@ def absolute_heading(board_yaw_deg: float, board_world_bearing_deg: float) -> fl
         hull faces south, which is the only way to look at a north-facing face.
       * From there, yaw the hull right to H=190. The normal still points north,
         the optical axis now points 190, and the normal appears 10 deg to the
-        LEFT, so θ = -10 and H = 0 - 180 + 10 = -170 = 190. It closes.
+        RIGHT, so θ = -10 and H = 0 - 180 + 10 = -170 = 190. It closes.
 
     Returned in [0, 360) because a heading is a compass bearing, while
     `TargetPose.yaw_deg` is a signed offset. Mixing those two conventions is
