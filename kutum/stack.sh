@@ -58,11 +58,15 @@ up() {
 
 ready() {
   echo "Waiting for the manager and the board ..."
-  local s
-  if ! s="$(timeout 45 ros2 topic echo --once /mongla/state 2>/dev/null)"; then
-    echo "ERROR: no /mongla/state after 45 s. Read the left pane."
-    return 1
-  fi
+  local s="" t0=$SECONDS
+  # In a loop: `topic echo` exits at once while nobody publishes the topic yet.
+  until s="$(timeout 10 ros2 topic echo --once /mongla/state 2>/dev/null)" && [ -n "$s" ]; do
+    if [ $((SECONDS - t0)) -ge 45 ]; then
+      echo "ERROR: no /mongla/state after $((SECONDS - t0)) s. Read the left pane."
+      return 1
+    fi
+    sleep 1
+  done
   echo "$s" | grep -E '^(armed|mode|depth|yaw)' | sed 's/^/  /'
   cat <<'TXT'
 
