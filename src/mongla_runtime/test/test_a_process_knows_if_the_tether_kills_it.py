@@ -21,7 +21,30 @@ def test_tether_bound(env, tty, ign, bound):
         assert 'tmux' in why
 
 
-def test_every_node_declares_it_when_it_spins():
-    import pathlib
-    src = (pathlib.Path(__file__).resolve().parents[1] / 'mongla_runtime' / 'spin.py').read_text()
-    assert 'declare(n)' in src
+def test_every_spinning_node_answers_whether_the_tether_kills_it(monkeypatch):
+    """The manager builds its own executor, so a declaration made only in
+    `spin()` never reached it: countdown() asked, got no answer, and the one
+    process whose death ends the run went unchecked (BUGS.md B-155)."""
+    rclpy = pytest.importorskip('rclpy')
+    from rclpy.executors import MultiThreadedExecutor
+    from rclpy.node import Node
+    from mongla_runtime import tether
+    from mongla_runtime.spin import spin_executor
+    monkeypatch.setattr(tether, 'tether_bound', lambda *a, **k: 'a bare ssh session')
+    ctx = rclpy.Context()
+    rclpy.init(context=ctx)
+    nodes = [Node('mongla_manager', context=ctx), Node('second', context=ctx)]
+    ex = MultiThreadedExecutor(context=ctx)
+    try:
+        for n in nodes:
+            ex.add_node(n)
+        monkeypatch.setattr(ex, 'spin', lambda: None)
+        spin_executor(ex)
+        for n in nodes:
+            assert n.has_parameter(tether.PARAM), f'{n.get_name()} never declared it'
+            assert n.get_parameter(tether.PARAM).value == 'a bare ssh session'
+    finally:
+        ex.shutdown()
+        for n in nodes:
+            n.destroy_node()
+        rclpy.shutdown(context=ctx)
