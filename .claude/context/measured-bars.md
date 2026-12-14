@@ -190,6 +190,7 @@ is how `recommend()` happened.
 - [117. THE BAR30, REFITTED: HEALTHY, 3 CM STEPS, AND THE 15 MBAR BAR HAS 1.28x MARGIN (2026-12-03)](#117-the-bar30-refitted-healthy-3-cm-steps-and-the-15-mbar-bar-has-128x-margin-2026-12-03)
 - [118. THE MONO FLOW CAMERA: ONE-CHANNEL DECODE TAKES 54 TO 63 % OF THE COLOUR PATH, SAME PIXELS; A FLOW-ONLY DOWNWARD PROCESS, RATE NOT YET MEASURED (2026-12-08)](#118-the-mono-flow-camera-one-channel-decode-takes-54-to-63--of-the-colour-path-same-pixels-a-flow-only-downward-process-rate-not-yet-measured-2026-12-08)
 - [119. THE VELOCITY UPLINK COSTS 680 BYTES A SECOND, IN THE DIRECTION THAT WAS NEVER FULL (2026-12-08)](#119-the-velocity-uplink-costs-680-bytes-a-second-in-the-direction-that-was-never-full-2026-12-08)
+- [120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14)](#120-free-heap-on-hengla-c7e4c0d-is-78-824-bytes-flat-2026-12-14)
 <!-- contents:end -->
 
 ---
@@ -9857,4 +9858,17 @@ announces ingest (`DIST_CAP`, once a second, only from a distance-control build)
 **Not measured.** Anything on the board: the frame is computed, not captured off the wire,
 and no board has received it since the default changed. What the board does with the
 velocity is firmware #110's distance move, which stock firmware denies.
+
+## 120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14)
+
+`ros2 run mongla_manager connect` on Kutum, board disarmed, firmware `c7e4c0d`
+(esp32-icm-mongla). Six samples over three minutes: `HEAP` 78 824 every time,
+`HEAP_MIN` 78 704. A reading about 50 minutes earlier was 78 952. So it is not a
+leak over that span; the September baseline of 156 180 belongs to older
+firmware, and against it every run warned.
+
+`HEAP_BASELINE_BYTES = 78824`; the warning stays at three quarters of it (59 118).
+Half the heap this board had in September is in use now. The floor that fails the
+gate is still 32 768, so the margin is 46 kB. Not measured: a fresh boot, or a
+long run with logging.
 
