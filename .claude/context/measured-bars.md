@@ -193,6 +193,7 @@ is how `recommend()` happened.
 - [120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14)](#120-free-heap-on-hengla-c7e4c0d-is-78-824-bytes-flat-2026-12-14)
 - [121. ESC STARTUP POWER 102/38: EVERY START UNDER 0.42 S, AGAINST STALLS AND 10 S BEFORE (2026-12-14)](#121-esc-startup-power-10238-every-start-under-042-s-against-stalls-and-10-s-before-2026-12-14)
 - [122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS (2026-12-14)](#122-first-water-hands-off-it-holds-level-within-23-degrees-rms-2026-12-14)
+- [123. TILE HEIGHT FROM A TILTED CAMERA: worst error 13.4 % to 0.5 % on rendered floors (2026-12-15)](#123-tile-height-from-a-tilted-camera-worst-error-134--to-05--on-rendered-floors-2026-12-15)
 <!-- contents:end -->
 
 ---
