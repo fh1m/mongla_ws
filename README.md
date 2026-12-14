@@ -136,8 +136,8 @@ The whole day in order, with the board and the thrusters only: no camera is need
 it. Each step starts when the one before it passed. Steps 1 to 3 are done from the pilot PC in
 **Bondor**; from step 4 on everything is typed on **Kutum**, the vehicle's computer.
 
-**State: BUILT, NEVER FLOWN.** Every command below has run on the bench. None has moved this hull
-in water, so the first dive is also the test.
+**State: BUILT, NEVER FLOWN.** The movement commands have run on the bench, armed, with the
+propellers off. Nothing has moved this hull in water, so the first dive is also the test.
 
 | step | where | what you get |
 |---|---|---|
