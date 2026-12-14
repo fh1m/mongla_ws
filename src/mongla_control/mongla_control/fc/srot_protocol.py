@@ -57,7 +57,7 @@ SOURCE_SYSID    = 255
 # Applied in auv_manager_node._setup_mavlink, before the link opens.
 SOURCE_COMPID   = 191
 GCS_FAILSAFE_MS = 5000     # board surfaces after this much HEARTBEAT silence
-BAUD            = 1000000  # ESP32 UART0, the vehicle build (SROT_USB_1MBAUD); direct-serial path
+BAUD            = 115200   # ESP32 UART0, the vehicle build; direct-serial path
 
 # ---------------------------------------------------------------------- #
 #  Command ids (JETSON_COMMS.md §5, §10)                                  #

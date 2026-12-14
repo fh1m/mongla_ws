@@ -94,7 +94,7 @@ def pi_temp():
 def main() -> int:
     guard = PortGuard(A.dev)
     guard.acquire()
-    conn = mavutil.mavlink_connection(A.dev, baud=1000000,
+    conn = mavutil.mavlink_connection(A.dev, baud=115200,
                                       source_system=sp.SOURCE_SYSID,
                                       source_component=sp.SOURCE_COMPID)
     conn.wait_heartbeat(timeout=10)

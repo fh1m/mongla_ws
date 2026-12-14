@@ -145,7 +145,7 @@ def main():
     # ---- control: the serial read the srot driver does at 200 Hz ---------
     try:
         import serial
-        ser = serial.Serial(a.serial, 1000000, timeout=0)
+        ser = serial.Serial(a.serial, 115200, timeout=0)
         _measure('pyserial read (srot link)',
                  lambda: (ser.in_waiting, ser.read(4096)),
                  a.seconds, rate_hz=200, note='control, reader thread')

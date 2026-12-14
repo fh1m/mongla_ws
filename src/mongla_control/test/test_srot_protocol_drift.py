@@ -813,9 +813,9 @@ def test_the_companion_link_baud_matches_the_firmware():
     vehicle that never heartbeats -- which reads as a broken cable, a dead
     board, or a firmware crash, and is none of them.
 
-    The vehicle build moved to 1 Mbaud on 2026-12-14 (srot #166): 115200 was
-    87 % full. The host side is SROT_BAUD, the router's `Baud` and the link
-    meter, all one constant; this compares it with the env Kutum flashes.
+    The host side is SROT_BAUD, the router's `Baud` and the link meter, all one
+    constant; this compares it with the env Kutum flashes. 1 Mbaud and 460800
+    were tried on 2026-12-14 and corrupted frames through the CH340 (#720).
     """
     from mongla_manager.connection_config import SROT_BAUD
 

@@ -50,7 +50,7 @@ def test_a_frame_with_no_buffer_counts_and_never_raises():
 
 def test_the_line_is_the_board_baud_8n1():
     from mongla_manager.connection_config import SROT_BAUD
-    assert LINE_BYTES_PER_S == SROT_BAUD / 10 == 100000
+    assert LINE_BYTES_PER_S == SROT_BAUD / 10 == 11520
 
 
 class Seq(Frame):

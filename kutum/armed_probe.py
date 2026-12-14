@@ -62,7 +62,7 @@ def board_heartbeat(dev, listen_s=LISTEN_S):
     """The vehicle's HEARTBEAT on `dev`, or None. A ground station's
     heartbeat (or another tool's) is not the vehicle's armed state."""
     from pymavlink import mavutil
-    m = mavutil.mavlink_connection(dev, baud=1000000, autoreconnect=False)
+    m = mavutil.mavlink_connection(dev, baud=115200, autoreconnect=False)
     try:
         import time
         end = time.monotonic() + listen_s

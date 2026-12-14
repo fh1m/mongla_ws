@@ -34,7 +34,7 @@ print(f"K rescaled {CW}x{CH} -> {W}x{H}:  fx={K[0]:.2f} cx={K[2]:.2f} "
       f"fy={K[4]:.2f} cy={K[5]:.2f}")
 
 g = PortGuard('/dev/ttyUSB0'); g.acquire()
-m = mavutil.mavlink_connection('/dev/ttyUSB0', baud=1000000,
+m = mavutil.mavlink_connection('/dev/ttyUSB0', baud=115200,
         source_system=sp.SOURCE_SYSID, source_component=sp.SOURCE_COMPID)
 m.wait_heartbeat(timeout=10)
 fc = SrotFC(m, log=None)

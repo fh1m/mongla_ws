@@ -34,7 +34,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'docs' / 'data' / 'board.json'
-BAUD = 1000000
+BAUD = 115200
 # 8N1: ten bits carry each byte, so this is the wire's real byte ceiling
 WIRE_BYTES_PER_S = BAUD / 10
 

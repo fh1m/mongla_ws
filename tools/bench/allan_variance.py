@@ -184,7 +184,7 @@ def log_imu(port: str, hours: float, out_path: Path) -> Path:
     meta_path = out_path.with_suffix('.meta.json')
     seconds = hours * 3600.0
     print(f'logging {hours:.2f} h from {port} -> {out_path.name}', flush=True)
-    m = mavutil.mavlink_connection(port, baud=1000000)
+    m = mavutil.mavlink_connection(port, baud=115200)
 
     rec = np.zeros(1, dtype=RECORD)
     t_start = time.time()

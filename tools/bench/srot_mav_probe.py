@@ -81,7 +81,7 @@ _PROTOCOLS = [
 
 
 class Probe:
-    def __init__(self, dev, baud=1000000):
+    def __init__(self, dev, baud=115200):
         self.conn = mavutil.mavlink_connection(
             dev, baud=baud, source_system=255, source_component=190)
         print(f'  waiting for a heartbeat on {dev} ...')

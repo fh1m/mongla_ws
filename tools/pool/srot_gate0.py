@@ -225,7 +225,7 @@ def _connect(dev):
     guard.acquire()          # a second opener reboots the board mid-procedure
     conn = None
     try:
-        conn = mavutil.mavlink_connection(dev, baud=1000000,
+        conn = mavutil.mavlink_connection(dev, baud=115200,
                                           source_system=sp.SOURCE_SYSID,
                                           source_component=sp.SOURCE_COMPID)
         hb = conn.wait_heartbeat(timeout=10)

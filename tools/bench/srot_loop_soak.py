@@ -31,7 +31,7 @@ SECONDS=float(sys.argv[1]) if len(sys.argv)>1 else 90.0
 print(f"soak: VISION_LOOP_HZ = {HZ} Hz for {SECONDS:.0f} s\n")
 
 g=PortGuard('/dev/ttyUSB0'); g.acquire()
-conn=mavutil.mavlink_connection('/dev/ttyUSB0',baud=1000000,
+conn=mavutil.mavlink_connection('/dev/ttyUSB0',baud=115200,
   source_system=sp.SOURCE_SYSID,source_component=sp.SOURCE_COMPID)
 conn.wait_heartbeat(timeout=10)
 fc=SrotFC(conn,log=None)

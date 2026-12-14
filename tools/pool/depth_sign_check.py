@@ -135,7 +135,7 @@ def _sample(conn, seconds=SETTLE_S):
     return vals[len(vals) // 2], len(vals)
 
 
-def main(dev='/dev/ttyUSB0', baud=1000000):
+def main(dev='/dev/ttyUSB0', baud=115200):
     conn = mavutil.mavlink_connection(dev, baud=baud)
     print('waiting for heartbeat...', flush=True)
     if conn.wait_heartbeat(timeout=15) is None:

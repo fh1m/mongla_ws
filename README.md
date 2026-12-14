@@ -609,7 +609,7 @@ it that way.
 | flight controller | **SROT board**, firmware **Hengla** — ESP32 (dual core) + RP2350 |
 | control loop | **500 Hz** on ESP32 core 1 (sensors, control, DShot). Core 0: MAVLink 100 Hz, LoRa/SD 20 Hz, display 30 Hz |
 | companion | **Kutum**: Raspberry Pi 5 + Hailo-8 AI HAT — ROS 2 Jazzy on the vehicle, Humble on dev boxes |
-| link | **one USB-C cable**, MAVLink 2 at 1 Mbaud, compid **191** (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
+| link | **one USB-C cable**, MAVLink 2 at 115200, compid **191** (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
 | sensors | IMU, depth, leak, kill switch, both battery packs, per-motor RPM — **all on the board**, one clock |
 | thrusters | **7 on the final hull**; the board still mixes for 8 (see below) |
 | cameras | forward + downward USB; per-camera calibration measured in air, carried into water by Snell's law |
