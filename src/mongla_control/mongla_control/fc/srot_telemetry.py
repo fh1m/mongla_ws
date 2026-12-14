@@ -123,11 +123,18 @@ class SrotTelemetry:
         # NOT nested under WTEMP. The board SUPPRESSES WTEMP when the barometer is
         # unhealthy, so gating ESC temperatures on it would make thruster temps vanish
         # in exactly the situation where you most want them -- a sick vehicle.
-        for name in ('ESC_TELEMETRY_1_TO_4', 'ESC_TELEMETRY_5_TO_8'):
-            block = self._cache(name)
-            if block is not None:
-                t.esc_temp_c = t.esc_temp_c + tuple(
-                    int(x) for x in getattr(block, 'temperature', ()) or ())
+        # The board sends zeros in ESC_TELEMETRY's temperature field and the
+        # readings as ESC_TEMP<n>. The field is read only when no name has
+        # arrived, and an ESC with no reading is None, not 0 C.
+        named = [self._named_value(f'ESC_TEMP{i}') for i in range(1, 9)]
+        if any(v is not None for v in named):
+            t.esc_temp_c = tuple(None if v is None else int(v) for v in named)
+        else:
+            for name in ('ESC_TELEMETRY_1_TO_4', 'ESC_TELEMETRY_5_TO_8'):
+                block = self._cache(name)
+                if block is not None:
+                    t.esc_temp_c = t.esc_temp_c + tuple(
+                        int(x) for x in getattr(block, 'temperature', ()) or ())
 
         # Everything below is board-specific. Each stays NaN
         # (not 0.0) when the board has not said it -- the board SUPPRESSES values it

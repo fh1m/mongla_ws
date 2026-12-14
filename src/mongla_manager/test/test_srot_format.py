@@ -80,6 +80,8 @@ def test_an_all_zero_esc_row_is_absent_not_eight_idle_escs():
     reporting 0 C is implausible, so an all-zero temp row means nothing is there."""
     assert sfmt.esc_temp_row([0] * 8) == '--'
     assert sfmt.esc_temp_row([]) == '--'
+    assert sfmt.esc_temp_row([None] * 8) == '--'
+    assert sfmt.esc_temp_row([24, None]).split() == ['24', '--']
     assert '31' in sfmt.esc_temp_row([31, 32, 33, 34])
 
 

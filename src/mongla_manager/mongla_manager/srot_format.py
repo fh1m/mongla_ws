@@ -110,9 +110,9 @@ def esc_temp_row(values) -> str:
     An ESC reporting 0 C is implausible, so an all-zero row means the telemetry frame
     arrived with nothing behind it -- render it absent rather than as ice-cold ESCs.
     """
-    if not values or not any(int(v) for v in values):
+    if not values or not any(v is not None and int(v) for v in values):
         return ABSENT
-    return ' '.join(f'{int(v):>5d}' for v in values)
+    return ' '.join(f'{ABSENT:>5}' if v is None else f'{int(v):>5d}' for v in values)
 
 
 def bool_word(flag, true_word: str, false_word: str, unknown=ABSENT) -> str:

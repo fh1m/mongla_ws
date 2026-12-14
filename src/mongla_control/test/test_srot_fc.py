@@ -1202,6 +1202,18 @@ def test_telemetry_battery_voltage_is_the_main_pack_not_the_last_instance_seen()
     assert tel.thruster_voltage == pytest.approx(14.63)
 
 
+def test_esc_temperatures_come_from_the_named_values_the_board_fills():
+    """The board sends zeros in ESC_TELEMETRY's temperature field and the real
+    readings as ESC_TEMPn. An ESC it has not reported stays absent, not 0 C."""
+    fc = _fc()
+    fc.master.messages['ESC_TELEMETRY_1_TO_4'] = SimpleNamespace(
+        rpm=[0] * 4, temperature=[0] * 4)
+    for name, value in (('ESC_TEMP1', 24.0), ('ESC_TEMP3', 33.0)):
+        fc.master.messages['NAMED_VALUE_FLOAT'] = SimpleNamespace(name=name, value=value)
+        fc._drain_named()
+    assert fc.telemetry().esc_temp_c == (24, None, 33, None, None, None, None, None)
+
+
 def test_esc_temperatures_survive_a_suppressed_water_temperature():
     """ESC temps must NOT be gated on WTEMP. The board suppresses WTEMP exactly when
     the barometer is unhealthy, so nesting them would drop thruster temperatures in
