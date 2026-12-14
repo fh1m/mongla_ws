@@ -8,10 +8,13 @@ we wrote the firmware for to do it, five hundred times a second. This wiki expla
 that works and how to drive it. It also says how much of it is proven, because most of it is
 not proven yet.
 
-> **The current platform has never been in water: this stack, on the SROT board and Kutum, in
-> the Mongla hull.** Its predecessors competed at RoboSub 2025 and 2026 on another vehicle; what
+> **Mongla has been in water.** On 2026-12-14 the hull, the SROT board and Kutum went into a
+> water polo pool in Bangladesh, driven by hand from Bondor, held on ropes. It stayed level and on its heading with
+> hands off. That is **manual control only**: no mission, no autonomy, no vision and none of
+> Mongla's own movement commands have run in water
+> ([the session](../platform/srot-integration.md)). Its predecessors competed at RoboSub 2025 and 2026 on another vehicle; what
 > ran there and the evidence is in the water lineage (`docs/evidence/lineage.md`), and none of it
-> carries over to code that has changed since. Everything here was measured on a bench, on
+> carries over to code that has changed since. Everything else here was measured on a bench, on
 > real footage from past competitions, or on the live board over a cable. Where a page says
 > something works, it says *where* it worked. That habit is the most useful thing in this
 > project, and the rest of this page explains why.
@@ -63,7 +66,7 @@ Every claim in this project carries a label, and no page mixes them up:
 | **BENCH** | seen working on the bench, on recorded footage, or on the live board |
 | **BUILT** | written and tested, but never run on a swimming vehicle |
 | **BLOCKED** | waiting on water, a firmware change or new hardware |
-| **WATER** | proven with the vehicle swimming. **Nothing has this label yet.** |
+| **WATER** | proven with the vehicle in water. Three rows have it: holding level and heading, the seven-thruster mixing, and the motor speed readings. |
 
 The [Capability Map](../../../docs/capability-map.md) puts a label and a piece of evidence
 beside every capability. The [ledger of measurements](../measured-bars.md) holds every
@@ -191,9 +194,9 @@ things for a robot underwater.
 
 ## What stands in the way
 
-![The blockers, each keyed by who can clear it: water, a firmware pull request, or hardware.](../../../docs/imgs/readme/blockers.webp)
+![The blockers, each keyed by what can clear it: water or hardware.](../../../docs/imgs/readme/blockers.webp)
 
-None of the blockers can be cleared from this repository alone. The [Roadmap](../ROADMAP.md)
+None of the blockers can be cleared at a desk. The [Roadmap](../ROADMAP.md)
 says where things stand. [What water has to decide](../platform/first-pool-verification.md)
 lists, in order, what the first pool session must prove.
 

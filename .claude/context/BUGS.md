@@ -1628,6 +1628,13 @@ graded the live counts. The gate now reads `ESC_ERPM/EDT/CRC/NONE` per output: a
 silent one is a FAIL by name, over 1 % missed is a WARN.
 `test_a_silent_controller_fails_although_esc_pres_still_claims_it`.
 
+### B-160: the gate passed a board whose low-battery limit had been lowered `SEEN 2026-12-14` **FIXED**
+
+`FS_BAT_VOLTAGE` was set from 13.2 to 12.4 V for one pool session. The gate read only whether the
+failsafe was enabled, so the lowered limit would have gone unnoticed on the next dive. `SAFETY_GATES`
+now holds the value and warns `LOWERED`
+(`test_a_battery_limit_left_lowered_is_reported_and_not_called_disabled`).
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client

@@ -1,7 +1,8 @@
 # SAUVC controls ledger — each leg, its call, and what proves it
 
-> **State of everything below: BUILT, NEVER FLOWN.** This stack on the SROT board in the
-> Mongla hull has never been in water (`docs/evidence/water.json`). Every "fixture" entry is
+> **State of everything below: BUILT, NEVER FLOWN.** The Mongla
+> hull has been in water once, driven by hand from Bondor in STABILIZE on ropes
+> (`docs/evidence/water.json`); none of the calls below ran there. Every "fixture" entry is
 > a loopback check against `FakeSrotBoard`; it proves the command path and the refusals,
 > never displacement, heading or depth. An ACK is a command accepted, not a vehicle moved.
 > Issue #625 asked for this ledger; controls work is tracked in #618.

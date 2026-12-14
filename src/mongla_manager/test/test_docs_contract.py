@@ -206,8 +206,11 @@ def test_the_capability_map_states_a_verification_state_on_every_row():
     assert len(rows) >= 40, 'the capability tables were not found'
     bad = [r for r in rows if r[1] not in _STATES]
     assert not bad, f'rows without a verification state: {bad}'
-    assert 'has not been in water' in text, (
-        'the map no longer says this platform has never flown -- if that changed, '
+    # First water was 2026-12-14, by hand. Until a mission, autonomy or vision
+    # runs there, the map has to say so beside the WATER rows.
+    flat = ' '.join(text.split())
+    assert 'No mission, no autonomy and no vision has run in water' in flat, (
+        'the map no longer says what has not run in water -- if that changed, '
         'the rows should say WATER and this test should be updated deliberately')
 
 

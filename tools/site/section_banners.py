@@ -148,20 +148,20 @@ def ledger_rows() -> str:
 
 
 def waterline() -> str:
-    """Where this vehicle has been: the surface, and nothing below it yet."""
+    """Where this vehicle has been: 0.6 m down, held on ropes (measured-bars 122)."""
     wave = 'M20,54 ' + ' '.join(f'Q{20 + i * 40 + 20},{46 if i % 2 else 62} {20 + (i + 1) * 40},54'
                                 for i in range(15))
     rungs = ''.join(f'<line x1="20" y1="{54 + d}" x2="760" y2="{54 + d}" stroke="{INK3}" '
                     f'stroke-opacity=".45" stroke-dasharray="4 8"/>'
                     f'<text x="774" y="{58 + d}" class="tiny">{d // 26} m</text>'
                     for d in (26, 52, 78))
-    boat = (f'<g transform="translate(300,34)"><rect x="-22" y="-7" width="44" height="14" rx="7" fill="{INK}"/>'
+    boat = (f'<g transform="translate(300,70)"><rect x="-22" y="-7" width="44" height="14" rx="7" fill="{INK}"/>'
             f'<rect x="-15" y="-11" width="6" height="22" rx="2" fill="{INK}"/>'
             f'<rect x="9" y="-11" width="6" height="22" rx="2" fill="{INK}"/>'
             f'<circle cx="16" cy="0" r="2.4" fill="{RED}"/></g>')
     return (f'<g><path d="{wave}" fill="none" stroke="{INK2}" stroke-width="2"/>{rungs}{boat}'
-            f'<text x="20" y="176" class="tiny">AUTO has never held depth · '
-            f'<tspan fill="{RED}">two armed bench checks stand between here and 3 m</tspan></text></g>')
+            f'<text x="20" y="176" class="tiny">driven by hand, on ropes · '
+            f'<tspan fill="{RED}">it has not yet driven itself</tspan></text></g>')
 
 
 # kicker, title, the one number, its unit, its label, the motif
@@ -172,8 +172,8 @@ BANNERS = [
      f'{_hull_numbers()[1]:,}', '△', 'triangles, read off the CAD itself', hull),
     ('ledger', 'The evidence // the ledger', 'Every number, and what it cost.',
      ledger_rows(), 'rows', 'measurements, with the ones we took back', ledger),
-    ('open', 'Act three // open', 'This platform has never been in water.',
-     '0', 'm', 'depth reached by the SROT and Kutum platform, to date', waterline),
+    ('open', 'Act three // open', 'First in water, driven by hand.',
+     '0.6', 'm', 'deepest so far, on ropes, 14 December 2026', waterline),
 ]
 
 

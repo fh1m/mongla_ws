@@ -30,7 +30,8 @@
 **Platform (decided, built):** the SROT board runs every inner loop at 500 Hz with the BNO085 in
 hand; the Raspberry Pi + Hailo-8 does perception and estimation and feeds the board. `main` has
 one backend and 25 verbs, every one of which the board runs or the host runs; there is no
-refused set. Missions use only those verbs and have never run in water. **The YASMIN FSM
+refused set. Missions use only those verbs and have never run in water: the first pool session
+(2026-12-14) was driven by hand from Bondor, in STABILIZE, on ropes (measured-bars §122). **The YASMIN FSM
 layer was retired on 2026-09-22** -- 3,550 lines that had never executed, carrying a defect
 (J04) that ended every run one state after DIVE. Missions are the DSL, and `run_plan()` covers
 what the FSM was supposed to.

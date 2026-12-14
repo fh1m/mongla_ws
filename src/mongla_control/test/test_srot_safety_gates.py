@@ -87,7 +87,18 @@ def test_severities_separate_SAFETY_from_BEHAVIOUR():
     warn = {n for n, _e, s, _g in sp.SAFETY_GATES if s == 'WARN'}
     assert crit == {'LEAK_EN', 'ESPNOW_EN', 'ARMING_CHECK',
                     'FS_BAT_ENABLE', 'FS_GCS_ENABLE'}
-    assert warn == {'MOT_BAT_V_MAX', 'THR_TRIM_EN'}
+    assert warn == {'MOT_BAT_V_MAX', 'THR_TRIM_EN', 'FS_BAT_VOLTAGE'}
+
+
+def test_a_battery_limit_left_lowered_is_reported_and_not_called_disabled():
+    """12.4 was set for one pool session on 2026-12-14 and must not stay unseen."""
+    v = _all_good(); v['FS_BAT_VOLTAGE'] = 12.4
+    f = [x for x in sp.safety_gate_findings(v) if x[1] == 'FS_BAT_VOLTAGE']
+    assert f and f[0][0] == 'WARN' and 'LOWERED' in f[0][2] and '13.2' in f[0][2]
+    assert 'DISABLED' not in f[0][2]
+    # 13.2 is sent as a 32-bit float, which reads back a little above or below it.
+    v['FS_BAT_VOLTAGE'] = 13.199999809265137
+    assert [x for x in sp.safety_gate_findings(v) if x[1] == 'FS_BAT_VOLTAGE'] == []
 
 
 def test_the_table_NEVER_becomes_a_set_of_values_to_WRITE():

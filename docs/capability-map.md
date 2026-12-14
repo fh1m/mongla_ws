@@ -20,7 +20,9 @@ date — and a **state**. The states are not blurred:
 | **BLOCKED** | waiting on hardware or on a firmware merge |
 
 A capability map that hides the last two is marketing. The blocked rows are listed in full at
-the bottom, and **no row in this document is yet WATER** — this platform has not been in water.
+the bottom. **The WATER rows were earned on 2026-12-14 by driving the vehicle by hand, in
+Stabilize, held on ropes** ([the record](evidence/lineage.md)). No mission, no autonomy and no
+vision has run in water, and no row claims it.
 
 <!-- site-only: the site runs this; the wiki leaves it out (tools/ci/wiki_build.py) -->
 <figure class="tally" id="tally" aria-live="polite">
@@ -64,10 +66,10 @@ and why the split exists.
 | Capability | How it works | Evidence | State |
 |---|---|---|---|
 | Inner control loop | **500 Hz**, our source, on a core reserved for it | fw `include/config.h` (`CONTROL_LOOP_HZ 500`), core pinning in `src/main.cpp` | BENCH |
-| Attitude and heading hold | ours: angle → rate → torque, with gains we can change | fw `src/control/attitude.*`, `task_control_loop.cpp` | BENCH |
+| Attitude and heading hold | ours: angle → rate → torque, with gains we can change | on ropes in a pool, hands off, it held level within 1.2 to 2.2° rms in roll, 1.1 to 2.3° in pitch and 0.5 to 1.0° in yaw; roll pushed over by hand came back too weakly, and the stronger gains have not run. `measured-bars.md` §122 | WATER |
 | Heading stability at rest | drift **+0.001 °/min**, span **0.064° over 10 min**, the SROT board on Kutum under this stack | `measured-bars.md` §106 (2026-11-22); earlier §27 at rest | RIG |
 | Heading under motion | yawed freely by hand for 9.4 min, the board's heading returns to one wall edge within **3.5° rms** (worst 6.5°), scatter not drift; image-rotation yaw scored 46° and is not fused | `measured-bars.md` §109; `tools/bench/yaw_returns.py` | RIG |
-| Thruster mixing | the board mixes for vectored-8, the old Dubomini matrix, and we can read it. The Mongla hull has seven thrusters in the CAD, a roll pair among them (see `vehicle-spec.md`); the geometry-driven mixer (srot-control-board#39) is in every build since #147; the vehicle flies `FRAME_CLASS` 4 (`mongla`, rev 20, the axial unit a pusher at the stern), not yet flown | fw `src/control/mixer.h`, `docs/THRUSTER_MAP.md` | BENCH |
+| Thruster mixing | the board mixes for vectored-8, the old Dubomini matrix, and we can read it. The Mongla hull has seven thrusters in the CAD, a roll pair among them (see `vehicle-spec.md`); the geometry-driven mixer (srot-control-board#39) is in every build since #147; the vehicle flies `FRAME_CLASS` 4 (`mongla`, rev 20, the axial unit a pusher at the stern). In water the sticks moved the hull on all four axes and its roll, pitch and yaw corrections pushed the right way; left against right was not recorded | fw `src/control/mixer.h`, `docs/THRUSTER_MAP.md`; `measured-bars.md` §122 | WATER |
 | Saturation behaviour | the whole demand scales together so the *shape* of the move survives; the host also fits the demand yaw-first before sending | fw `mixer.h`; host `mongla_control/allocation.py` | BUILT |
 | Flight modes | **eleven**, including two tuning modes and a pattern runner | fw `include/state_types.h` | BENCH |
 | Movement primitives | **ten**, run and braked on the board: forward, back, strafe L/R, turn, dive, stop, hold, style, arc | `srot_protocol.py` (`CMD_SROT_MOVE = 31000`); fw `src/comms/mav_commands.cpp` | BUILT |
@@ -80,8 +82,8 @@ and why the split exists.
 | Trigger | What the board does | Evidence | State |
 |---|---|---|---|
 | Water detected inside | surface; translation and yaw zeroed | fw `task_control_loop.cpp` | BUILT |
-| Thruster battery sagging (held 3 s, armed) | surface | fw `task_control_loop.cpp`, `config.h` | BUILT |
-| Operator link silent for 5 s | surface | `srot_protocol.py` (`GCS_FAILSAFE_MS = 5000`) | BUILT |
+| Thruster battery sagging (held 3 s, armed) | surface. It fired in water four times; once, on a drained pack, the hull **stayed under for over two minutes** at near full power, so surfacing is not proven | fw `task_control_loop.cpp`, `config.h`; `measured-bars.md` §122 | BUILT |
+| Operator link silent for 5 s | surface. It fired in water when the radio dropped; the thruster power was cut before the hull came up by itself | `srot_protocol.py` (`GCS_FAILSAFE_MS = 5000`); `measured-bars.md` §122 | BUILT |
 | Companion computer silent | surface — but only once it has been heard at least once | fw `task_control_loop.cpp` | BUILT |
 | Surfaced and idle | auto-disarm | fw `config.h` | BUILT |
 | The command stream stops mid-move | authority fades to zero between 1.0 s and 1.5 s instead of latching | `measured-bars.md` §4 | BENCH |
@@ -100,7 +102,7 @@ already inside the board and had nowhere to go until we asked.
 | Depth and water temperature | direct — plus the controller's own error, output and command, published for inspection | fw `src/drivers/bar30.cpp` | BENCH |
 | Leak and kill switch | both readable; the leak failsafe reads **present, enabled and healthy** in the live board snapshot of 2026-09-22 (it was OFF on 2026-09-07), and the kill switch's ambiguity is a known, written ask | `.claude/context/upstream/pr-h-kill-is-ambiguous.md` | BENCH |
 | Battery | **two packs**, electronics and thrusters, de-multiplexed by id | host `fc/srot_telemetry.py` (`note_battery`) | BENCH |
-| Per-thruster RPM | measured by the ESCs, returned on the command wire | fw Pico + `thruster_link.cpp`; needs Bluejay from `srot-esc-flasher` | BENCH |
+| Per-thruster RPM | measured by the ESCs, returned on the command wire; all seven read under load in the pool | fw Pico + `thruster_link.cpp`; needs Bluejay from `srot-esc-flasher`; `measured-bars.md` §122 | WATER |
 | Thruster presence | computed on the board and dropped before the wire — a one-line ask, open | `.claude/context/upstream/pr-f-esc-presence-on-the-wire.md`; 958/958 frames read zero with nothing attached | BLOCKED |
 | Trustworthy timestamps | stamped on the board's own clock: period **100.000 ms, sd 0.000** at the source, against **sd 4.741 ms** by arrival | `measured-bars.md` §14 | BENCH |
 | Reading the board live | `ros2 run mongla_manager connect` prints everything the board sends — no running ROS graph needed; it is a console entry point, so the workspace must be built and sourced | `mongla_manager/srot_connect.py` | BENCH |

@@ -312,9 +312,9 @@ runtime-only: **Save on the Parameters tab only after in-water verification.**
 ### Rev 7: FRAME_REVERSE changes what MOT_n_DIRECTION should be
 
 > **This section is the old Dubomini hull.** On the Mongla hull (`FRAME_CLASS` 4) the board reads
-> `FRAME_REVERSE` **0** and `MOT_n_DIRECTION` `-1,1,1,1,-1,-1,-1,1` (2026-12-14, firmware
-> `6135a88`). Every "set to 1" below is history. Directions on this hull are settled one motor at a
-> time with `MOT_n_DIRECTION`; none is checked in water yet.
+> `FRAME_REVERSE` **0** and `MOT_n_DIRECTION` `-1,1,1,-1,1,1,1,1` (2026-12-14, firmware
+> `6135a88`; M4 to M7 were flipped at the pool before the first dive). Every "set to 1" below is
+> history. See *First water, 2026-12-14* for what that dive showed about each axis.
 
 **Everything above this heading describes the rev ≤ 6 world and is now superseded on the
 motor-direction question.** Read this before acting on the `[-1] × 8` advice above.
@@ -1149,3 +1149,27 @@ when the remaining thrusters go on.
 Still open: which physical thruster each output drives and its rotation sense,
 the bow reference, and outputs 5 to 7. Evidence is on firmware #82 and #41.
 Raw records are on Kutum under `~/mongla/runs/bench-20261209b/`.
+
+## First water, 2026-12-14: driven by hand, on ropes
+
+Water polo swimming pool, Bangladesh, about 20:34 to 22:06. Firmware `6135a88`, `FRAME_CLASS` 4,
+`FRAME_REVERSE` 0. The pilot drove from **Bondor**; Kutum relayed the link and recorded. Mongla's manager was
+started once, disarmed, and stopped before the driving. **Nothing here tests a Mongla verb, `AUTO`,
+a mission or vision in water.** Numbers and method: [measured-bars](../measured-bars.md) §122.
+
+| time | what was done | what was seen |
+|---|---|---|
+| 20:08 | each motor alone, from Bondor | M1, M4, M6, M7 named as lift, M5 as forward by the pilot. M4 to M7 directions changed: `-1,1,1,-1,1,1,1,1` |
+| 20:38 | first armed drive | yaw swung both ways at 99 % effort and pulled the pack below 13.2 V; the failsafe surfaced it. Yaw effort capped |
+| 21:13 | STABILIZE, then 23 s of `DEPTH_HOLD` | level and on heading. The depth loop ran closed for the first time on this hull: 0.17 to 0.33 m around a 0.21 m target, with its output changing sign about every second. On a rope, so not a grade |
+| 21:29 | hull hung on ropes | 147 s of STABILIZE; sideways sticks rolled it 10 to 14 degrees |
+| 21:33 | roll gain doubled | less roll under a sideways stick |
+| 21:53 | tether out, driven over LoRa | armed and held level for 57 s. The radio dropped under water; `GCS link lost` started the surfacing, then thruster power was cut |
+| 21:59 | turned by hand | yaw comes back in about a second, then sits a few degrees off |
+| 22:03 | tilted by hand | roll hangs at 15 to 25 degrees. The low-battery surfacing that followed did not bring it up in over two minutes |
+
+**Which way each axis pushes.** Roll, pitch and yaw corrections turned the hull the right way, and the up stick
+raised it. Forward is the pilot's report. **Left against right was not recorded**: a yaw turn
+cannot show it, so look for it first next time.
+
+**`DEPTH_HOLD` to `AUTO` was not tried.** The 2026-08-07 crash stays open for water.
