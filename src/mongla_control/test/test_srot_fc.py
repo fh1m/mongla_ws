@@ -445,6 +445,30 @@ def test_telemetry_decodes_attitude_depth_and_mode():
     assert t.link_alive is True
 
 
+def test_rpm_validity_keeps_positions_and_rejects_unmatched_samples():
+    fc = _fc()
+
+    def frame(seq, **fields):
+        return SimpleNamespace(get_srcSystem=lambda: sp.VEHICLE_SYSID,
+                               get_srcComponent=lambda: sp.VEHICLE_COMPID,
+                               get_seq=lambda: seq, _mono=time.monotonic(), **fields)
+
+    cache = fc.master.messages
+    cache['ESC_TELEMETRY_1_TO_4'] = frame(254, rpm=[0, 0, 120, 12], count=[1, 1, 1, 0])
+    cache['ESC_TELEMETRY_5_TO_8'] = frame(255, rpm=[52, 0, 0, 0], count=[1, 0, 0, 0])
+    assert fc.telemetry().rpm == (None, None, 120, None, 52, None, None, None)
+    marker = frame(0, name='RPM_VALID', value=29)
+    fc.note_named_value(marker)
+    assert fc.telemetry().rpm == (0, None, 120, None, 52, None, None, None)
+    marker._mono -= 1
+    assert fc.telemetry().rpm == ()
+    cache['ESC_TELEMETRY_5_TO_8'] = frame(7, rpm=[45, 0, 0, 0], count=[1, 0, 0, 0])
+    fc.note_named_value(frame(8, name='RPM_VALID', value=255))
+    assert fc.telemetry().rpm == (None,) * 4 + (45, None, None, None)
+    fc.note_named_value(frame(9, name='RPM_VALID', value=float('nan')))
+    assert fc.telemetry().rpm == (None,) * 8
+
+
 def test_telemetry_reads_esc_rpm_and_leak():
     fc = _fc()
     fc.master.messages['ESC_STATUS'] = SimpleNamespace(rpm=[1200, 1180, 1210, 1195])
