@@ -38,33 +38,23 @@ raise `ValueError`. Output is `fc.manual(fwd, lat, up, yaw)`, each axis −1..1,
 
 ### 1.3 Allocation — the only place the mixer is reasoned about
 
-`src/mongla_control/mongla_control/allocation.py`, 227 lines.
+`src/mongla_control/mongla_control/allocation.py`, over `geometric_allocation.py`.
 
-- `MIXER` (`:46-55`) is an 8×6 matrix of **exactly 0 or ±1**, a hand-mirror of the firmware's
-  `mixer.cpp` for `SUB_FRAME_VECTORED_6DOF`. Block-diagonal: motors 1–4 carry yaw/forward/lateral,
-  motors 5–8 carry roll/pitch/throttle.
-- `allocate()` (`:90-117`) reproduces the board's own law: per-group **uniform scale-down**,
-  `s = 1/max|u|` when `max|u| > 1`, computed separately for the horizontal and vertical groups.
-- `headroom()` (`:120-140`), `largest_axis_within_budget()` (`:143-173`) — a **1-D feasibility
-  bound**, solved per motor row, not an optimisation.
-- `prioritise()` (`:193-227`) — a **greedy lexicographic fit**. Horizontal order
-  (yaw, lateral, forward), vertical order (roll, pitch, throttle). Each axis takes
-  `min(|want|, room)` against what is already granted.
+- The geometry is the seven thrusters of the final hull, the board's `FRAME_CLASS` 4.
+- `allocate()` predicts the board's own law (`allocator.cpp`, `ALLOC_PRIO` 0): one **uniform scale**
+  for all six axes, after using the one redundant direction.
+- `prioritise()` is a **greedy lexicographic fit**: yaw, roll, sway, pitch, surge, heave. Each axis
+  takes the most it can with the higher ones already granted.
 
 Consumed from exactly two places, both in the vision path, both in `motion_vision/srot_drive.py`:
 `_mixer_saturated` (lateral anti-windup) and `_srot_drive` (priority fit before the frame
 leaves).
 
-**Warning:** Two facts the file states about itself: the board's scale-down **is never reported on any
-message** (`:3-15`), so the host recomputes it forward; and the ±1 entries are a **demand mix, not
-geometry** — used as a force sum they overestimate surge/sway by √2 = 41 %
-(`estimator/thrust_model.py:45-51`).
-
 ### 1.4 The vehicle model we have, and the one we do not
 
 | term | state |
 |---|---|
-| mixer | present, ±1, mirrored from firmware and asserted by `test_allocation.py:46` against `mixer.cpp` |
+| mixer | present, from the hull's geometry, held against the firmware's `allocator.cpp` by `control_bench/test_frame4_allocation.py` |
 | thrust vs RPM | `thrust_model.py:57-107`, `T = k·n²` with `REVERSE_EFFICIENCY = 0.77` — and **`k` has no default on purpose**; nothing in the host or the firmware carries an absolute N-per-RPM². **Zero callers, asserted by a test.** |
 | drag | **none.** The only drag reasoning is a comment arguing `T ∝ n²` against quadratic drag ⇒ steady speed ≈ linear in demand (`command_velocity.py:26-29`) |
 | added mass | **none, anywhere.** Water inertia is handled empirically as reverse kicks (`REVERSE_KICK_PCT = 25`, `REVERSE_KICK_SEC = 0.20`) |
@@ -180,7 +170,7 @@ The survey states the quantity plainly: *"the allocated generalized force τ = B
 different from the required/commanded force τ_c"* — and the allocator knows `Δτ` for free.
 
 **Warning: Our firmware computes that Δτ every tick and throws it away.** The per-group divide is never
-reported on any message (`allocation.py:3-15`, firmware PR #20). **No anti-windup design in this
+reported on any message (firmware PR #20). **No anti-windup design in this
 family is implementable on our vehicle today, whichever one we pick.**
 
 ### 2.4 Thruster modelling — one of our assumptions survives, one does not

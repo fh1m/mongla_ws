@@ -69,21 +69,16 @@ today.
 
 ## 3. The mixer computed from geometry at boot — and why it blocks us now
 
-**Warning: The finding that reframes [ask K](upstream/pr-k-the-mixer-is-for-a-different-hull.md).**
-`geometric_allocation.py` exists, is tested, proves the final seven-thruster CAD is **rank 6
-of 6** (the roll pair actuates roll; without it the hull is rank 5) — and has **zero
-production callers.**
+**Settled.** The board computes its allocation from geometry: `FRAME_CLASS` 4 is the final
+seven-thruster hull, rank 6 of 6, in every firmware build since srot #147, and it is what the
+vehicle was driven with in water on 2026-12-14.
 
-It cannot have any. `_srot_drive` sends `MANUAL_CONTROL` with four axes and **the
-board does the mixing**. The host never addresses a thruster. So a geometric
-allocator is not "not wired up yet" — it is **structurally unreachable while the
-board owns the mixer.**
+The host never addresses a thruster, it sends axes and the board allocates. What the host can do is
+know the same geometry, so `allocation.py` uses `geometric_allocation.py` to fit a vision demand,
+yaw first, before the board would cut every axis alike.
 
-Ask K should therefore be argued as: *the mixer is what prevents geometry from
-being used at all*, not merely *the mixer is for a different hull*. Either the
-board computes `M` from geometry at boot, or a per-thruster command path exists.
-Until one of those lands, **dead-thruster tolerance, weighted allocation and
-priority allocation are all unreachable**, however well tested they are here.
+Still open: **dead-thruster tolerance**. `geometric_allocation.py` can re-solve with a thruster
+removed; the board's allocator cannot, and it is the board that drives.
 
 ---
 
@@ -131,7 +126,7 @@ pool day.
 |---|---|---|
 | 1 | **ESC with a current shunt** | **Key point:** the only closing window — it is a procurement choice being made now |
 | 2 | **Shorten the ducts** | `τ ∝ L`, and lag costs 131× what loop rate does. A CAD change |
-| 3 | **Ask K: geometry-derived mixer** | unblocks the entire allocator, which is written and unreachable |
+| 3 | **Dead-thruster tolerance on the board** | the geometry is live there (frame 4); re-solving without a thruster is not |
 | 4 | **ESC-side speed loop** | retires `MOT_SPIN_MIN` and the 16.22 % quantum |
 | 5 | **One clock** | makes the latency budget measurable |
 

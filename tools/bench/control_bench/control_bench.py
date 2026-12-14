@@ -85,6 +85,8 @@ def _load() -> ctypes.CDLL:
     lib.bench_params_defaults.restype = None
     lib.bench_mix.argtypes = [f32] * 6 + [f32p]
     lib.bench_mix.restype = None
+    lib.bench_frame_allocate.argtypes = [ctypes.c_int] + [f32] * 6 + [f32p]
+    lib.bench_frame_allocate.restype = f32
     lib.bench_to_dshot.argtypes = [f32p, ctypes.POINTER(ctypes.c_int8),
                                    ctypes.c_int, ctypes.POINTER(ctypes.c_int16)]
     lib.bench_to_dshot.restype = None
@@ -232,6 +234,16 @@ class Board:
         out = (ctypes.c_float * NUM_THRUSTERS)()
         self._lib.bench_mix(roll, pitch, yaw, throttle, forward, lateral, out)
         return list(out)
+
+    def frame_scale(self, frame_class: int, *, roll=0.0, pitch=0.0, yaw=0.0,
+                    throttle=0.0, forward=0.0, lateral=0.0) -> float:
+        """The one scale the geometric allocator applies to this demand."""
+        out = (ctypes.c_float * NUM_THRUSTERS)()
+        scale = float(self._lib.bench_frame_allocate(
+            frame_class, roll, pitch, yaw, throttle, forward, lateral, out))
+        if scale < 0.0:
+            raise ValueError(f'this firmware has no FRAME_CLASS {frame_class}')
+        return scale
 
     def to_dshot(self, norm, dirs=None, armed=True) -> list[int]:
         """Normalised outputs -> DShot values. `mixer::toDshot`."""

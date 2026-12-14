@@ -1,17 +1,14 @@
 """Allocate a wrench to thrusters using the hull's real geometry.
 
-Why this exists, and why it is not `allocation.py`. That module mirrors the
-BOARD's mixer -- an 8x6 matrix of +-1 for a vectored-6DOF frame -- to predict
-what the firmware will do to a demand we already composed. This module does the
-opposite job for a different vehicle: given a wrench we WANT, it solves for the
-thruster commands that produce it, on the seven thrusters of the final Mongla
-hull (`config/hull_geometry.yaml`, read from Mongla.step). A cached SVD handles
-redundant and rank-deficient geometries without normal equations; the seven
-have rank 6 and one null direction (the four verticals span three rows).
+Given a wrench we want, it solves for the commands of the seven thrusters of
+the final Mongla hull (`config/hull_geometry.yaml`, read from Mongla.step). A
+cached SVD handles redundant and rank-deficient geometries without normal
+equations; the seven have rank 6 and one null direction (the four verticals
+span three rows).
 
-The two describe different vehicles and both are correct about theirs. Keeping
-them apart is deliberate; merging them would produce one matrix that is wrong
-about both. The board flies its own mixer until firmware PR #39 replaces it.
+The board runs the same geometry as FRAME_CLASS 4. `allocation.py` uses this
+module to predict what the board will do to a vision demand, and
+`tools/bench/control_bench` uses it to fly the hull's model.
 
 What a +-1 mixer costs. Used as a force sum, +-1 entries overstate surge and
 sway by 1/cos(45 deg) = 41 %, they carry no moment arms at all, and they cannot
@@ -130,15 +127,9 @@ UNACTUATED = unactuated_axes()
 
 # ── who wins when the thrusters run out ─────────────────────────────────────
 #
-# One law, two vocabularies. The ORDER is `allocation.HORIZONTAL_PRIORITY`
-# and `allocation.VERTICAL_PRIORITY` -- yaw before lateral before forward, and
-# attitude before throttle -- renamed into this module's axes. It is restated
-# rather than imported because `tools/bench/control_bench` loads this file without
-# the package (importing `mongla_control` pulls in ROS), and
-# `test_geometric_allocation.py` fails the moment the two disagree.
-#
-# Why yaw first is written beside the board's table: heading error points the
-# tool at the wrong place; a slightly slow approach does not.
+# Yaw first: a heading error points the tool at the wrong place, and a slower
+# approach is only late. Attitude before heave for the same reason.
+# `BOARD_AXIS` gives each axis the name the board's demands use.
 BOARD_AXIS = {'yaw': 'yaw', 'sway': 'lateral', 'surge': 'forward',
               'roll': 'roll', 'pitch': 'pitch', 'heave': 'throttle'}
 HORIZONTAL_PRIORITY: Tuple[str, ...] = ('yaw', 'sway', 'surge')
@@ -285,6 +276,12 @@ class GeometricAllocator:
     def nullity(self) -> int:
         return self._nullity
 
+    def authority(self, axis: str) -> float:
+        """The most of one wrench axis, alone, before a thruster is full. The
+        firmware's `allocator::authority`."""
+        u = self._least_squares([1.0 if a == axis else 0.0 for a in AXES])
+        return 1.0 / max(abs(v) for v in u)
+
     # ---- the allocation -------------------------------------------------- #
 
     def _least_squares(self, want):
@@ -414,7 +411,7 @@ class GeometricAllocator:
         sway 1.9 + yaw 0.2 delivered 11 % of the yaw, worse than the uniform
         scale it was written to beat. There is no weighting that is "right" in
         mixed units; there is only an ORDER, and the order is a control
-        decision already made in `allocation.py`.
+        decision, made above.
 
         Where the live thrusters exactly span the actuated rows (five, with
         the roll pair dead) the system is square. For one redundant direction
@@ -426,8 +423,7 @@ class GeometricAllocator:
         The solve is linear, so each axis's own thruster vector is fixed and
         granting it a fraction `lam` of its request, with any nullspace shift,
         imposes bounds on every thruster: the largest `lam` in [0, 1] keeping all of them inside the
-        limit, with what higher axes were granted already in place. That is the
-        same sequential fit `allocation._fit_group` does on the board's mixer.
+        limit, with what higher axes were granted already in place.
         """
         n = len(self._live)
         u = [0.0] * n

@@ -58,13 +58,26 @@ DEFERRED_FUNCTIONS = {
         'the inverse of demand_to_fraction, for a caller that plans in OUTPUT '
         'space; every verb today commands demand, so it waits for the first '
         'controller that asks for a known thrust fraction',
-    'src/mongla_control/mongla_control/allocation.py:limiting_group':
-        'names which authority saturated; waits for an operator readout of the '
-        'host mixer model (the board mixes, so this is a model, not a reading)',
-    'src/mongla_control/mongla_control/allocation.py:headroom':
-        'mixer headroom before clipping; the lateral I-term in motion_vision '
-        'clamps on COMMAND saturation instead, and would consult this only once '
-        'the mixer model is validated against the hull being built',
+    'src/mongla_control/mongla_control/geometric_allocation.py:disable':
+        'a dead thruster as a mask. The board drives and cannot re-solve without '
+        'a thruster yet; waits for that on the board, fed by ESC presence',
+    'src/mongla_control/mongla_control/geometric_allocation.py:enable_all':
+        'undoes disable(); waits with it',
+    'src/mongla_control/mongla_control/geometric_allocation.py:b':
+        'the live wrench matrix, read by the tests that check the solve; its operator '
+        'is whoever calls disable()',
+    'src/mongla_control/mongla_control/geometric_allocation.py:unactuated':
+        'axes lost to the mask, read by the tests that check the solve; its operator '
+        'is whoever calls disable()',
+    'src/mongla_control/mongla_control/geometric_allocation.py:rank':
+        'rank of the live matrix, read by the tests that check the solve; its operator '
+        'is whoever calls disable()',
+    'src/mongla_control/mongla_control/geometric_allocation.py:singular_values':
+        'conditioning of the live matrix, read by the tests that check the solve; its operator '
+        'is whoever calls disable()',
+    'src/mongla_control/mongla_control/geometric_allocation.py:nullity':
+        'redundant directions left, read by the tests that check the solve; its operator '
+        'is whoever calls disable()',
     'src/mongla_control/mongla_control/fc/srot_bench.py:motor_tune':
         'the board\'s MOTOR_TUNE; same shape as autotune(), which has '
         '`ros2 run mongla_manager autotune`. It needs the same entry point, and '

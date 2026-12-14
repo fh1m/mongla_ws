@@ -29,12 +29,12 @@ def test_a_modest_demand_is_not_saturated():
 
 def test_lateral_plus_yaw_saturates_below_either_axis_cap():
     """The whole point. Neither axis is near 100 %, and the hull is still
-    clipping -- because motor 1 carries yaw AND forward AND lateral, and their
-    sum is what passes full. No single-axis cap can see this."""
+    clipping -- because sway and yaw drive the same two tunnels, and their sum
+    is what passes full. No single-axis cap can see this."""
     assert _mixer_saturated(lat_pct=60.0, yaw_pct=60.0, fwd_pct=0.0) is True
     # And the allocation agrees about how much is lost.
     a = allocate(yaw=0.6, lateral=0.6)
-    assert a.horizontal_scale < 0.9
+    assert a.scale < 0.9
 
 
 def test_percent_is_converted_to_normalised_axes():
@@ -84,13 +84,14 @@ class _FakeFC:
 
 def test_the_srot_frame_is_PRIORITISED_yaw_first_when_saturated():
     """Executed, not grepped: the frame that reaches the board must keep yaw
-    when the group saturates. Uniform scaling would have delivered 0.143 of
-    the 0.300 asked for in this corner."""
+    when the tunnels saturate, and forward, which shares no thruster with
+    them, must not be touched."""
     from mongla_control.motion_vision import _srot_drive
     fc = _FakeFC()
     _srot_drive(fc, fwd_pct=90.0, lat_pct=90.0, yaw_pct=30.0)
     sent = fc.frames[-1]
     assert abs(sent['yaw'] - 0.30) < 1e-9, sent
+    assert abs(sent['fwd'] - 0.90) < 1e-9, sent
     assert not allocate(yaw=sent['yaw'], forward=sent['fwd'],
                         lateral=sent['lat']).saturated
     assert sent['up'] == 0.0
