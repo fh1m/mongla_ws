@@ -109,10 +109,11 @@ because revision 10 **inverted yaw** and a board below the floor takes every tur
 The firmware is at rev 20 and the floor is 20 (frame 4 and the integral units of rev 17). `test_doc_drift.py` fails any doc that states a stale
 value. Override (knowing all this): `allow_fw_behaviour_mismatch:=true`.
 
-**Warning: Rev 7 shipped `FRAME_REVERSE`** — a parameter, default 0 but **set to 1 on our hull**,
-that negates all six axis demands before the mixer. It fixes "every axis is backwards" at the
-axis layer, so the `[-1] × 8` motor directions restored on 2026-08-06 are **no longer the
-intended configuration** and would cancel it. Read the parameters before arming.
+**Warning: `FRAME_REVERSE` negates all six axis demands before the mixer, and it is 0 on this
+hull** (read off the board 2026-12-14 with `FRAME_CLASS` 4 and `MOT_n_DIRECTION`
+`-1,1,1,1,-1,-1,-1,1`). It was 1 on the old Dubomini hull, and older pages say so. Which way
+each thruster pushes is unchecked: settle it one motor at a time with `MOT_n_DIRECTION`, never by
+turning `FRAME_REVERSE` back on. Read the parameters before arming.
 
 **Warning: An unhealthy barometer refuses `DEPTH_HOLD`/`AUTO`/`PATTERN`** — and since `SROT_MOVE`
 enters `AUTO`, that means **every move verb is denied**: the vehicle arms and simply will not
@@ -309,6 +310,14 @@ kutum/deploy.sh fh1m@kutum.local              # sync + doctor + build + gate
 kutum/deploy.sh fh1m@kutum.local --check-only # the doctor alone
 kutum/deploy.sh fh1m@kutum.local --rollback   # back to the previous release
 kutum/backup.sh fh1m@kutum.local              # pull what only the vehicle has
+
+# On Kutum, for a pool day (README, "Pool day: first command to last"):
+mongla-up                                     # manager in tmux, recording; again = reopen
+mongla-check                                  # bringup_check
+mission --new my_route --from pool_route      # your copy: ~/mongla/deck/missions/my_route.py
+mission my_route --dry-run                    # its commands, nothing sent
+mission my_route --countdown 0                # tether on; leave it out for the countdown
+mongla-down
 
 ./build_mongla.sh                 # mirrors ~/models and ~/missions in, then builds
 source install/setup.bash

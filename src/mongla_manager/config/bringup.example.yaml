@@ -20,6 +20,10 @@
 #   pymavlink connection string
 # mav_device: ''
 
+#   tag: log every byte from the board to <tag>_<time>.tlog in
+#   $MONGLA_RUN_DIR, '' = off
+# record: ''
+
 #   OPTIONAL labels for the log, "<board_channel>:<name>", e.g. "9:torpedo_1,
 #   11:dropper_1". Labels ONLY -- fire(N) always addresses board channel N;
 #   nothing here routes a shot

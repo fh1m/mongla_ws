@@ -53,6 +53,16 @@ def run_steps(mongla, steps, log, *, countdown=0):
         mongla.countdown(countdown)
     if not getattr(mongla.arm(), 'success', False):
         raise RuntimeError('timed mission arm was not confirmed')
+    try:
+        _run_armed(mongla, steps, log)
+    finally:
+        # A step that fails at depth must not end in a disarm at depth: the
+        # runner's own cleanup is stop and disarm, which cuts the thrusters.
+        if any(s['op'] == 'depth' for s in steps):
+            mongla.surface()
+
+
+def _run_armed(mongla, steps, log):
     for i, step in enumerate(steps, 1):
         op = step['op']
         log(f'Timed mission {i}/{len(steps)} · {op}')

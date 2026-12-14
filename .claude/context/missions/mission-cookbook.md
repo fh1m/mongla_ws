@@ -30,6 +30,15 @@ is a plain Python module that exposes one `run(mongla, log)` function.
 
 ## 0. Designing a mission in 30 seconds
 
+**On the vehicle, without a build:** `mission --new NAME --from pool_route` copies a mission to
+`~/mongla/deck/missions/NAME.py`. Edit it with `nano`, check it with `mission NAME --dry-run`,
+run it with `mission NAME`. The steps, with examples, are in the README,
+[Write and check your mission](../../../README.md#6-write-and-check-your-mission). A deck file with
+a packaged mission's name replaces it, and the runner says so. A copy that keeps `MAX_DEPTH_M`
+keeps the depth-floor check.
+
+**In the repository**, for a mission that ships:
+
 1. **Drop a file** in
    [`src/mongla_planner/mongla_planner/missions/`](../../../src/mongla_planner/mongla_planner/missions),
    for example `follow_gate.py`.

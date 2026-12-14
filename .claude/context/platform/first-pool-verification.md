@@ -48,7 +48,7 @@ altitude, so **loop closure cannot fire at all** (§39). On the bench on
 
 ---
 
-## Control-only water test: three missions, in order
+## Control-only water test: four missions, in order
 
 Each one starts only when the one before it passed, and each refuses to start
 until the course sets a depth floor (`shield_max_depth_m` under `pool:` in
@@ -59,7 +59,8 @@ the mission in two panes of one tmux session on Kutum.
 |---|---|---|---|
 | 1 | `ros2 run mongla_planner mission wet_depth` | pulled in the countdown | depth loop in `AUTO`: 0.3 m then 0.5 m, a 20 s hold at each |
 | 2 | `ros2 run mongla_planner mission wet_verbs` | pulled in the countdown | every board verb once at 0.5 m and gain 30, then `drive` |
-| 3 | `ros2 run mongla_planner mission out_and_back` | pulled in the countdown | the untethered run: dive, out, half turn, back, kill-switch hold |
+| 3 | `ros2 run mongla_planner mission pool_route` | `--countdown 0` first, then pulled in the countdown | the short route: 0.4 m, 3 s out, clockwise half turn, 3 s back, kill-switch hold |
+| 4 | `ros2 run mongla_planner mission out_and_back` | pulled in the countdown | the untethered run: dive, out, half turn, back, kill-switch hold |
 
 Each stage counts down 15 s on Kutum before it arms (`TETHER_S`), and refuses
 the countdown outside tmux; with the tether kept on, the countdown is only a

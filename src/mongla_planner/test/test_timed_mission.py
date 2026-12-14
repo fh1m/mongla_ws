@@ -44,6 +44,7 @@ def test_control_only_wait_and_signs_in_order():
         *((verb, (2,), {'gain': 20}) for verb in ('move_forward', 'move_back', 'move_left', 'move_right')),
         ('pause', (5,), {}), ('yaw_left', (15,), {}), ('yaw_right', (30,), {}),
         ('set_depth', (0,), {}),
+        ('surface', (), {}),
     ]
 
 
@@ -72,3 +73,12 @@ def test_refused_arm_sends_no_step():
     with pytest.raises(RuntimeError, match='arm was not confirmed'):
         timed_mission.run_steps(driver, [{'op': 'wait', 'seconds': 5}], lambda _: None)
     assert [event[0] for event in driver.events] == ['arm']
+
+
+def test_a_step_that_fails_at_depth_surfaces_before_the_runner_disarms():
+    driver = Driver(fail='move_forward')
+    steps = timed_mission.parse(file({'op': 'depth', 'meters': .4},
+                                     {'op': 'forward', 'seconds': 2, 'thrust': .3}))
+    with pytest.raises(RuntimeError, match='step 2'):
+        timed_mission.run_steps(driver, steps, lambda _: None)
+    assert [e[0] for e in driver.events] == ['arm', 'set_depth', 'move_forward', 'surface']

@@ -5,6 +5,10 @@ The deck: everything the operator sets on the day, in one place.
   courses/<name>.yaml     the venue, ONE file: pool depth and floor survey,
                           tile size, lane lines, the depth floor, and every
                           prop's position, heading and measured width.
+  missions/<name>.py      your own missions. `mission --new NAME --from pool_route`
+                          makes one; `mission NAME --dry-run` checks it; no
+                          build is needed. The same name as a packaged mission
+                          replaces it, and the runner says so.
   firmware/<id>.json      the build manifest (build-manifest.json from the
                           firmware CI artifact) of each SROT build flashed.
                           `connect` names a board whose identity matches one;

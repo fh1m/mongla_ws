@@ -1604,6 +1604,21 @@ rehearsal on Kutum that ran the real mission runner and dropped `eth0` for 40 s.
 every node on the executor. The old test read `spin.py` for the text; the new
 one spins real nodes on the manager's executor type.
 
+### B-157: a timed JSON mission that failed under water disarmed at depth `REPRODUCED 2026-12-14` **FIXED**
+
+`timed_mission.run_steps` raised on a refused step and left the runner to stop
+and disarm, so a file whose second step failed at 0.4 m cut the thrusters there.
+A file with a `depth` step now surfaces in a `finally`, as every Python mission
+does. `test_a_step_that_fails_at_depth_surfaces_before_the_runner_disarms`.
+
+### B-158: a mission loaded by path lost its depth limit without a word `REPRODUCED 2026-12-14` **FIXED**
+
+`preflight.mission_depth_bound` looked `MAX_DEPTH_M` up in `sys.modules`. A
+module loaded from a file is not there, so a deck copy of a water mission had no
+limit and no depth-floor check. The constant is now read from the function's own
+globals, and any mission that states `MAX_DEPTH_M` is refused without a floor.
+`test_a_copy_keeps_the_depth_guard_of_the_file_it_came_from`.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client

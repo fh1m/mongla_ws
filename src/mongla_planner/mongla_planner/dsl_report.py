@@ -64,6 +64,10 @@ def _deployed_sha(start: str) -> str:
 class ReportMixin:
     """Methods of `MonglaMission`; see `mongla_dsl.py` for the node."""
 
+    # The operator's countdown for this run (`mission NAME --countdown N`);
+    # None keeps the number in the mission's file.
+    countdown_s: int | None = None
+
     def _record_vision(self, verb: str, target: str, camera: str, res) -> None:
         """Put WHERE and HOW a vision verb ended on its scoreboard row.
 
@@ -185,6 +189,11 @@ class ReportMixin:
         long each redraw takes (a sleep(1) per tick ran ~2 ms long per tick on
         Kutum, measured-bars §timing).
         """
+        if self.countdown_s is not None:              # `mission NAME --countdown N`
+            seconds = self.countdown_s
+            if seconds <= 0:
+                self.log.info('[TETH ] no countdown (--countdown 0): the tether stays on')
+                return
         from mongla_runtime.tether import tether_bound
         why = tether_bound()
         if why:

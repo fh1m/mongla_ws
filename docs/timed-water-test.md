@@ -13,8 +13,7 @@ ros2 run mongla_planner mission --file config/timed-water-test.json --countdown 
 The launch and mission commands run in separate Pi tmux panes. The example
 is a complete file and uses the same JSON format as the Bondor Mission tab.
 Set the manager's `shield_max_depth_m` for the surveyed lane before running a
-file with a dive. Use a final `depth` step of zero to return to the surface
-before the normal end-of-mission stop and disarm.
+file with a dive.
 
 | Operation | Fields |
 | --- | --- |
@@ -23,8 +22,9 @@ before the normal end-of-mission stop and disarm.
 | `yaw` | Signed relative `degrees`, −360 through 360, excluding zero. Positive turns right |
 | `depth` | Positive-down `meters` from 0 through 10, bounded by the manager depth guard |
 
-Each step waits for the board's terminal result. A failed step ends the
-sequence and invokes the existing stop and disarm path. The manager watchdog
+Each step waits for the board's terminal result. A file that dives always
+ends in `surface`, after its last step and after a failed one, and then
+disarms. A file with no `depth` step stops and disarms where it is. The manager watchdog
 stays attached until disarm is confirmed. Motion is timed in the water and
 distance depends on the vehicle and conditions.
 

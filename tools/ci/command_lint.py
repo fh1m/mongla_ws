@@ -188,8 +188,17 @@ def _logical_lines(text: str):
         i += 1
 
 
+# kutum/env.sh's short names, as typed on the vehicle: a line of a ```bash block.
+_SHORT = re.compile(r'^\s*(mongla|mission)\s+([^#|;&]+)')
+
+
 def commands_in(text: str):
+    fenced = False
     for n, line in _logical_lines(text):
+        if line.lstrip().startswith('```'):
+            fenced = line.strip() == '```bash'
+        elif fenced and (m := _SHORT.match(line)):
+            yield n, f'ros2 run mongla_planner {m[1]} {m[2].strip()}'
         for m in _CMD.finditer(line):
             cmd = m.group(0).strip().rstrip('.,:)')
             # Prose like "ros2 run mongla_planner mission <name>" is fine;
@@ -330,6 +339,12 @@ class Checker:
                 except (OSError, ValueError) as exc:
                     return [f'timed mission `{filename}`: {exc}']
                 return []
+            if '--new' in args:                  # NAME is being created; --from must exist
+                src = args[args.index('--from') + 1:] if '--from' in args else []
+                return [f'no mission named `{src[0]}`'] if src and src[0] not in self.missions else []
+            if '--countdown' in args:            # its number is not a mission
+                at = args.index('--countdown')
+                args = args[:at] + args[at + 2:]
             names = [a for a in args if not a.startswith('-')]
             # A document that says "drop this in missions/<name>.py" is
             # teaching the reader to CREATE that mission; it is not a typo.
