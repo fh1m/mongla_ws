@@ -303,13 +303,13 @@ def test_the_guard_refuses_that_reading_on_the_boards_own_gain():
 
 
 def test_the_default_used_when_the_read_fails_is_the_boards_own_value():
-    """No read -> the guard falls back. Pinned against hardware: the live board
-    answered DEPTH_P = 0.5, so the fallback and the board now agree and the
-    fallback path is no longer a silent 6x."""
-    assert sp.DEPTH_P_DEFAULT == 0.5
-    fc = _with_depth_cmd(_pfc(), 0.40)        # depth_p never read
+    """No read -> the guard falls back. The board runs DEPTH_P 2.0 (srot #175),
+    so a command of 0.8 is 0.4 m of error and refuses, and 0.2 is 0.1 m and passes."""
+    assert sp.DEPTH_P_DEFAULT == 2.0
+    fc = _with_depth_cmd(_pfc(), 0.80)        # depth_p never read
     assert fc.depth_p is None
     assert fc.check_depth_loop_settled()[0] is False
+    assert _with_depth_cmd(_pfc(), 0.20).check_depth_loop_settled()[0] is True
 
 
 def test_a_write_is_only_confirmed_by_an_echo_of_the_value_written():

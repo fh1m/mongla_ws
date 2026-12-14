@@ -377,7 +377,7 @@ Read back over MAVLink with the manager stopped, 2026-09-07 (MEASURED):
 | `THR_TRIM_EN` | **0.0** | 0.0 | slow RPM thrust normalisation **OFF** ("turn on in water") |
 | `RPM_LOOP` | 0 | 0 | open loop — the recommended setting, see §5 |
 | `RPM_MAX` / `RPM_MIN_TGT` | 3600 / 30 | | T200 ceiling at 16 V |
-| `DEPTH_P` / `I` / `D` | 0.5 / 0.1 / 0.01 | | the in-water-measured values (2026-08-07) |
+| `DEPTH_P` / `I` / `D` | 2.0 / 0.1 / 1.0 | | bench-scored (measured-bars 15.6), not yet in water; 0.5 / 0.1 / 0.01 was measured in water 2026-08-07 on the old hull |
 
 `PILOT_YAW_RATE = 160` is worth its own line: **our vision yaw gain is tuned
 against a full-scale that is 3.6× the firmware default.** Any yaw gain reasoning
