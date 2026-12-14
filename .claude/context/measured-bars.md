@@ -9949,7 +9949,8 @@ about a fifth high on the long holds, so the models are a guide and not a measur
 | P 0.05, D 0.0008 (flown) | up to 1.72 s, 150 of 152 under 1.5 s | up to 9 | up to 1.3 degrees |
 | P 0.09, D 0.002 (on the board) | all under 0.88 s | up to 5 | up to 0.5 degrees |
 
-So the raised gains are expected to settle, not shake. They have not run. The script is
+So the raised roll gains are expected to settle, not shake. Pitch was held at zero, so this says
+nothing about the raised pitch gains. Neither has run. The script is
 `roll-release-replay.py` in the test's archive.
 
 **What each stick did.** At roll P 0.025 a 30 % sideways stick rolled it 10 to 14 degrees; at 0.05
@@ -9979,7 +9980,11 @@ failsafe from firing.
 **Hull.** Inside 56.4 kPa at 20:06, 69.9 at 21:40, 70.0 at 21:57: a leak that slowed. The leak sensor
 stayed dry all evening.
 
-**Left on the board, never run:** `ATC_RAT_RLL_P` and `ATC_RAT_PIT_P` 0.09 (from 0.025 and 0.030;
-the firmware default is 0.135), `ATC_RAT_RLL_D` and `ATC_RAT_PIT_D` 0.002, `ATC_RAT_YAW_IMAX` 0.05 (from
-0.222). **Bar:** a 30 degree roll released comes back within 5 degrees in under 1.5 s with no
-shaking, and a 90 degree turn is within 3 degrees after 2 s.
+**Left on the board, never run, and the reason for them is gone.** `ATC_RAT_RLL_P` and
+`ATC_RAT_PIT_P` 0.09, `ATC_RAT_RLL_D` and `ATC_RAT_PIT_D` 0.002, `ATC_RAT_YAW_IMAX` 0.05 (from 0.222).
+Roll and pitch were raised because the hull sat at 15 to 25 degrees, and a rope was holding it. What ran
+in water, level within about 2 degrees hands off and on ropes, was roll P 0.025, then
+0.05, with D 0.0008, and pitch P 0.030 with D 0.001. The simulation of the new gains covers roll only: pitch was held at zero, so
+nothing supports tripling it. **Choose before the next dive;** starting from the set that ran is the
+safer one (bead 1rv). **Bar:** a 30 degree roll released comes back within 5 degrees in under 1.5 s
+with no shaking, and a 90 degree turn is within 3 degrees after 2 s.
