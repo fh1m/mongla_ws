@@ -20,6 +20,11 @@ how the first three attempts here flew the hull to +20 m:
 So a caller of `depth::update` must pass POSITIVE-down, while everything it
 reads off the wire is negative-down.
 """
+import json
+import os
+import random
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -61,6 +66,66 @@ def dive(target_down_m, *, damping=BAND, mass=10.233, buoyancy_n=0.0,
     return -v.plant.depth_m, peak - target_down_m, rate
 
 
+BAR30_MS = 50                   # the Bar30 task's period, config.h: ~20 Hz
+_CFG = (Path(os.environ.get('SROT_FW_DIR', '')) / 'include' / 'config.h')
+
+
+def _move_depth_rate():
+    """DEF_MOVE_DEPTH_RATE from the firmware's own config.h: the ramp lives in
+    movement.cpp, which the bench does not compile."""
+    m = re.search(r'#define DEF_MOVE_DEPTH_RATE\s+([0-9.]+)f?', _CFG.read_text())
+    return float(m.group(1))
+
+
+def dive_auto(goal_down_m, *, cd_transverse=None, mass=10.233, buoyancy_n=0.0,
+              seconds=60.0, dt=0.002, noise_m=0.002, seed=1):
+    """The vehicle's path, not a step: an AUTO `set_depth` ramps the target at
+    MOVE_DEPTH_RATE every tick, and the Bar30 delivers a stamped sample every
+    50 ms, which selects the firmware's pressure-rate derivative. Run in its own
+    process: once stamped, `depth::update` never returns to the other branch.
+    Returns (final, overshoot, seconds to enter and stay within 5 cm)."""
+    rng = random.Random(seed)
+    rate = _move_depth_rate()
+    damping = BAND if cd_transverse is None else Damping.from_cd(
+        cd_axial=0.25, cd_transverse=cd_transverse, provenance='sweep corner')
+    v = Vehicle(damping=damping, inertia=Inertia(mass_kg=mass))
+    v.plant.nu = [0.0] * 6
+    v.plant.eta = [0.0] * 6
+    b = v.board
+    b.reset()
+    b.depth_reset(0.0)
+    ramp = meas = peak = 0.0
+    inside = None
+    for k in range(int(seconds / dt)):
+        t_ms = 1000 + round(k * dt * 1000)
+        b.set_millis(t_ms)
+        if (t_ms - 1000) % BAR30_MS == 0:
+            meas = -v.plant.depth_m + rng.gauss(0.0, noise_m)
+            b.depth_pressure_stamp(t_ms)
+        ramp = min(ramp + rate * dt, goal_down_m)
+        b.depth_set_target(ramp)
+        out, _ = b.depth_update(stick_throttle=0.0, depth_m=meas, dt=dt)
+        a = v.alloc.allocate(**body_to_cad(heave=-out))
+        tau = v._wrench([dshot_to_fraction(b, x) for x in a.thrusts])
+        tau[2] += buoyancy_n
+        v.plant.step(tau, dt)
+        down = -v.plant.depth_m
+        peak = max(peak, down)
+        inside = (inside if inside is not None else k * dt) if abs(down - goal_down_m) <= 0.05 else None
+    return down, peak - goal_down_m, inside
+
+
+def auto_in_own_process(cases):
+    """`dive_auto` for each (goal, kwargs) in a fresh interpreter: a stamped run
+    would otherwise leave every later step test in this process on the
+    pressure-rate branch, silently."""
+    code = ('import json, sys; sys.path.insert(0, "."); import test_depth_loop as t; '
+            'print(json.dumps([t.dive_auto(g, **k) for g, k in json.loads(sys.argv[1])]))')
+    out = subprocess.run([sys.executable, '-c', code, json.dumps(cases)], check=True,
+                         capture_output=True, text=True, cwd=Path(__file__).parent)
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
 @pytest.mark.parametrize('target', [0.5, 1.5, 3.0])
 def test_the_depth_loop_reaches_and_holds_its_target(target):
     """It closes. ~17 mm of steady-state error on every target tried."""
@@ -77,16 +142,10 @@ def test_the_integrator_absorbs_net_buoyancy():
         assert final == pytest.approx(1.5, abs=0.02), f'{buoy} N left an offset'
 
 
-# Rev 17 (8755b85) bounds the integral's contribution, not error x time, and the
-# depth loop's limit of 1.0 was not rescaled: the cap went from Ki x 1.0 = 0.1 to
-# 1.0, and a 2 m step overshoots 0.65 m, not 0.31 (srot-control-board#154).
-# Strict: a firmware that fixes it makes these pass, which fails the run until
-# the mark is removed.
-_REV17_DEPTH = pytest.mark.xfail(strict=True, reason='srot-control-board#154: rev 17 '
-                                 'integral limit not rescaled; overshoot doubled')
+# The integral ceiling these two depend on is in heave-output units
+# (srot-control-board#154; measured-bars 15.3).
 
 
-@_REV17_DEPTH
 def test_overshoot_saturates_at_a_fixed_DISTANCE():
     """The mission-design number, and it is a distance rather than a
     percentage. The hull accelerates to a drag-limited descent (~0.68 m/s) and
@@ -101,7 +160,6 @@ def test_overshoot_saturates_at_a_fixed_DISTANCE():
     assert 0.25 < overs[2.0] < 0.40
 
 
-@_REV17_DEPTH
 def test_the_overshoot_survives_the_whole_uncertainty_band():
     """0.263 .. 0.391 m across drag, thrust and mass -- a 1.5x spread, which is
     tight enough to design against. Quote 0.4 m of clearance, not 0.3."""
@@ -112,6 +170,15 @@ def test_the_overshoot_survives_the_whole_uncertainty_band():
                                 provenance='sweep corner')
             out.append(dive(2.0, damping=d, mass=m)[1])
     assert 0.20 < min(out) and max(out) < 0.50
+
+
+def test_an_auto_set_depth_overshoots_less_than_a_step():
+    """The vehicle's own path. `set_depth` ramps the target at MOVE_DEPTH_RATE,
+    so the hull never reaches the drag-limited descent a step drives it to:
+    0.09 m past a 2 m goal against 0.31 m for the step (measured-bars 15.6)."""
+    (_, auto_over, _), = auto_in_own_process([[2.0, {}]])
+    assert auto_over < 0.5 * dive(2.0)[1]
+    assert auto_over > 0.0, 'a ramp that never reaches its goal is not a pass'
 
 
 def test_a_shallow_target_overshoots_LESS_because_it_never_gets_up_to_speed():

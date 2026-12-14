@@ -51,17 +51,6 @@ _am = _load_pure('actuation_model')
 
 DSHOT_SPAN = float(_am.DSHOT_SPAN)
 
-# FlightMode, from `include/state_types.h`. NOT a magic number -- the first
-# version of this file passed `mode=3`, which is not a FlightMode at all, so
-# `feedforward::apply` took its `stabilized` branch as FALSE and returned the
-# demands untouched. Every feedforward gain then measured identically, which
-# reads as "the layer does nothing" rather than as "it was never called".
-MODE_STABILIZE = 0
-MODE_ACRO = 1
-MODE_DEPTH_HOLD = 2
-MODE_AUTO = 23
-
-
 # ═══════════════════════════════════════════════════════════════════════════ #
 #  The frame seam, and it produced a runaway the first time it was missed
 # ═══════════════════════════════════════════════════════════════════════════ #
@@ -284,15 +273,6 @@ class Vehicle:
             else:
                 tq_r, tq_p, tq_y = held
 
-            if ff:
-                # `feedforward::apply` -- the firmware's own drag / cross-
-                # coupling layer, between the cascade and the mixer. Mode 3 is
-                # `learn=False` keeps the CoB auto-trim out of it,
-                # because a trim that learns during a scripted test is a
-                # confound, not a feature.
-                tq_r, tq_p, tq_y, _ = self.board.feedforward(
-                    roll=tq_r, pitch=tq_p, yaw=tq_y, throttle=0.0,
-                    gx=gx, gy=gy, gz=gz, mode=MODE_STABILIZE, learn=False)
             a = self.alloc.allocate(
                 **body_to_cad(roll=tq_r, pitch=tq_p, yaw=tq_y))
             cmd = [dshot_to_fraction(self.board, d) if quantise else d

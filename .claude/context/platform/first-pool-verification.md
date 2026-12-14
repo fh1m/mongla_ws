@@ -121,13 +121,14 @@ Follow the two armed bench checks in
 [`srot-integration.md`](srot-integration.md). An in-air move is **not**
 partial validation — at ~0 m, target and measurement agree.
 
-**Caution: rev 17 changed the depth gains' meaning.** The integral's limit now bounds
-its push, not error × time, and the depth loop's limit was not rescaled, so on the
-bench the same gains overshoot a 2 m step by 0.65 m instead of 0.31 m
-(srot-control-board#154, measured-bars section 15.3). Start shallow: a 0.5 m step
-(0.18 m overshoot on both), then 1 m, and keep **0.8 m** of clearance below any
-target until #154 is fixed and re-measured. If it bounces, lower `DEPTH_I` before
-touching `DEPTH_P`.
+**Caution: the bench predicts overshoot, and only water measures it.** With the gains
+`DEPTH_P` 2.0, `DEPTH_I` 0.1, `DEPTH_D` 1.0 the bench's worst case is 0.21 m; the old
+0.5 / 0.1 / 0.01 reached 0.66 m (measured-bars section 15.6). Read the three values off the
+board before the first dive. Start shallow: a 0.5 m target, then 1 m, and keep **0.5 m**
+of clearance below any target until the water record agrees. Watch `DEPTH_OUT` in a hold:
+a steady swing of several centimetres every few seconds is the thrust-curve limit cycle of
+section 15.6, not a gain problem, so check `MOT_SPIN_MIN` and `MOT_THST_EXPO` before
+touching the depth gains.
 
 **Pass:** commanded depth held within a stated band, no runaway, `DEPTH_OUT`
 present. **Record:** depth, demand and mode for the whole run.
