@@ -24,7 +24,7 @@ string target_label         # the class the pose was solved for, as OBSERVED by
 bool ok                     # false => every field below is meaningless
 string reason               # why not, when ok is false
 
-float32 yaw_deg             # + = board's normal points RIGHT of the optical axis
+float32 yaw_deg             # + = the board's face is turned to our LEFT (its outward normal points left)
 float32 pitch_deg           # + = normal points DOWN
 float32 roll_deg            # in-plane
 float32 range_m             # camera-to-target slant distance: norm(tvec), metres
