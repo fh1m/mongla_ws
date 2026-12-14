@@ -6,7 +6,9 @@ and that it stops. A cable swap between two outputs, or an ESC that never
 answers, must read as exactly that and never as a clean map.
 """
 import importlib.util
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location(
@@ -68,3 +70,71 @@ def test_axis_legs_cover_both_signs_of_every_axis():
     legs = g0.axis_legs(0.3)
     assert {(a, s > 0) for a, s in legs} == {
         (a, p) for a in ('fwd', 'lat', 'up', 'yaw') for p in (True, False)}
+
+
+# ── What the sampler admits as evidence (GitHub #707) ────────────────────────
+class _Board:
+    """pymavlink's cache: the last block of each kind, for ever."""
+    def __init__(self):
+        self.messages, self.status = {}, {}
+
+    def _cache(self, name):
+        return self.messages.get(name)
+
+    def esc_status_blocks(self):
+        return self.status
+
+    def hear(self, rpm, first=0, age=0.0):
+        name = 'ESC_TELEMETRY_1_TO_4' if first == 0 else 'ESC_TELEMETRY_5_TO_8'
+        self.messages[name] = SimpleNamespace(rpm=rpm, _mono=time.monotonic() - age)
+
+
+def test_a_block_that_stopped_arriving_is_one_row_not_many():
+    b = _Board()
+    s = g0.RpmSampler(b)
+    b.hear([4000, 0, 0, 0])
+    got = [r for _ in range(10) for r in s.rows()]
+    assert len(got) == 1 and got[0][1] == (4000, 0, 0, 0, None, None, None, None)
+
+
+def test_the_previous_outputs_spin_is_not_credited_to_the_next():
+    b = _Board()
+    b.hear([4000, 0, 0, 0])                 # telemetry dies while output 1 turns
+    time.sleep(0.01)
+    rows = g0.RpmSampler(b).rows()          # output 2's record starts
+    assert g0.answered(rows) == {}
+
+
+def test_a_held_zero_is_not_a_measured_stop():
+    b = _Board()
+    s = g0.RpmSampler(b)
+    b.hear([0, 0, 0, 0])
+    rows = s.rows()
+    b.hear([4000, 0, 0, 0])
+    rows += s.rows()
+    t_end = time.monotonic() - s.t0         # last command; telemetry is now silent
+    time.sleep(0.01)
+    for _ in range(5):
+        rows += s.rows()
+    assert g0.settle_s(rows, t_end, 1) is None
+    assert not g0.heard_after(rows, t_end, 1)
+    assert 'UNKNOWN' in g0.verdict(1, g0.answered(rows), None, heard_stop=False)
+
+
+def test_the_two_halves_are_fresh_on_their_own():
+    b = _Board()
+    s = g0.RpmSampler(b)
+    b.hear([1, 2, 3, 4])
+    b.hear([5, 6, 7, 0], first=4)
+    assert len(s.rows()) == 2
+    b.hear([5, 6, 8, 0], first=4)
+    assert [r for _, r in s.rows()] == [(None, None, None, None, 5, 6, 8, 0)]
+
+
+def test_signed_speed_keeps_its_sign_and_its_arrival():
+    b = _Board()
+    s = g0.RpmSampler(b)
+    b.status = {0: ([900, -900, 0, 0], s.t0 + 0.2), 4: ([1, 1, 1, 0], s.t0 - 9.0)}
+    [(t, rpm)] = s.signed_rows()            # the half from before the start is not evidence
+    assert abs(t - 0.2) < 1e-6 and rpm[:4] == (900, -900, 0, 0) and rpm[4:] == (None,) * 4
+    assert s.signed_rows() == []            # and the same half is not read twice

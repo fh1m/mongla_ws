@@ -213,15 +213,8 @@ class SrotMotion:
         ACK that names none is ours only on a board that does not return
         tokens. Without `token` (the drain) every ACK of ours is returned.
         """
-        ack = (self._own_ack if getattr(self, '_own_ack_fed', False)
-               else self._cache('COMMAND_ACK'))
-        if ack is None or getattr(ack, 'command', None) != sp.CMD_SROT_MOVE:
-            return None
-        if (getattr(ack, 'get_srcSystem', lambda: sp.VEHICLE_SYSID)() != sp.VEHICLE_SYSID
-                or getattr(ack, 'get_srcComponent', lambda: sp.VEHICLE_COMPID)() != sp.VEHICLE_COMPID):
-            return None
-        if (getattr(ack, 'target_system', 0) not in (0, sp.SOURCE_SYSID)
-                or getattr(ack, 'target_component', 0) not in (0, sp.SOURCE_COMPID)):
+        ack = self._ack_for(sp.CMD_SROT_MOVE)
+        if ack is None:
             return None
         if token is not None:
             named = sp.move_ack_token(getattr(ack, 'result_param2', 0))

@@ -113,7 +113,7 @@ class SrotBench:
                        min(sp.MOTOR_TEST_WINDOW_MAX_MS, 1000.0)) / 1000.0
         period = 1.0 / sp.MOTOR_TEST_KEEPALIVE_HZ
         deadline = time.monotonic() + max(0.0, float(seconds))
-        next_t = time.monotonic()
+        next_t = begun = time.monotonic()
         sent = 0
         while time.monotonic() < deadline:
             if abort_fn is not None and abort_fn():
@@ -137,9 +137,8 @@ class SrotBench:
             # would also eat the caller's requested duration: waiting a
             # second for an ACK that never comes turned a 1 s test into one
             # keep-alive, which the board expires.
-            ack = self._cache('COMMAND_ACK')
-            if ack is not None and int(getattr(ack, 'command', 0)) == \
-                    sp.CMD_DO_MOTOR_TEST:
+            ack = self._ack_for(sp.CMD_DO_MOTOR_TEST, since=begun)
+            if ack is not None:
                 res = int(ack.result)
                 if res != sp.ACK_ACCEPTED:
                     st = self._statustext()

@@ -39,6 +39,8 @@ class SrotStandaloneLink:
                 ('BATTERY_STATUS', 'note_battery'),
                 ('STATUSTEXT', 'note_statustext'),
                 ('PARAM_VALUE', 'note_param_value'),
+                ('UNKNOWN_291', 'note_esc_status'),
+                ('ESC_STATUS', 'note_esc_status'),
                 ('COMMAND_ACK', 'note_command_ack'))}
             next_heartbeat = 0.0
             while not self._stop.is_set():

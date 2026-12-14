@@ -46,7 +46,7 @@ import math
 import threading
 import time
 
-from ._srot_base import mavutil, _ARMED_FLAG, _POLL_S, _LINK_STALE_S, _rx_age
+from ._srot_base import mavutil, _ARMED_FLAG, _POLL_S, _LINK_STALE_S, _ack_is_ours, _rx_age
 from .srot_bench import SrotBench
 from .srot_health import SrotHealth
 from .srot_params import SrotParams
@@ -146,6 +146,8 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         self._esc_lost = set()
         self._esc_silent = set()
         self._esc_turned = set()
+        self._esc_blocks = {}          # see `note_esc_status`
+        self._esc_blocks_fed = False
         self._last_nvf = None
         # battery id -> (voltage_v, current_a, stamp). SAME single-slot trap as
         # NAMED_VALUE_FLOAT, one layer down: the board sends TWO BATTERY_STATUS
@@ -241,13 +243,24 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
     def note_command_ack(self, msg):
         """Reader-thread hook: keep a COMMAND_ACK only if the board sent it to us."""
         self._own_ack_fed = True
-        if (getattr(msg, 'get_srcSystem', lambda: sp.VEHICLE_SYSID)() != sp.VEHICLE_SYSID
-                or getattr(msg, 'get_srcComponent', lambda: sp.VEHICLE_COMPID)() != sp.VEHICLE_COMPID):
-            return
-        if (getattr(msg, 'target_system', 0) not in (0, sp.SOURCE_SYSID)
-                or getattr(msg, 'target_component', 0) not in (0, sp.SOURCE_COMPID)):
-            return
-        self._own_ack = msg
+        if _ack_is_ours(msg):
+            self._own_ack = msg
+
+    def _ack_for(self, command, since=None):
+        """Our latest COMMAND_ACK for `command`, or None. The one way to read one.
+
+        With `since`, only an ACK received after that monotonic time: clearing the
+        slot does nothing about one still in the socket buffer, which the reader
+        parses a moment later and which then looks like the new command's answer
+        (measured with back-to-back DO_SET_SERVO).
+        """
+        ack = (self._own_ack if getattr(self, '_own_ack_fed', False)
+               else self._cache('COMMAND_ACK'))
+        if ack is None or getattr(ack, 'command', None) != command or not _ack_is_ours(ack):
+            return None
+        if since is not None and _rx_age(ack) >= time.monotonic() - since:
+            return None
+        return ack
 
     def _named_value(self, name, max_age_s: float = NAMED_MAX_AGE_S):
         """Latest NAMED_VALUE_FLOAT for `name`, or None if it has not arrived recently.
@@ -558,8 +571,8 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
             if abort is not None and abort():
                 return (self._disarm_after_abort() if arm else
                         (False, 'DISARM_SUPERSEDED'))
-            ack = self._cache('COMMAND_ACK')
-            if ack is not None and ack.command == mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM:
+            ack = self._ack_for(mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM, since=sent)
+            if ack is not None:
                 if ack.result == sp.ACK_FAILED:
                     st = self._statustext()
                     return False, f'PREARM_REJECTED: {st}' if st else 'PREARM_REJECTED'
@@ -601,6 +614,7 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         if target is None:
             return False, (f"unknown SROT mode '{mode}' -- valid: "
                        f"{', '.join(sorted(sp.MODE_INTS))}")
+        preempts = target == sp.MODE_INTS['SURFACE']
         sent = time.monotonic()
         if self._command_long(
             mavutil.mavlink.MAV_CMD_DO_SET_MODE,
@@ -619,6 +633,17 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
             if (hb is not None and int(hb.custom_mode) == target
                     and _rx_age(hb) < time.monotonic() - sent):
                 return True, mode
+            # The board's own refusal, instead of waiting out the timeout. Not for
+            # SURFACE: ACK 176 names no request, so the refusal of a mode change
+            # that surfacing displaced reads the same, and surfacing must not give
+            # up on it. ACCEPTED proves admission only; the heartbeat decides.
+            ack = None if preempts else self._ack_for(
+                mavutil.mavlink.MAV_CMD_DO_SET_MODE, since=sent)
+            if ack is not None and ack.result in (
+                    sp.ACK_DENIED, sp.ACK_TEMPORARILY_REJECTED, sp.ACK_FAILED):
+                st = self._statustext(since=sent)
+                return False, (f'{mode} refused: {sp.ACK_NAMES.get(ack.result, ack.result)}'
+                               + (f' ({st})' if st else ''))
             time.sleep(_POLL_S)
         cur = sp.mode_name(getattr(self._vehicle_hb(), 'custom_mode', -1))
         st = self._statustext()
@@ -698,14 +723,8 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
             return ACTUATION_NOT_SENT
         deadline = sent + timeout
         while time.monotonic() < deadline:
-            ack = self._cache('COMMAND_ACK')
-            # Heard since the send, on the reader's monotonic stamp (`_rx_age`).
-            # It compared wall clocks, and an ACK with no stamp at all counted as
-            # fresh -- the default was the send time itself. The Pi has no RTC,
-            # so the first NTP sync at the pool can step the wall clock between
-            # the send and the answer. (Cloud audit, 2026-11-07.)
-            if (ack is not None and ack.command == sp.CMD_DO_SET_SERVO
-                    and _rx_age(ack) < time.monotonic() - sent):
+            ack = self._ack_for(sp.CMD_DO_SET_SERVO, since=sent)
+            if ack is not None:
                 return int(ack.result)
             time.sleep(_POLL_S)
         return None

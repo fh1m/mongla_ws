@@ -49,6 +49,7 @@ from pymavlink import mavutil                                   # noqa: E402
 
 from mongla_control.fc import srot_protocol as sp               # noqa: E402
 from mongla_control.fc.port_guard import PortGuard              # noqa: E402
+from mongla_control.fc._srot_base import _rx_age                # noqa: E402
 from mongla_control.fc.srot_fc import SrotFC                    # noqa: E402
 from mongla_control.fc.srot_link import SrotStandaloneLink      # noqa: E402
 
@@ -88,7 +89,13 @@ def settle_s(rows, t_end, channel, floor=TURNING_RPM):
     return None
 
 
-def verdict(output, turned, settle):
+def heard_after(rows, t_end, channel):
+    """True when `channel` reported at all after `t_end`."""
+    return any(t >= t_end and len(rpm or ()) >= channel and rpm[channel - 1] is not None
+               for t, rpm in rows)
+
+
+def verdict(output, turned, settle, heard_stop=True):
     """One line on one output: 'ok' or what is wrong with it."""
     if not turned:
         return f'no ESC answered output {output} (unpowered, unplugged or no telemetry)'
@@ -97,6 +104,8 @@ def verdict(output, turned, settle):
     others = sorted(c for c in turned if c != output)
     if others:
         return f'output {output}: channel(s) {others} also turned (wash, or a shared signal)'
+    if settle is None and not heard_stop:
+        return f'output {output} stop UNKNOWN: no telemetry after the last command'
     if settle is None:
         return f'output {output} did not stop within the record'
     if settle > SETTLE_LIMIT_S:
@@ -104,14 +113,57 @@ def verdict(output, turned, settle):
     return 'ok'
 
 
-def _rpm_now(fc):
-    """The eight ESC_TELEMETRY rpm values, None for a block not yet heard."""
-    out = []
-    for name in ('ESC_TELEMETRY_1_TO_4', 'ESC_TELEMETRY_5_TO_8'):
-        block = fc._cache(name)
-        rpm = getattr(block, 'rpm', None) if block is not None else None
-        out += list(rpm) if rpm else [None] * 4
-    return tuple(out)
+class RpmSampler:
+    """Each ESC telemetry block once, at the time it ARRIVED.
+
+    pymavlink keeps the last block for ever, so reading it on a timer repeated
+    one value as fresh evidence: a block that stopped arriving still read "turning"
+    and was credited to the next output, and a held zero read as a stop nobody
+    measured (GitHub #707). A block heard before this sampler was made, or already
+    read, gives nothing; a channel not in the block is None.
+    """
+    BLOCKS = (('ESC_TELEMETRY_1_TO_4', 0), ('ESC_TELEMETRY_5_TO_8', 4))
+
+    def __init__(self, fc):
+        self.fc, self.t0 = fc, time.monotonic()
+        self._seen = {}
+
+    def new(self, name):
+        """(seconds since the start, message) for a block not read before, or None."""
+        block = self.fc._cache(name)
+        if block is None or block is self._seen.get(name):
+            return None
+        self._seen[name] = block
+        t = time.monotonic() - self.t0 - _rx_age(block)
+        return None if t < 0.0 else (t, block)
+
+    def rows(self):
+        out = []
+        for name, first in self.BLOCKS:
+            got = self.new(name)
+            rpm = list(getattr(got[1], 'rpm', None) or ()) if got else []
+            if rpm:
+                row = [None] * 8
+                row[first:first + len(rpm)] = rpm
+                out.append((got[0], tuple(row[:8])))
+        return out
+
+    def signed_rows(self):
+        """ESC_STATUS (sign from the commanded direction) when the board sends it,
+        else the ESC_TELEMETRY magnitude."""
+        blocks = self.fc.esc_status_blocks()
+        if not blocks:
+            return self.rows()
+        out = []
+        for first, (rpm, heard) in sorted(blocks.items()):
+            if heard == self._seen.get(first):
+                continue
+            self._seen[first] = heard
+            if heard >= self.t0:
+                row = [None] * 8
+                row[first:first + 4] = rpm
+                out.append((heard - self.t0, tuple(row)))
+        return out
 
 
 def _await_kill_state(fc, timeout_s=3.0):
@@ -134,11 +186,12 @@ def map_outputs(fc, outputs, throttle, seconds, aborted, after_s=2.0):
             records.append({'output': n, 'ran': False, 'why': why})
             print(f'output {n}: not run -- {why}')
             break
-        rows, stop, t0 = [], threading.Event(), time.monotonic()
+        rows, stop, sampler = [], threading.Event(), RpmSampler(fc)
+        t0 = sampler.t0
 
         def sample():
             while not stop.is_set():
-                rows.append((time.monotonic() - t0, _rpm_now(fc)))
+                rows.extend(sampler.rows())
                 stop.wait(0.05)
         th = threading.Thread(target=sample, daemon=True)
         th.start()
@@ -150,7 +203,7 @@ def map_outputs(fc, outputs, throttle, seconds, aborted, after_s=2.0):
         th.join(1.0)
         turned = answered(rows)
         settle = settle_s(rows, t_end, n) if n in turned else None
-        line = verdict(n, turned, settle)
+        line = verdict(n, turned, settle, heard_stop=heard_after(rows, t_end, n))
         records.append({'output': n, 'ran': True, 'test_ok': ok, 'why': why,
                         'turned': turned, 'settle_s': settle, 'verdict': line})
         print(f'  {line}; peak {turned}; test: {why}')
@@ -179,13 +232,6 @@ def held_level(rows, hold_s):
     return out
 
 
-def _signed_rpm_now(fc):
-    """ESC_STATUS signed rpm (sign from the commanded direction), else the
-    ESC_TELEMETRY magnitude."""
-    signed = fc.esc_status_rpm()
-    return tuple(signed) if signed is not None else _rpm_now(fc)
-
-
 def axis_probe(fc, level, seconds, aborted):
     """One MANUAL leg per axis and sign. Returns [(axis, demand, levels)]."""
     _await_kill_state(fc)
@@ -199,11 +245,12 @@ def axis_probe(fc, level, seconds, aborted):
             break
         cmd = dict(fwd=0.0, lat=0.0, up=0.0, yaw=0.0)
         cmd[axis] = demand
-        rows, t0 = [], time.monotonic()
+        rows, sampler = [], RpmSampler(fc)
+        t0 = sampler.t0
         try:
             while time.monotonic() - t0 < seconds and not aborted():
                 fc.manual(**cmd)
-                rows.append((time.monotonic() - t0, _signed_rpm_now(fc)))
+                rows.extend(sampler.signed_rows())
                 time.sleep(0.05)
         finally:
             for _ in range(5):

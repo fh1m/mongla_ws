@@ -56,6 +56,11 @@ def _decode_esc_status(buf):
         return int(fields[-1]), [int(v) for v in fields[1:5]]
     except Exception:                              # noqa: BLE001
         return None
+
+
+# Five periods of the board's 5 Hz ESC stream.
+_ESC_STATUS_FRESH_S = 1.0
+
 # The boot burst (task_mavlink.cpp) opens with the reset reason, so this line
 # is how we know we saw a boot at all.
 _BOOT_MARK = 'RST: '
@@ -230,10 +235,12 @@ class SrotHealth:
         if self._esc_present is not None:
             self._esc_present |= turning
 
-    def _statustext(self, *, max_severity: int = 7) -> str:
+    def _statustext(self, *, max_severity: int = 7, since=None) -> str:
         msg = self._cache('STATUSTEXT')
         if msg is None or getattr(msg, 'severity', max_severity) > max_severity:
             return ''
+        if since is not None and _rx_age(msg) >= time.monotonic() - since:
+            return ''                # an earlier line does not explain this command
         text = getattr(msg, 'text', '')
         return text.decode() if isinstance(text, bytes) else str(text)
 
@@ -317,29 +324,45 @@ class SrotHealth:
         unvalidated -- a corrupted frame would otherwise read as plausible RPM.
         `crc_extra` for ESC_STATUS is 10.
 
-        Returns a tuple of 8 signed ints, or None if nothing valid has arrived.
+        Returns a tuple of 8 signed ints, or None if nothing valid arrived within
+        `_ESC_STATUS_FRESH_S`: a motor that stopped reporting is not still turning.
         Absence, never zeros: a stopped thruster and a missing message are not
         the same fact.
         """
         out = [None] * 8
-        got = False
-        for key in ('UNKNOWN_291', 'ESC_STATUS'):
-            msg = self._cache(key)
-            if msg is None:
-                continue
-            try:
-                buf = bytes(msg.get_msgbuf())
-            except Exception:                      # noqa: BLE001
-                continue
-            block = _decode_esc_status(buf)
-            if block is None:
-                continue
-            index, rpm = block
-            for i, v in enumerate(rpm):
-                if 0 <= index + i < 8:
-                    out[index + i] = v
-                    got = True
-        return tuple(out) if got else None
+        for first, (rpm, heard) in self.esc_status_blocks().items():
+            if time.monotonic() - heard <= _ESC_STATUS_FRESH_S:
+                out[first:first + 4] = rpm
+        return tuple(out) if any(v is not None for v in out) else None
+
+    def note_esc_status(self, msg) -> None:
+        """Reader-thread hook: keep each half of ESC_STATUS under its first motor.
+
+        The board sends motors 1-4 and 5-8 back to back, and one slot per msgid
+        keeps only the second. On two recorded bench sessions a 20 Hz poll of the
+        slot found motors 1-4 in 3 % of reads, with both halves sent equally often.
+        """
+        self._esc_blocks_fed = True
+        self._file_esc_status(msg)
+
+    def _file_esc_status(self, msg) -> None:
+        try:
+            block = _decode_esc_status(bytes(msg.get_msgbuf()))
+        except Exception:                          # noqa: BLE001 -- a bad frame has no buffer
+            return
+        if block is not None and block[0] in (0, 4):
+            # Replaced whole, so a reader on another thread never sees half an edit.
+            self._esc_blocks = {**self._esc_blocks,
+                                block[0]: (block[1], time.monotonic() - _rx_age(msg))}
+
+    def esc_status_blocks(self) -> dict:
+        """{first motor index: ([rpm x4], monotonic arrival)}, as last heard."""
+        if not self._esc_blocks_fed:               # no reader: the slot is all there is
+            for key in ('UNKNOWN_291', 'ESC_STATUS'):
+                msg = self._cache(key)
+                if msg is not None:
+                    self._file_esc_status(msg)
+        return self._esc_blocks
 
     def thruster_health(self):
         """(ok, reason) -- is every thruster reporting and turning as commanded?
