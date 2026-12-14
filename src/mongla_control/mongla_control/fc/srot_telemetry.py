@@ -20,6 +20,29 @@ from . import srot_protocol as sp
 class SrotTelemetry:
     """The telemetry part of `SrotFC` (see the module docstring)."""
 
+    def _note_rpm_mask(self, msg):
+        # Firmware sends the two banks immediately before the mask. Copy the
+        # matching burst here, before the reader replaces either cache entry.
+        if (msg.get_srcSystem(), msg.get_srcComponent()) != (sp.VEHICLE_SYSID, sp.VEHICLE_COMPID):
+            return
+        previous = getattr(self, '_rpm_burst', None)
+        if previous is not None and previous[0] is msg:
+            return
+        value = float(msg.value)
+        mask = int(value) if value.is_integer() and 0 <= value <= 255 else 0
+        slots = [None] * 8
+        for bank, name in enumerate(('ESC_TELEMETRY_1_TO_4', 'ESC_TELEMETRY_5_TO_8')):
+            block = self._cache(name)
+            if (block is None or not 0 <= _rx_age(block) < 0.1
+                    or (block.get_srcSystem(), block.get_srcComponent()) != (sp.VEHICLE_SYSID, sp.VEHICLE_COMPID)
+                    or block.get_seq() != (msg.get_seq() - 2 + bank) % 256):
+                continue
+            for i, (rpm, present) in enumerate(zip(block.rpm[:4], block.count[:4])):
+                channel = bank * 4 + i
+                if present and mask & (1 << channel):
+                    slots[channel] = int(rpm)
+        self._rpm_burst = (msg, tuple(slots))
+
     def telemetry(self) -> Telemetry:
         t = Telemetry()
         hb = self._vehicle_hb()
@@ -59,29 +82,31 @@ class SrotTelemetry:
         main = batteries.get(sp.BATTERY_ID_MAIN)
         if main is not None:
             t.battery_voltage = main['voltage']
-        # Per-thruster RPM (Bluejay bidirectional DShot).
-        #
-        # This is always empty on pymavlink 2.4.49: upstream MAVLink removed the
-        # WIP messages 290/291 from `common`, so ESC_STATUS (291) is in NO dialect we
-        # ship (checked common / ardupilotmega / all / development). pymavlink drops
-        # any msgid missing from its CRC-extra table SILENTLY -- no error, no callback
-        # -- so the board can be reporting RPM perfectly while we read nothing. Bondor
-        # lost every RPM packet to exactly this and it looked like an ESC fault.
-        #
-        # RESOLVED as of fw behaviour rev 2, exactly as this comment proposed: the board
-        # now ALSO emits ESC_TELEMETRY_1_TO_4 (11030) + ESC_TELEMETRY_5_TO_8 (11031),
-        # which ARE in the ardupilotmega dialect and carry 4 ESCs each -- an exact fit
-        # for our 8 thrusters. `/mongla/esc_rpm` is built on that fallback below (see
-        # `_publish_srot_telemetry`), NOT on the ESC_STATUS branch, which stays only so
-        # the read is free if pymavlink ever regains 291.
-        esc = self._cache('ESC_STATUS')
-        if esc is not None:
-            t.rpm = tuple(int(r) for r in getattr(esc, 'rpm', ()) or ())
-        elif t.rpm == ():
-            for name in ('ESC_TELEMETRY_1_TO_4', 'ESC_TELEMETRY_5_TO_8'):
-                block = self._cache(name)
-                if block is not None:
-                    t.rpm = t.rpm + tuple(int(r) for r in getattr(block, 'rpm', ()) or ())
+        # Once the board advertises validity, never fall back to a stale
+        # unsigned bank. Only the immediately preceding pair can supply RPM.
+        self._drain_named()
+        burst = getattr(self, '_rpm_burst', None)
+        if burst is not None:
+            marker, slots = burst
+            if 0 <= _rx_age(marker) < 0.5:
+                t.rpm = slots
+        else:
+            esc = self._cache('ESC_STATUS')
+            if esc is not None:
+                t.rpm = tuple(int(r) for r in getattr(esc, 'rpm', ()) or ())
+            else:
+                # Old boards have no marker. Preserve output indices and
+                # withhold ambiguous zeroes until their firmware is updated.
+                slots = [None] * 8
+                for bank, name in enumerate(('ESC_TELEMETRY_1_TO_4', 'ESC_TELEMETRY_5_TO_8')):
+                    block = self._cache(name)
+                    if block is None or not 0 <= _rx_age(block) < 0.5:
+                        continue
+                    for i, (rpm, present) in enumerate(zip(block.rpm[:4], getattr(block, 'count', ())[:4])):
+                        if present and rpm:
+                            slots[bank * 4 + i] = int(rpm)
+                if any(v is not None for v in slots):
+                    t.rpm = tuple(slots)
         # The latched health bit FIRST, the multiplexed scalar only as a fallback.
         # NAMED_VALUE_FLOAT('LEAK') is deprecated as of rev 3 and is observed
         # roughly one call in fifteen; the bit is deterministic.

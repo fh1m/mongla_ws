@@ -112,7 +112,7 @@ class Telemetry:
     """One read of the vehicle (`SrotFC.telemetry()`).
 
     Missing numerics are NaN and missing strings empty, matching MonglaState's
-    "no data" convention. ``rpm`` is per-thruster (ESC_TELEMETRY);
+    "no data" convention. ``rpm`` uses None for unavailable ESC slots;
     ``leak`` is the SYS_STATUS leak health bit, else the deprecated
     `NAMED_VALUE_FLOAT('LEAK')`, else None; ``water_temp_c`` is `NAMED_VALUE_FLOAT`.
     """

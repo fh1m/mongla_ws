@@ -385,6 +385,8 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         mname = mname.strip('\x00').strip()
         if mname:
             self._named_cache[mname] = (float(msg.value), time.monotonic())
+        if mname == 'RPM_VALID':
+            self._note_rpm_mask(msg)
         if mname == 'MOVE_CAP' and math.isfinite(float(msg.value)) and (
                 int(msg.value) & sp.MOVE_CAP_TOKEN):
             self._board_tokens = True

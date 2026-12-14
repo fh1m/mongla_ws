@@ -87,6 +87,7 @@ def test_rpm_row_keeps_real_zeros_but_reports_absence():
     """Unlike temperature, 0 RPM IS a legitimate reading for a stopped ESC -- so an
     all-zero RPM row is rendered, and only a MISSING frame is `--`."""
     assert sfmt.rpm_row([]) == '--'
+    assert sfmt.rpm_row([None, 0, 300]).split() == ['--', '0', '300']
     assert sfmt.rpm_row([0] * 8).split() == ['0'] * 8
 
 

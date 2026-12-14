@@ -101,7 +101,7 @@ def rpm_row(values) -> str:
     """
     if not values:
         return ABSENT
-    return ' '.join(f'{int(v):>5d}' for v in values)
+    return ' '.join(f'{int(v):>5d}' if v is not None else f'{ABSENT:>5}' for v in values)
 
 
 def esc_temp_row(values) -> str:
