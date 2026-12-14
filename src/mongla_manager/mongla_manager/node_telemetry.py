@@ -478,21 +478,14 @@ class TelemetryMixin:
             self.get_logger().debug(f'[TELEM] srot telemetry read failed: {exc!r}')
             return
 
-        # Absence, not zeros. `tel.rpm` is a tuple of eight, so `if tel.rpm`
-        # is TRUE even when every slot is 0 -- and the board fills all eight
-        # slots whether or not an ESC is attached (measured: 958 CRC-valid
-        # frames, no ESCs, every rpm exactly 0). This topic was therefore
-        # publishing eight fabricated zeros at 2 Hz on a hull with no thrusters.
-        #
-        # The discriminator is NOT "are the values zero" -- an idle armed hull
-        # with real ESCs also reads zero, and that is genuine data. It is
-        # whether the board has ANNOUNCED presence, which is the same source of
-        # truth the thrusters health reporter grades. Unannounced publishes
-        # nothing, so a consumer sees no message rather than a confident zero.
+        # ESC presence includes extended telemetry. Also require at least
+        # one measured speed. A measured zero is a publishable value.
         present, _lost = getattr(self.fc, 'esc_presence', lambda: (None, set()))()
-        if tel.rpm and present and self.esc_rpm_publisher is not None:
+        if (tel.rpm and present and self.esc_rpm_publisher is not None
+                and any(r is not None for r in tel.rpm)):
             msg = self._Int32MultiArray()
-            msg.data = [int(r) for r in tel.rpm]
+            # Preserve channel indices. INT32_MIN cannot be an ESC speed.
+            msg.data = [int(r) if r is not None else -2147483648 for r in tel.rpm]
             self.esc_rpm_publisher.publish(msg)
         self._publish_flare_order()
         self._vel_uplink_watchdog()

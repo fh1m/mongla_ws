@@ -929,6 +929,12 @@ function depthRate(h, now) {
   return (r[r.length - 1][1] - r[0][1]) / ((r[r.length - 1][0] - r[0][0]) / 1000);
 }
 
+// /mongla/esc_rpm keeps each ESC's slot; a slot with no measured speed is
+// INT32_MIN (node_telemetry), which is absence, never a speed to draw or scale by.
+const RPM_ABSENT = -2147483648;
+const rpmOf = (data) => Array.from(data || []).map((r) => (r === RPM_ABSENT ? null : r));
+const rpmPeak = (rpm) => Math.max(1000, ...rpm.filter((r) => r !== null).map((r) => Math.abs(r)));
+
 function vitalsOf(s, now) {
   const v = s.v || {};
   const stale = !s.vAt || (now - s.vAt) / 1000 > FRESH_S;
@@ -942,7 +948,7 @@ function vitalsOf(s, now) {
   return {
     stale, ageS: s.vAt ? (now - s.vAt) / 1000 : NaN,
     armed: !!v.armed, mode: v.mode || "", yaw: v.yaw_deg, below: fin(v.depth_m) ? -v.depth_m : NaN,
-    surge: d.x, sway: d.y, health, rpm, peak: Math.max(1000, ...rpm.map((r) => Math.abs(r))),
+    surge: d.x, sway: d.y, health, rpm, peak: rpmPeak(rpm),
     pack: s.pAt && (now - s.pAt) / 1000 <= FRESH_S && s.pack ? s.pack.voltage : NaN,
     rail: v.battery_voltage,
     att: s.aAt && (now - s.aAt) / 1000 <= FRESH_S ? s.att : null,
@@ -1127,7 +1133,9 @@ function vitalsSvg(g) {
   ];
   // One spinner per ESC the board reports; speed and sense from its rpm.
   const escs = g.rpm.length ? g.rpm.map((r, i) => {
-    const x = 410 + i * 28, y = 252, f = Math.abs(r) / g.peak;
+    const x = 410 + i * 28, y = 252, f = r === null ? 0 : Math.abs(r) / g.peak;
+    if (r === null) return svg("g", {}, svg("title", {}, `ESC ${i + 1}: no speed reading`),
+      svg("circle", { cx: x, cy: y, r: 11, class: "esc absent", "stroke-dasharray": "3 3" }));
     const blades = svg("g", { class: f > 0.01 ? "spin" : "",
       style: f > 0.01 ? `animation-duration:${(0.3 + 1.7 * (1 - f)).toFixed(2)}s;animation-direction:${r < 0 ? "reverse" : "normal"};${phase(1000)}` : "" },
       svg("path", { d: `M${x} ${y - 9} L${x + 3} ${y} L${x - 3} ${y} z M${x} ${y + 9} L${x - 3} ${y} L${x + 3} ${y} z`, class: "blade" }));
@@ -1230,7 +1238,7 @@ const INSTRUMENTS = {
       else if (topic === "/mongla/imu") { s.att = attitudeOf(m); s.aAt = heard(); }
       else if (topic === "/mongla/localization/state") { s.loc = m; s.locAt = heard(); }
       else if (topic === "/mongla/demand") { s.demand = m.vector; s.dAt = heard(); }
-      else if (topic === "/mongla/esc_rpm") { s.rpm = Array.from(m.data || []); s.rAt = heard(); }
+      else if (topic === "/mongla/esc_rpm") { s.rpm = rpmOf(m.data); s.rAt = heard(); }
       else if (topic === "/mongla/thruster_pack") { s.pack = m; s.pAt = heard(); }
       else foldDiagnostics(s, m);
     },
@@ -1502,8 +1510,8 @@ const INSTRUMENTS = {
     fold(s, topic, m) {
       if (topic === "/mongla/demand") { s.demand = m.vector; s.dAt = heard(); }
       else if (topic === "/mongla/esc_rpm") {
-        s.rpm = Array.from(m.data || []); s.rAt = heard();
-        s.peak = Math.max(s.peak || 1000, ...s.rpm.map((r) => Math.abs(r)));
+        s.rpm = rpmOf(m.data); s.rAt = heard();
+        s.peak = Math.max(s.peak || 1000, rpmPeak(s.rpm));
       } else if (topic === "/mongla/thruster_pack") { s.pack = m; s.pAt = heard(); }
       else { s.state = m; s.sAt = heard(); }
     },
@@ -1521,7 +1529,8 @@ const INSTRUMENTS = {
         // As many bars as ESCs the board reports: the hull's count is the board's to say.
         rpm.length ? el("div", { style: `display:grid;grid-template-columns:repeat(${rpm.length},1fr);gap:4px;align-items:end;height:70px` },
           ...rpm.map((r, i) => el("div", { style: "display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end" },
-            el("div", { style: `width:100%;height:${(100 * Math.abs(r)) / s.peak}%;background:${r < 0 ? "var(--mb-amber)" : "var(--mb-sea)"};border-radius:2px 2px 0 0` }),
+            r === null ? el("span", { class: "note" }, "--")
+              : el("div", { style: `width:100%;height:${(100 * Math.abs(r)) / s.peak}%;background:${r < 0 ? "var(--mb-amber)" : "var(--mb-sea)"};border-radius:2px 2px 0 0` }),
             el("span", { class: "note" }, String(i + 1))))) : null,
         kv(["demand age", `${num(ageS(s.dAt), 1)} s`, ageS(s.dAt) > FRESH_S ? "warn" : ""],
           ["ESC age", `${num(ageS(s.rAt), 1)} s`, ageS(s.rAt) > FRESH_S ? "warn" : ""],
@@ -1908,7 +1917,7 @@ async function syncBrowserLayouts() {
 }
 
 module.exports = {
-  healthNow, managerHeard, vitalsOf, signalBars, WATCH_CELLS, captionOf, foldCaption, fitText, NAV_WHY_CHARS,
+  healthNow, managerHeard, vitalsOf, rpmOf, signalBars, WATCH_CELLS, captionOf, foldCaption, fitText, NAV_WHY_CHARS,
   attitudeOf, depthRate, vitalsSvg, chainBoxes, chainSvg, classesOf, staleWorking, layoutUpdates,
   activate(extensionContext) {
     syncLayouts().catch((e) => console.warn(`[batighor] layout sync: ${e}`));
