@@ -192,7 +192,7 @@ is how `recommend()` happened.
 - [119. THE VELOCITY UPLINK COSTS 680 BYTES A SECOND, IN THE DIRECTION THAT WAS NEVER FULL (2026-12-08)](#119-the-velocity-uplink-costs-680-bytes-a-second-in-the-direction-that-was-never-full-2026-12-08)
 - [120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14)](#120-free-heap-on-hengla-c7e4c0d-is-78-824-bytes-flat-2026-12-14)
 - [121. ESC STARTUP POWER 102/38: EVERY START UNDER 0.42 S, AGAINST STALLS AND 10 S BEFORE (2026-12-14)](#121-esc-startup-power-10238-every-start-under-042-s-against-stalls-and-10-s-before-2026-12-14)
-- [122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS; PUSHED OVER IN ROLL IT HANGS AT 15 TO 25 (2026-12-14)](#122-first-water-hands-off-it-holds-level-within-23-degrees-rms-pushed-over-in-roll-it-hangs-at-15-to-25-2026-12-14)
+- [122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS (2026-12-14)](#122-first-water-hands-off-it-holds-level-within-23-degrees-rms-2026-12-14)
 <!-- contents:end -->
 
 ---
@@ -9904,7 +9904,7 @@ this change, brings the default back. Kutum keeps the backup with them,
 `~/mongla/esc-backup/2026-12-14-startpower-102-38`. Repeat this trial after any ESC change.
 
 
-## 122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS; PUSHED OVER IN ROLL IT HANGS AT 15 TO 25 (2026-12-14)
+## 122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS (2026-12-14)
 
 Water polo pool, Bangladesh. Firmware `6135a88`, `FRAME_CLASS` 4, seven thrusters. Driven **by
 hand from Bondor**, in STABILIZE unless it says otherwise, held on ropes at 0.2 to 0.6 m. Kutum
@@ -9930,8 +9930,27 @@ well it would hold free.
 
 **Pushed over by hand.** Yaw came back from 18, 89, 111 and 109 degrees to within 3 in 0.3 to
 1.3 s after leaving the peak, overshooting 1 to 14 degrees, and then sat 4 to 9 degrees off for
-several seconds while the integral unwound. Roll did not: at `ATC_RAT_RLL_P` 0.05 it **stayed at
-15, 23 and 25 degrees** with the roll pair at 30, 47 and 62 %. The push was the right way and too weak.
+several seconds while the integral unwound.
+
+**Roll strength is not measured. Retracted: "too weak, it hangs at 15 to 25 degrees."** At
+`ATC_RAT_RLL_P` 0.05 the hull did sit at 15, 23 and 25 degrees with the roll pair at 30, 47 and 62 %.
+But at 22:03:10 it sat still at 23 for 1.5 s (rates within 2 degrees/s) while the effort rose from 45 to
+50 %, then came back from 22 to 5 degrees in 0.6 s while the effort was *falling* to 39 %. Something
+outside let go: a hand or a rope.
+
+Checked by running the recorded roll through the firmware's own `stabilize()` in the control bench, then
+fitting one-axis hull models to that release. 152 of 648 models match it within 3 degrees rms. Left
+alone from 23 degrees, every one of them would have been at 7 to 11 degrees after 1.5 s; the hull was at
+22. The replayed effort matched the recorded one to 0.048 rms, **outside the 0.03 set beforehand**, and reads
+about a fifth high on the long holds, so the models are a guide and not a measurement.
+
+| gains, 30 degrees, free | settles within 5 degrees | overshoot | still swinging after 4 s |
+|---|---|---|---|
+| P 0.05, D 0.0008 (flown) | up to 1.72 s, 150 of 152 under 1.5 s | up to 9 | up to 1.3 degrees |
+| P 0.09, D 0.002 (on the board) | all under 0.88 s | up to 5 | up to 0.5 degrees |
+
+So the raised gains are expected to settle, not shake. They have not run. The script is
+`roll-release-replay.py` in the test's archive.
 
 **What each stick did.** At roll P 0.025 a 30 % sideways stick rolled it 10 to 14 degrees; at 0.05
 a 43 % stick rolled it 6 to 8, and up to 14 late in the run when it had begun to lean, cause
@@ -9944,7 +9963,10 @@ pushing down is unlikely. It is inferred from the closed loop, not seen one moto
 **It did not surface.** 22:03:19 to 22:05:37: the low-battery failsafe ran all four near 100 %. The hull
 rose from 0.47 to 0.29 m in the first two seconds, then moved between 0.15 and 0.56 m until it was
 disarmed, while the pack fell from 12.0 to 10.0 V (9.78 V minimum). It started in the middle of a
-hand-tilt test, so a hand or a rope may have held it. Not separated: held, too heavy, weak pack, or
+hand-tilt test, where something was holding it (above), so it may still have been held. And the motors
+were slow: commanded near 100 % they turned a median 2 550 rpm (25 readings), where the roll pair had made
+2 916 at 50 % seconds earlier. At 0.76 of that thrust (thrust goes with speed squared), full command on
+this pack was worth less than half command on a better one. Not separated: held, too heavy, weak pack, or
 propellers drawing air that shallow.
 
 **Battery.** A hard yaw (M2 and M3 at 99 %) pulled the pack from 14.2 to 12.2 V, which is why the

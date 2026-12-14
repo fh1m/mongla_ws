@@ -26,8 +26,8 @@ whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evide
 > on its heading, within about 2 degrees.
 >
 > **Water tested: manual control.** Not yet run in water: missions, autonomy, vision, and Mongla's own
-> movement commands. What went wrong is written down too: its roll correction was too weak, and it
-> did not surface by itself on a drained battery.
+> movement commands. What went wrong is written down too: on a drained
+> battery it did not surface by itself.
 > [Every number](.claude/context/measured-bars.md) (section 122) ·
 > [the session in order](.claude/context/platform/srot-integration.md)
 
@@ -1291,7 +1291,7 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **164 entries, 1,308 rows of numbers**, each with the method, the conditions and the bar it had
+on: **164 entries, 1,311 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
 **19 of those 164 entries say in their own title that they took an earlier result back.** 10
