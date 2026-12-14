@@ -1681,6 +1681,15 @@ silence the count restarts, because the 8-bit sequence has wrapped by then.
 #710. Every field is now checked for type and value, the build id must be the start of the ELF hash, and
 `connect` names each file it ignored and why.
 
+### B-168: a drive ran while the board was taking its sticks from Bondor `READ 2026-12-15` **FIXED**
+
+The board takes `MANUAL_CONTROL` from one sender at a time, the first, until it has been quiet for a
+second, and drops everyone else's without an answer on that path. With a Bondor stick still streaming,
+`vision_align`, `vision_move`, `go_to` and `drive` would have run their whole loop and moved nothing.
+The board names the holder in `PILOT_SRC` and nothing here read it. All four now refuse at the start
+and say who has the sticks (`SrotFC.other_pilot`). The check is at the start only: once ours are
+streaming, the board gives them to nobody else. Not yet seen on the vehicle.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client

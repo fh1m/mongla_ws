@@ -190,7 +190,8 @@ held by the board as an angle, and refuses them unless the board says it reads t
 (`MC_EXT`, firmware from srot #126). `vision_align` / `vision_move` (and `go_to`) actuate through `MANUAL_CONTROL` in
 DEPTH_HOLD, which they enter themselves, logging the depth it will hold: the board holds the
 depth it is at on entry, never an earlier `set_depth`. `keep_mode=true` stays in STABILIZE,
-without depth hold; SURFACE is never left.
+without depth hold; SURFACE is never left. They refuse while the board says another sender, such as
+a Bondor stick, holds its sticks (`PILOT_SRC`), because it would drop every frame of ours.
 **Warning: The vision loops never command depth**: the forward camera's image-Y axis and a
 fill-driven descent both raise `ValueError` — `set_depth` first, then align. Downward lat +
 surge runs normally.
