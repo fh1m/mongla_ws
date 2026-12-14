@@ -9,6 +9,9 @@ The deck: everything the operator sets on the day, in one place.
                           makes one; `mission NAME --dry-run` checks it; no
                           build is needed. The same name as a packaged mission
                           replaces it, and the runner says so.
+  no-hailo                an empty file that says the AI HAT was taken out on
+                          purpose: `touch no-hailo`. Delete it when the HAT is
+                          back. Without it the doctor fails on a missing HAT.
   firmware/<id>.json      the build manifest (build-manifest.json from the
                           firmware CI artifact) of each SROT build flashed.
                           `connect` names a board whose identity matches one;

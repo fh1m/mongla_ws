@@ -406,6 +406,7 @@ All on Kutum, in `~/mongla/deck/`. A deploy never touches them.
 |---|---|---|
 | `courses/pool.yaml` | the pool: floor depth and the depth limit | `mongla-check` |
 | `missions/<name>.py` | your missions | `mission <name> --dry-run` |
+| `no-hailo` | an empty file: the AI HAT was taken out on purpose. `touch` it, and `rm` it when the HAT is back | `kutum/doctor.sh` |
 | `bringup.yaml` | the vehicle: switches and tuning. Nothing to change for this day | `mongla-check` |
 
 Motor directions, depth gains and everything else on the board are set in Bondor, then saved there.

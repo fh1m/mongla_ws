@@ -384,3 +384,25 @@ def test_the_router_opens_the_board_at_the_host_baud():
     conf = configparser.ConfigParser(strict=False)
     conf.read(KUTUM / 'system/mavlink-router/main.conf')
     assert conf.getint('UartEndpoint srot', 'Baud') == SROT_BAUD
+
+
+def test_the_doctor_tells_a_removed_hat_from_a_loose_one(tmp_path):
+    """No chip is a FAIL, unless the deck says it was taken out on purpose."""
+    import subprocess
+    text = (Path(__file__).resolve().parents[1] / 'kutum/doctor.sh').read_text()
+    start = text.index('hat_out=false')
+    block = text[start:text.index('pydrv=', start)].replace('/dev/hailo0', str(tmp_path / 'chip'))
+    head = ('ok() { echo "ok $*"; }; warn() { echo "WARNING $*"; }; fail() { echo "FAIL $*"; }\n'
+            'hailortcli() { [ "$1" = --version ] && echo "HailoRT-CLI version 4.24.0"; }\n')
+
+    def run():
+        return subprocess.run(['bash', '-c', head + block], text=True, capture_output=True,
+                              env={'HOME': str(tmp_path), 'PATH': '/usr/bin:/bin'}).stdout
+
+    assert run().count('FAIL') == 2
+    (tmp_path / 'mongla/deck').mkdir(parents=True)
+    (tmp_path / 'mongla/deck/no-hailo').touch()
+    out = run()
+    assert 'FAIL' not in out and 'on purpose' in out
+    (tmp_path / 'chip').touch()
+    assert 'the HAT is back' in run()
