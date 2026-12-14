@@ -751,7 +751,7 @@ ARC_MIN_BEHAVIOUR_REV = 16
 # arc, which is gated on its own above, and a relative turn past 180 degrees,
 # which a rev-15 board takes the short way to the same heading. Neither is worth
 # refusing a working rev-15 board for.
-# RAISED 15 -> 20 (2026-12-10). This host models frame 4 (torpedo7) and its
+# RAISED 15 -> 20 (2026-12-10). This host models frame 4 (`mongla`) and its
 # active-output mask, which exist from revision 20; rev 17 moved the PID
 # integral into output units, so gains tuned on an older board do not carry;
 # rev 18 names the battery roles this host reads. Below 20 the board flies a

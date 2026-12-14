@@ -29,13 +29,13 @@ def test_an_unreadable_parameter_is_unknown_not_legacy():
     assert level == WARN and 'unknown' in title
 
 
-def test_the_hull_class_is_torpedo7_and_says_what_is_unchecked():
+def test_the_hull_class_is_mongla_and_says_what_is_unchecked():
     """Frame 4, the owner's numbering with the axial pusher at the stern, is the
     one the vehicle flies (owner, 2026-12-10)."""
     level, title, why = _frame_verdict(4.0, 4.0)
-    assert level == WARN and 'torpedo7' in why and 'not yet checked' in why
+    assert level == WARN and '(mongla)' in why and 'not yet checked' in why
     level, title, why = _frame_verdict(4.0, None)
-    assert level == WARN and 'torpedo7' in why and 'not confirmed' in why
+    assert level == WARN and '(mongla)' in why and 'not confirmed' in why
 
 
 def test_another_confirmed_class_says_it_is_not_the_hull():

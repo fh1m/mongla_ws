@@ -140,7 +140,7 @@ Pushed to the firmware's `main` without pull requests; the drift test found them
 - **19**: the Pico path is qualified at arm, and a Pico fault recovers through an
   acknowledged SURFACE demand and neutral output (paired Pico protocol 2). Companion
   loss applies to AUTO and companion-owned sticks; Bondor's manual control is independent.
-- **20**: `FRAME_CLASS 4` (torpedo7): the owner's output numbering, the axial unit a
+- **20**: `FRAME_CLASS 4` (`mongla`, named torpedo7 before srot #172): the owner's output numbering, the axial unit a
   pusher at the stern, the bow at the other end; and active-output masks (paired Pico
   protocol 3), so a motor test on an inactive output (M8) is denied.
 

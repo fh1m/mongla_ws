@@ -74,7 +74,7 @@ def _define(text: str, name: str):
 
 
 # The firmware env Kutum flashes onto the vehicle, newest name first.
-VEHICLE_ENVS = ('esp32-icm-mongla', 'esp32-icm-torpedo7')
+VEHICLE_ENVS = ('esp32-icm-mongla', 'esp32-icm-torpedo7')  # the second is its name before srot #172
 
 
 def _vehicle_baud():
@@ -960,21 +960,24 @@ def test_the_boards_seven_thruster_frame_is_our_cad_geometry():
 
 # The output each of our thrusters is on, in frame 4 (THRUSTER_MAP.md, owner
 # numbering): M1 bow vertical ... M7 port mid-body vertical, M8 disabled.
-TORPEDO7_OUTPUT = {'vertical_b': 1, 'lateral_b': 2, 'lateral_a': 3, 'vertical_a': 4,
+MONGLA_OUTPUT = {'vertical_b': 1, 'lateral_b': 2, 'lateral_a': 3, 'vertical_a': 4,
                    'axial': 5, 'roll_b': 6, 'roll_a': 7}
 
 
 def test_frame_four_is_our_cad_geometry_with_the_bow_at_minus_z():
-    """FRAME_CLASS 4 (torpedo7, the frame the vehicle flies) against
+    """FRAME_CLASS 4 (`mongla`, the frame the vehicle flies) against
     `geometric_allocation.THRUSTERS`. The board's axes are x starboard, y bow,
     z up; with the axial pusher at the stern that is ours as (x, -z, y), a
     proper rotation, and `hull_geometry.yaml` `frame.bow` says -z. Each of our
-    thrusters must sit on the board's output TORPEDO7_OUTPUT names, so a
+    thrusters must sit on the board's output MONGLA_OUTPUT names, so a
     channel moved on the board and not here fails by name."""
     from mongla_control.geometric_allocation import THRUSTERS
     frames = _read('src', 'control', 'frames.h')
-    table = re.search(r'TORPEDO7_T\[7\]\s*=\s*\{(.*?)\n\};', frames, re.S)
+    # srot #172 renamed the table from TORPEDO7_T; a class 4 with neither name
+    # is a rename this test must hear about, not a firmware to skip.
+    table = re.search(r'(?:MONGLA|TORPEDO7)_T\[7\]\s*=\s*\{(.*?)\n\};', frames, re.S)
     if table is None:
+        assert not re.search(r'CLASS_\w+\s*=\s*4\b', frames), 'frame 4 exists but its table was not found'
         pytest.skip('This firmware predates frame 4')
     num = r'(-?\d+(?:\.\d+)?)f?'
     rows = re.findall(
@@ -986,9 +989,9 @@ def test_frame_four_is_our_cad_geometry_with_the_bow_at_minus_z():
         ours_axis = [axis[0], -axis[2], axis[1]]
         near = [i for i, r in enumerate(rows)
                 if all(abs(float(b) - o) < 2e-5 for b, o in zip(r[1:4], ours_pos))]
-        assert near == [TORPEDO7_OUTPUT[name] - 1], (
+        assert near == [MONGLA_OUTPUT[name] - 1], (
             f'{name} at {ours_pos} m (board frame) is output {[i + 1 for i in near]}, '
-            f'expected M{TORPEDO7_OUTPUT[name]}')
+            f'expected M{MONGLA_OUTPUT[name]}')
         baxis = [float(v) for v in rows[near[0]][4:7]]
         assert abs(abs(sum(b * o for b, o in zip(baxis, ours_axis))) - 1.0) < 1e-6, name
 
