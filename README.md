@@ -26,8 +26,8 @@ whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evide
 > on its heading, within about 2 degrees.
 >
 > **Water tested: manual control.** Not yet run in water: missions, autonomy, vision, and Mongla's own
-> movement commands. What went wrong is written down too: on a drained
-> battery it did not surface by itself.
+> movement commands. Also not shown yet: that it surfaces by
+> itself. The one attempt was on a drained battery, held by a rope.
 > [Every number](.claude/context/measured-bars.md) (section 122) ·
 > [the session in order](.claude/context/platform/srot-integration.md)
 

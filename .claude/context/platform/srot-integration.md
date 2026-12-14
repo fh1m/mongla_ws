@@ -1166,7 +1166,7 @@ a mission or vision in water.** Numbers and method: [measured-bars](../measured-
 | 21:33 | roll gain doubled | less roll under a sideways stick |
 | 21:53 | tether out, driven over LoRa | armed and held level for 57 s. The radio dropped under water; `GCS link lost` started the surfacing, then thruster power was cut |
 | 21:59 | turned by hand | yaw comes back in about a second, then sits a few degrees off |
-| 22:03 | tilted by hand | it sat at 15 to 25 degrees, held from outside (§122), and came back when let go. The low-battery surfacing that followed did not bring it up in over two minutes |
+| 22:03 | tilted by hand | it sat at 15 to 25 degrees, held with a rope, and came back when let go. The low-battery surfacing that followed ran over two minutes with the rope still holding it, so it did not come up |
 
 **Which way each axis pushes.** Roll, pitch and yaw corrections turned the hull the right way, and the up stick
 raised it. Forward is the pilot's report. **Left against right was not recorded**: a yaw turn

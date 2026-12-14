@@ -9936,7 +9936,7 @@ several seconds while the integral unwound.
 `ATC_RAT_RLL_P` 0.05 the hull did sit at 15, 23 and 25 degrees with the roll pair at 30, 47 and 62 %.
 But at 22:03:10 it sat still at 23 for 1.5 s (rates within 2 degrees/s) while the effort rose from 45 to
 50 %, then came back from 22 to 5 degrees in 0.6 s while the effort was *falling* to 39 %. Something
-outside let go: a hand or a rope.
+outside let go. The owner confirmed it: the hull was held with a rope from about 22:03 to 22:06.
 
 Checked by running the recorded roll through the firmware's own `stabilize()` in the control bench, then
 fitting one-axis hull models to that release. 152 of 648 models match it within 3 degrees rms. Left
@@ -9960,14 +9960,14 @@ unknown. A full-up stick took it from 0.58 to 0.26 m in 5 s.
 the signs with which each pair's correction turned the hull the right way in roll and pitch, so a pair
 pushing down is unlikely. It is inferred from the closed loop, not seen one motor at a time.
 
-**It did not surface.** 22:03:19 to 22:05:37: the low-battery failsafe ran all four near 100 %. The hull
+**It did not surface, held by a rope, so this does not say whether it can.** 22:03:19 to 22:05:37: the low-battery failsafe ran all four near 100 %. The hull
 rose from 0.47 to 0.29 m in the first two seconds, then moved between 0.15 and 0.56 m until it was
 disarmed, while the pack fell from 12.0 to 10.0 V (9.78 V minimum). It started in the middle of a
-hand-tilt test, where something was holding it (above), so it may still have been held. And the motors
+hand-tilt test and the owner says the hull was held with a rope for all of it. The motors
 were slow: commanded near 100 % they turned a median 2 550 rpm (25 readings), where the roll pair had made
 2 916 at 50 % seconds earlier. At 0.76 of that thrust (thrust goes with speed squared), full command on
-this pack was worth less than half command on a better one. Not separated: held, too heavy, weak pack, or
-propellers drawing air that shallow.
+this pack was worth less than half command on a better one.
+Still to show, on a charged pack with nothing holding it: that it rises by itself.
 
 **Battery.** A hard yaw (M2 and M3 at 99 %) pulled the pack from 14.2 to 12.2 V, which is why the
 13.2 V limit kept ending runs. Yaw was capped (`ATC_RAT_YAW_PDMX` 1.0 to 0.30).
