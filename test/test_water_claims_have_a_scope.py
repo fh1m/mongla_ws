@@ -18,7 +18,9 @@ the registry holds a CURRENT_WATER event with a recording behind it.
 Text-level, like the other claim guards: it catches the sentence shapes that
 shipped and the ones planted below, not every way English can say a thing.
 """
+import csv
 import datetime as dt
+import io
 import json
 import re
 import subprocess
@@ -35,8 +37,23 @@ import gen_lineage  # noqa: E402
 STATUSES = {'HISTORICAL_WATER', 'RECORDED_WATER_REPLAY', 'CURRENT_WATER', 'NOT_YET'}
 KINDS = {'path', 'commit', 'upstream', 'archive', 'recording'}
 # What a recording is: a bag or a video. Any other tracked file is a document,
-# and a document cannot earn CURRENT_WATER (issue #321).
+# and a document cannot earn CURRENT_WATER (issue #321). A telemetry log (.csv) is
+# a recording only when its own rows show the vehicle armed and under water.
 RECORDING_SUFFIXES = ('.mcap', '.db3', '.bag', '.mp4', '.mkv', '.webm', '.mov', '.avi')
+ARMED_WET_ROWS = 30      # one-second rows, armed and deeper than 0.15 m
+
+
+def is_wet_log(text: str) -> bool:
+    """A telemetry CSV whose rows put an armed vehicle under water."""
+    wet = 0
+    for row in csv.DictReader(io.StringIO(text)):
+        try:
+            wet += row.get('armed') == 'ARMED' and float(row['depth_m']) > 0.15
+        except (KeyError, TypeError, ValueError):
+            continue
+    return wet >= ARMED_WET_ROWS
+
+
 FORMAT = {'year': '%Y', 'month': '%Y-%m', 'day': '%Y-%m-%d'}
 
 # Records of a day: they quote the state at the time (as in
@@ -103,6 +120,10 @@ def validate(reg: dict, tracked: set[str]) -> list[str]:
                 errs.append(f'{i}: evidence kind {kind!r}')
             elif kind in ('path', 'recording') and ref not in tracked:
                 errs.append(f'{i}: {ref!r} is not a tracked file')
+            elif kind == 'recording' and ref.lower().endswith('.csv'):
+                if not is_wet_log((ROOT / ref).read_text(errors='replace')):
+                    errs.append(f'{i}: {ref!r} is not a recording: under '
+                                f'{ARMED_WET_ROWS} rows armed and under water')
             elif kind == 'recording' and not ref.lower().endswith(RECORDING_SUFFIXES):
                 errs.append(f'{i}: {ref!r} is not a recording '
                             f'(one of {", ".join(RECORDING_SUFFIXES)})')
@@ -143,7 +164,8 @@ def test_the_registry_is_sound():
         {'kind': 'path', 'ref': 'docs/nope.md', 'note': 'x'}), 'not a tracked file'),
     (lambda r: r['events'][0].update(platform=r['current_platform']),
      'cannot have a past'),
-    (lambda r: r['events'][-1].update(status='CURRENT_WATER'),
+    (lambda r: r['events'][-1].update(
+        evidence=[e for e in r['events'][-1]['evidence'] if e['kind'] != 'recording']),
      'needs a recording'),
     (lambda r: r['events'][0].update(evidence=[]), 'no evidence'),
     (lambda r: r['events'][0]['evidence'].append(
@@ -170,6 +192,7 @@ def test_the_front_pages_state_the_status_the_registry_derives():
 
 def test_a_first_dive_in_the_registry_changes_both_front_pages():
     reg = _registry()
+    reg['events'] = [e for e in reg['events'] if e['status'] != 'CURRENT_WATER']
     assert gen_lineage.status(reg)['dives'] == 0
     reg['events'].append({
         'id': 'W-TEST', 'platform': reg['current_platform'],
@@ -213,8 +236,26 @@ def test_the_record_keeps_the_predecessors_and_the_current_platform_honest():
     assert by['W-RS25']['status'] == 'HISTORICAL_WATER'
     assert by['W-DUBOMINI26']['status'] == 'HISTORICAL_WATER'
     cur = [e for e in reg['events'] if e['platform'] == reg['current_platform']]
-    assert [e['status'] for e in cur] == ['NOT_YET'], \
-        'CURRENT_WATER is earned by a recording, never by an edit'
+    # Earned 2026-12-14 by a recording. Manual control on ropes is all it proves,
+    # and every page that says "in water" has to carry that.
+    assert [e['status'] for e in cur] == ['CURRENT_WATER']
+    for said in ('manual control only', 'no mission', 'no autonomy', 'no vision'):
+        assert said in gen_lineage.status(reg)['sentence']
+
+
+@pytest.mark.parametrize('text', [
+    '',                                                           # nothing
+    'time,armed,mode,depth_m\n' + '1,disarmed,Stabilize,0.5\n' * 60,   # never armed
+    'time,armed,mode,depth_m\n' + '1,ARMED,Stabilize,0.02\n' * 60,     # never under
+    'time,armed,mode,depth_m\n' + '1,ARMED,Stabilize,\n' * 60,         # depth absent
+])
+def test_a_log_that_does_not_show_an_armed_dive_is_not_a_recording(text):
+    assert not is_wet_log(text)
+
+
+def test_the_first_water_log_is_an_armed_dive():
+    log = ROOT / 'docs/evidence/recordings/2026-12-14-first-water.csv'
+    assert is_wet_log(log.read_text())
 
 
 # ── the public pages ────────────────────────────────────────────────────────

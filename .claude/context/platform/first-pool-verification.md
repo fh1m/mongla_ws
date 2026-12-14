@@ -1,7 +1,8 @@
 # First pool day — what to verify, in order
 
 > Everything below was built or measured **on a bench, on archive footage, or
-> on a person in a room**. Nothing in this file has been in water. The order is
+> on a person in a room**. The first pool session (2026-12-14) answered part of
+> Gate 0 and nothing after it: see *What the first session settled*. The order is
 > chosen so that a failure early invalidates the tests after it — do not
 > reorder to get to the interesting part.
 
@@ -32,12 +33,13 @@ These are not tests, they are permissions. A NO here ends the day.
 | 0.68 | **the attitude source is the one the build flies on** | same | `ICM-42605` row: a control build (ICM_CTRL sent) passes only fresh and verified; a BNO08x build says so |
 | 0.7 | **the mixer drives this hull** | `ros2 run mongla_planner mongla motor_test --target <n> --gain 10 --duration 1` per output, in air | each output spins the thruster the mixer thinks it does, in the direction it thinks |
 
-**Warning: 0.7 has never been checked on this vehicle.** Since srot #147 every build
+**Warning: 0.7 is nearly done.** Each output was spun alone at the pool and four
+directions were changed; roll, pitch, yaw and up then pushed the right way in water.
+**Still to see: a right stick moving the hull right**, and each lift motor alone in water. Since srot #147 every build
 carries the geometric frames, and the vehicle flies `FRAME_CLASS 4` (`mongla`, rev 20:
 the owner's output numbering, the axial unit a pusher at the stern; M8 disabled). The
-default is still 0, the old Dubomini matrix, so 0.66 must read 4. Each output's
-direction is not yet checked: `bringup_check` names the class and never passes this
-row until it is. Test motion only as far as `motor_test` and a short, tethered
+default is still 0, the old Dubomini matrix, so 0.66 must read 4.
+`bringup_check` names the class and never passes this row by itself. Test motion only as far as `motor_test` and a short, tethered
 `move_forward` proves the axes are right.
 
 **Warning: 0.2 gates most of this document.** An unhealthy barometer refuses
@@ -45,6 +47,28 @@ row until it is. Test motion only as far as `motor_test` and a short, tethered
 verb is denied** — the vehicle arms and does not move. It also means no
 altitude, so **loop closure cannot fire at all** (§39). On the bench on
 2026-09-24 it read *not initialised*.
+
+---
+
+## What the first session settled (2026-12-14)
+
+Manual driving from Bondor, STABILIZE, on ropes, 0.2 to 0.6 m. Numbers: measured-bars §122.
+
+| question | answer |
+|---|---|
+| does it hold level and heading, hands off | **yes**, within about 2 degrees rms |
+| do the corrections push the right way | **yes** for roll, pitch and yaw |
+| is it strong enough in roll | **no**: it hung at 15 to 25 degrees. New gains are on the board, never run |
+| does it surface by itself | **not proven**: over two minutes at near full power on a drained pack and it stayed under |
+| does the radio work under water | **no**: it drops from 0.2 to 0.3 m down. The antenna has to be above the surface |
+| does the hull stay dry | the leak sensor did, but the hull lost 14 kPa of vacuum in 95 minutes |
+
+**Before any mission below**, on a charged pack with slack ropes:
+
+1. Each of M1, M4, M6 and M7 alone: its end of the hull goes up.
+2. Roll 30 degrees by hand and let go: within 5 degrees in under 1.5 s, no shaking. Then pitch.
+3. Yaw 90 degrees by hand and let go: within 3 degrees after 2 s.
+4. Surface from 0.5 m with nobody touching it. **The ropes stay on until this has passed.**
 
 ---
 

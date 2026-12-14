@@ -47,7 +47,8 @@ write back and waits for the board's own "Params saved" line
 (`test_maintenance_commands_stay_out_of_the_stack.py`).
 
 **Warning: The board's automatic-mode depth loop has never run closed in water.** It closed
-in `DEPTH_HOLD`, on the old hull, in the firmware team's 2026-08-06/07 tests, and the switch from
+in `DEPTH_HOLD`, on the old hull, in the firmware team's 2026-08-06/07 tests, and for 23 s on this
+hull on ropes (2026-12-14, too short and too shallow to grade), and the switch from
 there to `AUTO` crashed the board. Two armed bench checks gate every on-board move, including
 `move_forward`. Until they pass, expect the board to deny moves. This
 is the single most likely reason a session goes nowhere.

@@ -1018,6 +1018,10 @@ SAFETY_GATES = (
     # including the leak and battery refusals above.
     ('ARMING_CHECK',  1.0, 'CRIT', 'ALL board-side pre-arm checks'),
     ('FS_BAT_ENABLE', 1.0, 'CRIT', 'low-thruster-battery failsafe'),
+    # Lowered to 12.4 for one pool session (2026-12-14), and nothing would have
+    # said so on the next dive. 13.2 is the firmware default.
+    ('FS_BAT_VOLTAGE', 13.2, 'WARN', 'the low-thruster-battery failsafe acts '
+                                     'later than its default'),
     ('FS_GCS_ENABLE', 1.0, 'CRIT', 'GCS-loss failsafe (host silence -> surface)'),
     # Not safety, but it changes how far a timed leg travels: without a pack
     # voltage the mixer cannot linearise thrust, so distance is battery-state
@@ -1070,8 +1074,10 @@ def safety_gate_findings(values):
             if v <= 0.0:
                 out.append((sev, name, f'is 0 -- {gates}'))
         elif v < expected - 1e-6:
+            # A switch below 1 is off; a threshold below its value still works.
+            state = 'DISABLED' if expected == 1.0 else 'LOWERED'
             out.append((sev, name, f'is {v:g}, wanted {expected:g} -- '
-                                   f'DISABLED: {gates}'))
+                                   f'{state}: {gates}'))
     return out
 
 

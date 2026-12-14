@@ -10,14 +10,26 @@
 for, a neural accelerator that does nothing but see, and a rule that no number appears anywhere
 in this repository without the measurement that produced it.**
 
-[![tests](https://img.shields.io/badge/tests-7%20336%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20not%20yet-orange)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
+[![tests](https://img.shields.io/badge/tests-7%20336%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20manual%20control%202026--12--14-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 **Lineage.** The stack this repository began as competed at **RoboSub 2026** (8th of 58,
 6 234 points) on the programme's Pixhawk vehicle, a year after the author's vision stack did
 at **RoboSub 2025** (8th of 58, 4 083 points). The current platform, this stack on the SROT
-board and Kutum in the Mongla hull, has **not yet been in water**. That earlier stack is kept
+board and Kutum in the Mongla hull, was **first in water on 2026-12-14**, driven by hand. That earlier stack is kept
 whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evidence for it:
 [the water lineage](docs/evidence/lineage.md).
+
+> ### Mongla has been in the water
+>
+> **2026-12-14, a water polo swimming pool in Bangladesh.** The final seven-thruster hull, the SROT
+> board and Kutum, driven by hand from Bondor and held on ropes. Hands off, it stayed level and
+> on its heading, within about 2 degrees.
+>
+> **Water tested: manual control.** Not yet run in water: missions, autonomy, vision, and Mongla's own
+> movement commands. What went wrong is written down too: its roll correction was too weak, and it
+> did not surface by itself on a drained battery.
+> [Every number](.claude/context/measured-bars.md) (section 122) ·
+> [the session in order](.claude/context/platform/srot-integration.md)
 
 **[The Shift](https://fh1m.github.io/mongla_ws/the-shift.html)** · **[Capability map](https://fh1m.github.io/mongla_ws/capability-map.html)** · **[The site](https://fh1m.github.io/mongla_ws/)** · [Run it](#run-it) · [Fundamentals](#the-fundamentals) · [Docs](#every-document-in-this-repository) · [Story](#three-acts)
 
@@ -51,20 +63,21 @@ success while doing nothing.
 | **BENCH** | verified on hardware, on recorded footage, or against the live board | most of it |
 | **BUILT** | implemented, covered by tests, never flown | a lot of it |
 | **BLOCKED** | waiting on water, a firmware merge, or hardware | seven things, [listed](#what-stands-in-the-way) |
-| **WATER** | verified with the current platform swimming | **nothing yet.** The earlier vehicles' runs are in the [water lineage](docs/evidence/lineage.md) |
+| **WATER** | verified with the current platform in water | **three rows**, all from driving it by hand on 2026-12-14: holding level and heading, the seven-thruster mixing, and the motor speed readings. The earlier vehicles' runs are in the [water lineage](docs/evidence/lineage.md) |
 
-> **The current platform has never been in water: this stack, on the SROT board and Kutum, in
-> the Mongla hull.** Its predecessors have, on another vehicle and another autopilot, and none of
-> that water validation carries over to code that has changed since
-> ([lineage](docs/evidence/lineage.md)). Every number in this README was measured on a bench,
-> on real recorded footage, or on the live board over a cable. The board's depth loop has run
-> closed in water only in its own team's 2026-08-06/07 test, on an older hull, and never in the
-> automatic mode every move uses. On 2026-12-09 this stack ran armed for the first time, on the
+> **The current platform has been in water once, under manual control: the SROT board and Kutum, in
+> the Mongla hull, on ropes.** The board did the balancing; Kutum passed the pilot's commands along and
+> recorded. Its predecessors were in water too, on another vehicle and another autopilot, and none of
+> that validation carries over to code that has changed since
+> ([lineage](docs/evidence/lineage.md)). Every other number in this README was measured on a bench,
+> on real recorded footage, or on the live board over a cable. The board's depth loop was tuned
+> in water in its own team's 2026-08-06/07 test, on an older hull; on this one it has run for 23
+> seconds on a rope, and never in the automatic mode every move uses. On 2026-12-09 this stack ran armed for the first time, on the
 > bench with the propellers off: the loop pushed the right way and the automatic mode was entered
-> and left three times without a reset. If you are here to judge whether the software works underwater, the honest answer is
+> and left three times without a reset. If you are here to judge whether it drives itself underwater, the honest answer is
 > that nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 163 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 164 measurement entries, of
 which 19 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -137,7 +150,8 @@ it. Each step starts when the one before it passed. Steps 1 to 3 are done from t
 **Bondor**; from step 4 on everything is typed on **Kutum**, the vehicle's computer.
 
 **State: BUILT, NEVER FLOWN.** The movement commands have run on the bench, armed, with the
-propellers off. Nothing has moved this hull in water, so the first dive is also the test.
+propellers off. The hull has only been driven by hand in water (2026-12-14), so the first dive of
+these commands is also their test. **Keep the ropes on until it has surfaced by itself.**
 
 | step | where | what you get |
 |---|---|---|
@@ -1277,10 +1291,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **163 entries, 1,300 rows of numbers**, each with the method, the conditions and the bar it had
+on: **164 entries, 1,308 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**19 of those 163 entries say in their own title that they took an earlier result back.** 10
+**19 of those 164 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 
@@ -1372,14 +1386,14 @@ flowchart TB
 
 ## What stands in the way
 
-<p align="center"><img src="docs/imgs/banners/open.png" alt="Act three, open: the waterline with depth rungs at one, two and three metres, and the vehicle still on the surface. Zero metres reached, to date." width="100%"></p>
+<p align="center"><img src="docs/imgs/banners/open.png" alt="Act three, open: the waterline with depth rungs at one, two and three metres, and the vehicle 0.6 metres under it, the deepest it has been: driven by hand, on ropes." width="100%"></p>
 
 > *"A ship in port is safe, but that is not what ships are built for."* — John A. Shedd, 1928;
 > [a motto Grace Hopper lived by](https://quoteinvestigator.com/2013/12/09/safe-harbor/)
 
-Seven things, and **not one of them is ours to fix alone**:
+Seven things, from the first day in the water, and **none of them can be settled at a desk**:
 
-<p align="center"><img src="docs/imgs/readme/blockers.webp" alt="Seven blockers, each keyed by who can clear it: water, a firmware pull request, or hardware — none by us alone." width="100%"></p>
+<p align="center"><img src="docs/imgs/readme/blockers.webp" alt="Seven blockers, each keyed by what can clear it: water or hardware." width="100%"></p>
 
 The live list is [`ROADMAP.md`](.claude/context/ROADMAP.md) — one status file, so it cannot
 disagree with itself. The asks already sent upstream, each carrying the evidence that produced
@@ -1757,6 +1771,6 @@ of the same repository and the same licence.
 
 **[The site](https://fh1m.github.io/mongla_ws/)** · **[The Shift](https://fh1m.github.io/mongla_ws/the-shift.html)** · **[Capability map](https://fh1m.github.io/mongla_ws/capability-map.html)**
 
-<sub>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has never been in water; its predecessors have (<a href="docs/evidence/lineage.md">lineage</a>). Every number above says where it was taken.</sub>
+<sub>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has been in water: 1 recorded dive, the latest on 2026-12-14 (W-MONGLA); manual control only: driven by hand from Bondor, in Stabilize, on ropes; no mission, no autonomy and no vision has run in water; its predecessors have (<a href="docs/evidence/lineage.md">lineage</a>). Every number above says where it was taken.</sub>
 
 </div>

@@ -3,7 +3,7 @@
   "statuses": {
     "HISTORICAL_WATER": "in water, on an earlier vehicle, firmware or stack than the current platform",
     "RECORDED_WATER_REPLAY": "real underwater footage, recorded on an earlier vehicle, replayed through the current code",
-    "CURRENT_WATER": "in water on the current platform, with a recorded artifact in this repository",
+    "CURRENT_WATER": "in water on the current platform, with a recorded artifact in this repository; what it proves is only what its row says ran",
     "NOT_YET": "the current platform has not been in water"
   },
   "current_platform": "mongla-srot-kutum",
@@ -25,8 +25,16 @@
       "code_in_water": "The author's vision stack, archived offline. Control and missions were other team members' code.",
       "code_identity": "reported by the author; the code is not in this repository",
       "evidence": [
-        {"kind": "path", "ref": "docs/data/robosub.json", "note": "read from RoboNation's published score sheets by tools/robosub_record.py"},
-        {"kind": "path", "ref": "docs/imgs/real/manifest.json", "note": "RoboSub-pool frames from the 2025 archive, scenes robosub-*"}
+        {
+          "kind": "path",
+          "ref": "docs/data/robosub.json",
+          "note": "read from RoboNation's published score sheets by tools/robosub_record.py"
+        },
+        {
+          "kind": "path",
+          "ref": "docs/imgs/real/manifest.json",
+          "note": "RoboSub-pool frames from the 2025 archive, scenes robosub-*"
+        }
       ],
       "active_today": "no; its successor is mongla_vision, which has its own status"
     },
@@ -41,8 +49,16 @@
       "code_in_water": "The 2025 vehicle's software; the current code only replays the footage.",
       "code_identity": "footage folder raw_images/Mirpur/sun_june_29 in the 2025 archive",
       "evidence": [
-        {"kind": "path", "ref": "docs/imgs/real/manifest.json", "note": "scenes mirpur-gate and mirpur-torpedo, with the frame each came from"},
-        {"kind": "path", "ref": "docs/imgs/real/mirpur-gate.webp", "note": "one of those frames"}
+        {
+          "kind": "path",
+          "ref": "docs/imgs/real/manifest.json",
+          "note": "scenes mirpur-gate and mirpur-torpedo, with the frame each came from"
+        },
+        {
+          "kind": "path",
+          "ref": "docs/imgs/real/mirpur-gate.webp",
+          "note": "one of those frames"
+        }
       ],
       "active_today": "the footage is a test input for mongla_vision"
     },
@@ -57,9 +73,21 @@
       "code_in_water": "The Duburi ROS 2 stack in this repository's history (control, vision and planner over ArduSub), confirmed by the author.",
       "code_identity": "best-known ref 6cf52580 (2026-07-15), the last commit before the competition gap; the exact commit flown is reported, verification pending",
       "evidence": [
-        {"kind": "path", "ref": "docs/data/robosub.json", "note": "official score sheets"},
-        {"kind": "commit", "ref": "6cf52580", "note": "records a pool observation of this stack"},
-        {"kind": "archive", "ref": "Duburi/2026/Cockpit (Jul 13, 2026)", "note": "BlueOS Cockpit recordings, GMT-7; off-repository, on the author's machine"}
+        {
+          "kind": "path",
+          "ref": "docs/data/robosub.json",
+          "note": "official score sheets"
+        },
+        {
+          "kind": "commit",
+          "ref": "6cf52580",
+          "note": "records a pool observation of this stack"
+        },
+        {
+          "kind": "archive",
+          "ref": "Duburi/2026/Cockpit (Jul 13, 2026)",
+          "note": "BlueOS Cockpit recordings, GMT-7; off-repository, on the author's machine"
+        }
       ],
       "active_today": "the ArduSub backend was removed on 2026-11-06 (tag last-with-pixhawk-and-sim); vision, planner and missions descend from it and carry their own status"
     },
@@ -74,26 +102,48 @@
       "code_in_water": "Hengla firmware and the firmware team's tools. None of this stack ran.",
       "code_identity": "firmware commits 09d0033 and f533bd2 on srot-control-board",
       "evidence": [
-        {"kind": "path", "ref": ".claude/context/platform/srot-integration.md", "note": "our record, section IN-WATER 2026-08-06"},
-        {"kind": "upstream", "ref": "srot-control-board#40", "note": "the firmware team's in-water source record"}
+        {
+          "kind": "path",
+          "ref": ".claude/context/platform/srot-integration.md",
+          "note": "our record, section IN-WATER 2026-08-06"
+        },
+        {
+          "kind": "upstream",
+          "ref": "srot-control-board#40",
+          "note": "the firmware team's in-water source record"
+        }
       ],
       "active_today": "the board, and the depth gains it was tuned to; AUTO, which every move verb uses, has not been in water"
     },
     {
       "id": "W-MONGLA",
       "platform": "mongla-srot-kutum",
-      "status": "NOT_YET",
-      "date": "2026-11-10",
+      "status": "CURRENT_WATER",
+      "date": "2026-12-14",
       "date_precision": "day",
-      "place": "",
-      "observed": "Not in water. Everything about this platform is measured on a bench, on recorded footage, or on the live board over a cable.",
-      "code_in_water": "",
-      "code_identity": "main",
+      "place": "water polo swimming pool, Bangladesh",
+      "observed": "First time in water. Driven by hand in STABILIZE, held just under the surface on ropes, about 0.2 to 0.6 m deep. Hands off it stayed level and on its heading: 1.2 to 2.2 degrees rms in roll, 1.1 to 2.3 in pitch, 0.5 to 1.0 in yaw over seven graded windows. The yaw stick turned it and it then held the new heading, usually within 4 degrees. Roll correction was too weak: tilted by hand it hung at 15 to 25 degrees; the stronger gains set afterwards have not run. The low-battery failsafe ran the vertical thrusters near full power for over two minutes and the hull stayed 0.15 to 0.56 m deep, cause unknown",
+      "code_in_water": "Hengla firmware 6135a88 flew the hull. Kutum relayed Bondor's commands to the board and recorded. Mongla's own manager was stopped before the driving: none of its verbs ran",
+      "code_identity": "firmware 6135a88; mongla_ws bfab03e1 on Kutum",
       "evidence": [
-        {"kind": "path", "ref": "docs/capability-map.md", "note": "every capability with its own state"},
-        {"kind": "path", "ref": ".claude/context/platform/first-pool-verification.md", "note": "what the first water session has to decide"}
+        {
+          "kind": "recording",
+          "ref": "docs/evidence/recordings/2026-12-14-first-water.csv",
+          "note": "Bondor's view over LoRa once a second, 21:52 to 21:56, with one armed run to 0.48 m and the radio dropping out under water"
+        },
+        {
+          "kind": "path",
+          "ref": ".claude/context/measured-bars.md",
+          "note": "section 122: every number, with its method"
+        },
+        {
+          "kind": "path",
+          "ref": ".claude/context/platform/srot-integration.md",
+          "note": "the session, in order"
+        }
       ],
-      "active_today": "yes"
+      "active_today": "yes",
+      "scope": "manual control only: driven by hand from Bondor, in Stabilize, on ropes; no mission, no autonomy and no vision has run in water"
     }
   ]
 }

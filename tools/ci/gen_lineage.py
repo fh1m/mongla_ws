@@ -44,7 +44,9 @@ def status(reg: dict) -> dict:
     return {'dives': n, 'sentence': (
         f'{PLATFORM} has been in water: {n} recorded '
         f'{"dive" if n == 1 else "dives"}, the latest on {last["date"]} '
-        f'({last["id"]})')}
+        f'({last["id"]})'
+        # What the latest dive proves, so "in water" is never read as "autonomous".
+        + (f'; {last["scope"]}' if last.get('scope') else ''))}
 
 
 def front_pages(reg: dict) -> dict:

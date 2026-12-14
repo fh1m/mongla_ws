@@ -192,6 +192,7 @@ is how `recommend()` happened.
 - [119. THE VELOCITY UPLINK COSTS 680 BYTES A SECOND, IN THE DIRECTION THAT WAS NEVER FULL (2026-12-08)](#119-the-velocity-uplink-costs-680-bytes-a-second-in-the-direction-that-was-never-full-2026-12-08)
 - [120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14)](#120-free-heap-on-hengla-c7e4c0d-is-78-824-bytes-flat-2026-12-14)
 - [121. ESC STARTUP POWER 102/38: EVERY START UNDER 0.42 S, AGAINST STALLS AND 10 S BEFORE (2026-12-14)](#121-esc-startup-power-10238-every-start-under-042-s-against-stalls-and-10-s-before-2026-12-14)
+- [122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS; PUSHED OVER IN ROLL IT HANGS AT 15 TO 25 (2026-12-14)](#122-first-water-hands-off-it-holds-level-within-23-degrees-rms-pushed-over-in-roll-it-hangs-at-15-to-25-2026-12-14)
 <!-- contents:end -->
 
 ---
@@ -9902,3 +9903,61 @@ The values live only on the ESCs: a replaced ESC, or a restore of a backup taken
 this change, brings the default back. Kutum keeps the backup with them,
 `~/mongla/esc-backup/2026-12-14-startpower-102-38`. Repeat this trial after any ESC change.
 
+
+## 122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS; PUSHED OVER IN ROLL IT HANGS AT 15 TO 25 (2026-12-14)
+
+Water polo pool, Bangladesh. Firmware `6135a88`, `FRAME_CLASS` 4, seven thrusters. Driven **by
+hand from Bondor**, in STABILIZE unless it says otherwise, held on ropes at 0.2 to 0.6 m. Kutum
+relayed and recorded; Mongla's manager was stopped, so **no Mongla verb, mission, autonomy or vision
+ran**. Source: the board's own PID trace (`CTRL_TRACE`, 20 Hz) and MAVLink log. The radio run is in
+`docs/evidence/recordings/2026-12-14-first-water.csv`. **The full logs were still on the vehicle
+when this was written**; these numbers come from analysis run against them at the pool.
+
+**Hands off.** Degrees rms, over the seconds with no stick and no large tilt:
+
+| start | steady | roll | pitch | yaw | roll P |
+|---|---|---|---|---|---|
+| 21:13:39 | 26 s | 1.6 | 1.1 | 1.0 | 0.025 |
+| 21:29:24 | 99 s | 1.8 | 1.7 | 0.6 | 0.025 |
+| 21:32:43 | -- | 2.2 | 2.3 | 0.7 | 0.025 |
+| 21:33:38 | 33 s | 1.2 | 2.1 | 0.6 | 0.05 |
+| 21:36:15 | 34 s | 1.6 | 2.2 | 0.9 | 0.05 |
+| 21:37:10 | 86 s | 2.2 | 1.3 | 0.9 | 0.05 |
+| 21:53:45 | 51 s | 1.6 | 1.2 | 0.5 | 0.05 |
+
+Ropes steady a hull too, so this says the loop does not shake or drift. It does not say how
+well it would hold free.
+
+**Pushed over by hand.** Yaw came back from 18, 89, 111 and 109 degrees to within 3 in 0.3 to
+1.3 s after leaving the peak, overshooting 1 to 14 degrees, and then sat 4 to 9 degrees off for
+several seconds while the integral unwound. Roll did not: at `ATC_RAT_RLL_P` 0.05 it **stayed at
+15, 23 and 25 degrees** with the roll pair at 30, 47 and 62 %. The push was the right way and too weak.
+
+**What each stick did.** At roll P 0.025 a 30 % sideways stick rolled it 10 to 14 degrees; at 0.05
+a 43 % stick rolled it 6 to 8, and up to 14 late in the run when it had begun to lean, cause
+unknown. A full-up stick took it from 0.58 to 0.26 m in 5 s.
+
+**The four lift motors agree.** In that climb M1 and M4 ran positive, M6 and M7 negative. Those are
+the signs with which each pair's correction turned the hull the right way in roll and pitch, so a pair
+pushing down is unlikely. It is inferred from the closed loop, not seen one motor at a time.
+
+**It did not surface.** 22:03:19 to 22:05:37: the low-battery failsafe ran all four near 100 %. The hull
+rose from 0.47 to 0.29 m in the first two seconds, then moved between 0.15 and 0.56 m until it was
+disarmed, while the pack fell from 12.0 to 10.0 V (9.78 V minimum). It started in the middle of a
+hand-tilt test, so a hand or a rope may have held it. Not separated: held, too heavy, weak pack, or
+propellers drawing air that shallow.
+
+**Battery.** A hard yaw (M2 and M3 at 99 %) pulled the pack from 14.2 to 12.2 V, which is why the
+13.2 V limit kept ending runs. Yaw was capped (`ATC_RAT_YAW_PDMX` 1.0 to 0.30).
+
+**Radio.** Every message through at the surface, -93 to -106 dBm. From 0.2 to 0.3 m down it dropped for
+up to 4 s at a time. Gaps under 5 s restart the link-loss timer, so a half-dead link can keep the
+failsafe from firing.
+
+**Hull.** Inside 56.4 kPa at 20:06, 69.9 at 21:40, 70.0 at 21:57: a leak that slowed. The leak sensor
+stayed dry all evening.
+
+**Left on the board, never run:** `ATC_RAT_RLL_P` and `ATC_RAT_PIT_P` 0.09 (from 0.025 and 0.030;
+the firmware default is 0.135), `ATC_RAT_RLL_D` and `ATC_RAT_PIT_D` 0.002, `ATC_RAT_YAW_IMAX` 0.05 (from
+0.222). **Bar:** a 30 degree roll released comes back within 5 degrees in under 1.5 s with no
+shaking, and a 90 degree turn is within 3 degrees after 2 s.
