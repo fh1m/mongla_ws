@@ -58,7 +58,7 @@ Manual driving from Bondor, STABILIZE, on ropes, 0.2 to 0.6 m. Numbers: measured
 |---|---|
 | does it hold level and heading, hands off | **yes**, within about 2 degrees rms |
 | do the corrections push the right way | **yes** for roll, pitch and yaw |
-| is it strong enough in roll | **no**: it hung at 15 to 25 degrees. New gains are on the board, never run |
+| is it strong enough in roll | **not measured**: something was still holding it during the hand tilt. Higher gains are on the board, never run |
 | does it surface by itself | **not proven**: over two minutes at near full power on a drained pack and it stayed under |
 | does the radio work under water | **no**: it drops from 0.2 to 0.3 m down. The antenna has to be above the surface |
 | does the hull stay dry | the leak sensor did, but the hull lost 14 kPa of vacuum in 95 minutes |
@@ -66,7 +66,7 @@ Manual driving from Bondor, STABILIZE, on ropes, 0.2 to 0.6 m. Numbers: measured
 **Before any mission below**, on a charged pack with slack ropes:
 
 1. Each of M1, M4, M6 and M7 alone: its end of the hull goes up.
-2. Roll 30 degrees by hand and let go: within 5 degrees in under 1.5 s, no shaking. Then pitch.
+2. Roll 30 degrees by hand and let go completely, ropes slack, filmed: within 5 degrees in under 1.5 s, no shaking. Then pitch.
 3. Yaw 90 degrees by hand and let go: within 3 degrees after 2 s.
 4. Surface from 0.5 m with nobody touching it. **The ropes stay on until this has passed.**
 
