@@ -45,7 +45,8 @@ class _Mav:
                     _mono=time.monotonic())
             if name == 'command_long_send' and self._m.ack is not None:
                 self._m.messages['COMMAND_ACK'] = type(
-                    'A', (), {'command': a[2], 'result': self._m.ack})()
+                    'A', (), {'command': a[2], 'result': self._m.ack,
+                                  '_mono': time.monotonic()})()
                 # The board's explanatory text arrives with the ACK, not before
                 # it -- `_clear_ack()` pops STATUSTEXT too, because that slot is
                 # what separates "busy, retry" from "arm first".

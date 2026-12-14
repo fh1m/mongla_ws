@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 ENV = 'MONGLA_FIRMWARE_MANIFESTS'
@@ -27,34 +28,70 @@ def manifest_dir() -> Path:
     return Path(os.environ.get(ENV) or DEFAULT_DIR).expanduser()
 
 
-def _trusted(m) -> bool:
-    src = m.get('source') or {}
-    return (m.get('manifest_schema') == 1 and m.get('component') == 'hengla'
-            and m.get('identity_schema') == 1 and isinstance(m.get('build_id'), str)
-            and len(m['build_id']) == 32 and src.get('dirty') is False
-            and src.get('patched') is False)
+def _hex(value, digits) -> bool:
+    return isinstance(value, str) and re.fullmatch(f'[0-9a-f]{{{digits}}}', value) is not None
+
+
+def why_untrusted(m) -> str:
+    """Why this parsed JSON proves nothing about a board, or '' when it does.
+
+    The fields are the ones the firmware's `tools/build_manifest.py` writes for
+    Hengla. Each is checked for type as well as value: a file damaged in transit
+    must be refused here, not crash `connect` at the pool.
+    """
+    if not isinstance(m, dict):
+        return 'not a JSON object'
+    if m.get('manifest_schema') != 1 or m.get('identity_schema') != 1:
+        return 'not manifest and identity schema 1'
+    if m.get('component') != 'hengla':
+        return 'not a Hengla build'
+    src = m.get('source')
+    if not isinstance(src, dict):
+        return 'no source record'
+    if src.get('dirty') is not False or src.get('patched') is not False:
+        return 'not a clean, unpatched build'
+    if not (_hex(src.get('commit'), 40) and _hex(src.get('tree'), 40)):
+        return 'no full source commit and tree'
+    if not (isinstance(m.get('profile'), str) and m['profile'].strip()):
+        return 'no build profile'
+    if m.get('identity_algorithm') != 'elf-sha256-prefix128':
+        return 'not the Hengla identity algorithm'
+    if not (_hex(m.get('build_id'), 32) and _hex(m.get('elf_sha256'), 64)
+            and m['elf_sha256'].startswith(m['build_id'])):
+        return 'the build id is not the start of the ELF hash'
+    return ''
+
+
+def _scan(directory) -> tuple[dict, list]:
+    """({build_id: manifest}, ['file: why it was ignored'])."""
+    d = manifest_dir() if directory is None else Path(directory)
+    good, ignored = {}, []
+    try:
+        files = sorted(d.glob('*.json'))
+    except OSError:
+        return good, ignored
+    for f in files:
+        try:
+            m = json.loads(f.read_text())
+        except (OSError, ValueError, RecursionError):
+            ignored.append(f'{f.name}: unreadable')
+            continue
+        why = why_untrusted(m)
+        if why:
+            ignored.append(f'{f.name}: {why}')
+        else:
+            good[m['build_id']] = m
+    return good, ignored
 
 
 def load(directory=None) -> dict:
     """{build_id: manifest} for every trusted manifest in `directory`.
 
     An unreadable or untrusted file is skipped: one bad file must not hide the
-    good ones, and an absent directory is simply no manifests.
+    good ones, and an absent directory is simply no manifests. `verify` names
+    the skipped files when the board matches none.
     """
-    d = manifest_dir() if directory is None else Path(directory)
-    out = {}
-    try:
-        files = sorted(d.glob('*.json'))
-    except OSError:
-        return out
-    for f in files:
-        try:
-            m = json.loads(f.read_text())
-        except (OSError, ValueError):
-            continue
-        if isinstance(m, dict) and _trusted(m):
-            out[m['build_id'].lower()] = m
-    return out
+    return _scan(directory)[0]
 
 
 def verify(identity: dict, manifests: dict) -> dict:
@@ -68,8 +105,11 @@ def verify(identity: dict, manifests: dict) -> dict:
     if m is None:
         out['reason'] = (f'no trusted manifest for {bid[:8]} in {manifest_dir()} '
                          '(a local build, or its CI manifest was not copied there)')
+        ignored = _scan(None)[1]
+        if ignored:
+            out['reason'] += '; ignored there: ' + '; '.join(ignored)
         return out
-    out.update(verified=True, commit=m['source'].get('commit'), profile=m.get('profile'),
+    out.update(verified=True, commit=m['source']['commit'], profile=m['profile'],
                reason='matches a clean CI build manifest')
     return out
 

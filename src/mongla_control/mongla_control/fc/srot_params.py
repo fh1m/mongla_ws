@@ -86,12 +86,13 @@ class SrotParams:
     def calibrate_barometer(self, timeout: float = 6.0):
         """Re-zero the depth reference: PREFLIGHT_CALIBRATION (241) p3=1 (baro)."""
         self._clear_ack()
+        sent = time.monotonic()
         self._command_long(mavutil.mavlink.MAV_CMD_PREFLIGHT_CALIBRATION,
                             p1=0.0, p2=0.0, p3=1.0)
-        deadline = time.monotonic() + timeout
+        deadline = sent + timeout
         while time.monotonic() < deadline:
-            ack = self._cache('COMMAND_ACK')
-            if ack is not None and ack.command == mavutil.mavlink.MAV_CMD_PREFLIGHT_CALIBRATION:
+            ack = self._ack_for(mavutil.mavlink.MAV_CMD_PREFLIGHT_CALIBRATION, since=sent)
+            if ack is not None:
                 return ack.result == sp.ACK_ACCEPTED, 'baro'
             time.sleep(_POLL_S)
         return False, 'NO_ACK'

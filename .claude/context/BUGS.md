@@ -1647,6 +1647,40 @@ yaw cut; the board scales all six axes together, so they are not.
 `tools/bench/control_bench/test_frame4_allocation.py` compares it with the firmware's compiled
 allocator at the pinned commit over 15 625 demands, to 1e-4. Not run in water.
 
+### B-162: an answer meant for Bondor was read as ours `REPRODUCED 2026-12-15` **FIXED**
+
+With Bondor on the same link, its `COMMAND_ACK` lands in pymavlink's one slot. `arm`, `disarm`, the
+servo pulse, `motor_test` and the barometer zero read that slot, so a refusal of Bondor's command
+ended ours and its success counted as ours (#701). All now read `SrotFC._ack_for`, which takes only
+an answer addressed to this computer and received since the send. `set_mode` also reports the board's
+refusal at once instead of after 8 s, except for SURFACE, which waits for the heartbeat.
+
+### B-163: signed motor speed only ever showed motors 5 to 8, and never expired `MEASURED 2026-12-15` **FIXED**
+
+The board sends `ESC_STATUS` for motors 1-4 and 5-8 back to back and the slot keeps the second. On two
+bench recordings both halves were sent equally often (262 and 217 frames each) and a 20 Hz poll found
+motors 1-4 in 33 of 1062 and 23 of 879 reads. So a motor among 1-4 turning the wrong way could not be
+seen, and the last speed of a motor that went silent kept it listed as answering. The reader now files
+each half as it arrives, and a half older than a second is absent.
+
+### B-164: the motor map credited one output's spin to the next `READ 2026-12-15` **FIXED**
+
+`tools/pool/srot_gate0.py` read the last ESC block on a timer as if it were new (#707). If telemetry died
+while output 1 turned, output 2 "answered" too, and a held zero read as a stop. Each block now counts
+once, at its arrival time, and a stop nobody heard is reported as UNKNOWN. The 2026-12-14 map did not
+depend on it: the motors were named by eye.
+
+### B-165: the link meter called a repeated frame 255 lost `REPRODUCED 2026-12-15` **FIXED**
+
+A frame delivered twice, one out of order, or a board reboot showed as hundreds of lost frames (#709).
+Duplicates are ignored, a late frame takes back the loss it was counted as, and after a second of
+silence the count restarts, because the 8-bit sequence has wrapped by then.
+
+### B-166: a damaged firmware manifest crashed `connect`, and a partial one was trusted `REPRODUCED 2026-12-15` **FIXED**
+
+#710. Every field is now checked for type and value, the build id must be the start of the ELF hash, and
+`connect` names each file it ignored and why.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client
