@@ -199,6 +199,14 @@ def _thrusters(snap: Snapshot) -> list[str]:
             rpm += [int(r) for r in getattr(m, 'rpm', ())]
             temp += [int(t) for t in getattr(m, 'temperature', ())]
     if rpm:
+        # The board sends zeros in the telemetry temperature field and the
+        # readings as ESC_TEMP<n>; RPM_VALID says which outputs have a speed.
+        named = [snap.named.get(f'ESC_TEMP{i}') for i in range(1, 9)]
+        if any(v is not None for v in named):
+            temp = named
+        valid = snap.named.get('RPM_VALID')
+        if valid is not None and valid == valid:
+            rpm = [r if int(valid) >> i & 1 else None for i, r in enumerate(rpm)]
         L.append('  rpm             ' + sfmt.rpm_row(rpm))
         L.append('  temp °C         ' + sfmt.esc_temp_row(temp))
         # An all-zero ESC row is ambiguous on the wire: it is what an attached-but-idle
