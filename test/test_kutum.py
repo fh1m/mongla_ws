@@ -370,3 +370,17 @@ def test_modem_manager_leaves_the_board_and_the_pico_alone():
     assert any('SYMLINK+="srot_pico"' in ln for ln in lines)
     for ln in lines:
         assert 'ENV{ID_MM_DEVICE_IGNORE}="1"' in ln, ln
+
+
+def test_the_router_opens_the_board_at_the_host_baud():
+    """Falsified by a router Baud that differs from SROT_BAUD: the router
+    opens /dev/srot, every frame fails CRC, and Bondor and the manager see a
+    silent board. SROT_BAUD is compared with the firmware's vehicle env in
+    test_srot_protocol_drift."""
+    import configparser
+    import sys
+    sys.path.insert(0, str(KUTUM.parent / 'src/mongla_manager'))
+    from mongla_manager.connection_config import SROT_BAUD
+    conf = configparser.ConfigParser(strict=False)
+    conf.read(KUTUM / 'system/mavlink-router/main.conf')
+    assert conf.getint('UartEndpoint srot', 'Baud') == SROT_BAUD

@@ -205,7 +205,8 @@ def test_the_link_is_measured_and_published(rig):
     sub_node.destroy_node()
     assert got, 'nothing on /mongla/board_link'
     m = got[-1]
-    assert 0.0 < m.bytes_per_s < m.capacity_bytes_per_s == 11520.0
+    from mongla_manager.connection_config import SROT_BAUD
+    assert 0.0 < m.bytes_per_s < m.capacity_bytes_per_s == SROT_BAUD / 10
     rates = {r.type: r.hz for r in m.rates}
     assert rates.get('ATTITUDE', 0.0) > 0.0 and rates.get('HEARTBEAT', 0.0) > 0.0
     named = {n.name: n.value for n in m.named}

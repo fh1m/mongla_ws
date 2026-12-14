@@ -83,7 +83,7 @@ issues first**; twice already the thing to ask for was already open. State check
 | Safety | KILL=0 is ambiguous; nothing refuses a cut kill switch | PR 12 closed unmerged; the live asks are issues 41 and 61, and our #83 |
 | Safety | `wrapPi` never terminates for a large finite input from PARAM_SET | **merged** (PR 14) |
 | Safety | water-test readiness (stale `DEPTH_OUT`) | open, issue 91 |
-| Link | companion link 115200 to 1 Mbaud | **merged** (PR 17) as the `esp32-usb-1m` profile; the release build stays at 115200 |
+| Link | companion link 115200 to 1 Mbaud | measured 2026-12-14: 1 Mbaud and 460800 corrupt frames through the CH340; the vehicle stays at 115200 with srot #166's diagnostic cuts |
 | Link | protocol honesty (REQUEST_MESSAGE, TIMESYNC) | open, issue 95 |
 | Nav | OPTICAL_FLOW_RAD ingest | open, issue 97; superseded in practice by the `VISION_SPEED_ESTIMATE` receiver |
 | Nav | DIST leg on the board | PR 23 closed; **merged** as firmware #110 behind `SROT_DISTANCE_CONTROL`, host side is #598 |

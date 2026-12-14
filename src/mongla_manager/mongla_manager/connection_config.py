@@ -11,7 +11,7 @@ The board plugs into the Pi over ONE USB Type-C cable (a CH340 at 115200).
   4. nothing                       -> the UDP listener, and say so LOUDLY
 
 Override: ``-p mav_device:=/dev/srot`` or ``-p mav_device:=udpin:0.0.0.0:14550``.
-For the SROT ``esp32-usb-1m`` bench build, set ``SROT_USB_BAUD=1000000``.
+A bench build with ``SROT_USB_1MBAUD`` runs at 1 Mbaud: set ``SROT_USB_BAUD=1000000``.
 """
 
 import os
@@ -56,8 +56,21 @@ _SROT_BY_ID_GLOBS = (
 _SROT_RAW_FALLBACK = (
     '/dev/ttyUSB0', '/dev/ttyUSB1', '/dev/ttyACM0', '/dev/ttyACM1',
 )
+# The vehicle build runs 115200. Measured 2026-12-14 (#720) through this CH340,
+# 60 s disarmed: 1 Mbaud and 460800 corrupt frames (BAD_DATA 0.2-2/s, garbage
+# message ids); 115200 had none, with srot #166's diagnostic cuts keeping it
+# out of the 87 %-full state that prompted the trial. One copy: the router
+# (kutum/system/mavlink-router/main.conf), the link meter and every tool read
+# this; test_srot_protocol_drift compares it with the firmware's vehicle env.
 SROT_BAUD = 115200
 SROT_BAUD_FAST = 1000000
+
+# A baud mismatch raises nothing: every frame fails CRC and the board looks
+# dead. Every "no heartbeat" message says so, first.
+SILENT_BOARD_HINT = (
+    f'Check the speed first: the link runs at {SROT_BAUD} baud, so the board must run '
+    f'the vehicle build; a build with SROT_USB_1MBAUD runs at {SROT_BAUD_FAST}, '
+    f'and a tool or Bondor opening the board at another speed hears nothing and reports no error.')
 
 
 def srot_serial_baud() -> int:

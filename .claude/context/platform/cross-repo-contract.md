@@ -13,11 +13,14 @@ Raspberry Pi 5 + Hailo-8  ──USB serial 115200──  SROT board  ──1 Mba
                                                        └── LoRa ── Bondor (srot-ground-station)
 ```
 
-Standard direct USB uses 115200. For disarmed qualification against the optional
-SROT `esp32-usb-1m` build, export `SROT_USB_BAUD=1000000` for manager bring-up and
-its preflight check. `connect` and `srot_autotune` accept `--baud 1000000`.
-Bondor's own serial settings must match when it owns the USB port.
-With the standard firmware, unset `SROT_USB_BAUD` and use 115200.
+The vehicle build runs the link at **115200**. One host constant, `SROT_BAUD`, feeds
+the router's `Baud`, the link meter and every tool, and `test_srot_protocol_drift`
+compares it with the firmware's vehicle env. Faster was measured on 2026-12-14
+(#720, 60 s disarmed through the router): 1 Mbaud and 460800 corrupted frames through
+the CH340 (BAD_DATA 0.2-2/s, garbage message ids); 115200 had none, with srot #166's
+diagnostic cuts taking it off the 87 %-full line. A bench build with `SROT_USB_1MBAUD`
+needs `SROT_USB_BAUD=1000000` (or `--baud 1000000`). **A mismatch raises nothing; the
+board just looks dead.** Bondor plugged straight into the board must use the same speed.
 
 **No router, no network hop.** The Pi 5 connects to the board's USB-C port directly. Bondor is a
 parallel, independent link and is **not** in the control path.
@@ -50,7 +53,7 @@ exception is raised, the vehicle just behaves wrong.
 
 1. **The wire constants are frozen unless changed on both sides in the same PR.**
    `MAV_CMD_SROT_MOVE = 31000`; the `SROT_MOVE` p1 type codes and their ordering; the
-   `FlightMode` integers; `PCA_RELAY_BASE_CH = 8`; `MAVLINK_BAUD = 115200`;
+   `FlightMode` integers; `PCA_RELAY_BASE_CH = 8`; `MAVLINK_BAUD = 115200` for the vehicle env;
    `GCS_FAILSAFE_MS = 5000`.
    We mirror them in `src/mongla_control/mongla_control/fc/srot_protocol.py` — **our one
    copy** — and `test_srot_protocol_drift.py` reads the firmware headers directly and fails on

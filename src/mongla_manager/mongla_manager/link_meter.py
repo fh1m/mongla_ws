@@ -5,8 +5,8 @@ that stopped; a sliding window answers "what is arriving now". The reader
 thread, the one place every frame passes, feeds it with `note`; a 1 Hz timer
 reads it into `/mongla/board_link`.
 
-The line is 115200 baud, 8N1: ten bits a byte, so 11520 bytes/s is all it can
-carry. The board's own view of the link (SYS_STATUS drop rate and error
+The line is SROT_BAUD, 8N1: ten bits a byte, so a tenth of the baud in bytes/s
+is all it can carry. The board's own view of the link (SYS_STATUS drop rate and error
 count) is kept beside ours, as it last arrived; absent until it does.
 
 That view is the board's RECEIVE side. Its transmit side is ours to count:
@@ -21,8 +21,10 @@ import collections
 import math
 import threading
 
+from .connection_config import SROT_BAUD
+
 WINDOW_S = 4.0
-LINE_BYTES_PER_S = 115200 / 10
+LINE_BYTES_PER_S = SROT_BAUD / 10
 
 
 class LinkMeter:

@@ -22,7 +22,7 @@ from mongla_control.fc.srot_payload import SrotPayload
 from mongla_control.fc.srot_protocol import SOURCE_COMPID as SROT_SOURCE_COMPID, SOURCE_SYSID as SROT_SOURCE_SYSID
 
 from . import health as _health
-from .connection_config import resolve_srot_profile
+from .connection_config import SILENT_BOARD_HINT, resolve_srot_profile
 from .vision_tunables import declare_vision_params
 from .yaw_source import BoardYaw
 from .node_support import HEARTBEAT_WAIT_S, SEPARATOR, SROT_MESSAGE_RATES, _HeartbeatThread, _parse_payload_channels
@@ -201,7 +201,8 @@ class SetupMixin:
                 raise RuntimeError(
                     f'no HEARTBEAT on {self._profile["conn"]} in '
                     f'{HEARTBEAT_WAIT_S:.0f}s -- wrong device, wrong baud, or a '
-                    f'board that is powered but not running. Check `connect`.')
+                    f'board that is powered but not running. {SILENT_BOARD_HINT} '
+                    f'Check `connect`.')
             self.get_logger().warning(
                 f'[NET  ] still waiting for a HEARTBEAT on '
                 f'{self._profile["conn"]} ...')

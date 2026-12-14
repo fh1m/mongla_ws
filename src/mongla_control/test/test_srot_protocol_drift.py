@@ -73,6 +73,24 @@ def _define(text: str, name: str):
     return int(m.group(1)) if m else None
 
 
+# The firmware env Kutum flashes onto the vehicle, newest name first.
+VEHICLE_ENVS = ('esp32-icm-mongla', 'esp32-icm-torpedo7')
+
+
+def _vehicle_baud():
+    """The MAVLink baud of the vehicle build: MAVLINK_BAUD_FAST when its env
+    sets SROT_USB_1MBAUD, else MAVLINK_BAUD (include/config.h selects the same)."""
+    from configparser import ConfigParser
+    pio = ConfigParser(interpolation=None)
+    pio.read_string(_read('platformio.ini'))
+    env = next((f'env:{e}' for e in VEHICLE_ENVS if pio.has_section(f'env:{e}')), None)
+    cfg = _read('include', 'config.h')
+    if env is None:                       # firmware from before the vehicle env
+        return 'env:esp32doit-devkit-v1', _define(cfg, 'MAVLINK_BAUD')
+    fast = 'SROT_USB_1MBAUD' in pio.get(env, 'build_flags', fallback='')
+    return env, _define(cfg, 'MAVLINK_BAUD_FAST' if fast else 'MAVLINK_BAUD')
+
+
 def test_srot_move_command_id():
     """31000 is the one custom verb; everything the vehicle does routes through it."""
     src = _read('src', 'comms', 'mav_commands.cpp')
@@ -268,7 +286,7 @@ def test_payload_and_link_constants_match():
     assert _define(cfg, 'PCA_RELAY_BASE_CH') == sp.PCA_RELAY_BASE_CH
     assert _define(cfg, 'PCA9685_NUM_CH') == sp.PCA9685_NUM_CH
     # Baud: a mismatch here is a link that never opens (loud, but cheap to catch).
-    assert _define(cfg, 'MAVLINK_BAUD') == sp.BAUD
+    assert _vehicle_baud()[1] == sp.BAUD
     # GCS failsafe window -- the board surfaces after this much heartbeat silence.
     assert _define(cfg, 'GCS_FAILSAFE_MS') == sp.GCS_FAILSAFE_MS
 
@@ -585,7 +603,7 @@ def test_the_flow_uplink_contract_matches_the_fused_distance_build():
     assert 0 < sp.FLOW_CONTROL_MAX_AGE_S * 1e6 < settle_us <= age_us
     assert sp.BOARD_SUPPORT['flow_uplink'][0] == 'experimental', (
         'FLOW_CAP is still only in a build with SROT_FUSED_DISTANCE')
-    assert re.search(r'#ifdef SROT_FUSED_DISTANCE\s*\n\s*sendNamed\(now, "FLOW_CAP"', stream)
+    assert re.search(r'#ifdef SROT_FUSED_DISTANCE\s*\n\s*(?:sendNamed\(now, |diagnostic\()"FLOW_CAP"', stream)
 
 
 def test_measured_distance_limits_match_the_firmware():
@@ -796,41 +814,18 @@ def test_the_companion_link_baud_matches_the_firmware():
     vehicle that never heartbeats -- which reads as a broken cable, a dead
     board, or a firmware crash, and is none of them.
 
-    That makes 0.6 (115200 -> 1 Mbaud) a change nobody can land unilaterally.
-    This pin is what turns "we forgot the other side" from a pool-day mystery
-    into a red test: the day the firmware PR merges, this fails until
-    `SROT_BAUD` follows, and if we bumped first it fails the same way.
-
-    The link is a REAL UART -- `board = esp32doit-devkit-v1` is a classic ESP32
-    with no native USB, so the CH340 clocks it and baud genuinely bounds wire
-    time (a 74-byte frame is 6.4 ms at 115200, 0.8 ms at 1 Mbaud).
+    The host side is SROT_BAUD, the router's `Baud` and the link meter, all one
+    constant; this compares it with the env Kutum flashes. 1 Mbaud and 460800
+    were tried on 2026-12-14 and corrupted frames through the CH340 (#720).
     """
     from mongla_manager.connection_config import SROT_BAUD
 
-    cfg = _read('include', 'config.h')
-    fw = _define(cfg, 'MAVLINK_BAUD')
-    assert fw is not None, 'MAVLINK_BAUD not found in the firmware config.h'
+    env, fw = _vehicle_baud()
+    assert fw is not None, 'MAVLINK_BAUD(_FAST) not found in the firmware config.h'
     assert SROT_BAUD == fw, (
-        f'host SROT_BAUD={SROT_BAUD} but firmware MAVLINK_BAUD={fw}. The port '
-        f'opens either way and every frame fails CRC -- BAD_DATA, no heartbeat, '
-        f'no exception. Change both sides in the same session, or the vehicle '
-        f'is silently mute.')
-
-
-def test_the_opt_in_fast_profile_matches_the_firmware():
-    from configparser import ConfigParser
-    from mongla_manager.connection_config import SROT_BAUD_FAST
-
-    fast_baud = _define(_read('include', 'config.h'), 'MAVLINK_BAUD_FAST')
-    pio = ConfigParser()
-    pio.read_string(_read('platformio.ini'))
-    profile = 'env:esp32-usb-1m'
-    if fast_baud is None and not pio.has_section(profile):
-        pytest.skip('Standard firmware without the optional fast profile')
-    assert fast_baud == SROT_BAUD_FAST
-    assert pio.getint(profile, 'monitor_speed') == SROT_BAUD_FAST
-    assert 'SROT_USB_1MBAUD' in pio.get(profile, 'build_flags', raw=True)
-
+        f'host SROT_BAUD={SROT_BAUD} but the firmware {env} build runs at {fw}. '
+        f'The port opens either way and every frame fails CRC -- BAD_DATA, no '
+        f'heartbeat, no exception. Change both sides in the same session.')
 
 def test_the_serial_transport_is_still_a_real_uart():
     """The premise under the baud pin, asserted rather than remembered.
@@ -907,7 +902,8 @@ def test_every_named_channel_the_board_sends_has_a_host_reader():
     """The inventory of #615: each NAMED_VALUE_FLOAT the firmware streams is
     read by a module that runs, not by a test alone. A channel nobody reads is
     data the board spends link on for nothing, or a sense we forgot we had."""
-    sent = set(re.findall(r'sendNamed\(\s*\w+\s*,\s*"([A-Z0-9_]+)"',
+    # Rate-limited channels go through diagnostic(name, v) since srot #159.
+    sent = set(re.findall(r'(?:sendNamed\(\s*\w+\s*,|diagnostic\()\s*"([A-Z0-9_]+)"',
                           _read('src', 'comms', 'mav_stream.cpp')))
     assert len(sent) >= 30, sent                       # the scan itself still works
     src = Path(__file__).resolve().parents[2]

@@ -37,9 +37,9 @@ from pymavlink import mavutil                                        # noqa: E40
 from mongla_control.fc.port_guard import PortGuard, PortBusy
 
 try:
-    from .connection_config import SROT_BAUD, resolve_srot_profile
+    from .connection_config import SILENT_BOARD_HINT, SROT_BAUD, resolve_srot_profile
 except ImportError:                                                  # direct execution
-    from mongla_manager.connection_config import SROT_BAUD, resolve_srot_profile
+    from mongla_manager.connection_config import SILENT_BOARD_HINT, SROT_BAUD, resolve_srot_profile
 
 
 class _StderrLogger:
@@ -690,6 +690,7 @@ def main(argv=None) -> int:
 
     if conn.wait_heartbeat(timeout=10) is None:
         print(f'no HEARTBEAT on {path}.', file=sys.stderr)
+        print(f'  {SILENT_BOARD_HINT}', file=sys.stderr)
         if is_serial:
             print('  Board powered? Correct port?', file=sys.stderr)
         else:
