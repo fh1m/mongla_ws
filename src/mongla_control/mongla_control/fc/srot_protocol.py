@@ -260,6 +260,12 @@ VELOCITY_INGEST_MAX_AGE_S = 3.0
 # bit 0 = s is pitch, bit 1 = t is roll. A board that does not say so drops both
 # without a word, so nothing is sent on them until it is heard.
 MANUAL_EXT_NAME = 'MC_EXT'
+# Whose sticks the board is taking: system id * 256 + component id, NaN when
+# nobody's. The first sender keeps them until it has been quiet for a second,
+# and every other sender's MANUAL_CONTROL is dropped (fw onManualControl).
+# Sent at 2 Hz, so a report older than three periods says nothing.
+PILOT_SRC_NAME = 'PILOT_SRC'
+PILOT_SRC_FRESH_S = 1.5
 MC_EXT_PITCH = 0x01
 MC_EXT_ROLL = 0x02
 FLOW_INGEST_NAME = 'FLOW_CAP'

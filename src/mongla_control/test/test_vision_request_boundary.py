@@ -18,6 +18,7 @@ class Wire:
         self.frames.append(dict(target=target,x=x,y=y,z=z,r=r,buttons=buttons))
 class Board(SrotFC):
     def __init__(self): self.master=NS(mav=Wire()); self._tx_lock=threading.Lock()
+    def other_pilot(self): return ''
     def get_mode(self): return 'STABILIZE'
     def is_armed(self): return True
     def get_attitude(self): return dict(depth=-.5,yaw=0.0)

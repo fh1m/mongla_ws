@@ -192,6 +192,12 @@ def _require_srot_vision_mode(fc, log, verb: str, abort_fn=None, *,
     """
     if abort_fn is not None and abort_fn():
         raise MovementError(f'{verb}: cancelled before mode admission')
+    pilot = fc.other_pilot() if hasattr(fc, 'other_pilot') else ''
+    if pilot:
+        raise MovementError(
+            f'{verb}: the board is taking its sticks from {pilot}, not from us '
+            f'(255/190 is Bondor), and drops every frame this verb would send. '
+            f'Refusing. Stop that stick or gamepad, wait two seconds, run it again.')
     mode = (fc.get_mode() or '').upper()
     if mode == 'SURFACE':
         raise MovementError(

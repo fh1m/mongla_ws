@@ -1011,3 +1011,10 @@ def test_the_pico_link_protocol_is_the_boards():
         pytest.skip('This firmware predates the shared thruster link header')
     m = re.search(r'#define\s+TL_PROTOCOL_REV\s+(\d+)', proto.read_text())
     assert m and int(m.group(1)) == sp.PICO_PROTOCOL_REV
+
+
+def test_the_stick_holder_is_packed_as_we_unpack_it():
+    """PILOT_SRC: system * 256 + component, only while that sender is fresh."""
+    stream = _read('src', 'comms', 'mav_stream.cpp')
+    assert f'"{sp.PILOT_SRC_NAME}"' in stream
+    assert re.search(r'pilot_src_sys\) << 8\) \| s\.pilot_src_comp\) : NAN', stream)

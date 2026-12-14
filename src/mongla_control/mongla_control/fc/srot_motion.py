@@ -132,6 +132,18 @@ class SrotMotion:
             return None
         return d[0], d[1]
 
+    def other_pilot(self) -> str:
+        """'' unless the board says another sender holds the sticks; then who.
+
+        Ours are dropped while it does, and the board answers nothing on this
+        path. A board that does not report it, or a report gone quiet, is ''.
+        """
+        v = self._named_value(sp.PILOT_SRC_NAME, sp.PILOT_SRC_FRESH_S)
+        if v is None or not math.isfinite(v) or v != int(v) or not 0 < v <= 0xffff:
+            return ''
+        who = divmod(int(v), 256)
+        return '' if who == (sp.SOURCE_SYSID, sp.SOURCE_COMPID) else f'{who[0]}/{who[1]}'
+
     def _warn_if_mode_discards_manual(self) -> None:
         """Warn (rate-limited) when the board is in a mode that throws this frame away."""
         mode = self.get_mode()
