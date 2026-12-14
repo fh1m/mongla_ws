@@ -58,8 +58,8 @@ Manual driving from Bondor, STABILIZE, on ropes, 0.2 to 0.6 m. Numbers: measured
 |---|---|
 | does it hold level and heading, hands off | **yes**, within about 2 degrees rms |
 | do the corrections push the right way | **yes** for roll, pitch and yaw |
-| is it strong enough in roll | **not measured**: something was still holding it during the hand tilt. Higher gains are on the board, never run |
-| does it surface by itself | **not proven**: over two minutes at near full power on a drained pack and it stayed under |
+| is it strong enough in roll | **not measured**: it was held with a rope during the hand tilt. Higher gains are on the board, never run |
+| does it surface by itself | **not tested**: the one surfacing ran on a drained pack with the hull held by a rope |
 | does the radio work under water | **no**: it drops from 0.2 to 0.3 m down. The antenna has to be above the surface |
 | does the hull stay dry | the leak sensor did, but the hull lost 14 kPa of vacuum in 95 minutes |
 
