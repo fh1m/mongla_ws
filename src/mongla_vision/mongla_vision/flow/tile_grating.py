@@ -80,6 +80,12 @@ MIN_PEAK_RADIUS_BINS = 5
 SUBHARMONIC_FRACTION = 0.25
 
 
+# The shorter grout spacing over the longer one, at or above which the floor is
+# square tiles seen at a tilt: cos(21.6 deg). Below it the tiles are oblong or
+# the tilt is past what a hull holds, and `tile_m` names neither spacing.
+MIN_AXIS_RATIO = 0.93
+
+
 # And a period longer than this cannot be seen twice in a frame, so its
 # "periodicity" is one edge and a coincidence.
 def _max_period_px(shape) -> float:
@@ -93,6 +99,10 @@ class Grating:
     angle_deg: float          # grid orientation, wrapped to [0, 90)
     phase: float              # dominant carrier's phase, radians
     strength: float           # dominant peak's share of spectral energy
+    # The same two as a level camera would read them, from both grout
+    # directions together (`_level`). None on a grating built by hand.
+    level_period_px: Optional[float] = None
+    level_angle_deg: Optional[float] = None
 
     def height_m(self, focal_px: float, tile_m: float) -> float:
         """Metres above the floor, from the tile's known size.
@@ -103,9 +113,10 @@ class Grating:
         measuring it rather than assuming it removes the largest scale error
         in the velocity channel.
         """
-        if self.period_px <= 0.0:
+        period = self.period_px if self.level_period_px is None else self.level_period_px
+        if period <= 0.0:
             return float('nan')
-        return float(focal_px) * float(tile_m) / self.period_px
+        return float(focal_px) * float(tile_m) / period
 
     def heading_deg(self, mount_yaw_deg: float = 0.0) -> float:
         """Hull heading in the POOL frame, modulo 90 degrees.
@@ -117,7 +128,8 @@ class Grating:
         the heading the hull started on. Returning the ambiguous value and
         saying so beats inventing the bit.
         """
-        return (self.angle_deg - float(mount_yaw_deg)) % 90.0
+        angle = self.angle_deg if self.level_angle_deg is None else self.level_angle_deg
+        return (angle - float(mount_yaw_deg)) % 90.0
 
 
 def measure(gray, *, decimate: int = 3,
@@ -160,7 +172,9 @@ def measure(gray, *, decimate: int = 3,
     if g is None or decimate == 1:
         return g
     return Grating(period_px=g.period_px * decimate, angle_deg=g.angle_deg,
-                   phase=g.phase, strength=g.strength)
+                   phase=g.phase, strength=g.strength,
+                   level_period_px=g.level_period_px * decimate,
+                   level_angle_deg=g.level_angle_deg)
 
 
 def usable_height_m(focal_px: float, tile_m: float, frame_px: int) -> tuple:
@@ -335,10 +349,58 @@ def detect(gray: np.ndarray, *, min_strength: float = MIN_PEAK_FRACTION
     #                 and the noise and sim-texture tests fail.
     if radius < MIN_PEAK_RADIUS_BINS:
         return None
+    other = _cross_axis(mag, fy_cpp, fx_cpp, cy, cx)
+    if other is None:
+        return None                     # one direction only: stripes, not tiles
+    level = _level((fx_cpp, fy_cpp), other)
+    if level is None:
+        return None                     # not square tiles at any tilt we hold
     angle = math.degrees(math.atan2(fy_cpp, fx_cpp)) % 90.0
     ph = float(np.angle(spec[iy, ix]))
     return Grating(period_px=period, angle_deg=angle, phase=ph,
-                   strength=strength)
+                   strength=strength, level_period_px=level[0], level_angle_deg=level[1])
+
+
+def _cross_axis(mag, fy: float, fx: float, cy: int, cx: int) -> Optional[Tuple[float, float]]:
+    """(fx, fy) in cycles per pixel of the OTHER grout direction, or None.
+
+    The tallest peak within 20 degrees of square to the first one. Tilt skews
+    the pair by a few degrees at most, and the first direction's own harmonics
+    lie along it, far outside that sector.
+    """
+    yy, xx = np.mgrid[0:mag.shape[0], 0:mag.shape[1]]
+    by, bx = yy - cy, xx - cx
+    gy, gx = by / mag.shape[0], bx / mag.shape[1]
+    along = np.abs(gy * fy + gx * fx)
+    across = np.abs(gx * fy - gy * fx)
+    sector = np.where((along < math.tan(math.radians(20.0)) * across)
+                      & (np.hypot(by, bx) >= MIN_PEAK_RADIUS_BINS), mag, 0.0)
+    iy, ix = np.unravel_index(int(np.argmax(sector)), mag.shape)
+    if sector[iy, ix] < SUBHARMONIC_FRACTION * float(mag.max()):
+        return None
+    iy, ix = _fundamental(mag, iy, ix, cy, cx)
+    y, x = _centroid(mag, iy, ix, cy, cx)
+    return x / mag.shape[1], y / mag.shape[0]
+
+
+def _level(a, b) -> Optional[Tuple[float, float]]:
+    """(period_px, angle_deg) a level camera at this height would read, or None.
+
+    At the image centre a camera tilted by T sees the floor stretched by
+    h / (f cos T) across the tilt and h / (f cos^2 T) along it. Those are the
+    singular values of the map from pixels to tiles that the two grout
+    directions give, so their ratio is cos T and `small^2 / large` is h / f,
+    with no attitude needed. Reading one direction alone put the height 9 %
+    high at 20 degrees, and up to 50 % out on oblong tiles.
+    """
+    if a[0] * b[1] - a[1] * b[0] < 0.0:
+        b = (-b[0], -b[1])              # a frequency's sign is arbitrary
+    u, sv, vt = np.linalg.svd(np.array([a, b]))
+    if sv[1] < MIN_AXIS_RATIO * sv[0]:
+        return None
+    turn = u @ vt                       # the rotation left once the stretch is out
+    return (float(sv[0] / sv[1] ** 2),
+            math.degrees(math.atan2(turn[0, 1], turn[0, 0])) % 90.0)
 
 
 def _fundamental(mag, iy: int, ix: int, cy: int, cx: int) -> Tuple[int, int]:
