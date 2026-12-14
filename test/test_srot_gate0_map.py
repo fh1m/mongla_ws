@@ -138,3 +138,20 @@ def test_signed_speed_keeps_its_sign_and_its_arrival():
     [(t, rpm)] = s.signed_rows()            # the half from before the start is not evidence
     assert abs(t - 0.2) < 1e-6 and rpm[:4] == (900, -900, 0, 0) and rpm[4:] == (None,) * 4
     assert s.signed_rows() == []            # and the same half is not read twice
+
+
+def test_a_block_heard_at_the_very_start_is_kept():
+    """Its age was taken from a second, later reading of the clock, so it came out
+    a microsecond before the start and was dropped, on a slow machine."""
+    b = _Board()
+    s = g0.RpmSampler(b)
+    b.hear([4000, 0, 0, 0])
+    b.messages['ESC_TELEMETRY_1_TO_4']._mono = s.t0
+    assert [t for t, _ in s.rows()] == [0.0]
+
+
+def test_a_block_with_no_arrival_stamp_is_not_evidence():
+    b = _Board()
+    s = g0.RpmSampler(b)
+    b.messages['ESC_TELEMETRY_1_TO_4'] = SimpleNamespace(rpm=[4000, 0, 0, 0])
+    assert s.rows() == []
