@@ -1184,7 +1184,7 @@ firmware was flashed at the pool to branch `pool-1215-flash`: main `fd4ce39` wit
 
 | time | what was done | what was seen |
 |---|---|---|
-| afternoon | depth hold in `DEPTH_HOLD`, gains tuned live against the PID trace | `MOT_SPIN_MIN` 0.15 made the vertical pair bang-bang; 0.03 fixed it. Jerks were single 4 cm barometer samples feeding P |
+| afternoon | depth hold in `DEPTH_HOLD`, gains tuned live against the PID trace | `MOT_SPIN_MIN` 0.15 made the vertical pair bang-bang; 0.03 fixed it. The jerks left were mostly the D term on pressure noise (measured-bars §125) |
 | 20:33, 20:35 | every board verb for 1.5 s, tethered | the target ratcheted 0.20 to 0.39 m and the 0.4 m shield tripped: each `DEPTH_HOLD` to `AUTO` entry reset the target. Fixed in firmware (#192) and flashed |
 | 20:55 | mock video mission, tethered | every step completed; kill switch at the end |
 | 21:02 | the same, untethered, 5 s countdown | every step completed; a 180 of two relative 90s came out 184 degrees |
@@ -1213,8 +1213,8 @@ the evidence; the numbers are in measured-bars §122 and §124 and the session a
 - **Bang-bang had two causes, both in the depth path.** `MOT_SPIN_MIN` 0.15 put every vertical
   thruster on a 15 % floor, so any demand jumped from off to 15 %; and `DEPTH_D` times a noisy
   pressure rate reversed the four verticals 5 to 6 times a second. `MOT_SPIN_MIN` 0.03 ended
-  the first; `DEPTH_D` 1.0 to 0.4 cut the reversals to 3.8 a second, and 0.2 flew. The remaining jerks were single 4 cm barometer samples feeding P: `DEPTH_FLTE`
-  (srot #191) removes them.
+  the first; `DEPTH_D` 1.0 to 0.4 cut the reversals to 3.8 a second, and 0.2 flew. What jerk remained came mostly from the D term on pressure
+  noise, not from P (measured-bars §125); srot #193 fuses the ICM into the depth rate for it.
 - **A board without srot #192 cannot fly a mission.** Each `DEPTH_HOLD` to `AUTO` entry reset the
   depth target to the depth of the moment and zeroed the integrator that was holding a heavy hull,
   so every verb sank it a little deeper (0.20 to 0.39 m in one verb test). Both pull requests are

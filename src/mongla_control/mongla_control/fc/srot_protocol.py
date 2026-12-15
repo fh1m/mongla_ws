@@ -1143,3 +1143,22 @@ BATTERY_MAX_LOWS = 2            # samples under BATTERY_MIN_V in the window: a g
 
 CAL_MDIR_PARAMS = tuple(f'CAL_MDIR{i}' for i in range(1, 9))
 MOT_DIRECTION_PARAMS = tuple(f'MOT_{i}_DIRECTION' for i in range(1, 9))
+
+# CTRL_TRACE: the board's 20 Hz PID trace, DEBUG_FLOAT_ARRAY array_id 21315, streamed
+# while the parameter CTRL_TRACE is 1 (firmware include/control_trace.h, schema 2).
+# Read by tools/pool/srot_replay.py --review, the water-test review. Indices into data[].
+CTRL_TRACE_ARRAY_ID = 21315
+CTRL_TRACE_SCHEMA = 2
+CTRL_TRACE_FIELDS = {
+    'demand': (0, 8),          # per output: bidirectional DShot code, 0 = stopped
+    'rate_target': (8, 11),    # rate controllers' setpoints, rad/s (roll, pitch, yaw)
+    'depth_target': (11, 12),  # m, positive down
+    'mask': (12, 13),          # outputs in use
+    'schema': (13, 14),
+    'gyro': (14, 17),          # rad/s
+    'attitude': (17, 20),      # roll, pitch, yaw, rad
+    'depth': (20, 21),         # m, positive down
+    'angle_target': (21, 24),  # rad
+    'output': (24, 27),        # attitude controllers' outputs, normalised torque
+    'depth_output': (27, 28),  # normalised heave, positive ascends
+}

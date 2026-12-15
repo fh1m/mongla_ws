@@ -1018,3 +1018,25 @@ def test_the_stick_holder_is_packed_as_we_unpack_it():
     stream = _read('src', 'comms', 'mav_stream.cpp')
     assert f'"{sp.PILOT_SRC_NAME}"' in stream
     assert re.search(r'pilot_src_sys\) << 8\) \| s\.pilot_src_comp\) : NAN', stream)
+
+
+def test_ctrl_trace_layout_matches_the_firmware():
+    """The water-test review decodes CTRL_TRACE by index; a moved field would
+    report the wrong signal with a plausible value."""
+    if _FW is None:
+        pytest.skip('firmware checkout not found')
+    h = (_FW / 'include' / 'control_trace.h').read_text()
+    assert int(re.search(r'constexpr uint16_t ID = (\d+);', h).group(1)) == sp.CTRL_TRACE_ARRAY_ID
+    assert re.search(r'data\[13\] = (\d+);', h).group(1) == str(sp.CTRL_TRACE_SCHEMA)
+    f = sp.CTRL_TRACE_FIELDS
+    single = {'depth_target': 'depthTarget', 'depth': 'depth', 'depth_output': 'depthOutput',
+              'mask': 'mask'}
+    for name, var in single.items():
+        assert re.search(r'data\[%d\] = %s;' % (f[name][0], var), h), name
+    for name, (start, var) in {'rate_target': (8, 'c.rates'), 'angle_target': (21, 'c.angle'),
+                               'output': (24, 'c.output')}.items():
+        assert f[name][0] == start and re.search(r'data\[%d\+i\] = %s\[i\];' % (start, var), h), name
+    for i, v in enumerate(('gx', 'gy', 'gz')):
+        assert re.search(r'data\[%d\] = %s;' % (f['gyro'][0] + i, v), h)
+    for i, v in enumerate(('roll', 'pitch', 'yaw')):
+        assert re.search(r'data\[%d\] = %s;' % (f['attitude'][0] + i, v), h)
