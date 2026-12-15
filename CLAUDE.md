@@ -99,8 +99,9 @@ final either — a capability that needs a new sensor is a conversation with the
 automatic mode and **every** primitive there closes the depth loop — including a plain
 `move_forward`. It first held depth in water on 2026-12-15 (measured-bars §124), on firmware
 carrying srot #191 (depth filter, slew) and #192 (the `DEPTH_HOLD` carry into `AUTO`), open pull
-requests on the day: a board without #192 reset its depth target on that entry and ratcheted
-deeper (0.20 to 0.39 m in one verb test). Earlier history: The 2026-08-06/07 water tests closed it
+requests on the day and merged on 2026-12-16, so firmware main (`94ebac7`) is the tree that swam.
+A board without #192 resets its depth target on that entry and ratchets deeper (0.20 to 0.39 m in
+one verb test); `bringup_check` names a board missing #191's parameters. Earlier history: The 2026-08-06/07 water tests closed it
 in `DEPTH_HOLD` on the old hull: it bounced at `DEPTH_P` 3.0, was tuned in water to
 P 0.5 / I 0.1 / D 0.01 (the defaults are now P 2.0 / I 0.1 / D 1.0, bench-scored, not yet in water), and a `DEPTH_HOLD` to `AUTO` transition crashed the
 board, which the bench could not reproduce because it needs a live barometer. On the bench on 2026-12-09, armed with

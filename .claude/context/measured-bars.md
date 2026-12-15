@@ -10067,6 +10067,7 @@ the left swung 8. Reverted to 6.
 `water_board_set.py` holds this set and `bringup_check` grades the live board against it. The jerks seen while holding were single 4 cm barometer samples feeding P, not
 dropped messages: no heartbeat gap, and attitude gaps at chance level. `DEPTH_FLTE` removes them.
 
-**Every run ended with the kill switch**, which cut thruster power; the buoyant hull floated up and
-the mission disarmed. The surface command under power has not run free. The mission log prints
-`err=+0.000` for every `set_depth`, whatever the error: a host defect, filed.
+**Each of the five missions ended with the kill switch**, which cut thruster power; the buoyant hull
+floated up and the mission disarmed. The turn check ended with its own surface and disarm. The surface command under power has not run free. The mission log prints
+`err=+0.000` for every `set_depth`, whatever the error: a host defect, fixed in #751 (the error is now
+measured from the target).
