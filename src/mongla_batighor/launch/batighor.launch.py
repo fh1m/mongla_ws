@@ -11,6 +11,18 @@ and no manager, which is how a bench watches cameras or a recorded video:
 
 Open http://<host>:<port>/ in any browser. Every process restarts after it dies,
 as bringup's do (`launch_respawn`).
+
+A recorded session, a mission's bag, plays into every view on its own clock:
+
+    ros2 launch mongla_batighor batighor.launch.py bag_clock:=true
+    ros2 bag play ~/mongla/runs/<session>/bag --clock 50 --loop
+
+Without `bag_clock`, the bridge stamps each message with the wall clock while its
+header carries the recording's time, so every plot that follows the last minute
+by header stamp stays empty (pool session of 2026-12-15, replayed 2026-12-16).
+No manager runs, so the helm's commands reach nothing. Not named `replay`:
+bringup has a `replay` of its own (vision from recorded images), and an included
+launch file sees its parent's arguments.
 """
 from functools import partial
 
@@ -50,6 +62,9 @@ def generate_launch_description():
                               description='the course the map draws (file stem in '
                                           '~/mongla/deck/courses), until a mission names '
                                           'its own; bringup passes its own'),
+        DeclareLaunchArgument('bag_clock', default_value='false',
+                              description='run on the /clock of a bag played with --clock, '
+                                          'so a recording draws as it was recorded'),
     ]
     # `launch: batighor:` in ~/.mongla/bringup.yaml re-defaults these, and its
     # `nodes:` reach the nodes below -- only when this file is the one typed.
@@ -70,8 +85,10 @@ def generate_launch_description():
             # namespace, which ROS 2 hides. Without this the err_x_px/err_y_px
             # convergence plot is silently empty (the default is false).
             'include_hidden':  True,
+            'use_sim_time':    LaunchConfiguration('bag_clock'),
             **BRIDGE_LIMITS,
         }])
+    on_the_recording = {'use_sim_time': LaunchConfiguration('bag_clock')}
     serve = partial(
         Node, package='mongla_batighor', executable='serve', name='batighor',
         output='screen',
@@ -80,20 +97,21 @@ def generate_launch_description():
     # The detector's boxes as annotations the browser draws over the camera's
     # own JPEG (overlay.py). Publishes only while watched.
     overlay = partial(Node, package='mongla_batighor', executable='overlay',
-                      name='batighor_overlay', output='screen')
+                      name='batighor_overlay', output='screen',
+                      parameters=[on_the_recording])
     # The browsers' helm: the pilot token, tuning, the camera and the command
     # log (helm.py). The terminal does not need it.
     helm = partial(Node, package='mongla_batighor', executable='helm',
-                   name='batighor_helm', output='screen')
+                   name='batighor_helm', output='screen', parameters=[on_the_recording])
     # Photons to thrust: each stage's rate and age where it is seen (chain.py),
     # for the Chain view.
     chain = partial(Node, package='mongla_batighor', executable='chain',
-                    name='mongla_chain', output='screen')
+                    name='mongla_chain', output='screen', parameters=[on_the_recording])
     # The pool on the map: the course file, read again when it changes
     # (course.py), for the Map instrument.
     course = partial(Node, package='mongla_batighor', executable='course',
                      name='batighor_course', output='screen',
-                     parameters=[{'course': LaunchConfiguration('course')}])
+                     parameters=[{'course': LaunchConfiguration('course')}, on_the_recording])
     return LaunchDescription(args + settings + [
         *respawning(bridge, 'the Foxglove bridge'),
         *respawning(serve, 'the Batighor web app'),

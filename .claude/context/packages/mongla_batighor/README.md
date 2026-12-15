@@ -296,6 +296,23 @@ phone slows everyone's video, so each page reports with its own short id: the he
 `video x0.5 set by screen c3d4`, or `set by this screen` on the one that did it. **On the
 day, if the pictures turn choppy, close the screen the strip names.**
 
+## A recorded session, replayed
+
+Every session `mongla-up` records leaves a bag in `~/mongla/runs/<time>/bag`. To watch one
+again in every view, on Kutum with no manager running:
+
+```bash
+ros2 launch mongla_batighor batighor.launch.py bag_clock:=true
+ros2 bag play ~/mongla/runs/<time>/bag --clock 50 --loop
+```
+
+`bag_clock` puts the bridge and Batighor's nodes on the bag's `/clock`. Without it the bridge
+stamps each message with today's wall clock while its header still says when it was recorded,
+and every plot that follows the last minute by header stamp stays empty: so it was for the
+2026-12-15 missions, replayed the next day, until this switch. With it the header clock reads the
+session's own time and the Mission view walks through each mission file line by line. No manager
+runs, so the helm's commands reach nothing.
+
 ## Decided, and what comes next
 
 The owner's decisions (2026-11-11) are recorded on bead `mongla_ws-102.25`: Lichtblick plus

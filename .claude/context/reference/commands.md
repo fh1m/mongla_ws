@@ -88,6 +88,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `batighor_port` | `8000` | Batighor web port |
 | `foxglove_port` | `8765` | foxglove_bridge WebSocket port |
 | `course` | `` | the course the map draws (file stem in ~/mongla/deck/courses), until a mission names its own; bringup passes its own |
+| `bag_clock` | `false` | run on the /clock of a bag played with --clock, so a recording draws as it was recorded |
 
 ### `mongla_batighor/calibrate.launch.py`
 
