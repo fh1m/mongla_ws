@@ -25,6 +25,9 @@ lines that matter:
   noisy sensor, and an unhealthy barometer makes the board refuse **every** move verb while
   still arming.
 - **Depth loop settled** — refuses to arm while the depth controller is saturated.
+- **Water-tuned parameters** — the depth, attitude and turn settings the missions flew on
+  2026-12-15. A difference is a warning with the `connect --param-set` line that undoes it;
+  `DEPTH_FLTE` missing means the firmware lacks srot #191.
 
 Then record what the board is configured with, and compare it with the last session:
 

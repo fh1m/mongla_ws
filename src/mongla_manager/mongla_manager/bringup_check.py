@@ -30,6 +30,7 @@ THE FILES. The checks live by what they look at:
     bringup_host.py    the computer: ROS, disk, drivers, cameras, models, Hailo, power
     bringup_board.py   the SROT board: firmware, barometer, depth loop, memory
     bringup_grade.py   PASS / WARN / FAIL and the one-line report format
+    water_board_set.py the board parameters flown in water, which the board section grades
 """
 
 from __future__ import annotations
@@ -234,8 +235,9 @@ def _print_launch_hint() -> None:
     print('    ros2 run mongla_planner mongla move_forward --duration 5 --gain 40')
     print('    ros2 run mongla_planner mongla stop')
     print()
-    print('  ERROR: BEFORE WATER -- AUTO has never held depth in water, and depth runs')
-    print('     under EVERY AUTO move (move_forward included), not just set_depth:')
+    print('  WARNING: depth runs under EVERY AUTO move (move_forward included). AUTO held')
+    print('     0.2 m in water on 2026-12-15 on firmware with srot #191 and #192; on any')
+    print('     other build, or after a reflash, check the hold on the bench first:')
     print('    ros2 run mongla_planner mongla set_mode --target_name DEPTH_HOLD')
     print('      1. hand-raise/lower the sub -> verticals must push BACK toward depth')
     print('      2. trip the leak input at depth -> the demand must be ASCEND')

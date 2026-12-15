@@ -31,9 +31,10 @@ def test_an_unreadable_parameter_is_unknown_not_legacy():
 
 def test_the_hull_class_is_mongla_and_says_what_is_unchecked():
     """Frame 4, the owner's numbering with the axial pusher at the stern, is the
-    one the vehicle flies (owner, 2026-12-10)."""
+    one the vehicle flies (owner, 2026-12-10), and flew in water on 2026-12-14/15.
+    Sway direction was never recorded, so the line still says so."""
     level, title, why = _frame_verdict(4.0, 4.0)
-    assert level == WARN and '(mongla)' in why and 'not yet checked' in why
+    assert level == PASS and '(mongla)' in why and 'sway' in why and 'not yet recorded' in why
     level, title, why = _frame_verdict(4.0, None)
     assert level == WARN and '(mongla)' in why and 'not confirmed' in why
 
@@ -50,10 +51,13 @@ def test_frame_three_is_named_as_the_earlier_channel_order():
     assert 'mongla7' in why and 'channel order' in why
 
 
-def test_no_verdict_passes_before_the_motor_order_is_checked_on_the_vehicle():
+def test_only_the_hull_that_flew_passes():
+    """Frame 4, confirmed active, is the allocation the hull flew in water; every
+    other class, and frame 4 unconfirmed, stays a warning."""
     for p, a in ((0.0, None), (1.0, None), (1.0, 1.0), (2.0, 2.0), (3.0, None),
-                 (3.0, 3.0), (4.0, None), (4.0, 4.0), (None, None)):
+                 (3.0, 3.0), (4.0, None), (None, None)):
         assert _frame_verdict(p, a)[0] != PASS
+    assert _frame_verdict(4.0, 4.0)[0] == PASS
     assert FAIL                                            # imported for the levels
 
 
