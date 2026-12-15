@@ -56,7 +56,8 @@ Each line is a measurement on this hull, not a datasheet.
   (-4 to -10 rad/s² per radian): left alone submerged, it tips. The roll wobble at 0.88 s sits
   at the rate loop's crossover, which is why roll P came down rather than up.
 - **Trim.** Holding 0.2 m takes +0.044 to +0.066 of full heave upward; roll and pitch outputs sit
-  near -0.012. A trimmed hull reads all three near zero.
+  near -0.012. Yet disarmed at 0.4-0.5 m the hull rose about 10 cm/s every time. The two disagree
+  about net buoyancy, and the plan below settles it before anyone adds or removes foam for it.
 - **Depth sensor.** About 0.8 cm of white noise per sample, three quarters of it above 2 Hz, armed
   or not. Any derivative of it is mostly noise; that is why D is small and why the rate now comes
   from the ICM.
@@ -84,6 +85,7 @@ Every line has its bar. A failure early stops the lines after it.
 |---|---|---|---|
 | 1 | bench, before leaving: firmware main flashed, `bringup_check` passes on the water set, `CTRL_TRACE` 1 | exits 0 | a draft build or the trace off wastes the day |
 | 2 | foam moved to the drawing; disarmed, held under, tilted 20 degrees and let go | swings back level, does not flop | the restoring term is the hull's, not the controller's |
+| 2b | disarmed at 0.3 m, held still, then released | rise rate measured; slightly positive means 1-5 cm/s | settles the trim contradiction above |
 | 3 | zero depth floating untouched, then read it floating for 30 s | within 2 cm of 0 | bead dy1; SURFACE targets depend on it |
 | 4 | `DEPTH_HOLD` at 0.3 m for 60 s, `DEPTH_EST_W` 3 then 0 | `--review`: output step sd at or under 0.02 with 3, and lower than with 0 | §125's fix, in water |
 | 5 | the same hold: heave trim and roll/pitch outputs | heave trim within ±0.02 | the buoyancy fix, measured |

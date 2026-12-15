@@ -10109,8 +10109,11 @@ It misses the 3x bar narrowly and is better on both other counts, so it shipped 
 on a synthetic still hull: depth output 0.0159 to 0.0027. Not yet in water: the next pool day's
 A/B is `DEPTH_EST_W` 0 against 3, scored by `--review`.
 
-**Trim.** Held at 0.2 m the heave output averaged +0.044 to +0.066 of full upward: heavy when fully
-under. Roll and pitch outputs about -0.012 each. Floating disarmed it sat within 1.4 degrees of level.
+**Trim.** Held at 0.2 m the heave output averaged +0.044 to +0.066 of full upward. That reads as
+heavy, but the same hull rose about 10 cm/s every time it was disarmed at 0.4 to 0.5 m: the two
+disagree, and which describes the net buoyancy is open. A +0.06 command may sit near the
+thrusters' deadband, or the vertical pair may push unequally up and down; a disarmed release held
+still at depth settles it (the next test plan). Roll and pitch outputs about -0.012 each. Floating disarmed it sat within 1.4 degrees of level.
 The roll axis has the largest angular acceleration, 1.1 to 1.6 rad/s^2 rms untethered (5.4 in the
 hand-held hold before the 12-15 retune), and the fitted restoring term is negative: the hull is
 top-heavy submerged. Where the foam and ballast go: `docs/imgs/readme/buoyancy.webp`
