@@ -77,6 +77,7 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 
 43. [The operator runbook — every command, verified](platform/launch-combinations.md)
 44. [First pool day — what to verify, in order](platform/first-pool-verification.md)
+   - [The water-test loop — how a pool day becomes bars, defaults and the next plan](platform/water-test-loop.md)
 45. [Pool day](platform/pool-day.md)
 46. [The first swim — control only, as a script](platform/first-swim.md)
 47. [Round 4a — the identification pool day, as a script](platform/pool-day-round-4a.md)

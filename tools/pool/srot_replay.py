@@ -23,6 +23,10 @@ What it reports, and why each earns its place
             which only works because the log holds every frame rather than
             whatever was in pymavlink's single slot at sample time.
 
+  --review  the water-test review: every armed hold scored against the bars
+            below, written before the next run. This is how a pool day is read
+            (measured-bars §124, §125); a new finding becomes a bar here, not a
+            one-off script.
   --verify  decode the same file with `mavlogdump.py` and compare per-type
             counts. A log we can only read with our own reader is a blob with
             extra steps; this is the check that it is not.
@@ -31,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import math
 import os
 os.environ['MAVLINK20'] = '1'   # before pymavlink, or ESC/v2 frames decode as UNKNOWN (fc/_srot_base.py)
 import shutil
@@ -47,6 +52,7 @@ for _p in ('mongla_control', 'mongla_manager'):
         sys.path.insert(0, _q)
 
 from mongla_control.nav_filter import DepthFilter, HeadingFilter   # noqa: E402
+from mongla_control.fc import srot_protocol as sp                   # noqa: E402
 
 _ARMED = mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED
 
@@ -213,6 +219,93 @@ def report_named(rows):
               f'{min(v):>10.3f} {max(v):>10.3f}')
 
 
+# The water-test bars, each with what it was set against. A hold is scored from
+# 8 s after arming (the dive and its overshoot) to 2 s before disarming (the kill).
+# Tighten a bar only on a measurement; never loosen one to make a run pass.
+REVIEW_SETTLE_S = 8.0
+REVIEW_TAIL_S = 2.0
+REVIEW_BARS = {
+    # Depth sd about the hold's own mean. 2026-12-15 legs and turns: 0.8 to 1.3 cm.
+    'depth_sd_m': 0.013,
+    # Roll and pitch rms about level. First water hands-off: 2.3 deg (§122).
+    'tilt_rms_deg': 2.3,
+    # Output chatter: sd of the 50 ms step of each output's demand, as a fraction of
+    # full. 2026-12-15: the vertical pair stepped about 0.04, felt as the jerks; the
+    # depth estimator (srot #193) is expected to halve it. Above this, jerks remain.
+    'demand_step_sd': 0.02,
+    # Board-clock holes in the trace while armed. 2026-12-15: none armed, seven disarmed.
+    'armed_holes': 0,
+}
+TRACE_HOLE_S = 0.3   # the trace runs at 20 Hz; 6 missing samples is a hole, not jitter
+
+
+def _dshot_fraction(code):
+    """Bidirectional DShot code to signed fraction of full; 0 is stopped."""
+    if 48 <= code <= 1047:
+        return (code - 47) / 1000.0
+    if code >= 1049:
+        return -(code - 1048) / 1000.0
+    return 0.0
+
+
+def _armed_spans(rows):
+    """(start, end) host times the board reported itself armed, from its own heartbeat."""
+    spans, start = [], None
+    for t, m in rows:
+        if m.get_type() != 'HEARTBEAT' or m.get_srcSystem() != 1 or m.get_srcComponent() != 1:
+            continue
+        armed = bool(m.base_mode & _ARMED)
+        if armed and start is None:
+            start = t
+        elif not armed and start is not None:
+            spans.append((start, t))
+            start = None
+    return spans
+
+
+def report_review(rows, span):
+    """Score each armed hold against REVIEW_BARS; return the number of failed bars."""
+    F = sp.CTRL_TRACE_FIELDS
+    trace = [(t, m) for t, m in rows if m.get_type() == 'DEBUG_FLOAT_ARRAY'
+             and int(m.array_id) == sp.CTRL_TRACE_ARRAY_ID]
+    if not trace:
+        print('\n  no CTRL_TRACE in this log: set CTRL_TRACE 1 on the board before the run')
+        return 1
+    failed = 0
+    print(f'\n  {len(trace)} trace samples. Bars: ' +
+          ', '.join(f'{k} {v}' for k, v in REVIEW_BARS.items()))
+    for a, b in _armed_spans(rows):
+        sel = [(t, m) for t, m in trace if a + REVIEW_SETTLE_S <= t <= b - REVIEW_TAIL_S]
+        if len(sel) < 40 or len([1 for _, m in sel if math.isfinite(m.data[F['depth'][0]])]) < 40:
+            continue
+        board = [m.time_usec / 1e6 for _, m in sel]
+        holes = sum(1 for x, y in zip(board, board[1:]) if y - x > TRACE_HOLE_S)
+        depth = [d for d in (m.data[F['depth'][0]] for _, m in sel) if math.isfinite(d)]
+        att = [m.data[F['attitude'][0]:F['attitude'][0] + 2] for _, m in sel]
+        mask = int(sel[-1][1].data[F['mask'][0]])
+        lo, hi = F['demand']
+        outs = [[_dshot_fraction(int(m.data[i])) for i in range(lo, hi)] for _, m in sel]
+        steps = []
+        for k in range(hi - lo):
+            if mask and not mask & (1 << k):
+                continue
+            d = [o[k] for o in outs]
+            steps.append((k + 1, st.pstdev([y - x for x, y in zip(d, d[1:])])))
+        tilt = max(math.degrees(math.sqrt(st.fmean([r[i] ** 2 for r in att]))) for i in (0, 1))
+        heave = st.fmean([h for h in (m.data[F['depth_output'][0]] for _, m in sel)
+                          if math.isfinite(h)] or [math.nan])
+        got = {'depth_sd_m': st.pstdev(depth), 'tilt_rms_deg': tilt,
+               'demand_step_sd': max(v for _, v in steps), 'armed_holes': holes}
+        print(f'\n  hold t+{a - span[0]:.0f}..{b - span[0]:.0f} s: {len(sel)} samples, '
+              f'depth {st.fmean(depth):.3f} m, heave trim {heave:+.3f} of full')
+        for k, bar in REVIEW_BARS.items():
+            ok = got[k] <= bar
+            failed += not ok
+            print(f'    {"ok  " if ok else "FAIL"} {k:<15} {got[k]:.4g} (bar {bar})')
+        print('    output step sd: ' + ' '.join(f'M{k} {v:.3f}' for k, v in steps))
+    return failed
+
+
 def verify_with_another_decoder(path, rows):
     """Cross-check against mavlogdump.py -- a decoder we did not write.
 
@@ -242,6 +335,8 @@ def main() -> int:
     ap.add_argument('log')
     ap.add_argument('--verify', action='store_true',
                     help='cross-check the file with mavlogdump.py')
+    ap.add_argument('--review', action='store_true',
+                    help='score every armed hold against the water-test bars; exit 1 on a miss')
     a = ap.parse_args()
 
     rows = load(a.log)
@@ -261,6 +356,8 @@ def main() -> int:
     report_named(rows)
     report_filters(rows)
     rc = verify_with_another_decoder(a.log, rows) if a.verify else 0
+    if a.review:
+        rc = 1 if report_review(rows, span) else rc
     print()
     return rc
 

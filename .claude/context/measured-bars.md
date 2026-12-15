@@ -195,6 +195,7 @@ is how `recommend()` happened.
 - [122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS (2026-12-14)](#122-first-water-hands-off-it-holds-level-within-23-degrees-rms-2026-12-14)
 - [123. TILE HEIGHT FROM A TILTED CAMERA: worst error 13.4 % to 0.5 % on rendered floors (2026-12-15)](#123-tile-height-from-a-tilted-camera-worst-error-134--to-05--on-rendered-floors-2026-12-15)
 - [124. MONGLA'S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15)](#124-monglas-own-missions-untethered-auto-holds-02-m-within-a-few-centimetres-2026-12-15)
+- [125. WHAT IS LEFT OF THE JERK IS THE DEPTH LOOP'S D TERM ON PRESSURE NOISE; FUSING THE ICM CUTS IT 2.6x ON THE SAME DATA (2026-12-16)](#125-what-is-left-of-the-jerk-is-the-depth-loops-d-term-on-pressure-noise-fusing-the-icm-cuts-it-26x-on-the-same-data-2026-12-16)
 <!-- contents:end -->
 
 ---
@@ -10066,8 +10067,59 @@ the left swung 8. Reverted to 6.
 `ATC_ACC_Y_MAX` 90, `MOVE_ACCEL` 1.25. Read back off the board in the lab on 2026-12-16, identical.
 `water_board_set.py` holds this set and `bringup_check` grades the live board against it. The jerks seen while holding were single 4 cm barometer samples feeding P, not
 dropped messages: no heartbeat gap, and attitude gaps at chance level. `DEPTH_FLTE` removes them.
+(Corrected in §125: the larger part was the D term on pressure noise.)
 
 **Each of the five missions ended with the kill switch**, which cut thruster power; the buoyant hull
 floated up and the mission disarmed. The turn check ended with its own surface and disarm. The surface command under power has not run free. The mission log prints
 `err=+0.000` for every `set_depth`, whatever the error: a host defect, fixed in #751 (the error is now
 measured from the target).
+
+## 125. WHAT IS LEFT OF THE JERK IS THE DEPTH LOOP'S D TERM ON PRESSURE NOISE; FUSING THE ICM CUTS IT 2.6x ON THE SAME DATA (2026-12-16)
+
+Read back from the 2026-12-15 vehicle log (5 h 45 min, 123 621 `CTRL_TRACE` samples at 20 Hz) on
+the bench the next day. The review is now a tool: `tools/pool/srot_replay.py --review LOG` scores
+every armed hold against the bars below, so the next water day is read the same way.
+
+**Streams.** `ATTITUDE` and `SCALED_IMU2` at 50 Hz, pressure at 5 Hz on MAVLink, the trace at 20 Hz.
+Armed, no stream had a hole. Disarmed, every stream stopped for about 1 s seven times, each 45 to
+60 s after a run ended (cause open, bead mongla_ws-qvf). `ICM_MISS` 0 over 12 394 samples, `TX_DROP`
+0, `LEAK` 0. The board's health counters (`BAR_TO`, `BNO_TO`, `CTL_OVR`) were sent twice in the
+whole log, so they are not evidence of a clean flight; streaming them is an upstream ask.
+
+**The jerk.** In the four untethered holds every output's 50 ms step had an sd of 0.036 to 0.050
+of full (the review's `demand_step_sd`), the vertical pair the largest. The depth reading carries
+about 0.8 cm of white noise (1.1 hPa step sd), 73 % of its power above 2 Hz, the same armed or
+disarmed: it is the sensor, at OSR 8192. Split by term, `DEPTH_D` 0.2 times the pressure rate makes
+about 0.019 of the depth output's step sd of 0.018; P makes about 0.005. **This corrects §124 and
+the lessons in `srot-integration.md`**, which put the remaining jerks on single samples feeding P:
+`DEPTH_FLTE` filtered P, and the jerk stayed, because D was the larger part.
+
+**The fix, scored before it was built.** Replaying the log through a third-order complementary
+filter (Bar30 depth with the ICM's earth-down acceleration, crossover w, accelerometer bias
+estimated) against a bar written first, D noise cut to a third or better with no added lag:
+
+| w rad/s | D-term noise | rate tracking error | lag |
+|---|---|---|---|
+| off (pressure rate, RC 0.12 s) | 0.0111 | 0.056 m/s | - |
+| 3 | 0.0042 (2.6x) | 0.034 m/s | none measured |
+
+It misses the 3x bar narrowly and is better on both other counts, so it shipped as srot #193
+(`DEPTH_EST_W` 3, default on in the ICM builds). Depth from the filter for P: noise 0.0051 against
+`DEPTH_FLTE`'s 0.0044, error in motion 0.82 against 1.17 cm. The firmware's host test reproduces it
+on a synthetic still hull: depth output 0.0159 to 0.0027. Not yet in water: the next pool day's
+A/B is `DEPTH_EST_W` 0 against 3, scored by `--review`.
+
+**Trim.** Held at 0.2 m the heave output averaged +0.044 to +0.066 of full upward: heavy when fully
+under. Roll and pitch outputs about -0.012 each. Floating disarmed it sat within 1.4 degrees of level.
+The roll axis has the largest angular acceleration, 1.1 to 1.6 rad/s^2 rms untethered (5.4 in the
+hand-held hold before the 12-15 retune), and the fitted restoring term is negative: the hull is
+top-heavy submerged. Where the foam and ballast go: `docs/imgs/readme/buoyancy.webp`
+(`tools/site/fig_buoyancy.py`).
+
+**After the kill switch** the hull sometimes sank 12 cm before rising: a swimmer's hand presses the
+switch. Data after a kill is not the hull's own.
+
+**The review's bars**, each from a line above or before it: depth sd 0.013 m (the 12-15 legs: 0.8
+to 1.3 cm), roll and pitch rms 2.3 degrees (§122), output step sd 0.02 (half the 12-15 chatter:
+the estimator's target), and no armed trace holes. On the 12-15 log the four untethered holds pass
+the hole bar, two or three of the depth and tilt bars, and none of the step bar.
