@@ -1228,6 +1228,15 @@ the evidence; the numbers are in measured-bars §122 and §124 and the session a
 - **Zero depth at the float line, every session.** Floating read +0.22 m before zeroing, so SURFACE
   (target 0) pushed up at full power forever and drained the pack; after zeroing it read -0.01 to
   -0.04 m.
+- **Floating untouched, the hull reads 0.10 to 0.17 m deep.** Every mission's `mission_reset`
+  re-zeroes the barometer while the hull is being readied; after each run, floating free and
+  disarmed, it read -0.10 to -0.17 m for minutes, back to about 0 only when handled for the next
+  start (recording, 20:55 to 21:31; already -0.11 at 20:55, before that day's first mission zero).
+  So the barometer most likely sits about 0.15 m under the waterline of a floating hull, and a
+  SURFACE target of 0 is above where the hull floats: that fits SURFACE pushing up at full power
+  and stalling at 0.13 to 0.21 m on 2026-12-14. Not settled: handling at the moment of zeroing can
+  shift it too. Zero once with the hull floating untouched, and ask the board for a surface target
+  at the float depth (bead mongla_ws-dy1).
 - **The hull is buoyant, about 10 cm/s up after a disarm at 0.4 to 0.5 m** (7 of 7). Disarming is a
   faster, gentler way up than SURFACE under power, which rose 3 to 4.5 cm/s with the nose up to 31
   degrees.
