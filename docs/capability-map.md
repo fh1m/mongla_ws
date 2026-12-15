@@ -20,9 +20,10 @@ date — and a **state**. The states are not blurred:
 | **BLOCKED** | waiting on hardware or on a firmware merge |
 
 A capability map that hides the last two is marketing. The blocked rows are listed in full at
-the bottom. **The WATER rows were earned on 2026-12-14 by driving the vehicle by hand, in
-Stabilize, held on ropes** ([the record](evidence/lineage.md)). No mission, no autonomy and no
-vision has run in water, and no row claims it.
+the bottom. **The WATER rows were earned on 2026-12-14, driving the vehicle by hand on ropes, and on
+2026-12-15, when Mongla's own missions drove it untethered** on the board's depth and heading
+([the record](evidence/lineage.md)). No vision, localization or position control has run in
+water, and no row claims it.
 
 <!-- site-only: the site runs this; the wiki leaves it out (tools/ci/wiki_build.py) -->
 <figure class="tally" id="tally" aria-live="polite">
@@ -72,9 +73,9 @@ and why the split exists.
 | Thruster mixing | the board mixes for vectored-8, the old Dubomini matrix, and we can read it. The Mongla hull has seven thrusters in the CAD, a roll pair among them (see `vehicle-spec.md`); the geometry-driven mixer (srot-control-board#39) is in every build since #147; the vehicle flies `FRAME_CLASS` 4 (`mongla`, rev 20, the axial unit a pusher at the stern). In water the sticks moved the hull on all four axes and its roll, pitch and yaw corrections pushed the right way; left against right was not recorded | fw `src/control/mixer.h`, `docs/THRUSTER_MAP.md`; `measured-bars.md` §122 | WATER |
 | Saturation behaviour | the whole demand scales together so the *shape* of the move survives; the host also fits the demand yaw-first before sending, on this hull's geometry | fw `allocator.h`; host `mongla_control/allocation.py` | BUILT |
 | Flight modes | **eleven**, including two tuning modes and a pattern runner | fw `include/state_types.h` | BENCH |
-| Movement primitives | **ten**, run and braked on the board: forward, back, strafe L/R, turn, dive, stop, hold, style, arc | `srot_protocol.py` (`CMD_SROT_MOVE = 31000`); fw `src/comms/mav_commands.cpp` | BUILT |
+| Movement primitives | **ten**, run and braked on the board: forward, back, strafe L/R, turn, dive, stop, hold, style, arc. In water on 2026-12-15, untethered: dive, forward, hold, and turns relative and to an absolute heading (each 90 within 1.0 to 2.4°); back, strafe, stop, style and arc have not | `srot_protocol.py` (`CMD_SROT_MOVE = 31000`); fw `src/comms/mav_commands.cpp`; `measured-bars.md` §124 | WATER |
 | Automatic gain tuning | a relay self-tune on the board, driven from an operator command | fw `src/control/autotune.h`; host `mongla_manager/srot_autotune.py` | BUILT |
-| Depth hold | implemented. `DEPTH_HOLD` was tuned in water on the old hull (2026-08-06/07, firmware team); **`AUTO` has never held depth in water** — two bench checks gate every automatic move until it does | fw `src/control/depth_control.cpp`; `.claude/context/platform/srot-integration.md` | BLOCKED |
+| Depth hold | `AUTO` held 0.2 m in water on 2026-12-15 under every mission step: 0.20 to 0.21 m on average, 1.5 to 2.7 cm sd at one sample a second, dives overshooting to 0.29 to 0.32 m. The depth filter and slew (srot #191) and the carry from `DEPTH_HOLD` into `AUTO` (srot #192) were on the board, open pull requests on the day | fw `src/control/depth_control.cpp`; `measured-bars.md` §124 | WATER |
 | Link budget | one USB-C cable at **18.8 %** of capacity; heartbeat margin **10×** the failsafe | `measured-bars.md` §4 | BENCH |
 
 ### Failsafes — the vehicle protects itself without the Pi
@@ -100,7 +101,7 @@ already inside the board and had nowhere to go until we asked.
 |---|---|---|---|
 | Attitude and rotation rates | **on the flight board**, fused at up to 400 Hz, read at 500 Hz | fw `src/drivers/bno085.*` | BENCH |
 | Depth and water temperature | direct — plus the controller's own error, output and command, published for inspection | fw `src/drivers/bar30.cpp` | BENCH |
-| Leak and kill switch | both readable; the leak failsafe reads **present, enabled and healthy** in the live board snapshot of 2026-09-22 (it was OFF on 2026-09-07), and the kill switch's ambiguity is a known, written ask | `.claude/context/upstream/pr-h-kill-is-ambiguous.md` | BENCH |
+| Leak and kill switch | both readable; the leak failsafe reads **present, enabled and healthy** in the live board snapshot of 2026-09-22 (it was OFF on 2026-09-07), and the kill switch's ambiguity is a known, written ask. The kill switch cut thruster power in water at the end of every mission on 2026-12-15; the leak sensor has not been wet | `.claude/context/upstream/pr-h-kill-is-ambiguous.md` | BENCH |
 | Battery | **two packs**, electronics and thrusters, de-multiplexed by id | host `fc/srot_telemetry.py` (`note_battery`) | BENCH |
 | Per-thruster RPM | measured by the ESCs, returned on the command wire; all seven read under load in the pool | fw Pico + `thruster_link.cpp`; needs Bluejay from `srot-esc-flasher`; `measured-bars.md` §122 | WATER |
 | Thruster presence | computed on the board and dropped before the wire — a one-line ask, open | `.claude/context/upstream/pr-f-esc-presence-on-the-wire.md`; 958/958 frames read zero with nothing attached | BLOCKED |
@@ -196,14 +197,13 @@ change every layer, including the one that keeps the vehicle level:
 
 | Blocked | Why | Unblocked by |
 |---|---|---|
-| Depth hold in water | `AUTO`'s depth loop ran armed on the bench on 2026-12-09 (right sign, three mode transitions, no reset) and has never run closed in water; it gates every automatic move | a commanded depth held in water |
 | Thruster health | presence is computed then dropped before the wire, so "eight healthy" and "none attached" look identical | a one-line firmware merge |
 | Distance moves on srot | `move_*_dist` are refused; they need a board-side measured move | firmware PR #23 |
 | Velocity and position sent to the board | the board has no velocity ingest of any kind today | a firmware merge accepting the standard optical-flow message |
 | Flare order over the air | a LoRa antenna inside an aluminium hull is inside a Faraday cage | an external antenna feedthrough, plus firmware PR #24 |
 | Learned velocity estimation | needs thrusters fitted and spinning to gather data | thrusters on the hull |
 | Flare detection range | a 16 mm pole is detectable only very close, and the real number is unmeasured | a pool session with the actual prop |
-| Every mission | not one has been flown on this platform | water time |
+| A mission that sees | the missions flown on 2026-12-15 ran on depth, heading and a clock; none has used a camera, the velocity estimate or a position | water time with vision on |
 
 Nothing here claims a pool result we have not taken. Where a row says BENCH, it means exactly
 that: a bench, a recorded bag, or the board on a desk.

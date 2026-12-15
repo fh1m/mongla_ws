@@ -194,6 +194,7 @@ is how `recommend()` happened.
 - [121. ESC STARTUP POWER 102/38: EVERY START UNDER 0.42 S, AGAINST STALLS AND 10 S BEFORE (2026-12-14)](#121-esc-startup-power-10238-every-start-under-042-s-against-stalls-and-10-s-before-2026-12-14)
 - [122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS (2026-12-14)](#122-first-water-hands-off-it-holds-level-within-23-degrees-rms-2026-12-14)
 - [123. TILE HEIGHT FROM A TILTED CAMERA: worst error 13.4 % to 0.5 % on rendered floors (2026-12-15)](#123-tile-height-from-a-tilted-camera-worst-error-134--to-05--on-rendered-floors-2026-12-15)
+- [124. MONGLA'S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15)](#124-monglas-own-missions-untethered-auto-holds-02-m-within-a-few-centimetres-2026-12-15)
 <!-- contents:end -->
 
 ---
@@ -10020,3 +10021,49 @@ and baskets cover the middle of that view and the lens is a fisheye, so a refusa
 answer there, and it says nothing about a clean floor. The tape test of section 101 still decides.
 
 **What it cannot see:** tiles oblong by less than 7 % pass as a tilt, and read up to about 13 % low.
+
+## 124. MONGLA'S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15)
+
+Water polo pool, Bangladesh, the second day. mongla_ws `5ebcbc15` on Kutum; Hengla on branch
+`pool-1215-flash` (main `fd4ce39` with srot #191, the depth filter and slew, and srot #192, the
+`DEPTH_HOLD` to `AUTO` carry; both open pull requests on the day). `FRAME_CLASS` 4. Every run was
+a mission file run by `ros2 run mongla_planner mission`, so the manager, the mission runner, the
+action server and the board's `SROT_MOVE` all ran; vision, flow and the position filter were off.
+For the untethered runs the mission started on Kutum, then the cable came out during a 5 s countdown.
+Source: the vehicle's MAVLink log and the board's PID trace (`CTRL_TRACE`, 20 Hz); one sample a
+second of it is `docs/evidence/recordings/2026-12-15-untethered-auto.csv`. The full logs and bags are
+in the session archive off the repository.
+
+**Depth, one sample a second, armed and below 0.12 m** (the recording; the target was 0.2 m):
+
+| run | tether | armed | mean | sd | deepest |
+|---|---|---|---|---|---|
+| mock video, 20:55 | on | 42 s | 0.207 m | 2.7 cm | 0.29 m |
+| first untethered, 21:02 | off | 43 s | 0.207 m | 2.7 cm | 0.31 m |
+| turn check, 21:11 | on | 41 s | 0.206 m | 1.5 cm | 0.24 m |
+| video 1, 21:16 | off | 72 s | 0.202 m | 2.1 cm | 0.29 m |
+| video 2, 21:23 | off | 60 s | 0.206 m | 2.6 cm | 0.32 m |
+| video 3, 21:29 | off | 56 s | 0.211 m | 2.6 cm | 0.32 m |
+
+The deepest point each time is the dive overshoot; after it, on the legs and turns of video 1 at
+20 Hz, the mean was 0.194 to 0.220 m with an sd of 0.8 to 1.3 cm.
+
+**Heading.** Video 1, 20 Hz: the 7, 7 and 5 s forward legs at 20 % moved the heading +0.0, -0.2 and
++0.4 degrees, yaw rate 1.4 to 1.6 degrees/s rms. Sideways drift was not measured: no flow ran.
+Each 180, run as two relative 90s, came out +183.6 and +183.8 degrees in 12.2 and 12.4 s: the second
+90 is measured from where the first stopped, so the overshoots add. Videos 2 and 3 turned to
+absolute headings taken from leg 1 instead; each 90 ended 1.0 to 2.4 degrees from its target.
+
+**Turn gain, refused.** `ATC_ANG_YAW_P` 6 to 3.5, against a bar written first (each 90 within 2
+degrees, no swing back above 5 degrees/s): the right 90 overshot 9.2 degrees and stalled about 1 s at 57,
+the left swung 8. Reverted to 6.
+
+**Board settings the video runs flew**, tuned in water that day against the PID trace:
+`DEPTH_P` 1.2, `DEPTH_I` 0.3, `DEPTH_D` 0.2, `DEPTH_FLTE` 2 Hz, `DEPTH_SLEW` 2 /s, `MOVE_DEPTH_RATE` 0.1 m/s,
+`MOT_SPIN_MIN` 0.03 (0.15 had made the vertical pair bang-bang), `ATC_ANG_YAW_P` 6, `ATC_RAT_YAW_I` 0.05,
+`MOVE_YAW_RATE` 45. The jerks seen while holding were single 4 cm barometer samples feeding P, not
+dropped messages: no heartbeat gap, and attitude gaps at chance level. `DEPTH_FLTE` removes them.
+
+**Every run ended with the kill switch**, which cut thruster power; the buoyant hull floated up and
+the mission disarmed. The surface command under power has not run free. The mission log prints
+`err=+0.000` for every `set_depth`, whatever the error: a host defect, filed.

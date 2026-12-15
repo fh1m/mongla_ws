@@ -1173,3 +1173,26 @@ raised it. Forward is the pilot's report. **Left against right was not recorded*
 cannot show it, so look for it first next time.
 
 **`DEPTH_HOLD` to `AUTO` was not tried.** The 2026-08-07 crash stays open for water.
+
+## Second water, 2026-12-15: Mongla's own missions, untethered
+
+Water polo swimming pool, Bangladesh, about 19:15 to 21:31. mongla_ws `5ebcbc15` on Kutum. The
+firmware was flashed at the pool to branch `pool-1215-flash`: main `fd4ce39` with srot #191
+(`DEPTH_FLTE`, `DEPTH_SLEW`) and #192 (the `DEPTH_HOLD` carry into `AUTO`). Numbers and method:
+[measured-bars](../measured-bars.md) §124. Recording:
+`docs/evidence/recordings/2026-12-15-untethered-auto.csv`.
+
+| time | what was done | what was seen |
+|---|---|---|
+| afternoon | depth hold in `DEPTH_HOLD`, gains tuned live against the PID trace | `MOT_SPIN_MIN` 0.15 made the vertical pair bang-bang; 0.03 fixed it. Jerks were single 4 cm barometer samples feeding P |
+| 20:33, 20:35 | every board verb for 1.5 s, tethered | the target ratcheted 0.20 to 0.39 m and the 0.4 m shield tripped: each `DEPTH_HOLD` to `AUTO` entry reset the target. Fixed in firmware (#192) and flashed |
+| 20:55 | mock video mission, tethered | every step completed; kill switch at the end |
+| 21:02 | the same, untethered, 5 s countdown | every step completed; a 180 of two relative 90s came out 184 degrees |
+| 21:11 | turn check at `ATC_ANG_YAW_P` 3.5 | worse: 9 degrees over and a stall; reverted to 6 |
+| 21:16 | video 1, untethered: 7 s, 180, 7 s, 180, 5 s, hold | legs within 0.4 degrees; each 180 about 3.7 long |
+| 21:23, 21:29 | videos 2 and 3, turns to absolute headings | each 90 within 1.0 to 2.4 degrees; the kill switch came during the last leg both times |
+
+What is still not tested in water: vision, the velocity estimate, the position filter, any move
+by distance, back, strafe, stop, style, arc, and the surface command under power (each run
+ended with the kill switch and the hull floating up). The host mission log prints `err=+0.000` for
+every `set_depth` whatever the error.

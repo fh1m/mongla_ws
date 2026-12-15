@@ -8,10 +8,11 @@ we wrote the firmware for to do it, five hundred times a second. This wiki expla
 that works and how to drive it. It also says how much of it is proven, because most of it is
 not proven yet.
 
-> **Mongla has been in water.** On 2026-12-14 the hull, the SROT board and Kutum went into a
-> water polo pool in Bangladesh, driven by hand from Bondor, held on ropes. It stayed level and on its heading with
-> hands off. That is **manual control only**: no mission, no autonomy, no vision and none of
-> Mongla's own movement commands have run in water
+> **Mongla swims its own missions.** On 2026-12-14 the hull, the SROT board and Kutum went into a
+> water polo pool in Bangladesh, driven by hand on ropes. On 2026-12-15 Mongla's own missions drove
+> it, four of them with the tether unplugged: dive, forward legs, 180 degree turns and a held depth,
+> ended by the kill switch. They steered on depth, heading and a clock: **no vision, localization
+> or position control has run in water**
 > ([the session](../platform/srot-integration.md)). Its predecessors competed at RoboSub 2025 and 2026 on another vehicle; what
 > ran there and the evidence is in the water lineage (`docs/evidence/lineage.md`), and none of it
 > carries over to code that has changed since. Everything else here was measured on a bench, on
