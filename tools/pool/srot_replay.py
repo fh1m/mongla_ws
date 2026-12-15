@@ -53,6 +53,7 @@ for _p in ('mongla_control', 'mongla_manager'):
 
 from mongla_control.nav_filter import DepthFilter, HeadingFilter   # noqa: E402
 from mongla_control.fc import srot_protocol as sp                   # noqa: E402
+from mongla_control.actuation_model import DSHOT_SPAN, dshot_signed  # noqa: E402
 
 _ARMED = mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED
 
@@ -240,12 +241,11 @@ TRACE_HOLE_S = 0.3   # the trace runs at 20 Hz; 6 missing samples is a hole, not
 
 
 def _dshot_fraction(code):
-    """Bidirectional DShot code to signed fraction of full; 0 is stopped."""
-    if 48 <= code <= 1047:
-        return (code - 47) / 1000.0
-    if code >= 1049:
-        return -(code - 1048) / 1000.0
-    return 0.0
+    """DShot code to signed fraction of full (forward band positive); 0 is stopped."""
+    try:
+        return dshot_signed(code) / DSHOT_SPAN
+    except ValueError:      # ESC command codes 1..47 carry no throttle
+        return 0.0
 
 
 def _armed_spans(rows):
