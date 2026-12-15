@@ -267,7 +267,10 @@ behind them. Each message still arrives, seconds old, so a gap between arrivals 
 it (three captures on 2026-11-23: about 1.5 MB/s of pictures against a 0.96 MB/s link).
 The status strip's **to kutum** cell measures it honestly: `/mongla/state`'s arrival in the
 panel minus the time Kutum's bridge took it (Lichtblick's `receiveTime`), minus the least of
-that over the last minute, so the clocks' offset cancels. Amber over 0.5 s, red over 2 s. Not
+that over the last minute, so the clocks' offset cancels. An offset that moves by more than that
+minute is a clock step (Kutum's clock corrected, a bag looping, the bridge put on a bag's clock),
+not a queue, and starts the minute again: a replay once read 16687.7 s and the helm cut every
+screen's video to a quarter. Amber over 0.5 s, red over 2 s. Not
 the state's header stamp: that is the board's capture time, data age rather than this
 screen's lag, and it read a steady 0.56 s while a raw socket in the same page read 17 ms.
 The panel falls back to that header stamp only when a message carries no `receiveTime`

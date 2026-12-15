@@ -556,13 +556,19 @@ function vehicleBody(s, v, h, below) {
 // last minute is the offset plus the link's own latency, so the difference
 // is the queue. A lag that lasts longer than the window becomes the new
 // floor and reads 0: a minute is longer than any queue the bridge holds.
+// So an offset that moves by more than the window is a clock step, not a
+// queue: Kutum's clock corrected mid-session, a bag looping, or the bridge
+// switched onto a bag's clock. That starts the window again. Without it a
+// replay read 16687.7 s of lag on 2026-12-16 and the helm cut every screen's
+// video to a quarter for the minute it took the step to age out.
 // Exported for the test.
 const LAG_WINDOW_MS = 60000;
 function noteLag(s, at, stamp) {
   if (!stamp || !fin(stamp.sec)) return;
   const off = at - (stamp.sec * 1000 + (stamp.nanosec ?? stamp.nsec ?? 0) / 1e6);
   if (!fin(off)) return;
-  const w = (s.lagWin = (s.lagWin || []).filter(([t]) => at - t <= LAG_WINDOW_MS));
+  let w = (s.lagWin = (s.lagWin || []).filter(([t]) => at - t <= LAG_WINDOW_MS));
+  if (w.length && w.some(([, o]) => Math.abs(off - o) > LAG_WINDOW_MS)) w = s.lagWin = [];
   w.push([at, off]);
   let least = Infinity;
   for (const [, o] of w) least = Math.min(least, o);
