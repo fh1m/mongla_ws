@@ -55,6 +55,32 @@ _BOARD_AXIS = {
 # Verbs whose result reports the heading after; every other board verb
 # reports the depth after.
 _HEADING_VERBS = frozenset({'yaw_left', 'yaw_right', 'turn'})
+_RELATIVE_TURNS = frozenset({'yaw_left', 'yaw_right'})
+
+
+def _wrap_deg(d):
+    return (d + 180.0) % 360.0 - 180.0
+
+
+def _verb_error(cmd, final, start, target):
+    """How far a board verb ended from what it was asked, in `final_value`'s
+    units: metres (altitude frame, + is shallower than asked) for `set_depth`,
+    degrees for a turn. NaN for a verb with no target, or a reading that is
+    absent. It was 0.0 for every verb, so a `set_depth` 11 cm off logged
+    `err=+0.000` (pool, 2026-12-15)."""
+    try:
+        target = float(target)
+    except (TypeError, ValueError):
+        return math.nan
+    if cmd == 'set_depth':
+        err = final - target
+    elif cmd == 'turn':
+        err = _wrap_deg(final - target)
+    elif cmd in _RELATIVE_TURNS:
+        err = _wrap_deg(final - (start + (target if cmd == 'yaw_right' else -target)))
+    else:
+        return math.nan
+    return err if math.isfinite(err) else math.nan
 
 # A relative turn wider than this is split into equal legs (`_relative_turn`):
 # at 180 deg the board cannot tell which way to go. 120 makes 180 two 90s and
@@ -213,11 +239,15 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
             axis = _BOARD_AXIS.get(cmd)
             if axis is not None:
                 self._distance_axis = axis
+            start = self._current_heading() if cmd in _RELATIVE_TURNS else math.nan
             res = self.fc.move(cmd, on_progress=on_progress,
                                abort_fn=self._abort_fn, **kwargs)
-            final = self._current_heading() if cmd in _HEADING_VERBS else None
-            return self._make_result(res.ok, res.reason, final_value=final,
-                                     code=res.code)
+            final = (self._current_heading() if cmd in _HEADING_VERBS
+                     else self._current_depth())
+            return self._make_result(
+                res.ok, res.reason, final_value=final,
+                error_value=_verb_error(cmd, final, start, kwargs.get('target')),
+                code=res.code)
 
     def move_forward(self, duration, gain=80.0, settle=0.0, on_progress=None):
         return self._board('move_forward', on_progress, duration=duration,
@@ -285,6 +315,7 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
         # One immutable owner and command lock cover ALL legs. A newer command
         # cannot clear cancellation between two individually scoped board moves.
         n = math.ceil(abs(total) / MAX_TURN_LEG_DEG)
+        start = self._current_heading()
         res = None
         for k in range(n):
             if self._abort_fn():
@@ -297,6 +328,9 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
             if not res.success:
                 res.message = f'{verb} {total:+.0f} deg, leg {k + 1}/{n}: {res.message}'
                 return res
+        # Each leg is measured from where the last one stopped, so their errors
+        # add; the turn's error is against the heading it started from.
+        res.error_value = _verb_error(verb, res.final_value, start, total)
         return res
 
     def turn(self, target, timeout=30.0, settle=0.0, on_progress=None,
