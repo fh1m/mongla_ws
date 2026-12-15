@@ -30,8 +30,11 @@
 **Platform (decided, built):** the SROT board runs every inner loop at 500 Hz with the BNO085 in
 hand; the Raspberry Pi + Hailo-8 does perception and estimation and feeds the board. `main` has
 one backend and 25 verbs, every one of which the board runs or the host runs; there is no
-refused set. Missions use only those verbs and have never run in water: the first pool session
-(2026-12-14) was driven by hand from Bondor, in STABILIZE, on ropes (measured-bars §122). **The YASMIN FSM
+refused set. The first pool session (2026-12-14) was driven by hand from Bondor, in STABILIZE,
+on ropes (measured-bars §122). **On 2026-12-15 missions ran in water, four of them untethered**:
+dive, forward legs, 180 degree turns and a held depth in `AUTO`, ended by the kill switch
+(measured-bars §124). They steered on depth, heading and a clock; no vision, localization or
+position control has run in water. **The YASMIN FSM
 layer was retired on 2026-09-22** -- 3,550 lines that had never executed, carrying a defect
 (J04) that ended every run one state after DIVE. Missions are the DSL, and `run_plan()` covers
 what the FSM was supposed to.
@@ -60,7 +63,7 @@ not by competition, with a deck-side override for every venue constant.
 
 | # | Item | State | Owner / evidence |
 |---|---|---|---|
-| G1 | **Board depth loop has never run closed under this stack.** Every srot move enters AUTO, which closes depth, so this gates `move_forward` too. It did close in `DEPTH_HOLD`, on the old hull in the firmware team's 2026-08-06/07 water tests, where the DEPTH_HOLD to AUTO transition crashed the board (fw `09d0033`, `f533bd2`) | BENCH PASSED 2026-12-09, OPEN FOR WATER: armed with a live barometer and propellers off, a target 0.5 m below drove `DEPTH_OUT` to -0.34 and `set_depth` timed out as it should; `DEPTH_HOLD` to `AUTO` and back three times, no reset (`srot-integration.md`, *Whole-chain bench*). In air the target and the measurement cannot converge, so this proves sign and survival, not a held depth | water: hold a commanded depth in `AUTO` |
+| G1 | **Board depth loop closed in water under this stack.** Every srot move enters AUTO, which closes depth, so this gated `move_forward` too | **DONE 2026-12-15, IN WATER**: six missions, four untethered, held 0.20 to 0.21 m on average, sd 1.5 to 2.7 cm at 1 Hz, dives overshooting to 0.29 to 0.32 m (measured-bars §124). Needs srot #191 (depth filter, slew) and #192 (the `DEPTH_HOLD` carry into `AUTO`) merged upstream: without #192 the target ratcheted 0.20 to 0.39 m | merge #191 and #192 |
 | G1b | **Warning: `FRAME_REVERSE` vs MOTOR_DETECT.** On this hull `FRAME_REVERSE = 1`, and MOTOR_DETECT converges to the configuration that cancels it — so a detect run leaves every axis inverted in every closed-loop mode, and Motor Test confirms the wrong answer. **Do not run MOTOR_DETECT on this hull until upstream `pr-q` lands** | OPEN (upstream, [#34](https://github.com/RakibulIslam1/srot-control-board/issues/34)) | `upstream/pr-q-motor-detect-and-frame-reverse.md`; source-read, not bench-verified |
 | G2 | **Thrusters fitted and ESC RPM non-zero.** 958/958 ESC frames read 0 with nothing attached; `THR_TRIM_EN=0` WARN | OPEN (hardware) | blocks `thrust_model`, the RPM velocity sensor, ESC current as a BLOCKED channel |
 | G3 | **Firmware PR merge.** Our branches on `srot-control-board`, re-checked 2026-12-04: 9 merged (#10, #14-#17, #19, #24, #31, #39), 19 closed, 1 open (#111, ARC). #39's allocator is compiled out of release builds; its seven-thruster class, `FRAME_CLASS` 3, merged on 2026-12-08 (#125) with #123 and #128, and its motor order is unchecked on the vehicle. `tools/ci/backlog_drift.py` re-reads each cited one weekly | OPEN (#111, #114) | `gh pr list -R Compasless/srot-control-board --state all`; see §3 |
@@ -174,7 +177,7 @@ re-ask.
 | P6 | Detection range per prop | **TABLE CORRECTED 2026-09-17; DATA OPEN** (re-checked 2026-11-10: the 10 px floor is still the COCO `person` measurement) | `measured-bars.md` range table used the downward AIR focal (≈514 px); recomputed per camera at the rectified centre focal. The 10 px floor is still a COCO `person` number -- re-run per competition model |
 | P7 | SAUVC bump flares are 16 mm wide | **RISK (quantified)** | pole detectable only inside **~0.91 m** on the forward camera (567 px centre focal, 10 px floor); golf ball ~2.4 m. Task 4 approach must come from course priors (`course_survey`), not detection at range |
 
-### Missions / autonomy (all blocked on porting missions to srot)
+### Missions / autonomy (timed missions ran untethered 2026-12-15; nothing that sees has)
 
 | # | Item | State | Note |
 |---|---|---|---|

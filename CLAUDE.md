@@ -25,8 +25,12 @@ measurement, the measurement wins — and both belong in
 **RUNS TODAY** (on the bench / on footage) · **BUILT, NEVER FLOWN** · **BLOCKED** (on
 hardware, water, or a firmware merge). **The current platform was first in water on 2026-12-14,
 driven by hand from Bondor in STABILIZE, on ropes** (measured-bars §122; the record is
-`srot-integration.md`, *First water*). Kutum relayed and recorded; **no Mongla verb, mission,
-autonomy or vision has run in water**, and neither has `AUTO`. The board had been in before: on 2026-08-06 and
+`srot-integration.md`, *First water*). **On 2026-12-15 Mongla's own missions drove it, four of
+them untethered**: the manager, the mission runner and the board's `AUTO` moves (arm, dive to
+0.2 m, forward legs, 180 degree turns, hold, kill switch), holding 0.20 to 0.21 m on average
+(measured-bars §124; *Second water* in `srot-integration.md`). **No vision, localization or
+position control has run in water**: those missions steered on the board's depth, heading and a
+clock. The board had been in before: on 2026-08-06 and
 2026-08-07, in the old Dubomini hull, driven by the firmware team's own tools (their commits
 `09d0033`, `f533bd2`; our record is `srot-integration.md`, *IN-WATER 2026-08-06*). So has the
 Duburi stack this repository began as, at RoboSub 2026 on a Pixhawk vehicle (kept at the tag
@@ -91,17 +95,18 @@ final either — a capability that needs a new sensor is a conversation with the
 
 ## 2. Working with the board — the traps that cost us runs
 
-**Warning: The depth loop has never run closed under this stack.** `SROT_MOVE` enters the board's
+**Warning: Every move verb closes the depth loop.** `SROT_MOVE` enters the board's
 automatic mode and **every** primitive there closes the depth loop — including a plain
-`move_forward`. Two armed bench checks gate all of them. The 2026-08-06/07 water tests closed it
+`move_forward`. It first held depth in water on 2026-12-15 (measured-bars §124), on firmware
+carrying srot #191 (depth filter, slew) and #192 (the `DEPTH_HOLD` carry into `AUTO`), open pull
+requests on the day: a board without #192 reset its depth target on that entry and ratcheted
+deeper (0.20 to 0.39 m in one verb test). Earlier history: The 2026-08-06/07 water tests closed it
 in `DEPTH_HOLD` on the old hull: it bounced at `DEPTH_P` 3.0, was tuned in water to
 P 0.5 / I 0.1 / D 0.01 (the defaults are now P 2.0 / I 0.1 / D 1.0, bench-scored, not yet in water), and a `DEPTH_HOLD` to `AUTO` transition crashed the
-board, which the bench could not reproduce because it needs a live barometer. So nothing has
-validated `AUTO` in water, the mode every move verb uses. On the bench on 2026-12-09, armed with
+board, which the bench could not reproduce because it needs a live barometer. On the bench on 2026-12-09, armed with
 a live barometer and propellers off, the loop pushed the right way for a target below it and
 `DEPTH_HOLD` to `AUTO` and back ran three times with no reset (`srot-integration.md`,
-*Whole-chain bench*). The firmware's own comments still say "never
-run closed", which is older than that test. An in-air move is *not* partial validation (at ~0 m, target and
+*Whole-chain bench*). An in-air move is *not* partial validation (at ~0 m, target and
 measurement agree). [`srot-integration.md`](.claude/context/platform/srot-integration.md)
 
 **Warning: Firmware version is a hull-safety interlock.** The board reports `SROT_FW_BEHAVIOUR_REV`;

@@ -19,16 +19,21 @@ board and Kutum in the Mongla hull, was **first in water on 2026-12-14**, driven
 whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evidence for it:
 [the water lineage](docs/evidence/lineage.md).
 
-> ### Mongla has been in the water
+> ### Mongla swims its own missions
 >
-> **2026-12-14, a water polo swimming pool in Bangladesh.** The final seven-thruster hull, the SROT
-> board and Kutum, driven by hand from Bondor and held on ropes. Hands off, it stayed level and
-> on its heading, within about 2 degrees.
+> **2026-12-15, a water polo swimming pool in Bangladesh.** The final seven-thruster hull, the SROT
+> board and Kutum ran Mongla's own missions, four of them **with the tether unplugged**: a 5 s
+> countdown while the cable came out, then dive to 0.2 m, forward legs of 5 to 7 s, 180 degree
+> turns, a held depth, and the kill switch. Every step from the mission file through the manager
+> and the board's automatic mode to the thrusters ran in water. Depth held at 0.20 to 0.21 m on
+> average; the forward legs kept their heading within half a degree; turning to absolute
+> headings put each 90 within 2.4 degrees.
 >
-> **Water tested: manual control.** Not yet run in water: missions, autonomy, vision, and Mongla's own
-> movement commands. Also not shown yet: that it surfaces by
-> itself. The one attempt was on a drained battery, held by a rope.
-> [Every number](.claude/context/measured-bars.md) (section 122) ·
+> **Water tested: autonomous missions on depth and heading.** Not yet run in water: vision, the
+> velocity estimate, the position filter, moves by distance, and the surface command under power
+> (every run ended with the kill switch, the buoyant hull floating up). The day before, the first
+> dip, it was driven by hand on ropes and held level within about 2 degrees.
+> [Every number](.claude/context/measured-bars.md) (sections 122 and 124) ·
 > [the session in order](.claude/context/platform/srot-integration.md)
 
 **[The Shift](https://fh1m.github.io/mongla_ws/the-shift.html)** · **[Capability map](https://fh1m.github.io/mongla_ws/capability-map.html)** · **[The site](https://fh1m.github.io/mongla_ws/)** · [Run it](#run-it) · [Fundamentals](#the-fundamentals) · [Docs](#every-document-in-this-repository) · [Story](#three-acts)
@@ -63,21 +68,19 @@ success while doing nothing.
 | **BENCH** | verified on hardware, on recorded footage, or against the live board | most of it |
 | **BUILT** | implemented, covered by tests, never flown | a lot of it |
 | **BLOCKED** | waiting on water, a firmware merge, or hardware | seven things, [listed](#what-stands-in-the-way) |
-| **WATER** | verified with the current platform in water | **three rows**, all from driving it by hand on 2026-12-14: holding level and heading, the seven-thruster mixing, and the motor speed readings. The earlier vehicles' runs are in the [water lineage](docs/evidence/lineage.md) |
+| **WATER** | verified with the current platform in water | **five rows**: holding level and heading, the seven-thruster mixing and the motor speed readings from driving it by hand on 2026-12-14, and the board's moves and its depth hold from Mongla's own untethered missions on 2026-12-15. The earlier vehicles' runs are in the [water lineage](docs/evidence/lineage.md) |
 
-> **The current platform has been in water once, under manual control: the SROT board and Kutum, in
-> the Mongla hull, on ropes.** The board did the balancing; Kutum passed the pilot's commands along and
-> recorded. Its predecessors were in water too, on another vehicle and another autopilot, and none of
+> **The current platform has been in water twice: by hand on ropes on 2026-12-14, and running its
+> own missions, untethered, on 2026-12-15.** The board held depth and heading; Kutum ran the mission
+> and recorded. Its predecessors were in water too, on another vehicle and another autopilot, and none of
 > that validation carries over to code that has changed since
 > ([lineage](docs/evidence/lineage.md)). Every other number in this README was measured on a bench,
-> on real recorded footage, or on the live board over a cable. The board's depth loop was tuned
-> in water in its own team's 2026-08-06/07 test, on an older hull; on this one it has run for 23
-> seconds on a rope, and never in the automatic mode every move uses. On 2026-12-09 this stack ran armed for the first time, on the
-> bench with the propellers off: the loop pushed the right way and the automatic mode was entered
-> and left three times without a reset. If you are here to judge whether it drives itself underwater, the honest answer is
-> that nobody knows yet, and this page will not pretend otherwise.
+> on real recorded footage, or on the live board over a cable. The board's depth loop
+> held 0.2 m in the automatic mode every move uses, under every mission step. If you are here to
+> judge whether it drives itself underwater: it does, on depth, heading and a clock. Whether it
+> finds a gate with its cameras nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 165 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 166 measurement entries, of
 which 19 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -149,9 +152,9 @@ The whole day in order, with the board and the thrusters only: no camera is need
 it. Each step starts when the one before it passed. Steps 1 to 3 are done from the pilot PC in
 **Bondor**; from step 4 on everything is typed on **Kutum**, the vehicle's computer.
 
-**State: BUILT, NEVER FLOWN.** The movement commands have run on the bench, armed, with the
-propellers off. The hull has only been driven by hand in water (2026-12-14), so the first dive of
-these commands is also their test. **Keep the ropes on until it has surfaced by itself.**
+**State: RUNS TODAY, in water.** Arm, dive, forward, the turns and the held depth ran in
+missions on 2026-12-15, four of them untethered (measured-bars §124). Back, strafe, stop, style,
+arc and the surface command under power have not. **Keep a person on the kill switch.**
 
 | step | where | what you get |
 |---|---|---|
@@ -1291,10 +1294,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **165 entries, 1,318 rows of numbers**, each with the method, the conditions and the bar it had
+on: **166 entries, 1,325 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**19 of those 165 entries say in their own title that they took an earlier result back.** 10
+**19 of those 166 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 
@@ -1771,6 +1774,6 @@ of the same repository and the same licence.
 
 **[The site](https://fh1m.github.io/mongla_ws/)** · **[The Shift](https://fh1m.github.io/mongla_ws/the-shift.html)** · **[Capability map](https://fh1m.github.io/mongla_ws/capability-map.html)**
 
-<sub>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has been in water: 1 recorded dive, the latest on 2026-12-14 (W-MONGLA); manual control only: driven by hand from Bondor, in Stabilize, on ropes; no mission, no autonomy and no vision has run in water; its predecessors have (<a href="docs/evidence/lineage.md">lineage</a>). Every number above says where it was taken.</sub>
+<sub>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has been in water: 2 recorded dives, the latest on 2026-12-15 (W-MONGLA-AUTO); autonomous, untethered missions on the board's depth and heading; no vision, no localization and no position control has run in water; its predecessors have (<a href="docs/evidence/lineage.md">lineage</a>). Every number above says where it was taken.</sub>
 
 </div>

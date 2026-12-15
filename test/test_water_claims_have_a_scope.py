@@ -236,10 +236,11 @@ def test_the_record_keeps_the_predecessors_and_the_current_platform_honest():
     assert by['W-RS25']['status'] == 'HISTORICAL_WATER'
     assert by['W-DUBOMINI26']['status'] == 'HISTORICAL_WATER'
     cur = [e for e in reg['events'] if e['platform'] == reg['current_platform']]
-    # Earned 2026-12-14 by a recording. Manual control on ropes is all it proves,
-    # and every page that says "in water" has to carry that.
-    assert [e['status'] for e in cur] == ['CURRENT_WATER']
-    for said in ('manual control only', 'no mission', 'no autonomy', 'no vision'):
+    # 2026-12-14 was manual control on ropes; 2026-12-15 Mongla's own missions ran
+    # untethered. Each earned by a recording, and the latest says what it does not cover.
+    assert [e['status'] for e in cur] == ['CURRENT_WATER', 'CURRENT_WATER']
+    assert 'manual control only' in by['W-MONGLA']['scope']
+    for said in ('no vision', 'no localization', 'no position control'):
         assert said in gen_lineage.status(reg)['sentence']
 
 
@@ -253,9 +254,10 @@ def test_a_log_that_does_not_show_an_armed_dive_is_not_a_recording(text):
     assert not is_wet_log(text)
 
 
-def test_the_first_water_log_is_an_armed_dive():
-    log = ROOT / 'docs/evidence/recordings/2026-12-14-first-water.csv'
-    assert is_wet_log(log.read_text())
+@pytest.mark.parametrize('name', ['2026-12-14-first-water.csv',
+                                  '2026-12-15-untethered-auto.csv'])
+def test_each_water_log_is_an_armed_dive(name):
+    assert is_wet_log((ROOT / 'docs/evidence/recordings' / name).read_text())
 
 
 # ── the public pages ────────────────────────────────────────────────────────
