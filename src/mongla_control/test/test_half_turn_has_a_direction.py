@@ -45,7 +45,13 @@ class _Facade:
         if on_progress is not None:
             on_progress(1.0)
         ok = self._fail_leg is None or len(self.legs) != self._fail_leg
-        return SimpleNamespace(success=ok, message='done' if ok else 'stalled')
+        return SimpleNamespace(success=ok, message='done' if ok else 'stalled',
+                               final_value=self.heading, error_value=math.nan)
+
+    heading = 10.0
+
+    def _current_heading(self):
+        return self.heading
 
     def _make_result(self, success, message, final_value=None, code=None):
         return SimpleNamespace(success=success, message=message)
