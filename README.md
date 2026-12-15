@@ -31,7 +31,7 @@ whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evide
 >
 > **Water tested: autonomous missions on depth and heading.** Not yet run in water: vision, the
 > velocity estimate, the position filter, moves by distance, and the surface command under power
-> (every run ended with the kill switch, the buoyant hull floating up). The day before, the first
+> (each mission ended with the kill switch or a disarm, the buoyant hull floating up). The day before, the first
 > dip, it was driven by hand on ropes and held level within about 2 degrees.
 > [Every number](.claude/context/measured-bars.md) (sections 122 and 124) ·
 > [the session in order](.claude/context/platform/srot-integration.md)
@@ -153,8 +153,9 @@ it. Each step starts when the one before it passed. Steps 1 to 3 are done from t
 **Bondor**; from step 4 on everything is typed on **Kutum**, the vehicle's computer.
 
 **State: RUNS TODAY, in water.** Arm, dive, forward, the turns and the held depth ran in
-missions on 2026-12-15, four of them untethered (measured-bars §124). Back, strafe, stop, style,
-arc and the surface command under power have not. **Keep a person on the kill switch.**
+missions on 2026-12-15, four of them untethered (measured-bars §124). Back, strafe and `drive`
+ran tethered for 1.5 s each (how far they moved was not measured). Stop, style, arc and the
+surface command under power have not. **Keep a person on the kill switch.**
 
 | step | where | what you get |
 |---|---|---|

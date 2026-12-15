@@ -1192,7 +1192,49 @@ firmware was flashed at the pool to branch `pool-1215-flash`: main `fd4ce39` wit
 | 21:16 | video 1, untethered: 7 s, 180, 7 s, 180, 5 s, hold | legs within 0.4 degrees; each 180 about 3.7 long |
 | 21:23, 21:29 | videos 2 and 3, turns to absolute headings | each 90 within 1.0 to 2.4 degrees; the kill switch came during the last leg both times |
 
-What is still not tested in water: vision, the velocity estimate, the position filter, any move
-by distance, back, strafe, stop, style, arc, and the surface command under power (each run
-ended with the kill switch and the hull floating up). The host mission log prints `err=+0.000` for
-every `set_depth` whatever the error.
+Every board verb ran in water on 2026-12-15, tethered, 1.5 s each at 20 % (the 20:35 verb test:
+`move_forward`, `move_back`, `move_left`, `move_right`, `yaw_right`, `yaw_left`, `drive`, each
+completed). How far each moved was not measured: no flow ran. What is still not tested in water:
+vision, the velocity estimate, the position filter, any move by distance, `stop`, style, arc,
+an absolute `turn` other than the 90s of videos 2 and 3, and the surface command under power (each
+run ended with the kill switch and the hull floating up). The mission log's `err=+0.000` for every
+`set_depth` is fixed: the error is measured from the target, NaN where nothing measured it (#751).
+
+### What the two days taught
+
+From the 2026-12-14 hand-driven night (*First water*) and the 2026-12-15 missions. Each line names
+the evidence; the numbers are in measured-bars §122 and §124 and the session archives.
+
+- **The hull is top-heavy submerged.** A fit of the clean 0.2 m hold (no rope) gave a negative
+  restoring term in roll and pitch, about -4 to -10 rad/s² per radian, a control authority of about
+  100 rad/s² per unit output in roll and pitch and 60 in yaw, and about 100 ms of delay. The roll
+  wobble at 0.88 s sits at the rate loop's crossover. Moving weight down or foam up is a hardware
+  ask; the rate gains (`ATC_RAT_RLL_P` 0.035, `ATC_RAT_PIT_P` 0.045) are tuned around it.
+- **Bang-bang had two causes, both in the depth path.** `MOT_SPIN_MIN` 0.15 put every vertical
+  thruster on a 15 % floor, so any demand jumped from off to 15 %; and `DEPTH_D` times a noisy
+  pressure rate reversed the four verticals 5 to 6 times a second. `MOT_SPIN_MIN` 0.03 ended
+  the first; `DEPTH_D` 1.0 to 0.4 cut the reversals to 3.8 a second, and 0.2 flew. The remaining jerks were single 4 cm barometer samples feeding P: `DEPTH_FLTE`
+  (srot #191) removes them.
+- **A board without srot #192 cannot fly a mission.** Each `DEPTH_HOLD` to `AUTO` entry reset the
+  depth target to the depth of the moment and zeroed the integrator that was holding a heavy hull,
+  so every verb sank it a little deeper (0.20 to 0.39 m in one verb test). Both pull requests are
+  merged since 2026-12-16; firmware main is the tree that swam.
+- **Turns.** Two relative 90s measure the second from where the first stopped, so their overshoots
+  add (184 degrees for a 180). Turning to absolute headings taken from the first leg ended each 90
+  within 1.0 to 2.4 degrees. A softer heading gain (`ATC_ANG_YAW_P` 3.5) made it worse; the yaw
+  integrator (`ATC_RAT_YAW_I` 0.05) winding through a turn is the leading suspect, untested.
+- **Straight legs hold heading, not track.** 7 s legs at 20 % moved the heading less than 0.5 degrees;
+  sideways drift was not measured because no flow ran.
+- **Zero depth at the float line, every session.** Floating read +0.22 m before zeroing, so SURFACE
+  (target 0) pushed up at full power forever and drained the pack; after zeroing it read -0.01 to
+  -0.04 m.
+- **The hull is buoyant, about 10 cm/s up after a disarm at 0.4 to 0.5 m** (7 of 7). Disarming is a
+  faster, gentler way up than SURFACE under power, which rose 3 to 4.5 cm/s with the nose up to 31
+  degrees.
+- **Never command as 255/191 without that ID's heartbeat.** A script that sent `MANUAL_CONTROL` as
+  255/191 with no heartbeat made the board declare its companion lost (`FS_GCS_COMPID` 191):
+  SURFACE, full vertical thrust, a power cut. The manager sends its own heartbeat.
+- **LoRa does not reach below about 0.2 m.** 100 % at the surface, drops of up to 4 s from 0.2 to
+  0.3 m down; drops under 5 s reset the link-loss timer, so the failsafe fires late.
+- **The kill switch works.** Five missions ended with it: thruster power cut, `SROT_MOVE` refused,
+  SURFACE, disarmed, the hull floated up.
