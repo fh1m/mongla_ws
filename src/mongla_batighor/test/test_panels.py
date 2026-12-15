@@ -770,6 +770,11 @@ out.aged = s.lagWin.length;
 // Lichtblick's receiveTime spells it nsec; 0.3 s late against the floor above.
 X.noteLag(s, 170100, { sec: 130, nsec: 90e6 - 300e6 + 1e9 * 0 });
 out.nsec = Math.round(s.lag * 1000);
+// A clock step of hours (the bridge switched onto a bag's clock) is not lag.
+const c = {};
+for (let i = 0; i < 5; i++) X.noteLag(c, 200000 + i * 50, st(160 + i * 0.05 - 0.01));
+X.noteLag(c, 200300, st(160.3 - 0.01 - 16687));
+out.step = c.lag;
 // Reports: none in the first 15 s after mounting (a page that has just loaded
 // lags while every panel mounts), then one every 2 s.
 const r = { lag: 1.0, mountAt: 0 };
@@ -788,6 +793,7 @@ process.exit(0);
     assert got['late'] == ['to kutum', 'lag 2.50 s  video x0.5', 'err', 1], got['late']
     assert got['aged'] == 1, 'samples older than a minute are dropped'
     assert got['nsec'] == 300, got['nsec']
+    assert got['step'] == 0, 'a clock step of hours is not a queue: the window starts again'
     assert got['reports'] == [False, False, True, False, True], got['reports']
     assert got['frozen'] is False
     assert got['words'] == ['video x1', 'video x0.5 set by this screen',
