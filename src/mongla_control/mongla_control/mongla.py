@@ -711,7 +711,7 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
             if state is None:
                 return self._make_result(
                     False, 'calc_distance: no distance node (flow:=false, or flow_node died)',
-                    final_value=0.0)
+                    final_value=math.nan)
             if str(phase or 'start').strip().lower() == 'start':
                 ok, msg = state.start(lateral=(self._distance_axis == 'lateral'))
                 self.log.info(f'[DIST ] calc_distance start ({self._distance_axis}): {msg}')
@@ -755,11 +755,14 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
         attitude = self.fc.get_attitude()
         return float(attitude['depth']) if attitude else math.nan
 
-    def _make_result(self, success, message, final_value=None, error_value=0.0,
+    def _make_result(self, success, message, final_value=None, error_value=math.nan,
                      end_x_px=math.nan, end_y_px=math.nan,
                      fill_frac=0.0, elapsed_s=0.0, code=None):
         """A `Move.Result`; `final_value` defaults to the depth now (NaN when
         there is none -- absence is never 0.0, which is the surface).
+
+        `error_value` is NaN unless the verb measured how far it ended from what
+        it was asked: a 0.0 here read as "on target" for every host verb.
 
         `code` says how it ended (`fc.base`: SUCCEEDED .. ABORTED). A board
         move passes the board's own; everything else is SUCCEEDED or FAILED by

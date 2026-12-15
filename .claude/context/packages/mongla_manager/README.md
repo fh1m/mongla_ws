@@ -167,6 +167,7 @@ identity, commit and verdict, so a parameter set says which binary it came from.
 | `node_support.py` | the node's shared constants and the heartbeat thread |
 | `bringup_check.py` | the preflight: its sections in order, and the exit code |
 | `bringup_host.py` · `bringup_board.py` · `bringup_grade.py` | the checks of the computer, the checks of the board, and the PASS/WARN/FAIL line they all report in |
+| `water_board_set.py` | the board parameters flown in water (measured-bars §124); `bringup_check` names any the live board differs on, with the command that puts it back |
 | `srot_connect.py` · `srot_format.py` · `srot_changes.py` | reading the board, formatting it, showing what changed |
 | `srot_autotune.py` | the operator's front end to the board's tuning routine |
 | `srot_recorder.py` | raw MAVLink capture for later analysis |
@@ -255,6 +256,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `vision_choice.py` | Which box the control loop steers on, and the Sample it is turned into. |
 | `vision_state.py` | per-camera subscriber that the vision motion loop reads. |
 | `vision_tunables.py` | ROS-param defaults for every vision_* command. |
+| `water_board_set.py` | The board parameters Mongla flew its own missions on, in water (measured-bars §124). |
 | `yaw_source.py` | Heading, read off the board's own fused attitude. |
 | `estimator/thrust_model.py` | Eight signed ESC RPMs -> a body-frame acceleration for the estimator. |
 <!-- modules:end -->

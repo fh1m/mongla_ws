@@ -10061,7 +10061,10 @@ the left swung 8. Reverted to 6.
 **Board settings the video runs flew**, tuned in water that day against the PID trace:
 `DEPTH_P` 1.2, `DEPTH_I` 0.3, `DEPTH_D` 0.2, `DEPTH_FLTE` 2 Hz, `DEPTH_SLEW` 2 /s, `MOVE_DEPTH_RATE` 0.1 m/s,
 `MOT_SPIN_MIN` 0.03 (0.15 had made the vertical pair bang-bang), `ATC_ANG_YAW_P` 6, `ATC_RAT_YAW_I` 0.05,
-`MOVE_YAW_RATE` 45. The jerks seen while holding were single 4 cm barometer samples feeding P, not
+`ATC_RAT_YAW_IMAX` 0.222, `MOVE_YAW_RATE` 45; attitude `ATC_RAT_RLL_P` 0.035, `ATC_RAT_RLL_D` 0.0006,
+`ATC_RAT_PIT_P` 0.045, `ATC_RAT_PIT_D` 0.0015; setpoint shaping `ATC_ACC_R_MAX` 70, `ATC_ACC_P_MAX` 70,
+`ATC_ACC_Y_MAX` 90, `MOVE_ACCEL` 1.25. Read back off the board in the lab on 2026-12-16, identical.
+`water_board_set.py` holds this set and `bringup_check` grades the live board against it. The jerks seen while holding were single 4 cm barometer samples feeding P, not
 dropped messages: no heartbeat gap, and attitude gaps at chance level. `DEPTH_FLTE` removes them.
 
 **Every run ended with the kill switch**, which cut thruster power; the buoyant hull floated up and

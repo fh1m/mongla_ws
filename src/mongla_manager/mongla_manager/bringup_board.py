@@ -526,12 +526,34 @@ def _frame_verdict(requested: float | None,
                 f'FRAME_ACT 3 (mongla7): the earlier channel order, with the hull end for '
                 f'end; this vehicle is wired for FRAME_CLASS {HULL_FRAME_CLASS} (mongla)')
     if act == HULL_FRAME_CLASS:
-        return (WARN, 'thrust allocation: the seven-thruster hull, unchecked',
-                f'FRAME_ACT {act} ({FRAME_NAMES[act]}): the geometry is this hull\'s; which '
-                'output drives which thruster, and which way, is not yet checked on the vehicle')
+        return (PASS, 'thrust allocation: the seven-thruster hull',
+                f'FRAME_ACT {act} ({FRAME_NAMES[act]}): flown in water 2026-12-14/15 with '
+                'MOT_n_DIRECTION -1,1,1,-1,1,1,1,1 (surge, heave, yaw, roll and pitch push '
+                'the right way; sway, left against right, is not yet recorded)')
     return (WARN, 'thrust allocation',
             f'FRAME_ACT {act} ({FRAME_NAMES.get(act, "unknown")}): not the seven-thruster '
             f'hull, which is FRAME_CLASS {HULL_FRAME_CLASS}')
+
+
+def _water_set_verdict(read: dict) -> tuple[str, str, str]:
+    """Is the board on the parameters it flew its missions on (water_board_set.py)?"""
+    from .water_board_set import WATER_SET, water_set_differences
+    missing, differing = water_set_differences(read)
+    if len(missing) == len(WATER_SET):
+        return (WARN, 'water-tuned parameters unread', 'the board answered none of them')
+    if not missing and not differing:
+        return (PASS, 'water-tuned parameters',
+                f'all {len(WATER_SET)} as flown on 2026-12-15 (measured-bars §124)')
+    parts = []
+    if missing:
+        hint = (' -- firmware without srot #191' if {'DEPTH_FLTE', 'DEPTH_SLEW'} & set(missing)
+                else '')
+        parts.append(f'not on this board: {", ".join(missing)}{hint}')
+    if differing:
+        parts.append('differ: ' + '; '.join(differing)
+                     + '. Put back with `ros2 run mongla_manager connect --param-set NAME VALUE`, '
+                       'or record the new value in water_board_set.py and the ledger')
+    return (WARN, 'not the set flown in water', ' | '.join(parts))
 
 
 def _resolve_srot_for_check(device: str = '') -> tuple[str, str]:
@@ -745,6 +767,8 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
         out.append(_icm_verdict(named))
         out.append(_gcs_failsafe_verdict(_read_param(conn, 'FS_GCS_ENABLE'),
                                          _read_param(conn, 'FS_GCS_COMPID')))
+        from .water_board_set import WATER_SET
+        out.append(_water_set_verdict({n: _read_param(conn, n) for n in WATER_SET}))
     except Exception as exc:                       # noqa: BLE001
         out.append((FAIL, 'SROT MAVLink probe raised', str(exc)))
     finally:
