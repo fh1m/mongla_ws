@@ -142,7 +142,8 @@ start-up latches the new manager until DISARMED (`BUGS.md` B-93, B-94, B-97).
 **Key point: the depth floor is the deck's to set.** `shield_max_depth_m` (under `nodes:`
 `mongla_manager:`) surfaces a hull that stays past it for a second while armed, whatever the
 mission asked for, and holds the same latch. It is 0, off, until set, and `bringup_check`
-warns. The board has no floor of its own yet (upstream ask Y, `BUGS.md` B-111).
+warns. The board has its own floor from srot #197: `FS_DEPTH_MAX` (default 10 m) surfaces
+it in any mode after 1 s past it, so set it a little deeper than the deck's (`BUGS.md` B-111).
 
 **Warning: A finished move leaves `AUTO`; a cancelled one does not.** A move that completes or
 times out hands the board back to `DEPTH_HOLD` (`STABILIZE` with no fresh depth) and says so in

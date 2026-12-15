@@ -237,7 +237,7 @@ def depth_shield(since, depth_m, floor_m: float, armed, now: float,
 
     Issue #52: a mission that passes every static check can still command a
     dive past the pool, and nothing below the mission stopped it. The board
-    half is upstream ask Y (`FS_DEPTH_MAX`); this is the host's until then.
+    half is `FS_DEPTH_MAX` (srot #197); this one is set per venue on the deck.
     """
     past = (floor_m > 0.0 and armed is not False and depth_m is not None
             and math.isfinite(depth_m) and depth_m < -floor_m)
