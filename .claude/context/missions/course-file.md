@@ -93,8 +93,8 @@ interval and localization drifts on the IMU alone while looking healthy. So:
 - the mission runner gives flow the course's floor, then **refuses to start** while that
   topic says `none`. A bench run with no floor says so: `mission <name> --allow-no-height`.
 
-**The depth floor.** Unset, nothing below the mission stops a dive past the pool; the board
-has no floor of its own yet (upstream ask Y). It stays a warning, because the deck may be a
+**The depth floor.** Unset, nothing below the mission stops a dive past the pool; the board's
+own floor, `FS_DEPTH_MAX` (srot #197, default 10 m), is only a backstop below it. It stays a warning, because the deck may be a
 bench, and it is printed by `bringup_check` and at every mission start until it is set.
 
 ### The floor model on a slope

@@ -3,6 +3,8 @@
 From: `mongla_ws` (companion, MAVLink compid 191)
 Date: 2026-11-10
 Status: opened 2026-11-10 as [issue #77](https://github.com/RakibulIslam1/srot-control-board/issues/77).
+Part 1 (`FS_DEPTH_MAX`) landed in [srot #197](https://github.com/Compasless/srot-control-board/pull/197)
+on 2026-12-16, default 10 m; parts 2 to 4 are still open.
 Firmware read: `main` at `f1d3ba9`, behaviour rev 14
 
 The board is the one part of the vehicle that keeps running when the companion

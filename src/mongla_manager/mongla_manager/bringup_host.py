@@ -415,9 +415,9 @@ def _check_flow_height() -> tuple[str, str]:
 def _check_depth_floor() -> tuple[str, str]:
     """Is there a depth floor below the mission? (#52)
 
-    Warn, never fail: a bench has no floor to set. The board has none of its
-    own until upstream ask Y lands, so on the deck this line is the only
-    place an unset floor is seen before the hull is wet.
+    Warn, never fail: a bench has no floor to set. The board's own floor
+    (`FS_DEPTH_MAX`, srot #197) defaults to 10 m, a backstop and not the venue,
+    so on the deck this line is where an unset floor is seen before the hull is wet.
     """
     try:
         from mongla_runtime import launch_defaults as ld

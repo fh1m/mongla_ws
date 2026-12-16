@@ -1311,9 +1311,11 @@ read as healthy.
 past the floor for one second while armed, it aborts, surfaces and holds the
 same latch a dead mission does until the board confirms. It is off until the
 deck sets it, the manager says so at start-up, and `bringup_check` warns. The
-aiding feed fails closed. The board half, where a floor belongs, is
-[upstream ask Y](upstream/pr-y-a-floor-below-the-mission.md); the host does
-not send the `AIDED` flag until the board reads it.
+aiding feed fails closed. The board half, where a floor belongs, was
+[upstream ask Y](upstream/pr-y-a-floor-below-the-mission.md): `FS_DEPTH_MAX`
+landed in srot #197 (2026-12-16; `task_control_loop.cpp`, tested in
+`test/host/fixtures/surface.cpp`), default 10 m. The host does not send the
+`AIDED` flag until the board reads it.
 
 ### B-91: the floor's yaw bound was applied on arrival, against the heading now `READ 2026-11-07` **FIXED 2026-11-07**
 
