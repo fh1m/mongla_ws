@@ -86,7 +86,7 @@ def test_severities_separate_SAFETY_from_BEHAVIOUR():
     crit = {n for n, _e, s, _g in sp.SAFETY_GATES if s == 'CRIT'}
     warn = {n for n, _e, s, _g in sp.SAFETY_GATES if s == 'WARN'}
     assert crit == {'LEAK_EN', 'ESPNOW_EN', 'ARMING_CHECK',
-                    'FS_BAT_ENABLE', 'FS_GCS_ENABLE'}
+                    'FS_BAT_ENABLE', 'FS_GCS_ENABLE', 'FS_DEPTH_MAX', 'FS_ESC_TEMP'}
     assert warn == {'MOT_BAT_V_MAX', 'THR_TRIM_EN', 'FS_BAT_VOLTAGE'}
 
 
@@ -108,3 +108,13 @@ def test_the_table_NEVER_becomes_a_set_of_values_to_WRITE():
     from mongla_manager import srot_connect
     src = code_of(srot_connect.read_safety_gates)
     assert 'param_set' not in src.lower()
+
+
+def test_a_ceiling_set_to_zero_is_a_failsafe_switched_off():
+    """FS_DEPTH_MAX and FS_ESC_TEMP are limits where 0 means off, not a limit of 0."""
+    for name, limit in (('FS_DEPTH_MAX', 10.0), ('FS_ESC_TEMP', 100.0)):
+        v = _all_good(); v[name] = limit
+        assert [x for x in sp.safety_gate_findings(v) if x[1] == name] == []
+        v[name] = 0.0
+        f = [x for x in sp.safety_gate_findings(v) if x[1] == name]
+        assert f and f[0][0] == 'CRIT' and 'is 0' in f[0][2]

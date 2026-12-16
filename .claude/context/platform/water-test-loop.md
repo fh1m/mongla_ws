@@ -87,10 +87,12 @@ Every line has its bar. A failure early stops the lines after it.
 | 2 | foam moved to the drawing; disarmed, held under, tilted 20 degrees and let go | swings back level, does not flop | the restoring term is the hull's, not the controller's |
 | 2b | disarmed at 0.3 m, held still, then released | rise rate measured; slightly positive means 1-5 cm/s | settles the trim contradiction above |
 | 3 | zero depth floating untouched, then read it floating for 30 s | within 2 cm of 0 | bead dy1; SURFACE targets depend on it |
-| 4 | `DEPTH_HOLD` at 0.3 m for 60 s, `DEPTH_EST_W` 3 then 0 | `--review`: output step sd at or under 0.02 with 3, and lower than with 0 | §125's fix, in water |
+| 4 | `DEPTH_HOLD` at 0.3 m for 60 s, `DEPTH_EST_W` 3 then 0 | `--review`: thrust step sd at or under 0.012 with 3, and lower than with 0 | §125's fix, in water |
 | 5 | the same hold: heave trim and roll/pitch outputs | heave trim within ±0.02 | the buoyancy fix, measured |
 | 6 | `AUTOTUNE` from the flown set, then the same hold | `--review` no worse than test 4 | gains for the new hull |
 | 7 | two absolute 90s and a 180 | each within 2 degrees, no swing back above 5 degrees/s | bead o1e, the yaw integrator |
+| 7b | the same turns with `ATC_RAT_YAW_FF` 0.08, then 0 | overshoot at or under 1 degree with 0.08, and less than with 0 | measured-bars §126; fitted on 12-15, never flown |
+| 7c | every hold above: `--review` ESC temperatures and VIBRATION | hottest ESC under 90 deg C; no accelerometer clipping | §126; VIBRATION decides the RPM notch |
 | 8 | `move_left` then `move_right`, 3 s each, filmed from above | the hull goes the named way | sway direction has never been recorded |
 | 9 | `surface` under power from 0.4 m, nothing else | reaches the float depth, no stall at full power | never run free |
 | 10 | the video run, with the kill switch pressed only at the surface | the run's own `surface` and `disarm` end it | data after a kill is a hand, not the hull |

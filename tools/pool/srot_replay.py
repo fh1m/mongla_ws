@@ -53,7 +53,8 @@ for _p in ('mongla_control', 'mongla_manager'):
 
 from mongla_control.nav_filter import DepthFilter, HeadingFilter   # noqa: E402
 from mongla_control.fc import srot_protocol as sp                   # noqa: E402
-from mongla_control.actuation_model import DSHOT_SPAN, dshot_signed  # noqa: E402
+from mongla_control.actuation_model import (DSHOT_SPAN, dshot_signed,  # noqa: E402
+                                            inverse_thrust_expo)
 
 _ARMED = mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED
 
@@ -230,14 +231,25 @@ REVIEW_BARS = {
     'depth_sd_m': 0.013,
     # Roll and pitch rms about level. First water hands-off: 2.3 deg (§122).
     'tilt_rms_deg': 2.3,
-    # Output chatter: sd of the 50 ms step of each output's demand, as a fraction of
-    # full. 2026-12-15: the vertical pair stepped about 0.04, felt as the jerks; the
-    # depth estimator (srot #193) is expected to halve it. Above this, jerks remain.
-    'demand_step_sd': 0.02,
+    # Output chatter: sd of the 50 ms step of each thruster's THRUST, as a fraction of
+    # full. Duty is converted back through the thrust curve (MOT_THST_EXPO): near zero
+    # thrust the curve makes duty move faster than thrust, so a bar on duty failed a
+    # hull that was not jerking. 2026-12-15 video holds: 0.021 to 0.024 (measured-bars
+    # §125); the depth estimator's 2.6x cut in D noise predicts about half.
+    'thrust_step_sd': 0.012,
     # Board-clock holes in the trace while armed. 2026-12-15: none armed, seven disarmed.
     'armed_holes': 0,
+    # Hottest ESC during the hold, deg C: the board warns at FS_ESC_TEMP - 10 (srot #198,
+    # 100 - 10). 2026-12-15: the port roll ESC reached 83 in ten armed minutes.
+    'esc_temp_c': 90.0,
 }
 TRACE_HOLE_S = 0.3   # the trace runs at 20 Hz; 6 missing samples is a hole, not jitter
+
+
+def _thrust_fraction(code):
+    """DShot code to signed fraction of full THRUST, through the mixer's thrust curve."""
+    duty = _dshot_fraction(code)
+    return math.copysign(inverse_thrust_expo(abs(duty)), duty)
 
 
 def _dshot_fraction(code):
@@ -284,7 +296,7 @@ def report_review(rows, span):
         att = [m.data[F['attitude'][0]:F['attitude'][0] + 2] for _, m in sel]
         mask = int(sel[-1][1].data[F['mask'][0]])
         lo, hi = F['demand']
-        outs = [[_dshot_fraction(int(m.data[i])) for i in range(lo, hi)] for _, m in sel]
+        outs = [[_thrust_fraction(int(m.data[i])) for i in range(lo, hi)] for _, m in sel]
         steps = []
         for k in range(hi - lo):
             if mask and not mask & (1 << k):
@@ -294,15 +306,40 @@ def report_review(rows, span):
         tilt = max(math.degrees(math.sqrt(st.fmean([r[i] ** 2 for r in att]))) for i in (0, 1))
         heave = st.fmean([h for h in (m.data[F['depth_output'][0]] for _, m in sel)
                           if math.isfinite(h)] or [math.nan])
+        temps = {}
+        for t, m in rows:
+            if a <= t <= b and m.get_type() == 'NAMED_VALUE_FLOAT' and \
+                    m.name.startswith('ESC_TEMP'):
+                temps[m.name[8:]] = max(temps.get(m.name[8:], -1e9), m.value)
+        vibe = [m for t, m in rows if a <= t <= b and m.get_type() == 'VIBRATION']
+        active = [str(k + 1) for k in range(hi - lo) if not mask or mask & (1 << k)]
+        missing = [k for k in active if k not in temps]
         got = {'depth_sd_m': st.pstdev(depth), 'tilt_rms_deg': tilt,
-               'demand_step_sd': max(v for _, v in steps), 'armed_holes': holes}
+               'thrust_step_sd': max(v for _, v in steps), 'armed_holes': holes,
+               # No ESC reporting is not a cool ESC: NaN fails the bar, and so does
+               # a hold where any active ESC never reported (firmware before srot #198
+               # starved the later ESCs on a busy link).
+               'esc_temp_c': max(temps.values()) if temps and not missing else math.nan}
         print(f'\n  hold t+{a - span[0]:.0f}..{b - span[0]:.0f} s: {len(sel)} samples, '
               f'depth {st.fmean(depth):.3f} m, heave trim {heave:+.3f} of full')
         for k, bar in REVIEW_BARS.items():
-            ok = got[k] <= bar
+            ok = got[k] <= bar   # NaN fails
             failed += not ok
             print(f'    {"ok  " if ok else "FAIL"} {k:<15} {got[k]:.4g} (bar {bar})')
-        print('    output step sd: ' + ' '.join(f'M{k} {v:.3f}' for k, v in steps))
+        print('    thrust step sd: ' + ' '.join(f'M{k} {v:.3f}' for k, v in steps))
+        if temps:
+            print('    ESC max deg C:  ' + ' '.join(f'M{k} {v:.0f}' for k, v in sorted(temps.items())))
+        if missing:
+            print('    WARNING: no temperature from ' + ' '.join(f'M{k}' for k in missing))
+        if vibe:
+            for axis in 'xyz':
+                v = sorted(getattr(m, f'vibration_{axis}') for m in vibe)
+                print(f'    vibration {axis}: median {v[len(v) // 2]:.3f} max {v[-1]:.3f} m/s^2')
+            clip = [vibe[-1].clipping_0 - vibe[0].clipping_0, vibe[-1].clipping_1 - vibe[0].clipping_1,
+                    vibe[-1].clipping_2 - vibe[0].clipping_2]
+            print(f'    accelerometer clipped during the hold: {clip}')
+        else:
+            print('    no VIBRATION (board firmware before srot #199)')
     return failed
 
 

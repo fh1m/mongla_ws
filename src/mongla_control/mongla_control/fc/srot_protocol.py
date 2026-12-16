@@ -1029,6 +1029,13 @@ SAFETY_GATES = (
     ('FS_BAT_VOLTAGE', 13.2, 'WARN', 'the low-thruster-battery failsafe acts '
                                      'later than its default'),
     ('FS_GCS_ENABLE', 1.0, 'CRIT', 'GCS-loss failsafe (host silence -> surface)'),
+    # Two ceilings where 0 means off; a board without them answers nothing, which
+    # is reported as unreadable. FS_DEPTH_MAX (srot #197): past it for 1 s, surface,
+    # in any mode. FS_ESC_TEMP (srot #198): the hottest ESC past it for 5 s, surface;
+    # the ESC firmware's own thermal cut is disabled, so this is the only one, and
+    # the port roll ESC reached 83 deg C in ten armed minutes on 2026-12-15.
+    ('FS_DEPTH_MAX',  None, 'CRIT', "the board's own depth floor"),
+    ('FS_ESC_TEMP',   None, 'CRIT', 'ESC overheat failsafe'),
     # Not safety, but it changes how far a timed leg travels: without a pack
     # voltage the mixer cannot linearise thrust, so distance is battery-state
     # dependent. Needs ESPNOW_EN too -- the data has to arrive first.

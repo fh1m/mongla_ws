@@ -196,6 +196,7 @@ is how `recommend()` happened.
 - [123. TILE HEIGHT FROM A TILTED CAMERA: worst error 13.4 % to 0.5 % on rendered floors (2026-12-15)](#123-tile-height-from-a-tilted-camera-worst-error-134--to-05--on-rendered-floors-2026-12-15)
 - [124. MONGLA'S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15)](#124-monglas-own-missions-untethered-auto-holds-02-m-within-a-few-centimetres-2026-12-15)
 - [125. WHAT IS LEFT OF THE JERK IS THE DEPTH LOOP'S D TERM ON PRESSURE NOISE; FUSING THE ICM CUTS IT 2.6x ON THE SAME DATA (2026-12-16)](#125-what-is-left-of-the-jerk-is-the-depth-loops-d-term-on-pressure-noise-fusing-the-icm-cuts-it-26x-on-the-same-data-2026-12-16)
+- [126. THE ESCS RUN HOT, THE TURNS LAG A FEEDFORWARD COULD SUPPLY, AND THE BOARD NOW SENDS ITS VIBRATION (2026-12-16)](#126-the-escs-run-hot-the-turns-lag-a-feedforward-could-supply-and-the-board-now-sends-its-vibration-2026-12-16)
 <!-- contents:end -->
 
 ---
@@ -10087,7 +10088,12 @@ Armed, no stream had a hole. Disarmed, every stream stopped for about 1 s seven 
 whole log, so they are not evidence of a clean flight; streaming them is an upstream ask.
 
 **The jerk.** In the four untethered holds every output's 50 ms step had an sd of 0.036 to 0.050
-of full (the review's `demand_step_sd`), the vertical pair the largest. The depth reading carries
+of full in DShot duty, the vertical-thrust motors the largest. **Duty overstates it**: the mixer
+inverts the thrust curve (`MOT_THST_EXPO` 0.65), so near zero thrust duty moves faster than
+thrust. Through that curve the same holds step 0.021 to 0.024 of full thrust on the four
+vertical-thrust motors (M1, M4, M6, M7, which share heave) and 0.008 on the sway pair; the
+heave output itself steps 0.017 to 0.018 against 0.001 to 0.002 for roll and pitch and 0.005 for
+yaw, so the chatter is the depth loop's. The depth reading carries
 about 0.8 cm of white noise (1.1 hPa step sd), 73 % of its power above 2 Hz, the same armed or
 disarmed: it is the sensor, at OSR 8192. Split by term, `DEPTH_D` 0.2 times the pressure rate makes
 about 0.019 of the depth output's step sd of 0.018; P makes about 0.005. **This corrects §124 and
@@ -10123,6 +10129,37 @@ top-heavy submerged. Where the foam and ballast go: `docs/imgs/readme/buoyancy.w
 switch. Data after a kill is not the hull's own.
 
 **The review's bars**, each from a line above or before it: depth sd 0.013 m (the 12-15 legs: 0.8
-to 1.3 cm), roll and pitch rms 2.3 degrees (§122), output step sd 0.02 (half the 12-15 chatter:
-the estimator's target), and no armed trace holes. On the 12-15 log the four untethered holds pass
+to 1.3 cm), roll and pitch rms 2.3 degrees (§122), thrust step sd 0.012 (the review's `thrust_step_sd`:
+about half the 12-15 chatter of 0.021 to 0.024, which the estimator's 2.6x cut in D noise
+predicts; a hold above it falsifies that), and no armed trace holes. On the 12-15 log the four untethered holds pass
 the hole bar, two or three of the depth and tilt bars, and none of the step bar.
+
+## 126. THE ESCS RUN HOT, THE TURNS LAG A FEEDFORWARD COULD SUPPLY, AND THE BOARD NOW SENDS ITS VIBRATION (2026-12-16)
+
+**ESC temperature.** On the 2026-12-15 log (`flight.tlog`, `ESC_TEMP1` to `ESC_TEMP7`, per five
+minutes armed) the port roll ESC (M7) climbed from 46 to 83 degrees C within ten armed minutes in
+19.5 degree water; M4 reached 72, M6 65, M5 64, M1 61, the sway pair 43 to 48. The motors that
+share heave run hottest, port above starboard and stern above bow: the trim the controller holds
+against is aft and to port, which is where the foam goes. The ESC firmware's own thermal cut is
+compiled off (`DEFAULT_PGM_ENABLE_TEMP_PROT EQU 0` in our Bluejay fork), so nothing stopped it.
+Two firmware changes followed (srot #198): `FS_ESC_TEMP` (default 100, warns at 90, surfaces after
+5 s past it), and the ESC telemetry rotation, which restarted at M1 every window, so M7's reading
+went silent at 83. The review's `esc_temp_c` bar is the warning point, 90, and a hold where an
+active ESC never reported fails it: no reading is not a cool ESC.
+
+**Yaw feedforward.** In the same log's steady AUTO turns (gyro within 8 degrees/s of the target,
+97 samples) yaw output was 0.109 per rad/s of yaw rate (linear fit, R2 0.87; the drag-squared form
+fits worse, 0.85), and in all turns the rate trailed its target by 6.8 degrees/s on average (sd
+18.8). On the turn fixture with that damping, at plus or minus 30 % of the fit, the turn law alone
+overshoots up to 2.9 degrees; `ATC_RAT_YAW_FF` 0.08 keeps it to 1.0 and finishes a 90 in 3.1 to
+3.5 s instead of 3.7 to 4.9; 0.11 is best on the nominal fit and reaches 2.5 at the low end
+(srot #200). Yaw to roll and pitch coupling in the same turns: R2 0.00 and 0.04, so `XC_YAW2RLL`
+and `XC_YAW2PIT` stay 0. A board keeps its stored value over a reflash: the bench board read 0
+after flashing ae1ddaf and was set to 0.08 by hand. **Not yet flown.**
+
+**Vibration.** The vehicle has no SD card holder, so the high-rate ICM log never existed. srot
+#199 sends VIBRATION (241) at 2 Hz, measured as ArduPilot does (5 Hz floor, square root of a 2 Hz
+low-pass of the squared deviation, clipping within 1 % of 8 g). Still on the bench: 0.006 to
+0.009 m/s^2, no clipping; the ICM ran at 200.8 samples/s with none missed. The same build at a
+500 Hz output rate read 490 samples/s with 2 % superseded before they were read: not adopted. The
+ESC-RPM notch (built, off in the vehicle build) waits for VIBRATION under thrust in water.
