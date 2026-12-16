@@ -1040,3 +1040,26 @@ def test_ctrl_trace_layout_matches_the_firmware():
         assert re.search(r'data\[%d\] = %s;' % (f['gyro'][0] + i, v), h)
     for i, v in enumerate(('roll', 'pitch', 'yaw')):
         assert re.search(r'data\[%d\] = %s;' % (f['attitude'][0] + i, v), h)
+
+
+def test_nav_timing_layout_matches_the_firmware():
+    """The review decodes the packed health window by position; a moved, added or
+    renamed field would grade the wrong counter. The firmware's own fixture holds
+    its list to Window::field(); this holds ours to that list."""
+    listing = _FW / 'docs' / 'NAV_TIMING_FIELDS.txt'
+    if not listing.is_file():
+        pytest.skip('This firmware predates NAV_TIMING (srot #202)')
+    names = tuple(line.strip() for line in listing.read_text().splitlines()
+                  if line.strip() and not line.startswith('#'))
+    assert names == sp.NAV_TIMING_FIELDS
+    h = _read('src', 'drivers', 'nav_timing.h')
+    assert int(re.search(r'packedId = (\d+);', h).group(1)) == sp.NAV_TIMING_ARRAY_ID
+    assert int(re.search(r'packedSchema = (\d+);', h).group(1)) == sp.NAV_TIMING_SCHEMA
+    assert int(re.search(r'packedFields = (\d+);', h).group(1)) == sp.NAV_TIMING_PART_FIELDS
+
+
+def test_a_nav_timing_part_decodes_by_position():
+    data = [float(sp.NAV_TIMING_SCHEMA), 1.0] + [float(i) for i in range(56)]
+    got = sp.nav_timing_part(data)
+    assert got[sp.NAV_TIMING_FIELDS[56]] == 0.0 and got[sp.NAV_TIMING_FIELDS[111]] == 55.0
+    assert sp.nav_timing_part([2.0, 0.0] + [0.0] * 56) == {}

@@ -137,6 +137,9 @@ class Telemetry:
     # disarmed is the pre-arm tell that arming would command full vertical thrust.
     depth_err_m:      float = math.nan
     depth_out:        float = math.nan
+    # The board's depth estimator's vertical speed, m/s, + = descending (srot #193);
+    # NaN when the estimator is not in use.
+    depth_vel_mps:    float = math.nan
     esc_temp_c:       tuple = field(default_factory=tuple)
     mag_accuracy:     float = math.nan
     # WHY the barometer is (un)healthy, not merely that depth vanished. The board

@@ -44,6 +44,13 @@ def safety_of(fc):
             (c if int(code) == 0 else x) if known else u,
             baro_health_text(code) if known else '')
 
+
+def esc_temp_row(esc_temp_c) -> list[float]:
+    """Per-channel ESC temperatures for /mongla/esc_temp: NaN where an ESC has not
+    reported, never 0 (an absent reading is not a cold ESC). Empty when none has."""
+    vals = [float('nan') if v is None else float(v) for v in (esc_temp_c or ())]
+    return vals if any(v == v for v in vals) else []
+
 class TelemetryMixin:
     # A board sample older than this is not the state we are publishing, so
     # fall back rather than stamp a fresh message with a stale capture time.
@@ -487,6 +494,11 @@ class TelemetryMixin:
             # Preserve channel indices. INT32_MIN cannot be an ESC speed.
             msg.data = [int(r) if r is not None else -2147483648 for r in tel.rpm]
             self.esc_rpm_publisher.publish(msg)
+        temps = esc_temp_row(getattr(tel, 'esc_temp_c', ()))
+        if temps and getattr(self, 'esc_temp_publisher', None) is not None:
+            msg = self._Float32MultiArray()
+            msg.data = temps
+            self.esc_temp_publisher.publish(msg)
         self._publish_flare_order()
         self._vel_uplink_watchdog()
 
@@ -583,7 +595,8 @@ class TelemetryMixin:
             f'thruster {self._tel(tel.thruster_voltage, "{:5.2f}", "V")} | '
             f'DEPTH {self._tel(tel.depth_m, "{:+.2f}", "m")} '
             f'err {self._tel(tel.depth_err_m, "{:+.2f}", "m")} '
-            f'out {self._tel(tel.depth_out, "{:+.2f}")} | '
+            f'out {self._tel(tel.depth_out, "{:+.2f}")} '
+            f'vel {self._tel(getattr(tel, "depth_vel_mps", math.nan), "{:+.2f}", "m/s")} | '
             f'WTEMP {self._tel(tel.water_temp_c, "{:.1f}", "C")} | '
             f'MAGACC {self._tel(tel.mag_accuracy, "{:.0f}")} | '
             f'LEAK {"--" if tel.leak is None else ("WET" if tel.leak else "dry")} | '

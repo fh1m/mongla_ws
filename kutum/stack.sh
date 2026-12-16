@@ -19,7 +19,7 @@ set -euo pipefail
 
 SESSION=mongla
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BAG='^/mongla/(state|safety|imu|imu_rates|demand|command_frame|esc_rpm|board_link|thruster_pack|doing|move_report|mission_alive|mission/(line|source|task)|move/_action/(feedback|status))$'
+BAG='^/mongla/(state|safety|imu|imu_rates|demand|command_frame|esc_rpm|esc_temp|board_link|thruster_pack|doing|move_report|mission_alive|mission/(line|source|task)|move/_action/(feedback|status))$'
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 # The manager itself: its path as the program or the script a program runs, so a

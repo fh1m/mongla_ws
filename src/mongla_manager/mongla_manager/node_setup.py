@@ -566,6 +566,12 @@ class SetupMixin:
         self._Int32MultiArray = Int32MultiArray
         self.esc_rpm_publisher = self.create_publisher(
             Int32MultiArray, '/mongla/esc_rpm', 10)
+        # ESC temperatures, deg C per channel, NaN where an ESC has not reported:
+        # in the bag beside the RPM, so heat is graded after a run, not just seen.
+        from std_msgs.msg import Float32MultiArray
+        self._Float32MultiArray = Float32MultiArray
+        self.esc_temp_publisher = self.create_publisher(
+            Float32MultiArray, '/mongla/esc_temp', 10)
         # The link itself, for the operator (link_meter.py).
         from mongla_interfaces.msg import BoardLink
         self.board_link_publisher = self.create_publisher(BoardLink, '/mongla/board_link', 10)
