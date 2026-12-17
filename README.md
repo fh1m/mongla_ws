@@ -271,8 +271,10 @@ ssh fh1m@kutum.local
 mongla-up                     # start everything, in tmux, and open it
 ```
 
-You get two panes. **Left:** the manager, the one program that talks to the board. **Right:** yours;
-it says `ready` when the board answers. Then, in the right pane:
+You land in window 1, `helm`: **above**, `mongla-dash`, the vehicle at a glance (armed, mode, depth,
+heading, packs, the board's six lines, the verbs, every node's log with repeats counted); **below**,
+your shell, which says `ready` when the board answers. The prefix is the backtick: `` ` 2 `` shows
+the manager's raw output, `` ` 3 `` the bag, `` ` 4 `` a spare shell. Then, in your shell:
 
 ```bash
 mongla-check                  # can it arm? Read every FAIL and fix it first
@@ -280,7 +282,7 @@ mongla-board                  # everything the board says, live (Ctrl-C to leave
 ```
 
 `mongla-up` runs the stack so that **pulling the cable does not stop it**. If the connection drops,
-`ssh` in again and type `mongla-up`: it reopens the same session, still running. Ctrl-b then `d`
+`ssh` in again and type `mongla-up`: it reopens the same session, still running. `` ` `` then `d`
 leaves it running and gives you your shell back. Each session records itself into
 `~/mongla/runs/<time>/`.
 
@@ -393,7 +395,7 @@ mission my_route                            # the countdown in the file, TETHER_
 mission my_route --countdown 30             # or your own, in seconds
 ```
 
-1. Type it in the right pane of `mongla-up`, with the vehicle at the surface.
+1. Type it in your shell under the dashboard (`mongla-up`, window 1), with the vehicle at the surface.
 2. The countdown starts. **Unplug the tether at the vehicle** and close its connector.
 3. At zero it arms and goes, alone. Nobody can send it a command now. The kill switch is the only stop.
 4. During the last hold, turn the **kill switch**. The thrusters stop, the manager sees it, ends the
@@ -438,7 +440,7 @@ Motor directions, depth gains and everything else on the board are set in Bondor
 | it arms, but every move is refused | the depth sensor is not healthy | `mongla-board`: depth must be a number, not `--` |
 | `did not report an active ... shield_max_depth_m` | no `shield_max_depth_m` for this pool | step 0 |
 | `shield_max_depth_m ... is deeper than this mission allows` | the pool's limit is past the mission's `MAX_DEPTH_M` | change the one that is wrong |
-| `countdown refused` | you are outside tmux | `mongla-up`, and run it in the right pane |
+| `countdown refused` | you are outside tmux | `mongla-up`, and run it in the shell under the dashboard |
 | `the kill switch was engaged while armed ...` | the manager is still making it safe | switch back to CLEAR, `mongla disarm`, then `mongla mission_reset` |
 | `the board was ARMED when this manager started` | a move from before may still be running | `mongla disarm` |
 | `no /dev/srot` | the board is off or its USB cable is out | plug it in; the link starts by itself |

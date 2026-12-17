@@ -62,12 +62,13 @@ if [ "${1:-}" = "--system" ]; then
   say "1/8  apt: exactly what the package.xml files declare, plus operator tools"
   # A stale entry here is a package the vehicle installs and nothing imports.
   # mosh and tmux are off the mission path: a mission runs inside tmux over
-  # mosh so a dropped tether never kills it (kutum/remote-access.md).
+  # mosh so a dropped tether never kills it (kutum/remote-access.md). ttyd
+  # serves that tmux session to Batighor's Terminal panel, on loopback only.
   PKGS="ros-jazzy-vision-msgs ros-jazzy-cv-bridge ros-jazzy-foxglove-bridge ros-jazzy-foxglove-msgs
         ros-jazzy-rosbag2-storage-mcap
         python3-numpy python3-opencv python3-pil python3-serial python3-yaml
         python3-colcon-common-extensions python3-rosdep
-        libopenblas0-pthread mosh tmux wpasupplicant avahi-daemon meson ninja-build"
+        libopenblas0-pthread mosh tmux ttyd wpasupplicant avahi-daemon meson ninja-build"
   MISSING=""
   # dpkg-query, not `dpkg -s`: a removed package that left its config files
   # behind ("deinstall ok config-files") passes `dpkg -s`, and wpasupplicant
