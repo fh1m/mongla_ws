@@ -171,8 +171,33 @@ surface command under power have not. **Keep a person on the kill switch.**
 | [8. Run it untethered](#8-run-it-untethered-with-the-countdown) | Kutum | the run for the video |
 | [9. Stop, save, power off](#9-stop-save-power-off) | Kutum | the logs on your PC |
 
-**Two people, always:** one on the keyboard, one with a hand on the kill switch who watches the
-vehicle and not the screen.
+> [!IMPORTANT]
+> **Two people, always:** one on the keyboard, one with a hand on the kill switch who watches
+> the vehicle and not the screen. Software can be wrong. A hand on a magnet cannot.
+
+<details open>
+<summary><b>The deck card: everything a pool day types, on one screen</b></summary>
+
+| | keys or command | what it does |
+|---|---|---|
+| **tmux** | <kbd>`</kbd> <kbd>1</kbd> .. <kbd>4</kbd> | helm (dashboard and shell), raw manager output, the bag, a spare shell |
+| | <kbd>`</kbd> <kbd>d</kbd> | leave it running; `mongla-up` brings you back |
+| | <kbd>`</kbd> <kbd>&#124;</kbd> · <kbd>`</kbd> <kbd>-</kbd> · <kbd>`</kbd> <kbd>z</kbd> | split beside, split below, zoom a pane |
+| | <kbd>`</kbd> <kbd>`</kbd> | a literal backtick |
+| **stack** | `mongla-up` · `mongla-down` | start (or reopen) and record · stop |
+| | `mongla-check` | can it arm: every subsystem graded, trial settings named |
+| | `mongla-board` | everything the board says, live |
+| **verbs** | `mongla arm` · `mongla disarm` | |
+| | `mongla set_depth --target -0.4` | 0.4 m down (depth is altitude: negative is under) |
+| | `mongla move_forward --duration 3 --gain 40` | 3 s at 40 %, heading and depth held by the board |
+| | `mongla yaw_right --target 90` | a quarter turn, braked on the board |
+| | `mongla stop` · `mongla surface` | stay at depth · come up, and nothing after it |
+| **missions** | `mission --list` · `mission --new my_route --from pool_route` | what exists · your own copy |
+| | `mission my_route --dry-run` | every command it would send, nothing sent |
+| | `mission my_route --countdown 0` | run it now (leave the flag off for the untethered countdown) |
+| **in a browser** | `http://kutum.local:8000/` | Batighor; its **Terminal** tab is this same tmux session |
+
+</details>
 
 ### 0. Before you leave
 
@@ -238,7 +263,7 @@ A missing value shows `--`. Treat that as a fault to fix, never as zero.
 Vehicle in the water and held, people and tether clear of the propellers.
 
 - **Setup > Motors**, mode **Manual**, lowest level: **Arm**, then **M1** to **M7** one at a time.
-  **Warning: the board stays ARMED between tests and after the last one.** Letting go stops that
+  **Warning:** the board stays ARMED between tests and after the last one. Letting go stops that
   motor, nothing more. Click **Disarm** before anyone touches the vehicle. Use Manual and not
   Stabilize, where the other motors turn by themselves to level it.
 
@@ -707,6 +732,29 @@ Run discretely at rate f, the controller only sees the world every 1/f seconds a
 output in between — which is why the rate changes behaviour even when the gains do not.
 </details>
 
+**What the pool taught the depth loop.** Theory says I beats a steady current. The pool showed
+what else it does. A hull that floats needs a hard push to break the surface, and the integral
+remembers that push. On 2026-12-15 every dive to 0.2 m carried it under and kept pushing:
+**5 to 17 cm too deep**, at up to 0.29 m/s, then a slow climb back while the memory drained.
+The cure is to stop asking the loop for depth and ask it for *speed*:
+
+$$
+v_{	ext{want}} = \operatorname{clamp}\left(-k_p\,(z - z_{	ext{target}}) + \dot z_{	ext{ramp}},\ \pm v_{\max}
+ight),
+\qquad u = 	ext{PI}\left(v_{	ext{want}} - \dot z
+ight)
+$$
+
+A plunge now exceeds $v_{\max}$ (0.10 m/s) and is braked the tick it starts. When the hull is
+fully under, the integral is *reseated* at the trim a still hold has taught it, so it forgets
+the surface. On the firmware's own code, with a hull model built from that day's trace: **20.5 cm
+of overshoot becomes 1.4 cm** at worst, with the trim 0.03 wrong either way
+([measured-bars §128](.claude/context/measured-bars.md)).
+
+> [!NOTE]
+> That result is BUILT, NEVER FLOWN. The next water day dives three times with the cascade and
+> three times without (`DEPTH_VEL_MAX` 0.10 against 0), and the review scores both.
+
 **See it yourself:** [turn the knobs in the browser](https://fh1m.github.io/mongla_ws/#pid) ·
 `ros2 run mongla_manager connect --watch` streams the board's own attitude at 50 Hz.
 
@@ -932,7 +980,7 @@ it that way.
 
 ## The machine
 
-<p align="center"><img src="docs/imgs/banners/machine.png" alt="Act two, the machine: the hull in profile, dimensioned 702.0 mm with its tunnel thrusters and the axial unit in the nose, read off the CAD." width="100%"></p>
+<p align="center"><img src="docs/imgs/banners/machine.png" alt="Act two, the machine: the hull in profile, dimensioned 702.0 mm with its tunnel thrusters and the axial pusher at the stern, read off the CAD." width="100%"></p>
 
 | part | what |
 |---|---|
@@ -941,7 +989,7 @@ it that way.
 | companion | **Kutum**: Raspberry Pi 5 + Hailo-8 AI HAT — ROS 2 Jazzy on the vehicle, Humble on dev boxes |
 | link | **one USB-C cable**, MAVLink 2 at 115200, compid **191** (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
 | sensors | IMU, depth, leak, kill switch, both battery packs, per-motor RPM — **all on the board**, one clock |
-| thrusters | **7 on the final hull**; the board still mixes for 8 (see below) |
+| thrusters | **7 on the final hull**, mixed by the board as `FRAME_CLASS` 4 and driven that way in water since 2026-12-14 |
 | cameras | forward + downward USB; per-camera calibration measured in air, carried into water by Snell's law |
 | velocity | the **downward camera**. No DVL is fitted, and none has ever been validated in water |
 
@@ -954,12 +1002,18 @@ side**, which make the vehicle 319.5 mm wide. **Seven thrusters, all six axes ac
 positions are each propeller's hub, and an independent reading of the same file agrees to
 under a micrometre.
 
-> **Caution: the board's default frame is a different vehicle's.** `FRAME_CLASS` 0 is eight
-> vectored T200s, from the old Dubomini vehicle. The geometric frames of
-> [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) are in every build since #147, and the vehicle flies
-> `FRAME_CLASS` 4 (`mongla`, rev 20: the axial unit a pusher at the stern), not yet flown. Until it flies, every number here
-> says which hull it belongs to. Onshape reports **no material assigned to any part**, so mass, centre of buoyancy
-> and drag cannot be computed yet, and are therefore not quoted.
+> [!CAUTION]
+> **The board's default frame is a different vehicle's.** `FRAME_CLASS` 0 is eight vectored
+> T200s, from the old Dubomini vehicle. The geometric frames of
+> [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) are in every
+> build since #147, and this vehicle sets `FRAME_CLASS` 4 (`mongla`, rev 20: the axial unit a
+> pusher at the stern), the frame it swam on 2026-12-14 and 2026-12-15. A fresh board must be
+> told. Onshape reports **no material assigned to any part**, so mass, centre of buoyancy and
+> drag cannot be computed, and are not quoted: a float test measures them better.
+
+**[Turn the hull in your hand](docs/assets/cad/mongla-hull.stl)**: GitHub opens the CAD as a
+model you can rotate, 45 000 triangles reduced from 1.18 million by
+[`tools/site/hull_stl.py`](tools/site/hull_stl.py), 319.5 × 171.1 × 702.0 mm.
 
 You can take the hull apart yourself on the [front page](https://fh1m.github.io/mongla_ws/#body):
 a 0.9 mm-tessellated WebGL model, 40 bodies, with a fader that takes it apart at your pace and

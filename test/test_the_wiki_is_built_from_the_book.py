@@ -111,3 +111,16 @@ def test_home_is_the_front_page_and_the_book_is_its_own_page(tmp_path):
     assert names[wb.HOME] == 'Home' and names[wb.BOOK] != 'Home'
     assert '](' + names[wb.BOOK] + ')' in wiki['Home'], 'Home does not lead to the book'
     assert 'blob/main/docs/imgs/' in wiki['Home'], 'Home lost its pictures'
+
+
+def test_a_long_page_opens_with_its_contents_and_never_saves_them():
+    """A wiki page has no table of contents. Long ones get a generated head (reading
+    time, a folded list of sections) that is stripped on the way back to the file."""
+    names = wb.pages()
+    path = ROOT / '.claude' / 'context' / 'ROADMAP.md'
+    page = wb.render(path, names)
+    assert '<!-- wiki-head' in page and 'On this page' in page and 'min read' in page
+    for heading in re.findall(r'^## (.+)$', path.read_text(encoding='utf-8'), re.M)[:3]:
+        assert f'(#{wb._anchor(heading)})' in page
+    assert 'wiki-head' not in wb.unrender(page, path, names)
+    assert wb.head('# Short\n\n## One\n\n## Two\n') == ''

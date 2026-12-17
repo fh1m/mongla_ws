@@ -152,6 +152,7 @@ For the figures and pages of the project site.
 | `fig_prop_placement.py` | Draw why `prop_placement` adds the hull's error once: one pass, top view. |
 | `hull_elevations.py` | Draw the hull's port, plan and stern elevations from the STEP, as SVG. |
 | `hull_render_rig.html` | then open http://127.0.0.1:8777/_preview_shot.html |
+| `hull_stl.py` | The CAD hull as a small binary STL, which GitHub opens in its own 3D viewer. |
 | `ledger_strip.py` | The measurement ledger as a core sample -- counted, not characterised. |
 | `make_banner.py` | The README banner: a sounding chart, drawn by a browser. |
 | `make_diagrams.py` | Generate the site's technical drawings. |

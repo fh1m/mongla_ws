@@ -262,12 +262,46 @@ def _from_wiki(src: Path, target: str, by_name: dict[str, Path]) -> str:
 # --------------------------------------------------------------------------- #
 #  The two directions                                                          #
 # --------------------------------------------------------------------------- #
+_HEAD_OPEN, _HEAD_CLOSE = '<!-- wiki-head: generated, not saved -->\n', '<!-- /wiki-head -->\n'
+_HEAD = re.compile(re.escape(_HEAD_OPEN) + r'.*?' + re.escape(_HEAD_CLOSE) + r'\n?', re.S)
+
+
+def _anchor(heading: str) -> str:
+    """GitHub's heading anchor: lower case, punctuation dropped, spaces to dashes."""
+    text = re.sub(r'[`*_]|\[([^\]]*)\]\([^)]*\)', lambda m: m.group(1) or '', heading)
+    return re.sub(r'[^\w\- ]', '', text.strip().lower()).replace(' ', '-')
+
+
+def head(text: str) -> str:
+    """A wiki page has no table of contents, so a long one reads as a wall.
+    Pages with four or more sections get one, with the reading time, under the
+    title. Generated on every build and stripped on the way back, so it is never
+    in the file and never goes stale."""
+    sections = [m.group(1) for m in re.finditer(r'^## (.+)$', ''.join(l for l, out in _outside_fences(text) if out), re.M)]
+    if len(sections) < 4:
+        return ''
+    minutes = max(1, round(len(re.sub(r'```.*?```', '', text, flags=re.S).split()) / 230))
+    items = '\n'.join(f'- [{s.strip()}](#{_anchor(s)})' for s in sections)
+    return (f'{_HEAD_OPEN}> {minutes} min read · {len(sections)} sections\n\n'
+            f'<details><summary><b>On this page</b></summary>\n\n{items}\n\n</details>\n\n'
+            f'{_HEAD_CLOSE}\n')
+
+
+def _with_head(body: str) -> str:
+    """Put the head after the page's title, or first when it has none."""
+    block = head(body)
+    if not block:
+        return body
+    m = re.match(r'(# [^\n]*\n\n?)', body)
+    return body[:m.end()] + block + body[m.end():] if m else block + body
+
+
 def render(path: Path, names: dict[Path, str]) -> str:
     """repo file -> wiki page."""
     text = _FRONT_MATTER.sub('', path.read_text(encoding='utf-8'), count=1)
     n = iter(range(1_000))
     text = _SITE_ONLY.sub(lambda m: _SITE_MARK.format(next(n)), text)
-    body = _map_links(text, lambda t: _to_wiki(path, t, names))
+    body = _with_head(_map_links(text, lambda t: _to_wiki(path, t, names)))
     rel = path.relative_to(ROOT).as_posix()
     foot = (f'{_FOOT}---\n*Edit this page here in the wiki: the edit is committed to '
             f'[`{rel}`]({BLOB}/{rel}), where the doc tests check it.*\n')
@@ -276,7 +310,7 @@ def render(path: Path, names: dict[Path, str]) -> str:
 
 def unrender(page: str, path: Path, names: dict[Path, str]) -> str:
     """wiki page -> repo file: the inverse of `render`."""
-    page = page.split(_FOOT, 1)[0]
+    page = _HEAD.sub('', page.split(_FOOT, 1)[0], count=1)
     if not page.endswith('\n'):
         page += '\n'
     by_name = {n: p for p, n in names.items() if not _is_stub(p, names)}
