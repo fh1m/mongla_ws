@@ -735,7 +735,7 @@ output in between — which is why the rate changes behaviour even when the gain
 **What the pool taught the depth loop.** Theory says I beats a steady current. The pool showed
 what else it does. A hull that floats needs a hard push to break the surface, and the integral
 remembers that push. On 2026-12-15 every dive to 0.2 m carried it under and kept pushing:
-**5 to 17 cm too deep**, at up to 0.29 m/s, then a slow climb back while the memory drained.
+**4.7 to 14.5 cm too deep**, at up to 0.29 m/s, then a slow climb back while the memory drained.
 The cure is to stop asking the loop for depth and ask it for *speed*:
 
 $$
@@ -748,8 +748,13 @@ $$
 A plunge now exceeds $v_{\max}$ (0.10 m/s) and is braked the tick it starts. When the hull is
 fully under, the integral is *reseated* at the trim a still hold has taught it, so it forgets
 the surface. On the firmware's own code, with a hull model built from that day's trace: **20.5 cm
-of overshoot becomes 1.4 cm** at worst, with the trim 0.03 wrong either way
-([measured-bars §128](.claude/context/measured-bars.md)).
+of overshoot becomes 1.4 cm** at worst, with the trim 0.03 wrong either way, over 30 dives and
+five noise draws ([measured-bars §128](.claude/context/measured-bars.md)).
+
+<p align="center"><img src="docs/imgs/dive-plunge.svg" alt="Depth against time for a dive to 0.2 m: the board's target ramp, the hull in water on 2026-12-15 going deep past it, and the firmware's model of the same vehicle with the loop that swam and with the cascade." width="100%"></p>
+
+<sub>Solid: measured in water on 2026-12-15 (`CTRL_TRACE`). Dashed: the firmware's own depth code on
+its model of that hull. Drawn by [`tools/site/fig_dive.py`](tools/site/fig_dive.py).</sub>
 
 > [!NOTE]
 > That result is BUILT, NEVER FLOWN. The next water day dives three times with the cascade and
