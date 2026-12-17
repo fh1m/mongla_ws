@@ -1929,33 +1929,41 @@
 
 <section id="pool" data-chapter="the pool">
  <div class="wrap">
-  <p class="mark">The pool <i>//</i> what two days in the water taught</p>
-  <h2 class="col">Every run ends as a number that changes something.</h2>
-  <p class="lede col quiet">On 2026-12-15 Mongla swam its own missions, untethered. The same
-    evening its log was scored the way every pool day will be: each hold against bars written
-    before the run, by one command. What it found became firmware defaults, a ledger entry, a
-    fix in the board, and this drawing for the people who build the hull.</p>
+  <p class="mark">The pool <i>//</i> what two days of water taught the control loops</p>
+  <h2 class="col">A controller is a theory of the hull. The pool grades it.</h2>
+  <p class="lede col quiet">On 2026-12-15 Mongla swam its own missions, untethered, and the board
+    recorded every loop at 20 Hz. That evening each hold was scored against bars written before
+    the run. The loops that held were left alone. The ones that did not were rebuilt and checked
+    on the firmware's own code before the next water day. Every row below is one of them.</p>
 
-  <figure class="plate">
-   <img src="imgs/readme/buoyancy.webp" alt="Mongla's CAD from the side, front and top, with the foam slab drawn on the top deck, lead on the skids, the low side slabs and the block under the stern marked for removal, and the thruster jets marked to keep clear" loading="lazy" width="1980" height="1210">
-   <figcaption>Drawn on the hull's own CAD. Submerged, the hull is top-heavy: left alone it tips
-     rather than rights itself, and the controller spends its effort holding it up. Foam goes up,
-     weight goes down, and every jet stays clear.</figcaption>
+  <figure class="poolfig">
+   <img src="imgs/dive-plunge.svg" alt="Depth against time for a dive to 0.2 m: the board's target ramp, the hull in water on 2026-12-15 going 14.5 cm past it, and the firmware's model of the same vehicle with the loop that swam, which repeats the plunge, and with the cascade that replaced it, which stops near the goal" loading="lazy" width="760" height="340">
+   <figcaption>The plunge. A hull that floats needs a hard push to break the surface, and the depth
+     loop's integral remembers that push: once under, it kept pushing, and every dive went 4.7 to
+     14.5 cm too deep. The fix asks the loop for a vertical <i>speed</i>, clamped at 0.10 m/s, and
+     reseats the integral at the hold trim when the hull is fully under. Solid lines were
+     measured in water. Dashed lines are the firmware's own depth code on a model of that hull,
+     not water: the cascade is built, never flown.</figcaption>
   </figure>
 
   <table class="ledger">
-   <thead><tr><th>what the water said</th><th>what it became</th></tr></thead>
+   <thead><tr><th>what the water said</th><th>what the loop became</th><th>state</th></tr></thead>
    <tbody>
-    <tr><td>a 15&#8239;% motor floor made the vertical pair bang-bang</td><td>the board's default is now 3&#8239;%</td></tr>
-    <tr><td>the gains tuned for the old eight-thruster hull were four times too stiff in roll</td><td>a fresh board flies the set that swam</td></tr>
-    <tr><td>the depth rate was mostly sensor noise</td><td>the board fuses its accelerometer into it</td></tr>
-    <tr><td>two 90-degree turns added their overshoots</td><td>missions turn to absolute headings</td></tr>
-    <tr><td>the hull is top-heavy under water</td><td>the drawing above, and a tilt test for the next day</td></tr>
+    <tr><td>every dive went 4.7 to 14.5&#8239;cm past 0.2&#8239;m: the integral carried the surface push under</td><td>a cascade: depth error asks a speed, clamped; the integral reseated at a learned trim. 1.4&#8239;cm in the model, over 30 dives</td><td>built</td></tr>
+    <tr><td>its first bar measured overshoot only; a drawing showed the hull floating 6.5&#8239;cm back up</td><td>the rise back is barred too, on five noise draws, and the velocity gain went from 1.2 to 2.0</td><td>built</td></tr>
+    <tr><td>what was left of the jerk was the D term reading 4&#8239;cm barometer steps</td><td>the board fuses its accelerometer into the depth rate: 2.6x less noise on the same data</td><td>built</td></tr>
+    <tr><td>a 15&#8239;% motor floor made the vertical pair bang-bang between off and full floor</td><td>the default floor is 3&#8239;%</td><td>water</td></tr>
+    <tr><td>the gains tuned for the old eight-thruster hull were four times too stiff in roll</td><td>a fresh board flies the set that swam</td><td>water</td></tr>
+    <tr><td>two relative 90s summed to 184 degrees: each overshot</td><td>missions turn to absolute headings; the turn brakes on the curve its shaped rate can follow, and holds its rate integral until near the heading</td><td>water, then built</td></tr>
+    <tr><td>turns lagged by 6.8&#8239;deg/s, which feedback alone cannot remove</td><td>a yaw rate feedforward fitted on those turns, 0.08</td><td>built</td></tr>
    </tbody>
   </table>
 
-  <p class="col quiet">The loop is written down, with the next day's plan and its bars, in
-    <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/platform/water-test-loop.md">the water-test loop</a>.</p>
+  <p class="col quiet">The lesson under all of them: <b>a bar only sees what it measures</b>. The
+    plunge was found by a review written before the run; the rise back was found by drawing the
+    fix. The loop is written down, with the next day's A/B for each row and its bars, in
+    <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/platform/water-test-loop.md">the water-test loop</a>
+    and <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/measured-bars.md">the ledger</a> (sections 122 to 128).</p>
  </div>
 </section>
 
