@@ -579,7 +579,11 @@ session; two notes on them:
 **Hooks** (`.claude/hooks/`): block edits to the generated `install/` tree; `py_compile` after
 an edit; run the matching test file for an edited source file, and the doc guards for an
 edited doc, skill, agent or config. `commit_guard.py` blocks a `Co-authored-by:` trailer or an assistant session link in a
-commit, a push, or the staged diff, and a machine-local home path in a staged Markdown file.
+commit, a push, or the staged diff, a machine-local home path in a staged Markdown file, and a
+commit that overrides the git identity. `checkpoint_guard.py` (Stop) sends a turn back once when
+uncommitted changes are newer than `.agent/HANDOFF.md`, or when usage passes 90 % of a window
+with the handoff over 30 minutes old. `usage_context.py` (UserPromptSubmit) adds the 5-hour
+and 7-day usage to every prompt.
 
 ## 12. Working rules
 
@@ -596,8 +600,10 @@ Set from a review of real sessions. Each one is a rule the sessions broke.
   that depend on it, read line by line, with docs and comments treated as claims to check.
   Restate the file list and base branch first. Fixes arrive as one PR per finding, not in the
   local working tree. The `/audit` skill runs this.
-- **Subagents are Haiku only.** Use `haiku-researcher` for any subagent the user asks for,
-  never another model.
+- **Subagents are Haiku only, one at a time.** Use `haiku-researcher`, never another model.
+  The workflow skills (`/audit`, `/perf-swarm`, `/ab`'s skeptic) may start one without being
+  asked (owner 2026-12-17); never two at once, because usage is the constraint. Any other
+  subagent only on the user's word. Check its diff and output before trusting its report.
 - **Handoff at milestones.** After each milestone, update `.agent/HANDOFF.md` (ignored by git,
   under 60 lines): commits pushed, hypotheses and their status, the exact commands to reproduce
   the benchmarks, and the next three steps. This is a resume note, not a task list; tasks stay
@@ -605,7 +611,33 @@ Set from a review of real sessions. Each one is a rule the sessions broke.
 - **Pi threads.** The launch files pin `OPENBLAS_NUM_THREADS=1` and the vision split is the
   only parallelism. Do not raise it to tune a result without an A/B that says so.
 - **ROS shell.** Do not put a venv on `PATH` before the ROS 2 CLI; append to `PYTHONPATH`
-  rather than overwriting it. `pkill -f` can match its own shell; use exact PIDs.
+  rather than overwriting it. `pkill -f` can match its own shell; use exact PIDs, or find
+  them with `pgrep -f '[n]ame'`. The interactive shell is zsh: it does not split an unquoted
+  variable into words, so pass several paths as an array or separate words, never one
+  string (rsync took one such string as a single file name on 2026-12-16).
+- **One owner per serial port.** Never open `/dev/srot` while the router or the manager holds
+  it: a second open reset the board in the middle of a pool motor test. Stop the owner, use
+  `connect`, start it again.
+- **Restate the scope of a broad request** before starting: paths and packages, base branch,
+  what counts as done, the deliverable (PRs or local), what is out. A package review once
+  shrank to two uncommitted files with no PRs, and on 2026-12-17 a local run of two packages
+  missed three failures CI found in a third: run the whole workspace before calling it green.
+- **Capabilities over guards.** Asked for improvements, deliver something the vehicle can now
+  do or measure. A new failsafe is not an improvement unless one was asked for.
+- **Plan inside the usage you have.** Each prompt carries a usage line (`usage_context.py`).
+  Size a plan to it, say when it limits the work, and offer the cheaper option beside the
+  full one. Unknown usage is treated as near the limit, never as zero.
+- **Ask the way the owner wants to be asked.** A broad, ambiguous or taste-driven request
+  gets one `/grill-me` round first: findings, then two to four options with a
+  recommendation, then the work. A request with its scope already spelled out does not.
+- **Research is read, judged and kept.** Use `evidence-research`: read each source in full,
+  not the snippet; judge it against the code and the measurements here; reject what is
+  weaker than what we have (the textbook PID skill, 2026-12-17) and record why.
+- **Read a script's whole output, not its tail.** An edit script that failed an assertion
+  printed its traceback above a passing test run, and only the tail was read: a PR then
+  claimed rules it never added (2026-12-17).
+- **Checkpoint at every milestone, not at the end.** Commit and push the branch and update the
+  handoff after each finished step; sessions end on limits and API errors without warning.
 
 <!-- bv-agent-instructions-v7 -->
 

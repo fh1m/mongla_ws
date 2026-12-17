@@ -35,9 +35,11 @@ diff, or that trusts a README, is a different job and must be named as one.
 
 ## Subagents
 
-When the list is long, split it into shards of about 1500 lines, one `haiku-researcher`
-per shard, each in its own worktree. Only when the user asks for subagents, and never any
-other model. A separate skeptic pass tries to falsify each finding before its PR is opened.
+When the list is long, split it into shards of about 1500 lines and give the shards, one
+after another, to a single `haiku-researcher` in its own worktree: at most one agent at a
+time (CLAUDE.md §12), and never another model. Read its report against the files, never
+instead of them. A separate skeptic pass tries to falsify each finding before its PR is
+opened. Check the usage line first; under 25 % of a window left, do shards inline.
 
 ## Handoff
 
