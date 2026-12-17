@@ -132,10 +132,11 @@ _NAMED_GROUPS = (
     # ESC_WARN, RPM_DIR and RPM_REV are masks of outputs, RPM_CAP the RPM schema.
     ('thrusters',  ('PIC_SCHEMA', 'PIC_PROTO', 'PIC_TARGET', 'PIC_BACKND',
                     'ESC_WARN', 'RPM_DIR', 'RPM_REV', 'RPM_CAP')),
-    # The ICM-42605 (esp32-icm-bench build): diagnostics, not yet a control input.
+    # The ICM-42605, the control loop's attitude and rates on the ICM builds. ICM_LOST
+    # counts the attitude going unusable; ICM_CTL_LO also counts every BNO tilt pause.
     ('icm-42605',  ('ICM_OK', 'ICM_CTRL', 'ICM_N', 'ICM_MISS', 'ICM_IO', 'ICM_AGE',
                     'ICM_BNO', 'ICM_BARO', 'ICM_TASK', 'ICM_GX', 'ICM_GY', 'ICM_GZ',
-                    'ICM_AX', 'ICM_AY', 'ICM_AZ', 'ICM_REF', 'ICM_CTL_LO',
+                    'ICM_AX', 'ICM_AY', 'ICM_AZ', 'ICM_REF', 'ICM_LOST', 'ICM_CTL_LO',
                     'ICM_ARM_LK', 'ICM_EDGE', 'ICM_SKIP', 'ICM_DEFER', 'ICM_OVR',
                     'ICM_REINIT', 'ICM_ST_RDY', 'ICM_ST_0', 'ICM_ST_IO', 'ICM_GAP',
                     'ICM_LATE')),

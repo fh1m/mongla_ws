@@ -10216,6 +10216,24 @@ nudges attitude by at most 1 % of its error per 20 ms, so no snap is possible, a
 After the retune, the untethered missions had armed rate p95 13 to 20 deg/s, three spikes of at most
 38, none at a notice. What is left of the jerk is the depth loop's D term, §125.
 
+**But the pause did reach the depth loop, and that was a defect.** The flight loop withdrew the
+ICM's vertical acceleration whenever the tilt reference paused (`!imu.holdover`), so each pause put
+the depth loop back on the differentiated pressure and switched it back on restore. In the 12-15
+firmware this was the rate aid: at the same rotation rate, inside the same 20 s, depth-output
+steps in a pause were 1.26 times those outside at 0 to 10 deg/s and equal above, a small effect.
+On today's firmware it drops the whole fused estimator: on the real depth controller with a pause
+0.6 s in every 2 s, rate error 0.215 m/s against 0.015 (estimator in use 71 % of the time). The
+vertical channel leaks tilt only as g(1 - cos t), so srot #205 keeps the aid through a pause.
+
+**`ICM_ARM_LK` was a priority inversion, not noise.** The ICM worker (priority 7) tried
+`mtx_control` and `mtx_thrusters` with zero wait while outranking the control task (6) that holds
+them. It missed 5.7 times a second on the bench and 179 to 353 times per water hold, each an
+unknown arm state (pausing the gyro-bias seed) or a broken quiet period (armed gravity holdover
+needs 500 ms unbroken, which a 3 % miss rate allows about 5 % of the time). srot #205 has the
+control task publish both lock-free; on the bench board, 89 s each, +511 before and +0 after. It
+also adds `ICM_LOST`, the attitude itself going unusable; `ICM_CTL_LO` still counts every pause.
+`srot_replay.py --review` prints each hold's growth of both.
+
 **The 500 Hz budget, measured on the board** (bench 2026-12-18, Bar30 and ESCs unplugged; the
 same counters twice on 12-15). Control: `CTL_N` 2501 per 5 s window, `CTL_OVR` 0, input 53 us,
 pre-mix 59, PID 1, output 84, about 200 us of the 2000 us tick. DShot `DSH_N` 2492, 12 skips.
