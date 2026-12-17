@@ -1991,3 +1991,9 @@ pre::-webkit-scrollbar-track,.scrollable::-webkit-scrollbar-track{background:tra
   .sv__grp{letter-spacing:.06em}
   .sv__idx > span{display:none}
 }
+
+/* the pool: one measured chart, full width, caption beneath it */
+.poolfig{margin:var(--s5) 0 0;padding:clamp(12px,1.6vw,20px);border-radius:16px;
+  background:var(--s-sunk,#0b0f17);border:1px solid rgba(255,255,255,.06)}
+.poolfig img{display:block;width:100%;height:auto;border-radius:10px}
+.poolfig figcaption{margin-top:12px;max-width:72ch;font-size:13px;line-height:1.6;color:var(--ink-2,#aab3c2)}

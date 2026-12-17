@@ -51,7 +51,12 @@ flowchart LR
 
 The cable between them is the whole design. Everything on the left can crash and the right
 still brakes. Only one program on the left is allowed to touch the cable at all, so a bug in a
-mission cannot write a thruster command. [The Shift](../../../docs/the-shift.md) tells this
+mission cannot write a thruster command.
+
+The split is a matter of clocks. Here is half a second of the vehicle, slowed tenfold, each
+layer ticking at its real rate:
+
+![Half a second of Mongla, slowed tenfold: the board's control loop ticks 250 times, its link to the Pi 50, the forward camera 30, the detector 27, localisation 5, and the operator's state message once.](../../../docs/imgs/layers-clock.svg) [The Shift](../../../docs/the-shift.md) tells this
 story from first principles and assumes no background in robotics.
 
 ![The ESP32's two cores as orbits: core 1 runs sensors, control and the thrusters at 500 Hz; core 0 runs the link, the display, the radio and the SD card.](../../../docs/imgs/readme/cores.webp)
@@ -67,7 +72,7 @@ Every claim in this project carries a label, and no page mixes them up:
 | **BENCH** | seen working on the bench, on recorded footage, or on the live board |
 | **BUILT** | written and tested, but never run on a swimming vehicle |
 | **BLOCKED** | waiting on water, a firmware change or new hardware |
-| **WATER** | proven with the vehicle in water. Three rows have it: holding level and heading, the seven-thruster mixing, and the motor speed readings. |
+| **WATER** | proven with the vehicle in water. Five rows have it: holding level and heading, the seven-thruster mixing and the motor speed readings, from driving it by hand on 2026-12-14; and the board's moves and its depth hold, from Mongla's own untethered missions on 2026-12-15. |
 
 The [Capability Map](../../../docs/capability-map.md) puts a label and a piece of evidence
 beside every capability. The [ledger of measurements](../measured-bars.md) holds every

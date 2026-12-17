@@ -6,7 +6,9 @@
 Every capability of the srot + Pi/Hailo platform, beside what the Pixhawk + Jetson stack
 could do, with a file or a measurement as evidence for each row and one of five states:
 WATER, RIG (the vehicle's own electronics fixed together and moved by hand against a truth),
-BENCH, BUILT or BLOCKED. Nothing is WATER yet — this platform has not been in water.
+BENCH, BUILT or BLOCKED. The WATER rows were earned on 2026-12-14 (driven by hand on ropes) and
+2026-12-15 (Mongla's own missions, four of them untethered); vision, localization and position
+control have not run in water.
 Section 7 is the blocked list, with what unblocks each item.
 
 Numbers referenced there are maintained in [`measured-bars.md`](measured-bars.md), which is

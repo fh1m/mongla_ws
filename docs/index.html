@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mongla">
 <meta property="og:title" content="Mongla — an autonomy stack for autonomous underwater vehicles">
-<meta property="og:description" content="A 500 Hz control board, a Hailo-8 perception path, and a public record of every measurement — including the ones that were wrong. First in water on 2026-12-14, driven by hand; it has not yet driven itself, and the page says so.">
+<meta property="og:description" content="A 500 Hz control board, a Hailo-8 perception path, and a public record of every measurement — including the ones that were wrong. First in water on 2026-12-14, driven by hand; on 2026-12-15 it swam its own missions untethered, on depth and heading. Nothing it sees has steered it yet, and the page says so.">
 <meta property="og:url" content="https://fh1m.github.io/mongla_ws/">
 <meta property="og:image" content="https://fh1m.github.io/mongla_ws/imgs/mongla-banner.png">
 <meta property="og:image:width" content="2560">
@@ -231,7 +231,7 @@
   <!-- record:begin -->
   <figure class="record" aria-label="RoboSub placements, read from the official score sheets">
    <div class="record__cards"><article class="score"><header><time>2025</time><b class="place">8<sup>th</sup></b><span class="silk">of 58 teams · 4,083 points</span></header><ol class="score__rounds" style="--wc:65.4%"><li><span class="silk">Semi-Final 1</span><i style="--w:62.8%"></i><b>4,083</b><em>#3</em></li><li><span class="silk">Semi-Final 2</span><i style="--w:2.0%"></i><b>132</b><em>#27</em></li><li><span class="silk">Third Chance</span><i style="--w:67.4%"></i><b>4,384</b><em>#4</em></li></ol><p class="score__foot">finals wild card at <b>4,250</b> · design documentation 583/860, #26</p></article><article class="score"><header><time>2026</time><b class="place">8<sup>th</sup></b><span class="silk">of 58 teams · 6,234 points</span></header><ol class="score__rounds" style="--wc:100.0%"><li><span class="silk">Semi-Final 1</span><i style="--w:73.5%"></i><b>4,779</b><em>#9</em></li><li><span class="silk">Semi-Final 2</span><i style="--w:95.9%"></i><b>6,234</b><em>#5</em></li><li><span class="silk">Third Chance</span><i style="--w:89.0%"></i><b>5,786</b><em>#3</em></li></ol><p class="score__foot">finals wild card at <b>6,500</b> · design documentation 628/860, #28</p></article></div>
-   <figcaption>Read round by round out of RoboNation's published score sheets by <code>tools/site/robosub_record.py</code>, never typed in. Best round 4,083 → 6,234 points (+53%). The red tick is that year's published finals wild-card threshold; seven teams made the finals, and clearing the line on a third-chance run, as 2025 did, was not enough to be one of them. Both vehicles were the university programme's, on the old stack and flight controller; the current platform, this stack on the SROT board in the Mongla hull, has not been in water.</figcaption>
+   <figcaption>Read round by round out of RoboNation's published score sheets by <code>tools/site/robosub_record.py</code>, never typed in. Best round 4,083 → 6,234 points (+53%). The red tick is that year's published finals wild-card threshold; seven teams made the finals, and clearing the line on a third-chance run, as 2025 did, was not enough to be one of them. Both vehicles were the university programme's, on the old stack and flight controller. The current platform, this stack on the SROT board in the Mongla hull, first swam on 2026-12-14 and ran its own missions untethered on 2026-12-15.</figcaption>
   </figure>
   <!-- record:end -->
 
@@ -1929,33 +1929,41 @@
 
 <section id="pool" data-chapter="the pool">
  <div class="wrap">
-  <p class="mark">The pool <i>//</i> what two days in the water taught</p>
-  <h2 class="col">Every run ends as a number that changes something.</h2>
-  <p class="lede col quiet">On 2026-12-15 Mongla swam its own missions, untethered. The same
-    evening its log was scored the way every pool day will be: each hold against bars written
-    before the run, by one command. What it found became firmware defaults, a ledger entry, a
-    fix in the board, and this drawing for the people who build the hull.</p>
+  <p class="mark">The pool <i>//</i> what two days of water taught the control loops</p>
+  <h2 class="col">A controller is a theory of the hull. The pool grades it.</h2>
+  <p class="lede col quiet">On 2026-12-15 Mongla swam its own missions, untethered, and the board
+    recorded every loop at 20 Hz. That evening each hold was scored against bars written before
+    the run. The loops that held were left alone. The ones that did not were rebuilt and checked
+    on the firmware's own code before the next water day. Every row below is one of them.</p>
 
-  <figure class="plate">
-   <img src="imgs/readme/buoyancy.webp" alt="Mongla's CAD from the side, front and top, with the foam slab drawn on the top deck, lead on the skids, the low side slabs and the block under the stern marked for removal, and the thruster jets marked to keep clear" loading="lazy" width="1980" height="1210">
-   <figcaption>Drawn on the hull's own CAD. Submerged, the hull is top-heavy: left alone it tips
-     rather than rights itself, and the controller spends its effort holding it up. Foam goes up,
-     weight goes down, and every jet stays clear.</figcaption>
+  <figure class="poolfig">
+   <img src="imgs/dive-plunge.svg" alt="Depth against time for a dive to 0.2 m: the board's target ramp, the hull in water on 2026-12-15 going 14.5 cm past it, and the firmware's model of the same vehicle with the loop that swam, which repeats the plunge, and with the cascade that replaced it, which stops near the goal" loading="lazy" width="760" height="340">
+   <figcaption>The plunge. A hull that floats needs a hard push to break the surface, and the depth
+     loop's integral remembers that push: once under, it kept pushing, and every dive went 4.7 to
+     14.5 cm too deep. The fix asks the loop for a vertical <i>speed</i>, clamped at 0.10 m/s, and
+     reseats the integral at the hold trim when the hull is fully under. Solid lines were
+     measured in water. Dashed lines are the firmware's own depth code on a model of that hull,
+     not water: the cascade is built, never flown.</figcaption>
   </figure>
 
   <table class="ledger">
-   <thead><tr><th>what the water said</th><th>what it became</th></tr></thead>
+   <thead><tr><th>what the water said</th><th>what the loop became</th><th>state</th></tr></thead>
    <tbody>
-    <tr><td>a 15&#8239;% motor floor made the vertical pair bang-bang</td><td>the board's default is now 3&#8239;%</td></tr>
-    <tr><td>the gains tuned for the old eight-thruster hull were four times too stiff in roll</td><td>a fresh board flies the set that swam</td></tr>
-    <tr><td>the depth rate was mostly sensor noise</td><td>the board fuses its accelerometer into it</td></tr>
-    <tr><td>two 90-degree turns added their overshoots</td><td>missions turn to absolute headings</td></tr>
-    <tr><td>the hull is top-heavy under water</td><td>the drawing above, and a tilt test for the next day</td></tr>
+    <tr><td>every dive went 4.7 to 14.5&#8239;cm past 0.2&#8239;m: the integral carried the surface push under</td><td>a cascade: depth error asks a speed, clamped; the integral reseated at a learned trim. 1.4&#8239;cm in the model, over 30 dives</td><td>built</td></tr>
+    <tr><td>its first bar measured overshoot only; a drawing showed the hull floating 6.5&#8239;cm back up</td><td>the rise back is barred too, on five noise draws, and the velocity gain went from 1.2 to 2.0</td><td>built</td></tr>
+    <tr><td>what was left of the jerk was the D term reading 4&#8239;cm barometer steps</td><td>the board fuses its accelerometer into the depth rate: 2.6x less noise on the same data</td><td>built</td></tr>
+    <tr><td>a 15&#8239;% motor floor made the vertical pair bang-bang between off and full floor</td><td>the default floor is 3&#8239;%</td><td>water</td></tr>
+    <tr><td>the gains tuned for the old eight-thruster hull were four times too stiff in roll</td><td>a fresh board flies the set that swam</td><td>water</td></tr>
+    <tr><td>two relative 90s summed to 184 degrees: each overshot</td><td>missions turn to absolute headings; the turn brakes on the curve its shaped rate can follow, and holds its rate integral until near the heading</td><td>water, then built</td></tr>
+    <tr><td>turns lagged by 6.8&#8239;deg/s, which feedback alone cannot remove</td><td>a yaw rate feedforward fitted on those turns, 0.08</td><td>built</td></tr>
    </tbody>
   </table>
 
-  <p class="col quiet">The loop is written down, with the next day's plan and its bars, in
-    <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/platform/water-test-loop.md">the water-test loop</a>.</p>
+  <p class="col quiet">The lesson under all of them: <b>a bar only sees what it measures</b>. The
+    plunge was found by a review written before the run; the rise back was found by drawing the
+    fix. The loop is written down, with the next day's A/B for each row and its bars, in
+    <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/platform/water-test-loop.md">the water-test loop</a>
+    and <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/measured-bars.md">the ledger</a> (sections 122 to 128).</p>
  </div>
 </section>
 
@@ -2294,7 +2302,7 @@
 <section id="open" data-chapter="open">
  <div class="wrap">
   <p class="mark">Act three <i>//</i> open</p>
-  <h2 class="col">It has been in the water. It has not yet driven itself.</h2>
+  <h2 class="col">It has driven itself in water. It has not yet seen its way.</h2>
   <p class="lede col quiet">On 2026-12-14 a person drove it, on ropes. On 2026-12-15 it swam its own missions, untethered, on depth and heading alone. The honest list of what stands between that and a vehicle that finds its way:</p>
   <ol class="board" aria-label="What stands between this and a vehicle that swims">
    <li class="board--water"><b>Nothing it sees has steered it in water</b>
@@ -2309,8 +2317,8 @@
      <span>every message through at the surface, gaps of up to 4 seconds from 0.2 m down; the antenna has to stay above water</span><em>hardware</em></li>
    <li class="board--hw"><b>The hull loses its vacuum</b>
      <span>14 kPa in 95 minutes; the leak sensor stayed dry, and the seal still has to be found</span><em>hardware</em></li>
-   <li class="board--water"><b>No mission has been flown on this platform</b>
-     <span>a person held the sticks; no mission, no vision and no verb of ours has run in water</span><em>water</em></li>
+   <li class="board--water"><b>The rebuilt depth and turn loops have not swum</b>
+     <span>the cascade, the turn's held integrator and the yaw feedforward were fitted on the 12-15 logs and checked on the firmware's own code; water decides</span><em>water</em></li>
   </ol>
   <p class="col" style="margin-top:44px">None of that is hidden, because a capability map that
     promotes bench results to flight results is how a team finds out at the venue. The live list
