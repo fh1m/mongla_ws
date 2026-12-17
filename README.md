@@ -558,7 +558,13 @@ healthy.
 > worked."* — John Gall, [*Systemantics*](https://en.wikiquote.org/wiki/John_Gall), 1975
 
 Two computers, one cable, and a split that decides everything else: **reflexes on the board,
-thinking on the Pi.**
+thinking on the Pi.** The split is a matter of clocks. A hull that tilts has to be caught within
+milliseconds; a gate can take a tenth of a second to recognise. So the fast loops live where the
+sensors are, and the slow ones where the compute is:
+
+<p align="center"><img src="docs/imgs/layers-clock.svg" alt="Half a second of Mongla, slowed tenfold: six rows of ticks appear as a cursor sweeps left to right. The board's attitude, depth and mixer loop ticks 250 times, its MAVLink link to the Pi 50 times, the forward camera 30, the Hailo-8 detector 27, localisation odometry 5, and the state message to the operator once." width="100%"></p>
+
+<sub>Drawn by [`tools/site/fig_layers.py`](tools/site/fig_layers.py); each rate has its source in the script.</sub>
 
 ```mermaid
 flowchart TB
@@ -1481,7 +1487,7 @@ flowchart TB
 
 ## What stands in the way
 
-<p align="center"><img src="docs/imgs/banners/open.png" alt="Act three, open: the waterline with depth rungs at one, two and three metres, and the vehicle 0.6 metres under it, the deepest it has been: driven by hand, on ropes." width="100%"></p>
+<p align="center"><img src="docs/imgs/banners/open.png" alt="Act three, open: it drove itself, it has not yet seen. Four missions untethered on 15 December 2026; the waterline with depth rungs at one, two and three metres and the vehicle under it. Nothing it sees has steered it yet." width="100%"></p>
 
 > *"A ship in port is safe, but that is not what ships are built for."* — John A. Shedd, 1928;
 > [a motto Grace Hopper lived by](https://quoteinvestigator.com/2013/12/09/safe-harbor/)

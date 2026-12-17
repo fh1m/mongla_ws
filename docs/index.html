@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mongla">
 <meta property="og:title" content="Mongla — an autonomy stack for autonomous underwater vehicles">
-<meta property="og:description" content="A 500 Hz control board, a Hailo-8 perception path, and a public record of every measurement — including the ones that were wrong. First in water on 2026-12-14, driven by hand; it has not yet driven itself, and the page says so.">
+<meta property="og:description" content="A 500 Hz control board, a Hailo-8 perception path, and a public record of every measurement — including the ones that were wrong. First in water on 2026-12-14, driven by hand; on 2026-12-15 it swam its own missions untethered, on depth and heading. Nothing it sees has steered it yet, and the page says so.">
 <meta property="og:url" content="https://fh1m.github.io/mongla_ws/">
 <meta property="og:image" content="https://fh1m.github.io/mongla_ws/imgs/mongla-banner.png">
 <meta property="og:image:width" content="2560">
@@ -2302,7 +2302,7 @@
 <section id="open" data-chapter="open">
  <div class="wrap">
   <p class="mark">Act three <i>//</i> open</p>
-  <h2 class="col">It has been in the water. It has not yet driven itself.</h2>
+  <h2 class="col">It has driven itself in water. It has not yet seen its way.</h2>
   <p class="lede col quiet">On 2026-12-14 a person drove it, on ropes. On 2026-12-15 it swam its own missions, untethered, on depth and heading alone. The honest list of what stands between that and a vehicle that finds its way:</p>
   <ol class="board" aria-label="What stands between this and a vehicle that swims">
    <li class="board--water"><b>Nothing it sees has steered it in water</b>
@@ -2317,8 +2317,8 @@
      <span>every message through at the surface, gaps of up to 4 seconds from 0.2 m down; the antenna has to stay above water</span><em>hardware</em></li>
    <li class="board--hw"><b>The hull loses its vacuum</b>
      <span>14 kPa in 95 minutes; the leak sensor stayed dry, and the seal still has to be found</span><em>hardware</em></li>
-   <li class="board--water"><b>No mission has been flown on this platform</b>
-     <span>a person held the sticks; no mission, no vision and no verb of ours has run in water</span><em>water</em></li>
+   <li class="board--water"><b>The rebuilt depth and turn loops have not swum</b>
+     <span>the cascade, the turn's held integrator and the yaw feedforward were fitted on the 12-15 logs and checked on the firmware's own code; water decides</span><em>water</em></li>
   </ol>
   <p class="col" style="margin-top:44px">None of that is hidden, because a capability map that
     promotes bench results to flight results is how a team finds out at the venue. The live list
