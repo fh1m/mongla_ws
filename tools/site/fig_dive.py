@@ -28,7 +28,8 @@ WATER, SINGLE, CASCADE, TARGET = '#22d3c5', '#ff2a14', '#5a8dff', '#f88701'
 
 
 def from_tlog(tlog: Path) -> dict:
-    """The dive whose depth went furthest past its goal, 1 s before its ramp to 10 s after."""
+    """The dive whose depth went furthest past its goal, 1 s before its ramp until the
+    mission's next target (or 10 s): a window that ran on into the next dive counted it."""
     sys.path.insert(0, str(ROOT / 'src' / 'mongla_control'))
     from pymavlink import mavutil
     from mongla_control.fc import srot_protocol as sp
@@ -44,13 +45,17 @@ def from_tlog(tlog: Path) -> dict:
         while j + 1 < len(rows) and rows[j + 1][1] > rows[j][1] + 1e-4:
             j += 1
         if j > i + 5 and rows[j][1] - rows[i][1] > 0.08:
-            over = max(r[2] for r in rows[j:] if r[0] - rows[j][0] < 10) - rows[j][1]
+            k = j
+            while (k + 1 < len(rows) and abs(rows[k + 1][1] - rows[j][1]) < 1e-3
+                   and rows[k + 1][0] - rows[j][0] < 10):
+                k += 1
+            over = max(r[2] for r in rows[j:k + 1]) - rows[j][1]
             if best is None or over > best[0]:
-                best = (over, i, j)
+                best = (over, i, j, k)
         i = j + 1
-    over, i, j = best
+    over, i, j, k = best
     t0 = rows[i][0]
-    seg = [r for r in rows if t0 - 1 <= r[0] <= rows[j][0] + 10]
+    seg = [r for r in rows if t0 - 1 <= r[0] <= rows[k][0]]
     return {'goal': round(rows[j][1], 3), 'overshoot_m': round(over, 4),
             't': [round(r[0] - t0, 3) for r in seg], 'target': [round(r[1], 4) for r in seg],
             'depth': [round(r[2], 4) for r in seg]}
@@ -101,12 +106,12 @@ def svg(d: dict) -> str:
         out.append(f'<text x="{X(t):.1f}" y="{H - B + 18}" fill="{INK2}" font-size="11" '
                    f'text-anchor="middle">{t} s</text>')
     out.append(f'<text x="{L}" y="20" fill="{INK}" font-size="13">depth, down the page</text>')
-    lines = [(path(tw, w['target']), TARGET, '', 'the target the board ramps'),
-             (path(tw, w['depth']), WATER, '', 'water, 2026-12-15'),
+    lines = [(path(tw, w['target']), TARGET, '', 'the target'),
+             (path(tw, w['depth']), WATER, '', 'water, 12-15'),
              (path(d['model']['single']['t'], d['model']['single']['z']), SINGLE, '6 4',
-              'model: the loop that swam'),
+              'model, as flown'),
              (path(d['model']['cascade']['t'], d['model']['cascade']['z']), CASCADE, '6 4',
-              'model: the cascade')]
+              'model, cascade')]
     for k, (p, colour, dash, label) in enumerate(lines):
         dash_attr = f' stroke-dasharray="{dash}"' if dash else ''
         if dash:     # the model: drawn whole, so nothing is ever hidden behind an animation
@@ -121,7 +126,7 @@ def svg(d: dict) -> str:
                    f'font-size="11">{label}</text>')
     peak_i = max(range(len(w['depth'])), key=lambda i: w['depth'][i])
     px, py = X(tw[peak_i]), Y(w['depth'][peak_i])
-    out.append(f'<text x="{px + 8:.1f}" y="{py + 16:.1f}" fill="{WATER}" font-size="12">'
+    out.append(f'<text x="{px + 14:.1f}" y="{py + 4:.1f}" fill="{WATER}" font-size="12">'
                f'+{d["water"]["overshoot_m"] * 100:.1f} cm past the goal</text>')
     out.append(f'<text x="{W - R + 16}" y="{H - B - 30}" fill="{INK2}" font-size="10">solid: measured in water</text>'
                f'<text x="{W - R + 16}" y="{H - B - 14}" fill="{INK2}" font-size="10">dashed: firmware model</text>')

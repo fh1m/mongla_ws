@@ -10287,14 +10287,16 @@ error.
 | cascade (`DEPTH_VEL_P` 1.2), trim right or 0.03 wrong, heavy or light | 0.6 to 1.4 cm | 6.1 to 9.5 s |
 | cascade without the seat | 9.0 cm | |
 | cascade without the speed clamp | 3.0 cm | |
-| cascade, `DEPTH_VEL_P` 1.2, worst of 30 dives over five noise seeds | 1.4 cm, rising **6.2 cm** back | 10.5 s |
-| cascade, `DEPTH_VEL_P` 2.0 (srot #212), the same 30 dives | 1.4 cm, rising 2.6 cm back | 8.3 s |
+| cascade, `DEPTH_VEL_P` 1.2, worst of 30 dives over five noise seeds | 1.4 cm, rising **6.5 cm** back | 10.5 s |
+| cascade, `DEPTH_VEL_P` 2.0 (srot #212), the same 30 dives | 1.4 cm, rising 3.7 cm back | 8.3 s |
 
 **The bar that could not see.** Drawn beside the water trace (`tools/site/fig_dive.py`), the
-cascade at `DEPTH_VEL_P` 1.2 reached the goal and floated back up, which an overshoot bar does
-not measure, and its 10 s settle bar passed on one noise draw only. The case now bars the rise
-back at 3 cm and flies five seeds. Swept over `POS_P` 0.6 to 1.0, `VEL_P` 1.2 to 2.0 and `VEL_I`
-0.4 to 0.8, only `VEL_P` 2.0 passes all of it, for 9 % more heave output jitter in a hold.
+cascade at `DEPTH_VEL_P` 1.2 stopped near the goal and floated back up, which an overshoot bar
+does not measure, and its 10 s settle bar passed on one noise draw only. The rise back is the
+furthest the hull climbs from the deepest point it reached once the target arrived (measured
+from the goal, a first version never counted a hull that stopped short). Swept over `POS_P` 0.6
+to 1.5, `VEL_P` 1.2 to 3.0 and `VEL_I` 0.2 to 0.8 on five seeds, `VEL_P` 2.0 is the best, for 9 %
+more heave output jitter in a hold. The case now bars the rise at 4 cm, a bar set from the sweep.
 
 The cascade (srot #210, `DEPTH_VEL_MAX` 0.10 m/s) turns depth error into a vertical speed, clamped,
 and holds that speed with the integrator on speed error. When a descent takes the whole hull under
