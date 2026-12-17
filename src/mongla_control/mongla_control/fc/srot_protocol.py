@@ -1031,11 +1031,13 @@ SAFETY_GATES = (
     ('FS_GCS_ENABLE', 1.0, 'CRIT', 'GCS-loss failsafe (host silence -> surface)'),
     # Two ceilings where 0 means off; a board without them answers nothing, which
     # is reported as unreadable. FS_DEPTH_MAX (srot #197): past it for 1 s, surface,
-    # in any mode. FS_ESC_TEMP (srot #198): the hottest ESC past it for 5 s, surface;
-    # the ESC firmware's own thermal cut is disabled, so this is the only one, and
-    # the port roll ESC reached 83 deg C in ten armed minutes on 2026-12-15.
+    # in any mode. FS_ESC_TEMP (srot #198, #201): the hottest ESC past it for 5 s
+    # warns, repeated every 30 s, and surfaces only with FS_ESC_TEMP_ACT 1 (default 0,
+    # the owner's choice: a hot ESC must not end a run). The ESC firmware's own thermal
+    # cut is disabled, so this is the only watch on it; the port roll ESC reached
+    # 83 deg C in ten armed minutes on 2026-12-15.
     ('FS_DEPTH_MAX',  None, 'CRIT', "the board's own depth floor"),
-    ('FS_ESC_TEMP',   None, 'CRIT', 'ESC overheat failsafe'),
+    ('FS_ESC_TEMP',   None, 'CRIT', 'ESC overheat warning'),
     # Not safety, but it changes how far a timed leg travels: without a pack
     # voltage the mixer cannot linearise thrust, so distance is battery-state
     # dependent. Needs ESPNOW_EN too -- the data has to arrive first.
@@ -1154,6 +1156,51 @@ MOT_DIRECTION_PARAMS = tuple(f'MOT_{i}_DIRECTION' for i in range(1, 9))
 # CTRL_TRACE: the board's 20 Hz PID trace, DEBUG_FLOAT_ARRAY array_id 21315, streamed
 # while the parameter CTRL_TRACE is 1 (firmware include/control_trace.h, schema 2).
 # Read by tools/pool/srot_replay.py --review, the water-test review. Indices into data[].
+
+# NAV_TIMING (srot #202): with CTRL_TRACE 1 the board sends its 5 s timing and health
+# window packed, three DEBUG_FLOAT_ARRAY parts: data[0] schema, data[1] part, data[2..57]
+# fields part*56 onwards. Field order is the firmware's docs/NAV_TIMING_FIELDS.txt, which
+# test_srot_protocol_drift holds this tuple to. Counts are per window, not since boot.
+NAV_TIMING_ARRAY_ID = 21316
+NAV_TIMING_SCHEMA = 1
+NAV_TIMING_PART_FIELDS = 56
+NAV_TIMING_FIELDS = (
+    'BNO_TXN', 'BNO_MAXUS', 'BNO_P99US', 'BNO_NACK', 'BNO_TO', 'BNO_DEF', 'BNO_CLR', 'ICM_TXN',
+    'ICM_MAXUS', 'ICM_P99US', 'ICM_NACK', 'ICM_TO', 'ICM_DEF', 'ICM_CLR', 'BAR_TXN',
+    'BAR_MAXUS', 'BAR_P99US', 'BAR_NACK', 'BAR_TO', 'BAR_DEF', 'BAR_CLR', 'SNS_N', 'SNS_OVR',
+    'CTL_N', 'CTL_OVR', 'DSH_N', 'DSH_OVR', 'NAV_WIN', 'SNS_STEP', 'SNS_MS', 'CTL_IN_US',
+    'CTL_PRE_US', 'CTL_PID_US', 'CTL_OUT_US', 'TX_LOW', 'TX_NAM_B', 'TX_OTH_B', 'TX_DROP',
+    'TX_HB_DRP', 'REF_LOCK', 'REF_OLD', 'REF_HIST', 'REF_GRAV', 'REF_RATE', 'REF_ERR', 'REF_OK',
+    'REF_P99US', 'REF_MAXUS', 'REF_GAPUS', 'PIC_ID_OK', 'PIC_ID_BAD', 'PIC_ID_CRC', 'PIC_TLM_N',
+    'PIC_TL_CRC', 'PIC_RP_CRC', 'PIC_RESCAN', 'PIC_RX_OVF', 'PUB_N', 'PUB_GAPUS', 'IN_MAXUS',
+    'PRE_MAXUS', 'PID_MAXUS', 'OUT_MAXUS', 'L01_US', 'L01_MISS', 'L02_US', 'L02_MISS', 'L03_US',
+    'L03_MISS', 'L04_US', 'L04_MISS', 'L05_US', 'L05_MISS', 'L06_US', 'L06_MISS', 'L07_US',
+    'L07_MISS', 'L08_US', 'L08_MISS', 'L09_US', 'L09_MISS', 'L10_US', 'L10_MISS', 'L11_US',
+    'L11_MISS', 'L12_US', 'L12_MISS', 'L13_US', 'L13_MISS', 'L14_US', 'L14_MISS', 'L15_US',
+    'L15_MISS', 'L16_US', 'L16_MISS', 'L17_US', 'L17_MISS', 'L18_US', 'L18_MISS', 'L19_US',
+    'L19_MISS', 'L20_US', 'L20_MISS', 'L21_US', 'L21_MISS', 'L22_US', 'L22_MISS', 'L23_US',
+    'L23_MISS', 'L24_US', 'L24_MISS', 'L25_US', 'L25_MISS', 'L26_US', 'L26_MISS', 'L27_US',
+    'L27_MISS', 'L28_US', 'L28_MISS', 'L29_US', 'L29_MISS', 'L30_US', 'L30_MISS', 'L31_US',
+    'L31_MISS', 'L32_US', 'L32_MISS', 'L33_US', 'L33_MISS', 'L34_US', 'L34_MISS', 'L35_US',
+    'L35_MISS', 'CTL_SKIP', 'DSH_SKIP', 'A_ADM_N', 'A_ADM_US', 'A_ADM_MAX', 'A_MOV_N',
+    'A_MOV_US', 'A_MOV_MAX', 'A_ATT_N', 'A_ATT_US', 'A_ATT_MAX', 'A_DEP_N', 'A_DEP_US',
+    'A_DEP_MAX', 'A_MIX_N', 'A_MIX_US', 'A_MIX_MAX', 'A_N', 'A_ICM_N', 'A_SNS_N', 'A_DSH_N',
+    'A_ALONE_N', 'A_ALONE_US', 'A_OTHER_US', 'A_MIN_US', 'A_CYCLES', 'CPU_MHZ', 'BAR_PUB_N',
+    'BAR_GAP_MS', 'BAR_AGE_MS',
+)
+
+
+
+def nav_timing_part(data):
+    """{field: value} for one NAV_TIMING part, or {} for an unknown schema."""
+    if len(data) < 2 or int(data[0]) != NAV_TIMING_SCHEMA:
+        return {}
+    start = int(data[1]) * NAV_TIMING_PART_FIELDS
+    return {NAV_TIMING_FIELDS[start + j]: data[2 + j]
+            for j in range(min(NAV_TIMING_PART_FIELDS, len(data) - 2))
+            if start + j < len(NAV_TIMING_FIELDS)}
+
+
 CTRL_TRACE_ARRAY_ID = 21315
 CTRL_TRACE_SCHEMA = 2
 CTRL_TRACE_FIELDS = {

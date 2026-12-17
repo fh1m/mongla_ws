@@ -243,6 +243,14 @@ REVIEW_BARS = {
     # 100 - 10). 2026-12-15: the port roll ESC reached 83 in ten armed minutes.
     'esc_temp_c': 90.0,
 }
+# The board's health (NAV_TIMING, srot #202), summed over the hold's 5 s windows:
+# loop overruns, bus faults, link drops, Pico CRC errors, tilt-reference rejections.
+# Reported, not barred: on the bench (2026-12-16, trace on, Bar30 failing) the control
+# loop read 0 overruns, DShot 0 to 3 a window and the sensor task about 490, so what
+# is normal in water is not yet known. measured-bars §126.
+REVIEW_HEALTH = ('CTL_OVR', 'DSH_OVR', 'SNS_OVR', 'BAR_TO', 'BAR_NACK', 'BNO_TO', 'BNO_NACK', 'ICM_TO',
+                 'ICM_NACK', 'TX_DROP', 'TX_HB_DRP', 'PIC_TL_CRC', 'PIC_RP_CRC', 'REF_RATE',
+                 'REF_GRAV', 'REF_ERR')
 TRACE_HOLE_S = 0.3   # the trace runs at 20 Hz; 6 missing samples is a hole, not jitter
 
 
@@ -273,6 +281,16 @@ def _armed_spans(rows):
             spans.append((start, t))
             start = None
     return spans
+
+
+def _health_windows(rows, a, b):
+    """Complete NAV_TIMING windows whose board stamp falls inside [a, b] on the log clock."""
+    parts = {}
+    for t, m in rows:
+        if a <= t <= b and m.get_type() == 'DEBUG_FLOAT_ARRAY' and \
+                int(m.array_id) == sp.NAV_TIMING_ARRAY_ID:
+            parts.setdefault(m.time_usec, {}).update(sp.nav_timing_part(list(m.data)))
+    return [w for w in parts.values() if len(w) == len(sp.NAV_TIMING_FIELDS)]
 
 
 def report_review(rows, span):
@@ -312,6 +330,7 @@ def report_review(rows, span):
                     m.name.startswith('ESC_TEMP'):
                 temps[m.name[8:]] = max(temps.get(m.name[8:], -1e9), m.value)
         vibe = [m for t, m in rows if a <= t <= b and m.get_type() == 'VIBRATION']
+        health = _health_windows(rows, a, b)
         active = [str(k + 1) for k in range(hi - lo) if not mask or mask & (1 << k)]
         missing = [k for k in active if k not in temps]
         got = {'depth_sd_m': st.pstdev(depth), 'tilt_rms_deg': tilt,
@@ -340,6 +359,11 @@ def report_review(rows, span):
             print(f'    accelerometer clipped during the hold: {clip}')
         else:
             print('    no VIBRATION (board firmware before srot #199)')
+        if health:
+            print(f'    board health over {len(health)} windows: ' + ' '.join(
+                f'{k} {sum(w.get(k, 0) for w in health):g}' for k in REVIEW_HEALTH))
+        else:
+            print('    no NAV_TIMING (firmware before srot #202, or CTRL_TRACE off)')
     return failed
 
 

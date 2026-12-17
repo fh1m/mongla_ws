@@ -143,7 +143,7 @@ class SrotTelemetry:
         if thr is not None:
             t.thruster_voltage = thr['voltage']
         for attr, name in (('depth_err_m', 'DEPTH_ERR'), ('depth_out', 'DEPTH_OUT'),
-                           ('mag_accuracy', 'MAGACC')):
+                           ('depth_vel_mps', 'DEPTH_VEL'), ('mag_accuracy', 'MAGACC')):
             val = self._named_value(name)
             if val is not None:
                 setattr(t, attr, val)

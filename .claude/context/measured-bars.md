@@ -10163,3 +10163,28 @@ low-pass of the squared deviation, clipping within 1 % of 8 g). Still on the ben
 0.009 m/s^2, no clipping; the ICM ran at 200.8 samples/s with none missed. The same build at a
 500 Hz output rate read 490 samples/s with 2 % superseded before they were read: not adopted. The
 ESC-RPM notch (built, off in the vehicle build) waits for VIBRATION under thrust in water.
+
+**Later the same day.** The owner's call: a hot ESC must warn, not end a run. srot #201 adds
+`FS_ESC_TEMP_ACT`, default 0: past the limit the board sends a CRITICAL STATUSTEXT naming the
+ESC, again every 30 s, and keeps flying; 1 surfaces as #198 did. **Bondor's empty ESC
+temperatures** were two things. Over USB or the tether the board sent them armed and disarmed
+alike (5257 and 5247 readings in the 12-15 log), and replaying 100 s of an untethered run through
+Bondor's own store shows them while they arrive. They vanish with the kill switch on, because the
+ESCs are unpowered, and they **never crossed LoRa**: the telemetry frame is full (57 ms down, 60 ms
+up and the 8 ms guard fill the 125 ms slot). #201 sends each ESC's temperature through the
+reliable downlink at most every 5 s, inside Bondor's 7 s freshness. On the host,
+`/mongla/esc_temp` carries them per channel, NaN where an ESC has not reported, and `mongla-up`
+records it.
+
+**The board's health in water.** With `CTRL_TRACE` 1, which every water test runs, the board
+used to drop its 5 s timing window, so its 163 health counters (bus timeouts and NACKs, loop
+overruns, link drops, tilt-reference rejections, Pico CRC errors) were sent twice on 12-15, once
+per boot. srot #202 sends the window packed beside the trace, three DEBUG_FLOAT_ARRAY parts (id
+21316) per window. Bench, trace on, Bar30 failing its PROM CRC: the trace held 20.0 Hz, every
+window arrived whole, and the review decoded six from a recorded tlog. Per 5 s window, 2500
+control cycles with 0 overruns, DShot 0 to 3 overruns, the sensor task about 490, Bar30 NACKs 2
+to 3, tilt reference accepted about 495 times. `--review` reports these per hold; none is
+barred until water says what normal is. The 32 tilt-reference pauses of 12-15 (the BNO's tilt
+rejected for 1.5 s) all came during hand-held tuning at 42 to 108 degrees/s of roll or pitch, the
+rate gate working as designed; the untethered runs had none. Saturation was not the jerk either:
+one armed sample in 3512 had the vertical group scaled, to 0.917.
