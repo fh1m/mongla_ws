@@ -679,15 +679,15 @@ DEPTH_CMD_SATURATED = 0.99
 DEPTH_OFFSET_WARN_M = 0.20
 
 # fw `DEF_DEPTH_P` (include/config.h). Fallback when the board never answered the
-# param read, pinned by the drift test so it cannot rot. srot #194 set 1.2, the gain
-# Mongla flew untethered on 2026-12-15 (measured-bars §124); before it, 2.0 (#175).
+# param read, pinned by the drift test so it cannot rot. srot #175 set 2.0 from the
+# bench depth scoring (measured-bars 15.6); water has not confirmed it.
 #
 # The direction of an error here matters. `check_depth_loop_settled` recovers the
 # depth error as `DEPTH_CMD / depth_p`, so assuming a gain HIGHER than the board runs
 # shrinks the recovered error and the arming guard fails OPEN. A board still on the
 # old 0.5 read through this fallback would do that, so the board's own value is used
 # whenever it answers.
-DEPTH_P_DEFAULT = 1.2
+DEPTH_P_DEFAULT = 2.0
 
 # YAW_REF (NAMED_VALUE_FLOAT, fw rev 9) -- `yaw_ref::State`. ONLY 2 means the heading
 # is absolute; anything else and ATTITUDE.yaw is relative to wherever the BNO booted,
