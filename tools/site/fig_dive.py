@@ -17,8 +17,11 @@ GitHub's image proxy and every browser play; a reader with reduced motion sees i
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
+
+os.environ['MAVLINK20'] = '1'   # before pymavlink, or v2-only frames decode as UNKNOWN
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / 'docs' / 'data' / 'dive_20261215.json'
