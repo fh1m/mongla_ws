@@ -197,6 +197,7 @@ is how `recommend()` happened.
 - [124. MONGLA'S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15)](#124-monglas-own-missions-untethered-auto-holds-02-m-within-a-few-centimetres-2026-12-15)
 - [125. WHAT IS LEFT OF THE JERK IS THE DEPTH LOOP'S D TERM ON PRESSURE NOISE; FUSING THE ICM CUTS IT 2.6x ON THE SAME DATA (2026-12-16)](#125-what-is-left-of-the-jerk-is-the-depth-loops-d-term-on-pressure-noise-fusing-the-icm-cuts-it-26x-on-the-same-data-2026-12-16)
 - [126. THE ESCS RUN HOT, THE TURNS LAG A FEEDFORWARD COULD SUPPLY, AND THE BOARD NOW SENDS ITS VIBRATION (2026-12-16)](#126-the-escs-run-hot-the-turns-lag-a-feedforward-could-supply-and-the-board-now-sends-its-vibration-2026-12-16)
+- [127. THE BNO DROPOUTS ARE NOT THE JERK, AND THE 500 HZ LOOP RUNS ON A 200 HZ GYRO (2026-12-18)](#127-the-bno-dropouts-are-not-the-jerk-and-the-500-hz-loop-runs-on-a-200-hz-gyro-2026-12-18)
 <!-- contents:end -->
 
 ---
@@ -10188,3 +10189,42 @@ barred until water says what normal is. The 32 tilt-reference pauses of 12-15 (t
 rejected for 1.5 s) all came during hand-held tuning at 42 to 108 degrees/s of roll or pitch, the
 rate gate working as designed; the untethered runs had none. Saturation was not the jerk either:
 one armed sample in 3512 had the vertical group scaled, to 0.917.
+
+## 127. THE BNO DROPOUTS ARE NOT THE JERK, AND THE 500 HZ LOOP RUNS ON A 200 HZ GYRO (2026-12-18)
+
+The question (the firmware lead's): do the BNO/ICM dropouts seen as "BNO tilt stale" during the
+2026-12-15 holds make the sudden jerks? Read from the board's own clock in that day's logs with
+`tools/studies/imu_reference_steps.py`, which also says what would falsify the answer.
+
+**Nothing dropped while armed.** In the six manager runs `ICM_OK` read 1 and `ICM_MISS` 0 in every
+sample, armed or not, and `ICM_IO` never moved. Armed, `ATTITUDE` on the board clock had a median
+gap of 20 ms and a longest of 76 ms (two or three missed 50 Hz frames on the link, not the ICM). The
+one hole, 17.1 s at 21:33:56, was disarmed: the estimator re-seeding after "IMU lost ... (disarmed)".
+
+**The notices follow the motion.** The board refuses the BNO tilt reference while the gyro turns
+the reference's down vector faster than 0.45 rad/s (26 deg/s), so a hull rocking at 30 to 50
+deg/s reports "tilt stale" by design, and the ICM carries attitude through it. Of 389 roll and
+pitch rate spikes above 35 deg/s armed (the hand-held hold at 19:55, before the retune: rate p95
+36, max 110 deg/s), 5 were within 0.3 s of a stale notice. `ICM_CTL_LO` counts these reference
+losses (1 to 36 in the long run): it is not a loss of control, which would disarm with
+"ICM attitude unavailable" and never did.
+
+**No step on the handover.** The change in roll and pitch the reported rates do not explain was
+p99 0.14 degrees and at most 0.40 armed elsewhere; within 0.3 s of a stale or restored notice,
+p99 0.26 to 0.30 and at most 0.65 (larger because the hull is moving faster there). A restore
+nudges attitude by at most 1 % of its error per 20 ms, so no snap is possible, and none is seen.
+After the retune, the untethered missions had armed rate p95 13 to 20 deg/s, three spikes of at most
+38, none at a notice. What is left of the jerk is the depth loop's D term, §125.
+
+**The 500 Hz budget, measured on the board** (bench 2026-12-18, Bar30 and ESCs unplugged; the
+same counters twice on 12-15). Control: `CTL_N` 2501 per 5 s window, `CTL_OVR` 0, input 53 us,
+pre-mix 59, PID 1, output 84, about 200 us of the 2000 us tick. DShot `DSH_N` 2492, 12 skips.
+Three findings:
+
+| what | measured | why it matters |
+|---|---|---|
+| the ICM's output rate | 200 Hz (`SROT_ICM_ODR_CODE` 0x07; `ICM_TXN` 1004 per 5 s) | the 500 Hz loop sees each gyro sample about 2.5 times. 500 Hz was benched on srot #199: 490/s, 2 % superseded, longest gap 4.4 ms, no control loss |
+| the sensor task (BNO, Bar30) | set to 500 Hz, runs 175 to 230 Hz, overrunning 43 to 58 % of its ticks (`SNS_OVR` 492 to 508) | on the ICM builds the BNO only supplies a 50 Hz tilt reference (`REF_GAPUS` 20 ms); its transactions take up to 3.3 ms on the I2C bus the ICM shares |
+| the BNO reference | `REF_OK` 498 of 500, `REF_RATE`/`REF_GRAV`/`REF_ERR` 0 still | accepted whenever the hull is still; refused only by motion, as above |
+
+A change to either rate is the owner's call and a water A/B (`control-tuning`): not made here.
