@@ -52,6 +52,11 @@ _GLASS, _DIM = (0.769, 0.886, 0.953, 0.8), (0.769, 0.886, 0.953, 0.18)
 _ZONE = (0.973, 0.529, 0.004, 0.55)
 
 
+# Where the scene's notices stand from the frame's origin, and apart, in
+# metres: about 140 px a metre at the 3D view's default distance.
+NOTICE_Z_M, NOTICE_GAP_M = 1.0, 0.45
+
+
 def pool_scene(doc: dict, stamp=None, frame: str = POOL_FRAME):
     """The course as a 3D scene: the pool's surface and floor outlines with
     their corners joined, the floor's tile grid, and each placed prop as a
@@ -81,10 +86,14 @@ def pool_scene(doc: dict, stamp=None, frame: str = POOL_FRAME):
     ent = SceneEntity(frame_id=frame, id='pool', frame_locked=True)
     if stamp is not None:
         ent.timestamp = stamp
+    # The notices stand well clear of the hull, one above the other: at 0 and
+    # -0.4 m they overprinted each other and the hull's own `demand` label at
+    # the default zoom (seen in the desktop app, 2026-12-17).
     if frame != POOL_FRAME:
-        ent.texts.append(text(0, 0, -0.4, 'not anchored: the pool drawn by its start', _AMBER, 12.0))
+        ent.texts.append(text(0, 0, NOTICE_Z_M, 'not anchored: the pool drawn by its start',
+                              _AMBER, 12.0))
     if 'error' in doc:
-        ent.texts.append(text(0, 0, 0, f'no pool: {doc["error"]}', _AMBER))
+        ent.texts.append(text(0, 0, NOTICE_Z_M + NOTICE_GAP_M, f'no pool: {doc["error"]}', _AMBER))
         out.entities.append(ent)
         return out
     pool = doc.get('pool') or {}

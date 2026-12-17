@@ -864,6 +864,92 @@ function verdictOf(g, hist, now) {
   return { word: "not closing", cls: "warn", say: `${num(a, 2)} to ${num(b, 2)} ${g.unit} in ${span} s` };
 }
 
+// The run as a strip, oldest at the left: one block per verb, as wide as it
+// lasted (at least a label's room), coloured by how it ended; the running
+// verb last, breathing. What the mission has done, read in one look.
+// The states are doing.py's.
+const RUN_FILL = { done: "var(--mb-teal)", failed: "var(--mb-red)", refused: "var(--mb-red)",
+  canceled: "var(--mb-amber)", running: "var(--mb-sea)" };
+const RUN_STRIP_N = 9;
+function runBlocks(doing, ageNow) {
+  const past = (doing.recent || []).slice(0, doing.now ? RUN_STRIP_N - 1 : RUN_STRIP_N).reverse().map((r) => ({
+    verb: r.verb, state: r.state, s: fin(r.ended - r.since) ? r.ended - r.since : NaN, msg: r.message || "" }));
+  if (doing.now) past.push({ verb: doing.now.verb, state: "running",
+    s: fin(doing.stamp - doing.now.since) ? doing.stamp - doing.now.since + (fin(ageNow) ? ageNow : 0) : NaN, msg: "running now" });
+  return past;
+}
+function runStrip(doing, ageNow) {
+  const b = runBlocks(doing, ageNow);
+  if (!b.length) return null;
+  const W = 600, H = 46, gap = 3, room = W - gap * (b.length - 1);
+  const w0 = b.map((x) => 20 + Math.sqrt(Math.max(0, fin(x.s) ? x.s : 0)) * 14);
+  const k = room / w0.reduce((a, c) => a + c, 0);
+  let x = 0;
+  const parts = b.map((blk, i) => {
+    const w = w0[i] * k, g = svg("g", {}, svg("title", {}, `${blk.verb} ${blk.state}${fin(blk.s) ? ` ${num(blk.s, 1)} s` : ""}${blk.msg ? `: ${blk.msg}` : ""}`),
+      svg("rect", { x, y: 4, width: w, height: 22, rx: 3, fill: RUN_FILL[blk.state] || "var(--mb-ink-3)",
+        opacity: blk.state === "running" ? 1 : 0.55, class: blk.state === "running" ? "alarm" : "", style: phase(1200) }),
+      svg("text", { x: x + w / 2, y: 19, "text-anchor": "middle", class: "rs-verb" }, fitText(blk.verb.replace("move_", "").replace("_", " "), Math.max(2, Math.floor(w / 7)))),
+      svg("text", { x: x + w / 2, y: 40, "text-anchor": "middle", class: "rs-s" }, fin(blk.s) ? `${num(blk.s, blk.s < 10 ? 1 : 0)} s` : ""));
+    x += w + gap;
+    return g;
+  });
+  return svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "runstrip", preserveAspectRatio: "xMinYMid meet" }, ...parts);
+}
+
+// The diver's view: the hull from above, where the filter puts it, at the
+// board's heading, with the track it left over the last TRAIL_S. North up,
+// a metre grid, scaled to the track (never under PLAN_MIN_M across). The
+// filter's own sigma is a ring, so a drifting dead-reckoned track reads as
+// the guess it is.
+const TRAIL_S = 120, PLAN_MIN_M = 3;
+function noteTrail(s, m, at) {
+  s.locNow = m; s.locNowAt = at;
+  if (!fin(m.x_m) || !fin(m.y_m)) return;
+  const t = (s.trail = s.trail || []);
+  const last = t[t.length - 1];
+  if (!last || at - last.t >= 200) t.push({ t: at, x: m.x_m, y: m.y_m });
+  while (t.length && (at - t[0].t) / 1000 > TRAIL_S) t.shift();
+}
+function planFrame(trail) {
+  const xs = trail.map((p) => p.x), ys = trail.map((p) => p.y);
+  const span = Math.max(PLAN_MIN_M, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 1.25;
+  return { n: (Math.max(...xs) + Math.min(...xs)) / 2, e: (Math.max(...ys) + Math.min(...ys)) / 2, span };
+}
+function planView(s, now) {
+  const W = 600, H = 300, loc = s.locNow, fresh = loc && (now - s.locNowAt) / 1000 <= FRESH_S;
+  const trail = s.trail || [];
+  const head = el("h3", {}, el("span", {}, "from above, north up"),
+    el("span", { class: "note" }, loc ? `${loc.frame || ""}${fin(loc.sigma_xy_m) ? ` \u00b1${num(loc.sigma_xy_m, 1)} m` : ""}${loc.usable ? "" : ", not usable"}` : ""));
+  if (!trail.length) return el("div", {}, head, el("div", { class: "note" }, fresh ? "no position yet" : "no /mongla/localization/state: localization:=true?"));
+  const f = planFrame(trail), k = Math.min(W, H) / f.span;
+  const P = (n, e) => [W / 2 + (e - f.e) * k, H / 2 - (n - f.n) * k];
+  const grid = [];
+  const step = f.span > 12 ? 5 : f.span > 6 ? 2 : 1;
+  for (let e = Math.ceil((f.e - (W / k) / 2) / step) * step; e <= f.e + (W / k) / 2; e += step) {
+    const [x] = P(f.n, e); grid.push(svg("line", { x1: x, y1: 0, x2: x, y2: H, class: e === 0 ? "pg axis" : "pg" }));
+  }
+  for (let n = Math.ceil((f.n - (H / k) / 2) / step) * step; n <= f.n + (H / k) / 2; n += step) {
+    const [, y] = P(n, f.e); grid.push(svg("line", { x1: 0, y1: y, x2: W, y2: y, class: n === 0 ? "pg axis" : "pg" }));
+  }
+  const pts = trail.map((p) => P(p.x, p.y).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const last = trail[trail.length - 1], [hx, hy] = P(last.x, last.y);
+  const yaw = s.v && fin(s.v.yaw_deg) ? s.v.yaw_deg : fin(loc && loc.yaw_deg) ? loc.yaw_deg : 0;
+  const L = Math.max(14, 0.702 * k), Wd = Math.max(5, 0.176 * k);
+  const sig = loc && fin(loc.sigma_xy_m) ? loc.sigma_xy_m * k : NaN;
+  const armed = s.v && s.v.armed;
+  return el("div", {}, head, svg("svg", { viewBox: `0 0 ${W} ${H}`, class: `plan${fresh ? "" : " stale"}`, preserveAspectRatio: "xMidYMid meet" },
+    svg("rect", { x: 0, y: 0, width: W, height: H, class: "pool" }), ...grid,
+    svg("text", { x: W - 6, y: H - 8, "text-anchor": "end", class: "pscale" }, `grid ${step} m`),
+    svg("text", { x: 10, y: 20, class: "pscale" }, "N \u2191"),
+    trail.length > 1 && svg("polyline", { points: pts, class: "ptrail" }),
+    svg("circle", { cx: P(trail[0].x, trail[0].y)[0], cy: P(trail[0].x, trail[0].y)[1], r: 4, class: "pstart" }),
+    fin(sig) && sig > 4 && svg("circle", { cx: hx, cy: hy, r: Math.min(sig, W), class: "psigma" }),
+    svg("g", { transform: `translate(${hx.toFixed(1)} ${hy.toFixed(1)}) rotate(${yaw.toFixed(1)})` },
+      svg("rect", { x: -Wd / 2, y: -L / 2, width: Wd, height: L, rx: Wd / 2, class: armed ? "hull armed" : "hull" }),
+      svg("path", { d: `M0 ${-L / 2 - 10} l-5 8 h10 z`, class: "pnose" }))));
+}
+
 function intentDraw(s, now) {
   const d = s.doing && s.doing.now;
   const live = ageS(s.aliveAt) < MISSION_ALIVE_S && s.missionName;
@@ -871,12 +957,19 @@ function intentDraw(s, now) {
   const head = el("div", { class: "row" }, el("span", { class: "note" }, "mission"),
     live ? el("b", { class: "live" }, s.missionName) : el("span", {}, "none"),
     task ? el("span", {}, `task ${task.task}`) : null);
-  if (!d) return [head, el("div", { class: "note" }, s.doing ? "idle: no verb running, so no goal" : "no /mongla/doing: is the manager running?")];
+  const strip = s.doing ? runStrip(s.doing, ageS(s.dAt)) : null;
+  if (!d) return [head, strip, el("div", { class: "note" }, s.doing ? "idle: no verb running, so no goal" : "no /mongla/doing: is the manager running?")];
   const spec = VERBS[d.verb] || { defaults: {} };
   const f = { ...(spec.defaults || {}), ...(d.fields || {}) };
-  const out = [head, el("div", { class: "row" }, el("b", { class: "live" }, d.verb),
+  const out = [head, strip, el("div", { class: "row" }, el("b", { class: "live" }, d.verb),
     el("span", { class: "note" }, spec.board ? "on the board" : "on Kutum"),
     el("span", {}, fieldsText(d.fields) || "defaults"))];
+  // A timed verb's clock: how much of its duration has run.
+  const ran = fin(s.doing.stamp) && fin(d.since) ? s.doing.stamp - d.since + ageS(s.dAt) : NaN;
+  if (fin(f.duration) && f.duration > 0 && fin(ran)) {
+    out.push(el("div", { class: "row" }, el("span", { class: "note" }, "time"), el("span", {}, `${num(ran, 1)} of ${num(f.duration, 1)} s`)));
+    out.push(el("div", { class: "bar" }, el("b", { style: `width:${Math.max(0, Math.min(100, (100 * ran) / f.duration))}%` })));
+  }
   const why = cannotOf(d, f, s, now);
   if (why.length) out.push(el("div", { class: "cannot" }, el("b", { class: "err" }, "cannot"), ...why.map((w) => el("span", { class: "err" }, w))));
   const goals = goalsOf(d, f, s);
@@ -1075,21 +1168,46 @@ function chainSvg(boxes) {
   return s;
 }
 
+// The depth column's bottom in metres: 1 m, else the next half metre past
+// 1.25 x the vehicle's depth, so the hull mark never sits on the floor.
+function depthScale(below) {
+  return fin(below) && below * 1.25 > 1 ? Math.ceil(below * 1.25 * 2) / 2 : 1;
+}
+// Where the column is marked: every quarter metre to 1.5 m, every half to 4, then every metre.
+function depthTicks(floor) {
+  const step = floor <= 1.5 ? 0.25 : floor <= 4 ? 0.5 : 1;
+  const out = [];
+  for (let d = step; d < floor - 1e-9; d += step) out.push(Math.round(d * 100) / 100);
+  return out;
+}
+
 function vitalsSvg(g) {
   const T = (x, y, txt, a = {}) => svg("text", { x, y, ...a }, txt);
-  // Depth: a water column from the surface to 3 m (deeper, to the vehicle).
-  const floor = Math.max(3, fin(g.below) ? g.below : 0);
+  // Depth: a water column from the surface to 1 m, deeper as the vehicle
+  // goes, ticked every quarter metre. At a fixed 3 m the pool's 0.2 m was a
+  // sliver at the top that no eye could read (owner, 2026-12-17).
+  const floor = depthScale(g.below);
   const top = 46, bot = 236, colY = fin(g.below) ? top + ((bot - top) * Math.max(0, g.below)) / floor : null;
   const wave = "M0 0 q6 -4 12 0 t12 0 t12 0 t12 0 t12 0";
   const depth = [
     T(47, 26, "DEPTH", { class: "lbl", "text-anchor": "middle" }),
     svg("rect", { x: 34, y: top, width: 26, height: bot - top, rx: 3, class: "well" }),
-    colY !== null && svg("rect", { x: 34, y: top, width: 26, height: colY - top, class: "water" }),
+    svg("defs", {}, svg("linearGradient", { id: "mb-deep", x1: 0, y1: 0, x2: 0, y2: 1 },
+      svg("stop", { offset: "0", "stop-color": "var(--mb-glass)", "stop-opacity": 0.55 }),
+      svg("stop", { offset: "1", "stop-color": "var(--mb-sea)", "stop-opacity": 0.25 }))),
+    colY !== null && svg("rect", { x: 34, y: top, width: 26, height: colY - top, fill: "url(#mb-deep)" }),
+    colY !== null && svg("line", { x1: 34, y1: colY, x2: 60, y2: colY, class: "depthline" }),
     svg("g", { transform: `translate(30 ${top})` },
       svg("path", { d: wave, class: "wave", style: phase(1600) })),
-    colY !== null ? svg("path", { d: `M24 ${colY} l10 -6 v12 z`, class: "hullmark" })
+    colY !== null ? svg("g", {}, svg("path", { d: `M22 ${colY} l10 -7 v14 z`, class: "hullmark" }),
+      svg("rect", { x: 36, y: colY - 4, width: 22, height: 8, rx: 4, class: g.armed ? "hull armed" : "hull" }))
       : T(47, (top + bot) / 2, "NO DEPTH HEARD", { class: "absent", "text-anchor": "middle",
         transform: `rotate(-90 47 ${(top + bot) / 2})` }),
+    ...depthTicks(floor).map((d) => {
+      const y = top + ((bot - top) * d) / floor;
+      return svg("g", {}, svg("line", { x1: 60, y1: y, x2: 66, y2: y, class: "tick" }),
+        T(69, y + 4, d.toFixed(d % 1 ? 2 : 0), { class: "unit" }));
+    }),
     T(47, 266, fin(g.below) ? g.below.toFixed(2) : "--", { class: "num", "text-anchor": "middle" }),
     T(47, 282, "m", { class: "unit", "text-anchor": "middle" }),
   ];
@@ -1102,6 +1220,12 @@ function vitalsSvg(g) {
     ring.push(svg("line", { x1: cx + (R - (long ? 12 : 6)) * Math.sin(r), y1: cy - (R - (long ? 12 : 6)) * Math.cos(r),
       x2: cx + R * Math.sin(r), y2: cy - R * Math.cos(r), class: long ? "tick long" : "tick" }));
   }
+  for (let a = 30; a < 360; a += 30) {
+    if (a % 90 === 0) continue;
+    const r = (a * Math.PI) / 180, px = cx + (R - 24) * Math.sin(r), py = cy - (R - 24) * Math.cos(r);
+    ring.push(T(px, py + 4, String(a), { class: "deg", "text-anchor": "middle",
+      transform: `rotate(${fin(g.yaw) ? g.yaw : 0} ${px} ${py})` }));
+  }
   for (const [a, n] of [[0, "N"], [90, "E"], [180, "S"], [270, "W"]]) {
     const r = (a * Math.PI) / 180;
     ring.push(T(cx + (R - 26) * Math.sin(r), cy - (R - 26) * Math.cos(r) + 5, n,
@@ -1109,7 +1233,7 @@ function vitalsSvg(g) {
         transform: `rotate(${fin(g.yaw) ? g.yaw : 0} ${cx + (R - 26) * Math.sin(r)} ${cy - (R - 26) * Math.cos(r)})` }));
   }
   // The hull: 702 x 176 mm, nose up. Demand as water pushed past it.
-  const L = 128, W = 32, hx = cx - W / 2, hy = cy - L / 2;
+  const L = 76, W = 20, hx = cx - W / 2, hy = cy - L / 2 - 14;
   const arrow = (x1, y1, x2, y2) => svg("line", { x1, y1, x2, y2, class: "flow", style: phase(600), "marker-end": "url(#mb-tip)" });
   const thrust = [];
   if (fin(g.surge) && Math.abs(g.surge) > 0.02) {
@@ -1128,28 +1252,28 @@ function vitalsSvg(g) {
     svg("path", { d: `M${cx} ${cy - R - 2} l-7 -12 h14 z`, class: "lubber" }),
     g.armed && svg("rect", { x: hx - 6, y: hy - 6, width: W + 12, height: L + 12, rx: (W + 12) / 2, class: "glow", style: phase(2400) }),
     svg("rect", { x: hx, y: hy, width: W, height: L, rx: W / 2, class: g.armed ? "hull armed" : "hull" }),
-    svg("line", { x1: cx, y1: hy + 10, x2: cx, y2: hy + 26, class: "nose" }),
+    svg("line", { x1: cx, y1: hy + 8, x2: cx, y2: hy + 20, class: "nose" }),
     ...thrust,
-    !fin(g.surge) && T(cx, cy + R + 30, "thrust: the board's own move", { class: "lbl", "text-anchor": "middle" }),
+    // The heading where the eye already is, under the hull: once, not twice.
+    T(cx, cy + 56, fin(g.yaw) ? `${String(Math.round(((g.yaw % 360) + 360) % 360) % 360).padStart(3, "0")}\u00b0` : "---", { class: "hdg", "text-anchor": "middle" }),
   ];
   // The words: what it is, which way, on what.
   const state = g.stale ? (fin(g.ageS) ? `STATE ${Math.round(g.ageS)} s OLD` : "NO STATE") : g.armed ? "ARMED" : "DISARMED";
   const words = [
     T(400, 62, state, { class: `state ${g.stale ? "stale" : g.armed ? "armed" : ""}` }),
     T(400, 92, g.mode ? g.mode.replace("_", " ") : "mode --", { class: `mode ${/AUTO|DEPTH/.test(g.mode) ? "hold" : g.mode === "SURFACE" ? "surf" : ""}` }),
-    T(400, 126, "HEADING", { class: "lbl" }),
-    T(400, 166, fin(g.yaw) ? `${Math.round(((g.yaw % 360) + 360) % 360)}°` : "--", { class: "big" }),
-    T(400, 196, "THRUSTER PACK", { class: "lbl" }), T(530, 196, "RAIL", { class: "lbl" }),
-    T(400, 222, fin(g.pack) ? `${g.pack.toFixed(1)} V` : "-- V", { class: "num" }),
-    T(530, 222, fin(g.rail) ? `${g.rail.toFixed(1)} V` : "-- V", { class: "num" }),
+    T(400, 126, "THRUSTER PACK", { class: "lbl" }),
+    T(400, 150, fin(g.pack) ? `${g.pack.toFixed(1)} V` : "-- V", { class: "num" }),
+    T(400, 182, "RAIL", { class: "lbl" }),
+    T(400, 206, fin(g.rail) ? `${g.rail.toFixed(1)} V` : "-- V", { class: "num" }),
     // Position, north and east in the filter's frame (pool once anchored).
-    T(560, 126, "POSITION", { class: "lbl" }),
+    // Its sigma rides on the label, the frame on hover: a line of its own
+    // under E ran into RAIL (seen in the desktop app, 2026-12-17).
+    svg("text", { x: 560, y: 126, class: "lbl" }, g.nav ? svg("title", {}, g.nav.frame) : null,
+      g.nav && fin(g.nav.sigma) ? `POSITION \u00b1${g.nav.sigma.toFixed(1)} m` : "POSITION"),
     ...(g.nav && fin(g.nav.x) ? [
       T(560, 148, `N ${g.nav.x >= 0 ? " " : ""}${g.nav.x.toFixed(2)}`, { class: "num" }),
       T(560, 170, `E ${g.nav.y >= 0 ? " " : ""}${g.nav.y.toFixed(2)}`, { class: "num" }),
-      // Right-aligned to the drawing's edge: "odom_ned" ran past it.
-      T(652, 186, fin(g.nav.sigma) ? `\u00b1${g.nav.sigma.toFixed(2)} m ${g.nav.frame}` : g.nav.frame,
-        { class: "unit", "text-anchor": "end" }),
     ] : [T(560, 150, g.nav ? "no position yet" : "no filter", { class: "absent" })]),
     // Usable is one line; not usable says so, then why, cut to the width
     // (the whole sentence on hover): one line of both ran off the edge.
@@ -1167,7 +1291,7 @@ function vitalsSvg(g) {
       style: f > 0.01 ? `animation-duration:${(0.3 + 1.7 * (1 - f)).toFixed(2)}s;animation-direction:${r < 0 ? "reverse" : "normal"};${phase(1000)}` : "" },
       svg("path", { d: `M${x} ${y - 9} L${x + 3} ${y} L${x - 3} ${y} z M${x} ${y + 9} L${x - 3} ${y} L${x + 3} ${y} z`, class: "blade" }));
     return svg("g", {}, svg("circle", { cx: x, cy: y, r: 11, class: "esc" }), blades);
-  }) : [T(400, 256, "ESCs not announced", { class: "lbl" })];
+  }) : [T(400, 256, "no ESC speeds", { class: "absent" })];
   // The board's six lines along the bottom; a bad one breathes.
   const health = g.health.map(([label, lvl, msg], i) => {
     const x = 14 + i * 128;
@@ -1423,18 +1547,20 @@ const INSTRUMENTS = {
   Intent: {
     title: "Intent",
     topics: ["/mongla/doing", "/mongla/move/_action/feedback", "/mongla/state", "/mongla/odom",
-      ...CAMERAS.map(lockTopic), "/mongla/mission/task", "/mongla/mission_alive", "/diagnostics"],
+      ...CAMERAS.map(lockTopic), "/mongla/mission/task", "/mongla/mission_alive", "/diagnostics",
+      "/mongla/localization/state"],
     fold(s, topic, m) {
       s.lock = s.lock || {}; s.lockAt = s.lockAt || {};
       if (topic === "/mongla/doing") {
         try {
-          s.doing = JSON.parse(m.data);
+          s.doing = JSON.parse(m.data); s.dAt = heard();
           const n = s.doing.now, key = n ? `${n.verb}@${n.since}` : "";
           if (key !== s.goalKey) { s.goalKey = key; s.hist = {}; s.fb = null; }
         } catch { /* keep */ }
       } else if (topic === "/mongla/move/_action/feedback") s.fb = m.feedback || m;
       else if (topic === "/mongla/state") { s.v = m; s.vAt = heard(); }
       else if (topic === "/mongla/odom") { s.odom = m; s.odomAt = heard(); }
+      else if (topic === "/mongla/localization/state") { noteTrail(s, m, heard()); return; }
       else if (topic === "/mongla/mission_alive") { s.missionName = m.data; s.aliveAt = heard(); }
       else if (topic === "/diagnostics") foldDiagnostics(s, m);
       else if (topic === "/mongla/mission/task") {
@@ -1455,7 +1581,7 @@ const INSTRUMENTS = {
         while (h.length && (t - h[0].t) / 1000 > STALL_S) h.shift();
       }
     },
-    draw: (s) => intentDraw(s, Date.now()),
+    draw: (s) => [...intentDraw(s, Date.now()), planView(s, Date.now())],
   },
 
   Mission: {
@@ -1950,7 +2076,7 @@ async function syncBrowserLayouts() {
 
 module.exports = {
   healthNow, managerHeard, vitalsOf, rpmOf, foldEscTemp, escTempCell, signalBars, WATCH_CELLS, captionOf, foldCaption, fitText, NAV_WHY_CHARS,
-  attitudeOf, depthRate, vitalsSvg, chainBoxes, chainSvg, classesOf, staleWorking, layoutUpdates,
+  attitudeOf, depthRate, depthScale, depthTicks, runBlocks, noteTrail, planFrame, vitalsSvg, chainBoxes, chainSvg, classesOf, staleWorking, layoutUpdates,
   activate(extensionContext) {
     syncLayouts().catch((e) => console.warn(`[batighor] layout sync: ${e}`));
     for (const [name, spec] of Object.entries(INSTRUMENTS)) {

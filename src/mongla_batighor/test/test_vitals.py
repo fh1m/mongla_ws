@@ -243,3 +243,35 @@ process.stdout.write(JSON.stringify([s.temp.length, fresh, old]));''')
     assert fresh[1] == ['--', '']                       # never reported: absent, not 0
     assert fresh[2][1] == 'warn'                        # 95 >= the 90 C bar
     assert old[0][0].startswith('41 C (') and old[0][1] == 'stale'   # said old
+
+
+@NEEDS_NODE
+def test_the_depth_column_reads_at_pool_depth():
+    """At a fixed 3 m scale the pool's 0.2 m was a sliver no eye could read
+    (owner, 2026-12-17). The column is 1 m to the floor until the vehicle
+    nears it, then grows with room below the hull, and is marked every
+    quarter metre while short."""
+    out = _run(r'''
+process.stdout.write(JSON.stringify([X.depthScale(0.2), X.depthScale(NaN), X.depthScale(0.9),
+  X.depthScale(2.0), X.depthTicks(1), X.depthTicks(3)]));''')
+    pool, none, near, deep, ticks1, ticks3 = out
+    assert pool == 1 and none == 1
+    assert near == 1.5 and deep == 2.5            # room below the hull, half-metre steps
+    assert ticks1 == [0.25, 0.5, 0.75] and ticks3 == [0.5, 1, 1.5, 2, 2.5]
+
+
+@NEEDS_NODE
+def test_the_run_strip_is_the_runs_verbs_in_order_and_the_running_one_last():
+    """/mongla/doing lists the recent verbs newest first; the strip reads left
+    to right in time. Falsified by a reversed order, a lost running verb, or a
+    running verb's age not counting the time since the record was heard."""
+    out = _run(r'''
+const d = {stamp: 100, now: {verb: "yaw_right", since: 95},
+  recent: [{verb: "move_forward", state: "done", since: 80, ended: 87},
+           {verb: "set_depth", state: "failed", since: 70, ended: 72}]};
+process.stdout.write(JSON.stringify([X.runBlocks(d, 2), X.runBlocks({recent: []}, 0)]));''')
+    blocks, empty = out
+    assert [b['verb'] for b in blocks] == ['set_depth', 'move_forward', 'yaw_right']
+    assert [b['state'] for b in blocks] == ['failed', 'done', 'running']
+    assert blocks[1]['s'] == 7 and blocks[2]['s'] == 7     # 100 - 95 + 2 s since heard
+    assert empty == []

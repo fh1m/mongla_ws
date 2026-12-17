@@ -387,6 +387,12 @@ svg.vitals .tick{stroke:var(--mb-ink-3)} svg.vitals .tick.long{stroke:var(--mb-i
 svg.vitals .unknown{opacity:.3}
 svg.vitals .card{font-size:13px;fill:var(--mb-ink-2)} svg.vitals .card.north{fill:var(--mb-red)}
 svg.vitals .lubber{fill:var(--mb-red)}
+svg.vitals .deg{font-size:9px;fill:var(--mb-ink-3)}
+svg.vitals .hdg{font-size:30px;fill:var(--mb-ink);letter-spacing:.04em}
+svg.vitals .depthline{stroke:var(--mb-glass);stroke-width:1.5}
+.mb svg.runstrip{width:100%;height:auto;max-height:64px;display:block;margin:4px 0 8px}
+.mb svg.runstrip .rs-verb{font-size:11px;fill:var(--mb-ink);font-family:var(--mb-mono)}
+.mb svg.runstrip .rs-s{font-size:10px;fill:var(--mb-ink-3);font-family:var(--mb-mono)}
 svg.vitals .hull{fill:var(--mb-d3);stroke:var(--mb-sea);stroke-width:1.5}
 svg.vitals .hull.armed{stroke:var(--mb-red)}
 svg.vitals .nose{stroke:var(--mb-ink-2);stroke-width:2;stroke-linecap:round}
@@ -452,3 +458,15 @@ svg.vitals .alarm{animation:mb-breathe 1.2s ease-in-out infinite}
 .mb svg.chain .silent .big{fill:var(--mb-red)}
 .mb svg.chain .absent rect:first-of-type{stroke:var(--mb-amber);stroke-dasharray:4 3;fill:none}
 .mb svg.chain .absent .big{fill:var(--mb-amber)}
+
+/* Intent's view from above (planView). */
+.mb svg.plan{width:100%;height:auto;display:block;font-family:var(--mb-mono)}
+.mb svg.plan.stale{opacity:.4}
+.mb svg.plan .pool{fill:var(--mb-sunk);stroke:var(--mb-rule-lit)}
+.mb svg.plan .pg{stroke:var(--mb-rule);stroke-width:1} .mb svg.plan .pg.axis{stroke:var(--mb-rule-lit)}
+.mb svg.plan .pscale{font-size:11px;fill:var(--mb-ink-3)}
+.mb svg.plan .ptrail{fill:none;stroke:var(--mb-glass);stroke-width:2;stroke-linejoin:round;opacity:.8}
+.mb svg.plan .pstart{fill:none;stroke:var(--mb-ink-3);stroke-width:1.5}
+.mb svg.plan .psigma{fill:var(--mb-sea);opacity:.12;stroke:var(--mb-sea);stroke-dasharray:4 4}
+.mb svg.plan .hull{fill:var(--mb-d3);stroke:var(--mb-sea);stroke-width:2} .mb svg.plan .hull.armed{stroke:var(--mb-red)}
+.mb svg.plan .pnose{fill:var(--mb-red)}

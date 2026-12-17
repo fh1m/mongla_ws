@@ -2,11 +2,11 @@
   "configById": {
     "mongla.batighor.Keys!keys": {},
     "mongla.batighor.Vitals!vitals": {},
-    "mongla.batighor.Map!map": {}
+    "mongla.batighor.Intent!intent": {}
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "d766ba7c8128"
+    "layoutRev": "03c4675e0554"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
@@ -23,7 +23,7 @@
     "second": {
       "direction": "row",
       "first": "mongla.batighor.Vitals!vitals",
-      "second": "mongla.batighor.Map!map",
+      "second": "mongla.batighor.Intent!intent",
       "splitPercentage": 66.3
     },
     "splitPercentage": 11.0
