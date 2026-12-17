@@ -10,7 +10,10 @@ Blocks (exit 2) when:
     /Users/<user>/), which must not reach docs or the public site;
   * the command, the staged diff or a pushed commit carries an assistant session
     URL (a claude.ai code-session address). The repositories are public and the owner
-    ruled these out of every commit, PR and doc on 2026-11-24.
+    ruled these out of every commit, PR and doc on 2026-11-24;
+  * a commit overrides its identity (`--author`, `-c user.email`, `GIT_AUTHOR_*` or
+    `GIT_COMMITTER_*` in the command). Commits go out as the configured git identity
+    only; an identity taken from somewhere else has had to be purged from history.
 
 Limits, on purpose: it sees only what is already staged when the commit runs, so a
 `git add ... && git commit` chain is checked on the staged set at that moment, and
@@ -26,6 +29,7 @@ ROOT = os.environ.get("CLAUDE_PROJECT_DIR", os.getcwd())
 COAUTHOR = re.compile(r"co-authored-by:", re.IGNORECASE)
 HOME_PATH = re.compile(r"/(?:home|Users)/[A-Za-z0-9._-]+/")
 SESSION_LINK = re.compile(r"claude\.ai/code/session", re.IGNORECASE)
+IDENTITY = re.compile(r"--author\b|-c\s+user\.(?:email|name)\b|\bGIT_(?:AUTHOR|COMMITTER)_(?:EMAIL|NAME)\b")
 
 
 def git(*args):
@@ -58,6 +62,9 @@ def main():
         block("the command text carries a Co-authored-by trailer.")
     if SESSION_LINK.search(cmd):
         block("the command text carries an assistant session link.")
+
+    if is_commit and IDENTITY.search(cmd):
+        block("the commit overrides the git identity; commit as the configured user.")
 
     if is_commit:
         staged = git("diff", "--cached", "-U0")
