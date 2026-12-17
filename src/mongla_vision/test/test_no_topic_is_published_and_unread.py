@@ -55,9 +55,6 @@ PUBLISHED_UNREAD = {
         'operator telemetry: leak, kill and the barometer as tri-states '
         '(node_telemetry.safety_of). Read by Batighor (the Vehicle tab\'s '
         'Indicator lamps), watched by a human.',
-    '/mongla/thruster_pack':
-        'operator telemetry: PM2, the thruster pack. Read by Batighor (the '
-        'Thrust panel and the Thrust and Health plots), watched by a human.',
     '/mongla/command_frame':
         'operator telemetry: each vision command\'s frame-to-command (bead a2c), '
         'read by Batighor\'s chain node only while someone watches the Chain '
@@ -69,14 +66,6 @@ PUBLISHED_UNREAD = {
     '/mongla/velocity_uplink/status':
         'operator telemetry: the velocity sender state and refusal reason, '
         'shown in the Batighor Navigation aiding strip (views.py).',
-    '/mongla/board_link':
-        'operator telemetry: what the link carries and every named channel '
-        'with its age, for a human in Batighor\'s board_link layout. The '
-        'manager grades the link itself on /diagnostics; nothing acts on this.',
-    '/diagnostics':
-        'the ROS standard health topic, for a human. The health board on it '
-        'is read in Foxglove\'s Diagnostics panel and by rqt_robot_monitor, '
-        'and recorded in the run bag; nothing in the loop acts on it.',
     '/annotations':
         'what the vision stack sees, for a human: mongla_batighor/overlay.py '
         'publishes it and Lichtblick\'s image panel draws it over the '
@@ -151,6 +140,12 @@ PUBLISHED_UNREAD = {
 
 # Subscribed with no in-graph publisher -> what actually feeds it.
 SUBSCRIBED_UNFED = {
+    '/mongla/doing':
+        'published by the manager through `doing.TOPIC`, a constant the '
+        'scanner cannot resolve; the mongla-up dashboard (dash.py) reads it.',
+    '/rosout':
+        'published by rclpy for every node; the mongla-up dashboard shows it '
+        'as the filtered log.',
     '/mongla/batighor/teleop':
         'published by a browser: Lichtblick\'s Teleop panel, through the '
         'bridge\'s client_topic_whitelist (batighor.launch.py); helm.py reads it.',
