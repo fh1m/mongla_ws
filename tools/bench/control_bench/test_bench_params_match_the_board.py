@@ -87,7 +87,9 @@ def test_the_defaults_and_the_board_disagree_on_pilot_yaw_rate():
 def test_the_divergence_is_invisible_to_the_mixer_and_large_in_the_cascade():
     """Why the existing falsifier could not catch it: the mixer reads no
     retuned parameter, so it agrees under either set. The cascade does not."""
-    dflt = Board().defaults()
+    board = Board().from_board()
+    spin = board.spin_min        # the one retuned output-stage parameter (0.15 then, 0.03 now)
+    dflt = Board().defaults().set_params(spin_min=spin)
     mix_d, dsh_d = dflt.mix(yaw=0.30), dflt.to_dshot(dflt.mix(yaw=0.30))
     board = Board().from_board()
     assert board.mix(yaw=0.30) == mix_d
@@ -103,8 +105,12 @@ def test_the_divergence_is_invisible_to_the_mixer_and_large_in_the_cascade():
             _, _, y = b.stabilize(stick_yaw=pct / 100.0)
         return y
 
+    # Only the pilot's yaw rate differs between the two arms: the defaults have since
+    # taken the flown rate gains, the feedforward and the acceleration limits, so a
+    # whole-defaults arm no longer isolates it.
+    default_rate = Board().defaults().get_param('PILOT_YAW_RATE')
     hi = tau(lambda: Board().from_board(), 5.0)
-    lo = tau(lambda: Board().defaults(), 5.0)
+    lo = tau(lambda: Board().from_board().set_param('PILOT_YAW_RATE', default_rate), 5.0)
     assert hi / lo == pytest.approx(3.5556, rel=0.02)
 
 

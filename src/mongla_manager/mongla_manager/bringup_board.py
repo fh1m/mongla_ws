@@ -556,6 +556,26 @@ def _water_set_verdict(read: dict) -> tuple[str, str, str]:
     return (WARN, 'not the set flown in water', ' | '.join(parts))
 
 
+def _trial_set_verdict(read: dict) -> tuple[str, str, str]:
+    """Which of the not-yet-flown settings is this board on (water_board_set.TRIAL_SET)?
+
+    Never FAIL and never a water claim: a setting off its trial value is the A/B's
+    other arm, so it is named, not refused. A board that does not know a setting is
+    running firmware without the pull request that adds it."""
+    from .water_board_set import TRIAL_SET, trial_set_state
+    missing, off, on = trial_set_state(read)
+    if len(missing) == len(TRIAL_SET):
+        return (WARN, 'trial settings unread',
+                'the board answered none of them: firmware before srot #210 and #211')
+    parts = [f'on: {", ".join(on)}' if on else 'none on']
+    if off:
+        parts.append('off: ' + '; '.join(off))
+    if missing:
+        parts.append(f'not on this board: {", ".join(missing)}')
+    level = PASS if not missing else WARN
+    return (level, 'trial settings (built, never flown)', ' | '.join(parts))
+
+
 def _resolve_srot_for_check(device: str = '') -> tuple[str, str]:
     """(conn, probe_state) for the SROT board. `probe_state` is '', 'mavlink',
     'busy' or 'silent' -- '' when the operator named the endpoint explicitly.
@@ -767,8 +787,9 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
         out.append(_icm_verdict(named))
         out.append(_gcs_failsafe_verdict(_read_param(conn, 'FS_GCS_ENABLE'),
                                          _read_param(conn, 'FS_GCS_COMPID')))
-        from .water_board_set import WATER_SET
+        from .water_board_set import TRIAL_SET, WATER_SET
         out.append(_water_set_verdict({n: _read_param(conn, n) for n in WATER_SET}))
+        out.append(_trial_set_verdict({n: _read_param(conn, n) for n in TRIAL_SET}))
     except Exception as exc:                       # noqa: BLE001
         out.append((FAIL, 'SROT MAVLink probe raised', str(exc)))
     finally:

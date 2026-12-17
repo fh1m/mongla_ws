@@ -10,7 +10,7 @@
 for, a neural accelerator that does nothing but see, and a rule that no number appears anywhere
 in this repository without the measurement that produced it.**
 
-[![tests](https://img.shields.io/badge/tests-7%20336%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20manual%20control%202026--12--14-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
+[![tests](https://img.shields.io/badge/tests-7%20698%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20manual%20control%202026--12--14-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 **Lineage.** The stack this repository began as competed at **RoboSub 2026** (8th of 58,
 6 234 points) on the programme's Pixhawk vehicle, a year after the author's vision stack did
@@ -80,7 +80,7 @@ success while doing nothing.
 > judge whether it drives itself underwater: it does, on depth, heading and a clock. Whether it
 > finds a gate with its cameras nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 169 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 170 measurement entries, of
 which 19 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -139,7 +139,7 @@ git clone https://github.com/fh1m/mongla_ws && cd mongla_ws
 ./build_mongla.sh                      # colcon build, eight packages
 source install/setup.bash
 
-# the tests (8 suites, 7 354 of them, ~5 minutes)
+# the tests (8 suites, 7 715 of them, ~5 minutes)
 python3 -m pytest -q                   # all six; a full run rewrites docs/stats.json
 ```
 </details>
@@ -988,16 +988,16 @@ rather than a desk, so they are written to be reused:
 
 | package | what it owns | Python LOC | test files |
 |---|---|---:|---:|
-| [`mongla_vision`](.claude/context/packages/mongla_vision/README.md) | cameras, Hailo detection, the lock ladder, optical flow, optics | 29 046 | 198 |
-| [`mongla_control`](.claude/context/packages/mongla_control/README.md) | the verbs and the board driver — a pure library, **zero entry points** | 12 603 | 90 |
-| [`mongla_planner`](.claude/context/packages/mongla_planner/README.md) | the `mongla` CLI, the mission DSL, the missions | 9 027 | 63 |
-| [`mongla_manager`](.claude/context/packages/mongla_manager/README.md) | `auv_manager_node` — the one node that talks to the board | 9 782 | 95 |
-| [`mongla_localization`](.claude/context/packages/mongla_localization/README.md) | the right-invariant EKF, retrodiction, course priors, heading anchor | 4 437 | 35 |
+| [`mongla_vision`](.claude/context/packages/mongla_vision/README.md) | cameras, Hailo detection, the lock ladder, optical flow, optics | 29 132 | 199 |
+| [`mongla_control`](.claude/context/packages/mongla_control/README.md) | the verbs and the board driver — a pure library, **zero entry points** | 12 874 | 94 |
+| [`mongla_planner`](.claude/context/packages/mongla_planner/README.md) | the `mongla` CLI, the mission DSL, the missions | 9 600 | 67 |
+| [`mongla_manager`](.claude/context/packages/mongla_manager/README.md) | `auv_manager_node` — the one node that talks to the board | 10 738 | 104 |
+| [`mongla_localization`](.claude/context/packages/mongla_localization/README.md) | the right-invariant EKF, retrodiction, course priors, heading anchor | 4 437 | 36 |
 | [`mongla_interfaces`](.claude/context/packages/mongla_interfaces/README.md) | one action, one state topic — the entire ROS surface | IDL | — |
 | [`mongla_runtime`](.claude/context/packages/mongla_runtime/README.md) | how every node runs: executor, clean Ctrl-C, `bringup.yaml`, restarts, realtime | 600 | 5 |
 | [`mongla_batighor`](.claude/context/packages/mongla_batighor/README.md) | Batighor, the operator center: Lichtblick served from Kutum, on our layouts | 267 | 2 |
 
-**481 test files against the source.** The ROS surface really is that small: one action
+**500 test files against the source.** The ROS surface really is that small: one action
 `/mongla/move` carrying one verb per goal, and one topic `/mongla/state` published twice a second,
 where an absent value is `NaN` and never `0.0`.
 
@@ -1297,10 +1297,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **169 entries, 1,336 rows of numbers**, each with the method, the conditions and the bar it had
+on: **170 entries, 1,342 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**19 of those 169 entries say in their own title that they took an earlier result back.** 10
+**19 of those 170 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 
@@ -1315,17 +1315,17 @@ is how a team finds out at the venue.
 
 <!-- stats:table:begin -->
 ```
-mongla_control       1 943 passed        the verbs, the wire, the refusals
-mongla_vision        2 014 passed        detection, the lock ladder, optics, flow
-mongla_manager       1 122 passed        the node, bring-up gates, the docs contract
-mongla_planner         629 passed        the CLI, the DSL, the missions
-mongla_localization    504 passed        the filter, retrodiction, course priors
+mongla_control       2 023 passed        the verbs, the wire, the refusals
+mongla_vision        2 047 passed        detection, the lock ladder, optics, flow
+mongla_manager       1 216 passed        the node, bring-up gates, the docs contract
+mongla_planner         702 passed        the CLI, the DSL, the missions
+mongla_localization    521 passed        the filter, retrodiction, course priors
 mongla_runtime          72 passed        how every node runs, restarts and stops
-mongla_batighor        353 passed        the operator center
-test/ (repo-wide)      594 passed        nothing unreachable, the retired stack stays retired
-tools/bench            105 passed        the control bench against the firmware candidate
+mongla_batighor        362 passed        the operator center
+test/ (repo-wide)      645 passed        nothing unreachable, the retired stack stays retired
+tools/bench            110 passed        the control bench against the firmware candidate
                      ─────────────
-                     7 336 passed, 0 failed
+                     7 698 passed, 0 failed
 ```
 <!-- stats:table:end -->
 
@@ -1345,7 +1345,7 @@ Some of those tests are unusual enough to be worth naming:
 ```mermaid
 flowchart LR
     DEV["a change"] --> HOOK["editor hooks<br/>py_compile + the matching test file<br/>+ the doc guards on a doc edit"]
-    HOOK --> UNIT["8 suites · 7 336 tests"]
+    HOOK --> UNIT["8 suites · 7 698 tests"]
     UNIT --> GUARD["the drift guards"]
     GUARD --> G1["test_doc_drift<br/>docs vs code"]
     GUARD --> G2["test_srot_protocol_drift<br/>our wire copy vs THEIR headers"]

@@ -1,8 +1,8 @@
 """The board parameters flown in water are checked, not remembered (measured-bars §124)."""
 
-from mongla_manager.bringup_board import _water_set_verdict
+from mongla_manager.bringup_board import _trial_set_verdict, _water_set_verdict
 from mongla_manager.bringup_grade import PASS, WARN
-from mongla_manager.water_board_set import WATER_SET
+from mongla_manager.water_board_set import TRIAL_SET, WATER_SET
 
 
 def _float32(x):
@@ -45,3 +45,28 @@ def test_the_set_is_the_one_in_the_ledger():
         num = f'{value:g}'
         assert re.search(rf'{re.escape(name)}`?\s+{re.escape(num)}\b', sec), \
             f'{name} {num} is not what §124 says'
+
+
+def _trial(**over):
+    read = {k: _float32(v) for k, (v, _) in TRIAL_SET.items()}
+    read.update(over)
+    return read
+
+
+def test_a_board_on_every_trial_setting_passes_and_never_claims_water():
+    level, title, why = _trial_set_verdict(_trial())
+    assert level == PASS and 'never flown' in title and 'off' not in why
+
+
+def test_the_ab_arm_with_the_cascade_off_is_named_not_refused():
+    level, _, why = _trial_set_verdict(_trial(DEPTH_VEL_MAX=0.0))
+    assert level == PASS and 'DEPTH_VEL_MAX 0 (trial 0.1)' in why
+
+
+def test_firmware_without_the_cascade_names_the_pull_request():
+    level, _, why = _trial_set_verdict(_trial(DEPTH_VEL_MAX=None, TURN_HOLD_I=None))
+    assert level == WARN and 'srot #210' in why and 'srot #211' in why
+
+
+def test_no_trial_setting_is_also_a_water_setting():
+    assert not set(TRIAL_SET) & set(WATER_SET)

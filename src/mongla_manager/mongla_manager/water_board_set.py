@@ -43,8 +43,38 @@ WATER_SET = {
     'MOVE_YAW_RATE': 45.0,
 }
 
+#: Settings new since that water, on the board for the next water A/B, each with the
+#: firmware pull request that added it and the value to compare against. These are
+#: BUILT, NEVER FLOWN: they are kept apart from WATER_SET so a pass here never reads
+#: as water evidence. A value that water confirms moves up into WATER_SET.
+TRIAL_SET = {
+    # srot #210: the depth cascade (0 = the single loop flown on 2026-12-15).
+    'DEPTH_VEL_MAX': (0.10, 'srot #210'),
+    'MOVE_DEPTH_ACC': (0.10, 'srot #210'),
+    'DEPTH_SEAT_M': (0.10, 'srot #210'),
+    # srot #211: board turns hold the yaw rate integrator.
+    'TURN_HOLD_I': (1.0, 'srot #211'),
+    # srot #200: the yaw feedforward fitted from the 12-15 turns; the board keeps its
+    # own stored value, which read 0 after a reflash.
+    'ATC_RAT_YAW_FF': (0.08, 'srot #200'),
+}
+
 #: Relative tolerance. The board stores float32, so 0.035 reads back 0.0350000001.
 _REL_TOL = 1e-4
+
+
+def trial_set_state(read: dict[str, float | None]) -> tuple[list[str], list[str], list[str]]:
+    """(missing, off, on) for TRIAL_SET. `off` names a setting at another value."""
+    missing, off, on = [], [], []
+    for name, (want, pr) in TRIAL_SET.items():
+        got = read.get(name)
+        if got is None:
+            missing.append(f'{name} ({pr})')
+        elif abs(got - want) > _REL_TOL * max(abs(want), 1e-9):
+            off.append(f'{name} {got:g} (trial {want:g})')
+        else:
+            on.append(name)
+    return missing, off, on
 
 
 def water_set_differences(read: dict[str, float | None]) -> tuple[list[str], list[str]]:
