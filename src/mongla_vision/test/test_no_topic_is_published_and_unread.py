@@ -46,6 +46,11 @@ PUBLISHED_UNREAD = {
     '/mongla/esc_rpm':
         'operator telemetry. 958/958 frames read exactly 0 with nothing '
         'attached, so it is watched by a human rather than acted on.',
+    '/mongla/esc_temp':
+        'operator telemetry: each ESC\'s temperature, NaN where it has not '
+        'reported. Read by Batighor (the Thrust panel, last reading with its '
+        'age) and by the review from the bag; the board warns on its own limit '
+        '(FS_ESC_TEMP, srot #201), so nothing in the graph acts on it.',
     '/mongla/safety':
         'operator telemetry: leak, kill and the barometer as tri-states '
         '(node_telemetry.safety_of). Read by Batighor (the Vehicle tab\'s '

@@ -941,6 +941,27 @@ const RPM_ABSENT = -2147483648;
 const rpmOf = (data) => Array.from(data || []).map((r) => (r === RPM_ABSENT ? null : r));
 const rpmPeak = (rpm) => Math.max(1000, ...rpm.filter((r) => r !== null).map((r) => Math.abs(r)));
 
+// /mongla/esc_temp: deg C per ESC slot, NaN where that ESC has not reported. Each ESC
+// reports every 1 to 2 s over USB and every 5 s over LoRa (srot #201), and not at all
+// with its power cut, so each slot keeps its last reading and the time it arrived:
+// shown with its age, never as a current zero. ESC_TEMP_HOT is the review's bar
+// (srot_replay esc_temp_c, measured-bars §126).
+const ESC_TEMP_HOT = 90;
+function foldEscTemp(s, data) {
+  const now = heard();
+  s.temp = s.temp || [];
+  Array.from(data || []).forEach((t, i) => {
+    if (Number.isFinite(t)) s.temp[i] = { c: t, at: now };
+  });
+  s.tAt = now;
+}
+const escTempCell = (t) => {
+  if (!t) return ["--", ""];
+  const age = ageS(t.at);
+  const txt = `${num(t.c, 0)} C` + (age > FRESH_S ? ` (${num(age, 0)} s ago)` : "");
+  return [txt, t.c >= ESC_TEMP_HOT ? "warn" : age > FRESH_S ? "stale" : ""];
+};
+
 function vitalsOf(s, now) {
   const v = s.v || {};
   const stale = !s.vAt || (now - s.vAt) / 1000 > FRESH_S;
@@ -1512,9 +1533,10 @@ const INSTRUMENTS = {
 
   Thrust: {
     title: "Thrust",
-    topics: ["/mongla/demand", "/mongla/esc_rpm", "/mongla/state", "/mongla/thruster_pack"],
+    topics: ["/mongla/demand", "/mongla/esc_rpm", "/mongla/esc_temp", "/mongla/state", "/mongla/thruster_pack"],
     fold(s, topic, m) {
       if (topic === "/mongla/demand") { s.demand = m.vector; s.dAt = heard(); }
+      else if (topic === "/mongla/esc_temp") foldEscTemp(s, m.data);
       else if (topic === "/mongla/esc_rpm") {
         s.rpm = rpmOf(m.data); s.rAt = heard();
         s.peak = Math.max(s.peak || 1000, rpmPeak(s.rpm));
@@ -1538,6 +1560,10 @@ const INSTRUMENTS = {
             r === null ? el("span", { class: "note" }, "--")
               : el("div", { style: `width:100%;height:${(100 * Math.abs(r)) / s.peak}%;background:${r < 0 ? "var(--mb-amber)" : "var(--mb-sea)"};border-radius:2px 2px 0 0` }),
             el("span", { class: "note" }, String(i + 1))))) : null,
+        el("div", { class: "note" }, (s.temp || []).length
+          ? `ESC temperature, last reading of each (warn at ${ESC_TEMP_HOT} C)`
+          : "no ESC temperature yet: ESCs unpowered, or a board before srot #198"),
+        (s.temp || []).length ? kv(...Array.from(s.temp, (t, i) => [`M${i + 1}`, ...escTempCell(t)])) : null,
         kv(["demand age", `${num(ageS(s.dAt), 1)} s`, ageS(s.dAt) > FRESH_S ? "warn" : ""],
           ["ESC age", `${num(ageS(s.rAt), 1)} s`, ageS(s.rAt) > FRESH_S ? "warn" : ""],
           ["thruster pack", ageS(s.pAt) <= FRESH_S ? num(s.pack && s.pack.voltage, 2, " V") : "--"],
@@ -1923,7 +1949,7 @@ async function syncBrowserLayouts() {
 }
 
 module.exports = {
-  healthNow, managerHeard, vitalsOf, rpmOf, signalBars, WATCH_CELLS, captionOf, foldCaption, fitText, NAV_WHY_CHARS,
+  healthNow, managerHeard, vitalsOf, rpmOf, foldEscTemp, escTempCell, signalBars, WATCH_CELLS, captionOf, foldCaption, fitText, NAV_WHY_CHARS,
   attitudeOf, depthRate, vitalsSvg, chainBoxes, chainSvg, classesOf, staleWorking, layoutUpdates,
   activate(extensionContext) {
     syncLayouts().catch((e) => console.warn(`[batighor] layout sync: ${e}`));

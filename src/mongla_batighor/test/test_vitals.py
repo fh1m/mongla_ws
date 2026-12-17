@@ -21,7 +21,7 @@ def _run(probe: str):
            f'const VERBS={json.dumps(verbs())};')
     js = (pre + (PANELS / 'common.js').read_text() + (PANELS / 'instruments' / 'extension.js').read_text()
           + '\nconst X=module.exports;\n' + probe)
-    out = subprocess.run(['node', '-e', js], capture_output=True, text=True, timeout=30)
+    out = subprocess.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
 
@@ -219,3 +219,27 @@ process.stdout.write(JSON.stringify([rpm, g.peak]));''')
     rpm, peak = out
     assert rpm == [2700, None, 5300, 0]       # the slot kept, the speed absent
     assert peak == 5300
+
+
+@NEEDS_NODE
+def test_an_esc_temperature_is_its_last_reading_with_its_age_never_a_zero():
+    """/mongla/esc_temp is NaN where an ESC has not reported, and an ESC reports
+    every 1 to 5 s or not at all with its power cut. Falsified three ways: a NaN
+    drawn as 0 C, a later NaN erasing the last real reading, or an old reading
+    shown as current (no age), or 95 C not marked warn."""
+    out = _run(r'''
+const real = Date.now;
+const s = {};
+Date.now = () => 100000; X.foldEscTemp(s, [41, NaN, 95]);
+Date.now = () => 101000; X.foldEscTemp(s, [NaN, NaN, NaN]);
+const fresh = Array.from(s.temp, (t) => X.escTempCell(t));
+Date.now = () => 130000;
+const old = Array.from(s.temp, (t) => X.escTempCell(t));
+Date.now = real;
+process.stdout.write(JSON.stringify([s.temp.length, fresh, old]));''')
+    n, fresh, old = out
+    assert n == 3
+    assert fresh[0] == ['41 C', '']                     # kept through the NaN frame
+    assert fresh[1] == ['--', '']                       # never reported: absent, not 0
+    assert fresh[2][1] == 'warn'                        # 95 >= the 90 C bar
+    assert old[0][0].startswith('41 C (') and old[0][1] == 'stale'   # said old

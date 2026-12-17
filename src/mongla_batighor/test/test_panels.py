@@ -490,7 +490,7 @@ def test_the_desktop_app_takes_kutums_layout_unless_the_operator_edited_it():
           + _json.dumps(records) + ',' + _json.dumps(served) + ',"now")));')
     pre = ('const module={exports:{}};const CAMERAS=["forward","downward"],VERBS={},'
            'TUNABLE={},THEME_CSS="";')
-    out = _sp.run(['node', '-e', pre + js],
+    out = _sp.run(['node', '-'], input=pre + js,
                   capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     got = _json.loads(out.stdout)
@@ -521,7 +521,7 @@ def test_the_status_strip_says_what_it_sees_and_marks_the_tabs():
          'health': [{'name': 'baro', 'level': 3, 'at': 1000}, {'name': 'imu', 'level': 0, 'at': 1000}]}
     js = (pre + (PANELS / 'common.js').read_text() + INSTRUMENTS_JS
           + f'\nprocess.stdout.write(JSON.stringify(module.exports.statusOf({_json.dumps(s)}, 1500)));')
-    out = _sp.run(['node', '-e', js], capture_output=True, text=True, timeout=30)
+    out = _sp.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     got = _json.loads(out.stdout)
     cells = {k: (v, lvl) for k, v, lvl, *_ in got['cells']}
@@ -532,7 +532,7 @@ def test_the_status_strip_says_what_it_sees_and_marks_the_tabs():
     # A view whose feed has gone quiet (a starved link, 2026-11-23) must not
     # read as calm: the last word stays, with its age, as a warning.
     js_old = js.replace('statusOf(' + _json.dumps(s) + ', 1500)', 'statusOf(' + _json.dumps(s) + ', 4600)')
-    old = _sp.run(['node', '-e', js_old], capture_output=True, text=True, timeout=30)
+    old = _sp.run(['node', '-'], input=js_old, capture_output=True, text=True, timeout=30)
     assert old.returncode == 0, old.stderr
     cells = {k: (v, lvl) for k, v, lvl, *_ in _json.loads(old.stdout)['cells']}
     assert cells['vehicle'] == ('ARMED  3.6 s old', 'warn'), cells['vehicle']
@@ -567,7 +567,7 @@ def test_the_mission_text_marks_the_line_that_sent_the_verb():
              's.aliveAt=Date.now()-60000; out.push(text(I.draw(s)[0]));'
              'process.stdout.write(JSON.stringify(out));')
     js = pre + shim + (PANELS / 'common.js').read_text() + INSTRUMENTS_JS + probe
-    out = _sp.run(['node', '-e', js], capture_output=True, text=True, timeout=30)
+    out = _sp.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     empty, n, now, entry, head, ended = _json.loads(out.stdout)
     assert 'no /mongla/mission/source' in empty
@@ -609,7 +609,7 @@ def test_a_panel_that_mounts_late_is_handed_what_came_before_at_its_own_age():
              'process.stdout.write(JSON.stringify([spy.s.doing&&spy.s.doing.now.verb,'
              ' Math.round((Date.now()-spy.s.aliveAt)/1000)]));')
     js = pre + shim + (PANELS / 'common.js').read_text() + INSTRUMENTS_JS + probe
-    out = _sp.run(['node', '-e', js], capture_output=True, text=True, timeout=30)
+    out = _sp.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     verb, alive_age = _json.loads(out.stdout)
     assert verb == 'surface'                 # the second panel has /mongla/doing
@@ -653,7 +653,7 @@ def test_the_pilot_keeps_the_helm_while_another_view_is_open():
              ' answer="watching"; await tick(); await tick(); await tick();'
              ' process.stdout.write(JSON.stringify([while_pilot, calls.length, calls]));})();')
     js = pre + shim + (PANELS / 'common.js').read_text() + HELM_JS + probe
-    out = _sp.run(['node', '-e', js], capture_output=True, text=True, timeout=30)
+    out = _sp.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     while_pilot, total, who = _json.loads(out.stdout)
     assert while_pilot == 2, 'the beat goes on after the panel is gone'
@@ -690,7 +690,7 @@ def test_a_calibration_button_outlives_the_states_that_follow_it():
     common = (PANELS / 'common.js').read_text().replace(
         'context.panelElement.append(box);', 'context.panelElement.append(box); globalThis.ROOT = box;')
     js = pre + shim + common + (PANELS / 'calibrate' / 'extension.js').read_text() + probe
-    out = _sp.run(['node', '-e', js], capture_output=True, text=True, timeout=30)
+    out = _sp.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     found, kept, rebuilt_same, disabled = _json.loads(out.stdout)
     assert found and not disabled, 'a named operator sees an apply button'
@@ -733,7 +733,7 @@ def test_the_log_folds_a_repeated_warning_into_one_line_with_a_count():
           # the heartbeat's setInterval would keep node running
           + 'process.exit(0);')
     pre = 'const module={exports:{}};const VERBS={},TUNABLE={},THEME_CSS="";'
-    out = _sp.run(['node', '-e', pre + (PANELS / 'common.js').read_text() + js],
+    out = _sp.run(['node', '-'], input=pre + (PANELS / 'common.js').read_text() + js,
                   capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     got = _json.loads(out.stdout)
@@ -785,7 +785,7 @@ out.words = [X.videoWords(1, ""), X.videoWords(0.5, "ab12", "ab12"), X.videoWord
 process.stdout.write(JSON.stringify(out));
 process.exit(0);
 ''')
-    run = _sp.run(['node', '-e', js], capture_output=True, text=True, timeout=30)
+    run = _sp.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert run.returncode == 0, run.stderr
     got = _json.loads(run.stdout)
     assert got['calm'] == ['to kutum', 'lag 0.00 s  video x0.5', 'ok', 4], got['calm']
@@ -821,7 +821,7 @@ out.deadVerb = X.statusOf(s, 5000).cells.find((c) => c[0] === "verb");
 process.stdout.write(JSON.stringify(out));
 process.exit(0);
 """
-    run = _sp.run(['node', '-e', js], capture_output=True, text=True, timeout=30)
+    run = _sp.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert run.returncode == 0, run.stderr
     got = _json.loads(run.stdout)
     assert got['freshHealth'][2] == 'ok', got
@@ -857,7 +857,7 @@ def test_the_localization_card_says_why_flow_is_uncalibrated_in_full():
              'out.push(I.draw(s).map(text).join("|"));'
              'process.stdout.write(JSON.stringify(out));')
     js = pre + shim + (PANELS / 'common.js').read_text() + INSTRUMENTS_JS + probe
-    out = _sp.run(['node', '-e', js], capture_output=True, text=True, timeout=30)
+    out = _sp.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     bad, good = _json.loads(out.stdout)
     assert 'flow scale' + why in bad, bad
@@ -877,7 +877,7 @@ def test_a_failed_safety_verb_never_reads_like_one_that_took():
           + 'f({event:"disarm ended",ok:true,message:"disarmed"}),f({event:"pilot ana went silent"})]));'
           + 'process.exit(0);')
     pre = 'const module={exports:{}};const VERBS={},TUNABLE={},THEME_CSS="";'
-    out = _sp.run(['node', '-e', pre + (PANELS / 'common.js').read_text() + js],
+    out = _sp.run(['node', '-'], input=pre + (PANELS / 'common.js').read_text() + js,
                   capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     bad, good, plain = _json.loads(out.stdout)
@@ -904,7 +904,7 @@ def test_a_typed_verb_line_is_the_clis_grammar_checked_before_it_is_sent():
           + f'\nprocess.stdout.write(JSON.stringify({_json.dumps(lines)}.map((l) => parseVerbLine(l, VERBS))));'
           + 'process.exit(0);')
     pre = f'const module={{exports:{{}}}};const VERBS={_json.dumps(verbs())},TUNABLE={{}},THEME_CSS="";'
-    out = _sp.run(['node', '-e', pre + (PANELS / 'common.js').read_text() + js],
+    out = _sp.run(['node', '-'], input=pre + (PANELS / 'common.js').read_text() + js,
                   capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     got = _json.loads(out.stdout)
@@ -946,7 +946,7 @@ def test_a_copy_of_another_revision_is_replaced_in_a_browser_and_the_desktop():
           + 'process.stdout.write(JSON.stringify([e.staleWorking(r), e.layoutUpdates(r, served, "now").update]));')
     pre = ('const module={exports:{}};const CAMERAS=["forward","downward"],VERBS={},'
            'TUNABLE={},THEME_CSS="";')
-    out = _sp.run(['node', '-e', pre + js], capture_output=True, text=True, timeout=30)
+    out = _sp.run(['node', '-'], input=pre + js, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     for got in _json.loads(out.stdout):
         assert [r['layout']['name'] for r in got] == ['old']
