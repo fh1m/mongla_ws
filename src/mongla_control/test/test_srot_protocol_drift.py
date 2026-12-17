@@ -1063,3 +1063,27 @@ def test_a_nav_timing_part_decodes_by_position():
     got = sp.nav_timing_part(data)
     assert got[sp.NAV_TIMING_FIELDS[56]] == 0.0 and got[sp.NAV_TIMING_FIELDS[111]] == 55.0
     assert sp.nav_timing_part([2.0, 0.0] + [0.0] * 56) == {}
+
+
+def test_move_defaults_match_the_firmware():
+    """The ACK budget of every board move is sized from these. A host copy at twice the
+    firmware's dive rate gave each dive half the time it takes (0.20 against 0.10 m/s
+    until 2026-12-18)."""
+    cfg = _read('include', 'config.h')
+    for name, ours in (('MOVE_DEPTH_RATE', sp.MOVE_DEPTH_RATE),
+                       ('MOVE_YAW_RATE', sp.MOVE_YAW_RATE),
+                       ('MOVE_CRUISE_MAX', sp.MOVE_CRUISE_MAX)):
+        m = re.search(rf'#define\s+DEF_{name}\s+([\d.]+)f?', cfg)
+        assert m, f'DEF_{name} not found in include/config.h'
+        assert float(m.group(1)) == ours, f'firmware DEF_{name} is {m.group(1)}, we assume {ours}'
+
+
+def test_no_named_channel_is_longer_than_the_wire_carries():
+    """NAMED_VALUE_FLOAT.name is 10 characters and the board does not shorten its own
+    string, so a longer name arrives cut and the host looks for one that never comes
+    (DEPTH_TRIM_L reached the wire as DEPTH_TRIM, 2026-12-18). BARO_HEALTH is the one
+    old exception, read as sp.NAME_BARO_HEALTH."""
+    sent = set(re.findall(r'(?:sendNamed\(\s*\w+\s*,|diagnostic\()\s*"([A-Z0-9_]+)"',
+                          _read('src', 'comms', 'mav_stream.cpp')))
+    long = sorted(n for n in sent if len(n) > 10 and n != 'BARO_HEALTH')
+    assert not long, f'cut to 10 characters on the wire: {long}'

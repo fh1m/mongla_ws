@@ -49,19 +49,11 @@ int bench_num_thrusters(void) { return NUM_THRUSTERS; }
 // thrust curve and the bench would disagree with the board for a reason nobody
 // could see.
 //
-// Caution: DEF_MOT_BAT_V_MAX is 0.0, which means battery compensation is OFF in the
-// COMPILED DEFAULTS. It is NOT off on the vehicle: the board reads back 16.8
-// (2026-09-23), so compensation is configured there. An earlier version of this
-// comment claimed the 0.0 default "matches the board's measured behaviour",
-// which the capture contradicts -- corrected.
-//
-// It stays 0.0 here because a default is what this function writes; use
-// `from_board()` for the vehicle's value. And note that even with v_max set,
-// `batteryScale()` returns 0 until the board has SEEN a pack voltage, so a
-// bench scenario is uncompensated unless it calls `set_battery`. Measured
-// effect of getting this wrong: at most 1.0 percentage point of output across
-// the whole 13.2-16.8 V range, so it does not move a threshold -- but it is
-// stated rather than assumed.
+// DEF_MOT_BAT_V_MAX is 16.8, the full 4S pack the vehicle flies (it was 0.0, off,
+// until srot #19x; the board read back 16.8 from 2026-09-23). `batteryScale()` is
+// still 0 until a pack voltage is seen, so a bench scenario is uncompensated unless
+// it calls `set_battery`. Effect: at most 1.0 percentage point of output across
+// 13.2-16.8 V, so it does not move a threshold.
 void bench_params_defaults(void) {
     memset(&g_params, 0, sizeof(g_params));
     g_params.mot_thst_expo = DEF_MOT_THST_EXPO;

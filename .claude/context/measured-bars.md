@@ -198,6 +198,7 @@ is how `recommend()` happened.
 - [125. WHAT IS LEFT OF THE JERK IS THE DEPTH LOOP'S D TERM ON PRESSURE NOISE; FUSING THE ICM CUTS IT 2.6x ON THE SAME DATA (2026-12-16)](#125-what-is-left-of-the-jerk-is-the-depth-loops-d-term-on-pressure-noise-fusing-the-icm-cuts-it-26x-on-the-same-data-2026-12-16)
 - [126. THE ESCS RUN HOT, THE TURNS LAG A FEEDFORWARD COULD SUPPLY, AND THE BOARD NOW SENDS ITS VIBRATION (2026-12-16)](#126-the-escs-run-hot-the-turns-lag-a-feedforward-could-supply-and-the-board-now-sends-its-vibration-2026-12-16)
 - [127. THE BNO DROPOUTS ARE NOT THE JERK, AND THE 500 HZ LOOP RUNS ON A 200 HZ GYRO (2026-12-18)](#127-the-bno-dropouts-are-not-the-jerk-and-the-500-hz-loop-runs-on-a-200-hz-gyro-2026-12-18)
+- [128. THE DIVE PLUNGE WAS THE SURFACE PUSH CARRIED UNDER; A SPEED-CLAMPED CASCADE WITH A SEATED TRIM ENDS IT IN THE MODEL (2026-12-18)](#128-the-dive-plunge-was-the-surface-push-carried-under-a-speed-clamped-cascade-with-a-seated-trim-ends-it-in-the-model-2026-12-18)
 <!-- contents:end -->
 
 ---
@@ -10263,3 +10264,56 @@ gap 36 ms against a 500 ms limit. #207 (open) trains the ICM bias and heading on
 (`ICM_BIAS_TAU`, 60 s, on by default): in a five-minute truth case with a warming gyro the worst
 heading error falls from 42.2 deg to 0.88 deg (predicted 0.87). Not yet in water; the A/B is
 `ICM_BIAS_TAU` 60 against 0 on a long hold.
+
+## 128. THE DIVE PLUNGE WAS THE SURFACE PUSH CARRIED UNDER; A SPEED-CLAMPED CASCADE WITH A SEATED TRIM ENDS IT IN THE MODEL (2026-12-18)
+
+**Method.** The board's `CTRL_TRACE` (20 Hz) for all nine AUTO dives to 0.2 m on 2026-12-15, read
+from that day's flight log. Then a host case on the firmware's own depth code (srot
+`test/host/fixtures/depth_dive.cpp`): a hull with the surface buoyancy the trace shows, Bar30
+samples at 27 Hz with 0.8 cm noise, the gains flown that day.
+
+**What the trace shows.** The dive ramp finished in 1 to 2 s with the hull still about 14 cm above
+its target, and the heave output at -0.1 to -0.25: a hull that floats needs that much to break the
+surface. Once under, the same push was a plunge, 4.7 to 14.5 cm past the goal (each dive cut at
+the mission's next target; an earlier count of 16.9 cm ran into the next dive) at up to 0.29 m/s,
+and the hull then sat deep with a small upward demand while the integral bled off. The single loop
+asks 6 m/s of descent per metre of error, with no limit on speed, and its integrator holds position
+error.
+
+| depth law (host case) | overshoot | settled within 2 cm |
+|---|---|---|
+| single loop, the 12-15 gains, hull heavy at depth | 20.5 cm | never |
+| single loop, hull light at depth | 17.2 cm | 11.6 s |
+| cascade (`DEPTH_VEL_P` 1.2), trim right or 0.03 wrong, heavy or light | 0.6 to 1.4 cm | 6.1 to 9.5 s |
+| cascade without the seat | 9.0 cm | |
+| cascade without the speed clamp | 3.0 cm | |
+| cascade, `DEPTH_VEL_P` 1.2, worst of 30 dives over five noise seeds | 1.4 cm, rising **6.5 cm** back | 10.5 s |
+| cascade, `DEPTH_VEL_P` 2.0 (srot #212), the same 30 dives | 1.4 cm, rising 3.7 cm back | 8.3 s |
+
+**The bar that could not see.** Drawn beside the water trace (`tools/site/fig_dive.py`), the
+cascade at `DEPTH_VEL_P` 1.2 stopped near the goal and floated back up, which an overshoot bar
+does not measure, and its 10 s settle bar passed on one noise draw only. The rise back is the
+furthest the hull climbs from the deepest point it reached once the target arrived (measured
+from the goal, a first version never counted a hull that stopped short). Swept over `POS_P` 0.6
+to 1.5, `VEL_P` 1.2 to 3.0 and `VEL_I` 0.2 to 0.8 on five seeds, `VEL_P` 2.0 is the best, for 9 %
+more heave output jitter in a hold. The case now bars the rise at 4 cm, a bar set from the sweep.
+
+The cascade (srot #210, `DEPTH_VEL_MAX` 0.10 m/s) turns depth error into a vertical speed, clamped,
+and holds that speed with the integrator on speed error. When a descent takes the whole hull under
+(`DEPTH_SEAT_M` 0.10 m) the integral is reseated at the hold trim, which still holds learn
+(`DEPTH_TRIM` 0.05 as the seed, `DTRIM_LRN` on the link): seeded at -0.05 on a hull that needs
++0.05, it learned 0.050 in 60 s. Bar: overshoot at most 3 cm and settled by 10 s. It was 8 s until
+one case took 9.5 s and no gain setting cured it.
+
+**Turns** (srot #211, `TURN_HOLD_I` 1). A board turn holds the yaw rate integrator while it is far
+from its heading. Across 60 host turns (three hull dampings, five plants, four turns) the worst
+overshoot fell from 1.01 to 0.74 degrees and the mean from 0.39 to 0.17, and 90s took about 0.1 s
+longer. The bar is 0.8 degrees, which the law without the hold fails.
+
+**Not changed: `ALLOC_PRIO`.** Attitude-first allocation would protect roll and pitch from a
+saturated heave. But on 12-15 one armed sample in 3512 was scaled (§126), and the attitude-first
+path gives up frame 4's null-space redistribution. It stays 0 until water shows saturation.
+
+**Not yet in water.** The water A/B is `DEPTH_VEL_MAX` 0.10 against 0 over three dives each, and
+`TURN_HOLD_I` 1 against 0 over two 90s each. `bringup_check` names both under trial settings, kept
+apart from the set flown in water.

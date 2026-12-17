@@ -51,9 +51,15 @@ from plant import _load_pure                                      # noqa: E402
 dshot_signed = _load_pure('actuation_model').dshot_signed
 
 
+# The output stage as captured on 2026-09-22: MOT_SPIN_MIN was 0.15 then (the
+# 2026-09-23 parameter capture reads it back). The default is 0.03 since water
+# showed 0.15 kicking every idle motor; the captures can only be compared at theirs.
+CAPTURE_SPIN_MIN = 0.15
+
+
 @pytest.fixture(scope='module')
 def board():
-    return Board()
+    return Board().set_params(spin_min=CAPTURE_SPIN_MIN)
 
 
 def _sweep_row(axis: str, level: float) -> list[int]:
@@ -169,21 +175,28 @@ def test_the_saturation_scale_down_matches_the_measured_board(board):
 # ── the properties the board is known to have ────────────────────────────────
 
 def test_the_smallest_commandable_output_is_the_spin_floor(board):
-    """No deadband -- a FLOOR. The smallest non-zero demand already commands
-    ~15.8 % of full scale, which is why `VISION_YAW_MIN_PCT = 5.0` is not an
-    under-measured constant but the wrong model."""
+    """No deadband -- a FLOOR. The smallest non-zero demand commands the spin floor
+    and a little more: ~15.8 % of full scale at the capture's 0.15, ~4.7 % at
+    today's default 0.03."""
     tiny = abs(dshot_signed(board.one_to_dshot(0.006, 1)))
+    assert tiny / 999.0 > CAPTURE_SPIN_MIN
 
-    assert tiny / 999.0 > 0.15
+    today = Board().defaults()
+    assert today.spin_min == pytest.approx(0.03)
+    assert 0.03 < abs(dshot_signed(today.one_to_dshot(0.006, 1))) / 999.0 < 0.06
+    board.set_params(spin_min=CAPTURE_SPIN_MIN)       # one global: restore
 
 
-def test_battery_compensation_ships_off(board):
-    """`DEF_MOT_BAT_V_MAX = 0.0`. Feeding a voltage must change nothing until
-    the pack maximum is also set -- if this ever fails, a bench result fitted
-    with compensation on would silently disagree with the vehicle."""
+def test_battery_compensation_acts_only_on_a_pack_it_has_seen(board):
+    """`DEF_MOT_BAT_V_MAX = 16.8`: a 14.8 V pack is 0.881 of full, so each duty is
+    divided by it and the motor sees the same volts. With no voltage the scale is 0
+    and nothing changes -- a bench result is uncompensated unless it says so."""
     before = board.drive(forward=pilot_expo(0.5))
     board.set_battery(14.8, 0.1)
-
+    assert board.battery_scale == pytest.approx(14.8 / 16.8, abs=1e-4)
+    after = board.drive(forward=pilot_expo(0.5))
+    assert max(abs(dshot_signed(a)) for a in after) > max(abs(dshot_signed(b)) for b in before)
+    board.set_battery(0.0, 0.1)
     assert board.battery_scale == 0.0
     assert board.drive(forward=pilot_expo(0.5)) == before
 

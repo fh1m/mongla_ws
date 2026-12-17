@@ -146,6 +146,7 @@ For the figures and pages of the project site.
 | `board_panel.py` | The live board reading, as a figure on the page. |
 | `board_snapshot.py` | A live reading off the SROT board, for the site and the docs. |
 | `fig_buoyancy.py` | Draw where Mongla's foam and ballast go, on the hull's own CAD. |
+| `fig_dive.py` | The dive plunge, drawn: one real dive from 2026-12-15 beside the firmware's model of it. |
 | `fig_kutum.py` | Draw Kutum as the stack it is: six layers, what each one holds, and which file in kutum/ owns it. |
 | `fig_launch_switches.py` | Draw which processes each bringup switch starts, from the launch files themselves. |
 | `fig_prop_placement.py` | Draw why `prop_placement` adds the hull's error once: one pass, top view. |

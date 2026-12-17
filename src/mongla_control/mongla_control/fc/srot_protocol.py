@@ -493,7 +493,7 @@ def unit_to_mc_z(u: float) -> int:
 # For reference + host-side sanity clamps; the board owns the live values.
 MOVE_CRUISE_MAX = 0.80    # clamps a move's p3 speed
 MOVE_YAW_RATE   = 45.0    # deg/s default turn rate when p3=0
-MOVE_DEPTH_RATE = 0.20    # m/s dive/ascend ramp
+MOVE_DEPTH_RATE = 0.10    # m/s dive/ascend ramp (firmware DEF_MOVE_DEPTH_RATE)
 GAIN_FOR_AUTONOMY = 1.0   # MANUAL_CONTROL is halved until GAIN=1.0 (boots at 0.5)
 
 # Two firmware literals that are not parameters, so we carry copies and have
@@ -687,7 +687,7 @@ DEPTH_OFFSET_WARN_M = 0.20
 # shrinks the recovered error and the arming guard fails OPEN. A board still on the
 # old 0.5 read through this fallback would do that, so the board's own value is used
 # whenever it answers.
-DEPTH_P_DEFAULT = 2.0
+DEPTH_P_DEFAULT = 1.2    # firmware DEF_DEPTH_P, the gain flown on 2026-12-15
 
 # YAW_REF (NAMED_VALUE_FLOAT, fw rev 9) -- `yaw_ref::State`. ONLY 2 means the heading
 # is absolute; anything else and ATTITUDE.yaw is relative to wherever the BNO booted,

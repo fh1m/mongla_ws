@@ -135,6 +135,7 @@ class Board:
     def __init__(self):
         self._lib = _load()
         self._lib.bench_params_defaults()
+        self._lib.bench_set_battery(0.0, 0.1)     # no pack seen: uncompensated
         self._from_board = None
         assert self._lib.bench_num_thrusters() == NUM_THRUSTERS
 
@@ -163,6 +164,9 @@ class Board:
         cascade, and reserve `defaults()` for the mixer and the output stage,
         which read no parameter that has been retuned."""
         self._lib.bench_params_defaults()
+        # The library is one global, so a pack voltage another test fed would
+        # otherwise stay: forget it, as the board does when disarmed.
+        self._lib.bench_set_battery(0.0, 0.1)
         self._from_board = None
         return self
 
@@ -408,9 +412,8 @@ class Board:
         self._lib.bench_set_millis(int(ms))
 
     def set_battery(self, volts: float, dt_s: float = 0.1) -> None:
-        """Feed the thruster-pack voltage. `DEF_MOT_BAT_V_MAX` is 0.0, so
-        compensation is OFF in the shipped configuration and this does nothing
-        until `bat_v_max` is also set."""
+        """Feed the thruster-pack voltage. `DEF_MOT_BAT_V_MAX` is 16.8, the full
+        4S pack, so compensation acts from the first voltage; 0 V forgets it."""
         self._lib.bench_set_battery(volts, dt_s)
 
     @property

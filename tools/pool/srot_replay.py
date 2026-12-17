@@ -248,7 +248,8 @@ REVIEW_BARS = {
 # Reported, not barred: on the bench (2026-12-16, trace on, Bar30 failing) the control
 # loop read 0 overruns, DShot 0 to 3 a window and the sensor task about 490, so what
 # is normal in water is not yet known. measured-bars §126.
-REVIEW_COUNTERS = ('ICM_LOST', 'ICM_CTL_LO', 'ICM_ARM_LK', 'ICM_MISS', 'ICM_IO')
+REVIEW_COUNTERS = ('ICM_LOST', 'ICM_CTL_LO', 'ICM_ARM_LK', 'ICM_MISS', 'ICM_IO', 'BNO_LOST',
+                   'BNO_REINIT', 'ESPN_GAPS')
 REVIEW_HEALTH = ('CTL_OVR', 'DSH_OVR', 'SNS_OVR', 'BAR_TO', 'BAR_NACK', 'BNO_TO', 'BNO_NACK', 'ICM_TO',
                  'ICM_NACK', 'TX_DROP', 'TX_HB_DRP', 'PIC_TL_CRC', 'PIC_RP_CRC', 'REF_RATE',
                  'REF_GRAV', 'REF_ERR')

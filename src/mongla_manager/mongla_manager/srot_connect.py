@@ -124,7 +124,8 @@ _NAMED_GROUPS = (
     # 'BARO_HEALT' is the TRUNCATED wire name -- NAMED_VALUE_FLOAT.name is 10 chars
     # and the board does not shorten its own string. See sp.NAME_BARO_HEALTH.
     ('depth loop', ('DEPTH_CMD', 'DEPTH_ERR', 'DEPTH_OUT', 'MIX_VERT', 'MIX_VSGN',
-                    'MIX_ZSUM', 'MIX_ZNUM', 'BARO_P2P', 'BARO_HEALT', 'BARO_INIT')),
+                    'MIX_ZSUM', 'MIX_ZNUM', 'BARO_P2P', 'BARO_HEALT', 'BARO_INIT',
+                    'DTRIM_LRN')),
     ('move',       ('MV_STATE', 'MV_TYPE', 'MV_PROG', 'STUNT_PRG')),
     ('vehicle',    ('GAIN', 'KILL', 'LEAK', 'WTEMP', 'CURR', 'MAGACC', 'ATUNE',
                     'COMP_SEEN', 'FRAME_ACT', 'ESC_PRES', 'USER_CAP')),
@@ -139,7 +140,13 @@ _NAMED_GROUPS = (
                     'ICM_AX', 'ICM_AY', 'ICM_AZ', 'ICM_REF', 'ICM_LOST', 'ICM_CTL_LO',
                     'ICM_ARM_LK', 'ICM_EDGE', 'ICM_SKIP', 'ICM_DEFER', 'ICM_OVR',
                     'ICM_REINIT', 'ICM_ST_RDY', 'ICM_ST_0', 'ICM_ST_IO', 'ICM_GAP',
-                    'ICM_LATE')),
+                    'ICM_LATE', 'ICM_BTRK')),
+    # The BNO085: reports lost by SH-2 sequence gaps, and sessions restarted (srot #208).
+    ('bno085',     ('BNO_LOST', 'BNO_REINIT')),
+    # The power board over ESP-NOW: the hull's air pressure (srot #204; a rise against
+    # the sealed reference is a hull taking water or warming) and its late kill frames
+    # (srot #209: ESPN_GAPMS the longest silence, ms).
+    ('power board', ('HULL_KPA', 'HULL_DKPA', 'ESPN_GAPS', 'ESPN_GAPMS')),
     # CTRL_CAP: the board can stream its PID trace (CTRL_TRACE, srot #183); 2 = schema 2.
     ('rate loop',  ('PD_RLL', 'PD_PIT', 'PD_YAW', 'CTRL_CAP')),
     ('firmware',   ('HEAP', 'STK_MAV', 'STK_SEN', 'STK_CTL', 'STK_UI',
