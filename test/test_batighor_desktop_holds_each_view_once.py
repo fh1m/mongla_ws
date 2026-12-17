@@ -46,7 +46,7 @@ def desk(tmp_path, monkeypatch):
             mod.launches.append(argv)
             self.pid = 1000 + len(mod.launches)
     monkeypatch.setattr(mod.subprocess, 'Popen', Proc)
-    monkeypatch.setattr(mod, 'place', lambda pid, screen: mod.placed.append((pid, screen)) or True)
+    monkeypatch.setattr(mod, 'place', lambda pid, screen, **kw: mod.placed.append((pid, screen)) or True)
     return mod
 
 
@@ -101,7 +101,7 @@ def test_vitals_opens_in_a_window_of_its_own_on_the_screen_named(desk, capsys, m
     desk.hyprland = lambda cmd: json.dumps(duo)
     assert desk.main(['h']) == 0
     assert '--defaultLayout=batighor_pilot' in desk.launches[0]  # keys and state are on Vitals
-    assert '--force-device-scale-factor=2.25' in desk.launches[1]  # Vitals, a quarter smaller
+    assert '--force-device-scale-factor=2' in desk.launches[1]  # Vitals, half a step smaller
     assert '--defaultLayout=vitals' in desk.launches[1]
     assert sorted(s for _, s in desk.placed) == ['DP-2', 'eDP-1']
     desk.launches.clear()

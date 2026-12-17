@@ -198,6 +198,11 @@ desktop app connected, on the console as the browser does (`--view <name>` for a
 folder layout once, by file name, and a layout opened from a link carries no file name, so the
 next start imported the folder copy beside it; so no link names a layout, and the app selects
 the view by name (`--defaultLayout`); the default is `batighor`, the console below.
+The cockpit's Control Center has no verb card: a mission arms itself, and the operator types
+on Kutum's terminals; the HELM tab's **Helm** panel keeps it, the one place a verb is typed.
+`tools/bench/rehearse_board.py` is a board to rehearse a whole mission on, against
+`mav_device:=udpin:127.0.0.1:14555`: dives and turns at a set rate, SIGUSR1 pulls the kill
+switch (moves then refused, as Hengla does), SIGUSR2 restores it.
 
 **Two screens.** Under Hyprland the launcher looks for a screen under another that is at
 least three times wider than tall: the Zenbook Duo's ScreenPad (3840 x 1100) under its
@@ -212,18 +217,31 @@ Kutum, each link with four bars by its drops or lag. Either strip marks the tabs
 screen's lag to the helm, so a console without one would do neither), and
 `vitals` below, in a profile of its own (`~/.config/Lichtblick-vitals`), because the app keeps
 one window per profile and a second launch handed its link to the first. Vitals is the keys,
-the **Vitals** instrument (depth as a water column, heading-up compass with the hull fixed and
-the ring turning, the demand as water flowing past the hull, one spinner per ESC by its rpm,
-arming, mode, packs, the filter's position with its sigma and whether navigation is usable,
-roll and pitch as a horizon from `/mongla/imu` (FRD: the horizon tilts against the roll and
-drops as the nose rises), the last 60 s of depth with its rate, and the board's six lines, a
-bad one breathing) and the Map, the course's rulebook zones on it dashed amber; its window has no app
-bar and no panel titles. Each window is moved onto the workspace its screen is showing (a
-window rule had filed the cockpit on a workspace the OLED was not showing), made full
+the **Vitals** instrument (an altimeter-style depth tape sliding a 1 m window past a boxed
+reading, no marks above the surface, set_depth's target an amber bug and the vertical speed a
+bar beside it; a heading-up compass whose ring and numerals turn, with the heading and turn rate
+once under the fixed hull and turn's target a bug; the demand as water flowing past the hull;
+a horizon with a roll scale and a labelled pitch ladder from `/mongla/imu` (FRD: it tilts
+against the roll and drops as the nose rises); one spinner per ESC by its rpm with its
+temperature under it; arming, mode and the running verb; both packs as bars that turn amber
+and red; 60 s trends of depth, heading and pack voltage; the filter's position, sigma and
+whether navigation is usable; a pulled kill switch as a red banner across the hull; and the
+board's six lines along the bottom, a bad one breathing) and **Intent**: the run as a strip of verbs, each as wide as it lasted
+and coloured by how it ended, the running verb's goal, its clock if timed, and the hull from
+above, north up, on a metre grid with its last two minutes of track and the filter's sigma
+(the Map stood there and drew "no course" twice on a timed route), and every channel the
+board sends as `NAMED_VALUE_FLOAT`, from `/mongla/board_link`, with the link's rate and loss.
+The hull's BME280 pressure from the power board is not among them: Hengla shows it only on its
+OLED, so it appears here once the firmware streams it. Its window has no app
+bar and no panel titles. The main window goes to workspace 5 of its screen (`--workspace`),
+never the terminal's, and the screen is turned back to what it showed; the ScreenPad keeps
+its own. Each window is made full
 screen, and sent one Shift press: the app draws its own minimize, maximize and close over the
 app bar until the page is full screen, and grants that only on a press (`common.js`). The
 scale comes from Hyprland's own sizes (no xrandr there; the app drew at 1 on the Duo), with
-Vitals a quarter step smaller, its panel being only 1100 px tall. `--one-screen` keeps one window; `--screen` and `--vitals` name
+Vitals half a step smaller, its panel being only 1100 px tall. Both windows open a DevTools
+port on 127.0.0.1 (9222 the console, 9223 Vitals) so `tools/pool/batighor_look.py` can
+screenshot exactly what the operator sees, and press a tab (`--click Mission`). `--one-screen` keeps one window; `--screen` and `--vitals` name
 the screens. Animation in Vitals keeps its phase across redraws (a negative delay from the
 clock) and stops under `prefers-reduced-motion`.
 

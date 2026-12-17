@@ -47,8 +47,13 @@ setInterval(beat, 1000);
 // third of it, ARM and SEND below the fold (Cockpit, 2026-11-22).
 // Keys: the emergency keys alone, tall, for the ScreenPad: the touchscreen
 // under the operator's hands, where a key is a thumb's reach away.
+// ControlCenter is the cockpit's: no verb card, because a mission arms
+// itself and the operator drives the stack from Kutum's terminals, where its
+// logs are; the card took a third of the column (owner, 2026-12-17). Helm is
+// the HELM tab's, the one place a verb is typed or ARM pressed by hand.
 const PARTS = {
-  ControlCenter: ["safe", "helm", "command", "mission", "log"],
+  ControlCenter: ["safe", "helm", "mission", "log"],
+  Helm: ["safe", "helm", "command", "mission", "log"],
   Detectors: ["detectors"],
   Keys: ["safe"],
   // The main screen's half when the keys are on the screen under it (Vitals).
@@ -57,7 +62,7 @@ const PARTS = {
   HelmLog: ["log"],
 };
 
-const TITLE = { ControlCenter: "Control Center", Detectors: "Detectors", Keys: "Keys", Command: "Command",
+const TITLE = { ControlCenter: "Control Center", Helm: "Helm", Detectors: "Detectors", Keys: "Keys", Command: "Command",
   HelmLog: "Helm log" };
 
 // A typed verb line, in the `mongla` CLI's own grammar (cli.py):

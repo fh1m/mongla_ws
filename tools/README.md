@@ -20,6 +20,7 @@ For the operator, on a pool or competition day: consoles, recorders, calibration
 | tool | what it does |
 |---|---|
 | `batighor_desktop.py` | Open Batighor in the Lichtblick desktop app: Kutum's panels, look and views, connected. |
+| `batighor_look.py` | See what the operator sees: a screenshot of every Batighor window, from the app itself. |
 | `build_practice_bank.py` | Build a checkpoint bank BEFORE the run, from practice footage or stills. |
 | `depth_sign_check.py` | Prove the depth loop's SIGN on the bench, disarmed, with nothing spinning. |
 | `fov_board_check.py` | Live board screening in a browser: aim, identify the grid, measure flatness. |
@@ -88,6 +89,7 @@ For an engineer at the bench, with the board or the Pi: hardware probes, latency
 | `model_inventory.py` | Every model on this box, what it detects, and whether it has been checked. |
 | `mono_decode_cost.py` | What decoding the flow camera's JPEG to one channel saves, on real frames. |
 | `overclock_soak.py` | Is a faster ARM clock worth keeping on Kutum? A soak with the answer. |
+| `rehearse_board.py` | A board to rehearse a whole mission on, kill switch included, with Batighor watching. |
 | `restart_blind_time.py` | How long the vehicle is blind while its vision process starts: frame and detection. |
 | `retro_cost.py` | What retrodiction costs the localiser, on the machine that runs it. |
 | `rtc_vs_counter.py` | Is the RTC a better clock for control than the system counter? Kutum has a dedicated real-time clock with its own cell. |

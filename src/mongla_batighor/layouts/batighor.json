@@ -119,7 +119,7 @@
       "xAxisVal": "timestamp",
       "lichtblickPanelTitle": "demand"
     },
-    "mongla.batighor.ControlCenter!helm.control": {},
+    "mongla.batighor.Helm!helm.control": {},
     "CallService!helm.raw_helm": {
       "serviceName": "/mongla/batighor/helm",
       "requestPayload": "{\n \"who\": \"button\",\n \"op\": \"command\",\n \"cmd\": \"stop\",\n \"fields_json\": \"\",\n \"mission\": \"\",\n \"confirms\": []\n}",
@@ -1078,7 +1078,7 @@
           "title": "Helm",
           "layout": {
             "direction": "row",
-            "first": "mongla.batighor.ControlCenter!helm.control",
+            "first": "mongla.batighor.Helm!helm.control",
             "second": "CallService!helm.raw_helm",
             "splitPercentage": 72.0
           }
@@ -1368,7 +1368,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "0bcd607a7e39"
+    "layoutRev": "e57301280cba"
   },
   "userNodes": {
     "mongla-detections-per-frame": {

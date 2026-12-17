@@ -162,6 +162,18 @@ def test_before_the_anchor_the_pool_is_drawn_by_its_start_and_says_so():
     assert not any('not anchored' in t.text for t in after.texts)
 
 
+def test_the_scene_notices_never_overprint_each_other_or_the_demand_label():
+    """With no course and no anchor the 3D view carries three words at the
+    hull: both notices and the hull's `demand` label (overlay.demand_scene,
+    z -0.25). At 0, -0.4 and -0.25 they printed over each other; apart by
+    0.4 m or more they read at the default zoom."""
+    doc = {'course': '', 'error': 'no course: set `course:`'}
+    (e,) = course.pool_scene(doc, frame=course.START_FRAME).entities
+    zs = sorted([t.pose.position.z for t in e.texts] + [-0.25])
+    assert len(zs) == 3
+    assert min(b - a for a, b in zip(zs, zs[1:])) >= 0.4, zs
+
+
 def test_the_same_course_named_by_a_mission_is_published_again(tmp_path, monkeypatch):
     """Issue #367: `from` is published, so deck -> mission (and back) for the
     SAME course must go out again, not be deduplicated away."""

@@ -156,11 +156,11 @@ READ_DPI = 120
 # shared from ~/.lichtblick-suite.
 VITALS_VIEW = 'vitals'
 VITALS_PROFILE = Path.home() / '.config' / 'Lichtblick-vitals'
-# The screen under the main one, a quarter step smaller (2.25 on the Zenbook
-# Duo): its panel is only 1100 px tall, and at 2.75 the type was too big for
-# what Vitals must hold at a glance (owner, 2026-11-24). Its numbers are
-# drawn large on purpose; the scale sets everything else.
-VITALS_BOOST = -0.25
+# The screen under the main one, half a step smaller (2.0 on the Zenbook
+# Duo): its panel is only 1100 px tall; 2.75 was too big for what Vitals must
+# hold at a glance (owner, 2026-11-24) and 2.25 still crowded it (owner,
+# 2026-12-17). Its numbers are drawn large on purpose; the scale sets the rest.
+VITALS_BOOST = -0.5
 
 
 def hyprland(cmd: str) -> str:
@@ -198,6 +198,16 @@ def two_screens(monitors: list) -> tuple[str, str] | None:
 # changed (syncLayouts), which leaves full screen; a single press at 8 s left
 # the window's buttons back on such a start (seen 2026-11-24).
 PRESS_AT_S = (8, 20, 35)
+# The cockpit's own workspace on the main screen: 5, "Sim" on the author's
+# Hyprland, where the robotics viewers already go. Placing it on whatever the
+# screen showed put the cockpit over the operator's terminal (owner,
+# 2026-12-17); after placing it the screen goes back to what it showed, and
+# Super+5 brings the cockpit up. The ScreenPad's Vitals keeps its own.
+COCKPIT_WORKSPACE = 5
+# Chromium's DevTools endpoint on each window, on 127.0.0.1 only, so
+# `batighor_look.py` can see what the operator sees: a screenshot of every
+# view, from the app itself, not a browser standing in for it.
+INSPECT_PORT = {'main': 9222, 'vitals': 9223}
 # Focus, then full screen, is one step, and so is focus, then a press:
 # Hyprland's fullscreen acts on the focused window, and a shortcut reaches an
 # XWayland window only while it has focus. Two windows placed at once toggled
@@ -206,7 +216,7 @@ PRESS_AT_S = (8, 20, 35)
 FOCUS = threading.Lock()
 
 
-def place(pid: int, screen: str, wait_s: float = 30.0) -> bool:
+def place(pid: int, screen: str, wait_s: float = 30.0, workspace: int | None = None) -> bool:
     """Put the window of process `pid` on the workspace `screen` is showing,
     full screen, and press one key in it (Hyprland).
 
@@ -216,7 +226,9 @@ def place(pid: int, screen: str, wait_s: float = 30.0) -> bool:
     what lets the page go full screen and drop the window's own buttons
     (common.js), and it needs the page loaded first (PRESS_AT_S). Both dispatch dialects
     are tried: the Lua one this dev box's Hyprland takes, then the classic
-    one. False when there is no Hyprland or the window never showed."""
+    one. `workspace` puts it on that workspace instead, and shows the screen's
+    own workspace again once placed. False when there is no Hyprland or the
+    window never showed."""
     end = time.monotonic() + wait_s
     while time.monotonic() < end:
         try:
@@ -227,7 +239,8 @@ def place(pid: int, screen: str, wait_s: float = 30.0) -> bool:
         mine = [c for c in clients if c.get('pid') == pid]
         shown = [m['activeWorkspace']['id'] for m in monitors if m.get('name') == screen]
         if mine and shown:
-            addr, ws = mine[0]['address'], shown[0]
+            addr, back = mine[0]['address'], shown[0]
+            ws = workspace if workspace is not None else back
             win = f'window = "address:{addr}"'
             with FOCUS:
                 if hyprland(f'/dispatch hl.dsp.window.move({{ workspace = "{ws}", {win} }})').strip() == 'ok':
@@ -252,6 +265,10 @@ def place(pid: int, screen: str, wait_s: float = 30.0) -> bool:
                 with FOCUS:
                     hyprland(focus)
                     hyprland(press)
+            if ws != back:
+                with FOCUS:
+                    if hyprland(f'/dispatch hl.dsp.focus({{ workspace = "{back}" }})').strip() != 'ok':
+                        hyprland(f'/dispatch workspace {back}')
             return True
         time.sleep(0.5)
     return False
@@ -364,6 +381,9 @@ def main(argv=None) -> int:
     ap.add_argument('--scale', type=float, help='the app\'s scale (default: from the screen\'s density)')
     ap.add_argument('--list', action='store_true', help="print Kutum's views and exit")
     ap.add_argument('--no-launch', action='store_true', help='install the panels only')
+    ap.add_argument('--workspace', type=int, default=COCKPIT_WORKSPACE,
+                    help=f'the main window\'s own workspace (default {COCKPIT_WORKSPACE}), '
+                         'so it never covers the terminal')
     ap.add_argument('--one-screen', action='store_true',
                     help='one window even where a second screen is found')
     ap.add_argument('--vitals', metavar='SCREEN',
@@ -442,7 +462,8 @@ def main(argv=None) -> int:
               f'Layouts, or close the app and run this again')
     flags = scale_flag(a.scale, a.screen)
     gpu = [] if a.no_vulkan else vulkan_flag()
-    main_app = subprocess.Popen([app, *flags, *gpu, f'--defaultLayout={view}', url],
+    main_app = subprocess.Popen([app, *flags, *gpu, f'--defaultLayout={view}',
+                                 f'--remote-debugging-port={INSPECT_PORT["main"]}', url],
                                 start_new_session=True,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print(f'ok  opened {view} on {a.host}' + (f' at scale {flags[0].split("=")[1]}' if flags else '')
@@ -454,16 +475,21 @@ def main(argv=None) -> int:
         else:
             pad = subprocess.Popen([app, f'--user-data-dir={VITALS_PROFILE}',
                                     *scale_flag(a.scale, a.vitals, VITALS_BOOST), *gpu,
-                                    f'--defaultLayout={VITALS_VIEW}', url], start_new_session=True,
+                                    f'--defaultLayout={VITALS_VIEW}',
+                                    f'--remote-debugging-port={INSPECT_PORT["vitals"]}', url],
+                                   start_new_session=True,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             print(f'ok  opened {VITALS_VIEW} in its own window')
-            placing.append((pad.pid, a.vitals, f'the {VITALS_VIEW} window'))
+            placing.append((pad.pid, a.vitals, f'the {VITALS_VIEW} window', None))
     if a.screen:
-        placing.append((main_app.pid, a.screen, 'the main window'))
+        placing.append((main_app.pid, a.screen, 'the main window', a.workspace))
     # Both at once: each waits for its page and presses three times.
     with concurrent.futures.ThreadPoolExecutor() as pool:
-        done = list(pool.map(lambda w: place(w[0], w[1]), placing))
-    for ok, (_, screen, what) in zip(done, placing):
+        done = list(pool.map(lambda w: place(w[0], w[1], workspace=w[3]), placing))
+    for ok, (_, screen, what, ws) in zip(done, placing):
+        if ok and ws is not None:
+            print(f'ok  {what} is on workspace {ws} of {screen} (Super+{ws}); '
+                  f'the screen is back on what it showed')
         if not ok:
             print(f'WARNING: move {what} to {screen} by hand (placing it needs Hyprland)')
     return 0

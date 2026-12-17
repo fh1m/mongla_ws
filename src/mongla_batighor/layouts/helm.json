@@ -1,6 +1,6 @@
 {
   "configById": {
-    "mongla.batighor.ControlCenter!control": {},
+    "mongla.batighor.Helm!control": {},
     "CallService!raw_helm": {
       "serviceName": "/mongla/batighor/helm",
       "requestPayload": "{\n \"who\": \"button\",\n \"op\": \"command\",\n \"cmd\": \"stop\",\n \"fields_json\": \"\",\n \"mission\": \"\",\n \"confirms\": []\n}",
@@ -13,7 +13,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "3630f9d23475"
+    "layoutRev": "d51ef666e78d"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
@@ -26,7 +26,7 @@
   },
   "layout": {
     "direction": "row",
-    "first": "mongla.batighor.ControlCenter!control",
+    "first": "mongla.batighor.Helm!control",
     "second": "CallService!raw_helm",
     "splitPercentage": 72.0
   }

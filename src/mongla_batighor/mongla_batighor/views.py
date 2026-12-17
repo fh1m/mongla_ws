@@ -701,10 +701,14 @@ def vitals(v: View):
     a first build repeated the vehicle's state as lamps, traces and a card
     side by side, and a 3D hull here and above both showed a zoomed-in hull
     and nothing else (seen on the Duo, 2026-11-24). The one 3D view is the
-    pilot's, on the big screen."""
+    pilot's, on the big screen. The right third is Intent: the running
+    verb's goal against where the vehicle is, whether it closes, and what
+    stops it. The Map there drew "no course" twice and nothing else whenever
+    no course is set, as for a timed route (owner, 2026-12-17); the pool is
+    the big screen's 3D view, and the Mission its own panel above."""
     return row((11, v('keys', instrument('Keys'))),
                (59, v('vitals', instrument('Vitals'))),
-               (30, v('map', instrument('Map'))))
+               (30, v('intent', instrument('Intent'))))
 
 
 def tune(v: View):
@@ -725,7 +729,7 @@ def tune(v: View):
                                                      'autoFormatOnSave': True}))))
 
 
-def helm(v: View, center: str = 'ControlCenter'):
+def helm(v: View, center: str = 'Helm'):
     """Driving by hand through named, seat-checked Helm requests.
 
     The Control Center includes motion commands and their fields. The raw

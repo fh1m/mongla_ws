@@ -21,4 +21,4 @@ def test_all_shipped_helm_layout_copies_keep_named_commands_and_remove_anonymous
         for name in ('helm', 'command', 'batighor', 'batighor_pilot'):
             config = json.loads((directory/f'{name}.json').read_text())['configById']
             assert not any(key.startswith('Teleop!') for key in config)
-            assert any('ControlCenter!' in key or 'Command!' in key for key in config)
+            assert any(k in key for k in ('ControlCenter!', 'Command!', 'Helm!') for key in config)

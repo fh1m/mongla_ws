@@ -166,7 +166,7 @@ const s = { v: { armed: false, mode: "", yaw_deg: 0, depth_m: -1 }, vAt: now, at
 X.vitalsSvg(X.vitalsOf(s, now));
 process.stdout.write(JSON.stringify(drawn.filter((n) => (n.a.transform || "").includes("translate(0")).map((n) => n.a.transform)));''')
     (tf,) = out
-    assert tf.startswith('rotate(-10 ') and tf.endswith('translate(0 25)'), tf
+    assert tf.startswith('rotate(-10 ') and tf.endswith('translate(0 52)'), tf   # 15 deg x 104/30
 
 
 @NEEDS_NODE
@@ -243,3 +243,51 @@ process.stdout.write(JSON.stringify([s.temp.length, fresh, old]));''')
     assert fresh[1] == ['--', '']                       # never reported: absent, not 0
     assert fresh[2][1] == 'warn'                        # 95 >= the 90 C bar
     assert old[0][0].startswith('41 C (') and old[0][1] == 'stale'   # said old
+
+
+@NEEDS_NODE
+def test_the_depth_tape_marks_every_5_cm_and_the_turn_reads_across_north():
+    """At a fixed 3 m column the pool's 0.2 m was a sliver no eye could read
+    (owner, 2026-12-17): the tape now slides a 1 m window past the reading.
+    Falsified by marks off the 5 cm grid, a long mark off the 10 cm grid, a
+    turn through north read as -350 deg/s, or a set_depth target read with
+    its altitude sign."""
+    out = _run(r'''
+const now = 100000;
+const yh = [[now - 2000, 350], [now - 1000, 0], [now, 10]];
+process.stdout.write(JSON.stringify([X.tapeTicks(0.2, 0.2), X.yawRate(yh, now),
+  X.wantOf({now: {verb: "set_depth", fields: {target: -0.4}}}, "set_depth"),
+  X.wantOf({now: {verb: "move_forward", fields: {}}}, "set_depth")]));''')
+    ticks, rate, want, none = out
+    assert ticks == [[0.1, True], [0.15, False], [0.2, True], [0.25, False], [0.3, True]]
+    assert rate == pytest.approx(10.0)
+    assert want == pytest.approx(0.4) and none is None
+
+
+@NEEDS_NODE
+def test_the_run_strip_is_the_runs_verbs_in_order_and_the_running_one_last():
+    """/mongla/doing lists the recent verbs newest first; the strip reads left
+    to right in time. Falsified by a reversed order, a lost running verb, or a
+    running verb's age not counting the time since the record was heard."""
+    out = _run(r'''
+const d = {stamp: 100, now: {verb: "yaw_right", since: 95},
+  recent: [{verb: "move_forward", state: "done", since: 80, ended: 87},
+           {verb: "set_depth", state: "failed", since: 70, ended: 72}]};
+process.stdout.write(JSON.stringify([X.runBlocks(d, 2), X.runBlocks({recent: []}, 0)]));''')
+    blocks, empty = out
+    assert [b['verb'] for b in blocks] == ['set_depth', 'move_forward', 'yaw_right']
+    assert [b['state'] for b in blocks] == ['failed', 'done', 'running']
+    assert blocks[1]['s'] == 7 and blocks[2]['s'] == 7     # 100 - 95 + 2 s since heard
+    assert empty == []
+
+
+@NEEDS_NODE
+def test_every_board_channel_is_listed_and_an_unrefreshed_one_said_old():
+    """The ScreenPad lists every NAMED_VALUE_FLOAT channel as the board sends
+    it. Falsified by a dropped channel, a NaN drawn as a number, or a value
+    the board stopped refreshing shown as current."""
+    out = _run(r'''
+process.stdout.write(JSON.stringify(X.boardValueRows({named: [
+  {name: "KILL", value: 0, age_s: 0.2}, {name: "LEAK", value: NaN, age_s: 0.1},
+  {name: "ESC_T1", value: 41.234567, age_s: 9}]})));''')
+    assert out == [['KILL', 0, None], ['LEAK', None, None], ['ESC_T1', 41.23, 9]]
