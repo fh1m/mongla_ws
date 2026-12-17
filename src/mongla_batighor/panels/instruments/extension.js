@@ -1726,6 +1726,16 @@ const INSTRUMENTS = {
 
   // The plan beside the map: the mission's file as the runner published it,
   // and the line of it that sent the verb running now (mission.MissionText).
+  // Kutum's tmux session, the whole tab (terminalPanel).
+  Terminal: {
+    title: "Terminal",
+    kind: "terminal",
+    topics: [],
+    head: () => terminalPanel(),
+    fold() {},
+    draw: () => [],
+  },
+
   Files: {
     title: "Files",
     kind: "files",
@@ -2065,6 +2075,36 @@ async function kutumBase() {
 
 // The Files panel: the missions and the deck on Kutum, read only
 // (shelves.py). Built once in `head`, so a click is never lost to a redraw.
+// Kutum's tmux session in a browser terminal: ttyd, started by mongla-up on
+// TERMINAL_PORT, beside Batighor's own server on the same machine.
+const TERMINAL_PORT = 7681;
+function terminalPanel() {
+  const frame = el("iframe", { class: "term", title: "Kutum's tmux session", allow: "clipboard-read; clipboard-write" });
+  const say = el("div", { class: "note term-note" });
+  const help = el("pre", { class: "term-help" });
+  const root = el("div", { class: "term-root" }, say, help, frame);
+  const tryOpen = async () => {
+    const base = await kutumBase().catch(() => null);
+    const url = base ? `${new URL(base).protocol}//${new URL(base).hostname}:${TERMINAL_PORT}/` : null;
+    try {
+      if (!url) throw new Error("no Kutum");
+      // no-cors: an answer at all is what is asked; a closed port rejects.
+      await fetch(`${url}token`, { mode: "no-cors", cache: "no-store" });
+      if (frame.src !== url) frame.src = url;
+      help.style.display = "none"; frame.style.display = "";
+      say.textContent = `Kutum's tmux at ${url}   prefix: backtick   windows: 1 helm  2 raw  3 bag  4 shell`;
+    } catch {
+      frame.removeAttribute("src"); frame.style.display = "none"; help.style.display = "";
+      help.textContent = url ? `No terminal at ${url}.\n\nOn Kutum: mongla-up (it starts the terminal with the stack).`
+        : "No Kutum to ask: connect first.";
+      say.textContent = "terminal: not connected, retrying every 3 s";
+      setTimeout(tryOpen, 3000);
+    }
+  };
+  tryOpen();
+  return root;
+}
+
 function filesPanel() {
   const list = el("div", { class: "files-list" });
   const view = el("pre", { class: "files-view" }, "pick a file");

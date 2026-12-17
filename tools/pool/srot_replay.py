@@ -248,6 +248,7 @@ REVIEW_BARS = {
 # Reported, not barred: on the bench (2026-12-16, trace on, Bar30 failing) the control
 # loop read 0 overruns, DShot 0 to 3 a window and the sensor task about 490, so what
 # is normal in water is not yet known. measured-bars §126.
+REVIEW_COUNTERS = ('ICM_LOST', 'ICM_CTL_LO', 'ICM_ARM_LK', 'ICM_MISS', 'ICM_IO')
 REVIEW_HEALTH = ('CTL_OVR', 'DSH_OVR', 'SNS_OVR', 'BAR_TO', 'BAR_NACK', 'BNO_TO', 'BNO_NACK', 'ICM_TO',
                  'ICM_NACK', 'TX_DROP', 'TX_HB_DRP', 'PIC_TL_CRC', 'PIC_RP_CRC', 'REF_RATE',
                  'REF_GRAV', 'REF_ERR')
@@ -364,6 +365,16 @@ def report_review(rows, span):
                 f'{k} {sum(w.get(k, 0) for w in health):g}' for k in REVIEW_HEALTH))
         else:
             print('    no NAV_TIMING (firmware before srot #202, or CTRL_TRACE off)')
+        # Since-boot counters: what the hold added. ICM_LOST is the attitude going
+        # unusable (a real loss); ICM_CTL_LO also counts every BNO tilt pause, by design.
+        grew = []
+        for k in REVIEW_COUNTERS:
+            v = [m.value for t, m in rows if a <= t <= b and m.get_type() == 'NAMED_VALUE_FLOAT'
+                 and m.name.rstrip('\0') == k]
+            if len(v) >= 2:
+                grew.append(f'{k} +{v[-1] - v[0]:g}')
+        if grew:
+            print('    during the hold: ' + ' '.join(grew))
     return failed
 
 

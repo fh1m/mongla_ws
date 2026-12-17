@@ -58,6 +58,7 @@
 | `ros2 run mongla_manager auv_manager_node` | `mongla_manager.auv_manager_node:main` |
 | `ros2 run mongla_manager bringup_check` | `mongla_manager.bringup_check:main` |
 | `ros2 run mongla_manager connect` | `mongla_manager.srot_connect:main` |
+| `ros2 run mongla_manager dash` | `mongla_manager.dash:main` |
 | `ros2 run mongla_manager flare_order` | `mongla_manager.flare_order_send:main` |
 | `ros2 run mongla_manager autotune` | `mongla_manager.srot_autotune:main` |
 | `ros2 run mongla_vision camera_node` | `mongla_vision.camera_node:main` |

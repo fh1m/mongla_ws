@@ -95,6 +95,7 @@
       "lichtblickPanelTitle": "pool"
     },
     "mongla.batighor.Mission!pilot.mission": {},
+    "mongla.batighor.Terminal!terminal.terminal": {},
     "mongla.batighor.Map!mission.map": {},
     "mongla.batighor.MissionText!mission.text": {},
     "mongla.batighor.Intent!mission.intent": {},
@@ -1042,6 +1043,10 @@
           }
         },
         {
+          "title": "Terminal",
+          "layout": "mongla.batighor.Terminal!terminal.terminal"
+        },
+        {
           "title": "Mission",
           "layout": {
             "direction": "row",
@@ -1359,7 +1364,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "60500aa8fe54"
+    "layoutRev": "63cc15a7cd5e"
   },
   "userNodes": {
     "mongla-detections-per-frame": {

@@ -29,6 +29,7 @@ setup(
             'auv_manager_node = mongla_manager.auv_manager_node:main',  # kept for compat
             'bringup_check    = mongla_manager.bringup_check:main',
             'connect          = mongla_manager.srot_connect:main',
+            'dash             = mongla_manager.dash:main',
             'flare_order      = mongla_manager.flare_order_send:main',
             'autotune         = mongla_manager.srot_autotune:main',
         ],

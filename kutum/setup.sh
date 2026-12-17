@@ -62,12 +62,13 @@ if [ "${1:-}" = "--system" ]; then
   say "1/8  apt: exactly what the package.xml files declare, plus operator tools"
   # A stale entry here is a package the vehicle installs and nothing imports.
   # mosh and tmux are off the mission path: a mission runs inside tmux over
-  # mosh so a dropped tether never kills it (kutum/remote-access.md).
+  # mosh so a dropped tether never kills it (kutum/remote-access.md). ttyd
+  # serves that tmux session to Batighor's Terminal panel; mongla-up starts it.
   PKGS="ros-jazzy-vision-msgs ros-jazzy-cv-bridge ros-jazzy-foxglove-bridge ros-jazzy-foxglove-msgs
         ros-jazzy-rosbag2-storage-mcap
         python3-numpy python3-opencv python3-pil python3-serial python3-yaml
         python3-colcon-common-extensions python3-rosdep
-        libopenblas0-pthread mosh tmux wpasupplicant avahi-daemon meson ninja-build"
+        libopenblas0-pthread mosh tmux ttyd wpasupplicant avahi-daemon meson ninja-build"
   MISSING=""
   # dpkg-query, not `dpkg -s`: a removed package that left its config files
   # behind ("deinstall ok config-files") passes `dpkg -s`, and wpasupplicant
@@ -88,6 +89,12 @@ if [ "${1:-}" = "--system" ]; then
   # through usbfs, so the SROT board never gets a /dev/ttyUSB* node (E5).
   if [ "$(dpkg-query -W -f='${Status}' brltty 2>/dev/null)" = "install ok installed" ]; then
     apt-get purge -y -q brltty
+  fi
+  # The package enables its own ttyd.service (login, on loopback, port 7681). It holds
+  # the port mongla-up serves the tmux session on, so Batighor's Terminal tab never
+  # reached Kutum (found 2026-12-18).
+  if systemctl is-enabled ttyd.service >/dev/null 2>&1; then
+    systemctl disable --now ttyd.service
   fi
   id -nG "$OWNER" | tr ' ' '\n' | grep -qx dialout || usermod -aG dialout "$OWNER"
 

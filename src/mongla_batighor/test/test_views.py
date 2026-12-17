@@ -415,7 +415,7 @@ def test_no_two_tabs_of_a_console_are_the_same_view_twice():
     """Forward, Downward, Chain and Vision all showed the cameras; Map and
     Mission both the pool with the mission (2026-11-24)."""
     for name, tabs in views.CONSOLES.items():
-        assert len({v for v, _ in tabs}) == len(tabs) <= 14, name
+        assert len({v for v, _ in tabs}) == len(tabs) <= 15, name   # 15 measured to fit one row at 2.5 on the OLED (2026-12-18)
         both = [t for v, t in tabs if all(f'/{c}/stream' in json.dumps(views.build(v)['configById'])
                                           for c in ('forward', 'downward'))]
         assert len(both) <= 2, (name, both)      # the first tab, and Vision in depth

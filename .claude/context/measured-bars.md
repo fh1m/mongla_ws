@@ -197,6 +197,7 @@ is how `recommend()` happened.
 - [124. MONGLA'S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15)](#124-monglas-own-missions-untethered-auto-holds-02-m-within-a-few-centimetres-2026-12-15)
 - [125. WHAT IS LEFT OF THE JERK IS THE DEPTH LOOP'S D TERM ON PRESSURE NOISE; FUSING THE ICM CUTS IT 2.6x ON THE SAME DATA (2026-12-16)](#125-what-is-left-of-the-jerk-is-the-depth-loops-d-term-on-pressure-noise-fusing-the-icm-cuts-it-26x-on-the-same-data-2026-12-16)
 - [126. THE ESCS RUN HOT, THE TURNS LAG A FEEDFORWARD COULD SUPPLY, AND THE BOARD NOW SENDS ITS VIBRATION (2026-12-16)](#126-the-escs-run-hot-the-turns-lag-a-feedforward-could-supply-and-the-board-now-sends-its-vibration-2026-12-16)
+- [127. THE BNO DROPOUTS ARE NOT THE JERK, AND THE 500 HZ LOOP RUNS ON A 200 HZ GYRO (2026-12-18)](#127-the-bno-dropouts-are-not-the-jerk-and-the-500-hz-loop-runs-on-a-200-hz-gyro-2026-12-18)
 <!-- contents:end -->
 
 ---
@@ -10188,3 +10189,77 @@ barred until water says what normal is. The 32 tilt-reference pauses of 12-15 (t
 rejected for 1.5 s) all came during hand-held tuning at 42 to 108 degrees/s of roll or pitch, the
 rate gate working as designed; the untethered runs had none. Saturation was not the jerk either:
 one armed sample in 3512 had the vertical group scaled, to 0.917.
+
+## 127. THE BNO DROPOUTS ARE NOT THE JERK, AND THE 500 HZ LOOP RUNS ON A 200 HZ GYRO (2026-12-18)
+
+The question (the firmware lead's): do the BNO/ICM dropouts seen as "BNO tilt stale" during the
+2026-12-15 holds make the sudden jerks? Read from the board's own clock in that day's logs with
+`tools/studies/imu_reference_steps.py`, which also says what would falsify the answer.
+
+**Nothing dropped while armed.** In the six manager runs `ICM_OK` read 1 and `ICM_MISS` 0 in every
+sample, armed or not, and `ICM_IO` never moved. Armed, `ATTITUDE` on the board clock had a median
+gap of 20 ms and a longest of 76 ms (two or three missed 50 Hz frames on the link, not the ICM). The
+one hole, 17.1 s at 21:33:56, was disarmed: the estimator re-seeding after "IMU lost ... (disarmed)".
+
+**The notices follow the motion.** The board refuses the BNO tilt reference while the gyro turns
+the reference's down vector faster than 0.45 rad/s (26 deg/s), so a hull rocking at 30 to 50
+deg/s reports "tilt stale" by design, and the ICM carries attitude through it. Of 389 roll and
+pitch rate spikes above 35 deg/s armed (the hand-held hold at 19:55, before the retune: rate p95
+36, max 110 deg/s), 5 were within 0.3 s of a stale notice. `ICM_CTL_LO` counts these reference
+losses (1 to 36 in the long run): it is not a loss of control, which would disarm with
+"ICM attitude unavailable" and never did.
+
+**No step on the handover.** The change in roll and pitch the reported rates do not explain was
+p99 0.14 degrees and at most 0.40 armed elsewhere; within 0.3 s of a stale or restored notice,
+p99 0.26 to 0.30 and at most 0.65 (larger because the hull is moving faster there). A restore
+nudges attitude by at most 1 % of its error per 20 ms, so no snap is possible, and none is seen.
+After the retune, the untethered missions had armed rate p95 13 to 20 deg/s, three spikes of at most
+38, none at a notice. What is left of the jerk is the depth loop's D term, §125.
+
+**But the pause did reach the depth loop, and that was a defect.** The flight loop withdrew the
+ICM's vertical acceleration whenever the tilt reference paused (`!imu.holdover`), so each pause put
+the depth loop back on the differentiated pressure and switched it back on restore. In the 12-15
+firmware this was the rate aid: at the same rotation rate, inside the same 20 s, depth-output
+steps in a pause were 1.26 times those outside at 0 to 10 deg/s and equal above, a small effect.
+On today's firmware it drops the whole fused estimator: on the real depth controller with a pause
+0.6 s in every 2 s, rate error 0.215 m/s against 0.015 (estimator in use 71 % of the time). The
+vertical channel leaks tilt only as g(1 - cos t), so srot #205 keeps the aid through a pause.
+
+**`ICM_ARM_LK` was a priority inversion, not noise.** The ICM worker (priority 7) tried
+`mtx_control` and `mtx_thrusters` with zero wait while outranking the control task (6) that holds
+them. It missed 5.7 times a second on the bench and 179 to 353 times per water hold, each an
+unknown arm state (pausing the gyro-bias seed) or a broken quiet period (armed gravity holdover
+needs 500 ms unbroken, which a 3 % miss rate allows about 5 % of the time). srot #205 has the
+control task publish both lock-free; on the bench board, 89 s each, +511 before and +0 after. It
+also adds `ICM_LOST`, the attitude itself going unusable; `ICM_CTL_LO` still counts every pause.
+`srot_replay.py --review` prints each hold's growth of both.
+
+**The 500 Hz budget, measured on the board** (bench 2026-12-18, Bar30 and ESCs unplugged; the
+same counters twice on 12-15). Control: `CTL_N` 2501 per 5 s window, `CTL_OVR` 0, input 53 us,
+pre-mix 59, PID 1, output 84, about 200 us of the 2000 us tick. DShot `DSH_N` 2492, 12 skips.
+Three findings:
+
+| what | measured | why it matters |
+|---|---|---|
+| the ICM's output rate | 200 Hz (`SROT_ICM_ODR_CODE` 0x07; `ICM_TXN` 1004 per 5 s) | the 500 Hz loop sees each gyro sample about 2.5 times. 500 Hz was benched on srot #199: 490/s, 2 % superseded, longest gap 4.4 ms, no control loss |
+| the sensor task (BNO, Bar30) | set to 500 Hz, runs 175 to 230 Hz, overrunning 43 to 58 % of its ticks (`SNS_OVR` 492 to 508) | on the ICM builds the BNO only supplies a 50 Hz tilt reference (`REF_GAPUS` 20 ms); its transactions take up to 3.3 ms on the I2C bus the ICM shares |
+| the BNO reference | `REF_OK` 498 of 500, `REF_RATE`/`REF_GRAV`/`REF_ERR` 0 still | accepted whenever the hull is still; refused only by motion, as above |
+
+A change to either rate is the owner's call and a water A/B (`control-tuning`): not made here.
+
+**What changed on the board (srot #205, #206, #207; bench, 2026-12-18).** Both defects above are
+fixed in #205. #206 runs the ICM at 500 Hz with its UI filter held near the 92 Hz it flew with,
+reads the BNO in 32-byte pieces, puts the thruster output above the sensor task, and reads the
+ICM through its FIFO. On the same disarmed bench board, 90 s each:
+
+| | ICM samples/s | lost/s | longest gap | DShot frames late per 5 s | control overruns |
+|---|---|---|---|---|---|
+| main before (200 Hz) | 200.8 | 0 | 10 ms | 9.9 | 0 |
+| 500 Hz, register reads | 491.0 | 9.9 | 6 ms | 32 | 0 |
+| #206 (FIFO) | 502.0 | 0 | 2.10 ms | 10.4 | 0 |
+
+The cost: the BNO tilt reference publishes about 70 times a second instead of 99, with its longest
+gap 36 ms against a 500 ms limit. #207 (open) trains the ICM bias and heading on the BNO reference
+(`ICM_BIAS_TAU`, 60 s, on by default): in a five-minute truth case with a warming gyro the worst
+heading error falls from 42.2 deg to 0.88 deg (predicted 0.87). Not yet in water; the A/B is
+`ICM_BIAS_TAU` 60 against 0 on a long hold.
