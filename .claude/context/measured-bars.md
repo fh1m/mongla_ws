@@ -10274,7 +10274,8 @@ samples at 27 Hz with 0.8 cm noise, the gains flown that day.
 
 **What the trace shows.** The dive ramp finished in 1 to 2 s with the hull still about 14 cm above
 its target, and the heave output at -0.1 to -0.25: a hull that floats needs that much to break the
-surface. Once under, the same push was a plunge, 4.7 to 16.9 cm past the goal at up to 0.29 m/s,
+surface. Once under, the same push was a plunge, 4.7 to 14.5 cm past the goal (each dive cut at
+the mission's next target; an earlier count of 16.9 cm ran into the next dive) at up to 0.29 m/s,
 and the hull then sat deep with a small upward demand while the integral bled off. The single loop
 asks 6 m/s of descent per metre of error, with no limit on speed, and its integrator holds position
 error.
@@ -10283,9 +10284,17 @@ error.
 |---|---|---|
 | single loop, the 12-15 gains, hull heavy at depth | 20.5 cm | never |
 | single loop, hull light at depth | 17.2 cm | 11.6 s |
-| cascade, trim right or 0.03 wrong, heavy or light | 0.6 to 1.4 cm | 6.1 to 9.5 s |
+| cascade (`DEPTH_VEL_P` 1.2), trim right or 0.03 wrong, heavy or light | 0.6 to 1.4 cm | 6.1 to 9.5 s |
 | cascade without the seat | 9.0 cm | |
 | cascade without the speed clamp | 3.0 cm | |
+| cascade, `DEPTH_VEL_P` 1.2, worst of 30 dives over five noise seeds | 1.4 cm, rising **6.2 cm** back | 10.5 s |
+| cascade, `DEPTH_VEL_P` 2.0 (srot #212), the same 30 dives | 1.4 cm, rising 2.6 cm back | 8.3 s |
+
+**The bar that could not see.** Drawn beside the water trace (`tools/site/fig_dive.py`), the
+cascade at `DEPTH_VEL_P` 1.2 reached the goal and floated back up, which an overshoot bar does
+not measure, and its 10 s settle bar passed on one noise draw only. The case now bars the rise
+back at 3 cm and flies five seeds. Swept over `POS_P` 0.6 to 1.0, `VEL_P` 1.2 to 2.0 and `VEL_I`
+0.4 to 0.8, only `VEL_P` 2.0 passes all of it, for 9 % more heave output jitter in a hold.
 
 The cascade (srot #210, `DEPTH_VEL_MAX` 0.10 m/s) turns depth error into a vertical speed, clamped,
 and holds that speed with the integrator on speed error. When a descent takes the whole hull under
