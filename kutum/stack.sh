@@ -45,6 +45,10 @@ TTYD_THEME='{"background":"#05070c","foreground":"#e4e8ef","cursor":"#22d3c5","s
 terminal_up() {
   command -v ttyd >/dev/null || { echo "WARNING: no ttyd: Batighor's Terminal tab is dark (kutum/setup.sh installs it)"; return 0; }
   [ -f "$TTYD_PID" ] && kill -0 "$(cat "$TTYD_PID")" 2>/dev/null && return 0
+  if ss -ltn "sport = :$TTYD_PORT" 2>/dev/null | grep -q LISTEN; then
+    echo "WARNING: port $TTYD_PORT is taken (the packaged ttyd.service? sudo systemctl disable --now ttyd): Batighor's Terminal tab is dark"
+    return 0
+  fi
   mkdir -p "$(dirname "$TTYD_PID")"
   setsid ttyd -p "$TTYD_PORT" -W -t fontSize=14 -t "theme=$TTYD_THEME" -t titleFixed=Kutum \
     tmux attach -t "=$SESSION" >/dev/null 2>&1 < /dev/null &
@@ -60,6 +64,7 @@ up() {
   if [ -n "$(manager_pid)" ]; then
     in_session || die "a manager is already running outside this session (pid $(manager_pid)). Stop it with Ctrl-C where it was started, then run mongla-up again."
     [ $# -eq 0 ] || echo "WARNING: already running; '$*' is ignored. mongla-down first to change it."
+    terminal_up
     open_session; return
   fi
   [ -e /dev/srot ] || echo "WARNING: no /dev/srot: the board's USB cable is out or the board has no power."
