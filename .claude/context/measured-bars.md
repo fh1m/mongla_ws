@@ -10246,3 +10246,20 @@ Three findings:
 | the BNO reference | `REF_OK` 498 of 500, `REF_RATE`/`REF_GRAV`/`REF_ERR` 0 still | accepted whenever the hull is still; refused only by motion, as above |
 
 A change to either rate is the owner's call and a water A/B (`control-tuning`): not made here.
+
+**What changed on the board (srot #205, #206, #207; bench, 2026-12-18).** Both defects above are
+fixed in #205. #206 runs the ICM at 500 Hz with its UI filter held near the 92 Hz it flew with,
+reads the BNO in 32-byte pieces, puts the thruster output above the sensor task, and reads the
+ICM through its FIFO. On the same disarmed bench board, 90 s each:
+
+| | ICM samples/s | lost/s | longest gap | DShot frames late per 5 s | control overruns |
+|---|---|---|---|---|---|
+| main before (200 Hz) | 200.8 | 0 | 10 ms | 9.9 | 0 |
+| 500 Hz, register reads | 491.0 | 9.9 | 6 ms | 32 | 0 |
+| #206 (FIFO) | 502.0 | 0 | 2.10 ms | 10.4 | 0 |
+
+The cost: the BNO tilt reference publishes about 70 times a second instead of 99, with its longest
+gap 36 ms against a 500 ms limit. #207 (open) trains the ICM bias and heading on the BNO reference
+(`ICM_BIAS_TAU`, 60 s, on by default): in a five-minute truth case with a warming gyro the worst
+heading error falls from 42.2 deg to 0.88 deg (predicted 0.87). Not yet in water; the A/B is
+`ICM_BIAS_TAU` 60 against 0 on a long hold.
