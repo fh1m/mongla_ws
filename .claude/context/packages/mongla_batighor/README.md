@@ -142,7 +142,7 @@ pilot lost the helm 3 s later and the helm stopped their verb.
 
 `batighor`, the desktop app's default, is every view in one window: a status strip across the
 top and one tab per view below it (`views.CONSOLE`, `build('batighor')`). Only the open tab's
-panels mount, so fourteen tabs cost what one does (one per aspect, none repeating another:
+panels mount, so fifteen tabs cost what one does (one per aspect, none repeating another:
 `test_views.py`; the views left out stay layouts of their own in the layout menu). Each tab has its own glyph (`theme/batighor.css`).
 
 The strip is the `Status` instrument (`statusOf`): vehicle, mode, depth, heading, battery,

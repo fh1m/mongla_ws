@@ -10,12 +10,13 @@
 for, a neural accelerator that does nothing but see, and a rule that no number appears anywhere
 in this repository without the measurement that produced it.**
 
-[![tests](https://img.shields.io/badge/tests-7%20698%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20manual%20control%202026--12--14-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
+[![tests](https://img.shields.io/badge/tests-7%20698%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20own%20missions%20untethered%202026--12--15-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 **Lineage.** The stack this repository began as competed at **RoboSub 2026** (8th of 58,
 6 234 points) on the programme's Pixhawk vehicle, a year after the author's vision stack did
 at **RoboSub 2025** (8th of 58, 4 083 points). The current platform, this stack on the SROT
-board and Kutum in the Mongla hull, was **first in water on 2026-12-14**, driven by hand. That earlier stack is kept
+board and Kutum in the Mongla hull, was **first in water on 2026-12-14**, driven by hand, and
+**ran its own missions untethered on 2026-12-15**. That earlier stack is kept
 whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evidence for it:
 [the water lineage](docs/evidence/lineage.md).
 
@@ -255,8 +256,9 @@ Vehicle in the water and held, people and tether clear of the propellers.
   from its source; the [full sheet](https://github.com/Compasless/srot-ground-station/blob/main/bondor/MOTOR_DIRECTIONS.md)
   adds which motors work for each movement.
 
-  **Warning:** which way each one pushes has never been checked on this hull. If one pushes the wrong
-  way: **Disarm**, then **Setup > Motors > Thruster direction**, change only that motor
+  These directions were set and driven in water on 2026-12-14 (`MOT_n_DIRECTION`
+  `-1,1,1,-1,1,1,1,1`, `FRAME_REVERSE` 0); left against right was not recorded. A swapped or
+  rewired motor is the case to check. If one pushes the wrong way: **Disarm**, then **Setup > Motors > Thruster direction**, change only that motor
   (`MOT_n_DIRECTION`) and wait for **verified**. It saves itself. Test it again. Leave
   `FRAME_REVERSE` and Motor Detect alone. Stop here until all seven
   are right: every later step depends on it.
@@ -280,6 +282,11 @@ the manager's raw output, `` ` 3 `` the bag, `` ` 4 `` a spare shell. Then, in y
 mongla-check                  # can it arm? Read every FAIL and fix it first
 mongla-board                  # everything the board says, live (Ctrl-C to leave)
 ```
+
+**The same session in a browser.** Batighor's **Terminal** tab (`http://kutum.local:8000/`, second
+tab) is this tmux session, served by `ttyd` on port 7681: an operator without `ssh` gets the
+dashboard and the shell, and typing there is typing here. Batighor's own views need the stack
+launched with `batighor:=true`; the Terminal tab needs only `mongla-up`.
 
 `mongla-up` runs the stack so that **pulling the cable does not stop it**. If the connection drops,
 `ssh` in again and type `mongla-up`: it reopens the same session, still running. `` ` `` then `d`
@@ -547,7 +554,7 @@ flowchart TB
         direction TB
         C1["core 1 — 500 Hz<br/>sensors · control · DShot"]
         C0["core 0<br/>MAVLink 100 Hz · LoRa/SD 20 Hz · display 30 Hz"]
-        MIX["mixer → 8 × ESC<br/>bidirectional DShot"]
+        MIX["allocator → 7 thrusters<br/>bidirectional DShot"]
         C1 --> MIX
     end
     MGR <-->|"one USB-C cable<br/>MAVLink 2 · compid 191"| C0
@@ -742,6 +749,14 @@ passes a chi-square gate: the squared miss over the doubt the two carry together
 9.21 for two axes.
 </details>
 
+**How far one fix carries.** Flow's scale error is 3.6 % of distance, so the doubt grows with
+every metre. From a 0.15 m fix it passes `go_to`'s 0.5 m tolerance after about **13 m** (7 m at
+0.3 m), and `go_to` stops there rather than claim an arrival it cannot see. **Plan a route with
+a prop fix every ten metres or so**; `go_to` warns before it starts a longer leg.
+
+<details>
+<summary><b>How it is reached, what lied to it, and how it was checked</b></summary>
+
 **What it was, and what it is now.** Until 2026-11-20 the package was a filter with nothing
 asking it anything. Node plumbing that vision and the manager needed lived inside it, two
 vision nodes and two image readers lived inside it, and only one mission called it; nothing
@@ -776,11 +791,6 @@ Every row below was found against something whose answer was known, then fixed:
 And the one that is not a lie: told "you are still" for a second whenever the thrusters rest,
 the filter holds centimetres. Without it the same recording ran to **1665 m in 140 s**.
 
-**How far one fix carries.** Flow's scale error is 3.6 % of distance, so the doubt grows with
-every metre. From a 0.15 m fix it passes `go_to`'s 0.5 m tolerance after about **13 m** (7 m at
-0.3 m), and `go_to` stops there rather than claim an arrival it cannot see. **Plan a route with
-a prop fix every ten metres or so**; `go_to` warns before it starts a longer leg.
-
 **How it was checked.** Every file read line by line, and every line executed: 99 % of the
 package runs under its tests, the rest is the node's `main()`, which runs every time the stack
 starts. The real node is built through ROS in a test, so a renamed topic cannot pass. Six
@@ -792,6 +802,7 @@ open-source OpenMantaClaus, a low-cost competition vehicle with no DVL, dead-rec
 thruster commands and calls that model its largest source of drift. So the design stays, and
 each ranked candidate was tested, shipped or discarded
 ([the audit](.claude/context/packages/mongla_localization/audit.md#every-candidate-and-what-happened-to-it)).
+</details>
 
 **State:** BUILT, NEVER FLOWN. What only water can settle is written down with its bar before
 the run: flow scale against a taped target (2 % mean), the six stages of `localization_check`,
@@ -1050,6 +1061,21 @@ ros2 launch mongla_manager bringup.launch.py vision:=true batighor:=true
 python3 tools/pool/batighor_desktop.py kutum.local   # the Lichtblick desktop app
 ```
 
+**A pool day from one laptop.** Every step of [Pool day](#pool-day-first-command-to-last),
+and where it is done:
+
+| step | where | what you type or look at |
+|---|---|---|
+| link up | browser | `http://kutum.local:8000/`; the status strip reads the board |
+| start the stack | **Terminal** tab | `mongla-up` (once per boot; it reopens the same session) |
+| can it arm? | **Terminal** | `mongla-check`: every FAIL fixed, trial settings named |
+| dry and wet checks | **Bondor** (TCP `10.42.0.2:5760`), then closed | health, kill CUT/CLEAR, motors one by one, zero depth |
+| one verb at a time | **Helm** tab, or **Terminal** | `mongla arm`, `mongla set_depth --target -0.4` |
+| watch it | **Cockpit**, **Health**, **Thrust** | depth, heading, packs, ESC speeds and temperatures |
+| the mission | **Terminal** | `mission my_route --dry-run`, then `mission my_route --countdown 0` |
+| stop | the pinned keys | STOP, SURFACE, DISARM, on every tab |
+| finish | **Terminal** | `mongla-down`; the run is in `~/mongla/runs/<time>/` |
+
 Both open the same console. Where `kutum.local` does not resolve, use Kutum's address in its
 place. `--view <name>` opens the desktop app on one view, and `--one-screen` keeps it to one
 window on a two-screen laptop. A browser tab left open takes a new layout on reload; the
@@ -1066,7 +1092,8 @@ answer different questions, and neither commits to the other's repository.
 
 <p align="center"><img src="docs/imgs/readme/batighor-cockpit.webp" alt="Batighor's cockpit view: forward and downward cameras with detections and the lock drawn over them, the Control Center with STOP, SURFACE and DISARM pinned at the top, the vehicle's compass and depth gauge, the hull in 3D, and the Vision instrument showing each camera's lock ladder." width="100%"></p>
 
-**One console, fourteen tabs**: Cockpit, Mission, Helm, Navigation, Vision, Flow, Thrust,
+**One console, fifteen tabs**: Cockpit, Terminal (the `mongla-up` tmux session, for work
+at the shell), Mission, Helm, Navigation, Vision, Flow, Thrust,
 Health, Link, Log, Files, Tune, Calibrate and Inspect, with a status strip over all of them.
 With a second screen under the first, the pilot console keeps the pictures and the keys above
 and the vehicle's vitals below. The helm takes a verb typed whole, in the `mongla` CLI's
@@ -1074,7 +1101,8 @@ grammar. Mission shows what the vehicle is trying to do against where it is, Fil
 missions and the deck as Kutum holds them (read only), and the pool, the props and the hull
 are one 3D scene.
 
-### The decisions that were made for the person on the pool deck
+<details>
+<summary><b>The decisions that were made for the person on the pool deck</b></summary>
 
 - **STOP, SURFACE and DISARM are pinned.** Always one row of three keys, always on screen,
   each saying under its name what it does. A key that needs a scroll is not one press.
@@ -1090,6 +1118,8 @@ are one 3D scene.
   a fifth of the screen saying "Select a panel", is closed on a first visit.
 - **Every number has a place to be wrong.** Each view is generated from one table
   (`views.py`), and a test fails if a topic the stack publishes shows up nowhere.
+
+</details>
 
 <details>
 <summary><b>Some of the other views</b></summary>
@@ -1275,10 +1305,10 @@ reading taken off the board on 2026-09-22** ([`docs/data/board.json`](docs/data/
   evidence and `/mongla/thruster_pack` / `/mongla/safety` integration are documented
   [here](.claude/context/platform/power-subsystem.md). This adds no host ESP-NOW listener.
 
-The same reading prints the board's own configuration line — `CFG r14 FR=1 DIR=-1,1,1,1,1,1,1,-1`
-— which is the sign chain above, stated by the board itself: firmware revision 14,
-`FRAME_REVERSE = 1`, and motor directions that are *not* all −1, so the double inversion is not
-present on this hull.
+The same reading prints the board's own configuration line, the sign chain above stated by the
+board itself. On this hull it reads `FRAME_REVERSE = 0` with `MOT_n_DIRECTION`
+`-1,1,1,-1,1,1,1,1`, as driven in water on 2026-12-14. `FRAME_REVERSE = 1` belonged to the old
+Dubomini hull: change one motor at a time with `MOT_n_DIRECTION`, never by turning it back on.
 
 The site lets you [pick a failure and watch which link takes it](https://fh1m.github.io/mongla_ws/#safety).
 
