@@ -114,15 +114,15 @@ class Dash:
         self.health: dict = {}
         self.block: dict = {}
         self.warn_only = self.paused = False
-        node.create_subscription(MonglaState, '/mongla/state', self._state, 10)
+        node.create_subscription(MonglaState, '/mongla/state', self._on_state, 10)
         node.create_subscription(BatteryState, '/mongla/thruster_pack', self._pack, 10)
-        node.create_subscription(String, '/mongla/doing', self._doing, 10)
-        node.create_subscription(String, '/mongla/mission_alive', self._mission, 10)
+        node.create_subscription(String, '/mongla/doing', self._on_doing, 10)
+        node.create_subscription(String, '/mongla/mission_alive', self._on_mission, 10)
         node.create_subscription(DiagnosticArray, '/diagnostics', self._diag, 10)
         node.create_subscription(BoardLink, '/mongla/board_link', self._link, 10)
         node.create_subscription(Log, '/rosout', self._rosout, 100)
 
-    def _state(self, m):
+    def _on_state(self, m):
         self.snap['state'] = {'armed': m.armed, 'mode': m.mode, 'depth_m': m.depth_m,
                               'yaw_deg': m.yaw_deg, 'rail': m.battery_voltage}
         self.snap['state_at'] = time.monotonic()
@@ -130,13 +130,13 @@ class Dash:
     def _pack(self, m):
         self.snap['pack'] = m.voltage
 
-    def _doing(self, m):
+    def _on_doing(self, m):
         try:
             self.snap['doing'] = json.loads(m.data)
         except ValueError:
             pass
 
-    def _mission(self, m):
+    def _on_mission(self, m):
         self.snap['mission'], self.snap['mission_at'] = m.data, time.monotonic()
 
     def _diag(self, m):

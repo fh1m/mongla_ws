@@ -28,7 +28,7 @@ For the operator, on a pool or competition day: consoles, recorders, calibration
 | `fov_quick.py` | FOV in one minute, with a phone screen and no printer. |
 | `fov_solve.py` | Solve a camera calibration from a capture set without a sourced ROS; a shim over `mongla_vision.calibration.solver`. |
 | `live_anchor_check.py` | The anchor holding a target on the LIVE vehicle camera, with no detector. |
-| `pi_share_internet.sh` | Share the dev box's wlan0 internet with the Pi on the 10.42.0.0/24 link. |
+| `pi_share_internet.sh` | Share the dev box's wlan0 internet with Kutum on the 10.42.0.0/24 link, both ends. |
 | `pool_record.sh` | pool_record.sh -- record / replay / list Mongla pool-run rosbags. |
 | `pool_session.sh` | pool_session.sh -- pin one run folder for a whole pool session. |
 | `record_session.sh` | record_session.sh -- capture a REPLAYABLE pipeline session on the vehicle. |
