@@ -225,7 +225,7 @@ def test_every_instrument_reads_only_topics_that_exist_and_small_ones():
     table = _instruments()
     assert set(table) >= {'Vehicle', 'Vision', 'Navigation', 'Thrust', 'Link', 'Health', 'Kutum'}
     # Files reads Kutum's shelves over HTTP (shelves.py), not a topic.
-    over_http = {'Files'}
+    over_http = {'Files', 'Terminal'}   # Terminal is ttyd's page, not a topic
     for name, topics in table.items():
         assert bool(topics) != (name in over_http), name
         for topic in topics:

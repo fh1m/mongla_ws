@@ -745,6 +745,13 @@ def command(v: View):
     return helm(v, 'Command')
 
 
+def terminal(v: View):
+    """Kutum's tmux session, the one `mongla-up` makes: the dashboard, the raw
+    output, the bag and a shell, for whatever Batighor does not draw. Served by
+    ttyd, which mongla-up starts beside the stack."""
+    return row((100, v('terminal', instrument('Terminal'))))
+
+
 def calibrate(v: View):
     """A camera calibration: the board found, the next pose wanted, the fit."""
     c = f'{V}/calibration'
@@ -819,7 +826,7 @@ VIEWS = {f.__name__.rstrip('_'): f for f in (cockpit, mission, map_, vision, flo
                                              thrust, board_health, board_link, chain,
                                              forward, downward, vehicle, tune, helm,
                                              calibrate, weak_link, inspect, log_,
-                                             pilot, vitals, command, files)}
+                                             pilot, vitals, command, files, terminal)}
 FILE = {'cockpit': 'mongla_layout'}            # the default keeps the name links use
 
 # The console: every view as a tab of one layout, in the order a run is read.
@@ -833,7 +840,7 @@ CONSOLE = 'batighor'
 # draws it; this one sets it beside the cameras), forward and downward (one
 # camera at full height; Vision has both), and vehicle (Lichtblick's own
 # gauges, a cross-check on ours).
-TABS = [('cockpit', 'Cockpit'), ('mission', 'Mission'), ('helm', 'Helm'),
+TABS = [('cockpit', 'Cockpit'), ('terminal', 'Terminal'), ('mission', 'Mission'), ('helm', 'Helm'),
         ('localization', 'Navigation'), ('vision', 'Vision'), ('flow', 'Flow'),
         ('thrust', 'Thrust'), ('board_health', 'Health'), ('board_link', 'Link'),
         ('log', 'Log'), ('files', 'Files'), ('tune', 'Tune'), ('calibrate', 'Calibrate'),

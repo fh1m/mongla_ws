@@ -94,6 +94,7 @@
     },
     "mongla.batighor.Intent!cockpit.intent": {},
     "mongla.batighor.Vision!cockpit.vision": {},
+    "mongla.batighor.Terminal!terminal.terminal": {},
     "mongla.batighor.Map!mission.map": {},
     "mongla.batighor.MissionText!mission.text": {},
     "mongla.batighor.Intent!mission.intent": {},
@@ -1051,6 +1052,10 @@
           }
         },
         {
+          "title": "Terminal",
+          "layout": "mongla.batighor.Terminal!terminal.terminal"
+        },
+        {
           "title": "Mission",
           "layout": {
             "direction": "row",
@@ -1368,7 +1373,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "e57301280cba"
+    "layoutRev": "06cd2f3ff29f"
   },
   "userNodes": {
     "mongla-detections-per-frame": {

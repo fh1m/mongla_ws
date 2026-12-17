@@ -36,6 +36,26 @@ open_session() {
   if [ -n "${TMUX:-}" ]; then tmux switch-client -t "=$SESSION"; else exec tmux attach -t "=$SESSION"; fi
 }
 
+# Batighor's Terminal tab: this session in a browser terminal, open to the
+# vehicle's network like the rest of Batighor (the owner's call, 2026-12-18:
+# Batighor is the inspection front end, used by the team on its own network).
+TTYD_PORT=7681
+TTYD_PID="$HOME/.cache/mongla/ttyd.pid"
+TTYD_THEME='{"background":"#05070c","foreground":"#e4e8ef","cursor":"#22d3c5","selectionBackground":"#2b3448","blue":"#5a8dff","red":"#ff2a14","yellow":"#f88701","cyan":"#22d3c5"}'
+terminal_up() {
+  command -v ttyd >/dev/null || { echo "WARNING: no ttyd: Batighor's Terminal tab is dark (kutum/setup.sh installs it)"; return 0; }
+  [ -f "$TTYD_PID" ] && kill -0 "$(cat "$TTYD_PID")" 2>/dev/null && return 0
+  mkdir -p "$(dirname "$TTYD_PID")"
+  setsid ttyd -p "$TTYD_PORT" -W -t fontSize=14 -t "theme=$TTYD_THEME" -t titleFixed=Kutum \
+    tmux attach -t "=$SESSION" >/dev/null 2>&1 < /dev/null &
+  echo $! > "$TTYD_PID"
+}
+terminal_down() {
+  [ -f "$TTYD_PID" ] || return 0
+  kill "$(cat "$TTYD_PID")" 2>/dev/null || true
+  rm -f "$TTYD_PID"
+}
+
 up() {
   if [ -n "$(manager_pid)" ]; then
     in_session || die "a manager is already running outside this session (pid $(manager_pid)). Stop it with Ctrl-C where it was started, then run mongla-up again."
@@ -69,6 +89,7 @@ up() {
   tmux select-pane -t "$sh" -T "shell"
   tmux select-window -t "$SESSION:helm"
   tmux select-pane -t "$op"
+  terminal_up
   open_session
 }
 
@@ -113,6 +134,7 @@ down() {
   tmux send-keys -t "=$SESSION:helm.1" q 2>/dev/null || true
   tmux send-keys -t "=$SESSION:bag" C-c 2>/dev/null || true
   sleep 3                                    # the bag writes its index on the way out
+  terminal_down
   echo "ok: stopped. The run is in ~/mongla/runs"
   tmux kill-session -t "=$SESSION"
 }

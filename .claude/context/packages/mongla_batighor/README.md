@@ -198,6 +198,10 @@ desktop app connected, on the console as the browser does (`--view <name>` for a
 folder layout once, by file name, and a layout opened from a link carries no file name, so the
 next start imported the folder copy beside it; so no link names a layout, and the app selects
 the view by name (`--defaultLayout`); the default is `batighor`, the console below.
+The **Terminal** tab, second after the Cockpit, is Kutum's tmux session itself (`mongla-up`'s
+dashboard, raw output, bag and shell) in ttyd's browser terminal on Kutum port 7681, open to
+the vehicle's network like the rest of Batighor; `mongla-up` starts ttyd and `mongla-down`
+stops it. With no ttyd answering, the tab says how to start it and retries.
 The cockpit's Control Center has no verb card: a mission arms itself, and the operator types
 on Kutum's terminals; the HELM tab's **Helm** panel keeps it, the one place a verb is typed.
 `tools/bench/rehearse_board.py` is a board to rehearse a whole mission on, against
