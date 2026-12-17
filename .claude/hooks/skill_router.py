@@ -36,6 +36,8 @@ def route(prompt):
     text = prompt.lower()
     if text.lstrip().startswith('/'):
         return []                     # the user named a skill already
+    if '<task-notification>' in text or text.lstrip().startswith('[system notification'):
+        return []                     # a background event, not the user asking
     hits = []
     for pat, skill in ROUTES:
         if re.search(pat, text) and skill not in hits:
