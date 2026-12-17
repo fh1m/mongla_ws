@@ -311,7 +311,9 @@ mongla-board                  # everything the board says, live (Ctrl-C to leave
 **The same session in a browser.** Batighor's **Terminal** tab (`http://kutum.local:8000/`, second
 tab) is this tmux session, served by `ttyd` on port 7681: an operator without `ssh` gets the
 dashboard and the shell, and typing there is typing here. Batighor's own views need the stack
-launched with `batighor:=true`; the Terminal tab needs only `mongla-up`.
+launched with `batighor:=true`; the Terminal tab needs only `mongla-up`. The tab draws the terminal
+itself (xterm.js over ttyd's WebSocket), so it works the same in the Lichtblick desktop app and in a
+browser.
 
 `mongla-up` runs the stack so that **pulling the cable does not stop it**. If the connection drops,
 `ssh` in again and type `mongla-up`: it reopens the same session, still running. `` ` `` then `d`

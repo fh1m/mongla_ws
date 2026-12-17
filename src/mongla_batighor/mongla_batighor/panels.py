@@ -79,7 +79,7 @@ def on_the_board(verb: str) -> bool:
 def foxe(src: Path, preamble: str = '') -> tuple[dict, bytes]:
     """(the API's description of the extension, the .foxe bytes) for one panel dir."""
     own = (src / 'extension.js').read_text()
-    code = preamble + own
+    code = preamble + vendored(src) + own
     name = f'batighor-{src.name}'
     digest = int(hashlib.sha256(code.encode()).hexdigest()[:8], 16)
     # The desktop app names a panel type `<displayName>.<panel>`, the web app
@@ -104,6 +104,21 @@ def foxe(src: Path, preamble: str = '') -> tuple[dict, bytes]:
         'homepage': '', 'keywords': [], 'readme': '', 'changelog': '',
     }
     return entry, buf.getvalue()
+
+
+def vendored(src: Path) -> str:
+    """xterm.js and its sheet, when a panel directory carries them (the Terminal tab).
+
+    The bundle is UMD: given a `module` it fills `module.exports` and touches nothing
+    else, so it is run inside its own scope and never replaces the extension's exports.
+    A panel without it still gets both names, empty, so one source serves all.
+    """
+    js, css = src / 'xterm.js', src / 'xterm.css'
+    if not js.is_file():
+        return 'const XTERM = null;\nconst XTERM_CSS = "";\n'
+    return ('const XTERM = (() => { const module = { exports: {} }; const exports = module.exports;\n'
+            + js.read_text() + '\nreturn module.exports; })();\n'
+            f'const XTERM_CSS = {json.dumps(css.read_text() if css.is_file() else "")};\n')
 
 
 def theme_css(panels_dir: Path) -> str:
