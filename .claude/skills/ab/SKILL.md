@@ -32,8 +32,8 @@ opposite. This skill is the procedure for getting that run.
 
 ## Subagents
 
-Only when the user asks for one, and always `haiku-researcher`. Use one as a skeptic: give
-it the claimed gain and the raw numbers, and ask it to find the reason the gain is false.
+One `haiku-researcher` may run as the skeptic without being asked (CLAUDE.md §12: one at a
+time). Give it the claimed gain and the raw numbers and ask it to find why the gain is false.
 
 ## Handoff
 
