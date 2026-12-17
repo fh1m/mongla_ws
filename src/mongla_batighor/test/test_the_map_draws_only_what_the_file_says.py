@@ -45,9 +45,10 @@ COURSE = {'course': 't', 'pool': {'outline': [[0, -5], [0, 5], [20, 5], [20, -5]
 
 def _draw(pose, target=None, px=None, course=None):
     src = (PANELS / 'common.js').read_text() + (PANELS / 'instruments' / 'extension.js').read_text()
-    out = subprocess.run(['node', '-e', HARNESS % {'src': src},
-                          json.dumps([course or COURSE, pose, target, px])],
-                         capture_output=True, text=True, timeout=30)
+    # The script on stdin: as one `-e` argument the panels passed the 128 KiB
+    # a single argument may hold.
+    out = subprocess.run(['node', '-', json.dumps([course or COURSE, pose, target, px])],
+                         input=HARNESS % {'src': src}, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
 
@@ -81,10 +82,10 @@ def test_mongla_is_drawn_as_what_its_position_is():
 def test_placing_by_the_start_turns_odometry_into_the_pool():
     """Started at odom (1, 2) heading east: a metre further east is a metre
     toward the gate (+x), and its heading there is bearing 0."""
-    out = subprocess.run(['node', '-e', HARNESS.split('const [course')[0] % {
+    out = subprocess.run(['node', '-'], input=HARNESS.split('const [course')[0] % {
         'src': (PANELS / 'common.js').read_text() + (PANELS / 'instruments' / 'extension.js').read_text()}
         + 'process.stdout.write(JSON.stringify(module.exports.placeByStart('
-          '{x: 1, y: 3, yaw: Math.PI / 2}, {x: 1, y: 2, yaw: Math.PI / 2})));'],
+          '{x: 1, y: 3, yaw: Math.PI / 2}, {x: 1, y: 2, yaw: Math.PI / 2})));',
         capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     p = json.loads(out.stdout)
@@ -114,7 +115,7 @@ process.stdout.write(module.exports.drawMap({ course }, false).map(text).join("\
 
 def _rows(course):
     src = (PANELS / 'common.js').read_text() + (PANELS / 'instruments' / 'extension.js').read_text()
-    out = subprocess.run(['node', '-e', ROWS % {'src': src}, json.dumps(course)],
+    out = subprocess.run(['node', '-', json.dumps(course)], input=ROWS % {'src': src},
                          capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     return out.stdout

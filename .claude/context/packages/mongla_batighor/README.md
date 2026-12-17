@@ -217,16 +217,22 @@ Kutum, each link with four bars by its drops or lag. Either strip marks the tabs
 screen's lag to the helm, so a console without one would do neither), and
 `vitals` below, in a profile of its own (`~/.config/Lichtblick-vitals`), because the app keeps
 one window per profile and a second launch handed its link to the first. Vitals is the keys,
-the **Vitals** instrument (depth as a water column scaled to 1 m until the hull nears its
-floor, ticked every quarter metre, heading-up compass with the hull fixed, the ring and its
-numerals turning and the heading once, under the hull; the demand as water flowing past the hull, one spinner per ESC by its rpm,
-arming, mode, packs, the filter's position with its sigma and whether navigation is usable,
-roll and pitch as a horizon from `/mongla/imu` (FRD: the horizon tilts against the roll and
-drops as the nose rises), the last 60 s of depth with its rate, and the board's six lines, a
-bad one breathing) and **Intent**: the run as a strip of verbs, each as wide as it lasted
+the **Vitals** instrument (an altimeter-style depth tape sliding a 1 m window past a boxed
+reading, no marks above the surface, set_depth's target an amber bug and the vertical speed a
+bar beside it; a heading-up compass whose ring and numerals turn, with the heading and turn rate
+once under the fixed hull and turn's target a bug; the demand as water flowing past the hull;
+a horizon with a roll scale and a labelled pitch ladder from `/mongla/imu` (FRD: it tilts
+against the roll and drops as the nose rises); one spinner per ESC by its rpm with its
+temperature under it; arming, mode and the running verb; both packs as bars that turn amber
+and red; 60 s trends of depth, heading and pack voltage; the filter's position, sigma and
+whether navigation is usable; a pulled kill switch as a red banner across the hull; and the
+board's six lines along the bottom, a bad one breathing) and **Intent**: the run as a strip of verbs, each as wide as it lasted
 and coloured by how it ended, the running verb's goal, its clock if timed, and the hull from
 above, north up, on a metre grid with its last two minutes of track and the filter's sigma
-(the Map stood there and drew "no course" twice on a timed route). Its window has no app
+(the Map stood there and drew "no course" twice on a timed route), and every channel the
+board sends as `NAMED_VALUE_FLOAT`, from `/mongla/board_link`, with the link's rate and loss.
+The hull's BME280 pressure from the power board is not among them: Hengla shows it only on its
+OLED, so it appears here once the firmware streams it. Its window has no app
 bar and no panel titles. The main window goes to workspace 5 of its screen (`--workspace`),
 never the terminal's, and the screen is turned back to what it showed; the ScreenPad keeps
 its own. Each window is made full

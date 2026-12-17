@@ -166,7 +166,7 @@ const s = { v: { armed: false, mode: "", yaw_deg: 0, depth_m: -1 }, vAt: now, at
 X.vitalsSvg(X.vitalsOf(s, now));
 process.stdout.write(JSON.stringify(drawn.filter((n) => (n.a.transform || "").includes("translate(0")).map((n) => n.a.transform)));''')
     (tf,) = out
-    assert tf.startswith('rotate(-10 ') and tf.endswith('translate(0 25)'), tf
+    assert tf.startswith('rotate(-10 ') and tf.endswith('translate(0 52)'), tf   # 15 deg x 104/30
 
 
 @NEEDS_NODE
@@ -246,18 +246,22 @@ process.stdout.write(JSON.stringify([s.temp.length, fresh, old]));''')
 
 
 @NEEDS_NODE
-def test_the_depth_column_reads_at_pool_depth():
-    """At a fixed 3 m scale the pool's 0.2 m was a sliver no eye could read
-    (owner, 2026-12-17). The column is 1 m to the floor until the vehicle
-    nears it, then grows with room below the hull, and is marked every
-    quarter metre while short."""
+def test_the_depth_tape_marks_every_5_cm_and_the_turn_reads_across_north():
+    """At a fixed 3 m column the pool's 0.2 m was a sliver no eye could read
+    (owner, 2026-12-17): the tape now slides a 1 m window past the reading.
+    Falsified by marks off the 5 cm grid, a long mark off the 10 cm grid, a
+    turn through north read as -350 deg/s, or a set_depth target read with
+    its altitude sign."""
     out = _run(r'''
-process.stdout.write(JSON.stringify([X.depthScale(0.2), X.depthScale(NaN), X.depthScale(0.9),
-  X.depthScale(2.0), X.depthTicks(1), X.depthTicks(3)]));''')
-    pool, none, near, deep, ticks1, ticks3 = out
-    assert pool == 1 and none == 1
-    assert near == 1.5 and deep == 2.5            # room below the hull, half-metre steps
-    assert ticks1 == [0.25, 0.5, 0.75] and ticks3 == [0.5, 1, 1.5, 2, 2.5]
+const now = 100000;
+const yh = [[now - 2000, 350], [now - 1000, 0], [now, 10]];
+process.stdout.write(JSON.stringify([X.tapeTicks(0.2, 0.2), X.yawRate(yh, now),
+  X.wantOf({now: {verb: "set_depth", fields: {target: -0.4}}}, "set_depth"),
+  X.wantOf({now: {verb: "move_forward", fields: {}}}, "set_depth")]));''')
+    ticks, rate, want, none = out
+    assert ticks == [[0.1, True], [0.15, False], [0.2, True], [0.25, False], [0.3, True]]
+    assert rate == pytest.approx(10.0)
+    assert want == pytest.approx(0.4) and none is None
 
 
 @NEEDS_NODE
@@ -275,3 +279,15 @@ process.stdout.write(JSON.stringify([X.runBlocks(d, 2), X.runBlocks({recent: []}
     assert [b['state'] for b in blocks] == ['failed', 'done', 'running']
     assert blocks[1]['s'] == 7 and blocks[2]['s'] == 7     # 100 - 95 + 2 s since heard
     assert empty == []
+
+
+@NEEDS_NODE
+def test_every_board_channel_is_listed_and_an_unrefreshed_one_said_old():
+    """The ScreenPad lists every NAMED_VALUE_FLOAT channel as the board sends
+    it. Falsified by a dropped channel, a NaN drawn as a number, or a value
+    the board stopped refreshing shown as current."""
+    out = _run(r'''
+process.stdout.write(JSON.stringify(X.boardValueRows({named: [
+  {name: "KILL", value: 0, age_s: 0.2}, {name: "LEAK", value: NaN, age_s: 0.1},
+  {name: "ESC_T1", value: 41.234567, age_s: 9}]})));''')
+    assert out == [['KILL', 0, None], ['LEAK', None, None], ['ESC_T1', 41.23, 9]]

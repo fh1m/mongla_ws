@@ -944,10 +944,31 @@ function planView(s, now) {
     svg("text", { x: 10, y: 20, class: "pscale" }, "N \u2191"),
     trail.length > 1 && svg("polyline", { points: pts, class: "ptrail" }),
     svg("circle", { cx: P(trail[0].x, trail[0].y)[0], cy: P(trail[0].x, trail[0].y)[1], r: 4, class: "pstart" }),
-    fin(sig) && sig > 4 && svg("circle", { cx: hx, cy: hy, r: Math.min(sig, W), class: "psigma" }),
+    // A sigma wider than the view is said in the heading, not drawn over it.
+    fin(sig) && sig > 4 && sig < Math.min(W, H) / 2 && svg("circle", { cx: hx, cy: hy, r: Math.min(sig, W), class: "psigma" }),
     svg("g", { transform: `translate(${hx.toFixed(1)} ${hy.toFixed(1)}) rotate(${yaw.toFixed(1)})` },
       svg("rect", { x: -Wd / 2, y: -L / 2, width: Wd, height: L, rx: Wd / 2, class: armed ? "hull armed" : "hull" }),
       svg("path", { d: `M0 ${-L / 2 - 10} l-5 8 h10 z`, class: "pnose" }))));
+}
+
+// Every NAMED_VALUE_FLOAT channel the board sends, as it sends it: the
+// manager forwards them all on /mongla/board_link, so a channel the firmware
+// adds (upstream ask: the hull's BME280 pressure, now only on the board's
+// OLED) appears here with no change to this panel. A value the board has not
+// refreshed in BOARD_VALUE_OLD_S is shown old.
+const BOARD_VALUE_OLD_S = 5;
+function boardValueRows(link) {
+  return ((link && link.named) || []).map((n) => [n.name, fin(n.value) ? +n.value.toPrecision(4) : null,
+    fin(n.age_s) && n.age_s > BOARD_VALUE_OLD_S ? n.age_s : null]);
+}
+function boardValues(s, now) {
+  const rows = boardValueRows(s.link);
+  const head = el("h3", {}, el("span", {}, "from the board"),
+    el("span", { class: "note" }, s.link ? `${rows.length} channels, ${num(s.link.bytes_per_s / 1000, 1)} kB/s, ${num(s.link.host_lost_pct, 1)} % lost` : ""));
+  if (!s.link || (now - s.linkAt) / 1000 > FRESH_S) return el("div", {}, head, el("div", { class: "note" }, "no /mongla/board_link"));
+  return el("div", {}, head, el("div", { class: "boardvals" }, ...rows.map(([k, v, old]) =>
+    el("div", { class: old !== null ? "bv old" : v === null ? "bv absent" : "bv" }, el("span", {}, k),
+      el("b", {}, v === null ? "--" : String(v)), old !== null ? el("i", {}, `${num(old, 0)} s`) : null))));
 }
 
 function intentDraw(s, now) {
@@ -1079,7 +1100,40 @@ function vitalsOf(s, now) {
       x: s.loc.x_m, y: s.loc.y_m, sigma: s.loc.sigma_xy_m, frame: s.loc.frame,
       usable: !!s.loc.usable, why: s.loc.reason || s.loc.aiding || "",
     } : null,
+    yawTrace: stale ? [] : (s.yh || []).map(([t, y]) => [(t - now) / 1000, y]),
+    packTrace: (s.ph || []).map(([t, y]) => [(t - now) / 1000, y]),
+    railTrace: stale ? [] : (s.rh || []).map(([t, y]) => [(t - now) / 1000, y]),
+    yawRate: stale ? NaN : yawRate(s.yh, now),
+    temps: Array.from(s.temp || [], (t) => escTempCell(t)),
+    // What the running verb wants of depth and heading, for the bugs.
+    wantDepth: wantOf(s.doing, "set_depth"),
+    wantHeading: wantOf(s.doing, "turn"),
+    verb: s.doing && s.doing.now ? s.doing.now.verb : "",
   };
+}
+// The running verb's target, when it is the verb named: set_depth's is a
+// depth as altitude (negative below), so it comes back as metres below;
+// turn's is an absolute heading.
+function wantOf(doing, verb) {
+  const n = doing && doing.now;
+  if (!n || n.verb !== verb) return NaN;
+  const t = { ...((VERBS[verb] || {}).defaults || {}), ...(n.fields || {}) }.target;
+  return !fin(t) ? NaN : verb === "set_depth" ? -t : t;
+}
+// Any 60 s trace, kept the way depth is.
+function noteTrace(s, key, value, at) {
+  if (!fin(value)) return;
+  const h = (s[key] = s[key] || []);
+  h.push([at, value]);
+  while (h.length && (at - h[0][0]) / 1000 > DEPTH_TRACE_S) h.shift();
+}
+// Degrees a second over the last 2 s, + turning right, unwrapped across north.
+function yawRate(h, now) {
+  const r = (h || []).filter(([t]) => (now - t) / 1000 <= 2);
+  if (r.length < 2 || (r[r.length - 1][0] - r[0][0]) / 1000 < 1) return NaN;
+  let turned = 0;
+  for (let i = 1; i < r.length; i++) turned += wrap180(r[i][1] - r[i - 1][1]);
+  return turned / ((r[r.length - 1][0] - r[0][0]) / 1000);
 }
 
 // The navigation reason's room on the Vitals drawing: from x 400 to the
@@ -1168,171 +1222,203 @@ function chainSvg(boxes) {
   return s;
 }
 
-// The depth column's bottom in metres: 1 m, else the next half metre past
-// 1.25 x the vehicle's depth, so the hull mark never sits on the floor.
-function depthScale(below) {
-  return fin(below) && below * 1.25 > 1 ? Math.ceil(below * 1.25 * 2) / 2 : 1;
-}
-// Where the column is marked: every quarter metre to 1.5 m, every half to 4, then every metre.
-function depthTicks(floor) {
-  const step = floor <= 1.5 ? 0.25 : floor <= 4 ? 0.5 : 1;
-  const out = [];
-  for (let d = step; d < floor - 1e-9; d += step) out.push(Math.round(d * 100) / 100);
+// The depth tape's marks inside a window of `span` metres centred on `at`:
+// [metres, long?] every 5 cm, long (and labelled) every 10 cm.
+function tapeTicks(at, span) {
+  const out = [], lo = Math.ceil((at - span / 2) * 20), hi = Math.floor((at + span / 2) * 20);
+  for (let i = lo; i <= hi; i++) out.push([i / 20, i % 2 === 0]);
   return out;
+}
+
+// A 60 s trace as a sparkline in a box, with its last value and a label.
+function spark(x, y, w, h, label, pts, fmt, opts = {}) {
+  const T = (tx, ty, txt, a = {}) => svg("text", { x: tx, y: ty, ...a }, txt);
+  const vals = pts.map(([, v]) => v);
+  const out = [T(x, y - 6, label, { class: "lbl" }), svg("rect", { x, y, width: w, height: h, class: "well" })];
+  if (vals.length < 2) return [...out, T(x + w / 2, y + h / 2 + 4, "no data", { class: "absent", "text-anchor": "middle" })];
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max(opts.minSpan || 0, hi - lo) / 2, mid = (hi + lo) / 2;
+  lo = mid - pad * 1.15; hi = mid + pad * 1.15;
+  const X = (t) => x + w + (t / DEPTH_TRACE_S) * w;
+  const Y = (v) => (opts.down ? y + ((v - lo) / (hi - lo)) * h : y + h - ((v - lo) / (hi - lo)) * h);
+  const line = pts.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  return [...out, svg("polyline", { points: line, class: "trace" }),
+    T(x + w, y - 6, fmt(vals[vals.length - 1]), { class: "sv", "text-anchor": "end" }),
+    T(x + 3, y + h - 4, fmt(opts.down ? hi : lo), { class: "unit" }),
+    T(x + 3, y + 11, fmt(opts.down ? lo : hi), { class: "unit" })];
+}
+
+// A bar from lo to hi with a value, amber under warn and red under bad.
+function gaugeBar(x, y, w, label, v, lo, hi, warn, bad, unit) {
+  const T = (tx, ty, txt, a = {}) => svg("text", { x: tx, y: ty, ...a }, txt);
+  const f = fin(v) ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : 0;
+  const cls = !fin(v) ? "" : v <= bad ? "bad" : v <= warn ? "warn" : "good";
+  return [T(x, y, label, { class: "lbl" }),
+    T(x + w, y, fin(v) ? `${v.toFixed(1)} ${unit}` : `-- ${unit}`, { class: `gv ${cls}`, "text-anchor": "end" }),
+    svg("rect", { x, y: y + 6, width: w, height: 8, rx: 4, class: "well" }),
+    fin(v) && svg("rect", { x, y: y + 6, width: Math.max(8, w * f), height: 8, rx: 4, class: `gfill ${cls}` })];
 }
 
 function vitalsSvg(g) {
   const T = (x, y, txt, a = {}) => svg("text", { x, y, ...a }, txt);
-  // Depth: a water column from the surface to 1 m, deeper as the vehicle
-  // goes, ticked every quarter metre. At a fixed 3 m the pool's 0.2 m was a
-  // sliver at the top that no eye could read (owner, 2026-12-17).
-  const floor = depthScale(g.below);
-  const top = 46, bot = 236, colY = fin(g.below) ? top + ((bot - top) * Math.max(0, g.below)) / floor : null;
-  const wave = "M0 0 q6 -4 12 0 t12 0 t12 0 t12 0 t12 0";
-  const depth = [
-    T(47, 26, "DEPTH", { class: "lbl", "text-anchor": "middle" }),
-    svg("rect", { x: 34, y: top, width: 26, height: bot - top, rx: 3, class: "well" }),
-    svg("defs", {}, svg("linearGradient", { id: "mb-deep", x1: 0, y1: 0, x2: 0, y2: 1 },
-      svg("stop", { offset: "0", "stop-color": "var(--mb-glass)", "stop-opacity": 0.55 }),
-      svg("stop", { offset: "1", "stop-color": "var(--mb-sea)", "stop-opacity": 0.25 }))),
-    colY !== null && svg("rect", { x: 34, y: top, width: 26, height: colY - top, fill: "url(#mb-deep)" }),
-    colY !== null && svg("line", { x1: 34, y1: colY, x2: 60, y2: colY, class: "depthline" }),
-    svg("g", { transform: `translate(30 ${top})` },
-      svg("path", { d: wave, class: "wave", style: phase(1600) })),
-    colY !== null ? svg("g", {}, svg("path", { d: `M22 ${colY} l10 -7 v14 z`, class: "hullmark" }),
-      svg("rect", { x: 36, y: colY - 4, width: 22, height: 8, rx: 4, class: g.armed ? "hull armed" : "hull" }))
-      : T(47, (top + bot) / 2, "NO DEPTH HEARD", { class: "absent", "text-anchor": "middle",
-        transform: `rotate(-90 47 ${(top + bot) / 2})` }),
-    ...depthTicks(floor).map((d) => {
-      const y = top + ((bot - top) * d) / floor;
-      return svg("g", {}, svg("line", { x1: 60, y1: y, x2: 66, y2: y, class: "tick" }),
-        T(69, y + 4, d.toFixed(d % 1 ? 2 : 0), { class: "unit" }));
-    }),
-    T(47, 266, fin(g.below) ? g.below.toFixed(2) : "--", { class: "num", "text-anchor": "middle" }),
-    T(47, 282, "m", { class: "unit", "text-anchor": "middle" }),
+  const deg = (a) => `${String(Math.round(((a % 360) + 360) % 360) % 360).padStart(3, "0")}\u00b0`;
+
+  // -- Depth tape: the scale slides past a fixed window, as an altimeter's
+  // does; the reading sits in the window's middle, the set_depth target is an
+  // amber bug, and the bar beside it is the vertical speed (down is down).
+  const tx = 34, tw = 86, ty0 = 54, ty1 = 404, tc = (ty0 + ty1) / 2, SPAN = 1.0, K = (ty1 - ty0) / SPAN;
+  const at = fin(g.below) ? g.below : 0, Yd = (d) => tc + (d - at) * K;
+  const tape = [
+    T(tx + tw / 2, 30, "DEPTH", { class: "lbl", "text-anchor": "middle" }),
+    svg("defs", {},
+      svg("clipPath", { id: "mb-tape" }, svg("rect", { x: tx, y: ty0, width: tw, height: ty1 - ty0, rx: 6 })),
+      svg("linearGradient", { id: "mb-deep", x1: 0, y1: 0, x2: 0, y2: 1 },
+        svg("stop", { offset: "0", "stop-color": "var(--mb-glass)", "stop-opacity": 0.45 }),
+        svg("stop", { offset: "1", "stop-color": "var(--mb-sea)", "stop-opacity": 0.15 }))),
+    svg("rect", { x: tx, y: ty0, width: tw, height: ty1 - ty0, rx: 6, class: "well" }),
+    svg("g", { "clip-path": "url(#mb-tape)" },
+      svg("rect", { x: tx, y: Math.max(ty0, Yd(0)), width: tw, height: Math.max(0, ty1 - Math.max(ty0, Yd(0))), fill: "url(#mb-deep)" }),
+      Yd(0) > ty0 && svg("g", { transform: `translate(${tx - 6} ${Yd(0)})` }, svg("path", { d: "M0 0 q6 -4 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0", class: "wave", style: phase(1600) })),
+      // Above the surface is air: no marks, and the line says so.
+      Yd(0) > ty0 + 14 && T(tx + tw / 2, Yd(0) - 8, "SURFACE", { class: "ladder", "text-anchor": "middle" }),
+      ...tapeTicks(at, SPAN).filter(([d]) => d > -1e-9).map(([d, long]) => svg("g", {},
+        svg("line", { x1: tx + tw - (long ? 22 : 12), y1: Yd(d), x2: tx + tw, y2: Yd(d), class: long ? "tick long" : "tick" }),
+        long && d > 1e-9 && T(tx + 8, Yd(d) + 5, d.toFixed(1), { class: "tape" }))),
+      fin(g.wantDepth) && svg("path", { d: `M${tx + tw} ${Yd(g.wantDepth)} l-14 -9 v18 z`, class: "bug" })),
+    // The window: the reading, boxed, across the tape.
+    svg("path", { d: `M${tx - 8} ${tc - 22} h${tw + 8} l14 22 l-14 22 h-${tw + 8} z`, class: "readout" }),
+    T(tx + tw / 2 + 2, tc + 10, fin(g.below) ? g.below.toFixed(2) : "--.--", { class: "rd", "text-anchor": "middle" }),
+    T(tx + tw / 2, ty1 + 22, fin(g.wantDepth) ? `target ${g.wantDepth.toFixed(2)} m` : "metres below", { class: fin(g.wantDepth) ? "unit want" : "unit", "text-anchor": "middle" }),
   ];
-  // Heading up, as from inside: the ring turns, the hull stays; a red mark
-  // is where the nose points.
-  const cx = 250, cy = 150, R = 112;
+  // Vertical speed: +-0.3 m/s to the window's edges.
+  const vs = fin(g.rate) ? Math.max(-1, Math.min(1, g.rate / 0.3)) : 0;
+  const vsi = [svg("rect", { x: tx + tw + 22, y: ty0, width: 8, height: ty1 - ty0, rx: 4, class: "well" }),
+    svg("line", { x1: tx + tw + 18, y1: tc, x2: tx + tw + 34, y2: tc, class: "tick long" }),
+    fin(g.rate) && Math.abs(vs) > 0.01 && svg("rect", { x: tx + tw + 22, y: vs > 0 ? tc : tc + vs * (tc - ty0), width: 8,
+      height: Math.abs(vs) * (tc - ty0), rx: 3, class: "vsfill" }),
+    T(tx + tw + 26, ty1 + 22, !fin(g.rate) ? "--" : Math.abs(g.rate) < 0.02 ? "hold" : `${g.rate > 0 ? "\u2193" : "\u2191"}${Math.abs(g.rate).toFixed(2)}`,
+      { class: `unit${fin(g.rate) && Math.abs(g.rate) >= 0.02 ? " moving" : ""}`, "text-anchor": "middle" })];
+
+  // -- Compass: heading up, the ring turns and the hull stays; the heading
+  // once, under the hull, and the turn rate under it; turn's target a bug.
+  const cx = 330, cy = 222, R = 168, yaw = fin(g.yaw) ? g.yaw : 0;
   const ring = [];
-  for (let a = 0; a < 360; a += 10) {
-    const r = (a * Math.PI) / 180, long = a % 30 === 0;
-    ring.push(svg("line", { x1: cx + (R - (long ? 12 : 6)) * Math.sin(r), y1: cy - (R - (long ? 12 : 6)) * Math.cos(r),
-      x2: cx + R * Math.sin(r), y2: cy - R * Math.cos(r), class: long ? "tick long" : "tick" }));
+  for (let a = 0; a < 360; a += 5) {
+    const r = (a * Math.PI) / 180, len = a % 30 === 0 ? 16 : a % 10 === 0 ? 10 : 5;
+    ring.push(svg("line", { x1: cx + (R - len) * Math.sin(r), y1: cy - (R - len) * Math.cos(r),
+      x2: cx + R * Math.sin(r), y2: cy - R * Math.cos(r), class: a % 30 === 0 ? "tick long" : "tick" }));
   }
-  for (let a = 30; a < 360; a += 30) {
-    if (a % 90 === 0) continue;
-    const r = (a * Math.PI) / 180, px = cx + (R - 24) * Math.sin(r), py = cy - (R - 24) * Math.cos(r);
-    ring.push(T(px, py + 4, String(a), { class: "deg", "text-anchor": "middle",
-      transform: `rotate(${fin(g.yaw) ? g.yaw : 0} ${px} ${py})` }));
+  for (let a = 0; a < 360; a += 30) {
+    const r = (a * Math.PI) / 180, px = cx + (R - 34) * Math.sin(r), py = cy - (R - 34) * Math.cos(r);
+    const card = { 0: "N", 90: "E", 180: "S", 270: "W" }[a];
+    ring.push(T(px, py + 6, card || String(a), { class: card ? (a === 0 ? "card north" : "card") : "deg", "text-anchor": "middle",
+      transform: `rotate(${yaw} ${px} ${py})` }));
   }
-  for (const [a, n] of [[0, "N"], [90, "E"], [180, "S"], [270, "W"]]) {
-    const r = (a * Math.PI) / 180;
-    ring.push(T(cx + (R - 26) * Math.sin(r), cy - (R - 26) * Math.cos(r) + 5, n,
-      { class: a === 0 ? "card north" : "card", "text-anchor": "middle",
-        transform: `rotate(${fin(g.yaw) ? g.yaw : 0} ${cx + (R - 26) * Math.sin(r)} ${cy - (R - 26) * Math.cos(r)})` }));
+  if (fin(g.wantHeading)) {
+    ring.push(svg("path", { d: `M${cx} ${cy - R + 2} l-9 -14 h18 z`, class: "bug", transform: `rotate(${g.wantHeading} ${cx} ${cy})` }));
   }
-  // The hull: 702 x 176 mm, nose up. Demand as water pushed past it.
-  const L = 76, W = 20, hx = cx - W / 2, hy = cy - L / 2 - 14;
+  const L = 92, W = 24, hx = cx - W / 2, hy = cy - L / 2 - 22;
   const arrow = (x1, y1, x2, y2) => svg("line", { x1, y1, x2, y2, class: "flow", style: phase(600), "marker-end": "url(#mb-tip)" });
   const thrust = [];
   if (fin(g.surge) && Math.abs(g.surge) > 0.02) {
-    const len = 70 * Math.min(1, Math.abs(g.surge));
+    const len = 60 * Math.min(1, Math.abs(g.surge));
     thrust.push(g.surge > 0 ? arrow(cx, hy - 4, cx, hy - 4 - len) : arrow(cx, hy + L + 4, cx, hy + L + 4 + len));
   }
   if (fin(g.sway) && Math.abs(g.sway) > 0.02) {
-    const len = 70 * Math.min(1, Math.abs(g.sway)), sx = g.sway > 0 ? hx + W + 4 : hx - 4;
-    thrust.push(arrow(sx, cy, sx + Math.sign(g.sway) * len, cy));
+    const len = 60 * Math.min(1, Math.abs(g.sway)), sx = g.sway > 0 ? hx + W + 4 : hx - 4;
+    thrust.push(arrow(sx, cy - 22, sx + Math.sign(g.sway) * len, cy - 22));
   }
+  const rateTxt = !fin(g.yawRate) ? "" : Math.abs(g.yawRate) < 2 ? "steady" : `${g.yawRate > 0 ? "\u21bb" : "\u21ba"} ${Math.abs(g.yawRate).toFixed(0)}\u00b0/s`;
   const compass = [
     svg("defs", {}, svg("marker", { id: "mb-tip", viewBox: "0 0 10 10", refX: 5, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto-start-reverse" },
       svg("path", { d: "M0 0 L10 5 L0 10 z", class: "tip" }))),
     svg("circle", { cx, cy, r: R, class: "ring" }),
-    svg("g", { transform: `rotate(${fin(g.yaw) ? -g.yaw : 0} ${cx} ${cy})`, class: fin(g.yaw) ? "" : "unknown" }, ...ring),
-    svg("path", { d: `M${cx} ${cy - R - 2} l-7 -12 h14 z`, class: "lubber" }),
+    svg("g", { transform: `rotate(${-yaw} ${cx} ${cy})`, class: fin(g.yaw) ? "" : "unknown" }, ...ring),
+    svg("path", { d: `M${cx} ${cy - R - 2} l-9 -15 h18 z`, class: "lubber" }),
     g.armed && svg("rect", { x: hx - 6, y: hy - 6, width: W + 12, height: L + 12, rx: (W + 12) / 2, class: "glow", style: phase(2400) }),
     svg("rect", { x: hx, y: hy, width: W, height: L, rx: W / 2, class: g.armed ? "hull armed" : "hull" }),
-    svg("line", { x1: cx, y1: hy + 8, x2: cx, y2: hy + 20, class: "nose" }),
+    svg("line", { x1: cx, y1: hy + 9, x2: cx, y2: hy + 24, class: "nose" }),
     ...thrust,
-    // The heading where the eye already is, under the hull: once, not twice.
-    T(cx, cy + 56, fin(g.yaw) ? `${String(Math.round(((g.yaw % 360) + 360) % 360) % 360).padStart(3, "0")}\u00b0` : "---", { class: "hdg", "text-anchor": "middle" }),
+    T(cx, cy + 66, fin(g.yaw) ? deg(g.yaw) : "---", { class: "hdg", "text-anchor": "middle" }),
+    T(cx, cy + 92, rateTxt || (fin(g.wantHeading) ? `to ${deg(g.wantHeading)}` : "heading"), { class: rateTxt && rateTxt !== "steady" ? "unit moving" : "unit", "text-anchor": "middle" }),
   ];
-  // The words: what it is, which way, on what.
-  const state = g.stale ? (fin(g.ageS) ? `STATE ${Math.round(g.ageS)} s OLD` : "NO STATE") : g.armed ? "ARMED" : "DISARMED";
-  const words = [
-    T(400, 62, state, { class: `state ${g.stale ? "stale" : g.armed ? "armed" : ""}` }),
-    T(400, 92, g.mode ? g.mode.replace("_", " ") : "mode --", { class: `mode ${/AUTO|DEPTH/.test(g.mode) ? "hold" : g.mode === "SURFACE" ? "surf" : ""}` }),
-    T(400, 126, "THRUSTER PACK", { class: "lbl" }),
-    T(400, 150, fin(g.pack) ? `${g.pack.toFixed(1)} V` : "-- V", { class: "num" }),
-    T(400, 182, "RAIL", { class: "lbl" }),
-    T(400, 206, fin(g.rail) ? `${g.rail.toFixed(1)} V` : "-- V", { class: "num" }),
-    // Position, north and east in the filter's frame (pool once anchored).
-    // Its sigma rides on the label, the frame on hover: a line of its own
-    // under E ran into RAIL (seen in the desktop app, 2026-12-17).
-    svg("text", { x: 560, y: 126, class: "lbl" }, g.nav ? svg("title", {}, g.nav.frame) : null,
-      g.nav && fin(g.nav.sigma) ? `POSITION \u00b1${g.nav.sigma.toFixed(1)} m` : "POSITION"),
-    ...(g.nav && fin(g.nav.x) ? [
-      T(560, 148, `N ${g.nav.x >= 0 ? " " : ""}${g.nav.x.toFixed(2)}`, { class: "num" }),
-      T(560, 170, `E ${g.nav.y >= 0 ? " " : ""}${g.nav.y.toFixed(2)}`, { class: "num" }),
-    ] : [T(560, 150, g.nav ? "no position yet" : "no filter", { class: "absent" })]),
-    // Usable is one line; not usable says so, then why, cut to the width
-    // (the whole sentence on hover): one line of both ran off the edge.
-    ...(!g.nav ? [] : g.nav.usable ? [T(400, 284, "NAVIGATION USABLE", { class: "nav ok" })] : [
-      T(400, 276, "NAVIGATION NOT USABLE", { class: "nav warn" }),
-      svg("text", { x: 400, y: 291, class: "unit why" }, svg("title", {}, g.nav.why), fitText(g.nav.why, NAV_WHY_CHARS)),
-    ]),
-  ];
-  // One spinner per ESC the board reports; speed and sense from its rpm.
-  const escs = g.rpm.length ? g.rpm.map((r, i) => {
-    const x = 410 + i * 28, y = 252, f = r === null ? 0 : Math.abs(r) / g.peak;
-    if (r === null) return svg("g", {}, svg("title", {}, `ESC ${i + 1}: no speed reading`),
-      svg("circle", { cx: x, cy: y, r: 11, class: "esc absent", "stroke-dasharray": "3 3" }));
-    const blades = svg("g", { class: f > 0.01 ? "spin" : "",
-      style: f > 0.01 ? `animation-duration:${(0.3 + 1.7 * (1 - f)).toFixed(2)}s;animation-direction:${r < 0 ? "reverse" : "normal"};${phase(1000)}` : "" },
-      svg("path", { d: `M${x} ${y - 9} L${x + 3} ${y} L${x - 3} ${y} z M${x} ${y + 9} L${x - 3} ${y} L${x + 3} ${y} z`, class: "blade" }));
-    return svg("g", {}, svg("circle", { cx: x, cy: y, r: 11, class: "esc" }), blades);
-  }) : [T(400, 256, "no ESC speeds", { class: "absent" })];
-  // The board's six lines along the bottom; a bad one breathes.
-  const health = g.health.map(([label, lvl, msg], i) => {
-    const x = 14 + i * 128;
-    return svg("g", {}, svg("title", {}, msg),
-      svg("circle", { cx: x + 6, cy: 306, r: 5, fill: HEALTH_FILL[lvl], class: lvl === "err" || lvl === "warn" ? "alarm" : "", style: phase(1200) }),
-      T(x + 16, 311, label, { class: `hl ${lvl}` }));
+
+  // -- Attitude: a horizon with a roll scale over it and a labelled ladder.
+  const ax = 640, ay = 172, AR = 104, PK = AR / 30;
+  const att = g.att, roll = att ? att.roll : 0;
+  const rollScale = [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60].map((d) => {
+    const r = (d * Math.PI) / 180, l = d % 30 === 0 ? 12 : 7;
+    return svg("line", { x1: ax + (AR + 4) * Math.sin(r), y1: ay - (AR + 4) * Math.cos(r), x2: ax + (AR + 4 + l) * Math.sin(r), y2: ay - (AR + 4 + l) * Math.cos(r), class: d % 30 === 0 ? "tick long" : "tick" });
   });
-  // The right column: attitude as a horizon, and depth as a trace with its
-  // rate. Neither is on the main screen.
-  const ax = 735, ay = 98, AR = 50, K = AR / 30;     // 30 deg of pitch to the rim
-  const att = g.att;
   const horizon = [
-    T(ax, 26, "ATTITUDE", { class: "lbl", "text-anchor": "middle" }),
+    T(ax, 30, "ATTITUDE", { class: "lbl", "text-anchor": "middle" }),
     svg("defs", {}, svg("clipPath", { id: "mb-ball" }, svg("circle", { cx: ax, cy: ay, r: AR }))),
-    svg("circle", { cx: ax, cy: ay, r: AR, class: "ring" }),
+    svg("circle", { cx: ax, cy: ay, r: AR, class: "sky" }),
     att ? svg("g", { "clip-path": "url(#mb-ball)" },
-      svg("g", { transform: `rotate(${-att.roll} ${ax} ${ay}) translate(0 ${Math.max(-AR, Math.min(AR, att.pitch * K))})` },
+      svg("g", { transform: `rotate(${-att.roll} ${ax} ${ay}) translate(0 ${Math.max(-AR, Math.min(AR, att.pitch * PK))})` },
         svg("rect", { x: ax - 2 * AR, y: ay, width: 4 * AR, height: 2 * AR, class: "sea" }),
         svg("line", { x1: ax - 2 * AR, y1: ay, x2: ax + 2 * AR, y2: ay, class: "horizon" }),
-        ...[-20, -10, 10, 20].map((d) => svg("line", { x1: ax - (d % 20 ? 8 : 14), y1: ay - d * K, x2: ax + (d % 20 ? 8 : 14), y2: ay - d * K, class: "rung" }))))
+        ...[-20, -10, 10, 20].flatMap((d) => [
+          svg("line", { x1: ax - (d % 20 ? 14 : 26), y1: ay - d * PK, x2: ax + (d % 20 ? 14 : 26), y2: ay - d * PK, class: "rung" }),
+          T(ax + (d % 20 ? 20 : 32), ay - d * PK + 4, String(Math.abs(d)), { class: "ladder" })])))
       : T(ax, ay + 4, "NO ATTITUDE", { class: "absent", "text-anchor": "middle" }),
-    svg("path", { d: `M${ax - 30} ${ay} h18 l6 6 l6 -6 h18`, class: "wings" }),
-    // Either side of the centre: from the ball's edges, "R -1.0" ran into "P +0.6".
-    T(ax - 5, 172, att ? `R ${att.roll >= 0 ? "+" : ""}${att.roll.toFixed(1)}\u00b0` : "R --", { class: "unit att", "text-anchor": "end" }),
-    T(ax + 5, 172, att ? `P ${att.pitch >= 0 ? "+" : ""}${att.pitch.toFixed(1)}\u00b0` : "P --", { class: "unit att" }),
+    svg("circle", { cx: ax, cy: ay, r: AR, class: "ballrim" }),
+    ...rollScale,
+    svg("path", { d: `M${ax} ${ay - AR + 2} l-7 12 h14 z`, class: "rollptr", transform: `rotate(${-roll} ${ax} ${ay})` }),
+    svg("path", { d: `M${ax - 46} ${ay} h28 l8 8 l8 -8 h28`, class: "wings" }),
+    T(ax - 8, ay + AR + 30, att ? `ROLL ${roll >= 0 ? "+" : ""}${roll.toFixed(1)}\u00b0` : "ROLL --", { class: "att", "text-anchor": "end" }),
+    T(ax + 8, ay + AR + 30, att ? `PITCH ${att.pitch >= 0 ? "+" : ""}${att.pitch.toFixed(1)}\u00b0` : "PITCH --", { class: "att" }),
   ];
-  const tx0 = 690, tx1 = 780, ty0 = 200, ty1 = 254;
-  const deepest = Math.max(1, ...g.trace.map(([, d]) => d));
-  const tp = g.trace.map(([s, d]) => `${(tx1 + (s / DEPTH_TRACE_S) * (tx1 - tx0)).toFixed(1)},${(ty0 + (Math.max(0, d) / deepest) * (ty1 - ty0)).toFixed(1)}`);
-  const trace = [
-    T(tx0, 192, `DEPTH ${DEPTH_TRACE_S} s`, { class: "lbl" }),
-    svg("rect", { x: tx0, y: ty0, width: tx1 - tx0, height: ty1 - ty0, class: "well" }),
-    tp.length > 1 ? svg("polyline", { points: tp.join(" "), class: "trace" })
-      : T((tx0 + tx1) / 2, (ty0 + ty1) / 2 + 4, "no depth heard", { class: "absent", "text-anchor": "middle" }),
-    T(tx1, ty1 + 12, `${deepest.toFixed(1)} m`, { class: "unit", "text-anchor": "end" }),
-    T(tx0, 284, !fin(g.rate) ? "-- m/s" : Math.abs(g.rate) < 0.02 ? "holding" :
-      `${g.rate > 0 ? "\u2193" : "\u2191"} ${Math.abs(g.rate).toFixed(2)} m/s`, { class: `num rate${fin(g.rate) && Math.abs(g.rate) >= 0.02 ? " moving" : ""}` }),
+
+  // -- ESCs: a spinner each by its rpm, its temperature under it.
+  const n = Math.max(g.rpm.length, g.temps.length);
+  const escs = n ? Array.from({ length: n }, (_, i) => {
+    const r = i < g.rpm.length ? g.rpm[i] : null, x = ax - ((n - 1) * 34) / 2 + i * 34, y = 352;
+    const f = r === null ? 0 : Math.abs(r) / g.peak, [tt, tc2] = g.temps[i] || ["--", ""];
+    const blades = r === null ? null : svg("g", { class: f > 0.01 ? "spin" : "",
+      style: f > 0.01 ? `animation-duration:${(0.3 + 1.7 * (1 - f)).toFixed(2)}s;animation-direction:${r < 0 ? "reverse" : "normal"};${phase(1000)}` : "" },
+      svg("path", { d: `M${x} ${y - 10} L${x + 3} ${y} L${x - 3} ${y} z M${x} ${y + 10} L${x - 3} ${y} L${x + 3} ${y} z`, class: "blade" }));
+    return svg("g", {}, svg("title", {}, `ESC ${i + 1}: ${r === null ? "no speed" : `${r} rpm`}, ${tt}`),
+      svg("circle", { cx: x, cy: y, r: 13, class: r === null ? "esc absent" : "esc", "stroke-dasharray": r === null ? "3 3" : null }),
+      blades, T(x, y + 30, tt.replace(" C", "\u00b0").split(" (")[0], { class: `et ${tc2}`, "text-anchor": "middle" }));
+  }) : [T(ax, 356, "no ESC speeds or temperatures", { class: "absent", "text-anchor": "middle" })];
+  const escHead = T(ax, 322, "ESCS  rpm / \u00b0C", { class: "lbl", "text-anchor": "middle" });
+
+  // -- The right column: what it is, the packs, and three minutes of trend.
+  const rx = 790, rw = 196;
+  const state = g.stale ? (fin(g.ageS) ? `${Math.round(g.ageS)} s OLD` : "NO STATE") : g.armed ? "ARMED" : "DISARMED";
+  const killed = (g.health.find(([l]) => l === "kill line") || [])[1] === "err";
+  const words = [
+    T(rx, 40, state, { class: `state ${g.stale ? "stale" : g.armed ? "armed" : ""}` }),
+    T(rx, 66, g.mode ? g.mode.replace("_", " ") : "mode --", { class: `mode ${/AUTO|DEPTH/.test(g.mode) ? "hold" : g.mode === "SURFACE" ? "surf" : ""}` }),
+    g.verb && T(rx + rw, 66, g.verb, { class: "unit moving", "text-anchor": "end" }),
+    ...gaugeBar(rx, 96, rw, "THRUSTER PACK", g.pack, 12.8, 16.8, 13.6, 13.2, "V"),
+    ...gaugeBar(rx, 132, rw, "ELECTRONICS", g.rail, 10.0, 12.6, 11.1, 10.6, "V"),
+    ...spark(rx, 182, rw, 50, "DEPTH 60 s", g.trace, (v) => `${v.toFixed(2)} m`, { down: true, minSpan: 0.3 }),
+    ...spark(rx, 262, rw, 50, "HEADING 60 s", g.yawTrace, (v) => deg(v), { minSpan: 20 }),
+    ...spark(rx, 342, rw, 40, "PACK 60 s", g.packTrace.length ? g.packTrace : g.railTrace, (v) => `${v.toFixed(2)} V`, { minSpan: 0.2 }),
   ];
-  return svg("svg", { viewBox: "0 0 790 322", class: `vitals${g.stale ? " stale" : ""}`, preserveAspectRatio: "xMidYMid meet" },
-    svg("line", { x1: 672, y1: 14, x2: 672, y2: 290, class: "divider" }),
-    ...depth, ...compass, ...words, ...escs, ...horizon, ...trace, ...health);
+  // Position and navigation, one line under the ESCs.
+  const nav = !g.nav ? [T(ax, 408, "no localization", { class: "absent", "text-anchor": "middle" })] : [
+    svg("text", { x: ax, y: 408, class: `nav ${g.nav.usable ? "ok" : "warn"}`, "text-anchor": "middle" }, svg("title", {}, g.nav.why || g.nav.frame),
+      `${fin(g.nav.x) ? `N ${g.nav.x.toFixed(2)}  E ${g.nav.y.toFixed(2)}` : "no position"}${fin(g.nav.sigma) ? `  \u00b1${g.nav.sigma.toFixed(1)} m` : ""}  ${g.nav.usable ? "NAV OK" : "NAV NOT USABLE"}`)];
+
+  // -- The board's lines along the bottom; a bad one breathes. A pulled kill
+  // switch is said across the hull in red: it is the one state that must
+  // never be read as a dot.
+  const health = g.health.map(([label, lvl, msg], i) => {
+    const x = 20 + i * 162;
+    return svg("g", {}, svg("title", {}, msg),
+      svg("circle", { cx: x + 6, cy: 452, r: 6, fill: HEALTH_FILL[lvl], class: lvl === "err" || lvl === "warn" ? "alarm" : "", style: phase(1200) }),
+      T(x + 18, 457, label, { class: `hl ${lvl}` }));
+  });
+  const banner = killed ? [svg("rect", { x: cx - 120, y: cy + 104, width: 240, height: 34, rx: 6, class: "killed", style: phase(1200) }),
+    T(cx, cy + 128, "KILL SWITCH PULLED", { class: "killtxt", "text-anchor": "middle" })] : [];
+
+  return svg("svg", { viewBox: "0 0 1000 470", class: `vitals${g.stale ? " stale" : ""}`, preserveAspectRatio: "xMidYMid meet" },
+    svg("line", { x1: 770, y1: 14, x2: 770, y2: 420, class: "divider" }),
+    svg("line", { x1: 14, y1: 430, x2: 986, y2: 430, class: "divider" }),
+    ...tape, ...vsi, ...compass, ...banner, ...horizon, escHead, ...escs, ...nav, ...words, ...health);
 }
 
 const INSTRUMENTS = {
@@ -1383,14 +1469,19 @@ const INSTRUMENTS = {
     title: "Vitals",
     kind: "vitals",
     topics: ["/mongla/state", "/mongla/demand", "/mongla/esc_rpm", "/mongla/thruster_pack", "/diagnostics",
-      "/mongla/localization/state", "/mongla/imu"],
+      "/mongla/localization/state", "/mongla/imu", "/mongla/esc_temp", "/mongla/doing"],
     fold(s, topic, m) {
-      if (topic === "/mongla/state") { s.v = m; s.vAt = heard(); noteDepth(s, m.depth_m, s.vAt); }
+      if (topic === "/mongla/state") {
+        s.v = m; s.vAt = heard(); noteDepth(s, m.depth_m, s.vAt);
+        noteTrace(s, "yh", m.yaw_deg, s.vAt); noteTrace(s, "rh", m.battery_voltage, s.vAt);
+      }
+      else if (topic === "/mongla/esc_temp") foldEscTemp(s, m.data);
+      else if (topic === "/mongla/doing") { try { s.doing = JSON.parse(m.data); } catch { /* keep */ } }
       else if (topic === "/mongla/imu") { s.att = attitudeOf(m); s.aAt = heard(); }
       else if (topic === "/mongla/localization/state") { s.loc = m; s.locAt = heard(); }
       else if (topic === "/mongla/demand") { s.demand = m.vector; s.dAt = heard(); }
       else if (topic === "/mongla/esc_rpm") { s.rpm = rpmOf(m.data); s.rAt = heard(); }
-      else if (topic === "/mongla/thruster_pack") { s.pack = m; s.pAt = heard(); }
+      else if (topic === "/mongla/thruster_pack") { s.pack = m; s.pAt = heard(); noteTrace(s, "ph", m.voltage, s.pAt); }
       else foldDiagnostics(s, m);
     },
     draw(s) { return [vitalsSvg(vitalsOf(s, Date.now()))]; },
@@ -1548,8 +1639,9 @@ const INSTRUMENTS = {
     title: "Intent",
     topics: ["/mongla/doing", "/mongla/move/_action/feedback", "/mongla/state", "/mongla/odom",
       ...CAMERAS.map(lockTopic), "/mongla/mission/task", "/mongla/mission_alive", "/diagnostics",
-      "/mongla/localization/state"],
+      "/mongla/localization/state", "/mongla/board_link"],
     fold(s, topic, m) {
+      if (topic === "/mongla/board_link") { s.link = m; s.linkAt = heard(); return; }
       s.lock = s.lock || {}; s.lockAt = s.lockAt || {};
       if (topic === "/mongla/doing") {
         try {
@@ -1581,7 +1673,7 @@ const INSTRUMENTS = {
         while (h.length && (t - h[0].t) / 1000 > STALL_S) h.shift();
       }
     },
-    draw: (s) => [...intentDraw(s, Date.now()), planView(s, Date.now())],
+    draw: (s) => [...intentDraw(s, Date.now()), planView(s, Date.now()), boardValues(s, Date.now())],
   },
 
   Mission: {
@@ -2076,7 +2168,7 @@ async function syncBrowserLayouts() {
 
 module.exports = {
   healthNow, managerHeard, vitalsOf, rpmOf, foldEscTemp, escTempCell, signalBars, WATCH_CELLS, captionOf, foldCaption, fitText, NAV_WHY_CHARS,
-  attitudeOf, depthRate, depthScale, depthTicks, runBlocks, noteTrail, planFrame, vitalsSvg, chainBoxes, chainSvg, classesOf, staleWorking, layoutUpdates,
+  attitudeOf, depthRate, runBlocks, boardValueRows, yawRate, wantOf, tapeTicks, noteTrail, planFrame, vitalsSvg, chainBoxes, chainSvg, classesOf, staleWorking, layoutUpdates,
   activate(extensionContext) {
     syncLayouts().catch((e) => console.warn(`[batighor] layout sync: ${e}`));
     for (const [name, spec] of Object.entries(INSTRUMENTS)) {

@@ -470,3 +470,30 @@ svg.vitals .alarm{animation:mb-breathe 1.2s ease-in-out infinite}
 .mb svg.plan .psigma{fill:var(--mb-sea);opacity:.12;stroke:var(--mb-sea);stroke-dasharray:4 4}
 .mb svg.plan .hull{fill:var(--mb-d3);stroke:var(--mb-sea);stroke-width:2} .mb svg.plan .hull.armed{stroke:var(--mb-red)}
 .mb svg.plan .pnose{fill:var(--mb-red)}
+/* Vitals, the ScreenPad: the depth tape, horizon, gauges and trends. */
+svg.vitals .tape{font-size:13px;fill:var(--mb-ink-2)} svg.vitals .tape.air{fill:var(--mb-ink-3)}
+svg.vitals .readout{fill:var(--mb-d1, #05070b);stroke:var(--mb-glass);stroke-width:1.5}
+svg.vitals .rd{font-size:26px;fill:var(--mb-ink);letter-spacing:.02em}
+svg.vitals .bug{fill:var(--mb-amber)}
+svg.vitals .want{fill:var(--mb-amber)}
+svg.vitals .vsfill{fill:var(--mb-teal)}
+svg.vitals .unit.moving{fill:var(--mb-teal)}
+svg.vitals .sky{fill:var(--mb-sunk)}
+svg.vitals .ballrim{fill:none;stroke:var(--mb-rule-lit);stroke-width:1.5}
+svg.vitals .rollptr{fill:var(--mb-amber)}
+svg.vitals .ladder{font-size:9px;fill:var(--mb-ink-3)}
+svg.vitals .att{font-size:13px;fill:var(--mb-ink-2);letter-spacing:.06em}
+svg.vitals .et{font-size:11px;fill:var(--mb-ink-2)} svg.vitals .et.warn{fill:var(--mb-amber)} svg.vitals .et.stale{fill:var(--mb-ink-3)}
+svg.vitals .sv{font-size:13px;fill:var(--mb-ink)}
+svg.vitals .gv{font-size:15px;fill:var(--mb-ink)} svg.vitals .gv.warn{fill:var(--mb-amber)} svg.vitals .gv.bad{fill:var(--mb-red)}
+svg.vitals .gfill.good{fill:var(--mb-teal)} svg.vitals .gfill.warn{fill:var(--mb-amber)} svg.vitals .gfill.bad{fill:var(--mb-red)}
+svg.vitals .killed{fill:var(--mb-red);animation:mb-breathe 1.2s ease-in-out infinite}
+svg.vitals .killtxt{font-size:16px;letter-spacing:.14em;fill:#fff}
+svg.vitals .hdg{font-size:34px}
+svg.vitals .card{font-size:17px} svg.vitals .deg{font-size:11px}
+svg.vitals .state{font-size:26px} svg.vitals .mode{font-size:15px}
+svg.vitals .hl{font-size:13px} svg.vitals .nav{font-size:12px;letter-spacing:.08em}
+.mb .boardvals{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:3px 10px;font-family:var(--mb-mono);font-size:11px}
+.mb .boardvals .bv{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--mb-rule);padding:1px 0}
+.mb .boardvals .bv span{color:var(--mb-ink-3)} .mb .boardvals .bv b{color:var(--mb-ink);font-weight:500}
+.mb .boardvals .bv.old b,.mb .boardvals .bv.absent b{color:var(--mb-ink-3)} .mb .boardvals .bv i{color:var(--mb-amber);font-style:normal}
