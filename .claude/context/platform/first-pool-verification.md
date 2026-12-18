@@ -2,7 +2,9 @@
 
 > Everything below was built or measured **on a bench, on archive footage, or
 > on a person in a room**. The first pool session (2026-12-14) answered part of
-> Gate 0 and nothing after it: see *What the first session settled*. The order is
+> Gate 0: see *What the first session settled*. The second (2026-12-15) passed §1:
+> four of Mongla's own missions ran untethered in `AUTO`, holding 0.20 to 0.21 m
+> (measured-bars §124). §2 onward, everything vision and localization, has not run in water. The order is
 > chosen so that a failure early invalidates the tests after it — do not
 > reorder to get to the interesting part.
 
@@ -135,6 +137,10 @@ stays in STABILIZE, where nothing holds depth.
 ---
 
 ## 1 — The depth loop, closed in `AUTO` for the first time (G1)
+
+**Status: passed in water 2026-12-15** at `DEPTH_P` 1.2 / `I` 0.3 / `D` 0.2, tuned that day
+(measured-bars §124); the dives overshot 4.7 to 14.5 cm, which the depth cascade of
+§128 answers, built and not yet flown. The plan below is kept as it was run.
 
 **Why first:** every move verb on srot enters `AUTO`, which closes the depth
 loop. Until this passes, §2 onward cannot run at all. The board has closed depth
