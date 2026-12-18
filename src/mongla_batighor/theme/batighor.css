@@ -374,28 +374,28 @@ svg.vitals{width:100%;height:auto;max-height:100%;flex:0 1 auto;min-height:0;fon
 .mb.vitals .vplan svg.plan{flex:1 1 0;min-height:0;height:100%}
 .mb.vitals .vplan h3{margin:2px 0;font-size:10px}
 /* The untether countdown under the drawing: calm, amber from 10 s, red and
-   beating for the last 3, sea once the vehicle is on its own. The sweep drains
-   from twelve o'clock with the ticks, one tick a second. */
+   beating for the last 3, sea once the vehicle is on its own. The bar drains
+   from the right with the ticks, one tick a second. */
 .mb.vitals .vcount{flex:1 1 0;min-height:0;overflow:hidden;padding:0 12px 8px;display:flex}
 .mb.vitals .vcount svg.cd{flex:1 1 auto;width:100%;height:100%;min-height:0;font-family:var(--mb-mono)}
 svg.cd{--cd:var(--mb-ink-2)}
 svg.cd.calm{--cd:var(--mb-glass)} svg.cd.amber{--cd:var(--mb-amber)} svg.cd.red{--cd:var(--mb-red)} svg.cd.auto{--cd:var(--mb-sea)}
-svg.cd .cd-track{fill:none;stroke:var(--mb-ink-3);stroke-width:2;opacity:.25}
-svg.cd .cd-tick{stroke:var(--mb-ink-3);stroke-width:3;stroke-linecap:round;opacity:.25}
+svg.cd .cd-track{stroke:var(--mb-ink-3);stroke-width:6;stroke-linecap:round;opacity:.25}
+svg.cd .cd-tick{stroke:var(--mb-ink-3);stroke-width:6;stroke-linecap:round;opacity:.22}
 svg.cd .cd-tick.on{stroke:var(--cd);opacity:1}
-svg.cd .cd-sweep{fill:none;stroke:var(--cd);stroke-width:6;stroke-linecap:round;stroke-dasharray:1 1;
+svg.cd .cd-sweep{stroke:var(--cd);stroke-width:6;stroke-linecap:round;stroke-dasharray:1 1;
   animation-name:cd-drain;animation-timing-function:linear;animation-fill-mode:both;filter:drop-shadow(0 0 6px var(--cd))}
 @keyframes cd-drain{from{stroke-dashoffset:0}to{stroke-dashoffset:1}}
-svg.cd .cd-ring-auto{fill:none;stroke:var(--cd);stroke-width:3;opacity:.8;filter:drop-shadow(0 0 8px var(--cd))}
-svg.cd text{text-anchor:middle;fill:var(--mb-ink-2)}
-svg.cd .cd-head{font-size:15px;letter-spacing:.24em;text-transform:uppercase;fill:var(--cd)}
-svg.cd .cd-big{font-size:96px;font-weight:300;fill:var(--cd);font-variant-numeric:tabular-nums}
-svg.cd .cd-big.clock{font-size:64px}
+svg.cd .cd-ring-auto{stroke:var(--cd);stroke-width:6;stroke-linecap:round;opacity:.8;filter:drop-shadow(0 0 8px var(--cd))}
+svg.cd text{fill:var(--mb-ink-2)}
+svg.cd .cd-head{font-size:16px;letter-spacing:.24em;text-transform:uppercase;fill:var(--cd)}
+svg.cd .cd-big{font-size:92px;font-weight:300;fill:var(--cd);font-variant-numeric:tabular-nums}
+svg.cd .cd-big.clock{font-size:76px}
 svg.cd.red .cd-big{animation:cd-beat 1s ease-out infinite}
 @keyframes cd-beat{0%{opacity:1}60%{opacity:.45}100%{opacity:1}}
-svg.cd.go .cd-big{font-size:88px;letter-spacing:.1em;text-transform:uppercase}
-svg.cd .cd-sub{font-size:13px;fill:var(--mb-ink-3)}
-svg.cd .cd-name{font-size:12px;letter-spacing:.14em;fill:var(--mb-ink-2)}
+svg.cd.go .cd-big{font-size:84px;letter-spacing:.1em;text-transform:uppercase}
+svg.cd .cd-sub{font-size:15px;fill:var(--mb-ink-3)}
+svg.cd .cd-name{font-size:15px;letter-spacing:.14em;text-anchor:end;fill:var(--mb-ink-2)}
 svg.cd.idle .cd-big{fill:var(--mb-ink-3)}
 @media (prefers-reduced-motion: reduce){ svg.cd .cd-sweep, svg.cd.red .cd-big{animation:none} }
 svg.vitals .hull.pod{stroke-width:1.5}

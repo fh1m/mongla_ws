@@ -246,7 +246,7 @@ and red; 60 s trends of depth, heading and pack voltage; the filter's position, 
 whether navigation is usable; a pulled kill switch as a red banner across the hull; and the
 board's six lines along the bottom, a bad one breathing; under it the **untether countdown**
 from `/mongla/mission/countdown`, which a mission's `countdown()` publishes once a second: a
-ring of one tick per second draining from twelve o'clock, calm, amber from 10 s, red and
+full-width strip of one tick per second over a draining bar, calm, amber from 10 s, red and
 beating for the last 3, then the time since T0 in sea blue. T0 is fixed by the screen's own
 clock, so the count goes on after the pulled tether cuts the link, and says so) and **Intent**: the run as a strip of verbs, each as wide as it lasted
 and coloured by how it ended, the running verb's goal, its clock if timed, and the hull from
