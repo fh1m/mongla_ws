@@ -52,3 +52,21 @@ def test_a_board_line_of_readings_becomes_aligned_cells_never_cut_mid_reading():
                     'WTEMP 24.1            MAGACC 0              LEAK dry']
     assert all(len(r) <= 66 for r in rows)
     assert dash.cells('firmware behaviour rev 20 (>= 20 required)', 20) == ['firmware behaviour r']
+
+
+def test_hull_and_power_rows_render_absence_as_dashes_and_alarm_on_wet_or_kill():
+    rows = {r[0]: r for r in dash.power_rows({}, None, None)}
+    assert rows['hull'][1:] == ('--  (no power-board link)', 6)
+    assert rows['leak'][1] == '--' and rows['kill'][1].startswith('--')
+    stale = {'HULL_KPA': math.nan, 'LEAK': math.nan}
+    stale_rows = {r[0]: r for r in dash.power_rows(stale, None, None)}
+    assert stale_rows['hull'][1].startswith('--')
+    assert stale_rows['leak'][1:] == ('--', 6)   # a stale leak channel is unknown, not dry
+    live = {'HULL_KPA': 101.3, 'HULL_DKPA': 0.42, 'LEAK': 1.0, 'KILL': 0.0, 'KILL_FAULT': 0.0,
+            'ESPN_GAPS': 3.0, 'ESPN_GAPMS': 180.0, 'CURR': 2.5, 'WTEMP': 24.1}
+    rows = {r[0]: r for r in dash.power_rows(live, 14.8, 5.1)}
+    assert rows['hull'][1] == '101.3 kPa   +0.42 kPa since sealed'
+    assert rows['leak'] == ('leak', 'WET', 4) and rows['kill'] == ('kill', 'clear', 3)
+    assert rows['pack'][1] == '14.80 V thrusters   5.10 V electronics   2.5 A'
+    assert rows['esp-now'][1] == '3 gaps, longest 180 ms'
+    assert dash.power_rows({'KILL': 1.0}, None, None)[3][1:] == ('ENGAGED', 4)
