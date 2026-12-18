@@ -1,6 +1,7 @@
 """mongla-dash's pure parts: the log book, the board lines, the tmux bar."""
 import math
 
+from mongla_manager import dash
 from mongla_manager.dash import LogBook, health_rows, num, status_line
 
 
@@ -42,3 +43,12 @@ def test_the_board_lines_are_found_by_the_managers_names_and_ungraded_said_so():
     rows = health_rows({'mongla: leak': (0, 'dry'), 'mongla: thruster_power': (2, 'KILL ENGAGED')})
     assert rows[1] == ('leak', 0, 'dry') and rows[2] == ('kill', 2, 'KILL ENGAGED')
     assert rows[0] == ('link', None, '')
+
+
+def test_a_board_line_of_readings_becomes_aligned_cells_never_cut_mid_reading():
+    line = 'BAT main 15.2 V | thruster 14.8 V | DEPTH 0.20 err 0.01 | WTEMP 24.1 | MAGACC 0 | LEAK dry'
+    rows = dash.cells(line, 66)
+    assert rows == ['BAT main 15.2 V       thruster 14.8 V       DEPTH 0.20 err 0.01',
+                    'WTEMP 24.1            MAGACC 0              LEAK dry']
+    assert all(len(r) <= 66 for r in rows)
+    assert dash.cells('firmware behaviour rev 20 (>= 20 required)', 20) == ['firmware behaviour r']

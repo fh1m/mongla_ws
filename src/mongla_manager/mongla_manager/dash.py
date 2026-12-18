@@ -75,6 +75,21 @@ class LogBook:
         return rows[-n:] if n > 0 else []
 
 
+def cells(text: str, width: int, cell: int = 22) -> list:
+    """A board line of `a | b | c` laid out as rows of fixed-width cells.
+
+    The board joins its readings with ' | '; printed whole, a line runs past half
+    the screen and is cut mid-reading. As cells, every reading starts on a column
+    and the block reads as a table. A line with no ' | ' stays one row.
+    """
+    parts = [p.strip() for p in text.split(' | ') if p.strip()]
+    if len(parts) < 2:
+        return [text[:width]]
+    per = max(1, width // cell)
+    return [''.join(p[:cell - 1].ljust(cell) for p in parts[i:i + per]).rstrip()
+            for i in range(0, len(parts), per)]
+
+
 def health_rows(statuses: dict) -> list:
     """[(label, level 0-3 or None, message)] for the board's six lines."""
     out = []
@@ -201,10 +216,11 @@ class Dash:
             row += 2
             scr.addnstr(row, 1, 'BOARD SAYS', w - 2, C(2) | bold)
         for kind, (at, text) in sorted(self.block.items()):
-            row += 1
-            if row >= h - 6:
-                break
-            scr.addnstr(row, 1, text, max(0, w // 2 - 2), C(6) | (dim if now - at > 5 else 0))
+            for line in cells(text, max(1, w // 2 - 2)):
+                row += 1
+                if row >= h - 6:
+                    break
+                scr.addnstr(row, 1, line, max(0, w // 2 - 2), C(6) | (dim if now - at > 5 else 0))
         # Verbs, right half.
         col, r2 = w // 2 + 1, 2
         alive = self.snap.get('mission') if now - self.snap.get('mission_at', -9) < 2 else None
