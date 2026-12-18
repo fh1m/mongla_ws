@@ -183,6 +183,7 @@ surface command under power have not. **Keep a person on the kill switch.**
 | **tmux** | <kbd>`</kbd> <kbd>1</kbd> .. <kbd>4</kbd> | helm (dashboard and shell), raw manager output, the bag, a spare shell |
 | | <kbd>`</kbd> <kbd>d</kbd> | leave it running; `mongla-up` brings you back |
 | | <kbd>`</kbd> <kbd>&#124;</kbd> · <kbd>`</kbd> <kbd>-</kbd> · <kbd>`</kbd> <kbd>z</kbd> | split beside, split below, zoom a pane |
+| | <kbd>`</kbd> <kbd>C</kbd> · <kbd>`</kbd> <kbd>B</kbd> · <kbd>`</kbd> <kbd>M</kbd> · <kbd>`</kbd> <kbd>h</kbd> | popups over the helm: can it arm, the board raw, the missions, the key card. The bar shows ● REC while the bag records |
 | | <kbd>`</kbd> <kbd>`</kbd> | a literal backtick |
 | **stack** | `mongla-up` · `mongla-down` | start (or reopen) and record · stop |
 | | `mongla-check` | can it arm: every subsystem graded, trial settings named |
