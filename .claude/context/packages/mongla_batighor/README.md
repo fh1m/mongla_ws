@@ -244,7 +244,11 @@ against the roll and drops as the nose rises); one spinner per ESC by its rpm wi
 temperature under it; arming, mode and the running verb; both packs as bars that turn amber
 and red; 60 s trends of depth, heading and pack voltage; the filter's position, sigma and
 whether navigation is usable; a pulled kill switch as a red banner across the hull; and the
-board's six lines along the bottom, a bad one breathing) and **Intent**: the run as a strip of verbs, each as wide as it lasted
+board's six lines along the bottom, a bad one breathing; under it the **untether countdown**
+from `/mongla/mission/countdown`, which a mission's `countdown()` publishes once a second: a
+full-width strip of one tick per second over a draining bar, calm, amber from 10 s, red and
+beating for the last 3, then the time since T0 in sea blue. T0 is fixed by the screen's own
+clock, so the count goes on after the pulled tether cuts the link, and says so) and **Intent**: the run as a strip of verbs, each as wide as it lasted
 and coloured by how it ended, the running verb's goal, its clock if timed, and the hull from
 above, north up, on a metre grid with its last two minutes of track and the filter's sigma
 (the Map stood there and drew "no course" twice on a timed route), and every channel the

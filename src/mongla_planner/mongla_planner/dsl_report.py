@@ -172,6 +172,32 @@ class ReportMixin:
             self.log.warning(f'[TETH ] no tether answer from: {", ".join(silent)}')
         return bound
 
+    def _countdown_announcer(self):
+        """A function (total, remaining) that publishes the tether window on
+        `/mongla/mission/countdown`, for Batighor's Vitals.
+
+        JSON {"total": s, "remaining": s}, latched, once per second. The panel
+        counts on from the last one it heard, by its own clock, so the display
+        keeps going when the pulled tether cuts the link. Best-effort: a
+        display never stops a mission, so any failure is a no-op.
+        """
+        client = getattr(self, 'client', None)
+        try:
+            from rclpy.qos import DurabilityPolicy, QoSProfile
+            from std_msgs.msg import String
+            pub = client.node.create_publisher(
+                String, '/mongla/mission/countdown',
+                QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        except Exception:                             # no client, no ROS: nothing to show
+            return lambda total, remaining: None
+
+        def announce(total, remaining):
+            try:
+                pub.publish(String(data=json.dumps({'total': int(total), 'remaining': int(remaining)})))
+            except Exception:                         # noqa: BLE001 -- never stop a run for a display
+                pass
+        return announce
+
     def countdown(self, seconds: int = 10, *,
                   message: str = "Wire removed  --  Mongla is now autonomous. Good luck."):
         """The tether-removal window: a countdown on THIS host, before `arm()`.
@@ -233,8 +259,10 @@ class ReportMixin:
         print()
 
         t0 = _time.monotonic()
+        announce = self._countdown_announcer()
         for k in range(seconds):
             remaining = seconds - k
+            announce(seconds, remaining)
             bar_total = 40
             filled    = int(bar_total * k / seconds)
             bar       = '█' * filled + '░' * (bar_total - filled)
@@ -242,6 +270,7 @@ class ReportMixin:
             sys.stdout.flush()
             _time.sleep(max(0.0, t0 + (k + 1) - _time.monotonic()))
 
+        announce(seconds, 0)
         sys.stdout.write('\r' + ' ' * 60 + '\r')
         sys.stdout.flush()
         print()
