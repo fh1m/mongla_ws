@@ -184,7 +184,7 @@ surface command under power have not. **Keep a person on the kill switch.**
 | | <kbd>`</kbd> <kbd>d</kbd> | leave it running; `mongla-up` brings you back |
 | | <kbd>`</kbd> <kbd>&#124;</kbd> · <kbd>`</kbd> <kbd>-</kbd> · <kbd>`</kbd> <kbd>z</kbd> | split beside, split below, zoom a pane |
 | | <kbd>`</kbd> <kbd>`</kbd> | a literal backtick |
-| **stack** | `mongla-up` · `mongla-down` | start (or reopen) and record · stop |
+| **stack** | `mongla-up` · `mongla-down` · `mongla-restart` | start (or reopen) and record · stop · both, into a new run folder |
 | | `mongla-check` | can it arm: every subsystem graded, trial settings named |
 | | `mongla-board` | everything the board says, live |
 | **verbs** | `mongla arm` · `mongla disarm` | |
@@ -478,7 +478,7 @@ Motor directions, depth gains and everything else on the board are set in Bondor
 | `the kill switch was engaged while armed ...` | the manager is still making it safe | switch back to CLEAR, `mongla disarm`, then `mongla mission_reset` |
 | `the board was ARMED when this manager started` | a move from before may still be running | `mongla disarm` |
 | `no /dev/srot` | the board is off or its USB cable is out | plug it in; the link starts by itself |
-| commands hang and find nothing | they started while the cable was out | `mongla-down`, `mongla-up` |
+| commands hang and find nothing | they started while the cable was out | `mongla-restart` |
 
 ---
 

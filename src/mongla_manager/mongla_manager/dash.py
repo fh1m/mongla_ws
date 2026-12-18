@@ -90,6 +90,42 @@ def cells(text: str, width: int, cell: int = 22) -> list:
             for i in range(0, len(parts), per)]
 
 
+def _named(named: dict, key: str):
+    """A board channel's value, or None when absent or stale (the manager sends NaN)."""
+    v = named.get(key)
+    return None if v is None or not math.isfinite(v) else v
+
+
+def power_rows(named: dict, pack, rail) -> list:
+    """The hull and its power, as (label, text, colour pair) rows.
+
+    From the SROT power board over ESP-NOW (HULL_KPA, KILL, the thruster pack) and the
+    board itself. Absent renders '--', never 0: a zero hull pressure reads as a vacuum.
+    Pairs: 3 good, 4 alarm, 6 absent, 0 plain.
+    """
+    kpa, dkpa = _named(named, 'HULL_KPA'), _named(named, 'HULL_DKPA')
+    hull = ('--  (no power-board link)' if kpa is None else
+            f"{num(kpa, 1)} kPa" + (f"   {dkpa:+.2f} kPa since sealed" if dkpa is not None
+                                    else '   no sealed reference (HULL_REF_KPA)'))
+    leak, kill = _named(named, 'LEAK'), _named(named, 'KILL')
+    fault = _named(named, 'KILL_FAULT')
+    gaps, gapms = _named(named, 'ESPN_GAPS'), _named(named, 'ESPN_GAPMS')
+    curr, wtemp = _named(named, 'CURR'), _named(named, 'WTEMP')
+    kill_txt = ('--  (no power-board link)' if kill is None else
+                'ENGAGED' if kill >= 0.5 else 'clear') + ('   FAULT' if fault and fault >= 0.5 else '')
+    return [
+        ('pack', f"{num(pack, 2)} V thrusters   {num(rail, 2)} V electronics   {num(curr, 1)} A",
+         6 if pack is None else 0),
+        ('hull', hull, 6 if kpa is None else 0),
+        ('leak', '--' if leak is None else 'WET' if leak >= 0.5 else 'dry',
+         6 if leak is None else 4 if leak >= 0.5 else 3),
+        ('kill', kill_txt, 6 if kill is None else 4 if kill >= 0.5 or (fault and fault >= 0.5) else 3),
+        ('esp-now', '--' if gaps is None else f"{gaps:.0f} gaps, longest {num(gapms, 0)} ms"
+         + ('   (no link now)' if kill is None else ''), 6 if gaps is None or kill is None else 0),
+        ('water', f"{num(wtemp, 1)} C", 6 if wtemp is None else 0),
+    ]
+
+
 def health_rows(statuses: dict) -> list:
     """[(label, level 0-3 or None, message)] for the board's six lines."""
     out = []
@@ -161,6 +197,7 @@ class Dash:
 
     def _link(self, m):
         self.snap['link'] = (m.bytes_per_s, m.host_lost_pct)
+        self.snap['named'] = {n.name: n.value for n in m.named}
 
     def _rosout(self, m):
         if self.paused or m.level < 20:
@@ -242,8 +279,19 @@ class Dash:
             pair = {'done': 3, 'failed': 4, 'refused': 4, 'canceled': 5}.get(r.get('state'), 6)
             scr.addnstr(r2, col, f"{RUN_GLYPH.get(r.get('state'), '?')} {r['verb']:<14}{r.get('state', ''):<9}{took:5.1f} s  {r.get('message', '')}",
                         max(0, w - col - 1), C(pair))
+        # Hull and power, right half under the verbs.
+        r2 = max(r2, 8) + 2
+        if r2 < h - 4:
+            scr.addnstr(r2, col, 'HULL AND POWER', max(0, w - col - 1), C(2) | bold)
+            for label, text, pair in power_rows(self.snap.get('named') or {}, self.snap.get('pack'),
+                                                st['rail'] if st else None):
+                r2 += 1
+                if r2 >= h - 3:
+                    break
+                scr.addnstr(r2, col, f'{label:<9}', 9, C(6))
+                scr.addnstr(r2, col + 9, text, max(0, w - col - 10), C(pair) | (bold if pair == 4 else 0))
         # Log.
-        top = max(10, row + 1)
+        top = max(10, row + 1, r2 + 1)
         if top >= h - 1:
             return
         title = f"LOG  {'warnings only' if self.warn_only else 'info and up'}{'  PAUSED' if self.paused else ''}   q quit  w warnings  p pause  c clear"

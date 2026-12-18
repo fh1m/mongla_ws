@@ -43,5 +43,7 @@ mongla()       { ros2 run mongla_planner mongla "$@"; }
 mission()      { ros2 run mongla_planner mission "$@"; }
 mongla-up()    { bash ~/mongla_ws/kutum/stack.sh up "$@"; }
 mongla-down()  { bash ~/mongla_ws/kutum/stack.sh down; }
+# down then up: the manager disarms on the way down, and a new run folder opens.
+mongla-restart() { bash ~/mongla_ws/kutum/stack.sh down && bash ~/mongla_ws/kutum/stack.sh up "$@"; }
 mongla-check() { ros2 run mongla_manager bringup_check "$@"; }
 mongla-board() { ros2 run mongla_manager connect --watch "$@"; }
