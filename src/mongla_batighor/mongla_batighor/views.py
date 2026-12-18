@@ -711,9 +711,11 @@ def vitals(v: View):
     the big screen's 3D view, and the Mission its own panel above."""
     # The hull's pressure beside them: a seal going is a slope here long
     # before the leak sensor is wet (owner, 2026-12-18).
-    return row((11, v('keys', instrument('Keys'))),
-               (45, v('vitals', instrument('Vitals'))),
-               (17, v('hull', instrument('Hull'))),
+    # The keys at 7: three stacked presses need a thumb's width, not a ninth
+    # of the strip (owner, 2026-12-18).
+    return row((7, v('keys', instrument('Keys'))),
+               (48, v('vitals', instrument('Vitals'))),
+               (18, v('hull', instrument('Hull'))),
                (27, v('intent', instrument('Intent'))))
 
 

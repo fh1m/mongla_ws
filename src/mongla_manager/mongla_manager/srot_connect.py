@@ -146,7 +146,7 @@ _NAMED_GROUPS = (
     # The power board over ESP-NOW: the hull's air pressure (srot #204; a rise against
     # the sealed reference is a hull taking water or warming) and its late kill frames
     # (srot #209: ESPN_GAPMS the longest silence, ms).
-    ('power board', ('HULL_KPA', 'HULL_DKPA', 'ESPN_GAPS', 'ESPN_GAPMS')),
+    ('power board', ('HULL_KPA', 'HULL_DKPA', 'HULL_C', 'ESPN_GAPS', 'ESPN_GAPMS')),
     # CTRL_CAP: the board can stream its PID trace (CTRL_TRACE, srot #183); 2 = schema 2.
     ('rate loop',  ('PD_RLL', 'PD_PIT', 'PD_YAW', 'CTRL_CAP')),
     ('firmware',   ('HEAP', 'STK_MAV', 'STK_SEN', 'STK_CTL', 'STK_UI',

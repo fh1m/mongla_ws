@@ -7,7 +7,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "325e80a397a4"
+    "layoutRev": "dfe15783e5fc"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
@@ -28,10 +28,10 @@
         "direction": "row",
         "first": "mongla.batighor.Hull!hull",
         "second": "mongla.batighor.Intent!intent",
-        "splitPercentage": 38.6
+        "splitPercentage": 40.0
       },
-      "splitPercentage": 50.6
+      "splitPercentage": 51.6
     },
-    "splitPercentage": 11.0
+    "splitPercentage": 7.0
   }
 }
