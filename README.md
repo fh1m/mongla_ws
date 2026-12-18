@@ -685,8 +685,10 @@ success while the vehicle sits still.
 
 ### Photon to thrust
 
-The other direction: light arrives, and eventually a propeller should turn. Every span below is
-measured; the last one is not, because no thruster has ever been attached.
+The other direction: light arrives, and a propeller turns. Every span up to the lock is
+measured on the vehicle's own computer. The last hop is measured too, in water on 2026-12-14
+and 15 (measured-bars §122, §126), but not through a vision verb: no vision loop has steered
+the hull in water yet.
 
 ```mermaid
 sequenceDiagram
@@ -711,7 +713,7 @@ sequenceDiagram
     Note over B: the board has already corrected<br/>~25 times since the frame was taken
     B->>T: mixer → bidirectional DShot
     T-->>B: RPM comes back
-    Note over T: 958 of 958 frames read exactly 0<br/>with nothing plugged in. Never measured.
+    Note over T: in water 2026-12-14: 2 550 rpm median<br/>at full command on a tired pack
 ```
 
 
