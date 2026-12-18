@@ -96,6 +96,7 @@
     },
     "mongla.batighor.Mission!pilot.mission": {},
     "mongla.batighor.Terminal!terminal.terminal": {},
+    "mongla.batighor.Recording!recording.recording": {},
     "mongla.batighor.Map!mission.map": {},
     "mongla.batighor.MissionText!mission.text": {},
     "mongla.batighor.Intent!mission.intent": {},
@@ -959,24 +960,6 @@
       "autoFormatOnSave": true,
       "lichtblickPanelTitle": "user scripts"
     },
-    "Image!calibrate.camera": {
-      "imageMode": {
-        "imageTopic": "/mongla/vision/calibration/stream/compressed",
-        "annotations": {
-          "/mongla/vision/calibration/annotations": {
-            "visible": true
-          }
-        }
-      },
-      "lichtblickPanelTitle": "calibration camera, while a calibration runs"
-    },
-    "Image!calibrate.undistorted": {
-      "imageMode": {
-        "imageTopic": "/mongla/vision/calibration/undistorted/compressed"
-      },
-      "lichtblickPanelTitle": "undistorted, once a fit exists"
-    },
-    "mongla.batighor.Calibrate!calibrate.calibrate": {},
     "RawMessages!inspect.forward_capture": {
       "topicPath": "/mongla/vision/forward/capture_metadata",
       "diffEnabled": false,
@@ -1045,6 +1028,10 @@
         {
           "title": "Terminal",
           "layout": "mongla.batighor.Terminal!terminal.terminal"
+        },
+        {
+          "title": "Recording",
+          "layout": "mongla.batighor.Recording!recording.recording"
         },
         {
           "title": "Mission",
@@ -1316,20 +1303,6 @@
           }
         },
         {
-          "title": "Calibrate",
-          "layout": {
-            "direction": "row",
-            "first": {
-              "direction": "column",
-              "first": "Image!calibrate.camera",
-              "second": "Image!calibrate.undistorted",
-              "splitPercentage": 65.0
-            },
-            "second": "mongla.batighor.Calibrate!calibrate.calibrate",
-            "splitPercentage": 62.0
-          }
-        },
-        {
           "title": "Inspect",
           "layout": {
             "direction": "column",
@@ -1364,7 +1337,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "63cc15a7cd5e"
+    "layoutRev": "8d6f9e1cccd2"
   },
   "userNodes": {
     "mongla-detections-per-frame": {

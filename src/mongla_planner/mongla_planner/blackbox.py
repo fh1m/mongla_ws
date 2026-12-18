@@ -24,26 +24,17 @@ import subprocess
 import time
 from pathlib import Path
 
+from mongla_runtime.recording import RECORD_ARGS, blackbox_list
+
 from .dsl_report import _git_sha, _run_dir
-from .missions import deck_dir
 
-# Every topic but raw images, zstd-compressed. kutum/stack.sh records the same set;
-# test_blackbox.py holds the two equal.
-RECORD_ARGS = ('--all-topics', '--include-hidden-topics',
-               '--exclude-topic-types', 'sensor_msgs/msg/Image',
-               '--storage-preset-profile', 'zstd_fast')
 STOP_WAIT_S = 10.0     # rosbag2 closes the MCAP on SIGINT; its footer is the index
-
-
-def deck_list() -> Path:
-    """The deck file naming missions that always record: one name per line, # comments."""
-    return deck_dir().parent / 'blackbox'
 
 
 def wanted(name: str, flag: bool, listing: Path | None = None) -> bool:
     if flag:
         return True
-    path = listing or deck_list()
+    path = listing or blackbox_list()
     try:
         lines = path.read_text(encoding='utf-8').splitlines()
     except OSError:

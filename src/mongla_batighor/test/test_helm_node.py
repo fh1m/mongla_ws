@@ -481,3 +481,25 @@ def test_a_rig_whose_discovery_fails_still_releases_everything(tmp_path, monkeyp
     assert not rclpy.ok(), 'the context outlived a failed setup'
     left = {t.name for t in threading.enumerate()} - before
     assert not {n for n in left if n.startswith(('helm-rig-spin', 'helm-mission-list'))}, left
+
+
+def test_a_named_operator_records_through_the_helm_and_the_bag_is_closed(rig, tmp_path, monkeypatch):
+    """The Recording tab end to end: a real `ros2 bag record`, stopped with SIGINT."""
+    import shutil
+    if not shutil.which('ros2'):
+        pytest.skip('no ros2 on PATH')
+    monkeypatch.setenv('MONGLA_RUN_DIR', str(tmp_path / 'run'))
+    monkeypatch.setenv('MONGLA_DECK_MISSIONS', str(tmp_path / 'deck' / 'missions'))
+    call, _, _, states, _ = rig
+    assert not call('', 'record', cmd='start', fields_json='{}').ok      # a name is needed
+    r = call('ana', 'record', cmd='start', fields_json='{"profile": "telemetry"}')
+    assert r.ok, r.message
+    assert _until(lambda: states and (states[-1].get('recording') or {}).get('now'), 5.0)
+    assert not call('raf', 'record', cmd='start', fields_json='{}').ok    # one at a time
+    time.sleep(2.0)
+    r = call('ana', 'record', cmd='stop')
+    assert r.ok and 'stopped' in r.message, r.message
+    bags = list((tmp_path / 'run').glob('rec-telemetry-*/metadata.yaml'))
+    assert bags, sorted(p.name for p in (tmp_path / 'run').rglob('*'))   # closed: rosbag2 wrote its metadata
+    r = call('ana', 'record', cmd='blackbox', fields_json='{"mission": "pool_route", "on": true}')
+    assert r.ok and (tmp_path / 'deck' / 'blackbox').read_text().splitlines()[-1] == 'pool_route'

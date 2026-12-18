@@ -369,6 +369,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `overlay.py` | What the vision stack sees, drawn by the browser over the camera's own picture. |
 | `panels.py` | Our panels, served to Lichtblick as a workspace's extensions. |
 | `pin.py` | The Lichtblick build Batighor serves: one pinned version, one hash. |
+| `recording.py` | Recordings started from Batighor's Recording tab, and the missions that keep a blackbox. |
 | `seat.py` | Who is the pilot: Batighor's token, as rules with no ROS in them. |
 | `serve.py` | Serve Lichtblick and our layouts to every operator's browser. |
 | `shelves.py` | The vehicle's own files, read only: the missions and the deck. |

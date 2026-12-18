@@ -26,6 +26,9 @@ typed. The rules of the token are `seat.py`; this node adds the vehicle:
     stream by `link.py`'s policy: halved while any browser lags, stepped back
     after a calm spell. Anyone, named or not: it drives nothing, and the
     pictures are what starve the vehicle's state on a slow link;
+  * `record` starts or stops a recording from the Recording tab, or ticks a
+    mission's blackbox (`recording.py`), for any named operator, a mission
+    running or not: recording drives nothing, and a run is what it is for;
   * `calibrate` passes one op to a running calibration
     (`mongla_vision/calibration/calibrate_node.py`), by the same rule as
     `tune`: any named operator, never during a mission.
@@ -61,6 +64,7 @@ from rcl_interfaces.srv import GetParameters, SetParameters
 from std_msgs.msg import String
 
 from mongla_batighor.link import StreamGovernor
+from mongla_batighor.recording import Recorder, Refused, set_blackbox
 from mongla_batighor.seat import ANYONE, CAMERAS, TUNABLE, Seat, Verdict
 from mongla_interfaces.action import Move
 from mongla_interfaces.srv import Helm
@@ -202,6 +206,7 @@ class HelmNode(Node):
         self._pending_hand = {}         # acceptance future -> (operator, cmd, lease)
         self._cancelled_hand = set()    # one cancellation per departed lease
         self.mission = None             # (name, operator, Popen)
+        self.recorder = Recorder()
         self.mission_heard = ('', 0.0)  # (name, monotonic)
         self.pub_state = self.create_publisher(
             String, '/mongla/batighor/helm_state', LATCHED)
@@ -302,6 +307,7 @@ class HelmNode(Node):
             'tuning': self.tuning,
             'video': self.link.scale,
             'video_by': self.link.by,
+            'recording': self.recorder.state(),
         }, sort_keys=True)
         if force or state != self._last_state:
             self._last_state = state
@@ -348,6 +354,8 @@ class HelmNode(Node):
             v = self._camera(who, req.cmd)
         elif op == 'calibrate':
             v = self._calibrate(who, req.cmd, req.fields_json)
+        elif op == 'record':
+            v = self._recording(who, req.cmd, req.fields_json)
         elif op == 'link':
             v = self._link(req.fields_json)
         else:
@@ -448,8 +456,31 @@ class HelmNode(Node):
             if not self._closing.is_set():     # never on a destroyed node
                 self._log(event=event)
 
+    def _recording(self, who, action, fields_json):
+        if not who:
+            return Verdict(False, 'type your name first: the log says who recorded')
+        try:
+            f = json.loads(fields_json or '{}')
+            if not isinstance(f, dict):
+                raise ValueError('fields_json is not an object')
+            if action == 'start':
+                return Verdict(True, self.recorder.start(who, str(f.get('profile', 'everything')),
+                                                         str(f.get('format', 'zstd_fast')),
+                                                         str(f.get('regex', ''))))
+            if action == 'stop':
+                return Verdict(True, self.recorder.stop())
+            if action == 'blackbox':
+                name, on = str(f.get('mission', '')), bool(f.get('on'))
+                listed = set_blackbox(name, on)
+                return Verdict(True, f"{name}: blackbox {'on' if on else 'off'} "
+                                     f"({len(listed)} mission(s) record one)")
+        except (Refused, ValueError, OSError) as exc:
+            return Verdict(False, str(exc))
+        return Verdict(False, f'record: no action {action!r} (start, stop, blackbox)')
+
     def destroy_node(self):
         """Stop discovery before the publishers it reports on go away."""
+        self.recorder.stop()        # no orphan recorder: it is in its own process group
         with self._alive:
             self._closing.set()
             proc = self._list_proc
@@ -690,6 +721,8 @@ class HelmNode(Node):
             self.mission = None
             self.mission_heard = ('', 0.0)  # its last beat is not a mission running now
             self._log(operator=who, event=f'mission {name} ended, exit code {proc.returncode}')
+        if self.recorder.proc is not None and not self.recorder.running():
+            self._log(event=f'recording ended by itself: {self.recorder.ended()}', ok=False)
         self._expire_pilot()
         self._cancel_departed_hands()
         self._flush_seat()
