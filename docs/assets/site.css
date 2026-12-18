@@ -653,6 +653,15 @@ figure.panel figcaption{margin-top:clamp(16px,2vw,26px);padding-top:14px;
 .shots__lede .silk i{font-style:normal;color:var(--signal)}
 .shots__lede b{font-weight:400;color:var(--ink)}
 .shots__row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.shots__tabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px}
+.shots__tabs button{padding:6px 12px;border-radius:999px;border:1px solid var(--rule);background:none;cursor:pointer;
+  font-family:var(--display);font-weight:800;font-size:var(--fs-micro);letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink-3);transition:color 160ms var(--ease),border-color 160ms var(--ease),background 160ms var(--ease)}
+.shots__tabs button:hover,.shots__tabs button:focus-visible{color:var(--ink);border-color:var(--rule-lit)}
+.shots__tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--signal);background:rgba(255,42,20,.08)}
+.shots__row.is-tabbed{display:block}
+.shots__row.is-tabbed > figure{display:none}
+.shots__row.is-tabbed > figure.on{display:block;animation:dockin 220ms var(--ease) both}
 .shots__row figure{margin:0;border-radius:13px;overflow:hidden;background:var(--s-sunk);
   box-shadow:var(--e2);display:flex;flex-direction:column}
 .shots__row img{display:block;width:100%;height:auto;aspect-ratio:1500/778;object-fit:cover;
