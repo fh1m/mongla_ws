@@ -2075,33 +2075,91 @@ async function kutumBase() {
 
 // The Files panel: the missions and the deck on Kutum, read only
 // (shelves.py). Built once in `head`, so a click is never lost to a redraw.
-// Kutum's tmux session in a browser terminal: ttyd, started by mongla-up on
-// TERMINAL_PORT, beside Batighor's own server on the same machine.
+// Kutum's tmux session, drawn natively in the panel. ttyd (started by mongla-up on
+// TERMINAL_PORT) runs `tmux attach`; the panel speaks ttyd's WebSocket protocol and
+// draws with xterm.js (vendored beside this file, wrapped in by panels.py as XTERM).
+// Not an iframe: the Lichtblick desktop app serves its page from file:// under
+// `default-src 'self'` and refuses to frame another site (net::ERR_BLOCKED_BY_CSP,
+// 1.31, 2026-12-18), while its WebSocket connections are allowed.
 const TERMINAL_PORT = 7681;
+// ttyd 1.7 frames: the first byte says what the rest is.
+const TTY_IN = "0", TTY_RESIZE = "1", TTY_OUT = 48, TTY_TITLE = 49;
+const TERM_THEME = {
+  background: "#05070c", foreground: "#e4e8ef", cursor: "#22d3c5", cursorAccent: "#05070c",
+  selectionBackground: "#2b3448", black: "#0b0f17", brightBlack: "#5b6475",
+  red: "#ff2a14", brightRed: "#ff5a48", green: "#22d3c5", brightGreen: "#5ee8dc",
+  yellow: "#f88701", brightYellow: "#ffab45", blue: "#5a8dff", brightBlue: "#8aaeff",
+  magenta: "#c07bff", brightMagenta: "#d6a6ff", cyan: "#22d3c5", brightCyan: "#7af0e6",
+  white: "#c9d1dc", brightWhite: "#ffffff",
+};
 function terminalPanel() {
-  const frame = el("iframe", { class: "term", title: "Kutum's tmux session", allow: "clipboard-read; clipboard-write" });
-  const say = el("div", { class: "note term-note" });
-  const help = el("pre", { class: "term-help" });
-  const root = el("div", { class: "term-root" }, say, help, frame);
-  const tryOpen = async () => {
-    const base = await kutumBase().catch(() => null);
-    const url = base ? `${new URL(base).protocol}//${new URL(base).hostname}:${TERMINAL_PORT}/` : null;
-    try {
-      if (!url) throw new Error("no Kutum");
-      // no-cors: an answer at all is what is asked; a closed port rejects.
-      await fetch(`${url}token`, { mode: "no-cors", cache: "no-store" });
-      if (frame.src !== url) frame.src = url;
-      help.style.display = "none"; frame.style.display = "";
-      say.textContent = `Kutum's tmux at ${url}   prefix: backtick   windows: 1 helm  2 raw  3 bag  4 shell`;
-    } catch {
-      frame.removeAttribute("src"); frame.style.display = "none"; help.style.display = "";
-      help.textContent = url ? `No terminal at ${url}.\n\nOn Kutum: mongla-up (it starts the terminal with the stack).`
-        : "No Kutum to ask: connect first.";
-      say.textContent = "terminal: not connected, retrying every 3 s";
-      setTimeout(tryOpen, 3000);
-    }
+  if (typeof document !== "undefined" && XTERM_CSS && !document.querySelector("style[data-xterm]")) {
+    const st = document.createElement("style"); st.dataset.xterm = "1"; st.textContent = XTERM_CSS;
+    document.head.appendChild(st);
+  }
+  const say = el("div", { class: "note term-note" }, "terminal: finding Kutum");
+  const host = el("div", { class: "term" });
+  const root = el("div", { class: "term-root" }, say, host);
+  const term = new XTERM.Terminal({
+    fontFamily: '"Zed Mono", "JetBrains Mono", ui-monospace, monospace', fontSize: 13, lineHeight: 1.1,
+    cursorBlink: true, cursorStyle: "bar", scrollback: 4000, allowProposedApi: true, theme: TERM_THEME,
+    // tmux draws box lines and the status bar's glyphs; let the font's own glyphs join.
+    customGlyphs: true, minimumContrastRatio: 1,
+  });
+  // Unicode 11 widths, so the status bar's glyphs take the cells tmux counted.
+  if (XTERM_UNICODE11) { term.loadAddon(new XTERM_UNICODE11.Unicode11Addon()); term.unicode.activeVersion = "11"; }
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let ws = null, opened = false, retry = null;
+  const send = (kind, body) => { if (ws && ws.readyState === 1) ws.send(enc.encode(kind + body)); };
+  // Columns and rows from the box xterm draws into and its measured cell size.
+  const fit = () => {
+    const core = term._core, cell = core && core._renderService && core._renderService.dimensions;
+    const w = cell && cell.css && cell.css.cell.width, h = cell && cell.css && cell.css.cell.height;
+    if (!w || !h || !host.clientWidth || !host.clientHeight) return;
+    const cols = Math.max(20, Math.floor((host.clientWidth - 12) / w));
+    const rows = Math.max(5, Math.floor((host.clientHeight - 8) / h));
+    if (cols !== term.cols || rows !== term.rows) term.resize(cols, rows);
   };
-  tryOpen();
+  term.onResize(({ cols, rows }) => send(TTY_RESIZE, JSON.stringify({ columns: cols, rows })));
+  term.onData((d) => send(TTY_IN, d));
+  term.onBinary((d) => send(TTY_IN, d));
+  const connect = async () => {
+    clearTimeout(retry);
+    const base = await kutumBase().catch(() => null);
+    if (!base) { say.textContent = "terminal: no Kutum to ask, connect first; retrying"; retry = setTimeout(connect, 3000); return; }
+    const hostname = new URL(base).hostname;
+    say.textContent = `terminal: connecting to ${hostname}:${TERMINAL_PORT}`;
+    ws = new WebSocket(`ws://${hostname}:${TERMINAL_PORT}/ws`, ["tty"]);
+    ws.binaryType = "arraybuffer";
+    ws.onopen = () => {
+      fit();
+      ws.send(enc.encode(JSON.stringify({ AuthToken: "", columns: term.cols, rows: term.rows })));
+      say.textContent = `Kutum's tmux, live   prefix: backtick   windows: 1 helm  2 raw  3 bag  4 shell`;
+      term.focus();
+    };
+    ws.onmessage = (e) => {
+      const d = new Uint8Array(e.data);
+      if (d[0] === TTY_OUT) term.write(d.subarray(1));
+      else if (d[0] === TTY_TITLE) say.title = dec.decode(d.subarray(1));
+    };
+    ws.onclose = () => {
+      ws = null;
+      term.write("\r\n\x1b[38;2;248;135;1m-- the terminal closed; reconnecting. On Kutum: mongla-up --\x1b[0m\r\n");
+      say.textContent = "terminal: not connected, retrying every 3 s (On Kutum: mongla-up)";
+      retry = setTimeout(connect, 3000);
+    };
+  };
+  // xterm needs its box in the page before it can measure: open once it has a size.
+  const ro = new ResizeObserver(() => {
+    if (!opened && host.clientWidth && host.clientHeight) {
+      // The DOM renderer: xterm's WebGL addon drew every glyph a fraction of its cell
+      // at the desktop app's 2.5x scale (2026-12-18), so it is not loaded yet.
+      opened = true; term.open(host);
+      connect();
+    }
+    if (opened) fit();
+  });
+  ro.observe(host);
   return root;
 }
 

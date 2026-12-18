@@ -499,6 +499,7 @@ svg.vitals .hl{font-size:13px} svg.vitals .nav{font-size:12px;letter-spacing:.08
 .mb .boardvals .bv.old b,.mb .boardvals .bv.absent b{color:var(--mb-ink-3)} .mb .boardvals .bv i{color:var(--mb-amber);font-style:normal}
 /* The Terminal tab: ttyd's xterm.js, the whole panel. */
 .mb .term-root{display:flex;flex-direction:column;height:100%;min-height:0}
-.mb .term-root .term{flex:1;width:100%;border:1px solid var(--mb-rule);background:#05070c;min-height:0}
-.mb .term-help{color:var(--mb-ink-2);font-family:var(--mb-mono);font-size:12px;white-space:pre-wrap}
+.mb .term-root .term{flex:1;width:100%;border:1px solid var(--mb-rule);border-radius:8px;background:#05070c;min-height:0;padding:6px 0 2px 8px;overflow:hidden}
+.mb .term-root .term .xterm{height:100%}
+.mb .term-root .term-note{padding:4px 2px 6px}
 [data-testid="toolbar-tab"][title="Terminal"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%221.5%22%20y%3D%222.5%22%20width%3D%2213%22%20height%3D%2211%22%20rx%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M4.5%206.5l2%201.5-2%201.5M8.5%2010h3%22%2F%3E%3C%2Fsvg%3E")}

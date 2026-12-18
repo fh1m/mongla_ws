@@ -975,3 +975,22 @@ def test_a_stale_interfaces_build_is_named_not_a_bare_key_error(monkeypatch):
         panels.verbs()
     said = str(got.value).lower()
     assert 'x_m' in said and 'mongla_interfaces' in said and 'rebuild' in said
+
+
+def test_the_terminal_panel_carries_xterm_in_its_own_scope_and_the_others_carry_none():
+    """The Terminal tab draws natively (an iframe is refused by the desktop app's CSP).
+
+    xterm.js is UMD: given a `module` it sets `module.exports`, so unless it runs in a
+    scope of its own it would replace the extension's exports and the panels would vanish.
+    """
+    root = Path(__file__).resolve().parents[1] / 'panels'
+    term = panels.vendored(root / 'instruments')
+    assert term.startswith('const XTERM = (() => { const module = { exports: {} };')
+    assert term.rstrip().endswith(';') and 'return module.exports; })();' in term
+    assert 'const XTERM_CSS = "' in term and '.xterm' in term
+    assert (root / 'instruments' / 'XTERM_LICENSE').is_file()
+    assert panels.vendored(root / 'control') == ('const XTERM = null;\n'
+                                                 'const XTERM_UNICODE11 = null;\nconst XTERM_CSS = "";\n')
+    assert 'const XTERM_UNICODE11 = (() => {' in term
+    code = (root / 'instruments' / 'extension.js').read_text()
+    assert 'new WebSocket(' in code and '["tty"]' in code and '<iframe' not in code
