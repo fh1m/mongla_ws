@@ -286,12 +286,10 @@ Vehicle in the water and held, people and tether clear of the propellers.
   from its source; the [full sheet](https://github.com/Compasless/srot-ground-station/blob/main/bondor/MOTOR_DIRECTIONS.md)
   adds which motors work for each movement.
 
-  These directions were set and driven in water on 2026-12-14 (`MOT_n_DIRECTION`
-  `-1,1,1,-1,1,1,1,1`, `FRAME_REVERSE` 0); left against right was not recorded. A swapped or
-  rewired motor is the case to check. If one pushes the wrong way: **Disarm**, then **Setup > Motors > Thruster direction**, change only that motor
-  (`MOT_n_DIRECTION`) and wait for **verified**. It saves itself. Test it again. Leave
-  `FRAME_REVERSE` and Motor Detect alone. Stop here until all seven
-  are right: every later step depends on it.
+  Driven this way in water on 2026-12-14 (`MOT_n_DIRECTION` `-1,1,1,-1,1,1,1,1`,
+  `FRAME_REVERSE` 0). One pushing the wrong way: **Disarm**, **Setup > Motors > Thruster
+  direction**, change that motor only, wait for **verified**, test again. Leave `FRAME_REVERSE`
+  and Motor Detect alone. Stop here until all seven are right.
 - **Dive:** mode **Stabilize**, then **Arm**. It should hold itself level. Then **Depth Hold** at
   about 0.3 m: it should settle and not bounce.
 - **Disarm. Disconnect. Close Bondor.** It also sends commands, so it stays closed during a mission.
@@ -303,32 +301,20 @@ ssh fh1m@kutum.local
 mongla-up                     # start everything, in tmux, and open it
 ```
 
-You land in window 1, `helm`: **above**, `mongla-dash`, the vehicle at a glance (armed, mode, depth,
-heading, packs, the board's six lines, the verbs, every node's log with repeats counted); **below**,
-your shell, which says `ready` when the board answers. The prefix is the backtick: `` ` 2 `` shows
-the manager's raw output, `` ` 3 `` the bag, `` ` 4 `` a spare shell. Then, in your shell:
-
 ```bash
-mongla-check                  # can it arm? Read every FAIL and fix it first
-mongla-board                  # everything the board says, live (Ctrl-C to leave)
+mongla-check                  # can it arm? Fix every FAIL first (` C shows it in a popup)
 ```
 
-Without leaving the dashboard: `` ` C `` runs the same check in a popup, `` ` B `` the board's
-raw stream, `` ` M `` the missions, `` ` h `` the keys. The bar shows **● REC** while the bag
-records, and the dashboard's **HULL AND POWER** panel the packs, hull pressure, leak and kill.
+| you see | what it is |
+|---|---|
+| window 1, top | `mongla-dash`: armed, mode, depth, heading, the board's lines, **HULL AND POWER**, every node's log with repeats counted |
+| window 1, bottom | your shell; it says `ready` when the board answers |
+| `` ` 2 `` · `` ` 3 `` · `` ` 4 `` | the manager's raw output · the bag · a spare shell |
+| **● REC** on the bar | the session bag is recording, into `~/mongla/runs/<time>/` |
+| `http://kutum.local:8000/` | Batighor (start with `mongla-up batighor:=true`): its **Terminal** tab is this same session, typing there is typing here |
 
-**The same session in a browser.** Batighor's **Terminal** tab (`http://kutum.local:8000/`, second
-tab) is this tmux session, served by `ttyd` on port 7681: an operator without `ssh` gets the
-dashboard and the shell, and typing there is typing here. Batighor's own views need the stack
-launched with `batighor:=true`; the Terminal tab needs only `mongla-up`. The tab draws the terminal
-itself (xterm.js over ttyd's WebSocket), so it works the same in the Lichtblick desktop app and in a
-browser. Its **Recording** tab records any profile in any format beside the session bag, and
-ticks which missions keep a blackbox.
-
-`mongla-up` runs the stack so that **pulling the cable does not stop it**. If the connection drops,
-`ssh` in again and type `mongla-up`: it reopens the same session, still running. `` ` `` then `d`
-leaves it running and gives you your shell back. Each session records itself into
-`~/mongla/runs/<time>/`.
+**Pulling the cable does not stop it.** `ssh` in again and `mongla-up` reopens the same session;
+`` ` d `` leaves it running.
 
 ### 5. One command at a time, tether on
 
@@ -397,7 +383,8 @@ GAIN         = 40.0     # thrust, percent
 HOLD_END_S   = 5.0      # the kill-switch window
 ```
 
-Below them is the route itself, one command per line, with the same names as step 5:
+<details>
+<summary>Below them, the route itself: one command per line, the names of step 5</summary>
 
 ```python
 def run(mongla, log=None):
@@ -419,6 +406,8 @@ def run(mongla, log=None):
             mongla.disarm()
 ```
 
+</details>
+
 Keep the `finally` block: it is what brings the vehicle up when a step fails. `--dry-run` fails on a
 misspelt command, a move before `arm`, a move after `surface`, a positive depth, a depth past
 `MAX_DEPTH_M`, and a mission that does not surface or disarm.
@@ -429,8 +418,10 @@ misspelt command, a move before `arm`, a move after `surface`, a positive depth,
 mission my_route --countdown 0              # 0 = no countdown, the tether stays on
 ```
 
-Ctrl-C ends it early: the `finally` block surfaces the vehicle, then disarms. A second Ctrl-C does
-not wait for the surface and disarms at once.
+Ctrl-C ends it early: it surfaces, then disarms; a second Ctrl-C disarms at once.
+
+**Or from Batighor:** the **Helm** tab, type your name, **Request**, pick the mission, **Start**
+(**Abort** ends it the same way). The **Mission** tab then shows its text, intent and verbs.
 
 ### 8. Run it untethered, with the countdown
 
@@ -1027,29 +1018,18 @@ it that way.
 
 <p align="center"><img src="docs/imgs/readme/cores.webp" alt="The ESP32 two cores as orbits: core 1 runs sensors, control and DShot at 500 Hz; core 0 runs MAVLink, the display, LoRa and the SD card." width="46%"></p>
 
-The hull, read from the CAD's STEP export: a body of **702.0 × 176.1 × 171.1 mm**, fineness
-**4.04**, with four ⌀84 mm tunnel thrusters (lateral pair 353.1 mm apart, vertical pair
-519.0 mm apart), one axial unit on the hull axis, and **two roll thrusters, one in a pod on each
-side**, which make the vehicle 319.5 mm wide. **Seven thrusters, all six axes actuated.** The
-positions are each propeller's hub, and an independent reading of the same file agrees to
-under a micrometre.
+**The hull**, read from the CAD: **702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods),
+fineness 4.04. Four ⌀84 mm tunnels (lateral pair 353.1 mm apart, vertical pair 519.0 mm), one
+axial pusher, two roll thrusters: **seven thrusters, all six axes actuated.**
 
 > [!CAUTION]
-> **The board's default frame is a different vehicle's.** `FRAME_CLASS` 0 is eight vectored
-> T200s, from the old Dubomini vehicle. The geometric frames of
-> [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) are in every
-> build since #147, and this vehicle sets `FRAME_CLASS` 4 (`mongla`, rev 20: the axial unit a
-> pusher at the stern), the frame it swam on 2026-12-14 and 2026-12-15. A fresh board must be
-> told. Onshape reports **no material assigned to any part**, so mass, centre of buoyancy and
-> drag cannot be computed, and are not quoted: a float test measures them better.
+> **A fresh board flies a different vehicle.** Its default `FRAME_CLASS` 0 is the old Dubomini's
+> eight T200s; set `FRAME_CLASS` 4 (`mongla`), the frame that swam on 2026-12-14 and 15. The CAD
+> has no materials, so mass, buoyancy and drag are not quoted: a float test measures them.
 
-**[Turn the hull in your hand](docs/assets/cad/mongla-hull.stl)**: GitHub opens the CAD as a
-model you can rotate, 45 000 triangles reduced from 1.18 million by
-[`tools/site/hull_stl.py`](tools/site/hull_stl.py), 319.5 × 171.1 × 702.0 mm.
+**[Turn the hull in your hand](docs/assets/cad/mongla-hull.stl)** (GitHub opens it in 3D), or
+[take it apart on the front page](https://fh1m.github.io/mongla_ws/#body), 40 bodies on a fader.
 
-You can take the hull apart yourself on the [front page](https://fh1m.github.io/mongla_ws/#body):
-a 0.9 mm-tessellated WebGL model, 40 bodies, with a fader that takes it apart at your pace and
-five stops — fairings, pressure can, thrusters, handle — you can jump straight to.
 
 ### The computer inside: Kutum
 
@@ -1069,14 +1049,10 @@ ssh fh1m@kutum.local bash -s < kutum/doctor.sh   # is it still Kutum? read-only
 What it is, what was wrong with it, and the eight steps from a blank SD card:
 [the Kutum chapter](.claude/context/kutum/README.md).
 
-**Why a Hailo, and not the obvious thing.** Most robots that see run on NVIDIA. That is a
-reasonable default, and we have nothing against it; we have something against defaults nobody
-can explain. Everything that decides what Mongla does is ours, from the firmware to the
-thruster, so the one part we did not design had to be one we could understand: a chip that only
-multiplies, at about 2.5 W, behind a driver and a runtime we build from source. Its compiler and
-firmware are closed, and we say so instead of hoping nobody asks. We found no other open-source
-AUV stack on a Hailo-8, which makes our measurements some of the few taken on a moving robot
-rather than a desk, so they are written to be reused:
+**Why a Hailo, not NVIDIA.** The one part we did not design had to be one we could understand:
+a chip that only multiplies, at about 2.5 W, behind a driver and runtime we build from source
+(its compiler and firmware are closed, and we say so). We found no other open-source AUV stack
+on a Hailo-8, so our numbers are written to be reused:
 [the Hailo-8 frontier](.claude/context/perception/hailo-frontier.md).
 
 ---
@@ -1449,15 +1425,8 @@ tools/bench            110 passed        the control bench against the firmware 
 > *"Computing science has very convincingly shown that simplicity is a necessary precondition for
 > reliability."* — Edsger W. Dijkstra, [EWD1175](https://www.cs.utexas.edu/~EWD/transcriptions/EWD11xx/EWD1175.html)
 
-Some of those tests are unusual enough to be worth naming:
-
-- **`test_doc_drift.py`** fails when a *document* states a constant the code no longer holds.
-- **`test_srot_protocol_drift.py`** reads the **firmware's own headers** and fails if our copy of
-  the wire contract has drifted from theirs.
-- **`test_docs_contract.py`** checks that every published figure on the site still matches the
-  code or the measurement that generated it — including the 44-byte frame, the ledger counts,
-  and the colour-loss chart.
-- **`test_no_profile_enables_preprocessing`** exists solely to keep a refuted idea switched off.
+The unusual ones are the guards: a doc that states a constant the code no longer holds fails,
+and so does our wire copy drifting from the firmware's own headers:
 
 ```mermaid
 flowchart LR
@@ -1474,7 +1443,7 @@ flowchart LR
     G4 --> REPLAY
     REPLAY --> BENCH["the bench: the real board,<br/>armed, propellers off"]
     BENCH --> POOL["a pool day — four hours,<br/>and the only thing that settles it"]
-    POOL -.->|"has not happened yet"| WATER["WATER"]
+    POOL -->|"2026-12-14 and 15"| WATER["WATER<br/>four missions untethered"]
 ```
 
 And the rule behind them: **a test that has never failed against a real defect is not a guard.**
@@ -1483,8 +1452,8 @@ recording the day they were injection-verified.
 
 ### When it does not come back
 
-The question every post-mortem starts with, and the instrumentation that answers it. Every leaf
-here is something we can actually read after a run.
+Every leaf is something we can read after a run. A mission run with `--blackbox` keeps its own
+bag and a `verdict.json`; `mongla-bb show latest` prints the run in order.
 
 ```mermaid
 flowchart TB
@@ -1495,9 +1464,9 @@ flowchart TB
     B --> B1["detections topic empty?<br/>check the model's .yaml sidecar —<br/>a missing one yields a silent [ ]"]
     B --> B2["saw it, then lost it?<br/>the lock ladder logs which rung it ended on"]
     C --> C1["ACK was DENIED / UNSUPPORTED<br/>— the board refused, and said so"]
-    C --> C2["ACK was ACCEPTED but nothing moved<br/>— ESC RPM is the only witness,<br/>and it reads 0 with nothing attached"]
+    C --> C2["ACK was ACCEPTED but nothing moved<br/>— ESC RPM is the witness;<br/>a count of frames is not"]
     C --> C3["still in AUTO after a cancelled move<br/>— MANUAL_CONTROL is discarded until the mode changes"]
-    A1 --> LOG["the run folder: MONGLA_RUN_DIR<br/>bag + scorecard + every state change"]
+    A1 --> LOG["the run folder: MONGLA_RUN_DIR<br/>bag + board tlog + blackbox verdict"]
     B1 --> LOG
     B2 --> LOG
     C1 --> LOG
