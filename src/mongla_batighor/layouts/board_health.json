@@ -64,11 +64,12 @@
       "lichtblickPanelTitle": "gyro, rad/s"
     },
     "mongla.batighor.Health!health": {},
+    "mongla.batighor.Hull!hull": {},
     "mongla.batighor.Kutum!kutum": {}
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "908341b847d7"
+    "layoutRev": "68372dbedf94"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
@@ -95,8 +96,13 @@
     "second": {
       "direction": "column",
       "first": "mongla.batighor.Health!health",
-      "second": "mongla.batighor.Kutum!kutum",
-      "splitPercentage": 60.0
+      "second": {
+        "direction": "column",
+        "first": "mongla.batighor.Hull!hull",
+        "second": "mongla.batighor.Kutum!kutum",
+        "splitPercentage": 60.0
+      },
+      "splitPercentage": 37.5
     },
     "splitPercentage": 55.0
   }

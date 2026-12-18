@@ -376,7 +376,8 @@ def main(argv=None) -> int:
     ap.add_argument('host', nargs='?', default='kutum.local', help="Kutum's name or address")
     ap.add_argument('--port', type=int, default=8000, help="Batighor's web port")
     ap.add_argument('--bridge', type=int, default=8765, help="foxglove_bridge's port")
-    ap.add_argument('--god', action='store_true', help=argparse.SUPPRESS)   # the easter egg
+    ap.add_argument('--god', action='store_true',
+                    help='both screens or nothing: the console above, Vitals on the screen under it')
     ap.add_argument('--view', help='open on this view (default: the console, batighor)')
     ap.add_argument('--scale', type=float, help='the app\'s scale (default: from the screen\'s density)')
     ap.add_argument('--list', action='store_true', help="print Kutum's views and exit")

@@ -66,6 +66,8 @@ def test_hull_and_power_rows_render_absence_as_dashes_and_alarm_on_wet_or_kill()
             'ESPN_GAPS': 3.0, 'ESPN_GAPMS': 180.0, 'CURR': 2.5, 'WTEMP': 24.1}
     rows = {r[0]: r for r in dash.power_rows(live, 14.8, 5.1)}
     assert rows['hull'][1] == '101.3 kPa   +0.42 kPa since sealed'
+    warm = {r[0]: r for r in dash.power_rows({**live, 'HULL_C': 31.25}, 14.8, 5.1)}
+    assert warm['hull'][1] == '101.3 kPa   +0.42 kPa since sealed   air 31.2 C'
     assert rows['leak'] == ('leak', 'WET', 4) and rows['kill'] == ('kill', 'clear', 3)
     assert rows['pack'][1] == '14.80 V thrusters   5.10 V electronics   2.5 A'
     assert rows['esp-now'][1] == '3 gaps, longest 180 ms'

@@ -190,6 +190,25 @@ LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 HISTORY_LINES = 200
 LIST_CMD = ['ros2', 'run', 'mongla_planner', 'mission', '--list']
 LIST_TIMEOUT_S = 30.0
+# The deck's missions folder is looked at this often, and listed again only
+# when a file in it was added, removed or saved: a mission made with
+# `mission --new` mid-session is in the Helm and Recording tabs within
+# seconds, without a restart (bench, 2026-12-18). A stat per file, no process.
+DECK_LOOK_S = 3.0
+
+
+def deck_missions_dir() -> Path:
+    """The planner's deck folder (missions/__init__.py deck_dir), read, not imported."""
+    return Path(os.environ.get('MONGLA_DECK_MISSIONS')
+                or Path.home() / 'mongla' / 'deck' / 'missions').expanduser()
+
+
+def deck_signature(folder: Path) -> tuple:
+    """(name, mtime) of each mission file: changes when one is added, removed or saved."""
+    try:
+        return tuple(sorted((f.name, f.stat().st_mtime_ns) for f in folder.glob('*.py')))
+    except OSError:
+        return ()
 LIST_JOIN_S = 5.0
 LOG_TAIL = '/mongla/batighor/log_tail'
 
@@ -426,7 +445,18 @@ class HelmNode(Node):
                   message=result.message)
 
     def _list_missions(self):
-        # The runner's own list, asked once. Not imported: mongla_planner
+        # Listed at start, then again whenever the deck's folder changes.
+        folder = deck_missions_dir()
+        seen = deck_signature(folder)
+        self._list_once()
+        while not self._closing.wait(DECK_LOOK_S):
+            now = deck_signature(folder)
+            if now != seen:
+                seen = now
+                self._list_once()
+
+    def _list_once(self):
+        # The runner's own list. Not imported: mongla_planner
         # depends on mongla_manager, which launches this package, so an
         # import would be a cycle colcon refuses.
         try:

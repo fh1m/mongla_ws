@@ -2,11 +2,12 @@
   "configById": {
     "mongla.batighor.Keys!keys": {},
     "mongla.batighor.Vitals!vitals": {},
+    "mongla.batighor.Hull!hull": {},
     "mongla.batighor.Intent!intent": {}
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "03c4675e0554"
+    "layoutRev": "dfe15783e5fc"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
@@ -23,9 +24,14 @@
     "second": {
       "direction": "row",
       "first": "mongla.batighor.Vitals!vitals",
-      "second": "mongla.batighor.Intent!intent",
-      "splitPercentage": 66.3
+      "second": {
+        "direction": "row",
+        "first": "mongla.batighor.Hull!hull",
+        "second": "mongla.batighor.Intent!intent",
+        "splitPercentage": 40.0
+      },
+      "splitPercentage": 51.6
     },
-    "splitPercentage": 11.0
+    "splitPercentage": 7.0
   }
 }

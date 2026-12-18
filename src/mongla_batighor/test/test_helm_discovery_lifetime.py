@@ -112,3 +112,22 @@ def test_a_failure_released_after_destruction_never_publishes(tmp_path, monkeypa
         threading.excepthook = hook
     assert said == [] and errors == []
     assert json.loads(json.dumps(node.missions)) == []
+
+
+def test_a_mission_saved_to_the_deck_mid_session_is_listed_without_a_restart(tmp_path, monkeypatch, ros):
+    """The list command prints the deck folder's files, like the runner does.
+    Before the fix the helm asked once, so a mission made with `mission --new`
+    after start-up was refused by Start until the stack restarted."""
+    deck = tmp_path / 'deck'
+    deck.mkdir()
+    (deck / 'old_route.py').write_text('')
+    monkeypatch.setenv('MONGLA_DECK_MISSIONS', str(deck))
+    cmd = _script(tmp_path, f'print("\\n".join(p.stem for p in pathlib.Path({str(deck)!r}).glob("*.py")))\n')
+    node, said = _helm(tmp_path, monkeypatch, cmd, DECK_LOOK_S=0.05)
+    assert _until(lambda: node.missions == ['old_route'])
+    (deck / 'bench_mock.py').write_text('')
+    assert _until(lambda: node.missions == ['bench_mock', 'old_route'])
+    (deck / 'old_route.py').unlink()
+    assert _until(lambda: node.missions == ['bench_mock'])
+    node.destroy_node()
+    assert not node._list_thread.is_alive()

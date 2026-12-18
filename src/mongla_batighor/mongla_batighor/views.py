@@ -530,7 +530,10 @@ def board_health(v: View):
                  v('gyro', plot(series('/mongla/imu.angular_velocity.x', 'gx'),
                                 series('/mongla/imu.angular_velocity.y', 'gy'),
                                 series('/mongla/imu.angular_velocity.z', 'gz'))))),
+        # The hull's own pressure, leak and kill from the power board, between
+        # the board's grades and Kutum's (owner, 2026-12-18).
         (45, col((3, v('health', instrument('Health'))),
+                 (3, v('hull', instrument('Hull'))),
                  (2, v('kutum', instrument('Kutum'))))))
 
 
@@ -706,9 +709,14 @@ def vitals(v: View):
     stops it. The Map there drew "no course" twice and nothing else whenever
     no course is set, as for a timed route (owner, 2026-12-17); the pool is
     the big screen's 3D view, and the Mission its own panel above."""
-    return row((11, v('keys', instrument('Keys'))),
-               (59, v('vitals', instrument('Vitals'))),
-               (30, v('intent', instrument('Intent'))))
+    # The hull's pressure beside them: a seal going is a slope here long
+    # before the leak sensor is wet (owner, 2026-12-18).
+    # The keys at 7: three stacked presses need a thumb's width, not a ninth
+    # of the strip (owner, 2026-12-18).
+    return row((7, v('keys', instrument('Keys'))),
+               (48, v('vitals', instrument('Vitals'))),
+               (18, v('hull', instrument('Hull'))),
+               (27, v('intent', instrument('Intent'))))
 
 
 def tune(v: View):

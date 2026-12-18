@@ -364,8 +364,19 @@ body:has(.mb.vitals) .LichtblickPanelRoot-root > div > header{display:none!impor
    the hull for the demand, the surface, each ESC by its rpm, a bad line
    breathing, the hull glowing while armed. */
 .mb.vitals{padding:0;display:flex}
-.mb.vitals .body{flex:1 1 auto;min-height:0;display:flex}
-svg.vitals{width:100%;height:100%;font-family:var(--mb-mono)}
+.mb.vitals .body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+svg.vitals{width:100%;height:auto;max-height:100%;flex:0 1 auto;min-height:0;font-family:var(--mb-mono)}
+/* What height the drawing leaves: the view from above, or nothing. */
+.mb.vitals .vplan{flex:1 1 0;min-height:0;overflow:hidden;padding:0 12px 8px;container-type:size}
+/* Too short to read: nothing, rather than a thumbnail (the strip's Intent has one). */
+@container (max-height: 200px){ .mb.vitals .vplan > div{display:none} }
+.mb.vitals .vplan > div{height:100%;display:flex;flex-direction:column}
+.mb.vitals .vplan svg.plan{flex:1 1 0;min-height:0;height:100%}
+.mb.vitals .vplan h3{margin:2px 0;font-size:10px}
+svg.vitals .hull.pod{stroke-width:1.5}
+svg .tunnel{fill:none;stroke:var(--mb-ink-3);stroke-width:1;opacity:.7} svg .tunnel.band{opacity:.35}
+svg .pusher{fill:var(--mb-ink-3);opacity:.8}
+svg.vitals .pnose{fill:var(--mb-red)}
 svg.vitals.stale > :not(text){opacity:.35}
 svg.vitals .lbl{font-size:10px;letter-spacing:.22em;fill:var(--mb-ink-3)}
 svg.vitals .num{font-size:20px;fill:var(--mb-ink)}

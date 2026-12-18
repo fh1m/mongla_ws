@@ -104,9 +104,12 @@ def power_rows(named: dict, pack, rail) -> list:
     Pairs: 3 good, 4 alarm, 6 absent, 0 plain.
     """
     kpa, dkpa = _named(named, 'HULL_KPA'), _named(named, 'HULL_DKPA')
+    hull_c = _named(named, 'HULL_C')
+    # The air's temperature beside it: sealed air gains ~0.3 kPa per degree C.
     hull = ('--  (no power-board link)' if kpa is None else
             f"{num(kpa, 1)} kPa" + (f"   {dkpa:+.2f} kPa since sealed" if dkpa is not None
-                                    else '   no sealed reference (HULL_REF_KPA)'))
+                                    else '   no sealed reference (HULL_REF_KPA)')
+            + (f"   air {hull_c:.1f} C" if hull_c is not None else ''))
     leak, kill = _named(named, 'LEAK'), _named(named, 'KILL')
     fault = _named(named, 'KILL_FAULT')
     gaps, gapms = _named(named, 'ESPN_GAPS'), _named(named, 'ESPN_GAPMS')
