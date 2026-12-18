@@ -959,6 +959,55 @@ function planFrame(trail) {
   const span = Math.max(PLAN_MIN_M, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 1.25;
   return { n: (Math.max(...xs) + Math.min(...xs)) / 2, e: (Math.max(...ys) + Math.min(...ys)) / 2, span };
 }
+// The untether countdown (`/mongla/mission/countdown`, from the mission's
+// countdown()). T0 is fixed from the last message by this screen's clock, so
+// the count goes on after the pulled tether cuts the link, and past T0 it
+// reads time since the vehicle went autonomous. A message older than
+// CD_SHOW_S past its T0 is history, not a run.
+const CD_SHOW_S = 900, CD_GO_S = 3, CD_LINK_S = 2.5;
+function countdownOf(s, now) {
+  const m = s.cd;
+  if (!m || !fin(m.total) || !fin(m.remaining) || !s.cdAt) return { phase: "idle" };
+  const t0 = s.cdAt + m.remaining * 1000, left = (t0 - now) / 1000, total = Math.max(1, m.total);
+  const linked = (now - s.cdAt) / 1000 <= CD_LINK_S;
+  if (left > 0) return { phase: "count", left, total, linked, tone: left <= 3 ? "red" : left <= 10 ? "amber" : "calm" };
+  if (-left <= CD_GO_S) return { phase: "go", since: -left, total, linked };
+  if (-left <= CD_SHOW_S) return { phase: "run", since: -left, total, linked };
+  return { phase: "idle" };
+}
+// One drawing: a ring of one tick per second, lit for the seconds still to
+// count and swept by a continuous arc; the number in the middle. Animation
+// phase comes from a negative delay, so a redraw does not restart it.
+function countdownView(c, missionName) {
+  const W = 600, H = 300, cx = W / 2, cy = H / 2 + 6, R = 118;
+  const tone = c.phase === "count" ? c.tone : c.phase === "idle" ? "idle" : "auto";
+  const head = c.phase === "count" ? "pull the tether" : c.phase === "go" ? "tether out" : c.phase === "run" ? "autonomous" : "untether countdown";
+  const kids = [svg("circle", { cx, cy, r: R, class: "cd-track" })];
+  if (c.phase === "count") {
+    const n = Math.min(120, Math.round(c.total)), lit = Math.ceil(c.left);
+    for (let i = 0; i < n; i++) {
+      const a = (-90 + (360 * i) / n) * Math.PI / 180;
+      kids.push(svg("line", { x1: cx + (R + 10) * Math.cos(a), y1: cy + (R + 10) * Math.sin(a),
+        x2: cx + (R + 22) * Math.cos(a), y2: cy + (R + 22) * Math.sin(a), class: i < lit ? "cd-tick on" : "cd-tick" }));
+    }
+    const done = c.total - c.left;
+    kids.push(svg("circle", { cx, cy, r: R, pathLength: 1, class: "cd-sweep",
+      transform: `rotate(-90 ${cx} ${cy})`,
+      style: `animation-duration:${c.total}s;animation-delay:${-done}s` }));
+  } else if (c.phase !== "idle") kids.push(svg("circle", { cx, cy, r: R, class: "cd-ring-auto" }));
+  const big = c.phase === "count" ? String(Math.ceil(c.left)) : c.phase === "go" ? "go" : c.phase === "run" ? clock(c.since) : "--";
+  const pulse = c.phase === "count" && c.left <= 3 ? { style: `animation-delay:${-(1 - (c.left % 1))}s` } : {};
+  kids.push(svg("text", { x: cx, y: cy - 52, class: "cd-head" }, head));
+  kids.push(svg("text", { x: cx, y: cy + (c.phase === "run" ? 20 : 30), class: `cd-big${c.phase === "run" ? " clock" : ""}`, ...pulse }, big));
+  const sub = c.phase === "count" ? `of ${Math.round(c.total)} s${c.linked ? "" : ", counting here: no link"}`
+    : c.phase === "go" ? "the mission is arming"
+    : c.phase === "run" ? `since T0${c.linked ? "" : ", counted here"}`
+    : "waiting for a mission's countdown";
+  kids.push(svg("text", { x: cx, y: cy + 62, class: "cd-sub" }, sub));
+  if (missionName) kids.push(svg("text", { x: cx, y: cy + 82, class: "cd-name" }, missionName));
+  return svg("svg", { viewBox: `0 0 ${W} ${H}`, class: `cd ${tone} ${c.phase}`, preserveAspectRatio: "xMidYMid meet" }, ...kids);
+}
+
 function planView(s, now) {
   const W = 600, H = 300, loc = s.locNow, fresh = loc && (now - s.locNowAt) / 1000 <= FRESH_S;
   const trail = s.trail || [];
@@ -1525,9 +1574,12 @@ const INSTRUMENTS = {
     title: "Vitals",
     kind: "vitals",
     topics: ["/mongla/state", "/mongla/demand", "/mongla/esc_rpm", "/mongla/thruster_pack", "/diagnostics",
-      "/mongla/localization/state", "/mongla/imu", "/mongla/esc_temp", "/mongla/doing"],
+      "/mongla/localization/state", "/mongla/imu", "/mongla/esc_temp", "/mongla/doing",
+      "/mongla/mission/countdown", "/mongla/mission_alive"],
     fold(s, topic, m) {
-      if (topic === "/mongla/state") {
+      if (topic === "/mongla/mission/countdown") { try { s.cd = JSON.parse(m.data); s.cdAt = heard(); } catch { /* keep */ } }
+      else if (topic === "/mongla/mission_alive") { s.missionName = m.data; s.aliveAt = heard(); }
+      else if (topic === "/mongla/state") {
         s.v = m; s.vAt = heard(); noteDepth(s, m.depth_m, s.vAt);
         noteTrace(s, "yh", m.yaw_deg, s.vAt); noteTrace(s, "rh", m.battery_voltage, s.vAt);
       }
@@ -1540,9 +1592,15 @@ const INSTRUMENTS = {
       else if (topic === "/mongla/thruster_pack") { s.pack = m; s.pAt = heard(); noteTrace(s, "ph", m.voltage, s.pAt); }
       else foldDiagnostics(s, m);
     },
-    // The drawing keeps its proportions; any height left under it goes to the
-    // view from above (planView), so a tall panel is not empty bands.
-    draw(s) { const now = Date.now(); return [vitalsSvg(vitalsOf(s, now)), el("div", { class: "vplan" }, planView(s, now))]; },
+    // The drawing keeps its proportions; the height left under it is the
+    // untether countdown, the one thing read off this screen at the start of
+    // an untethered run (owner 2026-12-18). The view from above lives on in Intent.
+    draw(s) {
+      const now = Date.now(), c = countdownOf(s, now);
+      const name = s.missionName && (now - s.aliveAt) / 1000 <= CD_LINK_S ? s.missionName : (c.phase === "idle" ? "" : s.lastName || "");
+      if (s.missionName) s.lastName = s.missionName;
+      return [vitalsSvg(vitalsOf(s, now)), el("div", { class: "vcount" }, countdownView(c, name))];
+    },
   },
 
   Vehicle: {
@@ -2495,7 +2553,7 @@ async function syncBrowserLayouts() {
 }
 
 module.exports = {
-  healthNow, managerHeard, hullNamed, vitalsOf, rpmOf, foldEscTemp, escTempCell, signalBars, WATCH_CELLS, captionOf, foldCaption, fitText, NAV_WHY_CHARS,
+  countdownOf, healthNow, managerHeard, hullNamed, vitalsOf, rpmOf, foldEscTemp, escTempCell, signalBars, WATCH_CELLS, captionOf, foldCaption, fitText, NAV_WHY_CHARS,
   attitudeOf, depthRate, runBlocks, boardValueRows, yawRate, wantOf, tapeTicks, noteTrail, planFrame, vitalsSvg, chainBoxes, chainSvg, classesOf, staleWorking, layoutUpdates,
   activate(extensionContext) {
     syncLayouts().catch((e) => console.warn(`[batighor] layout sync: ${e}`));
