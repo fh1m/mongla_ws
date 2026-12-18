@@ -752,6 +752,12 @@ def terminal(v: View):
     return row((100, v('terminal', instrument('Terminal'))))
 
 
+def recording(v: View):
+    """Record any of Mongla, in a profile and format chosen here, and tick the
+    missions that keep a blackbox (recording.py, through the helm)."""
+    return row((100, v('recording', instrument('Recording'))))
+
+
 def calibrate(v: View):
     """A camera calibration: the board found, the next pose wanted, the fit."""
     c = f'{V}/calibration'
@@ -826,7 +832,8 @@ VIEWS = {f.__name__.rstrip('_'): f for f in (cockpit, mission, map_, vision, flo
                                              thrust, board_health, board_link, chain,
                                              forward, downward, vehicle, tune, helm,
                                              calibrate, weak_link, inspect, log_,
-                                             pilot, vitals, command, files, terminal)}
+                                             pilot, vitals, command, files, terminal,
+                                             recording)}
 FILE = {'cockpit': 'mongla_layout'}            # the default keeps the name links use
 
 # The console: every view as a tab of one layout, in the order a run is read.
@@ -839,12 +846,13 @@ CONSOLE = 'batighor'
 # in the layout menu: map (the Mission tab has the map), chain (Inspect
 # draws it; this one sets it beside the cameras), forward and downward (one
 # camera at full height; Vision has both), and vehicle (Lichtblick's own
-# gauges, a cross-check on ours).
-TABS = [('cockpit', 'Cockpit'), ('terminal', 'Terminal'), ('mission', 'Mission'), ('helm', 'Helm'),
+# gauges, a cross-check on ours). Calibrate gave its place to Recording
+# (2026-12-18): a calibration is a bench task, a recording is every run's.
+TABS = [('cockpit', 'Cockpit'), ('terminal', 'Terminal'), ('recording', 'Recording'),
+        ('mission', 'Mission'), ('helm', 'Helm'),
         ('localization', 'Navigation'), ('vision', 'Vision'), ('flow', 'Flow'),
         ('thrust', 'Thrust'), ('board_health', 'Health'), ('board_link', 'Link'),
-        ('log', 'Log'), ('files', 'Files'), ('tune', 'Tune'), ('calibrate', 'Calibrate'),
-        ('inspect', 'Inspect')]
+        ('log', 'Log'), ('files', 'Files'), ('tune', 'Tune'), ('inspect', 'Inspect')]
 # The same console for the main screen when Vitals has the screen under it:
 # Pilot first, and no Cockpit tab and no status strip, since the keys and the
 # vehicle's state are on Vitals already. The tab bar stays: it is the index

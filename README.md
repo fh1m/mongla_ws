@@ -196,7 +196,9 @@ surface command under power have not. **Keep a person on the kill switch.**
 | **missions** | `mission --list` · `mission --new my_route --from pool_route` | what exists · your own copy |
 | | `mission my_route --dry-run` | every command it would send, nothing sent |
 | | `mission my_route --countdown 0` | run it now (leave the flag off for the untethered countdown) |
-| **in a browser** | `http://kutum.local:8000/` | Batighor; its **Terminal** tab is this same tmux session |
+| | `mission my_route --blackbox` · `echo my_route >> ~/mongla/deck/blackbox` | this run, or every run of it, recorded alone with a verdict |
+| | `tools/pool/blackbox.py` · `tools/pool/blackbox.py show latest` | every blackbox run · one run's verdict and timeline |
+| **in a browser** | `http://kutum.local:8000/` | Batighor; its **Terminal** tab is this same tmux session, its **Recording** tab records and sets blackboxes |
 
 </details>
 
@@ -1161,8 +1163,9 @@ answer different questions, and neither commits to the other's repository.
 <p align="center"><img src="docs/imgs/readme/batighor-cockpit.webp" alt="Batighor's cockpit view: forward and downward cameras with detections and the lock drawn over them, the Control Center with STOP, SURFACE and DISARM pinned at the top, the vehicle's compass and depth gauge, the hull in 3D, and the Vision instrument showing each camera's lock ladder." width="100%"></p>
 
 **One console, fifteen tabs**: Cockpit, Terminal (the `mongla-up` tmux session, for work
-at the shell), Mission, Helm, Navigation, Vision, Flow, Thrust,
-Health, Link, Log, Files, Tune, Calibrate and Inspect, with a status strip over all of them.
+at the shell), Recording (record any profile in any format, and tick which missions keep a
+blackbox), Mission, Helm, Navigation, Vision, Flow, Thrust, Health, Link, Log, Files, Tune and
+Inspect, with a status strip over all of them. Calibrate is in the layout menu.
 With a second screen under the first, the pilot console keeps the pictures and the keys above
 and the vehicle's vitals below. The helm takes a verb typed whole, in the `mongla` CLI's
 grammar. Mission shows what the vehicle is trying to do against where it is, Files shows the

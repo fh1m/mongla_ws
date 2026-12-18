@@ -198,6 +198,13 @@ desktop app connected, on the console as the browser does (`--view <name>` for a
 folder layout once, by file name, and a layout opened from a link carries no file name, so the
 next start imported the folder copy beside it; so no link names a layout, and the app selects
 the view by name (`--defaultLayout`); the default is `batighor`, the console below.
+The **Recording** tab, third, records any of Mongla from the browser: a profile (everything,
+telemetry, vision, or a typed topic regex) in a format (MCAP with zstd_fast, zstd_small,
+fastwrite or none; or SQLite), through the helm's `op=record` (`recording.py`), into the run
+folder; one at a time, beside the session bag `mongla-up` keeps. It shows what records, its
+size and age, the last recording and the free space, and ticks which missions keep a blackbox
+(`~/mongla/deck/blackbox`, read by `mission` however it starts). Calibrate gave it its place in
+the bar and stays a layout in the menu.
 The **Terminal** tab, second after the Cockpit, is Kutum's tmux session itself (`mongla-up`'s
 dashboard, raw output, bag and shell) in ttyd's browser terminal on Kutum port 7681, open to
 the vehicle's network like the rest of Batighor; `mongla-up` starts ttyd and `mongla-down`
@@ -369,6 +376,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `overlay.py` | What the vision stack sees, drawn by the browser over the camera's own picture. |
 | `panels.py` | Our panels, served to Lichtblick as a workspace's extensions. |
 | `pin.py` | The Lichtblick build Batighor serves: one pinned version, one hash. |
+| `recording.py` | Recordings started from Batighor's Recording tab, and the missions that keep a blackbox. |
 | `seat.py` | Who is the pilot: Batighor's token, as rules with no ROS in them. |
 | `serve.py` | Serve Lichtblick and our layouts to every operator's browser. |
 | `shelves.py` | The vehicle's own files, read only: the missions and the deck. |

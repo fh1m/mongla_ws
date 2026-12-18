@@ -1736,6 +1736,23 @@ const INSTRUMENTS = {
     draw: () => [],
   },
 
+  // Record any of Mongla from here, and tick which missions keep a blackbox
+  // (mongla_batighor/recording.py, through the helm's op=record).
+  Recording: {
+    title: "Recording",
+    kind: "recording",
+    topics: ["/mongla/batighor/helm_state"],
+    head: (s, dirty) => recordingPanel(s, dirty),
+    fold(s, topic, m) {
+      try {
+        const h = JSON.parse(m.data);
+        s.rec = h.recording || null; s.missions = h.missions || []; s.recAt = Date.now();
+        if (s.onHelm) s.onHelm();
+      } catch { /* keep the last */ }
+    },
+    draw: (s) => recordingStatus(s),
+  },
+
   Files: {
     title: "Files",
     kind: "files",
@@ -2161,6 +2178,94 @@ function terminalPanel() {
   });
   ro.observe(host);
   return root;
+}
+
+// What a profile records, in the operator's words; recording.py holds the arguments.
+const REC_WHAT = {
+  everything: "every topic, raw images left out: the blackbox's set",
+  telemetry: "the vehicle and the board: state, IMU, demand, ESCs, link, verbs, log",
+  vision: "every camera topic and the detections, JPEG not raw",
+  custom: "the topics your regex matches",
+};
+const REC_FORMAT = {
+  zstd_fast: "MCAP, zstd fast (default)", zstd_small: "MCAP, zstd small (slower, smaller)",
+  fastwrite: "MCAP, no compression, no index (fastest write)", none: "MCAP, uncompressed",
+  sqlite3: "SQLite .db3 (older tools)",
+};
+
+function recordingPanel(s, dirty) {
+  const msg = el("div", { class: "msg" });
+  const say = (t, bad) => { msg.textContent = t; msg.className = `msg${bad ? " bad" : ""}`; dirty(); };
+  const call = async (cmd, fields) => {
+    const who = readName();
+    if (!who) { say("type your name in the Helm tab first: the log says who recorded", true); return; }
+    try {
+      const r = await callAny("/mongla/batighor/helm", { who, op: "record", cmd, mission: "", confirms: [],
+        fields_json: JSON.stringify(fields || {}) });
+      say(r.message || (r.ok ? "ok" : "refused"), !r.ok);
+    } catch (e) { say(`the helm did not answer: ${e && e.message ? e.message : e}`, true); }
+  };
+  const profile = el("select", { "aria-label": "profile" },
+    ...Object.keys(REC_WHAT).map((k) => el("option", { value: k }, k)));
+  const fmt = el("select", { "aria-label": "format" },
+    ...Object.entries(REC_FORMAT).map(([k, v]) => el("option", { value: k }, v)));
+  const regex = el("input", { placeholder: "^/mongla/(state|imu|demand)$", size: "34", "aria-label": "topic regex" });
+  const what = el("div", { class: "note" });
+  const showWhat = () => { what.textContent = REC_WHAT[profile.value]; regex.style.display = profile.value === "custom" ? "" : "none"; };
+  profile.addEventListener("change", showWhat);
+  showWhat();
+  const start = el("button", { class: "go", onclick: () => call("start", { profile: profile.value, format: fmt.value, regex: regex.value }) }, "Record");
+  const stop = el("button", { class: "danger", onclick: () => call("stop") }, "Stop");
+  // One tick per mission; the list is the deck's, so it holds for a shell's run too.
+  const boxes = el("div", { class: "rec-boxes" });
+  s.onHelm = () => {
+    const on = new Set((s.rec && s.rec.blackbox) || []);
+    const names = s.missions && s.missions.length ? s.missions : [...on];
+    if (boxes.dataset.names !== names.join(",")) {
+      boxes.dataset.names = names.join(",");
+      boxes.replaceChildren(...(names.length ? names.map((n) => {
+        const c = el("input", { type: "checkbox", "data-m": n, "aria-label": `blackbox ${n}` });
+        c.addEventListener("change", () => call("blackbox", { mission: n, on: c.checked }));
+        return el("label", { class: "rec-box" }, c, el("span", {}, n));
+      }) : [el("div", { class: "note" }, "no missions listed yet: is the helm running?")]));
+    }
+    for (const c of boxes.querySelectorAll("input")) if (document.activeElement !== c) c.checked = on.has(c.dataset.m);
+    const live = !!(s.rec && s.rec.now);
+    start.disabled = live; stop.disabled = !live;
+  };
+  s.onHelm();
+  // Two parts around the live status the body draws: the CSS orders them
+  // controls, status, blackbox, so what records now sits under its buttons.
+  return el("div", { class: "rec" },
+    el("div", { class: "rec-ctl" },
+      el("h3", {}, el("span", {}, "record now")),
+      el("div", { class: "row" }, profile, fmt, start, stop),
+      el("div", { class: "row" }, regex), what, msg),
+    el("div", { class: "rec-bb" },
+      el("h3", {}, el("span", {}, "blackbox: these missions record themselves on every run")),
+      boxes,
+      el("div", { class: "note" }, "a ticked mission writes <run>/blackbox/<mission>-<time>/: its own bag and verdict.json. ",
+        "Read one on Kutum: tools/pool/blackbox.py show latest")));
+}
+
+function recordingStatus(s) {
+  const r = s.rec;
+  if (!r) return [el("div", { class: "note" }, "no word from the helm: is batighor:=true running on Kutum?")];
+  const out = [];
+  if (r.now) {
+    out.push(el("div", { class: "rec-live" }, el("b", {}, "● REC"), ` ${r.now.profile}`, el("span", { class: "note" }, `  ${r.now.format}`)));
+    out.push(kv(["for", clock(r.now.for_s + (Date.now() - s.recAt) / 1000)], ["size", `${num(r.now.size_mb, 1)} MB`],
+      ["by", r.now.who], ["to", r.now.path], ...(r.now.regex ? [["topics", r.now.regex]] : [])));
+  } else out.push(el("div", { class: "note" }, "nothing is recording from here (mongla-up keeps its session bag either way)"));
+  if (r.last) {
+    out.push(el("h3", {}, el("span", {}, "last recording")));
+    out.push(kv(["what", `${r.last.profile}, ${r.last.format}`], ["size", `${num(r.last.size_mb, 1)} MB`],
+      ["took", clock(r.last.ended - r.last.since)], ["in", r.last.path]));
+  }
+  out.push(el("h3", {}, el("span", {}, "where")));
+  out.push(kv(["run folder", r.run_dir], ["free", fin(r.free_gb) ? `${num(r.free_gb, 1)} GB` : "--", fin(r.free_gb) && r.free_gb < 2 ? "warn" : ""],
+    ["blackbox on", (r.blackbox || []).join(", ") || "no mission"]));
+  return out;
 }
 
 function filesPanel() {

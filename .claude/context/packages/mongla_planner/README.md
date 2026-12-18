@@ -134,6 +134,7 @@ with no summary line shows as *(no summary)* until it gets one.
 
 | module | what it is |
 |---|---|
+| `blackbox.py` | The blackbox: one mission, its own bag and a verdict, so a failed run can be read later. |
 | `cli.py` | mongla CLI -- argparse wrapper auto-built from `COMMANDS`. |
 | `client.py` | blocking Python API over the /mongla/move ActionServer. |
 | `dry_run.py` | Run a mission's code with no vehicle: print every command it would send, in order. |

@@ -184,6 +184,27 @@ panel, closed while a mission runs) and watch the effect — all on the
 bench, no pool. (The control loop needs the manager+MAVLink; **detection/vision tuning**
 is what replays cleanly.)
 
+### The blackbox: one mission, recorded alone, with a verdict
+
+Opt-in per mission (owner, 2026-12-18): `mission NAME --blackbox`, or the name on a line of
+`~/mongla/deck/blackbox` for every run of it. `mongla_planner/blackbox.py` starts a recorder
+before the runner connects (a refused preflight is recorded too) and stops it after the
+disarm, with SIGINT so the MCAP closes with its index. It records what `mongla-up`'s bag
+records: every topic, zstd, raw images left out (`RECORD_ARGS`; a test holds it equal to
+`kutum/stack.sh`).
+
+```
+<run dir>/blackbox/<mission>-<YYYYmmdd-HHMMSS>/
+    bag/           every topic, zstd MCAP
+    verdict.json   outcome (ok | failed | aborted | no-disarm), exit code, the failure, duration, code
+```
+
+`tools/pool/blackbox.py` lists them; `show latest` prints the verdict and then the run in
+order: each change of armed or mode, every warning and error on `/rosout`, the runner's own
+lines. First read on the bench, 2026-12-18: a refused arm, the SURFACE fallback and its 60 s
+wait were all there, in order. Deeper questions go to the bag (the `bag-dataframe` skill,
+Lichtblick).
+
 ---
 
 ## 3. Mission scorecards — dedicated folder + traceability

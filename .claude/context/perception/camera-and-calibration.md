@@ -223,8 +223,8 @@ with a warning that the pairing is unverified. The shipped files are the Fantech
 global shutter's (`0c45:636d`, recorded in the file on 2026-12-03 from its own `camera`
 field, so it is no longer 'unverified' and is refused for any other downward camera).
 The forward cameras are the DECXIN pair (`1bcf:2cd1`, both units) and have no
-calibration yet, so both publish size-only CameraInfo until they are calibrated on the
-Calibrate tab. A USB id names the bridge model, not the unit: the two DECXINs share
+calibration yet, so both publish size-only CameraInfo until they are calibrated in the
+Calibrate layout (the layout menu). A USB id names the bridge model, not the unit: the two DECXINs share
 one, so each still needs its own file, bound by profile.
 
 ## 8. THE LIBRARY: every calibration is kept, and re-appliable

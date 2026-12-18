@@ -3,6 +3,7 @@ from types import SimpleNamespace as NS
 import pytest
 import mongla_batighor.helm as module
 from mongla_batighor.helm import HelmNode
+from mongla_batighor.recording import Recorder
 from mongla_batighor.seat import Seat
 
 class Future:
@@ -33,6 +34,7 @@ def rig(monkeypatch):
     node.seat = Seat(); node.seat.request('pilot', clock.now)
     node.hand_goals = {}; node._hand_handles = {}; node._pending_hand = {}; node._cancelled_hand = set()
     node.mission = None; node.logs = []; node.sent = []; node.replies = []
+    node.recorder = Recorder()
     node._mission_running = lambda: ''
     node._log = lambda **kw: node.logs.append(kw)
     node._publish_state = lambda: None; node._flush_seat = lambda: None
