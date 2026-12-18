@@ -227,7 +227,7 @@ never raises on pool day.
 ### Unified per-run logs (both terminals, zero code)
 
 rclpy/rcl already writes a per-process log tree; point it at the run folder so the
-**manager** terminal (`[STATE]`/`[ARDUB]`/`[RC ]`/`[ACT]` telemetry) **and** the mission
+**manager** terminal (`[STATE]`/`[BOARD]` (Hengla's own STATUSTEXT)/`[RC ]`/`[ACT]` telemetry) **and** the mission
 terminal both land in one place — more complete than an in-process tee (which would only
 see the mission terminal). `tools/pool/pool_session.sh` sets both `MONGLA_RUN_DIR` and
 `ROS_LOG_DIR` for you; **source it (same label) in every terminal**:

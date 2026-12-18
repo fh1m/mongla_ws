@@ -2171,10 +2171,14 @@ function terminalPanel() {
     if (!opened && host.clientWidth && host.clientHeight) {
       // The DOM renderer: xterm's WebGL addon drew every glyph a fraction of its cell
       // at the desktop app's 2.5x scale (2026-12-18), so it is not loaded yet.
-      opened = true; term.open(host);
-      connect();
+      // Zed Mono first: xterm measures its cell once, at open, and a cell measured
+      // on the fallback face stays wrong after the real one arrives.
+      opened = true;
+      const ready = document.fonts && document.fonts.load ? document.fonts.load('13px "Zed Mono"') : Promise.resolve();
+      ready.catch(() => {}).then(() => { term.open(host); fit(); connect(); });
+      return;
     }
-    if (opened) fit();
+    if (opened && term.element) fit();
   });
   ro.observe(host);
   return root;

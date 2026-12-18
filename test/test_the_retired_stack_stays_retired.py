@@ -46,7 +46,7 @@ TAG = 'last-with-pixhawk-and-sim'
 # Each token only ever appears when a file describes the retired stack as if it
 # were live (or names a symbol that was deleted with it). Case-insensitive.
 TOKENS = re.compile(r'''
-      pixhawk | ardusub | jetson | \borin\b | \bsitl\b | gazebo | blueos | nvpmodel
+      pixhawk | ardusub | \bardub\b | jetson | \borin\b | \bsitl\b | gazebo | blueos | nvpmodel
     | tensorrt | mongla_sensors | dvl_connect | flight_controller
     | \b(?:un)?lock_heading\b | release_heading | heading_lock
     | \bmove_(?:forward|back|lateral|left|right)_dist\b | \bstyle_yaw\b
@@ -156,6 +156,7 @@ def test_every_exemption_still_exists():
 
 @pytest.mark.parametrize('line, caught', [
     ('fc = PixhawkFC(port)', True),
+    ("self.get_logger().info(f'[ARDUB] {text}')", True),   # the board is Hengla, not ArduSub
     ('mongla.lock_heading(target=0.0)', True),
     ('see JETSON_COMMS.md for the wire', False),
     ('the medium model on the Orin Nano', True),

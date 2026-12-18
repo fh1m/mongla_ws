@@ -369,7 +369,8 @@ def test_a_page_that_does_not_link_the_theme_gets_it_from_the_panel():
     """The desktop app's page is not Kutum's: the sheet travels in the panel."""
     for _, data in panels.extensions(PANELS).values():
         code = zipfile.ZipFile(io.BytesIO(data)).read('dist/extension.js').decode()
-        assert f'const THEME_CSS = {json.dumps(THEME.read_text())};' in code
+        assert f'const THEME_CSS = {json.dumps(panels.theme_css(PANELS))};' in code
+    assert panels.theme_css(PANELS).count('data:font/woff2') == 4      # every face, inline
     common = (PANELS / 'common.js').read_text()
     assert re.search(r'function mount\([^)]*\) \{\s*theme\(\);', common)
 
@@ -994,3 +995,18 @@ def test_the_terminal_panel_carries_xterm_in_its_own_scope_and_the_others_carry_
     assert 'const XTERM_UNICODE11 = (() => {' in term
     code = (root / 'instruments' / 'extension.js').read_text()
     assert 'new WebSocket(' in code and '["tty"]' in code and '<iframe' not in code
+
+
+def test_the_desktop_apps_theme_carries_its_fonts_inline(tmp_path):
+    """The desktop app's page is file://: /theme/fonts/ names nothing there (2026-12-18)."""
+    import base64
+    (tmp_path / 'panels').mkdir()
+    (tmp_path / 'theme' / 'fonts').mkdir(parents=True)
+    (tmp_path / 'theme' / 'fonts' / 'zed-mono-extended.woff2').write_bytes(b'wOF2font')
+    (tmp_path / 'theme' / 'batighor.css').write_text(
+        '@font-face{font-family:"Zed Mono";src:url("/theme/fonts/zed-mono-extended.woff2") format("woff2")}\n'
+        '@font-face{font-family:"Gone";src:url("/theme/fonts/not-installed.woff2") format("woff2")}\n')
+    css = panels.theme_css(tmp_path / 'panels')
+    assert f'url("data:font/woff2;base64,{base64.b64encode(b"wOF2font").decode()}")' in css
+    assert 'url("/theme/fonts/not-installed.woff2")' in css      # absent: left as it was
+    assert '/theme/fonts/zed-mono-extended' not in css
