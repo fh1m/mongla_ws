@@ -47,3 +47,23 @@ mongla-down()  { bash ~/mongla_ws/kutum/stack.sh down; }
 mongla-restart() { bash ~/mongla_ws/kutum/stack.sh down && bash ~/mongla_ws/kutum/stack.sh up "$@"; }
 mongla-check() { ros2 run mongla_manager bringup_check "$@"; }
 mongla-board() { ros2 run mongla_manager connect --watch "$@"; }
+# The newest run folder (mongla-up opens one per start), and what is in each.
+mongla-run()   { ls -d ~/mongla/runs/*/ 2>/dev/null | tail -1; }
+mongla-runs()  { du -sh ~/mongla/runs/*/ 2>/dev/null | tail -"${1:-10}"; echo "$(df -h ~ | awk 'NR==2{print $4}') free"; }
+mongla-log()   { less -R +F "$(mongla-run)manager.log"; }
+mongla-bb()    { python3 ~/mongla_ws/tools/pool/blackbox.py "$@"; }
+mongla-help() {
+  cat <<'HELP'
+  mongla-up [name:=value]   start the stack in tmux, recording; again = reopen
+  mongla-down               stop it (the manager disarms first)
+  mongla-restart            both, into a new run folder
+  mongla-check              can it arm: every subsystem graded
+  mongla-board              everything the board sends, live (Ctrl-C ends)
+  mongla <verb> [field=v]   one verb: mongla arm, mongla set_depth depth=0.3
+  mission --list | NAME     the missions; run one (--dry-run, --countdown 0, --blackbox)
+  mongla-run / mongla-runs  the newest run folder / every run with its size, and free space
+  mongla-log                follow the newest run's manager.log (Ctrl-C, then q)
+  mongla-bb [show latest]   blackbox runs / one run's verdict and timeline
+  tmux: ` 1..4 windows  ` C check  ` B board  ` M missions  ` h keys  ` d leave
+HELP
+}

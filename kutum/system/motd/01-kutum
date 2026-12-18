@@ -51,7 +51,7 @@ cat <<BANNER
   ${SEA}board${R}     $board
   ${SEA}stack${R}     $stack
 
-  ${INK}mongla-up${R} ${DIM}start or reopen${R}   ${INK}mongla-check${R} ${DIM}can it arm${R}   ${INK}mission --list${R}   ${INK}mongla-down${R}
+  ${INK}mongla-up${R} ${DIM}start or reopen${R}   ${INK}mongla-check${R} ${DIM}can it arm${R}   ${INK}mission --list${R}   ${INK}mongla-help${R} ${DIM}the rest${R}
   ${DIM}tmux prefix is the backtick. The board keeps the reflexes; Kutum only thinks.${R}
   ${AMBER}Props clear and a hand on the kill switch before you arm.${R}
 
