@@ -311,12 +311,17 @@ mongla-check                  # can it arm? Read every FAIL and fix it first
 mongla-board                  # everything the board says, live (Ctrl-C to leave)
 ```
 
+Without leaving the dashboard: `` ` C `` runs the same check in a popup, `` ` B `` the board's
+raw stream, `` ` M `` the missions, `` ` h `` the keys. The bar shows **● REC** while the bag
+records, and the dashboard's **HULL AND POWER** panel the packs, hull pressure, leak and kill.
+
 **The same session in a browser.** Batighor's **Terminal** tab (`http://kutum.local:8000/`, second
 tab) is this tmux session, served by `ttyd` on port 7681: an operator without `ssh` gets the
 dashboard and the shell, and typing there is typing here. Batighor's own views need the stack
 launched with `batighor:=true`; the Terminal tab needs only `mongla-up`. The tab draws the terminal
 itself (xterm.js over ttyd's WebSocket), so it works the same in the Lichtblick desktop app and in a
-browser.
+browser. Its **Recording** tab records any profile in any format beside the session bag, and
+ticks which missions keep a blackbox.
 
 `mongla-up` runs the stack so that **pulling the cable does not stop it**. If the connection drops,
 `ssh` in again and type `mongla-up`: it reopens the same session, still running. `` ` `` then `d`
@@ -430,7 +435,12 @@ not wait for the surface and disarms at once.
 ```bash
 mission my_route                            # the countdown in the file, TETHER_S
 mission my_route --countdown 30             # or your own, in seconds
+mission my_route --blackbox                 # and keep this run alone, with a verdict
 ```
+
+A blackbox run (the flag, or a tick in the Recording tab) leaves
+`<run>/blackbox/my_route-<time>/`: its own bag of every topic and a `verdict.json` saying
+how it ended and why. Tick it for every untethered run: nobody can watch one live.
 
 1. Type it in your shell under the dashboard (`mongla-up`, window 1), with the vehicle at the surface.
 2. The countdown starts. **Unplug the tether at the vehicle** and close its connector.
@@ -453,7 +463,9 @@ mongla-down                                 # stops the manager (it disarms firs
 sudo poweroff                               # then wait 10 s before pulling the batteries
 ```
 
-Back on the dev PC, `kutum/backup.sh fh1m@kutum.local --runs` copies the recordings.
+Before `mongla-down`, read what happened: `mongla-bb show latest` prints the last blackbox's
+verdict and timeline, and `mongla-runs` lists every run folder with its size. Back on the dev
+PC, `kutum/backup.sh fh1m@kutum.local --runs` copies the recordings.
 
 ### The files you may edit
 
