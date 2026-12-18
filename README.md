@@ -196,6 +196,8 @@ surface command under power have not. **Keep a person on the kill switch.**
 | **missions** | `mission --list` · `mission --new my_route --from pool_route` | what exists · your own copy |
 | | `mission my_route --dry-run` | every command it would send, nothing sent |
 | | `mission my_route --countdown 0` | run it now (leave the flag off for the untethered countdown) |
+| | `mission my_route --blackbox` · `echo my_route >> ~/mongla/deck/blackbox` | this run, or every run of it, recorded alone with a verdict |
+| | `tools/pool/blackbox.py` · `tools/pool/blackbox.py show latest` | every blackbox run · one run's verdict and timeline |
 | **in a browser** | `http://kutum.local:8000/` | Batighor; its **Terminal** tab is this same tmux session |
 
 </details>

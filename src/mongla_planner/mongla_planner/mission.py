@@ -37,7 +37,7 @@ from rclpy.signals import SignalHandlerOptions
 from .client      import MonglaClient
 from .mongla_dsl  import MonglaMission
 from .missions    import deck_dir, discover
-from . import timed_mission
+from . import blackbox, timed_mission
 
 # Missions that dive in real water refuse to start without a depth floor: the
 # competition runs, the control-only water stages, and the untethered out-and-back.
@@ -144,6 +144,9 @@ def _build_parser(known):
                         help='copy a mission to the deck as NAME, to edit without a build')
     parser.add_argument('--from', dest='source', metavar='MISSION', default='pool_route',
                         help='the mission --new copies (default: pool_route)')
+    parser.add_argument('--blackbox', action='store_true',
+                        help='record this run alone into <run dir>/blackbox/ with a verdict '
+                             '(also on for every mission named in ~/mongla/deck/blackbox)')
     parser.add_argument(
         '--allow-no-height', action='store_true',
         help='start even though flow has no floor (a bench run): every '
@@ -339,6 +342,14 @@ def main(args=None):
     # Ctrl-C, so the abort path below cannot publish a cancel, stop or
     # disarm -- measured: `publisher's context is invalid`. Python's own
     # handler still raises KeyboardInterrupt; the context stays usable.
+    box = None
+    if blackbox.wanted(parsed.name, parsed.blackbox):
+        try:
+            box = blackbox.Blackbox(parsed.name).start()
+            print(f'blackbox: recording to {box.dir}')
+        except OSError as exc:
+            print(f'WARNING: blackbox did not start ({exc}); the mission runs unrecorded',
+                  file=sys.stderr)
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node   = Node('mongla_mission_runner')
     log    = node.get_logger()
@@ -351,6 +362,7 @@ def main(args=None):
     exit_code = 0
     keepalive = None
     disarmed = False
+    failure = ''
     try:
         client.wait_for_connection(timeout=15.0)
         keepalive = MissionKeepAlive(node, parsed.name).start()
@@ -386,7 +398,8 @@ def main(args=None):
         disarmed = _abort_sequence(mongla, log, parsed.name)
         exit_code = 130
     except Exception as exc:
-        log.error(f'mission "{parsed.name}" FAILED: {failure_chain(exc)}')
+        failure = failure_chain(exc)
+        log.error(f'mission "{parsed.name}" FAILED: {failure}')
         # A mission that raised mid-flight leaves the sub ARMED (and possibly with
         # a heading lock streaming Ch4). Best-effort release+stop+disarm here so an
         # unhandled exception never ends with thrusters live or the lock driving
@@ -404,6 +417,8 @@ def main(args=None):
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+        if box is not None:
+            print(f'blackbox: {box.stop(exit_code, disarmed, failure)}')
 
     sys.exit(exit_code)
 
