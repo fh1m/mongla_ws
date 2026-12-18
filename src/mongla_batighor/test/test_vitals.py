@@ -306,3 +306,28 @@ const link = { named: [{ name: "HULL_KPA", value: 101.21, age_s: 0.4 },
 process.stdout.write(JSON.stringify([X.hullNamed(link, "HULL_KPA"), X.hullNamed(link, "HULL_DKPA"),
   X.hullNamed(link, "KILL"), X.hullNamed(link, "LEAK"), X.hullNamed(link, "CURR"), X.hullNamed(null, "HULL_KPA")]));''')
     assert out == [101.21, 0, None, None, None, None]
+
+
+@NEEDS_NODE
+def test_untether_countdown_counts_on_without_the_link_and_ends():
+    """The countdown's T0 is fixed by this screen's clock from the last message,
+    so it keeps counting when the pulled tether cuts the link, turns amber at
+    10 s and red at 3, reads time since T0 after, and a message far past its T0
+    is history, not a run. Answers fixed before the code runs."""
+    out = _run(r'''
+const at = 100000, cd = { total: 15, remaining: 15 };
+const f = (dt, m = cd) => X.countdownOf({ cd: m, cdAt: at }, at + dt);
+const p = (c) => [c.phase, c.tone || null, c.linked === undefined ? null : c.linked,
+                  c.left === undefined ? null : Math.round(c.left * 10) / 10,
+                  c.since === undefined ? null : Math.round(c.since)];
+process.stdout.write(JSON.stringify([p(f(0)), p(f(6000)), p(f(13000)), p(f(16000)), p(f(75000)),
+  p(f(16 * 60000)), p(X.countdownOf({}, at)), p(f(0, { total: 15, remaining: 0 }))]));''')
+    assert out == [
+        ['count', 'calm', True, 15, None],     # just heard
+        ['count', 'amber', False, 9, None],    # tether out: no link, still counting
+        ['count', 'red', False, 2, None],
+        ['go', None, False, None, 1],
+        ['run', None, False, None, 60],
+        ['idle', None, None, None, None],      # 16 min past T0: history
+        ['idle', None, None, None, None],      # never heard
+        ['go', None, True, None, 0]]          # the final message, remaining 0
