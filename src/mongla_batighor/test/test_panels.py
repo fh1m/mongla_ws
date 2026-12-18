@@ -989,6 +989,8 @@ def test_the_terminal_panel_carries_xterm_in_its_own_scope_and_the_others_carry_
     assert term.rstrip().endswith(';') and 'return module.exports; })();' in term
     assert 'const XTERM_CSS = "' in term and '.xterm' in term
     assert (root / 'instruments' / 'XTERM_LICENSE').is_file()
-    assert panels.vendored(root / 'control') == 'const XTERM = null;\nconst XTERM_CSS = "";\n'
+    assert panels.vendored(root / 'control') == ('const XTERM = null;\n'
+                                                 'const XTERM_UNICODE11 = null;\nconst XTERM_CSS = "";\n')
+    assert 'const XTERM_UNICODE11 = (() => {' in term
     code = (root / 'instruments' / 'extension.js').read_text()
     assert 'new WebSocket(' in code and '["tty"]' in code and '<iframe' not in code

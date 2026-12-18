@@ -114,11 +114,14 @@ def vendored(src: Path) -> str:
     A panel without it still gets both names, empty, so one source serves all.
     """
     js, css = src / 'xterm.js', src / 'xterm.css'
+    names = {'XTERM': js, 'XTERM_UNICODE11': src / 'xterm-addon-unicode11.js'}
     if not js.is_file():
-        return 'const XTERM = null;\nconst XTERM_CSS = "";\n'
-    return ('const XTERM = (() => { const module = { exports: {} }; const exports = module.exports;\n'
-            + js.read_text() + '\nreturn module.exports; })();\n'
-            f'const XTERM_CSS = {json.dumps(css.read_text() if css.is_file() else "")};\n')
+        return ''.join(f'const {n} = null;\n' for n in names) + 'const XTERM_CSS = "";\n'
+    out = ''.join(
+        f'const {n} = (() => {{ const module = {{ exports: {{}} }}; const exports = module.exports;\n'
+        + f.read_text() + '\nreturn module.exports; })();\n' if f.is_file() else f'const {n} = null;\n'
+        for n, f in names.items())
+    return out + f'const XTERM_CSS = {json.dumps(css.read_text() if css.is_file() else "")};\n'
 
 
 def theme_css(panels_dir: Path) -> str:

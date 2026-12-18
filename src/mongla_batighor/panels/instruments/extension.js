@@ -2102,8 +2102,12 @@ function terminalPanel() {
   const root = el("div", { class: "term-root" }, say, host);
   const term = new XTERM.Terminal({
     fontFamily: '"Zed Mono", "JetBrains Mono", ui-monospace, monospace', fontSize: 13, lineHeight: 1.1,
-    cursorBlink: true, scrollback: 4000, allowProposedApi: false, theme: TERM_THEME,
+    cursorBlink: true, cursorStyle: "bar", scrollback: 4000, allowProposedApi: true, theme: TERM_THEME,
+    // tmux draws box lines and the status bar's glyphs; let the font's own glyphs join.
+    customGlyphs: true, minimumContrastRatio: 1,
   });
+  // Unicode 11 widths, so the status bar's glyphs take the cells tmux counted.
+  if (XTERM_UNICODE11) { term.loadAddon(new XTERM_UNICODE11.Unicode11Addon()); term.unicode.activeVersion = "11"; }
   const enc = new TextEncoder(), dec = new TextDecoder();
   let ws = null, opened = false, retry = null;
   const send = (kind, body) => { if (ws && ws.readyState === 1) ws.send(enc.encode(kind + body)); };
@@ -2147,7 +2151,12 @@ function terminalPanel() {
   };
   // xterm needs its box in the page before it can measure: open once it has a size.
   const ro = new ResizeObserver(() => {
-    if (!opened && host.clientWidth && host.clientHeight) { opened = true; term.open(host); connect(); }
+    if (!opened && host.clientWidth && host.clientHeight) {
+      // The DOM renderer: xterm's WebGL addon drew every glyph a fraction of its cell
+      // at the desktop app's 2.5x scale (2026-12-18), so it is not loaded yet.
+      opened = true; term.open(host);
+      connect();
+    }
     if (opened) fit();
   });
   ro.observe(host);
