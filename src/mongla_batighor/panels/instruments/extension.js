@@ -2234,14 +2234,18 @@ function recordingPanel(s, dirty) {
     start.disabled = live; stop.disabled = !live;
   };
   s.onHelm();
+  // Two parts around the live status the body draws: the CSS orders them
+  // controls, status, blackbox, so what records now sits under its buttons.
   return el("div", { class: "rec" },
-    el("h3", {}, el("span", {}, "record now")),
-    el("div", { class: "row" }, profile, fmt, start, stop),
-    el("div", { class: "row" }, regex), what, msg,
-    el("h3", {}, el("span", {}, "blackbox: these missions record themselves on every run")),
-    boxes,
-    el("div", { class: "note" }, "a ticked mission writes <run>/blackbox/<mission>-<time>/: its own bag and verdict.json. ",
-      "Read one on Kutum: tools/pool/blackbox.py show latest"));
+    el("div", { class: "rec-ctl" },
+      el("h3", {}, el("span", {}, "record now")),
+      el("div", { class: "row" }, profile, fmt, start, stop),
+      el("div", { class: "row" }, regex), what, msg),
+    el("div", { class: "rec-bb" },
+      el("h3", {}, el("span", {}, "blackbox: these missions record themselves on every run")),
+      boxes,
+      el("div", { class: "note" }, "a ticked mission writes <run>/blackbox/<mission>-<time>/: its own bag and verdict.json. ",
+        "Read one on Kutum: tools/pool/blackbox.py show latest")));
 }
 
 function recordingStatus(s) {
