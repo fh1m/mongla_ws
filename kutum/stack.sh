@@ -16,14 +16,19 @@
 #   1 helm   mongla-dash above (the vehicle, the board's lines, the verbs, every
 #            node's log with repeats counted), your shell below for verbs and missions
 #   2 raw    the manager's own output, all of it, also in manager.log
-#   3 bag    a bag of every control topic, in ~/mongla/runs/<time>/ with the
+#   3 bag    a bag of every topic (raw images left out, their JPEG streams kept),
+#            zstd-compressed MCAP, in ~/mongla/runs/<time>/ with the
 #            mission scorecards and the manager's own board log
 #   4 shell  a spare shell
 set -euo pipefail
 
 SESSION=mongla
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BAG='^/mongla/(state|safety|imu|imu_rates|demand|command_frame|esc_rpm|esc_temp|board_link|thruster_pack|doing|move_report|mission_alive|mission/(line|source|task)|move/_action/(feedback|status))$'
+# Everything, by the owner's choice (2026-12-18): a fault is found in the topic nobody
+# thought to list. Raw images are the one exclusion; the cameras' JPEG streams stay.
+# zstd_fast measured 19 KB/s for all 41 bench topics, half the old uncompressed
+# control-only bag (36 KB/s).
+BAG_ARGS='--all-topics --include-hidden-topics --exclude-topic-types sensor_msgs/msg/Image --storage-preset-profile zstd_fast'
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 # The manager itself: its path as the program or the script a program runs, so a
@@ -89,7 +94,7 @@ up() {
   tmux send-keys -t "$op" "clear; bash $HERE/stack.sh ready" Enter
   bag="$(tmux new-window -d -P -F '#{pane_id}' -t "$SESSION:3" -n bag -c "$dir")"
   tmux select-pane -t "$bag" -T "bag: $dir"
-  tmux send-keys -t "$bag" "ros2 bag record -s mcap --include-hidden-topics --regex '$BAG' -o $dir/bag" Enter
+  tmux send-keys -t "$bag" "ros2 bag record -s mcap $BAG_ARGS -o $dir/bag" Enter
   sh="$(tmux new-window -d -P -F '#{pane_id}' -t "$SESSION:4" -n shell -c "$HOME")"
   tmux select-pane -t "$sh" -T "shell"
   tmux select-window -t "$SESSION:helm"

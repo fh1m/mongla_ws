@@ -75,7 +75,7 @@ says why: `encoder fault latched` (clear it at the second board) or `not an enco
 ## Bringing the stack up
 
 On Kutum, `mongla-up` (`kutum/stack.sh`) starts the manager in tmux without cameras or
-localization, records the control topics and the board's raw stream into one folder, and reopens
+localization, records every topic (zstd MCAP, raw images left out) and the board's raw stream into one folder, and reopens
 the same session after a dropped cable. `mongla-up vision:=true localization:=true` adds the rest.
 By hand it is:
 
