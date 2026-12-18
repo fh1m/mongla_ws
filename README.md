@@ -717,10 +717,8 @@ sequenceDiagram
 > *"The first principle is that you must not fool yourself — and you are the easiest person to
 > fool."* — Richard Feynman, [Cargo Cult Science](https://calteches.library.caltech.edu/51/2/CargoCult.htm), 1974
 
-An AUV reads as a black box from outside. It is six ideas, and each one below follows the same
-shape: the belief it corrects, the idea in plain words, **a figure with our real numbers in
-it**, a worked example you can check, the maths folded away for whoever wants it, and a way to
-see it for yourself.
+Six ideas, each the same shape: the belief it corrects, **a figure with our real numbers**, a
+worked example, the maths folded away, and a way to see it yourself.
 
 ### 1. A control loop is a machine that asks one question
 
@@ -801,13 +799,10 @@ flowchart LR
     STATE --> USE["go_to · the vision lock<br/>motion() · localization_check"]
 ```
 
-So a filter blends them: predict forward on the IMU, then correct with whatever else arrived.
-Two details carry it. It is **right-invariant**: the maths lives on the group of rigid
-motions, so its error behaves the same whichever way the hull points, and there is no
-Euler-angle singularity near vertical. And with `retrodict:=true` a measurement that arrives
-late is **replayed at the instant it describes**: a detection that took 18 ms is evidence
-about where the vehicle *was*. That one is a switch, off by default, until a water run
-measures what it buys.
+So a filter predicts on the IMU and corrects with whatever arrived. It is **right-invariant**
+(its error behaves the same whichever way the hull points, no Euler singularity), and with
+`retrodict:=true` a late measurement is **replayed at the instant it describes** (off by default
+until water measures what it buys).
 
 <details>
 <summary><b>The maths, if you want it</b></summary>
@@ -820,10 +815,9 @@ passes a chi-square gate: the squared miss over the doubt the two carry together
 9.21 for two axes.
 </details>
 
-**How far one fix carries.** Flow's scale error is 3.6 % of distance, so the doubt grows with
-every metre. From a 0.15 m fix it passes `go_to`'s 0.5 m tolerance after about **13 m** (7 m at
-0.3 m), and `go_to` stops there rather than claim an arrival it cannot see. **Plan a route with
-a prop fix every ten metres or so**; `go_to` warns before it starts a longer leg.
+**One fix carries about 13 m.** Flow's 3.6 % scale error grows the doubt with every metre, past
+`go_to`'s 0.5 m tolerance after ~13 m, where `go_to` stops rather than claim an arrival: **plan a
+prop fix every ten metres or so.**
 
 <details>
 <summary><b>How it is reached, what lied to it, and how it was checked</b></summary>
@@ -906,10 +900,8 @@ Against a tape, three real 30 cm slides:
 | back | 31.04 cm | +1.04 | 0.70 m |
 | *the tape* | — | — | **0.72 m** |
 
-Worst **3.6 %** — several times a low-cost DVL's ~1 % and far from a survey-grade unit's
-±0.1 %, measured in air on a hand slide whose own
-precision is about ±1 cm, so it is an upper bound. The last column is the part to trust: the
-height recovered from each slide lands on the tape's.
+Worst **3.6 %** (a low-cost DVL is ~1 %), an upper bound from a hand slide good to ±1 cm. Trust
+the last column: each slide's recovered height lands on the tape's.
 
 <details>
 <summary><b>The maths, if you want it</b></summary>
@@ -978,11 +970,8 @@ before it was trusted. Behind a flat port in water, Snell's law says the same le
 2 · asin( sin(63.8° / 2) / 1.333 )  =  46.7°
 ```
 
-**Caution:** 46.7° is computed, not measured. No camera of ours has been calibrated underwater
-yet; that check is on [the first pool day's list](.claude/context/platform/first-pool-verification.md).
-Until then the number is as good as the air calibration and the physics, which is good, but it
-is not a water measurement. A search pattern that used the air figure would believe it sweeps
-37 % more course than it can see.
+**Caution:** 46.7° is computed, not yet measured in water ([the pool list](.claude/context/platform/first-pool-verification.md)).
+A search pattern using the air figure would believe it sweeps 37 % more course than it sees.
 
 | the water does this | so this breaks | measured |
 |---|---|---|
