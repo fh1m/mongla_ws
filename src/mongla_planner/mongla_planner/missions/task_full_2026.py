@@ -67,8 +67,12 @@ def run(mongla, log=None):
         # that surfaced was the cleanup's rather than the mission's. Contain
         # each step so one cannot cost the others.
         never_fails(mongla.stop, log=log, name='stop')
+        # Then up: the last motion, because any move after it dives again.
         # Disarm is deliberately not contained. Every other step here is
         # tidying; this one is the safety path, and a failed disarm that
         # reported success is the single failure this stack cannot tolerate.
         # It raises, loudly, even from a finally.
-        mongla.disarm()
+        try:
+            never_fails(mongla.surface, log=log, name='surface')
+        finally:
+            mongla.disarm()
