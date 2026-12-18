@@ -1247,3 +1247,39 @@ the evidence; the numbers are in measured-bars §122 and §124 and the session a
   0.3 m down; drops under 5 s reset the link-loss timer, so the failsafe fires late.
 - **The kill switch works.** Five missions ended with it: thruster power cut, `SROT_MOVE` refused,
   SURFACE, disarmed, the hull floated up.
+
+## Third water, 2026-12-18: the video runs, untethered, and the first control A/Bs
+
+Four untethered takes of the video route (0.2 m, two 7 s legs, two 180s as 90s, a held
+depth until the kill switch), then tests of every board verb not yet flown. Firmware: srot
+#214 (ESC witness for the kill state), #215 (dive arrival on the fused depth rate) and #216
+(the reversal gate), flashed from their branches. Logs: `~/mongla/runs/` on Kutum
+(`video_take1..4.log`, `ctrl_untested_take1.log`, `legs_ab_take1.log`, `tune_ab_run1.log`)
+and the board tlogs with `CTRL_TRACE` 1.
+
+- **ESP-NOW does not reach through water.** The kill state went UNKNOWN about 2 s into every
+  dive and the board inhibited its outputs. #214 lets the ESCs' own telemetry witness thruster
+  power while armed after a fresh CLEAR (`KILL_ESC_WIT` 1); no inhibit after it.
+- **`set_depth` never arrived** because arrival differentiated raw Bar30 depth (2 cm noise)
+  over 100 ms. #215 uses the fused rate and a 5 cm band; every dive since arrived within 1.5 cm.
+- **The roll and pitch shake was the depth loop.** The heave output buzzed at 1.7 Hz, 59 % of
+  its power at 1 to 3 Hz, through the four off-centre vertical and roll thrusters (correlation
+  0.75 to 0.97). `DEPTH_VEL_P` 2.0 to 1.0 and `DEPTH_SLEW` 2.0 to 0.3 took the hold to depth
+  1.1 cm sd, roll ±0.9, pitch ±0.7 degrees, no reversals. Raising the roll and pitch gains first
+  did not help: the cause was upstream of them.
+- **Gains flown:** `ATC_RAT_RLL_P` 0.13, `ATC_RAT_PIT_P` 0.12, `ATC_RAT_RLL_I` 0.05 (was 0.015:
+  the pusher's torque rolled every 7 s leg -2 to -4 degrees; after, -0.7 to -1.5),
+  `MOT_SPIN_MIN` 0, `MOT_REV_HYST` 0.04, `THR_TRIM_EN` 1 (no measured effect in one run).
+- **Turns.** Relative 90s turned 88.6 to 90.0 degrees each; absolute `turn` ended within 0.05 to
+  1.8 degrees. Without `ATC_RAT_YAW_FF` (0.08) the finals were 0.6 to 1.5 degrees, so it stays.
+- **`TRIM_EN` 1** steadied roll and pitch to ±0.6 but loosened depth (1.4 cm sd, 7.6 cm p2p)
+  and the crew saw it; it is off again. One run each: an indication, not a measurement.
+- **Legs hold heading, not track.** Heading moved under 0.8 degrees per leg, but the hull crabs
+  left or right; the lateral pair holds ±0.07 to 0.11 against each other all the time. Nothing
+  on the hull measures sideways motion without the downward camera's flow.
+- **Localization without flow diverges**: 12 m by the end of the dive, 934 m by the end, sigma
+  163 m, with zero-velocity updates and the demand aid on. It needs flow or a prop anchor.
+- **`surface()` disarmed under water.** It counted -0.17 m as surfaced (a 0.20 m margin, never
+  measured), and the hull, heavier than water, sank to the floor. `SURFACED_M` is 0.06 now.
+- **Zero depth at the float line before every run.** Unzeroed, the float read +0.16 m; the
+  deck missions call `calibrate_depth` before the countdown.

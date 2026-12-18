@@ -161,3 +161,13 @@ def test_no_depth_is_nan_never_zero():
     _, out = _run(_FC(depth=None), wait=True, timeout=0.3)
     assert math.isnan(out.final_value)
     assert 'depth unreadable' in out.message
+
+
+def test_a_hull_still_under_the_float_line_has_not_surfaced():
+    """2026-12-18: surface() counted -0.17 m as surfaced (margin 0.20), the
+    mission disarmed and the heavy hull sank. Zeroed at the float line it reads
+    -0.004 to -0.04 m, so -0.17 is under water and -0.03 is afloat."""
+    _, under = _run(_FC(depth=-0.17), wait=True, timeout=0.3)
+    assert under.success is False
+    _, afloat = _run(_FC(depth=-0.03), wait=True, timeout=0.3)
+    assert afloat.success is True
