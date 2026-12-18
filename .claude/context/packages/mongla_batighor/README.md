@@ -198,6 +198,9 @@ desktop app connected, on the console as the browser does (`--view <name>` for a
 folder layout once, by file name, and a layout opened from a link carries no file name, so the
 next start imported the folder copy beside it; so no link names a layout, and the app selects
 the view by name (`--defaultLayout`); the default is `batighor`, the console below.
+In the tab, a tmux copy (copy mode `v`/`y`, or a drag) arrives as OSC 52 and goes to the
+operator's clipboard; Shift+drag selects past tmux's mouse, Ctrl+Shift+C copies it and
+Ctrl+Shift+V pastes. Plain Ctrl+C stays an interrupt.
 The **Recording** tab, third, records any of Mongla from the browser: a profile (everything,
 telemetry, vision, or a typed topic regex) in a format (MCAP with zstd_fast, zstd_small,
 fastwrite or none; or SQLite), through the helm's `op=record` (`recording.py`), into the run

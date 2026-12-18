@@ -2138,6 +2138,22 @@ function terminalPanel() {
     if (cols !== term.cols || rows !== term.rows) term.resize(cols, rows);
   };
   term.onResize(({ cols, rows }) => send(TTY_RESIZE, JSON.stringify({ columns: cols, rows })));
+  // tmux's copy arrives as OSC 52 (set-clipboard on): put it on the operator's clipboard.
+  term.parser.registerOscHandler(52, (data) => {
+    const b64 = data.slice(data.indexOf(";") + 1);
+    if (b64 && b64 !== "?" && navigator.clipboard) {
+      try { navigator.clipboard.writeText(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)))).catch(() => {}); } catch (_) { /* not base64 */ }
+    }
+    return true;
+  });
+  // Ctrl+Shift+C copies xterm's own selection (Shift+drag makes one past tmux's mouse);
+  // Ctrl+Shift+V pastes. Plain Ctrl+C stays an interrupt.
+  term.attachCustomKeyEventHandler((e) => {
+    if (e.type !== "keydown" || !e.ctrlKey || !e.shiftKey) return true;
+    if (e.code === "KeyC" && term.hasSelection()) { navigator.clipboard && navigator.clipboard.writeText(term.getSelection()).catch(() => {}); return false; }
+    if (e.code === "KeyV" && navigator.clipboard) { navigator.clipboard.readText().then((t) => t && term.paste(t)).catch(() => {}); return false; }
+    return true;
+  });
   term.onData((d) => send(TTY_IN, d));
   term.onBinary((d) => send(TTY_IN, d));
   const connect = async () => {
@@ -2151,7 +2167,7 @@ function terminalPanel() {
     ws.onopen = () => {
       fit();
       ws.send(enc.encode(JSON.stringify({ AuthToken: "", columns: term.cols, rows: term.rows })));
-      say.textContent = `Kutum's tmux, live   prefix: backtick   windows: 1 helm  2 raw  3 bag  4 shell`;
+      say.textContent = `Kutum's tmux, live   prefix: backtick   windows: 1 helm  2 raw  3 bag  4 shell   copy: drag or Ctrl+Shift+C   paste: Ctrl+Shift+V`;
       term.focus();
     };
     ws.onmessage = (e) => {
