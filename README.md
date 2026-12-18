@@ -188,6 +188,7 @@ surface command under power have not. **Keep a person on the kill switch.**
 | **stack** | `mongla-up` · `mongla-down` · `mongla-restart` | start (or reopen) and record · stop · both, into a new run folder |
 | | `mongla-check` | can it arm: every subsystem graded, trial settings named |
 | | `mongla-board` | everything the board says, live |
+| | `mongla-runs` · `mongla-log` · `mongla-bb` · `mongla-help` | every run and its size · follow the manager's log · blackbox runs · all of these on one card |
 | **verbs** | `mongla arm` · `mongla disarm` | |
 | | `mongla set_depth --target -0.4` | 0.4 m down (depth is altitude: negative is under) |
 | | `mongla move_forward --duration 3 --gain 40` | 3 s at 40 %, heading and depth held by the board |
