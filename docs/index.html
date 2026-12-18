@@ -55,7 +55,7 @@
 <main>
 
 <!-- 00 ──────────────────────────────────────────────────────────────── -->
-<section id="surface" data-chapter="surface">
+<section data-part="The vehicle" id="surface" data-chapter="surface">
  <img class="surface__chart" src="assets/chart-hero.svg" alt="" aria-hidden="true" width="2560" height="1100">
  <div class="wrap boot">
   <p class="mark">An autonomy stack <i>//</i> for autonomous underwater vehicles</p>
@@ -335,7 +335,7 @@
 </section>
 
 <!-- 03b ─────────────────────────────────────────────────────────────── -->
-<section id="pid" data-chapter="the loop">
+<section data-part="Control" id="pid" data-chapter="the loop">
  <div class="wrap">
   <p class="mark">Play with it <i>//</i> the loop, in your hands</p>
   <h2 class="col">What a control loop is, if you have never written one.</h2>
@@ -1163,7 +1163,7 @@
 </section>
 
 <!-- 07 ──────────────────────────────────────────────────────────────── -->
-<section id="thinking" data-chapter="one task">
+<section data-part="Vision" id="thinking" data-chapter="one task">
  <div class="wrap">
   <p class="mark">One task <i>//</i> thought through, start to finish</p>
   <h2 class="col">What actually happens when it is told to pass a gate.</h2>
@@ -1416,7 +1416,7 @@
 
 <!-- 09 ──────────────────────────────────────────────────────────────── -->
 <!-- 09b ─────────────────────────────────────────────────────────────── -->
-<section id="flow" data-chapter="no DVL">
+<section data-part="Navigation" id="flow" data-chapter="no DVL">
  <div class="wrap">
   <p class="mark">Play with it <i>//</i> the sensor we could not buy</p>
   <h2 class="col">A camera pointed at the floor is a speedometer, if you know one number.</h2>
@@ -1787,7 +1787,7 @@
 </section>
 
 <!-- 11 ──────────────────────────────────────────────────────────────── -->
-<section id="water-real" data-chapter="the water">
+<section data-part="Water" id="water-real" data-chapter="the water">
  <div class="wrap">
   <p class="mark">The water <i>//</i> three venues, real weights, real footage</p>
   <h2 class="col">Then we find out what the water was actually like.</h2>
@@ -1968,7 +1968,7 @@
 </section>
 
 <!-- 13 ──────────────────────────────────────────────────────────────── -->
-<section id="batighor" data-chapter="batighor">
+<section data-part="Operating it" id="batighor" data-chapter="batighor">
  <div class="wrap">
   <p class="mark">Batighor <i>//</i> the operator center, served from the vehicle</p>
   <h2 class="col">Everything Mongla sees, believes and does, on one screen you can open from the pool deck.</h2>
@@ -2110,7 +2110,7 @@
 </section>
 
 <!-- 14b ────────────────────────── -->
-<section id="now" data-chapter="the width of now">
+<section data-part="Now" id="now" data-chapter="the width of now">
  <div class="wrap">
   <p class="mark">The last idea <i>//</i> and the one nobody writes down</p>
   <h2 class="col">The vehicle has no present tense. It has a stack of pasts, and it steers on all of them.</h2>
@@ -2738,12 +2738,23 @@
   var SEA = css.getPropertyValue('--medium-text').trim() || '#5aa0ff';
 
   elOf.textContent = '/ ' + secs.length;
-  sheet.innerHTML = '<p class="silk">The descent <i>//</i> ' + secs.length +
-    ' chapters · drag the hull along the floor to fly the page</p>' +
-    '<div class="dock__rows">' + secs.map(function(sec, i){
-      return '<button type="button" data-go="' + i + '">' +
-             '<span class="n">' + ('0' + (i + 1)).slice(-2) + '</span>' +
-             '<span class="t">' + sec.dataset.chapter + '</span></button>';
+  /* Parts: a section with data-part opens one, and the chapters after it belong
+     to it, so the sheet is seven short columns instead of one long list. */
+  var partOf = [], parts = [];
+  secs.forEach(function(sec, i){
+    if (sec.dataset.part || !parts.length) parts.push({ name: sec.dataset.part || '', at: [] });
+    parts[parts.length - 1].at.push(i); partOf[i] = parts.length - 1;
+  });
+  var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+  sheet.innerHTML = '<p class="silk">The descent <i>//</i> ' + parts.length + ' parts, ' + secs.length +
+    ' chapters · C opens this · drag the hull along the floor to fly the page</p>' +
+    '<div class="dock__parts">' + parts.map(function(pt, k){
+      return '<div class="dock__part"><p class="dock__ph"><i>' + ROMAN[k] + '</i>' + pt.name + '</p>' +
+        '<div class="dock__rows">' + pt.at.map(function(i){
+          return '<button type="button" data-go="' + i + '">' +
+                 '<span class="n">' + ('0' + (i + 1)).slice(-2) + '</span>' +
+                 '<span class="t">' + secs[i].dataset.chapter + '</span></button>';
+        }).join('') + '</div></div>';
     }).join('') + '</div>';
   var rows = [].slice.call(sheet.querySelectorAll('[data-go]'));
 
@@ -2813,7 +2824,7 @@
     if (now !== cur){
       cur = now;
       elN.textContent = ('0' + (cur + 1)).slice(-2);
-      elNm.textContent = secs[cur].dataset.chapter;
+      elNm.textContent = ROMAN[partOf[cur]] + ' ' + parts[partOf[cur]].name.toLowerCase() + ' / ' + secs[cur].dataset.chapter;
       rows.forEach(function(r, i){ r.classList.toggle('on', i === cur); r.classList.toggle('past', i < cur); });
     }
   }
