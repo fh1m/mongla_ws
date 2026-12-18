@@ -201,7 +201,7 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
             text = self.fc.get_statustext()
             if text and text != self.last_statustext:
                 self.last_statustext = text
-                self.get_logger().info(f'[ARDUB] {text}')
+                self.get_logger().info(f'[BOARD] {text}')
             if consec and getattr(self, '_port_was_dead', False) \
                     and not getattr(self.master, 'portdead', False):
                 self._port_was_dead = False

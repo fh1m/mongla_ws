@@ -20,6 +20,7 @@ seen and nothing unchanged is downloaded twice.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import json
@@ -131,7 +132,19 @@ def theme_css(panels_dir: Path) -> str:
     so the look travels inside each panel. Empty when not installed.
     """
     css = panels_dir.parent / 'theme' / 'batighor.css'
-    return css.read_text() if css.is_file() else ''
+    if not css.is_file():
+        return ''
+    # The fonts inline: the desktop app's page is file://, where /theme/fonts/
+    # names nothing, so every panel drew in a fallback face (2026-12-18).
+    # Installed, they sit beside the sheet; in the source tree, in the site's assets.
+    dirs = (css.parent / 'fonts', css.resolve().parents[3] / 'docs' / 'assets' / 'fonts')
+
+    def inline(m):
+        f = next((d / f'{m.group(1)}.woff2' for d in dirs if (d / f'{m.group(1)}.woff2').is_file()), None)
+        if f is None:
+            return m.group(0)
+        return f'url("data:font/woff2;base64,{base64.b64encode(f.read_bytes()).decode()}")'
+    return re.sub(r'url\("/theme/fonts/([\w-]+)\.woff2"\)', inline, css.read_text())
 
 
 def extensions(panels_dir: Path) -> dict:

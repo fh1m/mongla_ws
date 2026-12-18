@@ -23,11 +23,11 @@ def test_interleaved_counters_fold_and_the_newest_text_is_kept():
     counter, or by an older number shown as the latest."""
     b = LogBook()
     for i in range(3):
-        b.add(float(i), 20, 'manager', f'[ARDUB] Bar30 #{2023 + i} SDA/SCL 11>11 clk0 idle')
-        b.add(float(i), 20, 'manager', '[ARDUB] Bar30 reset I2C error')
+        b.add(float(i), 20, 'manager', f'[BOARD] Bar30 #{2023 + i} SDA/SCL 11>11 clk0 idle')
+        b.add(float(i), 20, 'manager', '[BOARD] Bar30 reset I2C error')
     rows = b.view(10)
     assert len(rows) == 2 and rows[-1][4] == 3
-    assert next(r for r in rows if 'idle' in r[3])[3].startswith('[ARDUB] Bar30 #2025')
+    assert next(r for r in rows if 'idle' in r[3])[3].startswith('[BOARD] Bar30 #2025')
 
 
 def test_an_absent_number_is_never_zero_and_no_state_says_so():
