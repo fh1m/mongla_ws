@@ -19,9 +19,12 @@ def test_nothing_is_published_until_an_esc_has_reported():
 
 
 def test_mongla_up_records_it():
-    """The pool day's recorder is a regex in kutum/stack.sh; a topic outside it is never in the bag."""
+    """mongla-up records every topic and leaves out raw images alone, so /mongla/esc_temp is in the bag."""
     import re
+    import shlex
     src = (REPO / 'kutum' / 'stack.sh').read_text()
-    pattern = re.search(r"^BAG='([^']+)'", src, re.M).group(1)
-    assert re.match(pattern, '/mongla/esc_temp')
-    assert re.match(pattern, '/mongla/esc_rpm')
+    args = shlex.split(re.search(r"^BAG_ARGS='([^']+)'", src, re.M).group(1))
+    assert '--all-topics' in args and '--regex' not in args and '--topics' not in args
+    excluded = [args[i + 1] for i, a in enumerate(args) if a == '--exclude-topic-types']
+    assert excluded == ['sensor_msgs/msg/Image']
+    assert '--exclude-regex' not in args and '--exclude-topics' not in args
