@@ -316,6 +316,26 @@ mongla-check                  # can it arm? Fix every FAIL first (` C shows it i
 **Pulling the cable does not stop it.** `ssh` in again and `mongla-up` reopens the same session;
 `` ` d `` leaves it running.
 
+**Batighor, from your laptop.** Kutum serves it; the Lichtblick desktop app shows it.
+
+```bash
+ssh fh1m@kutum.local mongla-up batighor:=true   # on Kutum: the stack with Batighor (mongla-down first if it runs without)
+python3 tools/pool/batighor_desktop.py kutum.local              # the app: two screens where it finds two
+python3 tools/pool/batighor_desktop.py kutum.local --one-screen # one window, the console
+python3 tools/pool/batighor_desktop.py kutum.local --god        # god mode: cameras and keys above, Vitals and Hull below
+```
+
+| tab | for |
+|---|---|
+| **Helm** | take the helm (your name, **Request**), send a verb, pick a mission and **Start** |
+| **Terminal** | the same tmux session as `ssh`: every command in this README, typed in the app (Ctrl+Shift+C/V copies) |
+| **Health** | the board's grades, **Hull** (pressure inside, change since sealed, leak, kill, packs) and Kutum |
+| **Recording** | what the session bag holds; tick a mission for the blackbox |
+| **Mission** | watch a run: which step, how long, what refused |
+
+God mode needs the Zenbook Duo's two screens and no Lichtblick already open; it refuses rather
+than half do it. Nothing in the app is needed to fly: `mongla-up` and the commands below are.
+
 ### 5. One command at a time, tether on
 
 Each command prints its result. Look at the vehicle, not only at `OK`.

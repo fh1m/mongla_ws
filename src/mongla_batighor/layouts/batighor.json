@@ -828,6 +828,7 @@
       "lichtblickPanelTitle": "gyro, rad/s"
     },
     "mongla.batighor.Health!board_health.health": {},
+    "mongla.batighor.Hull!board_health.hull": {},
     "mongla.batighor.Kutum!board_health.kutum": {},
     "Plot!board_link.bytes": {
       "paths": [
@@ -1254,8 +1255,13 @@
             "second": {
               "direction": "column",
               "first": "mongla.batighor.Health!board_health.health",
-              "second": "mongla.batighor.Kutum!board_health.kutum",
-              "splitPercentage": 60.0
+              "second": {
+                "direction": "column",
+                "first": "mongla.batighor.Hull!board_health.hull",
+                "second": "mongla.batighor.Kutum!board_health.kutum",
+                "splitPercentage": 60.0
+              },
+              "splitPercentage": 37.5
             },
             "splitPercentage": 55.0
           }
@@ -1346,7 +1352,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "38000a382c4a"
+    "layoutRev": "95330d10c15e"
   },
   "userNodes": {
     "mongla-detections-per-frame": {

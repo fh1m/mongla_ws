@@ -503,6 +503,26 @@ function foldDiagnostics(s, m) {
 // The Vehicle card's content, centred in its panel by `.vehicle`. Under the
 // state, the board lines an operator checks before arming, graded by the
 // manager (/diagnostics): absent means not graded yet, never fine.
+// A named board channel, or null when absent or older than 2 s (the Link panel's rule).
+function hullNamed(link, name) {
+  const n = ((link && link.named) || []).find((x) => x.name === name);
+  return n && n.age_s <= 2 && Number.isFinite(n.value) ? n.value : null;
+}
+const HULL_TREND_S = 600;
+// Ten minutes of HULL_DKPA as a line, zero marked; a flat line is a sealed hull.
+function hullTrend(pts) {
+  if (pts.length < 2) return el("div", { class: "note" }, "trend: waiting for readings");
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0], vs = pts.map((p) => p[1]);
+  const span = Math.max(0.5, ...vs.map(Math.abs));
+  const W = 300, H = 54, x = (t) => (W * (t - t0)) / Math.max(1, t1 - t0), y = (d) => H / 2 - (H / 2 - 3) * (d / span);
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("style", "width:100%;height:54px;display:block");
+  const line = (d, stroke, dash) => { const p = document.createElementNS(ns, "path"); p.setAttribute("d", d); p.setAttribute("fill", "none");
+    p.setAttribute("stroke", stroke); p.setAttribute("stroke-width", "1.5"); if (dash) p.setAttribute("stroke-dasharray", dash); svg.appendChild(p); };
+  line(`M0 ${y(0)} H${W}`, "var(--mb-rule-lit)", "3 3");
+  line(pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(" "), "var(--mb-teal)");
+  return el("div", {}, svg, el("div", { class: "note" }, `change since sealed, last ${num((t1 - t0) / 60000, 1)} min, scale ±${num(span, 2)} kPa`));
+}
 const BOARD_LINES = [["link", "board_link"], ["leak", "leak"], ["kill line", "thruster_power"],
   ["barometer", "barometer"], ["heading ref", "heading_ref"], ["safety latch", "safety_latch"]];
 
@@ -1817,6 +1837,51 @@ const INSTRUMENTS = {
     },
   },
 
+  // The hull and its power, from the SROT power board over ESP-NOW (HULL_KPA,
+  // KILL, the packs) and the board: the same rows as mongla-dash's HULL AND
+  // POWER panel. A channel older than 2 s is absent and reads "--", never 0:
+  // a zero hull pressure would read as a vacuum. The trend is ten minutes of
+  // HULL_DKPA, the change since the hull was sealed, because a seal that is
+  // going shows as a slope long before a leak sensor gets wet.
+  Hull: {
+    title: "Hull",
+    topics: ["/mongla/board_link", "/mongla/thruster_pack", "/mongla/state"],
+    fold(s, topic, m) {
+      if (topic === "/mongla/thruster_pack") { s.pack = m; s.pAt = heard(); return; }
+      if (topic === "/mongla/state") { s.st = m; s.sAt = heard(); return; }
+      s.l = m; s.at = heard();
+      const d = hullNamed(m, "HULL_DKPA");
+      if (d !== null) {
+        const now = Date.now(); s.trend = (s.trend || []).filter((p) => now - p[0] <= HULL_TREND_S * 1000);
+        if (!s.trend.length || now - s.trend[s.trend.length - 1][0] >= 2000) s.trend.push([now, d]);
+      }
+    },
+    draw(s) {
+      if (!s.l || ageS(s.at) > HEALTH_STALE_S) return [el("div", { class: "note" }, "no /mongla/board_link: is the manager running?")];
+      const v = (k) => hullNamed(s.l, k);
+      const kpa = v("HULL_KPA"), dkpa = v("HULL_DKPA"), leak = v("LEAK"), kill = v("KILL"), fault = v("KILL_FAULT");
+      const gaps = v("ESPN_GAPS"), gapms = v("ESPN_GAPMS"), curr = v("CURR"), wtemp = v("WTEMP");
+      const pack = ageS(s.pAt) <= FRESH_S && s.pack ? s.pack.voltage : null;
+      const rail = ageS(s.sAt) <= FRESH_S && s.st ? s.st.battery_voltage : null;
+      const link = kpa !== null || kill !== null;
+      return [
+        el("span", { class: "big" }, kpa === null ? "--" : num(kpa, 1), el("span", { class: "unit" }, " kPa inside the hull")),
+        el("div", { class: dkpa === null ? "note" : "" }, dkpa === null
+          ? (kpa === null ? "no power-board link: hull pressure unknown" : "no sealed reference yet (HULL_REF_KPA)")
+          : `${dkpa >= 0 ? "+" : ""}${num(dkpa, 2)} kPa since sealed`),
+        hullTrend(s.trend || []),
+        kv(["leak", leak === null ? "--" : leak >= 0.5 ? "WET" : "dry", leak === null ? "stale" : leak >= 0.5 ? "bad" : ""],
+          ["kill", kill === null ? "-- (no power-board link)" : (kill >= 0.5 ? "ENGAGED" : "clear") + (fault !== null && fault >= 0.5 ? "  FAULT" : ""),
+            kill === null ? "stale" : kill >= 0.5 || (fault !== null && fault >= 0.5) ? "bad" : ""],
+          ["esp-now", gaps === null ? "--" : `${num(gaps, 0)} gaps, longest ${num(gapms, 0)} ms${link ? "" : "  (no link now)"}`, link ? "" : "stale"],
+          ["thrusters", pack === null ? "--" : num(pack, 2, " V")],
+          ["electronics", fin(rail) ? num(rail, 2, " V") : "--"],
+          ["current", curr === null ? "--" : num(curr, 1, " A")],
+          ["water", wtemp === null ? "--" : num(wtemp, 1, " C")]),
+      ];
+    },
+  },
+
   Link: {
     title: "Link",
     topics: ["/mongla/board_link"],
@@ -2390,7 +2455,7 @@ async function syncBrowserLayouts() {
 }
 
 module.exports = {
-  healthNow, managerHeard, vitalsOf, rpmOf, foldEscTemp, escTempCell, signalBars, WATCH_CELLS, captionOf, foldCaption, fitText, NAV_WHY_CHARS,
+  healthNow, managerHeard, hullNamed, vitalsOf, rpmOf, foldEscTemp, escTempCell, signalBars, WATCH_CELLS, captionOf, foldCaption, fitText, NAV_WHY_CHARS,
   attitudeOf, depthRate, runBlocks, boardValueRows, yawRate, wantOf, tapeTicks, noteTrail, planFrame, vitalsSvg, chainBoxes, chainSvg, classesOf, staleWorking, layoutUpdates,
   activate(extensionContext) {
     syncLayouts().catch((e) => console.warn(`[batighor] layout sync: ${e}`));

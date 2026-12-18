@@ -291,3 +291,18 @@ process.stdout.write(JSON.stringify(X.boardValueRows({named: [
   {name: "KILL", value: 0, age_s: 0.2}, {name: "LEAK", value: NaN, age_s: 0.1},
   {name: "ESC_T1", value: 41.234567, age_s: 9}]})));''')
     assert out == [['KILL', 0, None], ['LEAK', None, None], ['ESC_T1', 41.23, 9]]
+
+
+@NEEDS_NODE
+def test_hull_pressure_absent_or_stale_is_none_never_zero():
+    """The Hull instrument's rule: a channel the power board did not send, or
+    sent more than 2 s ago, is absent, so a lost ESP-NOW link cannot read as a
+    vacuum. Fresh values, including a real 0 change since sealed, pass through."""
+    out = _run(r'''
+const link = { named: [{ name: "HULL_KPA", value: 101.21, age_s: 0.4 },
+                       { name: "HULL_DKPA", value: 0, age_s: 0.4 },
+                       { name: "KILL", value: 0, age_s: 5.0 },
+                       { name: "LEAK", value: NaN, age_s: 0.1 }] };
+process.stdout.write(JSON.stringify([X.hullNamed(link, "HULL_KPA"), X.hullNamed(link, "HULL_DKPA"),
+  X.hullNamed(link, "KILL"), X.hullNamed(link, "LEAK"), X.hullNamed(link, "CURR"), X.hullNamed(null, "HULL_KPA")]));''')
+    assert out == [101.21, 0, None, None, None, None]
