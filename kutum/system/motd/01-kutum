@@ -3,29 +3,56 @@
 # checks first. Read from files only, so a login never waits on ROS.
 # Installed by kutum/setup.sh --system; Ubuntu's own header, help, sysinfo and
 # news are switched off there (chmod -x, not deleted).
+# Colours are the site's palette in 24-bit escapes. pam_motd runs this with
+# almost no environment (no TERM), so colour is on unless NO_COLOR is set.
 OWNER=fh1m
 H=/home/$OWNER
+if [ -z "${NO_COLOR:-}" ]; then
+  E=$(printf '\033')
+  RED="${E}[38;2;255;42;20m"; WATER="${E}[38;2;34;211;197m"; SEA="${E}[38;2;90;141;255m"
+  AMBER="${E}[38;2;248;135;1m"; INK="${E}[38;2;228;232;239m"; DIM="${E}[38;2;122;131;148m"
+  B="${E}[1m"; R="${E}[0m"
+else
+  RED=; WATER=; SEA=; AMBER=; INK=; DIM=; B=; R=
+fi
+ok() { printf '%s%s%s' "$WATER" "$1" "$R"; }
+warn() { printf '%s%s%s' "$AMBER" "$1" "$R"; }
+bad() { printf '%s%s%s' "$RED" "$1" "$R"; }
+
 release=$(basename "$(readlink -f "$H/mongla_ws" 2>/dev/null)" 2>/dev/null)
-temp=$(awk '{printf "%.1f C", $1/1000}' /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
+temp_m=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
+temp=$(awk -v t="${temp_m:-0}" 'BEGIN{printf "%.1f C", t/1000}')
 mhz=$(awk '{printf "%d MHz", $1/1000}' /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 2>/dev/null)
 gov=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)
-hailo=$([ -e /dev/hailo0 ] && echo present || echo ABSENT)
-board=/dev/srot
-[ -e "$board" ] || board=$(ls /dev/ttyUSB* /dev/ttyACM* 2>/dev/null | head -1)
-[ -n "$board" ] || board="none attached"
+if [ -e /dev/hailo0 ]; then hailo=$(ok present)
+elif [ -e "$H/mongla/deck/no-hailo" ]; then hailo=$(warn "out on purpose (deck/no-hailo)")
+else hailo=$(bad ABSENT); fi
+if [ -e /dev/srot ]; then board=$(ok /dev/srot)
+else b=$(ls /dev/ttyUSB* /dev/ttyACM* 2>/dev/null | head -1); board=$(if [ -n "$b" ]; then warn "$b"; else bad "none attached"; fi); fi
+[ "${temp_m:-0}" -gt 75000 ] 2>/dev/null && temp=$(bad "$temp") || temp=$(ok "$temp")
 
-stack=$(su -s /bin/sh "$OWNER" -c 'tmux ls -F "#S" 2>/dev/null' 2>/dev/null | tr '\n' ' ')
+# At login this runs as root; run by hand it runs as the owner. Ask tmux as the owner either way.
+if [ "$(id -un)" = "$OWNER" ]; then stack=$(tmux ls -F '#S' 2>/dev/null | tr '\n' ' ')
+else stack=$(su -s /bin/sh "$OWNER" -c 'tmux ls -F "#S" 2>/dev/null' 2>/dev/null | tr '\n' ' '); fi
+case " $stack " in
+  *" mongla "*) stack=$(ok "mongla running")"$DIM  (mongla-up opens it)$R" ;;
+  *) stack=$(warn "stack down")"$DIM  (mongla-up starts it)$R" ;;
+esac
+
 cat <<BANNER
 
-  K U T U M
-  Mongla's mind. In Bangla a kutum is the relative who comes to stay;
-  this one lives in a sealed tube, underwater, and still asks for the Wi-Fi.
+  ${RED}${B}◆${R}  ${INK}${B}K U T U M${R}   ${DIM}Mongla's mind${R}
+  ${DIM}In Bangla a kutum is the relative who comes to stay; this one lives in a
+  sealed tube, underwater, and still asks for the Wi-Fi.${R}
 
-  release   ${release:-none}
-  cpu       ${mhz:---} ${gov:-}, ${temp:---}
-  hailo     $hailo        board  $board
-  tmux      ${stack:-nothing running}
+  ${SEA}release${R}   ${release:-none}
+  ${SEA}cpu${R}       ${mhz:---} ${gov:-}, $temp
+  ${SEA}hailo${R}     $hailo
+  ${SEA}board${R}     $board
+  ${SEA}stack${R}     $stack
 
-  The board keeps the reflexes. Kutum only thinks. Props clear before you arm.
+  ${INK}mongla-up${R} ${DIM}start or reopen${R}   ${INK}mongla-check${R} ${DIM}can it arm${R}   ${INK}mission --list${R}   ${INK}mongla-down${R}
+  ${DIM}tmux prefix is the backtick. The board keeps the reflexes; Kutum only thinks.${R}
+  ${AMBER}Props clear and a hand on the kill switch before you arm.${R}
 
 BANNER

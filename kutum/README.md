@@ -126,9 +126,10 @@ other. A laptop that knew the Pi by its imaged name asks once to accept the
 host key under `kutum.local`; it is the same key (compare
 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the Pi).
 
-**The login banner** is `system/motd/01-kutum`: the release, the CPU clock and
-temperature, the Hailo, the board's port and what runs in tmux, read from
-files so a login never waits on ROS.
+**The login banner** is `system/motd/01-kutum`: the Mongla mark, the release, the CPU clock and
+temperature, the Hailo (or that the deck says it is out on purpose), the board's port, whether
+the stack runs, and the first commands, in the site's colours (`NO_COLOR=1` for plain). Read
+from files so a login never waits on ROS.
 
 ## The board, shared: srot-router and Bondor
 
