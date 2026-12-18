@@ -367,7 +367,9 @@ body:has(.mb.vitals) .LichtblickPanelRoot-root > div > header{display:none!impor
 .mb.vitals .body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 svg.vitals{width:100%;height:auto;max-height:100%;flex:0 1 auto;min-height:0;font-family:var(--mb-mono)}
 /* What height the drawing leaves: the view from above, or nothing. */
-.mb.vitals .vplan{flex:1 1 0;min-height:0;overflow:hidden;padding:0 12px 8px}
+.mb.vitals .vplan{flex:1 1 0;min-height:0;overflow:hidden;padding:0 12px 8px;container-type:size}
+/* Too short to read: nothing, rather than a thumbnail (the strip's Intent has one). */
+@container (max-height: 200px){ .mb.vitals .vplan > div{display:none} }
 .mb.vitals .vplan > div{height:100%;display:flex;flex-direction:column}
 .mb.vitals .vplan svg.plan{flex:1 1 0;min-height:0;height:100%}
 .mb.vitals .vplan h3{margin:2px 0;font-size:10px}

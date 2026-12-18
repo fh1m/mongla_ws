@@ -1916,7 +1916,7 @@ const INSTRUMENTS = {
           ["thrusters", pack === null ? "--" : num(pack, 2, " V")],
           ["electronics", fin(rail) ? num(rail, 2, " V") : "--"],
           ["current", curr === null ? "--" : num(curr, 1, " A")],
-          ["air inside", air === null ? "-- (power board before its temperature frame)" : num(air, 1, " C"), air === null ? "stale" : ""],
+          ["air inside", air === null ? "-- (no HULL_C yet)" : num(air, 1, " C"), air === null ? "stale" : ""],
           ["water", wtemp === null ? "--" : num(wtemp, 1, " C")]),
       ];
     },
