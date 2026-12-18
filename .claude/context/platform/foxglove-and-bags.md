@@ -319,6 +319,34 @@ tools/pool/pool_record.sh replay ~/mongla_runs/bag_gate_run_<ts>
 
 ---
 
+## Recording and reading runs: what we use, and what we looked at (2026-12-18)
+
+**Recording is rosbag2, nothing else.** Jazzy's recorder on Kutum already has what was asked
+for, so nothing was added: MCAP storage presets (`zstd_fast` for the session bag and the
+blackbox; `zstd_small`, `fastwrite`, `none` from the Recording tab), `--exclude-topic-types`
+to drop raw `Image` while the JPEG streams stay, `--max-bag-duration`/`--max-bag-size` and the
+`~/split_bagfile` service to split, and `--snapshot-mode` with `--max-cache-size`, a ring
+buffer in memory written only when `~/snapshot` is called. Measured on the bench: every topic
+(41) at 14 to 19 KB/s, the board's raw link log (`*.tlog`) another 12 KB/s.
+
+| tool | what it does | here |
+|---|---|---|
+| rosbag2 MCAP presets | zstd chunks, written by the recorder itself | **used**: `mongla-up`, blackbox, Recording tab |
+| rosbag2 snapshot mode | keep the last N MB in memory, write on demand | **not yet**: the session bag already holds the seconds before any mission; a pre-roll matters only for a blackbox run outside the stack |
+| `mcap` CLI (`info`, `doctor`, `recover`, `filter`) | inspect, repair a bag cut by a power loss, cut a time window | **use by hand** (a recorder killed without SIGINT leaves no index: `mcap recover`) |
+| `tools/pool/blackbox.py` | a run's verdict and its timeline | **ours**, first read 2026-12-18 |
+| `bag-dataframe` skill (RosBag Resurrector, polars) | a topic as a table: counts, durations, fractions | **used** for table questions over a bag |
+| bagel (MCP) | find events, cut windows, export to Rerun, PlotJuggler, Lichtblick | **used** for triage |
+| Lichtblick desktop | the same panels on a recorded file as on the live vehicle | **used** |
+| bagwatch (MIT, pure Python) | flags sensor freezes, stalls, clock drift; reads a bag with no footer | **worth trying** on the first water bag: it asks the questions we ask by hand |
+| clockdoctor | timing of every channel, HTML report | **worth trying** for the rate questions in measured-bars |
+
+Rejected: a second recorder framework or a database of runs. A run folder of MCAP plus a
+`verdict.json` is what every tool above reads, and what can be handed to anyone, an agent
+included, without a server. Sources: the rosbag2 Jazzy README and `rosbag2_storage_mcap`
+README (presets, snapshot, split services); the Open Robotics Discourse threads for bagwatch,
+RosBag Resurrector, bagel and clockdoctor.
+
 ## What we deliberately did NOT add
 
 The rest of BumblebeeAS's robustness is a **metric-world paradigm** (`frames`
