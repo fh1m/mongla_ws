@@ -1283,3 +1283,98 @@ and the board tlogs with `CTRL_TRACE` 1.
   measured), and the hull, heavier than water, sank to the floor. `SURFACED_M` is 0.06 now.
 - **Zero depth at the float line before every run.** Unzeroed, the float read +0.16 m; the
   deck missions call `calibrate_depth` before the countdown.
+
+### The video runs, in detail
+
+The qualification video is the route the owner set on the day: from the surface, dive to 0.2 m
+and hold, forward 7 s, wait, turn 180 degrees clockwise as two 90s, wait, forward 7 s back, turn
+180 again, then hold 0.2 m until a person shows the kill switch. It flew untethered five times:
+once at 19:33 and then four takes from 20:25, the four the camera crew filmed. Take 2's footage
+was lost on the camera side; its run was as clean as the others.
+
+**The mission file.** `~/mongla/deck/missions/mock_video_2.py` on Kutum, started detached so a
+pulled tether cannot end it: `nohup ... mission mock_video_2 --blackbox`. In order, the commands
+it sends:
+
+| step | command | where it runs |
+|---|---|---|
+| 1 | `mission_reset` | host: clears a stale latch, leaves SURFACE for STABILIZE |
+| 2 | `countdown(15)` | host: 15 s to pull the tether, on the terminal and on Batighor's Vitals (`/mongla/mission/countdown`) |
+| 3 | `arm` | board, after its arming checks (kill state CLEAR, barometer healthy, behaviour revision 20) |
+| 4 | `set_depth(-0.2, settle=2)` | board: `SROT_MOVE` dive, arrives when within 5 cm and still for 300 ms, then held 2 s |
+| 5 | `move_forward(7, gain=20)` | board: 7 s at 20 % on the axial pusher, heading and depth held |
+| 6 | `pause(1)` | board: hold in place |
+| 7, 8 | `yaw_right(90, settle=0.5)` twice | board: two relative 90 degree turns, depth held |
+| 9 | `pause(1)` | board |
+| 10 | `move_forward(7, gain=20)` | board: the leg back |
+| 11, 12 | `yaw_right(90, settle=0.5)` twice | board |
+| 13 | the hold | nothing is sent: the finished move hands the board to `DEPTH_HOLD` with its target and integrator, which holds 0.2 m continuously. The mission polls `/mongla/state` and ends the hold when the board reports disarmed (the kill switch), or after 5 min |
+| 14 | `surface`, `disarm` | the mission's `finally`, which runs whatever happened before it |
+
+An earlier version held with repeated 10 s `pause` moves; each re-entered `AUTO` and disturbed the
+depth, so the hold now sends nothing.
+
+**The chain, from the file to the water.**
+
+1. **Mongla on Kutum** (Raspberry Pi 5). The mission runner turns each command into one goal on
+   the `/mongla/move` action. `auv_manager_node`, the only process that talks to the board,
+   executes it through the `mongla_control` facade and `SrotFC`: MAVLink 2 over the USB-C cable
+   (through `srot-router` on Kutum, 115200 baud), sent as system 255, component 191, with a 2 Hz
+   heartbeat for the whole armed session. Every board move is one `SROT_MOVE` command (31000).
+2. **Hengla on the SROT board** (ESP32, control loop at 500 Hz on core 1). `SROT_MOVE` enters
+   `AUTO`, and every primitive closes the depth loop: a position loop feeding a velocity loop
+   (`DEPTH_POS_P` 1.0, `DEPTH_VEL_P` 1.0, slew 0.3) on a depth fused from the Bar30 and the ICM
+   accelerometer (`DEPTH_EST_W` 3). Heading and attitude run as an angle loop over a rate loop
+   (roll P 0.13, pitch P 0.12, yaw feed-forward 0.08) on the magnetometer-referenced heading
+   (`MAG_YAW_REF` 1). A dive arrives on the fused vertical rate (srot #215); a finished move
+   hands over to `DEPTH_HOLD` with its target and integrator (srot #192).
+3. **The mixer and the thrusters.** Frame 4 maps the six axis demands to the seven thrusters; a
+   reversal gate stops a thruster rather than flick it through zero on a small opposite demand
+   (`MOT_REV_HYST` 0.04, srot #216); bidirectional DShot goes through the RP2350 to the Bluejay
+   ESCs, and each ESC's RPM telemetry comes back.
+4. **The kill switch.** The power board sends the kill state over ESP-NOW, which dies under about
+   0.15 m of water. While armed after a fresh CLEAR, the ESCs' own telemetry now stands in for it
+   (`KILL_ESC_WIT` 1, srot #214), so the outputs stay live underwater. Rakib's kill cuts thruster
+   power, the ESCs go silent, the board inhibits its outputs and disarms; the mission sees the
+   disarm, ends the hold and runs its `surface` and `disarm`.
+5. **What recorded it.** The board's MAVLink log on Kutum with `CTRL_TRACE` 1 (a 20 Hz trace of
+   every demand, rate and angle target, attitude, depth and thruster command), the session bag,
+   the blackbox verdict for each run, and the mission's own log.
+
+**Each take, as the board reported it.** Headings are absolute; each 90 is the difference.
+
+| run | dive (target 0.2 m) | legs | the four 90s, as headings | each 90 |
+|---|---|---|---|---|
+| 19:33 | 0.203 m | 0.195 / 0.192 m | 95.0, 184.4, 272.8, 2.1 | 89.4, 88.4, 89.3 |
+| take 1 | 0.193 m | 0.200 / 0.194 m | 87.5, 177.4, 266.0, 355.4 | 89.9, 88.6, 89.4 |
+| take 2 | 0.189 m | 0.188 / 0.227 m | 86.4, 175.9, 264.5, 353.9 | 89.5, 88.6, 89.5 |
+| take 3 | 0.208 m | 0.190 / 0.203 m | 87.7, 177.7, 266.5, 355.8 | 90.0, 88.8, 89.4 |
+| take 4 | 0.185 m | 0.210 / 0.185 m | 85.5, 175.1, 264.4, 353.9 | 89.6, 89.3, 89.5 |
+
+In the 19:33 run's control trace, depth held within about 1 cm and roll and pitch within about
+1 degree through the legs, the turns and the final hold, with almost no thruster reversals; the
+kill cut power at once ("Thruster power cut - outputs inhibited") and the board disarmed 0.5 s
+later. The first 90 after each leg is the shortest of the four.
+
+**Caution:** the depths in the video runs are the board's readings. The barometer had not been
+re-zeroed since the afternoon and the floating hull read +0.16 m, so the real depth was about
+0.35 m. The deck missions now zero it at the float line first.
+
+**The parameter set the video flew.** `DEPTH_VEL_P` 1.0, `DEPTH_SLEW` 0.3, `DEPTH_EST_W` 3,
+`ATC_RAT_RLL_P` 0.13, `ATC_RAT_PIT_P` 0.12, `ATC_RAT_RLL_I` 0.015, `ATC_RAT_YAW_FF` 0.08,
+`MOT_SPIN_MIN` 0, `MOT_REV_HYST` 0.04, `KILL_ESC_WIT` 1, `THR_TRIM_EN` 0, `TRIM_EN` 0. Firmware:
+main with srot #214, #215 and #216 on their branches (behaviour revision 20, `FRAME_CLASS` 4).
+
+### Every mission that ran on 2026-12-18
+
+| mission | runs | what it was for | result |
+|---|---|---|---|
+| `depth_check` | several, tethered | arm, dive to 0.2 m, hold, surface | found the ESP-NOW kill inhibit and the dive that never arrived; both fixed in firmware the same evening |
+| `hold_03` | several, tethered | dive to 0.3 m and hold, for live tuning | found the depth loop shaking roll and pitch; the hold reached 1.1 cm sd, roll ±0.9, pitch ±0.7 degrees |
+| `mock_video_2` | 5, untethered | the qualification video | every run completed; the table above |
+| `ctrl_untested` | 1, untethered | sway left and right, back, absolute turns to 90 and 270, a 6 s arc, a 4 s `drive` leg, down to 0.4 m, surface | every step completed; turns 90.3 and 270.0 degrees; found `surface()` disarming under water |
+| `legs_ab` | 1, untethered | four 7 s legs on absolute headings after `ATC_RAT_RLL_I` 0.05 and `THR_TRIM_EN` 1 | roll in the legs -0.7 to -1.1 degrees (was -2 to -4) |
+| `tune_ab` | 1, untethered | a 30 s hold, four absolute 90s, two out-and-back pairs, with `TRIM_EN` 1 and no yaw feed-forward | depth 1.4 cm sd (worse), roll and pitch ±0.6; both changes reverted; localization diverged without flow |
+
+The mission files and the scoring scripts are on Kutum and are collected at the next connection
+(bead `mongla_ws-n1l`), with the board logs, so the water registry can cite a recording.
