@@ -419,11 +419,12 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
                    f'{float(timeout):.0f} s -- the board is still ascending',
             final_value=math.nan if depth is None else depth)
 
-    # Depth within this of zero counts as surfaced. UNMEASURED: 0.20 m is a
-    # margin for the sensor sitting below the waterline of a floating hull, not
-    # a measurement of where it sits. Read the depth on the first surfacing and
-    # replace this with that number.
-    SURFACED_M = 0.20
+    # Depth within this of zero counts as surfaced. Measured: zeroed at the float
+    # line, the floating hull reads -0.01 to -0.04 m (2026-12-15) and -0.004 to
+    # -0.007 m (2026-12-18), so 6 cm clears it with the 2 cm noise. The old 0.20
+    # was a guess: on 2026-12-18 surface() returned at -0.17 to -0.18 m, the
+    # mission disarmed, and the heavy hull sank (srot-integration.md, Third water).
+    SURFACED_M = 0.06
 
     # ================================================================== #
     #  Arm / disarm / mode                                                #
