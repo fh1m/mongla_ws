@@ -105,6 +105,10 @@ PUBLISHED_UNREAD = {
         'for a human: each chain stage\'s rate and age, from '
         'mongla_batighor/chain.py twice a second; the Chain instrument '
         '(panels/instruments/extension.js) draws it.',
+    '/mongla/mission/countdown':
+        'for a human: the untether countdown, from a mission\'s countdown() '
+        '(mongla_planner/dsl_report.py) once a second, latched; the Vitals '
+        'instrument (panels/instruments/extension.js, countdownOf) draws it.',
     '/mongla/batighor/log_tail':
         'for a human: the helm\'s last 200 log lines as one latched message, '
         'from mongla_batighor/helm.py, so a browser that joins late sees '
