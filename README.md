@@ -16,26 +16,29 @@ in this repository without the measurement that produced it.**
 6 234 points) on the programme's Pixhawk vehicle, a year after the author's vision stack did
 at **RoboSub 2025** (8th of 58, 4 083 points). The current platform, this stack on the SROT
 board and Kutum in the Mongla hull, was **first in water on 2026-12-14**, driven by hand, and
-**ran its own missions untethered on 2026-12-15**. That earlier stack is kept
+**ran its own missions untethered on 2026-12-15**, and on **2026-12-18 flew its SAUVC
+qualification video untethered and submitted it**. That earlier stack is kept
 whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evidence for it:
 [the water lineage](docs/evidence/lineage.md).
 
-> ### Mongla swims its own missions
+> ### Mongla has submitted for SAUVC
 >
-> **2026-12-15, a water polo swimming pool in Bangladesh.** The final seven-thruster hull, the SROT
-> board and Kutum ran Mongla's own missions, four of them **with the tether unplugged**: a 5 s
-> countdown while the cable came out, then dive to 0.2 m, forward legs of 5 to 7 s, 180 degree
-> turns, a held depth, and the kill switch. Every step from the mission file through the manager
-> and the board's automatic mode to the thrusters ran in water. Depth held at 0.20 to 0.21 m on
-> average; the forward legs kept their heading within half a degree; turning to absolute
-> headings put each 90 within 2.4 degrees.
+> **2026-12-18, the same pool in Bangladesh.** Mongla flew its qualification video for the
+> Singapore AUV Challenge untethered, four times: a 15 s countdown while the cable came out, then
+> zero depth at the float line, dive to 0.2 m, a 7 s leg, a 180 degree turn as two 90s, a 7 s
+> leg back, a second 180, and a held depth until the kill switch. Every dive arrived within 1.5 cm,
+> depth held within about 1 cm and roll and pitch within about 1 degree, each 90 turned 88.6 to
+> 90.0 degrees, and every take ended the same way. **The video is submitted and official; Mongla
+> is waiting for the judges.**
 >
-> **Water tested: autonomous missions on depth and heading.** Not yet run in water: vision, the
-> velocity estimate, the position filter, moves by distance, and the surface command under power
-> (each mission ended with the kill switch or a disarm, the buoyant hull floating up). The day before, the first
-> dip, it was driven by hand on ropes and held level within about 2 degrees.
-> [Every number](.claude/context/measured-bars.md) (sections 122 and 124) ·
-> [the session in order](.claude/context/platform/srot-integration.md)
+> **The whole control path has now run in water, untethered.** The same night flew every move
+> the board runs (forward, back, left, right, the relative and absolute turns, the arc, the
+> held depth and the open-loop `drive` leg), found and fixed three faults in water, and ran
+> the first before-and-after tests of the board's gains. Not yet run in water: vision, the
+> velocity estimate from the downward camera, the position filter (it diverges without that
+> camera), moves by distance and the style roll.
+> [The night in order](.claude/context/platform/srot-integration.md) (*Third water*) ·
+> [every earlier number](.claude/context/measured-bars.md) (sections 122 and 124)
 
 **[The Shift](https://fh1m.github.io/mongla_ws/the-shift.html)** · **[Capability map](https://fh1m.github.io/mongla_ws/capability-map.html)** · **[The site](https://fh1m.github.io/mongla_ws/)** · [Run it](#run-it) · [Fundamentals](#the-fundamentals) · [Docs](#every-document-in-this-repository) · [Story](#three-acts)
 
@@ -71,8 +74,9 @@ success while doing nothing.
 | **BLOCKED** | waiting on water, a firmware merge, or hardware | seven things, [listed](#what-stands-in-the-way) |
 | **WATER** | verified with the current platform in water | **five rows**: holding level and heading, the seven-thruster mixing and the motor speed readings from driving it by hand on 2026-12-14, and the board's moves and its depth hold from Mongla's own untethered missions on 2026-12-15. The earlier vehicles' runs are in the [water lineage](docs/evidence/lineage.md) |
 
-> **The current platform has been in water twice: by hand on ropes on 2026-12-14, and running its
-> own missions, untethered, on 2026-12-15.** The board held depth and heading; Kutum ran the mission
+> **The current platform has been in water three times: by hand on ropes on 2026-12-14, running its
+> own missions, untethered, on 2026-12-15, and flying its SAUVC video and every board move,
+> untethered, on 2026-12-18.** The board held depth and heading; Kutum ran the mission
 > and recorded. Its predecessors were in water too, on another vehicle and another autopilot, and none of
 > that validation carries over to code that has changed since
 > ([lineage](docs/evidence/lineage.md)). Every other number in this README was measured on a bench,

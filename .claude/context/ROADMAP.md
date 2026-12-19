@@ -33,7 +33,10 @@ one backend and 25 verbs, every one of which the board runs or the host runs; th
 refused set. The first pool session (2026-12-14) was driven by hand from Bondor, in STABILIZE,
 on ropes (measured-bars §122). **On 2026-12-15 missions ran in water, four of them untethered**:
 dive, forward legs, 180 degree turns and a held depth in `AUTO`, ended by the kill switch
-(measured-bars §124). They steered on depth, heading and a clock; no vision, localization or
+(measured-bars §124). **On 2026-12-18 Mongla flew its SAUVC qualification video untethered,
+four takes, and the video is submitted**; the team is waiting for the judges. The same night
+flew every board move in water and fixed three faults found there (srot-integration.md,
+*Third water*). They steered on depth, heading and a clock; no vision, localization or
 position control has run in water. **The YASMIN FSM
 layer was retired on 2026-09-22** -- 3,550 lines that had never executed, carrying a defect
 (J04) that ended every run one state after DIVE. Missions are the DSL, and `run_plan()` covers
