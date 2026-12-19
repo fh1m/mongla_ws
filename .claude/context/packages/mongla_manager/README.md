@@ -257,7 +257,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `vision_choice.py` | Which box the control loop steers on, and the Sample it is turned into. |
 | `vision_state.py` | per-camera subscriber that the vision motion loop reads. |
 | `vision_tunables.py` | ROS-param defaults for every vision_* command. |
-| `water_board_set.py` | The board parameters Mongla flew its own missions on, in water (measured-bars §124). |
+| `water_board_set.py` | The board parameters Mongla flew its own missions on, in water. |
 | `yaw_source.py` | Heading, read off the board's own fused attitude. |
 | `estimator/thrust_model.py` | Eight signed ESC RPMs -> a body-frame acceleration for the estimator. |
 <!-- modules:end -->
