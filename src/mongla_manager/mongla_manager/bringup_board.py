@@ -543,7 +543,7 @@ def _water_set_verdict(read: dict) -> tuple[str, str, str]:
         return (WARN, 'water-tuned parameters unread', 'the board answered none of them')
     if not missing and not differing:
         return (PASS, 'water-tuned parameters',
-                f'all {len(WATER_SET)} as flown on 2026-12-15 (measured-bars §124)')
+                f'all {len(WATER_SET)} as flown on 2026-12-18 (measured-bars §124, §129)')
     parts = []
     if missing:
         hint = (' -- firmware without srot #191' if {'DEPTH_FLTE', 'DEPTH_SLEW'} & set(missing)

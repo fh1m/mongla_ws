@@ -199,6 +199,7 @@ is how `recommend()` happened.
 - [126. THE ESCS RUN HOT, THE TURNS LAG A FEEDFORWARD COULD SUPPLY, AND THE BOARD NOW SENDS ITS VIBRATION (2026-12-16)](#126-the-escs-run-hot-the-turns-lag-a-feedforward-could-supply-and-the-board-now-sends-its-vibration-2026-12-16)
 - [127. THE BNO DROPOUTS ARE NOT THE JERK, AND THE 500 HZ LOOP RUNS ON A 200 HZ GYRO (2026-12-18)](#127-the-bno-dropouts-are-not-the-jerk-and-the-500-hz-loop-runs-on-a-200-hz-gyro-2026-12-18)
 - [128. THE DIVE PLUNGE WAS THE SURFACE PUSH CARRIED UNDER; A SPEED-CLAMPED CASCADE WITH A SEATED TRIM ENDS IT IN THE MODEL (2026-12-18)](#128-the-dive-plunge-was-the-surface-push-carried-under-a-speed-clamped-cascade-with-a-seated-trim-ends-it-in-the-model-2026-12-18)
+- [129. THE SET FLOWN FOR THE SAUVC VIDEO: A SOFTER DEPTH LOOP, FOUR TIMES THE ROLL AND PITCH GAIN, AND A ROLL INTEGRATOR THAT HOLDS THE LEGS LEVEL (2026-12-18)](#129-the-set-flown-for-the-sauvc-video-a-softer-depth-loop-four-times-the-roll-and-pitch-gain-and-a-roll-integrator-that-holds-the-legs-level-2026-12-18)
 <!-- contents:end -->
 
 ---
@@ -10317,3 +10318,37 @@ path gives up frame 4's null-space redistribution. It stays 0 until water shows 
 **Not yet in water.** The water A/B is `DEPTH_VEL_MAX` 0.10 against 0 over three dives each, and
 `TURN_HOLD_I` 1 against 0 over two 90s each. `bringup_check` names both under trial settings, kept
 apart from the set flown in water.
+
+## 129. THE SET FLOWN FOR THE SAUVC VIDEO: A SOFTER DEPTH LOOP, FOUR TIMES THE ROLL AND PITCH GAIN, AND A ROLL INTEGRATOR THAT HOLDS THE LEGS LEVEL (2026-12-18)
+
+**Method.** The board's `CTRL_TRACE` (20 Hz) during live holds at 0.3 m in the pool, each change
+made disarmed between dives and read back off the board; then the five untethered video runs and
+the tests after them (srot-integration.md, *Third water*). Band power is the share of each
+signal's variance in a frequency band, from an FFT of the hold.
+
+**What was found.** With `DEPTH_VEL_P` 2.0 the heave output carried 59 % of its power at 1 to
+3 Hz (peak 1.7 Hz, sd 0.066), and the four off-centre thrusters it drives followed it with
+correlation 0.75 to 0.97: the roll and pitch shake was the depth loop. Raising the roll and pitch
+gains alone did not remove it.
+
+**The set, as flown and judged by the owner.** `DEPTH_VEL_P` 1.0, `DEPTH_SLEW` 0.3,
+`DEPTH_VEL_MAX` 0.1, `DEPTH_EST_W` 3, `MOVE_DEPTH_ACC` 0.1, `ATC_RAT_RLL_P` 0.13,
+`ATC_RAT_RLL_I` 0.05, `ATC_RAT_PIT_P` 0.12, `ATC_RAT_YAW_FF` 0.08, `MOT_SPIN_MIN` 0,
+`MOT_REV_HYST` 0.04, `KILL_ESC_WIT` 1. The other values of §124 are unchanged.
+
+| measure | before | after |
+|---|---|---|
+| heave output, share at 1 to 3 Hz | 59 % | 6 % |
+| depth sd in a 0.3 m hold | 1.4 to 1.5 cm | 1.1 cm |
+| roll, pitch in that hold | ±2.2, ±1.9 deg | ±0.9, ±0.7 deg |
+| thruster reversals per second | 3 to 4 | 0 |
+| roll during a 7 s leg (`ATC_RAT_RLL_I` 0.015 to 0.05) | -2.1 to -4.1 deg | -0.7 to -1.5 deg |
+| dive arrival (srot #215) | never arrived | within 1.5 cm, every dive |
+
+**Retracted the same night.** `TRIM_EN` 1 steadied roll and pitch to ±0.6 deg but loosened depth to
+1.4 cm sd and 7.6 cm peak to peak; it is off. `DEPTH_VEL_MAX` 0 (the single loop) read 2.1 cm sd;
+the cascade stays. One run each: an indication, not a distribution.
+
+**What would falsify it.** A hold at these values above 1.5 cm sd, or a leg rolling past 2 deg,
+on the same hull and trim. The depth-dive host model rebounds these gains up to 8.6 cm; water did
+not show it, and the model keeps testing the cascade at its own gains.
