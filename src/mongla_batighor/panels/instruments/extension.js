@@ -1539,6 +1539,33 @@ function killRow(st, kill, fault, inh) {
   return ["kill", (kill >= 0.5 ? "ENGAGED" : "clear") + f + latched, kill >= 0.5 || f || latched ? "bad" : ""];
 }
 
+// The live hold score (/mongla/hold_score, mongla_control/hold_score.py): the last
+// 20 s of the board's CTRL_TRACE against the same bars `srot_replay.py --review`
+// prints after the run. No trace is said in words, never drawn as a passing zero.
+const HOLD_ROWS = [
+  ["depth_sd_m", "depth sd", (x) => num(100 * x, 1, " cm")],
+  ["tilt_rms_deg", "roll/pitch rms", (x) => num(x, 1, " deg")],
+  ["thrust_step_sd", "thrust step sd", (x) => num(x, 3)],
+  ["heave_buzz_1_3hz", "heave buzz 1-3 Hz", (x) => num(100 * x, 0, " %")],
+  ["reversals_per_s", "reversals", (x) => num(x, 2, " /s")],
+];
+function holdView(h, age) {
+  if (!h || age > HEALTH_STALE_S) return [el("div", { class: "note" }, "no /mongla/hold_score: is the manager running?")];
+  if (!h.trace || !h.values) return [el("span", { class: "big" }, "--"), el("div", { class: "note" }, h.why || "no score yet")];
+  const miss = HOLD_ROWS.filter(([k]) => !(h.values[k] !== null && h.values[k] <= h.bars[k]));
+  const per = Object.entries(h.per_output || {}).map(([k, v]) => `M${k} ${v[1] === null ? "--" : num(v[1], 1)}`).join("  ");
+  return [
+    el("span", { class: "big " + (miss.length ? "bad" : "ok") },
+      miss.length ? `${miss.length} bar${miss.length > 1 ? "s" : ""} missed` : "holding",
+      el("span", { class: "unit" }, ` last ${num(h.span_s, 0)} s${h.armed ? "" : ", disarmed"}`)),
+    kv(...HOLD_ROWS.map(([k, label, fmt]) => {
+      const x = h.values[k], ok = x !== null && x <= h.bars[k];
+      return [label, `${x === null ? "--" : fmt(x)}  (bar ${fmt(h.bars[k])})`, ok ? "" : "bad"];
+    })),
+    el("div", { class: "note" }, `reversals/s per thruster: ${per || "--"}`),
+  ];
+}
+
 const INSTRUMENTS = {
   // The strip above the console's tabs: what an operator must never have to
   // look for, on every tab, and a mark on each tab whose subject needs an eye.
@@ -1952,6 +1979,13 @@ const INSTRUMENTS = {
   // a zero hull pressure would read as a vacuum. The trend is ten minutes of
   // HULL_DKPA, the change since the hull was sealed, because a seal that is
   // going shows as a slope long before a leak sensor gets wet.
+  Hold: {
+    title: "Hold",
+    topics: ["/mongla/hold_score"],
+    fold(s, topic, m) { try { s.h = JSON.parse(m.data); s.at = heard(); } catch { /* keep */ } },
+    draw(s) { return holdView(s.h, ageS(s.at)); },
+  },
+
   Hull: {
     title: "Hull",
     topics: ["/mongla/board_link", "/mongla/thruster_pack", "/mongla/state"],

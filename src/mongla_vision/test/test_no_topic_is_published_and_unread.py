@@ -51,6 +51,12 @@ PUBLISHED_UNREAD = {
         'reported. Read by Batighor (the Thrust panel, last reading with its '
         'age) and by the review from the bag; the board warns on its own limit '
         '(FS_ESC_TEMP, srot #201), so nothing in the graph acts on it.',
+    '/mongla/hold_score':
+        'operator telemetry: the last 20 s of the board\'s CTRL_TRACE scored '
+        'against the water bars (mongla_control/hold_score.py). Read by '
+        'Batighor\'s Hold instrument in the Thrust view and judged by the crew '
+        'between dives; the review scores the same bars from the tlog. Nothing '
+        'in the graph acts on it.',
     '/mongla/safety':
         'operator telemetry: leak, kill and the barometer as tri-states '
         '(node_telemetry.safety_of). Read by Batighor (the Vehicle tab\'s '

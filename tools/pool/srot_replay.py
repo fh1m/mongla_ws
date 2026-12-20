@@ -53,8 +53,8 @@ for _p in ('mongla_control', 'mongla_manager'):
 
 from mongla_control.nav_filter import DepthFilter, HeadingFilter   # noqa: E402
 from mongla_control.fc import srot_protocol as sp                   # noqa: E402
-from mongla_control.actuation_model import (DSHOT_SPAN, dshot_signed,  # noqa: E402
-                                            inverse_thrust_expo)
+from mongla_control.actuation_model import DSHOT_SPAN                   # noqa: E402,F401
+from mongla_control import hold_score as hs                             # noqa: E402
 
 _ARMED = mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED
 
@@ -226,36 +226,15 @@ def report_named(rows):
 # Tighten a bar only on a measurement; never loosen one to make a run pass.
 REVIEW_SETTLE_S = 8.0
 REVIEW_TAIL_S = 2.0
-REVIEW_BARS = {
-    # Depth sd about the hold's own mean. 2026-12-15 legs and turns: 0.8 to 1.3 cm.
-    'depth_sd_m': 0.013,
-    # Roll and pitch rms about level. First water hands-off: 2.3 deg (§122).
-    'tilt_rms_deg': 2.3,
-    # Output chatter: sd of the 50 ms step of each thruster's THRUST, as a fraction of
-    # full. Duty is converted back through the thrust curve (MOT_THST_EXPO): near zero
-    # thrust the curve makes duty move faster than thrust, so a bar on duty failed a
-    # hull that was not jerking. 2026-12-15 video holds: 0.021 to 0.024 (measured-bars
-    # §125); the depth estimator's 2.6x cut in D noise predicts about half.
-    'thrust_step_sd': 0.012,
-    # Board-clock holes in the trace while armed. 2026-12-15: none armed, seven disarmed.
-    'armed_holes': 0,
-    # Hottest ESC during the hold, deg C: the board warns at FS_ESC_TEMP - 10 (srot #198,
-    # 100 - 10). 2026-12-15: the port roll ESC reached 83 in ten armed minutes.
-    'esc_temp_c': 90.0,
-    # Share of the heave output's variance between 1 and 3 Hz: the depth loop buzzing
-    # through the four off-centre thrusters, which is what shook roll and pitch on
-    # 2026-12-18. 0.59 at DEPTH_VEL_P 2.0, 0.06 with the flown set (measured-bars §129).
-    'heave_buzz_1_3hz': 0.20,
-    # Sign changes of a thruster's thrust per second, the worst output; passing through
-    # stopped counts. 3 to 4 a second before MOT_REV_HYST and the softer loop, 0 after (§129).
-    'reversals_per_s': 0.5,
-}
+# The bars live with the live score (mongla_control/hold_score.py), so the review and
+# Batighor's Hold instrument judge a hold by one set of numbers.
+REVIEW_BARS = hs.BARS
 # A dive arrives when the depth comes within this of its target, the band of srot #217.
 # A dive held this long without arriving failed; a shorter one (ended by the kill or the
 # next verb) is reported and not scored. Every dive of 2026-12-18 arrived within 1.5 cm.
 ARRIVE_BAND_M = 0.05
 ARRIVE_GIVEN_S = 10.0
-BUZZ_BAND_HZ = (1.0, 3.0)
+BUZZ_BAND_HZ = hs.BUZZ_BAND_HZ
 # The board's health (NAV_TIMING, srot #202), summed over the hold's 5 s windows:
 # loop overruns, bus faults, link drops, Pico CRC errors, tilt-reference rejections.
 # Reported, not barred: on the bench (2026-12-16, trace on, Bar30 failing) the control
@@ -266,21 +245,11 @@ REVIEW_COUNTERS = ('ICM_LOST', 'ICM_CTL_LO', 'ICM_ARM_LK', 'ICM_MISS', 'ICM_IO',
 REVIEW_HEALTH = ('CTL_OVR', 'DSH_OVR', 'SNS_OVR', 'BAR_TO', 'BAR_NACK', 'BNO_TO', 'BNO_NACK', 'ICM_TO',
                  'ICM_NACK', 'TX_DROP', 'TX_HB_DRP', 'PIC_TL_CRC', 'PIC_RP_CRC', 'REF_RATE',
                  'REF_GRAV', 'REF_ERR')
-TRACE_HOLE_S = 0.3   # the trace runs at 20 Hz; 6 missing samples is a hole, not jitter
+TRACE_HOLE_S = hs.TRACE_HOLE_S
 
 
-def _thrust_fraction(code):
-    """DShot code to signed fraction of full THRUST, through the mixer's thrust curve."""
-    duty = _dshot_fraction(code)
-    return math.copysign(inverse_thrust_expo(abs(duty)), duty)
-
-
-def _dshot_fraction(code):
-    """DShot code to signed fraction of full (forward band positive); 0 is stopped."""
-    try:
-        return dshot_signed(code) / DSHOT_SPAN
-    except ValueError:      # ESC command codes 1..47 carry no throttle
-        return 0.0
+_thrust_fraction = hs.thrust_fraction
+_dshot_fraction = hs.dshot_fraction
 
 
 def _armed_spans(rows):
@@ -308,40 +277,8 @@ def _health_windows(rows, a, b):
     return [w for w in parts.values() if len(w) == len(sp.NAV_TIMING_FIELDS)]
 
 
-def band_share(stamps, xs, lo, hi):
-    """Share of the variance of xs in [lo, hi] Hz, by FFT, resampled to a uniform grid.
-
-    The trace is 20 Hz on the board's clock with the odd late sample; resampling onto
-    the median step keeps the spectrum honest across a hole. NaN for under 2 s or a
-    constant signal, so a short or empty hold fails its bar rather than passing it.
-    """
-    import numpy as np
-    t = np.asarray(stamps, float)
-    x = np.asarray(xs, float)
-    ok = np.isfinite(t) & np.isfinite(x)
-    t, x = t[ok], x[ok]
-    if len(t) < 3 or t[-1] - t[0] < 2.0:
-        return math.nan
-    dt = float(np.median(np.diff(t)))
-    if not dt > 0:
-        return math.nan
-    grid = np.arange(t[0], t[-1], dt)
-    y = np.interp(grid, t, x)
-    y = y - y.mean()
-    power = np.abs(np.fft.rfft(y)) ** 2
-    freq = np.fft.rfftfreq(len(y), dt)
-    total = power[1:].sum()
-    if not total > 0:
-        return math.nan
-    return float(power[(freq >= lo) & (freq <= hi)].sum() / total)
-
-
-def reversals_per_s(stamps, fractions, eps=1e-3):
-    """Sign changes of one thruster's thrust per second, ignoring the stopped samples."""
-    signs = [math.copysign(1, f) for f in fractions if abs(f) > eps]
-    flips = sum(1 for a, b in zip(signs, signs[1:]) if a != b)
-    dur = stamps[-1] - stamps[0] if len(stamps) > 1 else 0.0
-    return flips / dur if dur > 0 else math.nan
+band_share = hs.band_share
+reversals_per_s = hs.reversals_per_s
 
 
 def dive_arrivals(stamps, targets, depths):
