@@ -41,11 +41,17 @@ written from the 2026-12-14 and 2026-12-15 sessions (`srot-integration.md`, *Fir
 | `DEPTH_D` on the pressure rate reversed the verticals 5-6 times a second | default `DEPTH_D` 0.2, `DEPTH_FLTE` 2, `DEPTH_SLEW` 2 |
 | what jerk remains is D on 0.8 cm of pressure noise | srot #193, `DEPTH_EST_W` 3: the ICM fused into the depth rate (§125) |
 | a `DEPTH_HOLD` to `AUTO` entry reset the depth target | srot #192, merged |
-| roll P 0.135 was four times what this hull holds with | firmware defaults are the flown set (roll 0.035, pitch 0.045, yaw I 0.05, shaping 70/70/90) |
+| roll P 0.135 was four times what this hull held with on 2026-12-15 | superseded on 2026-12-18 once the depth loop stopped shaking the hull: defaults are the set flown for the video (roll 0.13, pitch 0.12, roll I 0.05; srot #218, §129) |
 | relative 90s add their overshoots | missions turn to absolute headings taken from leg 1 |
 | floating, the hull reads 0.10-0.17 m deep | zero once, untouched; a surface target at the float depth (bead dy1) |
 | the hull is top-heavy submerged | `docs/imgs/readme/buoyancy.webp`: foam up, ballast down, jets clear |
 | no armed stream holes, seven disarmed ones | `--review` bar `armed_holes` 0; the disarmed cause is bead qvf |
+| ESP-NOW kill link dies about 15 cm down, outputs inhibited | srot #214, `KILL_ESC_WIT` 1: the ESCs witness thruster power |
+| `set_depth` never arrived on a differentiated raw depth | srot #217, the fused rate and a 5 cm band; `--review` scores every dive: one held 10 s that never came within 5 cm fails |
+| the depth loop buzzed at 1.7 Hz and shook roll and pitch | `DEPTH_VEL_P` 1.0, `DEPTH_SLEW` 0.3 (§129); `--review` bar `heave_buzz_1_3hz` 0.20 (0.59 before, 0.06 after) |
+| thrusters flicked through zero 3 to 4 times a second | srot #216, `MOT_REV_HYST` 0.04; `--review` bar `reversals_per_s` 0.5, printed per output |
+| the stern pusher rolls each leg 2 to 4 degrees | `ATC_RAT_RLL_I` 0.05: 0.7 to 1.5 degrees (§129) |
+| `surface()` disarmed at -0.17 m and the hull sank | `SURFACED_M` 0.06 (#788) |
 
 ## What the vehicle is, measured
 

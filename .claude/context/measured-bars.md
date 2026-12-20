@@ -10352,3 +10352,9 @@ the cascade stays. One run each: an indication, not a distribution.
 **What would falsify it.** A hold at these values above 1.5 cm sd, or a leg rolling past 2 deg,
 on the same hull and trim. The depth-dive host model rebounds these gains up to 8.6 cm; water did
 not show it, and the model keeps testing the cascade at its own gains.
+
+**In the review.** Two of these are `tools/pool/srot_replay.py --review` bars now, so the next water
+day scores them in one command instead of the night's one-off scripts: `heave_buzz_1_3hz` 0.20
+(the heave output's share at 1 to 3 Hz, between the 0.59 that shook the hull and the 0.06 that
+did not) and `reversals_per_s` 0.5 (3 to 4 before, 0 after). Every dive is scored for arrival
+within 5 cm; one held 10 s that never arrives fails.
