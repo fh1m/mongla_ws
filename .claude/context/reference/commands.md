@@ -341,6 +341,7 @@ Run with `ros2 run mongla_planner mission <name>`. A model marked *not shipped* 
 
 | mission | what it does | models it loads | board moves (depth-gated) |
 |---|---|---|---|
+| `bottom_track` | the downward camera measures every leg; score it against the tape. | — | `move_distance`, `pause`, `set_depth`, `yaw_right` |
 | `demo_dual_camera` | gate → bin → torpedo across TWO cameras, ONE detector at a time. | `gate_sharks`, `torpedo_blood_hole` (not shipped) | `pause`, `set_depth` |
 | `demo_find_person` | canonical vision-driven mission for desk/thruster testing. | — | `move_forward`, `set_depth`, `stop`, `yaw_left`, `yaw_right` |
 | `demo_move_see` | minimal open-loop + vision demo (two-verb). | — | `move_back`, `move_forward`, `set_depth`, `yaw_left` |

@@ -201,6 +201,7 @@ is how `recommend()` happened.
 - [128. THE DIVE PLUNGE WAS THE SURFACE PUSH CARRIED UNDER; A SPEED-CLAMPED CASCADE WITH A SEATED TRIM ENDS IT IN THE MODEL (2026-12-18)](#128-the-dive-plunge-was-the-surface-push-carried-under-a-speed-clamped-cascade-with-a-seated-trim-ends-it-in-the-model-2026-12-18)
 - [129. THE SET FLOWN FOR THE SAUVC VIDEO: A SOFTER DEPTH LOOP, FOUR TIMES THE ROLL AND PITCH GAIN, AND A ROLL INTEGRATOR THAT HOLDS THE LEGS LEVEL (2026-12-18)](#129-the-set-flown-for-the-sauvc-video-a-softer-depth-loop-four-times-the-roll-and-pitch-gain-and-a-roll-integrator-that-holds-the-legs-level-2026-12-18)
 - [130. THE DOWNWARD CAMERA HANGS 119 MM BELOW THE IMU: ITS LEVER ARM IS A PITCH TERM, NOT A YAW ONE (2026-12-20)](#130-the-downward-camera-hangs-119-mm-below-the-imu-its-lever-arm-is-a-pitch-term-not-a-yaw-one-2026-12-20)
+- [131. BOTTOM TRACKING IS SCORED LEG BY LEG AGAINST THE TAPE, WITH THE BARS SET BEFORE THE RUN (2026-12-20)](#131-bottom-tracking-is-scored-leg-by-leg-against-the-tape-with-the-bars-set-before-the-run-2026-12-20)
 <!-- contents:end -->
 
 ---
@@ -10395,4 +10396,35 @@ uncorrected while these were null.
 
 **Falsified by** a tape from the IMU chip to the lens's front element that
 differs by more than 1 cm vertically.
+
+## 131. BOTTOM TRACKING IS SCORED LEG BY LEG AGAINST THE TAPE, WITH THE BARS SET BEFORE THE RUN (2026-12-20)
+
+**Status: a bar, not a measurement.** Nothing here has run in water. It is written
+before the run so the run can fail it (bead 4ch.7).
+
+**The run.** `bottom_track` (mongla_planner missions), at 0.4 m: a box on a held
+heading (forward 1 m, right 0.5 m, back 1 m, left 0.5 m), a square of 1 m forward
+legs with four 90 degree turns, then 2 m out and 2 m back. Every leg is a
+`move_distance` at 0.2 m/s, with 3 s at rest after it for the tape.
+
+**The truth.** Each leg's displacement read on the tape at rest, in the body frame at
+the leg's start, signed, entered after the run.
+
+**The scorer.** `tools/pool/bottom_track_score.py`. It cuts legs from
+`/mongla/move_report` and rotates each leg's `/mongla/flow_path` displacement into
+the body frame by the heading at its start, so direction is scored as well as length.
+Beside each leg it prints the board's own velocity (`/mongla/board_velocity`),
+integrated over the leg, and the flow path's median latency.
+
+| bar | value | constant |
+|---|---|---|
+| each leg's displacement against the tape | within max(5 % of its length, 0.025 m) | `LEG_FRACTION` 0.05, `LEG_FLOOR_M` 0.025 |
+| refused (blind) flow time per leg | under 10 % | `REFUSED_MAX` 0.10 |
+| a loop's closure on the flow path | within 10 % of its taped length | `CLOSURE_FRACTION` 0.10 |
+
+**Falsified by** a leg outside its bar with the lever arm, the height source and the
+exposure all logged. **Self-test:** `--self-test` passes two closed routes whose
+answer was chosen, and fails five wrong ones: flow 10 % long, a mirrored heading (on
+the box and on the square), left and right swapped in the tape, and flow refused
+from 2 s on. It also failed when its body-frame rotation was removed.
 

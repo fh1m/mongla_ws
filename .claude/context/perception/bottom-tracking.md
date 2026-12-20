@@ -126,6 +126,9 @@ the residual network (4ch.12); the audit of board data no estimator reads yet
 
 ## 5. The water test, written before the run (4ch.7)
 
+The run is the `bottom_track` mission; the scorer is
+`tools/pool/bottom_track_score.py`, and its bars are measured-bars section 131.
+
 - move_distance 0.5, 1, 2 m on surge + and -, sway + and -; truth from taped
   marks or the lane stripes.
 - A square of 1 m legs with four 90 degree turns; an arc (move_arc).

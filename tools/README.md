@@ -22,6 +22,7 @@ For the operator, on a pool or competition day: consoles, recorders, calibration
 | `batighor_desktop.py` | Open Batighor in the Lichtblick desktop app: Kutum's panels, look and views, connected. |
 | `batighor_look.py` | See what the operator sees: a screenshot of every Batighor window, from the app itself. |
 | `blackbox.py` | List the blackbox runs and read one: the verdict, then what happened, in order. |
+| `bottom_track_score.py` | Score a bottom-tracking run against taped truth, with bars written before the run. |
 | `build_practice_bank.py` | Build a checkpoint bank BEFORE the run, from practice footage or stills. |
 | `depth_sign_check.py` | Prove the depth loop's SIGN on the bench, disarmed, with nothing spinning. |
 | `fov_board_check.py` | Live board screening in a browser: aim, identify the grid, measure flatness. |
