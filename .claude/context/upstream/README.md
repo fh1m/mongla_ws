@@ -112,6 +112,7 @@ weeks and X for two months; this table exists so that cannot happen silently aga
 | **AA** | issue [**#83**](https://github.com/Compasless/srot-control-board/issues/83) | **2026-11-24** |
 | comments: the depth loop closed in `DEPTH_HOLD` on 2026-08-06/07, never in `AUTO` | issue [**#40**](https://github.com/RakibulIslam1/srot-control-board/issues/40) | **2026-11-08** |
 | demand echo `DEM_FWD` / `DEM_LAT` | PR [**#33**](https://github.com/RakibulIslam1/srot-control-board/pull/33) | **2026-11-07** |
+| kill state on the wire `KILL_ST` / `KILL_INH`: the state the loop acts on, which outlives ESP-NOW underwater (2026-12-18) | PR [**#219**](https://github.com/Compasless/srot-control-board/pull/219) | **2026-12-20** |
 
 K, M, N and O each add exactly one document at their repo root and change no code,
 so none of them needs a `SROT_FW_BEHAVIOUR_REV` bump to merge — the bump each *ask*

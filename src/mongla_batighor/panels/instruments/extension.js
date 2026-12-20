@@ -1524,6 +1524,21 @@ function vitalsSvg(g) {
     ...tape, ...vsi, ...compass, ...banner, ...horizon, escHead, ...escs, ...nav, ...words, ...health);
 }
 
+// The kill row. KILL_ST (srot #219) is the state the board acts on and outlives the
+// power board's ESP-NOW, which died 15 cm down on 2026-12-18 and took KILL with it:
+// 0 clear by the power board, 1 cut, 2 unknown, 3 clear witnessed by the ESCs.
+// A board without it falls back to KILL, which is silent whenever that link is.
+function killRow(st, kill, fault, inh) {
+  const f = fault !== null && fault >= 0.5 ? "  FAULT" : "";
+  const latched = inh !== null && inh >= 0.5 ? "  OUTPUTS INHIBITED" : "";
+  if (st !== null && [0, 1, 2, 3].includes(st)) {
+    const word = ["clear", "ENGAGED", "UNKNOWN", "clear (ESCs witness; power board out of reach)"][st];
+    return ["kill", word + f + latched, st === 1 || st === 2 || f || latched ? "bad" : ""];
+  }
+  if (kill === null) return ["kill", "-- (no power-board link)" + latched, latched ? "bad" : "stale"];
+  return ["kill", (kill >= 0.5 ? "ENGAGED" : "clear") + f + latched, kill >= 0.5 || f || latched ? "bad" : ""];
+}
+
 const INSTRUMENTS = {
   // The strip above the console's tabs: what an operator must never have to
   // look for, on every tab, and a mark on each tab whose subject needs an eye.
@@ -1955,6 +1970,7 @@ const INSTRUMENTS = {
       const v = (k) => hullNamed(s.l, k);
       const air = v("HULL_C");
       const kpa = v("HULL_KPA"), dkpa = v("HULL_DKPA"), leak = v("LEAK"), kill = v("KILL"), fault = v("KILL_FAULT");
+      const kst = v("KILL_ST"), inh = v("KILL_INH");
       const gaps = v("ESPN_GAPS"), gapms = v("ESPN_GAPMS"), curr = v("CURR"), wtemp = v("WTEMP");
       const pack = ageS(s.pAt) <= FRESH_S && s.pack ? s.pack.voltage : null;
       const rail = ageS(s.sAt) <= FRESH_S && s.st ? s.st.battery_voltage : null;
@@ -1966,8 +1982,7 @@ const INSTRUMENTS = {
           : `${dkpa >= 0 ? "+" : ""}${num(dkpa, 2)} kPa since sealed`),
         hullTrend(s.trend || []),
         kv(["leak", leak === null ? "--" : leak >= 0.5 ? "WET" : "dry", leak === null ? "stale" : leak >= 0.5 ? "bad" : ""],
-          ["kill", kill === null ? "-- (no power-board link)" : (kill >= 0.5 ? "ENGAGED" : "clear") + (fault !== null && fault >= 0.5 ? "  FAULT" : ""),
-            kill === null ? "stale" : kill >= 0.5 || (fault !== null && fault >= 0.5) ? "bad" : ""],
+          killRow(kst, kill, fault, inh),
           ["esp-now", gaps === null ? "--" : `${num(gaps, 0)} gaps, longest ${num(gapms, 0)} ms${link ? "" : "  (no link now)"}`, link ? "" : "stale"],
           ["thrusters", pack === null ? "--" : num(pack, 2, " V")],
           ["electronics", fin(rail) ? num(rail, 2, " V") : "--"],

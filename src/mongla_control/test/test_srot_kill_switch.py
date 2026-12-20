@@ -44,10 +44,12 @@ class _FC(SrotFC):
     library instead of our wrapper). The production method is called here.
     """
 
-    def __init__(self, *, kill, link_up, fault=None):
+    def __init__(self, *, kill, link_up, fault=None, st=None, inh=None):
         self._kill = kill
         self._link = link_up
         self._fault = fault
+        self._st = st
+        self._inh = inh
 
     # -- the six inputs telemetry() actually reads ------------------------- #
     def _vehicle_hb(self):
@@ -71,6 +73,10 @@ class _FC(SrotFC):
     def _named_value(self, name):
         if name == 'KILL_FAULT':
             return self._fault
+        if name == sp.KILL_ST_NAME:
+            return self._st
+        if name == sp.KILL_INH_NAME:
+            return self._inh
         if name != 'KILL':
             return None
         return None if self._kill is None else (1.0 if self._kill else 0.0)
@@ -199,3 +205,41 @@ def test_the_arm_refusal_without_a_fault_says_so():
     fc._fault = False
     ok, why = fc.check_thruster_power()
     assert ok is False and 'not an encoder fault' in why
+
+
+# --------------------------------------------------------------------------- #
+#  The board's own state (srot #219): KILL_ST outlives the power board's link
+# --------------------------------------------------------------------------- #
+def _tel(**kw):
+    return _FC(**kw).telemetry()
+
+
+def test_underwater_the_ESC_witness_reads_live_not_unseen():
+    """2026-12-18: ESP-NOW died 15 cm down, KILL and BATTERY_STATUS 1 went silent, and
+    every dive read 'kill state unseen' while the board flew on the ESC witness."""
+    t = _tel(kill=None, link_up=False, st=float(sp.KILL_ST_WITNESSED), inh=0.0)
+    assert t.kill_switch is False and t.kill_source == 'ESC witness'
+    assert t.kill_inhibit is False
+
+
+def test_KILL_ST_outranks_the_inference_both_ways():
+    assert _tel(kill=False, link_up=True, st=float(sp.KILL_ST_CUT)).kill_switch is True
+    assert _tel(kill=False, link_up=True, st=float(sp.KILL_ST_UNKNOWN)).kill_switch is None
+    t = _tel(kill=False, link_up=True, st=float(sp.KILL_ST_CLEAR))
+    assert t.kill_switch is False and t.kill_source == 'power board'
+
+
+def test_a_board_without_KILL_ST_keeps_the_old_reading():
+    t = _tel(kill=False, link_up=True)
+    assert t.kill_switch is False and t.kill_source == 'power board'
+    assert _tel(kill=None, link_up=False).kill_source is None
+
+
+def test_a_value_outside_the_four_states_is_ignored():
+    for bad in (float('nan'), 4.0, 0.5, -1.0):
+        assert _tel(kill=None, link_up=False, st=bad).kill_switch is None, bad
+
+
+def test_the_inhibit_is_reported():
+    assert _tel(kill=None, link_up=False, st=2.0, inh=1.0).kill_inhibit is True
+    assert _tel(kill=None, link_up=False).kill_inhibit is None

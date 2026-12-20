@@ -348,7 +348,7 @@ def thrusters(health) -> Health:
     return ok('thrusters', reason)
 
 
-def thruster_power(kill) -> Health:
+def thruster_power(kill, source=None, inhibit=None) -> Health:
     """The 2nd-board rotary kill switch. Three states, because the wire has three.
 
     Unknown is not OK here, and it is not failed either. The switch lives on
@@ -362,11 +362,23 @@ def thruster_power(kill) -> Health:
     Reported UNKNOWN rather than FAILED because a bench vehicle with no second
     board is a legitimate configuration, not a fault -- but it is emphatically
     not OK, because nothing is watching the switch that can stop the hull dead.
+
+    The board's own KILL_ST (srot #219) adds who says so: underwater the power board's
+    ESP-NOW dies about 15 cm down, and from there the ESCs witness the power. That is
+    OK with its reason, not unseen, because it is what the board flies on. `inhibit`
+    is the board's output latch: set, the thrusters are off whatever the switch says.
     """
+    if inhibit:
+        why = ('thruster power CUT' if kill else 'thruster power state UNKNOWN' if kill is None
+               else 'power back, latched until disarm')
+        return failed('thruster_power', f'outputs INHIBITED by the board -- {why}')
     if kill is None:
         return unknown('thruster_power', 'no 2nd-board link -- kill state unseen')
     if kill:
         return failed('thruster_power', 'kill switch ENGAGED -- thruster power CUT')
+    if source == 'ESC witness':
+        return ok('thruster_power', 'thruster power live, witnessed by the ESCs '
+                  '(power board out of reach)')
     return ok('thruster_power', 'thruster power live')
 
 

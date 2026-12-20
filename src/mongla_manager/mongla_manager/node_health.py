@@ -280,8 +280,9 @@ class HealthMixin:
             getattr(fc, 'battery_compensation', lambda: None)()))
         self._health.register('thrusters', lambda: _hr.thrusters(
             getattr(fc, 'thruster_health', lambda: None)()))
-        self._health.register('thruster_power', lambda: _hr.thruster_power(
-            getattr(fc.telemetry(), 'kill_switch', None)))
+        self._health.register('thruster_power', lambda: (lambda t: _hr.thruster_power(
+            getattr(t, 'kill_switch', None), getattr(t, 'kill_source', None),
+            getattr(t, 'kill_inhibit', None)))(fc.telemetry()))
         # The two latches (issues #71, #72): FAILED until the board confirms.
         self._health.register('safety_latch', lambda: (
             _health.failed('safety_latch', self.safety_latch_reason())

@@ -271,6 +271,12 @@ MANUAL_EXT_NAME = 'MC_EXT'
 # and every other sender's MANUAL_CONTROL is dropped (fw onManualControl).
 # Sent at 2 Hz, so a report older than three periods says nothing.
 PILOT_SRC_NAME = 'PILOT_SRC'
+# The kill state the board's control loop acts on (srot #219), sent whatever the power
+# board's link: KILL goes silent with ESP-NOW about 15 cm down, KILL_ST does not
+# (firmware control/power_witness.h; test_srot_protocol_drift holds these to it).
+KILL_ST_NAME = 'KILL_ST'
+KILL_INH_NAME = 'KILL_INH'
+KILL_ST_CLEAR, KILL_ST_CUT, KILL_ST_UNKNOWN, KILL_ST_WITNESSED = 0, 1, 2, 3
 PILOT_SRC_FRESH_S = 1.5
 MC_EXT_PITCH = 0x01
 MC_EXT_ROLL = 0x02
