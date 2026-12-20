@@ -38,12 +38,19 @@ def status(reg: dict) -> dict:
     dives = [e for e in reg['events']
              if e['platform'] == cur and e['status'] == 'CURRENT_WATER']
     if not dives:
-        return {'dives': 0, 'sentence': f'{PLATFORM} has never been in water'}
+        return {'dives': 0, 'untethered': 0, 'gauge': '0 days',
+                'sentence': f'{PLATFORM} has never been in water'}
     last = max(dives, key=lambda e: e['date'])
     n = len(dives)
-    return {'dives': n, 'sentence': (
+    # A day in water holds many runs; the count that matters is the runs no
+    # cable could have steered, taken from each event's own record.
+    u = sum(e.get('untethered_runs', 0) for e in dives)
+    runs = f' and {u} untethered autonomous runs' if u else ''
+    return {'dives': n, 'untethered': u, 'gauge': (
+        f'{n} {"day" if n == 1 else "days"}' + (f' · {u} untethered' if u else '')),
+        'sentence': (
         f'{PLATFORM} has been in water: {n} recorded '
-        f'{"dive" if n == 1 else "dives"}, the latest on {last["date"]} '
+        f'{"day" if n == 1 else "days"}{runs}, the latest on {last["date"]} '
         f'({last["id"]})'
         # What the latest dive proves, so "in water" is never read as "autonomous".
         + (f'; {last["scope"]}' if last.get('scope') else ''))}
@@ -56,15 +63,13 @@ def front_pages(reg: dict) -> dict:
     statement that has been reworded by hand is no longer derived.
     """
     st = status(reg)
-    n = st['dives']
     edits = {
         README: (r'<sub>The current platform,[^<]*?; its predecessors have \(',
                  f'<sub>{st["sentence"]}; its predecessors have ('),
-        SITE: (r'<span class="silk">In water</span><b>\d+ dives?</b><span>'
+        SITE: (r'<span class="silk">In water</span><b>[^<]*</b><span>'
                r'The current platform,[^<]*?\. Its predecessors',
-               f'<span class="silk">In water</span><b>{n} '
-               f'{"dive" if n == 1 else "dives"}</b><span>{st["sentence"]}. '
-               f'Its predecessors'),
+               f'<span class="silk">In water</span><b>{st["gauge"]}</b>'
+               f'<span>{st["sentence"]}. Its predecessors'),
     }
     out = {}
     for path, (pattern, to) in edits.items():

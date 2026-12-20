@@ -9,6 +9,11 @@ description: "The pre-qualification video, the night it was flown, and what the 
 **Team Compasless has submitted Mongla's pre-qualification video to the Singapore AUV
 Challenge 2027. It is official, and we are waiting for the judges.**
 
+<video controls muted autoplay loop playsinline preload="metadata" width="1920" height="1080"
+  poster="assets/video/sauvc-2027-prequal-poster.jpg" style="width:100%;height:auto;aspect-ratio:16/9;background:#000">
+  <source src="assets/video/sauvc-2027-prequal.mp4" type="video/mp4">
+</video>
+
 [Watch it on the site](index.html#sauvc-video) · [the file exactly as submitted, 1080p60](https://github.com/fh1m/mongla_ws/releases/tag/sauvc-2027-prequal)
 · [the night, minute by minute](https://github.com/fh1m/mongla_ws/blob/main/.claude/context/platform/srot-integration.md)
 
@@ -17,6 +22,27 @@ swim straight, turn 180 degrees clockwise, swim back, and a person operating the
 underwater with every thruster stopping. The video is 44 s, with 31.9 s untethered and the
 kill switch turned by a diver. Nobody steers it. A mission file on the Pi sends the commands,
 the SROT board flies them at 500 Hz, and the diver ends it.
+
+## Moments worth pausing on
+
+- **0:01, the mirror.** The underwater camera catches the hull twice: Mongla on the surface and
+  its reflection on the underside of the water, a second hull upside down. When the dive starts,
+  the mirror breaks.
+- **0:04, hands off.** The untethered counter starts when the hand leaves the hull, not when
+  the video starts. The cable came out during a 15 s countdown before the mission armed.
+- **0:06 to 0:12, nothing visible happens, and that is the point.** A 7 s leg at 20 % on the
+  stern pusher. The board holds heading on the compass and depth on a fused barometer, 500
+  times a second, and the hull simply goes straight.
+- **0:12, the clockwise 180.** It is two board turns of 90 with a half-second settle between
+  them, because a single 180 is a coin toss about which way is shorter. Seen from above it
+  pivots in place; the 90s that night measured 88.4 to 90.0 degrees.
+- **0:35, the diver.** A swimmer reaches in and turns the kill switch: a magnet moved away from
+  a Hall sensor. There is no software between that switch and thruster power.
+- **0:36, held 1.6 s.** Both views pause on the moment, labelled, so you can see the hand on
+  the switch. The run clock stops with them.
+- **0:37, dead stop.** The power board's MOSFET has already cut the thrusters; the ESCs fall
+  silent, Hengla sees it and disarms 0.5 s later, and the mission sees the disarm and ends.
+  The hull, slightly heavier than water, sinks until it is lifted out.
 
 ## The control stack is matured and tested in water
 
@@ -106,6 +132,27 @@ the yaw feed-forward left turns 0.6 to 1.5 degrees short.
 
 The least reliable component of the night was not on the vehicle. Take 2 swam as cleanly as
 the others, but the camera did not record it.
+
+## What it means: an ecosystem, not a vehicle
+
+The video shows a hull doing a simple route. What it proves is that every layer under that
+route is ours, and that it works in water.
+
+| layer | what it is | ours since |
+|---|---|---|
+| **Hengla** on the **SROT** board | the firmware: 500 Hz depth, attitude and heading loops, the mixer for seven thrusters, failsafes | written by the firmware team, Rakibul Islam leading |
+| the power and kill board | the Hall-sensor kill switch, the thruster power MOSFET, battery telemetry over ESP-NOW | `srot_power_subsystem` |
+| **Kutum** | the Raspberry Pi 5 with a Hailo-8, built from a blank card by one script, deployed with rollback | `kutum/` |
+| **Mongla** | the ROS 2 stack: the one node that talks to the board, the verbs, the missions, vision and localization | this repository |
+| **Bondor** | the ground station and LoRa bridge, for checks before water | `srot-ground-station` |
+| **Batighor** | the operator centre on Lichtblick, with the untether countdown on screen | `mongla_batighor` |
+
+On a bought flight controller, a fault inside it is something you work around. Here, when the
+pool showed the kill link dying under water, the fix went into the firmware that night; when
+the depth loop shook the attitude, its gains changed on the board and its defaults changed in
+the source; when the hold kicked the depth, the mission runner changed. Every fix went into
+the layer where the fault was, and the next run proved it. That is the reason for owning the
+chain: when the water says no, we can change whatever it disagrees with.
 
 ## How we got here
 

@@ -199,9 +199,9 @@ def test_a_first_dive_in_the_registry_changes_both_front_pages():
         'status': 'CURRENT_WATER', 'date': '2099-01-02'})
     st = gen_lineage.status(reg)
     assert st['dives'] == 1 and 'never' not in st['sentence']
-    assert '1 recorded dive, the latest on 2099-01-02 (W-TEST)' in st['sentence']
+    assert '1 recorded day, the latest on 2099-01-02 (W-TEST)' in st['sentence']
     pages = gen_lineage.front_pages(reg)
-    assert '<b>1 dive</b>' in pages[gen_lineage.SITE]
+    assert '<b>1 day</b>' in pages[gen_lineage.SITE]
     assert 'has never been in water; its predecessors' \
         not in pages[gen_lineage.README]
     assert st['sentence'] in pages[gen_lineage.README]
@@ -237,8 +237,9 @@ def test_the_record_keeps_the_predecessors_and_the_current_platform_honest():
     assert by['W-DUBOMINI26']['status'] == 'HISTORICAL_WATER'
     cur = [e for e in reg['events'] if e['platform'] == reg['current_platform']]
     # 2026-12-14 was manual control on ropes; 2026-12-15 Mongla's own missions ran
-    # untethered. Each earned by a recording, and the latest says what it does not cover.
-    assert [e['status'] for e in cur] == ['CURRENT_WATER', 'CURRENT_WATER']
+    # untethered; 2026-12-18 the SAUVC video and the whole board move set. Each earned
+    # by a recording, and the latest says what it does not cover.
+    assert [e['status'] for e in cur] == ['CURRENT_WATER'] * 3
     assert 'manual control only' in by['W-MONGLA']['scope']
     for said in ('no vision', 'no localization', 'no position control'):
         assert said in gen_lineage.status(reg)['sentence']
