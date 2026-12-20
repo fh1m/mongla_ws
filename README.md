@@ -21,24 +21,33 @@ qualification video untethered and submitted it**. That earlier stack is kept
 whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evidence for it:
 [the water lineage](docs/evidence/lineage.md).
 
-> ### Mongla has submitted for SAUVC
+> ### Mongla has submitted for SAUVC 2027
 >
-> **2026-12-18, the same pool in Bangladesh.** Mongla flew its qualification video for the
-> Singapore AUV Challenge untethered, four times: a 15 s countdown while the cable came out, then
-> zero depth at the float line, dive to 0.2 m, a 7 s leg, a 180 degree turn as two 90s, a 7 s
-> leg back, a second 180, and a held depth until the kill switch. Every dive arrived within 1.5 cm,
-> depth held within about 1 cm and roll and pitch within about 1 degree, each 90 turned 88.6 to
-> 90.0 degrees, and every take ended the same way. **The video is submitted and official; Mongla
-> is waiting for the judges.**
+> [![The SAUVC 2027 pre-qualification video: Mongla untethered, top view and underwater, with the mission, control chain and rules overlaid](docs/assets/video/sauvc-2027-prequal-poster.jpg)](https://fh1m.github.io/mongla_ws/#sauvc-video)
 >
-> **The whole control path has now run in water, untethered.** The same night flew every move
-> the board runs (forward, back, left, right, the relative and absolute turns, the arc, the
-> held depth and the open-loop `drive` leg), found and fixed three faults in water, and ran
-> the first before-and-after tests of the board's gains. Not yet run in water: vision, the
-> velocity estimate from the downward camera, the position filter (it diverges without that
-> camera), moves by distance and the style roll.
+> **[Watch the video](https://fh1m.github.io/mongla_ws/#sauvc-video)** (44 s, streams in the browser) ·
+> [the file exactly as submitted](https://github.com/fh1m/mongla_ws/releases/tag/sauvc-2027-prequal) (1080p60) ·
+> **[what the water taught us](https://fh1m.github.io/mongla_ws/sauvc-2027.html)**
+>
+> **2026-12-18, a pool in Bangladesh.** Team Compasless submitted Mongla's pre-qualification
+> video to the Singapore AUV Challenge 2027. **It is official; Mongla is waiting for the
+> judges.** Untethered and autonomous for 31.9 s: dive, a straight leg, a 180 degree clockwise
+> turn, the leg back, a held depth, and a diver turning the kill switch underwater. Nobody steers
+> it: a mission file on the Pi sends the commands and the board flies them at 500 Hz. Five
+> untethered runs of the route that night, five completed: every dive arrived within 1.5 cm,
+> depth held to 1.1 cm sd with roll and pitch within a degree, each 90 turned 88.4 to 90.0
+> degrees, and the kill cut power with the board disarmed 0.5 s later.
+>
+> **The Mongla and SROT control stack is matured and water-tested.** Every move the board runs
+> has flown in water on this hull (forward, back, left, right, relative and absolute turns, the
+> arc, the held depth, the open-loop `drive` leg). The pool found seven faults the bench had
+> passed, and each was fixed there or that night. Two of them: the ESP-NOW kill link dies 15 cm
+> down, so the ESCs now witness thruster power. And the roll and pitch "seizure" was the depth
+> loop buzzing at 1.7 Hz through four off-centre thrusters. The fixes are merged and the
+> firmware defaults are the values that flew. Not yet run in water: vision, the downward
+> camera's velocity, the position filter, moves by distance and the style roll.
 > [The night in order](.claude/context/platform/srot-integration.md) (*Third water*) ·
-> [every earlier number](.claude/context/measured-bars.md) (sections 122 and 124)
+> [the measurements](.claude/context/measured-bars.md) (sections 124 and 129)
 
 **[The Shift](https://fh1m.github.io/mongla_ws/the-shift.html)** · **[Capability map](https://fh1m.github.io/mongla_ws/capability-map.html)** · **[The site](https://fh1m.github.io/mongla_ws/)** · [Run it](#run-it) · [Fundamentals](#the-fundamentals) · [Docs](#every-document-in-this-repository) · [Story](#three-acts)
 

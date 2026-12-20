@@ -2011,3 +2011,33 @@ pre::-webkit-scrollbar-track,.scrollable::-webkit-scrollbar-track{background:tra
   background:var(--s-sunk,#0b0f17);border:1px solid rgba(255,255,255,.06)}
 .poolfig img{display:block;width:100%;height:auto;border-radius:10px}
 .poolfig figcaption{margin-top:12px;max-width:72ch;font-size:13px;line-height:1.6;color:var(--ink-2,#aab3c2)}
+
+/* ── the reel: the submitted SAUVC video ─────────────────────────────
+   The film is the evidence, so the frame stays quiet: four registration
+   corners like the video's own overlay, one red stamp, and the numbers
+   beside it in mono. The file is H.264 with its index first, so it plays
+   from the first byte on any browser; the original is a release asset. */
+.reel{padding-bottom:clamp(40px,5vh,72px)}
+.reel__head h2{font-family:var(--display);font-weight:700;font-size:clamp(28px,4vw,44px);
+  letter-spacing:-.02em;margin:10px 0 8px;color:var(--ink)}
+.reel__head .sub{max-width:62ch;color:var(--ink-2);margin:0 0 28px}
+.reel__frame{position:relative;margin:0;padding:14px;background:var(--d1);
+  border:1px solid var(--rule);box-shadow:0 30px 80px -40px rgba(0,78,255,.45)}
+.reel__frame video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--d0)}
+.reel__corner{position:absolute;width:18px;height:18px;border-color:var(--signal);border-style:solid;
+  border-width:0;pointer-events:none}
+.reel__corner--tl{top:-1px;left:-1px;border-top-width:2px;border-left-width:2px}
+.reel__corner--tr{top:-1px;right:-1px;border-top-width:2px;border-right-width:2px}
+.reel__corner--bl{bottom:-1px;left:-1px;border-bottom-width:2px;border-left-width:2px}
+.reel__corner--br{bottom:-1px;right:-1px;border-bottom-width:2px;border-right-width:2px}
+.reel__stamp{position:absolute;top:-16px;right:28px;padding:6px 12px;font-family:var(--mono-display);
+  font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--signal-text);
+  border:2px solid var(--signal);background:var(--d1);transform:rotate(-3deg);
+  pointer-events:none}
+.reel__facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin:1px 0 0;
+  background:var(--rule);border:1px solid var(--rule)}
+.reel__facts div{background:var(--d2);padding:14px 16px}
+.reel__facts dt{font-family:var(--data);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.reel__facts dd{margin:4px 0 0;font-family:var(--data);font-size:20px;color:var(--signal-text)}
+.reel__links{margin:16px 0 0;font-family:var(--data);font-size:13px;color:var(--ink-3)}
+@media (max-width:720px){.reel__facts{grid-template-columns:repeat(2,1fr)}}
