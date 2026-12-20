@@ -126,9 +126,15 @@ def test_the_docs_say_what_the_board_does_after_a_move():
     """A finished move hands back to DEPTH_HOLD; our docs said AUTO never exits
     for five days after the firmware stopped doing that."""
     loop = _read('src', 'tasks', 'task_control_loop.cpp')
+    # Rev 23 hands back to POS_HOLD when the move started there, else as before.
+    # Comments are removed first, so the pattern needs no repeated comment group
+    # (that one backtracks exponentially: CodeQL py/redos).
+    loop = re.sub(r'//[^\n]*', '', loop)
     hands_back = re.search(
-        r'if \(handoff\)\s*\{\s*control\.mode = in\.depth_ok \? '
-        r'FlightMode::DEPTH_HOLD : FlightMode::STABILIZE;', loop)
+        r'if \(handoff\)\s*\{\s*control\.mode = (?:'
+        r'in\.depth_ok \? FlightMode::DEPTH_HOLD : FlightMode::STABILIZE;|'
+        r'!in\.depth_ok \? FlightMode::STABILIZE\s*: control\.mv_return_pos_hold '
+        r'\? FlightMode::POS_HOLD\s*: FlightMode::DEPTH_HOLD;)', loop)
     not_cancelled = 'outcome != MoveOutcome::CANCELLED' in loop
     root = Path(__file__).resolve().parents[3]
     for doc in ('CLAUDE.md', '.claude/context/missions/mission-cookbook.md', 'README.md'):
@@ -217,6 +223,7 @@ def test_flight_mode_ints_match():
           for name, value in re.findall(r'(\w+)\s*=\s*(\d+)', m.group(1))}
     for name, value in (('STABILIZE', sp.MODE_STABILIZE), ('ACRO', sp.MODE_ACRO),
                         ('DEPTH_HOLD', sp.MODE_DEPTH_HOLD), ('SURFACE', sp.MODE_SURFACE),
+                        ('POS_HOLD', sp.MODE_POS_HOLD),
                         ('MANUAL', sp.MODE_MANUAL), ('AUTO', sp.MODE_AUTO)):
         assert fw.get(name) == value, (
             f'FlightMode::{name} is {fw.get(name)} on the board, {value} here')

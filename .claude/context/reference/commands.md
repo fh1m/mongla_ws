@@ -27,9 +27,9 @@
 | `move_forward` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Drive forward for `duration` s at `gain` percent thrust. |
 | `move_left` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Strafe left for `duration` s at `gain` percent thrust. |
 | `move_right` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Strafe right for `duration` s at `gain` percent thrust. |
-| `pause` | `duration` | `duration=2.0` | on the board | Hold station for `duration` s (the board's MOVE_HOLD). |
+| `pause` | `duration` | `duration=2.0` | on the board | Hold station for `duration` s (the board's MOVE_HOLD): the point on flow from rev 23, else depth and heading only. |
 | `set_depth` | `target`, `timeout`, `settle` | `timeout=30.0`, `settle=0.0` | on the board | Hold absolute depth (`target` metres, negative below surface). |
-| `set_mode` | `target_name`, `timeout` | `timeout=8.0` | host | Switch board mode: STABILIZE|DEPTH_HOLD|SURFACE|MANUAL|ACRO, and verify it took (a silent refusal looks like success). |
+| `set_mode` | `target_name`, `timeout` | `timeout=8.0` | host | Switch board mode: STABILIZE|DEPTH_HOLD|POS_HOLD|SURFACE|MANUAL|ACRO, and verify it took (a silent refusal looks like success). |
 | `stop` | — | — | on the board | Halt now: the board's MOVE_STOP brake. |
 | `style_roll` | `flips`, `timeout` | `flips=1`, `timeout=20.0` | on the board | Style: `flips` x 360 deg roll, run by the board (MOVE_STYLE). `timeout` bounds the whole manoeuvre. |
 | `surface` | `timeout` | `timeout=60.0` | host | Emergency surface: brake, then the board's SURFACE mode (ascend and hold). Bypasses the busy gate, so it works during a running mission. |
@@ -637,7 +637,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `MOVE_DEPTH_RATE` | `0.1` |
 | `SROT_MOVE p1 codes` | `0=MOVE_FORWARD, 1=MOVE_BACK, 1=MOVE_CAP_TOKEN, 2=MOVE_STRAFE_L, 3=MOVE_STRAFE_R, 4=MOVE_TURN, 5=MOVE_DIVE, 6=MOVE_STOP, 7=MOVE_HOLD, 8=MOVE_STYLE, 8=MOVE_TOKEN_SHIFT, 9=MOVE_ARC, 10=MOVE_DIST, 8388607=MOVE_TOKEN_MAX` |
 | `SROT_MOVE ACK details` | `1=MOVE_DETAIL_TIMED_OUT, 2=MOVE_DETAIL_NOT_STARTED, 3=MOVE_DETAIL_VELOCITY_LOST, 4=MOVE_DETAIL_REACHED, 255=MOVE_DETAIL_MASK` |
-| `flight modes` | `0=STABILIZE, 1=ACRO, 2=DEPTH_HOLD, 9=SURFACE, 19=MANUAL, 20=MOTOR_DETECT, 21=AUTOTUNE, 22=MOTOR_TUNE, 23=AUTO, 100=STUNT, 101=PATTERN` |
+| `flight modes` | `0=STABILIZE, 1=ACRO, 2=DEPTH_HOLD, 9=SURFACE, 16=POS_HOLD, 19=MANUAL, 20=MOTOR_DETECT, 21=AUTOTUNE, 22=MOTOR_TUNE, 23=AUTO, 100=STUNT, 101=PATTERN` |
 
 ## 6. The ROS surface
 

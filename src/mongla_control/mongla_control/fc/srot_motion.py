@@ -206,7 +206,7 @@ class SrotMotion:
         if mode == 'STABILIZE' and reached and owns_depth:
             return ('reached, then lost depth control -- the board handed over to '
                     'STABILIZE, which it does only when depth is unhealthy')
-        if mode != 'AUTO' and not (reached and mode in ('DEPTH_HOLD', 'STABILIZE')):
+        if mode != 'AUTO' and not (reached and mode in ('DEPTH_HOLD', 'POS_HOLD', 'STABILIZE')):
             return (f'cut short -- the board left AUTO for {mode} during the move '
                     f'(ACK said 100 %); a failsafe or mode change cancelled it')
         return None
@@ -361,8 +361,8 @@ class SrotMotion:
         if verb == 'move_distance':
             if not self.ingests_velocity():
                 return MoveResult(DENIED, 'move_distance: SROT has not reported DIST capability')
-            if self.get_mode() != 'DEPTH_HOLD':
-                return MoveResult(DENIED, 'move_distance: enter DEPTH_HOLD first')
+            if self.get_mode() not in ('DEPTH_HOLD', 'POS_HOLD'):
+                return MoveResult(DENIED, 'move_distance: enter DEPTH_HOLD or POS_HOLD first')
 
         # No host-side brake before a 'stop' any more: fw rev 2 brakes on-board.
         self._clear_ack()

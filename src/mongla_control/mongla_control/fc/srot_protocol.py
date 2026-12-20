@@ -374,6 +374,7 @@ MODE_STABILIZE   = 0
 MODE_ACRO        = 1
 MODE_DEPTH_HOLD  = 2
 MODE_SURFACE     = 9
+MODE_POS_HOLD    = 16   # ground stations' position-hold number: DEPTH_HOLD + the point on flow
 MODE_MANUAL      = 19
 MODE_MOTOR_DETECT = 20
 MODE_AUTOTUNE    = 21
@@ -398,6 +399,7 @@ MODE_NAMES = {
     MODE_ACRO:         'ACRO',
     MODE_DEPTH_HOLD:   'DEPTH_HOLD',
     MODE_SURFACE:      'SURFACE',
+    MODE_POS_HOLD:     'POS_HOLD',
     MODE_MANUAL:       'MANUAL',
     MODE_MOTOR_DETECT: 'MOTOR_DETECT',
     MODE_AUTOTUNE:     'AUTOTUNE',
@@ -408,8 +410,11 @@ MODE_NAMES = {
 }
 MODE_INTS = {name: num for num, name in MODE_NAMES.items()}
 
-# Deliberately absent: POSHOLD and GUIDED. The board has no position estimate,
-# so a mode name promising station-keeping fails loudly in `mode_int`.
+# POS_HOLD holds the point over the floor on the downward camera (srot #222, rev
+# 23; measured-distance builds only, refused without fresh flow). GUIDED stays
+# absent: there is no position target on the board, so it fails in `mode_int`,
+# as do other autopilots' spellings, POSHOLD and ALT_HOLD.
+POS_HOLD_MIN_BEHAVIOUR_REV = 23
 
 # Modes the board reports but DO_SET_MODE cannot select -- they are entered by
 # command only (DUBURI_WS_INTEGRATION.md §4.2 "Settable by DO_SET_MODE?").
@@ -756,7 +761,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 22
+FW_BEHAVIOUR_REV = 23
 
 # The ESP32-to-Pico thruster link protocol the board arms with (firmware
 # shared/thruster_link_proto.h TL_PROTOCOL_REV; rev 19-20 refuse to arm with any

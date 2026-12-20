@@ -208,6 +208,14 @@ def _require_srot_vision_mode(fc, log, verb: str, abort_fn=None, *,
             f'failsafe, then set_mode DEPTH_HOLD explicitly if it is safe to dive.')
     if mode == _SROT_VISION_TARGET_MODE:
         return mode
+    if mode == 'POS_HOLD':
+        # DEPTH_HOLD's depth and heading, and a centred stick holds the point on
+        # flow: the verb drives, and when its demand falls inside the board's 5 %
+        # deadband the hull brakes and holds where it is (pos_hold.h).
+        if log is not None:
+            log.info(f'[CMD  ] {verb}: staying in POS_HOLD -- a demand under 5 % '
+                     f'is a hold on flow, not a correction')
+        return mode
     if keep_mode:
         if mode in _SROT_VISION_MODES:
             if log is not None:

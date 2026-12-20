@@ -102,7 +102,7 @@ class _Host(dv.DriveVerb):
         self.sent, self.neutral = [], 0
         self.log = NS(info=lambda *_: None, warning=lambda *_: None)
         self.ext = 0
-        self.fc = NS(get_mode=lambda: mode, depth_hold_refusal=lambda: '',
+        self.fc = NS(get_mode=lambda: mode, depth_hold_refusal=lambda mode='DEPTH_HOLD': '',
                      mode_kept_refusal=lambda m: '', manual_ext=lambda: self.ext)
         self._abort_fn = lambda: False
 

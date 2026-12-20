@@ -182,7 +182,8 @@ class LocalizationVerbs:
                                                  keep_mode=bool(keep_mode))
             except MovementError as exc:
                 return self._make_result(False, str(exc), final_value=math.nan)
-            guard = (self.fc.depth_hold_refusal if mode == 'DEPTH_HOLD'
+            guard = ((lambda: self.fc.depth_hold_refusal(mode))
+                     if mode in ('DEPTH_HOLD', 'POS_HOLD')
                      else lambda: self.fc.mode_kept_refusal(mode))
             why = guard()
             if why:

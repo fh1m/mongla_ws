@@ -617,6 +617,12 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         if target is None:
             return False, (f"unknown SROT mode '{mode}' -- valid: "
                        f"{', '.join(sorted(sp.MODE_INTS))}")
+        if target == sp.MODE_POS_HOLD:
+            rev = self.read_behaviour_rev()
+            if rev is None or rev < sp.POS_HOLD_MIN_BEHAVIOUR_REV:
+                return False, (f'POS_HOLD needs behaviour revision '
+                               f'{sp.POS_HOLD_MIN_BEHAVIOUR_REV} (srot #222); the board '
+                               f'reports {rev}. Flash esp32-icm-mongla from srot main.')
         preempts = target == sp.MODE_INTS['SURFACE']
         sent = time.monotonic()
         if self._command_long(

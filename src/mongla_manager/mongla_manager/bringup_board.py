@@ -419,6 +419,21 @@ def _pico_verdict(named: dict) -> tuple[str, str, str]:
     return (PASS, 'thruster link', ident)
 
 
+def _distance_build_verdict(named: dict) -> tuple[str, str, str]:
+    """Whether the flashed build carries the measured-distance profile.
+
+    The velocity model, VM_V and move_distance are compiled only with
+    SROT_FUSED_DISTANCE, and VM_STAT is sent only then. Without it every
+    move_distance is refused at its first leg and the host gets no board velocity.
+    """
+    if 'VM_STAT' not in named:
+        return (WARN, 'measured-distance build: not seen',
+                'no VM_STAT: this build lacks SROT_FUSED_DISTANCE, so move_distance '
+                'is refused and there is no board velocity; flash esp32-icm-mongla '
+                'from srot main')
+    return (PASS, 'measured-distance build', f"VM_STAT {named['VM_STAT']:g}")
+
+
 def _icm_verdict(named: dict) -> tuple[str, str, str]:
     """The ICM-42605, graded as the build uses it.
 
@@ -785,6 +800,7 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
         out.append(_esc_reply_verdict(named))
         out.append(_esc_warning_verdict(named.get('ESC_WARN')))
         out.append(_icm_verdict(named))
+        out.append(_distance_build_verdict(named))
         out.append(_gcs_failsafe_verdict(_read_param(conn, 'FS_GCS_ENABLE'),
                                          _read_param(conn, 'FS_GCS_COMPID')))
         from .water_board_set import TRIAL_SET, WATER_SET

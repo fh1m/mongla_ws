@@ -98,13 +98,14 @@ def test_sanitize_speed_clamps_to_cruise_max():
 
 
 def test_mode_names_the_board_lacks_are_refused():
-    """Only the board's own mode names are accepted. POSHOLD/GUIDED would promise
-    station-keeping the board cannot deliver (it has no position estimate), and
-    ALT_HOLD is another autopilot's name: the board's depth hold is DEPTH_HOLD. Each
-    returns None, so `set_mode` fails loudly instead of guessing."""
+    """Only the board's own mode names are accepted. GUIDED would promise a position
+    target the board does not have; POSHOLD and ALT_HOLD are other autopilots' spellings,
+    and the board's are POS_HOLD and DEPTH_HOLD. Each returns None, so `set_mode`
+    fails loudly instead of guessing."""
     for name in ('POSHOLD', 'GUIDED', 'ALT_HOLD'):
         assert sp.mode_int(name) is None, name
     assert sp.mode_int('DEPTH_HOLD') == sp.MODE_DEPTH_HOLD
+    assert sp.mode_int('POS_HOLD') == sp.MODE_POS_HOLD == 16
 
 
 def test_companion_is_an_onboard_computer_not_a_generic_gcs():
