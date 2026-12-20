@@ -176,14 +176,15 @@ def test_the_saturation_scale_down_matches_the_measured_board(board):
 
 def test_the_smallest_commandable_output_is_the_spin_floor(board):
     """No deadband -- a FLOOR. The smallest non-zero demand commands the spin floor
-    and a little more: ~15.8 % of full scale at the capture's 0.15, ~4.7 % at
-    today's default 0.03."""
+    and a little more: ~15.8 % of full scale at the capture's 0.15. Today's default
+    is 0, as flown untethered for the SAUVC video (srot #218, measured-bars §129):
+    no floor, so the smallest demand stays small instead of jumping."""
     tiny = abs(dshot_signed(board.one_to_dshot(0.006, 1)))
     assert tiny / 999.0 > CAPTURE_SPIN_MIN
 
     today = Board().defaults()
-    assert today.spin_min == pytest.approx(0.03)
-    assert 0.03 < abs(dshot_signed(today.one_to_dshot(0.006, 1))) / 999.0 < 0.06
+    assert today.spin_min == pytest.approx(0.0)
+    assert 0.0 < abs(dshot_signed(today.one_to_dshot(0.006, 1))) / 999.0 < 0.03
     board.set_params(spin_min=CAPTURE_SPIN_MIN)       # one global: restore
 
 
