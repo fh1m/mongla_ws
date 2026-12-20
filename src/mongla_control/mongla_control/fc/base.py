@@ -174,3 +174,9 @@ class Telemetry:
     # = a fresh packet with another reason (OFF, or one it cannot name), None =
     # not reported (older firmware, or KILL_FAULT NaN for an invalid link).
     kill_fault:       Optional[bool] = None
+    # Who says power is live or cut: 'power board' (its Hall switch over ESP-NOW) or
+    # 'ESC witness' (the power board out of reach underwater, every ESC answering;
+    # srot #214, #219). None when nobody knows, or the board does not say.
+    kill_source:      Optional[str] = None
+    # The board's output inhibit, latched by a cut or unknown state until disarm.
+    kill_inhibit:     Optional[bool] = None

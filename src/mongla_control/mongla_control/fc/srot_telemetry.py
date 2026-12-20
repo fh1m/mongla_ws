@@ -181,9 +181,23 @@ class SrotTelemetry:
         else:
             kill = self._named_value('KILL')
             t.kill_switch = None if kill is None else (kill >= 0.5)
+            t.kill_source = None if kill is None else 'power board'
             fault = self._named_value('KILL_FAULT')
             t.kill_fault = (None if fault is None or fault != fault   # NaN: link invalid
                             else fault >= 0.5)
+        # The state the board itself acts on outranks the inference above: underwater
+        # the power board's link is gone and only the board knows the ESCs vouch for the
+        # power (srot #219). A board without it leaves the inference standing.
+        st = self._named_value(sp.KILL_ST_NAME)
+        if st is not None and st == st and st in (sp.KILL_ST_CLEAR, sp.KILL_ST_CUT,
+                                                  sp.KILL_ST_UNKNOWN, sp.KILL_ST_WITNESSED):
+            t.kill_switch = {sp.KILL_ST_CLEAR: False, sp.KILL_ST_CUT: True,
+                             sp.KILL_ST_UNKNOWN: None, sp.KILL_ST_WITNESSED: False}[int(st)]
+            t.kill_source = {sp.KILL_ST_CLEAR: 'power board', sp.KILL_ST_CUT: 'power board',
+                             sp.KILL_ST_WITNESSED: 'ESC witness'}.get(int(st))
+        inh = self._named_value(sp.KILL_INH_NAME)
+        if inh is not None and inh == inh:
+            t.kill_inhibit = inh >= 0.5
         return t
 
     # ------------------------------------------------------------------ #

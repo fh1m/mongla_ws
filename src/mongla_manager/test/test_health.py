@@ -507,3 +507,14 @@ def test_the_barometer_row_reads_what_the_gate_reads():
     assert R.barometer(none, sys_healthy=True).state is State.OK
     assert R.barometer(none, sys_healthy=None).state is State.UNKNOWN
     assert R.barometer(none).state is State.UNKNOWN
+
+
+def test_thruster_power_names_the_ESC_witness_and_the_inhibit():
+    """srot #219: underwater the board says who vouches for the power, and whether it
+    has latched the outputs off. Both reach the operator's sentence."""
+    h = R.thruster_power(False, 'ESC witness', False)
+    assert h.state == R.ok('x', '').state and 'witnessed by the ESCs' in h.evidence
+    h = R.thruster_power(None, None, True)
+    assert h.state == R.failed('x', '').state and 'INHIBITED' in h.evidence
+    assert R.thruster_power(None).state == R.unknown('x', '').state
+    assert R.thruster_power(False).evidence == 'thruster power live'
