@@ -15,7 +15,10 @@ displacement on /mongla/flow_path (NED, from flow and the board's heading) is ro
 into the body frame by the yaw at its start, so a back leg reads negative forward
 and a left leg negative right: every direction is scored, not just a length.
 The board's own velocity (/mongla/board_velocity, body frame) is integrated over the
-same leg beside it, rotated by the heading change, so the two paths can be compared.
+same leg beside it, rotated by the heading change, and the filter's /mongla/odom
+displacement (NED) is printed too, when its frame does not change across the leg:
+three paths, and where they disagree one of them is wrong. Only the flow path is
+graded; the bars were set for it.
 
 Bars (bottom-tracking.md section 5; measured-bars section 131):
 - each leg's displacement within max(5 % of its length, 2.5 cm) of the tape;
@@ -112,10 +115,16 @@ def score(run, truth):
                 bf += (va[0] * math.cos(dy) - va[1] * math.sin(dy)) * (tb - ta)
                 br += (va[0] * math.sin(dy) + va[1] * math.cos(dy)) * (tb - ta)
             board = (bf, br)
+        # The filter's track beside it: NED like the flow path, read only when its
+        # frame is the same at both ends (anchoring to the pool moves the origin).
+        odom = None
+        o0, o1 = _at(run.get('odom', []), t0), _at(run.get('odom', []), t1)
+        if o0 is not None and o1 is not None and o0[2] == o1[2]:
+            odom = _body(o1[0] - o0[0], o1[1] - o0[1], y0)
         passed = err <= bar and refused <= REFUSED_MAX
         ok = ok and passed
         rows.append({'type': typ, 'seconds': t1 - t0, 'tape': (tf, tr), 'flow': (fwd, right),
-                     'error_m': err, 'bar_m': bar, 'refused': refused, 'board': board,
+                     'error_m': err, 'bar_m': bar, 'refused': refused, 'board': board, 'odom': odom,
                      'pass': passed})
     closure = None
     if truth.get('closes') and legs:
@@ -134,6 +143,7 @@ def report(rows, closure, ok, latency=None):
             print(f'leg {i} {r["type"]}: FAIL {r["error"]}')
             continue
         board = f', board {r["board"][0]:+.3f}/{r["board"][1]:+.3f}' if r['board'] else ', board --'
+        board += f', odom {r["odom"][0]:+.3f}/{r["odom"][1]:+.3f}' if r.get('odom') else ', odom --'
         print(f'leg {i} {r["type"]:<12} tape {r["tape"][0]:+.3f}/{r["tape"][1]:+.3f} m, '
               f'flow {r["flow"][0]:+.3f}/{r["flow"][1]:+.3f}{board}; '
               f'error {r["error_m"]:.3f} m (bar {r["bar_m"]:.3f}), refused {100 * r["refused"]:.0f} % '
@@ -155,9 +165,9 @@ def read_bag(bag: Path):
                 rosbag2_py.ConverterOptions('cdr', 'cdr'))
     types = {t.name: t.type for t in reader.get_all_topics_and_types()}
     wanted = ['/mongla/move_report', '/mongla/flow_path', '/mongla/flow_path/status',
-              '/mongla/state', '/mongla/board_velocity']
+              '/mongla/state', '/mongla/board_velocity', '/mongla/odom']
     reader.set_filter(rosbag2_py.StorageFilter(topics=[w for w in wanted if w in types]))
-    run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': []}
+    run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': [], 'odom': []}
     lags = []
     while reader.has_next():
         topic, raw, t_ns = reader.read_next()
@@ -176,6 +186,9 @@ def read_bag(bag: Path):
             run['yaw'].append((t, float(m.yaw)))
         elif topic == '/mongla/board_velocity':
             run['board'].append((t, (m.twist.twist.linear.x, m.twist.twist.linear.y)))
+        elif topic == '/mongla/odom':
+            q = m.pose.pose.position
+            run['odom'].append((t, (q.x, q.y, m.header.frame_id)))
     lags.sort()
     return run, (lags[len(lags) // 2] if lags else None)
 
