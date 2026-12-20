@@ -23,8 +23,9 @@ graded; the bars were set for it.
 Bars (bottom-tracking.md section 5; measured-bars section 131):
 - each leg's displacement within max(5 % of its length, 2.5 cm) of the tape;
 - refused (blind) flow time under 10 % of each leg;
-- the whole path closes within 10 % of its taped length, when the truth says it
-  returns to the start ("closes": true).
+- the path closes within 10 % of its taped length, when the truth says it
+  returns to the start ("closes": true); "loop_legs": N scores the closure over
+  the first N legs only, so a leg that does not return (an arc) can follow.
 Falsified by a leg outside its bar with the lever arm, the height source and the
 exposure all logged. `--self-test` runs the scorer on synthetic runs whose answer
 was chosen, and fails unless it passes the right one and fails each wrong one.
@@ -127,9 +128,11 @@ def score(run, truth):
                      'error_m': err, 'bar_m': bar, 'refused': refused, 'board': board, 'odom': odom,
                      'pass': passed})
     closure = None
-    if truth.get('closes') and legs:
-        a, b = _at(path, legs[0][0]), _at(path, legs[-1][1])
-        perimeter = sum(math.hypot(float(t['forward_m']), float(t['right_m'])) for t in truth['legs'])
+    loop = int(truth.get('loop_legs', len(legs)))
+    if truth.get('closes') and legs and 0 < loop <= len(legs):
+        a, b = _at(path, legs[0][0]), _at(path, legs[loop - 1][1])
+        perimeter = sum(math.hypot(float(t['forward_m']), float(t['right_m']))
+                        for t in truth['legs'][:loop])
         if a is not None and b is not None and perimeter > 0:
             gap = math.hypot(b[0] - a[0], b[1] - a[1])
             closure = (gap, CLOSURE_FRACTION * perimeter)

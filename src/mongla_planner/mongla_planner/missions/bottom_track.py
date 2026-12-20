@@ -2,7 +2,8 @@
 
     0.4 m down -> a box on a held heading: forward 1 m, right 0.5 m, back 1 m, left 0.5 m
                -> a square of forward 1 m legs with four 90 degree turns right
-               -> out 2 m and back 2 m -> surface -> disarm
+               -> out 2 m and back 2 m
+               -> an arc: forward at 15 deg/s for 6 s (90 degrees right) -> surface
 
 Every leg is a move_distance, closed on the board's distance estimator from the
 downward camera's flow (it refuses without the measured-distance profile and fresh
@@ -18,7 +19,13 @@ After the run, put the taped legs, body frame at each leg's start, signed, in or
       {"forward_m": -1.0, "right_m": 0.0}, {"forward_m": 0.0, "right_m": -0.5},
       {"forward_m": 1.0, "right_m": 0.0}, {"forward_m": 1.0, "right_m": 0.0},
       {"forward_m": 1.0, "right_m": 0.0}, {"forward_m": 1.0, "right_m": 0.0},
-      {"forward_m": 2.0, "right_m": 0.0}, {"forward_m": -2.0, "right_m": 0.0}]}
+      {"forward_m": 2.0, "right_m": 0.0}, {"forward_m": -2.0, "right_m": 0.0},
+      {"forward_m": 0.9, "right_m": 0.4}],
+     "loop_legs": 10}
+
+The last entry is the arc's chord, taped from where it started to where it stopped,
+in the body frame at its start; it does not return, so `loop_legs` keeps it out of
+the closure.
 
     tools/pool/bottom_track_score.py RUN/bag truth.json
 
@@ -40,6 +47,9 @@ SETTLE_S     = 3.0      # at rest between legs: the tape is read on a still hull
 BOX = ((1.0, 'surge'), (0.5, 'sway'), (-1.0, 'surge'), (-0.5, 'sway'))
 SQUARE_SIDE_M = 1.0
 OUT_M = 2.0
+ARC_S = 6.0
+ARC_RATE_DEG_S = 15.0   # right: 90 degrees over ARC_S
+ARC_GAIN = 25.0
 
 
 def legs():
@@ -64,6 +74,10 @@ def run(mongla, log=None):
             mongla.pause(SETTLE_S)
             if turn:
                 mongla.yaw_right(turn, timeout=TURN_TIMEOUT, settle=SETTLE_S)
+        if log:
+            log(f'[TRACK] arc {ARC_RATE_DEG_S:+.0f} deg/s for {ARC_S:.0f} s')
+        mongla.move_arc(ARC_S, ARC_RATE_DEG_S, gain=ARC_GAIN, timeout=LEG_TIMEOUT)
+        mongla.pause(SETTLE_S)
     finally:
         try:
             mongla.surface()
