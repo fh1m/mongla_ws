@@ -1537,6 +1537,7 @@ function killRow(st, kill, fault, inh) {
   }
   if (kill === null) return ["kill", "-- (no power-board link)" + latched, latched ? "bad" : "stale"];
   return ["kill", (kill >= 0.5 ? "ENGAGED" : "clear") + f + latched, kill >= 0.5 || f || latched ? "bad" : ""];
+}
 
 // The live hold score (/mongla/hold_score, mongla_control/hold_score.py): the last
 // 20 s of the board's CTRL_TRACE against the same bars `srot_replay.py --review`
