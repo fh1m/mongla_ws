@@ -91,7 +91,7 @@ class LocalizationNode(LocalizationInputsMixin, LocalizationPublishMixin, Node):
         self._n = {'imu': 0, 'att': 0, 'depth': 0, 'yaw': 0, 'flow': 0,
                    'flow_refused': 0, 'depth_refused': 0, 'yaw_refused': 0,
                    'fix': 0, 'fix_refused': 0, 'zupt': 0, 'grid': 0, 'grid_refused': 0,
-                   'lane': 0, 'lane_refused': 0, 'model': 0, 'gap': 0}
+                   'lane': 0, 'lane_refused': 0, 'model': 0, 'board': 0, 'gap': 0}
         # Whether the OBSERVABILITY GATE is open, latched so it is published
         # only on change. See `_report_aiding`.
         self._aiding_state = None
@@ -199,6 +199,11 @@ class LocalizationNode(LocalizationInputsMixin, LocalizationPublishMixin, Node):
                                  self._on_flow_calibration, latched)
         self.create_subscription(Vector3Stamped, '/mongla/demand',
                                  self._on_demand, sensor_qos)
+        # The board's own velocity model, fused in a flow gap (_board_aid).
+        self.create_subscription(TwistWithCovarianceStamped, '/mongla/board_velocity',
+                                 self._on_board_velocity, sensor_qos)
+        self.create_subscription(String, '/mongla/board_velocity/status',
+                                 self._on_board_velocity_status, 10)
         # The floor's grid, which BOUNDS yaw drift without a magnetometer.
         self.create_subscription(
             FloorHeading, f'/mongla/vision/{cam}/floor_grid_deg',

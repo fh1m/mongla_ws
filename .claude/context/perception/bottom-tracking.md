@@ -72,7 +72,55 @@ Research for this pass: 11 searches here and about 28 by a Haiku researcher
    the adaptive baseline's slow end (0.5 s at 2 cm/s) the travel is 1 cm, far
    below a tile. Not a risk at our speeds; no change.
 
-## 4. The water test, written before the run (4ch.7)
+## 4. When the camera drops: dead reckoning on the board (4ch.9 to 4ch.17)
+
+Owner decisions, 2026-12-20: dead reckoning lives **on the board** and Kutum reads
+it, so there is one model; RPM drives it and the demand stands in when RPM is
+missing; every number is **learnt from the camera**, with no physics prior; the
+board runs a grey-box model and a residual network on Kutum is trained later, once
+water runs with healthy flow exist (DeepVL, arXiv 2502.07726, is the starting
+point, not the ceiling).
+
+**Why a model and not the accelerometer.** In a gap the accelerometer integrates
+its bias: 0.05 m/s^2 is 15 cm/s and 22 cm after 3 s, and it never stops growing
+(the 934 m filter divergence of 2026-12-18 is this with no aid at all). A thrust
+model's velocity is pulled by drag toward the speed the thrust holds, so its error
+is bounded however long the gap.
+
+**The board model** (srot-control-board#220, rev 21, `control/velocity_model.h`).
+Per body axis `v' = a+ u+ + a- u- - d1 v - d2 v|v|` plus the yaw-rate term, with
+`u` the axis input from each thruster's signed RPM through frame 4 (`rpm|rpm|`)
+and, side by side, from the mixer demand. It is learnt by recursive least squares
+over camera intervals and counts as known only when it has predicted the camera
+before seeing it, with both thrust numbers positive (a reversed motor refuses).
+Its velocity is blended with each camera sample by variance and carried by drag
+between samples; its sigma adapts to its own innovations. It runs every tick and
+streams `VM_V` (10 Hz, board time) and `VM_STAT`. A fused `move_distance` leg is
+carried by it through a gap of up to 3 s.
+
+**Kutum** reads `VM_V` (`SrotFC.board_velocity`), publishes
+`/mongla/board_velocity` stamped through the board clock map and
+`/mongla/board_velocity/status`, and the filter fuses it in a flow gap before its
+own demand model (`localization_inputs._board_aid`, variance doubled because the
+board re-anchored on the camera samples the filter already took). The host's
+`CommandVelocityModel` stays only for boards below rev 21.
+
+**Measured so far** (native truth test against a plant that is not the model:
+thruster lag, inflow and cross-flow thrust loss, pack sag, a current; camera 10 Hz,
+80 or 150 ms late): eight 3 s gaps worst 1.8 cm/s, mean NEES 1.04; a 10 s gap
+1.2 cm/s and 3.6 cm; RPM lost mid-gap carried by the demand model within 1.5 cm/s;
+half the thrust lost is refused within 30 s and relearnt. Through the filter, a
+30 s outage drifts at least five times less than the free inertial run
+(`test_the_board_velocity_bounds_the_drift_of_a_flow_outage`). None of it has run
+in water.
+
+**Open, each a bead:** persist the learnt numbers across a power cycle; the SD
+training log at loop rate (4ch.13); the Pico's closed-loop RPM mode (4ch.14); two
+laser dots for an image-borne height (4ch.15); a board-triggered camera (4ch.16);
+the residual network (4ch.12); the audit of board data no estimator reads yet
+(4ch.17: ESC voltage and current, mixer saturation, depth rate).
+
+## 5. The water test, written before the run (4ch.7)
 
 - move_distance 0.5, 1, 2 m on surge + and -, sway + and -; truth from taped
   marks or the lane stripes.

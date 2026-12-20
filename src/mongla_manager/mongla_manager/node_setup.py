@@ -716,3 +716,14 @@ class SetupMixin:
         self.create_subscription(
             TwistWithCovarianceStamped, '/mongla/vision/downward/velocity',
             self._on_flow_path, 10, callback_group=self.timer_group)
+        # The board's own velocity model (VM_V, firmware rev 21): the velocity its
+        # thrusters say the hull has, learnt from the camera and carried through a
+        # camera gap. The filter leans on it when flow is stale; Batighor shows
+        # which source carries it.
+        self._TwistCov = TwistWithCovarianceStamped
+        self._BoardVelocityStatus = String
+        self.board_velocity_publisher = self.create_publisher(
+            TwistWithCovarianceStamped, '/mongla/board_velocity', 10)
+        self.board_velocity_status_publisher = self.create_publisher(
+            String, '/mongla/board_velocity/status', 10)
+        self.create_timer(0.05, self._board_velocity_tick, callback_group=self.timer_group)

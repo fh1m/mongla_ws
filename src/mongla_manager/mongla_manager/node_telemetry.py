@@ -219,6 +219,51 @@ class TelemetryMixin:
         self.imu_rates_publisher.publish(m)
         self._drain_imu()
 
+    def _board_velocity_tick(self) -> None:
+        """The board's model velocity (VM_V) onto ROS, stamped on the board clock.
+
+        `/mongla/board_velocity`: body FRD at the IMU, x and y only; z and the
+        angular rows are marked unobserved (-1). Published only for a new board
+        sample and only once the board clock is mapped: an arrival stamp would
+        carry the link's jitter into the filter's lagged update.
+        `/mongla/board_velocity/status`, 1 Hz: what carries each axis and
+        whether the board streams at all, so silence reads as silence.
+        """
+        import json
+        board = getattr(self.fc, 'board_velocity', None)
+        bv = board() if board is not None else None
+        now = time.monotonic()
+        if bv is not None:
+            board_us = int(round(bv['board_s'] * 1e6))
+            clock = getattr(self, '_imu_clock', None)
+            if board_us != getattr(self, '_board_velocity_us', None) and clock is not None and clock.ready:
+                self._board_velocity_us = board_us
+                stamp_s = clock.to_host(bv['board_s'])
+                m = self._TwistCov()
+                m.header.stamp.sec = int(stamp_s)
+                m.header.stamp.nanosec = int((stamp_s - int(stamp_s)) * 1e9)
+                m.header.frame_id = _BODY_FRAME
+                m.twist.twist.linear.x = bv['vx']
+                m.twist.twist.linear.y = bv['vy']
+                m.twist.twist.linear.z = math.nan
+                cov = [0.0] * 36
+                var = bv['sigma'] ** 2
+                cov[0] = cov[7] = var
+                cov[14] = cov[21] = cov[28] = cov[35] = -1.0
+                m.twist.covariance = cov
+                self.board_velocity_publisher.publish(m)
+        if now - getattr(self, '_board_velocity_status_t', 0.0) < 1.0:
+            return
+        self._board_velocity_status_t = now
+        status = {'streaming': bv is not None}
+        if bv is not None:
+            status.update({k: bv[k] for k in ('source_x', 'source_y', 'carried', 'reversed',
+                                              'rpm_input')})
+            status.update(vx=round(bv['vx'], 3), vy=round(bv['vy'], 3), sigma=round(bv['sigma'], 3))
+        msg = self._BoardVelocityStatus()
+        msg.data = json.dumps(status)
+        self.board_velocity_status_publisher.publish(msg)
+
     def _reset_imu_epoch(self) -> None:
         """Forget sample ownership when ClockMap declares a discontinuity.
 

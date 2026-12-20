@@ -67,6 +67,13 @@ DEMAND_FRESH_S = 0.5
 # Flow newer than this means the camera is already reporting velocity, so a
 # ZUPT would add nothing and could only conflict with it.
 FLOW_FRESH_S = 1.0
+# The board's model velocity (/mongla/board_velocity, firmware rev 21). Fresh for
+# three of its 10 Hz samples; its status (carried or not) for three 1 Hz reports.
+BOARD_VELOCITY_FRESH_S = 0.3
+BOARD_STATUS_FRESH_S = 3.0
+# Its variance is doubled: the board re-anchors its model on the same camera
+# samples this filter took before the gap, so it is not wholly independent.
+BOARD_VELOCITY_INFLATE = 2.0
 
 
 def _stamp_s(header) -> float:
@@ -485,16 +492,62 @@ class LocalizationInputsMixin:
             self._centred_since = (now if getattr(self, '_thrust_seen', False)
                                    else -math.inf)
 
-    def _maybe_model_aid(self) -> None:
-        """When flow has gone quiet, aid velocity from the learned demand model.
+    def _on_board_velocity(self, msg: TwistWithCovarianceStamped) -> None:
+        """The board's model velocity: body FRD at the IMU, x and y only."""
+        v = msg.twist.twist.linear
+        var = max(float(msg.twist.covariance[0]), float(msg.twist.covariance[7]))
+        if not (math.isfinite(v.x) and math.isfinite(v.y) and math.isfinite(var) and var > 0.0):
+            return
+        self._board_velocity = (time.monotonic(), _opt_stamp(msg), float(v.x), float(v.y), var)
 
-        Only while flow is stale, on the same `FLOW_FRESH_S` the ZUPT uses, so
-        there is one notion of "flow is dead". With flow live the model would
-        be fed back the numbers it was fitted to -- agreement by construction.
+    def _on_board_velocity_status(self, msg: String) -> None:
+        """Whether a learnt model on the board carries both axes now."""
+        import json
+        try:
+            carried = bool(json.loads(msg.data).get('carried', False))
+        except (ValueError, AttributeError):
+            carried = False
+        self._board_carried = (time.monotonic(), carried)
+
+    def _board_aid(self) -> bool:
+        """In a flow gap, the board's model velocity, if a learnt model carries it.
+
+        One model, on the board (owner 2026-12-20): thrust from measured RPM,
+        learnt from the same camera, its error bounded by drag in a gap and its
+        sigma adapted to its own innovations (srot-control-board velocity_model).
+        The state is the IMU's velocity and so is the board's, so there is no
+        lever arm. Each board sample is fused once.
+        """
+        now = time.monotonic()
+        bv = getattr(self, '_board_velocity', None)
+        st = getattr(self, '_board_carried', None)
+        if (bv is None or now - bv[0] > BOARD_VELOCITY_FRESH_S or st is None
+                or now - st[0] > BOARD_STATUS_FRESH_S or not st[1]):
+            return False
+        heard, t, vx, vy, var = bv
+        if heard == getattr(self, '_board_aided_at', None):
+            return True                 # this sample is in; the board still carries it
+        var *= BOARD_VELOCITY_INFLATE
+        if not self._apply(t, lambda f: f.update_body_velocity_xy(vx, vy, var, var)):
+            return False
+        self._board_aided_at = heard
+        self._n['board'] += 1
+        return True
+
+    def _maybe_model_aid(self) -> None:
+        """When flow has gone quiet, aid velocity from a model.
+
+        The board's model first (`_board_aid`); the host's demand model only
+        when the board does not carry one (firmware before rev 21, or nothing
+        learnt yet). Only while flow is stale, on the same `FLOW_FRESH_S` the
+        ZUPT uses, so there is one notion of "flow is dead". With flow live a
+        model would be fed back the numbers it was fitted to.
         """
         if not self._model_aid:
             return
         if time.monotonic() - self._last_flow_t < FLOW_FRESH_S:
+            return
+        if self._board_aid():
             return
         if self._last_demand_t is None or time.monotonic() - self._last_demand_t > DEMAND_FRESH_S:
             return
