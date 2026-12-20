@@ -30,3 +30,16 @@ def test_the_mission_flies_the_legs_the_truth_template_names():
     assert len(legs) == 10
     assert {axis for _, axis, _ in legs} == {'surge', 'sway'}
     assert sum(1 for *_, turn in legs if turn) == 4
+
+
+def test_the_filters_track_is_reported_only_within_one_frame():
+    run, truth = bts.synthetic()
+    run['odom'] = [(t, (p[0], p[1], 'odom_ned')) for t, p in run['path']]
+    rows, _, ok = bts.score(run, truth)
+    assert ok and all(r['odom'] is not None for r in rows)
+    assert abs(rows[0]['odom'][0] - rows[0]['flow'][0]) < 1e-9
+    legs = bts.cut_legs(run['reports'])
+    t_mid = 0.5 * (legs[1][0] + legs[1][1])
+    run['odom'] = [(t, (p[0], p[1], 'pool' if t > t_mid else 'odom_ned')) for t, p in run['path']]
+    rows, _, _ = bts.score(run, truth)
+    assert rows[1]['odom'] is None and rows[0]['odom'] is not None   # anchored mid-leg: not read
