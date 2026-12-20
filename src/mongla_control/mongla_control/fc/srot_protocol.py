@@ -251,6 +251,12 @@ DIST_MAX_TIMEOUT_S = 300.0
 # once a second (mav_stream.cpp). Three missed announcements and it is not known.
 VELOCITY_INGEST_NAME = 'DIST_CAP'
 VELOCITY_INGEST_MAX_AGE_S = 3.0
+# What the board did with each velocity sample: NAMED_VALUE_INT VEL_OK and VEL_REJ,
+# running counts since boot, at most 5 Hz once it has seen one (task_mavlink.cpp
+# reportBenchVelocity). Host 'sent' is ours; these are the board's 'accepted'.
+VEL_ACCEPTED_NAME = 'VEL_OK'
+VEL_REJECTED_NAME = 'VEL_REJ'
+VEL_COUNT_MAX_AGE_S = 1.0      # five reports; a quiet counter is not a working one
 # A board built with the fused distance leg (srot-control-board#132) runs its
 # own estimator on its own IMU, and says so with FLOW_CAP. It then takes message
 # 103 only from the camera component: the camera's own measurement, never our

@@ -207,6 +207,42 @@ class SrotUplink:
         """
         self._velocity_ingest_mono = time.monotonic()
 
+    def note_velocity_count(self, name: str, value: float) -> None:
+        """The board's running VEL_OK / VEL_REJ count (reader thread)."""
+        now = time.monotonic()
+        counts = getattr(self, '_vel_counts', None)
+        if counts is None:
+            counts = self._vel_counts = {}
+        last = counts.get(name)
+        grew = last is not None and value > last[0]
+        counts[name] = (value, now, now if grew else (last[2] if last else None))
+
+    def board_velocity_verdict(self) -> str:
+        """What the board did with our velocity samples lately, in words.
+
+        'accepting', 'REJECTING' (rejects rising, nothing accepted), 'not counting'
+        (counts fresh but neither moving), or '' when the board says nothing: an
+        older build, a stock one, or no sample seen since boot. Kept apart from
+        whether we sent one.
+        """
+        counts = getattr(self, '_vel_counts', {})
+        now = time.monotonic()
+
+        def recent(name):
+            c = counts.get(name)
+            if c is None or now - c[1] > sp.VEL_COUNT_MAX_AGE_S:
+                return None
+            return c[2] is not None and now - c[2] <= sp.VEL_COUNT_MAX_AGE_S
+        ok, rej = recent(sp.VEL_ACCEPTED_NAME), recent(sp.VEL_REJECTED_NAME)
+        if ok is None and rej is None:
+            return ''
+        if ok:
+            return 'accepting'
+        if rej:
+            return (f'REJECTING ({int(counts[sp.VEL_REJECTED_NAME][0])} rejected '
+                    f'since boot)')
+        return 'not counting'
+
     def ingests_velocity(self) -> bool:
         """Whether the board said so within the last three announcements."""
         heard = getattr(self, '_velocity_ingest_mono', None)

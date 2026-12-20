@@ -131,7 +131,9 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
         # COMMAND_ACK: Hengla addresses each ACK to its requester, and Bondor's
         # landed in the one slot on top of ours (#627).
         note_ack = getattr(self.fc, 'note_command_ack', None)
-        _DEMUX = {'NAMED_VALUE_FLOAT': note, 'BATTERY_STATUS': note_batt,
+        # NAMED_VALUE_INT carries the board's velocity-ingest counts (VEL_OK,
+        # VEL_REJ, #602); same per-name table, same one-slot reason.
+        _DEMUX = {'NAMED_VALUE_FLOAT': note, 'NAMED_VALUE_INT': note, 'BATTERY_STATUS': note_batt,
                   'STATUSTEXT': note_text, 'PARAM_VALUE': note_param,
                   'COMMAND_ACK': note_ack}
         # ESC_STATUS: motors 1-4 and 5-8 back to back, one slot. pymavlink has no

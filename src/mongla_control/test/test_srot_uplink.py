@@ -333,3 +333,79 @@ def test_flow_packet_goes_out_as_the_camera_and_the_next_packet_is_ours_again():
     assert (flow.x, flow.y, flow.z) == pytest.approx((0.31, -0.07, 0.0))
     assert (flow.covariance[0], flow.covariance[4]) == pytest.approx((0.0004, 0.0009))
     assert beat.get_srcComponent() == sp.SOURCE_COMPID
+
+
+# --------------------------------------------------------------------------- #
+#  #602: what the board did with our velocity, apart from what we sent
+# --------------------------------------------------------------------------- #
+class _Int:
+    """A NAMED_VALUE_INT as the reader thread hands it over."""
+
+    def __init__(self, name, value):
+        self.name, self.value = name, value
+
+    def get_type(self):
+        return 'NAMED_VALUE_INT'
+
+
+def _board(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr('mongla_control.fc.srot_uplink.time.monotonic', lambda: clock[0])
+    monkeypatch.setattr('mongla_control.fc.srot_fc.time.monotonic', lambda: clock[0])
+    fc = SrotFC.__new__(SrotFC)
+    fc._named_cache = {}
+    return fc, clock
+
+
+def _report(fc, clock, ok, rej, dt=0.2):
+    clock[0] += dt
+    fc.note_named_value(_Int(sp.VEL_ACCEPTED_NAME, ok))
+    fc.note_named_value(_Int(sp.VEL_REJECTED_NAME, rej))
+
+
+def test_a_board_that_never_counted_says_nothing(monkeypatch):
+    fc, _ = _board(monkeypatch)
+    assert fc.board_velocity_verdict() == ''
+
+
+def test_accepted_samples_rising_read_accepting(monkeypatch):
+    fc, clock = _board(monkeypatch)
+    for i in range(5):
+        _report(fc, clock, 10 + i, 2)
+    assert fc.board_velocity_verdict() == 'accepting'
+
+
+def test_only_rejects_rising_read_REJECTING_with_the_count(monkeypatch):
+    fc, clock = _board(monkeypatch)
+    for i in range(5):
+        _report(fc, clock, 10, 3 + i)
+    assert fc.board_velocity_verdict() == 'REJECTING (7 rejected since boot)'
+
+
+def test_counts_that_stop_moving_are_not_a_working_uplink(monkeypatch):
+    fc, clock = _board(monkeypatch)
+    _report(fc, clock, 10, 2)
+    _report(fc, clock, 11, 2)
+    for _ in range(8):
+        _report(fc, clock, 11, 2)
+    assert fc.board_velocity_verdict() == 'not counting'
+
+
+def test_a_silent_board_goes_back_to_nothing_not_a_stale_accepting(monkeypatch):
+    fc, clock = _board(monkeypatch)
+    for i in range(5):
+        _report(fc, clock, 10 + i, 2)
+    clock[0] += sp.VEL_COUNT_MAX_AGE_S + 0.1
+    assert fc.board_velocity_verdict() == ''
+
+
+def test_a_float_of_the_same_name_is_not_a_count(monkeypatch):
+    fc, clock = _board(monkeypatch)
+
+    class _F(_Int):
+        def get_type(self):
+            return 'NAMED_VALUE_FLOAT'
+    for i in range(5):
+        clock[0] += 0.2
+        fc.note_named_value(_F(sp.VEL_ACCEPTED_NAME, 10 + i))
+    assert fc.board_velocity_verdict() == ''
