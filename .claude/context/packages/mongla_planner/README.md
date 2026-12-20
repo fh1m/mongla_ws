@@ -154,6 +154,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `run_budget.py` | What is still worth attempting, given the clock. Effort is not points. |
 | `timed_mission.py` | Validated control-only mission files shared with the Bondor operator workflow. |
 | `vision_dsl.py` | mongla.vision.* closed-loop sub-namespace (two verbs). |
+| `missions/bottom_track.py` | the downward camera measures every leg; score it against the tape. |
 | `missions/competition_config.py` | Competition pool-day constants for RoboSub 2026. |
 | `missions/demo_dual_camera.py` | gate → bin → torpedo across TWO cameras, ONE detector at a time. |
 | `missions/demo_find_person.py` | canonical vision-driven mission for desk/thruster testing. |
