@@ -209,12 +209,13 @@ def _require_srot_vision_mode(fc, log, verb: str, abort_fn=None, *,
     if mode == _SROT_VISION_TARGET_MODE:
         return mode
     if mode == 'POS_HOLD':
-        # DEPTH_HOLD's depth and heading, and a centred stick holds the point on
-        # flow: the verb drives, and when its demand falls inside the board's 5 %
-        # deadband the hull brakes and holds where it is (pos_hold.h).
+        # DEPTH_HOLD's depth and heading, and the point held on flow. Above the
+        # board's 5 % deadband the verb drives the hull; under it (from 1 %) the
+        # demand moves the held point and the hold's loop flies it, so the last
+        # centimetres are closed against the current (pos_hold.h, srot #223).
         if log is not None:
             log.info(f'[CMD  ] {verb}: staying in POS_HOLD -- a demand under 5 % '
-                     f'is a hold on flow, not a correction')
+                     f'moves the held point; centred, it holds')
         return mode
     if keep_mode:
         if mode in _SROT_VISION_MODES:
