@@ -1039,7 +1039,7 @@ A search pattern using the air figure would believe it sweeps 37 % more course t
 |---|---|---|
 | absorbs red first | colour thresholds, contrast tricks | red at 36–44 % of the strongest channel |
 | bends light at a flat port | any angle taken in air | 63.8° in air → **46.7°** by Snell (not yet checked in water) |
-| blocks radio | telemetry, GPS, rescue | no link below the surface |
+| blocks radio | telemetry, GPS, rescue | 2.4 GHz kill link dead 15 cm down (2026-12-18) |
 | moves while you decide | dead reckoning | 0.12 m/s current → **1.374 m** of drift in 40 s |
 
 **Warning: Image enhancement** — the first fix every underwater tutorial suggests — was measured
