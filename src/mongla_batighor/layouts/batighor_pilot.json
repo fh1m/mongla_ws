@@ -211,6 +211,11 @@
           "value": "/mongla/velocity_uplink/status.data",
           "label": "velocity uplink",
           "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/mongla/pos_hold.data",
+          "label": "flow hold",
+          "timestampMethod": "receiveTime"
         }
       ],
       "isSynced": false,
@@ -1108,7 +1113,7 @@
                 },
                 "splitPercentage": 21.4
               },
-              "splitPercentage": 39.1
+              "splitPercentage": 44.0
             },
             "splitPercentage": 50.0
           }
@@ -1355,7 +1360,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "076420397dad"
+    "layoutRev": "a937def76b46"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
