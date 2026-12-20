@@ -103,8 +103,12 @@ def test_a_real_bag_of_the_real_messages_is_read(tmp_path):
               '/mongla/state': 'mongla_interfaces/msg/MonglaState',
               '/mongla/board_velocity': 'geometry_msgs/msg/TwistWithCovarianceStamped',
               '/mongla/odom': 'nav_msgs/msg/Odometry'}
-    for name, typ in topics.items():
-        w.create_topic(rosbag2_py.TopicMetadata(name=name, type=typ, serialization_format='cdr'))
+    for i, (name, typ) in enumerate(topics.items()):
+        try:                                   # jazzy numbers its topics
+            meta = rosbag2_py.TopicMetadata(id=i, name=name, type=typ, serialization_format='cdr')
+        except TypeError:                      # humble does not
+            meta = rosbag2_py.TopicMetadata(name=name, type=typ, serialization_format='cdr')
+        w.create_topic(meta)
     for k in range(10):
         t = 1_000_000_000 * (k + 1)
         rep = MoveReport(); rep.type = 'distance'; rep.phase = 'cruise' if k < 6 else 'done'
