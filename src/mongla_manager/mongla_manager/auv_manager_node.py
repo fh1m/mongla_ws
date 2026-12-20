@@ -139,6 +139,9 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
         # ESC_STATUS: motors 1-4 and 5-8 back to back, one slot. pymavlink has no
         # entry for 291, so it arrives under this name.
         _DEMUX['UNKNOWN_291'] = getattr(self.fc, 'note_esc_status', None)
+        # DEBUG_VECT VM_V: the board's model velocity at 10 Hz (rev 21). Other
+        # DEBUG_VECT names share the slot, so the hook sees every one.
+        _DEMUX['DEBUG_VECT'] = getattr(self.fc, 'note_board_velocity', None)
         # SCALED_IMU2 + ATTITUDE: EVERY sample, not whichever one a 50 Hz timer
         # happens to find in a one-slot cache. Polling a 50 Hz stream at 50 Hz
         # aliases -- measured 2026-09-15: 384 of 2501 `/mongla/imu` messages

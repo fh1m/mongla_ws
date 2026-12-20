@@ -144,6 +144,23 @@ Pushed to the firmware's `main` without pull requests; the drift test found them
   pusher at the stern, the bow at the other end; and active-output masks (paired Pico
   protocol 3), so a motor test on an inactive output (M8) is denied.
 
+## Revision 21 (srot-control-board `model-aided-velocity`, 2026-12-20)
+
+- **21**: a velocity model on the board (`control/velocity_model.h`,
+  `control/dead_reckoning.h`). Per body axis, thrust from each thruster's measured RPM
+  through the frame (and, beside it, the mixer demand) against linear and quadratic
+  drag, learnt from the downward camera alone and known only when it predicts the
+  camera before seeing it. It is streamed as `VM_V` (DEBUG_VECT, 10 Hz: body vx, vy,
+  the larger sigma, board time) and `VM_STAT` (which source carries each axis, what is
+  known, a reversed input). A fused `move_distance` leg is carried by it through a
+  camera gap of up to 3 s, where it used to end `VELOCITY_LOST` 400 ms after the last
+  capture.
+
+The host reads `VM_V` (`SrotFC.board_velocity`), publishes `/mongla/board_velocity`,
+and the filter fuses it in a flow gap before its own demand model. A board below 21
+sends no `VM_V`; the host then reads silence and keeps its demand model, so the floor
+stays 20.
+
 **The floor is 20 here.** This host models frame 4 and its mask, which exist from 20;
 gains tuned before 17 do not carry; 18 names the battery roles. The vehicle flies frame
 4 (owner, 2026-12-10), and `hull_geometry.yaml` `frame` records its bow (-z). The ICM-42605

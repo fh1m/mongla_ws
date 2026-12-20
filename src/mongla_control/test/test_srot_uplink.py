@@ -434,3 +434,49 @@ def test_lever_arm_refuses_rather_than_guess():
                   {**good, 'yaw_rate': float('nan')}):
         vx, vy, why = remove_lever_arm(0.1, 0.2, rates, (0.25, 0.0, 0.0))
         assert vx is None and vy is None and why
+
+
+# --------------------------------------------------------------------------- #
+#  The board's model velocity (VM_V, VM_STAT; firmware rev 21)
+# --------------------------------------------------------------------------- #
+
+class _Vect:
+    def __init__(self, name='VM_V', t=5_000_000, x=0.3, y=-0.1, z=0.02):
+        self.name, self.time_usec, self.x, self.y, self.z = name, t, x, y, z
+
+
+class _Named:
+    def __init__(self, name, value):
+        self.name, self.value = name, value
+
+    def get_type(self):
+        return 'NAMED_VALUE_FLOAT'
+
+
+def test_vm_v_is_decoded_with_its_board_time_and_status():
+    fc = SrotFC(_Master(), log=None)
+    assert fc.board_velocity() is None                   # nothing streamed: None, not zeros
+    fc.note_board_velocity(_Vect())
+    bv = fc.board_velocity()
+    assert bv['board_s'] == pytest.approx(5.0) and bv['vx'] == pytest.approx(0.3)
+    assert bv['vy'] == pytest.approx(-0.1) and bv['sigma'] == pytest.approx(0.02)
+    assert bv['carried'] is False and bv['source_x'] == 'unknown'   # no VM_STAT yet
+    # source_x rpm (2), source_y demand (3), flags carried + rpm input.
+    code = 2 + 4 * 3 + 16 * (sp.VM_FLAG_CARRIED | sp.VM_FLAG_RPM_INPUT)
+    fc.note_named_value(_Named('VM_STAT', float(code)))
+    bv = fc.board_velocity()
+    assert (bv['source_x'], bv['source_y']) == ('rpm', 'demand')
+    assert bv['carried'] and bv['rpm_input'] and not bv['reversed']
+
+
+def test_vm_v_refuses_what_is_not_a_measurement():
+    fc = SrotFC(_Master(), log=None)
+    fc.note_board_velocity(_Vect(name='OTHER'))
+    fc.note_board_velocity(_Vect(x=math.nan))
+    fc.note_board_velocity(_Vect(z=0.0))
+    fc.note_board_velocity(_Vect(t=0))
+    assert fc.board_velocity() is None
+    fc.note_board_velocity(_Vect())
+    got = fc._board_velocity
+    fc._board_velocity = got[:4] + (got[4] - 2.0 * sp.BOARD_VELOCITY_MAX_AGE_S,)
+    assert fc.board_velocity() is None                   # a stopped stream reads None

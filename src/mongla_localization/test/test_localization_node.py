@@ -87,7 +87,7 @@ def _node(disarmed: bool = False):
     obj._n = {'imu': 0, 'att': 0, 'depth': 0, 'yaw': 0, 'flow': 0, 'fix': 0, 'fix_refused': 0,
               'flow_refused': 0, 'depth_refused': 0, 'yaw_refused': 0,
               'zupt': 0, 'grid': 0, 'grid_refused': 0,
-              'lane': 0, 'lane_refused': 0, 'model': 0, 'gap': 0, 'gated': 0}
+              'lane': 0, 'lane_refused': 0, 'model': 0, 'board': 0, 'gap': 0, 'gated': 0}
     obj._attitude_sigma_deg = 0.5
     obj._zupt_sigma = 0.01
     obj._zupt_enabled = True
@@ -1584,3 +1584,73 @@ def test_the_motion_verdict_expires_when_flow_stops():
     assert n._pub_motion.sent == ['ok', 'unknown']
     n._expire_motion(200.0)
     assert n._pub_motion.sent == ['ok', 'unknown'], 'once, on change'
+
+
+def _board(n, vx=0.3, vy=0.0, sigma=0.03, carried=True, age=0.0):
+    """The board's model velocity and its status, as the manager publishes them."""
+    import json
+    lin = SimpleNamespace(x=vx, y=vy, z=float('nan'))
+    cov = [0.0] * 36
+    cov[0] = cov[7] = sigma ** 2
+    msg = SimpleNamespace(twist=SimpleNamespace(twist=SimpleNamespace(linear=lin), covariance=cov),
+                          header=SimpleNamespace(stamp=SimpleNamespace(sec=0, nanosec=0)))
+    n._on_board_velocity(msg)
+    n._on_board_velocity_status(SimpleNamespace(data=json.dumps({'carried': carried})))
+    if age:
+        heard, t, x, y, var = n._board_velocity
+        n._board_velocity = (heard - age, t, x, y, var)
+
+
+def test_the_board_velocity_carries_a_flow_gap_before_the_host_model():
+    """One model, on the board: in a gap it is fused, and the host's demand
+    model, which learnt its own copy, stays quiet."""
+    n = _node()
+    _taught(n)
+    _board(n)
+    n._last_flow_t = time.monotonic()                     # flow live: nothing
+    n._maybe_model_aid()
+    assert n._n['board'] == 0 and n._n['model'] == 0
+    n._last_flow_t = time.monotonic() - 2.0 * li.FLOW_FRESH_S
+    n._maybe_model_aid()
+    assert n._n['board'] == 1 and n._n['model'] == 0
+    n._maybe_model_aid()                                  # the same sample is not fused twice
+    assert n._n['board'] == 1 and n._n['model'] == 0
+
+
+def test_a_board_model_not_carried_or_stale_hands_back_to_the_host_model():
+    n = _node()
+    _taught(n)
+    n._last_flow_t = time.monotonic() - 2.0 * li.FLOW_FRESH_S
+    _board(n, carried=False)
+    n._maybe_model_aid()
+    assert n._n['board'] == 0 and n._n['model'] == 1
+    _board(n, age=2.0 * li.BOARD_VELOCITY_FRESH_S)
+    n._maybe_model_aid()
+    assert n._n['board'] == 0 and n._n['model'] == 2
+    bad = _node()
+    _board(bad, sigma=float('nan'))
+    assert getattr(bad, '_board_velocity', None) is None  # a non-finite sigma is not stored
+
+
+def test_the_board_velocity_bounds_the_drift_of_a_flow_outage():
+    """Closed loop through the node's own path, scored against truth: 30 s with
+    no flow, a 0.02 m/s^2 accelerometer bias, the hull cruising at 0.3 m/s, the
+    board's model 2 cm/s noisy at its stated sigma. Position error must be at
+    least five times smaller than the free inertial run."""
+    rng = np.random.default_rng(5)
+
+    def run(aid):
+        n = _node()
+        n._filter.X = State(v=np.array([0.3, 0.0, 0.0]))
+        n._last_flow_t = 0.0
+        dt = 0.02
+        for k in range(int(30.0 / dt)):
+            n._filter.predict((0.0, 0.0, 0.0), (0.02, 0.0, -9.80665), dt)
+            if aid and k % 5 == 0:
+                _board(n, vx=0.3 + rng.normal(0, 0.02), vy=rng.normal(0, 0.02), sigma=0.02)
+                n._maybe_model_aid()
+        return abs(n._filter.X.p[0] - 0.3 * 30.0), n._n['board']
+
+    (free, _), (aided, fused) = run(False), run(True)
+    assert fused >= 290, fused
+    assert free > 5.0 * aided, (free, aided)

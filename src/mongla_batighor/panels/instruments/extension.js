@@ -1588,7 +1588,19 @@ function trackView(s) {
       svg("circle", { cx: 100, cy: 100, r: 3 }),
       svg("circle", { cx: 100 + last[1] * k, cy: 100 - last[0] * k, r: 4, class: "bad" })),
     el("div", { class: "note" }, `N up, half width ${num(span, 2)} m; lever arm ${st.lever_arm}${st.armed ? "" : "; disarmed"}`),
+    boardModelLine(s.bv, ageS(s.bvAt)),
   ];
+}
+
+// The board's velocity model in one line. Silence is said as silence: a board
+// below firmware rev 21 sends none, and a stale status is not the last one.
+function boardModelLine(bv, age) {
+  if (!bv || age > HEALTH_STALE_S) return el("div", { class: "note" }, "board model: no status");
+  if (!bv.streaming) return el("div", { class: "note" }, "board model: not streaming (firmware before rev 21?)");
+  const carried = bv.carried ? "carries both axes" : "not learnt yet";
+  const warn = bv.reversed ? "; a thruster input reads REVERSED" : "";
+  return el("div", { class: bv.reversed ? "note bad" : "note" },
+    `board model: surge ${bv.source_x}, sway ${bv.source_y}, sigma ${num(bv.sigma, 3)} m/s, ${carried}${warn}`);
 }
 
 const INSTRUMENTS = {
@@ -1998,16 +2010,18 @@ const INSTRUMENTS = {
     },
   },
 
-  // The hull and its power, from the SROT power board over ESP-NOW (HULL_KPA,
-  // KILL, the packs) and the board: the same rows as mongla-dash's HULL AND
-  // POWER panel. A channel older than 2 s is absent and reads "--", never 0:
-  // a zero hull pressure would read as a vacuum. The trend is ten minutes of
-  // HULL_DKPA, the change since the hull was sealed, because a seal that is
-  // going shows as a slope long before a leak sensor gets wet.
+  // The flow path the downward camera alone says the hull drove, and what the
+  // board's velocity model is doing beside it: which source carries each axis
+  // (camera, the RPM model, the demand model, or nothing) and its sigma, so a
+  // camera gap shows what is holding the velocity.
   Track: {
     title: "Track",
-    topics: ["/mongla/flow_path", "/mongla/flow_path/status"],
+    topics: ["/mongla/flow_path", "/mongla/flow_path/status", "/mongla/board_velocity/status"],
     fold(s, topic, m) {
+      if (topic === "/mongla/board_velocity/status") {
+        try { s.bv = JSON.parse(m.data); s.bvAt = heard(); } catch { /* keep */ }
+        return;
+      }
       if (topic === "/mongla/flow_path/status") {
         try {
           const st = JSON.parse(m.data);
@@ -2030,6 +2044,12 @@ const INSTRUMENTS = {
     draw(s) { return holdView(s.h, ageS(s.at)); },
   },
 
+  // The hull and its power, from the SROT power board over ESP-NOW (HULL_KPA,
+  // KILL, the packs) and the board: the same rows as mongla-dash's HULL AND
+  // POWER panel. A channel older than 2 s is absent and reads "--", never 0:
+  // a zero hull pressure would read as a vacuum. The trend is ten minutes of
+  // HULL_DKPA, the change since the hull was sealed, because a seal that is
+  // going shows as a slope long before a leak sensor gets wet.
   Hull: {
     title: "Hull",
     topics: ["/mongla/board_link", "/mongla/thruster_pack", "/mongla/state"],

@@ -14,6 +14,7 @@ from mongla_localization.localization_node import (  # noqa: E402
     ACCEL_BIAS_PRIOR, LocalizationNode)
 
 HEARS = {'/mongla/imu', '/mongla/state', '/mongla/demand',
+         '/mongla/board_velocity', '/mongla/board_velocity/status',
          '/mongla/vision/downward/velocity', '/mongla/vision/downward/flow_calibration',
          '/mongla/vision/downward/floor_grid_deg', '/mongla/vision/downward/lane_heading_deg',
          '/mongla/localization/fix', '/mongla/localization/heading'}

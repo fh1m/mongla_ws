@@ -257,6 +257,22 @@ VELOCITY_INGEST_MAX_AGE_S = 3.0
 VEL_ACCEPTED_NAME = 'VEL_OK'
 VEL_REJECTED_NAME = 'VEL_REJ'
 VEL_COUNT_MAX_AGE_S = 1.0      # five reports; a quiet counter is not a working one
+# The board's own velocity model (srot-control-board rev 21, control/dead_reckoning.h):
+# thrust from measured RPM through the frame, learnt from the downward camera, carried
+# by drag through a camera gap. DEBUG_VECT VM_V at 10 Hz: x, y the body velocity
+# (forward, starboard, m/s), z the larger axis sigma, time_usec the board time it is
+# about. VM_STAT in the named batch: source_x + 4 * source_y + 16 * flags.
+BOARD_VELOCITY_NAME = 'VM_V'
+BOARD_VELOCITY_STATUS_NAME = 'VM_STAT'
+BOARD_VELOCITY_MAX_AGE_S = 0.3        # three samples
+BOARD_VELOCITY_SOURCES = ('none', 'camera', 'rpm', 'demand')
+VM_FLAG_RPM_KNOWN_X = 1
+VM_FLAG_RPM_KNOWN_Y = 2
+VM_FLAG_DEMAND_KNOWN_X = 4
+VM_FLAG_DEMAND_KNOWN_Y = 8
+VM_FLAG_REVERSED = 16
+VM_FLAG_RPM_INPUT = 32
+VM_FLAG_CARRIED = 64                  # a learnt model carries both axes now
 # A board built with the fused distance leg (srot-control-board#132) runs its
 # own estimator on its own IMU, and says so with FLOW_CAP. It then takes message
 # 103 only from the camera component: the camera's own measurement, never our
@@ -735,7 +751,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 20
+FW_BEHAVIOUR_REV = 21
 
 # The ESP32-to-Pico thruster link protocol the board arms with (firmware
 # shared/thruster_link_proto.h TL_PROTOCOL_REV; rev 19-20 refuse to arm with any

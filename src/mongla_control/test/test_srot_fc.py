@@ -1015,9 +1015,10 @@ def test_sys_status_extended_health_is_not_readable_on_this_pymavlink():
 
 
 def test_behaviour_rev_required_still_matches_what_we_assume():
-    """The host mirrors rev 20 and requires it: frame 4 and its active-output
-    mask exist from 20, and rev 17 changed the units of the gains."""
-    assert sp.FW_BEHAVIOUR_REV == 20
+    """The host mirrors rev 21 and requires 20: frame 4 and its active-output
+    mask exist from 20, and rev 17 changed the units of the gains. Rev 21's
+    board velocity (VM_V) is read when present and its absence is silence."""
+    assert sp.FW_BEHAVIOUR_REV == 21
     assert sp.FW_BEHAVIOUR_REV_REQUIRED == 20
     assert sp.ARC_MIN_BEHAVIOUR_REV == 16
 

@@ -221,6 +221,56 @@ class SrotUplink:
         return heard is not None and (
             time.monotonic() - heard <= sp.VELOCITY_INGEST_MAX_AGE_S)
 
+    def note_board_velocity(self, msg) -> None:
+        """Reader-thread hook for DEBUG_VECT: keeps VM_V, the board's model velocity.
+
+        Every sample, not pymavlink's one slot: DEBUG_VECT may carry other names.
+        A non-finite or negative value is dropped, never stored as a number.
+        """
+        name = getattr(msg, 'name', '')
+        name = (name.decode() if isinstance(name, bytes) else str(name)).strip('\x00').strip()
+        if name != sp.BOARD_VELOCITY_NAME:
+            return
+        try:
+            vals = (float(msg.x), float(msg.y), float(msg.z))
+            board_us = int(msg.time_usec)
+        except (AttributeError, TypeError, ValueError):
+            return
+        if not all(math.isfinite(v) for v in vals) or vals[2] <= 0.0 or board_us <= 0:
+            return
+        self._board_velocity = (board_us, vals[0], vals[1], vals[2], time.monotonic())
+
+    def board_velocity(self) -> Optional[dict]:
+        """The board's model velocity, or None when it is not streaming.
+
+        {'board_s', 'vx', 'vy', 'sigma', 'age_s', 'source_x', 'source_y',
+        'carried', 'reversed', 'rpm_input'}: body FRD at the IMU, m/s; sigma
+        the larger axis's. `carried` is whether a learnt model carries both
+        axes now, read from VM_STAT; unknown status is not carried.
+        """
+        got = getattr(self, '_board_velocity', None)
+        if got is None:
+            return None
+        board_us, vx, vy, sigma, heard = got
+        age = time.monotonic() - heard
+        if age > sp.BOARD_VELOCITY_MAX_AGE_S:
+            return None
+        out = {'board_s': board_us * 1e-6, 'vx': vx, 'vy': vy, 'sigma': sigma,
+               'age_s': age, 'source_x': 'unknown', 'source_y': 'unknown',
+               'carried': False, 'reversed': False, 'rpm_input': False}
+        stat = self._named_value(sp.BOARD_VELOCITY_STATUS_NAME, max_age_s=3.0) \
+            if hasattr(self, '_named_value') else None
+        if stat is not None and math.isfinite(stat) and 0 <= stat < 4096:
+            code = int(stat)
+            names = sp.BOARD_VELOCITY_SOURCES
+            out['source_x'] = names[code % 4]
+            out['source_y'] = names[(code // 4) % 4]
+            flags = code // 16
+            out['carried'] = bool(flags & sp.VM_FLAG_CARRIED)
+            out['reversed'] = bool(flags & sp.VM_FLAG_REVERSED)
+            out['rpm_input'] = bool(flags & sp.VM_FLAG_RPM_INPUT)
+        return out
+
     def note_manual_ext(self, bits: int) -> None:
         """The board announced which MANUAL_CONTROL extension axes it reads."""
         self._manual_ext = (int(bits), time.monotonic())
