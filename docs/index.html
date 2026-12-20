@@ -112,40 +112,67 @@
     </div>
     <div class="f"><span class="silk">Tests</span><b>7 620</b><span>passing, none failing</span></div>
     <div class="s"><span class="silk">Status</span><b>Submitted for SAUVC 2027</b><span>On 2026-12-18 Mongla flew its pre-qualification video untethered and autonomous, and Team Compasless has submitted it: <a href="#sauvc-video">watch it</a>, then read <a href="sauvc-2027.html">what the water taught us</a>. Five runs of the route that night, five completed; every dive arrived within 1.5 cm, depth held to 1.1 cm sd. The Mongla and SROT control stack is matured and water-tested: every move the board runs has flown in water. Vision, localization and position control have not, yet.</span></div>
-    <div class="g warn"><span class="silk">In water</span><b>2 dives</b><span>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has been in water: 2 recorded dives, the latest on 2026-12-15 (W-MONGLA-AUTO); autonomous, untethered missions on the board's depth and heading; no vision, no localization and no position control has run in water. Its predecessors competed at RoboSub 2025 and 2026 (<a href="https://github.com/fh1m/mongla_ws/blob/main/docs/evidence/lineage.md">lineage</a>).</span></div>
+    <div class="g"><span class="silk">In water</span><b>3 days · 12 untethered</b><span>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has been in water: 3 recorded days and 12 untethered autonomous runs, the latest on 2026-12-18 (W-MONGLA-SAUVC-VIDEO); autonomous, untethered missions and the whole board move set on the board's depth and heading; no vision, no localization and no position control has run in water. Its predecessors competed at RoboSub 2025 and 2026 (<a href="https://github.com/fh1m/mongla_ws/blob/main/docs/evidence/lineage.md">lineage</a>).</span></div>
   </div>
  </div>
 </section>
 
 <section class="reel" id="sauvc-video" aria-labelledby="reel-title">
- <div class="wrap">
-  <div class="reel__head">
+ <div class="wrap reel__grid">
+  <div class="reel__side">
    <span class="silk silk--lit">SAUVC 2027 · pre-qualification · submitted</span>
-   <h2 id="reel-title">The video Mongla sent to Singapore</h2>
-   <p class="sub">2026-12-18, untethered and autonomous. Nothing here is steered by a person:
-     the mission file sends the commands, the board flies them at 500 Hz, and a diver ends it
-     with the kill switch.</p>
+   <h2 id="reel-title">Forty-four seconds, nobody at the controls</h2>
+   <p class="sub">The video Team Compasless sent to Singapore. A mission file on the Pi
+     sends the commands, our own board flies them at 500 Hz, and a diver ends it with the
+     kill switch. Every number on screen came out of the board's own log.</p>
+   <dl class="reel__facts">
+    <div><dt>Untethered</dt><dd>31.9 s</dd></div>
+    <div><dt>Each 90° turn</dt><dd>88.4–90.0°</dd></div>
+    <div><dt>Dive arrival</dt><dd>±1.5 cm</dd></div>
+    <div><dt>Kill to disarm</dt><dd>0.5 s</dd></div>
+   </dl>
+   <ol class="reel__marks" aria-label="Moments in the video">
+    <li><button type="button" data-t="1">0:01</button> on the surface, the hull and its own reflection</li>
+    <li><button type="button" data-t="4">0:04</button> hands off: from here nothing is tethered</li>
+    <li><button type="button" data-t="6">0:06</button> 7 s straight, heading held on the compass</li>
+    <li><button type="button" data-t="12">0:12</button> 180° clockwise, as two board turns</li>
+    <li><button type="button" data-t="19">0:19</button> the leg back, depth still held</li>
+    <li><button type="button" data-t="27">0:27</button> the second 180°</li>
+    <li><button type="button" data-t="35">0:35</button> a diver turns the kill switch</li>
+    <li><button type="button" data-t="37">0:37</button> thrusters dead; the board disarms 0.5 s later</li>
+   </ol>
+   <p class="reel__links"><a href="sauvc-2027.html">What the water taught us</a> ·
+    <a href="https://github.com/fh1m/mongla_ws/releases/tag/sauvc-2027-prequal">the file as submitted</a></p>
   </div>
   <figure class="reel__frame">
    <i class="reel__corner reel__corner--tl"></i><i class="reel__corner reel__corner--tr"></i>
    <i class="reel__corner reel__corner--bl"></i><i class="reel__corner reel__corner--br"></i>
-   <video controls playsinline preload="metadata" width="1920" height="1080"
-     poster="assets/video/sauvc-2027-prequal-poster.jpg">
+   <video id="reel-video" controls muted autoplay loop playsinline preload="auto"
+     width="1920" height="1080" poster="assets/video/sauvc-2027-prequal-poster.jpg">
     <source src="assets/video/sauvc-2027-prequal.mp4" type="video/mp4">
     Your browser cannot play this video here:
     <a href="assets/video/sauvc-2027-prequal.mp4">download it</a>.
    </video>
    <span class="reel__stamp" aria-hidden="true">Submitted</span>
+   <figcaption>Left, poolside; right, a swimmer following it underwater. Muted, looping; press play for sound.</figcaption>
   </figure>
-  <dl class="reel__facts">
-   <div><dt>Untethered</dt><dd>31.9 s</dd></div>
-   <div><dt>Each 90° turn</dt><dd>88.4 to 90.0°</dd></div>
-   <div><dt>Dive arrival</dt><dd>within 1.5 cm</dd></div>
-   <div><dt>Kill to disarm</dt><dd>0.5 s</dd></div>
-  </dl>
-  <p class="reel__links"><a href="sauvc-2027.html">What the water taught us</a> ·
-   <a href="https://github.com/fh1m/mongla_ws/releases/tag/sauvc-2027-prequal">the file as submitted (1080p60)</a></p>
  </div>
+ <script>
+ (function(){
+  var v=document.getElementById('reel-video'); if(!v) return;
+  // Respect a reader who asked for less motion: no autoplay, the poster stays.
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause();}
+  // Play only while on screen, so the page does not decode a video nobody sees.
+  if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(e){
+    if(!e.isIntersecting) v.pause(); else if(v.hasAttribute('autoplay')&&v.paused&&!v.dataset.user) v.play().catch(function(){});
+  });},{threshold:.35}).observe(v);}
+  v.addEventListener('pause',function(){if(document.visibilityState==='visible'&&v.dataset.seek!=='1') v.dataset.user='1';});
+  document.querySelectorAll('.reel__marks button').forEach(function(b){b.addEventListener('click',function(){
+    v.dataset.seek='1'; v.currentTime=+b.dataset.t; v.play().catch(function(){}); v.dataset.seek='';
+    delete v.dataset.user;
+  });});
+ })();
+ </script>
 </section>
 
 <section class="chapter">

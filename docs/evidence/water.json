@@ -173,7 +173,44 @@
         }
       ],
       "active_today": "yes",
-      "scope": "autonomous, untethered missions on the board's depth and heading; no vision, no localization and no position control has run in water"
+      "scope": "autonomous, untethered missions on the board's depth and heading; no vision, no localization and no position control has run in water",
+      "untethered_runs": 4
+    },
+    {
+      "id": "W-MONGLA-SAUVC-VIDEO",
+      "platform": "mongla-srot-kutum",
+      "status": "CURRENT_WATER",
+      "date": "2026-12-18",
+      "date_precision": "day",
+      "place": "water polo swimming pool, Bangladesh",
+      "observed": "The SAUVC 2027 pre-qualification video, flown untethered and autonomous: a 15 s countdown while the cable came out, dive to 0.2 m, a 7 s leg, a 180 degree clockwise turn as two 90s, the leg back, a second 180, a held depth, and a diver turning the kill switch underwater. Five runs of that route, five completed: every dive arrived within 1.5 cm, each 90 turned 88.4 to 90.0 degrees, the kill cut thruster power and the board disarmed 0.5 s later. The same night three more untethered missions flew every other board move: sway left and right, back, absolute turns to 90.3 and 270.0 degrees, a 6 s arc, a 4 s drive leg, depth to 0.4 m; then four 7 s legs on absolute headings and an A/B of the board's gains. Tethered holds at 0.3 m tuned the depth cascade and the attitude loops in water: 1.1 cm sd, roll and pitch within about 1 degree. Depths are the board's readings; the barometer had drifted and the floating hull read +0.16 m, so the real video depth was about 0.35 m. Legs held heading within 0.8 degrees but drifted sideways, and dead reckoning without the downward camera diverged",
+      "code_in_water": "mongla_ws on Kutum: the manager, the mission runner and every board verb but style_roll and move_distance, the untether countdown on Batighor. Hengla firmware with the ESC kill witness (srot #214), the fused-rate dive arrival (#215, landed as #217) and the reversal gate (#216), on their branches on the day and merged on 2026-12-19",
+      "code_identity": "mongla_ws archive/deploy-combined-1218 (7e83e42c, main with #787 and #788) on Kutum; firmware main 2d02cca era with #214, #215 and #216 flashed from their branches",
+      "evidence": [
+        {
+          "kind": "recording",
+          "ref": "docs/assets/video/sauvc-2027-prequal.mp4",
+          "note": "the submitted video, two views (poolside and a swimmer underwater), one run, 31.9 s untethered; the original 1080p60 file is the release sauvc-2027-prequal"
+        },
+        {
+          "kind": "path",
+          "ref": ".claude/context/measured-bars.md",
+          "note": "section 129: the parameter set flown, its measurements and what was retracted"
+        },
+        {
+          "kind": "path",
+          "ref": ".claude/context/platform/srot-integration.md",
+          "note": "Third water: the night in order, each video run's dive, legs and turns, and every mission"
+        },
+        {
+          "kind": "path",
+          "ref": "docs/sauvc-2027.md",
+          "note": "the seven faults the pool found, their causes and fixes"
+        }
+      ],
+      "active_today": "yes",
+      "untethered_runs": 8,
+      "scope": "autonomous, untethered missions and the whole board move set on the board's depth and heading; no vision, no localization and no position control has run in water"
     }
   ]
 }

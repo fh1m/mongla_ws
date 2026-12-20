@@ -10,7 +10,7 @@
 for, a neural accelerator that does nothing but see, and a rule that no number appears anywhere
 in this repository without the measurement that produced it.**
 
-[![tests](https://img.shields.io/badge/tests-7%20620%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20own%20missions%20untethered%202026--12--15-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
+[![tests](https://img.shields.io/badge/tests-7%20620%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20SAUVC%20video%20untethered%202026--12--18-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 **Lineage.** The stack this repository began as competed at **RoboSub 2026** (8th of 58,
 6 234 points) on the programme's Pixhawk vehicle, a year after the author's vision stack did
@@ -21,35 +21,62 @@ qualification video untethered and submitted it**. That earlier stack is kept
 whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evidence for it:
 [the water lineage](docs/evidence/lineage.md).
 
-> ### Mongla has submitted for SAUVC 2027
->
-> [![The SAUVC 2027 pre-qualification video: Mongla untethered, top view and underwater, with the mission, control chain and rules overlaid](docs/assets/video/sauvc-2027-prequal-poster.jpg)](https://fh1m.github.io/mongla_ws/#sauvc-video)
->
-> **[Watch the video](https://fh1m.github.io/mongla_ws/#sauvc-video)** (44 s, streams in the browser) ·
-> [the file exactly as submitted](https://github.com/fh1m/mongla_ws/releases/tag/sauvc-2027-prequal) (1080p60) ·
-> **[what the water taught us](https://fh1m.github.io/mongla_ws/sauvc-2027.html)**
->
-> **2026-12-18, a pool in Bangladesh.** Team Compasless submitted Mongla's pre-qualification
-> video to the Singapore AUV Challenge 2027. **It is official; Mongla is waiting for the
-> judges.** Untethered and autonomous for 31.9 s: dive, a straight leg, a 180 degree clockwise
-> turn, the leg back, a held depth, and a diver turning the kill switch underwater. Nobody steers
-> it: a mission file on the Pi sends the commands and the board flies them at 500 Hz. Five
-> untethered runs of the route that night, five completed: every dive arrived within 1.5 cm,
-> depth held to 1.1 cm sd with roll and pitch within a degree, each 90 turned 88.4 to 90.0
-> degrees, and the kill cut power with the board disarmed 0.5 s later.
->
-> **The Mongla and SROT control stack is matured and water-tested.** Every move the board runs
-> has flown in water on this hull (forward, back, left, right, relative and absolute turns, the
-> arc, the held depth, the open-loop `drive` leg). The pool found seven faults the bench had
-> passed, and each was fixed there or that night. Two of them: the ESP-NOW kill link dies 15 cm
-> down, so the ESCs now witness thruster power. And the roll and pitch "seizure" was the depth
-> loop buzzing at 1.7 Hz through four off-centre thrusters. The fixes are merged and the
-> firmware defaults are the values that flew. Not yet run in water: vision, the downward
-> camera's velocity, the position filter, moves by distance and the style roll.
-> [The night in order](.claude/context/platform/srot-integration.md) (*Third water*) ·
-> [the measurements](.claude/context/measured-bars.md) (sections 124 and 129)
-
 **[The Shift](https://fh1m.github.io/mongla_ws/the-shift.html)** · **[Capability map](https://fh1m.github.io/mongla_ws/capability-map.html)** · **[The site](https://fh1m.github.io/mongla_ws/)** · [Run it](#run-it) · [Fundamentals](#the-fundamentals) · [Docs](#every-document-in-this-repository) · [Story](#three-acts)
+
+## SAUVC 2027: submitted
+
+<a href="https://fh1m.github.io/mongla_ws/#sauvc-video"><img src="docs/assets/video/sauvc-2027-prequal-preview.webp" alt="Mongla in the SAUVC 2027 pre-qualification video: launched from the surface, turning 180 degrees clockwise underwater, and a diver turning the kill switch, with the mission, the control chain and the rules overlaid" width="100%"></a>
+
+**[Watch the whole video](https://fh1m.github.io/mongla_ws/#sauvc-video)** (44 s, plays in the
+browser, with chapter marks) · [the file exactly as submitted](https://github.com/fh1m/mongla_ws/releases/tag/sauvc-2027-prequal)
+(1080p60) · **[what the water taught us](https://fh1m.github.io/mongla_ws/sauvc-2027.html)**
+
+**Team Compasless has submitted Mongla's pre-qualification video to the Singapore AUV Challenge
+2027. It is official; we are waiting for the judges.** Forty-four seconds and nobody at the
+controls. A mission file on the Pi sends the commands and our own board flies them at 500 Hz:
+dive, a straight leg, a 180 degree clockwise turn, the leg back, a second turn, a held depth.
+Then a diver turns the kill switch underwater.
+
+| the rulebook asks | the video shows |
+|---|---|
+| 40 to 45 s | 44.07 s, one run, two views (poolside and a swimmer underwater) |
+| at least 20 s untethered: dive, straight, 180 degrees clockwise, back | 31.9 s untethered; each 180 is two board turns of 90 degrees, clockwise |
+| a person operates the kill switch underwater, thrusters stop at once | a diver at 0:35; thruster power cut at once, the board disarmed 0.5 s later |
+
+**The night behind it, 2026-12-18.** Five untethered runs of the route, five completed. Every
+dive arrived within 1.5 cm, a 0.3 m hold read 1.1 cm sd with roll and pitch within about a
+degree, and each 90 turned 88.4 to 90.0 degrees. Three more untethered missions flew the rest
+of the board's moves: sway, back, absolute turns to 90.3 and 270.0 degrees, the arc and the
+`drive` leg. **The Mongla and SROT control stack is now matured and water-tested end to end.**
+
+**What the pool taught us that the bench could not.** Seven faults, each fixed in the pool
+or the same night, and each fix is merged:
+
+| what the water did | why | the fix |
+|---|---|---|
+| a healthy vehicle refused to push | the ESP-NOW kill link is 2.4 GHz, and water absorbs it (ask a microwave); it died 15 cm down | live ESC telemetry witnesses thruster power (srot #214) |
+| no dive ever "arrived" | stillness was judged on a differentiated barometer, which is never still | the fused vertical rate (srot #217) |
+| roll and pitch shook in bursts | the depth loop buzzed at 1.7 Hz through four off-centre thrusters: a torque | `DEPTH_VEL_P` 2.0 to 1.0, slew 0.3: the buzz band 59 % to 6 % |
+| thrusters flicked through zero | small opposite demands, 3 to 4 reversals a second | a reversal gate (srot #216): none |
+| every leg leaned 2 to 4 degrees | the stern pusher's torque rolls the hull | roll integrator 0.015 to 0.05: 0.7 to 1.5 degrees |
+| the hold kicked the depth | each re-sent pause re-entered `AUTO` | the hold sends nothing; the board holds |
+| it disarmed underwater | the hull is heavier than water and never reached the old 20 cm float line | `SURFACED_M` 0.06, measured |
+
+And the honest limits: the barometer drifted 16 cm by evening, so the real video depth was
+nearer 0.35 m than 0.2 m. Each leg held its heading within 0.8 degrees but drifted sideways,
+because nothing measures sideways drift until the downward camera does. Not yet in water:
+vision, the position filter, moves by distance and the style roll.
+
+**What it means.** Every layer that flew is ours. The firmware and the board (Hengla on SROT),
+the companion and its build (Kutum), the autonomy stack (Mongla), the ground station (Bondor),
+the operator centre (Batighor) and the power and kill board. When the water showed a fault, we
+fixed it at the layer where it lived: firmware for the kill witness and the reversal gate, the
+depth loop's gains for the buzz, the mission runner for the hold. Nobody had to wait on a
+vendor. Mongla's software began as Duburi at BRAC University and placed 8th of 58 at RoboSub
+2025 and 2026 on a bought flight controller (kept at the tag `last-with-pixhawk-and-sim`).
+This is the first time the whole chain, from the board's firmware up, is our own and has swum.
+[The night in order](.claude/context/platform/srot-integration.md) (*Third water*) ·
+[the measurements](.claude/context/measured-bars.md) (sections 124 and 129)
 
 ### The name
 
@@ -1884,6 +1911,6 @@ of the same repository and the same licence.
 
 **[The site](https://fh1m.github.io/mongla_ws/)** · **[The Shift](https://fh1m.github.io/mongla_ws/the-shift.html)** · **[Capability map](https://fh1m.github.io/mongla_ws/capability-map.html)**
 
-<sub>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has been in water: 2 recorded dives, the latest on 2026-12-15 (W-MONGLA-AUTO); autonomous, untethered missions on the board's depth and heading; no vision, no localization and no position control has run in water; its predecessors have (<a href="docs/evidence/lineage.md">lineage</a>). Every number above says where it was taken.</sub>
+<sub>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has been in water: 3 recorded days and 12 untethered autonomous runs, the latest on 2026-12-18 (W-MONGLA-SAUVC-VIDEO); autonomous, untethered missions and the whole board move set on the board's depth and heading; no vision, no localization and no position control has run in water; its predecessors have (<a href="docs/evidence/lineage.md">lineage</a>). Every number above says where it was taken.</sub>
 
 </div>

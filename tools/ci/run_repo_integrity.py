@@ -36,6 +36,7 @@ GUARDS = (
     'test/test_maintenance_commands_stay_out_of_the_stack.py',
     'test/test_tools_point_at_files_that_exist.py',
     'test/test_workspace_stays_clean.py',
+    'test/test_site_video_is_one_copy.py',
     'test/test_notes_never_leave_the_machine.py',
     'test/test_lfs_holds_only_the_weights.py',
     'test/test_recorded_messages_keep_their_shape.py',
