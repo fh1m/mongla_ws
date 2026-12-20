@@ -25,11 +25,13 @@ whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evide
 
 ## SAUVC 2027: submitted
 
-<a href="https://fh1m.github.io/mongla_ws/#sauvc-video"><img src="docs/assets/video/sauvc-2027-prequal-preview.webp" alt="Mongla in the SAUVC 2027 pre-qualification video: launched from the surface, turning 180 degrees clockwise underwater, and a diver turning the kill switch, with the mission, the control chain and the rules overlaid" width="100%"></a>
+<a href="https://fh1m.me/mongla_ws/#sauvc-video"><img src="docs/assets/video/sauvc-2027-prequal-preview.webp" alt="Mongla in the SAUVC 2027 pre-qualification video: launched from the surface, turning 180 degrees clockwise underwater, and a diver turning the kill switch, with the mission, the control chain and the rules overlaid" width="100%"></a>
 
-**[Watch the whole video](https://fh1m.github.io/mongla_ws/#sauvc-video)** (44 s, plays in the
+https://github.com/user-attachments/assets/8eb8031c-6844-48a0-8517-2b371d6ef7d7
+
+**[Watch the whole video](https://fh1m.me/mongla_ws/#sauvc-video)** (44 s, plays in the
 browser, with chapter marks) · [the file exactly as submitted](https://github.com/fh1m/mongla_ws/releases/tag/sauvc-2027-prequal)
-(1080p60) · **[what the water taught us](https://fh1m.github.io/mongla_ws/sauvc-2027.html)**
+(1080p60) · **[what the water taught us](https://fh1m.me/mongla_ws/sauvc-2027.html)**
 
 **Team Compasless has submitted Mongla's pre-qualification video to the Singapore AUV Challenge
 2027. It is official; we are waiting for the judges.** Forty-four seconds and nobody at the
