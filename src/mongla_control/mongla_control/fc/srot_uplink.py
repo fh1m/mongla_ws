@@ -260,12 +260,14 @@ class SrotUplink:
                'carried': False, 'reversed': False, 'rpm_input': False}
         stat = self._named_value(sp.BOARD_VELOCITY_STATUS_NAME, max_age_s=3.0) \
             if hasattr(self, '_named_value') else None
-        if stat is not None and math.isfinite(stat) and 0 <= stat < 4096:
+        base = sp.BOARD_VELOCITY_SOURCE_BASE
+        if stat is not None and math.isfinite(stat) and 0 <= stat < base * base * 256:
             code = int(stat)
             names = sp.BOARD_VELOCITY_SOURCES
-            out['source_x'] = names[code % 4]
-            out['source_y'] = names[(code // 4) % 4]
-            flags = code // 16
+            sx, sy = code % base, (code // base) % base
+            out['source_x'] = names[sx] if sx < len(names) else 'unknown'
+            out['source_y'] = names[sy] if sy < len(names) else 'unknown'
+            flags = code // (base * base)
             out['carried'] = bool(flags & sp.VM_FLAG_CARRIED)
             out['reversed'] = bool(flags & sp.VM_FLAG_REVERSED)
             out['rpm_input'] = bool(flags & sp.VM_FLAG_RPM_INPUT)
