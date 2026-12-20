@@ -1098,3 +1098,14 @@ def test_velocity_ingest_counts_are_the_firmware_names():
     assert f'ok_name[10] = "{sp.VEL_ACCEPTED_NAME}"' in src
     assert f'reject_name[10] = "{sp.VEL_REJECTED_NAME}"' in src
     assert 'mavlink_msg_named_value_int_pack' in src
+def test_kill_state_values_match_the_firmware():
+    """KILL_ST's four values are the firmware's power_witness states (srot #219); a
+    renumbered state would read a cut as clear."""
+    if _FW is None:
+        pytest.skip('firmware checkout not found')
+    h = (_FW / 'src' / 'control' / 'power_witness.h').read_text()
+    m = re.search(r'constexpr int CLEAR = (\d+), CUT = (\d+), UNKNOWN = (\d+);', h)
+    assert m and tuple(map(int, m.groups())) == (sp.KILL_ST_CLEAR, sp.KILL_ST_CUT, sp.KILL_ST_UNKNOWN)
+    assert int(re.search(r'constexpr int WITNESSED = (\d+);', h).group(1)) == sp.KILL_ST_WITNESSED
+    stream = (_FW / 'src' / 'comms' / 'mav_stream.cpp').read_text()
+    assert f'"{sp.KILL_ST_NAME}"' in stream and f'"{sp.KILL_INH_NAME}"' in stream
