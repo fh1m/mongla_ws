@@ -461,12 +461,16 @@ def test_vm_v_is_decoded_with_its_board_time_and_status():
     assert bv['board_s'] == pytest.approx(5.0) and bv['vx'] == pytest.approx(0.3)
     assert bv['vy'] == pytest.approx(-0.1) and bv['sigma'] == pytest.approx(0.02)
     assert bv['carried'] is False and bv['source_x'] == 'unknown'   # no VM_STAT yet
-    # source_x rpm (2), source_y demand (3), flags carried + rpm input.
-    code = 2 + 4 * 3 + 16 * (sp.VM_FLAG_CARRIED | sp.VM_FLAG_RPM_INPUT)
+    # source_x rpm (2), source_y coast (4), flags carried + rpm input.
+    code = 2 + 8 * 4 + 64 * (sp.VM_FLAG_CARRIED | sp.VM_FLAG_RPM_INPUT)
     fc.note_named_value(_Named('VM_STAT', float(code)))
     bv = fc.board_velocity()
-    assert (bv['source_x'], bv['source_y']) == ('rpm', 'demand')
+    assert (bv['source_x'], bv['source_y']) == ('rpm', 'coast')
     assert bv['carried'] and bv['rpm_input'] and not bv['reversed']
+    # The largest code the board can send decodes without wrapping.
+    fc.note_named_value(_Named('VM_STAT', float(4 + 8 * 4 + 64 * 255)))
+    bv = fc.board_velocity()
+    assert (bv['source_x'], bv['source_y'], bv['reversed']) == ('coast', 'coast', True)
 
 
 def test_vm_v_refuses_what_is_not_a_measurement():

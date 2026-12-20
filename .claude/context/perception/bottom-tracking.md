@@ -94,7 +94,11 @@ and, side by side, from the mixer demand. It is learnt by recursive least square
 over camera intervals and counts as known only when it has predicted the camera
 before seeing it, with both thrust numbers positive (a reversed motor refuses).
 Its velocity is blended with each camera sample by variance and carried by drag
-between samples; its sigma adapts to its own innovations. It runs every tick and
+between samples; its sigma adapts to its own innovations. An axis nothing pushes and no model has
+learnt is carried as `coast` (rev 22): the velocity is held, because drag can only
+slow the hull, with a sigma from that axis's measured disturbance and a drag doubt
+capped at its speed. Without it, sway on forward legs (never pushed) was never
+carried, and neither was any gap on the missions flown so far. It runs every tick and
 streams `VM_V` (10 Hz, board time) and `VM_STAT`. A fused `move_distance` leg is
 carried by it through a gap of up to 3 s.
 

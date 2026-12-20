@@ -161,6 +161,19 @@ and the filter fuses it in a flow gap before its own demand model. A board below
 sends no `VM_V`; the host then reads silence and keeps its demand model, so the floor
 stays 20.
 
+## Revision 22 (srot-control-board#221, 2026-12-20)
+
+- **22**: an axis nothing pushes, with no learnt thrust model, is carried as `coast`
+  (source 4): drag can only slow the hull, so the board holds the velocity, and its
+  sigma grows by the disturbance level that axis measured while the camera saw it,
+  plus a drag doubt capped at its speed. On forward legs and turns, the shape of every
+  mission so far, sway is never pushed, so rev 21 carried no camera gap there.
+  `VM_STAT` packs `source_x + 8 * source_y + 64 * flags` (rev 21: 4 and 16).
+
+The host decodes rev 22's packing (`BOARD_VELOCITY_SOURCE_BASE`). A rev 21 board's
+`VM_STAT` would decode wrongly, so flash 22, which nothing earlier than 2026-12-20
+carried; the floor stays 20, and a board below 21 sends no `VM_V`.
+
 **The floor is 20 here.** This host models frame 4 and its mask, which exist from 20;
 gains tuned before 17 do not carry; 18 names the battery roles. The vehicle flies frame
 4 (owner, 2026-12-10), and `hull_geometry.yaml` `frame` records its bow (-z). The ICM-42605
