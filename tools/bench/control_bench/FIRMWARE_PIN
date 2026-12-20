@@ -1,1 +1,9 @@
-c90bb01191316b8e140d857307173f2700fd89a8
+# The firmware commit CI judges this host against: one commit on Hengla's main.
+# CI fetches exactly this commit read-only, builds the control bench from it and
+# points the drift tests at it. Nothing is patched on top.
+# It is not what is flashed: the board reports its own revision and build, and
+# bringup_check reads those. Sharing a behaviour revision does not make two
+# builds identical.
+# Moving it is its own pull request: run the drift tests against the new commit
+# first (cross-repo-contract.md).
+https://github.com/Compasless/srot-control-board.git f84636d83dabae532b1345da9f0b869940273416
