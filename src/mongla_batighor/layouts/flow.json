@@ -48,6 +48,7 @@
       "xAxisVal": "timestamp",
       "lichtblickPanelTitle": "tracks"
     },
+    "mongla.batighor.Track!track": {},
     "Plot!velocity": {
       "paths": [
         {
@@ -163,7 +164,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "173563a302de"
+    "layoutRev": "2c2935c968ef"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
@@ -189,19 +190,24 @@
     },
     "second": {
       "direction": "column",
-      "first": "Plot!velocity",
+      "first": "mongla.batighor.Track!track",
       "second": {
         "direction": "column",
-        "first": "StateTransitions!calibration",
+        "first": "Plot!velocity",
         "second": {
           "direction": "column",
-          "first": "Plot!quality",
-          "second": "Plot!derotation",
-          "splitPercentage": 50.0
+          "first": "StateTransitions!calibration",
+          "second": {
+            "direction": "column",
+            "first": "Plot!quality",
+            "second": "Plot!derotation",
+            "splitPercentage": 50.0
+          },
+          "splitPercentage": 42.9
         },
-        "splitPercentage": 33.3
+        "splitPercentage": 30.0
       },
-      "splitPercentage": 25.0
+      "splitPercentage": 23.1
     },
     "splitPercentage": 62.0
   }

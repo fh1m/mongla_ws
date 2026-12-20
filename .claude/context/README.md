@@ -53,6 +53,7 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 24. [Never losing the target — the research arsenal](perception/never-lose-the-target.md)
 25. [The ladder register — everything built, and whether it actually runs](perception/ladder-register.md)
 26. [Downward camera — the axis flip, explained once and for all](perception/downward-camera.md)
+26a. [Bottom tracking: the downward camera as Mongla's distance and path sensor](perception/bottom-tracking.md)
 27. [tau = scale ÷ expansion rate — the plan](perception/tau-plan.md)
 28. [Two cameras on one vehicle](perception/dual-camera-setup.md)
 29. [Four cameras on Kutum: the DECXIN manuals, the wiring and the load](perception/four-cameras.md)

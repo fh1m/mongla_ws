@@ -1566,6 +1566,31 @@ function holdView(h, age) {
   ];
 }
 
+// The flow path (/mongla/flow_path, mongla_control/flow_path.py): dead reckoning
+// from the downward camera and the board heading only, north up, from where the
+// board last armed. Blind time is printed beside the distance it would hide.
+function trackView(s) {
+  const st = s.st, pts = s.pts || [];
+  if (!st || ageS(s.stAt) > HEALTH_STALE_S) return [el("div", { class: "note" }, "no /mongla/flow_path: is the downward flow running?")];
+  const xs = pts.map((p) => p[1]), ys = pts.map((p) => -p[0]);
+  const span = Math.max(0.5, ...xs.map(Math.abs), ...ys.map(Math.abs));
+  const k = 90 / span, P = (x, y) => `${(100 + x * k).toFixed(1)},${(100 + y * k).toFixed(1)}`;
+  const line = pts.map((p) => P(p[1], -p[0])).join(" ");
+  const last = pts.length ? pts[pts.length - 1] : [0, 0];
+  const blind = st.blind_s > 0 ? `, blind ${num(st.blind_s, 1)} s in ${st.holes}` : "";
+  return [
+    el("span", { class: "big" }, `${num(st.from_start_m, 2)} m`,
+      el("span", { class: "unit" }, ` from the start, ${num(st.length_m, 2)} m driven${blind}`)),
+    svg("svg", { viewBox: "0 0 200 200", class: "track" },
+      svg("line", { x1: 100, y1: 4, x2: 100, y2: 196, class: "divider" }),
+      svg("line", { x1: 4, y1: 100, x2: 196, y2: 100, class: "divider" }),
+      svg("polyline", { points: line, fill: "none", stroke: "currentColor", "stroke-width": 1.5 }),
+      svg("circle", { cx: 100, cy: 100, r: 3 }),
+      svg("circle", { cx: 100 + last[1] * k, cy: 100 - last[0] * k, r: 4, class: "bad" })),
+    el("div", { class: "note" }, `N up, half width ${num(span, 2)} m; lever arm ${st.lever_arm}${st.armed ? "" : "; disarmed"}`),
+  ];
+}
+
 const INSTRUMENTS = {
   // The strip above the console's tabs: what an operator must never have to
   // look for, on every tab, and a mark on each tab whose subject needs an eye.
@@ -1979,6 +2004,25 @@ const INSTRUMENTS = {
   // a zero hull pressure would read as a vacuum. The trend is ten minutes of
   // HULL_DKPA, the change since the hull was sealed, because a seal that is
   // going shows as a slope long before a leak sensor gets wet.
+  Track: {
+    title: "Track",
+    topics: ["/mongla/flow_path", "/mongla/flow_path/status"],
+    fold(s, topic, m) {
+      if (topic === "/mongla/flow_path/status") {
+        try {
+          const st = JSON.parse(m.data);
+          if (s.st && st.samples < s.st.samples) s.pts = [];   // restarted on arm or disarm
+          s.st = st; s.stAt = heard();
+        } catch { /* keep */ }
+        return;
+      }
+      s.pts = s.pts || [];
+      s.pts.push([m.point.x, m.point.y]);
+      if (s.pts.length > 3000) s.pts.splice(0, s.pts.length - 3000);
+    },
+    draw: trackView,
+  },
+
   Hold: {
     title: "Hold",
     topics: ["/mongla/hold_score"],

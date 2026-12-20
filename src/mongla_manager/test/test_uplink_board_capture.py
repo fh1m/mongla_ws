@@ -53,6 +53,10 @@ class _FC(SrotUplink):
             vision_speed_estimate_send=lambda *a: self.calls.append(a),
             vision_position_estimate_send=lambda *a: self.pos.append(a)))
 
+    def get_angular_rates(self):
+        # A hull that is not turning: the lever arm (frames.yaml) corrects nothing.
+        return {'roll_rate': 0.0, 'pitch_rate': 0.0, 'yaw_rate': 0.0, 'age_s': 0.0}
+
 
 class _Param:
     def __init__(self, v): self.value = v
@@ -155,6 +159,50 @@ def test_direct_flow_board_receives_only_stamped_camera_component():
     assert math.isclose(message.x, 0.2, abs_tol=1e-6)
     assert math.isclose(message.y, -0.1, abs_tol=1e-6)
     assert n.fc.master.mav.srcComponent == 191
+
+
+def _flow_node(arm, rates):
+    from io import BytesIO
+
+    from mongla_control.fc._srot_base import mavutil
+
+    n = _unode()
+    n.fc.note_flow_ingest()
+    n._flow_uplink_n = 0
+    n._flow_arm_cache = arm
+    n.fc.get_angular_rates = lambda: rates
+    wire = BytesIO()
+    n.fc.master.mav = mavutil.mavlink.MAVLink(wire, srcSystem=255, srcComponent=191)
+    return n, wire
+
+
+def test_a_turn_in_place_reaches_the_board_as_no_motion_once_the_arm_is_taped():
+    """Lens 0.25 m ahead of the IMU, yawing at 0.5 rad/s, hull not translating:
+    the camera sees 0.125 m/s sideways, and the board must be told 0."""
+    from mongla_control.fc._srot_base import mavutil
+    n, wire = _flow_node((0.25, 0.0, 0.0),
+                         {'roll_rate': 0.0, 'pitch_rate': 0.0, 'yaw_rate': 0.5, 'age_s': 0.02})
+    n._on_flow_uplink(_odom(_now(-0.05), vx=0.0, vy=0.125, frame='mongla'))
+    message = mavutil.mavlink.MAVLink(None).parse_char(wire.getvalue())
+    assert math.isclose(message.x, 0.0, abs_tol=1e-6)
+    assert math.isclose(message.y, 0.0, abs_tol=1e-6)
+    echo = n.vel_uplink_publisher.msgs[-1].twist.twist.linear
+    assert (echo.x, echo.y) == (0.0, 0.0)            # the echo is what was sent
+
+
+def test_a_taped_arm_with_no_fresh_rates_sends_nothing_and_says_why():
+    for rates in (None, {'roll_rate': 0.0, 'pitch_rate': 0.0, 'yaw_rate': 0.5, 'age_s': 0.5}):
+        n, wire = _flow_node((0.25, 0.0, 0.0), rates)
+        n._on_flow_uplink(_odom(_now(-0.05), frame='mongla'))
+        assert wire.getvalue() == b''
+        assert 'lever arm' in n.vel_uplink_status_publisher.msgs[-1].data
+
+
+def test_an_untaped_arm_sends_raw_and_says_turns_read_sideways():
+    n, wire = _flow_node(None, None)
+    n._on_flow_uplink(_odom(_now(-0.05), frame='mongla'))
+    assert wire.getvalue() != b''
+    assert 'arm not measured' in n.vel_uplink_status_publisher.msgs[-1].data
 
 
 def test_position_uplink_sends_pose_yaw_and_board_time():
@@ -371,6 +419,9 @@ class _FlowFC(SrotUplink):
         self.master = SimpleNamespace(mav=mav)
         if hears_flow_cap:
             self.note_flow_ingest()
+
+    def get_angular_rates(self):
+        return _FC.get_angular_rates(self)
 
 
 def _fnode(hears_flow_cap=True, enabled=True, ok=True):

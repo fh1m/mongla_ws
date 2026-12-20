@@ -76,4 +76,5 @@ def test_a_misspelt_lever_arm_is_refused(tmp_path):
 
 
 def test_the_shipped_frames_file_loads():
-    assert frames.load().unmeasured() == ['downward_cam', 'forward_cam', 'baro']
+    # The downward camera and the Bar30 come from the CAD (measured-bars 130).
+    assert frames.load().unmeasured() == ['forward_cam']

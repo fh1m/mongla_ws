@@ -14,6 +14,40 @@ from typing import Optional
 
 from . import srot_protocol as sp
 
+# Body rates older than this are not the turn the flow sample saw: ATTITUDE
+# arrives every 20 ms, so 0.1 s is five missed frames.
+LEVER_RATES_MAX_AGE_S = 0.1
+
+
+def remove_lever_arm(vx: float, vy: float, rates: Optional[dict], arm):
+    """The downward camera's velocity moved to the IMU, the board's origin.
+
+    The lens is not on the pivot, so a turn moves it: v_cam = v_imu + omega x r,
+    with r the IMU-to-camera arm in body FRD (`frames.yaml imu_to.downward_cam`)
+    and omega the body rates. The localization filter removes this in its own
+    update (`inekf.update_body_velocity_xy`); the board's velocity estimator
+    does not, so a sample sent raw reads every yaw turn and every arc as
+    sideways motion: 0.125 m/s at 0.5 rad/s for a lens 0.25 m from the IMU.
+
+    Returns (vx, vy, why): `why` is '' when corrected, 'arm not measured' when
+    there is no arm (the sample is returned unchanged), or a refusal when the
+    arm is known but the rates are missing or stale, because a raw sample in a
+    turn is wrong by an amount we know and cannot remove.
+    """
+    if arm is None:
+        return vx, vy, 'arm not measured'
+    if not rates:
+        return None, None, 'no body rates for the lever arm'
+    age = rates.get('age_s')
+    if age is None or not math.isfinite(age) or age > LEVER_RATES_MAX_AGE_S:
+        return None, None, 'body rates stale for the lever arm'
+    p, q, r = (float(rates.get(k, math.nan)) for k in ('roll_rate', 'pitch_rate', 'yaw_rate'))
+    if not all(math.isfinite(x) for x in (p, q, r)):
+        return None, None, 'body rates not finite'
+    rx, ry, rz = (float(c) for c in arm)
+    # omega x r, x and y rows: the camera measures no vertical velocity.
+    return vx - (q * rz - r * ry), vy - (r * rx - p * rz), ''
+
 
 class SrotUplink:
     """The uplink part of `SrotFC` (see the module docstring)."""

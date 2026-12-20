@@ -313,10 +313,17 @@ class VisionLinkMixin:
         if host_s <= getattr(self, '_flow_uplink_last_s', 0.0):
             return
         cov = msg.twist.covariance
+        from mongla_control.fc.srot_uplink import remove_lever_arm
+        arm = self._flow_lever_arm()
+        vx, vy, arm_why = remove_lever_arm(
+            float(msg.twist.twist.linear.x), float(msg.twist.twist.linear.y),
+            self.fc.get_angular_rates() if arm is not None else None, arm)
+        if vx is None:
+            self._vel_uplink_status(f'not sent: {arm_why}')
+            return
         try:
             sent = self.fc.send_flow_velocity(
-                float(msg.twist.twist.linear.x), float(msg.twist.twist.linear.y),
-                float(cov[0]), float(cov[7]), self._imu_clock.to_board(host_s))
+                vx, vy, float(cov[0]), float(cov[7]), self._imu_clock.to_board(host_s))
         except Exception as exc:                            # noqa: BLE001
             self.get_logger().warn(f'[VEL  ] flow velocity send failed: {exc}')
             self._vel_uplink_status(f'send failed: {exc}')
@@ -326,14 +333,71 @@ class VisionLinkMixin:
                                     'non-positive variance')
             return
         self._flow_uplink_last_s = host_s
-        self._vel_uplink_echo(msg, 'sending camera flow (FLOW_CAP)')
+        self._vel_uplink_echo(msg, 'sending camera flow (FLOW_CAP)' +
+                              (f', {arm_why}: turns read as sideways motion' if arm_why else ''),
+                              sent_xy=(vx, vy))
         self._flow_uplink_n += 1
         if self._flow_uplink_n == 1:
             self.get_logger().info(
                 '[VEL  ] flow uplink live: downward-camera flow -> board '
                 '(VISION_SPEED_ESTIMATE from the camera component, board-clock stamped)')
 
-    def _vel_uplink_echo(self, msg, status: str = '') -> None:
+    def _on_flow_path(self, msg) -> None:
+        """One accepted downward-flow sample into the flow path.
+
+        Moved to the IMU like the board's copy, rotated by the board heading,
+        and restarted whenever the board arms or disarms, so each dive starts
+        at zero. A sample with no heading, or with a taped arm and no fresh
+        rates, is not integrated; the path then shows the gap as blind time.
+        """
+        import json
+        from geometry_msgs.msg import PointStamped
+        from std_msgs.msg import String
+        from mongla_control.fc.srot_uplink import remove_lever_arm
+        armed = bool(self.fc.is_armed())
+        if armed != self._flow_path_armed:
+            self._flow_path_armed = armed
+            self._flow_path.reset()
+        if msg.header.frame_id != 'mongla':
+            return
+        att = self.fc.get_attitude()
+        arm = self._flow_lever_arm()
+        vx, vy, arm_why = remove_lever_arm(
+            float(msg.twist.twist.linear.x), float(msg.twist.twist.linear.y),
+            self.fc.get_angular_rates() if arm is not None else None, arm)
+        if att is None or vx is None:
+            return
+        t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        self._flow_path.add(t, vx, vy, math.radians(float(att['yaw'])))
+        now = time.monotonic()
+        if now - self._flow_path_pub_s >= 0.1:
+            self._flow_path_pub_s = now
+            pt = PointStamped()
+            pt.header.stamp.sec = int(msg.header.stamp.sec)
+            pt.header.stamp.nanosec = int(msg.header.stamp.nanosec)
+            pt.header.frame_id = 'flow_path'        # origin at the last arm or disarm, NED axes
+            pt.point.x, pt.point.y = self._flow_path.x, self._flow_path.y
+            pt.point.z = math.nan                   # the camera measures no vertical motion
+            self.flow_path_publisher.publish(pt)
+        if now - self._flow_path_status_s >= 1.0:
+            self._flow_path_status_s = now
+            out = {k: round(v, 3) if isinstance(v, float) else v
+                   for k, v in self._flow_path.summary().items()}
+            out.update(armed=armed, lever_arm=arm_why or 'removed')
+            self.flow_path_status_publisher.publish(String(data=json.dumps(out)))
+
+    def _flow_lever_arm(self):
+        """The taped IMU-to-downward-camera arm, read once; None if not measured."""
+        if not hasattr(self, '_flow_arm_cache'):
+            try:
+                from mongla_localization import frames
+                self._flow_arm_cache = frames.load().downward_cam
+            except Exception as exc:                        # noqa: BLE001
+                self.get_logger().warn(f'[VEL  ] frames.yaml unreadable, no lever arm: {exc}')
+                self._flow_arm_cache = None
+        return self._flow_arm_cache
+
+    def _vel_uplink_echo(self, msg, status: str = '', sent_xy=None) -> None:
         """The velocity exactly as sent, at the instant it describes (#602).
 
         Published only when a sample reaches the wire, so a plot of it goes
@@ -345,8 +409,10 @@ class VisionLinkMixin:
         echo.header.stamp.sec = int(msg.header.stamp.sec)
         echo.header.stamp.nanosec = int(msg.header.stamp.nanosec)
         echo.header.frame_id = 'mongla'                      # body FRD, as on the wire
-        echo.twist.twist.linear.x = float(msg.twist.twist.linear.x)
-        echo.twist.twist.linear.y = float(msg.twist.twist.linear.y)
+        vx, vy = sent_xy if sent_xy is not None else (msg.twist.twist.linear.x,
+                                                      msg.twist.twist.linear.y)
+        echo.twist.twist.linear.x = float(vx)
+        echo.twist.twist.linear.y = float(vy)
         echo.twist.twist.linear.z = math.nan                 # unobserved, never 0
         cov = [0.0] * 36
         cov[0], cov[7] = float(msg.twist.covariance[0]), float(msg.twist.covariance[7])

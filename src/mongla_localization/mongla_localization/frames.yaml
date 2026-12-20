@@ -10,11 +10,16 @@
 # existed -- and the manager's `frames` health line reads DEGRADED, naming what
 # the missing number costs. A measured zero is written `[0.0, 0.0, 0.0]`.
 #
-# Do not fill these from CAD. The CAD models the thrusters and not the
-# electronics tray, and the board's position in the hull is not final. Tape
-# them on the built vehicle -- IMU chip to the centre of each lens's front
-# element, and to the Bar30's port -- and record the date and the method in
-# `measured-bars.md` in the same commit.
+# Where these come from (measured-bars section 130). The CAD export of
+# 2026-12-16 (Onshape "Assembly 1", the hull with the electronics, read with
+# tools/site's STEP reader) places both ends; the owner named the parts on
+# 2026-12-20: the SROT board is Part 2 under the top acrylic window, and the
+# Bar30 sits in a vent plug in the bottom camera's pane, at the lens's height.
+# The IMU chip's own place on the board is not modelled, so the board's middle
+# stands in for it: worth up to 54 mm along the hull and 34 mm across, 9 mm
+# vertically. The vertical arm, the term that matters most here, is good to
+# about a centimetre. Tape the chip to the lens on the built vehicle to close it
+# (bead mongla_ws-4ch.1), and record the tape here and in the ledger.
 #
 # What each one buys, at the magnitudes issue #27 sized:
 #   downward_cam  omega x r: a 0.25 m lever arm turns a 0.5 rad/s yaw-in-place
@@ -25,6 +30,6 @@
 #                 on every velocity and every distance
 #   forward_cam   the TF edge for forward-camera geometry (PnP, approach)
 imu_to:
-  downward_cam: null
+  downward_cam: [0.010, 0.001, 0.119]   # CAD: lens over the 70 mm window, 119 mm below the board
   forward_cam: null
-  baro: null
+  baro: [0.010, 0.001, 0.119]           # owner: beside the lens in its pane, at its height

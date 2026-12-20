@@ -166,6 +166,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `commands.py` | Single source of truth for every /mongla/move command. |
 | `drive_verb.py` | `drive`: one leased compound leg on MANUAL_CONTROL (#614). |
 | `errors.py` | Verb-layer exceptions. |
+| `flow_path.py` | The track the downward camera alone says the hull drove: flow and heading. |
 | `geometric_allocation.py` | Allocate a wrench to thrusters using the hull's real geometry. |
 | `hold_score.py` | How well the hull is holding, scored from the board's CTRL_TRACE against the water bars. |
 | `hydrodynamics.py` | What the hull's SHAPE implies, before anybody weighs anything. |
