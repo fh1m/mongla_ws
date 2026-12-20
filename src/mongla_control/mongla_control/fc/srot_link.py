@@ -36,6 +36,7 @@ class SrotStandaloneLink:
         try:
             hooks = {name: getattr(self.fc, hook) for name, hook in (
                 ('NAMED_VALUE_FLOAT', 'note_named_value'),
+                ('NAMED_VALUE_INT', 'note_named_value'),
                 ('BATTERY_STATUS', 'note_battery'),
                 ('STATUSTEXT', 'note_statustext'),
                 ('PARAM_VALUE', 'note_param_value'),

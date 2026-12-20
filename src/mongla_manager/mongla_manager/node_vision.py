@@ -354,9 +354,11 @@ class VisionLinkMixin:
         echo.twist.covariance = cov
         self.vel_uplink_publisher.publish(echo)
         self._vel_uplink_sent_mono = time.monotonic()
+        verdict = getattr(self.fc, 'board_velocity_verdict', lambda: '')()
         self._vel_uplink_status(
             status if status else
-            'sending; the board ingests it' if self.fc.ingests_velocity() else
+            f'sending; the board is {verdict}' if verdict else
+            'sending; the board ingests it, no sample counted yet' if self.fc.ingests_velocity() else
             'sending; this board does not say it ingests velocity (no DIST_CAP)')
 
     def _vel_uplink_status(self, text: str) -> None:

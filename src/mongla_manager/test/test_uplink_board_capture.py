@@ -311,10 +311,24 @@ def test_sending_says_whether_the_board_ingests_it():
     assert _status(n) == [SENT_UNHEARD]
     n.fc.note_velocity_ingest()
     n._on_odom_uplink(_odom(t + 0.05))
-    assert _status(n)[-1] == 'sending; the board ingests it'
+    assert _status(n)[-1] == 'sending; the board ingests it, no sample counted yet'
     n.fc._velocity_ingest_mono -= 10.0          # the announcement stopped
     n._on_odom_uplink(_odom(t + 0.10))
     assert _status(n)[-1] == SENT_UNHEARD
+
+
+def test_sending_says_what_the_board_did_with_it():
+    """#602: host 'sent' apart from board 'accepted'. The board's VEL_OK / VEL_REJ
+    counts decide the words, and a rejecting board is never read as a working uplink."""
+    n = _unode()
+    t = _now(-0.3)
+    n.fc.note_velocity_ingest()
+    n.fc.board_velocity_verdict = lambda: 'REJECTING (7 rejected since boot)'
+    n._on_odom_uplink(_odom(t))
+    assert _status(n)[-1] == 'sending; the board is REJECTING (7 rejected since boot)'
+    n.fc.board_velocity_verdict = lambda: 'accepting'
+    n._on_odom_uplink(_odom(t + 0.05))
+    assert _status(n)[-1] == 'sending; the board is accepting'
 
 
 def test_the_velocity_uplink_is_on_unless_turned_off():

@@ -1087,3 +1087,14 @@ def test_no_named_channel_is_longer_than_the_wire_carries():
                           _read('src', 'comms', 'mav_stream.cpp')))
     long = sorted(n for n in sent if len(n) > 10 and n != 'BARO_HEALTH')
     assert not long, f'cut to 10 characters on the wire: {long}'
+
+
+def test_velocity_ingest_counts_are_the_firmware_names():
+    """VEL_OK / VEL_REJ (#602): a renamed counter would leave the status saying
+    nothing about a board that rejects every sample."""
+    if _FW is None:
+        pytest.skip('firmware checkout not found')
+    src = (_FW / 'src' / 'tasks' / 'task_mavlink.cpp').read_text()
+    assert f'ok_name[10] = "{sp.VEL_ACCEPTED_NAME}"' in src
+    assert f'reject_name[10] = "{sp.VEL_REJECTED_NAME}"' in src
+    assert 'mavlink_msg_named_value_int_pack' in src
