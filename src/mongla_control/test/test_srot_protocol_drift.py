@@ -127,8 +127,11 @@ def test_the_docs_say_what_the_board_does_after_a_move():
     for five days after the firmware stopped doing that."""
     loop = _read('src', 'tasks', 'task_control_loop.cpp')
     # Rev 23 hands back to POS_HOLD when the move started there, else as before.
+    # Comments are removed first, so the pattern needs no repeated comment group
+    # (that one backtracks exponentially: CodeQL py/redos).
+    loop = re.sub(r'//[^\n]*', '', loop)
     hands_back = re.search(
-        r'if \(handoff\)\s*\{(?:\s*//[^\n]*)*\s*control\.mode = (?:'
+        r'if \(handoff\)\s*\{\s*control\.mode = (?:'
         r'in\.depth_ok \? FlightMode::DEPTH_HOLD : FlightMode::STABILIZE;|'
         r'!in\.depth_ok \? FlightMode::STABILIZE\s*: control\.mv_return_pos_hold '
         r'\? FlightMode::POS_HOLD\s*: FlightMode::DEPTH_HOLD;)', loop)

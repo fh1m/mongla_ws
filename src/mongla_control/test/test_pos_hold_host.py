@@ -36,7 +36,7 @@ def test_pos_hold_is_refused_before_sending_on_an_older_board(rev):
 def test_pos_hold_is_sent_as_custom_mode_16_on_rev_23():
     fc, sent = _fc(23)
     SrotFC.set_mode(fc, 'POS_HOLD')
-    assert sent and sent[0]['p2'] == 16.0
+    assert sent and sent[0]['p2'] == float(sp.MODE_POS_HOLD) == 16.0
 
 
 def test_a_stick_verb_stays_in_pos_hold():
