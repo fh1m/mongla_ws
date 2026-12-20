@@ -194,6 +194,15 @@ class TelemetryMixin:
                 # disguise. Paired with its own monotonic instant so a stale
                 # mapping cannot be applied to a fresh state message.
                 self._board_stamp = (stamp_s, time.monotonic())
+                hist = getattr(self, '_yaw_history', None)
+                if hist is not None and (not hist or stamp_s > hist[-1][0]):
+                    yaw = float(rates.get('yaw_deg', math.nan))
+                    if math.isfinite(yaw):
+                        hist.append((stamp_s, yaw))
+                    pqr = tuple(float(rates.get(k, math.nan))
+                                for k in ('roll_rate', 'pitch_rate', 'yaw_rate'))
+                    if all(map(math.isfinite, pqr)):
+                        self._rate_history.append((stamp_s, *pqr))
             elif not self._imu_clock_warned:
                 self._imu_clock_warned = True
                 self.get_logger().info(

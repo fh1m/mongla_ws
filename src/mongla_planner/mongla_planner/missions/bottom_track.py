@@ -17,18 +17,19 @@ second measurement.
 After the run, put the taped legs, body frame at each leg's start, signed, in order
 (turns are not legs), into a truth file and score the bag:
 
-    {"closes": true, "legs": [
+    {"closures": [{"name": "box", "legs": [1, 4]}, {"name": "square", "legs": [5, 8]},
+                  {"name": "out and back", "legs": [9, 10]}],
+     "legs": [
       {"forward_m": 1.0, "right_m": 0.0}, {"forward_m": 0.0, "right_m": 0.5},
       {"forward_m": -1.0, "right_m": 0.0}, {"forward_m": 0.0, "right_m": -0.5},
       {"forward_m": 1.0, "right_m": 0.0}, {"forward_m": 1.0, "right_m": 0.0},
       {"forward_m": 1.0, "right_m": 0.0}, {"forward_m": 1.0, "right_m": 0.0},
       {"forward_m": 2.0, "right_m": 0.0}, {"forward_m": -2.0, "right_m": 0.0},
-      {"forward_m": 0.9, "right_m": 0.4}],
-     "loop_legs": 10}
+      {"forward_m": 0.9, "right_m": 0.4}]}
 
 The last entry is the arc's chord, taped from where it started to where it stopped,
-in the body frame at its start; it does not return, so `loop_legs` keeps it out of
-the closure.
+in the body frame at its start; it does not return, so it is in no closure. Each
+loop closes on its own, so a bad box cannot hide behind a good square.
 
     tools/pool/bottom_track_score.py RUN/bag truth.json
 
@@ -37,6 +38,7 @@ The numbers above are what was asked; the truth file holds what the tape says.
 BUILT, NEVER FLOWN. The bars are in measured-bars section 131.
 """
 
+METRIC       = True     # preflight: camera flow must be reaching the board before any leg
 TETHER_S     = 15       # countdown before arming; `--countdown 0` skips it
 MAX_DEPTH_M  = 1.5      # refuse if the pool's depth floor is set deeper than this
 DEPTH_M      = -0.4

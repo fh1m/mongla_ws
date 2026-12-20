@@ -314,10 +314,12 @@ class VisionLinkMixin:
             return
         cov = msg.twist.covariance
         from mongla_control.fc.srot_uplink import remove_lever_arm
+        from mongla_control.flow_path import rates_at
         arm = self._flow_lever_arm()
         vx, vy, arm_why = remove_lever_arm(
             float(msg.twist.twist.linear.x), float(msg.twist.twist.linear.y),
-            self.fc.get_angular_rates() if arm is not None else None, arm)
+            rates_at(self._rate_history, msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9)
+            if arm is not None else None, arm)
         if vx is None:
             self._vel_uplink_status(f'not sent: {arm_why}')
             return
@@ -350,10 +352,9 @@ class VisionLinkMixin:
         at zero. A sample with no heading, or with a taped arm and no fresh
         rates, is not integrated; the path then shows the gap as blind time.
         """
-        import json
         from geometry_msgs.msg import PointStamped
-        from std_msgs.msg import String
         from mongla_control.fc.srot_uplink import remove_lever_arm
+        from mongla_control.flow_path import rates_at
         armed = bool(self.fc.is_armed())
         if armed != self._flow_path_armed:
             self._flow_path_armed = armed
@@ -363,15 +364,20 @@ class VisionLinkMixin:
         # control topic sends as 'mongla'. Anything else is not this camera.
         if msg.header.frame_id not in ('downward_cam', 'mongla'):
             return
-        att = self.fc.get_attitude()
+        from mongla_control.flow_path import heading_at
         arm = self._flow_lever_arm()
         vx, vy, arm_why = remove_lever_arm(
             float(msg.twist.twist.linear.x), float(msg.twist.twist.linear.y),
-            self.fc.get_angular_rates() if arm is not None else None, arm)
-        if att is None or vx is None:
-            return
+            rates_at(self._rate_history, msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9)
+            if arm is not None else None, arm)
         t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-        self._flow_path.add(t, vx, vy, math.radians(float(att['yaw'])))
+        # The heading at the instant the frames were captured, from the board's
+        # own stamps: the heading now is 20 to 50 ms later, a bias in every turn.
+        yaw = heading_at(self._yaw_history, t)
+        self._flow_path_lever = arm_why or 'removed'
+        if yaw is None or vx is None:
+            return
+        self._flow_path.add(t, vx, vy, yaw)
         now = time.monotonic()
         if now - self._flow_path_pub_s >= 0.1:
             self._flow_path_pub_s = now
@@ -382,12 +388,18 @@ class VisionLinkMixin:
             pt.point.x, pt.point.y = self._flow_path.x, self._flow_path.y
             pt.point.z = math.nan                   # the camera measures no vertical motion
             self.flow_path_publisher.publish(pt)
-        if now - self._flow_path_status_s >= 1.0:
-            self._flow_path_status_s = now
-            out = {k: round(v, 3) if isinstance(v, float) else v
-                   for k, v in self._flow_path.summary().items()}
-            out.update(armed=armed, lever_arm=arm_why or 'removed')
-            self.flow_path_status_publisher.publish(String(data=json.dumps(out)))
+
+    def _flow_path_status_tick(self) -> None:
+        """2 Hz: the path's summary at wall time `t` (the samples' clock), an open
+        gap counted as blind, whether or not a sample came."""
+        import json
+        from std_msgs.msg import String
+        now = time.time()
+        out = {k: round(v, 3) if isinstance(v, float) else v
+               for k, v in self._flow_path.summary(now).items()}
+        out.update(t=round(now, 3), armed=bool(self._flow_path_armed),
+                   lever_arm=getattr(self, '_flow_path_lever', 'no sample yet'))
+        self.flow_path_status_publisher.publish(String(data=json.dumps(out)))
 
     def _flow_lever_arm(self):
         """The taped IMU-to-downward-camera arm, read once; None if not measured."""

@@ -54,3 +54,20 @@ def test_the_mission_course_beats_the_deck(monkeypatch, tmp_path):
     assert preflight.course_for(run) == 'mission_pool'
     mod.COURSE = None
     assert preflight.course_for(run) == 'deck_pool'
+
+
+def test_a_metric_mission_needs_camera_flow_reaching_the_board():
+    """A height alone passes the floor check while the board gets no control
+    sample; a metric mission refuses until camera flow is sustained."""
+    from mongla_planner import preflight as pf
+    assert not pf.control_flow_decision(None, 100)[0]
+    assert not pf.control_flow_decision('waiting for a calibrated downward camera sample', 100)[0]
+    assert not pf.control_flow_decision('sending RIEKF body velocity', 100)[0]
+    assert not pf.control_flow_decision('sending camera flow (FLOW_CAP)', pf.CONTROL_FLOW_MIN - 1)[0]
+    assert pf.control_flow_decision('sending camera flow (FLOW_CAP)', pf.CONTROL_FLOW_MIN)[0]
+
+
+def test_bottom_track_declares_itself_metric():
+    from mongla_planner import preflight as pf
+    from mongla_planner.missions import bottom_track
+    assert pf.mission_const(bottom_track.run, 'METRIC') is True

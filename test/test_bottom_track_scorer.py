@@ -35,23 +35,37 @@ def test_the_mission_flies_the_legs_the_truth_template_names():
     assert bottom_track.ARC_S * bottom_track.ARC_RATE_DEG_S == 90.0
 
 
-def test_a_leg_after_the_loop_is_kept_out_of_the_closure():
+def test_the_arc_is_scored_on_its_chord_and_kept_out_of_every_closure():
     run, truth = bts.synthetic()
     t_end = run['reports'][-1][0]
     n, e = run['path'][-1][1]
+    yaw = run['yaw'][-1][1]
+    run['goals'].append(('arc', t_end + 0.01, t_end + 0.02 * 200 + 0.3, bts.SUCCEEDED))
     for k in range(1, 300):                      # an arc after the loop: 0.9 m on
         t = t_end + 0.02 * k
-        run['reports'].append((t, 'arc' if k < 200 else 'done', 'cruise' if k < 200 else 'done'))
+        run['reports'].append((t, 'arc' if k < 200 else '', 'cruise' if k < 200 else ''))
         run['path'].append((t, (n + 0.9 * min(k, 200) / 200, e)))
-        run['yaw'].append((t, run['yaw'][-1][1]))
+        run['yaw'].append((t, yaw))
+        run['blind'].append((t, 0.0))
     import math
-    c, s = math.cos(math.radians(run['yaw'][-1][1])), math.sin(math.radians(run['yaw'][-1][1]))
-    truth['legs'].append({'forward_m': 0.9 * c, 'right_m': -0.9 * s})
-    _, _, ok = bts.score(run, truth)
-    assert not ok                                # the arc pulls the loop open
-    truth['loop_legs'] = 4
-    _, closure, ok = bts.score(run, truth)
-    assert ok and closure[0] < closure[1]
+    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    truth['legs'].append({'forward_m': 0.9 * c, 'right_m': -0.9 * s_})
+    truth['closures'] = [{'name': 'loop', 'legs': [1, 5]}]
+    _, closures, ok = bts.score(run, truth)
+    assert not ok and closures[0][0] == 'invalid'     # an arc may not close a loop
+    truth['closures'] = [{'name': 'box', 'legs': [1, 4]}]
+    rows, closures, ok = bts.score(run, truth)
+    assert ok and closures[0][1] < closures[0][2]
+    assert rows[4]['type'] == 'arc' and rows[4]['detour_m'] is None
+
+
+def test_the_old_loop_legs_form_is_one_validated_closure():
+    run, truth = bts.synthetic()
+    del truth['closures']
+    truth.update(closes=True, loop_legs=4)
+    assert bts.score(run, truth)[2]
+    truth['loop_legs'] = 5
+    assert not bts.score(run, truth)[2]
 
 
 def test_the_filters_track_is_reported_only_within_one_frame():
@@ -60,8 +74,8 @@ def test_the_filters_track_is_reported_only_within_one_frame():
     rows, _, ok = bts.score(run, truth)
     assert ok and all(r['odom'] is not None for r in rows)
     assert abs(rows[0]['odom'][0] - rows[0]['flow'][0]) < 1e-9
-    legs = bts.cut_legs(run['reports'])
-    t_mid = 0.5 * (legs[1][0] + legs[1][1])
+    legs = bts.legs_from(run)
+    t_mid = 0.5 * (legs[1]['t0'] + legs[1]['t1'])
     run['odom'] = [(t, (p[0], p[1], 'pool' if t > t_mid else 'odom_ned')) for t, p in run['path']]
     rows, _, _ = bts.score(run, truth)
     assert rows[1]['odom'] is None and rows[0]['odom'] is not None   # anchored mid-leg: not read
@@ -74,10 +88,12 @@ def test_every_translating_board_move_is_a_leg():
     names = set(sp.MV_TYPE_NAMES.values())
     assert {'distance', 'forward', 'back', 'strafe_left', 'strafe_right', 'arc'} <= names
     assert names - {'turn', 'dive', 'stop', 'hold', 'style'} == set(bts.TRANSLATIONS)
-    legs = bts.cut_legs([(0.0, 'distance', 'cruise'), (5.0, 'distance', 'done'),
-                         (6.0, 'hold', 'cruise'), (9.0, 'hold', 'done'),
-                         (10.0, 'distance', 'cruise'), (15.0, 'distance', 'done')])
-    assert len(legs) == 2
+    run = {'reports': [(0.0, 'distance', 'cruise'), (5.0, 'distance', 'done'),
+                       (6.0, 'hold', 'cruise'), (9.0, 'hold', 'done'),
+                       (10.0, 'distance', 'cruise'), (15.0, 'distance', 'done')],
+           'goals': [('a', -0.1, 5.5, 'SUCCEEDED'), ('p', 5.9, 9.5, 'SUCCEEDED'),
+                     ('b', 9.9, 15.5, 'SUCCEEDED')]}
+    assert [leg['goal'] for leg in bts.legs_from(run)] == ['a', 'b']
 
 
 def test_a_real_bag_of_the_real_messages_is_read(tmp_path):
@@ -97,7 +113,8 @@ def test_a_real_bag_of_the_real_messages_is_read(tmp_path):
                rosbag2_py.ConverterOptions('cdr', 'cdr'))
     except RuntimeError:
         pytest.skip('no mcap storage plugin')
-    topics = {'/mongla/move_report': 'mongla_interfaces/msg/MoveReport',
+    topics = {'/mongla/move/_action/status': 'action_msgs/msg/GoalStatusArray',
+              '/mongla/move_report': 'mongla_interfaces/msg/MoveReport',
               '/mongla/flow_path': 'geometry_msgs/msg/PointStamped',
               '/mongla/flow_path/status': 'std_msgs/msg/String',
               '/mongla/state': 'mongla_interfaces/msg/MonglaState',
@@ -109,19 +126,25 @@ def test_a_real_bag_of_the_real_messages_is_read(tmp_path):
         except TypeError:                      # humble does not
             meta = rosbag2_py.TopicMetadata(name=name, type=typ, serialization_format='cdr')
         w.create_topic(meta)
+    from action_msgs.msg import GoalStatus, GoalStatusArray
     for k in range(10):
         t = 1_000_000_000 * (k + 1)
+        gs = GoalStatus(); gs.goal_info.goal_id.uuid = [7] * 16
+        gs.goal_info.stamp.sec = 1; gs.status = 2 if k < 9 else 4
+        arr = GoalStatusArray(); arr.status_list = [gs]
         rep = MoveReport(); rep.type = 'distance'; rep.phase = 'cruise' if k < 6 else 'done'
         pt = PointStamped(); pt.point.x = 0.1 * k
         st = String(); st.data = '{"blind_s": 0.0}'
         ms = MonglaState(); ms.yaw_deg = 30.0
         bv = TwistWithCovarianceStamped(); bv.twist.twist.linear.x = 0.2
         od = Odometry(); od.header.frame_id = 'odom_ned'
-        for name, m in zip(topics, (rep, pt, st, ms, bv, od)):
+        for name, m in zip(topics, (arr, rep, pt, st, ms, bv, od)):
             w.write(name, serialize_message(m), t)
     del w
     run, _ = bts.read_bag(bag)
     assert len(run['reports']) == 10 and len(run['path']) == 10
     assert run['yaw'] and run['yaw'][0][1] == 30.0
     assert run['board'] and run['odom'] and run['blind']
-    assert len(bts.cut_legs(run['reports'])) == 1
+    assert run['goals'] == [('07' * 16, 1.0, 10.0, 'SUCCEEDED')]
+    legs = bts.legs_from(run)
+    assert len(legs) == 1 and legs[0]['type'] == 'distance' and legs[0]['t1'] == 10.0
