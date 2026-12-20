@@ -242,7 +242,20 @@ REVIEW_BARS = {
     # Hottest ESC during the hold, deg C: the board warns at FS_ESC_TEMP - 10 (srot #198,
     # 100 - 10). 2026-12-15: the port roll ESC reached 83 in ten armed minutes.
     'esc_temp_c': 90.0,
+    # Share of the heave output's variance between 1 and 3 Hz: the depth loop buzzing
+    # through the four off-centre thrusters, which is what shook roll and pitch on
+    # 2026-12-18. 0.59 at DEPTH_VEL_P 2.0, 0.06 with the flown set (measured-bars §129).
+    'heave_buzz_1_3hz': 0.20,
+    # Sign changes of a thruster's thrust per second, the worst output; passing through
+    # stopped counts. 3 to 4 a second before MOT_REV_HYST and the softer loop, 0 after (§129).
+    'reversals_per_s': 0.5,
 }
+# A dive arrives when the depth comes within this of its target, the band of srot #217.
+# A dive held this long without arriving failed; a shorter one (ended by the kill or the
+# next verb) is reported and not scored. Every dive of 2026-12-18 arrived within 1.5 cm.
+ARRIVE_BAND_M = 0.05
+ARRIVE_GIVEN_S = 10.0
+BUZZ_BAND_HZ = (1.0, 3.0)
 # The board's health (NAV_TIMING, srot #202), summed over the hold's 5 s windows:
 # loop overruns, bus faults, link drops, Pico CRC errors, tilt-reference rejections.
 # Reported, not barred: on the bench (2026-12-16, trace on, Bar30 failing) the control
@@ -295,6 +308,65 @@ def _health_windows(rows, a, b):
     return [w for w in parts.values() if len(w) == len(sp.NAV_TIMING_FIELDS)]
 
 
+def band_share(stamps, xs, lo, hi):
+    """Share of the variance of xs in [lo, hi] Hz, by FFT, resampled to a uniform grid.
+
+    The trace is 20 Hz on the board's clock with the odd late sample; resampling onto
+    the median step keeps the spectrum honest across a hole. NaN for under 2 s or a
+    constant signal, so a short or empty hold fails its bar rather than passing it.
+    """
+    import numpy as np
+    t = np.asarray(stamps, float)
+    x = np.asarray(xs, float)
+    ok = np.isfinite(t) & np.isfinite(x)
+    t, x = t[ok], x[ok]
+    if len(t) < 3 or t[-1] - t[0] < 2.0:
+        return math.nan
+    dt = float(np.median(np.diff(t)))
+    if not dt > 0:
+        return math.nan
+    grid = np.arange(t[0], t[-1], dt)
+    y = np.interp(grid, t, x)
+    y = y - y.mean()
+    power = np.abs(np.fft.rfft(y)) ** 2
+    freq = np.fft.rfftfreq(len(y), dt)
+    total = power[1:].sum()
+    if not total > 0:
+        return math.nan
+    return float(power[(freq >= lo) & (freq <= hi)].sum() / total)
+
+
+def reversals_per_s(stamps, fractions, eps=1e-3):
+    """Sign changes of one thruster's thrust per second, ignoring the stopped samples."""
+    signs = [math.copysign(1, f) for f in fractions if abs(f) > eps]
+    flips = sum(1 for a, b in zip(signs, signs[1:]) if a != b)
+    dur = stamps[-1] - stamps[0] if len(stamps) > 1 else 0.0
+    return flips / dur if dur > 0 else math.nan
+
+
+def dive_arrivals(stamps, targets, depths):
+    """Each depth target the board held: (target m, held s, s to arrive or None, final error m).
+
+    A target is a run of trace samples with the same finite depth_target (2 cm steps
+    are a new target). Arrival is the first sample within ARRIVE_BAND_M of it.
+    """
+    out, i, n = [], 0, len(stamps)
+    while i < n:
+        tg = targets[i]
+        if not math.isfinite(tg):
+            i += 1
+            continue
+        j = i
+        while j + 1 < n and math.isfinite(targets[j + 1]) and abs(targets[j + 1] - tg) < 0.02:
+            j += 1
+        arrive = next((stamps[k] - stamps[i] for k in range(i, j + 1)
+                       if math.isfinite(depths[k]) and abs(depths[k] - tg) <= ARRIVE_BAND_M), None)
+        err = depths[j] - tg if math.isfinite(depths[j]) else math.nan
+        out.append((tg, stamps[j] - stamps[i], arrive, err))
+        i = j + 1
+    return out
+
+
 def report_review(rows, span):
     """Score each armed hold against REVIEW_BARS; return the number of failed bars."""
     F = sp.CTRL_TRACE_FIELDS
@@ -307,6 +379,21 @@ def report_review(rows, span):
     print(f'\n  {len(trace)} trace samples. Bars: ' +
           ', '.join(f'{k} {v}' for k, v in REVIEW_BARS.items()))
     for a, b in _armed_spans(rows):
+        whole = [m for t, m in trace if a <= t <= b]
+        for tg, held, arrive, err in dive_arrivals(
+                [m.time_usec / 1e6 for m in whole], [m.data[F['depth_target'][0]] for m in whole],
+                [m.data[F['depth'][0]] for m in whole]):
+            if tg < ARRIVE_BAND_M:
+                continue                      # the surface, not a dive
+            if arrive is not None:
+                print(f'\n  ok   dive to {tg:.2f} m arrived after {arrive:.1f} s '
+                      f'(held {held:.0f} s, last error {err * 100:+.1f} cm)')
+            elif held >= ARRIVE_GIVEN_S:
+                failed += 1
+                print(f'\n  FAIL dive to {tg:.2f} m never came within {ARRIVE_BAND_M * 100:.0f} cm '
+                      f'in {held:.0f} s (last error {err * 100:+.1f} cm)')
+            else:
+                print(f'\n  ---- dive to {tg:.2f} m held {held:.1f} s, not arrived, too short to score')
         sel = [(t, m) for t, m in trace if a + REVIEW_SETTLE_S <= t <= b - REVIEW_TAIL_S]
         if len(sel) < 40 or len([1 for _, m in sel if math.isfinite(m.data[F['depth'][0]])]) < 40:
             continue
@@ -335,7 +422,12 @@ def report_review(rows, span):
         health = _health_windows(rows, a, b)
         active = [str(k + 1) for k in range(hi - lo) if not mask or mask & (1 << k)]
         missing = [k for k in active if k not in temps]
+        buzz = band_share(board, [m.data[F['depth_output'][0]] for _, m in sel], *BUZZ_BAND_HZ)
+        flips = [(k + 1, reversals_per_s(board, [o[k] for o in outs])) for k in range(hi - lo)
+                 if not mask or mask & (1 << k)]
         got = {'depth_sd_m': st.pstdev(depth), 'tilt_rms_deg': tilt,
+               'heave_buzz_1_3hz': buzz,
+               'reversals_per_s': max((v for _, v in flips), default=math.nan),
                'thrust_step_sd': max(v for _, v in steps), 'armed_holes': holes,
                # No ESC reporting is not a cool ESC: NaN fails the bar, and so does
                # a hold where any active ESC never reported (firmware before srot #198
@@ -348,6 +440,7 @@ def report_review(rows, span):
             failed += not ok
             print(f'    {"ok  " if ok else "FAIL"} {k:<15} {got[k]:.4g} (bar {bar})')
         print('    thrust step sd: ' + ' '.join(f'M{k} {v:.3f}' for k, v in steps))
+        print('    reversals/s:    ' + ' '.join(f'M{k} {v:.2f}' for k, v in flips))
         if temps:
             print('    ESC max deg C:  ' + ' '.join(f'M{k} {v:.0f}' for k, v in sorted(temps.items())))
         if missing:
