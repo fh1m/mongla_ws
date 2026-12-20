@@ -23,6 +23,71 @@ import math
 # The flow node publishes every accepted interval, 20 to 90 per second when
 # the floor is tracked; 0.3 s without one is a refusal, not a slow frame.
 HOLE_S = 0.3
+# The board's ATTITUDE comes at 50 Hz or more: two headings further apart than
+# this do not say what the heading was between them.
+HEADING_GAP_S = 0.1
+# A capture newer than the newest heading by up to this takes that heading
+# (ATTITUDE crosses the link in about 10 ms; a frame is 20 to 50 ms old).
+HEADING_AHEAD_S = 0.05
+
+
+def _bracket(history, t, gap_s, ahead_s):
+    """(a, b, f) around t in a time-ordered [(t, ...)] history, or None: the
+    samples on both sides at most gap_s apart (or the newest, when t is at most
+    ahead_s past it, as (newest, newest, 0))."""
+    if not history or not math.isfinite(t):
+        return None
+    if t >= history[-1][0]:
+        return (history[-1], history[-1], 0.0) if t - history[-1][0] <= ahead_s else None
+    if t < history[0][0]:
+        return None
+    lo, hi = 0, len(history) - 1
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if history[mid][0] <= t:
+            lo = mid
+        else:
+            hi = mid
+    a, b = history[lo], history[hi]
+    if b[0] - a[0] > gap_s:
+        return None
+    return a, b, ((t - a[0]) / (b[0] - a[0]) if b[0] > a[0] else 0.0)
+
+
+def heading_at(history, t: float, gap_s: float = HEADING_GAP_S,
+               ahead_s: float = HEADING_AHEAD_S):
+    """Heading (rad) at instant t from [(t, yaw_deg)] in time order, or None.
+
+    Interpolated between the two headings around t, the short way round (359 to
+    1 degree passes through 0, not 180). None when they are further apart than
+    gap_s, or t is outside them by more than ahead_s: a sample rotated by the
+    heading at the wrong instant is a wrong direction, not a rough one.
+    """
+    br = _bracket(history, t, gap_s, ahead_s)
+    if br is None:
+        return None
+    (_, ya), (_, yb), f = br[0][:2], br[1][:2], br[2]
+    d = (yb - ya + 180.0) % 360.0 - 180.0
+    return math.radians((ya + f * d) % 360.0)
+
+
+def rates_at(history, t: float, gap_s: float = HEADING_GAP_S,
+             ahead_s: float = HEADING_AHEAD_S):
+    """Body rates at instant t from [(t, p, q, r)] (rad/s), as the dict
+    `fc.srot_uplink.remove_lever_arm` takes, or None.
+
+    The rate at the frame's own instant, not the newest one (up to 100 ms
+    later): at 0.3 rad/s of pitch the 119 mm lens arm is 36 mm/s, so a stale
+    rate is a velocity error of that order whenever the rate is changing. A
+    flow sample is the mean over its frame interval and is stamped at its
+    midpoint; the rate interpolated there is that interval's mean to first order.
+    """
+    br = _bracket(history, t, gap_s, ahead_s)
+    if br is None:
+        return None
+    a, b, f = br
+    p, q, r = (a[k] + f * (b[k] - a[k]) for k in (1, 2, 3))
+    return {'roll_rate': p, 'pitch_rate': q, 'yaw_rate': r, 'age_s': 0.0}
 
 
 class FlowPath:
@@ -67,8 +132,14 @@ class FlowPath:
         self.n += 1
         return True
 
-    def summary(self) -> dict:
+    def summary(self, now: float | None = None) -> dict:
+        """The path so far. With `now` (the samples' clock), a gap still open
+        counts as blind: no sample is needed to know the camera went quiet."""
+        blind, holes = self.blind_s, self.holes
+        if now is not None and self._last is not None and now - self._last[0] > self.hole_s:
+            blind += now - self._last[0]
+            holes += 1
         return {'x_m': self.x, 'y_m': self.y, 'length_m': self.length_m,
                 'from_start_m': math.hypot(self.x, self.y),
-                'seen_s': self.seen_s, 'blind_s': self.blind_s,
-                'holes': self.holes, 'samples': self.n}
+                'seen_s': self.seen_s, 'blind_s': blind,
+                'holes': holes, 'samples': self.n}

@@ -10410,9 +10410,13 @@ legs with four 90 degree turns, then 2 m out and 2 m back. Every leg is a
 **The truth.** Each leg's displacement read on the tape at rest, in the body frame at
 the leg's start, signed, entered after the run.
 
-**The scorer.** `tools/pool/bottom_track_score.py`. It cuts legs from
-`/mongla/move_report` and rotates each leg's `/mongla/flow_path` displacement into
-the body frame by the heading at its start, so direction is scored as well as length.
+**The scorer.** `tools/pool/bottom_track_score.py`. A leg is one Move goal from the
+action status in the bag, typed by what `/mongla/move_report` says the board flew,
+and ends only on a SUCCEEDED result. Every series is read at an instant from samples
+on both sides of it, bounded and interpolated, on the messages' own stamps; a missing
+stream is an incomplete leg, never a zero. It rotates each leg's `/mongla/flow_path`
+displacement into the body frame by the heading at its start, so direction is scored
+as well as length, and scores every point of a straight leg against its reference line.
 Beside each leg it prints the board's own velocity (`/mongla/board_velocity`),
 integrated over the leg, and the flow path's median latency.
 
@@ -10420,11 +10424,16 @@ integrated over the leg, and the flow path's median latency.
 |---|---|---|
 | each leg's displacement against the tape | within max(5 % of its length, 0.025 m) | `LEG_FRACTION` 0.05, `LEG_FLOOR_M` 0.025 |
 | refused (blind) flow time per leg | under 10 % | `REFUSED_MAX` 0.10 |
-| a loop's closure on the flow path | within 10 % of its taped length | `CLOSURE_FRACTION` 0.10 |
+| every point of a straight leg off its reference line | within max(5 % of its length, 0.05 m) | `LEG_FRACTION` 0.05, `DETOUR_FLOOR_M` 0.05 (the board's cross-track tolerance) |
+| each named closure (box, square, out and back) on the flow path | within 10 % of its taped length | `CLOSURE_FRACTION` 0.10 |
 
 **Falsified by** a leg outside its bar with the lever arm, the height source and the
-exposure all logged. **Self-test:** `--self-test` passes two closed routes whose
-answer was chosen, and fails five wrong ones: flow 10 % long, a mirrored heading (on
-the box and on the square), left and right swapped in the tape, and flow refused
-from 2 s on. It also failed when its body-frame rotation was removed.
+exposure all logged. **Self-test:** `--self-test` passes four closed routes whose
+answer was chosen (a box at 30 degrees and due north, a square, a square turning
+through north), and fails fourteen wrong ones: flow 10 % long, a mirrored heading (on
+the box and on the square), left and right swapped in the tape, flow refused from
+2 s on, no blind stream, no heading at a leg's start, a flow path silent for a leg's
+last second, an aborted goal, a goal with no result, no action status, a 30 cm detour
+with the right endpoints, and two invalid closures. Each fails for its own reason.
+It also failed when its body-frame rotation was removed.
 

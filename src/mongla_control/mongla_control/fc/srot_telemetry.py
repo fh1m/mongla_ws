@@ -583,6 +583,8 @@ class SrotTelemetry:
         return {'roll_rate': float(getattr(att, 'rollspeed', 0.0)),
                 'pitch_rate': float(getattr(att, 'pitchspeed', 0.0)),
                 'yaw_rate': float(getattr(att, 'yawspeed', 0.0)),
+                # The heading of the same sample, so a history of both is paired.
+                'yaw_deg': math.degrees(float(getattr(att, 'yaw', math.nan))) % 360.0,
                 'age_s': age,
                 'board_ms': None if boot is None else int(boot),
                 'host_recv_s': float(getattr(att, '_timestamp', 0.0)) or None}

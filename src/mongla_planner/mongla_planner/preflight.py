@@ -47,6 +47,40 @@ def height_decision(source, allow_no_height: bool) -> tuple[bool, str]:
                    'pool_depth_m:=<m>. A bench run with no floor: --allow-no-height.')
 
 
+# A metric mission (METRIC = True: legs closed on measured distance) needs the
+# camera's flow reaching the board, not only a height: a constant height passes
+# the check above and still sends no control sample. This many sent samples in
+# CONTROL_FLOW_WINDOW_S, with the uplink saying it sends camera flow.
+CONTROL_FLOW_WINDOW_S = 2.0
+CONTROL_FLOW_MIN = 20
+
+
+def control_flow_decision(status, sent: int) -> tuple[bool, str]:
+    """(ok, line) for a metric mission from the uplink's status and the number
+    of flow samples it sent in the window."""
+    if not status or not str(status).startswith('sending camera flow'):
+        return False, (f'ERROR: metric mission, but the velocity uplink says {status!r}: '
+                       'the board would close every leg on no camera flow. Bring the '
+                       'flow node up over a textured floor and check '
+                       '/mongla/velocity_uplink/status.')
+    if sent < CONTROL_FLOW_MIN:
+        return False, (f'ERROR: metric mission, but only {sent} flow samples reached the '
+                       f'board in {CONTROL_FLOW_WINDOW_S:.0f} s (need {CONTROL_FLOW_MIN}): '
+                       'flow is not sustained.')
+    return True, f'ok control flow: {sent} samples to the board in {CONTROL_FLOW_WINDOW_S:.0f} s'
+
+
+def _count_messages(node, topic: str, msg_type, seconds: float) -> int:
+    import rclpy
+    n = [0]
+    sub = node.create_subscription(msg_type, topic, lambda m: n.__setitem__(0, n[0] + 1), 10)
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        rclpy.spin_once(node, timeout_sec=0.05)
+    node.destroy_subscription(sub)
+    return n[0]
+
+
 def shield_warning(floor_m) -> str:
     """'' when a depth floor is set, else the line to print at every start."""
     try:
@@ -197,3 +231,16 @@ def run(mongla, node, log, mission_fn, *, allow_no_height: bool,
         log.error(f'[PRE  ] {msg}')
     if not ok:
         raise RuntimeError(msg)
+    if mission_const(mission_fn, 'METRIC'):
+        from geometry_msgs.msg import TwistWithCovarianceStamped
+        status = _latched_string(node, '/mongla/velocity_uplink/status', 2.5)
+        sent = _count_messages(node, '/mongla/velocity_uplink', TwistWithCovarianceStamped,
+                               CONTROL_FLOW_WINDOW_S)
+        ok, msg = control_flow_decision(status, sent)
+        # Two call sites: rclpy refuses one line that changes severity.
+        if ok:
+            log.info(f'[PRE  ] {msg}')
+        else:
+            log.error(f'[PRE  ] {msg}')
+        if not ok:
+            raise RuntimeError(msg)

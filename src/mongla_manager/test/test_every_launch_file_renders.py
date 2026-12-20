@@ -63,3 +63,14 @@ def test_video_without_footage_refuses_and_says_how():
     lf = next(p for p in LAUNCH if p.name == 'video.launch.py')
     with pytest.raises(RuntimeError, match='fwd_video:='):
         render({}, lf)
+
+
+def test_flow_runs_only_on_the_downward_camera():
+    """Flow is velocity over the floor. The single-camera launch defaulted to the
+    forward camera while bringup passes flow:=true, so it ran flow on the forward
+    view; the downward camera must still get it."""
+    lf = next(p for p in LAUNCH if p.name == 'vision.launch.py')
+    fwd = render({'flow': 'true', 'camera': 'forward'}, lf)
+    down = render({'flow': 'true', 'camera': 'downward'}, lf)
+    assert not [n for n in fwd if 'flow' in n], fwd
+    assert [n for n in down if 'flow' in n], down

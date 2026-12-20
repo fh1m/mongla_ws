@@ -8,27 +8,37 @@ JSON truth file, in the body frame at each leg's start, signed:
     {"legs": [{"forward_m": 1.0, "right_m": 0.0},
               {"forward_m": 0.0, "right_m": 0.5}, ...]}
 
-Legs are cut from /mongla/move_report (the board's running move): a leg starts at a
-translational move (forward, back, strafe_left, strafe_right, arc) and ends when the
-hull is at rest, `SETTLE_S` after the move is done or at the next move. Its
-displacement on /mongla/flow_path (NED, from flow and the board's heading) is rotated
-into the body frame by the yaw at its start, so a back leg reads negative forward
-and a left leg negative right: every direction is scored, not just a length.
-The board's own velocity (/mongla/board_velocity, body frame) is integrated over the
-same leg beside it, rotated by the heading change, and the filter's /mongla/odom
-displacement (NED) is printed too, when its frame does not change across the leg:
-three paths, and where they disagree one of them is wrong. Only the flow path is
-graded; the bars were set for it.
+A leg is one Move goal (/mongla/move/_action/status, recorded with the hidden
+topics): it begins at the first translational phase the board reports for it on
+/mongla/move_report (forward, back, strafe_left, strafe_right, arc, distance) and
+ends when the action result comes back. Only a SUCCEEDED result ends a leg; a
+timer, the last phase seen or an aborted goal does not, and that leg fails as
+incomplete. Every series is read at an instant only from samples on both sides of
+it, close enough together (`*_GAP_S`), interpolated (yaw the short way round, so
+zero and north are valid): a stream that stopped, or started late, is a hole and
+the leg fails, never a stale value. Times are the messages' own stamps.
+
+Each leg's displacement on /mongla/flow_path (NED, flow and the board's heading)
+is rotated into the body frame by the yaw at its start, so a back leg reads
+negative forward and a left leg negative right. Every flow-path point inside the
+leg is also scored against the straight reference from its start along the taped
+vector, so a detour with the right endpoints fails (an arc is not straight and is
+scored on its chord only). The board's own velocity (/mongla/board_velocity) and
+the filter's /mongla/odom are printed beside it; only the flow path is graded.
 
 Bars (bottom-tracking.md section 5; measured-bars section 131):
 - each leg's displacement within max(5 % of its length, 2.5 cm) of the tape;
-- refused (blind) flow time under 10 % of each leg;
-- the path closes within 10 % of its taped length, when the truth says it
-  returns to the start ("closes": true); "loop_legs": N scores the closure over
-  the first N legs only, so a leg that does not return (an arc) can follow.
+- every point of a straight leg within max(5 % of its length, 5 cm) of its
+  reference line (5 cm is the board's own cross-track tolerance);
+- refused (blind) flow time under 10 % of each leg, from the blind stream,
+  which must be present;
+- each closure within 10 % of its taped length. Closures are named in the truth
+  file, "closures": [{"name": "box", "legs": [1, 4]}, ...], legs counted from 1,
+  inclusive; an arc may not be in one. The older "closes" / "loop_legs" form is
+  one closure over legs 1..loop_legs. A closure outside the legs fails.
 Falsified by a leg outside its bar with the lever arm, the height source and the
 exposure all logged. `--self-test` runs the scorer on synthetic runs whose answer
-was chosen, and fails unless it passes the right one and fails each wrong one.
+was chosen, and fails unless it passes the right ones and fails each wrong one.
 
     tools/pool/bottom_track_score.py RUN/bag truth.json
     tools/pool/bottom_track_score.py --self-test
@@ -42,44 +52,53 @@ import sys
 from bisect import bisect_left
 from pathlib import Path
 
-TRANSLATIONS = ('forward', 'back', 'strafe_left', 'strafe_right', 'arc')
-SETTLE_S = 2.0          # a leg is scored at rest: the tape is read on a still hull
+# The board's MV_TYPE names (srot_protocol.MV_TYPE_NAMES) for a move that
+# translates. 'distance' is move_distance, every leg of bottom_track.
+TRANSLATIONS = ('forward', 'back', 'strafe_left', 'strafe_right', 'arc', 'distance')
 LEG_FRACTION = 0.05
 LEG_FLOOR_M = 0.025
+DETOUR_FLOOR_M = 0.05
 REFUSED_MAX = 0.10
 CLOSURE_FRACTION = 0.10
+# How far apart two samples may be and still say what lies between them.
+PATH_GAP_S = 0.35       # /mongla/flow_path, 10 Hz while flow is accepted
+YAW_GAP_S = 1.2         # /mongla/state, 2 Hz
+BLIND_GAP_S = 1.5       # /mongla/flow_path/status, 2 Hz from a timer
+ODOM_GAP_S = 0.5
+SUCCEEDED = 'SUCCEEDED'
 
 
-def cut_legs(reports):
-    """[(t, type, phase)] -> [(t0, t1, type)], one per translational move."""
-    legs, cur = [], None
-    for t, typ, phase in reports:
-        active = phase not in ('', 'idle', 'done') and not phase.startswith('unknown')
-        if cur and (typ != cur[2] or not active) and cur[1] is None:
-            cur[1] = t
-        if active and typ in TRANSLATIONS and (cur is None or cur[1] is not None or typ != cur[2]):
-            if cur:
-                legs.append(cur)
-            cur = [t, None, typ]
-        elif active and cur and cur[1] is not None and typ != cur[2]:
-            legs.append(cur)
-            cur = None
-    if cur:
-        legs.append(cur)
-    out = []
-    for i, (t0, done, typ) in enumerate(legs):
-        nxt = legs[i + 1][0] if i + 1 < len(legs) else math.inf
-        end = (done if done is not None else t0) + SETTLE_S
-        out.append((t0, min(end, nxt), typ))
-    return out
+def _times(series):
+    return [s[0] for s in series]
 
 
-def _at(series, t):
-    """Value of a [(t, value)] series at t, the last sample at or before it."""
+def _interp(series, ts, t, gap, angle=False):
+    """series at t from the samples on both sides of it, at most `gap` from t,
+    linear (angles in degrees the short way round); None when there is no such
+    pair. Tuple values interpolate element-wise; a non-number element (a frame
+    name) must be equal on both sides."""
     if not series:
         return None
-    i = bisect_left([s[0] for s in series], t + 1e-9) - 1
-    return series[max(i, 0)][1]
+    i = bisect_left(ts, t)
+    if i < len(ts) and ts[i] == t:
+        return series[i][1]
+    if i == 0 or i == len(ts) or t - ts[i - 1] > gap or ts[i] - t > gap:
+        return None
+    (ta, va), (tb, vb) = series[i - 1], series[i]
+    f = (t - ta) / (tb - ta)
+    if angle:
+        return (va + f * ((vb - va + 180.0) % 360.0 - 180.0)) % 360.0
+    if isinstance(va, tuple):
+        out = []
+        for a, b in zip(va, vb):
+            if isinstance(a, (int, float)):
+                out.append(a + f * (b - a))
+            elif a != b:
+                return None
+            else:
+                out.append(a)
+        return tuple(out)
+    return va + f * (vb - va)
 
 
 def _body(dn, de, yaw_deg):
@@ -87,17 +106,92 @@ def _body(dn, de, yaw_deg):
     return dn * c + de * s, -dn * s + de * c
 
 
+def _ned(f, r, yaw_deg):
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    return f * c - r * s, f * s + r * c
+
+
+def _off_line(p, a, b):
+    """Distance from point p to the segment a-b (2-D)."""
+    ab = (b[0] - a[0], b[1] - a[1])
+    L2 = ab[0] ** 2 + ab[1] ** 2
+    u = 0.0 if L2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / L2))
+    return math.hypot(p[0] - a[0] - u * ab[0], p[1] - a[1] - u * ab[1])
+
+
+def legs_from(run):
+    """One leg per Move goal the board flew as a translation:
+    [{'goal', 't0', 't1', 'type', 'status'}], t1 the result's time (None if none came)."""
+    reports = run.get('reports', [])
+    out = []
+    for gid, t_acc, t_end, status in sorted(run.get('goals', []), key=lambda g: g[1]):
+        end = t_end if t_end is not None else math.inf
+        active = [(t, typ) for t, typ, phase in reports
+                  if t_acc <= t <= end and typ
+                  and phase not in ('', 'idle') and not phase.startswith('unknown')]
+        types = [typ for _, typ in active]
+        # What the goal was is what the board flew for most of it: a report at
+        # its boundary belongs to the neighbour.
+        kind = max(set(types), key=types.count) if types else ''
+        if kind not in TRANSLATIONS:
+            continue
+        out.append({'goal': gid, 't0': next(t for t, typ in active if typ == kind),
+                    't1': t_end, 'type': kind, 'status': status})
+    return out
+
+
+def closures_of(truth, legs):
+    """[(name, first, last)] 1-based inclusive, or (None, why) when invalid."""
+    n = len(legs)
+    if 'closures' in truth:
+        spec = truth['closures']
+    elif truth.get('closes'):
+        spec = [{'name': 'loop', 'legs': [1, truth.get('loop_legs', n)]}]
+    else:
+        return [], ''
+    out = []
+    for c in spec:
+        span = c.get('legs') if isinstance(c, dict) else None
+        if (not isinstance(span, (list, tuple)) or len(span) != 2
+                or not all(isinstance(k, int) and not isinstance(k, bool) for k in span)):
+            return None, f'closure {c!r}: legs must be [first, last], integers'
+        a, b = span
+        if not 1 <= a < b <= n:
+            return None, f'closure {c.get("name", "?")}: legs {a}..{b} outside 1..{n}'
+        if any(legs[k - 1]['type'] == 'arc' for k in range(a, b + 1)):
+            return None, f'closure {c.get("name", "?")}: an arc does not return; keep it out'
+        out.append((str(c.get('name', f'{a}-{b}')), a, b))
+    return out, ''
+
+
 def score(run, truth):
-    """run: dict of series. Returns (rows, closure, passed)."""
-    path, yaw, blind = run['path'], run['yaw'], run.get('blind', [])
-    legs = cut_legs(run['reports'])
-    rows, ok = [], True
+    """run: dict of series. Returns (rows, closures, passed)."""
+    path, yaw, blind = run.get('path', []), run.get('yaw', []), run.get('blind', [])
+    tp, ty, tb = _times(path), _times(yaw), _times(blind)
+    board_s, odom_s = run.get('board', []), run.get('odom', [])
+    to = _times(odom_s)
+    legs = legs_from(run)
     if len(legs) != len(truth['legs']):
-        return [], None, False
-    for (t0, t1, typ), tape in zip(legs, truth['legs']):
-        p0, p1, y0 = _at(path, t0), _at(path, t1), _at(yaw, t0)
-        if p0 is None or p1 is None or y0 is None:
-            rows.append({'type': typ, 'error': 'no flow path or heading over the leg'})
+        return [], [], False
+    rows, ok = [], True
+    for leg, tape in zip(legs, truth['legs']):
+        typ, t0, t1 = leg['type'], leg['t0'], leg['t1']
+        why = ''
+        if leg['status'] != SUCCEEDED or t1 is None:
+            why = f'goal {leg["goal"][:8]} ended {leg["status"] or "without a result"}'
+        p0 = _interp(path, tp, t0, PATH_GAP_S)
+        p1 = _interp(path, tp, t1, PATH_GAP_S) if t1 is not None else None
+        y0 = _interp(yaw, ty, t0, YAW_GAP_S, angle=True)
+        b0 = _interp(blind, tb, t0, BLIND_GAP_S)
+        b1 = _interp(blind, tb, t1, BLIND_GAP_S) if t1 is not None else None
+        if not why and (p0 is None or p1 is None):
+            why = 'no fresh flow path at the leg\'s start or end'
+        if not why and y0 is None:
+            why = 'no heading at the leg\'s start'
+        if not why and (b0 is None or b1 is None):
+            why = 'no blind stream over the leg: refused time unknown'
+        if why:
+            rows.append({'type': typ, 'error': f'incomplete: {why}'})
             ok = False
             continue
         fwd, right = _body(p1[0] - p0[0], p1[1] - p0[1], y0)
@@ -105,61 +199,88 @@ def score(run, truth):
         length = math.hypot(tf, tr)
         err = math.hypot(fwd - tf, right - tr)
         bar = max(LEG_FRACTION * length, LEG_FLOOR_M)
-        b0, b1 = _at(blind, t0), _at(blind, t1)
-        refused = ((b1 - b0) / (t1 - t0)) if b0 is not None and b1 is not None and t1 > t0 else 0.0
+        refused = (b1 - b0) / (t1 - t0) if t1 > t0 else 0.0
+        detour = detour_bar = None
+        if typ != 'arc':
+            dn, de = _ned(tf, tr, y0)
+            end = (p0[0] + dn, p0[1] + de)
+            detour = max((_off_line(pt, p0, end) for t, pt in path if t0 <= t <= t1), default=0.0)
+            detour_bar = max(LEG_FRACTION * length, DETOUR_FLOOR_M)
         board = None
-        bv = [s for s in run.get('board', []) if t0 <= s[0] <= t1]
+        bv = [s for s in board_s if t0 <= s[0] <= t1]
         if len(bv) > 1:
             bf = br = 0.0
-            for (ta, va), (tb, _) in zip(bv, bv[1:]):
-                dy = math.radians((_at(yaw, ta) or y0) - y0)
-                bf += (va[0] * math.cos(dy) - va[1] * math.sin(dy)) * (tb - ta)
-                br += (va[0] * math.sin(dy) + va[1] * math.cos(dy)) * (tb - ta)
-            board = (bf, br)
-        # The filter's track beside it: NED like the flow path, read only when its
-        # frame is the same at both ends (anchoring to the pool moves the origin).
+            for (ta, va), (tb_, _) in zip(bv, bv[1:]):
+                ya = _interp(yaw, ty, ta, YAW_GAP_S, angle=True)
+                if ya is None:
+                    bf = br = None
+                    break
+                dy = math.radians(ya - y0)
+                bf += (va[0] * math.cos(dy) - va[1] * math.sin(dy)) * (tb_ - ta)
+                br += (va[0] * math.sin(dy) + va[1] * math.cos(dy)) * (tb_ - ta)
+            board = (bf, br) if bf is not None else None
+        # The filter's track beside it, read only within one frame (anchoring to
+        # the pool moves the origin).
         odom = None
-        o0, o1 = _at(run.get('odom', []), t0), _at(run.get('odom', []), t1)
+        o0, o1 = _interp(odom_s, to, t0, ODOM_GAP_S), _interp(odom_s, to, t1, ODOM_GAP_S)
         if o0 is not None and o1 is not None and o0[2] == o1[2]:
             odom = _body(o1[0] - o0[0], o1[1] - o0[1], y0)
-        passed = err <= bar and refused <= REFUSED_MAX
+        passed = (err <= bar and refused <= REFUSED_MAX
+                  and (detour is None or detour <= detour_bar))
         ok = ok and passed
         rows.append({'type': typ, 'seconds': t1 - t0, 'tape': (tf, tr), 'flow': (fwd, right),
-                     'error_m': err, 'bar_m': bar, 'refused': refused, 'board': board, 'odom': odom,
-                     'pass': passed})
-    closure = None
-    loop = int(truth.get('loop_legs', len(legs)))
-    if truth.get('closes') and legs and 0 < loop <= len(legs):
-        a, b = _at(path, legs[0][0]), _at(path, legs[loop - 1][1])
+                     'error_m': err, 'bar_m': bar, 'refused': refused, 'detour_m': detour,
+                     'detour_bar_m': detour_bar, 'board': board, 'odom': odom, 'pass': passed})
+    spans, why = closures_of(truth, legs)
+    if spans is None:
+        return rows, [('invalid', why, None)], False
+    closures = []
+    for name, a, b in spans:
+        pa = _interp(path, tp, legs[a - 1]['t0'], PATH_GAP_S)
+        t_end = legs[b - 1]['t1']
+        pb = _interp(path, tp, t_end, PATH_GAP_S) if t_end is not None else None
         perimeter = sum(math.hypot(float(t['forward_m']), float(t['right_m']))
-                        for t in truth['legs'][:loop])
-        if a is not None and b is not None and perimeter > 0:
-            gap = math.hypot(b[0] - a[0], b[1] - a[1])
-            closure = (gap, CLOSURE_FRACTION * perimeter)
-            ok = ok and gap <= closure[1]
-    return rows, closure, ok
+                        for t in truth['legs'][a - 1:b])
+        if pa is None or pb is None or perimeter <= 0:
+            closures.append((name, None, None))
+            ok = False
+            continue
+        gap = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
+        closures.append((name, gap, CLOSURE_FRACTION * perimeter))
+        ok = ok and gap <= CLOSURE_FRACTION * perimeter
+    return rows, closures, ok
 
 
-def report(rows, closure, ok, latency=None):
+def report(rows, closures, ok, latency=None):
     for i, r in enumerate(rows, 1):
         if 'error' in r:
             print(f'leg {i} {r["type"]}: FAIL {r["error"]}')
             continue
         board = f', board {r["board"][0]:+.3f}/{r["board"][1]:+.3f}' if r['board'] else ', board --'
         board += f', odom {r["odom"][0]:+.3f}/{r["odom"][1]:+.3f}' if r.get('odom') else ', odom --'
+        detour = (f', off line {r["detour_m"]:.3f} m (bar {r["detour_bar_m"]:.3f})'
+                  if r['detour_m'] is not None else ', off line -- (arc)')
         print(f'leg {i} {r["type"]:<12} tape {r["tape"][0]:+.3f}/{r["tape"][1]:+.3f} m, '
               f'flow {r["flow"][0]:+.3f}/{r["flow"][1]:+.3f}{board}; '
-              f'error {r["error_m"]:.3f} m (bar {r["bar_m"]:.3f}), refused {100 * r["refused"]:.0f} % '
-              f'{"ok" if r["pass"] else "FAIL"}')
-    if closure:
-        print(f'closure {closure[0]:.3f} m (bar {closure[1]:.3f}) {"ok" if closure[0] <= closure[1] else "FAIL"}')
+              f'error {r["error_m"]:.3f} m (bar {r["bar_m"]:.3f}){detour}, '
+              f'refused {100 * r["refused"]:.0f} % {"ok" if r["pass"] else "FAIL"}')
+    for name, gap, bar in closures:
+        if bar is None:
+            print(f'closure {name}: FAIL {gap if isinstance(gap, str) else "no fresh flow path at its ends"}')
+        else:
+            print(f'closure {name} {gap:.3f} m (bar {bar:.3f}) {"ok" if gap <= bar else "FAIL"}')
     if latency is not None:
         print(f'flow path latency, median bag receipt minus stamp: {1000 * latency:.0f} ms')
     print('PASS' if ok else 'FAIL')
 
 
+GOAL_STATUS = {4: SUCCEEDED, 5: 'CANCELED', 6: 'ABORTED'}
+ACTION_STATUS = '/mongla/move/_action/status'
+
+
 def read_bag(bag: Path):
-    """The series score() needs, from a recorded MCAP bag."""
+    """The series score() needs, from a recorded MCAP bag, on the messages' own
+    stamps (bag receipt time only where a message carries none)."""
     import rosbag2_py
     from rclpy.serialization import deserialize_message
     from rosidl_runtime_py.utilities import get_message
@@ -168,80 +289,113 @@ def read_bag(bag: Path):
                 rosbag2_py.ConverterOptions('cdr', 'cdr'))
     types = {t.name: t.type for t in reader.get_all_topics_and_types()}
     wanted = ['/mongla/move_report', '/mongla/flow_path', '/mongla/flow_path/status',
-              '/mongla/state', '/mongla/board_velocity', '/mongla/odom']
+              '/mongla/state', '/mongla/board_velocity', '/mongla/odom', ACTION_STATUS]
     reader.set_filter(rosbag2_py.StorageFilter(topics=[w for w in wanted if w in types]))
     run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': [], 'odom': []}
+    goals = {}                           # uuid -> [accepted, ended, status]
     lags = []
+
+    def stamped(m, t_bag):
+        st = m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
+        return st if st > 0 else t_bag
+
     while reader.has_next():
         topic, raw, t_ns = reader.read_next()
         m = deserialize_message(raw, get_message(types[topic]))
         t = t_ns * 1e-9
         if topic == '/mongla/move_report':
-            run['reports'].append((t, m.type, m.phase))
+            run['reports'].append((stamped(m, t), m.type, m.phase))
         elif topic == '/mongla/flow_path':
-            stamp = m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
-            run['path'].append((t, (m.point.x, m.point.y)))
-            if stamp > 0:
-                lags.append(t - stamp)
+            st = stamped(m, t)
+            run['path'].append((st, (m.point.x, m.point.y)))
+            if st != t:
+                lags.append(t - st)
         elif topic == '/mongla/flow_path/status':
-            run['blind'].append((t, float(json.loads(m.data).get('blind_s', 0.0))))
-        elif topic == '/mongla/state' and math.isfinite(m.yaw):
-            run['yaw'].append((t, float(m.yaw)))
+            d = json.loads(m.data)
+            if 'blind_s' in d:
+                run['blind'].append((float(d.get('t', t)), float(d['blind_s'])))
+        elif topic == '/mongla/state' and math.isfinite(m.yaw_deg):
+            run['yaw'].append((stamped(m, t), float(m.yaw_deg)))
         elif topic == '/mongla/board_velocity':
-            run['board'].append((t, (m.twist.twist.linear.x, m.twist.twist.linear.y)))
+            run['board'].append((stamped(m, t), (m.twist.twist.linear.x, m.twist.twist.linear.y)))
         elif topic == '/mongla/odom':
             q = m.pose.pose.position
-            run['odom'].append((t, (q.x, q.y, m.header.frame_id)))
+            run['odom'].append((stamped(m, t), (q.x, q.y, m.header.frame_id)))
+        elif topic == ACTION_STATUS:
+            for gs in m.status_list:
+                uid = bytes(gs.goal_info.goal_id.uuid).hex()
+                acc = gs.goal_info.stamp.sec + gs.goal_info.stamp.nanosec * 1e-9
+                g = goals.setdefault(uid, [acc if acc > 0 else t, None, ''])
+                if gs.status in GOAL_STATUS and g[1] is None:
+                    g[1], g[2] = t, GOAL_STATUS[gs.status]
+    for series in run.values():
+        series.sort(key=lambda s: s[0])
+    run['goals'] = [(uid, a, e, st) for uid, (a, e, st) in goals.items()]
     lags.sort()
     return run, (lags[len(lags) // 2] if lags else None)
 
 
-def synthetic(scale=1.0, yaw_sign=1.0, seed=7, turning=False):
+def synthetic(scale=1.0, yaw_sign=1.0, seed=7, turning=False, yaw0=30.0):
     """A closed route with its answer chosen: a box of forward, right, back and left
-    legs on a held heading, or (turning) a square of forward legs with 90 degree turns."""
+    legs on a held heading, or (turning) a square of forward legs with 90 degree
+    turns. Each leg and turn is a Move goal that SUCCEEDED; yaw is reported 0..360."""
     import random
     rng = random.Random(seed)
-    legs = ([('forward', 1.0, 0.0)] * 4 if turning else
-            [('forward', 1.0, 0.0), ('strafe_right', 0.0, 0.5), ('back', -1.0, 0.0), ('strafe_left', 0.0, -0.5)])
+    # Typed as the board reports bottom_track's legs: every one is a move_distance.
+    legs = ([('distance', 1.0, 0.0)] * 4 if turning else
+            [('distance', 1.0, 0.0), ('distance', 0.0, 0.5), ('distance', -1.0, 0.0), ('distance', 0.0, -0.5)])
     turn_deg = 90.0 if turning else 0.0
-    run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': []}
-    t, n, e, yaw = 0.0, 0.0, 0.0, 30.0
+    run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': [], 'goals': []}
+    t, n, e, yaw = 0.0, 0.0, 0.0, yaw0
     dt = 0.02
-    for typ, f, r in legs:
+    settle = 0.6
+
+    def sample(moving_type, phase, board):
+        run['reports'].append((t, moving_type, phase))
+        run['board'].append((t, board))
+        run['path'].append((t, (scale * n + rng.gauss(0, 0.002), scale * e + rng.gauss(0, 0.002))))
+        run['yaw'].append((t, (yaw_sign * yaw) % 360.0))
+        run['blind'].append((t, 0.0))
+
+    for k_leg, (typ, f, r) in enumerate(legs):
         dur = 5.0
         steps = int(dur / dt)
-        for k in range(steps + int(SETTLE_S / dt)):
-            moving = k < steps
-            run['reports'].append((t, typ, 'cruise' if moving else 'done'))
-            if moving:
-                df, dr = f / steps, r / steps
-                c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
-                n += df * c - dr * s
-                e += df * s + dr * c
-                run['board'].append((t, (f / dur + rng.gauss(0, 0.01), r / dur + rng.gauss(0, 0.01))))
-            else:
-                run['board'].append((t, (0.0, 0.0)))
-            run['path'].append((t, (scale * n + rng.gauss(0, 0.002), scale * e + rng.gauss(0, 0.002))))
-            run['yaw'].append((t, yaw_sign * yaw))
-            run['blind'].append((t, 0.0))
+        run['goals'].append((f'leg{k_leg}', t - 0.05, t + dur + settle, SUCCEEDED))
+        for k in range(steps):
+            df, dr = f / steps, r / steps
+            c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+            n += df * c - dr * s_
+            e += df * s_ + dr * c
+            sample(typ, 'cruise', (f / dur + rng.gauss(0, 0.01), r / dur + rng.gauss(0, 0.01)))
             t += dt
+        for _ in range(int(settle / dt) + int(2.0 / dt)):    # settled, then the pause
+            sample(typ if _ < int(settle / dt) else '', 'done' if _ < int(settle / dt) else '', (0.0, 0.0))
+            t += dt
+        run['goals'].append((f'turn{k_leg}', t - 0.05, t + 3.0, SUCCEEDED))
         for _ in range(int(3.0 / dt)):                       # a 90 degree turn in place
-            run['reports'].append((t, 'turn', 'turn'))
             yaw += turn_deg * dt / 3.0
-            run['path'].append((t, (scale * n, scale * e)))
-            run['yaw'].append((t, yaw_sign * yaw))
-            run['blind'].append((t, 0.0))
+            sample('turn', 'turn', (0.0, 0.0))
             t += dt
-    truth = {'closes': True, 'legs': [{'forward_m': f, 'right_m': r} for _, f, r in legs]}
+    truth = {'closures': [{'name': 'loop', 'legs': [1, len(legs)]}],
+             'legs': [{'forward_m': f, 'right_m': r} for _, f, r in legs]}
     return run, truth
+
+
+def _leg_window(run, k):
+    g = [g for g in run['goals'] if g[0] == f'leg{k}'][0]
+    return g[1], g[2]
 
 
 def self_test() -> int:
     cases = []
     run, truth = synthetic()
     cases.append(('the right answer, a box on a held heading', run, truth, True))
+    run, truth = synthetic(yaw0=0.0)
+    cases.append(('the right answer, a box heading due north (yaw 0)', run, truth, True))
     run, truth = synthetic(turning=True)
     cases.append(('the right answer, a square with turns', run, truth, True))
+    run, truth = synthetic(turning=True, yaw0=350.0)
+    cases.append(('the right answer, a square turning through north', run, truth, True))
     run, truth = synthetic(turning=True, yaw_sign=-1.0)
     cases.append(('a square with the heading mirrored', run, truth, False))
     run, truth = synthetic(scale=1.10)
@@ -252,9 +406,42 @@ def self_test() -> int:
     truth['legs'][1], truth['legs'][3] = truth['legs'][3], truth['legs'][1]
     cases.append(('left and right swapped in the tape', run, truth, False))
     run, truth = synthetic()
-    blind = run['blind']
-    run['blind'] = [(t, max(0.0, t - 2.0) if t > 2.0 else 0.0) for t, _ in blind]
+    run['blind'] = [(t, max(0.0, t - 2.0)) for t, _ in run['blind']]
     cases.append(('flow refused from 2 s on', run, truth, False))
+    run, truth = synthetic()
+    run['blind'] = []
+    cases.append(('no blind stream', run, truth, False))
+    run, truth = synthetic()
+    t0, _ = _leg_window(run, 0)
+    run['yaw'] = [s for s in run['yaw'] if s[0] > t0 + 1.0]
+    cases.append(('no heading until after the first leg began', run, truth, False))
+    run, truth = synthetic()
+    _, t1 = _leg_window(run, 1)
+    run['path'] = [s for s in run['path'] if not t1 - 1.0 < s[0] < t1 + 1.0]
+    cases.append(('flow path silent for the last second of a leg (stale end)', run, truth, False))
+    run, truth = synthetic()
+    run['goals'] = [(g, a, e, 'ABORTED' if g == 'leg2' else st) for g, a, e, st in run['goals']]
+    cases.append(('a leg whose goal was aborted', run, truth, False))
+    run, truth = synthetic()
+    run['goals'] = [(g, a, None if g == 'leg2' else e, '' if g == 'leg2' else st)
+                    for g, a, e, st in run['goals']]
+    cases.append(('a leg with no result', run, truth, False))
+    run, truth = synthetic()
+    run['goals'] = []
+    cases.append(('no action status in the bag', run, truth, False))
+    run, truth = synthetic()
+    t0, t1 = _leg_window(run, 0)
+    mid = 0.5 * (t0 + t1)
+    c, s_ = math.cos(math.radians(30.0 + 90.0)), math.sin(math.radians(30.0 + 90.0))
+    run['path'] = [(t, (p[0] + 0.3 * c * max(0.0, 1 - abs(t - mid) / 2.0),
+                        p[1] + 0.3 * s_ * max(0.0, 1 - abs(t - mid) / 2.0))) for t, p in run['path']]
+    cases.append(('a 30 cm detour with the right endpoints', run, truth, False))
+    run, truth = synthetic()
+    truth['closures'] = [{'name': 'loop', 'legs': [1, 9]}]
+    cases.append(('a closure past the last leg', run, truth, False))
+    run, truth = synthetic()
+    truth['closures'] = [{'name': 'loop', 'legs': [1, 2.5]}]
+    cases.append(('a closure with a fractional leg count', run, truth, False))
     bad = 0
     for name, run, truth, expect in cases:
         _, _, got = score(run, truth)
@@ -278,7 +465,7 @@ def main(argv=None) -> int:
     run, latency = read_bag(a.bag)
     rows, closure, ok = score(run, json.loads(a.truth.read_text()))
     if not rows:
-        print(f'FAIL: {len(cut_legs(run["reports"]))} legs in the bag, '
+        print(f'FAIL: {len(legs_from(run))} legs in the bag, '
               f'{len(json.loads(a.truth.read_text())["legs"])} in the truth file')
         return 1
     report(rows, closure, ok, latency)

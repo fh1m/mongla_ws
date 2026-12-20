@@ -88,9 +88,21 @@ def _odom(stamp_s, vx=0.2, vy=-0.1, vx_var=1e-3, vy_var=2e-3,
             linear=SimpleNamespace(x=vx, y=vy)), covariance=cov))
 
 
+def _rate_history(rates, q_of_t=None):
+    """The manager's board-stamped (t, p, q, r) history around now. Rates the
+    board sent long ago (age_s past the bound) are no history at all."""
+    if not rates or rates.get('age_s', 0.0) > 0.1:
+        return []
+    now = time.time()
+    return [(now - 5.0 + k * 0.01, rates['roll_rate'],
+             q_of_t(now - 5.0 + k * 0.01) if q_of_t else rates['pitch_rate'],
+             rates['yaw_rate']) for k in range(600)]
+
+
 def _unode(enabled=True, ok=True, position=False):
     n = _node(ok)
     n.fc = _FC()
+    n._rate_history = _rate_history(n.fc.get_angular_rates())
     n._vel_uplink_n = 0
     params = {'velocity_uplink': enabled, 'position_uplink': position}
     n.get_parameter = lambda name: _Param(params[name])
@@ -171,6 +183,7 @@ def _flow_node(arm, rates):
     n._flow_uplink_n = 0
     n._flow_arm_cache = arm
     n.fc.get_angular_rates = lambda: rates
+    n._rate_history = _rate_history(rates)
     wire = BytesIO()
     n.fc.master.mav = mavutil.mavlink.MAVLink(wire, srcSystem=255, srcComponent=191)
     return n, wire
@@ -485,3 +498,21 @@ def test_flow_is_not_sent_with_the_uplink_off_or_no_clock_or_a_bad_variance():
                    (_fnode(), _flow(_now(-0.05), vx=float('nan')))):
         n._on_flow_uplink(msg)
         assert n.fc.calls == []
+
+
+def test_the_lever_arm_is_removed_with_the_rate_at_capture_not_the_newest():
+    """Pitch rate ramping 0.6 rad/s per second on the CAD arm (119 mm down): the
+    newest rate is 30 ms ahead of the frame, 18 mm/s of pitch rate x arm apart
+    from it at 0.3 rad/s. The frame's own instant is the one removed."""
+    from mongla_control.fc._srot_base import mavutil
+    now = time.time()
+    n, wire = _flow_node((0.010, 0.001, 0.119),
+                         {'roll_rate': 0.0, 'pitch_rate': 0.0, 'yaw_rate': 0.0, 'age_s': 0.0})
+    n._rate_history = _rate_history({'roll_rate': 0.0, 'pitch_rate': 0.0, 'yaw_rate': 0.0,
+                                     'age_s': 0.0}, q_of_t=lambda t: 0.6 * (t - (now - 5.0)))
+    n._rate_history = [h for h in n._rate_history if h[0] <= now]
+    t = now - 0.03
+    q_capture = 0.6 * (t - (now - 5.0))
+    n._on_flow_uplink(_odom(t, vx=0.2, vy=0.0, frame='mongla'))
+    message = mavutil.mavlink.MAVLink(None).parse_char(wire.getvalue())
+    assert math.isclose(message.x, 0.2 - q_capture * 0.119, abs_tol=5e-4)

@@ -5,6 +5,7 @@ the publishers and the state these methods read.
 """
 from __future__ import annotations
 
+import collections
 import math
 import threading
 import time
@@ -541,6 +542,12 @@ class SetupMixin:
         # (mapped board time, monotonic instant it was computed) or None.
         self._board_stamp = None
         self._imu_clock_ok = False
+        # Board-stamped headings, host clock, for rotating a flow sample by the
+        # heading at its capture (flow_path.heading_at). About 2 s at 100 Hz.
+        self._yaw_history = collections.deque(maxlen=200)
+        # The same samples' body rates, (t, p, q, r) rad/s: the lever arm is
+        # removed with the rate at a frame's capture (flow_path.rates_at).
+        self._rate_history = collections.deque(maxlen=200)
         self._imu_clock_warned = False
 
         # Per-thruster RPM, srot only. The bench runbook's step 1 asks for this and
@@ -713,6 +720,9 @@ class SetupMixin:
         self.flow_path_publisher = self.create_publisher(PointStamped, '/mongla/flow_path', 10)
         self.flow_path_status_publisher = self.create_publisher(
             String, '/mongla/flow_path/status', 10)
+        # From a timer, not the sample callback: a camera that stops sending
+        # must still show its gap growing.
+        self.create_timer(0.5, self._flow_path_status_tick, callback_group=self.timer_group)
         self.create_subscription(
             TwistWithCovarianceStamped, '/mongla/vision/downward/velocity',
             self._on_flow_path, 10, callback_group=self.timer_group)
