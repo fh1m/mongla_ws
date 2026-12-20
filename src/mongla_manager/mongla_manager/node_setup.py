@@ -737,3 +737,6 @@ class SetupMixin:
         self.board_velocity_status_publisher = self.create_publisher(
             String, '/mongla/board_velocity/status', 10)
         self.create_timer(0.05, self._board_velocity_tick, callback_group=self.timer_group)
+        # Which point a flow hold holds: anchor ID, reacquisitions, state, loss
+        # cause, displacement sigma, last camera capture (fc.hold_report).
+        self.pos_hold_publisher = self.create_publisher(String, '/mongla/pos_hold', 10)

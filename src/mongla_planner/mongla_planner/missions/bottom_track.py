@@ -3,7 +3,7 @@
     0.4 m down -> a box on a held heading: forward 1 m, right 0.5 m, back 1 m, left 0.5 m
                -> a square of forward 1 m legs with four 90 degree turns right
                -> out 2 m and back 2 m
-               -> an arc: forward at 15 deg/s for 6 s (90 degrees right) -> surface
+               -> an arc: forward at 6 deg/s for 15 s (90 degrees right) -> surface
 
 Every leg is a move_distance, closed on the board's distance estimator from the
 downward camera's flow (it refuses without the measured-distance profile and fresh
@@ -52,8 +52,12 @@ SETTLE_S     = 3.0      # at rest between legs: the tape is read on a still hull
 BOX = ((1.0, 'surge'), (0.5, 'sway'), (-1.0, 'surge'), (-0.5, 'sway'))
 SQUARE_SIDE_M = 1.0
 OUT_M = 2.0
-ARC_S = 6.0
-ARC_RATE_DEG_S = 15.0   # right: 90 degrees over ARC_S
+ARC_S = 15.0
+# Right, 90 degrees over ARC_S. Slow on purpose: the control flow the board
+# steers on is refused past 0.03 rad per baseline (flow_frame,
+# CONTROL_FLOW_MAX_ROTATION_RAD), 7.16 deg/s at the 0.24 s baseline; at 15 deg/s
+# even a 120 ms baseline is refused. test_bottom_track_arc_keeps_control_flow.
+ARC_RATE_DEG_S = 6.0
 ARC_GAIN = 25.0
 
 

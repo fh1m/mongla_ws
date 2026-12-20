@@ -62,6 +62,36 @@ def _wrap_deg(d):
     return (d + 180.0) % 360.0 - 180.0
 
 
+HOLD_REPORT_GAP_S = 0.35   # PH_V comes at 10 Hz; a longer silence is a hold not reported
+
+
+def xy_held(reports, duration):
+    """(held, why) for a pause: one flow-held point for the whole of it.
+
+    `reports` are (host monotonic s, fc.hold_report dict) from the pause, in
+    order. Held means reports cover the pause with no gap over
+    HOLD_REPORT_GAP_S, every one HOLDING the same anchor, with no
+    reacquisition: a re-taken point is a new origin, and the hull may be
+    anywhere relative to the old one.
+    """
+    if not reports:
+        return False, 'no flow hold reported (depth and heading only)'
+    first, last = reports[0], reports[-1]
+    anchors = {r['anchor'] for _, r in reports}
+    if len(anchors) > 1 or last[1]['reacquisitions'] != first[1]['reacquisitions']:
+        return False, (f'point re-taken {len(anchors) - 1} time(s), last loss '
+                       f'{last[1]["loss"]}')
+    bad = [r['state'] for _, r in reports if r['state'] != 'holding']
+    if bad:
+        return False, f'{len(bad)} report(s) not holding ({bad[-1]})'
+    gaps = [b[0] - a[0] for a, b in zip(reports, reports[1:])]
+    span = last[0] - first[0]
+    if (gaps and max(gaps) > HOLD_REPORT_GAP_S) or span < float(duration) - 2 * HOLD_REPORT_GAP_S:
+        return False, f'reports cover {span:.1f} of {float(duration):.1f} s'
+    return True, (f'anchor {first[1]["anchor"]}, sigma {last[1]["sigma_m"] * 100:.1f} cm '
+                  f'at the end')
+
+
 def _verb_error(cmd, final, start, target):
     """How far a board verb ended from what it was asked, in `final_value`'s
     units: metres (altitude frame, + is shallower than asked) for `set_depth`,
@@ -358,8 +388,21 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
             self._command_local.context = (self._abort_generation, context[1])
         return self._board('stop', on_progress)
 
-    def pause(self, duration=2.0, on_progress=None):
-        return self._board('pause', on_progress, duration=duration)
+    def pause(self, duration=2.0, require_xy=False, on_progress=None):
+        """Hold for `duration` s. The board's timed hold can lose the point on
+        flow, keep depth and heading and still end on time, so the result also
+        says whether one point lasted throughout (fc.hold_reports_since): the
+        same anchor in every report, none in NO_FLOW, reports with no gap.
+        `require_xy` makes anything less a failure."""
+        import time
+        t0 = time.monotonic()
+        res = self._board('pause', on_progress, duration=duration)
+        since = getattr(self.fc, 'hold_reports_since', None)
+        held, why = xy_held(since(t0) if since is not None else [], duration)
+        res.message = f'{res.message}; xy {"held" if held else "NOT held"}: {why}'
+        if require_xy and res.success and not held:
+            res.success = False
+        return res
 
     def style_roll(self, flips=1, timeout=20.0, on_progress=None):
         return self._board('style_roll', on_progress, flips=flips, timeout=timeout)

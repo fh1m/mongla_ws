@@ -135,9 +135,10 @@ COMMANDS = {
     },
     'pause': {
         'help':     'Hold station for `duration` s (the board\'s MOVE_HOLD): the point on '
-                    'flow from rev 23, else depth and heading only.',
-        'fields':   ['duration'],
-        'defaults': {'duration': 2.0},
+                    'flow from rev 23, else depth and heading only. The result says whether '
+                    'one point was held throughout; require_xy=true fails it otherwise.',
+        'fields':   ['duration', 'require_xy'],
+        'defaults': {'duration': 2.0, 'require_xy': False},
     },
 
     # ---- Forward / back -------------------------------------------- #
@@ -374,7 +375,7 @@ STRING_FIELDS = ('target_name', 'camera', 'target_class', 'axes', 'mode',
 
 # Field names that carry a bool. rosidl init these to False.
 BOOL_FIELDS = ('maintain_on', 'hold_through_loss', 'brake_off', 'keep_mode', 'lock_target',
-               'fire_pass_enabled', 'verify_off')
+               'fire_pass_enabled', 'verify_off', 'require_xy')
 
 
 def fields_for(cmd, request, *, runtime_defaults=None):

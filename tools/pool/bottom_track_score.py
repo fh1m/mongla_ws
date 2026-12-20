@@ -251,7 +251,18 @@ def score(run, truth):
     return rows, closures, ok
 
 
-def report(rows, closures, ok, latency=None):
+def hold_summary(holds):
+    """(anchors, re-takes, losses) from /mongla/pos_hold: how often a hold between
+    legs took a new point. A re-take mid-pause means the hull was held against a
+    new origin while the tape was read, so that leg's rest is not one point."""
+    active = [h for _, h in holds if h.get('active')]
+    anchors = sorted({h['anchor'] for h in active})
+    retakes = max((h['reacquisitions'] for h in active), default=0)
+    losses = sorted({h['loss'] for h in active if h.get('loss') not in (None, 'none')})
+    return anchors, retakes, losses
+
+
+def report(rows, closures, ok, latency=None, holds=None):
     for i, r in enumerate(rows, 1):
         if 'error' in r:
             print(f'leg {i} {r["type"]}: FAIL {r["error"]}')
@@ -269,6 +280,10 @@ def report(rows, closures, ok, latency=None):
             print(f'closure {name}: FAIL {gap if isinstance(gap, str) else "no fresh flow path at its ends"}')
         else:
             print(f'closure {name} {gap:.3f} m (bar {bar:.3f}) {"ok" if gap <= bar else "FAIL"}')
+    if holds:
+        anchors, retakes, losses = hold_summary(holds)
+        print(f'holds: {len(anchors)} anchor(s), {retakes} re-take(s) after a loss'
+              + (f'; WARNING: losses {", ".join(losses)}' if losses else ''))
     if latency is not None:
         print(f'flow path latency, median bag receipt minus stamp: {1000 * latency:.0f} ms')
     print('PASS' if ok else 'FAIL')
@@ -289,9 +304,11 @@ def read_bag(bag: Path):
                 rosbag2_py.ConverterOptions('cdr', 'cdr'))
     types = {t.name: t.type for t in reader.get_all_topics_and_types()}
     wanted = ['/mongla/move_report', '/mongla/flow_path', '/mongla/flow_path/status',
-              '/mongla/state', '/mongla/board_velocity', '/mongla/odom', ACTION_STATUS]
+              '/mongla/state', '/mongla/board_velocity', '/mongla/odom', '/mongla/pos_hold',
+              ACTION_STATUS]
     reader.set_filter(rosbag2_py.StorageFilter(topics=[w for w in wanted if w in types]))
-    run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': [], 'odom': []}
+    run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': [], 'odom': [],
+           'holds': []}
     goals = {}                           # uuid -> [accepted, ended, status]
     lags = []
 
@@ -310,6 +327,9 @@ def read_bag(bag: Path):
             run['path'].append((st, (m.point.x, m.point.y)))
             if st != t:
                 lags.append(t - st)
+        elif topic == '/mongla/pos_hold':
+            d = json.loads(m.data)
+            run['holds'].append((float(d.get('t', t)), d))
         elif topic == '/mongla/flow_path/status':
             d = json.loads(m.data)
             if 'blind_s' in d:
@@ -468,7 +488,7 @@ def main(argv=None) -> int:
         print(f'FAIL: {len(legs_from(run))} legs in the bag, '
               f'{len(json.loads(a.truth.read_text())["legs"])} in the truth file')
         return 1
-    report(rows, closure, ok, latency)
+    report(rows, closure, ok, latency, run.get('holds'))
     return 0 if ok else 1
 
 

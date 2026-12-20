@@ -261,6 +261,7 @@ class TelemetryMixin:
                 cov[14] = cov[21] = cov[28] = cov[35] = -1.0
                 m.twist.covariance = cov
                 self.board_velocity_publisher.publish(m)
+        self._pos_hold_tick(json)
         if now - getattr(self, '_board_velocity_status_t', 0.0) < 1.0:
             return
         self._board_velocity_status_t = now
@@ -272,6 +273,26 @@ class TelemetryMixin:
         msg = self._BoardVelocityStatus()
         msg.data = json.dumps(status)
         self.board_velocity_status_publisher.publish(msg)
+
+    def _pos_hold_tick(self, json) -> None:
+        """/mongla/pos_hold on every new board report, and once when the hold stops."""
+        report = getattr(self.fc, 'hold_report', None)
+        hr = report() if report is not None else None
+        key = None if hr is None else (hr['anchor'], hr['reacquisitions'], hr['state'],
+                                       hr['capture_board_s'])
+        if key == getattr(self, '_pos_hold_key', None):
+            return
+        self._pos_hold_key = key
+        pub = getattr(self, 'pos_hold_publisher', None)
+        if pub is None:
+            return
+        out = {'active': hr is not None, 't': round(time.time(), 3)}
+        if hr is not None:
+            out.update({k: hr[k] for k in ('anchor', 'reacquisitions', 'kind', 'state', 'loss')})
+            out.update(sigma_m=round(hr['sigma_m'], 4), capture_board_s=round(hr['capture_board_s'], 3))
+        msg = self._BoardVelocityStatus()
+        msg.data = json.dumps(out)
+        pub.publish(msg)
 
     def _reset_imu_epoch(self) -> None:
         """Forget sample ownership when ClockMap declares a discontinuity.
