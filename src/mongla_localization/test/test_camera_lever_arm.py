@@ -194,6 +194,17 @@ def test_the_shipped_frames_file_loads_and_says_what_is_missing():
         assert getattr(o, name) is None
 
 
+def test_the_shipped_lever_arm_and_baro_are_the_ledgers_cad_numbers():
+    """measured-bars 130: the lens 119 mm below the board's IMU, the Bar30 at its
+    height, so the flow scale carries no baro-to-lens gap."""
+    from mongla_localization import frames
+    o = frames.load()
+    assert o.downward_cam == (0.010, 0.001, 0.119)
+    assert o.baro == (0.010, 0.001, 0.119)
+    assert o.baro_to_downward_cam_z() == 0.0
+    assert o.unmeasured() == ['forward_cam']
+
+
 @pytest.mark.parametrize('bad', ['[1, 2]', '[250, 0, 100]', '"0.25"'])
 def test_a_malformed_offset_is_refused_not_guessed(tmp_path, bad):
     """Millimetres typed as metres is the likeliest tape error; refuse it."""

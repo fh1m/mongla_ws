@@ -51,6 +51,17 @@ PUBLISHED_UNREAD = {
         'reported. Read by Batighor (the Thrust panel, last reading with its '
         'age) and by the review from the bag; the board warns on its own limit '
         '(FS_ESC_TEMP, srot #201), so nothing in the graph acts on it.',
+    '/mongla/flow_path':
+        'operator telemetry: the track the downward camera and the board '
+        'heading alone say the hull drove since it last armed '
+        '(mongla_control/flow_path.py). Read by Batighor\'s Track instrument '
+        'in the Flow view and by the bottom-tracking review from the bag; the '
+        'localization filter fuses the flow itself, so nothing in the graph '
+        'acts on this copy.',
+    '/mongla/flow_path/status':
+        'operator telemetry: the flow path\'s length, distance from the start, '
+        'blind time and holes, and whether the lever arm was removed. Read by '
+        'Batighor\'s Track instrument; nothing acts on it.',
     '/mongla/hold_score':
         'operator telemetry: the last 20 s of the board\'s CTRL_TRACE scored '
         'against the water bars (mongla_control/hold_score.py). Read by '

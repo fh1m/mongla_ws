@@ -431,6 +431,9 @@ def flow(v: View):
                           v('tracks', plot(series(f'{d}/distance_debug.data[2]', 'tracks',
                                                   True))))))),
         (38, col(
+            # The track the camera alone says the hull drove since it last
+            # armed: a leg's length, its sideways drift, a square's closure.
+            (3, v('track', instrument('Track'))),
             (3, v('velocity', plot(series(f'{d}/velocity.twist.twist.linear.x', 'flow vx m/s'),
                                series(f'{d}/velocity.twist.twist.linear.y', 'flow vy m/s'),
                                series('/mongla/odom.twist.twist.linear.x', 'filter vx m/s'),
@@ -449,13 +452,13 @@ def flow(v: View):
                                                'height from', True)))),
             # Quality and heights read 0 to a few; the track count reads to
             # ~160, and on one axis it flattened them onto the floor.
-            (3, v('quality', plot(series(f'{d}/flow_quality.data', 'quality', True),
+            (2, v('quality', plot(series(f'{d}/flow_quality.data', 'quality', True),
                                   series(f'{d}/distance_debug.data[1]', 'height m', True),
                                   series(f'{d}/floor_height.range', 'floor (tile)')))),
             # What flow subtracts as rotation: the board's ATTITUDE rates on
             # its own clock (node_telemetry.py), x pitch, y roll, z yaw. A
             # turn that leaks into the speed above shows here first.
-            (3, v('derotation', plot(series('/mongla/imu_rates.vector.x', 'pitch rad/s'),
+            (2, v('derotation', plot(series('/mongla/imu_rates.vector.x', 'pitch rad/s'),
                                      series('/mongla/imu_rates.vector.y', 'roll rad/s'),
                                      series('/mongla/imu_rates.vector.z', 'yaw rad/s')))))))
 

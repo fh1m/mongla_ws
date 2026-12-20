@@ -703,3 +703,16 @@ class SetupMixin:
             self._on_flow_uplink,
             QoSProfile(depth=2, reliability=QoSReliabilityPolicy.BEST_EFFORT),
             callback_group=self.timer_group)
+        # The flow path: the track the downward camera alone says the hull
+        # drove, beside the filter's odometry (mongla_control/flow_path.py).
+        from geometry_msgs.msg import PointStamped
+        from mongla_control.flow_path import FlowPath
+        self._flow_path = FlowPath()
+        self._flow_path_armed = None
+        self._flow_path_pub_s = self._flow_path_status_s = 0.0
+        self.flow_path_publisher = self.create_publisher(PointStamped, '/mongla/flow_path', 10)
+        self.flow_path_status_publisher = self.create_publisher(
+            String, '/mongla/flow_path/status', 10)
+        self.create_subscription(
+            TwistWithCovarianceStamped, '/mongla/vision/downward/velocity',
+            self._on_flow_path, 10, callback_group=self.timer_group)

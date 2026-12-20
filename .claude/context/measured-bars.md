@@ -200,6 +200,7 @@ is how `recommend()` happened.
 - [127. THE BNO DROPOUTS ARE NOT THE JERK, AND THE 500 HZ LOOP RUNS ON A 200 HZ GYRO (2026-12-18)](#127-the-bno-dropouts-are-not-the-jerk-and-the-500-hz-loop-runs-on-a-200-hz-gyro-2026-12-18)
 - [128. THE DIVE PLUNGE WAS THE SURFACE PUSH CARRIED UNDER; A SPEED-CLAMPED CASCADE WITH A SEATED TRIM ENDS IT IN THE MODEL (2026-12-18)](#128-the-dive-plunge-was-the-surface-push-carried-under-a-speed-clamped-cascade-with-a-seated-trim-ends-it-in-the-model-2026-12-18)
 - [129. THE SET FLOWN FOR THE SAUVC VIDEO: A SOFTER DEPTH LOOP, FOUR TIMES THE ROLL AND PITCH GAIN, AND A ROLL INTEGRATOR THAT HOLDS THE LEGS LEVEL (2026-12-18)](#129-the-set-flown-for-the-sauvc-video-a-softer-depth-loop-four-times-the-roll-and-pitch-gain-and-a-roll-integrator-that-holds-the-legs-level-2026-12-18)
+- [130. THE DOWNWARD CAMERA HANGS 119 MM BELOW THE IMU: ITS LEVER ARM IS A PITCH TERM, NOT A YAW ONE (2026-12-20)](#130-the-downward-camera-hangs-119-mm-below-the-imu-its-lever-arm-is-a-pitch-term-not-a-yaw-one-2026-12-20)
 <!-- contents:end -->
 
 ---
@@ -10358,3 +10359,40 @@ day scores them in one command instead of the night's one-off scripts: `heave_bu
 (the heave output's share at 1 to 3 Hz, between the 0.59 that shook the hull and the 0.06 that
 did not) and `reversals_per_s` 0.5 (3 to 4 before, 0 after). Every dive is scored for arrival
 within 5 cm; one held 10 s that never arrives fails.
+
+## 130. THE DOWNWARD CAMERA HANGS 119 MM BELOW THE IMU: ITS LEVER ARM IS A PITCH TERM, NOT A YAW ONE (2026-12-20)
+
+**Source.** The Onshape export "Assembly 1" of 2026-12-16 (the hull with the
+electronics), read with the OCP STEP reader `tools/site/step_to_glb.py` uses.
+Its coordinates are Mongla.step's: the seven T200 bodies sit where
+`hull_geometry.yaml` puts the thrusters, and the hull compound is 702.0 by
+171.1 mm, the yaml's envelope. STEP +y is up, the bow is -z, starboard +x
+(`hull_geometry.yaml` frame), so body FRD = (-dz, +dx, -dy).
+
+**The ends.** The downward camera looks through a 70 by 70 mm opening in the
+bottom hatch (Parts 25 to 27, a 100 by 100 mm stack from y -48.8 to -37.8),
+centred at STEP x -19.7, z -35.5; the camera holder (Part 50) starts at y -43.8,
+taken as the lens. The SROT board, named by the owner (2026-12-20), is Part 2
+under the top acrylic window: x -55.3 to 13.3, y 66.9 to 84.4, z -79.8 to 29.2,
+middle (-21.0, 75.65, -25.3). The Bar30 is in a vent plug in the camera's pane,
+at the lens's height (owner).
+
+**The offsets** (`frames.yaml`, body FRD, metres, IMU to sensor):
+
+| sensor | value | uncertainty |
+|---|---|---|
+| downward_cam | 0.010, 0.001, 0.119 | the IMU chip's place on the board: up to 0.054 along, 0.034 across, 0.009 vertical |
+| baro | 0.010, 0.001, 0.119 | its height is the lens's to a few millimetres; its place in the pane does not enter the flow scale |
+
+**What it changes.** The earlier sizing (a 0.25 m arm, 0.125 m/s of false sway
+at 0.5 rad/s of yaw) assumed a lens far down the hull. This lens is near the
+board along the hull, so yaw in place moves it by 0.5 cm/s at 0.5 rad/s. The
+arm that matters is vertical: the lens swings 0.119 m per radian of pitch or
+roll, 3.6 cm/s of false surge at 0.3 rad/s of pitch, which the 1.7 Hz heave
+buzz of section 129 drives. The baro-to-lens gap is zero, so the flow scale
+needs no height correction. Both corrections were already in the code and ran
+uncorrected while these were null.
+
+**Falsified by** a tape from the IMU chip to the lens's front element that
+differs by more than 1 cm vertically.
+

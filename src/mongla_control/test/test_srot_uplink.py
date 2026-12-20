@@ -409,3 +409,28 @@ def test_a_float_of_the_same_name_is_not_a_count(monkeypatch):
         clock[0] += 0.2
         fc.note_named_value(_F(sp.VEL_ACCEPTED_NAME, 10 + i))
     assert fc.board_velocity_verdict() == ''
+
+
+def test_lever_arm_removal_is_omega_cross_r_on_every_axis():
+    """Independent of the code: numpy's cross product, all three rates and a
+    full 3-D arm, so a swapped row or sign shows."""
+    import numpy as np
+
+    from mongla_control.fc.srot_uplink import remove_lever_arm
+    arm = (0.21, -0.07, 0.12)
+    w = (0.3, -0.4, 0.5)
+    cam = np.array([0.15, -0.05, 0.0]) + np.cross(w, arm)
+    vx, vy, why = remove_lever_arm(cam[0], cam[1], {'roll_rate': w[0], 'pitch_rate': w[1],
+                                                    'yaw_rate': w[2], 'age_s': 0.0}, arm)
+    assert why == ''
+    assert abs(vx - 0.15) < 1e-12 and abs(vy + 0.05) < 1e-12
+
+
+def test_lever_arm_refuses_rather_than_guess():
+    from mongla_control.fc.srot_uplink import remove_lever_arm
+    good = {'roll_rate': 0.0, 'pitch_rate': 0.0, 'yaw_rate': 0.5, 'age_s': 0.0}
+    assert remove_lever_arm(0.1, 0.2, None, None) == (0.1, 0.2, 'arm not measured')
+    for rates in (None, {}, {**good, 'age_s': 0.2}, {**good, 'age_s': None},
+                  {**good, 'yaw_rate': float('nan')}):
+        vx, vy, why = remove_lever_arm(0.1, 0.2, rates, (0.25, 0.0, 0.0))
+        assert vx is None and vy is None and why
