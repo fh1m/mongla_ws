@@ -62,6 +62,11 @@ PUBLISHED_UNREAD = {
         'operator telemetry: the flow path\'s length, distance from the start, '
         'blind time and holes, and whether the lever arm was removed. Read by '
         'Batighor\'s Track instrument; nothing acts on it.',
+    '/mongla/pos_hold':
+        'operator telemetry: which point a flow hold holds (anchor ID, '
+        'reacquisitions, state, loss cause, sigma; srot PH_V/PH_STAT). Read by '
+        'tools/pool/bottom_track_score.py from the bag; pause reads the same '
+        'reports from fc.hold_reports_since, not from this topic.',
     '/mongla/hold_score':
         'operator telemetry: the last 20 s of the board\'s CTRL_TRACE scored '
         'against the water bars (mongla_control/hold_score.py). Read by '

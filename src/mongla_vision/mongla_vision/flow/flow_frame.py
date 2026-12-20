@@ -38,6 +38,11 @@ from mongla_localization.localization_publish import ODOM_MAX_AGE_S
 CONTROL_FLOW_BASELINE_S = 0.12
 CONTROL_FLOW_MAX_BASELINE_S = 0.24
 CONTROL_FLOW_MIN_TRACKS = 20
+# The most the hull may turn inside one control baseline: rotation compensation
+# is trusted to this much. So the fastest turn the control channel survives is
+# CONTROL_FLOW_MAX_ROTATION_RAD / CONTROL_FLOW_MAX_BASELINE_S (7.16 deg/s); a
+# mission that turns faster while moving starves the board of flow.
+CONTROL_FLOW_MAX_ROTATION_RAD = 0.03
 CONTROL_FLOW_LOW_MOTION_DISPERSION_PX = 0.5
 
 
@@ -495,7 +500,7 @@ class FlowFrameMixin:
         if control_flow:
             yaw_rates = [(stamp, abs(rate), 0.0) for stamp, rate in list(self._yaw_rate_buf)]
             yaw = integrate_rate(yaw_rates, t - dt - self._td, t - self._td)
-            control_flow = yaw is not None and yaw[0] * dt <= 0.03
+            control_flow = yaw is not None and yaw[0] * dt <= CONTROL_FLOW_MAX_ROTATION_RAD
         if control and not control_flow:
             return
 

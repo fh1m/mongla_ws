@@ -160,8 +160,19 @@ What a DVL gives a vehicle besides distance is position hold. Rev 23
 - **Runs of verbs hold between them.** A move admitted from POS_HOLD hands back to
   POS_HOLD, so a mission that enters it once after the dive (as `bottom_track` does)
   never drifts between legs. `move_distance` is admitted from it.
-- **`pause` holds its point on flow** in any mode, with the same hold: it brakes,
-  carries the current and takes the point again when flow returns.
+- **`pause` holds its point on flow** in any mode, with the same hold. It holds
+  the point the path arrived at, not where braking ends (srot #225: 0.1 cm against
+  0.8 cm entered at 5 cm/s); the pilot's release in POS_HOLD still brakes. Its
+  result says whether one point lasted the whole pause (`xy held` / `xy NOT
+  held`), and `require_xy=true` fails it otherwise, because the board's timed
+  hold can lose the point, keep depth and heading and still end on time.
+- **Which point is held is on the wire** (srot #225). Every origin increments an
+  anchor ID, a re-take after a loss is counted, and the leg names why it ended
+  (pose, heading, camera gap, uncertainty, controller). The board sends `PH_V`
+  (anchor, reacquisitions, displacement sigma, last capture time) and `PH_STAT`
+  at 10 Hz while a flow hold runs; the manager publishes them as JSON on
+  `/mongla/pos_hold`. A re-taken point is a new origin: anything that steers on
+  the old one must start again.
 - **Stick verbs keep it.** `vision_align`, `vision_move`, `drive` and `go_to` stay in
   POS_HOLD instead of switching to DEPTH_HOLD, so an alignment ends held still for a
   shot.
@@ -171,3 +182,14 @@ srot #222 then #223: 0.5 cm over 20 s; spring back after a push 1.4 then 0.9 cm;
 drift through a 90 degree yaw 3.4 cm then under 1 mm; re-entry 1.9 cm then under
 1 mm; a 400 s hold 0.5 cm with no dropout; a 0.03 demand for 5 s moves the point
 0.150 m. Built, never flown.
+
+**These numbers are for a camera that is fast and quiet.** With the owner's wet
+timing (an observation every 120 ms at 80 ms age, hull at rest, 120 s, only the
+reported velocity sd varied) the 5 cm displacement budget is spent and the point
+re-taken: sd 0.005 m/s never; 0.010 first at 80.8 s, once; 0.020 at 24.2 s, 4
+times; 0.030 at 11.1 s, 10 times; 0.050 at 4.1 s, 29 times. That is a
+sensitivity test, not a forecast of water. The uncertainty guard stays. Holding
+one point for longer needs a second reference that bounds accumulated drift: a
+verified bottom keyframe or a landmark, with a repeated tile pattern rejected
+as ambiguous (bead 4ch.24). The wet sd and timing are measured on the day
+(4ch.22, 4ch.23).

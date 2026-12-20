@@ -148,3 +148,12 @@ def test_a_real_bag_of_the_real_messages_is_read(tmp_path):
     assert run['goals'] == [('07' * 16, 1.0, 10.0, 'SUCCEEDED')]
     legs = bts.legs_from(run)
     assert len(legs) == 1 and legs[0]['type'] == 'distance' and legs[0]['t1'] == 10.0
+
+
+def test_hold_retakes_are_reported_from_pos_hold():
+
+    holds = [(0.0, {'active': True, 'anchor': 1, 'reacquisitions': 0, 'loss': 'none'}),
+             (5.0, {'active': True, 'anchor': 2, 'reacquisitions': 1, 'loss': 'uncertainty'}),
+             (6.0, {'active': False})]
+    assert bts.hold_summary(holds) == ([1, 2], 1, ['uncertainty'])
+    assert bts.hold_summary([]) == ([], 0, [])

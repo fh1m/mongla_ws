@@ -476,7 +476,7 @@ def localization(v: View):
         (50, col(
             # Motion is on the localization map and the mode on the status
             # strip; as rows here the strip needed 350 px and showed one row.
-            (9, v('aiding', states(series('/mongla/localization/state.usable', 'usable', True),
+            (11, v('aiding', states(series('/mongla/localization/state.usable', 'usable', True),
                                    series('/mongla/localization/state.reason', 'why not', True),
                                    series('/mongla/localization/aiding.data', 'aiding', True),
                                    # Why the board is or is not sent the velocity,
@@ -485,7 +485,10 @@ def localization(v: View):
                                    # report yet (srot #108). 'unaided' is a
                                    # prediction, not flow (#602).
                                    series('/mongla/velocity_uplink/status.data',
-                                          'velocity uplink', True)))),
+                                          'velocity uplink', True),
+                                   # Which point a flow hold holds: anchor ID,
+                                   # re-takes, state and loss cause (srot #225).
+                                   series('/mongla/pos_hold.data', 'flow hold', True)))),
             (3, v('pos', plot(series('/mongla/odom.pose.pose.position.x', 'x m'),
                               series('/mongla/odom.pose.pose.position.y', 'y m'),
                               series('/mongla/odom.pose.pose.position.z', 'z m (down)'),

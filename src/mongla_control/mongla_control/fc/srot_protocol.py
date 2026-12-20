@@ -264,6 +264,17 @@ VEL_COUNT_MAX_AGE_S = 1.0      # five reports; a quiet counter is not a working 
 # about. VM_STAT in the named batch, packed as below.
 BOARD_VELOCITY_NAME = 'VM_V'
 BOARD_VELOCITY_STATUS_NAME = 'VM_STAT'
+# Which point a flow hold holds (srot #225, measured-distance builds), 10 Hz while
+# POS_HOLD or a HOLD move on flow runs. DEBUG_VECT PH_V: x the anchor ID (one per
+# origin), y the reacquisitions (origins taken after a loss), z the displacement
+# sigma (m), time_usec the last camera capture the hold took (board us).
+# NAMED_VALUE_FLOAT PH_STAT: kind + 4 * state + 16 * loss.
+HOLD_REPORT_NAME = 'PH_V'
+HOLD_STATUS_NAME = 'PH_STAT'
+HOLD_REPORT_MAX_AGE_S = 0.5
+HOLD_KINDS = ('none', 'pos_hold', 'hold_move')
+HOLD_STATES = ('braking', 'holding', 'pilot', 'no_flow')
+HOLD_LOSSES = ('none', 'pose', 'heading', 'camera_gap', 'uncertainty', 'controller')
 BOARD_VELOCITY_MAX_AGE_S = 0.3        # three samples
 # 'coast' (rev 22): nothing pushes the axis and no thrust model is learnt; drag
 # can only slow the hull, so the board holds the velocity with a growing sigma.

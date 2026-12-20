@@ -229,6 +229,22 @@ class SrotUplink:
         """
         name = getattr(msg, 'name', '')
         name = (name.decode() if isinstance(name, bytes) else str(name)).strip('\x00').strip()
+        if name == sp.HOLD_REPORT_NAME:
+            try:
+                vals = (float(msg.x), float(msg.y), float(msg.z))
+                capture_us = int(msg.time_usec)
+            except (AttributeError, TypeError, ValueError):
+                return
+            if all(math.isfinite(v) and v >= 0 for v in vals):
+                self._hold_report = (vals, capture_us, time.monotonic())
+                history = getattr(self, '_hold_history', None)
+                if history is None:
+                    import collections
+                    history = self._hold_history = collections.deque(maxlen=1200)
+                report = self.hold_report()
+                if report is not None:
+                    history.append((self._hold_report[2], report))
+            return
         if name != sp.BOARD_VELOCITY_NAME:
             return
         try:
@@ -239,6 +255,39 @@ class SrotUplink:
         if not all(math.isfinite(v) for v in vals) or vals[2] <= 0.0 or board_us <= 0:
             return
         self._board_velocity = (board_us, vals[0], vals[1], vals[2], time.monotonic())
+
+    def hold_report(self) -> Optional[dict]:
+        """Which point a flow hold is holding, or None when none runs.
+
+        {'anchor', 'reacquisitions', 'sigma_m', 'capture_board_s', 'age_s',
+        'kind', 'state', 'loss'}: names from srot_protocol.HOLD_*; 'unknown'
+        when PH_STAT is absent or out of range, never a guess.
+        """
+        got = getattr(self, '_hold_report', None)
+        if got is None:
+            return None
+        (anchor, reacq, sigma), capture_us, heard = got
+        age = time.monotonic() - heard
+        if age > sp.HOLD_REPORT_MAX_AGE_S:
+            return None
+        out = {'anchor': int(anchor), 'reacquisitions': int(reacq), 'sigma_m': sigma,
+               'capture_board_s': capture_us * 1e-6, 'age_s': age,
+               'kind': 'unknown', 'state': 'unknown', 'loss': 'unknown'}
+        stat = self._named_value(sp.HOLD_STATUS_NAME, max_age_s=sp.HOLD_REPORT_MAX_AGE_S) \
+            if hasattr(self, '_named_value') else None
+        if stat is not None and math.isfinite(stat) and 0 <= stat < 4 * 4 * len(sp.HOLD_LOSSES):
+            code = int(stat)
+            kind, state, loss = code % 4, (code // 4) % 4, code // 16
+            if kind < len(sp.HOLD_KINDS):
+                out['kind'] = sp.HOLD_KINDS[kind]
+            out['state'] = sp.HOLD_STATES[state]
+            if loss < len(sp.HOLD_LOSSES):
+                out['loss'] = sp.HOLD_LOSSES[loss]
+        return out
+
+    def hold_reports_since(self, t0: float) -> list:
+        """(host monotonic s, hold_report) heard since `t0`, oldest first (2 min kept)."""
+        return [h for h in list(getattr(self, '_hold_history', ())) if h[0] >= t0]
 
     def board_velocity(self) -> Optional[dict]:
         """The board's model velocity, or None when it is not streaming.
