@@ -43,6 +43,8 @@ _NAMES = {DONE: 'DONE', ABORTED: 'ABORTED', LOST: 'LOST'}
 _HONOURED = {
     'DEPTH_HOLD': ('surge, sway and yaw rate as given; heave moves the depth target '
                    '(a climb rate), the board holds the depth'),
+    'POS_HOLD': ('surge, sway and yaw rate as given; heave moves the depth target; '
+                 'centred, the board holds the point on flow'),
     'STABILIZE': ('surge, sway and yaw rate as given; heave is open-loop thrust, '
                   'no depth loop'),
 }
@@ -157,7 +159,8 @@ class DriveVerb:
                                                  keep_mode=bool(keep_mode))
             except MovementError as exc:
                 return self._make_result(False, str(exc), final_value=math.nan)
-            mode_guard = (self.fc.depth_hold_refusal if mode == 'DEPTH_HOLD'
+            mode_guard = ((lambda: self.fc.depth_hold_refusal(mode))
+                          if mode in ('DEPTH_HOLD', 'POS_HOLD')
                           else lambda: self.fc.mode_kept_refusal(mode))
             fc = self.fc
 

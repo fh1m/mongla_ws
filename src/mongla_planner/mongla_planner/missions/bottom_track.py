@@ -7,8 +7,11 @@
 
 Every leg is a move_distance, closed on the board's distance estimator from the
 downward camera's flow (it refuses without the measured-distance profile and fresh
-flow). The hull rests SETTLE_S between legs, so a diver can read each leg on the tape
-and the scorer reads it at rest. Each loop returns to its start, so its closure is a
+flow). After the dive the board is put in POS_HOLD, so between verbs it holds its
+point on flow instead of drifting in DEPTH_HOLD; each leg ends settled on the board,
+and the pause after it holds the hull still on the same flow while a diver reads the
+tape. Without fresh flow POS_HOLD is refused and the mission stops there, before
+any leg. Each loop returns to its start, so its closure is a
 second measurement.
 
 After the run, put the taped legs, body frame at each leg's start, signed, in order
@@ -66,6 +69,7 @@ def run(mongla, log=None):
         mongla.countdown(TETHER_S)
         mongla.arm()
         mongla.set_depth(DEPTH_M, timeout=DIVE_TIMEOUT, settle=SETTLE_S)
+        mongla.set_mode('POS_HOLD')
         for target, axis, turn in legs():
             if log:
                 log(f'[TRACK] {axis} {target:+.2f} m')

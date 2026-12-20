@@ -174,6 +174,23 @@ The host decodes rev 22's packing (`BOARD_VELOCITY_SOURCE_BASE`). A rev 21 board
 `VM_STAT` would decode wrongly, so flash 22, which nothing earlier than 2026-12-20
 carried; the floor stays 20, and a board below 21 sends no `VM_V`.
 
+## Revision 23 (srot-control-board#222, 2026-12-20)
+
+- **23**: `POS_HOLD`, custom_mode 16 (the number ground stations show as position hold): DEPTH_HOLD plus the
+  point over the floor, held on the downward camera (`control/pos_hold.h`). Sticks
+  drive the hull; released, it brakes and holds where it stopped; the integrals that
+  cancel a current survive stick nudges, heading changes and flow gaps. DO_SET_MODE is
+  DENIED without fresh flow. A camera gap is carried by the velocity model up to 3 s,
+  then the sticks are the pilot's until flow returns. A measured-distance move is
+  admitted from POS_HOLD, and a move admitted there hands back to POS_HOLD.
+- **23**: the `HOLD` move (`pause`) holds its point on flow; it held depth and heading
+  only, and drifted.
+
+The host names the mode, refuses `set_mode POS_HOLD` before sending on a board below
+23 (`POS_HOLD_MIN_BEHAVIOUR_REV`), keeps a vision, `drive` or `go_to` verb in POS_HOLD
+instead of switching to DEPTH_HOLD, and `bottom_track` enters it after the dive. The
+floor stays 20: a board below 23 denies the mode and its `pause` drifts, as before.
+
 **The floor is 20 here.** This host models frame 4 and its mask, which exist from 20;
 gains tuned before 17 do not carry; 18 names the battery roles. The vehicle flies frame
 4 (owner, 2026-12-10), and `hull_geometry.yaml` `frame` records its bow (-z). The ICM-42605

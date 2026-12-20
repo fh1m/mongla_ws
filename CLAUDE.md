@@ -146,7 +146,8 @@ warns. The board has its own floor from srot #197: `FS_DEPTH_MAX` (default 10 m)
 it in any mode after 1 s past it, so set it a little deeper than the deck's (`BUGS.md` B-111).
 
 **Warning: A finished move leaves `AUTO`; a cancelled one does not.** A move that completes or
-times out hands the board back to `DEPTH_HOLD` (`STABILIZE` with no fresh depth) and says so in
+times out hands the board back to `DEPTH_HOLD` (`POS_HOLD` when the move started there, rev 23;
+`STABILIZE` with no fresh depth) and says so in
 a STATUSTEXT. A cancelled move does not, and in `AUTO` every MANUAL_CONTROL frame is discarded.
 So the vision verbs never assume the mode: they set it and **verify it took** (`set_mode` is
 best-effort on this wire — a silent refusal looks exactly like success).
@@ -209,8 +210,10 @@ and the host refuses one while the board is in SURFACE. Firmware from srot #129 
 too; a board flashed before that enters AUTO and re-dives. A cleanup that ends
 `surface(); stop()` is wrong either way; `test_sauvc_srot_port.py` refuses it.
 
-Modes are STABILIZE · ACRO · DEPTH_HOLD · SURFACE · MANUAL · AUTO · PATTERN plus the tuning
-modes; a name the board does not have (`ALT_HOLD`, `POSHOLD`, `GUIDED`) resolves to nothing and is refused.
+Modes are STABILIZE · ACRO · DEPTH_HOLD · POS_HOLD · SURFACE · MANUAL · AUTO · PATTERN plus the tuning
+modes, and `POS_HOLD` (rev 23, measured-distance builds): DEPTH_HOLD plus the point over the
+floor held on the downward camera, the DVL vehicle's position hold, denied without fresh flow.
+A name the board does not have (`ALT_HOLD`, `POSHOLD`, `GUIDED`) resolves to nothing and is refused.
 There is no `RC_CHANNELS_OVERRIDE`. Depth is reported as altitude: **negative below the
 surface**.
 

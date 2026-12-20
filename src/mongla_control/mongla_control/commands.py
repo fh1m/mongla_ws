@@ -37,7 +37,7 @@ COMMANDS = {
         'defaults': {'timeout': 20.0},
     },
     'set_mode': {
-        'help':     'Switch board mode: STABILIZE|DEPTH_HOLD|SURFACE|MANUAL|ACRO, '
+        'help':     'Switch board mode: STABILIZE|DEPTH_HOLD|POS_HOLD|SURFACE|MANUAL|ACRO, '
                     'and verify it took (a silent refusal looks like success).',
         'fields':   ['target_name', 'timeout'],
         'defaults': {'timeout': 8.0},
@@ -134,7 +134,8 @@ COMMANDS = {
         'defaults': {'timeout': 60.0},
     },
     'pause': {
-        'help':     'Hold station for `duration` s (the board\'s MOVE_HOLD).',
+        'help':     'Hold station for `duration` s (the board\'s MOVE_HOLD): the point on '
+                    'flow from rev 23, else depth and heading only.',
         'fields':   ['duration'],
         'defaults': {'duration': 2.0},
     },

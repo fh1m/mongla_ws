@@ -276,7 +276,7 @@ class SrotTelemetry:
             return None
         return depth, stamp
 
-    def depth_hold_refusal(self) -> str:
+    def depth_hold_refusal(self, mode: str = 'DEPTH_HOLD') -> str:
         """Why horizontal motion cannot presently rely on pressure depth hold.
 
         Read the armed bit and mode from the same heartbeat. Status and the
@@ -294,8 +294,8 @@ class SrotTelemetry:
 
         if not fresh(hb, 0.75) or not (getattr(hb, 'base_mode', 0) & _ARMED_FLAG):
             return 'no fresh armed heartbeat'
-        if sp.mode_name(getattr(hb, 'custom_mode', None)) != 'DEPTH_HOLD':
-            return 'board left DEPTH_HOLD'
+        if sp.mode_name(getattr(hb, 'custom_mode', None)) != mode:
+            return f'board left {mode}'
         bit = mavutil.mavlink.MAV_SYS_STATUS_SENSOR_ABSOLUTE_PRESSURE
         if not fresh(health, 1.5) or not (getattr(health, 'onboard_control_sensors_health', 0) & bit):
             return 'no fresh healthy pressure status in DEPTH_HOLD'

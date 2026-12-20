@@ -669,8 +669,8 @@ mission that still names one fails at the node with `Unknown command`.
   comes from the manager's heartbeat thread, which nothing in an action callback may block.
 - **`JS_GAIN` boots at 0.5**, which halves MANUAL_CONTROL. `SrotFC.set_default_gain()` sets it
   at bring-up; verify against the `GAIN` NAMED_VALUE_FLOAT.
-- **Modes are the board's** (STABILIZE 0, ACRO 1, DEPTH_HOLD 2, SURFACE 9, MANUAL 19, AUTO 23,
-  STUNT 100, PATTERN 101, plus the tuning modes 20–22). A mode name the board does not have (`ALT_HOLD`, `POSHOLD`) resolves to
+- **Modes are the board's** (STABILIZE 0, ACRO 1, DEPTH_HOLD 2, SURFACE 9, POS_HOLD 16 from rev
+  23, MANUAL 19, AUTO 23, STUNT 100, PATTERN 101, plus the tuning modes 20–22). A mode name the board does not have (`ALT_HOLD`, `POSHOLD`) resolves to
   nothing and `set_mode` refuses it.
 - **Transport:** one USB-C cable at 115200. `connection_config.resolve_srot_profile()` finds
   the board (CP210x / CH340 / CH9102 by-id, `ttyUSB*`/`ttyACM*` fallback) and refuses to guess
