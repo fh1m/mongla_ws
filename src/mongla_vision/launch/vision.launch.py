@@ -308,7 +308,13 @@ def generate_launch_description():
             'tile_m':       ParameterValue(LaunchConfiguration('tile_m'), value_type=float),
             'lane_lines':   ParameterValue(LaunchConfiguration('lane_lines'), value_type=bool),
         }],
-        condition=IfCondition(LaunchConfiguration('flow')),
+        # Flow measures velocity over the floor, so only on the downward camera:
+        # bringup passes flow:=true by default and this launch's camera defaults
+        # to forward, which ran flow on the forward view and published velocity
+        # nobody could use.
+        condition=IfCondition(PythonExpression([
+            "'", LaunchConfiguration('flow'), "'.lower() == 'true' and '",
+            cam, "' == 'downward'"])),
     )
 
     lock_node = partial(

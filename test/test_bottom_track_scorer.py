@@ -1,6 +1,8 @@
 """The bottom-tracking scorer passes the routes whose answer was chosen and fails
 each wrong one, before any water run depends on it (measured-bars section 131)."""
 import sys
+
+import pytest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'pool'))
@@ -63,3 +65,59 @@ def test_the_filters_track_is_reported_only_within_one_frame():
     run['odom'] = [(t, (p[0], p[1], 'pool' if t > t_mid else 'odom_ned')) for t, p in run['path']]
     rows, _, _ = bts.score(run, truth)
     assert rows[1]['odom'] is None and rows[0]['odom'] is not None   # anchored mid-leg: not read
+
+
+def test_every_translating_board_move_is_a_leg():
+    """The board reports move_distance as 'distance'; a scorer without it cut no
+    legs from the run. Every translating MV_TYPE name must be one."""
+    from mongla_control.fc import srot_protocol as sp
+    names = set(sp.MV_TYPE_NAMES.values())
+    assert {'distance', 'forward', 'back', 'strafe_left', 'strafe_right', 'arc'} <= names
+    assert names - {'turn', 'dive', 'stop', 'hold', 'style'} == set(bts.TRANSLATIONS)
+    legs = bts.cut_legs([(0.0, 'distance', 'cruise'), (5.0, 'distance', 'done'),
+                         (6.0, 'hold', 'cruise'), (9.0, 'hold', 'done'),
+                         (10.0, 'distance', 'cruise'), (15.0, 'distance', 'done')])
+    assert len(legs) == 2
+
+
+def test_a_real_bag_of_the_real_messages_is_read(tmp_path):
+    """read_bag on an MCAP written with the messages the vehicle publishes. It read
+    `MonglaState.yaw`, which does not exist (`yaw_deg`), and every synthetic test
+    passed because none of them went through a bag."""
+    rosbag2_py = pytest.importorskip('rosbag2_py')
+    from rclpy.serialization import serialize_message
+    from geometry_msgs.msg import PointStamped, TwistWithCovarianceStamped
+    from nav_msgs.msg import Odometry
+    from std_msgs.msg import String
+    from mongla_interfaces.msg import MonglaState, MoveReport
+    bag = tmp_path / 'run'
+    w = rosbag2_py.SequentialWriter()
+    try:
+        w.open(rosbag2_py.StorageOptions(uri=str(bag), storage_id='mcap'),
+               rosbag2_py.ConverterOptions('cdr', 'cdr'))
+    except RuntimeError:
+        pytest.skip('no mcap storage plugin')
+    topics = {'/mongla/move_report': 'mongla_interfaces/msg/MoveReport',
+              '/mongla/flow_path': 'geometry_msgs/msg/PointStamped',
+              '/mongla/flow_path/status': 'std_msgs/msg/String',
+              '/mongla/state': 'mongla_interfaces/msg/MonglaState',
+              '/mongla/board_velocity': 'geometry_msgs/msg/TwistWithCovarianceStamped',
+              '/mongla/odom': 'nav_msgs/msg/Odometry'}
+    for name, typ in topics.items():
+        w.create_topic(rosbag2_py.TopicMetadata(name=name, type=typ, serialization_format='cdr'))
+    for k in range(10):
+        t = 1_000_000_000 * (k + 1)
+        rep = MoveReport(); rep.type = 'distance'; rep.phase = 'cruise' if k < 6 else 'done'
+        pt = PointStamped(); pt.point.x = 0.1 * k
+        st = String(); st.data = '{"blind_s": 0.0}'
+        ms = MonglaState(); ms.yaw_deg = 30.0
+        bv = TwistWithCovarianceStamped(); bv.twist.twist.linear.x = 0.2
+        od = Odometry(); od.header.frame_id = 'odom_ned'
+        for name, m in zip(topics, (rep, pt, st, ms, bv, od)):
+            w.write(name, serialize_message(m), t)
+    del w
+    run, _ = bts.read_bag(bag)
+    assert len(run['reports']) == 10 and len(run['path']) == 10
+    assert run['yaw'] and run['yaw'][0][1] == 30.0
+    assert run['board'] and run['odom'] and run['blind']
+    assert len(bts.cut_legs(run['reports'])) == 1

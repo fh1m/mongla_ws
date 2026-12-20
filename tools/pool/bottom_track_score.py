@@ -42,7 +42,9 @@ import sys
 from bisect import bisect_left
 from pathlib import Path
 
-TRANSLATIONS = ('forward', 'back', 'strafe_left', 'strafe_right', 'arc')
+# The board's MV_TYPE names (srot_protocol.MV_TYPE_NAMES) for a move that
+# translates. 'distance' is move_distance, every leg of bottom_track.
+TRANSLATIONS = ('forward', 'back', 'strafe_left', 'strafe_right', 'arc', 'distance')
 SETTLE_S = 2.0          # a leg is scored at rest: the tape is read on a still hull
 LEG_FRACTION = 0.05
 LEG_FLOOR_M = 0.025
@@ -185,8 +187,8 @@ def read_bag(bag: Path):
                 lags.append(t - stamp)
         elif topic == '/mongla/flow_path/status':
             run['blind'].append((t, float(json.loads(m.data).get('blind_s', 0.0))))
-        elif topic == '/mongla/state' and math.isfinite(m.yaw):
-            run['yaw'].append((t, float(m.yaw)))
+        elif topic == '/mongla/state' and math.isfinite(m.yaw_deg):
+            run['yaw'].append((t, float(m.yaw_deg)))
         elif topic == '/mongla/board_velocity':
             run['board'].append((t, (m.twist.twist.linear.x, m.twist.twist.linear.y)))
         elif topic == '/mongla/odom':
@@ -201,8 +203,9 @@ def synthetic(scale=1.0, yaw_sign=1.0, seed=7, turning=False):
     legs on a held heading, or (turning) a square of forward legs with 90 degree turns."""
     import random
     rng = random.Random(seed)
-    legs = ([('forward', 1.0, 0.0)] * 4 if turning else
-            [('forward', 1.0, 0.0), ('strafe_right', 0.0, 0.5), ('back', -1.0, 0.0), ('strafe_left', 0.0, -0.5)])
+    # Typed as the board reports bottom_track's legs: every one is a move_distance.
+    legs = ([('distance', 1.0, 0.0)] * 4 if turning else
+            [('distance', 1.0, 0.0), ('distance', 0.0, 0.5), ('distance', -1.0, 0.0), ('distance', 0.0, -0.5)])
     turn_deg = 90.0 if turning else 0.0
     run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': []}
     t, n, e, yaw = 0.0, 0.0, 0.0, 30.0

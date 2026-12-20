@@ -33,11 +33,18 @@ class _Node(VisionLinkMixin):
         self.flow_path_publisher, self.flow_path_status_publisher = _Pub(), _Pub()
 
 
-def _flow(t, vx, vy, frame='mongla'):
-    return SimpleNamespace(
-        header=SimpleNamespace(frame_id=frame, stamp=SimpleNamespace(
-            sec=int(t), nanosec=int(round((t % 1) * 1e9)))),
-        twist=SimpleNamespace(twist=SimpleNamespace(linear=SimpleNamespace(x=vx, y=vy))))
+def _flow(t, vx, vy, frame=None):
+    """A sample as the flow node publishes it on /mongla/vision/downward/velocity:
+    built by its own publisher, so the frame label is the one it really sends."""
+    from mongla_vision.flow.flow_publish import FlowPublishMixin
+    pub = SimpleNamespace(_cam='downward', _mid=False, _exposure_units=None,
+                          _stamp_src='', _td=0.0, _f_px=500.0, _min_flow=0.1)
+    pub._stamp_for = lambda t_, dt: FlowPublishMixin._stamp_for(pub, t_, dt)
+    m = FlowPublishMixin._velocity_message(
+        pub, SimpleNamespace(vx=vx, vy=vy, low_motion=False), t, 50, 1.0, 0.5, 0.02, 0.0)
+    if frame is not None:
+        m.header.frame_id = frame
+    return m
 
 
 def _feed(n, seconds, vx, vy, t0=100.0):
@@ -72,8 +79,17 @@ def test_no_heading_or_wrong_frame_is_not_integrated():
     _feed(n, 1.0, 0.2, 0.0)
     assert n._flow_path.n == 0
     n = _Node()
-    n._on_flow_path(_flow(1.0, 0.2, 0.0, frame='downward_cam'))
+    n._on_flow_path(_flow(1.0, 0.2, 0.0, frame='forward_cam'))
     assert n._flow_path.n == 0
+
+
+def test_the_flow_nodes_own_label_is_integrated():
+    """The publisher labels the topic 'downward_cam'; a path that wanted 'mongla'
+    integrated nothing on the vehicle while every test, fed 'mongla', passed."""
+    assert _flow(1.0, 0.2, 0.0).header.frame_id == 'downward_cam'
+    n = _Node()
+    _feed(n, 1.0, 0.2, 0.0)
+    assert n._flow_path.n > 0
 
 
 def test_a_turn_in_place_with_a_taped_arm_drives_nowhere():

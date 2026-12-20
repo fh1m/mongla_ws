@@ -358,7 +358,10 @@ class VisionLinkMixin:
         if armed != self._flow_path_armed:
             self._flow_path_armed = armed
             self._flow_path.reset()
-        if msg.header.frame_id != 'mongla':
+        # The flow node labels this topic by its camera ('downward_cam'); the
+        # numbers are flow_velocity's body FRD either way, the same values its
+        # control topic sends as 'mongla'. Anything else is not this camera.
+        if msg.header.frame_id not in ('downward_cam', 'mongla'):
             return
         att = self.fc.get_attitude()
         arm = self._flow_lever_arm()
