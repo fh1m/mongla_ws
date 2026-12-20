@@ -22,6 +22,7 @@
       "xAxisVal": "timestamp",
       "lichtblickPanelTitle": "demand"
     },
+    "mongla.batighor.Hold!hold": {},
     "Plot!power": {
       "paths": [
         {
@@ -67,7 +68,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "b5d6ff7f3456"
+    "layoutRev": "ba66aa720244"
   },
   "userNodes": {
     "mongla-detections-per-frame": {
@@ -88,9 +89,14 @@
     },
     "second": {
       "direction": "column",
-      "first": "Plot!power",
-      "second": "Plot!rates",
-      "splitPercentage": 50.0
+      "first": "mongla.batighor.Hold!hold",
+      "second": {
+        "direction": "column",
+        "first": "Plot!power",
+        "second": "Plot!rates",
+        "splitPercentage": 50.0
+      },
+      "splitPercentage": 42.9
     },
     "splitPercentage": 50.0
   }

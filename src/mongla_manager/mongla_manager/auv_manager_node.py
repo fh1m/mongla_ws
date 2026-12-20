@@ -151,6 +151,11 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
         # drained by the 50 Hz tick; maxlen bounds a stalled executor to ~1.3 s.
         self._imu_q = deque(maxlen=64)
         self._att_q = deque(maxlen=64)
+        # CTRL_TRACE (DEBUG_FLOAT_ARRAY, 20 Hz while the board's CTRL_TRACE is 1): every
+        # sample for the live hold score; the NAV_TIMING parts share the msgid and are
+        # dropped by the tick. 256 is 12 s at 20 Hz, past any executor stall.
+        self._trace_q = deque(maxlen=256)
+        _DEMUX['DEBUG_FLOAT_ARRAY'] = self._trace_q.append
         if getattr(self.fc, 'get_imu', None) is not None:
             _DEMUX['SCALED_IMU2'] = self._imu_q.append
             _DEMUX['ATTITUDE'] = self._att_q.append

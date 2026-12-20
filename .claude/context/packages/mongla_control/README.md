@@ -167,6 +167,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `drive_verb.py` | `drive`: one leased compound leg on MANUAL_CONTROL (#614). |
 | `errors.py` | Verb-layer exceptions. |
 | `geometric_allocation.py` | Allocate a wrench to thrusters using the hull's real geometry. |
+| `hold_score.py` | How well the hull is holding, scored from the board's CTRL_TRACE against the water bars. |
 | `hydrodynamics.py` | What the hull's SHAPE implies, before anybody weighs anything. |
 | `localization_verbs.py` | Localization verbs for the Mongla facade: `locate` and `go_to`. |
 | `mongla.py` | one method per verb. |

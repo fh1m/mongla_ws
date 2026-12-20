@@ -723,6 +723,7 @@
       "xAxisVal": "timestamp",
       "lichtblickPanelTitle": "demand"
     },
+    "mongla.batighor.Hold!thrust.hold": {},
     "Plot!thrust.power": {
       "paths": [
         {
@@ -1221,9 +1222,14 @@
             },
             "second": {
               "direction": "column",
-              "first": "Plot!thrust.power",
-              "second": "Plot!thrust.rates",
-              "splitPercentage": 50.0
+              "first": "mongla.batighor.Hold!thrust.hold",
+              "second": {
+                "direction": "column",
+                "first": "Plot!thrust.power",
+                "second": "Plot!thrust.rates",
+                "splitPercentage": 50.0
+              },
+              "splitPercentage": 42.9
             },
             "splitPercentage": 50.0
           }
@@ -1343,7 +1349,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "085078cc63cb"
+    "layoutRev": "a8e7b80b0e7b"
   },
   "userNodes": {
     "mongla-detections-per-frame": {

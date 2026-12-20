@@ -511,11 +511,14 @@ def thrust(v: View):
         (50, col((2, v('thrust', instrument('Thrust'))),
                  (3, v('demand', plot(series('/mongla/demand.vector.x', 'surge'),
                                       series('/mongla/demand.vector.y', 'sway')))))),
-        # What it cost: the pack the thrusters draw (PM2), not the electronics rail.
-        (50, col(v('power', plot(series('/mongla/thruster_pack.voltage', 'thrusters V'))),
-                 v('rates', plot(series('/mongla/imu.angular_velocity.x', 'roll rate'),
-                                 series('/mongla/imu.angular_velocity.y', 'pitch rate'),
-                                 series('/mongla/imu.angular_velocity.z', 'yaw rate'))))))
+        # How well it holds, scored live against the water bars from the board's
+        # trace: what 2026-12-18 judged by eye and scored only after the night.
+        # Then what it cost: the pack the thrusters draw (PM2), not the electronics rail.
+        (50, col((3, v('hold', instrument('Hold'))),
+                 (2, v('power', plot(series('/mongla/thruster_pack.voltage', 'thrusters V')))),
+                 (2, v('rates', plot(series('/mongla/imu.angular_velocity.x', 'roll rate'),
+                                     series('/mongla/imu.angular_velocity.y', 'pitch rate'),
+                                     series('/mongla/imu.angular_velocity.z', 'yaw rate')))))))
 
 
 def board_health(v: View):

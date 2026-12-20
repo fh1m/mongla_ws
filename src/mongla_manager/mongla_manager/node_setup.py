@@ -575,6 +575,13 @@ class SetupMixin:
         # The link itself, for the operator (link_meter.py).
         from mongla_interfaces.msg import BoardLink
         self.board_link_publisher = self.create_publisher(BoardLink, '/mongla/board_link', 10)
+        # The hold scored live from the board's CTRL_TRACE against the water bars, once
+        # a second (mongla_control/hold_score.py; Batighor's Hold instrument).
+        from std_msgs.msg import String as _HoldString
+        from mongla_control.hold_score import LiveHold
+        self._live_hold = LiveHold()
+        self._hold_armed = None
+        self.hold_score_publisher = self.create_publisher(_HoldString, '/mongla/hold_score', 10)
         # The flare order the operator sent over LoRa (fw comms/flare_order.h).
         # TRANSIENT_LOCAL so a mission that subscribes late still gets the last one;
         # the JSON carries latched_at, so a late reader can refuse an old order.
@@ -632,6 +639,7 @@ class SetupMixin:
         """The 2 Hz telemetry tick, the 20 Hz state tick and the 50 Hz IMU tick."""
         self.create_timer(0.5,  self.telemetry_tick,   callback_group=self.timer_group)
         self.create_timer(1.0,  self.board_link_tick,  callback_group=self.timer_group)
+        self.create_timer(1.0,  self.hold_score_tick,  callback_group=self.timer_group)
         # Fast tick: 20 Hz HUD compass + depth (ATTITUDE pinned to 50 Hz).
         # Separate callback group so it can fire between telemetry ticks.
         self.fast_group = MutuallyExclusiveCallbackGroup()

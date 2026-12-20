@@ -378,6 +378,46 @@ class TelemetryMixin:
                      for k, (v, age) in sorted(self.fc.named_values().items())]
         self.board_link_publisher.publish(msg)
 
+    def hold_score_tick(self) -> None:
+        """`/mongla/hold_score`: the last 20 s of CTRL_TRACE against the water bars.
+
+        JSON, once a second: `trace` false (with why) when no trace arrived in 2 s,
+        otherwise the window, armed, each LIVE measure with its bar, and per output
+        the step sd and reversals. The window restarts on arming and disarming, so a
+        dive is never scored with the deck before it.
+        """
+        import json
+        from mongla_control.fc import srot_protocol as sp
+        from mongla_control import hold_score as hs
+        q = getattr(self, '_trace_q', None)
+        hold = getattr(self, '_live_hold', None)
+        if q is None or hold is None:
+            return
+        armed = bool(self.fc.is_armed())
+        if armed != self._hold_armed:
+            hold.clear()
+            self._hold_armed = armed
+        while q:
+            m = q.popleft()
+            if int(getattr(m, 'array_id', -1)) == sp.CTRL_TRACE_ARRAY_ID:
+                hold.add(getattr(m, 'time_usec', 0) / 1e6, m.data)
+                self._hold_heard = time.monotonic()
+        out = {'armed': armed, 'bars': {k: hs.BARS[k] for k in hs.LIVE}}
+        if time.monotonic() - getattr(self, '_hold_heard', -math.inf) > 2.0:
+            out.update(trace=False, why='no CTRL_TRACE from the board: set CTRL_TRACE 1 to score holds')
+        else:
+            s = hold.score()
+            out['trace'] = True
+            if s is None:
+                out['why'] = f'collecting: {hs.MIN_SPAN_S:.0f} s of trace before a score'
+            else:
+                def fin(v):
+                    return v if math.isfinite(v) else None   # JSON has no NaN; null is absent
+                out.update(span_s=round(s['span_s'], 1), depth_m=fin(s['depth_m']),
+                           values={k: fin(s[k]) for k in hs.LIVE},
+                           per_output={str(k): [fin(a), fin(b)] for k, (a, b) in s['per_output'].items()})
+        self.hold_score_publisher.publish(self._String(data=json.dumps(out, allow_nan=False)))
+
     def telemetry_tick(self):
         attitude = self.fc.get_attitude()
         battery  = self.fc.get_battery()

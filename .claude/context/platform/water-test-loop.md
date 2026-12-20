@@ -48,7 +48,7 @@ written from the 2026-12-14 and 2026-12-15 sessions (`srot-integration.md`, *Fir
 | no armed stream holes, seven disarmed ones | `--review` bar `armed_holes` 0; the disarmed cause is bead qvf |
 | ESP-NOW kill link dies about 15 cm down, outputs inhibited | srot #214, `KILL_ESC_WIT` 1: the ESCs witness thruster power |
 | `set_depth` never arrived on a differentiated raw depth | srot #217, the fused rate and a 5 cm band; `--review` scores every dive: one held 10 s that never came within 5 cm fails |
-| the depth loop buzzed at 1.7 Hz and shook roll and pitch | `DEPTH_VEL_P` 1.0, `DEPTH_SLEW` 0.3 (§129); `--review` bar `heave_buzz_1_3hz` 0.20 (0.59 before, 0.06 after) |
+| the depth loop buzzed at 1.7 Hz and shook roll and pitch | `DEPTH_VEL_P` 1.0, `DEPTH_SLEW` 0.3 (§129); `--review` bar `heave_buzz_1_3hz` 0.20 (0.59 before, 0.06 after), and live at the pool in Batighor's Hold instrument (Thrust view) with every other trace bar, so a change between dives is scored before the next one |
 | thrusters flicked through zero 3 to 4 times a second | srot #216, `MOT_REV_HYST` 0.04; `--review` bar `reversals_per_s` 0.5, printed per output |
 | the stern pusher rolls each leg 2 to 4 degrees | `ATC_RAT_RLL_I` 0.05: 0.7 to 1.5 degrees (§129) |
 | `surface()` disarmed at -0.17 m and the hull sank | `SURFACED_M` 0.06 (#788) |
