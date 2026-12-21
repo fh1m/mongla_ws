@@ -27,7 +27,7 @@ from mongla_vision.flow.flow_features import (
     detect_corners,
     suppress_caustics,
     CAUSTIC_NCC_MIN,
-    forward_backward_error,
+    ChainedTracks,
     patch_ncc_median,
 )
 from mongla_vision.flow.flow_velocity import flow_velocity
@@ -419,10 +419,16 @@ class FlowFrameMixin:
         caustic = (caustic_score(gray) > CAUSTIC_TOPHAT_MAX and
                    bool(self.get_parameter('caustic_suppression').value))
         track = suppress_caustics(gray) if caustic else gray
-        return track, self._bucketed_corners(track), t, caustic
+        return ChainedTracks(track, self._bucketed_corners(track), t), caustic
 
     def _process_control(self, gray, t) -> None:
-        """A short-baseline measurement with its own anchor for the board."""
+        """A short-baseline measurement with its own anchor for the board.
+
+        The anchor's points are tracked through every processed frame
+        (ChainedTracks), not in one jump to the end of the baseline: one jump of
+        33-55 px gave coherent wrong matches that every gate accepted
+        (tools/studies/synthetic_floor.py, measured-bars).
+        """
         if not self._control_flow_camera():
             self._control_anchor = None
             return
@@ -430,28 +436,24 @@ class FlowFrameMixin:
         if anchor is None:
             self._control_anchor = self._new_control_anchor(gray, t)
             return
-        previous, points, started, caustic = anchor
-        dt = t - started
-        if 0.0 < dt < CONTROL_FLOW_BASELINE_S:
-            return
-        self._control_anchor = self._new_control_anchor(gray, t)
-        if not CONTROL_FLOW_BASELINE_S <= dt <= CONTROL_FLOW_MAX_BASELINE_S:
-            return
-        if points is None or len(points) < CONTROL_FLOW_MIN_TRACKS:
+        tracks, caustic = anchor
+        dt = t - tracks.started
+        if dt <= 0.0 or dt > CONTROL_FLOW_MAX_BASELINE_S:
+            self._control_anchor = self._new_control_anchor(gray, t)
             return
         track = suppress_caustics(gray) if caustic else gray
-        nxt, status, _ = cv2.calcOpticalFlowPyrLK(previous, track, points, None, **_LK_PARAMS)
-        if nxt is None or status is None:
+        tracks.step(track, _LK_PARAMS, self._fb_px)
+        if dt < CONTROL_FLOW_BASELINE_S:
             return
-        fb = forward_backward_error(previous, track, points, nxt, _LK_PARAMS)
-        if fb is None:
+        self._control_anchor = self._new_control_anchor(gray, t)
+        points, nxt, status = tracks.pairs()
+        if points is None or len(points) < CONTROL_FLOW_MIN_TRACKS:
             return
-        keep = np.asarray(status).reshape(-1).astype(bool)
-        keep &= fb <= self._fb_px
-        n_used = int(keep.sum())
+        keep = status.reshape(-1).astype(bool)
+        n_used = tracks.alive
         if n_used < CONTROL_FLOW_MIN_TRACKS:
             return
-        status = keep.astype(np.uint8).reshape(-1, 1)
+        previous = tracks.anchor_gray
         if caustic and patch_ncc_median(previous, track, points.reshape(-1, 2)[keep],
                                        nxt.reshape(-1, 2)[keep]) < CAUSTIC_NCC_MIN:
             return

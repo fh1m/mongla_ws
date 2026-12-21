@@ -203,6 +203,7 @@ is how `recommend()` happened.
 - [130. THE DOWNWARD CAMERA HANGS 119 MM BELOW THE IMU: ITS LEVER ARM IS A PITCH TERM, NOT A YAW ONE (2026-12-20)](#130-the-downward-camera-hangs-119-mm-below-the-imu-its-lever-arm-is-a-pitch-term-not-a-yaw-one-2026-12-20)
 - [131. BOTTOM TRACKING IS SCORED LEG BY LEG AGAINST THE TAPE, WITH THE BARS SET BEFORE THE RUN (2026-12-20)](#131-bottom-tracking-is-scored-leg-by-leg-against-the-tape-with-the-bars-set-before-the-run-2026-12-20)
 - [132. THE GYRO MUST COVER A FLOW INTERVAL: GAPS AND CLOCK STEPS MEASURED ON THE WATER RUNS (2026-12-21)](#132-the-gyro-must-cover-a-flow-interval-gaps-and-clock-steps-measured-on-the-water-runs-2026-12-21)
+- [133. THE CONTROL FLOW TRACKS THROUGH FRAMES: ONE 0.12 S JUMP ACCEPTED WRONG VELOCITIES (2026-12-21)](#133-the-control-flow-tracks-through-frames-one-012-s-jump-accepted-wrong-velocities-2026-12-21) — *taken back*
 <!-- contents:end -->
 
 ---
@@ -10470,3 +10471,38 @@ the newest sample's age, which includes transport) is unchanged.
 **Falsified by.** A Kutum bag under full vision load whose p99.9 gap exceeds
 80 ms, or a measured rotation-only rig where de-rotation leaves more than 0.5
 px of false translation: re-run the tool and move the bound with it.
+
+## 133. THE CONTROL FLOW TRACKS THROUGH FRAMES: ONE 0.12 S JUMP ACCEPTED WRONG VELOCITIES (2026-12-21)
+
+**Question.** The flow sent to the board tracked its anchor points to a frame
+0.12 s later in one LK jump. At SAUVC speeds that is 33 px (0.3 m/s at 0.8 m)
+to 55 px (0.5 m/s): does the path still measure, and when it fails does it
+refuse or lie?
+
+**Method.** `tools/studies/synthetic_floor.py`: a floor rendered under the
+downward camera (f 740 px at 640 px, from the water HFOV) with exact velocity,
+through the shipped functions and constants of the control path. Three floors
+(fine grain, 0.25 m tiles over grain, a lane line), one change at a time:
+direction, speed, height, exposure blur, turbidity, caustics, and a combined
+worst case; 30-40 pairs each. The scorer was written first and its self-test
+must catch a floor moving the wrong way and a 5 % height error (it does: 180
+degrees, 4.7 %). A wrong value is one off by over 20 % of the speed; that
+column was added after the first grid showed accepted wrong values in p95.
+
+**Result.** One jump: on grain, 10 % of pairs wrong and accepted at 0.3 m/s,
+95 % at 0.5 m/s, 62 % at 0.4 m height, 65 % in contrast 0.25 with noise 3;
+tiles 23 % at 0.5 m/s and 35 % at 0.4 m. The wrong values point 105-180
+degrees off and pass the forward-backward and dispersion gates. Chained
+through 30 Hz frames (ChainedTracks), every condition: 0 wrong, 0 refused;
+clean error 0.03 % either way; worst median error 1.2 % (murky + blur +
+caustic on grain); at 60 Hz the same.
+
+**Shipped.** `ChainedTracks` (flow_features) in `_process_control`: each step
+forward-backward checked at `fb_reject_px`, a point lost once stays lost, the
+measurement is still anchor to now over the baseline. No constant changed.
+
+**Falsified by.** Real floor footage at known speed where the chained path is
+wrong more often than one jump, or a Kutum load where the extra LK per frame
+starves the frame rate below 30 Hz (not yet measured: the camera is not
+attached). The renderer is synthetic: band-limited texture, no lens blur
+model, no refraction; it is not the only judge.

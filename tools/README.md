@@ -221,6 +221,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `return_check.py` | A2 -- RETURN: 2,882 raw frames + 302 labelled. |
 | `rung_independence.py` | Do the ladder's two carried rungs fail TOGETHER? Redundancy of two, or of one? The question nobody asked. |
 | `stark_rung.py` | Would STARK-Lightning on the Hailo-8 carry a box through a detection gap longer than the follower does? The follower (`tracking/follower.py`) carries the last box on sparse LK and refuses when its ... |
+| `synthetic_floor.py` | Synthetic pool floor with exact velocity: score the board's flow path against truth. |
 | `tau_from_scale.py` | Rank the four scale sources against a KNOWN-CONSTANT-SPEED approach. |
 | `tile_grating_real.py` | Does the tile grating read a REAL pool floor? Bead v8j; the bar there was written first. |
 | `tracker_ab.py` | Which tracker closes more gaps on REAL competition footage? The question this settles, with numbers rather than an argument: the coast layer exists to bridge detection gaps, and nobody has ever ... |
