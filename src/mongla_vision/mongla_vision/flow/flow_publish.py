@@ -4,7 +4,7 @@ import math
 import time
 from std_msgs.msg import Float32, Float32MultiArray, UInt8
 from geometry_msgs.msg import TwistWithCovarianceStamped
-from mongla_vision.flow.flow_timing import exposure_correction_s, interval_midpoint
+from mongla_vision.flow.flow_timing import interval_midpoint, physical_window
 
 
 def tracks_msg(anchor_pts, nxt, status, t: float):
@@ -58,10 +58,14 @@ class FlowPublishMixin:
 
         3. td. Whatever fixed lag remains, from `TimeOffset`.
         """
-        t = interval_midpoint(t_end - dt, t_end) if self._mid else t_end
-        t += exposure_correction_s(self._exposure_units, self._stamp_src)
-        t -= self._td
-        return t
+        a, b = self._window(t_end, dt)
+        return interval_midpoint(a, b) if self._mid else b
+
+    def _window(self, t_end: float, dt: float) -> tuple:
+        """The physical interval of this pair, the one every consumer reads:
+        the stamp above, the gyro de-rotation and the rate probes in
+        flow_frame (issue #815)."""
+        return physical_window(t_end, dt, self._exposure_units, self._stamp_src, self._td)
 
     def _velocity_message(self, v, t, n_used, disp, h, dt, model_variance):
         m = TwistWithCovarianceStamped()
