@@ -34,6 +34,12 @@ loop closes on its own, so a bad box cannot hide behind a good square.
     tools/pool/bottom_track_score.py RUN/bag truth.json
 
 The numbers above are what was asked; the truth file holds what the tape says.
+For the run's verdict (the scorer's measurement, arrival, hold and route), give
+each leg what it planned beside what was taped, and the drift of each pause
+measured off the tape, not by flow; without them the run is INCONCLUSIVE:
+
+    {"forward_m": 0.97, "right_m": 0.01, "planned": {"forward_m": 1.0, "right_m": 0.0}}
+    "holds": [{"after_leg": 1, "drift_m": 0.02}, ...]
 
 BUILT, NEVER FLOWN. The bars are in measured-bars section 131.
 """

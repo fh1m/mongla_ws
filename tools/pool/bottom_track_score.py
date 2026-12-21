@@ -37,7 +37,24 @@ Bars (bottom-tracking.md section 5; measured-bars section 131):
   inclusive; an arc may not be in one. The older "closes" / "loop_legs" form is
   one closure over legs 1..loop_legs. A closure outside the legs fails.
 Falsified by a leg outside its bar with the lever arm, the height source and the
-exposure all logged. `--self-test` runs the scorer on synthetic runs whose answer
+exposure all logged.
+
+FOUR VERDICTS (issue #813). The grade above says only that the flow MEASURED what
+the tape says. A 1 m command that stopped at 0.8 m, with flow and tape both 0.8,
+passes it; so does a run whose holds lost their point. So the release decision
+is four independent verdicts, each PASS, FAIL or INCONCLUSIVE (its truth missing):
+- measurement: the grade above, unchanged;
+- arrival: the tape against what was planned, per leg, within the leg bar. The
+  truth file says what was planned: "planned": {"forward_m": .., "right_m": ..}
+  on each leg (the mission's own numbers, as `mission --dry-run` prints them);
+- hold: every pause between legs drifts under HOLD_DRIFT_MAX_M, measured
+  independently ("holds": [{"after_leg": k, "drift_m": x}]), and the board's
+  /mongla/pos_hold shows no loss or re-take;
+- route: every leg's goal SUCCEEDED, and each closure closes on the TAPE turned by
+  the board's heading at each leg's start, not on flow: did the hull come back.
+The run passes only when all four pass; any INCONCLUSIVE blocks a pass. Exit 0
+pass, 1 fail, 2 inconclusive. An endpoint tape cannot grade a curve or a dwell:
+an arc's route needs an external trajectory and is not claimed here. `--self-test` runs the scorer on synthetic runs whose answer
 was chosen, and fails unless it passes the right ones and fails each wrong one.
 
     tools/pool/bottom_track_score.py RUN/bag truth.json
@@ -60,6 +77,9 @@ LEG_FLOOR_M = 0.025
 DETOUR_FLOOR_M = 0.05
 REFUSED_MAX = 0.10
 CLOSURE_FRACTION = 0.10
+# The pause between bottom_track legs (bead mongla_ws-4ch.21 acceptance: the
+# hold between legs moves under 5 cm), measured by tape or a diver, not by flow.
+HOLD_DRIFT_MAX_M = 0.05
 # How far apart two samples may be and still say what lies between them.
 PATH_GAP_S = 0.35       # /mongla/flow_path, 10 Hz while flow is accepted
 YAW_GAP_S = 1.2         # /mongla/state, 2 Hz
@@ -249,6 +269,81 @@ def score(run, truth):
         closures.append((name, gap, CLOSURE_FRACTION * perimeter))
         ok = ok and gap <= CLOSURE_FRACTION * perimeter
     return rows, closures, ok
+
+
+def _verdict_arrival(legs, truth):
+    planned = [leg.get('planned') for leg in truth['legs']]
+    if not planned or any(p is None for p in planned):
+        return 'INCONCLUSIVE', 'the truth file does not say what each leg planned'
+    for i, (tape, plan) in enumerate(zip(truth['legs'], planned), 1):
+        tf, tr = float(tape['forward_m']), float(tape['right_m'])
+        pf, pr = float(plan['forward_m']), float(plan['right_m'])
+        bar = max(LEG_FRACTION * math.hypot(pf, pr), LEG_FLOOR_M)
+        miss = math.hypot(tf - pf, tr - pr)
+        if miss > bar:
+            return 'FAIL', (f'leg {i}: travelled {tf:+.3f}/{tr:+.3f} m, planned '
+                            f'{pf:+.3f}/{pr:+.3f} m, off by {miss:.3f} m (bar {bar:.3f})')
+    return 'PASS', f'{len(planned)} legs arrived within their bars'
+
+
+def _verdict_hold(run, truth, legs):
+    _, retakes, losses = hold_summary(run.get('holds', []))
+    if losses or retakes:
+        return 'FAIL', f'the board reports {retakes} re-take(s), losses {", ".join(losses) or "none"}'
+    measured = truth.get('holds')
+    if not measured:
+        return 'INCONCLUSIVE', 'no independently measured hold drift in the truth file'
+    for h in measured:
+        k = h.get('after_leg')
+        if not isinstance(k, int) or not 1 <= k <= len(legs):
+            return 'INCONCLUSIVE', f'hold {h!r}: after_leg must name a leg 1..{len(legs)}'
+        if float(h['drift_m']) > HOLD_DRIFT_MAX_M:
+            return 'FAIL', f'the pause after leg {k} drifted {float(h["drift_m"]):.3f} m (bar {HOLD_DRIFT_MAX_M})'
+    return 'PASS', f'{len(measured)} pause(s) within {HOLD_DRIFT_MAX_M} m'
+
+
+def _verdict_route(run, truth, legs):
+    bad = [(i, leg['status'] or 'no result') for i, leg in enumerate(legs, 1) if leg['status'] != SUCCEEDED]
+    if bad:
+        return 'FAIL', 'leg ' + ', '.join(f'{i} ended {st}' for i, st in bad)
+    spans, why = closures_of(truth, legs)
+    if spans is None:
+        return 'FAIL', why
+    if not spans:
+        return 'INCONCLUSIVE', 'no closure named: nothing says where the route should end'
+    yaw = run.get('yaw', [])
+    ty = _times(yaw)
+    for name, a, b in spans:
+        n = e = perimeter = 0.0
+        for k in range(a, b + 1):
+            y = _interp(yaw, ty, legs[k - 1]['t0'], YAW_GAP_S, angle=True)
+            if y is None:
+                return 'INCONCLUSIVE', f'closure {name}: no heading at leg {k}\'s start'
+            tf, tr = float(truth['legs'][k - 1]['forward_m']), float(truth['legs'][k - 1]['right_m'])
+            dn, de = _ned(tf, tr, y)
+            n, e, perimeter = n + dn, e + de, perimeter + math.hypot(tf, tr)
+        gap = math.hypot(n, e)
+        if gap > CLOSURE_FRACTION * perimeter:
+            return 'FAIL', f'closure {name}: the taped route ends {gap:.3f} m from its start (bar {CLOSURE_FRACTION * perimeter:.3f})'
+    return 'PASS', f'every leg succeeded; {len(spans)} taped closure(s) within bar'
+
+
+def verdicts(run, truth, measurement_ok):
+    """{'measurement'|'arrival'|'hold'|'route': (state, why)} and the overall
+    decision: PASS only when all four pass, INCONCLUSIVE when none fails but one
+    lacks its truth, else FAIL."""
+    legs = legs_from(run)
+    if len(legs) != len(truth['legs']):
+        v = {k: ('FAIL', f'{len(legs)} legs in the bag, {len(truth["legs"])} in the truth file')
+             for k in ('measurement', 'arrival', 'hold', 'route')}
+        return v, 'FAIL'
+    v = {'measurement': ('PASS' if measurement_ok else 'FAIL', 'flow against the tape, per leg and closure'),
+         'arrival': _verdict_arrival(legs, truth),
+         'hold': _verdict_hold(run, truth, legs),
+         'route': _verdict_route(run, truth, legs)}
+    states = [st for st, _ in v.values()]
+    overall = 'FAIL' if 'FAIL' in states else 'INCONCLUSIVE' if 'INCONCLUSIVE' in states else 'PASS'
+    return v, overall
 
 
 def hold_summary(holds):
@@ -489,7 +584,11 @@ def main(argv=None) -> int:
               f'{len(json.loads(a.truth.read_text())["legs"])} in the truth file')
         return 1
     report(rows, closure, ok, latency, run.get('holds'))
-    return 0 if ok else 1
+    v, overall = verdicts(run, json.loads(a.truth.read_text()), ok)
+    for name, (state, why) in v.items():
+        print(f'{name:<12} {state}: {why}')
+    print(f'run: {overall}')
+    return {'PASS': 0, 'FAIL': 1}.get(overall, 2)
 
 
 if __name__ == '__main__':
