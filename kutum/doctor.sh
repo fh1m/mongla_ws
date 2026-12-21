@@ -65,6 +65,11 @@ else warn "ARM clock: $arm MHz, not the 2800 setup.sh --system writes -- about 1
 # course files; ~/.arati is a link to it (kutum/setup.sh step 6).
 if [ -L "$HOME/.arati" ] && [ "$(readlink -f "$HOME/.arati")" = "$(readlink -f "$HOME/arati/deck")" ]; then
   ok "deck: ~/arati/deck ($(ls "$HOME/arati/deck/courses" 2>/dev/null | wc -l) course files), ~/.arati links to it"
+elif [ -f "$HOME/arati/deck/bringup.yaml" ]; then
+  # Every node reads the deck through ~/.arati. A deck it cannot reach is not an
+  # error to them: they start on defaults, so the depth floor, the venue's course
+  # and any bench exception are dropped without a word (BUGS.md B-169).
+  fail "deck: ~/arati/deck/bringup.yaml exists but ~/.arati does not link to it -- every node would start on defaults, depth floor off: ln -s arati/deck ~/.arati"
 else warn "deck: ~/.arati is not a link to ~/arati/deck -- run kutum/setup.sh (the user half)"; fi
 
 # Batighor's web app (src/arati_batighor): the pinned Lichtblick build.
