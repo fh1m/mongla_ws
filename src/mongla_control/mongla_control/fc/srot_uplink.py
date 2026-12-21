@@ -358,7 +358,7 @@ class SrotUplink:
         self._velocity_ingest_mono = time.monotonic()
 
     def note_velocity_count(self, name: str, value: float) -> None:
-        """The board's running VEL_OK / VEL_REJ count (reader thread)."""
+        """The board's running VEL_OK / VEL_REJ / VEL_DLV / VEL_RPL count (reader thread)."""
         now = time.monotonic()
         counts = getattr(self, '_vel_counts', None)
         if counts is None:
@@ -379,6 +379,11 @@ class SrotUplink:
         (counts fresh but neither moving), or '' when the board says nothing: an
         older build, a stock one, or no sample seen since boot. Kept apart from
         whether we sent one.
+
+        A board that counts delivery (VEL_DLV, srot #230) and accepts without
+        delivering reads 'NOT DELIVERING to control', with no 'accepting' in it,
+        so the metric preflight refuses: the receiver taking a sample that
+        control never sees is the failure #226 was about.
         """
         counts = getattr(self, '_vel_counts', {})
         now = time.monotonic()
@@ -391,10 +396,15 @@ class SrotUplink:
         ok, rej = recent(sp.VEL_ACCEPTED_NAME), recent(sp.VEL_REJECTED_NAME)
         if ok is None and rej is None:
             return ''
+        dlv, rpl = recent(sp.VEL_DELIVERED_NAME), recent(sp.VEL_REPLACED_NAME)
+        if ok and dlv is False:
+            return (f'NOT DELIVERING to control ({int(counts[sp.VEL_ACCEPTED_NAME][0])} '
+                    f'accepted, {int(counts[sp.VEL_DELIVERED_NAME][0])} delivered since boot)')
+        note = ', some replaced before control took them' if rpl else ''
         if ok and rej:
-            return 'accepting, with rejects'
+            return 'accepting, with rejects' + note
         if ok:
-            return 'accepting'
+            return 'accepting' + note
         if rej:
             return (f'REJECTING ({int(counts[sp.VEL_REJECTED_NAME][0])} rejected '
                     f'since boot)')

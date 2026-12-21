@@ -500,3 +500,43 @@ def test_vm_c_joins_only_its_own_vm_v():
                 _Vect(name='VM_C', t=0)):
         fc.note_board_velocity(bad)
     assert fc.board_velocity()['current'] is None
+
+
+class _Int:
+    def __init__(self, name, value):
+        self.name, self.value = name, value
+
+    def get_type(self):
+        return 'NAMED_VALUE_INT'
+
+
+def test_accepted_but_not_delivered_is_not_accepting(monkeypatch):
+    """srot #230: VEL_DLV says whether control took what the receiver accepted.
+    The bench board, 2026-12-21: 150 fresh accepted, 150 delivered. Reports
+    arrive at 5 Hz; the clock is driven so 'lately' means what it does live."""
+    import mongla_control.fc.srot_uplink as up
+    clock = [1000.0]
+    monkeypatch.setattr(up.time, 'monotonic', lambda: clock[0])
+    fc = SrotFC(_Master(), log=None)
+
+    def report(ok, dlv, rpl=0):
+        clock[0] += 0.2
+        for name, v in (('VEL_OK', ok), ('VEL_REJ', 0), ('VEL_DLV', dlv), ('VEL_RPL', rpl)):
+            fc.note_named_value(_Int(name, v))
+    for n in range(1, 8):
+        report(10 * n, 10 * n)
+    assert fc.board_velocity_verdict() == 'accepting'
+    for n in range(8, 16):                       # 1.6 s of accepting, none delivered
+        report(10 * n, 70)
+    v = fc.board_velocity_verdict()
+    assert v.startswith('NOT DELIVERING') and 'accepting' not in v, v
+    for n in range(16, 22):
+        report(10 * n, 10 * n - 5, rpl=n)
+    assert fc.board_velocity_verdict() == 'accepting, some replaced before control took them'
+
+
+def test_a_board_without_delivery_counts_reads_as_before():
+    fc = SrotFC(_Master(), log=None)
+    for n in (10, 20):
+        fc.note_named_value(_Int('VEL_OK', n)); fc.note_named_value(_Int('VEL_REJ', 0))
+    assert fc.board_velocity_verdict() == 'accepting'

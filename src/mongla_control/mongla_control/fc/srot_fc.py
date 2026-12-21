@@ -403,7 +403,8 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
         if mname == 'MOVE_CAP' and math.isfinite(float(msg.value)) and (
                 int(msg.value) & sp.MOVE_CAP_TOKEN):
             self._board_tokens = True
-        if mname in (sp.VEL_ACCEPTED_NAME, sp.VEL_REJECTED_NAME) and \
+        if mname in (sp.VEL_ACCEPTED_NAME, sp.VEL_REJECTED_NAME,
+                     sp.VEL_DELIVERED_NAME, sp.VEL_REPLACED_NAME) and \
                 getattr(msg, 'get_type', lambda: '')() == 'NAMED_VALUE_INT':
             self.note_velocity_count(mname, float(msg.value))
         if mname == sp.VELOCITY_INGEST_NAME and float(msg.value) == 1.0:

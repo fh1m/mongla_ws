@@ -256,6 +256,11 @@ VELOCITY_INGEST_MAX_AGE_S = 3.0
 # reportBenchVelocity). Host 'sent' is ours; these are the board's 'accepted'.
 VEL_ACCEPTED_NAME = 'VEL_OK'
 VEL_REJECTED_NAME = 'VEL_REJ'
+# Accepted by the receiver is not delivered to control (srot #230): VEL_DLV counts
+# samples control took, VEL_RPL samples a newer one replaced before it did. Same
+# report, same NAMED_VALUE_INT; absent on boards before #230.
+VEL_DELIVERED_NAME = 'VEL_DLV'
+VEL_REPLACED_NAME = 'VEL_RPL'
 VEL_COUNT_MAX_AGE_S = 1.0      # five reports; a quiet counter is not a working one
 # The board's own velocity model (srot-control-board rev 21, control/dead_reckoning.h):
 # thrust from measured RPM through the frame, learnt from the downward camera, carried
