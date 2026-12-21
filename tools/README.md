@@ -206,6 +206,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `fresh_bounds_check.py` | Feed the REAL detection stream into the real thresholds and see what happens. |
 | `gap_distribution.py` | The detection-gap distribution, measured at NATIVE FRAME RATE. |
 | `gap_recovery_potential.py` | Is there anything to recover inside a gap? Measured, before building on it. |
+| `gyro_rate_gaps.py` | Gaps, reversals and angular acceleration of /mongla/imu_rates in recorded bags. |
 | `heave_height.py` | Height above the floor from a depth change: the image's magnification over the barometer's displacement. |
 | `held_rung_score.py` | Does the HELD rung put the lock where the target is, and only there? HELD lets a box under the acting bar keep a lock the bar acquired, when it lands near where the lock already is ... |
 | `imu_reference_steps.py` | Do the board's IMU dropouts make the jerks? Read one board tlog and answer it (measured-bars §127). |
@@ -245,6 +246,5 @@ For the tools above, which import them; nothing here is run on its own.
 | `archive_root.py` | Where the real competition footage lives on a development box. |
 | `code_text.py` | A module's CODE, for the tests that must assert on source text (issue #22). |
 | `data_root.py` | Where training artifacts go, and why it is never `/tmp`. |
-| `gyro_rate_gaps.py` | How far apart do gyro samples really arrive, and how far back does their stamp step? The bounds the flow's gyro-coverage check uses (§132), re-measured from any bag. |
 | `launch_ast.py` | What a launch file declares, read without ROS -- including what it passes through. |
 | `launch_render.py` | Render a launch file into the nodes it would start, without starting any. |
