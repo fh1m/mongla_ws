@@ -1613,6 +1613,16 @@ and disarm, so a file whose second step failed at 0.4 m cut the thrusters there.
 A file with a `depth` step now surfaces in a `finally`, as every Python mission
 does. `test_a_step_that_fails_at_depth_surfaces_before_the_runner_disarms`.
 
+### B-169: a deck the stack cannot reach dropped the depth floor without a word `REPRODUCED 2026-12-22` **FIXED**
+
+Every node reads the deck through `~/.arati`, a link to `~/arati/deck`. When the workspace took
+its present name, Kutum's home folders were moved by hand and the link was not made, so the
+first deploy built, switched and passed its gate with the deck unread: `bringup_check` reported
+"no depth floor" for a course that sets `shield_max_depth_m: 1.0`, and every node would have
+started on defaults. The doctor only warned about the missing link. It now fails when
+`~/arati/deck/bringup.yaml` exists and `~/.arati` does not reach it, so deploy stops before the
+build. `test_the_doctor_refuses_a_deck_the_stack_cannot_reach`.
+
 ### B-158: a mission loaded by path lost its depth limit without a word `REPRODUCED 2026-12-14` **FIXED**
 
 `preflight.mission_depth_bound` looked `MAX_DEPTH_M` up in `sys.modules`. A

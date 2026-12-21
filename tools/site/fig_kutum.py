@@ -27,11 +27,11 @@ OUT = ROOT / 'docs' / 'imgs' / 'readme' / 'kutum-stack.webp'
 INK, MUTED, GRID, BG, ACCENT = '#1b1f24', '#6b7280', '#e5e7eb', '#ffffff', '#2563eb'
 WARM = '#b45309'
 
-MEASURED_ON = '2026-11-07'
+MEASURED_ON = '2026-12-22'
 # (layer, what is there, the marker in a kutum/ file that installs it)
 SNAPSHOT = [
-    ('Arati',  '6 packages, clean build 44.4 s; a stamp records which commit',
-     ('deploy.sh', 'colcon build')),
+    ('Arati',   '8 packages, each release built fresh in 63 s; a stamp records which commit',
+     ('release.sh', 'colcon build')),
     ('Python',  'numpy 1.26.4 and cv2 from apt, OpenBLAS, pinned pip, hailo_platform',
      ('setup.sh', 'requirements.txt')),
     ('ROS 2',   'Jazzy, sourced the same way in zsh and bash',
@@ -40,7 +40,7 @@ SNAPSHOT = [
      ('setup.sh', 'install_dkms')),
     ('Ubuntu',  '24.04.4, kernel 6.8 raspi; governor pinned; udev names the cameras',
      ('setup.sh', 'udevadm control --reload-rules')),
-    ('Silicon', 'Raspberry Pi 5, 4 GB  +  Hailo-8 on PCIe Gen 3 x1',
+    ('Silicon', 'Raspberry Pi 5, 4 GB  +  Hailo-8 AI HAT+ on PCIe x1',
      (None, 'a screwdriver')),
 ]
 

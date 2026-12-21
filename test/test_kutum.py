@@ -406,3 +406,26 @@ def test_the_doctor_tells_a_removed_hat_from_a_loose_one(tmp_path):
     assert 'FAIL' not in out and 'on purpose' in out
     (tmp_path / 'chip').touch()
     assert 'the HAT is back' in run()
+
+
+def _doctor_deck_block(home):
+    """Run the doctor's deck check alone, against `home`, and return what it printed."""
+    doctor = (ROOT / 'kutum/doctor.sh').read_text()
+    block = doctor[doctor.index('# The deck:'):doctor.index("# Batighor's web app")]
+    stubs = 'ok(){ echo "ok $*"; }; warn(){ echo "WARNING $*"; }; fail(){ echo "FAIL $*"; }\n'
+    r = subprocess.run(['bash', '-c', stubs + block], env={'HOME': str(home), 'PATH': '/usr/bin:/bin'},
+                       capture_output=True, text=True, timeout=20)
+    return r.stdout
+
+
+def test_the_doctor_refuses_a_deck_the_stack_cannot_reach(tmp_path):
+    deck = tmp_path / 'arati' / 'deck'
+    (deck / 'courses').mkdir(parents=True)
+    (deck / 'bringup.yaml').write_text('course: pool\n')
+    assert _doctor_deck_block(tmp_path).startswith('FAIL deck:')
+    (tmp_path / '.arati').symlink_to('arati/deck')
+    assert _doctor_deck_block(tmp_path).startswith('ok deck:')
+
+
+def test_the_doctor_only_warns_on_a_machine_with_no_deck_yet(tmp_path):
+    assert _doctor_deck_block(tmp_path).startswith('WARNING deck:')
