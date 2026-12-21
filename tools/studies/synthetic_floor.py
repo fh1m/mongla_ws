@@ -301,13 +301,15 @@ def run_mission(floor, *, height_m=0.8, step_hz=30.0, method='median', start=(4.
     dt = 1.0 / step_hz
     x, y, yaw = start[0], start[1], 0.0
     est = np.array(start, float)
-    hist, tr, last_v, refused, samples, path = [], None, (0.0, 0.0), 0, 0, 0.0
+    hist, tr, refused, samples, path = [], None, 0, 0, 0.0
+    truth_v, got = [], []      # per step (t, world v); samples (window middle, world v)
     t = 0.0
     for dur, vf, vr, rate_deg in mission:
         rate = math.radians(rate_deg)
         for _ in range(int(round(dur * step_hz))):
             fwd = (-math.sin(yaw), math.cos(yaw)); right = (math.cos(yaw), math.sin(yaw))
             x += (vf * fwd[0] + vr * right[0]) * dt; y += (vf * fwd[1] + vr * right[1]) * dt
+            truth_v.append((t + dt / 2, (vf * fwd[0] + vr * right[0], vf * fwd[1] + vr * right[1])))
             path += math.hypot(vf, vr) * dt
             yaw += rate * dt; t += dt
             hist.append((t, yaw))
@@ -321,6 +323,7 @@ def run_mission(floor, *, height_m=0.8, step_hz=30.0, method='median', start=(4.
                 if w is not None and tr.alive >= CONTROL_FLOW_MIN_TRACKS:
                     t0, pts, nxt, st, _ = w
                     span = t - t0
+                    t_mid = 0.5 * (t + t0)
                     keep = st.reshape(-1).astype(bool)
                     a, b = pts.reshape(-1, 2)[keep], nxt.reshape(-1, 2)[keep]
                     quiet = abs(rate) * span <= CONTROL_FLOW_MAX_ROTATION_RAD
@@ -338,20 +341,29 @@ def run_mission(floor, *, height_m=0.8, step_hz=30.0, method='median', start=(4.
                             v_body = (d[1] * height_m / (F_PX * span), d[0] * height_m / (F_PX * span))
             if v_body is None:
                 refused += 1
-                # 'last' holds the last sample; 'truth' is a perfect model, the
-                # best any coasting could do.
-                v_body = last_v if coast == 'last' else (vf, vr)
-            else:
-                samples += 1
-                last_v = v_body
-            # The sample describes the window; integrate it at the heading of its middle.
-            mid = yaw - rate * CONTROL_FLOW_BASELINE_S / 2
+                continue
+            samples += 1
+            # The node stamps a sample at its window's middle (flow_publish._stamp_for),
+            # and the board corrects at that capture time: rotate it by the heading then.
+            mid = yaw - rate * (t - t_mid)
             fwd = (-math.sin(mid), math.cos(mid)); right = (math.cos(mid), math.sin(mid))
-            est += np.array([v_body[0] * fwd[0] + v_body[1] * right[0],
-                             v_body[0] * fwd[1] + v_body[1] * right[1]]) * dt
+            got.append((t_mid, (v_body[0] * fwd[0] + v_body[1] * right[0],
+                                v_body[0] * fwd[1] + v_body[1] * right[1])))
+    # Integrate step by step with the sample nearest in time to each step's middle;
+    # where none lies within one step (a refused stretch), coast: 'last' holds the
+    # last sample, 'truth' is a perfect model, the best any coasting could do.
+    ts = np.array([g[0] for g in got]) if got else np.zeros(0)
+    held = (0.0, 0.0)
+    for tm, tv in truth_v:
+        k = int(np.argmin(np.abs(ts - tm))) if len(ts) else -1
+        if k >= 0 and abs(ts[k] - tm) <= dt:
+            v = held = got[k][1]
+        else:
+            v = held if coast == 'last' else tv
+        est += np.array(v) * dt
     err = math.hypot(est[0] - x, est[1] - y)
     return {'method': method + ('' if coast == 'last' else ' +perfect coast'), 'end_err_cm': round(err * 100, 2), 'path_m': round(path, 2),
-            'err_pct_of_path': round(100 * err / path, 2),
+            'err_pct_of_path': round(100 * err / path, 2) if path > 0 else None,
             'refused_frac': round(refused / max(refused + samples, 1), 3)}
 
 
