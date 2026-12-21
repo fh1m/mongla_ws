@@ -245,6 +245,15 @@ class SrotUplink:
                 if report is not None:
                     history.append((self._hold_report[2], report))
             return
+        if name == sp.BOARD_CURRENT_NAME:
+            try:
+                vals = (float(msg.x), float(msg.y), float(msg.z))
+                board_us = int(msg.time_usec)
+            except (AttributeError, TypeError, ValueError):
+                return
+            if all(math.isfinite(v) for v in vals) and vals[2] > 0.0 and board_us > 0:
+                self._board_current = (board_us, vals[0], vals[1], vals[2])
+            return
         if name != sp.BOARD_VELOCITY_NAME:
             return
         try:
@@ -293,9 +302,11 @@ class SrotUplink:
         """The board's model velocity, or None when it is not streaming.
 
         {'board_s', 'vx', 'vy', 'sigma', 'age_s', 'source_x', 'source_y',
-        'carried', 'reversed', 'rpm_input'}: body FRD at the IMU, m/s; sigma
-        the larger axis's. `carried` is whether a learnt model carries both
-        axes now, read from VM_STAT; unknown status is not carried.
+        'carried', 'reversed', 'rpm_input', 'current', 'current_sigma'}: body
+        FRD at the IMU, m/s; sigma the larger axis's. `carried` is whether a
+        learnt model carries both axes now, read from VM_STAT; unknown status is
+        not carried. `current` (body m/s^2) only from a VM_C on this sample's
+        board time, else None: never another sample's, never zero.
         """
         got = getattr(self, '_board_velocity', None)
         if got is None:
@@ -306,7 +317,11 @@ class SrotUplink:
             return None
         out = {'board_s': board_us * 1e-6, 'vx': vx, 'vy': vy, 'sigma': sigma,
                'age_s': age, 'source_x': 'unknown', 'source_y': 'unknown',
-               'carried': False, 'reversed': False, 'rpm_input': False}
+               'carried': False, 'reversed': False, 'rpm_input': False,
+               'current': None, 'current_sigma': None}
+        cur = getattr(self, '_board_current', None)
+        if cur is not None and cur[0] == board_us:
+            out['current'], out['current_sigma'] = (cur[1], cur[2]), cur[3]
         stat = self._named_value(sp.BOARD_VELOCITY_STATUS_NAME, max_age_s=3.0) \
             if hasattr(self, '_named_value') else None
         base = sp.BOARD_VELOCITY_SOURCE_BASE
