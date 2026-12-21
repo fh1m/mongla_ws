@@ -261,6 +261,13 @@ VEL_REJECTED_NAME = 'VEL_REJ'
 # report, same NAMED_VALUE_INT; absent on boards before #230.
 VEL_DELIVERED_NAME = 'VEL_DLV'
 VEL_REPLACED_NAME = 'VEL_RPL'
+# The receiver's record (srot #234), DEBUG_FLOAT_ARRAY at 1 Hz once a sample was
+# seen: format, accepted, delivered, replaced, the rejections by cause, the last
+# accepted sample's receive age (ms) and its capture stamp in two 24-bit halves.
+VEL_RECORD_NAME = 'VEL_REC'
+VEL_RECORD_FORMAT = 1
+VEL_REJECT_CAUSES = ('wrong source', 'not newer', 'future', 'expired', 'invalid')
+VEL_RECORD_MAX_AGE_S = 3.0      # three records
 VEL_COUNT_MAX_AGE_S = 1.0      # five reports; a quiet counter is not a working one
 # The board's own velocity model (srot-control-board rev 21, control/dead_reckoning.h):
 # thrust from measured RPM through the frame, learnt from the downward camera, carried

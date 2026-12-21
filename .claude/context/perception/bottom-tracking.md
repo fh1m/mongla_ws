@@ -116,6 +116,26 @@ own demand model (`localization_inputs._board_aid`, variance doubled because the
 board re-anchored on the camera samples the filter already took). The host's
 `CommandVelocityModel` stays only for boards below rev 21.
 
+**Does the board take the flow?** Sent is not accepted, and accepted is not
+delivered. The board's receiver counts `VEL_OK` and `VEL_REJ` (accepted, refused),
+`VEL_DLV` and `VEL_RPL` (given to control, replaced before control took it; srot
+#230), and its `VEL_REC` record (srot #234, 1 Hz) splits the refusals by cause:
+wrong source, not newer, future, expired (400 ms or older on arrival), invalid. Kutum
+reads all of it (`SrotFC.board_velocity_verdict`, `board_velocity_record`):
+
+- `/mongla/velocity_uplink/status` ends `the board is accepting`, `... NOT DELIVERING
+  to control`, or `REJECTING (N rejected since boot: expired 9, ...)`. The metric
+  preflight refuses a mission unless it says `the board is accepting`.
+- `/mongla/board_velocity/status` carries the record as `receiver`; it is absent,
+  never zero, on a board before #234.
+- A `move_distance` that fails appends what the receiver saw to its result, so the
+  mission log says why a leg did not close.
+
+On the bench board (2026-12-21, srot main `e72436e`, props off): 150 fresh samples all
+accepted and delivered; 75 stamped 0.6 s old all refused; 46 of 46 delivered while
+three parameter downloads ran back to back; one of each refusal cause counted under
+its own cause.
+
 **Measured so far** (native truth test against a plant that is not the model:
 thruster lag, inflow and cross-flow thrust loss, pack sag, a current; camera 10 Hz,
 80 or 150 ms late): eight 3 s gaps worst 1.8 cm/s, mean NEES 1.04; a 10 s gap

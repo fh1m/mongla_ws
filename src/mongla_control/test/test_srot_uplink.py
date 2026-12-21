@@ -540,3 +540,38 @@ def test_a_board_without_delivery_counts_reads_as_before():
     for n in (10, 20):
         fc.note_named_value(_Int('VEL_OK', n)); fc.note_named_value(_Int('VEL_REJ', 0))
     assert fc.board_velocity_verdict() == 'accepting'
+
+
+class _Rec:
+    def __init__(self, data, name='VEL_REC'):
+        self.name, self.data = name, data
+
+
+def test_vel_rec_decodes_exactly_and_names_the_rejections(monkeypatch):
+    """srot #234: the bench board's record after one of each cause."""
+    import mongla_control.fc.srot_uplink as up
+    clock = [500.0]
+    monkeypatch.setattr(up.time, 'monotonic', lambda: clock[0])
+    fc = SrotFC(_Master(), log=None)
+    assert fc.board_velocity_record() is None
+    cap = (1 << 40) + 12345
+    fc.note_velocity_record(_Rec([1, 4, 4, 0, 2, 4, 2, 2, 6, 59.6, cap >> 24, cap & 0xFFFFFF]))
+    r = fc.board_velocity_record()
+    assert (r['accepted'], r['delivered'], r['replaced']) == (4, 4, 0)
+    assert r['rejected_by'] == {'wrong source': 2, 'not newer': 4, 'future': 2,
+                                'expired': 2, 'invalid': 6}
+    assert r['capture_board_s'] == pytest.approx(cap * 1e-6, abs=1e-6)
+    assert r['receive_age_ms'] == pytest.approx(59.6)
+    fc.note_velocity_record(_Rec([2] + [0] * 11))           # a format we do not know
+    assert fc.board_velocity_record()['accepted'] == 4
+    fc.note_velocity_record(_Rec([1, 0, 0, 0, 0, 0, 0, 0, 0, math.nan, 0, 0]))
+    assert fc.board_velocity_record()['receive_age_ms'] is None   # never 0
+    # The REJECTING verdict says why.
+    fc.note_velocity_record(_Rec([1, 0, 0, 0, 0, 0, 3, 9, 0, math.nan, 0, 0]))
+    for n in (1, 2, 3, 4, 5, 6):
+        clock[0] += 0.2
+        fc.note_named_value(_Int('VEL_OK', 0)); fc.note_named_value(_Int('VEL_REJ', 2 * n))
+    v = fc.board_velocity_verdict()
+    assert v.startswith('REJECTING') and 'future 3, expired 9' in v and 'invalid' not in v, v
+    clock[0] += 10.0
+    assert fc.board_velocity_record() is None                  # a stopped record reads None
