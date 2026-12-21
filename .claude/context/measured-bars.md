@@ -10551,6 +10551,13 @@ as four times the information of 7.5 Hz. Integrated for distance, each
 sample stands for its own step, so the integral is that of a 0.12 s moving
 average of the velocity, and the distance is unchanged.
 
+**Bench, real camera, still vehicle (2026-12-21, air, 0.178 m, Kutum and the
+board).** 60 s: the uplink sent 1259 samples at 21.0 Hz (median gap 38 ms:
+a step waits for the first frame after its 33 ms), sd 0.19 / 0.14 mm/s against
+0.24 / 0.18 at 7.4 Hz, integrated drift 1.0 mm/min against 3.3; vision node
+244 % CPU against 254 %, 63.7 C, not throttled. The board delivered 14083 of
+14084 samples (one replaced), none newly rejected.
+
 **Falsified by.** A tape slide where the sliding path's distance differs from
 the fixed window's by more than the tape, or real floor footage where it is
 wrong more often. The renderer is synthetic.
