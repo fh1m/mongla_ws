@@ -56,15 +56,61 @@ def test_the_mission_course_beats_the_deck(monkeypatch, tmp_path):
     assert preflight.course_for(run) == 'deck_pool'
 
 
+FLOWING = 'sending camera flow (FLOW_CAP)'
+
+
+def _producer(interval=2 / 15, latency=0.06, t0=100.0, window=3.0, drop=None, dies_at=None):
+    """(capture, arrival) at the producer's real cadence: one control sample per
+    eligible interval, the shortest 120 ms (at 15 fps two frames, 2/15 s)."""
+    out, cap = [], t0 + 0.01
+    while cap + latency < t0 + window:
+        if (drop is None or not drop[0] <= cap - t0 < drop[1]) and (dies_at is None or cap - t0 < dies_at):
+            out.append((cap, cap + latency))
+        cap += interval
+    return out, t0, t0 + window
+
+
 def test_a_metric_mission_needs_camera_flow_reaching_the_board():
     """A height alone passes the floor check while the board gets no control
-    sample; a metric mission refuses until camera flow is sustained."""
+    sample; a metric mission refuses until camera flow is sustained (#809)."""
     from mongla_planner import preflight as pf
-    assert not pf.control_flow_decision(None, 100)[0]
-    assert not pf.control_flow_decision('waiting for a calibrated downward camera sample', 100)[0]
-    assert not pf.control_flow_decision('sending RIEKF body velocity', 100)[0]
-    assert not pf.control_flow_decision('sending camera flow (FLOW_CAP)', pf.CONTROL_FLOW_MIN - 1)[0]
-    assert pf.control_flow_decision('sending camera flow (FLOW_CAP)', pf.CONTROL_FLOW_MIN)[0]
+    good = _producer()
+    for status in (None, 'waiting for a calibrated downward camera sample',
+                   'sending RIEKF body velocity'):
+        assert not pf.control_flow_decision(status, *good)[0]
+    assert pf.control_flow_decision(FLOWING, *good)[0]
+
+
+def test_the_producer_s_own_cadence_passes_at_every_camera_rate():
+    """The old bar (20 echoes in 2 s) was more than the producer can emit: one per
+    eligible interval of at least 120 ms, at most 17 in 2 s at any frame rate."""
+    from mongla_planner import preflight as pf
+    for fps in (30, 60, 120, 210):
+        frames = -(-0.12 * fps // 1)                  # whole frames to span 120 ms
+        ok, why = pf.control_flow_decision(FLOWING, *_producer(interval=frames / fps))
+        assert ok, (fps, why)
+
+
+def test_what_would_starve_the_board_is_refused():
+    from mongla_planner import preflight as pf
+    samples, t0, t1 = _producer()
+    # a burst of 20 old captures after a silence: the count is there, the coverage is not
+    burst = [(t0 + 2.0 + 0.001 * i, t0 + 2.9) for i in range(20)]
+    assert not pf.control_flow_decision(FLOWING, burst, t0, t1)[0]
+    # twenty echoes of one capture
+    assert not pf.control_flow_decision(FLOWING, [(t0 + 1.0, t0 + 1.0 + 0.1 * i) for i in range(20)], t0, t1)[0]
+    # the camera dies part way through the window
+    assert not pf.control_flow_decision(FLOWING, *_producer(dies_at=1.5))[0]
+    # one 0.35 s hole: with 60 ms latency the board's sample reaches 0.41 s
+    ok, why = pf.control_flow_decision(FLOWING, *_producer(drop=(1.0, 1.3)))
+    assert not ok and 'LOST_VELOCITY' in why
+    assert not pf.control_flow_decision(FLOWING, [], t0, t1)[0]
+
+
+def test_late_delivery_counts_against_the_board_s_age_limit():
+    from mongla_planner import preflight as pf
+    assert pf.control_flow_decision(FLOWING, *_producer(latency=0.2))[0]          # 0.33 s worst
+    assert not pf.control_flow_decision(FLOWING, *_producer(latency=0.28))[0]     # 0.41 s
 
 
 def test_bottom_track_declares_itself_metric():

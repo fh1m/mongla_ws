@@ -49,36 +49,79 @@ def height_decision(source, allow_no_height: bool) -> tuple[bool, str]:
 
 # A metric mission (METRIC = True: legs closed on measured distance) needs the
 # camera's flow reaching the board, not only a height: a constant height passes
-# the check above and still sends no control sample. This many sent samples in
-# CONTROL_FLOW_WINDOW_S, with the uplink saying it sends camera flow.
-CONTROL_FLOW_WINDOW_S = 2.0
-CONTROL_FLOW_MIN = 20
+# the check above and still sends no control sample.
+#
+# The question is the board's own (#809): over the window, does the age of its
+# newest camera sample ever reach the receiver's limit (FLOW_MAX_AGE_S, 0.4 s),
+# past which a measured leg ends LOST_VELOCITY? That age, just before each new
+# sample arrives, is (arrival of the next) - (capture of the last). A count of
+# echoes answered a weaker question: 20 in 2 s was more than the producer can
+# emit (one per >= 120 ms interval: at most 17), and 20 old captures in a burst
+# would have passed it. The window is long enough to hold seven of the board's
+# age limits, so one hiccup in the producer's schedule shows.
+CONTROL_FLOW_WINDOW_S = 3.0
 
 
-def control_flow_decision(status, sent: int) -> tuple[bool, str]:
-    """(ok, line) for a metric mission from the uplink's status and the number
-    of flow samples it sent in the window."""
+def _board_age_limit():
+    from mongla_control.fc import srot_protocol as sp
+    return sp.FLOW_MAX_AGE_S
+
+
+def control_flow_decision(status, samples, t_start: float, t_end: float) -> tuple[bool, str]:
+    """(ok, line) for a metric mission.
+
+    `status` is the uplink's latched status; `samples` the (capture_s,
+    arrival_s) of each /mongla/velocity_uplink echo heard in [t_start, t_end],
+    on the host wall clock, in arrival order.
+    """
     if not status or not str(status).startswith('sending camera flow'):
         return False, (f'ERROR: metric mission, but the velocity uplink says {status!r}: '
                        'the board would close every leg on no camera flow. Bring the '
                        'flow node up over a textured floor and check '
                        '/mongla/velocity_uplink/status.')
-    if sent < CONTROL_FLOW_MIN:
-        return False, (f'ERROR: metric mission, but only {sent} flow samples reached the '
-                       f'board in {CONTROL_FLOW_WINDOW_S:.0f} s (need {CONTROL_FLOW_MIN}): '
-                       'flow is not sustained.')
-    return True, f'ok control flow: {sent} samples to the board in {CONTROL_FLOW_WINDOW_S:.0f} s'
+    limit = _board_age_limit()
+    distinct, dup = [], 0
+    for cap, arr in samples:
+        if distinct and cap <= distinct[-1][0]:
+            dup += 1                       # the same or an older capture: no new evidence
+            continue
+        distinct.append((cap, arr))
+    if not distinct:
+        return False, (f'ERROR: metric mission, but no flow sample reached the board in '
+                       f'{t_end - t_start:.0f} s.')
+    worst, where = distinct[0][1] - t_start, 'before the first sample'
+    for (c0, _), (_, a1) in zip(distinct, distinct[1:]):
+        if a1 - c0 > worst:
+            worst, where = a1 - c0, f'at {c0 - t_start:.1f} s'
+    if t_end - distinct[-1][0] > worst:
+        worst, where = t_end - distinct[-1][0], 'at the end of the window'
+    extra = f', {dup} repeated' if dup else ''
+    if worst >= limit:
+        return False, (f'ERROR: metric mission, but the board\'s camera sample would reach '
+                       f'{worst:.2f} s old {where} (its limit is {limit:.2f} s; '
+                       f'{len(distinct)} distinct samples in {t_end - t_start:.0f} s{extra}): '
+                       'a measured leg would end LOST_VELOCITY.')
+    return True, (f'ok control flow: {len(distinct)} distinct samples in '
+                  f'{t_end - t_start:.0f} s, the board\'s sample never older than '
+                  f'{worst:.2f} s (limit {limit:.2f} s){extra}')
 
 
-def _count_messages(node, topic: str, msg_type, seconds: float) -> int:
+def _flow_samples(node, seconds: float):
+    """(capture_s, arrival_s) of each /mongla/velocity_uplink echo, and the window."""
     import rclpy
-    n = [0]
-    sub = node.create_subscription(msg_type, topic, lambda m: n.__setitem__(0, n[0] + 1), 10)
+    from geometry_msgs.msg import TwistWithCovarianceStamped
+    got = []
+
+    def on(m):
+        got.append((m.header.stamp.sec + m.header.stamp.nanosec * 1e-9, time.time()))
+
+    sub = node.create_subscription(TwistWithCovarianceStamped, '/mongla/velocity_uplink', on, 50)
+    t0 = time.time()
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
-        rclpy.spin_once(node, timeout_sec=0.05)
+        rclpy.spin_once(node, timeout_sec=0.02)
     node.destroy_subscription(sub)
-    return n[0]
+    return got, t0, time.time()
 
 
 def shield_warning(floor_m) -> str:
@@ -232,11 +275,9 @@ def run(mongla, node, log, mission_fn, *, allow_no_height: bool,
     if not ok:
         raise RuntimeError(msg)
     if mission_const(mission_fn, 'METRIC'):
-        from geometry_msgs.msg import TwistWithCovarianceStamped
         status = _latched_string(node, '/mongla/velocity_uplink/status', 2.5)
-        sent = _count_messages(node, '/mongla/velocity_uplink', TwistWithCovarianceStamped,
-                               CONTROL_FLOW_WINDOW_S)
-        ok, msg = control_flow_decision(status, sent)
+        samples, t0, t1 = _flow_samples(node, CONTROL_FLOW_WINDOW_S)
+        ok, msg = control_flow_decision(status, samples, t0, t1)
         # Two call sites: rclpy refuses one line that changes severity.
         if ok:
             log.info(f'[PRE  ] {msg}')
