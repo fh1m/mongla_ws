@@ -377,6 +377,47 @@ def solve_planar_motion(prev_pts, next_pts, status, dt: float, *,
 # How far past the newest gyro sample an interval may end and still be read:
 # a few periods of the 50 Hz IMU, plus its transport. Past it the gyro stalled.
 MAX_RATE_HOLD_S = 0.1
+# The widest stretch of an interval the gyro may leave unsampled: before its
+# first sample, after its last, or between two (#821). A newest sample that is
+# fresh says nothing about the rest of the interval, and a clamp across a gap
+# invents a rate. Measured on /mongla/imu_rates in the 12-14 and 12-15 water
+# runs (219 035 gaps, measured-bars §132): p99 60 ms, p99.9 70 ms, p99.99 92
+# ms; 61 exceed 80 ms. Interpolating across 80 ms at the measured p99.9
+# angular acceleration (11.7 rad/s^2) misses alpha*g^3/12 = 0.37 px, about
+# 4 mm/s at 1 m height over a 120 ms baseline. tools/studies/gyro_rate_gaps.py
+# re-measures it.
+MAX_RATE_GAP_S = 0.08
+# Stamps are the board's clock mapped to the host; the mapping jitters. In the
+# same runs 332 stamps stepped backwards, continuously from 0.25 ms (median) to
+# 7.8 ms, then a separate population of 9 from 18 to 55 ms: clock steps. Up to
+# this much is reordered; past it the interval spans a clock step and is refused.
+MAX_RATE_REVERSAL_S = 0.01
+
+
+def rate_coverage(buffer, t0: float, t1: float) -> Optional[str]:
+    """Why `buffer` cannot vouch for the rate over [t0, t1], or None if it can."""
+    if not buffer:
+        return 'no gyro samples'
+    stamps = [s[0] for s in buffer]
+    if any(not all(math.isfinite(v) for v in s) for s in buffer):
+        return 'non-finite gyro sample'
+    if any(b < a - MAX_RATE_REVERSAL_S for a, b in zip(stamps, stamps[1:])):
+        return 'gyro clock stepped back inside the history'
+    stamps = sorted(stamps)
+    if t1 - stamps[-1] > MAX_RATE_HOLD_S:
+        return f'gyro stale: newest {t1 - stamps[-1]:.3f} s before the interval end'
+    if stamps[0] - t0 > MAX_RATE_GAP_S:
+        return f'gyro starts {stamps[0] - t0:.3f} s after the interval does'
+    inner = [t for t in stamps if t0 <= t <= t1]
+    before = [t for t in stamps if t < t0]
+    after = [t for t in stamps if t > t1]
+    edges = ([before[-1]] if before else []) + inner + ([after[0]] if after else [])
+    pts = [max(t0, min(t1, t)) for t in edges]
+    pts = [t0] * (not before) + pts + [t1] * (not after)
+    gap = max((b - a for a, b in zip(pts, pts[1:])), default=t1 - t0)
+    if gap > MAX_RATE_GAP_S:
+        return f'gyro gap {gap:.3f} s inside the interval'
+    return None
 
 
 def integrate_rate(buffer: Sequence[Tuple[float, float, float]],
@@ -395,14 +436,14 @@ def integrate_rate(buffer: Sequence[Tuple[float, float, float]],
     over the interval is the INTEGRAL of the rate, and `mean * dt` is that
     integral by definition.
 
-    Returns None on an empty buffer; clamps to the ends outside the range.
+    Returns None when the samples do not cover the interval (rate_coverage):
+    stale, starting late, a gap over MAX_RATE_GAP_S anywhere in it, a stamp
+    going backwards or a non-finite value. A stalled IMU is no gyro, not a
+    constant one, and a lone sample is not a history (#821).
     """
-    if not buffer:
+    if rate_coverage(buffer, t0, t1) is not None:
         return None
-    # Stale: the interval ends well after the newest sample, so its rate
-    # would be the last one held. A stalled IMU is no gyro, not a constant one.
-    if t1 - max(s[0] for s in buffer) > MAX_RATE_HOLD_S:
-        return None
+    buffer = sorted(buffer, key=lambda x: x[0])   # clock-map jitter, under MAX_RATE_REVERSAL_S
     if t1 <= t0:
         return interp_rate(buffer, t0)
     inside = [(t, p, r) for (t, p, r) in buffer if t0 <= t <= t1]

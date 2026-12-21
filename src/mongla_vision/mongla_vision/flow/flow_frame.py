@@ -17,6 +17,7 @@ from mongla_vision.flow.flow_math import (
     flow_dispersion,
     height_above_floor,
     integrate_rate,
+    rate_coverage,
     interp_rate,
     robust_flow,
 )
@@ -522,7 +523,8 @@ class FlowFrameMixin:
             # Uncompensated flow is not "slightly worse", it is a different
             # quantity: at 0.6 rad/s the rotational term alone is ~200 px.
             if not control:
-                self._refuse('no gyro sample for this interval')
+                why = rate_coverage(list(self._rate_buf), t - dt - self._td, t - self._td)
+                self._refuse(f'gyro does not cover this interval: {why}')
             return
 
         # The gains carry the sign, so the residual is measured minus fitted.

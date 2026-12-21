@@ -206,6 +206,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `fresh_bounds_check.py` | Feed the REAL detection stream into the real thresholds and see what happens. |
 | `gap_distribution.py` | The detection-gap distribution, measured at NATIVE FRAME RATE. |
 | `gap_recovery_potential.py` | Is there anything to recover inside a gap? Measured, before building on it. |
+| `gyro_rate_gaps.py` | Gaps, reversals and angular acceleration of /mongla/imu_rates in recorded bags. |
 | `heave_height.py` | Height above the floor from a depth change: the image's magnification over the barometer's displacement. |
 | `held_rung_score.py` | Does the HELD rung put the lock where the target is, and only there? HELD lets a box under the acting bar keep a lock the bar acquired, when it lands near where the lock already is ... |
 | `imu_reference_steps.py` | Do the board's IMU dropouts make the jerks? Read one board tlog and answer it (measured-bars §127). |

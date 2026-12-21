@@ -69,8 +69,17 @@ def _stamp(t):
     return SimpleNamespace(stamp=SimpleNamespace(sec=int(t), nanosec=int((t-int(t))*1e9)))
 
 
+def _gyro(t0, t1, *rate):
+    """The board's 50 Hz rate stream from t0 to t1. Two samples seconds apart
+    are refused now: flow needs the gyro to cover its interval (measured-bars §132)."""
+    n = int(round((t1 - t0) / .02))
+    return [(t0 + k * (t1 - t0) / n, *rate) for k in range(n + 1)]
+
+
 def _interval(n, t):
-    n._rate_buf.extend([(t-.2, 0., 0.), (t, 0., 0.)])
+    # A stream only moves forward: append what is newer than its last sample.
+    last = n._rate_buf[-1][0] if n._rate_buf else -math.inf
+    n._rate_buf.extend(r for r in _gyro(t - .2, t, 0., 0.) if r[0] > last)
     n._evaluate((0., 50.), .01, .2, t, 40)
 
 
@@ -164,8 +173,8 @@ def _tracking_node(t, control=True):
     n._frame_i = n._n_rot_anchor = n._n_median_fallback = 0
     n._use_planar, n._undistort, n._ransac_px, n._yaw_sign = True, True, 2., -1.
     n._mid, n._exposure_units, n._stamp_src = True, 0., 'start'
-    n._rate_buf.extend([(t-1., 0., 0.), (t+2., 0., 0.)])
-    n._yaw_rate_buf.extend([(t-1., 0.), (t+2., 0.)])
+    n._rate_buf.extend(_gyro(t - 1., t + 2., 0., 0.))
+    n._yaw_rate_buf.extend(_gyro(t - 1., t + 2., 0.))
     n._cross_check_yaw = lambda *args: None
     n._cross_check_height = lambda: None
     n._read_the_floor = n._publish_tracks = lambda *args: None
@@ -284,7 +293,7 @@ def test_control_flow_is_withheld_while_the_hull_yaws_through_the_interval(flow,
     t = time.time() - .1
     n = _tracking_node(t)
     n._yaw_rate_buf.clear()
-    n._yaw_rate_buf.extend([(t-1., 1.), (t+2., 1.)])      # 1 rad/s: 0.13 rad in the window
+    n._yaw_rate_buf.extend(_gyro(t - 1., t + 2., 1.))     # 1 rad/s: 0.13 rad in the window
     n._evaluate(flow, disp, .13, t, 40, control=True)
     assert not n.control_messages
     n._yaw_rate_buf.clear()                               # and with no yaw rate at all
