@@ -516,3 +516,52 @@ def test_the_lever_arm_is_removed_with_the_rate_at_capture_not_the_newest():
     n._on_flow_uplink(_odom(t, vx=0.2, vy=0.0, frame='mongla'))
     message = mavutil.mavlink.MAVLink(None).parse_char(wire.getvalue())
     assert math.isclose(message.x, 0.2 - q_capture * 0.119, abs_tol=5e-4)
+
+
+def test_a_rejecting_board_does_not_read_as_sending_camera_flow():
+    """#810: with the camera branch's own status the board's verdict was
+    dropped; accepting and REJECTING read the same, and the metric preflight
+    let both through."""
+    from mongla_planner import preflight as pf
+    seen = {}
+    for verdict in ('accepting', 'REJECTING (7 rejected since boot)', ''):
+        n = _fnode()
+        n.fc.board_velocity_verdict = lambda v=verdict: v
+        n._on_flow_uplink(_flow(_now(-0.05)))
+        seen[verdict] = _status(n)[-1]
+    assert seen['accepting'].endswith('the board is accepting')
+    assert 'REJECTING' in seen['REJECTING (7 rejected since boot)']
+    assert 'has not counted' in seen['']
+    good = [(100.0 + 0.133 * i, 100.06 + 0.133 * i) for i in range(22)]
+    assert pf.control_flow_decision(seen['accepting'], good, 100.0, 103.0)[0]
+    assert not pf.control_flow_decision(seen['REJECTING (7 rejected since boot)'], good, 100.0, 103.0)[0]
+    assert not pf.control_flow_decision(seen[''], good, 100.0, 103.0)[0]
+
+
+def test_a_board_reboot_clears_the_counter_history():
+    from mongla_control.fc.srot_uplink import SrotUplink
+
+    class _U(SrotUplink):
+        def __init__(self):
+            pass
+    u = _U()
+    u.note_velocity_count(_sp.VEL_ACCEPTED_NAME, 100)
+    u.note_velocity_count(_sp.VEL_ACCEPTED_NAME, 150)
+    assert u.board_velocity_verdict() == 'accepting'
+    u.note_velocity_count(_sp.VEL_ACCEPTED_NAME, 3)          # rebooted
+    assert u.board_velocity_verdict() == 'not counting'
+    u.note_velocity_count(_sp.VEL_ACCEPTED_NAME, 9)
+    assert u.board_velocity_verdict() == 'accepting'
+
+
+def test_rejects_beside_acceptance_are_named():
+    from mongla_control.fc.srot_uplink import SrotUplink
+
+    class _U(SrotUplink):
+        def __init__(self):
+            pass
+    u = _U()
+    for a, r in ((10, 1), (20, 2)):
+        u.note_velocity_count(_sp.VEL_ACCEPTED_NAME, a)
+        u.note_velocity_count(_sp.VEL_REJECTED_NAME, r)
+    assert u.board_velocity_verdict() == 'accepting, with rejects'

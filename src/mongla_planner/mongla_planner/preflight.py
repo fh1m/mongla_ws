@@ -79,6 +79,11 @@ def control_flow_decision(status, samples, t_start: float, t_end: float) -> tupl
                        'the board would close every leg on no camera flow. Bring the '
                        'flow node up over a textured floor and check '
                        '/mongla/velocity_uplink/status.')
+    if 'the board is accepting' not in str(status):
+        return False, (f'ERROR: metric mission, but the uplink says {status!r}: samples '
+                       'are sent, and the board does not say it accepts them (VEL_OK '
+                       'growing). Check /mongla/velocity_uplink/status and the board\'s '
+                       'VEL_REJ.')
     limit = _board_age_limit()
     distinct, dup = [], 0
     for cap, arr in samples:
