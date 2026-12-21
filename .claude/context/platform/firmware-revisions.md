@@ -3,7 +3,7 @@
 The board reports `SROT_FW_BEHAVIOUR_REV` and bumps it whenever it changes
 behaviour this host has written a workaround for. The host reads it at connect
 and inside `arm()` (`SrotFC.check_behaviour_rev()`), and refuses a board below
-`FW_BEHAVIOUR_REV_REQUIRED` in `src/mongla_control/mongla_control/fc/srot_protocol.py`,
+`FW_BEHAVIOUR_REV_REQUIRED` in `src/arati_control/arati_control/fc/srot_protocol.py`,
 which is where the current values live. This page is the history behind them,
 moved out of that file so the code says what is true now and this says how it
 got there.
@@ -55,7 +55,7 @@ the host brake and kicked the hull twice.
      through any number of runs. It now composes. Separately, an inconclusive detect used
      to default to +1 and store it, so a run in air silently reset all eight thrusters and
      reported SUCCESS; it now leaves the value alone and finishes FAIL (which also keeps
-     it out of flash). Nothing for this host to adapt to -- mongla_ws never runs
+     it out of flash). Nothing for this host to adapt to -- arati_ws never runs
      MOTOR_DETECT -- but it changes what an operator should expect from Bondor.
   7  fw 2026-08-07 (PR #5): PREFLIGHT_STORAGE reports SUCCESS, not only failure. The
      command has always been ACKed ACCEPTED the instant it parses, but the NVS write is
@@ -140,7 +140,7 @@ Pushed to the firmware's `main` without pull requests; the drift test found them
 - **19**: the Pico path is qualified at arm, and a Pico fault recovers through an
   acknowledged SURFACE demand and neutral output (paired Pico protocol 2). Companion
   loss applies to AUTO and companion-owned sticks; Bondor's manual control is independent.
-- **20**: `FRAME_CLASS 4` (`mongla`, named torpedo7 before srot #172): the owner's output numbering, the axial unit a
+- **20**: `FRAME_CLASS 4` (`arati`, named torpedo7 before srot #172): the owner's output numbering, the axial unit a
   pusher at the stern, the bow at the other end; and active-output masks (paired Pico
   protocol 3), so a motor test on an inactive output (M8) is denied.
 
@@ -156,7 +156,7 @@ Pushed to the firmware's `main` without pull requests; the drift test found them
   camera gap of up to 3 s, where it used to end `VELOCITY_LOST` 400 ms after the last
   capture.
 
-The host reads `VM_V` (`SrotFC.board_velocity`), publishes `/mongla/board_velocity`,
+The host reads `VM_V` (`SrotFC.board_velocity`), publishes `/arati/board_velocity`,
 and the filter fuses it in a flow gap before its own demand model. A board below 21
 sends no `VM_V`; the host then reads silence and keeps its demand model, so the floor
 stays 20.

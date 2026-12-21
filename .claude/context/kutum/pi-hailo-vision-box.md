@@ -85,8 +85,8 @@ The fix, and why each part is needed:
 
 ```bash
 pip uninstall numpy opencv-python          # let the system packages win
-echo 'numpy<2' > ~/mongla_constraints.txt  # or pip silently drags numpy 2 back
-pip install -c ~/mongla_constraints.txt 'supervision>=0.18.0' scipy
+echo 'numpy<2' > ~/arati_constraints.txt  # or pip silently drags numpy 2 back
+pip install -c ~/arati_constraints.txt 'supervision>=0.18.0' scipy
 pip install --no-deps 'supervision==0.26.1' 'trackers==2.4.0'
 ```
 

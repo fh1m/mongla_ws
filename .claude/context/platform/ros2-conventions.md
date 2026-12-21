@@ -1,13 +1,13 @@
 # ROS 2 conventions — the surface and the coding standards
 
-ROS 2 surface and coding standards for `mongla_ws`. The surface is deliberately tiny: **one
+ROS 2 surface and coding standards for `arati_ws`. The surface is deliberately tiny: **one
 action, one state topic, and a short list of manager parameters**. If you are tempted to add a
 topic or a service, reread this file and [CLAUDE.md §3](../../../CLAUDE.md#3-architecture)
 first.
 
-> Earlier revisions of this file documented `/mongla/attitude`, `/mongla/depth_cmd`,
-> `Attitude.msg`, `RCOverride.msg`, services like `/mongla/arm`, and packages like
-> `mongla_driver` / `mongla_bringup`. **None of those exist.**
+> Earlier revisions of this file documented `/arati/attitude`, `/arati/depth_cmd`,
+> `Attitude.msg`, `RCOverride.msg`, services like `/arati/arm`, and packages like
+> `arati_driver` / `arati_bringup`. **None of those exist.**
 
 The generated reference is the authority for every name and default below:
 [`reference/commands.md`](../reference/commands.md), rebuilt by `python3 tools/ci/gen_reference.py`
@@ -17,14 +17,14 @@ and checked by a test. This page says *why*; that one says *what*, and cannot dr
 
 ## 1. The live surface
 
-### Action — `/mongla/move`
+### Action — `/arati/move`
 
-`mongla_interfaces/action/Move`, served by `auv_manager_node`. Every CLI verb, mission and
+`arati_interfaces/action/Move`, served by `auv_manager_node`. Every CLI verb, mission and
 external client goes through this one endpoint, one verb per goal.
 
 - **Goal:** `cmd` names the verb; the other fields are the union of every verb's arguments.
-  Which verb reads which field, and its default, is `mongla_control/commands.py` — the action
-  server, the `mongla` CLI and `MonglaClient` all read that registry, so there is no second
+  Which verb reads which field, and its default, is `arati_control/commands.py` — the action
+  server, the `arati` CLI and `AratiClient` all read that registry, so there is no second
   list. `set_fields` says which fields the sender set, so an explicit `0.0` is not mistaken for
   "unset" (issue #14).
 - **Result:** `success`, `message`, `final_value`, `error_value`; the vision verbs add
@@ -35,12 +35,12 @@ external client goes through this one endpoint, one verb per goal.
   `status_line`.
 
 **Rule:** a new verb is **one row** in `COMMANDS` and **one method** of the same name on
-`Mongla` (`mongla_control/mongla.py`). Only widen `Move.action` if no existing field fits, and
+`Arati` (`arati_control/arati.py`). Only widen `Move.action` if no existing field fits, and
 then a test fails until some verb reads the new field.
 
-### Topic — `/mongla/state`
+### Topic — `/arati/state`
 
-`mongla_interfaces/msg/MonglaState`, published by the manager whenever the snapshot changes.
+`arati_interfaces/msg/AratiState`, published by the manager whenever the snapshot changes.
 
 ```msg
 std_msgs/Header header
@@ -51,11 +51,11 @@ float32 depth_m           # negative below the surface; NaN when absent
 float32 battery_voltage   # NaN when absent
 ```
 
-### Topic: `/mongla/safety`
+### Topic: `/arati/safety`
 
-`mongla_interfaces/msg/MonglaSafety`, published with each `/mongla/state` under the same
+`arati_interfaces/msg/AratiSafety`, published with each `/arati/state` under the same
 header: the board's leak, kill and barometer states, decoded once (`node_telemetry.safety_of`).
-Their own topic because a field added to `MonglaState` breaks every earlier bag.
+Their own topic because a field added to `AratiState` breaks every earlier bag.
 
 ```msg
 std_msgs/Header header
@@ -77,16 +77,16 @@ guard downstream compares with `<` or `>`.
 while armed, the manager aborts and surfaces; 0 is off, and `bringup_check` warns), and three overrides that must be typed deliberately:
 `allow_fw_behaviour_mismatch`, `allow_saturated_depth_arm` and
 `allow_unknown_kill_switch` (the bench, with no second board). Plus the `vision.*` tuning
-layer in [`vision_tunables.py`](../../../src/mongla_manager/mongla_manager/vision_tunables.py).
+layer in [`vision_tunables.py`](../../../src/arati_manager/arati_manager/vision_tunables.py).
 Types and defaults: [`reference/commands.md` §4](../reference/commands.md).
 
 There is one board, one heading (the board's AHRS) and one link, so there is **no backend
 selector** — no backend, heading-source or connection-mode parameter.
 `test_launch_and_node_defaults_agree.py` fails if one comes back.
 
-**Two default layers.** A bare `ros2 run mongla_manager start` gets the node's
+**Two default layers.** A bare `ros2 run arati_manager start` gets the node's
 `declare_parameter` defaults; `bringup.launch.py` declares its own, and
-`~/mongla/deck/bringup.yaml` (or `$MONGLA_BRINGUP`) can override those. Anything typed as
+`~/arati/deck/bringup.yaml` (or `$ARATI_BRINGUP`) can override those. Anything typed as
 `name:=value` still wins, and bringup prints which values came from the file.
 
 ---
@@ -105,19 +105,19 @@ selector** — no backend, heading-source or connection-mode parameter.
 ## 3. Package layout
 
 ```
-mongla_ws/src/
-├── mongla_interfaces/    # Move.action, MonglaState.msg, the TargetPose family
-├── mongla_control/       # the verbs, the board driver (fc/), the vision loops — a library
-├── mongla_manager/       # auv_manager_node: the action server, telemetry, the VisionState pool
-├── mongla_vision/        # cameras, Hailo detection, the lock ladder, flow, optics, the HUD
-├── mongla_localization/  # the right-invariant EKF, retrodiction, course priors, frames
-├── mongla_planner/       # MonglaClient, the mission DSL, the missions, the `mongla` CLI
-├── mongla_runtime/       # how every node runs: spin, parameters, launch defaults, restarts
-└── mongla_batighor/      # the operator center: Lichtblick, the overlay, the helm
+arati_ws/src/
+├── arati_interfaces/    # Move.action, AratiState.msg, the TargetPose family
+├── arati_control/       # the verbs, the board driver (fc/), the vision loops — a library
+├── arati_manager/       # auv_manager_node: the action server, telemetry, the VisionState pool
+├── arati_vision/        # cameras, Hailo detection, the lock ladder, flow, optics, the HUD
+├── arati_localization/  # the right-invariant EKF, retrodiction, course priors, frames
+├── arati_planner/       # AratiClient, the mission DSL, the missions, the `arati` CLI
+├── arati_runtime/       # how every node runs: spin, parameters, launch defaults, restarts
+└── arati_batighor/      # the operator center: Lichtblick, the overlay, the helm
 ```
 
-There are **no** `mongla_driver`, `mongla_bringup`, `mongla_teleop` or `mongla_mission`
-packages, and `mongla_control` has **no entry points** — it is imported, never run.
+There are **no** `arati_driver`, `arati_bringup`, `arati_teleop` or `arati_mission`
+packages, and `arati_control` has **no entry points** — it is imported, never run.
 
 ---
 
@@ -159,15 +159,15 @@ class MyNode(Node):
 
 
 def main(args=None):
-    from mongla_runtime.orphan import die_with_parent
-    from mongla_runtime.params_file import refuse_unknown
-    from mongla_runtime.spin import spin
+    from arati_runtime.orphan import die_with_parent
+    from arati_runtime.params_file import refuse_unknown
+    from arati_runtime.spin import spin
     die_with_parent()          # an orphan holds devices and duplicates topics
     rclpy.init(args=args)
     node = MyNode()
     try:
         refuse_unknown(node)   # bringup.yaml `nodes:` typos stop here, with cleanup
-        spin(node)             # the executor mongla_runtime chooses (events on Jazzy)
+        spin(node)             # the executor arati_runtime chooses (events on Jazzy)
     except KeyboardInterrupt:
         pass
     finally:
@@ -189,7 +189,7 @@ if __name__ == '__main__':
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd"
             schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>mongla_package_name</name>
+  <name>arati_package_name</name>
   <version>0.1.0</version>
   <description>Brief, accurate description.</description>
   <maintainer email="fh1m.dev@gmail.com">Muhammad Fahim Faisal</maintainer>
@@ -197,7 +197,7 @@ if __name__ == '__main__':
 
   <depend>rclpy</depend>
   <depend>std_msgs</depend>
-  <depend>mongla_interfaces</depend>
+  <depend>arati_interfaces</depend>
 
   <buildtool_depend>ament_python</buildtool_depend>
   <test_depend>ament_pep8</test_depend>
@@ -218,7 +218,7 @@ from glob import glob
 
 from setuptools import find_packages, setup
 
-package_name = 'mongla_package_name'
+package_name = 'arati_package_name'
 
 setup(
     name=package_name,
@@ -246,19 +246,19 @@ setup(
 
 > Real-world tip: register console scripts under both the short
 > (`auv_manager`) and the explicit (`auv_manager_node`) names if both
-> get used in docs / muscle memory. We do this in `mongla_manager`.
+> get used in docs / muscle memory. We do this in `arati_manager`.
 
 ---
 
 ## 7. Naming conventions
 
 ```
-Packages:      mongla_<name>              mongla_control, mongla_vision
-Nodes:         mongla_<role>[_<camera>]   auv_manager_node, mongla_detector_forward
-Topics:        /mongla/<name>             /mongla/state, /mongla/vision/forward/detections
-Actions:       /mongla/<verb>             /mongla/move
-Messages:      PascalCase (file == name)  Move (action), MonglaState (msg)
-Classes:       PascalCase                 Mongla, SrotFC, VisionState
+Packages:      arati_<name>              arati_control, arati_vision
+Nodes:         arati_<role>[_<camera>]   auv_manager_node, arati_detector_forward
+Topics:        /arati/<name>             /arati/state, /arati/vision/forward/detections
+Actions:       /arati/<verb>             /arati/move
+Messages:      PascalCase (file == name)  Move (action), AratiState (msg)
+Classes:       PascalCase                 Arati, SrotFC, VisionState
 Functions:     snake_case                 send_heartbeat, stop_motion
 Private:       _leading_underscore        _build_params, _command_scope
 Constants:     UPPER_SNAKE                VISION_LOOP_HZ, FW_BEHAVIOUR_REV_REQUIRED
@@ -273,7 +273,7 @@ read; the underscore is for genuinely internal helpers.
 
 **Warning: A RELIABLE subscriber against a BEST_EFFORT publisher receives nothing**, and rclpy says
 so once, at construction. It happened twice on `image_raw`. So the vision links do not
-construct their own profiles: they import [`mongla_vision/qos.py`](../../../src/mongla_vision/mongla_vision/qos.py),
+construct their own profiles: they import [`arati_vision/qos.py`](../../../src/arati_vision/arati_vision/qos.py),
 and `test_qos_contract.py` checks every pairing *and* scans the source for a file that builds
 its own `QoSProfile` for one of those topics. Images and the debug image are a BEST_EFFORT
 mailbox (depth 1, the newest frame wins); detections are RELIABLE (depth 10); camera info and
@@ -308,9 +308,9 @@ back the timestamp unless you're debugging a timing issue.
 ## 10. Build commands
 
 ```bash
-cd ~/Ros_workspaces/mongla_ws
-./build_mongla.sh                                     # the full build (interfaces first)
-colcon build --symlink-install --packages-select mongla_manager   # one package
+cd ~/Ros_workspaces/arati_ws
+./build_arati.sh                                     # the full build (interfaces first)
+colcon build --symlink-install --packages-select arati_manager   # one package
 source install/setup.bash
 ```
 
@@ -320,10 +320,10 @@ source install/setup.bash
 
 - Don't open a second `pymavlink` connection from another node. The manager owns the board;
   everything else uses the `Move` action. `PortGuard` refuses a second opener.
-- Don't add a "convenience" topic (`/mongla/depth_cmd`, `/mongla/heading_cmd`, …) — the
+- Don't add a "convenience" topic (`/arati/depth_cmd`, `/arati/heading_cmd`, …) — the
   action covers it.
 - Don't introduce `std_srvs` services for arm/disarm — the action handles them via `cmd`.
-- Don't construct a `QoSProfile` for a vision topic outside `mongla_vision/qos.py`.
+- Don't construct a `QoSProfile` for a vision topic outside `arati_vision/qos.py`.
 - Don't ship a node, a parameter or a topic that nothing starts, reads or subscribes to —
   `test_no_capability_is_built_and_unreachable.py` and the topic-wiring sweep both refuse it.
 
@@ -331,7 +331,7 @@ source install/setup.bash
 
 ## Frames (2026-09-30)
 
-**One owner: `mongla_localization/frames.py`.** Names, sensor offsets
+**One owner: `arati_localization/frames.py`.** Names, sensor offsets
 (`frames.yaml`), rotations, and every TF edge live there; nothing else states
 them.
 
@@ -339,14 +339,14 @@ them.
 map (ENU) -- pool (NED)                        static
  `- odom (ENU)                                 identity, ONLY once anchored
      `- odom_ned (NED)                         static
-         `- mongla (FRD, at the IMU)           dynamic, localization
+         `- arati (FRD, at the IMU)           dynamic, localization
              |- base_link (FLU)                static, manager
              `- {downward,forward}_cam (FRD)   static, ONLY when measured
 ```
 
 - **FRD/NED inside, REP-103 at the boundary.** Do not convert internally.
-- **Depth:** `MonglaState.depth_m` is altitude (negative below the surface);
-  `/mongla/odom` z and VISION_POSITION_ESTIMATE are NED (positive down). The one
+- **Depth:** `AratiState.depth_m` is altitude (negative below the surface);
+  `/arati/odom` z and VISION_POSITION_ESTIMATE are NED (positive down). The one
   flip is `frames.ned_z_from_altitude`; `test_depth_sign.py` walks one depth
   through all three.
 - **`odom_ned` jumps once, at the heading anchor** (the state is rotated). A

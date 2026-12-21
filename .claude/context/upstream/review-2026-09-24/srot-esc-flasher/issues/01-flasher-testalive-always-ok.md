@@ -1,6 +1,6 @@
 # InterfaceTestAlive ignores the ESC's reply and always ACKs OK, so a dead or disconnected ESC looks alive to esc-configurator
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 The `cmd_InterfaceTestAlive` (0x30) handler sends `CMD_KEEP_ALIVE` to the ESC and reads the reply. The lines that would set a failure ACK are commented out, so the response always carries the default `ACK_OK`. esc-configurator uses this keep-alive to decide that the ESC session is still up. With an unplugged, unpowered or crashed ESC, the tool carries on as if it were connected.

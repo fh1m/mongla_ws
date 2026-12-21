@@ -44,8 +44,8 @@ Strongest first. Use the highest rung the change can reach.
 | Rung | Oracle | When |
 |---|---|---|
 | 1 | Water / bench run with the board attached | only with a human on the kill switch; nothing here has been in water |
-| 2 | `ros2 run mongla_manager bringup_check` | anything touching the board, arming, or bring-up gating |
-| 3 | `./build_mongla.sh` then `pytest` | any source change — this is the default rung |
+| 2 | `ros2 run arati_manager bringup_check` | anything touching the board, arming, or bring-up gating |
+| 3 | `./build_arati.sh` then `pytest` | any source change — this is the default rung |
 | 4 | Replay a recorded bag (`tools/pool/pool_record.sh`) or archive footage (`video.launch.py`) | perception and tracking changes, against real footage |
 | 5 | `tools/bench/control_bench` — the board's own C++ compiled natively | control behaviour against the firmware's real attitude and mixer code |
 | 6 | A targeted `pytest src/<pkg>/test/test_<thing>.py` | a single focused change |
@@ -54,10 +54,10 @@ Strongest first. Use the highest rung the change can reach.
 
 Run these whenever the change could plausibly touch them:
 
-- `src/mongla_vision/test/test_no_capability_is_built_and_unreachable.py` — the repo's
+- `src/arati_vision/test/test_no_capability_is_built_and_unreachable.py` — the repo's
   oldest and most expensive defect class. Anything new must be imported by something
   that runs, or carry a written reason naming the consumer it waits for.
-- `src/mongla_control/test/test_doc_drift.py` — fails on any doc stating a stale
+- `src/arati_control/test/test_doc_drift.py` — fails on any doc stating a stale
   constant. Edited `CLAUDE.md` or `.claude/context/`? Run it.
 - `python3 tools/ci/gen_reference.py` — regenerates the command reference; a test fails if
   it drifts.

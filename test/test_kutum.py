@@ -206,14 +206,14 @@ def test_the_doctor_fails_a_pin_the_machine_does_not_have(tmp_path):
     import sys
     have = md.version('pytest')
     req = tmp_path / 'requirements.txt'
-    req.write_text(f'pytest=={have}   # comment\nnot-a-real-pkg-mongla==1.0\n'
+    req.write_text(f'pytest=={have}   # comment\nnot-a-real-pkg-arati==1.0\n'
                    'pytest[testing]==0.0.1\n# pinned==9.9\n')
     script = tmp_path / 'grade.py'
     script.write_text(_pin_grader())
     out = subprocess.run([sys.executable, str(script), str(req)], capture_output=True,
                          text=True, check=True).stdout.splitlines()
     assert out[0] == f'ok pytest=={have}'
-    assert out[1] == 'DIFF not-a-real-pkg-mongla==1.0, installed missing'
+    assert out[1] == 'DIFF not-a-real-pkg-arati==1.0, installed missing'
     assert out[2] == f'DIFF pytest==0.0.1, installed {have}'
     assert len(out) == 3
 
@@ -244,9 +244,9 @@ def _calibration_gate(tmp_path, vehicle, here, committed_before=None):
     `committed_before`: files committed in the repo before `here` is written
     and committed over them, so the repo has a history."""
     text = (ROOT / 'kutum' / 'deploy.sh').read_text()
-    gate = text[text.index('CAL=src/mongla_vision'):]
+    gate = text[text.index('CAL=src/arati_vision'):]
     gate = gate[:gate.index('\nfi\n') + 4]
-    cal = 'src/mongla_vision/config/calibration'
+    cal = 'src/arati_vision/config/calibration'
     for root, files in (('vehicle', vehicle), ('repo', here)):
         (tmp_path / root / cal).mkdir(parents=True)
         for name, body in files.items():
@@ -265,7 +265,7 @@ def _calibration_gate(tmp_path, vehicle, here, committed_before=None):
             git('add', '-A')
             git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'c')
     (tmp_path / 'home').mkdir()
-    (tmp_path / 'home' / 'mongla_ws').symlink_to(tmp_path / 'vehicle')
+    (tmp_path / 'home' / 'arati_ws').symlink_to(tmp_path / 'vehicle')
     script = ('set -euo pipefail\nr() { bash -c "$*"; }\n'
               'die() { echo "DIE $*"; exit 3; }\nok() { echo "OK $*"; }\n'
               f'REPO_ROOT={tmp_path / "repo"}\nTARGET=fh1m@kutum.local\n' + gate)
@@ -290,21 +290,21 @@ def test_deploy_passes_when_the_vehicle_holds_only_what_is_committed(tmp_path):
 def test_sourcing_env_again_drops_an_old_release(tmp_path):
     """A shell opened before a deploy kept the old release first on its path, so
     the whole stack ran old code under a release.json naming the new one (B-153)."""
-    stale = f'{tmp_path}/mongla/releases/old-1/build/mongla_batighor'
+    stale = f'{tmp_path}/arati/releases/old-1/build/arati_batighor'
     r = subprocess.run(
         ['bash', '-c', f'source {KUTUM}/env.sh >/dev/null 2>&1; printf %s "$PYTHONPATH|$PATH"'],
-        env={'HOME': str(tmp_path), 'PATH': f'{tmp_path}/mongla_ws/install/bin:/usr/bin:/bin',
+        env={'HOME': str(tmp_path), 'PATH': f'{tmp_path}/arati_ws/install/bin:/usr/bin:/bin',
              'PYTHONPATH': f'{stale}:/opt/keep'},
         capture_output=True, text=True)
     pythonpath, path = r.stdout.split('|')
     assert 'releases' not in pythonpath and '/opt/keep' in pythonpath.split(':'), pythonpath
-    assert 'mongla_ws' not in path and '/usr/bin' in path.split(':'), path
+    assert 'arati_ws' not in path and '/usr/bin' in path.split(':'), path
 
 
 def test_the_doctor_reads_which_release_a_process_loaded(tmp_path):
     fn = re.search(r'^loaded_releases\(\) \{\n.*?\n\}$', (KUTUM / 'doctor.sh').read_text(), re.S | re.M)
     environ = tmp_path / 'environ'
-    environ.write_bytes(b'HOME=/x\0PYTHONPATH=/h/mongla/releases/old-1/build/a:/h/mongla/releases/new-2/build/b\0')
+    environ.write_bytes(b'HOME=/x\0PYTHONPATH=/h/arati/releases/old-1/build/a:/h/arati/releases/new-2/build/b\0')
     r = subprocess.run(['bash', '-c', fn.group(0) + f'\nloaded_releases {environ}'],
                        capture_output=True, text=True)
     assert r.stdout.split() == ['new-2', 'old-1'], r.stdout + r.stderr
@@ -379,8 +379,8 @@ def test_the_router_opens_the_board_at_the_host_baud():
     test_srot_protocol_drift."""
     import configparser
     import sys
-    sys.path.insert(0, str(KUTUM.parent / 'src/mongla_manager'))
-    from mongla_manager.connection_config import SROT_BAUD
+    sys.path.insert(0, str(KUTUM.parent / 'src/arati_manager'))
+    from arati_manager.connection_config import SROT_BAUD
     conf = configparser.ConfigParser(strict=False)
     conf.read(KUTUM / 'system/mavlink-router/main.conf')
     assert conf.getint('UartEndpoint srot', 'Baud') == SROT_BAUD
@@ -400,8 +400,8 @@ def test_the_doctor_tells_a_removed_hat_from_a_loose_one(tmp_path):
                               env={'HOME': str(tmp_path), 'PATH': '/usr/bin:/bin'}).stdout
 
     assert run().count('FAIL') == 2
-    (tmp_path / 'mongla/deck').mkdir(parents=True)
-    (tmp_path / 'mongla/deck/no-hailo').touch()
+    (tmp_path / 'arati/deck').mkdir(parents=True)
+    (tmp_path / 'arati/deck/no-hailo').touch()
     out = run()
     assert 'FAIL' not in out and 'on purpose' in out
     (tmp_path / 'chip').touch()

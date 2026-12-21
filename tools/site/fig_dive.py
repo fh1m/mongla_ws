@@ -33,9 +33,9 @@ WATER, SINGLE, CASCADE, TARGET = '#22d3c5', '#ff2a14', '#5a8dff', '#f88701'
 def from_tlog(tlog: Path) -> dict:
     """The dive whose depth went furthest past its goal, 1 s before its ramp until the
     mission's next target (or 10 s): a window that ran on into the next dive counted it."""
-    sys.path.insert(0, str(ROOT / 'src' / 'mongla_control'))
+    sys.path.insert(0, str(ROOT / 'src' / 'arati_control'))
     from pymavlink import mavutil
-    from mongla_control.fc import srot_protocol as sp
+    from arati_control.fc import srot_protocol as sp
     f = sp.CTRL_TRACE_FIELDS
     m = mavutil.mavlink_connection(str(tlog), dialect='ardupilotmega')
     rows = []

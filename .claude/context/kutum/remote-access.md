@@ -27,7 +27,7 @@ mosh fh1m@kutum.local              # from the laptop
 tmux new -s run                     # or, after a drop: tmux attach -t run
 # inside tmux -- pin the run folder, then launch as usual
 source tools/pool/pool_session.sh gate_am
-ros2 launch mongla_manager bringup.launch.py vision:=true batighor:=true
+ros2 launch arati_manager bringup.launch.py vision:=true batighor:=true
 ```
 
 Drop the tether and `mosh` reconnects. If the whole link died, `mosh` again and
@@ -44,7 +44,7 @@ Lichtblick, connected and on our layout, with the helm. Setup, the FPS check and
 [`foxglove-and-bags.md`](../platform/foxglove-and-bags.md).
 
 > **The viewer must not cost frames.** Confirm
-> `ros2 topic hz /mongla/vision/forward/detections` is unchanged with a viewer attached, and
+> `ros2 topic hz /arati/vision/forward/detections` is unchanged with a viewer attached, and
 > view **one** camera at a time over the tether. [`foxglove-and-bags.md`](../platform/foxglove-and-bags.md) §1.
 
 A cv2 window over SSH has no display to draw on: [`pi-and-env-traps.md`](pi-and-env-traps.md) E4.

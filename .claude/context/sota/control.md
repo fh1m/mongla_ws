@@ -38,7 +38,7 @@ raise `ValueError`. Output is `fc.manual(fwd, lat, up, yaw)`, each axis −1..1,
 
 ### 1.3 Allocation — the only place the mixer is reasoned about
 
-`src/mongla_control/mongla_control/allocation.py`, over `geometric_allocation.py`.
+`src/arati_control/arati_control/allocation.py`, over `geometric_allocation.py`.
 
 - The geometry is the seven thrusters of the final hull, the board's `FRAME_CLASS` 4.
 - `allocate()` predicts the board's own law (`allocator.cpp`, `ALLOC_PRIO` 0): one **uniform scale**
@@ -60,7 +60,7 @@ leaves).
 | added mass | **none, anywhere.** Water inertia is handled empirically as reverse kicks (`REVERSE_KICK_PCT = 25`, `REVERSE_KICK_SEC = 0.20`) |
 | battery compensation | **none on the host** — the firmware mixer scales by PM2 voltage; host compensation would double-count (`ROADMAP` L2) |
 | the board's pilot shaping | **known and unmodelled**: `demand = ((1−EXPO)·u + EXPO·u³)·SPEED`, `EXPO = 0.30` (`srot_protocol.py:528-541`) — a **30 % small-signal droop exactly in the terminal-alignment regime**, plus a cubic that makes one `kp` wrong at both ends |
-| learned velocity model | `command_velocity.py` — `v_ss = g·u + b` per axis by **RLS** (forgetting 0.995) + 1 s lag, gated on 100 excited samples and RMS ≤ 0.10 m/s. It feeds **localization**, and nothing in `mongla_control` reads it |
+| learned velocity model | `command_velocity.py` — `v_ss = g·u + b` per axis by **RLS** (forgetting 0.995) + 1 s lag, gated on 100 excited samples and RMS ≤ 0.10 m/s. It feeds **localization**, and nothing in `arati_control` reads it |
 
 ### 1.5 What the board owns vs what we own (srot)
 

@@ -37,7 +37,7 @@ approach controller reads), replay mode, and — new — the **acting bar** belo
 
 | module | what it would give | blocked on |
 |---|---|---|
-| **`tracking/visibility.py`** | **the FOV guard. There is no field-of-view constraint anywhere in `mongla_control`, so perception can be perfect and the lock still dies because the vehicle turned away** | a consumer in the vision verbs: yaw/lateral demand scaled by `Visibility.scale`, and only the component making the bearing WORSE. Control change ⇒ needs a pool day |
+| **`tracking/visibility.py`** | **the FOV guard. There is no field-of-view constraint anywhere in `arati_control`, so perception can be perfect and the lock still dies because the vehicle turned away** | a consumer in the vision verbs: yaw/lateral demand scaled by `Visibility.scale`, and only the component making the bearing WORSE. Control change ⇒ needs a pool day |
 | `continuity.py` | gap distribution analyser | offline only; its constants are a person in air |
 | `flow/scale_check.py` | flow-height vs baro-height cross-check | the barometer reports "not initialised" on this hull — the comparison has one side |
 | `draw_strip.py` | — | superseded UI, 471 dead lines. Delete or revive deliberately |
@@ -129,7 +129,7 @@ whose module is already written and measured.
    is wired in `lock_frames.py` with the lock's own centre as the prior. The
    world-frame memory (`WorldTarget`, `project_world_target`) was written by
    the downward lock and never read; it was deleted on 2026-11-18, with the
-   lock node's `/mongla/state` subscription and its never-subscribed IMU roll
+   lock node's `/arati/state` subscription and its never-subscribed IMU roll
    handler, which existed only to feed it.
 6. **FOV demand-scaling** — measured and advisory only; scaling waits on water.
 
@@ -180,8 +180,8 @@ Five rows; four resolve cleanly and **one is real**:
 
 | topic | verdict |
 |---|---|
-| `/mongla/esc_rpm` | diagnostic, CLI and Foxglove read it |
-| `/mongla/localization/aiding` | diagnostic |
+| `/arati/esc_rpm` | diagnostic, CLI and Foxglove read it |
+| `/arati/localization/aiding` | diagnostic |
 | `/target_pose` | false alarm — `pnp_node` builds the name in a VARIABLE, invisible to a source scan |
 | **`/target_pose_fused`** | **Warning: published by `pose_fuse_node`, read by nothing** |
 

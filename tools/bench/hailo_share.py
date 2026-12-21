@@ -28,17 +28,17 @@ import time
 
 import numpy as np
 
-sys.path.insert(0, os.path.expanduser('~/mongla_ws/src/mongla_vision'))
+sys.path.insert(0, os.path.expanduser('~/arati_ws/src/arati_vision'))
 import cv2  # noqa: E402
 
-from mongla_vision.anchor.xfeat_hailo import XFeatHailo  # noqa: E402
-from mongla_vision.detection.hailo import HailoDetector  # noqa: E402
+from arati_vision.anchor.xfeat_hailo import XFeatHailo  # noqa: E402
+from arati_vision.detection.hailo import HailoDetector  # noqa: E402
 
 
 def frame(path):
     if path:
         return cv2.imread(path)
-    cap = cv2.VideoCapture('/dev/mongla_cam_downward')
+    cap = cv2.VideoCapture('/dev/arati_cam_downward')
     for _ in range(10):
         ok, f = cap.read()
     cap.release()

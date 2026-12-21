@@ -115,7 +115,7 @@ class _Session:
             budget = ('passed_observed_receipt_samples'
                       if coverage == 'complete' and within_budget else 'failed_or_incomplete')
         return {
-            'schema': 'mongla.receipt_age.v1',
+            'schema': 'arati.receipt_age.v1',
             'endpoint': 'header_event_to_subscriber_receipt',
             'physical_exposure_verified': False, 'controller_consumption_measured': False,
             'board_output_measured': False, 'clock_mapping_verified': False,
@@ -129,18 +129,18 @@ def _make_node(session):
     # Offline scoring and --help do not need a ROS installation.
     from rclpy.node import Node
     from sensor_msgs.msg import Image
-    from mongla_interfaces.msg import DetectionFrame
-    from mongla_vision import qos
+    from arati_interfaces.msg import DetectionFrame
+    from arati_vision import qos
 
     class Bench(Node):
         def __init__(self):
-            super().__init__('mongla_vision_latency_bench')
+            super().__init__('arati_vision_latency_bench')
             for cam in session.cameras:
                 for kind in session.streams:
                     msg_type, suffix, policy = ((Image, 'image_raw', qos.IMAGE)
                                                 if kind == 'image' else
                                                 (DetectionFrame, 'detections', qos.DETECTIONS))
-                    self.create_subscription(msg_type, f'/mongla/vision/{cam}/{suffix}',
+                    self.create_subscription(msg_type, f'/arati/vision/{cam}/{suffix}',
                                              self.callback(cam, kind), policy)
 
         def callback(self, cam, kind):

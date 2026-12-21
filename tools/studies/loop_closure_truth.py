@@ -42,7 +42,7 @@ A = archive_root()
 # relative import with no known parent package". Put the package's parent on
 # sys.path and import normally, which also guarantees this measures the SAME
 # module the node runs rather than a second copy of it.
-_PKG = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'mongla_vision')
+_PKG = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'arati_vision')
 sys.path.insert(0, _PKG)
 
 DOWNWARD = {
@@ -77,9 +77,9 @@ def main():
     ap.add_argument('--probe', type=int, default=40)
     args = ap.parse_args()
 
-    from mongla_vision.anchor import bank as bank_mod
-    from mongla_vision.anchor import loop_closure as lc
-    from mongla_vision.anchor import xfeat_onnx as X
+    from arati_vision.anchor import bank as bank_mod
+    from arati_vision.anchor import loop_closure as lc
+    from arati_vision.anchor import xfeat_onnx as X
 
     def build(path, n):
         """A bank of PLACES from the first half of a clip, each with a

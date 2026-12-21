@@ -42,7 +42,7 @@ def repo(tmp_path):
     (bin_ / 'gh').chmod(0o755)
     manifest = tmp_path / 'release.json'
     manifest.write_text(json.dumps({
-        'commit': f'{head} from devbox', 'host': 'mongla', 'vehicle_gate': 'pass',
+        'commit': f'{head} from devbox', 'host': 'arati', 'vehicle_gate': 'pass',
         'vehicle_gate_utc': '2026-11-10T00:00:00Z', 'board_firmware_rev_required': 14,
         'models': {'gate.hef': 'x'}, 'calibration': {'pi_downward_1280x720.json': 'y'},
         'ros_distro': 'jazzy', 'hailortcli': 'HailoRT-CLI version 4.24.0'}))

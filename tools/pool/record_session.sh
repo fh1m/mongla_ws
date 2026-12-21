@@ -17,7 +17,7 @@
 # direct read of sensor noise and bias -- the numbers the filter needs and the
 # only ones obtainable without water.
 #
-# Output goes to $MONGLA_RUN_DIR (default ~/mongla_runs). Recordings are DATA:
+# Output goes to $ARATI_RUN_DIR (default ~/arati_runs). Recordings are DATA:
 # they are never committed, and a session with a person in it is personal
 # footage that does not leave the machines it was recorded on.
 set -euo pipefail
@@ -25,8 +25,8 @@ set -euo pipefail
 MODE="${1:-vision}"
 SECS="${2:-90}"
 LABEL="${3:-$MODE}"
-RUN_DIR="${MONGLA_RUN_DIR:-$HOME/mongla_runs}"
-WS="${MONGLA_WS:-$HOME/mongla_ws}"
+RUN_DIR="${ARATI_RUN_DIR:-$HOME/arati_runs}"
+WS="${ARATI_WS:-$HOME/arati_ws}"
 mkdir -p "$RUN_DIR"
 
 # ROS's own setup.bash reads variables it never sets (AMENT_TRACE_SETUP_FILES,
@@ -61,9 +61,9 @@ vision)
   # --full keeps image_raw, so the bag can be replayed through a DIFFERENT
   # detector or a retuned threshold later. image_debug alone would freeze
   # today's decisions into the fixture and make it useless for that.
-  TOPICS='^/mongla/(state|imu_rates|vision/[^/]+/(detections|tracks|lock|correspondences|target_pose|image_debug|image_raw|camera_info))$'
+  TOPICS='^/arati/(state|imu_rates|vision/[^/]+/(detections|tracks|lock|correspondences|target_pose|image_debug|image_raw|camera_info))$'
   echo "▸ starting the vision graph (this takes ~15 s to settle)"
-  run_resettable ros2 launch mongla_vision vision_pi.launch.py \
+  run_resettable ros2 launch arati_vision vision_pi.launch.py \
       paused:=false lock:=true lock_class:=person \
       fwd_model:=yolov11n fwd_device_path:=/dev/video1 \
       >>"$LOG" 2>&1 &
@@ -71,12 +71,12 @@ vision)
   ;;
 bench)
   # No vision. The board only, reporting itself while it sits still.
-  # /mongla/imu as well as /mongla/imu_rates: the rates topic is derived, and a
+  # /arati/imu as well as /arati/imu_rates: the rates topic is derived, and a
   # noise/bias fixture that records only the derived signal cannot be re-derived
   # differently later. Record what the board actually said.
-  TOPICS='^/mongla/(state|imu|imu_rates|esc_rpm|demand|localization/(aiding|fix|heading|motion)|odom)$'
+  TOPICS='^/arati/(state|imu|imu_rates|esc_rpm|demand|localization/(aiding|fix|heading|motion)|odom)$'
   echo "▸ starting the manager against the board"
-  run_resettable ros2 launch mongla_manager bringup.launch.py vision:=false \
+  run_resettable ros2 launch arati_manager bringup.launch.py vision:=false \
       >>"$LOG" 2>&1 &
   SYS_PID=$!
   ;;
@@ -88,7 +88,7 @@ esac
 # bag that opens early records an empty topic list for the whole run.
 for _ in $(seq 40); do
   sleep 1
-  ros2 topic list 2>/dev/null | grep -q '/mongla/state' && break
+  ros2 topic list 2>/dev/null | grep -q '/arati/state' && break
 done
 
 echo "▸ recording $SECS s → $BAG"

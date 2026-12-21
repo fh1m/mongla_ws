@@ -1,6 +1,6 @@
 # LoRa bridge: queued uplink commands never expire and DISARM has no priority. A stale ARM/SROT_MOVE runs when the link comes back, and a full queue silently drops DISARM
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws to follow).
 
 ## Summary
 The ESP32-C3 bridge's uplink queue (`s_ulq`, 24 entries) is FIFO with **no timestamps, no expiry and no priority**. Two consequences:

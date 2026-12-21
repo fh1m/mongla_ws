@@ -1,9 +1,9 @@
-# Mongla — the AUV autonomy stack
+# Arati — the AUV autonomy stack
 
-> **Project**: Mongla — an independent ROS 2 control / mission / vision stack for autonomous underwater vehicles.
-> **This codebase**: `mongla_ws`. **Default platform**: the **SROT board** (firmware
+> **Project**: Arati — an independent ROS 2 control / mission / vision stack for autonomous underwater vehicles.
+> **This codebase**: `arati_ws`. **Default platform**: the **SROT board** (firmware
 > **Hengla**) + **Raspberry Pi 5 with a Hailo-8 AI HAT**.
-> The folder name `mongla_ws` and the `/mongla/*` namespace are kept for the test vehicle's
+> The folder name `arati_ws` and the `/arati/*` namespace are kept for the test vehicle's
 > tooling — **do not bulk-rename them.**
 
 **Read first, in this order:**
@@ -25,7 +25,7 @@ measurement, the measurement wins — and both belong in
 **RUNS TODAY** (on the bench / on footage) · **BUILT, NEVER FLOWN** · **BLOCKED** (on
 hardware, water, or a firmware merge). **The current platform was first in water on 2026-12-14,
 driven by hand from Bondor in STABILIZE, on ropes** (measured-bars §122; the record is
-`srot-integration.md`, *First water*). **On 2026-12-15 Mongla's own missions drove it, four of
+`srot-integration.md`, *First water*). **On 2026-12-15 Arati's own missions drove it, four of
 them untethered**: the manager, the mission runner and the board's `AUTO` moves (arm, dive to
 0.2 m, forward legs, 180 degree turns, hold, kill switch), holding 0.20 to 0.21 m on average
 (measured-bars §124; *Second water* in `srot-integration.md`). **No vision, localization or
@@ -49,8 +49,8 @@ belongs to the platform it was earned on and is never inherited.
 | Companion | **Raspberry Pi 5 + Hailo-8 AI HAT** (ROS 2 Jazzy on the vehicle; Humble on dev boxes) |
 | Link | **one USB-C cable**, MAVLink 2 at 115200, compid **191** (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
 | IMU / depth / leak / kill / batteries / ESC RPM | all **on the board** |
-| Thrusters | **final hull: 7**, all in the CAD (`Mongla.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The axial unit is a **pusher at the stern**. The vehicle flies **`FRAME_CLASS` 4** (`mongla`, the owner's output numbering, firmware rev 20; owner 2026-12-10), with the motor directions set and driven in water on 2026-12-14 (§2). The frame selector is in every build (srot #147), but the default is still 0, the old Dubomini 8 × T200 matrix, so the class must be set. Bluejay ESCs, bidirectional DShot |
-| Cameras | forward + downward USB; measured calibration in `mongla_vision/config/calibration/` |
+| Thrusters | **final hull: 7**, all in the CAD (`Arati.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The axial unit is a **pusher at the stern**. The vehicle flies **`FRAME_CLASS` 4** (`arati`, the owner's output numbering, firmware rev 20; owner 2026-12-10), with the motor directions set and driven in water on 2026-12-14 (§2). The frame selector is in every build (srot #147), but the default is still 0, the old Dubomini 8 × T200 matrix, so the class must be set. Bluejay ESCs, bidirectional DShot |
+| Cameras | forward + downward USB; measured calibration in `arati_vision/config/calibration/` |
 | Velocity / distance | **the downward camera** — no DVL is fitted, and none has ever been validated in water |
 | Payload | board channels over MAVLink (`fire(N)` = **board channel N**, 1–16) |
 
@@ -59,9 +59,9 @@ belongs to the platform it was earned on and is never inherited.
 >
 > | count | what it is | where it lives |
 > |---|---|---|
-> | **7** | **the final Mongla hull, in the CAD.** Body **702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods), fineness **4.04**; four ⌀84 mm tunnels (lateral pair 353.1 mm apart, vertical pair 519.0 mm apart), one axial unit on the hull axis, and a roll pair 231.5 mm apart; all six axes actuated | `Mongla.step` read by `tools/site/step_to_glb.py` into `mongla_control/config/hull_geometry.yaml`, `geometric_allocation.py`, `docs/assets/cad/hull.mgla` |
+> | **7** | **the final Arati hull, in the CAD.** Body **702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods), fineness **4.04**; four ⌀84 mm tunnels (lateral pair 353.1 mm apart, vertical pair 519.0 mm apart), one axial unit on the hull axis, and a roll pair 231.5 mm apart; all six axes actuated | `Arati.step` read by `tools/site/step_to_glb.py` into `arati_control/config/hull_geometry.yaml`, `geometric_allocation.py`, `docs/assets/cad/hull.arti` |
 > | **5** | the earlier CAD (to 2026-12-03): the same tunnels and axial unit with no roll pair, so roll was unactuated. Docs dated before then that say "five thrusters" mean it | git history; measured-bars §115 |
-> | **8** | the old Dubomini vehicle. Its `vectored_6dof` matrix (8 × T200 at 45°) is still the firmware's **default** frame (`FRAME_CLASS` 0). Nothing on the host mirrors it: `allocation.py` fits the drive path to frame 4, held against the firmware's allocator by the control bench | firmware `mixer.cpp`; the geometric frames of [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) are in every build since #147; the vehicle sets `FRAME_CLASS` 4 (`mongla`, rev 20). Frame 3 (#125) is the same hull end for end with other channels |
+> | **8** | the old Dubomini vehicle. Its `vectored_6dof` matrix (8 × T200 at 45°) is still the firmware's **default** frame (`FRAME_CLASS` 0). Nothing on the host mirrors it: `allocation.py` fits the drive path to frame 4, held against the firmware's allocator by the control bench | firmware `mixer.cpp`; the geometric frames of [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) are in every build since #147; the vehicle sets `FRAME_CLASS` 4 (`arati`, rev 20). Frame 3 (#125) is the same hull end for end with other channels |
 >
 > The 8-thruster figures in older docs (RoboSub 2023/2025) belong to the old vehicle. Mass,
 > net buoyancy and drag are not concluded: Onshape assigns **no material to any part**, and a
@@ -132,7 +132,7 @@ value**.
 
 **Warning: An UNKNOWN kill switch refuses arming.** The kill state comes from the second
 board over ESP-NOW; with no link it is UNKNOWN, and `arm` is refused unless
-`allow_unknown_kill_switch` is set (bench only, under `nodes:` in `~/mongla/deck/bringup.yaml`). A
+`allow_unknown_kill_switch` is set (bench only, under `nodes:` in `~/arati/deck/bringup.yaml`). A
 kill while armed, or a mission that dies armed, latches: the manager keeps disarming or
 surfacing until the board confirms it, and refuses every verb but `disarm`, `stop` and
 `surface` meanwhile. Unconfirmed after three tries, it also withholds the heartbeat so the
@@ -140,7 +140,7 @@ board's link-loss failsafe acts. A restart does not clear this: a board heard AR
 start-up latches the new manager until DISARMED (`BUGS.md` B-93, B-94, B-97).
 
 **Key point: the depth floor is the deck's to set.** `shield_max_depth_m` (under `nodes:`
-`mongla_manager:`) surfaces a hull that stays past it for a second while armed, whatever the
+`arati_manager:`) surfaces a hull that stays past it for a second while armed, whatever the
 mission asked for, and holds the same latch. It is 0, off, until set, and `bringup_check`
 warns. The board has its own floor from srot #197: `FS_DEPTH_MAX` (default 10 m) surfaces
 it in any mode after 1 s past it, so set it a little deeper than the deck's (`BUGS.md` B-111).
@@ -165,15 +165,15 @@ best-effort on this wire — a silent refusal looks exactly like success).
 
 **Absence renders `--`, never `0.0`.** From rev 3 the board suppresses values it cannot stand
 behind; rendering that as zero recreates the bug the suppression fixed. Same rule on our side:
-a missing number in `MonglaState` is `NaN`.
+a missing number in `AratiState` is `NaN`.
 
 ### Reading and gating the board
 
 ```bash
-ros2 run mongla_manager connect --watch      # everything the board sends; no ROS graph needed
-ros2 run mongla_manager bringup_check # grades each subsystem, exits non-zero on a fault
-ros2 run mongla_manager connect --support   # what the board can do: stock, experimental, storage only
-ros2 run mongla_manager connect --param-set FRAME_CLASS 4   # one parameter, disarmed, manager stopped
+ros2 run arati_manager connect --watch      # everything the board sends; no ROS graph needed
+ros2 run arati_manager bringup_check # grades each subsystem, exits non-zero on a fault
+ros2 run arati_manager connect --support   # what the board can do: stock, experimental, storage only
+ros2 run arati_manager connect --param-set FRAME_CLASS 4   # one parameter, disarmed, manager stopped
 ```
 
 `connect` **reports** (always exits 0); `bringup_check` **grades and gates**. Use the first to
@@ -222,22 +222,22 @@ surface**.
 ## 3. Architecture
 
 ```
-[mongla CLI] ─┐
-[mission]    ─┼── /mongla/move (one action, 28 verbs) ──► auv_manager_node ──USB-C──► SROT board
+[arati CLI] ─┐
+[mission]    ─┼── /arati/move (one action, 28 verbs) ──► auv_manager_node ──USB-C──► SROT board
 [run_plan]   ─┘                                              │                         (500 Hz)
-                                                             └──► /mongla/state, /mongla/imu,
-                                                                  /mongla/esc_rpm, /mongla/demand,
-                                                                  /mongla/board_link
-[vision nodes] ──► detections · lock · velocity ──► [localization] ──► /mongla/odom
+                                                             └──► /arati/state, /arati/imu,
+                                                                  /arati/esc_rpm, /arati/demand,
+                                                                  /arati/board_link
+[vision nodes] ──► detections · lock · velocity ──► [localization] ──► /arati/odom
 ```
 
 **Exactly one node touches the board**: `auv_manager_node`. Everything else is a client.
 
 Eight packages, one page each in [`.claude/context/packages/`](.claude/context/packages/README.md):
-`mongla_control` (verbs + the board driver) · `mongla_manager` (the node) ·
-`mongla_vision` · `mongla_localization` · `mongla_planner` (CLI, DSL, missions) ·
-`mongla_interfaces` (one action for every command, one state topic, and the telemetry messages) · `mongla_runtime` (how every node
-runs: spin, parameters, launch defaults, restarts) · `mongla_batighor` (the operator
+`arati_control` (verbs + the board driver) · `arati_manager` (the node) ·
+`arati_vision` · `arati_localization` · `arati_planner` (CLI, DSL, missions) ·
+`arati_interfaces` (one action for every command, one state topic, and the telemetry messages) · `arati_runtime` (how every node
+runs: spin, parameters, launch defaults, restarts) · `arati_batighor` (the operator
 center: Lichtblick served from Kutum, `batighor:=true`).
 
 **Every command, generated from the code**:
@@ -245,7 +245,7 @@ center: Lichtblick served from Kutum, `batighor:=true`).
 the board runs vs refuses, executables, launch arguments, node parameters and wire constants.
 Regenerate with `python3 tools/ci/gen_reference.py`; a test fails if it drifts.
 
-**Adding a verb** touches two files: a row in `mongla_control/commands.py` and a method of the
+**Adding a verb** touches two files: a row in `arati_control/commands.py` and a method of the
 same name on the facade. The CLI, the action server and the Python client pick it up
 automatically.
 
@@ -259,19 +259,19 @@ automatically.
 
 ### ROS surface
 
-- **Action** `/mongla/move` (`mongla_interfaces/action/Move`) — one verb per goal.
-- **Topic** `/mongla/state` (`MonglaState`) — armed, mode, yaw, depth, battery; `NaN` when
+- **Action** `/arati/move` (`arati_interfaces/action/Move`) — one verb per goal.
+- **Topic** `/arati/state` (`AratiState`) — armed, mode, yaw, depth, battery; `NaN` when
   absent, published every 0.5 s telemetry tick.
 - Params: `mav_device` (empty = find the board), `payload_channels`, `velocity_uplink`,
   `position_uplink`, `allow_fw_behaviour_mismatch`, plus the `vision.*` tunables in
   `vision_tunables.py`. There is one board, one heading (the board's AHRS) and one link, so
-  there is no backend selector. Launch defaults can come from `~/mongla/deck/bringup.yaml`
-  (`$MONGLA_BRINGUP`); anything typed as `name:=value` still wins. **Node parameters
+  there is no backend selector. Launch defaults can come from `~/arati/deck/bringup.yaml`
+  (`$ARATI_BRINGUP`); anything typed as `name:=value` still wins. **Node parameters
   go in the same file, under `nodes:`** -- one file for the deck, and every node
   refuses a misspelt key or one a launch argument already sets. The vision launch
   files read it too, each from `launch: <file>:`, only when typed themselves.
 
-Older context files mention `/mongla/arm`, `/mongla/depth_cmd`, `Attitude.msg`,
+Older context files mention `/arati/arm`, `/arati/depth_cmd`, `Attitude.msg`,
 `RCOverride.msg`. **None of these exist.**
 
 ---
@@ -306,12 +306,12 @@ No GPS, no DVL. A right-invariant EKF predicts on the board's IMU and corrects w
 optical-flow velocity, headings and prop fixes. With `retrodict:=true`, late measurements
 are **replayed at the instant they describe**; by default (`false`) they are applied on
 arrival. Course priors are per venue and
-overridable on the deck (`~/mongla/deck/courses`) with a survey tool to measure the real thing.
+overridable on the deck (`~/arati/deck/courses`) with a survey tool to measure the real thing.
 
 Verified: the downward camera as a velocity sensor — three 30 cm slides, worst error
 **1.09 cm**, implied height 0.72 / 0.69 / 0.70 m against a 0.72 m tape.
 
-[`packages/mongla_localization`](.claude/context/packages/mongla_localization/README.md)
+[`packages/arati_localization`](.claude/context/packages/arati_localization/README.md)
 
 ---
 
@@ -327,20 +327,20 @@ kutum/deploy.sh fh1m@kutum.local --rollback   # back to the previous release
 kutum/backup.sh fh1m@kutum.local              # pull what only the vehicle has
 
 # On Kutum, for a pool day (README, "Pool day: first command to last"):
-mongla-up                                     # manager in tmux, recording; again = reopen
-mongla-check                                  # bringup_check
-mission --new my_route --from pool_route      # your copy: ~/mongla/deck/missions/my_route.py
+arati-up                                     # manager in tmux, recording; again = reopen
+arati-check                                  # bringup_check
+mission --new my_route --from pool_route      # your copy: ~/arati/deck/missions/my_route.py
 mission my_route --dry-run                    # its commands, nothing sent
 mission my_route --countdown 0                # tether on; leave it out for the countdown
-mongla-down
+arati-down
 
-./build_mongla.sh                 # mirrors ~/models and ~/missions in, then builds
+./build_arati.sh                 # mirrors ~/models and ~/missions in, then builds
 source install/setup.bash
 
-ros2 launch mongla_manager bringup.launch.py vision:=true    # the vehicle
-ros2 run mongla_manager bringup_check                 # can it arm?
-ros2 run mongla_planner mongla arm                           # one verb
-ros2 run mongla_planner mission --list                       # missions
+ros2 launch arati_manager bringup.launch.py vision:=true    # the vehicle
+ros2 run arati_manager bringup_check                 # can it arm?
+ros2 run arati_planner arati arm                           # one verb
+ros2 run arati_planner mission --list                       # missions
 ```
 
 **Every capability is a switch with a defensible default** (ROADMAP §9): `vision`,
@@ -350,7 +350,7 @@ vehicle up bare, then add one at a time and measure what it costs.
 [`launch-combinations.md`](.claude/context/platform/launch-combinations.md)
 
 **Operator tooling** (off the mission path): `tools/pool/pool_session.sh` pins one folder per
-run; `tools/pool/pool_record.sh` records and replays a bag; scorecards land in `MONGLA_RUN_DIR`.
+run; `tools/pool/pool_record.sh` records and replays a bag; scorecards land in `ARATI_RUN_DIR`.
 [`foxglove-and-bags.md`](.claude/context/platform/foxglove-and-bags.md) · [`pool-day.md`](.claude/context/platform/pool-day.md)
 
 ### Kutum, the vehicle's computer
@@ -365,7 +365,7 @@ card). The chapter is [`.claude/context/kutum/`](.claude/context/kutum/README.md
 | `setup.sh --system` | the Pi, with sudo, **once per machine** | Hailo driver, firmware and runtime from source; udev, systemd, netplan; passwordless sudo for `fh1m`; then the user half and the doctor. The operator runs it, because it asks for the Wi-Fi password |
 | `deploy.sh fh1m@kutum.local` | the dev box, after every change | refuse before writing anything if the stack runs or the board is armed or unreadable; stage a new release beside the live one, run the doctor, build it, switch with one rename, run `bringup_check`. A failed step leaves the active release as it was; `--rollback` returns to the previous one |
 | `doctor.sh` | either (read-only) | `ok` / `WARNING` / `FAIL` for every assumption the stack makes about the machine; exits 1 on `FAIL` |
-| `backup.sh fh1m@kutum.local` | the dev box | pull what only the vehicle has, into `~/kutum-backup/mongla/` (`--runs` adds runs and footage) |
+| `backup.sh fh1m@kutum.local` | the dev box | pull what only the vehicle has, into `~/kutum-backup/arati/` (`--runs` adds runs and footage) |
 | `env.sh` | every shell on the Pi | ROS and the workspace, already sourced |
 
 **Caution:** the Pi's Python must keep **NumPy 1.x**. The system `cv2` is
@@ -463,7 +463,7 @@ not port it back. A capability that needs something from it is rebuilt against t
   ever ran read as live. Imports resolve by dotted name now, in one place
   (`tools/ci/orphan_sweep.py`); a deliberate wait goes in `DEFERRED_FUNCTIONS`
   with its consumer named.
-- **The docs are read and edited in the [GitHub wiki](https://github.com/fh1m/mongla_ws/wiki).**
+- **The docs are read and edited in the [GitHub wiki](https://github.com/Compasless/arati_ws/wiki).**
   Each page is also a file under `.claude/context/` (or `docs/`). The wiki workflow turns
   every wiki edit into a **review branch and pull request**; only a merged, checked PR reaches
   `main`. A push to `main` rebuilds the wiki. The bot must never push an unreviewed wiki edit
@@ -536,7 +536,7 @@ not port it back. A capability that needs something from it is rebuilt against t
   mode that ends competition runs.
 - **One truth, two copies is the bug.** When two places state the same constant, make one read
   the other, or have a test compare them.
-- **We own the chain, so we never settle for less data than it can give.** Mongla is ours from
+- **We own the chain, so we never settle for less data than it can give.** Arati is ours from
   firmware to thruster: board, sensors, wire, companion, models. When a design compromises
   because a measurement is missing, coarse, late or unstamped (a heading we cannot command, a
   rate guessed from two samples, a camera not triggered by the board), the compromise is not

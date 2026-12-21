@@ -41,16 +41,16 @@ import threading
 import time
 
 WS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-                  'src', 'mongla_control')
+                  'src', 'arati_control')
 if WS not in sys.path:
     sys.path.insert(0, WS)
 
 from pymavlink import mavutil                                   # noqa: E402
 
-from mongla_control.fc import srot_protocol as sp               # noqa: E402
-from mongla_control.fc.port_guard import PortGuard              # noqa: E402
-from mongla_control.fc.srot_fc import SrotFC                    # noqa: E402
-from mongla_control.fc.srot_link import SrotStandaloneLink      # noqa: E402
+from arati_control.fc import srot_protocol as sp               # noqa: E402
+from arati_control.fc.port_guard import PortGuard              # noqa: E402
+from arati_control.fc.srot_fc import SrotFC                    # noqa: E402
+from arati_control.fc.srot_link import SrotStandaloneLink      # noqa: E402
 
 
 # A stopped Bluejay reports 0; a spinning one at 15 % is in the thousands. A
@@ -343,7 +343,7 @@ def main() -> int:
 
             if not fc.is_armed():
                 print('not armed. Both actions drive thrusters and the board '
-                      'refuses them disarmed -- arm from Bondor or `mongla arm`, '
+                      'refuses them disarmed -- arm from Bondor or `arati arm`, '
                       'with the hull restrained or the props off.')
                 return 2
 

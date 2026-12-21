@@ -1,6 +1,6 @@
 # Low-severity checklist from the 2026-09-24 review: Electron hardening, LoRa diagnostics, input parsing, doc drift
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws to follow).
 
 ## Summary
 Small, independent items found in the same read. Each is concrete, with evidence at `1adc14c`. None needs another to land first. Tick them off separately.

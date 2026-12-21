@@ -59,7 +59,7 @@ def test_a_failing_run_is_published_red():
 def test_every_package_with_tests_is_a_published_suite():
     """A full run publishes only when the suites it ran are exactly SUITE_NAMES.
 
-    `mongla_runtime` and `mongla_batighor` arrived with tests and were never
+    `arati_runtime` and `arati_batighor` arrived with tests and were never
     added, so from then on no run was full by this definition, nothing was
     published, and the guard above kept comparing the pages with a frozen file.
     """
@@ -85,8 +85,8 @@ def test_check_with_code_writes_nothing(tmp_path, monkeypatch):
 def test_a_run_of_single_files_is_not_a_full_run():
     """Issue #377: one test file per suite reached the publication call."""
     whole = pc.whole_directories
-    assert whole(['src/mongla_control/test', 'test'], ROOT)
+    assert whole(['src/arati_control/test', 'test'], ROOT)
     assert whole([], ROOT)
-    assert not whole(['src/mongla_control/test/test_code_text.py', 'test'], ROOT)
+    assert not whole(['src/arati_control/test/test_code_text.py', 'test'], ROOT)
     assert not whole(['test/test_published_test_counts_are_the_last_run.py::'
                       'test_the_stats_add_up'], ROOT)

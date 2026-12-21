@@ -51,14 +51,14 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(os.path.dirname(_HERE))
 
 
-# The shipping modules, imported as a package. Neither `mongla_vision` nor
+# The shipping modules, imported as a package. Neither `arati_vision` nor
 # its `flow` subpackage needs ROS at import time, so the bench runs on any box
 # with numpy and OpenCV while still exercising THE CODE THAT SHIPS -- a
 # reimplementation here would be worthless.
-sys.path.insert(0, os.path.join(_ROOT, 'src', 'mongla_vision'))
-from mongla_vision.flow import flow_math as _fm          # noqa: E402
-from mongla_vision.flow import flow_velocity as _fv      # noqa: E402
-from mongla_vision.flow import flow_features as _ff      # noqa: E402
+sys.path.insert(0, os.path.join(_ROOT, 'src', 'arati_vision'))
+from arati_vision.flow import flow_math as _fm          # noqa: E402
+from arati_vision.flow import flow_velocity as _fv      # noqa: E402
+from arati_vision.flow import flow_features as _ff      # noqa: E402
 
 flow_dispersion = _fm.flow_dispersion
 solve_planar_motion = _fm.solve_planar_motion
@@ -69,7 +69,7 @@ flow_velocity = _fv.flow_velocity
 
 # The node's own tracker settings and focal lengths, so the bench measures
 # what ships rather than a copy that can drift from it.
-from mongla_vision.flow.flow_constants import (           # noqa: E402
+from arati_vision.flow.flow_constants import (           # noqa: E402
     _FEATURE_PARAMS, _LK_PARAMS, _MIN_TRACKS,
     _F_AIR_PX as F_AIR_PX, _F_WATER_PX as F_WATER_PX,
 )
@@ -773,7 +773,7 @@ def main():
     p.add_argument('--height', type=float, required=True,
                    help='LENS to floor, metres. No default: it is a clean '
                         'multiplier on every number.')
-    p.add_argument('--device', default='/dev/mongla_cam_downward')
+    p.add_argument('--device', default='/dev/arati_cam_downward')
     p.add_argument('--width', type=int, default=640)
     p.add_argument('--height-px', type=int, default=360)
     p.add_argument('--fps', type=int, default=210)

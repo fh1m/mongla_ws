@@ -13,8 +13,8 @@ It can also press a tab or a button by its label first, to walk the views.
     python3 tools/pool/batighor_look.py --out DIR        # where the pictures go
     python3 tools/pool/batighor_look.py --self-test
 
-The pictures go to `$MONGLA_RUN_DIR/looks/` when a run is open, else
-`~/mongla/looks/<time>/`, and their paths are printed. A window that does
+The pictures go to `$ARATI_RUN_DIR/looks/` when a run is open, else
+`~/arati/looks/<time>/`, and their paths are printed. A window that does
 not answer is named and the rest are still taken: the tool exits 1 only when
 it saw none. Standard library only.
 """
@@ -133,10 +133,10 @@ CLICK_JS = """(label => {
 def out_dir(given: str | None) -> Path:
     if given:
         d = Path(given)
-    elif os.environ.get('MONGLA_RUN_DIR'):
-        d = Path(os.environ['MONGLA_RUN_DIR']) / 'looks'
+    elif os.environ.get('ARATI_RUN_DIR'):
+        d = Path(os.environ['ARATI_RUN_DIR']) / 'looks'
     else:
-        d = Path.home() / 'mongla' / 'looks' / datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+        d = Path.home() / 'arati' / 'looks' / datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     d.mkdir(parents=True, exist_ok=True)
     return d
 

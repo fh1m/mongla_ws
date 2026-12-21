@@ -6,7 +6,7 @@ package and the Gazebo + SITL simulator left `main` on 2026-11-06 (tag
 sweep the same day found **53 live files** still describing the old vehicle -- a
 package page drawing `PixhawkFC` beside `SrotFC`, a runbook listing six "refused"
 verbs that no longer existed, a video guide whose first step was `sim_vehicle.py
--v ArduSub`, a doc telling missions to call `mongla.can()`, an agent pointing at a
+-v ArduSub`, a doc telling missions to call `arati.can()`, an agent pointing at a
 deleted page, and a `downward-camera.md` documenting a fill-driven descent that
 `align_loop` now raises `ValueError` on. Each one looked finished. Each one would
 have cost a pool day.
@@ -47,12 +47,12 @@ TAG = 'last-with-pixhawk-and-sim'
 # were live (or names a symbol that was deleted with it). Case-insensitive.
 TOKENS = re.compile(r'''
       pixhawk | ardusub | \bardub\b | jetson | \borin\b | \bsitl\b | gazebo | blueos | nvpmodel
-    | tensorrt | mongla_sensors | dvl_connect | flight_controller
+    | tensorrt | arati_sensors | dvl_connect | flight_controller
     | \b(?:un)?lock_heading\b | release_heading | heading_lock
     | \bmove_(?:forward|back|lateral|left|right)_dist\b | \bstyle_yaw\b
     | UNSUPPORTED_VERBS | PayloadDriver
-    | mongla\.can\( | mongla\.require\( | mongla\.backend\b
-    | mongla_sim | sim_vehicle | \bsim/src\b | sim/COLCON_IGNORE
+    | arati\.can\( | arati\.require\( | arati\.backend\b
+    | arati_sim | sim_vehicle | \bsim/src\b | sim/COLCON_IGNORE
     | mission_web | dashboard_state | web_video_server | srot_console
     | flow_console | fov_calibrate | fov_capture_guide | guide_page
     | calibration\.guide\b | calibration/guide\.py
@@ -81,12 +81,12 @@ EXEMPT = {
     '.claude/settings.local.json': 'user-local permission history, not ours to rewrite',
     # tests that name a retired token in order to ban it
     'test/test_the_retired_stack_stays_retired.py': 'this file',
-    'src/mongla_planner/test/test_operator_commands_are_real.py': 'injects a retired command to prove the lint catches it',
-    'src/mongla_manager/test/test_launch_and_node_defaults_agree.py': 'bans the retired launch arguments',
-    'src/mongla_manager/test/test_preflight_never_opens_the_autopilot.py': 'bans the retired payload driver and flags',
-    'src/mongla_manager/test/test_manager_end_to_end.py': 'sends a retired verb to prove it puts nothing on the wire',
-    'src/mongla_planner/test/test_every_mission_runs_against_the_real_dsl.py': 'names the retired calls it exists to catch',
-    'src/mongla_manager/test/test_docs_contract.py': 'states what the docs must not say',
+    'src/arati_planner/test/test_operator_commands_are_real.py': 'injects a retired command to prove the lint catches it',
+    'src/arati_manager/test/test_launch_and_node_defaults_agree.py': 'bans the retired launch arguments',
+    'src/arati_manager/test/test_preflight_never_opens_the_autopilot.py': 'bans the retired payload driver and flags',
+    'src/arati_manager/test/test_manager_end_to_end.py': 'sends a retired verb to prove it puts nothing on the wire',
+    'src/arati_planner/test/test_every_mission_runs_against_the_real_dsl.py': 'names the retired calls it exists to catch',
+    'src/arati_manager/test/test_docs_contract.py': 'states what the docs must not say',
 }
 
 BINARY = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.mp4', '.mkv', '.avi',
@@ -157,12 +157,12 @@ def test_every_exemption_still_exists():
 @pytest.mark.parametrize('line, caught', [
     ('fc = PixhawkFC(port)', True),
     ("self.get_logger().info(f'[ARDUB] {text}')", True),   # the board is Hengla, not ArduSub
-    ('mongla.lock_heading(target=0.0)', True),
+    ('arati.lock_heading(target=0.0)', True),
     ('see JETSON_COMMS.md for the wire', False),
     ('the medium model on the Orin Nano', True),
     ('scoring every frame, storing the view', False),        # `orin` inside words
     ('the old stack lives at `last-with-pixhawk-and-sim`', False),
-    ("_SIM_SPEC = ROOT / 'sim' / 'src' / 'mongla_sim_worlds'", True),
+    ("_SIM_SPEC = ROOT / 'sim' / 'src' / 'arati_sim_worlds'", True),
 ])
 def test_the_matcher_bites_and_does_not_overreach(line, caught):
     assert bool(list(_hits(line))) is caught

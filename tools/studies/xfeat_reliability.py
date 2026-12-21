@@ -46,7 +46,7 @@ PX = 3.0
 
 
 def _xfeat_module():
-    p = os.path.join(HERE, '..', '..', 'src', 'mongla_vision', 'mongla_vision',
+    p = os.path.join(HERE, '..', '..', 'src', 'arati_vision', 'arati_vision',
                      'anchor', 'xfeat_onnx.py')
     spec = importlib.util.spec_from_file_location('xfeat_onnx', p)
     m = importlib.util.module_from_spec(spec)
@@ -464,7 +464,7 @@ def run(model, ref_dir, n_frames, seed, only=None, glue=''):
     return 0
 
 
-FIXTURE = os.path.join(HERE, '..', '..', 'src', 'mongla_vision', 'test', 'data',
+FIXTURE = os.path.join(HERE, '..', '..', 'src', 'arati_vision', 'test', 'data',
                        'xfeat_upstream_reference.npz')
 FIX_SEED, FIX_H, FIX_W, FIX_TOPK = 7, 96, 128, 48
 

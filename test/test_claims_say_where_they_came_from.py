@@ -8,7 +8,7 @@ something else.
   computed from the air calibration by Snell's law. Eighteen files called it
   measured in water. Nothing has been measured in water.
 - The firmware mixes for eight thrusters. That matrix belongs to the old
-  Dubomini vehicle; the Mongla hull has five in the CAD and seven when
+  Dubomini vehicle; the Arati hull has five in the CAD and seven when
   finished. Docs said "this hull" about all three.
 - Six asks to the firmware team were written, recorded as ready, and never
   sent, for six weeks. A draft in this repo is not a request anyone can read.
@@ -80,7 +80,7 @@ WHOSE = re.compile(r'dubomini|firmware|board|mixer|old(er)? vehicle', re.I)
 def test_an_eight_thruster_figure_names_whose_it_is():
     bad = _unqualified(_tracked('*.md', '*.html'), EIGHT, WHOSE, reach=2)
     assert not bad, ('an eight-thruster figure that does not say it is the '
-                     "board's mixer or the old Dubomini vehicle; the Mongla "
+                     "board's mixer or the old Dubomini vehicle; the Arati "
                      'hull has 5 in the CAD and 7 when finished '
                      '(vehicle-spec.md, "The body"):\n' + '\n'.join(bad))
 

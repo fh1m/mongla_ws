@@ -61,7 +61,7 @@ FORMAT = {'year': '%Y', 'month': '%Y-%m', 'day': '%Y-%m-%d'}
 HISTORICAL = ('.claude/context/upstream/', '.claude/context/sota/',
               '.claude/context/measured-bars.md', '.claude/skills/')
 # A sentence naming one of these is scoped to the current platform.
-SCOPE = ('SROT', 'Kutum', 'Mongla hull', 'current platform')
+SCOPE = ('SROT', 'Kutum', 'Arati hull', 'current platform')
 _NEVER = re.compile(r'never (?:been )?(?:in|under) ?water|in water\W{0,3}never'
                     r'|never swum|\b0 dives\b'
                     # The whole stack, not one platform: CITATION.cff (#397)
@@ -72,7 +72,7 @@ _IN_WATER = re.compile(r'water trials?|in-water test|(?:tested|validated|proven)
                        r'|completed\b.{0,60}\bin water', re.I)
 _HEDGE = re.compile(r"\b(?:never|not|no|yet|unverified|pending|until|before|"
                     r"once|must|will|would|first|blocked|has to)\b|n't", re.I)
-_CURRENT = ('Kutum', 'current platform', 'Mongla hull', 'current SROT',
+_CURRENT = ('Kutum', 'current platform', 'Arati hull', 'current SROT',
             'current configuration')
 
 
@@ -236,11 +236,11 @@ def test_the_record_keeps_the_predecessors_and_the_current_platform_honest():
     assert by['W-RS25']['status'] == 'HISTORICAL_WATER'
     assert by['W-DUBOMINI26']['status'] == 'HISTORICAL_WATER'
     cur = [e for e in reg['events'] if e['platform'] == reg['current_platform']]
-    # 2026-12-14 was manual control on ropes; 2026-12-15 Mongla's own missions ran
+    # 2026-12-14 was manual control on ropes; 2026-12-15 Arati's own missions ran
     # untethered; 2026-12-18 the SAUVC video and the whole board move set. Each earned
     # by a recording, and the latest says what it does not cover.
     assert [e['status'] for e in cur] == ['CURRENT_WATER'] * 3
-    assert 'manual control only' in by['W-MONGLA']['scope']
+    assert 'manual control only' in by['W-ARATI']['scope']
     for said in ('no vision', 'no localization', 'no position control'):
         assert said in gen_lineage.status(reg)['sentence']
 
@@ -311,7 +311,7 @@ def test_a_planted_claim_fails(planted):
 
 
 @pytest.mark.parametrize('honest', [
-    'The current platform, this stack on the SROT board and Kutum in the Mongla '
+    'The current platform, this stack on the SROT board and Kutum in the Arati '
     'hull, has never been in water.',
     'The stack this repository began as competed at RoboSub 2026.',
     'The SROT board has been in water, in the old Dubomini hull.',

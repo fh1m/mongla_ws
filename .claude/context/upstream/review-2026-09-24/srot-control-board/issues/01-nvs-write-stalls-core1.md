@@ -1,6 +1,6 @@
 # Every NVS write on core 0 freezes core 1 (control loop and thruster output), including saves that run while armed
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 On the classic ESP32, a SPI-flash write or erase disables the cache on **both** CPUs. The comments in `params.cpp` and `mav_commands.cpp` say the deferred saves "never stall the 500 Hz loop". They do stall it: every NVS write stops core 1 for as long as the flash operation takes. Nothing refuses a write while armed. `PARAM_SET`, the end of `AUTOTUNE`, `MOTOR_TUNE` and `PREFLIGHT_STORAGE` all write flash with the thrusters live.

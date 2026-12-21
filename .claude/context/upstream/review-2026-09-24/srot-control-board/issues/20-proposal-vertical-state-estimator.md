@@ -1,6 +1,6 @@
 # Proposal: an on-board vertical state estimator (baro + IMU vertical acceleration, a 2-state Kalman filter)
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 Today the depth loop sees a raw 20 Hz baro depth held at 500 Hz. The D-term differentiates that step signal (a separate issue), and any baro dropout makes depth invalid within 1.5 s. A standard 2-state filter with states `[z, w]` (depth and vertical velocity) predicts at 500 Hz from the IMU's gravity-removed vertical acceleration and corrects at the baro rate. It gives the depth loop a smooth vertical velocity for damping. It bridges short baro gaps with an honest, growing uncertainty. It also gives the companion a vertical-velocity telemetry value that it has no way to get today.

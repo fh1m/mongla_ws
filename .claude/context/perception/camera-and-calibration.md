@@ -233,8 +233,8 @@ Two stores, searched in this order:
 
 | store | what is in it | survives a deploy |
 |---|---|---|
-| `~/mongla/deck/calibration/` | every fit solved or applied **on the vehicle** | yes: no release replaces the deck |
-| `src/mongla_vision/config/calibration/` | the calibrations committed to the repository, shipped with the package | it is the release |
+| `~/arati/deck/calibration/` | every fit solved or applied **on the vehicle** | yes: no release replaces the deck |
+| `src/arati_vision/config/calibration/` | the calibrations committed to the repository, shipped with the package | it is the release |
 
 The cameras (`binding.calibration_for_profile`) look in the deck first, so a
 fit made on Kutum is never shadowed by the shipped file of the same name.
@@ -330,7 +330,7 @@ string literals, and the parser gives up on the **whole block**. You need
 **The guard is one command and it would have caught it from the start:**
 `node --check`. The page is gone now: calibration is a node, and its page is
 Batighor's `calibrate` layout and panel, plain JavaScript in its own file
-(`mongla_batighor/panels/calibrate/extension.js`), so the escaping trap cannot
+(`arati_batighor/panels/calibrate/extension.js`), so the escaping trap cannot
 recur. `test_panels.py::test_every_served_panel_parses` still runs
 `node --check` on every panel exactly as served, preamble and all, and fails on
 a one-character break; the same file checks that the panel's buttons are the

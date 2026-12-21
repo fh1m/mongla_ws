@@ -1,0 +1,28 @@
+"""What a Arati recording is, for every package that starts one.
+
+`arati-up`'s session bag (kutum/stack.sh), a mission's blackbox
+(arati_planner/blackbox.py) and the Recording tab (arati_batighor/recording.py)
+record the same set, and the blackbox list is one file that all three front ends
+read. Here, below them all, because the planner and Batighor cannot import each
+other (batighor -> planner -> manager -> batighor is a cycle).
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+# Every topic but raw images (their JPEG streams stay), zstd-compressed MCAP.
+# test_blackbox.py holds kutum/stack.sh's BAG_ARGS equal to this.
+RECORD_ARGS = ('--all-topics', '--include-hidden-topics',
+               '--exclude-topic-types', 'sensor_msgs/msg/Image',
+               '--storage-preset-profile', 'zstd_fast')
+
+
+def blackbox_list() -> Path:
+    """~/arati/deck/blackbox: the missions that record themselves, one name per line.
+
+    Beside the deck's missions folder, which ARATI_DECK_MISSIONS moves (a test, a
+    second deck), so the list moves with it.
+    """
+    missions = os.environ.get('ARATI_DECK_MISSIONS') or str(Path.home() / 'arati' / 'deck' / 'missions')
+    return Path(missions).expanduser().parent / 'blackbox'

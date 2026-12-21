@@ -1,12 +1,12 @@
 ---
 layout: default
-title: Mongla has submitted for SAUVC 2027
+title: Arati has submitted for SAUVC 2027
 description: "The pre-qualification video, the night it was flown, and what the water taught a control stack that had only ever been right on the bench."
 ---
 
-# Mongla has submitted for SAUVC 2027
+# Arati has submitted for SAUVC 2027
 
-**Team Compasless has submitted Mongla's pre-qualification video to the Singapore AUV
+**Team Compasless has submitted Arati's pre-qualification video to the Singapore AUV
 Challenge 2027. It is official, and we are waiting for the judges.**
 
 <video controls muted autoplay loop playsinline preload="metadata" width="1920" height="1080"
@@ -14,8 +14,8 @@ Challenge 2027. It is official, and we are waiting for the judges.**
   <source src="assets/video/sauvc-2027-prequal.mp4" type="video/mp4">
 </video>
 
-[Watch it on the site](index.html#sauvc-video) · [the file exactly as submitted, 1080p60](https://github.com/fh1m/mongla_ws/releases/tag/sauvc-2027-prequal)
-· [the night, minute by minute](https://github.com/fh1m/mongla_ws/blob/main/.claude/context/platform/srot-integration.md)
+[Watch it on the site](index.html#sauvc-video) · [the file exactly as submitted, 1080p60](https://github.com/Compasless/arati_ws/releases/tag/sauvc-2027-prequal)
+· [the night, minute by minute](https://github.com/Compasless/arati_ws/blob/main/.claude/context/platform/srot-integration.md)
 
 The rulebook asks for 40 to 45 seconds showing at least 20 s of untethered swimming: dive,
 swim straight, turn 180 degrees clockwise, swim back, and a person operating the kill switch
@@ -25,7 +25,7 @@ the SROT board flies them at 500 Hz, and the diver ends it.
 
 ## Moments worth pausing on
 
-- **0:01, the mirror.** The underwater camera catches the hull twice: Mongla on the surface and
+- **0:01, the mirror.** The underwater camera catches the hull twice: Arati on the surface and
   its reflection on the underside of the water, a second hull upside down. When the dive starts,
   the mirror breaks.
 - **0:04, hands off.** The untethered counter starts when the hand leaves the hull, not when
@@ -46,7 +46,7 @@ the SROT board flies them at 500 Hz, and the diver ends it.
 
 ## The control stack is matured and tested in water
 
-On 2026-12-18 the Mongla and SROT control stack ran end to end in water, untethered: the mission
+On 2026-12-18 the Arati and SROT control stack ran end to end in water, untethered: the mission
 runner and the manager on Kutum (the Raspberry Pi 5), MAVLink over one USB-C cable, Hengla's
 depth, attitude and heading loops on the board, the frame 4 mixer, the Bluejay ESCs and seven
 thrusters. Every move the board runs has now flown in water on this hull: forward, back, left,
@@ -112,9 +112,9 @@ nothing at all. The finished move hands the board to `DEPTH_HOLD` with its targe
 and the board holds depth continuously at 500 Hz.
 
 **7. A heavy hull does not float up.** `surface()` counted the hull as surfaced 20 cm below the
-water line, so the mission disarmed underwater. Mongla is a little heavier than water, so it
+water line, so the mission disarmed underwater. Arati is a little heavier than water, so it
 sank instead of floating up. The float line is now measured, not assumed: 6 cm
-(`SURFACED_M`, mongla_ws #788).
+(`SURFACED_M`, arati_ws #788).
 
 And two that are not bugs, only honest numbers:
 
@@ -143,9 +143,9 @@ route is ours, and that it works in water.
 | **Hengla** on the **SROT** board | the firmware: 500 Hz depth, attitude and heading loops, the mixer for seven thrusters, failsafes | written by the firmware team, Rakibul Islam leading |
 | the power and kill board | the Hall-sensor kill switch, the thruster power MOSFET, battery telemetry over ESP-NOW | `srot_power_subsystem` |
 | **Kutum** | the Raspberry Pi 5 with a Hailo-8, built from a blank card by one script, deployed with rollback | `kutum/` |
-| **Mongla** | the ROS 2 stack: the one node that talks to the board, the verbs, the missions, vision and localization | this repository |
+| **Arati** | the ROS 2 stack: the one node that talks to the board, the verbs, the missions, vision and localization | this repository |
 | **Bondor** | the ground station and LoRa bridge, for checks before water | `srot-ground-station` |
-| **Batighor** | the operator centre on Lichtblick, with the untether countdown on screen | `mongla_batighor` |
+| **Batighor** | the operator centre on Lichtblick, with the untether countdown on screen | `arati_batighor` |
 
 On a bought flight controller, a fault inside it is something you work around. Here, when the
 pool showed the kill link dying under water, the fix went into the firmware that night; when
@@ -156,15 +156,15 @@ chain: when the water says no, we can change whatever it disagrees with.
 
 ## How we got here
 
-Mongla's software began as **Duburi** at BRAC University. It placed 8th of 58 at RoboSub
+Arati's software began as **Duburi** at BRAC University. It placed 8th of 58 at RoboSub
 2025 and again at RoboSub 2026 on a Pixhawk vehicle, which is kept whole at the tag
 `last-with-pixhawk-and-sim`. Then we built our own vehicle: the SROT board and its firmware
-Hengla, the Mongla hull with seven thrusters, and Kutum, the Pi 5 with a Hailo-8. It first got
+Hengla, the Arati hull with seven thrusters, and Kutum, the Pi 5 with a Hailo-8. It first got
 wet on 2026-12-14 and ran its own missions the next day. Three nights later it flew the video.
 A water status belongs to the platform that earned it, so everything above was earned in
 December by this one.
 
 Every number on this page comes from the board's own 20 Hz control trace or a mission log;
 the measurements and their methods are in
-[measured-bars.md](https://github.com/fh1m/mongla_ws/blob/main/.claude/context/measured-bars.md)
+[measured-bars.md](https://github.com/Compasless/arati_ws/blob/main/.claude/context/measured-bars.md)
 (section 129). Underwater robotics is hard, and it is fun.

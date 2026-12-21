@@ -26,7 +26,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(1, os.path.dirname(HERE))  # tools/: shared libraries
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'mongla_vision'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'arati_vision'))
 from archive_root import archive_root                        # noqa: E402
 
 A = archive_root()
@@ -50,7 +50,7 @@ def main() -> int:
     args = ap.parse_args()
 
     from ultralytics import YOLO
-    from mongla_vision.continuity import Obs, analyse
+    from arati_vision.continuity import Obs, analyse
 
     model = YOLO(args.model, task='detect')
     print(f'model: {os.path.basename(args.model)}   conf {args.conf}\n')

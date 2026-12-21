@@ -1,0 +1,185 @@
+# SAUVC course prior for the OLYMPIC-POOL venue -- WHERE the props are, not
+# what they look like. `sauvc26.yaml` is the one-off 25 x 16 m venue; this is
+# the 50 x 25 m pool the rulebook published 30 Oct 2026 describes. The two
+# share prop classes and almost nothing else, which is why they are two files.
+#
+# Every position here is unset, and that is the shipped state.
+# The rulebook gives ZONES, not points: the gate "may be located anywhere on a
+# horizontal line ... approximately 12m away from the starting zone", the
+# orange flare "anywhere in a rectangular zone 4m-8m from side of the arena,
+# before the gate", the bump flares "anywhere within the main arena", the drum
+# order randomised between attempts. The arena figure is marked "not to scale".
+# So this file ships structure, classes and dimensions only.
+#
+# Fill it in AT THE VENUE with the survey tool, no rebuild:
+#
+#     ros2 run arati_localization course_survey --course sauvc_olympic \
+#         --prop final_gate --x 12.0 --y 0.0 --bearing 180
+#
+# which writes ~/arati/deck/courses/sauvc_olympic.yaml (or $ARATI_COURSE_DIR)
+# with measured: true. The loader reads that copy first.
+#
+# Frame, stated once. Origin: the centre of the starting zone. +x runs from
+# the starting zone toward the gate (ACROSS the pool's 25 m width, not along
+# its 50 m length) and is bearing 0. +y is to the right of it and is bearing
+# 90. `depth_m` is NEGATIVE below the surface. `bearing_deg` is the compass
+# direction the prop's FACE points.
+#
+# THE FLOOR, from the figure's side view, along the pool's LENGTH: 1.28 m for
+# the first 1.8 m off the qualification wall, sloping to 2.0 m at 17.5 m, flat
+# 2.0 m beyond. The qualification arenas are the first 10 m; the main arena is
+# the remaining 28 m-wide strip (floor ~1.66 m at its shallow edge, 2.0 m from
+# 17.5 m on). The Surfacing Square sits at that shallow edge. Field dimensions
+# carry a ±5 % margin ("unless otherwise stated").
+#
+# Classes are those of the SAUVC detection model (`sauvc_sim` sidecar). A prop
+# with an empty `detect_class` has NO class in any shipped model: it can be
+# reached only from its surveyed position, never by steering on a detection.
+
+course: sauvc_olympic
+frame: "pool: origin starting-zone centre, +x toward the gate (bearing 0), +y right (bearing 90)"
+
+# The venue, in one place: every package reads these from here, and a deck
+# file that also sets one is refused at launch. Unset until measured; the
+# guide is .claude/context/missions/course-file.md.
+#
+#   depth_m              flow's height above the floor when nothing better is
+#                        known (metres, POSITIVE below the surface)
+#   depth_min_m/_max_m   where a sloping or stepped floor actually lies; widens
+#                        flow's uncertainty to match
+#   floor                soundings [x, y, depth] in this frame; with a fixed
+#                        pool position, flow follows the slope under the hull
+#   tile_m               floor tile pitch: a second height and a yaw bound
+#   lane_lines           true when the floor has lane lines (a yaw bound)
+#   shield_max_depth_m   the manager surfaces a hull past this depth
+#
+# course_survey writes them: --floor X Y DEPTH (repeat), --tile, --shield.
+pool:
+  depth_m:
+  depth_min_m:
+  depth_max_m:
+  floor: []
+  tile_m:
+  shield_max_depth_m:
+
+props:
+  starting_zone:
+    detect_class: starting_zone
+    measured: false
+    note: "140 x 140 cm, marked on the water surface. The origin of this frame.
+           The AUV must submerge BEFORE leaving it."
+
+  qual_gate:
+    detect_class: qual_gate
+    measured: false
+    note: "Qualification gate, 150 cm wide, ~100 cm deep, HANGING FROM THE
+           SURFACE with orange markings both sides; ~10 m from a marked 1 m
+           section of the qualification wall the AUV must touch at the start.
+           Floor ~1.28-1.66 m under it. Not in the finals frame -- qualification
+           is its own run in its own lane."
+
+  orange_flare:
+    detect_class: orange_flare
+    measured: false
+    note: "150 cm tall, ~15 cm diameter. Touching it ABORTS the attempt.
+           Rulebook zone 4-8 m from the starting side, before the gate."
+
+  final_gate:
+    detect_class: final_gate
+    measured: false
+    note: "150 cm wide x 150 cm tall, on the 2 m floor, red/black port and
+           green/black starboard posts, on a line ~12 m from the starting zone.
+           Touching it is -2 and no longer fails the task. bearing_deg = the
+           outward normal of the face seen on approach, opposite the head-on
+           passage heading; set it and the gate is this
+           course's heading anchor."
+
+  flare_red:
+    detect_class: flare_red
+    measured: false
+    note: "Bump flare, 80 cm tall, ~1.6 cm pole with a standard golf ball on
+           top. Anywhere in the main arena; the figure draws them in a band
+           beyond the gate. Detectable only within ~0.9 m on the forward camera
+           (16 mm against a 10 px floor) -- position matters."
+
+  flare_yellow:
+    detect_class: flare_yellow
+    measured: false
+    note: "Bump flare, as flare_red."
+
+  flare_blue:
+    detect_class: flare_blue
+    measured: false
+    note: "Bump flare, as flare_red."
+
+  target_mat:
+    detect_class: target_mat
+    measured: false
+    note: "Green mat, 8 m x 2 m, on the 2 m floor, carrying the four drums.
+           The figure puts it at the far side of the arena from the start."
+
+  drum_red_pinger:
+    detect_class: drum_red_pinger
+    measured: false
+    note: "60 cm diameter x 30 cm. The pinger drum (50 points) is separable
+           only acoustically (RJE ULB-362B, 45 kHz); its place on the mat may
+           change between attempts, so a surveyed position is a prior, not an
+           answer."
+
+  surfacing_square:
+    detect_class: ""
+    measured: false
+    note: "200 x 200 cm PVC frame floating on the surface, held by a line, blue
+           markers hanging ~30 cm below it. Next to the qualification gates, at
+           the main arena's shallow edge (floor ~1.66 m). +20 for surfacing
+           inside it without touching any side, after Navigation. NO model
+           emits a class for it: reachable only from this position until one
+           does."
+
+# Where the rulebook says each prop MAY be, for an operator's map: zones, not
+# positions, so nothing that steers reads them (course_map.ZONE_KEYS); the
+# props above stay unset until surveyed. `source: rulebook` is a distance the
+# text states; `source: figure` is read off the arena figure, which is marked
+# "not to scale", at the pool's own scale (50 m over its length, 25 m over its
+# width). The starting zone's centre sits 1.2 m off the starting-side wall in
+# the figure, so a distance "from the side of the arena" is x + 1.2 here.
+zones:
+  pool_walls:
+    area: [[-1.2, -31.8], [23.8, 18.2]]
+    source: figure
+    note: "The 50 x 25 m pool. The starting zone sits 31.8 m along it from the
+           qualification end in the figure."
+  qualification_arenas:
+    area: [[-1.2, -31.8], [23.8, -21.8]]
+    source: figure
+    note: "The 10 m strip of three qualification lanes, wall start to a gate
+           ~10 m out hanging from the surface."
+  starting_zone:
+    area: [[-0.7, -0.7], [0.7, 0.7]]
+    source: rulebook
+    note: "140 x 140 cm on the surface; submerge before leaving it."
+  orange_flare_zone:
+    area: [[2.8, -21.8], [6.8, 18.2]]
+    source: rulebook
+    note: "The orange flare stands anywhere 4-8 m from the starting side,
+           before the gate. Touching it aborts the attempt."
+  gate_line:
+    line: [[10.8, -17.4], [10.8, 18.2]]
+    source: rulebook
+    note: "The gate, 150 cm wide, stands anywhere on this line ~12 m from the
+           starting side, on the 2 m floor."
+  bump_flare_band:
+    area: [[11.3, -21.8], [17.1, 18.2]]
+    source: figure
+    note: "Red, yellow and blue bump flares, 80 cm tall: the rulebook says
+           anywhere in the main arena; the figure draws them in this band."
+  target_mat:
+    area: [[20.2, -9.8], [22.2, -1.8]]
+    source: figure
+    note: "The 8 x 2 m green mat with the four drums, on the floor at the far
+           side; its size is the rulebook's, its place the figure's."
+  surfacing_square:
+    area: [[4.7, -22.4], [6.7, -20.4]]
+    source: figure
+    note: "The 2 x 2 m floating frame, at the main arena's edge next to the
+           qualification gates. +20 for surfacing inside it after Navigation."

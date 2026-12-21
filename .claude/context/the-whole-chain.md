@@ -1,7 +1,7 @@
 # What owning the whole chain lets us do that nobody else can
 
 > Hardware (SROT board) → firmware (Hengla) → **ESC firmware (Bluejay)** → thruster
-> (custom) → companion stack (`mongla_ws`). Every layer is ours to change.
+> (custom) → companion stack (`arati_ws`). Every layer is ours to change.
 >
 > Almost every other team buys T200s, Blue Robotics ESCs, a Pixhawk and ArduSub.
 > They can tune gains. That is the whole of their control authority.

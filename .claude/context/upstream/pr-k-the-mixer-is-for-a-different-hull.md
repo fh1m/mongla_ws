@@ -31,7 +31,7 @@ for a vectored-6DOF vehicle.
 
 ## 2. What the hull is
 
-Measured 2026-09-23 from the Onshape GLB export (`docs/assets/cad/hull.mgla`), by finding
+Measured 2026-09-23 from the Onshape GLB export (`docs/assets/cad/hull.arti`), by finding
 the bodies carrying the documented 84 mm bore and taking each one's longest extent as its
 tunnel axis:
 
@@ -93,7 +93,7 @@ a compiled-in constant for one frame:
 ## 5. What we will bring
 
 - The measured geometry, in the frame above, as a file
-  (`src/mongla_control/config/hull_geometry.yaml`) rather than prose.
+  (`src/arati_control/config/hull_geometry.yaml`) rather than prose.
 - **Caution:** The axial unit is currently marked **UNKNOWN** in it, because it is absent from the GLB
   export. Its position, axis and count are being read off the CAD directly. We are not
   sending you a matrix with a guessed column in it.
@@ -114,6 +114,6 @@ measurement is what makes it actionable.
 
 ---
 
-*Evidence: `docs/assets/cad/hull.mgla`, packed from the Onshape export by
+*Evidence: `docs/assets/cad/hull.arti`, packed from the Onshape export by
 `tools/site/pack_hull.py`; body centroids measured 2026-09-23; hull bounding box cross-checked
 against `CLAUDE.md`. Firmware read at `src/control/mixer.cpp:26-42` and `include/config.h:117`.*

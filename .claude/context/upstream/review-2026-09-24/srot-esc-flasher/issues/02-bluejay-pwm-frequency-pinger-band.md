@@ -1,6 +1,6 @@
 # The flashing procedure picks Bluejay 24 kHz (README) or 48 kHz (ESC_FLASHING.md): both put thruster PWM noise in or next to the pinger bands, and the doc is a copy of the one in srot-control-board
 
-Part of the 2026-09-24 ecosystem review, round 2 (see ../README.md). Companion-side tracking: fh1m/mongla_ws#45. Board-side twin: srot-control-board draft 35 in this batch.
+Part of the 2026-09-24 ecosystem review, round 2 (see ../README.md). Companion-side tracking: Compasless/arati_ws#45. Board-side twin: srot-control-board draft 35 in this batch.
 
 ## Summary
 This repo owns the ESC flashing procedure, and the procedure fixes the Bluejay PWM frequency.
@@ -32,7 +32,7 @@ At commit `c30b843` (Bluejay at `bird-sanctuary/bluejay@0368d11`).
 
 Bluejay `Makefile:13` (`PWM_FREQS = 24 48 96`) and `:111-115` (96 kHz is filtered out only for the `L` MCU class). `src/Bluejay.asm:141-143`: `PWM_BITS_H EQU (3 - PWM_CENTERED - PWM_FREQ)`, which gives 10/9/8-bit PWM at 24/48/96 kHz with dead time > 0.
 
-Competition pinger: "ULB-362B/45 kHz" (mongla_ws `mongla_planner/missions/competition_config.py:167`). The RoboSub 25–40 kHz band is from the round-2 perception review's sources and was not re-checked.
+Competition pinger: "ULB-362B/45 kHz" (arati_ws `arati_planner/missions/competition_config.py:167`). The RoboSub 25–40 kHz band is from the round-2 perception review's sources and was not re-checked.
 
 ## Failure scenario
 The team fits a hydrophone for the 50-point drum task. The ESCs were flashed by following this repo's README, at 24 kHz. Under thrust, eight thrusters put a harmonic line at 48 kHz, 3 kHz from the pinger. The acoustic front end has to notch next to its own signal, or the vehicle has to stop to listen. Nobody traces the noise back to a flashing choice, because no document connects the two.
@@ -50,7 +50,7 @@ Nothing fails today, because no hydrophone is fitted. The procedure fixes a sett
 
 ## Related
 - srot-control-board draft 35 in this batch (the same finding from the board repo's copy of the doc).
-- fh1m/mongla_ws#45.
+- Compasless/arati_ws#45.
 - srot-esc-flasher issue #2 (`RPM_LOOP` documentation in the same file).
 - Draft 03 in this directory (the same doc's false "open-loop until telemetry" safety claim).
 

@@ -25,7 +25,7 @@ is a number that will be measured twice.
 
 ## Session 01 — first water  `[ ]` not yet scheduled
 
-**The current platform, this stack on the SROT board and Kutum in the Mongla hull, has never
+**The current platform, this stack on the SROT board and Kutum in the Arati hull, has never
 been in water.** This session exists to close the gate that blocks
 everything else, and to come back with the measurements three later rows depend on.
 

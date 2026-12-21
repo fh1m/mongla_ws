@@ -6,21 +6,21 @@ Two things to establish, and only one of them is about code:
      where the pinhole answer is independently computable from fx and cx
 """
 import math, sys, time
-sys.path.insert(0, '/home/fh1m/mongla_ws/src/mongla_control')
-sys.path.insert(0, '/home/fh1m/mongla_ws/src/mongla_vision')
+sys.path.insert(0, '/home/Compasless/arati_ws/src/arati_control')
+sys.path.insert(0, '/home/Compasless/arati_ws/src/arati_vision')
 import cv2
 cv2.setNumThreads(0)
 import os
 os.environ['MAVLINK20'] = '1'   # before pymavlink, or ESC/v2 frames decode as UNKNOWN (fc/_srot_base.py)
 from pymavlink import mavutil
-from mongla_control.fc import srot_protocol as sp
-from mongla_control.fc.srot_fc import SrotFC
-from mongla_control.fc.port_guard import PortGuard
-from mongla_control.bearing import bearing_from_pixels
-from mongla_vision.detection.factory import make_detector
+from arati_control.fc import srot_protocol as sp
+from arati_control.fc.srot_fc import SrotFC
+from arati_control.fc.port_guard import PortGuard
+from arati_control.bearing import bearing_from_pixels
+from arati_vision.detection.factory import make_detector
 import json
 
-cal = json.load(open('/home/fh1m/mongla_ws/src/mongla_vision/config/calibration/pi_downward_1280x720.json'))
+cal = json.load(open('/home/Compasless/arati_ws/src/arati_vision/config/calibration/pi_downward_1280x720.json'))
 Kc, D = cal['camera_matrix'], cal['distortion_coefficients']
 CW, CH = cal['image_width'], cal['image_height']
 

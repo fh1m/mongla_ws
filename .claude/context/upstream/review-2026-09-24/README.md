@@ -1,13 +1,13 @@
 # Ecosystem review 2026-09-24: the handoff to the SROT repos
 
-**Tracking issue:** fh1m/mongla_ws#53, which links every PR, issue and draft from this review. **Host fixes:** fh1m/mongla_ws#43.
+**Tracking issue:** Compasless/arati_ws#53, which links every PR, issue and draft from this review. **Host fixes:** Compasless/arati_ws#43.
 
 **Who this is for:** the Claude Code session, or the person, that has write access to `RakibulIslam1/srot-control-board`, `srot-ground-station` and `srot-esc-flasher`.
 
 **Why it was a folder here first:** the review ran in a session whose GitHub App has no access to the RakibulIslam1 repos. Both `git push` and "create issue" returned **403**. Everything is written out here instead, ready to file, following the same convention as the `pr-*.md` asks one level up.
 
 **Rules carried over** (see `../README.md` and `platform/cross-repo-contract.md`):
-- mongla_ws never commits to their repos. **Pull requests and issues only.**
+- arati_ws never commits to their repos. **Pull requests and issues only.**
 - **Written here is not filed.** Everything below is now filed; the table at the bottom has each URL.
 
 ---
@@ -17,7 +17,7 @@
 ```bash
 cd srot-control-board
 git fetch origin && git checkout -b review-2026-09-24/safety origin/main   # base was f1d3ba9
-git am ../mongla_ws/.claude/context/upstream/review-2026-09-24/srot-control-board/patches/*.patch
+git am ../arati_ws/.claude/context/upstream/review-2026-09-24/srot-control-board/patches/*.patch
 pio run          # NOT compiled in the review container (registry blocked) -- every env must build
 git push -u origin review-2026-09-24/safety
 ```
@@ -55,7 +55,7 @@ File one issue per file in [`srot-control-board/issues/`](srot-control-board/iss
 | 30 The Pico's USB printf can block for up to 1 s and trip its 250 ms watchdog | Medium |
 | 31 The RPM target is linear in a thrust-linear demand (it should be √); the same mistake is in thrust trim | Medium |
 | 32 The angular "drag feedforward" is positive feedback on measured rate | Medium (latent, defaults 0) |
-| 35 ESC_FLASHING.md puts Bluejay PWM (48/24 kHz) inside or next to the pinger bands; move to 96 kHz before any hydrophone work (host: fh1m/mongla_ws#45) | Medium |
+| 35 ESC_FLASHING.md puts Bluejay PWM (48/24 kHz) inside or next to the pinger bands; move to 96 kHz before any hydrophone work (host: Compasless/arati_ws#45) | Medium |
 
 **Caution: Not yet drafted.** The round-2 drafting was stopped part-way. What remains lives in the research reports below. Draft them from the reports, verifying each claim at `f1d3ba9` first:
 - **[`research/firmware_deep.md`](research/firmware_deep.md):** M2 move brake is open-loop; M3 no max-depth limit; M4 reversals near zero; M7 SD log format and ~5 Hz actual rate; M8 unpinned libraries; the 10 Lows; the failsafe matrix; and the proposals (a single failsafe evaluator, Pico/ESC health as an input, a self-describing log).
@@ -68,9 +68,9 @@ File one issue per file in [`srot-control-board/issues/`](srot-control-board/iss
   - F: IMU stamps are the send time;
   - also TIMESYNC, the latency and link budgets (1 KB TX buffer bursts), and contract-drift gaps (the drift test skips in this layout; FLARE_ORDER is host-only).
 
-  The **host half of A and B is fixed** in fh1m/mongla_ws#43 (`5cebe0d`); the firmware half still needs its draft.
-- **[`research/control_sota.md`](research/control_sota.md)** and **[`research/perception_sota.md`](research/perception_sota.md):** the SOTA comparisons with citations. Their host items are filed as fh1m/mongla_ws#44–#52.
-- **[`research/cad_review.md`](research/cad_review.md):** the full B-matrix derivation behind issue 00 and fh1m/mongla_ws#9.
+  The **host half of A and B is fixed** in Compasless/arati_ws#43 (`5cebe0d`); the firmware half still needs its draft.
+- **[`research/control_sota.md`](research/control_sota.md)** and **[`research/perception_sota.md`](research/perception_sota.md):** the SOTA comparisons with citations. Their host items are filed as Compasless/arati_ws#44–#52.
+- **[`research/cad_review.md`](research/cad_review.md):** the full B-matrix derivation behind issue 00 and Compasless/arati_ws#9.
 
 ## 3. `srot-ground-station`: issues
 
@@ -89,8 +89,8 @@ File each file in [`srot-ground-station/issues/`](srot-ground-station/issues/) t
 ---
 
 ## What is NOT here, and where it is
-- **Host-side (mongla_ws) fixes** from this review are on branch `claude/zealous-pascal-sdgidr`, with their PR on fh1m/mongla_ws.
-- **Host-side issues** are filed directly on fh1m/mongla_ws; the tracking issue links them all.
+- **Host-side (arati_ws) fixes** from this review are on branch `claude/zealous-pascal-sdgidr`, with their PR on Compasless/arati_ws.
+- **Host-side issues** are filed directly on Compasless/arati_ws; the tracking issue links them all.
 - **Duplicates we deliberately did not refile:** the joystick arm bypass (#6), mixer scale-down / PIDs wind up (#20), REQUEST_MESSAGE (#5), the flasher's SET_ADDRESS abort (flasher #1), and the frame selector (#25; issue 00 builds on it).
 
 ## Filed as

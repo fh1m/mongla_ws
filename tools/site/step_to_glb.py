@@ -6,10 +6,10 @@ OpenCascade, walks the assembly tree composing every placement, tessellates
 each part in its own colour, and writes:
 
   * a GLB in metres, one node per part, one primitive per colour -- the input
-    `tools/site/pack_hull.py` already packs into `docs/assets/cad/hull.mgla`;
+    `tools/site/pack_hull.py` already packs into `docs/assets/cad/hull.arti`;
   * with `--thrusters`, a JSON table of every motor and propeller instance:
     its composed placement and bounding box, which is what
-    `src/mongla_control/config/hull_geometry.yaml` transcribes.
+    `src/arati_control/config/hull_geometry.yaml` transcribes.
 
 The STEP's own axes are kept: z is the 702 mm long axis with the axial unit at
 +z, y is up, x is across -- the axes glTF and the site's viewer already use,
@@ -25,7 +25,7 @@ OpenCascade is not a dependency of the stack. Install it in its own venv:
     python3 -m venv ~/.venvs/cad
     PYTHONNOUSERSITE=1 env -u PYTHONPATH ~/.venvs/cad/bin/python -m pip install cadquery-ocp 'numpy<2'
     PYTHONNOUSERSITE=1 env -u PYTHONPATH ~/.venvs/cad/bin/python -I \\
-        tools/site/step_to_glb.py Mongla.step -o hull.glb --thrusters thrusters.json \\
+        tools/site/step_to_glb.py Arati.step -o hull.glb --thrusters thrusters.json \\
         --origin-mm -19.693 21.668 3.822
     python3 tools/site/pack_hull.py hull.glb
 """
@@ -60,7 +60,7 @@ THRUSTER_PARTS = ('A2212', 'T200')        # motor and propeller part-name prefix
 
 
 def read(path: Path):
-    doc = TDocStd_Document(TCollection_ExtendedString('mongla'))
+    doc = TDocStd_Document(TCollection_ExtendedString('arati'))
     r = STEPCAFControl_Reader()
     r.SetNameMode(True)
     r.SetColorMode(True)
@@ -180,7 +180,7 @@ def write_glb(parts, out: Path, origin_mm=(0.0, 0.0, 0.0)) -> None:
         if prims:
             meshes.append({'name': name, 'primitives': prims})
             nodes.append({'name': name, 'mesh': len(meshes) - 1})
-    gltf = {'asset': {'version': '2.0', 'generator': 'mongla step_to_glb.py'},
+    gltf = {'asset': {'version': '2.0', 'generator': 'arati step_to_glb.py'},
             'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}], 'nodes': nodes,
             'meshes': meshes, 'materials': materials, 'accessors': accessors,
             'bufferViews': views, 'buffers': [{'byteLength': len(blob)}]}

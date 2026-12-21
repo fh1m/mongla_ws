@@ -55,7 +55,7 @@ def hashes(folder: Path, globs=('*',)) -> dict:
 
 def fw_floor(root: Path):
     """The firmware behaviour revision this code refuses to arm below."""
-    p = root / 'src/mongla_control/mongla_control/fc/srot_protocol.py'
+    p = root / 'src/arati_control/arati_control/fc/srot_protocol.py'
     m = re.search(r'^FW_BEHAVIOUR_REV_REQUIRED\s*=\s*(\d+)', p.read_text(), re.M) \
         if p.is_file() else None
     return int(m.group(1)) if m else None
@@ -98,21 +98,21 @@ def manifest(root: Path, commit_desc: str) -> dict:
         'software': 'built and active',
         'vehicle_gate': 'not run',
         'board_firmware_rev_required': fw_floor(root),
-        'models': hashes(root / 'src/mongla_vision/models', MODEL_GLOBS),
+        'models': hashes(root / 'src/arati_vision/models', MODEL_GLOBS),
         'models_outside_tree': hashes(home / 'hailo_models'),
-        'calibration': hashes(root / 'src/mongla_vision/config/calibration', ('*.json',)),
+        'calibration': hashes(root / 'src/arati_vision/config/calibration', ('*.json',)),
         # Runtime binding searches the persistent deck before shipped files.
         # Hash all candidates and the launch/config inputs; a release-tree hash
         # alone cannot reproduce the camera geometry that ran on the vehicle.
         'deck_calibration': {
-            'path': str(home / 'mongla/deck/calibration'),
-            'files': hashes(home / 'mongla/deck/calibration', ('*.json',))},
+            'path': str(home / 'arati/deck/calibration'),
+            'files': hashes(home / 'arati/deck/calibration', ('*.json',))},
         'deck_configuration': {
-            'path': str(home / 'mongla/deck'),
-            'files': {str(p.relative_to(home / 'mongla/deck')): sha256(p)
-                      for p in sorted((home / 'mongla/deck').rglob('*'))
+            'path': str(home / 'arati/deck'),
+            'files': {str(p.relative_to(home / 'arati/deck')): sha256(p)
+                      for p in sorted((home / 'arati/deck').rglob('*'))
                       if p.is_file() and p.suffix in ('.yaml', '.yml', '.json')}},
-        'hull_geometry': hashes(root / 'src/mongla_control/config', ('hull_geometry.yaml',)),
+        'hull_geometry': hashes(root / 'src/arati_control/config', ('hull_geometry.yaml',)),
         'ros_distro': os.environ.get('ROS_DISTRO'),
         'hailortcli': _run(['hailortcli', '--version']) or None,
         'apt': apt_versions(),

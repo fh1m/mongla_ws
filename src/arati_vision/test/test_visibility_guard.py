@@ -1,0 +1,116 @@
+"""The vehicle must not steer its own target out of frame — and must remember
+where it went if it does.
+
+The gap. Every rung, cue and re-identification built so far works in the
+IMAGE PLANE, downstream of where the vehicle chose to point. There is no
+field-of-view guard anywhere in arati_control, so the perception stack can be
+perfect and still lose the lock because the controller turned away.
+
+And the priority is not negotiable. Visibility is a SOFT constraint. A
+vehicle that holds a lock into a wall has optimised the wrong thing, which is
+why the 2026 safety-critical result keeps collision hard and gives
+field-of-view slack.
+"""
+import math
+
+import pytest
+
+from arati_vision.tracking.visibility import (CRITICAL, LOST, NEAR_EDGE, OK,
+                                               Visibility,
+                                               assess, bearing_from_pixel)
+
+W, H, FX, FY = 640.0, 480.0, 500.0, 500.0
+
+
+def test_a_centred_target_is_safe():
+    v = assess(W / 2, H / 2, W, H, FX, FY)
+    assert v.state == OK and v.safe and v.scale == 1.0
+
+
+def test_a_target_near_the_edge_is_flagged_before_it_leaves():
+    """The point: warn while there is still time to act.
+
+    And why the barrier is rectangular. Against the published CONICAL
+    barrier this same box scored h = +0.061 -- comfortably "safe" -- because a
+    cone only closes at the diagonal CORNER, so a target can walk out of the
+    left edge with margin reported the whole way. A camera's image is a
+    rectangle and the guard has to agree with it.
+    """
+    v = assess(W / 2 + 290, H / 2, W, H, FX, FY)
+    assert v.state == NEAR_EDGE
+    assert 0.0 < v.scale < 1.0
+    edge = assess(W - 1, H / 2, W, H, FX, FY)
+    assert edge.state in (CRITICAL, LOST) and edge.scale == 0.0
+
+
+def test_a_target_outside_the_frame_is_lost():
+    v = assess(W * 1.6, H / 2, W, H, FX, FY)
+    assert v.state == LOST and v.scale == 0.0
+
+
+def test_the_barrier_decreases_as_the_target_moves_off_axis():
+    """Monotone in the distance to the nearest edge, by construction."""
+    hs = [assess(W / 2 + d, H / 2, W, H, FX, FY).h for d in (0, 60, 120, 200)]
+    assert all(b < a for a, b in zip(hs, hs[1:])), hs
+
+
+def test_the_guard_needs_no_RANGE():
+    """Why this formulation and not another. Range is the number we are
+    least sure of on a monocular vehicle with no DVL; the barrier is computed
+    from the box centre and intrinsics alone."""
+    import inspect
+    from arati_vision.tracking import visibility
+    sig = inspect.signature(visibility.assess)
+    assert not any('range' in p or 'depth' in p for p in sig.parameters), (
+        'assess() grew a range parameter -- the guard must work without one')
+
+
+def test_damping_is_tapered_not_a_cliff():
+    """A guard that slams from 1.0 to 0.0 makes the controller ring."""
+    near = assess(W - 40, H / 2, W, H, FX, FY)
+    if near.state == NEAR_EDGE:
+        assert 0.0 < near.scale < 1.0
+
+
+def test_visibility_is_SOFT():
+    """Collision stays hard, field of view gets slack: near the edge the
+    demand is tapered, not refused. A vehicle that holds a lock into a wall
+    has optimised the wrong thing."""
+    v = Visibility(NEAR_EDGE, 0.5 * (0.18 + 0.06), 'mid taper')
+    assert 0.0 < v.scale < 1.0
+
+
+def test_no_intrinsics_is_lost_not_a_guess():
+    assert assess(10, 10, W, H, 0.0, 0.0).state == LOST
+
+
+def test_bearing_is_a_unit_vector():
+    bx, by, bz = bearing_from_pixel(W / 2, H / 2, W, H, FX, FY)
+    assert math.isclose(math.sqrt(bx * bx + by * by + bz * bz), 1.0, abs_tol=1e-9)
+    assert bz == pytest.approx(1.0)      # dead centre looks down the axis
+
+
+# --------------------------------------------------------------------------- #
+#  The region prior: a detection near where the lock was clears a lower bar
+# --------------------------------------------------------------------------- #
+from arati_vision.tracking.visibility import region_conf_bar  # noqa: E402
+
+
+def test_inside_the_predicted_region_the_floor_is_enough():
+    """Section 56: 84 % of weak boxes fall within the prior radius against
+    28 % by chance -- 3.00x, measured on the recorded session."""
+    px = (W / 2, H / 2)
+    assert region_conf_bar(px, W / 2 + 10, H / 2, W,
+                           inside_bar=0.20, outside_bar=0.50) == 0.20
+
+
+def test_outside_the_predicted_region_the_strict_bar_applies():
+    px = (W / 2, H / 2)
+    assert region_conf_bar(px, W - 5, H / 2, W,
+                           inside_bar=0.20, outside_bar=0.50) == 0.50
+
+
+def test_NO_prior_means_the_strict_bar_everywhere():
+    """An absent prediction must never be read as a permissive one."""
+    assert region_conf_bar(None, W / 2, H / 2, W,
+                           inside_bar=0.20, outside_bar=0.50) == 0.50

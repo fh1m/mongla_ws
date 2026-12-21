@@ -1,4 +1,4 @@
-# Mongla -- third-party Python packages (pip)
+# Arati -- third-party Python packages (pip)
 # ----------------------------------------------------------------------
 # What the code imports that ROS does not provide. ROS packages (rclpy,
 # sensor_msgs, vision_msgs, ...) come from apt: ROS 2 Jazzy on the vehicle

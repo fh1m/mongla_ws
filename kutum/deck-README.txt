@@ -20,9 +20,9 @@ The deck: everything the operator sets on the day, in one place.
 Nothing about the venue goes in bringup.yaml: a value set in both is refused
 at launch. Edit, then check before anything moves:
 
-  ros2 run mongla_manager bringup_check
+  ros2 run arati_manager bringup_check
 
-Survey a prop into the course:  ros2 run mongla_localization course_survey --help
+Survey a prop into the course:  ros2 run arati_localization course_survey --help
 The full guide: .claude/context/missions/course-file.md in the repository.
 
-~/.mongla is a link to this folder, so older paths still work.
+~/.arati is a link to this folder, so older paths still work.

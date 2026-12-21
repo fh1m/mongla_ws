@@ -9,8 +9,8 @@
 
 ### 1.1 The DSL is a Python API, not a language
 
-`src/mongla_planner/mongla_planner/mongla_dsl.py` — **3 121 lines, one class**. No lexer, no
-parser, no AST, no external mission format. A mission *is* a Python function `run(mongla, log)`.
+`src/arati_planner/arati_planner/arati_dsl.py` — **3 121 lines, one class**. No lexer, no
+parser, no AST, no external mission format. A mission *is* a Python function `run(arati, log)`.
 ≈110 public methods: open-loop motion, exactly **two** closed-loop vision verbs
 (`vision.align`, `vision.move`), vision queries, metric geometry, course/heading, detector
 control, and a `__getattr__` escape hatch to the raw client (`:3104`).
@@ -20,7 +20,7 @@ control, and a `__getattr__` escape hatch to the raw client (`:3104`).
 - **Budget** (`run_budget.py`): the clock starts on a successful **arm**, not at script start;
   `remaining_s = total − reserve − elapsed` with a **structurally unspendable reserve**;
   `verdict()` judges on **worst case**, never best, and returns `full / fallback / skip`.
-- **Deadlines** (`mongla_dsl.py:1014-1057`): `with task(name, deadline_s=)` cancels the goal
+- **Deadlines** (`arati_dsl.py:1014-1057`): `with task(name, deadline_s=)` cancels the goal
   **in flight** and raises `TaskAbandoned`; nested tasks keep the earlier deadline; `stop`,
   `surface`, `disarm`, `pause` are never blocked by an expired deadline.
 - **Fallbacks** (`resilience.py`): `retry` / `never_fails` / `selector`, taking **callables, never
@@ -51,7 +51,7 @@ control, and a `__getattr__` escape hatch to the raw client (`:3104`).
 *"will not fail loudly — those verbs are refused and the plan continues."* **The code did the
 opposite.**
 `vehicle_profile.has_heading_lock` (False on srot) has **zero callers**;
-`LockHeadingState._run` dispatches `mongla.lock_heading()` unconditionally; srot refuses it;
+`LockHeadingState._run` dispatches `arati.lock_heading()` unconditionally; srot refuses it;
 the DSL raises `MoveFailed`; `base_state.py:49-55` converts any exception to **ABORT**; and every
 plan wires `ABORT: 'SURFACE'` on `LOCK_HDG`.
 

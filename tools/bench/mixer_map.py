@@ -95,8 +95,8 @@ _HEAD = re.compile(r'link=(\d+) armed=(\d+) bidir=(\d+) rpm_mode=(\d+) loop=(\d+
 DSHOT_A_MIN, DSHOT_B_MIN, DSHOT_SPAN = 48, 1048, 999
 
 # Vectorized diagnostic decoder; production Board lifetime uses the shared
-# mongla_control driver/link. Run this tool from the workspace (source path is
-# added below) or with mongla_control installed. Copying this file alone to /tmp
+# arati_control driver/link. Run this tool from the workspace (source path is
+# added below) or with arati_control installed. Copying this file alone to /tmp
 # is no longer a supported board connection workflow. No ROS runtime is needed
 # for low-level FC/link imports. The scalar/vector decoder contract is tested.
 def dshot_signed(v):
@@ -180,13 +180,13 @@ class Board:
     """One exclusive serial owner, using the same receive/heartbeat contract as missions."""
     def __init__(self, port: str | None = None):
         from pymavlink import mavutil
-        source = Path(__file__).resolve().parents[2] / 'src' / 'mongla_control'
+        source = Path(__file__).resolve().parents[2] / 'src' / 'arati_control'
         if source.is_dir():
             sys.path.insert(0, str(source))
-        from mongla_control.fc import srot_protocol as sp
-        from mongla_control.fc.port_guard import PortGuard
-        from mongla_control.fc.srot_fc import SrotFC
-        from mongla_control.fc.srot_link import SrotStandaloneLink
+        from arati_control.fc import srot_protocol as sp
+        from arati_control.fc.port_guard import PortGuard
+        from arati_control.fc.srot_fc import SrotFC
+        from arati_control.fc.srot_link import SrotStandaloneLink
         port = port or _resolve(MAV_GLOB, 'SROT MAVLink port')
         self.guard = PortGuard(port)
         self.guard.acquire()
@@ -226,7 +226,7 @@ class Board:
             time.sleep(0.05)
 
     def set_mode(self, mode_int: int) -> bool:
-        from mongla_control.fc import srot_protocol as sp
+        from arati_control.fc import srot_protocol as sp
         self.link.check()
         ok, why = self.fc.set_mode(sp.mode_name(mode_int), timeout=3.0)
         if not ok:
@@ -234,7 +234,7 @@ class Board:
         return ok
 
     def mode(self, timeout: float = 3.0):
-        from mongla_control.fc import srot_protocol as sp
+        from arati_control.fc import srot_protocol as sp
         self.link.check()
         return sp.MODE_INTS.get(self.fc.get_mode())
 

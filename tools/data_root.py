@@ -15,22 +15,22 @@ The second is the expensive kind of mistake, because nothing failed. The run
 completed, the numbers were printed, and the artifacts evaporated hours later
 with no error anywhere.
 
-A memory note is not a fix. "use mongla_data/" was already written down and
+A memory note is not a fix. "use arati_data/" was already written down and
 the tools still defaulted to `/tmp`, so the default kept winning. The default
 is the fix; this module is that default, in one place, so the next tool that
 needs a data root cannot quietly reintroduce a sixth copy.
 
-Override with `$MONGLA_DATA` when a run belongs somewhere else.
+Override with `$ARATI_DATA` when a run belongs somewhere else.
 """
 from __future__ import annotations
 
 import os
 import pathlib
 
-ENV_VAR = 'MONGLA_DATA'
+ENV_VAR = 'ARATI_DATA'
 
 # The workspace's persistent data directory, beside `Ros_workspaces/`.
-_DEFAULT = (pathlib.Path(__file__).resolve().parents[3] / 'mongla_data')
+_DEFAULT = (pathlib.Path(__file__).resolve().parents[3] / 'arati_data')
 
 
 def _is_ram_disk(path: pathlib.Path) -> bool:

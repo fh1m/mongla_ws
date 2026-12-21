@@ -4,7 +4,7 @@
 `retrodict:=true` applies each flow sample at the instant it describes and
 replays the events after it. Its cost grows with how LATE a sample is and how
 often samples come, so it is measured at the vehicle's rates rather than
-argued: the board's IMU at 50 Hz (`/mongla/imu`, measured-bars "50.001 Hz"),
+argued: the board's IMU at 50 Hz (`/arati/imu`, measured-bars "50.001 Hz"),
 and flow while moving -- one interval per ~8 px of floor, which at 0.5 m/s and
 1 m over the floor with f ~741 px is ~46 a second -- each arriving `--late-ms`
 after its exposure.
@@ -30,7 +30,7 @@ def _arm(retro: bool, seconds: float, imu_hz: float, flow_hz: float,
     from rclpy.parameter import Parameter
     from geometry_msgs.msg import TwistWithCovarianceStamped
     from sensor_msgs.msg import Imu
-    from mongla_localization.localization_node import LocalizationNode
+    from arati_localization.localization_node import LocalizationNode
 
     node = LocalizationNode.__new__(LocalizationNode)
     import rclpy.node

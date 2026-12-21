@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """List the blackbox runs and read one: the verdict, then what happened, in order.
 
-    tools/pool/blackbox.py                  # every blackbox under ~/mongla/runs, newest last
+    tools/pool/blackbox.py                  # every blackbox under ~/arati/runs, newest last
     tools/pool/blackbox.py show DIR         # one run: verdict, then the timeline
     tools/pool/blackbox.py show latest      # the newest
 
-A blackbox is what `mission NAME --blackbox` leaves (mongla_planner/blackbox.py):
+A blackbox is what `mission NAME --blackbox` leaves (arati_planner/blackbox.py):
 bag/ and verdict.json. The timeline is read from the bag with rosbag2_py: every change
-of armed or mode on /mongla/state, and every /rosout line at WARN and above plus the
+of armed or mode on /arati/state, and every /rosout line at WARN and above plus the
 mission runner's own INFO lines, each at its time from the start of the run.
 Deeper questions go to the bag itself: the bag-dataframe skill (polars) or Lichtblick.
 """
@@ -19,8 +19,8 @@ import math
 import sys
 from pathlib import Path
 
-ROOTS = (Path.home() / 'mongla' / 'runs', Path.home() / 'mongla_runs')
-RUNNER = 'mongla_mission_runner'
+ROOTS = (Path.home() / 'arati' / 'runs', Path.home() / 'arati_runs')
+RUNNER = 'arati_mission_runner'
 LEVEL = {10: 'DEBUG', 20: 'INFO', 30: 'WARN', 40: 'ERROR', 50: 'FATAL'}
 
 
@@ -47,7 +47,7 @@ def timeline(events, t0: float) -> list[str]:
     """events: (stamp_s, topic, msg) in bag order -> the lines worth reading."""
     out, last = [], None
     for t, topic, m in events:
-        if topic == '/mongla/state':
+        if topic == '/arati/state':
             now = ('ARMED' if m.armed else 'disarmed', m.mode or '--')
             if now != last:
                 depth = '--' if not math.isfinite(m.depth_m) else f'{-m.depth_m:.2f} m'
@@ -67,7 +67,7 @@ def read_bag(bag: Path):
     reader.open(rosbag2_py.StorageOptions(uri=str(bag), storage_id='mcap'),
                 rosbag2_py.ConverterOptions('cdr', 'cdr'))
     types = {t.name: t.type for t in reader.get_all_topics_and_types()}
-    wanted = [t for t in ('/mongla/state', '/rosout') if t in types]
+    wanted = [t for t in ('/arati/state', '/rosout') if t in types]
     reader.set_filter(rosbag2_py.StorageFilter(topics=wanted))
     cls = {t: get_message(types[t]) for t in wanted}
     while reader.has_next():
@@ -83,7 +83,7 @@ def show(d: Path) -> int:
         print(f"  failure: {v['failure']}")
     events = list(read_bag(d / 'bag'))
     if not events:
-        print('  the bag has no /mongla/state or /rosout: was the manager running?')
+        print('  the bag has no /arati/state or /rosout: was the manager running?')
         return 1
     print()
     for line in timeline(events, events[0][0]):
@@ -99,7 +99,7 @@ def main(argv=None) -> int:
     runs = find()
     if a.cmd == 'list':
         if not runs:
-            print('no blackbox runs yet: mission NAME --blackbox, or list it in ~/mongla/deck/blackbox')
+            print('no blackbox runs yet: mission NAME --blackbox, or list it in ~/arati/deck/blackbox')
         for d in runs:
             print(row(d))
         return 0

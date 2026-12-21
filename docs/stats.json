@@ -6,33 +6,33 @@
   "xfailed": 0,
   "xpassed": 0,
   "suites": {
-    "mongla_control": {
+    "arati_control": {
       "passed": 2059,
       "failed": 0
     },
-    "mongla_vision": {
+    "arati_vision": {
       "passed": 2047,
       "skipped": 3,
       "failed": 0
     },
-    "mongla_manager": {
+    "arati_manager": {
       "passed": 1237,
       "skipped": 7,
       "failed": 0
     },
-    "mongla_planner": {
+    "arati_planner": {
       "passed": 713,
       "failed": 0
     },
-    "mongla_localization": {
+    "arati_localization": {
       "passed": 525,
       "failed": 0
     },
-    "mongla_runtime": {
+    "arati_runtime": {
       "passed": 72,
       "failed": 0
     },
-    "mongla_batighor": {
+    "arati_batighor": {
       "passed": 380,
       "failed": 0
     },
@@ -43,23 +43,23 @@
   },
   "code": {
     "packages": {
-      "mongla_vision": {
+      "arati_vision": {
         "loc": 29132,
         "test_files": 199
       },
-      "mongla_control": {
+      "arati_control": {
         "loc": 13320,
         "test_files": 97
       },
-      "mongla_planner": {
+      "arati_planner": {
         "loc": 9834,
         "test_files": 70
       },
-      "mongla_manager": {
+      "arati_manager": {
         "loc": 11041,
         "test_files": 108
       },
-      "mongla_localization": {
+      "arati_localization": {
         "loc": 4495,
         "test_files": 36
       }

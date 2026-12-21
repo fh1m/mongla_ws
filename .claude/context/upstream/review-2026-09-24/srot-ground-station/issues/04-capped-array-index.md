@@ -1,6 +1,6 @@
 # "Save to flash" stops seeing the board's answer after 200 STATUSTEXTs or 50 ACKs: a SAVE FAILED shows as "accepted" or "no reply", and the blackbox stops logging status lines
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws to follow).
 
 ## Summary
 `statusText` is capped at 200 entries and `acks` at 50 by `slice(-N)`. Once either array is full, **its length stops growing**. `saveParams()` and the blackbox recorder both find "new" entries by remembering `array.length` and later reading `array.slice(thatLength)`. At the cap that slice is **always empty**, so neither sees anything that arrives afterwards.

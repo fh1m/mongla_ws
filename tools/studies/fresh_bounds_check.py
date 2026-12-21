@@ -26,10 +26,10 @@ import time
 
 import rclpy
 from rclpy.node import Node
-from mongla_interfaces.msg import DetectionFrame
+from arati_interfaces.msg import DetectionFrame
 
-from mongla_vision import qos
-from mongla_control.motion_vision import (
+from arati_vision import qos
+from arati_control.motion_vision import (
     _fresh_bounds, _freshness,
     VISION_FRESH_FULL_MAX_S, VISION_FRESH_ZERO_MAX_S,
 )
@@ -37,11 +37,11 @@ from mongla_control.motion_vision import (
 
 class _Watch(Node):
     def __init__(self, camera):
-        super().__init__('mongla_fresh_bounds_check')
+        super().__init__('arati_fresh_bounds_check')
         self.ages, self.gaps = [], []
         self._last_cap = None
         self.create_subscription(
-            DetectionFrame, f'/mongla/vision/{camera}/detections',
+            DetectionFrame, f'/arati/vision/{camera}/detections',
             self._cb, qos.DETECTIONS)
 
     def _cb(self, msg):

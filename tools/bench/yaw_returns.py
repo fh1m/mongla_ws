@@ -133,9 +133,9 @@ def record(seconds: float, out: str, device: str) -> int:
     import cv2
     import rclpy
     from geometry_msgs.msg import Vector3Stamped
-    from mongla_interfaces.msg import MonglaState
-    from mongla_vision.cameras.v4l2_mailbox import V4L2MailboxCamera
-    from mongla_vision.flow.flow_math import solve_planar_motion
+    from arati_interfaces.msg import AratiState
+    from arati_vision.cameras.v4l2_mailbox import V4L2MailboxCamera
+    from arati_vision.flow.flow_math import solve_planar_motion
 
     gyr, yaw = [], []
     rclpy.init()
@@ -149,8 +149,8 @@ def record(seconds: float, out: str, device: str) -> int:
         if np.isfinite(m.yaw_deg):
             yaw.append((time.time(), float(m.yaw_deg)))
 
-    node.create_subscription(Vector3Stamped, '/mongla/imu_rates', on_rates, 50)
-    node.create_subscription(MonglaState, '/mongla/state', on_state, 50)
+    node.create_subscription(Vector3Stamped, '/arati/imu_rates', on_rates, 50)
+    node.create_subscription(AratiState, '/arati/state', on_state, 50)
     threading.Thread(target=rclpy.spin, args=(node,), daemon=True).start()
     cam = V4L2MailboxCamera(device=device, width=640, height=360, fps=210)
     img, prev, prev_t = [], None, None
@@ -194,7 +194,7 @@ def main(argv=None) -> int:
     ap.add_argument('--self-test', action='store_true')
     ap.add_argument('--record', type=float, metavar='SECONDS')
     ap.add_argument('--out', default='yaw_returns.npz')
-    ap.add_argument('--device', default='/dev/mongla_cam_downward')
+    ap.add_argument('--device', default='/dev/arati_cam_downward')
     ap.add_argument('--analyse', metavar='NPZ')
     a = ap.parse_args(argv)
     if a.self_test:

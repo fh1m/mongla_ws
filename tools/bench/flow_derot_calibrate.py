@@ -53,13 +53,13 @@ import time
 import cv2
 import numpy as np
 import rclpy
-from mongla_vision import image_msg
+from arati_vision import image_msg
 from geometry_msgs.msg import Vector3Stamped
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, QoSReliabilityPolicy
 from sensor_msgs.msg import Image
 
-from mongla_vision.flow.flow_features import detect_corners
+from arati_vision.flow.flow_features import detect_corners
 
 _MIN_SAMPLES = 60
 _MIN_ROT_SPREAD_PX = 3.0      # sd of the rotation regressor, in pixels
@@ -71,10 +71,10 @@ class Collector(Node):
         self.imgs = []
         self.rates = []
         self.create_subscription(
-            Image, f'/mongla/vision/{cam}/image_raw', self.imgs.append,
+            Image, f'/arati/vision/{cam}/image_raw', self.imgs.append,
             QoSProfile(depth=1, reliability=QoSReliabilityPolicy.BEST_EFFORT))
         self.create_subscription(
-            Vector3Stamped, '/mongla/imu_rates',
+            Vector3Stamped, '/arati/imu_rates',
             lambda m: self.rates.append(
                 (m.header.stamp.sec + m.header.stamp.nanosec * 1e-9,
                  m.vector.x, m.vector.y)), 50)

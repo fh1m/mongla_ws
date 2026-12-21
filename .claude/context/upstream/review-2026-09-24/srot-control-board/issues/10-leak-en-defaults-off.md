@@ -1,6 +1,6 @@
 # LEAK_EN defaults to 0: leak sensing, the leak pre-arm and the leak failsafe are all off by default, and a disabled sensor reports "dry"
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 `LEAK_EN` defaults to 0. With it at 0:

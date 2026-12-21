@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Draw where Mongla's foam and ballast go, on the hull's own CAD.
+"""Draw where Arati's foam and ballast go, on the hull's own CAD.
 
     PYTHONNOUSERSITE=1 env -u PYTHONPATH ~/.venvs/cad/bin/python -I \\
-        tools/site/fig_buoyancy.py Mongla.step [-o docs/imgs/readme/buoyancy.webp]
+        tools/site/fig_buoyancy.py Arati.step [-o docs/imgs/readme/buoyancy.webp]
 
 The hull is tessellated from the STEP in the frame of `hull_geometry.yaml`
 (z the long axis, stern +z, y up, starboard +x), so the zones are drawn in
@@ -35,7 +35,7 @@ from OCP.TopLoc import TopLoc_Location                # noqa: E402
 from OCP.TopoDS import TopoDS                         # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-GEOMETRY = ROOT / 'src' / 'mongla_control' / 'config' / 'hull_geometry.yaml'
+GEOMETRY = ROOT / 'src' / 'arati_control' / 'config' / 'hull_geometry.yaml'
 
 # The foam slab: inside the vertical tunnels (z +-120) and between the roll pods'
 # jets (x +-74), on the top deck (y 78 up). Rigid PU panel core, no skins.
@@ -146,9 +146,9 @@ def draw(T: np.ndarray):
            "  outputs near zero (srot_replay.py --review).\n"
            "3 Zero depth floating untouched.")
     ax.text(0, 1, txt, color=FG, fontsize=8.3, family='monospace', va='top')
-    fig.text(0.03, 0.975, 'MONGLA - where the buoyancy goes', color=FG, fontsize=16,
+    fig.text(0.03, 0.975, 'ARATI - where the buoyancy goes', color=FG, fontsize=16,
              family='monospace', weight='bold')
-    fig.text(0.40, 0.977, 'CAD: Mongla.step, seven thrusters; green = foam, amber = ballast, '
+    fig.text(0.40, 0.977, 'CAD: Arati.step, seven thrusters; green = foam, amber = ballast, '
              'red = remove, blue = keep the jets clear', color='#8a8f98', fontsize=9,
              family='monospace')
     return fig

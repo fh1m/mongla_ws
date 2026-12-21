@@ -1,6 +1,6 @@
 # SOTA sources: INDI (Incremental Nonlinear Dynamic Inversion) underwater, and INDI-QP allocation
 
-Research sweep for the mongla AUV control programme. Focus: the actual update equations,
+Research sweep for the arati AUV control programme. Focus: the actual update equations,
 angular-acceleration estimation and filter sync, INDI-QP formulation, sensitivity to
 control-effectiveness-matrix error, actuator quantisation/deadband treatment, loop rate,
 and numbers vs baseline — underwater specifically. Written incrementally; see rules at

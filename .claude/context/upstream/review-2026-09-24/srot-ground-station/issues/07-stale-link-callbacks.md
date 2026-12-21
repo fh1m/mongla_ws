@@ -1,6 +1,6 @@
 # A closed link's late 'close'/'error' event can stop the NEW link's GCS heartbeat (callbacks are not bound to the link instance), and a USB serial link never reconnects
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws to follow).
 
 ## Summary
 `MavlinkConnection.connect()` gives each link a callback object whose `onStatus` writes to the **connection-wide** status and starts or stops the **connection-wide** heartbeat. When the operator reconnects, `connect()` calls `disconnect()`, which calls `link.close()`. For `SerialLink`, `port.close()` completes asynchronously and then emits `'close'`, which calls the **old** link's callback: `setStatus({connected:false})` + `stopHeartbeat()`. If that event lands *after* the new link has reported `connected: true` (switching serial → UDP, USB → LoRa-bridge COM port, or a slow close on Windows), the new, healthy link is marked disconnected and **its heartbeat is stopped**. The board then surfaces after `GCS_FAILSAFE_MS`, and every command button is disabled.

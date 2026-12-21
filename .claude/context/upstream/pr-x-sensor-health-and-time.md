@@ -1,6 +1,6 @@
 # PR request: three changes to what the board says about its own sensors
 
-From: `mongla_ws` (companion, MAVLink compid 191; then named duburi_ws)
+From: `arati_ws` (companion, MAVLink compid 191; then named duburi_ws)
 Date: 2026-09-11
 Status: opened 2026-11-10 as [issue #76](https://github.com/RakibulIslam1/srot-control-board/issues/76), after two months unsent.
 Firmware read: behaviour rev 14 (`config.h:805`), `src/comms/mav_stream.cpp`

@@ -22,13 +22,13 @@ import sys
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('bag')
-    ap.add_argument('--topic', default='/mongla/vision/forward/detections')
+    ap.add_argument('--topic', default='/arati/vision/forward/detections')
     ap.add_argument('--bar', type=float, default=0.50,
                     help='the ACTING threshold; below this is "weak"')
     args = ap.parse_args()
 
     from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
-    from mongla_vision.detection.recorded import RecordedDetections
+    from arati_vision.detection.recorded import RecordedDetections
 
     r = SequentialReader()
     r.open(StorageOptions(uri=args.bag, storage_id='mcap'),

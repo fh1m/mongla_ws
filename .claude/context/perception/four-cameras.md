@@ -26,10 +26,10 @@ beside the deck instead:
 
 | file | what it is |
 |---|---|
-| `~/mongla/datasheets/decxin/DECXIN-2M-2159V2-module-spec.pdf` | the module's sample approval sheet (10 pages, Chinese): sensor, lens, modes, power, drawing, inspection limits |
-| `~/mongla/datasheets/decxin/TPT_U20-AR0234-manual-V1.2.pdf` | the USB bridge board's operating manual (9 pages, Chinese): UVC controls, trigger modes, trigger timing, pinout |
+| `~/arati/datasheets/decxin/DECXIN-2M-2159V2-module-spec.pdf` | the module's sample approval sheet (10 pages, Chinese): sensor, lens, modes, power, drawing, inspection limits |
+| `~/arati/datasheets/decxin/TPT_U20-AR0234-manual-V1.2.pdf` | the USB bridge board's operating manual (9 pages, Chinese): UVC controls, trigger modes, trigger timing, pinout |
 
-Both are on the dev box and on Kutum, and `kutum/backup.sh` pulls `~/mongla/datasheets`.
+Both are on the dev box and on Kutum, and `kutum/backup.sh` pulls `~/arati/datasheets`.
 SHA-256: module sheet `05907758…be653`, bridge manual `df6e65fd…594da`.
 
 ### The module (DECXIN-2M-2159V2)
@@ -106,9 +106,9 @@ add bandwidth: everything behind it shares the bus of the port it hangs from.
 The hub: powered from the vehicle's 5 V regulator, not from a wall adapter; it must not feed
 power back into the Pi's port; short shielded leads with strain relief and a ferrite near each
 end. On Kutum today controller A is `xhci-hcd.1` (the left DECXIN and the board) and controller B
-is `xhci-hcd.0` (the right DECXIN). udev names them `/dev/mongla_cam_forward` (left) and
-`/dev/mongla_cam_forward_right`; how left was measured is in the rules file.
-Camera identity is the physical path (`kutum/system/udev/99-mongla-cameras.rules`), and
+is `xhci-hcd.0` (the right DECXIN). udev names them `/dev/arati_cam_forward` (left) and
+`/dev/arati_cam_forward_right`; how left was measured is in the rules file.
+Camera identity is the physical path (`kutum/system/udev/99-arati-cameras.rules`), and
 through a hub that path includes the hub port, so each camera keeps its name as long as it
 stays in the same hub port and the hub in the same Pi port. Label both.
 
@@ -165,7 +165,7 @@ Bench, in air, the hull on a table. Raw `v4l2-ctl --stream-mmap` unless a row sa
 
 | what | result |
 |---|---|
-| roles | `/dev/mongla_cam_forward` (USB controller 1), `/dev/mongla_cam_forward_right` and `/dev/mongla_cam_downward` (both on controller 0) |
+| roles | `/dev/arati_cam_forward` (USB controller 1), `/dev/arati_cam_forward_right` and `/dev/arati_cam_downward` (both on controller 0) |
 | DECXIN, free running (mode 0), 1280x720 MJPG | **120.23 fps** each |
 | DECXIN as found | both stored in **hardware trigger (mode 2)**, manual exposure, and delivering **no frames** in 6 s: nothing was pulsing the trigger pin. Durbin's host leaves them in that mode on purpose; our profiles set mode 0 at every open, which is why the stack still sees them |
 | DECXIN software trigger (mode 1) at `hue` 20, 30, 60, 90, 120 | **no frames**, set before the stream or during it. The manual says frames at the `hue` rate |

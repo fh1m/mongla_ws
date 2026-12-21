@@ -1,6 +1,6 @@
 # After a window reload Bondor shows "Link OK" with every command disabled, including Disarm, while the main process keeps heartbeating the vehicle. The GCS heartbeat does not depend on the UI being alive
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws to follow).
 
 ## Summary
 The MAVLink connection and its 1 Hz GCS heartbeat live in the **main** process. The UI state lives in the **renderer**. The two are joined only by *change* events (`EVT_STATUS`), and the renderer never asks for the current status at startup. So:

@@ -1,6 +1,6 @@
 # ESP-NOW input from the second board is unauthenticated and not NaN-checked: a spoof can trigger a surface, and NaN disables the low-battery failsafe and voltage compensation
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 `espnow_link::onRecv` accepts any ESP-NOW frame that has the right magic number. It ignores the sender MAC, uses no encryption or sequence number, and never checks that `aux_voltage` is finite. That voltage feeds the thruster-battery failsafe and the mixer's voltage compensation. A NaN (from an ADC or firmware bug on the second board, or a crafted frame) makes the failsafe test permanently false and poisons the compensation filter. A spoofed low voltage held for 3 s surfaces the vehicle.

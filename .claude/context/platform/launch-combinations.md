@@ -28,7 +28,7 @@ Hailo-8, forward and downward cameras.
 ## 0. Every terminal
 
 ```bash
-cd ~/mongla_ws                                    # on Kutum; ROS and the workspace are already sourced
+cd ~/arati_ws                                    # on Kutum; ROS and the workspace are already sourced
 source tools/pool/pool_session.sh gate_practice_am   # same label in every terminal
 ```
 
@@ -36,16 +36,16 @@ On a dev box, `cd` to your checkout and `source install/setup.bash` first; Kutum
 `env.sh` does both for every shell on the vehicle.
 
 `pool_session.sh` puts the bag, the scorecard and every node's log for this run
-in one folder, `~/mongla_runs/<label>`. Source it — executing it does nothing.
+in one folder, `~/arati_runs/<label>`. Source it — executing it does nothing.
 
 ---
 
 ## 1. Before anything arms
 
 ```bash
-ros2 run mongla_manager connect --watch          # everything the board sends; Ctrl-C to stop
-ros2 run mongla_manager bringup_check            # grades each subsystem; exits non-zero on a FAIL
-ros2 run mongla_manager bringup_check --strict   # a WARN is also a failure: the pre-mission gate
+ros2 run arati_manager connect --watch          # everything the board sends; Ctrl-C to stop
+ros2 run arati_manager bringup_check            # grades each subsystem; exits non-zero on a FAIL
+ros2 run arati_manager bringup_check --strict   # a WARN is also a failure: the pre-mission gate
 ```
 
 `connect` **reports** and always exits 0. `bringup_check` **grades**. Look with
@@ -64,15 +64,15 @@ one capability at a time.
 
 | what you want | command |
 |---|---|
-| the vehicle: board, both cameras, detectors, lock ladder, flow | `ros2 launch mongla_manager bringup.launch.py pool_depth_m:=1.6` |
-| control only (board + `/mongla/move`), a bench session | `ros2 launch mongla_manager bringup.launch.py vision:=false` |
-| + a different forward model | `ros2 launch mongla_manager bringup.launch.py fwd_model:=<stem>` |
-| without the downward camera's velocity | `ros2 launch mongla_manager bringup.launch.py flow:=false` |
-| + the lock ladder on one class | `ros2 launch mongla_manager bringup.launch.py vision:=true lock_class:=gate` |
-| no localization | `ros2 launch mongla_manager bringup.launch.py localization:=false` |
-| + Batighor on http://\<pi\>:8000 | `ros2 launch mongla_manager bringup.launch.py vision:=true batighor:=true` |
-| a named serial device | `ros2 launch mongla_manager bringup.launch.py mav_device:=/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0` |
-| on the bench, in air | `ros2 launch mongla_manager bringup.launch.py vision:=true medium:=air` |
+| the vehicle: board, both cameras, detectors, lock ladder, flow | `ros2 launch arati_manager bringup.launch.py pool_depth_m:=1.6` |
+| control only (board + `/arati/move`), a bench session | `ros2 launch arati_manager bringup.launch.py vision:=false` |
+| + a different forward model | `ros2 launch arati_manager bringup.launch.py fwd_model:=<stem>` |
+| without the downward camera's velocity | `ros2 launch arati_manager bringup.launch.py flow:=false` |
+| + the lock ladder on one class | `ros2 launch arati_manager bringup.launch.py vision:=true lock_class:=gate` |
+| no localization | `ros2 launch arati_manager bringup.launch.py localization:=false` |
+| + Batighor on http://\<pi\>:8000 | `ros2 launch arati_manager bringup.launch.py vision:=true batighor:=true` |
+| a named serial device | `ros2 launch arati_manager bringup.launch.py mav_device:=/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0` |
+| on the bench, in air | `ros2 launch arati_manager bringup.launch.py vision:=true medium:=air` |
 
 Notes that cost runs when forgotten:
 
@@ -91,7 +91,7 @@ Notes that cost runs when forgotten:
 ### The same switches from a file
 
 Typing twelve arguments at the pool is twelve chances to mistype one. Put them
-in `~/mongla/deck/bringup.yaml` instead. When the same argument is in more than one place, the highest layer
+in `~/arati/deck/bringup.yaml` instead. When the same argument is in more than one place, the highest layer
 that sets it wins:
 
 ![For each argument the highest layer that sets it wins: typed, then the file, then the default](../../../docs/assets/diagrams/precedence.svg)
@@ -105,16 +105,16 @@ flow: true
 pool_depth_m: 1.6
 ```
 
-and run the bare `ros2 launch mongla_manager bringup.launch.py`. Precedence is
+and run the bare `ros2 launch arati_manager bringup.launch.py`. Precedence is
 **command line > file > code default**. A misspelt key or a value outside the
 allowed choices **refuses the launch** with the file and line named — unlike a
 misspelt `name:=value`, which ROS ignores. Every key, commented, with its
-default: `src/mongla_manager/config/bringup.example.yaml` (generated).
+default: `src/arati_manager/config/bringup.example.yaml` (generated).
 
 | | |
 |---|---|
-| use another file | `MONGLA_BRINGUP=~/venues/sauvc.yaml ros2 launch mongla_manager bringup.launch.py` |
-| ignore the file | `MONGLA_BRINGUP=none ros2 launch mongla_manager bringup.launch.py` |
+| use another file | `ARATI_BRINGUP=~/venues/sauvc.yaml ros2 launch arati_manager bringup.launch.py` |
+| ignore the file | `ARATI_BRINGUP=none ros2 launch arati_manager bringup.launch.py` |
 
 The launch prints which file it read, and every value it took from it.
 
@@ -129,10 +129,10 @@ There is no second file to remember:
 vision: true                         # launch arguments at the top level
 pool_depth_m: 1.6
 nodes:                               # node parameters, by node name
-  mongla_manager:
+  arati_manager:
     vision.kp_yaw: 80.0
     vision.coast_s: 0.6
-  mongla_tracker_forward:
+  arati_tracker_forward:
     track_buffer: 120
 ```
 
@@ -168,7 +168,7 @@ Each setting has exactly one home:
 | a capability or argument (`vision`, `pool_depth_m`, `conf`) | top level of `bringup.yaml`, or `name:=value` | at launch |
 | a node parameter that is not an argument | `nodes:` in `bringup.yaml` | at launch |
 | an argument of a vision launch file typed on its own | `launch: <file>:` in `bringup.yaml`, or `name:=value` | at launch |
-| a vision gain, for one test | `ros2 param set /mongla_manager vision.kp_yaw 80.0` | the next vision goal; gone at restart |
+| a vision gain, for one test | `ros2 param set /arati_manager vision.kp_yaw 80.0` | the next vision goal; gone at restart |
 | a value for one call in a mission | the verb's own argument (`vision.align(..., gain=30)`) | that call only |
 
 Two mistakes that ROS lets through silently **stop the node** instead, with
@@ -190,7 +190,7 @@ accepted and ignored. The tracker, for one, reads everything except `classes`
 once at startup.
 
 **Who feeds what.** Most topic names are built at run time, so the wiring is
-checked by launching it: `test_the_launched_graph_is_fed.py` (mongla_manager)
+checked by launching it: `test_the_launched_graph_is_fed.py` (arati_manager)
 starts this launch file against a fake board with `vision:=false` and requires
 every subscription to have a publisher, or a row naming the file that
 publishes it and the switch or mission that starts it. Those rows are the
@@ -200,29 +200,29 @@ default; grid with `tile_m`, lanes with `lane_lines`), and `mission_alive` from 
 
 ---
 
-## 3. One verb at a time — the `mongla` CLI
+## 3. One verb at a time — the `arati` CLI
 
-Needs section 2 running. Each line is one `/mongla/move` goal.
+Needs section 2 running. Each line is one `/arati/move` goal.
 
 ```bash
-ros2 run mongla_planner mongla arm
-ros2 run mongla_planner mongla set_depth --target -0.5         # metres, negative below the surface
-ros2 run mongla_planner mongla move_forward --duration 3 --gain 40
-ros2 run mongla_planner mongla move_left --duration 2 --gain 40
-ros2 run mongla_planner mongla yaw_right --target 90           # relative, degrees
-ros2 run mongla_planner mongla turn --target 180               # absolute heading, shortest arc
-ros2 run mongla_planner mongla head                            # read the heading
-ros2 run mongla_planner mongla stop
-ros2 run mongla_planner mongla surface
-ros2 run mongla_planner mongla disarm
+ros2 run arati_planner arati arm
+ros2 run arati_planner arati set_depth --target -0.5         # metres, negative below the surface
+ros2 run arati_planner arati move_forward --duration 3 --gain 40
+ros2 run arati_planner arati move_left --duration 2 --gain 40
+ros2 run arati_planner arati yaw_right --target 90           # relative, degrees
+ros2 run arati_planner arati turn --target 180               # absolute heading, shortest arc
+ros2 run arati_planner arati head                            # read the heading
+ros2 run arati_planner arati stop
+ros2 run arati_planner arati surface
+ros2 run arati_planner arati disarm
 ```
 
 Vision verbs — a detector must be running and **resumed**:
 
 ```bash
-ros2 run mongla_planner mongla vision_align --camera forward --target_class gate \
+ros2 run arati_planner arati vision_align --camera forward --target_class gate \
     --axes yaw,lat --err_px 40 --gain 30 --duration 20
-ros2 run mongla_planner mongla vision_move --camera forward --target_class gate \
+ros2 run arati_planner arati vision_move --camera forward --target_class gate \
     --fwd_fill 40 --mode area --gain 35 --duration 20
 ```
 
@@ -232,9 +232,9 @@ ros2 run mongla_planner mongla vision_move --camera forward --target_class gate 
 Bench-only, disarmed at the surface:
 
 ```bash
-ros2 run mongla_planner mongla calibrate_depth                 # re-zero the barometer
-ros2 run mongla_planner mongla motor_test --target 1 --gain 20 --duration 2
-ros2 run mongla_planner mongla fire --fire_channel 9           # BOARD channel N, 1..16
+ros2 run arati_planner arati calibrate_depth                 # re-zero the barometer
+ros2 run arati_planner arati motor_test --target 1 --gain 20 --duration 2
+ros2 run arati_planner arati fire --fire_channel 9           # BOARD channel N, 1..16
 ```
 
 `fire` drives board channel N — the same N as `SERVOn_ROLE`. There is no
@@ -242,12 +242,12 @@ host-side map; read the role off `connect --watch` first.
 
 A name that is not one of the 25 verbs fails at the node with `Unknown command`, and nothing
 reaches the board. Every flag of every verb:
-`ros2 run mongla_planner mongla <verb> -h`.
+`ros2 run arati_planner arati <verb> -h`.
 
 Live tuning applies on the **next** goal:
 
 ```bash
-ros2 param set /mongla_manager vision.kp_yaw 80.0
+ros2 param set /arati_manager vision.kp_yaw 80.0
 ```
 
 ---
@@ -255,9 +255,9 @@ ros2 param set /mongla_manager vision.kp_yaw 80.0
 ## 4. Missions
 
 ```bash
-ros2 run mongla_planner mission --list
-ros2 run mongla_planner mission sauvc_qualification
-ros2 run mongla_planner mission sauvc_full
+ros2 run arati_planner mission --list
+ros2 run arati_planner mission sauvc_qualification
+ros2 run arati_planner mission sauvc_full
 ```
 
 Which missions exist and which models each loads (and which of those are not
@@ -270,16 +270,16 @@ Every mission sends only real verbs with real kwargs —
 ## 5. Record and replay
 
 ```bash
-tools/pool/pool_record.sh record gate_run_1          # the debug allowlist, into $MONGLA_RUN_DIR
+tools/pool/pool_record.sh record gate_run_1          # the debug allowlist, into $ARATI_RUN_DIR
 tools/pool/pool_record.sh record --full gate_run_1   # + raw images (large)
 tools/pool/pool_record.sh list
-tools/pool/pool_record.sh replay ~/mongla_runs/gate_practice_am/gate_run_1
+tools/pool/pool_record.sh replay ~/arati_runs/gate_practice_am/gate_run_1
 ```
 
 To re-run the vision stack on a recorded bag instead of live cameras:
 
 ```bash
-ros2 launch mongla_vision vision_pi.launch.py replay:=true
+ros2 launch arati_vision vision_pi.launch.py replay:=true
 ```
 
 ---
@@ -290,26 +290,26 @@ For the desk, footage and tuning. None of these touch the board.
 
 ```bash
 # both cameras, the vehicle's own vision stack
-ros2 launch mongla_vision vision_pi.launch.py
-ros2 launch mongla_vision vision_pi.launch.py fwd_model:=sauvc_sim paused:=false
+ros2 launch arati_vision vision_pi.launch.py
+ros2 launch arati_vision vision_pi.launch.py fwd_model:=sauvc_sim paused:=false
 
 # one camera, one model
-ros2 launch mongla_vision vision.launch.py camera:=forward model:=gate_sharks classes:=gate,shark,shaw_fish
+ros2 launch arati_vision vision.launch.py camera:=forward model:=gate_sharks classes:=gate,shark,shaw_fish
 
 # one camera, two models, switched live by the mission
-ros2 launch mongla_vision vision.launch.py camera:=forward models:=gate=gate_sharks,sauvc=sauvc_sim active_model:=gate
+ros2 launch arati_vision vision.launch.py camera:=forward models:=gate=gate_sharks,sauvc=sauvc_sim active_model:=gate
 
 # archive footage through the full pipeline
-ros2 launch mongla_vision video.launch.py fwd_video:=/path/clip.mp4 fwd_model:=gate_sharks
+ros2 launch arati_vision video.launch.py fwd_video:=/path/clip.mp4 fwd_model:=gate_sharks
 
 # beside it, the same footage in a browser on http://localhost:8000
-ros2 launch mongla_batighor batighor.launch.py
+ros2 launch arati_batighor batighor.launch.py
 ```
 
 Is the pipeline alive?
 
 ```bash
-ros2 run mongla_vision vision_check --camera forward --require-class gate
+ros2 run arati_vision vision_check --camera forward --require-class gate
 ```
 
 Shipped models and their classes: `gate_sharks` (gate, shark, shaw_fish) ·
@@ -328,7 +328,7 @@ fly are trained on the day.
 
 Copy `my_stem.hef` **and** `my_stem.yaml` to `~/models` on the Pi — a missing
 sidecar is an empty allowlist and a silent `[]` every frame — then select it
-with `fwd_model:=my_stem` or a line in `~/mongla/deck/bringup.yaml`. The whole
+with `fwd_model:=my_stem` or a line in `~/arati/deck/bringup.yaml`. The whole
 procedure: the `train-model` skill and [`hailo-vision.md`](../perception/hailo-vision.md).
 
 ---
@@ -337,8 +337,8 @@ procedure: the `train-model` skill and [`hailo-vision.md`](../perception/hailo-v
 
 | | |
 |---|---|
-| stop moving | `ros2 run mongla_planner mongla stop` |
-| come up | `ros2 run mongla_planner mongla surface` |
+| stop moving | `ros2 run arati_planner arati stop` |
+| come up | `ros2 run arati_planner arati surface` |
 | everything | Ctrl-C on the bringup terminal — the manager stops and disarms |
 | link lost | the board surfaces on its own after 5 s without a heartbeat |
 
@@ -355,7 +355,7 @@ keeps running. Ctrl-C and a clean exit restart nothing.
 |---|---|
 | `WARNING: the forward tracker exited (1); restart 1/3 in 2 s` | it died and is coming back |
 | `ERROR: the detectors and cameras exited (1) after 3 restarts; it stays down for this run` | gone until the next launch; under `vision_pi` this process also holds the lock ladders and optical flow |
-| `[CAM  ] ERROR: downward: /dev/mongla_cam_downward is GONE` | the lead is out or the hub is re-enumerating; nothing is tried until the device comes back, then it reopens by itself |
+| `[CAM  ] ERROR: downward: /dev/arati_cam_downward is GONE` | the lead is out or the hub is re-enumerating; nothing is tried until the device comes back, then it reopens by itself |
 | `[CAM  ] WARNING: downward delivered nothing ...; reopening (1/3)` | the device is there but silent; only that camera is reopened |
 | `[CAM  ] downward reopened (v4l2_mailbox); frames resume` | it is back |
 | `[CAM  ] ERROR: downward LOST: 3 reopens failed` | three real tries failed; that camera is gone for the run, the other keeps running |
@@ -369,4 +369,4 @@ A restarted manager that finds the board armed refuses every verb except
 localization reports no pool position until it is anchored again. The only
 process that does not restart is the operator display. The rule is
 `test/test_every_launched_process_restarts.py`; why each restart is safe is in
-`mongla_runtime/launch_respawn.py`.
+`arati_runtime/launch_respawn.py`.

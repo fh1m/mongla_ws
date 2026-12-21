@@ -1,0 +1,553 @@
+/* Batighor's look: the site's (docs/assets/site.css), on the operator's screen.
+
+   One stylesheet for Lichtblick's own chrome and for every Batighor panel.
+   serve.py links it into the app page, so a panel carries no CSS of its own.
+   The tokens are the site's values; red marks something measured and live,
+   ocean what the machine perceives, amber caution, and the rest is the dark
+   the machine works in. The fonts are the site's Iosevka builds (SIL OFL),
+   served by Kutum itself, because the deck has no internet at the pool. */
+
+@font-face{font-family:"Zed Mono";src:url("/theme/fonts/zed-mono-extended.woff2") format("woff2");
+  font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Zed Mono";src:url("/theme/fonts/zed-mono-extendedbold.woff2") format("woff2");
+  font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Zed Sans";src:url("/theme/fonts/zed-sans-extended.woff2") format("woff2");
+  font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Zed Sans";src:url("/theme/fonts/zed-sans-extendedbold.woff2") format("woff2");
+  font-weight:700;font-style:normal;font-display:swap}
+
+:root{
+  --mb-d0:#000000; --mb-d1:#05070c; --mb-d2:#0a0e16; --mb-d3:#111726;
+  --mb-sunk:#04060b; --mb-key:#111725;
+  --mb-rule:#1a2030; --mb-rule-lit:#2b3448;
+  --mb-ink:#e4e8ef; --mb-ink-2:#98a2b4; --mb-ink-3:#7b8598;
+  --mb-red:#ff2a14; --mb-sea:#5a8dff; --mb-amber:#f88701; --mb-glass:#c4e2f3;
+  --mb-violet:#9a7bff; --mb-teal:#22d3c5;
+  --mb-mono:"Zed Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --mb-sans:"Zed Sans",ui-sans-serif,system-ui,sans-serif;
+  --mb-fast:150ms;
+}
+
+/* Lichtblick's chrome in the site's faces. Its components set their own
+   font-family, so this must be !important; `:where` keeps it at no
+   specificity, so the panels' mono below and the code editor's own font win. */
+:where(body, body *:not(.monaco-editor, .monaco-editor *)){font-family:var(--mb-sans)!important}
+:where(code, pre, kbd, samp, [class*="monospace" i]){font-family:var(--mb-mono)!important}
+
+/* Lichtblick's chrome in the site's dark: black ground, hairline rules, red
+   for what is live and selected. Its colours come from a JS theme, so these
+   name its stable class names (Mui*, mosaic*, LichtblickPanelRoot), never a
+   generated hash. */
+body{background:var(--mb-d0)!important}
+.MuiAppBar-root{background:var(--mb-d0)!important;box-shadow:none!important;
+  border-bottom:1px solid var(--mb-rule)}
+.MuiPaper-root:not(.MuiAppBar-root){background-color:var(--mb-d2)!important;background-image:none!important}
+.MuiTabs-indicator{background-color:var(--mb-red)!important}
+.MuiTab-root.Mui-selected{color:var(--mb-ink)!important}
+.MuiBadge-colorError, .MuiBadge-dot{background-color:var(--mb-red)!important}
+.MuiInputBase-root{background-color:var(--mb-sunk)!important}
+.mosaic-root{background:var(--mb-d0)!important}
+.mosaic-split{background:var(--mb-d0)!important}
+.mosaic-split:hover .mosaic-split-line{box-shadow:0 0 0 1px var(--mb-red)!important}
+.LichtblickPanelRoot-root{background:var(--mb-d1)!important;border:1px solid var(--mb-rule)}
+/* A panel's title bar reads like the site's labels: small, spaced capitals. */
+.LichtblickPanelRoot-root > div > header{background:var(--mb-d1)!important;
+  border-bottom:1px solid var(--mb-rule)}
+.LichtblickPanelRoot-root > div > header .MuiTypography-root{font-family:var(--mb-mono)!important;
+  font-size:10.5px!important;letter-spacing:.14em;text-transform:uppercase;color:var(--mb-ink-2)!important}
+/* The app bar keeps the time and drops the socket address, the one thing in
+   it an operator never reads. The Vitals window is a dash: no app bar and no
+   panel title bars, nothing on it that is not the vehicle. (The window's own
+   buttons are not the page's: common.js takes the window full screen.)
+   Selectors are the stable halves of Lichtblick 1.31's generated classes. */
+[class*="-sourceName"] > [class*="-textTruncate"],
+[class*="-sourceName"] > span{display:none!important}
+body:has(.mb.vitals) .MuiAppBar-root,
+body:has(.mb.vitals) .LichtblickPanelRoot-root > div > header{display:none!important}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--mb-rule-lit);border-radius:4px}
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner{background:transparent}
+
+/* -- the console: a status strip on top, then a tab per view ---------------- */
+/* The strip has no title bar: it is the console's own header. */
+.LichtblickPanelRoot-root:has(.mb.status) > div > header{display:none!important}
+.mb.status{flex-direction:row;flex-wrap:wrap;align-items:stretch;gap:0;padding:0;overflow:hidden;
+  background:var(--mb-d0)}
+.mb.status > .body{flex-direction:row;flex-wrap:nowrap;gap:0;width:100%;overflow-x:auto}
+.mb.status .cell{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:6px 16px;
+  border-right:1px solid var(--mb-rule);min-width:0;flex:1 1 auto;white-space:nowrap}
+.mb.status .cell small{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--mb-ink-3)}
+.mb.status .cell b{font-size:13px;font-weight:400;color:var(--mb-ink);overflow:hidden;text-overflow:ellipsis}
+.mb.status .cell.armed{background:var(--mb-red)}
+/* Black on the red reads 5.6:1; white read 3.75:1, under WCAG AA for this size. */
+.mb.status .cell.armed small, .mb.status .cell.armed b{color:#000;font-weight:700}
+/* Live is a working thing seen now: sea, as everywhere else. Red stays for
+   an error and for armed, so it still means look now. */
+.mb.status .cell.live b{color:var(--mb-sea)}
+.mb.status .cell.ok b{color:var(--mb-teal)}
+.mb.status .cell.warn b{color:var(--mb-amber)}
+.mb.status .cell.err b{color:var(--mb-red);font-weight:700}
+.mb.status .cell.stale b{color:var(--mb-ink-3)}
+/* A link's quality as four rising bars beside its numbers: lit to its
+   count in its level's colour, the rest a dim rule. One bar left breathes,
+   so a starving link is seen from across the deck (signalBars). */
+.mb.status .cell b{display:flex;align-items:flex-end;gap:8px}
+.mb.status i.sig{display:inline-flex;align-items:flex-end;gap:2px;height:13px;flex:none}
+.mb.status i.sig span{width:3px;background:var(--mb-rule);border-radius:1px}
+.mb.status i.sig span:nth-child(1){height:25%}
+.mb.status i.sig span:nth-child(2){height:50%}
+.mb.status i.sig span:nth-child(3){height:75%}
+.mb.status i.sig span:nth-child(4){height:100%}
+.mb.status .ok i.sig span{--on:var(--mb-teal)}
+.mb.status .warn i.sig span{--on:var(--mb-amber)}
+.mb.status .err i.sig span{--on:var(--mb-red)}
+.mb.status i.sig.s1 span:nth-child(-n+1),
+.mb.status i.sig.s2 span:nth-child(-n+2),
+.mb.status i.sig.s3 span:nth-child(-n+3),
+.mb.status i.sig.s4 span:nth-child(-n+4){background:var(--on,var(--mb-teal))}
+.mb.status i.sig.s1 span:first-child{animation:mb-breathe 1.2s ease-in-out infinite}
+/* The pilot console's strip: five cells across, so each is wider and taller. */
+.mb.status.watch .cell{padding:6px 22px}
+.mb.status.watch .cell b{font-size:14px}
+
+/* -- a camera's caption: under the picture, never in it -------------------- */
+/* One line under each camera: which camera, what its detector is doing, the
+   model, the rate with its last half minute, how far the boxes trail the
+   frame. It was drawn into the picture's corner, over the floor a box sits on. */
+.LichtblickPanelRoot-root:has(.mb.caption) > div > header{display:none!important}
+.mb.caption{padding:0;background:var(--mb-d0);border-top:1px solid var(--mb-rule);overflow:hidden}
+.mb.caption > .body{flex-direction:column;gap:0;height:100%;justify-content:center}
+.mb.caption .cap{display:flex;align-items:center;gap:18px;padding:0 14px;min-height:28px;flex:1;
+  white-space:nowrap;overflow:hidden;font-size:12px}
+.mb.caption .cap + .cap{border-top:1px solid var(--mb-rule)}
+.mb.caption .cam{display:flex;flex-direction:row;flex:none;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.16em;
+  font-size:11px;color:var(--mb-ink-2);min-width:7.5em}
+.mb.caption .eye{width:14px;height:9px;border:1.5px solid currentColor;border-radius:50%;position:relative}
+.mb.caption .eye::after{content:"";position:absolute;inset:2px 4px;border-radius:50%;background:currentColor}
+.mb.caption .state{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.08em;color:var(--mb-ink-3)}
+.mb.caption .state em{font-style:normal;font-weight:400;letter-spacing:0;color:var(--mb-ink-3)}
+.mb.caption .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.mb.caption .ok .state{color:var(--mb-teal)}
+.mb.caption .ok .dot{animation:mb-breathe 2.4s ease-in-out infinite}
+.mb.caption .warn .state{color:var(--mb-amber)}
+.mb.caption .err{background:linear-gradient(90deg,rgba(255,42,20,.18),transparent 60%)}
+.mb.caption .err .state{color:var(--mb-red)}
+.mb.caption .err .dot{animation:mb-breathe .8s ease-in-out infinite}
+.mb.caption .chip{display:flex;align-items:baseline;gap:6px}
+.mb.caption .chip small{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--mb-ink-3)}
+.mb.caption .chip b{font-weight:400;color:var(--mb-ink)}
+.mb.caption svg.spark{flex:1 1 60px;min-width:40px;max-width:220px;height:18px}
+.mb.caption svg.spark polyline{fill:none;stroke:var(--mb-sea);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.mb.caption .cap > :last-child{margin-left:auto}
+
+/* The tabs: room to read them, a glyph each, red under the open one, and a
+   dot when the strip says its subject needs an eye. No close button: a tab
+   lost in a run is a view lost. */
+[data-testid="mosaic-drag-handle"]:has([data-testid="toolbar-tab"]){min-height:40px;background:var(--mb-d0)!important;
+  border-bottom:1px solid var(--mb-rule)}
+[data-testid="toolbar-tab"]{position:relative;display:flex!important;align-items:center;gap:8px;
+  height:40px;width:auto!important;min-width:0;max-width:none!important;padding:0 18px 0 14px!important;
+  margin:0!important;border-right:1px solid var(--mb-rule);background:transparent!important;color:var(--mb-ink-3)}
+[data-testid="toolbar-tab"]:hover{color:var(--mb-ink-2);background:var(--mb-d1)!important}
+[data-testid="toolbar-tab"]::before{content:"";flex:none;width:15px;height:15px;background:currentColor;
+  -webkit-mask:var(--mb-glyph) center/contain no-repeat;mask:var(--mb-glyph) center/contain no-repeat}
+[data-testid="toolbar-tab"] .MuiInputBase-root{background:transparent!important;width:auto!important}
+[data-testid="toolbar-tab"] input{font-family:var(--mb-mono)!important;font-size:11px!important;letter-spacing:.12em;
+  text-transform:uppercase;color:inherit!important;cursor:pointer;padding:0!important;field-sizing:content;
+  width:auto!important;min-width:3ch}
+[data-testid="toolbar-tab"]:has(button){color:var(--mb-ink);background:var(--mb-d1)!important;
+  box-shadow:inset 0 -2px 0 var(--mb-red)}
+[data-testid="toolbar-tab"] button{display:none!important}
+[data-testid="toolbar-tab"][data-mb]:not([data-mb=""])::after{content:"";position:absolute;top:9px;right:7px;
+  width:6px;height:6px;border-radius:50%;background:var(--mb-ink-3)}
+[data-testid="toolbar-tab"][data-mb="ok"]::after{background:var(--mb-teal)}
+[data-testid="toolbar-tab"][data-mb="warn"]::after{background:var(--mb-amber)}
+[data-testid="toolbar-tab"][data-mb="live"]::after{background:var(--mb-sea)}
+[data-testid="toolbar-tab"][data-mb="err"]::after{background:var(--mb-red);
+  box-shadow:0 0 0 3px rgba(255,42,20,.22)}
+[data-testid="toolbar-tab"][title="Pilot"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%226%22%20y%3D%223%22%20width%3D%224%22%20height%3D%2211%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M8%203%205%200.5M8%203l3-2.5%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Cockpit"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%225%22%2F%3E%3Cpath%20d%3D%22M8%201v4M8%2011v4M1%208h4M11%208h4%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Mission"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2015V1.5h9.5l-2%203%202%203H3%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Vision"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M1%208s2.6-5%207-5%207%205%207%205-2.6%205-7%205-7-5-7-5z%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%222.2%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Flow"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2014%2013%203%20M7.5%203H13v5.5%20M2%209l4-4%20M7%2014l4-4%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Navigation"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%2015s-5-4.6-5-8.5a5%205%200%200%201%2010%200C13%2010.4%208%2015%208%2015z%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%226.5%22%20r%3D%221.8%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Thrust"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%221.6%22%2F%3E%3Cpath%20d%3D%22M8%206.4C7%203.5%208%201.5%209.5%201.5S10%205%208%206.4%20M9.4%208.8c2.9.9%204.3%202.6%203.5%203.9s-3.6-.8-3.5-3.9%20M6.6%208.8c-2.3%202-4.5%202.4-5.2%201.1s2.4-2.8%205.2-1.1%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Health"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M1%208.5h3l2-5%203%209%202-4h4%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Link"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%221.5%22%20y%3D%225.5%22%20width%3D%227%22%20height%3D%225%22%20rx%3D%222.5%22%2F%3E%3Crect%20x%3D%227.5%22%20y%3D%225.5%22%20width%3D%227%22%20height%3D%225%22%20rx%3D%222.5%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Helm"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%225.5%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M8%202.5v4%20M8%209.5v4%20M2.5%208h4%20M9.5%208h4%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Tune"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%202.5v11%20M8%202.5v11%20M12%202.5v11%22%2F%3E%3Cpath%20d%3D%22M2.5%205h3%20M6.5%2010h3%20M10.5%207h3%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Inspect"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%227%22%20cy%3D%227%22%20r%3D%224.2%22%2F%3E%3Cpath%20d%3D%22M10.2%2010.2L14%2014%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Files"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%202h5.5L12.5%205v9h-8.5z%20M9.5%202v3h3%20M6.5%208.5h4%20M6.5%2011h4%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Log"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2.5%204h11%20M2.5%208h11%20M2.5%2012h7%22%2F%3E%3C%2Fsvg%3E")}
+
+/* -- every panel ---------------------------------------------------------- */
+.mb, .mb *{font-family:var(--mb-mono)!important;box-sizing:border-box}
+.mb{font-size:12px;line-height:1.45;color:var(--mb-ink);background:var(--mb-d1);height:100%;
+  overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;container-type:inline-size}
+/* What an instrument redraws, under any control built once above it. */
+.mb > .body{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0}
+/* A small window shrinks the panel, not the words an operator reads. */
+@container (max-width:280px){.mb .big{font-size:18px}.mb section{padding:8px}}
+.mb section{background:var(--mb-d2);border:1px solid var(--mb-rule);border-radius:4px;
+  padding:10px 12px;display:flex;flex-direction:column;gap:8px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+/* The emergency keys stay on screen however far the panel scrolls. */
+.mb section.pinned{position:sticky;top:-10px;z-index:2;flex:none;box-shadow:0 8px 12px -6px rgba(0,0,0,.7)}
+.mb h3{margin:0;font-size:10px;font-weight:400;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--mb-ink-3);display:flex;justify-content:space-between;gap:8px}
+.mb .row{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
+/* A setting's row: value, input, Set on one line at any width. Wrapping put a
+   long value on its own line above its input, where it read as the row above's. */
+.mb .row.tune{display:grid;grid-template-columns:minmax(0,13ch) minmax(5ch,1fr) auto;gap:6px}
+.mb .row.tune > :first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mb .row.tune > input{width:100%;min-width:0;box-sizing:border-box}
+/* A header that stays while the text under it scrolls to the running line. */
+.mb .row.pin{position:sticky;top:-10px;z-index:2;background:var(--mb-d1);padding:6px 0;margin-top:-6px}
+/* A mission's text: numbered, wrapped (never sideways), the running line marked. */
+.mb .code{background:var(--mb-d0);border:1px solid var(--mb-rule);border-radius:4px;padding:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.mb .code .ln{display:grid;grid-template-columns:5ch 1fr;gap:10px;padding:0 10px 0 0;border-left:2px solid transparent}
+.mb .code .ln .no{color:var(--mb-ink-3);text-align:right}
+.mb .code .ln.entry .no{color:var(--mb-ink-2)}
+.mb .code .ln.now{background:rgba(90,141,255,.16);border-left-color:var(--mb-sea)}
+.mb .code .ln.now .no{color:var(--mb-sea)}
+.mb .kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;align-items:center}
+.mb .kv > :nth-child(odd){color:var(--mb-ink-3)}
+/* A narrow panel wraps a long value; it never clips it or scrolls sideways. */
+.mb .kv > *{min-width:0;overflow-wrap:anywhere}
+.mb .big{font-size:24px;line-height:1.05}
+.mb .unit{font-size:10px;color:var(--mb-ink-3);margin-left:3px;letter-spacing:.06em}
+.mb .note{color:var(--mb-ink-3);font-size:11px}
+/* The Vehicle card sits in the middle of its panel, not in a corner: the
+   dial, the gauge and the readouts centred, the tables a readable width. */
+.mb .vehicle{flex:1 1 auto;display:flex;flex-direction:column;justify-content:safe center;
+  align-items:center;gap:clamp(8px,2.4cqi,16px);min-height:100%}
+.mb .vehicle > .row{justify-content:center}
+.mb .vehicle > .kv{width:min(100%,52ch)}
+/* The board lines in two columns, each value one line: a long grade is cut
+   with its full text on hover, and Health has it whole. */
+.mb .board{width:min(100%,52ch);display:grid;grid-template-columns:repeat(auto-fill,minmax(17ch,1fr));gap:4px 16px}
+.mb .board .cell{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.mb .board .cell > span{color:var(--mb-ink-3)}
+.mb .board .cell > b{font-weight:500}
+.mb .rule{width:min(100%,52ch);font-size:9px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--mb-ink-3);border-top:1px solid var(--mb-rule);padding-top:6px}
+/* The Vehicle readout grows with its tile: a dial and three numbers read
+   from across the tent, not 80 px in the corner of a quarter-screen panel. */
+.mb .gauges{align-items:center;gap:4cqi;flex-wrap:nowrap}
+.mb .gauges .dial{width:clamp(80px,30cqi,260px);height:auto;flex:none}
+.mb .gauges .gauge{width:clamp(26px,9.75cqi,84px);height:auto;flex:none}
+.mb .gauges .readouts{display:flex;flex-direction:column;gap:1.5cqi;min-width:0}
+.mb .gauges .big{font-size:clamp(18px,8cqi,64px)}
+.mb .gauges .unit{font-size:clamp(10px,2.6cqi,18px)}
+
+/* states: words first, colour second */
+.mb .ok{color:var(--mb-ink-2)}
+.mb .live{color:var(--mb-sea)}
+.mb .warn{color:var(--mb-amber)}
+.mb .err, .mb .bad{color:var(--mb-red)}
+.mb .stale{color:var(--mb-ink-3)}
+.mb .armed{color:var(--mb-red);font-weight:700;letter-spacing:.1em}
+.mb .good{color:var(--mb-teal)}
+/* Intent: what stops the verb, above its goals, one reason a line. */
+.mb .cannot{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-left:3px solid var(--mb-red);background:color-mix(in srgb,var(--mb-red) 10%,transparent)}
+
+/* controls: keys, not links */
+.mb button{font-size:11px;letter-spacing:.08em;text-transform:uppercase;line-height:1;
+  padding:7px 11px;border-radius:3px;border:1px solid var(--mb-rule-lit);
+  background:var(--mb-key);color:var(--mb-ink);cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 1px 0 rgba(0,0,0,.55);
+  transition:border-color var(--mb-fast),background var(--mb-fast),color var(--mb-fast)}
+.mb button:hover:not(:disabled){border-color:var(--mb-ink-3)}
+.mb button:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+.mb button:disabled{opacity:.32;cursor:default}
+.mb button.on{border-color:var(--mb-sea);color:var(--mb-sea)}
+.mb button.go{border-color:var(--mb-sea);background:#0d1a33}
+.mb button.danger{background:var(--mb-red);border-color:var(--mb-red);color:var(--mb-d0);
+  font-weight:700;font-size:13px;letter-spacing:.14em;padding:12px 10px}
+.mb button.danger:hover:not(:disabled){background:#ff4a38}
+/* The emergency keys: always one row of three, sized by the panel's width.
+   With auto-fit a narrow panel wrapped one key alone onto a second row and a
+   wide one stretched each into a 300 x 40 px bar (Cockpit, 2026-11-22). */
+.mb .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,1.2cqi,10px)}
+.mb .keys button.danger{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;min-height:clamp(34px,7cqi,52px);padding:clamp(4px,1cqi,8px) 4px}
+.mb .keys button.danger b{font-size:clamp(11px,2.2cqi,15px);letter-spacing:.14em}
+.mb .keys button.danger small{font-size:clamp(9px,1.4cqi,11px);font-weight:400;letter-spacing:.06em;
+  text-transform:none;opacity:.8}
+/* Keys alone (the ScreenPad): three keys stacked, filling the panel's height,
+   each a thumb-sized target, the words sized by the panel's width. */
+.mb.pad{padding:6px}
+.mb.pad section.pinned{position:static;flex:1 1 auto;min-height:0;box-shadow:none}
+/* Stop, surface and disarm take anyone's press, named or not, so the pad
+   needs no name card; the vehicle's line is the Vehicle panel's beside it.
+   Only the keys stay. */
+.mb.pad section:not(.pinned), .mb.pad section.pinned > .row{display:none}
+.mb.pad .keys{grid-template-columns:1fr;grid-auto-rows:1fr;flex:1 1 auto;min-height:0;gap:8px}
+.mb.pad .keys button.danger{min-height:0;gap:4px}
+.mb.pad .keys button.danger b{font-size:clamp(14px,9cqi,26px)}
+.mb.pad .keys button.danger small{font-size:clamp(10px,4.5cqi,13px)}
+/* The log takes whatever height the panel has left. */
+.mb section.fill{flex:1 1 auto;min-height:96px}
+.mb input, .mb select{font-size:12px;color:var(--mb-ink);background:var(--mb-sunk);
+  border:1px solid var(--mb-rule-lit);border-radius:3px;padding:5px 7px;min-width:0}
+.mb input[type=checkbox]{accent-color:var(--mb-red);width:14px;height:14px;padding:0}
+.mb input:focus, .mb select:focus, .mb button:focus-visible{outline:1px solid var(--mb-sea);outline-offset:1px}
+.mb ::placeholder{color:var(--mb-ink-3)}
+.mb label{color:var(--mb-ink-2)}
+
+.mb .msg{min-height:1.45em;color:var(--mb-ink-2)}
+.mb .msg:empty{display:none}
+.mb .msg.bad{color:var(--mb-red)}
+.mb .log, .mb pre{font-size:11px;line-height:1.4;white-space:pre;overflow:auto;margin:0;
+  background:var(--mb-sunk);border:1px solid var(--mb-rule);border-radius:3px;padding:6px 8px;
+  color:var(--mb-ink-2)}
+.mb .log{flex:1;min-height:6em;white-space:pre-wrap;overflow-wrap:anywhere}
+.mb pre{white-space:pre-wrap;max-height:12em}
+.mb table{border-collapse:collapse;width:100%;font-size:11px}
+.mb th{font-weight:400;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mb-ink-3);text-align:left}
+.mb td, .mb th{padding:4px 8px 4px 0;border-bottom:1px solid var(--mb-rule)}
+.mb dialog{color:var(--mb-ink);background:var(--mb-d2);border:1px solid var(--mb-rule-lit);
+  border-radius:4px;padding:14px 16px;min-width:260px}
+.mb dialog::backdrop{background:rgba(0,0,0,.65)}
+.mb dialog p{margin:0 0 10px;color:var(--mb-ink)}
+
+/* the instruments */
+.mb .ladder{display:flex;gap:3px}
+.mb .ladder i{flex:1;height:20px;border-radius:2px;background:var(--mb-d3);border:1px solid var(--mb-rule);
+  font-style:normal;font-size:9px;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;
+  color:var(--mb-ink-3)}
+.mb .ladder i.on{color:var(--mb-d0);font-weight:700;border-color:transparent}
+/* What runs on a camera: lit when its topic is advertised, struck when off. */
+.mb .stages{display:flex;flex-wrap:wrap;gap:3px}
+.mb .stages i{font-style:normal;font-size:10px;letter-spacing:.06em;padding:3px 6px;border-radius:2px;
+  border:1px solid var(--mb-rule);background:var(--mb-d3);color:var(--mb-ink-3)}
+.mb .stages i.on{background:color-mix(in srgb,var(--mb-sea) 22%,transparent);border-color:var(--mb-sea);color:var(--mb-ink)}
+.mb .stages i.off{opacity:.7;border-style:dashed;display:inline-flex;gap:5px;align-items:baseline}
+.mb .stages i.off small{font-size:9px;color:var(--mb-ink-3);letter-spacing:0}
+/* Each camera one block; side by side once the tile is wide, so both fit the
+   cockpit's tile without scrolling the downward camera out of sight. */
+.mb .cams{display:flex;flex-direction:column;gap:14px}
+.mb .cam{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+@container (min-width:440px){.mb .cams{flex-direction:row;gap:18px}}
+.mb .bar{height:4px;background:var(--mb-d3);border-radius:2px;overflow:hidden}
+.mb .bar b{display:block;height:100%;background:var(--mb-sea)}
+/* The demand's bars are the thing read on this panel: tall enough to judge by eye. */
+.mb .bar.centre{height:12px;border-radius:2px}
+.mb .bar.centre b{top:0;bottom:0}
+/* Bar and value on one line, the value right-aligned so the digits stay put. */
+.mb .demand{display:flex;align-items:center;gap:12px}
+.mb .demand .bar{flex:1 1 auto}
+.mb .demand > b{flex:none;width:6ch;text-align:right;font-weight:500}
+.mb .health{display:grid;grid-template-columns:max-content fit-content(40%) minmax(0,1fr);gap:5px 12px;align-items:baseline}
+.mb .health .lvl{font-style:normal;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  border:1px solid currentColor;border-radius:2px;padding:1px 6px;text-align:center;min-width:7ch}
+.mb .health .lvl.ok{color:var(--mb-teal)}
+.mb .health .name{color:var(--mb-ink-2)}
+/* The evidence wraps: cut with an ellipsis, the part of a row that says what
+   is missing and why ("... flow fused without omega") was the part hidden. */
+.mb .health span{overflow-wrap:anywhere}
+.mb .health .name{white-space:nowrap}
+/* The pool map fills what the panel has left, square metres kept square. Its
+   height is the space left, never its drawing's: poolMap shapes the drawing to
+   this box, and a box sized by its drawing would chase it. */
+.mb svg.map{width:100%;flex:1 1 0;height:0;min-height:220px;background:var(--mb-sunk);
+  border:1px solid var(--mb-rule);border-radius:3px}
+/* Arati's mark where Lichtblick's sat; the button is still the app menu. Inline,
+   because the desktop app has no /theme/; test_serve_and_fetch keeps it arati.svg. */
+#app-menu-button > svg{display:none}
+#app-menu-button::before{content:"";width:22px;height:22px;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Ctitle%3EArati%3C%2Ftitle%3E%3Crect%20x%3D%22248%22%20y%3D%220%22%20width%3D%2216%22%20height%3D%22104%22%20fill%3D%22%23ff6b5e%22%2F%3E%3Cpath%20d%3D%22M256%20102%20410%20256%20256%20410%20102%20256z%22%20fill%3D%22%23ff2a14%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+
+/* Vitals: the vehicle at a glance, for the screen under the main one. One
+   drawing scaled to its panel; motion only where something moves: water past
+   the hull for the demand, the surface, each ESC by its rpm, a bad line
+   breathing, the hull glowing while armed. */
+.mb.vitals{padding:0;display:flex}
+.mb.vitals .body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+svg.vitals{width:100%;height:auto;max-height:100%;flex:0 1 auto;min-height:0;font-family:var(--mb-mono)}
+/* What height the drawing leaves: the view from above, or nothing. */
+.mb.vitals .vplan{flex:1 1 0;min-height:0;overflow:hidden;padding:0 12px 8px;container-type:size}
+/* Too short to read: nothing, rather than a thumbnail (the strip's Intent has one). */
+@container (max-height: 200px){ .mb.vitals .vplan > div{display:none} }
+.mb.vitals .vplan > div{height:100%;display:flex;flex-direction:column}
+.mb.vitals .vplan svg.plan{flex:1 1 0;min-height:0;height:100%}
+.mb.vitals .vplan h3{margin:2px 0;font-size:10px}
+/* The untether countdown under the drawing: calm, amber from 10 s, red and
+   beating for the last 3, sea once the vehicle is on its own. The bar drains
+   from the right with the ticks, one tick a second. */
+.mb.vitals .vcount{flex:1 1 0;min-height:0;overflow:hidden;padding:0 12px 8px;display:flex}
+.mb.vitals .vcount svg.cd{flex:1 1 auto;width:100%;height:100%;min-height:0;font-family:var(--mb-mono)}
+svg.cd{--cd:var(--mb-ink-2)}
+svg.cd.calm{--cd:var(--mb-glass)} svg.cd.amber{--cd:var(--mb-amber)} svg.cd.red{--cd:var(--mb-red)} svg.cd.auto{--cd:var(--mb-sea)}
+svg.cd .cd-track{stroke:var(--mb-ink-3);stroke-width:6;stroke-linecap:round;opacity:.25}
+svg.cd .cd-tick{stroke:var(--mb-ink-3);stroke-width:6;stroke-linecap:round;opacity:.22}
+svg.cd .cd-tick.on{stroke:var(--cd);opacity:1}
+svg.cd .cd-sweep{stroke:var(--cd);stroke-width:6;stroke-linecap:round;stroke-dasharray:1 1;
+  animation-name:cd-drain;animation-timing-function:linear;animation-fill-mode:both;filter:drop-shadow(0 0 6px var(--cd))}
+@keyframes cd-drain{from{stroke-dashoffset:0}to{stroke-dashoffset:1}}
+svg.cd .cd-ring-auto{stroke:var(--cd);stroke-width:6;stroke-linecap:round;opacity:.8;filter:drop-shadow(0 0 8px var(--cd))}
+svg.cd text{fill:var(--mb-ink-2)}
+svg.cd .cd-head{font-size:16px;letter-spacing:.24em;text-transform:uppercase;fill:var(--cd)}
+svg.cd .cd-big{font-size:92px;font-weight:300;fill:var(--cd);font-variant-numeric:tabular-nums}
+svg.cd .cd-big.clock{font-size:76px}
+svg.cd.red .cd-big{animation:cd-beat 1s ease-out infinite}
+@keyframes cd-beat{0%{opacity:1}60%{opacity:.45}100%{opacity:1}}
+svg.cd.go .cd-big{font-size:84px;letter-spacing:.1em;text-transform:uppercase}
+svg.cd .cd-sub{font-size:15px;fill:var(--mb-ink-3)}
+svg.cd .cd-name{font-size:15px;letter-spacing:.14em;text-anchor:end;fill:var(--mb-ink-2)}
+svg.cd.idle .cd-big{fill:var(--mb-ink-3)}
+@media (prefers-reduced-motion: reduce){ svg.cd .cd-sweep, svg.cd.red .cd-big{animation:none} }
+svg.vitals .hull.pod{stroke-width:1.5}
+svg .tunnel{fill:none;stroke:var(--mb-ink-3);stroke-width:1;opacity:.7} svg .tunnel.band{opacity:.35}
+svg .pusher{fill:var(--mb-ink-3);opacity:.8}
+svg.vitals .pnose{fill:var(--mb-red)}
+svg.vitals.stale > :not(text){opacity:.35}
+svg.vitals .lbl{font-size:10px;letter-spacing:.22em;fill:var(--mb-ink-3)}
+svg.vitals .num{font-size:20px;fill:var(--mb-ink)}
+svg.vitals .unit{font-size:11px;fill:var(--mb-ink-3)}
+svg.vitals .big{font-size:40px;fill:var(--mb-ink);letter-spacing:.02em}
+svg.vitals .state{font-size:30px;letter-spacing:.18em;fill:var(--mb-ink-2)}
+svg.vitals .state.armed{fill:var(--mb-red)}
+svg.vitals .state.stale{fill:var(--mb-amber);font-size:20px}
+svg.vitals .mode{font-size:16px;letter-spacing:.2em;fill:var(--mb-sea)}
+svg.vitals .mode.hold{fill:var(--mb-teal)} svg.vitals .mode.surf{fill:var(--mb-amber)}
+svg.vitals .absent{font-size:10px;letter-spacing:.2em;fill:var(--mb-ink-3)}
+svg.vitals .well{fill:var(--mb-sunk);stroke:var(--mb-rule-lit)}
+svg.vitals .water{fill:var(--mb-sea);opacity:.3}
+svg.vitals .wave{fill:none;stroke:var(--mb-sea);stroke-width:1.5;animation:mb-wave 1.6s linear infinite}
+svg.vitals .hullmark{fill:var(--mb-red)}
+svg.vitals .ring{fill:var(--mb-sunk);stroke:var(--mb-rule-lit)}
+svg.vitals .tick{stroke:var(--mb-ink-3)} svg.vitals .tick.long{stroke:var(--mb-ink-2);stroke-width:1.5}
+svg.vitals .unknown{opacity:.3}
+svg.vitals .card{font-size:13px;fill:var(--mb-ink-2)} svg.vitals .card.north{fill:var(--mb-red)}
+svg.vitals .lubber{fill:var(--mb-red)}
+svg.vitals .deg{font-size:9px;fill:var(--mb-ink-3)}
+svg.vitals .hdg{font-size:30px;fill:var(--mb-ink);letter-spacing:.04em}
+svg.vitals .depthline{stroke:var(--mb-glass);stroke-width:1.5}
+.mb svg.runstrip{width:100%;height:auto;max-height:64px;display:block;margin:4px 0 8px}
+.mb svg.runstrip .rs-verb{font-size:11px;fill:var(--mb-ink);font-family:var(--mb-mono)}
+.mb svg.runstrip .rs-s{font-size:10px;fill:var(--mb-ink-3);font-family:var(--mb-mono)}
+svg.vitals .hull{fill:var(--mb-d3);stroke:var(--mb-sea);stroke-width:1.5}
+svg.vitals .hull.armed{stroke:var(--mb-red)}
+svg.vitals .nose{stroke:var(--mb-ink-2);stroke-width:2;stroke-linecap:round}
+svg.vitals .glow{fill:none;stroke:var(--mb-red);stroke-width:3;opacity:.5;animation:mb-breathe 2.4s ease-in-out infinite}
+svg.vitals .flow{stroke:var(--mb-glass);stroke-width:4;stroke-linecap:round;stroke-dasharray:10 6;animation:mb-flow .6s linear infinite}
+svg.vitals .tip{fill:var(--mb-glass)}
+svg.vitals .esc{fill:var(--mb-sunk);stroke:var(--mb-rule-lit)}
+svg.vitals .blade{fill:var(--mb-sea)}
+svg.vitals .spin{transform-box:fill-box;transform-origin:center;animation:mb-spin 1s linear infinite}
+svg.vitals .hl{font-size:11px;fill:var(--mb-ink-2)}
+svg.vitals .hl.err{fill:var(--mb-red)} svg.vitals .hl.warn{fill:var(--mb-amber)}
+svg.vitals .nav{font-size:10px;letter-spacing:.18em} svg.vitals .nav.ok{fill:var(--mb-teal)}
+svg.vitals .nav.warn{fill:var(--mb-amber)}
+svg.vitals .divider{stroke:var(--mb-rule)}
+svg.vitals .sea{fill:var(--mb-sea);opacity:.35}
+svg.vitals .horizon{stroke:var(--mb-glass);stroke-width:1.5}
+svg.vitals .rung{stroke:var(--mb-ink-3)}
+svg.vitals .wings{fill:none;stroke:var(--mb-amber);stroke-width:2.5;stroke-linejoin:round}
+svg.vitals .att{font-size:11px;fill:var(--mb-ink-2)}
+svg.vitals .trace{fill:none;stroke:var(--mb-sea);stroke-width:1.5;stroke-linejoin:round}
+svg.vitals .rate{font-size:16px} svg.vitals .rate.moving{fill:var(--mb-teal)}
+svg.vitals .alarm{animation:mb-breathe 1.2s ease-in-out infinite}
+@keyframes mb-wave{to{transform:translateX(-24px)}}
+@keyframes mb-flow{to{stroke-dashoffset:-16}}
+@keyframes mb-spin{to{transform:rotate(360deg)}}
+@keyframes mb-breathe{50%{opacity:.25}}
+@media (prefers-reduced-motion: reduce){svg.vitals *{animation:none!important}}
+
+/* Files: the missions and the deck, read only. The list beside the text. */
+.mb.files .files{display:grid;grid-template-columns:minmax(160px,28%) 1fr;gap:8px;height:100%;min-height:0}
+.mb.files .files-side{overflow:auto;display:flex;flex-direction:column;gap:2px}
+.mb.files .files-side .lbl{margin-top:8px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--mb-ink-3)}
+.mb.files button.file{all:unset;cursor:pointer;font-family:var(--mb-mono);font-size:11px;padding:2px 6px;border-radius:3px;
+  color:var(--mb-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb.files button.file:hover{background:var(--mb-d3)} .mb.files button.file.on{background:var(--mb-d3);color:var(--mb-sea)}
+.mb.files button.refresh{color:var(--mb-sea);border:1px solid var(--mb-rule);text-align:center}
+.mb.files .files-main{display:flex;flex-direction:column;min-height:0}
+.mb.files pre.files-view{flex:1;max-height:none;white-space:pre;tab-size:4}
+.mb.files .body:empty{display:none}
+
+/* The typed verb line in the command card: a terminal's prompt, the CLI's grammar. */
+.mb input.cli{flex:1;min-width:0;font-family:var(--mb-mono);font-size:12px;background:var(--mb-sunk);
+  border:1px solid var(--mb-rule);border-radius:3px;color:var(--mb-ink);padding:4px 6px}
+.mb input.cli:focus{outline:none;border-color:var(--mb-sea)}
+.mb .prompt{font-family:var(--mb-mono);color:var(--mb-sea)}
+.mb .note.bad{color:var(--mb-amber)}
+
+/* The chain drawn (Chain instrument): a stage per box, live in sea, idle
+   with its reason in grey, silent without one in red, not sent dashed amber. */
+/* In the instrument's flex column, height:auto collapsed it to 0 px (Chrome,
+   2026-11-25): the ratio holds its height, and past 1100 px it stops growing. */
+.mb svg.chain{flex:0 0 auto;width:100%;max-width:1100px;aspect-ratio:800/226;height:auto;display:block;margin-bottom:6px}
+.mb svg.chain .link{stroke:var(--mb-rule-lit);stroke-width:1.2}
+.mb svg.chain .head{fill:var(--mb-rule-lit)}
+.mb svg.chain .stage rect{fill:var(--mb-sunk);stroke:var(--mb-rule);stroke-width:1.2}
+.mb svg.chain .stage text{font-family:var(--mb-mono);fill:var(--mb-ink-2)}
+.mb svg.chain .stage .name{font-size:10px;fill:var(--mb-ink-3);letter-spacing:.04em}
+.mb svg.chain .stage .big{font-size:13px;fill:var(--mb-ink)}
+.mb svg.chain .stage .small{font-size:10px}
+.mb svg.chain .stage .age{fill:var(--mb-sea);stroke:none}
+.mb svg.chain .live rect:first-of-type{stroke:var(--mb-sea)}
+.mb svg.chain .silent rect:first-of-type{stroke:var(--mb-red);stroke-width:2}
+.mb svg.chain .silent .big{fill:var(--mb-red)}
+.mb svg.chain .absent rect:first-of-type{stroke:var(--mb-amber);stroke-dasharray:4 3;fill:none}
+.mb svg.chain .absent .big{fill:var(--mb-amber)}
+
+/* Intent's view from above (planView). */
+.mb svg.plan{width:100%;height:auto;display:block;font-family:var(--mb-mono)}
+.mb svg.plan.stale{opacity:.4}
+.mb svg.plan .pool{fill:var(--mb-sunk);stroke:var(--mb-rule-lit)}
+.mb svg.plan .pg{stroke:var(--mb-rule);stroke-width:1} .mb svg.plan .pg.axis{stroke:var(--mb-rule-lit)}
+.mb svg.plan .pscale{font-size:11px;fill:var(--mb-ink-3)}
+.mb svg.plan .ptrail{fill:none;stroke:var(--mb-glass);stroke-width:2;stroke-linejoin:round;opacity:.8}
+.mb svg.plan .pstart{fill:none;stroke:var(--mb-ink-3);stroke-width:1.5}
+.mb svg.plan .psigma{fill:var(--mb-sea);opacity:.12;stroke:var(--mb-sea);stroke-dasharray:4 4}
+.mb svg.plan .hull{fill:var(--mb-d3);stroke:var(--mb-sea);stroke-width:2} .mb svg.plan .hull.armed{stroke:var(--mb-red)}
+.mb svg.plan .pnose{fill:var(--mb-red)}
+/* Vitals, the ScreenPad: the depth tape, horizon, gauges and trends. */
+svg.vitals .tape{font-size:13px;fill:var(--mb-ink-2)} svg.vitals .tape.air{fill:var(--mb-ink-3)}
+svg.vitals .readout{fill:var(--mb-d1, #05070b);stroke:var(--mb-glass);stroke-width:1.5}
+svg.vitals .rd{font-size:26px;fill:var(--mb-ink);letter-spacing:.02em}
+svg.vitals .bug{fill:var(--mb-amber)}
+svg.vitals .want{fill:var(--mb-amber)}
+svg.vitals .vsfill{fill:var(--mb-teal)}
+svg.vitals .unit.moving{fill:var(--mb-teal)}
+svg.vitals .sky{fill:var(--mb-sunk)}
+svg.vitals .ballrim{fill:none;stroke:var(--mb-rule-lit);stroke-width:1.5}
+svg.vitals .rollptr{fill:var(--mb-amber)}
+svg.vitals .ladder{font-size:9px;fill:var(--mb-ink-3)}
+svg.vitals .att{font-size:13px;fill:var(--mb-ink-2);letter-spacing:.06em}
+svg.vitals .et{font-size:11px;fill:var(--mb-ink-2)} svg.vitals .et.warn{fill:var(--mb-amber)} svg.vitals .et.stale{fill:var(--mb-ink-3)}
+svg.vitals .sv{font-size:13px;fill:var(--mb-ink)}
+svg.vitals .gv{font-size:15px;fill:var(--mb-ink)} svg.vitals .gv.warn{fill:var(--mb-amber)} svg.vitals .gv.bad{fill:var(--mb-red)}
+svg.vitals .gfill.good{fill:var(--mb-teal)} svg.vitals .gfill.warn{fill:var(--mb-amber)} svg.vitals .gfill.bad{fill:var(--mb-red)}
+svg.vitals .killed{fill:var(--mb-red);animation:mb-breathe 1.2s ease-in-out infinite}
+svg.vitals .killtxt{font-size:16px;letter-spacing:.14em;fill:#fff}
+svg.vitals .hdg{font-size:34px}
+svg.vitals .card{font-size:17px} svg.vitals .deg{font-size:11px}
+svg.vitals .state{font-size:26px} svg.vitals .mode{font-size:15px}
+svg.vitals .hl{font-size:13px} svg.vitals .nav{font-size:12px;letter-spacing:.08em}
+.mb .boardvals{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:3px 10px;font-family:var(--mb-mono);font-size:11px}
+.mb .boardvals .bv{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--mb-rule);padding:1px 0}
+.mb .boardvals .bv span{color:var(--mb-ink-3)} .mb .boardvals .bv b{color:var(--mb-ink);font-weight:500}
+.mb .boardvals .bv.old b,.mb .boardvals .bv.absent b{color:var(--mb-ink-3)} .mb .boardvals .bv i{color:var(--mb-amber);font-style:normal}
+/* The Terminal tab: ttyd's xterm.js, the whole panel. */
+.mb .term-root{display:flex;flex-direction:column;height:100%;min-height:0}
+.mb .term-root .term{flex:1;width:100%;border:1px solid var(--mb-rule);border-radius:8px;background:#05070c;min-height:0;padding:6px 0 2px 8px;overflow:hidden}
+.mb .term-root .term .xterm{height:100%}
+.mb .term-root .term-note{padding:4px 2px 6px}
+[data-testid="toolbar-tab"][title="Terminal"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%221.5%22%20y%3D%222.5%22%20width%3D%2213%22%20height%3D%2211%22%20rx%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M4.5%206.5l2%201.5-2%201.5M8.5%2010h3%22%2F%3E%3C%2Fsvg%3E")}
+[data-testid="toolbar-tab"][title="Recording"]{--mb-glyph:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.4%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%225.5%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%222.2%22%20fill%3D%22%23000%22%2F%3E%3C%2Fsvg%3E")}
+/* The Recording tab: controls on one line, the live light in red, ticks in columns. */
+.mb.recording{display:flex;flex-direction:column;gap:14px;overflow:auto}
+.mb.recording .rec{display:contents}
+.mb.recording .rec-ctl,.mb.recording .rec-bb{display:flex;flex-direction:column;gap:8px}
+.mb.recording .rec-ctl{order:0} .mb.recording > .body{order:1;flex:0 0 auto} .mb.recording .rec-bb{order:2}
+.mb.recording select{max-width:34ch}
+.mb.recording select,.mb.recording input:not([type]){font-family:var(--mb-mono);font-size:12px;background:var(--mb-d2);
+  color:var(--mb-ink);border:1px solid var(--mb-rule-lit);border-radius:4px;padding:4px 6px}
+.mb.recording .rec-boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px}
+.mb.recording .rec-box{display:flex;gap:6px;align-items:center;font-family:var(--mb-mono);font-size:12px;cursor:pointer}
+.mb.recording .rec-live{font-size:15px;letter-spacing:.08em} .mb.recording .rec-live b{color:var(--mb-red)}
+.mb.recording .msg{font-size:12px;color:var(--mb-ink-2)} .mb.recording .msg.bad{color:var(--mb-amber)}

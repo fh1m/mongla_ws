@@ -39,7 +39,7 @@ import time
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..',
-                                'src', 'mongla_vision'))
+                                'src', 'arati_vision'))
 
 _TICK_S = 0.001
 
@@ -129,13 +129,13 @@ def main():
              a.seconds, rate_hz=77, note='camera, per consumed frame')
 
     # ---- detector: letterbox, once per inference -------------------------
-    from mongla_vision.detection.hailo import letterbox
+    from arati_vision.detection.hailo import letterbox
     _measure('letterbox (resize+pad)', lambda: letterbox(img, 640),
              a.seconds, rate_hz=77, note='detector, per inference')
 
     # ---- ROS: encode + serialise, once per published frame ---------------
     try:
-        from mongla_vision import image_msg
+        from arati_vision import image_msg
         _measure('image_msg.to_msg',
                  lambda: image_msg.to_msg(img, 'bgr8'),
                  a.seconds, rate_hz=10, note='camera, viewer feed only')

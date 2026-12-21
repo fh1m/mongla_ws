@@ -39,15 +39,15 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-_CONTROL = Path(__file__).resolve().parents[3] / 'src' / 'mongla_control'
+_CONTROL = Path(__file__).resolve().parents[3] / 'src' / 'arati_control'
 
 
 def _load_pure(name: str):
-    """Import one module out of `mongla_control` WITHOUT importing the package.
+    """Import one module out of `arati_control` WITHOUT importing the package.
 
     A plain import does not work and the reason is worth recording.
-    `mongla_control/__init__.py` imports the whole stack down to
-    `mongla_interfaces.action.Move`, so `from mongla_control import
+    `arati_control/__init__.py` imports the whole stack down to
+    `arati_interfaces.action.Move`, so `from arati_control import
     hydrodynamics` pulls in ROS -- and the bench exists precisely so that
     control questions need no ROS, no vehicle and no built workspace.
 
@@ -57,7 +57,7 @@ def _load_pure(name: str):
     `__init__` -- and it should be made.
     """
     import importlib.util
-    path = _CONTROL / 'mongla_control' / f'{name}.py'
+    path = _CONTROL / 'arati_control' / f'{name}.py'
     spec = importlib.util.spec_from_file_location(f'_bench_{name}', path)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod

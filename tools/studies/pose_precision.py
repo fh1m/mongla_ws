@@ -30,7 +30,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(1, os.path.dirname(HERE))  # tools/: shared libraries
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'mongla_vision'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'arati_vision'))
 from archive_root import archive_root                        # noqa: E402
 
 A = archive_root()
@@ -69,8 +69,8 @@ def main():
     ap.add_argument('--frames', type=int, default=12)
     args = ap.parse_args()
 
-    from mongla_vision.anchor.xfeat_onnx import XFeatONNX
-    from mongla_vision.anchor.anchor import Anchor
+    from arati_vision.anchor.xfeat_onnx import XFeatONNX
+    from arati_vision.anchor.anchor import Anchor
 
     backends = {'320x240': XFeatONNX(args.onnx320, top_k=1024),
                 '640x480': XFeatONNX(args.onnx640, top_k=1024)}

@@ -34,7 +34,7 @@ Images are symlinked, labels rewritten. The output is a `data.yaml` that
 
     python3 tools/studies/pool_holdout.py --self-test
     python3 tools/studies/pool_holdout.py --holdout ntu \\
-        --sources $MONGLA_DATA/datasets/universe/*
+        --sources $ARATI_DATA/datasets/universe/*
 
 Falsifier for the dedupe, in the self-test: a planted copy of a held-out
 image in a training source must be found and dropped, and a different image

@@ -2,7 +2,7 @@
 """Draw the hull's port, plan and stern elevations from the STEP, as SVG.
 
     PYTHONNOUSERSITE=1 env -u PYTHONPATH ~/.venvs/cad/bin/python -I \\
-        tools/site/hull_elevations.py Mongla.step [-o docs/assets/diagrams/hull-elevations.svg]
+        tools/site/hull_elevations.py Arati.step [-o docs/assets/diagrams/hull-elevations.svg]
 
 A real drawing, not a trace of a picture: OpenCascade's exact hidden-line
 removal (HLRBRep) projects every solid of the assembly and keeps the edges a
@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import step_to_glb  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
-GEOMETRY = REPO / 'src' / 'mongla_control' / 'config' / 'hull_geometry.yaml'
+GEOMETRY = REPO / 'src' / 'arati_control' / 'config' / 'hull_geometry.yaml'
 DEFAULT_OUT = REPO / 'docs' / 'assets' / 'diagrams' / 'hull-elevations.svg'
 SCALE = 1.3                     # SVG px per mm
 DEFLECTION_MM = 0.02            # curve discretisation, about a fortieth of a pixel
@@ -128,7 +128,7 @@ def svg(views, envelope_mm) -> str:
     height = y - gap + m
     head = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.0f} {height:.0f}" '
             f'width="{width:.0f}" height="{height:.0f}" role="img" aria-label="Orthographic '
-            'elevations of the Mongla hull: hidden-line drawings of the CAD solids">\n'
+            'elevations of the Arati hull: hidden-line drawings of the CAD solids">\n'
             '<style>text{font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;fill:#8fa3bd} '
             '.lbl{font-size:10px;letter-spacing:.14em} .dim{font-size:9.5px;fill:#004eff}</style>')
     return '\n'.join([head, *body, '</svg>', ''])

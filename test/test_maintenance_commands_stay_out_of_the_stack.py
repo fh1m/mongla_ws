@@ -46,8 +46,8 @@ def test_the_persisting_tool_keeps_its_guards():
 
 
 def test_no_verb_is_a_maintenance_command():
-    sys.path.insert(0, str(ROOT / 'src' / 'mongla_control'))
-    from mongla_control.commands import COMMANDS
+    sys.path.insert(0, str(ROOT / 'src' / 'arati_control'))
+    from arati_control.commands import COMMANDS
     names = {c if isinstance(c, str) else getattr(c, 'name', str(c)) for c in COMMANDS}
     bad = {n for n in names for w in ('reboot', 'reset_param', 'factory', 'bootloader', 'save_param')
            if w in n}

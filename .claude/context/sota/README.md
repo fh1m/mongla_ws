@@ -1,4 +1,4 @@
-# Against the world — how Mongla compares to the best work there is
+# Against the world — how Arati compares to the best work there is
 
 Six documents: a verdict, four dossiers and a ledger. They answer one question, subsystem by
 subsystem:
@@ -38,7 +38,7 @@ and then with the software alternative it beat, stated.
 3. **Truth, not agreement.** Comparing a new method against the incumbent measures agreement and
    cannot rank them. Construct the case where truth is known.
 4. **Our constraints are part of the comparison.** A method needing a GPU, a DVL or 200 W is not
-   "better" for Mongla — it is a different vehicle.
+   "better" for Arati — it is a different vehicle.
 5. **Retractions stay.** Anything rejected here is recorded with the reason so it is never
    re-researched. Same rule as [`ROADMAP.md`](../ROADMAP.md) §6.
 6. **Ask whether it can not exist** before ranking it. A wide interface means the abstraction is

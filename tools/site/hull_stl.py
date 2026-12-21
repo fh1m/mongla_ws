@@ -3,13 +3,13 @@
 
 GitHub renders an `.stl` file as a model you can turn with the mouse, so the
 README links one: the reader turns the real hull without leaving the repository.
-The source is `docs/assets/cad/hull.mgla` (`pack_hull.py`, 1.18 million
-triangles from `Mongla.step`), read back here and reduced by vertex clustering:
+The source is `docs/assets/cad/hull.arti` (`pack_hull.py`, 1.18 million
+triangles from `Arati.step`), read back here and reduced by vertex clustering:
 every vertex in one cell of `--cell-mm` becomes their mean, and the triangles
 that collapse are dropped. 4 mm keeps the tunnels, the nose and the tail whole at
 about 45 000 triangles and 2.2 MB; 6 mm opened holes in the faired ends.
 
-    python3 tools/site/hull_stl.py [--cell-mm 4] [-o docs/assets/cad/mongla-hull.stl]
+    python3 tools/site/hull_stl.py [--cell-mm 4] [-o docs/assets/cad/arati-hull.stl]
 """
 import argparse
 import gzip
@@ -30,13 +30,13 @@ def _planes(raw: bytes, at: int, n: int, width: int) -> tuple[np.ndarray, int]:
     return out, at + n * width
 
 
-def read_mgla(path: Path) -> tuple[np.ndarray, np.ndarray]:
+def read_arti(path: Path) -> tuple[np.ndarray, np.ndarray]:
     """(positions in metres, triangles) from a version 5 container."""
     raw = path.read_bytes()
     if raw[:2] == b'\x1f\x8b':
         raw = gzip.decompress(raw)
-    if raw[:4] != b'MGLA':
-        raise ValueError(f'{path} is not an MGLA container')
+    if raw[:4] != b'ARTI':
+        raise ValueError(f'{path} is not an ARTI container')
     version, _ = struct.unpack_from('<HH', raw, 4)
     if version != 5:
         raise ValueError(f'{path}: container version {version}, this reads 5')
@@ -84,7 +84,7 @@ def write_stl(out: Path, pos: np.ndarray, tri: np.ndarray) -> int:
     rec['n'] = n[keep] / length[keep, None]
     rec['a'], rec['b'], rec['c'] = a[keep] * 1000, b[keep] * 1000, c[keep] * 1000   # mm
     with out.open('wb') as f:
-        f.write(b'Mongla hull, from Mongla.step by tools/site/hull_stl.py'.ljust(80, b' '))
+        f.write(b'Arati hull, from Arati.step by tools/site/hull_stl.py'.ljust(80, b' '))
         f.write(struct.pack('<I', rec.size))
         f.write(rec.tobytes())
     return rec.size
@@ -93,10 +93,10 @@ def write_stl(out: Path, pos: np.ndarray, tri: np.ndarray) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--cell-mm', type=float, default=4.0)
-    ap.add_argument('--source', type=Path, default=ROOT / 'docs/assets/cad/hull.mgla')
-    ap.add_argument('-o', '--out', type=Path, default=ROOT / 'docs/assets/cad/mongla-hull.stl')
+    ap.add_argument('--source', type=Path, default=ROOT / 'docs/assets/cad/hull.arti')
+    ap.add_argument('-o', '--out', type=Path, default=ROOT / 'docs/assets/cad/arati-hull.stl')
     args = ap.parse_args()
-    pos, tri = read_mgla(args.source)
+    pos, tri = read_arti(args.source)
     small, kept = cluster(pos, tri, args.cell_mm / 1000.0)
     n = write_stl(args.out, small, kept)
     size = pos.max(0) - pos.min(0)

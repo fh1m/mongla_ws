@@ -78,7 +78,7 @@ After more than three consecutive failed starts, the ESC leaves run mode and goe
 The round-2 review also reads `Modules/Isrs.asm:232-339` to show that in 3D mode both DShot 1048 and 48 decode as zero, so the Pico's neutral does count towards `Rcp_Stop_Cnt`. That part is cited from the review and was not re-read line by line here.
 
 ## Failure scenario
-1. **Dead Pico at arm time.** The Pico is unpowered, or its UART is unplugged. The operator arms and it succeeds. The vehicle reports ARMED, and every `SROT_MOVE` is accepted and runs to its timeout. The board's own view of the thrusters is "link down", and only the OLED and buzzer say so. The companion sees nothing beyond `ESC_TELEMETRY` zeros, which mongla already knows can never prove a thruster is alive (958/958 zero frames with nothing attached).
+1. **Dead Pico at arm time.** The Pico is unpowered, or its UART is unplugged. The operator arms and it succeeds. The vehicle reports ARMED, and every `SROT_MOVE` is accepted and runs to its timeout. The board's own view of the thrusters is "link down", and only the OLED and buzzer say so. The companion sees nothing beyond `ESC_TELEMETRY` zeros, which arati already knows can never prove a thruster is alive (958/958 zero frames with nothing attached).
 2. **Pico watchdog reset at depth.** The Pico resets, possibly because of the debug `printf` issue in this batch. Its DShot lines idle, and the Bluejay ESCs lose signal and drop back to arming. The ESP32 keeps sending the depth-hold demand, which for the vertical group is a steady non-zero value. The ESCs never see 300 ms of zero, so the vertical thrusters stay off. The ESP32 shows "PICO REBOOT#1" on the OLED and nothing on MAVLink. The depth loop winds up against a thruster that is not there.
 3. **Kill switch or second-board MOSFET cycle.** The same thing happens after thruster power comes back. (Round-1 draft 11 covers the kill switch being display-only.)
 4. **A jammed prop.** Bluejay stalls out three times and returns to `arming_begin`. After the jam clears, the thruster stays dead for the rest of the dive, because the depth loop's demand never returns to exactly neutral.
@@ -110,6 +110,6 @@ A vehicle with no thrust stays armed, accepts and "completes" moves, and tells n
 - Round-1 draft 11 (the kill switch is display-only). Cutting ESC power leads straight into the re-arm half of this issue.
 - Draft 30 in this batch (the Pico debug `Serial.printf` can trip the Pico watchdog), which is one way to get a Pico reset.
 - Draft 39 in this batch (single failsafe evaluator), where the link-loss action belongs.
-- mongla_ws CLAUDE.md: "a message count can never prove a thruster is alive". This is the board-side half of that rule.
+- arati_ws CLAUDE.md: "a message count can never prove a thruster is alive". This is the board-side half of that rule.
 
 ---

@@ -6,13 +6,13 @@
 #     source tools/pool/pool_session.sh gate_practice_am
 #
 #   It exports:
-#     MONGLA_RUN_DIR = ~/mongla_runs/<label>     (bags + scorecards live here)
-#     ROS_LOG_DIR    = $MONGLA_RUN_DIR/logs       (rcl logs for nodes started here)
+#     ARATI_RUN_DIR = ~/arati_runs/<label>     (bags + scorecards live here)
+#     ROS_LOG_DIR    = $ARATI_RUN_DIR/logs       (rcl logs for nodes started here)
 #
 #   Use the SAME <label> in each terminal → one directory has the whole run.
-#   No label re-uses an already-exported MONGLA_RUN_DIR, else makes a
+#   No label re-uses an already-exported ARATI_RUN_DIR, else makes a
 #   timestamped one. Purely additive: without sourcing this, everything still
-#   defaults to a flat ~/mongla_runs (unchanged behaviour).
+#   defaults to a flat ~/arati_runs (unchanged behaviour).
 #
 # zsh + bash compatible. Sourcing is required (it must mutate YOUR shell env).
 # shellcheck shell=bash  # sourced by bash and zsh; no shebang on purpose
@@ -32,20 +32,20 @@ fi
 unset _dbr_sourced
 
 # --- resolve the session dir -------------------------------------------------
-_dbr_root="${MONGLA_RUNS_ROOT:-$HOME/mongla_runs}"
+_dbr_root="${ARATI_RUNS_ROOT:-$HOME/arati_runs}"
 _dbr_label="${1:-}"
 if [ -n "$_dbr_label" ]; then
   # sanitize the label the same way pool_record.sh does (can't escape the root)
   _dbr_label="$(printf '%s' "$_dbr_label" | tr -c 'A-Za-z0-9._-' '_')"
-  MONGLA_RUN_DIR="$_dbr_root/$_dbr_label"
-elif [ -n "${MONGLA_RUN_DIR:-}" ]; then
+  ARATI_RUN_DIR="$_dbr_root/$_dbr_label"
+elif [ -n "${ARATI_RUN_DIR:-}" ]; then
   : # keep the one already exported in this shell
 else
-  MONGLA_RUN_DIR="$_dbr_root/session_$(date +%Y%m%d_%H%M%S)"
+  ARATI_RUN_DIR="$_dbr_root/session_$(date +%Y%m%d_%H%M%S)"
 fi
 
-export MONGLA_RUN_DIR
-export ROS_LOG_DIR="$MONGLA_RUN_DIR/logs"
+export ARATI_RUN_DIR
+export ROS_LOG_DIR="$ARATI_RUN_DIR/logs"
 mkdir -p "$ROS_LOG_DIR"
 
 # --- which software produced this run ----------------------------------------
@@ -72,12 +72,12 @@ _dbr_ws="$(cd "$(dirname "$_dbr_self")/../.." && pwd -P)"
       echo "dirty: yes (the run used code no commit has)"
     fi
   fi
-} >> "$MONGLA_RUN_DIR/software.txt"
+} >> "$ARATI_RUN_DIR/software.txt"
 
-echo "▸ Mongla run session pinned:"
-echo "    MONGLA_RUN_DIR = $MONGLA_RUN_DIR   (bags + scorecards)"
+echo "▸ Arati run session pinned:"
+echo "    ARATI_RUN_DIR = $ARATI_RUN_DIR   (bags + scorecards)"
 echo "    ROS_LOG_DIR    = $ROS_LOG_DIR      (node logs)"
-echo "    software       = $MONGLA_RUN_DIR/software.txt"
+echo "    software       = $ARATI_RUN_DIR/software.txt"
 echo "  Source this with the SAME label in every terminal of this run."
 
 unset _dbr_root _dbr_label _dbr_self _dbr_ws

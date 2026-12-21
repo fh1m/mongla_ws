@@ -386,7 +386,7 @@ raising, and with every surviving box in exactly the right place.
 `tools/bench/hailo_api_equivalence.py` runs both APIs over the same frames and
 compares detections. It caught this; a smoke test would not have, nor would any
 check that only looked at class 0. Keep the blocking path
-(`MONGLA_HAILO_FORCE_BLOCKING=1`) alive for exactly this comparison.
+(`ARATI_HAILO_FORCE_BLOCKING=1`) alive for exactly this comparison.
 
 Also from `parse-hef`, worth knowing without re-deriving: `Score threshold:
 0.050` (the compiled default; the detector configures every graph at 0.05, measured-bars 79), `IoU threshold:
@@ -557,7 +557,7 @@ init failure — was one FATAL line at the top of a log full of INFO.
 > whether the AI HAT+ was worth adopting at all -- where the part above is the
 > *operating* reference. Both are measured; they answer different questions.
 
-# Raspberry Pi AI HAT+ (Hailo-8) as a vision brain for Mongla
+# Raspberry Pi AI HAT+ (Hailo-8) as a vision brain for Arati
 
 > **Status: MEASURED, and the answer is yes.** Round 24, 2026-09-02.
 > Every number below was measured on the actual hardware, batch 1, and is
@@ -885,7 +885,7 @@ killed it: the model with the *most* detections per frame is among the fastest.
 
 ### Both cameras on one chip
 
-Mongla runs a forward and a downward detector. Measured:
+Arati runs a forward and a downward detector. Measured:
 
 - **A second `VDevice` is refused** — `HAILO_OUT_OF_PHYSICAL_DEVICES (74)`. One
   process gets one VDevice; two independent inference processes will not work.
@@ -936,7 +936,7 @@ returns nothing posts a beautiful frame rate otherwise.
 
 ## Not addressed here
 
-**ROS.** The Pi runs **Jazzy**; mongla_ws is **Humble**; the two do not
+**ROS.** The Pi runs **Jazzy**; arati_ws is **Humble**; the two do not
 interoperate — and worse than "unsupported", a Jazzy `ros2 topic list` can drive
 a Humble subscriber out of memory (`ros2/rmw_fastrtps#797`). Deliberately left
 open until the numbers justified going further. They now do.
@@ -945,7 +945,7 @@ open until the numbers justified going further. They now do.
 ## Segmentation: the decode never leaves the quantised domain
 
 *Measured on the vehicle 2026-09-11, HailoRT 4.24, HAILO8, `yolov8n_seg`
-640×640. Code: `mongla_vision/detection/seg_decode.py` and
+640×640. Code: `arati_vision/detection/seg_decode.py` and
 `HailoSegDetector`.*
 
 A public Model Zoo `*_seg.hef` has **no on-chip NMS and no post-process at
@@ -1063,7 +1063,7 @@ Verified on the vehicle 2026-09-11 through the real launch, not through a
 harness:
 
 ```bash
-ros2 launch mongla_vision vision_pi.launch.py \
+ros2 launch arati_vision vision_pi.launch.py \
   fwd_models:=gate_sharks,yolov8n_seg \
   fwd_active:=gate_sharks,yolov8n_seg \
   dwn_models:=bin_fire_blood
@@ -1080,12 +1080,12 @@ arguments. A single-model launch (`fwd_model:=`) has no registry and the node
 refuses any `active_model` that is not the loaded stem — which is the correct
 refusal and not a bug.
 
-From the DSL it is the same value widened: `mongla.use(['a', 'b'])`.
+From the DSL it is the same value widened: `arati.use(['a', 'b'])`.
 
 **Verified LIVE on the topic**, not only in process:
 
-    /mongla/vision/forward/detections   14.99 Hz
-    /mongla/vision/forward/contours     15.09 Hz
+    /arati/vision/forward/detections   14.99 Hz
+    /arati/vision/forward/contours     15.09 Hz
 
 and a plain `rclpy` subscriber reads a real message — `camera='forward'`,
 `640x360`, one `repair` contour, 4 points, `angle_deg = -1` because a

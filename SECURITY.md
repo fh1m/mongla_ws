@@ -16,7 +16,7 @@ pull request, a crafted file), what they get, and the commit you read.
   required checks running, or runs pull request text as code.
 - **The vehicle's computer** (`kutum/`): services, sudo rules, anything that
   reaches the board or the operator's account from the network.
-- **The board link** (`src/mongla_control/fc/`, `src/mongla_manager/`): anything
+- **The board link** (`src/arati_control/fc/`, `src/arati_manager/`): anything
   that arms, moves or keeps the vehicle armed without an operator's verb, or
   defeats a safety latch.
 

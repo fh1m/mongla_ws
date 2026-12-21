@@ -15,7 +15,7 @@ import contextlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BRINGUP = ROOT / 'src' / 'mongla_manager' / 'launch' / 'bringup.launch.py'
+BRINGUP = ROOT / 'src' / 'arati_manager' / 'launch' / 'bringup.launch.py'
 
 
 @contextlib.contextmanager

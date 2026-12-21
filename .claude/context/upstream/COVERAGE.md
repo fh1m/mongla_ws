@@ -71,7 +71,7 @@ signed thruster RPM, per-thruster presence, the boot-burst warnings and the
 in-session gain path, none of which needed a firmware change.
 
 Keeping the coverage explicit is what stops that from being rediscovered. When
-their repos move, `git fetch` on `Mongla_others` is step 0 of every srot round,
+their repos move, `git fetch` on `Arati_others` is step 0 of every srot round,
 and this table says what a diff has to be read against.
 
 
@@ -96,7 +96,7 @@ missing NAT rule at the near one. `tools/pool/pi_share_internet.sh` adds the
 masquerade plus the two FORWARD rules and is idempotent.
 
 **The drift suite skipped all 25 of its tests there.** It walks up looking for
-`Mongla_others/srot-control-board`, which did not exist on the Pi, so on the one
+`Arati_others/srot-control-board`, which did not exist on the Pi, so on the one
 machine that flies the vehicle the cross-repo referee was silent. All three of
 their repos are cloned beside the workspace now.
 

@@ -12,11 +12,11 @@ INT8-on-Hailo.
 import sys, os, time
 import numpy as np, cv2
 
-sys.path.insert(0, '/home/fh1m/mongla_ws/src/mongla_vision')
+sys.path.insert(0, '/home/Compasless/arati_ws/src/arati_vision')
 import importlib.util
 spec = importlib.util.spec_from_file_location(
     'xfeat_onnx',
-    '/home/fh1m/mongla_ws/src/mongla_vision/mongla_vision/anchor/xfeat_onnx.py')
+    '/home/Compasless/arati_ws/src/arati_vision/arati_vision/anchor/xfeat_onnx.py')
 X = importlib.util.module_from_spec(spec); sys.modules['xfeat_onnx'] = X
 spec.loader.exec_module(X)
 

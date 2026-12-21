@@ -1,6 +1,6 @@
 # Code of conduct
 
-Mongla is built in the open so that people can learn from it, argue with it and improve it.
+Arati is built in the open so that people can learn from it, argue with it and improve it.
 That works only if everyone can take part without being made to feel small.
 
 ## What we expect

@@ -10,7 +10,7 @@ anywhere (measured-bars, "What this does NOT cover"). The flow node estimates
 it online, but only logs every sixth accepted window and only after the gates
 it ships with. This records the two series the node correlates -- image yaw
 rate from the node's own planar rigid fit, and the board gyro as the manager
-publishes it on `/mongla/imu_rates` -- and scores them offline.
+publishes it on `/arati/imu_rates` -- and scores them offline.
 
 The two clocks are the node's clocks. Images carry the mailbox's kernel
 capture stamp on the wall clock (`meta.stamp_wall`, what camera_node puts in
@@ -42,9 +42,9 @@ import time
 import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / 'src' / 'mongla_vision'))
+sys.path.insert(0, str(HERE.parents[1] / 'src' / 'arati_vision'))
 
-from mongla_vision.flow.flow_timing import TimeOffset  # noqa: E402
+from arati_vision.flow.flow_timing import TimeOffset  # noqa: E402
 
 QUALITY_MIN = 0.5            # the node's `time_offset_min_quality`
 SPREAD_MAX_MS = 2.0          # window estimates must agree this well
@@ -189,8 +189,8 @@ def record(seconds: float, out: str, device: str,
     import cv2
     import rclpy
     from geometry_msgs.msg import Vector3Stamped
-    from mongla_vision.cameras.v4l2_mailbox import V4L2MailboxCamera
-    from mongla_vision.flow.flow_math import solve_planar_motion
+    from arati_vision.cameras.v4l2_mailbox import V4L2MailboxCamera
+    from arati_vision.flow.flow_math import solve_planar_motion
 
     gyr = []
     rclpy.init()
@@ -200,7 +200,7 @@ def record(seconds: float, out: str, device: str,
         t = m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
         gyr.append((t, m.vector.x, m.vector.y, m.vector.z))
 
-    node.create_subscription(Vector3Stamped, '/mongla/imu_rates', on_rates, 50)
+    node.create_subscription(Vector3Stamped, '/arati/imu_rates', on_rates, 50)
     spin = threading.Thread(target=rclpy.spin, args=(node,), daemon=True)
     spin.start()
 
@@ -237,7 +237,7 @@ def record(seconds: float, out: str, device: str,
     rclpy.shutdown()
     if len(gyr) < 100 or len(img) < 100:
         print(f'[td] too little data: {len(gyr)} gyro, {len(img)} image samples '
-              f'-- is the manager running and publishing /mongla/imu_rates?')
+              f'-- is the manager running and publishing /arati/imu_rates?')
         return 1
     g = np.array(gyr)
     i = np.array(img)
@@ -258,7 +258,7 @@ def main() -> int:
     ap.add_argument('--self-test', action='store_true')
     ap.add_argument('--record', type=float, metavar='SECONDS')
     ap.add_argument('--out', default='td_run.npz')
-    ap.add_argument('--device', default='/dev/mongla_cam_downward')
+    ap.add_argument('--device', default='/dev/arati_cam_downward')
     ap.add_argument('--mode', default='640x360x210', metavar='WxHxFPS',
                     help='camera mode; the default is the downward flight mode')
     ap.add_argument('--analyse', metavar='NPZ')

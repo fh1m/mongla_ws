@@ -21,7 +21,7 @@ and report drift. You do NOT edit — report only.
      `supervision.roboflow.com`, `docs.opencv.org`, `mavlink.io`,
      `ardupilot.org` (the pymavlink dialect), `hailo.ai`.
    - The board's own messages and commands (`SROT_MOVE`, its modes, `NAMED_VALUE_FLOAT`
-     names) have no online doc: the firmware source in `Mongla_others/srot-control-board/`
+     names) have no online doc: the firmware source in `Arati_others/srot-control-board/`
      is the authority, and `fc/srot_protocol.py` is our one copy of it.
 3. Compare. Flag: deprecated/renamed methods, changed default values, removed args,
    signature mismatches, version-gated behavior.

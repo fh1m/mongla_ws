@@ -7,7 +7,7 @@ order it runs, with the tool that does each step, and then the list of
 everything about a model that can be changed while the vehicle is in the
 water.
 
-**Key point:** the models in `src/mongla_vision/models/` are development
+**Key point:** the models in `src/arati_vision/models/` are development
 harnesses. The models that matter are trained and swapped on water days, so
 every step here keys on the model's **stem** and its sidecar, never on a
 class list written somewhere else.
@@ -27,7 +27,7 @@ platform.
 | 5 | split and train | `yolo detect train` | a `.pt`, trained on sessions the validation set never saw |
 | 6 | score the float model | `tools/studies/recall_matrix.py`, `conf_bar.py`, `negative_clip_check.py`, `domain_gap.py`, `detector_viewpoint_check.py` | recall per water, the bar where empty water stops reading as the prop, and what it does on video of the same run |
 | 7 | write the sidecar, compile | `tools/bench/hailo_compile.sh <stem>` | a `.hef` whose INT8 scores are within 0.10 of its own float model |
-| 8 | check on the vehicle | `ros2 run mongla_vision vision_check`, `tools/studies/composed_lock_harness.py`, `tools/bench/hailo_nms_floor.py` | detections on real footage, through the real graph, at the bar from step 6 |
+| 8 | check on the vehicle | `ros2 run arati_vision vision_check`, `tools/studies/composed_lock_harness.py`, `tools/bench/hailo_nms_floor.py` | detections on real footage, through the real graph, at the bar from step 6 |
 | 9 | fly, record, repeat | step 1 | the misses of this model are the training set of the next |
 
 ### 1. Record
@@ -134,11 +134,11 @@ both.
 
 ### 8. Check on the vehicle
 
-`./build_mongla.sh` mirrors `~/models` in; `kutum/deploy.sh` puts it on
+`./build_arati.sh` mirrors `~/models` in; `kutum/deploy.sh` puts it on
 Kutum. Then, on real footage and through the real graph:
 
 ```bash
-ros2 run mongla_vision vision_check --camera forward --require-class <class>
+ros2 run arati_vision vision_check --camera forward --require-class <class>
 python3 tools/studies/composed_lock_harness.py --help
 ```
 
@@ -162,20 +162,20 @@ After a run, the recorded frames go back to step 2. What to look for:
 Everything below changes on a running vehicle, from a mission or from a
 shell. Nothing here needs a relaunch.
 
-| what | from a mission | from a shell (`ros2 param set /mongla_detector_<camera> ...`) | takes effect | cost |
+| what | from a mission | from a shell (`ros2 param set /arati_detector_<camera> ...`) | takes effect | cost |
 |---|---|---|---|---|
-| confidence, all models | `mongla.set_conf(0.30)` | `conf 0.30` | next frame | none |
-| confidence, one model | `mongla.set_conf(0.55, model='<name>')` | `model_conf '<name>=0.55'` | next frame | none |
-| which classes are reported | `mongla.set_classes('gate')` | `classes gate` | next frame | none |
-| which model runs | `mongla.set_model('<stem>')` | `active_model <name>` | next frame | none: every model in `models:=` is loaded at launch |
-| several models at once | `mongla.set_model(['a', 'b'])` | `active_model a,b` | next frame | the chip runs one graph at a time: measured 37.5 Hz for a pair against 95 Hz for one |
-| association floor (weak boxes that may keep a lock, never start one) | `mongla.set_detector(assoc_conf=0.10)` | `assoc_conf 0.10` | next frame | none |
-| most boxes per frame | `mongla.set_detector(max_det=10)` | `max_det 10` | next frame | none |
-| lowest score the chip returns | `mongla.set_detector(nms_floor=0.02)` | `nms_floor 0.02` | about 65 to 90 ms later | the detector misses those frames, once |
-| overlap above which two boxes are one object | `mongla.set_detector(nms_iou=0.5)` | `nms_iou 0.5` | about 65 to 90 ms later | the same |
-| mask decoding (segmentation models) | `mongla.set_detector(masks=False)` | `masks false` | next frame | none |
-| stop and start inference | `mongla.pause_detector()` / `resume_detector()` | `paused true` | next frame | none |
-| what the lock ladder holds | `mongla.lock_class('gate')` | | next frame | none |
+| confidence, all models | `arati.set_conf(0.30)` | `conf 0.30` | next frame | none |
+| confidence, one model | `arati.set_conf(0.55, model='<name>')` | `model_conf '<name>=0.55'` | next frame | none |
+| which classes are reported | `arati.set_classes('gate')` | `classes gate` | next frame | none |
+| which model runs | `arati.set_model('<stem>')` | `active_model <name>` | next frame | none: every model in `models:=` is loaded at launch |
+| several models at once | `arati.set_model(['a', 'b'])` | `active_model a,b` | next frame | the chip runs one graph at a time: measured 37.5 Hz for a pair against 95 Hz for one |
+| association floor (weak boxes that may keep a lock, never start one) | `arati.set_detector(assoc_conf=0.10)` | `assoc_conf 0.10` | next frame | none |
+| most boxes per frame | `arati.set_detector(max_det=10)` | `max_det 10` | next frame | none |
+| lowest score the chip returns | `arati.set_detector(nms_floor=0.02)` | `nms_floor 0.02` | about 65 to 90 ms later | the detector misses those frames, once |
+| overlap above which two boxes are one object | `arati.set_detector(nms_iou=0.5)` | `nms_iou 0.5` | about 65 to 90 ms later | the same |
+| mask decoding (segmentation models) | `arati.set_detector(masks=False)` | `masks false` | next frame | none |
+| stop and start inference | `arati.pause_detector()` / `resume_detector()` | `paused true` | next frame | none |
+| what the lock ladder holds | `arati.lock_class('gate')` | | next frame | none |
 
 How the three score settings stack: the chip's NMS returns every box at or
 above `nms_floor` (0.05). `assoc_conf` and above reach the tracker and the

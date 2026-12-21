@@ -1,6 +1,6 @@
 # SAUVC controls ledger — each leg, its call, and what proves it
 
-> **State of everything below: BUILT, NEVER FLOWN.** The Mongla
+> **State of everything below: BUILT, NEVER FLOWN.** The Arati
 > hull has been in water once, driven by hand from Bondor in STABILIZE on ropes
 > (`docs/evidence/water.json`); none of the calls below ran there. Every "fixture" entry is
 > a loopback check against `FakeSrotBoard`; it proves the command path and the refusals,
@@ -15,7 +15,7 @@ truth. A link that is missing points at the issue or PR that owns it, never at "
 
 | | |
 |---|---|
-| Call | `mongla.arm()` then `mongla.set_depth(target, timeout=30)` (DSL); `/mongla/move` verbs `arm`, `set_depth` |
+| Call | `arati.arm()` then `arati.set_depth(target, timeout=30)` (DSL); `/arati/move` verbs `arm`, `set_depth` |
 | Units, frame | `target` metres, **negative below the surface** (depth is reported as altitude) |
 | Feedback consumed | board HEARTBEAT armed bit and mode; `SROT_MOVE` terminal ACK with detail (`MOVE_DETAIL_REACHED`, `TIMED_OUT`, `NOT_STARTED`); after a reached `set_depth`, the mode must be DEPTH_HOLD, armed (#609, #620) |
 | Verified safe failure | `arm` refused on an UNKNOWN kill switch or a firmware below `FW_BEHAVIOUR_REV_REQUIRED`; a `sauvc_*` start refused without a finite positive `shield_max_depth_m`, or one deeper than the mission's `MAX_DEPTH_M` (#622, #640); a reached depth that ends in STABILIZE is FAILED |
@@ -26,7 +26,7 @@ truth. A link that is missing points at the issue or PR that owns it, never at "
 
 | | |
 |---|---|
-| Call | `mongla.move_forward(duration, gain=…)` / `move_back` — one `SROT_MOVE`, braked on the board |
+| Call | `arati.move_forward(duration, gain=…)` / `move_back` — one `SROT_MOVE`, braked on the board |
 | Units, frame | `duration` seconds, `gain` percent of thrust; the board holds heading and depth. **No distance**: a timer is not a position |
 | Feedback consumed | the terminal ACK and its detail; progress (`MV_PROG`) |
 | Verified safe failure | SURFACE refuses a new move before it reaches the wire (`test_srot_move_respects_surface.py`); cancel sends STOP; a stale armed state becomes unknown |
@@ -37,11 +37,11 @@ truth. A link that is missing points at the issue or PR that owns it, never at "
 
 | | |
 |---|---|
-| Call | `mongla.yaw_right(180)`; optional `yaw_rate_deg_s` (#624, merged) |
+| Call | `arati.yaw_right(180)`; optional `yaw_rate_deg_s` (#624, merged) |
 | Units, frame | degrees, relative; positive yaw is a turn to the right (FRD) |
 | Feedback consumed | terminal ACK per leg; the facade splits a half turn into legs, because a relative 180 has no direction on the board (measured-bars, "A half turn has no direction") |
 | Verified safe failure | an unsupported yaw rate is refused before sending (#624); each sub-leg honours cancel |
-| Fixture evidence | `test_mongla.py` heading verbs; the #624 wire check (p3 = rate, sign kept) |
+| Fixture evidence | `test_arati.py` heading verbs; the #624 wire check (p3 = rate, sign kept) |
 | Wet truth | none. The final heading must be confirmed externally |
 
 ## Qualification gate transit, both directions
@@ -59,7 +59,7 @@ truth. A link that is missing points at the issue or PR that owns it, never at "
 
 | | |
 |---|---|
-| Call | `sauvc_navigation.navigate(mongla)` → `NavOutcome` (#652) |
+| Call | `sauvc_navigation.navigate(arati)` → `NavOutcome` (#652) |
 | Units, frame | the forward camera's pixels (`vision.align`, `vision.move` pass-through), then an optional timed blind leg |
 | Feedback consumed | the vision verb's outcome: `ESTIMATED_CROSSING`, `COMMIT_UNVERIFIED`, or its own miss |
 | Verified safe failure | only `ESTIMATED_CROSSING` admits later tasks (#542, #652); no blind leg after a commit (#79); abandonment at the task deadline admits nothing |
@@ -70,18 +70,18 @@ truth. A link that is missing points at the issue or PR that owns it, never at "
 
 | | |
 |---|---|
-| Call | `sauvc_target_acquisition.acquire(mongla)`: downward `vision.align`, a recheck, then `fire(channel)` |
+| Call | `sauvc_target_acquisition.acquire(arati)`: downward `vision.align`, a recheck, then `fire(channel)` |
 | Units, frame | the downward camera's pixels; `fire(N)` is **board channel N** (1-16) |
 | Feedback consumed | the align outcome; the `FireResult` (FIRED, UNCERTAIN, refused) and the owed-OFF ledger |
 | Verified safe failure | a channel outside 1-16 refuses before diving; `fire` refuses a SERVO, disabled or unreadable role; an abort cancels a queued shot even after the next verb (#73, closed) |
-| Fixture evidence | `test_payload_completion.py`, `test_mongla.py` abort tests, `test_sauvc_full.py` |
+| Fixture evidence | `test_payload_completion.py`, `test_arati.py` abort tests, `test_sauvc_full.py` |
 | Wet truth | none. No one observes the ball fall; the release is noted as attempted (#604). The front-to-down handoff is #517 |
 
 ## Safe surface
 
 | | |
 |---|---|
-| Call | `mongla.surface()` then `mongla.disarm()`, in `finally`, in that order |
+| Call | `arati.surface()` then `arati.disarm()`, in `finally`, in that order |
 | Units, frame | the board's SURFACE mode |
 | Feedback consumed | the mode reported back; disarm confirmed on the board's HEARTBEAT |
 | Verified safe failure | `surface` and `disarm` bypass the busy gate; disarm runs even if surface raises; a cleanup ending `surface(); stop()` is refused by `test_sauvc_srot_port.py`, because a `SROT_MOVE` leaves SURFACE |

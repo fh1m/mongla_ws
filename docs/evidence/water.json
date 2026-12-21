@@ -6,12 +6,12 @@
     "CURRENT_WATER": "in water on the current platform, with a recorded artifact in this repository; what it proves is only what its row says ran",
     "NOT_YET": "the current platform has not been in water"
   },
-  "current_platform": "mongla-srot-kutum",
+  "current_platform": "arati-srot-kutum",
   "platforms": {
     "duburi-2025": "the university programme's vehicle at RoboSub 2025: Pixhawk and ArduSub, the author's vision stack (not in this repository)",
     "duburi-2026": "the same programme's vehicle at RoboSub 2026: Pixhawk and ArduSub, running the Duburi ROS 2 stack this repository's history begins with",
     "dubomini-srot": "the old Dubomini hull (eight vectored T200s) with the SROT board and Hengla firmware, driven by the firmware team's own tools",
-    "mongla-srot-kutum": "the current platform: this stack on the SROT board and the Kutum Pi 5 with a Hailo-8, in the Mongla hull"
+    "arati-srot-kutum": "the current platform: this stack on the SROT board and the Kutum Pi 5 with a Hailo-8, in the Arati hull"
   },
   "events": [
     {
@@ -36,7 +36,7 @@
           "note": "RoboSub-pool frames from the 2025 archive, scenes robosub-*"
         }
       ],
-      "active_today": "no; its successor is mongla_vision, which has its own status"
+      "active_today": "no; its successor is arati_vision, which has its own status"
     },
     {
       "id": "W-MIRPUR25",
@@ -60,7 +60,7 @@
           "note": "one of those frames"
         }
       ],
-      "active_today": "the footage is a test input for mongla_vision"
+      "active_today": "the footage is a test input for arati_vision"
     },
     {
       "id": "W-RS26",
@@ -116,15 +116,15 @@
       "active_today": "the board, and the depth gains it was tuned to; AUTO, which every move verb uses, has not been in water"
     },
     {
-      "id": "W-MONGLA",
-      "platform": "mongla-srot-kutum",
+      "id": "W-ARATI",
+      "platform": "arati-srot-kutum",
       "status": "CURRENT_WATER",
       "date": "2026-12-14",
       "date_precision": "day",
       "place": "water polo swimming pool, Bangladesh",
       "observed": "First time in water. Driven by hand in STABILIZE, held just under the surface on ropes, about 0.2 to 0.6 m deep. Hands off it stayed level and on its heading: 1.2 to 2.2 degrees rms in roll, 1.1 to 2.3 in pitch, 0.5 to 1.0 in yaw over seven graded windows. The yaw stick turned it and it then held the new heading, usually within 4 degrees. How it recovers from a push in roll is not measured: during the hand tilt a rope was holding it. Stronger roll and pitch gains were set afterwards and have not run. The low-battery failsafe ran the vertical thrusters near full power for over two minutes while the hull was held with a rope at 0.15 to 0.56 m, so whether it surfaces by itself is not tested",
-      "code_in_water": "Hengla firmware 6135a88 flew the hull. Kutum relayed Bondor's commands to the board and recorded. Mongla's own manager was stopped before the driving: none of its verbs ran",
-      "code_identity": "firmware 6135a88; mongla_ws bfab03e1 on Kutum",
+      "code_in_water": "Hengla firmware 6135a88 flew the hull. Kutum relayed Bondor's commands to the board and recorded. Arati's own manager was stopped before the driving: none of its verbs ran",
+      "code_identity": "firmware 6135a88; arati_ws bfab03e1 on Kutum",
       "evidence": [
         {
           "kind": "recording",
@@ -146,15 +146,15 @@
       "scope": "manual control only: driven by hand from Bondor, in Stabilize, on ropes; no mission, no autonomy and no vision has run in water"
     },
     {
-      "id": "W-MONGLA-AUTO",
-      "platform": "mongla-srot-kutum",
+      "id": "W-ARATI-AUTO",
+      "platform": "arati-srot-kutum",
       "status": "CURRENT_WATER",
       "date": "2026-12-15",
       "date_precision": "day",
       "place": "water polo swimming pool, Bangladesh",
-      "observed": "Mongla's own missions drove the hull, in AUTO, through the board's SROT_MOVE: arm, dive to 0.2 m, forward legs at 20 % for 7 s, 180 degree turns, a held depth, and a kill switch pulled by hand at the end. Four runs went with the tether unplugged: the mission started on Kutum, then the cable came out during a 5 s countdown. Over the six recorded runs the depth held at a mean of 0.20 to 0.21 m, 1.5 to 2.7 cm sd at one sample a second, with dive overshoots to 0.29 to 0.32 m. On the 7 s legs of the first untethered video run the heading moved 0.0, -0.2 and +0.4 degrees. Two relative 90 degree turns made each 180 about 3.7 degrees long; turning to absolute headings taken from the first leg put each 90 within 1.0 to 2.4 degrees. Each of the five missions ended with the kill switch cutting thruster power and the buoyant hull floating up; the turn check ended with its own surface and disarm",
-      "code_in_water": "mongla_ws on Kutum: the manager, the mission runner and its verbs (arm, set_depth, move_forward, yaw_right, turn, head, surface, disarm). Hengla firmware with the depth filter and slew (srot #191) and the depth-hold carry into AUTO (srot #192), both open pull requests on the day, merged 2026-12-16",
-      "code_identity": "mongla_ws 5ebcbc15 on Kutum; firmware branch pool-1215-flash (main fd4ce39 with #191 and #192), sha256 d9d4b26b667d4056",
+      "observed": "Arati's own missions drove the hull, in AUTO, through the board's SROT_MOVE: arm, dive to 0.2 m, forward legs at 20 % for 7 s, 180 degree turns, a held depth, and a kill switch pulled by hand at the end. Four runs went with the tether unplugged: the mission started on Kutum, then the cable came out during a 5 s countdown. Over the six recorded runs the depth held at a mean of 0.20 to 0.21 m, 1.5 to 2.7 cm sd at one sample a second, with dive overshoots to 0.29 to 0.32 m. On the 7 s legs of the first untethered video run the heading moved 0.0, -0.2 and +0.4 degrees. Two relative 90 degree turns made each 180 about 3.7 degrees long; turning to absolute headings taken from the first leg put each 90 within 1.0 to 2.4 degrees. Each of the five missions ended with the kill switch cutting thruster power and the buoyant hull floating up; the turn check ended with its own surface and disarm",
+      "code_in_water": "arati_ws on Kutum: the manager, the mission runner and its verbs (arm, set_depth, move_forward, yaw_right, turn, head, surface, disarm). Hengla firmware with the depth filter and slew (srot #191) and the depth-hold carry into AUTO (srot #192), both open pull requests on the day, merged 2026-12-16",
+      "code_identity": "arati_ws 5ebcbc15 on Kutum; firmware branch pool-1215-flash (main fd4ce39 with #191 and #192), sha256 d9d4b26b667d4056",
       "evidence": [
         {
           "kind": "recording",
@@ -177,15 +177,15 @@
       "untethered_runs": 4
     },
     {
-      "id": "W-MONGLA-SAUVC-VIDEO",
-      "platform": "mongla-srot-kutum",
+      "id": "W-ARATI-SAUVC-VIDEO",
+      "platform": "arati-srot-kutum",
       "status": "CURRENT_WATER",
       "date": "2026-12-18",
       "date_precision": "day",
       "place": "water polo swimming pool, Bangladesh",
       "observed": "The SAUVC 2027 pre-qualification video, flown untethered and autonomous: a 15 s countdown while the cable came out, dive to 0.2 m, a 7 s leg, a 180 degree clockwise turn as two 90s, the leg back, a second 180, a held depth, and a diver turning the kill switch underwater. Five runs of that route, five completed: every dive arrived within 1.5 cm, each 90 turned 88.4 to 90.0 degrees, the kill cut thruster power and the board disarmed 0.5 s later. The same night three more untethered missions flew every other board move: sway left and right, back, absolute turns to 90.3 and 270.0 degrees, a 6 s arc, a 4 s drive leg, depth to 0.4 m; then four 7 s legs on absolute headings and an A/B of the board's gains. Tethered holds at 0.3 m tuned the depth cascade and the attitude loops in water: 1.1 cm sd, roll and pitch within about 1 degree. Depths are the board's readings; the barometer had drifted and the floating hull read +0.16 m, so the real video depth was about 0.35 m. Legs held heading within 0.8 degrees but drifted sideways, and dead reckoning without the downward camera diverged",
-      "code_in_water": "mongla_ws on Kutum: the manager, the mission runner and every board verb but style_roll and move_distance, the untether countdown on Batighor. Hengla firmware with the ESC kill witness (srot #214), the fused-rate dive arrival (#215, landed as #217) and the reversal gate (#216), on their branches on the day and merged on 2026-12-19",
-      "code_identity": "mongla_ws archive/deploy-combined-1218 (7e83e42c, main with #787 and #788) on Kutum; firmware main 2d02cca era with #214, #215 and #216 flashed from their branches",
+      "code_in_water": "arati_ws on Kutum: the manager, the mission runner and every board verb but style_roll and move_distance, the untether countdown on Batighor. Hengla firmware with the ESC kill witness (srot #214), the fused-rate dive arrival (#215, landed as #217) and the reversal gate (#216), on their branches on the day and merged on 2026-12-19",
+      "code_identity": "arati_ws archive/deploy-combined-1218 (7e83e42c, main with #787 and #788) on Kutum; firmware main 2d02cca era with #214, #215 and #216 flashed from their branches",
       "evidence": [
         {
           "kind": "recording",

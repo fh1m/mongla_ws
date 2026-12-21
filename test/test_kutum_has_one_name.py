@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OLD = 'mongla' + '.local'           # split, or this file would name it
+OLD = 'arati' + '.local'           # split, or this file would name it
 
 # Each exemption is history, with its reason.
 HISTORY = {
@@ -21,7 +21,7 @@ HISTORY = {
 
 
 def test_no_live_file_names_the_old_host():
-    # The host name, not a prefix of it: `mongla.localization()` is a DSL call.
+    # The host name, not a prefix of it: `arati.localization()` is a DSL call.
     files = subprocess.run(['git', 'grep', '-l', '-P', OLD.replace('.', r'\.') + r'(?![A-Za-z_])'], cwd=ROOT,
                            capture_output=True, text=True).stdout.split()
     stale = [f for f in files if f not in HISTORY]

@@ -36,7 +36,7 @@ section 9 of CLAUDE.md says to make at WRITE time, and this tool is how the
 ones written before the rule are found.
 
     python3 tools/ci/dead_function_sweep.py
-    python3 tools/ci/dead_function_sweep.py --package mongla_vision
+    python3 tools/ci/dead_function_sweep.py --package arati_vision
     python3 tools/ci/dead_function_sweep.py --private   # only _underscore names
 """
 from __future__ import annotations
@@ -48,11 +48,11 @@ import pathlib
 import re
 import sys
 
-# The tree to judge. `MONGLA_SWEEP_ROOT` points it at a COPY, which is how the
+# The tree to judge. `ARATI_SWEEP_ROOT` points it at a COPY, which is how the
 # injection test plants a dead function without touching the real `src/`: the
 # suite runs under `timeout`, and a killed run would leave the plant behind and
 # fail `--private` on every run afterwards.
-ROOT = pathlib.Path(os.environ.get('MONGLA_SWEEP_ROOT')
+ROOT = pathlib.Path(os.environ.get('ARATI_SWEEP_ROOT')
                     or pathlib.Path(__file__).resolve().parents[2])
 # Every tree that could hold a caller: the packages, the tools and the mission
 # scripts. A TEST is not a caller (see `_is_test`).
@@ -62,7 +62,7 @@ SEARCH = ('src', 'tools', 'missions')
 # Called by the language, a framework, or the ROS graph -- never by name here.
 _EXEMPT_EXACT = {'main', 'setup', 'teardown', 'generate_launch_description',
                  # http.server.BaseHTTPRequestHandler's own hooks, called by
-                 # the server for each request (mongla_batighor/serve.py)
+                 # the server for each request (arati_batighor/serve.py)
                  'do_GET', 'log_message'}
 _EXEMPT_PREFIX = ('test_', '__')
 # `on_` and `_on_` were exempt here and must not be. A ROS callback is PASSED
@@ -74,17 +74,17 @@ _EXEMPT_PREFIX = ('test_', '__')
 # lifecycle hooks that really are called by name from outside go in
 # `_EXEMPT_EXACT`, one name at a time.
 # Classes whose public methods are an API for code outside this repo.
-# `MonglaMission` is the mission DSL: operators write mission scripts under
-# `~/missions`, which `build_mongla.sh` mirrors in and which are deliberately
+# `AratiMission` is the mission DSL: operators write mission scripts under
+# `~/missions`, which `build_arati.sh` mirrors in and which are deliberately
 # NOT in git (a course re-measured at a venue beats one committed months ago).
 # So a DSL verb with no in-repo caller is the NORMAL state, not a defect, and
 # `tools/ci/gen_reference.py` already fails if one is undocumented. Private
 # methods of the same class are still checked -- nothing outside can reach
 # those.
-# `MonglaMission` is one class in several files (mongla_dsl.py says which part
+# `AratiMission` is one class in several files (arati_dsl.py says which part
 # holds what); its mixins carry the same API, so they are listed with it. A new
 # part has to be added here, which is the moment to decide it is mission API.
-_EXEMPT_PUBLIC_METHODS_OF = {'MonglaMission',
+_EXEMPT_PUBLIC_METHODS_OF = {'AratiMission',
                              'SeeMixin', 'WhereMixin', 'HeadingMixin', 'CameraMixin', 'DetectorMixin',
                              'PlanMixin', 'ReportMixin'}
 # A ROS node's own plumbing: a timer or subscription callback is passed as a
@@ -111,7 +111,7 @@ def _defs_and_refs():
     """Definitions in shipped package code; references from EVERYWHERE.
 
     Also returns, per name, the files that merely IMPORT it. An import is not a
-    call: `mongla_vision/__init__.py` exported `assert_vision_ready` in
+    call: `arati_vision/__init__.py` exported `assert_vision_ready` in
     `__all__` for its whole life and nothing ever ran it. So an import alias is
     recorded separately and reported as a re-export, which is the shape that
     hides a dead capability behind a public-looking surface.
@@ -222,12 +222,12 @@ def _verb_refs():
     """Every verb in the command registry, which is dispatched BY NAME.
 
     `commands.py` is the repo's one dynamic-dispatch table:
-    `getattr(mongla, cmd)(**kwargs)`, where `cmd` is a key of `COMMANDS`. So a
+    `getattr(arati, cmd)(**kwargs)`, where `cmd` is a key of `COMMANDS`. So a
     facade method's caller is a dict key, and nothing in the source ever spells
     it as a call. Adding a verb is documented as "a row in `commands.py` and a
     method of the same name on the facade" -- the row IS the reference.
     """
-    p = (ROOT / 'src' / 'mongla_control' / 'mongla_control' / 'commands.py')
+    p = (ROOT / 'src' / 'arati_control' / 'arati_control' / 'commands.py')
     try:
         tree = ast.parse(p.read_text())
     except (OSError, SyntaxError):
@@ -300,7 +300,7 @@ def main() -> int:
     # function in a COPY of the tree. Planting in the real `src/` and undoing
     # it in a `finally` is not safe: the suite runs under `timeout`, and a
     # killed run would leave the plant in the source, failing `--private` on
-    # every run afterwards. Set MONGLA_SWEEP_ROOT or pass --root.
+    # every run afterwards. Set ARATI_SWEEP_ROOT or pass --root.
     ap.add_argument('--all', action='store_true',
                     help='also judge functions inside modules that are '
                          'themselves unreachable')

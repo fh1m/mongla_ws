@@ -1,4 +1,4 @@
-# The verdict — Mongla against the world, in one document
+# The verdict — Arati against the world, in one document
 
 > The four dossiers answer *"what does the field do?"* subsystem by subsystem. This answers the
 > question that was actually asked: **where do we stand, and what would make us the best?**
@@ -13,7 +13,7 @@ in [`sources/`](sources/), each with its own "claims I could not verify" section
 
 **We are not behind the field. We are behind ourselves.**
 
-The recurring finding across all four subsystems is not that Mongla uses inferior methods — in
+The recurring finding across all four subsystems is not that Arati uses inferior methods — in
 three places it independently arrived at what the 2025 world champion uses — but that **capability
 after capability is built, measured, correct, and switched off**, and that **constants nobody
 measured are load-bearing.** The nearest competitor's real advantage is not cleverness; it is that

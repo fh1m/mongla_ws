@@ -18,9 +18,9 @@ connection on port 22:
   2. the system resolver, with a short timeout;
   3. an IPv6 link-local address the resolver or the neighbour table knows,
      with the interface zone added (fe80:: is useless without one);
-  4. the last address that worked, cached in ~/.cache/mongla/kutum-addr;
+  4. the last address that worked, cached in ~/.cache/arati/kutum-addr;
   5. a sweep of each local /24 for port 22, keeping the address whose MAC is
-     Kutum's (one per line in ~/.config/mongla/kutum.macs, or $KUTUM_MACS).
+     Kutum's (one per line in ~/.config/arati/kutum.macs, or $KUTUM_MACS).
      This one needs no name service and no multicast at all: a Wi-Fi network
      that drops multicast between clients (measured here, 2026-11-21: no mDNS
      answer by IPv4 or IPv6 while ssh answered) still finds it in about 1 s.
@@ -41,9 +41,9 @@ import threading
 import time
 
 NAME = os.environ.get('KUTUM_NAME', 'kutum')
-CACHE = os.path.expanduser('~/.cache/mongla/kutum-addr')
+CACHE = os.path.expanduser('~/.cache/arati/kutum-addr')
 MDNS = ('224.0.0.251', 5353)
-MACS_FILE = os.path.expanduser('~/.config/mongla/kutum.macs')
+MACS_FILE = os.path.expanduser('~/.config/arati/kutum.macs')
 
 
 def _macs() -> set[str]:

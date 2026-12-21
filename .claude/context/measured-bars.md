@@ -194,7 +194,7 @@ is how `recommend()` happened.
 - [121. ESC STARTUP POWER 102/38: EVERY START UNDER 0.42 S, AGAINST STALLS AND 10 S BEFORE (2026-12-14)](#121-esc-startup-power-10238-every-start-under-042-s-against-stalls-and-10-s-before-2026-12-14)
 - [122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS (2026-12-14)](#122-first-water-hands-off-it-holds-level-within-23-degrees-rms-2026-12-14)
 - [123. TILE HEIGHT FROM A TILTED CAMERA: worst error 13.4 % to 0.5 % on rendered floors (2026-12-15)](#123-tile-height-from-a-tilted-camera-worst-error-134--to-05--on-rendered-floors-2026-12-15)
-- [124. MONGLA'S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15)](#124-monglas-own-missions-untethered-auto-holds-02-m-within-a-few-centimetres-2026-12-15)
+- [124. ARATI'S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15)](#124-aratis-own-missions-untethered-auto-holds-02-m-within-a-few-centimetres-2026-12-15)
 - [125. WHAT IS LEFT OF THE JERK IS THE DEPTH LOOP'S D TERM ON PRESSURE NOISE; FUSING THE ICM CUTS IT 2.6x ON THE SAME DATA (2026-12-16)](#125-what-is-left-of-the-jerk-is-the-depth-loops-d-term-on-pressure-noise-fusing-the-icm-cuts-it-26x-on-the-same-data-2026-12-16)
 - [126. THE ESCS RUN HOT, THE TURNS LAG A FEEDFORWARD COULD SUPPLY, AND THE BOARD NOW SENDS ITS VIBRATION (2026-12-16)](#126-the-escs-run-hot-the-turns-lag-a-feedforward-could-supply-and-the-board-now-sends-its-vibration-2026-12-16)
 - [127. THE BNO DROPOUTS ARE NOT THE JERK, AND THE 500 HZ LOOP RUNS ON A 200 HZ GYRO (2026-12-18)](#127-the-bno-dropouts-are-not-the-jerk-and-the-500-hz-loop-runs-on-a-200-hz-gyro-2026-12-18)
@@ -315,9 +315,9 @@ footage rather than against the next rung up.
 > only one is currently plugged into the vehicle (a single Sonix USB camera,
 > `/dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._USB_2.0_Camera_SN0001-*`).
 > The forward camera opened; the downward retried five times on a
-> `/dev/mongla_cam_downward` symlink that does not exist, and no detections
+> `/dev/arati_cam_downward` symlink that does not exist, and no detections
 > were ever published. Note the udev rules are also absent — the launch's
-> documented `device_path:=/dev/mongla_cam_<forward|downward>` names symlinks
+> documented `device_path:=/dev/arati_cam_<forward|downward>` names symlinks
 > this Pi does not have, which is a second thing to fix before a pool day.
 >
 > **The figure therefore stays unmeasured.** It needs both cameras attached;
@@ -1477,9 +1477,9 @@ motion, never a distance. The +1.94 cm sits just outside a hand slide's own
 ±1 cm, and `h = 0.72` is a tape figure the optics dispute (§13 implied
 0.7025, which would scale this to 31.05).
 
-### THE CAUSE: two `/mongla/state` publishers, disagreeing by 180°
+### THE CAUSE: two `/arati/state` publishers, disagreeing by 180°
 
-`flow_launch_check` publishes a synthetic `/mongla/state` so the node has a
+`flow_launch_check` publishes a synthetic `/arati/state` so the node has a
 height on a bench with no barometer, and it filled in `yaw_deg = 0.0`. The
 MANAGER publishes the same topic with the board's real heading, ~180° here.
 The node keeps whichever arrived last.
@@ -1553,7 +1553,7 @@ to this camera.
 
 ### RETRACTED WITHIN THE HOUR: "the gyro is noisy at rest"
 
-I measured `/mongla/imu_rates` for 30 s and reported pitch sd **0.083 rad/s**,
+I measured `/arati/imu_rates` for 30 s and reported pitch sd **0.083 rad/s**,
 which at a 0.4 s baseline is **17 px** of phantom shift against an 8 px
 keyframe threshold -- a complete explanation, and wrong. **The operator was
 moving the rig during that capture.** Those were real rotations. The number
@@ -2021,7 +2021,7 @@ The question was "how good and how real is the thruster data". It is
 
 | quantity | measured | how |
 |---|---|---|
-| `ESC_STATUS` (291) frames recorded | **958** across two bench sessions | `~/mongla_runs/*.tlog` |
+| `ESC_STATUS` (291) frames recorded | **958** across two bench sessions | `~/arati_runs/*.tlog` |
 | CRC-valid | **958 / 958** | the SHIPPED `_decode_esc_status`, `crc_extra = 10` |
 | index blocks present | `0` and `4` — all eight slots | both sessions |
 | distinct signed rpm values seen | **`{0}`** | every slot, every frame |
@@ -2079,7 +2079,7 @@ and it evidences decodability only. Now says so.
 
 ## §26. THE SECOND BOARD, AND `KILL = 0` MEANING TWO THINGS. 2026-09-07
 
-Read the firmware for what mongla_ws is not using. The answer was a whole board.
+Read the firmware for what arati_ws is not using. The answer was a whole board.
 
 ### The second board exists and owns two things we care about
 
@@ -2250,7 +2250,7 @@ trusting an absolute heading late in a mission.
 **Warning: THE RULE THIS COST US.** Three separate drift measurements in this project
 have been ruined by treating *"it is on a bench"* as evidence of stillness. The
 board publishes its own gyro at 50 Hz inside ATTITUDE and we already republish it
-as `/mongla/imu_rates` — **stillness was always measurable and was assumed
+as `/arati/imu_rates` — **stillness was always measurable and was assumed
 instead.** `tools/bench/yaw_drift_check.py` now gates on it and refuses to report a
 drift with no gyro available, because absence of a stillness check is not
 evidence of stillness.
@@ -2309,7 +2309,7 @@ evidence of stillness.
 > What survives is the request: `fps 60` costs nothing when ignored and takes
 > what a better unit offers, so the test pins the request, not a delivery.
 > A forward camera that delivers more is the Sonix looking forward
-> (`fwd_profile:=pi_forward_global_shutter fwd_device_path:=/dev/mongla_cam_downward`, MJPG 640×360 @ 210 measured on
+> (`fwd_profile:=pi_forward_global_shutter fwd_device_path:=/dev/arati_cam_downward`, MJPG 640×360 @ 210 measured on
 > the same unit downward), and in the end a board-triggered global-shutter
 > sensor (`upstream/pr-w`).
 
@@ -2466,8 +2466,8 @@ the 1.264° off-axis principal point.
 * `n_medium = 1.0` is the **exact** identity (bench/air).
 * angular **size refracts per EDGE then differences** — refracting the
   difference reintroduces the eccentricity error the edge form avoids.
-* the index lives in `mongla_vision.optics` and is passed IN;
-  `mongla_control` must not depend on `mongla_vision`.
+* the index lives in `arati_vision.optics` and is passed IN;
+  `arati_control` must not depend on `arati_vision`.
 
 ## The companion link and the board clock (2026-09-10)
 
@@ -2498,7 +2498,7 @@ All of that jitter is transport. `ClockMap` fit on the vehicle:
 `ready=True pairs=102 skew=-39ppm **resid=0.36 ms**`.
 
 **Bar: any stream carrying a BOARD measurement is stamped on the board clock.**
-`/mongla/imu_rates` already was; `/mongla/state` (yaw, depth) was not, and
+`/arati/imu_rates` already was; `/arati/state` (yaw, depth) was not, and
 `flow_node` differenced those arrival instants into a vertical speed. Both fixed.
 A board sample older than **0.2 s** (10 periods at 50 Hz) is refused rather than
 applied to a fresh message.
@@ -2844,7 +2844,7 @@ said `true` all along, and `test_camera_exclusivity.py` calls `paused:=false`
 keeping. Every query — `detected()`, `wait_for()`, `where()`,
 `where_offset()` — funnels through `_pump_detections`, and none of them reached
 `_activate_camera`; only `use_camera` and the vision verbs did. So against a
-launch that starts both paused, `while not mongla.detected('gate')` polls a
+launch that starts both paused, `while not arati.detected('gate')` polls a
 detector that will never infer: an empty cache, forever, no error and no
 timeout. The mission searches and never finds. Flipping the default alone would
 have traded a 60 Hz loss for a mission that hangs.
@@ -3036,8 +3036,8 @@ Requested upstream as `upstream/pr-x-sensor-health-and-time.md`, filed as
 `SCALED_IMU2` arrives at 50 Hz and this stack read exactly one field off it —
 `temperature`, for the water-temp readout. Six axes of accel and gyro were
 decoded by pymavlink and thrown away every frame. Same shape as the ESC-RPM
-finding. Now published as `sensor_msgs/Imu` on `/mongla/imu`, stamped through
-the same `ClockMap` mapping as `/mongla/imu_rates` (the board's ATTITUDE
+finding. Now published as `sensor_msgs/Imu` on `/arati/imu`, stamped through
+the same `ClockMap` mapping as `/arati/imu_rates` (the board's ATTITUDE
 interval has sd 0.00 ms against 6.67 ms of host arrival jitter).
 
 ## The invariant filter on the vehicle, stationary rig (2026-09-11)
@@ -3052,7 +3052,7 @@ the table, ~95 s per run. No thrusters, no water.
 | board attitude consumed, first sample ADOPTED | **0.04 / 0.02 m** | 8 | 0 |
 
 Final run: `imu=2924 att=2924 zupt=58 depth=1540 gaps=0`, yaw held at
-**−168.3°** matching the board, `/mongla/imu` at **50.001 Hz** (sd 0.44 ms).
+**−168.3°** matching the board, `/arati/imu` at **50.001 Hz** (sd 0.44 ms).
 
 **The bar: a stationary hull must stay under 5 cm.** Each row is one change.
 
@@ -3442,7 +3442,7 @@ compounding on real noise.
 **Caution: The lesson is about method, not about the filter.** A bespoke MAVLink script
 that bypasses `SrotFC` bypasses every frame convention the stack has established,
 and it will produce numbers that look like findings. Read the IMU through
-`/mongla/imu` with the manager running, or through `SrotFC.imu()` — not off the
+`/arati/imu` with the manager running, or through `SrotFC.imu()` — not off the
 wire.
 
 ### 13.3 Still open
@@ -3946,7 +3946,7 @@ now been wrong once.
 
 **2026-09-23.** Every DINO verdict in the SOTA sweep was an estimate, and one
 dossier flagged why that was avoidable: **`depth_anything_v2_small.onnx` has been
-sitting in our own tree** (`mongla_vision/depth/models/`), it **is** a DINOv2
+sitting in our own tree** (`arati_vision/depth/models/`), it **is** a DINOv2
 ViT-S/14 encoder, and **nobody had ever timed it.**
 
 `onnxruntime`, CPU provider, 518×518 input, median of 8 after 3 warm-ups:
@@ -5360,10 +5360,10 @@ Injection-verified: deleting the definition fails it, restoring passes.
 ### 34.2 `device_path:=` was read, logged, and ignored
 
     [CAM  ] device_path (port-stable) → /dev/video0
-    [CAM  ] v4l2 mailbox failed on '/dev/mongla_cam_forward'
+    [CAM  ] v4l2 mailbox failed on '/dev/arati_cam_forward'
 
 Both lines, one after the other. A profile carries its **own `device_path`**
-key (`config.py`: `pi_forward` → `/dev/mongla_cam_forward`), and `camera_node`
+key (`config.py`: `pi_forward` → `/dev/arati_cam_forward`), and `camera_node`
 overrode `profile['device']` only — a different key. The v4l2 mailbox reads
 `device_path`, so it kept opening a udev symlink that does not exist on this
 host, while the log line directly above said the override had applied.
@@ -5553,7 +5553,7 @@ the other.
 
 ### Correction to the standing blocker list
 
-**`mongla_interfaces` does build on this box.** `install/mongla_interfaces`
+**`arati_interfaces` does build on this box.** `install/arati_interfaces`
 exists; the suite simply was not sourced. The dev-box baseline is **1105
 passed, 1 pre-existing failure**
 (`test_config_files_say_whether_they_are_loaded`), not the collection error
@@ -5562,8 +5562,8 @@ previously recorded.
 ### The board at rest — a 30-minute reference
 
 `tools/pool/record_session.sh bench`, SROT board on the bench, disarmed:
-**1798.1 s, 89 813 raw `/mongla/imu` samples, 39 534 `MonglaState`.**
-Raw `/mongla/imu` is recorded alongside the derived `imu_rates` on purpose: a
+**1798.1 s, 89 813 raw `/arati/imu` samples, 39 534 `AratiState`.**
+Raw `/arati/imu` is recorded alongside the derived `imu_rates` on purpose: a
 noise fixture holding only the derived signal cannot be re-derived differently
 later.
 
@@ -5579,7 +5579,7 @@ refused — the vehicle would arm and not move.
 A vehicle at rest is the only condition outside water where truth is known
 exactly — every rate is zero, the only acceleration is gravity — so everything
 reported beyond that is bias and noise. `tools/bench/imu_rest_stats.py` on
-`/mongla/imu`, **89 813 samples over 1797.0 s at 49.98 Hz**.
+`/arati/imu`, **89 813 samples over 1797.0 s at 49.98 Hz**.
 
 Rest was verified rather than assumed: **|accel| = 9.7271 ± 0.0053 m/s²**. A
 standard deviation of 5 mm/s² over half an hour means nothing knocked the
@@ -5595,7 +5595,7 @@ bench, so these are sensor statistics and not desk statistics.
 
 **Key point: Every gyro bias is under 0.0004 deg/s** — three orders of magnitude below
 the per-sample noise. The board is already estimating and removing gyro bias,
-so what `/mongla/imu` carries is a bias-corrected rate, not a raw sensor. Our
+so what `/arati/imu` carries is a bias-corrected rate, not a raw sensor. Our
 filter must not estimate that bias a second time.
 
 **Key point: Residual yaw drift: 0.1 deg/hour.** That is the drift left *after* the
@@ -5732,7 +5732,7 @@ before escalating (never what is signalled), taking the guard from 68 s to
 
 ## 39. THE LOOP-CLOSURE DECISION LAYER — BUILT, GUARDED, NEVER FLOWN
 
-**2026-09-24.** `mongla_vision/anchor/loop_closure.py` decides when a bank
+**2026-09-24.** `arati_vision/anchor/loop_closure.py` decides when a bank
 match may become a position fix, and `inekf.update_position` takes exactly what
 it emits. **It is not wired into `lock_node` yet** — see "what is still
 owed". What exists is the decision and its guards, pure and tested.
@@ -5799,7 +5799,7 @@ velocity measurement. That is the case for loop closure, stated as a test.
 ### The trap that cost an hour: `install/` is not `src/`
 
 A script that sources `install/setup.bash` imports
-`install/…/mongla_localization/inekf.py`; pytest imports `src/…/inekf.py`.
+`install/…/arati_localization/inekf.py`; pytest imports `src/…/inekf.py`.
 **They are different code** — the built copy does not cancel gravity the same
 way, so the same fixture drifted 7.49 m under one and 1.50 m under the other,
 and I chased a phantom numerical instability between them. **`src` is
@@ -5808,11 +5808,11 @@ code.** Worth auditing every tool that does.
 
 ### What is still owed
 
-**Warning:** `lock_node` wiring: subscribe to `/mongla/odom`, pass `position=` and the
+**Warning:** `lock_node` wiring: subscribe to `/arati/odom`, pass `position=` and the
 filter's own sigma at enrol, add a **whole-frame** `place:*` enrolment path for
 the downward camera (the ~100 bar was derived on whole-frame references, so
 ROI-cropping would repeat §25), and publish the fix on
-`/mongla/localization/fix` stamped with the **matched frame's** header.
+`/arati/localization/fix` stamped with the **matched frame's** header.
 Default **off**.
 **Warning:** Truth tests on downward archive footage: a same-clip revisit must fire at
 the revisit and nowhere else; a bank from clip A against clip B must give zero.
@@ -5833,12 +5833,12 @@ forced when the signal appears rather than remembered later.
 
 | signal | role |
 |---|---|
-| `/mongla/imu` | prediction, 50 Hz |
-| `/mongla/state` | depth, yaw, attitude from the board |
+| `/arati/imu` | prediction, 50 Hz |
+| `/arati/state` | depth, yaw, attitude from the board |
 | `vision/<cam>/velocity` | **the downward camera as a DVL** |
-| `/mongla/localization/fix` | position — prop resection **and now loop closure** |
-| `/mongla/localization/heading` | the latched earth-referenced heading |
-| `/mongla/demand` | the motion-model aid |
+| `/arati/localization/fix` | position — prop resection **and now loop closure** |
+| `/arati/localization/heading` | the latched earth-referenced heading |
+| `/arati/demand` | the motion-model aid |
 | `floor_grid_deg`, `lane_heading_deg` | **yaw drift bound from the floor** |
 
 ### Heading needs no magnetometer, and the design says so
@@ -5888,14 +5888,14 @@ command — the fifth instance of this package's oldest defect (the lock ladder
 in no launch file; `lock_s` held at 0; `position=` never passed; `device_path`
 read and ignored).
 
-> **Superseded 2026-11-18.** The side files `~/.mongla/loop_closure.yaml` and
-> `~/.mongla/ladder.yaml` are gone. Loop closure and the ladder's bars are node
-> parameters set under `nodes:` in `~/.mongla/bringup.yaml`, which reaches the
+> **Superseded 2026-11-18.** The side files `~/.arati/loop_closure.yaml` and
+> `~/.arati/ladder.yaml` are gone. Loop closure and the ladder's bars are node
+> parameters set under `nodes:` in `~/.arati/bringup.yaml`, which reaches the
 > node whichever launch started it and refuses a misspelt key. Neither side
 > file existed on the vehicle or the dev box when they were removed. The
 > no-launch-argument guard below still holds.
 
-The node configures **itself** instead: `~/.mongla/loop_closure.yaml`, the same
+The node configures **itself** instead: `~/.arati/loop_closure.yaml`, the same
 deck-editable pattern the course priors already use, with the constants as
 defaults and an explicitly-set ROS parameter still winning. A test now fails if
 `loop_closure` reappears in **either** launch file, because two sources of
@@ -6002,7 +6002,7 @@ of end-to-end pose.
 
 ## 43. TIME TO CONTACT, FOR A VEHICLE THAT IS ITSELF MOVING
 
-`mongla_vision/time_to_contact.py`. The prototype solved
+`arati_vision/time_to_contact.py`. The prototype solved
 `|rel_pos + t·rel_vel|² = r²` exactly — a real quadratic, not `range/speed` —
 and then assumed a **stationary observer**, which its own comment admits.
 
@@ -6026,7 +6026,7 @@ alongside — is exactly what `range/speed` calls an imminent collision.
 
 ## 44. THE FLOW SCALE HAS TWO INDEPENDENT WITNESSES — AND THEY HAD NEVER BEEN COMPARED
 
-`mongla_vision/flow/scale_check.py`. Height above the floor multiplies **every**
+`arati_vision/flow/scale_check.py`. Height above the floor multiplies **every**
 flow velocity, so a 20 % height error is a 20 % velocity error integrated into
 position with no symptom anywhere. We have two estimates that **share no
 sensor**: the tile grating (`floor_height`) and `pool_depth_m − |depth|` from
@@ -6048,7 +6048,7 @@ so the sample count cannot be met by data that cannot answer.
 
 ## 45. TURBIDITY AS CONFIDENCE CALIBRATION — BUILT, OFF, AND HONEST ABOUT ITS CONSTANT
 
-`mongla_vision/detection/confidence_calibration.py`. Detector recall swings
+`arati_vision/detection/confidence_calibration.py`. Detector recall swings
 **29.2 / 72.7 / 68.3 %** across venues, so one shipped threshold cannot be right
 in all three — and nothing in the stack knows which water it is in. XFeat's
 match quality is a turbidity proxy computed on every anchor evaluation and
@@ -6068,7 +6068,7 @@ recall spread that motivates it. **It ships OFF.**
 
 ## 46. THE APPROACH SETPOINT IS A BAND, NOT A MINIMUM RANGE
 
-`mongla_vision/approach.py`. §23 measured confidence against apparent size and
+`arati_vision/approach.py`. §23 measured confidence against apparent size and
 found it rises **0.260 → 0.521 and then falls** — very close, the prop overflows
 the frame and context is lost. So a controller told to *minimise range* drives
 through the best band and out the far side. The advisor can therefore say
@@ -6289,7 +6289,7 @@ GPU" made it die *sooner*, because it is the wrong resource.
 
 | change | effect |
 |---|---|
-| dataset to real disk (`~/mongla_data`) | frees 2.7 GB of RAM; also **2.05 → 3.2 it/s**, since tmpfs pressure was throttling it |
+| dataset to real disk (`~/arati_data`) | frees 2.7 GB of RAM; also **2.05 → 3.2 it/s**, since tmpfs pressure was throttling it |
 | loader cache 3 000 → 1 200 images, reload 4 000 → 1 200 steps | ~2.7 GB less RAM, same variety per unit memory |
 | batch 4 → 6 | **GPU 61 % → 78 %, VRAM 2.6 → 5.0 GB** |
 
@@ -6302,7 +6302,7 @@ the file.
 
 ## 50. HOW LONG A REAL GAP LASTS — THE NUMBER THE LADDER WAS NEVER SIZED ON
 
-**2026-09-24.** `mongla_vision/continuity.py` opens by stating that six
+**2026-09-24.** `arati_vision/continuity.py` opens by stating that six
 constants protect a target lock — the freshness ramp, `coast_s` (0.8),
 `lost_grace_s` (1.0), `_STALE_LIMIT_S` (1.0), the Kalman `max_predict_s` (1.5)
 and the tracker's `track_buffer` (5.0) — and that **every one is sized from the
@@ -6778,7 +6778,7 @@ auto_exposure                value=3     Aperture Priority, NOT manual
 exposure_dynamic_framerate   value=1     the camera may change FRAME RATE
 ```
 
-**Warning: Nothing in `mongla_vision` touches white balance at all**, and
+**Warning: Nothing in `arati_vision` touches white balance at all**, and
 `exposure_dynamic_framerate=1` lets the camera silently drop frame rate in dim
 water — while every rung of the lock ladder is sized in **seconds**, so a
 halved rate halves how many detections fit inside `coast_s`.
@@ -6934,7 +6934,7 @@ negatives, same instrument.
 **Warning: AND THE VEHICLE LAUNCHES THE BAD ONE.** `vision_pi.launch.py:86` and
 `bringup.launch.py:160` both declare `fwd_model` default
 **`gate_rescue_repair`**. `gate_sharks.pt` and `gate_sharks.hef` are both in
-`src/mongla_vision/models/`, compiled and ready, and nothing points at them.
+`src/arati_vision/models/`, compiled and ready, and nothing points at them.
 
 **Caution: IT IS NOT A ONE-LINE SWAP, and that is why it has not happened.** The two
 graphs carry different class sets:
@@ -7052,7 +7052,7 @@ that reach the sensor.
 
 **Warning: Colour may not gate, filter or steer anything on this vehicle.** It may be
 reported as a diagnostic beside a measurement that does not depend on it.
-`mongla_vision/chromatic.py` was written, measured and **deleted** rather than
+`arati_vision/chromatic.py` was written, measured and **deleted** rather than
 shipped behind a default-off switch, because a switch invites someone to turn
 it on at a venue where nobody re-measured.
 
@@ -7430,8 +7430,8 @@ The idle numbers are the floor, not the bar for a loaded vehicle.
 
 ## 69. THE RESTART POLICY — two decided numbers, two derived, and the vehicle refuted my first camera design (2026-11-10)
 
-`mongla_runtime/launch_respawn.py` restarts every process bringup starts;
-`mongla_vision/cameras/reopen.py` reopens a camera that dropped off USB (B-110).
+`arati_runtime/launch_respawn.py` restarts every process bringup starts;
+`arati_vision/cameras/reopen.py` reopens a camera that dropped off USB (B-110).
 Which numbers are decisions, which are derived and which are measured:
 
 | constant | value | kind | reason |
@@ -7468,7 +7468,7 @@ cameras attached, and a restart under a loaded graph.
 **Measured and REFUTED: the first camera reopen design.** On the vehicle, the
 forward Fantech's lead pulled for ~10 s: the watch spent all three attempts at
 5, 8 and 11 s after the unplug, each failing at once because
-`/dev/mongla_cam_forward` did not exist, and the camera stayed LOST after the
+`/dev/arati_cam_forward` did not exist, and the camera stayed LOST after the
 lead went back in. Two changes followed. An attempt now counts only while the
 device node exists, so a pulled lead waits instead of spending tries. A reopen
 must return the source kind it replaces, because the factory's fallback to the
@@ -7480,7 +7480,7 @@ v4l2 mailbox with kernel timestamps, **30.0 Hz with 0 dropped**. Logs:
 
 ## 70. KUTUM IN THE HEALTH REPORT — the Pi and the Hailo-8 as one machine, graded by their own firmware (2026-11-10)
 
-`mongla_manager/kutum_health.py` puts Kutum in the manager's live health
+`arati_manager/kutum_health.py` puts Kutum in the manager's live health
 report as four rows: `kutum.pi_temperature`, `kutum.pi_power`, `kutum.hailo`
 and `kutum.disk`. Report-only, by the owner's decision. Pi throttling and disk
 are graded by the preflight's own functions (`bringup_host._throttled_verdict`,
@@ -7664,8 +7664,8 @@ post-processing are the rest, and the executor never touched them. So the
 per-callback figure is 6.7x and the node is about 7 % cheaper; both are true
 and only the second is what the vehicle gets.
 
-**Shipped.** `mongla_runtime/spin.py` picks the executor for every node
-main (`MONGLA_EXECUTOR=events`, the default, or `classic`). Humble has no
+**Shipped.** `arati_runtime/spin.py` picks the executor for every node
+main (`ARATI_EXECUTOR=events`, the default, or `classic`). Humble has no
 events executor, so a dev box gets the classic one. The manager stays
 multi-threaded on purpose: its action callbacks block for the length of a
 move while telemetry and health keep ticking, and the events executor has one
@@ -8011,10 +8011,10 @@ lock, not the kernel, is the timing risk in a Python process.
 
 **Verdict.** The realtime kernel is not adopted: with the two settings the
 stock kernel is 50 times inside the bar, and there is nothing left for it to
-remove at a 20 ms period. **What ships:** `mongla_runtime/realtime.py`,
+remove at a 20 ms period. **What ships:** `arati_runtime/realtime.py`,
 called by the manager before it starts its threads (`SCHED_FIFO` 10, 0.5 ms
-switch interval, `MONGLA_REALTIME=off` to disable);
-`kutum/system/limits/99-mongla-realtime.conf` permits it and `doctor.sh`
+switch interval, `ARATI_REALTIME=off` to disable);
+`kutum/system/limits/99-arati-realtime.conf` permits it and `doctor.sh`
 checks it.
 
 **Caution:** NOT MEASURED in the running manager with the board attached; no
@@ -8073,7 +8073,7 @@ up, so a re-anchor is the most expensive single step in the flow path.
 
 **Why.** Entry 77 found that `cv_bridge` is what breaks first beside a NumPy 2
 OpenCV, and the stack used it for three encodings in two directions.
-`mongla_vision/image_msg.py` does that directly on the message's buffer.
+`arati_vision/image_msg.py` does that directly on the message's buffer.
 
 **The bar, written before the swap.** Byte-identical messages and
 pixel-identical arrays against `cv_bridge` in every encoding and conversion the
@@ -8193,7 +8193,7 @@ compresses each frame (MJPG on the USB wire), and the mailbox holds those
 bytes before it decodes them, so the cheapest picture Kutum can send is the
 one it was given. `camera_node` republishes it unchanged on
 `<cam>/stream/compressed` (capped at `stream_rate_hz`, 30) and
-`<cam>/preview/compressed` (`preview_rate_hz`, 5); `mongla_batighor/overlay.py`
+`<cam>/preview/compressed` (`preview_rate_hz`, 5); `arati_batighor/overlay.py`
 sends what the vision stack sees as annotations the browser draws.
 
 **Bar, written before the run.** (a) The JPEG renders in Lichtblick's image
@@ -8208,7 +8208,7 @@ boxes from a scripted publisher (nothing in the room is a class a model knows):
 
 | quantity | value |
 |---|---|
-| renders in Chrome, overlay drawn | yes, both layouts (`mongla_layout`, `weak_link`) |
+| renders in Chrome, overlay drawn | yes, both layouts (`arati_layout`, `weak_link`) |
 | `stream/compressed` | 15.07 Hz (the camera's rate, under the cap), 41.06 KB a frame, 622 KB/s |
 | `preview/compressed` | 5.000 Hz, 41.40 KB a frame, 207 KB/s (1.7 Mbit/s) |
 | `annotations` | 15.000 Hz, one per detector frame |
@@ -8337,7 +8337,7 @@ makes. At 16 Hz it had been taking every second frame: a cycle just over the
 camera's 33 ms period misses each frame by a little.
 
 **Decision.** `split` defaults to false, and the single process opens the
-chip directly (`MONGLA_HAILO_PREFER=direct`, set by the launch); a direct open
+chip directly (`ARATI_HAILO_PREFER=direct`, set by the launch); a direct open
 that another process has taken goes through the service instead.
 `split:=true` stays for the day a third process needs the chip. **Reversal:**
 a HailoRT release whose service round trip is under 1 ms at one in flight,
@@ -8569,9 +8569,9 @@ cheap.
 ## 91. ODOMETRY ARRIVAL — the localiser's 10 Hz never gaps past 105.76 ms, so loop closure refuses odometry older than 0.5 s (2026-11-19)
 
 Loop closure searches the bank around the filter's position and stores new
-places at it. The lock kept the time each `/mongla/odom` arrived and never
+places at it. The lock kept the time each `/arati/odom` arrived and never
 read it, so a localiser that had stopped left closure working from a
-position however old. `/mongla/odom` is published from a 0.1 s timer, so an
+position however old. `/arati/odom` is published from a 0.1 s timer, so an
 arrival gap measures whether the localiser is alive, not the filter's inputs.
 
 **Bar, written before the run:** the age limit is five publish periods
@@ -9054,10 +9054,10 @@ could not (245 %).
 ## 99. LOCALIZATION ON A REAL BENCH RECORDING — state, verdict and verbs replayed; 7 cm at rest, ZUPT rate is not the limit (2026-11-20)
 
 **What.** `bag_srot_bench_rest_20260924_145631`: 30 min of the real SROT board on the
-bench, disarmed, hull still, so the true displacement is zero. `/mongla/imu` and
-`/mongla/state` replayed at 1x on Kutum (Jazzy; Humble's `ros2 bag` cannot read this
+bench, disarmed, hull still, so the true displacement is zero. `/arati/imu` and
+`/arati/state` replayed at 1x on Kutum (Jazzy; Humble's `ros2 bag` cannot read this
 bag's metadata) into this branch's `localization_node`; a probe on the same graph
-recorded `/mongla/localization/state` and called `locate` and `go_to` through the real
+recorded `/arati/localization/state` and called `locate` and `go_to` through the real
 `LocalizationBridge` before and after publishing an anchor heading. The bag holds no
 demand, so a zero demand was streamed at 20 Hz, as a disarmed board reports it.
 
@@ -9151,7 +9151,7 @@ of 10^6 m. Every number above is from a run with 0 gaps and no player left after
   "accepted, and no worse than the fix's own error plus 5 cm".
 
   **Shipped: `FLOW_SCALE_SIGMA = 0.036`** (`inekf.py`), the worst of the three §13 slides,
-  the same value as mongla_vision's `FLOW_SCALE_SIGMA_FRAC` (`test_one_scale_error.py`
+  the same value as arati_vision's `FLOW_SCALE_SIGMA_FRAC` (`test_one_scale_error.py`
   holds them equal; it first shipped as a hand-rounded 0.035, and the table above was re-run
   at 0.036 with the same verdicts): after a fix the horizontal sigma is held at no less than
   sqrt(sigma_fix^2 + (0.036 x distance)^2). Without it the filter's position sigma came from
@@ -9249,7 +9249,7 @@ test: the held-out team's own test split (237 images, 445 boxes); in-pool: each 
 own test split, scored alone. COCO start, 20 epochs, imgsz 640, batch 16, seed 0, `yolo val`
 at its defaults.
 
-**Bar, written before training** (`mongla_data/holdout/sauvc-finals/BAR.md`):
+**Bar, written before training** (`arati_data/holdout/sauvc-finals/BAR.md`):
 premise confirmed if held-out mAP50 is more than 0.05 under the model's in-pool mean, rejected
 if within 0.01, inconclusive between; yolo11n replaces yolov8n only at +0.02 held-out or more.
 
@@ -9277,7 +9277,7 @@ difference is inside what a second seed could move.
 Kutum's bench (replay, the forward clip at 30 fps), the dev box over Tailscale. Two
 foxglove_bridge instances on Kutum side by side, one with `use_compression` on (8765, the
 shipped one), one with it off (8766); a websocket client on the dev box subscribed to
-`/mongla/vision/forward/stream/compressed` on both at once, for 15 s, and took receive time
+`/arati/vision/forward/stream/compressed` on both at once, for 15 s, and took receive time
 minus the frame's header stamp. Both share the clock offset, so their difference is real.
 
 **Bar, written before the run:** turn compression off only if that lowers the median by 5 ms
@@ -9359,7 +9359,7 @@ stack up (`bringup.launch.py vision:=true batighor:=true`). YAW_REF read `refuse
 throughout: the magnetic reference was not locked, so this is the fused heading without an
 accepted magnetic fix.
 
-**Method.** `/mongla/state` yaw for 600 s, unwrapped; the drift is the least-squares slope,
+**Method.** `/arati/state` yaw for 600 s, unwrapped; the drift is the least-squares slope,
 the span max minus min. The scorer was run for 5 s first and read a still board as still
 (+0.009 deg/min, span 0.001 deg). An earlier run was discarded: the board was turned
 during it (heading 22 to 342 deg).
@@ -9380,7 +9380,7 @@ water.
 
 The SROT board (rev 14) on Kutum's USB with the Sonix downward camera taped rigidly to its
 back (image top away from the USB connector), held by hand 0.445 m (tape) over a floor in
-air. The board's gyro (`/mongla/imu_rates`, 50 Hz) against the camera at 640x360.
+air. The board's gyro (`/arati/imu_rates`, 50 Hz) against the camera at 640x360.
 
 **Method.** `tools/bench/flow_derot_calibrate.py` on a tilt about the lens, 30 s per axis,
 k-fold held-out slope. Then `tools/bench/flow_derot_ab.py --lateral` on three 30 cm slides
@@ -9479,7 +9479,7 @@ thrusters running (their currents near the magnetometer), turns at the hull's ow
 
 `octagon` (YOLOv8n, 4 classes: sos, rescue, survey, repair) compiled for the Hailo-8 on the dev
 box: DFC 3.34.0, RTX 2060 (6 GiB) named by `hailo_compile.sh`, nothing else on the GPU, under
-`/usr/bin/time -v` (`mongla_data/hailo_logs/octagon_2026-11-22e.*`). Competition speed rule:
+`/usr/bin/time -v` (`arati_data/hailo_logs/octagon_2026-11-22e.*`). Competition speed rule:
 every step timed.
 
 | step | time | note |
@@ -9498,7 +9498,7 @@ Kutum is measured before it is quoted, not assumed from the single-context model
 `compiler_optimization_level=max`, which the DFC suggests and which lengthens the compile; it
 is a candidate only with its own timing and a rate gain measured on Kutum.
 
-**The max level, tried (2026-11-22, `mongla_data/hailo_logs/octagon_max_2026-11-22.log`).** The
+**The max level, tried (2026-11-22, `arati_data/hailo_logs/octagon_max_2026-11-22.log`).** The
 same `octagon_optimized.har` (weights untouched) allocated again with
 `performance_param(compiler_optimization_level=max)`. One context failed ("recoverable single
 context error"); two contexts were partitioned and then failed to map, by timeout, at 100, 90,
@@ -9510,7 +9510,7 @@ idle, beats the default HEF's rate. Not yet measured.
 
 ## 111. COLOUR IN THE DETECTOR BEATS A HUE READER AFTER IT: AP50 0.237 AGAINST 0.179 (2026-11-23)
 
-The bar was written before either model trained (`mongla_data/holdout/colour_ab/BAR.md`,
+The bar was written before either model trained (`arati_data/holdout/colour_ab/BAR.md`,
 2026-11-22). Two arms, same data and settings (YOLOv8n from COCO, 20 epochs, imgsz 640, batch 16,
 seed 0), scored on one held-out team's 183 test images that neither saw:
 A, one detector whose classes carry the colour (gate, flare red/yellow/blue/orange, drum
@@ -9578,7 +9578,7 @@ The worker stays, for what its tests show (the tick never waits on a locate), no
 
 ## 113. FOUR MORE TEAMS' DATA AND 40 MORE EPOCHS DO NOT TRANSFER: mAP50 0.879 AGAINST 0.882 (2026-11-24)
 
-The bar was written before training (`mongla_data/holdout/sauvc-finals-wide/BAR.md`,
+The bar was written before training (`arati_data/holdout/sauvc-finals-wide/BAR.md`,
 2026-11-23, beads 5ew and qqd). Same held-out team and split as section 112's predecessor
 (`pool_holdout.py --holdout sauvc-finals__v7`, 237 test images, 327 held-out copies dropped by
 hash), with 14 training sources instead of 10. Run: yolov8n, started from the incumbent's
@@ -9610,7 +9610,7 @@ tall: rotated frames from two teams' published augmentations, and the vehicle ne
 COCO start, 20 epochs, 640, batch 16, seed 0. One change: every training image with a
 sideways flare box dropped. Training 3 h 39 min on an RTX 2060.
 
-**Bar, written before training** (`mongla_data/holdout/sauvc-finals/BAR.md`): pass at
+**Bar, written before training** (`arati_data/holdout/sauvc-finals/BAR.md`): pass at
 held-out flare AP50 0.75 or more with gate and drum within 0.02 of the baseline; fail under
 0.68, or gate or drum down more than 0.02.
 
@@ -9632,12 +9632,12 @@ At the same fixed cutoffs, same pictures, IoU 0.5 (`side_by_side.py` beside the 
 are not shipped or compiled. Removing those frames also removed their gates and their
 other flares, so this does not show the rotated frames were harmless, only that dropping
 whole images costs more than it gains. One seed. Neither model is on the vehicle: the
-vehicle's models are the development harnesses in `src/mongla_vision/models/`.
+vehicle's models are the development harnesses in `src/arati_vision/models/`.
 
 ## 115. THE FINAL CAD, READ FROM THE STEP: SEVEN THRUSTERS, RANK 6, AND A HULL SHADED BY ITS OWN NORMALS (2026-12-03)
 
 **Why it was run.** The site, the allocator, Batighor and the control bench all described
-the CAD of 2026-09-23: five thrusters, roll unactuated. The final CAD (`Mongla.step`,
+the CAD of 2026-09-23: five thrusters, roll unactuated. The final CAD (`Arati.step`,
 exported from Onshape 2026-11-30, sha256 `8ca3353b...275b0`) has seven.
 
 **Method.** `tools/site/step_to_glb.py` reads the STEP with OpenCascade, composes every
@@ -9691,7 +9691,7 @@ vertices. The elevations are no longer traced from a raster:
 
 **What the full mesh costs, and the layout that cut it.** Git stores every blob zlib
 compressed and GitHub Pages serves this file gzipped (checked: `Content-Encoding: gzip` on
-the live `hull.mgla`), so the cost a clone or a visitor pays is the compressed size, not
+the live `hull.arti`), so the cost a clone or a visitor pays is the compressed size, not
 the 23.2 MB on disk. Git LFS was rejected: Pages serves an LFS pointer, not the object, so
 the page would load no hull. Same mesh, same quantisation, gzip -9:
 
@@ -9871,7 +9871,7 @@ wire of the pair, and competes with the heartbeat and commands only.
 | board dispatch budget | 4 messages a 10 ms pass (`task_mavlink.cpp`), 400 a second |
 
 **Shipped.** `velocity_uplink` defaults to true. A stock board still drops the message, so
-`/mongla/velocity_uplink/status` no longer says a bare `sending`: it says whether the board
+`/arati/velocity_uplink/status` no longer says a bare `sending`: it says whether the board
 announces ingest (`DIST_CAP`, once a second, only from a distance-control build) or does not.
 
 **Not measured.** Anything on the board: the frame is computed, not captured off the wire,
@@ -9880,7 +9880,7 @@ velocity is firmware #110's distance move, which stock firmware denies.
 
 ## 120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14)
 
-`ros2 run mongla_manager connect` on Kutum, board disarmed, firmware `c7e4c0d`
+`ros2 run arati_manager connect` on Kutum, board disarmed, firmware `c7e4c0d`
 (esp32-icm-mongla). Six samples over three minutes: `HEAP` 78 824 every time,
 `HEAP_MIN` 78 704. A reading about 50 minutes earlier was 78 952. So it is not a
 leak over that span; the September baseline of 156 180 belongs to older
@@ -9918,14 +9918,14 @@ The setting weakens Bluejay's give-up-when-stalled protection, so a jammed prope
 draws more current before the ESC stops. Not measured: in water, or with propellers.
 The values live only on the ESCs: a replaced ESC, or a restore of a backup taken before
 this change, brings the default back. Kutum keeps the backup with them,
-`~/mongla/esc-backup/2026-12-14-startpower-102-38`. Repeat this trial after any ESC change.
+`~/arati/esc-backup/2026-12-14-startpower-102-38`. Repeat this trial after any ESC change.
 
 
 ## 122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS (2026-12-14)
 
 Water polo pool, Bangladesh. Firmware `6135a88`, `FRAME_CLASS` 4, seven thrusters. Driven **by
 hand from Bondor**, in STABILIZE unless it says otherwise, held on ropes at 0.2 to 0.6 m. Kutum
-relayed and recorded; Mongla's manager was stopped, so **no Mongla verb, mission, autonomy or vision
+relayed and recorded; Arati's manager was stopped, so **no Arati verb, mission, autonomy or vision
 ran**. Source: the board's own PID trace (`CTRL_TRACE`, 20 Hz) and MAVLink log. The radio run is in
 `docs/evidence/recordings/2026-12-14-first-water.csv`. **The full logs were still on the vehicle
 when this was written**; these numbers come from analysis run against them at the pool.
@@ -10033,12 +10033,12 @@ answer there, and it says nothing about a clean floor. The tape test of section 
 
 **What it cannot see:** tiles oblong by less than 7 % pass as a tilt, and read up to about 13 % low.
 
-## 124. MONGLA'S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15)
+## 124. ARATI'S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15)
 
-Water polo pool, Bangladesh, the second day. mongla_ws `5ebcbc15` on Kutum; Hengla on branch
+Water polo pool, Bangladesh, the second day. arati_ws `5ebcbc15` on Kutum; Hengla on branch
 `pool-1215-flash` (main `fd4ce39` with srot #191, the depth filter and slew, and srot #192, the
 `DEPTH_HOLD` to `AUTO` carry; both open pull requests on the day). `FRAME_CLASS` 4. Every run was
-a mission file run by `ros2 run mongla_planner mission`, so the manager, the mission runner, the
+a mission file run by `ros2 run arati_planner mission`, so the manager, the mission runner, the
 action server and the board's `SROT_MOVE` all ran; vision, flow and the position filter were off.
 For the untethered runs the mission started on Kutum, then the cable came out during a 5 s countdown.
 Source: the vehicle's MAVLink log and the board's PID trace (`CTRL_TRACE`, 20 Hz); one sample a
@@ -10182,7 +10182,7 @@ Bondor's own store shows them while they arrive. They vanish with the kill switc
 ESCs are unpowered, and they **never crossed LoRa**: the telemetry frame is full (57 ms down, 60 ms
 up and the 8 ms guard fill the 125 ms slot). #201 sends each ESC's temperature through the
 reliable downlink at most every 5 s, inside Bondor's 7 s freshness. On the host,
-`/mongla/esc_temp` carries them per channel, NaN where an ESC has not reported, and `mongla-up`
+`/arati/esc_temp` carries them per channel, NaN where an ESC has not reported, and `arati-up`
 records it.
 
 **The board's health in water.** With `CTRL_TRACE` 1, which every water test runs, the board
@@ -10369,7 +10369,7 @@ within 5 cm; one held 10 s that never arrives fails.
 
 **Source.** The Onshape export "Assembly 1" of 2026-12-16 (the hull with the
 electronics), read with the OCP STEP reader `tools/site/step_to_glb.py` uses.
-Its coordinates are Mongla.step's: the seven T200 bodies sit where
+Its coordinates are Arati.step's: the seven T200 bodies sit where
 `hull_geometry.yaml` puts the thrusters, and the hull compound is 702.0 by
 171.1 mm, the yaml's envelope. STEP +y is up, the bow is -z, starboard +x
 (`hull_geometry.yaml` frame), so body FRD = (-dz, +dx, -dy).
@@ -10406,7 +10406,7 @@ differs by more than 1 cm vertically.
 **Status: a bar, not a measurement.** Nothing here has run in water. It is written
 before the run so the run can fail it (bead 4ch.7).
 
-**The run.** `bottom_track` (mongla_planner missions), at 0.4 m: a box on a held
+**The run.** `bottom_track` (arati_planner missions), at 0.4 m: a box on a held
 heading (forward 1 m, right 0.5 m, back 1 m, left 0.5 m), a square of 1 m forward
 legs with four 90 degree turns, then 2 m out and 2 m back. Every leg is a
 `move_distance` at 0.2 m/s, with 3 s at rest after it for the tape.
@@ -10415,13 +10415,13 @@ legs with four 90 degree turns, then 2 m out and 2 m back. Every leg is a
 the leg's start, signed, entered after the run.
 
 **The scorer.** `tools/pool/bottom_track_score.py`. A leg is one Move goal from the
-action status in the bag, typed by what `/mongla/move_report` says the board flew,
+action status in the bag, typed by what `/arati/move_report` says the board flew,
 and ends only on a SUCCEEDED result. Every series is read at an instant from samples
 on both sides of it, bounded and interpolated, on the messages' own stamps; a missing
-stream is an incomplete leg, never a zero. It rotates each leg's `/mongla/flow_path`
+stream is an incomplete leg, never a zero. It rotates each leg's `/arati/flow_path`
 displacement into the body frame by the heading at its start, so direction is scored
 as well as length, and scores every point of a straight leg against its reference line.
-Beside each leg it prints the board's own velocity (`/mongla/board_velocity`),
+Beside each leg it prints the board's own velocity (`/arati/board_velocity`),
 integrated over the leg, and the flow path's median latency.
 
 | bar | value | constant |
@@ -10450,7 +10450,7 @@ sample, or two with a hole between, passed as a full history (#821). How large
 a hole may an interval keep, and what reordering is jitter rather than a clock
 step?
 
-**Method.** `tools/studies/gyro_rate_gaps.py` over `/mongla/imu_rates` header
+**Method.** `tools/studies/gyro_rate_gaps.py` over `/arati/imu_rates` header
 stamps in every 2026-12-14 and 2026-12-15 run bag recorded on Kutum (15 runs,
 219 035 gaps; the stamps the flow node itself integrates on). Angular
 acceleration from consecutive samples one period apart, the largest axis.

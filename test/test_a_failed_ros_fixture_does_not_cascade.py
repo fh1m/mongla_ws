@@ -16,7 +16,7 @@ import importlib.util  # noqa: E402
 import pathlib  # noqa: E402
 
 # The repository root's conftest, by PATH. `import conftest` returns whichever
-# conftest the one-process run imported first -- `mongla_control`'s on the
+# conftest the one-process run imported first -- `arati_control`'s on the
 # Jazzy runner, which has no such hook.
 _spec = importlib.util.spec_from_file_location(
     '_root_conftest', pathlib.Path(__file__).resolve().parents[1] / 'conftest.py')

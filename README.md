@@ -1,10 +1,10 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/imgs/mongla-banner.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/imgs/mongla-banner-light.png">
-  <img alt="Mongla, মোংলা — an autonomy stack for autonomous underwater vehicles, set as the title of a nautical chart: depth contours and soundings off the Port of Mongla, a dive track through the course from the gate to the octagon, and the hull at the end of it with its sonar open. Three measured numbers: a 500 Hz control loop, 18.0 ms from photon to detection, a 46.7 degree field of view in water, computed from the air calibration by Snell's law." src="docs/imgs/mongla-banner-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imgs/arati-banner.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/imgs/arati-banner-light.png">
+  <img alt="Arati, আরতি — an autonomy stack for autonomous underwater vehicles, set as the title of a nautical chart: depth contours and soundings off the Port of Arati, a dive track through the course from the gate to the octagon, and the hull at the end of it with its sonar open. Three measured numbers: a 500 Hz control loop, 18.0 ms from photon to detection, a 46.7 degree field of view in water, computed from the air calibration by Snell's law." src="docs/imgs/arati-banner-light.png">
 </picture>
 
-# Mongla
+# Arati
 
 **An autonomy stack for autonomous underwater vehicles — a control board we wrote the firmware
 for, a neural accelerator that does nothing but see, and a rule that no number appears anywhere
@@ -15,25 +15,25 @@ in this repository without the measurement that produced it.**
 **Lineage.** The stack this repository began as competed at **RoboSub 2026** (8th of 58,
 6 234 points) on the programme's Pixhawk vehicle, a year after the author's vision stack did
 at **RoboSub 2025** (8th of 58, 4 083 points). The current platform, this stack on the SROT
-board and Kutum in the Mongla hull, was **first in water on 2026-12-14**, driven by hand, and
+board and Kutum in the Arati hull, was **first in water on 2026-12-14**, driven by hand, and
 **ran its own missions untethered on 2026-12-15**, and on **2026-12-18 flew its SAUVC
 qualification video untethered and submitted it**. That earlier stack is kept
 whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evidence for it:
 [the water lineage](docs/evidence/lineage.md).
 
-**[The Shift](https://fh1m.github.io/mongla_ws/the-shift.html)** · **[Capability map](https://fh1m.github.io/mongla_ws/capability-map.html)** · **[The site](https://fh1m.github.io/mongla_ws/)** · [Run it](#run-it) · [Fundamentals](#the-fundamentals) · [Docs](#every-document-in-this-repository) · [Story](#three-acts)
+**[The Shift](https://compasless.github.io/arati_ws/the-shift.html)** · **[Capability map](https://compasless.github.io/arati_ws/capability-map.html)** · **[The site](https://compasless.github.io/arati_ws/)** · [Run it](#run-it) · [Fundamentals](#the-fundamentals) · [Docs](#every-document-in-this-repository) · [Story](#three-acts)
 
 ## SAUVC 2027: submitted
 
-<a href="https://fh1m.me/mongla_ws/#sauvc-video"><img src="docs/assets/video/sauvc-2027-prequal-preview.webp" alt="Mongla in the SAUVC 2027 pre-qualification video: launched from the surface, turning 180 degrees clockwise underwater, and a diver turning the kill switch, with the mission, the control chain and the rules overlaid" width="100%"></a>
+<a href="https://compasless.github.io/arati_ws/#sauvc-video"><img src="docs/assets/video/sauvc-2027-prequal-preview.webp" alt="Arati in the SAUVC 2027 pre-qualification video: launched from the surface, turning 180 degrees clockwise underwater, and a diver turning the kill switch, with the mission, the control chain and the rules overlaid" width="100%"></a>
 
 https://github.com/user-attachments/assets/8eb8031c-6844-48a0-8517-2b371d6ef7d7
 
-**[Watch the whole video](https://fh1m.me/mongla_ws/#sauvc-video)** (44 s, plays in the
-browser, with chapter marks) · [the file exactly as submitted](https://github.com/fh1m/mongla_ws/releases/tag/sauvc-2027-prequal)
-(1080p60) · **[what the water taught us](https://fh1m.me/mongla_ws/sauvc-2027.html)**
+**[Watch the whole video](https://compasless.github.io/arati_ws/#sauvc-video)** (44 s, plays in the
+browser, with chapter marks) · [the file exactly as submitted](https://github.com/Compasless/arati_ws/releases/tag/sauvc-2027-prequal)
+(1080p60) · **[what the water taught us](https://compasless.github.io/arati_ws/sauvc-2027.html)**
 
-**Team Compasless has submitted Mongla's pre-qualification video to the Singapore AUV Challenge
+**Team Compasless has submitted Arati's pre-qualification video to the Singapore AUV Challenge
 2027. It is official; we are waiting for the judges.** Forty-four seconds and nobody at the
 controls. A mission file on the Pi sends the commands and our own board flies them at 500 Hz:
 dive, a straight leg, a 180 degree clockwise turn, the leg back, a second turn, a held depth.
@@ -49,7 +49,7 @@ Then a diver turns the kill switch underwater.
 dive arrived within 1.5 cm, a 0.3 m hold read 1.1 cm sd with roll and pitch within about a
 degree, and each 90 turned 88.4 to 90.0 degrees. Three more untethered missions flew the rest
 of the board's moves: sway, back, absolute turns to 90.3 and 270.0 degrees, the arc and the
-`drive` leg. **The Mongla and SROT control stack is now matured and water-tested end to end.**
+`drive` leg. **The Arati and SROT control stack is now matured and water-tested end to end.**
 
 **What the pool taught us that the bench could not.** Seven faults, each fixed in the pool
 or the same night, and each fix is merged:
@@ -70,11 +70,11 @@ because nothing measures sideways drift until the downward camera does. Not yet 
 vision, the position filter, moves by distance and the style roll.
 
 **What it means.** Every layer that flew is ours. The firmware and the board (Hengla on SROT),
-the companion and its build (Kutum), the autonomy stack (Mongla), the ground station (Bondor),
+the companion and its build (Kutum), the autonomy stack (Arati), the ground station (Bondor),
 the operator centre (Batighor) and the power and kill board. When the water showed a fault, we
 fixed it at the layer where it lived: firmware for the kill witness and the reversal gate, the
 depth loop's gains for the buzz, the mission runner for the hold. Nobody had to wait on a
-vendor. Mongla's software began as Duburi at BRAC University and placed 8th of 58 at RoboSub
+vendor. Arati's software began as Duburi at BRAC University and placed 8th of 58 at RoboSub
 2025 and 2026 on a bought flight controller (kept at the tag `last-with-pixhawk-and-sim`).
 This is the first time the whole chain, from the board's firmware up, is our own and has swum.
 [The night in order](.claude/context/platform/srot-integration.md) (*Third water*) ·
@@ -82,19 +82,19 @@ This is the first time the whole chain, from the board's firmware up, is our own
 
 ### The name
 
-**Mongla** (মোংলা) is named for the **Port of Mongla**, the second-largest and busiest seaport
+**Arati** (আরতি) is named for the **Port of Arati**, the second-largest and busiest seaport
 in Bangladesh after Chittagong. It opened in 1950 as Chalna Port, 48 km south of Khulna, where
-the Mongla River meets the Pasur, about 100 km up from the Bay of Bengal. It is the gateway ships
+the Arati River meets the Pasur, about 100 km up from the Bay of Bengal. It is the gateway ships
 use to reach the Sundarbans, the largest mangrove forest in the world. Before it had that name,
 this workspace was called **Duburi** (ডুবুরি), which means "diver".
 
-> **মোংলা** নামটি এসেছে **মোংলা বন্দর** থেকে। চট্টগ্রামের পরে এটি বাংলাদেশের দ্বিতীয় বৃহত্তম ও
+> **আরতি** নামটি এসেছে **আরতি বন্দর** থেকে। চট্টগ্রামের পরে এটি বাংলাদেশের দ্বিতীয় বৃহত্তম ও
 > ব্যস্ততম সমুদ্রবন্দর। ১৯৫০ সালে চালনা বন্দর নামে এর যাত্রা শুরু। খুলনা শহর থেকে ৪৮ কিলোমিটার
-> দক্ষিণে, পশুর নদী আর মোংলা নদীর সংগমে এর অবস্থান, বঙ্গোপসাগর থেকে প্রায় ১০০ কিলোমিটার উত্তরে।
+> দক্ষিণে, পশুর নদী আর আরতি নদীর সংগমে এর অবস্থান, বঙ্গোপসাগর থেকে প্রায় ১০০ কিলোমিটার উত্তরে।
 > বিশ্বের বৃহত্তম ম্যানগ্রোভ বন সুন্দরবনে যাওয়ার প্রবেশদ্বার এই বন্দর। এই নামের আগে প্রকল্পটির নাম ছিল
 > **ডুবুরি**।
 
-<sub>Facts about the port from [Port of Mongla](https://en.wikipedia.org/wiki/Port_of_Mongla).</sub>
+<sub>Facts about the port from [Port of Arati](https://en.wikipedia.org/wiki/Port_of_Arati).</sub>
 
 ---
 
@@ -110,7 +110,7 @@ success while doing nothing.
 | **BENCH** | verified on hardware, on recorded footage, or against the live board | most of it |
 | **BUILT** | implemented, covered by tests, never flown | a lot of it |
 | **BLOCKED** | waiting on water, a firmware merge, or hardware | seven things, [listed](#what-stands-in-the-way) |
-| **WATER** | verified with the current platform in water | **five rows**: holding level and heading, the seven-thruster mixing and the motor speed readings from driving it by hand on 2026-12-14, and the board's moves and its depth hold from Mongla's own untethered missions on 2026-12-15. The earlier vehicles' runs are in the [water lineage](docs/evidence/lineage.md) |
+| **WATER** | verified with the current platform in water | **five rows**: holding level and heading, the seven-thruster mixing and the motor speed readings from driving it by hand on 2026-12-14, and the board's moves and its depth hold from Arati's own untethered missions on 2026-12-15. The earlier vehicles' runs are in the [water lineage](docs/evidence/lineage.md) |
 
 > **The current platform has been in water three times: by hand on ropes on 2026-12-14, running its
 > own missions, untethered, on 2026-12-15, and flying its SAUVC video and every board move,
@@ -136,11 +136,11 @@ Take yours.
 
 | If you are… | Start here | Then |
 |---|---|---|
-| **judging this project** (a professor, a competition judge, a reviewer) | [What is true today](#what-is-true-today) · [Capability map](https://fh1m.github.io/mongla_ws/capability-map.html) — every capability with its evidence and an honest state | [The ledger](#the-ledger), including everything we got wrong |
+| **judging this project** (a professor, a competition judge, a reviewer) | [What is true today](#what-is-true-today) · [Capability map](https://compasless.github.io/arati_ws/capability-map.html) — every capability with its evidence and an honest state | [The ledger](#the-ledger), including everything we got wrong |
 | **taking the vehicle to the pool** | [Pool day: first command to last](#pool-day-first-command-to-last) | [When it says no](#when-it-says-no) |
 | **thinking of contributing** | [Run it](#run-it) · [The eight packages](#the-eight-packages) | [Adding a verb](#adding-a-verb-is-two-edits) — it is two edits, and `.claude/context/` has a page per package |
-| **an embedded / firmware engineer** | [What crosses the cable](#what-crosses-the-cable-44-bytes) · [The four repositories](#four-repositories-one-wire) | [`fc/srot_protocol.py`](src/mongla_control/mongla_control/fc/srot_protocol.py) — our single copy of the wire contract, and the [asks we have sent upstream](.claude/context/upstream/README.md) |
-| **learning robotics** (you have never built one of these) | [The fundamentals](#the-fundamentals) — control loops, PID, state estimation, optical flow, detection, underwater optics, from first principles | the **[interactive explainers](https://fh1m.github.io/mongla_ws/#pid)** on the site, where you can turn the gains yourself and watch it fail |
+| **an embedded / firmware engineer** | [What crosses the cable](#what-crosses-the-cable-44-bytes) · [The four repositories](#four-repositories-one-wire) | [`fc/srot_protocol.py`](src/arati_control/arati_control/fc/srot_protocol.py) — our single copy of the wire contract, and the [asks we have sent upstream](.claude/context/upstream/README.md) |
+| **learning robotics** (you have never built one of these) | [The fundamentals](#the-fundamentals) — control loops, PID, state estimation, optical flow, detection, underwater optics, from first principles | the **[interactive explainers](https://compasless.github.io/arati_ws/#pid)** on the site, where you can turn the gains yourself and watch it fail |
 | **here for the story** | [Three acts](#three-acts) | [Why keep going](#why-keep-going) |
 
 ---
@@ -152,24 +152,24 @@ bag, the missions run against the real DSL in the test suite, and only the verbs
 
 ```bash
 # 1. build (mirrors ~/models and ~/missions in, then builds all eight packages)
-./build_mongla.sh && source install/setup.bash
+./build_arati.sh && source install/setup.bash
 
 # 2. no hardware: the full vision pipeline on recorded footage
-ros2 launch mongla_vision video.launch.py fwd_video:=/path/to/gate.mp4
+ros2 launch arati_vision video.launch.py fwd_video:=/path/to/gate.mp4
 
 # 3. the vehicle: the board on USB-C, then ask it something
-ros2 launch mongla_manager bringup.launch.py vision:=true
-ros2 run mongla_planner mongla arm
-ros2 run mongla_planner mongla move_forward --duration 3 --gain 40
-ros2 run mongla_planner mongla --help          # all 28 verbs, generated from one table
+ros2 launch arati_manager bringup.launch.py vision:=true
+ros2 run arati_planner arati arm
+ros2 run arati_planner arati move_forward --duration 3 --gain 40
+ros2 run arati_planner arati --help          # all 28 verbs, generated from one table
 ```
 
 With the board attached, these two answer the only two questions that matter before you put
 propellers on anything:
 
 ```bash
-ros2 run mongla_manager connect --watch        # everything the board is saying, no ROS graph needed
-ros2 run mongla_manager bringup_check   # grades every subsystem, exits non-zero on a fault
+ros2 run arati_manager connect --watch        # everything the board is saying, no ROS graph needed
+ros2 run arati_manager bringup_check   # grades every subsystem, exits non-zero on a fault
 ```
 
 The first **reports**. The second **grades and gates** — it is the one that refuses.
@@ -178,8 +178,8 @@ The first **reports**. The second **grades and gates** — it is the one that re
 <summary><b>The whole thing, from a cold clone</b> (click)</summary>
 
 ```bash
-git clone https://github.com/fh1m/mongla_ws && cd mongla_ws
-./build_mongla.sh                      # colcon build, eight packages
+git clone https://github.com/Compasless/arati_ws && cd arati_ws
+./build_arati.sh                      # colcon build, eight packages
 source install/setup.bash
 
 # the tests (8 suites, 7 711 of them, ~5 minutes)
@@ -206,7 +206,7 @@ surface command under power have not. **Keep a person on the kill switch.**
 | [1. Power up and connect](#1-power-up-and-connect) | deck | the vehicle answers on the cable |
 | [2. Check it dry, in Bondor](#2-check-it-dry-in-bondor) | pilot PC | sensors, kill switch, packs |
 | [3. Check it wet, in Bondor, tether on](#3-check-it-wet-in-bondor-tether-on) | pilot PC | each motor pushes the right way, depth holds |
-| [4. Start Mongla](#4-start-mongla) | Kutum | the manager running in tmux, and recording |
+| [4. Start Arati](#4-start-arati) | Kutum | the manager running in tmux, and recording |
 | [5. One command at a time](#5-one-command-at-a-time-tether-on) | Kutum | each verb seen working in water |
 | [6. Write and check your mission](#6-write-and-check-your-mission) | Kutum | a file you edited, checked dry |
 | [7. Run it with the tether on](#7-run-it-with-the-tether-on) | Kutum | the full route, recoverable |
@@ -224,23 +224,23 @@ surface command under power have not. **Keep a person on the kill switch.**
 |---|---|---|
 | **tmux** | <kbd>`</kbd> <kbd>1</kbd> .. <kbd>4</kbd> (or <kbd>Alt</kbd>+<kbd>1</kbd> .. <kbd>4</kbd>) | helm (dashboard and shell), raw manager output, the bag, a spare shell |
 | | <kbd>`</kbd> <kbd>L</kbd> · <kbd>`</kbd> <kbd>X</kbd> · <kbd>`</kbd> <kbd>[</kbd> | the manager's log · the last blackbox · copy mode (<kbd>v</kbd>, <kbd>y</kbd>, or drag): it lands on your own clipboard, over ssh or in Batighor |
-| | <kbd>`</kbd> <kbd>d</kbd> | leave it running; `mongla-up` brings you back |
+| | <kbd>`</kbd> <kbd>d</kbd> | leave it running; `arati-up` brings you back |
 | | <kbd>`</kbd> <kbd>&#124;</kbd> · <kbd>`</kbd> <kbd>-</kbd> · <kbd>`</kbd> <kbd>z</kbd> | split beside, split below, zoom a pane |
 | | <kbd>`</kbd> <kbd>C</kbd> · <kbd>`</kbd> <kbd>B</kbd> · <kbd>`</kbd> <kbd>M</kbd> · <kbd>`</kbd> <kbd>h</kbd> | popups over the helm: can it arm, the board raw, the missions, the key card. The bar shows ● REC while the bag records |
 | | <kbd>`</kbd> <kbd>`</kbd> | a literal backtick |
-| **stack** | `mongla-up` · `mongla-down` · `mongla-restart` | start (or reopen) and record · stop · both, into a new run folder |
-| | `mongla-check` | can it arm: every subsystem graded, trial settings named |
-| | `mongla-board` | everything the board says, live |
-| | `mongla-runs` · `mongla-log` · `mongla-bb` · `mongla-help` | every run and its size · follow the manager's log · blackbox runs · all of these on one card |
-| **verbs** | `mongla arm` · `mongla disarm` | |
-| | `mongla set_depth --target -0.4` | 0.4 m down (depth is altitude: negative is under) |
-| | `mongla move_forward --duration 3 --gain 40` | 3 s at 40 %, heading and depth held by the board |
-| | `mongla yaw_right --target 90` | a quarter turn, braked on the board |
-| | `mongla stop` · `mongla surface` | stay at depth · come up, and nothing after it |
+| **stack** | `arati-up` · `arati-down` · `arati-restart` | start (or reopen) and record · stop · both, into a new run folder |
+| | `arati-check` | can it arm: every subsystem graded, trial settings named |
+| | `arati-board` | everything the board says, live |
+| | `arati-runs` · `arati-log` · `arati-bb` · `arati-help` | every run and its size · follow the manager's log · blackbox runs · all of these on one card |
+| **verbs** | `arati arm` · `arati disarm` | |
+| | `arati set_depth --target -0.4` | 0.4 m down (depth is altitude: negative is under) |
+| | `arati move_forward --duration 3 --gain 40` | 3 s at 40 %, heading and depth held by the board |
+| | `arati yaw_right --target 90` | a quarter turn, braked on the board |
+| | `arati stop` · `arati surface` | stay at depth · come up, and nothing after it |
 | **missions** | `mission --list` · `mission --new my_route --from pool_route` | what exists · your own copy |
 | | `mission my_route --dry-run` | every command it would send, nothing sent |
 | | `mission my_route --countdown 0` | run it now (leave the flag off for the untethered countdown) |
-| | `mission my_route --blackbox` · `echo my_route >> ~/mongla/deck/blackbox` | this run, or every run of it, recorded alone with a verdict |
+| | `mission my_route --blackbox` · `echo my_route >> ~/arati/deck/blackbox` | this run, or every run of it, recorded alone with a verdict |
 | | `tools/pool/blackbox.py` · `tools/pool/blackbox.py show latest` | every blackbox run · one run's verdict and timeline |
 | **in a browser** | `http://kutum.local:8000/` | Batighor; its **Terminal** tab is this same tmux session, its **Recording** tab records and sets blackboxes |
 
@@ -259,7 +259,7 @@ kutum/backup.sh fh1m@kutum.local              # copy off what only the vehicle h
 about the pool, once per pool. It is one file on Kutum:
 
 ```bash
-nano ~/mongla/deck/courses/pool.yaml
+nano ~/arati/deck/courses/pool.yaml
 ```
 
 ```yaml
@@ -287,7 +287,7 @@ ssh fh1m@kutum.local          # or fh1m@10.42.0.2
 |---|---|---|
 | **Bondor** | **TCP**, host `10.42.0.2`, port `5760` | its default. Any number of programs can use this at once |
 | your terminal | `ssh fh1m@kutum.local` | commands and missions |
-| Mongla's manager | the board, through `srot-router` | automatic |
+| Arati's manager | the board, through `srot-router` | automatic |
 
 Both can be connected together, but **only one of them commands at a time**.
 
@@ -336,32 +336,32 @@ Vehicle in the water and held, people and tether clear of the propellers.
   about 0.3 m: it should settle and not bounce.
 - **Disarm. Disconnect. Close Bondor.** It also sends commands, so it stays closed during a mission.
 
-### 4. Start Mongla
+### 4. Start Arati
 
 ```bash
 ssh fh1m@kutum.local
-mongla-up                     # start everything, in tmux, and open it
+arati-up                     # start everything, in tmux, and open it
 ```
 
 ```bash
-mongla-check                  # can it arm? Fix every FAIL first (` C shows it in a popup)
+arati-check                  # can it arm? Fix every FAIL first (` C shows it in a popup)
 ```
 
 | you see | what it is |
 |---|---|
-| window 1, top | `mongla-dash`: armed, mode, depth, heading, the board's lines, **HULL AND POWER**, every node's log with repeats counted |
+| window 1, top | `arati-dash`: armed, mode, depth, heading, the board's lines, **HULL AND POWER**, every node's log with repeats counted |
 | window 1, bottom | your shell; it says `ready` when the board answers |
 | `` ` 2 `` · `` ` 3 `` · `` ` 4 `` | the manager's raw output · the bag · a spare shell |
-| **● REC** on the bar | the session bag is recording, into `~/mongla/runs/<time>/` |
-| `http://kutum.local:8000/` | Batighor (start with `mongla-up batighor:=true`): its **Terminal** tab is this same session, typing there is typing here |
+| **● REC** on the bar | the session bag is recording, into `~/arati/runs/<time>/` |
+| `http://kutum.local:8000/` | Batighor (start with `arati-up batighor:=true`): its **Terminal** tab is this same session, typing there is typing here |
 
-**Pulling the cable does not stop it.** `ssh` in again and `mongla-up` reopens the same session;
+**Pulling the cable does not stop it.** `ssh` in again and `arati-up` reopens the same session;
 `` ` d `` leaves it running.
 
 **Batighor, from your laptop.** Kutum serves it; the Lichtblick desktop app shows it.
 
 ```bash
-ssh fh1m@kutum.local mongla-up batighor:=true   # on Kutum: the stack with Batighor (mongla-down first if it runs without)
+ssh fh1m@kutum.local arati-up batighor:=true   # on Kutum: the stack with Batighor (arati-down first if it runs without)
 python3 tools/pool/batighor_desktop.py kutum.local              # the app: two screens where it finds two
 python3 tools/pool/batighor_desktop.py kutum.local --one-screen # one window, the console
 python3 tools/pool/batighor_desktop.py kutum.local --god        # god mode: cameras and keys above, Vitals and Hull below
@@ -376,38 +376,38 @@ python3 tools/pool/batighor_desktop.py kutum.local --god        # god mode: came
 | **Mission** | watch a run: which step, how long, what refused |
 
 God mode needs the Zenbook Duo's two screens and no Lichtblick already open; it refuses rather
-than half do it. Nothing in the app is needed to fly: `mongla-up` and the commands below are.
+than half do it. Nothing in the app is needed to fly: `arati-up` and the commands below are.
 
 ### 5. One command at a time, tether on
 
 Each command prints its result. Look at the vehicle, not only at `OK`.
 
 ```bash
-mongla mission_reset                        # clear old stops, zero the depth at the surface
-mongla arm
-mongla set_depth --target -0.4              # go to 0.4 m. Negative is DOWN
-mongla pause --duration 5                   # hold still for 5 s
-mongla move_forward --duration 3 --gain 40  # 3 s at 40 % thrust
-mongla yaw_right --target 90                # turn 90 degrees clockwise
-mongla yaw_left --target 90
-mongla move_back --duration 3 --gain 40
-mongla move_left --duration 2 --gain 40
-mongla move_right --duration 2 --gain 40
-mongla surface                              # always the last movement
-mongla disarm
+arati mission_reset                        # clear old stops, zero the depth at the surface
+arati arm
+arati set_depth --target -0.4              # go to 0.4 m. Negative is DOWN
+arati pause --duration 5                   # hold still for 5 s
+arati move_forward --duration 3 --gain 40  # 3 s at 40 % thrust
+arati yaw_right --target 90                # turn 90 degrees clockwise
+arati yaw_left --target 90
+arati move_back --duration 3 --gain 40
+arati move_left --duration 2 --gain 40
+arati move_right --duration 2 --gain 40
+arati surface                              # always the last movement
+arati disarm
 ```
 
 **To stop, from any terminal, even while something is running:**
 
 | you want | type |
 |---|---|
-| stop moving, stay at depth | `mongla stop` |
-| come up | `mongla surface` |
-| motors off now | `mongla disarm` |
+| stop moving, stay at depth | `arati stop` |
+| come up | `arati surface` |
+| motors off now | `arati disarm` |
 | anything looks wrong | the **kill switch**: it cuts the thrusters' power and needs no computer |
 
 Do not send `stop` after `surface`; any movement command would take it down again.
-Every command and its options: `mongla --help`, or the
+Every command and its options: `arati --help`, or the
 [generated list](.claude/context/reference/commands.md).
 
 The packaged missions do the same in order. Run these two before any route:
@@ -428,8 +428,8 @@ Make your own copy and edit it. There is nothing to build:
 
 ```bash
 mission --list                              # every mission there is
-mission --new my_route --from pool_route    # copies it to ~/mongla/deck/missions/my_route.py
-nano ~/mongla/deck/missions/my_route.py     # Ctrl-O saves, Ctrl-X leaves
+mission --new my_route --from pool_route    # copies it to ~/arati/deck/missions/my_route.py
+nano ~/arati/deck/missions/my_route.py     # Ctrl-O saves, Ctrl-X leaves
 mission my_route --dry-run                  # print each command. Nothing is sent
 ```
 
@@ -449,23 +449,23 @@ HOLD_END_S   = 5.0      # the kill-switch window
 <summary>Below them, the route itself: one command per line, the names of step 5</summary>
 
 ```python
-def run(mongla, log=None):
-    mongla.mission_reset()
+def run(arati, log=None):
+    arati.mission_reset()
     try:
-        mongla.countdown(TETHER_S)          # the untethered timer: BEFORE arm()
-        mongla.arm()
-        mongla.set_depth(DEPTH_M)
-        mongla.pause(HOLD_START_S)
-        mongla.move_forward(OUT_S, gain=GAIN)
-        mongla.yaw_right(90)
-        mongla.yaw_right(90)
-        mongla.move_forward(OUT_S, gain=GAIN)
-        mongla.pause(HOLD_END_S)
+        arati.countdown(TETHER_S)          # the untethered timer: BEFORE arm()
+        arati.arm()
+        arati.set_depth(DEPTH_M)
+        arati.pause(HOLD_START_S)
+        arati.move_forward(OUT_S, gain=GAIN)
+        arati.yaw_right(90)
+        arati.yaw_right(90)
+        arati.move_forward(OUT_S, gain=GAIN)
+        arati.pause(HOLD_END_S)
     finally:                                # runs even if a step above failed
         try:
-            mongla.surface()
+            arati.surface()
         finally:
-            mongla.disarm()
+            arati.disarm()
 ```
 
 </details>
@@ -497,16 +497,16 @@ A blackbox run (the flag, or a tick in the Recording tab) leaves
 `<run>/blackbox/my_route-<time>/`: its own bag of every topic and a `verdict.json` saying
 how it ended and why. Tick it for every untethered run: nobody can watch one live.
 
-1. Type it in your shell under the dashboard (`mongla-up`, window 1), with the vehicle at the surface.
+1. Type it in your shell under the dashboard (`arati-up`, window 1), with the vehicle at the surface.
 2. The countdown starts. **Unplug the tether at the vehicle** and close its connector.
 3. At zero it arms and goes, alone. Nobody can send it a command now. The kill switch is the only stop.
 4. During the last hold, turn the **kill switch**. The thrusters stop, the manager sees it, ends the
    mission and disarms. With no thrust the vehicle will not climb by itself unless it floats, so the
    diver brings it up.
-5. Plug the tether back in, `ssh` in, `mongla-up`: the session is still there with the result.
+5. Plug the tether back in, `ssh` in, `arati-up`: the session is still there with the result.
 
 The countdown refuses to start if anything it depends on would stop with the cable. If it says so,
-you are outside `mongla-up`.
+you are outside `arati-up`.
 
 **If nobody touches it:** a step that fails ends in surface and disarm. If Kutum itself stops, the
 board comes up on its own after 5 seconds of silence.
@@ -514,24 +514,24 @@ board comes up on its own after 5 seconds of silence.
 ### 9. Stop, save, power off
 
 ```bash
-mongla-down                                 # stops the manager (it disarms first) and closes the log
+arati-down                                 # stops the manager (it disarms first) and closes the log
 sudo poweroff                               # then wait 10 s before pulling the batteries
 ```
 
-Before `mongla-down`, read what happened: `mongla-bb show latest` prints the last blackbox's
-verdict and timeline, and `mongla-runs` lists every run folder with its size. Back on the dev
+Before `arati-down`, read what happened: `arati-bb show latest` prints the last blackbox's
+verdict and timeline, and `arati-runs` lists every run folder with its size. Back on the dev
 PC, `kutum/backup.sh fh1m@kutum.local --runs` copies the recordings.
 
 ### The files you may edit
 
-All on Kutum, in `~/mongla/deck/`. A deploy never touches them.
+All on Kutum, in `~/arati/deck/`. A deploy never touches them.
 
 | file | what is in it | check it with |
 |---|---|---|
-| `courses/pool.yaml` | the pool: floor depth and the depth limit | `mongla-check` |
+| `courses/pool.yaml` | the pool: floor depth and the depth limit | `arati-check` |
 | `missions/<name>.py` | your missions | `mission <name> --dry-run` |
 | `no-hailo` | an empty file: the AI HAT was taken out on purpose. `touch` it, and `rm` it when the HAT is back | `kutum/doctor.sh` |
-| `bringup.yaml` | the vehicle: switches and tuning. Nothing to change for this day | `mongla-check` |
+| `bringup.yaml` | the vehicle: switches and tuning. Nothing to change for this day | `arati-check` |
 
 Motor directions, depth gains and everything else on the board are set in Bondor, then saved there.
 
@@ -541,38 +541,38 @@ Motor directions, depth gains and everything else on the board are set in Bondor
 |---|---|---|
 | `arm` refused, kill switch `UNKNOWN` | the power board's radio link is down | power the power board, check again |
 | `arm` refused, an ESC is missing | that thruster's ESC is silent | check the propulsion pack and its wire |
-| it arms, but every move is refused | the depth sensor is not healthy | `mongla-board`: depth must be a number, not `--` |
+| it arms, but every move is refused | the depth sensor is not healthy | `arati-board`: depth must be a number, not `--` |
 | `did not report an active ... shield_max_depth_m` | no `shield_max_depth_m` for this pool | step 0 |
 | `shield_max_depth_m ... is deeper than this mission allows` | the pool's limit is past the mission's `MAX_DEPTH_M` | change the one that is wrong |
-| `countdown refused` | you are outside tmux | `mongla-up`, and run it in the shell under the dashboard |
-| `the kill switch was engaged while armed ...` | the manager is still making it safe | switch back to CLEAR, `mongla disarm`, then `mongla mission_reset` |
-| `the board was ARMED when this manager started` | a move from before may still be running | `mongla disarm` |
+| `countdown refused` | you are outside tmux | `arati-up`, and run it in the shell under the dashboard |
+| `the kill switch was engaged while armed ...` | the manager is still making it safe | switch back to CLEAR, `arati disarm`, then `arati mission_reset` |
+| `the board was ARMED when this manager started` | a move from before may still be running | `arati disarm` |
 | `no /dev/srot` | the board is off or its USB cable is out | plug it in; the link starts by itself |
-| commands hang and find nothing | they started while the cable was out | `mongla-restart` |
+| commands hang and find nothing | they started while the cable was out | `arati-restart` |
 
 ---
 
 ## Configure it: one file
 
-Everything you can set on the vehicle lives in **one file**, `~/mongla/deck/bringup.yaml`. On a pool
+Everything you can set on the vehicle lives in **one file**, `~/arati/deck/bringup.yaml`. On a pool
 deck at the competition there is no time to remember which of three places a setting lives in,
 so there is only one place.
 
 ```yaml
-# ~/mongla/deck/bringup.yaml
+# ~/arati/deck/bringup.yaml
 vision: true                 # top level: launch arguments, the capability switches
 pool_depth_m: 1.6
 nodes:                       # under nodes: every other parameter, by node name
-  mongla_manager:
+  arati_manager:
     vision.kp_yaw: 80.0
-  mongla_tracker_forward:
+  arati_tracker_forward:
     track_buffer: 120
 launch:                      # under launch: the other launch files, by file name
   video:
     fwd_video: /footage/gate.mp4
 ```
 
-Then a plain `ros2 launch mongla_manager bringup.launch.py` uses it. Typing `name:=value` on the
+Then a plain `ros2 launch arati_manager bringup.launch.py` uses it. Typing `name:=value` on the
 command line still wins, for one run.
 
 The file refuses the two mistakes ROS lets through without a word. A **misspelt key** stops the
@@ -585,13 +585,13 @@ silently win over your value.
 | a capability (`vision`, `localization`, `flow`…) | top level of `bringup.yaml` | every launch |
 | any node parameter | `nodes:` in `bringup.yaml` | every launch |
 | an argument of `vision_dual`, `video` or another launch file typed on its own | `launch: <file>:` in `bringup.yaml` | every launch of that file |
-| a vision gain, for one test | `ros2 param set /mongla_manager vision.kp_yaw 80.0` | until restart |
+| a vision gain, for one test | `ros2 param set /arati_manager vision.kp_yaw 80.0` | until restart |
 | a value for one call in a mission | the verb's own argument | that call |
 
 Every capability is a switch with its own default, so you can bring the vehicle up bare and add
 one switch at a time. Most are off by default; `localization` is on and `retrodict` is off. Each
 default is in the generated list below. The template, with every key and its default, is
-[`config/bringup.example.yaml`](src/mongla_manager/config/bringup.example.yaml). It is generated
+[`config/bringup.example.yaml`](src/arati_manager/config/bringup.example.yaml). It is generated
 from the code, as is the [full list of switches, nodes and parameters](.claude/context/reference/commands.md).
 Combinations worth knowing: [`launch-combinations.md`](.claude/context/platform/launch-combinations.md).
 
@@ -634,7 +634,7 @@ thinking on the Pi.** The split is a matter of clocks. A hull that tilts has to 
 milliseconds; a gate can take a tenth of a second to recognise. So the fast loops live where the
 sensors are, and the slow ones where the compute is:
 
-<p align="center"><img src="docs/imgs/layers-clock.svg" alt="Half a second of Mongla, slowed tenfold: six rows of ticks appear as a cursor sweeps left to right. The board's attitude, depth and mixer loop ticks 250 times, its MAVLink link to the Pi 50 times, the forward camera 30, the Hailo-8 detector 27, localisation odometry 5, and the state message to the operator once." width="100%"></p>
+<p align="center"><img src="docs/imgs/layers-clock.svg" alt="Half a second of Arati, slowed tenfold: six rows of ticks appear as a cursor sweeps left to right. The board's attitude, depth and mixer loop ticks 250 times, its MAVLink link to the Pi 50 times, the forward camera 30, the Hailo-8 detector 27, localisation odometry 5, and the state message to the operator once." width="100%"></p>
 
 <sub>Drawn by [`tools/site/fig_layers.py`](tools/site/fig_layers.py); each rate has its source in the script.</sub>
 
@@ -642,16 +642,16 @@ sensors are, and the slow ones where the compute is:
 flowchart TB
     subgraph PI["Raspberry Pi 5 + Hailo-8 · the thinking half"]
         direction TB
-        CLI["mongla CLI<br/>28 verbs"] --> ACT
+        CLI["arati CLI<br/>28 verbs"] --> ACT
         MIS["mission scripts<br/>Python DSL"] --> ACT
-        ACT["/mongla/move<br/>one ROS action"] --> MGR
+        ACT["/arati/move<br/>one ROS action"] --> MGR
         MGR["auv_manager_node<br/>the ONLY node that talks to the board"]
         CAM["camera_node<br/>newest frame wins"] --> DET["detector_node<br/>Hailo-8 · 53.9 Hz"]
         DET --> LOCK["lock_node<br/>live box → coast → anchor"]
         LOCK --> MGR
         FLOW["downward camera<br/>optical flow = velocity"] --> EKF["right-invariant EKF<br/>late measurements replayed"]
         MGR --> EKF
-        EKF --> ODOM["/mongla/odom"]
+        EKF --> ODOM["/arati/odom"]
     end
     subgraph BOARD["SROT board · firmware Hengla · the reflex half"]
         direction TB
@@ -662,7 +662,7 @@ flowchart TB
     end
     MGR <-->|"one USB-C cable<br/>MAVLink 2 · compid 191"| C0
     C0 --- C1
-    MGR --> STATE["/mongla/state<br/>armed · mode · yaw · depth · battery"]
+    MGR --> STATE["/arati/state<br/>armed · mode · yaw · depth · battery"]
 ```
 
 Exactly one node touches the board. Everything else is a client of it — which is why a bug in
@@ -670,13 +670,13 @@ mission logic cannot, by construction, write a thruster command.
 
 ### Four repositories, one wire
 
-Mongla is the soul, not the body. The board, its firmware, the ground station and the ESC
+Arati is the soul, not the body. The board, its firmware, the ground station and the ESC
 flasher are **not ours** — they belong to the firmware team, and we reach them the same way
 anyone else would.
 
 ```mermaid
 flowchart LR
-    M["<b>Mongla</b><br/>mongla_ws<br/><i>Muhammad Fahim Faisal</i>"]
+    M["<b>Arati</b><br/>arati_ws<br/><i>Muhammad Fahim Faisal</i>"]
     H["<b>Hengla</b><br/>srot-control-board<br/><i>Rakibul Islam</i>"]
     B["<b>Bondor</b><br/>srot-ground-station<br/><i>Rakibul Islam</i>"]
     F["srot-esc-flasher<br/><i>Rakibul Islam</i>"]
@@ -690,19 +690,19 @@ flowchart LR
 **Warning: We never commit to their repositories; they never commit to ours.** A handful of constants
 are shared — the custom command's number, the flight-mode integers, the fact that depth is
 reported negative below the surface. Those are frozen on both sides, and
-[`test_srot_protocol_drift.py`](src/mongla_control/test/) reads the firmware's own headers to
+[`test_srot_protocol_drift.py`](src/arati_control/test/) reads the firmware's own headers to
 prove ours have not drifted. A missing low-level feature is a pull request, not a workaround.
 
 ### What crosses the cable: 44 bytes
 
-`mongla move_forward 3 --gain 40` leaves the Pi as **one MAVLink 2 frame, 44 bytes long**. Ten
+`arati move_forward 3 --gain 40` leaves the Pi as **one MAVLink 2 frame, 44 bytes long**. Ten
 of them are the envelope. The part that means anything is three numbers and a tag:
 
 <p align="center"><img src="docs/imgs/readme/wire-frame.webp" alt="The 44-byte MAVLink 2 frame for move_forward, one cell per real byte: red for the verb and its tag, blue for who is speaking and who is listening, and a lookup table of what each field means." width="100%"></p>
 
 No thrust. No motor, no angle, no depth. Which thrusters spin, how hard, and how the hull holds
 its heading for those three seconds is the board's business — the Pi only said what it wanted.
-The [front page](https://fh1m.github.io/mongla_ws/#shift) draws all 44 bytes, generated by
+The [front page](https://compasless.github.io/arati_ws/#shift) draws all 44 bytes, generated by
 [`tools/site/wire_frame.py`](tools/site/wire_frame.py) from the project's own verb table and round-tripped
 through pymavlink, so the figure cannot drift from the code.
 
@@ -712,12 +712,12 @@ through pymavlink, so the figure cannot drift from the code.
 sequenceDiagram
     autonumber
     participant Op as operator / mission
-    participant CLI as mongla CLI
+    participant CLI as arati CLI
     participant AS as auv_manager_node
     participant FC as SrotFC
     participant BD as SROT board (500 Hz)
-    Op->>CLI: mongla move_forward 3 --gain 40
-    CLI->>AS: /mongla/move goal (verb + fields)
+    Op->>CLI: arati move_forward 3 --gain 40
+    CLI->>AS: /arati/move goal (verb + fields)
     AS->>AS: busy gate · abort flag · arm state
     AS->>FC: move('move_forward', duration=3, gain=40)
     FC->>FC: _build_params → p1..p5 (the one verb table)
@@ -838,8 +838,8 @@ its model of that hull. Drawn by [`tools/site/fig_dive.py`](tools/site/fig_dive.
 > That result is BUILT, NEVER FLOWN. The next water day dives three times with the cascade and
 > three times without (`DEPTH_VEL_MAX` 0.10 against 0), and the review scores both.
 
-**See it yourself:** [turn the knobs in the browser](https://fh1m.github.io/mongla_ws/#pid) ·
-`ros2 run mongla_manager connect --watch` streams the board's own attitude at 50 Hz.
+**See it yourself:** [turn the knobs in the browser](https://compasless.github.io/arati_ws/#pid) ·
+`ros2 run arati_manager connect --watch` streams the board's own attitude at 50 Hz.
 
 ### 2. Where am I, with no GPS?
 
@@ -856,8 +856,8 @@ flowchart LR
     ZUPT["a second of stillness<br/>velocity is zero"] -->|correct| EKF
     HDG["heading: a prop's bearing,<br/>lane lines, floor tiles"] -->|correct| EKF
     FIX["a prop whose place<br/>was measured"] -->|"correct, gated"| EKF
-    EKF["right-invariant EKF<br/>15 numbers"] --> STATE["/mongla/localization/state<br/>usable, or why not"]
-    EKF --> ODOM["/mongla/odom"]
+    EKF["right-invariant EKF<br/>15 numbers"] --> STATE["/arati/localization/state<br/>usable, or why not"]
+    EKF --> ODOM["/arati/odom"]
     STATE --> USE["go_to · the vision lock<br/>motion() · localization_check"]
 ```
 
@@ -887,14 +887,14 @@ prop fix every ten metres or so.**
 **What it was, and what it is now.** Until 2026-11-20 the package was a filter with nothing
 asking it anything. Node plumbing that vision and the manager needed lived inside it, two
 vision nodes and two image readers lived inside it, and only one mission called it; nothing
-could ask whether it was working. Now the plumbing is its own package (`mongla_runtime`), the
-image code is in `mongla_vision`, localization imports no OpenCV, and it is reached the way
+could ask whether it was working. Now the plumbing is its own package (`arati_runtime`), the
+image code is in `arati_vision`, localization imports no OpenCV, and it is reached the way
 vision is: a state anyone can read, verbs that act on it, and a mission that checks it.
 
 | Way in | What it does |
 |---|---|
-| `/mongla/localization/state` | 10 Hz, whether or not anything feeds it: `usable`, and the reason when not, in the order an operator fixes them (no IMU, IMU silent, heading not anchored, position unaided), plus position, heading, sigma, the age of every input |
-| `mongla locate` | that state on one line; works disarmed |
+| `/arati/localization/state` | 10 Hz, whether or not anything feeds it: `usable`, and the reason when not, in the order an operator fixes them (no IMU, IMU silent, heading not anchored, position unaided), plus position, heading, sigma, the age of every input |
+| `arati locate` | that state on one line; works disarmed |
 | `go_to(x, y)` · `go_to_prop(prop)` | drive to a pool point, the board holding depth and heading; refused before any thrust unless the state is usable and the sigma within tolerance |
 | `use_course` · `anchor_on` · `fix_from_prop` · `place_prop` | where each prop is, which way is north, a position from a prop, a prop from a position |
 | the vision lock · `motion()` | where a lost target went, from how the hull moved; moving, or stuck |
@@ -928,7 +928,7 @@ better than about 2-4 % of distance; visual-inertial odometry fails on bare pool
 open-source OpenMantaClaus, a low-cost competition vehicle with no DVL, dead-reckons on its
 thruster commands and calls that model its largest source of drift. So the design stays, and
 each ranked candidate was tested, shipped or discarded
-([the audit](.claude/context/packages/mongla_localization/audit.md#every-candidate-and-what-happened-to-it)).
+([the audit](.claude/context/packages/arati_localization/audit.md#every-candidate-and-what-happened-to-it)).
 </details>
 
 **State:** BUILT, NEVER FLOWN. What only water can settle is written down with its bar before
@@ -936,10 +936,10 @@ the run: flow scale against a taped target (2 % mean), the six stages of `locali
 `go_to`'s speed ramp, the camera-to-IMU lag (needs the board on Kutum), and a floor-depth map
 for a sloping pool.
 
-**See it yourself:** `ros2 topic echo /mongla/localization/state` with `localization:=true` ·
-`ros2 run mongla_planner mongla locate` · [the chapter on the site](https://fh1m.github.io/mongla_ws/#where) ·
+**See it yourself:** `ros2 topic echo /arati/localization/state` with `localization:=true` ·
+`ros2 run arati_planner arati locate` · [the chapter on the site](https://compasless.github.io/arati_ws/#where) ·
 `python3 tools/studies/localization_candidates.py` (truth, before water) · the package page,
-[`mongla_localization`](.claude/context/packages/mongla_localization/README.md).
+[`arati_localization`](.claude/context/packages/arati_localization/README.md).
 
 ### 3. The DVL we do not have
 
@@ -979,8 +979,8 @@ gains were refuted by their own A/B (`measured-bars.md` §19–21). It is a meas
 missing feature.
 </details>
 
-**See it yourself:** [the flow lab](https://fh1m.github.io/mongla_ws/#flow) ·
-`ros2 run mongla_planner mongla calc_distance --help` — the verb that brackets a flow distance.
+**See it yourself:** [the flow lab](https://compasless.github.io/arati_ws/#flow) ·
+`ros2 run arati_planner arati calc_distance --help` — the verb that brackets a flow distance.
 
 ### 4. A neural network, on a chip that only does that
 
@@ -1047,7 +1047,7 @@ across 17 configurations, four props and three venues and was **never once posit
 gate it took detection from 30.4 % of frames to **1.2 %**. It ships disabled, and a test keeps
 it that way.
 
-**See it yourself:** `MONGLA_ARCHIVE=… python3 tools/studies/colour_loss.py` ·
+**See it yourself:** `ARATI_ARCHIVE=… python3 tools/studies/colour_loss.py` ·
 [`underwater-vision.md`](.claude/context/perception/underwater-vision.md).
 
 ---
@@ -1075,11 +1075,11 @@ axial pusher, two roll thrusters: **seven thrusters, all six axes actuated.**
 
 > [!CAUTION]
 > **A fresh board flies a different vehicle.** Its default `FRAME_CLASS` 0 is the old Dubomini's
-> eight T200s; set `FRAME_CLASS` 4 (`mongla`), the frame that swam on 2026-12-14 and 15. The CAD
+> eight T200s; set `FRAME_CLASS` 4 (`arati`), the frame that swam on 2026-12-14 and 15. The CAD
 > has no materials, so mass, buoyancy and drag are not quoted: a float test measures them.
 
-**[Turn the hull in your hand](docs/assets/cad/mongla-hull.stl)** (GitHub opens it in 3D), or
-[take it apart on the front page](https://fh1m.github.io/mongla_ws/#body), 40 bodies on a fader.
+**[Turn the hull in your hand](docs/assets/cad/arati-hull.stl)** (GitHub opens it in 3D), or
+[take it apart on the front page](https://compasless.github.io/arati_ws/#body), 40 bodies on a fader.
 
 
 ### The computer inside: Kutum
@@ -1089,7 +1089,7 @@ figures made from branches other people threw away. The last companion computer 
 RoboSub 2025 and took its setup with it, because the setup was never written down. This one
 is a folder, [`kutum/`](kutum/README.md), and the machine can be rebuilt from it.
 
-<p align="center"><img src="docs/imgs/readme/kutum-stack.webp" alt="Kutum, layer by layer: Mongla, Python, ROS 2, the Hailo stack and Ubuntu, each owned by one file in kutum/, on a Raspberry Pi 5 and a Hailo-8 owned by a screwdriver." width="100%"></p>
+<p align="center"><img src="docs/imgs/readme/kutum-stack.webp" alt="Kutum, layer by layer: Arati, Python, ROS 2, the Hailo stack and Ubuntu, each owned by one file in kutum/, on a Raspberry Pi 5 and a Hailo-8 owned by a screwdriver." width="100%"></p>
 
 ```bash
 kutum/deploy.sh fh1m@kutum.local      # sync, check the machine, clean build, gate the vehicle
@@ -1112,23 +1112,23 @@ on a Hailo-8, so our numbers are written to be reused:
 
 | package | what it owns | Python LOC | test files |
 |---|---|---:|---:|
-| [`mongla_vision`](.claude/context/packages/mongla_vision/README.md) | cameras, Hailo detection, the lock ladder, optical flow, optics | 29 132 | 199 |
-| [`mongla_control`](.claude/context/packages/mongla_control/README.md) | the verbs and the board driver — a pure library, **zero entry points** | 13 320 | 97 |
-| [`mongla_planner`](.claude/context/packages/mongla_planner/README.md) | the `mongla` CLI, the mission DSL, the missions | 9 834 | 70 |
-| [`mongla_manager`](.claude/context/packages/mongla_manager/README.md) | `auv_manager_node` — the one node that talks to the board | 11 041 | 108 |
-| [`mongla_localization`](.claude/context/packages/mongla_localization/README.md) | the right-invariant EKF, retrodiction, course priors, heading anchor | 4 495 | 36 |
-| [`mongla_interfaces`](.claude/context/packages/mongla_interfaces/README.md) | one action, one state topic — the entire ROS surface | IDL | — |
-| [`mongla_runtime`](.claude/context/packages/mongla_runtime/README.md) | how every node runs: executor, clean Ctrl-C, `bringup.yaml`, restarts, realtime | 600 | 5 |
-| [`mongla_batighor`](.claude/context/packages/mongla_batighor/README.md) | Batighor, the operator center: Lichtblick served from Kutum, on our layouts | 267 | 2 |
+| [`arati_vision`](.claude/context/packages/arati_vision/README.md) | cameras, Hailo detection, the lock ladder, optical flow, optics | 29 132 | 199 |
+| [`arati_control`](.claude/context/packages/arati_control/README.md) | the verbs and the board driver — a pure library, **zero entry points** | 13 320 | 97 |
+| [`arati_planner`](.claude/context/packages/arati_planner/README.md) | the `arati` CLI, the mission DSL, the missions | 9 834 | 70 |
+| [`arati_manager`](.claude/context/packages/arati_manager/README.md) | `auv_manager_node` — the one node that talks to the board | 11 041 | 108 |
+| [`arati_localization`](.claude/context/packages/arati_localization/README.md) | the right-invariant EKF, retrodiction, course priors, heading anchor | 4 495 | 36 |
+| [`arati_interfaces`](.claude/context/packages/arati_interfaces/README.md) | one action, one state topic — the entire ROS surface | IDL | — |
+| [`arati_runtime`](.claude/context/packages/arati_runtime/README.md) | how every node runs: executor, clean Ctrl-C, `bringup.yaml`, restarts, realtime | 600 | 5 |
+| [`arati_batighor`](.claude/context/packages/arati_batighor/README.md) | Batighor, the operator center: Lichtblick served from Kutum, on our layouts | 267 | 2 |
 
 **510 test files against the source.** The ROS surface really is that small: one action
-`/mongla/move` carrying one verb per goal, and one topic `/mongla/state` published twice a second,
+`/arati/move` carrying one verb per goal, and one topic `/arati/state` published twice a second,
 where an absent value is `NaN` and never `0.0`.
 
 ### Adding a verb is two edits
 
 ```python
-# 1. a row in src/mongla_control/mongla_control/commands.py
+# 1. a row in src/arati_control/arati_control/commands.py
 'move_forward': {
     'help':     'Drive forward for `duration` s at `gain` percent thrust.',
     'fields':   ['duration', 'gain', 'settle'],
@@ -1167,7 +1167,7 @@ graph on the bench; the lock rung is named on the picture, not buried in a log.<
 kutum/deploy.sh fh1m@kutum.local
 
 # 2. on Kutum, in a shell opened after that deploy: the stack with Batighor
-ros2 launch mongla_manager bringup.launch.py vision:=true batighor:=true
+ros2 launch arati_manager bringup.launch.py vision:=true batighor:=true
 
 # 3. on the operator's laptop, either
 #    a browser at http://kutum.local:8000/          (nothing to install)
@@ -1180,14 +1180,14 @@ and where it is done:
 | step | where | what you type or look at |
 |---|---|---|
 | link up | browser | `http://kutum.local:8000/`; the status strip reads the board |
-| start the stack | **Terminal** tab | `mongla-up` (once per boot; it reopens the same session) |
-| can it arm? | **Terminal** | `mongla-check`: every FAIL fixed, trial settings named |
+| start the stack | **Terminal** tab | `arati-up` (once per boot; it reopens the same session) |
+| can it arm? | **Terminal** | `arati-check`: every FAIL fixed, trial settings named |
 | dry and wet checks | **Bondor** (TCP `10.42.0.2:5760`), then closed | health, kill CUT/CLEAR, motors one by one, zero depth |
-| one verb at a time | **Helm** tab, or **Terminal** | `mongla arm`, `mongla set_depth --target -0.4` |
+| one verb at a time | **Helm** tab, or **Terminal** | `arati arm`, `arati set_depth --target -0.4` |
 | watch it | **Cockpit**, **Health**, **Thrust** | depth, heading, packs, ESC speeds and temperatures |
 | the mission | **Terminal** | `mission my_route --dry-run`, then `mission my_route --countdown 0` |
 | stop | the pinned keys | STOP, SURFACE, DISARM, on every tab |
-| finish | **Terminal** | `mongla-down`; the run is in `~/mongla/runs/<time>/` |
+| finish | **Terminal** | `arati-down`; the run is in `~/arati/runs/<time>/` |
 
 Both open the same console. Where `kutum.local` does not resolve, use Kutum's address in its
 place. `--view <name>` opens the desktop app on one view, and `--one-screen` keeps it to one
@@ -1205,12 +1205,12 @@ answer different questions, and neither commits to the other's repository.
 
 <p align="center"><img src="docs/imgs/readme/batighor-cockpit.webp" alt="Batighor's cockpit view: forward and downward cameras with detections and the lock drawn over them, the Control Center with STOP, SURFACE and DISARM pinned at the top, the vehicle's compass and depth gauge, the hull in 3D, and the Vision instrument showing each camera's lock ladder." width="100%"></p>
 
-**One console, fifteen tabs**: Cockpit, Terminal (the `mongla-up` tmux session, for work
+**One console, fifteen tabs**: Cockpit, Terminal (the `arati-up` tmux session, for work
 at the shell), Recording (record any profile in any format, and tick which missions keep a
 blackbox), Mission, Helm, Navigation, Vision, Flow, Thrust, Health, Link, Log, Files, Tune and
 Inspect, with a status strip over all of them. Calibrate is in the layout menu.
 With a second screen under the first, the pilot console keeps the pictures and the keys above
-and the vehicle's vitals below. The helm takes a verb typed whole, in the `mongla` CLI's
+and the vehicle's vitals below. The helm takes a verb typed whole, in the `arati` CLI's
 grammar. Mission shows what the vehicle is trying to do against where it is, Files shows the
 missions and the deck as Kutum holds them (read only), and the pool, the props and the hull
 are one 3D scene.
@@ -1223,7 +1223,7 @@ are one 3D scene.
 - **Absence is `--`, never `0.0`.** The board suppresses values it cannot stand behind; the
   screen does the same. An unwired battery input reads `--`, not a pack at 1.4 V (that one
   took two bug reports, B-148 and B-149, to get right).
-- **Honest about where the vehicle is.** Before the filter is anchored on a prop, Mongla is a
+- **Honest about where the vehicle is.** Before the filter is anchored on a prop, Arati is a
   hollow amber hull labelled "by its start"; it turns solid red with its sigma only when the
   filter has earned it. Props from a rulebook are dashed amber, `nominal`, until measured.
 - **A plot keeps its range.** A steady lock authority of 1.0 once drew on a 0.94 to 1.06 axis
@@ -1238,7 +1238,7 @@ are one 3D scene.
 <details>
 <summary><b>Some of the other views</b></summary>
 
-<p align="center"><img src="docs/imgs/readme/batighor-map.webp" alt="The map view: a pool outline with the floor soundings, the gate, bin and flare as dashed amber nominal props, and Mongla drawn hollow amber by its start." width="100%"></p>
+<p align="center"><img src="docs/imgs/readme/batighor-map.webp" alt="The map view: a pool outline with the floor soundings, the gate, bin and flare as dashed amber nominal props, and Arati drawn hollow amber by its start." width="100%"></p>
 
 **Map**: plan a run. The pool from the course file, north up, the props you have placed and
 the ones you have not (listed, never put at the origin), and the hull on it.
@@ -1270,7 +1270,7 @@ Also **weak_link**, a layout for a slow connection.
 vision stack replaying recorded footage (forward: the 2025 gate at Mirpur with `gate_sharks`;
 downward: the 2026 bins with `bin_fire_blood`) and an invented course. Nothing here has been in
 the water on this platform. State: **RUNS TODAY** on the bench, **BUILT, NEVER FLOWN** in the
-hull. Run it yourself: [`mongla_batighor`](.claude/context/packages/mongla_batighor/README.md).
+hull. Run it yourself: [`arati_batighor`](.claude/context/packages/arati_batighor/README.md).
 
 ---
 
@@ -1285,7 +1285,7 @@ pixel-native and **never raise** — they return where and how they finished, so
 branches on reality instead of on an exception.
 
 ```python
-res = mongla.vision.align(
+res = arati.vision.align(
     'hole', lat=0, yaw=0,      # centre it: signed pixels from frame centre
     fwd=62, fwd_mode='area',   # and hold this standoff
     hold=4.0, fire=[1, 2],     # two shots, each gated on a NEW frame
@@ -1293,9 +1293,9 @@ res = mongla.vision.align(
 )
 
 if not res.saw_target:         # never read x_px before this — NaN < n is silently False
-    return search_pattern(mongla)
+    return search_pattern(arati)
 if res.x_px > 0:               # it ended right of centre, so recover right
-    mongla.move_right(duration=0.6)
+    arati.move_right(duration=0.6)
 ```
 
 That comment on line 8 is the whole philosophy compressed: **a result that is absent must never
@@ -1339,7 +1339,7 @@ those are different things the moment the detector blinks.
 A mission is not a list of waypoints executed. It is three things happening at once, on three
 different clocks, and the interesting part is what happens when they disagree.
 
-<p align="center"><img src="docs/imgs/readme/brain-run.webp" alt="Three panes on one clock: what Mongla sees (the forward camera at 30.18 Hz, with a detection on the bins and the lock rung named), what it believes (the course as priors, truth against belief, with the certainty drawn as a growing circle), and what it does (the verb in flight, the three axis demands, and the run budget — 26 seconds of 60 spent, two tasks done)." width="100%"></p>
+<p align="center"><img src="docs/imgs/readme/brain-run.webp" alt="Three panes on one clock: what Arati sees (the forward camera at 30.18 Hz, with a detection on the bins and the lock rung named), what it believes (the course as priors, truth against belief, with the certainty drawn as a growing circle), and what it does (the verb in flight, the three axis demands, and the run budget — 26 seconds of 60 spent, two tasks done)." width="100%"></p>
 
 | the pane | the clock | what it is really showing |
 |---|---|---|
@@ -1351,7 +1351,7 @@ The rule the three panes exist to make visible: **a task that cannot be done mus
 run.** Refusing loudly and moving on scores more than a vehicle that spends sixty seconds
 proving it cannot see a gate.
 
-**See it yourself:** [ride along for a whole run](https://fh1m.github.io/mongla_ws/#brain) —
+**See it yourself:** [ride along for a whole run](https://compasless.github.io/arati_ws/#brain) —
 scrub to any task, change the speed, and watch the belief circle grow every time the detector
 blinks.
 
@@ -1416,7 +1416,7 @@ reading taken off the board on 2026-09-22** ([`docs/data/board.json`](docs/data/
   `arm()` refuses both known CUT and, by default, UNKNOWN. The separate
   [SROT power subsystem](https://github.com/Compasless/srot_power_subsystem) supplies the existing
   ESP-NOW voltage/kill path with an A3144 Hall switch and local MOSFET. Its wiring, bench
-  evidence and `/mongla/thruster_pack` / `/mongla/safety` integration are documented
+  evidence and `/arati/thruster_pack` / `/arati/safety` integration are documented
   [here](.claude/context/platform/power-subsystem.md). This adds no host ESP-NOW listener.
 
 The same reading prints the board's own configuration line, the sign chain above stated by the
@@ -1424,7 +1424,7 @@ board itself. On this hull it reads `FRAME_REVERSE = 0` with `MOT_n_DIRECTION`
 `-1,1,1,-1,1,1,1,1`, as driven in water on 2026-12-14. `FRAME_REVERSE = 1` belonged to the old
 Dubomini hull: change one motor at a time with `MOT_n_DIRECTION`, never by turning it back on.
 
-The site lets you [pick a failure and watch which link takes it](https://fh1m.github.io/mongla_ws/#safety).
+The site lets you [pick a failure and watch which link takes it](https://compasless.github.io/arati_ws/#safety).
 
 **Warning: Firmware revision is a hull-safety interlock**, checked at connect *and inside* `arm()`.
 Revision 10 inverted yaw; a board below the floor takes every turn backwards. The floor lives in
@@ -1459,13 +1459,13 @@ is how a team finds out at the venue.
 
 <!-- stats:table:begin -->
 ```
-mongla_control       2 059 passed        the verbs, the wire, the refusals
-mongla_vision        2 047 passed        detection, the lock ladder, optics, flow
-mongla_manager       1 237 passed        the node, bring-up gates, the docs contract
-mongla_planner         713 passed        the CLI, the DSL, the missions
-mongla_localization    525 passed        the filter, retrodiction, course priors
-mongla_runtime          72 passed        how every node runs, restarts and stops
-mongla_batighor        380 passed        the operator center
+arati_control       2 059 passed        the verbs, the wire, the refusals
+arati_vision        2 047 passed        detection, the lock ladder, optics, flow
+arati_manager       1 237 passed        the node, bring-up gates, the docs contract
+arati_planner         713 passed        the CLI, the DSL, the missions
+arati_localization    525 passed        the filter, retrodiction, course priors
+arati_runtime          72 passed        how every node runs, restarts and stops
+arati_batighor        380 passed        the operator center
 test/ (repo-wide)      668 passed        nothing unreachable, the retired stack stays retired
                      ─────────────
                      7 701 passed, 0 failed
@@ -1503,20 +1503,20 @@ recording the day they were injection-verified.
 ### When it does not come back
 
 Every leaf is something we can read after a run. A mission run with `--blackbox` keeps its own
-bag and a `verdict.json`; `mongla-bb show latest` prints the run in order.
+bag and a `verdict.json`; `arati-bb show latest` prints the run in order.
 
 ```mermaid
 flowchart TB
     Q["the vehicle did not do what the mission said"] --> A["did it ever arm?"]
     Q --> B["did it see the target?"]
     Q --> C["did it move?"]
-    A --> A1["/mongla/state armed flag<br/>+ the refusal string from arm()"]
+    A --> A1["/arati/state armed flag<br/>+ the refusal string from arm()"]
     B --> B1["detections topic empty?<br/>check the model's .yaml sidecar —<br/>a missing one yields a silent [ ]"]
     B --> B2["saw it, then lost it?<br/>the lock ladder logs which rung it ended on"]
     C --> C1["ACK was DENIED / UNSUPPORTED<br/>— the board refused, and said so"]
     C --> C2["ACK was ACCEPTED but nothing moved<br/>— ESC RPM is the witness;<br/>a count of frames is not"]
     C --> C3["still in AUTO after a cancelled move<br/>— MANUAL_CONTROL is discarded until the mode changes"]
-    A1 --> LOG["the run folder: MONGLA_RUN_DIR<br/>bag + board tlog + blackbox verdict"]
+    A1 --> LOG["the run folder: ARATI_RUN_DIR<br/>bag + board tlog + blackbox verdict"]
     B1 --> LOG
     B2 --> LOG
     C1 --> LOG
@@ -1548,7 +1548,7 @@ it, are in [`.claude/context/upstream/`](.claude/context/upstream/README.md).
 This README is a map, not the territory. The documents below are the territory, and they are
 kept beside the code they describe rather than pasted in here.
 
-**The docs live in [the wiki](https://github.com/fh1m/mongla_ws/wiki).** Read them there, organise
+**The docs live in [the wiki](https://github.com/Compasless/arati_ws/wiki).** Read them there, organise
 them there, and edit them there: the book is its sidebar, every page has its own short name, and
 any page can be changed from the browser. Each page is also a file in this repository, and the two
 are kept the same automatically ([`.github/workflows/wiki.yml`](.github/workflows/wiki.yml)):
@@ -1558,24 +1558,24 @@ are kept the same automatically ([`.github/workflows/wiki.yml`](.github/workflow
 - **a push to `main`** rebuilds the wiki from the files, so a code change and its documentation
   can still land in one commit.
 
-The [site](https://fh1m.github.io/mongla_ws/) tells the story, with the interactive explainers.
+The [site](https://compasless.github.io/arati_ws/) tells the story, with the interactive explainers.
 
-What keeps them true: [`test_docs_contract.py`](src/mongla_manager/test/test_docs_contract.py)
+What keeps them true: [`test_docs_contract.py`](src/arati_manager/test/test_docs_contract.py)
 fails on a document the book does not reach or a link that does not resolve;
-[`test_doc_drift.py`](src/mongla_control/test/test_doc_drift.py) fails on a document that states a
+[`test_doc_drift.py`](src/arati_control/test/test_doc_drift.py) fails on a document that states a
 constant the code no longer holds. The [command reference](.claude/context/reference/commands.md)
 is generated from the code, and the test counts on this page and the site are rewritten by
 every full test run ([`tools/ci/published_counts.py`](tools/ci/published_counts.py)).
 
-Read them in order as **[the Mongla book](.claude/context/README.md)** — 73 chapters in nine parts,
+Read them in order as **[the Arati book](.claude/context/README.md)** — 73 chapters in nine parts,
 from why the vehicle exists to every number it has measured. Or dip in:
 
 **Start here**
 
 | document | what it gives you |
 |---|---|
-| [`the-shift.md`](docs/the-shift.md) · [(rendered)](https://fh1m.github.io/mongla_ws/the-shift.html) | the architecture from first principles: why reflexes live on the board and thinking on the Pi |
-| [`capability-map.md`](docs/capability-map.md) · [(rendered)](https://fh1m.github.io/mongla_ws/capability-map.html) | every capability with its evidence and an honest verification state |
+| [`the-shift.md`](docs/the-shift.md) · [(rendered)](https://compasless.github.io/arati_ws/the-shift.html) | the architecture from first principles: why reflexes live on the board and thinking on the Pi |
+| [`capability-map.md`](docs/capability-map.md) · [(rendered)](https://compasless.github.io/arati_ws/capability-map.html) | every capability with its evidence and an honest verification state |
 | [`ROADMAP.md`](.claude/context/ROADMAP.md) | **the one status file** — where we are, what is left, what is blocked |
 | [`measured-bars.md`](.claude/context/measured-bars.md) | every shipped constant with the measurement behind it, retractions included |
 | [`BUGS.md`](.claude/context/BUGS.md) | the single defect register |
@@ -1625,7 +1625,7 @@ from why the vehicle exists to every number it has measured. Or dip in:
 
 ## Three acts
 
-**Act I — the lab years.** Mongla began as the autonomy software for a university AUV programme.
+**Act I — the lab years.** Arati began as the autonomy software for a university AUV programme.
 The programme had placed **2nd at RoboSub 2023** the year before the author arrived; he joined in
 2024 as a junior member of the AI and machine-vision team, led that sub-team in 2025 (RoboSub:
 8th of 58), and was engineering lead for the 2026 campaign (8th of 58 again, 4 083 → 6 234
@@ -1639,7 +1639,7 @@ got *slower* — and the vehicle got steadier, because the fast loop moved to wh
 **10 control corrections for every command we stream at 50 Hz**, and 1 500 for a 3-second
 primitive sent once.
 
-**Act III — open.** In September 2026 the author left the university, on principle, and Mongla
+**Act III — open.** In September 2026 the author left the university, on principle, and Arati
 continues independently. The vehicles, the team name and the university's materials stayed
 there. What lives here is the software and its measurements.
 
@@ -1710,7 +1710,7 @@ is no third category, and nothing here is owned by an institution.
   running a 500 Hz flight loop beside an RP2350 that speaks bidirectional DShot. Also
   <strong>Bondor</strong>, the desktop ground station, and the ESC flashing tool. Each lives in
   his own repository, under his own authorship.<br><br>
-  Mongla does not vendor any of it. It talks across a documented wire protocol, and every change
+  Arati does not vendor any of it. It talks across a documented wire protocol, and every change
   we need there is a pull request.<br><br>
   <a href="https://github.com/RakibulIslam1/srot-control-board">srot-control-board</a> ·
   <a href="https://github.com/RakibulIslam1/srot-ground-station">srot-ground-station</a> ·
@@ -1747,14 +1747,14 @@ Shannon.
 
 ### History
 
-Mongla began as the autonomy software for an autonomous underwater vehicle programme at BRAC
+Arati began as the autonomy software for an autonomous underwater vehicle programme at BRAC
 University. The author joined that programme in 2024 — after its **2nd place at RoboSub 2023**,
 which is the team's result and not this software's — and the vision stack he led flew at
 **RoboSub 2025 (8th of 58, 4 083 points)**; the 2026 campaign he led as engineering lead
 placed **RoboSub 2026 (8th of 58, 6 234 points)** on the same programme's vehicle — both read
 from RoboNation's published score sheets into [`docs/data/robosub.json`](docs/data/robosub.json)
 by `tools/site/robosub_record.py`, never typed from memory. In September 2026 the author left the university, on principle,
-and Mongla continues independently. The vehicles, the team name and the university's materials
+and Arati continues independently. The vehicles, the team name and the university's materials
 remain with the university and are referred to here only in the past tense, as history. What
 lives in this repository is the software and its measurements.
 
@@ -1883,7 +1883,7 @@ help, in order:
 3. **Add a verb, a mission, or a test.** Adding a verb is [two edits](#adding-a-verb-is-two-edits).
 4. **Improve the docs you had to read twice.** If a page confused you, it is wrong.
 
-Before a pull request, with ROS sourced and the workspace built (`./build_mongla.sh`, then
+Before a pull request, with ROS sourced and the workspace built (`./build_arati.sh`, then
 `source install/setup.bash`), `python3 -m pytest -q src/*/test test` should stay green, and anything that
 ships a constant needs a row in `measured-bars.md` saying how it was measured.
 
@@ -1894,11 +1894,11 @@ with evidence — that is what we do.
 ## Citing this
 
 ```bibtex
-@software{faisal_mongla,
+@software{faisal_arati,
   author  = {Faisal, Muhammad Fahim and Islam, Rakibul},
-  title   = {Mongla: an autonomy stack for autonomous underwater vehicles},
+  title   = {Arati: an autonomy stack for autonomous underwater vehicles},
   year    = {2026},
-  url     = {https://github.com/fh1m/mongla_ws}
+  url     = {https://github.com/Compasless/arati_ws}
 }
 ```
 
@@ -1911,8 +1911,8 @@ of the same repository and the same licence.
 
 <div align="center">
 
-**[The site](https://fh1m.github.io/mongla_ws/)** · **[The Shift](https://fh1m.github.io/mongla_ws/the-shift.html)** · **[Capability map](https://fh1m.github.io/mongla_ws/capability-map.html)**
+**[The site](https://compasless.github.io/arati_ws/)** · **[The Shift](https://compasless.github.io/arati_ws/the-shift.html)** · **[Capability map](https://compasless.github.io/arati_ws/capability-map.html)**
 
-<sub>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has been in water: 3 recorded days and 12 untethered autonomous runs, the latest on 2026-12-18 (W-MONGLA-SAUVC-VIDEO); autonomous, untethered missions and the whole board move set on the board's depth and heading; no vision, no localization and no position control has run in water; its predecessors have (<a href="docs/evidence/lineage.md">lineage</a>). Every number above says where it was taken.</sub>
+<sub>The current platform, this stack on the SROT board and Kutum in the Arati hull, has been in water: 3 recorded days and 12 untethered autonomous runs, the latest on 2026-12-18 (W-ARATI-SAUVC-VIDEO); autonomous, untethered missions and the whole board move set on the board's depth and heading; no vision, no localization and no position control has run in water; its predecessors have (<a href="docs/evidence/lineage.md">lineage</a>). Every number above says where it was taken.</sub>
 
 </div>

@@ -39,7 +39,7 @@ def _magnitude(values):
 HERE = Path(__file__).resolve().parent
 FIRMWARE = Path(os.environ.get(
     'SROT_FIRMWARE',
-    Path(__file__).resolve().parents[5] / 'Mongla_others' / 'srot-control-board'))
+    Path(__file__).resolve().parents[5] / 'Arati_others' / 'srot-control-board'))
 
 
 def _capture() -> dict:

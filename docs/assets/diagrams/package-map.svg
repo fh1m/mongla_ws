@@ -3,24 +3,24 @@
 <text x="32.0" y="46.0" class="h" text-anchor="start">The packages, and the one road between them</text>
 <text x="32.0" y="68.0" class="l" text-anchor="start">EVERY COMMAND IS ONE GOAL ON ONE ACTION · EXACTLY ONE NODE TOUCHES THE BOARD</text>
 <rect x="32" y="100" width="300" height="130" fill="#0a0d13" stroke="#788294" stroke-width="1"/>
-<text x="48.0" y="124.0" class="v" text-anchor="start">mongla_planner</text>
-<text x="48.0" y="146.0" class="l" text-anchor="start">the mission DSL, the `mongla` CLI,</text>
+<text x="48.0" y="124.0" class="v" text-anchor="start">arati_planner</text>
+<text x="48.0" y="146.0" class="l" text-anchor="start">the mission DSL, the `arati` CLI,</text>
 <text x="48.0" y="163.0" class="l" text-anchor="start">missions and state machines</text>
-<text x="48.0" y="216.0" class="v" text-anchor="start">mongla arm · mission sauvc_full</text>
+<text x="48.0" y="216.0" class="v" text-anchor="start">arati arm · mission sauvc_full</text>
 <rect x="32" y="262" width="300" height="130" fill="#0a0d13" stroke="#004eff" stroke-width="1"/>
-<text x="48.0" y="286.0" class="v" text-anchor="start">mongla_vision</text>
+<text x="48.0" y="286.0" class="v" text-anchor="start">arati_vision</text>
 <text x="48.0" y="308.0" class="l" text-anchor="start">cameras → Hailo-8 → tracker →</text>
 <text x="48.0" y="325.0" class="l" text-anchor="start">the lock ladder · optical flow</text>
 <text x="48.0" y="378.0" class="b" text-anchor="start">detections · lock · velocity</text>
 <rect x="32" y="424" width="300" height="130" fill="#0a0d13" stroke="#004eff" stroke-width="1"/>
-<text x="48.0" y="448.0" class="v" text-anchor="start">mongla_localization</text>
+<text x="48.0" y="448.0" class="v" text-anchor="start">arati_localization</text>
 <text x="48.0" y="470.0" class="l" text-anchor="start">right-invariant EKF on the board IMU;</text>
 <text x="48.0" y="487.0" class="l" text-anchor="start">late measurements replayed</text>
-<text x="48.0" y="540.0" class="b" text-anchor="start">/mongla/odom</text>
+<text x="48.0" y="540.0" class="b" text-anchor="start">/arati/odom</text>
 <rect x="400" y="100" width="250" height="130" fill="#0a0d13" stroke="#ff0000" stroke-width="1"/>
-<text x="416.0" y="124.0" class="v" text-anchor="start">mongla_interfaces</text>
-<text x="416.0" y="146.0" class="l" text-anchor="start">one action:  /mongla/move</text>
-<text x="416.0" y="163.0" class="l" text-anchor="start">one topic:   /mongla/state</text>
+<text x="416.0" y="124.0" class="v" text-anchor="start">arati_interfaces</text>
+<text x="416.0" y="146.0" class="l" text-anchor="start">one action:  /arati/move</text>
+<text x="416.0" y="163.0" class="l" text-anchor="start">one topic:   /arati/state</text>
 <text x="416.0" y="216.0" class="r" text-anchor="start">25 verbs, one goal at a time</text>
 <line x1="332" y1="165" x2="396" y2="165" stroke="#ff2a14" stroke-width="1.6"/>
 <path d="M396,165 L387.9,168.8 L387.9,161.2 z" fill="#ff2a14"/>
@@ -30,15 +30,15 @@
 <path d="M182,420 L178.2,411.9 L185.8,411.9 z" fill="#5a8dff"/>
 <text x="192.0" y="410.0" class="b" text-anchor="start">flow velocity</text>
 <rect x="400" y="424" width="250" height="62" fill="#0a0d13" stroke="#788294" stroke-width="1"/>
-<text x="416.0" y="448.0" class="v" text-anchor="start">mongla_batighor</text>
-<text x="416.0" y="472.0" class="v" text-anchor="start">the helm: goals on /mongla/move</text>
+<text x="416.0" y="448.0" class="v" text-anchor="start">arati_batighor</text>
+<text x="416.0" y="472.0" class="v" text-anchor="start">the helm: goals on /arati/move</text>
 <line x1="525" y1="424" x2="525" y2="234" stroke="#ff2a14" stroke-width="1.6" stroke-dasharray="5 4"/>
 <path d="M525,234 L528.8,242.1 L521.2,242.1 z" fill="#ff2a14"/>
 <rect x="400" y="494" width="250" height="62" fill="#0a0d13" stroke="#788294" stroke-width="1"/>
-<text x="416.0" y="518.0" class="v" text-anchor="start">mongla_runtime</text>
+<text x="416.0" y="518.0" class="v" text-anchor="start">arati_runtime</text>
 <text x="416.0" y="542.0" class="v" text-anchor="start">how every node runs</text>
 <rect x="720" y="100" width="408" height="130" fill="#0a0d13" stroke="#ff0000" stroke-width="1"/>
-<text x="736.0" y="124.0" class="v" text-anchor="start">mongla_manager</text>
+<text x="736.0" y="124.0" class="v" text-anchor="start">arati_manager</text>
 <text x="736.0" y="146.0" class="l" text-anchor="start">auv_manager_node: the ONLY node</text>
 <text x="736.0" y="163.0" class="l" text-anchor="start">on the board. Serves the action,</text>
 <text x="736.0" y="180.0" class="l" text-anchor="start">runs the vision loops, publishes state</text>
@@ -46,7 +46,7 @@
 <line x1="650" y1="165" x2="716" y2="165" stroke="#ff2a14" stroke-width="1.6"/>
 <path d="M716,165 L707.9,168.8 L707.9,161.2 z" fill="#ff2a14"/>
 <rect x="720" y="262" width="408" height="130" fill="#0a0d13" stroke="#ff0000" stroke-width="1"/>
-<text x="736.0" y="286.0" class="v" text-anchor="start">mongla_control</text>
+<text x="736.0" y="286.0" class="v" text-anchor="start">arati_control</text>
 <text x="736.0" y="308.0" class="l" text-anchor="start">the verbs and the board driver.</text>
 <text x="736.0" y="325.0" class="l" text-anchor="start">A library, no nodes: one class,</text>
 <text x="736.0" y="342.0" class="l" text-anchor="start">one board, one link</text>

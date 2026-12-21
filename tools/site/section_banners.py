@@ -70,8 +70,8 @@ def _hull_numbers():
     import struct
     import yaml
     repo = Path(__file__).resolve().parents[2]
-    geo = yaml.safe_load((repo / 'src' / 'mongla_control' / 'config' / 'hull_geometry.yaml').read_text())
-    head = (repo / 'docs' / 'assets' / 'cad' / 'hull.mgla').read_bytes()[:16]
+    geo = yaml.safe_load((repo / 'src' / 'arati_control' / 'config' / 'hull_geometry.yaml').read_text())
+    head = (repo / 'docs' / 'assets' / 'cad' / 'hull.arti').read_bytes()[:16]
     return geo, struct.unpack_from('<I', head, 12)[0]
 
 

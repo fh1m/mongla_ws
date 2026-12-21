@@ -32,7 +32,7 @@ mode and **every** primitive there closes the depth loop — including a plain
 measurement agree.
 
 ```bash
-ros2 run mongla_manager bringup_check     # grades and gates; exits non-zero
+ros2 run arati_manager bringup_check     # grades and gates; exits non-zero
 ```
 
 **Caution: An unhealthy barometer refuses `DEPTH_HOLD`/`AUTO`/`PATTERN`** — and since
@@ -43,7 +43,7 @@ value being present proves nothing.
 Also read, and write down, before the water:
 
 ```bash
-ros2 run mongla_manager connect --watch          # everything the board sends
+ros2 run arati_manager connect --watch          # everything the board sends
 ```
 
 `PILOT_YAW_RATE` · `ATC_ANG_YAW_P` · `ATC_RAT_YAW_*` · `MOT_SPIN_MIN` ·
@@ -67,7 +67,7 @@ needed.
    only units that matter.
 3. Weigh the hull as floated, on a luggage scale. That is **mass**, and with it
    the displaced volume, and the 8.0–13.6 kg band in
-   [`hydrodynamics.py`](../../../src/mongla_control/mongla_control/hydrodynamics.py)
+   [`hydrodynamics.py`](../../../src/arati_control/arati_control/hydrodynamics.py)
    collapses to a number.
 4. **Tilt it ~20° in roll and let go.** Time ten oscillations with a phone.
    `T = 2π√(I/(BG·W))` → **BG**, given `I`.
@@ -80,7 +80,7 @@ can reach it. This measurement cannot be replaced by arithmetic.
 Same tilt-and-release, but **log the gyro** rather than using a phone:
 
 ```bash
-ros2 bag record /mongla/imu /mongla/state -o roll_decay
+ros2 bag record /arati/imu /arati/state -o roll_decay
 ```
 
 Release from ~20°, let it settle completely. This is the only direct evidence
@@ -112,7 +112,7 @@ Per axis (**yaw first** — it is the axis every vision verb uses):
    recorded configuration, including whether the unpowered props freewheel.
 
 ```bash
-ros2 bag record /mongla/imu /mongla/state /mongla/demand -o decay_yaw_1
+ros2 bag record /arati/imu /arati/state /arati/demand -o decay_yaw_1
 ```
 
 **The analysis is written down and already validated:**

@@ -32,7 +32,7 @@ set -euo pipefail
 
 TARGET="${1:-}"
 MODE="${2:-full}"
-REMOTE_DIR="mongla_ws"            # a symlink to the active release
+REMOTE_DIR="arati_ws"            # a symlink to the active release
 ROS_DISTRO_WANT="jazzy"
 
 if [[ -z "$TARGET" ]]; then
@@ -84,16 +84,16 @@ if [[ "$MODE" == "--rollback" ]]; then
 fi
 
 # A calibration solved or applied on the vehicle now goes to the deck
-# (~/mongla/deck/calibration), which no release replaces and the cameras
+# (~/arati/deck/calibration), which no release replaces and the cameras
 # search first. A release made before that may still hold one in its source
 # tree, and the release this deploy stages has only the committed files, so
 # that one would be replaced without a word: refuse until it is copied here.
-CAL=src/mongla_vision/config/calibration
-LIVE_REAL="$(r 'readlink -f ~/mongla_ws 2>/dev/null || true')"
+CAL=src/arati_vision/config/calibration
+LIVE_REAL="$(r 'readlink -f ~/arati_ws 2>/dev/null || true')"
 if [[ -n "$LIVE_REAL" ]]; then
   on_vehicle="$(r "cd '$LIVE_REAL/$CAL' 2>/dev/null && sha1sum -- *.json 2>/dev/null" || true)"
   only="$("$REPO_ROOT/kutum/vehicle_only_calibrations.sh" "$REPO_ROOT" <<<"$on_vehicle")"
-  [[ -z "${only// /}" ]] || die "the vehicle holds calibration(s) this tree does not: $only-- copy them here (scp $TARGET:mongla_ws/$CAL/<file> $CAL/), commit them, and rerun"
+  [[ -z "${only// /}" ]] || die "the vehicle holds calibration(s) this tree does not: $only-- copy them here (scp $TARGET:arati_ws/$CAL/<file> $CAL/), commit them, and rerun"
   ok "no calibration exists only on the vehicle"
 fi
 
@@ -107,7 +107,7 @@ dirty="$(git -C "$REPO_ROOT" status --porcelain 2>/dev/null | grep -v '^?? \.cod
          | grep -q . && echo '-dirty' || true)"
 ID="${sha}${dirty}-$(date -u +%Y%m%dT%H%M%S)"
 DESC="$sha${dirty:+ +uncommitted} from $(hostname)"
-REL="mongla/releases/$ID"
+REL="arati/releases/$ID"
 
 # Unchanged files are hard links to the active release, so a release costs
 # what changed, not 150 MB. rsync replaces a file by renaming a new copy into
@@ -121,7 +121,7 @@ r mkdir -p "$REL"
 # that is generated, huge, or belongs to the dev box stays here: the vehicle
 # carries the book (.claude/context) for reading at the pool, not agent tooling,
 # CI or editor settings. Two folders of docs/ are not documentation:
-# mongla_batighor installs the site's fonts and hull from them, and without
+# arati_batighor installs the site's fonts and hull from them, and without
 # them the release does not build (2026-11-18). test_deploy_ships_what_packages_install
 # runs these filters and fails when a package needs a file they drop.
 rsync -az --delete --info=stats1 "${LINK[@]}" \
@@ -170,7 +170,7 @@ GATE_LOG="$(mktemp)"
 # on the vehicle (and HailoRT logs to ~/.hailo, not into ~).
 r bash -lc "'cd ~/$REMOTE_DIR
   source kutum/env.sh
-  timeout 120 ros2 run mongla_manager bringup_check'" | tee "$GATE_LOG"
+  timeout 120 ros2 run arati_manager bringup_check'" | tee "$GATE_LOG"
 GATE=${PIPESTATUS[0]}
 set -e
 # Recorded beside the release: "deployed" and "the vehicle's gate passed"
@@ -215,7 +215,7 @@ else
   saw 'no vehicle HEARTBEAT' && cat <<'NOTE'
   * no vehicle HEARTBEAT    the board is not connected or not powered. Expected
                             on a bare bench; plug in the Type-C cable and re-run
-                            `ros2 run mongla_manager bringup_check`.
+                            `ros2 run arati_manager bringup_check`.
 NOTE
   saw 'Bar30 unhealthy' && cat <<'NOTE'
   * Bar30 unhealthy         no working depth sensor, so DEPTH_HOLD/AUTO and
@@ -224,7 +224,7 @@ NOTE
   saw 'NO .hef' && cat <<'NOTE'
   * Hailo present but NO .hef   a provisioning gap with no fix inside this repo.
       The compiled models are gitignored and travel with this tree, so put
-      them in THIS dev box's src/mongla_vision/models/, beside their
+      them in THIS dev box's src/arati_vision/models/, beside their
       <stem>.yaml sidecars, and deploy again. (A release on the vehicle is
       never edited in place; a model copied into it would vanish with it.)
 

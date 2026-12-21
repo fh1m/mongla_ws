@@ -60,8 +60,8 @@ env:
   # The doc guards that need nothing but Python. The rest need ROS and run on
   # the dev box with the full suite.
   GUARDS: >-
-    src/mongla_manager/test/test_docs_contract.py
-    src/mongla_control/test/test_doc_drift.py
+    src/arati_manager/test/test_docs_contract.py
+    src/arati_control/test/test_doc_drift.py
     test/test_the_retired_stack_stays_retired.py
     test/test_the_wiki_is_built_from_the_book.py
     test/test_published_test_counts_are_the_last_run.py
@@ -200,7 +200,7 @@ jobs:
         run: |
           # Every page is regenerated, so a document removed from the book
           # loses its page; the wiki's own history keeps the old text.
-          find "$RUNNER_TEMP/wiki" -maxdepth 1 -type f \( -name '*.md' -o -name '.mongla-pages.json' \) -delete
+          find "$RUNNER_TEMP/wiki" -maxdepth 1 -type f \( -name '*.md' -o -name '.arati-pages.json' \) -delete
           python3 tools/ci/wiki_build.py build "$RUNNER_TEMP/wiki"
 
       - name: Push to the wiki

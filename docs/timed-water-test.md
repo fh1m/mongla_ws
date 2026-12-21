@@ -5,9 +5,9 @@ USB cable connected. For an untethered run, put both processes in tmux on the
 Pi, then remove the operator's network tether during the countdown.
 
 ```sh
-ros2 launch mongla_manager bringup.launch.py vision:=false
-ros2 run mongla_planner mission --file config/timed-water-test.json --check
-ros2 run mongla_planner mission --file config/timed-water-test.json --countdown 15
+ros2 launch arati_manager bringup.launch.py vision:=false
+ros2 run arati_planner mission --file config/timed-water-test.json --check
+ros2 run arati_planner mission --file config/timed-water-test.json --countdown 15
 ```
 
 The launch and mission commands run in separate Pi tmux panes. The example
@@ -28,6 +28,6 @@ disarms. A file with no `depth` step stops and disarms where it is. The manager 
 stays attached until disarm is confirmed. Motion is timed in the water and
 distance depends on the vehicle and conditions.
 
-Individual commands remain available using `ros2 run mongla_planner mongla`.
+Individual commands remain available using `ros2 run arati_planner arati`.
 For a five-second hold, use `wait --duration 5`. The standalone
 `set_depth --target` continues to use negative metres below the surface.

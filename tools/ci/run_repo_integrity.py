@@ -49,16 +49,16 @@ GUARDS = (
     'test/test_python_names_resolve.py',
     'test/test_shell_scripts_pass_shellcheck.py',
     'test/test_workflows_pass_actionlint.py',
-    'src/mongla_control/test/test_doc_drift.py',
-    'src/mongla_vision/test/test_no_capability_is_built_and_unreachable.py',
-    'src/mongla_vision/test/test_no_function_is_built_and_uncalled.py',
-    'src/mongla_manager/test/test_docs_contract.py',
+    'src/arati_control/test/test_doc_drift.py',
+    'src/arati_vision/test/test_no_capability_is_built_and_unreachable.py',
+    'src/arati_vision/test/test_no_function_is_built_and_uncalled.py',
+    'src/arati_manager/test/test_docs_contract.py',
 )
 
 # Guards that read something outside the repository cannot run in CI, and the
 # gate fails on a skip rather than let them pass unseen. They stay in the full
 # local suite:
-#   src/mongla_manager/test/test_ledger_claims.py -- reads the carried-work
+#   src/arati_manager/test/test_ledger_claims.py -- reads the carried-work
 #   ledger in ../../.claude/plans, which no clone has.
 
 

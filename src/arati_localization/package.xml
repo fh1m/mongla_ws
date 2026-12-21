@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>arati_localization</name>
+  <version>0.1.0</version>
+  <description>
+    Where the vehicle is, and which way it faces. The estimation layer that sits
+    between perception and control: the invariant filter and its replay of late
+    measurements, the course priors, the landmark heading anchor, prop
+    resection and placement. None of it touches a pixel: every module takes
+    measurements in and produces a pose. The image readers (PnP, the tile
+    grating, the lane line) live in arati_vision; the node plumbing in
+    arati_runtime.
+  </description>
+  <maintainer email="fh1m.dev@gmail.com">Muhammad Fahim Faisal</maintainer>
+  <license>MIT</license>
+
+  <depend>rclpy</depend>
+  <depend>arati_interfaces</depend>
+  <depend>arati_runtime</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>python3-numpy</depend>
+
+  <!-- imported by the code; test_package_xml_declares_imports.py keeps these true -->
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+
+  <test_depend>python3-opencv</test_depend>
+  <test_depend>tf2_geometry_msgs</test_depend>
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

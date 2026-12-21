@@ -29,7 +29,7 @@ SITE = ROOT / 'docs/index.html'
 
 # How the front pages name the current platform. One copy, here.
 PLATFORM = ('The current platform, this stack on the SROT board and Kutum in '
-            'the Mongla hull,')
+            'the Arati hull,')
 
 
 def status(reg: dict) -> dict:

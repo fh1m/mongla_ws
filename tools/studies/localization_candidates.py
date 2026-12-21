@@ -43,17 +43,17 @@ from pathlib import Path
 
 import numpy as np
 
-_LOC = Path(__file__).resolve().parents[2] / 'src' / 'mongla_localization'
+_LOC = Path(__file__).resolve().parents[2] / 'src' / 'arati_localization'
 sys.path.insert(0, str(_LOC))
 
-from mongla_localization.inekf import (  # noqa: E402
+from arati_localization.inekf import (  # noqa: E402
     FLOW_SCALE_SIGMA, GRAVITY, RIEKF, State, so3_exp, so3_log)
 
 
 def _node_constant(name: str) -> float:
     """A shipped constant, read from the node's source: one truth, no copy."""
     import re
-    src = (_LOC / 'mongla_localization' / 'localization_node.py').read_text()
+    src = (_LOC / 'arati_localization' / 'localization_node.py').read_text()
     return float(re.search(rf'^{name} = ([0-9.]+)', src, re.M).group(1))
 
 

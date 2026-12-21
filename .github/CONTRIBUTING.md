@@ -1,4 +1,4 @@
-# Contributing to Mongla
+# Contributing to Arati
 
 Thank you for reading the code closely enough to want to change it. This is a vehicle: a
 change that looks like a simplification has, more than once, been a guard someone removed.
@@ -33,7 +33,7 @@ These are the rules the repository holds itself to, and the checks that hold it.
 ## The checks
 
 ```bash
-./build_mongla.sh && source install/setup.bash
+./build_arati.sh && source install/setup.bash
 python3 -m pytest -q                       # every suite; a full run also publishes the counts
 python3 tools/ci/run_repo_integrity.py     # the integrity gate, as CI runs it
 ```

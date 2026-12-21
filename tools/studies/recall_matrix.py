@@ -27,7 +27,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..',
-                                'src', 'mongla_vision'))
+                                'src', 'arati_vision'))
 
 _IMG = ('.png', '.jpg', '.jpeg', '.bmp', '.webp')
 

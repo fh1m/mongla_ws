@@ -38,9 +38,9 @@ import sys
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'src' / 'mongla_vision'))
+sys.path.insert(0, str(ROOT / 'src' / 'arati_vision'))
 
-from mongla_vision.flow.tile_grating import measure  # noqa: E402
+from arati_vision.flow.tile_grating import measure  # noqa: E402
 
 DARK_V = 70          # lane line is near black; grout is mid grey
 MIN_LANE_PX = 3000   # a lane in view covers more than this many pixels
@@ -190,7 +190,7 @@ def run(video, every_s, graded) -> int:
     return 0 if not fails else 1
 
 
-CALIB = ROOT / 'src' / 'mongla_vision' / 'config' / 'calibration' / 'pi_downward_1280x720.json'
+CALIB = ROOT / 'src' / 'arati_vision' / 'config' / 'calibration' / 'pi_downward_1280x720.json'
 WATER_N = 1.333     # flat port: the focal length grows by n (calibration file's own note)
 
 

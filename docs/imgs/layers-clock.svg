@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 328" width="760" height="328" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">
 <rect width="760" height="328" rx="12" fill="#05070c"/>
-<text x="24" y="30" fill="#e4e8ef" font-size="15">half a second of Mongla, ten times slower</text>
+<text x="24" y="30" fill="#e4e8ef" font-size="15">half a second of Arati, ten times slower</text>
 <text x="736" y="30" fill="#8a93a3" font-size="11" text-anchor="end">each tick is one cycle of that layer</text>
 <line x1="272" y1="73.0" x2="736" y2="73.0" stroke="#1a2130" stroke-width="1"/>
 <text x="24" y="70.0" fill="#e4e8ef" font-size="12">board: attitude, depth, mixer</text>
@@ -384,7 +384,7 @@
 <line x1="643.2" y1="216.0" x2="643.2" y2="234.0" stroke="#5a8dff" stroke-width="3.0" opacity="0"><animate attributeName="opacity" dur="6.5s" repeatCount="indefinite" keyTimes="0.0000;0.6154;0.6277;0.9692;1.0000" values="0;0;1;1;0"/></line>
 <line x1="736.0" y1="216.0" x2="736.0" y2="234.0" stroke="#5a8dff" stroke-width="3.0" opacity="0"><animate attributeName="opacity" dur="6.5s" repeatCount="indefinite" keyTimes="0.0000;0.7692;0.7815;0.9692;1.0000" values="0;0;1;1;0"/></line>
 <line x1="272" y1="263.0" x2="736" y2="263.0" stroke="#1a2130" stroke-width="1"/>
-<text x="24" y="260.0" fill="#e4e8ef" font-size="12">/mongla/state to the operator</text>
+<text x="24" y="260.0" fill="#e4e8ef" font-size="12">/arati/state to the operator</text>
 <text x="24" y="275.0" fill="#5a8dff" font-size="11">2 Hz, every 500 ms</text>
 <line x1="272.0" y1="254.0" x2="272.0" y2="272.0" stroke="#5a8dff" stroke-width="3.0" opacity="0"><animate attributeName="opacity" dur="6.5s" repeatCount="indefinite" keyTimes="0.0000;0.0000;0.0123;0.9692;1.0000" values="0;0;1;1;0"/></line>
 <line x1="736.0" y1="254.0" x2="736.0" y2="272.0" stroke="#5a8dff" stroke-width="3.0" opacity="0"><animate attributeName="opacity" dur="6.5s" repeatCount="indefinite" keyTimes="0.0000;0.7692;0.7815;0.9692;1.0000" values="0;0;1;1;0"/></line>

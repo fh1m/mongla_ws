@@ -20,9 +20,9 @@ but nothing here is evidence about the vehicle: the times are the
 configured rates, not a plant. Run it, then bring the stack up on it:
 
     python3 tools/bench/rehearse_board.py &          # prints its pid
-    MONGLA_DECK_MISSIONS=<deck>/missions ros2 launch mongla_manager \\
+    ARATI_DECK_MISSIONS=<deck>/missions ros2 launch arati_manager \\
         bringup.launch.py batighor:=true mav_device:=udpin:127.0.0.1:14555
-    ros2 run mongla_planner mission <name> --countdown 0
+    ros2 run arati_planner mission <name> --countdown 0
     kill -USR1 <pid>                                 # the kill-switch shot
 
     python3 tools/bench/rehearse_board.py --self-test
@@ -36,7 +36,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src/mongla_manager/test'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src/arati_manager/test'))
 
 import fake_srot_board as fake                                    # noqa: E402
 from fake_srot_board import ML                                    # noqa: E402

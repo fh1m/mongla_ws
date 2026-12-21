@@ -58,8 +58,8 @@ candidate:
 # coast truncates early (tracker_node.py, max_predict_s). 0.47 < 0.80 holds.
 
 # Applied live -- no rebuild, no relaunch:
-#   ros2 param set /mongla_lock_forward  full_authority_s 0.47
-#   ros2 param set /mongla_lock_downward full_authority_s 0.47
+#   ros2 param set /arati_lock_forward  full_authority_s 0.47
+#   ros2 param set /arati_lock_downward full_authority_s 0.47
 # Revert with 0.20.
 #
 # What would refute it: a pool run where 0.47 s holds a stale box long

@@ -63,7 +63,7 @@ if [ "${1:-}" = "--system" ]; then
   # A stale entry here is a package the vehicle installs and nothing imports.
   # mosh and tmux are off the mission path: a mission runs inside tmux over
   # mosh so a dropped tether never kills it (kutum/remote-access.md). ttyd
-  # serves that tmux session to Batighor's Terminal panel; mongla-up starts it.
+  # serves that tmux session to Batighor's Terminal panel; arati-up starts it.
   PKGS="ros-jazzy-vision-msgs ros-jazzy-cv-bridge ros-jazzy-foxglove-bridge ros-jazzy-foxglove-msgs
         ros-jazzy-rosbag2-storage-mcap
         python3-numpy python3-opencv python3-pil python3-serial python3-yaml
@@ -91,7 +91,7 @@ if [ "${1:-}" = "--system" ]; then
     apt-get purge -y -q brltty
   fi
   # The package enables its own ttyd.service (login, on loopback, port 7681). It holds
-  # the port mongla-up serves the tmux session on, so Batighor's Terminal tab never
+  # the port arati-up serves the tmux session on, so Batighor's Terminal tab never
   # reached Kutum (found 2026-12-18).
   if systemctl is-enabled ttyd.service >/dev/null 2>&1; then
     systemctl disable --now ttyd.service
@@ -143,7 +143,7 @@ if [ "${1:-}" = "--system" ]; then
   # manager, the operator tools and Bondor (kutum/system/mavlink-router/).
   # Not packaged for Ubuntu, so built from source at a pinned commit.
   if ! /usr/local/bin/mavlink-routerd --version 2>/dev/null | grep -q 'version v4'; then
-    src="$OWNER_HOME/mongla/vendor/mavlink-router-v4"
+    src="$OWNER_HOME/arati/vendor/mavlink-router-v4"
     [ -d "$src/.git" ] || as_owner git clone -q --branch v4 --recurse-submodules \
         https://github.com/mavlink-router/mavlink-router.git "$src"
     [ "$(git -C "$src" rev-parse HEAD)" = "$MAVROUTER_COMMIT" ] \
@@ -154,13 +154,13 @@ if [ "${1:-}" = "--system" ]; then
   else echo "  mavlink-router v4 present"; fi
 
   say "4/8  kutum/system/ -> the machine"
-  install -m 0644 "$KUTUM/system/udev/99-mongla-cameras.rules" /etc/udev/rules.d/
+  install -m 0644 "$KUTUM/system/udev/99-arati-cameras.rules" /etc/udev/rules.d/
   install -m 0644 "$KUTUM/system/udev/99-srot.rules"           /etc/udev/rules.d/
   install -m 0644 "$KUTUM/system/udev/51-hailo-udev.rules"     /etc/udev/rules.d/
   install -m 0755 "$KUTUM/system/systemd/set-cpu-performance"  /usr/local/sbin/
   install -m 0644 "$KUTUM/system/systemd/cpu-performance.service" /etc/systemd/system/
   # The manager asks for a realtime priority (measured-bars 76); this permits it.
-  install -m 0644 "$KUTUM/system/limits/99-mongla-realtime.conf" /etc/security/limits.d/
+  install -m 0644 "$KUTUM/system/limits/99-arati-realtime.conf" /etc/security/limits.d/
   udevadm control --reload-rules
   udevadm trigger --subsystem-match=video4linux --subsystem-match=hailo_chardev --subsystem-match=tty
   systemctl daemon-reload
@@ -361,41 +361,41 @@ say "4/6  Every shell sources kutum/env.sh"
 # The login shell is zsh, and ROS ships a setup file per shell; ~/.zshrc used to
 # source nothing, so every ssh terminal started without ROS. Lines that source
 # a retired workspace or ~/pi_env.sh are commented out, not deleted.
-line='[ -f ~/mongla_ws/kutum/env.sh ] && source ~/mongla_ws/kutum/env.sh   # kutum'
+line='[ -f ~/arati_ws/kutum/env.sh ] && source ~/arati_ws/kutum/env.sh   # kutum'
 for rc in ~/.zshrc ~/.bashrc; do
   [ -f "$rc" ] || continue
-  sed -i -E 's@^([^#].*(duburi_ws|pi_env\.sh|/opt/ros/jazzy/setup\.bash|mongla_ws/install/setup\.bash).*)$@# replaced by kutum/env.sh: \1@' "$rc"
-  grep -qF 'mongla_ws/kutum/env.sh' "$rc" || printf '\n%s\n' "$line" >> "$rc"
+  sed -i -E 's@^([^#].*(duburi_ws|pi_env\.sh|/opt/ros/jazzy/setup\.bash|arati_ws/install/setup\.bash).*)$@# replaced by kutum/env.sh: \1@' "$rc"
+  grep -qF 'arati_ws/kutum/env.sh' "$rc" || printf '\n%s\n' "$line" >> "$rc"
 done
 mkdir -p ~/.hailo/hailort
 
 say "5/6  Batighor: the Lichtblick web build the operators' browsers load"
-# The pinned release, checked against its hash (src/mongla_batighor/LICHTBLICK.json),
-# into ~/.mongla/batighor/web/. Run from the source tree: this half can come
+# The pinned release, checked against its hash (src/arati_batighor/LICHTBLICK.json),
+# into ~/.arati/batighor/web/. Run from the source tree: this half can come
 # before the workspace is built.
-PYTHONPATH="$KUTUM/../src/mongla_batighor${PYTHONPATH:+:$PYTHONPATH}" \
-  python3 -m mongla_batighor.fetch \
+PYTHONPATH="$KUTUM/../src/arati_batighor${PYTHONPATH:+:$PYTHONPATH}" \
+  python3 -m arati_batighor.fetch \
   || echo "  WARNING: Lichtblick not installed; batighor:=true will say so. Retry with network."
 
-say "6/6  The deck: ~/mongla/deck, where the operator looks on the day"
+say "6/6  The deck: ~/arati/deck, where the operator looks on the day"
 # The vehicle's settings and the venue's course files, in one visible folder
-# beside the releases. ~/.mongla stays, as a link to it, because every node
+# beside the releases. ~/.arati stays, as a link to it, because every node
 # reads that path; nothing moves twice.
-#   ~/mongla/deck/bringup.yaml           the vehicle and the run (course: names the venue)
-#   ~/mongla/deck/courses/<venue>.yaml   the venue: pool, floor, depth floor, props
-#   ~/mongla/deck/missions/<name>.py     the operator's own missions (mission --new)
-deck="$HOME/mongla/deck"
-mkdir -p "$HOME/mongla"
-if [ -d "$HOME/.mongla" ] && [ ! -L "$HOME/.mongla" ]; then
+#   ~/arati/deck/bringup.yaml           the vehicle and the run (course: names the venue)
+#   ~/arati/deck/courses/<venue>.yaml   the venue: pool, floor, depth floor, props
+#   ~/arati/deck/missions/<name>.py     the operator's own missions (mission --new)
+deck="$HOME/arati/deck"
+mkdir -p "$HOME/arati"
+if [ -d "$HOME/.arati" ] && [ ! -L "$HOME/.arati" ]; then
   if [ -e "$deck" ]; then
-    echo "  WARNING: both ~/.mongla and $deck exist; left as they are. Merge by hand,"
-    echo "           then: rm -r ~/.mongla && ln -s mongla/deck ~/.mongla"
+    echo "  WARNING: both ~/.arati and $deck exist; left as they are. Merge by hand,"
+    echo "           then: rm -r ~/.arati && ln -s arati/deck ~/.arati"
   else
-    mv "$HOME/.mongla" "$deck" && ln -s mongla/deck "$HOME/.mongla"
-    echo "  ~/.mongla moved to $deck (a link stays at ~/.mongla)"
+    mv "$HOME/.arati" "$deck" && ln -s arati/deck "$HOME/.arati"
+    echo "  ~/.arati moved to $deck (a link stays at ~/.arati)"
   fi
-elif [ ! -e "$HOME/.mongla" ]; then
-  mkdir -p "$deck" && ln -s mongla/deck "$HOME/.mongla"
+elif [ ! -e "$HOME/.arati" ]; then
+  mkdir -p "$deck" && ln -s arati/deck "$HOME/.arati"
 fi
 mkdir -p "$deck/courses" "$deck/missions"
 [ -f "$deck/README.txt" ] || cp "$KUTUM/deck-README.txt" "$deck/README.txt"
@@ -407,7 +407,7 @@ if [ ! -f "$deck/bringup.yaml" ]; then
   echo "  wrote $deck/bringup.yaml (course: pool)"
 fi
 if [ ! -f "$deck/courses/pool.yaml" ]; then
-  cp "$KUTUM/../src/mongla_localization/mongla_localization/courses/pool.yaml" "$deck/courses/pool.yaml"
+  cp "$KUTUM/../src/arati_localization/arati_localization/courses/pool.yaml" "$deck/courses/pool.yaml"
   echo "  wrote $deck/courses/pool.yaml (blank: survey it at the pool)"
 fi
 echo "  deck: $deck ($(ls "$deck/courses" | wc -l) course files)"

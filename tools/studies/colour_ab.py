@@ -8,10 +8,10 @@ tuned: its centroids are the mean hue-saturation histograms of the fine TRAIN
 split's own boxes, so it sees no held-out frame and no constant is chosen by
 hand. Both arms' boxes are scored by the same AP50 routine against the fine
 labels of the same held-out images. The bar is in
-mongla_data/holdout/colour_ab/BAR.md, written before either model trained.
+arati_data/holdout/colour_ab/BAR.md, written before either model trained.
 
     python3 tools/studies/colour_ab.py --self-test
-    python3 tools/studies/colour_ab.py --root $MONGLA_DATA/holdout/colour_ab
+    python3 tools/studies/colour_ab.py --root $ARATI_DATA/holdout/colour_ab
 
 The self-test is the falsifier for the scorer: perfect boxes must give AP 1.0
 and boxes with the right place and the wrong colour must give 0 for the
@@ -248,7 +248,7 @@ def run(root: pathlib.Path, conf_neg: float = 0.25) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--root', help='mongla_data/holdout/colour_ab')
+    ap.add_argument('--root', help='arati_data/holdout/colour_ab')
     ap.add_argument('--self-test', action='store_true')
     a = ap.parse_args(argv)
     if a.self_test:

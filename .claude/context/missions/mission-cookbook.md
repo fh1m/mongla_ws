@@ -1,4 +1,4 @@
-# Mongla Mission Cookbook
+# Arati Mission Cookbook
 
 > Read this once, then design any mission you can imagine in 5 minutes.
 >
@@ -7,10 +7,10 @@
 > verbs second, full samples last.
 
 The mission DSL lives in
-[`src/mongla_planner/mongla_planner/mongla_dsl.py`](../../../src/mongla_planner/mongla_planner/mongla_dsl.py).
+[`src/arati_planner/arati_planner/arati_dsl.py`](../../../src/arati_planner/arati_planner/arati_dsl.py).
 Every mission file in
-[`src/mongla_planner/mongla_planner/missions/`](../../../src/mongla_planner/mongla_planner/missions)
-is a plain Python module that exposes one `run(mongla, log)` function.
+[`src/arati_planner/arati_planner/missions/`](../../../src/arati_planner/arati_planner/missions)
+is a plain Python module that exposes one `run(arati, log)` function.
 
 
 > ## Read this before copying a recipe
@@ -31,7 +31,7 @@ is a plain Python module that exposes one `run(mongla, log)` function.
 ## 0. Designing a mission in 30 seconds
 
 **On the vehicle, without a build:** `mission --new NAME --from pool_route` copies a mission to
-`~/mongla/deck/missions/NAME.py`. Edit it with `nano`, check it with `mission NAME --dry-run`,
+`~/arati/deck/missions/NAME.py`. Edit it with `nano`, check it with `mission NAME --dry-run`,
 run it with `mission NAME`. The steps, with examples, are in the README,
 [Write and check your mission](../../../README.md#6-write-and-check-your-mission). A deck file with
 a packaged mission's name replaces it, and the runner says so. A copy that keeps `MAX_DEPTH_M`
@@ -40,46 +40,46 @@ keeps the depth-floor check.
 **In the repository**, for a mission that ships:
 
 1. **Drop a file** in
-   [`src/mongla_planner/mongla_planner/missions/`](../../../src/mongla_planner/mongla_planner/missions),
+   [`src/arati_planner/arati_planner/missions/`](../../../src/arati_planner/arati_planner/missions),
    for example `follow_gate.py`.
-2. **Expose `def run(mongla, log)`** — that is the entire contract. No
+2. **Expose `def run(arati, log)`** — that is the entire contract. No
    registry table, no `__init__.py` edit. Files starting with `_` are
    skipped (use them for shared helpers).
-3. **Inside `run`, call `mongla.<verb>(...)` lines top to bottom.** The
+3. **Inside `run`, call `arati.<verb>(...)` lines top to bottom.** The
    DSL prints one outcome line per call — no logging boilerplate.
 4. **Build + run:**
 
    ```bash
-   colcon build --packages-select mongla_planner && source install/setup.bash
-   ros2 run mongla_planner mission --list          # your file appears
-   ros2 run mongla_planner mission follow_gate
+   colcon build --packages-select arati_planner && source install/setup.bash
+   ros2 run arati_planner mission --list          # your file appears
+   ros2 run arati_planner mission follow_gate
    ```
 
 A complete file is just this:
 
 ```python
-# src/mongla_planner/mongla_planner/missions/follow_gate.py
-def run(mongla, log):
-    mongla.camera = 'forward'
-    mongla.arm()
-    mongla.set_depth(-1.0)
+# src/arati_planner/arati_planner/missions/follow_gate.py
+def run(arati, log):
+    arati.camera = 'forward'
+    arati.arm()
+    arati.set_depth(-1.0)
     # align: centre the gate (yaw + lat); sweep to find it if it's not in frame.
-    mongla.vision.align('gate', yaw=0, lat=0, gain=30, duration=20,
+    arati.vision.align('gate', yaw=0, lat=0, gain=30, duration=20,
                         fallback=sweep_for_gate)
     # move: drive forward until the gate fills 80% of the frame, then we're through.
-    mongla.vision.move('gate', fwd=80, mode='area', gain=35, duration=20)
-    mongla.set_depth(0.0)
-    mongla.disarm()
+    arati.vision.move('gate', fwd=80, mode='area', gain=35, duration=20)
+    arati.set_depth(0.0)
+    arati.disarm()
 
 
 # Search pattern, defined at the BOTTOM of the file (pure open-loop control).
 # Runs automatically on target loss, then align() re-enters — all inside duration.
-def sweep_for_gate(mongla, should_stop):
+def sweep_for_gate(arati, should_stop):
     for _ in range(6):
         if should_stop():       # True the moment the gate reappears
             return
-        mongla.yaw_right(15)
-        mongla.pause(0.4)
+        arati.yaw_right(15)
+        arati.pause(0.4)
 ```
 
 That's the whole pattern: **two vision verbs** (`align` then `move`) and a
@@ -96,33 +96,33 @@ connected board, so run them on the bench board with the props off, or check the
 off-vehicle against the real DSL (`test_every_mission_runs_against_the_real_dsl.py`).
 
 ```python
-def run(mongla, log):
-    mongla.mission_reset()
+def run(arati, log):
+    arati.mission_reset()
     # Auto-downloads yolov11n.pt (~5 MB, COCO 80-class) on first run.
-    mongla.models(person='yolov11n')
-    mongla.camera = 'laptop'
+    arati.models(person='yolov11n')
+    arati.camera = 'laptop'
 
-    mongla.arm()
-    mongla.set_depth(-0.5)
+    arati.arm()
+    arati.set_depth(-0.5)
 
-    target = mongla.models.person.person   # ClassRef — sets model + class automatically
+    target = arati.models.person.person   # ClassRef — sets model + class automatically
 
     # align: yaw-centre the person; sweep to find them if they're not in frame.
-    mongla.vision.align(target, yaw=0, err=50, gain=30, duration=12,
+    arati.vision.align(target, yaw=0, err=50, gain=30, duration=12,
                         fallback=sweep_yaw)
     # move: drive in until the person fills 55% of the frame height.
-    mongla.vision.move(target, fwd=55, mode='height', gain=35, duration=15,
+    arati.vision.move(target, fwd=55, mode='height', gain=35, duration=15,
                        fallback=creep_forward)
-    mongla.disarm()
+    arati.disarm()
 
 
 # Search patterns — pure open-loop control, defined at the bottom of the file.
-def creep_forward(mongla):
-    mongla.move_forward(0.6, gain=30)
+def creep_forward(arati):
+    arati.move_forward(0.6, gain=30)
 
-def sweep_yaw(mongla, should_stop):
+def sweep_yaw(arati, should_stop):
     for _ in range(6):
-        mongla.yaw_right(30)
+        arati.yaw_right(30)
         if should_stop():       # bail the moment the person reappears
             return
 ```
@@ -140,18 +140,18 @@ def sweep_yaw(mongla, should_stop):
 Custom model syntax is **identical** — only the name changes:
 
 ```python
-mongla.models(gate='gate_sharks')                # a stem in models/ (sidecar beside it)
-mongla.models(person='yolov11n')                 # COCO pretrained, auto-download
+arati.models(gate='gate_sharks')                # a stem in models/ (sidecar beside it)
+arati.models(person='yolov11n')                 # COCO pretrained, auto-download
 ```
 
 **Run the canonical demo mission:**
 
 ```bash
-ros2 launch mongla_vision vision.launch.py camera:=laptop
-ros2 run mongla_planner mission demo_find_person
+ros2 launch arati_vision vision.launch.py camera:=laptop
+ros2 run arati_planner mission demo_find_person
 ```
 
-> See `src/mongla_planner/mongla_planner/missions/demo_find_person.py` for the full
+> See `src/arati_planner/arati_planner/missions/demo_find_person.py` for the full
 > reference mission — it exercises both vision verbs (`align` + `move`) plus the
 > mission-authored fallback search.
 
@@ -167,25 +167,25 @@ Two namespaces, one object:
 
 | Namespace | What it does | Who closes the loop |
 |---|---|---|
-| `mongla.*` | timed moves, turns, depth, arm/disarm | **the SROT board**, at 500 Hz |
-| `mongla.vision.*` | steer on a detection (`align`, `move`) | the Pi, on pixel error, 50 Hz |
+| `arati.*` | timed moves, turns, depth, arm/disarm | **the SROT board**, at 500 Hz |
+| `arati.vision.*` | steer on a detection (`align`, `move`) | the Pi, on pixel error, 50 Hz |
 
 A mission usually alternates: a timed move to *get near*, then the two vision
 verbs to *land precisely*.
 
 ```python
-def run(mongla, log):
-    mongla.camera = 'forward'
-    mongla.arm()
-    mongla.set_depth(-0.5)
-    mongla.move_forward(3.0, gain=60)               # timed -- get to the area
-    mongla.vision.align('gate', yaw=0, lat=0,       # vision -- centre on it
+def run(arati, log):
+    arati.camera = 'forward'
+    arati.arm()
+    arati.set_depth(-0.5)
+    arati.move_forward(3.0, gain=60)               # timed -- get to the area
+    arati.vision.align('gate', yaw=0, lat=0,       # vision -- centre on it
                         gain=30, duration=20)
-    mongla.vision.move('gate', fwd=80, mode='area', # vision -- drive in
+    arati.vision.move('gate', fwd=80, mode='area', # vision -- drive in
                        gain=35, duration=20)
-    mongla.move_back(2.0, gain=60)                  # timed -- withdraw
-    mongla.surface()                                # the last motion
-    mongla.disarm()
+    arati.move_back(2.0, gain=60)                  # timed -- withdraw
+    arati.surface()                                # the last motion
+    arati.disarm()
 ```
 
 ---
@@ -201,9 +201,9 @@ def run(mongla, log):
    turn driven by a pixel error instead of a clock; `vision.move(t)` is a
    forward drive that stops on how much of the frame the target fills.
 
-3. **Sticky context.** `mongla.camera` defaults to `'forward'`. Set it once at
+3. **Sticky context.** `arati.camera` defaults to `'forward'`. Set it once at
    the top (or per call with `camera=`); switch mid-mission with
-   `mongla.use_camera('downward')`.
+   `arati.use_camera('downward')`.
 
 4. **`gain` caps speed, `err` sets precision, `duration` bounds time.** `gain`
    is a hard ceiling in % thrust, never a target. `err` is the pixel tolerance
@@ -212,9 +212,9 @@ def run(mongla, log):
    from the deck, not in the mission:
 
    ```bash
-   ros2 param set /mongla_manager vision.kp_yaw       80.0
-   ros2 param set /mongla_manager vision.kp_lat       60.0
-   ros2 param set /mongla_manager vision.lost_grace_s  1.0
+   ros2 param set /arati_manager vision.kp_yaw       80.0
+   ros2 param set /arati_manager vision.kp_lat       60.0
+   ros2 param set /arati_manager vision.lost_grace_s  1.0
    ```
 
 5. **Every verb blocks until it is done.** No threads in a mission.
@@ -235,10 +235,10 @@ def run(mongla, log):
 
 ## 3. The verbs
 
-### 3.1  Motion (`mongla.*`)
+### 3.1  Motion (`arati.*`)
 
-Every verb is a method on the `MonglaMission` you receive in
-`run(mongla, log)`. The full generated table, with what runs on the board and
+Every verb is a method on the `AratiMission` you receive in
+`run(arati, log)`. The full generated table, with what runs on the board and
 what runs here: [`reference/commands.md`](../reference/commands.md).
 
 **Warning: Every motion verb below enters the board's AUTO mode, and AUTO closes the
@@ -251,9 +251,9 @@ will not hold depth; `keep_mode=True` runs them in STABILIZE, without depth.
 #### Power & mode
 
 ```python
-mongla.arm()                     # waits for the board to confirm (timeout=15 s)
-mongla.disarm()                  # confirmed on the heartbeat
-mongla.set_mode('STABILIZE')     # STABILIZE | DEPTH_HOLD | SURFACE | MANUAL | ACRO
+arati.arm()                     # waits for the board to confirm (timeout=15 s)
+arati.disarm()                  # confirmed on the heartbeat
+arati.set_mode('STABILIZE')     # STABILIZE | DEPTH_HOLD | SURFACE | MANUAL | ACRO
 ```
 
 `set_mode` is best-effort on this wire: a refusal looks exactly like success
@@ -262,10 +262,10 @@ unless you read the mode back. The vision verbs do that for you.
 #### Timed moves
 
 ```python
-mongla.move_forward(seconds, gain=80, settle=0.0)
-mongla.move_back   (seconds, gain=80, settle=0.0)
-mongla.move_left   (seconds, gain=80, settle=0.0)
-mongla.move_right  (seconds, gain=80, settle=0.0)
+arati.move_forward(seconds, gain=80, settle=0.0)
+arati.move_back   (seconds, gain=80, settle=0.0)
+arati.move_left   (seconds, gain=80, settle=0.0)
+arati.move_right  (seconds, gain=80, settle=0.0)
 ```
 
 | Param | Meaning |
@@ -279,7 +279,7 @@ Each is one `SROT_MOVE`: the board runs it **and brakes** at the end itself.
 #### Depth
 
 ```python
-mongla.set_depth(metres, timeout=30.0, settle=0.0)
+arati.set_depth(metres, timeout=30.0, settle=0.0)
 ```
 
 `metres` is **negative below the surface**: `set_depth(-1.5)` is 1.5 m down.
@@ -287,14 +287,14 @@ The board holds the depth afterwards; there is no `lock_depth`.
 
 **Warning:** An unhealthy barometer makes the board refuse DEPTH_HOLD and AUTO, so every
 motion verb is denied: the vehicle arms and does not move.
-`ros2 run mongla_manager bringup_check` reads this off `SYS_STATUS`.
+`ros2 run arati_manager bringup_check` reads this off `SYS_STATUS`.
 
 #### Turns
 
 ```python
-mongla.yaw_left (degrees, timeout=30.0, settle=0.0)   # relative, to port
-mongla.yaw_right(degrees, timeout=30.0, settle=0.0)   # relative, clockwise from above
-mongla.turn(degrees)                                  # absolute -- needs MAG_YAW_REF=1
+arati.yaw_left (degrees, timeout=30.0, settle=0.0)   # relative, to port
+arati.yaw_right(degrees, timeout=30.0, settle=0.0)   # relative, clockwise from above
+arati.turn(degrees)                                  # absolute -- needs MAG_YAW_REF=1
 ```
 
 Firmware behaviour rev 10 inverted yaw; the manager refuses a board below the
@@ -303,8 +303,8 @@ required revision at connect and again in `arm()`.
 #### Stop / pause
 
 ```python
-mongla.stop()          # the board's MOVE_STOP brake
-mongla.pause(2.0)      # station-keep for 2 s
+arati.stop()          # the board's MOVE_STOP brake
+arati.pause(2.0)      # station-keep for 2 s
 ```
 
 **Warning: A finished move leaves AUTO; a cancelled one does not.** A move that completes
@@ -317,7 +317,7 @@ A verb that is not in the table does not exist: the manager answers
 
 ---
 
-### 3.2  Vision-driven motion (`mongla.vision.*`) — exactly two verbs
+### 3.2  Vision-driven motion (`arati.vision.*`) — exactly two verbs
 
 The 2026-06 rewrite collapsed the old nine-verb vision API into **two
 pixel-native verbs**. Both run a closed P loop on the **largest detection**
@@ -326,19 +326,19 @@ of `target` in `camera`; both treat `gain` as a hard max-speed cap; and
 `VisionResult`, so the mission simply continues to the next line.
 
 ```python
-mongla.vision.align(target, *, lat=None, yaw=None, fwd=None,
+arati.vision.align(target, *, lat=None, yaw=None, fwd=None,
                     err=40, duration=20, gain=30,
                     fallback=None, camera=None) -> VisionResult
 
-mongla.vision.move(target, *, fwd=95, mode='area', maintain=None,
+arati.vision.move(target, *, fwd=95, mode='area', maintain=None,
                    hold=None, err=40, duration=20, gain=30,
                    fallback=None, camera=None) -> VisionResult
 ```
 
 `gain` = hard max-speed cap (% thrust, never exceeded). `err` = pixel
 tolerance for "centred". `duration` = total time budget (fallback cycles
-count against it). `camera` defaults to `mongla.camera` (`'forward'`).
-`target` is a class string (`'gate'`) or a `mongla.models.<alias>.<class>`
+count against it). `camera` defaults to `arati.camera` (`'forward'`).
+`target` is a class string (`'gate'`) or a `arati.models.<alias>.<class>`
 ClassRef (which auto-switches model + class filter first).
 
 > **Inertial brake (`brake=True`, on by default).** Like the control verbs,
@@ -363,10 +363,10 @@ sits within `err` px for `vision.align_stable_frames` **distinct detections**,
 then re-measures after braking (`DRIFTED` if it moved out of band).
 
 ```python
-mongla.vision.align('gate', yaw=0, lat=0)                      # centre horizontally
-mongla.vision.align('hole', yaw=0, lat=0, err=12)              # tight lock
-mongla.vision.align('red_pipe', yaw=0, lat=80)                 # hold pipe 80 px right
-mongla.vision.align('fire', lat=0, fwd=0, camera='downward')   # downward: lat + fore/aft
+arati.vision.align('gate', yaw=0, lat=0)                      # centre horizontally
+arati.vision.align('hole', yaw=0, lat=0, err=12)              # tight lock
+arati.vision.align('red_pipe', yaw=0, lat=80)                 # hold pipe 80 px right
+arati.vision.align('fire', lat=0, fwd=0, camera='downward')   # downward: lat + fore/aft
 ```
 
 #### `move` — drive forward to a bbox fill ratio
@@ -387,9 +387,9 @@ never re-centres yaw or depth** — the board holds depth, and holds heading in
 STABILIZE.
 
 ```python
-mongla.vision.move('gate', fwd=80, mode='area')                    # drive through gate
-mongla.vision.move('red_pipe', fwd=60, mode='height', maintain=80) # pass beside the pipe
-mongla.vision.move('blood', fwd=30, mode='height', hold=2.0)       # close in, hold 2 s
+arati.vision.move('gate', fwd=80, mode='area')                    # drive through gate
+arati.vision.move('red_pipe', fwd=60, mode='height', maintain=80) # pass beside the pipe
+arati.vision.move('blood', fwd=30, mode='height', hold=2.0)       # close in, hold 2 s
 ```
 
 #### The `VisionResult` it returns
@@ -406,9 +406,9 @@ You branch on it directly:
 # brake=False on the fire path: the arrival brake can emit a 0.2s kick on a fast
 # snap-in, nudging the hull off-aim between lock-confirm and fire(). No benefit
 # when firing from a lock (you are not moving away), so disable it.
-if mongla.vision.align('hole', yaw=0, lat=0, err=12, gain=25, yaw_gain=10,
+if arati.vision.align('hole', yaw=0, lat=0, err=12, gain=25, yaw_gain=10,
                        brake=False):
-    mongla.fire(TORPEDO_1_CHANNEL)       # only on a confirmed lock
+    arati.fire(TORPEDO_1_CHANNEL)       # only on a confirmed lock
 else:
     log.info('hole never locked — holding fire')
 ```
@@ -435,19 +435,19 @@ function at the bottom of the mission file. It runs **on real target loss**
 the original `duration` budget. Two shapes are accepted:
 
 ```python
-def creep_forward(mongla):                 # one short manoeuvre, then return
-    mongla.move_forward(0.6, gain=40)
+def creep_forward(arati):                 # one short manoeuvre, then return
+    arati.move_forward(0.6, gain=40)
 
-def sweep_for_gate(mongla, should_stop):   # longer self-polling sweep
+def sweep_for_gate(arati, should_stop):   # longer self-polling sweep
     for _ in range(6):
         if should_stop():                  # True the moment the target reappears
             return
-        mongla.yaw_right(15)
-        mongla.pause(0.4)
+        arati.yaw_right(15)
+        arati.pause(0.4)
 ```
 
-- `fn(mongla)` — runs one manoeuvre, returns; the verb re-checks the frame.
-- `fn(mongla, should_stop)` — may sweep longer; `should_stop()` returns
+- `fn(arati)` — runs one manoeuvre, returns; the verb re-checks the frame.
+- `fn(arati, should_stop)` — may sweep longer; `should_stop()` returns
   `True` as soon as the target is detected again, so a good sweep bails early.
 
 A `fallback` is **pure open-loop control** (`move_forward` / `yaw_right` /
@@ -459,12 +459,12 @@ verb instead holds station through brief losses and rides out the `duration`.
 optionally `fire`, each with a mission-authored `fallback`:
 
 ```python
-# Register models once at the top of run(); access via mongla.models.alias.class
-mongla.models(gate='gate_sharks')
+# Register models once at the top of run(); access via arati.models.alias.class
+arati.models(gate='gate_sharks')
 
-mongla.vision.align(mongla.models.gate.gate, yaw=0, lat=0,
+arati.vision.align(arati.models.gate.gate, yaw=0, lat=0,
                     gain=30, duration=20, fallback=sweep_for_gate)
-mongla.vision.move(mongla.models.gate.gate, fwd=80, mode='area',
+arati.vision.move(arati.models.gate.gate, fwd=80, mode='area',
                    gain=35, duration=20, fallback=creep_forward)
 ```
 
@@ -477,7 +477,7 @@ mongla.vision.move(mongla.models.gate.gate, fwd=80, mode='area',
 There is **no per-goal tracking flag** and **no `vision.use_tracks` control
 param**. The two vision verbs **always read `/detections`** — the raw
 detector topic — so what the AUV acts on is exactly what
-`mongla.detected()` and the HUD report.
+`arati.detected()` and the HUD report.
 
 `tracker_node` (ByteTrack + a Kalman smoother) still exists, but it is
 **display-only**: it republishes `/detections` as `/tracks` with stable IDs
@@ -485,7 +485,7 @@ and jitter-free boxes for the mission-control HUD (and feeds the depth
 node). It never sits in the control loop. Launch it for a nicer HUD:
 
 ```bash
-ros2 launch mongla_vision vision.launch.py tracking:=true
+ros2 launch arati_vision vision.launch.py tracking:=true
 ```
 
 ### Holding on a target
@@ -494,7 +494,7 @@ ros2 launch mongla_vision vision.launch.py tracking:=true
 `vision.align_stable_frames` ticks). To **keep holding** instead of exiting,
 use one of:
 
-- `mongla.vision.move(target, fwd=<reached fill>, hold=S)` — drive to a fill
+- `arati.vision.move(target, fwd=<reached fill>, hold=S)` — drive to a fill
   ratio, then station-keep for `S` seconds before exiting.
 - a re-centre loop: open-loop manoeuvre, then `align` again, repeated.
 
@@ -520,8 +520,8 @@ ORBIT_STEP    = 30.0
 HOLD_PER_STEP = 3.0
 
 for _ in range(ORBIT_STEPS):
-    mongla.yaw_left(ORBIT_STEP, timeout=10.0, settle=0.3)   # pivot in place
-    mongla.vision.align('orange_flare',
+    arati.yaw_left(ORBIT_STEP, timeout=10.0, settle=0.3)   # pivot in place
+    arati.vision.align('orange_flare',
                         yaw=0, gain=30,
                         duration=HOLD_PER_STEP)             # re-centre on the flare
 ```
@@ -535,8 +535,8 @@ with a quick yaw re-centre:
 
 ```python
 for _ in range(5):
-    mongla.move_forward(2.0, gain=40)               # open-loop leg
-    mongla.vision.align('gate', yaw=0, duration=2)  # snap the heading back
+    arati.move_forward(2.0, gain=40)               # open-loop leg
+    arati.vision.align('gate', yaw=0, duration=2)  # snap the heading back
 ```
 
 Or, when you want the controller to own the whole approach, just use `move`
@@ -547,19 +547,19 @@ offset the entire way, no re-centre loop needed.
 
 ```bash
 # 1. Launch vision stack with the HUD tracker enabled
-ros2 launch mongla_vision vision.launch.py tracking:=true
+ros2 launch arati_vision vision.launch.py tracking:=true
 
 # 2. Topic health check
-ros2 run mongla_vision vision_check --camera laptop
+ros2 run arati_vision vision_check --camera laptop
 
 # 3. Confirm /tracks is publishing (HUD / depth feed only)
-ros2 topic hz /mongla/vision/laptop/tracks
+ros2 topic hz /arati/vision/laptop/tracks
 
 # 4. Inspect a track (stable tracking_id; score > 0 for real detections)
-ros2 topic echo /mongla/vision/laptop/tracks --once
+ros2 topic echo /arati/vision/laptop/tracks --once
 
 # 5. Full integration test via the tracker CLI
-ros2 run mongla_vision tracker_check --camera laptop --class person
+ros2 run arati_vision tracker_check --camera laptop --class person
 ```
 
 ### Performance notes
@@ -579,8 +579,8 @@ ros2 run mongla_vision tracker_check --camera laptop --class person
 ### A model is three files with one stem
 
 A model is chosen by its **stem**, the file name without extension. The
-detector looks in `src/mongla_vision/models/` (mirrored from `~/models` by
-`./build_mongla.sh`):
+detector looks in `src/arati_vision/models/` (mirrored from `~/models` by
+`./build_arati.sh`):
 
 ```
 models/
@@ -609,18 +609,18 @@ How to train and compile a new one: the `train-model` skill
 
 ```bash
 # The vehicle -- both cameras, Hailo:
-ros2 launch mongla_manager bringup.launch.py vision:=true \
+ros2 launch arati_manager bringup.launch.py vision:=true \
     fwd_model:=gate_sharks dwn_model:=bin_fire_blood
 
 # A dev box, one camera, .pt on CUDA. yolov11n is COCO -- 'person' for desk tests:
-ros2 launch mongla_vision vision.launch.py model:=yolov11n classes:=person
+ros2 launch arati_vision vision.launch.py model:=yolov11n classes:=person
 ```
 
 A mission names its model in ONE place, so a swap is a one-line edit:
 
 ```python
-mongla.set_model('sauvc_sim', node='/mongla_detector_forward')
-mongla.set_classes('qual_gate', node='/mongla_detector_forward')
+arati.set_model('sauvc_sim', node='/arati_detector_forward')
+arati.set_classes('qual_gate', node='/arati_detector_forward')
 ```
 
 `test_missions_only_name_classes_a_model_emits.py` fails if a mission names a
@@ -632,31 +632,31 @@ class its model does not emit.
 different box list published.
 
 ```bash
-ros2 param set /mongla_detector_forward classes gate
-ros2 param set /mongla_detector_forward classes ""     # every class the model has
+ros2 param set /arati_detector_forward classes gate
+ros2 param set /arati_detector_forward classes ""     # every class the model has
 ```
 
 ### A worked mission: `sauvc_qualification`
 
 The clearest complete example in the repo, and srot-safe end to end:
-`src/mongla_planner/mongla_planner/missions/sauvc_qualification.py`. Its shape:
+`src/arati_planner/arati_planner/missions/sauvc_qualification.py`. Its shape:
 
 ```python
-def _pass(mongla, blind_s, leg, log):
+def _pass(arati, blind_s, leg, log):
     """One gate pass: centre, drive through, else dead-reckon."""
-    locked = mongla.vision.align(_GATE, camera='forward', yaw=0, lat=0,
+    locked = arati.vision.align(_GATE, camera='forward', yaw=0, lat=0,
                                  err=SAUVC_ALIGN_ERR_PX, gain=SAUVC_ALIGN_GAIN,
                                  duration=SAUVC_QUAL_GATE_ALIGN_S,
                                  fallback=creep_forward)
     passed = None
     if locked:
         # fwd=None: drive until the gate leaves the frame, then commit to clear it.
-        passed = mongla.vision.move(_GATE, camera='forward', fwd=None,
+        passed = arati.vision.move(_GATE, camera='forward', fwd=None,
                                     hold=SAUVC_GATE_COMMIT_S, gain=SAUVC_APPROACH_GAIN,
                                     duration=SAUVC_QUAL_GATE_MOVE_S,
                                     fallback=creep_forward)
     if SAUVC_QUAL_BLIND_ENABLED and not passed:
-        mongla.move_forward(blind_s, gain=SAUVC_BLIND_GAIN)   # flown, never COUNTED
+        arati.move_forward(blind_s, gain=SAUVC_BLIND_GAIN)   # flown, never COUNTED
     return bool(passed)
 ```
 
@@ -686,8 +686,8 @@ Three habits it shows that every mission should copy:
 ### Tether removal countdown
 
 ```python
-mongla.countdown(10)          # 10-second window, default message
-mongla.countdown(15, message='Stand clear. Starting autonomous run.')
+arati.countdown(10)          # 10-second window, default message
+arati.countdown(15, message='Stand clear. Starting autonomous run.')
 ```
 
 Prints an ASCII box countdown to stdout, on monotonic deadlines, and returns.
@@ -715,19 +715,19 @@ session times the straight leg.
 
 ```bash
 tmux new -s run
-ros2 launch mongla_manager bringup.launch.py      # one pane
-ros2 run mongla_planner mission out_and_back      # another
+ros2 launch arati_manager bringup.launch.py      # one pane
+ros2 run arati_planner mission out_and_back      # another
 ```
 
 ### Offline pre-pool testing with a video file
 
 ```bash
 # Run the gate model on recorded pool footage
-ros2 launch mongla_vision vision.launch.py \
+ros2 launch arati_vision vision.launch.py \
     video_file:=/path/to/pool_run.mp4 model:=gate_sharks classes:=gate
 
 # Loop OFF (stop at EOF), with the tracker
-ros2 launch mongla_vision vision.launch.py \
+ros2 launch arati_vision vision.launch.py \
     video_file:=/path/to/gate_run.mp4 model:=gate_sharks classes:=gate \
     loop:=false tracking:=true
 ```
@@ -783,7 +783,7 @@ if maintain_on:                     # optional lateral hold while driving
 - `gain` is a hard clamp on every output — the AUV never exceeds it.
 
 Reference implementation:
-[`src/mongla_control/mongla_control/motion_vision/`](../../../src/mongla_control/mongla_control/motion_vision/).
+[`src/arati_control/arati_control/motion_vision/`](../../../src/arati_control/arati_control/motion_vision/).
 
 ---
 
@@ -815,49 +815,49 @@ not ROS params. Set them in the verb call (or pull them from
 `competition_config.py`).
 
 Defaults live in
-[`src/mongla_manager/mongla_manager/vision_tunables.py`](../../../src/mongla_manager/mongla_manager/vision_tunables.py).
+[`src/arati_manager/arati_manager/vision_tunables.py`](../../../src/arati_manager/arati_manager/vision_tunables.py).
 
 ---
 
 ## 6. Ready-to-steal mission samples
 
-Every sample below is a complete `run(mongla, log)`. Drop it in
-`src/mongla_planner/mongla_planner/missions/<name>.py`, rebuild, and
-run with `ros2 run mongla_planner mission <name>`. The runner
+Every sample below is a complete `run(arati, log)`. Drop it in
+`src/arati_planner/arati_planner/missions/<name>.py`, rebuild, and
+run with `ros2 run arati_planner mission <name>`. The runner
 auto-discovers any `*.py` not starting with `_`; no registration
 required.
 
 ### 6.1  Hello world — arm, dive, surface, disarm
 
 ```python
-def run(mongla, log):
+def run(arati, log):
     log.info('hello_world: starting')
-    mongla.arm()
-    mongla.set_depth(-0.5)
-    mongla.pause(2.0)
-    mongla.set_depth(0.0)
-    mongla.disarm()
+    arati.arm()
+    arati.set_depth(-0.5)
+    arati.pause(2.0)
+    arati.set_depth(0.0)
+    arati.disarm()
 ```
 
 ### 6.3  Find person, centre, hold distance
 
 ```python
-def run(mongla, log):
-    mongla.camera = 'laptop'
-    mongla.arm()
-    mongla.set_depth(-0.5)
-    mongla.move_forward(3.0, gain=60)
+def run(arati, log):
+    arati.camera = 'laptop'
+    arati.arm()
+    arati.set_depth(-0.5)
+    arati.move_forward(3.0, gain=60)
     # align: yaw-centre the person (sweep to find them); move: close to 55% fill.
-    mongla.vision.align('person', yaw=0, err=50, gain=30, duration=20,
+    arati.vision.align('person', yaw=0, err=50, gain=30, duration=20,
                         fallback=sweep_yaw)
-    mongla.vision.move('person', fwd=55, mode='height', gain=35, duration=15)
-    mongla.move_back(2.0, gain=60)
-    mongla.disarm()
+    arati.vision.move('person', fwd=55, mode='height', gain=35, duration=15)
+    arati.move_back(2.0, gain=60)
+    arati.disarm()
 
 
-def sweep_yaw(mongla, should_stop):
+def sweep_yaw(arati, should_stop):
     for _ in range(6):
-        mongla.yaw_right(30)
+        arati.yaw_right(30)
         if should_stop():
             return
 ```
@@ -865,30 +865,30 @@ def sweep_yaw(mongla, should_stop):
 ### 6.4  Reacquire after losing the target
 
 ```python
-def run(mongla, log):
-    mongla.camera = 'laptop'
-    mongla.arm()
-    mongla.set_depth(-0.5)
+def run(arati, log):
+    arati.camera = 'laptop'
+    arati.arm()
+    arati.set_depth(-0.5)
 
     # align() runs `reacquire` automatically on loss, then re-enters — all
     # inside duration. It never raises, so branch on the result, not try/except.
     for attempt in range(3):
         log.info(f'attempt {attempt+1}: searching')
-        if mongla.vision.align('person', yaw=0, gain=30, duration=20,
+        if arati.vision.align('person', yaw=0, gain=30, duration=20,
                                fallback=reacquire):
             log.info('centred')
             break
         log.warning('still not centred -- backing off & retrying')
-        mongla.move_back(2.0, gain=50)
+        arati.move_back(2.0, gain=50)
 
-    mongla.disarm()
+    arati.disarm()
 
 
 # Search fallback: back off and fan yaw to bring the target back into frame.
-def reacquire(mongla, should_stop):
-    mongla.move_back(1.5, gain=50)
+def reacquire(arati, should_stop):
+    arati.move_back(1.5, gain=50)
     for _ in range(4):
-        mongla.yaw_right(45)
+        arati.yaw_right(45)
         if should_stop():
             return
 ```
@@ -896,81 +896,81 @@ def reacquire(mongla, should_stop):
 ### 6.5  Full align, then forward close-in
 
 ```python
-def run(mongla, log):
-    mongla.camera = 'forward'
-    mongla.arm()
-    mongla.set_depth(-1.5)               # the board owns depth from here on
+def run(arati, log):
+    arati.camera = 'forward'
+    arati.arm()
+    arati.set_depth(-1.5)               # the board owns depth from here on
     # align owns the two centring axes at once (yaw + lat);
     # then move owns the forward close-in. Two verbs, full lock.
-    mongla.vision.align('gate', yaw=0, lat=0,
+    arati.vision.align('gate', yaw=0, lat=0,
                         gain=30, duration=20, fallback=creep_forward)
-    mongla.vision.move('gate', fwd=80, mode='area', gain=35, duration=20)
-    mongla.disarm()
+    arati.vision.move('gate', fwd=80, mode='area', gain=35, duration=20)
+    arati.disarm()
 
 
-def creep_forward(mongla):
-    mongla.move_forward(0.6, gain=40)
+def creep_forward(arati):
+    arati.move_forward(0.6, gain=40)
 ```
 
 ### 6.6  Patrol pattern: drive, scan, drive, scan
 
 ```python
-def run(mongla, log):
-    mongla.camera = 'forward'
-    mongla.arm()
-    mongla.set_depth(-0.8)
+def run(arati, log):
+    arati.camera = 'forward'
+    arati.arm()
+    arati.set_depth(-0.8)
 
     for leg in range(3):
         log.info(f'leg {leg}: drive')
-        mongla.move_forward(5.0, gain=55)
+        arati.move_forward(5.0, gain=55)
         log.info(f'leg {leg}: scan')
-        if mongla.detected('gate', stale_after=0.5):
+        if arati.detected('gate', stale_after=0.5):
             log.info('found -- homing in')
-            mongla.vision.align('gate', yaw=0, lat=0, gain=30, duration=15)
-            mongla.vision.move('gate', fwd=80, mode='area', gain=35, duration=15)
+            arati.vision.align('gate', yaw=0, lat=0, gain=30, duration=15)
+            arati.vision.move('gate', fwd=80, mode='area', gain=35, duration=15)
             break
         log.info('no hit, continue patrol')
-        mongla.yaw_right(60.0)
+        arati.yaw_right(60.0)
 
-    mongla.disarm()
+    arati.disarm()
 ```
 
 ### 6.7  Per-call tuning (pin precision for one phase)
 
 ```python
-def run(mongla, log):
-    mongla.camera = 'forward'
-    mongla.arm()
-    mongla.set_depth(-0.5)
+def run(arati, log):
+    arati.camera = 'forward'
+    arati.arm()
+    arati.set_depth(-0.5)
     # Tight, slow yaw-only lock: small err (precise) + low gain (gentle).
     # The P-gains (vision.kp_yaw, …) are deck-side ROS params only — set them
-    # with `ros2 param set /mongla_manager vision.kp_yaw 85.0`.
-    mongla.vision.align('gate', yaw=0, err=12, gain=20, duration=10)
-    mongla.disarm()
+    # with `ros2 param set /arati_manager vision.kp_yaw 85.0`.
+    arati.vision.align('gate', yaw=0, err=12, gain=20, duration=10)
+    arati.disarm()
 ```
 
 ### 6.8  Camera switching mid-mission (forward → downward)
 
-`mongla.camera` is a sticky string. Assign it once; all subsequent `mongla.vision.*` calls use that
+`arati.camera` is a sticky string. Assign it once; all subsequent `arati.vision.*` calls use that
 camera. The camera name must match a running `camera_node` profile — verify with
 `ros2 topic list | grep image_raw`.
 
 ```python
-def run(mongla, log):
-    mongla.arm()
-    mongla.set_depth(-0.8, settle=1.0)
+def run(arati, log):
+    arati.arm()
+    arati.set_depth(-0.8, settle=1.0)
 
     # Phase 1: gate approach with the forward camera
-    mongla.use_camera('forward')
-    mongla.vision.align('gate', yaw=0, lat=0, gain=30, duration=15)
-    mongla.vision.move('gate', fwd=80, mode='area', gain=35, duration=15)
+    arati.use_camera('forward')
+    arati.vision.align('gate', yaw=0, lat=0, gain=30, duration=15)
+    arati.vision.move('gate', fwd=80, mode='area', gain=35, duration=15)
 
     # Phase 2: descend and switch to the downward camera for the bin
-    mongla.set_depth(-1.5, settle=1.5)
-    mongla.use_camera('downward')
+    arati.set_depth(-1.5, settle=1.5)
+    arati.use_camera('downward')
     # downward cam: lat = left/right, fwd = fore/aft surge (see §6.9)
-    mongla.vision.align('bin', lat=0, fwd=0, err=30, gain=30, duration=20)
-    mongla.disarm()
+    arati.vision.align('bin', lat=0, fwd=0, err=30, gain=30, duration=20)
+    arati.disarm()
 ```
 
 ### 6.9  Downward-camera alignment (bin centring)
@@ -987,13 +987,13 @@ physical work than on the forward camera. Centre over the target with
 - depth is the board's: `set_depth` before the align, never during it.
 
 ```python
-mongla.use_camera('downward')
+arati.use_camera('downward')
 
 # CORRECT: lat + fwd centre the AUV over the bin; yaw off.
-mongla.vision.align('fire', lat=0, fwd=0, err=30, gain=30, duration=20)
+arati.vision.align('fire', lat=0, fwd=0, err=30, gain=30, duration=20)
 
 # WRONG: yaw-only does nothing useful from a top-down view.
-# mongla.vision.align('fire', yaw=0, duration=20)
+# arati.vision.align('fire', yaw=0, duration=20)
 ```
 
 Mirrors `missions/task_bin.py`. The axis remap is explained once in
@@ -1009,8 +1009,8 @@ holds a lateral offset while driving forward.
 **Slalom side-of-pipe pass** — sit 80 px right of the pipe, then drive in
 holding that offset:
 ```python
-mongla.vision.align('red_pipe', yaw=0, lat=80, gain=30, duration=20)
-mongla.vision.move('red_pipe', fwd=60, mode='height', maintain=80,
+arati.vision.align('red_pipe', yaw=0, lat=80, gain=30, duration=20)
+arati.vision.move('red_pipe', fwd=60, mode='height', maintain=80,
                    gain=35, duration=15)
 ```
 
@@ -1018,8 +1018,8 @@ mongla.vision.move('red_pipe', fwd=60, mode='height', maintain=80,
 is not a vision axis on the forward camera: set the shot's depth with
 `set_depth` first.
 ```python
-mongla.set_depth(TORPEDO_DEPTH_M)
-mongla.vision.align('torpedo', yaw=60, err=14, gain=20, duration=15)
+arati.set_depth(TORPEDO_DEPTH_M)
+arati.vision.align('torpedo', yaw=60, err=14, gain=20, duration=15)
 ```
 
 > **Renamed/removed:** the old `offset_x` / `offset_y` kwargs and the per-axis
@@ -1039,43 +1039,43 @@ own fire gate. Coarse-align the board, close in on `blood`, then take a tight
 and zeroes the demand — critical for back-to-back pool runs.
 
 ```python
-def run(mongla, log):
-    mongla.mission_reset()   # ALWAYS first — clears the abort from the previous run
-    mongla.camera = 'forward'
-    mongla.models(torpedo='torpedo_blood_hole')   # classes: torpedo, blood, hole
-    mongla.arm()
-    mongla.set_depth(-1.2)
+def run(arati, log):
+    arati.mission_reset()   # ALWAYS first — clears the abort from the previous run
+    arati.camera = 'forward'
+    arati.models(torpedo='torpedo_blood_hole')   # classes: torpedo, blood, hole
+    arati.arm()
+    arati.set_depth(-1.2)
 
     # 1. Coarse board align (yaw + lat); creep forward to find it.
-    mongla.vision.align(mongla.models.torpedo.torpedo, yaw=0, lat=0,
+    arati.vision.align(arati.models.torpedo.torpedo, yaw=0, lat=0,
                         err=40, gain=30, duration=15, fallback=creep_forward)
 
     # 2. Approach: drive forward until 'blood' fills 30% of frame height.
-    mongla.vision.move(mongla.models.torpedo.blood, fwd=30, mode='height',
+    arati.vision.move(arati.models.torpedo.blood, fwd=30, mode='height',
                        gain=35, duration=30, fallback=creep_forward)
 
     # 3. Fine hole lock (tight err, slow gain). Fire ONLY on a confirmed lock.
-    if mongla.vision.align(mongla.models.torpedo.hole, lat=0,
+    if arati.vision.align(arati.models.torpedo.hole, lat=0,
                            err=14, gain=12, duration=25, fallback=creep_forward):
-        mongla.fire(TORPEDO_1_CHANNEL)   # from competition_config -- never a number
+        arati.fire(TORPEDO_1_CHANNEL)   # from competition_config -- never a number
         log.info('torpedo fired on stable lock')
     else:
         log.warning('hole never locked — holding fire')
 
-    mongla.move_forward(2.0, gain=40)   # clear the board
-    mongla.surface()                    # the last motion
-    mongla.disarm()
+    arati.move_forward(2.0, gain=40)   # clear the board
+    arati.surface()                    # the last motion
+    arati.disarm()
 
 
-def creep_forward(mongla):
-    mongla.move_forward(0.6, gain=40)
+def creep_forward(arati):
+    arati.move_forward(0.6, gain=40)
 ```
 
 **Key fields:**
 
 | Field | Notes |
 |---|---|
-| `mongla.fire(channel)` | a **board** channel, always by name from `competition_config.py` (`TORPEDO_1_CHANNEL`, `DROPPER_1_CHANNEL`). Unassigned is 0, and `fire(0)` is refused. |
+| `arati.fire(channel)` | a **board** channel, always by name from `competition_config.py` (`TORPEDO_1_CHANNEL`, `DROPPER_1_CHANNEL`). Unassigned is 0, and `fire(0)` is refused. |
 | `err` (fine lock) | small px tolerance (e.g. 14) so the fire only triggers dead-on. |
 | `gain` (fine lock) | low (e.g. 12) — gentle, precise corrections at close range. |
 | `fwd` / `mode` | approach stop: drive until `blood` fills `fwd`% by `mode='height'`. |
@@ -1083,7 +1083,7 @@ def creep_forward(mongla):
 
 > **Full two-verb torpedo missions:** `missions/task_torpedo.py` (chunk) and
 > `missions/pool_day_practice.py` (Phase 3) — run with
-> `ros2 run mongla_planner mission <name>`.
+> `ros2 run arati_planner mission <name>`.
 
 ---
 
@@ -1093,28 +1093,28 @@ Centre over the bin on the downward camera with `align` (lat + fwd), then
 drop. `align` is truthy only when centred within `err`, so it gates the drop.
 
 ```python
-def run(mongla, log):
-    mongla.mission_reset()
-    mongla.models(bin='bin_fire_blood')      # classes: blood, fire
-    mongla.arm()
-    mongla.set_depth(-1.5)
+def run(arati, log):
+    arati.mission_reset()
+    arati.models(bin='bin_fire_blood')      # classes: blood, fire
+    arati.arm()
+    arati.set_depth(-1.5)
 
     # Fly over and centre on the bin with the downward camera.
-    mongla.use_camera('downward')
-    if mongla.vision.align(mongla.models.bin.fire, lat=0, fwd=0,
+    arati.use_camera('downward')
+    if arati.vision.align(arati.models.bin.fire, lat=0, fwd=0,
                            err=30, gain=30, duration=45, fallback=creep_forward):
-        mongla.pause(3.0)        # stability confirmation before the drop
-        mongla.fire(DROPPER_1_CHANNEL)
+        arati.pause(3.0)        # stability confirmation before the drop
+        arati.fire(DROPPER_1_CHANNEL)
     else:
         log.warning('bin never centred — skipping drop')
 
-    mongla.use_camera('forward')
-    mongla.surface()
-    mongla.disarm()
+    arati.use_camera('forward')
+    arati.surface()
+    arati.disarm()
 
 
-def creep_forward(mongla):
-    mongla.move_forward(0.6, gain=40)
+def creep_forward(arati):
+    arati.move_forward(0.6, gain=40)
 ```
 
 Mirrors `missions/task_bin.py`. On the downward camera `fwd` is surge (see §6.9);
@@ -1130,20 +1130,20 @@ followed by an explicit `pause`.
 
 ```python
 # Drive in until the gate fills 70% of area, then station-keep for 5 s.
-mongla.vision.move('gate', fwd=70, mode='area', hold=5.0, gain=35, duration=25)
-mongla.move_forward(2.0, gain=60)
+arati.vision.move('gate', fwd=70, mode='area', hold=5.0, gain=35, duration=25)
+arati.move_forward(2.0, gain=60)
 
 # Or: centre over a bin, hold briefly, then drop.
-mongla.use_camera('downward')
-mongla.vision.align('fire', lat=0, fwd=0, err=30, gain=30, duration=20)
-mongla.pause(3.0)      # let it settle
-mongla.fire(DROPPER_1_CHANNEL)
+arati.use_camera('downward')
+arati.vision.align('fire', lat=0, fwd=0, err=30, gain=30, duration=20)
+arati.pause(3.0)      # let it settle
+arati.fire(DROPPER_1_CHANNEL)
 ```
 
 **Arrive vs. stay:**
 - `vision.align(...)` / `vision.move(...)` — exit as soon as centred / fill reached.
 - `vision.move(..., hold=S)` — reach the fill, then station-keep for `S` seconds.
-- `if vision.align(...): mongla.fire(n)` — align, confirm the lock, fire.
+- `if vision.align(...): arati.fire(n)` — align, confirm the lock, fire.
 
 ---
 
@@ -1154,11 +1154,11 @@ to what the camera sees, then hand off to vision-closed control. Each **pumps
 the node** so the answer is the current frame (the default camera is subscribed
 eagerly, so the first call never false-negates):
 
-- `mongla.detected(class, *, camera=None, stale_after=1.0) -> bool` — visible
+- `arati.detected(class, *, camera=None, stale_after=1.0) -> bool` — visible
   right now? (point-in-time, case-insensitive)
-- `mongla.wait_for(class, *, timeout=10.0, ...) -> bool` — block until seen or
+- `arati.wait_for(class, *, timeout=10.0, ...) -> bool` — block until seen or
   timeout (loop-free acquire while stationary)
-- `mongla.where(class, *, band=0.15, ...) -> 'left'|'center'|'right'|'unknown'`
+- `arati.where(class, *, band=0.15, ...) -> 'left'|'center'|'right'|'unknown'`
   — bearing of the largest match (`where_offset` → signed `[-1,+1]`)
 
 This is the architecture step toward a declared plan — each `while detected()` loop
@@ -1171,61 +1171,61 @@ IS a proto-state.
 ```python
 # 1. CIRCLE SEARCH — keep turning until seen (a moving search NEEDS a while;
 #    an `if` runs once and falls through, it is not a loop)
-while not mongla.detected('red_pipe'):
-    mongla.yaw_left(30)
-mongla.move_forward(3)            # runs once the pipe is in frame
+while not arati.detected('red_pipe'):
+    arati.yaw_left(30)
+arati.move_forward(3)            # runs once the pipe is in frame
 
 # 2. ACQUIRE-THEN-ACT — wait in place, no busy-loop, with a give-up branch
-if mongla.wait_for('gate', timeout=8):
-    mongla.vision.align('gate', yaw=0, lat=0)
+if arati.wait_for('gate', timeout=8):
+    arati.vision.align('gate', yaw=0, lat=0)
 else:
-    mongla.move_forward(1)        # never showed — recover
+    arati.move_forward(1)        # never showed — recover
 
 # 3. BEARING STEER — turn toward whichever side the target is on
-{'left':  lambda: mongla.yaw_left(20),
- 'right': lambda: mongla.yaw_right(20),
-}.get(mongla.where('gate'), lambda: mongla.move_forward(1))()
+{'left':  lambda: arati.yaw_left(20),
+ 'right': lambda: arati.yaw_right(20),
+}.get(arati.where('gate'), lambda: arati.move_forward(1))()
 ```
 
 #### Core paradigm
 
 ```python
-_FWD = '/mongla_detector_forward'
+_FWD = '/arati_detector_forward'
 
-def run(mongla, log):
-    mongla.camera = 'forward'
-    mongla.set_model('sauvc_sim', node=_FWD)          # the ONE line naming the model
-    mongla.set_classes('qual_gate,orange_flare', node=_FWD)
-    mongla.arm()
-    mongla.set_depth(-0.8)
+def run(arati, log):
+    arati.camera = 'forward'
+    arati.set_model('sauvc_sim', node=_FWD)          # the ONE line naming the model
+    arati.set_classes('qual_gate,orange_flare', node=_FWD)
+    arati.arm()
+    arati.set_depth(-0.8)
 
     # ── Search: creep forward until the gate is visible ───────────────── #
     MAX_STEPS = 60   # safety budget: 60 × 0.5 s = 30 s of search
     for _ in range(MAX_STEPS):
-        if mongla.detected('qual_gate', stale_after=0.5):
+        if arati.detected('qual_gate', stale_after=0.5):
             break
-        mongla.move_forward(0.5, gain=30)  # 0.5 s steps → ≤ 0.15 m overshoot
+        arati.move_forward(0.5, gain=30)  # 0.5 s steps → ≤ 0.15 m overshoot
     else:
         log.warn('gate not found — surfacing')
-        mongla.surface(); mongla.disarm(); return
+        arati.surface(); arati.disarm(); return
 
     # ── Align and pass ────────────────────────────────────────────────── #
-    mongla.vision.align('qual_gate', yaw=0, lat=0, gain=30, duration=20)
-    mongla.vision.move('qual_gate', fwd=None, hold=2.0, gain=55, duration=20)
+    arati.vision.align('qual_gate', yaw=0, lat=0, gain=30, duration=20)
+    arati.vision.move('qual_gate', fwd=None, hold=2.0, gain=55, duration=20)
 
     # ── Search: yaw-sweep for the flare ───────────────────────────────── #
     for _ in range(36):                       # 36 × 10° = full turn
-        if mongla.detected('orange_flare', stale_after=0.5):
+        if arati.detected('orange_flare', stale_after=0.5):
             break
-        mongla.yaw_right(10); mongla.pause(0.5)
+        arati.yaw_right(10); arati.pause(0.5)
 
-    if mongla.detected('orange_flare', stale_after=0.5):
-        mongla.vision.align('orange_flare', yaw=0, gain=30, duration=20)
-        mongla.vision.move('orange_flare', fwd=60, mode='height',
+    if arati.detected('orange_flare', stale_after=0.5):
+        arati.vision.align('orange_flare', yaw=0, gain=30, duration=20)
+        arati.vision.move('orange_flare', fwd=60, mode='height',
                            gain=35, duration=20)
 
-    mongla.surface()
-    mongla.disarm()
+    arati.surface()
+    arati.disarm()
 ```
 
 #### The four rules you must not break
@@ -1241,11 +1241,11 @@ loop with `MAX_STEPS`.
 **Rule 3 — Class filter coupling.** Any `vision.*` verb that takes a `ClassRef`
 calls `set_classes()` automatically. After `vision.align(flare_ref, ...)`, the
 detector publishes flare detections only. `detected('gate')` will always return
-`False` until you call `mongla.set_classes('gate,flare')`.
+`False` until you call `arati.set_classes('gate,flare')`.
 
-**Rule 4 — Set the camera first.** `detected()` falls back to `mongla.camera`
+**Rule 4 — Set the camera first.** `detected()` falls back to `arati.camera`
 (default `'forward'`). Set it explicitly to the camera you mean — e.g.
-`mongla.use_camera('downward')` before a bin search.
+`arati.use_camera('downward')` before a bin search.
 
 #### What blocks vs what doesn't
 
@@ -1255,7 +1255,7 @@ detector publishes flare detections only. `detected('gate')` will always return
 verbs.
 
 **Instant (no action goal):**
-`mongla.camera =`, `detected()` / `where()` (bounded pumps).
+`arati.camera =`, `detected()` / `where()` (bounded pumps).
 
 `detected()`/`where()` **pump the node themselves** (bounded: ≤0.25 s warm,
 ≤0.60 s cold-on-first-frame), so they read the current frame regardless of
@@ -1266,22 +1266,22 @@ seen or its `timeout`.
 
 ```python
 # Wrong: Step too long — 0.6m overshoot at gain=30
-while not mongla.detected('gate'):
-    mongla.move_forward(2.0, gain=30)
+while not arati.detected('gate'):
+    arati.move_forward(2.0, gain=30)
 
 # Wrong: No safety budget — runs forever if detector offline
-while not mongla.detected('gate'):
-    mongla.move_forward(0.5)
+while not arati.detected('gate'):
+    arati.move_forward(0.5)
 
 # Wrong: Class filter trap — the allowlist only names the flare, so the gate never arrives
-mongla.set_classes('orange_flare', node=_FWD)
+arati.set_classes('orange_flare', node=_FWD)
 for _ in range(18):
-    if mongla.detected('qual_gate'):   # ALWAYS FALSE until set_classes includes it
+    if arati.detected('qual_gate'):   # ALWAYS FALSE until set_classes includes it
         break
 
 # Wrong camera — polling 'forward' while the bin is under the downward cam
-mongla.use_camera('forward')
-while not mongla.detected('bin'):   # never True — bin is on 'downward'
+arati.use_camera('forward')
+while not arati.detected('bin'):   # never True — bin is on 'downward'
     ...
 ```
 
@@ -1292,20 +1292,20 @@ success. Branch on it directly; pair it with `detected()` to pick the next targe
 
 ```python
 # Try to centre on the gate; branch on whether it actually aligned.
-if mongla.vision.align('gate', yaw=0, lat=0, gain=30, duration=20,
+if arati.vision.align('gate', yaw=0, lat=0, gain=30, duration=20,
                        fallback=sweep_for_gate):
-    mongla.vision.move('gate', fwd=80, mode='area', gain=35, duration=20)
-    mongla.move_forward(4.0, gain=60)       # timed: there is no DVL
+    arati.vision.move('gate', fwd=80, mode='area', gain=35, duration=20)
+    arati.move_forward(4.0, gain=60)       # timed: there is no DVL
 else:
     log.warn('gate never centred — advancing blindly')
-    mongla.move_forward(4.0, gain=35)
+    arati.move_forward(4.0, gain=35)
 
 # Confirm a target is still visible after a maneuver, then align on it.
-mongla.yaw_right(45)
-if mongla.detected('gate', stale_after=0.5):
-    mongla.vision.align('gate', yaw=0, lat=0, gain=30, duration=15)
-elif mongla.detected('flare', stale_after=0.5):
-    mongla.vision.align('flare', yaw=0, lat=0, gain=30, duration=15)
+arati.yaw_right(45)
+if arati.detected('gate', stale_after=0.5):
+    arati.vision.align('gate', yaw=0, lat=0, gain=30, duration=15)
+elif arati.detected('flare', stale_after=0.5):
+    arati.vision.align('flare', yaw=0, lat=0, gain=30, duration=15)
 else:
     log.warn('no targets visible after yaw step')
 ```
@@ -1313,10 +1313,10 @@ else:
 #### API quick reference
 
 ```python
-mongla.detected(
-    target_class,             # str | ClassRef — e.g. 'gate', mongla.models.gate.gate
+arati.detected(
+    target_class,             # str | ClassRef — e.g. 'gate', arati.models.gate.gate
     *,
-    camera: str | None = None,      # defaults to mongla.camera
+    camera: str | None = None,      # defaults to arati.camera
     stale_after: float = 1.0,       # seconds; detections older than this → False
 ) -> bool
 ```
@@ -1332,13 +1332,13 @@ mongla.detected(
 
 ```bash
 # 1. Confirm detection topic streaming
-ros2 topic hz /mongla/vision/forward/detections   # should be 15-25 Hz
+ros2 topic hz /arati/vision/forward/detections   # should be 15-25 Hz
 
 # 2. Confirm class names match your code strings (case-sensitive)
-ros2 topic echo /mongla/vision/forward/detections --once   # look for class_id
+ros2 topic echo /arati/vision/forward/detections --once   # look for class_id
 
 # 3. Confirm class filter correct
-ros2 param get /mongla_detector_forward classes   # what the allowlist is now
+ros2 param get /arati_detector_forward classes   # what the allowlist is now
 
 # 4. Test one detected() call from CLI (Python one-liner approach):
 # copy the detected_test.py example from detected-paradigm.md §8.2 into missions/ first
@@ -1350,7 +1350,7 @@ Full testing guide: [`.claude/context/missions/detected-paradigm.md §8`](detect
 
 The full 2026 competition run is built as five standalone chunk files directly
 in `missions/` plus a combinator in `missions/task_full_2026.py`.
-Each chunk can be run independently with `ros2 run mongla_planner mission <name>`.
+Each chunk can be run independently with `ros2 run arati_planner mission <name>`.
 The flat layout is required: `discover()` only globs `missions/*.py` (non-recursive).
 
 **Mission naming convention (commit cec7f37):**
@@ -1371,27 +1371,27 @@ competition launch — inference only runs for the task that needs it.
 
 ```python
 # resume forward detector before gate search
-mongla.resume_detector('forward')   # → ros2 param set /mongla_detector_forward paused false
+arati.resume_detector('forward')   # → ros2 param set /arati_detector_forward paused false
 
 # ... gate task body ...
 
 # pause again when done (frees GPU for the next chunk's detector)
-mongla.pause_detector('forward')    # → ros2 param set /mongla_detector_forward paused true
+arati.pause_detector('forward')    # → ros2 param set /arati_detector_forward paused true
 ```
 
 #### Dual-camera node naming — pass `camera=`
 
 There is one naming rule for the whole stack: the detector node is
-`/mongla_detector_<camera>`, so `vision_dual.launch.py` creates
-`/mongla_detector_forward` and `/mongla_detector_downward`. Every DSL helper
+`/arati_detector_<camera>`, so `vision_dual.launch.py` creates
+`/arati_detector_forward` and `/arati_detector_downward`. Every DSL helper
 derives the node from its `camera` argument (default = the mission's sticky
 camera), so just pass `camera=`:
 
 ```python
-mongla.set_model('gate_sharks', camera='forward')   # → /mongla_detector_forward
-mongla.set_classes('gate,shark,shaw_fish', camera='forward')
-mongla.resume_detector('forward')                          # camera arg drives the node name
-mongla.set_model('bin_fire_blood', camera='downward')      # → /mongla_detector_downward
+arati.set_model('gate_sharks', camera='forward')   # → /arati_detector_forward
+arati.set_classes('gate,shark,shaw_fish', camera='forward')
+arati.resume_detector('forward')                          # camera arg drives the node name
+arati.set_model('bin_fire_blood', camera='downward')      # → /arati_detector_downward
 ```
 
 #### Bounded search — never infinite forward
@@ -1401,14 +1401,14 @@ Every search loop has an explicit budget and a yaw-sweep fallback:
 ```python
 MAX_STEPS = 20
 for _ in range(MAX_STEPS):
-    if mongla.detected('gate', stale_after=1.0):
+    if arati.detected('gate', stale_after=1.0):
         break
-    mongla.move_forward(1.5, gain=40)    # 1.5 s steps — short enough to re-check
+    arati.move_forward(1.5, gain=40)    # 1.5 s steps — short enough to re-check
 else:
     for _ in range(18):                  # 18 × 20° = 360° orbit fallback
-        if mongla.detected('gate', stale_after=0.5):
+        if arati.detected('gate', stale_after=0.5):
             break
-        mongla.yaw_right(20); mongla.pause(1.0)
+        arati.yaw_right(20); arati.pause(1.0)
 ```
 
 #### Gate pass with bbox-fill exit (`move`)
@@ -1417,7 +1417,7 @@ The gate chunk exits forward drive when the gate bbox fills 80% of the frame —
 that's exactly what `move` does:
 
 ```python
-mongla.vision.move('gate', fwd=80, mode='height', gain=35, duration=25)
+arati.vision.move('gate', fwd=80, mode='height', gain=35, duration=25)
 # exits automatically when the gate fills 80% of frame height = "through"
 ```
 
@@ -1428,8 +1428,8 @@ offset. Pass `lat`/`fwd` — never `yaw` — to centre over the bin:
 
 ```python
 # Centre over the bin: lat (left/right) + fwd (fore/aft surge), no yaw.
-mongla.use_camera('downward')
-mongla.vision.align('fire', lat=0, fwd=0, err=30, gain=30, duration=20)
+arati.use_camera('downward')
+arati.vision.align('fire', lat=0, fwd=0, err=30, gain=30, duration=20)
 ```
 
 Tuning that used to be per-call kwargs (`kp_lat`, deadband) is now ROS params —
@@ -1442,9 +1442,9 @@ align itself, and always name the channel from `competition_config.py` — a mis
 that hard-codes a number fails `test_missions_never_hard_code_a_payload_channel.py`:
 
 ```python
-mongla.fire(DROPPER_1_CHANNEL)
-if mongla.vision.align('hole', lat=0, err=14, gain=12, duration=15):
-    mongla.fire(TORPEDO_1_CHANNEL)    # only when locked dead-on
+arati.fire(DROPPER_1_CHANNEL)
+if arati.vision.align('hole', lat=0, err=14, gain=12, duration=15):
+    arati.fire(TORPEDO_1_CHANNEL)    # only when locked dead-on
 ```
 
 ### Pool-day constants (`competition_config.py`)
@@ -1452,7 +1452,7 @@ if mongla.vision.align('hole', lat=0, err=14, gain=12, duration=15):
 All depths, headings, bbox fractions, and search budgets live in one file:
 
 ```python
-from mongla_planner.missions.competition_config import (
+from arati_planner.missions.competition_config import (
     GATE_SEARCH_DEPTH_M,    # -0.4  — initial mission depth
     GATE_PASS_DEPTH_M,      # -0.6  — depth for gate opening
     GATE_PASS_BBOX_FRAC,    # 0.80  — gate height fill = "through"
@@ -1473,26 +1473,26 @@ readings after navigation.
 
 ```python
 # missions/task_full_2026.py  — detected()-paradigm sequential combinator
-def run(mongla, log=None):
-    mongla.mission_reset()
+def run(arati, log=None):
+    arati.mission_reset()
     gate    = _chunk('task_gate')
     slalom  = _chunk('task_slalom')
     _bin    = _chunk('task_bin')
     torpedo = _chunk('task_torpedo')
     _return = _chunk('task_return')
     try:
-        mongla.pause(10.0)
-        mongla.arm()
-        mongla.set_depth(GATE_SEARCH_DEPTH_M, timeout=30)
+        arati.pause(10.0)
+        arati.arm()
+        arati.set_depth(GATE_SEARCH_DEPTH_M, timeout=30)
         for name, chunk in [('gate',gate),('slalom',slalom),('bin',_bin),
                              ('torpedo',torpedo),('return',_return)]:
             try:
-                chunk.run(mongla)
+                chunk.run(arati)
             except Exception as exc:
                 if log: log(f'[MISSION] {name} FAILED: {exc} — continuing')
     finally:
-        never_fails(mongla.stop, log=log, name='stop')   # contained: tidying
-        mongla.disarm()                                  # NOT contained: the safety path
+        never_fails(arati.stop, log=log, name='stop')   # contained: tidying
+        arati.disarm()                                  # NOT contained: the safety path
 ```
 
 ### A declared plan (`run_plan`)
@@ -1503,12 +1503,12 @@ supposed to give (per-task skip, structured outcomes, a deadline per task) is no
 the DSL itself, and a mission declares rather than sequences:
 
 ```python
-mongla.use_budget(900, reserve_s=60)
-mongla.run_plan([
-    mongla.step('gate',   points=100, worst_case_s=120, run=gate,
+arati.use_budget(900, reserve_s=60)
+arati.run_plan([
+    arati.step('gate',   points=100, worst_case_s=120, run=gate,
                 fallback=blind_transit, fallback_s=25, fallback_points=40),
-    mongla.step('bins',   points=200, worst_case_s=180, run=bins),
-    mongla.step('flares', points=50,  worst_case_s=90,  run=flares),
+    arati.step('bins',   points=200, worst_case_s=180, run=bins),
+    arati.step('flares', points=50,  worst_case_s=90,  run=flares),
 ])
 ```
 
@@ -1521,17 +1521,17 @@ puts every outcome on the scorecard.
 
 ```bash
 # Right: runnable today (gate_sharks.pt exists)
-ros2 run mongla_planner mission task_gate
-ros2 run mongla_planner mission task_return
+ros2 run arati_planner mission task_gate
+ros2 run arati_planner mission task_return
 
 # pending: logic test (model missing — verify search + timeout + abort flow)
-ros2 run mongla_planner mission task_slalom
-ros2 run mongla_planner mission task_bin
-ros2 run mongla_planner mission task_torpedo
+ros2 run arati_planner mission task_slalom
+ros2 run arati_planner mission task_bin
+ros2 run arati_planner mission task_torpedo
 
 # full 5-task runs
-ros2 run mongla_planner mission task_full_2026   # detected-paradigm
-ros2 run mongla_planner mission sauvc_full       # a declared plan (run_plan)
+ros2 run arati_planner mission task_full_2026   # detected-paradigm
+ros2 run arati_planner mission sauvc_full       # a declared plan (run_plan)
 ```
 
 See `packages/README.md §3` for per-chunk expected outputs and `models/README.md §Competition models` for model status.
@@ -1568,8 +1568,8 @@ See `packages/README.md §3` for per-chunk expected outputs and `models/README.m
 - **`align` with no axis raises `ValueError`.** You must pass a number to
   at least one of `lat=`, `yaw=` (or, downward, `fwd=`) (`0` = centre). `depth=` is
   not an argument at all: it raises `TypeError`. Target itself
-  may be a class string, a `mongla.models.<alias>.<class>` ClassRef, or
-  sticky `mongla.target` — but the axis is never optional.
+  may be a class string, a `arati.models.<alias>.<class>` ClassRef, or
+  sticky `arati.target` — but the axis is never optional.
 - **No `fallback` means no search.** A vision verb that can't see the
   target just runs out its `duration` and returns a falsy `VisionResult`
   (`LOST`/`TIMEOUT`); it never spins in place looking. If the target may
@@ -1582,7 +1582,7 @@ See `packages/README.md §3` for per-chunk expected outputs and `models/README.m
 - **Open-loop seconds are NOT distances.** Currents and battery
   state change the metres-per-second mapping every run. Use vision
   verbs for precision; use open-loop for *getting close*.
-- **`mongla.stop()` between vision verbs is usually unnecessary** —
+- **`arati.stop()` between vision verbs is usually unnecessary** —
   every vision verb exits with a neutral demand. Add `stop` only
   if you need an *extra* settle pause.
 
@@ -1590,12 +1590,12 @@ See `packages/README.md §3` for per-chunk expected outputs and `models/README.m
 
 ## 10. Cross-references
 
-- Board verbs (one `SROT_MOVE` each): `src/mongla_control/mongla_control/fc/srot_fc.py`
-- The verb registry:              `src/mongla_control/mongla_control/commands.py`
-- Vision loop body:               `src/mongla_control/mongla_control/motion_vision/`
-- Vision state cache:             `src/mongla_manager/mongla_manager/vision_state.py`
-- DSL surface:                    `src/mongla_planner/mongla_planner/mongla_dsl.py`
-- ROS param defaults:             `src/mongla_manager/mongla_manager/vision_tunables.py`; set them under `nodes:` in `~/mongla/deck/bringup.yaml`
+- Board verbs (one `SROT_MOVE` each): `src/arati_control/arati_control/fc/srot_fc.py`
+- The verb registry:              `src/arati_control/arati_control/commands.py`
+- Vision loop body:               `src/arati_control/arati_control/motion_vision/`
+- Vision state cache:             `src/arati_manager/arati_manager/vision_state.py`
+- DSL surface:                    `src/arati_planner/arati_planner/arati_dsl.py`
+- ROS param defaults:             `src/arati_manager/arati_manager/vision_tunables.py`; set them under `nodes:` in `~/arati/deck/bringup.yaml`
 - CLI cookbook (deck one-liners): `README.md` §9
 - Architecture (visual flow):     `.claude/context/perception/vision-architecture.md`
 - Roadmap (what's next):          `.claude/context/ROADMAP.md`

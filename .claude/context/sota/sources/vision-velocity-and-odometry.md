@@ -530,7 +530,7 @@ here, but **no source and no measurement — this is labelled speculation.**
 
 **Key point: Unusually little, because none of the expensive parts are new.** `tools/bench/xfeat_export.py`,
 the 2.7 MB ONNX, the matching + `USAC_MAGSAC` path in
-`src/mongla_vision/mongla_vision/anchor/anchor.py`, and the Mirpur bench protocol all exist.
+`src/arati_vision/arati_vision/anchor/anchor.py`, and the Mirpur bench protocol all exist.
 The work is: point it at consecutive downward frames instead of a stored reference, recover
 the **similarity** (not homography — the floor is a known plane and the full 8-DOF fit is
 over-parameterised and less stable), de-rotate with the IMU exactly as LK does, scale by
@@ -654,7 +654,7 @@ not as verbatim citations of a named source.** Only the fourth bullet is from a 
 3. **Key point: Caustics suppression as a per-anchor pre-processing stage — WE ALREADY SHIP ONE, and
    an earlier draft of this section was wrong to imply otherwise.** `caustics` is a launch
    switch bound to `caustic_suppression` in
-   `src/mongla_vision/mongla_vision/flow/flow_node.py`. What ships, from `measured-bars.md`:
+   `src/arati_vision/arati_vision/flow/flow_node.py`. What ships, from `measured-bars.md`:
    **grey erosion 7×7, applied per anchor only when the frame is caustic**; a detector of
    `top-hat(9×9) mean / frame mean` with threshold **0.07** (caustic-free Mirpur indoor and
    final_run max **0.051**; RoboSub downward-in-sun min **0.090**, up to 0.21), costing
@@ -726,7 +726,7 @@ altitude measurement.
 
 ### 5a-bis. We already have a second, independent height instrument — and it is not in `sota-vo-depth.md` §5
 
-`src/mongla_vision/mongla_vision/flow/tile_grating.py` recovers height from the
+`src/arati_vision/arati_vision/flow/tile_grating.py` recovers height from the
 **spatial period of the pool's floor tiles**: `h = f_px · tile_m / pitch_px` — the same
 pinhole relation, run backwards, with the tile pitch as the known length. `usable_height_m()`
 bounds where it works (`MIN_PERIOD_PX`, frame size). There is a companion
@@ -735,7 +735,7 @@ unlike `tile_m` this instrument needs no"* site calibration. **This is §5e (kno
 objects) already implemented, as a launch switch (`tile_m`, `lane_lines`), and it is an
 independent cross-check on the pressure + flat-floor assumption** — exactly the redundancy
 the champion doctrine asks for. Its in-water accuracy is not quoted here; read
-`measured-bars.md` and the `mongla_localization` package page before relying on it.
+`measured-bars.md` and the `arati_localization` package page before relying on it.
 
 **Caution: Correction to an earlier draft of this document**: `vision.mixer_aware` is **not** about
 floor tiles. From `vision_tunables.py`: *"on srot, fit each vision frame to the mixer
@@ -1000,7 +1000,7 @@ accuracy" is the failure mode `CLAUDE.md` §8.6 names.
    and it was not attempted here.
 9b. **CHECKED, and the answer is good news.** `detection/hailo.py:351` uses
    `create_infer_model` on the production path; `InferVStreams` appears only behind
-   `MONGLA_HAILO_FORCE_BLOCKING`, a diagnostics-only flag the file itself warns against
+   `ARATI_HAILO_FORCE_BLOCKING`, a diagnostics-only flag the file itself warns against
    (*"HOLDS THE GIL for the whole ~10 ms inference and stalls the camera pump"*). **So the
    shipped node already uses the fast API**, and §14.4's freed headroom is a
    **single-context-compilation** prize, not an API-migration one. Our models are the

@@ -1,6 +1,6 @@
 # MANUAL_CONTROL from two senders is merged: one global button-edge state, and no sender or target filter (a second station can toggle arm)
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 `onManualControl()` accepts every `MANUAL_CONTROL` frame regardless of `target`, sysid or compid. It computes button press edges against one global `s_prev_buttons`. When two stations send, for example Bondor over LoRa and the companion over USB, their frames interleave in two ways:

@@ -1,6 +1,6 @@
 # Proposal: move the IMU off the shared I2C0 bus (BNO085 over SPI, or an ICM-42688-P over SPI with on-board attitude fusion)
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 The BNO085 and the Bar30 share I2C0 at 400 kHz, serviced from the core-1 sensor task. The BNO's SHTP over I2C uses clock stretching and has caused repeated trouble:

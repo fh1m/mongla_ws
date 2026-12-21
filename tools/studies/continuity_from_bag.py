@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run `continuity.analyse` on a RECORDED session -- the measurement it waits for.
 
-Why this exists. `mongla_vision/continuity.py` says, in its own docstring,
+Why this exists. `arati_vision/continuity.py` says, in its own docstring,
 that six constants protect a target lock -- the freshness ramp, `coast_s`,
 `lost_grace_s`, the Kalman `max_predict_s` and the tracker's `track_buffer` --
 and that every one is sized from the detection RATE and from the others'
@@ -28,7 +28,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'mongla_vision'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'arati_vision'))
 
 
 def main() -> int:
@@ -38,14 +38,14 @@ def main() -> int:
     # TRACKER property and /detections carries no id at all, so scoring the
     # detector topic reported `switches = 0` -- which is the absence of a
     # measurement, not a clean result. Pass --topic to score the raw detector.
-    ap.add_argument('--topic', default='/mongla/vision/forward/tracks')
+    ap.add_argument('--topic', default='/arati/vision/forward/tracks')
     ap.add_argument('--label', default='')
     args = ap.parse_args()
 
     from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
-    from mongla_vision.detection.recorded import RecordedDetections
+    from arati_vision.detection.recorded import RecordedDetections
 
-    from mongla_vision.continuity import Obs, analyse
+    from arati_vision.continuity import Obs, analyse
 
     r = SequentialReader()
     r.open(StorageOptions(uri=args.bag, storage_id='mcap'),
@@ -79,8 +79,8 @@ def main() -> int:
         bb = best.bbox
         # Normalised, so jitter is comparable across sources. The recording is
         # 640x360; read it from the box rather than assuming.
-        w = float(os.environ.get('MONGLA_FRAME_W', 640))
-        hgt = float(os.environ.get('MONGLA_FRAME_H', 360))
+        w = float(os.environ.get('ARATI_FRAME_W', 640))
+        hgt = float(os.environ.get('ARATI_FRAME_H', 360))
         # The id is a STRING on the wire (`Detection2D.id`); continuity wants
         # an int and treats -1 as unknown, so a non-numeric id stays unknown
         # rather than being hashed into a fake identity.

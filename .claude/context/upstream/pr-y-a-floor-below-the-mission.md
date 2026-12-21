@@ -1,6 +1,6 @@
 # Ask: a floor below the mission, enforced on the board
 
-From: `mongla_ws` (companion, MAVLink compid 191)
+From: `arati_ws` (companion, MAVLink compid 191)
 Date: 2026-11-10
 Status: opened 2026-11-10 as [issue #77](https://github.com/RakibulIslam1/srot-control-board/issues/77).
 Part 1 (`FS_DEPTH_MAX`) landed in [srot #197](https://github.com/Compasless/srot-control-board/pull/197)

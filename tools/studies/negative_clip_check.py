@@ -27,7 +27,7 @@ prop is not in it. Get that wrong and this reports nonsense with total
 confidence -- so render the boxes and look, the way B-59 was actually caught.
 
     python3 tools/studies/negative_clip_check.py \\
-        --model src/mongla_vision/models/gate_rescue_repair.pt --class gate \\
+        --model src/arati_vision/models/gate_rescue_repair.pt --class gate \\
         --positive Mirpur/Sun_June_21/gate.mkv \\
         --negative Mirpur/Sun_June_21/torpedo.mkv Mirpur/Sun_June_21/torpedo_1.mkv
 """

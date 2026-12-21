@@ -1,34 +1,34 @@
 ---
 name: pool-day
-description: Interactive pool-day preflight checklist runner for the Mongla vehicle (SROT board + Pi 5 / Hailo-8). Use at the start of any in-water session to verify the board link, sensors, cameras, models and disarm safety before touching thrusters.
+description: Interactive pool-day preflight checklist runner for the Arati vehicle (SROT board + Pi 5 / Hailo-8). Use at the start of any in-water session to verify the board link, sensors, cameras, models and disarm safety before touching thrusters.
 ---
 
 # Pool-Day Preflight
 
-Run the preflight sequence for the Mongla vehicle. Report pass/fail at each step. Stop and
+Run the preflight sequence for the Arati vehicle. Report pass/fail at each step. Stop and
 surface any failure with the specific fix. **Never arm thrusters from this skill.**
 
 ## Sequence
 
 1. **The gate** — on the Pi (`fh1m@kutum.local`)
    ```bash
-   ros2 run mongla_manager bringup_check --strict
+   ros2 run arati_manager bringup_check --strict
    ```
    Grades compute, vision deps, the CH340 driver (and brltty absent), the SROT board link,
    HEARTBEAT, firmware behaviour revision, barometer, failsafe, the board's yaw source,
    payload channels, both cameras, the Hailo models and their sidecars, and Pi power.
    Exit 0 = no FAIL. Report each section. To *look* rather than grade:
-   `ros2 run mongla_manager connect --watch`.
+   `ros2 run arati_manager connect --watch`.
 
 2. **Telemetry**
    ```bash
-   timeout 5 ros2 topic hz /mongla/state
+   timeout 5 ros2 topic hz /arati/state
    ```
    Published on change. No messages → the manager is not up or the board link is dead.
 
 3. **State sanity**
    ```bash
-   timeout 3 ros2 topic echo /mongla/state --once
+   timeout 3 ros2 topic echo /arati/state --once
    ```
    Confirm `armed: false`, a plausible `mode`, finite yaw and depth, battery present. A
    missing number is `NaN`, never `0.0` — and a depth value does **not** prove the barometer
@@ -36,8 +36,8 @@ surface any failure with the specific fix. **Never arm thrusters from this skill
 
 4. **Vision topics** (if running vision)
    ```bash
-   ros2 topic list | grep mongla/vision
-   timeout 5 ros2 topic hz /mongla/vision/forward/detections
+   ros2 topic list | grep arati/vision
+   timeout 5 ros2 topic hz /arati/vision/forward/detections
    ```
    Detections flowing at the camera rate. An empty list every frame with a healthy pipeline
    is the missing-sidecar failure (CLAUDE.md §4).

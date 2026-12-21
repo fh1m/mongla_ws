@@ -47,12 +47,12 @@ from typing import Optional, Sequence, Tuple
 import numpy as np
 
 _REPO = pathlib.Path(__file__).resolve().parents[2]
-for _p in ('src/mongla_localization', 'src/mongla_vision', 'tools/studies'):
+for _p in ('src/arati_localization', 'src/arati_vision', 'tools/studies'):
     sys.path.insert(0, str(_REPO / _p))
 
-from mongla_vision.flow.flow_features import (  # noqa: E402
+from arati_vision.flow.flow_features import (  # noqa: E402
     detect_corners, forward_backward_error)
-from mongla_vision.flow.flow_math import floor_depth_at  # noqa: E402
+from arati_vision.flow.flow_math import floor_depth_at  # noqa: E402
 
 from aqualoc_replay import FB_MAX_PX, LK  # noqa: E402  (one copy of the tracker settings)
 

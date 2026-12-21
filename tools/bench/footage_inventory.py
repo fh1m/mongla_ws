@@ -15,7 +15,7 @@ guess and this already cost a run.
 It also reports DATE and VENUE, so the training/held-out split can be made on
 something real rather than on whichever folder happened to be convenient.
 
-And it reports the water, from `mongla_vision.underwater` -- the same statistics
+And it reports the water, from `arati_vision.underwater` -- the same statistics
 `water_check` reads off a live camera, not a second implementation of "how
 blurry is this frame". That matters for a split: `sharp 315 / sat 160` (the gate
 approach) and `sharp 1241 / sat 28` (bin and torpedo) are two different optical
@@ -46,13 +46,13 @@ sys.path.insert(1, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) 
 from data_root import data_root  # noqa: E402
 
 # The water statistics and the CLAHE rule, from the package rather than
-# re-implemented here. `mongla_vision` imports without ROS on purpose -- see
+# re-implemented here. `arati_vision` imports without ROS on purpose -- see
 # `test_the_package_imports_without_ros.py` -- so a dev box with no rclpy runs
 # this tool.
 sys.path.insert(0, os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    'src', 'mongla_vision'))
-from mongla_vision.underwater import analyse_frames  # noqa: E402
+    'src', 'arati_vision'))
+from arati_vision.underwater import analyse_frames  # noqa: E402
 
 import argparse
 import datetime as dt

@@ -37,11 +37,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, '..', '..')
 sys.path.insert(0, HERE)
 sys.path.insert(1, os.path.dirname(HERE))
-sys.path.insert(2, os.path.join(REPO, 'src', 'mongla_vision'))
+sys.path.insert(2, os.path.join(REPO, 'src', 'arati_vision'))
 import xfeat_reliability as xr  # noqa: E402
 from archive_root import archive_root  # noqa: E402
-from mongla_vision.flow.flow_constants import _FEATURE_PARAMS, _LK_PARAMS  # noqa: E402
-from mongla_vision.flow.flow_math import solve_planar_motion  # noqa: E402
+from arati_vision.flow.flow_constants import _FEATURE_PARAMS, _LK_PARAMS  # noqa: E402
+from arati_vision.flow.flow_math import solve_planar_motion  # noqa: E402
 
 DOWNWARD = ('robosub/clips/octagon/octagon_1.mp4', 'final_run/octagon_Bottom.mkv',
             'final_run/bin.mkv')

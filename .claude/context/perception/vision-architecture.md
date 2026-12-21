@@ -1,4 +1,4 @@
-# Vision Architecture (`mongla_vision`)
+# Vision Architecture (`arati_vision`)
 
 > The vehicle is the SROT board (firmware Hengla) + a Raspberry Pi 5 with a Hailo-8. The board
 > holds depth and heading at 500 Hz; the vision verbs stream lateral, yaw and forward demand on
@@ -11,7 +11,7 @@ factory + per-source class + standalone diagnostic node.
 ## File map
 
 ```text
-src/mongla_vision/mongla_vision/
+src/arati_vision/arati_vision/
   anchor/
     anchor.py             # Hold a target with NO detection at all.
     draw.py               # Draw what the matcher is actually doing.
@@ -105,19 +105,19 @@ physical exposure timing.
 ## Topic contract
 
 ```
-/mongla/vision/<cam>/image_raw        sensor_msgs/Image            (camera_node)
-/mongla/vision/<cam>/camera_info      sensor_msgs/CameraInfo       (camera_node)
-/mongla/vision/<cam>/detections       vision_msgs/Detection2DArray (detector_node)
-/mongla/vision/<cam>/classes_filter   std_msgs/String              (detector_node, CSV class list)
-/mongla/vision/<cam>/tracks           vision_msgs/Detection2DArray (tracker_node, optional)
-/mongla/vision/<cam>/image_debug      sensor_msgs/Image            (detector_node, rate-limited)
+/arati/vision/<cam>/image_raw        sensor_msgs/Image            (camera_node)
+/arati/vision/<cam>/camera_info      sensor_msgs/CameraInfo       (camera_node)
+/arati/vision/<cam>/detections       vision_msgs/Detection2DArray (detector_node)
+/arati/vision/<cam>/classes_filter   std_msgs/String              (detector_node, CSV class list)
+/arati/vision/<cam>/tracks           vision_msgs/Detection2DArray (tracker_node, optional)
+/arati/vision/<cam>/image_debug      sensor_msgs/Image            (detector_node, rate-limited)
 ```
 
 `/classes_filter` is published once at `detector_node` startup with the initial `classes` param,
-and re-published on every live `ros2 param set /mongla_detector_<camera> classes <...>` change. Any
+and re-published on every live `ros2 param set /arati_detector_<camera> classes <...>` change. Any
 consumer — `vision_display`, logging nodes, future HUD overlays — can subscribe to get the
 current class filter without polling `ros2 param get`. This means class changes from CLI, DSL
-(`mongla.set_classes()`), or mission code (`mongla.models(...)`) all propagate automatically.
+(`arati.set_classes()`), or mission code (`arati.models(...)`) all propagate automatically.
 When a single model loads asynchronously, its last accepted class filter is
 applied under the same lock that installs and announces the ready model. A
 filter callback racing the final load stage therefore applies either to the
@@ -125,16 +125,16 @@ pending model or to the newly installed one before it reports success.
 
 ### Operators: Batighor, through the helm
 
-Batighor (`mongla_batighor`) is the operator center, off the mission path. A browser watches
+Batighor (`arati_batighor`) is the operator center, off the mission path. A browser watches
 every topic through foxglove_bridge and acts only through the helm service, which writes the
-**exact DSL surface**: `SetParameters` on `/mongla_detector_<cam>`, and the latched
+**exact DSL surface**: `SetParameters` on `/arati_detector_<cam>`, and the latched
 `active_camera` publish with pause-others/resume-target. So a camera chosen in the browser and
 one chosen by a mission are the same operation. The helm polls the detector settings once a
 second (`conf`, `nms_floor`, `nms_iou`, `active_model`, `classes`, `paused`, `models`).
 `classes` is polled, not read from `/classes_filter`, which is published VOLATILE: a late joiner
 would miss the startup value. A browser may tune only while no mission runs, and only the pilot
 switches the camera, so a running mission is never steered from under it.
-[`packages/mongla_batighor`](../packages/mongla_batighor/README.md).
+[`packages/arati_batighor`](../packages/arati_batighor/README.md).
 
 `/tracks` uses the same message type as `/detections`. The difference:
 - `Detection2D.id` is populated with a stable tracker integer ID (stringified; Roboflow OC-SORT by default)
@@ -142,8 +142,8 @@ switches the camera, so a running mission is never steered from under it.
 - Entries with `score=0.0` are Kalman-only predictions (detector missed that frame)
 
 **The vision control loop reads `/detections` first; `/tracks` only fills a gap
-when `vision.coast_s>0`.** `VisionState` (in `mongla_manager`) subscribes
-`/mongla/vision/<cam>/detections` (primary, authoritative) + `camera_info`, and
+when `vision.coast_s>0`.** `VisionState` (in `arati_manager`) subscribes
+`/arati/vision/<cam>/detections` (primary, authoritative) + `camera_info`, and
 computes `bbox_error()` in normalized pixels via `info_seen()`-gated scaling — so
 a box visible on the operator HUD is a box the controller acts on. It **also**
 subscribes `/tracks` as the **coast source**, but consults it ONLY when
@@ -256,7 +256,7 @@ the per-frame safety guard, complementary to the arrival brake (end-of-command).
  5. Red "STALE FRAME" banner across top if `healthy=False`
 
 **UI strip (150 px below video)** — `_render_ui_strip()` builds on a dark `C_BG` surface:
- - Header bar: `MONGLA`, FPS and a LIVE/VIDEO badge; accent separator below
+ - Header bar: `ARATI`, FPS and a LIVE/VIDEO badge; accent separator below
  - Left block: `[PERCEPTION]` → `[CLASSES]` → `[ALIGNMENT]` panels (SRC/FPS/DET/TGT status)
  - Right block (right-anchored):
    - `[STATE]` panel: DEPTH / YAW / MODE / BATT / ARMED
@@ -265,7 +265,7 @@ the per-frame safety guard, complementary to the arrival brake (end-of-command).
    - Depth gauge (22×72 px, 0–5 m scale): fill + indicator line, always visible with `?` when no data; updates at 20 Hz
  - Footer: full-width heading tape (±60°, cardinal marks, 3-digit readout above center)
 
-**Real-time instruments**: `auv_manager_node` publishes `/mongla/state` at 20 Hz via
+**Real-time instruments**: `auv_manager_node` publishes `/arati/state` at 20 Hz via
 `_fast_state_tick()` (fresh board yaw + depth, reusing cached armed/mode/battery). The slower
 `telemetry_tick` at 2 Hz handles logging and armed/mode/battery cache updates. This keeps the
 compass needle and depth bar latency under 50 ms even though a full telemetry log line only
@@ -285,7 +285,7 @@ into a bug report.
 ### Model files
 
 Drop `<stem>.pt` (dev box) / `<stem>.hef` (vehicle) + `<stem>.yaml` into
-`src/mongla_vision/models/`. On the vehicle the `.yaml` is mandatory: a `.hef`
+`src/arati_vision/models/`. On the vehicle the `.yaml` is mandatory: a `.hef`
 carries no class names, and without it every frame is a silent `[]`.
 The YAML maps integer class ids to human names:
 
@@ -298,19 +298,19 @@ names:
 The detector logs the full class table at startup. Pass the **stem** (no `.pt`):
 
 ```bash
-ros2 launch mongla_vision vision.launch.py camera:=forward model:=gate_sharks classes:=gate
-ros2 launch mongla_vision vision.launch.py camera:=forward model:=sauvc_sim classes:=qual_gate,orange_flare
+ros2 launch arati_vision vision.launch.py camera:=forward model:=gate_sharks classes:=gate
+ros2 launch arati_vision vision.launch.py camera:=forward model:=sauvc_sim classes:=qual_gate,orange_flare
 ```
 
 ### Switching class filter live
 
 The `classes` param is a post-inference allowlist — the model runs its full
 forward pass; only matching boxes are published. Change it without restarting
-(node = `/mongla_detector_<camera>`):
+(node = `/arati_detector_<camera>`):
 
 ```bash
-ros2 param set /mongla_detector_forward classes gate
-ros2 param set /mongla_detector_forward classes "gate,flare"
+ros2 param set /arati_detector_forward classes gate
+ros2 param set /arati_detector_forward classes "gate,flare"
 ```
 
 ### Offline testing with `video_file`
@@ -318,7 +318,7 @@ ros2 param set /mongla_detector_forward classes "gate,flare"
 Run the full pipeline on a pre-recorded `.mp4` / `.avi`:
 
 ```bash
-ros2 launch mongla_vision vision.launch.py camera:=forward \
+ros2 launch arati_vision vision.launch.py camera:=forward \
     video_file:=/path/to/pool_run.mp4 model:=gate_sharks classes:=gate
 ```
 
@@ -364,26 +364,26 @@ box.
 The control loop owns thrust; the planner asks for an outcome. Vision
 verbs are the bridge. The 2026-06 rewrite replaced the old 9-verb axis API
 with **exactly two** pixel-native verbs, `vision_align` and `vision_move`,
-backed by two loops in `mongla_control/motion_vision/`:
+backed by two loops in `arati_control/motion_vision/`:
 
 | Loop (`motion_vision/`) | Action verb | Facade (`vision_verbs.py`) | DSL (`vision_dsl.py`) |
 |---------------------------|-------------|----------------------------|-----------------------|
-| `align_loop` | `vision_align` | `VisionVerbs.vision_align` | `mongla.vision.align` |
-| `move_loop`  | `vision_move`  | `VisionVerbs.vision_move`  | `mongla.vision.move`  |
+| `align_loop` | `vision_align` | `VisionVerbs.vision_align` | `arati.vision.align` |
+| `move_loop`  | `vision_move`  | `VisionVerbs.vision_move`  | `arati.vision.move`  |
 
 ```
 mission script
   v
-mongla.vision.align(target, yaw=0, lat=0)      # vision_dsl._VisionDSL
+arati.vision.align(target, yaw=0, lat=0)      # vision_dsl._VisionDSL
   v
-/mongla/move action  (Move.Goal carries the vision_align / vision_move fields)
+/arati/move action  (Move.Goal carries the vision_align / vision_move fields)
   v
 auv_manager_node
   +-- _vision_state_for(camera)        -- lazy VisionState per camera
   +-- wait_vision_state_ready(...)     -- one-time preflight, polling-only
-  +-- mongla.vision_align(...)         -- VisionVerbs mixin
+  +-- arati.vision_align(...)         -- VisionVerbs mixin
         v
-mongla_control.motion_vision.align_loop   (move_loop for vision_move)
+arati_control.motion_vision.align_loop   (move_loop for vision_move)
   +-- reads VisionState.bbox_error(target)            -- normalized pixel error
   +-- 50 Hz  fc.manual(fwd, lat, yaw) -- one MANUAL_CONTROL frame, STABILIZE
   +-- gain clamps every axis (hard max-speed cap)
@@ -410,9 +410,9 @@ optionally holding a lateral pixel offset (`maintain`); it never re-centres
 yaw/depth (the board holds both).
 
 Search and recovery are **not** verbs: the mission DSL owns them via
-`mongla.detected()` poll loops and the `fallback=` search function passed
+`arati.detected()` poll loops and the `fallback=` search function passed
 to either verb (see [`client-and-dsl-api.md`](../missions/client-and-dsl-api.md)).
-Model + class switching lives in `mongla_planner/model_context.py`
+Model + class switching lives in `arati_planner/model_context.py`
 (`ClassRef` → `set_model` + `set_classes`) and runs before each goal.
 
 These two verbs plus the standalone `fire` verb (a board channel over
@@ -436,28 +436,28 @@ leave it off:
 
 ```python
 # Centre a bin under the AUV on the downward camera
-mongla.set_depth(BIN_DEPTH_M)
-mongla.camera = 'downward'
-mongla.vision.align('bin', lat=0, fwd=0, err=30, duration=20)
+arati.set_depth(BIN_DEPTH_M)
+arati.camera = 'downward'
+arati.vision.align('bin', lat=0, fwd=0, err=30, duration=20)
 ```
 
 Full axis remap: [`downward-camera.md`](downward-camera.md).
 
 ### Camera switching in a mission
 
-`mongla.camera` is a sticky string attribute on `MonglaMission`. Assign it to switch which camera
-all subsequent `mongla.vision.*` calls use:
+`arati.camera` is a sticky string attribute on `AratiMission`. Assign it to switch which camera
+all subsequent `arati.vision.*` calls use:
 
 ```python
 # Phase 1: gate with forward camera (default)
-mongla.camera = 'forward'
-mongla.vision.align('gate', yaw=0, lat=0, duration=15)
-mongla.vision.move('gate', fwd=80, mode='area', gain=35, duration=20)
+arati.camera = 'forward'
+arati.vision.align('gate', yaw=0, lat=0, duration=15)
+arati.vision.move('gate', fwd=80, mode='area', gain=35, duration=20)
 
 # Switch to downward camera for bin task
-mongla.camera = 'downward'
-mongla.target  = 'bin'
-mongla.vision.align(lat=0, fwd=0, err=30, duration=20)   # target falls back to mongla.target='bin'
+arati.camera = 'downward'
+arati.target  = 'bin'
+arati.vision.align(lat=0, fwd=0, err=30, duration=20)   # target falls back to arati.target='bin'
 ```
 
 The camera name must match a running `camera_node` profile — verify with
@@ -466,21 +466,21 @@ The camera name must match a running `camera_node` profile — verify with
 Verifying the chain before pool day:
 
 ```
-ros2 run mongla_vision vision_check                 # the whole mission graph graded
-ros2 run mongla_vision vision_thrust_check          # detection -> demand, disarmed?
-ros2 run mongla_planner mission demo_find_person    # full mission rehearsal
+ros2 run arati_vision vision_check                 # the whole mission graph graded
+ros2 run arati_vision vision_thrust_check          # detection -> demand, disarmed?
+ros2 run arati_planner mission demo_find_person    # full mission rehearsal
 ```
 
 ### Payload actuation
 
 There is no payload board and nothing to auto-detect. The payload is the SROT board's own
 PCA9685 expander, driven over the same MAVLink link (`SrotPayload` in
-`mongla_control/fc/srot_fc.py`):
+`arati_control/fc/srot_fc.py`):
 
 ```
-MonglaMission.fire(channel)
+AratiMission.fire(channel)
   v
-Mongla.fire(fire_channel)            # 'fire' COMMANDS verb
+Arati.fire(fire_channel)            # 'fire' COMMANDS verb
   v
 SrotPayload.fire(channel)            # BOARD channel N, the same n as SERVO{n}_ROLE
   v
@@ -491,8 +491,8 @@ SROT board PCA9685 -> switch -> actuator
 The board's role for the channel decides: a SWITCH channel fires, a servo or unroled
 channel is refused with the board's fireable list in the message, and `0` — every payload
 constant in `competition_config.py` until the payload is wired — is refused.
-`ros2 run mongla_manager connect` lists the fireable channels.
+`ros2 run arati_manager connect` lists the fireable channels.
 
 There is **no** vision-fire verb. Missions compose vision with a fire, either mid-hold
 (`align(..., hold=4, fire=TORPEDO_1_CHANNEL)`) or after a confirmed lock:
-`if mongla.vision.align('hole', lat=0): mongla.fire(TORPEDO_1_CHANNEL)`.
+`if arati.vision.align('hole', lat=0): arati.fire(TORPEDO_1_CHANNEL)`.

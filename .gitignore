@@ -77,9 +77,9 @@ mission_scoreboard_*.json
 # Except the vehicle's own models, versioned in Git LFS (.gitattributes): the
 # trained weights, the export and the compiled graph, beside the <stem>.yaml
 # sidecar that is mandatory on the Hailo. Anywhere else these stay ignored.
-!src/mongla_vision/models/*.pt
-!src/mongla_vision/models/*.onnx
-!src/mongla_vision/models/*.hef
+!src/arati_vision/models/*.pt
+!src/arati_vision/models/*.onnx
+!src/arati_vision/models/*.hef
 trt_export.log
 
 # ─── Generated package files we DO check in ────────────────────────────

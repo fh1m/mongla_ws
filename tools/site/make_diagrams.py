@@ -222,15 +222,15 @@ def package_map():
                  f'L{x2 + 9 * math.cos(a2):.1f},{y2 + 9 * math.sin(a2):.1f} z" fill="{col}"/>')
 
     # the clients
-    box(32, 100, 300, 130, 'mongla_planner', ['the mission DSL, the `mongla` CLI,', 'missions and state machines'],
-        DIM, "mongla arm · mission sauvc_full")
-    box(32, 262, 300, 130, 'mongla_vision', ['cameras → Hailo-8 → tracker →', 'the lock ladder · optical flow'],
+    box(32, 100, 300, 130, 'arati_planner', ['the mission DSL, the `arati` CLI,', 'missions and state machines'],
+        DIM, "arati arm · mission sauvc_full")
+    box(32, 262, 300, 130, 'arati_vision', ['cameras → Hailo-8 → tracker →', 'the lock ladder · optical flow'],
         SEA, 'detections · lock · velocity')
-    box(32, 424, 300, 130, 'mongla_localization', ['right-invariant EKF on the board IMU;', 'late measurements replayed'],
-        SEA, '/mongla/odom')
+    box(32, 424, 300, 130, 'arati_localization', ['right-invariant EKF on the board IMU;', 'late measurements replayed'],
+        SEA, '/arati/odom')
 
     # the road: one action, one state topic
-    box(400, 100, 250, 130, 'mongla_interfaces', ['one action:  /mongla/move', 'one topic:   /mongla/state'],
+    box(400, 100, 250, 130, 'arati_interfaces', ['one action:  /arati/move', 'one topic:   /arati/state'],
         RED, '25 verbs, one goal at a time')
     arrow(332, 165, 396, 165, RED_L)
     o.append(f'<path d="M332,310 H690 V200 H712" fill="none" stroke="{SEA_L}" stroke-width="1.6"/>'
@@ -241,16 +241,16 @@ def package_map():
 
     # the operator center is one more client of the action; runtime is how
     # every node above runs (spin, parameters, launch defaults, restarts)
-    box(400, 424, 250, 62, 'mongla_batighor', [], DIM, 'the helm: goals on /mongla/move')
+    box(400, 424, 250, 62, 'arati_batighor', [], DIM, 'the helm: goals on /arati/move')
     arrow(525, 424, 525, 234, RED_L, dash=True)
-    box(400, 494, 250, 62, 'mongla_runtime', [], DIM, 'how every node runs')
+    box(400, 494, 250, 62, 'arati_runtime', [], DIM, 'how every node runs')
 
     # the one node, the library, the cable, the board
-    box(720, 100, 408, 130, 'mongla_manager', ['auv_manager_node: the ONLY node',
+    box(720, 100, 408, 130, 'arati_manager', ['auv_manager_node: the ONLY node',
         'on the board. Serves the action,', 'runs the vision loops, publishes state'], RED,
         'start · connect · bringup_check')
     arrow(650, 165, 716, 165, RED_L)
-    box(720, 262, 408, 130, 'mongla_control', ['the verbs and the board driver.',
+    box(720, 262, 408, 130, 'arati_control', ['the verbs and the board driver.',
         'A library, no nodes: one class,', 'one board, one link'], RED, 'SrotFC · srot_protocol')
     arrow(924, 230, 924, 258, RED_L)
 
@@ -272,7 +272,7 @@ def package_map():
 # ── 5. the first swim: the route from above, the depth by phase, the turn ─
 def first_swim():
     """The control-only route, drawn as the route. The numbers are read from
-    missions/out_and_back.py and the leg limit from mongla.py, so the drawing
+    missions/out_and_back.py and the leg limit from arati.py, so the drawing
     cannot disagree with the code. Phases the board ends by itself (the dive,
     the turn, the climb) have no measured duration yet: they get a fixed width
     marked 'unmeasured', not a guess."""
@@ -288,8 +288,8 @@ def first_swim():
                 except ValueError:
                     pass                    # a computed value; none of these is read
         return out
-    C = consts('src/mongla_planner/mongla_planner/missions/out_and_back.py')
-    leg = consts('src/mongla_control/mongla_control/mongla.py')['MAX_TURN_LEG_DEG']
+    C = consts('src/arati_planner/arati_planner/missions/out_and_back.py')
+    leg = consts('src/arati_control/arati_control/arati.py')['MAX_TURN_LEG_DEG']
     W, H = 1160, 530
     o = [head(W, H, 'The control-only swim: out through the gate, a clockwise half turn, back, and the kill switch')]
     o.append(f'<rect width="{W}" height="{H}" fill="#05070a"/>')
@@ -371,7 +371,7 @@ def precedence():
     anything wins. Defaults are read out of bringup.launch.py, so the bottom
     row cannot disagree with the file; the other two rows are an example."""
     import ast
-    tree = ast.parse(pathlib.Path('src/mongla_manager/launch/bringup.launch.py').read_text())
+    tree = ast.parse(pathlib.Path('src/arati_manager/launch/bringup.launch.py').read_text())
     default = {}
     for n in ast.walk(tree):
         if isinstance(n, ast.Call) and getattr(n.func, 'id', '') == 'DeclareLaunchArgument' \
@@ -381,7 +381,7 @@ def precedence():
                     default[n.args[0].value] = k.value.value
     keys = ['vision', 'pool_depth_m', 'medium', 'conf']
     layers = [('TYPED', 'name:=value on the command line', {'pool_depth_m': '1.4', 'medium': 'air'}),
-              ('THE FILE', '~/.mongla/bringup.yaml', {'vision': 'true', 'pool_depth_m': '1.6'}),
+              ('THE FILE', '~/.arati/bringup.yaml', {'vision': 'true', 'pool_depth_m': '1.6'}),
               ('THE DEFAULT', 'written in bringup.launch.py', {k: default[k] for k in keys})]
     W, H = 1160, 470
     x0, cw, y0, rh = 300, 200, 130, 62
@@ -421,7 +421,7 @@ def precedence():
         o.append(txt(cx, yr + 6, layers[win[k]][2][k], 'v', 'middle'))
     for i, ln in enumerate(('A file key that no launch argument declares refuses the launch and names the closest real one.',
                             'A misspelt name:=value is ignored by ros2 launch without a word, which is why the file is the safer place.',
-                            'MONGLA_BRINGUP=none ignores the file; MONGLA_BRINGUP=/other/file.yaml reads another one.')):
+                            'ARATI_BRINGUP=none ignores the file; ARATI_BRINGUP=/other/file.yaml reads another one.')):
         o.append(txt(32, yr + 44 + 16 * i, ln, 'l'))
     o.append('</svg>')
     return '\n'.join(o)

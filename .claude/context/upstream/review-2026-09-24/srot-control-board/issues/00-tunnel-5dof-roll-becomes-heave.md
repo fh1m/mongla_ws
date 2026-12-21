@@ -6,7 +6,7 @@
 - every code site a new frame has to touch, not just the matrix;
 - the per-motor parameters the custom thruster needs.
 
-Host counterpart: fh1m/mongla_ws#9.
+Host counterpart: Compasless/arati_ws#9.
 
 ## Summary
 On the 5-thruster CAD hull, the fixed `vectored_6dof` matrix cannot separate surge, sway and yaw under **any** wiring. A roll demand becomes pure heave. The roll rate-PID integrator can never be satisfied, and the CoB trim learner then moves that integrator into `s_trim_roll`. That trim is a standing heave bias the depth loop has to fight, so two integrators end up winding against each other.

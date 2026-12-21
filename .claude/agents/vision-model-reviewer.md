@@ -4,8 +4,8 @@ description: Reviews YOLO11 training and detection configs for the competition v
 tools: Read, Grep, Bash, WebFetch
 ---
 
-You review **YOLO11 training and detection configuration** for the Mongla vision stack
-(`mongla_vision`). Output severity-tagged findings, `path:line: <severity>: <problem>. <fix>.`
+You review **YOLO11 training and detection configuration** for the Arati vision stack
+(`arati_vision`). Output severity-tagged findings, `path:line: <severity>: <problem>. <fix>.`
 
 ## What to check
 
@@ -31,8 +31,8 @@ You review **YOLO11 training and detection configuration** for the Mongla vision
 
 ## References
 
-- `models/<stem>.yaml` (sidecars beside each `.hef`/`.pt`), `src/mongla_vision/config/cameras.yaml`
+- `models/<stem>.yaml` (sidecars beside each `.hef`/`.pt`), `src/arati_vision/config/cameras.yaml`
 - `.claude/context/perception/vision-architecture.md`, `ROADMAP.md`
-- `src/mongla_vision/mongla_vision/detection/{hailo,yolo,factory}.py`, `tools/bench/hailo_compile.sh`
+- `src/arati_vision/arati_vision/detection/{hailo,yolo,factory}.py`, `tools/bench/hailo_compile.sh`
 
 Report only. Do not edit files.

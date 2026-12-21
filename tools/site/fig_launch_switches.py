@@ -48,7 +48,7 @@ def table():
             else:
                 quiet.append(f'{k}:={v}')
     cols = sorted(set().union(*(r for _, r in rows)),
-                  key=lambda c: (c.split('/')[0] != 'mongla_manager', c.split('/')[0], c))
+                  key=lambda c: (c.split('/')[0] != 'arati_manager', c.split('/')[0], c))
     return rows, cols, quiet
 
 
@@ -77,7 +77,7 @@ def draw(rows, cols, quiet):
     ax.set_axisbelow(True)
     fig.text(0.02, 0.95, 'What each bringup switch starts', color=INK, fontsize=14,
              weight='bold', va='top')
-    fig.text(0.02, 0.905, 'ros2 launch mongla_manager bringup.launch.py <line>   '
+    fig.text(0.02, 0.905, 'ros2 launch arati_manager bringup.launch.py <line>   '
              '-- each dot is a process the launch file starts, rendered from the source',
              color=MUTED, fontsize=9.5, va='top')
     fig.text(0.745, 0.86, f'{len(quiet)} switches start nothing new;\n'

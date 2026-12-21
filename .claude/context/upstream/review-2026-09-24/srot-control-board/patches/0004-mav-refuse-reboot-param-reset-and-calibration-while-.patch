@@ -22,7 +22,7 @@ which refuses rather than guessing). PREFLIGHT_STORAGE p1=1 (save) stays
 allowed - it changes nothing live.
 
 Crosses the companion contract (behaviour, not wire constants):
-JETSON_COMMS.md updated. mongla_ws's calibrate_depth already gates on
+JETSON_COMMS.md updated. arati_ws's calibrate_depth already gates on
 disarmed, so its normal path is unaffected.
 
 ---

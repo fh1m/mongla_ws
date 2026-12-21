@@ -7,7 +7,7 @@
 > perturb a mission unless you explicitly turn it on.
 
 One idea unifies all three: **one folder per pool session holds everything for a run.**
-`MONGLA_RUN_DIR` (default `~/mongla_runs`) is where scorecards land and where
+`ARATI_RUN_DIR` (default `~/arati_runs`) is where scorecards land and where
 `pool_record.sh` writes bags — so after a session you grab one directory and have the
 telemetry, the bag, and the per-verb scorecard together.
 
@@ -23,18 +23,18 @@ and whether it was dirty. A result is evidence only for the code that produced i
 
 **Pin the run folder in EVERY terminal** (same label = same folder):
 ```bash
-cd ~/Ros_workspaces/mongla_ws && source install/setup.bash
-source tools/pool/pool_session.sh gate_am     # exports MONGLA_RUN_DIR + ROS_LOG_DIR
+cd ~/Ros_workspaces/arati_ws && source install/setup.bash
+source tools/pool/pool_session.sh gate_am     # exports ARATI_RUN_DIR + ROS_LOG_DIR
 ```
 
 **Terminal 1 — preflight + vehicle + telemetry + live viz** (the launch file is the
-`ros2 run mongla_manager start` equivalent that *also* wires vision + Foxglove; the same
+`ros2 run arati_manager start` equivalent that *also* wires vision + Foxglove; the same
 `-p` params become `arg:=`, and an empty `mav_device` finds the board):
 ```bash
-ros2 run mongla_manager bringup_check  # graded preflight; fix any FAIL first
-ros2 launch mongla_manager bringup.launch.py vision:=true batighor:=true
+ros2 run arati_manager bringup_check  # graded preflight; fix any FAIL first
+ros2 launch arati_manager bringup.launch.py vision:=true batighor:=true
 ```
-> Prefer your existing `ros2 run mongla_manager start …`? It has no Foxglove arg — start
+> Prefer your existing `ros2 run arati_manager start …`? It has no Foxglove arg — start
 > the bridge yourself in a spare terminal:
 > `ros2 run foxglove_bridge foxglove_bridge --ros-args -p port:=8765 -p use_compression:=true -p include_hidden:=true`
 
@@ -45,27 +45,27 @@ tools/pool/pool_record.sh record gate_am         # Ctrl-C to stop + finalize the
 
 **Terminal 3 — drive it** (mission OR CLI — scorecard auto-writes into the folder):
 ```bash
-ros2 run mongla_planner mission sauvc_qualification
-#   or hand-fly:  ros2 run mongla_planner mongla arm ; ... ; mongla disarm
+ros2 run arati_planner mission sauvc_qualification
+#   or hand-fly:  ros2 run arati_planner arati arm ; ... ; arati disarm
 ```
 
 **Topside laptop — watch live:** open `http://kutum.local:8000/` in any browser. Batighor
 serves Lichtblick already connected to `ws://<the same host>:8765` and opened on
-the console, `src/mongla_batighor/layouts/batighor.json`: the status strip and a tab for every
+the console, `src/arati_batighor/layouts/batighor.json`: the status strip and a tab for every
 view. `/?layout=board_health` opens one view alone.
 
 **After the run — one folder has everything:**
 ```bash
 tools/pool/pool_record.sh list                   # bags + recent scorecards
-ls ~/mongla_runs/gate_am/                      # bag_gate_am_<ts>/  <mission>_<ts>.json  logs/
+ls ~/arati_runs/gate_am/                      # bag_gate_am_<ts>/  <mission>_<ts>.json  logs/
 ```
 
 **Offline replay-to-tune (bench, no pool time):**
 ```bash
 source tools/pool/pool_session.sh gate_am
-tools/pool/pool_record.sh replay ~/mongla_runs/gate_am/bag_gate_am_<ts>
-# other terminal: ros2 run mongla_vision vision_display   (or drag the .mcap into Foxglove)
-# then: ros2 param set /mongla_detector_forward conf 0.45  and watch the effect
+tools/pool/pool_record.sh replay ~/arati_runs/gate_am/bag_gate_am_<ts>
+# other terminal: ros2 run arati_vision vision_display   (or drag the .mcap into Foxglove)
+# then: ros2 param set /arati_detector_forward conf 0.45  and watch the effect
 ```
 
 Sections 1–3 below detail each piece.
@@ -78,8 +78,8 @@ BumblebeeAS's `controlkitv3` is Foxglove-based; the borrowable idea is **Foxglov
 itself**, not their code. `foxglove_bridge` is a stock ROS 2 package — a C++
 WebSocket server that auto-exposes every topic. Our vision topics are standard
 `vision_msgs/Detection2DArray` + `sensor_msgs/Image`, which Foxglove renders natively
-(2D boxes over the image); `/mongla/state` (custom `MonglaState`) shows in the
-Raw-Messages panel; `/mongla/move` action feedback (`err_x_px`/`err_y_px`) plots live.
+(2D boxes over the image); `/arati/state` (custom `AratiState`) shows in the
+Raw-Messages panel; `/arati/move` action feedback (`err_x_px`/`err_y_px`) plots live.
 
 The **Diagnostics** panel reads `/diagnostics`: the manager's health board, one row per
 subsystem with its evidence, once a second. A subsystem that is not reporting shows as
@@ -90,26 +90,26 @@ afterwards subsystem by subsystem.
 ```bash
 sudo apt install ros-jazzy-foxglove-bridge ros-jazzy-rosbag2-storage-mcap
 ```
-Both are declared as `exec_depend` in `mongla_manager/package.xml`, so on a fresh
+Both are declared as `exec_depend` in `arati_manager/package.xml`, so on a fresh
 image `rosdep install --from-paths src` restores them — you only run the apt line
 by hand if rosdep isn't set up. (`foxglove_bridge` = live telemetry;
 `rosbag2_storage_mcap` = the MCAP bag format `pool_record.sh` writes, §2.)
 
 **Run (opt-in launch arg, off by default):**
 ```bash
-ros2 launch mongla_manager bringup.launch.py vision:=true batighor:=true
+ros2 launch arati_manager bringup.launch.py vision:=true batighor:=true
 # custom ports: batighor_port:=8001 foxglove_port:=8766
 ```
-Then open **`http://kutum.local:8000/`** in any browser: `mongla_batighor` serves the
+Then open **`http://kutum.local:8000/`** in any browser: `arati_batighor` serves the
 Lichtblick web app (the pinned build in `LICHTBLICK.json`, installed once with
-`ros2 run mongla_batighor fetch`, which checks its hash), connected to the bridge and opened
-on `src/mongla_batighor/layouts/mongla_layout.json`, so the whole team sees the same view.
+`ros2 run arati_batighor fetch`, which checks its hash), connected to the bridge and opened
+on `src/arati_batighor/layouts/arati_layout.json`, so the whole team sees the same view.
 A desktop app connects the same way: *Open connection → Foxglove WebSocket →*
 `ws://kutum.local:8765`.
-The bridge is launched with `include_hidden:=true` so the `/mongla/move/_action/feedback`
+The bridge is launched with `include_hidden:=true` so the `/arati/move/_action/feedback`
 plot (err_x_px/err_y_px) isn't silently empty. **The layout is a starting point** — its
 panel-config schema is Foxglove-version-sensitive; if a panel loads blank, add it manually
-(Image → `/mongla/vision/forward/stream/compressed` with the annotations topic ticked, Plot →
+(Image → `/arati/vision/forward/stream/compressed` with the annotations topic ticked, Plot →
 the `_action/feedback` err fields) and re-save the JSON.
 
 **The video is the camera's own JPEG.** Each camera already compresses every frame on the
@@ -120,9 +120,9 @@ drawn by the browser: Batighor's `overlay` node turns detections, track ids and 
 
 | topic | rate | for |
 |---|---|---|
-| `/mongla/vision/<cam>/stream/compressed` | the camera's, capped at `stream_rate_hz` (30) | the tether: `mongla_layout`, `bins_downward` |
-| `/mongla/vision/<cam>/preview/compressed` | `preview_rate_hz` (5) | a weak link: `/?layout=weak_link`, about 1.7 Mbit/s a camera at 640x360 |
-| `/mongla/vision/<cam>/annotations` | one per detector frame | drawn over either |
+| `/arati/vision/<cam>/stream/compressed` | the camera's, capped at `stream_rate_hz` (30) | the tether: `arati_layout`, `bins_downward` |
+| `/arati/vision/<cam>/preview/compressed` | `preview_rate_hz` (5) | a weak link: `/?layout=weak_link`, about 1.7 Mbit/s a camera at 640x360 |
+| `/arati/vision/<cam>/annotations` | one per detector frame | drawn over either |
 
 Pick by link, in the address: `http://kutum.local:8000/` on the tether,
 `http://kutum.local:8000/?layout=weak_link` on anything slower. A topic nobody watches is
@@ -130,13 +130,13 @@ never built. `image_debug` (boxes burned in on Kutum) remains for a recorder tha
 
 ### Gate A — prove FPS is unperturbed (mandatory before trusting it in-water)
 
-Mongla is **FPS-coupled** (the vision loop freshness-decays the translational command by
+Arati is **FPS-coupled** (the vision loop freshness-decays the translational command by
 frame age). `foxglove_bridge` viewing raw images from two cameras over FathomX is real
 tether bandwidth + serialization on the Pi — the classic "new bottleneck." So:
 
 ```bash
 # baseline (bridge OFF):
-ros2 topic hz /mongla/vision/forward/detections
+ros2 topic hz /arati/vision/forward/detections
 # repeat with batighor:=true AND an operator viewing images in Lichtblick.
 # Detection Hz must be essentially unchanged.
 ```
@@ -165,21 +165,21 @@ allowlist** (keeps bags small — off the raw-image firehose) and the shared run
 tune detection conf / gains / mission timings without being in the water. The helper
 records **MCAP** (`-s mcap`), Foxglove's native format — so you can either drag the
 `.mcap` straight into the Foxglove desktop app (schemas travel with the bag, so the
-custom `MonglaState` renders), or `replay` it into a live `foxglove_bridge`; a recorded
+custom `AratiState` renders), or `replay` it into a live `foxglove_bridge`; a recorded
 run reviews exactly like a live one.
 
 ```bash
-tools/pool/pool_record.sh record gate_run        # debug allowlist → ~/mongla_runs/bag_gate_run_<ts>
+tools/pool/pool_record.sh record gate_run        # debug allowlist → ~/arati_runs/bag_gate_run_<ts>
 tools/pool/pool_record.sh record --full gate_run  # + raw image_raw/camera_info (BIG; only if needed)
-tools/pool/pool_record.sh replay ~/mongla_runs/bag_gate_run_20260710_141530
+tools/pool/pool_record.sh replay ~/arati_runs/bag_gate_run_20260710_141530
 tools/pool/pool_record.sh list                    # runs + sizes + recent scorecards
 ```
 Default allowlist: `state`, `imu_rates`, `move` action feedback/status, and per-camera
 `detections` / `tracks` / `image_debug` / `distance`. Ctrl-C stops and
-finalizes the bag. Override the parent dir with `MONGLA_RUN_DIR`.
+finalizes the bag. Override the parent dir with `ARATI_RUN_DIR`.
 
 **Replay-to-tune loop:** `replay` a bag → run `vision_display` or Foxglove against it →
-`ros2 param set /mongla_detector_forward conf 0.45` (or the settings in Batighor's helm
+`ros2 param set /arati_detector_forward conf 0.45` (or the settings in Batighor's helm
 panel, closed while a mission runs) and watch the effect — all on the
 bench, no pool. (The control loop needs the manager+MAVLink; **detection/vision tuning**
 is what replays cleanly.)
@@ -187,9 +187,9 @@ is what replays cleanly.)
 ### The blackbox: one mission, recorded alone, with a verdict
 
 Opt-in per mission (owner, 2026-12-18): `mission NAME --blackbox`, or the name on a line of
-`~/mongla/deck/blackbox` for every run of it. `mongla_planner/blackbox.py` starts a recorder
+`~/arati/deck/blackbox` for every run of it. `arati_planner/blackbox.py` starts a recorder
 before the runner connects (a refused preflight is recorded too) and stops it after the
-disarm, with SIGINT so the MCAP closes with its index. It records what `mongla-up`'s bag
+disarm, with SIGINT so the MCAP closes with its index. It records what `arati-up`'s bag
 records: every topic, zstd, raw images left out (`RECORD_ARGS`; a test holds it equal to
 `kutum/stack.sh`).
 
@@ -210,16 +210,16 @@ Lichtblick).
 ## 3. Mission scorecards — dedicated folder + traceability
 
 Already emitted by `mission.py` on every exit (success, exception, or Ctrl-C) via
-`MonglaMission.log_scoreboard`. What changed: it now writes into **`MONGLA_RUN_DIR`**
-(default `~/mongla_runs`) as `<mission>_<ts>.json` instead of littering the CWD, and the
+`AratiMission.log_scoreboard`. What changed: it now writes into **`ARATI_RUN_DIR`**
+(default `~/arati_runs`) as `<mission>_<ts>.json` instead of littering the CWD, and the
 JSON carries `mission`, ISO `timestamp`, and best-effort `git_sha` (which code ran this
 run) alongside `total_s` / `success_count` / `fail_count` / per-verb `phases`. No mission
 code changes — the runner passes the mission name it already knows.
 
 ```bash
-ros2 run mongla_planner mission sauvc_qualification   # → ~/mongla_runs/sauvc_qualification_<ts>.json
+ros2 run arati_planner mission sauvc_qualification   # → ~/arati_runs/sauvc_qualification_<ts>.json
 # put a whole session in one place:
-MONGLA_RUN_DIR=~/mongla_runs/2026-champs ros2 run mongla_planner mission sauvc_qualification
+ARATI_RUN_DIR=~/arati_runs/2026-champs ros2 run arati_planner mission sauvc_qualification
 ```
 `git_sha` is best-effort (2 s timeout, returns `''` if git/the repo is unavailable) — it
 never raises on pool day.
@@ -229,20 +229,20 @@ never raises on pool day.
 rclpy/rcl already writes a per-process log tree; point it at the run folder so the
 **manager** terminal (`[STATE]`/`[BOARD]` (Hengla's own STATUSTEXT)/`[RC ]`/`[ACT]` telemetry) **and** the mission
 terminal both land in one place — more complete than an in-process tee (which would only
-see the mission terminal). `tools/pool/pool_session.sh` sets both `MONGLA_RUN_DIR` and
+see the mission terminal). `tools/pool/pool_session.sh` sets both `ARATI_RUN_DIR` and
 `ROS_LOG_DIR` for you; **source it (same label) in every terminal**:
 
 ```bash
-source tools/pool/pool_session.sh 2026-champs     # → MONGLA_RUN_DIR=~/mongla_runs/2026-champs, ROS_LOG_DIR=.../logs
+source tools/pool/pool_session.sh 2026-champs     # → ARATI_RUN_DIR=~/arati_runs/2026-champs, ROS_LOG_DIR=.../logs
 # terminal 1:
-ros2 launch mongla_manager bringup.launch.py vision:=true batighor:=true 2>&1 | tee $MONGLA_RUN_DIR/manager_console.log
+ros2 launch arati_manager bringup.launch.py vision:=true batighor:=true 2>&1 | tee $ARATI_RUN_DIR/manager_console.log
 # terminal 2 (same `source pool_session.sh 2026-champs`):
-ros2 run mongla_planner mission sauvc_qualification  2>&1 | tee $MONGLA_RUN_DIR/mission_console.log
+ros2 run arati_planner mission sauvc_qualification  2>&1 | tee $ARATI_RUN_DIR/mission_console.log
 ```
-Now `~/mongla_runs/2026-champs/` holds the bag, the scorecard, the rcl logs, and both
+Now `~/arati_runs/2026-champs/` holds the bag, the scorecard, the rcl logs, and both
 console tees for that session. The `tee` is optional (rcl logs already persist); it just
 gives you the exact colored terminal output too. (Manual equivalent, no helper:
-`export MONGLA_RUN_DIR=~/mongla_runs/2026-champs; export ROS_LOG_DIR=$MONGLA_RUN_DIR/logs`.)
+`export ARATI_RUN_DIR=~/arati_runs/2026-champs; export ROS_LOG_DIR=$ARATI_RUN_DIR/logs`.)
 
 ---
 
@@ -273,7 +273,7 @@ sudo apt install -y ros-humble-rosbag2-storage-mcap
 
 **Connect to the live AUV:** launch `lichtblick` → *Open connection → Foxglove WebSocket*
 → `ws://<pi-ip>:8765` (the Pi). Then *Layouts → Import* and pick
-`src/mongla_batighor/layouts/mongla_layout.json`. This is pure WebSocket over the
+`src/arati_batighor/layouts/arati_layout.json`. This is pure WebSocket over the
 tether/switch — it needs **no** matching `ROS_DOMAIN_ID` and **no** DDS discovery on the
 dev box (that's why it's robust across the network).
 
@@ -290,26 +290,26 @@ dev box (that's why it's robust across the network).
 **Dry practice with NO AUV (a recorded run on the dev box):** the bridge runs here too, so
 you can rehearse the whole Foxglove workflow against a real bag before pool day:
 ```bash
-tools/pool/pool_record.sh replay ~/mongla_runs/bag_<run>_<ts>      # terminal 1
+tools/pool/pool_record.sh replay ~/arati_runs/bag_<run>_<ts>      # terminal 1
 ros2 run foxglove_bridge foxglove_bridge --ros-args -p port:=8765   # terminal 2
 # then Lichtblick → ws://localhost:8765
 ```
 
 **Pull a run off the Pi and replay it offline** (the highest-ROI loop — tune detection
-without the pool). Bags live in `~/mongla_runs` on the Pi; copy the whole run folder
+without the pool). Bags live in `~/arati_runs` on the Pi; copy the whole run folder
 so the bag, scorecard, and logs come together:
 ```bash
-rsync -av fh1m@kutum.local:~/mongla_runs/  ~/mongla_runs/     # or scp -r
-# replay locally (needs the MCAP plugin above + mongla_interfaces built here):
-tools/pool/pool_record.sh replay ~/mongla_runs/bag_gate_run_<ts>
+rsync -av fh1m@kutum.local:~/arati_runs/  ~/arati_runs/     # or scp -r
+# replay locally (needs the MCAP plugin above + arati_interfaces built here):
+tools/pool/pool_record.sh replay ~/arati_runs/bag_gate_run_<ts>
 # then Lichtblick → ws://localhost:8765 sees the replayed topics.
 ```
 **Two distinct replay paths — don't conflate them:**
 - **`pool_record.sh replay` / `ros2 bag play`** re-publishes the bag onto live ROS topics →
-  needs `ros-humble-rosbag2-storage-mcap` **and** `mongla_interfaces` built. Use it when you
+  needs `ros-humble-rosbag2-storage-mcap` **and** `arati_interfaces` built. Use it when you
   also want `vision_display` or live `ros2 param set` against the replayed stream.
 - **Open the `.mcap` file directly in Lichtblick** (*Open local file*) → needs **no ROS, no
-  plugin, no `mongla_interfaces`** (MCAP carries the schemas, so `MonglaState` still renders).
+  plugin, no `arati_interfaces`** (MCAP carries the schemas, so `AratiState` still renders).
   Best on a bare laptop.
 
 > **Note — the dev box is a distrobox** (`auv-ros2`, Ubuntu 22.04, ROS Humble). Lichtblick
@@ -331,7 +331,7 @@ buffer in memory written only when `~/snapshot` is called. Measured on the bench
 
 | tool | what it does | here |
 |---|---|---|
-| rosbag2 MCAP presets | zstd chunks, written by the recorder itself | **used**: `mongla-up`, blackbox, Recording tab |
+| rosbag2 MCAP presets | zstd chunks, written by the recorder itself | **used**: `arati-up`, blackbox, Recording tab |
 | rosbag2 snapshot mode | keep the last N MB in memory, write on demand | **not yet**: the session bag already holds the seconds before any mission; a pre-roll matters only for a blackbox run outside the stack |
 | `mcap` CLI (`info`, `doctor`, `recover`, `filter`) | inspect, repair a bag cut by a power loss, cut a time window | **use by hand** (a recorder killed without SIGINT leaves no index: `mcap recover`) |
 | `tools/pool/blackbox.py` | a run's verdict and its timeline | **ours**, first read 2026-12-18 |
@@ -351,7 +351,7 @@ RosBag Resurrector, bagel and clockdoctor.
 
 The rest of BumblebeeAS's robustness is a **metric-world paradigm** (`frames`
 compile-time TF types, PnP `pose_estimator`, pose-clustering `filters`, UKF fusing
-DVL+IMU+FOG). Mongla is **pixel-native** by design and achieves target stability by other
+DVL+IMU+FOG). Arati is **pixel-native** by design and achieves target stability by other
 means we already ship (OC-SORT + Kalman coast, `detected()` hysteresis,
 `align_stable_frames`, freshness-decay, the mid-hold station-keep). Porting the metric
 stack days before competition is a rewrite, not an add — recorded as a post-competition

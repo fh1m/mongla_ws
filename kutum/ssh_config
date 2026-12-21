@@ -9,7 +9,7 @@
 # sftp://kutum/ all work, with no password and no address to remember:
 #
 #   ProxyCommand   kutum/find.py: mDNS, resolver, cached address, then a LAN
-#                  sweep for Kutum's MAC (~/.config/mongla/kutum.macs). The
+#                  sweep for Kutum's MAC (~/.config/arati/kutum.macs). The
 #                  name kutum.local does not have to resolve.
 #   HostKeyAlias   one host key whatever address answered, so a new DHCP
 #                  lease is not a "host key changed" warning.

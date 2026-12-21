@@ -101,7 +101,7 @@ def device_observation(device: str, *, camera: bool) -> dict:
 def collect(roles: dict[str, str], board: str | None, calibrations: list[Path]) -> dict:
     started = time.monotonic()
     report = {
-        'schema': 'mongla.passive-identity.v1',
+        'schema': 'arati.passive-identity.v1',
         'recorded_utc': datetime.now(timezone.utc).isoformat(),
         'observation_scope': 'local host OS and explicitly supplied device paths',
         'hardware_qualified': False,

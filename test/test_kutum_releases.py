@@ -55,9 +55,9 @@ def pi(tmp_path):
 
 def stage(home, rel_id):
     """What deploy.sh's rsync leaves: a full tree in releases/ID."""
-    d = home / 'mongla/releases' / rel_id
+    d = home / 'arati/releases' / rel_id
     shutil.copytree(KUTUM, d / 'kutum')
-    proto = d / 'src/mongla_control/mongla_control/fc'
+    proto = d / 'src/arati_control/arati_control/fc'
     proto.mkdir(parents=True)
     (proto / 'srot_protocol.py').write_text('FW_BEHAVIOUR_REV_REQUIRED = 14\n')
     return d
@@ -69,7 +69,7 @@ def rel(env, *args):
 
 
 def live(home):
-    return os.path.basename(os.path.realpath(home / 'mongla_ws'))
+    return os.path.basename(os.path.realpath(home / 'arati_ws'))
 
 
 def deploy(home, env, rel_id):
@@ -83,24 +83,24 @@ def deploy(home, env, rel_id):
 def test_a_release_builds_beside_the_live_tree_and_switches_atomically(pi):
     home, env = pi
     deploy(home, env, 'aaa-1')
-    assert (home / 'mongla_ws').is_symlink() and live(home) == 'aaa-1'
-    doc = json.loads((home / 'mongla_ws/release.json').read_text())
+    assert (home / 'arati_ws').is_symlink() and live(home) == 'aaa-1'
+    doc = json.loads((home / 'arati_ws/release.json').read_text())
     assert doc['release'] == 'aaa-1' and doc['board_firmware_rev_required'] == 14
     assert doc['software'] == 'built and active' and doc['vehicle_gate'] == 'not run'
-    assert (home / 'mongla_ws/.kutum-deployed').read_text().startswith('aaa-1 from test')
+    assert (home / 'arati_ws/.kutum-deployed').read_text().startswith('aaa-1 from test')
     listed = rel(env, 'list').stdout
     assert '* aaa-1' in listed and 'gate: not run' in listed, listed
 
 
 def test_the_first_deploy_keeps_the_old_workspace_whole(pi):
     home, env = pi
-    old = home / 'mongla_ws'
+    old = home / 'arati_ws'
     (old / 'install').mkdir(parents=True)
     (old / 'notes.txt').write_text('only here')
     deploy(home, env, 'aaa-1')
-    legacy = [p for p in (home / 'mongla/releases').iterdir() if p.name.startswith('legacy-')]
+    legacy = [p for p in (home / 'arati/releases').iterdir() if p.name.startswith('legacy-')]
     assert len(legacy) == 1 and (legacy[0] / 'notes.txt').read_text() == 'only here'
-    assert (home / 'mongla/previous').exists() is False   # never a rollback target
+    assert (home / 'arati/previous').exists() is False   # never a rollback target
 
 
 def test_a_failed_build_leaves_the_active_release_untouched(pi):
@@ -117,7 +117,7 @@ def test_a_failed_build_leaves_the_active_release_untouched(pi):
 def test_an_interrupted_transfer_never_builds_or_activates(pi):
     home, env = pi
     deploy(home, env, 'good-1')
-    (home / 'mongla/releases/cut-2').mkdir()            # rsync died before src/
+    (home / 'arati/releases/cut-2').mkdir()            # rsync died before src/
     assert rel(env, 'build', 'cut-2').returncode != 0
     assert rel(env, 'activate', 'cut-2', 'x').returncode != 0
     assert live(home) == 'good-1'
@@ -128,15 +128,15 @@ def test_a_running_stack_refuses_without_touching_anything(pi):
     deploy(home, env, 'good-1')
     stage(home, 'next-2')
     assert rel(env, 'build', 'next-2').returncode == 0
-    dummy = subprocess.Popen(['bash', '-c', 'exec -a mongla_manager sleep 30'], env=env)
+    dummy = subprocess.Popen(['bash', '-c', 'exec -a arati_manager sleep 30'], env=env)
     try:
         time.sleep(0.2)
-        before = sorted(p.name for p in (home / 'mongla/releases').iterdir())
+        before = sorted(p.name for p in (home / 'arati/releases').iterdir())
         for args in (('preflight',), ('activate', 'next-2', 'x'), ('rollback',)):
             r = rel(env, *args)
             assert r.returncode != 0 and 'RUNNING' in r.stderr, args
         assert live(home) == 'good-1'
-        assert sorted(p.name for p in (home / 'mongla/releases').iterdir()) == before
+        assert sorted(p.name for p in (home / 'arati/releases').iterdir()) == before
     finally:
         dummy.kill()
 
@@ -144,7 +144,7 @@ def test_a_running_stack_refuses_without_touching_anything(pi):
 def test_a_process_of_the_test_machine_is_not_the_vehicles(pi):
     """One bystander named like the stack on a dev box failed 8 of 15 of these."""
     _, env = pi
-    bystander = subprocess.Popen(['bash', '-c', 'exec -a mongla_manager sleep 30'])
+    bystander = subprocess.Popen(['bash', '-c', 'exec -a arati_manager sleep 30'])
     try:
         time.sleep(0.2)
         assert rel(env, 'preflight').returncode == 0
@@ -156,7 +156,7 @@ def test_preflight_does_not_refuse_itself(pi):
     """On the vehicle a bare pgrep matched the ssh shell running it, whose
     command line names the workspace."""
     _, env = pi
-    r = subprocess.run(['bash', '-c', f'echo mongla_manager >/dev/null; '
+    r = subprocess.run(['bash', '-c', f'echo arati_manager >/dev/null; '
                                       f'bash {KUTUM / "release.sh"} preflight'],
                        env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
@@ -164,7 +164,7 @@ def test_preflight_does_not_refuse_itself(pi):
 
 def test_rollback_goes_back_and_forth_but_never_to_a_legacy_tree(pi):
     home, env = pi
-    (home / 'mongla_ws').mkdir()
+    (home / 'arati_ws').mkdir()
     deploy(home, env, 'one-1')
     r = rel(env, 'rollback')
     assert r.returncode != 0                     # previous is none: legacy is not one
@@ -175,13 +175,13 @@ def test_rollback_goes_back_and_forth_but_never_to_a_legacy_tree(pi):
 
 def test_prune_keeps_active_previous_legacy_and_the_newest(pi):
     home, env = pi
-    (home / 'mongla_ws').mkdir()
+    (home / 'arati_ws').mkdir()
     for k in range(1, 6):
         deploy(home, env, f'r{k}')
         time.sleep(0.02)
-    (home / 'mongla/releases/stale-incomplete').mkdir()
+    (home / 'arati/releases/stale-incomplete').mkdir()
     assert rel(env, 'prune', '1').returncode == 0
-    left = sorted(p.name for p in (home / 'mongla/releases').iterdir())
+    left = sorted(p.name for p in (home / 'arati/releases').iterdir())
     assert 'r5' in left and 'r4' in left                  # active and previous
     assert any(n.startswith('legacy-') for n in left)
     assert 'r1' not in left and 'stale-incomplete' not in left
@@ -247,5 +247,5 @@ def test_the_armed_probe_reads_through_a_running_router(monkeypatch):
 
 
 def test_the_armed_probe_names_the_routers_endpoint():
-    from mongla_manager import connection_config as cc
+    from arati_manager import connection_config as cc
     assert _probe().ROUTER_TOOL_CONN == cc.ROUTER_TOOL_CONN

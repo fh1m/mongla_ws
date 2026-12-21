@@ -9,7 +9,7 @@ import pathlib
 import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-MODELS = 'src/mongla_vision/models/'
+MODELS = 'src/arati_vision/models/'
 
 
 def _lfs_patterns(text: str) -> list:

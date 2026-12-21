@@ -108,7 +108,7 @@ our model is wrong and we would very much like to know.
 
 ## 5. What we do with it — the analysis is written down, not negotiable
 
-`tools/bench/fit_thruster_response.py` in `mongla_ws`. Send the CSV; the fit is:
+`tools/bench/fit_thruster_response.py` in `arati_ws`. Send the CSV; the fit is:
 
 ```
 thrust(t) = 0                                      t <  t_dead

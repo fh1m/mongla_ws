@@ -8,7 +8,7 @@ needs. Both pieces work perfectly alone, every test passes, and the capability
 does not exist.
 
 The case that motivated it. `lock_node` had odometry and floor height but
-never subscribed `/mongla/state`, so vision did not know the hull's HEADING.
+never subscribed `/arati/state`, so vision did not know the hull's HEADING.
 `visibility.WorldTarget` (since deleted, never read) -- object permanence, the thing that turns "target
 left the frame" from a perception failure into a navigation problem -- was
 unreachable for want of one number the board already published. No import was
@@ -16,7 +16,7 @@ missing. No test failed. Nothing in the module graph showed it.
 
 What this tool cannot do, said plainly so its output is not over-read:
 
-  * a topic with no subscriber is not automatically a defect. `/mongla/state`
+  * a topic with no subscriber is not automatically a defect. `/arati/state`
     is consumed by the CLI, by Foxglove, and by an operator watching a
     terminal -- consumers a source scan cannot see. Diagnostics SHOULD be
     published without an in-graph reader.
@@ -55,7 +55,7 @@ _SUB = re.compile(r'create_subscription\(\s*[\w.]+\s*,\s*([\'"f][^,]*?)\s*,', re
 
 # A topic held in a variable is still a topic, and missing that cost three
 # passes. `dsl_heading._wait_fused_pose` writes
-#     topic = f'/mongla/vision/{camera}/target_pose_fused'
+#     topic = f'/arati/vision/{camera}/target_pose_fused'
 #     ...create_subscription(TargetPose, topic, ...)
 # so the patterns above -- which require the second argument to START with a
 # quote or an `f` -- skipped it, and `/target_pose_fused` was reported as

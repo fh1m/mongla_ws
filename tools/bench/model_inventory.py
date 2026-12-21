@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Every model on this box, what it detects, and whether it has been checked.
 
-Why this exists. Four models ship in `src/mongla_vision/models/`. There are
+Why this exists. Four models ship in `src/arati_vision/models/`. There are
 **66 `.pt` files on this machine, 32 of them carrying a gate class**, spread
 across the model directories, three pendrive backups and a 2026 season
 folder. Work proceeded for weeks on the four, while dedicated
@@ -48,7 +48,7 @@ def _roots() -> tuple:
     The archive paths are RESOLVED, never written here:
     `test_no_live_code_carries_the_retired_project_name` bans the old project
     name from live code, and `archive_root.py` exists so tools read it from
-    `$MONGLA_ARCHIVE` or `~/.mongla/archive_root` instead. Hardcoding it is
+    `$ARATI_ARCHIVE` or `~/.arati/archive_root` instead. Hardcoding it is
     also how a tool silently stops finding anything when the archive moves.
     """
     here = pathlib.Path(__file__).resolve().parents[2]
@@ -68,7 +68,7 @@ def _roots() -> tuple:
             home = cand
             break
     home = home or pathlib.Path.home()
-    out = [str(here / 'src/mongla_vision/models'),
+    out = [str(here / 'src/arati_vision/models'),
            str(home / 'Music/detect'),
            str(home / 'Downloads'),
            str(home / 'tmp/smol backups')]

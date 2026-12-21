@@ -14,7 +14,7 @@ Bars, written before the run:
   surface  an inference in a process using the service raises within 1 s of
            the kill (it must not hang: a hang never reaches the node's exit)
   rejoin   a process started after the restart opens through the service
-  order    with the service stopped, MONGLA_HAILO_FALLBACK=direct opens the
+  order    with the service stopped, ARATI_HAILO_FALLBACK=direct opens the
            chip and =none refuses
 """
 import os
@@ -24,7 +24,7 @@ import time
 import numpy as np
 from hailo_platform import FormatType
 
-from mongla_vision.detection import hailo_device as hd
+from arati_vision.detection import hailo_device as hd
 
 role, HEF = sys.argv[1], sys.argv[2]
 

@@ -1,6 +1,6 @@
 # The thruster kill switch is display-only: while armed with thruster power cut, the controllers wind up and AUTO moves still "complete"
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 The second board reports the thruster kill switch over ESP-NOW. The control loop copies it into `in.kill` and never reads it. With the kill switch pulled while armed:
