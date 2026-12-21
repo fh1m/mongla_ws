@@ -157,3 +157,101 @@ def test_hold_retakes_are_reported_from_pos_hold():
              (6.0, {'active': False})]
     assert bts.hold_summary(holds) == ([1, 2], 1, ['uncertainty'])
     assert bts.hold_summary([]) == ([], 0, [])
+
+
+# Issue #813: four independent verdicts, so a good flow score cannot stand in for
+# an arrival, a hold or a route it never measured.
+
+def _planned(truth, scale=1.0):
+    for leg in truth['legs']:
+        leg['planned'] = {'forward_m': leg['forward_m'] / scale, 'right_m': leg['right_m'] / scale}
+    truth['holds'] = [{'after_leg': k, 'drift_m': 0.01} for k in range(1, len(truth['legs']) + 1)]
+    return truth
+
+
+def _judge(run, truth):
+    _, _, ok = bts.score(run, truth)
+    return bts.verdicts(run, truth, ok)
+
+
+def test_every_truth_present_and_good_passes():
+    run, truth = bts.synthetic()
+    v, overall = _judge(run, _planned(truth))
+    assert {k: st for k, (st, _) in v.items()} == dict.fromkeys(v, 'PASS') and overall == 'PASS'
+
+
+def test_control_flow_and_tape_both_short_measure_well_but_did_not_arrive():
+    """Control 1: a 1 m command that stopped at 0.8 m, measured perfectly."""
+    run, truth = bts.synthetic(scale=0.8)
+    for leg in truth['legs']:
+        leg['forward_m'] *= 0.8
+        leg['right_m'] *= 0.8
+    v, overall = _judge(run, _planned(truth, scale=0.8))
+    assert v['measurement'][0] == 'PASS'
+    assert v['arrival'][0] == 'FAIL' and 'planned' in v['arrival'][1]
+    assert overall == 'FAIL'
+
+
+def test_control_a_hold_that_lost_its_point_fails_beside_good_flow():
+    """Control 2: anchor 1 holds, then anchor 2 with a re-take and a camera loss."""
+    run, truth = bts.synthetic()
+    run['holds'] = [(1.0, {'active': True, 'anchor': 1, 'reacquisitions': 0, 'loss': 'none'}),
+                    (9.0, {'active': True, 'anchor': 2, 'reacquisitions': 1, 'loss': 'camera'})]
+    v, overall = _judge(run, _planned(truth))
+    assert v['measurement'][0] == 'PASS' and v['hold'][0] == 'FAIL' and overall == 'FAIL'
+
+
+def test_a_good_arrival_followed_by_drift_fails_the_hold():
+    run, truth = bts.synthetic()
+    truth = _planned(truth)
+    truth['holds'][1]['drift_m'] = 0.08
+    v, overall = _judge(run, truth)
+    assert v['arrival'][0] == 'PASS' and v['hold'][0] == 'FAIL' and overall == 'FAIL'
+
+
+@pytest.mark.parametrize('missing', ['planned', 'holds', 'closures'])
+def test_missing_truth_is_inconclusive_never_a_pass(missing):
+    run, truth = bts.synthetic()
+    truth = _planned(truth)
+    if missing == 'planned':
+        del truth['legs'][2]['planned']
+    else:
+        del truth[missing]
+    v, overall = _judge(run, truth)
+    assert overall == 'INCONCLUSIVE'
+    assert 'INCONCLUSIVE' in {st for st, _ in v.values()} and 'FAIL' not in {st for st, _ in v.values()}
+
+
+def test_a_failed_action_fails_the_route_whatever_the_track():
+    run, truth = bts.synthetic()
+    run['goals'] = [(g, a, e, 'ABORTED' if g == 'leg3' else st) for g, a, e, st in run['goals']]
+    v, overall = _judge(run, _planned(truth))
+    assert v['route'][0] == 'FAIL' and 'ABORTED' in v['route'][1] and overall == 'FAIL'
+
+
+def test_the_route_closes_on_the_tape_not_on_flow():
+    """Flow and tape agree on every leg, but the taped box does not come back:
+    the route fails even though measurement passes."""
+    run, truth = bts.synthetic(turning=True)
+    truth = _planned(truth)
+    # The taped route: the last leg ran 0.5 m, and the flow saw exactly that; the
+    # square misses its start by 0.5 m against a 0.35 m closure bar.
+    truth['legs'][3]['forward_m'] = 0.5
+    truth['legs'][3]['planned'] = {'forward_m': 0.5, 'right_m': 0.0}
+    t0, t1 = bts._leg_window(run, 3)
+    def shrink(t, p, start=bts._interp(run['path'], bts._times(run['path']), t0, 1.0)):
+        if t <= t0:
+            return p
+        f = 0.5 if t >= t1 else 1 - 0.5 * (t - t0) / (t1 - t0)
+        return (start[0] + f * (p[0] - start[0]), start[1] + f * (p[1] - start[1]))
+    run['path'] = [(t, shrink(t, p)) for t, p in run['path']]
+    truth['closures'] = [{'name': 'square', 'legs': [1, 4]}]
+    v, _ = _judge(run, truth)
+    assert v['route'][0] == 'FAIL' and 'taped route' in v['route'][1]
+
+
+def test_goal_ids_stay_distinct_across_the_run():
+    run, _ = bts.synthetic(turning=True)
+    ids = [g for g, *_ in run['goals']]
+    assert len(ids) == len(set(ids))
+    assert len({leg['goal'] for leg in bts.legs_from(run)}) == len(bts.legs_from(run))
