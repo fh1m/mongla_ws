@@ -408,12 +408,18 @@ class FlowFrameMixin:
         return 0.5 * (lo + hi)
 
     def _control_flow_camera(self) -> bool:
+        # Water needs the port rectifier; an explicit medium:=air is the dry
+        # bench, where the air calibration with no port is the exact model, so
+        # the whole chain to the board can be measured against a tape before
+        # any water. The default stays water.
+        model = ((self._medium == 'water' and self._refract is not None) or
+                 self._medium == 'air')
         return (getattr(self, '_control_velocity_enabled', False)
                 and time.monotonic() - self._control_velocity_time <= 1.5
                 and getattr(self, '_cam', '') == 'downward'
-                and self._medium == 'water' and not self._cal_problem
+                and model and not self._cal_problem
                 and self._mid and self._fb_px > 0.0
-                and self._intr is not None and self._refract is not None)
+                and self._intr is not None)
 
     def _new_control_anchor(self, gray, t):
         caustic = (caustic_score(gray) > CAUSTIC_TOPHAT_MAX and
