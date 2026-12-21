@@ -460,7 +460,9 @@ def test_flow_goes_out_as_the_camera_with_its_own_variance_and_capture_time():
     n._on_flow_uplink(_flow(t))
     ((comp, (usec, vx, vy, vz, cov, reset)),) = n.fc.calls
     assert comp == _sp.FLOW_SOURCE_COMPID == 100
-    assert (vx, vy) == (0.12, -0.03) and cov[0] == cov[4] == 4e-6
+    # Its own variance, raised to the board's floor (the first sample has no
+    # neighbour to overlap, so it is not inflated): measured-bars §134.
+    assert (vx, vy) == (0.12, -0.03) and cov[0] == cov[4] == _sp.VEL_SAMPLE_VAR_FLOOR
     assert abs(usec * 1e-6 - (t - BOOT)) < 1e-3
     # No later frame may leave as the camera.
     assert n.fc.master.mav.srcComponent == _sp.SOURCE_COMPID

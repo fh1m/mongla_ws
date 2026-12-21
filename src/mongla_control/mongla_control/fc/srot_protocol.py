@@ -268,6 +268,11 @@ VEL_RECORD_NAME = 'VEL_REC'
 VEL_RECORD_FORMAT = 1
 VEL_REJECT_CAUSES = ('wrong source', 'not newer', 'future', 'expired', 'invalid')
 VEL_RECORD_MAX_AGE_S = 3.0      # three records
+# The least variance the board's velocity estimator accepts for one camera
+# sample, (m/s)^2 (VelocityEstimator::Config::sample_var_floor): a 1 cm/s sigma.
+# The host inflates its overlapping samples from this, not from a smaller value
+# the board would clamp anyway.
+VEL_SAMPLE_VAR_FLOOR = 1e-4
 VEL_COUNT_MAX_AGE_S = 1.0      # five reports; a quiet counter is not a working one
 # The board's own velocity model (srot-control-board rev 21, control/dead_reckoning.h):
 # thrust from measured RPM through the frame, learnt from the downward camera, carried

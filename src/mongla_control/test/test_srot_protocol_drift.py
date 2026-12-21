@@ -1116,3 +1116,10 @@ def test_kill_state_values_match_the_firmware():
     assert int(re.search(r'constexpr int WITNESSED = (\d+);', h).group(1)) == sp.KILL_ST_WITNESSED
     stream = (_FW / 'src' / 'comms' / 'mav_stream.cpp').read_text()
     assert f'"{sp.KILL_ST_NAME}"' in stream and f'"{sp.KILL_INH_NAME}"' in stream
+
+
+def test_the_camera_sample_variance_floor_matches_the_estimator():
+    src = _read('src', 'control', 'velocity_estimator.h')
+    m = re.search(r'float sample_var_floor\s*=\s*([0-9.eE+-]+)f', src)
+    assert m, 'sample_var_floor not found in velocity_estimator.h'
+    assert float(m.group(1)) == sp.VEL_SAMPLE_VAR_FLOOR
