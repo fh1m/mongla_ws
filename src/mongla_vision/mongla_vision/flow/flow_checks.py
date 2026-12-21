@@ -116,11 +116,13 @@ class FlowChecksMixin:
         flow = robust_flow(a_pts, n_pts, status)
         disp = flow_dispersion(a_pts, n_pts, status)
         yaw_img = scale_rate = float('nan')
+        self._planar_ok = False
         if self._use_planar:
             pm = solve_planar_motion(a_pts, n_pts, status, dt,
                                      cx=cx_, cy=cy_,
                                      ransac_px=self._ransac_px)
             if pm.ok:
+                self._planar_ok = True
                 flow = (pm.dx_px, pm.dy_px)
                 n_used = pm.n_inliers
                 disp = pm.residual_px

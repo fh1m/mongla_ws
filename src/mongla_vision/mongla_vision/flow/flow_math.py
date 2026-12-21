@@ -359,6 +359,12 @@ def solve_planar_motion(prev_pts, next_pts, status, dt: float, *,
     moved = M @ c
     dx = float(moved[0] - cx)
     dy = float(moved[1] - cy)
+    # That motion is seen in the interval's END heading, and the velocity is
+    # stamped at its middle (flow_publish._stamp_for): turn it back by half the
+    # rotation. An arc at 0.06 rad an interval otherwise reads 1.7 deg off its
+    # axis, a 3 % sideways velocity (test_flow_runtime_contracts, the arc).
+    ch, sh = math.cos(-theta / 2.0), math.sin(-theta / 2.0)
+    dx, dy = ch * dx - sh * dy, sh * dx + ch * dy
 
     # Residual of the surviving points: how well one rigid motion explains
     # them. This is the honest quality signal -- it is large when the scene is

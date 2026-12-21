@@ -159,6 +159,11 @@ class FlowSetupMixin:
         # default; OFF tracks the raw floor always (an A/B switch, and the right
         # setting in an indoor pool where the detector has nothing to find).
         self.declare_parameter('caustic_suppression', True)
+        # Control flow through yaw turns and arcs: a window turning past
+        # CONTROL_FLOW_MAX_ROTATION_RAD is measured with a rotation fit instead of
+        # refused, so the board is not left on its model for every turn. ON; OFF
+        # restores the refusal (an A/B for the water day, bead dygp).
+        self.declare_parameter('control_flow_turns', True)
 
     # ── scale sanity ────────────────────────────────────────────────────────
     def _scale_ready(self):

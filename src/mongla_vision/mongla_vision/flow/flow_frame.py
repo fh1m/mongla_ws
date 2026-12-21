@@ -483,10 +483,25 @@ class FlowFrameMixin:
         disp = flow_dispersion(points, nxt, status)
         flow, n_used, disp = self._planar_refit(gray, nxt, status, dt, flow, n_used, disp,
                                                anchor_points=points, record=False)
+        # A window turning past what a median trusts is kept only when the
+        # rotation fit itself succeeded: its translation is the principal
+        # point's, the turn removed (bead dygp). Never on the median fallback,
+        # and never with no gyro (pitch and roll would go uncompensated).
+        turn = self._control_window_turn(t, dt)
+        fitted = (turn is not None and turn > CONTROL_FLOW_MAX_ROTATION_RAD
+                  and getattr(self, '_planar_ok', False)
+                  and bool(self.get_parameter('control_flow_turns').value))
         if flow is not None and n_used >= CONTROL_FLOW_MIN_TRACKS:
-            self._evaluate(flow, disp, dt, t, n_used, control=True)
+            self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
 
-    def _evaluate(self, flow, disp, dt, t, n_used, *, control=False) -> None:
+    def _control_window_turn(self, t, dt):
+        """The hull's turn inside the window ending at t, from the gyro, or None."""
+        yaw_rates = [(stamp, abs(rate), 0.0) for stamp, rate in list(self._yaw_rate_buf)]
+        yaw = integrate_rate(yaw_rates, *self._window(t, dt))
+        return None if yaw is None else yaw[0] * dt
+
+    def _evaluate(self, flow, disp, dt, t, n_used, *, control=False,
+                  rotation_fitted=False) -> None:
         ok, why = self._scale_ready()
         if not ok:
             if not control:
@@ -522,10 +537,11 @@ class FlowFrameMixin:
         control_flow = (control and self._control_flow_camera() and control_scale and
                         0.02 <= dt <= CONTROL_FLOW_MAX_BASELINE_S and
                         n_used >= CONTROL_FLOW_MIN_TRACKS)
-        if control_flow:
-            yaw_rates = [(stamp, abs(rate), 0.0) for stamp, rate in list(self._yaw_rate_buf)]
-            yaw = integrate_rate(yaw_rates, *self._window(t, dt))
-            control_flow = yaw is not None and yaw[0] * dt <= CONTROL_FLOW_MAX_ROTATION_RAD
+        if control_flow and not rotation_fitted:
+            # The rotation fit measured the turn from the image itself; the median
+            # path trusts compensation only to this much turn.
+            turn = self._control_window_turn(t, dt)
+            control_flow = turn is not None and turn <= CONTROL_FLOW_MAX_ROTATION_RAD
         if control and not control_flow:
             return
 
