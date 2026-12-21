@@ -1,6 +1,6 @@
 """The board's reader thread appends to deques other threads walk.
 
-Measured on Kutum 2026-11-23 (bead mongla_ws-43l): `MAVLink reader fault #1:
+Measured on Kutum 2026-11-23 (bead arati-43l): `MAVLink reader fault #1:
 RuntimeError: deque mutated during iteration`. `battery_trusted` walked the
 battery rings with Python generators (`sum(1 for s in ring ...)`) from the
 timer while the reader appended, and `statustext_log` walked its ring in a

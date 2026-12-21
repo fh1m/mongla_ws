@@ -20,8 +20,8 @@
 #   pymavlink connection string
 # mav_device: ''
 
-#   tag: log every byte from the board to <tag>_<time>.tlog in
-#   $ARATI_RUN_DIR, '' = off
+#   tag: log every byte from the board to <tag>_<time>.tlog in $ARATI_RUN_DIR,
+#   '' = off
 # record: ''
 
 #   OPTIONAL labels for the log, "<board_channel>:<name>", e.g. "9:torpedo_1,
@@ -129,8 +129,8 @@
 #   loaded copy). Default pi_forward is the left camera of the DECXIN pair.
 # camera_profile: pi_forward
 
-#   vision_stack:=generic -- model stem in arati_vision/models/ (a
-#   <stem>.yaml sidecar must sit beside it).
+#   vision_stack:=generic -- model stem in arati_vision/models/ (a <stem>.yaml
+#   sidecar must sit beside it).
 # model: gate_sharks
 
 #   vision_stack:=generic -- multi-model registry, CSV name=stem:

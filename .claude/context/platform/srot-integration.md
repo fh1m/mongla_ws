@@ -1089,17 +1089,17 @@ RPM should not move when the supply voltage does.
 
 Kutum, the board, the power board, the ESCs and four motors, propellers off, a
 person on the kill switch, the hull resting at about 22 degrees of pitch. The
-board carried `esp32-mongla7-fused-distance` built from firmware main at 34ffecd
+board carried `esp32-arati7-fused-distance` built from firmware main at 34ffecd
 (revision 16) with `FRAME_CLASS` 3. **This is a bench result. Nothing here was in
 water**, and an in-air depth target says the loop pushes the right way, not that
 it holds a depth.
 
 | what was checked | what was seen |
 |---|---|
-| the frame the board flies | boot banner `Frame: mongla7, 6 DOF`, `AUTH sw1.99 su1.00 hv3.99 pi0.52 rl0.23 yw0.35`. `FRAME_ACT` is sent at boot only, so `bringup_check` run later says "requested but not confirmed" (firmware PR srot #147 sends it every cycle) |
+| the frame the board flies | boot banner `Frame: arati7, 6 DOF`, `AUTH sw1.99 su1.00 hv3.99 pi0.52 rl0.23 yw0.35`. `FRAME_ACT` is sent at boot only, so `bringup_check` run later says "requested but not confirmed" (firmware PR srot #147 sends it every cycle) |
 | capabilities announced | `MOVE_CAP` 1, `MC_EXT` 3, `DIST_CAP` 1, `FLOW_CAP` 1, `BAT_COMP` 0.851 at 14.3 V (14.3 / 16.8) |
 | which outputs have an ESC | 1 to 4 answer; 5 to 8 have none. Outputs 1 and 3 reach about 6 700 rpm at 20 %; **outputs 2 and 4 never read above 200 rpm** and the board logged `Thruster 2 LOST telemetry` and `Thruster 4 STALLED`. The owner's answer: those two ESCs are not flashed yet |
-| the mixer against the table | `drive` in STABILIZE at 25 %: sway turned output 1, heave output 3, surge neither of 1 to 4 (surge is output 5). Matches `MONGLA7_T` for what four outputs can show |
+| the mixer against the table | `drive` in STABILIZE at 25 %: sway turned output 1, heave output 3, surge neither of 1 to 4 (surge is output 5). Matches `ARATI7_T` for what four outputs can show |
 | the kill switch while armed | the manager disarmed, the board confirmed, `arm` was refused with the power-cut reason and a move with "disarmed"; after release it armed again |
 | `DEPTH_HOLD` | entered; `DEPTH_OUT` and the depth error start being reported |
 | `set_depth` -0.5 m, hull in air | error -0.50 m, `DEPTH_OUT` to -0.34 (down), and the verb **failed with a timeout** as it should |
@@ -1132,7 +1132,7 @@ answer and turn nothing; 5 to 8 are not attached. **Bench, not water.**
 | what was checked | what was seen |
 |---|---|
 | output to ESC (`tools/pool/srot_gate0.py map`, 15 % for 2 s each) | output 1 turned channel 1 only (5 818 rpm), 3 turned 3 only (6 005), 4 read 337 on 4, the rest none. No output turned a second channel. Each was below 300 rpm 0.18 to 0.43 s after the last keep-alive |
-| the mixer in MANUAL (`srot_gate0.py axes`, 30 %, 4 s legs) | sway and yaw turn output 1 (6 890 and 8 000 rpm, both signs), heave output 3 (8 300, both signs), surge neither. The `MONGLA7_T` order for the four wired outputs |
+| the mixer in MANUAL (`srot_gate0.py axes`, 30 %, 4 s legs) | sway and yaw turn output 1 (6 890 and 8 000 rpm, both signs), heave output 3 (8 300, both signs), surge neither. The `ARATI7_T` order for the four wired outputs |
 | reversal | with 2 s legs sway minus and heave plus read near idle: an unloaded motor still coasting from the previous leg took over a second to reverse. 4 s legs are symmetric |
 | `drive` in DEPTH_HOLD | output 3 turned through every leg, surge and yaw included: the board levels a hull resting at -10 degrees of pitch. A bench drive in a holding mode cannot show what one axis demand does; MANUAL can |
 | thruster power cut while a host keeps demanding, firmware before 354d935 | the board stayed armed and accepted every keep-alive with the power off. Nothing restarted at power-up under a constant demand, which is the ESC refusing to start, not a latch |
@@ -1236,7 +1236,7 @@ the evidence; the numbers are in measured-bars §122 and §124 and the session a
   SURFACE target of 0 is above where the hull floats: that fits SURFACE pushing up at full power
   and stalling at 0.13 to 0.21 m on 2026-12-14. Not settled: handling at the moment of zeroing can
   shift it too. Zero once with the hull floating untouched, and ask the board for a surface target
-  at the float depth (bead mongla_ws-dy1).
+  at the float depth (bead arati-dy1).
 - **The hull is buoyant, about 10 cm/s up after a disarm at 0.4 to 0.5 m** (7 of 7). Disarming is a
   faster, gentler way up than SURFACE under power, which rose 3 to 4.5 cm/s with the nose up to 31
   degrees.
@@ -1377,4 +1377,4 @@ main with srot #214, #215 and #216 on their branches (behaviour revision 20, `FR
 | `tune_ab` | 1, untethered | a 30 s hold, four absolute 90s, two out-and-back pairs, with `TRIM_EN` 1 and no yaw feed-forward | depth 1.4 cm sd (worse), roll and pitch ±0.6; both changes reverted; localization diverged without flow |
 
 The mission files and the scoring scripts are on Kutum and are collected at the next connection
-(bead `mongla_ws-n1l`), with the board logs, so the water registry can cite a recording.
+(bead `arati-n1l`), with the board logs, so the water registry can cite a recording.

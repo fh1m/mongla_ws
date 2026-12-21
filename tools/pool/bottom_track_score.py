@@ -77,7 +77,7 @@ LEG_FLOOR_M = 0.025
 DETOUR_FLOOR_M = 0.05
 REFUSED_MAX = 0.10
 CLOSURE_FRACTION = 0.10
-# The pause between bottom_track legs (bead mongla_ws-4ch.21 acceptance: the
+# The pause between bottom_track legs (bead arati-4ch.21 acceptance: the
 # hold between legs moves under 5 cm), measured by tape or a diver, not by flow.
 HOLD_DRIFT_MAX_M = 0.05
 # How far apart two samples may be and still say what lies between them.

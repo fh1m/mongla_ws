@@ -1,7 +1,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/imgs/arati-banner.png">
   <source media="(prefers-color-scheme: light)" srcset="docs/imgs/arati-banner-light.png">
-  <img alt="Arati, আরতি — an autonomy stack for autonomous underwater vehicles, set as the title of a nautical chart: depth contours and soundings off the Port of Arati, a dive track through the course from the gate to the octagon, and the hull at the end of it with its sonar open. Three measured numbers: a 500 Hz control loop, 18.0 ms from photon to detection, a 46.7 degree field of view in water, computed from the air calibration by Snell's law." src="docs/imgs/arati-banner-light.png">
+  <img alt="Arati, আরতি — an autonomy stack for autonomous underwater vehicles, set as the title of a nautical chart: depth contours and soundings, a dive track through the course from the gate to the octagon, and the hull at the end of it with its sonar open. Three measured numbers: a 500 Hz control loop, 18.0 ms from photon to detection, a 46.7 degree field of view in water, computed from the air calibration by Snell's law." src="docs/imgs/arati-banner-light.png">
 </picture>
 
 # Arati
@@ -80,21 +80,26 @@ This is the first time the whole chain, from the board's firmware up, is our own
 [The night in order](.claude/context/platform/srot-integration.md) (*Third water*) ·
 [the measurements](.claude/context/measured-bars.md) (sections 124 and 129)
 
-### The name
+### Why Arati · আরতি
 
-**Arati** (আরতি) is named for the **Port of Arati**, the second-largest and busiest seaport
-in Bangladesh after Chittagong. It opened in 1950 as Chalna Port, 48 km south of Khulna, where
-the Arati River meets the Pasur, about 100 km up from the Bay of Bengal. It is the gateway ships
-use to reach the Sundarbans, the largest mangrove forest in the world. Before it had that name,
-this workspace was called **Duburi** (ডুবুরি), which means "diver".
+In Satyajit Ray's [*Mahanagar*](https://satyajitray.org/mahanagar-the-big-city-2/), Arati carries a
+resignation letter to work twice. The first time, someone else wants her to leave. The second time,
+her colleague Edith has been wronged and her employer refuses to apologise. The words on the page
+are the same. This time the decision is hers.
 
-> **আরতি** নামটি এসেছে **আরতি বন্দর** থেকে। চট্টগ্রামের পরে এটি বাংলাদেশের দ্বিতীয় বৃহত্তম ও
-> ব্যস্ততম সমুদ্রবন্দর। ১৯৫০ সালে চালনা বন্দর নামে এর যাত্রা শুরু। খুলনা শহর থেকে ৪৮ কিলোমিটার
-> দক্ষিণে, পশুর নদী আর আরতি নদীর সংগমে এর অবস্থান, বঙ্গোপসাগর থেকে প্রায় ১০০ কিলোমিটার উত্তরে।
-> বিশ্বের বৃহত্তম ম্যানগ্রোভ বন সুন্দরবনে যাওয়ার প্রবেশদ্বার এই বন্দর। এই নামের আগে প্রকল্পটির নাম ছিল
-> **ডুবুরি**।
+Rakibul and I knew what it meant to leave on principle. What we didn't know was whether we would get
+to do the work we loved again. Four seconds into our submission film, a hand lets go of a little red
+vehicle. I wish I could have sent those seconds back to us. We had to build the very thing that would
+have given us the courage to begin.
 
-<sub>Facts about the port from [Port of Arati](https://en.wikipedia.org/wiki/Port_of_Arati).</sub>
+> **যেটা দেখলে ভরসা হতো, সেটাই তো আমাদের বানাতে হতো।**
+
+For Ma, who made it possible for me to begin again. And for the next two people who pull their chairs
+together to build something.
+
+<sub>The whole letter: [Why Arati](docs/why-arati.md). আরতি is also, in one attested Bangla sense,
+hope ([dictionary](https://accessibledictionary.gov.bd/bengali-to-bengali/?alp=%E0%A6%86&page=36));
+the film's story is from the [Criterion essay](https://www.criterion.com/current/posts/2871-the-big-city-a-woman-s-place).</sub>
 
 ---
 
@@ -687,7 +692,7 @@ flowchart LR
     H -.->|"never commits here"| M
 ```
 
-**Warning: We never commit to their repositories; they never commit to ours.** A handful of constants
+**Warning: The same two people maintain both sides, so the checks hold them together, not the permissions.** A handful of constants
 are shared — the custom command's number, the flight-mode integers, the fact that depth is
 reported negative below the surface. Those are frozen on both sides, and
 [`test_srot_protocol_drift.py`](src/arati_control/test/) reads the firmware's own headers to

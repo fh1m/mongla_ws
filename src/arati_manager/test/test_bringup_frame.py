@@ -21,7 +21,7 @@ def test_a_nonzero_request_without_frame_act_is_unconfirmed():
 
 def test_a_confirmed_frame_is_named():
     level, title, why = _frame_verdict(1.0, 1.0)
-    assert 'mongla5' in why
+    assert 'arati5' in why
 
 
 def test_an_unreadable_parameter_is_unknown_not_legacy():
@@ -48,7 +48,7 @@ def test_frame_three_is_named_as_the_earlier_channel_order():
     """Same seven thrusters, the hull turned end for end and other channels:
     flying it would mix every axis for the wrong outputs."""
     why = _frame_verdict(3.0, 3.0)[2]
-    assert 'mongla7' in why and 'channel order' in why
+    assert 'arati7' in why and 'channel order' in why
 
 
 def test_only_the_hull_that_flew_passes():

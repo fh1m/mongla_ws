@@ -1,6 +1,6 @@
 """The pilot token keeps the owner's rules: one pilot, safety for everyone, a lost pilot loses it.
 
-Each test is one rule from bead mongla_ws-102.25.3, driven by a clock the test
+Each test is one rule from bead arati-102.25.3, driven by a clock the test
 owns, so a timeout is a number and not a sleep.
 """
 from arati_batighor.seat import ANSWER_S, LOST_S, Seat

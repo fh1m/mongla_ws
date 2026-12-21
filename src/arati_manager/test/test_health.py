@@ -442,7 +442,7 @@ def test_a_run_recording_keeps_the_diagnostics():
 
 
 def test_imu_frame_says_why_the_imu_is_silent():
-    """mongla_ws-a9h, Kutum bench 2026-11-23: the board inverted, neither accel
+    """arati-a9h, Kutum bench 2026-11-23: the board inverted, neither accel
     frame within 10 deg of the attitude's gravity, so `/arati/imu` was never
     published and the filter said only "no IMU sample yet (is the manager
     running...?)" -- the manager was running. The row names the cause and both
@@ -466,7 +466,7 @@ def test_imu_frame_says_why_the_imu_is_silent():
 
 
 def test_the_gyro_row_condemns_only_a_turn_it_did_not_see():
-    """mongla_ws-5yn, Kutum bench 2026-11-23: at rest SCALED_IMU2's gyro reads
+    """arati-5yn, Kutum bench 2026-11-23: at rest SCALED_IMU2's gyro reads
     exactly (0, 0, 0) -- the firmware packs whole mrad/s, so noise under 1
     mrad/s rounds to 0 -- and it read motion when the owner turned the board.
     Exact zero at rest is therefore not death; the evidence is the attitude

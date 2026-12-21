@@ -74,7 +74,7 @@ def _define(text: str, name: str):
 
 
 # The firmware env Kutum flashes onto the vehicle, newest name first.
-VEHICLE_ENVS = ('esp32-icm-mongla', 'esp32-icm-torpedo7')  # the second is its name before srot #172
+VEHICLE_ENVS = ('esp32-icm-arati', 'esp32-icm-torpedo7')  # the second is its name before srot #172
 
 
 def _vehicle_baud():
@@ -936,7 +936,7 @@ def test_the_boards_seven_thruster_frame_is_our_cad_geometry():
     the STEP's, x sway, y heave, z surge."""
     from arati_control.geometric_allocation import THRUSTERS
     frames = _read('src', 'control', 'frames.h')
-    table = re.search(r'MONGLA7_T\[7\]\s*=\s*\{(.*?)\n\};', frames, re.S)
+    table = re.search(r'ARATI7_T\[7\]\s*=\s*\{(.*?)\n\};', frames, re.S)
     if table is None:
         pytest.skip('This firmware predates the seven-thruster frame')
     num = r'(-?\d+\.\d+)f'

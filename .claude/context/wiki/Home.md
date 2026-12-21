@@ -1,12 +1,17 @@
 # Arati
 
-![Arati, set as the title of a nautical chart: depth contours off the Port of Arati, a dive track from the gate to the octagon, and the hull at the end of it.](../../../docs/imgs/arati-banner-light.png)
+![Arati, set as the title of a nautical chart: depth contours, a dive track from the gate to the octagon, and the hull at the end of it.](../../../docs/imgs/arati-banner-light.png)
 
 **Arati is the brain of a small underwater robot.** It sees with a neural network on a chip
 that does nothing else, decides what to do in a few lines of Python, and asks a control board
 we wrote the firmware for to do it, five hundred times a second. This wiki explains how all of
 that works and how to drive it. It also says how much of it is proven, because most of it is
 not proven yet.
+
+**Why Arati · আরতি.** In Satyajit Ray's *Mahanagar*, Arati carries a resignation letter to work
+twice. The words on the page are the same; the second time, the decision is hers. Two of us knew
+what it meant to leave on principle, and had to build the very thing that would have given us the
+courage to begin. [The whole letter](../../../docs/why-arati.md).
 
 > **Arati swims its own missions.** On 2026-12-14 the hull, the SROT board and Kutum went into a
 > water polo pool in Bangladesh, driven by hand on ropes. On 2026-12-15 Arati's own missions drove

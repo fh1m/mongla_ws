@@ -17,8 +17,8 @@ These are the rules the repository holds itself to, and the checks that hold it.
 - **Nothing ships unreachable.** A module is imported by something that runs, or it names the
   consumer it waits for. A test is not a caller.
 - **A missing low-level feature is a pull request to the firmware repository**, not a host
-  workaround. We never commit to the firmware, ground-station or flasher repositories, and
-  they never commit here.
+  workaround. The firmware, ground-station and flasher repositories are maintained by the
+  same two people, who change them directly; a contributor's change, there as here, is a pull request.
 
 ## Making the change
 

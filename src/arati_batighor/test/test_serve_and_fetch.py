@@ -373,7 +373,7 @@ def test_the_desktop_app_can_list_and_read_the_layouts(site):
     is a file: the index names every layout and both answer with CORS."""
     base, _ = site
     status, headers, body = _get(base + '/layouts/index.json')
-    assert status == 200 and json.loads(body) == ['batighor', 'arati_layout']
+    assert status == 200 and json.loads(body) == ['arati_layout', 'batighor']
     assert headers.get('Access-Control-Allow-Origin') == '*'
     status, headers, _ = _get(base + '/layouts/arati_layout.json')
     assert status == 200 and headers.get('Access-Control-Allow-Origin') == '*'

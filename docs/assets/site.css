@@ -71,10 +71,10 @@
   --state-blocked:var(--cad-red);/* blocked           */
 
   /* ── layer 3: type ───────────────────────────────────────────── */
-  --display:"Manrope",ui-sans-serif,system-ui,sans-serif;
+  --display:"Manrope","Arati Bengali",ui-sans-serif,system-ui,sans-serif;
   --mono-display:"Zed Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --data:"Zed Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-  --prose:"Zed Sans",ui-sans-serif,system-ui,sans-serif;
+  --prose:"Zed Sans","Arati Bengali",ui-sans-serif,system-ui,sans-serif;
 
   /* ── type scale. Zed Sans is an EXTENDED face, so it reads roughly one
      size larger than its px value; the body is set accordingly, in Linear's
@@ -195,7 +195,9 @@ body::before{
    behaves the way the subject behaves. All of it is transform/opacity, and all
    of it stops dead under prefers-reduced-motion. */
 @font-face{font-family:"Arati Bengali";src:url("fonts/noto-bengali-arati.woff2") format("woff2");
-  font-weight:500;font-display:swap}   /* Noto Sans Bengali, subset to the two words this site uses (OFL) */
+  font-weight:100 900;font-display:swap;unicode-range:U+0964-0965,U+0980-09FF,U+200C-200D,U+25CC}
+  /* Noto Sans Bengali Medium, the whole Bengali block with its shaping (OFL): every Bangla
+     line on the site falls through to it, on devices with no Bengali font of their own */
 
 /* ── the chart: the banner's sea, under the page ─────────────────────────
    The hero sits on the README banner's own chart -- contours, soundings, the
@@ -231,7 +233,6 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 .title__word span:nth-child(3){animation-delay:.19s}
 .title__word span:nth-child(4){animation-delay:.26s}
 .title__word span:nth-child(5){animation-delay:.33s}
-.title__word span:nth-child(6){animation-delay:.40s}
 @keyframes surface{to{transform:none;opacity:1}}
 
 /* the waterline: two swells at different rates, which is what stops a wave
@@ -262,7 +263,7 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   30%{opacity:.9}100%{opacity:0;transform:translate(-6px,-14px)}}
 
 .title__dot{color:var(--signal);display:inline-block;opacity:0;
-  animation:surface 900ms var(--ease-out-expo) .47s forwards}
+  animation:surface 900ms var(--ease-out-expo) .40s forwards}
 .title__bn{display:inline-block;margin-left:.22em;font-family:"Arati Bengali","Noto Sans Bengali",sans-serif;
   font-weight:500;font-size:.34em;letter-spacing:0;color:var(--ink-3);vertical-align:baseline;
   opacity:0;animation:surface 1.1s var(--ease-out-expo) .6s forwards}

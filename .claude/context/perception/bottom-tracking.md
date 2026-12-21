@@ -4,7 +4,7 @@ The owner's brief (2026-12-20): at the next water test the mono downward camera,
 with height from the barometer, must measure leg distances (0.5, 1, 2 m) in all
 four directions, and track long missions of straight legs, yaw turns and arcs,
 with a velocity that is robust, fast, and used by both Kutum and the board.
-The work is the bead epic `mongla_ws-4ch`; this page is its design and critique.
+The work is the bead epic `arati-4ch`; this page is its design and critique.
 
 State: **BUILT, NEVER FLOWN.** No downward flow has run in water on this
 hull: on 2026-12-09 the camera was covered, and on 2026-12-18 the localization

@@ -9317,7 +9317,7 @@ off falsifies that.
 `_enrol_or_locate`: XFeat's host post (`keypoints_and_descriptors`, `sample_bicubic`)
 and the bank match, in NumPy. Section 95 measured only XFeat's share of the chip, at
 3 Hz, and that still holds; this is host time in the detectors' process, at the shipped
-4.5 Hz per camera. The same cost applies with live cameras. Bead `mongla_ws-7ue`.
+4.5 Hz per camera. The same cost applies with live cameras. Bead `arati-7ue`.
 
 
 ## 105. A TAB SWITCH IN THE DESKTOP APP blocked the page for seconds; Vulkan ends it (2026-11-21)
@@ -9881,7 +9881,7 @@ velocity is firmware #110's distance move, which stock firmware denies.
 ## 120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14)
 
 `ros2 run arati_manager connect` on Kutum, board disarmed, firmware `c7e4c0d`
-(esp32-icm-mongla). Six samples over three minutes: `HEAP` 78 824 every time,
+(esp32-icm-arati). Six samples over three minutes: `HEAP` 78 824 every time,
 `HEAP_MIN` 78 704. A reading about 50 minutes earlier was 78 952. So it is not a
 leak over that span; the September baseline of 156 180 belongs to older
 firmware, and against it every run warned.
@@ -10092,7 +10092,7 @@ every armed hold against the bars below, so the next water day is read the same 
 
 **Streams.** `ATTITUDE` and `SCALED_IMU2` at 50 Hz, pressure at 5 Hz on MAVLink, the trace at 20 Hz.
 Armed, no stream had a hole. Disarmed, every stream stopped for about 1 s seven times, each 45 to
-60 s after a run ended (cause open, bead mongla_ws-qvf). `ICM_MISS` 0 over 12 394 samples, `TX_DROP`
+60 s after a run ended (cause open, bead arati-qvf). `ICM_MISS` 0 over 12 394 samples, `TX_DROP`
 0, `LEAK` 0. The board's health counters (`BAR_TO`, `BNO_TO`, `CTL_OVR`) were sent twice in the
 whole log, so they are not evidence of a clean flight; streaming them is an upstream ask.
 

@@ -4,9 +4,8 @@
 Earlier banners showed the CAD hull, which put the least settled thing about the
 project -- a hull still being designed -- at the very top of it. This one draws
 what an autonomous underwater vehicle actually lives in: a nautical chart. The
-project is named for the Port of Arati, so the banner is a chart of water "off
-Arati": depth contours, soundings, a dive track through the course's real
-tasks, and the hull at the end of it with its sonar open. The name is set on it
+banner is a chart of the water a vehicle works in: depth contours, soundings,
+a dive track through the course's real tasks, and the hull at the end of it with its sonar open. The name is set on it
 the way a chart sets its title -- in English and in Bangla -- small, and with
 room around it. Elegance here is restraint: three type sizes that differ a lot,
 and nothing competing with the chart.
@@ -200,12 +199,12 @@ h1 em{{font-style:normal;color:{red}}}
 <div class="left">
   <div class="tag">an autonomy stack <i>//</i> for underwater vehicles</div>
   <div class="name"><h1>Arati<em>.</em></h1><span class="bn">আরতি</span></div>
-  <p class="origin">named for <b>the port of Arati</b> · Pasur River, Bangladesh<br>
-    the gateway to the Sundarbans</p>
+  <p class="origin">named for <b>Arati</b>, of Satyajit Ray's <i>Mahanagar</i><br>
+    আরতি, hope</p>
   <p class="sub">Machines that have to work when nobody is watching.</p>
   <div class="chips">{chips}</div>
 </div>
-<div class="title-block"><b>Chart 01 · off Arati</b>soundings in metres<br>
+<div class="title-block"><b>Chart 01 · the course</b>soundings in metres<br>
   dive track · the course, in order<div class="scale"><i></i><i></i><i></i><i></i></div></div>
 '''
 

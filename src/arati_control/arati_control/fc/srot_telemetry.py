@@ -413,7 +413,7 @@ class SrotTelemetry:
         """
         # One snapshot: the reader thread appends to this ring while the timer
         # judges it, and a Python-level walk of a live deque raised 'deque
-        # mutated during iteration' on Kutum (bead mongla_ws-43l).
+        # mutated during iteration' on Kutum (bead arati-43l).
         live = self._battery_steps.get(bid)
         ring = list(live) if live else []
         if not ring or len(ring) < sp.BATTERY_STEP_MIN_SAMPLES:
@@ -704,7 +704,7 @@ class SrotTelemetry:
         At rest it reads exactly 0: the firmware packs whole mrad/s, so noise
         under 1 mrad/s rounds away (Kutum bench, 2026-11-23, and it read the
         owner's turn). Exact zero is therefore no evidence; a turn the attitude
-        made while the gyro read zero is (bead mongla_ws-5yn).
+        made while the gyro read zero is (bead arati-5yn).
         """
         now = time.monotonic() if now is None else now
         if any(v != 0.0 for v in gyro):
@@ -765,7 +765,7 @@ class SrotTelemetry:
         e_sensor = ang((raw[1], raw[0], -raw[2]))
         e_vehicle = ang(raw)
         # Kept for the health board: an unproven frame silences /arati/imu,
-        # and the operator must see why (mongla_ws-a9h).
+        # and the operator must see why (arati-a9h).
         self._accel_frame_err = (e_sensor, e_vehicle)
         if e_sensor < self._ACCEL_FRAME_AGREE_DEG and e_vehicle > self._ACCEL_FRAME_REJECT_DEG:
             vote = 'sensor'

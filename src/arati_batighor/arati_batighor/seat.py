@@ -1,6 +1,6 @@
 """Who is the pilot: Batighor's token, as rules with no ROS in them.
 
-Decided with the owner (bead mongla_ws-102.25.3):
+Decided with the owner (bead arati-102.25.3):
 
   * One pilot; everyone else watches. `disarm`, `stop`, `surface` and aborting
     a mission are open to every operator, pilot or not.

@@ -45,7 +45,7 @@ LINEAR = ('surge', 'sway', 'heave')
 ANGULAR = ('roll', 'pitch', 'yaw')
 
 # The firmware's allocator on the same seven hubs (srot-control-board,
-# test/native/test_mongla7.cpp). Not an input: the self-test compares against it.
+# test/native/test_arati7.cpp). Not an input: the self-test compares against it.
 FIRMWARE_AUTHORITY = {'sway': 1.9906, 'surge': 1.0000, 'heave': 3.9876,
                       'pitch': 0.5162, 'roll': 0.2313, 'yaw': 0.3531}
 

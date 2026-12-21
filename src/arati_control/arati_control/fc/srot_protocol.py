@@ -394,7 +394,7 @@ BOARD_SUPPORT = {
     'manual_pitch_roll': ('stock', 'srot-control-board#126 (MANUAL_CONTROL s, t)',
                           'drive sends pitch and roll only to a board that says MC_EXT; '
                           'a board flashed before it holds both level'),
-    'flow_uplink': ('experimental', 'srot-control-board#132 (esp32-mongla7-fused-distance)',
+    'flow_uplink': ('experimental', 'srot-control-board#132 (esp32-arati7-fused-distance)',
                     'the camera flow itself, sent as the camera component, only to a '
                     'fused-distance build that says FLOW_CAP'),
 }

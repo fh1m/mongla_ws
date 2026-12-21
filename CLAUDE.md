@@ -3,8 +3,8 @@
 > **Project**: Arati — an independent ROS 2 control / mission / vision stack for autonomous underwater vehicles.
 > **This codebase**: `arati_ws`. **Default platform**: the **SROT board** (firmware
 > **Hengla**) + **Raspberry Pi 5 with a Hailo-8 AI HAT**.
-> The folder name `arati_ws` and the `/arati/*` namespace are kept for the test vehicle's
-> tooling — **do not bulk-rename them.**
+> The workspace is `arati_ws` and the ROS graph is `/arati/*`: every producer and consumer
+> moves together, so a name is never changed in one place alone.
 
 **Read first, in this order:**
 
@@ -82,7 +82,7 @@ owns the local A3144/MOSFET thruster power switch and ESP-NOW battery sender.
 It reuses Hengla's existing PM2/KILL path; the ROS surfaces and boundaries are
 in [SROT power subsystem — Hall switch and battery telemetry](.claude/context/platform/power-subsystem.md).
 
-**Warning: We never commit to their repos; they never commit here.** Pull requests only. The shared
+**Warning: Fahim and Rakibul both maintain Compasless, firmware included, and develop it directly.** What holds the two sides together is the checks, not who may write: firmware lands with its build and host regressions green, a shared constant changes on both sides together, and the drift test below proves it. Firmware work happens in the contributor clone `Arati_others/hengla-dev`, never in the read-only mirror `Arati_others/srot-control-board` the drift tests read. The shared
 wire constants are frozen on both sides, `fc/srot_protocol.py` is our **single copy**, and
 `test_srot_protocol_drift.py` reads the firmware headers to prove it has not drifted.
 Asks we have sent: [`upstream/`](.claude/context/upstream/README.md). Rules:

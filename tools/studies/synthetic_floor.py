@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic pool floor with exact velocity: score the board's flow path against truth.
 
-Bead mongla_ws-4ch.20. No public set has a downward camera over a pool floor
+Bead arati-4ch.20. No public set has a downward camera over a pool floor
 with exact velocity, so this renders one: a floor texture under a pinhole
 camera at a chosen height, moved at a chosen body velocity, then degraded by
 exposure blur, turbidity (contrast loss, backscatter, sensor noise) and a

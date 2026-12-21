@@ -146,8 +146,8 @@ team own the fix.**
 
 It runs both ways, and it has rules:
 
-- We never commit to their repositories; they never commit to ours. Pull requests are the
-  only channel.
+- The same two people develop both sides directly. A change lands only with that
+  repository's own checks green, and a shared constant changes on both sides together.
 - A handful of constants are shared — the custom command's number, the flight-mode integers,
   the fact that depth is reported negative below the surface. Those are **frozen**: neither
   side may move one alone, and a test in this repository reads the firmware's own headers to

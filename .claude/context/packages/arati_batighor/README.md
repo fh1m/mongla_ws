@@ -67,7 +67,7 @@ overlay and the helm, each respawned like every other process; `batighor:=true` 
 
 ## Who drives: one pilot, everyone watches
 
-Decided with the owner (bead `mongla_ws-102.25.3`). Each job gets the surface that suits it:
+Decided with the owner (bead `arati-102.25.3`). Each job gets the surface that suits it:
 
 | surface | for | how |
 |---|---|---|
@@ -355,7 +355,7 @@ runs, so the helm's commands reach nothing.
 
 ## Decided, and what comes next
 
-The owner's decisions (2026-11-11) are recorded on bead `mongla_ws-102.25`: Lichtblick plus
+The owner's decisions (2026-11-11) are recorded on bead `arati-102.25`: Lichtblick plus
 our own panels; video switchable by link (the camera's JPEG passed through on the tether, a
 lighter stream on a weak link); one pilot token with everyone watching, and disarm, stop and
 surface from any operator; a mission planner with the pool map and the mission text side by

@@ -134,6 +134,7 @@ with no summary line shows as *(no summary)* until it gets one.
 
 | module | what it is |
 |---|---|
+| `arati_dsl.py` | the mission DSL. |
 | `blackbox.py` | The blackbox: one mission, its own bag and a verdict, so a failed run can be read later. |
 | `cli.py` | arati CLI -- argparse wrapper auto-built from `COMMANDS`. |
 | `client.py` | blocking Python API over the /arati/move ActionServer. |
@@ -148,7 +149,6 @@ with no summary line shows as *(no summary)* until it gets one.
 | `dsl_support.py` | What the mission DSL's parts share: parsing detection messages, and small helpers. |
 | `mission.py` | argparse runner that dispatches into missions/<name>.run. |
 | `model_context.py` | typed model/class handles for the mission DSL. |
-| `arati_dsl.py` | the mission DSL. |
 | `preflight.py` | Before a mission moves: does the velocity sensor have a floor, and is there a depth floor? |
 | `resilience.py` | Make a task survive its own failures. The idiom, without the tree library. |
 | `run_budget.py` | What is still worth attempting, given the clock. Effort is not points. |

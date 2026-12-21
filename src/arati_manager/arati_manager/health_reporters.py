@@ -137,7 +137,7 @@ def imu_frame(state) -> Health:
         f"accel frame not proven, so /arati/imu is withheld: sensor "
         f"{state['e_sensor_deg']:.1f} deg, vehicle {state['e_vehicle_deg']:.1f} deg "
         f"from the attitude's gravity (one must be under {state['agree_deg']:.0f}). "
-        f"Board mounting or ATTITUDE roll sign unverified (bead mongla_ws-a9h)"))
+        f"Board mounting or ATTITUDE roll sign unverified (bead arati-a9h)"))
 
 
 GYRO_TURN_DEG = 3.0  # an attitude change this size with the gyro reading zero
@@ -156,7 +156,7 @@ def gyro(state) -> Health:
     if state['turned_deg'] >= GYRO_TURN_DEG:
         return degraded('gyro', (
             f"the attitude turned {state['turned_deg']:.0f} deg while the gyro read exactly 0: "
-            f"no turn reaches flow's de-rotation or the filter (bead mongla_ws-5yn)"))
+            f"no turn reaches flow's de-rotation or the filter (bead arati-5yn)"))
     if state['moved_s'] is None:
         return unknown('gyro', 'not yet seen to move: it reads 0 at rest (whole mrad/s on '
                                'the wire); turn the board to prove it')

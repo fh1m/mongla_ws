@@ -20,6 +20,9 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 
 ## Part I — Why this exists
 
+[Why Arati · আরতি](../../docs/why-arati.md) comes before the book: the name, and the two
+engineers who began again.
+
 1. [The Shift](../../docs/the-shift.md)
 2. [Capability Map](../../docs/capability-map.md)
 3. [What owning the whole chain lets us do that nobody else can](the-whole-chain.md)

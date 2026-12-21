@@ -161,6 +161,7 @@ with no summary line shows as *(no summary)* until it gets one.
 |---|---|
 | `actuation_model.py` | What the board actually does with a demand, and how to undo it. |
 | `allocation.py` | What the board will deliver of a demand, computed before it is sent. |
+| `arati.py` | one method per verb. |
 | `bearing.py` | Pixels to bearings. The conversion that gives our vision gains units. |
 | `channel.py` | Exact integer identities at actuator boundaries; never round a channel. |
 | `commands.py` | Single source of truth for every /arati/move command. |
@@ -171,7 +172,6 @@ with no summary line shows as *(no summary)* until it gets one.
 | `hold_score.py` | How well the hull is holding, scored from the board's CTRL_TRACE against the water bars. |
 | `hydrodynamics.py` | What the hull's SHAPE implies, before anybody weighs anything. |
 | `localization_verbs.py` | Localization verbs for the Arati facade: `locate` and `go_to`. |
-| `arati.py` | one method per verb. |
 | `motion_rates.py` | The vision loops' tick rate and log throttle. |
 | `motion_writers.py` | What the vision loops write to the board, and how they wait. |
 | `nav_filter.py` | Alpha-beta filters for navigation signals. One core, three wrappers. |

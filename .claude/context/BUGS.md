@@ -1034,7 +1034,7 @@ matching, in NumPy, in the process both detectors run in. With only
 22.7 Hz downward, at the lock-off rate, and 12.5 to 14.6 Hz with it on again
 (A-B-A, measured-bars 104). So replay no longer costs anything a live camera
 does not. The anchor's cost is the same on the vehicle, and is its own item
-(bead `mongla_ws-7ue`). The earlier "ruled out: the chip, `anchor_hz` 0.5
+(bead `arati-7ue`). The earlier "ruled out: the chip, `anchor_hz` 0.5
 changed nothing" was measured while the extra readers held the rate at 2.7 Hz,
 where nothing else could show.
 

@@ -79,7 +79,7 @@ no test can reach it.
 
 ```
 FRAME_CLASS = 0   the existing ±1 vectored-8 matrix in mixer.cpp, bit for bit.  DEFAULT.
-FRAME_CLASS = 1   mongla-5, allocated from the measured geometry above.
+FRAME_CLASS = 1   arati-5, allocated from the measured geometry above.
 FRAME_CLASS = 2   vectored-8 as geometry (placeholder arms; measure before use).
 ALLOC_PRIO  = 0   uniform scale-down — what mix() does today.  DEFAULT.
 ALLOC_PRIO  = 1   attitude met in full, translation takes the headroom left.

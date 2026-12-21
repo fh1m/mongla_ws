@@ -34,7 +34,7 @@ REAL = {'manifest_schema': 1, 'component': 'hengla', 'identity_schema': 1,
         'source': {'commit': '6135a88080ed731e6668164f7e468f5356e33302',
                    'tree': '915cdcc409e4e865efed37356bb0ce46287e175f',
                    'dirty': False, 'patched': False},
-        'profile': 'esp32-mongla7-fused-distance'}
+        'profile': 'esp32-arati7-fused-distance'}
 
 
 def _manifest(tmp_path, build_id=ID.hex(), **over):
@@ -61,7 +61,7 @@ def test_a_matching_clean_manifest_names_the_commit_and_profile(tmp_path):
     got = fm.verify(sfmt.reported_firmware_identity(_av()), fm.load(_manifest(tmp_path)))
     assert got['verified'] is True
     assert got['commit'] == REAL['source']['commit']
-    assert got['profile'] == 'esp32-mongla7-fused-distance'
+    assert got['profile'] == 'esp32-arati7-fused-distance'
 
 
 def test_an_identity_no_manifest_knows_is_unverified_and_says_so(tmp_path):

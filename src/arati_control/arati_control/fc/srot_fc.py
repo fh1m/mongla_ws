@@ -623,7 +623,7 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
             if rev is None or rev < sp.POS_HOLD_MIN_BEHAVIOUR_REV:
                 return False, (f'POS_HOLD needs behaviour revision '
                                f'{sp.POS_HOLD_MIN_BEHAVIOUR_REV} (srot #222); the board '
-                               f'reports {rev}. Flash esp32-icm-mongla from srot main.')
+                               f'reports {rev}. Flash esp32-icm-arati from srot main.')
         preempts = target == sp.MODE_INTS['SURFACE']
         sent = time.monotonic()
         if self._command_long(
