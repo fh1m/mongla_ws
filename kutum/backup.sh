@@ -14,6 +14,10 @@
 #   ~/mongla/deck    the deck: bringup.yaml and the venue course files
 #                    (~/.mongla links to it; a link copies as a link, so the folder is named)
 #   ~/mongla/datasheets  vendor manuals sent on request (not published, not in git)
+#   ~/mongla/params  the board's parameter snapshots: after a water day the board
+#                    and this folder are the only copies of what was tuned
+#   ~/mongla/esc-backup, ~/mongla/firmware-flash  the ESC settings read off the
+#                    vehicle and the firmware images it was flashed with
 #   ~/calib_*        the calibration captures the guide resumes from
 #   ~/hailort_src, ~/hailort_drivers, ~/hailo_dkms
 #                    HailoRT 4.24 and its PCIe driver, built from source. The
@@ -22,7 +26,8 @@
 #                    after a kernel update. Build trees are left behind: they
 #                    are the rebuild's output, not its input.
 #
-# --runs adds ~/mongla_runs and ~/data (bags, logs, clips; gigabytes).
+# --runs adds ~/mongla/runs (every stack run: the board's tlog, bags, scorecards;
+# stack.sh writes there), the older ~/mongla_runs and ~/data (clips; gigabytes).
 #
 # Pull-only and additive: it never deletes on either side, so a backup taken
 # from a half-wiped machine cannot erase the good copy.
@@ -33,8 +38,9 @@ host="${TARGET#*@}"; host="${host%%.*}"
 DEST="${KUTUM_BACKUP:-$HOME/kutum-backup}/$host"
 mkdir -p "$DEST"
 
-what=(hailo_models mongla/deck mongla/datasheets 'calib_*' hailort_src hailort_drivers hailo_dkms)
-[ "${2:-}" = "--runs" ] && what+=(mongla_runs data)
+what=(hailo_models mongla/deck mongla/datasheets mongla/params mongla/esc-backup
+      mongla/firmware-flash 'calib_*' hailort_src hailort_drivers hailo_dkms)
+[ "${2:-}" = "--runs" ] && what+=(mongla/runs mongla_runs data)
 
 copied=0
 for w in "${what[@]}"; do

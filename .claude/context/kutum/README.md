@@ -134,8 +134,8 @@ It will. The last one did. What you lose, and what you do not:
 |---|---|
 | the OS, ROS, the Hailo stack, every pin, every system file | `sudo kutum/setup.sh --system` |
 | the workspace and its build | `kutum/deploy.sh` |
-| compiled artifacts in `~/hailo_models`, the deck config, calibration captures | the last `kutum/backup.sh` — **so run it after anything is made on the vehicle** |
-| runs and footage in `~/mongla_runs` and `~/data` | `kutum/backup.sh --runs`, if you ran it |
+| compiled artifacts in `~/hailo_models`, the deck config, calibration captures, the board's parameter snapshots (`~/mongla/params`) | the last `kutum/backup.sh` — **so run it after anything is made on the vehicle, and after every water day** |
+| every stack run in `~/mongla/runs` (board tlog, bags), older runs in `~/mongla_runs`, footage in `~/data` | `kutum/backup.sh --runs`, if you ran it |
 | the hardware | a screwdriver. The HAT's PCIe cable is the part that gets knocked loose |
 
 The steps, in order, are in [`kutum/README.md`](../../../kutum/README.md#when-kutum-burns).
