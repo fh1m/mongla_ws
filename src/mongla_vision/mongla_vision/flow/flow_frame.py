@@ -457,8 +457,14 @@ class FlowFrameMixin:
             # the next window to keep the minimum after its own losses.
             self._control_anchor = self._new_control_anchor(gray, t)
             return
-        if t - tracks.stepped < 1.0 / CONTROL_FLOW_STEP_HZ:
+        # On a fixed schedule, not 33 ms after the last step: that waits for the
+        # first frame past it every time, and ran at 21 Hz (measured-bars §134).
+        # A step that falls a whole period behind restarts the schedule rather
+        # than bursting to catch up.
+        due = getattr(tracks, 'due', tracks.started + 1.0 / CONTROL_FLOW_STEP_HZ)
+        if t < due:
             return
+        tracks.due = max(due + 1.0 / CONTROL_FLOW_STEP_HZ, t + 0.5 / CONTROL_FLOW_STEP_HZ)
         track = suppress_caustics(gray) if caustic else gray
         tracks.step(track, _LK_PARAMS, self._fb_px, t)
         window = tracks.window(t - CONTROL_FLOW_BASELINE_S)
