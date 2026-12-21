@@ -204,6 +204,7 @@ is how `recommend()` happened.
 - [131. BOTTOM TRACKING IS SCORED LEG BY LEG AGAINST THE TAPE, WITH THE BARS SET BEFORE THE RUN (2026-12-20)](#131-bottom-tracking-is-scored-leg-by-leg-against-the-tape-with-the-bars-set-before-the-run-2026-12-20)
 - [132. THE GYRO MUST COVER A FLOW INTERVAL: GAPS AND CLOCK STEPS MEASURED ON THE WATER RUNS (2026-12-21)](#132-the-gyro-must-cover-a-flow-interval-gaps-and-clock-steps-measured-on-the-water-runs-2026-12-21)
 - [133. THE CONTROL FLOW TRACKS THROUGH FRAMES: ONE 0.12 S JUMP ACCEPTED WRONG VELOCITIES (2026-12-21)](#133-the-control-flow-tracks-through-frames-one-012-s-jump-accepted-wrong-velocities-2026-12-21) — *taken back*
+- [134. THE CONTROL FLOW WINDOW SLIDES: 30 HZ AT THE NOISE OF THE FULL BASELINE (2026-12-21)](#134-the-control-flow-window-slides-30-hz-at-the-noise-of-the-full-baseline-2026-12-21)
 <!-- contents:end -->
 
 ---
@@ -10514,3 +10515,42 @@ wrong more often than one jump, or a Kutum load where the extra LK per frame
 starves the frame rate below 30 Hz (not yet measured: the camera is not
 attached). The renderer is synthetic: band-limited texture, no lens blur
 model, no refraction; it is not the only judge.
+
+## 134. THE CONTROL FLOW WINDOW SLIDES: 30 HZ AT THE NOISE OF THE FULL BASELINE (2026-12-21)
+
+**Question.** The board heard the downward flow at 7.4 Hz: one sample per 0.12 s
+window, then a fresh anchor. Can it hear it faster without a noisier sample?
+
+**Bar, written before the run.** Over the synthetic floor grid (grain and
+tiles, 20 conditions each), a faster path ships only with 0 wrong values
+accepted (over 20 % of speed) and a median error within twice the fixed
+window's in every condition.
+
+**Rejected: a shorter window ending early.** Ending a window at the first
+30 Hz step whose own relative standard error was under `FLOW_SCALE_SIGMA_FRAC`
+fired after one step in every condition (33.3 Hz), with 0 wrong, but failed
+the bar: a window's noise is fixed in pixels, so a quarter of the window is
+four times the velocity noise. Turbid grain c=0.25: 0.95 % median against
+0.31 %; murky combined 2.28 % against 1.06 %; 0.05 m/s 0.27 % against 0.04 %.
+
+**Shipped: a sliding window.** One track set is stepped at
+`CONTROL_FLOW_STEP_HZ` (30), and once it spans `CONTROL_FLOW_BASELINE_S` every
+step sends the displacement over the last baseline (`ChainedTracks.window`).
+The set re-anchors when fewer than twice `CONTROL_FLOW_MIN_TRACKS` points
+live (a window can still lose points before it closes) or frames stop for
+`CONTROL_FLOW_MAX_BASELINE_S`. Same LK cost per step as before.
+`tools/studies/synthetic_floor.py --sliding --floors grain,tiles --pairs 24`:
+0 wrong in all 40 conditions; median error equal to the fixed window's
+(turbid grain c=0.12 2.10 % against 2.16 %; murky combined 0.97 % against
+1.06 %); 19.5 to 28.0 Hz over 1.5 s passes, lowest at speed and in turbid
+water where points leave or fail and the set re-anchors.
+
+**What overlapping samples mean downstream.** Consecutive samples share most
+of their window, so they are not independent: a filter must not treat 30 Hz
+as four times the information of 7.5 Hz. Integrated for distance, each
+sample stands for its own step, so the integral is that of a 0.12 s moving
+average of the velocity, and the distance is unchanged.
+
+**Falsified by.** A tape slide where the sliding path's distance differs from
+the fixed window's by more than the tape, or real floor footage where it is
+wrong more often. The renderer is synthetic.

@@ -438,7 +438,10 @@ class FlowFrameMixin:
         The anchor's points are tracked through every processed frame
         (ChainedTracks), not in one jump to the end of the baseline: one jump of
         33-55 px gave coherent wrong matches that every gate accepted
-        (tools/studies/synthetic_floor.py, measured-bars).
+        (tools/studies/synthetic_floor.py, measured-bars). The window slides: once
+        the tracks span the baseline, every step sends the displacement over the
+        last baseline, so the board hears the step rate at the noise of the full
+        window (measured-bars §134).
         """
         if not self._control_flow_camera():
             self._control_anchor = None
@@ -448,27 +451,25 @@ class FlowFrameMixin:
             self._control_anchor = self._new_control_anchor(gray, t)
             return
         tracks, caustic = anchor
-        dt = t - tracks.started
-        if dt <= 0.0 or dt > CONTROL_FLOW_MAX_BASELINE_S:
+        if t - tracks.stepped <= 0.0 or t - tracks.stepped > CONTROL_FLOW_MAX_BASELINE_S \
+                or tracks.alive < 2 * CONTROL_FLOW_MIN_TRACKS:
+            # Frames stopped, the clock stepped back, or too few points left for
+            # the next window to keep the minimum after its own losses.
             self._control_anchor = self._new_control_anchor(gray, t)
             return
-        if dt < CONTROL_FLOW_BASELINE_S and \
-                t - getattr(tracks, 'stepped', tracks.started) < 1.0 / CONTROL_FLOW_STEP_HZ:
+        if t - tracks.stepped < 1.0 / CONTROL_FLOW_STEP_HZ:
             return
         track = suppress_caustics(gray) if caustic else gray
-        tracks.step(track, _LK_PARAMS, self._fb_px)
-        tracks.stepped = t
-        if dt < CONTROL_FLOW_BASELINE_S:
+        tracks.step(track, _LK_PARAMS, self._fb_px, t)
+        window = tracks.window(t - CONTROL_FLOW_BASELINE_S)
+        if window is None:
             return
-        self._control_anchor = self._new_control_anchor(gray, t)
-        points, nxt, status = tracks.pairs()
-        if points is None or len(points) < CONTROL_FLOW_MIN_TRACKS:
-            return
+        t0, points, nxt, status, previous = window
+        dt = t - t0
         keep = status.reshape(-1).astype(bool)
         n_used = tracks.alive
         if n_used < CONTROL_FLOW_MIN_TRACKS:
             return
-        previous = tracks.anchor_gray
         if caustic and patch_ncc_median(previous, track, points.reshape(-1, 2)[keep],
                                        nxt.reshape(-1, 2)[keep]) < CAUSTIC_NCC_MIN:
             return

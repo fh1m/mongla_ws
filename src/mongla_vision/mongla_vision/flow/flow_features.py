@@ -230,10 +230,16 @@ class ChainedTracks:
         self._cur = None if points is None else np.array(points, dtype=np.float32, copy=True)
         self._alive = (None if points is None
                        else np.ones(len(points), dtype=bool))
+        self.stepped = float(t)
+        # (time, points, frame) after each step, oldest first: the far end of a
+        # sliding window. Only what a window can still start from is kept.
+        self._history = [] if points is None else [(float(t), self._cur.copy(), gray)]
 
-    def step(self, gray, lk_params, fb_px: float) -> None:
-        """Track the live points from the last frame into `gray`."""
+    def step(self, gray, lk_params, fb_px: float, t: Optional[float] = None) -> None:
+        """Track the live points from the last frame into `gray`, taken at `t`."""
         import cv2
+        if t is not None:
+            self.stepped = float(t)
         if self._cur is None or not self._alive.any():
             self._prev = gray
             return
@@ -250,6 +256,8 @@ class ChainedTracks:
         self._cur[idx] = nxt
         self._alive[idx[~ok]] = False
         self._prev = gray
+        if t is not None:
+            self._history.append((float(t), self._cur.copy(), gray))
 
     def pairs(self):
         """(anchor points, current points, status (N,1) uint8) for the robust fit."""
@@ -257,6 +265,26 @@ class ChainedTracks:
             return None, None, None
         return self.anchor_pts, self._cur, self._alive.astype(np.uint8).reshape(-1, 1)
 
+    def window(self, since: float):
+        """(start time, start points, now points, status, start frame) for the
+        newest window reaching back to `since` or further, or None while the
+        tracks are younger than that. A point alive now was alive all along.
+
+        Sliding: one track set answers a window ending at every step, so the rate
+        is the step rate while each sample still spans the full baseline.
+        """
+        start = None
+        for k, entry in enumerate(self._history):
+            if entry[0] > since:
+                break
+            start = k
+        if start is None:
+            return None
+        del self._history[:start]
+        t0, pts, frame = self._history[0]
+        return t0, pts, self._cur, self._alive.astype(np.uint8).reshape(-1, 1), frame
+
     @property
     def alive(self) -> int:
         return 0 if self._alive is None else int(self._alive.sum())
+

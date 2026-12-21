@@ -66,3 +66,36 @@ def test_a_point_lost_once_stays_lost():
     lost = tr.alive
     tr.step(a, _LK_PARAMS, 2.0)                     # the texture back: still lost
     assert tr.alive == lost < len(pts)
+
+
+def test_sliding_window_reaches_back_one_baseline_at_every_step():
+    """A sample at every step once the tracks span the baseline, each one the
+    displacement over the last baseline, not since the anchor."""
+    floor = _floor()
+    step, baseline, px = 1 / 30, 0.12, 3.0
+    first = _frame(floor, 300, 200)
+    tracks = ChainedTracks(first, detect_corners(first, want=80), 0.0)
+    got = []
+    for k in range(1, 13):
+        t = k * step
+        tracks.step(_frame(floor, 300 + px * k, 200), _LK_PARAMS, 2.0, t)
+        w = tracks.window(t - baseline)
+        if w is None:
+            assert t < baseline
+            continue
+        t0, pts, cur, st, _ = w
+        flow = robust_flow(pts, cur, st, min_tracks=20)
+        got.append((round(t - t0, 4), flow[0]))
+    assert len(got) >= 8                      # every step from the baseline on
+    for span, dx in got:
+        assert baseline <= span < baseline + step
+        # The inverse warp moves the image content by -x.
+        assert dx == pytest.approx(-px * span / step, abs=0.05)
+
+
+def test_window_is_none_before_the_tracks_span_the_baseline():
+    floor = _floor()
+    first = _frame(floor, 300, 200)
+    tracks = ChainedTracks(first, detect_corners(first, want=80), 1.0)
+    tracks.step(_frame(floor, 302, 200), _LK_PARAMS, 2.0, 1.05)
+    assert tracks.window(1.05 - 0.12) is None
