@@ -19,6 +19,26 @@ from . import srot_protocol as sp
 LEVER_RATES_MAX_AGE_S = 0.1
 
 
+def overlap_variance(var: float, window_s: float, spacing_s: float) -> float:
+    """The variance to send for one sample of a sliding window.
+
+    Consecutive samples share all but `spacing_s` of their `window_s`, and the
+    board's estimator treats each as independent, so sending the sample's own
+    variance would give it window / spacing times the evidence the pixels hold.
+    Inflated by that factor (never below 1, so a sample after a gap is not), the
+    board receives per second what non-overlapping windows gave it. The board's
+    floor is applied first: it would clamp a smaller value, and the inflation of a
+    clamped value is the part that matters (measured-bars §134).
+    """
+    var = float(var)
+    if not (math.isfinite(var) and var > 0.0):
+        return var          # a bad variance stays bad: the sender refuses it
+    floored = max(var, sp.VEL_SAMPLE_VAR_FLOOR)
+    if not (window_s > 0.0 and spacing_s > 0.0):
+        return floored
+    return floored * max(1.0, window_s / spacing_s)
+
+
 def remove_lever_arm(vx: float, vy: float, rates: Optional[dict], arm):
     """The downward camera's velocity moved to the IMU, the board's origin.
 

@@ -575,3 +575,25 @@ def test_vel_rec_decodes_exactly_and_names_the_rejections(monkeypatch):
     assert v.startswith('REJECTING') and 'future 3, expired 9' in v and 'invalid' not in v, v
     clock[0] += 10.0
     assert fc.board_velocity_record() is None                  # a stopped record reads None
+
+
+def test_overlapping_samples_are_inflated_to_the_information_they_hold():
+    from mongla_control.fc.srot_uplink import overlap_variance
+    from mongla_control.fc import srot_protocol as sp
+    floor = sp.VEL_SAMPLE_VAR_FLOOR
+    # Below the board's floor: floored first, then four overlapping samples a window.
+    assert overlap_variance(1e-8, 0.12, 0.03) == pytest.approx(floor * 4.0)
+    # Above it: the sample's own variance, inflated.
+    assert overlap_variance(4e-4, 0.12, 0.04) == pytest.approx(4e-4 * 3.0)
+    # Non-overlapping, after a gap, or with no previous sample: never deflated.
+    assert overlap_variance(4e-4, 0.12, 0.12) == pytest.approx(4e-4)
+    assert overlap_variance(4e-4, 0.12, 0.5) == pytest.approx(4e-4)
+    assert overlap_variance(4e-4, 0.12, 1e9) == pytest.approx(4e-4)
+    # A bad variance is not repaired into a good one.
+    assert overlap_variance(0.0, 0.12, 0.03) == 0.0
+    assert overlap_variance(-1.0, 0.12, 0.03) == -1.0
+    assert math.isnan(overlap_variance(float('nan'), 0.12, 0.03))
+    # Information per second is the same at any rate: n samples of var*n.
+    for spacing in (0.03, 0.04, 0.06, 0.12):
+        per_second = (1 / spacing) / overlap_variance(4e-4, 0.12, spacing)
+        assert per_second == pytest.approx((1 / 0.12) / 4e-4)

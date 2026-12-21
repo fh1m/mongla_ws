@@ -323,9 +323,14 @@ class VisionLinkMixin:
         if vx is None:
             self._vel_uplink_status(f'not sent: {arm_why}')
             return
+        from mongla_control.fc.srot_uplink import overlap_variance
+        from mongla_vision.flow.flow_frame import CONTROL_FLOW_BASELINE_S
+        spacing = host_s - getattr(self, '_flow_uplink_last_s', 0.0)
+        var_x = overlap_variance(float(cov[0]), CONTROL_FLOW_BASELINE_S, spacing)
+        var_y = overlap_variance(float(cov[7]), CONTROL_FLOW_BASELINE_S, spacing)
         try:
             sent = self.fc.send_flow_velocity(
-                vx, vy, float(cov[0]), float(cov[7]), self._imu_clock.to_board(host_s))
+                vx, vy, var_x, var_y, self._imu_clock.to_board(host_s))
         except Exception as exc:                            # noqa: BLE001
             self.get_logger().warn(f'[VEL  ] flow velocity send failed: {exc}')
             self._vel_uplink_status(f'send failed: {exc}')
@@ -342,7 +347,7 @@ class VisionLinkMixin:
                               (f', {arm_why}: turns read as sideways motion' if arm_why else '') +
                               (f'; the board is {verdict}' if verdict else
                                '; the board has not counted a sample'),
-                              sent_xy=(vx, vy))
+                              sent_xy=(vx, vy), sent_var=(var_x, var_y))
         self._flow_uplink_n += 1
         if self._flow_uplink_n == 1:
             self.get_logger().info(
@@ -417,7 +422,7 @@ class VisionLinkMixin:
                 self._flow_arm_cache = None
         return self._flow_arm_cache
 
-    def _vel_uplink_echo(self, msg, status: str = '', sent_xy=None) -> None:
+    def _vel_uplink_echo(self, msg, status: str = '', sent_xy=None, sent_var=None) -> None:
         """The velocity exactly as sent, at the instant it describes (#602).
 
         Published only when a sample reaches the wire, so a plot of it goes
@@ -435,7 +440,8 @@ class VisionLinkMixin:
         echo.twist.twist.linear.y = float(vy)
         echo.twist.twist.linear.z = math.nan                 # unobserved, never 0
         cov = [0.0] * 36
-        cov[0], cov[7] = float(msg.twist.covariance[0]), float(msg.twist.covariance[7])
+        cov[0], cov[7] = (sent_var if sent_var is not None else
+                          (float(msg.twist.covariance[0]), float(msg.twist.covariance[7])))
         cov[14] = math.inf
         echo.twist.covariance = cov
         self.vel_uplink_publisher.publish(echo)
