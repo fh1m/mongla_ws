@@ -10499,7 +10499,15 @@ caustic on grain); at 60 Hz the same.
 
 **Shipped.** `ChainedTracks` (flow_features) in `_process_control`: each step
 forward-backward checked at `fb_reject_px`, a point lost once stays lost, the
-measurement is still anchor to now over the baseline. No constant changed.
+measurement is still anchor to now over the baseline. `CONTROL_FLOW_STEP_HZ =
+30`: one step (192 points, LK and forward-backward) costs 10.9 ms on Kutum beside
+the live vision node (2026-12-21), and 30 Hz scored the same as 60 Hz above.
+
+**Bench, real camera, still vehicle (2026-12-21, air, 0.178 m, Kutum and the
+board, chained tracking).** 90 s: the uplink sent 645 samples at 7.4 Hz, bias
+0.05 mm/s, sd 0.22 mm/s, integrated drift 4.2 mm (2.9 mm/min); the board's
+fused velocity 9.4 Hz, sd 0.10 mm/s, drift 4.4 mm; the board accepted and
+delivered all 1261 samples, none rejected, receive age 103 ms.
 
 **Falsified by.** Real floor footage at known speed where the chained path is
 wrong more often than one jump, or a Kutum load where the extra LK per frame

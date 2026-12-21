@@ -39,6 +39,11 @@ from mongla_localization.localization_publish import ODOM_MAX_AGE_S
 CONTROL_FLOW_BASELINE_S = 0.12
 CONTROL_FLOW_MAX_BASELINE_S = 0.24
 CONTROL_FLOW_MIN_TRACKS = 20
+# Steps of the chained control tracks, at most this often: 30 Hz was as accurate
+# as 60 Hz on the synthetic floor (0 wrong in every condition), and one step
+# costs 10.9 ms on Kutum, so stepping every frame of a 60 Hz stream would spend
+# 0.65 of a core (measured-bars §133).
+CONTROL_FLOW_STEP_HZ = 30.0
 # The most the hull may turn inside one control baseline: rotation compensation
 # is trusted to this much. So the fastest turn the control channel survives is
 # CONTROL_FLOW_MAX_ROTATION_RAD / CONTROL_FLOW_MAX_BASELINE_S (7.16 deg/s); a
@@ -447,8 +452,12 @@ class FlowFrameMixin:
         if dt <= 0.0 or dt > CONTROL_FLOW_MAX_BASELINE_S:
             self._control_anchor = self._new_control_anchor(gray, t)
             return
+        if dt < CONTROL_FLOW_BASELINE_S and \
+                t - getattr(tracks, 'stepped', tracks.started) < 1.0 / CONTROL_FLOW_STEP_HZ:
+            return
         track = suppress_caustics(gray) if caustic else gray
         tracks.step(track, _LK_PARAMS, self._fb_px)
+        tracks.stepped = t
         if dt < CONTROL_FLOW_BASELINE_S:
             return
         self._control_anchor = self._new_control_anchor(gray, t)
