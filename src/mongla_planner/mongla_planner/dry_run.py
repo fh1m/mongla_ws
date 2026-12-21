@@ -13,11 +13,16 @@ from types import SimpleNamespace
 from mongla_control import COMMANDS
 
 # Every verb the board refuses while disarmed, or that takes a surfaced hull
-# back down. `stop` is not here: it is sent disarmed by design.
-MOTION = {'move_forward', 'move_back', 'move_left', 'move_right', 'yaw_left',
-          'yaw_right', 'turn', 'set_depth', 'pause', 'style_roll',
-          'drive', 'go_to', 'vision_align', 'vision_move'}
-_TIMED = {'move_forward', 'move_back', 'move_left', 'move_right', 'pause', 'drive'}
+# back down. `stop` is not here: it is sent disarmed by design. Every command
+# is in exactly one of MOTION and NOT_MOTION, so a new verb fails
+# test_dry_run_classifies_every_command until someone decides (#812).
+MOTION = {'move_forward', 'move_back', 'move_left', 'move_right', 'move_distance',
+          'move_arc', 'yaw_left', 'yaw_right', 'turn', 'set_depth', 'pause', 'style_roll',
+          'drive', 'go_to', 'vision_align', 'vision_move', 'motor_test'}
+NOT_MOTION = {'arm', 'disarm', 'set_mode', 'head', 'stop', 'mission_reset', 'calibrate_depth',
+              'locate', 'calc_distance', 'surface', 'fire'}
+# Known duration: the step lasts its `duration`.
+_TIMED = {'move_forward', 'move_back', 'move_left', 'move_right', 'move_arc', 'pause', 'drive'}
 
 
 class NeedsVehicle(Exception):
@@ -115,12 +120,24 @@ def run(name, fn, *, countdown=None, out=print) -> int:
     if waits:
         out(f'   -  countdown {waits[0]:g} s, tether out'
             if waits[0] else '   -  no countdown: the tether stays on')
-    total = 0.0
+    total = travel = travel_s = 0.0
     for i, (cmd, f) in enumerate(client.sent, 1):
         out(f'  {i:2d}. {cmd:<14s} ' + '  '.join(f'{k}={v:g}' if isinstance(v, (int, float))
+                                                  and not isinstance(v, bool)
                                                   else f'{k}={v}' for k, v in f.items()))
         total += float(f.get('duration') or 0) if cmd in _TIMED else 0.0
-    out(f'  {len(client.sent)} commands, {total:g} s of timed steps, plus dive, turns and climb.')
+        if cmd == 'move_distance':
+            metres = abs(float(f.get('target') or 0))
+            travel += metres
+            speed = float(f.get('speed_mps') or COMMANDS['move_distance']['defaults'].get('speed_mps') or 0)
+            travel_s += metres / speed if speed > 0 else 0.0
+    out(f'  {len(client.sent)} commands, {total:g} s of timed steps (moves, arcs, pauses, drives)'
+        + (f'; {travel:g} m of measured travel, at least {travel_s:.0f} s at its speed caps'
+           f' (a lower bound, not a promise of arrival)' if travel else '')
+        + ', plus dive, turns and climb.')
+    if waits and waits[0]:
+        out(f'  plus the {waits[0]:g} s countdown.')
+    out('  not checked here: the preflight (floor, metric camera flow) and the board itself.')
     bad = ([failed] if failed else []) + problems(client.sent, mission_const(fn, 'MAX_DEPTH_M'))
     for b in bad:
         out(f'  ERROR: {b}')
