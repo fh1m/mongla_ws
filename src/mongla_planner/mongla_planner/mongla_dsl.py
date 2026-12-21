@@ -469,8 +469,10 @@ class MonglaMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, 
         result = self._send('head')
         return result.final_value if result is not None else math.nan
 
-    def pause(self, seconds: float):
-        return self._send('pause', duration=float(seconds))
+    def pause(self, seconds: float, require_xy: bool = False):
+        """Hold for `seconds`. `require_xy` fails the step unless one flow-held
+        point lasted all of it (the result's 'xy held')."""
+        return self._send('pause', duration=float(seconds), require_xy=bool(require_xy))
 
     def fire(self, channel: int):
         """Activate payload BOARD channel `channel` (1..16).
