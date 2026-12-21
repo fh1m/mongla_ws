@@ -104,12 +104,14 @@ def caustic_field(xm, ym, t, amp):
 
 
 def render(floor, pos_m, height_m, *, t=0.0, exposure_s=0.0, vel=(0.0, 0.0),
-           contrast=1.0, noise=0.0, caustic=0.0, rng=None, sub=8):
+           contrast=1.0, noise=0.0, caustic=0.0, rng=None, sub=8, yaw=0.0):
     """One grey frame with the camera centre over floor point pos_m (x right, y forward).
 
     The content moves the way flow_velocity reads it after the node's axis remap:
     a forward move shifts it toward image +y and a move right toward image +x.
     So image +x is floor -x and image +y is floor -y.
+    `yaw` (rad, counter-clockwise from above) turns the camera about its optical
+    axis: body forward is floor (-sin yaw, cos yaw).
     """
     gsd = height_m / F_PX                       # metres per pixel on the floor
     k = max(1, sub if exposure_s > 0 else 1)
@@ -120,8 +122,11 @@ def render(floor, pos_m, height_m, *, t=0.0, exposure_s=0.0, vel=(0.0, 0.0),
         dt = exposure_s * ((i + 0.5) / k - 0.5)
         cx, cy = pos_m[0] + vel[0] * dt, pos_m[1] + vel[1] * dt
         # Image (c, r) sees floor x = cx - u(c), y = cy - v(r); texel row ny/2 - y.
-        m = np.array([[-gsd / RES_M, 0, (cx + (W - 1) / 2 * gsd) / RES_M],
-                      [0, gsd / RES_M, (-cy - (H - 1) / 2 * gsd) / RES_M + floor.shape[0] / 2]],
+        c, s = math.cos(yaw), math.sin(yaw)
+        c0, r0 = (W - 1) / 2, (H - 1) / 2
+        m = np.array([[-c * gsd / RES_M, s * gsd / RES_M, (cx + c * gsd * c0 - s * gsd * r0) / RES_M],
+                      [s * gsd / RES_M, c * gsd / RES_M,
+                       floor.shape[0] / 2 - (cy + s * gsd * c0 + c * gsd * r0) / RES_M]],
                      np.float32)
         img = cv2.warpAffine(floor, m, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
                              borderMode=cv2.BORDER_REFLECT)
@@ -270,6 +275,98 @@ def run_sliding(floor, cond, rng, passes=4, *, step_hz=30.0, seconds=1.5):
             'err_p95_cm_s': round(float(np.percentile(errs, 95)) * 100, 2) if n else None}
 
 
+# A mission as (seconds, forward m/s, right m/s, yaw rate deg/s, counter-clockwise).
+MISSION = [(5.0, 0.2, 0.0, 0.0),        # 1 m forward
+           (3.0, 0.0, 0.0, 30.0),       # 90 deg turn in place
+           (2.5, 0.0, 0.2, 0.0),        # 0.5 m right
+           (4.5, 0.2, 0.0, 20.0),       # a 90 deg arc
+           (2.5, -0.2, 0.0, 0.0),       # 0.5 m back
+           (10.0, 0.2, 0.0, 0.0)]       # 2 m forward
+
+
+def run_mission(floor, *, height_m=0.8, step_hz=30.0, method='median', start=(4.0, -1.8),
+                mission=MISSION, contrast=1.0, noise=0.0, rng=None, coast='last'):
+    """Fly `mission` over the floor at `step_hz` and integrate the flow into a path.
+
+    'median' is today's control path: median displacement, refused when the hull
+    turns more than CONTROL_FLOW_MAX_ROTATION_RAD in the window (the board then
+    coasts on its last velocity). 'rigid' fits rotation and translation to the
+    tracks and takes the translation at the image centre. 'hybrid' is the median
+    where it is valid and the rigid fit only for the windows it refuses. Heading for the
+    integration is the true one, as the board's AHRS would give. Returns endpoint
+    error, path length, refused fraction.
+    """
+    from mongla_vision.flow.flow_frame import CONTROL_FLOW_MAX_ROTATION_RAD
+    rng = rng or np.random.default_rng(0)
+    dt = 1.0 / step_hz
+    x, y, yaw = start[0], start[1], 0.0
+    est = np.array(start, float)
+    hist, tr, refused, samples, path = [], None, 0, 0, 0.0
+    truth_v, got = [], []      # per step (t, world v); samples (window middle, world v)
+    t = 0.0
+    for dur, vf, vr, rate_deg in mission:
+        rate = math.radians(rate_deg)
+        for _ in range(int(round(dur * step_hz))):
+            fwd = (-math.sin(yaw), math.cos(yaw)); right = (math.cos(yaw), math.sin(yaw))
+            x += (vf * fwd[0] + vr * right[0]) * dt; y += (vf * fwd[1] + vr * right[1]) * dt
+            truth_v.append((t + dt / 2, (vf * fwd[0] + vr * right[0], vf * fwd[1] + vr * right[1])))
+            path += math.hypot(vf, vr) * dt
+            yaw += rate * dt; t += dt
+            hist.append((t, yaw))
+            f = render(floor, (x, y), height_m, t=t, yaw=yaw, contrast=contrast, noise=noise, rng=rng)
+            v_body = None
+            if tr is None or tr.alive < 2 * CONTROL_FLOW_MIN_TRACKS:
+                tr = ChainedTracks(f, detect_corners(f, want=WANT_PTS), t)
+            else:
+                tr.step(f, _LK_PARAMS, FB_PX, t)
+                w = tr.window(t - CONTROL_FLOW_BASELINE_S)
+                if w is not None and tr.alive >= CONTROL_FLOW_MIN_TRACKS:
+                    t0, pts, nxt, st, _ = w
+                    span = t - t0
+                    t_mid = 0.5 * (t + t0)
+                    keep = st.reshape(-1).astype(bool)
+                    a, b = pts.reshape(-1, 2)[keep], nxt.reshape(-1, 2)[keep]
+                    quiet = abs(rate) * span <= CONTROL_FLOW_MAX_ROTATION_RAD
+                    if method == 'median' or (method == 'hybrid' and quiet):
+                        if quiet:
+                            fl = robust_flow(pts, nxt, st, min_tracks=CONTROL_FLOW_MIN_TRACKS)
+                            if fl is not None:
+                                v_body = (fl[1] * height_m / (F_PX * span), fl[0] * height_m / (F_PX * span))
+                    else:
+                        M, inl = cv2.estimateAffinePartial2D(a, b, method=cv2.RANSAC,
+                                                             ransacReprojThreshold=1.0)
+                        if M is not None:
+                            c = np.array([(W - 1) / 2, (H - 1) / 2])
+                            d = M[:, :2] @ c + M[:, 2] - c
+                            v_body = (d[1] * height_m / (F_PX * span), d[0] * height_m / (F_PX * span))
+            if v_body is None:
+                refused += 1
+                continue
+            samples += 1
+            # The node stamps a sample at its window's middle (flow_publish._stamp_for),
+            # and the board corrects at that capture time: rotate it by the heading then.
+            mid = yaw - rate * (t - t_mid)
+            fwd = (-math.sin(mid), math.cos(mid)); right = (math.cos(mid), math.sin(mid))
+            got.append((t_mid, (v_body[0] * fwd[0] + v_body[1] * right[0],
+                                v_body[0] * fwd[1] + v_body[1] * right[1])))
+    # Integrate step by step with the sample nearest in time to each step's middle;
+    # where none lies within one step (a refused stretch), coast: 'last' holds the
+    # last sample, 'truth' is a perfect model, the best any coasting could do.
+    ts = np.array([g[0] for g in got]) if got else np.zeros(0)
+    held = (0.0, 0.0)
+    for tm, tv in truth_v:
+        k = int(np.argmin(np.abs(ts - tm))) if len(ts) else -1
+        if k >= 0 and abs(ts[k] - tm) <= dt:
+            v = held = got[k][1]
+        else:
+            v = held if coast == 'last' else tv
+        est += np.array(v) * dt
+    err = math.hypot(est[0] - x, est[1] - y)
+    return {'method': method + ('' if coast == 'last' else ' +perfect coast'), 'end_err_cm': round(err * 100, 2), 'path_m': round(path, 2),
+            'err_pct_of_path': round(100 * err / path, 2) if path > 0 else None,
+            'refused_frac': round(refused / max(refused + samples, 1), 3)}
+
+
 BASE = dict(height_m=0.8, speed=0.2, dir_deg=0.0, exposure_s=0.0, contrast=1.0,
             noise=0.0, caustic=0.0)
 
@@ -314,6 +411,8 @@ def main() -> int:
     ap.add_argument('--chained', action='store_true', help='track through frames (ChainedTracks)')
     ap.add_argument('--step-hz', type=float, default=60.0, help='frame rate across the baseline')
     ap.add_argument('--only', help='comma list of condition names')
+    ap.add_argument('--mission', action='store_true',
+                    help='fly MISSION (legs, a turn, an arc) and score the integrated path, median vs rigid')
     ap.add_argument('--sliding', action='store_true',
                     help='the node\'s sliding window over continuous passes (rate and error per sample)')
     ap.add_argument('--early-rel', type=float, default=None,
@@ -323,6 +422,15 @@ def main() -> int:
         return self_test()
     result = {'f_px': round(F_PX, 1), 'baseline_s': CONTROL_FLOW_BASELINE_S,
               'pairs': a.pairs, 'floors': {}}
+    if a.mission:
+        for kind in a.floors.split(','):
+            for cond in ({}, {'contrast': 0.25, 'noise': 3.0}):
+                for method, coast in (('median', 'last'), ('median', 'truth'), ('rigid', 'last'),
+                                      ('hybrid', 'last')):
+                    floor = make_floor(kind, np.random.default_rng(0))
+                    r = run_mission(floor, method=method, rng=np.random.default_rng(1), coast=coast, **cond)
+                    print(kind, 'turbid' if cond else 'clear ', r, flush=True)
+        return 0
     for kind in a.floors.split(','):
         rng = np.random.default_rng(7)
         floor = make_floor(kind, rng)
