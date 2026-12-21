@@ -11,13 +11,16 @@ from mongla_control.fc.srot_uplink import SrotUplink
 from mongla_control.mongla import xy_held
 
 
-def _r(anchor=1, reacq=0, state='holding', loss='none', sigma=0.01):
+def _r(anchor=1, reacq=0, state='holding', loss='none', sigma=0.01, capture=0.0, kind='hold_move'):
     return {'anchor': anchor, 'reacquisitions': reacq, 'state': state, 'loss': loss,
-            'sigma_m': sigma, 'capture_board_s': 0.0, 'age_s': 0.0, 'kind': 'hold_move'}
+            'sigma_m': sigma, 'capture_board_s': capture, 'age_s': 0.0, 'kind': kind}
 
 
-def _span(n, step=0.1, **kw):
-    return [(i * step, _r(**kw)) for i in range(n)]
+def _span(n, step=0.1, camera=0.12, t0=0.0, **kw):
+    """n reports every `step` s; each carries the newest camera capture, which
+    arrives every `camera` s (the board's clock, here offset 1000 s)."""
+    return [(t0 + i * step, _r(capture=1000.0 + camera * int((t0 + i * step) / camera), **kw))
+            for i in range(n)]
 
 
 def test_one_anchor_throughout_is_held():
@@ -98,3 +101,34 @@ def test_the_board_velocity_still_decodes_beside_it():
                                                  time_usec=2_000_000))
     assert up.board_velocity()['vx'] == 0.1 and up.hold_report()['anchor'] == 1
 
+
+
+def test_a_frozen_camera_capture_is_not_held():
+    """#811: report ticks with the same capture are not camera corrections."""
+    frozen = [(i * 0.1, _r(capture=1000.0)) for i in range(31)]
+    held, why = xy_held(frozen, 3.0)
+    assert not held and 'camera captures' in why
+
+
+def test_the_pilot_s_hold_or_an_unknown_kind_is_not_the_pause():
+    assert not xy_held(_span(31, kind='pos_hold'), 3.0)[0]
+    assert not xy_held(_span(31, kind='unknown'), 3.0)[0]
+
+
+def test_a_slower_camera_than_the_reports_still_holds():
+    held, why = xy_held(_span(31, camera=1 / 7.5), 3.0)
+    assert held, why
+
+
+def test_a_camera_stall_inside_the_pause_is_not_held():
+    reports = _span(31)
+    for i in range(10, 16):                       # 0.6 s with the same capture
+        reports[i] = (reports[i][0], dict(reports[i][1], capture_board_s=reports[9][1]['capture_board_s']))
+    held, why = xy_held(reports, 3.0)
+    assert not held and 'none for' in why
+
+
+def test_a_capture_time_going_back_is_not_held():
+    reports = _span(31)
+    reports[20] = (reports[20][0], dict(reports[20][1], capture_board_s=999.0))
+    assert not xy_held(reports, 3.0)[0]

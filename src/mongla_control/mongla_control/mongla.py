@@ -76,6 +76,11 @@ def xy_held(reports, duration):
     """
     if not reports:
         return False, 'no flow hold reported (depth and heading only)'
+    kinds = {r['kind'] for _, r in reports}
+    if kinds != {'hold_move'}:
+        # A pause runs the board's HOLD move; a pos_hold or unknown kind is the
+        # pilot's mode or a partial record, not this invocation (#811).
+        return False, f'hold kind {sorted(kinds)}, not the pause\'s hold move'
     first, last = reports[0], reports[-1]
     anchors = {r['anchor'] for _, r in reports}
     if len(anchors) > 1 or last[1]['reacquisitions'] != first[1]['reacquisitions']:
@@ -88,6 +93,26 @@ def xy_held(reports, duration):
     span = last[0] - first[0]
     if (gaps and max(gaps) > HOLD_REPORT_GAP_S) or span < float(duration) - 2 * HOLD_REPORT_GAP_S:
         return False, f'reports cover {span:.1f} of {float(duration):.1f} s'
+    # Reports tick at 10 Hz whether or not the camera does: the point is held
+    # only while new camera captures keep correcting it. No stretch of the
+    # pause may go longer without one than the board's own camera age limit
+    # (FLOW_MAX_AGE_S), measured from the host instant each capture first
+    # appeared in a report (#811).
+    from mongla_control.fc import srot_protocol as sp
+    seen, last_cap = [], None
+    for t, r in reports:
+        c = r.get('capture_board_s')
+        if c is None or not math.isfinite(c):
+            return False, 'a report without its camera capture time'
+        if last_cap is not None and c < last_cap:
+            return False, 'the camera capture time went back (board reset)'
+        if c != last_cap:
+            seen.append(t)
+            last_cap = c
+    starved = max([b - a for a, b in zip(seen, seen[1:])] + [last[0] - seen[-1], seen[0] - first[0]])
+    if starved > sp.FLOW_MAX_AGE_S:
+        return False, (f'{len(seen)} camera captures; none for {starved:.2f} s '
+                       f'(the board allows {sp.FLOW_MAX_AGE_S:.2f} s)')
     return True, (f'anchor {first[1]["anchor"]}, sigma {last[1]["sigma_m"] * 100:.1f} cm '
                   f'at the end')
 
