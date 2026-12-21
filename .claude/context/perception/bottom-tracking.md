@@ -40,6 +40,13 @@ Research for this pass: 11 searches here and about 28 by a Haiku researcher
 | PX4 / ArduPilot flow fusion | a flow sensor fused as velocity with the sensor's position offset (`EKF2_OF_POS_X/Y/Z`), quality mostly a health bit | matches ours; the offset was the missing piece (section 3) |
 | Caustics removal (Agrafiotis et al., arXiv 2212.10167; RecGS) | caustics carry a coherent flow field and their bright edges dominate corner detection | a real failure mode (4ch.6) |
 
+The 2026-12-20 survey (21 searches, 14 primary pages read, claims to verify, not
+measurements here): [downward-velocity-survey-2026-12-20.md](../sota/downward-velocity-survey-2026-12-20.md).
+It keeps gyro-compensated sparse flow as the primary estimator, adds a non-camera
+fallback estimate as the second source, keeps learned dense flow (SEA-RAFT,
+NeuFlow-V2) offline as a reference, and makes XFeat conditional on a Pi 5 latency
+we have not measured.
+
 ## 3. Critique: what would have failed in water, and what this pass changed
 
 1. **The lever arm and the baro offset were never set** (`frames.yaml` all null).
