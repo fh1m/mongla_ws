@@ -1,6 +1,6 @@
 # The PID integrator limit is in error·seconds, not output units, so the ArduSub IMAX values cap the I-term at 4 % (roll/pitch), 0.4 % (yaw) and 10 % (depth)
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 `PID` integrates the raw error, `_integ += err*dt`, and clamps that sum to `±imax`. The output then uses `ki*_integ`. So `IMAX` limits error·seconds, and the largest possible I contribution is `ki*imax`. The IMAX defaults are ArduSub's (0.444 / 0.222). In ArduSub (`AC_PID`) they limit the I-term **in output units**. Here they cap the I-term at a few percent of full output. A buoyancy or trim offset larger than that is never trimmed out.

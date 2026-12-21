@@ -12,7 +12,7 @@ can be scaled from, and it is exact about which part of each is known.
 
 `authority` is the largest pure wrench the seven thrusters can make on that
 axis with the others held at zero (`geometric_allocation.py`, from
-`hull_geometry.yaml`, read from Mongla.step). `k` are Lamb's added-mass
+`hull_geometry.yaml`, read from Arati.step). `k` are Lamb's added-mass
 coefficients for the hull's fineness (`hydrodynamics.py`). `T` is one
 thruster's full force in newtons and `m` the mass: neither is measured, so the
 table is per newton and across the mass band, and the RATIOS between axes,
@@ -39,19 +39,19 @@ import importlib.util
 import sys
 from pathlib import Path
 
-_CONTROL = Path(__file__).resolve().parents[2] / 'src' / 'mongla_control' / 'mongla_control'
+_CONTROL = Path(__file__).resolve().parents[2] / 'src' / 'arati_control' / 'arati_control'
 
 LINEAR = ('surge', 'sway', 'heave')
 ANGULAR = ('roll', 'pitch', 'yaw')
 
 # The firmware's allocator on the same seven hubs (srot-control-board,
-# test/native/test_mongla7.cpp). Not an input: the self-test compares against it.
+# test/native/test_arati7.cpp). Not an input: the self-test compares against it.
 FIRMWARE_AUTHORITY = {'sway': 1.9906, 'surge': 1.0000, 'heave': 3.9876,
                       'pitch': 0.5162, 'roll': 0.2313, 'yaw': 0.3531}
 
 
 def _load(name: str):
-    """One pure module of `mongla_control`, without importing the package (ROS)."""
+    """One pure module of `arati_control`, without importing the package (ROS)."""
     spec = importlib.util.spec_from_file_location(f'_axis_response_{name}',
                                                   _CONTROL / f'{name}.py')
     module = importlib.util.module_from_spec(spec)

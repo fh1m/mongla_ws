@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Releases on Kutum: one immutable directory per deploy, and an atomic switch.
 #
-#   ~/mongla/releases/<id>/   a full tree, built in place, never edited again
-#   ~/mongla_ws               a symlink to the active release (env.sh, docs and
+#   ~/arati/releases/<id>/   a full tree, built in place, never edited again
+#   ~/arati_ws               a symlink to the active release (env.sh, docs and
 #                             habits all keep using this path)
-#   ~/mongla/previous         the release that was active before this one
+#   ~/arati/previous         the release that was active before this one
 #
 # Run on the vehicle. kutum/deploy.sh drives it over ssh; by hand:
 #
 #   release.sh preflight            refuse if the manager, a launch or a mission
 #                                   is running (exit 1); touches nothing
-#   release.sh build ID             build ~/mongla/releases/ID in place
+#   release.sh build ID             build ~/arati/releases/ID in place
 #   release.sh activate ID DESC     preflight again, then switch to ID and
 #                                   write its manifest
-#   release.sh rollback             switch back to ~/mongla/previous
+#   release.sh rollback             switch back to ~/arati/previous
 #   release.sh list                 every release, the active one marked
 #   release.sh prune [KEEP]         remove all but the newest KEEP built releases
 #                                   (default 5), never the active or previous one
@@ -26,9 +26,9 @@
 set -euo pipefail
 
 HOME_DIR="${HOME:?}"
-BASE="$HOME_DIR/mongla"
+BASE="$HOME_DIR/arati"
 RELEASES="$BASE/releases"
-LIVE="$HOME_DIR/mongla_ws"
+LIVE="$HOME_DIR/arati_ws"
 PREVIOUS="$BASE/previous"
 ROS_SETUP="${KUTUM_ROS_SETUP:-/opt/ros/jazzy/setup.bash}"
 # The manifest runs hailortcli; keep its log out of the release and out of ~.
@@ -51,7 +51,7 @@ preflight() {
     pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')"; [[ -n "$pid" ]] || break
     mine+="$pid "
   done
-  busy="$(pgrep -af 'mongla_manager|mongla_planner|mongla_vision|ros2 launch mongla' \
+  busy="$(pgrep -af 'arati_manager|arati_planner|arati_vision|ros2 launch arati' \
           | while read -r p rest; do [[ "$mine" == *" $p "* ]] || printf '%s %s\n' "$p" "$rest"; done || true)"
   if [[ -n "$busy" ]]; then
     printf '%s\n' "$busy" | sed 's/^/       /' >&2
@@ -89,7 +89,7 @@ switch_to() {
   mv -T "$LIVE.next" "$LIVE"
 }
 
-# The first deploy under this scheme finds ~/mongla_ws as a plain directory.
+# The first deploy under this scheme finds ~/arati_ws as a plain directory.
 # Keep it whole, as a release that is never pruned and never rolled back to
 # (its install/ was built at the old path), and replace it with the symlink.
 migrate() {
@@ -173,7 +173,7 @@ list() {
 
 # Only what this script made: built releases beyond KEEP, and staging that
 # never built. Never the active or previous release, never a legacy tree, and
-# nothing outside ~/mongla/releases (runs, data, models and calibration live
+# nothing outside ~/arati/releases (runs, data, models and calibration live
 # elsewhere, see kutum/backup.sh).
 prune() {
   local keep="${1:-5}" cur prev n=0 d

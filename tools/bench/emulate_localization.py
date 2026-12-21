@@ -6,16 +6,16 @@ pool, and the anchor needs a prop seen in water. On a bench with the fake
 board, this takes the filter's place (start bringup with `localization:=false`)
 so the map, the Mission view and a real `go_to` can be watched end to end:
 
-    ros2 launch mongla_manager bringup.launch.py localization:=false batighor:=true \\
+    ros2 launch arati_manager bringup.launch.py localization:=false batighor:=true \\
         mav_device:=udpin:127.0.0.1:14555 course:=<course>
     python3 tools/bench/emulate_localization.py --x 0 --y 0 --yaw 0
-    ros2 run mongla_planner mongla go_to --x_m 8 --y_m 2 --tolerance_m 0.5
+    ros2 run arati_planner arati go_to --x_m 8 --y_m 2 --tolerance_m 0.5
 
-It publishes what the filter publishes (`/mongla/localization/state`,
-`/mongla/odom`, the `odom_ned -> mongla` transform, and the latched
-`/mongla/localization/aiding` and `/motion` the Navigation panel reads), and moves by integrating
-the manager's own `/mongla/demand` (surge and sway, -1 to 1) at `--speed`
-metres a second at full demand, along the board's heading from `/mongla/state`.
+It publishes what the filter publishes (`/arati/localization/state`,
+`/arati/odom`, the `odom_ned -> arati` transform, and the latched
+`/arati/localization/aiding` and `/motion` the Navigation panel reads), and moves by integrating
+the manager's own `/arati/demand` (surge and sway, -1 to 1) at `--speed`
+metres a second at full demand, along the board's heading from `/arati/state`.
 That is kinematics, not a vehicle: no drag, no inertia, no drift. Every state
 it publishes says `aided (emulated)`, so no screen can take it for the filter.
 
@@ -33,7 +33,7 @@ import sys
 import time
 
 AIDING = 'aided (emulated)'
-TOPICS = ('/mongla/localization/state', '/mongla/odom')
+TOPICS = ('/arati/localization/state', '/arati/odom')
 
 
 def rivals(node) -> list:
@@ -62,8 +62,8 @@ def step(x, y, yaw_deg, surge, sway, speed, dt):
 def self_test() -> int:
     """go_to's own demand, through this step, must arrive: the loop closes with the right signs."""
     sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]
-                           / 'src' / 'mongla_control'))
-    from mongla_control.localization_verbs import body_demand
+                           / 'src' / 'arati_control'))
+    from arati_control.localization_verbs import body_demand
     ok = True
     for yaw in (0.0, 90.0, -135.0):
         x, y = 0.0, 0.0
@@ -88,7 +88,7 @@ def self_test() -> int:
 def run(a) -> int:
     import rclpy
     from geometry_msgs.msg import TransformStamped, Vector3Stamped
-    from mongla_interfaces.msg import LocalizationState, MonglaState
+    from arati_interfaces.msg import LocalizationState, AratiState
     from nav_msgs.msg import Odometry
     from rclpy.node import Node
     from rclpy.qos import QoSDurabilityPolicy, QoSProfile, QoSReliabilityPolicy
@@ -109,13 +109,13 @@ def run(a) -> int:
               'bringup with localization:=false, or stop it, then run this again',
               file=sys.stderr)
         return 1
-    pub_state = node.create_publisher(LocalizationState, '/mongla/localization/state', 10)
-    pub_odom = node.create_publisher(Odometry, '/mongla/odom', 10)
+    pub_state = node.create_publisher(LocalizationState, '/arati/localization/state', 10)
+    pub_odom = node.create_publisher(Odometry, '/arati/odom', 10)
     # Latched, as the filter latches them: they change only with the regime.
     latched = QoSProfile(depth=1, reliability=QoSReliabilityPolicy.RELIABLE,
                          durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
-    pub_aiding = node.create_publisher(String, '/mongla/localization/aiding', latched)
-    pub_motion = node.create_publisher(String, '/mongla/localization/motion', latched)
+    pub_aiding = node.create_publisher(String, '/arati/localization/aiding', latched)
+    pub_motion = node.create_publisher(String, '/arati/localization/motion', latched)
     pub_aiding.publish(String(data=AIDING))
     pub_motion.publish(String(data='ok'))
     tf = TransformBroadcaster(node)
@@ -130,8 +130,8 @@ def run(a) -> int:
             st['yaw'] = m.yaw_deg
         st['depth'] = m.depth_m
 
-    node.create_subscription(Vector3Stamped, '/mongla/demand', on_demand, 10)
-    node.create_subscription(MonglaState, '/mongla/state', on_state, 10)
+    node.create_subscription(Vector3Stamped, '/arati/demand', on_demand, 10)
+    node.create_subscription(AratiState, '/arati/state', on_state, 10)
 
     def tick():
         if st.get('n', 0) % int(a.rate) == 0 and rivals(node):
@@ -154,14 +154,14 @@ def run(a) -> int:
         pub_state.publish(s)
         q = (0.0, 0.0, math.sin(math.radians(st['yaw']) / 2), math.cos(math.radians(st['yaw']) / 2))
         o = Odometry()
-        o.header.stamp, o.header.frame_id, o.child_frame_id = stamp, 'odom_ned', 'mongla'
+        o.header.stamp, o.header.frame_id, o.child_frame_id = stamp, 'odom_ned', 'arati'
         o.pose.pose.position.x, o.pose.pose.position.y = st['x'], st['y']
         o.pose.pose.position.z = -st['depth'] if math.isfinite(st['depth']) else 0.0
         (o.pose.pose.orientation.x, o.pose.pose.orientation.y,
          o.pose.pose.orientation.z, o.pose.pose.orientation.w) = q
         pub_odom.publish(o)
         t = TransformStamped()
-        t.header.stamp, t.header.frame_id, t.child_frame_id = stamp, 'odom_ned', 'mongla'
+        t.header.stamp, t.header.frame_id, t.child_frame_id = stamp, 'odom_ned', 'arati'
         t.transform.translation.x, t.transform.translation.y = st['x'], st['y']
         t.transform.translation.z = o.pose.pose.position.z
         (t.transform.rotation.x, t.transform.rotation.y,
@@ -185,7 +185,7 @@ def main(argv=None) -> int:
     ap.add_argument('--self-test', action='store_true')
     ap.add_argument('--x', type=float, default=0.0, help='start, pool frame metres')
     ap.add_argument('--y', type=float, default=0.0)
-    ap.add_argument('--yaw', type=float, default=0.0, help='until /mongla/state gives one')
+    ap.add_argument('--yaw', type=float, default=0.0, help='until /arati/state gives one')
     ap.add_argument('--speed', type=float, default=0.5, help='m/s at full demand')
     ap.add_argument('--sigma', type=float, default=0.2, help='the horizontal sigma it claims, m')
     ap.add_argument('--rate', type=float, default=20.0, help='Hz')

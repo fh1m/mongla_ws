@@ -1,6 +1,6 @@
 # Gamepad "Control" stays enabled through a pad unplug and a link drop, and streams the sticks again as soon as either returns. It also ignores gamepad.mapping and is exposed to background timer throttling
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws to follow).
 
 ## Summary
 The shared poller in `useGamepad.ts` has a module-level `enabled` flag that is only changed by the Switch. Four separate defects follow from that:

@@ -28,10 +28,10 @@ For the operator, on a pool or competition day: consoles, recorders, calibration
 | `fov_board_check.py` | Live board screening in a browser: aim, identify the grid, measure flatness. |
 | `fov_external_capture.py` | Capture a frontal board shot for the EXTERNAL calibration check. |
 | `fov_quick.py` | FOV in one minute, with a phone screen and no printer. |
-| `fov_solve.py` | Solve a camera calibration from a capture set without a sourced ROS; a shim over `mongla_vision.calibration.solver`. |
+| `fov_solve.py` | Solve a camera calibration from a capture set without a sourced ROS; a shim over `arati_vision.calibration.solver`. |
 | `live_anchor_check.py` | The anchor holding a target on the LIVE vehicle camera, with no detector. |
 | `pi_share_internet.sh` | Share the dev box's wlan0 internet with Kutum on the 10.42.0.0/24 link, both ends. |
-| `pool_record.sh` | pool_record.sh -- record / replay / list Mongla pool-run rosbags. |
+| `pool_record.sh` | pool_record.sh -- record / replay / list Arati pool-run rosbags. |
 | `pool_session.sh` | pool_session.sh -- pin one run folder for a whole pool session. |
 | `record_session.sh` | record_session.sh -- capture a REPLAYABLE pipeline session on the vehicle. |
 | `replay_check.sh` | replay_check.sh -- run the REAL vision graph on a RECORDED session. |
@@ -40,7 +40,7 @@ For the operator, on a pool or competition day: consoles, recorders, calibration
 | `srot_gate0.py` | GATE 0 from the mission host: map outputs to ESCs, identify each thruster, learn its sign. |
 | `srot_replay.py` | Replay and analyse a recorded dive from its raw MAVLink log. |
 | `srot_uplink_check.py` | Live: pixels -> bearing -> LANDING_TARGET on the wire, read back and checked. |
-| `water_check.py` | Thin wrapper -- the implementation is the installed node so `ros2 run mongla_vision water_check` and this script cannot drift. |
+| `water_check.py` | Thin wrapper -- the implementation is the installed node so `ros2 run arati_vision water_check` and this script cannot drift. |
 
 ## tools/bench/
 
@@ -130,14 +130,14 @@ For the checks and generators CI runs, and the audits behind them.
 | `gen_reference.py` | The command reference, generated from the code that decides it. |
 | `gen_tools_index.py` | Write tools/README.md: every tool, by folder, with the first sentence of its own description. |
 | `launch_param_sweep.py` | Node parameters that NO launch file passes. |
-| `orphan_sweep.py` | Every package's unreachable modules, not just `mongla_vision`'s. |
+| `orphan_sweep.py` | Every package's unreachable modules, not just `arati_vision`'s. |
 | `published_counts.py` | The test counts the README and the site publish, from the last full run. |
 | `qos_audit.py` | Every ROS 2 pub/sub in the stack, with its QoS -- looking for silent mismatches. |
 | `race_audit.py` | Find compound (non-atomic) operations on state shared across threads. |
 | `run_repo_integrity.py` | The fast integrity gate: the one list of guards, run here and in CI. |
 | `topic_wiring_sweep.py` | Topics that are PUBLISHED and nobody subscribes -- and vice versa. |
 | `unchecked_error_returns.py` | Power-of-10 Rule 7 for this stack: is every error return actually CHECKED? Holzmann, "The Power of 10: Rules for Developing Safety-Critical Code" (IEEE Computer, 2006), rule 7: *the return value of ... |
-| `wiki_build.py` | The GitHub wiki is where Mongla's docs are read and edited. |
+| `wiki_build.py` | The GitHub wiki is where Arati's docs are read and edited. |
 
 ## tools/site/
 
@@ -147,11 +147,11 @@ For the figures and pages of the project site.
 |---|---|
 | `board_panel.py` | The live board reading, as a figure on the page. |
 | `board_snapshot.py` | A live reading off the SROT board, for the site and the docs. |
-| `fig_buoyancy.py` | Draw where Mongla's foam and ballast go, on the hull's own CAD. |
+| `fig_buoyancy.py` | Draw where Arati's foam and ballast go, on the hull's own CAD. |
 | `fig_dive.py` | The dive plunge, drawn: one real dive from 2026-12-15 beside the firmware's model of it. |
 | `fig_kutum.py` | Draw Kutum as the stack it is: six layers, what each one holds, and which file in kutum/ owns it. |
 | `fig_launch_switches.py` | Draw which processes each bringup switch starts, from the launch files themselves. |
-| `fig_layers.py` | Draw docs/imgs/layers-clock.svg: half a second of Mongla, slowed tenfold. |
+| `fig_layers.py` | Draw docs/imgs/layers-clock.svg: half a second of Arati, slowed tenfold. |
 | `fig_prop_placement.py` | Draw why `prop_placement` adds the hull's error once: one pass, top view. |
 | `hull_elevations.py` | Draw the hull's port, plan and stern elevations from the STEP, as SVG. |
 | `hull_render_rig.html` | then open http://127.0.0.1:8777/_preview_shot.html |
@@ -159,7 +159,7 @@ For the figures and pages of the project site.
 | `ledger_strip.py` | The measurement ledger as a core sample -- counted, not characterised. |
 | `make_banner.py` | The README banner: a sounding chart, drawn by a browser. |
 | `make_diagrams.py` | Generate the site's technical drawings. |
-| `pack_hull.py` | Pack a GLB hull export into the compact .mgla container the site's viewer reads. |
+| `pack_hull.py` | Pack a GLB hull export into the compact .arti container the site's viewer reads. |
 | `preview_docs.py` | Render docs/*.md through the Jekyll layout so the site can be checked in a browser without a Ruby toolchain. |
 | `readme_figures.py` | The README's figures, captured from the site's own components. |
 | `render_real_stills.py` | Run the REAL 2025 models over REAL competition footage and render the real HUD. |
@@ -206,7 +206,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `fresh_bounds_check.py` | Feed the REAL detection stream into the real thresholds and see what happens. |
 | `gap_distribution.py` | The detection-gap distribution, measured at NATIVE FRAME RATE. |
 | `gap_recovery_potential.py` | Is there anything to recover inside a gap? Measured, before building on it. |
-| `gyro_rate_gaps.py` | Gaps, reversals and angular acceleration of /mongla/imu_rates in recorded bags. |
+| `gyro_rate_gaps.py` | Gaps, reversals and angular acceleration of /arati/imu_rates in recorded bags. |
 | `heave_height.py` | Height above the floor from a depth change: the image's magnification over the barometer's displacement. |
 | `held_rung_score.py` | Does the HELD rung put the lock where the target is, and only there? HELD lets a box under the acting bar keep a lock the bar acquired, when it lands near where the lock already is ... |
 | `imu_reference_steps.py` | Do the board's IMU dropouts make the jerks? Read one board tlog and answer it (measured-bars §127). |

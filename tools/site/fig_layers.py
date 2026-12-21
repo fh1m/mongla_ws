@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw docs/imgs/layers-clock.svg: half a second of Mongla, slowed tenfold.
+"""Draw docs/imgs/layers-clock.svg: half a second of Arati, slowed tenfold.
 
 Each layer is a row of ticks at the rate it runs, appearing as a cursor sweeps
 past, so the reader sees the board's 500 Hz reflexes beside the Pi's slower
@@ -22,7 +22,7 @@ RATES = [
     ('forward camera', 60, '#22d3c5', 'measured-bars, pi_forward.fps 15 -> 60'),
     ('detector on the Hailo-8', 53.9, '#22d3c5', 'measured-bars §3, through the ROS graph'),
     ('localisation: odometry', 10, '#5a8dff', 'measured-bars §91'),
-    ('/mongla/state to the operator', 2, '#5a8dff', 'CLAUDE.md §3, the 0.5 s telemetry tick'),
+    ('/arati/state to the operator', 2, '#5a8dff', 'CLAUDE.md §3, the 0.5 s telemetry tick'),
 ]
 WINDOW_S = 0.5      # of vehicle time
 PLAY_S = 5.0        # to draw it: ten times slower
@@ -37,7 +37,7 @@ def svg() -> str:
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
            'font-family="ui-monospace,SFMono-Regular,Menlo,monospace">',
            f'<rect width="{w}" height="{h}" rx="12" fill="#05070c"/>',
-           '<text x="24" y="30" fill="#e4e8ef" font-size="15">half a second of Mongla, ten times slower</text>',
+           '<text x="24" y="30" fill="#e4e8ef" font-size="15">half a second of Arati, ten times slower</text>',
            f'<text x="{w - right}" y="30" fill="#8a93a3" font-size="11" text-anchor="end">'
            'each tick is one cycle of that layer</text>']
     for i, (label, hz, colour, _) in enumerate(RATES):

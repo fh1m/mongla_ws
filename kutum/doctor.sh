@@ -11,12 +11,12 @@
 # and it exits 1 on any FAIL, so `kutum/deploy.sh` can stop on it.
 #
 # What it does NOT grade: the board, the cameras' images, the models. Those are
-# the vehicle's, and `ros2 run mongla_manager bringup_check` grades them.
+# the vehicle's, and `ros2 run arati_manager bringup_check` grades them.
 # This grades the machine underneath: the OS, ROS, the Hailo, Python, the
 # system files kutum/system/ installs, and what boots.
 #
 # The declared system files are compared byte for byte when the repo is beside
-# this script (on the vehicle, ~/mongla_ws/kutum/). Piped over ssh there is no
+# this script (on the vehicle, ~/arati_ws/kutum/). Piped over ssh there is no
 # repo, so those checks compare against the deployed copy instead.
 set -uo pipefail
 # hailortcli below would otherwise leave hailort.log in the caller's directory
@@ -30,7 +30,7 @@ fail() { printf '  FAIL      %s\n' "$*"; FAILS=$((FAILS + 1)); }
 say()  { printf '\n%s\n' "$*"; }
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
-if [ -d "$HERE/system" ]; then KUTUM="$HERE"; else KUTUM="$HOME/mongla_ws/kutum"; fi
+if [ -d "$HERE/system" ]; then KUTUM="$HERE"; else KUTUM="$HOME/arati_ws/kutum"; fi
 
 # --------------------------------------------------------------------------- #
 say "The machine"
@@ -62,15 +62,15 @@ elif [ "$arm" = 2800 ]; then ok "ARM clock: 2800 MHz"
 else warn "ARM clock: $arm MHz, not the 2800 setup.sh --system writes -- about 15 % less CPU and Hailo rate under full load"; fi
 
 # The deck: one visible folder for the vehicle's settings and the venue's
-# course files; ~/.mongla is a link to it (kutum/setup.sh step 6).
-if [ -L "$HOME/.mongla" ] && [ "$(readlink -f "$HOME/.mongla")" = "$(readlink -f "$HOME/mongla/deck")" ]; then
-  ok "deck: ~/mongla/deck ($(ls "$HOME/mongla/deck/courses" 2>/dev/null | wc -l) course files), ~/.mongla links to it"
-else warn "deck: ~/.mongla is not a link to ~/mongla/deck -- run kutum/setup.sh (the user half)"; fi
+# course files; ~/.arati is a link to it (kutum/setup.sh step 6).
+if [ -L "$HOME/.arati" ] && [ "$(readlink -f "$HOME/.arati")" = "$(readlink -f "$HOME/arati/deck")" ]; then
+  ok "deck: ~/arati/deck ($(ls "$HOME/arati/deck/courses" 2>/dev/null | wc -l) course files), ~/.arati links to it"
+else warn "deck: ~/.arati is not a link to ~/arati/deck -- run kutum/setup.sh (the user half)"; fi
 
-# Batighor's web app (src/mongla_batighor): the pinned Lichtblick build.
-lbv="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$KUTUM/../src/mongla_batighor/LICHTBLICK.json" 2>/dev/null)"
-if [ -f "$HOME/.mongla/batighor/web/$lbv/index.html" ]; then ok "Batighor: Lichtblick $lbv installed"
-else warn "Batighor: Lichtblick ${lbv:-?} not installed -- the operator center answers 503 (ros2 run mongla_batighor fetch)"; fi
+# Batighor's web app (src/arati_batighor): the pinned Lichtblick build.
+lbv="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$KUTUM/../src/arati_batighor/LICHTBLICK.json" 2>/dev/null)"
+if [ -f "$HOME/.arati/batighor/web/$lbv/index.html" ]; then ok "Batighor: Lichtblick $lbv installed"
+else warn "Batighor: Lichtblick ${lbv:-?} not installed -- the operator center answers 503 (ros2 run arati_batighor fetch)"; fi
 
 # The Hailo-8 is shared through HailoRT's service (measured-bars 80). Without
 # it each vision process opens the chip itself, and only one can.
@@ -92,7 +92,7 @@ command -v colcon >/dev/null && ok "colcon" || fail "colcon missing (python3-col
 
 login_shell="$(getent passwd "$USER" | cut -d: -f7)"
 rc="$HOME/.$(basename "$login_shell")rc"
-if grep -qs 'mongla_ws/kutum/env.sh' "$rc"; then ok "$rc sources kutum/env.sh"
+if grep -qs 'arati_ws/kutum/env.sh' "$rc"; then ok "$rc sources kutum/env.sh"
 else warn "$rc does not source kutum/env.sh -- an ssh terminal starts without ROS (run kutum/setup.sh)"; fi
 for f in "$HOME/.bashrc" "$HOME/.zshrc"; do
   if grep -qsE '^[^#]*(duburi_ws|pi_env\.sh)' "$f"; then
@@ -102,15 +102,15 @@ done
 
 # --------------------------------------------------------------------------- #
 say "The Hailo-8"
-# ~/mongla/deck/no-hailo says the HAT was taken out on purpose, for a day without
+# ~/arati/deck/no-hailo says the HAT was taken out on purpose, for a day without
 # cameras. Without that file a missing chip is still a FAIL: it may have come loose.
 hat_out=false
 if [ -e /dev/hailo0 ]; then
   ok "/dev/hailo0"
-  [ ! -e "$HOME/mongla/deck/no-hailo" ] || warn "the HAT is back: rm ~/mongla/deck/no-hailo"
-elif [ -e "$HOME/mongla/deck/no-hailo" ]; then
+  [ ! -e "$HOME/arati/deck/no-hailo" ] || warn "the HAT is back: rm ~/arati/deck/no-hailo"
+elif [ -e "$HOME/arati/deck/no-hailo" ]; then
   hat_out=true
-  warn "the AI HAT is out on purpose (~/mongla/deck/no-hailo): no detection, so no camera mission"
+  warn "the AI HAT is out on purpose (~/arati/deck/no-hailo): no detection, so no camera mission"
 else fail "no /dev/hailo0 -- the detector has no flight path (driver not loaded, or the HAT not seated)"; fi
 rt="$(hailortcli --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
 fw="$(hailortcli fw-control identify 2>/dev/null | sed -n 's/^Firmware Version: \([0-9.]*\).*/\1/p')"
@@ -154,7 +154,7 @@ esac
 # does not have would deploy and run against the old versions. Graded here,
 # where deploy runs the staged release's doctor, so it refuses before the switch.
 REQ="$HERE/requirements.txt"
-[ -f "$REQ" ] || REQ="$HOME/mongla_ws/kutum/requirements.txt"
+[ -f "$REQ" ] || REQ="$HOME/arati_ws/kutum/requirements.txt"
 if [ -f "$REQ" ]; then
   while read -r verdict line; do
     case "$verdict" in
@@ -213,13 +213,13 @@ same() {   # declared file, installed path, what it is
     ok "$3 matches the repo"
   else warn "$3 differs from kutum/system ($2) -- run kutum/setup.sh --system"; fi
 }
-same "$KUTUM/system/udev/99-mongla-cameras.rules" /etc/udev/rules.d/99-mongla-cameras.rules "camera names"
+same "$KUTUM/system/udev/99-arati-cameras.rules" /etc/udev/rules.d/99-arati-cameras.rules "camera names"
 same "$KUTUM/system/udev/99-srot.rules" /etc/udev/rules.d/99-srot.rules "the board's name, /dev/srot"
 # Two cameras on one name: udev gives the link to whichever came last and
 # the other camera has no name at all, so a vision node opens the wrong one
 # and the launch looks right (2026-11-22: the Sonix in the forward port and
-# the Fantech both claimed mongla_cam_forward, and nothing was downward).
-for name in mongla_cam_forward mongla_cam_forward_right mongla_cam_downward; do
+# the Fantech both claimed arati_cam_forward, and nothing was downward).
+for name in arati_cam_forward arati_cam_forward_right arati_cam_downward; do
   who=""
   for v in /dev/video*; do
     links="$(udevadm info -q property -n "$v" 2>/dev/null | sed -n 's/^DEVLINKS=//p')"
@@ -227,7 +227,7 @@ for name in mongla_cam_forward mongla_cam_forward_right mongla_cam_downward; do
   done
   # shellcheck disable=SC2086 # split on purpose: one word per camera
   set -- $who
-  if [ "$#" -gt 1 ]; then warn "$name is claimed by $# cameras ($who ) -- one wins at random; move a camera to its port or edit 99-mongla-cameras.rules"
+  if [ "$#" -gt 1 ]; then warn "$name is claimed by $# cameras ($who ) -- one wins at random; move a camera to its port or edit 99-arati-cameras.rules"
   elif [ "$#" -eq 0 ]; then warn "no camera is $name"
   else ok "$name is$who"; fi
 done
@@ -237,7 +237,7 @@ same "$KUTUM/system/systemd/cpu-performance.service" /etc/systemd/system/cpu-per
 same "$KUTUM/system/systemd/hailort.service"  /etc/systemd/system/hailort.service     "hailort.service"
 same "$KUTUM/system/systemd/srot-router.service" /etc/systemd/system/srot-router.service "srot-router.service"
 same "$KUTUM/system/mavlink-router/main.conf" /etc/mavlink-router/main.conf "the board router's endpoints"
-same "$KUTUM/system/limits/99-mongla-realtime.conf" /etc/security/limits.d/99-mongla-realtime.conf "realtime limits"
+same "$KUTUM/system/limits/99-arati-realtime.conf" /etc/security/limits.d/99-arati-realtime.conf "realtime limits"
 same "$KUTUM/system/netplan/60-kutum-eth.yaml"  /etc/netplan/60-kutum-eth.yaml          "Ethernet link-local"
 same "$KUTUM/system/networkd-dispatcher/50-kutum-source-routes" /etc/networkd-dispatcher/routable.d/50-kutum-source-routes "per-interface reply routes"
 same "$KUTUM/system/sysctl/60-kutum-multihome.conf" /etc/sysctl.d/60-kutum-multihome.conf "per-interface ARP"
@@ -380,47 +380,47 @@ done
 
 # --------------------------------------------------------------------------- #
 say "The deployed tree"
-stamp="$HOME/mongla_ws/.kutum-deployed"
-if [ ! -e "$HOME/mongla_ws" ]; then
+stamp="$HOME/arati_ws/.kutum-deployed"
+if [ ! -e "$HOME/arati_ws" ]; then
   # A rebuilt card: deploy runs this doctor before it builds the first release,
   # so a FAIL here would stop the one command that fixes it.
   warn "no release is active yet -- kutum/deploy.sh builds and activates one"
 else
-  if [ -L "$HOME/mongla_ws" ]; then
-    ok "active release: $(basename "$(readlink -f "$HOME/mongla_ws")") (kutum/release.sh list)"
+  if [ -L "$HOME/arati_ws" ]; then
+    ok "active release: $(basename "$(readlink -f "$HOME/arati_ws")") (kutum/release.sh list)"
     gate="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("vehicle_gate","?"))' \
-            "$HOME/mongla_ws/release.json" 2>/dev/null)"
+            "$HOME/arati_ws/release.json" 2>/dev/null)"
     # The machine can be sound while the vehicle is not; that is the gate's
     # verdict to give, so it is a WARNING here, never a FAIL.
     case "$gate" in
       pass) ok "its vehicle gate passed" ;;
       "")   ;;
-      *)    warn "its vehicle gate: $gate -- run ros2 run mongla_manager bringup_check" ;;
+      *)    warn "its vehicle gate: $gate -- run ros2 run arati_manager bringup_check" ;;
     esac
   else
-    warn "$HOME/mongla_ws is a plain directory -- the next deploy keeps it as a legacy release"
+    warn "$HOME/arati_ws is a plain directory -- the next deploy keeps it as a legacy release"
   fi
   if [ -f "$stamp" ]; then ok "deployed: $(cat "$stamp")"
-  else warn "no deploy stamp -- ~/mongla_ws was not put there by kutum/deploy.sh"; fi
-  [ -f "$HOME/mongla_ws/install/setup.bash" ] && ok "workspace built" || fail "$HOME/mongla_ws is not built"
+  else warn "no deploy stamp -- ~/arati_ws was not put there by kutum/deploy.sh"; fi
+  [ -f "$HOME/arati_ws/install/setup.bash" ] && ok "workspace built" || fail "$HOME/arati_ws is not built"
 fi
 # The releases a process has on its PYTHONPATH, given its environ file(s). A
 # running node on any but the active one is old code that looks deployed (B-153).
 loaded_releases() {
   cat "$@" 2>/dev/null | tr '\0' '\n' | grep '^PYTHONPATH=' | tr ':' '\n' \
-    | grep -oE 'mongla/releases/[^/]+' | sed 's|.*/||' | sort -u
+    | grep -oE 'arati/releases/[^/]+' | sed 's|.*/||' | sort -u
 }
 environs=()
 while read -r pid _; do environs+=("/proc/$pid/environ"); done \
-  < <(ps -u "$(id -un)" -o pid=,args= | grep -E 'install/mongla_[a-z_]+/lib/' | grep -v grep)
-if [ "${#environs[@]}" -gt 0 ] && [ -L "$HOME/mongla_ws" ]; then
-  old="$(loaded_releases "${environs[@]}" | grep -vx "$(basename "$(readlink -f "$HOME/mongla_ws")")" | paste -sd' ' -)"
+  < <(ps -u "$(id -un)" -o pid=,args= | grep -E 'install/arati_[a-z_]+/lib/' | grep -v grep)
+if [ "${#environs[@]}" -gt 0 ] && [ -L "$HOME/arati_ws" ]; then
+  old="$(loaded_releases "${environs[@]}" | grep -vx "$(basename "$(readlink -f "$HOME/arati_ws")")" | paste -sd' ' -)"
   if [ -n "$old" ]; then fail "the running stack loads release $old, not the active one -- stop it and launch from a NEW shell"
   else ok "the running stack loads the active release"; fi
 fi
 # Everything the package.xml files declare is installed (rosdep reads them).
-if [ -d "$HOME/mongla_ws/src" ] && command -v rosdep >/dev/null; then
-  if rd="$(rosdep check --rosdistro jazzy --from-paths "$HOME/mongla_ws/src" --ignore-src 2>&1)"; then
+if [ -d "$HOME/arati_ws/src" ] && command -v rosdep >/dev/null; then
+  if rd="$(rosdep check --rosdistro jazzy --from-paths "$HOME/arati_ws/src" --ignore-src 2>&1)"; then
     ok "rosdep: every package.xml dependency installed"
   else warn "rosdep: $(echo "$rd" | grep -m1 -iE 'apt|missing|init|update' | cut -c1-90)"; fi
 fi

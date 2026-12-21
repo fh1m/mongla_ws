@@ -35,13 +35,13 @@ SITE = ROOT / 'docs' / 'index.html'
 
 # Display order and the one-line summary of what each suite holds.
 SUITES = (
-    ('mongla_control', 'the verbs, the wire, the refusals'),
-    ('mongla_vision', 'detection, the lock ladder, optics, flow'),
-    ('mongla_manager', 'the node, bring-up gates, the docs contract'),
-    ('mongla_planner', 'the CLI, the DSL, the missions'),
-    ('mongla_localization', 'the filter, retrodiction, course priors'),
-    ('mongla_runtime', 'how every node runs, restarts and stops'),
-    ('mongla_batighor', 'the operator center'),
+    ('arati_control', 'the verbs, the wire, the refusals'),
+    ('arati_vision', 'detection, the lock ladder, optics, flow'),
+    ('arati_manager', 'the node, bring-up gates, the docs contract'),
+    ('arati_planner', 'the CLI, the DSL, the missions'),
+    ('arati_localization', 'the filter, retrodiction, course priors'),
+    ('arati_runtime', 'how every node runs, restarts and stops'),
+    ('arati_batighor', 'the operator center'),
     ('test/', 'nothing unreachable, the retired stack stays retired'),
 )
 SUITE_NAMES = tuple(name for name, _ in SUITES)
@@ -56,7 +56,7 @@ EXTRA_SUITES = (
 
 
 def suite_of(path: str) -> str | None:
-    """`src/mongla_vision/test/x.py` -> 'mongla_vision'; `test/x.py` -> 'test/'."""
+    """`src/arati_vision/test/x.py` -> 'arati_vision'; `test/x.py` -> 'test/'."""
     parts = Path(path).parts
     if parts[:1] == ('test',):
         return 'test/'
@@ -115,8 +115,8 @@ def _badge(s: dict) -> str:
     return f'tests-{label.replace(" ", "%20").replace(",", "%2C")}-{colour}'
 
 
-PACKAGES = ('mongla_vision', 'mongla_control', 'mongla_planner', 'mongla_manager',
-            'mongla_localization')
+PACKAGES = ('arati_vision', 'arati_control', 'arati_planner', 'arati_manager',
+            'arati_localization')
 _PARTS = ('zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten')
 
 

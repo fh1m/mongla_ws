@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Score an auto-labeller's boxes against hand labels it never saw.
 
-Bead mongla_ws-qqd. Written BEFORE any candidate runs, with its bar:
+Bead arati-qqd. Written BEFORE any candidate runs, with its bar:
 
   An auto-labeller passes on a held-out hand-labelled set when, at IoU 0.5,
   precision >= 0.90 and recall >= 0.85 over every class together, and no

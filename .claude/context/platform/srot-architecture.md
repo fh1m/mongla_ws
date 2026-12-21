@@ -507,7 +507,7 @@ now been wrong three times:
 
 **The board has been publishing the answer at 50 Hz the whole time.** ATTITUDE
 carries the gyro (`mav_stream.cpp:226` packs `s.gx/gy/gz`) and we already
-republish it as `/mongla/imu_rates`. Stillness was always **measurable** and I
+republish it as `/arati/imu_rates`. Stillness was always **measurable** and I
 assumed it instead.
 
 ### The measured difference, once stillness was verified
@@ -691,12 +691,12 @@ until this round — the flasher was the one repo behind, exactly as suspected):
 > **We own, and commit directly to:** `srot-control-board`, `srot-ground-station`
 > (the LoRa bridge **and Bondor**), `srot-esc-flasher`.
 >
-> **We NEVER commit to `mongla_ws`.** Not to `main`, not to `srot`, not "just a
+> **We NEVER commit to `arati_ws`.** Not to `main`, not to `srot`, not "just a
 > doc fix". … **That includes the mirrored constants in `fc/srot_protocol.py`
 > even though we are the source of truth for the values — being the authority on
 > a number is not the same as having write access to their tree.**
 >
-> **And the reverse.** If `mongla_ws` needs something changed in the firmware, in
+> **And the reverse.** If `arati_ws` needs something changed in the firmware, in
 > Bondor or in the ESC flasher, they open a **pull request here**. They should not
 > push directly.
 

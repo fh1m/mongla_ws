@@ -1,10 +1,10 @@
-# Bottom tracking: the downward camera as Mongla's distance and path sensor
+# Bottom tracking: the downward camera as Arati's distance and path sensor
 
 The owner's brief (2026-12-20): at the next water test the mono downward camera,
 with height from the barometer, must measure leg distances (0.5, 1, 2 m) in all
 four directions, and track long missions of straight legs, yaw turns and arcs,
 with a velocity that is robust, fast, and used by both Kutum and the board.
-The work is the bead epic `mongla_ws-4ch`; this page is its design and critique.
+The work is the bead epic `arati-4ch`; this page is its design and critique.
 
 State: **BUILT, NEVER FLOWN.** No downward flow has run in water on this
 hull: on 2026-12-09 the camera was covered, and on 2026-12-18 the localization
@@ -18,10 +18,10 @@ mono camera (Sonix, 210 fps, auto exposure)
      forward-backward check; RANSAC similarity (solve_planar_motion);
      gyro de-rotation on the board's clock; refraction-corrected focal length
      (741 px in water); height = pool depth + depth (baro), or the tile grating
-  -> /mongla/vision/downward/velocity      (gated, quality, body FRD)
+  -> /arati/vision/downward/velocity      (gated, quality, body FRD)
        -> localization InEKF: update_body_velocity_xy with omega x r
        -> manager: flow path (dead reckoning with the board heading)   [new]
-  -> /mongla/vision/downward/control_velocity  (short baseline, when the board asks)
+  -> /arati/vision/downward/control_velocity  (short baseline, when the board asks)
        -> manager: omega x r removed [new] -> VISION_SPEED_ESTIMATE (FLOW_CAP)
        -> board velocity_estimator -> estimated_leg: move_distance, cross-track held
 ```
@@ -63,7 +63,7 @@ we have not measured.
 3. **One path, through the filter only.** The filter depends on many switches.
    **Added** the flow path: gated flow at the IMU, rotated by the board's
    heading, restarted on arm and disarm, gaps counted as blind and never
-   bridged (`mongla_control/flow_path.py`, `/mongla/flow_path`, Batighor's
+   bridged (`arati_control/flow_path.py`, `/arati/flow_path`, Batighor's
    Track instrument in the Flow view). It reads a leg's length and drift and a
    square's closure directly.
 4. **Exposure is the camera's to choose and nobody reads it.** Auto exposure
@@ -110,8 +110,8 @@ streams `VM_V` (10 Hz, board time) and `VM_STAT`. A fused `move_distance` leg is
 carried by it through a gap of up to 3 s.
 
 **Kutum** reads `VM_V` (`SrotFC.board_velocity`), publishes
-`/mongla/board_velocity` stamped through the board clock map and
-`/mongla/board_velocity/status`, and the filter fuses it in a flow gap before its
+`/arati/board_velocity` stamped through the board clock map and
+`/arati/board_velocity/status`, and the filter fuses it in a flow gap before its
 own demand model (`localization_inputs._board_aid`, variance doubled because the
 board re-anchored on the camera samples the filter already took). The host's
 `CommandVelocityModel` stays only for boards below rev 21.
@@ -143,10 +143,10 @@ delivered. The board's receiver counts `VEL_OK` and `VEL_REJ` (accepted, refused
 wrong source, not newer, future, expired (400 ms or older on arrival), invalid. Kutum
 reads all of it (`SrotFC.board_velocity_verdict`, `board_velocity_record`):
 
-- `/mongla/velocity_uplink/status` ends `the board is accepting`, `... NOT DELIVERING
+- `/arati/velocity_uplink/status` ends `the board is accepting`, `... NOT DELIVERING
   to control`, or `REJECTING (N rejected since boot: expired 9, ...)`. The metric
   preflight refuses a mission unless it says `the board is accepting`.
-- `/mongla/board_velocity/status` carries the record as `receiver`; it is absent,
+- `/arati/board_velocity/status` carries the record as `receiver`; it is absent,
   never zero, on a board before #234.
 - A `move_distance` that fails appends what the receiver saw to its result, so the
   mission log says why a leg did not close.
@@ -180,7 +180,7 @@ The run is the `bottom_track` mission; the scorer is
   marks or the lane stripes.
 - A square of 1 m legs with four 90 degree turns; an arc (move_arc).
 - **Bar:** each leg REACHED within 5 % of truth; the square closes within 10 %
-  of its perimeter on the flow path and on `/mongla/odom`; refused time under
+  of its perimeter on the flow path and on `/arati/odom`; refused time under
   10 % of each leg.
 - **Falsified by** a leg whose flow-path length and taped length differ by more
   than 5 % with the lever arm, the height source and the exposure all logged.
@@ -218,7 +218,7 @@ What a DVL gives a vehicle besides distance is position hold. Rev 23
   (pose, heading, camera gap, uncertainty, controller). The board sends `PH_V`
   (anchor, reacquisitions, displacement sigma, last capture time) and `PH_STAT`
   at 10 Hz while a flow hold runs; the manager publishes them as JSON on
-  `/mongla/pos_hold`. A re-taken point is a new origin: anything that steers on
+  `/arati/pos_hold`. A re-taken point is a new origin: anything that steers on
   the old one must start again.
 - **Stick verbs keep it.** `vision_align`, `vision_move`, `drive` and `go_to` stay in
   POS_HOLD instead of switching to DEPTH_HOLD, so an alignment ends held still for a

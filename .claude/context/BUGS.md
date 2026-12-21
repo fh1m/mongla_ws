@@ -1,6 +1,6 @@
-# Bug register — every defect in mongla_ws, open and fixed
+# Bug register — every defect in arati_ws, open and fixed
 
-> **This file is the SINGLE tracker for code defects in `mongla_ws`.**
+> **This file is the SINGLE tracker for code defects in `arati_ws`.**
 > It replaces the bug content previously spread across `known-issues.md`,
 > `ROADMAP.md`, `ROADMAP.md`, `water-owed.md` and
 > `srot-pre-dive-gates.md`. See §6 for exactly what was migrated, what was
@@ -166,7 +166,7 @@ between two shots, followed quickly by any verb, let the second shot leave.
 After the align returned, `stop` and `surface` cancelled nothing, because
 there was no running verb for the action gate to abort. GitHub #73.
 
-**Fix.** `Mongla._abort_generation` counts aborts and is never reset;
+**Fix.** `Arati._abort_generation` counts aborts and is never reset;
 `request_abort`, `stop` and `surface` bump it. A fire sequence captures it
 when scheduled and cancels every channel not yet dispatched once it moves,
 reported as `chN:CANCELLED`. The check runs again after the gap, right before
@@ -235,7 +235,7 @@ A further 94 bench tests sit in `tools/bench/control_bench/`, also uncollected.
 Separately, 34 tools were named nowhere else in the repository.
 
 **Fix.** The three moved where CI collects them; the solver check now imports
-`mongla_vision.calibration.solver` and runs (36 s), and faking the pose spread
+`arati_vision.calibration.solver` and runs (36 s), and faking the pose spread
 fails it. `tools/README.md` indexes every tool from its own docstring
 (`tools/ci/gen_tools_index.py`), and `test/test_every_tool_is_indexed.py`, in the
 integrity gate, fails a stale index, a tool with no description, or a test file
@@ -398,7 +398,7 @@ or the ladder exclusion fails 7, 2 and 1 of its cases.
 one camera. Confirming a crossing needs distance travelled after the loss
 compared against the range at the loss, and the chain already has that
 data: the downward camera's flow velocity (worst error 1.09 cm over 30 cm)
-reaches `/mongla/odom`. TRAVERSAL_CONFIRMED is left for that, tracked on #79.
+reaches `/arati/odom`. TRAVERSAL_CONFIRMED is left for that, tracked on #79.
 
 ### B-106: flow published velocity at the calibrated sigma from an uncalibrated scale `READ 2026-11-09` **FIXED 2026-11-09**
 
@@ -419,7 +419,7 @@ does not name the camera or profile) and `_aspect_problem` adds a crop at the
 first frame. Any of them refuses velocity and distance through `_scale_ready`,
 unless `allow_uncalibrated:=true`, which runs on the focal parameters, adds
 `FLOW_UNCALIBRATED_SCALE_SIGMA_FRAC` (0.0308, ledger-bound) to the sigma and
-warns. A latched `/mongla/vision/<camera>/flow_calibration` says
+warns. A latched `/arati/vision/<camera>/flow_calibration` says
 `calibrated` or `uncalibrated: <why>`, and localization reports
 `aided (flow uncalibrated)` from it. With no path, flow binds the calibration
 from its `profile` through `calibration/binding.py`, the lookup `camera_node`
@@ -538,8 +538,8 @@ the tracker's `high_conf_det_threshold` (0.6) was clamped to the detector's
 0.45: a clamp the shipped defaults caused themselves, printed as a WARN on
 every start, which teaches an operator to read past warnings.
 
-**Fix.** `mongla_runtime.spin.deaf_to_ctrl_c()` is the first line of
-every node's teardown in `mongla_vision` and of the three localization nodes
+**Fix.** `arati_runtime.spin.deaf_to_ctrl_c()` is the first line of
+every node's teardown in `arati_vision` and of the three localization nodes
 the vision launch starts; the launch still escalates to SIGTERM and SIGKILL
 if a teardown hangs. The tracker's threshold defaults to NaN, meaning the
 detector's floor, and only an operator's value above the floor warns. Guards:
@@ -552,7 +552,7 @@ audits; the manager's Ctrl-C is its disarm path.
 
 ### B-126: a mission read a stopped localiser's last pose and last motion verdict forever `READ 2026-11-20` **FIXED 2026-11-20**
 
-**What.** `pose()` cached the first `/mongla/odom` it heard and, once one existed, neither
+**What.** `pose()` cached the first `/arati/odom` it heard and, once one existed, neither
 pumped for a newer one nor asked its age. The localiser restarts three times and then stays
 down, so every later `pose()` answered with where the hull had been. `motion()` reads a
 latched topic published on change, so a dead localiser's last `'ok'` read forever.
@@ -598,10 +598,10 @@ Reproduced on Kutum: a process in an interactive ssh shell died when the ssh cli
 killed; the same process inside tmux lived. Nothing in the stack knew or said so, and the
 countdown went ahead.
 
-**Fix.** `mongla_runtime.tether.tether_bound()` says why a process would stop ('' when it
+**Fix.** `arati_runtime.tether.tether_bound()` says why a process would stop ('' when it
 would not: no ssh, tmux/screen, nohup, or no controlling terminal). `spin()` declares it on
 every node as the read-only parameter `tether_bound` and warns at start-up; the DSL
-`countdown()` asks every `mongla*` node and refuses while any is bound, naming it. Checked
+`countdown()` asks every `arati*` node and refuses while any is bound, naming it. Checked
 on Kutum: the ssh shell reads bound, a tmux shell reads ''. Guards:
 `test_a_process_knows_if_the_tether_kills_it.py` and the countdown tests in
 `test_no_board_verb_before_arm.py`.
@@ -639,7 +639,7 @@ residual held at zero.
 
 **What.** `_vision_uplink_tick` called `_vision_state_for`, whose first build waits up to
 10 s for a detection, on `timer_group`, shared with `telemetry_tick`, `_health_tick` and
-`board_link_tick`. Setting `vision_uplink_camera` froze `/mongla/state` for 10 s. The
+`board_link_tick`. Setting `vision_uplink_camera` froze `/arati/state` for 10 s. The
 heartbeat thread was not affected.
 
 **Fix.** The uplink builds its VisionState with `preflight=False`; vision verbs keep the
@@ -668,7 +668,7 @@ arrived at the wrong place reporting 0.15 m.
 **Fix.** `odometry_scale_sigma`: the horizontal position sigma is held at no less than
 sqrt(sigma_at_last_fix^2 + (k x distance since)^2), with k = `FLOW_SCALE_SIGMA` = 0.036,
 the worst slide in measured-bars 13 (first shipped as 0.035, a hand-rounded second copy of
-mongla_vision's `FLOW_SCALE_SIGMA_FRAC`; one constant now, `test_one_scale_error.py`). 15 of 15 accepted. Guard
+arati_vision's `FLOW_SCALE_SIGMA_FRAC`; one constant now, `test_one_scale_error.py`). 15 of 15 accepted. Guard
 `test_scale_error_floor.py`, failing with the floor removed. Not covered: a sloping floor's
 scale error (bead es5.7).
 
@@ -707,7 +707,7 @@ that sample's board attitude. A/B on the real bench recording on Kutum (zupt on,
 ### B-140: the published test counts froze when two packages arrived `REPRODUCED 2026-11-20` **FIXED 2026-11-20**
 
 **What.** A full run publishes `docs/stats.json` only when the suites it ran equal
-`published_counts.SUITE_NAMES`. `mongla_runtime` and `mongla_batighor` came with tests and
+`published_counts.SUITE_NAMES`. `arati_runtime` and `arati_batighor` came with tests and
 were never added, so from then on no run counted as full and nothing was published. The
 guard kept comparing the README and the site with that frozen file and passed: the pages
 said 4 742 tests long after the suite held more than 5 300.
@@ -715,10 +715,10 @@ said 4 742 tests long after the suite held more than 5 300.
 **Fix.** Both suites are listed. Guard `test_every_package_with_tests_is_a_published_suite`
 fails when a package's tests are not a published suite; it failed with the two names removed.
 
-### B-130: the old-host guard matched `mongla.localization()` `READ 2026-11-20` **FIXED 2026-11-20**
+### B-130: the old-host guard matched `arati.localization()` `READ 2026-11-20` **FIXED 2026-11-20**
 
 **What.** `test_kutum_has_one_name` grepped a fixed string, so the DSL call
-`mongla.localization()` read as the retired host name.
+`arati.localization()` read as the retired host name.
 
 **Fix.** It matches the name with no identifier character after it; a file naming the
 real old host still fails it (injection-verified).
@@ -764,7 +764,7 @@ a float is added to the message without a decision here; injection-verified.
 
 ### B-122: loop closure could not start, and the anchor pose put the object's origin outside the target `READ 2026-11-19` **FIXED 2026-11-19**
 
-**What.** Two defects found by the second line-by-line read of `mongla_vision`.
+**What.** Two defects found by the second line-by-line read of `arati_vision`.
 `loop_closure:=true` raised in the lock's setup on every camera, because two
 mistakes sat one behind the other: it read `self._camera`, which nothing sets
 (the node keeps `self._cam`), and behind that it subscribed to odometry with
@@ -787,7 +787,7 @@ the vehicle, and any earlier claim that loop closure works predates this.
 
 ### B-120: the localiser published a pose before it had any input `READ 2026-11-19` **FIXED 2026-11-19**
 
-**What.** `/mongla/odom` is published from a 10 Hz timer. Before the first
+**What.** `/arati/odom` is published from a 10 Hz timer. Before the first
 input it carried the filter's initial state, the origin, stamped `now()`: a
 confident pose describing nothing, with a stamp that moved, so the lock's
 freshness gate (measured-bars section 91) passed it, and with the board clock
@@ -963,7 +963,7 @@ turn bar out of reach fails it.
 
 **What.** Hours after B-148's fix was deployed, Batighor's board_health view
 plotted the unwired PM1 pin as the electronics pack again, 1.39 to 4.14 V. An
-80 s recording of `/mongla/state` (one BATTERY_STATUS a second) showed a new
+80 s recording of `/arati/state` (one BATTERY_STATUS a second) showed a new
 shape: the pin rests at 1.391 V for 5 to 8 s, climbs in steps under the 2 V bar,
 and drops back once. A 16-sample window held at most two jumps, the median step
 was small, and the latch released after every quiet spell.
@@ -980,7 +980,7 @@ knows, and reporting it is a firmware ask, not a host statistic.
 **Guard.** `test_battery_plausibility.py::test_a_pin_that_ramps_under_the_jump_bar_is_not_trusted`
 replays the 80 s recording; it failed before the fix.
 
-### B-148: the floating PM1 pin reached /mongla/state through get_battery() `REPRODUCED 2026-11-22` **FIXED 2026-11-22**
+### B-148: the floating PM1 pin reached /arati/state through get_battery() `REPRODUCED 2026-11-22` **FIXED 2026-11-22**
 
 **What.** On Kutum with the real board (USB power, nothing on GPIO36), the
 state strip and Batighor's PM1 plot read 1.39, 2.47, 13.77, 14.60 V within a
@@ -1034,7 +1034,7 @@ matching, in NumPy, in the process both detectors run in. With only
 22.7 Hz downward, at the lock-off rate, and 12.5 to 14.6 Hz with it on again
 (A-B-A, measured-bars 104). So replay no longer costs anything a live camera
 does not. The anchor's cost is the same on the vehicle, and is its own item
-(bead `mongla_ws-7ue`). The earlier "ruled out: the chip, `anchor_hz` 0.5
+(bead `arati-7ue`). The earlier "ruled out: the chip, `anchor_hz` 0.5
 changed nothing" was measured while the extra readers held the rate at 2.7 Hz,
 where nothing else could show.
 
@@ -1074,14 +1074,14 @@ at start and respawned forever, so the lock ladder had no tracks and nothing
 reached Batighor's overlay. Every unit test passed, because none started a node
 through `spin`.
 
-**Fix.** `mongla_runtime.tether.changes(node, params)` keeps only the names
+**Fix.** `arati_runtime.tether.changes(node, params)` keeps only the names
 already declared. Every registered callback (`live_params.apply_live`, the
 camera, the tracker, the detector, the lock ladder, the manager) drops
 declarations first and returns success when nothing is left, so it neither
 refuses a declaration nor tries to apply one (`apply_live` raised `KeyError`
 on it). A real change to a fixed name is still refused.
 
-**Guards.** `mongla_runtime/test/test_declaring_is_not_changing.py`: a node that
+**Guards.** `arati_runtime/test/test_declaring_is_not_changing.py`: a node that
 refuses fixed names survives `tether.declare`; a real change is still refused;
 every callback in `src/` that says `read once at startup` goes through
 `params = changes(` (found by its `add_on_set_parameters_callback` registration,
@@ -1147,7 +1147,7 @@ water, a working barometer and the floor height.
 ### B-116: Batighor on Kutum served no layout and no font, and a panel half-installed stayed so `READ 2026-11-18` **FIXED 2026-11-18**
 
 **What.** Kutum builds with `--symlink-install`, so every installed layout and
-theme file is a link back into the workspace (`src/mongla_batighor/`, and the
+theme file is a link back into the workspace (`src/arati_batighor/`, and the
 fonts into `docs/assets/fonts/`). `serve.index()` drops any file whose real path
 leaves the directory it serves, so on the vehicle every `/layouts/<view>.json`
 and every font answered 404: an operator's browser and the desktop app got no
@@ -1181,7 +1181,7 @@ was unset, so the one case an operator had measured was the one that broke.
 
 **Fix.** The parameter, both launch arguments and the ladder key are gone.
 The width is `width_for(class)` for every class the lock follows; a measured
-prop goes in `~/.mongla/target_geometry.yaml` under its class, where it
+prop goes in `~/.arati/target_geometry.yaml` under its class, where it
 cannot outlive a switch. Guarded by
 `test_lock_follows_the_mission_class.py::test_a_measured_width_follows_its_class_through_a_switch`
 (injection-verified: keeping the old width on a switch fails it).
@@ -1225,7 +1225,7 @@ lease lapse; networkd dropped 192.168.0.102 and took 192.168.0.105 33 s later.
 Every session to the old address went with it: the desktop app sat on
 "Waiting for image messages", and ssh to the stable-looking address said no
 route to host. The ROS graph on the Pi was untouched. An operator on
-`mongla.local` reconnects to the new address; a session typed by address, or
+`arati.local` reconnects to the new address; a session typed by address, or
 a tether whose DHCP server restarts mid-run, does not.
 
 **Fix.** `critical: true` in `kutum/system/netplan/60-kutum-eth.yaml`, which
@@ -1279,12 +1279,12 @@ healthy camera as well.
 
 **Fix.** The owner set the policy: restart 2 s after the death, three times,
 then stay down and say so; the mission keeps running and nothing acts on the
-loss alone. `mongla_runtime/launch_respawn.py` implements it once,
+loss alone. `arati_runtime/launch_respawn.py` implements it once,
 because Humble's launch has no restart limit. Every process in `bringup`,
 `vision_pi` and `vision` uses it except the operator display, and
 `test/test_every_launched_process_restarts.py` fails a bare node.
 A lost camera is reopened in place by its own capture thread
-(`mongla_vision/cameras/reopen.py`) under the same three-attempt policy, so
+(`arati_vision/cameras/reopen.py`) under the same three-attempt policy, so
 the other camera never stops. The vehicle refuted the first version of that:
 with the forward lead pulled, three attempts were spent in 6 s on a device
 node that did not exist, and the camera stayed lost after the lead went back.
@@ -1302,7 +1302,7 @@ the source swap, and a bare node in any of the three launch files each fail.
 **What.** Two gaps the same shape (issue #52). A mission with a sign or units
 error could command any depth up to the 10 m move envelope, and the only thing
 that would refuse it was the process that made the mistake. And
-`/mongla/localization/aiding`, the estimator's own "do not act on this
+`/arati/localization/aiding`, the estimator's own "do not act on this
 position" signal, reported `aided` whenever its observability gate raised or
 was missing, so the one case where the estimator could not vouch for itself
 read as healthy.
@@ -1328,7 +1328,7 @@ heading of now: during a turn the bound pulled yaw toward where the hull was,
 and folded that into `_yaw_offset_deg`. With `retrodict` off (the default)
 every measurement lands on arrival, so this one was no worse than the rest.
 
-**Fix.** Both topics are `mongla_interfaces/FloorHeading`, a header stamped
+**Fix.** Both topics are `arati_interfaces/FloorHeading`, a header stamped
 with the camera frame plus `heading_deg`. `_bound_yaw` passes that stamp to
 `_apply`, and the snap is computed inside the replayed update against the yaw
 *at the stamp*; the offset fold uses the change the replay made.
@@ -1413,7 +1413,7 @@ too poor to arm on. Arm now refuses; connect still only warns;
 
 `surface()` returned `success=True` after its timeout with the hull still at
 depth. It now fails, saying the board is still ascending; SURFACE stays engaged.
-The mission's Ctrl-C banner printed "Mongla will surface on positive buoyancy"
+The mission's Ctrl-C banner printed "Arati will surface on positive buoyancy"
 and a three-second countdown that waited on nothing. This hull's net buoyancy
 has never been measured, and nothing on that path commands SURFACE (on purpose:
 the thrusters go off). It now says what was done. `_try_step` printed `[OK]` for
@@ -1433,7 +1433,7 @@ axis as a known zero" -- the NaN is *sent* as 0, so 0 is the demand in force.
 = 5.00 s, covering 100 % of measured gaps against a bar of the p99 (2.418 s),
 and quoted the value from `config/tracker.yaml` (150). Nothing loaded that
 file: it was keyed `tracker_node`, while the vehicle's trackers are
-`mongla_tracker_forward` / `_downward`, and no launch passed it. The node
+`arati_tracker_forward` / `_downward`, and no launch passed it. The node
 shipped its own default, **60**. Roboflow keeps a lost track for
 `int(frame_rate/30 * track_buffer)` frames, so 60 is **2.0 s at any rate,
 below the bar**: a target hidden 2.0-2.4 s came back under a new id. Two
@@ -1546,7 +1546,7 @@ only in the desktop app (bead b0q).
 (`globalVariables.layoutRev`, `views.py`). In a browser and in the desktop
 app, the instruments panel replaces a working copy made from another revision
 or from none, keeps the open tab and the watched selections, keeps the
-dropped copy in the browser (`mongla.batighor.replaced.<name>`) and reloads
+dropped copy in the browser (`arati.batighor.replaced.<name>`) and reloads
 once. A copy of the current revision is the operator's and stays.
 
 The first fix matched the working copy against old versions Kutum had kept.
@@ -1555,7 +1555,7 @@ dev browser held: it was reported fixed from a test that planted a kept one.
 
 ### B-153: after a deploy, an old shell still launched the old release `SEEN 2026-11-25` **FIXED 2026-11-25**
 
-The release's setup files record its real path (`~/mongla/releases/<id>/build/...`).
+The release's setup files record its real path (`~/arati/releases/<id>/build/...`).
 A shell opened while an earlier release was active kept those entries ahead of
 the new one, even after `env.sh` was sourced again. Seen on Kutum: the stack
 relaunched in a long-lived tmux window after a deploy ran the 2026-11-23
@@ -1594,10 +1594,10 @@ one is counted rather than missed.
 
 ### B-155: the countdown never learned whether pulling the tether kills the manager `SEEN 2026-12-14` **FIXED 2026-12-14**
 
-`countdown()` asks every Mongla node for `tether_bound` and refuses while one
-would stop with the cable. Only `mongla_runtime.spin.spin()` declared it, and
+`countdown()` asks every Arati node for `tether_bound` and refuses while one
+would stop with the cable. Only `arati_runtime.spin.spin()` declared it, and
 the manager builds its own executor, so it answered "Parameter not set" and the
-countdown went on with `[TETH ] no tether answer from: mongla_manager`. A
+countdown went on with `[TETH ] no tether answer from: arati_manager`. A
 manager started from a bare ssh session would have died at the pull, armed or
 about to be. The two-camera detector had the same gap. Found by a disarmed
 rehearsal on Kutum that ran the real mission runner and dropped `eth0` for 40 s.
@@ -1704,7 +1704,7 @@ streaming, the board gives them to nobody else. Not yet seen on the vehicle.
 
 With `eth0` set down on Kutum, a mission already running kept its action client
 and finished (7 of 7 verbs, the keep-alive never lapsed), but a CLI started
-during the cut did not find `/mongla/move` in 13 s, nor a bare subscriber its
+during the cut did not find `/arati/move` in 13 s, nor a bare subscriber its
 publisher in 22 s. `ROS_STATIC_PEERS=127.0.0.1` made no difference. So a node
 that crashes and respawns untethered would not rejoin until the cable is back.
 The control-only missions start nothing after the countdown. `ip link set down`
@@ -1733,7 +1733,7 @@ fixtures; physical capture timing and a live ROS graph remain separate checks.
 ### Helm's mission discovery outlived its node, and its tests did not own their threads `SEEN 2026-12-01` **FIXED**
 
 Issues #567 and #566. `HelmNode.__init__` started an unretained daemon thread that ran
-`ros2 run mongla_planner mission --list` and could log, so publish, after `destroy_node`.
+`ros2 run arati_planner mission --list` and could log, so publish, after `destroy_node`.
 The worker is now owned: `destroy_node` sets a closing flag under the lock every report
 takes, kills the list process and joins the thread, so a failure finished afterwards
 publishes nothing. The test rig built its nodes and started an executor thread before
@@ -1778,7 +1778,7 @@ the sender validated the pose, and the sender checked only four covariance diago
 the 21 it transmits. So a NaN pose between two good ones hid a 5 m jump, and a refused
 pose invented two resets. Now: the freshness bound every odometry consumer uses
 (`ODOM_MAX_AGE_S` through `capture_monotonic`); strictly increasing stamps; frames
-`odom_ned` or `pool` to `mongla`; every transmitted covariance entry finite (x, y, z and
+`odom_ned` or `pool` to `arati`; every transmitted covariance entry finite (x, y, z and
 yaw variance positive, roll and pitch at least zero); and the reset history committed only
 when the pose is sent. `test_uplink_board_capture.py`: 12 of 22 fail without the fix.
 
@@ -1939,7 +1939,7 @@ limit it read. Qualification declares its own from that constant. Issue #605.
 rclpy identifies a logging call by its source line and refuses a line that changes
 severity: `(log.info if ok else log.warning)(msg)` logs once, then raises `ValueError:
 Logger severity cannot be changed between calls` the first time it logs at the other
-level. The mission runner hands the DSL `node.get_logger()`, so `MonglaMission._send`
+level. The mission runner hands the DSL `node.get_logger()`, so `AratiMission._send`
 (every verb's outcome line) and `note()` raised the first time a failure followed a
 success, before the scoreboard entry was written, and the mission ended there. Nine
 other lines had the same shape (`go_to`, `calibrate_depth`, the budget note, preflight,

@@ -84,14 +84,14 @@ def extract(path: str, resize: tuple[int, int] | None):
 def load_xfeat(model_path: str, threads: int):
     """The SHIPPED anchor backend, not a reimplementation of it.
 
-    Importing mongla_vision.anchor.xfeat_onnx by path avoids the package
+    Importing arati_vision.anchor.xfeat_onnx by path avoids the package
     __init__, which drags in ROS. The point of using the production class is
     that whatever this measures is what the vehicle runs -- a bench copy could
     drift from it and read better.
     """
     import importlib.util
     here = os.path.dirname(os.path.abspath(__file__))
-    mod_path = os.path.join(here, "..", "..", "src", "mongla_vision", "mongla_vision",
+    mod_path = os.path.join(here, "..", "..", "src", "arati_vision", "arati_vision",
                             "anchor", "xfeat_onnx.py")
     spec = importlib.util.spec_from_file_location("xfeat_onnx", mod_path)
     mod = importlib.util.module_from_spec(spec)

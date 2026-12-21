@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mongla — an autonomy stack for autonomous underwater vehicles</title>
-<meta name="description" content="Mongla is an independent ROS 2 autonomy stack for autonomous underwater vehicles: a 500 Hz control board, a Hailo-8 perception path, and a record of every measurement — including the ones that were wrong.">
+<title>Arati — an autonomy stack for autonomous underwater vehicles</title>
+<meta name="description" content="Arati is an independent ROS 2 autonomy stack for autonomous underwater vehicles: a 500 Hz control board, a Hailo-8 perception path, and a record of every measurement — including the ones that were wrong.">
 <meta name="theme-color" content="#000000">
-<link rel="canonical" href="https://fh1m.github.io/mongla_ws/">
+<link rel="canonical" href="https://compasless.github.io/arati_ws/">
 <!-- A link to this page is shared into a chat or an email as often as it is
      typed, and without these it arrives as a bare grey box. The card carries
      the chart, because the chart is the thing worth looking at. -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Mongla">
-<meta property="og:title" content="Mongla — an autonomy stack for autonomous underwater vehicles">
+<meta property="og:site_name" content="Arati">
+<meta property="og:title" content="Arati — an autonomy stack for autonomous underwater vehicles">
 <meta property="og:description" content="A 500 Hz control board, a Hailo-8 perception path, and a public record of every measurement — including the ones that were wrong. First in water on 2026-12-14, driven by hand; on 2026-12-15 it swam its own missions untethered, on depth and heading. Nothing it sees has steered it yet, and the page says so.">
-<meta property="og:url" content="https://fh1m.github.io/mongla_ws/">
-<meta property="og:image" content="https://fh1m.github.io/mongla_ws/imgs/mongla-banner.png">
+<meta property="og:url" content="https://compasless.github.io/arati_ws/">
+<meta property="og:image" content="https://compasless.github.io/arati_ws/imgs/arati-banner.png">
 <meta property="og:image:width" content="2560">
 <meta property="og:image:height" content="1100">
-<meta property="og:image:alt" content="A nautical chart off the Port of Mongla: depth contours, soundings, and a dive track through the course from the gate to the octagon.">
+<meta property="og:image:alt" content="A nautical chart: depth contours, soundings, and a dive track through the course from the gate to the octagon.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Mongla — an autonomy stack for autonomous underwater vehicles">
+<meta name="twitter:title" content="Arati — an autonomy stack for autonomous underwater vehicles">
 <meta name="twitter:description" content="500 Hz on the board, 18.0 ms from photon to detection, and a ledger that keeps its own retractions.">
-<meta name="twitter:image" content="https://fh1m.github.io/mongla_ws/imgs/mongla-banner.png">
+<meta name="twitter:image" content="https://compasless.github.io/arati_ws/imgs/arati-banner.png">
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/site.css">
@@ -59,9 +59,9 @@
  <img class="surface__chart" src="assets/chart-hero.svg" alt="" aria-hidden="true" width="2560" height="1100">
  <div class="wrap boot">
   <p class="mark">An autonomy stack <i>//</i> for autonomous underwater vehicles</p>
-  <h1 class="title" aria-label="Mongla — মোংলা">
-    <span class="title__word" aria-hidden="true"><span>M</span><span>o</span><span>n</span><span>g</span><span>l</span><span>a</span></span><span class="title__dot" aria-hidden="true">.</span>
-    <span class="title__bn" lang="bn" aria-hidden="true">মোংলা</span>
+  <h1 class="title" aria-label="Arati — আরতি">
+    <span class="title__word" aria-hidden="true"><span>A</span><span>r</span><span>a</span><span>t</span><span>i</span></span><span class="title__dot" aria-hidden="true">.</span>
+    <span class="title__bn" lang="bn" aria-hidden="true">আরতি</span>
     <svg class="title__sea" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
       <!-- each wave is drawn one wavelength LONGER than the box and travels
            exactly one wavelength, so the loop has no seam and no bare end -->
@@ -79,8 +79,8 @@
       <g class="bubbles"><circle cx="14" cy="20" r="1.6"/><circle cx="8" cy="15" r="1.1"/><circle cx="4" cy="24" r="0.8"/></g>
     </svg>
   </h1>
-  <p class="title__origin">named for <b>the port of Mongla</b> · Pasur River, Bangladesh ·
-    the gateway to the Sundarbans</p>
+  <p class="title__origin">named for <b>Arati</b>, of Satyajit Ray's <i>Mahanagar</i> ·
+    <span lang="bn">আরতি</span>, hope · <a href="why-arati.html">why Arati</a></p>
   <p class="title__quote">Machines that have to work when nobody is watching.</p>
   <p class="lede col" style="margin-top:28px">Underwater there is no radio, no GPS, and no second
     chance to explain yourself. A vehicle either understood what it was looking at, or it did
@@ -110,9 +110,9 @@
       <div class="tape" aria-hidden="true"><i></i><em>0</em><em>30 cm</em></div>
       <b>1.09 cm</b><span>worst error over a 30 cm slide, against a tape measure. The red sliver on the tape is that error, to scale.</span>
     </div>
-    <div class="f"><span class="silk">Tests</span><b>7 701</b><span>passing, none failing</span></div>
-    <div class="s"><span class="silk">Status</span><b>Submitted for SAUVC 2027</b><span>On 2026-12-18 Mongla flew its pre-qualification video untethered and autonomous, and Team Compasless has submitted it: <a href="#sauvc-video">watch it</a>, then read <a href="sauvc-2027.html">what the water taught us</a>. Five runs of the route that night, five completed; every dive arrived within 1.5 cm, depth held to 1.1 cm sd. The Mongla and SROT control stack is matured and water-tested: arming, dives, depth hold, straight legs, turns, holds, surfacing and the kill switch have all flown. Moves by distance, the style roll, vision, localization and position control have not, yet.</span></div>
-    <div class="g"><span class="silk">In water</span><b>3 days · 12 untethered</b><span>The current platform, this stack on the SROT board and Kutum in the Mongla hull, has been in water: 3 recorded days and 12 untethered autonomous runs, the latest on 2026-12-18 (W-MONGLA-SAUVC-VIDEO); autonomous, untethered missions and the whole board move set on the board's depth and heading; no vision, no localization and no position control has run in water. Its predecessors competed at RoboSub 2025 and 2026 (<a href="https://github.com/fh1m/mongla_ws/blob/main/docs/evidence/lineage.md">lineage</a>).</span></div>
+    <div class="f"><span class="silk">Tests</span><b>7 794</b><span>passing, 1 failing</span></div>
+    <div class="s"><span class="silk">Status</span><b>Submitted for SAUVC 2027</b><span>On 2026-12-18 Arati flew its pre-qualification video untethered and autonomous, and Team Compasless has submitted it: <a href="#sauvc-video">watch it</a>, then read <a href="sauvc-2027.html">what the water taught us</a>. Five runs of the route that night, five completed; every dive arrived within 1.5 cm, depth held to 1.1 cm sd. The Arati and SROT control stack is matured and water-tested: arming, dives, depth hold, straight legs, turns, holds, surfacing and the kill switch have all flown. Moves by distance, the style roll, vision, localization and position control have not, yet.</span></div>
+    <div class="g"><span class="silk">In water</span><b>3 days · 12 untethered</b><span>The current platform, this stack on the SROT board and Kutum in the Arati hull, has been in water: 3 recorded days and 12 untethered autonomous runs, the latest on 2026-12-18 (W-ARATI-SAUVC-VIDEO); autonomous, untethered missions and the whole board move set on the board's depth and heading; no vision, no localization and no position control has run in water. Its predecessors competed at RoboSub 2025 and 2026 (<a href="https://github.com/Compasless/arati_ws/blob/main/docs/evidence/lineage.md">lineage</a>).</span></div>
   </div>
  </div>
 </section>
@@ -142,7 +142,7 @@
     <li><button type="button" data-t="37">0:37</button> thrusters dead; the board disarms 0.5 s later</li>
    </ol>
    <p class="reel__links"><a href="sauvc-2027.html">What the water taught us</a> ·
-    <a href="https://github.com/fh1m/mongla_ws/releases/tag/sauvc-2027-prequal">the file as submitted</a></p>
+    <a href="https://github.com/Compasless/arati_ws/releases/tag/sauvc-2027-prequal">the file as submitted</a></p>
   </div>
   <figure class="reel__frame">
    <i class="reel__corner reel__corner--tl"></i><i class="reel__corner reel__corner--tr"></i>
@@ -246,7 +246,7 @@
      compare. This is the single variable that decides whether a run scores or ends, which is
      why the simulator we rehearsed in modelled it at all. The real water is further down the page, and every
      threshold behind these rows is in
-     <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/measured-bars.md">measured-bars.md</a>
+     <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/measured-bars.md">measured-bars.md</a>
      with its method beside it.</figcaption>
   </figure>
 
@@ -266,9 +266,9 @@
  <div class="wrap">
   <p class="mark">Act one <i>//</i> where it learned</p>
   <h2 class="col">It learned most of what it knows from losing to water.</h2>
-  <p class="lede col quiet">Mongla began as the autonomy software for a university AUV programme.
-    It flew on that programme's vehicles. The vehicles, the team and the name stayed there; the
-    software, and everything it had been taught, came here.</p>
+  <p class="lede col quiet">The software that became Arati began as the autonomy for a university
+    AUV programme. It flew on that programme's vehicles. The vehicles, the team and the earlier
+    name stayed there; the software, and everything it had been taught, came here.</p>
 
   <div class="years">
     <div class="year"><time>2023</time><div><h3>Before us — the team places 2nd</h3>
@@ -282,14 +282,20 @@
          20 Hz, steering a box we were not allowed inside.</p></div></div>
     <div class="year"><time>2026</time><div><h3>RoboSub — 8th again, on more points</h3>
       <p>The campaign he led as engineering lead, still on the programme's vehicle. In September
-         he left the university, on principle; Mongla continues independently, with the firmware
-         and hardware lead as its only co-author.</p></div></div>
+         he left the university, on principle, and so did Rakibul Islam, the firmware and hardware
+         lead. The work continues independently, with the two of them as its only authors.</p></div></div>
+    <div class="year"><time>Dec 2026</time><div><h3>Arati · <span lang="bn">আরতি</span></h3>
+      <p>Three months later a hand let go of a little red vehicle and it swam the pre-qualification
+         route on its own, five times in five. It took its name from Arati in Satyajit Ray's
+         <i>Mahanagar</i>, who carries the same resignation letter to work twice; the second time,
+         the decision is hers. It is a <a href="https://github.com/Compasless">Compasless</a> project.</p></div></div>
   </div>
+
 
   <!-- record:begin -->
   <figure class="record" aria-label="RoboSub placements, read from the official score sheets">
    <div class="record__cards"><article class="score"><header><time>2025</time><b class="place">8<sup>th</sup></b><span class="silk">of 58 teams · 4,083 points</span></header><ol class="score__rounds" style="--wc:65.4%"><li><span class="silk">Semi-Final 1</span><i style="--w:62.8%"></i><b>4,083</b><em>#3</em></li><li><span class="silk">Semi-Final 2</span><i style="--w:2.0%"></i><b>132</b><em>#27</em></li><li><span class="silk">Third Chance</span><i style="--w:67.4%"></i><b>4,384</b><em>#4</em></li></ol><p class="score__foot">finals wild card at <b>4,250</b> · design documentation 583/860, #26</p></article><article class="score"><header><time>2026</time><b class="place">8<sup>th</sup></b><span class="silk">of 58 teams · 6,234 points</span></header><ol class="score__rounds" style="--wc:100.0%"><li><span class="silk">Semi-Final 1</span><i style="--w:73.5%"></i><b>4,779</b><em>#9</em></li><li><span class="silk">Semi-Final 2</span><i style="--w:95.9%"></i><b>6,234</b><em>#5</em></li><li><span class="silk">Third Chance</span><i style="--w:89.0%"></i><b>5,786</b><em>#3</em></li></ol><p class="score__foot">finals wild card at <b>6,500</b> · design documentation 628/860, #28</p></article></div>
-   <figcaption>Read round by round out of RoboNation's published score sheets by <code>tools/site/robosub_record.py</code>, never typed in. Best round 4,083 → 6,234 points (+53%). The red tick is that year's published finals wild-card threshold; seven teams made the finals, and clearing the line on a third-chance run, as 2025 did, was not enough to be one of them. Both vehicles were the university programme's, on the old stack and flight controller. The current platform, this stack on the SROT board in the Mongla hull, first swam on 2026-12-14 and ran its own missions untethered on 2026-12-15.</figcaption>
+   <figcaption>Read round by round out of RoboNation's published score sheets by <code>tools/site/robosub_record.py</code>, never typed in. Best round 4,083 → 6,234 points (+53%). The red tick is that year's published finals wild-card threshold; seven teams made the finals, and clearing the line on a third-chance run, as 2025 did, was not enough to be one of them. Both vehicles were the university programme's, on the old stack and flight controller. The current platform, this stack on the SROT board in the Arati hull, first swam on 2026-12-14 and ran its own missions untethered on 2026-12-15.</figcaption>
   </figure>
   <!-- record:end -->
 
@@ -305,6 +311,39 @@
   </figure>
    <blockquote class="pull">“A ship in port is safe, but that is not <em>what ships are built for</em>.”
    <footer>John A. Shedd · 1928 · a motto Grace Hopper lived by</footer></blockquote>
+ </div>
+</section>
+
+<!-- 02b ─────────────────────────────────────────────────────────────── -->
+<section id="name" data-chapter="the name">
+ <div class="wrap">
+  <p class="mark">The name <i>//</i> Arati · <span lang="bn">আরতি</span>, hope, longing, prayer</p>
+  <h2 class="col">Named for a woman who carried the same letter twice.</h2>
+  <p class="lede col quiet">Ah-ro-ti, three soft beats. The dictionary puts hope, longing and prayer
+    side by side; the name comes from Arati Mazumdar of <i>Mahanagar</i>, played by Madhabi Mukherjee,
+    whom thousands queued in Dhaka to see in 1964. Six beats from
+    <a href="why-arati.html">Why Arati</a>, Fahim's letter, written for Ma and for Rakibul.</p>
+  <div class="beats">
+   <article class="beat"><header><time>September 2026</time><h3>What I would send back</h3></header>
+    <p>Two engineers leave a place where they learned to do work they loved. The one thing that would have told them it was worth it did not exist yet: they had to build it.</p>
+    <blockquote><p lang="bn">যেটা দেখলে ভরসা হতো,<br>সেটাই তো আমাদের বানাতে হতো।</p><p class="beat__en">We had to build the very thing that would have given us the courage to begin.</p></blockquote></article>
+   <article class="beat"><header><time>Mahanagar · 1963</time><h3>The same letter, twice</h3></header>
+    <p>In Satyajit Ray's <i>The Big City</i>, from Narendranath Mitra's story, Arati carries a resignation letter to work because someone else wants her to. The second time, her boss will not apologise to Edith, and she reaches into her bag.</p>
+    <blockquote><p lang="bn">চিঠির ভাষা বদলায়নি।<br>সিদ্ধান্তটা এবার আরতির নিজের।</p><p class="beat__en">The words on the page are the same. This time the decision is hers.</p></blockquote></article>
+   <article class="beat"><header><time>The last scene</time><h3>Both</h3></header>
+    <p>On the stairs she hopes one of them will find work. Subrata says both. Ray lets them walk into the crowd with neither job found, and that is the name's promise: a project with two authors.</p>
+    <blockquote><p lang="bn">কী হবে, জানতাম না।<br>পাশে কে থাকবে, জানতাম।</p><p class="beat__en">I didn't know what would happen. I knew who would be beside me.</p></blockquote></article>
+   <article class="beat"><header><time>The workshop</time><h3>Our word for forward</h3></header>
+    <p>Fahim writes the language that tells the vehicle what to do; Rakibul writes Hengla, which turns it into seven thrusters. A test reads both sides and fails unless <code>MOVE_FORWARD</code> and <code>FWD</code> are the same number: <a href="#repos">the suite</a>.</p>
+    <blockquote><p lang="bn">আমার লেখা ‘এগোও’ যেন<br>ওর কাছেও ‘এগোও’ হয়।</p><p class="beat__en">When I say “forward”, he has to hear “forward” too.</p></blockquote></article>
+   <article class="beat"><header><time>18 December 2026</time><h3>A dive that never arrived</h3></header>
+    <p>The hull reached its depth and kept saying it had not: the arrival test differentiated a noisy barometer. The fused depth estimate fixed it, and that night the route ran five times in five, 31.9 s untethered: <a href="#sauvc-video">the film</a>.</p>
+    <blockquote><p lang="bn">একদিন ঠিক হবে। সেই ভরসাতেই আজ<br>কোথায় ভুল হচ্ছে, তা দেখতে বসি।</p><p class="beat__en">Because I believe we'll get there, I can sit down today and look at what went wrong.</p></blockquote></article>
+   <article class="beat"><header><time>Open source</time><h3>The other lamp</h3></header>
+    <p>So we publish the mistake, the test and the repair, for the next two students who pull their chairs up to a machine that insists it is moving. The name is meant to outlive every part in this hull.</p>
+    <blockquote><p lang="bn">আজ কেউ সত্যি কথাটা বললে,<br>আমরা কি তার পাশে দাঁড়াব?</p><p class="beat__en">If someone tells the truth here today, will we stand beside them?</p></blockquote></article>
+  </div>
+  <p class="beats__foot col"><span lang="bn">কাল একটু আগে আসিস।</span> <a href="why-arati.html">Read the whole letter</a></p>
  </div>
 </section>
 
@@ -334,7 +373,7 @@
     what it wanted.</p>
 <!-- wire:begin -->
   <figure class="wire" aria-label="The 44-byte MAVLink 2 frame for move_forward">
-   <div class="wire__cmd"><span class="silk">the operator types</span><code>mongla move_forward 3 --gain 40</code><span class="silk">the cable carries · 44 bytes</span></div>
+   <div class="wire__cmd"><span class="silk">the operator types</span><code>arati move_forward 3 --gain 40</code><span class="silk">the cable carries · 44 bytes</span></div>
    <div class="wire__bytes"><div class="fld fld--hdr" style="--n:1"><span class="off">0</span><span class="hex"><i>FD</i></span><b>STX</b><em>0xFD</em></div><div class="fld fld--hdr" style="--n:1"><span class="off">1</span><span class="hex"><i>20</i></span><b>LEN</b><em>32</em></div><div class="fld fld--hdr" style="--n:1"><span class="off">2</span><span class="hex"><i>00</i></span><b>INCOMPAT</b><em>0</em></div><div class="fld fld--hdr" style="--n:1"><span class="off">3</span><span class="hex"><i>00</i></span><b>COMPAT</b><em>0</em></div><div class="fld fld--hdr" style="--n:1"><span class="off">4</span><span class="hex"><i>00</i></span><b>SEQ</b><em>0</em></div><div class="fld fld--who" style="--n:1"><span class="off">5</span><span class="hex"><i>FF</i></span><b>SYSID</b><em>255</em></div><div class="fld fld--who" style="--n:1"><span class="off">6</span><span class="hex"><i>BF</i></span><b>COMPID</b><em>191</em></div><div class="fld fld--hdr" style="--n:3"><span class="off">7</span><span class="hex"><i>4C</i><i>00</i><i>00</i></span><b>MSGID</b><em>76</em></div><div class="fld fld--verb" style="--n:4"><span class="off">10</span><span class="hex"><i>00</i><i>00</i><i>00</i><i>00</i></span><b>p1 · type</b><em>0</em></div><div class="fld fld--verb" style="--n:4"><span class="off">14</span><span class="hex"><i>00</i><i>00</i><i>40</i><i>40</i></span><b>p2 · seconds</b><em>3</em></div><div class="fld fld--verb" style="--n:4"><span class="off">18</span><span class="hex"><i>CD</i><i>CC</i><i>CC</i><i>3E</i></span><b>p3 · speed</b><em>0.4</em></div><div class="fld fld--idle" style="--n:4"><span class="off">22</span><span class="hex"><i>00</i><i>00</i><i>00</i><i>00</i></span><b>p4</b><em>0</em></div><div class="fld fld--idle" style="--n:4"><span class="off">26</span><span class="hex"><i>00</i><i>00</i><i>00</i><i>00</i></span><b>p5 · timeout</b><em>0</em></div><div class="fld fld--idle" style="--n:4"><span class="off">30</span><span class="hex"><i>00</i><i>00</i><i>00</i><i>00</i></span><b>p6</b><em>0</em></div><div class="fld fld--idle" style="--n:4"><span class="off">34</span><span class="hex"><i>00</i><i>00</i><i>00</i><i>00</i></span><b>p7</b><em>0</em></div><div class="fld fld--cmd" style="--n:2"><span class="off">38</span><span class="hex"><i>18</i><i>79</i></span><b>COMMAND</b><em>31000</em></div><div class="fld fld--who" style="--n:1"><span class="off">40</span><span class="hex"><i>01</i></span><b>TGT SYS</b><em>1</em></div><div class="fld fld--who" style="--n:1"><span class="off">41</span><span class="hex"><i>01</i></span><b>TGT COMP</b><em>1</em></div><div class="fld fld--hdr" style="--n:2"><span class="off">42</span><span class="hex"><i>FD</i><i>1E</i></span><b>CRC</b><em>0x1EFD</em></div></div>
    <table class="wire__key"><tbody><tr class="fld--hdr"><td><b>STX</b></td><td class="v">0xFD</td><td>a MAVLink 2 frame starts here</td></tr><tr class="fld--hdr"><td><b>LEN</b></td><td class="v">32</td><td>payload length — MAVLink 2 cut 1 trailing zero byte</td></tr><tr class="fld--hdr"><td><b>INCOMPAT</b></td><td class="v">0</td><td>no flags set: the frame is unsigned</td></tr><tr class="fld--hdr"><td><b>SEQ</b></td><td class="v">0</td><td>counts frames, so the board can see a loss</td></tr><tr class="fld--who"><td><b>SYSID</b></td><td class="v">255</td><td>who is speaking: the Pi</td></tr><tr class="fld--who"><td><b>COMPID</b></td><td class="v">191</td><td>ONBOARD_COMPUTER — the id the board&#x27;s link failsafe listens for</td></tr><tr class="fld--hdr"><td><b>MSGID</b></td><td class="v">76</td><td>COMMAND_LONG, little-endian</td></tr><tr class="fld--verb"><td><b>p1 · type</b></td><td class="v">0</td><td>MOVE_FORWARD</td></tr><tr class="fld--cmd"><td><b>COMMAND</b></td><td class="v">31000</td><td>CMD_SROT_MOVE — the one custom command</td></tr><tr class="fld--who"><td><b>TGT SYS</b></td><td class="v">1</td><td>the board</td></tr><tr class="fld--who"><td><b>TGT COMP</b></td><td class="v">1</td><td>its autopilot</td></tr><tr class="fld--hdr"><td><b>CRC</b></td><td class="v">0x1EFD</td><td>checksum, seeded by the message definition itself</td></tr></tbody></table>
    <figcaption>Every byte above is generated by <code>tools/site/wire_frame.py</code> from the project's own verb table, packed by pymavlink exactly as the manager sends it, then decoded back &mdash; the tool fails if the frame does not round-trip.</figcaption>
@@ -381,7 +420,7 @@
    <a class="pages__card" href="capability-map.html">
     <span class="silk">Long read <i>//</i> every claim with its evidence</span>
     <h3>Capability map</h3>
-    <p>61 capabilities, each carrying the file or the measurement behind it and an honest state. The bar below is counted out of that page’s own table rows by <code>tools/site/site_pages.py</code>. The water rows are manual control on ropes and Mongla’s own untethered missions on depth and heading, and nothing more.</p>
+    <p>61 capabilities, each carrying the file or the measurement behind it and an honest state. The bar below is counted out of that page’s own table rows by <code>tools/site/site_pages.py</code>. The water rows are manual control on ropes and Arati’s own untethered missions on depth and heading, and nothing more.</p>
     <ul class="pages__tally"><li class="t--water"><b>5</b><span class="silk">water</span><i style="--w:8.2%"></i><em>verified in water</em></li><li class="t--rig"><b>4</b><span class="silk">rig</span><i style="--w:6.6%"></i><em>rig tested: the vehicle&#x27;s own electronics, moved by hand against a truth</em></li><li class="t--bench"><b>25</b><span class="silk">bench</span><i style="--w:41.0%"></i><em>verified on the bench or on real footage</em></li><li class="t--built"><b>25</b><span class="silk">built</span><i style="--w:41.0%"></i><em>built and tested, never flown</em></li><li class="t--blocked"><b>2</b><span class="silk">blocked</span><i style="--w:3.3%"></i><em>waiting on hardware or a firmware merge</em></li></ul>
     <span class="pages__go">Read it <i>→</i></span>
    </a>
@@ -499,7 +538,7 @@
 
   <div class="stage" id="explode-stage">
    <div class="bay glass">
-    <span class="tagtop">Mongla hull <i>//</i> drag to orbit <i>//</i> + − to zoom</span>
+    <span class="tagtop">Arati hull <i>//</i> drag to orbit <i>//</i> + − to zoom</span>
     <span class="keys"><b>drag</b> orbit · <b>wheel</b> zoom ·
       <b>, .</b> close &amp; open · <b>0</b> reset</span>
     <div class="deck" role="group" aria-label="Hull controls">
@@ -510,7 +549,7 @@
       <button class="key" type="button" data-k="0">reset<small>0</small></button>
     </div>
     <canvas id="hull" tabindex="0" role="img"
-      aria-label="Interactive three-dimensional model of the Mongla hull: 702 millimetres long, four tunnel thrusters, one axial thruster and a roll thruster on each side. The fader below takes it apart."></canvas>
+      aria-label="Interactive three-dimensional model of the Arati hull: 702 millimetres long, four tunnel thrusters, one axial thruster and a roll thruster on each side. The fader below takes it apart."></canvas>
     <div class="hud">
       <span>L <i>702.0 mm</i></span><span>beam <i>176.1</i></span><span>height <i>171.1</i></span>
       <span>fineness <i>4.04</i></span><span id="hud-tri">tris <i>—</i></span>
@@ -533,7 +572,7 @@
 
 
   <figure class="hero-render">
-   <img src="imgs/cad/mongla-iso.webp" alt="The Mongla hull in its own livery: red fairings over a grey pressure can, the axial thruster's spider at one end, a roll pod on the side and a skid beneath" loading="lazy" width="2000" height="968">
+   <img src="imgs/cad/arati-iso.webp" alt="The Arati hull in its own livery: red fairings over a grey pressure can, the axial thruster's spider at one end, a roll pod on the side and a skid beneath" loading="lazy" width="2000" height="968">
    <figcaption>Not a photograph and not a marketing render — the CAD itself, drawn by the same
      code that runs the model above, in the livery the vehicle is actually built in. The pale
      rectangle is the viewport; the gold hub at the end is the axial thruster, and the duct on
@@ -542,13 +581,13 @@
 
   <div class="plate">
    <figure><figcaption>Stern — the axial pusher in its duct</figcaption>
-     <img src="imgs/cad/mongla-bow.webp" alt="The hull from astern: the axial thruster's four-spoke mount inside its duct, a roll pod either side, the skids beneath" loading="lazy" width="1238" height="792"></figure>
+     <img src="imgs/cad/arati-bow.webp" alt="The hull from astern: the axial thruster's four-spoke mount inside its duct, a roll pod either side, the skids beneath" loading="lazy" width="1238" height="792"></figure>
    <figure><figcaption>Quarter, aft</figcaption>
-     <img src="imgs/cad/mongla-quarter-aft.webp" alt="The hull from behind and to one side: a lateral and a vertical tunnel, a roll pod and a skid" loading="lazy" width="2000" height="716"></figure>
+     <img src="imgs/cad/arati-quarter-aft.webp" alt="The hull from behind and to one side: a lateral and a vertical tunnel, a roll pod and a skid" loading="lazy" width="2000" height="716"></figure>
    <figure><figcaption>From below</figcaption>
-     <img src="imgs/cad/mongla-low-three.webp" alt="The hull from below, the angle the pool floor sees" loading="lazy" width="1690" height="1291"></figure>
+     <img src="imgs/cad/arati-low-three.webp" alt="The hull from below, the angle the pool floor sees" loading="lazy" width="1690" height="1291"></figure>
    <figure><figcaption>Plan</figcaption>
-     <img src="imgs/cad/mongla-plan.webp" alt="The hull from above: both vertical tunnels, the hatch, and a roll pod either side" loading="lazy" width="2000" height="880"></figure>
+     <img src="imgs/cad/arati-plan.webp" alt="The hull from above: both vertical tunnels, the hatch, and a roll pod either side" loading="lazy" width="2000" height="880"></figure>
   </div>
   <p class="quiet" style="font-size:.92rem;max-width:68ch;margin-top:18px">Every one of these is
     rendered at 2800&#8239;px from the same 1,175,520-triangle mesh the interactive model uses,
@@ -680,7 +719,7 @@
     and the pressure can's sealed volume depends on how its end caps seat, which the STEP does not
     settle. A float test measures net buoyancy better than any model. The geometry here is read
     straight out of the STEP by
-    <a href="https://github.com/fh1m/mongla_ws/blob/main/tools/site/step_to_glb.py">step_to_glb.py</a>,
+    <a href="https://github.com/Compasless/arati_ws/blob/main/tools/site/step_to_glb.py">step_to_glb.py</a>,
     which also feeds the model above and the thruster table the allocator flies.</p>
    <blockquote class="pull">Every number on this hull was read off the geometry. The ones that could not be read — mass, buoyancy, drag — are <em>left blank</em>, not guessed.
    <footer>the body, and what it refuses to say</footer></blockquote>
@@ -762,11 +801,11 @@
       worse, because the controller sees the drift and asks for <em>more</em> correction — which
       saturates harder.</p>
     <p class="quiet">The board scales, and the host fits the demand yaw-first before sending it
-      (<a href="https://github.com/fh1m/mongla_ws/blob/main/src/mongla_control/mongla_control/allocation.py"><code>allocation.py</code></a>),
+      (<a href="https://github.com/Compasless/arati_ws/blob/main/src/arati_control/arati_control/allocation.py"><code>allocation.py</code></a>),
       on the view that a heading you did not ask for is the most expensive thing to be given.</p>
     <p class="quiet">One honest caveat: the mixer above is the firmware's eight-thruster
       geometry, of which four are horizontal, and it comes from the old Dubomini vehicle. The
-      Mongla hull has seven, all in the CAD: four tunnels, one axial unit and a roll thruster on
+      Arati hull has seven, all in the CAD: four tunnels, one axial unit and a roll thruster on
       each side. This figure draws the eight, because that is the matrix the board still runs
       until the geometry-driven mixer lands in the firmware.</p>
    </div>
@@ -780,15 +819,15 @@
 <section id="repos" data-chapter="the suite">
  <div class="wrap">
   <p class="mark">The suite <i>//</i> four repositories, one wire</p>
-  <h2 class="col">Mongla is the soul. It does not own the body.</h2>
+  <h2 class="col">Arati is the soul. It does not own the body.</h2>
   <p class="lede col quiet">Four repositories, two authors, and a rule that is easy to state and
-    hard to keep: <strong>we never commit to theirs, they never commit to ours.</strong> Anything
+    hard to keep: <strong>the checks keep the two sides in step, not the permissions.</strong> Anything
     missing at the low level is a pull request, not a workaround on our side.</p>
 
   <table class="ledger">
    <thead><tr><th>repository</th><th>what it is</th><th>who owns it</th><th>how we reach it</th></tr></thead>
    <tbody>
-    <tr><td><em>Mongla</em></td><td>Perception, estimation, mission language — this repository</td>
+    <tr><td><em>Arati</em></td><td>Perception, estimation, mission language — this repository</td>
         <td><a href="https://github.com/fh1m">Muhammad Fahim Faisal</a></td><td class="num">—</td></tr>
     <tr><td><em>Hengla</em> — srot-control-board</td><td>The firmware. ESP32 dual-core plus an RP2350 thruster co-processor</td>
         <td><a href="https://github.com/RakibulIslam1">Rakibul Islam</a></td><td class="num">MAVLink 2 over one USB-C cable</td></tr>
@@ -901,7 +940,7 @@
     every axis before the mixer, a firmware revision that changed what positive yaw means, and the
     direction each motor was told it spins. You can only ever observe their <em>product</em> —
     which way the hull actually went. Every one of these has been wrong on this vehicle at least
-    once, and the register of that is in <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/BUGS.md">BUGS.md</a>.</p>
+    once, and the register of that is in <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/BUGS.md">BUGS.md</a>.</p>
 
   <div class="lab">
    <div class="lab__stage">
@@ -1276,7 +1315,7 @@
 <section id="brain" data-chapter="inside its head">
  <div class="wrap">
   <p class="mark">A run, from the inside <i>//</i> what it sees, believes and does</p>
-  <h2 class="col">Ride along inside Mongla's head for one run.</h2>
+  <h2 class="col">Ride along inside Arati's head for one run.</h2>
   <p class="lede col quiet">Three panes, one clock. On the left is the forward camera as the
     detector sees it. In the middle is what the vehicle <em>believes</em> — its own position, the
     course it was told about, and how sure it is. On the right is what it decides to do about that.
@@ -1383,7 +1422,7 @@
     target was — because the anchor matches image structure rather than asking the network again.
     The fourth row matters as much: the ladder ends in a refusal, not in a confident invention.
     The rungs and their timeouts are described in
-    <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/perception/detection-continuity.md">detection-continuity.md</a>.</p>
+    <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/perception/detection-continuity.md">detection-continuity.md</a>.</p>
    <blockquote class="pull">A lock is a promise about the target, kept through the moments the detector <em>cannot see it</em>.
    <footer>the ladder</footer></blockquote>
  </div>
@@ -1449,7 +1488,7 @@
     <p class="quiet">This is also why the picture is not simply cropped. The bending is
       angle-dependent, so a straight line near the edge comes back curved, and a pixel's bearing
       is not the bearing the pinhole model would give it. That correction lives in
-      <a href="https://github.com/fh1m/mongla_ws/blob/main/src/mongla_vision/mongla_vision/optics.py"><code>optics.py</code></a>,
+      <a href="https://github.com/Compasless/arati_ws/blob/main/src/arati_vision/arati_vision/optics.py"><code>optics.py</code></a>,
       and it is applied before any pixel becomes a direction.</p>
    </div>
    <div>
@@ -1707,7 +1746,7 @@
     <p class="quiet">Until this pass the filter answered nobody. Node plumbing other packages
       needed lived inside it, image code lived inside it, and only one mission ever called it.
       Now it is reached the way vision is: one state topic that says <em>usable</em> or why not,
-      <code>mongla locate</code> to read it, <code>go_to</code> and prop fixes to act on it, the
+      <code>arati locate</code> to read it, <code>go_to</code> and prop fixes to act on it, the
       vision lock to predict a lost target from it, and <code>localization_check</code> to grade
       it in water.</p>
     <blockquote class="pull">Being wrong is survivable. Being <em>sure</em> and wrong locks out the
@@ -1896,7 +1935,7 @@
   <p class="col quiet">The archive is 20&#8239;GB and stays out of this repository. What ships is
     six stills and a <code>manifest.json</code> naming the exact source frame behind each one, so
     any figure here can be re-derived with
-    <a href="https://github.com/fh1m/mongla_ws/blob/main/tools/site/render_real_stills.py">one command</a>.</p>
+    <a href="https://github.com/Compasless/arati_ws/blob/main/tools/site/render_real_stills.py">one command</a>.</p>
    <blockquote class="pull">The real footage did not make the detector look worse. It made our <em>assumptions</em> look worse.
    <footer>the archive</footer></blockquote>
  </div>
@@ -1928,9 +1967,9 @@
   <p class="mark">Retractions <i>//</i> kept on purpose</p>
   <h2 class="col">The results we had to take back.</h2>
 <!-- ledger:begin -->
-  <p class="lede col quiet">The measurement ledger holds 177 entries and 1359 rows of numbers. 20 of those entries say, in their own title, that they took an earlier result back; 10 more measured an idea and the answer was to leave it off. They are kept where anyone can read them, because a project that quietly deletes its wrong answers is a project you cannot check. The full ledger is <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/measured-bars.md">here</a>.</p>
+  <p class="lede col quiet">The measurement ledger holds 177 entries and 1359 rows of numbers. 20 of those entries say, in their own title, that they took an earlier result back; 10 more measured an idea and the answer was to leave it off. They are kept where anyone can read them, because a project that quietly deletes its wrong answers is a project you cannot check. The full ledger is <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/measured-bars.md">here</a>.</p>
   <figure class="core" aria-label="177 ledger entries in the order they were written; 20 taken back, 10 said no">
-   <ol class="core__cols"><li class="core--ok" style="--h:0.158" title="1. Vision — detection · 6 rows"></li><li class="core--ok" style="--h:0.184" title="2. Vision — continuity (the lock ladder) · 7 rows"></li><li class="core--ok" style="--h:0.158" title="3. Vision — pipeline · 6 rows"></li><li class="core--ok" style="--h:0.263" title="4. Control — srot link · 10 rows"></li><li class="core--ok" style="--h:0.132" title="5. Known gaps — measured, and open · 5 rows"></li><li class="core--ok" style="--h:0.040" title="Method rules these bars encode · 0 rows"></li><li class="core--no" style="--h:0.421" title="6. range_gain_floor — measured, and the answer is &quot;leave it off&quot; · 16 rows"></li><li class="core--ok" style="--h:0.342" title="7. Confidence-adaptive measurement noise — measured, live and on real data · 13 rows"></li><li class="core--no" style="--h:0.395" title="8. The feature backend for the anchor rung — benched, not chosen · 15 rows"></li><li class="core--ok" style="--h:0.447" title="9. Plane tilt from the anchor homography — correct, and only COARSE on real water · 17 rows"></li><li class="core--ok" style="--h:0.237" title="10. Optical-flow velocity — measured on the bench, global-shutter camera · 9 rows"></li><li class="core--ok" style="--h:0.579" title="11. The inertial data the board actually gives — measured, not assumed · 22 rows"></li><li class="core--ok" style="--h:0.342" title="12. De-rotation, calibrated on the rigid camera+IMU rig · 13 rows"></li><li class="core--ok" style="--h:0.105" title="13. The bottom camera AS A DVL — verified live against a tape, 2026-09-07 · 4 rows"></li><li class="core--ok" style="--h:0.079" title="14. Board-clock stamping — measured on the vehicle, 2026-09-07 · 3 rows"></li><li class="core--back" style="--h:0.158" title="15. The return leg — RETRACTING &quot;0.0 %&quot;, in both directions, 2026-09-07 · 6 rows"></li><li class="core--back" style="--h:0.447" title="16. Gyro-aided LK: MEASURED AND REJECTED. Rotation ripeness instead. 2026-09-07 · 17 rows"></li><li class="core--back" style="--h:0.079" title="17. The calibration was wired to the WRONG CAMERA, both ways. 2026-09-07 · 3 rows"></li><li class="core--ok" style="--h:0.132" title="18. The launch path reads 106.5 % of truth. Four wrong causes first. 2026-09-07 · 5 rows"></li><li class="core--ok" style="--h:0.079" title="18b. The original in-progress entry, kept · 3 rows"></li><li class="core--no" style="--h:0.105" title="19. De-rotation measured THREE WAYS on the vehicle: OFF wins. 2026-09-07 · 4 rows"></li><li class="core--back" style="--h:0.184" title="20. The de-rotation gains, re-derived on this mount. THE SIGN WAS WRONG. 2026-09-07 · 7 rows"></li><li class="core--back" style="--h:0.211" title="21. The fitted gains were REFUTED by the validation A/B. Default is 0. 2026-09-07 · 8 rows"></li><li class="core--back" style="--h:0.132" title="22. My own &quot;refused intervals lose travel&quot; fix — MEASURED AND WITHDRAWN. 2026-09-07 · 5 rows"></li><li class="core--ok" style="--h:0.342" title="23. Motion blur: the shutter, not the detector. Measured + SOTA. 2026-09-07 · 13 rows"></li><li class="core--no" style="--h:0.289" title="§24. THE RETURN LEG IS VISUALLY UNSUPPORTED — and three measurements said three different things · 11 rows"></li><li class="core--ok" style="--h:0.184" title="§25. THRUSTER TELEMETRY: 958 frames, every one exactly zero. 2026-09-07 · 7 rows"></li><li class="core--ok" style="--h:0.342" title="§26. THE SECOND BOARD, AND KILL = 0 MEANING TWO THINGS. 2026-09-07 · 13 rows"></li><li class="core--ok" style="--h:0.158" title="26. The actuator quantum — the bar every control gain is really tuned against · 6 rows"></li><li class="core--back" style="--h:0.263" title="27. Heading — THE EARLIER ENTRY WAS CONTAMINATED · 10 rows"></li><li class="core--ok" style="--h:0.342" title="Forward camera rate — pi_forward.fps 15 → 60 (2026-09-09) · 13 rows"></li><li class="core--ok" style="--h:0.263" title="Tool aim, and the Ruckig feasibility numbers (2026-09-10) · 10 rows"></li><li class="core--ok" style="--h:0.040" title="The standoff feature and its validity bound (2026-09-10) · 0 rows"></li><li class="core--ok" style="--h:0.105" title="The UPLINK bearing is a WATER bearing (2026-09-10) · 4 rows"></li><li class="core--ok" style="--h:0.211" title="The companion link and the board clock (2026-09-10) · 8 rows"></li><li class="core--ok" style="--h:0.237" title="Flat-port refraction in the METRIC POSE path (2026-09-09) · 9 rows"></li><li class="core--ok" style="--h:0.211" title="SAUVC constants — DERIVED FROM THE RULEBOOK, and two that are NOT measured (2026-09-09) · 8 rows"></li><li class="core--back" style="--h:0.289" title="§28. Phase correlation DELETED — the low-texture regime does not exist on real water (2026-09-09) · 11 rows"></li><li class="core--ok" style="--h:0.237" title="Hailo segmentation decode (2026-09-11, vehicle, yolov8n_seg 640×640) · 9 rows"></li><li class="core--ok" style="--h:0.105" title="Dense-field motion estimation (2026-09-11, vehicle, 300 pairs) · 4 rows"></li><li class="core--ok" style="--h:0.105" title="Mask coefficients as an identity descriptor (2026-09-11, vehicle) · 4 rows"></li><li class="core--ok" style="--h:0.132" title="Flow front-end: three estimators against TRUTH (2026-09-11, vehicle) · 5 rows"></li><li class="core--ok" style="--h:0.237" title="Do contours cost the pipeline anything? (2026-09-11, vehicle) · 9 rows"></li><li class="core--ok" style="--h:0.079" title="The mission launch ran BOTH detectors (2026-09-11, vehicle) · 3 rows"></li><li class="core--ok" style="--h:0.132" title="The stack over the real frame archive (2026-09-11, vehicle, 200 frames) · 5 rows"></li><li class="core--no" style="--h:0.040" title="Scouting: nemo_auv (2026-09-11) -- ADOPT NOTHING, KEEP THE FAILURES · 0 rows"></li><li class="core--ok" style="--h:0.263" title="The detector&#x27;s floor, and where the standoff should be (2026-09-11, vehicle) · 10 rows"></li><li class="core--ok" style="--h:0.184" title="SROT sensor health: the zeros that are not a reading (2026-09-11) · 7 rows"></li><li class="core--ok" style="--h:0.184" title="The invariant filter on the vehicle, stationary rig (2026-09-11) · 7 rows"></li><li class="core--ok" style="--h:0.132" title="Sun caustics on the floor: flow tracks the waves (2026-09-15, real archive) · 5 rows"></li><li class="core--back" style="--h:0.158" title="10. The actuation chain — measured on the board, and VISION_YAW_MIN_PCT is the WRONG MODEL · 6 rows"></li><li class="core--ok" style="--h:0.158" title="11. Hailo-8 throughput — the models we actually fly · 6 rows"></li><li class="core--ok" style="--h:0.368" title="11. The closed-loop bench — the plant, and what MOT_SPIN_MIN really costs · 14 rows"></li><li class="core--no" style="--h:0.184" title="12. Round 5 — INDI measured against the tuned cascade, and NOT CHOSEN · 7 rows"></li><li class="core--back" style="--h:0.289" title="13. Live-board checks, 2026-09-23 — a reported catastrophe RETRACTED, and two IMU traps · 11 rows"></li><li class="core--back" style="--h:0.632" title="14. &quot;The Hailo is running our models at a fifth of its capability&quot; — RETRACTED the same hour · 24 rows"></li><li class="core--ok" style="--h:0.553" title="15. The depth loop, closed for the first time · 21 rows"></li><li class="core--ok" style="--h:0.263" title="16. DEPTH_LOST_ASCENT — the escape, and the ballast limit it implies · 10 rows"></li><li class="core--back" style="--h:0.263" title="17. The camera chain, measured end to end — and &quot;the ROS graph costs 45 %&quot; RETRACTED · 10 rows"></li><li class="core--ok" style="--h:0.079" title="18. DINOv2 on the Pi, finally measured — 3 seconds per frame · 3 rows"></li><li class="core--ok" style="--h:0.500" title="19. Feature front-ends priced on OUR hardware — the incumbent wins on speed · 19 rows"></li><li class="core--ok" style="--h:1.000" title="20. How big can the checkpoint bank get? Measured, not assumed · 38 rows"></li><li class="core--ok" style="--h:0.342" title="21. A reference does NOT decay to death — and a correction · 13 rows"></li><li class="core--ok" style="--h:0.474" title="22. A preloaded bank said &quot;torpedo&quot; while looking at the gate · 18 rows"></li><li class="core--ok" style="--h:0.211" title="23. Approach-driven acquisition: the premise holds, but not monotonically · 8 rows"></li><li class="core--ok" style="--h:0.211" title="24. The downward camera CAN recognise a place — three bars, not one · 8 rows"></li><li class="core--ok" style="--h:0.263" title="25. The identity bar was derived on a configuration production does not use · 10 rows"></li><li class="core--ok" style="--h:0.316" title="26. XFeat&#x27;s settings, chosen on our own water — and the benchmark that lied · 12 rows"></li><li class="core--ok" style="--h:0.184" title="27. Preloading across SESSIONS: works for position, not for identity · 7 rows"></li><li class="core--ok" style="--h:0.868" title="28. XFeat runs on the Hailo-8 — 701 FPS, and the bottleneck moves · 33 rows"></li><li class="core--ok" style="--h:0.237" title="29. The bank was building ONE reference — three defects, found by looking · 9 rows"></li><li class="core--ok" style="--h:0.211" title="30. XFeat cannot arbitrate weak detections yet — and the reason names the fix · 8 rows"></li><li class="core--back" style="--h:0.237" title="31. §30 WITHDRAWN — the failure was the wrong detector, not the bounding box · 9 rows"></li><li class="core--ok" style="--h:0.237" title="32. XFeat and the detector CAN share the chip — and the anchor&#x27;s 3 Hz is obsolete · 9 rows"></li><li class="core--ok" style="--h:0.289" title="33. The bank ran the backbone FIVE TIMES per lookup · 11 rows"></li><li class="core--ok" style="--h:0.132" title="34. The bank runs on the VEHICLE — and two defects only hardware could find · 5 rows"></li><li class="core--ok" style="--h:0.105" title="35. THE WHOLE LADDER, ON THE VEHICLE, LOSING NOTHING · 4 rows"></li><li class="core--ok" style="--h:0.447" title="36. THE LADDER ON HARD INPUT — AND A FIXTURE THAT REPLACES A PERSON · 17 rows"></li><li class="core--ok" style="--h:0.211" title="37. WHAT THE BOARD&#x27;S IMU SAYS WHEN NOTHING IS MOVING · 8 rows"></li><li class="core--ok" style="--h:0.040" title="38. XFEAT SURVIVES INT8 ON THE HAILO-8 — THE ARM CLOSES YES · 0 rows"></li><li class="core--ok" style="--h:0.132" title="39. THE LOOP-CLOSURE DECISION LAYER — BUILT, GUARDED, NEVER FLOWN · 5 rows"></li><li class="core--ok" style="--h:0.211" title="40. EVERY SENSOR&#x27;S ROLE, WRITTEN DOWN WHERE IT CAN FAIL · 8 rows"></li><li class="core--ok" style="--h:0.105" title="41. THE LOOP-CLOSURE TRUTH TEST — THE BAR HOLDS ON REAL WATER · 4 rows"></li><li class="core--ok" style="--h:0.040" title="42. POSE PRECISION: 640 IS 2.74× MORE PRECISE THAN 320 — AND §19 STILL STANDS · 0 rows"></li><li class="core--ok" style="--h:0.040" title="43. TIME TO CONTACT, FOR A VEHICLE THAT IS ITSELF MOVING · 0 rows"></li><li class="core--ok" style="--h:0.040" title="44. THE FLOW SCALE HAS TWO INDEPENDENT WITNESSES — AND THEY HAD NEVER BEEN COMPARED · 0 rows"></li><li class="core--ok" style="--h:0.040" title="45. TURBIDITY AS CONFIDENCE CALIBRATION — BUILT, OFF, AND HONEST ABOUT ITS CONSTANT · 0 rows"></li><li class="core--ok" style="--h:0.040" title="46. THE APPROACH SETPOINT IS A BAND, NOT A MINIMUM RANGE · 0 rows"></li><li class="core--ok" style="--h:0.079" title="47. ROUND 7 — XFEAT FINE-TUNED ON OUR OWN WATER, AND THE CANARY FLIPPED · 3 rows"></li><li class="core--ok" style="--h:0.289" title="48. THE STANDING RULE: NO CAPABILITY SHIPS UNREACHABLE · 11 rows"></li><li class="core--ok" style="--h:0.105" title="49. TWO TRAINING RUNS KILLED SILENTLY — /tmp IS A RAM DISK · 4 rows"></li><li class="core--ok" style="--h:0.184" title="50. HOW LONG A REAL GAP LASTS — THE NUMBER THE LADDER WAS NEVER SIZED ON · 7 rows"></li><li class="core--back" style="--h:0.158" title="51. THE SAME MEASUREMENT ON REAL WATER — AND §50&#x27;S CANDIDATE IS WITHDRAWN · 6 rows"></li><li class="core--ok" style="--h:0.132" title="52. WHY THE FINE-TUNE FAILED: WE TRAINED AT A RESOLUTION WE NEVER RUN · 5 rows"></li><li class="core--ok" style="--h:0.040" title="53. ROUND 7 CLOSES **NO** — AND THE SCORER WAS THE DEFECT · 0 rows"></li><li class="core--ok" style="--h:0.040" title="54. 179 IDENTITY SWITCHES — AND WHY XFEAT IS THE FIX, NOT THE FAILURE · 0 rows"></li><li class="core--ok" style="--h:0.132" title="55. NEVER LOSING THE TARGET: THE CASCADE, AND THE ONE STAGE NOBODY ELSE HAS · 5 rows"></li><li class="core--ok" style="--h:0.132" title="56. THE DETECTOR SEES THE TARGET DURING 100 % OF ITS OWN GAPS · 5 rows"></li><li class="core--ok" style="--h:0.079" title="57. BEFORE THE MODEL RUNS: THE CAMERA IS ARGUING WITH ITSELF · 3 rows"></li><li class="core--back" style="--h:0.289" title="58. THE MODEL-FREE RUNG THAT CANNOT EXIST — four families REJECTED, one reason · 11 rows"></li><li class="core--ok" style="--h:0.158" title="59. THE VEHICLE SHIPS THE HALLUCINATING GATE MODEL, AND THE GOOD ONE IS ON DISK · 6 rows"></li><li class="core--back" style="--h:0.263" title="60. COLOUR IS NOT A RUNG, EVEN WHEN THE RULEBOOK FIXES IT — built, measured, DELETED · 10 rows"></li><li class="core--no" style="--h:0.105" title="61. REDUNDANCY IS NOT UNCONDITIONAL — the ensemble was measured and not chosen · 4 rows"></li><li class="core--ok" style="--h:0.132" title="62. TIME-TO-CONTACT FROM SCALE — the metres cancel, and the noise does not · 5 rows"></li><li class="core--back" style="--h:0.105" title="63. THE APPROACH BAND MATCHED NO CLASS — RETRACTED, a citation around an invented number · 4 rows"></li><li class="core--back" style="--h:0.211" title="64. THE LOOP-CLOSURE EVIDENCE WAS MEASURED ON A FILTER IN FREE FALL — RETRACTED AND RE-MEASURED · 8 rows"></li><li class="core--ok" style="--h:0.158" title="65. THE MIRROR-BRANCH TEST — slope 0 against slope 2, gated on its own standard error · 6 rows"></li><li class="core--ok" style="--h:0.105" title="66. THE SHIPPED GATE HEF WAS DEGRADED BY ITS OWN FINE-TUNE — level 2 lost 0.34 of confidence that level 0 kept (B-82, issue #47) · 4 rows"></li><li class="core--ok" style="--h:0.079" title="67. PLACING A PROP FROM SIGHTINGS — the hull&#x27;s error enters once, and it is the one that matters · 3 rows"></li><li class="core--ok" style="--h:0.184" title="68. THE VEHICLE&#x27;S LOOPS HOLD THEIR RATES — and a relative sleep does not · 7 rows"></li><li class="core--ok" style="--h:0.316" title="69. THE RESTART POLICY — two decided numbers, two derived, and the vehicle refuted my first camera design (2026-11-10) · 12 rows"></li><li class="core--ok" style="--h:0.132" title="70. KUTUM IN THE HEALTH REPORT — the Pi and the Hailo-8 as one machine, graded by their own firmware (2026-11-10) · 5 rows"></li><li class="core--ok" style="--h:0.105" title="71. KUTUM&#x27;S CLOCK IN THE HEALTH REPORT — the RTC, and a wall clock that moves mid-session (2026-11-10) · 4 rows"></li><li class="core--ok" style="--h:0.421" title="72. THE HELD RUNG — a weak box where the lock is: more accurate, and it failed its own safety bar (2026-11-10) · 16 rows"></li><li class="core--ok" style="--h:0.184" title="73. THE EXECUTOR — what delivering one callback costs, and what that is worth in a real node (2026-11-10) · 7 rows"></li><li class="core--ok" style="--h:0.132" title="74. JPEG DECODE — already on the fast path; half-size decode does not apply (2026-11-10) · 5 rows"></li><li class="core--ok" style="--h:0.263" title="79. THE COMPILED SCORE THRESHOLD IS A DEFAULT — the floor is set when the model is configured (2026-11-11) · 10 rows"></li><li class="core--no" style="--h:0.079" title="75. RECTIFY THE IMAGE ONCE AT THE CAMERA — not chosen: 4.68 ms a frame against a 4 ms bar, and points cost 3.7 microseconds (2026-11-10) · 3 rows"></li><li class="core--ok" style="--h:0.421" title="82. THE ARM CLOCK AT 2.8 GHz — kept: +18.2 % CPU work and +13.8 % Hailo rate under full load, 67.5 C, never throttled; 3.0 GHz is slower under load; open bench only (2026-11-11) · 16 rows"></li><li class="core--ok" style="--h:0.447" title="83. THE HAILORT SERVICE DIES MID-RUN — back in 0.31 s, and its clients fail fast (2026-11-11) · 17 rows"></li><li class="core--no" style="--h:0.211" title="76. A REALTIME KERNEL — not chosen: the stock kernel wakes a loaded 50 Hz loop within 0.02 ms once the loop has a realtime priority (2026-11-11) · 8 rows"></li><li class="core--no" style="--h:0.211" title="77. NUMPY 2 AND A NEWER OPENCV ON KUTUM — not chosen: 10 to 16 % of the hot path, and cv_bridge stops converting (2026-11-11) · 8 rows"></li><li class="core--ok" style="--h:0.079" title="78. CV_BRIDGE REPLACED — the same bytes, a frame read 75 times cheaper, and one copy fewer to send (2026-11-11) · 3 rows"></li><li class="core--ok" style="--h:0.237" title="80. THE HAILORT SERVICE — two processes on one chip, at no cost a frame; built, measured, not installed (2026-11-11) · 9 rows"></li><li class="core--ok" style="--h:0.158" title="81. THE RTC IS NOT A CONTROL CLOCK — one-second steps, read with tens of milliseconds of jitter (2026-11-11) · 6 rows"></li><li class="core--ok" style="--h:0.158" title="84. THE OPERATOR&#x27;S VIDEO IS THE CAMERA&#x27;S OWN JPEG — 0.062 ms a frame, boxes drawn by the browser (2026-11-12) · 6 rows"></li><li class="core--ok" style="--h:0.184" title="85. GLOBAL-SHUTTER EXPOSURE AT SPEED — dynamic framerate on keeps 210 fps and a picture; off is black (2026-11-18) · 7 rows"></li><li class="core--ok" style="--h:0.289" title="86. THE SERVICE COSTS 6 MS AN INFERENCE — one vision process opening the chip directly detects 55 % more than one process per camera (2026-11-18) · 11 rows"></li><li class="core--ok" style="--h:0.263" title="87. THE WHOLE VISION GRAPH AT ONCE — both detectors, the lock ladder and flow live in one process: forward at the camera&#x27;s rate, downward 32 Hz, 2.7 GB free (2026-11-18) · 10 rows"></li><li class="core--ok" style="--h:0.289" title="88. TRACKERS AGAINST TRUTH — the shipped OC-SORT more than doubles recall at the vehicle&#x27;s bars, ByteTrack and track-before-detect are rejected, and the gate model loses 70 % of its recall in another pool (2026-11-18) · 11 rows"></li><li class="core--ok" style="--h:0.237" title="89. FLOW IN THE CAMERA&#x27;S PROCESS — the downward detector gains 37 %, flow keeps 110 frames a second, total CPU unchanged (2026-11-18) · 9 rows"></li><li class="core--ok" style="--h:0.105" title="90. RETRODICTION ON THE PI — 4 to 6 % of a core while moving, so it stays off until its benefit is measured (2026-11-18) · 4 rows"></li><li class="core--ok" style="--h:0.079" title="91. ODOMETRY ARRIVAL — the localiser&#x27;s 10 Hz never gaps past 105.76 ms, so loop closure refuses odometry older than 0.5 s (2026-11-19) · 3 rows"></li><li class="core--ok" style="--h:0.974" title="92. XFEAT AS ITS AUTHORS RUN IT — +38 % correct matches on warped frames, +8 % on real pairs; semi-dense is removed (2026-11-19) · 37 rows"></li><li class="core--ok" style="--h:0.158" title="93. LIGHTERGLUE ON THE ANCHOR&#x27;S CPU — better fits, but not inside the 333 ms anchor cycle (2026-11-19) · 6 rows"></li><li class="core--ok" style="--h:0.132" title="94. VISUAL ODOMETRY FROM XFEAT — LK already does it better inside the same solver (2026-11-19) · 5 rows"></li><li class="core--ok" style="--h:0.395" title="95. ONE HAILO-8, THREE NETWORKS — XFeat at the anchor&#x27;s rate costs the detectors nothing, and scheduler priority buys nothing (2026-11-19) · 15 rows"></li><li class="core--ok" style="--h:0.158" title="96. STARK-LIGHTNING AS A LADDER RUNG — 6.7 ms a call on the Hailo-8, and no longer a hold than the follower (2026-11-20) · 6 rows"></li><li class="core--ok" style="--h:0.132" title="97. MONOCULAR DEPTH ON THE HAILO-8 — no network in the Model Zoo carries the floor&#x27;s scale, so none can give flow its height (2026-11-20) · 5 rows"></li><li class="core--ok" style="--h:0.079" title="98. THE DETECTOR FAMILY — yolov8n matches yolo11n after INT8 and runs 3.3x faster on the Hailo-8 (2026-11-20) · 3 rows"></li><li class="core--ok" style="--h:0.079" title="99. LOCALIZATION ON A REAL BENCH RECORDING — state, verdict and verbs replayed; 7 cm at rest, ZUPT rate is not the limit (2026-11-20) · 3 rows"></li><li class="core--ok" style="--h:0.158" title="100. HEIGHT FROM A DEPTH CHANGE: passes a flat synthetic floor, fails real water (2026-11-21) · 6 rows"></li><li class="core--ok" style="--h:0.132" title="101. THE TILE GRATING WITH A LANE LINE IN VIEW: fixed on rendered truth, unproven on real footage (2026-11-21) · 5 rows"></li><li class="core--ok" style="--h:0.342" title="102. ONE TEAM HELD OUT: yolov8n stays, the held-out drop is inconclusive (2026-11-21) · 13 rows"></li><li class="core--ok" style="--h:0.105" title="103. BRIDGE COMPRESSION: off buys no latency, so it stays on (2026-11-21) · 4 rows"></li><li class="core--ok" style="--h:0.105" title="104. THE XFEAT ANCHOR costs each composed detector a third of its rate (2026-11-21) · 4 rows"></li><li class="core--ok" style="--h:0.079" title="105. A TAB SWITCH IN THE DESKTOP APP blocked the page for seconds; Vulkan ends it (2026-11-21) · 3 rows"></li><li class="core--ok" style="--h:0.053" title="106. THE BOARD&#x27;S YAW AT REST drifts 0.001 deg/min over ten minutes (2026-11-22) · 2 rows"></li><li class="core--ok" style="--h:0.184" title="107. DE-ROTATION, FITTED ON A RIGID RIG: 98.5 % of a taped slide, against 63 % off (2026-11-22) · 7 rows"></li><li class="core--ok" style="--h:0.079" title="108. THE CAMERA-TO-GYRO OFFSET IN THE FLIGHT MODE: td = -13.4 ms (2026-11-22) · 3 rows"></li><li class="core--ok" style="--h:0.289" title="109. THE BOARD&#x27;S HEADING UNDER HAND MOTION: 3.5 deg rms AT NINE RETURNS (2026-11-22) · 11 rows"></li><li class="core--ok" style="--h:0.158" title="110. ONE HAILO COMPILE, TIMED: 53.8 min, OF WHICH THE GPU OPTIMISE IS 24.5 (2026-11-22) · 6 rows"></li><li class="core--ok" style="--h:0.237" title="111. COLOUR IN THE DETECTOR BEATS A HUE READER AFTER IT: AP50 0.237 AGAINST 0.179 (2026-11-23) · 9 rows"></li><li class="core--back" style="--h:0.211" title="112. THE ANCHOR OFF THE LOCK TICK: NO MEASURABLE LOCK-AGE GAIN (142 -&gt; 87 ms RETRACTED, 2026-11-24) · 8 rows"></li><li class="core--ok" style="--h:0.079" title="113. FOUR MORE TEAMS&#x27; DATA AND 40 MORE EPOCHS DO NOT TRANSFER: mAP50 0.879 AGAINST 0.882 (2026-11-24) · 3 rows"></li><li class="core--ok" style="--h:0.211" title="114. DROPPING SIDEWAYS FLARES FROM TRAINING MAKES THE MODEL WORSE: flare AP50 0.635 AGAINST 0.680 (2026-11-25) · 8 rows"></li><li class="core--ok" style="--h:0.500" title="115. THE FINAL CAD, READ FROM THE STEP: SEVEN THRUSTERS, RANK 6, AND A HULL SHADED BY ITS OWN NORMALS (2026-12-03) · 19 rows"></li><li class="core--ok" style="--h:0.289" title="116. THE DECXIN PAIR ON KUTUM: 60.06 fps AT 1280x720, AND 1280x720 IS A CROP (2026-12-03) · 11 rows"></li><li class="core--ok" style="--h:0.211" title="117. THE BAR30, REFITTED: HEALTHY, 3 CM STEPS, AND THE 15 MBAR BAR HAS 1.28x MARGIN (2026-12-03) · 8 rows"></li><li class="core--ok" style="--h:0.079" title="118. THE MONO FLOW CAMERA: ONE-CHANNEL DECODE TAKES 54 TO 63 % OF THE COLOUR PATH, SAME PIXELS; A FLOW-ONLY DOWNWARD PROCESS, RATE NOT YET MEASURED (2026-12-08) · 3 rows"></li><li class="core--ok" style="--h:0.132" title="119. THE VELOCITY UPLINK COSTS 680 BYTES A SECOND, IN THE DIRECTION THAT WAS NEVER FULL (2026-12-08) · 5 rows"></li><li class="core--ok" style="--h:0.040" title="120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14) · 0 rows"></li><li class="core--ok" style="--h:0.132" title="121. ESC STARTUP POWER 102/38: EVERY START UNDER 0.42 S, AGAINST STALLS AND 10 S BEFORE (2026-12-14) · 5 rows"></li><li class="core--ok" style="--h:0.289" title="122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS (2026-12-14) · 11 rows"></li><li class="core--ok" style="--h:0.184" title="123. TILE HEIGHT FROM A TILTED CAMERA: worst error 13.4 % to 0.5 % on rendered floors (2026-12-15) · 7 rows"></li><li class="core--ok" style="--h:0.184" title="124. MONGLA&#x27;S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15) · 7 rows"></li><li class="core--ok" style="--h:0.079" title="125. WHAT IS LEFT OF THE JERK IS THE DEPTH LOOP&#x27;S D TERM ON PRESSURE NOISE; FUSING THE ICM CUTS IT 2.6x ON THE SAME DATA (2026-12-16) · 3 rows"></li><li class="core--ok" style="--h:0.040" title="126. THE ESCS RUN HOT, THE TURNS LAG A FEEDFORWARD COULD SUPPLY, AND THE BOARD NOW SENDS ITS VIBRATION (2026-12-16) · 0 rows"></li><li class="core--ok" style="--h:0.211" title="127. THE BNO DROPOUTS ARE NOT THE JERK, AND THE 500 HZ LOOP RUNS ON A 200 HZ GYRO (2026-12-18) · 8 rows"></li><li class="core--ok" style="--h:0.211" title="128. THE DIVE PLUNGE WAS THE SURFACE PUSH CARRIED UNDER; A SPEED-CLAMPED CASCADE WITH A SEATED TRIM ENDS IT IN THE MODEL (2026-12-18) · 8 rows"></li><li class="core--ok" style="--h:0.184" title="129. THE SET FLOWN FOR THE SAUVC VIDEO: A SOFTER DEPTH LOOP, FOUR TIMES THE ROLL AND PITCH GAIN, AND A ROLL INTEGRATOR THAT HOLDS THE LEGS LEVEL (2026-12-18) · 7 rows"></li><li class="core--ok" style="--h:0.079" title="130. THE DOWNWARD CAMERA HANGS 119 MM BELOW THE IMU: ITS LEVER ARM IS A PITCH TERM, NOT A YAW ONE (2026-12-20) · 3 rows"></li><li class="core--ok" style="--h:0.132" title="131. BOTTOM TRACKING IS SCORED LEG BY LEG AGAINST THE TAPE, WITH THE BARS SET BEFORE THE RUN (2026-12-20) · 5 rows"></li><li class="core--ok" style="--h:0.040" title="132. THE GYRO MUST COVER A FLOW INTERVAL: GAPS AND CLOCK STEPS MEASURED ON THE WATER RUNS (2026-12-21) · 0 rows"></li><li class="core--back" style="--h:0.040" title="133. THE CONTROL FLOW TRACKS THROUGH FRAMES: ONE 0.12 S JUMP ACCEPTED WRONG VELOCITIES (2026-12-21) · 0 rows"></li><li class="core--ok" style="--h:0.040" title="134. THE CONTROL FLOW WINDOW SLIDES: 30 HZ AT THE NOISE OF THE FULL BASELINE (2026-12-21) · 0 rows"></li><li class="core--ok" style="--h:0.040" title="135. CONTROL FLOW THROUGH TURNS AND ARCS: THE NODE&#x27;S OWN ROTATION FIT, NOT A REFUSAL (2026-12-21) · 0 rows"></li></ol>
+   <ol class="core__cols"><li class="core--ok" style="--h:0.158" title="1. Vision — detection · 6 rows"></li><li class="core--ok" style="--h:0.184" title="2. Vision — continuity (the lock ladder) · 7 rows"></li><li class="core--ok" style="--h:0.158" title="3. Vision — pipeline · 6 rows"></li><li class="core--ok" style="--h:0.263" title="4. Control — srot link · 10 rows"></li><li class="core--ok" style="--h:0.132" title="5. Known gaps — measured, and open · 5 rows"></li><li class="core--ok" style="--h:0.040" title="Method rules these bars encode · 0 rows"></li><li class="core--no" style="--h:0.421" title="6. range_gain_floor — measured, and the answer is &quot;leave it off&quot; · 16 rows"></li><li class="core--ok" style="--h:0.342" title="7. Confidence-adaptive measurement noise — measured, live and on real data · 13 rows"></li><li class="core--no" style="--h:0.395" title="8. The feature backend for the anchor rung — benched, not chosen · 15 rows"></li><li class="core--ok" style="--h:0.447" title="9. Plane tilt from the anchor homography — correct, and only COARSE on real water · 17 rows"></li><li class="core--ok" style="--h:0.237" title="10. Optical-flow velocity — measured on the bench, global-shutter camera · 9 rows"></li><li class="core--ok" style="--h:0.579" title="11. The inertial data the board actually gives — measured, not assumed · 22 rows"></li><li class="core--ok" style="--h:0.342" title="12. De-rotation, calibrated on the rigid camera+IMU rig · 13 rows"></li><li class="core--ok" style="--h:0.105" title="13. The bottom camera AS A DVL — verified live against a tape, 2026-09-07 · 4 rows"></li><li class="core--ok" style="--h:0.079" title="14. Board-clock stamping — measured on the vehicle, 2026-09-07 · 3 rows"></li><li class="core--back" style="--h:0.158" title="15. The return leg — RETRACTING &quot;0.0 %&quot;, in both directions, 2026-09-07 · 6 rows"></li><li class="core--back" style="--h:0.447" title="16. Gyro-aided LK: MEASURED AND REJECTED. Rotation ripeness instead. 2026-09-07 · 17 rows"></li><li class="core--back" style="--h:0.079" title="17. The calibration was wired to the WRONG CAMERA, both ways. 2026-09-07 · 3 rows"></li><li class="core--ok" style="--h:0.132" title="18. The launch path reads 106.5 % of truth. Four wrong causes first. 2026-09-07 · 5 rows"></li><li class="core--ok" style="--h:0.079" title="18b. The original in-progress entry, kept · 3 rows"></li><li class="core--no" style="--h:0.105" title="19. De-rotation measured THREE WAYS on the vehicle: OFF wins. 2026-09-07 · 4 rows"></li><li class="core--back" style="--h:0.184" title="20. The de-rotation gains, re-derived on this mount. THE SIGN WAS WRONG. 2026-09-07 · 7 rows"></li><li class="core--back" style="--h:0.211" title="21. The fitted gains were REFUTED by the validation A/B. Default is 0. 2026-09-07 · 8 rows"></li><li class="core--back" style="--h:0.132" title="22. My own &quot;refused intervals lose travel&quot; fix — MEASURED AND WITHDRAWN. 2026-09-07 · 5 rows"></li><li class="core--ok" style="--h:0.342" title="23. Motion blur: the shutter, not the detector. Measured + SOTA. 2026-09-07 · 13 rows"></li><li class="core--no" style="--h:0.289" title="§24. THE RETURN LEG IS VISUALLY UNSUPPORTED — and three measurements said three different things · 11 rows"></li><li class="core--ok" style="--h:0.184" title="§25. THRUSTER TELEMETRY: 958 frames, every one exactly zero. 2026-09-07 · 7 rows"></li><li class="core--ok" style="--h:0.342" title="§26. THE SECOND BOARD, AND KILL = 0 MEANING TWO THINGS. 2026-09-07 · 13 rows"></li><li class="core--ok" style="--h:0.158" title="26. The actuator quantum — the bar every control gain is really tuned against · 6 rows"></li><li class="core--back" style="--h:0.263" title="27. Heading — THE EARLIER ENTRY WAS CONTAMINATED · 10 rows"></li><li class="core--ok" style="--h:0.342" title="Forward camera rate — pi_forward.fps 15 → 60 (2026-09-09) · 13 rows"></li><li class="core--ok" style="--h:0.263" title="Tool aim, and the Ruckig feasibility numbers (2026-09-10) · 10 rows"></li><li class="core--ok" style="--h:0.040" title="The standoff feature and its validity bound (2026-09-10) · 0 rows"></li><li class="core--ok" style="--h:0.105" title="The UPLINK bearing is a WATER bearing (2026-09-10) · 4 rows"></li><li class="core--ok" style="--h:0.211" title="The companion link and the board clock (2026-09-10) · 8 rows"></li><li class="core--ok" style="--h:0.237" title="Flat-port refraction in the METRIC POSE path (2026-09-09) · 9 rows"></li><li class="core--ok" style="--h:0.211" title="SAUVC constants — DERIVED FROM THE RULEBOOK, and two that are NOT measured (2026-09-09) · 8 rows"></li><li class="core--back" style="--h:0.289" title="§28. Phase correlation DELETED — the low-texture regime does not exist on real water (2026-09-09) · 11 rows"></li><li class="core--ok" style="--h:0.237" title="Hailo segmentation decode (2026-09-11, vehicle, yolov8n_seg 640×640) · 9 rows"></li><li class="core--ok" style="--h:0.105" title="Dense-field motion estimation (2026-09-11, vehicle, 300 pairs) · 4 rows"></li><li class="core--ok" style="--h:0.105" title="Mask coefficients as an identity descriptor (2026-09-11, vehicle) · 4 rows"></li><li class="core--ok" style="--h:0.132" title="Flow front-end: three estimators against TRUTH (2026-09-11, vehicle) · 5 rows"></li><li class="core--ok" style="--h:0.237" title="Do contours cost the pipeline anything? (2026-09-11, vehicle) · 9 rows"></li><li class="core--ok" style="--h:0.079" title="The mission launch ran BOTH detectors (2026-09-11, vehicle) · 3 rows"></li><li class="core--ok" style="--h:0.132" title="The stack over the real frame archive (2026-09-11, vehicle, 200 frames) · 5 rows"></li><li class="core--no" style="--h:0.040" title="Scouting: nemo_auv (2026-09-11) -- ADOPT NOTHING, KEEP THE FAILURES · 0 rows"></li><li class="core--ok" style="--h:0.263" title="The detector&#x27;s floor, and where the standoff should be (2026-09-11, vehicle) · 10 rows"></li><li class="core--ok" style="--h:0.184" title="SROT sensor health: the zeros that are not a reading (2026-09-11) · 7 rows"></li><li class="core--ok" style="--h:0.184" title="The invariant filter on the vehicle, stationary rig (2026-09-11) · 7 rows"></li><li class="core--ok" style="--h:0.132" title="Sun caustics on the floor: flow tracks the waves (2026-09-15, real archive) · 5 rows"></li><li class="core--back" style="--h:0.158" title="10. The actuation chain — measured on the board, and VISION_YAW_MIN_PCT is the WRONG MODEL · 6 rows"></li><li class="core--ok" style="--h:0.158" title="11. Hailo-8 throughput — the models we actually fly · 6 rows"></li><li class="core--ok" style="--h:0.368" title="11. The closed-loop bench — the plant, and what MOT_SPIN_MIN really costs · 14 rows"></li><li class="core--no" style="--h:0.184" title="12. Round 5 — INDI measured against the tuned cascade, and NOT CHOSEN · 7 rows"></li><li class="core--back" style="--h:0.289" title="13. Live-board checks, 2026-09-23 — a reported catastrophe RETRACTED, and two IMU traps · 11 rows"></li><li class="core--back" style="--h:0.632" title="14. &quot;The Hailo is running our models at a fifth of its capability&quot; — RETRACTED the same hour · 24 rows"></li><li class="core--ok" style="--h:0.553" title="15. The depth loop, closed for the first time · 21 rows"></li><li class="core--ok" style="--h:0.263" title="16. DEPTH_LOST_ASCENT — the escape, and the ballast limit it implies · 10 rows"></li><li class="core--back" style="--h:0.263" title="17. The camera chain, measured end to end — and &quot;the ROS graph costs 45 %&quot; RETRACTED · 10 rows"></li><li class="core--ok" style="--h:0.079" title="18. DINOv2 on the Pi, finally measured — 3 seconds per frame · 3 rows"></li><li class="core--ok" style="--h:0.500" title="19. Feature front-ends priced on OUR hardware — the incumbent wins on speed · 19 rows"></li><li class="core--ok" style="--h:1.000" title="20. How big can the checkpoint bank get? Measured, not assumed · 38 rows"></li><li class="core--ok" style="--h:0.342" title="21. A reference does NOT decay to death — and a correction · 13 rows"></li><li class="core--ok" style="--h:0.474" title="22. A preloaded bank said &quot;torpedo&quot; while looking at the gate · 18 rows"></li><li class="core--ok" style="--h:0.211" title="23. Approach-driven acquisition: the premise holds, but not monotonically · 8 rows"></li><li class="core--ok" style="--h:0.211" title="24. The downward camera CAN recognise a place — three bars, not one · 8 rows"></li><li class="core--ok" style="--h:0.263" title="25. The identity bar was derived on a configuration production does not use · 10 rows"></li><li class="core--ok" style="--h:0.316" title="26. XFeat&#x27;s settings, chosen on our own water — and the benchmark that lied · 12 rows"></li><li class="core--ok" style="--h:0.184" title="27. Preloading across SESSIONS: works for position, not for identity · 7 rows"></li><li class="core--ok" style="--h:0.868" title="28. XFeat runs on the Hailo-8 — 701 FPS, and the bottleneck moves · 33 rows"></li><li class="core--ok" style="--h:0.237" title="29. The bank was building ONE reference — three defects, found by looking · 9 rows"></li><li class="core--ok" style="--h:0.211" title="30. XFeat cannot arbitrate weak detections yet — and the reason names the fix · 8 rows"></li><li class="core--back" style="--h:0.237" title="31. §30 WITHDRAWN — the failure was the wrong detector, not the bounding box · 9 rows"></li><li class="core--ok" style="--h:0.237" title="32. XFeat and the detector CAN share the chip — and the anchor&#x27;s 3 Hz is obsolete · 9 rows"></li><li class="core--ok" style="--h:0.289" title="33. The bank ran the backbone FIVE TIMES per lookup · 11 rows"></li><li class="core--ok" style="--h:0.132" title="34. The bank runs on the VEHICLE — and two defects only hardware could find · 5 rows"></li><li class="core--ok" style="--h:0.105" title="35. THE WHOLE LADDER, ON THE VEHICLE, LOSING NOTHING · 4 rows"></li><li class="core--ok" style="--h:0.447" title="36. THE LADDER ON HARD INPUT — AND A FIXTURE THAT REPLACES A PERSON · 17 rows"></li><li class="core--ok" style="--h:0.211" title="37. WHAT THE BOARD&#x27;S IMU SAYS WHEN NOTHING IS MOVING · 8 rows"></li><li class="core--ok" style="--h:0.040" title="38. XFEAT SURVIVES INT8 ON THE HAILO-8 — THE ARM CLOSES YES · 0 rows"></li><li class="core--ok" style="--h:0.132" title="39. THE LOOP-CLOSURE DECISION LAYER — BUILT, GUARDED, NEVER FLOWN · 5 rows"></li><li class="core--ok" style="--h:0.211" title="40. EVERY SENSOR&#x27;S ROLE, WRITTEN DOWN WHERE IT CAN FAIL · 8 rows"></li><li class="core--ok" style="--h:0.105" title="41. THE LOOP-CLOSURE TRUTH TEST — THE BAR HOLDS ON REAL WATER · 4 rows"></li><li class="core--ok" style="--h:0.040" title="42. POSE PRECISION: 640 IS 2.74× MORE PRECISE THAN 320 — AND §19 STILL STANDS · 0 rows"></li><li class="core--ok" style="--h:0.040" title="43. TIME TO CONTACT, FOR A VEHICLE THAT IS ITSELF MOVING · 0 rows"></li><li class="core--ok" style="--h:0.040" title="44. THE FLOW SCALE HAS TWO INDEPENDENT WITNESSES — AND THEY HAD NEVER BEEN COMPARED · 0 rows"></li><li class="core--ok" style="--h:0.040" title="45. TURBIDITY AS CONFIDENCE CALIBRATION — BUILT, OFF, AND HONEST ABOUT ITS CONSTANT · 0 rows"></li><li class="core--ok" style="--h:0.040" title="46. THE APPROACH SETPOINT IS A BAND, NOT A MINIMUM RANGE · 0 rows"></li><li class="core--ok" style="--h:0.079" title="47. ROUND 7 — XFEAT FINE-TUNED ON OUR OWN WATER, AND THE CANARY FLIPPED · 3 rows"></li><li class="core--ok" style="--h:0.289" title="48. THE STANDING RULE: NO CAPABILITY SHIPS UNREACHABLE · 11 rows"></li><li class="core--ok" style="--h:0.105" title="49. TWO TRAINING RUNS KILLED SILENTLY — /tmp IS A RAM DISK · 4 rows"></li><li class="core--ok" style="--h:0.184" title="50. HOW LONG A REAL GAP LASTS — THE NUMBER THE LADDER WAS NEVER SIZED ON · 7 rows"></li><li class="core--back" style="--h:0.158" title="51. THE SAME MEASUREMENT ON REAL WATER — AND §50&#x27;S CANDIDATE IS WITHDRAWN · 6 rows"></li><li class="core--ok" style="--h:0.132" title="52. WHY THE FINE-TUNE FAILED: WE TRAINED AT A RESOLUTION WE NEVER RUN · 5 rows"></li><li class="core--ok" style="--h:0.040" title="53. ROUND 7 CLOSES **NO** — AND THE SCORER WAS THE DEFECT · 0 rows"></li><li class="core--ok" style="--h:0.040" title="54. 179 IDENTITY SWITCHES — AND WHY XFEAT IS THE FIX, NOT THE FAILURE · 0 rows"></li><li class="core--ok" style="--h:0.132" title="55. NEVER LOSING THE TARGET: THE CASCADE, AND THE ONE STAGE NOBODY ELSE HAS · 5 rows"></li><li class="core--ok" style="--h:0.132" title="56. THE DETECTOR SEES THE TARGET DURING 100 % OF ITS OWN GAPS · 5 rows"></li><li class="core--ok" style="--h:0.079" title="57. BEFORE THE MODEL RUNS: THE CAMERA IS ARGUING WITH ITSELF · 3 rows"></li><li class="core--back" style="--h:0.289" title="58. THE MODEL-FREE RUNG THAT CANNOT EXIST — four families REJECTED, one reason · 11 rows"></li><li class="core--ok" style="--h:0.158" title="59. THE VEHICLE SHIPS THE HALLUCINATING GATE MODEL, AND THE GOOD ONE IS ON DISK · 6 rows"></li><li class="core--back" style="--h:0.263" title="60. COLOUR IS NOT A RUNG, EVEN WHEN THE RULEBOOK FIXES IT — built, measured, DELETED · 10 rows"></li><li class="core--no" style="--h:0.105" title="61. REDUNDANCY IS NOT UNCONDITIONAL — the ensemble was measured and not chosen · 4 rows"></li><li class="core--ok" style="--h:0.132" title="62. TIME-TO-CONTACT FROM SCALE — the metres cancel, and the noise does not · 5 rows"></li><li class="core--back" style="--h:0.105" title="63. THE APPROACH BAND MATCHED NO CLASS — RETRACTED, a citation around an invented number · 4 rows"></li><li class="core--back" style="--h:0.211" title="64. THE LOOP-CLOSURE EVIDENCE WAS MEASURED ON A FILTER IN FREE FALL — RETRACTED AND RE-MEASURED · 8 rows"></li><li class="core--ok" style="--h:0.158" title="65. THE MIRROR-BRANCH TEST — slope 0 against slope 2, gated on its own standard error · 6 rows"></li><li class="core--ok" style="--h:0.105" title="66. THE SHIPPED GATE HEF WAS DEGRADED BY ITS OWN FINE-TUNE — level 2 lost 0.34 of confidence that level 0 kept (B-82, issue #47) · 4 rows"></li><li class="core--ok" style="--h:0.079" title="67. PLACING A PROP FROM SIGHTINGS — the hull&#x27;s error enters once, and it is the one that matters · 3 rows"></li><li class="core--ok" style="--h:0.184" title="68. THE VEHICLE&#x27;S LOOPS HOLD THEIR RATES — and a relative sleep does not · 7 rows"></li><li class="core--ok" style="--h:0.316" title="69. THE RESTART POLICY — two decided numbers, two derived, and the vehicle refuted my first camera design (2026-11-10) · 12 rows"></li><li class="core--ok" style="--h:0.132" title="70. KUTUM IN THE HEALTH REPORT — the Pi and the Hailo-8 as one machine, graded by their own firmware (2026-11-10) · 5 rows"></li><li class="core--ok" style="--h:0.105" title="71. KUTUM&#x27;S CLOCK IN THE HEALTH REPORT — the RTC, and a wall clock that moves mid-session (2026-11-10) · 4 rows"></li><li class="core--ok" style="--h:0.421" title="72. THE HELD RUNG — a weak box where the lock is: more accurate, and it failed its own safety bar (2026-11-10) · 16 rows"></li><li class="core--ok" style="--h:0.184" title="73. THE EXECUTOR — what delivering one callback costs, and what that is worth in a real node (2026-11-10) · 7 rows"></li><li class="core--ok" style="--h:0.132" title="74. JPEG DECODE — already on the fast path; half-size decode does not apply (2026-11-10) · 5 rows"></li><li class="core--ok" style="--h:0.263" title="79. THE COMPILED SCORE THRESHOLD IS A DEFAULT — the floor is set when the model is configured (2026-11-11) · 10 rows"></li><li class="core--no" style="--h:0.079" title="75. RECTIFY THE IMAGE ONCE AT THE CAMERA — not chosen: 4.68 ms a frame against a 4 ms bar, and points cost 3.7 microseconds (2026-11-10) · 3 rows"></li><li class="core--ok" style="--h:0.421" title="82. THE ARM CLOCK AT 2.8 GHz — kept: +18.2 % CPU work and +13.8 % Hailo rate under full load, 67.5 C, never throttled; 3.0 GHz is slower under load; open bench only (2026-11-11) · 16 rows"></li><li class="core--ok" style="--h:0.447" title="83. THE HAILORT SERVICE DIES MID-RUN — back in 0.31 s, and its clients fail fast (2026-11-11) · 17 rows"></li><li class="core--no" style="--h:0.211" title="76. A REALTIME KERNEL — not chosen: the stock kernel wakes a loaded 50 Hz loop within 0.02 ms once the loop has a realtime priority (2026-11-11) · 8 rows"></li><li class="core--no" style="--h:0.211" title="77. NUMPY 2 AND A NEWER OPENCV ON KUTUM — not chosen: 10 to 16 % of the hot path, and cv_bridge stops converting (2026-11-11) · 8 rows"></li><li class="core--ok" style="--h:0.079" title="78. CV_BRIDGE REPLACED — the same bytes, a frame read 75 times cheaper, and one copy fewer to send (2026-11-11) · 3 rows"></li><li class="core--ok" style="--h:0.237" title="80. THE HAILORT SERVICE — two processes on one chip, at no cost a frame; built, measured, not installed (2026-11-11) · 9 rows"></li><li class="core--ok" style="--h:0.158" title="81. THE RTC IS NOT A CONTROL CLOCK — one-second steps, read with tens of milliseconds of jitter (2026-11-11) · 6 rows"></li><li class="core--ok" style="--h:0.158" title="84. THE OPERATOR&#x27;S VIDEO IS THE CAMERA&#x27;S OWN JPEG — 0.062 ms a frame, boxes drawn by the browser (2026-11-12) · 6 rows"></li><li class="core--ok" style="--h:0.184" title="85. GLOBAL-SHUTTER EXPOSURE AT SPEED — dynamic framerate on keeps 210 fps and a picture; off is black (2026-11-18) · 7 rows"></li><li class="core--ok" style="--h:0.289" title="86. THE SERVICE COSTS 6 MS AN INFERENCE — one vision process opening the chip directly detects 55 % more than one process per camera (2026-11-18) · 11 rows"></li><li class="core--ok" style="--h:0.263" title="87. THE WHOLE VISION GRAPH AT ONCE — both detectors, the lock ladder and flow live in one process: forward at the camera&#x27;s rate, downward 32 Hz, 2.7 GB free (2026-11-18) · 10 rows"></li><li class="core--ok" style="--h:0.289" title="88. TRACKERS AGAINST TRUTH — the shipped OC-SORT more than doubles recall at the vehicle&#x27;s bars, ByteTrack and track-before-detect are rejected, and the gate model loses 70 % of its recall in another pool (2026-11-18) · 11 rows"></li><li class="core--ok" style="--h:0.237" title="89. FLOW IN THE CAMERA&#x27;S PROCESS — the downward detector gains 37 %, flow keeps 110 frames a second, total CPU unchanged (2026-11-18) · 9 rows"></li><li class="core--ok" style="--h:0.105" title="90. RETRODICTION ON THE PI — 4 to 6 % of a core while moving, so it stays off until its benefit is measured (2026-11-18) · 4 rows"></li><li class="core--ok" style="--h:0.079" title="91. ODOMETRY ARRIVAL — the localiser&#x27;s 10 Hz never gaps past 105.76 ms, so loop closure refuses odometry older than 0.5 s (2026-11-19) · 3 rows"></li><li class="core--ok" style="--h:0.974" title="92. XFEAT AS ITS AUTHORS RUN IT — +38 % correct matches on warped frames, +8 % on real pairs; semi-dense is removed (2026-11-19) · 37 rows"></li><li class="core--ok" style="--h:0.158" title="93. LIGHTERGLUE ON THE ANCHOR&#x27;S CPU — better fits, but not inside the 333 ms anchor cycle (2026-11-19) · 6 rows"></li><li class="core--ok" style="--h:0.132" title="94. VISUAL ODOMETRY FROM XFEAT — LK already does it better inside the same solver (2026-11-19) · 5 rows"></li><li class="core--ok" style="--h:0.395" title="95. ONE HAILO-8, THREE NETWORKS — XFeat at the anchor&#x27;s rate costs the detectors nothing, and scheduler priority buys nothing (2026-11-19) · 15 rows"></li><li class="core--ok" style="--h:0.158" title="96. STARK-LIGHTNING AS A LADDER RUNG — 6.7 ms a call on the Hailo-8, and no longer a hold than the follower (2026-11-20) · 6 rows"></li><li class="core--ok" style="--h:0.132" title="97. MONOCULAR DEPTH ON THE HAILO-8 — no network in the Model Zoo carries the floor&#x27;s scale, so none can give flow its height (2026-11-20) · 5 rows"></li><li class="core--ok" style="--h:0.079" title="98. THE DETECTOR FAMILY — yolov8n matches yolo11n after INT8 and runs 3.3x faster on the Hailo-8 (2026-11-20) · 3 rows"></li><li class="core--ok" style="--h:0.079" title="99. LOCALIZATION ON A REAL BENCH RECORDING — state, verdict and verbs replayed; 7 cm at rest, ZUPT rate is not the limit (2026-11-20) · 3 rows"></li><li class="core--ok" style="--h:0.158" title="100. HEIGHT FROM A DEPTH CHANGE: passes a flat synthetic floor, fails real water (2026-11-21) · 6 rows"></li><li class="core--ok" style="--h:0.132" title="101. THE TILE GRATING WITH A LANE LINE IN VIEW: fixed on rendered truth, unproven on real footage (2026-11-21) · 5 rows"></li><li class="core--ok" style="--h:0.342" title="102. ONE TEAM HELD OUT: yolov8n stays, the held-out drop is inconclusive (2026-11-21) · 13 rows"></li><li class="core--ok" style="--h:0.105" title="103. BRIDGE COMPRESSION: off buys no latency, so it stays on (2026-11-21) · 4 rows"></li><li class="core--ok" style="--h:0.105" title="104. THE XFEAT ANCHOR costs each composed detector a third of its rate (2026-11-21) · 4 rows"></li><li class="core--ok" style="--h:0.079" title="105. A TAB SWITCH IN THE DESKTOP APP blocked the page for seconds; Vulkan ends it (2026-11-21) · 3 rows"></li><li class="core--ok" style="--h:0.053" title="106. THE BOARD&#x27;S YAW AT REST drifts 0.001 deg/min over ten minutes (2026-11-22) · 2 rows"></li><li class="core--ok" style="--h:0.184" title="107. DE-ROTATION, FITTED ON A RIGID RIG: 98.5 % of a taped slide, against 63 % off (2026-11-22) · 7 rows"></li><li class="core--ok" style="--h:0.079" title="108. THE CAMERA-TO-GYRO OFFSET IN THE FLIGHT MODE: td = -13.4 ms (2026-11-22) · 3 rows"></li><li class="core--ok" style="--h:0.289" title="109. THE BOARD&#x27;S HEADING UNDER HAND MOTION: 3.5 deg rms AT NINE RETURNS (2026-11-22) · 11 rows"></li><li class="core--ok" style="--h:0.158" title="110. ONE HAILO COMPILE, TIMED: 53.8 min, OF WHICH THE GPU OPTIMISE IS 24.5 (2026-11-22) · 6 rows"></li><li class="core--ok" style="--h:0.237" title="111. COLOUR IN THE DETECTOR BEATS A HUE READER AFTER IT: AP50 0.237 AGAINST 0.179 (2026-11-23) · 9 rows"></li><li class="core--back" style="--h:0.211" title="112. THE ANCHOR OFF THE LOCK TICK: NO MEASURABLE LOCK-AGE GAIN (142 -&gt; 87 ms RETRACTED, 2026-11-24) · 8 rows"></li><li class="core--ok" style="--h:0.079" title="113. FOUR MORE TEAMS&#x27; DATA AND 40 MORE EPOCHS DO NOT TRANSFER: mAP50 0.879 AGAINST 0.882 (2026-11-24) · 3 rows"></li><li class="core--ok" style="--h:0.211" title="114. DROPPING SIDEWAYS FLARES FROM TRAINING MAKES THE MODEL WORSE: flare AP50 0.635 AGAINST 0.680 (2026-11-25) · 8 rows"></li><li class="core--ok" style="--h:0.500" title="115. THE FINAL CAD, READ FROM THE STEP: SEVEN THRUSTERS, RANK 6, AND A HULL SHADED BY ITS OWN NORMALS (2026-12-03) · 19 rows"></li><li class="core--ok" style="--h:0.289" title="116. THE DECXIN PAIR ON KUTUM: 60.06 fps AT 1280x720, AND 1280x720 IS A CROP (2026-12-03) · 11 rows"></li><li class="core--ok" style="--h:0.211" title="117. THE BAR30, REFITTED: HEALTHY, 3 CM STEPS, AND THE 15 MBAR BAR HAS 1.28x MARGIN (2026-12-03) · 8 rows"></li><li class="core--ok" style="--h:0.079" title="118. THE MONO FLOW CAMERA: ONE-CHANNEL DECODE TAKES 54 TO 63 % OF THE COLOUR PATH, SAME PIXELS; A FLOW-ONLY DOWNWARD PROCESS, RATE NOT YET MEASURED (2026-12-08) · 3 rows"></li><li class="core--ok" style="--h:0.132" title="119. THE VELOCITY UPLINK COSTS 680 BYTES A SECOND, IN THE DIRECTION THAT WAS NEVER FULL (2026-12-08) · 5 rows"></li><li class="core--ok" style="--h:0.040" title="120. FREE HEAP ON HENGLA c7e4c0d IS 78 824 BYTES, FLAT (2026-12-14) · 0 rows"></li><li class="core--ok" style="--h:0.132" title="121. ESC STARTUP POWER 102/38: EVERY START UNDER 0.42 S, AGAINST STALLS AND 10 S BEFORE (2026-12-14) · 5 rows"></li><li class="core--ok" style="--h:0.289" title="122. FIRST WATER: HANDS OFF IT HOLDS LEVEL WITHIN 2.3 DEGREES RMS (2026-12-14) · 11 rows"></li><li class="core--ok" style="--h:0.184" title="123. TILE HEIGHT FROM A TILTED CAMERA: worst error 13.4 % to 0.5 % on rendered floors (2026-12-15) · 7 rows"></li><li class="core--ok" style="--h:0.184" title="124. ARATI&#x27;S OWN MISSIONS, UNTETHERED: AUTO HOLDS 0.2 M WITHIN A FEW CENTIMETRES (2026-12-15) · 7 rows"></li><li class="core--ok" style="--h:0.079" title="125. WHAT IS LEFT OF THE JERK IS THE DEPTH LOOP&#x27;S D TERM ON PRESSURE NOISE; FUSING THE ICM CUTS IT 2.6x ON THE SAME DATA (2026-12-16) · 3 rows"></li><li class="core--ok" style="--h:0.040" title="126. THE ESCS RUN HOT, THE TURNS LAG A FEEDFORWARD COULD SUPPLY, AND THE BOARD NOW SENDS ITS VIBRATION (2026-12-16) · 0 rows"></li><li class="core--ok" style="--h:0.211" title="127. THE BNO DROPOUTS ARE NOT THE JERK, AND THE 500 HZ LOOP RUNS ON A 200 HZ GYRO (2026-12-18) · 8 rows"></li><li class="core--ok" style="--h:0.211" title="128. THE DIVE PLUNGE WAS THE SURFACE PUSH CARRIED UNDER; A SPEED-CLAMPED CASCADE WITH A SEATED TRIM ENDS IT IN THE MODEL (2026-12-18) · 8 rows"></li><li class="core--ok" style="--h:0.184" title="129. THE SET FLOWN FOR THE SAUVC VIDEO: A SOFTER DEPTH LOOP, FOUR TIMES THE ROLL AND PITCH GAIN, AND A ROLL INTEGRATOR THAT HOLDS THE LEGS LEVEL (2026-12-18) · 7 rows"></li><li class="core--ok" style="--h:0.079" title="130. THE DOWNWARD CAMERA HANGS 119 MM BELOW THE IMU: ITS LEVER ARM IS A PITCH TERM, NOT A YAW ONE (2026-12-20) · 3 rows"></li><li class="core--ok" style="--h:0.132" title="131. BOTTOM TRACKING IS SCORED LEG BY LEG AGAINST THE TAPE, WITH THE BARS SET BEFORE THE RUN (2026-12-20) · 5 rows"></li><li class="core--ok" style="--h:0.040" title="132. THE GYRO MUST COVER A FLOW INTERVAL: GAPS AND CLOCK STEPS MEASURED ON THE WATER RUNS (2026-12-21) · 0 rows"></li><li class="core--back" style="--h:0.040" title="133. THE CONTROL FLOW TRACKS THROUGH FRAMES: ONE 0.12 S JUMP ACCEPTED WRONG VELOCITIES (2026-12-21) · 0 rows"></li><li class="core--ok" style="--h:0.040" title="134. THE CONTROL FLOW WINDOW SLIDES: 30 HZ AT THE NOISE OF THE FULL BASELINE (2026-12-21) · 0 rows"></li><li class="core--ok" style="--h:0.040" title="135. CONTROL FLOW THROUGH TURNS AND ARCS: THE NODE&#x27;S OWN ROTATION FIT, NOT A REFUSAL (2026-12-21) · 0 rows"></li></ol>
    <div class="core__axis"><span>first entry</span><span>newest</span></div>
    <figcaption><span class="core__k core--back">taken back · 20</span><span class="core__k core--no">measured, answer was no · 10</span><span class="core__k core--ok">stands · 147</span><br>One column per entry, in the order the file was written; height is how many numbers it holds. The colour is what each entry says about <em>itself</em> in its title, counted by <code>tools/site/ledger_strip.py</code> &mdash; so it can miss a retraction that is not in a title, but it cannot invent one.</figcaption>
   </figure>
@@ -1989,7 +2028,7 @@
  <div class="wrap">
   <p class="mark">The pool <i>//</i> what two days of water taught the control loops</p>
   <h2 class="col">A controller is a theory of the hull. The pool grades it.</h2>
-  <p class="lede col quiet">On 2026-12-15 Mongla swam its own missions, untethered, and the board
+  <p class="lede col quiet">On 2026-12-15 Arati swam its own missions, untethered, and the board
     recorded every loop at 20 Hz. That evening each hold was scored against bars written before
     the run. The loops that held were left alone. The ones that did not were rebuilt and checked
     on the firmware's own code before the next water day. Every row below is one of them.</p>
@@ -2020,8 +2059,8 @@
   <p class="col quiet">The lesson under all of them: <b>a bar only sees what it measures</b>. The
     plunge was found by a review written before the run; the rise back was found by drawing the
     fix. The loop is written down, with the next day's A/B for each row and its bars, in
-    <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/platform/water-test-loop.md">the water-test loop</a>
-    and <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/measured-bars.md">the ledger</a> (sections 122 to 128).</p>
+    <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/platform/water-test-loop.md">the water-test loop</a>
+    and <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/measured-bars.md">the ledger</a> (sections 122 to 128).</p>
  </div>
 </section>
 
@@ -2029,9 +2068,9 @@
 <section data-part="Operating it" id="batighor" data-chapter="batighor">
  <div class="wrap">
   <p class="mark">Batighor <i>//</i> the operator center, served from the vehicle</p>
-  <h2 class="col">Everything Mongla sees, believes and does, on one screen you can open from the pool deck.</h2>
+  <h2 class="col">Everything Arati sees, believes and does, on one screen you can open from the pool deck.</h2>
   <p class="lede col quiet">Kutum serves it. Open a browser on the same network and you get
-    Lichtblick with Mongla's own panels: the cameras with what the detector saw, the lock and how
+    Lichtblick with Arati's own panels: the cameras with what the detector saw, the lock and how
     much authority it has, the pool map with the hull drawn live on it, the filter, the thrust,
     and the helm that sends verbs. Each view answers one question, and an absent value reads
     <span class="num">--</span>, never a zero.</p>
@@ -2099,7 +2138,7 @@
     <div><span class="silk">Blind</span><b>175</b><span>frames held with no detector</span></div>
     <div><span class="silk">Velocity</span><b>1.09 cm</b><span>worst error, 30 cm slide</span></div>
     <div><span class="silk">Mesh</span><b>0.9 mm</b><span>hull tessellation in the viewer</span></div>
-    <div class="wide"><span class="silk silk--lit">Suites</span><b>7 701</b><span>passing across 8 suites; 0 failed</span></div>
+    <div class="wide"><span class="silk silk--lit">Suites</span><b>7 794</b><span>passing across 8 suites; 1 failed</span></div>
   </div>
   <p class="col quiet" style="margin-top:34px">Each of these lives in a ledger with its method, its
     conditions and the bar it had to clear — and the tests read that file, so a number cannot drift
@@ -2120,7 +2159,7 @@
   <div class="split">
   <div>
   <pre><span class="c"># hold station on the target, then fire mid-hold — still correcting</span>
-<span class="k">res</span> = mongla.vision.align(
+<span class="k">res</span> = arati.vision.align(
     <span class="s">'hole'</span>, lat=<span class="s">0</span>, yaw=<span class="s">0</span>,     <span class="c"># centre it: signed px from frame centre</span>
     fwd=<span class="s">62</span>, fwd_mode=<span class="s">'area'</span>,  <span class="c"># and hold this standoff</span>
     hold=<span class="s">4.0</span>, fire=<span class="s">[1, 2]</span>,    <span class="c"># two shots, spaced, each gated on a NEW frame</span>
@@ -2128,9 +2167,9 @@
 )
 
 <span class="k">if not</span> res.saw_target:        <span class="c"># never read x_px before this — NaN &lt; n is silently False</span>
-    <span class="k">return</span> search_pattern(mongla)
+    <span class="k">return</span> search_pattern(arati)
 <span class="k">if</span> res.x_px &gt; <span class="s">0</span>:              <span class="c"># it ended right of centre, so recover right</span>
-    mongla.move_right(duration=<span class="s">0.6</span>)</pre>
+    arati.move_right(duration=<span class="s">0.6</span>)</pre>
   <p class="quiet" style="font-size:var(--fs-caption);margin-top:10px">On the board this runs as streamed <code>MANUAL_CONTROL</code> in DEPTH_HOLD; an axis that would move the depth setpoint is refused, and comes back as <code>FAILED</code> rather than an exception.</p>
   </div>
   <figure class="result" aria-label="What a vision verb returns">
@@ -2159,9 +2198,9 @@
   <p class="quiet" style="font-size:.92rem;margin-top:14px;max-width:66ch">The comment on the
     eighth line is the whole philosophy compressed: a result that is <em>absent</em> must never be
     mistaken for a result that is <em>zero</em>. The full verb table is in
-    <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/missions/command-reference.md">command-reference.md</a>; what a
+    <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/missions/command-reference.md">command-reference.md</a>; what a
     vision verb hands back is in
-    <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/missions/vision-results.md">vision-results.md</a>.</p>
+    <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/missions/vision-results.md">vision-results.md</a>.</p>
    <blockquote class="pull">A mission that cannot say what went wrong is a mission that <em>cannot recover</em> from it.
    <footer>the language</footer></blockquote>
  </div>
@@ -2277,7 +2316,7 @@
    </div>
    <figcaption>Depth here is only an ordering — the dive is the metaphor, not a measurement. The
      numbers on the instruments are not: each one is the reading that idea is responsible for, and
-     each is in <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/measured-bars.md">measured-bars.md</a>
+     each is in <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/measured-bars.md">measured-bars.md</a>
      with its method.</figcaption>
   </figure>
 
@@ -2296,7 +2335,7 @@
    <li>
     <span class="silk">The whole of this stack, in source</span>
     <p class="why">Every number on this page traces to a file in it</p>
-    <p class="go"><a href="https://github.com/fh1m/mongla_ws">github.com/fh1m/mongla_ws</a></p>
+    <p class="go"><a href="https://github.com/Compasless/arati_ws">github.com/Compasless/arati_ws</a></p>
    </li>
    <li>
     <span class="silk">The architecture from first principles</span>
@@ -2347,7 +2386,7 @@
 
   <p class="col quiet" style="margin-top:34px">And if you are building one of these yourself: the
     single most useful thing in this repository is not any algorithm. It is
-    <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/measured-bars.md">measured-bars.md</a>
+    <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/measured-bars.md">measured-bars.md</a>
     — every shipped constant with the measurement that produced it, the conditions it was taken
     under, and the bar it had to clear. The entries that take a number back sit in the same file as the ones that stand. That file is the
     project.</p>
@@ -2380,7 +2419,7 @@
   </ol>
   <p class="col" style="margin-top:44px">None of that is hidden, because a capability map that
     promotes bench results to flight results is how a team finds out at the venue. The live list
-    is <a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/ROADMAP.md">ROADMAP.md</a> — one status file, so it cannot
+    is <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/ROADMAP.md">ROADMAP.md</a> — one status file, so it cannot
     disagree with itself.</p>
   <blockquote class="pull">I left on principle, and I am building this on <em>hope</em> rather
     than optimism. Hope is the decision to keep working on the better version of a thing while the
@@ -2395,6 +2434,9 @@
 </main>
 
 <footer>
+  <p class="colophon__org"><a href="https://github.com/Compasless"><img src="assets/compasless/compasless-icon-64.png" width="28" height="28" alt="The Compasless mark"></a>
+    <span><b>Arati is a <a href="https://github.com/Compasless">Compasless</a> project.</b>
+    Compasless is the robotics company Fahim and Rakibul run: aerial, marine and ground. Find the problem. Solve it, anyhow.</span></p>
   <div class="colophon">
    <div class="colophon__who">
     <span class="silk">Written by</span>
@@ -2416,16 +2458,16 @@
    <div class="colophon__who">
     <span class="silk">This page</span>
     <p>Hand-written HTML and CSS, no framework and no build step. The hull is the project CAD,
-       read by <a href="https://github.com/fh1m/mongla_ws/blob/main/tools/site/pack_hull.py">pack_hull.py</a>;
+       read by <a href="https://github.com/Compasless/arati_ws/blob/main/tools/site/pack_hull.py">pack_hull.py</a>;
        every figure marked generated is spliced in by a tool and guarded by a test.</p>
-    <p class="colophon__links"><a href="https://github.com/fh1m/mongla_ws">source</a> ·
+    <p class="colophon__links"><a href="https://github.com/Compasless/arati_ws">source</a> ·
        <a href="the-shift.html">the shift</a> ·
        <a href="capability-map.html">capability map</a> · MIT</p>
    </div>
   </div>
   <p class="colophon__note">Hull geometry read from the project CAD. Photographs show vehicles
      built by a university programme the author has since left, and appear here as history.
-     The current platform, this stack on the SROT board and Kutum in the Mongla hull, was first
+     The current platform, this stack on the SROT board and Kutum in the Arati hull, was first
      in water on 2026-12-14, after they were taken.</p>
 </footer>
 
@@ -2444,7 +2486,7 @@
                                     ? 'auto' : 'smooth', block: 'start'});
     var tries = 0;
     (function open(){                      /* the model loads lazily; wait for it */
-      if (window.__monglaHullOpen) return window.__monglaHullOpen(0.66);
+      if (window.__aratiHullOpen) return window.__aratiHullOpen(0.66);
       if (tries++ < 40) setTimeout(open, 250);
     })();
   });
@@ -2971,10 +3013,10 @@
      It loads when its section is near, and says how much has arrived. */
   var bay = document.getElementById('hull'), started = false;
   function boot(){
-    if (started || !window.MonglaHull) return;
+    if (started || !window.AratiHull) return;
     started = true;
     var tri = document.getElementById('hud-tri');
-    MonglaHull(bay, 'assets/cad/hull.mgla', { progress: function(got, total){
+    AratiHull(bay, 'assets/cad/hull.arti', { progress: function(got, total){
       tri.innerHTML = 'loading <i>' + (got / 1048576).toFixed(1) +
         (total ? ' / ' + (total / 1048576).toFixed(1) : '') + ' MB</i>';
     } }).then(function(h){
@@ -3002,8 +3044,8 @@
         }
         beats.forEach(function(b, i){ b.classList.toggle('on', i === active); });
         hint.textContent = t > 0.06
-          ? 'Mongla hull // ' + Math.round(t * 100) + '% apart // drag to orbit'
-          : 'Mongla hull // drag to orbit // + \u2212 to zoom';
+          ? 'Arati hull // ' + Math.round(t * 100) + '% apart // drag to orbit'
+          : 'Arati hull // drag to orbit // + \u2212 to zoom';
       }
       scrub.addEventListener('input', function(){ apply(scrub.value / 100, true); });
       beats.forEach(function(b){
@@ -3012,7 +3054,7 @@
         });
       });
       apply(0);
-      window.__monglaHullOpen = apply;      /* the dock dives to this */
+      window.__aratiHullOpen = apply;      /* the dock dives to this */
 
       /* The deck: physical keys for the same actions the keyboard has. Zoom and
          reset send the viewer the very keydown it already handles, so there is
@@ -3560,7 +3602,7 @@
       RED = (css.getPropertyValue('--signal').trim() || '#ff2a14'),
       SUNK = (css.getPropertyValue('--s-sunk').trim() || '#04060b');
   // label, and the value this switch has when the vehicle is configured as intended
-  var STAGE = [{k: 'host', n: 'host axis', good: 1, sub: 'mongla_control'},
+  var STAGE = [{k: 'host', n: 'host axis', good: 1, sub: 'arati_control'},
                {k: 'fr', n: 'FRAME_REVERSE', good: 1, sub: 'board parameter'},
                {k: 'fw', n: 'behaviour rev', good: 1, sub: 'firmware'},
                {k: 'mot', n: 'MOT_DIRECTION', good: 1, sub: 'eight motors'}];
@@ -3768,7 +3810,7 @@
      reader, browsers block it anyway, and the choice is remembered. */
   var btn = document.getElementById('dock-snd');
   if (!btn || !window.AudioContext && !window.webkitAudioContext) return;
-  var KEY = 'mongla.water', ctx = null, master = null, timer = 0, on = false;
+  var KEY = 'arati.water', ctx = null, master = null, timer = 0, on = false;
 
   function noiseBuffer(c){
     var n = c.sampleRate * 3, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
@@ -4104,44 +4146,44 @@
       body: 'A camera does not see a gate. It counts photons for a few milliseconds and hands over a grid of numbers. We asked the forward camera for 60 frames a second; counting distinct timestamps it delivers <b>30.18</b>, and asking for 90 changes nothing — the sensor, not the request, sets the rate.',
       theory: 'Water removes light before the lens gets any say: intensity falls off exponentially with distance, and it does so <em>per wavelength</em>, which is why red goes first. That is the Beer–Lambert law, and it is the reason every threshold on this page is measured in the water it will swim in rather than borrowed.',
       cite: ['Beer–Lambert law', 'https://en.wikipedia.org/wiki/Beer%E2%80%93Lambert_law'],
-      src: "mongla_vision/camera_node.py · CAMERA_PROFILES['pi_forward']", state: 'bench' },
+      src: "arati_vision/camera_node.py · CAMERA_PROFILES['pi_forward']", state: 'bench' },
     { n: 'the mailbox', num: '16.9', unit: 'ms', lab: 'staleness, newest frame wins', ms: 0,
       title: 'A queue would hand over the past',
       body: 'The obvious design is a queue: every frame waits its turn. It is also wrong — a full queue holds the <em>oldest</em> frames, so the detector was looking at <b>396 ms</b> ago. Keep exactly one slot and overwrite it, and staleness falls to <b>16.9 ms</b>: slower publishing, fresher detections.',
       theory: 'Little’s law fixes this with no measurement at all: the average wait through a queue is its length divided by the rate, <span class="num">W = L / λ</span>. A four-deep queue at 30 frames a second <em>is</em> 133 ms of age, by arithmetic. The only way to make a queue fresh is to stop having one.',
       cite: ['Little, 1961 — a proof for L = λW', 'https://doi.org/10.1287/opre.9.3.383'],
-      src: 'mongla_vision/cameras/v4l2_mailbox.py', state: 'bench' },
+      src: 'arati_vision/cameras/v4l2_mailbox.py', state: 'bench' },
     { n: 'the chip', num: '10.20', unit: 'ms', lab: 'letterbox + infer + decode', ms: 10.2,
       msNote: 'measured on the chip',
       title: 'A chip that only multiplies',
       body: 'The Hailo-8 does one thing: multiply the numbers a neural network is made of, fast, at a few watts. Letterbox <b>0.65 ms</b>, inference <b>9.54 ms</b>, decode <b>0.02 ms</b> — <b>98.0</b> frames a second, against the vendor’s own 97.9 for the bare chip. The decode stayed in the quantised domain rather than converting to floats: 31.5 ms became 0.93 ms, bit for bit identical.',
       theory: 'It is integer arithmetic all the way down. Weights and activations are affine-mapped to 8-bit integers, so a multiply-accumulate is an integer operation and the hardware can be a fixed array of them. The cost is precision you must train for; the gain is an order of magnitude in energy per multiply.',
       cite: ['Jacob et al., 2017 — integer-arithmetic-only inference', 'https://arxiv.org/abs/1712.05877'],
-      src: 'mongla_vision/detector_node.py · perception/hailo-vision.md', state: 'bench' },
+      src: 'arati_vision/detector_node.py · perception/hailo-vision.md', state: 'bench' },
     { n: 'the graph', num: '53.9', unit: 'Hz', lab: 'detections, through ROS', ms: 0,
       title: 'Two rates, not yet one cost',
       body: 'Standalone the detector runs at <b>99.0 Hz</b>. Through the ROS graph — serialise, publish, deliver — the rest of the vehicle saw <b>53.9</b>, but in an older run on another model. The gap is probably the cost of handing a result to another process; until one run measures both on one model, it is not a measured cost.',
       theory: 'ROS 2 publishes over DDS, and the measured cost of that hop is not noise — it is the dominant term for small, frequent messages, and it grows with the number of subscribers. Knowing the shape of that curve is why the vehicle publishes detections once and lets consumers filter, rather than publishing per-consumer.',
       cite: ['Maruyama et al., 2016 — exploring the performance of ROS 2', 'https://doi.org/10.1145/2968478.2968502'],
-      src: 'mongla_vision/detector_node.py → /mongla/detections', state: 'bench' },
+      src: 'arati_vision/detector_node.py → /arati/detections', state: 'bench' },
     { n: 'the lock', num: '175', unit: 'frames', lab: 'held with the detector blind', ms: 0,
       title: 'The target does not blink. The detector does.',
       body: 'Across <b>71</b> real gaps in real footage the median blink was <b>0.155 s</b> and the worst was <b>4.00 s</b>. So the thing control follows is not the detection — it is a lock that climbs down a ladder: live box, then tracker coast, then a geometric anchor matched against image structure, and finally a refusal said out loud.',
       theory: 'This is tracking-by-detection: predict where the target should be with a motion model, associate the new detections to the predictions, and coast on the prediction when nothing associates. SORT is the minimal published form of it — a Kalman filter and an assignment step — and the reason it is only a ladder rung here is that its prediction is trusted for a <em>measured</em> number of frames, not indefinitely.',
       cite: ['Bewley et al., 2016 — Simple Online and Realtime Tracking', 'https://arxiv.org/abs/1602.00763'],
-      src: 'mongla_vision/lock_node.py · test/test_anchor.py:13', state: 'bench' },
+      src: 'arati_vision/lock_node.py · test/test_anchor.py:13', state: 'bench' },
     { n: 'the decision', num: '49.86', unit: 'Hz', lab: 'vision loop, 0.00 % late ticks', ms: 0,
       title: 'Pixels become a demand',
       body: 'Now the Pi thinks. The vision verb reads the target’s signed pixel offset from frame centre and turns it into a lateral and a yaw demand, fifty times a second — soaked for 90 s at <b>49.86 Hz</b> with not one late tick.',
       theory: 'The loop is proportional with a deadband: push in proportion to the error, do nothing inside the noise floor. The deadband is not laziness — a proportional term acting on noise is a vehicle that never settles. The classical treatment of why the gain, the delay and the deadband must be chosen together is Åström and Murray, which is free.',
       cite: ['Åström & Murray — Feedback Systems (free)', 'https://www.cds.caltech.edu/~murray/amwiki/index.php/Main_Page'],
-      src: 'mongla_control/vision_verbs.py · motion_rates.py:32', state: 'bench' },
+      src: 'arati_control/vision_verbs.py · motion_rates.py:32', state: 'bench' },
     { n: 'the cable', num: '21.0', unit: '%', lab: 'of the link, measured today', ms: 0,
       title: 'One cable, and how full it is',
       body: 'The demand crosses a single USB-C cable as a MAVLink <code>MANUAL_CONTROL</code> frame, in DEPTH_HOLD — STABILIZE plus the board&#39;s pressure loop, so the hull keeps its depth while vision steers it. Read off the board on 2026-09-22 the link runs at <b>21.0 %</b> of its 11,520 bytes a second. The bar this project ships against is 60 %.',
       theory: 'A serial link is a queue with a service rate, so the same law as the mailbox applies — and the wait does not grow gently. Above about 70 % utilisation the expected delay climbs as <span class="num">ρ/(1−ρ)</span>, which is why headroom, not bandwidth, is the number worth quoting.',
       cite: ['Kleinrock — queueing theory (M/M/1 delay)', 'https://en.wikipedia.org/wiki/M/M/1_queue'],
-      src: 'mongla_control/fc/srot_fc.py:711 · manual()', state: 'bench' },
+      src: 'arati_control/fc/srot_fc.py:711 · manual()', state: 'bench' },
     { n: 'the board', num: '500', unit: 'Hz', lab: 'one pass every 2 ms', ms: 0,
       title: 'Two milliseconds, for ever',
       body: 'On the other end, core 1 of an ESP32 does three things and nothing else: read the sensors, run the control loop, drive the motors. It holds attitude and heading itself and adds our demand on top — about <b>10</b> corrections for every command we stream at 50 Hz.',
@@ -4150,7 +4192,7 @@
       src: 'Hengla (firmware) · src/control/attitude.*', state: 'bench' },
     { n: 'the mixer', num: '7', unit: 'thrusters', lab: 'on the final hull', ms: 0,
       title: 'Six wishes, seven thrusters',
-      body: 'Surge, sway, heave, roll, pitch, yaw become one command per thruster through a fixed matrix. The honest part: the firmware still mixes for <b>eight</b> vectored T200s, a matrix from the old Dubomini vehicle. The Mongla hull has <b>seven</b>, all in the CAD: four tunnels, one axial unit and a roll thruster on each side, so every axis is actuated. A geometry-driven mixer, where the seven are seven rows of a table, is open as a firmware pull request.',
+      body: 'Surge, sway, heave, roll, pitch, yaw become one command per thruster through a fixed matrix. The honest part: the firmware still mixes for <b>eight</b> vectored T200s, a matrix from the old Dubomini vehicle. The Arati hull has <b>seven</b>, all in the CAD: four tunnels, one axial unit and a roll thruster on each side, so every axis is actuated. A geometry-driven mixer, where the seven are seven rows of a table, is open as a firmware pull request.',
       theory: 'Allocation is the pseudo-inverse of the thruster configuration matrix — the least-norm set of thrusts that produces the demanded wrench. It is exact only while every thruster is inside its limit; past that the answer must be scaled, not clipped, or the direction of the result changes. That distinction has its own figure further up this page.',
       cite: ['Fossen — Handbook of Marine Craft Hydrodynamics', 'https://doi.org/10.1002/9781119994138'],
       src: 'Hengla · src/control/mixer.h · docs/THRUSTER_MAP.md', state: 'blocked' },

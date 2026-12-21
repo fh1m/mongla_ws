@@ -21,7 +21,7 @@ range — was then attached to the wrong physical lens for nine days.
 
 ```bash
 ls -l /dev/v4l/by-path/                       # which port is which
-ros2 run mongla_vision vision_check --camera forward
+ros2 run arati_vision vision_check --camera forward
 ```
 
 Point something recognisable at one camera and confirm *that* camera's stream moves.
@@ -47,7 +47,7 @@ surplus frames are cost without value.
 ## Calibration belongs to the camera, not the role
 
 Each physical camera has its own measured calibration in
-`mongla_vision/config/calibration/`, including its field of view in air, measured, and in water, computed by Snell's law
+`arati_vision/config/calibration/`, including its field of view in air, measured, and in water, computed by Snell's law
 (**63.8° → 46.7°** for the downward camera, 73.9° → 53.6° for the forward one; neither yet
 checked in water). A calibration file follows the **lens**, never the role
 it is playing — that is the mistake the role swap made expensive.
@@ -55,15 +55,15 @@ it is playing — that is the mistake the role swap made expensive.
 ## Running both
 
 ```bash
-ros2 launch mongla_manager bringup.launch.py vision:=true      # the vehicle: both cameras
-ros2 launch mongla_manager bringup.launch.py vision:=true batighor:=true   # and in a browser
+ros2 launch arati_manager bringup.launch.py vision:=true      # the vehicle: both cameras
+ros2 launch arati_manager bringup.launch.py vision:=true batighor:=true   # and in a browser
 ```
 
 Batighor (`http://kutum.local:8000/`) shows each camera's own JPEG with the detections drawn
 by the browser, and its helm switches the live camera. On a bench with no board, run
-`ros2 launch mongla_batighor batighor.launch.py` beside `vision_dual.launch.py`.
+`ros2 launch arati_batighor batighor.launch.py` beside `vision_dual.launch.py`.
 
 Related: [`camera-and-calibration.md`](camera-and-calibration.md) ·
 [`camera-latency.md`](camera-latency.md) ·
 [`downward-camera.md`](downward-camera.md) (the axis remap) ·
-[`packages/mongla_vision`](../packages/mongla_vision/README.md)
+[`packages/arati_vision`](../packages/arati_vision/README.md)

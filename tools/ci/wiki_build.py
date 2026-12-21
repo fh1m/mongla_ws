@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The GitHub wiki is where Mongla's docs are read and edited. This keeps it and the repo one.
+"""The GitHub wiki is where Arati's docs are read and edited. This keeps it and the repo one.
 
 The arrangement. People read, organise and edit the docs in the wiki. Each
 document also lives in this repo, as the file the wiki page was built from,
@@ -21,12 +21,12 @@ holds an edit main does not have, so a page is never rebuilt over it (#68). `tes
 proves the round trip loses nothing: every page, built and pulled, is its file.
 
 What the wiki holds
-  * Home        the front page, `.claude/context/wiki/Home.md`: what Mongla is, in pictures
+  * Home        the front page, `.claude/context/wiki/Home.md`: what Arati is, in pictures
   * the book    the contents page, `.claude/context/README.md`, every chapter in order
   * _Sidebar    the book, part by part, on every page
   * _Footer     where the code, the site and the defect register are
   * one page    per document the book reaches, titled by its own first heading
-  * .mongla-pages.json   which file each page came from (what `pull` reads)
+  * .arati-pages.json   which file each page came from (what `pull` reads)
 
 A page added in the wiki lands in `.claude/context/wiki/`; link it from Home
 (the book) or the doc guard fails, because a page nobody reaches is lost.
@@ -47,10 +47,10 @@ ROOT = Path(__file__).resolve().parents[2]
 BOOK = ROOT / '.claude' / 'context' / 'README.md'
 NEW_PAGES = ROOT / '.claude' / 'context' / 'wiki'
 HOME = NEW_PAGES / 'Home.md'
-REPO_URL = 'https://github.com/fh1m/mongla_ws'
-SITE_URL = 'https://fh1m.github.io/mongla_ws/'
+REPO_URL = 'https://github.com/Compasless/arati_ws'
+SITE_URL = 'https://compasless.github.io/arati_ws/'
 BLOB = f'{REPO_URL}/blob/main'
-MANIFEST = '.mongla-pages.json'
+MANIFEST = '.arati-pages.json'
 
 # A markdown link or image: [text](target) / ![alt](target). The target stops at
 # whitespace or ')' -- the docs use no titles or spaces inside link targets.
@@ -330,7 +330,7 @@ def unrender(page: str, path: Path, names: dict[Path, str]) -> str:
 
 def sidebar(names: dict[Path, str]) -> str:
     """The book, part by part, each part folded so the sidebar stays short."""
-    out = [f'### [Mongla](Home) · [the book]({names[BOOK]})', '']
+    out = [f'### [Arati](Home) · [the book]({names[BOOK]})', '']
     open_part = False
     for line in BOOK.read_text(encoding='utf-8').splitlines():
         if line.startswith('## '):

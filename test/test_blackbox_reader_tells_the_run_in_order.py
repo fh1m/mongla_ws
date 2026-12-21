@@ -21,17 +21,17 @@ def log(level, name, msg):
 
 def test_the_timeline_keeps_state_changes_warnings_and_the_runner_and_drops_the_rest():
     events = [
-        (100.0, '/mongla/state', state(False, 'MANUAL')),
-        (100.5, '/mongla/state', state(False, 'MANUAL')),            # no change: dropped
-        (101.0, '/rosout', log(20, 'mongla_mission_runner', '=== start ===')),
-        (101.1, '/rosout', log(20, 'mongla_manager', 'chatter')),    # manager INFO: dropped
-        (102.0, '/rosout', log(40, 'mongla_manager', 'arm -> FAILED')),
-        (103.0, '/mongla/state', state(True, 'AUTO', -0.2)),
+        (100.0, '/arati/state', state(False, 'MANUAL')),
+        (100.5, '/arati/state', state(False, 'MANUAL')),            # no change: dropped
+        (101.0, '/rosout', log(20, 'arati_mission_runner', '=== start ===')),
+        (101.1, '/rosout', log(20, 'arati_manager', 'chatter')),    # manager INFO: dropped
+        (102.0, '/rosout', log(40, 'arati_manager', 'arm -> FAILED')),
+        (103.0, '/arati/state', state(True, 'AUTO', -0.2)),
     ]
     lines = bb.timeline(events, 100.0)
     assert len(lines) == 4
     assert lines[0].split() == ['0.0', 's', 'state', 'disarmed', 'MANUAL', 'depth', '--']
-    assert 'mongla_mission_runner: === start ===' in lines[1]
+    assert 'arati_mission_runner: === start ===' in lines[1]
     assert 'ERROR' in lines[2] and 'arm -> FAILED' in lines[2]
     assert lines[3].endswith('ARMED AUTO  depth 0.20 m')
 

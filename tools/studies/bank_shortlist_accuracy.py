@@ -35,7 +35,7 @@ Learned signatures (`LEARNED`: cosplace, megaloc, boq_r50, anyloc_s) are
 whole-frame networks loaded through torch.hub (measured-bars 20.4, 20.5);
 they need torch, so it is imported only when one is asked for. Every network
 sees the clip's own colour frame. The archive's downward clips are colour
-although Mongla's downward camera is mono, so on the floor the learned
+although Arati's downward camera is mono, so on the floor the learned
 signatures are flattered, not handicapped.
 `--against` names the incumbent each candidate is scored against.
 
@@ -81,7 +81,7 @@ DOWNWARD = {
 
 
 def load_backend(model, threads):
-    p = os.path.join(HERE, '..', '..', 'src', 'mongla_vision', 'mongla_vision',
+    p = os.path.join(HERE, '..', '..', 'src', 'arati_vision', 'arati_vision',
                      'anchor', 'xfeat_onnx.py')
     spec = importlib.util.spec_from_file_location('xfeat_onnx', p)
     m = importlib.util.module_from_spec(spec)
@@ -91,7 +91,7 @@ def load_backend(model, threads):
 
 def _place_signature():
     """The shipped module, loaded by path like the backend: one copy of vlad()."""
-    p = os.path.join(HERE, '..', '..', 'src', 'mongla_vision', 'mongla_vision',
+    p = os.path.join(HERE, '..', '..', 'src', 'arati_vision', 'arati_vision',
                      'anchor', 'place_signature.py')
     spec = importlib.util.spec_from_file_location('place_signature', p)
     m = importlib.util.module_from_spec(spec)
@@ -217,7 +217,7 @@ REVISIT_CLIPS = {
 def shipped(module, name):
     """A threshold read from the anchor module that ships it, not a copy."""
     import re
-    p = os.path.join(HERE, '..', '..', 'src', 'mongla_vision', 'mongla_vision', 'anchor', module)
+    p = os.path.join(HERE, '..', '..', 'src', 'arati_vision', 'arati_vision', 'anchor', module)
     return int(re.search(rf'^{name}\s*=\s*(\d+)', open(p).read(), re.M).group(1))
 
 

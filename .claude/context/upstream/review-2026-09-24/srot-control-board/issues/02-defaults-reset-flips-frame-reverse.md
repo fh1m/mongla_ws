@@ -1,6 +1,6 @@
 # A defaults reset, an NVS reformat or a PARAM_DEFAULTS_VER bump silently sets FRAME_REVERSE and the motor directions back to 0 and ±1, and arming is still allowed (params also have no bounds)
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 `FRAME_REVERSE` defaults to 0. On the vehicle's hull it must be 1, because it negates all six axis demands, depth included. Three routine paths rewrite every non-calibration parameter to its build default:

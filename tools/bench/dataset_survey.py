@@ -13,7 +13,7 @@ of validation mAP on the original set predicts it.
 
 Prints one row per dataset with the five optical statistics, sorted by
 sharpness. Where the rows cluster is the honest map of what the archive
-covers; there is deliberately no verdict column (see mongla_vision/underwater.py).
+covers; there is deliberately no verdict column (see arati_vision/underwater.py).
 
     python3 tools/bench/dataset_survey.py --root ~/Work/.../2025/datasets
 """
@@ -24,12 +24,12 @@ import random
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..',
-                                'src', 'mongla_vision'))
+                                'src', 'arati_vision'))
 
 import cv2                                                  # noqa: E402
 import yaml                                                 # noqa: E402
 
-from mongla_vision.underwater import analyse_frames      # noqa: E402
+from arati_vision.underwater import analyse_frames      # noqa: E402
 
 _IMG = ('.png', '.jpg', '.jpeg', '.bmp', '.webp')
 

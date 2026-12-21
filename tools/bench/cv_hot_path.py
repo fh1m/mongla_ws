@@ -5,7 +5,7 @@ distro's for if the summed per-frame hot path (decode + letterbox resize +
 BGR2RGB + BGR2GRAY + corners + pyramidal LK) drops by at least 25 %, AND
 cv_bridge and hailo_platform still import and convert in the same interpreter.
 That bar was measured with cv_bridge (measured-bars 77); the stack has since
-dropped it for `mongla_vision.image_msg` (measured-bars 78), so the check below
+dropped it for `arati_vision.image_msg` (measured-bars 78), so the check below
 is that our own conversion still round-trips under the cv2 and NumPy on test.
 Falsifier for the bench: every op's output is hashed or summarised, so two
 builds that disagree on pixels show it.
@@ -25,7 +25,7 @@ try:
 except Exception as e:
     out['hailo_platform'] = 'FAILS: ' + repr(e)[:160]
 try:
-    from mongla_vision import image_msg
+    from arati_vision import image_msg
     a = np.zeros((36, 64, 3), np.uint8); a[3, 5] = (1, 2, 3)
     back = image_msg.to_array(image_msg.to_msg(a, 'bgr8'), 'bgr8')
     out['image_msg'] = 'round-trips' if (back == a).all() else 'WRONG PIXELS'

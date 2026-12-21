@@ -1,6 +1,6 @@
 # The Bar30 driver blocks the 500 Hz sensor task for about 4–6 ms per read, so the IMU is not polled and control runs on stale gyro
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 `MS5837::read()` starts the D1 conversion, then polls `delay(1)` until `millis()` has advanced by more than `wait`. It then does the same for D2. At the default OSR (`wait=1`) each wait takes 2 to 3 ticks, so a read takes about 4–6 ms plus the I2C transfers. It runs every 50 ms inside the 500 Hz sensor task, which also owns the BNO085 poll. For 2–3 control cycles in every 25, the IMU is not read and the control loop uses the previous gyro and attitude sample.

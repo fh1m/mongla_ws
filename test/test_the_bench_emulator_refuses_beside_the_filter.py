@@ -1,6 +1,6 @@
 """The bench's stand-in filter refuses to run beside the real one.
 
-Started beside a running filter, both published `/mongla/localization/state`,
+Started beside a running filter, both published `/arati/localization/state`,
 and Batighor drew the vehicle anchored at the origin and 13 m away by turns,
 five seconds apart (seen in the desktop app, 2026-11-21). The emulator now
 looks for another publisher before it publishes, and stops if one appears.
@@ -19,7 +19,7 @@ TOOL = Path(__file__).resolve().parents[1] / 'tools' / 'bench' / 'emulate_locali
 
 def test_the_emulator_refuses_while_a_filter_publishes(monkeypatch):
     rclpy = pytest.importorskip('rclpy')
-    msgs = pytest.importorskip('mongla_interfaces.msg')
+    msgs = pytest.importorskip('arati_interfaces.msg')
     # One machine, its own domain: on a host with several interfaces the
     # default multicast discovery did not find a second process at all.
     env = dict(os.environ, ROS_DOMAIN_ID=str(150 + os.getpid() % 80), ROS_LOCALHOST_ONLY='1')
@@ -28,7 +28,7 @@ def test_the_emulator_refuses_while_a_filter_publishes(monkeypatch):
     rclpy.init()
     try:
         filt = rclpy.create_node('localization_filter')
-        pub = filt.create_publisher(msgs.LocalizationState, '/mongla/localization/state', 10)
+        pub = filt.create_publisher(msgs.LocalizationState, '/arati/localization/state', 10)
         proc = subprocess.Popen([sys.executable, str(TOOL)], env=env, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         end = time.monotonic() + 30
@@ -42,7 +42,7 @@ def test_the_emulator_refuses_while_a_filter_publishes(monkeypatch):
         # Named once discovery has the name; on CI the endpoint came first
         # and the graph reported a placeholder, which is said in words.
         assert re.search(r'(localization_filter|a node not yet named) on '
-                         r'/mongla/localization/state', err), err
+                         r'/arati/localization/state', err), err
         assert '_NODE_NAME_UNKNOWN_' not in err
         assert 'localization:=false' in err
         filt.destroy_node()
@@ -58,7 +58,7 @@ def test_the_emulator_says_everything_the_filter_says():
     is one list. `/tf_static` is left out: the emulator draws no fixed frames,
     the bringup's frame publisher does."""
     import ast
-    real = Path(__file__).resolve().parents[1] / 'src' / 'mongla_localization' / 'test' / \
+    real = Path(__file__).resolve().parents[1] / 'src' / 'arati_localization' / 'test' / \
         'test_the_real_node_constructs.py'
     tree = ast.parse(real.read_text())
     says = next(ast.literal_eval(n.value) for n in tree.body

@@ -9,7 +9,7 @@ the bug. Architecture and reasoning: [The Shift](../../../docs/the-shift.md).
 
 | Part | Fitted | Notes |
 |---|---|---|
-| Hull | **the Mongla hull, 702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods), from the CAD | see [The body](#the-body-seven-thrusters) below. The octagonal 5083 aluminium hull earlier versions of this page named belongs to the older vehicles |
+| Hull | **the Arati hull, 702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods), from the CAD | see [The body](#the-body-seven-thrusters) below. The octagonal 5083 aluminium hull earlier versions of this page named belongs to the older vehicles |
 | Thrusters | **7 on the final hull**, all in the CAD | the board still mixes for 8: see [The body](#the-body-seven-thrusters) |
 | ESCs | BLHeli_S reflashed to **Bluejay** | bidirectional DShot — this is what makes RPM telemetry exist |
 | Flight controller | **SROT board**, firmware **Hengla** | ESP32 (dual core) + RP2350 Pico |
@@ -19,7 +19,7 @@ the bug. Architecture and reasoning: [The Shift](../../../docs/the-shift.md).
 | Depth | Bar30 / MS5837, **on the board** | reported as altitude: negative below the surface |
 | Leak · kill · water temp | on the board | kill state comes from the power board over ESP-NOW |
 | Batteries | **two packs**: electronics (PM1) and thrusters (PM2) | de-multiplex `BATTERY_STATUS` by `id` |
-| Cameras | 2 × USB — forward and downward | measured calibration in `mongla_vision/config/calibration/` |
+| Cameras | 2 × USB — forward and downward | measured calibration in `arati_vision/config/calibration/` |
 | Radio | LoRa (SX127x) to the Bondor ground station | **Warning:** needs an external antenna: an aluminium hull is a Faraday cage |
 | Payload | the board's own outputs; `fire(N)` = **board channel N** (1–16) | the board's channel role decides whether it fires |
 
@@ -27,7 +27,7 @@ the bug. Architecture and reasoning: [The Shift](../../../docs/the-shift.md).
 
 | Quantity | Value | Where |
 |---|---|---|
-| Camera field of view | downward (Microdia global shutter): **63.8° air**, measured; **46.7° water** by Snell, not yet checked in water · forward (Fantech): 73.9° air, 53.6° water the same way | `measured-bars.md` §3; `src/mongla_vision/config/calibration/` |
+| Camera field of view | downward (Microdia global shutter): **63.8° air**, measured; **46.7° water** by Snell, not yet checked in water · forward (Fantech): 73.9° air, 53.6° water the same way | `measured-bars.md` §3; `src/arati_vision/config/calibration/` |
 | Heading drift at rest | **< 0.01 °/min**, p2p < 0.08° over 8 min | `measured-bars.md` |
 | Downward camera as a velocity sensor | 30 cm slides, worst error **1.09 cm** | `measured-bars.md` §13 |
 | Link load | **18.8 %** of the serial budget | `measured-bars.md` §4 |
@@ -46,16 +46,16 @@ the bug. Architecture and reasoning: [The Shift](../../../docs/the-shift.md).
 
 | count | what it is | state |
 |---|---|---|
-| **7** | **the final Mongla hull, in the CAD** (`Mongla.step`, exported 2026-11-30). Lateral tunnel pair 353.06 mm apart (sway and yaw), vertical tunnel pair 519.00 mm apart (heave and pitch), one axial unit on the hull axis at one end (surge), and a roll pair 231.51 mm apart, one pod on each side (roll and heave). Four ⌀84 mm tunnels, body fineness 4.04. All six axes are actuated; the four vertical thrusters span three axes, so one direction is redundant | read from the STEP by `tools/site/step_to_glb.py --thrusters` into `mongla_control/config/hull_geometry.yaml`, mirrored in `geometric_allocation.py` and checked against an independent reading (PR #534's fixture) |
+| **7** | **the final Arati hull, in the CAD** (`Arati.step`, exported 2026-11-30). Lateral tunnel pair 353.06 mm apart (sway and yaw), vertical tunnel pair 519.00 mm apart (heave and pitch), one axial unit on the hull axis at one end (surge), and a roll pair 231.51 mm apart, one pod on each side (roll and heave). Four ⌀84 mm tunnels, body fineness 4.04. All six axes are actuated; the four vertical thrusters span three axes, so one direction is redundant | read from the STEP by `tools/site/step_to_glb.py --thrusters` into `arati_control/config/hull_geometry.yaml`, mirrored in `geometric_allocation.py` and checked against an independent reading (PR #534's fixture) |
 | **5** | the earlier CAD, to 2026-12-03: the same tunnels and axial unit with no roll pair, lateral pair 350.00 mm apart, so roll was unactuated and refused | git history; `measured-bars.md` §115 |
-| **8** | the old **Dubomini** vehicle: `vectored_6dof`, 8 × T200, M1–M4 horizontal at 45°, M5–M8 vertical | the firmware's default frame (`FRAME_CLASS` 0), not the one this vehicle flies. The vehicle sets `FRAME_CLASS` 4 (`mongla`), the seven-thruster hull in the owner's output order, and flew it by hand on 2026-12-14. `allocation.py` predicts what that frame will deliver, from the geometry in `geometric_allocation.py` |
+| **8** | the old **Dubomini** vehicle: `vectored_6dof`, 8 × T200, M1–M4 horizontal at 45°, M5–M8 vertical | the firmware's default frame (`FRAME_CLASS` 0), not the one this vehicle flies. The vehicle sets `FRAME_CLASS` 4 (`arati`), the seven-thruster hull in the owner's output order, and flew it by hand on 2026-12-14. `allocation.py` predicts what that frame will deliver, from the geometry in `geometric_allocation.py` |
 
 So a number that came from a competition run (RoboSub 2023/2025) belongs to an older
 vehicle, not to this hull. **Say which hull a number belongs to.**
 
 The earlier vehicles, **Duburi 4.5** (grabber, dropper, torpedo) and **Dubomini 2.0** (agile,
-no manipulator), ran the stack this repository grew from. The workspace name `mongla_ws` and
-the `/mongla/*` namespace are kept for the test vehicle's tooling and are not renamed.
+no manipulator), ran the stack this repository grew from. The workspace name `arati_ws` and
+the `/arati/*` namespace are kept for the test vehicle's tooling and are not renamed.
 
 ## Where a number belongs
 

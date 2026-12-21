@@ -1,0 +1,131 @@
+# ============================================================================
+#  NOTE: THIS FILE IS NOT LOADED AT RUNTIME.  (B49)
+#
+#  This is the file that already burned us once: switching the Pi cameras to the
+#  low-latency source by editing it changed NOTHING -- the launch came up on the
+#  old source, published frames, ran detections, and logged no error. The only
+#  symptom was a latency number that did not move.
+#
+#  The loaded copy is `CAMERA_PROFILES` in `arati_vision/config.py`;
+#  `test_camera_profiles.py` is the mechanism that keeps the two in step. Set a
+#  value for real with a launch arg or `--ros-args -p <name>:=<value>`.
+# ============================================================================
+# arati_vision -- named camera profiles (mirrors CAMERA_PROFILES in
+# arati_vision/config.py). Edit either; keep them in sync.
+#
+# Pick a profile at launch with -p profile:=<name>. To override fields
+# inline, set the source-specific params (device / topic / width / ...).
+
+arati_vision:
+  cameras:
+    # Dev machine — Logitech USB RGB webcam on /dev/video4.
+    # /dev/video0,2 are IR cameras (Windows Hello); skip those.
+    # Override at runtime:  device:=N
+    laptop:
+      source:   webcam
+      device:   4
+      width:    1280
+      height:   720
+      fps:      30
+      frame_id: laptop_cam
+
+    logitech:
+      source:   webcam
+      device:   4
+      width:    1280
+      height:   720
+      fps:      30
+      frame_id: laptop_cam
+
+    # ── Raspberry Pi 5 + AI HAT+ ────────────────────────────────────────────
+    # MEASURED on the vehicle with raw `v4l2-ctl --stream-mmap`, not requested
+    # and not assumed. device_path, not device: an index is not port-stable.
+    #
+    # The forward stereo pair: two identical DECXIN AR0234 global-shutter
+    # modules, named left and right by USB port in
+    # kutum/system/udev/99-arati-cameras.rules (which also says how left was
+    # measured). Kutum 2026-12-03: MJPG 1280x720 requested at 60 delivers
+    # 60.06 fps; at 120, 119.99 with both streaming on separate buses.
+    #
+    # 60 rather than 120 because the Hailo-8 serves all detectors at about 99
+    # inferences a second together, and each frame costs 6.84 ms to decode.
+    # backlight_compensation is the bridge's TRIGGER MODE (0 = free running),
+    # stored across power cycles, so it is set at every open.
+    #
+    # No calibration is held for either unit yet: the Fantech's file records
+    # the Fantech's USB id and is refused for a DECXIN.
+    pi_forward:
+      # LEFT, and what every single-camera forward graph opens.
+      source:      v4l2
+      device_path: /dev/arati_cam_forward
+      width:       1280
+      height:      720
+      fps:         60
+      fourcc:      MJPG
+      controls:    {backlight_compensation: 0}
+      frame_id:    forward_cam
+
+    pi_forward_right:
+      # RIGHT. Capture and, later, stereo; nothing detects on it yet.
+      source:      v4l2
+      device_path: /dev/arati_cam_forward_right
+      width:       1280
+      height:      720
+      fps:         60
+      fourcc:      MJPG
+      controls:    {backlight_compensation: 0}
+      frame_id:    forward_right_cam
+
+    # The SONIX GLOBAL SHUTTER -- bottom, and the optical-flow velocity sensor
+    # that stands in for the DVL. Global shutter is the right sensor for that
+    # for a reason no frame rate shows: a rolling shutter skews the frame while
+    # the hull moves, corrupting the very displacement flow measures.
+    #
+    # 640x400 also runs at 210 and gives 40 more rows of floor texture for
+    # free. Kept at 360 because every calibration and bench number we hold was
+    # taken there -- fx is unchanged at the same width, cy is not.
+    #
+    # `mono: true` here, or `dwn_detect:=false` at launch, decodes to one
+    # channel at the source: flow reads intensity only. A camera a detector
+    # also reads must stay colour.
+    pi_downward:
+      source:      v4l2
+      device_path: /dev/arati_cam_downward
+      width:       640
+      height:      360
+      fps:         210
+      fourcc:      MJPG
+      frame_id:    downward_cam
+      controls:    {auto_exposure: 3, exposure_dynamic_framerate: 1}
+
+    # Generic USB camera roles (no calibration declared). The vehicle uses pi_*.
+    # Bench override: -p device:=N at launch (no file edit needed).
+    forward:
+      source:   webcam
+      device:   0
+      width:    640
+      height:   480
+      fps:      30
+      frame_id: forward_cam
+
+    # Blue Robotics Low-Light H264 USB (Bus 001 Device 010: ID 32e4:9422).
+    # Default /dev/video4 on bench; confirm with: v4l2-ctl --list-devices
+    downward:
+      source:   webcam
+      device:   2
+      width:    640
+      height:   480
+      fps:      30
+      frame_id: downward_cam
+
+    # Not discovery: this opens /dev/video0, whatever is there. Name another
+    # device with device:=N, or a stable path with device_path:=/dev/v4l/...,
+    # on camera_node; discover_on_start:=true only LOGS which device sits at
+    # which index.
+    auto:
+      source:   webcam
+      device:   0
+      width:    640
+      height:   480
+      fps:      30
+      frame_id: auto_cam

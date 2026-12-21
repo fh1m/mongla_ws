@@ -1,6 +1,6 @@
 # The depth D-term differentiates a 20 Hz sample-and-hold baro at 500 Hz (the raw derivative spikes 25×)
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 The Bar30 is read at about 20 Hz. The depth PID runs at 500 Hz on the held value. Its derivative-on-measurement is therefore 0 for 24 cycles, and on the 25th cycle it is `Δdepth/0.002 s`, which is 25 times the true rate. The 20 Hz one-pole D filter reduces that impulse to a peak of about 5× the true rate followed by a decay to 0, repeating every 50 ms. Baro noise reaches D with a gain of 500 instead of 20. This is the likely reason `DEPTH_D` had to be cut from 0.2 to 0.01 in the water.

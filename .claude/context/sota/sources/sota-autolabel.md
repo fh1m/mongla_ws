@@ -1,6 +1,6 @@
 # SOTA 2026 — deployable edge object detector with minimal human labelling
 
-Research pass for Mongla (Raspberry Pi 5 + Hailo-8, `.hef`, INT8, 640×640, CNN-only).
+Research pass for Arati (Raspberry Pi 5 + Hailo-8, `.hef`, INT8, 640×640, CNN-only).
 Every claim below carries a source link and a number. Unverified claims are quarantined
 in the last section.
 
@@ -493,7 +493,7 @@ number**: a row measured on an i.i.d. split is not comparable to one measured ac
 | **Box-level active detection (BiB)** † ([arXiv 2303.13089](https://arxiv.org/pdf/2303.13089)) | **10 %** of images | **97 %** of fully-supervised Fast R-CNN | VOC07 i.i.d. | — | method-level, architecture-agnostic |
 | **Frozen DINOv3 + linear head** ([arXiv 2604.00313](https://arxiv.org/abs/2604.00313)) | **13 images/class (≈4 %)** | **81.8 %** macro F1; **144/class → 88.5 %** vs fully supervised ConvNeXt **88.9 %** | **underwater** (AQUA20), *classification* | ViT-B/16 frozen; ViT-S/16 = **7.99 ms/img on A10**, 2381 img/s @batch 16 | **No** — ViT; and it classifies, it does not localise |
 | **SAM 3 → TinyViT distillation** ([arXiv 2604.27128](https://arxiv.org/pdf/2604.27128)) | dataset-dependent | MOTA **92.29 %**, IDF1 **96.15 %** (−1.68 / −0.84 pp vs teacher) | video tracking | teacher peak **19.52 GB**; student **6.49 GB**, **1.18 FPS on A10** | **No** — TinyViT student; Orin-NX fit is **analytic, not measured** |
-| **Hand labelling (today's Mongla baseline)** | **100 %** — 10 188 images archived | mAP50 **0.9950** on 3 models → cross-session recall **29.2 / 72.7 / 68.3 %** | **cross-session, held-out** | zero | **Yes** — yolo11n → `.hef` |
+| **Hand labelling (today's Arati baseline)** | **100 %** — 10 188 images archived | mAP50 **0.9950** on 3 models → cross-session recall **29.2 / 72.7 / 68.3 %** | **cross-session, held-out** | zero | **Yes** — yolo11n → `.hef` |
 
 **Baseline the table is priced against.** On Hailo-8 at 640×640, `yolov11n` is
 **39.0 float → 37.5 INT8 mAP at 185 FPS** and `yolo26n` is **40.0 → 38.4 at 155 FPS**;

@@ -6,8 +6,8 @@ description: Fine-tune a YOLO detection model for a competition target and put i
 # Train a model and put it on the vehicle
 
 The vehicle runs a compiled Hailo `.hef`, not the `.pt`. A model is three
-files with the same **stem**, side by side in `src/mongla_vision/models/`
-(and `~/models` on the vehicle, which `./build_mongla.sh` mirrors in):
+files with the same **stem**, side by side in `src/arati_vision/models/`
+(and `~/models` on the vehicle, which `./build_arati.sh` mirrors in):
 
 | file | what it is | without it |
 |---|---|---|
@@ -47,7 +47,7 @@ never positive.
 
 ```bash
 yolo train data=datasets/<task>/<task>.yaml model=yolov8n.pt epochs=100 imgsz=640
-cp runs/detect/train/weights/best.pt src/mongla_vision/models/<stem>.pt
+cp runs/detect/train/weights/best.pt src/arati_vision/models/<stem>.pt
 ```
 
 yolov8n, not yolo11n: equal accuracy after INT8, one context instead of three, and
@@ -55,7 +55,7 @@ yolov8n, not yolo11n: equal accuracy after INT8, one context instead of three, a
 
 ## 3. Write the sidecar
 
-`src/mongla_vision/models/<stem>.yaml` — copy `gate_sharks.yaml` and edit:
+`src/arati_vision/models/<stem>.yaml` — copy `gate_sharks.yaml` and edit:
 `names` (index -> class, exactly as trained) and `recommended_conf` (the bar
 you **measured** on held-out footage, with the false-positive rate beside
 it). Record the measurement in `.claude/context/measured-bars.md`.
@@ -81,19 +81,19 @@ and every setting that changes during a run, is in
 Nothing to edit in a config file — the model is chosen by **stem**:
 
 ```bash
-./build_mongla.sh
-ros2 launch mongla_manager bringup.launch.py vision:=true fwd_model:=<stem>
+./build_arati.sh
+ros2 launch arati_manager bringup.launch.py vision:=true fwd_model:=<stem>
 ```
 
-or put `fwd_model: <stem>` in `~/mongla/deck/bringup.yaml`. A mission picks it
-with `mongla.set_model('<stem>')` and `mongla.set_classes('<class>')`, and
+or put `fwd_model: <stem>` in `~/arati/deck/bringup.yaml`. A mission picks it
+with `arati.set_model('<stem>')` and `arati.set_classes('<class>')`, and
 `test_missions_only_name_classes_a_model_emits.py` fails if a mission names
 a class the model does not emit.
 
 ## 6. Verify before water
 
 ```bash
-ros2 run mongla_vision vision_check --camera forward --require-class <class>
+ros2 run arati_vision vision_check --camera forward --require-class <class>
 python3 tools/studies/composed_lock_harness.py --help      # detection rung on archive footage
 ```
 

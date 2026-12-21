@@ -1,6 +1,6 @@
 # Payload channels survive disarm and every failsafe, pca9685_aux::healthy() cannot fail, and there is no PAYLOAD_FIRE command (TASKS §7, still open)
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 `TASKS_FROM_DUBURI_WS.md` §7 (added 2026-08-03) asked for three things:

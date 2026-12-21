@@ -1,11 +1,11 @@
 """Every capability module in EVERY package is reached, or says why not.
 
-The gap this closes. `mongla_vision/test/test_no_capability_is_built_and_
+The gap this closes. `arati_vision/test/test_no_capability_is_built_and_
 unreachable.py` is this repo's guard against its own oldest and most expensive
 defect -- code that is correct, tested, and not on the vehicle. It works. It also
 scans exactly ONE of the packages:
 
-    for p in sorted((_PKG / 'mongla_vision').rglob('*.py')):
+    for p in sorted((_PKG / 'arati_vision').rglob('*.py')):
 
 Its `_imported_by()` already searches the whole tree for importers, so only the
 module side was scoped -- and it is scoped because the file lives in that
@@ -15,28 +15,28 @@ have never been checked at all.
 Applying that file's own logic to the rest found four unreachable modules, 875
 lines, and one of them is the allocator for the hull now being built:
 
-    mongla_control/geometric_allocation.py        336   the 5-thruster hull's allocator
-    mongla_control/hydrodynamics.py               294   the mass band hull_geometry.yaml cites
-    mongla_control/nav_filter.py                  138
-    mongla_manager/estimator/thrust_model.py      107
+    arati_control/geometric_allocation.py        336   the 5-thruster hull's allocator
+    arati_control/hydrodynamics.py               294   the mass band hull_geometry.yaml cites
+    arati_control/nav_filter.py                  138
+    arati_manager/estimator/thrust_model.py      107
 
 And the first count was 114, which was wrong. The sweep that produced it used
 `(^|[^\\w.])<stem>` to find imports -- excluding a leading dot, which rejects
-`from .srot_fc import` and `from mongla_control.fc.srot_fc import`, i.e. nearly
+`from .srot_fc import` and `from arati_control.fc.srot_fc import`, i.e. nearly
 every real import in the tree. Reported as a finding it would have been absurd and
 the guard would have been ignored. Look at the value, not the reasoning.
 
 Scope, so the two files cannot disagree. This file owns the six non-vision
-packages. `mongla_vision` stays with its own guard, which holds the vision
+packages. `arati_vision` stays with its own guard, which holds the vision
 register. Nothing is listed twice, and `test_the_vision_guard_still_exists` fails
 if that file is moved or renamed so the split cannot silently become a hole.
 
 Why matching by stem is not enough, once more than one package is in scope.
 Three basenames are ambiguous across packages -- `factory.py`, `health.py` and
-`draw.py` appear twice each (`health.py` in `mongla_manager` and
-`mongla_vision/anchor`). The vision guard matches on stem,
-so `mongla_vision/anchor/health.py` is currently satisfied by ANY import of a
-module called `health` -- including `mongla_manager`'s unrelated one, which is
+`draw.py` appear twice each (`health.py` in `arati_manager` and
+`arati_vision/anchor`). The vision guard matches on stem,
+so `arati_vision/anchor/health.py` is currently satisfied by ANY import of a
+module called `health` -- including `arati_manager`'s unrelated one, which is
 imported twice. It happens to be genuinely wired today, so the assertion is right
 by luck rather than by construction. Extending stem matching to the whole tree
 would turn that luck into routine false passes, and a guard that passes wrongly is
@@ -53,10 +53,10 @@ import pytest
 _ROOT = pathlib.Path(__file__).resolve().parents[1]
 _SRC = _ROOT / 'src'
 
-# This file's scope. mongla_vision is deliberately excluded -- see the docstring.
-_OWNED = ('mongla_batighor', 'mongla_control', 'mongla_localization',
-          'mongla_manager', 'mongla_planner')
-_VISION_GUARD = _SRC / 'mongla_vision' / 'test' / \
+# This file's scope. arati_vision is deliberately excluded -- see the docstring.
+_OWNED = ('arati_batighor', 'arati_control', 'arati_localization',
+          'arati_manager', 'arati_planner')
+_VISION_GUARD = _SRC / 'arati_vision' / 'test' / \
     'test_no_capability_is_built_and_unreachable.py'
 
 
@@ -73,7 +73,7 @@ def _entry_points() -> set:
 
 
 # The full dotted module, not its package. Taking rsplit('.', 1)[0] gives
-# `mongla_manager` for every entry point, which exempts NOTHING and then flags
+# `arati_manager` for every entry point, which exempts NOTHING and then flags
 # bringup_check, course_survey, flare_order_send and srot_autotune -- all four of
 # which are documented `ros2 run` commands. A guard whose first run reports four
 # false positives is a guard that gets switched off.
@@ -86,7 +86,7 @@ WIRED: dict = {}
 # NOT wired, ON PURPOSE, each with the consumer it needs. A row here is a debt
 # with a name, not a silent gap. Same contract as the vision register.
 DEFERRED = {
-    'mongla_control/mongla_control/hydrodynamics.py': (
+    'arati_control/arati_control/hydrodynamics.py': (
         'computes the added-mass coefficients and the 8.0-13.6 kg mass band that '
         '`hull_geometry.yaml` cites, from the hull shape alone. No control '
         'consumer: every number it produces is an ENVELOPE, and the thing control '
@@ -94,14 +94,14 @@ DEFERRED = {
         '2 % shape error swamps. Waits on the float test (half an hour, sealed '
         'hull, find the ballast that hovers), after which the measured value is '
         'what gets shipped and this stays a cross-check rather than a source.'),
-    'mongla_control/mongla_control/nav_filter.py': (
+    'arati_control/arati_control/nav_filter.py': (
         'alpha-beta smoothing for REPLAY, not the vehicle: '
         '`tools/pool/srot_replay.py` imports its DepthFilter and HeadingFilter '
         'to re-tune them against a recorded dive. No node imports it, so it is not '
-        'WIRED. Vehicle fusion is the RIEKF in mongla_localization and heading '
+        'WIRED. Vehicle fusion is the RIEKF in arati_localization and heading '
         'is the board\'s own (`yaw_source.BoardYaw`); do not reach for this as an '
         'estimator.'),
-    'mongla_manager/mongla_manager/estimator/thrust_model.py': (
+    'arati_manager/arati_manager/estimator/thrust_model.py': (
         'maps commanded thrust to expected RPM so a demand can be checked against '
         'what the thrusters actually did. Blocked on ROADMAP G2: 958/958 ESC '
         'frames read exactly 0 with nothing attached, so there is no RPM to model '
@@ -162,10 +162,10 @@ def _imported_by(rel: str) -> list:
 
 
 def test_the_vision_guard_still_exists():
-    """This file owns the packages in _OWNED and delegates mongla_vision. If that file is
+    """This file owns the packages in _OWNED and delegates arati_vision. If that file is
     moved or renamed, the split becomes a hole and nothing else would notice."""
     assert _VISION_GUARD.is_file(), (
-        f'{_VISION_GUARD.relative_to(_ROOT)} is gone. mongla_vision is then '
+        f'{_VISION_GUARD.relative_to(_ROOT)} is gone. arati_vision is then '
         f'unguarded: either add it to _OWNED here or restore that file.')
 
 
@@ -224,13 +224,13 @@ def test_every_capability_module_is_in_the_register():
 def test_the_matcher_is_package_aware_not_stem_aware():
     """The regression guard for this file's own matcher.
 
-    `health.py` exists in `mongla_manager` and in `mongla_vision/anchor`. A stem
+    `health.py` exists in `arati_manager` and in `arati_vision/anchor`. A stem
     matcher reports both wired as soon as ANY `health` is imported,
     which is how a guard starts passing for the wrong reason. Assert that two
     same-named modules in different packages resolve to different importer sets.
     """
-    a = 'mongla_manager/mongla_manager/health.py'
-    b = 'mongla_vision/mongla_vision/anchor/health.py'
+    a = 'arati_manager/arati_manager/health.py'
+    b = 'arati_vision/arati_vision/anchor/health.py'
     assert (_SRC / a).is_file() and (_SRC / b).is_file(), 'fixtures moved'
     ha, hb = set(_imported_by(a)), set(_imported_by(b))
     assert ha and hb, f'both should be wired: manager/health={ha}, anchor/health={hb}'

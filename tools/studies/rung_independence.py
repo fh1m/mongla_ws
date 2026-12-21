@@ -94,8 +94,8 @@ def main() -> int:
     # count: mutual nearest-neighbour matches between the reference and now.
     xfeat = None
     if a.xfeat:
-        sys.path.insert(0, 'src/mongla_vision')
-        from mongla_vision.anchor.xfeat_onnx import XFeatONNX
+        sys.path.insert(0, 'src/arati_vision')
+        from arati_vision.anchor.xfeat_onnx import XFeatONNX
         xfeat = XFeatONNX(a.xfeat)
     else:
         print('(no --xfeat model given; the xf column will read --)')

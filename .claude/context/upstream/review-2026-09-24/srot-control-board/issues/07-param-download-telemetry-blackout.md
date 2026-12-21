@@ -1,6 +1,6 @@
 # A PARAM download blacks out VFR_HUD (depth), SYS_STATUS (baro and leak health), LEAK and BATTERY for 10–15 s, against the scheduler's own rule
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 While any station is downloading the parameter list, the stream scheduler sends only HEARTBEAT, ESC_STATUS and ATTITUDE. The comment directly above that branch states the rule: "Anything a MISSION depends on belongs above this guard." The companion's depth feed (`VFR_HUD`), baro and leak health (`SYS_STATUS`), `NAMED_VALUE_FLOAT LEAK`, `SCALED_PRESSURE2` and `BATTERY_STATUS` are all below the guard. Any `PARAM_REQUEST_LIST`, for example from Bondor opening its Setup tab, blinds an autonomous run to depth and leak for the length of the download.

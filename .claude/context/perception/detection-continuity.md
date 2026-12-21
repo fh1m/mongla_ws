@@ -15,7 +15,7 @@ because nothing had ever measured one.** `check_tracker.py` came closest and
 collapsed it to a scalar: a 5 % "predicted ratio" is one 400 ms blackout or a
 hundred single-frame flickers, reported identically.
 
-`mongla_vision/continuity.py` is the missing ruler. Pure functions over
+`arati_vision/continuity.py` is the missing ruler. Pure functions over
 observations — no ROS, no camera, no model — so a live topic, a bag and an
 offline replay are all scored the same way.
 
@@ -194,7 +194,7 @@ now.
 
 - **Ego-motion compensation.** [EMAP](https://arxiv.org/abs/2404.03110) cuts ID
   switches **73 %** on OC-SORT — our tracker — by decoupling camera motion from
-  object trajectories. We publish body rates at 50 Hz (`/mongla/imu_rates`) and
+  object trajectories. We publish body rates at 50 Hz (`/arati/imu_rates`) and
   the image shift is `f * rate * dt`, the same sum `flow_node` de-rotates with.
   Not yet connected.
   **Recorded so it is not re-derived: an IMM filter bank is the wrong tool** —
@@ -323,7 +323,7 @@ in is a fact about the pool. What to do about it is not something three venues
 know:
 
 ```
-ros2 run mongla_vision water_check              # live camera
+ros2 run arati_vision water_check              # live camera
 python3 tools/pool/water_check.py --video clip.mkv   # a recording
 python3 tools/bench/footage_inventory.py              # the same statistics per ARCHIVE clip
 ```

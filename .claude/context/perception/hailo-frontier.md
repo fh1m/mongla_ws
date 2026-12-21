@@ -12,7 +12,7 @@
 Most robots that see run on NVIDIA. That is a reasonable default and we are not against it. We
 are against defaults nobody can explain.
 
-Mongla is ours from the firmware to the thruster: the board (**Hengla**), the wire, the
+Arati is ours from the firmware to the thruster: the board (**Hengla**), the wire, the
 companion (**Kutum**), the models, the missions. The vision accelerator is the one part we did
 not design, so we picked the one we could understand end to end: a fixed-function dataflow chip
 that does nothing but multiply the numbers a network is made of, at about **2.5 W typical**
@@ -187,7 +187,7 @@ least 90 % of its solo rate and its p95 latency grows by less than 2 ms.
 ### 5. What the runtime offers that we were not using (read from its source, 2026-11-11)
 
 The v4.24.0 source is on Kutum, and its Python surface was read against what
-`mongla_vision/detection/` calls.
+`arati_vision/detection/` calls.
 
 | feature | state | what was measured or decided |
 |---|---|---|

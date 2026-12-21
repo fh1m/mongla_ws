@@ -15,7 +15,7 @@ against the code that will actually receive it:
                                it; `b` is one of its `choices` (if it has any);
                                a model stem has a `<stem>.yaml` sidecar
   ros2 run PKG EXE             EXE is a console_script of PKG
-  ... mongla VERB --flag x     parsed by the real `mongla` CLI parser
+  ... arati VERB --flag x     parsed by the real `arati` CLI parser
   ... mission NAME             NAME is a mission module with a run()
   ... mission --file PATH       PATH is a valid timed-mission JSON file
 
@@ -49,7 +49,7 @@ HISTORY = ('measured-bars.md', 'BUGS.md', '/sota/', '/scouting/', '/upstream/',
            '/future/', '/archive/', 'CHANGELOG', '/plans/', 'DECISIONS.md',
            '/research/', 'bumblebee-study')
 
-# Args whose value names a model stem in mongla_vision/models/.
+# Args whose value names a model stem in arati_vision/models/.
 MODEL_ARGS = {'fwd_model', 'dwn_model', 'model', 'model_name'}
 # Args whose value is a CSV registry of stems, `stem` or `alias=stem`.
 MODEL_CSV_ARGS = {'models', 'fwd_models', 'dwn_models'}
@@ -125,7 +125,7 @@ def _launch_ast():
 
 
 def missions() -> set[str]:
-    d = ROOT / 'src/mongla_planner/mongla_planner/missions'
+    d = ROOT / 'src/arati_planner/arati_planner/missions'
     out = set()
     for f in d.glob('*.py'):
         if f.name.startswith('_'):
@@ -138,7 +138,7 @@ def missions() -> set[str]:
 
 
 def model_stems() -> set[str]:
-    return {p.stem for p in (ROOT / 'src/mongla_vision/models').glob('*.yaml')}
+    return {p.stem for p in (ROOT / 'src/arati_vision/models').glob('*.yaml')}
 
 
 _CAMERAS = ('forward', 'downward', 'laptop', 'dual')
@@ -146,10 +146,10 @@ _CAMERAS = ('forward', 'downward', 'laptop', 'dual')
 
 def node_names() -> set[str]:
     """Every node name the code can create: literal names, plus each
-    `mongla_<x>_{camera}` pattern expanded over the camera roles."""
+    `arati_<x>_{camera}` pattern expanded over the camera roles."""
     out: set[str] = set()
     lit = re.compile(r"(?:super\(\)\.__init__\(|Node\(|name=)\s*'([a-z_]+)'")
-    pat = re.compile(r"f'(mongla_[a-z_]*)\{[a-z_]+\}'|\['(mongla_[a-z_]*)',\s*cam\]")
+    pat = re.compile(r"f'(arati_[a-z_]*)\{[a-z_]+\}'|\['(arati_[a-z_]*)',\s*cam\]")
     for base in SRC_DIRS:
         for py in base.rglob('*.py'):
             text = py.read_text(errors='replace')
@@ -159,12 +159,12 @@ def node_names() -> set[str]:
     return out
 
 
-def mongla_parser():
+def arati_parser():
     """The real CLI parser, or None when the ROS packages are not importable."""
-    for p in ('src/mongla_control', 'src/mongla_planner', 'src/mongla_interfaces'):
+    for p in ('src/arati_control', 'src/arati_planner', 'src/arati_interfaces'):
         sys.path.insert(0, str(ROOT / p))
     try:
-        from mongla_planner.cli import _build_parser
+        from arati_planner.cli import _build_parser
     except Exception:                               # noqa: BLE001 -- no ROS here
         return None
     return _build_parser()
@@ -189,7 +189,7 @@ def _logical_lines(text: str):
 
 
 # kutum/env.sh's short names, as typed on the vehicle: a line of a ```bash block.
-_SHORT = re.compile(r'^\s*(mongla|mission)\s+([^#|;&]+)')
+_SHORT = re.compile(r'^\s*(arati|mission)\s+([^#|;&]+)')
 
 
 def commands_in(text: str):
@@ -198,10 +198,10 @@ def commands_in(text: str):
         if line.lstrip().startswith('```'):
             fenced = line.strip() == '```bash'
         elif fenced and (m := _SHORT.match(line)):
-            yield n, f'ros2 run mongla_planner {m[1]} {m[2].strip()}'
+            yield n, f'ros2 run arati_planner {m[1]} {m[2].strip()}'
         for m in _CMD.finditer(line):
             cmd = m.group(0).strip().rstrip('.,:)')
-            # Prose like "ros2 run mongla_planner mission <name>" is fine;
+            # Prose like "ros2 run arati_planner mission <name>" is fine;
             # a command with no package after the verb is prose, not a command.
             if len(cmd.split()) >= 4 or cmd.split()[1] == 'param':
                 yield n, cmd
@@ -232,7 +232,7 @@ class Checker:
         self.scripts = {k: console_scripts(v) for k, v in self.pkgs.items()}
         self.missions = missions()
         self.models = model_stems()
-        self.parser = mongla_parser()
+        self.parser = arati_parser()
         self.nodes = node_names()
         self._launch: dict[Path, dict] = {}
 
@@ -264,7 +264,7 @@ class Checker:
         if node is None or _PLACEHOLDER.search(node):
             return []
         name = node.strip('/').split('/')[-1]
-        if name.startswith('mongla') and name not in self.nodes:
+        if name.startswith('arati') and name not in self.nodes:
             return [f'no node named `{node}` -- the code creates '
                     f'{sorted(n for n in self.nodes if n.startswith(name.split("_")[0] + "_" + (name.split("_") + [""])[1]))[:4] or "none like it"}']
         return []
@@ -324,7 +324,7 @@ class Checker:
         args = [a for a in rest[1:]]
         if '--ros-args' in args:
             args = args[:args.index('--ros-args')]
-        if pkg == 'mongla_planner' and exe == 'mission':
+        if pkg == 'arati_planner' and exe == 'mission':
             if '--file' in args:
                 index = args.index('--file') + 1
                 if index >= len(args) or args[index].startswith('--'):
@@ -352,7 +352,7 @@ class Checker:
                     and names[0] not in self.missions \
                     and f'missions/{names[0]}.py' not in text:
                 return [f'no mission named `{names[0]}`']
-        if pkg == 'mongla_planner' and exe == 'mongla' and args \
+        if pkg == 'arati_planner' and exe == 'arati' and args \
                 and self.parser is not None:
             return self._check_cli(args, context)
         return []
@@ -365,7 +365,7 @@ class Checker:
                 return []
             sub = self.parser._subparsers._group_actions[0].choices
             if args[0] not in sub:
-                return [f'`mongla {args[0]}`: no such verb']
+                return [f'`arati {args[0]}`: no such verb']
             return []
         import contextlib
         import io
@@ -377,7 +377,7 @@ class Checker:
         except SystemExit as e:
             if e.code:
                 msg = err.getvalue().strip().splitlines()
-                return [f'`mongla {" ".join(args)}`: '
+                return [f'`arati {" ".join(args)}`: '
                         f'{msg[-1] if msg else "rejected by the CLI"}']
         return []
 

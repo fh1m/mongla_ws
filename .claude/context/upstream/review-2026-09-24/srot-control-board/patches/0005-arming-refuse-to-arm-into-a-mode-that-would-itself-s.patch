@@ -26,7 +26,7 @@ The MOTOR_TUNE OLED hint changes to "MTune: arm, then select".
 The joystick-button arm path does not go through canArm and is untouched
 (tracked upstream as issue #6).
 
-Companion: mongla_ws's autotune/motor_tune already arm first and then set
+Companion: arati_ws's autotune/motor_tune already arm first and then set
 the mode, so they are unaffected. ARCHITECTURE.md and PARAMETERS.md
 updated.
 

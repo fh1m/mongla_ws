@@ -7,9 +7,9 @@
 f=$(python3 -c "import sys,json; print((json.load(sys.stdin).get('tool_input') or {}).get('file_path',''))" 2>/dev/null)
 case "$f" in
   *.py)
-    if ! python3 -m py_compile "$f" 2>/tmp/mongla_pycheck.err; then
+    if ! python3 -m py_compile "$f" 2>/tmp/arati_pycheck.err; then
       echo "[Hook] py_compile FAILED: $f"
-      tail -5 /tmp/mongla_pycheck.err
+      tail -5 /tmp/arati_pycheck.err
     elif command -v ruff >/dev/null 2>&1; then
       out=$(ruff check --isolated --select F,E9 --target-version py310 --no-cache \
             --output-format concise "$f" 2>&1) || { echo "[Hook] ruff:"; echo "$out" | head -12; }

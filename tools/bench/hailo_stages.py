@@ -33,11 +33,11 @@ import threading
 import time
 
 
-sys.path.insert(0, os.path.expanduser('~/mongla_ws/src/mongla_vision'))
+sys.path.insert(0, os.path.expanduser('~/arati_ws/src/arati_vision'))
 import cv2  # noqa: E402
 
-from mongla_vision.detection.hailo import HailoDetector  # noqa: E402
-from mongla_vision.detection import hailo as H  # noqa: E402
+from arati_vision.detection.hailo import HailoDetector  # noqa: E402
+from arati_vision.detection import hailo as H  # noqa: E402
 
 STAGES = ('lock', 'letterbox', 'ready', 'chip', 'nms', 'boxes')
 
@@ -129,12 +129,12 @@ def main() -> int:
     ap.add_argument('--pair-hz', type=float, default=60.0)
     ap.add_argument('--seconds', type=float, default=15.0)
     ap.add_argument('--frame', default='', help='an image; default one frame of --device')
-    ap.add_argument('--device', default='/dev/mongla_cam_downward')
+    ap.add_argument('--device', default='/dev/arati_cam_downward')
     a = ap.parse_args()
 
     def hef(m):
         return m if m.endswith('.hef') else os.path.expanduser(
-            f'~/mongla_ws/src/mongla_vision/models/{m}.hef')
+            f'~/arati_ws/src/arati_vision/models/{m}.hef')
     f = frame_from(a.frame, a.device)
     first = HailoDetector(model_path=hef(a.model), conf=0.15)
     dets = [('first', first, f, a.hz)]

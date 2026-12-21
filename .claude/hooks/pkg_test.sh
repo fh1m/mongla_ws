@@ -6,7 +6,7 @@
 # launch file or config) runs the two doc guards instead, because docs drift from
 # code silently: the retired-stack sweep and the book's reachability/title checks.
 # Advisory only (always exits 0) so it never blocks an edit. Prepends src/<pkg> to PYTHONPATH so the EDITED source is imported, not
-# the stale colcon-installed copy (build_mongla.sh copies, it does not symlink-install).
+# the stale colcon-installed copy (build_arati.sh copies, it does not symlink-install).
 #
 # Path-independent: resolves the workspace from CLAUDE_PROJECT_DIR (set by the harness for
 # hook subprocesses) or from this script's location, so it works for any teammate's checkout.
@@ -26,7 +26,7 @@ case "$f" in
         echo "[Hook] doc guards (retired stack, book reachability and titles, wiki round trip)"
         ( cd "$WS" && python3 -m pytest -q -p no:anyio -p no:cacheprovider \
             test/test_the_retired_stack_stays_retired.py \
-            src/mongla_manager/test/test_docs_contract.py \
+            src/arati_manager/test/test_docs_contract.py \
             test/test_the_wiki_is_built_from_the_book.py 2>&1 | tail -15 )
         ;;
     esac

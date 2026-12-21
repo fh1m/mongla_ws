@@ -16,7 +16,7 @@ target labelled in every frame.
 # FALSIFIER: --selftest feeds a synthetic stream with a known 3 s unbridged gap.
 import sys, time, collections
 import rclpy
-from mongla_interfaces.msg import DetectionFrame
+from arati_interfaces.msg import DetectionFrame
 
 BRIDGE_WINDOW_S = 2.0
 
@@ -66,8 +66,8 @@ def main(secs):
                     ages[c].append(now - (m.header.stamp.sec + m.header.stamp.nanosec * 1e-9))
             return det, lock
         d, l = mk(c)
-        n.create_subscription(DetectionFrame, f'/mongla/vision/{c}/detections', d, 10)
-        n.create_subscription(DetectionFrame, f'/mongla/vision/{c}/lock', l, 10)
+        n.create_subscription(DetectionFrame, f'/arati/vision/{c}/detections', d, 10)
+        n.create_subscription(DetectionFrame, f'/arati/vision/{c}/lock', l, 10)
     end = time.time() + secs
     while time.time() < end: rclpy.spin_once(n, timeout_sec=0.1)
     for c in ev:

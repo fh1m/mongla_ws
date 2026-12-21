@@ -1,7 +1,7 @@
-# RoboSub Team Intelligence — Mongla Vision Roadmap
+# RoboSub Team Intelligence — Arati Vision Roadmap
 
 This folder tracks competitive intelligence from top RoboSub teams, organized
-as actionable insights for the Mongla / Duburi AUV vision and autonomy stack.
+as actionable insights for the Arati / Duburi AUV vision and autonomy stack.
 
 ## Files
 
@@ -13,7 +13,7 @@ as actionable insights for the Mongla / Duburi AUV vision and autonomy stack.
 
 1. After each competition season, add a new file: `<teamname>-<year>.md`
 2. Extract **transferable techniques** — not just what they did, but WHY it beats our current approach
-3. Map each insight to a planned Mongla implementation in the "Adoption Plan" section of each file
+3. Map each insight to a planned Arati implementation in the "Adoption Plan" section of each file
 4. Update `ROADMAP.md` with prioritized items
 
 ## Adoption priority guide

@@ -1,5 +1,5 @@
 {
- "_source": "read off the live SROT board over MAVLink, /dev/ttyUSB0 @115200 from mongla.local, 2026-09-23",
+ "_source": "read off the live SROT board over MAVLink, /dev/ttyUSB0 @115200 from arati.local, 2026-09-23",
  "_firmware_rev": "bff7400",
  "_coverage": "EVERY name in bench_api.cpp's s_bench_params -- 37 of 37, none missing. An earlier version of this file carried 20, which left roll/pitch I/D/FF/IMAX, both ANG_*_P, DEPTH_* and the TRIM/THR_TRIM group silently at config.h defaults. That is the same class of divergence as PILOT_YAW_RATE and it is now closed by test_the_capture_covers_every_bench_parameter.",
  "_why": "config.h defaults are NOT what this vehicle runs. PILOT_YAW_RATE ships at 45.0 and reads back 160.0 -- a 3.556x error on every yaw torque computed from the defaults.",

@@ -5,7 +5,7 @@
 # catches a person's push. It cannot catch git-ai's: its daemon pushes notes
 # with --no-verify and core.hooksPath=/dev/null, so no hook runs. That push is
 # refused by the git git-ai is configured to use (its `git_path`), a wrapper
-# that rejects any push naming refs/notes (bead mongla_ws-4et).
+# that rejects any push naming refs/notes (bead arati-4et).
 _notes_refs=$(mktemp)
 cat > "$_notes_refs"
 if grep -qE '(^| )refs/notes/' "$_notes_refs"; then

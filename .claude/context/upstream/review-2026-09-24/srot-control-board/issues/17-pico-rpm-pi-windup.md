@@ -1,6 +1,6 @@
 # Pico RPM PI loop: the integrator winds up against the output clamp, slew and spin floor, integrates on telemetry up to 500 ms old, and the config values are not range-checked
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 In closed-loop RPM mode (`RPM_LOOP=1`), the Pico's PI integrator is clamped to ±1 **on its own**. The level it contributes to is then clamped, slew-limited and pushed to the spin floor, and none of that feeds back into the integrator. It keeps integrating while the output is pinned. The "integrate only on a real measurement" gate also allows any telemetry up to `PRESENT_TIMEOUT_MS` = 500 ms old, so a stale RPM is integrated at the full loop rate. The gains, idle, filter and slew in the config frame are accepted without range checks. The ESP32 forwards whatever `params::set()` accepted, and that is not range-checked either.

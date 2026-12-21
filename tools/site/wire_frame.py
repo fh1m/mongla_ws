@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One verb, on the wire -- the byte figure on the site, generated, not drawn.
 
-`mongla move_forward 3 --gain 40` leaves the Pi as ONE MAVLink 2 frame. This
+`arati move_forward 3 --gain 40` leaves the Pi as ONE MAVLink 2 frame. This
 tool builds that frame with the project's own verb table (`srot_moves._build_params`)
 and its own wire constants (`srot_protocol`), packs it with pymavlink exactly as
 `SrotFC._command_long` does, decodes it back field by field, and writes the
@@ -30,7 +30,7 @@ sys.path.insert(1, str(Path(__file__).resolve().parents[1]))  # tools/: shared l
 from _site_splice import splice  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-PKG = ROOT / 'src' / 'mongla_control' / 'mongla_control'
+PKG = ROOT / 'src' / 'arati_control' / 'arati_control'
 
 # The example verb. Ordinary on purpose: the figure explains the wire, not an
 # exotic command.
@@ -40,12 +40,12 @@ HEADER = 10                # MAVLink 2 header, STX through the 3-byte msgid
 
 
 def _load_fc():
-    """Import mongla_control.fc WITHOUT the package __init__, which pulls in the
+    """Import arati_control.fc WITHOUT the package __init__, which pulls in the
     ROS action types. The fc subpackage is deliberately import-light."""
-    pkg = types.ModuleType('mongla_control')
+    pkg = types.ModuleType('arati_control')
     pkg.__path__ = [str(PKG)]
-    sys.modules.setdefault('mongla_control', pkg)
-    from mongla_control.fc import srot_moves, srot_protocol
+    sys.modules.setdefault('arati_control', pkg)
+    from arati_control.fc import srot_moves, srot_protocol
     return srot_moves, srot_protocol
 
 
@@ -120,7 +120,7 @@ def render(raw: bytes, sp) -> str:
     return (
         f'  <figure class="wire" aria-label="The {len(raw)}-byte MAVLink 2 frame for {VERB}">\n'
         f'   <div class="wire__cmd"><span class="silk">the operator types</span>'
-        f'<code>mongla {VERB} {KW["duration"]:g} --gain {KW["gain"]}</code>'
+        f'<code>arati {VERB} {KW["duration"]:g} --gain {KW["gain"]}</code>'
         f'<span class="silk">the cable carries · {len(raw)} bytes</span></div>\n'
         f'   <div class="wire__bytes">{cells}</div>\n'
         f'   <table class="wire__key"><tbody>{key}</tbody></table>\n'

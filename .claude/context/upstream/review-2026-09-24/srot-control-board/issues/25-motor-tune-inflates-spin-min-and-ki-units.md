@@ -70,7 +70,7 @@ static const uint32_t OUT_PERIOD_US = 500;         // 2 kHz
 
 ## How to verify (bench)
 In air, props on, vehicle restrained, one T200:
-1. Record `MOT_SPIN_MIN`. Run a manual slow staircase via Motor Test while watching RPM on `ros2 run mongla_manager connect --watch`, and note the DShot value at break-away.
+1. Record `MOT_SPIN_MIN`. Run a manual slow staircase via Motor Test while watching RPM on `ros2 run arati_manager connect --watch`, and note the DShot value at break-away.
 2. Run MOTOR_TUNE and record the new `MOT_SPIN_MIN`. **Today:** it is far above the manual break-away, converted to the same units. **After:** within ±0.01 of it.
 3. Run MOTOR_TUNE twice with `MOT_SPIN_MIN` set to 0.05 and then 0.30 beforehand. **Today:** the result depends on the starting value. **After:** it does not.
 4. Unit test: `rpm_ki` written by the tune must equal `Ki · 0.0005`.

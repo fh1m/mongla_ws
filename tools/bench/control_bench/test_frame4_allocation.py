@@ -1,6 +1,6 @@
 """The host's prediction of a cut demand, against the board's own allocator.
 
-`mongla_control.allocation` decides what a vision frame asks for by predicting
+`arati_control.allocation` decides what a vision frame asks for by predicting
 what the board will deliver. Here the firmware's `allocator.cpp` is the truth:
 compiled from the pinned commit, on FRAME_CLASS 4, the frame the vehicle flies.
 """
@@ -11,10 +11,10 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[2] / 'src' / 'mongla_control')]
+sys.path[:0] = [str(HERE), str(HERE.parents[2] / 'src' / 'arati_control')]
 
 from control_bench import Board                                    # noqa: E402
-from mongla_control.allocation import DEMAND_AXES, allocate, prioritise  # noqa: E402
+from arati_control.allocation import DEMAND_AXES, allocate, prioritise  # noqa: E402
 
 FRAME = 4
 LEVELS = (-1.0, -0.35, 0.0, 0.6, 1.0)

@@ -30,7 +30,7 @@ WARM = '#b45309'
 MEASURED_ON = '2026-11-07'
 # (layer, what is there, the marker in a kutum/ file that installs it)
 SNAPSHOT = [
-    ('Mongla',  '6 packages, clean build 44.4 s; a stamp records which commit',
+    ('Arati',  '6 packages, clean build 44.4 s; a stamp records which commit',
      ('deploy.sh', 'colcon build')),
     ('Python',  'numpy 1.26.4 and cv2 from apt, OpenBLAS, pinned pip, hailo_platform',
      ('setup.sh', 'requirements.txt')),

@@ -1,7 +1,7 @@
-/* Mongla hull viewer — WebGL2, no dependencies, no build step.
+/* Arati hull viewer — WebGL2, no dependencies, no build step.
  *
- * Reads the .mgla container written by tools/site/pack_hull.py:
- *   'MGLA' | u16 version | u16 indexBytes | u32 verts | u32 tris
+ * Reads the .arti container written by tools/site/pack_hull.py:
+ *   'ARTI' | u16 version | u16 indexBytes | u32 verts | u32 tris
  *   f32 centre[3] | f32 scale | u16 parts | f32 dir[3]*parts
  *   int16 pos[3]*verts | uint8 rgb[3]*verts | uint8 part*verts
  *   int8 normal[3]*verts, zero pad to 4 bytes (version 4) | uint16|uint32 idx[3]*tris
@@ -141,7 +141,7 @@
   function parse(buf) {
     const dv = new DataView(buf);
     const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
-    if (magic !== 'MGLA') throw new Error('not a hull container: ' + magic);
+    if (magic !== 'ARTI') throw new Error('not a hull container: ' + magic);
     const idxBytes = dv.getUint16(6, true);
     const nv = dv.getUint32(8, true), nt = dv.getUint32(12, true);
     const version = dv.getUint16(4, true);
@@ -163,7 +163,7 @@
     return { pos, col, parts, dirs, nParts, nrm, idx, nv, nt, version };
   }
 
-  window.MonglaHull = function (canvas, url, opts) {
+  window.AratiHull = function (canvas, url, opts) {
     opts = opts || {};
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return Promise.reject(new Error('WebGL2 unavailable'));

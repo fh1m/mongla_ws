@@ -2,15 +2,15 @@
 
 Tools are not imported by the suite: most need a camera, a board or a sourced
 ROS environment, so a test cannot simply run them. That left them blind to
-renames. When `mongla_vision/distance/` became `mongla_vision/flow/`, four
+renames. When `arati_vision/distance/` became `arati_vision/flow/`, four
 tools kept loading the old path -- among them the bench console behind the
 1.09 cm velocity result (measured-bars §13) -- and each failed on start, for
 weeks, with every test green.
 
 So this reads each tool's source instead of running it, and checks the two
 ways a tool reaches our code: a repository path written as a string
-(`'src/mongla_vision/.../flow_math.py'`), and an import of one of our packages
-(`from mongla_vision.flow.flow_math import ...`).
+(`'src/arati_vision/.../flow_math.py'`), and an import of one of our packages
+(`from arati_vision.flow.flow_math import ...`).
 """
 import ast
 import re
@@ -20,13 +20,13 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = sorted((ROOT / 'tools').rglob('*.py'))
-OURS = ('mongla_control', 'mongla_manager', 'mongla_vision',
-        'mongla_planner', 'mongla_localization', 'mongla_interfaces')
+OURS = ('arati_control', 'arati_manager', 'arati_vision',
+        'arati_planner', 'arati_localization', 'arati_interfaces')
 _PATH = re.compile(r"""['"](src/[\w./-]+\.(?:py|yaml|json))['"]""")
 
 
 def _module_exists(dotted: str) -> bool:
-    """`mongla_vision.flow.flow_math` -> the file or package under src/."""
+    """`arati_vision.flow.flow_math` -> the file or package under src/."""
     pkg = dotted.split('.')[0]
     base = ROOT / 'src' / pkg / Path(*dotted.split('.'))
     return base.with_suffix('.py').exists() or (base / '__init__.py').exists()
@@ -45,7 +45,7 @@ def _problems(tool: Path):
         else:
             continue
         for dotted in names:
-            if dotted.startswith('mongla_interfaces.'):
+            if dotted.startswith('arati_interfaces.'):
                 continue                      # generated from the IDL at build
             if dotted.split('.')[0] in OURS and '.' in dotted \
                     and not _module_exists(dotted):

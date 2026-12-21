@@ -100,7 +100,7 @@ def render() -> str:
         '    <h3>Capability map</h3>\n'
         f'    <p>{total} capabilities, each carrying the file or the measurement behind it and an '
         'honest state. The bar below is counted out of that page’s own table rows by '
-        '<code>tools/site/site_pages.py</code>. The water rows are manual control on ropes and Mongla’s own untethered missions on depth and heading, and nothing more.</p>\n'
+        '<code>tools/site/site_pages.py</code>. The water rows are manual control on ropes and Arati’s own untethered missions on depth and heading, and nothing more.</p>\n'
         f'    <ul class="pages__tally">{bars}</ul>\n'
         '    <span class="pages__go">Read it <i>→</i></span>\n'
         '   </a>\n'

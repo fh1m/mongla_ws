@@ -52,7 +52,7 @@ and that heading and height are its limits; the in-water test against a
 measured floor target (bead 5ag.1) still decides whether localization works.
 
     python3 tools/studies/aqualoc_replay.py --self-test
-    python3 tools/studies/aqualoc_replay.py --root $MONGLA_DATA/datasets/aqualoc/harbor
+    python3 tools/studies/aqualoc_replay.py --root $ARATI_DATA/datasets/aqualoc/harbor
 """
 from __future__ import annotations
 
@@ -67,15 +67,15 @@ import sys
 import numpy as np
 
 _REPO = pathlib.Path(__file__).resolve().parents[2]
-for _p in ('src/mongla_localization', 'src/mongla_vision'):
+for _p in ('src/arati_localization', 'src/arati_vision'):
     sys.path.insert(0, str(_REPO / _p))
 
-from mongla_localization.inekf import RIEKF, State  # noqa: E402
-from mongla_vision.flow.flow_features import (  # noqa: E402
+from arati_localization.inekf import RIEKF, State  # noqa: E402
+from arati_vision.flow.flow_features import (  # noqa: E402
     detect_corners, forward_backward_error)
-from mongla_vision.flow.flow_math import (  # noqa: E402
+from arati_vision.flow.flow_math import (  # noqa: E402
     flow_dispersion, solve_planar_motion)
-from mongla_vision.flow.flow_velocity import flow_velocity  # noqa: E402
+from arati_vision.flow.flow_velocity import flow_velocity  # noqa: E402
 
 # Body FRD from AQUALOC's IMU axes (see the docstring).
 R_BI = np.array([[1.0, 0.0, 0.0],

@@ -1,6 +1,6 @@
 # Authors
 
-**Mongla** is written and maintained by:
+**Arati** is written and maintained by:
 
 **Muhammad Fahim Faisal** — author.
 Autonomy: perception, localization, control integration, the mission language
@@ -21,7 +21,7 @@ documented wire protocol, and every change we need there is a pull request.
 
 ## History
 
-Mongla began as the autonomy software for an autonomous underwater vehicle programme at BRAC
+Arati began as the autonomy software for an autonomous underwater vehicle programme at BRAC
 University, where the author served as junior member of the AI & Machine Vision team (2024),
 AI & Machine Vision sub-team lead (2025), and engineering team lead for the RoboSub 2026
 campaign. The programme had already placed **2nd at RoboSub 2023** — the year *before* the
@@ -30,7 +30,7 @@ vision stack he led flew at **RoboSub 2025 (8th of 58)**, and the campaign he le
 **RoboSub 2026 (8th of 58)** — both read from RoboNation's published score sheets into
 [`docs/data/robosub.json`](docs/data/robosub.json).
 
-In September 2026 the author left the university, on principle, and Mongla continues as an
+In September 2026 the author left the university, on principle, and Arati continues as an
 independent project. The vehicles, the team name and the university's materials remain with
 the university, and are referred to here only in the past tense, as history. What lives in
 this repository is the software and its measurements.
@@ -42,4 +42,4 @@ this repository is the software and its measurements.
 - Built on ROS 2, MAVLink, Hailo's runtime, Ultralytics YOLO, supervision and YASMIN, each
   under its own licence.
 
-Mongla itself is MIT licensed — see [LICENSE](LICENSE).
+Arati itself is MIT licensed — see [LICENSE](LICENSE).

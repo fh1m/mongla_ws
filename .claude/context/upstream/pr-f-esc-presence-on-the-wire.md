@@ -11,7 +11,7 @@ can pass and one that is structurally incapable of passing.
 > **Answered.** Firmware main from `7e10b99` (2026-12-09) sends `ESC_PRES`, the
 > outputs that have answered since boot, and warns about an output only while
 > it is commanded and silent. The host reads it: `esc_presence()` in
-> `mongla_control/fc/srot_health.py`. Not yet seen on our board, which has not
+> `arati_control/fc/srot_health.py`. Not yet seen on our board, which has not
 > been flashed with that build. The rest of this page is the ask as sent.
 
 > **Rank this ABOVE PR C.** PR C asks for volts/amps/°C and needs a dual
@@ -98,8 +98,8 @@ already computed.
 - The thruster health reporter starts returning **OK / FAILED** instead of a
   permanent UNKNOWN, and the pre-fire gate can actually refuse a shot the hull
   cannot hold. Our side is already written and tested against exactly this
-  contract (`health_reporters.thrusters`, `Mongla._thruster_fault`).
-- `/mongla/esc_rpm` starts publishing. It is currently gated on announced
+  contract (`health_reporters.thrusters`, `Arati._thruster_fault`).
+- `/arati/esc_rpm` starts publishing. It is currently gated on announced
   presence precisely so it does not emit eight fabricated zeros.
 - A **stall becomes actionable**: `esc_fault` plus our signed-RPM check
   distinguishes a fouled prop from an unwired one, which unsigned magnitude

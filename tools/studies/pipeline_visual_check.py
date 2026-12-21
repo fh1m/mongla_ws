@@ -29,17 +29,17 @@ import cv2
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, '..', '..', 'src', 'mongla_vision')
+SRC = os.path.join(HERE, '..', '..', 'src', 'arati_vision')
 
 
 def load(model, threads):
     sys.path.insert(0, os.path.abspath(SRC))
     spec = importlib.util.spec_from_file_location(
-        'xfeat_onnx', os.path.join(SRC, 'mongla_vision', 'anchor', 'xfeat_onnx.py'))
+        'xfeat_onnx', os.path.join(SRC, 'arati_vision', 'anchor', 'xfeat_onnx.py'))
     X = importlib.util.module_from_spec(spec)
     sys.modules['xfeat_onnx'] = X
     spec.loader.exec_module(X)
-    from mongla_vision.anchor.bank import CheckpointBank
+    from arati_vision.anchor.bank import CheckpointBank
     return X, CheckpointBank, X.XFeatONNX(model, top_k=1024, threads=threads)
 
 

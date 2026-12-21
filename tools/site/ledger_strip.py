@@ -89,7 +89,7 @@ def render(entries: list[Entry]) -> str:
         f'they took an earlier result back; {len(said_no)} more measured an idea and the answer '
         f'was to leave it off. They are kept where anyone can read them, because a project that '
         f'quietly deletes its wrong answers is a project you cannot check. The full ledger is '
-        f'<a href="https://github.com/fh1m/mongla_ws/blob/main/.claude/context/measured-bars.md">'
+        f'<a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/measured-bars.md">'
         f'here</a>.</p>')
     fig = (
         f'  <figure class="core" aria-label="{len(entries)} ledger entries in the order they '

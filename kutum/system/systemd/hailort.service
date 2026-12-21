@@ -18,7 +18,7 @@ StartLimitIntervalSec=0
 # system, private /tmp. Private /tmp is why the socket is not HailoRT's
 # default /tmp/hailort_uds.sock: it lives in /run/hailo, group hailort, and
 # every client is told so by HAILORT_SERVICE_ADDRESS (kutum/env.sh, and
-# mongla_vision/detection/__init__.py before anything loads the library).
+# arati_vision/detection/__init__.py before anything loads the library).
 # The service only fixes the permissions of the default path, so UMask makes
 # the socket the group's; the operator is in that group (setup.sh).
 #

@@ -14,7 +14,7 @@ Each item is labelled **RUNS TODAY** (measured on our hardware or our footage) �
 Everything below is judged against what the vehicle already does. Copied from the code, not
 from memory:
 
-**XFeat as the anchor rung, forward camera only** (`mongla_vision/anchor/xfeat_onnx.py`,
+**XFeat as the anchor rung, forward camera only** (`arati_vision/anchor/xfeat_onnx.py`,
 `tools/bench/xfeat_export.py`). ONNX + numpy, no torch. Measured on the Pi 5 **with the vision
 stack running**:
 
@@ -60,9 +60,9 @@ duty cycle. A model that takes 2 ms of NPU time still costs ~11 ms wall clock.
 **Already built on the geometry side, and it matters for Q5**:
 `anchor/geometry.py` already decomposes the anchor homography to plane tilt/normal;
 `anchor/pose.py` already does metric 6-DoF via IPPE + SQPnP;
-`mongla_vision/flow/tile_grating.py` reads the tiled floor as a 2-D grating (FFT phase
+`arati_vision/flow/tile_grating.py` reads the tiled floor as a 2-D grating (FFT phase
 demodulation → heading mod 90°, height, sub-tile phase);
-`mongla_vision/flow/pool_lines.py` reads a lane line (heading mod 180°, lateral offset).
+`arati_vision/flow/pool_lines.py` reads a lane line (heading mod 180°, lateral offset).
 
 ---
 
@@ -463,7 +463,7 @@ hardware, not a Pi 5.
 
 ### 4.2 What this means given what we already built
 
-`mongla_vision/flow/tile_grating.py` already takes the correct position on this, and states it
+`arati_vision/flow/tile_grating.py` already takes the correct position on this, and states it
 in its own docstring: *"Phase is absolute only modulo the tile pitch — it bounds drift to one
 tile, it does not localise the vehicle in the pool. Counting which tile you are on needs
 continuity."*
@@ -531,7 +531,7 @@ is cheap and settles the question with our own number regardless of who said wha
 **Key point: Note what this implies for us, and I checked rather than assumed: SIFT has never been
 benched on this vehicle.** `grep -i 'sift\|akaze\|brisk' measured-bars.md` returns **one**
 line, and it is about auto-exposure (DRL-AE, "+38 % SIFT..."), not about our footage;
-`grep -i sift src/mongla_vision/` returns **nothing**. Our comparison was
+`grep -i sift src/arati_vision/` returns **nothing**. Our comparison was
 ORB-vs-XFeat-vs-EdgePoint2 only. The literature's strongest *classical* underwater performer
 is ROOT-SIFT, and OpenCV ships it (patent expired 2020, `cv2.SIFT_create` is in the main
 build). **That is a cheap, genuinely missing data point** — one afternoon, same five clips,
@@ -627,7 +627,7 @@ caustics. The measurement says something sharper and less comfortable:
 ### 5.1 We already fit a plane-induced transform. The choice is 4-DoF vs 8-DoF, not "flow vs
 homography"
 
-`mongla_vision/flow/flow_math.py` does **not** integrate a raw flow field. It fits a global
+`arati_vision/flow/flow_math.py` does **not** integrate a raw flow field. It fits a global
 model to the LK correspondences:
 
 ```python

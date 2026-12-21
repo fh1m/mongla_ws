@@ -1,4 +1,4 @@
-# Mongla cross-stack review: seams, failure modes, time, latency
+# Arati cross-stack review: seams, failure modes, time, latency
 
 Read-only, 2026-09-24. Firmware lines refer to HEAD of branch `claude/zealous-pascal-sdgidr`
 (5 commits ahead of `origin/main`). Everything is **traced in code**, not observed, unless a
@@ -79,7 +79,7 @@ BNO085 400 Hz ─► sensor task 500 Hz ─► g_state ─► Task_MAVLink 100 H
 UART 115200, 1 KB TX FIFO (main.cpp:96) ─► CP2102 USB ─► pyserial
   └ pymavlink _timestamp = time.time() (CLOCK_REALTIME) when the reader drains, 200 Hz poll (auv_manager_node.py:1262,1299)
 ClockMap(board_s, host_recv_s): lower-envelope line fit, 20 s window (flow_timing.py; auv_manager_node.py:952,1780-1800)
-  └ /mongla/imu, /mongla/imu_rates header.stamp = to_host(board) (wall)
+  └ /arati/imu, /arati/imu_rates header.stamp = to_host(board) (wall)
 Camera: kernel CLOCK_MONOTONIC buffer stamp → stamp_wall via mono→wall offset (v4l2_mailbox.py:454-534; camera_node.py:485-497)
 EKF: header stamps; retrodiction horizon 2 s (localization_node.py:172; retro.py)
 Vision uplink: capture → ClockMap.to_board → LANDING_TARGET (not consumed by fw)
@@ -203,16 +203,16 @@ the 1 s boundary.
 ## 5. Contract drift
 
 **The guard does not run here.** `test_srot_protocol_drift.py` looks only for
-`…/Mongla_others/srot-control-board` (`:27-60`). In this layout **all 28 tests SKIP**
+`…/Arati_others/srot-control-board` (`:27-60`). In this layout **all 28 tests SKIP**
 (measured: `28 skipped`). With `SROT_FW_DIR=/home/user/srot-control-board`: 27 passed,
 1 xfailed. A guard that skips in CI and on the vehicle is not a guard. Make the skip a
-failure when `CI` or `MONGLA_REQUIRE_FW=1` is set, and add the `/home/user/<repo>` sibling
+failure when `CI` or `ARATI_REQUIRE_FW=1` is set, and add the `/home/user/<repo>` sibling
 layout to the search.
 
 **Live mismatch.** `CMD_SROT_FLARE_ORDER = 31020` (`srot_protocol.py:114`) and the NVF names
 `FLARE_ORD`/`FLARE_NON`/`FLARE_AGE` (`srot_fc.py:409-420`) have **no firmware counterpart**:
 `grep FLARE` over `src/ include/ shared/` is empty. The command gets the `default:`
-UNSUPPORTED (`mav_commands.cpp:647-648`), and `/mongla/flare_order` stays silent forever,
+UNSUPPORTED (`mav_commands.cpp:647-648`), and `/arati/flare_order` stays silent forever,
 which a mission reads as "no order". It is not in the drift test, and I found no filed
 upstream ask.
 

@@ -1,11 +1,11 @@
-# ROADMAP — the one place for where Mongla is headed and what is left
+# ROADMAP — the one place for where Arati is headed and what is left
 
 > **Verified against the tree on 2026-09-16** (base `09cf744` plus this audit's commit), by grep
 > and by running code, not by reading earlier plans. Every "OPEN" row below was checked absent in
 > `src/`; every "BUILT" row has a caller. Board and Pi were NOT connected for this pass, so
 > anything that needs them is stated as last-known with its date.
 >
-> **2026-11-06:** the Pixhawk / ArduSub backend, the Jetson, `mongla_sensors` and the simulator
+> **2026-11-06:** the Pixhawk / ArduSub backend, the Jetson, `arati_sensors` and the simulator
 > left `main` (tag `last-with-pixhawk-and-sim`). The platform rows below were re-read against the
 > tree that day; rows not touched keep their own dates.
 >
@@ -33,7 +33,7 @@ one backend and 25 verbs, every one of which the board runs or the host runs; th
 refused set. The first pool session (2026-12-14) was driven by hand from Bondor, in STABILIZE,
 on ropes (measured-bars §122). **On 2026-12-15 missions ran in water, four of them untethered**:
 dive, forward legs, 180 degree turns and a held depth in `AUTO`, ended by the kill switch
-(measured-bars §124). **On 2026-12-18 Mongla flew its SAUVC 2027 pre-qualification video untethered,
+(measured-bars §124). **On 2026-12-18 Arati flew its SAUVC 2027 pre-qualification video untethered,
 five runs of the route, and the video is submitted** (`docs/sauvc-2027.md`, the release
 `sauvc-2027-prequal`); the team is waiting for the judges. The same night flew every board
 move in water and fixed seven faults found there; the control stack is water-tested and its
@@ -72,7 +72,7 @@ not by competition, with a deck-side override for every venue constant.
 | G2 | **Thrusters fitted and ESC RPM non-zero.** 958/958 ESC frames read 0 with nothing attached; `THR_TRIM_EN=0` WARN | OPEN (hardware) | blocks `thrust_model`, the RPM velocity sensor, ESC current as a BLOCKED channel |
 | G3 | **Firmware PR merge.** Our branches on `srot-control-board`, re-checked 2026-12-04: 9 merged (#10, #14-#17, #19, #24, #31, #39), 19 closed, 1 open (#111, ARC). #39's allocator is compiled out of release builds; its seven-thruster class, `FRAME_CLASS` 3, merged on 2026-12-08 (#125) with #123 and #128, and its motor order is unchecked on the vehicle. `tools/ci/backlog_drift.py` re-reads each cited one weekly | OPEN (#111, #114) | `gh pr list -R Compasless/srot-control-board --state all`; see §3 |
 | G4 | Board config applied 2026-09-15: Bar30 re-zeroed (+0.005 m), `LEAK_EN=1`, `MOT_BAT_V_MAX=16.8`, read back | DONE (re-verify after any reflash) | operator |
-| G5 | Tool offsets: torpedo and dropper are `unmeasured: true`, so every fire through them warns and aims the camera centre | OPEN (tape measure) | `src/mongla_vision/config/tool_geometry.yaml` |
+| G5 | Tool offsets: torpedo and dropper are `unmeasured: true`, so every fire through them warns and aims the camera centre | OPEN (tape measure) | `src/arati_vision/config/tool_geometry.yaml` |
 
 ---
 
@@ -120,7 +120,7 @@ corrected geometry and the final seven-thruster hull.
 | Tier | doc | What it unlocks |
 |---|---|---|
 | **Warning:** Safety | **`pr-q`** MOTOR_DETECT converges to the configuration that cancels `FRAME_REVERSE` | **outranks everything in §3.** On this hull (`FRAME_REVERSE = 1`) a *successful* detect leaves every axis inverted in every closed-loop mode, and Motor Test shows the opposite of what the vehicle will do. One multiply |
-| Control | **`pr-p`** the geometric allocator, implemented | the mongla-5 hull becomes flyable at all; the six axes become commensurate (sway:yaw is **5.714×**, = the condition number); ~~the axial unit's 8.06 mm pitch moment gets cancelled instead of absorbed~~ (retracted 2026-10-02, #9: 8.06 mm was the motor's bounding box; the prop hub is on the axis at +0.12 mm). Also **corrects PR K / their #25**, whose 346.6 / 520.4 mm came from the decimated render asset |
+| Control | **`pr-p`** the geometric allocator, implemented | the arati-5 hull becomes flyable at all; the six axes become commensurate (sway:yaw is **5.714×**, = the condition number); ~~the axial unit's 8.06 mm pitch moment gets cancelled instead of absorbed~~ (retracted 2026-10-02, #9: 8.06 mm was the motor's bounding box; the prop hub is on the axis at +0.12 mm). Also **corrects PR K / their #25**, whose 346.6 / 520.4 mm came from the decimated render asset |
 | Control | **`pr-t`** the brake's impulse ignores leg duration | short legs stop reversing — below ≈0.21 s the brake impulse exceeds the forward impulse. Precision alignment |
 | Safety | **`pr-s`** a timed-out `DIVE`/`TURN` reports `ACCEPTED` at 100 % | a mission can tell a reached target from a given-up one. Distinct from #8 |
 | Control | **`pr-r`** `thrust_trim` predicts the pre-shaping demand | `THR_TRIM_EN=1` stops driving every gain to its −25 % clamp; needed before G2 makes the feature usable |
@@ -146,11 +146,11 @@ re-ask.
 |---|---|---|---|
 | C1 | A distance-closed move | **OPEN, firmware flag** | the board has it as wire type 10 behind `SROT_DISTANCE_CONTROL` (firmware #110), which stock builds deny; the host verb is #598. The host heading lock, `arc` and the STYLE yaw spin left with the old backend (2026-11-06): the board holds heading, and its own primitives cover the rest |
 | C2 | `velocity_uplink` / `position_uplink` on by default | velocity **ON** (2026-12-08), position OFF | velocity costs 680 B/s host to board (measured-bars 119) and the status topic says whether the board ingests it and, from its `VEL_OK` / `VEL_REJ` counts, whether it is accepting or rejecting the samples (#602); nothing on the board reads a position yet |
-| C3 | Altitude HOLD verb (height above floor as a Z mode) | OPEN | height is published (`floor_height`, `mongla.floor_height()`); holding it needs G1 |
+| C3 | Altitude HOLD verb (height above floor as a Z mode) | OPEN | height is published (`floor_height`, `arati.floor_height()`); holding it needs G1 |
 | C4 | Near-surface gain set | **DEFERRED (evidence) 2026-09-17** | board depth PID is one fixed gain set (`depth_control.cpp:40`); near-surface suction/wave coupling is a moving-body-in-waves effect and SAUVC 2026 is indoor. After G1, log `DEPTH_ERR` vs depth; add gains (firmware PR) only if the data show a near-surface error |
-| C5 | Autotune entry point | **DONE 2026-09-17 (operator, not mission)** | `ros2 run mongla_manager autotune` prints the live PID briefing; `--confirm "RUN AUTOTUNE IN WATER"` runs it; Ctrl-C aborts to STABILIZE + disarm; refuses a port the manager holds. Deliberately NOT a mission verb. Needs G1 before it is useful |
-| C6 | Goal id on goal/feedback/result; time-margin signal to missions | **DONE 2026-09-17** | scoreboard rows carry the first 8 hex of the action goal UUID, the manager logs the same on `[ACT]`; time margin = `mongla.task(deadline_s=)` / budget `remaining_s()` |
-| C7 | Mission keep-alive (#13) | **DONE 2026-10-01** | the operator decided both halves: a mission that attached (`/mongla/mission_alive`, 2 Hz) and went silent 3 s with the vehicle ARMED -> abort, brake, SURFACE; a manager whose executor is stuck 3 s -> heartbeat WITHHELD so the board's own 5 s failsafe surfaces it. Bench: a `kill -9`ed fake mission was detected and (disarmed) detached; 0 false withholdings in normal running. CLI one-shot verbs never attach |
+| C5 | Autotune entry point | **DONE 2026-09-17 (operator, not mission)** | `ros2 run arati_manager autotune` prints the live PID briefing; `--confirm "RUN AUTOTUNE IN WATER"` runs it; Ctrl-C aborts to STABILIZE + disarm; refuses a port the manager holds. Deliberately NOT a mission verb. Needs G1 before it is useful |
+| C6 | Goal id on goal/feedback/result; time-margin signal to missions | **DONE 2026-09-17** | scoreboard rows carry the first 8 hex of the action goal UUID, the manager logs the same on `[ACT]`; time margin = `arati.task(deadline_s=)` / budget `remaining_s()` |
+| C7 | Mission keep-alive (#13) | **DONE 2026-10-01** | the operator decided both halves: a mission that attached (`/arati/mission_alive`, 2 Hz) and went silent 3 s with the vehicle ARMED -> abort, brake, SURFACE; a manager whose executor is stuck 3 s -> heartbeat WITHHELD so the board's own 5 s failsafe surfaces it. Bench: a `kill -9`ed fake mission was detected and (disarmed) detached; 0 false withholdings in normal running. CLI one-shot verbs never attach |
 | C8 | Verify against a RE-MEASURED pose (Block 1C) | **BUILT 2026-10-01, default ON** | after the brake, `vision_align` waits for `align_stable_frames` NEW frames captured after the stop and asks the controller's own question again: in the `err_px` band -> ALIGNED ("verified"), out -> **DRIFTED** (the DSL re-aligns with the budget left), not re-seen in 1.5 s -> LOST. The bar is the controller's own band, deliberately -- BumblebeeAS gate at 2.5 cm / 1 deg; ours needs water to measure. `verify=False` / `verify_off` restores the old exit. The mid-hold fire is NOT gated on it: a shot leaves before the verification, on its own freshness guard |
 
 ### Localization
@@ -161,7 +161,7 @@ re-ask.
 | L2 | Battery voltage as a demand-model input | **CLOSED 2026-09-17** | the board mixer already scales thrust by PM2 voltage (`mixer.cpp:77-125`, `MOT_BAT_V_MAX=16.8` set 2026-09-15); host compensation would double-count |
 | L3 | DeepVL evaluation | OPEN, wants G2 | only a docstring mention |
 | L4 | Magnetometer / MAG_CAL consumers | **CLOSED (by design) 2026-09-17** | board `yaw_ref` does the one-shot mag alignment (`MAG_YAW_REF=1`); host reads `YAW_REF` for health; drift bounded by landmark anchor + tile grid |
-| L5 | Course priors with measured positions | **TOOLING DONE 2026-09-17; DATA OPEN** | `courses/sauvc26.yaml` template (classes, rulebook dims, positions unset -- the rulebook gives zones, not points); `ros2 run mongla_localization course_survey --course sauvc26 --prop final_gate --x .. --y .. --bearing ..` writes the deck copy (`measured: true`) the loader reads first. Positions still need measuring at the venue. **2026-11-07:** the vehicle can also place them itself -- `mission survey_course` turns to each prop from one station and writes `place_prop` results to the deck copy (ledger §67) |
+| L5 | Course priors with measured positions | **TOOLING DONE 2026-09-17; DATA OPEN** | `courses/sauvc26.yaml` template (classes, rulebook dims, positions unset -- the rulebook gives zones, not points); `ros2 run arati_localization course_survey --course sauvc26 --prop final_gate --x .. --y .. --bearing ..` writes the deck copy (`measured: true`) the loader reads first. Positions still need measuring at the venue. **2026-11-07:** the vehicle can also place them itself -- `mission survey_course` turns to each prop from one station and writes `place_prop` results to the deck copy (ledger §67) |
 | L6 | `floor_range` validated at taped range in water | OPEN (measurement) | `rounds/round17-range-without-size.md` |
 | L7 | Rewind-and-replay lag correction | **DONE 2026-09-17 (opt-in)** | merged into L1: every filter event buffered with its prior snapshot, late ones inserted and the tail replayed |
 | L8 | Frame tree (#19) | **DONE 2026-09-30, BENCH** | `frames.py` is the one owner; FRD/NED inside, REP-103 at the boundary; `pool` unreachable until anchored; seen live on the board (`odom → base_link` yaw within 0.4° of the heading). `odom_ned` jumps once, at the anchor -- REP-105 wants odom continuous; treat it as a reset. Optical camera frames OWED: need the measured image→body signs |
@@ -174,10 +174,10 @@ re-ask.
 | # | Item | State | Note |
 |---|---|---|---|
 | P1 | Hailo model release between tasks | **RE-SCOPED 2026-09-17** | not a binding limit today: configure-once, activate-per-turn, **≥3 groups measured resident together** (`hailo.py:611-626`; the "2-group ceiling" in `measured-bars.md` corrected). Opt-in `release_model(stem)` only if a 4th model is needed -- Pi measurement first (plan C1) |
-| P2 | Consumers for published-but-unread topics | **DONE 2026-09-16** | `mongla.outline(cls)` reads `*/contours` (polygon, area, OBB angle); `mongla.active_models(cam)` + `set_model(..., confirm_s=)` read `*/vision_info`. Both opt-in (subscribe on first call) |
-| P3 | OBB angle / class posterior on the wire | **CLOSED 2026-09-17** | OBB angle already on `contours` (`mongla.outline().angle_deg`). Posterior: detection HEFs run NMS on-chip per class, so no distribution survives to send. Masks now used in `identity` (symbol pixels vs structure BOX -- a gate's mask is its pipes); `side_on(..., use_outline=True)` opt-in |
+| P2 | Consumers for published-but-unread topics | **DONE 2026-09-16** | `arati.outline(cls)` reads `*/contours` (polygon, area, OBB angle); `arati.active_models(cam)` + `set_model(..., confirm_s=)` read `*/vision_info`. Both opt-in (subscribe on first call) |
+| P3 | OBB angle / class posterior on the wire | **CLOSED 2026-09-17** | OBB angle already on `contours` (`arati.outline().angle_deg`). Posterior: detection HEFs run NMS on-chip per class, so no distribution survives to send. Masks now used in `identity` (symbol pixels vs structure BOX -- a gate's mask is its pipes); `side_on(..., use_outline=True)` opt-in |
 | P4 | Monocular depth on the vehicle launch | **MEASURE FIRST** | relative (per-frame min-max) depth, ONNX CPU, no control consumer, Pi cost never measured -- default stays off the vehicle launch unless a Pi measurement and a consumer justify it |
-| P5 | Verify the actuation by looking | **PARTIAL 2026-09-17** | `VisionResult.fired` = board outcome per channel (`ch1:FIRED`/`none`/`pending`); opt-in `align(evidence=True)` / `mongla.save_evidence()` writes the annotated frame to the run folder. An automatic hit/miss judgement still needs a model class for the shot itself |
+| P5 | Verify the actuation by looking | **PARTIAL 2026-09-17** | `VisionResult.fired` = board outcome per channel (`ch1:FIRED`/`none`/`pending`); opt-in `align(evidence=True)` / `arati.save_evidence()` writes the annotated frame to the run folder. An automatic hit/miss judgement still needs a model class for the shot itself |
 | P6 | Detection range per prop | **TABLE CORRECTED 2026-09-17; DATA OPEN** (re-checked 2026-11-10: the 10 px floor is still the COCO `person` measurement) | `measured-bars.md` range table used the downward AIR focal (≈514 px); recomputed per camera at the rectified centre focal. The 10 px floor is still a COCO `person` number -- re-run per competition model |
 | P7 | SAUVC bump flares are 16 mm wide | **RISK (quantified)** | pole detectable only inside **~0.91 m** on the forward camera (567 px centre focal, 10 px floor); golf ball ~2.4 m. Task 4 approach must come from course priors (`course_survey`), not detection at range |
 
@@ -186,10 +186,10 @@ re-ask.
 | # | Item | State | Note |
 |---|---|---|---|
 | M1 | Missions on the board's verbs | **DONE (host) 2026-11-06** | every mission sends only the 25 verbs (`test_every_mission_runs_against_the_real_dsl.py`); the capability queries were deleted with the backend selector. **Open for water, not host:** in STABILIZE nothing but the board holds depth during an align — measure first (armed, STABILIZE, zero heave, log depth ~20 s). Every board move (incl. the creep fallback and blind transit) enters AUTO and is denied until the depth-loop bench checks pass (`test_sauvc_srot_port.py`). Missions NOT FLOWN |
-| M2 | SAUVC Task 4: listen station → `mongla.flare_order(timeout=)` → bump in order, else bump all | **HOST DONE 2026-09-17** | `sauvc_full._flares` (colour->class map, ordered or bump-all, off by default via `SAUVC_FLARES_ENABLED`). In water needs H1, #24 and the P6/P7 flare-range measurement |
-| M3 | Use `run_budget` in a real mission | **DONE (host) 2026-09-17** | `sauvc_full` is the first caller of `use_budget`, `worth_attempting` and `task()`: each chunk has a deadline and is abandoned cleanly, Task 3 is skipped by name (no gripper), a blind gate transit is recorded `unconfirmed` via new `mongla.note()`, chunks are called via `navigate()`/`acquire()` (their `run()` re-zeroes the baro). Task 4 (listen for the LoRa order, else bump all) is behind `SAUVC_FLARES_ENABLED=False` until P6 measures flare detection range. `test_sauvc_full.py` (3 injections bite); the pinger sweep now over-approximates variable class arguments |
+| M2 | SAUVC Task 4: listen station → `arati.flare_order(timeout=)` → bump in order, else bump all | **HOST DONE 2026-09-17** | `sauvc_full._flares` (colour->class map, ordered or bump-all, off by default via `SAUVC_FLARES_ENABLED`). In water needs H1, #24 and the P6/P7 flare-range measurement |
+| M3 | Use `run_budget` in a real mission | **DONE (host) 2026-09-17** | `sauvc_full` is the first caller of `use_budget`, `worth_attempting` and `task()`: each chunk has a deadline and is abandoned cleanly, Task 3 is skipped by name (no gripper), a blind gate transit is recorded `unconfirmed` via new `arati.note()`, chunks are called via `navigate()`/`acquire()` (their `run()` re-zeroes the baro). Task 4 (listen for the LoRa order, else bump all) is behind `SAUVC_FLARES_ENABLED=False` until P6 measures flare detection range. `test_sauvc_full.py` (3 injections bite); the pinger sweep now over-approximates variable class arguments |
 | M4 | SAUVC qualification run + the rulebook re-read | **HOST DONE 2026-11-05** | `sauvc_qualification`: dive to the 0.95 m hanging opening, pass `qual_gate` with `fwd=None`, swim a standoff so the 1.5 m gate fits the frame again, `yaw_right(180)` (clockwise -- the same turn the pre-competition video must show), pass back, and only then surface. Each pass has a blind leg that is flown but never counted. Venue constants re-derived from the current figure: `SAUVC_MAX_DEPTH_M` -1.0 -> -1.35 (main-arena shallow edge 1.66 m less 5 %), `SAUVC_GATE_PASS_DEPTH_M` -0.85 -> -1.0 (gate now 1.5 m tall on a 2 m floor), blind transit 45 -> 40 s (gate ~12 m, not 16), `target_mat` width 2.20 (sim) -> 2.00 (now quoted). `test_sauvc_qualification.py` (4 injections bite), `test_course_sauvc_olympic.py`. NOT FLOWN: on srot every non-vision step, the U-turn included, waits on G1. Open: the Surfacing Square (+20) has no class in any model -- reachable only from a surveyed position |
-| M4 | Score-aware abandonment mid-task | **DONE 2026-09-17 (opt-in)** | `with mongla.task(name, deadline_s=)` cancels the goal in flight at the deadline and raises `TaskAbandoned` for the fallback; defaults to what the budget has left; safety verbs never blocked |
+| M4 | Score-aware abandonment mid-task | **DONE 2026-09-17 (opt-in)** | `with arati.task(name, deadline_s=)` cancels the goal in flight at the deadline and raises `TaskAbandoned` for the fallback; defaults to what the budget has left; safety verbs never blocked |
 | M5 | Scorecard records the perception state behind each verb | **DONE 2026-09-17** | each vision row carries `vision: {target, camera, outcome, saw_target, x_px, y_px, fill, fired, model}` |
 | M6 | Real-pool auto-labelling | OPEN | new work; Bumblebee's is dead code |
 
@@ -197,10 +197,11 @@ re-ask.
 
 | # | Item | State |
 |---|---|---|
-| D2 | **The project became Mongla (2026-09-20)** | **DONE** | the author left BRAC University on principle and continues independently; 868 paths and 805 files renamed by an explicit token map (13 ROS packages, `/mongla/*`, `class Mongla`, the `mongla` CLI, `MONGLA_*`, `~/.mongla`); one authorship identity across every package and the licence; `AUTHORS.md` added; the university named only in the past tense; the public site rebuilt. Guards in `test_docs_contract.py` hold both halves. **Owner action:** rename the GitHub repo to `mongla_ws` — the tree already points there |
+| D2 | **The project went independent (2026-09-20)** | **DONE** | the author left BRAC University on principle and continues independently; 868 paths and 805 files renamed by an explicit token map (13 ROS packages, the ROS graph, the CLI, the environment variables); one authorship identity across every package and the licence; `AUTHORS.md` added; the university named only in the past tense; the public site rebuilt. Guards in `test_docs_contract.py` hold both halves |
+| D2b | **The project is Arati, a Compasless project (2026-12-22)** | **DONE** | named for Arati of Satyajit Ray's *Mahanagar* ([Why Arati](../../docs/why-arati.md)); `arati_*` packages, `/arati/*`, `class Arati`, the `arati` CLI, `ARATI_*`, `~/arati`; the repository moved to [Compasless/arati_ws](https://github.com/Compasless/arati_ws) with its history; Hengla and the other Compasless repositories took the same name the same day |
 | D1 | **Documentation pass (2026-09-19)** | **DONE** | `docs/the-shift.md` (the platform change from first principles) and `docs/capability-map.md` (every capability with evidence and a verification state) published; six diagrams drawn; a page per package under `.claude/context/packages/` plus a stub in each `src/<pkg>/`; command and DSL references rewritten srot-first; README, CLAUDE.md and the Pages site rebuilt; 23 documents about the earlier platform retired (the whole earlier stack now lives at the tag `last-with-pixhawk-and-sim`); `test_docs_contract.py` guards links, package pages and the entry points (4 injections bite) |
-| O1 | Per-task Foxglove/Lichtblick layouts | **DONE 2026-09-17** -- now `mongla_batighor/layouts/{bins_downward,localization,board_health}.json`; `test_layouts.py` fails when a layout plots a topic nothing publishes |
-| O2 | `ImageAnnotations` from perception | **BUILT** -- `mongla_batighor/overlay.py` publishes `foxglove_msgs/ImageAnnotations` per camera on `<camera ns>/annotations` (and `floor_annotations`), launched by `batighor:=true`, only while watched; `foxglove_msgs` is an exec_depend of `mongla_batighor`. Live publication on Kutum not re-checked since this entry was corrected (2026-12-01) |
+| O1 | Per-task Foxglove/Lichtblick layouts | **DONE 2026-09-17** -- now `arati_batighor/layouts/{bins_downward,localization,board_health}.json`; `test_layouts.py` fails when a layout plots a topic nothing publishes |
+| O2 | `ImageAnnotations` from perception | **BUILT** -- `arati_batighor/overlay.py` publishes `foxglove_msgs/ImageAnnotations` per camera on `<camera ns>/annotations` (and `floor_annotations`), launched by `batighor:=true`, only while watched; `foxglove_msgs` is an exec_depend of `arati_batighor`. Live publication on Kutum not re-checked since this entry was corrected (2026-12-01) |
 | O3 | Warmup | **DONE 2026-09-17** -- warmup already existed; now TIMED: Hailo logs first vs second infer ms, YOLO first vs last pass (`warmup_ms`) |
 | O4 | Tiled sim floor texture | **DROPPED** -- sim deprioritised by the operator |
 
@@ -245,12 +246,12 @@ own formula. Dev suite before any change: 3220 passed, 0 failed.
 
 | # | Defect | Consequence | Fix + guard |
 |---|---|---|---|
-| A1 | **The DSL's metric vision (`range_to`, `floor_range`, `bearing_to`, `fix_from_prop`, `standoff_for_prop`) used ONE in-water focal length for every camera**, from a 46.7° water FOV (63.8° measured in air, Snell for water) on the global-shutter unit while it was "forward"; since the 2026-09-07 swap that unit is DOWNWARD. Worse, a flat port has no single focal: the in-water focal grows with field angle (forward camera at 640 px: ~567 px centre, ~634 edge) | 1.5 m gate at 4.0 m, forward camera: old constant read **5.15 m on axis (+29 %)**, 4.59 m at 1.2 m off-axis, 3.33 m at 2.2 m off-axis (−17 %). A per-camera FOV alone would still read 4.40 m on axis (+10 %) | pixels go through the SAME flat-port rectifier `lock_node`/`pnp_node` use (`optics.rectifier_for`, built from the live `CameraInfo` K), then a pinhole at `K_rect`. `medium` (`MONGLA_MEDIUM`, default water) matches those nodes. No calibration published → per-camera fallback table (53.6° forward / 46.7° downward), tested against the calibration JSONs. Ray-traced off-axis truth tests for `range_to` and `floor_range` (within 1 % / 0.5 %); both fail with the rectifier removed |
+| A1 | **The DSL's metric vision (`range_to`, `floor_range`, `bearing_to`, `fix_from_prop`, `standoff_for_prop`) used ONE in-water focal length for every camera**, from a 46.7° water FOV (63.8° measured in air, Snell for water) on the global-shutter unit while it was "forward"; since the 2026-09-07 swap that unit is DOWNWARD. Worse, a flat port has no single focal: the in-water focal grows with field angle (forward camera at 640 px: ~567 px centre, ~634 edge) | 1.5 m gate at 4.0 m, forward camera: old constant read **5.15 m on axis (+29 %)**, 4.59 m at 1.2 m off-axis, 3.33 m at 2.2 m off-axis (−17 %). A per-camera FOV alone would still read 4.40 m on axis (+10 %) | pixels go through the SAME flat-port rectifier `lock_node`/`pnp_node` use (`optics.rectifier_for`, built from the live `CameraInfo` K), then a pinhole at `K_rect`. `medium` (`ARATI_MEDIUM`, default water) matches those nodes. No calibration published → per-camera fallback table (53.6° forward / 46.7° downward), tested against the calibration JSONs. Ray-traced off-axis truth tests for `range_to` and `floor_range` (within 1 % / 0.5 %); both fail with the rectifier removed |
 | A2 | **`floor_range` used the frame centre as the principal point.** Forward cy is 290 px at 720 p, 70 px off centre | ~6° of pitch-equivalent: roughly a metre of range bias at 3 m | principal point now comes with `K_rect`; covered by the ray-traced truth test above |
 | A3 | **RIEKF update Jacobians disagreed with the filter's own error definition** (`_inject`): body velocity carried a spurious `Rᵀ[v]×` attitude block (the true block is exactly 0); depth and position fixes lacked the `-[p]×` coupling; yaw lacked tilt terms | simulated: **no accuracy change inside a pool** (radius ≤ 15 m, 1 rejection either way); 410 vs 20 gate rejections far from the origin (\|p\| ≈ 48 m) | H corrected; `test_inekf_jacobians.py` checks every H against a finite difference through `_inject`; injecting the old blocks fails |
 | A4 | **Bearing refraction was per-axis**; a flat port refracts the polar angle and keeps azimuth, which is the model `optics.RefractiveRectifier` already uses | +0.7° / +1.4° at the forward frame corner, ~0.2° mid-frame | radial `_refract_point`; ray-traced corner truth test fails on the old model. Two existing tests had put their "on-axis" point at `h/2` instead of `cy` and now sit on the true principal row |
 | A5 | `vision.launch.py` passed `max_predict_frames` to `tracker_node`, which had renamed it `max_predict_s` | the launch argument did nothing (rclpy ignores undeclared params silently) | launch passes `max_predict_s` (seconds) |
-| A6 | Three shims (`mongla_vision.{pose_cluster,heading_anchor,resection}`) left by the Tier 5.2 move, **zero importers** anywhere | a second copy waiting to drift | deleted |
+| A6 | Three shims (`arati_vision.{pose_cluster,heading_anchor,resection}`) left by the Tier 5.2 move, **zero importers** anywhere | a second copy waiting to drift | deleted |
 
 ### Verified correct (by truth, not agreement)
 
@@ -269,10 +270,10 @@ own formula. Dev suite before any change: 3220 passed, 0 failed.
 | Item | Resolution |
 |---|---|
 | `run_budget.py` (Tier 5.1) | wired into the DSL, opt-in: `use_budget(total_s, reserve_s)` starts the clock on a successful `arm()`; `worth_attempting(name, points=, worst_case_s=, fallback_s=, fallback_points=)` returns full / fallback / skip and logs it on the scoreboard. No budget = always attempt |
-| `mongla_control/nav_filter.py` | **false positive** of the `src/`-only census: `tools/pool/srot_replay.py` imports it. Kept |
+| `arati_control/nav_filter.py` | **false positive** of the `src/`-only census: `tools/pool/srot_replay.py` imports it. Kept |
 | `estimator/thrust_model.py` | stays uncalled on purpose until G2 (thrusters fitted) |
-| topic `*/vision_info` | `mongla.active_models(cam)`; `set_model(name, confirm_s=N)` waits for the detector to announce `name`, then drops detections cached from the old model. Matched by NAME, not epoch (a restarted detector resets the epoch). `confirm_s=0` (default) is the old behaviour |
-| topic `*/contours` | `mongla.outline(cls)` → largest `Outline(class_name, score, angle_deg, area_px, points)`; a box model gives 4 corners, a seg model the mask outline |
+| topic `*/vision_info` | `arati.active_models(cam)`; `set_model(name, confirm_s=N)` waits for the detector to announce `name`, then drops detections cached from the old model. Matched by NAME, not epoch (a restarted detector resets the epoch). `confirm_s=0` (default) is the old behaviour |
+| topic `*/contours` | `arati.outline(cls)` → largest `Outline(class_name, score, angle_deg, area_px, points)`; a box model gives 4 corners, a seg model the mask outline |
 
 Tests: `test_opt_in_consumers.py` (9, real rclpy publishers), each injection-verified.
 
@@ -293,7 +294,7 @@ Every switch defaults to what ships, so a plain launch is unchanged. Flip ONE at
 `test_feature_switches.py` fails if a bringup switch's default drifts from its node's, or if it is
 declared but not forwarded (a knob wired to nothing).
 
-### Launch (`ros2 launch mongla_manager bringup.launch.py <arg>:=<value>`)
+### Launch (`ros2 launch arati_manager bringup.launch.py <arg>:=<value>`)
 
 A mission runs every sensor and fuses them, so a switch is ON unless the
 **Why** column names a reason it cannot be: a safety interlock, an input only
@@ -305,16 +306,16 @@ with no reason.
 
 | Switch | Default | Gates | Lands on | Why |
 |---|---|---|---|---|
-| `record` | `` | every byte from the board, to a `.tlog` beside the run's scorecard | `mongla_manager` | a bench launch needs no log; `mongla-up` turns it on for every pool session |
+| `record` | `` | every byte from the board, to a `.tlog` beside the run's scorecard | `arati_manager` | a bench launch needs no log; `arati-up` turns it on for every pool session |
 | `vision` | `true` | the whole vision stack | include | this is the vehicle launch; `vision:=false` is for a board-only bench session |
 | `vision_stack` | `pi` | `pi` (dual camera + Hailo) or `generic` | include | the vehicle is the Pi with the Hailo-8; `generic` is a dev box |
-| `localization` | `true` | the RIEKF node | `mongla_localization` | read-only: it publishes `/mongla/odom` and commands nothing |
+| `localization` | `true` | the RIEKF node | `arati_localization` | read-only: it publishes `/arati/odom` and commands nothing |
 | `flow` | `true` | downward-camera velocity (the DVL role) | `flow_node` | the only velocity sensor; it refuses to publish a speed until it has a height (`pool_depth_m` or tiles) and the board's gyro, and says which is missing |
 | `pool_depth_min_m`, `pool_depth_max_m`, `pool_depth_m` | `nan` | flow's height to the floor | `flow_node` | unknown until the venue is measured; a typed default is a confident wrong speed (#35) |
 | `lock` | `true` | XFeat anchor + LK follower ladder | `lock_node` | holds the target through detection gaps (the manager steers on it, `vision.lock_s` 1.0) and its XFeat bank publishes loop-closure fixes |
 | `paused` | `true` | detectors idle until a mission resumes one | detectors | one model alone has the chip (downward 58.6 Hz against 32 with both); the mission resumes what it needs, `use_both_cameras()` for both |
 | `medium` | `water` | flat-port rectification in flow, lock, pnp | three nodes | the vehicle works in water; `air` is the bench |
-| `velocity_uplink` | `true` | RIEKF body velocity → board (103); each sample sent is echoed on `/mongla/velocity_uplink` and the reason it is or is not sending on `/mongla/velocity_uplink/status`, which also says whether the board announces ingest (`DIST_CAP`). A board that runs its own estimator says `FLOW_CAP` instead (srot-control-board#132): it is sent the downward camera's flow itself, each interval with its own variance, as the camera component (100), and our filter's velocity is then not sent. Shown in Batighor's Flow and Navigation tabs (#602) | manager | 680 B/s host to board (measured-bars 119); a stock board drops msgid 103, only a distance-control build ingests it |
+| `velocity_uplink` | `true` | RIEKF body velocity → board (103); each sample sent is echoed on `/arati/velocity_uplink` and the reason it is or is not sending on `/arati/velocity_uplink/status`, which also says whether the board announces ingest (`DIST_CAP`). A board that runs its own estimator says `FLOW_CAP` instead (srot-control-board#132): it is sent the downward camera's flow itself, each interval with its own variance, as the camera component (100), and our filter's velocity is then not sent. Shown in Batighor's Flow and Navigation tabs (#602) | manager | 680 B/s host to board (measured-bars 119); a stock board drops msgid 103, only a distance-control build ingests it |
 | `position_uplink` | `false` | RIEKF pose → board (102) | manager | no firmware consumes msgid 102 yet |
 | `mixer_aware` | `true` | srot vision frames prioritised yaw-first + saturation-aware anti-windup | manager `vision.mixer_aware` | measured on the board's mixer |
 | `zupt` | `true` | zero-velocity updates when still — and only after the thruster demand has been known-centred for max(1 s, 3 τ) (#25) | localization | bounds drift while holding still |
@@ -324,13 +325,13 @@ with no reason.
 | `caustics` | `true` | sun-caustic erosion + bare-floor refusal | flow `caustic_suppression` | measured on the real archive: flow tracks the waves without it |
 | `dwn_detect` | `false` | the downward camera feeds flow only, one channel, no detector in its process; `true` puts a detector beside it at about half the flow rate | vision process | the vehicle's mono camera is the velocity sensor (owner, 2026-12-08); the flow rate on Kutum is still owed (measured-bars 118) |
 | `lane_lines` | `false` | lane-line heading (mod 180) yaw bound | flow | a path marker is also a dark band, and the reader cannot tell them apart yet (`_read_the_lane`) |
-| `tile_m` | `0.0` | tile grating height + yaw bound (0 = off; the venue's tile size = on) | flow | the tile size is the venue's; a wrong one is a wrong height, so it is set on the day in `~/mongla/deck/bringup.yaml` |
+| `tile_m` | `0.0` | tile grating height + yaw bound (0 = off; the venue's tile size = on) | flow | the tile size is the venue's; a wrong one is a wrong height, so it is set on the day in `~/arati/deck/bringup.yaml` |
 | `baro_calibration` | `true` | re-zero the Bar30 in `mission_reset` | manager | depth is read relative to the surface on the day |
 | `batighor` | `false` | the operator center: foxglove_bridge and Lichtblick on :8000 | include | the deck's viewer, not part of a run; on when a laptop is connected |
 | `viewer` | `false` | on-vehicle HUD | vision | the vehicle has no display |
 | `allow_fw_behaviour_mismatch` | `false` | arm below firmware rev 2 (safety override) | manager | a hull-safety interlock: a board below the floor turns backwards |
 
-### Live (`ros2 param set /mongla_manager vision.<name> <value>`, next goal)
+### Live (`ros2 param set /arati_manager vision.<name> <value>`, next goal)
 
 `vision.coast_s` (0.8, 0 = off), `vision.lock_s` (1.0, 0 = ladder off), `vision.mixer_aware`
 (true), `vision.range_gain_floor` (1.0 = off), `vision.ki_lat` (0 = off), `vision.ctrl_conf`
@@ -350,5 +351,5 @@ with no reason.
 | `anchor_on(prop)` / `fix_position()` / `fix_from_prop(prop)` | absolute heading and pool fixes (need a course with positions, L5) |
 | `can_see()` / `motion()` | blind-camera and BLOCKED-hull checks |
 | `align(..., evidence=True)` / `save_evidence(cam, tag)` | annotated frame of how a task ended, saved beside the scorecard |
-| `MONGLA_MEDIUM=air` (env) | DSL metric vision as a plain pinhole for bench runs |
+| `ARATI_MEDIUM=air` (env) | DSL metric vision as a plain pinhole for bench runs |
 | `align(..., lock_on=, settle=, hold_heading=, fire_pass=, tool=)` | per-call precision knobs |

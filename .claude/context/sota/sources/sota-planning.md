@@ -2,7 +2,7 @@
 
 Research pass 2026-09-22. Evidence-only; no implementation plan. Every claim carries a
 a titled markdown link to the source and a number or a concrete capability statement. Context for the reader: our
-system is a **Python method API (not a language)** — a mission is `run(mongla, log)` calling
+system is a **Python method API (not a language)** — a mission is `run(arati, log)` calling
 ~110 methods on one facade class (3 121 lines). It has a **run budget** with worst-case
 admission (`full`/`fallback`/`skip`), per-task **deadlines** that cancel in-flight goals
 (`TaskAbandoned`), **fallback chains over callables** (never verb names), vision verbs that

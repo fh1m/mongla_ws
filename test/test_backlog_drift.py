@@ -41,7 +41,7 @@ def test_an_upstream_item_that_cannot_be_read_is_reported_not_skipped():
 
 
 def test_our_own_issue_links_are_not_upstream():
-    docs = {'a.md': 'see https://github.com/fh1m/mongla_ws/issues/80 and #80'}
+    docs = {'a.md': 'see https://github.com/Compasless/arati_ws/issues/80 and #80'}
     assert bd.upstream_citations(docs) == {}
 
 

@@ -17,7 +17,7 @@ state.
 What is *not* a defect, so the output is not over-read:
 
   * a parameter that is deliberately runtime-only. Some exist to be tuned live
-    (`ros2 param set /mongla_manager vision.<name>`) and were never meant to
+    (`ros2 param set /arati_manager vision.<name>`) and were never meant to
     have a launch argument -- ROADMAP section 9 lists those on purpose.
   * a parameter whose default is the only sane value and which exists to be
     read, not set.

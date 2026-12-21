@@ -46,10 +46,10 @@ def readers() -> dict[str, bool]:
 
 def test_the_scan_finds_the_consumers_we_know():
     found = readers()
-    for known in ('mongla_vision/mongla_vision/pnp_node.py',
-                  'mongla_vision/mongla_vision/lock_inputs.py',
-                  'mongla_planner/mongla_planner/dsl_detections.py',
-                  'mongla_manager/mongla_manager/vision_state.py'):
+    for known in ('arati_vision/arati_vision/pnp_node.py',
+                  'arati_vision/arati_vision/lock_inputs.py',
+                  'arati_planner/arati_planner/dsl_detections.py',
+                  'arati_manager/arati_manager/vision_state.py'):
         assert known in found, f'{known} reads CameraInfo.k and the scan missed it'
 
 
@@ -58,7 +58,7 @@ def test_every_reader_of_K_reads_D():
     assert not bare, (
         f'{", ".join(bare)}: reads CameraInfo.k and never CameraInfo.d, so it '
         'treats a distorted pixel as a pinhole one. Remove the lens first '
-        '(mongla_control.bearing, or mongla_vision.optics.rectifier_for), or '
+        '(arati_control.bearing, or arati_vision.optics.rectifier_for), or '
         'add the module to K_ONLY with the reason it needs no lens.')
 
 

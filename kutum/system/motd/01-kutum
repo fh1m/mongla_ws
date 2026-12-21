@@ -19,13 +19,13 @@ ok() { printf '%s%s%s' "$WATER" "$1" "$R"; }
 warn() { printf '%s%s%s' "$AMBER" "$1" "$R"; }
 bad() { printf '%s%s%s' "$RED" "$1" "$R"; }
 
-release=$(basename "$(readlink -f "$H/mongla_ws" 2>/dev/null)" 2>/dev/null)
+release=$(basename "$(readlink -f "$H/arati_ws" 2>/dev/null)" 2>/dev/null)
 temp_m=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
 temp=$(awk -v t="${temp_m:-0}" 'BEGIN{printf "%.1f C", t/1000}')
 mhz=$(awk '{printf "%d MHz", $1/1000}' /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 2>/dev/null)
 gov=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)
 if [ -e /dev/hailo0 ]; then hailo=$(ok present)
-elif [ -e "$H/mongla/deck/no-hailo" ]; then hailo=$(warn "out on purpose (deck/no-hailo)")
+elif [ -e "$H/arati/deck/no-hailo" ]; then hailo=$(warn "out on purpose (deck/no-hailo)")
 else hailo=$(bad ABSENT); fi
 if [ -e /dev/srot ]; then board=$(ok /dev/srot)
 else b=$(ls /dev/ttyUSB* /dev/ttyACM* 2>/dev/null | head -1); board=$(if [ -n "$b" ]; then warn "$b"; else bad "none attached"; fi); fi
@@ -35,13 +35,13 @@ else b=$(ls /dev/ttyUSB* /dev/ttyACM* 2>/dev/null | head -1); board=$(if [ -n "$
 if [ "$(id -un)" = "$OWNER" ]; then stack=$(tmux ls -F '#S' 2>/dev/null | tr '\n' ' ')
 else stack=$(su -s /bin/sh "$OWNER" -c 'tmux ls -F "#S" 2>/dev/null' 2>/dev/null | tr '\n' ' '); fi
 case " $stack " in
-  *" mongla "*) stack=$(ok "mongla running")"$DIM  (mongla-up opens it)$R" ;;
-  *) stack=$(warn "stack down")"$DIM  (mongla-up starts it)$R" ;;
+  *" arati "*) stack=$(ok "arati running")"$DIM  (arati-up opens it)$R" ;;
+  *) stack=$(warn "stack down")"$DIM  (arati-up starts it)$R" ;;
 esac
 
 cat <<BANNER
 
-  ${RED}${B}◆${R}  ${INK}${B}K U T U M${R}   ${DIM}Mongla's mind${R}
+  ${RED}${B}◆${R}  ${INK}${B}K U T U M${R}   ${DIM}Arati's mind${R}
   ${DIM}In Bangla a kutum is the relative who comes to stay; this one lives in a
   sealed tube, underwater, and still asks for the Wi-Fi.${R}
 
@@ -51,7 +51,7 @@ cat <<BANNER
   ${SEA}board${R}     $board
   ${SEA}stack${R}     $stack
 
-  ${INK}mongla-up${R} ${DIM}start or reopen${R}   ${INK}mongla-check${R} ${DIM}can it arm${R}   ${INK}mission --list${R}   ${INK}mongla-help${R} ${DIM}the rest${R}
+  ${INK}arati-up${R} ${DIM}start or reopen${R}   ${INK}arati-check${R} ${DIM}can it arm${R}   ${INK}mission --list${R}   ${INK}arati-help${R} ${DIM}the rest${R}
   ${DIM}tmux prefix is the backtick. The board keeps the reflexes; Kutum only thinks.${R}
   ${AMBER}Props clear and a hand on the kill switch before you arm.${R}
 

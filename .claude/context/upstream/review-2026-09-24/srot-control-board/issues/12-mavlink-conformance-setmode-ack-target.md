@@ -1,6 +1,6 @@
 # MAVLink conformance: SET_MODE is never ACKed and can fail silently, target_component is ignored, COMMAND_ACK is addressed to 0/0, and SYS_STATUS link errors are always 0
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 There are four small wire-contract gaps. On the host they add up to "`set_mode` is best-effort; a silent refusal looks exactly like success".

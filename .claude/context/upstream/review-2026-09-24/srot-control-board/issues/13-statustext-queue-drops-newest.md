@@ -1,6 +1,6 @@
 # The cross-core STATUSTEXT queue has 4 slots and drops the newest, so a failsafe burst can lose the line that says why
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 Core 1 (the control loop, autotune, calibration and the sensor task) reports its decisions through `queueStatusText()`. The queue holds 4 entries. When it is full, the **new** message is dropped silently, whatever its severity. A failsafe edge usually comes together with several other messages, so the CRITICAL "why" can be the one that is lost.

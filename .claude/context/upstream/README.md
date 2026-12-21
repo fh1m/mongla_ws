@@ -1,9 +1,9 @@
-# Upstream asks — `mongla_ws` → `srot-control-board`
+# Upstream asks — `arati_ws` → `srot-control-board`
 
-We do not develop the firmware. srot / Hengla / Bondor belong to the firmware
-and GCS teams, and their `AGENTS.md` states the rule from their side too: *"we
-never commit to mongla_ws, and they never commit here."* PRs and issues are the
-channel, so these are written here, versioned with the evidence that produced
+Fahim and Rakibul both maintain Compasless: srot / Hengla / Bondor and this
+repository. Both develop every one of them directly; a change lands only with that
+repository's own checks green, and the firmware's `AGENTS.md` says the same. PRs and
+issues are the channel, so these are written here, versioned with the evidence that produced
 them, and opened on their repo.
 
 Every claim in these documents is either read in their source (file and line) or

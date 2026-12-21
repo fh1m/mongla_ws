@@ -32,9 +32,9 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..',
-                                'src', 'mongla_vision'))
+                                'src', 'arati_vision'))
 
-from mongla_vision.continuity import Obs, analyse   # noqa: E402
+from arati_vision.continuity import Obs, analyse   # noqa: E402
 
 
 def main():

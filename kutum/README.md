@@ -20,12 +20,12 @@ kutum/
   backup.sh           pull what only the vehicle has     (run from the dev box)
   find.py             find Kutum on any network; ssh's ProxyCommand (run from the dev box)
   ssh_config          `ssh kutum` / `sftp kutum` from anywhere, kept connected (install once)
-  deck-README.txt     copied to ~/mongla/deck/README.txt: what the deck holds
+  deck-README.txt     copied to ~/arati/deck/README.txt: what the deck holds
   env.sh              what every terminal on the vehicle sources
   requirements.txt    the pip packages, pinned to what runs on the vehicle
   constraints.txt     numpy < 2, applied to every pip install
   system/
-    udev/99-mongla-cameras.rules   stable camera names by camera MODEL today (ID_MODEL);
+    udev/99-arati-cameras.rules   stable camera names by camera MODEL today (ID_MODEL);
                                    by USB port (ID_PATH, commented out) once two
                                    identical cameras are fitted
     udev/51-hailo-udev.rules       /dev/hailo0 readable without root
@@ -53,7 +53,7 @@ never matters:
 The Wi-Fi password is typed into `setup.sh --system` by whoever runs it and
 lives only in `/etc/netplan/61-kutum-wifi.yaml` (root, mode 0600). To change
 networks: `sudo rm /etc/netplan/61-kutum-wifi.yaml`, then rerun
-`sudo ~/mongla_ws/kutum/setup.sh --system`.
+`sudo ~/arati_ws/kutum/setup.sh --system`.
 
 **Ethernet and Wi-Fi on one router.** Each gets its own address on the same
 network, and the main routing table sends everything for that network out of
@@ -94,7 +94,7 @@ nss-mdns needs the avahi daemon's socket, and the host's
 Multicast answers do not reach this Wi-Fi either, by IPv4 or IPv6. So no
 script depends on the name. `find.py` tries the last address that worked,
 then mDNS, then the resolver, then a sweep of the LAN's port 22 for Kutum's
-MAC (one per line in `~/.config/mongla/kutum.macs`, on the dev box: not in
+MAC (one per line in `~/.config/arati/kutum.macs`, on the dev box: not in
 git). It takes 55 ms when the cached address still works and about 7 s after
 a new DHCP lease. `ssh_config` makes it ssh's ProxyCommand and keeps one
 connection open for every later ssh, rsync and sftp. Measured over this
@@ -105,7 +105,7 @@ the three lines), then:
 ```bash
 ssh kutum                          # a shell; the key, no password
 sftp kutum                         # or sftp://kutum/ in a file manager
-rsync -a runs/ kutum:mongla_runs/  # files, fast
+rsync -a runs/ kutum:arati_runs/  # files, fast
 kutum/deploy.sh kutum              # every script takes the alias
 python3 kutum/find.py --all        # where it is, and how it was found
 ```
@@ -126,7 +126,7 @@ other. A laptop that knew the Pi by its imaged name asks once to accept the
 host key under `kutum.local`; it is the same key (compare
 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the Pi).
 
-**The login banner** is `system/motd/01-kutum`: the Mongla mark, the release, the CPU clock and
+**The login banner** is `system/motd/01-kutum`: the Arati mark, the release, the CPU clock and
 temperature, the Hailo (or that the deck says it is out on purpose), the board's port, whether
 the stack runs, and the first commands, in the site's colours (`NO_COLOR=1` for plain). Read
 from files so a login never waits on ROS.
@@ -138,7 +138,7 @@ from files so a login never waits on ROS.
 plugged in: udev starts it when `/dev/srot` appears and systemd stops it when the
 link goes, so nobody has to log in. It is the only process that opens the
 board's serial port, and it keeps it open. Every open of that port resets the
-board (`mongla_control/fc/port_guard.py`), so with the router up a manager
+board (`arati_control/fc/port_guard.py`), so with the router up a manager
 restart or a `bringup_check` no longer reboots the flight controller.
 
 | who | endpoint | how it is chosen |
@@ -161,7 +161,7 @@ and arming, alongside a running manager: one operator commands at a time.
 ```bash
 systemctl status srot-router              # running? which endpoints opened?
 journalctl -u srot-router -n 20
-ros2 run mongla_manager connect           # reads through the router while it runs
+ros2 run arati_manager connect           # reads through the router while it runs
 ```
 
 A process given `/dev/srot` explicitly (`--path`, `mav_device:=`) still opens the
@@ -218,13 +218,13 @@ the work is done. Never put data inside a release: it vanishes with the release.
 On the vehicle, every shell already has ROS and the workspace (`env.sh`), so:
 
 ```bash
-~/mongla_ws/kutum/doctor.sh
-ros2 run mongla_manager bringup_check
+~/arati_ws/kutum/doctor.sh
+ros2 run arati_manager bringup_check
 ```
 
 ### Releases
 
-Every deploy is a new release, `~/mongla/releases/<commit>-<time>/`, and `~/mongla_ws` is
+Every deploy is a new release, `~/arati/releases/<commit>-<time>/`, and `~/arati_ws` is
 a symlink to the active one, so every path and habit keeps working. In order, a deploy:
 
 1. **refuses before it writes anything** if a manager, a launch, a mission or the planner
@@ -245,7 +245,7 @@ a symlink to the active one, so every path and habit keeps working. In order, a 
 `--rollback` goes back to the previous release after the same safety checks, and again
 goes forward. The first deploy keeps the old plain workspace as `legacy-<time>`; it is
 never pruned and never a rollback target, because its `install/` was built at the old path.
-On the vehicle, `bash ~/mongla_ws/kutum/release.sh list` shows them all.
+On the vehicle, `bash ~/arati_ws/kutum/release.sh list` shows them all.
 
 A release is never edited in place. A model or a calibration copied into one vanishes
 with it: put it in the dev box's tree and deploy again.
@@ -268,8 +268,8 @@ that. From a blank SD card to a gated vehicle:
 4. From the dev box: `kutum/deploy.sh fh1m@kutum.local`. It stages the tree, then the
    doctor stops it, because there is no Hailo stack yet. That stop is expected, and it
    prints the staged path.
-5. On the vehicle: `sudo ~/mongla/releases/<staged>/kutum/setup.sh --system`, with the
-   path the doctor printed (nothing is active yet, so `~/mongla_ws` does not exist). This builds the Hailo
+5. On the vehicle: `sudo ~/arati/releases/<staged>/kutum/setup.sh --system`, with the
+   path the doctor printed (nothing is active yet, so `~/arati_ws` does not exist). This builds the Hailo
    driver, firmware and runtime from source (the runtime build is the long part), installs
    `system/`, gives `fh1m` passwordless sudo, runs the user half, and ends with the doctor.
    Its exit code is the doctor's verdict: `0` ready; `1` a FAIL, fix it and rerun; `3` a
@@ -277,12 +277,12 @@ that. From a blank SD card to a gated vehicle:
    then is real. Log out and back in, so the `dialout` group applies.
 6. From the dev box, put back what only the old vehicle had:
    `rsync -a --exclude .backed-up ~/kutum-backup/kutum/ fh1m@kutum.local:~/` (the folder
-   is named after the host `backup.sh` was given; older backups are under `mongla/`).
+   is named after the host `backup.sh` was given; older backups are under `arati/`).
    The backup also holds the HailoRT and driver sources, vendored dependencies included.
    If the upstream tag is gone, copy `hailort_src` and `hailort_drivers` back before
    step 5: `setup.sh` builds from a folder that already exists instead of cloning.
 7. From the dev box: `kutum/deploy.sh fh1m@kutum.local`. The detector models travel with
-   the tree (they are untracked files in `src/mongla_vision/models/`, so they come from
+   the tree (they are untracked files in `src/arati_vision/models/`, so they come from
    the dev box's copy). It builds and runs `bringup_check`.
 8. **Plug in the board**, into any USB port: `99-srot.rules` (installed in step 4) names
    it `/dev/srot` and starts the router. Keep other CH340 devices (an ESC flasher, a LoRa
@@ -329,7 +329,7 @@ Batighor (`batighor:=true`) listens on every interface with no login, and its
 helm drives the vehicle, tunes the detectors and switches the camera. That is
 deliberate (the owner's call, 2026-11-09, GitHub #66): at the pool everyone on
 the vehicle's network is the team, and any of them may need to act from any
-device. The helm's rules (one pilot, typed names, `mongla_batighor/seat.py`)
+device. The helm's rules (one pilot, typed names, `arati_batighor/seat.py`)
 keep operators from colliding; they do not keep anyone out. It is off unless
 launched, and only `auv_manager_node` touches the board. Revisit this if
 Batighor is ever served beyond the team's network.

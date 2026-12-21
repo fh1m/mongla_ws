@@ -1,6 +1,6 @@
-# The Mongla book
+# The Arati book
 
-Every chapter of Mongla's documentation, in the order a newcomer should read it. It starts
+Every chapter of Arati's documentation, in the order a newcomer should read it. It starts
 with why the vehicle is built the way it is, then goes through the machine, how it sees, how it
 decides and how to run it, and ends with the record of what we measured and got wrong. New
 here? Read [the front page](wiki/Home.md) first; it covers the whole thing in pictures.
@@ -10,7 +10,7 @@ threshold the code ships with is in [the ledger](measured-bars.md), with how it 
 Each chapter's name here is its own first heading, so this page cannot describe a chapter as
 something it is not.
 
-**Read and edit it in [the wiki](https://github.com/fh1m/mongla_ws/wiki).** An edit made there
+**Read and edit it in [the wiki](https://github.com/Compasless/arati_ws/wiki).** An edit made there
 is committed back to the file here, where the doc tests run ([how](reference/how-the-docs-stay-true.md)).
 A new page written in the wiki lands in `wiki/`. Add it to this contents page, or the tests
 fail on a page nobody can reach.
@@ -20,20 +20,23 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 
 ## Part I — Why this exists
 
+[Why Arati · আরতি](../../docs/why-arati.md) comes before the book: the name, and the two
+engineers who began again.
+
 1. [The Shift](../../docs/the-shift.md)
 2. [Capability Map](../../docs/capability-map.md)
 3. [What owning the whole chain lets us do that nobody else can](the-whole-chain.md)
-4. [ROADMAP — the one place for where Mongla is headed and what is left](ROADMAP.md)
+4. [ROADMAP — the one place for where Arati is headed and what is left](ROADMAP.md)
 
 ## Part II — The machine
 
 5. [Vehicle spec — what is actually fitted](platform/vehicle-spec.md)
 6. [The srot board / Hengla firmware — architecture, why it is built this way, and where we disagree](platform/srot-architecture.md)
-7. [The SROT board, read end to end — and what it means for `mongla_ws`](platform/srot-board-soul.md)
+7. [The SROT board, read end to end — and what it means for `arati_ws`](platform/srot-board-soul.md)
 8. [SROT board integration — how the host drives Hengla](platform/srot-integration.md)
    - [SROT power subsystem — Hall switch and battery telemetry](platform/power-subsystem.md)
 9. [Firmware revisions — what each Hengla behaviour revision changed for this host](platform/firmware-revisions.md)
-10. [Cross-repo contract — mongla_ws ↔ SROT ↔ Bondor](platform/cross-repo-contract.md)
+10. [Cross-repo contract — arati_ws ↔ SROT ↔ Bondor](platform/cross-repo-contract.md)
 11. [The Pi↔SROT vision/control split](platform/vision-control-split.md)
 12. [System harmony — the four rules, the timing budget, and the settled negatives](platform/system-harmony.md)
 13. [Kutum — the compute module](kutum/README.md)
@@ -41,7 +44,7 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 
 ## Part III — Seeing
 
-15. [Vision Architecture (`mongla_vision`)](perception/vision-architecture.md)
+15. [Vision Architecture (`arati_vision`)](perception/vision-architecture.md)
 16. [The Hailo-8 pipeline, measured — the CUDA-equivalent reference we never wrote](perception/hailo-vision.md)
 17. [The Hailo-8 frontier — what is left in the chip, and what we owe the people who use it next](perception/hailo-frontier.md)
 18. [The model pipeline, from footage to the chip](perception/model-pipeline.md)
@@ -53,7 +56,7 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 24. [Never losing the target — the research arsenal](perception/never-lose-the-target.md)
 25. [The ladder register — everything built, and whether it actually runs](perception/ladder-register.md)
 26. [Downward camera — the axis flip, explained once and for all](perception/downward-camera.md)
-26a. [Bottom tracking: the downward camera as Mongla's distance and path sensor](perception/bottom-tracking.md)
+26a. [Bottom tracking: the downward camera as Arati's distance and path sensor](perception/bottom-tracking.md)
 27. [tau = scale ÷ expansion rate — the plan](perception/tau-plan.md)
 28. [Two cameras on one vehicle](perception/dual-camera-setup.md)
 29. [Four cameras on Kutum: the DECXIN manuals, the wiring and the load](perception/four-cameras.md)
@@ -64,12 +67,12 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 
 ## Part IV — Deciding
 
-34. [Command reference — every verb on `/mongla/move`](missions/command-reference.md)
+34. [Command reference — every verb on `/arati/move`](missions/command-reference.md)
 35. [Mission DSL and client API](missions/client-and-dsl-api.md)
 36. [Vision verb results, mid-hold fire & live feedback](missions/vision-results.md)
 37. [Precision terminal alignment — hold steady & don't miss the hole](missions/precision-alignment.md)
-38. [`mongla.detected()` paradigm — complete reference](missions/detected-paradigm.md)
-39. [Mongla Mission Cookbook](missions/mission-cookbook.md)
+38. [`arati.detected()` paradigm — complete reference](missions/detected-paradigm.md)
+39. [Arati Mission Cookbook](missions/mission-cookbook.md)
 40. [The course file — the venue in one place](missions/course-file.md)
 41. [The verbs the board could give us, and has not yet](missions/verbs-srot-unlocks.md)
 42. [SAUVC controls ledger — each leg, its call, and what proves it](missions/sauvc-controls-ledger.md)
@@ -97,14 +100,14 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 ## Part VII — The record
 
 56. [Measured bars — every number the stack ships, and what measured it](measured-bars.md)
-57. [Bug register — every defect in mongla_ws, open and fixed](BUGS.md)
-58. [Upstream asks — `mongla_ws` → `srot-control-board`](upstream/README.md)
+57. [Bug register — every defect in arati_ws, open and fixed](BUGS.md)
+58. [Upstream asks — `arati_ws` → `srot-control-board`](upstream/README.md)
 59. [Read coverage of the SROT / Hengla / Bondor repos](upstream/COVERAGE.md)
 
 ## Part VIII — Against the world
 
-60. [The verdict — Mongla against the world, in one document](sota/VERDICT.md)
-61. [Against the world — how Mongla compares to the best work there is](sota/README.md)
+60. [The verdict — Arati against the world, in one document](sota/VERDICT.md)
+61. [Against the world — how Arati compares to the best work there is](sota/README.md)
 62. [Control, against the world](sota/control.md)
 63. [Vision, against the world](sota/vision.md)
 64. [Localization, against the world](sota/localization.md)
@@ -120,6 +123,6 @@ lives, whole, at the tag `last-with-pixhawk-and-sim`.
 
 ## Appendix — Elsewhere
 
-71. [RoboSub Team Intelligence — Mongla Vision Roadmap](scouting/README.md)
+71. [RoboSub Team Intelligence — Arati Vision Roadmap](scouting/README.md)
 72. [Bumblebee — RoboSub 2025 (1st Place)](scouting/bumblebee-2025.md)
 73. [Future TODO -- shrink `commands.py` registry](future/future-registry-shrinkage.md)

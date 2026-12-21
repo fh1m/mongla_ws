@@ -4,7 +4,7 @@ The first time the vehicle swims a route, it does it with the board, Kutum and t
 thrusters and nothing else: dive, swim straight, turn clockwise half a turn, swim
 back, then keep the thrusters running slowly until a diver turns the kill switch.
 No camera steers it and no odometry tells it where it is. The mission is
-`out_and_back` (`src/mongla_planner/mongla_planner/missions/out_and_back.py`).
+`out_and_back` (`src/arati_planner/arati_planner/missions/out_and_back.py`).
 
 **BUILT, NEVER FLOWN.** Every duration and gain in the mission is a guess until
 this page has been run once and its numbers written down.
@@ -84,8 +84,8 @@ RTC-to-system offset are checked here, not on the day.
 ## 2. The board, on the bench, with props off
 
 ```bash
-ros2 run mongla_manager connect --watch       # look
-ros2 run mongla_manager bringup_check  # decide: exits non-zero on a fault
+ros2 run arati_manager connect --watch       # look
+ros2 run arati_manager bringup_check  # decide: exits non-zero on a fault
 ```
 
 Read, in this order:
@@ -101,10 +101,10 @@ Read, in this order:
    (step 4 there). Every move in this mission closes the depth loop, including
    the straight legs. Until both checks pass, this page stops here.
 5. **The mixer matches the hull in the water.** The firmware mixes for eight
-   thrusters, the old Dubomini matrix. The Mongla hull has five in the CAD and
+   thrusters, the old Dubomini matrix. The Arati hull has five in the CAD and
    seven when finished. The geometric allocator,
    [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39), merged on 2026-12-03, is in every build since #147. The vehicle
-   flies `FRAME_CLASS` 4 (`mongla`, rev 20; owner 2026-12-10), unflown.
+   flies `FRAME_CLASS` 4 (`arati`, rev 20; owner 2026-12-10), unflown.
    The decision is made; what remains is the check on the vehicle that each output
    pushes its thruster the way frame 4 expects, before step 5.
 
@@ -113,7 +113,7 @@ Read, in this order:
 With props off and the board armed from the CLI:
 
 ```bash
-ros2 run mongla_planner mongla arm
+ros2 run arati_planner arati arm
 ```
 
 Turn the kill switch. Within a second the manager logs `[KILL ]` and
@@ -127,8 +127,8 @@ On Kutum, over ssh, inside tmux:
 
 ```bash
 tmux new -s run
-ros2 launch mongla_manager bringup.launch.py localization:=false   # pane 1
-ros2 run mongla_planner mission out_and_back                       # pane 2
+ros2 launch arati_manager bringup.launch.py localization:=false   # pane 1
+ros2 run arati_planner mission out_and_back                       # pane 2
 ```
 
 `localization:=false` keeps the run to what it needs; the filter is read-only

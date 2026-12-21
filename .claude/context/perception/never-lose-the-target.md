@@ -252,7 +252,7 @@ Sections 1–10 are all **perception**. Every one of them — the contamination 
 **image plane**, downstream of a decision the vehicle has already made about
 where to point.
 
-**Warning: Grepped `mongla_control`: there is no field-of-view guard anywhere.**
+**Warning: Grepped `arati_control`: there is no field-of-view guard anywhere.**
 Nothing stops the controller yawing the target out of frame, and **no tracker
 survives that**. The perception stack can be perfect and still lose the lock.
 
@@ -442,7 +442,7 @@ inliers, and we have never tried it.
 3. **semi-dense mode** — REMOVED 2026-11-19: against known homographies it
    fits the view change half as often as sparse (section 92);
 4. **ALREADY DONE — this item was wrong.** Checked 2026-09-25: the anchor
-   DOES feed the filter. `lock_node` publishes `/mongla/localization/fix`
+   DOES feed the filter. `lock_node` publishes `/arati/localization/fix`
    (a `PointStamped` carrying the closure position with the producer's own
    sigma in `z`), `localization_node.py:182` subscribes it, and
    `test_every_sensor_is_accounted_for.py` records it as "position: prop

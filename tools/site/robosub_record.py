@@ -143,7 +143,7 @@ def render(data: dict) -> str:
         f'points ({(b - a) / a * 100:+.0f}%). The red tick is that year\'s published finals '
         f'wild-card threshold; seven teams made the finals, and clearing the line on a third-chance '
         f'run, as 2025 did, was not enough to be one of them. Both vehicles were the university programme\'s, on the old '
-        f'stack and flight controller. The current platform, this stack on the SROT board in the Mongla '
+        f'stack and flight controller. The current platform, this stack on the SROT board in the Arati '
         f'hull, first swam on 2026-12-14 and ran its own missions untethered on 2026-12-15.</figcaption>\n'
         f'  </figure>')
 

@@ -62,7 +62,7 @@ SAFETY_POINTS = 1.0
 def collect(a) -> int:
     """Run the HEF over a clip; one JSON line per frame, every box of the class."""
     import cv2
-    from mongla_vision.detection.hailo import HailoDetector
+    from arati_vision.detection.hailo import HailoDetector
 
     det = HailoDetector(model_path=a.model, conf=a.act_conf,
                         class_allowlist=(a.cls,), warmup=True)
@@ -101,8 +101,8 @@ def _centre(b):
 def replay(frames, act_conf, held_on, shuffle_rng=None):
     """Per frame: (rung, box) from the real ladder, detector rungs only."""
     import numpy as np
-    from mongla_vision.lock_frames import LockFramesMixin
-    from mongla_vision.tracking.lock_state import arbitrate
+    from arati_vision.lock_frames import LockFramesMixin
+    from arati_vision.tracking.lock_state import arbitrate
 
     st = SimpleNamespace(_act_conf=act_conf, _lock_centre=None, _gray=None,
                          _confirms=0)

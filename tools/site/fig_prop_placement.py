@@ -5,7 +5,7 @@ Every number on the figure is computed here by the shipped `place()` -- the
 pass drawn, and the two coverage figures over 2000 passes with the same
 settings as `test_prop_placement` -- so the picture cannot drift from the code.
 
-    PYTHONPATH=src/mongla_localization python3 tools/site/fig_prop_placement.py
+    PYTHONPATH=src/arati_localization python3 tools/site/fig_prop_placement.py
         -> docs/imgs/readme/prop-placement.webp
 """
 from __future__ import annotations
@@ -23,8 +23,8 @@ from matplotlib.patches import Ellipse                # noqa: E402
 from PIL import Image                                 # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'src' / 'mongla_localization'))
-from mongla_localization.prop_placement import (CHI2_2DOF_95, Sighting,  # noqa: E402
+sys.path.insert(0, str(ROOT / 'src' / 'arati_localization'))
+from arati_localization.prop_placement import (CHI2_2DOF_95, Sighting,  # noqa: E402
                                                 place)
 
 OUT = ROOT / 'docs' / 'imgs' / 'readme'

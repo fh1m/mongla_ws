@@ -14,7 +14,7 @@
 # that carried the edit.
 set -euo pipefail
 repo="${1:?usage: $0 REPO_ROOT < sha1sum-lines}"
-cal=src/mongla_vision/config/calibration
+cal=src/arati_vision/config/calibration
 known="$(
   { cd "$repo/$cal" && sha1sum -- *.json 2>/dev/null | awk '{print $1}'; } || true
   # A tree that is not a git checkout has no history: only its files count.

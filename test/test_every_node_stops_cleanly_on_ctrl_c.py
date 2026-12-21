@@ -5,7 +5,7 @@ On Jazzy, SIGINT shuts the context down and the executor raises
 KeyboardInterrupt exits 1 with a traceback, and the vision launch then
 reports the process as died and RESTARTS it: on Kutum a normal Ctrl-C left
 the detector process running past 30 s. The shared
-`mongla_runtime.spin` handles it, and since #533 (the RCLError form of the
+`arati_runtime.spin` handles it, and since #533 (the RCLError form of the
 same Ctrl-C) it is the only module allowed to spin an executor: every other
 main calls `spin()` or `spin_executor()`, which know every form.
 """
@@ -27,8 +27,8 @@ def test_a_module_spinning_its_own_executor_handles_the_shutdown():
             if 'ExternalShutdownException' not in src:
                 missing.append(str(py.relative_to(ROOT)))
     assert spinners == ['spin.py'], (
-        f'{spinners}: only mongla_runtime/spin.py may call executor.spin(); '
-        f'use mongla_runtime.spin.spin_executor')
+        f'{spinners}: only arati_runtime/spin.py may call executor.spin(); '
+        f'use arati_runtime.spin.spin_executor')
     assert not missing, (
         f'{missing} spin an executor and do not catch '
         f'ExternalShutdownException: on Jazzy a Ctrl-C exits 1 and the launch '

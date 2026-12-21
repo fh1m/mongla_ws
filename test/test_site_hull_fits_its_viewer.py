@@ -22,7 +22,7 @@ import pack_hull  # noqa: E402
 
 
 def _header(b):
-    assert b[:4] == b'MGLA'
+    assert b[:4] == b'ARTI'
     version, idx_bytes, nv, nt = struct.unpack_from('<HHII', b, 4)
     parts = struct.unpack_from('<H', b, 32)[0]
     return version, idx_bytes, nv, nt, parts

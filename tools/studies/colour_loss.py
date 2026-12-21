@@ -17,11 +17,11 @@ numbers mean anything:
     folder, and the three are normalised to the brightest channel so venues of
     different exposure can be compared at all.
 
-The archive is 20 GB and lives outside the repository. Point MONGLA_ARCHIVE at
+The archive is 20 GB and lives outside the repository. Point ARATI_ARCHIVE at
 it; there is deliberately NO default, because a hardcoded path is how a figure
 silently becomes un-reproducible.
 
-    MONGLA_ARCHIVE=/path/to/2025 python3 tools/studies/colour_loss.py
+    ARATI_ARCHIVE=/path/to/2025 python3 tools/studies/colour_loss.py
     python3 tools/studies/colour_loss.py --check      # uses the cached measurement
 """
 from __future__ import annotations
@@ -128,7 +128,7 @@ def main() -> int:
     ap.add_argument('--stride', type=int, default=20, help='sample every Nth frame (default 20)')
     args = ap.parse_args()
 
-    archive = os.environ.get('MONGLA_ARCHIVE')
+    archive = os.environ.get('ARATI_ARCHIVE')
     if archive:
         rows = measure(Path(archive), args.stride)
         if rows:
@@ -139,7 +139,7 @@ def main() -> int:
         cached = json.loads(CACHE.read_text())
         rows, args.stride = cached['rows'], cached['stride']
     else:
-        print('set MONGLA_ARCHIVE to the 2025 archive to measure', file=sys.stderr)
+        print('set ARATI_ARCHIVE to the 2025 archive to measure', file=sys.stderr)
         return 2
     if not rows:
         print('no frames measured', file=sys.stderr)

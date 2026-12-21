@@ -4,9 +4,8 @@
 Earlier banners showed the CAD hull, which put the least settled thing about the
 project -- a hull still being designed -- at the very top of it. This one draws
 what an autonomous underwater vehicle actually lives in: a nautical chart. The
-project is named for the Port of Mongla, so the banner is a chart of water "off
-Mongla": depth contours, soundings, a dive track through the course's real
-tasks, and the hull at the end of it with its sonar open. The name is set on it
+banner is a chart of the water a vehicle works in: depth contours, soundings,
+a dive track through the course's real tasks, and the hull at the end of it with its sonar open. The name is set on it
 the way a chart sets its title -- in English and in Bangla -- small, and with
 room around it. Elegance here is restraint: three type sizes that differ a lot,
 and nothing competing with the chart.
@@ -16,8 +15,8 @@ numbers are measured (each is in .claude/context/measured-bars.md).
 
 It is HTML in the site's own faces, screenshotted by headless Chrome:
 
-    docs/imgs/mongla-banner.png        dark   2560x1100  (a night chart)
-    docs/imgs/mongla-banner-light.png  light  2560x1100  (a paper chart)
+    docs/imgs/arati-banner.png        dark   2560x1100  (a night chart)
+    docs/imgs/arati-banner-light.png  light  2560x1100  (a paper chart)
 
     python3 tools/site/make_banner.py              # write both
     python3 tools/site/make_banner.py --site       # the same chart as the site's hero and page sea
@@ -35,8 +34,8 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
-OUT_DARK = REPO / 'docs' / 'imgs' / 'mongla-banner.png'
-OUT_LIGHT = REPO / 'docs' / 'imgs' / 'mongla-banner-light.png'
+OUT_DARK = REPO / 'docs' / 'imgs' / 'arati-banner.png'
+OUT_LIGHT = REPO / 'docs' / 'imgs' / 'arati-banner-light.png'
 FONTS = REPO / 'docs' / 'assets' / 'fonts'
 W, H = 2560, 1100
 
@@ -199,13 +198,13 @@ h1 em{{font-style:normal;color:{red}}}
 </svg>
 <div class="left">
   <div class="tag">an autonomy stack <i>//</i> for underwater vehicles</div>
-  <div class="name"><h1>Mongla<em>.</em></h1><span class="bn">মোংলা</span></div>
-  <p class="origin">named for <b>the port of Mongla</b> · Pasur River, Bangladesh<br>
-    the gateway to the Sundarbans</p>
+  <div class="name"><h1>Arati<em>.</em></h1><span class="bn">আরতি</span></div>
+  <p class="origin">named for <b>Arati</b>, of Satyajit Ray's <i>Mahanagar</i><br>
+    আরতি, hope</p>
   <p class="sub">Machines that have to work when nobody is watching.</p>
   <div class="chips">{chips}</div>
 </div>
-<div class="title-block"><b>Chart 01 · off Mongla</b>soundings in metres<br>
+<div class="title-block"><b>Chart 01 · the course</b>soundings in metres<br>
   dive track · the course, in order<div class="scale"><i></i><i></i><i></i><i></i></div></div>
 '''
 

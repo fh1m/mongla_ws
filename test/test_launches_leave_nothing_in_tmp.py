@@ -19,7 +19,7 @@ def test_temporary_files_go_to_the_session_directory():
     f = tempfile.NamedTemporaryFile(prefix='launch_params_', delete=False)
     f.close()
     assert os.path.dirname(f.name) == SESSION_TMP
-    assert os.path.basename(SESSION_TMP).startswith('mongla-test-session-')
+    assert os.path.basename(SESSION_TMP).startswith('arati-test-session-')
 
 
 def test_a_launched_process_inherits_it():

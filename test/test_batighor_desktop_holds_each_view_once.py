@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-VIEWS = ['batighor', 'batighor_pilot', 'board_health', 'mongla_layout', 'thrust', 'vitals']
+VIEWS = ['batighor', 'batighor_pilot', 'board_health', 'arati_layout', 'thrust', 'vitals']
 
 
 @pytest.fixture
@@ -29,7 +29,7 @@ def desk(tmp_path, monkeypatch):
     mod.served = {v: {'layout': v} for v in VIEWS}
 
     def get(url):
-        if url.endswith('/api/workspaces/mongla/layouts'):
+        if url.endswith('/api/workspaces/arati/layouts'):
             return json.dumps({'data': [{'name': v} for v in mod.served]}).encode()
         return json.dumps(mod.served[url.rsplit('/', 1)[-1].removesuffix('.json')]).encode()
     monkeypatch.setattr(mod, 'get', get)
@@ -176,7 +176,7 @@ def _panel_zip():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w') as z:
         z.writestr('package.json', json.dumps(
-            {'publisher': 'mongla', 'name': 'batighor-calibrate', 'version': '1.0.1'}))
+            {'publisher': 'arati', 'name': 'batighor-calibrate', 'version': '1.0.1'}))
         z.writestr('dist/extension.js', 'registerPanel({name: "Calibrate"})')
     return buf.getvalue()
 
@@ -191,7 +191,7 @@ def test_a_panel_is_whole_or_absent_and_a_half_one_is_repaired(tmp_path, monkeyp
     spec.loader.exec_module(mod)
     monkeypatch.setattr(mod.Path, 'home', staticmethod(lambda: tmp_path))
     into = tmp_path / 'ext'
-    listed = json.dumps({'data': [{'id': 'mongla.batighor-calibrate'}]}).encode()
+    listed = json.dumps({'data': [{'id': 'arati.batighor-calibrate'}]}).encode()
     monkeypatch.setattr(mod, 'get', lambda url: listed if url.endswith('/extensions')
                         else _panel_zip())
 
@@ -200,14 +200,14 @@ def test_a_panel_is_whole_or_absent_and_a_half_one_is_repaired(tmp_path, monkeyp
     monkeypatch.setattr(mod, 'embed_fonts', dies)
     with pytest.raises(OSError):
         mod.install('http://k', into)
-    assert not (into / 'mongla.batighor-calibrate-1.0.1').exists(), \
+    assert not (into / 'arati.batighor-calibrate-1.0.1').exists(), \
         'a failed install must leave no directory to be skipped later'
 
-    half = into / 'mongla.batighor-calibrate-1.0.1'
+    half = into / 'arati.batighor-calibrate-1.0.1'
     half.mkdir(parents=True)
     (half / 'package.json').write_text('{}')               # what the old code left
     monkeypatch.setattr(mod, 'embed_fonts', lambda data, base: data)
-    assert mod.install('http://k', into) == ['mongla.batighor-calibrate-1.0.1']
+    assert mod.install('http://k', into) == ['arati.batighor-calibrate-1.0.1']
     assert (half / 'dist' / 'extension.js').is_file()
     assert mod.install('http://k', into) == [], 'a whole panel is left alone'
 

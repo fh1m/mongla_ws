@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><title>Mongla hull render rig</title>
+<!doctype html><meta charset=utf-8><title>Arati hull render rig</title>
 <!--
   Offline render rig for the site's hull stills.
 
@@ -29,7 +29,7 @@ const SHOTS = [                        // [name, yaw, pitch] in radians
   ['profile',      -1.5708, 0.02],
 ];
 window.__done = []; window.__err = null;
-MonglaHull(document.getElementById('c'), 'assets/cad/hull.mgla', { fixed: true })
+AratiHull(document.getElementById('c'), 'assets/cad/hull.arti', { fixed: true })
   .then(async h => {
     window.__h = h; h.spin(false); h.stop();     // own the draw loop ourselves
     for (const [name, yaw, pitch] of SHOTS) {

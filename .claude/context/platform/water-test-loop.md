@@ -14,10 +14,10 @@ written from the 2026-12-14 and 2026-12-15 sessions (`srot-integration.md`, *Fir
 2. **Record everything the board can say.** The manager records the wire (`board_*.tlog` in the
    run folder). Turn the board's PID trace on before the first dive, or the review has nothing
    to score:
-   `ros2 run mongla_manager connect --param-set CTRL_TRACE 1`
+   `ros2 run arati_manager connect --param-set CTRL_TRACE 1`
    (disarmed, manager stopped; it is saved, so check it is still 1 rather than assume it).
 3. **Review the same way every time**, the evening of the session, never by hand:
-   `python3 tools/pool/srot_replay.py --review ~/mongla_runs/<run>/board_<stamp>.tlog`
+   `python3 tools/pool/srot_replay.py --review ~/arati_runs/<run>/board_<stamp>.tlog`
    Every armed hold is scored: depth sd, roll and pitch rms, output chatter, trace holes, and
    the heave trim the hull needs. Exit 1 means a bar was missed.
 4. **A finding goes to exactly one home**, in the same commit as anything it changes:

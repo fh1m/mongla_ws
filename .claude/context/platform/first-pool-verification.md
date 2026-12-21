@@ -3,7 +3,7 @@
 > Everything below was built or measured **on a bench, on archive footage, or
 > on a person in a room**. The first pool session (2026-12-14) answered part of
 > Gate 0: see *What the first session settled*. The second (2026-12-15) passed §1:
-> four of Mongla's own missions ran untethered in `AUTO`, holding 0.20 to 0.21 m
+> four of Arati's own missions ran untethered in `AUTO`, holding 0.20 to 0.21 m
 > (measured-bars §124). §2 onward, everything vision and localization, has not run in water. The order is
 > chosen so that a failure early invalidates the tests after it — do not
 > reorder to get to the interesting part.
@@ -12,8 +12,8 @@
 `tools/pool/record_session.sh`. A number nobody can replay is a number nobody can
 check, and three results were retracted this week for exactly that.
 
-**Warning: `/tmp` is a RAM disk on the dev box.** Bags land in `MONGLA_RUN_DIR`
-(`~/mongla_runs`), never `/tmp`.
+**Warning: `/tmp` is a RAM disk on the dev box.** Bags land in `ARATI_RUN_DIR`
+(`~/arati_runs`), never `/tmp`.
 
 ---
 
@@ -23,22 +23,22 @@ These are not tests, they are permissions. A NO here ends the day.
 
 | # | check | command | pass |
 |---|---|---|---|
-| 0.1 | board talks, firmware rev at or above the floor | `ros2 run mongla_manager connect --watch` | `behaviour rev` ≥ `FW_BEHAVIOUR_REV_REQUIRED` |
+| 0.1 | board talks, firmware rev at or above the floor | `ros2 run arati_manager connect --watch` | `behaviour rev` ≥ `FW_BEHAVIOUR_REV_REQUIRED` |
 | 0.2 | **barometer healthy** | same screen | **NOT** "not initialised" |
 | 0.3 | leak dry, kill clear | same screen | `leak dry`, `kill switch clear` |
-| 0.4 | subsystem grade | `ros2 run mongla_manager bringup_check` | exits 0 |
+| 0.4 | subsystem grade | `ros2 run arati_manager bringup_check` | exits 0 |
 | 0.5 | propellers clear, human on the kill switch | — | stated aloud |
 | 0.6 | **the board runs merged firmware**, not a draft build | `connect --watch` banner, against the merged commit | the flashed hash is on Hengla `main` |
 | 0.65 | **each transverse propeller turns free in its duct** (#507: the CAD leaves 0.9 mm radial margin and intersects at sampled angles) | turn each by hand, unpowered, through a full revolution | no contact, no scrape mark |
-| 0.66 | **the board flies frame 4** | `ros2 run mongla_manager bringup_check` | `FRAME_ACT 4 (mongla)`; set with `connect --param-set FRAME_CLASS 4` and a reboot |
+| 0.66 | **the board flies frame 4** | `ros2 run arati_manager bringup_check` | `FRAME_ACT 4 (arati)`; set with `connect --param-set FRAME_CLASS 4` and a reboot |
 | 0.67 | **the Pico arms with the board** | same | `thruster link` passes: `PIC_PROTO` 3. Any other and the board refuses to arm ("Pico firmware update needed") |
 | 0.68 | **the attitude source is the one the build flies on** | same | `ICM-42605` row: a control build (ICM_CTRL sent) passes only fresh and verified; a BNO08x build says so |
-| 0.7 | **the mixer drives this hull** | `ros2 run mongla_planner mongla motor_test --target <n> --gain 10 --duration 1` per output, in air | each output spins the thruster the mixer thinks it does, in the direction it thinks |
+| 0.7 | **the mixer drives this hull** | `ros2 run arati_planner arati motor_test --target <n> --gain 10 --duration 1` per output, in air | each output spins the thruster the mixer thinks it does, in the direction it thinks |
 
 **Warning: 0.7 is nearly done.** Each output was spun alone at the pool and four
 directions were changed; roll, pitch, yaw and up then pushed the right way in water.
 **Still to see: a right stick moving the hull right**, and each lift motor alone in water. Since srot #147 every build
-carries the geometric frames, and the vehicle flies `FRAME_CLASS 4` (`mongla`, rev 20:
+carries the geometric frames, and the vehicle flies `FRAME_CLASS 4` (`arati`, rev 20:
 the owner's output numbering, the axial unit a pusher at the stern; M8 disabled). The
 default is still 0, the old Dubomini matrix, so 0.66 must read 4.
 `bringup_check` names the class and never passes this row by itself. Test motion only as far as `motor_test` and a short, tethered
@@ -78,21 +78,21 @@ Manual driving from Bondor, STABILIZE, on ropes, 0.2 to 0.6 m. Numbers: measured
 
 Each one starts only when the one before it passed, and each refuses to start
 until the course sets a depth floor (`shield_max_depth_m` under `pool:` in
-`~/mongla/deck/courses/<name>.yaml`, measured at the lane). Run the manager and
+`~/arati/deck/courses/<name>.yaml`, measured at the lane). Run the manager and
 the mission in two panes of one tmux session on Kutum.
 
 | stage | mission | tether | what it proves |
 |---|---|---|---|
-| 1 | `ros2 run mongla_planner mission wet_depth` | pulled in the countdown | depth loop in `AUTO`: 0.3 m then 0.5 m, a 20 s hold at each |
-| 2 | `ros2 run mongla_planner mission wet_verbs` | pulled in the countdown | every board verb once at 0.5 m and gain 30, then `drive` |
-| 3 | `ros2 run mongla_planner mission pool_route` | `--countdown 0` first, then pulled in the countdown | the short route: 0.4 m, 3 s out, clockwise half turn, 3 s back, kill-switch hold |
-| 4 | `ros2 run mongla_planner mission out_and_back` | pulled in the countdown | the untethered run: dive, out, half turn, back, kill-switch hold |
+| 1 | `ros2 run arati_planner mission wet_depth` | pulled in the countdown | depth loop in `AUTO`: 0.3 m then 0.5 m, a 20 s hold at each |
+| 2 | `ros2 run arati_planner mission wet_verbs` | pulled in the countdown | every board verb once at 0.5 m and gain 30, then `drive` |
+| 3 | `ros2 run arati_planner mission pool_route` | `--countdown 0` first, then pulled in the countdown | the short route: 0.4 m, 3 s out, clockwise half turn, 3 s back, kill-switch hold |
+| 4 | `ros2 run arati_planner mission out_and_back` | pulled in the countdown | the untethered run: dive, out, half turn, back, kill-switch hold |
 
 Each stage counts down 15 s on Kutum before it arms (`TETHER_S`), and refuses
 the countdown outside tmux; with the tether kept on, the countdown is only a
 wait (`test_water_stages_count_down_before_arming.py`). A refused verb ends
 stages 1 and 2 with `surface()` and `disarm()`, and the run's record in
-`~/mongla_runs/` names it as a failed row, with the release's commit in `git_sha`.
+`~/arati_runs/` names it as a failed row, with the release's commit in `git_sha`.
 
 Each stage ends with the board in SURFACE, where every move is refused. The next
 mission's `mission_reset` leaves it for STABILIZE only when the board is disarmed
@@ -107,16 +107,16 @@ holds that for every mission in the package. Rakibul's timed JSON files
 ## Every verb on the day: how to run it, what proves it
 
 One line per verb in `reference/commands.md`. CLI is
-`ros2 run mongla_planner mongla <verb> --field value`; a mission calls the same
-verb as `mongla.<verb>(...)` (vision: `vision.align` / `vision.move`). "Proves it"
+`ros2 run arati_planner arati <verb> --field value`; a mission calls the same
+verb as `arati.<verb>(...)` (vision: `vision.align` / `vision.move`). "Proves it"
 is the value to look at, never the verb's own success line (CLAUDE.md §8.6).
 
 | verb | needs | proves it | cannot be tested, and why |
 |---|---|---|---|
-| `arm` / `disarm` | kill switch known (or bench override) | HEARTBEAT armed bit flips; `/mongla/state` `armed` | — |
+| `arm` / `disarm` | kill switch known (or bench override) | HEARTBEAT armed bit flips; `/arati/state` `armed` | — |
 | `set_mode` | — | the mode re-read off HEARTBEAT | — |
 | `calibrate_depth`, `mission_reset` | disarmed, at the surface | depth reads 0.00 m afterwards | — |
-| `set_depth` | healthy barometer; AUTO | `/mongla/state` depth settles at the target; afterwards the board is in DEPTH_HOLD | the DEPTH_HOLD→AUTO crash seen 2026-08-07 needs a live barometer: watch for a reboot banner |
+| `set_depth` | healthy barometer; AUTO | `/arati/state` depth settles at the target; afterwards the board is in DEPTH_HOLD | the DEPTH_HOLD→AUTO crash seen 2026-08-07 needs a live barometer: watch for a reboot banner |
 | `move_forward` / `back` / `left` / `right`, `pause` | AUTO (depth loop closes on every move); 0.7 | heading and depth held during the move; ACK REACHED | distance: no DVL. `calc_distance` brackets it with the downward camera |
 | `turn`, `yaw_left`, `yaw_right` | AUTO; `turn` absolute needs `MAG_YAW_REF` | `head` before and after | heading truth in a steel-framed pool is the compass's own |
 | `style_roll` | roll thrusters in the mixer | the roll itself, on video | **not testable**: no firmware frame maps the roll pair (0.7) |
@@ -124,7 +124,7 @@ is the value to look at, never the verb's own success line (CLAUDE.md §8.6).
 | `fire` | the channel's `SERVOn_ROLE` = SWITCH | the payload fires, on video | — |
 | `motor_test` | armed | the named thruster spins | — |
 | `head` | — | matches a phone compass held on the hull | — |
-| `vision_align`, `vision_move` | a model that emits the class; camera calibrated | the log line "entering DEPTH_HOLD automatically: it will hold the depth it is at now, X m", then depth flat on `/mongla/state` while it aligns | the target class must exist in the day's model (`set_model`) |
+| `vision_align`, `vision_move` | a model that emits the class; camera calibrated | the log line "entering DEPTH_HOLD automatically: it will hold the depth it is at now, X m", then depth flat on `/arati/state` while it aligns | the target class must exist in the day's model (`set_model`) |
 | `go_to`, `locate` | `localization:=true`, flow, a course prior | `locate` sigma, then the hull at the point on outside video | absolute position truth: only the outside camera and the tape |
 | `calc_distance` | downward camera, flow | metres against a tape on the pool floor | — |
 
@@ -239,19 +239,19 @@ a test stands the node up with it on; the real XFeat matcher has still never
 closed a loop on the vehicle.
 
 ```yaml
-# ~/mongla/deck/bringup.yaml
+# ~/arati/deck/bringup.yaml
 nodes:
-  mongla_lock_downward:
+  arati_lock_downward:
     loop_closure: true
 ```
 
 - swim a loop that genuinely revisits a spot, 30 s+ apart and 1.5 m+ travelled
 - **Pass:** a closure fires **at the revisit and nowhere else**, with sigma
   composed from the stored checkpoint's own uncertainty.
-- **Warning: Watch for the opposite failure:** `/mongla/odom` jumping to a place the
+- **Warning: Watch for the opposite failure:** `/arati/odom` jumping to a place the
   vehicle never was. A wrong fix is **believed** — the filter shrinks its
   covariance around it (§39) — so a single false closure fails this test.
-- **Record:** `/mongla/localization/fix`, `/mongla/odom`, and the lock log's
+- **Record:** `/arati/localization/fix`, `/arati/odom`, and the lock log's
   `loop closure N:` lines.
 
 **Caution:** Bar derived on archive: **zero** false closures at 100 inliers across six
@@ -295,7 +295,7 @@ deliberate-damage test in this document, and the cheapest.
 | **XFeat INT8 on the chip** (§38) | 19/20 columns cleared the bar on archive. Re-run the murky table on *this* pool's footage |
 | **640 vs 320 pose precision** (§42) | 2.74× more precise on a synthetic warp. Does it survive real range and turbidity? |
 | **Downward camera as a DVL** | verified to 1.09 cm over 30 cm **in air**. No in-water velocity number exists at all |
-| **Field of view in water** (§3) | 46.7° (downward) and 53.6° (forward) are Snell's law applied to calibrations taken **in air**; neither has been measured in water. Put the board underwater, run `ros2 launch mongla_batighor calibrate.launch.py medium:=water` (or set water in Batighor's Calibrate panel), and compare the fitted HFOV with the computed one. Pass: within ±1.5°. A miss shifts every range and every flow velocity by the same fraction |
+| **Field of view in water** (§3) | 46.7° (downward) and 53.6° (forward) are Snell's law applied to calibrations taken **in air**; neither has been measured in water. Put the board underwater, run `ros2 launch arati_batighor calibrate.launch.py medium:=water` (or set water in Batighor's Calibrate panel), and compare the fitted HFOV with the computed one. Pass: within ±1.5°. A miss shifts every range and every flow velocity by the same fraction |
 | **Approach band** (§46) | confidence peaks mid-range on archive. Does the peak sit at the same apparent size in this water? |
 | **Fine-tuned XFeat** | only if the checkpoint sweep says it wins on the held-out venue |
 | **Time-to-contact from scale** (§62) | tau swings as much as its own value (p50 2.5 s, frame-to-frame p90 27.2 s). Needs ONE run approaching a fixed prop at a **known constant speed from a known start range** — that makes true tau a straight line, so the filter becomes a fit instead of a guess. Cheapest item on this list; it settles tau for the approach controller that will need it |
@@ -307,7 +307,7 @@ deliberate-damage test in this document, and the cheapest.
 
 ## What to bring back
 
-1. **Every bag.** `~/mongla_runs/`, copied off the vehicle before it is powered
+1. **Every bag.** `~/arati_runs/`, copied off the vehicle before it is powered
    down.
 2. **The `continuity_from_bag.py` output** for each prop.
 3. **A yes/no per section above** — not a narrative.

@@ -1,6 +1,6 @@
 # LoRa bridge forwards the board's WTEMP "no data" sentinel (INT8_MIN) as a real reading: Bondor shows -128.0 °C, and depth over LoRa cannot express "absent" at all
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws to follow).
 
 ## Summary
 The control board encodes "no water temperature" in the LoRa frame as `wtemp_c = INT8_MIN (-128)`. The ground-station bridge converts that byte straight to `NAMED_VALUE_FLOAT "WTEMP" = -128.0`. Bondor's Water tile checks only for `undefined`, so over LoRa it shows **-128.0 °C** whenever the barometer is unhealthy. That breaks the house rule *absence renders "—", never a number*, and it happens on exactly the link where the operator cannot cross-check against USB.

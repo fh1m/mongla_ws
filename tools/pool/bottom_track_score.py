@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Score a bottom-tracking run against taped truth, with bars written before the run.
 
-The run is `bottom_track` (mongla_planner missions): move_distance legs forward,
+The run is `bottom_track` (arati_planner missions): move_distance legs forward,
 back, left and right, and turns between them. After the run the taped legs go in a
 JSON truth file, in the body frame at each leg's start, signed:
 
     {"legs": [{"forward_m": 1.0, "right_m": 0.0},
               {"forward_m": 0.0, "right_m": 0.5}, ...]}
 
-A leg is one Move goal (/mongla/move/_action/status, recorded with the hidden
+A leg is one Move goal (/arati/move/_action/status, recorded with the hidden
 topics): it begins at the first translational phase the board reports for it on
-/mongla/move_report (forward, back, strafe_left, strafe_right, arc, distance) and
+/arati/move_report (forward, back, strafe_left, strafe_right, arc, distance) and
 ends when the action result comes back. Only a SUCCEEDED result ends a leg; a
 timer, the last phase seen or an aborted goal does not, and that leg fails as
 incomplete. Every series is read at an instant only from samples on both sides of
@@ -18,13 +18,13 @@ it, close enough together (`*_GAP_S`), interpolated (yaw the short way round, so
 zero and north are valid): a stream that stopped, or started late, is a hole and
 the leg fails, never a stale value. Times are the messages' own stamps.
 
-Each leg's displacement on /mongla/flow_path (NED, flow and the board's heading)
+Each leg's displacement on /arati/flow_path (NED, flow and the board's heading)
 is rotated into the body frame by the yaw at its start, so a back leg reads
 negative forward and a left leg negative right. Every flow-path point inside the
 leg is also scored against the straight reference from its start along the taped
 vector, so a detour with the right endpoints fails (an arc is not straight and is
-scored on its chord only). The board's own velocity (/mongla/board_velocity) and
-the filter's /mongla/odom are printed beside it; only the flow path is graded.
+scored on its chord only). The board's own velocity (/arati/board_velocity) and
+the filter's /arati/odom are printed beside it; only the flow path is graded.
 
 Bars (bottom-tracking.md section 5; measured-bars section 131):
 - each leg's displacement within max(5 % of its length, 2.5 cm) of the tape;
@@ -49,7 +49,7 @@ is four independent verdicts, each PASS, FAIL or INCONCLUSIVE (its truth missing
   on each leg (the mission's own numbers, as `mission --dry-run` prints them);
 - hold: every pause between legs drifts under HOLD_DRIFT_MAX_M, measured
   independently ("holds": [{"after_leg": k, "drift_m": x}]), and the board's
-  /mongla/pos_hold shows no loss or re-take;
+  /arati/pos_hold shows no loss or re-take;
 - route: every leg's goal SUCCEEDED, and each closure closes on the TAPE turned by
   the board's heading at each leg's start, not on flow: did the hull come back.
 The run passes only when all four pass; any INCONCLUSIVE blocks a pass. Exit 0
@@ -77,13 +77,13 @@ LEG_FLOOR_M = 0.025
 DETOUR_FLOOR_M = 0.05
 REFUSED_MAX = 0.10
 CLOSURE_FRACTION = 0.10
-# The pause between bottom_track legs (bead mongla_ws-4ch.21 acceptance: the
+# The pause between bottom_track legs (bead arati-4ch.21 acceptance: the
 # hold between legs moves under 5 cm), measured by tape or a diver, not by flow.
 HOLD_DRIFT_MAX_M = 0.05
 # How far apart two samples may be and still say what lies between them.
-PATH_GAP_S = 0.35       # /mongla/flow_path, 10 Hz while flow is accepted
-YAW_GAP_S = 1.2         # /mongla/state, 2 Hz
-BLIND_GAP_S = 1.5       # /mongla/flow_path/status, 2 Hz from a timer
+PATH_GAP_S = 0.35       # /arati/flow_path, 10 Hz while flow is accepted
+YAW_GAP_S = 1.2         # /arati/state, 2 Hz
+BLIND_GAP_S = 1.5       # /arati/flow_path/status, 2 Hz from a timer
 ODOM_GAP_S = 0.5
 SUCCEEDED = 'SUCCEEDED'
 
@@ -347,7 +347,7 @@ def verdicts(run, truth, measurement_ok):
 
 
 def hold_summary(holds):
-    """(anchors, re-takes, losses) from /mongla/pos_hold: how often a hold between
+    """(anchors, re-takes, losses) from /arati/pos_hold: how often a hold between
     legs took a new point. A re-take mid-pause means the hull was held against a
     new origin while the tape was read, so that leg's rest is not one point."""
     active = [h for _, h in holds if h.get('active')]
@@ -385,7 +385,7 @@ def report(rows, closures, ok, latency=None, holds=None):
 
 
 GOAL_STATUS = {4: SUCCEEDED, 5: 'CANCELED', 6: 'ABORTED'}
-ACTION_STATUS = '/mongla/move/_action/status'
+ACTION_STATUS = '/arati/move/_action/status'
 
 
 def read_bag(bag: Path):
@@ -398,8 +398,8 @@ def read_bag(bag: Path):
     reader.open(rosbag2_py.StorageOptions(uri=str(bag), storage_id='mcap'),
                 rosbag2_py.ConverterOptions('cdr', 'cdr'))
     types = {t.name: t.type for t in reader.get_all_topics_and_types()}
-    wanted = ['/mongla/move_report', '/mongla/flow_path', '/mongla/flow_path/status',
-              '/mongla/state', '/mongla/board_velocity', '/mongla/odom', '/mongla/pos_hold',
+    wanted = ['/arati/move_report', '/arati/flow_path', '/arati/flow_path/status',
+              '/arati/state', '/arati/board_velocity', '/arati/odom', '/arati/pos_hold',
               ACTION_STATUS]
     reader.set_filter(rosbag2_py.StorageFilter(topics=[w for w in wanted if w in types]))
     run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': [], 'odom': [],
@@ -415,25 +415,25 @@ def read_bag(bag: Path):
         topic, raw, t_ns = reader.read_next()
         m = deserialize_message(raw, get_message(types[topic]))
         t = t_ns * 1e-9
-        if topic == '/mongla/move_report':
+        if topic == '/arati/move_report':
             run['reports'].append((stamped(m, t), m.type, m.phase))
-        elif topic == '/mongla/flow_path':
+        elif topic == '/arati/flow_path':
             st = stamped(m, t)
             run['path'].append((st, (m.point.x, m.point.y)))
             if st != t:
                 lags.append(t - st)
-        elif topic == '/mongla/pos_hold':
+        elif topic == '/arati/pos_hold':
             d = json.loads(m.data)
             run['holds'].append((float(d.get('t', t)), d))
-        elif topic == '/mongla/flow_path/status':
+        elif topic == '/arati/flow_path/status':
             d = json.loads(m.data)
             if 'blind_s' in d:
                 run['blind'].append((float(d.get('t', t)), float(d['blind_s'])))
-        elif topic == '/mongla/state' and math.isfinite(m.yaw_deg):
+        elif topic == '/arati/state' and math.isfinite(m.yaw_deg):
             run['yaw'].append((stamped(m, t), float(m.yaw_deg)))
-        elif topic == '/mongla/board_velocity':
+        elif topic == '/arati/board_velocity':
             run['board'].append((stamped(m, t), (m.twist.twist.linear.x, m.twist.twist.linear.y)))
-        elif topic == '/mongla/odom':
+        elif topic == '/arati/odom':
             q = m.pose.pose.position
             run['odom'].append((stamped(m, t), (q.x, q.y, m.header.frame_id)))
         elif topic == ACTION_STATUS:

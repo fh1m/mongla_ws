@@ -7,7 +7,7 @@ MOTOR_DETECT pulses each thruster through the direct test path, which bypasses t
 
 Only one line of firmware reads `frame_reverse`. Neither the detect routine nor the Motor Test path accounts for it, and nothing warns the operator.
 
-Today this is handled by **operator procedure** on the companion side: mongla_ws `BUGS.md` "GATE 1" tells the operator to run MOTOR_DETECT and then set `FRAME_REVERSE = 0`, in that order. The firmware should enforce or handle this itself. A calibration routine whose correct use depends on a checklist the board cannot see will eventually be run without the checklist.
+Today this is handled by **operator procedure** on the companion side: arati_ws `BUGS.md` "GATE 1" tells the operator to run MOTOR_DETECT and then set `FRAME_REVERSE = 0`, in that order. The firmware should enforce or handle this itself. A calibration routine whose correct use depends on a checklist the board cannot see will eventually be run without the checklist.
 
 ## Evidence
 At commit `f1d3ba9`.
@@ -56,7 +56,7 @@ The arithmetic: suppose every thruster, with `dir = +1`, produces −eᵢ. That 
 Pick one, in firmware:
 - **Account for it (preferred).** In the detect routine, multiply the expected vector by `(frame_reverse ? -1 : 1)` before projecting. Do the same wherever Motor Test is used to verify direction, so that "Motor Test shows what the vehicle will actually do" (the stated intent in `task_control_loop.cpp:812-818`) is true. Detect then converges to "the frame, as reversed, is correct", which is idempotent under both settings.
 - **Or refuse it.** Refuse MOTOR_DETECT while `FRAME_REVERSE=1`, with a PreArm-style STATUSTEXT: "MOTOR_DETECT: set FRAME_REVERSE=0 first".
-- **Or finish the job.** On SUCCESS, set `FRAME_REVERSE=0` and persist it in the same save, with a STATUSTEXT that says so. This turns the mongla GATE 1 procedure into firmware behaviour.
+- **Or finish the job.** On SUCCESS, set `FRAME_REVERSE=0` and persist it in the same save, with a STATUSTEXT that says so. This turns the arati GATE 1 procedure into firmware behaviour.
 
 Whichever is chosen, bump `SROT_FW_BEHAVIOUR_REV`, since the companion has a documented workaround for the current behaviour.
 
@@ -70,7 +70,7 @@ A calibration routine that reports success leaves the vehicle with every closed 
 
 ## Related
 - Round-1 draft 02 (a defaults reset silently flips `FRAME_REVERSE` and the motor directions).
-- mongla_ws PR #6 (`fd701fc`), which adopted "detect, then `FRAME_REVERSE=0`" as a procedure.
+- arati_ws PR #6 (`fd701fc`), which adopted "detect, then `FRAME_REVERSE=0`" as a procedure.
 - Round-1 draft 00 (tunnel 5-DOF frame): any new frame has to go through the same detect/reverse interaction.
 
 ---

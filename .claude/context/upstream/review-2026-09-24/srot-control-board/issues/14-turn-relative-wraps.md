@@ -1,6 +1,6 @@
 # TURN: a relative turn wraps to the shortest path (+270° turns -90°, +360° completes instantly), and the constant-rate turn has no deceleration
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 In relative mode (`p4=0`), `SROT_MOVE TURN` computes `target = wrapPi(cur + primary)`, and the turn phase then drives `wrapPi(target − yaw)` to zero. So a relative turn of more than 180° goes the **other way**, a turn of exactly 360° (or any multiple) completes at once without moving, and progress is computed against the wrapped span. `JETSON_COMMS.md` says relative mode "turns ±p2° from the current heading". The turn is also bang-bang: full commanded rate until the error is under 0.03 rad, then an instant handover to heading hold, so the vehicle overshoots in proportion to its yaw momentum.
@@ -55,7 +55,7 @@ float err = s_turn_goal - s_turn_done;                                  // unwra
 - **Injection test:** restore `wrapPi` on the relative target and confirm the +360 test fails.
 
 ## Severity: Medium
-A documented verb does something different from its documentation for angles over 180°, and the mongla host exposes `turn` with arbitrary angles.
+A documented verb does something different from its documentation for angles over 180°, and the arati host exposes `turn` with arbitrary angles.
 
 ## Related
 - PR #14 (`wrapPi` non-termination on huge inputs: the unwrapped accumulator avoids that path too)

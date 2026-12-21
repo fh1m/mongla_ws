@@ -7,8 +7,8 @@ also assumes one machine, which is wrong the moment anyone else runs a tool.
 
 Resolution order, first hit wins:
 
-  1. $MONGLA_ARCHIVE
-  2. the first line of ~/.mongla/archive_root
+  1. $ARATI_ARCHIVE
+  2. the first line of ~/.arati/archive_root
 
 Both are operator state, outside the repository. A tool that needs footage
 calls `archive_root()` and gets a clear refusal rather than a path that does
@@ -19,8 +19,8 @@ finding about the footage instead of about the path.
 import os
 import pathlib
 
-ENV_VAR = 'MONGLA_ARCHIVE'
-CONFIG = pathlib.Path.home() / '.mongla' / 'archive_root'
+ENV_VAR = 'ARATI_ARCHIVE'
+CONFIG = pathlib.Path.home() / '.arati' / 'archive_root'
 
 
 def archive_root(required: bool = True) -> str:

@@ -11,25 +11,25 @@ Enrol from the first frames, then locate on everything after, live, on the Pi.
 import sys, time, importlib.util
 import cv2
 
-SRC = '/home/fh1m/mongla_ws/src/mongla_vision'
+SRC = '/home/Compasless/arati_ws/src/arati_vision'
 sys.path.insert(0, SRC)
 spec = importlib.util.spec_from_file_location(
-    'xfeat_onnx', f'{SRC}/mongla_vision/anchor/xfeat_onnx.py')
+    'xfeat_onnx', f'{SRC}/arati_vision/anchor/xfeat_onnx.py')
 X = importlib.util.module_from_spec(spec); sys.modules['xfeat_onnx'] = X
 spec.loader.exec_module(X)
-# Load `bank` by PATH, not as a package: `mongla_vision/__init__.py` pulls in
+# Load `bank` by PATH, not as a package: `arati_vision/__init__.py` pulls in
 # preflight -> rclpy, and this script deliberately runs outside the ROS graph.
 _bs = importlib.util.spec_from_file_location(
-    'bank', f'{SRC}/mongla_vision/anchor/bank.py')
+    'bank', f'{SRC}/arati_vision/anchor/bank.py')
 _bm = importlib.util.module_from_spec(_bs)
 sys.modules['bank'] = _bm
 # `bank.py` does `from .anchor import ...`; give it a package to resolve that.
 import types
-_pkg = types.ModuleType('anchorpkg'); _pkg.__path__ = [f'{SRC}/mongla_vision/anchor']
+_pkg = types.ModuleType('anchorpkg'); _pkg.__path__ = [f'{SRC}/arati_vision/anchor']
 sys.modules['anchorpkg'] = _pkg
 _bm.__package__ = 'anchorpkg'
 _as = importlib.util.spec_from_file_location(
-    'anchorpkg.anchor', f'{SRC}/mongla_vision/anchor/anchor.py')
+    'anchorpkg.anchor', f'{SRC}/arati_vision/anchor/anchor.py')
 _am = importlib.util.module_from_spec(_as); sys.modules['anchorpkg.anchor'] = _am
 _as.loader.exec_module(_am)
 _bs.loader.exec_module(_bm)

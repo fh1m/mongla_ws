@@ -7,7 +7,7 @@
 
 ## 1. What we do today
 
-`src/mongla_vision` — ~22.4 k lines across 60 modules, 824 tests.
+`src/arati_vision` — ~22.4 k lines across 60 modules, 824 tests.
 
 ### 1.1 The pipeline, stage by stage
 

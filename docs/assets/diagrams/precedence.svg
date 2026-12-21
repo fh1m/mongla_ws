@@ -17,7 +17,7 @@
 <text x="1000.0" y="166.0" class="l" text-anchor="middle">--</text>
 <line x1="32" y1="192" x2="1100" y2="192" stroke="#1a2030" stroke-width="1"/>
 <text x="32.0" y="220.0" class="v" text-anchor="start">THE FILE</text>
-<text x="32.0" y="236.0" class="l" text-anchor="start">~/.mongla/bringup.yaml</text>
+<text x="32.0" y="236.0" class="l" text-anchor="start">~/.arati/bringup.yaml</text>
 <rect x="330.0" y="206" width="140" height="34" fill="none" stroke="#ff2a14" stroke-width="1.6"/>
 <text x="400.0" y="228.0" class="r" text-anchor="middle">true</text>
 <text x="600.0" y="228.0" class="l" text-anchor="middle">1.6</text>
@@ -43,5 +43,5 @@
 <text x="1000.0" y="362.0" class="v" text-anchor="middle">0.45</text>
 <text x="32.0" y="400.0" class="l" text-anchor="start">A file key that no launch argument declares refuses the launch and names the closest real one.</text>
 <text x="32.0" y="416.0" class="l" text-anchor="start">A misspelt name:=value is ignored by ros2 launch without a word, which is why the file is the safer place.</text>
-<text x="32.0" y="432.0" class="l" text-anchor="start">MONGLA_BRINGUP=none ignores the file; MONGLA_BRINGUP=/other/file.yaml reads another one.</text>
+<text x="32.0" y="432.0" class="l" text-anchor="start">ARATI_BRINGUP=none ignores the file; ARATI_BRINGUP=/other/file.yaml reads another one.</text>
 </svg>

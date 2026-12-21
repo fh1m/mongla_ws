@@ -37,7 +37,7 @@ M = f'{A}/Mirpur/Sun_June_21'
 
 
 def backend(model, threads):
-    p = os.path.join(HERE, '..', '..', 'src', 'mongla_vision', 'mongla_vision',
+    p = os.path.join(HERE, '..', '..', 'src', 'arati_vision', 'arati_vision',
                      'anchor', 'xfeat_onnx.py')
     spec = importlib.util.spec_from_file_location('xfeat_onnx', p)
     m = importlib.util.module_from_spec(spec)
@@ -79,9 +79,9 @@ def main() -> int:
     X = backend(a.xfeat, a.threads)
     import sys
     sys.path.insert(0, os.path.abspath(os.path.join(HERE, '..', '..', 'src',
-                                                    'mongla_vision')))
+                                                    'arati_vision')))
     sys.modules.setdefault('xfeat_onnx', X)
-    from mongla_vision.anchor.bank import CheckpointBank
+    from arati_vision.anchor.bank import CheckpointBank
     net = X.XFeatONNX(a.xfeat, top_k=1024, threads=a.threads)
     sess = ort.InferenceSession(a.detector, providers=['CPUExecutionProvider'])
     iname = sess.get_inputs()[0].name

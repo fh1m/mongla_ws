@@ -22,7 +22,7 @@ rp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rp)
 sp = rp.sp
 
-from mongla_control.actuation_model import DSHOT_NEUTRAL, DSHOT_REV_MIN  # noqa: E402
+from arati_control.actuation_model import DSHOT_NEUTRAL, DSHOT_REV_MIN  # noqa: E402
 
 HZ = 20.0
 

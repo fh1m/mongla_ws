@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Every package's unreachable modules, not just `mongla_vision`'s.
+"""Every package's unreachable modules, not just `arati_vision`'s.
 
 Why this exists. `test_no_capability_is_built_and_unreachable.py` is the
 repo's guard against its oldest and most expensive defect -- a module that is
 written, tested, and imported by nothing -- and it covers **one package**.
-Five others had never been swept: `mongla_control` (1 283 tests),
-`mongla_localization`, `mongla_planner`, `mongla_manager`.
+Five others had never been swept: `arati_control` (1 283 tests),
+`arati_localization`, `arati_planner`, `arati_manager`.
 
 Swept for the first time on 2026-09-25, it found four:
 
-    mongla_control/geometric_allocation.py   336 lines
-    mongla_control/hydrodynamics.py          294 lines
-    mongla_control/nav_filter.py             138 lines
-    mongla_manager/estimator/thrust_model.py 107 lines
+    arati_control/geometric_allocation.py   336 lines
+    arati_control/hydrodynamics.py          294 lines
+    arati_control/nav_filter.py             138 lines
+    arati_manager/estimator/thrust_model.py 107 lines
 
 An orphan is not automatically a defect, and this tool does not pretend
 otherwise. `thrust_model.py` is unreachable because **no non-zero ESC RPM has
@@ -23,7 +23,7 @@ asks for. The defect is a module with NO stated reason, and the deeper defect
 is nobody looking.
 
 The class of bug this catches is the one that cost this session a day: the
-lock ladder never subscribed to `/mongla/state`, so vision did not know the
+lock ladder never subscribed to `/arati/state`, so vision did not know the
 hull's heading and the object-permanence rung was unreachable for want of one
 number the board already published. That is invisible to every test, because
 each piece works perfectly alone.
@@ -33,7 +33,7 @@ ROS nodes are LAUNCHED not imported, `console_scripts` are invoked by name,
 and `missions/` is loaded dynamically.
 
     python3 tools/ci/orphan_sweep.py
-    python3 tools/ci/orphan_sweep.py --package mongla_control
+    python3 tools/ci/orphan_sweep.py --package arati_control
 """
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ def is_capability(path: pathlib.Path, rel: str, entries: set) -> bool:
 
 
 def module_name(path: pathlib.Path) -> str:
-    """`src/mongla_vision/mongla_vision/anchor/draw.py` -> `mongla_vision.anchor.draw`.
+    """`src/arati_vision/arati_vision/anchor/draw.py` -> `arati_vision.anchor.draw`.
 
     The outer directory is the colcon package, the inner one the Python package;
     the importable name starts at the inner one. Returns '' outside `src/`.
@@ -141,7 +141,7 @@ def importers(target: pathlib.Path, *, tools: bool = True) -> list:
     a different module that happens to share its file name.
 
     The stem match this replaces hid a whole module. It matched on the file
-    name, and `mongla_vision` has two `draw.py`: the HUD one is imported, so
+    name, and `arati_vision` has two `draw.py`: the HUD one is imported, so
     `anchor/draw.py` -- 143 lines nothing on the vehicle ever ran -- read as
     imported for its whole life (removed 2026-11-06). Resolving the dotted name is the only answer.
 

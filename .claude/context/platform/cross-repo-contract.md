@@ -1,13 +1,13 @@
-# Cross-repo contract — mongla_ws ↔ SROT ↔ Bondor
+# Cross-repo contract — arati_ws ↔ SROT ↔ Bondor
 
-This is `mongla_ws`'s copy of the shared agent instructions. Each sibling repo carries the same
+This is `arati_ws`'s copy of the shared agent instructions. Each sibling repo carries the same
 **Shared invariants** section verbatim in its `AGENTS.md`.
 
 ## The system
 
 ```
 Raspberry Pi 5 + Hailo-8  ──USB serial 115200──  SROT board  ──1 Mbaud UART──  RP2350 Pico ── T200s
-  mongla_ws (this repo):                          "Hengla"                      thruster/RPM
+  arati_ws (this repo):                          "Hengla"                      thruster/RPM
   ROS 2 Jazzy, Hailo detection,                (srot-control-board)
   missions, payload, mission DSL                      │
                                                        └── LoRa ── Bondor (srot-ground-station)
@@ -26,12 +26,12 @@ board just looks dead.** Bondor plugged straight into the board must use the sam
 parallel, independent link and is **not** in the control path.
 
 > The companion is the Raspberry Pi 5 + Hailo-8 AI HAT (root `CLAUDE.md`;
-> [`the-shift.md`](../../../docs/the-shift.md)). The `mongla_ws` and `/mongla/*` names are
+> [`the-shift.md`](../../../docs/the-shift.md)). The `arati_ws` and `/arati/*` names are
 > kept for the test vehicle's tooling.
 
 | Repo | Owns |
 |---|---|
-| **mongla_ws** (here) | perception, mission logic, the action/DSL surface, payload decisions |
+| **arati_ws** (here) | perception, mission logic, the action/DSL surface, payload decisions |
 | **srot-control-board** | every real-time control loop at 500 Hz, arming, all failsafes |
 | **srot-ground-station** | parameters, calibration, tuning, motor test, manual piloting |
 | **srot-esc-flasher** | one-time bench tool; Bluejay onto the ESCs (precondition for RPM) |
@@ -55,7 +55,7 @@ exception is raised, the vehicle just behaves wrong.
    `MAV_CMD_SROT_MOVE = 31000`; the `SROT_MOVE` p1 type codes and their ordering; the
    `FlightMode` integers; `PCA_RELAY_BASE_CH = 8`; `MAVLINK_BAUD = 115200` for the vehicle env;
    `GCS_FAILSAFE_MS = 5000`.
-   We mirror them in `src/mongla_control/mongla_control/fc/srot_protocol.py` — **our one
+   We mirror them in `src/arati_control/arati_control/fc/srot_protocol.py` — **our one
    copy** — and `test_srot_protocol_drift.py` reads the firmware headers directly and fails on
    divergence. (The code names it `CMD_SROT_MOVE`, not `MAV_CMD_SROT_MOVE` — same value, cosmetic
    naming difference only, if you go grepping for the doc's exact identifier.)
@@ -67,7 +67,7 @@ exception is raised, the vehicle just behaves wrong.
    `DENIED`, plus `TEMPORARILY_REJECTED` on a mutex miss. `IN_PROGRESS` is not terminal. An
    action client that never gets a terminal result **hangs** — worse than any error.
 
-4. **Depth sign: `VFR_HUD.alt` is negative below the surface.** `MonglaState.depth_m` carries
+4. **Depth sign: `VFR_HUD.alt` is negative below the surface.** `AratiState.depth_m` carries
    it unchanged (the ROS field is `depth_m`; on the wire it is `VFR_HUD.alt`), and consumers do arithmetic on it — the flow node's height above the floor
    is `pool_depth_m + depth_m` (`flow/flow_math.py`). A sign flip does not error; it makes
    every such number plausible and wrong. We shipped exactly that bug once and it was
@@ -114,22 +114,22 @@ selector and no `_is_srot` branch to add. The Pixhawk path lives on the tag
 
 ## Ownership, settled 2026-08-07 after the water test
 
-**We develop `mongla_ws` only.** No agent working in this repo writes code in
+**We develop `arati_ws` only.** No agent working in this repo writes code in
 `srot-control-board`, `srot-ground-station` or `srot-esc-flasher` any more — the firmware and
 GCS teams own those, with their own agents. Our obligation to them is exactly one thing:
 **stay in harmony**, and prove it mechanically.
 
 | direction | mechanism |
 |---|---|
-| **them → us** | a **pull request on `mongla_ws`** ([#5](https://github.com/fh1m/mongla_ws/pull/5) is the template). They never commit to `main` directly. The firmware lead holds WRITE here since 2026-12-04 so a PR's checks can be re-run. Rulesets keep the rest the owner's: a PR comes from a fork (branches and tags here are the owner's), and it reaches `main` only with the owner's review (`.github/CODEOWNERS`), after the four required checks. A fork's workflows run with a read-only token, so CI runs only code the owner has merged. |
+| **them → us** | a **pull request on `arati_ws`** ([#5](https://github.com/Compasless/arati_ws/pull/5) is the template). They never commit to `main` directly. The firmware lead holds WRITE here since 2026-12-04 so a PR's checks can be re-run. Rulesets keep the rest the owner's: a PR comes from a fork (branches and tags here are the owner's), and it reaches `main` only with the owner's review (`.github/CODEOWNERS`), after the four required checks. A fork's workflows run with a read-only token, so CI runs only code the owner has merged. |
 | **us → them** | a **pull request on their repo**, appending a numbered Round to `TASKS_FROM_DUBURI_WS.md` ([srot-control-board#1](https://github.com/RakibulIslam1/srot-control-board/pull/1) is the template). Symmetric with the above: a PR is a *request*, and they merge it. |
-| **proof of harmony** | `Mongla_others/srot-control-board` is our **read-only mirror** of the firmware. Fast-forward it to the flashed baseline, then run `test_srot_protocol_drift.py` — it reads their headers directly and fails on any divergence. |
+| **proof of harmony** | `Arati_others/srot-control-board` is our **read-only mirror** of the firmware. Fast-forward it to the flashed baseline, then run `test_srot_protocol_drift.py` — it reads their headers directly and fails on any divergence. |
 
 **We hold WRITE on their repo, so the discipline is ours to keep, not GitHub's.** Never push
 to their `main`, never edit their C/C++, and never "helpfully" fix a firmware defect in their
 tree — describe it, cite `file:line` against a named commit, and suggest a fix they can reject.
 The reason is not politeness: their agent reasons about code it wrote, and a silent edit from
-us breaks that. Work on a `mongla-ws/<topic>` branch, then **return the mirror to their `main`
+us breaks that. Work on a `arati-ws/<topic>` branch, then **return the mirror to their `main`
 and re-run the drift suite** — a checked-out feature branch would make the mirror lie about
 what is flashed, which is the one thing it exists to tell the truth about.
 
@@ -140,8 +140,8 @@ A stale citation in a cross-repo PR sends someone to the wrong function in their
 So the routine when a firmware revision lands is fixed and short:
 
 ```bash
-git -C Mongla_others/srot-control-board fetch origin && git -C Mongla_others/srot-control-board merge --ff-only origin/main
-SROT_FW_DIR=$PWD/Mongla_others/srot-control-board python -m pytest src/mongla_control/test/test_srot_protocol_drift.py -q
+git -C Arati_others/srot-control-board fetch origin && git -C Arati_others/srot-control-board merge --ff-only origin/main
+SROT_FW_DIR=$PWD/Arati_others/srot-control-board python -m pytest src/arati_control/test/test_srot_protocol_drift.py -q
 # then bump FW_BEHAVIOUR_REV in srot_protocol.py to the new rev and document what it means
 # then move the commit in tools/bench/control_bench/FIRMWARE_PIN, in its own pull request
 ```

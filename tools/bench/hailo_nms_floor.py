@@ -162,8 +162,8 @@ def main():
     if baked is None:
         import os
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..',
-                                        'src', 'mongla_vision'))
-        from mongla_vision.detection.hef_file import baked_score_threshold
+                                        'src', 'arati_vision'))
+        from arati_vision.detection.hef_file import baked_score_threshold
         baked = baked_score_threshold(a.hef)
     if baked is None:
         ap.error('the compiled threshold could not be read; pass --baked')

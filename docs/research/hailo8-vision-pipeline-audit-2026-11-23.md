@@ -1,4 +1,4 @@
-# Mongla vision systems: a whole-pipeline Hailo-8 + Raspberry Pi 5 research audit
+# Arati vision systems: a whole-pipeline Hailo-8 + Raspberry Pi 5 research audit
 
 **Prepared:** 2026-11-23  
 **Evidence status:** Literature / repository audit and experimental plan, **not new hardware measurements**. No new commands were executed on Kutum during this report. Existing experimental numbers are attributed to the older recorded runs; all new ideas are *UNTESTED*.  
@@ -17,7 +17,7 @@ The most useful reusable artifact is a **capture-to-HEF-to-mission evaluation ha
 Before new code, read the actual sources:
 
 - [Vision architecture](../../.claude/context/perception/vision-architecture.md).
-- [Full vision code audit](../../.claude/context/packages/mongla_vision/audit.md).
+- [Full vision code audit](../../.claude/context/packages/arati_vision/audit.md).
 - [Model production, source holdouts and retractions](../../.claude/context/perception/model-pipeline.md).
 - [Hailo end-to-end measurements](../../.claude/context/perception/hailo-vision.md).
 - [Hailo performance frontier](../../.claude/context/perception/hailo-frontier.md).
@@ -38,7 +38,7 @@ Before new code, read the actual sources:
 | Generic enhancement | **Rejected and removed.** 17 tested configurations were not beneficial; gate recall fell 30.4% -> 1.2% in one result |
 | Newest documented source holdout | Corrected label-map comparison on 2026-11-21: YOLOv8n 0.882 mAP50 versus YOLO11n 0.872 (one seed, one held-out team) |
 | Segmentation | Quantized-domain mask decoder is implemented; host mask extraction still costs per object |
-| Field status | Current SROT + Kutum + Mongla-hull configuration **has not yet completed a water trial** |
+| Field status | Current SROT + Kutum + Arati-hull configuration **has not yet completed a water trial** |
 
 The model-production workflow **already** requires real-source holdouts, verified empty-water negatives, deduplication, class-label audits, deployment rollback and observed Hailo device accuracy. Do not replace it with a weaker generic training tutorial. The previous holdout initially identified a dramatic flare problem that was **retracted** when different teams' word “pole” was found to mean the flare. Label semantics are part of the system.
 
@@ -89,13 +89,13 @@ Pi 5 4 GB and 8 GB versions share the CPU/GPU class; more RAM provides headroom,
 
 ### B3. Frame preprocessing — each stage must prove itself
 
-The fixed-order stages to audit are: capture/decode; Bayer/YCbCr/RGB/mono conversion; RGB/BGR channel order; color range; resizing/letterbox; port-aware correction; geometric ROI; Hailo-specific mean/scale and quantization; output coordinate unprojection. Record every conversion and memory copy. A single silent swap of RGB/BGR or x/y changes the robotics action and can escape ordinary smoke tests. Existing Mongla documentation already caught both categories of defect.
+The fixed-order stages to audit are: capture/decode; Bayer/YCbCr/RGB/mono conversion; RGB/BGR channel order; color range; resizing/letterbox; port-aware correction; geometric ROI; Hailo-specific mean/scale and quantization; output coordinate unprojection. Record every conversion and memory copy. A single silent swap of RGB/BGR or x/y changes the robotics action and can escape ordinary smoke tests. Existing Arati documentation already caught both categories of defect.
 
 Do **not** restore generic CLAHE before detection. It was explicitly tested and removed. Only attempt underwater-specific enhancement under a *new predeclared failure condition*, with a held-out downstream task metric. An attractive image and PSNR/SSIM alone are insufficient.
 
 ## C. Every additional visual observation worth considering
 
-The goal is broader than detection, depth, stereo and XFeat. Each task below is a **candidate**, not an assertion that a suitable HEF or measured Mongla implementation exists.
+The goal is broader than detection, depth, stereo and XFeat. Each task below is a **candidate**, not an assertion that a suitable HEF or measured Arati implementation exists.
 
 | Output / capability | Why a robot might need it | Candidate execution | Verdict / test |
 | --- | --- | --- | --- |
@@ -127,7 +127,7 @@ The goal is broader than detection, depth, stereo and XFeat. Each task below is 
 
 The **Hailo Model Zoo v2.20.0** release (September 18, 2026) is a **models-only** update for Hailo-8/Hailo-8L based on v2.19.0. It retains **Dataflow Compiler 3.34.0** and **HailoRT 4.24.0**. This matches Kutum's recorded runtime family. Do not accidentally install v5.x intended for other chips.
 
-The official H8/8L update lists **SPAN/SPANF super-resolution; DDRNet, PP-LiteSeg and BiSeNetV2 semantic segmentation; ByteTrack; YOLO26 semantic/instance segmentation; YOLO11 OBB; PaddleOCR-v6; YamNet; MiVOLO; STARK-Lightning**. A listed model proves the vendor has compiled a variant, **not** that it serves Mongla's domain, latency requirements or concurrent scheduler.
+The official H8/8L update lists **SPAN/SPANF super-resolution; DDRNet, PP-LiteSeg and BiSeNetV2 semantic segmentation; ByteTrack; YOLO26 semantic/instance segmentation; YOLO11 OBB; PaddleOCR-v6; YamNet; MiVOLO; STARK-Lightning**. A listed model proves the vendor has compiled a variant, **not** that it serves Arati's domain, latency requirements or concurrent scheduler.
 
 **Model Zoo reference FPS applies to its published host, PCIe, input dimensions and benchmark mode, not Pi5 Gen3 x1.** One instructive counterexample: an ESPCN x2 grayscale super-resolution model is listed at 1164 FPS on its tiny input, while Real-ESRGAN x2 at 512x512 is listed at only 1.9 FPS. “Hailo can do super-resolution” is not a performance specification.
 
@@ -143,7 +143,7 @@ Check outputs, tensor shape, network contexts, precision and downstream consumer
 - Consider an explicit two-stage pipeline only if its *expected* inference cost and target miss rate improve: inexpensive presence score -> more expensive precise geometry on selected frames.
 - Reduce resolution or use a tracked ROI only while preserving full-FOV search/reacquisition. The existing range-crop test suggests a conditional win, but not a universal one.
 - Structured channel pruning/width scaling can reduce real dense compute; simply zeroing weights in an otherwise unchanged tensor generally does not guarantee NPU speedup.
-- A more capable **offline** teacher can distill appearance or landmark knowledge into a small H8-compatible CNN. Fine-tuning from a prior pool is already part of Mongla's workflow; don't retrain everything from scratch.
+- A more capable **offline** teacher can distill appearance or landmark knowledge into a small H8-compatible CNN. Fine-tuning from a prior pool is already part of Arati's workflow; don't retrain everything from scratch.
 
 ### E2. Quantization and compiler behavior
 
@@ -169,7 +169,7 @@ The USB cameras do not automatically benefit from the Pi 5 CSI PiSP. Verify came
 
 ## F. Make model creation the cheapest part of the loop
 
-Mongla already has a rigorous [model pipeline](../../.claude/context/perception/model-pipeline.md). Extend it rather than replace it.
+Arati already has a rigorous [model pipeline](../../.claude/context/perception/model-pipeline.md). Extend it rather than replace it.
 
 ### From recorded video to a deployed HEF
 
@@ -327,9 +327,9 @@ any new work. Each row cites the measurement that decides it, or the bead that h
 
 | ID | State | Evidence or next step |
 | --- | --- | --- |
-| E01 floor trackability | **open** | The flow gates exist (caustic and feature checks, turbidity confidence built and off, measured-bars 45); a per-patch trackability map does not. Bead `mongla_ws-3sn`, bar written: fewer bad velocities accepted on the measured 30 cm slides (measured-bars 10), none refused that are good today |
-| E02 landmark / bearing head | **open, needs labels** | No corner keypoints anywhere in the stack. Bead `mongla_ws-5h8`; it waits for corner-labelled frames |
-| E03 ROI confirmation | **open** | Nothing in the repo. Bead `mongla_ws-di2`, scored on the sealed own-footage check set |
+| E01 floor trackability | **open** | The flow gates exist (caustic and feature checks, turbidity confidence built and off, measured-bars 45); a per-patch trackability map does not. Bead `arati-3sn`, bar written: fewer bad velocities accepted on the measured 30 cm slides (measured-bars 10), none refused that are good today |
+| E02 landmark / bearing head | **open, needs labels** | No corner keypoints anywhere in the stack. Bead `arati-5h8`; it waits for corner-labelled frames |
+| E03 ROI confirmation | **open** | Nothing in the repo. Bead `arati-di2`, scored on the sealed own-footage check set |
 | E04 compact single-context network | **settled** | yolov8n, one context, matches yolo11n after INT8 and runs 3.3x faster on the chip (measured-bars 98); chosen by the owner 2026-11-23 |
 | E05 calibration set | **partly** | Every compile already measures INT8 against float on held-out frames and refuses a shift past 0.10 (`tools/bench/hailo_compile.py`, B-82). A source-balanced calibration set is untested; it rides on the next compile of the wide training run |
 | E06 scheduling | **partly** | One chip, three networks: XFeat at the anchor's rate costs the detectors nothing (measured-bars 95). Uncertainty-aware scheduling is untested and has no consumer yet |
@@ -337,7 +337,7 @@ any new work. Each row cites the measurement that decides it, or the bead that h
 | E08 restoration | **settled, negative** | Generic enhancement was measured in 17 configurations and removed; a new attempt needs a new, predeclared failure case |
 | E09 pruning / compression | **deferred** | The detector is one context at the chip's rate; nothing to buy until a second network needs the room |
 | E10 Model Zoo tracker | **settled** | STARK-Lightning on the Hailo-8: 6.7 ms a call and no longer a hold than the follower (measured-bars 96) |
-| E11 cheaper labelling | **in progress** | `tools/bench/label_contact_sheet.py`; the auto-label study and its scorer, written before any candidate (`tools/studies/autolabel_score.py`, bead `mongla_ws-qqd`) |
+| E11 cheaper labelling | **in progress** | `tools/bench/label_contact_sheet.py`; the auto-label study and its scorer, written before any candidate (`tools/studies/autolabel_score.py`, bead `arati-qqd`) |
 | E12 silicon against float | **partly** | `tools/bench/hailo_int8_shift.py` measures the tensor shift per compile; whether a shift ever changes an action is untested |
 
 Two of the twelve are settled, one is settled negative, four are partly done or in progress,

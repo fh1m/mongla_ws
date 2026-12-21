@@ -12,12 +12,12 @@ So this drives ONLY the shipped surface: `distance_control` start/stop and
 the launch chose. It has no calibration argument on purpose -- if it had one,
 it would be the same mistake again.
 
-It also supplies `/mongla/state`, because on a dry bench no manager is
+It also supplies `/arati/state`, because on a dry bench no manager is
 running and the node REFUSES without a depth (height multiplies every
 velocity it emits, so refusing is correct). `--height` is the tape measure
 from the lens to the floor.
 
-And it supplies a still gyro on `/mongla/imu_rates`, but only while nothing
+And it supplies a still gyro on `/arati/imu_rates`, but only while nothing
 else publishes there: the node refuses an interval with no gyro sample, so
 with no board on the bench it refused every one and this tool could never
 measure. A slide rig does not rotate, so zero is the truth for it; with a
@@ -30,9 +30,9 @@ worse -- every one of them from an automatic start/stop heuristic treating
 responsive can tell a slow hand from a still rig. Press, slide, press.
 
 Terminal A (one camera on the bench, used as the downward one):
-    ros2 launch mongla_vision vision_pi.launch.py \
+    ros2 launch arati_vision vision_pi.launch.py \
         flow:=true medium:=air pool_depth_m:=<height_m> \
-        fwd_device_path:=/dev/mongla_cam_none dwn_device_path:=<the camera>
+        fwd_device_path:=/dev/arati_cam_none dwn_device_path:=<the camera>
 Terminal B:
     python3 tools/bench/flow_launch_check.py --height <height_m> --truth-cm 30
 """
@@ -51,13 +51,13 @@ from std_msgs.msg import Float32, String, UInt8
 from geometry_msgs.msg import TwistWithCovarianceStamped, Vector3Stamped
 from rcl_interfaces.msg import Log
 
-from mongla_interfaces.msg import MonglaState
+from arati_interfaces.msg import AratiState
 
 
 class Check(Node):
     def __init__(self, cam, height, lateral):
         super().__init__('flow_launch_check')
-        ns = f'/mongla/vision/{cam}'
+        ns = f'/arati/vision/{cam}'
         # Must match the node's subscription, which is RELIABLE +
         # TRANSIENT_LOCAL. A plain depth-10 publisher is VOLATILE, and rclpy
         # answers a durability mismatch with ONE warning and then silence --
@@ -72,8 +72,8 @@ class Check(Node):
             durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
         self._ctrl = self.create_publisher(String, f'{ns}/distance_control',
                                            ctrl_qos)
-        self._state = self.create_publisher(MonglaState, '/mongla/state', 10)
-        self._rates = self.create_publisher(Vector3Stamped, '/mongla/imu_rates', 50)
+        self._state = self.create_publisher(AratiState, '/arati/state', 10)
+        self._rates = self.create_publisher(Vector3Stamped, '/arati/imu_rates', 50)
         self.still_gyro = False
         self.create_timer(0.02, self._gyro)
         self.create_subscription(Float32, f'{ns}/distance_traveled',
@@ -102,8 +102,8 @@ class Check(Node):
         # The two other ends of the chain, over the same slide: what Kutum sent
         # the board (the uplink's echo) and the board's own fused velocity. On a
         # bench with no manager neither arrives and both read 'not heard'.
-        self.ends = {'/mongla/velocity_uplink': [None, 0.0, 0.0, 0],
-                     '/mongla/board_velocity': [None, 0.0, 0.0, 0]}
+        self.ends = {'/arati/velocity_uplink': [None, 0.0, 0.0, 0],
+                     '/arati/board_velocity': [None, 0.0, 0.0, 0]}
         for topic in self.ends:
             self.create_subscription(TwistWithCovarianceStamped, topic,
                                      lambda m, t=topic: self._on_end(t, m), 50)
@@ -131,13 +131,13 @@ class Check(Node):
     def _tick(self):
         # The stand-in depth only when nothing else says it: with the manager
         # up, the board's own depth is the real one and this must not fight it.
-        if self.count_publishers('/mongla/state') > 1:
+        if self.count_publishers('/arati/state') > 1:
             return
-        m = MonglaState()
+        m = AratiState()
         m.header.stamp = self.get_clock().now().to_msg()
         m.depth_m = 0.0
         # Yaw must be NaN, NOT ZERO. The manager also publishes
-        # /mongla/state, with the board's real heading (~180 deg here). The
+        # /arati/state, with the board's real heading (~180 deg here). The
         # node keeps whichever arrived last, and `DistanceAccumulator`
         # projects with `e = yaw - axis_yaw`: with two publishers disagreeing
         # by 180 deg, `cos(e)` FLIPS SIGN between intervals and the
@@ -151,10 +151,10 @@ class Check(Node):
 
     def _gyro(self):
         # Only ours on the topic: no board, so a still rig's zero rates.
-        alone = self.count_publishers('/mongla/imu_rates') <= 1
+        alone = self.count_publishers('/arati/imu_rates') <= 1
         if alone != self.still_gyro:
             self.still_gyro = alone
-            print('WARNING: no gyro on /mongla/imu_rates; supplying zero rates '
+            print('WARNING: no gyro on /arati/imu_rates; supplying zero rates '
                   '(a slide rig does not rotate)' if alone else
                   'ok: a gyro is publishing; the still stand-in stops', flush=True)
         if alone:

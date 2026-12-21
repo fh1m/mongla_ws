@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How long the vehicle is blind while its vision process starts: frame and detection.
 
-The restart policy (`mongla_runtime/launch_respawn.py`, measured-bars
+The restart policy (`arati_runtime/launch_respawn.py`, measured-bars
 "The restart policy") claims the mission keeps running after a vision process
 dies. The cost is the blind time: the restart delay plus how long the process
 takes from exec to its first frame and first detection. This measures the
@@ -13,7 +13,7 @@ group with SIGINT and waits for it to exit. Times are from the `Popen` call.
 
     # on Kutum, board disarmed, a camera attached:
     python3 restart_blind_time.py --cycles 5 -- \\
-        ros2 launch mongla_vision vision_pi.launch.py paused:=false
+        ros2 launch arati_vision vision_pi.launch.py paused:=false
 
     python3 restart_blind_time.py --self-test   # proves the scorer first
 
@@ -32,13 +32,13 @@ import subprocess
 import sys
 import time
 
-FWD = '/mongla/vision/{camera}/{what}'
+FWD = '/arati/vision/{camera}/{what}'
 
 
 def _measure(cmd: list[str], camera: str, timeout_s: float, node, spin) -> dict:
     from sensor_msgs.msg import Image
-    from mongla_interfaces.msg import DetectionFrame
-    from mongla_vision import qos
+    from arati_interfaces.msg import DetectionFrame
+    from arati_vision import qos
 
     first: dict[str, float] = {}
     boxes = [0]
@@ -136,13 +136,13 @@ def summary(results: list[dict]) -> str:
 _FAKE = r'''
 import sys, time, rclpy
 from sensor_msgs.msg import Image
-from mongla_interfaces.msg import DetectionFrame
-from mongla_vision import qos
+from arati_interfaces.msg import DetectionFrame
+from arati_vision import qos
 delay = float(sys.argv[1])
 rclpy.init(); n = rclpy.create_node('fake_vision')
 time.sleep(delay)
-pi = n.create_publisher(Image, '/mongla/vision/forward/image_raw', qos.IMAGE)
-pd = n.create_publisher(DetectionFrame, '/mongla/vision/forward/detections', qos.DETECTIONS)
+pi = n.create_publisher(Image, '/arati/vision/forward/image_raw', qos.IMAGE)
+pd = n.create_publisher(DetectionFrame, '/arati/vision/forward/detections', qos.DETECTIONS)
 while rclpy.ok():
     image = Image(); image.header.stamp = n.get_clock().now().to_msg()
     msg = DetectionFrame(); msg.header = image.header

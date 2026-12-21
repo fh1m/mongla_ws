@@ -7,7 +7,7 @@ than message counts, which say only that the graph was running.
 """
 import sys
 from rosbag2_py import SequentialReader, StorageOptions, ConverterOptions
-from mongla_vision.detection.recorded import RecordedDetections
+from arati_vision.detection.recorded import RecordedDetections
 
 bag = sys.argv[1]
 r = SequentialReader()

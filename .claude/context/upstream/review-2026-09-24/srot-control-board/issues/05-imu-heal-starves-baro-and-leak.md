@@ -1,6 +1,6 @@
 # A lost IMU starves the barometer, leak and battery reads: the self-heal blocks the sensor task and those reads are scheduled by iteration count, not time
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 Once attitude has been missing for 2 s, `bno085::poll()` calls `begin_I2C()`, and on failure calls it a second time at 0x4B. Both calls block. The retry gate is measured from the **start** of the last attempt with a 200 ms period. So any attempt that blocks for 200 ms or more re-triggers on the very next iteration, and the sensor task runs about one iteration per blocking call.

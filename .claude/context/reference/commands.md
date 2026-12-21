@@ -6,7 +6,7 @@
 
 **28 verbs.** On the SROT board **13** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
 
-## 1. Verbs — `mongla_control/commands.py`
+## 1. Verbs — `arati_control/commands.py`
 
 | verb | fields | defaults | on srot | what it does |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@
 | `calibrate_depth` | — | — | host | Re-zero the barometer at the surface so depth reads 0 before a dive. DISARMED + surface only; verifies the re-zero took. Auto-run by mission_reset; also standalone. |
 | `disarm` | `timeout` | `timeout=20.0` | host | Disarm and confirm it took on the board's HEARTBEAT. Signals abort first, so a running verb stops. |
 | `drive` | `surge`, `sway`, `heave`, `yaw_rate`, `duration`, `gain`, `keep_mode`, `pitch`, `roll` | `surge=0.0`, `sway=0.0`, `heave=0.0`, `yaw_rate=0.0`, `gain=30.0`, `keep_mode=False`, `pitch=0.0`, `roll=0.0` | host | One compound leg: surge, sway, heave and yaw_rate (each -1..1 of the gain cap, unset = 0) in one MANUAL_CONTROL frame for a lease of `duration` s (at most 10). Enters DEPTH_HOLD itself, where heave moves the depth target; keep_mode=true stays in STABILIZE, where heave is open-loop thrust. Never leaves SURFACE; ends neutral; stops if the mode is lost. pitch and roll (-1..1 of the board's lean limit, not of the gain) are held as an angle, and refused unless the board says it reads them (MC_EXT). |
-| `fire` | `fire_channel` | `fire_channel=0.0` | host | Activate payload BOARD channel N (1..16) -- the same n as SERVO{n}_ROLE, no host-side map. The board decides: a SWITCH channel fires, a PWM/SERVO channel is REFUSED (it is the on-board arm). `mongla_manager connect` lists which is which. |
+| `fire` | `fire_channel` | `fire_channel=0.0` | host | Activate payload BOARD channel N (1..16) -- the same n as SERVO{n}_ROLE, no host-side map. The board decides: a SWITCH channel fires, a PWM/SERVO channel is REFUSED (it is the on-board arm). `arati_manager connect` lists which is which. |
 | `go_to` | `x_m`, `y_m`, `tolerance_m`, `duration`, `gain`, `keep_mode` | `tolerance_m=0.5`, `duration=60.0`, `gain=30.0`, `keep_mode=False` | host | Drive to pool point (x_m, y_m) on the localization estimate: surge and sway in verified DEPTH_HOLD, depth and heading held by the board; enters DEPTH_HOLD itself unless keep_mode. Refused before anything moves unless localization is usable and its sigma is within tolerance_m; stops if it goes bad or motion reads blocked. final_value = metres left. |
 | `head` | — | — | host | Read current heading (degrees) at execution time. Result is in final_value. Also works as a magic value in other CLI commands: --target head resolves to the live heading the moment the command runs. |
 | `locate` | — | — | host | Is localization usable, and where does it put the hull? success = usable; the message says why not, and gives the pool position, sigma, aiding and motion. final_value = the horizontal sigma in metres. Works disarmed. |
@@ -43,59 +43,59 @@
 
 | run it with | module |
 |---|---|
-| `ros2 run mongla_batighor serve` | `mongla_batighor.serve:main` |
-| `ros2 run mongla_batighor fetch` | `mongla_batighor.fetch:main` |
-| `ros2 run mongla_batighor overlay` | `mongla_batighor.overlay:main` |
-| `ros2 run mongla_batighor helm` | `mongla_batighor.helm:main` |
-| `ros2 run mongla_batighor deck` | `mongla_batighor.deck:main` |
-| `ros2 run mongla_batighor views` | `mongla_batighor.views:main` |
-| `ros2 run mongla_batighor chain` | `mongla_batighor.chain:main` |
-| `ros2 run mongla_batighor course` | `mongla_batighor.course:main` |
-| `ros2 run mongla_localization localization_node` | `mongla_localization.localization_node:main` |
-| `ros2 run mongla_localization course_survey` | `mongla_localization.course_survey:main` |
-| `ros2 run mongla_manager start` | `mongla_manager.auv_manager_node:main` |
-| `ros2 run mongla_manager auv_manager` | `mongla_manager.auv_manager_node:main` |
-| `ros2 run mongla_manager auv_manager_node` | `mongla_manager.auv_manager_node:main` |
-| `ros2 run mongla_manager bringup_check` | `mongla_manager.bringup_check:main` |
-| `ros2 run mongla_manager connect` | `mongla_manager.srot_connect:main` |
-| `ros2 run mongla_manager dash` | `mongla_manager.dash:main` |
-| `ros2 run mongla_manager flare_order` | `mongla_manager.flare_order_send:main` |
-| `ros2 run mongla_manager autotune` | `mongla_manager.srot_autotune:main` |
-| `ros2 run mongla_vision camera_node` | `mongla_vision.camera_node:main` |
-| `ros2 run mongla_vision detector_node` | `mongla_vision.detector_node:main` |
-| `ros2 run mongla_vision detector_dual_node` | `mongla_vision.detector_dual_node:main` |
-| `ros2 run mongla_vision tracker_node` | `mongla_vision.tracker_node:main` |
-| `ros2 run mongla_vision lock_node` | `mongla_vision.lock_node:main` |
-| `ros2 run mongla_vision pnp_node` | `mongla_vision.pnp_node:main` |
-| `ros2 run mongla_vision pose_fuse_node` | `mongla_vision.pose_fuse_node:main` |
-| `ros2 run mongla_vision vision_check` | `mongla_vision.utils.check_pipeline:main` |
-| `ros2 run mongla_vision water_check` | `mongla_vision.utils.water_check:main` |
-| `ros2 run mongla_vision vision_thrust_check` | `mongla_vision.utils.check_thrust:main` |
-| `ros2 run mongla_vision tracker_check` | `mongla_vision.utils.check_tracker:main` |
-| `ros2 run mongla_vision vision_display` | `mongla_vision.utils.display_node:main` |
-| `ros2 run mongla_vision switch_camera` | `mongla_vision.utils.switch_camera:main` |
-| `ros2 run mongla_vision calibrate` | `mongla_vision.calibration.calibrate_node:main` |
-| `ros2 run mongla_vision calibrate_solve` | `mongla_vision.calibration.solver:main` |
-| `ros2 run mongla_vision flow_node` | `mongla_vision.flow.flow_node:main` |
+| `ros2 run arati_batighor serve` | `arati_batighor.serve:main` |
+| `ros2 run arati_batighor fetch` | `arati_batighor.fetch:main` |
+| `ros2 run arati_batighor overlay` | `arati_batighor.overlay:main` |
+| `ros2 run arati_batighor helm` | `arati_batighor.helm:main` |
+| `ros2 run arati_batighor deck` | `arati_batighor.deck:main` |
+| `ros2 run arati_batighor views` | `arati_batighor.views:main` |
+| `ros2 run arati_batighor chain` | `arati_batighor.chain:main` |
+| `ros2 run arati_batighor course` | `arati_batighor.course:main` |
+| `ros2 run arati_localization localization_node` | `arati_localization.localization_node:main` |
+| `ros2 run arati_localization course_survey` | `arati_localization.course_survey:main` |
+| `ros2 run arati_manager start` | `arati_manager.auv_manager_node:main` |
+| `ros2 run arati_manager auv_manager` | `arati_manager.auv_manager_node:main` |
+| `ros2 run arati_manager auv_manager_node` | `arati_manager.auv_manager_node:main` |
+| `ros2 run arati_manager bringup_check` | `arati_manager.bringup_check:main` |
+| `ros2 run arati_manager connect` | `arati_manager.srot_connect:main` |
+| `ros2 run arati_manager dash` | `arati_manager.dash:main` |
+| `ros2 run arati_manager flare_order` | `arati_manager.flare_order_send:main` |
+| `ros2 run arati_manager autotune` | `arati_manager.srot_autotune:main` |
+| `ros2 run arati_vision camera_node` | `arati_vision.camera_node:main` |
+| `ros2 run arati_vision detector_node` | `arati_vision.detector_node:main` |
+| `ros2 run arati_vision detector_dual_node` | `arati_vision.detector_dual_node:main` |
+| `ros2 run arati_vision tracker_node` | `arati_vision.tracker_node:main` |
+| `ros2 run arati_vision lock_node` | `arati_vision.lock_node:main` |
+| `ros2 run arati_vision pnp_node` | `arati_vision.pnp_node:main` |
+| `ros2 run arati_vision pose_fuse_node` | `arati_vision.pose_fuse_node:main` |
+| `ros2 run arati_vision vision_check` | `arati_vision.utils.check_pipeline:main` |
+| `ros2 run arati_vision water_check` | `arati_vision.utils.water_check:main` |
+| `ros2 run arati_vision vision_thrust_check` | `arati_vision.utils.check_thrust:main` |
+| `ros2 run arati_vision tracker_check` | `arati_vision.utils.check_tracker:main` |
+| `ros2 run arati_vision vision_display` | `arati_vision.utils.display_node:main` |
+| `ros2 run arati_vision switch_camera` | `arati_vision.utils.switch_camera:main` |
+| `ros2 run arati_vision calibrate` | `arati_vision.calibration.calibrate_node:main` |
+| `ros2 run arati_vision calibrate_solve` | `arati_vision.calibration.solver:main` |
+| `ros2 run arati_vision flow_node` | `arati_vision.flow.flow_node:main` |
 
 ## 3. Launch arguments — `DeclareLaunchArgument`
 
-WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not declare. Check the name against the table for THAT file, or put it in `~/mongla/deck/bringup.yaml`, which refuses unknown names (example: `src/mongla_manager/config/bringup.example.yaml`).
+WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not declare. Check the name against the table for THAT file, or put it in `~/arati/deck/bringup.yaml`, which refuses unknown names (example: `src/arati_manager/config/bringup.example.yaml`).
 
-### `mongla_batighor/batighor.launch.py`
+### `arati_batighor/batighor.launch.py`
 
 | argument | default | what it does |
 |---|---|---|
 | `batighor_port` | `8000` | Batighor web port |
 | `foxglove_port` | `8765` | foxglove_bridge WebSocket port |
-| `course` | `` | the course the map draws (file stem in ~/mongla/deck/courses), until a mission names its own; bringup passes its own |
+| `course` | `` | the course the map draws (file stem in ~/arati/deck/courses), until a mission names its own; bringup passes its own |
 | `bag_clock` | `false` | run on the /clock of a bag played with --clock, so a recording draws as it was recorded |
 
-### `mongla_batighor/calibrate.launch.py`
+### `arati_batighor/calibrate.launch.py`
 
 | argument | default | what it does |
 |---|---|---|
-| `device_path` | `/dev/mongla_cam_downward` | the camera to calibrate |
+| `device_path` | `/dev/arati_cam_downward` | the camera to calibrate |
 | `applies_to` | `pi_downward` | the camera profile the result is for |
 | `medium` | `air` | air | water: what the board is seen through |
 | `grid` | `8x6` | the board's INNER corners |
@@ -104,12 +104,12 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `height` | `720` |  |
 | `batighor` | `true` | start Batighor too |
 
-### `mongla_manager/bringup.launch.py`
+### `arati_manager/bringup.launch.py`
 
 | argument | default | what it does |
 |---|---|---|
 | `mav_device` | `` | SROT serial device, '' = autodetect. A path (/dev/serial/by-id/...) or any pymavlink connection string |
-| `record` | `` | tag: log every byte from the board to <tag>_<time>.tlog in $MONGLA_RUN_DIR, '' = off |
+| `record` | `` | tag: log every byte from the board to <tag>_<time>.tlog in $ARATI_RUN_DIR, '' = off |
 | `payload_channels` | `` | OPTIONAL labels for the log, "<board_channel>:<name>", e.g. "9:torpedo_1, 11:dropper_1". Labels ONLY -- fire(N) always addresses board channel N; nothing here routes a shot |
 | `allow_fw_behaviour_mismatch` | `false` | Arm against firmware older than FW_BEHAVIOUR_REV_REQUIRED. Accepts an un-braked stop -- leave false |
 | `vision` | `true` | The vision stack: both cameras, detectors, lock ladder, flow. vision:=false for a board-only bench session. |
@@ -118,13 +118,13 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `dwn_model` | `bin_fire_blood` | vision_stack:=pi -- downward-camera model stem. |
 | `fwd_classes` | `` | vision_stack:=pi -- forward class allowlist (empty = the model sidecar's full set). |
 | `dwn_classes` | `` | vision_stack:=pi -- downward class allowlist. |
-| `localization` | `true` | Run the invariant filter (mongla_localization). Read-only: it publishes /mongla/odom and commands nothing, so it is on by default. Set false to take it off the graph. |
+| `localization` | `true` | Run the invariant filter (arati_localization). Read-only: it publishes /arati/odom and commands nothing, so it is on by default. Set false to take it off the graph. |
 | `flow` | `true` | vision_stack:=pi -- start flow_node (downward-camera velocity). Pairs with the manager's position_source:=flow. |
 | `pool_depth_min_m` | `nan` | flow:=true -- the venue's shallowest floor, metres (#35). |
 | `pool_depth_max_m` | `nan` | flow:=true -- the venue's deepest floor, metres (#35). |
-| `course` | `` | the venue's course (file stem in ~/mongla/deck/courses): its pool: floor scales flow before every mission. |
+| `course` | `` | the venue's course (file stem in ~/arati/deck/courses): its pool: floor scales flow before every mission. |
 | `pool_depth_m` | `nan` | flow:=true -- metres from the DOWNWARD camera to the floor, until a mission's use_course() sets the venue's own. With neither, flow publishes quality 0 and refuses, by design. |
-| `velocity_uplink` | `true` | manager: RIEKF body velocity -> board (VISION_SPEED_ESTIMATE). A stock board drops it; /mongla/velocity_uplink/status says so. |
+| `velocity_uplink` | `true` | manager: RIEKF body velocity -> board (VISION_SPEED_ESTIMATE). A stock board drops it; /arati/velocity_uplink/status says so. |
 | `position_uplink` | `false` | manager: RIEKF pose -> board (VISION_POSITION_ESTIMATE). |
 | `mixer_aware` | `true` | manager: srot vision frames fitted to the mixer yaw-first + saturation-aware anti-windup. |
 | `zupt` | `true` | localization: zero-velocity updates when still. |
@@ -139,8 +139,8 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `lock` | `true` | vision_stack:=pi -- start lock_node (follower + XFeat anchor continuity ladder). |
 | `paused` | `true` | vision_stack:=pi -- start both detectors paused; the mission resumes the one it needs. false = both infer and compete. |
 | `camera` | `forward` | Camera ROLE -- names the topics and nodes (forward|downward). Change `camera_profile`, not this, to point a role at other hardware. |
-| `camera_profile` | `pi_forward` | Camera HARDWARE profile (CAMERA_PROFILES in mongla_vision/config.py -- the loaded copy). Default pi_forward is the left camera of the DECXIN pair. |
-| `model` | `gate_sharks` | vision_stack:=generic -- model stem in mongla_vision/models/ (a <stem>.yaml sidecar must sit beside it). |
+| `camera_profile` | `pi_forward` | Camera HARDWARE profile (CAMERA_PROFILES in arati_vision/config.py -- the loaded copy). Default pi_forward is the left camera of the DECXIN pair. |
+| `model` | `gate_sharks` | vision_stack:=generic -- model stem in arati_vision/models/ (a <stem>.yaml sidecar must sit beside it). |
 | `models` | `` | vision_stack:=generic -- multi-model registry, CSV name=stem: "gate=gate_sharks,bins=bin_fire_blood" |
 | `active_model` | `` | Registry key to start with (requires models:="..." to be set) |
 | `classes` | `gate` | CSV class names for detector |
@@ -178,7 +178,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `fwd_device_path` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_device_path` | `` | (passed to vision_pi.launch.py, which sets the default) |
 
-### `mongla_vision/capture_three.launch.py`
+### `arati_vision/capture_three.launch.py`
 
 | argument | default | what it does |
 |---|---|---|
@@ -191,7 +191,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `right_calibration` | `` | Air-lens calibration; empty looks up applies_to forward_right independently. |
 | `down_calibration` | `` | Air-lens calibration; empty looks up applies_to downward independently. |
 
-### `mongla_vision/video.launch.py`
+### `arati_vision/video.launch.py`
 
 | argument | default | what it does |
 |---|---|---|
@@ -208,16 +208,16 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `imgsz` | `640` |  |
 | `max_det` | `100` |  |
 
-### `mongla_vision/vision.launch.py`
+### `arati_vision/vision.launch.py`
 
 | argument | default | what it does |
 |---|---|---|
 | `profile` | `` | Camera HARDWARE profile (CAMERA_PROFILES) (pi_forward|pi_downward|forward|...). Empty = same as `camera`. Set this to keep the role name while changing which unit it opens. |
 | `lock` | `false` | Run the lock ladder (follower + XFeat anchor), publishing <ns>/lock. Costs ~23 % of the detection rate, measured. Control ignores it until vision.lock_s > 0 -- turn both on together. |
 | `lock_class` | `` |  |
-| `camera` | `forward` | Camera profile (forward|downward|laptop|auto). Drives node names: mongla_detector_<camera>. |
+| `camera` | `forward` | Camera profile (forward|downward|laptop|auto). Drives node names: arati_detector_<camera>. |
 | `device` | `-1` | /dev/videoN index; -1 = use profile default |
-| `device_path` | `` | override device (empty = auto /dev/mongla_cam_<camera> symlink if present, else int `device`) |
+| `device_path` | `` | override device (empty = auto /dev/arati_cam_<camera> symlink if present, else int `device`) |
 | `width` | `640` |  |
 | `height` | `480` |  |
 | `fps` | `0` | 0 = use the camera profile fps |
@@ -246,16 +246,16 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `lane_lines` | `false` | Read the lane line as a heading bound. |
 | `hud_distance` | `true` | HUD pre-arms the distance panel. |
 
-### `mongla_vision/vision_dual.launch.py`
+### `arati_vision/vision_dual.launch.py`
 
 | argument | default | what it does |
 |---|---|---|
 | `fwd_calibration` | `` | calibration JSON for the forward camera; empty publishes k=0 and says so |
 | `dwn_calibration` | `` | calibration JSON for the downward camera; empty publishes k=0 and says so |
-| `fwd_device` | `0` | /dev/videoN index for the forward camera — LAST-RESORT fallback, only used on a box with no /dev/mongla_cam_* symlink (dev box). On the vehicle the port-stable symlink wins automatically (see device_path below). |
+| `fwd_device` | `0` | /dev/videoN index for the forward camera — LAST-RESORT fallback, only used on a box with no /dev/arati_cam_* symlink (dev box). On the vehicle the port-stable symlink wins automatically (see device_path below). |
 | `dwn_device` | `4` | /dev/videoN index for the downward camera (dev-box fallback; the vehicle symlink wins automatically) |
-| `fwd_device_path` | `` | override device for forward (empty = auto /dev/mongla_cam_forward) |
-| `dwn_device_path` | `` | override device for downward (empty = auto /dev/mongla_cam_downward) |
+| `fwd_device_path` | `` | override device for forward (empty = auto /dev/arati_cam_forward) |
+| `dwn_device_path` | `` | override device for downward (empty = auto /dev/arati_cam_downward) |
 | `fwd_model` | `gate_sharks` | Single YOLO model stem (used only when fwd_models is empty) |
 | `fwd_models` | `` | CSV of model stems for runtime switching (e.g. gate_sharks,slalom_red_pipe,torpedo_blood_hole). Empty = single fwd_model. |
 | `fwd_classes` | `gate,shark,shaw_fish` | Class filter for the forward detector |
@@ -285,7 +285,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `dwn_calibration` | `` | Calibration JSON of the camera behind the downward source. REQUIRED with flow:=true. |
 | `hud_distance` | `true` | HUD pre-arms the distance panel (shows on calc_distance). |
 
-### `mongla_vision/vision_pi.launch.py`
+### `arati_vision/vision_pi.launch.py`
 
 | argument | default | what it does |
 |---|---|---|
@@ -335,9 +335,9 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `fwd_device_path` | `` |  |
 | `dwn_device_path` | `` |  |
 
-## 3b. Missions — `mongla_planner/missions/`
+## 3b. Missions — `arati_planner/missions/`
 
-Run with `ros2 run mongla_planner mission <name>`. A model marked *not shipped* is not in `src/mongla_vision/models/`: it arrives on a water day, and until then the mission refuses at `set_model`. A board move enters AUTO, which closes the depth loop: every one is gated on the two armed bench checks (CLAUDE.md §2).
+Run with `ros2 run arati_planner mission <name>`. A model marked *not shipped* is not in `src/arati_vision/models/`: it arrives on a water day, and until then the mission refuses at `set_model`. A board move enters AUTO, which closes the depth loop: every one is gated on the two armed bench checks (CLAUDE.md §2).
 
 | mission | what it does | models it loads | board moves (depth-gated) |
 |---|---|---|---|
@@ -369,28 +369,28 @@ Run with `ros2 run mongla_planner mission <name>`. A model marked *not shipped* 
 
 ## 4. Node parameters — `declare_parameter`
 
-Set any of these on the vehicle under `nodes:` in `~/mongla/deck/bringup.yaml`,
+Set any of these on the vehicle under `nodes:` in `~/arati/deck/bringup.yaml`,
 keyed by the RUNNING node name -- `ros2 node list` prints them, e.g.
-`mongla_manager`, `mongla_tracker_forward`, `mongla_lock_downward`. A misspelt
+`arati_manager`, `arati_tracker_forward`, `arati_lock_downward`. A misspelt
 key, or one a launch argument already sets, stops that node at launch.
 
 Listed by source file, literal `declare_parameter` calls only. The
 manager's `vision.*` gains are declared from a table and are listed in
 `bringup.example.yaml` instead, with their defaults.
 
-**`mongla_batighor/course.py`** — 1 parameters
+**`arati_batighor/course.py`** — 1 parameters
 
 | parameter | default |
 |---|---|
 | `course` | `''` |
 
-**`mongla_batighor/overlay.py`** — 1 parameters
+**`arati_batighor/overlay.py`** — 1 parameters
 
 | parameter | default |
 |---|---|
 | `cameras` | `['forward'` |
 
-**`mongla_localization/localization_node.py`** — 15 parameters
+**`arati_localization/localization_node.py`** — 15 parameters
 
 | parameter | default |
 |---|---|
@@ -410,7 +410,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `retrodict` | `False` |
 | `retro_horizon_s` | `2.0` |
 
-**`mongla_manager/auv_manager_node.py`** — 16 parameters
+**`arati_manager/auv_manager_node.py`** — 16 parameters
 
 | parameter | default |
 |---|---|
@@ -431,7 +431,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `allow_unknown_kill_switch` | `False` |
 | `shield_max_depth_m` | `0.0` |
 
-**`mongla_vision/camera_node.py`** — 21 parameters
+**`arati_vision/camera_node.py`** — 21 parameters
 
 | parameter | default |
 |---|---|
@@ -457,7 +457,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `controls` | `''` |
 | `mono` | `False` |
 
-**`mongla_vision/detector_dual_node.py`** — 7 parameters
+**`arati_vision/detector_dual_node.py`** — 7 parameters
 
 | parameter | default |
 |---|---|
@@ -469,7 +469,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `flow` | `False` |
 | `dwn_detect` | `False` |
 
-**`mongla_vision/detector_node.py`** — 24 parameters
+**`arati_vision/detector_node.py`** — 24 parameters
 
 | parameter | default |
 |---|---|
@@ -498,7 +498,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `direct_feed` | `True` |
 | `range_crop` | `False` |
 
-**`mongla_vision/flow/flow_node.py`** — 43 parameters
+**`arati_vision/flow/flow_node.py`** — 43 parameters
 
 | parameter | default |
 |---|---|
@@ -546,7 +546,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `caustic_suppression` | `True` |
 | `control_flow_turns` | `True` |
 
-**`mongla_vision/lock_node.py`** — 18 parameters
+**`arati_vision/lock_node.py`** — 18 parameters
 
 | parameter | default |
 |---|---|
@@ -569,7 +569,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `medium` | `'water'` |
 | `direct_feed` | `False` |
 
-**`mongla_vision/pnp_node.py`** — 4 parameters
+**`arati_vision/pnp_node.py`** — 4 parameters
 
 | parameter | default |
 |---|---|
@@ -578,7 +578,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `max_reproj_px` | `MAX_REPROJ_PX` |
 | `variant` | `''` |
 
-**`mongla_vision/pose_fuse_node.py`** — 6 parameters
+**`arati_vision/pose_fuse_node.py`** — 6 parameters
 
 | parameter | default |
 |---|---|
@@ -589,7 +589,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `max_ambiguity` | `0.9` |
 | `max_reproj_px` | `10.0` |
 
-**`mongla_vision/tracker_node.py`** — 14 parameters
+**`arati_vision/tracker_node.py`** — 14 parameters
 
 | parameter | default |
 |---|---|
@@ -608,7 +608,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `kalman_adaptive_noise` | `True` |
 | `max_predict_s` | `1.5` |
 
-**`mongla_vision/utils/display_node.py`** — 9 parameters
+**`arati_vision/utils/display_node.py`** — 9 parameters
 
 | parameter | default |
 |---|---|
@@ -646,8 +646,8 @@ One action and one topic, on purpose:
 
 | interface | type | notes |
 |---|---|---|
-| `/mongla/move` | `mongla_interfaces/action/Move` | one verb per goal |
-| `/mongla/state` | `mongla_interfaces/msg/MonglaState` | armed, mode, yaw, depth, battery; **`NaN` when absent, never `0.0`**; published every 0.5 s telemetry tick |
+| `/arati/move` | `arati_interfaces/action/Move` | one verb per goal |
+| `/arati/state` | `arati_interfaces/msg/AratiState` | armed, mode, yaw, depth, battery; **`NaN` when absent, never `0.0`**; published every 0.5 s telemetry tick |
 
-ERROR: `/mongla/arm`, `/mongla/depth_cmd`, `Attitude.msg` and `RCOverride.msg` appear in older notes. **None of them exist.**
+ERROR: `/arati/arm`, `/arati/depth_cmd`, `Attitude.msg` and `RCOverride.msg` appear in older notes. **None of them exist.**
 

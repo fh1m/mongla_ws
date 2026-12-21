@@ -33,7 +33,7 @@ depth jerk was a derivative acting on barometer noise, which a textbook loop doe
    falsify it written in the bead first (`/ab`). Read the board's stored value after the
    change: NVS beats a changed default until PARAM_DEFAULTS_VER moves, so a default merged in
    firmware may never reach a board that saved the old one.
-6. **Change one parameter at a time** with `ros2 run mongla_manager connect --param-set NAME
+6. **Change one parameter at a time** with `ros2 run arati_manager connect --param-set NAME
    VALUE` (disarmed, manager stopped, `--params-out` snapshot first). A default that should
    change for every board is a firmware pull request, not a parameter.
 7. **Record the result, negative included,** in `measured-bars.md` with the method and the

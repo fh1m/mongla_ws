@@ -8,7 +8,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-FW="${SROT_FIRMWARE:-$HERE/../../../../../Mongla_others/srot-control-board}"
+FW="${SROT_FIRMWARE:-$HERE/../../../../../Arati_others/srot-control-board}"
 
 if [[ ! -f "$FW/src/control/mixer.cpp" ]]; then
   echo "no firmware checkout at: $FW" >&2

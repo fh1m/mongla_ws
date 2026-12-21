@@ -640,7 +640,7 @@ than re-testing each new arrival:
 **Caution: First finding: most of this is already built, and the brief did not know.** Before proposing
 anything, the tree:
 
-| already in `src/mongla_localization/mongla_localization/` | what it does |
+| already in `src/arati_localization/arati_localization/` | what it does |
 |---|---|
 | `floor_plane.py` | range to a point on a **known horizontal plane** from one pixel, no object size — "a ray through the pixel where the object meets that plane hits it at exactly one point". Derives its own sigma, and documents where it is *worse* than `range_to` (1° of unmodelled pitch = **17 cm** at h=1 m, R=3 m). |
 | `pool_lines.py` | **heading off a lane line**, using World Aquatics' certified constants (lane centres exactly **2.5 m**, marking width 0.2–0.3 m). Needs no on-deck survey. |
@@ -760,7 +760,7 @@ further throughput buys **latency and freshness**, not rate; below it, every fra
 
 ### 8.2 What the repo already knows about where frames go
 
-`src/mongla_vision/test/test_composed_vision.py` names the per-frame cost of the camera→detector
+`src/arati_vision/test/test_composed_vision.py` names the per-frame cost of the camera→detector
 topic hop, measured:
 
 ```
@@ -840,7 +840,7 @@ in this dossier:
   configured device is not a `/dev/...` path** — deliberately, so a dev box "gets OpenCV instead
   of a stack trace". It logs a warning, so it is not silent; but **the warning is the only
   signal**, nothing downstream checks the achieved rate, and the vehicle profiles reach the
-  mailbox only because they carry `device_path: /dev/mongla_cam_*` symlinks — **the same udev
+  mailbox only because they carry `device_path: /dev/arati_cam_*` symlinks — **the same udev
   symlinks that were once bound to the wrong cameras** (`config.py`, the round-38 trap).
   (`measured-bars.md` §17.2.)
 - `tracker_node.py:96-98` **falls back from OC-SORT to legacy ByteTrack** when the Roboflow
@@ -978,8 +978,8 @@ times in one afternoon. **Ask what a number is a number *of* before ranking anyt
 
 **In-tree evidence used:** `.claude/context/measured-bars.md` (§14.2, §14.3, §17.3, Hailo
 segmentation decode, L59, L61, L1995) · `.claude/context/sota/vision.md` (§2.1, §2.4, §2.5, §5,
-§6, V-1, V-4, V-5, V-6) · `src/mongla_vision/test/test_composed_vision.py` ·
-`src/mongla_vision/mongla_vision/detector_dual_node.py` ·
-`src/mongla_vision/mongla_vision/tracking/{bytetrack,kalman,confidence,lock_state}.py` ·
-`src/mongla_localization/mongla_localization/{floor_plane,pool_lines,tile_grating}.py` ·
-`src/mongla_vision/config/cameras.yaml`.
+§6, V-1, V-4, V-5, V-6) · `src/arati_vision/test/test_composed_vision.py` ·
+`src/arati_vision/arati_vision/detector_dual_node.py` ·
+`src/arati_vision/arati_vision/tracking/{bytetrack,kalman,confidence,lock_state}.py` ·
+`src/arati_localization/arati_localization/{floor_plane,pool_lines,tile_grating}.py` ·
+`src/arati_vision/config/cameras.yaml`.

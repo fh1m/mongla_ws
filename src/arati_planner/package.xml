@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd"
+            schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>arati_planner</name>
+  <version>0.1.0</version>
+  <description>
+    Arati high-level mission planner. Provides the AratiClient Python
+    API over /arati/move, the `arati` CLI, and a registry of mission
+    scripts (missions/), and the state machines that compose them
+    (state_machines/).
+  </description>
+  <maintainer email="fh1m.dev@gmail.com">Muhammad Fahim Faisal</maintainer>
+  <license>MIT</license>
+
+  <depend>rclpy</depend>
+  <depend>arati_control</depend>
+  <depend>arati_interfaces</depend>
+  <depend>arati_localization</depend>
+  <exec_depend>arati_runtime</exec_depend>
+  <depend>arati_manager</depend>
+  <exec_depend>arati_vision</exec_depend>
+  <depend>vision_msgs</depend>
+
+  <!-- imported by the code; test_package_xml_declares_imports.py keeps these true -->
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+
+
+  <test_depend>builtin_interfaces</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>ament_flake8</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

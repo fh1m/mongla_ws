@@ -1,0 +1,331 @@
+"""vision_dual -- forward + downward cameras, the RoboSub 2026 competition vision bringup.
+
+Brings up both cameras, each with its own detector (+ tracker) and a
+shared HUD viewer. Detector nodes are named ``arati_detector_forward``
+and ``arati_detector_downward`` -- exactly the names the mission DSL
+targets via ``arati.set_model(... camera='forward')`` /
+``resume_detector('downward')`` -- so per-task model/class hot-switching
+just works.
+
+Both detectors start PAUSED by default (saves the Hailo); each task
+chunk calls ``arati.resume_detector(<cam>)`` then ``pause_detector``.
+
+Start it AFTER the control stack (``arati start`` / bringup).
+
+Usage:
+    # Competition defaults (gate_sharks fwd, bin_fire_blood dwn, paused):
+    ros2 launch arati_vision vision_dual.launch.py
+
+    # Headless pool day:
+    ros2 launch arati_vision vision_dual.launch.py viewer:=false
+
+    # Single model per camera:
+    ros2 launch arati_vision vision_dual.launch.py \\
+        fwd_model:=gate_sharks fwd_classes:=gate,shark,shaw_fish \\
+        dwn_model:=bin_fire_blood dwn_classes:=fire,blood \\
+        fwd_device:=0 dwn_device:=4
+
+    # MULTI-MODEL (registry) -- forward switches gate->slalom->torpedo at
+    # runtime; a mission's ClassRef / set_model() needs the model pre-loaded
+    # here or it errors "not in registry". Pass the class UNION; per-camera conf:
+    ros2 launch arati_vision vision_dual.launch.py \\
+        fwd_models:=gate_sharks,sauvc_sim \\
+        fwd_classes:=gate,shark,shaw_fish,qual_gate,final_gate,orange_flare fwd_conf:=0.60 \\
+        dwn_models:=bin_fire_blood dwn_classes:=fire,blood dwn_conf:=0.70
+
+    # Detectors live from the start (no per-task resume):
+    ros2 launch arati_vision vision_dual.launch.py paused:=false
+
+    # Dataset VIDEO sources instead of live cameras (gate clip fwd, bin clip dwn).
+    # For a video-tuned preset (detectors live, splash, loop) use video.launch.py:
+    ros2 launch arati_vision vision_dual.launch.py \\
+        fwd_video:=/path/gate.mp4 dwn_video:=/path/bin.mp4 paused:=false
+
+Viewer keys: f=forward  d=downward  q=quit  (the HUD DISPLAYS only one
+camera at a time -- the side-by-side view was removed so it never subscribes both).
+Camera/detector/tracker log at WARN; the viewer logs at INFO.
+
+NOTE: this bringup OPENS BOTH camera streams (paused only gates detector
+inference, not the MJPEG stream). Two 1080p USB-2 cameras on one 480 Mbps bus is
+bandwidth-heavy and can trip USB enumeration; for a single-task run prefer the
+one-camera vision.launch.py (camera:=forward|downward). See
+.claude/context/perception/dual-camera-setup.md "two-cameras-at-once" for the guard rails.
+"""
+
+from launch                  import LaunchDescription
+from launch.actions          import DeclareLaunchArgument
+from launch.conditions       import IfCondition
+from launch.substitutions    import LaunchConfiguration, PythonExpression
+from launch_ros.actions      import Node
+from launch_ros.parameter_descriptions import ParameterValue
+from arati_runtime import launch_defaults
+
+_QUIET = ['--log-level', 'warn']
+
+
+def generate_launch_description():
+    args = [
+        # The live profiles here are the generic 'forward'/'downward', which
+        # no calibration declares, so without these CameraInfo.k is zero and
+        # bearings fall back to a guessed FOV (vl_3 F5). Pass the file
+        # measured at THIS launch's resolution; the vehicle runs vision_pi.
+        DeclareLaunchArgument('fwd_calibration', default_value='',
+                              description='calibration JSON for the forward camera; '
+                                          'empty publishes k=0 and says so'),
+        DeclareLaunchArgument('dwn_calibration', default_value='',
+                              description='calibration JSON for the downward camera; '
+                                          'empty publishes k=0 and says so'),
+        DeclareLaunchArgument('fwd_device',   default_value='0',
+                              description='/dev/videoN index for the forward camera — LAST-RESORT '
+                                          'fallback, only used on a box with no /dev/arati_cam_* '
+                                          'symlink (dev box). On the vehicle the port-stable symlink '
+                                          'wins automatically (see device_path below).'),
+        DeclareLaunchArgument('dwn_device',   default_value='4',
+                              description='/dev/videoN index for the downward camera (dev-box fallback; '
+                                          'the vehicle symlink wins automatically)'),
+        # PORT-STABLE identity for two IDENTICAL cameras (same VID/PID). Leave EMPTY and
+        # the node auto-binds /dev/arati_cam_<forward|downward> WHEN THAT SYMLINK EXISTS
+        # (vehicle) — so forward/downward NEVER swap on reboot/re-plug. The raw int index
+        # 0/4 above is NOT stable: /dev/videoN renumbers across boots and silently swaps the
+        # two identical cameras (this is the exact "forward/downward reversed" bug). Set a
+        # value here ONLY to force a specific device; a non-empty value overrides the symlink.
+        # See .claude/context/perception/dual-camera-setup.md.
+        DeclareLaunchArgument('fwd_device_path', default_value='',
+                              description='override device for forward (empty = auto /dev/arati_cam_forward)'),
+        DeclareLaunchArgument('dwn_device_path', default_value='',
+                              description='override device for downward (empty = auto /dev/arati_cam_downward)'),
+        # Forward camera -- gate / slalom / torpedo tasks
+        DeclareLaunchArgument('fwd_model',    default_value='gate_sharks',
+                              description='Single YOLO model stem (used only when '
+                                          'fwd_models is empty)'),
+        # REGISTRY mode: CSV of model stems the forward detector loads AND can
+        # switch between at runtime (missions do this via ClassRef / set_model).
+        # A bare stem registers under its own name, so a mission switches with
+        # set_model("slalom_red_pipe"). Empty -> single-model mode (fwd_model).
+        # The FIRST stem is the startup/active model.
+        DeclareLaunchArgument('fwd_models',   default_value='',
+                              description='CSV of model stems for runtime switching '
+                                          '(e.g. gate_sharks,slalom_red_pipe,'
+                                          'torpedo_blood_hole). Empty = single fwd_model.'),
+        DeclareLaunchArgument('fwd_classes',  default_value='gate,shark,shaw_fish',
+                              description='Class filter for the forward detector'),
+        # Downward camera -- bin / drop tasks
+        DeclareLaunchArgument('dwn_model',    default_value='bin_fire_blood',
+                              description='Single YOLO model stem (used only when '
+                                          'dwn_models is empty)'),
+        DeclareLaunchArgument('dwn_models',   default_value='',
+                              description='CSV of model stems for runtime switching '
+                                          'on the downward detector. Empty = single dwn_model.'),
+        DeclareLaunchArgument('dwn_classes',  default_value='fire,blood',
+                              description='Class filter for the downward detector'),
+        DeclareLaunchArgument('fwd_conf',     default_value='0.45',
+                              description='Uniform conf for the forward detector '
+                                          '(every model unless overridden below)'),
+        DeclareLaunchArgument('dwn_conf',     default_value='0.45',
+                              description='Uniform conf for the downward detector'),
+        # Per-model conf overrides (CSV name=conf) -- tighten one model without
+        # touching the others, e.g. fwd_model_conf:=torpedo_blood_hole=0.55.
+        DeclareLaunchArgument('fwd_model_conf', default_value='',
+                              description='Per-model conf overrides on forward, '
+                                          'CSV name=conf (e.g. torpedo_blood_hole=0.55)'),
+        DeclareLaunchArgument('dwn_model_conf', default_value='',
+                              description='Per-model conf overrides on downward, CSV name=conf'),
+        DeclareLaunchArgument('device_cls',   default_value='auto',
+                              description='Inference device for a .pt (auto | cuda:0 | cpu); '
+                                          'a .hef ignores it'),
+        DeclareLaunchArgument('imgsz',        default_value='640',
+                              description='Inference square size for a .pt (both detectors). '
+                                          'A .hef bakes its input size and ignores this.'),
+        DeclareLaunchArgument('max_det',      default_value='100',
+                              description='Post-NMS detection cap, both detectors (runtime; lower '
+                                          'toward ~10 if NMS is the FPS bottleneck on busy frames).'),
+        DeclareLaunchArgument('paused',       default_value='true',
+                              description='Start both detectors paused (resume_detector per task)'),
+        DeclareLaunchArgument('debug_image_hz', default_value='10.0',
+                              description='Annotated image_debug publish rate (the browser-stream '
+                                          'smoothness knob; raise toward inference FPS for a web viewer)'),
+        # Only with a screen: the viewer's exit shuts this launch, so one that
+        # aborts on a headless Kutum took the whole stack down in 5 s.
+        DeclareLaunchArgument('viewer',       default_value=launch_defaults.has_screen()),
+        DeclareLaunchArgument('tracking',     default_value='true'),
+        DeclareLaunchArgument('tracker_type', default_value='ocsort',
+                              description='Tracker engine: ocsort (default) | bytetrack | legacy_bytetrack'),
+        # Per-camera video sources. A non-empty path runs that camera off a
+        # dataset clip instead of the live webcam (forward = gate clip, downward
+        # = bin clip) -- lets a full dual-camera mission be exercised against real
+        # detections with no hardware. Empty = live webcam (back-compat default).
+        DeclareLaunchArgument(
+            'fwd_topic', default_value='',
+            description='Subscribe this ROS image topic instead of a webcam '
+                        '(a replayed bag, for one).'),
+        DeclareLaunchArgument(
+            'dwn_topic', default_value='',
+            description='Subscribe this ROS image topic instead of a webcam '
+                        '(a replayed bag, for one).'),
+        DeclareLaunchArgument('fwd_video',    default_value='',
+                              description='Video file for the FORWARD camera (e.g. a gate clip). '
+                                          'Set => forward runs off the file; empty => live webcam.'),
+        DeclareLaunchArgument('dwn_video',    default_value='',
+                              description='Video file for the DOWNWARD camera (e.g. a bin clip). '
+                                          'Set => downward runs off the file; empty => live webcam.'),
+        DeclareLaunchArgument('fwd_loop',     default_value='true',
+                              description='Loop the forward video at EOF (video source only).'),
+        DeclareLaunchArgument('dwn_loop',     default_value='true',
+                              description='Loop the downward video at EOF (video source only).'),
+        # The downward camera as a velocity sensor (flow_node, the same node
+        # vision_pi starts). flow:=true is what makes calc_distance('start' /
+        # 'stop') answer: it publishes distance_traveled from GATED velocity.
+        DeclareLaunchArgument('flow',            default_value='false',
+                              description='Start flow_node on the downward camera '
+                                          '(velocity, and calc_distance start/stop).'),
+        DeclareLaunchArgument('pool_depth_m',    default_value='nan',
+                              description='Water depth in metres. REQUIRED with flow:=true -- '
+                                          'the node refuses to publish without it.'),
+        # Empty, not the vehicle's file: here the downward source is a webcam
+        # or a clip, and the Sonix calibration would be a plausible focal
+        # length for the wrong lens. flow_node refuses velocity without one.
+        DeclareLaunchArgument('dwn_calibration', default_value='',
+                              description='Calibration JSON of the camera behind the downward '
+                                          'source. REQUIRED with flow:=true.'),
+        # HUD readiness: pre-subscribe the distance topics so the panel is live the
+        # instant calc_distance('start') fires (no first-switch lag), then the HUD
+        # auto-follows back to the last active camera on stop.
+        DeclareLaunchArgument('hud_distance',    default_value='true',
+                              description='HUD pre-arms the distance panel (shows on calc_distance).'),
+    ]
+
+    def camera(profile: str, device_arg: str, video_arg: str, loop_arg: str,
+               device_path_arg: str, topic_arg: str, cal_arg: str) -> Node:
+        # Source-aware: a non-empty video path runs this camera off a file
+        # (source=video_file, profile cleared so camera_node takes the path);
+        # empty falls back to the live webcam profile. The node NAME stays the
+        # profile ('forward'/'downward') either way, so the detector namespace
+        # /arati/vision/<name>/* and the manager's _vision_state_for(<name>)
+        # resolve identically to live -- vision verbs need no change.
+        # Source precedence: video file > ROS topic > live webcam profile.
+        #
+        # The topic branch is what makes the SIMULATOR usable here. Without it
+        # this launch could only ever drive webcams or files, so the sim's bottom
+        # camera had no path into the pipeline at all and operators were told to
+        # run --no-vision. The node NAME still stays the profile
+        # ('forward'/'downward') whichever source wins, so
+        # /arati/vision/<name>/* and the manager's _vision_state_for(<name>)
+        # resolve identically to live and the vision verbs need no change.
+        video = LaunchConfiguration(video_arg)
+        topic = LaunchConfiguration(topic_arg)
+        src   = PythonExpression([
+            "'video_file' if '", video, "' else ('ros_topic' if '", topic,
+            "' else '')"])
+        prof  = PythonExpression([
+            "'' if ('", video, "' or '", topic, "') else '", profile, "'"])
+        return Node(
+            package='arati_vision', executable='camera_node',
+            name=f'arati_camera_{profile}', output='screen', ros_arguments=_QUIET,
+            parameters=[{
+                'profile': prof,
+                'calibration': LaunchConfiguration(cal_arg),
+                'source':  src,
+                'name':    profile,
+                'device':  LaunchConfiguration(device_arg),
+                # PORT-STABLE identity: an empty device_path falls back to the
+                # /dev/arati_cam_<profile> udev symlink WHEN IT EXISTS (vehicle),
+                # else '' -> the int device index (dev box). This makes
+                # forward/downward immune to /dev/videoN renumbering on
+                # reboot/re-plug (the raw index 0/4 is NOT stable — the enumeration
+                # order flips, silently swapping the two identical cameras).
+                'device_path': PythonExpression([
+                    "'", LaunchConfiguration(device_path_arg), "'",
+                    " or (lambda p: p if __import__('os').path.exists(p) else '')"
+                    "('/dev/arati_cam_", profile, "')"]),
+                'path':    video,
+                'topic':   topic,
+                'loop':    LaunchConfiguration(loop_arg),
+            }],
+        )
+
+    def detector(profile: str, model_arg: str, models_arg: str,
+                 classes_arg: str, conf_arg: str, model_conf_arg: str) -> Node:
+        return Node(
+            package='arati_vision', executable='detector_node',
+            name=f'arati_detector_{profile}', output='screen', ros_arguments=_QUIET,
+            parameters=[{
+                'camera':              profile,
+                'model_path':          LaunchConfiguration(model_arg),
+                # Registry mode: when non-empty the detector loads ALL these
+                # models and can set_model() between them at runtime; model_path
+                # is then ignored. Empty -> single model_path (back-compat).
+                'models':              LaunchConfiguration(models_arg),
+                'device':              LaunchConfiguration('device_cls'),
+                'classes':             LaunchConfiguration(classes_arg),
+                'conf':                LaunchConfiguration(conf_arg),
+                'model_conf':          LaunchConfiguration(model_conf_arg),
+                'imgsz':               LaunchConfiguration('imgsz'),
+                'max_det':             LaunchConfiguration('max_det'),
+                'half':                True,
+                'paused':              LaunchConfiguration('paused'),
+                'publish_debug_image': True,
+                'debug_image_hz':      LaunchConfiguration('debug_image_hz'),
+            }],
+        )
+
+    def tracker(profile: str, conf_arg: str) -> Node:
+        return Node(
+            package='arati_vision', executable='tracker_node',
+            name=f'arati_tracker_{profile}', output='screen', ros_arguments=_QUIET,
+            parameters=[{'camera': profile,
+                         'tracker_type': LaunchConfiguration('tracker_type'),
+                         # Clamp the tracker's confidence gates to the
+                         # detector's floor. Above it NO track is ever
+                         # created and /tracks stays empty while every
+                         # node looks healthy -- measured at 0.0 %
+                         # presence on real competition footage.
+                         'detector_conf': LaunchConfiguration(conf_arg)}],
+            condition=IfCondition(LaunchConfiguration('tracking')),
+        )
+
+    # Enable the HUD's video playback controls + warm-up splash whenever either
+    # camera is a file source (Space=pause, ,/.=frame-step, arrows=seek).
+    any_video = PythonExpression([
+        "True if ('", LaunchConfiguration('fwd_video'), "' or '",
+        LaunchConfiguration('dwn_video'), "') else False"])
+    viewer = Node(
+        package='arati_vision', executable='vision_display',
+        name='arati_display', output='screen',
+        parameters=[{'camera': 'forward', 'video_file_mode': any_video,
+                     'hud_distance': LaunchConfiguration('hud_distance')}],
+        condition=IfCondition(LaunchConfiguration('viewer')),
+    )
+
+    flow_node = Node(
+        package='arati_vision', executable='flow_node',
+        name='arati_flow_velocity', output='screen', ros_arguments=_QUIET,
+        parameters=[{
+            'camera':       'downward',
+            'pool_depth_m': ParameterValue(LaunchConfiguration('pool_depth_m'), value_type=float),
+            'calibration':  LaunchConfiguration('dwn_calibration'),
+        }],
+        condition=IfCondition(LaunchConfiguration('flow')),
+    )
+
+    # Only a clean quit (q) ends the launch; a crash or a lost screen does not.
+    shutdown_on_exit = launch_defaults.viewer_quit_shuts_launch(viewer)
+
+    # `launch: vision_dual:` in ~/.arati/bringup.yaml re-defaults these, and its
+    # `nodes:` reach the nodes below -- only when this file is the one typed.
+    args, settings = launch_defaults.for_launch_file(args, __file__)
+
+    return LaunchDescription(args + settings + [
+        camera('forward',  'fwd_device', 'fwd_video', 'fwd_loop', 'fwd_device_path',
+               'fwd_topic', 'fwd_calibration'),
+        camera('downward', 'dwn_device', 'dwn_video', 'dwn_loop', 'dwn_device_path',
+               'dwn_topic', 'dwn_calibration'),
+        detector('forward',  'fwd_model', 'fwd_models', 'fwd_classes',
+                 'fwd_conf', 'fwd_model_conf'),
+        detector('downward', 'dwn_model', 'dwn_models', 'dwn_classes',
+                 'dwn_conf', 'dwn_model_conf'),
+        tracker('forward',  'fwd_conf'),
+        tracker('downward', 'dwn_conf'),
+        flow_node,
+        viewer,
+        shutdown_on_exit,
+    ])

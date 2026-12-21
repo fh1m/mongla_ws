@@ -52,7 +52,7 @@ DOWNWARD = {
 
 
 def backend(model, threads):
-    p = os.path.join(HERE, '..', '..', 'src', 'mongla_vision', 'mongla_vision',
+    p = os.path.join(HERE, '..', '..', 'src', 'arati_vision', 'arati_vision',
                      'anchor', 'xfeat_onnx.py')
     spec = importlib.util.spec_from_file_location('xfeat_onnx', p)
     m = importlib.util.module_from_spec(spec)

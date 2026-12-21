@@ -4,7 +4,7 @@
 
 ## What we measured
 
-The board on the bench, on USB, read through `/mongla/imu` (the manager builds its
+The board on the bench, on USB, read through `/arati/imu` (the manager builds its
 orientation from `ATTITUDE` without changing the angles; the round trip is exact).
 Accelerometer in body FRD, so at rest `f = (g sin p, -g sin r cos p, -g cos r cos p)`.
 

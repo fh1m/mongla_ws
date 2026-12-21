@@ -4,7 +4,7 @@
 The gap this closes. Section 23 measured detector confidence against apparent
 size in PIXELS (sqrt of box area) and reported it by quartile -- a real
 measurement, and the one that established the peak is not at minimum range.
-`mongla_vision/approach.py` then shipped a band of **0.25-0.45 fraction of
+`arati_vision/approach.py` then shipped a band of **0.25-0.45 fraction of
 frame height** and cited section 23 for it.
 
 Those are not the same quantity. A quartile boundary in pixels of sqrt-area
@@ -19,7 +19,7 @@ bin of `box_height / frame_height`, which is what `advise(box_h_px,
 frame_h_px)` compares against, and what `_fill(sample, 'height')` computes on
 the vehicle.
 
-    python3 tools/studies/approach_band.py --model src/mongla_vision/models/<m>.onnx \
+    python3 tools/studies/approach_band.py --model src/arati_vision/models/<m>.onnx \
         --video A.mkv --video B.mkv
 
 Same confound as section 23, restated: a closer target is also better lit,

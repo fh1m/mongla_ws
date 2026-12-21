@@ -1,10 +1,10 @@
 # The course file — the venue in one place
 
 Everything the stack must know about a pool lives in one file:
-`~/mongla/deck/courses/<venue>.yaml`. That means the floor and its slope, the tile size, the
+`~/arati/deck/courses/<venue>.yaml`. That means the floor and its slope, the tile size, the
 lane lines, the depth the hull must never pass, and where every prop is, which way it faces
 and how wide it is. The deck file names the venue with one line,
-`course: <venue>` in `~/mongla/deck/bringup.yaml`, and every package reads the rest from the
+`course: <venue>` in `~/arati/deck/bringup.yaml`, and every package reads the rest from the
 course.
 
 **Key point:** a venue number that appears in the course AND in the deck file is refused at
@@ -14,23 +14,23 @@ launch. Two copies of one fact means nobody can say which one the run used. A ty
 ## Where things are on the day
 
 ```
-~/mongla/deck/                  the deck: what the operator sets, nothing else
+~/arati/deck/                  the deck: what the operator sets, nothing else
     bringup.yaml                the vehicle and the run: models, switches, nodes:
                                 course: <venue>   names the venue's file below
     courses/<venue>.yaml        the venue: pool, floor, depth floor, props
     README.txt                  this layout, on the vehicle
-~/.mongla -> mongla/deck        a link, so every older path still works
+~/.arati -> arati/deck        a link, so every older path still works
 ```
 
 `kutum/setup.sh` (the user half) makes the folder and the link and moves an existing
-`~/.mongla` into it, `kutum/doctor.sh` checks the link, and `kutum/backup.sh` copies the
+`~/.arati` into it, `kutum/doctor.sh` checks the link, and `kutum/backup.sh` copies the
 folder itself (a link alone would copy as a link). Nothing in the deck is touched by a
 deploy or by `release.sh prune`.
 
-The packaged courses in `src/mongla_localization/mongla_localization/courses/` are
+The packaged courses in `src/arati_localization/arati_localization/courses/` are
 templates: classes and nominal sizes, every position unset. The loader reads the deck copy
-first: `$MONGLA_COURSE_DIR`, then `~/mongla/deck/courses`, then the legacy
-`~/.mongla/courses`, then the package (`course_map._search_dirs`). On Kutum `~/.mongla` is
+first: `$ARATI_COURSE_DIR`, then `~/arati/deck/courses`, then the legacy
+`~/.arati/courses`, then the package (`course_map._search_dirs`). On Kutum `~/.arati` is
 a link to the deck, so the legacy step is the deck again; on another machine an old file
 there shadows the packaged template. A survey on the day needs no rebuild.
 
@@ -64,14 +64,14 @@ surface like every depth on the wire.
 
 ```bash
 # the floor: one sounding per point, more where it slopes (pool frame, depth positive)
-ros2 run mongla_localization course_survey --course venue \
+ros2 run arati_localization course_survey --course venue \
     --floor 0 0 1.28 --floor 17.5 0 2.0 --floor 8.75 4 1.64 --shield 1.5 --tile 0.25
 # a prop: where it is, which way it faces, how wide the detector's box is
-ros2 run mongla_localization course_survey --course venue --prop gate \
+ros2 run arati_localization course_survey --course venue --prop gate \
     --x 16.0 --y 0.0 --bearing 0 --width 1.50
 # read it back
-ros2 run mongla_localization course_survey --course venue --list
-ros2 run mongla_manager bringup_check
+ros2 run arati_localization course_survey --course venue --list
+ros2 run arati_manager bringup_check
 ```
 
 Each call writes the deck copy and re-reads it through the loader, so a bad value is
@@ -88,7 +88,7 @@ above the floor is the floor's depth minus the hull's. Without a floor, flow ref
 interval and localization drifts on the IMU alone while looking healthy. So:
 
 - `bringup_check` grades it: PASS with a floor survey or a depth range, WARN otherwise;
-- flow publishes where its height comes from, latched, on `/mongla/flow/height_source`:
+- flow publishes where its height comes from, latched, on `/arati/flow/height_source`:
   `tiles`, `survey`, `survey, no position`, `pool_depth` or `none`;
 - the mission runner gives flow the course's floor, then **refuses to start** while that
   topic says `none`. A bench run with no floor says so: `mission <name> --allow-no-height`.
@@ -128,7 +128,7 @@ so the first prop fix comes early, or survey a flat stretch for the start.
 
 Measured on a synthetic floor sloping 1.28 to 2.00 m over 17.5 m, position known to 1 m:
 RMS height error under 0.05 m, against up to 0.72 m for one typed depth
-(`src/mongla_vision/test/test_floor_depth_follows_the_slope.py`; the bar as first written,
+(`src/arati_vision/test/test_floor_depth_follows_the_slope.py`; the bar as first written,
 worst case under 0.10 m, missed at 0.107 m, and the test says why).
 
 ## Localization on the day, in order
@@ -137,26 +137,26 @@ worst case under 0.10 m, missed at 0.107 m, and the test says why).
    course ...` lists every number taken from it.
 2. **`bringup_check`** — the flow height and depth floor lines must not WARN on a pool day.
 3. **Start the mission.** The runner gives flow the floor and refuses without one.
-4. **Anchor the heading** (`mongla.anchor_on('gate')`). The board's yaw is relative to where
+4. **Anchor the heading** (`arati.anchor_on('gate')`). The board's yaw is relative to where
    it booted; a prop with a `bearing_deg` makes it absolute. Until then
-   `/mongla/localization/state` says `heading not anchored`.
-5. **Fix the position** (`mongla.fix_from_prop('gate')`, range and bearing to one surveyed
+   `/arati/localization/state` says `heading not anchored`.
+5. **Fix the position** (`arati.fix_from_prop('gate')`, range and bearing to one surveyed
    prop). From here flow follows the floor survey.
 6. **Navigate** with `go_to(x, y)` or `go_to_prop(name)`; each refuses unless the state is
    `usable` and its sigma is inside the arrival tolerance.
 
-Is it working? `ros2 run mongla_planner mongla locate`, or the `reason` field of
-`/mongla/localization/state`. Its reasons, in the order to fix them: no IMU sample,
+Is it working? `ros2 run arati_planner arati locate`, or the `reason` field of
+`/arati/localization/state`. Its reasons, in the order to fix them: no IMU sample,
 IMU silent, heading not anchored, unaided (no flow and no ZUPT fused).
 
 ## Prop widths, and the older override file
 
 A prop's `width_m` in the course sets the width the pose path ranges on, on top of the
-shipped table (`mongla_vision/config/target_geometry.yaml`). The older override file
-`~/mongla/deck/target_geometry.yaml` is still read, below the course, for classes no course
+shipped table (`arati_vision/config/target_geometry.yaml`). The older override file
+`~/arati/deck/target_geometry.yaml` is still read, below the course, for classes no course
 names; a measured prop belongs in the course.
 
 ---
 
-Related: [`mongla_localization`](../packages/mongla_localization/README.md) ·
+Related: [`arati_localization`](../packages/arati_localization/README.md) ·
 [mission cookbook](mission-cookbook.md) · [launch combinations](../platform/launch-combinations.md)

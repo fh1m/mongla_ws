@@ -1,7 +1,7 @@
 """The vehicle receives every file a package's setup.py installs.
 
 `kutum/deploy.sh` excludes generated and dev-box trees from the rsync, and
-`docs/` among them -- while mongla_batighor installs its fonts and hull from
+`docs/` among them -- while arati_batighor installs its fonts and hull from
 `docs/assets/`. The release then failed to build on the vehicle with "can't
 copy ... zed-mono-extended.woff2" (2026-11-18), on the machine Batighor is
 served from. This runs rsync with deploy.sh's own filters, dry, and checks

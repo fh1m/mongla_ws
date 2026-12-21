@@ -2,7 +2,7 @@
 
 > The most confusing thing in the vision stack: **the same `vision.align` kwarg means a
 > different physical axis on the forward and the downward camera.** This page is the one
-> reference. Bin task: [`task_bin.py`](../../../src/mongla_planner/mongla_planner/missions/task_bin.py);
+> reference. Bin task: [`task_bin.py`](../../../src/arati_planner/arati_planner/missions/task_bin.py);
 > dual-cam hardware: [`dual-camera-setup.md`](dual-camera-setup.md); the loop itself:
 > `motion_vision.align_loop`.
 
@@ -57,7 +57,7 @@ A downward call with no centring axis raises, exactly like a forward `fwd`-only 
 Forward — the torpedo standoff shot (`fire` takes a named channel, never a number):
 
 ```python
-mongla.set_depth(TORPEDO_DEPTH_M)          # None in competition_config until set at the pool
+arati.set_depth(TORPEDO_DEPTH_M)          # None in competition_config until set at the pool
 align('hole', camera='forward', lat=0, fwd=25, fwd_mode='height',
       lock_on=True, hold=4, fire=TORPEDO_1_CHANNEL)
 ```
@@ -65,7 +65,7 @@ align('hole', camera='forward', lat=0, fwd=25, fwd_mode='height',
 Downward — the bin drop:
 
 ```python
-mongla.set_depth(BIN_DEPTH_M)
+arati.set_depth(BIN_DEPTH_M)
 align('bin', camera='downward', lat=0, fwd=0, fire=DROPPER_1_CHANNEL)
 ```
 
@@ -80,8 +80,8 @@ from the bin. Missions omit it; a mission that passes a non-zero value overrides
 The forward camera never reads it.
 
 ```bash
-ros2 run mongla_vision vision_thrust_check --camera downward
+ros2 run arati_vision vision_thrust_check --camera downward
 ```
 
 A bin **ahead** in the image must command **forward** surge. If it is reversed:
-`ros2 param set /mongla_manager vision.surge_sign 1.0`.
+`ros2 param set /arati_manager vision.surge_sign 1.0`.

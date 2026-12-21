@@ -5,13 +5,13 @@ It loads the weights that were trained during the 2025 season and runs them over
 recorded at Mirpur and at RoboSub in Arizona.
 
 The archive lives outside the repository -- roughly 20 GB of video and 12,914
-frames from the 2025 season. Point MONGLA_ARCHIVE at it; there is deliberately
+frames from the 2025 season. Point ARATI_ARCHIVE at it; there is deliberately
 no default, because a tool that hardcodes one person's home directory only ever
 runs on one machine. Only the chosen stills are committed, and manifest.json
 records which source frame each came from, so any figure on the site can be
 re-derived.
 
-    export MONGLA_ARCHIVE=/path/to/the/2025/archive
+    export ARATI_ARCHIVE=/path/to/the/2025/archive
 
 Frames are chosen by SCANNING each folder for its richest frame, never by hand.
 Folders where the real model finds nothing are reported and belong on the page
@@ -25,7 +25,7 @@ import cv2
 import numpy as np
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-_ARCHIVE_ENV = os.environ.get("MONGLA_ARCHIVE")
+_ARCHIVE_ENV = os.environ.get("ARATI_ARCHIVE")
 ARCHIVE = pathlib.Path(_ARCHIVE_ENV) if _ARCHIVE_ENV else None
 
 
@@ -49,14 +49,14 @@ SCENES = [
     ("Final run", "final_fun/Bin",              "robosub_bin_final_day_1",             "bins"),
 ]
 
-sys.path.insert(0, str(REPO / "src" / "mongla_vision"))
-from mongla_vision.detection.detector import Detection          # noqa: E402
-from mongla_vision.draw_strip import render_ui_strip            # noqa: E402
+sys.path.insert(0, str(REPO / "src" / "arati_vision"))
+from arati_vision.detection.detector import Detection          # noqa: E402
+from arati_vision.draw_strip import render_ui_strip            # noqa: E402
 from ultralytics import YOLO                                    # noqa: E402
 
 
 class State:
-    """The MonglaState fields render_ui_strip reads."""
+    """The AratiState fields render_ui_strip reads."""
     armed = True
     mode = "AUTO"
     yaw_deg = 41.7
@@ -127,10 +127,10 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     if ARCHIVE is None:
-        raise SystemExit("set MONGLA_ARCHIVE to the 2025 season archive "
+        raise SystemExit("set ARATI_ARCHIVE to the 2025 season archive "
                          "(the directory holding raw_images/ and Models/)")
     if not ARCHIVE.exists():
-        raise SystemExit(f"MONGLA_ARCHIVE does not exist: {ARCHIVE}")
+        raise SystemExit(f"ARATI_ARCHIVE does not exist: {ARCHIVE}")
     OUT.mkdir(parents=True, exist_ok=True)
     manifest, empty = [], []
 

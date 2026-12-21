@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack a GLB hull export into the compact .mgla container the site's viewer reads.
+"""Pack a GLB hull export into the compact .arti container the site's viewer reads.
 
 The GLB comes from `tools/site/step_to_glb.py`, which reads the STEP export
 and writes it in metres about the hull-axis origin of `hull_geometry.yaml`, so
@@ -9,10 +9,10 @@ This welds duplicate vertices, quantises positions to int16 against the model's
 bounding sphere (0.01 mm on this hull) and normals to int8, and keeps the CAD's
 full tessellation: the site shows the hull at full quality.
 
-    python3 tools/site/pack_hull.py hull.glb [--cell-mm 0.05] [-o docs/assets/cad/hull.mgla]
+    python3 tools/site/pack_hull.py hull.glb [--cell-mm 0.05] [-o docs/assets/cad/hull.arti]
 
 Container (version 5):
-    'MGLA' | u16 version | u16 4 | u32 verts | u32 tris
+    'ARTI' | u16 version | u16 4 | u32 verts | u32 tris
     f32 centre[3] | f32 scale | u16 parts | f32 dir[3]*parts
     planes(int16 x[verts], y[verts], z[verts])
     uint8 r[verts], g[verts], b[verts] | uint8 part[verts]
@@ -43,7 +43,7 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
-DEFAULT_OUT = REPO / "docs" / "assets" / "cad" / "hull.mgla"
+DEFAULT_OUT = REPO / "docs" / "assets" / "cad" / "hull.arti"
 VIEWER = REPO / "docs" / "assets" / "hull-viewer.js"
 
 
@@ -124,7 +124,7 @@ def load_mesh(path: Path):
                 + (" (KHR_draco_mesh_compression)" if draco else "")
                 + " and this packer does not decode it.\n"
                 "  * export the CAD as STEP instead and convert it with\n"
-                "        tools/site/step_to_glb.py Mongla.step -o hull.glb\n"
+                "        tools/site/step_to_glb.py Arati.step -o hull.glb\n"
                 "    which writes an uncompressed GLB in the right frame;\n"
                 "  * for THRUSTER GEOMETRY add --thrusters: it reads the\n"
                 "    placements from the assembly, not from a mesh.")
@@ -297,7 +297,7 @@ def main(argv=None):
     codes = index_codes(renumber[faces])
     soa = lambda a: np.ascontiguousarray(a[order].T)        # all x, then all y, ...
 
-    header = struct.pack("<4sHHII3ffH", b"MGLA", 5, 4,
+    header = struct.pack("<4sHHII3ffH", b"ARTI", 5, 4,
                          len(verts), len(faces), *centre, scale, len(bodies))
     blob = (header + dirs.astype("<f4").tobytes()
             + planes(soa(quant)) + soa(colours).tobytes() + parts[order].tobytes()

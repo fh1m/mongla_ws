@@ -1,6 +1,6 @@
 # Bondor accepts HEARTBEAT and telemetry from any sysid/compid. Behind a MAVLink router, duburi_ws's heartbeat flips ARMED to DISARMED, and the toggle button then sends ARM when the operator means DISARM
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws to follow).
 
 ## Summary
 `MavlinkConnection.handlePacket` throws away the MAVLink header (sysid/compid) before forwarding to the renderer, and the store's `HEARTBEAT` handler sets `armed`, `mode` and `lastHeartbeatTs` from **every** heartbeat. On the documented concurrent setup (Bondor over UDP behind a MAVLink router / BlueOS, with duburi_ws on the same router), the router forwards duburi_ws's own heartbeat (255/191, `MAV_TYPE_ONBOARD_CONTROLLER`, `base_mode = 0`, `custom_mode = 0`) to Bondor. Bondor then shows **DISARMED / STABILIZE** at ~1 Hz, alternating with the vehicle's real heartbeat.
@@ -27,7 +27,7 @@ case 'HEARTBEAT': {
 ```tsx
 <Button ... onClick={() => arm(!t.armed)}>{t.armed ? 'Disarm' : 'Arm'}</Button>
 ```
-duburi_ws heartbeat (mongla_ws `src/mongla_control/mongla_control/fc/srot_fc.py:483-485`):
+duburi_ws heartbeat (arati_ws `src/arati_control/arati_control/fc/srot_fc.py:483-485`):
 ```py
 self.master.mav.heartbeat_send(MAV_TYPE_ONBOARD_CONTROLLER, MAV_AUTOPILOT_INVALID, 0, 0, 0)
 ```

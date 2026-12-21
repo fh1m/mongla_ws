@@ -1,6 +1,6 @@
 """Fly the plant, synthesise the sensors, and score the EKF against TRUTH.
 
-Why this exists. `mongla_localization`'s filter has 21 tests and every one of
+Why this exists. `arati_localization`'s filter has 21 tests and every one of
 them is a unit or property test: exp/log round-trip, covariance symmetry,
 positive-definiteness, the sign of a single update. Not one drives it along a
 DYNAMIC TRAJECTORY and asks how far it drifted -- because until the Fossen plant
@@ -40,11 +40,11 @@ import numpy as np                                            # noqa: E402
 from flight import Vehicle                                    # noqa: E402
 from plant import Damping                                     # noqa: E402
 
-_LOC = Path(__file__).resolve().parents[3] / 'src' / 'mongla_localization'
+_LOC = Path(__file__).resolve().parents[3] / 'src' / 'arati_localization'
 if str(_LOC) not in sys.path:
     sys.path.insert(0, str(_LOC))
 
-from mongla_localization.inekf import GRAVITY, RIEKF, State    # noqa: E402
+from arati_localization.inekf import GRAVITY, RIEKF, State    # noqa: E402
 
 # Measured on the vehicle, not assumed: `SCALED_IMU2` arrives at 50.05 Hz and
 # the flow front-end runs with it. Depth is slower.

@@ -67,7 +67,7 @@ def read_bag(path, topic, bar, floor):
     """Split every frame's detections into strong (>= bar) and weak
     (floor <= score < bar). Returns per-frame lists of (score, x, y, cls)."""
     from rosbag2_py import ConverterOptions, SequentialReader, StorageOptions
-    from mongla_vision.detection.recorded import RecordedDetections
+    from arati_vision.detection.recorded import RecordedDetections
 
     reader = SequentialReader()
     reader.open(StorageOptions(uri=path, storage_id='mcap'),
@@ -213,7 +213,7 @@ def main() -> int:
     ap.add_argument('--imgsz', type=int, default=640)
     ap.add_argument('--limit', type=int, default=3000,
                     help='max frames to read from a clip')
-    ap.add_argument('--topic', default='/mongla/vision/forward/detections')
+    ap.add_argument('--topic', default='/arati/vision/forward/detections')
     ap.add_argument('--bar', type=float, default=0.45,
                     help='shipped acting bar (the launch `conf` default)')
     ap.add_argument('--floor', type=float, default=0.0,

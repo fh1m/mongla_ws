@@ -12,8 +12,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGES = ['mongla_batighor', 'mongla_control', 'mongla_localization', 'mongla_manager',
-            'mongla_planner', 'mongla_runtime', 'mongla_vision']
+PACKAGES = ['arati_batighor', 'arati_control', 'arati_localization', 'arati_manager',
+            'arati_planner', 'arati_runtime', 'arati_vision']
 ROSDEP_KEY = {'numpy': 'python3-numpy', 'cv2': 'python3-opencv', 'yaml': 'python3-yaml',
               'serial': 'python3-serial', 'PIL': 'python3-pil', 'scipy': 'python3-scipy'}
 ROS_PACKAGES = {'rclpy', 'std_msgs', 'sensor_msgs', 'geometry_msgs', 'nav_msgs',
@@ -62,7 +62,7 @@ def test_every_import_is_declared():
 # A test import that is optional on purpose, with the reason. Declaring it
 # would undo the decision the test exists to hold.
 OPTIONAL_IN_TESTS = {
-    ('mongla_vision', 'cv_bridge'):
+    ('arati_vision', 'cv_bridge'):
         'retired from the package (test_image_msg.py); compared only where it still imports',
 }
 
@@ -81,7 +81,7 @@ def test_every_test_import_is_declared():
 def test_the_packages_can_be_built_in_some_order():
     """colcon refuses the whole workspace on a cycle, and nothing but a clean
     build says so: an incremental build on a dev box orders around it
-    (mongla_batighor -> planner -> manager -> batighor, caught only by CI)."""
+    (arati_batighor -> planner -> manager -> batighor, caught only by CI)."""
     graph = {x.parent.name: {d for d in _declared(x.parent.name) if (ROOT / 'src' / d).is_dir()}
              for x in (ROOT / 'src').glob('*/package.xml')}
     assert len(graph) >= 8, f'found only {sorted(graph)}'

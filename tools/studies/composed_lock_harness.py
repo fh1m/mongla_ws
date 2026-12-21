@@ -6,7 +6,7 @@ Builds the exact composition `detector_dual_node` builds for one camera --
 VDevice under HailoRT's scheduler -- but the camera reads a VIDEO FILE, so a
 target is in frame without anyone at the pool. Run it on the vehicle:
 
-    source ~/mongla_ws/install/setup.bash
+    source ~/arati_ws/install/setup.bash
     python3 tools/studies/composed_lock_harness.py --video ~/clips/gate.mp4 \
         --model gate_sharks --target gate --seconds 60
 
@@ -40,7 +40,7 @@ PASS CRITERIA, written before the first run (2026-10-03):
      code). A call that raised is an error, never a latency sample: as first
      written the timer sat in a `finally`, so a chip failing every call could
      still pass criterion 3 (`score_run`, `measure_calls`; tested in
-     src/mongla_vision/test/test_composed_lock_harness.py).
+     src/arati_vision/test/test_composed_lock_harness.py).
 
 FALSIFIER: `--cpu-anchor` forces the ONNX anchor. Criterion 1 must FAIL --
 if it passes, the harness is not reading the backend it claims to.
@@ -118,14 +118,14 @@ def main() -> int:
     import rclpy
     from rclpy.executors import MultiThreadedExecutor
     from rclpy.parameter import Parameter as P
-    from mongla_interfaces.msg import DetectionFrame
+    from arati_interfaces.msg import DetectionFrame
 
-    from mongla_vision import qos as _qos
-    from mongla_vision.anchor import xfeat_hailo
-    from mongla_vision.camera_node import CameraNode
-    from mongla_vision.detector_dual_node import _Tee
-    from mongla_vision.detector_node import DetectorNode
-    from mongla_vision.lock_node import LockNode
+    from arati_vision import qos as _qos
+    from arati_vision.anchor import xfeat_hailo
+    from arati_vision.camera_node import CameraNode
+    from arati_vision.detector_dual_node import _Tee
+    from arati_vision.detector_node import DetectorNode
+    from arati_vision.lock_node import LockNode
 
     # The ladder zeroes its rung tally every 5 s when it logs; keep a total.
     rungs: dict = {}
@@ -143,7 +143,7 @@ def main() -> int:
     try:
         with measure_calls(xfeat_hailo.XFeatHailo) as measured:
             cam = 'forward'
-            det = DetectorNode(f'mongla_detector_{cam}', parameter_overrides=[
+            det = DetectorNode(f'arati_detector_{cam}', parameter_overrides=[
                 P('camera', value=cam), P('direct_feed', value=True),
                 P('model_path', value=a.model), P('classes', value=a.target),
                 P('conf', value=a.conf), P('assoc_conf', value=a.assoc_conf),
@@ -151,14 +151,14 @@ def main() -> int:
                 P('device', value='cpu'), P('publish_debug_image', value=False)])
             nodes.append(det)
             det._cam_name = cam
-            lock = LockNode(f'mongla_lock_{cam}', parameter_overrides=[
+            lock = LockNode(f'arati_lock_{cam}', parameter_overrides=[
                 P('camera', value=cam), P('direct_feed', value=True),
                 P('target_class', value=a.target), P('follow', value=True),
                 P('anchor', value=True),
                 P('anchor_xfeat_hef', value=not a.cpu_anchor),
                 P('act_conf', value=a.conf)])
             nodes.append(lock)
-            camera = CameraNode(f'mongla_camera_{cam}', parameter_overrides=[
+            camera = CameraNode(f'arati_camera_{cam}', parameter_overrides=[
                 P('name', value=cam), P('frame_id', value=cam),
                 P('source', value='video_file'), P('path', value=a.video),
                 P('loop', value=True), P('fps', value=a.fps)],
@@ -176,12 +176,12 @@ def main() -> int:
                 seen['msgs'] += 1
                 seen['with_target'] += bool(msg.detections)
             probe.create_subscription(DetectionFrame,
-                                      f'/mongla/vision/{cam}/detections',
+                                      f'/arati/vision/{cam}/detections',
                                       on_det, _qos.DETECTIONS)
 
             # The executor the vehicle's composed node would pick
-            # (MONGLA_EXECUTOR), so both can be compared on one clip.
-            from mongla_runtime.spin import make_executor
+            # (ARATI_EXECUTOR), so both can be compared on one clip.
+            from arati_runtime.spin import make_executor
             ex, ex_name = make_executor(classic=MultiThreadedExecutor)
             for n in nodes:
                 ex.add_node(n)

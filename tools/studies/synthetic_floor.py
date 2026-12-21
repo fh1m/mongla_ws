@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic pool floor with exact velocity: score the board's flow path against truth.
 
-Bead mongla_ws-4ch.20. No public set has a downward camera over a pool floor
+Bead arati-4ch.20. No public set has a downward camera over a pool floor
 with exact velocity, so this renders one: a floor texture under a pinhole
 camera at a chosen height, moved at a chosen body velocity, then degraded by
 exposure blur, turbidity (contrast loss, backscatter, sensor noise) and a
@@ -42,24 +42,24 @@ import cv2
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'src' / 'mongla_vision'))
+sys.path.insert(0, str(ROOT / 'src' / 'arati_vision'))
 
-from mongla_vision.flow.flow_constants import _LK_PARAMS  # noqa: E402
-from mongla_vision.flow.flow_features import (  # noqa: E402
+from arati_vision.flow.flow_constants import _LK_PARAMS  # noqa: E402
+from arati_vision.flow.flow_features import (  # noqa: E402
     CAUSTIC_NCC_MIN, CAUSTIC_TOPHAT_MAX, ChainedTracks, caustic_score, detect_corners,
     forward_backward_error, patch_ncc_median, suppress_caustics)
-from mongla_vision.flow.flow_frame import (  # noqa: E402
+from arati_vision.flow.flow_frame import (  # noqa: E402
     CONTROL_FLOW_BASELINE_S, CONTROL_FLOW_LOW_MOTION_DISPERSION_PX,
     CONTROL_FLOW_MIN_TRACKS)
-from mongla_vision.flow.flow_math import flow_dispersion, robust_flow  # noqa: E402
-from mongla_vision.flow.flow_velocity import flow_velocity  # noqa: E402
+from arati_vision.flow.flow_math import flow_dispersion, robust_flow  # noqa: E402
+from arati_vision.flow.flow_velocity import flow_velocity  # noqa: E402
 
 # The vehicle's downward camera at its working size: 640 x 360 from the
 # 1280 x 720 calibration. The focal length comes from the water HFOV, which is
 # Snell from the air calibration, computed and not yet measured in water
 # (config/calibration/pi_downward_1280x720.json; first-pool-verification.md §9).
 W, H = 640, 360
-CAL = json.loads((ROOT / 'src/mongla_vision/config/calibration/pi_downward_1280x720.json').read_text())
+CAL = json.loads((ROOT / 'src/arati_vision/config/calibration/pi_downward_1280x720.json').read_text())
 F_PX = (W / 2) / math.tan(math.radians(CAL['hfov_deg_water']) / 2)
 FB_PX = 2.0                 # flow_setup.py: fb_reject_px default
 WANT_PTS = 80               # flow_setup.py: want_points default
@@ -296,7 +296,7 @@ def run_mission(floor, *, height_m=0.8, step_hz=30.0, method='median', start=(4.
     integration is the true one, as the board's AHRS would give. Returns endpoint
     error, path length, refused fraction.
     """
-    from mongla_vision.flow.flow_frame import CONTROL_FLOW_MAX_ROTATION_RAD
+    from arati_vision.flow.flow_frame import CONTROL_FLOW_MAX_ROTATION_RAD
     rng = rng or np.random.default_rng(0)
     dt = 1.0 / step_hz
     x, y, yaw = start[0], start[1], 0.0

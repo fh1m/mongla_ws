@@ -247,7 +247,7 @@ def calib_frames(n: int, imgsz: int, seed: int = 0, roots=(), exclude=()):
         raise SystemExit(
             f'[hailo] REFUSING: no video under {root}. INT8 scales taken from '
             f'synthetic data lose the faintest detections in real water, so '
-            f'this will not substitute noise. Set MONGLA_ARCHIVE.')
+            f'this will not substitute noise. Set ARATI_ARCHIVE.')
     random.Random(seed).shuffle(clips)
     # Each clip gives at most its own keyframes: a short clip asked for more
     # than it holds would repeat frames while the count still read n, the
@@ -380,7 +380,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('model', help='name under --models, e.g. gate_sharks')
     ap.add_argument('--models', default=str(
-        _HERE.parents[1] / 'src/mongla_vision/models'))
+        _HERE.parents[1] / 'src/arati_vision/models'))
     ap.add_argument('--out', default=str(pathlib.Path.home() / 'hailo_work'))
     ap.add_argument('--imgsz', type=int, default=640)
     ap.add_argument('--nms-score-th', type=float, default=0.05)

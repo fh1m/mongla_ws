@@ -45,16 +45,16 @@ import sys
 
 from pymavlink import mavutil
 
-for _p in ('mongla_control', 'mongla_manager'):
+for _p in ('arati_control', 'arati_manager'):
     _q = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
                       'src', _p)
     if os.path.isdir(_q) and _q not in sys.path:
         sys.path.insert(0, _q)
 
-from mongla_control.nav_filter import DepthFilter, HeadingFilter   # noqa: E402
-from mongla_control.fc import srot_protocol as sp                   # noqa: E402
-from mongla_control.actuation_model import DSHOT_SPAN                   # noqa: E402,F401
-from mongla_control import hold_score as hs                             # noqa: E402
+from arati_control.nav_filter import DepthFilter, HeadingFilter   # noqa: E402
+from arati_control.fc import srot_protocol as sp                   # noqa: E402
+from arati_control.actuation_model import DSHOT_SPAN                   # noqa: E402,F401
+from arati_control import hold_score as hs                             # noqa: E402
 
 _ARMED = mavutil.mavlink.MAV_MODE_FLAG_SAFETY_ARMED
 
@@ -226,7 +226,7 @@ def report_named(rows):
 # Tighten a bar only on a measurement; never loosen one to make a run pass.
 REVIEW_SETTLE_S = 8.0
 REVIEW_TAIL_S = 2.0
-# The bars live with the live score (mongla_control/hold_score.py), so the review and
+# The bars live with the live score (arati_control/hold_score.py), so the review and
 # Batighor's Hold instrument judge a hold by one set of numbers.
 REVIEW_BARS = hs.BARS
 # A dive arrives when the depth comes within this of its target, the band of srot #217.

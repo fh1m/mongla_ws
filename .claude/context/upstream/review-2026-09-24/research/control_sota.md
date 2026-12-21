@@ -264,7 +264,7 @@ Items 1, 2, 4 and 6 take one afternoon, no water, and no thrusters in the loop. 
 
 **Local code**
 - `srot-control-board` @ 22f0ccb: `src/control/{pid.h, attitude_control.cpp, depth_control.cpp, feedforward.cpp, mixer.cpp, movement.cpp, thrust_trim.{h,cpp}, autotune.cpp}`, `src/drivers/{bno085,bar30}.cpp`, `src/tasks/{task_sensor_read, task_dshot_rmt, task_control_loop}.cpp`, `src/pico/main.cpp`, `include/config.h`, `lib/MS5837`
-- `mongla_ws`: `src/mongla_control/mongla_control/geometric_allocation.py` (D6 was measured by executing it)
+- `arati_ws`: `src/arati_control/arati_control/geometric_allocation.py` (D6 was measured by executing it)
 
 **Reference implementations**
 - PX4 @ e370d98: [ControlAllocationSequentialDesaturation.cpp](https://github.com/PX4/PX4-Autopilot/blob/main/src/lib/control_allocation/control_allocation/ControlAllocationSequentialDesaturation.cpp), [MulticopterRateControl.cpp](https://github.com/PX4/PX4-Autopilot/blob/main/src/modules/mc_rate_control/MulticopterRateControl.cpp), [rate_control.cpp](https://github.com/PX4/PX4-Autopilot/blob/main/src/lib/rate_control/rate_control.cpp)

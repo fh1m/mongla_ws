@@ -1,6 +1,6 @@
 # Low-severity control-loop hygiene (eight small items)
 
-Part of the 2026-09-24 ecosystem review (tracking issue in fh1m/mongla_ws, link to follow).
+Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, link to follow).
 
 ## Summary
 Eight independent small defects, filed together. None is dangerous on its own. Each is a place where the code assumes something it does not check. Every item is verified at `f1d3ba9` and can be fixed separately.
@@ -28,7 +28,7 @@ Eight independent small defects, filed together. None is dangerous on its own. E
 **Fix:** pass FF into `PID::update()` as a term that is part of `out_unsat`.
 
 ### 6. BATTERY_STATUS and SYS_STATUS describe the wrong batteries
-`src/comms/mav_stream.cpp:273` sends **both** instances with `MAV_BATTERY_FUNCTION_ALL`. `:302` puts **PM1**, the electronics pack, into `SYS_STATUS.voltage_battery`, while the failsafe watches the **thruster** pack (`task_control_loop.cpp:664`). GCS "battery low" logic therefore watches the wrong pack. The host has to demultiplex by `id` (see the mongla docs).
+`src/comms/mav_stream.cpp:273` sends **both** instances with `MAV_BATTERY_FUNCTION_ALL`. `:302` puts **PM1**, the electronics pack, into `SYS_STATUS.voltage_battery`, while the failsafe watches the **thruster** pack (`task_control_loop.cpp:664`). GCS "battery low" logic therefore watches the wrong pack. The host has to demultiplex by `id` (see the arati docs).
 **Fix:** use `MAV_BATTERY_FUNCTION_PROPULSION` for id 1 and `MAV_BATTERY_FUNCTION_AVIONICS` for id 0, and put the thruster pack into `SYS_STATUS`, or document the choice clearly.
 
 ### 7. `(int8_t)p[0]` in DO_MOTOR_TEST is undefined for out-of-range floats

@@ -7,7 +7,7 @@ sends the thruster-pack voltage and kill indication to Hengla over ESP-NOW.
 It is a separate repository from the SROT flight controller, Pico output
 co-processor, Bondor and ESC tooling.
 
-## Where it joins Mongla
+## Where it joins Arati
 
 ```mermaid
 flowchart LR
@@ -16,12 +16,12 @@ flowchart LR
     Power -->|local GPIO3 enable| FET[MOSFET and thruster power]
     Power -->|ESP-NOW channel 1, 4 Hz| Hengla[SROT / Hengla]
     Hengla -->|USB MAVLink 2, 115200| Manager[auv_manager_node / SrotFC]
-    Manager --> Battery["/mongla/thruster_pack"]
-    Manager --> Safety["/mongla/safety"]
+    Manager --> Battery["/arati/thruster_pack"]
+    Manager --> Safety["/arati/safety"]
     Hengla -->|parallel USB or LoRa| Bondor[Bondor]
 ```
 
-Only `auv_manager_node` reads the Hengla USB port. Mongla does not open the
+Only `auv_manager_node` reads the Hengla USB port. Arati does not open the
 C3's diagnostic USB port, run an ESP-NOW listener or move the switch into
 mission logic. The local Hall/MOSFET cut does not depend on the companion
 heartbeat. The existing >=1 Hz heartbeat requirement still applies to
@@ -58,7 +58,7 @@ code (0 live, 1 cut), little-endian float32 thruster-pack volts. Channel 1,
 emits the old encoder-fault code 2.
 
 Hengla receives the frame, applies `PM2_VMULT` and exports the existing
-MAVLink messages. Mongla already consumes them:
+MAVLink messages. Arati already consumes them:
 
 | Input / surface | Existing interpretation |
 |---|---|
@@ -66,12 +66,12 @@ MAVLink messages. Mongla already consumes them:
 | `BATTERY_STATUS`, id 1, `voltages[0]` in mV | PM2, thruster pack |
 | `NAMED_VALUE_FLOAT` `KILL` | 0 live, 1 cut; cross-checked against instance-1 availability |
 | `SrotFC.telemetry().thruster_voltage` | PM2 volts |
-| `/mongla/thruster_pack` (`sensor_msgs/msg/BatteryState`) | PM2 voltage; NaN and `present=false` when unavailable |
-| `/mongla/safety` (`MonglaSafety`) | Kill UNKNOWN=0, CLEAR=1, TRIPPED=2 |
-| `/mongla/state.battery_voltage` | PM1, not PM2; its recorded message shape is unchanged |
+| `/arati/thruster_pack` (`sensor_msgs/msg/BatteryState`) | PM2 voltage; NaN and `present=false` when unavailable |
+| `/arati/safety` (`AratiSafety`) | Kill UNKNOWN=0, CLEAR=1, TRIPPED=2 |
+| `/arati/state.battery_voltage` | PM1, not PM2; its recorded message shape is unchanged |
 
 Source: `fc/srot_telemetry.py`, `fc/srot_arming.py`,
-`mongla_manager/node_setup.py` and `node_telemetry.py`. Keep
+`arati_manager/node_setup.py` and `node_telemetry.py`. Keep
 `srot_protocol.py` as the only companion copy of wire constants. No new ROS
 message, parameter selector or motion controller is required by this board.
 
@@ -91,7 +91,7 @@ Hengla then marks PM2 unavailable, suppresses direct-USB battery instance 1
 and `KILL`, and disables the low-voltage check for that absent measurement.
 Voltage compensation keeps the value it had while armed and lets go of it
 when disarmed (firmware from srot #143); before that it switched off in one
-tick, a step in every thruster's duty. After cache expiry, Mongla reports the pack unavailable
+tick, a step in every thruster's duty. After cache expiry, Arati reports the pack unavailable
 and kill UNKNOWN. The physical switch still operates locally.
 
 Bondor can consume the same MAVLink data through USB or the independent
@@ -109,8 +109,8 @@ low-battery threshold after installing/calibrating the new measurement.
 With normal bring-up running and propulsion isolated:
 
 ```bash
-ros2 topic echo /mongla/thruster_pack
-ros2 topic echo /mongla/safety
+ros2 topic echo /arati/thruster_pack
+ros2 topic echo /arati/safety
 ```
 
 Compare PM2 with a meter and the C3 serial reading; check both magnet states.

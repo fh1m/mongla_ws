@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ page.title }} — Mongla</title>
+<title>{{ page.title }} — Arati</title>
 <meta name="description" content="{{ page.description }}">
 <meta name="theme-color" content="#000000">
 <!-- one stylesheet for the whole site: the palette lives in exactly one file -->
@@ -70,15 +70,21 @@ body.doc td:first-child{color:#fff}
 body.doc strong{color:#fff}
 
 body.doc footer{margin-left:0;max-width:var(--wrap);margin-inline:auto;display:flex;gap:20px;flex-wrap:wrap}
+/* the essay: a letter, set at reading measure; each Bangla couplet upright and full size, its English beneath */
+body.essay main{max-width:calc(70ch + 2*var(--gutter))}
+body.essay main>h1{font-size:clamp(2.2rem,5vw,3.6rem)}
+body.essay blockquote{font-style:normal}
+body.essay blockquote p:first-child{font-family:var(--prose);font-size:1.3rem;line-height:1.75;color:var(--ink)}
+body.essay blockquote p+p{color:var(--ink-2);margin-top:6px}
 </style>
 </head>
-<body class="doc">
+<body class="doc{% if page.essay %} essay{% endif %}">
 <header class="topbar"><div class="bar">
-  <a class="home" href="{{ '/' | relative_url }}">Mongla</a>
+  <a class="home" href="{{ '/' | relative_url }}">Arati</a>
   <nav>
     <a href="{{ '/the-shift.html' | relative_url }}">The shift</a>
     <a href="{{ '/capability-map.html' | relative_url }}">Capabilities</a>
-    <a href="https://github.com/fh1m/mongla_ws">Source</a>
+    <a href="https://github.com/Compasless/arati_ws">Source</a>
   </nav>
 </div></header>
 

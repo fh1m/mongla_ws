@@ -9,13 +9,13 @@
 > **FLASHED to the vehicle 2026-08-07**, all 232 params re-read afterwards with **zero
 > drift** and `CAL_*` intact. The board now reports **rev 14** (root `CLAUDE.md` §2); the
 > required floor is `FW_BEHAVIOUR_REV_REQUIRED` in
-> `src/mongla_control/mongla_control/fc/srot_protocol.py` — read it there, not the number
+> `src/arati_control/arati_control/fc/srot_protocol.py` — read it there, not the number
 > above, which is a historical baseline only.
 >
 > **Caution: "Rev 7 is additive — nothing that worked on rev 6 changes" is true of the FIRMWARE
 > DEFAULTS and false of THIS HULL** (corrected on merge of PR #5, 2026-08-07). Five other
 > commits shipped inside the single 6→7 bump, and two of them change how this vehicle
-> moves: **`FRAME_REVERSE`** (new param, default 0, 1 on the old hull, **0 on the Mongla hull**) negates all six axis
+> moves: **`FRAME_REVERSE`** (new param, default 0, 1 on the old hull, **0 on the Arati hull**) negates all six axis
 > demands, and **`MOT_1`/`MOT_8_DIRECTION` now default to −1**. Do not arm on the strength
 > of "additive" — read
 > [the motor-direction section](#rev-7-frame_reverse-changes-what-mot_n_direction-should-be)
@@ -53,9 +53,9 @@
 > in air were both observed — and nothing marked them as wrong. A board whose PROM fails CRC now
 > also **refuses `DEPTH_HOLD` / `AUTO` / `PATTERN`** rather than flying on invented depth.
 
-> How `mongla_ws` drives the **SROT** board (firmware "Hengla": ESP32 flight core + RP2350
+> How `arati_ws` drives the **SROT** board (firmware "Hengla": ESP32 flight core + RP2350
 > Pico RPM co-processor). The board owns the primitives; the Pi sends intent.
-> Board-side source of truth: `Mongla_others/srot-control-board/{DUBURI_WS_INTEGRATION,
+> Board-side source of truth: `Arati_others/srot-control-board/{DUBURI_WS_INTEGRATION,
 > JETSON_COMMS,ALGORITHMS,AUDIT,PARAMETERS}.md`.
 
 The separate ESP32-C3 Hall-switch power board is documented in
@@ -311,7 +311,7 @@ runtime-only: **Save on the Parameters tab only after in-water verification.**
 
 ### Rev 7: FRAME_REVERSE changes what MOT_n_DIRECTION should be
 
-> **This section is the old Dubomini hull.** On the Mongla hull (`FRAME_CLASS` 4) the board reads
+> **This section is the old Dubomini hull.** On the Arati hull (`FRAME_CLASS` 4) the board reads
 > `FRAME_REVERSE` **0** and `MOT_n_DIRECTION` `-1,1,1,-1,1,1,1,1` (2026-12-14, firmware
 > `6135a88`; M4 to M7 were flipped at the pool before the first dive). Every "set to 1" below is
 > history. See *First water, 2026-12-14* for what that dive showed about each axis.
@@ -447,7 +447,7 @@ unreachable when this was written. The evidence points both ways and neither sid
 **One param read settles it. Do it before arming, not after:**
 
 ```bash
-ros2 run mongla_manager connect          # or Bondor -> Setup -> Motors
+ros2 run arati_manager connect          # or Bondor -> Setup -> Motors
 # expect: FRAME_REVERSE = 1
 #         MOT_1_DIRECTION = -1, MOT_8_DIRECTION = -1, MOT_2..7_DIRECTION = +1
 # if all eight read -1, the axis fix is CANCELLED and M2-M7 are inverted -- fix before arming
@@ -476,11 +476,11 @@ Board on this dev box, `/dev/ttyUSB0`, by-id `usb-1a86_USB_Serial-if00-port0` (C
 | `FS_GCS_COMPID` | **191**, written and confirmed in flash (above) |
 | barometer spread | **2.94 mbar** on USB vs **5.87** over the August bridge — visibly cleaner |
 | Bar30 health | healthy; `AUTO`/`DEPTH_HOLD` available |
-| manager startup | connects, banner correct, `/mongla/state` populating |
+| manager startup | connects, banner correct, `/arati/state` populating |
 | payload roles | FIREABLE (switch) `[1,2,3,4, 9..16]` · arm/PWM `[5,6,7,8]` · **unreadable none** |
 | telemetry | BAT 13.3–13.6 V · WTEMP 27.9 °C · `MAGACC 2` · LEAK dry · KILL clear · RPM all 0 |
 
-**`mongla_ws` is compatible with the current firmware and needs no code change to fly it.**
+**`arati_ws` is compatible with the current firmware and needs no code change to fly it.**
 
 **Caution:** Two things this does **not** prove, both still open:
 - **The depth loop.** `DEPTH_OUT +0.00` disarmed is a *stale register*, not a settled loop
@@ -497,9 +497,9 @@ Board on this dev box, `/dev/ttyUSB0`, by-id `usb-1a86_USB_Serial-if00-port0` (C
 ### Bondor and the companion-lost failsafe — do not arm from Bondor alone
 
 `FS_GCS_SYSID`/`FS_GCS_COMPID` (255/191) scope the companion-lost failsafe to **one named
-source — mongla_ws**. Bondor is **255/190**, so its heartbeat never feeds that timer. The
+source — arati_ws**. Bondor is **255/190**, so its heartbeat never feeds that timer. The
 board latches "companion seen" once the named source has appeared, so a Bondor-only session
-on a *freshly booted* board is fine — but once mongla_ws has connected **in that power
+on a *freshly booted* board is fine — but once arati_ws has connected **in that power
 cycle**, arming with only Bondor trips the failsafe ~5 s later: out of MANUAL into
 **SURFACE**, and the four verticals spin up. Measured 2026-08-06; it reads as "arming ran the
 motors on its own" and is neither a Bondor nor a firmware bug.
@@ -527,7 +527,7 @@ living in a launch file that goes stale on a re-wire — and the failure mode of
 payload map is firing the manipulator arm during a drop.
 
 Set it in **Bondor → Payload → Function**, then **Save** on the Parameters tab (it is
-NVS-backed and does not persist without the save). mongla_ws reads all 16 roles *and*
+NVS-backed and does not persist without the save). arati_ws reads all 16 roles *and*
 functions in one traversal at bring-up and prints them:
 
 ```
@@ -591,7 +591,7 @@ timed motion primitives **with on-board braking**, arming + pre-arm checks, leak
 **The Pi owns:** perception, mission logic, *which* verb next, vision servoing, payload
 sequencing, localization, logging.
 
-## The driver (`mongla_control/fc/`)
+## The driver (`arati_control/fc/`)
 
 ```
 fc/base.py          Telemetry + MoveResult, the types the facade and the node share
@@ -609,13 +609,13 @@ fc/port_guard.py    one process per serial port
 
 **One `SROT_MOVE` (31000) each** — `move()` sends one command and relays the ACK:
 
-| mongla verb | p1 type | params |
+| arati verb | p1 type | params |
 |---|---|---|
 | `move_forward` / `move_back` | 0 / 1 | p2=duration, p3=speed (gain/100) |
 | `move_left` / `move_right` | 2 / 3 strafe | p2=duration, p3=speed |
 | `yaw_left` / `yaw_right` | 4 turn (**relative**) | p2=∓degrees, p4=0 |
 | `turn` | 4 turn (**absolute**) | p2=heading, p4=1 — **needs `MAG_YAW_REF=1`** |
-| `set_depth` | 5 dive | p2=**−target** (mongla negative → SROT positive depth); refuses target>0 |
+| `set_depth` | 5 dive | p2=**−target** (arati negative → SROT positive depth); refuses target>0 |
 | `stop` | 6 brake | also the ROS-cancel wire action |
 | `pause` | 7 hold | station-keep (there is no channel release on this board) |
 | `style_roll` | 8 style | p2=count (roll only, 90°/s) |
@@ -630,7 +630,7 @@ directly into the controller, independent of joystick expo.
 **On the host, not through `move()`:** `arm` / `disarm` / `set_mode` (COMPONENT_ARM_DISARM
 400 / DO_SET_MODE 176, with the mode **verified** on a heartbeat heard *after* the command,
 because a silent refusal looks exactly like success and a cached heartbeat already in that
-mode used to count as the answer); `surface` → `Mongla.surface()`: `stop_motion()`, then
+mode used to count as the answer); `surface` → `Arati.surface()`: `stop_motion()`, then
 `set_mode('SURFACE')`, then wait for the depth to read within `SURFACED_M` of zero. If it
 never does, the verb **fails** and says the board is still ascending: SURFACE stays engaged,
 but a surface nobody saw is not reported as reached; `fire` → `SrotPayload` (the board's
@@ -679,15 +679,15 @@ mission that still names one fails at the node with `Unknown command`.
 
 ## Bench bring-up runbook (each step gates the next)
 
-Prereqs (operator, via **Bondor** — no mongla_ws code): ESCs on a compatible **Bluejay** build with bidirectional DShot telemetry
+Prereqs (operator, via **Bondor** — no arati_ws code): ESCs on a compatible **Bluejay** build with bidirectional DShot telemetry
 (`DSHOT_BIDIR=1`). Keep `RPM_LOOP=0` for the current open-loop propulsion path;
 `RPM_LOOP` selects a different control law and is not an RPM telemetry enable.
 Verify actual RPM receipts; thruster **directions** verified (motor-detect);
 **Bar30 fitted**; a **`.params` export** taken (a `PARAM_DEFAULTS_VER` bump wipes `CAL_*` —
 otherwise unrecoverable).
 
-1. **Telemetry (props off):** `ros2 run mongla_manager connect --watch`, then the manager;
-   confirm `/mongla/state` populates (yaw/depth/armed/mode) and `/mongla/esc_rpm`. Nothing
+1. **Telemetry (props off):** `ros2 run arati_manager connect --watch`, then the manager;
+   confirm `/arati/state` populates (yaw/depth/armed/mode) and `/arati/esc_rpm`. Nothing
    actuates.
 2. **arm/disarm (props off):** from the CLI. Confirm the pre-arm STATUSTEXT surfaces on a
    reject.
@@ -843,7 +843,7 @@ horizontals idle** — the reported symptom exactly, with no residual mystery.
 
 The board streams `BATTERY_STATUS` **twice** — id 0 (PM1 electronics) and id 1 (PM2 thruster
 pack) — at 2 Hz each, and pymavlink caches one message per **msgid**, not per instance. A live
-sample showed the slot alternating between **1.35 V and 14.74 V**. `/mongla/state`'s battery
+sample showed the slot alternating between **1.35 V and 14.74 V**. `/arati/state`'s battery
 voltage was therefore whichever arrived last. Same failure as `NAMED_VALUE_FLOAT`, one layer
 down; fixed the same way (`SrotFC.note_battery`, fed from the manager's reader thread).
 `get_battery()` is now pinned to id 0 and `get_batteries()` returns both.
@@ -854,7 +854,7 @@ Each PCA9685 channel's role is a **firmware parameter** — `SERVO{n}_ROLE`, n =
 (`0` disabled, `1` PWM servo, `2` MOSFET/switch). **Measured on the vehicle 2026-08-02:
 1-8 = SERVO, 9-16 = SWITCH.**
 
-`mongla_ws` drives **switch channels only**. The PWM channels are the on-board manipulator
+`arati_ws` drives **switch channels only**. The PWM channels are the on-board manipulator
 arm, and firing one from a mission would move the arm mid-drop. `SrotPayload.fire()` therefore
 reads the role from the board and refuses anything that is not `2`, **failing closed on an
 unreadable role**.
@@ -1019,7 +1019,7 @@ plus detected motor directions, recoverable only from a Bondor parameter export.
 - **A FIFTH ACK result exists** — `TEMPORARILY_REJECTED` (3) on a state-mutex miss, not in
   `JETSON_COMMS.md`'s four-result table. Treated as terminal + reported as retryable.
 - **Depth sign** — `VFR_HUD.alt` already arrives NEGATIVE-below-surface (our convention).
-  We were negating it a second time, which made `/mongla/state.depth_m`
+  We were negating it a second time, which made `/arati/state.depth_m`
   positive when submerged and silently disabled every depth guard in the stack (they all
   compare against a negative constant, so none of them errored — they just stopped firing).
 - **pymavlink's DEFAULT dialect is MAVLink *1* (`dialects.v10.ardupilotmega`), where
@@ -1035,7 +1035,7 @@ plus detected motor directions, recoverable only from a Bondor parameter export.
 - **`ESC_STATUS` (291) is in NO pymavlink dialect** (upstream removed 290/291 from `common`),
   and pymavlink drops unknown msgids **silently**. This finding was correct and still stands —
   but the firmware now **also** emits `ESC_TELEMETRY_1_TO_4`/`5_TO_8` (11030/11031), which
-  decode fine, so the fallback you already wrote is live. **`/mongla/esc_rpm` is now
+  decode fine, so the fallback you already wrote is live. **`/arati/esc_rpm` is now
   published** (`_publish_srot_telemetry`), and LEAK is surfaced on an edge latch rather than
   per-tick spam. Note `MAV_CMD_SET_MESSAGE_INTERVAL` needs msgid 291 as a *number*:
   `mavutil.mavlink.MAVLINK_MSG_ID_ESC_STATUS` **does not exist** and referencing it is an
@@ -1089,17 +1089,17 @@ RPM should not move when the supply voltage does.
 
 Kutum, the board, the power board, the ESCs and four motors, propellers off, a
 person on the kill switch, the hull resting at about 22 degrees of pitch. The
-board carried `esp32-mongla7-fused-distance` built from firmware main at 34ffecd
+board carried `esp32-arati7-fused-distance` built from firmware main at 34ffecd
 (revision 16) with `FRAME_CLASS` 3. **This is a bench result. Nothing here was in
 water**, and an in-air depth target says the loop pushes the right way, not that
 it holds a depth.
 
 | what was checked | what was seen |
 |---|---|
-| the frame the board flies | boot banner `Frame: mongla7, 6 DOF`, `AUTH sw1.99 su1.00 hv3.99 pi0.52 rl0.23 yw0.35`. `FRAME_ACT` is sent at boot only, so `bringup_check` run later says "requested but not confirmed" (firmware PR srot #147 sends it every cycle) |
+| the frame the board flies | boot banner `Frame: arati7, 6 DOF`, `AUTH sw1.99 su1.00 hv3.99 pi0.52 rl0.23 yw0.35`. `FRAME_ACT` is sent at boot only, so `bringup_check` run later says "requested but not confirmed" (firmware PR srot #147 sends it every cycle) |
 | capabilities announced | `MOVE_CAP` 1, `MC_EXT` 3, `DIST_CAP` 1, `FLOW_CAP` 1, `BAT_COMP` 0.851 at 14.3 V (14.3 / 16.8) |
 | which outputs have an ESC | 1 to 4 answer; 5 to 8 have none. Outputs 1 and 3 reach about 6 700 rpm at 20 %; **outputs 2 and 4 never read above 200 rpm** and the board logged `Thruster 2 LOST telemetry` and `Thruster 4 STALLED`. The owner's answer: those two ESCs are not flashed yet |
-| the mixer against the table | `drive` in STABILIZE at 25 %: sway turned output 1, heave output 3, surge neither of 1 to 4 (surge is output 5). Matches `MONGLA7_T` for what four outputs can show |
+| the mixer against the table | `drive` in STABILIZE at 25 %: sway turned output 1, heave output 3, surge neither of 1 to 4 (surge is output 5). Matches `ARATI7_T` for what four outputs can show |
 | the kill switch while armed | the manager disarmed, the board confirmed, `arm` was refused with the power-cut reason and a move with "disarmed"; after release it armed again |
 | `DEPTH_HOLD` | entered; `DEPTH_OUT` and the depth error start being reported |
 | `set_depth` -0.5 m, hull in air | error -0.50 m, `DEPTH_OUT` to -0.34 (down), and the verb **failed with a timeout** as it should |
@@ -1121,7 +1121,7 @@ and adds `MIX_ZSUM` and `MIX_ZNUM`; not yet read on our board, which has not bee
 flashed with it.
 
 Raw logs and both parameter snapshots are on Kutum under
-`~/mongla/runs/bench-20261209/`.
+`~/arati/runs/bench-20261209/`.
 
 ### Afternoon, 2026-12-09: the output map, the kill latch and firmware 317988c
 
@@ -1132,7 +1132,7 @@ answer and turn nothing; 5 to 8 are not attached. **Bench, not water.**
 | what was checked | what was seen |
 |---|---|
 | output to ESC (`tools/pool/srot_gate0.py map`, 15 % for 2 s each) | output 1 turned channel 1 only (5 818 rpm), 3 turned 3 only (6 005), 4 read 337 on 4, the rest none. No output turned a second channel. Each was below 300 rpm 0.18 to 0.43 s after the last keep-alive |
-| the mixer in MANUAL (`srot_gate0.py axes`, 30 %, 4 s legs) | sway and yaw turn output 1 (6 890 and 8 000 rpm, both signs), heave output 3 (8 300, both signs), surge neither. The `MONGLA7_T` order for the four wired outputs |
+| the mixer in MANUAL (`srot_gate0.py axes`, 30 %, 4 s legs) | sway and yaw turn output 1 (6 890 and 8 000 rpm, both signs), heave output 3 (8 300, both signs), surge neither. The `ARATI7_T` order for the four wired outputs |
 | reversal | with 2 s legs sway minus and heave plus read near idle: an unloaded motor still coasting from the previous leg took over a second to reverse. 4 s legs are symmetric |
 | `drive` in DEPTH_HOLD | output 3 turned through every leg, surge and yaw included: the board levels a hull resting at -10 degrees of pitch. A bench drive in a holding mode cannot show what one axis demand does; MANUAL can |
 | thruster power cut while a host keeps demanding, firmware before 354d935 | the board stayed armed and accepted every keep-alive with the power off. Nothing restarted at power-up under a constant demand, which is the ESC refusing to start, not a latch |
@@ -1148,13 +1148,13 @@ when the remaining thrusters go on.
 
 Still open: which physical thruster each output drives and its rotation sense,
 the bow reference, and outputs 5 to 7. Evidence is on firmware #82 and #41.
-Raw records are on Kutum under `~/mongla/runs/bench-20261209b/`.
+Raw records are on Kutum under `~/arati/runs/bench-20261209b/`.
 
 ## First water, 2026-12-14: driven by hand, on ropes
 
 Water polo swimming pool, Bangladesh, about 20:34 to 22:06. Firmware `6135a88`, `FRAME_CLASS` 4,
-`FRAME_REVERSE` 0. The pilot drove from **Bondor**; Kutum relayed the link and recorded. Mongla's manager was
-started once, disarmed, and stopped before the driving. **Nothing here tests a Mongla verb, `AUTO`,
+`FRAME_REVERSE` 0. The pilot drove from **Bondor**; Kutum relayed the link and recorded. Arati's manager was
+started once, disarmed, and stopped before the driving. **Nothing here tests a Arati verb, `AUTO`,
 a mission or vision in water.** Numbers and method: [measured-bars](../measured-bars.md) §122.
 
 | time | what was done | what was seen |
@@ -1174,9 +1174,9 @@ cannot show it, so look for it first next time.
 
 **`DEPTH_HOLD` to `AUTO` was not tried.** The 2026-08-07 crash stays open for water.
 
-## Second water, 2026-12-15: Mongla's own missions, untethered
+## Second water, 2026-12-15: Arati's own missions, untethered
 
-Water polo swimming pool, Bangladesh, about 19:15 to 21:31. mongla_ws `5ebcbc15` on Kutum. The
+Water polo swimming pool, Bangladesh, about 19:15 to 21:31. arati_ws `5ebcbc15` on Kutum. The
 firmware was flashed at the pool to branch `pool-1215-flash`: main `fd4ce39` with srot #191
 (`DEPTH_FLTE`, `DEPTH_SLEW`) and #192 (the `DEPTH_HOLD` carry into `AUTO`). Numbers and method:
 [measured-bars](../measured-bars.md) §124. Recording:
@@ -1236,7 +1236,7 @@ the evidence; the numbers are in measured-bars §122 and §124 and the session a
   SURFACE target of 0 is above where the hull floats: that fits SURFACE pushing up at full power
   and stalling at 0.13 to 0.21 m on 2026-12-14. Not settled: handling at the moment of zeroing can
   shift it too. Zero once with the hull floating untouched, and ask the board for a surface target
-  at the float depth (bead mongla_ws-dy1).
+  at the float depth (bead arati-dy1).
 - **The hull is buoyant, about 10 cm/s up after a disarm at 0.4 to 0.5 m** (7 of 7). Disarming is a
   faster, gentler way up than SURFACE under power, which rose 3 to 4.5 cm/s with the nose up to 31
   degrees.
@@ -1253,7 +1253,7 @@ the evidence; the numbers are in measured-bars §122 and §124 and the session a
 Four untethered takes of the video route (0.2 m, two 7 s legs, two 180s as 90s, a held
 depth until the kill switch), then tests of every board verb not yet flown. Firmware: srot
 #214 (ESC witness for the kill state), #215 (dive arrival on the fused depth rate) and #216
-(the reversal gate), flashed from their branches. Logs: `~/mongla/runs/` on Kutum
+(the reversal gate), flashed from their branches. Logs: `~/arati/runs/` on Kutum
 (`video_take1..4.log`, `ctrl_untested_take1.log`, `legs_ab_take1.log`, `tune_ab_run1.log`)
 and the board tlogs with `CTRL_TRACE` 1.
 
@@ -1292,14 +1292,14 @@ and hold, forward 7 s, wait, turn 180 degrees clockwise as two 90s, wait, forwar
 once at 19:33 and then four takes from 20:25, the four the camera crew filmed. Take 2's footage
 was lost on the camera side; its run was as clean as the others.
 
-**The mission file.** `~/mongla/deck/missions/mock_video_2.py` on Kutum, started detached so a
+**The mission file.** `~/arati/deck/missions/mock_video_2.py` on Kutum, started detached so a
 pulled tether cannot end it: `nohup ... mission mock_video_2 --blackbox`. In order, the commands
 it sends:
 
 | step | command | where it runs |
 |---|---|---|
 | 1 | `mission_reset` | host: clears a stale latch, leaves SURFACE for STABILIZE |
-| 2 | `countdown(15)` | host: 15 s to pull the tether, on the terminal and on Batighor's Vitals (`/mongla/mission/countdown`) |
+| 2 | `countdown(15)` | host: 15 s to pull the tether, on the terminal and on Batighor's Vitals (`/arati/mission/countdown`) |
 | 3 | `arm` | board, after its arming checks (kill state CLEAR, barometer healthy, behaviour revision 20) |
 | 4 | `set_depth(-0.2, settle=2)` | board: `SROT_MOVE` dive, arrives when within 5 cm and still for 300 ms, then held 2 s |
 | 5 | `move_forward(7, gain=20)` | board: 7 s at 20 % on the axial pusher, heading and depth held |
@@ -1308,7 +1308,7 @@ it sends:
 | 9 | `pause(1)` | board |
 | 10 | `move_forward(7, gain=20)` | board: the leg back |
 | 11, 12 | `yaw_right(90, settle=0.5)` twice | board |
-| 13 | the hold | nothing is sent: the finished move hands the board to `DEPTH_HOLD` with its target and integrator, which holds 0.2 m continuously. The mission polls `/mongla/state` and ends the hold when the board reports disarmed (the kill switch), or after 5 min |
+| 13 | the hold | nothing is sent: the finished move hands the board to `DEPTH_HOLD` with its target and integrator, which holds 0.2 m continuously. The mission polls `/arati/state` and ends the hold when the board reports disarmed (the kill switch), or after 5 min |
 | 14 | `surface`, `disarm` | the mission's `finally`, which runs whatever happened before it |
 
 An earlier version held with repeated 10 s `pause` moves; each re-entered `AUTO` and disturbed the
@@ -1316,9 +1316,9 @@ depth, so the hold now sends nothing.
 
 **The chain, from the file to the water.**
 
-1. **Mongla on Kutum** (Raspberry Pi 5). The mission runner turns each command into one goal on
-   the `/mongla/move` action. `auv_manager_node`, the only process that talks to the board,
-   executes it through the `mongla_control` facade and `SrotFC`: MAVLink 2 over the USB-C cable
+1. **Arati on Kutum** (Raspberry Pi 5). The mission runner turns each command into one goal on
+   the `/arati/move` action. `auv_manager_node`, the only process that talks to the board,
+   executes it through the `arati_control` facade and `SrotFC`: MAVLink 2 over the USB-C cable
    (through `srot-router` on Kutum, 115200 baud), sent as system 255, component 191, with a 2 Hz
    heartbeat for the whole armed session. Every board move is one `SROT_MOVE` command (31000).
 2. **Hengla on the SROT board** (ESP32, control loop at 500 Hz on core 1). `SROT_MOVE` enters
@@ -1377,4 +1377,4 @@ main with srot #214, #215 and #216 on their branches (behaviour revision 20, `FR
 | `tune_ab` | 1, untethered | a 30 s hold, four absolute 90s, two out-and-back pairs, with `TRIM_EN` 1 and no yaw feed-forward | depth 1.4 cm sd (worse), roll and pitch ±0.6; both changes reverted; localization diverged without flow |
 
 The mission files and the scoring scripts are on Kutum and are collected at the next connection
-(bead `mongla_ws-n1l`), with the board logs, so the water registry can cite a recording.
+(bead `arati-n1l`), with the board logs, so the water registry can cite a recording.

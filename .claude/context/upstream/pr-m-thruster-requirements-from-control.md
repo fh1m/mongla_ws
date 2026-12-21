@@ -166,7 +166,7 @@ died — which is §2.3 — not for it to never die.
   the mixer is written for eight T200s at 45°; the hull being built has five orthogonal units.
 - [`pr-f-esc-presence-on-the-wire.md`](pr-f-esc-presence-on-the-wire.md),
   [`pr-c-pico-esc-health.md`](pr-c-pico-esc-health.md) — the wire side of §2.3.
-- `src/mongla_control/config/hull_geometry.yaml` — where `k_n_per_rpm2` waits.
+- `src/arati_control/config/hull_geometry.yaml` — where `k_n_per_rpm2` waits.
 
 ---
 

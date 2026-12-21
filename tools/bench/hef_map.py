@@ -107,7 +107,7 @@ if __name__ == '__main__':
     if a.self_test:
         sys.exit(0 if self_test() else 1)
     import cv2
-    from mongla_vision.detection.hailo import HailoDetector
+    from arati_vision.detection.hailo import HailoDetector
     det = HailoDetector(model_path=a.hef, conf=0.001, max_det=100)
     imgs = {os.path.splitext(os.path.basename(p))[0]: p
             for p in glob.glob(os.path.join(a.split, 'images', '*'))}

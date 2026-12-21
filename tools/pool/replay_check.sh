@@ -26,8 +26,8 @@ LABEL="${2:-replay}"
 # occupancy does not. Slow the playback until the detector keeps up, or the
 # fixture measures the Pi's spare capacity instead of the code.
 RATE="${3:-1.0}"
-RUN_DIR="${MONGLA_RUN_DIR:-$HOME/mongla_runs}"
-WS="${MONGLA_WS:-$HOME/mongla_ws}"
+RUN_DIR="${ARATI_RUN_DIR:-$HOME/arati_runs}"
+WS="${ARATI_WS:-$HOME/arati_ws}"
 [ -d "$BAG" ] || { echo "no such bag: $BAG" >&2; exit 1; }
 mkdir -p "$RUN_DIR"
 
@@ -53,7 +53,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 echo "▸ graph up in REPLAY mode (no camera)"
-run_resettable ros2 launch mongla_vision vision_pi.launch.py \
+run_resettable ros2 launch arati_vision vision_pi.launch.py \
     replay:=true paused:=false lock:=true lock_class:=person \
     fwd_model:=yolov11n >>"$LOG" 2>&1 &
 SYS_PID=$!
@@ -66,7 +66,7 @@ done
 # Record the graph's OWN output to a second bag, so the replay's result is
 # itself a durable artifact rather than a number scrolling past in a terminal.
 run_resettable ros2 bag record -s mcap --regex \
-  '^/mongla/vision/forward/(detections|tracks|lock)$' -o "$OUT" \
+  '^/arati/vision/forward/(detections|tracks|lock)$' -o "$OUT" \
   >>"$LOG" 2>&1 &
 REC_PID=$!
 sleep 3
@@ -76,7 +76,7 @@ echo "▸ playing $BAG at rate $RATE"
 # a detection alongside the detector that is meant to produce it would score
 # the recording instead of the code.
 ros2 bag play "$BAG" --rate "$RATE" \
-    --topics /mongla/vision/forward/image_raw >>"$LOG" 2>&1
+    --topics /arati/vision/forward/image_raw >>"$LOG" 2>&1
 echo "▸ play finished"
 sleep 3
 

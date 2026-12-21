@@ -51,10 +51,10 @@ import sys
 import cv2
 import numpy as np
 
-sys.path.insert(0, os.path.expanduser('~/mongla_ws/src/mongla_vision'))
+sys.path.insert(0, os.path.expanduser('~/arati_ws/src/arati_vision'))
 sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..',
-                                'src', 'mongla_vision'))
-from mongla_vision.tracking.follower import Follower  # noqa: E402
+                                'src', 'arati_vision'))
+from arati_vision.tracking.follower import Follower  # noqa: E402
 
 ACT_CONF = 0.45
 HORIZON_S = 2.5

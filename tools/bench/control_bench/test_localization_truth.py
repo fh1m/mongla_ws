@@ -1,6 +1,6 @@
 """The EKF against ground truth -- the first such test this package has had.
 
-Why it did not exist before. `mongla_localization` has 21 filter tests and
+Why it did not exist before. `arati_localization` has 21 filter tests and
 every one is a unit or property test: exp/log round-trip, covariance symmetry,
 positive-definiteness, the sign of a single update. Not one drives the filter
 along a dynamic trajectory and asks how far it drifted -- because there was no

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gaps, reversals and angular acceleration of /mongla/imu_rates in recorded bags.
+"""Gaps, reversals and angular acceleration of /arati/imu_rates in recorded bags.
 
 What the flow's gyro-coverage bounds (flow_math MAX_RATE_GAP_S,
 MAX_RATE_REVERSAL_S) must tolerate, measured rather than assumed. Run it on
@@ -25,9 +25,9 @@ def read(bag):
     r = rosbag2_py.SequentialReader()
     r.open(rosbag2_py.StorageOptions(uri=bag, storage_id='mcap'),
            rosbag2_py.ConverterOptions('cdr', 'cdr'))
-    if '/mongla/imu_rates' not in {t.name for t in r.get_all_topics_and_types()}:
+    if '/arati/imu_rates' not in {t.name for t in r.get_all_topics_and_types()}:
         return None, None
-    r.set_filter(rosbag2_py.StorageFilter(topics=['/mongla/imu_rates']))
+    r.set_filter(rosbag2_py.StorageFilter(topics=['/arati/imu_rates']))
     st, w = [], []
     while r.has_next():
         _, d, _ = r.read_next()
@@ -42,7 +42,7 @@ def main(bags):
     for bag in bags:
         st, w = read(bag)
         if st is None or len(st) < 10:
-            print(f'{bag}: no /mongla/imu_rates')
+            print(f'{bag}: no /arati/imu_rates')
             continue
         g = np.diff(st)
         backs.append(-g[g < 0])

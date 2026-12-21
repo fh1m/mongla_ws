@@ -60,7 +60,7 @@ from urllib.parse import quote
 
 EXTENSIONS = Path.home() / '.lichtblick-suite' / 'extensions'
 LAYOUTS = Path.home() / '.lichtblick-suite' / 'layouts'
-OURS = 'mongla.batighor-'          # panels.py: publisher `mongla`, name `batighor-<panel>`
+OURS = 'arati.batighor-'          # panels.py: publisher `arati`, name `batighor-<panel>`
 
 
 def get(url: str) -> bytes:
@@ -70,7 +70,7 @@ def get(url: str) -> bytes:
 
 def install(base: str, into: Path = EXTENSIONS) -> list[str]:
     """Unpack every extension Kutum serves; returns the directories it wrote."""
-    listed = json.loads(get(f'{base}/api/workspaces/mongla/extensions'))['data']
+    listed = json.loads(get(f'{base}/api/workspaces/arati/extensions'))['data']
     into.mkdir(parents=True, exist_ok=True)
     attic = Path.home() / 'attic' / datetime.date.today().isoformat() / 'lichtblick-extensions'
     wrote = []
@@ -397,7 +397,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     base = f'http://{a.host}:{a.port}'
     try:
-        listed = json.loads(get(f'{base}/api/workspaces/mongla/layouts'))['data']
+        listed = json.loads(get(f'{base}/api/workspaces/arati/layouts'))['data']
         views = [v['name'] for v in listed]
     except OSError as exc:
         print(f'ERROR: Batighor is not answering at {base}: {exc}', file=sys.stderr)

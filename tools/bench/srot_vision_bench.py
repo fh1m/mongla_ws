@@ -38,8 +38,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 
-WS = os.path.expanduser('~/mongla_ws/src')
-for pkg in ('mongla_control', 'mongla_vision', 'mongla_manager'):
+WS = os.path.expanduser('~/arati_ws/src')
+for pkg in ('arati_control', 'arati_vision', 'arati_manager'):
     p = os.path.join(WS, pkg)
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -48,13 +48,13 @@ import cv2                                                   # noqa: E402
 cv2.setNumThreads(0)
 from pymavlink import mavutil                                # noqa: E402
 
-from mongla_control.bearing import (                         # noqa: E402
+from arati_control.bearing import (                         # noqa: E402
     BearingFilter, bearing_from_pixels)
-from mongla_control.fc import srot_protocol as sp            # noqa: E402
-from mongla_control.fc.port_guard import PortGuard           # noqa: E402
-from mongla_control.fc.srot_link import SrotStandaloneLink
-from mongla_control.fc.srot_fc import SrotFC                 # noqa: E402
-from mongla_vision.detection.factory import make_detector    # noqa: E402
+from arati_control.fc import srot_protocol as sp            # noqa: E402
+from arati_control.fc.port_guard import PortGuard           # noqa: E402
+from arati_control.fc.srot_link import SrotStandaloneLink
+from arati_control.fc.srot_fc import SrotFC                 # noqa: E402
+from arati_vision.detection.factory import make_detector    # noqa: E402
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 _sys.path.insert(1, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))  # tools/: shared libraries
@@ -70,7 +70,7 @@ ap.add_argument('--dev', default='/dev/ttyUSB0')
 ap.add_argument('--conf', type=float, default=0.35)
 ap.add_argument('--hz', type=float, default=50.0)
 ap.add_argument('--cal', default=os.path.expanduser(
-    '~/mongla_ws/src/mongla_vision/config/calibration/pi_downward_1280x720.json'))
+    '~/arati_ws/src/arati_vision/config/calibration/pi_downward_1280x720.json'))
 A = ap.parse_args()
 
 W, H = 640, 360
@@ -505,7 +505,7 @@ def renderer():
         time.sleep(0.028)          # ~35 Hz of video is plenty for an eye
 
 
-PAGE = ("""<title>Mongla bench</title>
+PAGE = ("""<title>Arati bench</title>
 <style>
 :root{
   --bg:#07090c; --panel:#0e1218; --line:#1b222c; --ink:#c9d4e2; --dim:#5d6b7d;
@@ -557,7 +557,7 @@ button.stop:hover{background:#3a171b}
 </style>
 
 <header>
-  <h1>Mongla &mdash; vision to thrust</h1>
+  <h1>Arati &mdash; vision to thrust</h1>
   <div class=sub>camera &rarr; hailo-8 &rarr; control law &rarr; srot &rarr; thrusters</div>
 </header>
 

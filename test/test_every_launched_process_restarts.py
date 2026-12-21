@@ -18,11 +18,11 @@ SRC = Path(__file__).resolve().parents[1] / 'src'
 
 #: Bringup, the vision launch files it includes (`vision_stack`), Batighor,
 #: and the calibration launch that runs Batighor in its place.
-BRINGUP_STACKS = ('mongla_manager/launch/bringup.launch.py',
-                  'mongla_vision/launch/vision_pi.launch.py',
-                  'mongla_vision/launch/vision.launch.py',
-                  'mongla_batighor/launch/batighor.launch.py',
-                  'mongla_batighor/launch/calibrate.launch.py')
+BRINGUP_STACKS = ('arati_manager/launch/bringup.launch.py',
+                  'arati_vision/launch/vision_pi.launch.py',
+                  'arati_vision/launch/vision.launch.py',
+                  'arati_batighor/launch/batighor.launch.py',
+                  'arati_batighor/launch/calibrate.launch.py')
 
 #: Executables deliberately not restarted, each with its reason.
 NOT_RESTARTED = {
@@ -49,7 +49,7 @@ def test_every_process_has_a_restart_or_a_written_reason(name):
                   and n.node_executable not in NOT_RESTARTED)
     assert not bare, (
         f'{name} starts {bare} with no restart. Wrap it in '
-        f'`respawning(...)` (mongla_runtime/launch_respawn.py), or add it '
+        f'`respawning(...)` (arati_runtime/launch_respawn.py), or add it '
         f'to NOT_RESTARTED with the reason.')
 
 
