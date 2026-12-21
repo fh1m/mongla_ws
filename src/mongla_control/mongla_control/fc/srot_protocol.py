@@ -264,6 +264,10 @@ VEL_COUNT_MAX_AGE_S = 1.0      # five reports; a quiet counter is not a working 
 # about. VM_STAT in the named batch, packed as below.
 BOARD_VELOCITY_NAME = 'VM_V'
 BOARD_VELOCITY_STATUS_NAME = 'VM_STAT'
+# The current the model estimates (srot #232): DEBUG_VECT VM_C, x, y body m/s^2,
+# z its sigma, time_usec equal to the VM_V it belongs to. Absent until a fit
+# predicts; a VM_C on another board time is not this velocity's.
+BOARD_CURRENT_NAME = 'VM_C'
 # Which point a flow hold holds (srot #225, measured-distance builds), 10 Hz while
 # POS_HOLD or a HOLD move on flow runs. DEBUG_VECT PH_V: x the anchor ID (one per
 # origin), y the reacquisitions (origins taken after a loss), z the displacement

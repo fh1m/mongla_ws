@@ -484,3 +484,19 @@ def test_vm_v_refuses_what_is_not_a_measurement():
     got = fc._board_velocity
     fc._board_velocity = got[:4] + (got[4] - 2.0 * sp.BOARD_VELOCITY_MAX_AGE_S,)
     assert fc.board_velocity() is None                   # a stopped stream reads None
+
+
+def test_vm_c_joins_only_its_own_vm_v():
+    """The model's current (srot #232) is this velocity's only on equal board time."""
+    fc = SrotFC(_Master(), log=None)
+    fc.note_board_velocity(_Vect())
+    assert fc.board_velocity()['current'] is None          # no VM_C: None, not zero
+    fc.note_board_velocity(_Vect(name='VM_C', x=0.1, y=-0.02, z=0.01))
+    bv = fc.board_velocity()
+    assert bv['current'] == pytest.approx((0.1, -0.02)) and bv['current_sigma'] == pytest.approx(0.01)
+    fc.note_board_velocity(_Vect(t=5_100_000))              # the next VM_V, its VM_C not yet in
+    assert fc.board_velocity()['current'] is None
+    for bad in (_Vect(name='VM_C', t=5_100_000, x=math.nan), _Vect(name='VM_C', t=5_100_000, z=0.0),
+                _Vect(name='VM_C', t=0)):
+        fc.note_board_velocity(bad)
+    assert fc.board_velocity()['current'] is None

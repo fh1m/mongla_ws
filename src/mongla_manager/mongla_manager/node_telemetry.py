@@ -270,6 +270,9 @@ class TelemetryMixin:
             status.update({k: bv[k] for k in ('source_x', 'source_y', 'carried', 'reversed',
                                               'rpm_input')})
             status.update(vx=round(bv['vx'], 3), vy=round(bv['vy'], 3), sigma=round(bv['sigma'], 3))
+            if bv.get('current') is not None:
+                status.update(current=[round(c, 4) for c in bv['current']],
+                              current_sigma=round(bv['current_sigma'], 4))
         msg = self._BoardVelocityStatus()
         msg.data = json.dumps(status)
         self.board_velocity_status_publisher.publish(msg)
