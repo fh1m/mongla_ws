@@ -2057,3 +2057,9 @@ pre::-webkit-scrollbar-track,.scrollable::-webkit-scrollbar-track{background:tra
   /* On a phone the video comes straight after the heading, not below the facts. */
   .reel__side{display:contents}.reel__frame{order:1;margin:6px 0 26px}
   .reel__side>:not(.silk):not(h2){order:2}}
+
+/* the Compasless mark: icon-only, never recoloured or cropped; clear space is a quarter of its height */
+.colophon__org{display:flex;align-items:center;gap:14px;max-width:var(--wrap);margin:0 auto var(--s4);
+  padding:0 var(--gutter);font-size:.92rem;color:var(--ink-2)}
+.colophon__org img{flex:none;display:block;padding:7px;box-sizing:content-box}
+.colophon__org b{color:var(--ink)}

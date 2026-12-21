@@ -23,7 +23,7 @@
 <text x="32.0" y="346.0" class="l" text-anchor="start">width is the seconds the mission sets; the board ends the dive, the turn and the climb itself</text>
 <line x1="32" y1="380" x2="712" y2="380" stroke="#1a2030" stroke-width="1"/>
 <text x="720.0" y="384.0" class="l" text-anchor="start">0 m</text>
-<text x="720.0" y="444.0" class="l" text-anchor="start">-0.8 m</text>
+<text x="720.0" y="444.0" class="l" text-anchor="start">-0.5 m</text>
 <line x1="32.0" y1="374" x2="32.0" y2="446" stroke="#1a2030" stroke-width="1"/>
 <text x="96.1" y="468.0" class="v" text-anchor="middle">countdown</text>
 <text x="96.1" y="484.0" class="l" text-anchor="middle">15 s</text>

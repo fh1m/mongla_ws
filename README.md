@@ -10,6 +10,8 @@
 for, a neural accelerator that does nothing but see, and a rule that no number appears anywhere
 in this repository without the measurement that produced it.**
 
+<img src="docs/assets/compasless/compasless-icon-64.png" width="20" height="20" alt="The Compasless mark" align="left">&nbsp;A [Compasless](https://github.com/Compasless) project: the robotics company Fahim and Rakibul run, across aerial, marine and ground. *Find the problem. Solve it, anyhow.*
+
 [![tests](https://img.shields.io/badge/tests-7%20701%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20SAUVC%20video%20untethered%202026--12--18-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 **Lineage.** The stack this repository began as competed at **RoboSub 2026** (8th of 58,

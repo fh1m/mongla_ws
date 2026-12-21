@@ -8,6 +8,8 @@ we wrote the firmware for to do it, five hundred times a second. This wiki expla
 that works and how to drive it. It also says how much of it is proven, because most of it is
 not proven yet.
 
+Arati is a [Compasless](https://github.com/Compasless) project: aerial, marine and ground robotics, by Fahim and Rakibul.
+
 **Why Arati · আরতি.** In Satyajit Ray's *Mahanagar*, Arati carries a resignation letter to work
 twice. The words on the page are the same; the second time, the decision is hers. Two of us knew
 what it meant to leave on principle, and had to build the very thing that would have given us the
