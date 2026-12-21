@@ -63,3 +63,21 @@ def test_a_leg_that_reached_and_then_lost_depth_control_is_not_a_success(verb, l
         assert result.code == FAILED and 'lost depth control' in result.reason
     else:
         assert result.code == SUCCEEDED
+
+
+def test_a_failed_distance_move_says_what_the_flow_receiver_saw():
+    """A leg closes on the board's flow; when it fails, the result names the
+    receiver's verdict and the last sample's age (srot #230, #234)."""
+    from types import SimpleNamespace as NS
+    from mongla_control.mongla import Mongla
+    m = object.__new__(Mongla)
+    m._board = lambda verb, prog, **kw: NS(success=False, message='board refused: no fresh flow')
+    m.fc = NS(board_velocity_verdict=lambda: 'REJECTING (40 rejected since boot: expired 40)',
+              board_velocity_record=lambda: {'receive_age_ms': 412.0})
+    res = m.move_distance(1.0)
+    assert res.message.startswith('board refused: no fresh flow; flow at the board: REJECTING')
+    assert 'expired 40' in res.message and '412 ms old' in res.message
+    m.fc = NS()                                         # a link that counts nothing
+    assert 'says nothing about camera flow' in m.move_distance(1.0).message
+    m._board = lambda verb, prog, **kw: NS(success=True, message='reached')
+    assert m.move_distance(1.0).message == 'reached'    # success is left alone

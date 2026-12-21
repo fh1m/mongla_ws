@@ -71,3 +71,16 @@ def test_a_silent_board_reads_as_not_streaming():
     node._board_velocity_tick()
     assert node.twists == []
     assert json.loads(node.status[0].data) == {'streaming': False}
+
+
+def test_the_receiver_record_rides_the_status_and_is_absent_when_unknown():
+    node = Node()
+    node.bv = _bv()
+    node._board_velocity_tick()
+    assert 'receiver' not in json.loads(node.status[-1].data)   # older build: absent
+    rec = {'accepted': 4, 'delivered': 4, 'replaced': 0, 'receive_age_ms': None,
+           'rejected_by': {'expired': 2}, 'capture_board_s': 51.9}
+    node.fc.board_velocity_record = lambda: rec
+    node._board_velocity_status_t = 0.0
+    node._board_velocity_tick()
+    assert json.loads(node.status[-1].data)['receiver'] == rec

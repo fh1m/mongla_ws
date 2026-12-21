@@ -372,6 +372,33 @@ class SrotUplink:
         grew = last is not None and value > last[0]
         counts[name] = (value, now, now if grew else (last[2] if last else None))
 
+    def note_velocity_record(self, msg) -> None:
+        """Reader-thread hook: the board's VEL_REC (srot #234). A record of a
+        format we do not know is ignored, never read by position."""
+        try:
+            d = [float(v) for v in list(msg.data)[:12]]
+        except (AttributeError, TypeError, ValueError):
+            return
+        if len(d) < 12 or d[0] != sp.VEL_RECORD_FORMAT:
+            return
+        self._vel_record = (d, time.monotonic())
+
+    def board_velocity_record(self) -> Optional[dict]:
+        """The receiver's latest record, or None when none arrived lately.
+
+        {'accepted', 'delivered', 'replaced', 'rejected_by': {cause: n},
+        'receive_age_ms' (None before the first accepted), 'capture_board_s'}.
+        """
+        got = getattr(self, '_vel_record', None)
+        if got is None or time.monotonic() - got[1] > sp.VEL_RECORD_MAX_AGE_S:
+            return None
+        d = got[0]
+        age = d[9] if math.isfinite(d[9]) else None
+        return {'accepted': int(d[1]), 'delivered': int(d[2]), 'replaced': int(d[3]),
+                'rejected_by': {c: int(d[4 + i]) for i, c in enumerate(sp.VEL_REJECT_CAUSES)},
+                'receive_age_ms': age,
+                'capture_board_s': ((int(d[10]) << 24) | int(d[11])) * 1e-6}
+
     def board_velocity_verdict(self) -> str:
         """What the board did with our velocity samples lately, in words.
 
@@ -406,8 +433,13 @@ class SrotUplink:
         if ok:
             return 'accepting' + note
         if rej:
+            rec = self.board_velocity_record()
+            why = ''
+            if rec is not None:
+                causes = [f'{c} {n}' for c, n in rec['rejected_by'].items() if n]
+                why = (': ' + ', '.join(causes)) if causes else ''
             return (f'REJECTING ({int(counts[sp.VEL_REJECTED_NAME][0])} rejected '
-                    f'since boot)')
+                    f'since boot{why})')
         return 'not counting'
 
     def ingests_velocity(self) -> bool:

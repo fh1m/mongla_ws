@@ -327,8 +327,23 @@ class Mongla(VisionVerbs, LocalizationVerbs, DriveVerb):
 
     def move_distance(self, target, target_name='surge', speed_mps=0.2, timeout=30.0,
                       on_progress=None):
-        return self._board('move_distance', on_progress, target=target,
-                           target_name=target_name, speed_mps=speed_mps, timeout=timeout)
+        res = self._board('move_distance', on_progress, target=target,
+                          target_name=target_name, speed_mps=speed_mps, timeout=timeout)
+        if not getattr(res, 'success', True):
+            res.message = f'{res.message}; {self._flow_diagnosis()}'
+        return res
+
+    def _flow_diagnosis(self) -> str:
+        """What the board's flow receiver says, for a distance move that failed:
+        the leg closes on that flow, so this is usually why (srot #230, #234)."""
+        verdict = getattr(self.fc, 'board_velocity_verdict', lambda: '')()
+        rec = getattr(self.fc, 'board_velocity_record', lambda: None)()
+        if not verdict and rec is None:
+            return 'the board says nothing about camera flow: none reached it, or its build does not count'
+        out = f'flow at the board: {verdict or "no recent counts"}'
+        if rec is not None and rec['receive_age_ms'] is not None:
+            out += f', last sample {rec["receive_age_ms"]:.0f} ms old on arrival'
+        return out
 
     def yaw_left(self, target, timeout=30.0, settle=0.0, on_progress=None,
                  *, yaw_rate_deg_s=0.0):

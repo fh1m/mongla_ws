@@ -273,6 +273,11 @@ class TelemetryMixin:
             if bv.get('current') is not None:
                 status.update(current=[round(c, 4) for c in bv['current']],
                               current_sigma=round(bv['current_sigma'], 4))
+        # The flow receiver's record (srot #234): what the board took, gave to
+        # control and refused, by cause. Absent, not zero, on older builds.
+        rec = getattr(self.fc, 'board_velocity_record', lambda: None)()
+        if rec is not None:
+            status['receiver'] = rec
         msg = self._BoardVelocityStatus()
         msg.data = json.dumps(status)
         self.board_velocity_status_publisher.publish(msg)
