@@ -123,6 +123,12 @@ that every gate accepted, up to 95 % of pairs on a fine floor; chained, none, on
 rendered floor with exact velocity (`tools/studies/synthetic_floor.py`,
 measured-bars §133). Not yet checked on real footage or timed on Kutum.
 
+**A sliding window, so the board hears 30 Hz.** Once the tracks span the 0.12 s
+baseline, every 30 Hz step sends the displacement over the last baseline,
+rather than one sample per window and a fresh anchor (7.4 Hz). Each sample is
+as quiet as before; consecutive ones overlap, so they are not independent
+evidence (measured-bars §134).
+
 **Does the board take the flow?** Sent is not accepted, and accepted is not
 delivered. The board's receiver counts `VEL_OK` and `VEL_REJ` (accepted, refused),
 `VEL_DLV` and `VEL_RPL` (given to control, replaced before control took it; srot

@@ -136,7 +136,7 @@ def render(floor, pos_m, height_m, *, t=0.0, exposure_s=0.0, vel=(0.0, 0.0),
     return np.clip(img, 0, 255).astype(np.uint8)
 
 
-def control_flow(frames, dt, height_m, caustic_suppression=True, chained=False):
+def control_flow(frames, dt, height_m, caustic_suppression=True, chained=False, early_rel=None):
     """The board's flow from anchor frames[0] to frames[-1], through the shipped
     functions: one LK jump, or (chained) ChainedTracks through every frame between.
     (vx, vy) or a reason."""
@@ -149,8 +149,13 @@ def control_flow(frames, dt, height_m, caustic_suppression=True, chained=False):
         return None, 'too few corners'
     if chained:
         tr = ChainedTracks(ta, pts, 0.0)
-        for f in frames[1:]:
-            tr.step(suppress_caustics(f) if caustic else f, _LK_PARAMS, FB_PX)
+        for k, f in enumerate(frames[1:], 1):
+            tb = suppress_caustics(f) if caustic else f
+            tr.step(tb, _LK_PARAMS, FB_PX)
+            # The node's adaptive end: stop at the first step quiet enough.
+            if early_rel is not None and k < len(frames) - 1 and tr.relative_error() <= early_rel:
+                dt = dt * k / (len(frames) - 1)
+                break
         _, nxt, st = tr.pairs()
         keep = st.reshape(-1).astype(bool)
     else:
@@ -176,14 +181,14 @@ def control_flow(frames, dt, height_m, caustic_suppression=True, chained=False):
                       low_motion_dispersion_px=CONTROL_FLOW_LOW_MOTION_DISPERSION_PX)
     if not v.ok:
         return None, v.reason
-    return (v.vx, v.vy), ''
+    return (v.vx, v.vy, dt), ''
 
 
 def run_condition(floor, cond, rng, pairs=30, *, sign=1.0, height_lie=1.0,
-                  chained=False, step_hz=60.0):
+                  chained=False, step_hz=60.0, early_rel=None):
     """Score one condition. `sign`/`height_lie` corrupt the renderer for the self-test.
     `chained` tracks through frames rendered at `step_hz` across the baseline."""
-    errs, rel, dirs, why, wrong = [], [], [], {}, 0
+    errs, rel, dirs, why, wrong, used = [], [], [], {}, 0, []
     h = cond['height_m']
     dt = CONTROL_FLOW_BASELINE_S
     for _ in range(pairs):
@@ -197,10 +202,11 @@ def run_condition(floor, cond, rng, pairs=30, *, sign=1.0, height_lie=1.0,
         steps = max(1, round(dt * step_hz)) if chained else 1
         frames = [render(floor, (p0[0] + vel[0] * dt * k / steps, p0[1] + vel[1] * dt * k / steps),
                          h * height_lie, t=t0 + dt * k / steps, **kw) for k in range(steps + 1)]
-        got, reason = control_flow(frames, dt, h, chained=chained)
+        got, reason = control_flow(frames, dt, h, chained=chained, early_rel=early_rel)
         if got is None:
             why[reason] = why.get(reason, 0) + 1
             continue
+        used.append(got[2])
         ex, ey = got[0] - vf, got[1] - vr
         errs.append(math.hypot(ex, ey))
         # Added after the first grid: a refusal is safe (the board coasts on its
@@ -212,9 +218,56 @@ def run_condition(floor, cond, rng, pairs=30, *, sign=1.0, height_lie=1.0,
     n = len(errs)
     return {'refused': round(1 - n / pairs, 3), 'wrong_accepted': round(wrong / pairs, 3),
             'refusals': why,
+            'rate_hz': round(1.0 / float(np.mean(used)), 1) if n else None,
             'err_med': round(float(np.median(rel)), 4) if n else None,
             'err_p95_cm_s': round(float(np.percentile(errs, 95)) * 100, 2) if n else None,
             'dir_p95_deg': round(float(np.percentile(dirs, 95)), 2) if n else None}
+
+
+def run_sliding(floor, cond, rng, passes=4, *, step_hz=30.0, seconds=1.5):
+    """The node's sliding window: one track set stepped at `step_hz` through a
+    continuous pass, a sample at every step once it spans the baseline,
+    re-anchored when fewer than twice the minimum points live. Scores every sample."""
+    errs, rel, wrong, n_samples, span = [], [], 0, 0, 0.0
+    h = cond['height_m']
+    for _ in range(passes):
+        ang = math.radians(cond['dir_deg'])
+        vf, vr = cond['speed'] * math.cos(ang), cond['speed'] * math.sin(ang)
+        p0 = (rng.uniform(1.0, FLOOR_M[0] - 2.0), rng.uniform(-FLOOR_M[1] / 2 + 1.0, FLOOR_M[1] / 2 - 1.0))
+        vel = (vr, vf)
+        t0 = rng.uniform(0, 100)
+        kw = dict(exposure_s=cond['exposure_s'], vel=vel, contrast=cond['contrast'],
+                  noise=cond['noise'], caustic=cond['caustic'], rng=rng)
+        tr = None
+        for k in range(int(seconds * step_hz) + 1):
+            t = k / step_hz
+            f = render(floor, (p0[0] + vel[0] * t, p0[1] + vel[1] * t), h, t=t0 + t, **kw)
+            if tr is None or tr.alive < 2 * CONTROL_FLOW_MIN_TRACKS:
+                tr = ChainedTracks(f, detect_corners(f, want=WANT_PTS), t)
+                continue
+            tr.step(f, _LK_PARAMS, FB_PX, t)
+            w = tr.window(t - CONTROL_FLOW_BASELINE_S)
+            if w is None or tr.alive < CONTROL_FLOW_MIN_TRACKS:
+                continue
+            ts, pts, nxt, st, _ = w
+            flow = robust_flow(pts, nxt, st, min_tracks=CONTROL_FLOW_MIN_TRACKS)
+            if flow is None:
+                continue
+            v = flow_velocity(flow[0], flow[1], t - ts, f_px=F_PX, fy_px=F_PX, height_m=h,
+                              dispersion_px=flow_dispersion(pts, nxt, st),
+                              low_motion_dispersion_px=CONTROL_FLOW_LOW_MOTION_DISPERSION_PX)
+            if not v.ok:
+                continue
+            n_samples += 1
+            e = math.hypot(v.vx - vf, v.vy - vr)
+            errs.append(e)
+            rel.append(e / cond['speed'])
+            wrong += e > 0.2 * cond['speed']
+        span += seconds
+    n = len(errs)
+    return {'rate_hz': round(n_samples / span, 1), 'wrong_accepted': round(wrong / max(n, 1), 3),
+            'err_med': round(float(np.median(rel)), 4) if n else None,
+            'err_p95_cm_s': round(float(np.percentile(errs, 95)) * 100, 2) if n else None}
 
 
 BASE = dict(height_m=0.8, speed=0.2, dir_deg=0.0, exposure_s=0.0, contrast=1.0,
@@ -261,6 +314,10 @@ def main() -> int:
     ap.add_argument('--chained', action='store_true', help='track through frames (ChainedTracks)')
     ap.add_argument('--step-hz', type=float, default=60.0, help='frame rate across the baseline')
     ap.add_argument('--only', help='comma list of condition names')
+    ap.add_argument('--sliding', action='store_true',
+                    help='the node\'s sliding window over continuous passes (rate and error per sample)')
+    ap.add_argument('--early-rel', type=float, default=None,
+                    help='end each chained window at this relative error (the node\'s adaptive end)')
     a = ap.parse_args()
     if a.self_test:
         return self_test()
@@ -273,11 +330,17 @@ def main() -> int:
         for name, change in grid():
             if a.only and name not in a.only.split(','):
                 continue
+            if a.sliding:
+                rows[name] = r = run_sliding(floor, {**BASE, **change}, rng, max(1, a.pairs // 6))
+                print(f'{kind:6s} {name:24s} rate {r["rate_hz"]} Hz  wrong {r["wrong_accepted"]:5.3f}  '
+                      f'err_med {r["err_med"]}  p95 {r["err_p95_cm_s"]} cm/s', flush=True)
+                continue
             rows[name] = run_condition(floor, {**BASE, **change}, rng, a.pairs,
-                                       chained=a.chained, step_hz=a.step_hz)
+                                       chained=a.chained, step_hz=a.step_hz,
+                                       early_rel=a.early_rel)
             r = rows[name]
             print(f'{kind:6s} {name:24s} refused {r["refused"]:5.2f}  wrong {r["wrong_accepted"]:5.2f}  err_med {r["err_med"]}  '
-                  f'p95 {r["err_p95_cm_s"]} cm/s  dir_p95 {r["dir_p95_deg"]}  {r["refusals"] or ""}',
+                  f'p95 {r["err_p95_cm_s"]} cm/s  dir_p95 {r["dir_p95_deg"]}  rate {r["rate_hz"]} Hz  {r["refusals"] or ""}',
                   flush=True)
         result['floors'][kind] = rows
     if a.out:

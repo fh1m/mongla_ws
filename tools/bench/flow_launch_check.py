@@ -99,6 +99,14 @@ class Check(Node):
         # single run instead of needing a second one.
         self.create_subscription(TwistWithCovarianceStamped,
                                  f'{ns}/velocity', self._on_vel, 10)
+        # The two other ends of the chain, over the same slide: what Kutum sent
+        # the board (the uplink's echo) and the board's own fused velocity. On a
+        # bench with no manager neither arrives and both read 'not heard'.
+        self.ends = {'/mongla/velocity_uplink': [None, 0.0, 0.0, 0],
+                     '/mongla/board_velocity': [None, 0.0, 0.0, 0]}
+        for topic in self.ends:
+            self.create_subscription(TwistWithCovarianceStamped, topic,
+                                     lambda m, t=topic: self._on_end(t, m), 50)
         self._vt = None
         self.ivx = 0.0
         self.ivy = 0.0
@@ -111,7 +119,20 @@ class Check(Node):
         # depth 0 => height above floor == pool_depth_m == the tape measure.
         self.create_timer(0.1, self._tick)
 
+    def _on_end(self, topic, msg):
+        e = self.ends[topic]
+        t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        if e[0] is not None and self.armed and 0.0 < t - e[0] < 1.0:
+            e[1] += msg.twist.twist.linear.x * (t - e[0])
+            e[2] += msg.twist.twist.linear.y * (t - e[0])
+            e[3] += 1
+        e[0] = t
+
     def _tick(self):
+        # The stand-in depth only when nothing else says it: with the manager
+        # up, the board's own depth is the real one and this must not fight it.
+        if self.count_publishers('/mongla/state') > 1:
+            return
         m = MonglaState()
         m.header.stamp = self.get_clock().now().to_msg()
         m.depth_m = 0.0
@@ -221,6 +242,9 @@ def main():
         input('Put the rig at the START mark, then press ENTER to arm > ')
         n.q_seen = n.q_zero = 0
         n.ivx = n.ivy = n.path = 0.0
+        for e in n.ends.values():
+            e[1] = e[2] = 0.0
+            e[3] = 0
         n._vt = None
         n.armed = True
         n.send('start lateral' if a.lateral else 'start')
@@ -242,6 +266,13 @@ def main():
         print(f'    vx (AXIAL, image-Y)    {n.ivx*100:+8.2f} cm')
         print(f'    vy (LATERAL, image-X)  {n.ivy*100:+8.2f} cm')
         print(f'    path length |v|        {n.path*100:8.2f} cm')
+        print('\n  the other ends of the chain, integrated over the same slide:')
+        for topic, (_, ix, iy, k) in n.ends.items():
+            if not k:
+                print(f'    {topic:26s} not heard')
+            else:
+                print(f'    {topic:26s} vx {ix*100:+8.2f} cm  vy {iy*100:+8.2f} cm  '
+                      f'|d| {math.hypot(ix, iy)*100:7.2f} cm  ({k} samples)')
         big = 'vy / LATERAL' if abs(n.ivy) > abs(n.ivx) else 'vx / AXIAL'
         used = 'lateral' if a.lateral else 'axial'
         if big.split(' / ')[1].lower() != used:

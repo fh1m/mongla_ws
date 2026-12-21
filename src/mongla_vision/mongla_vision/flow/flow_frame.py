@@ -39,6 +39,11 @@ from mongla_localization.localization_publish import ODOM_MAX_AGE_S
 CONTROL_FLOW_BASELINE_S = 0.12
 CONTROL_FLOW_MAX_BASELINE_S = 0.24
 CONTROL_FLOW_MIN_TRACKS = 20
+# Steps of the chained control tracks, at most this often: 30 Hz was as accurate
+# as 60 Hz on the synthetic floor (0 wrong in every condition), and one step
+# costs 10.9 ms on Kutum, so stepping every frame of a 60 Hz stream would spend
+# 0.65 of a core (measured-bars §133).
+CONTROL_FLOW_STEP_HZ = 30.0
 # The most the hull may turn inside one control baseline: rotation compensation
 # is trusted to this much. So the fastest turn the control channel survives is
 # CONTROL_FLOW_MAX_ROTATION_RAD / CONTROL_FLOW_MAX_BASELINE_S (7.16 deg/s); a
@@ -408,12 +413,18 @@ class FlowFrameMixin:
         return 0.5 * (lo + hi)
 
     def _control_flow_camera(self) -> bool:
+        # Water needs the port rectifier; an explicit medium:=air is the dry
+        # bench, where the air calibration with no port is the exact model, so
+        # the whole chain to the board can be measured against a tape before
+        # any water. The default stays water.
+        model = ((self._medium == 'water' and self._refract is not None) or
+                 self._medium == 'air')
         return (getattr(self, '_control_velocity_enabled', False)
                 and time.monotonic() - self._control_velocity_time <= 1.5
                 and getattr(self, '_cam', '') == 'downward'
-                and self._medium == 'water' and not self._cal_problem
+                and model and not self._cal_problem
                 and self._mid and self._fb_px > 0.0
-                and self._intr is not None and self._refract is not None)
+                and self._intr is not None)
 
     def _new_control_anchor(self, gray, t):
         caustic = (caustic_score(gray) > CAUSTIC_TOPHAT_MAX and
@@ -427,7 +438,10 @@ class FlowFrameMixin:
         The anchor's points are tracked through every processed frame
         (ChainedTracks), not in one jump to the end of the baseline: one jump of
         33-55 px gave coherent wrong matches that every gate accepted
-        (tools/studies/synthetic_floor.py, measured-bars).
+        (tools/studies/synthetic_floor.py, measured-bars). The window slides: once
+        the tracks span the baseline, every step sends the displacement over the
+        last baseline, so the board hears the step rate at the noise of the full
+        window (measured-bars §134).
         """
         if not self._control_flow_camera():
             self._control_anchor = None
@@ -437,23 +451,31 @@ class FlowFrameMixin:
             self._control_anchor = self._new_control_anchor(gray, t)
             return
         tracks, caustic = anchor
-        dt = t - tracks.started
-        if dt <= 0.0 or dt > CONTROL_FLOW_MAX_BASELINE_S:
+        if t - tracks.stepped <= 0.0 or t - tracks.stepped > CONTROL_FLOW_MAX_BASELINE_S \
+                or tracks.alive < 2 * CONTROL_FLOW_MIN_TRACKS:
+            # Frames stopped, the clock stepped back, or too few points left for
+            # the next window to keep the minimum after its own losses.
             self._control_anchor = self._new_control_anchor(gray, t)
             return
+        # On a fixed schedule, not 33 ms after the last step: that waits for the
+        # first frame past it every time, and ran at 21 Hz (measured-bars §134).
+        # A step that falls a whole period behind restarts the schedule rather
+        # than bursting to catch up.
+        due = getattr(tracks, 'due', tracks.started + 1.0 / CONTROL_FLOW_STEP_HZ)
+        if t < due:
+            return
+        tracks.due = max(due + 1.0 / CONTROL_FLOW_STEP_HZ, t + 0.5 / CONTROL_FLOW_STEP_HZ)
         track = suppress_caustics(gray) if caustic else gray
-        tracks.step(track, _LK_PARAMS, self._fb_px)
-        if dt < CONTROL_FLOW_BASELINE_S:
+        tracks.step(track, _LK_PARAMS, self._fb_px, t)
+        window = tracks.window(t - CONTROL_FLOW_BASELINE_S)
+        if window is None:
             return
-        self._control_anchor = self._new_control_anchor(gray, t)
-        points, nxt, status = tracks.pairs()
-        if points is None or len(points) < CONTROL_FLOW_MIN_TRACKS:
-            return
+        t0, points, nxt, status, previous = window
+        dt = t - t0
         keep = status.reshape(-1).astype(bool)
         n_used = tracks.alive
         if n_used < CONTROL_FLOW_MIN_TRACKS:
             return
-        previous = tracks.anchor_gray
         if caustic and patch_ncc_median(previous, track, points.reshape(-1, 2)[keep],
                                        nxt.reshape(-1, 2)[keep]) < CAUSTIC_NCC_MIN:
             return
