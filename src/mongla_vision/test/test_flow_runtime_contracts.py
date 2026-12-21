@@ -36,6 +36,7 @@ class _Node(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowPublishMixin):
         self._intr = self._refract = None
         self._rate_buf, self._yaw_rate_buf = deque(), deque()
         self._td, self._gy, self._gx = 0., 1., 1.
+        self._exposure_units, self._stamp_src = None, ''   # as flow_setup declares them
         self._rot_max, self._min_flow, self._max_disp = .8, .5, 5.
         self._n_ok = self._n_refused = self._n_heading_gap = 0
         self._n_tracks = self._last_quality = 0

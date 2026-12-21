@@ -325,6 +325,7 @@ def test_the_flow_node_stamps_an_soe_frame_after_its_buffer_stamp():
     from mongla_vision.flow.flow_node import FlowVelocityNode as FlowNode
     n = types.SimpleNamespace(_mid=False, _exposure_units=157.0,
                               _stamp_src='soe', _td=0.0)
+    n._window = lambda t, dt: FlowNode._window(n, t, dt)
     assert FlowNode._stamp_for(n, 100.0, 0.1) == pytest.approx(100.00785, abs=1e-7)
     n._stamp_src = 'unknown'
     assert FlowNode._stamp_for(n, 100.0, 0.1) == pytest.approx(100.0, abs=1e-9)
