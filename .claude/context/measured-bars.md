@@ -202,6 +202,7 @@ is how `recommend()` happened.
 - [129. THE SET FLOWN FOR THE SAUVC VIDEO: A SOFTER DEPTH LOOP, FOUR TIMES THE ROLL AND PITCH GAIN, AND A ROLL INTEGRATOR THAT HOLDS THE LEGS LEVEL (2026-12-18)](#129-the-set-flown-for-the-sauvc-video-a-softer-depth-loop-four-times-the-roll-and-pitch-gain-and-a-roll-integrator-that-holds-the-legs-level-2026-12-18)
 - [130. THE DOWNWARD CAMERA HANGS 119 MM BELOW THE IMU: ITS LEVER ARM IS A PITCH TERM, NOT A YAW ONE (2026-12-20)](#130-the-downward-camera-hangs-119-mm-below-the-imu-its-lever-arm-is-a-pitch-term-not-a-yaw-one-2026-12-20)
 - [131. BOTTOM TRACKING IS SCORED LEG BY LEG AGAINST THE TAPE, WITH THE BARS SET BEFORE THE RUN (2026-12-20)](#131-bottom-tracking-is-scored-leg-by-leg-against-the-tape-with-the-bars-set-before-the-run-2026-12-20)
+- [132. THE GYRO MUST COVER A FLOW INTERVAL: GAPS AND CLOCK STEPS MEASURED ON THE WATER RUNS (2026-12-21)](#132-the-gyro-must-cover-a-flow-interval-gaps-and-clock-steps-measured-on-the-water-runs-2026-12-21)
 <!-- contents:end -->
 
 ---
@@ -10437,3 +10438,35 @@ last second, an aborted goal, a goal with no result, no action status, a 30 cm d
 with the right endpoints, and two invalid closures. Each fails for its own reason.
 It also failed when its body-frame rotation was removed.
 
+
+## 132. THE GYRO MUST COVER A FLOW INTERVAL: GAPS AND CLOCK STEPS MEASURED ON THE WATER RUNS (2026-12-21)
+
+**Question.** Flow is de-rotated with the gyro's mean rate over each interval.
+The helper checked only the newest sample's age and clamped both ends, so one
+sample, or two with a hole between, passed as a full history (#821). How large
+a hole may an interval keep, and what reordering is jitter rather than a clock
+step?
+
+**Method.** `tools/studies/gyro_rate_gaps.py` over `/mongla/imu_rates` header
+stamps in every 2026-12-14 and 2026-12-15 run bag recorded on Kutum (15 runs,
+219 035 gaps; the stamps the flow node itself integrates on). Angular
+acceleration from consecutive samples one period apart, the largest axis.
+Interpolation error across a gap of g at acceleration alpha is alpha g^3 / 12,
+in pixels at the 741 px focal length.
+
+**Result.** 50 Hz. Gaps p50 20 ms, p99 60 ms, p99.9 70 ms, p99.99 92 ms; 61
+gaps exceed 80 ms, 19 exceed 100 ms, the largest outside an idle stretch 360
+ms. Angular acceleration p99 4.9, p99.9 11.7 rad/s^2. At p99.9, a gap of 80 ms
+costs 0.37 px (about 4 mm/s at 1 m height on a 120 ms baseline), 100 ms costs
+0.72 px, 120 ms 1.25 px. 332 stamps stepped backwards: a continuous population
+from 0.25 ms (median) to 7.8 ms, then 9 from 18 to 55 ms.
+
+**Shipped.** `MAX_RATE_GAP_S = 0.08` (flow_math): refuses 0.03 % of gaps and
+bounds the interpolation error to 0.37 px at p99.9. `MAX_RATE_REVERSAL_S =
+0.01`: reversals up to it are clock-map jitter and are reordered; past it the
+history spans a clock step and the interval is refused. `MAX_RATE_HOLD_S` (0.1,
+the newest sample's age, which includes transport) is unchanged.
+
+**Falsified by.** A Kutum bag under full vision load whose p99.9 gap exceeds
+80 ms, or a measured rotation-only rig where de-rotation leaves more than 0.5
+px of false translation: re-run the tool and move the bound with it.

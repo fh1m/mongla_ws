@@ -245,5 +245,6 @@ For the tools above, which import them; nothing here is run on its own.
 | `archive_root.py` | Where the real competition footage lives on a development box. |
 | `code_text.py` | A module's CODE, for the tests that must assert on source text (issue #22). |
 | `data_root.py` | Where training artifacts go, and why it is never `/tmp`. |
+| `gyro_rate_gaps.py` | How far apart do gyro samples really arrive, and how far back does their stamp step? The bounds the flow's gyro-coverage check uses (§132), re-measured from any bag. |
 | `launch_ast.py` | What a launch file declares, read without ROS -- including what it passes through. |
 | `launch_render.py` | Render a launch file into the nodes it would start, without starting any. |
