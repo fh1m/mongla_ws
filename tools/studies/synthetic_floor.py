@@ -55,8 +55,9 @@ from mongla_vision.flow.flow_math import flow_dispersion, robust_flow  # noqa: E
 from mongla_vision.flow.flow_velocity import flow_velocity  # noqa: E402
 
 # The vehicle's downward camera at its working size: 640 x 360 from the
-# 1280 x 720 calibration, focal length from its water HFOV (46.72 degrees,
-# config/calibration/pi_downward_1280x720.json).
+# 1280 x 720 calibration. The focal length comes from the water HFOV, which is
+# Snell from the air calibration, computed and not yet measured in water
+# (config/calibration/pi_downward_1280x720.json; first-pool-verification.md §9).
 W, H = 640, 360
 CAL = json.loads((ROOT / 'src/mongla_vision/config/calibration/pi_downward_1280x720.json').read_text())
 F_PX = (W / 2) / math.tan(math.radians(CAL['hfov_deg_water']) / 2)
