@@ -48,6 +48,7 @@ def _flow(t, vx, vy, frame=None):
     from mongla_vision.flow.flow_publish import FlowPublishMixin
     pub = SimpleNamespace(_cam='downward', _mid=False, _exposure_units=None,
                           _stamp_src='', _td=0.0, _f_px=500.0, _min_flow=0.1)
+    pub._window = lambda t_, dt: FlowPublishMixin._window(pub, t_, dt)
     pub._stamp_for = lambda t_, dt: FlowPublishMixin._stamp_for(pub, t_, dt)
     m = FlowPublishMixin._velocity_message(
         pub, SimpleNamespace(vx=vx, vy=vy, low_motion=False), t, 50, 1.0, 0.5, 0.02, 0.0)

@@ -457,3 +457,18 @@ class TimeOffset:
     def clear(self) -> None:
         self._img.clear()
         self._gyro.clear()
+
+
+def physical_window(t_end: float, dt: float, exposure_time_absolute: Optional[float],
+                    stamp_source: str, td: float) -> tuple:
+    """The interval the two endpoint images actually saw, in host time, computed
+    ONCE (issue #815): each driver stamp moved to mid-exposure by its stamp
+    convention, then the fitted residual lag `td` removed. The velocity's stamp,
+    the gyro integration window and the rate probes all read this pair; before,
+    the exposure term reached only the published stamp, so with exposure set the
+    evidence time and the rotation window disagreed by half an exposure.
+
+    Both endpoints carry the same exposure: the node knows one configured value,
+    not each frame's (per-frame exposure is #815's open half)."""
+    e = exposure_correction_s(exposure_time_absolute, stamp_source)
+    return t_end - dt + e - td, t_end + e - td

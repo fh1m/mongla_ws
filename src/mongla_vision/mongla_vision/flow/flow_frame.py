@@ -125,8 +125,8 @@ class FlowFrameMixin:
         if dt <= 0.0:
             return 0.0
         # One snapshot: the IMU callback appends on another thread.
-        gz = interp_rate([(a, b, 0.0) for (a, b) in list(self._yaw_rate_buf)],
-                         t_now - dt * 0.5 - self._td)
+        w0, w1 = self._window(t_now, dt)
+        gz = interp_rate([(a, b, 0.0) for (a, b) in list(self._yaw_rate_buf)], 0.5 * (w0 + w1))
         if gz is None:
             return 0.0
         return abs(gz[0]) * dt
@@ -500,7 +500,7 @@ class FlowFrameMixin:
                         n_used >= CONTROL_FLOW_MIN_TRACKS)
         if control_flow:
             yaw_rates = [(stamp, abs(rate), 0.0) for stamp, rate in list(self._yaw_rate_buf)]
-            yaw = integrate_rate(yaw_rates, t - dt - self._td, t - self._td)
+            yaw = integrate_rate(yaw_rates, *self._window(t, dt))
             control_flow = yaw is not None and yaw[0] * dt <= CONTROL_FLOW_MAX_ROTATION_RAD
         if control and not control_flow:
             return
@@ -515,7 +515,7 @@ class FlowFrameMixin:
         # then. Getting this sign wrong steers de-rotation the wrong way and
         # DOUBLES the residual rather than removing it, while returning an
         # entirely plausible number.
-        rates = integrate_rate(list(self._rate_buf), t - dt - self._td, t - self._td)
+        rates = integrate_rate(list(self._rate_buf), *self._window(t, dt))
         pitch_rate = roll_rate = 0.0
         if rates is not None:
             pitch_rate, roll_rate = rates
@@ -523,7 +523,7 @@ class FlowFrameMixin:
             # Uncompensated flow is not "slightly worse", it is a different
             # quantity: at 0.6 rad/s the rotational term alone is ~200 px.
             if not control:
-                why = rate_coverage(list(self._rate_buf), t - dt - self._td, t - self._td)
+                why = rate_coverage(list(self._rate_buf), *self._window(t, dt))
                 self._refuse(f'gyro does not cover this interval: {why}')
             return
 
