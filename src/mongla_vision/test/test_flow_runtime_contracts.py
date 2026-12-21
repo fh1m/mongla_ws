@@ -312,3 +312,42 @@ def test_the_control_fit_leaves_the_localization_cross_checks_alone():
         n._process_control(gray, t+i*.13)
     assert n.control_messages
     assert (n._last_yaw_img, n._last_scale_rate) == (123., 456.)
+
+
+def _turning_run(rate_rad_s, turns_on, shift_px=1.0):
+    """Frames at 30 Hz sliding `shift_px` per frame while turning about the
+    principal point at `rate_rad_s`, with a gyro that says so."""
+    t = time.time() - 1.
+    n = _tracking_node(t)
+    n._yaw_rate_buf.clear()
+    n._yaw_rate_buf.extend(_gyro(t - 1., t + 2., rate_rad_s))
+    n.get_parameter = lambda name: SimpleNamespace(value=(name == 'control_flow_turns' and turns_on))
+    texture = _texture()
+    # An arc: each frame the image turns about the principal point and then moves
+    # along the same image axis, so the body velocity is constant while it turns.
+    step = np.vstack([cv2.getRotationMatrix2D((160., 120.), math.degrees(rate_rad_s / 30.), 1.0),
+                      [0., 0., 1.]])
+    step[0, 2] += shift_px
+    m = np.eye(3)
+    for k in range(10):
+        if k:
+            m = step @ m
+        gray = cv2.warpAffine(texture, m[:2], (320, 240), borderMode=cv2.BORDER_REFLECT)
+        n._control_velocity_time = time.monotonic()
+        n._process_control(gray, t + k / 30.)
+    return [(m.twist.twist.linear.x, m.twist.twist.linear.y) for m in n.control_messages]
+
+
+def test_a_turning_window_is_measured_by_the_rotation_fit_not_refused():
+    straight = _turning_run(0.0, True)
+    turning = _turning_run(0.5, True)          # 0.06 rad per window, past the 0.03 gate
+    assert straight and turning
+    vs, vt = np.mean(straight, axis=0), np.mean(turning, axis=0)
+    assert np.hypot(*vs) > 0
+    # 2 %: the arc is built turn-then-move per frame, half a step (0.8 %) off a
+    # continuous one; without the half-rotation correction it reads 3.5 %.
+    assert np.hypot(*(vt - vs)) < 0.02 * np.hypot(*vs)
+
+
+def test_with_the_switch_off_a_turning_window_is_refused_as_before():
+    assert _turning_run(0.5, False) == []

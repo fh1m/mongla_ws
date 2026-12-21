@@ -3,7 +3,8 @@
     0.4 m down -> a box on a held heading: forward 1 m, right 0.5 m, back 1 m, left 0.5 m
                -> a square of forward 1 m legs with four 90 degree turns right
                -> out 2 m and back 2 m
-               -> an arc: forward at 6 deg/s for 15 s (90 degrees right) -> surface
+               -> an arc: forward at 6 deg/s for 15 s (90 degrees right)
+               -> a fast arc: forward at 20 deg/s for 4.5 s (90 degrees left) -> surface
 
 Every leg is a move_distance, closed on the board's distance estimator from the
 downward camera's flow (it refuses without the measured-distance profile and fresh
@@ -25,10 +26,13 @@ After the run, put the taped legs, body frame at each leg's start, signed, in or
       {"forward_m": 1.0, "right_m": 0.0}, {"forward_m": 1.0, "right_m": 0.0},
       {"forward_m": 1.0, "right_m": 0.0}, {"forward_m": 1.0, "right_m": 0.0},
       {"forward_m": 2.0, "right_m": 0.0}, {"forward_m": -2.0, "right_m": 0.0},
-      {"forward_m": 0.9, "right_m": 0.4}]}
+      {"forward_m": 0.9, "right_m": 0.4}, {"forward_m": 0.6, "right_m": -0.25}]}
 
-The last entry is the arc's chord, taped from where it started to where it stopped,
-in the body frame at its start; it does not return, so it is in no closure. Each
+The last two entries are the arcs' chords, each taped from where it started to where
+it stopped, in the body frame at its start; neither returns, so they are in no
+closure. The slow arc stays under the turn the median control flow trusts; the fast
+one turns past it, so only the rotation fit (control_flow_turns, measured-bars §135)
+measures it, and the two chords score that on the same day. Each
 loop closes on its own, so a bad box cannot hide behind a good square.
 
     tools/pool/bottom_track_score.py RUN/bag truth.json
@@ -65,6 +69,10 @@ ARC_S = 15.0
 # even a 120 ms baseline is refused. test_bottom_track_arc_keeps_control_flow.
 ARC_RATE_DEG_S = 6.0
 ARC_GAIN = 25.0
+# Left, 90 degrees over FAST_ARC_S: past CONTROL_FLOW_MAX_ROTATION_RAD at every
+# baseline, so the board hears camera flow through it only with control_flow_turns.
+FAST_ARC_S = 4.5
+FAST_ARC_RATE_DEG_S = -20.0
 
 
 def legs():
@@ -93,6 +101,10 @@ def run(mongla, log=None):
         if log:
             log(f'[TRACK] arc {ARC_RATE_DEG_S:+.0f} deg/s for {ARC_S:.0f} s')
         mongla.move_arc(ARC_S, ARC_RATE_DEG_S, gain=ARC_GAIN, timeout=LEG_TIMEOUT)
+        mongla.pause(SETTLE_S)
+        if log:
+            log(f'[TRACK] fast arc {FAST_ARC_RATE_DEG_S:+.0f} deg/s for {FAST_ARC_S:.1f} s')
+        mongla.move_arc(FAST_ARC_S, FAST_ARC_RATE_DEG_S, gain=ARC_GAIN, timeout=LEG_TIMEOUT)
         mongla.pause(SETTLE_S)
     finally:
         try:

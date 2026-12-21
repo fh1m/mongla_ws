@@ -129,6 +129,13 @@ rather than one sample per window and a fresh anchor (7.4 Hz). Each sample is
 as quiet as before; consecutive ones overlap, so they are not independent
 evidence (measured-bars §134).
 
+**Through turns and arcs.** A window turning more than 0.03 rad used to be
+refused, so the board coasted on its model through every turn and arc (a third of
+a mission with a turn and an arc). It is now kept when the node's rotation fit
+succeeded: the translation of the principal point with the turn removed, turned
+back to the window's middle heading. `control_flow_turns:=false` restores the
+refusal for an A/B on the water day (measured-bars §135, bead dygp).
+
 **Does the board take the flow?** Sent is not accepted, and accepted is not
 delivered. The board's receiver counts `VEL_OK` and `VEL_REJ` (accepted, refused),
 `VEL_DLV` and `VEL_RPL` (given to control, replaced before control took it; srot

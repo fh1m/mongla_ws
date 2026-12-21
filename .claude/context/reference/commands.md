@@ -498,7 +498,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `direct_feed` | `True` |
 | `range_crop` | `False` |
 
-**`mongla_vision/flow/flow_node.py`** — 42 parameters
+**`mongla_vision/flow/flow_node.py`** — 43 parameters
 
 | parameter | default |
 |---|---|
@@ -544,6 +544,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `tile_decimate` | `3` |
 | `lane_lines` | `False` |
 | `caustic_suppression` | `True` |
+| `control_flow_turns` | `True` |
 
 **`mongla_vision/lock_node.py`** — 18 parameters
 

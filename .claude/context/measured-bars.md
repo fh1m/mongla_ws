@@ -205,6 +205,7 @@ is how `recommend()` happened.
 - [132. THE GYRO MUST COVER A FLOW INTERVAL: GAPS AND CLOCK STEPS MEASURED ON THE WATER RUNS (2026-12-21)](#132-the-gyro-must-cover-a-flow-interval-gaps-and-clock-steps-measured-on-the-water-runs-2026-12-21)
 - [133. THE CONTROL FLOW TRACKS THROUGH FRAMES: ONE 0.12 S JUMP ACCEPTED WRONG VELOCITIES (2026-12-21)](#133-the-control-flow-tracks-through-frames-one-012-s-jump-accepted-wrong-velocities-2026-12-21) — *taken back*
 - [134. THE CONTROL FLOW WINDOW SLIDES: 30 HZ AT THE NOISE OF THE FULL BASELINE (2026-12-21)](#134-the-control-flow-window-slides-30-hz-at-the-noise-of-the-full-baseline-2026-12-21)
+- [135. CONTROL FLOW THROUGH TURNS AND ARCS: THE NODE'S OWN ROTATION FIT, NOT A REFUSAL (2026-12-21)](#135-control-flow-through-turns-and-arcs-the-nodes-own-rotation-fit-not-a-refusal-2026-12-21)
 <!-- contents:end -->
 
 ---
@@ -10573,3 +10574,34 @@ a step waits for the first frame after its 33 ms), sd 0.19 / 0.14 mm/s against
 **Falsified by.** A tape slide where the sliding path's distance differs from
 the fixed window's by more than the tape, or real floor footage where it is
 wrong more often. The renderer is synthetic.
+
+## 135. CONTROL FLOW THROUGH TURNS AND ARCS: THE NODE'S OWN ROTATION FIT, NOT A REFUSAL (2026-12-21)
+
+**Question.** The control path refused every window turning more than
+`CONTROL_FLOW_MAX_ROTATION_RAD` (0.03 rad, about 14 deg/s at the 0.12 s window),
+so the board coasted on its velocity model through every turn and arc. Can the
+camera measure through them?
+
+**Study** (`tools/studies/synthetic_floor.py --mission`, 4.9 m: 1 m forward, a
+90 deg turn at 30 deg/s, 0.5 m right, a 90 deg arc at 20 deg/s, 0.5 m back, 2 m
+forward, grain and tiles, clear and turbid). The median path refused 33 % of the
+mission. Endpoint error with a perfect model coasting through its refusals 1.4 to
+1.5 cm; with a rotation fit and no model 1.7 to 1.9 cm. A first study run read 1 to
+2 cm more for every method because it integrated each sample at its window's end:
+the node stamps it at the middle (`flow_publish._stamp_for`); a straight leg then a
+stop read 1.0 cm, 0.18 cm after the fix. Pure rotation through the fit: 0.03 to
+0.08 mm/s of false motion at 10 and 30 deg/s.
+
+**Shipped.** The control path already fits translation, yaw and scale about the
+principal point in rectified coordinates (`solve_planar_motion` via
+`_planar_refit`) and then refused the turn anyway. A window turning past the gate
+is now kept when that fit succeeded (`_planar_ok`), never on its median fallback
+and never with no gyro. `solve_planar_motion` turns its translation back by half
+the fitted rotation: the motion is seen in the interval's end heading and stamped
+at its middle. Switch: `control_flow_turns` (on). Node test, an arc at 0.5 rad/s
+against the same motion straight: 1.15 % of speed (2.89 % through a separate raw
+pixel fit, which skipped the port rectification; 3.5 % without the half-rotation
+correction; the test frames turn then move, half a step off a continuous arc).
+
+**Falsified by.** A pool arc or turn tracked against the lane lines or tape where
+`control_flow_turns:=false` (the board's model) ends closer than true.
