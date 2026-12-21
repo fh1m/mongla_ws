@@ -2063,3 +2063,19 @@ pre::-webkit-scrollbar-track,.scrollable::-webkit-scrollbar-track{background:tra
   padding:0 var(--gutter);font-size:.92rem;color:var(--ink-2)}
 .colophon__org img{flex:none;display:block;padding:7px;box-sizing:content-box}
 .colophon__org b{color:var(--ink)}
+
+/* the name chapter: six beats of the Why Arati letter, each with its Bangla line */
+.beats{display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:var(--s5)}
+.beat{background:var(--d0);padding:var(--s3) var(--s3) var(--s4);display:flex;flex-direction:column;gap:12px}
+.beat time{font-family:var(--data);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--red-lit)}
+.beat h3{margin:6px 0 0}
+.beat>p{color:var(--ink-2);margin:0}
+.beat blockquote{margin:auto 0 0;padding:12px 0 0 14px;border-left:2px solid var(--signal)}
+.beat blockquote p{margin:0}
+.beat blockquote [lang="bn"]{font-family:var(--prose);font-size:1.08rem;line-height:1.7;color:var(--ink)}
+.beat__en{font-style:italic;color:var(--ink-3);font-size:.92rem;margin-top:6px!important}
+.beats__foot{margin-top:var(--s4);color:var(--ink-2)}
+@media (max-width:1000px){.beats{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:620px){.beats{grid-template-columns:1fr}}
+.beats__foot [lang="bn"]{font-family:var(--prose);color:var(--ink);margin-right:12px}

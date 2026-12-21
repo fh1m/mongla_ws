@@ -12,7 +12,7 @@ in this repository without the measurement that produced it.**
 
 <img src="docs/assets/compasless/compasless-icon-64.png" width="20" height="20" alt="The Compasless mark" align="left">&nbsp;A [Compasless](https://github.com/Compasless) project: the robotics company Fahim and Rakibul run, across aerial, marine and ground. *Find the problem. Solve it, anyhow.*
 
-[![tests](https://img.shields.io/badge/tests-7%20701%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20SAUVC%20video%20untethered%202026--12--18-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
+[![tests](https://img.shields.io/badge/tests-7%20794%20passing%2C%201%20failing-red)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20SAUVC%20video%20untethered%202026--12--18-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 **Lineage.** The stack this repository began as competed at **RoboSub 2026** (8th of 58,
 6 234 points) on the programme's Pixhawk vehicle, a year after the author's vision stack did
@@ -189,7 +189,7 @@ git clone https://github.com/Compasless/arati_ws && cd arati_ws
 ./build_arati.sh                      # colcon build, eight packages
 source install/setup.bash
 
-# the tests (8 suites, 7 711 of them, ~5 minutes)
+# the tests (8 suites, 7 805 of them, ~5 minutes)
 python3 -m pytest -q                   # all six; a full run rewrites docs/stats.json
 ```
 </details>
@@ -1119,16 +1119,16 @@ on a Hailo-8, so our numbers are written to be reused:
 
 | package | what it owns | Python LOC | test files |
 |---|---|---:|---:|
-| [`arati_vision`](.claude/context/packages/arati_vision/README.md) | cameras, Hailo detection, the lock ladder, optical flow, optics | 29 132 | 199 |
-| [`arati_control`](.claude/context/packages/arati_control/README.md) | the verbs and the board driver — a pure library, **zero entry points** | 13 320 | 97 |
-| [`arati_planner`](.claude/context/packages/arati_planner/README.md) | the `arati` CLI, the mission DSL, the missions | 9 834 | 70 |
-| [`arati_manager`](.claude/context/packages/arati_manager/README.md) | `auv_manager_node` — the one node that talks to the board | 11 041 | 108 |
+| [`arati_vision`](.claude/context/packages/arati_vision/README.md) | cameras, Hailo detection, the lock ladder, optical flow, optics | 29 332 | 203 |
+| [`arati_control`](.claude/context/packages/arati_control/README.md) | the verbs and the board driver — a pure library, **zero entry points** | 13 644 | 98 |
+| [`arati_planner`](.claude/context/packages/arati_planner/README.md) | the `arati` CLI, the mission DSL, the missions | 9 970 | 72 |
+| [`arati_manager`](.claude/context/packages/arati_manager/README.md) | `auv_manager_node` — the one node that talks to the board | 11 133 | 110 |
 | [`arati_localization`](.claude/context/packages/arati_localization/README.md) | the right-invariant EKF, retrodiction, course priors, heading anchor | 4 495 | 36 |
 | [`arati_interfaces`](.claude/context/packages/arati_interfaces/README.md) | one action, one state topic — the entire ROS surface | IDL | — |
 | [`arati_runtime`](.claude/context/packages/arati_runtime/README.md) | how every node runs: executor, clean Ctrl-C, `bringup.yaml`, restarts, realtime | 600 | 5 |
 | [`arati_batighor`](.claude/context/packages/arati_batighor/README.md) | Batighor, the operator center: Lichtblick served from Kutum, on our layouts | 267 | 2 |
 
-**510 test files against the source.** The ROS surface really is that small: one action
+**519 test files against the source.** The ROS surface really is that small: one action
 `/arati/move` carrying one verb per goal, and one topic `/arati/state` published twice a second,
 where an absent value is `NaN` and never `0.0`.
 
@@ -1466,16 +1466,16 @@ is how a team finds out at the venue.
 
 <!-- stats:table:begin -->
 ```
-arati_control       2 059 passed        the verbs, the wire, the refusals
-arati_vision        2 047 passed        detection, the lock ladder, optics, flow
-arati_manager       1 237 passed        the node, bring-up gates, the docs contract
-arati_planner         713 passed        the CLI, the DSL, the missions
-arati_localization    525 passed        the filter, retrodiction, course priors
-arati_runtime          72 passed        how every node runs, restarts and stops
-arati_batighor        380 passed        the operator center
-test/ (repo-wide)      668 passed        nothing unreachable, the retired stack stays retired
+arati_control        2 083 passed        the verbs, the wire, the refusals
+arati_vision         2 076 passed        detection, the lock ladder, optics, flow
+arati_manager        1 249 passed        the node, bring-up gates, the docs contract
+arati_planner          726 passed        the CLI, the DSL, the missions
+arati_localization     525 passed        the filter, retrodiction, course priors
+arati_runtime           72 passed        how every node runs, restarts and stops
+arati_batighor         380 passed        the operator center
+test/ (repo-wide)      683 passed        nothing unreachable, the retired stack stays retired
                      ─────────────
-                     7 701 passed, 0 failed
+                     7 794 passed, 1 failed
 ```
 <!-- stats:table:end -->
 
@@ -1488,7 +1488,7 @@ and so does our wire copy drifting from the firmware's own headers:
 ```mermaid
 flowchart LR
     DEV["a change"] --> HOOK["editor hooks<br/>py_compile + the matching test file<br/>+ the doc guards on a doc edit"]
-    HOOK --> UNIT["8 suites · 7 701 tests"]
+    HOOK --> UNIT["8 suites · 7 794 tests"]
     UNIT --> GUARD["the drift guards"]
     GUARD --> G1["test_doc_drift<br/>docs vs code"]
     GUARD --> G2["test_srot_protocol_drift<br/>our wire copy vs THEIR headers"]

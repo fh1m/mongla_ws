@@ -3,6 +3,7 @@ layout: default
 title: Why Arati · আরতি
 description: "What happens after you leave on principle? A letter from an engineer: Arati of Satyajit Ray's Mahanagar, two engineers who began again, and the machine they built."
 lang: en
+essay: true
 ---
 
 # Why Arati · আরতি

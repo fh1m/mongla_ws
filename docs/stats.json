@@ -1,27 +1,27 @@
 {
-  "collected": 7711,
-  "passed": 7701,
-  "failed": 0,
+  "collected": 7805,
+  "passed": 7794,
+  "failed": 1,
   "skipped": 10,
   "xfailed": 0,
   "xpassed": 0,
   "suites": {
     "arati_control": {
-      "passed": 2059,
+      "passed": 2083,
       "failed": 0
     },
     "arati_vision": {
-      "passed": 2047,
+      "passed": 2076,
       "skipped": 3,
       "failed": 0
     },
     "arati_manager": {
-      "passed": 1237,
+      "passed": 1249,
       "skipped": 7,
       "failed": 0
     },
     "arati_planner": {
-      "passed": 713,
+      "passed": 726,
       "failed": 0
     },
     "arati_localization": {
@@ -37,34 +37,34 @@
       "failed": 0
     },
     "test/": {
-      "passed": 668,
-      "failed": 0
+      "passed": 683,
+      "failed": 1
     }
   },
   "code": {
     "packages": {
       "arati_vision": {
-        "loc": 29132,
-        "test_files": 199
+        "loc": 29332,
+        "test_files": 203
       },
       "arati_control": {
-        "loc": 13320,
-        "test_files": 97
+        "loc": 13644,
+        "test_files": 98
       },
       "arati_planner": {
-        "loc": 9834,
-        "test_files": 70
+        "loc": 9970,
+        "test_files": 72
       },
       "arati_manager": {
-        "loc": 11041,
-        "test_files": 108
+        "loc": 11133,
+        "test_files": 110
       },
       "arati_localization": {
         "loc": 4495,
         "test_files": 36
       }
     },
-    "test_files": 510,
+    "test_files": 519,
     "chapters": 73,
     "parts": 9
   }
