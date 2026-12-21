@@ -56,7 +56,7 @@ def test_the_mission_course_beats_the_deck(monkeypatch, tmp_path):
     assert preflight.course_for(run) == 'deck_pool'
 
 
-FLOWING = 'sending camera flow (FLOW_CAP)'
+FLOWING = 'sending camera flow (FLOW_CAP); the board is accepting'
 
 
 def _producer(interval=2 / 15, latency=0.06, t0=100.0, window=3.0, drop=None, dies_at=None):

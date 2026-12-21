@@ -335,8 +335,13 @@ class VisionLinkMixin:
                                     'non-positive variance')
             return
         self._flow_uplink_last_s = host_s
+        # Sent is not accepted: the board's own counts say which (#810), and a
+        # status that said only 'sending' read the same whether it took them or not.
+        verdict = getattr(self.fc, 'board_velocity_verdict', lambda: '')()
         self._vel_uplink_echo(msg, 'sending camera flow (FLOW_CAP)' +
-                              (f', {arm_why}: turns read as sideways motion' if arm_why else ''),
+                              (f', {arm_why}: turns read as sideways motion' if arm_why else '') +
+                              (f'; the board is {verdict}' if verdict else
+                               '; the board has not counted a sample'),
                               sent_xy=(vx, vy))
         self._flow_uplink_n += 1
         if self._flow_uplink_n == 1:

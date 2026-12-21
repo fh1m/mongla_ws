@@ -349,6 +349,11 @@ class SrotUplink:
         if counts is None:
             counts = self._vel_counts = {}
         last = counts.get(name)
+        if last is not None and value < last[0]:
+            # A count that goes back is a new boot: the old growth says nothing
+            # about this one, and a later single count must not read as service.
+            counts.clear()
+            last = None
         grew = last is not None and value > last[0]
         counts[name] = (value, now, now if grew else (last[2] if last else None))
 
@@ -371,6 +376,8 @@ class SrotUplink:
         ok, rej = recent(sp.VEL_ACCEPTED_NAME), recent(sp.VEL_REJECTED_NAME)
         if ok is None and rej is None:
             return ''
+        if ok and rej:
+            return 'accepting, with rejects'
         if ok:
             return 'accepting'
         if rej:
