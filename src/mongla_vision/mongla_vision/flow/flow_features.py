@@ -208,3 +208,55 @@ def forward_backward_error(prev_gray, next_gray, prev_pts, next_pts,
         lost = ~np.asarray(st_b).reshape(-1).astype(bool)
         err[lost] = np.inf          # never silently pass an unmatched point
     return err
+
+
+class ChainedTracks:
+    """The control flow's anchor points, tracked frame to frame to the end of the baseline.
+
+    One LK jump from the anchor to a frame 0.12 s later moves the image 33 px at
+    0.3 m/s and 0.8 m, 55 px at 0.5 m/s: past what the pyramid recovers on a fine
+    floor texture, and the wrong match it settles on is coherent, so it passes the
+    forward-backward and dispersion gates (tools/studies/synthetic_floor.py,
+    measured-bars). Tracking through every processed frame keeps each step a few
+    pixels; each step is forward-backward checked and a point that fails once is
+    dropped for good, so the measurement is still anchor to now over the baseline.
+    """
+
+    def __init__(self, gray, points, t: float):
+        self.anchor_gray = gray
+        self.anchor_pts = points
+        self.started = float(t)
+        self._prev = gray
+        self._cur = None if points is None else np.array(points, dtype=np.float32, copy=True)
+        self._alive = (None if points is None
+                       else np.ones(len(points), dtype=bool))
+
+    def step(self, gray, lk_params, fb_px: float) -> None:
+        """Track the live points from the last frame into `gray`."""
+        import cv2
+        if self._cur is None or not self._alive.any():
+            self._prev = gray
+            return
+        idx = np.flatnonzero(self._alive)
+        pts = self._cur[idx]
+        nxt, st, _ = cv2.calcOpticalFlowPyrLK(self._prev, gray, pts, None, **lk_params)
+        if nxt is None or st is None:
+            self._alive[:] = False
+            return
+        ok = np.asarray(st).reshape(-1).astype(bool)
+        if fb_px > 0.0:
+            fb = forward_backward_error(self._prev, gray, pts, nxt, lk_params)
+            ok &= fb is not None and (fb <= fb_px)
+        self._cur[idx] = nxt
+        self._alive[idx[~ok]] = False
+        self._prev = gray
+
+    def pairs(self):
+        """(anchor points, current points, status (N,1) uint8) for the robust fit."""
+        if self._cur is None:
+            return None, None, None
+        return self.anchor_pts, self._cur, self._alive.astype(np.uint8).reshape(-1, 1)
+
+    @property
+    def alive(self) -> int:
+        return 0 if self._alive is None else int(self._alive.sum())
