@@ -1076,9 +1076,11 @@ it that way.
 
 <p align="center"><img src="docs/imgs/readme/cores.webp" alt="The ESP32 two cores as orbits: core 1 runs sensors, control and DShot at 500 Hz; core 0 runs MAVLink, the display, LoRa and the SD card." width="46%"></p>
 
-**The hull**, read from the CAD: **702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods),
-fineness 4.04. Four ⌀84 mm tunnels (lateral pair 353.1 mm apart, vertical pair 519.0 mm), one
-axial pusher, two roll thrusters: **seven thrusters, all six axes actuated.**
+**The hull**, read from the CAD: **702.0 × 176.1 × 171.1 mm** body, fineness 4.04, and
+409.6 mm across the foam shell of the next hull. Four ⌀84 mm tunnels (lateral pair 350.0 mm
+apart, vertical pair 519.0 mm), one axial pusher, two roll thrusters 240.3 mm apart: **seven
+thrusters, all six axes actuated.** The hull that swam had its roll pair 231.5 mm apart, and the
+board still flies that geometry (`FRAME_CLASS` 4) until the shell is in the water.
 
 > [!CAUTION]
 > **A fresh board flies a different vehicle.** Its default `FRAME_CLASS` 0 is the old Dubomini's
@@ -1094,7 +1096,7 @@ keeps flying the hull that swam until the shell is built and its frame is rebuil
 ([measured-bars §136](.claude/context/measured-bars.md)).
 
 **[Turn the hull in your hand](docs/assets/cad/arati-hull.stl)** (GitHub opens it in 3D), or
-[take it apart on the front page](https://compasless.github.io/arati_ws/#body), 40 bodies on a fader.
+[take it apart on the front page](https://compasless.github.io/arati_ws/#body), 95 bodies on a fader.
 
 
 ### The computer inside: Kutum

@@ -4,6 +4,10 @@
     PYTHONNOUSERSITE=1 env -u PYTHONPATH ~/.venvs/cad/bin/python -I \\
         tools/site/hull_elevations.py Arati.step [-o docs/assets/diagrams/hull-elevations.svg]
 
+    # an Onshape REST STEP, which names every product '0' and is in Onshape's
+    # axes: names and the frame come from the same assembly's onshape_dump.js
+    ... hull_elevations.py rest.step --dump hull.dump --origin-mm X Y Z
+
 A real drawing, not a trace of a picture: OpenCascade's exact hidden-line
 removal (HLRBRep) projects every solid of the assembly and keeps the edges a
 viewer would see -- sharp edges, smooth-surface seams and silhouettes -- as
@@ -30,10 +34,11 @@ from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.GCPnts import GCPnts_QuasiUniformDeflection
 from OCP.HLRAlgo import HLRAlgo_Projector
 from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
-from OCP.TopAbs import TopAbs_EDGE
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_SOLID
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS
-from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Trsf
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import step_to_glb  # noqa: E402
@@ -134,20 +139,78 @@ def svg(views, envelope_mm) -> str:
     return '\n'.join([head, *body, '</svg>', ''])
 
 
+# A REST solid and its dump part: bounding boxes this close, AND one to one.
+# Measured on the shell hull (2026-12-22): 86 parts agree to 0.01 mm, two shell
+# panels to 0.59 mm, and all seven propellers to 3.89 mm, always along the shaft
+# at the hub, where the B-rep and Onshape's display mesh disagree.
+MATCH_MM = 5.0
+
+
+def named_from_dump(found, dump: Path):
+    """(name, solid) for every solid of a REST STEP, in the STEP axes.
+
+    Onshape's REST STEP folds a Part Studio's bodies into one product and names
+    them all '0'. The dump of the same assembly has every instance's name and
+    exact placement, so each solid takes the name of the instance whose bounding
+    box it matches. A solid that matches none is refused, never guessed."""
+    import numpy as np
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    _, rows = step_to_glb.read_dump(dump)
+    boxes = np.asarray([r[4] for r in rows], float)
+    t = gp_Trsf()       # (x, y, z)_step = (x, z, -y)_onshape, a rotation
+    t.SetValues(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0)
+    out, taken = [], set()
+    for _, _, shape, _, _ in found:
+        ex = TopExp_Explorer(shape, TopAbs_SOLID)
+        while ex.More():
+            solid = BRepBuilderAPI_Transform(ex.Current(), t, True).Shape()
+            ex.Next()
+            b = Bnd_Box()
+            BRepBndLib.AddOptimal_s(solid, b, False, False)   # tight: splines too
+            err = np.abs(boxes - np.asarray(b.Get())).max(1)
+            i = int(err.argmin())
+            if err[i] > MATCH_MM:
+                raise SystemExit(f'a solid matches no dump part (nearest {rows[i][0]}, '
+                                 f'{err[i]:.2f} mm): not the same assembly?')
+            if i in taken:
+                raise SystemExit(f'two solids match {rows[i][1]}: the names would be guessed')
+            taken.add(i)
+            out.append((rows[i][0], solid))
+    if len(taken) != len(rows):
+        raise SystemExit(f'{len(rows) - len(taken)} dump parts have no solid: not the same assembly?')
+    return out, boxes
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=(__doc__ or '').split('\n')[0])
     ap.add_argument('step', type=Path)
     ap.add_argument('-o', '--out', type=Path, default=DEFAULT_OUT)
+    ap.add_argument('--dump', type=Path,
+                    help="the same assembly's onshape_dump.js output: names, axes, envelope")
+    ap.add_argument('--origin-mm', type=float, nargs=3,
+                    help="with --dump: the hull origin in the dump's axes")
     a = ap.parse_args(argv)
-    geo = yaml.safe_load(GEOMETRY.read_text())
     _doc, st, ct = step_to_glb.read(a.step)
     found = step_to_glb.leaves(st, ct)
+    if a.dump:
+        if not a.origin_mm:
+            raise SystemExit('--dump needs --origin-mm')
+        named, boxes = named_from_dump(found, a.dump)
+        origin = a.origin_mm
+        envelope = [round(float(boxes[:, k + 3].max() - boxes[:, k].min()), 1) for k in range(3)]
+    else:
+        geo = yaml.safe_load(GEOMETRY.read_text())
+        named = [(name, shape) for _, name, shape, _, _ in found]
+        origin = geo['frame']['origin_in_step_mm']
+        envelope = geo['envelope_mm']['vehicle']
     groups = {'hull': [], 'thrusters': []}
-    for _, name, shape, _, _ in found:
+    for name, shape in named:
         groups['thrusters' if name.startswith(step_to_glb.THRUSTER_PARTS) else 'hull'].append(shape)
-    views = {v: project(groups, geo['frame']['origin_in_step_mm'], v) for v in VIEWS}
-    a.out.write_text(svg(views, geo['envelope_mm']['vehicle']))
-    print(f'{len(found)} solids -> {a.out} ({a.out.stat().st_size // 1024} KB)')
+    views = {v: project(groups, origin, v) for v in VIEWS}
+    a.out.write_text(svg(views, envelope))
+    print(f'{len(named)} solids ({len(groups["thrusters"])} thruster parts) -> '
+          f'{a.out} ({a.out.stat().st_size // 1024} KB)')
 
 
 if __name__ == '__main__':

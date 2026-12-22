@@ -14,11 +14,11 @@ THRUSTERS = model.thrusters(GEOMETRY)
 
 
 def test_the_hull_is_the_cads_size_along_the_body_axes():
-    """702 x 319.5 x 171.1 mm (`hull_geometry.yaml` envelope, roll pods
-    included): long along x, the width across y, the height down z. A wrong
-    axis swap fails here."""
+    """702 x 409.6 x 171.1 mm (`hull_geometry.yaml` envelope of the shell
+    hull, the mesh that is drawn): long along x, the width across y, the height
+    down z. A wrong axis swap fails here."""
     import yaml
-    vx, vy, vz = yaml.safe_load(GEOMETRY.read_text())['envelope_mm']['vehicle']
+    vx, vy, vz = yaml.safe_load(GEOMETRY.read_text())['envelope_mm']['shell']
     pos, _, idx = model.load(HULL)
     ext = (pos.max(0) - pos.min(0)) * 1000.0
     assert abs(ext[0] - vz) < 2.0, ext
