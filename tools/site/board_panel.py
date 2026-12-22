@@ -2,7 +2,7 @@
 """The live board reading, as a figure on the page.
 
 `tools/site/board_snapshot.py` connects to the SROT board and writes
-docs/data/board.json. This renders that file into docs/index.html between the
+docs/data/board.json. This renders that file into its room (docs/*.html) between the
 `board:begin` / `board:end` markers: what the board says about itself at the
 moment it was asked, including the line where it prints its own configuration.
 

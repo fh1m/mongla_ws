@@ -264,7 +264,8 @@ def test_each_water_log_is_an_armed_dive(name):
 # ── the public pages ────────────────────────────────────────────────────────
 def _surfaces() -> dict[str, str]:
     names = [f for f in _tracked()
-             if (f.endswith('.md') or f in ('docs/index.html', 'CITATION.cff'))
+             if (f.endswith('.md') or f == 'CITATION.cff'
+                 or (f.startswith('docs/') and f.endswith('.html')))
              and not f.startswith(HISTORICAL)]
     return {f: (ROOT / f).read_text(errors='replace') for f in sorted(names)
             if (ROOT / f).is_file()}

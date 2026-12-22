@@ -1,0 +1,7 @@
+<header class="topbar"><div class="topbar__in">
+  <a class="topbar__home" href="{{ '/' | relative_url }}">Arati</a>
+  <nav aria-label="Rooms">
+{% for r in site.data.rooms %}    <a href="{{ r.url }}"{% if page.room == r.id %} aria-current="page"{% endif %}>{{ r.name }}</a>
+{% endfor %}    <a href="https://github.com/Compasless/arati_ws">Source</a>
+  </nav>
+</div></header>

@@ -1,0 +1,304 @@
+---
+layout: room
+room: water
+title: "The water"
+description: "The medium, the lens it makes of itself, and what happened when we got in."
+---
+<section id="medium" data-chapter="the medium">
+ <div class="wrap">
+  <h2 class="col">Everything down here fights you.</h2>
+  <p class="lede col quiet">Not as a metaphor. Each line is a force acting on a decision the
+    software has to make, and each one is why some ordinary technique does not survive contact
+    with the medium.</p>
+  <table class="ledger">
+   <thead><tr><th>the medium does this</th><th>so this breaks</th><th>what we measured</th></tr></thead>
+   <tbody>
+    <tr><td data-l="the medium does this">Absorbs red first, then everything</td><td data-l="so this breaks">Colour thresholds, contrast tricks</td>
+        <td class="num" data-l="what we measured">17 preprocessing configs, never once positive</td></tr>
+    <tr><td data-l="the medium does this">Bends light at the port glass</td><td data-l="so this breaks">Any angle taken in air</td>
+        <td class="num" data-l="what we measured">63.8° measured in air → 46.7° in water by Snell</td></tr>
+    <tr><td data-l="the medium does this">Blocks radio entirely</td><td data-l="so this breaks">Telemetry, GPS, remote intervention</td>
+        <td class="num" data-l="what we measured">2.4 GHz kill link dead 15 cm down</td></tr>
+    <tr><td data-l="the medium does this">Carries 800× the mass of air</td><td data-l="so this breaks">Any controller tuned for a drone</td>
+        <td class="num" data-l="what we measured">added mass 1.0× displacement broadside</td></tr>
+    <tr><td data-l="the medium does this">Moves while you are deciding</td><td data-l="so this breaks">Position held by dead reckoning</td>
+        <td class="num" data-l="what we measured">0.12 m/s current → 1.374 m of drift in 40 s</td></tr>
+    <tr><td data-l="the medium does this">Hides the thing you were tracking</td><td data-l="so this breaks">Detectors that assume continuity</td>
+        <td class="num" data-l="what we measured">71 real detection gaps, catalogued</td></tr>
+   </tbody>
+  </table>
+<!-- colour:begin -->
+  <figure class="colour" aria-label="Mean colour channel level per venue, measured over 119 real frames">
+   <ol class="colour__rows"><li><div class="colour__head"><b>Mirpur</b><span class="silk">47 frames</span></div><div class="chan chan--r"><span class="silk">r</span><i style="--w:43.7%"></i><b>82</b></div><div class="chan chan--g"><span class="silk">g</span><i style="--w:100.0%"></i><b>188</b></div><div class="chan chan--b"><span class="silk">b</span><i style="--w:93.6%"></i><b>176</b></div></li><li><div class="colour__head"><b>RoboSub</b><span class="silk">42 frames</span></div><div class="chan chan--r"><span class="silk">r</span><i style="--w:36.4%"></i><b>71</b></div><div class="chan chan--g"><span class="silk">g</span><i style="--w:100.0%"></i><b>195</b></div><div class="chan chan--b"><span class="silk">b</span><i style="--w:97.0%"></i><b>189</b></div></li><li><div class="colour__head"><b>Final run</b><span class="silk">30 frames</span></div><div class="chan chan--r"><span class="silk">r</span><i style="--w:100.0%"></i><b>174</b></div><div class="chan chan--g"><span class="silk">g</span><i style="--w:99.6%"></i><b>174</b></div><div class="chan chan--b"><span class="silk">b</span><i style="--w:99.6%"></i><b>174</b></div></li></ol>
+   <figcaption>Mean red, green and blue over <strong>119</strong> frames of our own 2025 footage — every 20th frame of each venue's folders, original captures with no HUD overlay — each venue scaled to its own brightest channel. At <strong>RoboSub</strong> red falls to <strong>36%</strong> of the strongest channel. Final run comes back level — that footage is near-neutral, which says the camera or its white balance differed, not that the water there was kinder. Two venues, two answers, from the same pipeline: that is why the number is measured per venue instead of quoted once. Measured by <code>tools/studies/colour_loss.py</code>.</figcaption>
+  </figure>
+  <!-- colour:end -->
+
+  <figure class="panel scrollable">
+   <img src="assets/diagrams/field-of-view.svg" alt="Two cones from one lens: 63.8 degrees measured in air, 46.7 in water through a flat port by Snell's law" loading="lazy" width="1160" height="470">
+   <figcaption>One lens, two fields of view. We calibrated it in air; the vehicle swims
+     in water, and a flat port refracts. The 27 % the water takes is 27 % of the course a
+     search pattern believes it is sweeping.</figcaption>
+  </figure>
+
+  <figure class="diff-fig">
+   <div class="diff" style="--pos:50%">
+     <img src="imgs/water-murky.webp" alt="The same simulated gate in murky water" loading="lazy" width="640" height="480">
+     <img class="diff__top" src="imgs/water-clear.webp" alt="The same simulated gate in clear water" loading="lazy" width="640" height="480">
+     <i class="diff__line" aria-hidden="true"></i>
+     <span class="diff__k diff__k--l">[ clear ]</span><span class="diff__k diff__k--r">[ murky ]</span>
+     <input class="diff__range" type="range" min="0" max="100" value="50"
+       aria-label="Drag to compare clear and murky water">
+   </div>
+   <figcaption><strong>Simulated</strong>: the same gate, one turbidity parameter apart — drag to
+     compare. This is the single variable that decides whether a run scores or ends, which is
+     why the simulator we rehearsed in modelled it at all. The real water is <a href="#water-real">further down</a>, and every
+     threshold behind these rows is in
+     <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/measured-bars.md">measured-bars.md</a>
+     with its method beside it.</figcaption>
+  </figure>
+
+  <figure>
+   <div class="strip">
+     <img src="imgs/pool-glide.webp" alt="The vehicle gliding through the test pool" loading="lazy" width="900" height="600">
+     <img src="imgs/pool-top.webp" alt="The test pool seen from above" loading="lazy" width="760" height="1139">
+   </div>
+  </figure>
+   <blockquote class="pull">“For a successful technology, reality must take precedence over public relations, for nature <em>cannot be fooled</em>.”
+   <footer>Richard Feynman · Rogers Commission, Appendix F · 1986</footer></blockquote>
+ </div>
+</section>
+
+<section id="optics" data-chapter="the water lens">
+ <div class="wrap">
+  <p class="mark">Play with it <i>//</i> the lens the water grinds for you</p>
+  <h2 class="col">Water takes a third of the picture, before the first pixel is read.</h2>
+  <p class="lede col quiet">A camera's field of view is a property of the lens, and every
+    datasheet states it for air. Put the same camera behind a flat window in water and the number
+    is simply no longer true: rays bend as they cross the glass, the cone narrows, and the edges
+    of the world quietly leave the frame. Nothing warns you. The image is still sharp, still
+    centred, still the same 640 pixels wide — it just contains less world.</p>
+
+  <div class="lab">
+   <div class="lab__stage">
+    <canvas id="snell-view" width="900" height="380" role="img"
+      aria-label="Plan view of the camera's cone in air and in water, with a prop at a set range"></canvas>
+    <div class="lab__read">
+      <div><span class="silk silk--b">cone in air</span><b id="snell-air">—</b></div>
+      <div><span class="silk silk--b">cone in water</span><b id="snell-wat">—</b></div>
+      <div><span class="silk silk--b">world in frame</span><b id="snell-w">—</b></div>
+      <div><span class="silk silk--b">the prop</span><b id="snell-fit">—</b></div>
+    </div>
+   </div>
+   <div class="lab__knobs">
+    <label class="knob"><span class="silk silk--b">range to the prop</span>
+      <input type="range" id="snell-d" min="0.4" max="6" step="0.05" value="2">
+      <output id="snell-d-o">2.00 m</output>
+      <em>How far ahead the thing you are trying to see is. The cone is an angle, so everything
+        below scales with this one number.</em></label>
+    <label class="knob"><span class="silk silk--b">how wide the prop is</span>
+      <input type="range" id="snell-w-in" min="0.3" max="3" step="0.05" value="1.2">
+      <output id="snell-w-o">1.20 m</output>
+      <em>A gate, a board, a bin. If it does not fit in the cone at the range you approach from,
+        no detector on earth will find all of it.</em></label>
+    <label class="knob"><span class="silk silk--b">refractive index of the medium</span>
+      <input type="range" id="snell-n" min="1" max="1.34" step="0.001" value="1.333">
+      <output id="snell-n-o">1.333 — sea water</output>
+      <em>Drag it to 1.000 and you are back in the lab, holding the air calibration. Every value in
+        between is the same camera, the same lens, a different world.</em></label>
+    <div class="lab__presets">
+      <button class="key" type="button" data-snell="2,1.2,1.333">in the water</button>
+      <button class="key" type="button" data-snell="2,1.2,1">on the bench</button>
+      <button class="key" type="button" data-snell="1.1,1.2,1.333">close enough to fit</button>
+      <button class="key" type="button" data-snell="4,2.4,1.333">a wide prop, far off</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>Why the cone narrows</h3>
+    <p class="quiet">A flat port is a pane of glass with water on one side and air on the other. A
+      ray arriving from the water at angle <em>θ<sub>w</sub></em> leaves into the air at
+      <em>θ<sub>a</sub></em>, and Snell's law fixes the relationship:
+      <span class="num">n<sub>w</sub> sin θ<sub>w</sub> = sin θ<sub>a</sub></span>. The sensor
+      still accepts rays out to its own half-angle, so the half-angle it accepts
+      <em>in the water</em> is <span class="num">asin(sin θ<sub>a</sub> / n<sub>w</sub>)</span> —
+      always smaller. The cone does not move or blur; it shrinks.</p>
+    <p class="quiet">This is also why the picture is not simply cropped. The bending is
+      angle-dependent, so a straight line near the edge comes back curved, and a pixel's bearing
+      is not the bearing the pinhole model would give it. That correction lives in
+      <a href="https://github.com/Compasless/arati_ws/blob/main/src/arati_vision/arati_vision/optics.py"><code>optics.py</code></a>,
+      and it is applied before any pixel becomes a direction.</p>
+   </div>
+   <div>
+    <h3>What we measured, and what is still owed</h3>
+    <p class="quiet">We measured the lens in air: <span class="num">63.8°</span>, from 25 views,
+      with the result checked against a tape before it was trusted. Snell, from the index of water
+      alone, puts it at <span class="num">46.7°</span> behind a flat port. That second number is
+      computed, not measured: no camera of ours has been calibrated underwater yet, and until one
+      is, the air calibration and the physics are all that stand behind it. The underwater check
+      is on the first pool day's list.</p>
+    <p class="quiet">The cost of using the air figure is not a blurry picture. It is
+      every bearing being wrong by a growing amount toward the edges, every range estimate built
+      on that bearing being wrong with it, and a standoff distance chosen so that a prop
+      <em>fits</em> — computed against a cone <span class="num">37&#8239;%</span> wider than the
+      one the vehicle actually has.</p>
+    <blockquote class="pull">A number measured in air is not a number about the vehicle. It is a
+      number about <em>the lab</em>.</blockquote>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="archive" data-chapter="the rehearsal">
+ <div class="wrap">
+  <p class="mark">The rehearsal <i>//</i> 4,925 synthetic frames, and the stack run over them</p>
+  <h2 class="col">First, we rehearse in water we built.</h2>
+  <p class="lede col quiet"><strong>Everything in this section is synthetic</strong> — frames
+    rendered by our own simulator, scored by a detector trained on simulator imagery. It is a
+    rehearsal, and calling it anything else would be the exact mistake this project exists to
+    refuse. What it does prove is that the pipeline runs end to end: the true detections are
+    handed to the same <code>render_ui_strip()</code> the vehicle draws with, so the operator
+    display below is real even though the water is not.</p>
+
+  <div class="hud-pair">
+  <figure class="hero-render">
+   <img src="imgs/hud/hud_clear.webp" alt="The operator display on a clear-water frame: seven detections including the gate at 0.93 confidence, with the aim line from frame centre to the primary target" loading="lazy" width="1700" height="1518">
+   <figcaption><strong>Simulated clear water.</strong> Seven detections — the gate at
+     <span class="num">0.93</span>, a flare at <span class="num">0.92</span>, three drums, the
+     pinger drum. The red box is the primary; the line runs from frame centre to it, and its
+     length <em>is</em> the error the controller is closing.</figcaption>
+  </figure>
+
+  <figure class="hero-render">
+   <img src="imgs/hud/hud_murky.webp" alt="The operator display on a murky-water frame: four detections, the gate still held at 0.98" loading="lazy" width="1700" height="1518">
+   <figcaption><strong>Simulated murky water, same detector, same weights.</strong> Four detections instead
+     of seven — but the gate survives at <span class="num">0.98</span>. The flares are what the
+     water takes first — which is the argument for training on the water you will actually swim in,
+     and the reason the next section exists.</figcaption>
+  </figure>
+  </div>
+
+  <p class="col quiet" style="margin-top:30px">And the honest half: across the thirteen sessions,
+    two returned <strong>no detections at all</strong> under these weights — they are a different
+    course with a different class set. That is a fact about the model, not about the water, and it
+    is here because a showcase that only shows the frames where the detector performed is a
+    showcase of nothing.</p>
+
+  <table class="ledger">
+   <thead><tr><th>session</th><th>frames</th><th>richest frame</th><th>best confidence</th></tr></thead>
+   <tbody>
+    <tr><td>sim_transit_clear</td><td class="num">1,120</td><td class="num">7 detections</td><td class="num">0.93</td></tr>
+    <tr><td>sim_transit_murky</td><td class="num">1,198</td><td class="num">—</td><td class="num">—</td></tr>
+    <tr><td>rs_bbox</td><td class="num">894</td><td class="num">—</td><td class="num">—</td></tr>
+    <tr><td>sim_clear</td><td class="num">309</td><td class="num">5 detections</td><td class="num">0.60</td></tr>
+    <tr><td>sim_murky</td><td class="num">312</td><td class="num">4 detections</td><td class="num">0.98</td></tr>
+    <tr><td>gate_approach ×3</td><td class="num">421</td><td class="num">0 detections</td><td class="num">wrong class set</td></tr>
+    <tr><td>drum_orbit</td><td class="num">127</td><td class="num">2 detections</td><td class="num">0.69</td></tr>
+   </tbody>
+  </table>
+  <p class="quiet" style="font-size:.9rem;max-width:66ch;margin-top:16px">Every session carries its
+    own <code>meta.json</code>, its class list, ground-truth labels from the simulator's
+    bounding-box sensor, and the video it came from — 27 classes across both competitions.</p>
+   <blockquote class="pull">Clean water teaches you the shape of the task. It teaches you <em>nothing</em> about the task.
+   <footer>the rehearsal</footer></blockquote>
+ </div>
+</section>
+
+<section id="water-real" data-chapter="the water">
+ <div class="wrap">
+  <p class="mark">The water <i>//</i> three venues, real weights, real footage</p>
+  <h2 class="col">Then we find out what the water was actually like.</h2>
+  <p class="lede col quiet">These are photographs. The weights are the ones trained during the
+    2025 season; the frames come from the 20&#8239;GB archive recorded at a pool in Mirpur and at
+    RoboSub in Arizona. Six scenes, <strong>3,345 real frames scanned</strong>, every frame
+    chosen by searching its folder for the richest one — never picked by hand.</p>
+
+  <div class="plate plate--hud">
+   <figure><figcaption>Mirpur · gate</figcaption>
+     <img src="imgs/real/mirpur-gate.webp" alt="A gate structure in a turquoise indoor pool at Mirpur, the real detector boxing shark_gate at 0.85" loading="lazy" width="1700" height="1518"></figure>
+   <figure><figcaption>RoboSub · bins</figcaption>
+     <img src="imgs/real/robosub-bins.webp" alt="The bins prop on an outdoor pool floor under hard sun caustics, detected at 0.94" loading="lazy" width="1700" height="1518"></figure>
+   <figure><figcaption>Final run · bins</figcaption>
+     <img src="imgs/real/final-run-bins.webp" alt="The competition bin tray with its sawfish and shark placards, both read by the real detector" loading="lazy" width="1700" height="1518"></figure>
+   <figure><figcaption>RoboSub · torpedo</figcaption>
+     <img src="imgs/real/robosub-torpedo.webp" alt="The torpedo board underwater, the real detector finding the board and its openings" loading="lazy" width="1700" height="1518"></figure>
+   <figure><figcaption>Mirpur · torpedo</figcaption>
+     <img src="imgs/real/mirpur-torpedo.webp" alt="The torpedo board in the hazier Mirpur water, the detector still separating board from opening" loading="lazy" width="1700" height="1518"></figure>
+   <figure><figcaption>RoboSub · octagon</figcaption>
+     <img src="imgs/real/robosub-octagon.webp" alt="Looking up toward the surface at the octagon, detected at 0.91" loading="lazy" width="1700" height="1518"></figure>
+  </div>
+
+  <p class="col quiet" style="margin-top:26px">Look at the third one. The machine is not finding
+    "a bin" — it is reading the <strong>sawfish</strong> and the <strong>shark</strong> printed on
+    the two openings, <code>bin_shaw_fish</code> and <code>bin_shark</code>, both at
+    <span class="numr">0.84</span>. Which opening you drop into is the whole task, and that
+    distinction is what a season was spent teaching it.</p>
+
+  <table class="ledger">
+   <thead><tr><th>venue</th><th>what the water is like</th><th>task</th><th>frames</th><th>best</th></tr></thead>
+   <tbody>
+    <tr><td>Mirpur</td><td>Indoor, turquoise, hazy — contrast falls off within a few metres</td><td>gate</td><td class="num">550</td><td class="numr">shark_gate 0.85</td></tr>
+    <tr><td>Mirpur</td><td>Same pool, closer in</td><td>torpedo</td><td class="num">378</td><td class="numr">shaw_fish_hole 0.94</td></tr>
+    <tr><td>RoboSub, Arizona</td><td>Outdoor, bright, hard moving sun caustics across the floor</td><td>bins</td><td class="num">639</td><td class="numr">bin 0.94</td></tr>
+    <tr><td>RoboSub, Arizona</td><td>Same pool, mid-water</td><td>torpedo</td><td class="num">775</td><td class="numr">shark_torpedo 0.95</td></tr>
+    <tr><td>RoboSub, Arizona</td><td>Looking up toward the surface</td><td>octagon</td><td class="num">410</td><td class="numr">octagon 0.91</td></tr>
+    <tr><td>Final run</td><td>Close over the prop, the placards legible</td><td>bins</td><td class="num">593</td><td class="numr">bin_shark 0.90</td></tr>
+   </tbody>
+  </table>
+
+  <p class="col quiet" style="margin-top:30px">Mirpur and Arizona are not the same problem. One is
+    hazy and even; the other is bright, with caustics that sweep the floor and look exactly like
+    motion. A threshold tuned in one is wrong in the other — which is why every number in this
+    stack carries the conditions it was taken under, and why the rehearsal modelled caustics at
+    all.</p>
+
+  <p class="col quiet">The archive is 20&#8239;GB and stays out of this repository. What ships is
+    six stills and a <code>manifest.json</code> naming the exact source frame behind each one, so
+    any figure here can be re-derived with
+    <a href="https://github.com/Compasless/arati_ws/blob/main/tools/site/render_real_stills.py">one command</a>.</p>
+   <blockquote class="pull">The real footage did not make the detector look worse. It made our <em>assumptions</em> look worse.
+   <footer>the archive</footer></blockquote>
+ </div>
+</section>
+
+<section id="pool" data-chapter="the pool">
+ <div class="wrap">
+  <p class="mark">The pool <i>//</i> what two days of water taught the control loops</p>
+  <h2 class="col">A controller is a theory of the hull. The pool grades it.</h2>
+  <p class="lede col quiet">On 2026-12-15 Arati swam its own missions, untethered, and the board
+    recorded every loop at 20 Hz. That evening each hold was scored against bars written before
+    the run. The loops that held were left alone. The ones that did not were rebuilt and checked
+    on the firmware's own code before the next water day. Every row below is one of them.</p>
+
+  <figure class="poolfig">
+   <img src="imgs/dive-plunge.svg" alt="Depth against time for a dive to 0.2 m: the board's target ramp, the hull in water on 2026-12-15 going 14.5 cm past it, and the firmware's model of the same vehicle with the loop that swam, which repeats the plunge, and with the cascade that replaced it, which stops near the goal" loading="lazy" width="760" height="340">
+   <figcaption>The plunge. A hull that floats needs a hard push to break the surface, and the depth
+     loop's integral remembers that push: once under, it kept pushing, and every dive went 4.7 to
+     14.5 cm too deep. The fix asks the loop for a vertical <i>speed</i>, clamped at 0.10 m/s, and
+     reseats the integral at the hold trim when the hull is fully under. Solid lines were
+     measured in water. Dashed lines are the firmware's own depth code on a model of that hull,
+     not water: the cascade is built, never flown.</figcaption>
+  </figure>
+
+  <table class="ledger">
+   <thead><tr><th>what the water said</th><th>what the loop became</th><th>state</th></tr></thead>
+   <tbody>
+    <tr><td>every dive went 4.7 to 14.5&#8239;cm past 0.2&#8239;m: the integral carried the surface push under</td><td>a cascade: depth error asks a speed, clamped; the integral reseated at a learned trim. 1.4&#8239;cm in the model, over 30 dives</td><td>built</td></tr>
+    <tr><td>its first bar measured overshoot only; a drawing showed the hull floating 6.5&#8239;cm back up</td><td>the rise back is barred too, on five noise draws, and the velocity gain went from 1.2 to 2.0</td><td>built</td></tr>
+    <tr><td>what was left of the jerk was the D term reading 4&#8239;cm barometer steps</td><td>the board fuses its accelerometer into the depth rate: 2.6x less noise on the same data</td><td>built</td></tr>
+    <tr><td>a 15&#8239;% motor floor made the vertical pair bang-bang between off and full floor</td><td>the default floor is 3&#8239;%</td><td>water</td></tr>
+    <tr><td>the gains tuned for the old eight-thruster hull were four times too stiff in roll</td><td>a fresh board flies the set that swam</td><td>water</td></tr>
+    <tr><td>two relative 90s summed to 184 degrees: each overshot</td><td>missions turn to absolute headings; the turn brakes on the curve its shaped rate can follow, and holds its rate integral until near the heading</td><td>water, then built</td></tr>
+    <tr><td>turns lagged by 6.8&#8239;deg/s, which feedback alone cannot remove</td><td>a yaw rate feedforward fitted on those turns, 0.08</td><td>built</td></tr>
+   </tbody>
+  </table>
+
+  <p class="col quiet">The lesson under all of them: <b>a bar only sees what it measures</b>. The
+    plunge was found by a review written before the run; the rise back was found by drawing the
+    fix. The loop is written down, with the next day's A/B for each row and its bars, in
+    <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/platform/water-test-loop.md">the water-test loop</a>
+    and <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/measured-bars.md">the ledger</a> (sections 122 to 128).</p>
+ </div>
+</section>

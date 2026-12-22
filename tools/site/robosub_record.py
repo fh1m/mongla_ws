@@ -7,7 +7,7 @@ own log. This tool makes the official "Scores Master" sheets the one source:
   * `--fetch` downloads each year's published master sheet (CSV export of the
     public Google Sheet), pulls the team's column round by round, and caches it
     in docs/data/robosub.json -- so the page can be checked offline;
-  * without `--fetch` it renders the cached record into docs/index.html between
+  * without `--fetch` it renders the cached record into its room (docs/*.html) between
     the `record:begin` / `record:end` markers.
 
 Both results belong to the university programme's vehicles, which flew the old

@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 STATS = ROOT / 'docs' / 'stats.json'
 README = ROOT / 'README.md'
 SITE = ROOT / 'docs' / 'index.html'
+EVIDENCE = ROOT / 'docs' / 'evidence.html'
 
 # Display order and the one-line summary of what each suite holds.
 SUITES = (
@@ -166,6 +167,8 @@ def edits(s: dict) -> dict[Path, list[tuple[str, str]]]:
         SITE: [
             (r'(<span class="silk">Tests</span><b>)[\d ]+(</b><span>passing, )[^<]*(</span>)',
              rf'\g<1>{num(s["passed"])}\g<2>{_failing(s)}\g<3>'),
+        ],
+        EVIDENCE: [
             (r'(Suites</span><b>)[\d ]+(</b><span>passing across )\w+ suites; \d+ failed(</span>)',
              rf'\g<1>{num(s["passed"])}\g<2>{_words(n)} suites; {s["failed"]} failed\g<3>'),
         ],

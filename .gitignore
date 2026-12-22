@@ -97,6 +97,8 @@ trt_export.log
 
 # rendered doc previews (tools/site/preview_docs.py) - look at them, never publish them
 docs/_preview_*.html
+# the whole site rendered to look at (tools/site/preview_docs.py)
+docs/_site/
 
 # rendered README preview (tools/readme_preview.html)
 docs/_readme_preview.html

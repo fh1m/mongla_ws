@@ -1,0 +1,21 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% if page.room == "home" %}Arati — an autonomy stack for autonomous underwater vehicles{% else %}{{ page.title }} — Arati{% endif %}</title>
+<meta name="description" content="{{ page.description }}">
+<meta name="theme-color" content="#000000">
+<!-- A link to a page is shared into a chat or an email as often as it is typed, and
+     without these it arrives as a bare grey box. The card carries the chart. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Arati">
+<meta property="og:title" content="{{ page.title }} — Arati">
+<meta property="og:description" content="{{ page.description }}">
+<meta property="og:url" content="{{ page.url | absolute_url }}">
+<meta property="og:image" content="{{ '/imgs/arati-banner.png' | absolute_url }}">
+<meta property="og:image:width" content="2560">
+<meta property="og:image:height" content="1100">
+<meta property="og:image:alt" content="A nautical chart: depth contours, soundings, and a dive track through the course from the gate to the octagon.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{ page.url | absolute_url }}">
+<link rel="icon" href="{{ '/assets/favicon.ico' | relative_url }}" sizes="any">
+<link rel="apple-touch-icon" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">

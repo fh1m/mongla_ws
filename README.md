@@ -1,7 +1,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/imgs/arati-banner.png">
   <source media="(prefers-color-scheme: light)" srcset="docs/imgs/arati-banner-light.png">
-  <img alt="Arati, আরতি — an autonomy stack for autonomous underwater vehicles, set as the title of a nautical chart: depth contours and soundings, a dive track through the course from the gate to the octagon, and the hull at the end of it with its sonar open. Three measured numbers: a 500 Hz control loop, 18.0 ms from photon to detection, a 46.7 degree field of view in water, computed from the air calibration by Snell's law." src="docs/imgs/arati-banner-light.png">
+  <img alt="Arati, আরতি — an autonomy stack for autonomous underwater vehicles, set as the title of a nautical chart: depth contours and soundings, a dive track through the course from the gate to the octagon, and the hull at the end of it with its sonar open. Three measured numbers: a 500 Hz control loop, 99.0 detections a second on the chip, a 46.7 degree field of view in water, computed from the air calibration by Snell's law." src="docs/imgs/arati-banner-light.png">
 </picture>
 
 # Arati
@@ -12,7 +12,7 @@ in this repository without the measurement that produced it.**
 
 <img src="docs/assets/compasless/compasless-icon-64.png" width="20" height="20" alt="The Compasless mark" align="left">&nbsp;A [Compasless](https://github.com/Compasless) project: the robotics company Fahim and Rakibul run, across aerial, marine and ground. *Find the problem. Solve it, anyhow.*
 
-[![tests](https://img.shields.io/badge/tests-7%20805%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2053.9%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20SAUVC%20video%20untethered%202026--12--18-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
+[![tests](https://img.shields.io/badge/tests-7%20805%20passing-brightgreen)](#the-tests-are-the-argument) [![control loop](https://img.shields.io/badge/control%20loop-500%20Hz-ff0000)](#1-a-control-loop-is-a-machine-that-asks-one-question) [![vision](https://img.shields.io/badge/vision-Hailo--8%20%C2%B7%2099.0%20Hz-004eff)](#4-a-neural-network-on-a-chip-that-only-does-that) [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy%20%C2%B7%20Humble-blue)](#run-it) [![water](https://img.shields.io/badge/water-RoboSub%202025%20%C2%B7%202026%20%7C%20this%20platform%3A%20SAUVC%20video%20untethered%202026--12--18-brightgreen)](docs/evidence/lineage.md) [![licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 **Lineage.** The stack this repository began as competed at **RoboSub 2026** (8th of 58,
 6 234 points) on the programme's Pixhawk vehicle, a year after the author's vision stack did
@@ -33,7 +33,8 @@ https://github.com/user-attachments/assets/cd1d2329-2eae-4112-be38-b2c8f800422b
 
 **[Watch the whole video](https://compasless.github.io/arati_ws/#sauvc-video)** (44 s, plays in the
 browser, with chapter marks) · [the file exactly as submitted](https://github.com/Compasless/arati_ws/releases/tag/sauvc-2027-prequal)
-(1080p60; the web edition differs only in its captions, which carry the name Arati) · **[what the water taught us](https://compasless.github.io/arati_ws/sauvc-2027.html)**
+(1080p60; the web edition differs only in its captions, which carry the name Arati) · **[what the water taught us](https://compasless.github.io/arati_ws/sauvc-2027.html)** ·
+**[the challenge, how we prepare and the goals](https://compasless.github.io/arati_ws/sauvc.html)**
 
 **Team Compasless has submitted Arati's pre-qualification video to the Singapore AUV Challenge
 2027. It is official; we are waiting for the judges.** Forty-four seconds and nobody at the
@@ -51,7 +52,8 @@ Then a diver turns the kill switch underwater.
 dive arrived within 1.5 cm, a 0.3 m hold read 1.1 cm sd with roll and pitch within about a
 degree, and each 90 turned 88.4 to 90.0 degrees. Three more untethered missions flew the rest
 of the board's moves: sway, back, absolute turns to 90.3 and 270.0 degrees, the arc and the
-`drive` leg. **The Arati and SROT control stack is now matured and water-tested end to end.**
+`drive` leg. **The control path, from mission command to thruster, has run
+untethered in water.**
 
 **What the pool taught us that the bench could not.** Seven faults, each fixed in the pool
 or the same night, and each fix is merged:
@@ -147,7 +149,7 @@ Take yours.
 | **taking the vehicle to the pool** | [Pool day: first command to last](#pool-day-first-command-to-last) | [When it says no](#when-it-says-no) |
 | **thinking of contributing** | [Run it](#run-it) · [The eight packages](#the-eight-packages) | [Adding a verb](#adding-a-verb-is-two-edits) — it is two edits, and `.claude/context/` has a page per package |
 | **an embedded / firmware engineer** | [What crosses the cable](#what-crosses-the-cable-44-bytes) · [The four repositories](#four-repositories-one-wire) | [`fc/srot_protocol.py`](src/arati_control/arati_control/fc/srot_protocol.py) — our single copy of the wire contract, and the [asks we have sent upstream](.claude/context/upstream/README.md) |
-| **learning robotics** (you have never built one of these) | [The fundamentals](#the-fundamentals) — control loops, PID, state estimation, optical flow, detection, underwater optics, from first principles | the **[interactive explainers](https://compasless.github.io/arati_ws/#pid)** on the site, where you can turn the gains yourself and watch it fail |
+| **learning robotics** (you have never built one of these) | [The fundamentals](#the-fundamentals) — control loops, PID, state estimation, optical flow, detection, underwater optics, from first principles | the **[interactive explainers](https://compasless.github.io/arati_ws/machine.html#pid)** on the site, where you can turn the gains yourself and watch it fail |
 | **here for the story** | [Three acts](#three-acts) | [Why keep going](#why-keep-going) |
 
 ---
@@ -653,7 +655,7 @@ flowchart TB
         MIS["mission scripts<br/>Python DSL"] --> ACT
         ACT["/arati/move<br/>one ROS action"] --> MGR
         MGR["auv_manager_node<br/>the ONLY node that talks to the board"]
-        CAM["camera_node<br/>newest frame wins"] --> DET["detector_node<br/>Hailo-8 · 53.9 Hz"]
+        CAM["camera_node<br/>newest frame wins"] --> DET["detector_node<br/>Hailo-8 · 99.0 Hz on the chip"]
         DET --> LOCK["lock_node<br/>live box → coast → anchor"]
         LOCK --> MGR
         FLOW["downward camera<br/>optical flow = velocity"] --> EKF["right-invariant EKF<br/>late measurements replayed"]
@@ -709,7 +711,7 @@ of them are the envelope. The part that means anything is three numbers and a ta
 
 No thrust. No motor, no angle, no depth. Which thrusters spin, how hard, and how the hull holds
 its heading for those three seconds is the board's business — the Pi only said what it wanted.
-The [front page](https://compasless.github.io/arati_ws/#shift) draws all 44 bytes, generated by
+The [machine room](https://compasless.github.io/arati_ws/machine.html#shift) draws all 44 bytes, generated by
 [`tools/site/wire_frame.py`](tools/site/wire_frame.py) from the project's own verb table and round-tripped
 through pymavlink, so the figure cannot drift from the code.
 
@@ -767,7 +769,7 @@ sequenceDiagram
     MB->>H: letterbox 0.65 ms
     H->>H: infer 9.54 ms (93.5 % of the budget)
     H->>L: decode 0.02 ms — NMS ran on-chip
-    Note over CAM,L: photon → detection: 18.0 ms median
+    Note over CAM,L: frame → boxes on the chip: 10.05 ms median
     L->>V: a lock, or an honest LOST
     V->>B: MANUAL_CONTROL in DEPTH_HOLD, ≥ 10 Hz
     Note over B: the board has already corrected<br/>~25 times since the frame was taken
@@ -845,7 +847,7 @@ its model of that hull. Drawn by [`tools/site/fig_dive.py`](tools/site/fig_dive.
 > That result is BUILT, NEVER FLOWN. The next water day dives three times with the cascade and
 > three times without (`DEPTH_VEL_MAX` 0.10 against 0), and the review scores both.
 
-**See it yourself:** [turn the knobs in the browser](https://compasless.github.io/arati_ws/#pid) ·
+**See it yourself:** [turn the knobs in the browser](https://compasless.github.io/arati_ws/machine.html#pid) ·
 `ros2 run arati_manager connect --watch` streams the board's own attitude at 50 Hz.
 
 ### 2. Where am I, with no GPS?
@@ -944,7 +946,7 @@ the run: flow scale against a taped target (2 % mean), the six stages of `locali
 for a sloping pool.
 
 **See it yourself:** `ros2 topic echo /arati/localization/state` with `localization:=true` ·
-`ros2 run arati_planner arati locate` · [the chapter on the site](https://compasless.github.io/arati_ws/#where) ·
+`ros2 run arati_planner arati locate` · [the chapter on the site](https://compasless.github.io/arati_ws/mind.html#where) ·
 `python3 tools/studies/localization_candidates.py` (truth, before water) · the package page,
 [`arati_localization`](.claude/context/packages/arati_localization/README.md).
 
@@ -986,7 +988,7 @@ gains were refuted by their own A/B (`measured-bars.md` §19–21). It is a meas
 missing feature.
 </details>
 
-**See it yourself:** [the flow lab](https://compasless.github.io/arati_ws/#flow) ·
+**See it yourself:** [the flow lab](https://compasless.github.io/arati_ws/mind.html#flow) ·
 `ros2 run arati_planner arati calc_distance --help` — the verb that brackets a flow distance.
 
 ### 4. A neural network, on a chip that only does that
@@ -998,8 +1000,10 @@ takes part: the Hailo-8 does nothing but multiply the numbers a neural network i
 
 Worked example: one frame costs **10.20 ms** — 0.65 letterbox, 9.54 inference, 0.02 decode —
 so **1000 ÷ 10.20 = 98.0 Hz**. The vendor's own benchmark of the bare chip says 97.9. There is
-no software left to optimise; the chip is the ceiling. Through the ROS graph the rest of the
-vehicle sees **53.9 Hz**, and photon to detection is **18.0 ms** median.
+no software left to optimise; the chip is the ceiling. On the vehicle, with the colour input
+fixed, it runs at **99.0 Hz**, and a frame is **10.05 ms** old when its boxes come out (median).
+The rate through the whole ROS graph (53.9 Hz) and photon to detection (18.0 ms) are older runs
+from before that fix and wait to be re-taken ([measured-bars §3](.claude/context/measured-bars.md)).
 
 **Warning:** A model's `<stem>.yaml` sidecar must ship beside it. Without it the class allowlist is empty
 and every frame returns a silent `[]` — with the pipeline looking perfectly healthy.
@@ -1096,7 +1100,7 @@ keeps flying the hull that swam until the shell is built and its frame is rebuil
 ([measured-bars §136](.claude/context/measured-bars.md)).
 
 **[Turn the hull in your hand](docs/assets/cad/arati-hull.stl)** (GitHub opens it in 3D), or
-[take it apart on the front page](https://compasless.github.io/arati_ws/#body), 95 bodies on a fader.
+[take it apart on the site](https://compasless.github.io/arati_ws/machine.html#body), 95 bodies on a fader.
 
 
 ### The computer inside: Kutum
@@ -1368,7 +1372,7 @@ The rule the three panes exist to make visible: **a task that cannot be done mus
 run.** Refusing loudly and moving on scores more than a vehicle that spends sixty seconds
 proving it cannot see a gate.
 
-**See it yourself:** [ride along for a whole run](https://compasless.github.io/arati_ws/#brain) —
+**See it yourself:** [ride along for a whole run](https://compasless.github.io/arati_ws/mind.html#brain) —
 scrub to any task, change the speed, and watch the belief circle grow every time the detector
 blinks.
 
@@ -1441,7 +1445,7 @@ board itself. On this hull it reads `FRAME_REVERSE = 0` with `MOT_n_DIRECTION`
 `-1,1,1,-1,1,1,1,1`, as driven in water on 2026-12-14. `FRAME_REVERSE = 1` belonged to the old
 Dubomini hull: change one motor at a time with `MOT_n_DIRECTION`, never by turning it back on.
 
-The site lets you [pick a failure and watch which link takes it](https://compasless.github.io/arati_ws/#safety).
+The site lets you [pick a failure and watch which link takes it](https://compasless.github.io/arati_ws/machine.html#safety).
 
 **Warning: Firmware revision is a hull-safety interlock**, checked at connect *and inside* `arm()`.
 Revision 10 inverted yaw; a board below the floor takes every turn backwards. The floor lives in
@@ -1550,9 +1554,9 @@ flowchart TB
 > *"A ship in port is safe, but that is not what ships are built for."* — John A. Shedd, 1928;
 > [a motto Grace Hopper lived by](https://quoteinvestigator.com/2013/12/09/safe-harbor/)
 
-Seven things, from the first day in the water, and **none of them can be settled at a desk**:
+Eight things, from the first days in the water, and **none of them can be settled at a desk**:
 
-<p align="center"><img src="docs/imgs/readme/blockers.webp" alt="Seven blockers, each keyed by what can clear it: water or hardware." width="100%"></p>
+<p align="center"><img src="docs/imgs/readme/blockers.webp" alt="Eight blockers, each keyed by what can clear it: water or hardware." width="100%"></p>
 
 The live list is [`ROADMAP.md`](.claude/context/ROADMAP.md) — one status file, so it cannot
 disagree with itself. The asks already sent upstream, each carrying the evidence that produced

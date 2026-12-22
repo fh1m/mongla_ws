@@ -1,0 +1,9 @@
+<section class="roommap" aria-labelledby="roommap-t">
+ <div class="wrap">
+  <h2 id="roommap-t">{% if page.room == "home" %}Six rooms, in any order{% else %}The other rooms{% endif %}</h2>
+  <ul class="rooms">
+{% for r in site.data.rooms %}   <li{% if page.room == r.id %} class="here"{% endif %}><a href="{{ r.url }}"><i>{{ r.num }}</i><b>{{ r.name }}</b><span>{{ r.sub }}.</span>
+     <em>{% for c in r.chapters %}<u>{{ c.name }}</u> {% endfor %}</em></a></li>
+{% endfor %}  </ul>
+ </div>
+</section>

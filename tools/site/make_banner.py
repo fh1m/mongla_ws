@@ -41,7 +41,7 @@ W, H = 2560, 1100
 
 # three, not five: a banner that lists everything says nothing
 CHIPS = [('500', 'Hz', 'control loop'),
-         ('18.0', 'ms', 'photon to detection'),
+         ('99.0', 'Hz', 'detection, on the chip'),
          ('46.7', '°', 'field of view, in water')]
 
 # the dive track: the course's tasks in running order, in chart pixels

@@ -12,7 +12,7 @@ the cards are GENERATED from the documents, not written beside them:
   * the shift card reads the board's timetable table and reports what runs on
     each core, at the rate the document states.
 
-Writes the block into docs/index.html between `pages:begin` / `pages:end`.
+Writes the block into its room (docs/*.html) between `pages:begin` / `pages:end`.
 
     python3 tools/site/site_pages.py
     python3 tools/site/site_pages.py --check    # exit 1 if the page has drifted

@@ -129,6 +129,7 @@ def contents(entries: list[Entry]) -> str:
 
 
 README = LEDGER.parents[2] / 'README.md'
+SITE_JS = LEDGER.parents[2] / 'docs/assets/site.js'
 
 
 def readme_counts(entries: list[Entry], check: bool) -> int:
@@ -164,6 +165,27 @@ def readme_counts(entries: list[Entry], check: bool) -> int:
     return 0
 
 
+def figure_counts(entries: list[Entry], check: bool) -> int:
+    """The story room's Feynman instrument reads the retractions out; its numbers are these."""
+    back = sum(x.kind == 'back' for x in entries)
+    no = sum(x.kind == 'no' for x in entries)
+    old = new = SITE_JS.read_text(encoding='utf-8')
+    for pattern, to in (
+            (r'(<span class=\\"num\\">)\d+(</span> entries whose titles say)', rf'\g<1>{back}\g<2>'),
+            (r'(<span class=\\"num\\">)\d+(</span> more that measured an idea)', rf'\g<1>{no}\g<2>'),
+            (r'("ins": "retractions", "num": ")\d+(")', rf'\g<1>{back}\g<2>')):
+        new, hits = re.subn(pattern, to, new)
+        if hits != 1:
+            print(f'site.js: expected {pattern!r} once, found it {hits} times', file=sys.stderr)
+            return 1
+    if new != old and check:
+        print('site.js ledger counts have drifted -- re-run tools/site/ledger_strip.py', file=sys.stderr)
+        return 1
+    if new != old:
+        SITE_JS.write_text(new, encoding='utf-8')
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--check', action='store_true', help='exit 1 if the page has drifted')
@@ -172,6 +194,7 @@ def main() -> int:
     rc = splice('ledger', render(entries), args.check)
     rc = rc or splice('contents', contents(entries), args.check, target=LEDGER, indent='')
     rc = rc or readme_counts(entries, args.check)
+    rc = rc or figure_counts(entries, args.check)
     if rc == 0:
         kinds = {k: sum(1 for x in entries if x.kind == k) for k in ('back', 'no', 'ok')}
         print(f'{len(entries)} entries, {sum(x.rows for x in entries)} rows, {kinds}')

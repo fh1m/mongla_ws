@@ -1,32 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ page.title }} — Arati</title>
-<meta name="description" content="{{ page.description }}">
-<meta name="theme-color" content="#000000">
-<!-- one stylesheet for the whole site: the palette lives in exactly one file -->
-<link rel="icon" href="{{ '/assets/favicon.ico' | relative_url }}" sizes="any">
-<link rel="apple-touch-icon" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
-<link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+{% include head.html %}
 <style>
 /* the prose layer — everything else is inherited from site.css */
 body.doc main{margin-inline:auto;max-width:var(--wrap);padding:clamp(40px,6vh,76px) var(--gutter) clamp(72px,10vh,120px)}
-.topbar{position:sticky;top:0;z-index:30;border-bottom:1px solid var(--rule);background:#000}
-@supports (backdrop-filter:blur(8px)){
-  .topbar{background:rgba(0,0,0,.82);backdrop-filter:blur(8px)}}
-.topbar .bar{max-width:var(--wrap);margin:0 auto;padding:0 var(--gutter);height:56px;
-  display:flex;align-items:center;gap:22px}
-.topbar .home{font-family:var(--display);font-weight:700;letter-spacing:-.02em;
-  font-size:17px;border:0;color:var(--ink)}
-.topbar .home::before{content:"";display:inline-block;width:7px;height:7px;
-  background:var(--signal);margin-right:9px;vertical-align:2px}
-.topbar .home:hover{color:#fff}
-.topbar nav{margin-left:auto;display:flex;gap:18px;font-family:var(--data);
-  font-size:10.5px;letter-spacing:.14em;text-transform:uppercase}
-.topbar nav a{border:0;color:var(--ink-3)}
-.topbar nav a:hover{color:var(--red-lit)}
 
 body.doc h1{font-size:clamp(2.1rem,1rem + 3.6vw,3.6rem);margin-bottom:var(--s2)}
 body.doc h1 + p{font-size:clamp(1.05rem,1rem + .4vw,1.3rem);color:var(--ink-2);line-height:1.52}
@@ -79,14 +57,7 @@ body.essay blockquote p+p{color:var(--ink-2);margin-top:6px}
 </style>
 </head>
 <body class="doc{% if page.essay %} essay{% endif %}">
-<header class="topbar"><div class="bar">
-  <a class="home" href="{{ '/' | relative_url }}">Arati</a>
-  <nav>
-    <a href="{{ '/the-shift.html' | relative_url }}">The shift</a>
-    <a href="{{ '/capability-map.html' | relative_url }}">Capabilities</a>
-    <a href="https://github.com/Compasless/arati_ws">Source</a>
-  </nav>
-</div></header>
+{% include topbar.html %}
 
 <main>{{ content }}</main>
 
