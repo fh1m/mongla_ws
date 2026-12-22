@@ -56,6 +56,7 @@ _ROOT = os.path.dirname(os.path.dirname(_HERE))
 # with numpy and OpenCV while still exercising THE CODE THAT SHIPS -- a
 # reimplementation here would be worthless.
 sys.path.insert(0, os.path.join(_ROOT, 'src', 'arati_vision'))
+sys.path.insert(0, os.path.join(_ROOT, 'src', 'arati_control'))
 from arati_vision.flow import flow_math as _fm          # noqa: E402
 from arati_vision.flow import flow_velocity as _fv      # noqa: E402
 from arati_vision.flow import flow_features as _ff      # noqa: E402
@@ -84,8 +85,13 @@ class Gyro:
     say whether they agree.
     """
 
-    def __init__(self, port='/dev/ttyUSB0', baud=115200):
+    def __init__(self, port, baud=115200):
         from pymavlink import mavutil
+        # One owner per serial port: under Kutum's router this refuses the
+        # serial device and names the router's endpoint (fc/port_guard.py).
+        from arati_control.fc.port_guard import PortGuard
+        self._guard = PortGuard(port)
+        self._guard.acquire()
         self._m = mavutil.mavlink_connection(port, baud=baud)
         self.buf = deque(maxlen=4096)       # (t, pitch_rate, roll_rate)
         self.yaw_deg = 0.0
@@ -123,6 +129,7 @@ class Gyro:
 
     def close(self):
         self._stop.set()
+        self._guard.release()
 
 
 def open_camera(dev, w, h, fps, fourcc='MJPG'):
@@ -166,8 +173,20 @@ def run(args):
 
     gyro = None
     if not args.no_gyro:
+        from arati_control.fc.port_guard import PortBusy, ROUTER_TCP_PORT, router_active
+        port = args.port or (f'tcp:127.0.0.1:{ROUTER_TCP_PORT}' if router_active()
+                             else '/dev/ttyUSB0')
+        print(f'    board  {port}')
         try:
-            gyro = Gyro(args.port)
+            gyro = Gyro(port)
+        except PortBusy as exc:
+            sys.exit(f'!!! {exc}')
+        except Exception as exc:
+            print(f'!!! gyro unavailable ({exc}); continuing WITHOUT '
+                  f'de-rotation -- keep the rig FLAT or the numbers are void')
+        try:
+            if gyro is None:
+                raise RuntimeError('no board link')
             time.sleep(1.0)
             if gyro.n_att == 0:
                 print('!!! no ATTITUDE from the board -- rates unavailable')
@@ -781,7 +800,8 @@ def main():
                    help='process every Nth frame; sets the flow baseline')
     p.add_argument('--window', type=float, default=20.0)
     p.add_argument('--medium', choices=('air', 'water'), default='air')
-    p.add_argument('--port', default='/dev/ttyUSB0')
+    p.add_argument('--port', default='',
+                   help="the board's link; empty: Kutum's router when it runs, else /dev/ttyUSB0")
     p.add_argument('--no-gyro', action='store_true')
     p.add_argument('--gain-x', type=float, default=1.0)
     p.add_argument('--gain-y', type=float, default=1.0)

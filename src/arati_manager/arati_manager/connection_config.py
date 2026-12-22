@@ -91,8 +91,9 @@ SROT_UDEV_LINK = '/dev/srot'
 # server (any number at once), Bondor over the network. With it running, an
 # open of the serial port would reset the board under the router, so the
 # router's endpoint wins over a serial port that is present.
-# test_the_router_endpoints_match_the_router_config reads the config file.
-ROUTER_TCP_PORT = 5760
+# test_the_router_endpoints_match_the_router_config reads the config file;
+# the port is PortGuard's, which refuses a serial open while the router runs.
+from arati_control.fc.port_guard import ROUTER_TCP_PORT  # noqa: E402
 ROUTER_TOOL_CONN = f'tcp:127.0.0.1:{ROUTER_TCP_PORT}'
 ROUTER_MANAGER_CONN = 'udpin:127.0.0.1:14551'
 

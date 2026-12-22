@@ -203,3 +203,22 @@ def test_a_small_backwards_step_is_not_a_reboot():
 def test_no_attitude_yet_is_not_a_reboot():
     fc = _FC()
     assert fc.check_for_reboot() is False
+
+
+def test_a_serial_open_is_refused_while_the_router_holds_the_port(tmp_path, monkeypatch):
+    """The router runs as root and takes no lock file, so only its TCP port
+    shows it is there. Listening on a stand-in port, the claim is refused and
+    names the endpoint to use; with nothing listening it is granted."""
+    import socket
+    import arati_control.fc.port_guard as pg
+    monkeypatch.setenv('XDG_RUNTIME_DIR', str(tmp_path))
+    with socket.socket() as srv:
+        srv.bind(('127.0.0.1', 0))
+        srv.listen(1)
+        monkeypatch.setattr(pg, 'ROUTER_TCP_PORT', srv.getsockname()[1])
+        with pytest.raises(PortBusy) as exc:
+            PortGuard('/dev/ttyUSB0').acquire()
+        assert f'tcp:127.0.0.1:{pg.ROUTER_TCP_PORT}' in str(exc.value)
+    g = PortGuard('/dev/ttyUSB0')
+    assert g.acquire() is True
+    g.release()
