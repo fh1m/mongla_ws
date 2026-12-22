@@ -159,6 +159,7 @@ For the figures and pages of the project site.
 | `ledger_strip.py` | The measurement ledger as a core sample -- counted, not characterised. |
 | `make_banner.py` | The README banner: a sounding chart, drawn by a browser. |
 | `make_diagrams.py` | Generate the site's technical drawings. |
+| `onshape_dump.js` | Dump an Onshape assembly as exact, named, coloured meshes for step_to_glb.py --dump. |
 | `pack_hull.py` | Pack a GLB hull export into the compact .arti container the site's viewer reads. |
 | `preview_docs.py` | Render docs/*.md through the Jekyll layout so the site can be checked in a browser without a Ruby toolchain. |
 | `readme_figures.py` | The README's figures, captured from the site's own components. |
@@ -202,6 +203,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `detector_viewpoint_check.py` | Score a detector on a viewpoint it was not trained for -- honestly. |
 | `domain_gap.py` | The same model on STILLS it was trained from, and on VIDEO of the same run. |
 | `feature_murky_control.py` | ROOT-SIFT as a CONTROL against the recorded XFeat murky-clip table. |
+| `final7_from_duct_axes.py` | The seven action lines of the shell hull from its bores' own cylinders. |
 | `floor_place_recognition.py` | Can the DOWNWARD camera recognise a place it has seen before? If it can, the bank becomes a waypoint memory: revisit a spot, recognise it, and hand the localiser a loop closure -- the one correction ... |
 | `fresh_bounds_check.py` | Feed the REAL detection stream into the real thresholds and see what happens. |
 | `gap_distribution.py` | The detection-gap distribution, measured at NATIVE FRAME RATE. |
