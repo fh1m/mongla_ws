@@ -17,11 +17,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 VIDEO = ROOT / 'docs/assets/video'
 
 PINNED = {
-    # The H.264 web copy the site plays (1080p30, index first).
-    'sauvc-2027-prequal.mp4': '0d3eb94bb080bbc3',
-    'sauvc-2027-prequal-poster.jpg': '1d02e7c7ac2a0550',
+    # The H.264 web edition the site plays (1080p30, index first): the submitted film with
+    # its on-screen name and addresses redrawn as Arati. The script is kept with the footage,
+    # outside the tree.
+    'sauvc-2027-prequal.mp4': 'bbda64873bb10cce',
+    'sauvc-2027-prequal-poster.jpg': 'ced588507daada58',
     # The README's autoplaying preview: launch, the clockwise turn, the kill.
-    'sauvc-2027-prequal-preview.webp': '94732027561f68d5',
+    'sauvc-2027-prequal-preview.webp': '42985e4f5d884b88',
 }
 BUDGET_MB = 30
 
