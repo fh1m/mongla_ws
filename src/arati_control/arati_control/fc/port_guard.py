@@ -44,6 +44,7 @@ import errno
 import fcntl
 import os
 import re
+import socket
 from pathlib import Path
 
 # Serial device paths only. A UDP/TCP endpoint has no auto-reset circuit and
@@ -94,6 +95,24 @@ class PortBusy(RuntimeError):
     """Raised instead of opening a port another arati process already owns."""
 
 
+# Kutum's MAVLink router (srot-router.service) holds the serial port as root
+# and takes no lock file here, so the flock below cannot see it: on 2026-12-22
+# a bench opened /dev/srot under it (no reset that time, but the router ate
+# the bench's stream). While the router answers on its TCP port, every open of
+# a serial device is refused and the router's endpoint named instead.
+# `connection_config` reads this constant; its test reads the router's config.
+ROUTER_TCP_PORT = 5760
+
+
+def router_active(timeout: float = 0.3) -> bool:
+    """True when Kutum's router accepts a connection on its local TCP port."""
+    try:
+        with socket.create_connection(('127.0.0.1', ROUTER_TCP_PORT), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 class PortGuard:
     """Advisory exclusive claim on a serial device.
 
@@ -132,6 +151,11 @@ class PortGuard:
     def acquire(self) -> bool:
         if not is_serial(self.device):
             return False
+        if router_active():
+            raise PortBusy(
+                f'{self.device}: Kutum\'s router (srot-router.service) holds the board\'s '
+                f'serial port.\n  A second open can reboot the board and the router '
+                f'takes its stream. Connect through tcp:127.0.0.1:{ROUTER_TCP_PORT} instead.')
         path = lock_path(self._resolved())
         fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
         try:
