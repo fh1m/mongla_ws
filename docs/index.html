@@ -4,10 +4,11 @@ room: home
 title: "An autonomy stack for autonomous underwater vehicles"
 description: "Arati is an open underwater vehicle that swims its own missions: a 500 Hz control board, vision on its own chip, and a public record of every measurement, including the ones that were wrong. Submitted for SAUVC 2027."
 ---
-<section id="surface" data-chapter="surface">
- <img class="surface__chart" src="assets/chart-hero.svg" alt="" aria-hidden="true" width="2560" height="1100">
- <div class="wrap boot">
-  <p class="mark">An autonomy stack <i>//</i> for autonomous underwater vehicles</p>
+<section id="surface" class="hero" data-chapter="surface">
+ <img class="surface__chart" src="assets/chart-page.svg" alt="" aria-hidden="true" width="2560" height="1100">
+ <canvas class="hero__lamp" id="lamp" aria-hidden="true"></canvas>
+ <div class="wrap hero__say boot">
+  <p class="mark">Open underwater robotics <i>//</i> Dhaka</p>
   <h1 class="title" aria-label="Arati — আরতি">
     <span class="title__word" aria-hidden="true"><span>A</span><span>r</span><span>a</span><span>t</span><span>i</span></span><span class="title__dot" aria-hidden="true">.</span>
     <span class="title__bn" lang="bn" aria-hidden="true">আরতি</span>
@@ -17,53 +18,26 @@ description: "Arati is an open underwater vehicle that swims its own missions: a
       <path class="s1" d="M-300 60 Q -150 34 0 60 T 300 60 T 600 60 T 900 60 T 1200 60 T 1500 60"/>
       <path class="s2" d="M-300 66 Q -150 90 0 66 T 300 66 T 600 66 T 900 66 T 1200 66 T 1500 66"/>
     </svg>
-    <svg class="title__sub" viewBox="0 0 120 44" aria-hidden="true">
-      <g class="hull">
-        <rect x="18" y="16" width="74" height="13" rx="6.5"/>
-        <path class="nose" d="M92 16h7a6.5 6.5 0 0 1 0 13h-7z"/>
-        <rect class="fin" x="26" y="29" width="9" height="6" rx="1.5"/>
-        <rect class="fin" x="70" y="29" width="9" height="6" rx="1.5"/>
-        <circle class="eye" cx="86" cy="22.5" r="2"/>
-      </g>
-      <g class="bubbles"><circle cx="14" cy="20" r="1.6"/><circle cx="8" cy="15" r="1.1"/><circle cx="4" cy="24" r="0.8"/></g>
-    </svg>
   </h1>
-  <p class="title__origin">named for <b>Arati</b>, of Satyajit Ray's <i>Mahanagar</i> ·
-    <span lang="bn">আরতি</span>, hope · <a href="why-arati.html">why Arati</a></p>
-  <p class="title__quote">Machines that have to work when nobody is watching.</p>
-  <p class="lede col" style="margin-top:28px">Underwater there is no radio, no GPS, and no second
-    chance to explain yourself. A vehicle either understood what it was looking at, or it did
-    not — and it will not tell you which. This is the software that has to be right anyway.</p>
-  <div class="bento" aria-label="Measured performance">
-    <div class="lead">
-      <span class="silk silk--lit">Control loop · on the board</span>
-      <div>
-        <b>500<u>Hz</u></b>
-        <div class="ticks" aria-hidden="true"></div>
-        <span>One tick every two milliseconds, on an ESP32 core nothing else is allowed to
-          interrupt. The Pi can crash; this does not stop.</span>
-      </div>
-    </div>
-    <div class="b"><span class="silk">Seeing, once</span><b>10.05 ms</b><span>median age of a frame when its boxes leave the detector on the Hailo-8, on the vehicle</span></div>
-    <div class="c">
-      <span class="silk">Field of view</span>
-      <svg class="fov" viewBox="0 0 120 90" aria-hidden="true">
-        <polygon class="air" points="60,88 6.5,2 113.5,2"/>
-        <polygon class="water" points="60,88 22.9,2 97.1,2"/>
-      </svg>
-      <b>46.7°</b><span>in water, by Snell's law, from the 63.8° we measured in air (dashed). Not yet checked in water.</span>
-    </div>
-    <div class="d"><span class="silk">Detection</span><b>99.0 Hz</b><span>on the same chip, same run. The rate through the whole ROS graph waits to be re-taken.</span></div>
-    <div class="e">
-      <span class="silk">Velocity from the floor</span>
-      <div class="tape" aria-hidden="true"><i></i><em>0</em><em>30 cm</em></div>
-      <b>1.09 cm</b><span>worst error over a 30 cm slide, against a tape measure. The red sliver on the tape is that error, to scale.</span>
-    </div>
-    <div class="f"><span class="silk">Tests</span><b>7 805</b><span>passing, none failing</span></div>
-    <div class="s"><span class="silk">Status</span><b>Submitted for SAUVC 2027</b><span>On 2026-12-18 Arati flew its pre-qualification video untethered and autonomous, and Team Compasless has submitted it: <a href="#sauvc-video">watch it</a>, then read <a href="sauvc-2027.html">what the water taught us</a>. Five runs of the route that night, five completed; every dive arrived within 1.5 cm, depth held to 1.1 cm sd. The control path, from mission command to thruster, has run untethered in water: arming, dives, depth hold, straight legs, turns, holds, surfacing and the kill switch have all flown. Moves by distance, the style roll, vision, localization and position control have not, yet.</span></div>
-    <div class="g"><span class="silk">In water</span><b>3 days · 12 untethered</b><span>The current platform, this stack on the SROT board and Kutum in the Arati hull, has been in water: 3 recorded days and 12 untethered autonomous runs, the latest on 2026-12-18 (W-ARATI-SAUVC-VIDEO); autonomous, untethered missions and the whole board move set on the board's depth and heading; no vision, no localization and no position control has run in water. Its predecessors competed at RoboSub 2025 and 2026 (<a href="https://github.com/Compasless/arati_ws/blob/main/docs/evidence/lineage.md">lineage</a>).</span></div>
-  </div>
+  <p class="hero__head">Four seconds in,<br>the hand lets go.</p>
+  <p class="lede">From there it is alone. Arati dives, holds its depth, swims its route and stops when a diver
+    turns the switch. Nobody steers it.</p>
+  <p class="title__origin">Named for <b>Arati</b> of Satyajit Ray's <i>Mahanagar</i>, who carried one resignation letter to
+    work twice. The second time, the decision was hers. <a href="why-arati.html">Why Arati</a></p>
+  <p class="hero__go"><a class="go go--lit" href="#sauvc-video">Watch it let go</a><a class="go" href="machine.html#explode-stage">Take it apart</a></p>
  </div>
+ <dl class="gauges" aria-label="Arati, measured">
+  <div><dt>alone in the water</dt><dd><b>31.9<u>s</u></b></dd>
+   <svg viewBox="0 0 120 26" preserveAspectRatio="xMinYMid" aria-hidden="true"><path class="g-base" d="M2 5H118"/><path class="g-run g-swim" pathLength="1" d="M2 5C10 5 10 20 20 20H92C104 20 104 5 118 5"/></svg></div>
+  <div><dt>runs of the route finished</dt><dd><b>5<u>of 5</u></b></dd>
+   <svg viewBox="0 0 120 26" preserveAspectRatio="xMinYMid" aria-hidden="true"><g class="g-dots"><circle cx="12" cy="13" r="5"/><circle cx="36" cy="13" r="5"/><circle cx="60" cy="13" r="5"/><circle cx="84" cy="13" r="5"/><circle cx="108" cy="13" r="5"/></g></svg></div>
+  <div><dt>the most any dive missed by</dt><dd><b>1.5<u>cm</u></b></dd>
+   <svg viewBox="0 0 120 26" preserveAspectRatio="xMinYMid" aria-hidden="true"><path class="g-base" d="M2 18H118"/><path class="g-run g-dive" pathLength="1" d="M2 2C14 2 18 23 30 22S44 15 54 17 70 18 118 18"/></svg></div>
+  <div><dt>times a second it corrects itself</dt><dd><b>500<u>Hz</u></b></dd>
+   <svg viewBox="0 0 120 26" preserveAspectRatio="xMinYMid" aria-hidden="true"><path class="g-comb" d="M2 13H118"/></svg></div>
+  <div><dt>looks a second, on its own chip</dt><dd><b>99.0<u>Hz</u></b></dd>
+   <svg viewBox="0 0 120 26" preserveAspectRatio="xMinYMid" aria-hidden="true"><path class="g-base" d="M2 24H118"/><path class="g-eye" d="M44 13Q60 0 76 13Q60 26 44 13Z"/><circle class="g-pupil" cx="60" cy="13" r="4"/></svg></div>
+ </dl>
 </section>
 <section id="name" data-chapter="the name">
  <div class="wrap">
@@ -154,6 +128,44 @@ description: "Arati is an open underwater vehicle that swims its own missions: a
   });});
  })();
  </script>
+</section>
+<section id="readings" data-chapter="the readings">
+ <div class="wrap">
+  <p class="mark">Measured <i>//</i> each with where it was taken</p>
+  <h2 class="col">Machines that have to work when nobody is watching.</h2>
+  <p class="lede col">Underwater there is no radio, no GPS, and no second chance to explain yourself. A vehicle either
+    understood what it was looking at, or it did not, and it will not tell you which. This is the software that has to be
+    right anyway.</p>
+  <div class="bento" aria-label="Measured performance">
+    <div class="lead">
+      <span class="silk silk--lit">Control loop · on the board</span>
+      <div>
+        <b>500<u>Hz</u></b>
+        <div class="ticks" aria-hidden="true"></div>
+        <span>One tick every two milliseconds, on an ESP32 core nothing else is allowed to
+          interrupt. The Pi can crash; this does not stop.</span>
+      </div>
+    </div>
+    <div class="b"><span class="silk">Seeing, once</span><b>10.05 ms</b><span>median age of a frame when its boxes leave the detector on the Hailo-8, on the vehicle</span></div>
+    <div class="c">
+      <span class="silk">Field of view</span>
+      <svg class="fov" viewBox="0 0 120 90" aria-hidden="true">
+        <polygon class="air" points="60,88 6.5,2 113.5,2"/>
+        <polygon class="water" points="60,88 22.9,2 97.1,2"/>
+      </svg>
+      <b>46.7°</b><span>in water, by Snell's law, from the 63.8° we measured in air (dashed). Not yet checked in water.</span>
+    </div>
+    <div class="d"><span class="silk">Detection</span><b>99.0 Hz</b><span>on the same chip, same run. The rate through the whole ROS graph waits to be re-taken.</span></div>
+    <div class="e">
+      <span class="silk">Velocity from the floor</span>
+      <div class="tape" aria-hidden="true"><i></i><em>0</em><em>30 cm</em></div>
+      <b>1.09 cm</b><span>worst error over a 30 cm slide, against a tape measure. The red sliver on the tape is that error, to scale.</span>
+    </div>
+    <div class="f"><span class="silk">Tests</span><b>7 805</b><span>passing, none failing</span></div>
+    <div class="s"><span class="silk">Status</span><b>Submitted for SAUVC 2027</b><span>On 2026-12-18 Arati flew its pre-qualification video untethered and autonomous, and Team Compasless has submitted it: <a href="#sauvc-video">watch it</a>, then read <a href="sauvc-2027.html">what the water taught us</a>. Five runs of the route that night, five completed; every dive arrived within 1.5 cm, depth held to 1.1 cm sd. The control path, from mission command to thruster, has run untethered in water: arming, dives, depth hold, straight legs, turns, holds, surfacing and the kill switch have all flown. Moves by distance, the style roll, vision, localization and position control have not, yet.</span></div>
+    <div class="g"><span class="silk">In water</span><b>3 days · 12 untethered</b><span>The current platform, this stack on the SROT board and Kutum in the Arati hull, has been in water: 3 recorded days and 12 untethered autonomous runs, the latest on 2026-12-18 (W-ARATI-SAUVC-VIDEO); autonomous, untethered missions and the whole board move set on the board's depth and heading; no vision, no localization and no position control has run in water. Its predecessors competed at RoboSub 2025 and 2026 (<a href="https://github.com/Compasless/arati_ws/blob/main/docs/evidence/lineage.md">lineage</a>).</span></div>
+  </div>
+ </div>
 </section>
 <section id="frame" data-chapter="to thrust">
  <div class="wrap">

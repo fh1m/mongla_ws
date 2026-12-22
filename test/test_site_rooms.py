@@ -1,6 +1,6 @@
 """The site is a home page and six rooms, and one list says what is in them.
 
-docs/_data/rooms.yml draws the top bar, the dock, every room's contents, the map on the home
+docs/_data/rooms.yml draws the top bar and what drops from it, every room's contents, the map on the home
 page and the redirect for links made when the site was one long page. If it names a chapter
 its room does not hold, a reader lands nowhere, so the list is compared with the pages.
 """
@@ -26,7 +26,9 @@ def test_a_room_holds_the_chapters_the_list_gives_it_in_order(room):
     html = (DOCS / room['url']).read_text(encoding='utf-8')
     assert chapters(html) == [(c['id'], c['name']) for c in room['chapters']]
     assert re.search(rf'^room: {room["id"]}$', html, re.M), 'the layout finds the room by this line'
-    assert all(isinstance(room[k], str) for k in ('num', 'name', 'title', 'sub'))
+    assert all(isinstance(room[k], str) for k in ('num', 'name', 'title', 'sub', 'bn', 'en'))
+    letter = ' '.join((DOCS / 'why-arati.md').read_text(encoding='utf-8').replace('> ', '').split())
+    assert room['bn'] in letter and room['en'] in letter, 'a room quotes the letter, not a paraphrase'
     assert all(c.get('line') and set(c) == {'id', 'name', 'line'} for c in room['chapters'])
 
 

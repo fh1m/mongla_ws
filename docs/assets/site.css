@@ -90,6 +90,8 @@
   --fs-h1:clamp(2.1rem,.9rem + 4vw,4.4rem);
 
   --gutter:clamp(20px,3.4vw,72px);
+  --dive:0; --tape:0px;      /* how far down the page: written by site.js */
+  --lx:50%; --ly:50%;        /* where the pointer lights a panel */
   --measure:70ch;
   --wrap:min(1600px,100%);   /* was 1340 px: a 1920 screen left 290 px empty per side */
   --s1:8px; --s2:14px; --s3:22px; --s4:34px; --s5:52px; --s6:clamp(56px,7vw,96px);
@@ -579,7 +581,6 @@ code,.n{font-family:var(--data);font-size:.87em;color:var(--medium-text)}
 @media (max-width:760px){
   .beats{grid-template-columns:1fr}
   .beats span{font-size:11px}
-}
 }
 
 /* ── the hull bay ────────────────────────────────────────────────── */
@@ -1173,90 +1174,6 @@ body > footer p+p{opacity:.78;max-width:88ch;line-height:1.6}
    and a rhythm that alternates instrument / voice / evidence so no two
    sections feel the same.
    ═══════════════════════════════════════════════════════════════════ */
-
-/* ── the sounding line ───────────────────────────────────────────── */
-/* ── the descent dock ─────────────────────────────────────────────────
-   Replaces the fixed left rail (2026-09-22). A vertical progress bar down the
-   edge of a long page is the most borrowed device on the web, and this one also
-   held 150 px of every screen hostage for the whole document. The dock costs a
-   strip at the bottom, opens on hover/focus/tap/C, and -- the part a scrollbar
-   cannot do -- draws each chapter as wide as its share of the page. */
-.dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:70;
-  font-family:var(--data);display:flex;flex-direction:column;align-items:stretch;
-  gap:8px;width:min(860px,calc(100% - 32px))}
-.dock__bar{display:grid;grid-template-columns:auto auto 1fr auto auto;align-items:center;gap:14px;
-  width:100%;padding:6px 16px;border-radius:999px;border:1px solid var(--rule-lit);
-  background:color-mix(in srgb,var(--s-key) 97%,transparent);
-  box-shadow:var(--e3);color:var(--ink);text-align:left;
-  transition:border-color 200ms var(--ease),transform 200ms var(--ease)}
-.dock__bar:hover,.dock__bar:focus-visible{border-color:var(--signal);transform:translateY(-1px)}
-.dock__idx b{font-size:13px;font-weight:700;color:#fff;letter-spacing:-.02em}
-.dock__idx small{font-size:9px;color:var(--ink-3);margin-left:3px}
-.dock__name{font-family:var(--display);font-weight:800;font-size:10px;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--signal-text);white-space:nowrap;
-  max-width:32ch;overflow:hidden;text-overflow:ellipsis}
-.dock__depth b{font-size:13px;font-weight:700;color:#fff}
-.dock__depth small{font-size:9px;color:var(--ink-3);margin-left:2px}
-
-/* the sonar floor: a canvas, drawn and flown by the dock script */
-.dock__sea{position:relative;display:block;height:34px;min-width:0;cursor:ew-resize;
-  touch-action:none}
-.dock__sea canvas{display:block;width:100%;height:100%}
-.dock--flying .dock__sea{cursor:grabbing}
-.dock__tip{position:absolute;bottom:calc(100% + 10px);transform:translateX(-50%);
-  white-space:nowrap;padding:4px 9px;border-radius:7px;background:#000;
-  border:1px solid var(--rule-lit);font-family:var(--data);font-size:10px;letter-spacing:.06em;
-  color:#fff;pointer-events:none}
-.dock__idx{cursor:pointer;border-radius:7px;padding:3px 6px;margin:-3px -6px;border:0;
-  background:none;color:inherit;font:inherit}
-.dock__idx:hover,.dock__idx:focus-visible{background:rgba(255,255,255,.07)}
-
-.dock__sheet{padding:16px 18px 14px;border-radius:16px;border:1px solid var(--rule-lit);
-  background:color-mix(in srgb,var(--s-key) 94%,transparent);backdrop-filter:blur(18px);
-  box-shadow:var(--e4,var(--e3));animation:dockin 220ms var(--ease) both}
-@keyframes dockin{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
-.dock__sheet .silk{display:block;margin-bottom:12px;font-family:var(--display);font-weight:800;
-  font-size:var(--fs-micro);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
-.dock__sheet .silk i{font-style:normal;color:var(--signal)}
-.dock__parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px 10px;
-  max-height:min(70vh,560px);overflow:auto}
-.dock__ph{margin:0 0 6px;padding:0 8px 5px;border-bottom:1px solid var(--rule);font-family:var(--display);
-  font-weight:800;font-size:var(--fs-micro);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
-.dock__ph i{font-style:normal;color:var(--signal);margin-right:7px}
-.dock__rows{display:grid;grid-template-columns:1fr;gap:1px}
-.dock__rows button{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:baseline;
-  padding:6px 8px 7px;border:0;border-radius:8px;background:none;cursor:pointer;text-align:left;
-  transition:background 160ms var(--ease)}
-.dock__rows button:hover,.dock__rows button:focus-visible{background:rgba(255,255,255,.06)}
-.dock__rows .n{font-size:9px;color:var(--ink-3)}
-.dock__rows .t{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.02em;
-  color:var(--ink-2)}
-.dock__rows .on .t{color:#fff}
-/* it lives IN the bar now. Hidden behind a hover, nobody could find it --
-   which is the same as not shipping it. */
-.dock__snd{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
-  border:1px solid var(--rule);background:rgba(255,255,255,.03);
-  color:var(--ink-3);font-family:var(--data);font-size:9px;letter-spacing:.16em;
-  text-transform:uppercase;cursor:pointer;
-  transition:color 200ms var(--ease),border-color 200ms var(--ease),background 200ms var(--ease)}
-.dock__snd:hover,.dock__snd:focus-visible{color:var(--ink);border-color:var(--rule-lit);
-  background:rgba(255,255,255,.07)}
-.dock__snd .w1,.dock__snd .w2{opacity:0;transition:opacity 200ms var(--ease)}
-.dock__snd.on{color:var(--signal-text);border-color:var(--signal)}
-.dock__snd.on .w1{opacity:1;animation:sonar 2.6s var(--ease) infinite}
-.dock__snd.on .w2{opacity:1;animation:sonar 2.6s var(--ease) .5s infinite}
-@keyframes sonar{0%,100%{opacity:.25}45%{opacity:1}}
-
-@media (max-width:640px){
-  .dock{bottom:10px}
-  .dock__bar{gap:9px;padding:7px 11px;grid-template-columns:auto 1fr auto auto}
-  .dock__name{display:none}
-  .dock__snd span{display:none}    /* the speaker alone, on a phone */
-}
-@media (prefers-reduced-motion:reduce){
-  .dock__sheet{animation:none}
-  .dock__snd.on .w1,.dock__snd.on .w2{animation:none;opacity:1}
-}
 
 /* ── chapter break: a log entry, full bleed ──────────────────────── */
 /* 62svh of mostly nothing was a scroll tax between chapters; the break is a
@@ -1955,12 +1872,7 @@ pre::-webkit-scrollbar-track,.scrollable::-webkit-scrollbar-track{background:tra
   line-height:1.7;color:var(--ink-3);max-width:74ch}
 @media (max-width:900px){.colophon{grid-template-columns:1fr}}
 
-/* the depth readout is pressable: it dives to the hull and opens it */
-.dock__depth{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;
-  transition:color 160ms var(--ease),transform 160ms var(--ease)}
-.dock__depth:hover b{color:var(--signal-text)}
-.dock__depth:active{transform:translateY(1px)}
-.dock__depth:focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+
 
 /* Three readings of one drawing -- what it buys, what it costs, and what it
    cannot say. They were stacked in a single measure-width column under a
@@ -2081,20 +1993,7 @@ pre::-webkit-scrollbar-track,.scrollable::-webkit-scrollbar-track{background:tra
 .beats__foot [lang="bn"]{font-family:var(--prose);color:var(--ink);margin-right:12px}
 
 /* ── rooms: the top bar, a room's opening, the map between rooms ─────────────────────── */
-.topbar{position:sticky;top:0;z-index:60;border-bottom:1px solid var(--rule);background:#000}
-@supports (backdrop-filter:blur(8px)){.topbar{background:rgba(0,0,0,.78);backdrop-filter:blur(8px)}}
-.topbar__in{max-width:var(--wrap);margin:0 auto;padding:0 var(--gutter);height:54px;display:flex;align-items:center;gap:22px}
-.topbar__home{flex:none;white-space:nowrap;font-family:var(--display);font-weight:700;letter-spacing:-.02em;font-size:17px;border:0;color:var(--ink)}
-.topbar__home::before{content:"";display:inline-block;width:7px;height:7px;background:var(--signal);margin-right:9px;vertical-align:2px}
-.topbar nav{margin-left:auto;display:flex;gap:clamp(14px,1.6vw,24px);font-family:var(--data);font-size:11px;letter-spacing:.04em;
-  overflow-x:auto;scrollbar-width:none;white-space:nowrap}
-.topbar nav::-webkit-scrollbar{display:none}
-.topbar nav a{border:0;color:var(--ink-2);padding:18px 0 16px;border-bottom:2px solid transparent}
-.topbar nav a:hover,.topbar nav a:focus-visible{color:#fff}
-.topbar nav a[aria-current]{color:#fff;border-bottom-color:var(--signal)}
-@media (max-width:760px){.topbar__in{gap:16px;padding-right:0}
-  .topbar nav{margin-left:0;padding-right:28px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}}
-section[id]{scroll-margin-top:54px}
+
 
 section.roomhead{min-height:0;display:block;overflow:hidden;padding-top:clamp(56px,9vh,110px);padding-bottom:150px}
 .roomhead h1{max-width:20ch;font-size:clamp(2.2rem,1.1rem + 3.9vw,4.4rem);line-height:1.02;margin:0 0 var(--s3)}
@@ -2159,9 +2058,134 @@ section.roomhead{min-height:0;display:block;overflow:hidden;padding-top:clamp(56
 .today__list dd{margin:4px 0 0;color:var(--ink-2);font-size:15.5px;line-height:1.55}
 @media (max-width:560px){.road li{grid-template-columns:1fr}.road time{grid-row:auto}.road span{grid-column:1}}
 
-.dock__other{margin:16px 0 8px!important}
-.dock__rooms{display:flex;flex-wrap:wrap;gap:6px}
-.dock__rooms a{border:1px solid var(--rule);border-radius:999px;padding:6px 12px;color:var(--ink-2);font-size:12px}
-.dock__rooms a:hover,.dock__rooms a:focus-visible,.dock__rooms a[aria-current]{border-color:var(--signal);color:#fff}
-.dock__rooms i{font-style:normal;color:var(--signal-text);margin-right:7px;font-family:var(--data);font-size:10px}
-.dock__sheet .dock__rows{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+/* ── the top bar: a floating instrument, not a strip. A heading tape runs along its lower
+   edge and slides as the page does; it goes under when you dive and surfaces when you turn. ── */
+.topbar{position:sticky;top:12px;z-index:60;height:0;pointer-events:none;transition:transform 420ms var(--ease-out-expo)}
+.topbar--under{transform:translateY(-84px)}
+.topbar__in{pointer-events:auto;position:relative;max-width:min(1240px,calc(100% - 2*var(--gutter)));margin:0 auto;height:54px;padding:0 8px 0 18px;
+  display:flex;align-items:center;gap:clamp(12px,1.6vw,26px);border-radius:27px 14px 14px 27px;background:rgba(7,10,17,.72);
+  box-shadow:inset 0 0 0 1px rgba(120,145,190,.22),0 18px 40px -22px #000;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.topbar__in::after{content:"";position:absolute;left:30px;right:16px;bottom:0;height:5px;pointer-events:none;opacity:.55;
+  background:repeating-linear-gradient(90deg,var(--ink-3) 0 1px,transparent 1px 9px),repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 45px);
+  background-size:9px 3px,45px 5px;background-repeat:repeat-x;background-position:var(--tape,0) 100%,var(--tape,0) 100%;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12% 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12% 88%,transparent)}
+.topbar__home{flex:none;display:flex;align-items:center;gap:11px;border:0;color:#fff}
+.topbar__home svg{overflow:visible} .topbar__home rect{fill:#f3f6fb} .topbar__home path{fill:#dfe5ef} .topbar__home circle{fill:var(--signal)}
+.topbar__home:hover svg{animation:nudge 900ms var(--ease-out-expo)}
+@keyframes nudge{40%{transform:translateX(7px)}}
+.topbar__name{display:grid;overflow:hidden;height:24px;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.02em;line-height:24px}
+.topbar__name span{grid-area:1/1;transition:transform 360ms var(--ease-out-expo)}
+.topbar__name [lang=bn]{transform:translateY(110%);font-family:"Arati Bengali","Noto Sans Bengali",sans-serif;font-weight:500;letter-spacing:0;color:#ffd9a0}
+.topbar__home:hover .topbar__name span:first-child,.topbar__home:focus-visible .topbar__name span:first-child{transform:translateY(-110%)}
+.topbar__home:hover [lang=bn],.topbar__home:focus-visible [lang=bn]{transform:none}
+.topbar nav{margin:0 auto;display:flex;gap:2px;font-family:var(--display);font-size:13.5px;font-weight:600;white-space:nowrap}
+.topbar__room{position:relative}
+.topbar__room > a{display:block;position:relative;border:0;color:var(--ink-2);padding:16px clamp(8px,.9vw,14px)}
+.topbar__room > a::after{content:"";position:absolute;left:50%;bottom:7px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--signal);
+  transform:scale(0);transition:transform 260ms var(--ease-out-expo)}
+.topbar__room:hover > a,.topbar__room > a:focus-visible,.topbar__room > a[aria-current]{color:#fff}
+.topbar__room:hover > a::after,.topbar__room > a[aria-current]::after{transform:none}
+.peek{position:absolute;top:calc(100% + 2px);left:50%;width:270px;padding:18px 20px 16px;border-radius:16px;white-space:normal;
+  background:rgba(9,13,22,.96);box-shadow:inset 0 0 0 1px rgba(120,145,190,.24),0 26px 50px -20px #000;
+  opacity:0;visibility:hidden;transform:translate(-50%,-8px);transition:opacity 180ms,transform 300ms var(--ease-out-expo),visibility 0s 180ms}
+.topbar__room:hover .peek,.topbar__room:focus-within .peek{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:90ms,90ms,0s}
+.peek p{margin:0 0 10px;font-family:var(--prose);font-weight:400;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.peek ul{list-style:none;margin:0;padding:0}
+.peek li{margin:0} .peek li a{display:block;border:0;padding:5px 0;font-size:14px;color:#fff}
+.peek li a::first-letter{text-transform:uppercase} .peek li a:hover{color:var(--signal-text)}
+.topbar__snd,.topbar__src{flex:none;height:38px;display:flex;align-items:center;gap:7px;font:600 13px/1 var(--display);cursor:pointer}
+.topbar__snd{border:0;background:none;color:var(--ink-3);padding:0 4px} .topbar__snd:hover,.topbar__snd.on{color:#ffd9a0}
+.topbar__snd .w1,.topbar__snd .w2{opacity:.25} .topbar__snd.on .w1{opacity:1;animation:sonar 2.6s var(--ease) infinite} .topbar__snd.on .w2{opacity:1;animation:sonar 2.6s var(--ease) .5s infinite}
+.topbar__src{border:0;padding:0 16px;border-radius:12px;color:#000;background:#f3f6fb} .topbar__src:hover{background:#ffd9a0;color:#000}
+@keyframes sonar{0%,100%{opacity:.25}45%{opacity:1}}
+@keyframes dockin{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+section[id]{scroll-margin-top:0}
+@media (max-width:1120px){.topbar__snd span{display:none}.topbar nav{gap:0;font-size:13px}.topbar__room > a{padding-inline:7px}}
+@media (max-width:980px){.peek{display:none}.topbar{top:8px}.topbar__in{max-width:calc(100% - 16px);gap:10px;padding-right:6px}
+  .topbar__src{display:none}.topbar nav{margin:0;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12px calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px calc(100% - 28px),transparent);padding:0 12px}
+  .topbar nav::-webkit-scrollbar{display:none}.topbar__room > a{padding-inline:10px}
+  .topbar__in::before{content:"";position:absolute;left:24px;right:16px;bottom:0;height:2px;border-radius:2px;background:var(--signal);transform-origin:0 0;transform:scaleX(var(--dive,0));z-index:1}}
+@media (max-width:480px){.topbar__name{display:none}}
+
+/* ── the tether, in the margin ─────────────────────────────────────────────────────── */
+.tether{position:fixed;z-index:50;right:0;top:92px;bottom:18px;width:max(38px,min(var(--gutter),64px));pointer-events:none}
+.tether canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;cursor:ns-resize;touch-action:none}
+.tether ol{list-style:none;margin:0;padding:0;position:absolute;inset:0}
+.tether li{position:absolute;left:50%;margin:0}
+.tether a{position:absolute;width:26px;height:22px;margin:-11px 0 0 -13px;border:0;pointer-events:auto;border-radius:6px}
+.tether a span{position:absolute;right:30px;top:50%;transform:translate(8px,-50%);padding:6px 11px;border-radius:9px;white-space:nowrap;
+  font:600 13px/1.2 var(--display);color:#fff;background:rgba(9,13,22,.94);box-shadow:inset 0 0 0 1px rgba(120,145,190,.26);opacity:0;pointer-events:none;
+  transition:opacity 160ms,transform 260ms var(--ease-out-expo)}
+.tether a span::first-letter{text-transform:uppercase}
+.tether a:hover span,.tether a:focus-visible span{opacity:1;transform:translate(0,-50%)}
+.tether__m{position:absolute;left:0;right:0;text-align:center;font:700 11px/1 var(--data);color:#fff;pointer-events:none}
+.tether__m::after{content:"m";color:var(--ink-3);margin-left:1px;font-weight:400}
+@media (max-width:980px){.tether{display:none}}
+
+/* ── the opening ───────────────────────────────────────────────────────────────────── */
+section.hero{min-height:100svh;display:grid;grid-template-rows:1fr auto;padding:96px var(--gutter) 26px;overflow:clip}
+.hero .surface__chart{object-position:right center;-webkit-mask-image:linear-gradient(90deg,transparent 0 30%,#000 70%);mask-image:linear-gradient(90deg,transparent 0 30%,#000 70%)}
+.hero__lamp{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.hero__say{align-self:center;padding:8px 0 30px}
+.hero .title{font-size:clamp(3.4rem,2.2rem + 4.6vw,6.6rem)}
+.hero .title{padding-bottom:.2em}
+.hero .title__sea{right:auto;width:min(100%,620px);bottom:-.09em}
+.hero__head{margin:clamp(22px,3vh,38px) 0 0;max-width:none;font-family:var(--display);font-weight:700;color:#fff;letter-spacing:-.035em;line-height:1.04;font-size:clamp(1.8rem,1.1rem + 2.1vw,3.1rem)}
+.hero .lede{max-width:46ch;margin:16px 0 0;font-size:clamp(1rem,.95rem + .22vw,1.16rem);line-height:1.55;color:var(--ink-2)}
+.hero .title__origin{max-width:62ch;margin-top:18px;font-family:var(--prose);font-size:14px;line-height:1.6;letter-spacing:0;text-transform:none;color:var(--ink-3)}
+.hero .title__origin b{color:#ffd9a0;font-weight:600}
+.hero__go{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 0}
+.go{position:relative;overflow:hidden;padding:13px 20px;border:0;border-radius:12px;font:600 15px/1.2 var(--display);color:#fff;box-shadow:inset 0 0 0 1px var(--rule-lit);background:rgba(7,10,17,.6);transition:transform 140ms var(--ease)}
+.go--lit{background:var(--signal);box-shadow:none;color:#fff} .go:active{transform:translateY(1px)}
+.go::before,.trio a::before,.rooms a::before,.gauges > div::before,.bento > *::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity 260ms;
+  background:radial-gradient(240px circle at var(--lx,50%) var(--ly,50%),rgba(255,214,150,.17),transparent 70%)}
+.go:hover::before,.trio a:hover::before,.rooms a:hover::before,.gauges > div:hover::before,.bento > *:hover::before{opacity:1}
+.trio a,.rooms a{position:relative;overflow:hidden}
+
+/* one instrument with five faces, all of it above the fold */
+.gauges{width:100%;max-width:var(--wrap);margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:16px;background:rgba(6,9,15,.74);
+  box-shadow:inset 0 0 0 1px rgba(120,145,190,.2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.gauges > div{position:relative;display:grid;grid-template-rows:auto auto auto;gap:7px;padding:16px clamp(14px,1.5vw,24px) 15px;box-shadow:-1px 0 0 rgba(120,145,190,.16)}
+.gauges > div:first-child{box-shadow:none;border-radius:16px 0 0 16px} .gauges > div:last-child{border-radius:0 16px 16px 0}
+.gauges dd{margin:0;grid-row:1} .gauges dt{grid-row:2;font-size:13px;line-height:1.35;color:var(--ink-2)}
+.gauges b{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,1rem + 1.25vw,2.2rem);letter-spacing:-.04em;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.gauges u{text-decoration:none;font-size:.5em;letter-spacing:0;color:var(--signal-text);margin-left:.28em}
+.gauges svg{width:100%;max-width:190px;height:26px;overflow:visible}
+.gauges path{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke} .g-base{stroke:var(--rule-lit)}
+.g-run{stroke:var(--signal);stroke-dasharray:1;stroke-dashoffset:1;animation:payout 6s var(--ease) infinite} .g-dive{stroke:var(--medium-text);animation-duration:4.4s}
+@keyframes payout{0%{stroke-dashoffset:1}55%,86%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.g-dots circle{fill:var(--rule-lit);animation:lampon 5s steps(1) infinite} .g-dots circle:nth-child(1){--n:8%}
+.g-dots circle:nth-child(2){animation-delay:.45s} .g-dots circle:nth-child(3){animation-delay:.9s} .g-dots circle:nth-child(4){animation-delay:1.35s} .g-dots circle:nth-child(5){animation-delay:1.8s}
+@keyframes lampon{0%{fill:var(--rule-lit)}6%,70%{fill:#ffd9a0}71%{fill:var(--rule-lit)}}
+.g-comb{stroke:var(--signal);stroke-width:18!important;stroke-dasharray:1.4 3.4;animation:comb .5s linear infinite}
+@keyframes comb{to{stroke-dashoffset:-24}}
+.g-eye{stroke:var(--medium-text);transform-origin:60px 13px;animation:blinkeye 3.6s infinite} .g-pupil{fill:var(--medium-text);animation:glance 7s var(--ease) infinite}
+@keyframes blinkeye{0%,92%,100%{transform:none}96%{transform:scaleY(.08)}}
+@keyframes glance{0%,30%{transform:none}40%,60%{transform:translateX(7px)}70%,90%{transform:translateX(-7px)}}
+@media (max-width:980px){section.hero{padding-top:88px;min-height:0}.hero__say{padding-top:clamp(120px,24vh,200px)}
+  .gauges{grid-template-columns:repeat(2,minmax(0,1fr))}.gauges > div,.gauges > div:first-child,.gauges > div:last-child{border-radius:0;box-shadow:0 -1px 0 rgba(120,145,190,.16)}
+  .gauges > div:first-child{grid-column:1/-1;box-shadow:none}
+  .hero .surface__chart{-webkit-mask-image:linear-gradient(180deg,#000 0 30%,transparent 70%);mask-image:linear-gradient(180deg,#000 0 30%,transparent 70%)}}
+@media (min-width:981px) and (max-height:760px){section.hero{padding-top:78px;padding-bottom:16px}.hero__say{padding-bottom:16px}.hero .title{font-size:clamp(3rem,1.6rem + 3.4vw,4.6rem)}.gauges svg{display:none}}
+#readings{min-height:0}
+
+/* the letter, a couplet to a room, and its last line at the foot of every page */
+.roomhead h1{font-size:clamp(2rem,1.2rem + 2.7vw,3.5rem)}
+section.roomhead{padding-top:clamp(116px,16vh,160px)}
+.roomhead__bn{margin:var(--s4) 0 0;padding:0 0 0 18px;border:0;border-left:2px solid #ffd9a0;max-width:62ch}
+.roomhead__bn p{margin:0;color:var(--ink-3);font-size:15px;font-style:italic;line-height:1.5}
+.roomhead__bn [lang=bn]{font-family:"Arati Bengali","Noto Sans Bengali",sans-serif;font-style:normal;font-size:clamp(1.15rem,1rem + .5vw,1.45rem);line-height:1.6;color:#ffd9a0;margin-bottom:4px}
+.colophon__last{display:grid;gap:4px;margin:0 0 var(--s5);max-width:none}
+.colophon__last [lang=bn]{font-family:"Arati Bengali","Noto Sans Bengali",sans-serif;font-size:clamp(1.4rem,1rem + 1.6vw,2.3rem);line-height:1.5;color:#ffd9a0}
+.colophon__last span + span{font-family:var(--prose);font-style:italic;font-size:15px;color:var(--ink-2)}
+
+/* ── the pointer ───────────────────────────────────────────────────────────────────── */
+.contact{position:fixed;left:-17px;top:-17px;width:34px;height:34px;z-index:90;pointer-events:none;opacity:0;transition:opacity 200ms}
+.contact::before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,217,160,.75);transition:transform 260ms var(--ease-out-expo),border-color 200ms}
+.contact::after{content:"";position:absolute;inset:-4px;transition:transform 420ms var(--ease-out-expo);
+  background:linear-gradient(#ffd9a0,#ffd9a0) 50% 0/1px 6px,linear-gradient(#ffd9a0,#ffd9a0) 50% 100%/1px 6px,linear-gradient(#ffd9a0,#ffd9a0) 0 50%/6px 1px,linear-gradient(#ffd9a0,#ffd9a0) 100% 50%/6px 1px;background-repeat:no-repeat;opacity:.8}
+.contact.is-on{opacity:1} .contact.is-over::before{transform:scale(1.35);border-color:var(--signal-text)} .contact.is-over::after{transform:rotate(45deg) scale(1.3)}
+.contact__ping{position:fixed;z-index:89;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:1px solid #ffd9a0;pointer-events:none;animation:pingaway 700ms var(--ease-out-expo) forwards}
+@keyframes pingaway{to{transform:scale(8);opacity:0}}
+@media (prefers-reduced-motion:reduce){.topbar,.topbar__name span,.peek{transition:none}.g-run,.g-dots circle,.g-comb,.g-eye,.g-pupil{animation:none}.g-run{stroke-dashoffset:0}.g-dots circle{fill:#ffd9a0}}

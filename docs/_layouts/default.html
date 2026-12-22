@@ -4,7 +4,7 @@
 {% include head.html %}
 <style>
 /* the prose layer — everything else is inherited from site.css */
-body.doc main{margin-inline:auto;max-width:var(--wrap);padding:clamp(40px,6vh,76px) var(--gutter) clamp(72px,10vh,120px)}
+body.doc main{margin-inline:auto;max-width:var(--wrap);padding:clamp(108px,14vh,140px) var(--gutter) clamp(72px,10vh,120px)}
 
 body.doc h1{font-size:clamp(2.1rem,1rem + 3.6vw,3.6rem);margin-bottom:var(--s2)}
 body.doc h1 + p{font-size:clamp(1.05rem,1rem + .4vw,1.3rem);color:var(--ink-2);line-height:1.52}
@@ -81,5 +81,6 @@ body.essay blockquote p+p{color:var(--ink-2);margin-top:6px}
   });
 })();
 </script>
+<script src="{{ '/assets/site.js' | relative_url }}" defer></script>
 </body>
 </html>

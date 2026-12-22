@@ -1,7 +1,12 @@
-<header class="topbar"><div class="topbar__in">
-  <a class="topbar__home" href="{{ '/' | relative_url }}">Arati</a>
+<header class="topbar" id="topbar"><div class="topbar__in">
+  <a class="topbar__home" href="./" aria-label="Arati, home">
+    <svg viewBox="0 0 34 16" width="34" height="16" aria-hidden="true"><rect x="2" y="3" width="25" height="10" rx="5"/><path d="M25 3h3a5 5 0 0 1 0 10h-3z"/><circle cx="27" cy="8" r="1.7"/></svg>
+    <span class="topbar__name"><span>Arati</span><span lang="bn" aria-hidden="true">আরতি</span></span></a>
   <nav aria-label="Rooms">
-{% for r in site.data.rooms %}    <a href="{{ r.url }}"{% if page.room == r.id %} aria-current="page"{% endif %}>{{ r.name }}</a>
-{% endfor %}    <a href="https://github.com/Compasless/arati_ws">Source</a>
-  </nav>
+{% for r in site.data.rooms %}    <div class="topbar__room"><a href="{{ r.url }}"{% if page.room == r.id %} aria-current="page"{% endif %}>{{ r.name }}</a>
+      <div class="peek"><p>{{ r.sub }}.</p><ul>{% for c in r.chapters %}<li><a href="{{ r.url }}#{{ c.id }}">{{ c.name }}</a></li>{% endfor %}</ul></div></div>
+{% endfor %}  </nav>
+  <button class="topbar__snd" id="dock-snd" type="button" aria-pressed="false" title="Water, synthesised in the browser — off by default">
+    <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="M4 9h3l4-4v14l-4-4H4z" fill="currentColor"/><path class="w1" d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="w2" d="M18.4 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>water</span></button>
+  <a class="topbar__src" href="https://github.com/Compasless/arati_ws">Source</a>
 </div></header>
