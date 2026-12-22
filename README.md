@@ -1130,9 +1130,9 @@ on a Hailo-8, so our numbers are written to be reused:
 | package | what it owns | Python LOC | test files |
 |---|---|---:|---:|
 | [`arati_vision`](.claude/context/packages/arati_vision/README.md) | cameras, Hailo detection, the lock ladder, optical flow, optics | 29 332 | 203 |
-| [`arati_control`](.claude/context/packages/arati_control/README.md) | the verbs and the board driver — a pure library, **zero entry points** | 13 644 | 98 |
+| [`arati_control`](.claude/context/packages/arati_control/README.md) | the verbs and the board driver — a pure library, **zero entry points** | 13 668 | 98 |
 | [`arati_planner`](.claude/context/packages/arati_planner/README.md) | the `arati` CLI, the mission DSL, the missions | 9 970 | 72 |
-| [`arati_manager`](.claude/context/packages/arati_manager/README.md) | `auv_manager_node` — the one node that talks to the board | 11 133 | 110 |
+| [`arati_manager`](.claude/context/packages/arati_manager/README.md) | `auv_manager_node` — the one node that talks to the board | 11 134 | 110 |
 | [`arati_localization`](.claude/context/packages/arati_localization/README.md) | the right-invariant EKF, retrodiction, course priors, heading anchor | 4 495 | 36 |
 | [`arati_interfaces`](.claude/context/packages/arati_interfaces/README.md) | one action, one state topic — the entire ROS surface | IDL | — |
 | [`arati_runtime`](.claude/context/packages/arati_runtime/README.md) | how every node runs: executor, clean Ctrl-C, `bringup.yaml`, restarts, realtime | 600 | 5 |

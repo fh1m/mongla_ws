@@ -48,7 +48,7 @@
         "test_files": 203
       },
       "arati_control": {
-        "loc": 13644,
+        "loc": 13668,
         "test_files": 98
       },
       "arati_planner": {
@@ -56,7 +56,7 @@
         "test_files": 72
       },
       "arati_manager": {
-        "loc": 11133,
+        "loc": 11134,
         "test_files": 110
       },
       "arati_localization": {

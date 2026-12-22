@@ -15,14 +15,19 @@ is the measurement itself:
     open          the waterline, and how far under it this vehicle has been
 
     python3 tools/site/section_banners.py            # write all four
-    python3 tools/site/section_banners.py --check    # exit 1 if any is missing
+    python3 tools/site/section_banners.py --check    # exit 1 if any is missing or out of date
 
+Each PNG carries a digest of the words, numbers and motif it was drawn from, so
+`--check` needs no browser and still sees a count that moved on without its banner.
 Each is 2400x300 and lands in docs/imgs/banners/.
 """
 from __future__ import annotations
 
+import hashlib
 import math
+import struct
 import sys
+import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -67,7 +72,6 @@ def comb() -> str:
 def _hull_numbers():
     """Fineness and the thruster stations, read from `hull_geometry.yaml`, and
     the shipped mesh's triangle count from its own header: never typed."""
-    import struct
     import yaml
     repo = Path(__file__).resolve().parents[2]
     geo = yaml.safe_load((repo / 'src' / 'arati_control' / 'config' / 'hull_geometry.yaml').read_text())
@@ -215,6 +219,39 @@ h1{{font:700 60px/1.06 "Manrope";letter-spacing:-.035em;margin-top:18px;color:{I
 '''
 
 
+STAMP = b'arati-source\0'
+
+
+def digest(kicker: str, title: str, num: str, unit: str, label: str, motif) -> str:
+    """What the banner says. The seabed behind it is left out: it carries no
+    number, and its contours follow the matplotlib version."""
+    return hashlib.sha256('\n'.join((kicker, title, num, unit, label, motif())).encode()).hexdigest()
+
+
+def _chunks(png: bytes):
+    at = 8
+    while at < len(png):
+        n = struct.unpack_from('>I', png, at)[0]
+        yield at, png[at + 4:at + 8], png[at + 8:at + 8 + n]
+        at += 12 + n
+
+
+def stamp(path: Path, value: str) -> None:
+    """Add the digest as a tEXt chunk, before IEND."""
+    png = path.read_bytes()
+    end = next(at for at, kind, _ in _chunks(png) if kind == b'IEND')
+    body = b'tEXt' + STAMP + value.encode()
+    chunk = struct.pack('>I', len(body) - 4) + body + struct.pack('>I', zlib.crc32(body))
+    path.write_bytes(png[:end] + chunk + png[end:])
+
+
+def stamped(path: Path) -> str | None:
+    for _, kind, data in _chunks(path.read_bytes()):
+        if kind == b'tEXt' and data.startswith(STAMP):
+            return data[len(STAMP):].decode()
+    return None
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     check = '--check' in sys.argv
@@ -223,12 +260,18 @@ def main() -> int:
         if missing:
             print('missing banners: ' + ', '.join(missing), file=sys.stderr)
             return 1
+        stale = [s for s, *said in BANNERS if stamped(OUT / f'{s}.png') != digest(*said)]
+        if stale:
+            print(f'out of date: {", ".join(stale)}; run '
+                  f'python3 tools/site/section_banners.py {" ".join(stale)}', file=sys.stderr)
+            return 1
         return 0
     only = [a for a in sys.argv[1:] if not a.startswith('-')]   # e.g. `open`: re-shoot one
     for slug, kicker, title, num, unit, label, motif in BANNERS:
         if only and slug not in only:
             continue
         mb.shoot(page(kicker, title, num, unit, label, motif), OUT / f'{slug}.png', (W, H))
+        stamp(OUT / f'{slug}.png', digest(kicker, title, num, unit, label, motif))
     return 0
 
 
