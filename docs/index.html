@@ -165,9 +165,10 @@
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause();}
   // Play only while on screen, so the page does not decode a video nobody sees.
   if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(e){
-    if(!e.isIntersecting) v.pause(); else if(v.hasAttribute('autoplay')&&v.paused&&!v.dataset.user) v.play().catch(function(){});
+    // Marked as ours, so the pause handler does not take it for the reader's own.
+    if(!e.isIntersecting){if(!v.paused){v.dataset.ours='1';v.pause();}} else if(v.hasAttribute('autoplay')&&v.paused&&!v.dataset.user) v.play().catch(function(){});
   });},{threshold:.35}).observe(v);}
-  v.addEventListener('pause',function(){if(document.visibilityState==='visible'&&v.dataset.seek!=='1') v.dataset.user='1';});
+  v.addEventListener('pause',function(){if(v.dataset.ours){delete v.dataset.ours;return;} if(document.visibilityState==='visible'&&v.dataset.seek!=='1') v.dataset.user='1';});
   document.querySelectorAll('.reel__marks button').forEach(function(b){b.addEventListener('click',function(){
     v.dataset.seek='1'; v.currentTime=+b.dataset.t; v.play().catch(function(){}); v.dataset.seek='';
     delete v.dataset.user;
@@ -2908,7 +2909,8 @@
     // the hull, riding a fixed height above the floor it is over
     var x = frac * w, ci = chapterAt(frac), hy = floorY(ci, h) - 9;
     if (!reduce){
-      var p = ((now - t0) % 2600) / 2600;           // one ping every 2.6 s
+      // One ping every 2.6 s. The first frame's clock can read earlier than t0.
+      var p = (Math.max(0, now - t0) % 2600) / 2600;
       ctx.beginPath(); ctx.arc(x, hy, 4 + p * 26, 0, 6.3);
       ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 * (1 - p)).toFixed(3) + ')';
       ctx.lineWidth = 1; ctx.stroke();
