@@ -36,24 +36,27 @@ import struct
 from pathlib import Path
 
 import numpy as np
-from OCP.BRep import BRep_Tool
-from OCP.BRepBndLib import BRepBndLib
-from OCP.BRepLib import BRepLib_ToolTriangulatedShape
-from OCP.BRepMesh import BRepMesh_IncrementalMesh
-from OCP.Bnd import Bnd_Box
-from OCP.IFSelect import IFSelect_RetDone
-from OCP.Quantity import Quantity_Color
-from OCP.STEPCAFControl import STEPCAFControl_Reader
-from OCP.TCollection import TCollection_ExtendedString
-from OCP.TDF import TDF_Label, TDF_LabelSequence
-from OCP.TDataStd import TDataStd_Name
-from OCP.TDocStd import TDocStd_Document
-from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
-from OCP.TopExp import TopExp_Explorer
-from OCP.TopLoc import TopLoc_Location
-from OCP.TopoDS import TopoDS
-from OCP.XCAFDoc import (XCAFDoc_ColorGen, XCAFDoc_ColorSurf, XCAFDoc_ColorTool,
-                         XCAFDoc_DocumentTool)
+try:  # OpenCascade is needed for a STEP, not for an Onshape dump
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepBndLib import BRepBndLib
+    from OCP.BRepLib import BRepLib_ToolTriangulatedShape
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.Bnd import Bnd_Box
+    from OCP.IFSelect import IFSelect_RetDone
+    from OCP.Quantity import Quantity_Color
+    from OCP.STEPCAFControl import STEPCAFControl_Reader
+    from OCP.TCollection import TCollection_ExtendedString
+    from OCP.TDF import TDF_Label, TDF_LabelSequence
+    from OCP.TDataStd import TDataStd_Name
+    from OCP.TDocStd import TDocStd_Document
+    from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopLoc import TopLoc_Location
+    from OCP.TopoDS import TopoDS
+    from OCP.XCAFDoc import (XCAFDoc_ColorGen, XCAFDoc_ColorSurf, XCAFDoc_ColorTool,
+                             XCAFDoc_DocumentTool)
+except ImportError:
+    BRep_Tool = None
 
 GREY = (0.6, 0.6, 0.6)
 THRUSTER_PARTS = ('A2212', 'T200')        # motor and propeller part-name prefixes
@@ -197,17 +200,24 @@ def _bbox(shape):
     return [round(v, 3) for v in b.Get()]
 
 
-def thruster_table(found, source: Path, origin_mm) -> dict:
+def step_rows(found):
+    """(part, path, origin mm, rotation, bbox mm) for every STEP leaf."""
+    for path, name, shape, loc, _ in found:
+        t = loc.Transformation()
+        yield (name, '/'.join(path), [t.Value(i, 4) for i in (1, 2, 3)],
+               [[t.Value(i, j) for j in (1, 2, 3)] for i in (1, 2, 3)], _bbox(shape))
+
+
+def thruster_table(rows_in, source: Path, origin_mm) -> dict:
     rows = []
     o = np.asarray(origin_mm)
-    for path, name, shape, loc, _ in found:
+    for name, path, origin, rotation, bbox in rows_in:
         if not name.startswith(THRUSTER_PARTS):
             continue
-        t = loc.Transformation()
-        rows.append({'part': name, 'path': '/'.join(path),
-                     'origin_mm': [round(t.Value(i, 4) - o[i - 1], 3) for i in (1, 2, 3)],
-                     'rotation': [[round(t.Value(i, j), 6) for j in (1, 2, 3)] for i in (1, 2, 3)],
-                     'bbox_mm': [round(v - o[k % 3], 3) for k, v in enumerate(_bbox(shape))]})
+        rows.append({'part': name, 'path': path,
+                     'origin_mm': [round(origin[i] - o[i], 3) for i in range(3)],
+                     'rotation': [[round(x, 6) for x in r] for r in rotation],
+                     'bbox_mm': [round(v - o[k % 3], 3) for k, v in enumerate(bbox)]})
     return {'source': source.name,
             'sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
             'frame': 'STEP axes: z long (axial unit at +z), y up, x across; millimetres',
@@ -215,9 +225,43 @@ def thruster_table(found, source: Path, origin_mm) -> dict:
             'parts': rows}
 
 
+def read_dump(path: Path):
+    """Parts and table rows from `tools/site/onshape_dump.js`'s output.
+
+    The dump is already in the STEP axes and millimetres, with Onshape's own
+    vertex normals and its linear body colours, so it feeds `write_glb` as is."""
+    raw = path.read_bytes()
+    n = struct.unpack_from('<I', raw)[0]
+    head = json.loads(raw[4:4 + n])
+    off = 4 + n
+    nv = sum(p['vertices'] for i in head['instances'] for p in i['prims'])
+    nt = sum(p['indices'] for i in head['instances'] for p in i['prims'])
+    v = np.frombuffer(raw, '<f4', 3 * nv, off).reshape(-1, 3).astype(float)
+    nrm = np.frombuffer(raw, '<f4', 3 * nv, off + 12 * nv).reshape(-1, 3).astype(float)
+    tri = np.frombuffer(raw, '<u4', nt, off + 24 * nv)
+    parts, rows = [], []
+    for inst in head['instances']:
+        groups, lo, hi = {}, np.full(3, np.inf), np.full(3, -np.inf)
+        for p in inst['prims']:
+            a, b = p['vertex_offset'], p['vertex_offset'] + p['vertices']
+            f = tri[p['index_offset']:p['index_offset'] + p['indices']].reshape(-1, 3) - a
+            vs, ns, fs = groups.setdefault(tuple(p['rgb']), ([], [], []))
+            fs.append(f + sum(len(x) for x in vs))
+            vs.append(v[a:b])
+            ns.append(nrm[a:b] / np.maximum(np.linalg.norm(nrm[a:b], axis=1, keepdims=True), 1e-12))
+            lo, hi = np.minimum(lo, v[a:b].min(0)), np.maximum(hi, v[a:b].max(0))
+        parts.append((inst['name'], {k: (np.vstack(a), np.vstack(b), np.vstack(c))
+                                     for k, (a, b, c) in groups.items()}))
+        rows.append((inst['name'], inst['instance'], inst['origin_mm'], inst['rotation'],
+                     [*lo.round(3), *hi.round(3)]))
+    return parts, rows
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('step', type=Path)
+    ap.add_argument('step', type=Path, help='a STEP export, or an Onshape dump with --dump')
+    ap.add_argument('--dump', action='store_true',
+                    help='the input is tools/site/onshape_dump.js output, not a STEP')
     ap.add_argument('-o', '--out', type=Path, required=True, help='the GLB to write')
     ap.add_argument('--thrusters', type=Path, help='also write the motor/propeller table')
     # The B-rep normals make the hull shade smooth; the deflection only sets
@@ -229,15 +273,21 @@ def main(argv=None):
     ap.add_argument('--origin-mm', type=float, nargs=3, default=(0.0, 0.0, 0.0),
                     help='STEP point that becomes the origin of the GLB and the table')
     a = ap.parse_args(argv)
-    _doc, st, ct = read(a.step)
-    found = leaves(st, ct)
-    parts = [(name, tessellate(shape, ct, rgb, a.deflection_mm, a.angle_rad))
-             for _, name, shape, _, rgb in found]
+    if a.dump:
+        parts, rows = read_dump(a.step)
+    else:
+        if BRep_Tool is None:
+            raise SystemExit('reading a STEP needs OpenCascade: see this file\'s docstring')
+        _doc, st, ct = read(a.step)
+        found = leaves(st, ct)
+        parts = [(name, tessellate(shape, ct, rgb, a.deflection_mm, a.angle_rad))
+                 for _, name, shape, _, rgb in found]
+        rows = list(step_rows(found))
     write_glb(parts, a.out, a.origin_mm)
     tris = sum(len(f) for _, g in parts for _, _, f in g.values())
-    print(f'{len(found)} parts, {tris:,} triangles -> {a.out}')
+    print(f'{len(parts)} parts, {tris:,} triangles -> {a.out}')
     if a.thrusters:
-        a.thrusters.write_text(json.dumps(thruster_table(found, a.step, a.origin_mm),
+        a.thrusters.write_text(json.dumps(thruster_table(rows, a.step, a.origin_mm),
                                           indent=1) + '\n')
         print(f'thruster table -> {a.thrusters}')
 

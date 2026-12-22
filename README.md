@@ -130,7 +130,7 @@ success while doing nothing.
 > judge whether it drives itself underwater: it does, on depth, heading and a clock. Whether it
 > finds a gate with its cameras nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 177 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 178 measurement entries, of
 which 20 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -1085,6 +1085,14 @@ axial pusher, two roll thrusters: **seven thrusters, all six axes actuated.**
 > eight T200s; set `FRAME_CLASS` 4 (`arati`), the frame that swam on 2026-12-14 and 15. The CAD
 > has no materials, so mass, buoyancy and drag are not quoted: a float test measures them.
 
+**The next hull wears a shell.** In the CAD, the flown hull gains a black outer shell over each
+side, filled with PU foam: 3.53 L of it, worth 3.5 kg of lift. Every rotor turns 1.21 to 1.26 mm
+clear of its 78.8 mm bore, and the lateral motors finally sit on their tunnels' axes. Counting
+the solids, the foam and the dry can, the CAD accounts for 9.6 L. A 14.5 kg vehicle needs 14.7 L
+to float neutral, and only a float test can say where the other 5.1 L comes from. The board
+keeps flying the hull that swam until the shell is built and its frame is rebuilt to match
+([measured-bars §136](.claude/context/measured-bars.md)).
+
 **[Turn the hull in your hand](docs/assets/cad/arati-hull.stl)** (GitHub opens it in 3D), or
 [take it apart on the front page](https://compasless.github.io/arati_ws/#body), 40 bodies on a fader.
 
@@ -1448,10 +1456,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **177 entries, 1,359 rows of numbers**, each with the method, the conditions and the bar it had
+on: **178 entries, 1,369 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**20 of those 177 entries say in their own title that they took an earlier result back.** 10
+**20 of those 178 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 

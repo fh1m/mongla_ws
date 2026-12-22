@@ -206,6 +206,7 @@ is how `recommend()` happened.
 - [133. THE CONTROL FLOW TRACKS THROUGH FRAMES: ONE 0.12 S JUMP ACCEPTED WRONG VELOCITIES (2026-12-21)](#133-the-control-flow-tracks-through-frames-one-012-s-jump-accepted-wrong-velocities-2026-12-21) — *taken back*
 - [134. THE CONTROL FLOW WINDOW SLIDES: 30 HZ AT THE NOISE OF THE FULL BASELINE (2026-12-21)](#134-the-control-flow-window-slides-30-hz-at-the-noise-of-the-full-baseline-2026-12-21)
 - [135. CONTROL FLOW THROUGH TURNS AND ARCS: THE NODE'S OWN ROTATION FIT, NOT A REFUSAL (2026-12-21)](#135-control-flow-through-turns-and-arcs-the-nodes-own-rotation-fit-not-a-refusal-2026-12-21)
+- [136. THE SHELL HULL IN THE CAD: CLEARANCES, FOAM AND WHAT IT DOES TO THE ALLOCATION (2026-12-22)](#136-the-shell-hull-in-the-cad-clearances-foam-and-what-it-does-to-the-allocation-2026-12-22)
 <!-- contents:end -->
 
 ---
@@ -10605,3 +10606,63 @@ correction; the test frames turn then move, half a step off a continuous arc).
 
 **Falsified by.** A pool arc or turn tracked against the lane lines or tape where
 `control_flow_turns:=false` (the board's model) ends closer than true.
+
+## 136. THE SHELL HULL IN THE CAD: CLEARANCES, FOAM AND WHAT IT DOES TO THE ALLOCATION (2026-12-22)
+
+**Question.** Onshape Assembly 2 is the flown Assembly 1 with the foam-filled
+shell added. Is it a hull that can be built and flown: every rotor clear, every
+motor on a part that holds it, and how much buoyancy does the shell's foam give?
+
+**Method.** Every edit went in through the Onshape REST API and every check was
+read back from Onshape's own geometry. Clearance is a swept test, not a closest
+distance: the radius envelope of propeller plus cup along its shaft against
+every static vertex and triangle centroid. Propeller hand is checked by a
+shape fit that can fail: the wrong hand misses by 1.75 mm at its best rotation.
+Foam is a voxel flood fill of each sponson from outside, sealed by a half-space
+cap at its open inboard face. Convergence: 1 mm and 0.75 mm voxels agree to
+0.3 %. Sensitivity: 14.6 cm3 for each mm the cap moves. Volumes of solids are
+Onshape's exact ones; the mesh agrees to 0.154 % on every part. Bore axes are
+the exact cylinder surfaces (`tools/studies/final7_from_duct_axes.py`).
+
+**Result.**
+
+| | value |
+|---|---|
+| swept tip gap, all seven rotors, bore 78.8 mm | 1.21 to 1.26 mm |
+| hub off its bore axis | 0.03 to 0.08 mm |
+| lateral hubs (issue #507: 3.52 and 1.10 mm off the tunnels before) | on axis |
+| roll pods, shell | x = +-120.1 mm, 6.4 mm higher than flown (231.5 mm apart flown, 240.26 mm here) |
+| motor plates | the flown part, at the flown relation to motor and pod; 4.00 mm from the shell |
+| foam, left / right sponson | 1787.1 / 1746.4 cm3, total 3533.5 cm3 |
+| solids, all 95 instances | 2.8997 L, of which the shell skin 0.3194 L |
+| CAD displacement | 6.433 L: 6.41 kg in fresh water, 6.59 kg in sea water |
+| foam mass at 32 / 48 / 64 kg/m3 | 0.113 / 0.170 / 0.226 kg |
+
+The pressure can is open at its ends in the CAD, so the flood counts its
+inside as water. Built, it holds 113 x 113 x 248 mm dry, 3.17 L. Accounted for
+so far: solids 2.90 L, foam 3.53 L and the can's air 3.17 L, total 9.60 L.
+Neutral at 14.5 kg dry, plus 0.17 kg of foam, needs 14.71 L in fresh water
+(14.31 L in sea water). The 5.1 L gap is either volume the CAD does not model
+(cable glands, the electronics tray's air, end caps) or mass the vehicle will
+not carry. A float test measures which; CAD cannot.
+
+The shell hull's allocation from its bores: rank 6, scaled condition number
+3.092, against 3.054 for the flown hull. The roll arm grows by 3.8 %, and
+the lateral pair stops rolling the hull in sway.
+
+**Not shipped.** `hull_geometry.yaml`, `geometric_allocation.py` and the
+firmware's frame 4 stay the flown hull. Moving the host to the shell hull
+alone broke `test_frame4_allocation.py`, which holds the host to the board's
+allocator: the board would fly one hull and the host predict another. The
+shell hull flies when it is built, and the board's frame is rebuilt from its
+geometry in the same change.
+
+**Data.** `~/arati_data/cad/2026-12-22-assembly2-final/` (dump, meshes,
+volumes, bore axes, the shell allocation, `SHA256SUMS`). The dump comes from
+`tools/site/onshape_dump.js`, and `tools/site/step_to_glb.py --dump` reads it.
+That route exists because Onshape's REST STEP export names every product '0'.
+
+**Falsified by.** A float test of the built shell hull. Its foam pieces,
+weighed and measured, should give 3.5 L, and their buoyancy should close
+the 5.1 L gap only if the CAD's other volumes are right. A dry fit where a rotor touches its
+bore.

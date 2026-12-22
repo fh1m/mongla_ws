@@ -73,3 +73,5 @@
 
 sync:
     remote: "git+https://github.com/Compasless/arati_ws.git"
+
+# remote: "git+https://github.com/Compasless/arati_ws.git"
