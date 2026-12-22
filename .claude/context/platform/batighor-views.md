@@ -7,7 +7,9 @@ and one view per aspect of the vehicle, to any browser on the deck
 meets them. Every picture is the desktop app at its working scale, on Kutum, with the
 stack running against the bench's fake board and two recorded pool clips played
 through the real cameras, detectors, tracker and flow node. The board, the depth and
-the motion in them are the fake board's; the pictures and the boxes are real.
+the motion in them are the fake board's; the pictures and the boxes are real. They were
+recorded in November 2026; the project's name in the panel text was redrawn as Arati in
+December, and nothing else in them was changed.
 
 **State: RUNS TODAY on the bench.** Nothing here has seen water. What water must
 decide about it is in [First pool day](first-pool-verification.md).
