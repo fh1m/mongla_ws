@@ -23,7 +23,7 @@
 {% if page.room != "home" %}{% include rooms.html %}{% endif %}
 </main>
 {% include colophon.html %}
-<script type="application/json" id="rooms-data">{{ site.data.rooms | jsonify }}</script>
+<script>window.ARATI_ROOMS = {{ site.data.rooms | jsonify }};</script>
 <script src="{{ '/assets/hull-viewer.js' | relative_url }}" defer></script>
 <script src="{{ '/assets/site.js' | relative_url }}" defer></script>
 </body>

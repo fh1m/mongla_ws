@@ -6,9 +6,8 @@
   function follow(){
     var id = decodeURIComponent(location.hash.slice(1));
     if (!id || document.getElementById(id)) return;
-    var data = document.getElementById('rooms-data'); if (!data) return;
-    JSON.parse(data.textContent).forEach(function(r){
-      if (r.chapters.some(function(c){ return c.id === id; })) location.replace(r.url + '#' + id);
+    (window.ARATI_ROOMS || []).forEach(function(r){
+      if (r.chapters.some(function(c){ return c.id === id; })) location.replace(r.url + '#' + r.chapters.filter(function(c){ return c.id === id; })[0].id);
     });
   }
   follow(); addEventListener('hashchange', follow);
@@ -379,17 +378,26 @@
 
   elOf.textContent = '/ ' + secs.length;
   /* The rooms come from _data/rooms.yml through the layout; this page is one of them. */
-  var ROOMS = JSON.parse(document.getElementById('rooms-data').textContent);
+  var ROOMS = window.ARATI_ROOMS || [];
   var room = ROOMS.filter(function(r){ return location.pathname.split('/').pop() === r.url; })[0] || { name: 'Home' };
-  sheet.innerHTML = '<p class="silk">' + room.name + ' <i>//</i> ' + secs.length +
-    ' chapters · C opens this · drag the hull along the floor to fly the page</p>' +
-    '<div class="dock__rows">' + secs.map(function(sec, i){
-      return '<button type="button" data-go="' + i + '"><span class="n">' + ('0' + (i + 1)).slice(-2) +
-             '</span><span class="t">' + sec.dataset.chapter + '</span></button>';
-    }).join('') + '</div><p class="silk dock__other">Rooms</p><div class="dock__rooms">' +
-    [{ num: '0', name: 'Home', url: './' }].concat(ROOMS).map(function(r){
-      return '<a href="' + r.url + '"' + (r.name === room.name ? ' aria-current="page"' : '') + '><i>' + r.num + '</i>' + r.name + '</a>';
-    }).join('') + '</div>';
+  function el(tag, cls, text){
+    var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e;
+  }
+  var head = el('p', 'silk', room.name + ' '); head.appendChild(el('i', '', '//'));
+  head.appendChild(document.createTextNode(' ' + secs.length +
+    ' chapters · C opens this · drag the hull along the floor to fly the page'));
+  var list = el('div', 'dock__rows');
+  secs.forEach(function(sec, i){
+    var b = el('button'); b.type = 'button'; b.dataset.go = i;
+    b.appendChild(el('span', 'n', ('0' + (i + 1)).slice(-2)));
+    b.appendChild(el('span', 't', sec.dataset.chapter)); list.appendChild(b);
+  });
+  var others = el('div', 'dock__rooms');
+  [{ num: '0', name: 'Home', url: './' }].concat(ROOMS).forEach(function(r){
+    var a = el('a'); a.href = r.url; if (r.name === room.name) a.setAttribute('aria-current', 'page');
+    a.appendChild(el('i', '', r.num)); a.appendChild(document.createTextNode(r.name)); others.appendChild(a);
+  });
+  [head, list, el('p', 'silk dock__other', 'Rooms'), others].forEach(function(n){ sheet.appendChild(n); });
   var rows = [].slice.call(sheet.querySelectorAll('[data-go]'));
 
   function docH(){ return Math.max(1, document.body.scrollHeight - innerHeight); }
