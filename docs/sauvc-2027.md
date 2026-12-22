@@ -14,6 +14,10 @@ Challenge 2027. It is official, and we are waiting for the judges.**
   <source src="assets/video/sauvc-2027-prequal.mp4" type="video/mp4">
 </video>
 
+This is the web edition: the on-screen captions carry the name Arati and its current
+addresses. The footage, timing and sound are those of the submitted file, which is kept
+unchanged in the release.
+
 [Watch it on the site](index.html#sauvc-video) · [the file exactly as submitted, 1080p60](https://github.com/Compasless/arati_ws/releases/tag/sauvc-2027-prequal)
 · [the night, minute by minute](https://github.com/Compasless/arati_ws/blob/main/.claude/context/platform/srot-integration.md)
 

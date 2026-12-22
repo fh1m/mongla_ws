@@ -29,11 +29,11 @@ whole at the tag `last-with-pixhawk-and-sim`. Each event, what ran and the evide
 
 <a href="https://compasless.github.io/arati_ws/#sauvc-video"><img src="docs/assets/video/sauvc-2027-prequal-preview.webp" alt="Arati in the SAUVC 2027 pre-qualification video: launched from the surface, turning 180 degrees clockwise underwater, and a diver turning the kill switch, with the mission, the control chain and the rules overlaid" width="100%"></a>
 
-https://github.com/user-attachments/assets/8eb8031c-6844-48a0-8517-2b371d6ef7d7
+https://github.com/user-attachments/assets/cd1d2329-2eae-4112-be38-b2c8f800422b
 
 **[Watch the whole video](https://compasless.github.io/arati_ws/#sauvc-video)** (44 s, plays in the
 browser, with chapter marks) · [the file exactly as submitted](https://github.com/Compasless/arati_ws/releases/tag/sauvc-2027-prequal)
-(1080p60) · **[what the water taught us](https://compasless.github.io/arati_ws/sauvc-2027.html)**
+(1080p60; the web edition differs only in its captions, which carry the name Arati) · **[what the water taught us](https://compasless.github.io/arati_ws/sauvc-2027.html)**
 
 **Team Compasless has submitted Arati's pre-qualification video to the Singapore AUV Challenge
 2027. It is official; we are waiting for the judges.** Forty-four seconds and nobody at the
