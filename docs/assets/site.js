@@ -13,23 +13,6 @@
   follow(); addEventListener('hashchange', follow);
 })();
 (function(){
-  /* The dock's depth readout is a dive: it takes the reader to the hull and
-     opens it, rather than making them find the fader. The viewer publishes
-     `apply` when it boots, so this moves the same control the buttons move --
-     no second implementation of the explode, and nothing scroll-driven. */
-  var dive = document.getElementById('dock-dive');
-  if (dive) dive.addEventListener('click', function(){
-    var stage = document.getElementById('explode-stage');
-    if (!stage) { location.href = 'machine.html#explode-stage'; return; }
-    stage.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-                                    ? 'auto' : 'smooth', block: 'start'});
-    var tries = 0;
-    (function open(){                      /* the model loads lazily; wait for it */
-      if (window.__aratiHullOpen) return window.__aratiHullOpen(0.66);
-      if (tries++ < 40) setTimeout(open, 250);
-    })();
-  });
-
   /* Film grain, re-seeded per visit. The CSS carries a static tile so the
      surface exists with JS off; this swaps in one with a random seed and a
      slightly different frequency, so no two visits carry the same grain. */
@@ -346,196 +329,164 @@
   update();
 })();
 (function(){
-  /* The descent dock, as a sonar you can fly.
-
-     The strip along the bottom is a seabed profile of THIS page: each chapter
-     is a stretch of floor as wide as its share of the document, and the floor
-     falls away chapter by chapter, because that is what reading this page is --
-     a descent. A small hull rides above it at your position.
-
-     It is a scrubber, not an index: press anywhere on the floor and drag, and
-     the page follows the hull. Hover shows which chapter lies under the pointer.
-     Arrow keys on the bar step a chapter at a time. The full list still opens
-     from the chapter number, for anyone who would rather read than fly. */
-  var dock  = document.getElementById('dock');
-  if (!dock) return;
-  var bar   = document.getElementById('dock-bar');
-  var sheet = document.getElementById('dock-sheet');
-  var cv    = document.getElementById('dock-sea');
-  var tip   = document.getElementById('dock-tip');
-  var secs  = [].slice.call(document.querySelectorAll('section[data-chapter]'));
-  var elN   = document.getElementById('dock-n');
-  var elOf  = document.getElementById('dock-of');
-  var elNm  = document.getElementById('dock-name');
-  var elD   = document.getElementById('dock-depth');
-  var ctx   = cv.getContext('2d');
-  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var spans = [], cur = -1, open = false, frac = 0, drag = false, hoverX = null, t0 = performance.now();
-
-  var css = getComputedStyle(document.documentElement);
-  var RED = css.getPropertyValue('--signal').trim() || '#ff2a14';
-  var SEA = css.getPropertyValue('--medium-text').trim() || '#5aa0ff';
-
-  elOf.textContent = '/ ' + secs.length;
-  /* The rooms come from _data/rooms.yml through the layout; this page is one of them. */
-  var ROOMS = window.ARATI_ROOMS || [];
-  var room = ROOMS.filter(function(r){ return location.pathname.split('/').pop() === r.url; })[0] || { name: 'Home' };
-  function el(tag, cls, text){
-    var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e;
+  /* The lamp. Arati swims over the chart toward the pointer, and the chart is lit only
+     where its lamp falls: the job of the vehicle, drawn. Left alone it patrols. It turns
+     like a hull does, with a limited yaw rate, and its track is the dashed red of a chart. */
+  var cv = document.getElementById('lamp'); if (!cv) return;
+  var hero = document.getElementById('surface'), ctx = cv.getContext('2d');
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var W = 0, H = 0, lit = null, want = null, seen = -1e9, track = [], bubbles = [], raf = 0, last = 0;
+  var p = { x: 0, y: 0, a: -0.5, v: 0 }, chart = new Image();
+  function size(){
+    var d = Math.min(2, devicePixelRatio || 1); W = hero.clientWidth; H = hero.clientHeight;
+    cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    if (!p.x){ p.x = W * (W > 900 ? .72 : .7); p.y = H * (W > 900 ? .42 : .16); }
+    if (!chart.naturalWidth) return;
+    lit = document.createElement('canvas'); lit.width = W; lit.height = H;
+    var k = Math.max(W / 2560, H / 1100), c = lit.getContext('2d');
+    c.drawImage(chart, W - 2560 * k, (H - 1100 * k) / 2, 2560 * k, 1100 * k);
+    c.globalCompositeOperation = 'source-in'; c.fillStyle = '#ffe3b8'; c.fillRect(0, 0, W, H);
   }
-  var head = el('p', 'silk', room.name + ' '); head.appendChild(el('i', '', '//'));
-  head.appendChild(document.createTextNode(' ' + secs.length +
-    ' chapters · C opens this · drag the hull along the floor to fly the page'));
-  var list = el('div', 'dock__rows');
-  secs.forEach(function(sec, i){
-    var b = el('button'); b.type = 'button'; b.dataset.go = i;
-    b.appendChild(el('span', 'n', ('0' + (i + 1)).slice(-2)));
-    b.appendChild(el('span', 't', sec.dataset.chapter)); list.appendChild(b);
-  });
-  var others = el('div', 'dock__rooms');
-  [{ num: '0', name: 'Home', url: './' }].concat(ROOMS).forEach(function(r){
-    var a = el('a'); a.href = r.url; if (r.name === room.name) a.setAttribute('aria-current', 'page');
-    a.appendChild(el('i', '', r.num)); a.appendChild(document.createTextNode(r.name)); others.appendChild(a);
-  });
-  [head, list, el('p', 'silk dock__other', 'Rooms'), others].forEach(function(n){ sheet.appendChild(n); });
-  var rows = [].slice.call(sheet.querySelectorAll('[data-go]'));
-
-  function docH(){ return Math.max(1, document.body.scrollHeight - innerHeight); }
-  function layout(){
-    var H = document.body.scrollHeight;
-    spans = secs.map(function(sec, i){
-      var top = sec.getBoundingClientRect().top + scrollY;
-      var next = secs[i + 1];
-      var end = next ? next.getBoundingClientRect().top + scrollY : H;
-      return { a: top / H, b: end / H, top: top };
-    });
-    var r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-    cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  function goal(t){
+    if (want && t - seen < 2600) return want;
+    var s = t / 1000;                                   // the patrol keeps to open water
+    return W > 900 ? { x: W * (.73 + .19 * Math.sin(s * .23)), y: H * (.40 + .22 * Math.sin(s * .37 + 1)) }
+                   : { x: W * (.62 + .28 * Math.sin(s * .3)), y: H * (.13 + .05 * Math.sin(s * .47)) };
   }
-  function chapterAt(f){
-    for (var i = spans.length - 1; i >= 0; i--) if (f >= spans[i].a) return i;
-    return 0;
+  function step(t, dt){
+    var g = goal(t), dx = g.x - p.x, dy = g.y - p.y, far = Math.hypot(dx, dy);
+    var turn = Math.atan2(Math.sin(Math.atan2(dy, dx) - p.a), Math.cos(Math.atan2(dy, dx) - p.a));
+    p.a += Math.max(-1.7 * dt, Math.min(1.7 * dt, turn * 2.4 * dt));
+    var speed = far < 70 ? 6 : Math.min(150, far * .55) * Math.max(.25, Math.cos(turn));
+    p.v += (speed - p.v) * Math.min(1, 1.6 * dt);
+    p.x += Math.cos(p.a) * p.v * dt; p.y += Math.sin(p.a) * p.v * dt;
+    var l = track[track.length - 1];
+    if (!l || Math.hypot(l.x - p.x, l.y - p.y) > 13) track.push({ x: p.x, y: p.y });
+    if (track.length > 46) track.shift();
+    if (Math.random() < p.v * dt * .05) bubbles.push({ x: p.x - Math.cos(p.a) * 30, y: p.y - Math.sin(p.a) * 30, r: 1 + Math.random() * 2, life: 1 });
+    bubbles.forEach(function(b){ b.y -= 22 * dt; b.life -= .6 * dt; }); bubbles = bubbles.filter(function(b){ return b.life > 0; });
   }
-  function floorY(i, h){
-    /* the floor falls with the chapter index, with a little relief so it reads
-       as ground and not as a staircase */
-    var n = Math.max(1, secs.length - 1);
-    return h * (0.34 + 0.52 * (i / n)) + Math.sin(i * 2.1) * 2.2;
-  }
-  function draw(now){
-    var w = cv.clientWidth, h = cv.clientHeight;
-    ctx.clearRect(0, 0, w, h);
-    if (!spans.length) return;
-    // the floor, one stretch per chapter
-    spans.forEach(function(sp, i){
-      var x0 = sp.a * w, x1 = sp.b * w, y = floorY(i, h);
-      var ny = i < spans.length - 1 ? floorY(i + 1, h) : y;
-      ctx.beginPath();
-      ctx.moveTo(x0, y); ctx.lineTo(x1 - 3, y); ctx.lineTo(x1, ny);
-      ctx.lineTo(x1, h); ctx.lineTo(x0, h); ctx.closePath();
-      ctx.fillStyle = i === cur ? 'rgba(255,42,20,.28)'
-                    : i < cur  ? 'rgba(90,160,255,.20)' : 'rgba(255,255,255,.07)';
-      ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1 - 3, y); ctx.lineTo(x1, ny);
-      ctx.strokeStyle = i === cur ? RED : i < cur ? SEA : 'rgba(255,255,255,.28)';
-      ctx.lineWidth = i === cur ? 2 : 1.2; ctx.stroke();
-    });
-    // the hull, riding a fixed height above the floor it is over
-    var x = frac * w, ci = chapterAt(frac), hy = floorY(ci, h) - 9;
-    if (!reduce){
-      // One ping every 2.6 s. The first frame's clock can read earlier than t0.
-      var p = (Math.max(0, now - t0) % 2600) / 2600;
-      ctx.beginPath(); ctx.arc(x, hy, 4 + p * 26, 0, 6.3);
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 * (1 - p)).toFixed(3) + ')';
-      ctx.lineWidth = 1; ctx.stroke();
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    var R = W > 900 ? Math.min(460, W * .3) : 190, half = .42, nx = p.x + Math.cos(p.a) * 26, ny = p.y + Math.sin(p.a) * 26;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(nx, ny); ctx.arc(nx, ny, R, p.a - half, p.a + half); ctx.closePath(); ctx.clip();
+    var g = ctx.createRadialGradient(nx, ny, 4, nx, ny, R);
+    g.addColorStop(0, 'rgba(255,214,150,.34)'); g.addColorStop(.45, 'rgba(255,196,120,.12)'); g.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.fillStyle = g; ctx.fillRect(nx - R, ny - R, 2 * R, 2 * R);
+    if (lit){ ctx.globalAlpha = .85; ctx.drawImage(lit, 0, 0); }
+    ctx.restore();
+    ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (var i = 2; i < track.length; i += 2){
+      ctx.strokeStyle = 'rgba(255,42,20,' + (i / track.length * .8).toFixed(3) + ')';
+      ctx.beginPath(); ctx.moveTo(track[i - 1].x, track[i - 1].y); ctx.lineTo(track[i].x, track[i].y); ctx.stroke();
     }
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 8, hy - 3, 16, 6, 3) : ctx.rect(x - 8, hy - 3, 16, 6);
-    ctx.fill();
-    ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(x + 5, hy, 1.4, 0, 6.3); ctx.fill();
-    // where the pointer would take you
-    if (hoverX !== null){
-      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([2, 3]);
-      ctx.beginPath(); ctx.moveTo(hoverX, 0); ctx.lineTo(hoverX, h); ctx.stroke(); ctx.setLineDash([]);
-    }
+    bubbles.forEach(function(b){ ctx.strokeStyle = 'rgba(160,190,240,' + (b.life * .5).toFixed(3) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.3); ctx.stroke(); });
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); if (W < 900) ctx.scale(.72, .72);
+    ctx.fillStyle = '#b9c2d2'; [[-17, -13], [9, -13], [-17, 8], [9, 8]].forEach(function(q){ ctx.fillRect(q[0], q[1], 9, 5); });
+    ctx.fillStyle = '#f3f6fb'; ctx.beginPath(); ctx.moveTo(-20, -9); ctx.arc(20, 0, 9, -Math.PI / 2, Math.PI / 2); ctx.arc(-20, 0, 9, Math.PI / 2, Math.PI * 1.5); ctx.fill();
+    ctx.fillStyle = '#ff0000'; ctx.beginPath(); ctx.arc(19, 0, 3, 0, 6.3); ctx.fill(); ctx.restore();
   }
-  function track(){
-    frac = Math.min(Math.max(scrollY / docH(), 0), 1);
-    elD.textContent = Math.round(frac * 100);
-    var now = chapterAt(scrollY / Math.max(1, document.body.scrollHeight) + innerHeight * 0.42 / Math.max(1, document.body.scrollHeight));
-    if (now !== cur){
-      cur = now;
-      elN.textContent = ('0' + (cur + 1)).slice(-2);
-      elNm.textContent = room.name.toLowerCase() + ' / ' + secs[cur].dataset.chapter;
-      rows.forEach(function(r, i){ r.classList.toggle('on', i === cur); r.classList.toggle('past', i < cur); });
-    }
+  function loop(t){
+    var dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; step(t, dt); draw(); raf = requestAnimationFrame(loop);
   }
-  var raf = 0;
-  function loop(now){ draw(now); raf = requestAnimationFrame(loop); }
-
-  // ---- flying it
-  function fracAt(e){
-    var r = cv.getBoundingClientRect();
-    return Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
-  }
-  function showTip(e){
-    var r = cv.getBoundingClientRect(), f = fracAt(e);
-    hoverX = e.clientX - r.left;
-    tip.hidden = false;
-    tip.textContent = ('0' + (chapterAt(f) + 1)).slice(-2) + '  ' + secs[chapterAt(f)].dataset.chapter;
-    tip.style.left = hoverX + 'px';
-  }
-  cv.addEventListener('pointerdown', function(e){
-    drag = true; cv.setPointerCapture(e.pointerId); e.preventDefault();
-    dock.classList.add('dock--flying');
-    scrollTo({ top: fracAt(e) * docH(), behavior: 'instant' });
+  chart.onload = function(){ size(); draw(); }; chart.src = 'assets/chart-page.svg';
+  size(); draw(); addEventListener('resize', function(){ size(); draw(); });
+  if (still) return;
+  hero.addEventListener('pointermove', function(e){
+    if (e.pointerType === 'touch') return;
+    var r = hero.getBoundingClientRect(); want = { x: e.clientX - r.left, y: e.clientY - r.top }; seen = performance.now();
   });
-  cv.addEventListener('pointermove', function(e){
-    showTip(e);
-    if (drag) scrollTo({ top: fracAt(e) * docH(), behavior: 'instant' });
-  });
-  function release(){ drag = false; dock.classList.remove('dock--flying'); }
-  cv.addEventListener('pointerup', release);
-  cv.addEventListener('pointercancel', release);
-  cv.addEventListener('pointerleave', function(){ if (!drag){ hoverX = null; tip.hidden = true; } });
-
-  function setOpen(v){
-    open = v; sheet.hidden = !v;
-    dock.classList.toggle('dock--open', v);
-    document.getElementById('dock-idx').setAttribute('aria-expanded', v ? 'true' : 'false');
-  }
-  /* the list opens from the chapter number only -- the floor is for flying */
-  var idx = document.getElementById('dock-idx');
-  idx.addEventListener('click', function(e){ e.stopPropagation(); setOpen(!open); });
-  idx.addEventListener('keydown', function(e){
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
-      e.preventDefault();
-      var to = Math.min(secs.length - 1, Math.max(0, cur + (e.key === 'ArrowRight' ? 1 : -1)));
-      secs[to].scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-    if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); setOpen(!open); }
-  });
-  dock.addEventListener('focusout', function(e){ if (!dock.contains(e.relatedTarget)) setOpen(false); });
-  sheet.addEventListener('click', function(e){
-    var b = e.target.closest('[data-go]'); if (!b) return;
-    secs[+b.dataset.go].scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setOpen(false);
-  });
-  addEventListener('keydown', function(e){
-    if (e.key === 'Escape' && open){ setOpen(false); idx.focus(); }
-    if ((e.key === 'c' || e.key === 'C') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){
-      setOpen(!open); if (open) rows[Math.max(cur, 0)].focus();
-    }
-  });
-  addEventListener('scroll', track, { passive: true });
-  addEventListener('resize', function(){ layout(); track(); });
-  addEventListener('load',   function(){ layout(); track(); });
-  layout(); track();
-  if (reduce) { addEventListener('scroll', function(){ draw(0); }, { passive: true }); draw(0); }
-  else raf = requestAnimationFrame(loop);
+  new IntersectionObserver(function(es){                // nobody watching: nothing drawn
+    cancelAnimationFrame(raf); if (es[0].isIntersecting){ last = performance.now(); raf = requestAnimationFrame(loop); }
+  }).observe(hero);
 })();
-
+(function(){
+  /* The tether. The vehicle hangs in the margin on its cable and pays it out as you go down
+     the page: red is cable let out, the knots are chapters. It takes only the margin, never
+     the page: a knot can be pressed, the hull can be pulled. On a phone it is the thread
+     under the top bar. */
+  var secs = [].slice.call(document.querySelectorAll('section[data-chapter]'));
+  var bar = document.getElementById('topbar'), box = document.getElementById('tether');
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var y0 = scrollY, down = 0;
+  function frac(){ return Math.min(1, Math.max(0, scrollY / Math.max(1, document.body.scrollHeight - innerHeight))); }
+  function top(){
+    if (!bar) return;
+    bar.style.setProperty('--dive', frac().toFixed(4)); bar.style.setProperty('--tape', (-scrollY * .12).toFixed(1) + 'px');
+    down = scrollY > y0 ? down + scrollY - y0 : Math.min(0, down) + scrollY - y0; y0 = scrollY;
+    if (down > 60 && scrollY > 300 && !bar.contains(document.activeElement)) bar.classList.add('topbar--under');
+    if (down < -30 || scrollY < 120) bar.classList.remove('topbar--under');
+  }
+  addEventListener('scroll', top, { passive: true }); top();
+  if (bar) bar.addEventListener('focusin', function(){ bar.classList.remove('topbar--under'); });
+  if (!box || secs.length < 2) return;
+  box.hidden = false;
+  var cv = document.getElementById('tether-line'), ctx = cv.getContext('2d'), marks = document.getElementById('tether-marks');
+  var out = document.getElementById('tether-m'), W, H, at = [], sway = 0, vel = 0, was = scrollY, shown = frac(), drag = false;
+  secs.forEach(function(s){
+    var li = document.createElement('li'), a = document.createElement('a'), t = document.createElement('span');
+    a.href = '#' + s.id; t.textContent = s.dataset.chapter; a.appendChild(t); li.appendChild(a); marks.appendChild(li);
+  });
+  function lay(){
+    var d = Math.min(2, devicePixelRatio || 1); W = box.clientWidth; H = box.clientHeight;
+    cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    var end = Math.max(1, document.body.scrollHeight - innerHeight);
+    at = secs.map(function(s){ return Math.min(1, (s.getBoundingClientRect().top + scrollY - 54) / end); });
+    at.forEach(function(f, i){ marks.children[i].style.top = (24 + f * (H - 70)) + 'px'; });
+  }
+  function draw(){
+    if (!W) return;
+    var f = frac(); shown += (f - shown) * (still ? 1 : .16);
+    vel += ((scrollY - was) * .05 - sway * .05) ; vel *= .9; sway = still ? 0 : Math.max(-11, Math.min(11, sway + vel)); was = scrollY;
+    var x = W / 2, y = 24 + shown * (H - 70);
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(120,140,180,.32)'; ctx.lineWidth = 1; ctx.setLineDash([1, 6]); ctx.beginPath(); ctx.moveTo(x, y + 22); ctx.lineTo(x, H - 46); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#ff2a14'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.quadraticCurveTo(x - sway * 1.6, y * .55, x, y - 14); ctx.stroke();
+    var now = 0;
+    at.forEach(function(a, i){ if (f + .012 >= a) now = i; var q = 24 + a * (H - 70); if (Math.abs(q - y) < 20) return;
+      ctx.fillStyle = f >= a ? '#ff2a14' : 'rgba(150,170,210,.75)'; ctx.beginPath(); ctx.arc(x, q, 2.4, 0, 6.3); ctx.fill(); });
+    ctx.save(); ctx.translate(x, y); ctx.rotate(sway * .035);
+    ctx.fillStyle = '#b9c2d2'; ctx.fillRect(-9, -8, 18, 4); ctx.fillRect(-9, 4, 18, 4);
+    ctx.fillStyle = '#f3f6fb'; ctx.beginPath(); ctx.arc(0, -9, 6, Math.PI, 0); ctx.arc(0, 9, 6, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#ff0000'; ctx.beginPath(); ctx.arc(0, 9, 2, 0, 6.3); ctx.fill();
+    ctx.restore();
+    out.value = Math.round(f * 100); out.style.top = (y + 22) + 'px';
+    [].forEach.call(marks.children, function(m, i){ m.classList.toggle('on', i === now); });
+  }
+  function loop(){ draw(); requestAnimationFrame(loop); }
+  function pull(e){ var r = box.getBoundingClientRect();
+    scrollTo({ top: Math.min(1, Math.max(0, (e.clientY - r.top - 24) / (H - 70))) * (document.body.scrollHeight - innerHeight), behavior: 'instant' }); }
+  cv.addEventListener('pointerdown', function(e){ drag = true; cv.setPointerCapture(e.pointerId); pull(e); e.preventDefault(); });
+  cv.addEventListener('pointermove', function(e){ if (drag) pull(e); });
+  ['pointerup', 'pointercancel'].forEach(function(n){ cv.addEventListener(n, function(){ drag = false; }); });
+  addEventListener('resize', lay); addEventListener('load', lay); new ResizeObserver(lay).observe(document.body); lay();
+  if (still){ draw(); addEventListener('scroll', draw, { passive: true }); } else requestAnimationFrame(loop);
+})();
+(function(){
+  /* The pointer is a sonar contact: a ring that trails it, opens over anything that can be
+     pressed, and pings when it is. The system's own arrow stays, so nothing is harder to
+     hit. Panels catch the light where the pointer passes. */
+  if (matchMedia('(pointer: coarse)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var ring = document.createElement('div'); ring.className = 'contact'; ring.setAttribute('aria-hidden', 'true'); document.body.appendChild(ring);
+  var x = 0, y = 0, rx = 0, ry = 0, on = false, raf = 0;
+  function go(){
+    rx += (x - rx) * .2; ry += (y - ry) * .2; ring.style.transform = 'translate(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px)';
+    raf = Math.abs(x - rx) + Math.abs(y - ry) > .2 ? requestAnimationFrame(go) : 0;
+  }
+  addEventListener('pointermove', function(e){
+    if (e.pointerType !== 'mouse') return;
+    x = e.clientX; y = e.clientY; if (!on){ on = true; rx = x; ry = y; ring.classList.add('is-on'); }
+    ring.classList.toggle('is-over', !!e.target.closest('a,button,input,select,summary,[role=tab],canvas[tabindex],label'));
+    var card = e.target.closest('.trio a,.rooms a,.bento > *,.gauges > div,.beat,.go');
+    if (card){ var r = card.getBoundingClientRect(); card.style.setProperty('--lx', x - r.left + 'px'); card.style.setProperty('--ly', y - r.top + 'px'); }
+    if (!raf) raf = requestAnimationFrame(go);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', function(){ on = false; ring.classList.remove('is-on'); });
+  addEventListener('pointerdown', function(){
+    var ping = document.createElement('i'); ping.className = 'contact__ping'; ping.style.left = x + 'px'; ping.style.top = y + 'px';
+    ping.addEventListener('animationend', function(){ ping.remove(); }); document.body.appendChild(ping);
+  }, { passive: true });
+})();
 (function(){
   /* Reveal on scroll, and the lazy boot of the hull viewer. */
   if ('IntersectionObserver' in window) {
@@ -598,7 +549,7 @@
         });
       });
       apply(0);
-      window.__aratiHullOpen = apply;      /* the dock dives to this */
+      window.__aratiHullOpen = apply;      /* a test opens the hull with this */
 
       /* The deck: physical keys for the same actions the keyboard has. Zoom and
          reset send the viewer the very keydown it already handles, so there is

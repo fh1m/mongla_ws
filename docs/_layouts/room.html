@@ -6,13 +6,14 @@
 <body class="site">
 <div id="grain" aria-hidden="true"></div>
 {% include topbar.html %}
-{% include dock.html %}
+{% include tether.html %}
 <main>
 {% for r in site.data.rooms %}{% if page.room == r.id %}<section class="roomhead">
  <div class="wrap">
   <p class="mark">Room {{ r.num }} <i>//</i> {{ r.name }}</p>
   <h1>{{ r.title }}</h1>
   <p class="lede col">{{ r.sub }}.</p>
+  <blockquote class="roomhead__bn"><p lang="bn">{{ r.bn }}</p><p>{{ r.en }}</p></blockquote>
   <ol class="toc" aria-label="In this room">
 {% for c in r.chapters %}   <li><a href="#{{ c.id }}"><b>{{ c.name }}</b><span>{{ c.line }}</span></a></li>
 {% endfor %}  </ol>

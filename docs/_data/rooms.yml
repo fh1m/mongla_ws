@@ -1,5 +1,6 @@
 # The rooms of the site, in reading order: the one list the top bar, the dock, the home
 # page's map, each room's contents and the old-link redirect are all drawn from.
+# `bn` and `en` are lines of docs/why-arati.md, one to a room.
 # `chapters` are the ids of the sections in that file, in the order they appear there;
 # test/test_site_rooms.py compares the two.
 - id: sauvc
@@ -8,6 +9,8 @@
   name: SAUVC 2027
   title: Four days in Singapore, and nobody at the controls.
   sub: Where Arati is going, what is asked of it there, and how it is getting ready
+  bn: 'একদিন ঠিক হবে। সেই ভরসাতেই আজ কোথায় ভুল হচ্ছে, তা দেখতে বসি।'
+  en: 'Because I believe we’ll get there, I can sit down today and look at what went wrong.'
   chapters:
     - {id: challenge, name: the challenge, line: "What the competition asks a machine to do on its own"}
     - {id: road, name: the road so far, line: "Five dates, from a bench to an untethered run"}
@@ -20,6 +23,8 @@
   name: The water
   title: Everything down here is working against you.
   sub: The medium, the lens it makes of itself, and what happened when we got in
+  bn: 'ওদের পাঠাব যে রাতে ডুব শেষ হচ্ছিল না, সেই রাতের খাতাটা।'
+  en: 'I’d send them our notes from the night the dive wouldn’t end.'
   chapters:
     - {id: medium, name: the medium, line: "What water takes away: radio, colour, distance and GPS"}
     - {id: optics, name: the water lens, line: "Why a camera sees a third less down there"}
@@ -32,6 +37,8 @@
   name: The machine
   title: Seven hundred and two millimetres of argument.
   sub: The hull, the board that flies it, and everything between a mistake and the pool floor
+  bn: 'আমার লেখা ‘এগোও’ যেন ওর কাছেও ‘এগোও’ হয়।'
+  en: 'When I say “forward”, he has to hear “forward” too.'
   chapters:
     - {id: body, name: the body, line: "The hull in 3D: turn it, open it, read it"}
     - {id: shift, name: the shift, line: "Why reflexes live on a board and thinking on a Pi"}
@@ -47,6 +54,8 @@
   name: How it sees and knows
   title: It has to know where it is, and how sure it is.
   sub: From a sentence in a mission file to a decision made on something half seen
+  bn: 'কী হবে, জানতাম না। পাশে কে থাকবে, জানতাম।'
+  en: 'I didn’t know what would happen. I knew who would be beside me.'
   chapters:
     - {id: asked, name: language, line: "How a mission is written"}
     - {id: thinking, name: one task, line: "Passing a gate, step by step"}
@@ -62,6 +71,8 @@
   name: The evidence
   title: What it sees, and how we know that it saw it.
   sub: Every number with where it was taken, including the ones we had to take back
+  bn: 'আজ কেউ সত্যি কথাটা বললে, আমরা কি তার পাশে দাঁড়াব?'
+  en: 'If someone tells the truth here today, will we stand beside them?'
   chapters:
     - {id: instruments, name: instruments, line: "The measurements behind the claims"}
     - {id: water, name: retractions, line: "The results we withdrew"}
@@ -74,6 +85,8 @@
   name: The story
   title: Built by people who lost to water first.
   sub: Where this came from, and whose ideas it stands on
+  bn: 'যেটা দেখলে ভরসা হতো, সেটাই তো আমাদের বানাতে হতো।'
+  en: 'We had to build the very thing that would have given us the courage to begin.'
   chapters:
     - {id: origin, name: origin, line: "RoboSub 2025 and 2026, and what they taught"}
     - {id: shoulders, name: shoulders, line: "The thinkers whose ideas became readings here"}
