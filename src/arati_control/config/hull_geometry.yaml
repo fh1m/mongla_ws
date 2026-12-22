@@ -57,6 +57,8 @@ frame:
 envelope_mm:
   vehicle: [319.5, 171.1, 702.0]     # x, y, z: with the roll pods
   body: [176.1, 171.1, 702.0]        # without them: the faired hull
+  shell: [409.6, 171.1, 702.0]       # the next hull, in its foam shell: the mesh the site and
+                                     # Batighor draw (measured-bars §136); thrusters above stay flown
 
 # The seven, as stations along the hull:
 #
