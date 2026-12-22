@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+{% include head.html %}
+</head>
+<body class="site">
+<div id="grain" aria-hidden="true"></div>
+{% include topbar.html %}
+{% include dock.html %}
+<main>
+{% for r in site.data.rooms %}{% if page.room == r.id %}<section class="roomhead">
+ <div class="wrap">
+  <p class="mark">Room {{ r.num }} <i>//</i> {{ r.name }}</p>
+  <h1>{{ r.title }}</h1>
+  <p class="lede col">{{ r.sub }}.</p>
+  <ol class="toc" aria-label="In this room">
+{% for c in r.chapters %}   <li><a href="#{{ c.id }}"><b>{{ c.name }}</b><span>{{ c.line }}</span></a></li>
+{% endfor %}  </ol>
+ </div>
+{% include sea.html %}</section>
+{% endif %}{% endfor %}
+{{ content }}
+{% if page.room != "home" %}{% include rooms.html %}{% endif %}
+</main>
+{% include colophon.html %}
+<script>window.ARATI_ROOMS = {{ site.data.rooms | jsonify }};</script>
+<script src="{{ '/assets/hull-viewer.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/site.js' | relative_url }}" defer></script>
+</body>
+</html>

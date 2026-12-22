@@ -1,0 +1,80 @@
+# The rooms of the site, in reading order: the one list the top bar, the dock, the home
+# page's map, each room's contents and the old-link redirect are all drawn from.
+# `chapters` are the ids of the sections in that file, in the order they appear there;
+# test/test_site_rooms.py compares the two.
+- id: sauvc
+  num: I
+  url: sauvc.html
+  name: SAUVC 2027
+  title: Four days in Singapore, and nobody at the controls.
+  sub: Where Arati is going, what is asked of it there, and how it is getting ready
+  chapters:
+    - {id: challenge, name: the challenge, line: "What the competition asks a machine to do on its own"}
+    - {id: road, name: the road so far, line: "Five dates, from a bench to an untethered run"}
+    - {id: ready, name: what it does today, line: "What has been done in water, and what is ready for its turn"}
+    - {id: preparing, name: how we prepare, line: "Rehearse, fly, measure, change one thing, fly again"}
+    - {id: goals, name: the goals, line: "What the next months are for"}
+- id: water
+  num: II
+  url: water.html
+  name: The water
+  title: Everything down here is working against you.
+  sub: The medium, the lens it makes of itself, and what happened when we got in
+  chapters:
+    - {id: medium, name: the medium, line: "What water takes away: radio, colour, distance and GPS"}
+    - {id: optics, name: the water lens, line: "Why a camera sees a third less down there"}
+    - {id: archive, name: the rehearsal, line: "The simulated pools we practised in first"}
+    - {id: water-real, name: the water, line: "Three real venues, through the same detector"}
+    - {id: pool, name: the pool, line: "What each night in water changed"}
+- id: machine
+  num: III
+  url: machine.html
+  name: The machine
+  title: Seven hundred and two millimetres of argument.
+  sub: The hull, the board that flies it, and everything between a mistake and the pool floor
+  chapters:
+    - {id: body, name: the body, line: "The hull in 3D: turn it, open it, read it"}
+    - {id: shift, name: the shift, line: "Why reflexes live on a board and thinking on a Pi"}
+    - {id: pid, name: the loop, line: "A control loop you can play with, from zero"}
+    - {id: mix, name: saturation, line: "What happens when you ask for more thrust than exists"}
+    - {id: signs, name: sign errors, line: "Four places left can become right"}
+    - {id: budget, name: the link, line: "One cable, and what fits down it"}
+    - {id: safety, name: the safety chain, line: "Break something and watch which link catches it"}
+    - {id: repos, name: the suite, line: "The other repositories this vehicle is made of"}
+- id: mind
+  num: IV
+  url: mind.html
+  name: How it sees and knows
+  title: It has to know where it is, and how sure it is.
+  sub: From a sentence in a mission file to a decision made on something half seen
+  chapters:
+    - {id: asked, name: language, line: "How a mission is written"}
+    - {id: thinking, name: one task, line: "Passing a gate, step by step"}
+    - {id: brain, name: inside its head, line: "Ride along for one simulated run"}
+    - {id: blink, name: the blink, line: "What it does when the detector loses the target"}
+    - {id: flow, name: no DVL, line: "A camera pointed at the floor as a speedometer"}
+    - {id: where, name: where am I, line: "Keeping a position with no GPS"}
+    - {id: late, name: late fixes, line: "Using a measurement that arrives after the moment it describes"}
+    - {id: now, name: the width of now, line: "How old each thing it knows is"}
+- id: evidence
+  num: V
+  url: evidence.html
+  name: The evidence
+  title: What it sees, and how we know that it saw it.
+  sub: Every number with where it was taken, including the ones we had to take back
+  chapters:
+    - {id: instruments, name: instruments, line: "The measurements behind the claims"}
+    - {id: water, name: retractions, line: "The results we withdrew"}
+    - {id: batighor, name: batighor, line: "The operator screen: everything it sees, live"}
+    - {id: pages, name: the long reads, line: "Two documents at full length"}
+    - {id: open, name: open, line: "What is still in the way"}
+- id: story
+  num: VI
+  url: story.html
+  name: The story
+  title: Built by people who lost to water first.
+  sub: Where this came from, and whose ideas it stands on
+  chapters:
+    - {id: origin, name: origin, line: "RoboSub 2025 and 2026, and what they taught"}
+    - {id: shoulders, name: shoulders, line: "The thinkers whose ideas became readings here"}
+    - {id: deeper, name: further, line: "Books and papers to go on with"}

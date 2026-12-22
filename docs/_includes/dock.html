@@ -1,0 +1,21 @@
+<nav class="dock" id="dock" aria-label="Chapters">
+  <div class="dock__sheet" id="dock-sheet" hidden></div>
+  <div class="dock__bar" id="dock-bar">
+    <button class="dock__idx" id="dock-idx" aria-expanded="false" aria-controls="dock-sheet"
+            title="Chapters — press C"><b id="dock-n">01</b><small id="dock-of">/ 25</small></button>
+    <span class="dock__name" id="dock-name">surface</span>
+    <span class="dock__sea"><canvas id="dock-sea" aria-hidden="true"></canvas>
+      <span class="dock__tip" id="dock-tip" hidden></span></span>
+    <button class="dock__depth" id="dock-dive" type="button"
+            title="Dive to the hull, and take it apart"><b id="dock-depth">0</b><small>m</small></button>
+    <button class="dock__snd" id="dock-snd" type="button" aria-pressed="false"
+          title="Water, synthesised in the browser — off by default">
+    <svg viewBox="0 0 24 24" aria-hidden="true" width="13" height="13">
+      <path d="M4 9h3l4-4v14l-4-4H4z" fill="currentColor"/>
+      <path class="w1" d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <path class="w2" d="M18.4 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    <span>water</span>
+    </button>
+  </div>
+</nav>

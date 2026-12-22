@@ -1,0 +1,802 @@
+---
+layout: room
+room: machine
+title: "The machine"
+description: "The hull, the board that flies it, and everything between a mistake and the pool floor."
+---
+<section id="body" data-chapter="the body">
+ <div class="wrap">
+  <p class="mark">The body <i>//</i> 702 mm, seven thrusters, all six axes driven</p>
+  <h2 class="col">A red machine, lit by the water it has to survive.</h2>
+  <p class="lede col quiet">Drag it to turn it; take it apart with the fader, or jump to a stop.
+    This is the next hull: the one that swam, inside a black shell of PU foam. Every number below
+    was read off the CAD itself, from Onshape's own tessellation of its 95 parts: 457,237
+    triangles, each with its surface's own normal, measured rather than quoted.</p>
+
+  <div class="stage" id="explode-stage">
+   <div class="bay glass">
+    <span class="tagtop">Arati hull <i>//</i> drag to orbit <i>//</i> + − to zoom</span>
+    <span class="keys"><b>drag</b> orbit · <b>wheel</b> zoom ·
+      <b>, .</b> close &amp; open · <b>0</b> reset</span>
+    <div class="deck" role="group" aria-label="Hull controls">
+      <button class="key" type="button" data-k="," data-step="-8">close<small>,</small></button>
+      <button class="key" type="button" data-k="." data-step="8">open<small>.</small></button>
+      <button class="key" type="button" data-k="-" aria-label="zoom out">−<small>−</small></button>
+      <button class="key" type="button" data-k="+" aria-label="zoom in">+<small>+</small></button>
+      <button class="key" type="button" data-k="0">reset<small>0</small></button>
+    </div>
+    <canvas id="hull" tabindex="0" role="img"
+      aria-label="Interactive three-dimensional model of the Arati hull: 702 millimetres long, four tunnel thrusters, one axial thruster and a roll thruster on each side. The fader below takes it apart."></canvas>
+    <div class="hud">
+      <span>L <i>702.0 mm</i></span><span>beam <i>176.1</i></span><span>height <i>171.1</i></span>
+      <span>fineness <i>4.04</i></span><span id="hud-tri">tris <i>—</i></span>
+    </div>
+   </div>
+   <div class="scrub">
+    <span class="silk">take it apart</span>
+    <input id="explode-scrub" type="range" min="0" max="100" value="0" step="1"
+      aria-label="How far the hull is taken apart">
+    <output for="explode-scrub" id="explode-read">0&#8202;% apart</output>
+   </div>
+   <ol class="beats">
+    <li class="on"><button type="button" data-at="0.00"><em>0&#8202;% apart</em><b>Assembled</b><span>702.0 × 176.1 × 171.1 mm body, 409.6 across the shell · 95 bodies · fineness 4.04</span></button></li>
+    <li><button type="button" data-at="0.22"><em>22&#8202;% apart</em><b>The shell comes off</b><span>Two black sponsons around 3.53 L of PU foam, a roll pod in each. The red fairings under them are flooded: they shape the flow and hold nothing dry.</span></button></li>
+    <li><button type="button" data-at="0.44"><em>44&#8202;% apart</em><b>The pressure can</b><span>A square tube, 113 × 113 mm inside and 248 mm long: about 3.17 L between the end caps. Everything that must stay dry is in here.</span></button></li>
+    <li><button type="button" data-at="0.66"><em>66&#8202;% apart</em><b>Four tunnels, one axial, two roll</b><span>⌀84 mm tunnels: laterals 350.0 mm apart, verticals 519.0 mm. A pod each side, 240.3 mm apart, drives roll. Six of six degrees of freedom.</span></button></li>
+    <li><button type="button" data-at="0.88"><em>88&#8202;% apart</em><b>And two skids</b><span>The lowest parts on the hull, 195 mm long, one each side: what it stands on at the poolside.</span></button></li>
+   </ol>
+  </div>
+
+
+  <figure class="hero-render">
+   <img src="imgs/cad/arati-iso.webp" alt="The Arati shell hull in its own livery: red fairings and the axial thruster's spider at one end, the black foam shell with its vertical tunnel amidships, a skid beneath" loading="lazy" width="2000" height="946">
+   <figcaption>Not a photograph and not a marketing render — the CAD itself, drawn by the same
+     code that runs the model above, in the livery the vehicle is actually built in. The pale
+     rectangle is the viewport; the gold hub at the end is the axial thruster, and the duct on
+     the side is one of the two roll thrusters.</figcaption>
+  </figure>
+
+  <div class="plate">
+   <figure><figcaption>Stern — the axial pusher in its duct</figcaption>
+     <img src="imgs/cad/arati-bow.webp" alt="The hull from astern: the axial thruster's four-spoke mount inside its duct, a roll pod either side, the skids beneath" loading="lazy" width="1677" height="809"></figure>
+   <figure><figcaption>Quarter, aft</figcaption>
+     <img src="imgs/cad/arati-quarter-aft.webp" alt="The hull from behind and to one side: a lateral and a vertical tunnel, a roll pod and a skid" loading="lazy" width="2000" height="721"></figure>
+   <figure><figcaption>From below</figcaption>
+     <img src="imgs/cad/arati-low-three.webp" alt="The hull from below, the angle the pool floor sees" loading="lazy" width="1902" height="1291"></figure>
+   <figure><figcaption>Plan</figcaption>
+     <img src="imgs/cad/arati-plan.webp" alt="The hull from above: both vertical tunnels, the hatch, and a roll pod either side" loading="lazy" width="2000" height="1131"></figure>
+  </div>
+  <p class="quiet" style="font-size:.92rem;max-width:68ch;margin-top:18px">Every one of these is
+    rendered at 2800&#8239;px from the same 457,237-triangle mesh the interactive model uses,
+    each surface shaded with its own CAD normal and each part in its own material colour. Nothing here is a
+    photograph, and nothing here is an artist's impression.</p>
+
+  <figure class="panel scrollable">
+   <img src="assets/diagrams/hull-elevations.svg" alt="Orthographic port, plan and stern elevations of the hull: hidden-line drawings of the CAD solids" loading="lazy" width="1041" height="1287">
+   <figcaption>Starboard, plan and bow: OpenCascade's exact hidden-line removal over the STEP's
+     solids, so every line is a real edge, not a trace of a picture. Thrusters in blue; the two
+     discs above and below the plan are the roll pods.</figcaption>
+  </figure>
+
+  <h3 style="margin-top:56px">What the geometry says</h3>
+  <table class="ledger">
+   <thead><tr><th>measurement</th><th>value</th><th>why it matters</th></tr></thead>
+   <tbody>
+    <tr><td data-l="measurement">Length overall</td><td class="num" data-l="value">702.0 mm</td><td data-l="why it matters">One person can carry and launch it</td></tr>
+    <tr><td data-l="measurement">Beam × height</td><td class="num" data-l="value">176.1 × 171.1 mm</td><td data-l="why it matters">Near-square section; 409.6 mm across the foam shell</td></tr>
+    <tr><td data-l="measurement">Fineness ratio</td><td class="num" data-l="value">4.04</td><td data-l="why it matters">Just under the 4.5–6 band of minimum-drag bodies of revolution: slightly stubby, deliberately compact</td></tr>
+    <tr><td data-l="measurement">Frontal area</td><td class="num" data-l="value">501.2 cm²</td><td data-l="why it matters">The water that has to be pushed aside: 219.8 cm² of it is the body and the rest the shell. The hull that swam pushed 297.8</td></tr>
+    <tr><td data-l="measurement">Lateral tunnels</td><td class="num" data-l="value">2 × ⌀84 mm at +174.0 / −176.0 mm</td><td data-l="why it matters">Sway, and yaw on two arms 2.0 mm apart, each motor on its tunnel's axis</td></tr>
+    <tr><td data-l="measurement">Vertical tunnels</td><td class="num" data-l="value">2 × ⌀84 mm at +258.5 / −260.5 mm</td><td data-l="why it matters">Heave, and pitch on a 519.0 mm couple</td></tr>
+    <tr><td data-l="measurement">Axial thruster</td><td class="num" data-l="value">1, on the hull axis</td><td data-l="why it matters">Surge, with no moment</td></tr>
+    <tr><td data-l="measurement">Roll thrusters</td><td class="num" data-l="value">2, at ±120.1 mm</td><td data-l="why it matters">Roll on a 240.3 mm couple, 231.5 on the hull that swam; heave with the verticals</td></tr>
+    <tr><td data-l="measurement">Bilateral symmetry</td><td class="num" data-l="value">±88.05 mm</td><td data-l="why it matters">Exact for the body, and for the shell: the roll pods agree to 0.06 mm</td></tr>
+    <tr><td data-l="measurement">The shell, next hull</td><td class="num" data-l="value">3.53 L of PU foam</td><td data-l="why it matters">3.5 kg of lift from two foam-filled sponsons; their pods carry the roll pair 240.3 mm apart</td></tr>
+    <tr><td data-l="measurement">Rotor to bore, swept</td><td class="num" data-l="value">1.21–1.26 mm</td><td data-l="why it matters">All seven rotors clear a 78.8 mm bore through a whole turn, laterals on their tunnels' axes</td></tr>
+    <tr><td data-l="measurement">Volume the CAD accounts for</td><td class="num" data-l="value">9.6 of 14.7 L</td><td data-l="why it matters">Solids, foam and the dry can, against what 14.5 kg needs to float neutral: a float test finds the rest</td></tr>
+   </tbody>
+  </table>
+
+  <figure class="panel scrollable">
+   <svg viewBox="0 -8 820 452" role="img" aria-label="Plan diagram of the seven thruster positions and the couple each pair makes">
+    <style>
+      .hl{fill:none;stroke:#2e3542;stroke-width:1.2}
+      .tn{fill:none;stroke:#ff0000;stroke-width:1.6}
+      .vt{fill:none;stroke:#004eff;stroke-width:1.6}
+      .ar{stroke:#ff0000;stroke-width:1.4;fill:none}
+      .lb{font-family:"Zed Mono",ui-monospace,monospace;font-size:9.5px;fill:#788294;letter-spacing:.1em}
+      .lbr{font-family:"Zed Mono",ui-monospace,monospace;font-size:9.5px;fill:#ff2a14;letter-spacing:.1em}
+      .lbb{font-family:"Zed Mono",ui-monospace,monospace;font-size:9.5px;fill:#5a8dff;letter-spacing:.1em}
+      .cl{stroke:#2e3542;stroke-width:.7;stroke-dasharray:5 5}
+      .ld{stroke:#2e3542;stroke-width:.7}
+      .dim{fill:none;stroke:#5a8dff;stroke-width:.9;stroke-opacity:.75}
+      .dimr{fill:none;stroke:#ff2a14;stroke-width:.9;stroke-opacity:.75}
+    </style>
+    <text class="lb" x="40" y="6">PLAN · 1 px per mm · axial end right · port up</text>
+    <!-- vertical tunnels act THROUGH this plane: labelled above -->
+    <line class="ld" x1="130.5" y1="158" x2="130.5" y2="34"/>
+    <line class="ld" x1="649.5" y1="158" x2="649.5" y2="34"/>
+    <path class="dim" d="M130.5,34 L649.5,34 M140,29 L130.5,34 L140,39 M640,29 L649.5,34 L640,39"/>
+    <text class="lbb" x="130.5" y="24" text-anchor="start">VERT ⌀84 — heave + pitch</text>
+    <text class="lbb" x="649.5" y="24" text-anchor="end">pitch couple 519.0 mm</text>
+    <path class="hl" d="M40,200 C40,145 96,113 168,112 L640,112 C700,116 742,147 742,200
+                        C742,253 700,284 640,288 L168,288 C96,287 40,255 40,200 Z"/>
+    <line class="cl" x1="26" y1="200" x2="800" y2="200"/>
+    <circle class="vt" cx="130.5" cy="200" r="42"/><circle class="vt" cx="130.5" cy="200" r="7"/>
+    <circle class="vt" cx="649.5" cy="200" r="42"/><circle class="vt" cx="649.5" cy="200" r="7"/>
+    <!-- the roll pair: outside the body, acting through the plane, one each side -->
+    <circle class="vt" cx="391.9" cy="79.7" r="40"/><circle class="vt" cx="391.9" cy="79.7" r="7"/>
+    <circle class="vt" cx="391.9" cy="320.0" r="40"/><circle class="vt" cx="391.9" cy="320.0" r="7"/>
+    <path class="dim" d="M455,79.7 L455,320.0 M450,89.2 L455,79.7 L460,89.2 M450,310.5 L455,320.0 L460,310.5"/>
+    <line class="ld" x1="434" y1="79.7" x2="462" y2="79.7"/>
+    <line class="ld" x1="435" y1="320.0" x2="462" y2="320.0"/>
+    <text class="lbb" x="466" y="80">ROLL — heave + roll</text>
+    <text class="lbb" x="466" y="94">roll couple 240.3 mm</text>
+    <!-- lateral tunnels act IN this plane: arrows in-plane, labelled below -->
+    <circle class="tn" cx="216.9" cy="200" r="42"/>
+    <circle class="tn" cx="566.9" cy="200" r="42"/>
+    <path class="ar" d="M216.9,154 L216.9,126 M210.9,136 L216.9,124 L222.9,136"/>
+    <path class="ar" d="M216.9,246 L216.9,274 M210.9,262 L216.9,276 L222.9,262"/>
+    <path class="ar" d="M566.9,154 L566.9,126 M560.9,136 L566.9,124 L572.9,136"/>
+    <path class="ar" d="M566.9,246 L566.9,274 M560.9,262 L566.9,276 L572.9,262"/>
+    <line class="ld" x1="216.9" y1="290" x2="216.9" y2="376"/>
+    <line class="ld" x1="566.9" y1="290" x2="566.9" y2="376"/>
+    <path class="dimr" d="M216.9,376 L566.9,376 M226.4,371 L216.9,376 L226.4,381 M557.4,371 L566.9,376 L557.4,381"/>
+    <text class="lbr" x="216.9" y="396" text-anchor="start">LAT ⌀84 — sway + yaw</text>
+    <text class="lbr" x="566.9" y="396" text-anchor="end">yaw couple 350.0 mm</text>
+    <text class="lbr" x="391.8" y="414" text-anchor="middle">33 % shorter than the pitch couple</text>
+    <!-- axial: on the hull axis, so it makes no moment -->
+    <circle class="tn" cx="714.6" cy="200" r="17"/>
+    <path class="ar" d="M752,200 L794,200 M784,194 L798,200 L784,206"/>
+    <text class="lbr" x="772" y="186" text-anchor="middle">SURGE</text>
+   </svg>
+   <figcaption>Seven thrusters at their CAD positions. Red acts in the plane of this drawing; blue
+     acts through it. The roll pair sits outside the body, so every one of the six axes has an
+     actuator.</figcaption>
+  </figure>
+
+  <div class="verdict">
+   <div class="verdict__col">
+    <h3>Where the design is strong</h3>
+  <p class="quiet">Four tunnels, one axial unit and a roll pod each side buy <strong>all six
+    degrees of freedom</strong> — surge, sway, heave, pitch, yaw and roll — with no vectoring
+    linkage and no moving nozzles. Tunnels deliver full authority at <em>zero forward speed</em>,
+    which is precisely the regime a task is won in: holding still in front of a hole. The body is
+    symmetric to ±88.05 mm, so there is no built-in turn to trim away. The axial unit sits on the
+    hull axis and makes no moment. And the pitch couple is 48 % wider than the yaw couple (519.0 mm
+    against 350.0 mm), which puts the stronger moment on the axis that has to resist a nose-down
+    trim.</p>
+   </div>
+   <div class="verdict__col">
+    <h3>Where it costs</h3>
+  <p class="quiet">The four bores total <span class="nr">221.7 cm²</span>
+    of open aperture on a body whose own frontal area is <span class="nr">219.8 cm²</span> — the
+    holes come to <strong>1.01× the body's frontal area</strong>. Open tunnels are cavities in
+    cruise: they are the price of station-keeping authority, paid continuously while transiting.
+    The shell adds 281.4 cm² of frontal area outside the body, so the vehicle pushes
+    <span class="nr">501.2 cm²</span> of water aside: 1.68 times the hull that swam. If the
+    drag coefficient stayed the same, the same thrust would buy about 77 % of its top speed. At a fineness of 4.04 the body is already
+    blunter than the drag optimum, and the choices compound. The couples are also arguably the
+    wrong way round — <strong>yaw is the axis an AUV actually uses</strong>, to hold heading and to
+    line up on a target, and yaw got the narrower 350.0 mm couple. And the roll couple is the
+    shortest of the three, 240.3 mm: roll is driven now, but it is the weakest axis, and ballast
+    still decides how hard it has to work.</p>
+   </div>
+   <div class="verdict__col">
+    <h3>What this drawing cannot tell you</h3>
+  <p class="quiet">All of the above is geometry, and geometry is half a
+    hull. These are unmeasured, and will not be guessed at here:</p>
+   <ul class="plain">
+   <li>Net buoyancy — whether it floats at all<span>needs material densities</span></li>
+   <li>Centre of buoyancy above centre of mass — the whole roll argument<span>needs a mass model</span></li>
+   <li>Drag coefficient, and so the power to cruise<span>needs a tow test or CFD</span></li>
+   <li>Thrust per thruster, and so whether seven are enough<span>needs a bollard test</span></li>
+  </ul>
+   </div>
+  </div>
+
+  <p class="col quiet" style="margin-top:22px">The CAD cannot answer the buoyancy question, and it
+    would be easy to pretend otherwise: Onshape assigns no material to any part, so there is no mass,
+    and the pressure can's sealed volume depends on how its end caps seat, which the STEP does not
+    settle. A float test measures net buoyancy better than any model. The geometry here is read
+    straight out of the STEP by
+    <a href="https://github.com/Compasless/arati_ws/blob/main/tools/site/step_to_glb.py">step_to_glb.py</a>,
+    which also feeds the model above and the thruster table the allocator flies.</p>
+   <blockquote class="pull">Every number on this hull was read off the geometry. The ones that could not be read — mass, buoyancy, drag — are <em>left blank</em>, not guessed.
+   <footer>the body, and what it refuses to say</footer></blockquote>
+ </div>
+</section>
+
+<section id="shift" data-chapter="the shift">
+ <div class="wrap">
+  <p class="mark">The split <i>//</i> opening the box</p>
+  <h2 class="col">The fast loop lives where it belongs.</h2>
+  <p class="lede col quiet">A companion computer cannot hold an attitude: it sits on the far side of
+    a cable, answering at whatever rate it can manage. So the reflexes live on a board we write the
+    firmware for, and the Pi is left to do nothing but think.</p>
+  <figure class="panel scrollable">
+   <img src="assets/diagrams/loop-rate.svg" alt="The same disturbance drawn against a 20 Hz comb and a 500 Hz comb, with the unanswered interval shaded on each" loading="lazy" width="1160" height="410">
+   <figcaption>Neither architecture is cleverer than the other. The one underneath simply gets
+     to answer sooner, because it is not on the far side of a cable. At 20 Hz you are not steering, you are
+     voting.</figcaption>
+  </figure>
+  <h3 class="col" style="margin-top:var(--s6)">What actually crosses the cable</h3>
+  <p class="col">If the reflexes live on the board, the Pi should have almost nothing to say — and it
+    doesn't. Here is the whole of <code>move_forward</code>, the most ordinary thing the vehicle is
+    ever asked to do, exactly as it leaves the Pi. Read it left to right, the way the board does.</p>
+  <p class="col">The first ten bytes are the envelope: where a frame starts, how long it is, who sent
+    it, what kind of message it is. The part that means anything is three numbers — a
+    <em>type</em>, a <em>duration</em>, a <em>speed</em> — and one tag that says “this is ours”. There
+    is no thrust in it. No motor, no angle, no depth. Which thrusters spin, how hard, and how the
+    hull holds its heading for those three seconds is the board's business; the Pi only said
+    what it wanted.</p>
+<!-- wire:begin -->
+  <figure class="wire" aria-label="The 44-byte MAVLink 2 frame for move_forward">
+   <div class="wire__cmd"><span class="silk">the operator types</span><code>arati move_forward 3 --gain 40</code><span class="silk">the cable carries · 44 bytes</span></div>
+   <div class="wire__bytes"><div class="fld fld--hdr" style="--n:1"><span class="off">0</span><span class="hex"><i>FD</i></span><b>STX</b><em>0xFD</em></div><div class="fld fld--hdr" style="--n:1"><span class="off">1</span><span class="hex"><i>20</i></span><b>LEN</b><em>32</em></div><div class="fld fld--hdr" style="--n:1"><span class="off">2</span><span class="hex"><i>00</i></span><b>INCOMPAT</b><em>0</em></div><div class="fld fld--hdr" style="--n:1"><span class="off">3</span><span class="hex"><i>00</i></span><b>COMPAT</b><em>0</em></div><div class="fld fld--hdr" style="--n:1"><span class="off">4</span><span class="hex"><i>00</i></span><b>SEQ</b><em>0</em></div><div class="fld fld--who" style="--n:1"><span class="off">5</span><span class="hex"><i>FF</i></span><b>SYSID</b><em>255</em></div><div class="fld fld--who" style="--n:1"><span class="off">6</span><span class="hex"><i>BF</i></span><b>COMPID</b><em>191</em></div><div class="fld fld--hdr" style="--n:3"><span class="off">7</span><span class="hex"><i>4C</i><i>00</i><i>00</i></span><b>MSGID</b><em>76</em></div><div class="fld fld--verb" style="--n:4"><span class="off">10</span><span class="hex"><i>00</i><i>00</i><i>00</i><i>00</i></span><b>p1 · type</b><em>0</em></div><div class="fld fld--verb" style="--n:4"><span class="off">14</span><span class="hex"><i>00</i><i>00</i><i>40</i><i>40</i></span><b>p2 · seconds</b><em>3</em></div><div class="fld fld--verb" style="--n:4"><span class="off">18</span><span class="hex"><i>CD</i><i>CC</i><i>CC</i><i>3E</i></span><b>p3 · speed</b><em>0.4</em></div><div class="fld fld--idle" style="--n:4"><span class="off">22</span><span class="hex"><i>00</i><i>00</i><i>00</i><i>00</i></span><b>p4</b><em>0</em></div><div class="fld fld--idle" style="--n:4"><span class="off">26</span><span class="hex"><i>00</i><i>00</i><i>00</i><i>00</i></span><b>p5 · timeout</b><em>0</em></div><div class="fld fld--idle" style="--n:4"><span class="off">30</span><span class="hex"><i>00</i><i>00</i><i>00</i><i>00</i></span><b>p6</b><em>0</em></div><div class="fld fld--idle" style="--n:4"><span class="off">34</span><span class="hex"><i>00</i><i>00</i><i>00</i><i>00</i></span><b>p7</b><em>0</em></div><div class="fld fld--cmd" style="--n:2"><span class="off">38</span><span class="hex"><i>18</i><i>79</i></span><b>COMMAND</b><em>31000</em></div><div class="fld fld--who" style="--n:1"><span class="off">40</span><span class="hex"><i>01</i></span><b>TGT SYS</b><em>1</em></div><div class="fld fld--who" style="--n:1"><span class="off">41</span><span class="hex"><i>01</i></span><b>TGT COMP</b><em>1</em></div><div class="fld fld--hdr" style="--n:2"><span class="off">42</span><span class="hex"><i>FD</i><i>1E</i></span><b>CRC</b><em>0x1EFD</em></div></div>
+   <table class="wire__key"><tbody><tr class="fld--hdr"><td><b>STX</b></td><td class="v">0xFD</td><td>a MAVLink 2 frame starts here</td></tr><tr class="fld--hdr"><td><b>LEN</b></td><td class="v">32</td><td>payload length — MAVLink 2 cut 1 trailing zero byte</td></tr><tr class="fld--hdr"><td><b>INCOMPAT</b></td><td class="v">0</td><td>no flags set: the frame is unsigned</td></tr><tr class="fld--hdr"><td><b>SEQ</b></td><td class="v">0</td><td>counts frames, so the board can see a loss</td></tr><tr class="fld--who"><td><b>SYSID</b></td><td class="v">255</td><td>who is speaking: the Pi</td></tr><tr class="fld--who"><td><b>COMPID</b></td><td class="v">191</td><td>ONBOARD_COMPUTER — the id the board&#x27;s link failsafe listens for</td></tr><tr class="fld--hdr"><td><b>MSGID</b></td><td class="v">76</td><td>COMMAND_LONG, little-endian</td></tr><tr class="fld--verb"><td><b>p1 · type</b></td><td class="v">0</td><td>MOVE_FORWARD</td></tr><tr class="fld--cmd"><td><b>COMMAND</b></td><td class="v">31000</td><td>CMD_SROT_MOVE — the one custom command</td></tr><tr class="fld--who"><td><b>TGT SYS</b></td><td class="v">1</td><td>the board</td></tr><tr class="fld--who"><td><b>TGT COMP</b></td><td class="v">1</td><td>its autopilot</td></tr><tr class="fld--hdr"><td><b>CRC</b></td><td class="v">0x1EFD</td><td>checksum, seeded by the message definition itself</td></tr></tbody></table>
+   <figcaption>Every byte above is generated by <code>tools/site/wire_frame.py</code> from the project's own verb table, packed by pymavlink exactly as the manager sends it, then decoded back &mdash; the tool fails if the frame does not round-trip.</figcaption>
+  </figure>
+  <!-- wire:end -->
+  <table class="ledger">
+   <thead><tr><th>layer</th><th>what it owns</th><th>rate</th><th>state</th></tr></thead>
+   <tbody>
+    <tr><td data-l="layer">SROT board — firmware <em>Hengla</em></td><td data-l="what it owns">IMU, depth, leak, kill, thrust mixing</td>
+        <td class="numr" data-l="rate">500 Hz</td><td data-l="state"><span class="st bench">bench</span></td></tr>
+    <tr><td data-l="layer">Raspberry Pi 5 + Hailo-8</td><td data-l="what it owns">Detection, tracking, optical-flow velocity</td>
+        <td class="num" data-l="rate">99.0 Hz</td><td data-l="state"><span class="st bench">bench</span></td></tr>
+    <tr><td data-l="layer">Host control</td><td data-l="what it owns">Verbs, vision loops, mission logic</td>
+        <td class="num" data-l="rate">50 Hz</td><td data-l="state"><span class="st bench">bench</span></td></tr>
+    <tr><td data-l="layer">Estimation</td><td data-l="what it owns">Right-invariant EKF, late measurements replayed in order</td>
+        <td class="num" data-l="rate">—</td><td data-l="state"><span class="st soft">software</span></td></tr>
+    <tr><td data-l="layer">Anything at all, in water</td><td data-l="what it owns">—</td><td class="num" data-l="rate">—</td>
+        <td data-l="state"><span class="st blocked">blocked</span></td></tr>
+   </tbody>
+  </table>
+   <blockquote class="pull">“A complex system that works is invariably found to have evolved from <em>a simple system that worked</em>.”
+   <footer>John Gall · Systemantics · 1975</footer></blockquote>
+ </div>
+</section>
+
+<section id="pid" data-chapter="the loop">
+ <div class="wrap">
+  <p class="mark">Play with it <i>//</i> the loop, in your hands</p>
+  <h2 class="col">What a control loop is, if you have never written one.</h2>
+  <p class="lede col quiet">A controller is a machine that answers one question, over and over:
+    <em>I am here, I want to be there — how hard do I push?</em> Below is a toy hull with one axis
+    of heading. Turn the three knobs and watch it fail in the three classic ways. Nothing here is
+    our vehicle: it is a simulation with made-up numbers, so that the shapes are honest even
+    though the values are not.</p>
+
+  <div class="lab">
+   <div class="lab__stage">
+    <canvas id="pid-plot" width="900" height="420" role="img"
+      aria-label="Step response of a simulated heading controller"></canvas>
+    <div class="lab__read">
+      <div><span class="silk silk--b">overshoot</span><b id="pid-os">—</b></div>
+      <div><span class="silk silk--b">settled</span><b id="pid-ts">—</b></div>
+      <div><span class="silk silk--b">left over</span><b id="pid-ss">—</b></div>
+      <div><span class="silk silk--b">unanswered for</span><b id="pid-sat">—</b></div>
+    </div>
+   </div>
+   <div class="lab__knobs">
+    <label class="knob"><span class="silk silk--b">P · how hard</span>
+      <input type="range" id="pid-kp" min="0" max="4" step="0.05" value="1.4">
+      <output id="pid-kp-o">1.40</output>
+      <em>Push in proportion to the error. Alone, it overshoots and rings: at the moment it is
+        finally pointing the right way, it is still turning.</em></label>
+    <label class="knob"><span class="silk silk--b">I · how stubborn</span>
+      <input type="range" id="pid-ki" min="0" max="2" step="0.02" value="1.1">
+      <output id="pid-ki-o">1.10</output>
+      <em>Accumulate what is still missing. It is the only term that beats a steady push like a
+        current — and the one that winds up and takes over if you let it.</em></label>
+    <label class="knob"><span class="silk silk--b">D · how cautious</span>
+      <input type="range" id="pid-kd" min="0" max="1.5" step="0.02" value="0.35">
+      <output id="pid-kd-o">0.35</output>
+      <em>Push back against how fast the error is closing. It is the brake that stops the
+        overshoot — and it amplifies noisy measurements.</em></label>
+    <label class="knob"><span class="silk silk--b">current pushing sideways</span>
+      <input type="range" id="pid-dist" min="0" max="40" step="1" value="25">
+      <output id="pid-dist-o">25</output>
+      <em>At four seconds a current starts pushing, and never stops — the thing water does
+        for free.</em></label>
+    <label class="knob"><span class="silk silk--b">loop rate</span>
+      <input type="range" id="pid-rate" min="0" max="4" step="1" value="4">
+      <output id="pid-rate-o">500 Hz</output>
+      <em>How often the controller is allowed to look and decide. This is the knob the whole
+        project turned: 20 Hz on the far side of a cable, or 500 Hz on the board.</em></label>
+    <div class="lab__presets">
+      <button class="key" type="button" data-pid="1.4,0,0,0,4">P only</button>
+      <button class="key" type="button" data-pid="1.4,0,0.35,0,4">add D</button>
+      <button class="key" type="button" data-pid="1.4,0,0.35,25,4">PD meets a current</button>
+      <button class="key" type="button" data-pid="1.4,1.1,0.35,25,4">add I</button>
+      <button class="key" type="button" data-pid="1.4,1.1,0.35,25,1">the same, at 20 Hz</button>
+    </div>
+   </div>
+  </div>
+  <div class="split" style="margin-top:22px">
+  <p class="quiet">Four things worth meeting by hand. <strong>P
+    alone</strong> overshoots and rings: nothing is braking it, so at the moment it is finally
+    pointing the right way it is still turning. <strong>Add D</strong> and the ringing dies,
+    because it now pushes back against its own approach speed. At four seconds a
+    <strong>current</strong> starts pushing, and the PD controller parks a degree or two short of
+    the target for ever — it is pushing exactly hard enough to hold station and not hard enough to
+    close the last degree. Only <strong>I</strong> fixes that, by remembering what is still
+    missing. Then move the <strong>loop rate</strong>: the gains do not change, but the window in
+    which the vehicle is on its own does. That is the number in the fourth readout.</p>
+  <p class="quiet">On this vehicle that last knob is not ours to turn from the Pi. It is the
+    board's, and it is pinned at 500 Hz on a core nothing else is allowed on — which is the
+    whole argument of <a href="#shift">the section above</a>.</p>
+  </div>
+   <blockquote class="pull">A controller is not clever. It is <em>patient</em>, five hundred times a second.
+   <footer>the loop, in one line</footer></blockquote>
+ </div>
+</section>
+
+<section id="mix" data-chapter="saturation">
+ <div class="wrap">
+  <p class="mark">Play with it <i>//</i> when the vehicle cannot do what it was asked</p>
+  <h2 class="col">Ask for more thrust than exists, and the vehicle does something you never asked for.</h2>
+  <p class="lede col quiet">"Forward, a little left, and turn" is three numbers. The vehicle has
+    four horizontal thrusters, each of which can only give so much. When the sum of those demands
+    exceeds what a motor can deliver, something has to give — and the choice of <em>what</em> gives
+    is a design decision most people never make on purpose. Make the wrong one and a vehicle asked
+    to go straight quietly turns instead.</p>
+
+  <div class="lab">
+   <div class="lab__stage">
+    <canvas id="mix-view" width="900" height="380" role="img"
+      aria-label="Four horizontal thrusters, their commanded outputs, and the motion that actually results"></canvas>
+    <div class="lab__read">
+      <div><span class="silk silk--b">asked for</span><b id="mix-ask">—</b></div>
+      <div><span class="silk silk--b">motors saturated</span><b id="mix-sat">—</b></div>
+      <div><span class="silk silk--b">you actually get</span><b id="mix-got">—</b></div>
+      <div><span class="silk silk--b">heading error</span><b id="mix-err">—</b></div>
+    </div>
+   </div>
+   <div class="lab__knobs">
+    <label class="knob"><span class="silk silk--b">surge — forward</span>
+      <input type="range" id="mix-s" min="-1" max="1" step="0.01" value="0.8">
+      <output id="mix-s-o">+0.80</output>
+      <em>One of the three things a pilot or a mission can ask for at once.</em></label>
+    <label class="knob"><span class="silk silk--b">sway — sideways</span>
+      <input type="range" id="mix-l" min="-1" max="1" step="0.01" value="0.35">
+      <output id="mix-l-o">+0.35</output>
+      <em>Free on the eight-thruster mixer, because its horizontal thrusters sit at 45°. Free, but not free of
+        consequences.</em></label>
+    <label class="knob"><span class="silk silk--b">yaw — turn</span>
+      <input type="range" id="mix-y" min="-1" max="1" step="0.01" value="0.4">
+      <output id="mix-y-o">+0.40</output>
+      <em>The demand that usually loses the argument — and the one you least want quietly
+        added.</em></label>
+    <label class="knob"><span class="silk silk--b">what happens when a motor runs out</span>
+      <select id="mix-mode" class="key">
+        <option value="clip">clip each motor at its limit</option>
+        <option value="scale" selected>scale the whole demand together</option>
+      </select>
+      <em>Clipping keeps the magnitude and destroys the direction. Scaling keeps the direction and
+        gives up magnitude. The board scales.</em></label>
+    <div class="lab__presets">
+      <button class="key" type="button" data-mix="0.8,0.35,0.4">an ordinary approach</button>
+      <button class="key" type="button" data-mix="1,0,0">flat out, straight ahead</button>
+      <button class="key" type="button" data-mix="0.9,0.6,0.55">everything at once</button>
+      <button class="key" type="button" data-mix="0.35,0.15,0.18">gentle — nothing saturates</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>The arithmetic, in full</h3>
+    <p class="quiet">Four horizontal units at 45°, so each one contributes to all three axes at
+      once: <span class="num">m₁ = s + l + y</span>, <span class="num">m₂ = s − l − y</span>,
+      <span class="num">m₃ = s − l + y</span>, <span class="num">m₄ = s + l − y</span>. Ask for
+      <span class="num">0.8</span> forward and <span class="num">0.4</span> of turn and one motor
+      is already being asked for <span class="num">1.55</span> of a thing that stops at
+      <span class="num">1.0</span>.</p>
+    <p class="quiet">Clip it there and the four motors no longer stand in the ratio the demand
+      described. Run the arithmetic backwards — <span class="num">s′ = (m₁+m₂+m₃+m₄)/4</span> and
+      so on — and the motion that comes out has a yaw term nobody asked for. The vehicle is not
+      disobeying. It is doing exactly what four clipped numbers mean.</p>
+   </div>
+   <div>
+    <h3>Why the shape is the thing to protect</h3>
+    <p class="quiet">Scaling the whole demand by one factor costs speed and keeps direction: you
+      arrive later, along the line you meant. Clipping costs direction and keeps speed: you arrive
+      somewhere else, on time. For a vehicle following a visual target, the second failure is far
+      worse, because the controller sees the drift and asks for <em>more</em> correction — which
+      saturates harder.</p>
+    <p class="quiet">The board scales, and the host fits the demand yaw-first before sending it
+      (<a href="https://github.com/Compasless/arati_ws/blob/main/src/arati_control/arati_control/allocation.py"><code>allocation.py</code></a>),
+      on the view that a heading you did not ask for is the most expensive thing to be given.</p>
+    <p class="quiet">One honest caveat: the mixer above is the firmware's eight-thruster
+      geometry, of which four are horizontal, and it comes from the old Dubomini vehicle. The
+      Arati hull has seven, all in the CAD: four tunnels, one axial unit and a roll thruster on
+      each side. This figure draws the eight, because that is the matrix the board still runs
+      until the geometry-driven mixer lands in the firmware.</p>
+   </div>
+  </div>
+   <blockquote class="pull">Saturation is where a vehicle stops doing what it was told and starts doing <em>arithmetic</em>.
+   <footer>the mixer</footer></blockquote>
+ </div>
+</section>
+
+<section id="signs" data-chapter="sign errors">
+ <div class="wrap">
+  <p class="mark">Play with it <i>//</i> four switches, one observable</p>
+  <h2 class="col">Only the product is visible. Two wrongs look exactly like a right.</h2>
+  <p class="lede col quiet">Between "turn left" and the water there are four independent places a
+    sign can be flipped: the axis convention the host writes, a firmware parameter that negates
+    every axis before the mixer, a firmware revision that changed what positive yaw means, and the
+    direction each motor was told it spins. You can only ever observe their <em>product</em> —
+    which way the hull actually went. Every one of these has been wrong on this vehicle at least
+    once, and the register of that is in <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/BUGS.md">BUGS.md</a>.</p>
+
+  <div class="lab">
+   <div class="lab__stage">
+    <canvas id="sign-view" width="900" height="380" role="img"
+      aria-label="Four sign switches in series, their product, and the direction the hull turns"></canvas>
+    <div class="lab__read">
+      <div><span class="silk silk--b">the product</span><b id="sign-prod">—</b></div>
+      <div><span class="silk silk--b">the hull does</span><b id="sign-out">—</b></div>
+      <div><span class="silk silk--b">verdict</span><b id="sign-ok">—</b></div>
+      <div><span class="silk silk--b">wrong switches</span><b id="sign-bad">—</b></div>
+    </div>
+   </div>
+   <div class="lab__knobs">
+    <label class="knob"><span class="silk silk--b">FRAME_REVERSE</span>
+      <select id="sign-fr" class="key">
+        <option value="1">1 — set on our hull</option>
+        <option value="0">0 — firmware default</option>
+      </select>
+      <em>Shipped in rev 7. It negates all six axis demands before the mixer, so it fixes "every
+        axis is backwards" in one place instead of eight.</em></label>
+    <label class="knob"><span class="silk silk--b">MOT_n_DIRECTION</span>
+      <select id="sign-mot" class="key">
+        <option value="1">+1 — as MOTOR_DETECT left them</option>
+        <option value="-1">−1 × 8 — the hand-set values from 2026-08-06</option>
+      </select>
+      <em>The other place the same fix can be made. Make it in <em>both</em> places and they
+        cancel, which is the trap this figure exists for.</em></label>
+    <label class="knob"><span class="silk silk--b">firmware behaviour revision</span>
+      <select id="sign-fw" class="key">
+        <option value="1">14 — what the board reports today</option>
+        <option value="-1">below 10 — before yaw was inverted</option>
+      </select>
+      <em>Revision 10 changed what positive yaw means. A board under the floor takes every turn
+        backwards, which is why the version is checked inside <code>arm()</code> and not only at
+        connect.</em></label>
+    <label class="knob"><span class="silk silk--b">the host's own axis convention</span>
+      <select id="sign-host" class="key">
+        <option value="1">+1 — as written</option>
+        <option value="-1">−1 — someone "fixed" it here instead</option>
+      </select>
+      <em>The tempting place to fix it, because it is the file you have open. It is also the place
+        that makes the next person's correction cancel yours.</em></label>
+    <div class="lab__presets">
+      <button class="key" type="button" data-sign="1,1,1,1">the intended configuration</button>
+      <button class="key" type="button" data-sign="1,-1,1,1">the double inversion</button>
+      <button class="key" type="button" data-sign="0,1,-1,1">an old board, default param</button>
+      <button class="key" type="button" data-sign="1,-1,-1,1">two wrongs — and it looks right</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>Why a passing test is not a correct configuration</h3>
+    <p class="quiet">Pick "two wrongs" above. The hull turns the way it was asked, every bench
+      check passes, and the vehicle is <em>misconfigured in two places at once</em>. Nothing in
+      the observable disagrees, because the observable is a product and the product is right. The
+      configuration only reveals itself when someone corrects one of the two — at which point a
+      fix makes the vehicle worse, which is the single most confusing thing that can happen to a
+      team on a pool deck.</p>
+    <p class="quiet">This is why the rule here is to read the parameters before arming rather than
+      to test the turn. A turn tells you about the product. Only the parameters tell you about the
+      factors.</p>
+   </div>
+   <div>
+    <h3>What the vehicle actually does about it</h3>
+    <p class="quiet">The firmware revision is a hull-safety interlock: the board reports
+      <code>SROT_FW_BEHAVIOUR_REV</code>, and the host refuses at connect <em>and again inside</em>
+      <code>arm()</code> if it is below the floor in <code>srot_protocol.py</code>. The floor is
+      deliberately not a number written in prose anywhere — a test fails any document that quotes
+      a stale one, because a remembered constant is how a check gets silently disabled.</p>
+    <p class="quiet">The other three switches are configuration, and configuration is checked by
+      reading it. <code>FRAME_REVERSE = 1</code> with <code>MOT_1..8_DIRECTION</code> all
+      <span class="num">−1</span> is the documented double-inversion hazard: if all eight read
+      <span class="num">−1</span>, the axis fix is cancelled and six of the motors are individually
+      inverted — a hull that turns correctly and mixes incorrectly.</p>
+    <blockquote class="pull">A sign error is the only bug that can be fixed twice and thereby
+      <em>unfixed</em>.</blockquote>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="budget" data-chapter="the link">
+ <div class="wrap">
+  <p class="mark">Play with it <i>//</i> one cable, and what fits down it</p>
+  <h2 class="col">Telemetry is free until it isn't, and then it takes the heartbeat with it.</h2>
+  <p class="lede col quiet">Everything the board says crosses one USB-C cable at
+    <span class="num">115 200</span> baud — about <span class="num">11 520</span> bytes a second
+    once the start and stop bits are paid for. Today the link runs at a measured
+    <span class="num">18.8&#8239;%</span> of that. The temptation, always, is to add "just one more"
+    stream; the cost is not that the new stream is slow, it is that everything already on the wire
+    starts queueing behind it — including the heartbeat the board uses to decide whether anyone is
+    still there.</p>
+
+  <div class="lab">
+   <div class="lab__stage">
+    <canvas id="bud-view" width="900" height="380" role="img"
+      aria-label="The serial link's capacity, what fills it now, and what an added stream costs"></canvas>
+    <div class="lab__read">
+      <div><span class="silk silk--b">on the wire</span><b id="bud-use">—</b></div>
+      <div><span class="silk silk--b">queueing delay</span><b id="bud-q">—</b></div>
+      <div><span class="silk silk--b">heartbeat margin</span><b id="bud-hb">—</b></div>
+      <div><span class="silk silk--b">verdict</span><b id="bud-v">—</b></div>
+    </div>
+   </div>
+   <div class="lab__knobs">
+    <label class="knob"><span class="silk silk--b">an added stream — message size</span>
+      <input type="range" id="bud-sz" min="0" max="120" step="1" value="36">
+      <output id="bud-sz-o">36 bytes</output>
+      <em>A debug struct, a second IMU topic, a per-motor detail you wanted "just while we
+        test".</em></label>
+    <label class="knob"><span class="silk silk--b">and its rate</span>
+      <input type="range" id="bud-hz" min="0" max="300" step="1" value="0">
+      <em>Nothing on this slider is unreasonable on its own. That is the trap: every individual
+        addition is defensible, and the wire only reports the sum.</em>
+      <output id="bud-hz-o">0 Hz</output></label>
+    <div class="lab__presets">
+      <button class="key" type="button" data-bud="36,0">the link as measured</button>
+      <button class="key" type="button" data-bud="36,50">a 50 Hz debug topic</button>
+      <button class="key" type="button" data-bud="64,200">"just while we test"</button>
+      <button class="key" type="button" data-bud="120,300">over the edge</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>What the model is, and what it is not</h3>
+    <p class="quiet"><strong>Measured:</strong> the link's capacity, the
+      <span class="num">18.8&#8239;%</span> the vehicle uses today, and the heartbeat at
+      <span class="num">2 Hz</span> against the board's <span class="num">5 s</span> silence
+      failsafe — a <span class="num">10×</span> margin — and the bar this project ships against,
+      which is <span class="num">≤ 60 %</span> of the wire. Those are in the ledger with their
+      method.</p>
+    <p class="quiet"><strong>Modelled:</strong> the queueing delay above. It is the standard
+      result for a link at utilisation <span class="num">ρ</span> — the wait grows like
+      <span class="num">ρ/(1−ρ)</span>, which is flat and boring for most of its range
+      and then vertical. The curve is drawn to make that shape
+      felt, not to predict a millisecond. A figure that blurs which half is measured is worse than
+      no figure.</p>
+   </div>
+   <div>
+    <h3>Why the heartbeat is the thing that breaks</h3>
+    <p class="quiet">The board surfaces the vehicle after <span class="num">5 s</span> without
+      hearing from the Pi. That is a deliberate, good failsafe — and it means the heartbeat is the
+      one message whose <em>lateness</em> is a vehicle-level event rather than a logging nuisance.
+      A saturated wire does not announce itself as "telemetry is slow". It announces itself as a
+      vehicle that surfaced in the middle of a run for no reason anyone can see on deck.</p>
+    <p class="quiet">This is also why the interesting number is not bandwidth but headroom. At
+      <span class="num">18.8&#8239;%</span> the link is not "mostly empty" — it is a system with a
+      known distance to a cliff, and the only honest way to add a stream is to measure the distance
+      again afterwards.</p>
+    <blockquote class="pull">A link is not full or empty. It is <em>near</em> or <em>far</em> from
+      the point where waiting begins.</blockquote>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="safety" data-chapter="the safety chain">
+ <div class="wrap">
+  <p class="mark">The safety chain <i>//</i> what stops the vehicle, and what does not</p>
+  <h2 class="col">Eight links between a mistake and a hull on the bottom of the pool. One of them is missing.</h2>
+  <p class="lede col quiet">A vehicle is not made safe by one clever guard. It is made safe by a chain
+    of dull ones, each owned by a different part of the system, each catching a failure the others
+    cannot see. Pick a failure below and watch which link takes it. The chain is drawn as it is
+    configured <em>today</em> — including the link that is switched off and the one that cannot tell
+    two different states apart.</p>
+
+  <figure class="chain" id="chain">
+   <ol class="chain__links">
+    <li data-link="kill" class="weak"><b>kill switch</b><span>a human, by hand</span><em>always</em></li>
+    <li data-link="ctrlc"><b>Ctrl-C</b><span>the manager stops, then disarms</span><em>any time</em></li>
+    <li data-link="bypass"><b>safety verbs jump the queue</b><span>disarm · stop · surface pre-empt a running verb</span><em>next tick</em></li>
+    <li data-link="rev"><b>firmware interlock</b><span>below the floor: refused at connect <em>and</em> inside arm()</span><em>connect · arm</em></li>
+    <li data-link="baro"><b>barometer health</b><span>unhealthy: the board refuses every automatic mode</span><em>every move</em></li>
+    <li data-link="hb"><b>heartbeat failsafe</b><span>no word from the Pi: the board surfaces</span><em>after 5 s</em></li>
+    <li data-link="leak"><b>leak failsafe</b><span>present, enabled and healthy — read off the board today</span><em>armed</em></li>
+    <li data-link="nan"><b>absence is not zero</b><span>a missing reading renders <code>--</code> / <code>NaN</code></span><em>every value</em></li>
+   </ol>
+   <div class="chain__faults" role="group" aria-label="Choose a failure">
+    <button class="key" type="button" data-fault="pi">the Pi crashes mid-run</button>
+    <button class="key" type="button" data-fault="hang">a mission hangs inside a verb</button>
+    <button class="key" type="button" data-fault="panic">the operator needs it stopped now</button>
+    <button class="key" type="button" data-fault="oldfw">the board runs old firmware</button>
+    <button class="key" type="button" data-fault="baro">the barometer goes bad</button>
+    <button class="key" type="button" data-fault="dead">a sensor stops reporting</button>
+    <button class="key" type="button" data-fault="leak">water gets into the hull</button>
+    <button class="key" type="button" data-fault="kill">the power board goes quiet</button>
+   </div>
+   <div class="chain__verdict" aria-live="polite">
+    <div><span class="silk">caught by</span><b id="ch-by">—</b></div>
+    <div><span class="silk">when</span><b id="ch-when">—</b></div>
+    <div class="wide"><span class="silk">what the vehicle does</span><b id="ch-does">pick a failure</b></div>
+   </div>
+   <figcaption>Every link is a line in the code or a parameter read off the board, not an intention.
+     The heartbeat is measured at <span class="num">2 Hz</span> against a
+     <span class="num">5 s</span> failsafe — a <span class="num">10×</span> margin. <code>LEAK_EN</code>
+     is armed again — the reading below says so — and the kill-switch ambiguity
+     (<code>measured-bars.md</code> §26) is still an open ask to the firmware team, not something
+     this repository can close from the host.</figcaption>
+  </figure>
+
+  <!-- board:begin -->
+  <figure class="board-live" aria-label="A live reading taken off the SROT board">
+   <header><span class="silk">Live off the board <i>//</i> 2026-09-22T03:20:06Z</span><span class="silk">/dev/ttyUSB0 · 115200 baud · 40 s window</span></header>
+   <div class="board-live__grid">
+    <div class="board-live__wire">
+     <span class="silk">the cable, right now</span>
+     <b>21<u>%</u></b>
+     <div class="board-live__bar"><i style="--w:21%"></i><u style="--x:60%"></u></div>
+     <p>2417 of 11520 bytes a second · 78 messages · 160 frames the parser rejected. The tick is the 60&#8239;% bar this project ships against.</p>
+    </div>
+    <ol class="board-live__streams"><li><b>NAMED_VALUE_FLOAT</b><i style="--w:100.0%"></i><em>29<u>Hz</u></em><span>the health names, multiplexed</span></li><li><b>ATTITUDE</b><i style="--w:33.8%"></i><em>9.8<u>Hz</u></em><span>roll, pitch, yaw</span></li><li><b>SCALED_IMU2</b><i style="--w:33.8%"></i><em>9.8<u>Hz</u></em><span>the raw inertial data</span></li><li><b>UNKNOWN_291</b><i style="--w:33.8%"></i><em>9.8<u>Hz</u></em><span>ESC_STATUS — undecodable here, by design</span></li><li><b>VFR_HUD</b><i style="--w:16.9%"></i><em>4.9<u>Hz</u></em><span>depth, reported as altitude</span></li><li><b>SYS_STATUS</b><i style="--w:6.9%"></i><em>2<u>Hz</u></em><span>the health words</span></li><li><b>BATTERY_STATUS</b><i style="--w:3.1%"></i><em>0.9<u>Hz</u></em><span>one pack per instance</span></li></ol>
+    <ol class="board-live__checks"><li class="ok"><b>leak</b><span>present · enabled · healthy</span><em>reads 0 — dry</em></li><li class="warn"><b>barometer</b><span>bit says unhealthy</span><em>BARO_HEALT reads 3 · p2p 0 — the two disagree</em></li><li class="warn"><b>kill switch</b><span>KILL = 0</span><em>still means live OR not talking</em></li><li class="ok"><b>armed</b><span>no</span><em>custom mode 19</em></li></ol>
+   </div>
+   <p class="board-live__cfg"><span class="silk">and the board states its own configuration</span><code>CFG r14 FR=1 DIR=-1,1,1,1,1,1,1,-1</code><span>revision <b>14</b> · <code>FRAME_REVERSE = 1</code> · 8 motor directions, and <b>not</b> all &minus;1 — so the double inversion two sections above is not present on this hull, and the board is the one saying so.</span></p>
+   <figcaption>Read by <code>tools/site/board_snapshot.py</code> over the USB-C cable with DTR and RTS deasserted, so attaching did not reset the board; rendered by <code>tools/site/board_panel.py</code> from <code>docs/data/board.json</code>. Nothing was transmitted but the parameter reads. The electronics pack reads <strong>19.03 V</strong>, the vehicle is <strong>disarmed</strong>, and there are no thrusters attached to it.</figcaption>
+  </figure>
+  <!-- board:end -->
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>Why a chain, and not a better guard</h3>
+    <p class="quiet">Each link is simple enough to be obviously right, and each one lives where its
+      failure can actually be seen. The board cannot know a mission is stuck; the host can. The
+      host cannot act if the Pi has frozen; the board can. A human cannot react in two
+      milliseconds; the loop can. No single layer could hold all eight, which is exactly why none
+      of them tries.</p>
+    <p class="quiet">It is also why the order of operations in <code>arm()</code> matters more than
+      any one check in it: the firmware revision is checked <em>again</em> at arm, not only at
+      connect, because a board can be re-flashed between the two and a revision below the floor
+      turns every command backwards.</p>
+   </div>
+   <div>
+    <h3>The one link we cannot close from here</h3>
+    <p class="quiet"><strong>The leak link was off, and is on.</strong> On 2026-09-07 this board read
+      <code>LEAK_EN = 0</code> — the firmware gates both the pre-arm refusal and the surface failsafe
+      on that one parameter, so a leak would have done nothing. It was switched on before the bench
+      session on 2026-09-15, and the reading above says so: <code>LEAK</code> comes back present,
+      enabled and healthy. The link is only as good as its last reading, which is why this figure
+      carries the timestamp of one.</p>
+    <p class="quiet"><strong>The kill link is ambiguous.</strong> <code>KILL = 0</code> means "live"
+      <em>or</em> "the power board is not talking to us", and the host cannot tell which. So
+      <code>arm()</code> refuses only on a <em>known</em> engaged switch, and the display says
+      <code>UNKNOWN</code> rather than <code>clear</code> when the second board is silent. That is the
+      honest reading, not a fix — the fix is one line of firmware, and it has been asked for.</p>
+   </div>
+  </div>
+  <blockquote class="pull">Safety is not the guard that catches everything. It is <em>knowing
+    exactly which failure each guard will not see</em>.
+   <footer>the safety chain</footer></blockquote>
+ </div>
+</section>
+
+<section id="repos" data-chapter="the suite">
+ <div class="wrap">
+  <p class="mark">The suite <i>//</i> four repositories, one wire</p>
+  <h2 class="col">Arati is the soul. It does not own the body.</h2>
+  <p class="lede col quiet">Four repositories, two authors, and a rule that is easy to state and
+    hard to keep: <strong>the checks keep the two sides in step, not the permissions.</strong> Anything
+    missing at the low level is a pull request, not a workaround on our side.</p>
+
+  <table class="ledger">
+   <thead><tr><th>repository</th><th>what it is</th><th>who owns it</th><th>how we reach it</th></tr></thead>
+   <tbody>
+    <tr><td><em>Arati</em></td><td>Perception, estimation, mission language — this repository</td>
+        <td><a href="https://github.com/fh1m">Muhammad Fahim Faisal</a></td><td class="num">—</td></tr>
+    <tr><td><em>Hengla</em> — srot-control-board</td><td>The firmware. ESP32 dual-core plus an RP2350 thruster co-processor</td>
+        <td><a href="https://github.com/RakibulIslam1">Rakibul Islam</a></td><td class="num">MAVLink 2 over one USB-C cable</td></tr>
+    <tr><td><em>Bondor</em> — srot-ground-station</td><td>The operator's desktop GCS, plus a LoRa bridge</td>
+        <td><a href="https://github.com/RakibulIslam1">Rakibul Islam</a></td><td class="num">serial · UDP 14550 · LoRa 433&#8239;MHz</td></tr>
+    <tr><td>srot-esc-flasher</td><td>Bench tool — puts Bluejay on the ESCs</td>
+        <td><a href="https://github.com/RakibulIslam1">Rakibul Islam</a></td><td class="num">4-way interface</td></tr>
+   </tbody>
+  </table>
+
+  <div class="split">
+   <div>
+    <h3>Hengla — what runs on the board</h3>
+  <p class="col quiet">Core 1 is the flight loop and nothing else is
+    permitted to run there: read the IMU, decide what each axis should do, split that across eight
+    thrusters, listen to what came back, repeat two milliseconds later. Core 0 carries everything
+    that can afford to wait — MAVLink at 100&#8239;Hz, LoRa and the SD card at 20, the display at
+    30. The RP2350 speaks bidirectional DShot, so an ESC reports the RPM it actually reached
+    rather than the one it was asked for.</p>
+    <p class="col quiet">That last detail is the one worth pausing on. Without it the motors never
+    answer: you ask for thrust and the honest answer to <em>"is thruster three actually
+    spinning?"</em> was <em>nobody knows</em>. Telemetry back from the ESC turns an open question
+    into a measurement — which is exactly how we learned that
+    <span class="nr">958 of 958</span> recorded ESC frames read zero with nothing plugged in, and
+    that counting messages is not a health check.</p>
+
+   </div>
+   <figure class="cores" aria-label="The ESP32's two cores drawn as orbits. Each task circles at a period proportional to its real rate, slowed a thousand times.">
+    <div class="orbits">
+     <div class="orbit orbit--1" style="--t:2s"><i>sensors</i><i>control</i><i>DShot</i></div>
+     <div class="orbit orbit--0a" style="--t:10s"><i>MAVLink</i></div>
+     <div class="orbit orbit--0b" style="--t:33.3s"><i>display</i></div>
+     <div class="orbit orbit--0c" style="--t:50s"><i>LoRa · SD</i></div>
+     <b class="hub">ESP32</b>
+    </div>
+    <table class="mini cores__k">
+     <tr><th>core 1</th><td class="hi">500 Hz</td><td>sensors · control · DShot</td></tr>
+     <tr><th>core 0</th><td>100 Hz</td><td>MAVLink to the Pi</td></tr>
+     <tr><th>core 0</th><td>30 Hz</td><td>display</td></tr>
+     <tr><th>core 0</th><td>20 Hz</td><td>LoRa and SD card</td></tr>
+    </table>
+    <figcaption>Every task laps the board once per period, slowed 1000× so the eye can follow it: the
+      inner ring's three jobs go round every 2&#8239;s because they run every 2&#8239;ms. Nothing on the
+      outer rings can reach the inner one.</figcaption>
+   </figure>
+  </div>
+
+  <div class="split flip">
+   <div>
+    <h3>Bondor — the operator's side</h3>
+  <p class="col quiet">An Electron and React desktop application built
+    specifically for this board: teleop, a <code>SROT_MOVE</code> console, parameters, calibration,
+    motor test, PID tuning and autotune, black-box analysis and a configurable joystick tab. It
+    connects over USB serial at 115200 — opened with DTR and RTS de-asserted, deliberately, so
+    that attaching a ground station does not reset the flight controller — or over UDP, or
+    receive-only over LoRa at 433&#8239;MHz, 250&#8239;kHz bandwidth, SF7, CR 4:5.</p>
+    <p class="col quiet">Three copies of the wire contract exist on purpose, because there are no
+    submodules across the suite: the LoRa struct, the vendored MAVLink dialect, and a hand-mirrored
+    TypeScript copy of the message ids. The firmware is the source of truth for all three, and a
+    mismatch does not raise an error — it fails CRC silently and looks exactly like being out of
+    radio range. On our side the same hazard is answered by a test that reads the firmware's own
+    headers and fails if our constants have drifted from them.</p>
+   </div>
+   <figure class="spec" aria-label="Bondor's three links to the board">
+    <span class="silk">links · three ways in</span>
+    <dl>
+     <dt>USB serial</dt><dd>115200 baud · DTR and RTS held low, so attaching does not reset the board</dd>
+     <dt>UDP</dt><dd>port 14550</dd>
+     <dt>LoRa</dt><dd>433&#8239;MHz · 250&#8239;kHz · SF7 · CR 4:5 · receive-only</dd>
+    </dl>
+    <span class="silk">the wire contract · three copies, one truth</span>
+    <ol class="copies">
+     <li>LoRa struct</li><li>vendored MAVLink dialect</li><li>TypeScript message ids</li>
+    </ol>
+    <p>All three follow the firmware. A mismatch fails CRC silently — and looks exactly like being
+      out of radio range.</p>
+   </figure>
+  </div>
+  <figure class="shots">
+   <figcaption class="shots__lede"><span class="silk">Bondor <i>//</i> against the live board,
+     2026-09-22</span> It needed the board attached to show anything true, so these were taken with
+     the board on the bench and the cable in — the same session the reading in the safety chain came from.
+     Everything in them is the board talking: <b>rev 14</b>, <b>link OK</b>, <b>disarmed</b>,
+     <b>leak dry</b>, and eight thruster RPMs reading zero because there are no thrusters on it.</figcaption>
+   <div class="shots__row">
+    <figure><img src="imgs/bondor/bondor-dive.webp" alt="Bondor's Dive tab: attitude ball, compass at 17 degrees, depth 0.00 m, battery 14.2 V, leak dry, firmware rev 14, and eight thruster RPM readings at zero" loading="lazy" width="1500" height="778">
+     <figcaption><span class="silk">dive</span>Arm, the modes, the RPM row, and the messages the board
+       sends on connect — including its own configuration line.</figcaption></figure>
+    <figure><img src="imgs/bondor/bondor-inspector.webp" alt="Bondor's Inspector tab: fifteen message types with their rates, and SYS_STATUS expanded field by field" loading="lazy" width="1500" height="778">
+     <figcaption><span class="silk">inspector</span>Every message with its rate. This is the same
+       stream the panel below measures — ESC_STATUS at 118.9 Hz, NAMED_VALUE_FLOAT at 347.2.</figcaption></figure>
+    <figure><img src="imgs/bondor/bondor-payload.webp" alt="Bondor's Payload tab: sixteen PCA9685 channels, each with a role of servo or switch and a test control" loading="lazy" width="1500" height="778">
+     <figcaption><span class="silk">payload</span>Sixteen channels, each with a <em>role</em> that
+       decides what the board will drive — and only a switch channel can be fired by the
+       companion.</figcaption></figure>
+   </div>
+  </figure>
+   <blockquote class="pull">“One way is to make it so simple that there are obviously no deficiencies, and the other way is to make it so complicated that there are <em>no obvious deficiencies</em>.”
+   <footer>C.A.R. Hoare · ACM Turing Award Lecture · 1980</footer></blockquote>
+ </div>
+</section>

@@ -53,9 +53,10 @@ def test_the_readme_wiki_and_book_lead_to_the_letter():
 def test_the_compasless_mark_is_served_and_shown():
     for size in (16, 32, 64, 512):
         assert (ROOT / f'docs/assets/compasless/compasless-icon-{size}.png').is_file()
-    assert 'assets/compasless/compasless-icon-64.png' in SITE
+    foot = (ROOT / 'docs/_includes/colophon.html').read_text(encoding='utf-8')
+    assert 'assets/compasless/compasless-icon-64.png' in foot
     assert 'docs/assets/compasless/compasless-icon-64.png' in README
-    assert 'github.com/Compasless' in SITE and 'github.com/Compasless' in README
+    assert 'github.com/Compasless' in foot and 'github.com/Compasless' in README
 
 
 def test_the_ros_graph_carries_the_name():

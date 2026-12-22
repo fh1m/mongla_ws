@@ -34,6 +34,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / 'docs'
 OUT = DOCS / 'imgs' / 'readme'
+# The home page and every room: each figure is taken from the page that holds it.
+PAGES = sorted(p.name for p in DOCS.glob('*.html'))
 WIDTH = 1500
 
 # (file stem, css selector, js to run first so the figure shows the right state)
@@ -78,7 +80,7 @@ def serve(port: int) -> http.server.ThreadingHTTPServer:
         def log_message(self, *_a, **_k):
             pass
     httpd = http.server.ThreadingHTTPServer(('127.0.0.1', port),
-                                            partial(Quiet, directory=str(DOCS)))
+                                            partial(Quiet, directory=str(DOCS / '_site')))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 
@@ -106,58 +108,65 @@ async def capture(ws_url: str, page_url: str) -> dict[str, bytes]:
                   deviceScaleFactor=2, mobile=False)
         await cmd('Emulation.setEmulatedMedia',
                   features=[{'name': 'prefers-reduced-motion', 'value': 'reduce'}])
-        await cmd('Page.navigate', url=page_url)
-        await asyncio.sleep(3.0)
-        await cmd('Runtime.evaluate', expression='document.fonts.ready', awaitPromise=True)
-        # reveal everything the page reveals on scroll
-        await cmd('Runtime.evaluate', expression=(
-            "document.querySelectorAll('.rise,.pair').forEach(e => e.classList.add('in'));"
-            # a stop is drawn at full brightness only while it is the one in view
-            "document.querySelectorAll('.stop').forEach(e => e.classList.add('on'));"
-            # page chrome that is fixed to the viewport would bleed into every clip
-            "document.querySelectorAll('.dock,#grain').forEach(e => e.style.display = 'none');"))
+        for page in PAGES:
+            await cmd('Page.navigate', url=page_url + page)
+            await asyncio.sleep(3.0)
+            await cmd('Runtime.evaluate', expression='document.fonts.ready', awaitPromise=True)
+            # reveal everything the page reveals on scroll
+            await cmd('Runtime.evaluate', expression=(
+                "document.querySelectorAll('.rise,.pair').forEach(e => e.classList.add('in'));"
+                # a stop is drawn at full brightness only while it is the one in view
+                "document.querySelectorAll('.stop').forEach(e => e.classList.add('on'));"
+                # page chrome that is fixed to the viewport would bleed into every clip
+                "document.querySelectorAll('.dock,.topbar,#grain').forEach(e => e.style.display = 'none');"))
 
-        for stem, selector, prep in FIGURES:
-            if prep:
-                await cmd('Runtime.evaluate', expression=prep)
-            # Chrome cannot rasterise a clip much past ~16 000 px down the page,
-            # and this page is far taller than that -- captures there came back
-            # shifted and CUT (the wire figure lost its key table). So each
-            # figure's own section is shown alone, near the top, and every other
-            # section is hidden for the length of the capture.
-            ok = (await cmd('Runtime.evaluate', returnByValue=True, expression=(
-                f"(() => {{ const e = document.querySelector({json.dumps(selector)});"
-                f"  if (!e) return false;"
-                f"  const keep = e.closest('section') || e;"
-                f"  document.querySelectorAll('section,footer,header').forEach(n => {{"
-                f"    n.style.display = (n === keep || n.contains(keep)) ? '' : 'none'; }});"
-                # lazy images above the figure load DURING the wait and push it
-                # down; that is what cut the wire figure. Load them now.
-                f"  keep.querySelectorAll('img[loading=lazy]').forEach(i => i.loading = 'eager');"
-                f"  scrollTo(0, 0); return true; }})()"
-            )))['result'].get('value')
-            if not ok:
-                print(f'missing: {selector}', file=sys.stderr)
-                continue
-            await cmd('Runtime.evaluate', awaitPromise=True, expression=(
-                "Promise.all([...document.images].filter(i => !i.complete && i.offsetParent)"
-                ".map(i => new Promise(r => { i.onload = i.onerror = r; })))"))
-            await asyncio.sleep(0.8)
-            # measured LAST, after every image above it has taken its height;
-            # a journey stop is drawn at full strength only while it is the one
-            # in view, so that is set here too
-            rect = (await cmd('Runtime.evaluate', returnByValue=True, expression=(
-                f"(() => {{ document.querySelectorAll('.stop').forEach(s => s.classList.add('on'));"
-                f"  const r = document.querySelector({json.dumps(selector)}).getBoundingClientRect();"
-                f"  return {{x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height}}; }})()"
-            )))['result'].get('value')
-            await asyncio.sleep(0.3)
-            pad = 12
-            shot = await cmd('Page.captureScreenshot', format='png', captureBeyondViewport=True,
-                             clip={'x': max(0, rect['x'] - pad), 'y': max(0, rect['y'] - pad),
-                                   'width': rect['w'] + 2 * pad, 'height': rect['h'] + 2 * pad,
-                                   'scale': 1})
-            out[stem] = base64.b64decode(shot['data'])
+            for stem, selector, prep in FIGURES:
+                here = (await cmd('Runtime.evaluate', returnByValue=True, expression=(
+                    f'!!document.querySelector({json.dumps(selector)})')))['result'].get('value')
+                if stem in out or not here:            # it is in another room
+                    continue
+                if prep:
+                    await cmd('Runtime.evaluate', expression=prep)
+                # Chrome cannot rasterise a clip much past ~16 000 px down the page,
+                # and this page is far taller than that -- captures there came back
+                # shifted and CUT (the wire figure lost its key table). So each
+                # figure's own section is shown alone, near the top, and every other
+                # section is hidden for the length of the capture.
+                ok = (await cmd('Runtime.evaluate', returnByValue=True, expression=(
+                    f"(() => {{ const e = document.querySelector({json.dumps(selector)});"
+                    f"  if (!e) return false;"
+                    f"  const keep = e.closest('section') || e;"
+                    f"  document.querySelectorAll('section,footer,header').forEach(n => {{"
+                    f"    n.style.display = (n === keep || n.contains(keep)) ? '' : 'none'; }});"
+                    # lazy images above the figure load DURING the wait and push it
+                    # down; that is what cut the wire figure. Load them now.
+                    f"  keep.querySelectorAll('img[loading=lazy]').forEach(i => i.loading = 'eager');"
+                    f"  scrollTo(0, 0); return true; }})()"
+                )))['result'].get('value')
+                if not ok:
+                    continue
+                await cmd('Runtime.evaluate', awaitPromise=True, expression=(
+                    "Promise.all([...document.images].filter(i => !i.complete && i.offsetParent)"
+                    ".map(i => new Promise(r => { i.onload = i.onerror = r; })))"))
+                await asyncio.sleep(0.8)
+                # measured LAST, after every image above it has taken its height;
+                # a journey stop is drawn at full strength only while it is the one
+                # in view, so that is set here too
+                rect = (await cmd('Runtime.evaluate', returnByValue=True, expression=(
+                    f"(() => {{ document.querySelectorAll('.stop').forEach(s => s.classList.add('on'));"
+                    f"  const r = document.querySelector({json.dumps(selector)}).getBoundingClientRect();"
+                    f"  return {{x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height}}; }})()"
+                )))['result'].get('value')
+                await asyncio.sleep(0.3)
+                pad = 12
+                shot = await cmd('Page.captureScreenshot', format='png', captureBeyondViewport=True,
+                                 clip={'x': max(0, rect['x'] - pad), 'y': max(0, rect['y'] - pad),
+                                       'width': rect['w'] + 2 * pad, 'height': rect['h'] + 2 * pad,
+                                       'scale': 1})
+                out[stem] = base64.b64decode(shot['data'])
+    for stem, selector, _ in FIGURES:
+        if stem not in out:
+            print(f'missing: {selector}', file=sys.stderr)
     return out
 
 
@@ -167,6 +176,7 @@ def main() -> int:
         print('google-chrome not found', file=sys.stderr)
         return 2
     from PIL import Image
+    subprocess.run([sys.executable, str(ROOT / 'tools/site/preview_docs.py')], check=True)
     port, dbg = free_port(), free_port()
     httpd = serve(port)
     with tempfile.TemporaryDirectory() as prof:
@@ -186,7 +196,7 @@ def main() -> int:
             if not ws:
                 print('chrome did not come up', file=sys.stderr)
                 return 2
-            shots = asyncio.run(capture(ws, f'http://127.0.0.1:{port}/index.html'))
+            shots = asyncio.run(capture(ws, f'http://127.0.0.1:{port}/'))
         finally:
             proc.terminate()
             httpd.shutdown()

@@ -1,0 +1,585 @@
+---
+layout: room
+room: mind
+title: "How it sees and knows"
+description: "From a sentence in a mission file to a decision made on something half seen."
+---
+<section id="asked" data-chapter="language">
+ <div class="wrap">
+  <p class="mark">The language <i>//</i> how a machine is asked to do something</p>
+  <h2 class="col">A mission should read like an instruction, not a state machine.</h2>
+  <p class="lede col quiet">One action, twenty-eight verbs: two vision primitives, two on the localization estimate. The vision verbs never
+    raise — they return where and how they finished, so a mission branches on reality instead of on
+    an exception.</p>
+  <div class="split">
+  <div>
+  <pre><span class="c"># hold station on the target, then fire mid-hold — still correcting</span>
+<span class="k">res</span> = arati.vision.align(
+    <span class="s">'hole'</span>, lat=<span class="s">0</span>, yaw=<span class="s">0</span>,     <span class="c"># centre it: signed px from frame centre</span>
+    fwd=<span class="s">62</span>, fwd_mode=<span class="s">'area'</span>,  <span class="c"># and hold this standoff</span>
+    hold=<span class="s">4.0</span>, fire=<span class="s">[1, 2]</span>,    <span class="c"># two shots, spaced, each gated on a NEW frame</span>
+    lock_on=<span class="k">True</span>, brake=<span class="k">False</span>,
+)
+
+<span class="k">if not</span> res.saw_target:        <span class="c"># never read x_px before this — NaN &lt; n is silently False</span>
+    <span class="k">return</span> search_pattern(arati)
+<span class="k">if</span> res.x_px &gt; <span class="s">0</span>:              <span class="c"># it ended right of centre, so recover right</span>
+    arati.move_right(duration=<span class="s">0.6</span>)</pre>
+  <p class="quiet" style="font-size:var(--fs-caption);margin-top:10px">On the board this runs as streamed <code>MANUAL_CONTROL</code> in DEPTH_HOLD; an axis that would move the depth setpoint is refused, and comes back as <code>FAILED</code> rather than an exception.</p>
+  </div>
+  <figure class="result" aria-label="What a vision verb returns">
+    <span class="silk silk--b">what comes back · VisionResult</span>
+    <div class="frame">
+      <i class="cx"></i><i class="cy"></i>
+      <b class="box"></b>
+      <u class="dx"></u><em class="lab">x_px = +62</em>
+    </div>
+    <p class="result__k">Signed pixels from frame <strong>centre</strong> at the last frame the
+      target was seen: +x right, +y below. <code>NaN</code> if it was never seen — which is why
+      <code>saw_target</code> is read first.</p>
+    <ol class="codes">
+      <li class="ok"><b>ALIGNED</b>goal reached</li>
+      <li><b>LOST</b>seen, then gone</li>
+      <li><b>TIMEOUT</b>out of time</li>
+      <li><b>NO_CAMERA</b>nothing to look with</li>
+      <li><b>ABORTED</b>stopped on purpose</li>
+      <li><b>DRIFTED</b>centred, then off once stopped</li>
+      <li class="ok"><b>ESTIMATED_CROSSING</b>the gate ran off the frame around us</li>
+      <li><b>COMMIT_UNVERIFIED</b>drove on after losing the gate some other way</li>
+      <li class="bad"><b>FAILED</b>refused or errored — never raised</li>
+    </ol>
+  </figure>
+  </div>
+  <p class="quiet" style="font-size:.92rem;margin-top:14px;max-width:66ch">The comment on the
+    eighth line is the whole philosophy compressed: a result that is <em>absent</em> must never be
+    mistaken for a result that is <em>zero</em>. The full verb table is in
+    <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/missions/command-reference.md">command-reference.md</a>; what a
+    vision verb hands back is in
+    <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/missions/vision-results.md">vision-results.md</a>.</p>
+   <blockquote class="pull">A mission that cannot say what went wrong is a mission that <em>cannot recover</em> from it.
+   <footer>the language</footer></blockquote>
+ </div>
+</section>
+
+<section id="thinking" data-chapter="one task">
+ <div class="wrap">
+  <p class="mark">One task <i>//</i> thought through, start to finish</p>
+  <h2 class="col">What actually happens when it is told to pass a gate.</h2>
+  <p class="lede col quiet">Not pseudocode and not a flowchart of boxes. This is the real sequence,
+    with the real rates, and with the places it is allowed to give up marked as clearly as the
+    places it succeeds.</p>
+
+  <figure class="run" aria-label="The seven steps of passing a gate, each with the way it is allowed to fail">
+   <svg viewBox="0 0 1000 150" role="img">
+    <line class="run__path" x1="70" y1="62" x2="860" y2="62"/>
+    <line class="run__lit" x1="70" y1="62" x2="860" y2="62"/>
+    <g class="run__n" style="--i:0"><circle cx="70" cy="62" r="7"/><text class="lab" x="70" y="34">Arm</text><text class="rate" x="70" y="92">once</text><line class="fail" x1="70" y1="100" x2="70" y2="116"/><text class="why" x="70" y="130">refuses</text></g><g class="run__n" style="--i:1"><circle cx="202" cy="62" r="7"/><text class="lab" x="202" y="34">Look</text><text class="rate" x="202" y="92">99.0 Hz</text><line class="fail" x1="202" y1="100" x2="202" y2="116"/><text class="why" x="202" y="130">[ ] forever</text></g><g class="run__n" style="--i:2"><circle cx="333" cy="62" r="7"/><text class="lab" x="333" y="34">Decide</text><text class="rate" x="333" y="92">1.0 s</text><line class="fail" x1="333" y1="100" x2="333" y2="116"/><text class="why" x="333" y="130">a flicker</text></g><g class="run__n" style="--i:3"><circle cx="465" cy="62" r="7"/><text class="lab" x="465" y="34">Centre</text><text class="rate" x="465" y="92">50 Hz</text><line class="fail" x1="465" y1="100" x2="465" y2="116"/><text class="why" x="465" y="130">LOST</text></g><g class="run__n" style="--i:4"><circle cx="597" cy="62" r="7"/><text class="lab" x="597" y="34">Hold</text><text class="rate" x="597" y="92">175 fr</text><line class="fail" x1="597" y1="100" x2="597" y2="116"/><text class="why" x="597" y="130">stated loss</text></g><g class="run__n" style="--i:5"><circle cx="728" cy="62" r="7"/><text class="lab" x="728" y="34">Drive</text><text class="rate" x="728" y="92">500 Hz</text><line class="fail" x1="728" y1="100" x2="728" y2="116"/><text class="why" x="728" y="130">depth loop</text></g><g class="run__n" style="--i:6"><circle cx="860" cy="62" r="7"/><text class="lab" x="860" y="34">Know</text><text class="rate" x="860" y="92">—</text><line class="fail" x1="860" y1="100" x2="860" y2="116"/><text class="why" x="860" y="130">no DVL</text></g>
+    <g class="run__gate"><rect x="928" y="22" width="5" height="80" rx="2"/><rect x="972" y="22" width="5" height="80" rx="2"/>
+     <rect x="928" y="22" width="49" height="4" rx="2"/></g>
+    <g class="run__sub"><rect x="-22" y="55" width="36" height="14" rx="7"/><circle cx="8" cy="62" r="2.2"/></g>
+   </svg>
+   <figcaption>Seven steps to a gate, left to right, and under each one the way it is <em>allowed</em>
+     to fail. The hull only moves on when the step before it has said yes; a red line is a place
+     the run is designed to stop, loudly, rather than carry on believing something false.</figcaption>
+  </figure>
+
+  <table class="ledger">
+   <thead><tr><th>step</th><th>what the machine is doing</th><th>rate</th><th>how it can fail, honestly</th></tr></thead>
+   <tbody>
+    <tr><td>Arm</td><td>Check the firmware revision, refuse below the floor, verify the barometer is healthy, confirm the kill switch is live</td>
+        <td class="num">once</td><td>Refuses. An unhealthy barometer denies every automatic move — it arms and simply will not go</td></tr>
+    <tr><td>Look</td><td>Hailo-8 runs the detector on the forward camera; the newest frame wins and surplus frames are dropped</td>
+        <td class="num">99.0 Hz</td><td>Returns nothing. A missing class sidecar yields an empty allowlist and a silent <code>[]</code> forever</td></tr>
+    <tr><td>Decide it is there</td><td><code>detected('gate')</code> asks whether the class was seen inside a recency window, not whether it is in this exact frame</td>
+        <td class="num">1.0 s window</td><td>A flicker does not count as absence. An <code>if</code> here runs once — a moving search needs a loop</td></tr>
+    <tr><td>Centre it</td><td><code>vision.align</code> drives lateral and yaw on the signed pixel offset from frame centre</td>
+        <td class="num">50 Hz host</td><td>Never raises. Returns <span class="num">ALIGNED</span>, <span class="num">LOST</span>, <span class="num">TIMEOUT</span>, <span class="num">NO_CAMERA</span>, <span class="num">ABORTED</span> or <span class="num">DRIFTED</span> — and where it ended</td></tr>
+    <tr><td>Hold the lock</td><td>Live box, then tracker coast, then a geometric anchor matching image structure</td>
+        <td class="numr">175 frames</td><td>Refuses rather than inventing. The ladder ends in a stated loss</td></tr>
+    <tr><td>Drive through</td><td>One <code>SROT_MOVE</code>; the board runs and brakes the primitive itself</td>
+        <td class="numr">500 Hz board</td><td>The automatic mode closes the depth loop under <em>every</em> primitive, and that mode has now run closed in water: on 2026-12-15 every mission step ran in it, untethered, holding 0.2 m within a few centimetres</td></tr>
+    <tr><td>Know where it went</td><td>A right-invariant filter on board IMU, depth, and velocity from the downward camera; late measurements replayed at the instant they describe, behind a switch that is off by default</td>
+        <td class="num">—</td><td>No GPS, no DVL. The downward camera is the only velocity there is</td></tr>
+   </tbody>
+  </table>
+
+  <p class="col quiet" style="margin-top:34px">Read that column on the right again. Every row has
+    one, and that is the design: a verb that reports success while the vehicle does nothing is the
+    failure mode that ends competition runs, so nothing in this stack is allowed to be quietly
+    optimistic. <em>The ladder ends in a refusal, not in a confident invention.</em></p>
+   <blockquote class="pull">“Computing science has very convincingly shown that simplicity is a necessary precondition for <em>reliability</em>.”
+   <footer>Edsger W. Dijkstra · EWD1175</footer></blockquote>
+ </div>
+</section>
+
+<section id="brain" data-chapter="inside its head">
+ <div class="wrap">
+  <p class="mark">A run, from the inside <i>//</i> what it sees, believes and does</p>
+  <h2 class="col">Ride along inside Arati's head for one run.</h2>
+  <p class="lede col quiet">Three panes, one clock. On the left is the forward camera as the
+    detector sees it. In the middle is what the vehicle <em>believes</em> — its own position, the
+    course it was told about, and how sure it is. On the right is what it decides to do about that.
+    Nothing here is a cartoon of the pipeline: the rates, the detection gaps, the lock ladder and
+    the refusals are the measured ones, and the narration is a sentence the code could actually
+    have produced.</p>
+
+  <figure class="brain" id="brain-fig">
+   <div class="brain__screen">
+    <canvas id="brain-cv" width="1140" height="470" role="img"
+      aria-label="Three panes: the camera view, the vehicle's believed position, and the demand it produces"></canvas>
+    <div class="brain__say" id="brain-say">…</div>
+   </div>
+   <div class="brain__rail">
+    <ol id="brain-steps" role="tablist" aria-label="The run, step by step"></ol>
+    <div class="brain__ctl">
+     <button class="key" type="button" id="brain-play" aria-pressed="true">pause</button>
+     <button class="key" type="button" id="brain-again">start again</button>
+     <label class="brain__speed"><span class="silk">speed</span>
+      <input type="range" id="brain-speed" min="0.25" max="3" step="0.25" value="1"
+        aria-label="Playback speed"><output id="brain-speed-o">1×</output></label>
+    </div>
+   </div>
+   <figcaption>The detector blinks on the real distribution — 71 recorded gaps, median
+     <span class="num">0.155 s</span>, worst <span class="num">4.00 s</span> — and when it blinks the
+     lock climbs the measured ladder rather than inventing a target. Dead reckoning drifts while the
+     vehicle is blind, which is why the belief pane draws how sure it is and not just where it
+     thinks it is. A verb that cannot finish says so: the run below ends one task early, on purpose,
+     because that is what the budget did.</figcaption>
+  </figure>
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>Why three panes and not one</h3>
+    <p class="quiet">Every failure this stack has had lives in the gap between two of these panes.
+      A detector that sees nothing while the belief pane says the gate is dead ahead is a lock
+      problem. A belief that drifts while the camera holds a target steady is an estimator problem.
+      A demand that keeps pushing while both agree the target is centred is a control problem. One
+      pane cannot show you which of the three you are looking at, and a single "it works" video
+      hides all of them.</p>
+    <p class="quiet">This is also the argument for the scorecard: every vision verb records what it
+      saw, where it ended and why it stopped, so a run can be read back in these three columns
+      afterwards instead of being remembered.</p>
+   </div>
+   <div>
+    <h3>What it is allowed to say</h3>
+    <p class="quiet">The narration is deliberately restricted to things the code has a field for:
+      the class it is looking for, whether it saw it inside the recency window, the signed pixel
+      offset, which rung of the lock ladder it is on, the verb in flight, and the outcome —
+      <span class="num">ALIGNED</span>, <span class="num">LOST</span>,
+      <span class="num">TIMEOUT</span>, <span class="num">NO_CAMERA</span>,
+      <span class="num">ABORTED</span>, <span class="num">DRIFTED</span>, and for a gate
+      <span class="num">ESTIMATED_CROSSING</span> or <span class="num">COMMIT_UNVERIFIED</span>. There is no line in here that the vehicle could not have
+      written itself, because a narration that knows more than the vehicle is a story, not a
+      readout.</p>
+   </div>
+  </div>
+  <blockquote class="pull">The vehicle is never confused. It is <em>specific</em> about what it does
+   not know — and that is the whole difference.
+   <footer>inside its head</footer></blockquote>
+ </div>
+</section>
+
+<section id="blink" data-chapter="the blink">
+ <div class="wrap">
+  <p class="mark">Continuity <i>//</i> when the detector blinks</p>
+  <h2 class="col">The target does not leave. The detector does.</h2>
+  <p class="lede col quiet">A neural detector on real underwater footage drops the box constantly —
+    a reflection, a bubble, a bad angle. If control trusts only the detector, the vehicle loses a
+    lock it never actually lost. So there is a ladder, and each rung is allowed to be wrong for a
+    measured length of time.</p>
+  <table class="ledger">
+   <thead><tr><th>rung</th><th>holds the lock when</th><th>measured</th></tr></thead>
+   <tbody>
+    <tr><td data-l="rung">Live detection</td><td data-l="holds the lock when">The box is there this frame</td><td class="num" data-l="measured">99.0 Hz on the chip</td></tr>
+    <tr><td data-l="rung">Tracker coast</td><td data-l="holds the lock when">A frame or two is missing</td><td class="num" data-l="measured">0.8 s of authority, decayed by true age</td></tr>
+    <tr><td data-l="rung">Geometric anchor</td><td data-l="holds the lock when">The detector is gone entirely</td><td class="numr" data-l="measured">held 175 consecutive frames</td></tr>
+    <tr><td data-l="rung">Refuse</td><td data-l="holds the lock when">Nothing above is honest any more</td><td class="num" data-l="measured">returns LOST, never a guess</td></tr>
+   </tbody>
+  </table>
+  <figure class="rungs2" aria-label="Each rung's timeout against the measured distribution of real detection gaps">
+    <span class="silk silk--b">every rung, against 71 real gaps</span>
+    <ol>
+      <li style="--cov:56.3"><b>VISION_FRESH_ZERO_S</b><em>0.20 s</em><i></i><u>56.3 %</u></li>
+      <li style="--cov:91.5" class="key-rung"><b>vision.coast_s</b><em>0.80 s</em><i></i><u>91.5 %</u></li>
+      <li style="--cov:91.5"><b>vision.lost_grace_s</b><em>1.00 s</em><i></i><u>91.5 %</u></li>
+      <li style="--cov:94.4"><b>kalman max_predict_s</b><em>1.50 s</em><i></i><u>94.4 %</u></li>
+      <li style="--cov:100"><b>track_buffer</b><em>5.00 s</em><i></i><u>100 %</u></li>
+    </ol>
+    <div class="rungs2__marks">
+      <span>p50 · 0.155 s</span><span>p90 · 0.651 s</span><span>p99 · 2.418 s</span><span>max · 4.00 s</span>
+    </div>
+    <figcaption>Each bar is the fraction of <strong>71 real gaps</strong> — measured at native
+      frame rate over 300 consecutive frames × 3 windows × 5 clips, at conf 0.10 — that the rung's
+      timeout actually covers. <code>coast_s</code> sits just above the p90, which is exactly what
+      it is for: routine flicker. Nothing in the archive outlives <code>track_buffer</code>. This
+      was the first time the ladder was checked against footage rather than against the next rung
+      up, and it is the reason the numbers are these and not round ones.</figcaption>
+  </figure>
+
+  <p class="col quiet" style="margin-top:30px">The third row is the one worth staring at. Through a
+    gap of 175 frames the detector produced nothing at all, and the vehicle still knew where the
+    target was — because the anchor matches image structure rather than asking the network again.
+    The fourth row matters as much: the ladder ends in a refusal, not in a confident invention.
+    The rungs and their timeouts are described in
+    <a href="https://github.com/Compasless/arati_ws/blob/main/.claude/context/perception/detection-continuity.md">detection-continuity.md</a>.</p>
+   <blockquote class="pull">A lock is a promise about the target, kept through the moments the detector <em>cannot see it</em>.
+   <footer>the ladder</footer></blockquote>
+ </div>
+</section>
+
+<section id="flow" data-chapter="no DVL">
+ <div class="wrap">
+  <p class="mark">Play with it <i>//</i> the sensor we could not buy</p>
+  <h2 class="col">A camera pointed at the floor is a speedometer, if you know one number.</h2>
+  <p class="lede col quiet">A Doppler velocity log is the instrument that tells an underwater
+    vehicle how fast it is moving over the ground. We do not have one. What we have is a camera
+    pointed down, and the fact that the floor slides past it — but the same pixel motion means a
+    different speed depending on how far away the floor is.</p>
+
+  <div class="lab">
+   <div class="lab__stage">
+    <canvas id="flow-view" width="900" height="380" role="img"
+      aria-label="Simulated downward camera view with floor texture sliding past"></canvas>
+    <div class="lab__read">
+      <div><span class="silk silk--b">pixels move</span><b id="flow-px">—</b></div>
+      <div><span class="silk silk--b">floor in view</span><b id="flow-fov">—</b></div>
+      <div><span class="silk silk--b">speed we report</span><b id="flow-v">—</b></div>
+      <div><span class="silk silk--b">error we make</span><b id="flow-err">—</b></div>
+    </div>
+   </div>
+   <div class="lab__knobs">
+    <label class="knob"><span class="silk silk--b">true speed over ground</span>
+      <input type="range" id="flow-speed" min="0" max="1.2" step="0.01" value="0.3">
+      <output id="flow-speed-o">0.30 m/s</output>
+      <em>What the vehicle is actually doing. The camera cannot see this — it only sees pixels
+        move.</em></label>
+    <label class="knob"><span class="silk silk--b">height above the floor</span>
+      <input type="range" id="flow-h" min="0.25" max="2.5" step="0.01" value="0.72">
+      <output id="flow-h-o">0.72 m</output>
+      <em>Twice as high, half the pixel motion for the same speed. This is the one number that
+        turns a picture into a speedometer.</em></label>
+    <label class="knob"><span class="silk silk--b">how wrong our height is</span>
+      <input type="range" id="flow-herr" min="-40" max="40" step="1" value="0">
+      <output id="flow-herr-o">0 %</output>
+      <em>We do not measure height directly. Get it wrong by 20 % and every velocity — and every
+        metre of dead reckoning built on it — is wrong by 20 %, in the same direction, for ever.</em></label>
+    <div class="lab__presets">
+      <button class="key" type="button" data-flow="0.3,0.72,0">the bench slide</button>
+      <button class="key" type="button" data-flow="0.3,0.72,20">height off by 20 %</button>
+      <button class="key" type="button" data-flow="0.65,1.6,0">cruise, 1.6 m up</button>
+      <button class="key" type="button" data-flow="0.3,0.3,0">close to the floor</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>What it scored against a tape measure</h3>
+    <p class="col quiet">Three real slides of 30 cm on the bench rig, downward camera at 0.72 m
+      lens-to-floor, <code>f = 513.94 px</code>. The honest part is the third column: the
+      <em>height the measurement implies</em>, recovered from the slide it got wrong.</p>
+    <p class="col quiet">Worst error <span class="nr">1.09 cm on 30 cm</span> — 3.6 %. A low-cost DVL
+      quotes about 1 % for its bottom track and a survey-grade one such as Nortek's ±0.1 %, so this
+      is several times worse than even the cheap instrument we cannot afford, and the same order as published monocular visual odometry in
+      turbid water. It was measured <em>in air, on a hand slide</em> whose own precision is about
+      ±1 cm: the operator's tape is inside our error bar, so it is an upper bound on the error,
+      not a measurement of it.</p>
+   </div>
+   <table class="ledger" style="margin-top:0">
+    <thead><tr><th>slide</th><th>measured</th><th>error</th><th>implied height</th></tr></thead>
+    <tbody>
+     <tr><td>lateral 30 cm</td><td class="num">30.13 cm</td><td class="num">+0.13</td><td class="num">0.72 m</td></tr>
+     <tr><td>forward 30 cm</td><td class="num">31.09 cm</td><td class="numr">+1.09</td><td class="num">0.69 m</td></tr>
+     <tr><td>back 30 cm</td><td class="num">31.04 cm</td><td class="num">+1.04</td><td class="num">0.70 m</td></tr>
+     <tr><td>tape says</td><td class="num">—</td><td class="num">—</td><td class="numr">0.72 m</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="col quiet" style="margin-top:26px">That last row is the result worth keeping. Height
+    is recovered independently, from <code>h · truth / measured</code>, and the three runs land on
+    0.72, 0.69 and 0.70 m against a tape that says 0.72. The scale chain closes on itself — which
+    is the only reason to believe the speed at all.</p>
+   <blockquote class="pull">The floor was always there. It only became a sensor when we knew <em>how far away it was</em>.
+   <footer>the bottom camera</footer></blockquote>
+ </div>
+</section>
+
+<section id="where" data-chapter="where am I">
+ <div class="wrap">
+  <p class="mark">Play with it <i>//</i> the filter that was sure, and wrong</p>
+  <h2 class="col">Knowing where you are is half the job. Knowing how well you know it is the other half.</h2>
+  <p class="lede col quiet">Underwater there is no GPS and we fly no DVL, so the vehicle's position
+    is an argument between sensors: the IMU predicts, and the floor camera, the depth gauge, a
+    second of stillness and a prop whose place we taped each correct it. The filter keeps two
+    things, a guess and how sure it is of the guess. The guess is rarely what goes wrong. The
+    confidence is.</p>
+
+  <div class="lab">
+   <div class="lab__stage">
+    <canvas id="where-view" width="900" height="380" role="img"
+      aria-label="Top view of a pool route: the true path, the filter's estimate drifting with a flow scale error, the uncertainty it believes, and a correct prop fix arriving at the gate"></canvas>
+    <div class="lab__read">
+      <div><span class="silk silk--b">estimate is off by</span><b id="where-off">—</b></div>
+      <div><span class="silk silk--b">filter believes &plusmn;</span><b id="where-sig">—</b></div>
+      <div><span class="silk silk--b">the correct fix</span><b id="where-gate">—</b></div>
+      <div><span class="silk silk--b">go_to, 0.5 m</span><b id="where-goto">—</b></div>
+    </div>
+   </div>
+   <div class="lab__knobs">
+    <label class="knob"><span class="silk silk--b">flow scale error</span>
+      <input type="range" id="where-s" min="0" max="8" step="0.1" value="5">
+      <output id="where-s-o">5.0 %</output>
+      <em>The floor camera reads every metre a little long or short. In air, on a tape, ours read
+        up to <span class="num">3.6 %</span> long. It does not average out: 3 % long is 3 % long on
+        every frame.</em></label>
+    <label class="knob"><span class="silk silk--b">metres since the last fix</span>
+      <input type="range" id="where-d" min="1" max="30" step="0.5" value="15">
+      <output id="where-d-o">15.0 m</output>
+      <em>A fix off a taped prop resets the error to the fix's own, about
+        <span class="num">0.15 m</span>. Then the scale error builds again, metre by metre.</em></label>
+    <label class="knob"><span class="silk silk--b">scale error the filter allows for</span>
+      <input type="range" id="where-k" min="0" max="6" step="0.1" value="0">
+      <output id="where-k-o">0.0 %</output>
+      <em>Zero is how it shipped until 2026-11-20: its doubt came only from per-frame noise, which
+        grows like a square root. Ours now allows <span class="num">3.6 %</span> of distance.</em></label>
+    <div class="lab__presets">
+      <button class="key" type="button" data-where="5,15,0">before the fix</button>
+      <button class="key" type="button" data-where="5,15,3.6">as shipped</button>
+      <button class="key" type="button" data-where="2.5,15,0">the in-air error</button>
+      <button class="key" type="button" data-where="3.6,28,3.6">a long leg</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>Why a sure filter refuses the truth</h3>
+    <p class="quiet">Every correction passes a gate first. The filter asks how surprising the
+      measurement is, given how sure it already is: the squared miss, divided by the doubt the
+      two of them carry together. Past <span class="num">9.21</span>, the 99th percentile of
+      that ratio for a two-axis measurement, the measurement is thrown away. That gate is what
+      keeps one mislabelled prop from teleporting the vehicle a metre.</p>
+    <p class="quiet">It is also a trap. Drag the filter's allowance to zero: its doubt barely
+      grows across fifteen metres, because noise that averages out is all it knows about. The
+      scale error has put it 0.75 m off. A correct fix arrives, the miss looks enormous against
+      such certainty, and the gate throws away the one measurement that was right. Against a
+      route with exact truth this happened to the second fix <span class="num">3 times in 5</span>.
+      With the allowance, <span class="num">0 in 15</span>.</p>
+   </div>
+   <div>
+    <h3>Why it matters to everything that moves</h3>
+    <p class="quiet"><code>go_to(x, y)</code> drives to a point in the pool, and it refuses to
+      start when the filter cannot say where the hull is to within the arrival tolerance. A
+      filter that is sure and wrong passes that check, drives, and reports
+      <em>arrived</em>, three quarters of a metre from the goal. With honest doubt, the same
+      filter says <em>I don't know well enough</em>, and the mission takes a fix first.</p>
+    <p class="quiet">The cost is real and it is the right one: from a 0.15 m fix, the allowance
+      reaches the default 0.5 m tolerance after about 13 m. Past that, the vehicle has to look
+      at a prop again before it may claim to have arrived anywhere. So a route is planned with
+      a fix every ten metres or so, and <code>go_to</code> warns before it starts a leg longer
+      than the estimate can fly.</p>
+    <p class="quiet">Until this pass the filter answered nobody. Node plumbing other packages
+      needed lived inside it, image code lived inside it, and only one mission ever called it.
+      Now it is reached the way vision is: one state topic that says <em>usable</em> or why not,
+      <code>arati locate</code> to read it, <code>go_to</code> and prop fixes to act on it, the
+      vision lock to predict a lost target from it, and <code>localization_check</code> to grade
+      it in water.</p>
+    <blockquote class="pull">Being wrong is survivable. Being <em>sure</em> and wrong locks out the
+      measurement that would have fixed it.</blockquote>
+   </div>
+  </div>
+
+  <h3 style="margin-top:var(--s5)">The fifteen numbers, and who is allowed to touch them</h3>
+  <p class="col quiet">This is the whole state, in the order <code>inekf.py</code> keeps it, and
+    each row is one kind of measurement with a cell lit wherever its Jacobian is not zero. Read
+    the last six columns: <em>nothing measures a bias</em>. The filter learns them only through
+    what they do to everything else, which is why the accelerometer's prior has to be wide
+    enough to hold the real one.</p>
+  <div class="sv" role="table" aria-label="Which measurement updates which of the fifteen filter states">
+   <div class="sv__row sv__head" role="row"><span role="columnheader"></span>
+    <span class="sv__grp" style="grid-column:span 3">attitude &theta;</span>
+    <span class="sv__grp" style="grid-column:span 3">velocity v</span>
+    <span class="sv__grp" style="grid-column:span 3">position p</span>
+    <span class="sv__grp" style="grid-column:span 3">gyro bias</span>
+    <span class="sv__grp" style="grid-column:span 3">accel bias</span>
+    <span class="sv__rate">rate</span></div>
+   <div class="sv__row sv__idx" role="row"><span></span>
+    <i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i>12</i><i>13</i><i>14</i><span></span></div>
+   <div class="sv__row" role="row"><span>board attitude</span>
+    <b></b><b></b><b></b><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><span class="sv__rate">50 Hz</span></div>
+   <div class="sv__row" role="row"><span>floor flow, x and y</span>
+    <u></u><u></u><u></u><b></b><b></b><b></b><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><span class="sv__rate">camera</span></div>
+   <div class="sv__row" role="row"><span>stillness (ZUPT)</span>
+    <u></u><u></u><u></u><b></b><b></b><b></b><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><span class="sv__rate">1 Hz, still</span></div>
+   <div class="sv__row" role="row"><span>depth</span>
+    <s></s><s></s><u></u><u></u><u></u><u></u><u></u><u></u><b></b><u></u><u></u><u></u><u></u><u></u><u></u><span class="sv__rate">board</span></div>
+   <div class="sv__row" role="row"><span>heading (anchor, floor)</span>
+    <s></s><s></s><b></b><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><u></u><span class="sv__rate">when seen</span></div>
+   <div class="sv__row" role="row"><span>prop fix</span>
+    <s></s><s></s><s></s><u></u><u></u><u></u><b></b><b></b><u></u><u></u><u></u><u></u><u></u><u></u><u></u><span class="sv__rate">when asked</span></div>
+   <p class="sv__key"><span><b></b> measured directly</span> <span><s></s> coupled: through the hull's distance from where it started for depth and a fix (<code>-skew(p)</code>), through roll and pitch for heading</span> <span><u></u> not touched</span></p>
+  </div>
+
+  <table class="ledger">
+   <thead><tr><th>what lied, or held</th><th>measured on</th><th>before</th><th>after</th></tr></thead>
+   <tbody>
+    <tr><td data-l="what lied, or held">accelerometer bias prior, 17&times; smaller than this board's</td><td data-l="measured on">the real bench recording, 1&times; on Kutum</td><td class="numr" data-l="before">15.5 cm in 90 s, still</td><td class="num" data-l="after">0.94 cm</td></tr>
+    <tr><td data-l="what lied, or held">doubt with no scale error in it</td><td data-l="measured on">a pool route with exact truth, 5 seeds</td><td class="numr" data-l="before">2 of 5 fixes taken</td><td class="num" data-l="after">5 of 5</td></tr>
+    <tr><td data-l="what lied, or held">a hull never commanded, waiting to be still</td><td data-l="measured on">the real bench recording</td><td class="numr" data-l="before">0.71 m in 2.7 s</td><td class="num" data-l="after">0.08 m</td></tr>
+    <tr><td data-l="what lied, or held">stillness switched off entirely</td><td data-l="measured on">the real bench recording</td><td class="numr" data-l="before">1665 m in 140 s</td><td class="num" data-l="after">0.94 cm, with it on</td></tr>
+    <tr><td data-l="what lied, or held">"aided" on a filter nothing had measured yet</td><td data-l="measured on">the real bench recording</td><td class="numr" data-l="before">20 s aided, 9 m run</td><td class="num" data-l="after">usable needs a measurement within 2 s</td></tr>
+    <tr><td data-l="what lied, or held">stillness read from the accelerometer&rsquo;s size, not its direction</td><td data-l="measured on">a shove sideways, in a test; then the real bench recording</td><td class="numr" data-l="before">0.4 m/s&sup2; across moves it 0.008: read as still</td><td class="num" data-l="after">per axis, gravity removed; 232 of 232 rests kept</td></tr>
+    <tr><td data-l="what lied, or held">a correct fix, refused in silence</td><td data-l="measured on">the code, read</td><td class="numr" data-l="before">a counter, and nothing said</td><td class="num" data-l="after">the miss logged; a streak warns</td></tr>
+    <tr><td data-l="what lied, or held">a zero quaternion from the board</td><td data-l="measured on">a test feeding one</td><td class="numr" data-l="before">a level hull, 0.5&deg; sure</td><td class="num" data-l="after">no attitude; the sample skipped</td></tr>
+    <tr><td data-l="what lied, or held">a 12 s blind stretch of floor, mid-cruise</td><td data-l="measured on">a pool route with exact truth</td><td class="num" data-l="before">8.8 cm, floor seen</td><td class="num" data-l="after">9.9 cm, 12 s blind</td></tr>
+   </tbody>
+  </table>
+  <p class="col quiet" style="margin-top:26px">None of this has been in water; each row was found
+    against something whose answer was known in advance, which is the only way to rank an
+    estimator. The first pool session runs <code>localization_check</code>: live, aided,
+    anchored, out, back, and last a prop fix the filter did not make, compared with where the
+    filter thinks it is.</p>
+ </div>
+</section>
+
+<section id="late" data-chapter="late fixes">
+ <div class="wrap">
+  <p class="mark">Play with it <i>//</i> the correction that arrives from the past</p>
+  <h2 class="col">Every measurement is a statement about a moment that has already gone.</h2>
+  <p class="lede col quiet">A camera exposes a frame, the Hailo-8 finds a prop in it, the result
+    crosses two processes and lands in the filter — and by then the vehicle has moved. The fix is
+    perfectly correct about where the vehicle <em>was</em>. Apply it to where the vehicle
+    <em>is</em> and you have just pulled the estimate backwards in time, on purpose, at speed.</p>
+
+  <div class="lab">
+   <div class="lab__stage">
+    <canvas id="late-view" width="900" height="380" role="img"
+      aria-label="A curved path with a late fix applied on arrival and replayed at the instant it describes"></canvas>
+    <div class="lab__read">
+      <div><span class="silk silk--b">fix age</span><b id="late-age">—</b></div>
+      <div><span class="silk silk--b">moved since</span><b id="late-moved">—</b></div>
+      <div><span class="silk silk--b">applied on arrival</span><b id="late-naive">—</b></div>
+      <div><span class="silk silk--b">replayed</span><b id="late-fixed">—</b></div>
+    </div>
+   </div>
+   <div class="lab__knobs">
+    <label class="knob"><span class="silk silk--b">how late the fix is</span>
+      <input type="range" id="late-lat" min="0" max="400" step="5" value="180">
+      <output id="late-lat-o">180 ms</output>
+      <em>Photon to detection was <span class="num">18.0 ms</span> when last measured. Add the ROS graph, the
+        filter's own queue and a frame you waited for, and a fix a fifth of a second old is
+        ordinary.</em></label>
+    <label class="knob"><span class="silk silk--b">speed</span>
+      <input type="range" id="late-v" min="0" max="1.4" step="0.02" value="0.6">
+      <output id="late-v-o">0.60 m/s</output>
+      <em>The error is latency × speed, so standing still hides the bug completely. This is why it
+        survives every bench test.</em></label>
+    <label class="knob"><span class="silk silk--b">yaw rate</span>
+      <input type="range" id="late-yaw" min="-40" max="40" step="1" value="18">
+      <output id="late-yaw-o">18 °/s</output>
+      <em>Turning is what makes it vicious: the stale fix is not merely behind, it is behind
+        and off to one side, so the correction pulls sideways.</em></label>
+    <div class="lab__presets">
+      <button class="key" type="button" data-late="180,0.6,18">a turning approach</button>
+      <button class="key" type="button" data-late="180,0,18">station keeping</button>
+      <button class="key" type="button" data-late="18,0.6,18">if the fix were instant</button>
+      <button class="key" type="button" data-late="320,1.2,30">fast, and very late</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>What the filter actually does</h3>
+    <p class="quiet">It keeps a short buffer of its own recent states. When a measurement arrives
+      carrying the instant it describes, the filter winds itself back to that instant, applies the
+      correction <em>there</em>, and replays every motion input since — so the correction lands on
+      the state it was actually about, and the vehicle's present position is a consequence rather
+      than an override.</p>
+    <p class="quiet">This is the only reason a timestamp is worth anything. A message that says
+      "the prop is here" is a rumour; a message that says "the prop was here, at this instant on
+      the board's clock" is a measurement. The board stamps its own messages, which is what makes
+      the rewind possible at all.</p>
+   </div>
+   <div>
+    <h3>Why it looks fine until it doesn't</h3>
+    <p class="quiet">Hold the vehicle still and both tracks agree exactly — latency multiplied by
+      zero speed is zero error. Every bench test, every dry run, every "we checked it in the lab"
+      is that case. The bug ships because the condition that reveals it is the condition you
+      cannot create indoors: moving, turning, and being corrected at the same time.</p>
+    <p class="quiet">Drag the yaw rate to zero and the two tracks separate along one line — bad,
+      but at least honest. Put the turn back and the naive track leans into the corner, because a
+      correction that is <span class="num">180 ms</span> stale during a
+      <span class="num">18 °/s</span> turn is a correction about a heading
+      <span class="num">3.2°</span> ago.</p>
+    <blockquote class="pull">A late measurement is not noise. It is a <em>true</em> statement,
+      applied to the wrong moment.</blockquote>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="now" data-chapter="the width of now">
+ <div class="wrap">
+  <p class="mark">The last idea <i>//</i> and the one nobody writes down</p>
+  <h2 class="col">The vehicle has no present tense. It has a stack of pasts, and it steers on all of them.</h2>
+  <p class="lede col quiet">Every number the controller uses is a statement about a moment that has
+    already gone, and each one is a <em>different</em> moment. The attitude is two milliseconds old.
+    The depth is ten. The detection is eighteen at best, and during a gap it can be four seconds.
+    Nothing in the code declares this — there is no variable called <em>now</em> to be wrong. The
+    vehicle simply acts, at 500 Hz, on a picture assembled from clocks that never agreed.</p>
+
+  <figure class="nowfig">
+   <canvas id="now-view" width="960" height="300" role="img"
+     aria-label="Each signal's age, live: a lane per signal, the marker sliding right as the value ages and snapping back when it is refreshed"></canvas>
+   <div class="nowfig__read">
+     <div><span class="silk silk--b">freshest thing it knows</span><b id="now-min">—</b></div>
+     <div><span class="silk silk--b">stalest thing it is using</span><b id="now-max">—</b></div>
+     <div><span class="silk silk--b">the width of “now”</span><b id="now-w">—</b></div>
+     <div><span class="silk silk--b">control ticks inside it</span><b id="now-ticks">—</b></div>
+   </div>
+   <div class="nowfig__ctl">
+     <button class="key" type="button" data-now="calm">an ordinary second</button>
+     <button class="key" type="button" data-now="gap">a detection gap — p90</button>
+     <button class="key" type="button" data-now="worst">the worst gap we recorded</button>
+     <button class="key" type="button" id="now-pause" aria-pressed="false">pause</button>
+   </div>
+   <figcaption>Live, and to scale: each lane is one signal, the marker is how old that signal is
+     <em>at this instant</em>, and it snaps back to zero when a new one arrives. Every rate is
+     measured — 500 Hz control, 100 Hz telemetry, a 30.18 Hz camera, detection at 53.9 Hz through
+     the ROS graph with 18.0 ms of photon-to-detection ahead of it (both from an older run, to be re-taken), and gaps drawn from the
+     <strong>71 real dropouts</strong> whose distribution is p50 0.155 s, p90 0.651 s, max 4.00 s.
+     The white band is the spread between the freshest and stalest number in use: that band
+     <em>is</em> the vehicle’s present, and it is never a point.</figcaption>
+  </figure>
+
+  <div class="split" style="margin-top:var(--s5)">
+   <div>
+    <h3>Why this is not a latency chart</h3>
+    <p class="quiet">Latency is a number you quote once. This is the thing latency does when you
+      leave it running: the ages never line up, so every control tick blends a two-millisecond
+      attitude with a detection from a fifth of a second ago and acts as though both describe the
+      same world. Most of the time that is fine, because the world did not change much in that
+      fifth of a second. The interesting question is the one the picture asks by itself —
+      <em>how wide is it allowed to get before "fine" stops being true?</em></p>
+    <p class="quiet">That question has a shipped answer, and it was measured rather than chosen:
+      <code>VISION_FRESH_ZERO_S</code> is <span class="num">0.20 s</span>, which covers
+      <span class="num">56.3 %</span> of the real gaps, and the lock ladder behind it was sized
+      against the same 71 dropouts. The rungs exist because the band in this figure gets wide.</p>
+   </div>
+   <div>
+    <h3>What surprised us about it</h3>
+    <p class="quiet">Drag the figure into a p90 gap and count the ticks: the board runs several
+      hundred control cycles on a detection that has not been refreshed once. The reflexes are
+      fine — they never needed the camera — but every <em>decision</em> layered on top is being
+      made about a world that has moved on, and the estimate of how far it moved is itself an
+      estimate.</p>
+    <p class="quiet">This is the honest reason a vehicle can be excellent at every individual
+      number on this site and still lose a run. Nothing failed. The parts simply did not agree
+      about when it was.</p>
+    <blockquote class="pull">There is no instant in this system where everything is true at once.
+      <em>Now</em> is a band, and the engineering is in how wide you let it get.</blockquote>
+   </div>
+  </div>
+ </div>
+</section>

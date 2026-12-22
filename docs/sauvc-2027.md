@@ -48,7 +48,7 @@ the SROT board flies them at 500 Hz, and the diver ends it.
   silent, Hengla sees it and disarms 0.5 s later, and the mission sees the disarm and ends.
   The hull, slightly heavier than water, sinks until it is lifted out.
 
-## The control stack is matured and tested in water
+## The control stack ran end to end in water
 
 On 2026-12-18 the Arati and SROT control stack ran end to end in water, untethered: the mission
 runner and the manager on Kutum (the Raspberry Pi 5), MAVLink over one USB-C cable, Hengla's

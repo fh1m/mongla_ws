@@ -161,7 +161,7 @@ For the figures and pages of the project site.
 | `make_diagrams.py` | Generate the site's technical drawings. |
 | `onshape_dump.js` | Dump an Onshape assembly as exact, named, coloured meshes for step_to_glb.py --dump. |
 | `pack_hull.py` | Pack a GLB hull export into the compact .arti container the site's viewer reads. |
-| `preview_docs.py` | Render docs/*.md through the Jekyll layout so the site can be checked in a browser without a Ruby toolchain. |
+| `preview_docs.py` | Render the whole site into docs/_site/ (gitignored) to look at before it is published. |
 | `readme_figures.py` | The README's figures, captured from the site's own components. |
 | `render_real_stills.py` | Run the REAL 2025 models over REAL competition footage and render the real HUD. |
 | `robosub_record.py` | The competition record, read out of RoboNation's own published score sheets. |
@@ -244,7 +244,7 @@ For the tools above, which import them; nothing here is run on its own.
 | tool | what it does |
 |---|---|
 | `_record_lib.sh` | shellcheck shell=bash _record_lib.sh -- signal handling shared by the session recorders. |
-| `_site_splice.py` | Replace a generated block in docs/index.html between two HTML comment markers. |
+| `_site_splice.py` | Replace a generated block in one of the site's pages between two HTML comment markers. |
 | `_where.py` | Where a tool's web page can actually be reached, resolved at RUN time. |
 | `archive_root.py` | Where the real competition footage lives on a development box. |
 | `code_text.py` | A module's CODE, for the tests that must assert on source text (issue #22). |

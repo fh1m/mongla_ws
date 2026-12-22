@@ -5,7 +5,7 @@
 tool builds that frame with the project's own verb table (`srot_moves._build_params`)
 and its own wire constants (`srot_protocol`), packs it with pymavlink exactly as
 `SrotFC._command_long` does, decodes it back field by field, and writes the
-figure into docs/index.html between the `wire:begin` / `wire:end` markers.
+figure into its room (docs/*.html) between the `wire:begin` / `wire:end` markers.
 
 So every byte on the page is a byte this code would send. Change the verb table
 or a constant and re-run: the figure follows, or the round-trip assert fails.

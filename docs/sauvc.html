@@ -1,0 +1,125 @@
+---
+layout: room
+room: sauvc
+title: "SAUVC 2027"
+description: "Where Arati is going, what is asked of it there, and how it is getting ready."
+---
+<section id="challenge" data-chapter="the challenge">
+ <div class="wrap">
+  <p class="mark">Singapore Polytechnic <i>//</i> 24 to 27 February 2027</p>
+  <h2 class="col">Put it in the water. Take your hands away. Watch.</h2>
+  <p class="lede col">The Singapore AUV Challenge is a competition for underwater vehicles that nobody
+    steers. The team places the vehicle on the surface, and from then on it is alone: no cable, no pilot,
+    no GPS, in an Olympic pool with props on the floor. It has fifteen minutes.</p>
+  <figure class="panel scrollable">
+   <svg class="course" viewBox="0 0 1100 470" role="img" aria-label="A side view of the challenge, not to scale. From left to right: the start on the surface, an orange flare to avoid, a gate to swim through, three thin flares to bump in a given order, a mat with four drums to drop a ball into, and a floating square to come up inside.">
+    <path class="course__sea" d="M0 70 Q 55 60 110 70 T 220 70 T 330 70 T 440 70 T 550 70 T 660 70 T 770 70 T 880 70 T 990 70 T 1100 70"/>
+    <path class="course__floor" d="M0 400H1100"/>
+    <path class="course__track" d="M70 84 C 110 170 120 235 190 235 C 262 235 262 180 330 180 C 380 180 390 330 450 330 H 610 C 680 330 690 235 770 235 S 870 300 905 240 S 985 130 1020 92"/>
+    <g class="course__hull" transform="translate(40 58)"><rect width="60" height="13" rx="6.5"/><circle cx="52" cy="6.5" r="2"/></g>
+    <rect class="course__avoid" x="252" y="250" width="16" height="150" rx="3"/>
+    <path class="course__gate" d="M410 400V262H490V400"/>
+    <g class="course__flares"><path class="r" d="M590 400V318"/><path class="y" d="M640 400V318"/><path class="b" d="M690 400V318"/><circle cx="590" cy="312" r="5"/><circle cx="640" cy="312" r="5"/><circle cx="690" cy="312" r="5"/></g>
+    <rect class="course__mat" x="765" y="394" width="190" height="7"/>
+    <g class="course__drums"><rect class="r" x="775" y="362" width="34" height="32"/><rect class="b" x="820" y="362" width="34" height="32"/><rect class="r" x="865" y="362" width="34" height="32"/><rect class="r" x="910" y="362" width="34" height="32"/></g>
+    <path class="course__square" d="M985 66H1065M985 66V92M1065 66V92"/>
+    <g class="course__lab"><text x="70" y="40">start</text><text x="260" y="432">avoid</text><text x="450" y="432">pass through</text><text x="640" y="432">bump, in order</text><text x="860" y="432">drop, then fetch</text><text x="1025" y="40">come up inside</text></g>
+   </svg>
+   <figcaption>The tasks in one picture, drawn from the <a href="https://sauvc.org/rulebook">published rulebook</a>
+     (version 2027.4.1). Not to scale, and not a map: most props move between attempts, so a vehicle that only
+     remembers a route fails.</figcaption>
+  </figure>
+  <ul class="tasks">
+   <li><b>Navigation</b><span>Swim through a gate 1.5 m tall standing somewhere on a line about 12 m away. An orange pole
+     in front of it ends the attempt if touched.</span></li>
+   <li><b>Target acquisition</b><span>Four drums on a green mat, one blue, three red, shuffled. One red drum holds an
+     acoustic pinger. Drop a ball into one of them.</span></li>
+   <li><b>Target reacquisition</b><span>Leave the mat completely, come back, find the same drum and pick the ball up
+     again.</span></li>
+   <li><b>Communication and localization</b><span>Three thin flares, red, yellow and blue. The order to bump them in is
+     told to the team only after the vehicle has passed the gate.</span></li>
+   <li><b>Surfacing</b><span>Come up to end the run. New in 2027: come up inside a floating two-metre square without
+     touching its sides.</span></li>
+  </ul>
+ </div>
+</section>
+<section id="road" data-chapter="the road so far">
+ <div class="wrap">
+  <p class="mark">The road so far <i>//</i> 2026</p>
+  <h2 class="col">Four days separated the first time it floated and the first time it swam the video.</h2>
+  <ol class="road">
+   <li><time>From August</time><b>The stack changes bodies</b><span>The software that had competed at RoboSub moves off its
+     old flight controller and onto the SROT board, a Raspberry Pi 5 and a Hailo-8.</span></li>
+   <li><time>14 December</time><b>First water</b><span>Driven by hand, on ropes. Hands off, it stayed level and on its heading.</span></li>
+   <li><time>15 December</time><b>First runs alone</b><span>The cable came out during a countdown. It armed itself, dived, swam, turned and
+     held its depth. Four untethered runs that night.</span></li>
+   <li><time>18 December</time><b>The video</b><span>Five runs of the qualification route, five completed. 31.9 s untethered, and a diver turning the
+     kill switch at the end.</span></li>
+   <li class="road--now"><time>Now</time><b>Submitted</b><span>The video is with the organisers and we are waiting for the shortlist. A new foam shell for the
+     hull is drawn and measured, and goes in the water next.</span></li>
+  </ol>
+  <p class="col"><a href="./#sauvc-video">Watch the video</a> · <a href="sauvc-2027.html">the night it was flown, and the seven things the water taught us</a></p>
+ </div>
+</section>
+<section id="ready" data-chapter="what it does today">
+ <div class="wrap">
+  <p class="mark">What it does today <i>//</i> 18 December 2026, untethered unless it says otherwise</p>
+  <h2 class="col">Half of this has happened in water. The other half is ready for its turn.</h2>
+  <div class="today">
+   <div>
+    <p class="silk silk--lit">Done in water</p>
+    <dl class="today__list">
+     <div><dt>Start on its own</dt><dd>A countdown, the cable comes out, it arms and dives.</dd></div>
+     <div><dt>Dive and stay there</dt><dd>Every dive arrived within <b class="num">1.5 cm</b>. In a tethered hold at 0.3 m the depth moved by <b class="num">1.1 cm</b> (standard deviation).</dd></div>
+     <div><dt>Swim straight</dt><dd>Seven-second legs, the heading within <b class="num">0.8°</b>.</dd></div>
+     <div><dt>Turn exactly</dt><dd>Each quarter turn measured <b class="num">88.4° to 90.0°</b>.</dd></div>
+     <div><dt>Move every way it is built to</dt><dd>Forward, back, left, right, along an arc, and to an absolute heading.</dd></div>
+     <div><dt>Stop when told</dt><dd>A diver turns the switch, power is cut, and the board disarms <b class="num">0.5 s</b> later.</dd></div>
+    </dl>
+   </div>
+   <div>
+    <p class="silk silk--b">Works on the bench or on pool footage, water next</p>
+    <dl class="today__list">
+     <div><dt>See the props</dt><dd>The detector runs at <b class="num">99.0 Hz</b> on its own chip, on real pool footage.</dd></div>
+     <div><dt>Measure its own movement</dt><dd>The downward camera read a 30 cm slide to within <b class="num">1.09 cm</b> on the bench.</dd></div>
+     <div><dt>Keep a target it cannot see</dt><dd>A ladder of fallbacks, sized on 71 real detection gaps.</dd></div>
+     <div><dt>Line up on what it sees</dt><dd>One verb centres on a target, another travels toward it.</dd></div>
+     <div><dt>Know where it is</dt><dd>A filter that joins the board's motion sensors, depth, the floor camera and the props.</dd></div>
+     <div><dt>Run a whole course</dt><dd>Missions for the course are written and rehearsed without water.</dd></div>
+    </dl>
+   </div>
+  </div>
+ </div>
+</section>
+<section id="preparing" data-chapter="how we prepare">
+ <div class="wrap">
+  <p class="mark">How we prepare <i>//</i> the same loop every time</p>
+  <h2 class="col">A pool day is short. Most of the preparation is arranging not to waste it.</h2>
+  <ol class="steps">
+   <li><b>Rehearse dry</b><span>The mission runs against the board's own control code, compiled for a laptop, and the detector runs on archive pool footage.</span></li>
+   <li><b>Check the whole chain</b><span>One command reads the board, the sensors, the cameras and the models, and says no if any of them is not fit to dive.</span></li>
+   <li><b>Swim with a question</b><span>Each run goes in with a written question and the number that would answer it.</span></li>
+   <li><b>Read the log the same night</b><span>Every run is recorded. The log is scored by one tool, so a good feeling cannot stand in for a result.</span></li>
+   <li><b>Change one thing</b><span>Then swim it again. What helped is kept, and what did not is written down too.</span></li>
+  </ol>
+  <blockquote class="pull">On 18 December the bench had passed everything, and the pool disagreed <em>seven times</em> in one
+    evening. All seven were fixed that night.</blockquote>
+  <p class="col"><a href="water.html#pool">What each night in water changed</a> · <a href="evidence.html#instruments">the measurements</a></p>
+ </div>
+</section>
+<section id="goals" data-chapter="the goals">
+ <div class="wrap">
+  <p class="mark">The goals <i>//</i> between now and February</p>
+  <h2 class="col">It can swim. Next, it has to swim because of something it saw.</h2>
+  <ol class="goals">
+   <li><b>Swim the new hull</b><span>Put the foam shell in the water, and measure how it floats and how it drags.</span></li>
+   <li><b>Steer by sight</b><span>Find a gate, line up on it and pass through, with the camera closing the loop.</span></li>
+   <li><b>Know how far it has gone</b><span>Use the pool floor as a ruler, so a leg ends at a distance and not at a time.</span></li>
+   <li><b>Stay over one spot</b><span>Hold position above a target on the floor, not only depth and heading.</span></li>
+   <li><b>Finish a course</b><span>Join the tasks into one run, start to surface, inside the clock.</span></li>
+   <li><b>Do it again</b><span>The same run, many times, on a bad day too. Reliability is what a competition measures.</span></li>
+  </ol>
+  <p class="col">The aim is to win, and to publish how. The code, the measurements and the mistakes are
+    <a href="https://github.com/Compasless/arati_ws">open</a>, so a team that starts next year can start from here.</p>
+ </div>
+</section>

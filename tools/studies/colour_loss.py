@@ -2,7 +2,7 @@
 """What the water leaves of each colour, measured on our own footage.
 
 Everyone repeats that water eats red first. This measures it, on the real
-2025 archive, and writes the chart into docs/index.html between the
+2025 archive, and writes the chart into its room (docs/*.html) between the
 `colour:begin` / `colour:end` markers.
 
 Method, stated on the page because it is the only thing that makes the
