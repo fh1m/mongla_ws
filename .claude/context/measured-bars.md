@@ -10657,6 +10657,15 @@ allocator: the board would fly one hull and the host predict another. The
 shell hull flies when it is built, and the board's frame is rebuilt from its
 geometry in the same change.
 
+**Flying the shell hull on frame 4.** The flown allocation, applied to the shell
+hull's bore axes: every pure demand is delivered within 3.8 % (roll gets 103.8 %
+on its longer arm, yaw 99.1 %), and no axis leaks more than 0.36 % into another
+(roll into pitch). So the first water test of the shell hull needs no new frame.
+Its frontal area is 501.2 cm2, against 297.8 cm2 for the hull that swam. If the
+drag coefficient stayed the same, the same thrust would buy 77 % of the top speed.
+That number, the buoyancy and the centre of mass are what the water measures,
+before a frame is built from them.
+
 **Data.** `~/arati_data/cad/2026-12-22-assembly2-final/` (dump, meshes,
 volumes, bore axes, the shell allocation, `SHA256SUMS`). The dump comes from
 `tools/site/onshape_dump.js`, and `tools/site/step_to_glb.py --dump` reads it.
