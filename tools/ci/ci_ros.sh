@@ -131,12 +131,14 @@ echo "== every test"
 # 4759 tests. Nothing here uses a third-party plugin.
 export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 report="$(mktemp)"
+# Three lanes side by side, about 4 minutes where one process took 9;
+# run_suite.py fails unless every collected test ran in exactly one of them.
 # A hung test used to hold a job for an hour (#585 and #593 on Jazzy,
-# 2026-12-03) with nothing in the log to say which. faulthandler prints every
-# thread's stack once a test passes 5 minutes; the whole run, about 10 minutes
-# clean, is ended at 40 and fails (124), leaving the job budget for the mirror.
+# 2026-12-03) with nothing in the log to say which. Each lane's faulthandler
+# prints every thread's stack once a test passes 5 minutes; the whole run is
+# ended at 40 and fails (124), leaving the job budget for the mirror.
 set +e
-timeout --signal=INT --kill-after=120 40m python3 -m pytest -q -p no:cacheprovider -o faulthandler_timeout=300 -rs src/*/test test tools/bench/control_bench 2>&1 | tee "$report"
+timeout --signal=INT --kill-after=120 40m python3 tools/ci/run_suite.py src/*/test test tools/bench/control_bench 2>&1 | tee "$report"
 rc=${PIPESTATUS[0]}
 set -e
 

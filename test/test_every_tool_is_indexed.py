@@ -68,12 +68,12 @@ def test_no_test_file_hides_outside_the_collected_tree():
         + ', '.join(stray))
 
 
-def test_what_is_also_collected_is_on_the_ci_pytest_line():
-    """A folder named here and missing from the one pytest line in ci_ros.sh
+def test_what_is_also_collected_is_on_the_ci_suite_line():
+    """A folder named here and missing from the one run_suite.py line in ci_ros.sh
     would be a test nobody runs, with this file saying somebody does."""
     script = (ROOT / 'tools/ci/ci_ros.sh').read_text()
     line = next(l for l in script.splitlines()
-                if '-m pytest' in l and not l.lstrip().startswith('#'))
+                if 'run_suite.py' in l and not l.lstrip().startswith('#'))
     for prefix in ALSO_COLLECTED:
         assert prefix.rstrip('/') in line, f'{prefix} is not on: {line}'
 
