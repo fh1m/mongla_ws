@@ -242,6 +242,22 @@ def _turn_rate(kw) -> float:
                      f'<={MAX_YAW_RATE_DPS:g} deg/s')
 
 
+def _curve_deg(verb: str, kw: dict) -> float:
+    """Degrees a measured leg turns through on its way, for param7. 0 = straight."""
+    turn = _finite_param('turn_deg', kw.get('turn_deg', 0.0) or 0.0)
+    if verb != 'move_distance' or turn == 0.0:
+        return 0.0
+    if kw.get('target_name') != 'surge':
+        raise ValueError('only a surge leg turns on its way')
+    metres, speed = abs(float(kw['target'])), float(kw['speed_mps'])
+    if abs(turn) > MAX_TURN_DEG:
+        raise ValueError(f'turn_deg must be within +/-{MAX_TURN_DEG:g}')
+    if abs(turn) * speed > sp.DIST_MAX_CURVE_DPS * metres:
+        raise ValueError(f'{turn:g} degrees over {metres:g} m at {speed:g} m/s turns faster than '
+                         f'{sp.DIST_MAX_CURVE_DPS:g} deg/s: make it longer or slower')
+    return turn
+
+
 def _build_params(verb: str, kw: dict):
     """arati verb + Move.Goal-ish kwargs -> (p1, p2, p3, p4, p5). Raises KeyError
     for an unmapped verb, ValueError for a bad parameter. This is THE verb table.

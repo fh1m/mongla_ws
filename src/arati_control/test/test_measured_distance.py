@@ -5,7 +5,7 @@ import pytest
 from arati_control.fc import srot_protocol as sp
 from arati_control.fc.base import DENIED
 from arati_control.fc.srot_fc import SrotFC
-from arati_control.fc.srot_moves import _build_params
+from arati_control.fc.srot_moves import _build_params, _curve_deg
 
 
 def test_distance_maps_signed_sway_metres_and_physical_speed():
@@ -81,3 +81,38 @@ def test_a_failed_distance_move_says_what_the_flow_receiver_saw():
     assert 'says nothing about camera flow' in m.move_distance(1.0).message
     m._board = lambda verb, prog, **kw: NS(success=True, message='reached')
     assert m.move_distance(1.0).message == 'reached'    # success is left alone
+
+
+CURVE = dict(target=2.0, target_name='surge', speed_mps=0.2, timeout=20.0, turn_deg=90.0)
+
+
+def test_a_turn_belongs_to_a_surge_leg_the_board_can_fly():
+    assert _curve_deg('move_distance', CURVE) == 90.0
+    assert _curve_deg('move_distance', {**CURVE, 'turn_deg': 0.0, 'target_name': 'sway'}) == 0.0
+    assert _curve_deg('move_distance', {**CURVE, 'target': -0.4, 'turn_deg': -90.0}) == -90.0
+    for bad in ({'target_name': 'sway'}, {'turn_deg': 361.0}, {'turn_deg': float('nan')},
+                {'target': 0.39}):                       # 90 degrees at 0.2 m/s: 46 deg/s
+        with pytest.raises(ValueError):
+            _curve_deg('move_distance', {**CURVE, **bad})
+
+
+@pytest.mark.parametrize('rev, turn, flown', [(26, 90.0, True), (25, 90.0, False), (None, 90.0, False),
+                                              (25, 0.0, True)])
+def test_a_curve_goes_out_whole_and_only_to_a_board_that_flies_it(rev, turn, flown):
+    """An older board ignores the turn and flies straight: 1.8 m from where it was sent."""
+    fc = SrotFC(SimpleNamespace(messages={}), log=None)
+    fc.note_velocity_ingest()
+    fc.get_mode = lambda: 'POS_HOLD'
+    fc.read_behaviour_rev = lambda *a, **k: rev
+    sent = []
+
+    def wire(command, **kw):
+        if kw.get('p1') == sp.MOVE_DIST:
+            sent.append(kw)
+            return False                       # as a link that would not take it
+        return True
+    fc._command_long = wire
+    result = fc.move('move_distance', **{**CURVE, 'turn_deg': turn})
+    assert [kw['p7'] for kw in sent] == ([turn] if flown else [])
+    if not flown:
+        assert result.code == DENIED and '26' in result.reason and str(rev) in result.reason

@@ -56,10 +56,10 @@ def _run(b, seconds, scale=1.0, camera=True):
         b._advance_move()
 
 
-def _leg(b, metres, axis=0, timeout=20.0):
+def _leg(b, metres, axis=0, timeout=20.0, turn=0.0):
     b._on_command(SimpleNamespace(
         command=fake.CMD_SROT_MOVE, param1=10, param2=metres, param3=0.2, param4=axis,
-        param5=timeout, get_srcSystem=lambda: 255, get_srcComponent=lambda: 191))
+        param5=timeout, param7=turn, get_srcSystem=lambda: 255, get_srcComponent=lambda: 191))
 
 
 def test_a_leg_ends_where_it_was_asked(board):
@@ -123,6 +123,41 @@ def test_the_truth_file_names_the_loops_a_plan_closes(tmp_path):
     assert [c['legs'] for c in got['closures']] == [[1, 4], [5, 8], [9, 10]]
     assert got['legs'][0] == {'forward_m': 1.01, 'right_m': 0, 'planned': {'forward_m': 1, 'right_m': 0}}
     assert got['holds'][0] == {'after_leg': 1, 'drift_m': 0.002} and len(got['holds']) == 11
+
+
+@pytest.mark.parametrize('metres, turn, ends', [
+    (2.0, 90.0, (1.273, 1.273)), (-2.0, 90.0, (-1.273, -1.273)), (1.0, -180.0, (0.0, -0.637))])
+def test_a_leg_that_turns_ends_on_its_arc_in_a_current(board, metres, turn, ends):
+    b = board(drift=(0.04, 0.0))
+    _run(b, 0.5)
+    _leg(b, metres, turn=turn, timeout=30.0)
+    for _ in range(30):
+        _run(b, 1.0)
+        if b.acks[-1][0] != fake.ACK_IN_PROGRESS:
+            break
+    assert b.acks[-1] == (fake.ACK_ACCEPTED, fake.MOVE_DETAIL_REACHED)
+    leg, = b.truth.legs
+    assert (leg['forward_m'], leg['right_m']) == pytest.approx(ends, abs=0.05)
+    assert leg['planned'] == pytest.approx({'forward_m': ends[0], 'right_m': ends[1]}, abs=1e-3)
+    assert leg['curve'] == pytest.approx({'metres': metres, 'turn_deg': turn})
+    assert rb.math.degrees(b.yaw) % 360 == pytest.approx(turn % 360, abs=0.5)
+    assert not b.truth.closures()
+
+
+def test_a_timed_leg_rides_the_current_until_a_hold_has_learnt_it(board):
+    """movement.cpp leanOnCurrent (rev 26)."""
+    def forward(b):
+        b._on_command(SimpleNamespace(
+            command=fake.CMD_SROT_MOVE, param1=0, param2=5.0, param3=0.4, param4=0.0, param5=20.0,
+            param6=0.0, param7=0.0, get_srcSystem=lambda: 255, get_srcComponent=lambda: 191))
+        x = b.pos[0]
+        _run(b, 5.0)
+        return b.pos[0] - x
+    fresh, learnt = board(drift=(0.05, 0.0)), board(drift=(0.05, 0.0))
+    _run(fresh, 0.5)
+    learnt.mode = rb.MODE_POS_HOLD
+    _run(learnt, 15.0)
+    assert forward(fresh) > 0.2 and abs(forward(learnt)) < 0.04
 
 
 def test_the_truth_is_where_the_hull_is_not_what_the_camera_said(board):

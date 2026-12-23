@@ -19,6 +19,7 @@ from .srot_moves import (  # noqa: F401
     _STALL_HARD_MULT,
     _ack_budget_s,
     _build_params,
+    _curve_deg,
 )
 
 
@@ -309,6 +310,7 @@ class SrotMotion:
         """
         try:
             p1, p2, p3, p4, p5 = _build_params(verb, kw)
+            p7 = _curve_deg(verb, kw)
         except (KeyError, ValueError, TypeError, OverflowError) as exc:
             return MoveResult(DENIED, f'{verb}: {exc}')
         if not _finite(p1, p2, p3, p4, p5):
@@ -364,6 +366,12 @@ class SrotMotion:
                 return MoveResult(DENIED, 'move_distance: SROT has not reported DIST capability')
             if self.get_mode() not in ('DEPTH_HOLD', 'POS_HOLD'):
                 return MoveResult(DENIED, 'move_distance: enter DEPTH_HOLD or POS_HOLD first')
+            if p7:
+                rev = self.read_behaviour_rev()
+                if rev is None or rev < sp.CURVE_MIN_BEHAVIOUR_REV:
+                    return MoveResult(DENIED, (
+                        f'move_distance: the board reports behaviour revision {rev}, and a leg that '
+                        f'turns needs {sp.CURVE_MIN_BEHAVIOUR_REV}: an earlier board flies it straight'))
 
         # No host-side brake before a 'stop' any more: fw rev 2 brakes on-board.
         self._clear_ack()
@@ -372,14 +380,14 @@ class SrotMotion:
         try:
             token = self._next_move_token()
             if self._command_long(sp.CMD_SROT_MOVE, p1=p1, p2=p2, p3=p3, p4=p4,
-                                  p5=p5, p6=token, abort_fn=abort_fn) is False:
+                                  p5=p5, p6=token, p7=p7, abort_fn=abort_fn) is False:
                 return MoveResult(DENIED, f'{verb}: cancelled or SURFACE was requested')
             self._last_leg = None
             res = self._relay_move_ack(verb, on_progress, abort_fn,
                                        _ack_budget_s(verb, p1, p2, p5), token=token,
                                        ask_again=lambda: self._command_long(
                                            sp.CMD_SROT_MOVE, p1=p1, p2=p2, p3=p3,
-                                           p4=p4, p5=p5, p6=token, abort_fn=abort_fn))
+                                           p4=p4, p5=p5, p6=token, p7=p7, abort_fn=abort_fn))
         except BaseException:
             # The GCS heartbeat is independent and may remain alive after this
             # callback fails; a board AUTO primitive will otherwise keep running.

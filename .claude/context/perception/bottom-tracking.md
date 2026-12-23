@@ -213,7 +213,8 @@ about the tuning: its hull is a first-order lag (measured-bars section 147).
 
 - move_distance 0.5, 1, 2 m on surge + and -, sway + and -; truth from taped
   marks or the lane stripes.
-- A square of 1 m legs with four 90 degree turns; an arc (move_arc).
+- A square of 1 m legs with four 90 degree turns; a 2 m measured curve through 90 degrees
+  (`move_distance` with `turn_deg`); two arcs on a clock (move_arc).
 - **Bar:** each leg REACHED within 5 % of truth; the square closes within 10 %
   of its perimeter on the flow path and on `/arati/odom`; refused time under
   10 % of each leg.

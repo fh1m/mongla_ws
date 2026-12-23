@@ -164,6 +164,18 @@ hull along the lane first. A board that refuses measured legs gets `move(fwd=Non
 Rehearsed against the stand-in board only (measured-bars 151). From the shell the same two steps are
 `arati vision_align ... --fwd_fill 75` and `arati move_distance --target ...`.
 
+### Along a curve: `move_distance(turn_deg=...)`
+
+```python
+arati.move_distance(target=2.0, turn_deg=90)     # 2 m along the arc, ending 1.27 m ahead, 1.27 m right
+```
+
+`arati move_distance --target 2 --turn_deg 90` from the shell. The board moves its held point along the arc
+and keeps the hull on it with the downward camera, so it ends where it was asked in a current too. A
+positive turn is to the right; a negative `target` flies the arc astern. Surge only, at most 360
+degrees and 45 deg/s, and a board at rev 26 or later: an older one is refused. `move_arc` is the same shape on a clock, for when there
+is no floor to see: it ends where the current leaves it.
+
 ### Into a pole: `arati.vision.touch`
 
 A flare is scored by bumping it, and a 16 mm pole is only seen from about a metre. `touch` centres on `lat`,

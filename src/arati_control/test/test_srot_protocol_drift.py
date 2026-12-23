@@ -620,6 +620,7 @@ def test_measured_distance_limits_match_the_firmware():
         ('SROT_DIST_MAX_M', sp.DIST_MAX_M),
         ('SROT_DIST_MAX_SPEED_MPS', sp.DIST_MAX_SPEED_MPS),
         ('SROT_DIST_MAX_TIMEOUT_S', sp.DIST_MAX_TIMEOUT_S),
+        ('SROT_DIST_MAX_CURVE_DPS', sp.DIST_MAX_CURVE_DPS),
     ):
         match = re.search(rf'^\s*#define\s+{name}\s+([\d.]+)f?', cfg, re.M)
         assert match, name

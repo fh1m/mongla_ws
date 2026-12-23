@@ -100,10 +100,13 @@ COMMANDS = {
     },
     'move_distance': {
         'help':     'Move a signed distance (target in metres) on surge or sway '
-                    '(target_name), at a speed cap in m/s. Requires the SROT '
+                    '(target_name), at a speed cap in m/s. With turn_deg a surge leg is a '
+                    'curve that long, turning so many degrees on the way (+ right), held '
+                    'on the camera so a current does not bend it. Requires the SROT '
                     'measured-distance test profile and fresh downward flow.',
-        'fields':   ['target', 'target_name', 'speed_mps', 'timeout'],
-        'defaults': {'target_name': 'surge', 'speed_mps': 0.2, 'timeout': 30.0},
+        'fields':   ['target', 'target_name', 'speed_mps', 'timeout', 'turn_deg'],
+        'defaults': {'target_name': 'surge', 'speed_mps': 0.2, 'timeout': 30.0,
+                     'turn_deg': 0.0},
         'required': ['target'],
     },
     'go_to': {

@@ -3,6 +3,7 @@
     0.4 m down -> a box on a held heading: forward 1 m, right 0.5 m, back 1 m, left 0.5 m
                -> a square of forward 1 m legs with four 90 degree turns right
                -> out 2 m and back 2 m
+               -> a measured curve: 2 m through 90 degrees right, held on the camera
                -> an arc: forward at 6 deg/s for 15 s (90 degrees right)
                -> a fast arc: forward at 20 deg/s for 4.5 s (90 degrees left) -> surface
 
@@ -26,11 +27,13 @@ After the run, put the taped legs, body frame at each leg's start, signed, in or
       {"forward_m": 1.0, "right_m": 0.0}, {"forward_m": 1.0, "right_m": 0.0},
       {"forward_m": 1.0, "right_m": 0.0}, {"forward_m": 1.0, "right_m": 0.0},
       {"forward_m": 2.0, "right_m": 0.0}, {"forward_m": -2.0, "right_m": 0.0},
+      {"forward_m": 1.27, "right_m": 1.27, "curve": {"metres": 2.0, "turn_deg": 90}},
       {"forward_m": 0.9, "right_m": 0.4}, {"forward_m": 0.6, "right_m": -0.25}]}
 
-The last two entries are the arcs' chords, each taped from where it started to where
-it stopped, in the body frame at its start; neither returns, so they are in no
-closure. The slow arc stays under the turn the median control flow trusts; the fast
+The last three entries turn on their way. Each is the chord, taped from where it started to
+where it stopped, in the body frame at its start; none returns, so they are in no closure.
+The curve is a move_distance: it should end where it was asked in any current, which the two
+arcs, run on a clock, do not promise. The slow arc stays under the turn the median control flow trusts; the fast
 one turns past it, so only the rotation fit (control_flow_turns, measured-bars §135)
 measures it, and the two chords score that on the same day. Each
 loop closes on its own, so a bad box cannot hide behind a good square.
@@ -62,6 +65,7 @@ SETTLE_S     = 3.0      # at rest between legs: the tape is read on a still hull
 BOX = ((1.0, 'surge'), (0.5, 'sway'), (-1.0, 'surge'), (-0.5, 'sway'))
 SQUARE_SIDE_M = 1.0
 OUT_M = 2.0
+CURVE_M, CURVE_DEG = 2.0, 90.0
 ARC_S = 15.0
 # Right, 90 degrees over ARC_S. Slow on purpose: the control flow the board
 # steers on is refused past 0.03 rad per baseline (flow_frame,
@@ -98,6 +102,11 @@ def run(arati, log=None):
             arati.pause(SETTLE_S)
             if turn:
                 arati.yaw_right(turn, timeout=TURN_TIMEOUT, settle=SETTLE_S)
+        if log:
+            log(f'[TRACK] curve {CURVE_M:.1f} m through {CURVE_DEG:+.0f} degrees')
+        arati.move_distance(target=CURVE_M, speed_mps=SPEED_MPS, turn_deg=CURVE_DEG,
+                             timeout=LEG_TIMEOUT)
+        arati.pause(SETTLE_S)
         if log:
             log(f'[TRACK] arc {ARC_RATE_DEG_S:+.0f} deg/s for {ARC_S:.0f} s')
         arati.move_arc(ARC_S, ARC_RATE_DEG_S, gain=ARC_GAIN, timeout=LEG_TIMEOUT)

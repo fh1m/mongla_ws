@@ -247,6 +247,7 @@ MOVE_DIST     = 10
 DIST_MAX_M = 20.0
 DIST_MAX_SPEED_MPS = 0.5
 DIST_MAX_TIMEOUT_S = 300.0
+DIST_MAX_CURVE_DPS = 45.0          # turn * speed / metres, on a leg that turns
 # The board says it ingests companion velocity with NAMED_VALUE_FLOAT DIST_CAP,
 # once a second (mav_stream.cpp). Three missed announcements and it is not known.
 VELOCITY_INGEST_NAME = 'DIST_CAP'
@@ -809,7 +810,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 25
+FW_BEHAVIOUR_REV = 26
 
 # From this revision the board scales a pilot's MANUAL_CONTROL by the live gain and
 # takes ours (SOURCE_SYSID / SOURCE_COMPID) as sent (firmware manual_axes.h, gainFor).
@@ -842,6 +843,9 @@ PICO_PROTOCOL_REV = 3
 # earlier board turns the wrong way for one of the two signs, and nothing else
 # on the wire tells the two apart (srot #134), so the verb is refused below it.
 ARC_MIN_BEHAVIOUR_REV = 16
+# The first revision that flies DIST with a turn (param7) as a curve. An earlier board
+# ignores it and flies straight, so the leg is refused below it.
+CURVE_MIN_BEHAVIOUR_REV = 26
 
 # NOT raised 15 -> 16. What rev 16 changes for a move this host sends is the
 # arc, which is gated on its own above, and a relative turn past 180 degrees,

@@ -227,6 +227,7 @@ is how `recommend()` happened.
 - [154. THE FLOOR READ THROUGH MOVING LIGHT, FROM THE WHOLE PICTURE (2026-12-23)](#154-the-floor-read-through-moving-light-from-the-whole-picture-2026-12-23)
 - [155. THREE FLARES BUMPED, AND THE WHOLE SAUVC RUN IN ONE DIVE (2026-12-23)](#155-three-flares-bumped-and-the-whole-sauvc-run-in-one-dive-2026-12-23)
 - [156. THE DRUM FOUND FROM THE GATE, AND THE FLARES BEFORE IT (2026-12-23)](#156-the-drum-found-from-the-gate-and-the-flares-before-it-2026-12-23)
+- [157. A CURVE A CURRENT DOES NOT BEND, AND TIMED LEGS THAT LEAN ON IT (2026-12-23)](#157-a-curve-a-current-does-not-bend-and-timed-legs-that-lean-on-it-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11487,3 +11488,33 @@ then, and the eight flights before it had 0 or 1.
 drums beside the blue one were not drawn. With flares on, the worst-case plan (`RunBudget.plan`) has no time left for the
 drum; the flights used under half of it. **Falsified by** a blue drum in water that the forward camera reports and the hull
 does not end above.
+
+## 157. A CURVE A CURRENT DOES NOT BEND, AND TIMED LEGS THAT LEAN ON IT (2026-12-23)
+
+**Question.** `move_arc` runs on a clock, and 3 to 4 cm/s of current moved its end by half a metre (section 154). Can the
+board fly an arc that ends where it was asked? **Bar**, set first: every curve REACHED, within 5 cm or 5 % of its length and
+1 degree, in 5 cm/s of current from any side.
+
+**Method.** Firmware rev 26 (srot #256): the point the board holds on the camera runs along the arc from rest to rest.
+`test/native/test_curve_leg.cpp` flies the firmware's own leg on a first-order hull with 2 cm/s of camera noise and a yaw
+loop that gives 90 % of the rate asked. No water, no board.
+
+| 5 cm/s of current | on a clock | measured |
+|---|---|---|
+| 40 curves, radii 0.4 to 4 m, ahead and astern, current from four sides | miss by 14 to 90 cm | worst miss 4.7 cm, 4.2 cm off the arc |
+| through `movement.cpp`, 2 m and 90 degrees each way | - | 0.9 and 0.5 cm, 0.1 degree |
+| a 6 s timed leg or arc | carried 30 cm | 3.4 cm once a hold has learnt the current |
+
+**The constants.** The point's acceleration, `CURVE_ACCEL` 0.10 m/s2: 0.05 to 0.25 all pass, the worst miss 4.5 to 5.2 cm and
+the longest curve 28.1 to 24.0 s; at 0.10 it is 4.7 cm and 25.4 s, and slower gains nothing. The yaw rate adds 1 rad/s for
+each radian off the arc's heading; without it 5 of 40 curves were not reached. `CURVE_MIN_BEHAVIOUR_REV` 26: an
+older board ignores the turn and flies straight.
+
+**Tried and left out:** the point's speed fed forward, a lock on the end heading, a wider heading limit. None changed a result.
+
+**Rehearsed** (`rehearse_run.sh bottom_track --drift 0.04 0.0`, the whole host against the stand-in board): 2 m through 90
+degrees ended 3.7 cm from where it was asked, 1.7 cm off its arc at worst. The 15 s timed arc, carried 0.59 m before, missed by
+6.1 cm (bar 8.1).
+
+**Not shown:** water, or a board. A timed leg leans only on what a hold or measured leg learnt in the last 60 s; the first
+leg of a dive rides the current. **Falsified by** a taped curve in a pool with a current that ends more than 10 cm off.
