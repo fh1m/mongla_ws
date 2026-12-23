@@ -96,6 +96,23 @@ def test_every_translating_board_move_is_a_leg():
     assert [leg['goal'] for leg in bts.legs_from(run)] == ['a', 'b']
 
 
+def test_a_mode_change_just_before_a_leg_is_not_a_leg():
+    """The leg's first report is stamped 20 ms before the action accepts it, inside the
+    set_mode that bottom_track sends first (BUGS B-180)."""
+    run = {'reports': [(0.05, 'distance', 'cruise'), (0.4, 'distance', 'cruise')],
+           'goals': [('b382d477aa', 0.0, 0.07, 'SUCCEEDED'), ('9b4e5981bb', 0.07, 5.0, 'SUCCEEDED')],
+           'verbs': {'b382d477': 'set_mode', '9b4e5981': 'move_distance'}}
+    assert [leg['goal'] for leg in bts.legs_from(run)] == ['9b4e5981bb']
+
+
+def test_the_operators_recorder_keeps_everything_the_scorer_reads():
+    import re
+    script = (Path(bts.__file__).parent / 'pool_record.sh').read_text()
+    for name in ('ALLOW_DEBUG', 'ALLOW_FULL'):
+        allow = re.search(rf"^{name}='(.*)'$", script, re.M).group(1)
+        assert [t for t in bts.WANTED if not re.search(allow, t)] == [], name
+
+
 def test_a_real_bag_of_the_real_messages_is_read(tmp_path):
     """read_bag on an MCAP written with the messages the vehicle publishes. It read
     `AratiState.yaw`, which does not exist (`yaw_deg`), and every synthetic test
@@ -119,7 +136,8 @@ def test_a_real_bag_of_the_real_messages_is_read(tmp_path):
               '/arati/flow_path/status': 'std_msgs/msg/String',
               '/arati/state': 'arati_interfaces/msg/AratiState',
               '/arati/board_velocity': 'geometry_msgs/msg/TwistWithCovarianceStamped',
-              '/arati/odom': 'nav_msgs/msg/Odometry'}
+              '/arati/odom': 'nav_msgs/msg/Odometry',
+              '/arati/doing': 'std_msgs/msg/String'}
     for i, (name, typ) in enumerate(topics.items()):
         try:                                   # jazzy numbers its topics
             meta = rosbag2_py.TopicMetadata(id=i, name=name, type=typ, serialization_format='cdr')
@@ -138,7 +156,8 @@ def test_a_real_bag_of_the_real_messages_is_read(tmp_path):
         ms = AratiState(); ms.yaw_deg = 30.0
         bv = TwistWithCovarianceStamped(); bv.twist.twist.linear.x = 0.2
         od = Odometry(); od.header.frame_id = 'odom_ned'
-        for name, m in zip(topics, (arr, rep, pt, st, ms, bv, od)):
+        do = String(); do.data = '{"now": {"goal": "07070707", "verb": "move_distance"}, "recent": []}'
+        for name, m in zip(topics, (arr, rep, pt, st, ms, bv, od, do)):
             w.write(name, serialize_message(m), t)
     del w
     run, _ = bts.read_bag(bag)
@@ -146,6 +165,7 @@ def test_a_real_bag_of_the_real_messages_is_read(tmp_path):
     assert run['yaw'] and run['yaw'][0][1] == 30.0
     assert run['board'] and run['odom'] and run['blind']
     assert run['goals'] == [('07' * 16, 1.0, 10.0, 'SUCCEEDED')]
+    assert run['verbs'] == {'07070707': 'move_distance'}
     legs = bts.legs_from(run)
     assert len(legs) == 1 and legs[0]['type'] == 'distance' and legs[0]['t1'] == 10.0
 

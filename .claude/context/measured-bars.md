@@ -219,6 +219,7 @@ is how `recommend()` happened.
 - [146. MOTION BLUR DOES NOT COST THE FLOW TRACKER ANYTHING THAT MATTERS (2026-12-23)](#146-motion-blur-does-not-cost-the-flow-tracker-anything-that-matters-2026-12-23)
 - [147. THE WHOLE MEASURED MISSION, REHEARSED OVER A DRAWN FLOOR AND SCORED (2026-12-23)](#147-the-whole-measured-mission-rehearsed-over-a-drawn-floor-and-scored-2026-12-23)
 - [148. A TURN MEASURES WHERE THE CAMERA SITS (2026-12-23)](#148-a-turn-measures-where-the-camera-sits-2026-12-23)
+- [149. EVERY DISTANCE AND SPEED VERB, REHEARSED ONCE (2026-12-23)](#149-every-distance-and-speed-verb-rehearsed-once-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11145,3 +11146,27 @@ the right offset gave 5 and 13 mm (section 147).
 IMU only if the hull turns about the IMU.
 
 **Falsified by.** A tape on the built vehicle that disagrees by more than 1 cm with a sure answer.
+
+
+## 149. EVERY DISTANCE AND SPEED VERB, REHEARSED ONCE (2026-12-23)
+
+**Question.** Section 147 flew one mission. Do the other verbs that move the hull say the truth about it?
+
+**Method.** `rehearse_run.sh` with a mission per row, a 3 cm/s current to starboard unless noted, the stand-in's own
+place as the truth. The camera's number is the one in each verb's own result.
+
+| flown | the camera said | truly |
+|---|---|---|
+| `move_distance` 1 m, then 0.5 m to port | +1.01 / -0.51 m | +1.009 / -0.512 m |
+| `move_distance` 3 m, still water | +3.01 m | +3.005 m |
+| `move_forward` 3 s at 40 % | +0.50 m, +0.08 m right | +0.53 m, +0.08 m right |
+| `move_left` 3 s at 40 % | -0.44 m right | -0.46 m right |
+| `set_depth` with `MOVE_HOLD_XY` 1, as the board ships | 0.00 m | 0.00 m; 15 cm of drift without it |
+| a full circle each way, `MOVE_HOLD_XY` 2, 6 cm/s | no camera offset said, rightly | within 2.3 cm in each 120 degree leg |
+| kill switch pulled 5 s into a 3 m leg | leg FAILED, disarmed at once, arming refused | thrust cut |
+
+A verb's own number misses the last few centimetres of coasting, because it is read as the verb ends. The pause after it has them.
+
+**Not shown.** The same limits as section 147. `go_to` and the vision verbs were not flown.
+
+**Falsified by.** A taped leg whose own result is wrong by more than 5 %.

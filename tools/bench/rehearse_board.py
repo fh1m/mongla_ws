@@ -72,6 +72,7 @@ VELOCITY_LOST = 3              # MOVE_DETAIL_VELOCITY_LOST
 FLOW_COMPID = 100              # only the camera component's samples are taken
 FLOW_MAX_AGE_S = 0.4
 FULL_SPEED_MPS = 0.5           # a timed move at gain 1
+NUDGE_MPS = 0.05               # the held point's speed at the stick deadband (pos_hold.h)
 HULL_LAG_S = 0.4
 HOLD_GAIN, HOLD_TRIM = 1.0, 0.4    # m/s asked per metre left, and per metre-second
 HOLD_TRIM_M = 0.1
@@ -80,8 +81,8 @@ CAMERA_HZ = 30.0
 
 
 class RehearsalBoard(fake.FakeSrotBoard):
-    def __init__(self, port: int, *, depth_rate=DEPTH_RATE_MPS, yaw_rate=YAW_RATE_DPS):
-        super().__init__(port, bench_motion=True)
+    def __init__(self, port: int, *, depth_rate=DEPTH_RATE_MPS, yaw_rate=YAW_RATE_DPS, params=None):
+        super().__init__(port, bench_motion=True, params=params)
         self.depth_rate = float(depth_rate)
         self.yaw_rate = float(yaw_rate)
         self.named.update({'KILL': 0.0, 'KILL_FAULT': 0.0})
@@ -208,6 +209,7 @@ class FloorBoard(RehearsalBoard):
         self._prim, self._t_report = -1, 0.0
         self.behaviour_rev = 25            # POS_HOLD is 23; every IMU vector in the hull's axes
         self.named.update({'DIST_CAP': 1.0, 'FLOW_CAP': 1.0})
+        self.params.setdefault('MOVE_HOLD_XY', 1.0)       # Hengla's default (srot #254)
         self.drift = drift                 # m/s, floor frame (right, ahead)
         self.pos = [0.0, 0.0]              # true, floor frame: right, ahead at heading 0
         self.vel = [0.0, 0.0]              # true, body frame: forward, starboard
@@ -294,6 +296,7 @@ class FloorBoard(RehearsalBoard):
         self._gone = [0.0, 0.0]
         self._start = (list(self.pos), self.yaw)
         v = float(m.param3) * FULL_SPEED_MPS
+        self._timed_s = float(m.param2)
         ways = {0: (v, 0.0), 1: (-v, 0.0), 2: (0.0, -v), 3: (0.0, v), MOVE_ARC: (v, 0.0)}
         self._timed = ways.get(prim)
         if prim == MOVE_ARC:
@@ -301,7 +304,10 @@ class FloorBoard(RehearsalBoard):
             self._ramp = ('yaw', start, start + float(m.param4) * duration,
                           time.monotonic(), duration)
             self._arc = self._ramp
-        elif prim == MOVE_HOLD and self.flow_fresh():
+        elif self.flow_fresh() and (
+                prim == MOVE_HOLD
+                or prim == fake.MOVE_DIVE and self.params['MOVE_HOLD_XY'] > 0.5
+                or prim == fake.MOVE_TURN and self.params['MOVE_HOLD_XY'] > 1.5):
             self._leg = (0, 0.0, 0.2)
             self._anchor += 1
 
@@ -314,25 +320,27 @@ class FloorBoard(RehearsalBoard):
             self._gone = [0.0, 0.0]
             self._anchor += 1
         self._was_holding = holding
-        want = [0.0, 0.0]
+        want, self._yaw_stick = [0.0, 0.0], 0.0
         if self.armed and not self.killed:
             if self._move is not None and self._leg is not None:
                 want = self._steer(*self._leg, dt)
                 self._judge_leg(now)
             elif self._move is not None and self._timed is not None:
                 want = list(self._timed)
-            elif holding and self.flow_fresh():
-                want = self._steer(0, 0.0, 0.2, dt)
+            elif self._move is None and self.mode in (
+                    fake.MODE_STABILIZE, fake.MODE_DEPTH_HOLD, MODE_POS_HOLD):
+                want = self._sticks(now, holding, dt)
         ramp = self._ramp
         self.gyro_z = (math.radians((ramp[2] - ramp[1]) / ramp[4])
-                       if ramp is not None and ramp[0] == 'yaw' else 0.0)
+                       if ramp is not None and ramp[0] == 'yaw' else self._yaw_stick)
         for i in (0, 1):
             self.vel[i] += (want[i] - self.vel[i]) * min(1.0, dt / HULL_LAG_S)
         # What holds a current off is the current's, so it stays put as the hull turns
         # (pos_hold.h keeps its integrals in the earth's frame too).
         turned, self._trim_yaw = self.yaw - self._trim_yaw, self.yaw
         s, c = math.sin(turned), math.cos(turned)
-        self._trim = [self._trim[0] * c + self._trim[1] * s, self._trim[1] * c - self._trim[0] * s]
+        for v in (self._trim, self._gone):
+            v[:] = [v[0] * c + v[1] * s, v[1] * c - v[0] * s]
         s, c = math.sin(self.yaw), math.cos(self.yaw)
         # The drift is the water's: it adds to the hull's own way through it.
         self.pos[0] += (self.vel[0] * s + self.vel[1] * c + self.drift[0]) * dt
@@ -348,12 +356,31 @@ class FloorBoard(RehearsalBoard):
                 self._link.mav.named_value_int_send(self._boot_ms(), name.encode(), n)
         # 2 = a timed hold move, 1 = POS_HOLD (movement::HoldReport), reported as
         # task_mavlink does: the record, then the pair for older companions.
-        kind = (2 if self._move is not None and self._leg is not None and self._leg[1] == 0.0
+        # 3 = a dive or a turn staying over its point (movement.cpp holdPoint).
+        kind = ((2 if self._prim == MOVE_HOLD else 3)
+                if self._move is not None and self._leg is not None and self._leg[1] == 0.0
                 else 1 if holding and self._move is None else 0)
         if self._flow is not None and (kind != self._hold_kind or now - self._t_hold >= 0.1):
             if kind or self._hold_kind:
                 self._report_hold(kind)
             self._t_hold, self._hold_kind = now, kind
+
+    def _sticks(self, now, holding, dt):
+        """MANUAL_CONTROL, which `drive`, `go_to` and the vision verbs steer with. In POS_HOLD a
+        demand under the deadband moves the held point and a larger one flies the hull,
+        which holds where it is let go (pos_hold.h)."""
+        x, y, _, r = (self._stick[0] if self._stick is not None
+                      and now - self._stick[1] < fake.MANUAL_FRESH_S else (0.0, 0.0, 500.0, 0.0))
+        self._yaw_stick = r / 1000.0 * fake.BENCH_YAW_RPS
+        if holding:                     # the bench board turns only in the other two modes
+            self.yaw = math.remainder(self.yaw + self._yaw_stick * dt, 2 * math.pi)
+        want = [x / 1000.0, y / 1000.0]
+        if max(map(abs, want)) > fake.STICK_DEADBAND or not (holding and self.flow_fresh()):
+            self._gone = [0.0, 0.0]
+            return [v * FULL_SPEED_MPS if abs(v) > fake.STICK_DEADBAND else 0.0 for v in want]
+        for i in (0, 1):
+            self._gone[i] -= want[i] / fake.STICK_DEADBAND * NUDGE_MPS * dt
+        return self._steer(0, 0.0, 0.2, dt)
 
     def _report_hold(self, kind):
         capture, fresh = self._flow[0], self.flow_fresh()
@@ -413,14 +440,19 @@ class FloorBoard(RehearsalBoard):
         planned = None
         if self._prim == MOVE_DISTANCE:
             planned = (self._leg[1], 0.0) if self._leg[0] == 0 else (0.0, self._leg[1])
-        elif self._prim == MOVE_ARC:
-            # The chord of the arc asked for, from rest, in still water.
-            v, (_, h0, h1, _, secs) = self._timed[0], self._arc
+        elif self._timed is not None:
+            # The chord asked for, from rest, in still water: an arc, or a straight timed leg.
+            way_x, way_y = self._timed
+            v, side = way_x or way_y, not way_x
+            _, h0, h1, _, secs = (self._arc if self._prim == MOVE_ARC
+                                  else (None, 0.0, 0.0, None, self._timed_s))
             n, step = 1000, secs / 1000
             way = [(v * (1 - math.exp(-k * step / HULL_LAG_S)), math.radians((h1 - h0) * k / n))
                    for k in range(n)]
             planned = (sum(u * math.cos(h) for u, h in way) * step,
                        sum(u * math.sin(h) for u, h in way) * step)
+            if side:
+                planned = (-planned[1], planned[0])
         if planned is not None:
             self.truth.leg((ahead, right), planned, math.degrees(self._start[1]))
         elif self._prim == MOVE_HOLD:
@@ -570,6 +602,8 @@ def main() -> int:
     ap.add_argument('--floor-kind', choices=('tiles', 'grain', 'lane'), default='tiles')
     ap.add_argument('--drift', type=float, nargs=2, default=(0.0, 0.0), metavar=('RIGHT', 'AHEAD'),
                     help='a current over the floor, m/s (with --floor)')
+    ap.add_argument('--param', action='append', default=[], metavar='NAME=VALUE',
+                    help='a board parameter, as on the vehicle, e.g. MOVE_HOLD_XY=2')
     ap.add_argument('--lens', type=float, nargs=2, metavar=('AHEAD', 'RIGHT'),
                     help="the lens's true place from the hull's middle, m (with --floor); "
                          'default: what frames.yaml says')
@@ -578,7 +612,8 @@ def main() -> int:
     a = ap.parse_args()
     if a.self_test:
         return self_test()
-    rates = {'depth_rate': a.depth_rate, 'yaw_rate': a.yaw_rate}
+    rates = {'depth_rate': a.depth_rate, 'yaw_rate': a.yaw_rate,
+             'params': {n: float(v) for n, v in (p.split('=', 1) for p in a.param)}}
     if a.floor:
         board = FloorBoard(a.port, drift=tuple(a.drift), truth=a.truth, **rates).start()
         threading.Thread(target=film, args=(board, a.floor, a.floor_kind, threading.Event(), a.lens),

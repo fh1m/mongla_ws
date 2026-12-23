@@ -1811,6 +1811,14 @@ takes them up to 0.4 s. Three dropped in a row ended a leg as LOST_VELOCITY. The
 move does. On the 20 deg/s arc that is up to 6 degrees of heading: 3.7 cm of error over a 62 cm chord,
 0.3 cm once the start is taken one report period earlier. Its self-test has the case.
 
+### B-180: the scorer could take a mode change for a leg `REPRODUCED 2026-12-23` **FIXED**
+
+The board's clock and the action's differ by tens of milliseconds, so the first report of a leg can carry a
+time inside the `set_mode` before it. `bottom_track` sends one right before leg 1: the run then had a leg too
+many and failed whole. The scorer now takes each goal's verb from `/arati/doing`. And `pool_record.sh` kept
+almost nothing it reads (no path, no move reports, no holds), so its bags could not be scored: the list now
+has all of it. `test_bottom_track_scorer.py` holds both. (`arati-up` records every topic and was not affected.)
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client

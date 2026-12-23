@@ -130,3 +130,37 @@ def test_a_verb_without_its_own_method_is_on_the_scoreboard():
         m.move_distance(target=2.0, target_name='surge')
     assert [(r['cmd'], r['success']) for r in m._scoreboard] == [
         ('move_distance', True), ('move_distance', False)]
+
+
+def test_a_verb_without_its_own_method_takes_its_fields_in_order():
+    """`move_distance(1.0, 'sway')` raised "<lambda>() takes 0 positional arguments"."""
+    import pytest
+    from arati_planner.client import by_name
+    sent = []
+
+    class Client:
+        last_goal_id = 'abcdef0123'
+
+        def send(self, cmd, **fields):
+            sent.append((cmd, fields))
+            return SimpleNamespace(success=True, message='', final_value=0.0, error_value=0.0)
+
+    m = _board([])
+    m.client = Client()
+    m.move_distance(1.0, 'sway', timeout=20.0)
+    assert sent == [('move_distance', {'target': 1.0, 'target_name': 'sway', 'timeout': 20.0})]
+    with pytest.raises(TypeError, match='target given twice'):
+        by_name('move_distance', (1.0,), {'target': 2.0})
+    with pytest.raises(TypeError, match='9 unnamed arguments'):
+        by_name('move_distance', (1,) * 9, {})
+
+
+def test_a_field_a_verb_does_not_have_is_refused_with_the_ones_it_does():
+    """drive(yaw=0.3) said "'Move_Goal' object has no attribute 'yaw'"."""
+    import pytest
+    pytest.importorskip('arati_interfaces')
+    from arati_planner.client import AratiClient
+    client = AratiClient.__new__(AratiClient)
+    client._interrupt_tripped, client._task_deadline = False, None
+    with pytest.raises(TypeError, match="drive has no 'yaw'; it takes .*yaw_rate"):
+        client.send('drive', yaw=0.3)
