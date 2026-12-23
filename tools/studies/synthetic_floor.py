@@ -391,6 +391,30 @@ def grid():
     return out
 
 
+def blur_sweep(kinds, pairs) -> None:
+    """Does motion blur cost the tracker anything? By blur length, over speed, height and
+    exposure, in clear water and in dim (contrast 0.4, noise 6)."""
+    rng, got = np.random.default_rng(7), {}
+    edges = (2, 5, 10, 15, 20, 30, 50)
+    for kind in kinds:
+        floor = make_floor(kind, rng)
+        for dim, look in (('clear', {'noise': 2.0}), ('dim', {'noise': 6.0, 'contrast': 0.4})):
+            for h in (0.6, 1.2):
+                for v in (0.25, 0.5, 0.8):
+                    for ms in (2, 10, 20, 33):
+                        cond = {**BASE, **look, 'height_m': h, 'speed': v, 'exposure_s': ms / 1000.0,
+                                'dir_deg': rng.uniform(0, 360)}
+                        r = run_condition(floor, cond, rng, pairs, chained=True, step_hz=30.0)
+                        px = v * ms / 1000.0 * F_PX / h
+                        got.setdefault((dim, next(e for e in edges if px < e)), []).append(r)
+    for (dim, edge), rows in sorted(got.items()):
+        errs = [r['err_med'] for r in rows if r['err_med'] is not None]
+        print(f'{dim:5s} blur under {edge:2d} px: {len(rows) * pairs:4d} windows, '
+              f'answered {1 - np.mean([r["refused"] for r in rows]):.2f}, '
+              f'wrong {np.mean([r["wrong_accepted"] for r in rows]):.3f}, '
+              f'err_med {100 * np.median(errs) if errs else float("nan"):.2f} %')
+
+
 def self_test() -> int:
     rng = np.random.default_rng(1)
     floor = make_floor('tiles', rng)
@@ -420,11 +444,15 @@ def main() -> int:
                     help='fly MISSION (legs, a turn, an arc) and score the integrated path, median vs rigid')
     ap.add_argument('--sliding', action='store_true',
                     help='the node\'s sliding window over continuous passes (rate and error per sample)')
+    ap.add_argument('--blur', action='store_true', help='the tracker against motion blur length')
     ap.add_argument('--early-rel', type=float, default=None,
                     help='end each chained window at this relative error (the node\'s adaptive end)')
     a = ap.parse_args()
     if a.self_test:
         return self_test()
+    if a.blur:
+        blur_sweep(a.floors.split(','), a.pairs)
+        return 0
     result = {'f_px': round(F_PX, 1), 'baseline_s': CONTROL_FLOW_BASELINE_S,
               'pairs': a.pairs, 'floors': {}}
     if a.mission:

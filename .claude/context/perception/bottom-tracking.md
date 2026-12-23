@@ -67,10 +67,10 @@ we have not measured.
    bridged (`arati_control/flow_path.py`, `/arati/flow_path`, Batighor's
    Track instrument in the Flow view). It reads a leg's length and drift and a
    square's closure directly.
-4. **Exposure is the camera's to choose and nobody reads it.** Auto exposure
-   with dynamic frame rate, no cap: blur = v t f / h, 7.4 px at 0.5 m/s,
-   20 ms, 1 m. The SAUVC 2027 pool (Singapore Polytechnic, olympic 50 by 25 m)
-   is deeper and darker than our test pools. Open: 4ch.4.
+4. **Exposure is the camera's to choose and nobody reads it.** Auto exposure with dynamic frame
+   rate, no cap: 7.4 px of blur at 0.5 m/s, 20 ms, 1 m. **Measured, and it is not a problem**
+   (§146): 40 px of blur gave no wrong answer. So there is no cap and no refusal: in the SAUVC
+   2027 pool, deeper and darker than our test pools, a long exposure is light the tracker needs.
 5. **One estimator.** Corners vanish on plain tiles, in blur and turbidity;
    then LK refuses and the leg goes blind. **Measured** (§138): on four real
    clips it never did, even at 6 % contrast, and phase correlation answered less.

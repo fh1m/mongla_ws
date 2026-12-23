@@ -216,6 +216,7 @@ is how `recommend()` happened.
 - [143. THE FLOOR UNDER AN OBJECT: TWO FLAT PLANES, AND THE FARTHER ONE IS MEASURED (2026-12-23)](#143-the-floor-under-an-object-two-flat-planes-and-the-farther-one-is-measured-2026-12-23)
 - [144. A CHANGED THRUSTER IS RELEARNT IN SECONDS, FROM THE SIGN OF THE MISS (2026-12-23)](#144-a-changed-thruster-is-relearnt-in-seconds-from-the-sign-of-the-miss-2026-12-23)
 - [145. A DIM FLOOR WAS LOST BECAUSE ITS NOISE READ AS SUN (2026-12-23)](#145-a-dim-floor-was-lost-because-its-noise-read-as-sun-2026-12-23)
+- [146. MOTION BLUR DOES NOT COST THE FLOW TRACKER ANYTHING THAT MATTERS (2026-12-23)](#146-motion-blur-does-not-cost-the-flow-tracker-anything-that-matters-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11015,3 +11016,34 @@ compressed and partly smoothed. No dark pool, and not timed on Kutum (dev box: a
 was 2.1).
 
 **Falsified by.** The flow log naming sun in a pool with a roof.
+
+
+## 146. MOTION BLUR DOES NOT COST THE FLOW TRACKER ANYTHING THAT MATTERS (2026-12-23)
+
+**Question.** The plan (4ch.4) was to refuse frames past a blur budget: auto exposure has no cap, and
+20 ms at 0.5 m/s and 1 m is 7.4 px. Does blur hurt? A refusal is worth building only if long blur
+gives wrong answers, or errors well above the 5 % a leg is allowed.
+
+**Method.** Two ways, both with the true motion known, through the functions the board's path uses.
+Rendered floors: three kinds, 0.6 and 1.2 m, 0.25 to 0.8 m/s, 2 to 33 ms, 1728 windows. Real floor
+pictures from five clips, slid by 30 and 60 px a window and averaged along the slide, 1000 windows.
+
+| real floor pictures, blur | lit: answered, median error | dim (0.4 light, noise 6): answered, median, p95 |
+|---|---|---|
+| none | 100 %, 0.03 % | 100 %, 0.07 %, 0.5 % |
+| 10 px | 100 %, 0.02 % | 100 %, 0.16 %, 1.1 % |
+| 20 px | 100 %, 0.01 % | 100 %, 0.37 %, 1.9 % |
+| 40 px | 100 %, 0.02 % | 92 %, 0.45 %, 2.4 % |
+
+Wrong answers (over 20 % off): none in either set. The rendered floors say the same up to 50 px.
+
+**Why.** Both ends of a window are smeared alike, so they still match each other; only contrast is lost.
+
+**Decision.** No blur refusal and no exposure cap. In a dark pool a long exposure is light, and light
+is what the tracker runs short of (§145).
+
+**Not shown.** Speed or heading changing inside one exposure, where the two ends differ; and blur in
+water. It says nothing about the detector, which blur does hurt.
+
+**Falsified by.** Flow error growing with exposure on a taped leg.
+Reproduce the rendered half: `tools/studies/synthetic_floor.py --blur`.
