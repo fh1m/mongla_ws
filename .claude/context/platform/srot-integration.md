@@ -580,10 +580,10 @@ outputs are *not* evidence of a healthy loop either: a live controller tracking 
 command cannot hold a constant error to three decimals. Both readings support the same
 conclusion for opposite reasons, which is why the conclusion has not moved:
 
-**The depth loop has still never run closed in `AUTO`** (the 2026-08-06/07 water tests closed
-`DEPTH_HOLD` only, and the transition to `AUTO` crashed the board), it gates *every* AUTO move (`move_forward`
-included — there is no depth-free path through AUTO), and the two **armed** bench checks
-in the runbook below remain the gate. "Bar30 fixed" must never be read as "depth verified".
+**Superseded in water, 2026-12-15:** the loop held 0.2 m in `AUTO` (*Second water* below;
+[measured-bars](../measured-bars.md) §124). At the time of this reading it had never run closed there.
+It still runs under *every* AUTO move (`move_forward` included: there is no depth-free path through
+AUTO), so "Bar30 fixed" must never be read as "depth verified".
 **Caution:** Note `|−0.115| < 0.90`, so `check_depth_loop_settled` still passes — it is an
 anti-saturation guard, never a proof the loop works.
 
@@ -702,7 +702,7 @@ otherwise unrecoverable).
 3. **`manual()` per axis:** each of fwd/lat/up/yaw **individually**, direction checked against
    the firmware's `docs/THRUSTER_MAP.md`. A wrong sign is positive feedback — fix it on the
    board (`FRAME_REVERSE` / `MOT_n_DIRECTION`), never in code.
-4. **DEPTH LOOP — MANDATORY, the depth loop has never run closed in `AUTO` (AUDIT R1; see *IN-WATER 2026-08-06* for the one `DEPTH_HOLD` run):**
+4. **DEPTH LOOP — MANDATORY after a firmware change to it.** It held 0.2 m in `AUTO` in water on 2026-12-15 (measured-bars §124); a failsafe ascent has not been tried there:
    - Enter `DEPTH_HOLD`, raise & lower the hull by hand: verticals must push **back toward**
      the latched depth, not away.
    - Force SURFACE (trip the leak input) at depth: the demand must be **ascend**.
@@ -711,7 +711,7 @@ otherwise unrecoverable).
    > auto-enters `AUTO`, and the `AUTO` branch calls `depth::setTarget(md.depth_target)` +
    > `depth::update(...)` underneath **every** primitive (fw `task_control_loop.cpp:236-237`)
    > — there is **no depth-free path through AUTO**. A plain `move_forward` with no
-   > `set_depth` anywhere still runs the unverified loop, and a vertical runaway mid-leg is
+   > `set_depth` anywhere still runs the loop, and a vertical runaway mid-leg is
    > indistinguishable from a buoyancy problem in the water.
    >
    > A successful **in-air** `move_forward` is not partial validation: at ~0 m the latched

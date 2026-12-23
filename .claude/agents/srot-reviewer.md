@@ -27,10 +27,9 @@ finding.
 - **Mode gating.** MANUAL_CONTROL only reaches the thrusters in an accepted mode. `set_mode`
   is best-effort on this wire (no ACK), so a change of mode must be **re-read and verified**.
   AUTO does not exit by itself.
-- **The depth gate.** Anything entering the board's automatic mode runs the depth loop, which
-  has never run closed in AUTO (it closed in DEPTH_HOLD only in the firmware team's 2026-08-06/07
-  water test, on the old hull). Flag a new code path that reaches it without the bench-check gate, or
-  a comment claiming depth hold is verified.
+- **The depth loop.** Anything entering the board's automatic mode runs it. It held 0.2 m in water on
+  2026-12-15 (measured-bars §124); deeper water and a failsafe ascent are not shown. Flag a comment that
+  claims more, and a new path that enters the mode without a healthy barometer.
 - **Absent versus zero.** A missing telemetry value must stay absent (`None`/`NaN`/`--`).
   Flag any default of `0.0` for a reading, and any health decision inferred from the *presence*
   of a value — `VFR_HUD` is not gated on sensor health.

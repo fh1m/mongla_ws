@@ -81,7 +81,7 @@ Ranked from the ledger, filtered to what actually changes the outcome:
 
 | # | move | why it is on this list |
 |---|---|---|
-| 1 | **The depth-sign check** ([B-1](../workbench/BENCH.md)) | the SURFACE failsafe routes through a loop that has never run closed and whose sign was inverted once. Costs a thumb and a disarmed board. If it is wrong, the first emergency dives |
+| 1 | **The depth-sign check** ([B-1](../workbench/BENCH.md)) | the SURFACE failsafe routes through a loop whose sign was inverted once (it held 0.2 m in water on 2026-12-15, measured-bars §124; a failsafe ascent has not been tried). Costs a thumb and a disarmed board. If it is wrong, the first emergency dives |
 | 2 | **Allan variance** ([B-6](../workbench/BENCH.md)) | one overnight run that makes the estimator's entire gate structure mean something |
 | 3 | **Geometric `B` + the scale factor on the wire** (G-11) | removes a 41 % error for ~25 multiply-accumulates, and is the precondition for every published anti-windup design |
 | 4 | **A model pipeline with active selection** (G-16, G-15) | 93.9 % of full performance from 17.9 % of the labels — and the compile is one call now, with a silent-COCO128 trap to guard first |

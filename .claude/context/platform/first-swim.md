@@ -27,7 +27,7 @@ So the run depends on four things only, and each has a check below:
 
 | what | what can go wrong | where it is checked |
 |---|---|---|
-| the board | the automatic mode's depth loop has never run closed under this stack; every move closes it | step 2 |
+| the board | the barometer is unhealthy, or a firmware change broke the depth loop every move runs | step 2 |
 | Kutum | the mission dies when the tether is pulled | step 4 |
 | the thrusters | the mixer is for a different hull, or an axis is inverted | step 2 |
 | the kill switch | power is cut but the board stays armed | step 6 |

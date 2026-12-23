@@ -1,5 +1,7 @@
 # The control-only swim — what the board has to get right
 
+> **Done.** This swim ran on 2026-12-15 (measured-bars §124). The ranking below is what stood before it.
+
 The first run in water uses the board, Kutum and the thrusters, and nothing
 else: dive, swim straight, a clockwise half turn, swim back, then a diver turns
 the kill switch and every thruster stops. No camera steers it and no odometry

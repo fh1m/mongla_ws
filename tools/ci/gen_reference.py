@@ -97,8 +97,8 @@ def launch_args(only: Path | None = None) -> list[tuple[str, str, str, str]]:
 
 def missions_table() -> list[str]:
     """One row per mission: what it is, which models it loads and whether they
-    ship, and which board moves it calls -- each enters AUTO, which closes the
-    depth loop, so each is gated on the two armed bench checks."""
+    ship, and which board moves it calls -- each enters AUTO, which holds
+    depth, so the board refuses each without a healthy barometer."""
     board = board_verbs()
     shipped = {p.stem for p in (ROOT / 'src/arati_vision/models').glob('*.yaml')}
     rows = ['| mission | what it does | models it loads | board moves (depth-gated) |',
@@ -319,7 +319,7 @@ def render() -> str:
           'Run with `ros2 run arati_planner mission <name>`. A model marked *not shipped* is '
           'not in `src/arati_vision/models/`: it arrives on a water day, and until '
           'then the mission refuses at `set_model`. A board move enters AUTO, which '
-          'closes the depth loop: every one is gated on the two armed bench checks '
+          'holds depth: the board refuses every one without a healthy barometer '
           '(CLAUDE.md §2).', '']
     L += missions_table()
     L += ['', '## 4. Node parameters — `declare_parameter`', '',

@@ -26,10 +26,10 @@ Three of the four are settled without ever arming a thruster (§2).
 
 ## 1. Before anything: the two armed bench checks
 
-**The depth loop has never run closed in `AUTO`.** `SROT_MOVE` enters the board's automatic
-mode and **every** primitive there closes the depth loop — including a plain
-`move_forward`. An in-air move is *not* partial validation: at ~0 m, target and
-measurement agree.
+**Every `SROT_MOVE` runs the board's depth loop**, including a plain `move_forward`. It held 0.2 m
+in water on 2026-12-15 (measured-bars §124), so these checks are for this board and this
+firmware, today. An in-air move is *not* partial validation: at ~0 m, target and measurement
+agree.
 
 ```bash
 ros2 run arati_manager bringup_check     # grades and gates; exits non-zero

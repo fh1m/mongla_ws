@@ -13,8 +13,8 @@ Use this to verify:
   - 90-degree yaw_right turns the bow right, not left.
   - move_forward does not crab (if it does, check thruster spin directions).
 
-Every verb here is a SROT_MOVE, which closes the depth loop -- see
-CLAUDE.md §2 for the two armed bench checks that gate it.
+Every verb here is a SROT_MOVE, which holds depth, so the board refuses them all
+without a healthy barometer (CLAUDE.md §2).
 
 Run: ros2 run arati_planner mission demo_square
 """

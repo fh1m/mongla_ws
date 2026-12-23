@@ -37,10 +37,9 @@ There is no third group. A verb the board cannot run does not exist: the manager
 pull request ([`upstream/`](../upstream/README.md)), not a host emulation.
 
 > **Warning: A board-side move can still be denied.** Every on-board primitive runs in the board's
-> automatic mode, which closes the depth loop — and that mode has never run closed in water
-> (the board's 2026-08-06/07 water tests closed `DEPTH_HOLD`, on the old hull, and crashed going to `AUTO`).
-> Until the two bench checks pass, the board may refuse these moves outright. That includes
-> the search creep a vision verb falls back on. See
+> automatic mode, which holds depth, so an unhealthy barometer refuses all of them, the search a
+> vision verb falls back on included. The mode held 0.2 m in water on 2026-12-15
+> ([measured-bars](../measured-bars.md) §124). See
 > [`srot-integration.md`](../platform/srot-integration.md).
 
 ---

@@ -1,18 +1,10 @@
 #!/usr/bin/env python3
 """Prove the depth loop's SIGN on the bench, disarmed, with nothing spinning.
 
-Why this exists. `depth_control.cpp` carries this, verbatim:
-
-    "AUDIT R1 has stood since the beginning: this loop has NEVER run closed,
-     because the Bar30 was not fitted during development."
-
-That comment predates the firmware team's 2026-08-06/07 water test, where the
-loop did close in DEPTH_HOLD on the old hull. It has never closed in AUTO.
-
-The sign WAS inverted -- the old code ran the PID in depth while its output lives
-in altitude, so it "commanded the opposite of what it wanted, on every axis of
-the depth loop". It is fixed, the fix is well argued and cross-checked against
-three independent sources, and it is UNVALIDATED.
+Why this exists. The sign WAS inverted: the old code ran the PID in depth while its output
+lives in altitude, so it "commanded the opposite of what it wanted, on every axis of the depth
+loop". It is fixed, and the loop held 0.2 m in water on 2026-12-15 (measured-bars §124). Run
+this after any firmware change to the loop: a failsafe ascent has not been tried in water.
 
 **The SURFACE failsafe depends on this sign.** A leak, a low thruster battery or
 a GCS loss all route to SURFACE, which calls `depth::update()`. If the sign were
