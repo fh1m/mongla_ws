@@ -562,7 +562,7 @@ def lens_place(pos, heading, lens):
     return pos[0] + lens[0] * s + lens[1] * c, pos[1] + lens[0] * c - lens[1] * s
 
 
-def film(board, pool_m: float, camera, stop, lens=None, props=(), gates=()) -> None:
+def film(board, pool_m: float, camera, stop, lens=None, props=(), gates=(), see_m=math.inf) -> None:
     """Publish what the downward camera sees until `stop` is set. The lens is where
     `frames.yaml` says unless `lens` puts it elsewhere."""
     import rclpy
@@ -577,7 +577,7 @@ def film(board, pool_m: float, camera, stop, lens=None, props=(), gates=()) -> N
     if props or gates:
         import rehearse_props
         threading.Thread(target=rehearse_props.show, daemon=True,
-                         args=(board, pool_m, props, gates, lens, lens_place, stop)).start()
+                         args=(board, pool_m, props, gates, lens, lens_place, stop, see_m)).start()
     try:
         due = time.monotonic()
         while not stop.is_set():
@@ -650,6 +650,8 @@ def main() -> int:
     ap.add_argument('--gate', nargs=6, action='append', default=[],
                     metavar=('CLASS', 'AHEAD', 'RIGHT', 'WIDTH', 'HEIGHT', 'DEPTH'),
                     help='an upright thing the forward detector finds, its middle DEPTH m down')
+    ap.add_argument('--see', type=float, default=math.inf, metavar='M',
+                    help='how far the water lets the forward camera see')
     ap.add_argument('--truth', metavar='FILE',
                     help='write where the hull truly went, for tools/pool/bottom_track_score.py')
     a = ap.parse_args()
@@ -661,7 +663,7 @@ def main() -> int:
         board = FloorBoard(a.port, drift=tuple(a.drift), truth=a.truth, **rates).start()
         threading.Thread(target=film, args=(board, a.floor, FloorCamera(a.floor_kind, sun=a.sun), threading.Event(), a.lens,
                                *([(n, *map(float, at)) for n, *at in some]
-                                 for some in (a.prop, a.gate))),
+                                 for some in (a.prop, a.gate)), a.see),
                          daemon=True).start()
         print('flow_node: ' + ' '.join(f'-p {k}:={v}' for k, v in
                                        flow_parameters(a.floor).items()), flush=True)

@@ -1,4 +1,4 @@
-"""SAUVC 2026 full run: Navigation, Target Acquisition, then (opt-in) the flares.
+"""SAUVC 2026 full run: Navigation, then (opt-in) the flares, then Target Acquisition.
 
 One dive, so the timing bonus is reachable: "(900 - run) x 0.03", and it needs
 two tasks. Each chunk is bounded by `arati.task` and rationed by
@@ -37,6 +37,7 @@ from arati_planner.missions import sauvc_navigation, sauvc_target_acquisition
 from arati_planner.missions.competition_config import (
     SAUVC_DRUM_HOVER_DEPTH_M,
     SAUVC_DRUM_WORST_S,
+    SAUVC_FLARE_BAND_M,
     SAUVC_FLARE_DEFAULT_ORDER,
     SAUVC_FLARE_DEPTH_M,
     SAUVC_FLARE_GAIN,
@@ -53,7 +54,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_SEARCH_DEPTH_M,
     SAUVC_TETHER_PAUSE_S,
 )
-from arati_planner.swim import Ahead
+from arati_planner.swim import Ahead, gone_from
 
 DIVES_TO_M = -min(SAUVC_SEARCH_DEPTH_M, SAUVC_GATE_PASS_DEPTH_M, SAUVC_DRUM_HOVER_DEPTH_M,
                   SAUVC_FLARE_DEPTH_M if SAUVC_FLARES_ENABLED else 0.0)
@@ -68,8 +69,8 @@ _FLARE_CLASS = {'red': 'flare_red', 'yellow': 'flare_yellow', 'blue': 'flare_blu
 # its worst case. The run budget's verdicts and the opening plan both read it.
 _TASKS = {
     'navigation': (15, SAUVC_NAV_BUDGET_S),
-    'target_acquisition': (30, SAUVC_DRUM_WORST_S),
     'flares': (120, SAUVC_FLARES_WORST_S),
+    'target_acquisition': (30, SAUVC_DRUM_WORST_S),
 }
 
 
@@ -103,13 +104,16 @@ def run(arati, log=None):
             arati.note('remaining_tasks',
                         'skipped: navigation prerequisite unconfirmed', success=False)
             return
+        gate = arati.travel()
         arati.note('target_reacquisition', 'skipped: no gripper fitted', success=False)
-        _target_acquisition(arati, log)
+        # The flares stand between the gate and the drums, and a wall 1.6 m behind the
+        # drums: looking ahead for a flare from the drums would end on it.
         if SAUVC_FLARES_ENABLED:
-            _flares(arati, log)
+            _flares(arati, log, gate)
         else:
             arati.note('flares', 'skipped: SAUVC_FLARES_ENABLED is off '
                         '(flare detection range unmeasured)', success=False)
+        _target_acquisition(arati, log, gate)
     finally:
         # Disarm even if surface raises: a hull left armed after a
         # failed surface is the worse outcome (bead 2s8).
@@ -137,18 +141,18 @@ def _navigation(arati, log):
     return passed
 
 
-def _target_acquisition(arati, log):
+def _target_acquisition(arati, log, gate=None):
     v = _worth(arati, 'target_acquisition')
     if not v.attempt:
         return
     try:
         with arati.task('target_acquisition'):
-            sauvc_target_acquisition.acquire(arati, log)
+            sauvc_target_acquisition.acquire(arati, log, gate)
     except TaskAbandoned:
         pass
 
 
-def _flares(arati, log):
+def _flares(arati, log, gate=None):
     v = _worth(arati, 'flares')
     if not v.attempt:
         return
@@ -168,17 +172,17 @@ def _flares(arati, log):
                     arati.note('flares', f'unknown colour {colour!r} skipped',
                                 success=False)
                     continue
-                bump(arati, cls)
+                bump(arati, cls, SAUVC_FLARE_BAND_M - gone_from(arati, gate)[0])
     except TaskAbandoned:
         pass
 
 
-def bump(arati, cls):
-    """Find one flare, run the bow into it by a measured leg, and back off."""
+def bump(arati, cls, band_m=SAUVC_FLARE_SEARCH_M):
+    """Find one flare at most `band_m` ahead, run the bow into it by a measured leg, back off."""
     arati.set_classes(cls, node=_FWD)
     hit = arati.vision.touch(cls, camera='forward', width=SAUVC_FLARE_WIDTH_M,
                              gain=SAUVC_FLARE_GAIN, duration=SAUVC_FLARE_TOUCH_S,
-                             fallback=Ahead(arati, SAUVC_FLARE_SEARCH_M))
+                             fallback=Ahead(arati, min(SAUVC_FLARE_SEARCH_M, band_m)))
     # Nothing watches the ball fall, so a push is an attempt, not a score.
     if hit.committed:
         arati.note(cls, 'contact attempted; knock-off not confirmed')

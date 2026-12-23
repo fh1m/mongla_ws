@@ -40,20 +40,24 @@ flow, and hold depth too.
 from arati_planner.missions.competition_config import (
     SAUVC_ALIGN_GAIN,
     SAUVC_DROPPER_CHANNEL,
+    SAUVC_DRUM_AHEAD_M,
     SAUVC_DRUM_ALIGN_S,
     SAUVC_DRUM_CENTRE_ERR_PX,
     SAUVC_DRUM_CLASS,
+    SAUVC_DRUM_FIND_S,
     SAUVC_DRUM_HOVER_DEPTH_M,
     SAUVC_DRUM_RECHECK_S,
+    SAUVC_DRUM_RIGHT_M,
     SAUVC_DRUM_SETTLE_S,
     SAUVC_DRUM_SEARCH_M,
 )
-from arati_planner.swim import Ahead
+from arati_planner.swim import Ahead, gone_from, swim
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
 
 _TASK = 'target_acquisition'
 _DWN = '/arati_detector_downward'
+_FWD = '/arati_detector_forward'
 _MODEL = 'sauvc_sim'
 
 
@@ -62,8 +66,9 @@ def run(arati, log=None):
     acquire(arati, log)
 
 
-def acquire(arati, log=None):
-    """Hover over the blue drum and release. Assumes armed and past the gate."""
+def acquire(arati, log=None, gate=None):
+    """Hover over the blue drum and release. Assumes armed and past the gate: `gate` is the
+    `arati.travel()` taken there, else this is the place."""
     # Asked BEFORE the dive to hover depth: no motion spent on a task that
     # cannot see. The skip-or-abort answer is configured (CAMERA_REQUIRED).
     if not arati.camera_usable('downward', task='SAUVC drum drop'):
@@ -74,6 +79,7 @@ def acquire(arati, log=None):
                     'skipped before diving', success=False)
         return
     arati.set_depth(SAUVC_DRUM_HOVER_DEPTH_M, timeout=30)
+    _go_above(arati, gate)
     arati.use_camera('downward')
     try:
         arati.set_model(_MODEL, node=_DWN)
@@ -120,3 +126,23 @@ def acquire(arati, log=None):
                             success=False)
     finally:
         arati.use_camera('forward')
+
+
+def _go_above(arati, gate=None):
+    """Find the drum with the forward camera and swim over it. Never seen ahead, the search
+    has still gone the way to the mat, and the downward camera looks from there."""
+    forward, right = gone_from(arati, gate)
+    if abs(SAUVC_DRUM_RIGHT_M - right) > 0.3:
+        swim(arati, SAUVC_DRUM_RIGHT_M - right, axis='sway')
+    ahead = Ahead(arati, SAUVC_DRUM_AHEAD_M - forward)
+    found = None
+    if arati.camera_usable('forward', task='SAUVC drum search'):
+        arati.use_camera('forward')
+        arati.set_model(_MODEL, node=_FWD)
+        arati.set_classes(SAUVC_DRUM_CLASS, node=_FWD)
+        found = arati.vision.over(SAUVC_DRUM_CLASS, gain=SAUVC_ALIGN_GAIN,
+                                  duration=SAUVC_DRUM_FIND_S, fallback=ahead)
+    if not (found and found.committed):
+        arati.note(_TASK, f'not found ahead ({found.reason if found else "no forward camera"}): '
+                    'looking down from the end of the search', success=False)
+        ahead.finish()

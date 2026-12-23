@@ -101,8 +101,8 @@ While a mission runs, the runner publishes its file on `/arati/mission/source` a
 every verb, the line of that file that sent it on `/arati/mission/line` (both latched JSON,
 `mission.MissionText`); Batighor's mission view shows the text with that line marked.
 
-`sauvc_full` is the current shape of a full run: the gate, then the drum, then — optionally —
-the flares. One dive, budgeted, each task bounded by a deadline, every outcome recorded.
+`sauvc_full` is the current shape of a full run: the gate, then — optionally — the flares, then
+the drum, which stands behind them. One dive, budgeted, each task bounded by a deadline, every outcome recorded.
 The gate admits the later tasks only on an `ESTIMATED_CROSSING`; `navigate()` returns a
 `NavOutcome` whose tier (`ESTIMATED_CROSSING`, `COMMIT_UNVERIFIED`, `BLIND_TRANSIT`,
 or the vision verb's own miss) is what the scoreboard records (#518). None of
@@ -168,7 +168,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `missions/pool_day_practice.py` | Pool day practice run: Gate → Slalom → Torpedo → Bin. |
 | `missions/pool_day_torpedo.py` | Pool day torpedo practice: align → approach → fine-lock → fire. |
 | `missions/pool_route.py` | dive, hold, forward, turn round clockwise, forward, hold, surface. |
-| `missions/sauvc_full.py` | SAUVC 2026 full run: Navigation, Target Acquisition, then (opt-in) the flares. |
+| `missions/sauvc_full.py` | SAUVC 2026 full run: Navigation, then (opt-in) the flares, then Target Acquisition. |
 | `missions/sauvc_navigation.py` | SAUVC 2026 Navigation — swim through the red/green gate. THE mandatory task. |
 | `missions/sauvc_qualification.py` | SAUVC Qualification — through the hanging gate, U-turn, back through it. |
 | `missions/sauvc_target_acquisition.py` | SAUVC 2026 Target Acquisition — drop the ball into the BLUE drum. 30 points. |

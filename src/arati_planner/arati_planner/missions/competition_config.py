@@ -246,16 +246,23 @@ SAUVC_DRUM_HOVER_DEPTH_M = -0.7   # hover height for the drop. Drums stand on th
                                   # camera's in-water footprint at that height --
                                   # measure before moving it.
 SAUVC_DRUM_CENTRE_ERR_PX = 30     # how tightly to centre over the 0.60 m mouth
+# The rulebook's figure (not to scale) puts the drums' mat 8 to 10 m past the gate, its 8 m
+# row across the way in, and the blue one anywhere in it. So the forward camera finds it.
+SAUVC_DRUM_RIGHT_M       = 0.0    # the mat's middle from the gate's, metres to the right:
+                                  # survey it on the day, the figure's gate stands anywhere
+SAUVC_DRUM_AHEAD_M       = 7.0    # how far to swim while the forward camera looks: the mat's
+                                  # near edge less the 3 m where a drum leaves its picture.
+                                  # Counted from the gate, like the metres to the right
+SAUVC_DRUM_FIND_S        = 120.0  # to see it ahead and line up on it, all looks and hops
 SAUVC_DRUM_ALIGN_S       = 60.0   # budget for the downward centring
-SAUVC_DRUM_SEARCH_M      = 6.0    # how far ahead to look: what 60 s holds at 0.2 m/s with a
-                                  # 2.3 s look each metre, less 15 s to centre
+SAUVC_DRUM_SEARCH_M      = 1.5    # how far on the downward camera looks once above it
 SAUVC_DRUM_SETTLE_S      = 3.0    # settle over the drum before releasing
 SAUVC_DRUM_RECHECK_S     = 5.0    # re-centre after the settle; no drum, no drop
 SAUVC_DROPPER_CHANNEL    = None   # set below, from DROPPER_1_CHANNEL (B53)
 
 # ── SAUVC combinator (sauvc_full) ─────────────────────────────────────────────
 SAUVC_RESERVE_S          = 45.0   # surface + disarm allowance, never offered to a task
-SAUVC_DRUM_WORST_S       = 90.0   # hover dive + downward align + settle + release
+SAUVC_DRUM_WORST_S       = 230.0  # finding it, 4 m over it, downward align, settle, release
 
 # Task 4, Communication & Localization: 20 per bump flare, +60 for all three in
 # the order sent over LoRa. OFF by default. A 16 mm pole at the 10 px floor is
@@ -270,7 +277,9 @@ SAUVC_FLARE_DEPTH_M      = -1.23  # the poles are 0.8 m tall, so their tops are 
                                   # SAUVC_MAX_DEPTH_M allows with a dive's overshoot (0.12 m)
 SAUVC_FLARE_WIDTH_M      = 0.016  # "80cm tall, ~1.6cm in diameter"
 SAUVC_FLARE_TOUCH_S      = 90.0   # to find one and centre on it, looks between hops included
-SAUVC_FLARE_SEARCH_M     = 4.0    # how far ahead to look for each
+SAUVC_FLARE_SEARCH_M     = 4.0    # how far ahead to look for each...
+SAUVC_FLARE_BAND_M       = 5.0    # ...and for all of them, from where the gate was left: the
+                                  # figure's band ends there, and the drums and a wall follow
 SAUVC_FLARE_GAIN         = 25     # slow: a bump, not a ram
 SAUVC_FLARE_LEGS_S       = 25.0   # the bump and the way back, 1.2 m and 0.8 m at 0.2 m/s, doubled
 SAUVC_FLARES_WORST_S     = SAUVC_FLARE_LISTEN_S + 3 * (SAUVC_FLARE_TOUCH_S + SAUVC_FLARE_LEGS_S)

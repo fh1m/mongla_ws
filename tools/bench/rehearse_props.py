@@ -139,9 +139,10 @@ class Detector:
             model_identity=self.set['active_model']))
 
 
-def show(board, pool_m, props, gates, lens, place, stop) -> None:
+def show(board, pool_m, props, gates, lens, place, stop, see_m=math.inf) -> None:
     """Publish what each camera's detector would, until `stop`. `place(pos, yaw, lens)` is where
-    a lens is over the floor: the downward one is at `lens`, the forward where `frames.yaml` says."""
+    a lens is over the floor: the downward one is at `lens`, the forward where `frames.yaml` says.
+    The water shows the forward camera nothing further than `see_m`."""
     import threading
 
     from arati_localization import frames
@@ -173,7 +174,8 @@ def show(board, pool_m, props, gates, lens, place, stop) -> None:
         below = [(n, floor_box(down.rays, (a, r), size, under, yaw, max(0.1, pool_m + depth)))
                  for n, a, r, size in props]
         front = [(n, upright_box(ahead_cam.rays, (a, r), w, h, -at - depth, eye, yaw))
-                 for n, a, r, w, h, at in gates]
+                 for n, a, r, w, h, at in gates
+                 if math.hypot(*from_lens((a, r), eye, yaw)) <= see_m]
         stop.wait(DETECT_S)
         down.publish(below, stamp)
         ahead_cam.publish(front, stamp)

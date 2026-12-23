@@ -1893,6 +1893,13 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-195: a drum off the gate's line was never found `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+The drum task swam 6 m straight on with only the downward camera, which sees 0.6 m to a side; the mat is 8 m wide and
+8 to 10 m past the gate. `vision.over` finds the drum with the forward camera and swims over it. The full run also met
+the drums before the flares that stand in front of them. `test_sauvc_target_acquisition.py`, `test_sauvc_full.py`,
+measured-bars 156.
+
 ### B-187: the SAUVC search went 6 cm at a time `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 
 `creep_forward` ran 0.6 s between looks of 2.3 s, so a minute's search covered 1.2 m, and the blind transit

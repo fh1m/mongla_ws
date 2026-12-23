@@ -180,6 +180,21 @@ if not hit.committed:
 `ESTIMATED_CROSSING` says the bow went past where the pole was read to stand. Nothing on the hull feels a
 contact. Rehearsed only (measured-bars 155).
 
+### Above something on the floor: `arati.vision.over`
+
+The forward camera sees a drum metres away and to the side, the downward one only within about 0.6 m of it. `over`
+centres on `lat` with the forward camera, closes in by halves as `touch` does, and swims the measured rest until the
+downward lens is above it. Then align with the downward camera, because the place was read and not seen:
+
+```python
+found = arati.vision.over('drum_blue', gain=30, duration=120, fallback=Ahead(arati, 7.0))
+if found.committed:
+    arati.use_camera('downward')
+    arati.vision.align('drum_blue', camera='downward', lat=0, fwd=0, err=30)
+```
+
+The width comes from `target_geometry.yaml` unless `width=` is given. Rehearsed only (measured-bars 156).
+
 ### The never-fail contract
 
 Neither verb raises, and neither aborts a mission. The server always returns `success=True`;

@@ -226,6 +226,7 @@ is how `recommend()` happened.
 - [153. A PROP FIX PLACES THE HULL, NOT THE LENS, AND A CUT-OFF PROP GIVES NO RANGE (2026-12-23)](#153-a-prop-fix-places-the-hull-not-the-lens-and-a-cut-off-prop-gives-no-range-2026-12-23)
 - [154. THE FLOOR READ THROUGH MOVING LIGHT, FROM THE WHOLE PICTURE (2026-12-23)](#154-the-floor-read-through-moving-light-from-the-whole-picture-2026-12-23)
 - [155. THREE FLARES BUMPED, AND THE WHOLE SAUVC RUN IN ONE DIVE (2026-12-23)](#155-three-flares-bumped-and-the-whole-sauvc-run-in-one-dive-2026-12-23)
+- [156. THE DRUM FOUND FROM THE GATE, AND THE FLARES BEFORE IT (2026-12-23)](#156-the-drum-found-from-the-gate-and-the-flares-before-it-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11457,3 +11458,32 @@ received by radio here. A pole more than about 0.4 m to the side of the lane is 
 hull must be brought there. When poles stand in line the search for the next brushes the last one again (seen in two of
 the three flights). The task stays off (`SAUVC_FLARES_ENABLED`). **Falsified by** a pole in water that the detector reports steadily
 and the hull does not touch.
+
+## 156. THE DRUM FOUND FROM THE GATE, AND THE FLARES BEFORE IT (2026-12-23)
+
+**Question.** The rulebook's figure puts the drums' mat 8 to 10 m past the gate, its 8 m row across the way in. Does the
+drum task find a blue drum off the gate's line? The bar, set first: the marker is released inside the 60 cm mouth.
+
+**Method.** `tools/bench/rehearse_run.sh` on the dev PC, floor 1.9 m, 3 cm/s across, the drum 9.5 m ahead and 2.4 m to
+the left, drawn for both cameras (`--prop` and `--gate drum_blue`). `--see 5`: the forward camera sees nothing past 5 m.
+
+| flight | result | lens from the drum's middle at release | time |
+|---|---|---|---|
+| before: 6 m straight ahead, looking down | never seen, ball held | - | 85 s |
+| `vision.over`, unlimited sight | released | 2.1 cm | 174 s |
+| `vision.over`, `--see 5` | released | 2.2 cm | 173 s |
+| the same, with the 8 s look | released | 2.4 cm | 160 s |
+| the whole run: gate, three flares, drum (drum 9.5 m past the gate, 2.1 m left) | 3 of 3 flares, released | 2.0 cm | 388 s |
+
+**The order.** The flares stand between the gate and the drums, and the far wall 1.6 m behind the drums, so the flares come
+first and both tasks count their metres from the gate.
+
+**The constants.** A drum leaves the forward picture about 3 m short, and the verb then waited out its budget for it (22 to
+67 s). Fourteen looks that did find their target took 2.0 to 3.6 s, so `LOOK_S` is 8 s, about twice the slowest.
+The whole run's 388 s include one such wait and ten legs interrupted for lack of flow: another program held three cores
+then, and the eight flights before it had 0 or 1.
+
+**Not shown.** No water, no board, no real detector: whether the model sees a drum at 5 m, obliquely, is unmeasured. Red
+drums beside the blue one were not drawn. With flares on, the worst-case plan (`RunBudget.plan`) has no time left for the
+drum; the flights used under half of it. **Falsified by** a blue drum in water that the forward camera reports and the hull
+does not end above.
