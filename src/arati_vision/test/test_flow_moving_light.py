@@ -2,7 +2,7 @@
 
 The floor is fine grain at a known shift; the light is a few broad bright lines with a
 motion of their own, which is what the corner tracker follows. WholePicture and
-LightWatch are read alone, then through the node's own board path. The physics (waves,
+LightWatch are read alone, then through the node's own board path. `LightWitness` is what is left where no floor can be read. The physics (waves,
 refraction, a real camera's faults) is in tools/studies/moving_light.py.
 """
 import time
@@ -15,6 +15,7 @@ pytest.importorskip('sensor_msgs.msg')
 
 from arati_vision.flow.flow_math import Intrinsics  # noqa: E402
 from arati_vision.flow.flow_light import TRY_AGAIN_S  # noqa: E402
+from arati_vision.flow.light_witness import BENT_S, LEFT_OVER, PATCHES, LightWitness  # noqa: E402
 from arati_vision.flow.whole_picture import (  # noqa: E402
     DOUBT_S, LightWatch, Reading, WholePicture)
 from arati_vision.optics import RefractiveRectifier  # noqa: E402
@@ -43,13 +44,21 @@ def _moved(img, dx, dy, turn=0.0):
                           borderMode=cv2.BORDER_REFLECT)
 
 
-def _film(n, floor=(0.0, 0.0), light=None, turn=0.0, pattern=0.0, noise=1.5, grain=1.0, seed=5):
-    """`n` frames: px a frame of the floor and of the light, rad a frame of turn."""
+def _bent(by):
+    """The light's lines, each part drifted its own way."""
+    y, x = np.mgrid[0:LINES.shape[0], 0:LINES.shape[1]].astype(np.float32)
+    far = 60.0 * by
+    return cv2.remap(LINES, x + far * np.sin(y / 23.0) * 4, y + far * np.sin(x / 19.0) * 4, cv2.INTER_LINEAR)
+
+
+def _film(n, floor=(0.0, 0.0), light=None, turn=0.0, pattern=0.0, noise=1.5, grain=1.0, seed=5, bend=0.0):
+    """`n` frames: px a frame of the floor and of the light, rad a frame of turn. `bend` is how
+    far light spreads out of shape in a frame."""
     rng, out = np.random.default_rng(seed), []
     for k in range(n):
         img = 90 + grain * _moved(GRAIN, floor[0] * k, floor[1] * k, turn * k)
         if light is not None:
-            img = img + _moved(LINES, light[0] * k, light[1] * k)
+            img = img + _moved(_bent(bend * k) if bend else LINES, light[0] * k, light[1] * k)
         img = img + pattern * PATTERN + rng.normal(0, noise, (H, W))
         out.append(np.clip(img, 0, 255).astype(np.uint8))
     return out
@@ -278,3 +287,74 @@ def test_only_a_shift_with_the_turn_taken_out_can_be_caught_lying(fitted):
     _, node = _through_the_node(_film(16, floor=(0.0, 1.0), turn=-0.5 / 30), caustics=True, yaw_rate=0.5,
                                 tracked=((20.0, 0.0), 0.1, 0.12, 40, fitted))
     assert node._light_moves(node._light_tracked[0]) is fitted
+
+
+# ── a floor too faint to be read: only the pictures can say the tracker is wrong ──
+
+def test_where_no_floor_can_be_read_light_is_silence_and_not_a_speed(monkeypatch):
+    # With no reading nothing contradicts the tracker (B-191): only what is left over does.
+    monkeypatch.setattr(WholePicture, 'step', lambda self, *a: None)
+    frames = _film(31, floor=(0.0, 1.0), light=(5.0, 0.0), grain=0.05, bend=0.012)
+    fooled, _ = _through_the_node(frames, caustics=False)
+    assert len(fooled) >= 8, 'the light must fool the tracker'
+    told, node = _through_the_node(frames, caustics=True)
+    assert len(told) == 0 and node._n_unborne >= 8
+
+
+def test_a_floor_under_the_cameras_noise_is_read_through_moving_light():
+    # Votes from detail that is only noise hid it (measured-bars 158).
+    got = _readings(_film(16, floor=(0.5, 2.0), light=(5.0, 0.0), grain=0.35, noise=3.0, bend=0.012))
+    assert len(got) >= 4
+    for r in got:
+        assert np.hypot(r.dx - 2.0, r.dy - 8.0) < 0.5
+
+
+@pytest.mark.parametrize('grain', [1.0, 0.5])
+def test_a_faint_floor_in_even_light_is_still_heard(grain):
+    frames = _film(31, floor=(0.5, 2.0), grain=grain)
+    off, _ = _through_the_node(frames, caustics=False)
+    on, node = _through_the_node(frames, caustics=True)
+    assert len(on) >= len(off) >= 8 and node._n_unborne == 0
+
+
+def _verdicts(frames, said, turn=None):
+    """The witness's word on a tracker that says `said` px a frame, over four-frame windows."""
+    witness, out = LightWitness(), []
+    for k, f in enumerate(frames):
+        witness.see(f, k / 30)
+        if k >= 4 and k % 2 == 0:
+            out.append(witness.bears_out((4 * said[0], 4 * said[1]), 4 / 30, turn))
+    return out, witness
+
+
+def test_a_true_shift_leaves_nothing_over_and_a_false_one_does():
+    frames = _film(21, floor=(0.5, 2.0), light=(0.5, 2.0))
+    out, witness = _verdicts(frames, (0.5, 2.0))
+    assert all(out) and witness.left_over < LEFT_OVER / 2
+    out, witness = _verdicts(frames, (3.0, 2.0))
+    assert not any(out) and witness.left_over > LEFT_OVER
+
+
+def test_a_floor_seen_between_the_lights_bears_the_tracker_out_once_light_would_have_bent():
+    frames = _film(21, floor=(0.5, 2.0), light=(5.0, 0.0), grain=8.0, bend=0.012)
+    out, witness = _verdicts(frames, (0.5, 2.0))
+    assert witness.left_over > LEFT_OVER and witness.patches >= PATCHES
+    first = next(k for k, ok in enumerate(out) if ok)
+    assert (4 + 2 * first) / 30 >= BENT_S, 'a patch of light matches over less'
+    assert all(out[first:])
+
+
+def test_a_turn_is_carried_along():
+    # Bright lines painted on the floor, turning with it.
+    frames = [np.clip(90 + _moved(LINES, 0, 0, 0.02 * k), 0, 255).astype(np.uint8) for k in range(21)]
+    assert all(_verdicts(frames, (0.0, 0.0), lambda t0, t: 0.02 * 30 * (t - t0))[0])
+    assert not all(_verdicts(frames, (0.0, 0.0))[0])
+
+
+def test_a_silent_tracker_starts_the_witness_afresh():
+    frames, witness = _film(40, floor=(0.5, 2.0)), LightWitness()
+    for k, f in enumerate(frames):
+        witness.see(f, k / 30)
+        if k in (6, 8, 30):         # nothing said in between, and it moved otherwise for all we know
+            assert witness.bears_out((2.0, 8.0), 4 / 30)
+            assert len(witness._said) == {6: 1, 8: 2, 30: 1}[k]

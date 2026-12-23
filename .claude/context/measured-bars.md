@@ -228,6 +228,7 @@ is how `recommend()` happened.
 - [155. THREE FLARES BUMPED, AND THE WHOLE SAUVC RUN IN ONE DIVE (2026-12-23)](#155-three-flares-bumped-and-the-whole-sauvc-run-in-one-dive-2026-12-23)
 - [156. THE DRUM FOUND FROM THE GATE, AND THE FLARES BEFORE IT (2026-12-23)](#156-the-drum-found-from-the-gate-and-the-flares-before-it-2026-12-23)
 - [157. A CURVE A CURRENT DOES NOT BEND, AND TIMED LEGS THAT LEAN ON IT (2026-12-23)](#157-a-curve-a-current-does-not-bend-and-timed-legs-that-lean-on-it-2026-12-23)
+- [158. A FLOOR FAINTER THAN THE CAMERA'S NOISE, READ THROUGH MOVING LIGHT (2026-12-24)](#158-a-floor-fainter-than-the-cameras-noise-read-through-moving-light-2026-12-24)
 <!-- contents:end -->
 
 ---
@@ -11424,9 +11425,8 @@ too. It shows no harm. The evidence for the gain is the drawn light, whose physi
 two agree it is read twice a second, and while the tracker is doubted that one runs 0.3 s in every 3. Kutum's
 cost is **not measured**.
 
-**Unsolved.** A floor whose grain is weaker than the camera's own noise is not read, and with no reading to catch it the
-tracker is still believed there, so the light's speed goes out. The signs on the day are `light=0` in the flow log and
-a speed with the hull held still. Then do not fly measured legs.
+**Unsolved then, solved in section 158:** a floor whose grain is weaker than the camera's own noise was not read, and
+with no reading to catch it the tracker was believed there, so the light's speed went out.
 **Not shown:** any of it in water, or outdoors with the hull still (arati-4ch.6). **Falsified by** a sunlit pool where a hull held
 still against the wall reads more than 1 cm/s with `light=` counting in the flow log.
 
@@ -11518,3 +11518,76 @@ degrees ended 3.7 cm from where it was asked, 1.7 cm off its arc at worst. The 1
 
 **Not shown:** water, or a board. A timed leg leans only on what a hold or measured leg learnt in the last 60 s; the first
 leg of a dive rides the current. **Falsified by** a taped curve in a pool with a current that ends more than 10 cm off.
+
+---
+
+## 158. A FLOOR FAINTER THAN THE CAMERA'S NOISE, READ THROUGH MOVING LIGHT (2026-12-24)
+
+**Question.** Section 154 left faint floors unread in sun, and the board was told the light's speed there. **Bar**, set
+first: with sun, wrong by more than 2 cm/s in at most 5 % of the windows answered, in every drawn case; without sun, no
+case answered 5 points less often than the tracker alone.
+
+**What hid the floor was the vote.** Phase correlation counted every detail size once, and on a faint floor most sizes
+hold only noise. A quarter of the picture finds the true shift as its strongest answer, in percent of windows (40 a case,
+grain at 0.35):
+
+| sizes that vote (cycles a pixel) | tiles | grain |
+|---|---|---|
+| all, as in section 154 | 8 | 0 |
+| 0.03 to 0.12 | 100 | 98 |
+| **0.05 to 0.15** | **100** | **98** |
+| 0.05 to 0.20 | 95 | 85 |
+| 0.12 to 0.30 | 0 | 0 |
+
+Of the three bands run through the whole reader on 13 cases, 0.05 to 0.15 answered the faint floors most often. **It is not
+right for every floor**: on a real clip (octagon_1, farther from its floor) it answered no run where the old vote answered
+5 of 9. So the band votes first, and all sizes only when the band gives no answer (4 of 9 there, none over 3 px off).
+
+**Drawn light** (`tools/studies/moving_light.py --first-seed 100`, seeds not used to choose anything, 48 windows a row;
+answered / median cm/s / wrong of those answered), on the code as shipped:
+
+| case | floor | tracker | what the board hears |
+|---|---|---|---|
+| sun | tiles | 50 % / 40.53 / 100 % | 100 % / 0.07 / 0 % |
+| sun | grain | 42 % / 39.90 / 100 % | 100 % / 0.07 / 0 % |
+| steep waves | grain | 44 % / 39.85 / 100 % | 100 % / 0.09 / 0 % |
+| camera noise 10 grey levels | grain | 42 % / 39.85 / 100 % | 100 % / 0.15 / 0 % |
+| turning at 30 deg/s | grain | 35 % / 42.07 / 100 % | 100 % / 0.07 / 0 % |
+| grain below the noise | tiles | 33 % / 39.69 / 100 % | 94 % / 0.24 / 0 % |
+| grain below the noise | grain | 42 % / 39.45 / 100 % | 71 % / 0.23 / 0 % |
+| the same behind a fixed pattern | tiles | 33 % / 39.04 / 100 % | 83 % / 0.28 / 0 % |
+| the same behind a fixed pattern | grain | 46 % / 39.50 / 100 % | 56 % / 0.32 / 0 % |
+| no sun | both | 100 % / 0.03 / 0 % | 100 % / 0.03 / 0 % |
+| no sun, dim and noisy | grain | 96 % / 0.36 / 0 % | 100 % / 0.38 / 0 % |
+| no sun, faint behind a fixed pattern | grain | 92 % / 0.36 / 14 % | 100 % / 0.25 / 4 % |
+
+All 22 rows with sun had no wrong answer, and none without sun was answered less often than by the tracker. **The bar is
+met, except where there is no floor at all**, only a camera's fixed pattern: 8 to 67 % answered and nearly all of it wrong.
+
+**Where even that cannot read** (`flow/light_witness.py`): an earlier picture is carried along by what the tracker says and
+compared with the new one. In even light 1 to 2 % of the mean brightness is left over, in moving light 14 % and more; the
+line is `LEFT_OVER` 0.10. Real clips leave 5 to 30 % while the tracker is right, so there six patches of 40 px must still match
+and move as one body. Over less than `BENT_S` 0.35 s light has not bent, and 71 of 97 false answers passed; over 0.4 s,
+6 of 98. With and without it, sun, 48 windows each, wrong answers sent:
+
+| grain, of the usual | tiles, without | tiles, with | grain, without | grain, with |
+|---|---|---|---|---|
+| 0.35 behind a fixed pattern | 0 | 0 | 3 | 0 |
+| 0.2 | 16 | 0 | 12 | 2 |
+| 0.1 | 19 | 2 | 13 | 2 |
+| 0.2, camera noise 8 | 16 | 0 | 8 | 1 |
+
+**Real light** (`--clips`, 60 starts, whole runs of 0.53 s with a SIFT truth). octagon_1: the tracker is over 3 px off in 4 of
+9; its samples the pictures bear out, in 1 of 5; the whole picture, in none of 4; together, in 2 of 8. bin+oct_1, with the
+old vote: 4 of 12, 1 of 3, 1 of 6 and 3 of 9. Few runs, and a small gain.
+
+**The other constants.** A fixed pattern's answer reaches `PATTERN_PX` 4 now that the peak is wider: at 2, two of 24 were wrong,
+at 4 and 6 none. The band's quarters must fit within 0.5 px: true answers on the faintest floor fit within 0.24 nine times in
+ten, and light it was fooled by in a test, 0.75.
+
+**Tried and wrong:** that JPEG hides the faint floor. With no JPEG at all the old vote read none of it either.
+
+**Cost** on the dev PC, with other work running: 0.5 ms a frame, and 2 ms a check in even light, 12 in sun. Kutum's is **not measured**.
+
+**Not shown:** water, or a sunlit pool with a still hull (arati-4ch.6). **Falsified by** a hull held still in a sunlit pool that
+reads more than 1 cm/s.

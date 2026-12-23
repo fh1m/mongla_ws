@@ -30,6 +30,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import synthetic_floor as sf  # noqa: E402
 
+from arati_vision.flow.light_witness import LightWitness  # noqa: E402
 from arati_vision.flow.whole_picture import LightWatch, WholePicture  # noqa: E402
 
 HZ, WINDOW, HEIGHT_M, WATER_M = 30.0, 4, 0.9, 1.6
@@ -140,19 +141,28 @@ def film(kind, case, spread, speed, rng, frames=28):
 
 
 def answers(frames, yaw=0.0):
-    """Per window: the tracker's px shift, the whole picture's, and the two together, or None.
-    `yaw` is what the gyro says the picture turns at, rad/s, x toward y."""
+    """Per window: the tracker's px shift, the same when the picture bears it out, the whole
+    picture's, and what the board is told, or None. `yaw` is what the gyro says the picture turns at, rad/s, x toward y."""
     whole, watch, read, out = WholePicture(sf.CONTROL_FLOW_BASELINE_S), LightWatch(), {}, []
+    witness, middle = LightWitness(), ((sf.W - 1) / 2, (sf.H - 1) / 2)
+    turn = lambda t0, t: yaw * (t - t0)  # noqa: E731
     for k, f in enumerate(frames):
-        read[k] = whole.step(f, k / HZ, None, lambda t0, t: yaw * (t - t0),
-                             ((sf.W - 1) / 2, (sf.H - 1) / 2))
+        read[k] = whole.step(f, k / HZ, None, turn, middle)
+    kept = iter(enumerate(frames))
     for k in range(0, len(frames) - WINDOW, WINDOW):
         got, _ = sf.control_flow(frames[k:k + WINDOW + 1], DT, 1.0, chained=True)
         px = None if got is None else (-got[1] * sf.F_PX * DT, got[0] * sf.F_PX * DT)
         r = read[k + WINDOW]
         shift = None if r is None else (r.dx, r.dy)
+        t = (k + WINDOW) / HZ
+        for n, f in kept:
+            witness.see(f, n / HZ)
+            if n == k + WINDOW:
+                break
+        borne = px is not None and witness.bears_out(px, DT, turn, middle)
         use = r is not None and watch.judge(r, px, DT)
-        out.append((px, shift, shift if use else None if watch.doubts((k + WINDOW) / HZ) else px))
+        trusted = px if borne and not watch.doubts(t) else None
+        out.append((px, px if borne else None, shift, shift if use or trusted is None else trusted))
     return out
 
 
@@ -168,12 +178,12 @@ def drawn(job):
     return name, kind, rows
 
 
-WHO = ('tracker', 'whole picture', 'together')
+WHO = ('tracker', 'tracker, borne out', 'whole picture', 'together')
 
 
-def run_drawn(names, seeds, jobs):
+def run_drawn(names, seeds, jobs, first=0):
     todo = [(c, f, sp, v, s) for c in names for f in ('tiles', 'grain') for sp in (math.pi, 0.4)
-            for v in (0.0, 0.3) for s in range(seeds)]
+            for v in (0.0, 0.3) for s in range(first, first + seeds)]
     got = {}
     with ProcessPoolExecutor(jobs) as pool:
         for name, kind, rows in pool.map(drawn, todo):
@@ -182,7 +192,7 @@ def run_drawn(names, seeds, jobs):
     print(f'{"":27s}' + ''.join(f'{w:28s}' for w in WHO))
     for (name, kind), rows in got.items():
         line = f'{name:21s}{kind:6s}'
-        for w in range(3):
+        for w in range(len(WHO)):
             e = np.array([r[w] for r in rows if r[w] is not None])
             line += (f'{len(e) / len(rows):4.0%} {np.median(e):6.2f} {np.percentile(e, 95):6.2f} '
                      f'{np.mean(e > 2):4.0%}      ' if len(e) else f'{"0 %":28s}')
@@ -231,7 +241,7 @@ def clip(job):
         return None
     three = answers(small)
     return ([None if any(a[w] is None for a in three)
-             else math.hypot(*(np.sum([a[w] for a in three], axis=0) - truth)) for w in range(3)],
+             else math.hypot(*(np.sum([a[w] for a in three], axis=0) - truth)) for w in range(len(WHO))],
             sf.caustic_score(small[0]))
 
 
@@ -256,7 +266,7 @@ def self_test() -> int:
     frames, where = film('grain', SHADE, 0.4, 0.3, np.random.default_rng(1), frames=2 * WINDOW + 1)
     three = answers(frames)[0]
     ahead = (where[WINDOW][0] - where[0][0])[1] * sf.F_PX / HEIGHT_M
-    right, mirrored = abs(three[1][1] - ahead) * CM_S, abs(-three[1][1] - ahead) * CM_S
+    right, mirrored = abs(three[2][1] - ahead) * CM_S, abs(-three[2][1] - ahead) * CM_S
     print(f'as read {right:.2f} cm/s off, mirrored {mirrored:.1f}')
     ok = right < 2.0 < mirrored
     print('self-test', 'PASS' if ok else 'FAIL')
@@ -269,6 +279,7 @@ def main() -> int:
     ap.add_argument('--clips', nargs='+', help='real footage looking down, instead of drawn floors')
     ap.add_argument('--starts', type=int, default=60, help='runs per clip')
     ap.add_argument('--seeds', type=int, default=2)
+    ap.add_argument('--first-seed', type=int, default=0, help='floors and waves not seen before')
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--self-test', action='store_true')
     a = ap.parse_args()
@@ -282,7 +293,7 @@ def main() -> int:
     unknown = [c for c in names if c not in CASES]
     if unknown:
         ap.error(f'no such case: {", ".join(unknown)}. Cases: {", ".join(CASES)}')
-    run_drawn(names, a.seeds, a.jobs)
+    run_drawn(names, a.seeds, a.jobs, a.first_seed)
     return 0
 
 

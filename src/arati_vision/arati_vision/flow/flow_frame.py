@@ -341,7 +341,7 @@ class FlowFrameMixin(FlowLightMixin):
             self._refuse(f'too few tracks survived forward-backward ({n_used})'
                          if n_used < PLANAR_MIN_POINTS else
                          f'no one motion fits the {n_used} tracks that survived')
-        elif self._light_moves(t):
+        elif self._light_moves(t) or self._unborne(t):
             self._refuse('the light on the floor moves, and the tracker follows it')
         elif dt > 0.0:
             self._evaluate(flow, disp, dt, t, n_used)
@@ -476,17 +476,19 @@ class FlowFrameMixin(FlowLightMixin):
             got = self._control_anchor = None
         else:
             got = self._track_control(gray, t)
-        if got is not None and got[0] is not None and not self._light_moves(t):
-            flow, disp, dt, n_used, fitted = got
-            if n_used >= CONTROL_FLOW_MIN_TRACKS:
-                self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
-        # After the tracker's sample, which must not wait for it. A median in a window
-        # that turned is not the tracker's word on the shift.
+        self._watch_the_picture(gray, t)
+        said = None
         if got is not None:
-            turn = self._control_window_turn(t, got[2])
+            flow, disp, dt, n_used, fitted = got
+            # A median in a window that turned is not the tracker's word on the shift.
+            turn = self._control_window_turn(t, dt)
             straight = turn is not None and turn <= CONTROL_FLOW_MAX_ROTATION_RAD
-            got = got[0] if got[4] or straight else None, got[2]
-        light = self._instead_of_the_tracker(gray, t, got, CONTROL_FLOW_BASELINE_S)
+            said = flow if fitted or straight else None, dt
+            if (flow is not None and n_used >= CONTROL_FLOW_MIN_TRACKS and not self._light_moves(t)
+                    and self._borne_out(*said)):
+                self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
+        # After the tracker's sample, which must not wait for it.
+        light = self._instead_of_the_tracker(gray, t, said, CONTROL_FLOW_BASELINE_S)
         if light is not None:
             flow, rms, t0, t1 = light
             self._evaluate(flow, rms, t1 - t0, t1, CONTROL_FLOW_MIN_TRACKS, control=True,
