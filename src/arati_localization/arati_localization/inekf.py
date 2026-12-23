@@ -152,6 +152,8 @@ class State:
 # Chi-square 99th percentile by degrees of freedom. Only the dimensions this
 # filter actually uses are listed, so a new measurement of an unlisted width
 # raises a KeyError instead of silently picking a wrong threshold.
+# Before the first pool fix the hull may be anywhere in any pool: far wider than one.
+UNPLACED_SIGMA_M = 1000.0
 CHI2_99 = {1: 6.635, 2: 9.210, 3: 11.345}
 
 # Flow's scale error, 1 sigma, as a fraction of distance flown: the worst of
@@ -245,6 +247,7 @@ class RIEKF:
         # Reference state belongs to the replayed estimate. Keeping it only
         # in callback closures makes a replay use information from its future.
         self._anchored = False
+        self._placed = False          # a pool position has been taken: x, y are the pool's
         self._yaw_offset_deg = 0.0
         self._floor_ref = {}
 
@@ -257,7 +260,7 @@ class RIEKF:
     # in neither list, so the next counter cannot be missed the same way.
     REPLAY_STATE = ('X', 'P', 'accepted', 'rejected', 'reject_streak',
                     'lockout_breaks', 'gated', '_gyro', '_odo_ref_var',
-                    '_odo_dist', '_anchored', '_yaw_offset_deg', '_floor_ref')
+                    '_odo_dist', '_anchored', '_placed', '_yaw_offset_deg', '_floor_ref')
     CONFIGURATION = ('Q', 'vel_sigma_gate', 'odometry_scale_sigma')
 
     def replay_state(self) -> dict:
@@ -597,14 +600,21 @@ class RIEKF:
                            np.array([[math.radians(sigma_deg) ** 2]]),
                            kind='yaw')
 
-    def update_position(self, xy, sigma: float = 0.5) -> bool:
+    def update_position(self, xy, sigma: float = 0.5, *, places: bool = False) -> bool:
         """A pool fix from prop resection: world x and y.
+
+        `places`: this fix says where the filter's own zero is in the pool, which
+        nothing else can, so there is no estimate for the gate to hold it against
+        (BUGS B-181). The position so far counts for nothing, whatever its sigma.
 
         Imperfect, like depth. This is the measurement that bounds the
         dead-reckoning drift, and it exists because the course is a landmark
         field -- see `resection`.
         """
         z = np.asarray(xy, dtype=float).reshape(2)
+        if places:
+            self.P[6, 6] += UNPLACED_SIGMA_M ** 2
+            self.P[7, 7] += UNPLACED_SIGMA_M ** 2
         H = np.zeros((2, self.DIM))
         H[0, 6] = 1.0
         H[1, 7] = 1.0
@@ -629,6 +639,7 @@ class RIEKF:
             # The scale-error floor restarts from what this fix left.
             self._odo_ref_var = float(max(self.P[6, 6], self.P[7, 7]))
             self._odo_dist = 0.0
+            self._placed = self._placed or places
         return ok
 
     def update_attitude(self, R_meas, sigma_deg: float = 1.0) -> bool:

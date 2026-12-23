@@ -43,7 +43,7 @@ from .motion_writers import make_writers, _interruptible_sleep
 # motion demands while disarmed, so a motion verb would report success and
 # move nothing.
 _UNARM_SAFE = frozenset({'arm', 'stop', 'pause', 'set_mode', 'mission_reset', 'calibrate_depth',
-                         'calc_distance', 'locate', 'travel'})
+                         'calc_distance', 'locate', 'start_at', 'travel'})
 
 # Board verbs and the axis each one moves, for calc_distance's projection.
 _BOARD_AXIS = {
@@ -177,13 +177,15 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, DriveVerb):
     distance_provider     -- () -> DistanceState, for calc_distance
     localization_provider -- () -> the newest LocalizationState while fresh, else
                              None; for locate and go_to
+    start_declarer        -- hands start_at's pose to localization
     travel_provider       -- () -> flow_path.Travel, the camera's path now; for travel
     payload               -- `SrotPayload`, or None when the payload is disabled
     """
 
     def __init__(self, fc, log, *, yaw_source=None, vision_state_provider=None,
                  distance_provider=None, payload=None,
-                 localization_provider=None, travel_provider=None):
+                 localization_provider=None, travel_provider=None,
+                 start_declarer=None):
         self.fc                    = fc
         self.log                   = log
         # Reentrant, so a verb can call another scoped verb on the same thread.
@@ -194,6 +196,7 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, DriveVerb):
         self._distance_provider    = distance_provider
         self.localization_provider = localization_provider
         self.travel_provider       = travel_provider
+        self.start_declarer        = start_declarer
         self._payload              = payload
         # calc_distance's projection axis: set by the LAST move_* verb.
         self._distance_axis        = 'axial'

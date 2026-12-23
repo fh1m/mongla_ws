@@ -105,6 +105,13 @@ def test_a_mode_change_just_before_a_leg_is_not_a_leg():
     assert [leg['goal'] for leg in bts.legs_from(run)] == ['9b4e5981bb']
 
 
+def test_the_oldest_sample_is_the_one_a_gap_leaves_not_the_slowest_to_arrive():
+    run = {'reports': [(1.0, 'distance', 'cruise')], 'goals': [('a', 1.0, 3.0, 'ABORTED')],
+           'camera': [(0.2, 0.1), (0.9, 0.8), (1.5, 1.4), (1.75, 1.59), (2.0, 1.8)]}
+    assert bts.oldest_sample_s(run) == pytest.approx(0.7)      # 1.5, holding the one from 0.8
+    assert bts.oldest_sample_s({**run, 'camera': []}) is None
+
+
 def test_the_operators_recorder_keeps_everything_the_scorer_reads():
     import re
     script = (Path(bts.__file__).parent / 'pool_record.sh').read_text()

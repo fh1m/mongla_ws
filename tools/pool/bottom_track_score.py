@@ -169,6 +169,17 @@ def legs_from(run):
     return out
 
 
+def oldest_sample_s(run):
+    """How old the board's newest camera sample got during a leg, or None. It gives a
+    leg up at 0.4 s, so near that the fault is the computer's pace, not the floor."""
+    seen, worst = run.get('camera', []), None
+    for leg in legs_from(run):
+        for (_, stamp), (t, _) in zip(seen, seen[1:]):
+            if leg['t0'] <= t <= (leg['t1'] or math.inf):
+                worst = max(worst or 0.0, t - stamp)
+    return worst
+
+
 def closures_of(truth, legs):
     """[(name, first, last)] 1-based inclusive, or (None, why) when invalid."""
     n = len(legs)
@@ -396,7 +407,8 @@ def report(rows, closures, ok, latency=None, holds=None):
 GOAL_STATUS = {4: SUCCEEDED, 5: 'CANCELED', 6: 'ABORTED'}
 ACTION_STATUS = '/arati/move/_action/status'
 WANTED = ('/arati/move_report', '/arati/flow_path', '/arati/flow_path/status', '/arati/state',
-          '/arati/board_velocity', '/arati/odom', '/arati/pos_hold', '/arati/doing', ACTION_STATUS)
+          '/arati/board_velocity', '/arati/odom', '/arati/pos_hold', '/arati/doing',
+          '/arati/vision/downward/control_velocity', ACTION_STATUS)
 
 
 def read_bag(bag: Path):
@@ -411,7 +423,7 @@ def read_bag(bag: Path):
     types = {t.name: t.type for t in reader.get_all_topics_and_types()}
     reader.set_filter(rosbag2_py.StorageFilter(topics=[w for w in WANTED if w in types]))
     run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': [], 'odom': [],
-           'holds': []}
+           'holds': [], 'camera': []}
     verbs = {}                           # a goal's first eight hex digits -> its verb
     goals = {}                           # uuid -> [accepted, ended, status]
     lags = []
@@ -445,6 +457,8 @@ def read_bag(bag: Path):
         elif topic == '/arati/odom':
             q = m.pose.pose.position
             run['odom'].append((stamped(m, t), (q.x, q.y, m.header.frame_id)))
+        elif topic == '/arati/vision/downward/control_velocity':
+            run['camera'].append((t, stamped(m, t)))
         elif topic == '/arati/doing':
             d = json.loads(m.data)
             for entry in [d.get('now') or {}] + (d.get('recent') or []):
@@ -625,6 +639,9 @@ def main(argv=None) -> int:
               f'{len(json.loads(a.truth.read_text())["legs"])} in the truth file')
         return 1
     report(rows, closure, ok, latency, run.get('holds'))
+    oldest = oldest_sample_s(run)
+    if oldest is not None:
+        print(f'oldest camera sample the board steered on: {1000 * oldest:.0f} ms (it gives a leg up at 400)')
     v, overall = verdicts(run, json.loads(a.truth.read_text()), ok)
     for name, (state, why) in v.items():
         print(f'{name:<12} {state}: {why}')

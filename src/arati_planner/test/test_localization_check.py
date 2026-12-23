@@ -61,7 +61,8 @@ def test_the_estimate_compared_is_read_before_the_fix_reaches_the_filter(monkeyp
     m, _ = _mission(monkeypatch, states=[_state()])
     names = [c[0] for c in m.method_calls]
     last_read = max(i for i, n in enumerate(names) if n == 'localization')
-    assert last_read < names.index('fix_from_prop')
+    last_fix = max(i for i, n in enumerate(names) if n == 'fix_from_prop')
+    assert last_read < last_fix
 
 
 def test_no_localiser_stops_before_arming(monkeypatch):
@@ -78,3 +79,34 @@ def test_unaided_or_unanchored_stops_and_surfaces(monkeypatch):
     m, lines = _mission(monkeypatch, states=[_state()], anchor_ok=False)
     assert _verdicts(lines)['anchored'] == 'FAIL'
     m.go_to.assert_not_called()
+
+
+def test_it_runs_in_a_bare_pool_and_leaves_the_truth_to_a_tape():
+    m = MagicMock()
+    m.localization.return_value = _state()
+    m.go_to.return_value = NS(success=True, message='go_to ARRIVED')
+    lines = []
+    lc.run(m, lines.append)
+    assert _verdicts(lines) == {k: 'PASS' for k in ('live', 'aided', 'anchored', 'out', 'back')}
+    m.start_at.assert_called_once_with(0.0, 0.0, 0.0)
+    m.set_model.assert_not_called()
+    assert any('BY HAND' in ln for ln in lines)
+    assert [c[0] for c in m.method_calls][-2:] == ['surface', 'disarm']
+
+
+def test_go_to_answers_not_arrived_instead_of_raising():
+    """B-183: the docstring said `.success` and the client raised first."""
+    import pytest
+    from arati_planner.arati_dsl import AratiMission
+    from arati_planner.client import MoveFailed
+    m = MagicMock()
+    m.localization.return_value = None
+    lost = NS(success=False, message='go_to LOST', final_value=1.2)
+    m._send.side_effect = MoveFailed('x', result=lost)
+    assert AratiMission.go_to(m, 1.0, 0.0) is lost
+    from arati_interfaces.action import Move
+    for stop in (MoveFailed('no result'),
+                 MoveFailed('operator', code=Move.Result.ABORTED, result=lost)):
+        m._send.side_effect = stop
+        with pytest.raises(MoveFailed):
+            AratiMission.go_to(m, 1.0, 0.0)

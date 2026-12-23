@@ -220,6 +220,7 @@ is how `recommend()` happened.
 - [147. THE WHOLE MEASURED MISSION, REHEARSED OVER A DRAWN FLOOR AND SCORED (2026-12-23)](#147-the-whole-measured-mission-rehearsed-over-a-drawn-floor-and-scored-2026-12-23)
 - [148. A TURN MEASURES WHERE THE CAMERA SITS (2026-12-23)](#148-a-turn-measures-where-the-camera-sits-2026-12-23)
 - [149. EVERY DISTANCE AND SPEED VERB, REHEARSED ONCE (2026-12-23)](#149-every-distance-and-speed-verb-rehearsed-once-2026-12-23)
+- [150. LOCALIZATION ON THE BOARD'S OWN VELOCITY STREAM: 7 mm a leg to 1 mm, and `retrodict` buys nothing (2026-12-23)](#150-localization-on-the-boards-own-velocity-stream-7-mm-a-leg-to-1-mm-and-retrodict-buys-nothing-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11170,3 +11171,33 @@ A verb's own number misses the last few centimetres of coasting, because it is r
 **Not shown.** The same limits as section 147. `go_to` and the vision verbs were not flown.
 
 **Falsified by.** A taped leg whose own result is wrong by more than 5 %.
+
+
+## 150. LOCALIZATION ON THE BOARD'S OWN VELOCITY STREAM: 7 mm a leg to 1 mm, and `retrodict` buys nothing (2026-12-23)
+
+**Question.** Section 90 left `retrodict` off until a run with moving truth. And why was localization 10 to
+30 mm out on legs the camera's path had to 1 mm?
+
+**Method.** One rehearsed `bottom_track` (section 147's stand-in, 3 cm/s current), three localization nodes on
+the same topics at the same time: the old input (`velocity`), the new one (`control_velocity`), and the new
+one with `retrodict:=true`. Nine legs, 0.5 to 1.3 m, each against the stand-in's own place. The bar, set
+before the run: `retrodict` goes on if it halves the median leg error and on-arrival error is over 2 % of a leg.
+
+| localization reads | median | worst complete leg |
+|---|---|---|
+| `velocity` | 7 mm | 15 mm |
+| `control_velocity` | **1 mm** | 1 mm |
+| `control_velocity`, `retrodict:=true` | 1 mm | 2 mm |
+
+The ninth leg was cut short when this computer stalled (the board's newest picture reached 405 ms, its limit
+is 400); all three end it 8 to 10 mm out and so does the camera's path.
+
+**Decision.** Localization reads `control_velocity`. `retrodict` stays off.
+
+`go_to` was flown for the first time: from `start_at 0 0 0` to (1.5, 0), (1.5, 1.5) and back, each inside its
+0.35 m tolerance, the filter ending where the camera's path did to 1 cm.
+
+**Not shown.** Drawn floor, stand-in board, a perfect heading. In water the heading and the height decide.
+The cost of 20 to 30 updates a second on Kutum was not measured here; section 90 has 46 a second at 2.4 % of a core.
+
+**Falsified by.** A taped leg in water where `/arati/odom` is further out than `/arati/flow_path`.

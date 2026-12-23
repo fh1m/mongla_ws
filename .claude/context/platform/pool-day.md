@@ -159,6 +159,9 @@ arati-up vision:=true localization:=true pool_depth_m:=1.60
    `arati yaw_left --target 360`, and read the end of the last line. When
    `camera offset` is more than 1 cm from `in use`, put it in `frames.yaml` (`imu_to.downward_cam`) and
    restart the manager: a wrong offset reads every turn as travel.
+   Then localization, with nothing in the pool: `mission localization_check` dives, declares the spot
+   (0, 0), drives 1.5 m ahead and back with `go_to`, and says how far off the filter thinks it is.
+   Tape that.
 5. **Mark the floor** at the start point, then run it on the tether. (The day before, on a PC:
    `tools/bench/rehearse_run.sh` flies and scores the same mission with no vehicle.)
    ```bash

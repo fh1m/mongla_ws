@@ -258,6 +258,20 @@ class HeadingMixin:
             self.log.warning(f'[ANCH ] heading NOT anchored: {got.reason}')
         return got
 
+    def start_at(self, x_m: float = 0.0, y_m: float = 0.0, target: float = 0.0,
+                 *, tolerance: float = 0.3):
+        """Say where the hull was put down, before any prop is seen.
+
+        The course files put the origin at the start with bearing 0 ahead, so
+        `arati.start_at()` on the start mark is enough for `go_to`, `where` and
+        `absolute_heading` to speak pool. Raises when localization does not
+        answer with that pose. `target` is the bearing it faces, degrees.
+        """
+        got = self._send('start_at', x_m=float(x_m), y_m=float(y_m), target=float(target),
+                         tolerance_m=float(tolerance))
+        self._heading_offset = float(got.final_value)
+        return got
+
     def _publish_heading(self, absolute_deg: float, board_yaw_deg: float,
                          capture_stamp: tuple) -> None:
         """Hand the anchored world heading to the invariant filter.

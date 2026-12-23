@@ -222,7 +222,7 @@ class FloorBoard(RehearsalBoard):
         self._leg = None                   # (axis, metres, cap)
         self._timed = None                 # (forward, starboard) m/s
         self._was_holding = self._home_mode = False
-        self._settled = self._t_step = self._start = None
+        self._settled = self._t_step = self._start = self._imu_last = None
         self._t_counts = self._t_hold = 0.0
         self._hold_kind = 0
         take = self._link.recv_match
@@ -237,8 +237,23 @@ class FloorBoard(RehearsalBoard):
     def _rock(self):
         return 0.0, 0.0, 0.0, 0.0          # level: the drawn floor does not tilt
 
+    def _over_floor(self):
+        """The hull's true velocity over the floor (right, ahead), current included."""
+        s, c = math.sin(self.yaw), math.cos(self.yaw)
+        return (self.vel[0] * s + self.vel[1] * c + self.drift[0],
+                self.vel[0] * c - self.vel[1] * s + self.drift[1])
+
     def _imu(self, *_):
-        self._link.mav.scaled_imu2_send(self._boot_ms(), 0, 0, -1000, 0, 0,
+        """The mean acceleration since the last sample, in the hull's axes (rev 25): an IMU at
+        rest on a hull that is starting a leg would argue against the camera."""
+        now, v = time.monotonic(), self._over_floor()
+        t0, v0 = self._imu_last or (now, v)
+        self._imu_last = (now, v)
+        right, ahead = ((v[i] - v0[i]) / (now - t0) / 9.80665 * 1000 if now > t0 else 0.0
+                        for i in (0, 1))
+        s, c = math.sin(self.yaw), math.cos(self.yaw)
+        self._link.mav.scaled_imu2_send(self._boot_ms(), round(ahead * c + right * s),
+                                        round(right * c - ahead * s), -1000, 0, 0,
                                         int(self.gyro_z * 1000), 0, 0, 0)
 
     # What the camera says ------------------------------------------------- #
@@ -341,10 +356,9 @@ class FloorBoard(RehearsalBoard):
         s, c = math.sin(turned), math.cos(turned)
         for v in (self._trim, self._gone):
             v[:] = [v[0] * c + v[1] * s, v[1] * c - v[0] * s]
-        s, c = math.sin(self.yaw), math.cos(self.yaw)
         # The drift is the water's: it adds to the hull's own way through it.
-        self.pos[0] += (self.vel[0] * s + self.vel[1] * c + self.drift[0]) * dt
-        self.pos[1] += (self.vel[0] * c - self.vel[1] * s + self.drift[1]) * dt
+        v = self._over_floor()
+        self.pos = [self.pos[0] + v[0] * dt, self.pos[1] + v[1] * dt]
         if now - self._t_report >= 0.3 and self._move is not None:
             self._t_report = now               # the move tracker's report (mav_stream.cpp)
             state = {fake.MOVE_TURN: 3, fake.MOVE_DIVE: 4, MOVE_HOLD: 6}.get(self._prim, 1)

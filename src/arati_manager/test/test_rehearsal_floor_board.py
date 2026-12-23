@@ -198,3 +198,19 @@ def test_a_timed_leg_is_in_the_truth_with_what_still_water_would_give(board):
     leg, = b.truth.legs
     assert leg['planned']['right_m'] == pytest.approx(-0.52, abs=0.02)
     assert leg['right_m'] == pytest.approx(leg['planned']['right_m'], abs=0.05)
+
+
+def test_the_accelerometer_adds_up_to_the_speed_the_hull_has(board):
+    """In the hull's axes, turn and all: its integral over a leg is the change of velocity."""
+    b, got = board(drift=(0.03, 0.0)), []
+    b._link.mav.scaled_imu2_send = lambda ms, x, y, z, *_: got.append((b.clock.now, x, y, z))
+    b.yaw = 1.5707963                              # bow east: ahead is +right on the floor
+    b._imu()
+    b.vel = [0.0, 0.0]
+    for k in range(40):
+        b.vel[0] = 0.2 * (k + 1) / 40
+        b.clock.now += 0.05
+        b._imu()
+    dv = sum(x * 0.05 for _, x, _, _ in got) / 1000 * 9.80665
+    assert dv == pytest.approx(0.2, abs=0.02)
+    assert all(abs(y) <= 1 and z == -1000 for _, _, y, z in got)

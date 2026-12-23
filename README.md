@@ -132,7 +132,7 @@ success while doing nothing.
 > judge whether it drives itself underwater: it does, on depth, heading and a clock. Whether it
 > finds a gate with its cameras nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 191 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 192 measurement entries, of
 which 21 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -170,7 +170,7 @@ ros2 launch arati_vision video.launch.py fwd_video:=/path/to/gate.mp4
 ros2 launch arati_manager bringup.launch.py vision:=true
 ros2 run arati_planner arati arm
 ros2 run arati_planner arati move_forward --duration 3 --gain 40
-ros2 run arati_planner arati --help          # all 29 verbs, generated from one table
+ros2 run arati_planner arati --help          # all 30 verbs, generated from one table
 ```
 
 With the board attached, these two answer the only two questions that matter before you put
@@ -651,7 +651,7 @@ sensors are, and the slow ones where the compute is:
 flowchart TB
     subgraph PI["Raspberry Pi 5 + Hailo-8 · the thinking half"]
         direction TB
-        CLI["arati CLI<br/>29 verbs"] --> ACT
+        CLI["arati CLI<br/>30 verbs"] --> ACT
         MIS["mission scripts<br/>Python DSL"] --> ACT
         ACT["/arati/move<br/>one ROS action"] --> MGR
         MGR["auv_manager_node<br/>the ONLY node that talks to the board"]
@@ -902,9 +902,10 @@ vision is: a state anyone can read, verbs that act on it, and a mission that che
 
 | Way in | What it does |
 |---|---|
-| `/arati/localization/state` | 10 Hz, whether or not anything feeds it: `usable`, and the reason when not, in the order an operator fixes them (no IMU, IMU silent, heading not anchored, position unaided), plus position, heading, sigma, the age of every input |
+| `/arati/localization/state` | 10 Hz, whether or not anything feeds it: `usable`, and the reason when not, in the order an operator fixes them (no IMU, IMU silent, heading not anchored, position not placed or unaided), plus position, heading, sigma, the age of every input |
 | `arati locate` | that state on one line; works disarmed |
 | `arati travel` · `arati.travel()` | metres forward and right by the downward camera alone, how much of it was blind, and the speed now; needs no localization, works disarmed |
+| `arati start_at` · `arati.start_at()` | where the hull was put down and which way it faces, so `go_to` works before any prop is seen |
 | `go_to(x, y)` · `go_to_prop(prop)` | drive to a pool point, the board holding depth and heading; refused before any thrust unless the state is usable and the sigma within tolerance |
 | `use_course` · `anchor_on` · `fix_from_prop` · `place_prop` | where each prop is, which way is north, a position from a prop, a prop from a position |
 | the vision lock · `motion()` | where a lost target went, from how the hull moved; moving, or stuck |
@@ -1160,7 +1161,7 @@ where an absent value is `NaN` and never `0.0`.
 ```
 
 The CLI, the action server and the Python client all read that one table, so `--help`, argument
-parsing and dispatch follow automatically. **29 verbs** today.
+parsing and dispatch follow automatically. **30 verbs** today.
 
 **Warning: There is no verb the board cannot run.** A host heading lock and distance-closed moves
 existed for the old backend; the board holds heading itself
@@ -1463,10 +1464,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **191 entries, 1,460 rows of numbers**, each with the method, the conditions and the bar it had
+on: **192 entries, 1,464 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**21 of those 191 entries say in their own title that they took an earlier result back.** 10
+**21 of those 192 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 
@@ -1601,7 +1602,7 @@ from why the vehicle exists to every number it has measured. Or dip in:
 | [`ROADMAP.md`](.claude/context/ROADMAP.md) | **the one status file** — where we are, what is left, what is blocked |
 | [`measured-bars.md`](.claude/context/measured-bars.md) | every shipped constant with the measurement behind it, retractions included |
 | [`BUGS.md`](.claude/context/BUGS.md) | the single defect register |
-| [`reference/commands.md`](.claude/context/reference/commands.md) | **generated from the code**: all 29 verbs with their fields and defaults, which ones run on the board, every executable, launch argument, node parameter and wire constant |
+| [`reference/commands.md`](.claude/context/reference/commands.md) | **generated from the code**: all 30 verbs with their fields and defaults, which ones run on the board, every executable, launch argument, node parameter and wire constant |
 
 <details>
 <summary>**The platform** — [`.claude/context/platform/`](.claude/context/platform/) · 15 documents</summary>
@@ -1634,7 +1635,7 @@ from why the vehicle exists to every number it has measured. Or dip in:
 <details>
 <summary>**Missions** — [`.claude/context/missions/`](.claude/context/missions/) · 7 documents</summary>
 
-`command-reference` (all 29 verbs) · `client-and-dsl-api` · `mission-cookbook` · `detected-paradigm` ·
+`command-reference` (all 30 verbs) · `client-and-dsl-api` · `mission-cookbook` · `detected-paradigm` ·
 `precision-alignment` · `vision-results` · `verbs-srot-unlocks`
 
 </details>

@@ -12,7 +12,9 @@ import time
 
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 
-from arati_interfaces.msg import AratiState
+from geometry_msgs.msg import Point, PointStamped
+
+from arati_interfaces.msg import AratiState, HeadingAnchor
 
 from arati_control import Arati
 from arati_control.fc import packed_names
@@ -21,6 +23,7 @@ from arati_control.fc.port_guard import PortGuard
 from arati_control.fc.srot_fc import SrotFC
 from arati_control.fc.srot_params import rate_shortfalls
 from arati_control.fc.srot_payload import SrotPayload
+from arati_localization.localization_inputs import START_FRAME
 from arati_control.fc.srot_protocol import SOURCE_COMPID as SROT_SOURCE_COMPID, SOURCE_SYSID as SROT_SOURCE_SYSID
 
 from . import health as _health
@@ -458,6 +461,10 @@ class SetupMixin:
         # nothing yet, so the first `locate` would always read "no state".
         from .localization_state import LocalizationBridge
         self._localization_bridge = LocalizationBridge(self)
+        self._start_heading_pub = self.create_publisher(
+            HeadingAnchor, '/arati/localization/heading', 1)
+        self._start_fix_pub = self.create_publisher(
+            PointStamped, '/arati/localization/fix', 10)
         self.arati = Arati(
             self.fc,
             log=self.get_logger(),
@@ -467,6 +474,7 @@ class SetupMixin:
             payload=self._payload,
             localization_provider=self._localization_state,
             travel_provider=self._travel_now,
+            start_declarer=self._declare_start,
         )
 
     def _localization_state(self):
@@ -474,6 +482,24 @@ class SetupMixin:
         as localization_provider."""
         bridge = getattr(self, '_localization_bridge', None)
         return bridge.latest() if bridge is not None else None
+
+    def _declare_start(self, kind, x_m, y_m, heading_deg, sigma_m):
+        """Send `start_at`'s heading or position to localization, as a mission's anchor
+        and fix do. Injected into Arati as start_declarer; the heading's offset, or why not."""
+        yaw = self.yaw_source.read_yaw()
+        if yaw is None:
+            return 'no fresh heading from the board'
+        if kind == 'heading':
+            msg = HeadingAnchor(board_yaw_deg=float(yaw), absolute_yaw_deg=float(heading_deg))
+            msg.header.frame_id = 'pool'
+        else:
+            msg = PointStamped(point=Point(x=float(x_m), y=float(y_m), z=float(sigma_m)))
+            msg.header.frame_id = START_FRAME
+        # Now, not the board's capture time: the hull is still, and localization
+        # refuses a stamp its own clock has not reached.
+        msg.header.stamp = self.get_clock().now().to_msg()
+        (self._start_heading_pub if kind == 'heading' else self._start_fix_pub).publish(msg)
+        return math.remainder(float(heading_deg) - float(yaw), 360.0)
 
     def _distance_state_for(self):
         """Return (build on first call) the DistanceState bridge to the downward
