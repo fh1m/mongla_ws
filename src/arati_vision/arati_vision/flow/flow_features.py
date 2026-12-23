@@ -44,13 +44,13 @@ import numpy as np
 # refuses that case instead, see `CAUSTIC_NCC_MIN`.
 CAUSTIC_ERODE_PX = 7
 
-# Bright thin-structure energy, top-hat(9x9) mean / frame mean. MEASURED on the
-# real archive, one frame every 5 s:
-#   caustic-free (Mirpur indoor x3, final_run x5)     max 0.051
-#   RoboSub downward in sun (bin+oct_1, octagon_1/2)  min 0.090, up to 0.21
-# 0.07 sits in the gap. RoboSub FORWARD clips read 0.04-0.06, so a forward
-# camera is near the line; this is for the DOWNWARD camera.
-CAUSTIC_TOPHAT_MAX = 0.07
+# Bright thin-structure energy over brightness: the 9x9 top-hat of the picture smoothed by
+# CAUSTIC_SMOOTH_PX, less what sensor noise alone would leave there. Noise is thin and bright too:
+# without that part a shaded pool floor at half light was called sunny in every frame, eroded, and
+# lost (measured-bars 145). The line was fitted on four real clips and held on five others.
+CAUSTIC_TOPHAT_MAX = 0.018
+CAUSTIC_SMOOTH_PX = 1.5
+CAUSTIC_NOISE_SHARE = 0.151     # that top-hat's mean on pure noise of sd 1
 
 
 # ...and when erosion leaves nothing of the floor. Caustic CELLS survive the
@@ -81,15 +81,29 @@ def patch_ncc_median(a, b, p0, p1, half: int = 7) -> float:
     return float(np.median(vals)) if vals else 0.0
 
 
-def caustic_score(gray) -> float:
-    """Bright thin-structure energy relative to brightness: sun caustics score high."""
+def noise_sd(gray) -> float:
+    """The sensor noise in a picture, grey levels. Edges and texture barely move it: it is the
+    median of a mask that is blind to flat ground and to slopes (Immerkaer 1996)."""
     import cv2
-    g = np.asarray(gray, dtype=np.float32)
-    mean = float(g.mean())
+    mask = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]], np.float32)
+    lap = np.abs(cv2.filter2D(np.asarray(gray), cv2.CV_16S, mask)[::2, ::2])
+    # The median by counting: the values are whole numbers, and it is half the time of a sort.
+    below = np.bincount(lap.ravel()).cumsum()
+    return float(np.searchsorted(below, lap.size / 2)) / (0.6745 * 6.0)
+
+
+def caustic_score(gray) -> float:
+    """Bright thin-structure energy relative to brightness: sun caustics score high, noise does not."""
+    import cv2
+    mean = cv2.mean(np.asarray(gray))[0]
     if mean < 1.0:
         return 0.0
     ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
-    return float(cv2.morphologyEx(g, cv2.MORPH_TOPHAT, ker).mean()) / mean
+    # 16 bits, in 64ths of a grey level: rounding to whole levels would flatten a dim floor.
+    fine = np.asarray(gray).astype(np.uint16) * 64
+    smooth = cv2.GaussianBlur(fine, (0, 0), CAUSTIC_SMOOTH_PX)
+    bright = cv2.mean(cv2.morphologyEx(smooth, cv2.MORPH_TOPHAT, ker))[0] / 64.0
+    return max(0.0, bright - CAUSTIC_NOISE_SHARE * noise_sd(gray)) / mean
 
 
 def suppress_caustics(gray, size: int = CAUSTIC_ERODE_PX):

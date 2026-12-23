@@ -269,7 +269,7 @@ Not what I would have guessed, and the dossier corrected itself mid-write.
 
 On a **tiled** floor the problem is already solved and shipped: a **7×7 grey
 erosion** takes **11.19 px → 0.09 px** against a known 13.4 px baseline, over
-three real floors of RoboSub caustics (detector: top-hat 9×9, threshold 0.07,
+three real floors of RoboSub caustics (detector then: top-hat 9×9, threshold 0.07; since measured-bars 145 it takes the noise off first;
 **4.73 ms/frame** on the Pi).
 
 **Warning: But on a floor with no dark texture of its own — slalom, plain concrete —

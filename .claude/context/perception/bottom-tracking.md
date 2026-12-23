@@ -76,6 +76,8 @@ we have not measured.
    clips it never did, even at 6 % contrast, and phase correlation answered less.
    What did fail was the median used when no motion fits the tracks: wrong in
    89 of 91 windows on a dim floor. **Fixed**: that is now no flow.
+   Dim, noisy floors then gave no speed because the sun check took the noise for sunlight.
+   **Fixed** (§145): real shaded clips darkened to 0.3 of the light answer in every run, was 15 %.
 6. **Caustics** can win the RANSAC vote with the light field's motion. Open:
    4ch.6, scored on outdoor footage with the hull still.
    **Objects on the floor** are nearer, so they move faster in the picture, and the fit followed them

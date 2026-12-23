@@ -1758,6 +1758,13 @@ estimator and its distance moves use other data and were not affected.
 Fixed on the board in rev 25, and in the host for boards below it.
 `test_srot_accel_frame.py` moves the hull on each axis for both.
 
+### B-173: a dim floor was taken for a sunlit one and lost `REPRODUCED 2026-12-23` **FIXED**
+
+The sun check read sensor noise as caustics, so the flow node eroded a dim floor and then found
+nothing to track. On real shaded clips at 0.3 of the light with noise 12, 15 % of runs gave a speed;
+now all do (measured-bars 145). The check takes the noise off first.
+`test_flow_sun_caustics.py` holds it. **Not covered:** a real dark pool.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client
