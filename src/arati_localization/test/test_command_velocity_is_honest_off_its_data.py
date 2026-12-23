@@ -13,9 +13,12 @@ RLS covariance the model already carries. Measured (plant g=0.5, b=0):
 """
 import math
 
+import numpy as np
+
 import pytest
 
 from arati_localization.command_velocity import (
+    _Axis,
     BLOCKED, CommandVelocityModel, MotionCheck)
 
 G = 0.5
@@ -68,3 +71,19 @@ def test_motion_check_does_not_call_BLOCKED_on_an_expectation_it_cannot_back():
     for _ in range(40):
         st = mc.observe(m, 0.07, 0.0, 0.05)
     assert st != BLOCKED
+
+
+def test_an_hour_at_one_demand_does_not_lose_the_other_direction():
+    """A long cruise measures one demand; what was learnt about the rest must stay."""
+    rng = np.random.default_rng(3)
+    axis = _Axis(0.995)
+    u = 0.4
+    for i in range(39_000):                       # 10 Hz: five minutes both ways, then an hour
+        if i < 3000 and i % 40 == 0:
+            u = rng.uniform(-0.8, 0.8)
+        elif i >= 3000:
+            u = 0.4
+        axis.learn(u, 0.55 * u + 0.02 + rng.normal(0.0, 0.015))
+    assert axis.ready
+    assert axis.v_ss(-0.4) == pytest.approx(0.55 * -0.4 + 0.02, abs=0.02)
+    assert np.linalg.eigvalsh(axis.P).min() > 0.0 and np.trace(axis.P) < 1.0

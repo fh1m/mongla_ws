@@ -207,6 +207,7 @@ is how `recommend()` happened.
 - [134. THE CONTROL FLOW WINDOW SLIDES: 30 HZ AT THE NOISE OF THE FULL BASELINE (2026-12-21)](#134-the-control-flow-window-slides-30-hz-at-the-noise-of-the-full-baseline-2026-12-21)
 - [135. CONTROL FLOW THROUGH TURNS AND ARCS: THE NODE'S OWN ROTATION FIT, NOT A REFUSAL (2026-12-21)](#135-control-flow-through-turns-and-arcs-the-nodes-own-rotation-fit-not-a-refusal-2026-12-21)
 - [136. THE SHELL HULL IN THE CAD: CLEARANCES, FOAM AND WHAT IT DOES TO THE ALLOCATION (2026-12-22)](#136-the-shell-hull-in-the-cad-clearances-foam-and-what-it-does-to-the-allocation-2026-12-22)
+- [137. A SPEED MODEL THAT FORGETS IN EVERY DIRECTION IS LOST IN A LONG CRUISE (2026-12-23)](#137-a-speed-model-that-forgets-in-every-direction-is-lost-in-a-long-cruise-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -10675,3 +10676,33 @@ That route exists because Onshape's REST STEP export names every product '0'.
 weighed and measured, should give 3.5 L, and their buoyancy should close
 the 5.1 L gap only if the CAD's other volumes are right. A dry fit where a rotor touches its
 bore.
+
+## 137. A SPEED MODEL THAT FORGETS IN EVERY DIRECTION IS LOST IN A LONG CRUISE (2026-12-23)
+
+**Question.** The board's speed model and the host's fallback both learn by recursive
+least squares with forgetting. What is left of them after a long run at one thrust?
+
+**Method.** Simulated hulls with known thrust, drag and current. Board learner: 20 seeds,
+five minutes both ways and then two hours at one thrust; separately, forward thrust
+halved at 15 minutes. Host model: 4 seeds, an hour at one demand; separately, a gain
+change at 10 minutes. The rule for the board, set before the sweep: known 99 % of the time,
+relearns no slower than before, then the smallest error.
+
+| board model, `velocity_model.h` | unknown in the cruise | relearns a halved thruster |
+|---|---|---|
+| as it was | 89 %, numbers to 4e12, first broken at about 25 min | 171 s |
+| directional forgetting | 0 % | not within 15 min |
+| pause at 0.08 | 38 % | 171 s |
+| pause at 0.055 | 1.3 % | 191 s |
+| **pause at 0.05 (`FORGET_SIGMA`)** | **0 %** | **228 s** |
+
+Nothing met the whole rule. 0.05 keeps the model and costs 57 s of relearning.
+
+Host fallback (`command_velocity.py`, `MAX_DOUBT` 0.3): the prediction for the other
+direction after the hour was 1.28 m/s off, and 0.003 with the pause. Of 0.03, 0.1, 0.3
+and 1.0, 0.3 had the smallest worst error after the gain change (0.76 m/s; as it was, 2.1).
+
+**Not shown.** Water. No downward flow has reached either model in water.
+
+**Falsified by.** A run with fresh flow where `VM_STAT` stops saying known during a
+steady leg or hold.
