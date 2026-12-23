@@ -59,8 +59,8 @@ SROT_YAW_MIN_PCT = 100.0 * actuation_model.yaw_rate_command_floor()   # 2.8561 %
 def _srot_yaw_min_pct(gain) -> float:
     """The smallest yaw demand (%) that turns the hull at the board's live gain.
 
-    The board multiplies the stick by GAIN before its yaw gate, so at half gain
-    it takes twice the stick. Rounded UP to the wire's 0.1 % step: 5.712 % goes
+    `gain` is `companion_gain()`. A board below PILOT_ONLY_GAIN_REV multiplies our
+    stick by GAIN before its yaw gate, so at half gain it takes twice the stick. Rounded UP to the wire's 0.1 % step: 5.712 % goes
     out as 5.7, which the gate still refuses. A gain not heard is taken as 1.0,
     what the manager sets; bring-up warns when the board says otherwise.
     """

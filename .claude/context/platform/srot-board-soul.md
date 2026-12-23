@@ -44,6 +44,9 @@ Throttle has a **0.05** deadband and moves the depth TARGET at
 
 ## 2. `GAIN` cannot be set for the session that sets it
 
+From firmware rev 24 this matters to a human pilot only: our frames are not scaled. What
+follows is why, and still holds on an older board.
+
 `s_gain_live` lazily adopts `JS_GAIN_DEFAULT` **on first use**
 (`mav_commands.cpp:218`), and `mav_stream.cpp:850` calls `pilotGain()` in the
 telemetry loop, which starts right after `params::init()`. So the value is

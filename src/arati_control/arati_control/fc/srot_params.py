@@ -166,6 +166,15 @@ class SrotParams:
         """Live pilot gain (NAMED_VALUE_FLOAT 'GAIN', 0.1..1.0), or None if unseen."""
         return self._named_value('GAIN')
 
+    def companion_gain(self):
+        """What the board multiplies OUR sticks by, or None while it has not said.
+
+        1.0 from `PILOT_ONLY_GAIN_REV`; before it, the pilot's live gain.
+        """
+        if (self._behaviour_rev or 0) >= sp.PILOT_ONLY_GAIN_REV:
+            return 1.0
+        return self.read_gain()
+
     # ------------------------------------------------------------------ #
     #  Thrust-allocator saturation (srot-control-board#20)                 #
     # ------------------------------------------------------------------ #
@@ -327,7 +336,13 @@ class SrotParams:
         GAIN is runtime-only and boots at JS_GAIN_DEFAULT (0.5), so setting the
         param is the durable way to make autonomous manual() commands full
         authority. Returns True on a PARAM_VALUE echo confirming the value.
+
+        Nothing is written from `PILOT_ONLY_GAIN_REV`: our sticks are not scaled
+        there, and the parameter is the pilot's. Writing 1.0 would double theirs
+        at the next power-up.
         """
+        if (self.read_behaviour_rev(timeout=1.0, retries=1) or 0) >= sp.PILOT_ONLY_GAIN_REV:
+            return True
         return self.set_param('JS_GAIN_DEFAULT', value, timeout=timeout)
 
 

@@ -183,9 +183,10 @@ def leak_sensor(leak_enabled: Optional[bool], leaking: Optional[bool]) -> Health
 
 
 def pilot_gain(gain: Optional[float]) -> Health:
-    """The live pilot gain, which scales EVERY MANUAL_CONTROL demand.
+    """The gain the board puts on OUR sticks (`SrotFC.companion_gain`).
 
-    The board boots at 0.5 and the parameter cannot change it. The firmware
+    1.0 from firmware revision 24, where the live gain scales a human pilot only.
+    Below it the live gain scales every MANUAL_CONTROL. The board boots at 0.5 and the parameter cannot change it. The firmware
     keeps the live gain in `s_gain_live`, which adopts `JS_GAIN_DEFAULT` "on
     first use" -- and the telemetry loop reads `pilotGain()` from boot, so the
     latch has always happened before a companion finishes connecting. Measured

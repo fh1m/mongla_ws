@@ -667,8 +667,11 @@ mission that still names one fails at the node with `Unknown command`.
   depth: `set_depth` first, then align.
 - **The ≥1 Hz MAVLink HEARTBEAT is mandatory** — 5 s of silence surfaces the vehicle — and it
   comes from the manager's heartbeat thread, which nothing in an action callback may block.
-- **`JS_GAIN` boots at 0.5**, which halves MANUAL_CONTROL. `SrotFC.set_default_gain()` sets it
-  at bring-up; verify against the `GAIN` NAMED_VALUE_FLOAT.
+- **The pilot gain is the pilot's from rev 24.** The board takes our `MANUAL_CONTROL` as sent
+  and scales everyone else's by the live `GAIN`. Below rev 24 it scales ours too and boots at
+  0.5: `SrotFC.set_default_gain()` writes `JS_GAIN_DEFAULT` 1.0 there, which reaches only the
+  next power-up, so check the `GAIN` NAMED_VALUE_FLOAT. That write stays stored: after moving a
+  board to rev 24, set `JS_GAIN_DEFAULT` back to what the pilot wants (the firmware's is 0.5).
 - **Modes are the board's** (STABILIZE 0, ACRO 1, DEPTH_HOLD 2, SURFACE 9, POS_HOLD 16 from rev
   23, MANUAL 19, AUTO 23, STUNT 100, PATTERN 101, plus the tuning modes 20–22). A mode name the board does not have (`ALT_HOLD`, `POSHOLD`) resolves to
   nothing and `set_mode` refuses it.
