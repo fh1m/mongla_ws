@@ -213,6 +213,7 @@ is how `recommend()` happened.
 - [140. THE FLOOR'S DEPTH, MEASURED BY THE DIVE (2026-12-23)](#140-the-floors-depth-measured-by-the-dive-2026-12-23)
 - [141. THE HULL'S ACCELERATION WAS ON THE WRONG AXES (2026-12-23)](#141-the-hulls-acceleration-was-on-the-wrong-axes-2026-12-23) — *taken back*
 - [142. HOW FULL THE BOARD'S LINK IS (2026-12-23)](#142-how-full-the-boards-link-is-2026-12-23)
+- [143. THE FLOOR UNDER AN OBJECT: TWO FLAT PLANES, AND THE FARTHER ONE IS MEASURED (2026-12-23)](#143-the-floor-under-an-object-two-flat-planes-and-the-farther-one-is-measured-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -10749,7 +10750,7 @@ So with `PLANAR_MIN_POINTS` (8) or more tracks and no common motion, there is no
 board then carries its own speed model for up to 3 s. With fewer than 8 tracks the
 median stays, on the filter's path only: the board's path needs 20.
 
-**Not fixed.** Real windows wrong with a good fit: 4.4 % on the table clip (objects at many
+**Not fixed here** (objects at different heights: §143). Real windows wrong with a good fit: 4.4 % on the table clip (objects at many
 heights), about 1 % on the bins and the tiled floor. Requiring more agreeing tracks halved
 that and threw away 1 to 8 % of good windows, so it was not taken.
 
@@ -10892,3 +10893,42 @@ with a board sending this form.
 
 **Falsified by.** `bytes_per_s` of `/arati/board_link` on a board that has the packer: above 6900 (60 %)
 with the trace off, or an `NV_DROP` that rises.
+
+
+## 143. THE FLOOR UNDER AN OBJECT: TWO FLAT PLANES, AND THE FARTHER ONE IS MEASURED (2026-12-23)
+
+**Question.** One height scales the picture, the floor's. A prop is nearer and moves faster in the
+picture. When it holds most of the tracks the single fit follows it, with a clean residual. Can
+the floor be told from the prop without knowing the prop?
+
+**Rule.** Both planes are the same hull moving, so with the gyro's part out their shifts lie on one
+line, and the floor's is the shorter (`flow/two_planes.py`). Taken if, set before the run, rendered
+wrong windows fall at least 5 times, no bare floor changes, and a real rough seabed's wrong share
+rises by under half a point. Wrong is over 10 % off rendered, over 20 % on the seabed, with 20 tracks
+or more.
+
+| | single fit | with the rule |
+|---|---|---|
+| rendered, seeds the numbers were chosen on (1, 2) | 141 of 1440 | 11 |
+| rendered, held out (3, 4) | 156 of 1440 | 10 |
+| rendered, fresh seeds through the study tool (11, 12) | 140 of 1440 | 14 |
+| bare floors changed | | 0 |
+| AQUALOC harbour, all seven sequences, COLMAP path | 993 of 4415 | 997 |
+
+Rendered props are 15 to 50 cm tall under a hull at 1.2 m, covering 30 to 70 % of the view, at 0.1 to
+0.45 m/s. The cost is 0.3 ms a window on the dev box, not measured on Kutum.
+
+**The first version was worse on real water.** Taking the farther plane whenever a second one was
+found gave 0 wrong windows rendered and raised the seabed's wrong share by 6 to 12 points: on rough
+ground something is always a little farther. So the two planes must explain 70 % of the tracks, the
+smaller must hold 40 % of the larger's, and at most 20 % of the tracks may lie between them. Those
+were chosen on seeds 1 and 2 and sequences 1 to 3, and checked on the rest.
+
+**Real props, looked at by eye.** On the 2026 bins it separates the lane tiles from the bin rims, and
+on the table clip the floor tiles from the table top. Neither clip has a measured speed.
+
+**Not covered.** A prop that hides the floor completely: there is no second plane to find, and the
+speed is the prop's. A sloping floor.
+
+**Falsified by.** `two_planes` counting up in the flow log over a floor with nothing on it.
+Reproduce: `tools/studies/objects_on_floor.py`.

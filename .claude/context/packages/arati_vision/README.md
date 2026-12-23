@@ -339,6 +339,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `flow/pool_lines.py` | The lane line is a surveyed straight edge. Read a heading off it. |
 | `flow/scale_check.py` | Is the height that scales every flow velocity actually right? |
 | `flow/tile_grating.py` | The pool floor is a surveyed 2-D grating. Read it like an optical encoder. |
+| `flow/two_planes.py` | The floor's motion when something stands on it. |
 | `tracking/bytetrack.py` | ByteTrack wrapper using supervision.ByteTrack. |
 | `tracking/confidence.py` | Detection confidence as the vehicle's measure of how much to trust a box. |
 | `tracking/follower.py` | The fast rung: carry a box across the frames the detector has nothing for. |

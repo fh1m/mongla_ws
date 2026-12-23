@@ -7,7 +7,7 @@ import time
 import numpy as np
 from std_msgs.msg import UInt8
 from arati_vision.flow.flow_math import (
-    PLANAR_MIN_POINTS, flow_dispersion, interp_rate, robust_flow, solve_planar_motion,
+    PLANAR_MIN_POINTS, flow_dispersion, integrate_rate, interp_rate, robust_flow, solve_planar_motion,
 )
 from arati_vision.flow.flow_features import (
     CAUSTIC_NCC_MIN,
@@ -20,10 +20,14 @@ from .flow_constants import (
     FLOW_UNCALIBRATED_SCALE_SIGMA_FRAC,
     _LK_PARAMS,
 )
+from .two_planes import floor_motion
 
 
 class FlowChecksMixin:
     """Methods of `FlowVelocityNode`; see `flow_node.py` for the node."""
+
+    _floor_under_objects = True         # flow_node reads the parameter
+    _n_two_planes = 0
 
     def _drop_inconsistent_tracks(self, track, nxt, status, n_used):
         """Tracks that do not come back to where they started are not counted.
@@ -92,10 +96,11 @@ class FlowChecksMixin:
         return pts if self._refract is None else self._refract.rectify(pts)
 
     def _planar_refit(self, gray, nxt, status, dt, flow, n_used, disp,
-                      *, anchor_points=None, record=True):
+                      *, anchor_points=None, record=True, t=None):
         """Translation, yaw and scale fitted together, when enabled.
 
-        -> (flow, n_used, disp)"""
+        With the frame's time `t`, a prop standing on the floor is told from the
+        floor (two_planes.py). -> (flow, n_used, disp)"""
         # The rigid fit. The median stands in only when there were too few
         # points to try one, and that is counted and logged. When there were
         # enough and no PLANAR_MIN_POINTS of them agree on a motion, there is no
@@ -118,6 +123,12 @@ class FlowChecksMixin:
             pm = solve_planar_motion(a_pts, n_pts, status, dt,
                                      cx=cx_, cy=cy_,
                                      ransac_px=self._ransac_px)
+            turn_px = self._turn_px(t, dt) if self._floor_under_objects else None
+            if pm.ok and turn_px is not None:
+                floor = floor_motion(a_pts, n_pts, status, dt, cx=cx_, cy=cy_, turn_px=turn_px)
+                if floor is not None:
+                    pm = floor
+                    self._n_two_planes += record
             if pm.ok:
                 self._planar_ok = True
                 flow = (pm.dx_px, pm.dy_px)
@@ -135,6 +146,18 @@ class FlowChecksMixin:
         if record:
             self._last_yaw_img = yaw_img
         return flow, n_used, disp
+
+    def _turn_px(self, t, dt):
+        """The shift pitch and roll put on the whole picture over the window, or None.
+
+        The one `flow_velocity` takes off, in the picture's own pixels.
+        """
+        rates = None if t is None else integrate_rate(list(self._rate_buf), *self._window(t, dt))
+        if rates is None:
+            return None
+        fy = (self._refract.f_ref_y if self._refract is not None
+              else self._intr.fy if self._intr is not None else self._f_px)
+        return -self._f_px * self._gx * rates[1] * dt, -fy * self._gy * rates[0] * dt
 
     def _cross_check_yaw(self, t: float, dt: float) -> None:
         """Image-derived yaw against the gyro's. Free, and always on.
