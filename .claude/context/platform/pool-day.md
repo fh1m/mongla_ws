@@ -120,6 +120,44 @@ looking healthy.
 tools/pool/pool_record.sh record <label>
 ```
 
+## The bottom-tracking run
+
+**BUILT, NEVER FLOWN.** This is the run that shows whether the downward camera measures
+distance, drift and path in water. `arati-up` alone starts with vision off, so on the last
+pool day no downward flow was sent and none was recorded. Name the switches:
+
+```bash
+arati-up vision:=true localization:=true pool_depth_m:=1.60
+```
+
+1. **Tape the height.** `pool_depth_m` is metres from the downward lens to the floor with the
+   hull at the surface, where depth reads 0. An error in it is the same error in every
+   distance: 2 % of height is 2 cm in a metre.
+2. **Is the board taking the flow?** Held over the floor by hand, disarmed:
+   ```bash
+   ros2 topic echo --once /arati/velocity_uplink/status
+   ```
+   It must end `the board is accepting`. `NOT DELIVERING` or `REJECTING` names the cause;
+   stop there and fix it, because every measured leg will refuse.
+3. **Is it the right way round and the right length?** Slide the hull 30 cm forward by hand,
+   then 30 cm right, and read `/arati/flow_path`. Forward and right are positive.
+4. **Mark the floor** at the start point, then run it on the tether:
+   ```bash
+   mission bottom_track --dry-run
+   mission bottom_track --countdown 0
+   ```
+   A diver tapes where the hull rests in the pause after each leg.
+5. **Score it before leaving the pool.** The truth file's format is in the mission's own
+   text. A run with missing truth is INCONCLUSIVE, not a pass:
+   ```bash
+   tools/pool/bottom_track_score.py ~/arati/runs/<run>/bag truth.json
+   ros2 bag info ~/arati/runs/<run>/bag | grep -E 'flow_path|velocity_uplink|downward/stream'
+   ```
+   Each of the three must have a count above 0. The downward stream is what a wrong
+   distance is explained from afterwards.
+
+The bars are measured-bars §131, set before the run.
+
 ## After each run
 
 - A scorecard lands in `ARATI_RUN_DIR`: every verb, its outcome, the goal id, what the camera
