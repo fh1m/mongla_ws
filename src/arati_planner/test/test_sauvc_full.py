@@ -314,11 +314,10 @@ def test_the_flares_come_before_the_drums_that_stand_behind_them(monkeypatch):
 def test_a_flare_is_not_looked_for_past_the_band(monkeypatch):
     asked = []
     monkeypatch.setattr(sauvc_full, 'Ahead', lambda arati, metres: asked.append(metres))
-    d = _Rec()
+    d = _Rec(order=['red'])
     for swum in (0.0, 3.5, 6.0):
         d.travel = lambda swum=swum: _Travel(swum)
-        sauvc_full.bump(d, 'flare_red', sauvc_full.SAUVC_FLARE_BAND_M
-                        - sauvc_full.gone_from(d, _Travel())[0])
+        sauvc_full._flares(d, None, _Travel())
     assert asked == [4.0, 1.5, -1.0], 'and a negative limit is no search at all'
 
 
