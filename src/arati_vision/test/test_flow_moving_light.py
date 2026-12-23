@@ -239,6 +239,19 @@ def test_a_doubted_tracker_that_finds_nothing_goes_back_to_rest():
     assert 20 <= len(ran) <= 35, 'three tries of 0.3 s'
 
 
+def test_the_whole_picture_rests_while_they_agree_and_wakes_in_time(monkeypatch):
+    read, spectra = [], WholePicture._spectra
+    monkeypatch.setattr(WholePicture, '_spectra', lambda self, *a: read.append(1) or spectra(self, *a))
+    calm = _film(61, floor=(0.0, 2.0))
+    _, node = _through_the_node(calm, caustics=True)
+    assert 6 <= len(read) <= 15, 'two seconds: some of 30 half windows'
+    # The sun comes out after a second: the light slides, the floor goes on as before.
+    lit = [f if k < 30 else np.clip(f + _moved(LINES, 5.0 * (k - 30), 0.0), 0, 255).astype(np.uint8)
+           for k, f in enumerate(calm)]
+    _, node = _through_the_node(lit, caustics=True)
+    assert node._light_moves(node._light_tracked[0]) and node._n_light >= 3
+
+
 def test_a_steady_light_changes_nothing_the_board_hears():
     frames = _film(31, floor=(0.5, 2.0))
     off, _ = _through_the_node(frames, caustics=False)
