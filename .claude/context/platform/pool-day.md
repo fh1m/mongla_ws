@@ -139,8 +139,14 @@ arati-up vision:=true localization:=true pool_depth_m:=1.60
    ```
    It must end `the board is accepting`. `NOT DELIVERING` or `REJECTING` names the cause;
    stop there and fix it, because every measured leg will refuse.
-3. **Is it the right way round and the right length?** Slide the hull 30 cm forward by hand,
-   then 30 cm right, and read `/arati/flow_path`. Forward and right are positive. A wrong sign
+3. **Is it the right way round and the right length?** Mark, slide the hull 30 cm forward by
+   hand along a tape, read; mark again and slide it 30 cm right:
+   ```bash
+   arati travel --phase mark
+   arati travel
+   ```
+   It says metres forward and right, the time the camera was blind, and the speed. It fails when
+   the camera gives no speed now. Forward and right are positive. A wrong sign
    here is a hull that runs away from its hold: stop, and do not fly a measured leg. Both signs
    wrong means the camera sits stern up and its de-rotation gains are not fitted yet; one sign
    wrong is a bug (BUGS B-170).

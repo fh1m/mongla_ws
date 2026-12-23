@@ -7,6 +7,8 @@ node and the caches these methods read.
 """
 from __future__ import annotations
 
+import time
+
 import rclpy
 
 from .model_context import ClassRef
@@ -386,6 +388,38 @@ class WhereMixin:
         while not fresh() and _t.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
         return self._loc if fresh() else None
+
+    def travel(self, *, timeout: float = 1.0):
+        """How far and how fast, by the downward camera; None when nobody publishes it.
+
+            start = arati.travel()
+            arati.move_distance(target=2.0)
+            leg = arati.travel().since(start)       # None if the path restarted between
+            log(f'{leg.forward_m:.2f} m forward, {leg.right_m:.2f} m right')
+
+        A `flow_path.Travel`: `vx_mps` and `vy_mps` are the camera's speed now
+        (forward, right), `board_vx_mps` and `board_vy_mps` the board's own model;
+        `measuring` says whether the camera sees the floor now. A leg with
+        `blind_s` over 0 is a lower bound. Waits for a reading made after the call.
+        """
+        import json
+        from std_msgs.msg import String
+        from arati_control.flow_path import Travel
+        node = self.client.node
+        if getattr(self, '_travel_sub', None) is None:
+            self._travel_msg = None
+
+            def _keep(msg):
+                self._travel_msg = json.loads(msg.data)
+            self._travel_sub = node.create_subscription(
+                String, '/arati/flow_path/status', _keep, 1)
+        asked, deadline = time.time(), time.monotonic() + float(timeout)
+        while time.monotonic() < deadline:
+            rclpy.spin_once(node, timeout_sec=0.05)
+            got = self._travel_msg
+            if got is not None and got['t'] >= asked:
+                return Travel.of(got, got.get('board'))
+        return None
 
     def go_to(self, x_m: float, y_m: float, *, tolerance: float = 0.5,
               duration: float = 60.0, gain: float = 30.0, keep_mode: bool = False):

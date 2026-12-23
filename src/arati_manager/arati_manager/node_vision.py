@@ -400,16 +400,30 @@ class VisionLinkMixin:
             self.flow_path_publisher.publish(pt)
 
     def _flow_path_status_tick(self) -> None:
-        """2 Hz: the path's summary at wall time `t` (the samples' clock), an open
-        gap counted as blind, whether or not a sample came."""
+        """10 Hz: the path's summary at wall time `t` (the samples' clock), an open
+        gap counted as blind, whether or not a sample came. A mission reads
+        distance from this, so its period is that reading's age."""
         import json
         from std_msgs.msg import String
         now = time.time()
-        out = {k: round(v, 3) if isinstance(v, float) else v
+        out = {k: (round(v, 3) if math.isfinite(v) else None) if isinstance(v, float) else v
                for k, v in self._flow_path.summary(now).items()}
         out.update(t=round(now, 3), armed=bool(self._flow_path_armed),
                    lever_arm=getattr(self, '_flow_path_lever', 'no sample yet'))
+        board = getattr(self.fc, 'board_velocity', lambda: None)()
+        out['board'] = ({k: round(float(board[k]), 3) for k in ('vx', 'vy', 'sigma')}
+                        if board is not None else None)
         self.flow_path_status_publisher.publish(String(data=json.dumps(out)))
+
+    def _travel_now(self):
+        """The path and both speeds as of now, for `travel` and the line after a
+        move. Injected into Arati as travel_provider; None before the path is set up."""
+        from arati_control.flow_path import Travel
+        path = getattr(self, '_flow_path', None)
+        if path is None:
+            return None
+        return Travel.of(path.summary(time.time()),
+                         getattr(self.fc, 'board_velocity', lambda: None)())
 
     def _flow_lever_arm(self):
         """The taped IMU-to-downward-camera arm, read once; None if not measured."""

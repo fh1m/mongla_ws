@@ -242,3 +242,22 @@ def test_confirmed_arm_cannot_resume_after_a_newer_disarm_has_finished(manager):
     assert not manager.fc.armed
     assert responses and not responses[0].success
     assert old.terminal == 'aborted'
+
+
+def test_a_moves_result_says_what_the_camera_measured_while_it_ran(manager):
+    from arati_control.flow_path import Travel
+    path = {'x_m': 0.0, 'y_m': 0.0, 'length_m': 0.0, 'blind_s': 0.0, 'samples': 5, 'run': 1,
+            'heading_deg': 0.0, 'age_s': 0.0}
+    manager._travel_now = lambda: Travel.of(path)
+
+    def moving(**_):
+        path.update(x_m=1.0, length_m=1.0)
+        return result()
+
+    manager.arati.move_forward.side_effect = moving
+    goal = Goal('move_forward', 1)
+    accept(manager, goal)
+    r = manager.execute_callback(goal)
+    assert r.success and goal.terminal == 'succeeded'
+    assert r.message == ('fixture result | camera: +1.00 m forward, +0.00 m right '
+                         '(1.00 m straight, 1.00 m driven, seen throughout)')

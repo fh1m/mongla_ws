@@ -30,6 +30,7 @@ from arati_interfaces.action import Move
 
 from .vision_verbs import VisionVerbs
 from .localization_verbs import LocalizationVerbs
+from .travel_verb import TravelVerb
 from .drive_verb import DriveVerb
 from .fc.base      import FireResult, FIRE_NOT_READY, FIRE_THRUSTER_FAULT, FIRE_DENIED
 from .fc.base      import SUCCEEDED, FAILED, ABORTED
@@ -42,7 +43,7 @@ from .motion_writers import make_writers, _interruptible_sleep
 # motion demands while disarmed, so a motion verb would report success and
 # move nothing.
 _UNARM_SAFE = frozenset({'arm', 'stop', 'pause', 'set_mode', 'mission_reset', 'calibrate_depth',
-                         'calc_distance', 'locate'})
+                         'calc_distance', 'locate', 'travel'})
 
 # Board verbs and the axis each one moves, for calc_distance's projection.
 _BOARD_AXIS = {
@@ -160,7 +161,7 @@ def _fresh_depth(fc, *, since=None):
     return depth
 
 
-class Arati(VisionVerbs, LocalizationVerbs, DriveVerb):
+class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, DriveVerb):
     """Serialised verb facade over the board driver.
 
     fc                    -- the board driver (`SrotFC`)
@@ -171,12 +172,13 @@ class Arati(VisionVerbs, LocalizationVerbs, DriveVerb):
     distance_provider     -- () -> DistanceState, for calc_distance
     localization_provider -- () -> the newest LocalizationState while fresh, else
                              None; for locate and go_to
+    travel_provider       -- () -> flow_path.Travel, the camera's path now; for travel
     payload               -- `SrotPayload`, or None when the payload is disabled
     """
 
     def __init__(self, fc, log, *, yaw_source=None, vision_state_provider=None,
                  distance_provider=None, payload=None,
-                 localization_provider=None):
+                 localization_provider=None, travel_provider=None):
         self.fc                    = fc
         self.log                   = log
         # Reentrant, so a verb can call another scoped verb on the same thread.
@@ -186,6 +188,7 @@ class Arati(VisionVerbs, LocalizationVerbs, DriveVerb):
         self.vision_state_provider = vision_state_provider
         self._distance_provider    = distance_provider
         self.localization_provider = localization_provider
+        self.travel_provider       = travel_provider
         self._payload              = payload
         # calc_distance's projection axis: set by the LAST move_* verb.
         self._distance_axis        = 'axial'

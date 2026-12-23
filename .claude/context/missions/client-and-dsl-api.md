@@ -108,6 +108,7 @@ arati.bearing_to('gate')          # degrees off the nose
 arati.floor_range()               # to the point under the camera
 arati.floor_height()              # height above the floor
 arati.pose()                      # the filter's current estimate
+arati.travel()                    # metres and speed by the downward camera alone; .since(earlier) is a leg
 arati.motion()                    # is the hull actually moving?
 arati.fix_from_prop('gate')       # a position fix from something we recognise
 arati.place_prop('bucket')        # the inverse: where that prop really is

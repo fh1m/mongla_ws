@@ -466,6 +466,7 @@ class SetupMixin:
             distance_provider=self._distance_state_for,
             payload=self._payload,
             localization_provider=self._localization_state,
+            travel_provider=self._travel_now,
         )
 
     def _localization_state(self):
@@ -727,7 +728,7 @@ class SetupMixin:
             String, '/arati/flow_path/status', 10)
         # From a timer, not the sample callback: a camera that stops sending
         # must still show its gap growing.
-        self.create_timer(0.5, self._flow_path_status_tick, callback_group=self.timer_group)
+        self.create_timer(0.1, self._flow_path_status_tick, callback_group=self.timer_group)
         self.create_subscription(
             TwistWithCovarianceStamped, '/arati/vision/downward/velocity',
             self._on_flow_path, 10, callback_group=self.timer_group)

@@ -58,10 +58,6 @@ PUBLISHED_UNREAD = {
         'in the Flow view and by the bottom-tracking review from the bag; the '
         'localization filter fuses the flow itself, so nothing in the graph '
         'acts on this copy.',
-    '/arati/flow_path/status':
-        'operator telemetry: the flow path\'s length, distance from the start, '
-        'blind time and holes, and whether the lever arm was removed. Read by '
-        'Batighor\'s Track instrument; nothing acts on it.',
     '/arati/pos_hold':
         'operator telemetry: which point a flow hold holds (anchor ID, '
         'reacquisitions, state, loss cause, sigma; srot PH_V/PH_STAT). Read by '

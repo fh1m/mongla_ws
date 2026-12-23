@@ -19,6 +19,7 @@ bound and not a measurement.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass, fields
 
 # The flow node publishes every accepted interval, 20 to 90 per second when
 # the floor is tracked; 0.3 s without one is a refusal, not a slow frame.
@@ -93,6 +94,7 @@ def rates_at(history, t: float, gap_s: float = HEADING_GAP_S,
 class FlowPath:
     def __init__(self, hole_s: float = HOLE_S):
         self.hole_s = float(hole_s)
+        self.run = 0                 # counts restarts: two readings compare only within one
         self.reset()
 
     def reset(self) -> None:
@@ -104,6 +106,9 @@ class FlowPath:
         self.holes = 0
         self.n = 0
         self._last = None            # (t, vn, ve)
+        self.run += 1
+        self.start_heading_deg = self.heading_deg = math.nan
+        self.vx = self.vy = math.nan  # the newest sample, body FRD, m/s
 
     def add(self, t: float, vx: float, vy: float, yaw_rad: float) -> bool:
         """One accepted sample: capture time (s), body FRD velocity (m/s) at the
@@ -129,6 +134,10 @@ class FlowPath:
                 self.length_m += math.hypot(dn, de)
                 self.seen_s += dt
         self._last = (t, vn, ve)
+        self.vx, self.vy = vx, vy
+        self.heading_deg = math.degrees(yaw_rad) % 360.0
+        if self.n == 0:
+            self.start_heading_deg = self.heading_deg
         self.n += 1
         return True
 
@@ -142,4 +151,76 @@ class FlowPath:
         return {'x_m': self.x, 'y_m': self.y, 'length_m': self.length_m,
                 'from_start_m': math.hypot(self.x, self.y),
                 'seen_s': self.seen_s, 'blind_s': blind,
-                'holes': holes, 'samples': self.n}
+                'holes': holes, 'samples': self.n, 'run': self.run,
+                'heading_deg': self.heading_deg, 'start_heading_deg': self.start_heading_deg,
+                'vx_mps': self.vx, 'vy_mps': self.vy,
+                'age_s': math.nan if now is None or self._last is None else now - self._last[0]}
+
+
+@dataclass(frozen=True)
+class Travel:
+    """One reading of the path, and what was driven between two of them.
+
+    Built from `FlowPath.summary`, so the verb, the line after a move and the
+    mission call say the same numbers. A value nobody measured is NaN.
+    """
+    x_m: float = math.nan
+    y_m: float = math.nan
+    length_m: float = math.nan
+    blind_s: float = math.nan
+    samples: int = 0
+    run: int = 0
+    heading_deg: float = math.nan
+    start_heading_deg: float = math.nan
+    vx_mps: float = math.nan
+    vy_mps: float = math.nan
+    age_s: float = math.nan
+    board_vx_mps: float = math.nan       # the board's own model, from its thrusters
+    board_vy_mps: float = math.nan
+    board_sigma_mps: float = math.nan
+
+    @classmethod
+    def of(cls, summary: dict, board: dict | None = None) -> 'Travel':
+        known = {f.name for f in fields(cls)}
+        # JSON has no NaN that every reader takes, so the topic sends null for one.
+        got = {k: math.nan if v is None else v for k, v in summary.items() if k in known}
+        if board:
+            got.update(board_vx_mps=board['vx'], board_vy_mps=board['vy'],
+                       board_sigma_mps=board['sigma'])
+        return cls(**got)
+
+    @property
+    def measuring(self) -> bool:
+        """The camera is giving a speed now."""
+        return self.age_s <= HOLE_S
+
+    def origin(self) -> 'Travel':
+        """Where this path started: the last arm or disarm."""
+        return Travel(x_m=0.0, y_m=0.0, length_m=0.0, blind_s=0.0, run=self.run,
+                      heading_deg=self.start_heading_deg)
+
+    def since(self, mark: 'Travel') -> 'Leg | None':
+        """Driven since `mark`, along and across the heading held at it. None
+        when the path restarted in between: the two do not share an origin."""
+        if self.run != mark.run or not self.samples:
+            return None
+        dn, de, h = self.x_m - mark.x_m, self.y_m - mark.y_m, math.radians(mark.heading_deg)
+        return Leg(forward_m=dn * math.cos(h) + de * math.sin(h),
+                   right_m=de * math.cos(h) - dn * math.sin(h),
+                   distance_m=math.hypot(dn, de), length_m=self.length_m - mark.length_m,
+                   blind_s=max(0.0, self.blind_s - mark.blind_s))
+
+
+@dataclass(frozen=True)
+class Leg:
+    forward_m: float
+    right_m: float
+    distance_m: float        # straight line, what a tape reads
+    length_m: float          # along the path driven
+    blind_s: float
+
+    def __str__(self) -> str:
+        seen = (f'blind {self.blind_s:.1f} s, so a lower bound' if self.blind_s >= 0.05
+                else 'seen throughout')
+        return (f'{self.forward_m:+.2f} m forward, {self.right_m:+.2f} m right '
+                f'({self.distance_m:.2f} m straight, {self.length_m:.2f} m driven, {seen})')
