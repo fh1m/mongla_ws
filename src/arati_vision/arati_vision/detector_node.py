@@ -53,6 +53,7 @@ THE FILES. `DetectorNode` is one class in four files:
 import os
 os.environ.setdefault('RCUTILS_CONSOLE_OUTPUT_FORMAT', '[{severity}] {message}')
 
+import math
 import queue as _queue
 import sys
 import threading
@@ -77,6 +78,7 @@ from sensor_msgs.msg import Image
 from arati_vision import qos
 from arati_vision.detection.detector  import largest
 from arati_vision.detection.factory   import make_detector
+from arati_vision.detection.flares    import flares_in, wanted, with_flares
 from arati_vision.detection.detector  import Detector
 from arati_vision.detection.messages  import detections_to_frame
 from arati_vision.detection.rangecrop  import RangeCrop
@@ -250,6 +252,11 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
         from vision_msgs.msg import VisionInfo
         from arati_interfaces.msg import DetectionFrame
         from std_msgs.msg import String
+        self._pitch = -math.inf, 0.0          # (when, rad, nose up)
+        self._flares_on = bool(self.get_parameter('find_flares').value) and self._cam_name == 'forward'
+        if self._flares_on:
+            from sensor_msgs.msg import Imu
+            self.create_subscription(Imu, '/arati/imu', self._on_attitude, 5)
         self._crop = (RangeCrop() if bool(self.get_parameter('range_crop').value)
                       else None)
         if self._crop is not None:
@@ -600,13 +607,15 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             if low and crop_state is not None and crop_state.active:
                 low = [replace(d, xyxy=crop_state.to_full(d.xyxy)) for d in low]
             weak = weak + low
+            flares = self._find_flares(frame)
             # Publish and model announcements share this short boundary.
             # Inference runs outside it; a superseded result touches no crop,
             # counters, contours, debug image or authority topic.
             with self._swap_lock:
                 if generation != self._model_epoch or det is not self._det:
                     continue
-                detections = self._back_to_full_frame(frame, detections, crop_state)
+                detections = with_flares(
+                    self._back_to_full_frame(frame, detections, crop_state), flares)
                 dt = time.monotonic() - t0
 
                 self._frames        += 1
@@ -669,6 +678,20 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             self._on_infer_failure(exc)
             return None
         return detections, infer_frame, crop_state
+
+    def _find_flares(self, frame):
+        """The bump flares asked for that are too thin for a model's box, or []."""
+        names = wanted(self._pending_allowlist) if self._flares_on else None
+        if not names:
+            return []
+        stamp, pitch = self._pitch
+        # Level when the board says nothing: it holds the hull so.
+        return flares_in(frame, names, pitch if time.monotonic() - stamp < 0.5 else 0.0)
+
+    def _on_attitude(self, msg) -> None:
+        if msg.orientation_covariance[0] >= 0.0:
+            q = msg.orientation
+            self._pitch = time.monotonic(), math.asin(max(-1.0, min(1.0, 2.0 * (q.w * q.y - q.z * q.x))))
 
     def _back_to_full_frame(self, frame, detections, crop_state):
         """Detections in full-frame pixels, and the crop told how big the target was."""
