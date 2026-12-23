@@ -200,13 +200,12 @@ class WholePicture:
 
         Call it with every frame: only one each half window costs anything. `turn_px(t0,
         t)` is the shift the gyro's pitch and roll put on the picture, px, or None;
-        `turn(t0, t)` how far it turned the picture round the pixel `about`, rad. After
-        a gap in the frames it starts again: a long window still holds a motion that the
-        tracker's has seen end.
+        `turn(t0, t)` how far it turned the picture round the pixel `about`, rad. A few
+        lost frames make one longer window, as a Reading says; more, and it starts again.
         """
         if gray.shape[:2] != self._shape:
             self._resize(*gray.shape[:2])
-        if self._kept and not 0.0 < t - self._kept[-1][0] <= 2.0 * self._half_s:
+        if self._kept and not 0.0 < t - self._kept[-1][0] < 3.0 * self._half_s:
             self._kept, self._second = [], None
         if self._kept and t - self._kept[-1][0] < self._half_s:
             return None

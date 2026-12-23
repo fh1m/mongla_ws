@@ -78,11 +78,24 @@ def test_a_dropped_frame_costs_no_reading():
         assert r.dy / (r.t - r.t0) == pytest.approx(180.0, abs=4.0)
 
 
-def test_a_window_stretched_by_a_gap_is_not_read():
-    # It would still hold the motion the tracker's own window has seen end.
-    whole, frames = WholePicture(0.12), _film(12, floor=(0.0, 3.0))
-    got = [whole.step(f, t) for f, t in zip(frames, (0, .07, .27, .34, .41, .48, .7, .77, .84))]
-    assert [k for k, r in enumerate(got) if r is not None] == [4, 5, 8]
+def test_lost_frames_make_one_longer_window_and_no_silence():
+    # 0.13 s lost: the next frame is read at once, over the time it really spans.
+    whole, frames, got = WholePicture(0.12), _film(24, floor=(0.0, 3.0)), []
+    for k in [*range(9), *range(12, 16), 23]:
+        got.append((k, whole.step(frames[k], k / 30)))
+    got = {k: r for k, r in got if r is not None}
+    assert list(got) == [4, 6, 8, 12, 14], 'and after a longer gap it starts again'
+    assert got[12].t - got[12].t0 == pytest.approx(6 / 30)
+    assert all(r.dy / (r.t - r.t0) == pytest.approx(90.0, abs=3.0) for r in got.values())
+
+
+def test_a_stretched_window_does_not_accuse_the_tracker():
+    # It holds a motion the tracker's own window has seen end.
+    frames = _film(13, floor=(0.0, 3.0))
+    for times, caught in ((range(5), True), ((0, 1, 2, 6), False)):
+        _, node = _through_the_node([frames[k] for k in times], caustics=True, at=times,
+                                    tracked=((0.0, 0.0), 0.1, 0.12, 40, False))
+        assert node._light_moves(node._light_tracked[0]) is caught, times
 
 
 def test_a_turn_is_told_from_a_shift():
@@ -181,7 +194,7 @@ def test_the_tracker_is_doubted_until_a_reading_agrees_or_the_doubt_runs_out():
     assert not watch.doubts(0.12 + DOUBT_S + 0.1)
 
 
-def _through_the_node(frames, caustics, yaw_rate=0.0, turns=False, tracked=None):
+def _through_the_node(frames, caustics, yaw_rate=0.0, turns=False, tracked=None, at=None):
     """What the board is sent: forward speed (m/s) for each sample."""
     t = time.time() - 2.0
     node = _tracking_node(t)
@@ -196,7 +209,7 @@ def _through_the_node(frames, caustics, yaw_rate=0.0, turns=False, tracked=None)
         node._track_control = lambda gray, t: tracked
     for k, f in enumerate(frames):
         node._control_velocity_time = node._depth_t = time.monotonic()
-        node._process_control(f, t + k / 30)
+        node._process_control(f, t + (k if at is None else at[k]) / 30)
     return np.array([(m.twist.twist.linear.x, m.twist.twist.linear.y) for m in node.control_messages]), node
 
 

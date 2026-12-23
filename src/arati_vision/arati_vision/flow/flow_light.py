@@ -16,6 +16,8 @@ from .whole_picture import LightWatch, WholePicture
 READING_SIGMA_PX = 0.2
 # A tracker sample this old still speaks for the frame a reading ends on.
 TRACKER_FRESH_S = 0.05
+# A reading over more than this many windows (frames were lost) is not compared.
+STRETCHED = 1.5
 # While the two agree, the whole picture is read this often (s): it costs 0.4 of the
 # tracker when read all the time, and light does not start to move in between.
 CALM_S = 0.5
@@ -75,6 +77,8 @@ class FlowLightMixin:
                                    self._picture_turn, about)
         if reading is None or self._picture_turn(reading.t0, reading.t) is None:
             return None
+        if spoke and reading.t - reading.t0 > STRETCHED * window_s:
+            return None        # it still holds a motion that the tracker's window has seen end
         dx, dy = self._reading_flow(reading, gray.shape)
         flow, dt = None, 0.0
         if spoke:
