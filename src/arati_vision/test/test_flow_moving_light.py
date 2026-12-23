@@ -181,7 +181,7 @@ def test_the_tracker_is_doubted_until_a_reading_agrees_or_the_doubt_runs_out():
     assert not watch.doubts(0.12 + DOUBT_S + 0.1)
 
 
-def _through_the_node(frames, caustics, yaw_rate=0.0, turns=False):
+def _through_the_node(frames, caustics, yaw_rate=0.0, turns=False, tracked=None):
     """What the board is sent: forward speed (m/s) for each sample."""
     t = time.time() - 2.0
     node = _tracking_node(t)
@@ -192,6 +192,8 @@ def _through_the_node(frames, caustics, yaw_rate=0.0, turns=False):
     node._n_light = 0
     node._yaw_rate_buf.clear()
     node._yaw_rate_buf.extend(_gyro(t - 1.0, t + 3.0, yaw_rate))
+    if tracked is not None:
+        node._track_control = lambda gray, t: tracked
     for k, f in enumerate(frames):
         node._control_velocity_time = node._depth_t = time.monotonic()
         node._process_control(f, t + k / 30)
@@ -231,6 +233,9 @@ def test_an_arc_is_flown_on_the_floor_and_not_on_the_light():
     assert not len(told), 'control_flow_turns off sends nothing from a turn'
 
 
-def test_a_median_in_a_turn_does_not_accuse_the_tracker():
-    _, node = _through_the_node(_film(16, floor=(0.0, 1.0), turn=-0.5 / 30), caustics=True, yaw_rate=0.5)
-    assert not node._light_moves(node._light_tracked[0])
+@pytest.mark.parametrize('fitted', [False, True])
+def test_only_a_shift_with_the_turn_taken_out_can_be_caught_lying(fitted):
+    # In a turn a median is of points going every way; it says nothing about the light.
+    _, node = _through_the_node(_film(16, floor=(0.0, 1.0), turn=-0.5 / 30), caustics=True, yaw_rate=0.5,
+                                tracked=((20.0, 0.0), 0.1, 0.12, 40, fitted))
+    assert node._light_moves(node._light_tracked[0]) is fitted
