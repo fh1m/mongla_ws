@@ -225,6 +225,7 @@ is how `recommend()` happened.
 - [152. THE WHOLE SAUVC RUN REHEARSED, AND A SEARCH THAT GOES SOMEWHERE (2026-12-23)](#152-the-whole-sauvc-run-rehearsed-and-a-search-that-goes-somewhere-2026-12-23)
 - [153. A PROP FIX PLACES THE HULL, NOT THE LENS, AND A CUT-OFF PROP GIVES NO RANGE (2026-12-23)](#153-a-prop-fix-places-the-hull-not-the-lens-and-a-cut-off-prop-gives-no-range-2026-12-23)
 - [154. THE FLOOR READ THROUGH MOVING LIGHT, FROM THE WHOLE PICTURE (2026-12-23)](#154-the-floor-read-through-moving-light-from-the-whole-picture-2026-12-23)
+- [155. THREE FLARES BUMPED, AND THE WHOLE SAUVC RUN IN ONE DIVE (2026-12-23)](#155-three-flares-bumped-and-the-whole-sauvc-run-in-one-dive-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11426,3 +11427,33 @@ tracker is still believed there, so the light's speed goes out. The signs on the
 a speed with the hull held still. Then do not fly measured legs.
 **Not shown:** any of it in water, or outdoors with the hull still (arati-4ch.6). **Falsified by** a sunlit pool where a hull held
 still against the wall reads more than 1 cm/s with `light=` counting in the flow log.
+
+## 155. THREE FLARES BUMPED, AND THE WHOLE SAUVC RUN IN ONE DIVE (2026-12-23)
+
+**Question.** Does the flare task touch the flares? The bar, set first: each of three 16 mm poles is hit by the bow, in
+order, and the hull comes clear of it.
+
+**Method.** `REHEARSE_SHIELD=1.36 tools/bench/rehearse_run.sh` with a `--gate NAME AHEAD RIGHT 0.016 0.8 1.5` for each pole,
+on the dev PC. The stand-in detector reports nothing narrower than 10 px, the floor measured in *The detector's floor*
+above. The referee is the stand-in's own hull, 0.702 by 0.320 by 0.171 m: it prints `HIT` when that box is on a pole.
+
+**Before:** no pole was touched, 0 of 3 (B-192).
+
+| flight | poles, m to the side | hit, cm off the bow's middle | time |
+|---|---|---|---|
+| 3 cm/s across | 0.2, -0.2, 0.2 | 0.9, 0.0, 2.8 | 173 s |
+| sun, 4 cm/s against | 0.35, -0.35, 0.35 | 0.7, 2.6, 1.7 | 204 s |
+| the whole run: gate, drum, flares, 3 cm/s across | 0.9, 0.5, 0.9 of the start | 1.5, 0.2, 2.7 | 148 s for the three |
+
+In the whole run the gate was crossed and the marker released 10 cm from the middle of the 60 cm drum, as without flares.
+
+**The constants.** The last leg starts when one pixel of width is worth 5 cm: there a box 3 px too wide reads 0.19 m
+short, under the 0.3 m push. At 15 cm, tried first, it stopped short. A glimpse lost again costs the next search 1.5 s,
+because a fixed 1.5 s left the third pole at the edge for its whole 60 s; the time per pole is 90 s now.
+The depth is 1.23 m: 1.35 m, the finals floor, less a dive's worst overshoot in water (section 124).
+
+**Not shown.** No water, no board, no real detector, and no ball: a push is reported as an attempt. The order was never
+received by radio here. A pole more than about 0.4 m to the side of the lane is not seen at all, so the
+hull must be brought there. When poles stand in line the search for the next brushes the last one again (seen in two of
+the three flights). The task stays off (`SAUVC_FLARES_ENABLED`). **Falsified by** a pole in water that the detector reports steadily
+and the hull does not touch.

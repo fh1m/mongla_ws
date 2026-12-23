@@ -164,6 +164,26 @@ def mission_depth_bound(mission_fn):
     return b if math.isfinite(b) and b > 0.0 else None
 
 
+# The worst overshoot of six dives in water (measured-bars 124). A depth floor closer than
+# this to a mission's own depth surfaces the hull in the middle of it.
+SHIELD_MARGIN_M = 0.12
+
+
+def refuse_a_shallow_shield(limit: float, mission_fn) -> None:
+    """Raise when the depth floor would end the mission at the depth it dives to.
+
+    `DIVES_TO_M` is the deepest `set_depth` of a mission, positive metres. A dry run cannot
+    read it off a mission that uses the cameras.
+    """
+    dives = mission_const(mission_fn, 'DIVES_TO_M')
+    if dives is not None and limit < float(dives) + SHIELD_MARGIN_M - 1e-6:
+        raise RuntimeError(
+            f'preflight refused: this mission dives to {float(dives):.2f} m and '
+            f'shield_max_depth_m is {limit:.2f} m, so the manager would surface the vehicle '
+            f'part way. It needs {float(dives) + SHIELD_MARGIN_M:.2f} m or more: a dive '
+            f'overshoots by up to {SHIELD_MARGIN_M:.2f} m.')
+
+
 def course_for(mission_fn) -> str:
     """The mission module's `COURSE`, else the deck's `course:`, else ''."""
     c = mission_const(mission_fn, 'COURSE')
@@ -254,6 +274,7 @@ def run(arati, node, log, mission_fn, *, allow_no_height: bool,
                 f'preflight refused: shield_max_depth_m {float(limit):.2f} m is deeper '
                 f'than this mission allows ({bound:.2f} m, its MAX_DEPTH_M). Set the '
                 f'venue\'s surveyed limit for this lane.')
+        refuse_a_shallow_shield(float(limit), mission_fn)
         log.info(f'[PRE  ] depth floor {float(limit):.2f} m (manager shield_max_depth_m'
                  + (f'; mission allows {bound:.2f} m)' if bound is not None else ')'))
     if warn:

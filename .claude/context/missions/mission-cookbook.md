@@ -666,13 +666,14 @@ Three habits it shows that every mission should copy:
 |-----------|-----------|
 | Gate partially off-frame (one post visible) | `align`'s yaw axis steers toward the visible bbox centre — no special code needed |
 | Gate fills 90%+ of frame (too close) | `move` exits the moment fill ≥ `fwd`; pick a smaller `fwd` (e.g. 80) with `mode='area'` |
-| Flare at distance (narrow, ~10% frame height) | `align(yaw=0, lat=0)` still has signal; `move(fwd=45, mode='height')` closes in |
+| Bumping a flare | `vision.touch(cls, width=0.016)`; a fill in `height` never comes, for the picture cuts the pole's foot off first |
+| Target at the edge of the detector's range, there one frame in ten | each glimpse lost again makes the next search swim 1.5 s longer before it looks |
 | Detection flicker in turbid water | the loop coasts for `vision.lost_grace_s` (default 1.0 s) before LOST; raise it to ride out longer drop-outs |
 | False positives (non-target debris) | the shipped `conf:=0.45` already filters these; real detections are 0.90-0.97 |
 
 **`mode`** guidance (the `move` fill metric):
 - `'area'` (√(w·h)) — use for gates and bins (wide, squat objects)
-- `'height'` — use for flares and vertical slalom pipes
+- `'height'` — use for vertical slalom pipes seen whole; a flare is bumped with `vision.touch`
 - `'width'` — use for wide horizontal bars / banners
 
 ### Tether removal countdown

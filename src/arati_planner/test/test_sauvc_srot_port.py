@@ -12,7 +12,7 @@ healthy barometer. The list below is which of those each mission calls.
 # Frozen, so a new depth-gated call is a visible diff, not a pool-day surprise.
 # The tether window is `countdown()`, on the host, not `pause()` (B-89).
 _DEPTH_GATED_ON_SROT = {
-    'sauvc_full':               {'move_back', 'move_forward', 'set_depth'},
+    'sauvc_full':               {'set_depth'},
     'sauvc_navigation':         {'set_depth'},
     'sauvc_qualification':      {'move_forward', 'set_depth', 'yaw_right'},
     'sauvc_target_acquisition': {'pause', 'set_depth'},

@@ -164,6 +164,22 @@ hull along the lane first. A board that refuses measured legs gets `move(fwd=Non
 Rehearsed against the stand-in board only (measured-bars 151). From the shell the same two steps are
 `arati vision_align ... --fwd_fill 75` and `arati move_distance --target ...`.
 
+### Into a pole: `arati.vision.touch`
+
+A flare is scored by bumping it, and a 16 mm pole is only seen from about a metre. `touch` centres on `lat`,
+reads the range from the pole's width, goes half of it and looks again until one pixel is worth 5 cm, then
+swims a measured leg to the pole plus `push` (0.3 m) and backs off `back` (0.8 m):
+
+```python
+arati.set_depth(-1.23, timeout=20)           # the bow under the pole's top
+hit = arati.vision.touch('flare_red', width=0.016, gain=25, fallback=Ahead(arati, 4.0))
+if not hit.committed:
+    arati.note('flare_red', hit.reason, success=False)       # never reached, so never pushed at
+```
+
+`ESTIMATED_CROSSING` says the bow went past where the pole was read to stand. Nothing on the hull feels a
+contact. Rehearsed only (measured-bars 155).
+
 ### The never-fail contract
 
 Neither verb raises, and neither aborts a mission. The server always returns `success=True`;

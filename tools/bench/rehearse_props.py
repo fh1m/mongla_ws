@@ -7,7 +7,8 @@ goes out stamped at capture and DETECT_S late, as the detector's does. The detec
 itself is not rehearsed: a prop in the picture is always found.
 
 When the sticks go quiet, at the end of `vision_align`, `vision_move`, `go_to` or
-`drive`, it prints where the lens truly is from each prop.
+`drive`, it prints where the lens truly is from each prop. When the hull runs into something
+upright and thinner than THIN_M it prints HIT and where on the bow.
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ import numpy as np
 WIDTH, HEIGHT = 640, 360
 RATE_HZ = 20.0
 DETECT_S = 0.04               # capture to box: measured-bars 3 has 18 ms on the chip alone
-MIN_PX = 4                    # a sliver at the edge is not a detection
+MIN_PX = 10                   # what a detector still finds, a coin toss there (measured-bars, 'The detector's floor')
 CONFIG = Path(__file__).resolve().parents[2] / 'src/arati_vision/config/calibration'
 
 
@@ -69,6 +70,19 @@ def upright_box(rays, prop, width, tall, up_m, lens, heading):
         return None
     return box((np.abs(rays[0] * ahead - right) < width / 2)
                & (np.abs(rays[1] * ahead - up_m) < tall / 2))
+
+
+HULL_M = (0.702, 0.320, 0.171)      # long, wide across the roll pods, tall: hull_geometry.yaml
+THIN_M = 0.3                        # a pole is run into; a gate is passed through
+
+
+def hits(gate, hull, yaw, depth_m) -> bool:
+    """Whether the hull's box is on a pole `(name, ahead, right, width, height, depth)`."""
+    _, ahead, right, width, tall, mid = gate
+    x, y = from_lens((ahead, right), hull, yaw)
+    long, wide, high = HULL_M
+    return bool(width < THIN_M and abs(x) < (long + width) / 2 and abs(y) < (wide + width) / 2
+                and abs(mid + depth_m) < (high + tall) / 2)
 
 
 class Detector:
@@ -144,11 +158,18 @@ def show(board, pool_m, props, gates, lens, place, stop) -> None:
             pass                                    # Ctrl-C took the context first
     threading.Thread(target=answer, daemon=True).start()
     nose = (frames.load().forward_cam or (0.0, 0.0))[:2]
-    steering = False
+    steering, on = False, set()
     while not stop.is_set():
         due, stamp = time.monotonic() + 1.0 / RATE_HZ, time.time()
         *hull, yaw = board.pose()
         under, eye, depth = place(hull, yaw, lens), place(hull, yaw, nose), board.depth_m
+        now_on = {g[0] for g in gates if hits(g, hull, yaw, depth)}
+        for g in gates:
+            if g[0] in now_on - on:
+                x, y = from_lens(g[1:3], hull, yaw)
+                print(f'HIT {g[0]}: {y:+.3f} m right of the middle, {x:+.3f} m ahead of it',
+                      flush=True)
+        on = now_on
         below = [(n, floor_box(down.rays, (a, r), size, under, yaw, max(0.1, pool_m + depth)))
                  for n, a, r, size in props]
         front = [(n, upright_box(ahead_cam.rays, (a, r), w, h, -at - depth, eye, yaw))

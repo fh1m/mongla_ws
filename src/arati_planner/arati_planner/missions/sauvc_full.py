@@ -35,25 +35,28 @@ flow, and hold depth too.
 from arati_planner.client import TaskAbandoned
 from arati_planner.missions import sauvc_navigation, sauvc_target_acquisition
 from arati_planner.missions.competition_config import (
+    SAUVC_DRUM_HOVER_DEPTH_M,
     SAUVC_DRUM_WORST_S,
-    SAUVC_FLARE_ALIGN_S,
-    SAUVC_FLARE_BACKOFF_S,
     SAUVC_FLARE_DEFAULT_ORDER,
+    SAUVC_FLARE_DEPTH_M,
     SAUVC_FLARE_GAIN,
     SAUVC_FLARE_LISTEN_S,
-    SAUVC_FLARE_MOVE_S,
-    SAUVC_FLARE_PUSH_S,
-    SAUVC_FLARE_STOP_FILL,
+    SAUVC_FLARE_SEARCH_M,
+    SAUVC_FLARE_TOUCH_S,
+    SAUVC_FLARE_WIDTH_M,
     SAUVC_FLARES_ENABLED,
     SAUVC_FLARES_WORST_S,
+    SAUVC_GATE_PASS_DEPTH_M,
     SAUVC_NAV_BUDGET_S,
     SAUVC_RESERVE_S,
     SAUVC_RUN_BUDGET_S,
     SAUVC_SEARCH_DEPTH_M,
     SAUVC_TETHER_PAUSE_S,
-    SAUVC_FLARE_SEARCH_M,
 )
 from arati_planner.swim import Ahead
+
+DIVES_TO_M = -min(SAUVC_SEARCH_DEPTH_M, SAUVC_GATE_PASS_DEPTH_M, SAUVC_DRUM_HOVER_DEPTH_M,
+                  SAUVC_FLARE_DEPTH_M if SAUVC_FLARES_ENABLED else 0.0)
 
 _FWD = '/arati_detector_forward'
 _MODEL = 'sauvc_sim'
@@ -158,6 +161,7 @@ def _flares(arati, log):
                 order = SAUVC_FLARE_DEFAULT_ORDER
             arati.use_camera('forward')
             arati.set_model(_MODEL, node=_FWD)
+            arati.set_depth(SAUVC_FLARE_DEPTH_M, timeout=20)
             for colour in order:
                 cls = _FLARE_CLASS.get(str(colour).lower())
                 if cls is None:
@@ -170,26 +174,13 @@ def _flares(arati, log):
 
 
 def bump(arati, cls):
-    """Centre on one flare, close to contact range, push, back off."""
+    """Find one flare, run the bow into it by a measured leg, and back off."""
     arati.set_classes(cls, node=_FWD)
-    locked = arati.vision.align(cls, camera='forward', yaw=0, lat=0,
-                                 gain=SAUVC_FLARE_GAIN, duration=SAUVC_FLARE_ALIGN_S,
-                                 fallback=Ahead(arati, SAUVC_FLARE_SEARCH_M))
-    if not locked:
-        arati.note(cls, 'never centred: not bumped', success=False)
-        return
-    approach = arati.vision.move(cls, camera='forward', fwd=SAUVC_FLARE_STOP_FILL,
-                                  mode='height', gain=SAUVC_FLARE_GAIN,
-                                  duration=SAUVC_FLARE_MOVE_S)
-    reason = getattr(approach, 'reason', 'FAILED')
-    if not approach:
-        # The push is timed and blind: only an approach that reached contact
-        # range may start it (#607). An operator abort moves no further.
-        arati.note(cls, f'approach {reason}: not pushed', success=False)
-        if reason != 'ABORTED':
-            arati.move_back(SAUVC_FLARE_BACKOFF_S, gain=SAUVC_FLARE_GAIN)
-        return
-    arati.move_forward(SAUVC_FLARE_PUSH_S, gain=SAUVC_FLARE_GAIN)
-    arati.move_back(SAUVC_FLARE_BACKOFF_S, gain=SAUVC_FLARE_GAIN)
+    hit = arati.vision.touch(cls, camera='forward', width=SAUVC_FLARE_WIDTH_M,
+                             gain=SAUVC_FLARE_GAIN, duration=SAUVC_FLARE_TOUCH_S,
+                             fallback=Ahead(arati, SAUVC_FLARE_SEARCH_M))
     # Nothing watches the ball fall, so a push is an attempt, not a score.
-    arati.note(cls, 'contact attempted; knock-off not confirmed')
+    if hit.committed:
+        arati.note(cls, 'contact attempted; knock-off not confirmed')
+    else:
+        arati.note(cls, f'{hit.reason}: not pushed', success=False)

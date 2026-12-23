@@ -14,6 +14,8 @@ import math
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import time
+
 import pytest
 import rclpy
 
@@ -177,6 +179,22 @@ def test_fallback_arms_and_disarms_search_interrupt():
     # The armed predicate is callable (the _seen_since closure).
     assert callable(m.client.begin_search_interrupt.call_args.args[0])
     m.client.end_search_interrupt.assert_called_once()   # disarmed in finally
+
+
+def test_a_glimpse_that_is_lost_again_does_not_stop_the_next_search_at_once():
+    """A target at the edge of the detector's range comes and goes. Every glimpse cancelled
+    the leg under way, and the hull searched for a minute without going anywhere."""
+    m = _mission(MagicMock(side_effect=[_result(LOST)] * 4 + [_result(ALIGNED)]))
+    m.client.end_search_interrupt.side_effect = [True, True, False, False]
+    asked = []
+    m._seen_since = lambda cam, target, since: asked.append(since - time.monotonic()) or False
+    m.client.begin_search_interrupt.side_effect = lambda seen: seen()
+    assert _VisionDSL(m).align('gate', lat=0, fallback=lambda _a: None, duration=10)
+    first, after_a_glimpse, after_two, after_none = asked
+    assert first == pytest.approx(0.0, abs=0.1)
+    assert after_a_glimpse == pytest.approx(_VisionDSL.HEADWAY_S, abs=0.1)
+    assert after_two == pytest.approx(2 * _VisionDSL.HEADWAY_S, abs=0.1)
+    assert after_none == pytest.approx(0.0, abs=0.1), 'it went a whole step with nothing seen'
 
 
 # --------------------------------------------------------------------------- #
