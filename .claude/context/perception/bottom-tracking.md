@@ -173,6 +173,12 @@ half the thrust lost is noticed and relearnt, trusted while wrong for 18 s on av
 (`test_the_board_velocity_bounds_the_drift_of_a_flow_outage`). None of it has run
 in water.
 
+**Which way is starboard, checked end to end.** `tools/bench/control_bench/test_picture_to_thrusters.py`
+draws a floor, drifts a hull over it four ways under both camera mounts, and runs what ships: the flow
+node, the manager's uplink, MAVLink bytes, the board's hold and its allocator. The thrusters must push
+back. It does not check the frame's own table (the firmware checks that against the CAD) or
+`MOT_n_DIRECTION`, which was set in water by hand.
+
 **Open, each a bead:** persist the learnt numbers across a power cycle; the SD
 training log at loop rate (4ch.13); the Pico's closed-loop RPM mode (4ch.14); two
 laser dots for an image-borne height (4ch.15); a board-triggered camera (4ch.16);

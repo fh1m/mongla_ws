@@ -26,6 +26,7 @@
 #include "control/attitude_control.h"
 #include "control/feedforward.h"
 #include "control/depth_control.h"
+#include "control/pos_hold.h"
 
 // The one symbol `comms/params.cpp` would have given us.
 Params g_params;
@@ -308,6 +309,38 @@ float bench_battery_scale(void) { return mixer::batteryScale(); }
 
 void bench_motor_angular(int m, float* roll, float* pitch, float* yaw) {
     mixer::motorAngular(m, *roll, *pitch, *yaw);
+}
+
+// ---- the camera's sample to the hold's push ------------------------------- //
+
+// POS_HOLD fed one steady body velocity at 50 Hz for `seconds`, on a heading: the
+// demand it flies by the end, and the force the frame's thrusters then make.
+// 0 when the board refused the samples or the hold.
+int bench_hold_against(float vx, float vy, float var_x, float var_y, float yaw, float seconds,
+                       int frame_class, float* fwd, float* lat, float* force_fwd, float* force_right) {
+    vision_speed_bench::Receiver camera;
+    fused_distance::Leg leg;
+    pos_hold::Hold hold;
+    const uint64_t begin = 1000000, end = begin + uint64_t(seconds * 1e6f);
+    for (uint64_t t = begin - 300000; t < begin; t += 10000) leg.observePose({t, t, 0, 0, yaw, 0, 0, 0, 0});
+    if (!camera.observe(true, begin, begin - 20000, vx, vy, var_x, var_y)) return 0;
+    leg.observePose({begin, begin, 0, 0, yaw, 0, 0, 0, 0});
+    if (!hold.enter(leg, begin, camera, false)) return 0;
+    for (uint64_t now = begin + 2000; now <= end; now += 2000) {
+        leg.observePose({now, now, 0, 0, yaw, 0, 0, 0, 0});
+        if (now % 20000 == 0 && !camera.observe(true, now, now - 20000, vx, vy, var_x, var_y)) return 0;
+        if (hold.step(leg, now, camera, 0.002f, 0.5f, 0, 0, 0, 0, 0, *fwd, *lat).lost) return 0;
+    }
+    float out[ALLOC_MAX_THRUSTERS] = {};
+    if (bench_frame_allocate(frame_class, 0, 0, 0, 0, *fwd, *lat, out) < 0) return 0;
+    *force_fwd = *force_right = 0;
+    for (int j = 0; j < allocator::thrusterCount(); ++j) {
+        float w[allocator::AX_COUNT];
+        allocator::thrusterWrench(j, w);
+        *force_fwd += out[j] * w[allocator::AX_SURGE];
+        *force_right += out[j] * w[allocator::AX_SWAY];
+    }
+    return 1;
 }
 
 }  // extern "C"

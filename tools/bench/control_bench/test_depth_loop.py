@@ -67,7 +67,10 @@ def dive(target_down_m, *, damping=BAND, mass=10.233, buoyancy_n=0.0,
 
 
 BAR30_MS = 50                   # the Bar30 task's period, config.h: ~20 Hz
-_CFG = (Path(os.environ.get('SROT_FW_DIR', '')) / 'include' / 'config.h')
+# The checkout build.sh compiles: CI names it, a dev box has the mirror beside the workspaces.
+_FW = os.environ.get('SROT_FW_DIR') or os.environ.get('SROT_FIRMWARE') or \
+    Path(__file__).resolve().parents[5] / 'Arati_others' / 'srot-control-board'
+_CFG = Path(_FW) / 'include' / 'config.h'
 
 
 def _move_depth_rate():
