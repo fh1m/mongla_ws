@@ -214,6 +214,7 @@ is how `recommend()` happened.
 - [141. THE HULL'S ACCELERATION WAS ON THE WRONG AXES (2026-12-23)](#141-the-hulls-acceleration-was-on-the-wrong-axes-2026-12-23) — *taken back*
 - [142. HOW FULL THE BOARD'S LINK IS (2026-12-23)](#142-how-full-the-boards-link-is-2026-12-23)
 - [143. THE FLOOR UNDER AN OBJECT: TWO FLAT PLANES, AND THE FARTHER ONE IS MEASURED (2026-12-23)](#143-the-floor-under-an-object-two-flat-planes-and-the-farther-one-is-measured-2026-12-23)
+- [144. A CHANGED THRUSTER IS RELEARNT IN SECONDS, FROM THE SIGN OF THE MISS (2026-12-23)](#144-a-changed-thruster-is-relearnt-in-seconds-from-the-sign-of-the-miss-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -10932,3 +10933,41 @@ speed is the prop's. A sloping floor.
 
 **Falsified by.** `two_planes` counting up in the flow log over a floor with nothing on it.
 Reproduce: `tools/studies/objects_on_floor.py`.
+
+
+## 144. A CHANGED THRUSTER IS RELEARNT IN SECONDS, FROM THE SIGN OF THE MISS (2026-12-23)
+
+**Question.** §137 kept the board's speed model through a long cruise and paid for it: a halved
+thruster took minutes to relearn. Can it do both?
+
+**Method.** Simulated hulls with known numbers, the pair of fits the board runs. A wrong model costs
+the time it is *trusted* while a 3 s camera gap would end more than 4 cm/s wrong, so that is the
+score, over ten minutes after the change. The rule, set before the final sweep: no case worse by more
+than a second, no false alarm in the cruise, then the least time.
+
+| mean seconds trusted while wrong, 20 seeds not used for tuning | as in §137 | with the change |
+|---|---|---|
+| forward thrust halved | 207 | 18 |
+| forward thrust down a quarter | 76 | 37 |
+| forward thrust nearly gone | 100 | 6 |
+| drag up by half | 232 | 63 |
+| a current of 0.1 m/s^2 begins | 1.7 | 1.6 |
+| ten seconds of bad camera samples | 0.1 | 0.9 |
+| 40 h of steady cruise, intervals unknown | 38 % | 0 |
+
+**What does it.** Each miss is scored against each number with its sign (`Learner::changed`,
+`velocity_model.h`): `CHANGED` 6, `AGREES` 4, over about 67 intervals. Both fits must lean the same
+way. Trust needs the thrust number to 10 % (`REL_SIGMA_MAX`), and forgetting pauses on drag too
+(`FORGET_DRAG` 0.12).
+
+**§137 undercounted.** It scored one fit and called the cruise 0 % unknown. The board also needs the
+second fit, and that one's drag went negative: the axis was unknown for about a third of a cruise.
+
+**Rejected on the way.** Reopening on any large miss, whatever its sign: two false alarms in 300 h of
+cruise, and a bad camera burst left up to 26 cm/s of trusted error. Either fit alone: one calls a weak
+thruster a current, the other the reverse, and a new current then cost minutes of trust.
+
+**Not shown.** Water, or a board. A thruster nearly gone is relearnt but usually not trusted again.
+
+**Falsified by.** `VM_STAT` staying known in a run where a camera gap ends more than 4 cm/s off.
+Reproduce: `test/native/test_velocity_model.cpp` in srot-control-board (#252).

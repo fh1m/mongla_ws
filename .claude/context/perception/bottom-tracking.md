@@ -168,7 +168,7 @@ its own cause.
 thruster lag, inflow and cross-flow thrust loss, pack sag, a current; camera 10 Hz,
 80 or 150 ms late): eight 3 s gaps worst 1.8 cm/s, mean NEES 1.04; a 10 s gap
 1.2 cm/s and 3.6 cm; RPM lost mid-gap carried by the demand model within 1.5 cm/s;
-half the thrust lost is refused within 30 s and relearnt. Through the filter, a
+half the thrust lost is noticed and relearnt, trusted while wrong for 18 s on average (measured-bars §144). Through the filter, a
 30 s outage drifts at least five times less than the free inertial run
 (`test_the_board_velocity_bounds_the_drift_of_a_flow_outage`). None of it has run
 in water.
