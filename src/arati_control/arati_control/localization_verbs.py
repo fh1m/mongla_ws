@@ -232,7 +232,7 @@ class LocalizationVerbs:
             try:
                 mode = _require_srot_vision_mode(self.fc, self.log, 'go_to',
                                                  self._abort_fn,
-                                                 keep_mode=bool(keep_mode))
+                                                 keep_mode=bool(keep_mode), hold_point=True)
             except MovementError as exc:
                 return self._make_result(False, str(exc), final_value=math.nan)
             guard = ((lambda: self.fc.depth_hold_refusal(mode))

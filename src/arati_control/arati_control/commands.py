@@ -108,8 +108,8 @@ COMMANDS = {
     },
     'go_to': {
         'help':     'Drive to pool point (x_m, y_m) on the localization estimate: '
-                    'surge and sway in verified DEPTH_HOLD, depth and heading held by the '
-                    'board; enters DEPTH_HOLD itself unless keep_mode. Refused before anything moves unless localization is '
+                    'surge and sway with depth and heading held by the '
+                    'board; enters POS_HOLD itself (DEPTH_HOLD without fresh flow) unless keep_mode. Refused before anything moves unless localization is '
                     'usable and its sigma is within tolerance_m; stops if it goes '
                     'bad or motion reads blocked. final_value = metres left.',
         'fields':   ['x_m', 'y_m', 'tolerance_m', 'duration', 'gain', 'keep_mode'],
@@ -258,7 +258,7 @@ COMMANDS = {
                     'override the cap per axis (0 = inherit gain). '
                     'On arrival the lateral inertia is braked (reverse-kick) so the hull '
                     'stops square; brake_off=true coasts, brake_gain scales the kick. '
-                    'Enters DEPTH_HOLD itself; keep_mode=true stays in STABILIZE. '
+                    'Enters POS_HOLD itself (DEPTH_HOLD without fresh flow); keep_mode=true stays in the mode it is in. '
                     'hold_s>0 keeps correcting for hold_s seconds once centred (station-'
                     'keep for a shot) -- budget duration >= approach + hold_s. '
                     'fire_channels (CSV e.g. "9,10") fires those board channels ONCE, '
@@ -324,7 +324,7 @@ COMMANDS = {
                     'the hull halts in front of the target instead of creeping in; '
                     'PASS-THROUGH never brakes (it must coast through the gate). '
                     'brake_off=true coasts, brake_gain scales the kick. Does NOT re-centre. '
-                    'Enters DEPTH_HOLD itself; keep_mode=true stays in STABILIZE.',
+                    'Enters POS_HOLD itself (DEPTH_HOLD without fresh flow); keep_mode=true stays in the mode it is in.',
         'fields':   ['camera', 'target_class', 'fwd_fill', 'mode',
                      'maintain_px', 'maintain_on', 'hold_s',
                      'err_px', 'duration', 'gain', 'gain_lat',

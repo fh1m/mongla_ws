@@ -244,8 +244,8 @@ what runs here: [`reference/commands.md`](../reference/commands.md).
 **Warning: Every motion verb below enters the board's AUTO mode, and AUTO closes the
 depth loop -- and AUTO has never run closed in water.** (The board's 2026-08-06/07
 water tests closed DEPTH_HOLD on the old hull, and crashed going to AUTO.) Two armed bench checks
-gate them all (CLAUDE.md §2). The vision verbs and `go_to` enter DEPTH_HOLD
-themselves (closed in water on the old hull) and are refused when the board
+gate them all (CLAUDE.md §2). The vision verbs and `go_to` enter POS_HOLD themselves when
+the board takes our flow, else DEPTH_HOLD, and are refused when the board
 will not hold depth; `keep_mode=True` runs them in STABILIZE, without depth.
 
 #### Power & mode
@@ -643,19 +643,11 @@ The clearest complete example in the repo, and srot-safe end to end:
 
 ```python
 def _pass(arati, blind_s, leg, log):
-    """One gate pass: centre, drive through, else dead-reckon."""
-    locked = arati.vision.align(_GATE, camera='forward', yaw=0, lat=0,
-                                 err=SAUVC_ALIGN_ERR_PX, gain=SAUVC_ALIGN_GAIN,
-                                 duration=SAUVC_QUAL_GATE_ALIGN_S,
-                                 fallback=creep_forward)
-    passed = None
-    if locked:
-        # fwd=None: drive until the gate leaves the frame, then commit to clear it.
-        passed = arati.vision.move(_GATE, camera='forward', fwd=None,
-                                    hold=SAUVC_GATE_COMMIT_S, gain=SAUVC_APPROACH_GAIN,
-                                    duration=SAUVC_QUAL_GATE_MOVE_S,
-                                    fallback=creep_forward)
-    if SAUVC_QUAL_BLIND_ENABLED and not passed:
+    """One gate pass: centre, a measured leg through, else dead-reckon."""
+    passed = arati.vision.through(_GATE, camera='forward', width=SAUVC_GATE_WIDTH_M,
+                                   gain=SAUVC_ALIGN_GAIN, duration=SAUVC_QUAL_GATE_ALIGN_S,
+                                   fallback=creep_forward)
+    if SAUVC_QUAL_BLIND_ENABLED and not passed and not passed.committed:
         arati.move_forward(blind_s, gain=SAUVC_BLIND_GAIN)   # flown, never COUNTED
     return bool(passed)
 ```
@@ -766,16 +758,17 @@ fill = {'area': sqrt(w_frac*h_frac), 'width': w_frac, 'height': h_frac}[mode]
 if fill >= fwd_fill:                # reached -> station-keep, exit after hold_s
     fwd_pct = 0
 else:
-    fwd_pct = clamp((fwd_fill - fill) * kp_forward, 0, gain)        -> MANUAL_CONTROL x
+    p       = (fwd_fill - fill) * kp_forward
+    fwd_pct = clamp(p + integral(p) / 6 s, 0, gain)                 -> MANUAL_CONTROL x
 if maintain_on:                     # optional lateral hold while driving
     ctrl    = sample.ex - maintain_px/half_w
     lat_pct = clamp(ctrl * kp_lat, -gain, +gain)                    -> MANUAL_CONTROL y
-# yaw and depth are NEVER commanded by move: the board holds both in STABILIZE
+# yaw and depth are NEVER commanded by move: the board holds both
 ```
 
-- The demand goes out as `MANUAL_CONTROL` in DEPTH_HOLD, which the verb enters itself and
-  logs; the board's 500 Hz loop holds depth and heading underneath it. DEPTH_HOLD holds the
-  depth the hull is at when it enters, not an earlier `set_depth`. A forward-camera depth axis raises `ValueError`.
+- The demand goes out as `MANUAL_CONTROL` in POS_HOLD, or DEPTH_HOLD when the board has no
+  fresh flow; the verb enters it and logs which. The board's 500 Hz loop holds depth and
+  heading underneath. Both hold the depth the hull is at when it enters, not an earlier `set_depth`. A forward-camera depth axis raises `ValueError`.
 - Sign rules (forward cam): `ex>0` = target right, `ey>0` = target below. A positive yaw
   demand turns right and a positive lateral demand strafes right, so neither yaw nor lat is
   negated — both share `ex` polarity. The downward surge sign depends on the mount:

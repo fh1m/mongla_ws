@@ -6,4 +6,4 @@
 # builds identical.
 # Moving it is its own pull request: run the drift tests against the new commit
 # first (cross-repo-contract.md).
-https://github.com/Compasless/srot-control-board.git e4a36327562a846983954635d43b10ae54967b77
+https://github.com/Compasless/srot-control-board.git 5c13321f58de22d8f3dbf77722bbb8a3e1bcc990

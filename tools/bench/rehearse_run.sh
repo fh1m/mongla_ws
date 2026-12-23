@@ -5,6 +5,9 @@
 #   tools/bench/rehearse_run.sh bottom_track --drift 0.05 0.0      # a current to starboard, m/s
 #   tools/bench/rehearse_run.sh bottom_track --lens 0.08 -0.04     # a lens not where frames.yaml says
 #   tools/bench/rehearse_run.sh my_route --floor-kind grain        # your own mission
+#   tools/bench/rehearse_run.sh sauvc_qualification --gate qual_gate 5 0.5 1.5 1.0 0.6
+#                                  # class, m ahead, m right, width, height, depth of its middle
+#   tools/bench/rehearse_run.sh my_bin --prop bin 1.5 0.3 0.4      # class, m ahead, m right, size
 #
 # Everything after the mission's name goes to rehearse_board.py. The real manager,
 # flow node, mission runner and recorder run against that stand-in board on a ROS
@@ -19,7 +22,7 @@ set -euo pipefail
 
 MISSION="${1:-bottom_track}"
 [ $# -gt 0 ] && shift
-case "$MISSION" in -*) sed -n '2,18p' "$0"; exit 1 ;; esac
+case "$MISSION" in -*) sed -n '2,21p' "$0"; exit 1 ;; esac
 WS="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${ARATI_RUN_DIR:-$HOME/arati_runs}/rehearsal_${MISSION}_$(date +%Y%m%d_%H%M%S)"
 PORT="${REHEARSE_PORT:-14655}"

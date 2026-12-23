@@ -197,6 +197,7 @@ forward leg at a held yaw rate. `drive` is the open-loop compound leg: surge, sw
 frame for a lease of at most 10 s, neutral at the end. It also takes `pitch` and `roll`,
 held by the board as an angle, and refuses them unless the board says it reads them
 (`MC_EXT`, firmware from srot #126). `vision_align` / `vision_move` (and `go_to`) actuate through `MANUAL_CONTROL` in
+POS_HOLD when the board takes our flow (so a current does not carry the hull; never verified in water), else in
 DEPTH_HOLD, which they enter themselves, logging the depth it will hold: the board holds the
 depth it is at on entry, never an earlier `set_depth`. `keep_mode=true` stays in STABILIZE,
 without depth hold; SURFACE is never left. They refuse while the board says another sender, such as

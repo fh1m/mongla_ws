@@ -20,6 +20,7 @@ import yaml
 
 import mission_ast as MA
 from arati_planner.missions import competition_config as CFG
+from arati_planner.vision_dsl import leg_budget_s
 import sys as _sys_ct
 import pathlib as _pl_ct
 _sys_ct.path.insert(0, str(_pl_ct.Path(__file__).resolve().parents[3] / 'tools'))
@@ -68,7 +69,7 @@ def test_the_model_stem_has_a_yaml_that_ships():
 def test_every_targeted_class_is_in_the_shipped_model():
     """The class strings the mission steers on must exist in sauvc_sim.yaml.
 
-    Asserted against the ARGUMENTS of set_classes / align / move, so replacing
+    Asserted against the ARGUMENTS of set_classes / through, so replacing
     'final_gate' with a class the model does not emit fails here even though the
     module docstring still names the gate.
     """
@@ -82,7 +83,7 @@ def test_every_targeted_class_is_in_the_shipped_model():
     targeted = set()
     for call in _calls(tree, 'set_classes'):
         targeted.update(str(_resolve(call.args[0], consts)).split(','))
-    for attr in ('align', 'move'):
+    for attr in ('through',):
         for call in _calls(tree, attr):
             if call.args:
                 targeted.add(str(_resolve(call.args[0], consts)))
@@ -162,7 +163,7 @@ def test_the_mission_fits_its_share_of_the_run_budget():
     tree = _tree()
     consts = _module_consts(tree)
     total = 0.0
-    for attr in ('align', 'move'):
+    for attr in ('through',):
         for call in _calls(tree, attr):
             node = _kw(call, 'duration')
             assert node is not None, f'{attr}() with no duration= is unbounded'
@@ -174,7 +175,7 @@ def test_the_mission_fits_its_share_of_the_run_budget():
     for call in _calls(tree, 'pause'):
         if call.args:
             total += float(_resolve(call.args[0], consts))
-    total += float(CFG.SAUVC_BLIND_TRANSIT_S)
+    total += leg_budget_s(5.0, 0.2) + float(CFG.SAUVC_BLIND_TRANSIT_S)
     assert total <= CFG.SAUVC_NAV_BUDGET_S, (
         f'mission budgets sum to {total:.0f}s, over the '
         f'{CFG.SAUVC_NAV_BUDGET_S:.0f}s navigation budget')
@@ -183,19 +184,14 @@ def test_the_mission_fits_its_share_of_the_run_budget():
 # ── 4. the shape the rulebook pays for ────────────────────────────────────────
 
 def test_the_gate_is_driven_through_not_stopped_in_front_of():
-    """`vision.move(fwd=None)` is PASS-THROUGH; any number is a fill STOP.
-
-    A fill stop parks the hull in front of the gate and scores nothing, and the
-    difference between the two is one keyword.
-    """
+    """A fill stop parks the hull in front of the gate and scores nothing. `through` ends
+    past it, by the gate's own width: 1.5 m in the rulebook."""
     tree = _tree()
     consts = _module_consts(tree)
-    moves = _calls(tree, 'move')
-    assert moves, 'the mission never drives at the gate'
-    for call in moves:
-        node = _kw(call, 'fwd')
-        assert node is not None and _resolve(node, consts) is None, \
-            'move() must pass fwd=None to transit the gate, not stop at a fill'
+    passes = _calls(tree, 'through')
+    assert passes, 'the mission never drives at the gate'
+    assert [_resolve(_kw(c, 'width'), consts) for c in passes] == [1.5]
+    assert not _calls(tree, 'align') and not _calls(tree, 'move')
 
 
 def test_the_run_surfaces_before_it_disarms():

@@ -27,6 +27,7 @@ from .control import (
     VISION_BRAKE_GAIN,
     VISION_I_LAT_MAX,
     _ALIGN_STABLE_MIN_S,
+    _Approach,
     _VisionLoop,
     _axis_ctrl,
     _brake_axis,
@@ -235,6 +236,7 @@ class _Align(_VisionLoop):
         self.last_live_at = float('-inf')         # last LIVE (non-coasted) sighting -> fire_pass gate
         self.lat_ema = 0.0     # trailing EMA of the signed lateral command -> brake proxy
         self.surge_ema = 0.0   # downward: trailing EMA of the signed surge command -> brake proxy
+        self.approach = _Approach()
         self.lat_i = 0.0       # lateral integral accumulator (Layer 2; 0 unless ki_lat>0)
         # The mixer's own limit, which the existing anti-windup cannot see.
         # `abs(p_lat + lat_i) < g_lat` watches the SOFTWARE gain cap. The board
@@ -508,7 +510,8 @@ class _Align(_VisionLoop):
                 kp_forward=c.kp_forward, g_fwd=self.g_fwd,
                 standoff_max_tilt_deg=c.standoff_max_tilt_deg,
                 obliquity_fn=c.obliquity_fn, standoff_held=self.standoff_held,
-                log=self.log)
+                log=self.log, approach=self.approach, dt=self.dt,
+                live=authority > 0.0 and not sample.coasted)
             in_band.append(fwd_ok)
         return _Command(lat_pct, yaw_pct, fwd_pct, p_lat, in_band, worst)
 

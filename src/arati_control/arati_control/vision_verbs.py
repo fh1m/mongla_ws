@@ -172,13 +172,17 @@ _SROT_VISION_MODES = ('DEPTH_HOLD', 'STABILIZE')
 
 
 def _require_srot_vision_mode(fc, log, verb: str, abort_fn=None, *,
-                              keep_mode: bool = False) -> str:
+                              keep_mode: bool = False, hold_point: bool = False) -> str:
     """Put the board where MANUAL_CONTROL moves it with depth held; return the mode.
 
     A verb that needs depth hold enters DEPTH_HOLD itself, because that is what
     the operator expects it to do, and says so in the log. `keep_mode` is the
     operator's bypass: the board stays in the mode it is in, if that mode holds
     attitude (DEPTH_HOLD, or STABILIZE without depth), and is refused otherwise.
+
+    `hold_point` prefers POS_HOLD, which steers against a current where DEPTH_HOLD
+    drifts with it (measured-bars 151). A board with no fresh flow refuses it, and
+    the verb flies in DEPTH_HOLD as before. `keep_mode` in DEPTH_HOLD stays there.
 
     The change is VERIFIED against a heartbeat, not taken from the ACK: an ACK
     says the board took the request, the heartbeat says which mode it is in. A board asked for DEPTH_HOLD that
@@ -205,7 +209,9 @@ def _require_srot_vision_mode(fc, log, verb: str, abort_fn=None, *,
             f'loss) or an operator surface; the firmware zeroes translation and '
             f'yaw there, so this verb would move nothing. Refusing. Check the '
             f'failsafe, then set_mode DEPTH_HOLD explicitly if it is safe to dive.')
-    if mode == _SROT_VISION_TARGET_MODE:
+    hold_point = (hold_point and not keep_mode      # keep_mode asks the board nothing
+                  and hasattr(fc, 'can_hold_point') and fc.can_hold_point())
+    if mode == _SROT_VISION_TARGET_MODE and not hold_point:
         return mode
     if mode == 'POS_HOLD':
         # DEPTH_HOLD's depth and heading, and the point held on flow. Above the
@@ -226,6 +232,22 @@ def _require_srot_vision_mode(fc, log, verb: str, abort_fn=None, *,
             f'{verb}: keep_mode, and the board is in {mode or "an unknown mode"}, '
             f'which does not hold attitude under MANUAL_CONTROL '
             f'(DEPTH_HOLD or STABILIZE do). Refusing.')
+    if hold_point:
+        ok, reason = fc.set_mode('POS_HOLD', timeout=2.0, preserve_surface=True,
+                                 abort_fn=abort_fn)
+        if ok:
+            if log is not None:
+                log.info(f'[CMD  ] {verb}: entered POS_HOLD, so a current does not carry '
+                         f'the hull: {_depth_hold_entry_note(fc)} (keep_mode=true to stay in '
+                         f'{mode or "?"})')
+            return 'POS_HOLD'
+        if log is not None:
+            log.warning(f'[CMD  ] {verb}: no POS_HOLD ({reason}); a current will carry the hull')
+        if abort_fn is not None and abort_fn():
+            raise MovementError(f'{verb}: cancelled before mode admission')
+        mode = (fc.get_mode() or '').upper()
+        if mode == _SROT_VISION_TARGET_MODE:
+            return mode
     if log is not None:
         log.warning(f'[CMD  ] {verb}: board is in {mode or "?"} -- entering '
                     f'DEPTH_HOLD automatically: {_depth_hold_entry_note(fc)} '
@@ -451,7 +473,7 @@ class VisionVerbs:
             # discards everything this verb sends, so there is no point waiting
             # for a CameraInfo only to refuse afterwards.
             _require_srot_vision_mode(self.fc, self.log, 'vision_align', self._abort_fn,
-                                      keep_mode=bool(keep_mode))
+                                      keep_mode=bool(keep_mode), hold_point=True)
             vstate = self._resolve_vision_state(camera)
             stable = int(align_stable_frames) or 3
             fire_note = (f' fire={channels}@{eff_fire_t:.1f}s' if channels else '')
@@ -649,7 +671,7 @@ class VisionVerbs:
         with self._command_scope('vision_move'):
             self._send_neutral_and_settle()
             _require_srot_vision_mode(self.fc, self.log, 'vision_move', self._abort_fn,
-                                      keep_mode=bool(keep_mode))
+                                      keep_mode=bool(keep_mode), hold_point=True)
             vstate = self._resolve_vision_state(camera)
             self.log.info(
                 f'[CMD  ] vision_move camera={camera!r} class={target_class!r} '

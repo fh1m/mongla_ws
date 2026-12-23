@@ -124,12 +124,12 @@ is the value to look at, never the verb's own success line (CLAUDE.md §8.6).
 | `fire` | the channel's `SERVOn_ROLE` = SWITCH | the payload fires, on video | — |
 | `motor_test` | armed | the named thruster spins | — |
 | `head` | — | matches a phone compass held on the hull | — |
-| `vision_align`, `vision_move` | a model that emits the class; camera calibrated | the log line "entering DEPTH_HOLD automatically: it will hold the depth it is at now, X m", then depth flat on `/arati/state` while it aligns | the target class must exist in the day's model (`set_model`) |
+| `vision_align`, `vision_move` | a model that emits the class; camera calibrated | the log line "entered POS_HOLD" (or "entering DEPTH_HOLD automatically") with "it will hold the depth it is at now, X m", then depth flat on `/arati/state` while it aligns | the target class must exist in the day's model (`set_model`) |
 | `go_to`, `locate` | `localization:=true`, flow, a course prior | `locate` sigma, then the hull at the point on outside video | absolute position truth: only the outside camera and the tape |
 | `calc_distance` | downward camera, flow | metres against a tape on the pool floor | — |
 
-Each depth-hold verb (`vision_align`, `vision_move`, `go_to`) **enters DEPTH_HOLD
-itself** and holds the depth the hull is at when it enters, never an earlier
+Each depth-hold verb (`vision_align`, `vision_move`, `go_to`) **enters POS_HOLD itself when the
+board takes our flow, else DEPTH_HOLD**, and holds the depth the hull is at when it enters, never an earlier
 `set_depth`: Hengla resets the depth loop on every mode change. So `set_depth`
 first, let it settle, then align. At the surface the log says so. `keep_mode=true`
 stays in STABILIZE, where nothing holds depth.

@@ -140,6 +140,27 @@ ros2 run arati_planner arati vision_move --camera forward --target_class gate \
     --fwd_fill 80 --mode area --gain 35 --duration 20
 ```
 
+Both enter `POS_HOLD` themselves when the board takes our flow, so a current does not carry the
+hull while they work, and `DEPTH_HOLD` when it does not. The log says which.
+
+### Through a gate: `arati.vision.through`
+
+A gate leaves the picture before the hull reaches it (a 1.5 m one about 1.8 m short), so the end
+of any pass is blind. From a mission, `through` is the way to fly it:
+
+```python
+passed = arati.vision.through('qual_gate', width=1.5)       # metres between the posts
+if not passed and not passed.committed:
+    arati.move_forward(20, gain=30)                         # never centred: your own fallback
+```
+
+It closes in until the gate fills 75 % of the frame, centres on `lat`, reads the distance from
+the gate's width, and goes that far plus `beyond` (1 m) with `move_distance`. A leg stopped by
+stale flow is asked for the rest until its time is up. It keeps the heading it has, so point the
+hull along the lane first. A board that refuses measured legs gets `move(fwd=None, maintain=0)`.
+Rehearsed against the stand-in board only (measured-bars 151). From the shell the same two steps are
+`arati vision_align ... --fwd_fill 75` and `arati move_distance --target ...`.
+
 ### The never-fail contract
 
 Neither verb raises, and neither aborts a mission. The server always returns `success=True`;

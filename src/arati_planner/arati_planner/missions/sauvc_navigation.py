@@ -40,15 +40,12 @@ from arati_control.motion_vision import _CODE_NAME
 from arati_planner.client import TaskAbandoned
 from arati_planner.missions.competition_config import (
     SAUVC_NAV_BUDGET_S,
-    SAUVC_ALIGN_ERR_PX,
     SAUVC_ALIGN_GAIN,
-    SAUVC_APPROACH_GAIN,
     SAUVC_BLIND_GAIN,
     SAUVC_BLIND_TRANSIT_ENABLED,
     SAUVC_BLIND_TRANSIT_S,
     SAUVC_GATE_ALIGN_S,
-    SAUVC_GATE_COMMIT_S,
-    SAUVC_GATE_MOVE_S,
+    SAUVC_GATE_WIDTH_M,
     SAUVC_GATE_PASS_DEPTH_M,
     SAUVC_SEARCH_DEPTH_M,
     SAUVC_TETHER_PAUSE_S,
@@ -98,10 +95,9 @@ def run(arati, log=None):
 # What the gate leg can claim, strongest first. Only an estimated crossing
 # admits later tasks; none of these is measured whole-hull passage (#79, #518).
 NAV_TIERS = (
-    'ESTIMATED_CROSSING',  # the gate ran off the frame around the camera axis
+    'ESTIMATED_CROSSING',  # a measured leg past it, or it ran off the frame around the axis
     'COMMIT_UNVERIFIED',   # the commit leg ran; nothing says the hull crossed
     'BLIND_TRANSIT',       # a timed leg on heading alone
-    'NOT_LOCKED',          # the gate was never centred; nothing was driven
 )
 # A pass-through that ended without a commit, under the vision verb's own name
 # (the server's outcome names, plus the DSL's 'FAILED'), when no blind leg
@@ -145,22 +141,12 @@ def navigate(arati, log=None):
     # driving at a 1.0 m tall opening.
     arati.set_depth(SAUVC_GATE_PASS_DEPTH_M, timeout=20)
 
-    # ── Centre the gate (yaw+lat); creep forward to find it if not yet seen ───
-    locked = arati.vision.align(
-        _GATE, camera='forward', yaw=0, lat=0,
-        err=SAUVC_ALIGN_ERR_PX, gain=SAUVC_ALIGN_GAIN,
-        duration=SAUVC_GATE_ALIGN_S, fallback=creep_forward)
-
-    # ── Drive THROUGH: fwd unset = pass-through, so the verb keeps driving
-    #    until the gate leaves the frame and then commits for a further window
-    #    to physically clear the posts. A fill stop would park us in front.
-    passed = None
-    if locked:
-        passed = arati.vision.move(
-            _GATE, camera='forward',
-            fwd=None, hold=SAUVC_GATE_COMMIT_S,
-            gain=SAUVC_APPROACH_GAIN, duration=SAUVC_GATE_MOVE_S,
-            fallback=creep_forward)
+    # ── Centre two metres out, then a MEASURED leg through: the gate is out of
+    #    the picture for the last of the way.
+    passed = arati.vision.through(
+        _GATE, camera='forward', width=SAUVC_GATE_WIDTH_M,
+        gain=SAUVC_ALIGN_GAIN, duration=SAUVC_GATE_ALIGN_S,
+        fallback=creep_forward)
 
     # ── Selector[precise, always_act] ────────────────────────────────────────
     # Navigation gates every other point in the run, so a perception miss must
@@ -179,7 +165,7 @@ def navigate(arati, log=None):
     # it is the one way to reach the far wall.
     if passed:
         outcome = NavOutcome('ESTIMATED_CROSSING')
-    elif getattr(passed, 'committed', False):
+    elif passed.committed:
         outcome = NavOutcome('COMMIT_UNVERIFIED')
     elif SAUVC_BLIND_TRANSIT_ENABLED:
         if log:
@@ -187,8 +173,6 @@ def navigate(arati, log=None):
                 f'{SAUVC_BLIND_TRANSIT_S:.0f}s at gain {SAUVC_BLIND_GAIN}')
         arati.move_forward(SAUVC_BLIND_TRANSIT_S, gain=SAUVC_BLIND_GAIN)
         outcome = NavOutcome('BLIND_TRANSIT')
-    elif passed is None:
-        outcome = NavOutcome('NOT_LOCKED')
     else:
         name = getattr(passed, 'reason', None)
         if name not in VISION_MISSES:

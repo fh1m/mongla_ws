@@ -71,6 +71,9 @@ SETTLE_PX_DEFAULT = 0.0   # 0 = settle gate off (legacy exit-on-position-in-band
 # once we are AT the standoff). A fraction of frame, pool-tunable. fwd_fill=0
 # (default) -> no forward axis, align behaviour unchanged bit-for-bit.
 FWD_BAND = 0.03   # |fwd_fill - fill| within this -> at standoff, forward neutral
+# Integral time of the approach to a fill, seconds: the gentlest arrival of nine swept that
+# still arrives in every case within 5 % of the quickest (measured-bars 151).
+APPROACH_TI_S = 6.0
 
 
 # The yaw floor (`SROT_YAW_MIN_PCT`, srot_drive.py) is a hard minimum command
@@ -515,8 +518,29 @@ def _yaw_command(ctrl: float, epx: float, eff_err: float, kp_yaw: float,
     return math.copysign(mag, ctrl) if mag > 0.0 else 0.0
 
 
+class _Approach:
+    """Forward demand (%) toward a fill, which arrives in a current too.
+
+    In proportion to the missing fill alone it stops short: beside the target the demand
+    is smaller than what a head current takes, or than what turns a motor. The integral is
+    what carries the hull the rest of the way (measured-bars 151). It grows only on a live
+    box and below the cap, and never pulls back: the stop is one-sided.
+    """
+
+    def __init__(self) -> None:
+        self.effort = 0.0
+
+    def __call__(self, missing: float, kp: float, cap: float, dt: float,
+                 live: bool = True) -> float:
+        want = missing * kp + self.effort
+        if live and want < cap:
+            self.effort += missing * kp * dt / APPROACH_TI_S
+        return _clamp(want, 0.0, cap)
+
+
 def _forward_range_hold(sample, *, fwd_fill, fwd_mode, kp_forward, g_fwd,
-                        standoff_max_tilt_deg, obliquity_fn, standoff_held, log):
+                        standoff_max_tilt_deg, obliquity_fn, standoff_held, log,
+                        approach=None, dt=0.0, live=True):
     """The forward standoff axis for one tick.
 
     Returns (fwd_pct, in_band, fill, standoff_held). ONE-SIDED: drive forward
@@ -560,7 +584,8 @@ def _forward_range_hold(sample, *, fwd_fill, fwd_mode, kp_forward, g_fwd,
             return 0.0, False, fill, standoff_held
     if fwd_err <= FWD_BAND:
         return 0.0, True, fill, standoff_held
-    return _clamp(fwd_err * kp_forward, 0.0, g_fwd), False, fill, standoff_held
+    return ((approach or _Approach())(fwd_err, kp_forward, g_fwd, dt, live),
+            False, fill, standoff_held)
 
 
 def _verify_after_stop(vision_state, target_class, *, near, gate_norm,

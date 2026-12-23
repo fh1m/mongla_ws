@@ -241,6 +241,12 @@ class SrotUplink:
         return heard is not None and (
             time.monotonic() - heard <= sp.VELOCITY_INGEST_MAX_AGE_S)
 
+    def can_hold_point(self) -> bool:
+        """Whether POS_HOLD is worth asking for: the board has it and reads our flow. The
+        board still refuses it when no sample is fresh."""
+        rev = self.read_behaviour_rev()
+        return self.ingests_flow() and rev is not None and rev >= sp.POS_HOLD_MIN_BEHAVIOUR_REV
+
     def note_board_velocity(self, msg) -> None:
         """Reader-thread hook for DEBUG_VECT: keeps VM_V, the board's model velocity.
 

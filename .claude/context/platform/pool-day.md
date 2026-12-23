@@ -147,7 +147,8 @@ arati-up vision:=true localization:=true pool_depth_m:=1.60
    ```
    It says metres forward and right, the time the camera was blind, and the speed. It fails when
    the camera gives no speed now. Forward and right are positive. A wrong sign
-   here is a hull that runs away from its hold: stop, and do not fly a measured leg. Both signs
+   here is a hull that runs away from its hold: stop, and do not fly a measured leg or a vision
+   verb (they hold the point on this flow too; `--keep_mode true` in DEPTH_HOLD does without it). Both signs
    wrong means the camera sits stern up and its de-rotation gains are not fitted yet; one sign
    wrong is a bug (BUGS B-170).
 4. **Let one dive measure the floor.** `arati set_depth --target -0.7`, or as deep as the pool

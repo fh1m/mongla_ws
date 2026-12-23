@@ -200,6 +200,13 @@ class TruthFile:
             }, indent=1))
 
 
+def stick_speed(v: float) -> float:
+    """m/s a forward or side stick settles at. The board has no dead zone here: PILOT_EXPO
+    0.30, then a motor asked for under 0.5 % stands still (task_control_loop.cpp, mixer.cpp)."""
+    shaped = 0.7 * v + 0.3 * v ** 3
+    return shaped * FULL_SPEED_MPS if abs(shaped) >= 0.005 else 0.0
+
+
 class FloorBoard(RehearsalBoard):
     """The rehearsal board over a floor: it moves, and steers on the camera alone."""
 
@@ -210,7 +217,8 @@ class FloorBoard(RehearsalBoard):
         self.behaviour_rev = 25            # POS_HOLD is 23; every IMU vector in the hull's axes
         self.named.update({'DIST_CAP': 1.0, 'FLOW_CAP': 1.0})
         self.params.setdefault('MOVE_HOLD_XY', 1.0)       # Hengla's default (srot #254)
-        self.drift = drift                 # m/s, floor frame (right, ahead)
+        self._current = tuple(drift)       # m/s, floor frame (right, ahead)
+        self.drift = (0.0, 0.0)            # someone holds the hull until it first arms
         self.pos = [0.0, 0.0]              # true, floor frame: right, ahead at heading 0
         self.vel = [0.0, 0.0]              # true, body frame: forward, starboard
         self.counts = {'VEL_OK': 0, 'VEL_REJ': 0, 'VEL_DLV': 0, 'VEL_RPL': 0}
@@ -336,6 +344,8 @@ class FloorBoard(RehearsalBoard):
             self._anchor += 1
         self._was_holding = holding
         want, self._yaw_stick = [0.0, 0.0], 0.0
+        if self.armed:
+            self.drift = self._current
         if self.armed and not self.killed:
             if self._move is not None and self._leg is not None:
                 want = self._steer(*self._leg, dt)
@@ -391,10 +401,17 @@ class FloorBoard(RehearsalBoard):
         want = [x / 1000.0, y / 1000.0]
         if max(map(abs, want)) > fake.STICK_DEADBAND or not (holding and self.flow_fresh()):
             self._gone = [0.0, 0.0]
-            return [v * FULL_SPEED_MPS if abs(v) > fake.STICK_DEADBAND else 0.0 for v in want]
+            # On top of what holds the current off, once a hold has learnt it (srot #255).
+            return [stick_speed(v) + (t if holding and self.flow_fresh() else 0.0)
+                    for v, t in zip(want, self._trim)]
         for i in (0, 1):
             self._gone[i] -= want[i] / fake.STICK_DEADBAND * NUDGE_MPS * dt
         return self._steer(0, 0.0, 0.2, dt)
+
+    def steered(self) -> bool:
+        """Whether a stick demand is in force now."""
+        return (self._stick is not None and any(self._stick[0][i] for i in (0, 1, 3))
+                and time.monotonic() - self._stick[1] < fake.MANUAL_FRESH_S)
 
     def _report_hold(self, kind):
         capture, fresh = self._flow[0], self.flow_fresh()
@@ -510,22 +527,13 @@ class FloorCamera:
     """
 
     def __init__(self, kind='tiles', width=640, height=360):
-        import json
-
         import numpy as np
-        from arati_vision.optics import rectifier_for
+        from rehearse_props import lens_rays
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'studies'))
         from synthetic_floor import RES_M, make_floor
         self.res = RES_M
         self.floor = make_floor(kind, np.random.default_rng(5)).astype(np.uint8)
-        cal = json.loads(CALIBRATION.read_text())
-        K = np.diag([width / cal['image_width'], height / cal['image_height'], 1.0]) \
-            @ np.asarray(cal['camera_matrix'])
-        rect, K_rect, _ = rectifier_for(K, 'water', cal['distortion_coefficients'])
-        u, v = np.meshgrid(np.arange(width, dtype=float), np.arange(height, dtype=float))
-        flat = rect.rectify(np.stack([u.ravel(), v.ravel()], 1)).reshape(height, width, 2)
-        self.right = ((flat[..., 0] - K_rect[0, 2]) / K_rect[0, 0]).astype(np.float32)
-        self.ahead = (-(flat[..., 1] - K_rect[1, 2]) / K_rect[1, 1]).astype(np.float32)
+        self.right, self.ahead = lens_rays(CALIBRATION, width, height)
 
     def picture(self, x, y, height_m, heading):
         """From floor point (x right, y ahead), bow at the top, heading clockwise."""
@@ -544,7 +552,7 @@ def lens_place(pos, heading, lens):
     return pos[0] + lens[0] * s + lens[1] * c, pos[1] + lens[0] * c - lens[1] * s
 
 
-def film(board, pool_m: float, kind: str, stop, lens=None) -> None:
+def film(board, pool_m: float, kind: str, stop, lens=None, props=(), gates=()) -> None:
     """Publish what the downward camera sees until `stop` is set. The lens is where
     `frames.yaml` says unless `lens` puts it elsewhere."""
     import rclpy
@@ -557,6 +565,11 @@ def film(board, pool_m: float, kind: str, stop, lens=None) -> None:
         rclpy.init()
     node = rclpy.create_node('rehearsal_floor_camera')
     pub = node.create_publisher(Image, '/arati/vision/downward/image_raw', 1)
+    if props or gates:
+        import rehearse_props
+        threading.Thread(target=rehearse_props.show, daemon=True,
+                         args=(board, pool_m, props, gates,
+                               lambda pos, yaw: lens_place(pos, yaw, lens), stop)).start()
     try:
         due = time.monotonic()
         while not stop.is_set():
@@ -621,6 +634,12 @@ def main() -> int:
     ap.add_argument('--lens', type=float, nargs=2, metavar=('AHEAD', 'RIGHT'),
                     help="the lens's true place from the hull's middle, m (with --floor); "
                          'default: what frames.yaml says')
+    ap.add_argument('--prop', nargs=4, action='append', default=[],
+                    metavar=('CLASS', 'AHEAD', 'RIGHT', 'SIZE'),
+                    help='a square on the floor the downward detector finds, metres from the start')
+    ap.add_argument('--gate', nargs=6, action='append', default=[],
+                    metavar=('CLASS', 'AHEAD', 'RIGHT', 'WIDTH', 'HEIGHT', 'DEPTH'),
+                    help='an upright thing the forward detector finds, its middle DEPTH m down')
     ap.add_argument('--truth', metavar='FILE',
                     help='write where the hull truly went, for tools/pool/bottom_track_score.py')
     a = ap.parse_args()
@@ -630,7 +649,9 @@ def main() -> int:
              'params': {n: float(v) for n, v in (p.split('=', 1) for p in a.param)}}
     if a.floor:
         board = FloorBoard(a.port, drift=tuple(a.drift), truth=a.truth, **rates).start()
-        threading.Thread(target=film, args=(board, a.floor, a.floor_kind, threading.Event(), a.lens),
+        threading.Thread(target=film, args=(board, a.floor, a.floor_kind, threading.Event(), a.lens,
+                               *([(n, *map(float, at)) for n, *at in some]
+                                 for some in (a.prop, a.gate))),
                          daemon=True).start()
         print('flow_node: ' + ' '.join(f'-p {k}:={v}' for k, v in
                                        flow_parameters(a.floor).items()), flush=True)
