@@ -23,7 +23,7 @@ STRETCHED = 1.5
 CALM_S = 0.5
 # While it is doubted the tracker is tried this often (s): on moving light it seeds new
 # points at every frame, for nothing, and the frames it costs are the whole picture's.
-TRY_AGAIN_S = 1.0
+TRY_AGAIN_S = 3.0
 
 
 class FlowLightMixin:

@@ -14,6 +14,7 @@ import pytest
 pytest.importorskip('sensor_msgs.msg')
 
 from arati_vision.flow.flow_math import Intrinsics  # noqa: E402
+from arati_vision.flow.flow_light import TRY_AGAIN_S  # noqa: E402
 from arati_vision.flow.whole_picture import (  # noqa: E402
     DOUBT_S, LightWatch, Reading, WholePicture)
 from arati_vision.optics import RefractiveRectifier  # noqa: E402
@@ -223,7 +224,7 @@ def test_the_board_hears_the_floor_and_not_the_light():
     assert len(settled) >= 4 and node._n_light >= 4
     assert np.abs(settled - (metres, 0.0)).max() < 0.4 * metres
     assert node._tracker_rests(node._light_tracked[0] + 0.1), 'it is not run while it is not believed'
-    assert not node._tracker_rests(node._light_tracked[0] + 1.1), 'and is tried again'
+    assert not node._tracker_rests(node._light_tracked[0] + TRY_AGAIN_S + 0.1), 'and is tried again'
 
 
 def test_a_steady_light_changes_nothing_the_board_hears():
