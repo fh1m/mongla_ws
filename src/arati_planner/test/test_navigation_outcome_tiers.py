@@ -1,6 +1,6 @@
 """The gate result keeps its evidence tier from the vision verb to the scoreboard (#518).
 
-`vision.move` already tells an ESTIMATED_CROSSING (the gate ran off the frame
+The vision verb already tells an ESTIMATED_CROSSING (the gate ran off the frame
 around the camera axis) from a COMMIT_UNVERIFIED (the commit leg ran, nothing
 says the hull crossed). `navigate()` used to return `bool(passed)`, so the
 scoreboard could only say "estimated" or "unconfirmed" and a blind transit
@@ -30,16 +30,13 @@ _vision_result = _VisionResult
 
 
 class _Hull:
-    def __init__(self, locked, moved):
+    def __init__(self, moved):
         self.calls, self.notes = [], {}
         hull = self
 
         class _V:
-            def align(self, *a, **k):
-                return locked
-
-            def move(self, *a, **k):
-                hull.calls.append('vision_move')
+            def through(self, *a, **k):
+                hull.calls.append('vision_through')
                 return moved
         self.vision = _V()
 
@@ -66,17 +63,15 @@ COMMITTED = _vision_result('COMMIT_UNVERIFIED', committed=True)
 LOST = _vision_result('LOST')
 
 
-@pytest.mark.parametrize('locked, moved, blind, tier, admits', [
-    (True, CROSSED, True, 'ESTIMATED_CROSSING', True),
-    (True, COMMITTED, True, 'COMMIT_UNVERIFIED', False),
-    (True, LOST, True, 'BLIND_TRANSIT', False),
-    (True, LOST, False, 'LOST', False),
-    (False, None, True, 'BLIND_TRANSIT', False),
-    (False, None, False, 'NOT_LOCKED', False),
+@pytest.mark.parametrize('moved, blind, tier, admits', [
+    (CROSSED, True, 'ESTIMATED_CROSSING', True),
+    (COMMITTED, True, 'COMMIT_UNVERIFIED', False),
+    (LOST, True, 'BLIND_TRANSIT', False),
+    (LOST, False, 'LOST', False),
 ])
-def test_navigate_names_its_evidence_tier(monkeypatch, locked, moved, blind, tier, admits):
+def test_navigate_names_its_evidence_tier(monkeypatch, moved, blind, tier, admits):
     monkeypatch.setattr(nav, 'SAUVC_BLIND_TRANSIT_ENABLED', blind)
-    hull = _Hull(locked, moved)
+    hull = _Hull(moved)
     out = nav.navigate(hull)
     assert out.tier == tier
     assert bool(out) is admits
@@ -85,17 +80,17 @@ def test_navigate_names_its_evidence_tier(monkeypatch, locked, moved, blind, tie
 
 def test_a_commit_is_never_followed_by_a_blind_leg(monkeypatch):
     monkeypatch.setattr(nav, 'SAUVC_BLIND_TRANSIT_ENABLED', True)
-    hull = _Hull(True, COMMITTED)
+    hull = _Hull(COMMITTED)
     nav.navigate(hull)
     assert 'move_forward' not in hull.calls
 
 
 @pytest.mark.parametrize('tier', ['ESTIMATED_CROSSING', 'COMMIT_UNVERIFIED',
-                                  'BLIND_TRANSIT', 'LOST', 'NOT_LOCKED'])
+                                  'BLIND_TRANSIT', 'LOST'])
 def test_the_scoreboard_carries_the_tier_and_only_an_estimate_admits(monkeypatch, tier):
     monkeypatch.setattr(sauvc_full.sauvc_navigation, 'navigate',
                         lambda m, log=None: nav.NavOutcome(tier))
-    hull = _Hull(True, CROSSED)
+    hull = _Hull(CROSSED)
     sauvc_full.run(hull)
     msg, ok = hull.notes['navigation'][-1]
     assert tier in msg
@@ -124,6 +119,6 @@ def test_every_failure_name_the_vision_verb_returns_is_accepted():
 def test_an_unknown_vision_name_is_recorded_failed_not_raised(monkeypatch, blind):
     monkeypatch.setattr(nav, 'SAUVC_BLIND_TRANSIT_ENABLED', blind)
     said = []
-    out = nav.navigate(_Hull(True, _VisionResult('7')), said.append)
+    out = nav.navigate(_Hull(_VisionResult('7')), said.append)
     assert out.tier == 'FAILED' and not out
     assert any("'7'" in s for s in said)

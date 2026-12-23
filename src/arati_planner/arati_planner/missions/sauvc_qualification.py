@@ -30,23 +30,20 @@ duration and the standoff are unmeasured; the detector is sim-trained.
 ON SROT, `move_*`, `set_depth`, `pause`, `stop` and `yaw_right` are SROT_MOVE
 primitives: they enter AUTO, which closes the never-closed depth loop, so the
 board denies them until the two bench checks pass -- the U-turn included. The
-vision verbs enter DEPTH_HOLD themselves and are refused when the board will
+vision verbs enter POS_HOLD or DEPTH_HOLD themselves and are refused when the board will
 not hold depth (test_sauvc_srot_port.py).
 """
 
 from arati_planner.client import TaskAbandoned
 from arati_planner.missions.competition_config import (
     SAUVC_QUAL_BUDGET_S,
-    SAUVC_ALIGN_ERR_PX,
     SAUVC_ALIGN_GAIN,
-    SAUVC_APPROACH_GAIN,
     SAUVC_BLIND_GAIN,
-    SAUVC_GATE_COMMIT_S,
+    SAUVC_GATE_WIDTH_M,
     SAUVC_QUAL_BLIND_BACK_S,
     SAUVC_QUAL_BLIND_ENABLED,
     SAUVC_QUAL_BLIND_OUT_S,
     SAUVC_QUAL_GATE_ALIGN_S,
-    SAUVC_QUAL_GATE_MOVE_S,
     SAUVC_QUAL_MAX_DEPTH_M,
     SAUVC_QUAL_PASS_DEPTH_M,
     SAUVC_QUAL_STANDOFF_S,
@@ -129,23 +126,16 @@ def qualify(arati, log=None):
 def _pass(arati, blind_s, leg, log):
     """One gate pass: centre, drive through, else dead-reckon. True only when
     the vision transit reported the pass."""
-    locked = arati.vision.align(
-        _GATE, camera='forward', yaw=0, lat=0,
-        err=SAUVC_ALIGN_ERR_PX, gain=SAUVC_ALIGN_GAIN,
-        duration=SAUVC_QUAL_GATE_ALIGN_S, fallback=creep_forward)
-    passed = None
-    if locked:
-        # fwd=None is PASS-THROUGH: drive until the gate leaves the frame, then
-        # commit to clear it -- "the back-most part of the AUV crosses the line".
-        passed = arati.vision.move(
-            _GATE, camera='forward',
-            fwd=None, hold=SAUVC_GATE_COMMIT_S,
-            gain=SAUVC_APPROACH_GAIN, duration=SAUVC_QUAL_GATE_MOVE_S,
-            fallback=creep_forward)
+    # Centred two metres out, then a measured leg through: the gate is out of the
+    # picture for the last of it, and the poles are 1.5 m apart.
+    passed = arati.vision.through(
+        _GATE, camera='forward', width=SAUVC_GATE_WIDTH_M,
+        gain=SAUVC_ALIGN_GAIN, duration=SAUVC_QUAL_GATE_ALIGN_S,
+        fallback=creep_forward)
     # Not after a commit leg (#79): an unverified pass-through already drove
     # past where the gate was last seen, and a second, blind leg on top of
     # it is the one way to reach the far wall.
-    if SAUVC_QUAL_BLIND_ENABLED and not passed and not getattr(passed, 'committed', False):
+    if SAUVC_QUAL_BLIND_ENABLED and not passed and not passed.committed:
         if log:
             log(f'[SAUVC] qual gate ({leg}) never locked -- blind leg '
                 f'{blind_s:.0f}s at gain {SAUVC_BLIND_GAIN}')

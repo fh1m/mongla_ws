@@ -25,6 +25,7 @@ from .control import (
     VALID_MODES,
     VISION_BRAKE_GAIN,
     _PASSTHROUGH_COMMIT_S,
+    _Approach,
     _VisionLoop,
     _brake_axis,
     _camera_ready,
@@ -125,6 +126,7 @@ class _Move(_VisionLoop):
         # Lateral 'maintain' strafe gets its own cap; forward stays capped by `gain`.
         self.g_lat = c.gain if c.gain_lat is None else c.gain_lat
         self.reached_at: Optional[float] = None
+        self.demand = _Approach()
         self.commit_until: Optional[float] = None
         # (ex, half-width) of the last LIVE box: what the crossing verdict reads.
         self.last_live_box: Optional[Tuple[float, float]] = None
@@ -321,7 +323,8 @@ class _Move(_VisionLoop):
             self.reached_at = None
             # Freshness-decay forward so a stale frame doesn't blind-drive the
             # approach past the fill target (yaw/depth untouched).
-            fwd_pct = _clamp((c.fwd_fill - fill) * c.kp_forward, 0.0, c.gain) * fresh
+            fwd_pct = self.demand(c.fwd_fill - fill, c.kp_forward, c.gain,
+                                  self.dt, evidence) * fresh
             self.drive(fwd_pct, lat_pct)
             self.fwd_ema = _ema_step(self.fwd_ema, fwd_pct, self.dt)
             return None

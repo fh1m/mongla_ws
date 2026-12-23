@@ -80,7 +80,7 @@ of overrunning into the next task.
 | `dsl_cameras.py` | which camera is live (`use_camera`, `camera_usable`), and `calc_distance` |
 | `dsl_detector.py` | tuning the detectors mid-mission: `set_model`, `set_classes`, `set_conf`, `lock_class`, pause/resume |
 | `dsl_support.py` | parsing detections; the helpers the parts share |
-| `vision_dsl.py` | `arati.vision.align` and `.move`, and their results |
+| `vision_dsl.py` | `arati.vision.align`, `.move` and `.through` (a gate, by a measured leg), and their results |
 | `client.py` | the blocking action client: deadlines, cancellation, goal ids |
 | `cli.py` | the `arati` command, generated from the registry |
 | `mission.py` | the `mission` runner and its catalogue |
@@ -104,7 +104,7 @@ every verb, the line of that file that sent it on `/arati/mission/line` (both la
 the flares. One dive, budgeted, each task bounded by a deadline, every outcome recorded.
 The gate admits the later tasks only on an `ESTIMATED_CROSSING`; `navigate()` returns a
 `NavOutcome` whose tier (`ESTIMATED_CROSSING`, `COMMIT_UNVERIFIED`, `BLIND_TRANSIT`,
-`NOT_LOCKED`, or the vision verb's own miss) is what the scoreboard records (#518). None of
+or the vision verb's own miss) is what the scoreboard records (#518). None of
 them is measured whole-hull passage.
 **On this platform, missions have flown on depth, heading and a clock only** (four untethered on
 2026-12-15, measured-bars §124); none that steers by vision has. Their guards check names,

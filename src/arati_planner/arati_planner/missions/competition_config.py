@@ -162,22 +162,14 @@ SAUVC_SEARCH_DEPTH_M    = -0.6   # transit/search depth while the gate is not ye
 # bias high. -1.0 m leaves ~0.5 m under the top bar and ~0.8 m over the floor
 # for a 0.17 m tall hull. (Was -0.85 for the old venue's 1.0 m gate.)
 SAUVC_GATE_PASS_DEPTH_M = -1.0
+SAUVC_GATE_WIDTH_M      = 1.5    # both gates, 150 cm between the posts: `vision.through`
+                                 # reads the distance left from it
 
 # ── Vision tuning ─────────────────────────────────────────────────────────────
-SAUVC_ALIGN_ERR_PX      = 40     # "centred" tolerance on the gate
 SAUVC_ALIGN_GAIN        = 30     # max % thrust while centring
-SAUVC_APPROACH_GAIN     = 40     # max % thrust on the transit; higher than the
-                                 # RoboSub 35 because the timing bonus pays for it
-                                 # and the gate opening is 1.5 m wide, not a hole.
-# Pass-through commit: vision.move(fwd=None) drives until the gate LEAVES the
-# frame and then keeps driving for this long to physically clear it. The default
-# is 2.0 s; 4.0 s here because failing to pass forfeits the mandatory task and
-# with it every other point in the run, while clipping the gate costs only -2.
-SAUVC_GATE_COMMIT_S     = 4.0
 
 # ── Phase budgets (seconds) — these are what the guard test sums ──────────────
 SAUVC_GATE_ALIGN_S      = 60.0   # centre on the gate, creeping forward to find it
-SAUVC_GATE_MOVE_S       = 90.0   # ~12 m of transit plus the commit window
 
 # ── Blind transit: the Selector[precise, always_act] terminal branch ──────────
 # Navigation is MANDATORY and gates every other task, so a perception miss must
@@ -213,7 +205,6 @@ SAUVC_QUAL_PASS_DEPTH_M  = -0.5   # hull 0.17 m tall: ~0.41 m to the surface,
 # (1.22 m with the ±5 % margin), sloping deeper toward the gate.
 SAUVC_QUAL_MAX_DEPTH_M   = -1.0   # 0.2 m under the hull at the wall
 SAUVC_QUAL_GATE_ALIGN_S  = 60.0   # centre on the gate, creeping forward to find it
-SAUVC_QUAL_GATE_MOVE_S   = 75.0   # ~10 m out, plus the commit window
 # After the forward pass the hull is barely through. A 1.5 m gate overfills a
 # 46.7° in-water frame (Snell, from the air calibration) inside ~2.5 m (1.5 / (2 tan 23.35°) / 0.7), so turning
 # in place leaves an align with no whole gate to centre on. Swim on first.

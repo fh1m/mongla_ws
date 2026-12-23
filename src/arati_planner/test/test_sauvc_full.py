@@ -12,6 +12,7 @@ from arati_interfaces.action import Move
 from arati_planner.client import MoveFailed, TaskAbandoned
 from arati_planner.missions import sauvc_full
 from arati_planner.run_budget import RunBudget
+from arati_planner.vision_dsl import VisionResult
 
 
 
@@ -31,6 +32,10 @@ class _Rec:
             def move(self, *a, **k):
                 rec.calls.append(('vision_move', a, k))
                 return vision_ok
+
+            def through(self, *a, **k):
+                rec.calls.append(('vision_through', a, k))
+                return VisionResult(vision_ok, 'ESTIMATED_CROSSING' if vision_ok else 'TIMEOUT')
         self.vision = _V()
 
     @property

@@ -78,6 +78,11 @@ def _shot_left(fired) -> bool:
                for tok in fired.split(','))
 
 
+def leg_budget_s(leg_m: float, speed_mps: float) -> float:
+    """How long `through` gives its measured leg: twice its time at speed, and ten seconds."""
+    return 10.0 + 2.0 * float(leg_m) / float(speed_mps)
+
+
 @dataclass
 class VisionResult:
     """Outcome of a vision verb -- truthy only when the goal was achieved.
@@ -155,13 +160,17 @@ class VisionResult:
 
 
 class _VisionDSL:
-    """arati.vision.* -- the closed-loop sub-namespace (align + move).
+    """arati.vision.* -- the closed-loop sub-namespace (align + move, and through, made of them).
 
     Both verbs block until the goal achieves its outcome, times out, or
     (with a ``fallback``) exhausts its duration budget across search
     cycles. Gains and grace fall back to live ``vision.*`` ROS params
     when left unset, so deck-side tuning needs no mission edit.
     """
+
+    # How long `through` keeps asking for a leg the board refuses. A refusal for stale flow
+    # clears within a second or two; one for a missing capability never does.
+    _REFUSED_FOR_S = 3.0
 
     def __init__(self, mission: 'AratiMission'):
         self._dsl = mission
@@ -466,6 +475,85 @@ class _VisionDSL:
 
         return self._orchestrate('move', tgt, cam, duration, fallback,
                                  _one_shot)
+
+    def through(self, target=None, *, width: float,
+                beyond: float = 1.0,
+                fill: float = 75.0,
+                err: float = 20.0,
+                speed: float = 0.2,
+                gain: float = 30.0,
+                duration: float = 60.0,
+                fallback: Optional[Callable] = None,
+                camera: Optional[str] = None) -> VisionResult:
+        """Pass a gate `width` metres wide: close in and centre, then a measured leg.
+
+        A gate leaves the picture before the hull reaches it (a 1.5 m one 1.8 m short),
+        so the end of any pass is blind. ``move(fwd=None)`` flies that part on a clock;
+        this flies it with ``move_distance``, which holds its line on the downward
+        camera. The hull stops where the gate fills ``fill`` % of the frame, centred to
+        ``err`` px on ``lat`` alone (it keeps the heading it has: point it along the lane
+        first), then goes the distance ``width`` gives, plus ``beyond``, at ``speed`` m/s.
+
+        A leg the board refuses (no fresh flow, an older build) is flown as
+        ``move(fwd=None, maintain=0)`` instead. One that stops part way is asked for the
+        rest, by what the camera says is left, until its time is up; only then is it
+        finished on a clock and reported COMMIT_UNVERIFIED. ESTIMATED_CROSSING is the most this claims: the leg is measured,
+        but the gate's place is read from its width in the picture.
+
+        ``duration`` bounds finding and centring; the leg has its own `leg_budget_s`.
+        """
+        t0 = _time.monotonic()
+        cam = self._resolve_camera(camera)
+        near = self.align(target, lat=0, fwd=fill, fwd_mode='width', err=err, gain=gain,
+                          hold=1.0, duration=duration, fallback=fallback, camera=cam)
+        if not near:
+            return near
+        name = target.class_name if isinstance(target, ClassRef) else target or self._dsl.target
+        # Both edges of the box through the lens and the port; the field of view alone when
+        # the box has gone again already.
+        got = self._dsl.range_to(name, camera=cam, width_m=width)
+        away = got[0] if got else float(width) * self._dsl.focal_px(1.0, camera=cam) * 100 / fill
+        if not self._dsl._calibrated(cam):
+            self.log.warning(f'[VIS  ] through {name!r}: {cam} has no calibration, so the '
+                             f'{away:.2f} m to the gate is from a nominal lens')
+        leg = away + float(beyond)
+        self.log.info(f'[VIS  ] through {name!r}: gate {away:.2f} m away, leg {leg:.2f} m')
+        left, end = leg, _time.monotonic() + leg_budget_s(leg, speed)
+        give_up = _time.monotonic() + self._REFUSED_FOR_S
+        while _time.monotonic() < end:      # flow drops out and comes back: ask for the rest
+            before = self._dsl.travel()
+            try:
+                self._dsl.move_distance(target=left, speed_mps=float(speed),
+                                        timeout=max(5.0, end - _time.monotonic()))
+                return self._crossed(ESTIMATED_CROSSING, name, cam, near, t0)
+            except (MoveFailed, MoveRejected) as exc:
+                why = getattr(exc, 'code_name', 'DENIED')
+                if why in ('ABORTED', 'PREEMPTED'):
+                    raise
+                after = self._dsl.travel()
+                went = after.since(before) if before and after else None
+                left -= went.forward_m if went else 0.0
+                self.log.warning(f'[VIS  ] through {name!r}: {left:.2f} m left; {exc}')
+            if left < 0.1:
+                return self._crossed(ESTIMATED_CROSSING, name, cam, near, t0)
+            if why != 'DENIED':
+                if went is None:            # it moved, and nobody can say how far
+                    break
+                give_up = _time.monotonic() + self._REFUSED_FOR_S
+            elif _time.monotonic() >= give_up:
+                break
+            _time.sleep(0.2)
+        if leg - left < 0.05 and why == 'DENIED':
+            return self.move(target, fwd=None, maintain=0, gain=gain, camera=cam,
+                             duration=leg_budget_s(leg, speed))
+        self._dsl.move_forward(left / float(speed), gain=gain)
+        return self._crossed(COMMIT_UNVERIFIED, name, cam, near, t0)
+
+    def _crossed(self, code, name, cam, near: VisionResult, t0: float) -> VisionResult:
+        res = VisionResult(code == ESTIMATED_CROSSING, _CODE_NAME[code], code, near.last_err_px,
+                           near.fill, near.x_px, near.y_px, True, _time.monotonic() - t0)
+        self._dsl._record_vision('through', name, cam, res)
+        return res
 
     # ================================================================== #
     #  Shared orchestration: bounded verb + client-side fallback          #

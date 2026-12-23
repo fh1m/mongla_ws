@@ -92,6 +92,7 @@ For an engineer at the bench, with the board or the Pi: hardware probes, latency
 | `mono_decode_cost.py` | What decoding the flow camera's JPEG to one channel saves, on real frames. |
 | `overclock_soak.py` | Is a faster ARM clock worth keeping on Kutum? A soak with the answer. |
 | `rehearse_board.py` | A board to rehearse a whole mission on, kill switch included, with Batighor watching. |
+| `rehearse_props.py` | Props for the rehearsal: what a detector would report of things whose place is known. |
 | `rehearse_run.sh` | rehearse_run.sh -- fly a mission over a drawn floor, record it and score it: no board, no water. |
 | `restart_blind_time.py` | How long the vehicle is blind while its vision process starts: frame and detection. |
 | `retro_cost.py` | What retrodiction costs the localiser, on the machine that runs it. |

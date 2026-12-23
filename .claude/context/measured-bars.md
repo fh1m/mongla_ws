@@ -221,6 +221,7 @@ is how `recommend()` happened.
 - [148. A TURN MEASURES WHERE THE CAMERA SITS (2026-12-23)](#148-a-turn-measures-where-the-camera-sits-2026-12-23)
 - [149. EVERY DISTANCE AND SPEED VERB, REHEARSED ONCE (2026-12-23)](#149-every-distance-and-speed-verb-rehearsed-once-2026-12-23)
 - [150. LOCALIZATION ON THE BOARD'S OWN VELOCITY STREAM: 7 mm a leg to 1 mm, and `retrodict` buys nothing (2026-12-23)](#150-localization-on-the-boards-own-velocity-stream-7-mm-a-leg-to-1-mm-and-retrodict-buys-nothing-2026-12-23)
+- [151. THE VISION VERBS IN A CURRENT, AND A GATE PASSED BY A MEASURED LEG (2026-12-23)](#151-the-vision-verbs-in-a-current-and-a-gate-passed-by-a-measured-leg-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11201,3 +11202,49 @@ is 400); all three end it 8 to 10 mm out and so does the camera's path.
 The cost of 20 to 30 updates a second on Kutum was not measured here; section 90 has 46 a second at 2.4 % of a core.
 
 **Falsified by.** A taped leg in water where `/arati/odom` is further out than `/arati/flow_path`.
+
+## 151. THE VISION VERBS IN A CURRENT, AND A GATE PASSED BY A MEASURED LEG (2026-12-23)
+
+**Question.** Do `vision_align`, `vision_move` and the SAUVC gate missions work in a current of a few cm/s?
+
+**Method.** `rehearse_run.sh` with `--prop` and `--gate`: the real manager, flow node and mission runner against
+the stand-in board, and a stand-in detector that draws each box through the shipped lens and flat port, 40 ms
+late. The truth is where the stand-in hull is. Currents of 4 cm/s, from the side and from ahead.
+
+**Before.** In still water `vision_move(fwd=50)` timed out at 48 to 49 % of the frame. From the side, both
+aligns ended 60 px off, timed out. From ahead, the move stopped at 20 % and the pass-through timed out.
+
+**The approach.** Demand in proportion to the missing fill falls under what the current takes. An integral was
+swept over 96 hulls, currents and targets: with none, 42 never arrived; with 0.5 to 8 s and no band, all did.
+Rule, set first: arrives in every case, worst time within 5 % of the quickest, then the gentlest arrival.
+`APPROACH_TI_S = 6.0`.
+
+**The drift.** The three closed loops enter `POS_HOLD` where the board has it and takes our flow, else
+`DEPTH_HOLD` as before. Then the bin was centred to 1 to 4 cm and the gate filled 50 % in about 11 s, in still
+water and in both currents.
+
+**The gate.** 1.5 m wide, 5 m ahead, 0.5 m to the right, a 4 cm/s cross current. Distance off centre at the crossing:
+
+| how it is passed | out | back |
+|---|---|---|
+| `align`, then `move(fwd=None)` | 0.47 to 0.51 m | not read |
+| the same with `maintain=0` | 0.08 to 0.09 m | 0.04 and 0.27 m |
+| `vision.through` (centre at 75 % of the frame, then `move_distance`) | **0.06 to 0.08 m** | **0.04 to 0.10 m** |
+
+The last row is read where the leg starts; the legs themselves went at most 0.02 m sideways. Most of what is left
+is the lens: its axis is 18 px right of the picture's middle, which is what `align` centres on, 5.5 cm at 1.75 m.
+0.59 m is a touched pole for a hull 0.32 m wide. A side integral on `maintain` was swept too (576 moving cases,
+bar: the worst crossing smaller and still water no worse). None passed: each made still water worse, 0.11 m to
+0.18 m or more. So the last two metres, where the gate has left the picture, are a measured leg instead.
+The range to the gate read 1.76 to 1.78 m against 1.74 to 1.75 m true.
+
+**With the computer overloaded** (load 13 to 33 on 12 cores) the board stopped the leg for stale flow up to nine
+times in one pass. `through` asked for the rest each time and both passes still ended on their line, 2 of 2.
+Giving up after the second stop, as it first did, finished on a clock and went 0.48 m sideways.
+
+**Not shown.** No water, no real board, no real detector: a box is always found and its edges are exact. A gate
+seen at an angle reads narrower, so further away, and the leg runs long by as much. POS_HOLD and `move_distance`
+have never been verified in water, and both trust the sign of the flow: check it by hand with `arati travel`
+first (`pool-day.md`). A POS_HOLD that keeps the learnt current under the sticks is srot #255.
+
+**Falsified by.** A taped gate in water crossed more than 0.25 m off centre, or a leg that ends short of it.

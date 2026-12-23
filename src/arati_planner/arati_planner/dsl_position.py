@@ -613,8 +613,10 @@ class WhereMixin:
         return _current()
 
     def range_to(self, prop_class: str, *, camera: str | None = None,
-                 stale_after: float = 1.0):
+                 stale_after: float = 1.0, width_m: float | None = None):
         """Horizontal radial metres to a visible prop, or None, and its sigma.
+
+        `width_m` is the prop's real width when `target_geometry` has none.
 
         Returns `(range_m, sigma_m)`. The pinhole relation `Z = f W / w` needs
         nothing but the prop's real width and its box width in pixels, both of
@@ -636,7 +638,7 @@ class WhereMixin:
 
         if isinstance(prop_class, ClassRef):
             prop_class = prop_class.class_name
-        real_w = width_for(str(prop_class))
+        real_w = float(width_m) if width_m else width_for(str(prop_class))
         if not real_w > 0.0:          # NaN: no committed width
             return None
         cam = camera or self.camera

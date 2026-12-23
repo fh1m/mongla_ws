@@ -137,7 +137,8 @@ def test_the_truth_is_where_the_hull_is_not_what_the_camera_said(board):
 
 def test_a_frame_shows_the_hull_at_its_own_instant(board):
     """The heading moves 20 times a second in the loop; a frame between two steps must not."""
-    board = board(drift=(0.2, 0.0))
+    board = board()
+    board.drift = (0.2, 0.0)
     now = board.clock.monotonic()
     board._t_step, board._ramp = now - 0.05, ('yaw', 0.0, 90.0, now - 1.0, 2.0)
     right, ahead, yaw = board.pose()
@@ -173,11 +174,11 @@ def test_the_sticks_drive_the_hull_and_a_small_one_moves_the_held_point(board):
     _run(b, 0.5)
     b.mode = rb.MODE_POS_HOLD
     _run(b, 0.2)
-    for _ in range(20):                      # 2 s of 40 % ahead: 0.2 m/s
+    for _ in range(20):                      # 2 s of 40 % ahead: 0.15 m/s by the board's curve
         _stick(b, x=400.0)
         _run(b, 0.1)
     _stick(b)                                # let go, as every verb does
-    assert 0.25 < b.pos[1] < 0.42
+    assert 0.2 < b.pos[1] < 0.32
     _run(b, 6.0)
     let_go = b.pos[1]
     for _ in range(20):                      # 2 s at half the deadband: 5 cm to starboard
@@ -214,3 +215,14 @@ def test_the_accelerometer_adds_up_to_the_speed_the_hull_has(board):
     dv = sum(x * 0.05 for _, x, _, _ in got) / 1000 * 9.80665
     assert dv == pytest.approx(0.2, abs=0.02)
     assert all(abs(y) <= 1 and z == -1000 for _, _, y, z in got)
+
+
+def test_the_current_waits_for_the_hull_to_arm(board):
+    """A mission arms after its checks and a countdown; someone holds the hull till then."""
+    b = board(drift=(0.05, 0.0))
+    b.armed = False
+    _run(b, 5.0)
+    assert b.pos == [0.0, 0.0]
+    b.armed = True
+    _run(b, 5.0)
+    assert b.pos[0] == pytest.approx(0.25, abs=0.03)

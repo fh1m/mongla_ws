@@ -16,6 +16,7 @@ import yaml
 import mission_ast as MA
 from arati_planner.missions import competition_config as CFG
 from arati_planner.missions import sauvc_qualification as Q
+from arati_planner.vision_dsl import VisionResult, leg_budget_s
 
 
 def _tree():
@@ -30,13 +31,9 @@ class _Recorder:
         rec = self
 
         class _Vision:
-            def align(self, *a, **k):
-                rec.sent.append(('vision_align', a, k))
-                return vision_ok
-
-            def move(self, *a, **k):
-                rec.sent.append(('vision_move', a, k))
-                return vision_ok
+            def through(self, *a, **k):
+                rec.sent.append(('vision_through', a, k))
+                return VisionResult(vision_ok, 'ESTIMATED_CROSSING' if vision_ok else 'TIMEOUT')
 
         self.vision = _Vision()
 
@@ -66,7 +63,7 @@ def test_it_steers_on_the_qualification_gate_of_the_shipped_model():
     targeted = set()
     for call in MA.calls(tree, 'set_classes'):
         targeted.update(str(MA.resolve(call.args[0], consts)).split(','))
-    for attr in ('align', 'move'):
+    for attr in ('through',):
         for call in MA.calls(tree, attr):
             targeted.add(str(MA.resolve(call.args[0], consts)))
     assert targeted == {'qual_gate'}, \
@@ -101,14 +98,11 @@ def test_every_set_depth_in_the_mission_is_the_pass_depth():
 
 # ── 3. the shape the rulebook pays for ────────────────────────────────────────
 
-def test_both_passes_drive_through_rather_than_stop_in_front():
-    tree = _tree()
-    consts = MA.module_consts(tree)
-    moves = MA.calls(tree, 'move')
-    assert moves
-    for call in moves:
-        node = MA.kw(call, 'fwd')
-        assert node is not None and MA.resolve(node, consts) is None
+def test_both_passes_go_through_a_gate_of_the_rulebook_width():
+    d = _Recorder()
+    Q.run(d)
+    widths = [k['width'] for n, _, k in d.sent if n == 'vision_through']
+    assert widths == [1.5, 1.5]
 
 
 def test_the_u_turn_is_180_degrees_clockwise_between_two_passes():
@@ -121,14 +115,14 @@ def test_the_u_turn_is_180_degrees_clockwise_between_two_passes():
     turns = [(a, k) for n, a, k in d.sent if n == 'yaw_right']
     assert len(turns) == 1 and turns[0][0][0] == 180.0
     i = names.index('yaw_right')
-    assert names[:i].count('vision_move') == 1 and names[i:].count('vision_move') == 1
+    assert names[:i].count('vision_through') == 1 and names[i:].count('vision_through') == 1
 
 
 def test_nothing_surfaces_before_both_passes():
     d = _Recorder()
     Q.run(d)
     names = d.names()
-    last_pass = max(i for i, n in enumerate(names) if n == 'vision_move')
+    last_pass = max(i for i, n in enumerate(names) if n == 'vision_through')
     for n, a, _ in d.sent[:last_pass]:
         assert n != 'surface', 'surfacing before the second pass fails the run'
         if n == 'set_depth':
@@ -153,7 +147,7 @@ def test_every_blocking_budget_sums_under_the_run_ceiling():
     tree = _tree()
     consts = MA.module_consts(tree)
     total = 0.0
-    for attr in ('align', 'move'):
+    for attr in ('through',):
         for call in MA.calls(tree, attr):
             node = MA.kw(call, 'duration')
             assert node is not None, f'{attr}() with no duration= is unbounded'
@@ -165,6 +159,8 @@ def test_every_blocking_budget_sums_under_the_run_ceiling():
             total += float(MA.resolve(node, consts))
     for call in MA.calls(tree, 'pause'):
         total += float(MA.resolve(call.args[0], consts))
+    # Each pass's leg, from as far as a gate filling 40 % of the frame (4 m) and one beyond.
+    total += 2 * leg_budget_s(5.0, 0.2)
     total += (CFG.SAUVC_QUAL_STANDOFF_S + CFG.SAUVC_QUAL_BLIND_OUT_S
               + CFG.SAUVC_QUAL_BLIND_BACK_S)
     assert total <= CFG.SAUVC_QUAL_BUDGET_S, f'{total:.0f}s over the ceiling'

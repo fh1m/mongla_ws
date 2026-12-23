@@ -1838,6 +1838,23 @@ says zero, and falls back to the other after 0.5 s of silence. Leg error fell fr
 Its docstring returns `.success`, and `localization_check` reads it, but the client raises on a failed goal
 first, so no fallback after a missed point could run. It returns the result now.
 
+### B-184: `vision_move` to a fill never arrived in a current `REPRODUCED 2026-12-23` **FIXED**
+
+Its forward demand was in proportion to the missing fill, so it met the current, or the least a motor turns
+at, short of the target. In still water too: 48 to 49 % of an asked 50 %. `vision_align(fwd=)` had the same
+law. Both have an integral now (measured-bars 151). `test_a_current_does_not_stop_the_vision_verbs.py`.
+
+### B-185: the vision verbs drifted with the water `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+They forced DEPTH_HOLD, which holds no place: 4 cm/s from the side left an align 60 px off for good. They ask
+for POS_HOLD now when the board has it and takes our flow, and fly in DEPTH_HOLD as before when it refuses.
+
+### B-186: the SAUVC gate was crossed half a metre off centre `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+`move(fwd=None)` drives blind once the gate leaves the picture, and drifted 0.47 to 0.51 m in 4 cm/s: a few
+centimetres from a pole, with the mission reporting both passes confirmed. Both SAUVC missions use
+`vision.through` now. `test_a_gate_is_passed_by_a_measured_leg.py`.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client

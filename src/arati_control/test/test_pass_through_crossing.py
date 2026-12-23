@@ -149,8 +149,7 @@ def test_no_blind_leg_is_stacked_on_a_commit(mission, fn, code, blind):
     from arati_planner.vision_dsl import VisionResult
     mod = importlib.import_module(f'arati_planner.missions.{mission}')
     arati = MagicMock()
-    arati.vision.align.return_value = VisionResult(True, 'ALIGNED', ALIGNED)
-    arati.vision.move.return_value = VisionResult(
+    arati.vision.through.return_value = VisionResult(
         code == ESTIMATED_CROSSING, 'x', code, saw_target=code != LOST)
     args = (arati,) if fn == 'navigate' else (arati, 5.0, 'out', None)
     getattr(mod, fn)(*args)
