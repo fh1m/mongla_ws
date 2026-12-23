@@ -65,6 +65,13 @@ GATE_FLOOR_MPS = 0.02      # the gate's own floor: flow noise, not the aid's flo
 # weakens) is also persistently rejected. After this many consecutive
 # rejections the fit is stale: forget it and relearn, unready meanwhile.
 RELEARN_AFTER = 200
+# Forget only while the doubt in [g, b] stays under this (the trace of P, in units
+# of the residual's variance). At one steady demand the samples measure one
+# combination of the two, and dividing P by lam there grew the other without end:
+# after an hour the prediction for reverse was 1.28 m/s off, and 0.003 with the
+# pause. Of 0.03 to 1.0, 0.3 had the smallest error after a real gain change
+# (4 seeds). The board's model has the same rule (velocity_model.h, forget()).
+MAX_DOUBT = 0.3
 
 
 class _Axis:
@@ -77,7 +84,8 @@ class _Axis:
         if not (math.isfinite(self.lam) and 0.0 < self.lam <= 1.0):
             raise ValueError(f'forgetting factor lam={lam!r} must be in (0, 1]')
         self.theta = np.zeros(2)
-        self.P = np.eye(2) * 100.0
+        # Before any sample: full demand could mean 1 m/s either way.
+        self.P = np.eye(2) / SIGMA_FLOOR_MPS ** 2
         self.n = 0
         self.sq = 0.0          # EMA of squared a-priori residual
         self.rejected_run = 0  # consecutive innovation-gate rejections
@@ -94,9 +102,10 @@ class _Axis:
             return
         self.rejected_run = 0
         Pphi = self.P @ phi
-        k = Pphi / (self.lam + float(phi @ Pphi))
+        lam = self.lam if np.trace(self.P) <= MAX_DOUBT * self.lam else 1.0
+        k = Pphi / (lam + float(phi @ Pphi))
         self.theta = self.theta + k * resid
-        self.P = (self.P - np.outer(k, Pphi)) / self.lam
+        self.P = (self.P - np.outer(k, Pphi)) / lam
         self.n += 1
         # Residual BEFORE the update: predictive. The post-update residual
         # flatters a model that merely memorises the last sample.
