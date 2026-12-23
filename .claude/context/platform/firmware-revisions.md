@@ -207,3 +207,16 @@ This host asks `companion_gain()` and not `GAIN`: 1.0 from rev 24, the live gain
 stops writing `JS_GAIN_DEFAULT` from rev 24, because that write doubled the pilot's sticks at the
 next power-up. A board it has already written to keeps the stored 1.0. The floor stays 20.
 Checked in host tests on both sides; not run on a board.
+
+## Revision 25 (srot-control-board#248, 2026-12-23)
+
+- **25**: every vector of `SCALED_IMU2` is in the hull's axes (X forward, Y starboard, Z down).
+  Before, gravity and the magnetic field were in the BNO's own axes, and the linear acceleration
+  added to gravity was already turned.
+- **25**: the magnetic yaw reference is taken in the hull's axes. Before, an alignment was right only
+  at the heading where it was taken, and wrong elsewhere by twice the turn. Align again after flashing.
+
+This host works out which of the two a board does from the gravity it sees at rest
+(`_accel_in_vehicle_frame`), so nothing has to be set. For a board below 25 it takes gravity from
+the attitude and leaves the motion unturned (BUGS B-172, measured-bars 141). The floor stays 20.
+Checked in host tests on both sides; not run on a board.

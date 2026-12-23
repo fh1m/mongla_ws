@@ -648,24 +648,22 @@ class SrotTelemetry:
     def _accel_in_vehicle_frame(self, raw, rpy):
         """SCALED_IMU2 accel, rotated into the frame its own gyro and ATTITUDE use.
 
-        The board sends them in two different frames. `bno085.cpp` (under
-        `BNO_SWAP_ROLL_PITCH`) maps the attitude and the gyro from the sensor's
-        axes into the vehicle's FRD frame with (x, y, z) -> (y, x, -z), a proper
-        180 deg rotation about x=y. The gravity and linear-acceleration reports
-        get NO remap, and `mav_stream.cpp` packs `lx + grx` straight into
-        `xacc`. So the accel alone is still in the sensor's axes.
+        Up to firmware rev 24 the board adds two vectors that are in different
+        frames: gravity in the sensor's axes and the linear acceleration already
+        in the vehicle's. From rev 25 the sum is in the vehicle's frame
+        (`mav_stream.cpp:sendScaledImu`).
 
-        Measured on the vehicle 2026-09-15, still on the bench:
-          ATTITUDE roll +1.57 deg, pitch -15.10 deg
-          predicted FRD specific force  (-2.54, -0.26, -9.47) m/s^2
-          SCALED_IMU2 accel             (-0.41, -2.56, +9.38)
-          ... mapped (y, x, -z)         (-2.56, -0.41, -9.38)
-        Fed unmapped to the localization filter, 50 s of that board at rest
-        ran to 583 m with 39 of 40 ZUPTs rejected; mapped, 0.036 m and 0 of 40.
+        At rest only gravity shows: measured 2026-09-15 at roll +1.57, pitch
+        -15.10 deg, the accel read (-0.41, -2.56, +9.38) where the vehicle's
+        frame says (-2.54, -0.26, -9.47). Turning the whole sum by
+        (x, y, z) -> (y, x, -z) fixes the gravity and turns the motion the
+        wrong way: on seven water runs the vertical acceleration came out
+        inverted against the barometer (measured-bars 141). So the gravity is
+        taken from the attitude of the same instant, and what is left over is
+        the motion, which needs no turning.
 
-        Not hard-coded, proven at runtime. If the firmware ever remaps the
-        accel too, applying the swap again would put gravity UP -- 180 deg off,
-        and exactly as silent. So both hypotheses are scored against the
+        Which of the two a board does is proven at runtime, not read off its
+        revision. Both hypotheses are scored against the
         gravity direction the board's own attitude predicts, and the frame is
         latched only after `_ACCEL_FRAME_VOTES` consecutive samples agree
         unambiguously. The two differ by the sign of z, so they are separable
@@ -694,8 +692,19 @@ class SrotTelemetry:
         if frame is None:
             return None
         if frame == 'sensor':
-            return (raw[1], raw[0], -raw[2])
+            if rpy is None or any(math.isnan(c) for c in rpy):
+                return None
+            f = self._rest_force(rpy)
+            return (f[0] + raw[0] - f[1], f[1] + raw[1] - f[0], f[2] + raw[2] + f[2])
         return raw
+
+    @staticmethod
+    def _rest_force(rpy):
+        """Specific force at rest, FRD, for aerospace Z-Y-X Euler angles."""
+        r, p, _ = rpy
+        g = 9.80665
+        return (g * math.sin(p), -g * math.sin(r) * math.cos(p),
+                -g * math.cos(r) * math.cos(p))
 
     def _note_gyro(self, gyro, rpy=None, now=None):
         """Whether the gyro has been seen to move, and what the attitude did
@@ -752,11 +761,8 @@ class SrotTelemetry:
         if not (0.8 * 9.80665 < mag < 1.2 * 9.80665):
             self._accel_votes = (None, 0)
             return None
-        r, p, _ = rpy
         g = 9.80665
-        # Specific force at rest in FRD for aerospace Z-Y-X Euler angles.
-        exp = (g * math.sin(p), -g * math.sin(r) * math.cos(p),
-               -g * math.cos(r) * math.cos(p))
+        exp = self._rest_force(rpy)
 
         def ang(v):
             c = sum(a * b for a, b in zip(v, exp)) / (mag * g)

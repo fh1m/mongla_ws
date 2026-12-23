@@ -211,6 +211,7 @@ is how `recommend()` happened.
 - [138. POINTS THAT AGREE ON NO MOTION ARE NOT A SPEED, AND A SECOND ESTIMATOR THAT DID NOT EARN ITS PLACE (2026-12-23)](#138-points-that-agree-on-no-motion-are-not-a-speed-and-a-second-estimator-that-did-not-earn-its-place-2026-12-23)
 - [139. THE DOWNWARD PICTURE IS NOT A MIRROR: STARBOARD READ AS PORT (2026-12-23)](#139-the-downward-picture-is-not-a-mirror-starboard-read-as-port-2026-12-23)
 - [140. THE FLOOR'S DEPTH, MEASURED BY THE DIVE (2026-12-23)](#140-the-floors-depth-measured-by-the-dive-2026-12-23)
+- [141. THE HULL'S ACCELERATION WAS ON THE WRONG AXES (2026-12-23)](#141-the-hulls-acceleration-was-on-the-wrong-axes-2026-12-23) — *taken back*
 <!-- contents:end -->
 
 ---
@@ -10830,3 +10831,37 @@ them would have been used: they are too shallow to trust an unmeasured barometer
 from another sensor.
 
 **Falsified by.** A dive of 0.5 m or more whose logged floor is more than 3 sigma from a taped pool.
+
+## 141. THE HULL'S ACCELERATION WAS ON THE WRONG AXES (2026-12-23)
+
+**Question.** Is `/arati/imu`'s acceleration right while the hull moves, and not only at rest?
+
+**Vertical, against the barometer.** The acceleration turned to the world by the board's attitude,
+less gravity, against the second derivative of depth. Both through one 2 s Savitzky-Golay window,
+armed, wherever the depth's acceleration is over 0.03 m/s2. Right is +1.
+
+| seven water runs, 2026-12-15 and 2026-12-18, 234 to 1183 samples each | slope | correlation |
+|---|---|---|
+| as published | -0.99 to -1.52 | -0.53 to -0.86 |
+| the same bags through the host's repair | +1.01 to +1.71 | +0.56 to +0.86 |
+
+The slope reads over 1 on some runs; the board filters the depth, which would do that, but this
+was not separated. So the check is on the axis and not the scale.
+
+The raw board log of the same runs, read without our host, agrees (`zacc` rises as the hull
+accelerates down; corrected axes would make it fall).
+
+**Horizontal, against the demand.** The median over the first half second after a surge step of
+0.2 (30 steps in four runs): sway axis +0.05 to +0.08 m/s2, surge axis -0.09 to -0.01. The push
+is on the wrong axis. It is a small push, and after a second the pitch dominates, so this only
+says which axis; the vertical row is the measurement.
+
+**Cause and fix.** BUGS B-172. The horizontal and vertical rows are the same change of axes, which
+the code states and a test on each side now checks.
+
+**A check that nearly failed.** The first version of the vertical script flipped the depth's sign
+whenever its mean was above zero, and reported +1.09: everything fine. The barometer's own
+pressure settled which way depth runs.
+
+**Falsified by.** `tools/studies/accel_vs_depth.py` on a bag from a board at rev 25: a slope outside
+0.7 to 2.

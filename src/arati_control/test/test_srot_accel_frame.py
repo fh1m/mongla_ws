@@ -1,7 +1,7 @@
 """SCALED_IMU2 accel arrives in the BNO's sensor axes; ATTITUDE and gyro in FRD.
 
 `bno085.cpp` remaps attitude and gyro (x, y, z) -> (y, x, -z) under
-`BNO_SWAP_ROLL_PITCH` and leaves gravity + linear acceleration unmapped.
+`BNO_SWAP_ROLL_PITCH` and leaves gravity unmapped (until rev 25).
 Measured on the vehicle 2026-09-15: ATTITUDE roll +1.57, pitch -15.10 deg and
 accel (-0.41, -2.56, +9.38) m/s^2. Unmapped into the filter, 50 s at rest ran
 to 583 m. These drive the REAL `get_imu` with that sample.
@@ -9,6 +9,8 @@ to 583 m. These drive the REAL `get_imu` with that sample.
 import math
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -72,6 +74,25 @@ def test_the_measured_board_is_proven_sensor_frame_and_mapped_to_frd():
     exp = _frd_rest(1.57, -15.10)
     for got, want in zip(imu['accel'], exp):
         assert abs(got - want) < 0.3, (imu['accel'], exp)
+
+
+@pytest.mark.parametrize('turned', [False, True], ids=['rev 24', 'rev 25'])
+@pytest.mark.parametrize('motion', [(1.5, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.2)],
+                         ids=['surge', 'sway', 'heave'])
+def test_motion_comes_out_on_the_axis_it_happened_on(motion, turned):
+    """Up to rev 24 gravity is in the chip's axes and the motion added to it is not.
+
+    Falsified by turning the whole sum: a surge then reads as sway and a dive as a climb,
+    which is what seven water runs showed (measured-bars 141).
+    """
+    rest = _frd_rest(12.0, -15.0)
+    gravity = rest if turned else (rest[1], rest[0], -rest[2])
+    fc = _FC(12.0, -15.0, gravity)
+    _settle(fc)
+    fc.acc = tuple(g + m for g, m in zip(gravity, motion))
+    imu = fc.get_imu()
+    for got, r, m in zip(imu['accel'], rest, motion):
+        assert abs(got - (r + m)) < 0.02, (imu['accel'], rest, motion)
 
 
 def test_nothing_is_published_before_the_frame_is_proven():
