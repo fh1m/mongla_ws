@@ -52,6 +52,9 @@ try:
     from pymavlink import mavutil
 except ImportError:                                        # pragma: no cover
     sys.exit('pymavlink not available -- source the ROS workspace first')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src' / 'arati_control'))
+from arati_control.fc import packed_names                  # noqa: E402
 
 SETTLE_S = 3.0
 # The board's preview target, baked into DEPTH_CMD (depth::preview(depth, 0.10)).
@@ -136,7 +139,7 @@ def _sample(conn, seconds=SETTLE_S):
 
 
 def main(dev='/dev/ttyUSB0', baud=115200):
-    conn = mavutil.mavlink_connection(dev, baud=baud)
+    conn = packed_names.follow(mavutil.mavlink_connection(dev, baud=baud))
     print('waiting for heartbeat...', flush=True)
     if conn.wait_heartbeat(timeout=15) is None:
         sys.exit('no heartbeat -- is the manager still holding the port?')

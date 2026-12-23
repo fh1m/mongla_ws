@@ -178,6 +178,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `vision_verbs.py` | Vision verbs for the Arati facade -- exactly two, pixel-native. |
 | `fc/_srot_base.py` | The few names every part of the SROT driver shares. |
 | `fc/base.py` | The result types every board call returns, and the vehicle snapshot. |
+| `fc/packed_names.py` | The board's packed named values, read back as NAMED_VALUE_FLOAT messages. |
 | `fc/port_guard.py` | One process owns the srot serial port. Everything else is refused, loudly. |
 | `fc/srot_arming.py` | The arming interlocks: firmware behaviour revision, thruster power, the depth loop. |
 | `fc/srot_bench.py` | Bench verbs: motor test, motor detect, autotune and motor tune. |

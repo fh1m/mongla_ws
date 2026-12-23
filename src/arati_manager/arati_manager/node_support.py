@@ -5,6 +5,7 @@ import math
 import threading
 import time
 
+from arati_control.fc import packed_names
 from arati_control.fc._srot_base import mavutil
 from arati_control.fc.srot_protocol import MSG_ID_ESC_STATUS as SROT_MSG_ID_ESC_STATUS
 
@@ -57,6 +58,9 @@ SROT_MESSAGE_RATES = {
     # symbol does not exist (291 was removed from the dialect) and naming it here
     # raises AttributeError at import. One rate on 291 paces ESC_TELEMETRY_* too.
     SROT_MSG_ID_ESC_STATUS:                         5,
+    # The named values packed, 5 bytes each instead of 30 (fc/packed_names.py). Any
+    # rate asks for the form; how often they come is NAMED_VALUE_FLOAT's own rate.
+    packed_names.TUNNEL:                            1,
 }
 
 # The streams the host's loops are built on, by the name the link meter counts

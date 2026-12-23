@@ -45,6 +45,11 @@
 > or compared across a vehicle reset, is **not the same number**. Absolute `MOVE_TURN` (p4=1) now
 > actually turns to the heading it is given — it needs `MAG_YAW_REF=1`, which is the new default.
 >
+> **Named values arrive packed.** The manager asks the board for them inside `TUNNEL` messages, 5
+> bytes each instead of 30 (measured-bars §142). The board has one link, so every other tool on
+> the router gets that form too: open the link through `packed_names.follow(...)` and they
+> read as `NAMED_VALUE_FLOAT` again. A .tlog reads the same way. A board without it sends them plain.
+>
 > **DEPTH AND TEMPERATURE CAN NOW BE ABSENT.** `NAMED_VALUE_FLOAT("WTEMP")` and
 > `SCALED_PRESSURE2` are **suppressed** when the barometer is unhealthy or stale, and
 > `SCALED_IMU2.temperature` sends MAVLink's `0` "not provided" sentinel. Treat absence as "no
