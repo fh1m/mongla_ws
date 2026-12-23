@@ -53,12 +53,17 @@ rosdep update --rosdistro "$distro" > /dev/null
 # A package's 404 means the index is older than the pool: the security archive
 # published libgphoto2 mid-run on 2026-11-10 and failed three PRs at once. The
 # index is refreshed and the install tried again; a real missing dependency
-# still fails, after the third try.
+# still fails, after the third try. A mirror that stops answering never fails:
+# on 2026-12-23 one held Humble here, silent, for the job's whole 90 minutes. So
+# an attempt is ended at 20 minutes (it takes about 1) and tried again; apt keeps
+# what it has fetched, and dpkg finishes what the end interrupted.
 for attempt in 1 2 3; do
-  if rosdep install --from-paths src --ignore-src -y -q --rosdistro "$distro"; then break; fi
+  if timeout --kill-after=30 20m \
+      rosdep install --from-paths src --ignore-src -y -q --rosdistro "$distro"; then break; fi
   if [[ "$attempt" == 3 ]]; then echo "ERROR: rosdep install failed 3 times"; exit 100; fi
-  echo "WARNING: rosdep install failed (attempt $attempt); refreshing the package index"
+  echo "WARNING: rosdep install failed or stalled (attempt $attempt); refreshing the package index"
   sleep 30
+  dpkg --configure -a
   if ! apt-get update -qq; then echo "WARNING: the index refresh failed too"; fi
 done
 
