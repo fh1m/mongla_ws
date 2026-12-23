@@ -582,6 +582,8 @@ MIXER_CENTRE_EPS = 0.005
 
 # --- the LIVE pilot gain, and why setting the parameter cannot reach it ------
 #
+# Boards below PILOT_ONLY_GAIN_REV only; from it the gain is the pilot's alone.
+#
 # `JS_GAIN_DEFAULT` is only the POWER-ON value. The firmware keeps the live gain
 # in `s_gain_live`, which lazily adopts the parameter "on first use"
 # (mav_commands.cpp:218) -- and `mav_stream.cpp:850` reads `pilotGain()` in the
@@ -793,7 +795,12 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 23
+FW_BEHAVIOUR_REV = 24
+
+# From this revision the board scales a pilot's MANUAL_CONTROL by the live gain and
+# takes ours (SOURCE_SYSID / SOURCE_COMPID) as sent (firmware manual_axes.h, gainFor).
+# Below it every sender is scaled, and the host works around it.
+PILOT_ONLY_GAIN_REV = 24
 
 # The ESP32-to-Pico thruster link protocol the board arms with (firmware
 # shared/thruster_link_proto.h TL_PROTOCOL_REV; rev 19-20 refuse to arm with any

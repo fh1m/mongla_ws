@@ -197,3 +197,13 @@ gains tuned before 17 do not carry; 18 names the battery roles. The vehicle flie
 diagnostics (`ICM_*`, the `esp32-icm-bench` build only) are not a control input yet.
 `connect` shows them, the Pico identity and the ESC masks in its `thrusters` and
 `icm-42605` groups; `bringup_check` fails a Pico on any protocol but 3, as the board does.
+
+## Revision 24 (srot-control-board#246, 2026-12-23)
+
+- **24**: the live pilot gain scales a human pilot's `MANUAL_CONTROL` only. Frames from 255/191 are
+  taken as sent; every other sender is scaled as before.
+
+This host asks `companion_gain()` and not `GAIN`: 1.0 from rev 24, the live gain below it. It
+stops writing `JS_GAIN_DEFAULT` from rev 24, because that write doubled the pilot's sticks at the
+next power-up. A board it has already written to keeps the stored 1.0. The floor stays 20.
+Checked in host tests on both sides; not run on a board.

@@ -570,9 +570,9 @@ class TelemetryMixin:
             return
         if gain_ok:
             self.get_logger().warning(
-                '[SROT ] board restarted -- stream rates and JS_GAIN_DEFAULT '
-                're-applied. Anything commanded between the reboot and now ran at '
-                'half MANUAL_CONTROL authority.')
+                '[SROT ] board restarted -- stream rates re-applied, and JS_GAIN_DEFAULT '
+                'on firmware below rev 24, where anything commanded between the '
+                'reboot and now ran at half MANUAL_CONTROL authority.')
         else:
             self.get_logger().error(
                 '[SROT ] board restarted and JS_GAIN_DEFAULT could NOT be '

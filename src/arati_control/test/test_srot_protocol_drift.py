@@ -633,6 +633,10 @@ def test_the_manual_control_extension_bits_match_the_firmware():
     assert bit('EXT_ROLL') == sp.MC_EXT_ROLL
     stream = _read('src', 'comms', 'mav_stream.cpp')
     assert f'"{sp.MANUAL_EXT_NAME}"' in stream
+    # The one sender whose stick the board does not scale has to be us.
+    ours = lambda name: int(re.search(rf'{name}\s*=\s*(\d+)', axes).group(1))  # noqa: E731
+    assert ours('COMPANION_SYSID') == sp.SOURCE_SYSID
+    assert ours('COMPANION_COMPID') == sp.SOURCE_COMPID
     assert sp.BOARD_SUPPORT['manual_pitch_roll'][0] == 'stock'
 
 

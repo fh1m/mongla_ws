@@ -288,13 +288,13 @@ class HealthMixin:
             _health.failed('safety_latch', self.safety_latch_reason())
             if self.safety_latch_reason()
             else _health.ok('safety_latch', 'no unconfirmed recovery')))
-        # Pilot gain. The board boots at 0.5, the parameter write cannot reach
-        # the live value, and at 0.5 every MANUAL_CONTROL demand -- which is how
+        # The gain on OUR sticks: 1.0 from firmware rev 24. Below it the board
+        # boots at 0.5, the parameter write cannot reach the live value, and at 0.5 every MANUAL_CONTROL demand -- which is how
         # both vision verbs actuate -- is halved with nothing to indicate it.
         # The firmware's own source says a pool session was lost to exactly
-        # that. `fc.read_gain()` existed for this and was called by nothing.
+        # that.
         self._health.register('pilot_gain', lambda: _hr.pilot_gain(
-            getattr(fc, 'read_gain', lambda: None)()))
+            getattr(fc, 'companion_gain', lambda: None)()))
         self._health.register('sensor_offsets', lambda: _hr.sensor_offsets(
             _load_sensor_offsets()))
         self._health.register('detector', lambda: _hr.detector(

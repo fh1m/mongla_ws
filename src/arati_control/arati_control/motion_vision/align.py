@@ -384,8 +384,8 @@ class _Align(_VisionLoop):
     # -- the stages ----------------------------------------------------- #
 
     def live_gain(self):
-        """The board's pilot gain now, or None when it has not said."""
-        read = getattr(self.c.fc, 'read_gain', None)
+        """What the board scales our stick by now, or None when it has not said."""
+        read = getattr(self.c.fc, 'companion_gain', None)
         return read() if read is not None else None
 
     def drive(self, lat_pct: float, yaw_pct: float, fwd_pct: float = 0.0) -> None:

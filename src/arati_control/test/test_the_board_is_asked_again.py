@@ -135,6 +135,19 @@ def test_a_gain_that_was_not_heard_is_the_one_the_manager_sets(gain):
     assert mv._srot_yaw_min_pct(gain) == mv._srot_yaw_min_pct(1.0)
 
 
+@pytest.mark.parametrize('rev, gain, writes', [(23, 0.5, 1), (24, 1.0, 0)])
+def test_the_gain_is_worked_around_only_where_the_board_applies_it_to_us(rev, gain, writes):
+    """At rev 24 our stick is not scaled, and a write would double the pilot's."""
+    sent = []
+    fc = SrotFC(SimpleNamespace(
+        messages={'AUTOPILOT_VERSION': SimpleNamespace(middleware_sw_version=rev)},
+        mav=SimpleNamespace(command_long_send=lambda *a: None)))
+    fc.note_named_value(SimpleNamespace(name=b'GAIN', value=0.5))
+    fc.set_param = lambda *a, **k: sent.append(a) or True
+    assert fc.set_default_gain() is True and len(sent) == writes
+    assert fc.companion_gain() == gain and fc.read_gain() == 0.5
+
+
 def test_a_verb_is_refused_when_the_board_has_gone_quiet():
     old = SimpleNamespace(base_mode=128, custom_mode=sp.MODE_DEPTH_HOLD,
                           _mono=time.monotonic() - 60.0)

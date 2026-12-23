@@ -49,7 +49,7 @@ belongs to the platform it was earned on and is never inherited.
 | Companion | **Raspberry Pi 5 + Hailo-8 AI HAT** (ROS 2 Jazzy on the vehicle; Humble on dev boxes) |
 | Link | **one USB-C cable**, MAVLink 2 at 115200, compid **191** (`MAV_COMP_ID_ONBOARD_COMPUTER`) |
 | IMU / depth / leak / kill / batteries / ESC RPM | all **on the board** |
-| Thrusters | **final hull: 7**, all in the CAD (`Arati.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The axial unit is a **pusher at the stern**. The vehicle flies **`FRAME_CLASS` 4** (`arati`, the owner's output numbering, firmware rev 20; owner 2026-12-10), with the motor directions set and driven in water on 2026-12-14 (§2). The frame selector is in every build (srot #147), but the default is still 0, the old Dubomini 8 × T200 matrix, so the class must be set. Bluejay ESCs, bidirectional DShot |
+| Thrusters | **final hull: 7**, all in the CAD (`Arati.step`): a lateral tunnel pair, a vertical tunnel pair, one axial unit and **2 roll thrusters, one per side**, so all six axes are actuated. The axial unit is a **pusher at the stern**. The vehicle flies **`FRAME_CLASS` 4** (`arati`, the owner's output numbering, firmware rev 20; owner 2026-12-10), with the motor directions set and driven in water on 2026-12-14 (§2). The frame selector is in every build (srot #147), and the default is 0, the old Dubomini 8 × T200 matrix, in every image but the vehicle's own (`esp32-icm-arati` starts on frame 4 with these directions, srot #245), so read it before arming. Bluejay ESCs, bidirectional DShot |
 | Cameras | forward + downward USB; measured calibration in `arati_vision/config/calibration/` |
 | Velocity / distance | **the downward camera** — no DVL is fitted, and none has ever been validated in water |
 | Payload | board channels over MAVLink (`fire(N)` = **board channel N**, 1–16) |
@@ -61,7 +61,7 @@ belongs to the platform it was earned on and is never inherited.
 > |---|---|---|
 > | **7** | **the final Arati hull, in the CAD.** Body **702.0 × 176.1 × 171.1 mm** (319.5 mm across the roll pods), fineness **4.04**; four ⌀84 mm tunnels (lateral pair 353.1 mm apart, vertical pair 519.0 mm apart), one axial unit on the hull axis, and a roll pair 231.5 mm apart; all six axes actuated | `Arati.step` read by `tools/site/step_to_glb.py` into `arati_control/config/hull_geometry.yaml`, `geometric_allocation.py`, `docs/assets/cad/hull.arti` |
 > | **5** | the earlier CAD (to 2026-12-03): the same tunnels and axial unit with no roll pair, so roll was unactuated. Docs dated before then that say "five thrusters" mean it | git history; measured-bars §115 |
-> | **8** | the old Dubomini vehicle. Its `vectored_6dof` matrix (8 × T200 at 45°) is still the firmware's **default** frame (`FRAME_CLASS` 0). Nothing on the host mirrors it: `allocation.py` fits the drive path to frame 4, held against the firmware's allocator by the control bench | firmware `mixer.cpp`; the geometric frames of [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) are in every build since #147; the vehicle sets `FRAME_CLASS` 4 (`arati`, rev 20). Frame 3 (#125) is the same hull end for end with other channels |
+> | **8** | the old Dubomini vehicle. Its `vectored_6dof` matrix (8 × T200 at 45°) is the firmware's **default** frame (`FRAME_CLASS` 0) in every image but `esp32-icm-arati`. Nothing on the host mirrors it: `allocation.py` fits the drive path to frame 4, held against the firmware's allocator by the control bench | firmware `mixer.cpp`; the geometric frames of [srot-control-board#39](https://github.com/Compasless/srot-control-board/pull/39) are in every build since #147; the vehicle sets `FRAME_CLASS` 4 (`arati`, rev 20). Frame 3 (#125) is the same hull end for end with other channels |
 >
 > The 8-thruster figures in older docs (RoboSub 2023/2025) belong to the old vehicle. Mass,
 > net buoyancy and drag are not concluded: Onshape assigns **no material to any part**, and a
@@ -114,7 +114,7 @@ measurement agree). [`srot-integration.md`](.claude/context/platform/srot-integr
 `SrotFC.check_behaviour_rev()` runs at connect **and inside `arm()`**. The floor is
 `FW_BEHAVIOUR_REV_REQUIRED` in `srot_protocol.py` — **not** a number to quote from memory,
 because revision 10 **inverted yaw** and a board below the floor takes every turn backwards.
-The firmware is at rev 23 and the floor is 20 (frame 4 and the integral units of rev 17). `test_doc_drift.py` fails any doc that states a stale
+The firmware is at rev 24 and the floor is 20 (frame 4 and the integral units of rev 17). `test_doc_drift.py` fails any doc that states a stale
 value. Override (knowing all this): `allow_fw_behaviour_mismatch:=true`.
 
 **Warning: `FRAME_REVERSE` negates all six axis demands before the mixer, and it is 0 on this

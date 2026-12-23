@@ -338,7 +338,8 @@ class SetupMixin:
             self.get_logger().info(f'[SROT ] {cm_reason}')
         else:
             self.get_logger().warning(f'[SROT ] {cm_reason}')
-        # Set the pilot gain to full so autonomous MANUAL_CONTROL isn't halved.
+        # A board below rev 24 scales our MANUAL_CONTROL by the pilot gain, so set it to
+        # full. From rev 24 this writes nothing and the parameter stays the pilot's.
         if not self.fc.set_default_gain():
             self.get_logger().warning(
                 '[NET  ] could not confirm JS_GAIN_DEFAULT=1.0 -- MANUAL_CONTROL '

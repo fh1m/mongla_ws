@@ -123,6 +123,8 @@ for §3's first row: if the gate were a parameter, we could simply lower it.
 
 ## 4. `JS_GAIN` is a silent 2× on every axis, and we cannot see it
 
+**Answered** in firmware rev 24 (srot #246): the gain no longer applies to 255/191.
+
 `mav_commands.cpp:736` scales all four pilot axes:
 
 ```c
