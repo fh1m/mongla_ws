@@ -218,6 +218,7 @@ is how `recommend()` happened.
 - [145. A DIM FLOOR WAS LOST BECAUSE ITS NOISE READ AS SUN (2026-12-23)](#145-a-dim-floor-was-lost-because-its-noise-read-as-sun-2026-12-23)
 - [146. MOTION BLUR DOES NOT COST THE FLOW TRACKER ANYTHING THAT MATTERS (2026-12-23)](#146-motion-blur-does-not-cost-the-flow-tracker-anything-that-matters-2026-12-23)
 - [147. THE WHOLE MEASURED MISSION, REHEARSED OVER A DRAWN FLOOR AND SCORED (2026-12-23)](#147-the-whole-measured-mission-rehearsed-over-a-drawn-floor-and-scored-2026-12-23)
+- [148. A TURN MEASURES WHERE THE CAMERA SITS (2026-12-23)](#148-a-turn-measures-where-the-camera-sits-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11096,3 +11097,51 @@ and sharp. No sample rate or age on Kutum was measured. On a loaded PC legs were
 that came late, before the 0.35 s limit.
 
 **Falsified by.** A leg in water whose tape and flow path disagree by more than its bar.
+
+
+## 148. A TURN MEASURES WHERE THE CAMERA SITS (2026-12-23)
+
+**Question.** The lens's offset is known from the CAD to about 5 cm along the hull (section 130). An offset
+that is wrong reads a turn as travel. Can the hull's own turns measure it, with no tape?
+
+**Bar, set first.** Within 1 cm, 19 times in 20, in a current of up to 10 cm/s, and silent otherwise.
+
+**Method.** `camera_arm.py`: in a turn the lens moves at rate x offset, which turns with the hull, and a
+current does not. Least squares over every turn, each with a current of its own. It speaks when its sigma is
+at most 1 / 2.45 cm. Simulated turns at 45 deg/s, 30 samples/s, offsets up to 25 cm, 300 each:
+
+| camera noise | turns | says something | error, 95 % |
+|---|---|---|---|
+| 1 cm/s | one of 90 degrees | never | -- |
+| 1 cm/s | four of 90 | 288 of 300 | 0.8 cm |
+| 1 cm/s | one of 180 / of 360 | always | 0.7 / 0.4 cm |
+| 2 cm/s | eight of 90, or one of 180 | never | -- |
+| 2 cm/s | one of 360 | always | 0.7 cm |
+| 2 cm/s, floor height 5 % wrong | one of 360 | always | **1.7 cm: the sigma cannot see it** |
+
+One long turn beats the same angle in quarters, because each turn also has to find its current. The error
+over its sigma had a spread of 0.87 to 0.94, the height row apart: the sigma is honest about noise, a little wide.
+
+Only the stretch above half the top rate is used. Of 0.1, 0.5, 0.8 and 0.9, with and without averaging the
+rate over the camera's window, it had the smallest worst case over six kinds of turn (0.97 cm), and
+needs no averaging.
+
+**Through the whole chain** (`rehearse_run.sh ... --lens 0.08 -0.04`: the lens truly 8 cm ahead and 4 cm left,
+`frames.yaml` saying 1.0 and 0.1), in currents of 5 to 6 cm/s:
+
+| flown | the manager said | off by |
+|---|---|---|
+| `bottom_track`, its square's four quarter turns | +7.9, -3.7 cm | 0.3 cm |
+| `yaw_right 360` | +7.5, -3.7 cm | 0.6 cm |
+| then `yaw_left 360` | +7.9, -3.9 cm | 0.1 cm |
+
+One direction is off by more than its sigma (0.1 cm): the stand-in starts and stops a turn at once, which pulls the
+answer one way, and the other direction pulls it back. So turn both ways.
+
+The `bottom_track` run also shows what the wrong offset costs: both arcs failed on measurement, 12 cm out, where
+the right offset gave 5 and 13 mm (section 147).
+
+**Not shown.** No real camera or water. It measures from the point the hull turns about, which is the
+IMU only if the hull turns about the IMU.
+
+**Falsified by.** A tape on the built vehicle that disagrees by more than 1 cm with a sure answer.

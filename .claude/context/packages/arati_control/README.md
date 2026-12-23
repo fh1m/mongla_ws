@@ -163,6 +163,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `allocation.py` | What the board will deliver of a demand, computed before it is sent. |
 | `arati.py` | one method per verb. |
 | `bearing.py` | Pixels to bearings. The conversion that gives our vision gains units. |
+| `camera_arm.py` | Where the downward lens sits from the point the hull turns about, from its turns. |
 | `channel.py` | Exact integer identities at actuator boundaries; never round a channel. |
 | `commands.py` | Single source of truth for every /arati/move command. |
 | `drive_verb.py` | `drive`: one leased compound leg on MANUAL_CONTROL (#614). |

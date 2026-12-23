@@ -155,6 +155,10 @@ arati-up vision:=true localization:=true pool_depth_m:=1.60
    `ros2 topic echo --once /arati/flow/height_source` says `dive` when it is surer than the typed
    depth. `FLOOR DEPTH DISAGREES` means one of the two is wrong: tape the pool before any
    measured leg (bottom-tracking, section 7).
+   Then a full circle each way on the spot, `arati yaw_right --target 360` and
+   `arati yaw_left --target 360`, and read the end of the last line. When
+   `camera offset` is more than 1 cm from `in use`, put it in `frames.yaml` (`imu_to.downward_cam`) and
+   restart the manager: a wrong offset reads every turn as travel.
 5. **Mark the floor** at the start point, then run it on the tether. (The day before, on a PC:
    `tools/bench/rehearse_run.sh` flies and scores the same mission with no vehicle.)
    ```bash

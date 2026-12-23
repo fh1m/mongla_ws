@@ -133,3 +133,12 @@ def test_the_truth_is_where_the_hull_is_not_what_the_camera_said(board):
     leg, = b.truth.legs
     assert leg['planned'] == {'forward_m': 1.0, 'right_m': 0.0}
     assert leg['forward_m'] == pytest.approx(1.25, abs=0.03)
+
+
+def test_a_frame_shows_the_hull_at_its_own_instant(board):
+    """The heading moves 20 times a second in the loop; a frame between two steps must not."""
+    board = board(drift=(0.2, 0.0))
+    now = board.clock.monotonic()
+    board._t_step, board._ramp = now - 0.05, ('yaw', 0.0, 90.0, now - 1.0, 2.0)
+    right, ahead, yaw = board.pose()
+    assert abs(yaw - 0.7853982) < 1e-6 and abs(right - 0.01) < 1e-9 and ahead == 0.0
