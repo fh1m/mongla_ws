@@ -182,6 +182,7 @@ if [ "${1:-}" = "--system" ]; then
   usermod -aG dialout srot-router
   install -d -m 0755 /etc/mavlink-router
   install -m 0644 "$KUTUM/system/mavlink-router/main.conf" /etc/mavlink-router/
+  install -m 0755 "$KUTUM/system/systemd/srot-router-hold" /usr/local/sbin/
   install -m 0644 "$KUTUM/system/systemd/srot-router.service" /etc/systemd/system/
   systemctl daemon-reload
   systemctl enable srot-router.service

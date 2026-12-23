@@ -1,0 +1,26 @@
+#!/bin/sh
+# Before the router opens the board's port: wait, if that would reset an armed board.
+#
+# Opening the port resets the board (arati_control/fc/port_guard.py). If the router dies
+# under water and comes straight back, the board restarts in the middle of the dive. Left
+# alone it does better: 5 s without a heartbeat and it surfaces itself, then disarms.
+# 60 s covers that from its own 10 m floor (5 + 10 m at 0.25 m/s + 5 s at the surface).
+#
+# The manager touches the marker at every armed heartbeat and removes it at a disarmed one
+# (arati_manager/armed_marker.py). A port that appeared after the last of them is a USB
+# drop, not a dead router: the board kept running through those (BUGS B-154), so no wait.
+#
+#   $1 marker, $2 the port, $3 seconds. Remove the marker to start at once.
+MARKER=${1:-/dev/shm/arati_board_armed}
+PORT=${2:-/dev/srot}
+HOLD=${3:-60}
+said=
+while heard=$(stat -c %Y "$MARKER" 2>/dev/null); do
+  [ "$(stat -c %Y "$PORT" 2>/dev/null || echo 0)" -gt "$heard" ] && break
+  age=$(( $(date +%s) - heard ))
+  { [ "$age" -ge "$HOLD" ] || [ "$age" -lt 0 ]; } && break
+  [ -n "$said" ] || echo "the board was ARMED ${age} s ago: not opening its port for $((HOLD - age)) s, it is surfacing itself (rm $MARKER to start now)"
+  said=1
+  sleep 1
+done
+exit 0

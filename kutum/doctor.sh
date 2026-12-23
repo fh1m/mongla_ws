@@ -241,6 +241,7 @@ same "$KUTUM/system/systemd/set-cpu-performance"  /usr/local/sbin/set-cpu-perfor
 same "$KUTUM/system/systemd/cpu-performance.service" /etc/systemd/system/cpu-performance.service "cpu-performance.service"
 same "$KUTUM/system/systemd/hailort.service"  /etc/systemd/system/hailort.service     "hailort.service"
 same "$KUTUM/system/systemd/srot-router.service" /etc/systemd/system/srot-router.service "srot-router.service"
+same "$KUTUM/system/systemd/srot-router-hold" /usr/local/sbin/srot-router-hold "the router's wait for an armed board"
 same "$KUTUM/system/mavlink-router/main.conf" /etc/mavlink-router/main.conf "the board router's endpoints"
 same "$KUTUM/system/limits/99-arati-realtime.conf" /etc/security/limits.d/99-arati-realtime.conf "realtime limits"
 same "$KUTUM/system/netplan/60-kutum-eth.yaml"  /etc/netplan/60-kutum-eth.yaml          "Ethernet link-local"

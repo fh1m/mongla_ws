@@ -1579,7 +1579,7 @@ vehicle gave no drop, and nor did earlier armed motor tests at 5000 to 6000 rpm,
 points at static or ground coupling through the hull, not thruster load.
 
 What a drop does: every process holding the TCP or serial link dies with it. The
-router restarts in a second. The board's companion failsafe still covers a dead
+router restarts in a second (B-171 waits only when the router itself died). The board's companion failsafe still covers a dead
 script: measured the same day, a companion (255/191) killed while it owned the
 sticks gave `surfacing (companion lost)` 7 s later and `surfaced - disarmed` at 12 s,
 with a Bondor stand-in still connected. A bench script that sends as any other
@@ -1727,6 +1727,21 @@ No water run was affected: no downward flow has run in water. The test is now a 
 the hull by a proper rotation (`test_the_picture_is_not_a_mirror.py`), and measured-bars section
 139 has the real water check. Which way up the camera sits comes from the sign of the fitted
 de-rotation gains (`flow_velocity.picture_sign`); gains of opposite sign are refused.
+
+### B-171: a serial router that died under water came back and reset the board `READ 2026-12-23` **FIXED**
+
+`srot-router.service` had `Restart=always` with one second between. Opening the board's port
+resets the board, so a router that crashed while armed would restart the flight controller in the
+middle of a dive. It now waits until 60 s after the last armed heartbeat
+(`kutum/system/systemd/srot-router-hold`). The board hears nobody for 5 s, surfaces at 0.25 m/s and
+disarms, and 60 s covers that from its own 10 m floor.
+
+A USB drop is let through at once: the port is newer than the last heartbeat, and in B-154 the
+board stayed armed and did not reset when the port came back.
+
+`test/test_router_waits_for_an_armed_board.py` runs the real script. **Not covered:** a board armed
+from Bondor with no manager running, because the manager is what writes the armed state. Not
+yet installed on Kutum: it needs `sudo kutum/setup.sh --system`.
 
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 

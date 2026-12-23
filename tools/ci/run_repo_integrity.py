@@ -43,6 +43,7 @@ GUARDS = (
     'test/test_lfs_holds_only_the_weights.py',
     'test/test_recorded_messages_keep_their_shape.py',
     'test/test_kutum_has_one_name.py',
+    'test/test_router_waits_for_an_armed_board.py',
     'test/test_deploy_ships_what_packages_install.py',
     'test/test_every_tool_is_indexed.py',
     'test/test_every_camera_matrix_reader_removes_the_lens.py',
