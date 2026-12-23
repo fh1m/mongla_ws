@@ -220,6 +220,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `loop_closure_truth.py` | Does a loop closure fire at a REVISIT, and nowhere else? The gates in `anchor/loop_closure.py` are unit-tested against synthetic poses. |
 | `model_select.py` | Rank candidate models by what deployment actually needs. |
 | `negative_clip_check.py` | What does the model say when the prop is NOT there? The gap this closes. |
+| `objects_on_floor.py` | Does a prop standing on the floor pass for the floor? Rendered props, and a real seabed. |
 | `pipeline_visual_check.py` | Render what the ladder SEES, frame by frame, so it can be checked by eye. |
 | `pool_holdout.py` | Hold one pool out: does a detector work in water it has never seen? Why this exists. |
 | `pose_precision.py` | How PRECISELY does XFeat recover a pose at 320x240 versus 640x480? Recall and precision are different questions, and this project has only ever measured the first. |

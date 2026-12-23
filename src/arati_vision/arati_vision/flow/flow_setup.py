@@ -91,6 +91,10 @@ class FlowSetupMixin:
         # happen, the fit 0.055 px.
         self.declare_parameter('use_planar_fit', True)
         self.declare_parameter('ransac_px', 2.0)
+        # A prop on the floor is nearer, so it moves faster in the picture. When the
+        # view is two flat planes, measure the farther one (two_planes.py). OFF
+        # follows whichever holds more of the points.
+        self.declare_parameter('floor_under_objects', True)
         # Forward-backward rejection. LK reports convergence, not correctness:
         # over a tiled pool floor it converges confidently one tile off.
         self.declare_parameter('fb_reject_px', 2.0)

@@ -78,6 +78,11 @@ we have not measured.
    89 of 91 windows on a dim floor. **Fixed**: that is now no flow.
 6. **Caustics** can win the RANSAC vote with the light field's motion. Open:
    4ch.6, scored on outdoor footage with the hull still.
+   **Objects on the floor** are nearer, so they move faster in the picture, and the fit followed them
+   when they held most of the points. **Fixed** (§143): when the view is two flat planes the
+   farther one is measured, about 10 times fewer wrong windows on rendered props.
+   `floor_under_objects:=false` turns it off. A prop that hides the floor completely still
+   gives the prop's speed.
 7. **Repetitive tiles** alias only past half a tile period per baseline; at
    the adaptive baseline's slow end (0.5 s at 2 cm/s) the travel is 1 cm, far
    below a tile. Not a risk at our speeds; no change.

@@ -498,7 +498,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `direct_feed` | `True` |
 | `range_crop` | `False` |
 
-**`arati_vision/flow/flow_node.py`** — 44 parameters
+**`arati_vision/flow/flow_node.py`** — 45 parameters
 
 | parameter | default |
 |---|---|
@@ -525,6 +525,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `max_rotation_deg` | `6.0` |
 | `use_planar_fit` | `True` |
 | `ransac_px` | `2.0` |
+| `floor_under_objects` | `True` |
 | `fb_reject_px` | `2.0` |
 | `yaw_image_sign` | `-1.0` |
 | `yaw_cross_check_tol` | `0.25` |

@@ -291,7 +291,7 @@ class FlowFrameMixin:
         disp = flow_dispersion(self._anchor_pts, nxt, status)
 
         flow, n_used, disp = self._planar_refit(gray, nxt, status, dt,
-                                                flow, n_used, disp)
+                                                flow, n_used, disp, t=t)
 
         self._n_tracks = n_used
         # The anchor advances unconditionally, so a refusal discards the
@@ -501,7 +501,7 @@ class FlowFrameMixin:
         flow = robust_flow(points, nxt, status, min_tracks=CONTROL_FLOW_MIN_TRACKS)
         disp = flow_dispersion(points, nxt, status)
         flow, n_used, disp = self._planar_refit(gray, nxt, status, dt, flow, n_used, disp,
-                                               anchor_points=points, record=False)
+                                               anchor_points=points, record=False, t=t)
         # A window turning past what a median trusts is kept only when the
         # rotation fit itself succeeded: its translation is the principal
         # point's, the turn removed (bead dygp). Never on the median fallback,

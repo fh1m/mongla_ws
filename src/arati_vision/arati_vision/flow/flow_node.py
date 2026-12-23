@@ -134,6 +134,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._n_rot_anchor = 0
         self._use_planar = bool(self.get_parameter('use_planar_fit').value)
         self._ransac_px = float(self.get_parameter('ransac_px').value)
+        self._floor_under_objects = bool(self.get_parameter('floor_under_objects').value)
         self._fb_px = float(self.get_parameter('fb_reject_px').value)
         self._yaw_sign = float(self.get_parameter('yaw_image_sign').value)
         from arati_vision import optics
@@ -186,6 +187,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._n_wrong_size = 0
         self._n_median_fallback = 0
         self._n_no_common_motion = 0
+        self._n_two_planes = 0
         self._n_yaw_disagree = 0
         # What the last planar fit measured; NaN when it did not run or failed.
         self._last_yaw_img = float('nan')
