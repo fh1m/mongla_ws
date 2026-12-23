@@ -36,7 +36,7 @@ Research for this pass: 11 searches here and about 28 by a Haiku researcher
 | Sparse KLT + RANSAC (ours) | UW-VO (arXiv 1806.05842): KLT beats descriptor tracking underwater; measured-bars 94: XFeat in our own solver is 4x worse at small steps and 13x the CPU | **keep as the primary** |
 | Learned dense flow (NeuFlow v2, SEA-RAFT, RAFT-small) | NeuFlow v2: over 20 FPS at 512x384 on an embedded GPU module, by its authors (arXiv 2408.10161); none in the Hailo model zoo; the DFC rejects GridSample (Hailo forum) | **rejected for the water test**: no Hailo path, CPU too slow at our rate |
 | Learned sparse (XFeat, LightGlue, SuperPoint) | XFeat measured worse than LK here (section 94); LightGlue 20 FPS on a desktop i7 | rejected; XFeat stays for place recognition (po7.15.4) |
-| Dense direct homography over a plane (RaD-VIO, arXiv 1810.08704; ICIA on drones, Martinez et al.) | uses every pixel, so it does not need corners; outperforms feature methods on low texture by its authors' account | **the second estimator** (4ch.5), in its cheap form: global phase correlation on de-rotated frames |
+| Dense direct homography over a plane (RaD-VIO, arXiv 1810.08704; ICIA on drones, Martinez et al.) | uses every pixel, so it does not need corners; outperforms feature methods on low texture by its authors' account | tried in its cheap form, phase correlation, and **not built**: on real floors it answered 1 to 77 % of windows where LK answered all (measured-bars §138) |
 | PX4 / ArduPilot flow fusion | a flow sensor fused as velocity with the sensor's position offset (`EKF2_OF_POS_X/Y/Z`), quality mostly a health bit | matches ours; the offset was the missing piece (section 3) |
 | Caustics removal (Agrafiotis et al., arXiv 2212.10167; RecGS) | caustics carry a coherent flow field and their bright edges dominate corner detection | a real failure mode (4ch.6) |
 
@@ -71,8 +71,10 @@ we have not measured.
    20 ms, 1 m. The SAUVC 2027 pool (Singapore Polytechnic, olympic 50 by 25 m)
    is deeper and darker than our test pools. Open: 4ch.4.
 5. **One estimator.** Corners vanish on plain tiles, in blur and turbidity;
-   then LK refuses and the leg goes blind. Open: 4ch.5, phase correlation
-   beside LK, each on its own topic, disagreement as health.
+   then LK refuses and the leg goes blind. **Measured** (§138): on four real
+   clips it never did, even at 6 % contrast, and phase correlation answered less.
+   What did fail was the median used when no motion fits the tracks: wrong in
+   89 of 91 windows on a dim floor. **Fixed**: that is now no flow.
 6. **Caustics** can win the RANSAC vote with the light field's motion. Open:
    4ch.6, scored on outdoor footage with the hull still.
 7. **Repetitive tiles** alias only past half a tile period per baseline; at

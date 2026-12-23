@@ -51,7 +51,8 @@ from arati_vision.flow.flow_features import (  # noqa: E402
 from arati_vision.flow.flow_frame import (  # noqa: E402
     CONTROL_FLOW_BASELINE_S, CONTROL_FLOW_LOW_MOTION_DISPERSION_PX,
     CONTROL_FLOW_MIN_TRACKS)
-from arati_vision.flow.flow_math import flow_dispersion, robust_flow  # noqa: E402
+from arati_vision.flow.flow_math import (  # noqa: E402
+    flow_dispersion, robust_flow, solve_planar_motion)
 from arati_vision.flow.flow_velocity import flow_velocity  # noqa: E402
 
 # The vehicle's downward camera at its working size: 640 x 360 from the
@@ -180,6 +181,9 @@ def control_flow(frames, dt, height_m, caustic_suppression=True, chained=False, 
     flow = robust_flow(pts, nxt, st, min_tracks=CONTROL_FLOW_MIN_TRACKS)
     if flow is None:
         return None, 'robust flow refused'
+    # The node's rule: points that agree on no one motion are no measurement.
+    if not solve_planar_motion(pts, nxt, st, dt, cx=(W - 1) / 2, cy=(H - 1) / 2).ok:
+        return None, 'no common motion'
     disp = flow_dispersion(pts, nxt, st)
     v = flow_velocity(flow[0], flow[1], dt, f_px=F_PX, fy_px=F_PX, height_m=height_m,
                       dispersion_px=disp,
@@ -379,7 +383,7 @@ def grid():
     out += [(f'height {h}', {'height_m': h}) for h in (0.4, 1.5)]
     out += [(f'blur {e * 1e3:.0f} ms', {'exposure_s': e}) for e in (0.005, 0.015, 0.030)]
     out += [(f'turbid c={c}', {'contrast': c, 'noise': n})
-            for c, n in ((0.5, 2.0), (0.25, 3.0), (0.12, 4.0))]
+            for c, n in ((0.5, 2.0), (0.25, 3.0), (0.12, 4.0), (0.05, 4.0))]
     out += [(f'caustic {a}', {'caustic': a}) for a in (0.3, 0.8)]
     out += [('murky + blur + caustic', {'contrast': 0.25, 'noise': 3.0,
                                         'exposure_s': 0.015, 'caustic': 0.5})]

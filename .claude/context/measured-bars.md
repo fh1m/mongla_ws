@@ -208,6 +208,7 @@ is how `recommend()` happened.
 - [135. CONTROL FLOW THROUGH TURNS AND ARCS: THE NODE'S OWN ROTATION FIT, NOT A REFUSAL (2026-12-21)](#135-control-flow-through-turns-and-arcs-the-nodes-own-rotation-fit-not-a-refusal-2026-12-21)
 - [136. THE SHELL HULL IN THE CAD: CLEARANCES, FOAM AND WHAT IT DOES TO THE ALLOCATION (2026-12-22)](#136-the-shell-hull-in-the-cad-clearances-foam-and-what-it-does-to-the-allocation-2026-12-22)
 - [137. A SPEED MODEL THAT FORGETS IN EVERY DIRECTION IS LOST IN A LONG CRUISE (2026-12-23)](#137-a-speed-model-that-forgets-in-every-direction-is-lost-in-a-long-cruise-2026-12-23)
+- [138. POINTS THAT AGREE ON NO MOTION ARE NOT A SPEED, AND A SECOND ESTIMATOR THAT DID NOT EARN ITS PLACE (2026-12-23)](#138-points-that-agree-on-no-motion-are-not-a-speed-and-a-second-estimator-that-did-not-earn-its-place-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -10706,3 +10707,47 @@ and 1.0, 0.3 had the smallest worst error after the gain change (0.76 m/s; as it
 
 **Falsified by.** A run with fresh flow where `VM_STAT` stops saying known during a
 steady leg or hold.
+
+## 138. POINTS THAT AGREE ON NO MOTION ARE NOT A SPEED, AND A SECOND ESTIMATOR THAT DID NOT EARN ITS PLACE (2026-12-23)
+
+**Question.** Bead 4ch.5 asked for a second, whole-image flow estimator beside the
+tracker (LK), for floors where the tracker goes blind. Is there such a floor, and
+is the tracker ever wrong without knowing it?
+
+**Method.** Rendered floors with exact velocity (`synthetic_floor.py`: tiles, plain grain,
+a lane line), and four real underwater clips looking down (moving sunlight, a tiled pool floor, the
+2026 bins, objects on a table), each also darkened and noised. On real footage the
+reference is LK on the untouched frames, so it says nothing about light that fools both.
+Wrong means off by over 20 % and, on real footage and in the gate test, over 3 px.
+
+**The second estimator: not built.** Phase correlation at quarter size, turn removed by
+the gyro, accepted only when the image's two halves agree. The rule set before: it must
+answer where LK fails, and never be wrong over 5 % of the time.
+
+| | rendered, 84 conditions | real, four clips |
+|---|---|---|
+| wrong | 0 of 1,680 | 0 to 4 % |
+| answers | 100 % on noise 12, where LK gives 0 on plain grain | 1 to 77 %, where LK gives 100 % |
+
+It met the rule on rendered floors and lost it on real ones: LK never went blind on real
+footage, even at 6 % contrast, because real floors have grout and fittings. §28 stands.
+Its half-agreement check did refuse every wrong or missing gyro turn on rendered floors.
+
+**What it exposed.** On a dim floor the tracker gave wrong speeds, and all of them came from
+one place: when no 8 tracks agreed on a motion, the node used their median instead.
+
+| | fallback wrong | good windows lost without it |
+|---|---|---|
+| first run | 27 of 32 | 0 of 940 real, 0.5 % of 216 rendered at readable contrast |
+| **fresh seeds, rule set before** | **89 of 91** | **0 of 266** |
+
+So with `PLANAR_MIN_POINTS` (8) or more tracks and no common motion, there is no flow. The
+board then carries its own speed model for up to 3 s. With fewer than 8 tracks the
+median stays, on the filter's path only: the board's path needs 20.
+
+**Not fixed.** Real windows wrong with a good fit: 4.4 % on the table clip (objects at many
+heights), about 1 % on the bins and the tiled floor. Requiring more agreeing tracks halved
+that and threw away 1 to 8 % of good windows, so it was not taken.
+
+**Falsified by.** A water run whose log counts `no_common_motion` while the floor is
+plainly readable in the recorded stream.

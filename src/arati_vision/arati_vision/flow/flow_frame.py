@@ -17,6 +17,7 @@ from arati_vision.flow.flow_math import (
     flow_dispersion,
     height_above_floor,
     integrate_rate,
+    PLANAR_MIN_POINTS,
     rate_coverage,
     interp_rate,
     robust_flow,
@@ -330,7 +331,9 @@ class FlowFrameMixin:
         self._publish_tracks(nxt, status, t)
         self._anchor(gray, t)
         if flow is None:
-            self._refuse(f'too few tracks survived forward-backward ({n_used})')
+            self._refuse(f'too few tracks survived forward-backward ({n_used})'
+                         if n_used < PLANAR_MIN_POINTS else
+                         f'no one motion fits the {n_used} tracks that survived')
         elif dt > 0.0:
             self._evaluate(flow, disp, dt, t, n_used)
         else:
