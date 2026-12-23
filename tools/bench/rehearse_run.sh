@@ -10,6 +10,8 @@
 #                                  # class, m ahead, m right, width, height, depth of its middle
 #   tools/bench/rehearse_run.sh my_bin --prop bin 1.5 0.3 0.4      # class, m ahead, m right, size
 #
+#   REHEARSE_SHIELD=1.35 tools/bench/rehearse_run.sh ...           # a mission deeper than 0.88 m
+#
 # Everything after the mission's name goes to rehearse_board.py. The real manager,
 # flow node, mission runner and recorder run against that stand-in board on a ROS
 # domain of their own, so a stack already up on this machine is not touched. The
@@ -30,7 +32,7 @@ fi
 
 MISSION="${1:-bottom_track}"
 [ $# -gt 0 ] && shift
-case "$MISSION" in -*) sed -n '2,23p' "$0"; exit 1 ;; esac
+case "$MISSION" in -*) sed -n '2,25p' "$0"; exit 1 ;; esac
 WS="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${ARATI_RUN_DIR:-$HOME/arati_runs}/rehearsal_${MISSION}_$(date +%Y%m%d_%H%M%S)"
 PORT="${REHEARSE_PORT:-14655}"
@@ -61,7 +63,7 @@ run_resettable python3 "$WS/tools/bench/rehearse_board.py" --port "$PORT" --floo
   --truth "$OUT/truth.json" "$@" >"$OUT/board.log" 2>&1 &
 PIDS[board]=$!
 run_resettable ros2 run arati_manager auv_manager_node --ros-args \
-  -p mav_device:="udpin:127.0.0.1:$PORT" -p allow_unknown_kill_switch:=true -p shield_max_depth_m:=1.0 \
+  -p mav_device:="udpin:127.0.0.1:$PORT" -p allow_unknown_kill_switch:=true -p shield_max_depth_m:="${REHEARSE_SHIELD:-1.0}" \
   >"$OUT/manager.log" 2>&1 &
 PIDS[manager]=$!
 FLOW=''

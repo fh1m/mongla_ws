@@ -54,6 +54,7 @@ from arati_planner.swim import Ahead
 # The deepest water this run may use, as positive metres: the preflight refuses
 # a manager depth floor deeper than it (#605). The lane's shallowest point sets it.
 MAX_DEPTH_M = -SAUVC_QUAL_MAX_DEPTH_M
+DIVES_TO_M = -SAUVC_QUAL_PASS_DEPTH_M
 
 _FWD = '/arati_detector_forward'
 

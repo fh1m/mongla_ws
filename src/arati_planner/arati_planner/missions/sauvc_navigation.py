@@ -50,6 +50,8 @@ from arati_planner.missions.competition_config import (
 )
 from arati_planner.swim import Ahead
 
+DIVES_TO_M = -min(SAUVC_SEARCH_DEPTH_M, SAUVC_GATE_PASS_DEPTH_M)
+
 _FWD = '/arati_detector_forward'
 
 # The stem of the shipped SAUVC model. `sauvc_sim.hef` is on the vehicle at

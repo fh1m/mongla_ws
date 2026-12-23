@@ -68,3 +68,30 @@ def test_qualification_declares_its_lane_bound():
     from arati_planner.missions import competition_config as CFG
     from arati_planner.missions import sauvc_qualification as Q
     assert Q.MAX_DEPTH_M == -CFG.SAUVC_QUAL_MAX_DEPTH_M
+
+
+@pytest.mark.parametrize('limit, ok', [(1.0, False), (1.11, False), (1.12, True), (1.3, True)])
+def test_a_floor_the_dive_itself_would_reach_is_refused(monkeypatch, limit, ok):
+    """The gate is passed at 1.0 m, and the README's example floor was 1.0 m."""
+    monkeypatch.setattr(preflight, 'mission_const',
+                        lambda fn, n: 1.0 if n == 'DIVES_TO_M' else None)
+    if ok:
+        _run_with(monkeypatch, limit, None)
+    else:
+        with pytest.raises(RuntimeError, match='dives to 1.00 m'):
+            _run_with(monkeypatch, limit, None)
+
+
+@pytest.mark.parametrize('name', ['sauvc_navigation', 'sauvc_target_acquisition',
+                                  'sauvc_qualification', 'sauvc_full'])
+def test_a_sauvc_mission_says_the_deepest_it_really_dives(name, monkeypatch):
+    import importlib
+    from test_sauvc_full import _Rec
+    from arati_planner.missions import competition_config as CFG
+    m = importlib.import_module(f'arati_planner.missions.{name}')
+    from arati_planner.missions import sauvc_target_acquisition
+    monkeypatch.setattr(sauvc_target_acquisition, 'SAUVC_DROPPER_CHANNEL', 9)
+    d = _Rec()
+    m.run(d)
+    dives = [-c[1][0] for c in d.calls if c[0] == 'set_depth']
+    assert dives and max(dives) == m.DIVES_TO_M <= -CFG.SAUVC_MAX_DEPTH_M

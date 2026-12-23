@@ -132,7 +132,7 @@ success while doing nothing.
 > judge whether it drives itself underwater: it does, on depth, heading and a clock. Whether it
 > finds a gate with its cameras nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 196 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 197 measurement entries, of
 which 21 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -278,7 +278,8 @@ pool:
 ```
 
 No dive mission starts until `shield_max_depth_m` is set. Keep it well above the floor and deeper
-than any depth your mission asks for.
+than any depth your mission asks for, by 0.12 m or more: a dive overshoots by that much. The SAUVC
+gate is passed at 1.0 m, so its missions need 1.12 m here and do not start with less.
 
 ### 1. Power up and connect
 
@@ -1464,10 +1465,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **196 entries, 1,515 rows of numbers**, each with the method, the conditions and the bar it had
+on: **197 entries, 1,519 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**21 of those 196 entries say in their own title that they took an earlier result back.** 10
+**21 of those 197 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 

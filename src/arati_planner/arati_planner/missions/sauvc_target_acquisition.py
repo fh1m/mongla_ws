@@ -50,6 +50,8 @@ from arati_planner.missions.competition_config import (
 )
 from arati_planner.swim import Ahead
 
+DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
+
 _TASK = 'target_acquisition'
 _DWN = '/arati_detector_downward'
 _MODEL = 'sauvc_sim'

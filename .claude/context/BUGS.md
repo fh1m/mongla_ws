@@ -1874,6 +1874,25 @@ picture overrules it now, through turns too, and a tracker once caught is not be
 (`flow/whole_picture.py`, `flow/flow_light.py`, measured-bars 154). `test_flow_moving_light.py`. Open: a floor with
 grain weaker than the camera's noise gives no reading, so nothing catches the tracker there.
 
+### B-192: the flare task could not touch a flare `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+It waited for a 0.8 m pole to fill 85 % of the picture's height, which never comes: the foot is cut off first. So it
+drifted for 30 s and backed off, 0.79 m short and 0.32 m to the side. It also stayed at the drum's hover, over the
+poles' tops. `vision.touch` closes in by measured legs, at 1.23 m. `test_a_flare_is_touched_by_a_measured_leg.py`,
+measured-bars 155.
+
+### B-193: a target at the edge of detection stopped the search for good `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+One frame with the target cancelled the search leg, the verb then lost it, and the next leg was cancelled as it began:
+12 legs, 0 m. Each glimpse that is lost again now makes the next search swim 1.5 s longer before it looks, for every
+vision verb with a `fallback`. `test_vision_dsl.py`.
+
+### B-194: a depth floor at the mission's own depth was accepted `CONFIRMED 2026-12-23` **FIXED IN REVIEW**
+
+The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` is 1.0 m, so a hull bobbing for a second
+would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
+worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
+
 ### B-187: the SAUVC search went 6 cm at a time `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 
 `creep_forward` ran 0.6 s between looks of 2.3 s, so a minute's search covered 1.2 m, and the blind transit

@@ -100,3 +100,19 @@ def test_the_sticks_follow_the_boards_own_curve():
     assert rb.stick_speed(0.3) == pytest.approx((0.7 * 0.3 + 0.3 * 0.027) * rb.FULL_SPEED_MPS)
     assert rb.stick_speed(0.03) > 0.0, 'no 5 % dead zone outside a point hold'
     assert rb.stick_speed(0.005) == 0.0
+
+
+@pytest.mark.parametrize('hull, yaw, depth, hit', [
+    ((0.0, 2.6), 0.0, -1.23, False),            # the bow is 5 cm short of it
+    ((0.0, 2.7), 0.0, -1.23, True),
+    ((0.15, 2.7), 0.0, -1.23, True),            # a roll pod's edge
+    ((0.20, 2.7), 0.0, -1.23, False),           # past its side
+    ((0.0, 2.7), 0.0, -0.70, False),            # over its top, from the drum's hover
+    ((-0.3, 3.0), math.pi / 2, -1.23, True)])   # bow to starboard, the pole that way
+def test_the_referee_calls_a_pole_only_when_the_hull_is_on_it(hull, yaw, depth, hit):
+    pole = ('flare_red', 3.0, 0.0, 0.016, 0.8, 1.5)
+    assert rp.hits(pole, hull, yaw, depth) is hit
+
+
+def test_a_gate_is_not_a_thing_to_run_into():
+    assert not rp.hits(('final_gate', 3.0, 0.0, 1.5, 1.5, 1.1), (0.0, 3.0), 0.0, -1.0)

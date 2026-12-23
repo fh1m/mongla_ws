@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 import mission_ast as MA
+from arati_control.motion_vision import ESTIMATED_CROSSING
 from arati_interfaces.action import Move
 from arati_planner.client import MoveFailed, TaskAbandoned
 from arati_planner.missions import sauvc_full
@@ -32,6 +33,10 @@ class _Rec:
             def move(self, *a, **k):
                 rec.calls.append(('vision_move', a, k))
                 return vision_ok
+
+            def touch(self, *a, **k):
+                rec.calls.append(('vision_touch', a, k))
+                return VisionResult(vision_ok, 'ESTIMATED_CROSSING' if vision_ok else 'TIMEOUT')
 
             def through(self, *a, **k):
                 rec.calls.append(('vision_through', a, k))
@@ -245,36 +250,41 @@ def test_the_plan_and_the_verdicts_ask_about_the_same_tasks(monkeypatch):
 
 
 # --------------------------------------------------------------------------- #
-#  A flare is pushed only after an approach that reached contact range (#607)  #
+#  A flare: touched by a measured leg, never pushed at when it was lost (#607) #
 # --------------------------------------------------------------------------- #
 
-def _bump(approach):
-    from arati_planner.vision_dsl import VisionResult
+def _bump(res):
     d = _Rec()
-    d.vision.move = lambda *a, **k: (d.calls.append(('vision_move', a, k)), approach)[1]
-    sauvc_full.bump(d, 'yellow_flare')
-    return d, VisionResult
+    d.vision.touch = lambda *a, **k: (d.calls.append(('vision_touch', a, k)), res)[1]
+    sauvc_full.bump(d, 'flare_yellow')
+    return d
 
 
 @pytest.mark.parametrize('reason', ['LOST', 'TIMEOUT', 'DRIFTED', 'NO_CAMERA', 'FAILED'])
-def test_an_approach_that_did_not_reach_contact_range_never_pushes(reason):
-    from arati_planner.vision_dsl import VisionResult
-    d, _ = _bump(VisionResult(ok=False, reason=reason))
-    assert 'move_forward' not in d.sent
-    assert d.sent[-1] == 'move_back'                    # clear of the flare
-    msg, ok = d.notes['yellow_flare'][-1]
+def test_a_flare_not_reached_is_noted_and_nothing_moves_after(reason):
+    d = _bump(VisionResult(ok=False, reason=reason))
+    assert d.sent == ['set_classes', 'vision_touch']
+    msg, ok = d.notes['flare_yellow'][-1]
     assert not ok and reason in msg and 'not pushed' in msg
 
 
-def test_an_aborted_approach_moves_no_further():
-    from arati_planner.vision_dsl import VisionResult
-    d, _ = _bump(VisionResult(ok=False, reason='ABORTED'))
-    assert d.sent[-1] == 'vision_move'
-
-
 def test_a_push_is_reported_as_contact_attempted_not_knocked_off():
-    from arati_planner.vision_dsl import VisionResult
-    d, _ = _bump(VisionResult(ok=True, reason='ALIGNED'))
-    assert d.sent[-2:] == ['move_forward', 'move_back']
-    msg, _ok = d.notes['yellow_flare'][-1]
+    d = _bump(VisionResult(True, 'ESTIMATED_CROSSING', code=ESTIMATED_CROSSING))
+    msg, _ok = d.notes['flare_yellow'][-1]
     assert 'contact attempted' in msg and 'not confirmed' in msg
+
+
+def test_the_flares_are_met_under_their_tops_and_inside_the_finals_floor(monkeypatch):
+    """From the drum's hover the camera passes over a pole and the bow with it."""
+    from arati_planner.missions import competition_config as CFG
+    from arati_planner.preflight import SHIELD_MARGIN_M
+    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+    d = _run()
+    names = d.sent
+    dive = [k for k, c in enumerate(d.calls) if c[0] == 'set_depth'][-1]
+    assert d.calls[dive][1] == (CFG.SAUVC_FLARE_DEPTH_M,)
+    assert names.index('task:flares') < dive < names.index('vision_touch')
+    half_hull_m = 0.171 / 2
+    for floor_m in (1.9, 2.0):
+        assert -CFG.SAUVC_FLARE_DEPTH_M + half_hull_m > floor_m - 0.8 + 0.05, 'under the top'
+    assert -CFG.SAUVC_FLARE_DEPTH_M + SHIELD_MARGIN_M <= -CFG.SAUVC_MAX_DEPTH_M + 1e-9

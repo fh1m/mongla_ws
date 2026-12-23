@@ -1,0 +1,149 @@
+"""`vision.touch`: centre on a thin pole, close in by halves, then a measured leg into it.
+
+The hull is played: it stands `z` metres from the pole, a range is read off a box that may be
+too wide or too narrow, and each leg moves it. What must hold is where the bow ends.
+"""
+import logging
+
+import pytest
+
+from arati_control.flow_path import Leg
+from arati_interfaces.action import Move
+from arati_planner import swim
+from arati_planner.client import MoveFailed
+from arati_planner.vision_dsl import VisionResult, _VisionDSL
+
+F_PX, WIDE_M = 566.0, 0.016        # the forward lens in water at 640 px; a bump flare
+
+
+class _Travel:
+    def __init__(self, at):
+        self.at = at
+
+    def since(self, mark):
+        return Leg(self.at - mark.at, 0.0, 0.0, 0.0, 0.0)
+
+
+class _Hull:
+    camera, target = 'forward', 'flare_red'
+
+    def __init__(self, z, extra_px=0.0, stops=(), sees=True):
+        self.start, self.at, self.extra, self.stops = z, 0.0, extra_px, list(stops)
+        self.sees, self.sent, self.deepest = sees, [], 0.0
+        self.log = logging.getLogger('t')
+
+    @property
+    def z(self):
+        return self.start - self.at
+
+    def range_to(self, name, camera, width_m):
+        if not self.sees:
+            return None
+        px = F_PX * WIDE_M / self.z + self.extra
+        away = F_PX * width_m / px
+        return away, away ** 2 / (F_PX * width_m)
+
+    def _record_vision(self, *a):
+        self.sent.append(('row', a[0], a[3].reason))
+
+    def travel(self):
+        return _Travel(self.at)
+
+    def _go(self, metres):
+        self.at += metres
+        self.deepest = max(self.deepest, self.at - self.start)
+
+    def move_distance(self, target, speed_mps, timeout):
+        self.sent.append(('leg', round(target, 2)))
+        if self.stops:
+            went, code = self.stops.pop(0)
+            self._go(went)
+            raise MoveFailed('stopped', code)
+        self._go(target)
+
+    def move_forward(self, seconds, gain):
+        self.sent.append(('timed', round(seconds, 1)))
+
+    def move_back(self, seconds, gain):
+        self.sent.append(('timed back', round(seconds, 1)))
+
+
+@pytest.fixture
+def touch(monkeypatch):
+    def _touch(hull, near=()):
+        near = list(near)
+        monkeypatch.setattr(swim, 'REFUSED_FOR_S', 0.0)
+        monkeypatch.setattr(swim._time, 'sleep', lambda s: None)
+        monkeypatch.setattr(_VisionDSL, 'align', lambda s, *a, **k: hull.sent.append('align') or (
+            near.pop(0) if near else VisionResult(True, 'ALIGNED', saw_target=True)))
+        return _VisionDSL(hull).touch('flare_red', width=WIDE_M)
+    return _touch
+
+
+@pytest.mark.parametrize('z', [0.6, 0.9, 1.5, 3.0])
+@pytest.mark.parametrize('extra_px', [-1.0, 0.0, 1.0, 3.0])
+def test_the_bow_goes_into_the_pole_and_comes_clear_again(touch, z, extra_px):
+    hull = _Hull(z, extra_px)
+    res = touch(hull)
+    assert res and res.committed and res.reason == 'ESTIMATED_CROSSING'
+    assert 0.0 < hull.deepest <= 0.6, 'past where the pole stands, and not far'
+    assert hull.z > 0.15, 'backed off clear of it'
+    assert hull.sent[-1] == ('row', 'touch', 'ESTIMATED_CROSSING')
+
+
+def test_no_hop_reaches_the_pole_before_the_last_leg(touch):
+    hull = _Hull(3.0, extra_px=-1.0)
+    touch(hull)
+    legs = [m for s in hull.sent if s[0] == 'leg' for m in s[1:]]
+    assert len(legs) >= 4 and sum(legs[:-2]) < 3.0
+
+
+def test_a_pole_that_goes_out_of_sight_close_in_is_finished_on_its_last_range(touch):
+    hull = _Hull(0.9)
+    res = touch(hull, [VisionResult(True, 'ALIGNED', saw_target=True), VisionResult(False, 'LOST')])
+    assert res and hull.deepest == pytest.approx(0.3, abs=0.02)
+
+
+def test_only_the_first_look_searches(monkeypatch):
+    """A search swims ahead a metre at a time, and after a hop the pole is nearer than that."""
+    asked, hull = [], _Hull(0.9)
+    monkeypatch.setattr(_VisionDSL, 'align', lambda s, *a, **k: asked.append(k['fallback'])
+                        or VisionResult(True, 'ALIGNED', saw_target=True))
+    look = object()
+    _VisionDSL(hull).touch('flare_red', width=WIDE_M, fallback=look)
+    assert asked == [look, None]
+
+
+@pytest.mark.parametrize('near', [
+    [VisionResult(False, 'LOST')],
+    [VisionResult(True, 'ALIGNED', saw_target=True), VisionResult(False, 'TIMEOUT')]])
+def test_a_pole_lost_on_the_way_in_is_not_pushed_at(touch, near):
+    hull = _Hull(3.0)
+    res = touch(hull, near)
+    assert not res and not res.committed and hull.deepest == 0.0
+
+
+def test_a_box_gone_before_it_is_ranged_is_not_pushed_at(touch):
+    hull = _Hull(0.9, sees=False)
+    res = touch(hull)
+    assert not res and not res.committed and hull.sent == ['align']
+
+
+def test_a_last_leg_nobody_measured_claims_nothing(touch):
+    hull = _Hull(0.6, stops=[(0.0, Move.Result.DENIED)])
+    res = touch(hull)
+    assert not res and res.committed and res.reason == 'COMMIT_UNVERIFIED'
+    assert ('timed', 4.5) in hull.sent
+
+
+def test_after_a_hop_on_a_clock_a_pole_out_of_sight_is_not_pushed_at(touch):
+    hull = _Hull(0.9, stops=[(0.0, Move.Result.DENIED)])
+    res = touch(hull, [VisionResult(True, 'ALIGNED', saw_target=True), VisionResult(False, 'LOST')])
+    assert not res and not res.committed and hull.deepest == 0.0
+
+
+def test_a_leg_astern_that_is_stopped_is_asked_for_the_rest(monkeypatch):
+    monkeypatch.setattr(swim._time, 'sleep', lambda s: None)
+    hull = _Hull(3.0, stops=[(-0.3, Move.Result.FAILED)])
+    assert swim.swim(hull, -0.8) == (0.0, False)
+    assert hull.sent == [('leg', -0.8), ('leg', -0.5)] and hull.at == pytest.approx(-0.8)

@@ -19,15 +19,17 @@ REFUSED_FOR_S = 3.0
 
 def leg_budget_s(leg_m: float, speed_mps: float = SPEED_MPS) -> float:
     """How long a measured leg gets: twice its time at speed, and ten seconds."""
-    return 10.0 + 2.0 * float(leg_m) / float(speed_mps)
+    return 10.0 + 2.0 * abs(float(leg_m)) / float(speed_mps)
 
 
 def swim(arati, metres: float, speed_mps: float = SPEED_MPS) -> tuple:
     """`move_distance`, asked for the rest each time stale flow stops it, until its time is up.
+    Negative metres go astern.
 
     Returns `(left_m, refused)`: what the camera says is left, 0.0 when it arrived, and
     whether the board would not start it at all. A cancel is raised.
     """
+    way = -1.0 if metres < 0 else 1.0
     left, end = float(metres), _time.monotonic() + leg_budget_s(metres, speed_mps)
     give_up, why = _time.monotonic() + REFUSED_FOR_S, 'DENIED'
     while _time.monotonic() < end:
@@ -44,7 +46,7 @@ def swim(arati, metres: float, speed_mps: float = SPEED_MPS) -> tuple:
             went = after.since(before) if before and after else None
             left -= went.forward_m if went else 0.0
             arati.log.warning(f'[SWIM ] {left:.2f} m left of {metres:.2f}; {exc}')
-        if left < 0.1:
+        if left * way < 0.1:
             return 0.0, False
         if why != 'DENIED':
             if went is None:                # it moved, and nobody can say how far
@@ -53,7 +55,7 @@ def swim(arati, metres: float, speed_mps: float = SPEED_MPS) -> tuple:
         elif _time.monotonic() >= give_up:
             break
         _time.sleep(0.2)
-    return left, why == 'DENIED' and metres - left < 0.05
+    return left, why == 'DENIED' and (metres - left) * way < 0.05
 
 
 class Ahead:

@@ -265,15 +265,15 @@ SAUVC_DRUM_WORST_S       = 90.0   # hover dive + downward align + settle + relea
 SAUVC_FLARES_ENABLED     = False
 SAUVC_FLARE_LISTEN_S     = 45.0   # hold for the LoRa order; None -> default order
 SAUVC_FLARE_DEFAULT_ORDER = ('red', 'yellow', 'blue')   # bump-all when no order
-SAUVC_FLARE_ALIGN_S      = 40.0   # UNMEASURED
-SAUVC_FLARE_SEARCH_M     = 4.0    # the same sum for 40 s
-SAUVC_FLARE_MOVE_S       = 30.0   # UNMEASURED
-SAUVC_FLARE_STOP_FILL    = 85     # % of frame HEIGHT: a 0.8 m pole fills it at contact range
+SAUVC_FLARE_DEPTH_M      = -1.23  # the poles are 0.8 m tall, so their tops are 1.1 to 1.2 m down
+                                  # and the bow, 0.17 m tall, has to be under them. As deep as
+                                  # SAUVC_MAX_DEPTH_M allows with a dive's overshoot (0.12 m)
+SAUVC_FLARE_WIDTH_M      = 0.016  # "80cm tall, ~1.6cm in diameter"
+SAUVC_FLARE_TOUCH_S      = 90.0   # to find one and centre on it, looks between hops included
+SAUVC_FLARE_SEARCH_M     = 4.0    # how far ahead to look for each
 SAUVC_FLARE_GAIN         = 25     # slow: a bump, not a ram
-SAUVC_FLARE_PUSH_S       = 2.0    # UNMEASURED short push to tip the ball
-SAUVC_FLARE_BACKOFF_S    = 3.0    # UNMEASURED
-SAUVC_FLARES_WORST_S     = (SAUVC_FLARE_LISTEN_S + 3 * (
-    SAUVC_FLARE_ALIGN_S + SAUVC_FLARE_MOVE_S + SAUVC_FLARE_PUSH_S + SAUVC_FLARE_BACKOFF_S))
+SAUVC_FLARE_LEGS_S       = 25.0   # the bump and the way back, 1.2 m and 0.8 m at 0.2 m/s, doubled
+SAUVC_FLARES_WORST_S     = SAUVC_FLARE_LISTEN_S + 3 * (SAUVC_FLARE_TOUCH_S + SAUVC_FLARE_LEGS_S)
 
 # Task 3 (Target Reacquisition, 60 pts) is NOT implemented and has no config
 # here. "The AUV has to hold on to the ball till the end of attempt" -- that needs

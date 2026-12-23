@@ -524,10 +524,73 @@ class _VisionDSL:
         self._dsl.move_forward(left / float(speed), gain=gain)
         return self._crossed(COMMIT_UNVERIFIED, name, cam, near, t0)
 
-    def _crossed(self, code, name, cam, near: VisionResult, t0: float) -> VisionResult:
+    # The last leg starts when one pixel of the pole's width is worth this much. For a 16 mm
+    # pole that is 0.67 m away, where a box three pixels too wide reads 0.19 m short: less
+    # than `push`.
+    TOUCH_SIGMA_M = 0.05
+    # A pole that goes out of sight nearer than this is still where it was read to stand.
+    TOUCH_KNOWN_SIGMA_M = 0.15
+
+    def touch(self, target=None, *, width: float,
+              push: float = 0.3,
+              back: float = 0.8,
+              err: float = 20.0,
+              speed: float = SPEED_MPS,
+              gain: float = 30.0,
+              duration: float = 60.0,
+              fallback: Optional[Callable] = None,
+              camera: Optional[str] = None) -> VisionResult:
+        """Run the bow into a pole `width` metres thick, `push` past it, then `back` off.
+
+        Centres on ``lat`` alone, to ``err`` px, and keeps the heading. The range is read from
+        the pole's width. While one pixel of that is worth more than ``TOUCH_SIGMA_M`` it
+        swims half the range and centres again: half is short of the pole even when the box
+        is twice as wide or as narrow as it should be. Then one measured leg to contact.
+        Be at a depth where the bow meets the pole; this holds the depth it is given.
+
+        ESTIMATED_CROSSING says the bow went ``push`` past where the pole was read to stand:
+        nothing here feels the contact. A last leg that nobody measured is COMMIT_UNVERIFIED.
+        A pole lost while still far is not pushed at; one lost close in is, by what is left of
+        its last range. ``duration`` bounds the centring.
+        """
+        t0 = _time.monotonic()
+        cam = self._resolve_camera(camera)
+        name = target.class_name if isinstance(target, ClassRef) else target or self._dsl.target
+        rest = None             # what is left of a range good enough to finish on
+        while True:
+            near = self.align(target, lat=0, err=err, gain=gain, hold=0.5, camera=cam,
+                              fallback=fallback, duration=duration - (_time.monotonic() - t0))
+            got = self._dsl.range_to(name, camera=cam, width_m=width) if near else None
+            if got is None:
+                if rest is not None and (near or near.reason in ('LOST', 'TIMEOUT')):
+                    away = rest
+                    break
+                return near if not near else VisionResult(False, 'LOST', LOST, saw_target=True)
+            away, sigma = got
+            if sigma <= self.TOUCH_SIGMA_M:
+                break
+            fallback = None     # a search from here would swim into the pole
+            rest = away / 2.0 if sigma <= self.TOUCH_KNOWN_SIGMA_M else None
+            self.log.info(f'[VIS  ] touch {name!r}: {away:.2f} +/- {sigma:.2f} m away, going half')
+            left, _ = swim(self._dsl, away / 2.0, speed)
+            if left:            # the rest on a clock, and then nothing is known without a look
+                rest = None
+                self._dsl.move_forward(left / float(speed), gain=gain)
+        leg = away + float(push)
+        self.log.info(f'[VIS  ] touch {name!r}: {away:.2f} m away, leg {leg:.2f} m')
+        left, _ = swim(self._dsl, leg, speed)
+        if left:
+            self._dsl.move_forward(left / float(speed), gain=gain)
+        if swim(self._dsl, -float(back), speed)[0]:
+            self._dsl.move_back(float(back) / float(speed), gain=gain)
+        return self._crossed(COMMIT_UNVERIFIED if left else ESTIMATED_CROSSING,
+                             name, cam, near, t0, 'touch')
+
+    def _crossed(self, code, name, cam, near: VisionResult, t0: float,
+                 verb: str = 'through') -> VisionResult:
         res = VisionResult(code == ESTIMATED_CROSSING, _CODE_NAME[code], code, near.last_err_px,
                            near.fill, near.x_px, near.y_px, True, _time.monotonic() - t0)
-        self._dsl._record_vision('through', name, cam, res)
+        self._dsl._record_vision(verb, name, cam, res)
         return res
 
     # ================================================================== #
@@ -558,6 +621,7 @@ class _VisionDSL:
                     f"producing frames after warm-up -- proceeding (may fall back)")
 
         deadline = _time.monotonic() + max(float(duration), 0.0)
+        glimpses = 0            # searches in a row that ended on a sighting, lost again since
 
         while True:
             remaining = deadline - _time.monotonic()
@@ -663,7 +727,8 @@ class _VisionDSL:
                 self.log.info(
                     f"[VIS  ] {verb} {target!r}: target lost -- running "
                     f"fallback {getattr(fallback, '__name__', 'fn')}()")
-                self._run_fallback(fallback, target, camera)
+                seen = self._run_fallback(fallback, target, camera, self.HEADWAY_S * glimpses)
+                glimpses = glimpses + 1 if seen else 0
                 continue   # re-enter the vision loop with remaining budget
 
             # LOST without fallback, or TIMEOUT: out of options for this step.
@@ -674,8 +739,14 @@ class _VisionDSL:
                 f"mission continues")
             return _mk(False, reason)
 
+    # At the edge of a detector's range a target comes and goes from frame to frame. A search
+    # that every glimpse cancels never gets nearer, so each glimpse that was lost again makes
+    # the next search swim this much longer first: 0.2 to 0.3 m at a search's speed. The
+    # search's own step still bounds it.
+    HEADWAY_S = 1.5
+
     def _run_fallback(self, fallback: Callable, target: str,
-                      camera: str) -> None:
+                      camera: str, headway_s: float = 0.0) -> bool:
         """Run one fallback search cycle -- interrupted the instant the target is back.
 
         ``fallback(arati)`` runs one short manoeuvre and returns.
@@ -689,12 +760,16 @@ class _VisionDSL:
         (the failure this fixes: a long ``move_forward`` inside a 1-arg fallback ran
         to completion and carried the just-seen target back out of view). The 2-arg
         ``should_stop`` path is kept for back-compat and is now largely redundant.
+
+        Sightings in the first ``headway_s`` do not count. True when a sighting ended it.
         """
         # Ensure the camera's /detections is connected BEFORE the search so the very
         # first control verb can already see a reacquisition (DDS discovery latency).
         self._dsl._subscribe_detections(camera)
-        start = _time.monotonic()
-        should_stop = lambda: self._dsl.detected(target, camera=camera)  # noqa: E731
+        start = _time.monotonic() + headway_s
+        should_stop = lambda: (_time.monotonic() >= start  # noqa: E731
+                               and self._dsl.detected(target, camera=camera))
+        glimpsed = False
         try:
             # Arm INSIDE the try so the finally-disarm is structurally paired with it
             # (no edit can slip an interrupt-arm past the guaranteed disarm). Trip only
@@ -713,10 +788,12 @@ class _VisionDSL:
                 f"[VIS  ] fallback {getattr(fallback, '__name__', 'fn')} "
                 f"raised {exc!r}; continuing")
         finally:
-            if self._dsl.client.end_search_interrupt():
+            glimpsed = bool(self._dsl.client.end_search_interrupt())
+            if glimpsed:
                 self.log.info(
                     f"[VIS  ] fallback interrupted -- {target!r} reacquired; "
                     f"re-entering the vision verb")
+        return glimpsed
 
     # ---- convenience -------------------------------------------------- #
     @property

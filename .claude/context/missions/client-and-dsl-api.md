@@ -68,6 +68,7 @@ arati.surface()                            # the LAST motion: every verb above r
 arati.vision.align('gate', yaw=0, lat=0, gain=30, duration=30, fallback=creep)
 arati.vision.move('gate', fwd=80, mode='area', gain=35)
 arati.vision.through('gate', width=1.5)      # centre, then a measured leg past it
+arati.vision.touch('flare_red', width=0.016) # centre, close in, a measured leg into it, back off
 
 arati.detected('gate')                 # seen within the last second?
 arati.wait_for('gate', timeout=8)      # block until seen
