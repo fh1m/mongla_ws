@@ -5,11 +5,12 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from arati_vision.flow.flow_dive import FlowDiveMixin
 from arati_vision.flow.flow_setup import FlowSetupMixin
 from arati_vision.flow.flow_frame import FlowFrameMixin
 
 
-class Floor(FlowSetupMixin, FlowFrameMixin):
+class Floor(FlowDiveMixin, FlowSetupMixin, FlowFrameMixin):
     def __init__(self):
         self._floor_pts = [(0., 0., 1.28), (17.5, 0., 2.)]
         self._pool_depth = math.nan

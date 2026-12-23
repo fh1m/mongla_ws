@@ -329,6 +329,8 @@ class FlowFrameMixin:
         # tile height is always one cycle stale against the frame that used it.
         self._read_the_floor(gray, t)
         self._publish_tracks(nxt, status, t)
+        if self._dive_on:
+            self._dive_interval(track, nxt, status, t)
         self._anchor(gray, t)
         if flow is None:
             self._refuse(f'too few tracks survived forward-backward ({n_used})'
@@ -376,6 +378,20 @@ class FlowFrameMixin:
 
     def _floor_depth_now(self, now: float):
         """The floor depth to scale this interval on, and its sigma.
+
+        What is known beforehand (`_floor_known`), unless a dive has measured the
+        floor more tightly than that.
+        """
+        known = self._floor_known(now)
+        dive = self._dive_floor()
+        if dive is not None and (known is None or dive[1] < self._floor_sigma_m):
+            self._floor_sigma_m = dive[1]
+            self._floor_source = 'dive'
+            return dive[0]
+        return known
+
+    def _floor_known(self, now: float):
+        """The floor depth known without a dive, and its sigma.
 
         The surveyed floor under the hull when localization gives a fresh
         pool position (anchored, with a position fix; ODOM_MAX_AGE_S); its
@@ -530,11 +546,12 @@ class FlowFrameMixin:
             if not control:
                 self._refuse('no fresh depth, so no height above the floor')
             return
-        # A surveyed floor with a fresh fix, a direct tile-height read, or a
+        # A surveyed floor with a fresh fix, a floor measured by a dive, a direct
+        # tile-height read, or a
         # known pool-depth range supplies metric scale. A guessed constant
         # with no uncertainty can still feed the existing visualization.
         control_scale = (tile_fresh or
-                         getattr(self, '_floor_source', '') == 'survey' or
+                         getattr(self, '_floor_source', '') in ('survey', 'dive') or
                          (getattr(self, '_floor_source', '') == 'pool_depth' and
                           getattr(self, '_range_sigma_m', 0.0) > 0.0))
         control_flow = (control and self._control_flow_camera() and control_scale and
@@ -605,7 +622,8 @@ class FlowFrameMixin:
             self._publish_control_velocity(v, t, n_used, disp, h, dt, variance)
             return
         self._cross_check_yaw(t, dt)
-        self._cross_check_height()
+        if self._dive_on:
+            self._dive.moved(math.hypot(v.vx, v.vy) * dt)
         self._n_ok += 1
         quality = self._quality(v, n_used, disp)
         self._last_quality = quality

@@ -83,6 +83,9 @@ def _node_stub():
         _range_sigma_m = 0.0
         _on_loc_state = FlowVelocityNode._on_loc_state
         _floor_depth_now = FlowVelocityNode._floor_depth_now
+        _floor_known = FlowVelocityNode._floor_known
+        _dive_floor = FlowVelocityNode._dive_floor
+        _dive_on = False
     return _S(), time
 
 

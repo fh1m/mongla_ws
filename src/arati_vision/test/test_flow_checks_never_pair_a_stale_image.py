@@ -1,19 +1,16 @@
-"""A failed planar fit leaves no image yaw or scale rate behind.
+"""A failed planar fit leaves no image yaw behind.
 
 `_planar_refit` falls back to the median when the rigid fit fails, and the
-interval is still accepted. The image yaw and scale rate it would have set
-were then the PREVIOUS interval's, and `_cross_check_yaw` paired that stale
-image yaw with this interval's gyro -- feeding the camera-gyro time-offset
-correlation a pair from two different instants -- while `_cross_check_height`
-fed a stale divergence against a fresh vertical speed. Absent is NaN, and
-both checks skip it.
+interval is still accepted. The image yaw it would have set was then the PREVIOUS
+interval's, and `_cross_check_yaw` paired it with this interval's gyro -- feeding
+the camera-gyro time-offset correlation a pair from two different instants.
+Absent is NaN, and the check skips it.
 """
 import math
 
 import numpy as np
 
 from arati_vision.flow.flow_checks import FlowChecksMixin
-from arati_vision.flow.flow_math import HeightFromDivergence
 
 
 class _Recorder:
@@ -41,15 +38,8 @@ class _Stub(FlowChecksMixin):
     def __init__(self):
         self._n_median_fallback = self._n_no_common_motion = 0
         self._last_yaw_img = 0.4          # what the previous interval measured
-        self._last_scale_rate = 0.3
         self._yaw_rate_buf = [(0.0, 0.4), (10.0, 0.4)]
         self._td_est = _Recorder()
-        self._h_optical = HeightFromDivergence()
-        self._last_height = 1.0
-        self._depth = (0.0, 1.0)
-
-    def _vz_down(self):
-        return 0.2
 
 
 def _fail_the_fit(s):
@@ -64,7 +54,7 @@ def test_a_failed_fit_leaves_NaN_not_the_last_value():
     s = _Stub()
     _fail_the_fit(s)
     assert s._n_median_fallback == 1
-    assert math.isnan(s._last_yaw_img) and math.isnan(s._last_scale_rate)
+    assert math.isnan(s._last_yaw_img)
 
 
 def test_the_yaw_check_does_not_feed_the_time_offset_a_stale_pair():
@@ -74,16 +64,8 @@ def test_the_yaw_check_does_not_feed_the_time_offset_a_stale_pair():
     assert s._td_est.calls == []
 
 
-def test_the_height_check_does_not_add_a_stale_divergence():
-    s = _Stub()
-    _fail_the_fit(s)
-    s._cross_check_height()
-    assert s._h_optical.n_samples == 0
-
-
 def test_the_node_starts_with_no_image_yaw():
     from pathlib import Path
     src = (Path(__file__).resolve().parents[1] / 'arati_vision' / 'flow'
            / 'flow_node.py').read_text()
     assert "self._last_yaw_img = float('nan')" in src
-    assert "self._last_scale_rate = float('nan')" in src

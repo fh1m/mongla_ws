@@ -35,7 +35,7 @@ interval publishes quality 0 and NO velocity. It never publishes 0 m/s for a
 measurement it could not make: a confident zero is a measurement, and an
 estimator cannot tell it from a real standstill.
 
-THE FILES. `FlowVelocityNode` is one class in six files (plus its constants),
+THE FILES. `FlowVelocityNode` is one class in seven files (plus its constants),
 so each part can be read alone:
 
     flow_node.py       the node: its state, the flow loop, shutdown
@@ -43,6 +43,7 @@ so each part can be read alone:
     flow_setup.py      parameters, intrinsics, the input callbacks
     flow_checks.py     every check that may refuse a frame
     flow_floor.py      what the floor says: tile-grid heading, lane lines
+    flow_dive.py       the floor's depth, measured on the way down (dive_floor.py)
     flow_publish.py    every topic written, and the periodic log
     flow_constants.py  the measured constants, each in measured-bars.md
 """
@@ -61,7 +62,7 @@ import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import (QoSDurabilityPolicy, QoSProfile, QoSReliabilityPolicy)
-from sensor_msgs.msg import Image, Range
+from sensor_msgs.msg import Image, Imu, Range
 from std_msgs.msg import Float32, Float32MultiArray, String, UInt8
 from geometry_msgs.msg import TwistWithCovarianceStamped, Vector3Stamped
 
@@ -69,20 +70,20 @@ from arati_interfaces.msg import FloorHeading, FloorRead, FlowTracks, AratiState
 from arati_vision.flow.flow_timing import TimeOffset
 from arati_vision.flow.flow_math import (
     DistanceAccumulator,
-    HeightFromDivergence,
 )
 from .flow_velocity import picture_sign
 from .flow_constants import (_GYRO_GAIN_FITTED_ON, _GYRO_GAIN_X_DEFAULT,
                              _GYRO_GAIN_Y_DEFAULT, HEIGHT_STALE_S)
 from .flow_setup import FlowSetupMixin
 from .flow_checks import FlowChecksMixin
+from .flow_dive import FlowDiveMixin
 from .flow_floor import FlowFloorMixin
 from .flow_publish import FlowPublishMixin
 from .flow_frame import FlowFrameMixin
 
 
 class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloorMixin,
-                       FlowPublishMixin, Node):
+                       FlowDiveMixin, FlowPublishMixin, Node):
     def __init__(self, node_name: str = 'arati_flow_velocity', *,
                  parameter_overrides=None):
         super().__init__(node_name,
@@ -188,12 +189,10 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._n_yaw_disagree = 0
         # What the last planar fit measured; NaN when it did not run or failed.
         self._last_yaw_img = float('nan')
-        self._last_scale_rate = float('nan')
-        # Height measured by the CAMERA, checked against the barometer path.
-        self._h_optical = HeightFromDivergence()
+        self._dive_on = bool(self.get_parameter('dive_floor').value)
+        self._setup_dive()
         self._depth_hist = deque(maxlen=16)
         self._state_stamp_warned = False
-        self._n_h_warn = 0
 
         ns = f'/arati/vision/{cam}'
         img_qos = QoSProfile(depth=1,
@@ -207,6 +206,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
                                      img_qos)
         self.create_subscription(Vector3Stamped, '/arati/imu_rates',
                                  self._on_rates, 50)
+        if self._dive_on:
+            self.create_subscription(Imu, '/arati/imu', self._on_attitude, 50)
         self.create_subscription(AratiState, '/arati/state', self._on_state,
                                  10)
         from arati_interfaces.msg import LocalizationState
@@ -377,9 +378,11 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._control_velocity_enabled = msg.data == 'enabled'
 
     def height_source(self) -> str:
-        """'tiles', 'survey', 'survey, no position', 'pool_depth' or 'none'."""
+        """'tiles', 'dive', 'survey', 'survey, no position', 'pool_depth' or 'none'."""
         if getattr(self, '_tile_height', None) is not None:
             return 'tiles'
+        if self._dive_floor() is not None and getattr(self, '_floor_source', '') in ('dive', 'none'):
+            return 'dive'
         if getattr(self, '_floor_pts', None):
             odom = getattr(self, '_odom_xy', None)
             from arati_localization.localization_publish import ODOM_MAX_AGE_S

@@ -203,6 +203,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `depth_scale_check.py` | Does a monocular depth network on the Hailo-8 know the floor's SCALE? Flow refuses without the height above the floor (V-9), and a network that reads height off one image would remove that input ... |
 | `detection_continuity.py` | How often do we lose the target in real water, and for how long? The question nobody has answered. |
 | `detector_viewpoint_check.py` | Score a detector on a viewpoint it was not trained for -- honestly. |
+| `dive_floor_replay.py` | The floor measured by a dive, scored on real water (measured-bars 140). |
 | `domain_gap.py` | The same model on STILLS it was trained from, and on VIDEO of the same run. |
 | `feature_murky_control.py` | ROOT-SIFT as a CONTROL against the recorded XFeat murky-clip table. |
 | `final7_from_duct_axes.py` | The seven action lines of the shell hull from its bores' own cylinders. |

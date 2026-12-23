@@ -159,6 +159,10 @@ class FlowSetupMixin:
         # default; OFF tracks the raw floor always (an A/B switch, and the right
         # setting in an indoor pool where the detector has nothing to find).
         self.declare_parameter('caustic_suppression', True)
+        # Measure the floor's depth on the way down (flow_dive.py), and scale the
+        # speed on it when it is surer than the course or `pool_depth_m`. ON; OFF
+        # uses only what was typed (an A/B for the water day).
+        self.declare_parameter('dive_floor', True)
         # Control flow through yaw turns and arcs: a window turning past
         # CONTROL_FLOW_MAX_ROTATION_RAD is measured with a rotation fit instead of
         # refused, so the board is not left on its model for every turn. ON; OFF
@@ -170,9 +174,11 @@ class FlowSetupMixin:
         """Both scale terms known? Returns (ok, why_not)."""
         if ((not math.isfinite(self._pool_depth) or self._pool_depth <= 0.0)
                 and not self._floor_pts
-                and getattr(self, '_tile_height', None) is None):
-            return False, ('no height source: no pool depth and no surveyed '
-                           'floor (the course\'s pool:, or pool_depth_m)')
+                and getattr(self, '_tile_height', None) is None
+                and self._dive_floor() is None):
+            return False, ('no height source: no pool depth, no surveyed floor '
+                           '(the course\'s pool:, or pool_depth_m) and no dive yet '
+                           'to measure one')
         if self._medium not in ('air', 'water'):
             return False, f'medium={self._medium!r} is not air|water'
         if self._f_px <= 0.0:
@@ -459,6 +465,8 @@ class FlowSetupMixin:
             # clock: a depth's age is now minus when the board took it.
             self._depth_t = t
             self._depth_hist.append((t, self._depth_m))
+            if self._dive_on:           # on the frames' clock, metres down
+                self._dive_depth.append((t + time.time() - time.monotonic(), -self._depth_m))
         # NaN means the board has no heading now, so neither does this node:
         # holding the last one rotated the distance by a heading nobody had.
         self._yaw_deg = float(msg.yaw_deg) if math.isfinite(msg.yaw_deg) else None

@@ -23,7 +23,8 @@ def test_a_tiled_floor_alone_gives_the_scale():
     cls = [v for v in vars(flow_setup).values()
            if isinstance(v, type) and hasattr(v, '_scale_ready')][0]
     me = SimpleNamespace(_pool_depth=math.nan, _floor_pts=[], _tile_height=1.4,
-                         _medium='water', _f_px=741.0, _cal_problem='', _allow_uncal=False)
+                         _medium='water', _f_px=741.0, _cal_problem='', _allow_uncal=False,
+                         _dive_floor=lambda: None)
     assert cls._scale_ready(me) == (True, '')
     me._tile_height = None
     assert cls._scale_ready(me)[0] is False

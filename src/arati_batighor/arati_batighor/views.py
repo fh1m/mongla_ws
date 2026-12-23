@@ -446,7 +446,7 @@ def flow(v: View):
                                       'sent vy m/s')))),
             (3, v('calibration', states(series(f'{d}/flow_calibration.data', 'scale from',
                                                True),
-                                        # tiles | survey | survey, no position |
+                                        # tiles | dive | survey | survey, no position |
                                         # pool_depth | none (a mission refuses none)
                                         series('/arati/flow/height_source.data',
                                                'height from', True)))),
