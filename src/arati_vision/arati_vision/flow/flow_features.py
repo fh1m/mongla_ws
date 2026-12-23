@@ -86,21 +86,23 @@ def noise_sd(gray) -> float:
     median of a mask that is blind to flat ground and to slopes (Immerkaer 1996)."""
     import cv2
     mask = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]], np.float32)
-    lap = cv2.filter2D(np.asarray(gray), cv2.CV_16S, mask)
-    return float(np.median(np.abs(lap[::2, ::2]))) / (0.6745 * 6.0)
+    lap = np.abs(cv2.filter2D(np.asarray(gray), cv2.CV_16S, mask)[::2, ::2])
+    # The median by counting: the values are whole numbers, and it is half the time of a sort.
+    below = np.bincount(lap.ravel()).cumsum()
+    return float(np.searchsorted(below, lap.size / 2)) / (0.6745 * 6.0)
 
 
 def caustic_score(gray) -> float:
     """Bright thin-structure energy relative to brightness: sun caustics score high, noise does not."""
     import cv2
-    mean = float(np.mean(gray))
+    mean = cv2.mean(np.asarray(gray))[0]
     if mean < 1.0:
         return 0.0
     ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
     # 16 bits, in 64ths of a grey level: rounding to whole levels would flatten a dim floor.
     fine = np.asarray(gray).astype(np.uint16) * 64
     smooth = cv2.GaussianBlur(fine, (0, 0), CAUSTIC_SMOOTH_PX)
-    bright = float(cv2.morphologyEx(smooth, cv2.MORPH_TOPHAT, ker).mean()) / 64.0
+    bright = cv2.mean(cv2.morphologyEx(smooth, cv2.MORPH_TOPHAT, ker))[0] / 64.0
     return max(0.0, bright - CAUSTIC_NOISE_SHARE * noise_sd(gray)) / mean
 
 

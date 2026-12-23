@@ -11011,6 +11011,7 @@ real shaded ones, and 3 to 5 % wrong on untouched sunny ones. Stretching the con
 rendered floors, where it set the first sun check off; it was not judged on its own.
 
 **Not shown.** The noise was added by computer, independent in every pixel; a real camera's is
-compressed and partly smoothed. No dark pool, and not timed on Kutum.
+compressed and partly smoothed. No dark pool, and not timed on Kutum (dev box: about 3.1 ms per anchor,
+was 2.1).
 
 **Falsified by.** The flow log naming sun in a pool with a roof.
