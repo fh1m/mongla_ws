@@ -255,6 +255,13 @@ What a DVL gives a vehicle besides distance is position hold. Rev 23
   holds dives. Set 2 to hold turns once the camera's offset is taped into `frames.yaml`
   (`imu_to.downward_cam`): an offset nobody removed reads a turn as travel, and moves the hull 1.65
   times itself.
+- **A turn measures that offset** (`camera_arm.py`, measured-bars 148). Every `yaw_left`, `yaw_right` and
+  `turn` ends with `camera offset: ...` beside the one in use, and the turns since the manager started add
+  up. It says `not measured yet` until it is good to 1 cm: one full circle in one go does
+  it at 2 cm/s of camera noise. Turn both ways, `arati yaw_right --target 360` and `arati yaw_left --target 360`:
+  what a sudden start and stop pull one way, the other pulls back. Then write it as
+  `imu_to.downward_cam` in `frames.yaml`, keeping the height. The floor's height must be right first, and a turn
+  the board holds on the camera (`MOVE_HOLD_XY` 2) is left out, because it would only repeat the number in use.
 - **Stick verbs keep it.** `vision_align`, `vision_move`, `drive` and `go_to` stay in
   POS_HOLD instead of switching to DEPTH_HOLD, so an alignment ends held still for a
   shot.

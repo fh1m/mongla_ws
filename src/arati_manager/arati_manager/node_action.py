@@ -339,8 +339,14 @@ class ActionMixin:
                                 result.message = f'{cmd}: admission revoked before dispatch'
                             else:
                                 mark = self._travel_mark(cmd)
-                                result = method(**kwargs)
+                                began = self._offset_begin(cmd)
+                                try:
+                                    result = method(**kwargs)
+                                finally:
+                                    offset = self._offset_from_turn(began)
                                 self._add_travel(mark, result)
+                                if offset:
+                                    result.message += f' | {offset}'
             except Exception as exc:
                 result = Move.Result()
                 result.success = False
@@ -369,6 +375,22 @@ class ActionMixin:
         except Exception as exc:                # noqa: BLE001 -- a report must not stop a move
             self.get_logger().warning(f'[DIST ] no start reading for {cmd}: {exc!r}')
             return None
+
+    def _offset_begin(self, cmd):
+        """Keep the camera's speeds if this is a turn; never stops the turn."""
+        try:
+            return self._turn_begin(cmd)
+        except Exception as exc:                # noqa: BLE001 -- a report must not stop a turn
+            self.get_logger().warning(f'[DIST ] no camera offset from this turn: {exc!r}')
+            return None
+
+    def _offset_from_turn(self, began) -> str:
+        """The lens's place as the turns so far measure it; never fails the turn."""
+        try:
+            return self._turn_end(began)
+        except Exception as exc:                # noqa: BLE001 -- a report must not fail a done turn
+            self.get_logger().warning(f'[DIST ] no camera offset from this turn: {exc!r}')
+            return ''
 
     def _add_travel(self, mark, result) -> None:
         """What the camera saw the move drive, added to its message. Said only

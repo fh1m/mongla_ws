@@ -403,6 +403,12 @@ class VisionLinkMixin:
         # own stamps: the heading now is 20 to 50 ms later, a bias in every turn.
         yaw = heading_at(self._yaw_history, t)
         self._flow_path_lever = arm_why or 'removed'
+        turn = getattr(self, '_turn_samples', None)
+        if turn is not None and yaw is not None:
+            w = rates_at(self._rate_history, t)
+            if w is not None:
+                turn.append((t, float(msg.twist.twist.linear.x), float(msg.twist.twist.linear.y),
+                             yaw, w['roll_rate'], w['pitch_rate'], w['yaw_rate']))
         if yaw is None or vx is None:
             return
         self._flow_path.add(t, vx, vy, yaw)
@@ -416,6 +422,38 @@ class VisionLinkMixin:
             pt.point.x, pt.point.y = self._flow_path.x, self._flow_path.y
             pt.point.z = math.nan                   # the camera measures no vertical motion
             self.flow_path_publisher.publish(pt)
+
+    def _turn_begin(self, cmd):
+        """Start keeping the camera's raw speeds for a turn; None for any other verb."""
+        if cmd not in ('yaw_left', 'yaw_right', 'turn'):
+            return None
+        self._turn_samples = []
+        return time.monotonic()
+
+    def _turn_end(self, began):
+        """What this turn and the ones before it say of the lens's place, or ''.
+
+        A turn the board held on the camera is left out: it goes round wherever the
+        offset in use says the hull's middle is, and would only repeat it.
+        """
+        if began is None:
+            return ''
+        samples, self._turn_samples = self._turn_samples or [], None
+        held = getattr(self.fc, 'hold_reports_since', lambda t0: [])(began)
+        if any(h['kind'] == 'move' for _, h in held):
+            return ''
+        from arati_control.camera_arm import ArmFit
+        if getattr(self, '_arm_fit', None) is None:
+            self._arm_fit = ArmFit()
+        arm = self._flow_lever_arm()
+        if not self._arm_fit.add_turn(samples, arm[2] if arm is not None else 0.0):
+            return ''
+        got = self._arm_fit.result()
+        if got is None:
+            return ''
+        using = ('none in use' if arm is None else
+                 f'in use {100 * arm[0]:+.1f}, {100 * arm[1]:+.1f}')
+        return f'camera offset: {got}; {using}'
 
     def _flow_path_status_tick(self) -> None:
         """10 Hz: the path's summary at wall time `t` (the samples' clock), an open

@@ -426,6 +426,18 @@ class FloorBoard(RehearsalBoard):
         elif self._prim == MOVE_HOLD:
             self.truth.hold(math.hypot(ahead, right))
 
+    def pose(self):
+        """(right, ahead, heading) now. The loop moves the hull when it comes round, up to
+        tens of ms ago: a frame drawn there and stamped now makes a turning lens shake."""
+        now, ramp = time.monotonic(), self._ramp
+        yaw, since = self.yaw, now - (self._t_step or now)
+        if ramp is not None and ramp[0] == 'yaw':
+            _, a, b, t0, secs = ramp
+            yaw = math.radians(a + (b - a) * min(1.0, max(0.0, now - t0) / secs))
+        s, c = math.sin(yaw), math.cos(yaw)
+        return (self.pos[0] + (self.vel[0] * s + self.vel[1] * c + self.drift[0]) * since,
+                self.pos[1] + (self.vel[0] * c - self.vel[1] * s + self.drift[1]) * since, yaw)
+
     def moved(self):
         """Truly moved since the last move began, in the body frame it began in."""
         (x, y), h = self._start
@@ -479,10 +491,21 @@ class FloorCamera:
                          cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
 
 
-def film(board, pool_m: float, kind: str, stop) -> None:
-    """Publish what the downward camera sees until `stop` is set."""
+def lens_place(pos, heading, lens):
+    """Where the lens is over the floor (right, ahead): `lens` is metres ahead of and to
+    the right of the hull's middle, which `pos` is and which it turns about."""
+    s, c = math.sin(heading), math.cos(heading)
+    return pos[0] + lens[0] * s + lens[1] * c, pos[1] + lens[0] * c - lens[1] * s
+
+
+def film(board, pool_m: float, kind: str, stop, lens=None) -> None:
+    """Publish what the downward camera sees until `stop` is set. The lens is where
+    `frames.yaml` says unless `lens` puts it elsewhere."""
     import rclpy
     from sensor_msgs.msg import Image
+    if lens is None:
+        from arati_localization import frames
+        lens = (frames.load().downward_cam or (0.0, 0.0))[:2]
     camera = FloorCamera(kind)
     if not rclpy.ok():
         rclpy.init()
@@ -492,8 +515,9 @@ def film(board, pool_m: float, kind: str, stop) -> None:
         due = time.monotonic()
         while not stop.is_set():
             stamp = time.time()
-            img = camera.picture(4.0 + board.pos[0], -1.8 + board.pos[1],
-                                 max(0.1, pool_m + board.depth_m), board.yaw)
+            right, ahead, yaw = board.pose()
+            x, y = lens_place((right, ahead), yaw, lens)
+            img = camera.picture(4.0 + x, -1.8 + y, max(0.1, pool_m + board.depth_m), yaw)
             msg = Image(height=img.shape[0], width=img.shape[1], encoding='mono8',
                         step=img.shape[1], data=img.tobytes())
             msg.header.stamp.sec = int(stamp)
@@ -546,6 +570,9 @@ def main() -> int:
     ap.add_argument('--floor-kind', choices=('tiles', 'grain', 'lane'), default='tiles')
     ap.add_argument('--drift', type=float, nargs=2, default=(0.0, 0.0), metavar=('RIGHT', 'AHEAD'),
                     help='a current over the floor, m/s (with --floor)')
+    ap.add_argument('--lens', type=float, nargs=2, metavar=('AHEAD', 'RIGHT'),
+                    help="the lens's true place from the hull's middle, m (with --floor); "
+                         'default: what frames.yaml says')
     ap.add_argument('--truth', metavar='FILE',
                     help='write where the hull truly went, for tools/pool/bottom_track_score.py')
     a = ap.parse_args()
@@ -554,7 +581,7 @@ def main() -> int:
     rates = {'depth_rate': a.depth_rate, 'yaw_rate': a.yaw_rate}
     if a.floor:
         board = FloorBoard(a.port, drift=tuple(a.drift), truth=a.truth, **rates).start()
-        threading.Thread(target=film, args=(board, a.floor, a.floor_kind, threading.Event()),
+        threading.Thread(target=film, args=(board, a.floor, a.floor_kind, threading.Event(), a.lens),
                          daemon=True).start()
         print('flow_node: ' + ' '.join(f'-p {k}:={v}' for k, v in
                                        flow_parameters(a.floor).items()), flush=True)

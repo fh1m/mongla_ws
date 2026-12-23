@@ -3,6 +3,7 @@
 #
 #   tools/bench/rehearse_run.sh                                    # bottom_track, still water
 #   tools/bench/rehearse_run.sh bottom_track --drift 0.05 0.0      # a current to starboard, m/s
+#   tools/bench/rehearse_run.sh bottom_track --lens 0.08 -0.04     # a lens not where frames.yaml says
 #   tools/bench/rehearse_run.sh my_route --floor-kind grain        # your own mission
 #
 # Everything after the mission's name goes to rehearse_board.py. The real manager,
@@ -18,7 +19,7 @@ set -euo pipefail
 
 MISSION="${1:-bottom_track}"
 [ $# -gt 0 ] && shift
-case "$MISSION" in -*) sed -n '2,17p' "$0"; exit 1 ;; esac
+case "$MISSION" in -*) sed -n '2,18p' "$0"; exit 1 ;; esac
 WS="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${ARATI_RUN_DIR:-$HOME/arati_runs}/rehearsal_${MISSION}_$(date +%Y%m%d_%H%M%S)"
 PORT="${REHEARSE_PORT:-14655}"
