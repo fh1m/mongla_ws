@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -178,6 +179,26 @@ def test_a_stale_package_index_is_refreshed_before_the_install_gives_up():
 
 
 PIN = ROOT / 'tools/bench/control_bench/FIRMWARE_PIN'
+
+
+@pytest.mark.parametrize('hangs, code', [(1, 0), (3, 100)])
+def test_a_mirror_that_stops_answering_is_retried_not_waited_for(tmp_path, hangs, code):
+    # It never fails, so nothing retried it: Humble sat here for 90 minutes (2026-12-23).
+    start = SCRIPT.index('for attempt in 1 2 3; do')
+    loop = SCRIPT[start:SCRIPT.index('\ndone\n', start) + 6]
+    assert '20m' in loop
+    calls = tmp_path / 'calls'
+    stubs = {'rosdep': f'echo rosdep >> {calls}\n[ "$(grep -c rosdep {calls})" -gt {hangs} ] || exec /bin/sleep 60',
+             'apt-get': 'exit 0', 'sleep': 'exit 0', 'dpkg': f'echo dpkg "$@" >> {calls}'}
+    for name, body in stubs.items():
+        (tmp_path / name).write_text(f'#!/bin/bash\n{body}\n')
+        (tmp_path / name).chmod(0o755)
+    done = subprocess.run(['bash', '-c', 'set -euo pipefail\ndistro=humble\n' + loop.replace('20m', '1')],
+                          env={'PATH': f'{tmp_path}:/usr/bin:/bin'}, timeout=30, capture_output=True, text=True)
+    assert done.returncode == code, done.stdout + done.stderr
+    seen = calls.read_text().split('\n')
+    assert seen.count('rosdep') == min(hangs + 1, 3)
+    assert seen[1] == 'dpkg --configure -a', 'what the end interrupted is finished before the next try'
 
 
 def test_the_firmware_is_pinned_to_one_exact_commit():
