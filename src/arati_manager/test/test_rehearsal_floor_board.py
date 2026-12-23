@@ -142,3 +142,59 @@ def test_a_frame_shows_the_hull_at_its_own_instant(board):
     board._t_step, board._ramp = now - 0.05, ('yaw', 0.0, 90.0, now - 1.0, 2.0)
     right, ahead, yaw = board.pose()
     assert abs(yaw - 0.7853982) < 1e-6 and abs(right - 0.01) < 1e-9 and ahead == 0.0
+
+
+@pytest.mark.parametrize('prim, setting, held', [
+    (fake.MOVE_DIVE, 1.0, True), (fake.MOVE_DIVE, 0.0, False),
+    (fake.MOVE_TURN, 2.0, True), (fake.MOVE_TURN, 1.0, False)])
+def test_a_dive_and_a_turn_hold_their_point_as_the_firmware_is_set(board, prim, setting, held):
+    """movement.cpp start(): MOVE_HOLD_XY 1 holds dives, 2 holds turns too."""
+    b = board(drift=(0.05, 0.0))
+    b.params['MOVE_HOLD_XY'] = setting
+    kinds = []
+    b._report_hold = kinds.append
+    _run(b, 0.5)
+    b._on_command(SimpleNamespace(
+        command=fake.CMD_SROT_MOVE, param1=prim, param2=90.0 if prim == fake.MOVE_TURN else -0.8,
+        param3=0.0, param4=1.0, param5=30.0, param6=0.0, param7=0.0,
+        get_srcSystem=lambda: 255, get_srcComponent=lambda: 191))
+    x = b.pos[0]
+    _run(b, 2.0)
+    assert (abs(b.pos[0] - x) < 0.05) == held          # a free hull goes 0.10
+    assert (3 in kinds) == held
+
+
+def _stick(b, x=0.0, y=0.0, r=0.0):
+    b._stick = ((x, y, 500.0, r), b.clock.now)
+
+
+def test_the_sticks_drive_the_hull_and_a_small_one_moves_the_held_point(board):
+    b = board()
+    _run(b, 0.5)
+    b.mode = rb.MODE_POS_HOLD
+    _run(b, 0.2)
+    for _ in range(20):                      # 2 s of 40 % ahead: 0.2 m/s
+        _stick(b, x=400.0)
+        _run(b, 0.1)
+    _stick(b)                                # let go, as every verb does
+    assert 0.25 < b.pos[1] < 0.42
+    _run(b, 6.0)
+    let_go = b.pos[1]
+    for _ in range(20):                      # 2 s at half the deadband: 5 cm to starboard
+        _stick(b, y=25.0)
+        _run(b, 0.1)
+    _stick(b)
+    _run(b, 4.0)
+    assert b.pos[0] == pytest.approx(0.05, abs=0.015) and abs(b.pos[1] - let_go) < 0.02
+
+
+def test_a_timed_leg_is_in_the_truth_with_what_still_water_would_give(board):
+    b = board()
+    _run(b, 0.5)
+    b._on_command(SimpleNamespace(
+        command=fake.CMD_SROT_MOVE, param1=2, param2=3.0, param3=0.4, param4=0.0, param5=20.0,
+        param6=0.0, param7=0.0, get_srcSystem=lambda: 255, get_srcComponent=lambda: 191))
+    _run(b, 5.0)
+    leg, = b.truth.legs
+    assert leg['planned']['right_m'] == pytest.approx(-0.52, abs=0.02)
+    assert leg['right_m'] == pytest.approx(leg['planned']['right_m'], abs=0.05)

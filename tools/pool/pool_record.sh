@@ -27,8 +27,10 @@ RUN_DIR="${ARATI_RUN_DIR:-$HOME/arati_runs}"
 # can never separate a bad solve from bad evidence. Replay into `pnp_node`
 # with a different `max_reproj_px` and the shot is re-solvable. ~8 kB per
 # message at the anchor's 3 Hz, which is nothing beside image_debug.
-ALLOW_DEBUG='^/diagnostics$|^/arati/(state|imu_rates|move/_action/(feedback|status)|vision/[^/]+/(detections|tracks|lock|correspondences|target_pose|image_debug)|vision/[^/]+/distance.*)$'
-ALLOW_FULL='^/diagnostics$|^/arati/(state|imu_rates|move/_action/(feedback|status)|vision/[^/]+/(detections|tracks|lock|correspondences|target_pose|image_debug|image_raw|camera_info)|vision/[^/]+/distance.*)$'
+# The camera's speed, the path, the holds and the move reports are what bottom_track_score.py
+# grades a run from; test_bottom_track_scorer.py holds this list to what it reads.
+ALLOW_DEBUG='^/diagnostics$|^/arati/(state|doing|imu|imu_rates|esc_rpm|demand|board_link|odom|move_report|pos_hold|(board_velocity|velocity_uplink|flow_path)(/status)?|flow/.*|move/_action/(feedback|status)|vision/[^/]+/(velocity|control_velocity|detections|tracks|lock|correspondences|target_pose|image_debug)|vision/[^/]+/distance.*)$'
+ALLOW_FULL='^/diagnostics$|^/arati/(state|doing|imu|imu_rates|esc_rpm|demand|board_link|odom|move_report|pos_hold|(board_velocity|velocity_uplink|flow_path)(/status)?|flow/.*|move/_action/(feedback|status)|vision/[^/]+/(velocity|control_velocity|detections|tracks|lock|correspondences|target_pose|image_debug|image_raw|camera_info)|vision/[^/]+/distance.*)$'
 
 usage() { sed -n '2,20p' "$0"; exit "${1:-0}"; }
 

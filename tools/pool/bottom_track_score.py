@@ -72,6 +72,8 @@ from pathlib import Path
 # The board's MV_TYPE names (srot_protocol.MV_TYPE_NAMES) for a move that
 # translates. 'distance' is move_distance, every leg of bottom_track.
 TRANSLATIONS = ('forward', 'back', 'strafe_left', 'strafe_right', 'arc', 'distance')
+# The verbs that fly them, as /arati/doing names each goal.
+LEG_VERBS = ('move_forward', 'move_back', 'move_left', 'move_right', 'move_arc', 'move_distance')
 LEG_FRACTION = 0.05
 LEG_FLOOR_M = 0.025
 DETOUR_FLOOR_M = 0.05
@@ -144,9 +146,13 @@ def _off_line(p, a, b):
 def legs_from(run):
     """One leg per Move goal the board flew as a translation:
     [{'goal', 't0', 't1', 'type', 'status'}], t1 the result's time (None if none came)."""
-    reports = run.get('reports', [])
+    reports, verbs = run.get('reports', []), run.get('verbs', {})
     out = []
     for gid, t_acc, t_end, status in sorted(run.get('goals', []), key=lambda g: g[1]):
+        # The goal's own name settles it. The board's clock and the action's differ by tens
+        # of ms, so a set_mode just before a leg holds that leg's first report (BUGS B-180).
+        if verbs.get(gid[:8], LEG_VERBS[0]) not in LEG_VERBS:
+            continue
         end = t_end if t_end is not None else math.inf
         active = [(t, typ) for t, typ, phase in reports
                   if t_acc <= t <= end and typ
@@ -389,6 +395,8 @@ def report(rows, closures, ok, latency=None, holds=None):
 
 GOAL_STATUS = {4: SUCCEEDED, 5: 'CANCELED', 6: 'ABORTED'}
 ACTION_STATUS = '/arati/move/_action/status'
+WANTED = ('/arati/move_report', '/arati/flow_path', '/arati/flow_path/status', '/arati/state',
+          '/arati/board_velocity', '/arati/odom', '/arati/pos_hold', '/arati/doing', ACTION_STATUS)
 
 
 def read_bag(bag: Path):
@@ -401,12 +409,10 @@ def read_bag(bag: Path):
     reader.open(rosbag2_py.StorageOptions(uri=str(bag), storage_id='mcap'),
                 rosbag2_py.ConverterOptions('cdr', 'cdr'))
     types = {t.name: t.type for t in reader.get_all_topics_and_types()}
-    wanted = ['/arati/move_report', '/arati/flow_path', '/arati/flow_path/status',
-              '/arati/state', '/arati/board_velocity', '/arati/odom', '/arati/pos_hold',
-              ACTION_STATUS]
-    reader.set_filter(rosbag2_py.StorageFilter(topics=[w for w in wanted if w in types]))
+    reader.set_filter(rosbag2_py.StorageFilter(topics=[w for w in WANTED if w in types]))
     run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': [], 'odom': [],
            'holds': []}
+    verbs = {}                           # a goal's first eight hex digits -> its verb
     goals = {}                           # uuid -> [accepted, ended, status]
     lags = []
 
@@ -439,6 +445,11 @@ def read_bag(bag: Path):
         elif topic == '/arati/odom':
             q = m.pose.pose.position
             run['odom'].append((stamped(m, t), (q.x, q.y, m.header.frame_id)))
+        elif topic == '/arati/doing':
+            d = json.loads(m.data)
+            for entry in [d.get('now') or {}] + (d.get('recent') or []):
+                if entry.get('goal'):
+                    verbs[entry['goal'][:8]] = entry.get('verb', '')
         elif topic == ACTION_STATUS:
             for gs in m.status_list:
                 uid = bytes(gs.goal_info.goal_id.uuid).hex()
@@ -449,6 +460,7 @@ def read_bag(bag: Path):
     for series in run.values():
         series.sort(key=lambda s: s[0])
     run['goals'] = [(uid, a, e, st) for uid, (a, e, st) in goals.items()]
+    run['verbs'] = verbs
     lags.sort()
     return run, (lags[len(lags) // 2] if lags else None)
 

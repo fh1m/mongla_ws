@@ -721,7 +721,8 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, C
         if name in COMMANDS and not hasattr(type(self.client), name):
             # A verb with no method here still goes on the scoreboard: a measured
             # leg went past it, so a run's most important rows were missing.
-            return lambda **fields: self._send(name, **fields)
+            from arati_planner.client import by_name
+            return lambda *args, **fields: self._send(name, **by_name(name, args, fields))
 
         attr = getattr(self.client, name)
         if not callable(attr):

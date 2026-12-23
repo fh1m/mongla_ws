@@ -29,6 +29,18 @@ from arati_control           import COMMANDS
 from arati_control.fc.srot_moves import dive_timeout_s
 
 
+def by_name(cmd: str, args, fields: dict) -> dict:
+    """The arguments of a verb with no method of its own, all by name: the unnamed
+    ones take its COMMANDS fields in order, so move_distance(1.0, 'sway') is a leg."""
+    names = COMMANDS[cmd]['fields']
+    placed = dict(zip(names, args))
+    twice = sorted(set(placed) & set(fields))
+    if len(args) > len(names) or twice:
+        raise TypeError(f'{cmd}({", ".join(names)}): ' +
+                        (f'{twice[0]} given twice' if twice else f'{len(args)} unnamed arguments given'))
+    return {**placed, **fields}
+
+
 class MoveRejected(RuntimeError):
     """Action server returned GoalResponse.REJECT (e.g. another command
     is already active)."""
@@ -235,6 +247,9 @@ class AratiClient:
         for name, value in fields.items():
             if value is None:
                 continue
+            if not hasattr(goal, name):
+                raise TypeError(f"{cmd} has no '{name}'; it takes "
+                                f"{', '.join(COMMANDS[cmd]['fields'])}")
             # Accept int anywhere a float is expected so mission code like
             # arati.yaw_left(target=90) works identically to target=90.0
             if isinstance(value, int) and not isinstance(value, bool):
@@ -410,7 +425,7 @@ class AratiClient:
 
     def __getattr__(self, name):
         if name in COMMANDS:
-            return lambda **fields: self.send(name, **fields)
+            return lambda *args, **fields: self.send(name, **by_name(name, args, fields))
         raise AttributeError(
             f'{type(self).__name__!r} object has no attribute {name!r}')
 
