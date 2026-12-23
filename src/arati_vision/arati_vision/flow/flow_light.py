@@ -9,6 +9,7 @@ The `caustics` switch turns it off with the rest of the sun handling.
 """
 import numpy as np
 
+from .flow_math import integrate_rate
 from .whole_picture import LightWatch, WholePicture
 
 # The reading's own noise, one axis (px): 0.43 cm/s at worst one time in twenty, at 0.9 m.
@@ -46,11 +47,17 @@ class FlowLightMixin:
         shift = np.asarray(moved).reshape(-1, 2) - np.asarray(self._true_points(at)).reshape(-1, 2)
         return tuple(float(v) for v in shift.mean(axis=0))
 
-    def _instead_of_the_tracker(self, gray, t, tracked, window_s, turn_max):
+    def _picture_turn(self, t0, t):
+        """How far the gyro says the picture turned over [t0, t], rad, x toward y, or None."""
+        yaw = integrate_rate([(at, rate, 0.0) for at, rate in list(self._yaw_rate_buf)],
+                             *self._window(t, t - t0))
+        return None if yaw is None else self._yaw_sign * yaw[0] * (t - t0)
+
+    def _instead_of_the_tracker(self, gray, t, tracked, window_s):
         """(flow px, rms px, start, end) to send in the tracker's place, or None.
 
-        `tracked` is the tracker's (flow px or None, window s) at this frame, or None. A
-        window that turned more than `turn_max` (rad) is neither sent nor judged by.
+        `tracked` is the tracker's (flow px or None, window s) at this frame, or None. The
+        flow is the principal point's, the window's turn taken out by the gyro.
         """
         if not bool(self.get_parameter('caustic_suppression').value):
             self._whole = self._light_watch = None
@@ -62,9 +69,11 @@ class FlowLightMixin:
         spoke = self._light_tracked is not None and 0.0 <= t - self._light_tracked[0] <= TRACKER_FRESH_S
         if spoke and 0.0 < self._light_rests_until - t <= CALM_S:
             return None
-        reading = self._whole.step(gray, t, lambda t0, t1: self._turn_px(t1, t1 - t0))
-        turn = None if reading is None else self._control_window_turn(reading.t, reading.t - reading.t0)
-        if turn is None or turn > turn_max:
+        h, w = gray.shape[:2]
+        about = (w / 2.0, h / 2.0) if self._intr is None else (self._intr.cx, self._intr.cy)
+        reading = self._whole.step(gray, t, lambda t0, t1: self._turn_px(t1, t1 - t0),
+                                   self._picture_turn, about)
+        if reading is None or self._picture_turn(reading.t0, reading.t) is None:
             return None
         dx, dy = self._reading_flow(reading, gray.shape)
         flow, dt = None, 0.0

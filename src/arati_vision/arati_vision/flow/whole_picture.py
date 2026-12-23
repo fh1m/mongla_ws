@@ -16,6 +16,9 @@ The reading must be able to say "I do not know" (measured-bars §154):
     second one, still is believed while nothing speaks against it: a hull that rocks
     shifts the floor and not the pattern, and no hull stops within one window. After
     either, still is not believed again until a motion is seen.
+A turn takes the quarters past each other, so past `TURNED` the window's frames are first
+turned to one heading by the gyro. The pattern does not turn with the floor, so still in
+a turn is the floor's.
 """
 import math
 from typing import NamedTuple, Optional
@@ -33,6 +36,8 @@ HALVES_PX = 1.5
 HALVES_DIFFER_PX = 4.0
 # The most the picture may turn (rad) or change scale in one window.
 WARP_MAX = 0.06
+# A window that turned more than this (rad) is turned back by the gyro first.
+TURNED = 0.01
 # A fixed pattern's answer reaches this far (px) round zero.
 PATTERN_PX = 2
 # The gyro's own shift (px a window) past which a still picture is not the floor. The
@@ -45,9 +50,10 @@ FOLLOWS_PX = 8.0
 # The tracker is overruled when it differs by more than this (px) and this share.
 OVERRULE_PX = 2.0
 OVERRULE_SHARE = 0.2
-# After it was overruled the tracker needs a reading that agrees, for this long: what
-# the board coasts on its own speed model before it gives a hold up.
-DOUBT_S = 3.0
+# After it was overruled the tracker is not believed for this long (s) unless a reading
+# agrees with it. Sun does not go in within a leg; at 3 s a tight arc outlasted the doubt
+# and the light's speed went out as the hull's (measured-bars §154).
+DOUBT_S = 30.0
 
 
 class Reading(NamedTuple):
@@ -64,7 +70,7 @@ class WholePicture:
 
     def __init__(self, window_s: float):
         self._half_s = window_s / 2.0
-        self._kept = []              # (time, spectra), at most three, half a window apart
+        self._kept = []              # (time, spectra, fine picture), at most three, half a window apart
         self._second = None          # the surfaces of the newest half: the next one's first
         self._shape = None
         self._last = None            # the newest Reading given
@@ -86,10 +92,19 @@ class WholePicture:
                         for out in range(4)]
         self._solve = [np.linalg.pinv(self._rows[i]) for i in self._threes]
 
-    def _spectra(self, gray):
-        """The four quarters' spectra, every frequency at the same strength."""
+    @staticmethod
+    def _fine(gray):
+        """The picture against its local mean."""
         f = gray.astype(np.float32)
-        fine = f / np.maximum(cv2.GaussianBlur(f, (0, 0), FINE_SIGMA_PX), 4.0) - 1.0
+        return f / np.maximum(cv2.GaussianBlur(f, (0, 0), FINE_SIGMA_PX), 4.0) - 1.0
+
+    def _spectra(self, fine, turn=0.0, about=None):
+        """The four quarters' spectra, every frequency at the same strength, of the
+        picture turned by `turn` (rad, x toward y) round the pixel `about`."""
+        if turn:
+            c, s, (x, y) = math.cos(turn), math.sin(turn), about
+            fine = cv2.warpAffine(fine, np.float32([[c, -s, x - c * x + s * y], [s, c, y - s * x - c * y]]),
+                                  fine.shape[1::-1], flags=cv2.INTER_LINEAR)
         out = []
         for y, x in self._at:
             q = cv2.dft(fine[y:y + self._th, x:x + self._tw] * self._taper,
@@ -104,7 +119,7 @@ class WholePicture:
         return [cv2.dft(cv2.mulSpectrums(fb, fa, 0, conjB=True),
                         flags=cv2.DFT_INVERSE | cv2.DFT_REAL_OUTPUT) for fa, fb in zip(a, b)]
 
-    def _shift(self, surfaces):
+    def _shift(self, surfaces, turn_max=WARP_MAX):
         """(shift at the middle, rms px) of the best three quarters, or None."""
         got = []
         for r in surfaces:
@@ -119,15 +134,15 @@ class WholePicture:
         for i, solve in zip(self._threes, self._solve):
             fit = solve @ got[i]
             rms = float(np.sqrt(np.mean((self._rows[i] @ fit - got[i]) ** 2)))
-            if max(abs(fit[2]), abs(fit[3])) <= WARP_MAX and (best is None or rms < best[1]):
+            if abs(fit[2]) <= WARP_MAX and abs(fit[3]) <= turn_max and (best is None or rms < best[1]):
                 best = fit[:2], rms
         return best if best is not None and best[1] <= AGREE_PX else None
 
-    def _confirmed(self, whole, halves, share):
+    def _confirmed(self, whole, halves, share, turn_max=WARP_MAX):
         """`_shift` of the whole window, when its two halves are one speed and add up to it.
         `share` is the part of the window's time the first half took."""
-        got = self._shift(whole)
-        parts = [self._shift(h) for h in halves] if got is not None else [None]
+        got = self._shift(whole, turn_max)
+        parts = [self._shift(h, turn_max) for h in halves] if got is not None else [None]
         if None in parts:
             return None
         (first, _), (second, _) = parts
@@ -151,6 +166,18 @@ class WholePicture:
             return moving
         return got if got is not None and self._at_rest(got[0], t, turn_px) else None
 
+    def _read_turned(self, share, turns, about):
+        """`_read` for a window that turned by `turns` (rad, each half): the frames are
+        turned to the middle one's heading, which is where the velocity is stamped."""
+        (_, _, a), (_, m, _), (_, _, b) = self._kept
+        a, b = self._spectra(a, turns[0], about), self._spectra(b, -turns[1], about)
+        self._second = None
+        # What turns with the camera is left with minus the turn, so it is refused.
+        got = self._confirmed(self._surfaces(a, b), (self._surfaces(a, m), self._surfaces(m, b)),
+                              share, 0.5 * abs(sum(turns)))
+        self._pattern = self._pattern and got is None
+        return got
+
     @staticmethod
     def _past_still(surface):
         """The surface without the answers round zero, where a fixed pattern's is."""
@@ -168,11 +195,12 @@ class WholePicture:
         # With no gyro to speak against it, only the end of a seen motion is a rest.
         return not self._pattern and (turn_px is not None or last is not None)
 
-    def step(self, gray, t: float, turn_px=None) -> Optional[Reading]:
+    def step(self, gray, t: float, turn_px=None, turn=None, about=None) -> Optional[Reading]:
         """Take the raw frame at `t`. A Reading every half window, else None.
 
         Call it with every frame: only one each half window costs anything. `turn_px(t0,
-        t)` is the shift the gyro's pitch and roll put on the picture, px, or None. After
+        t)` is the shift the gyro's pitch and roll put on the picture, px, or None;
+        `turn(t0, t)` how far it turned the picture round the pixel `about`, rad. After
         a gap in the frames it starts again: a long window still holds a motion that the
         tracker's has seen end.
         """
@@ -182,13 +210,18 @@ class WholePicture:
             self._kept, self._second = [], None
         if self._kept and t - self._kept[-1][0] < self._half_s:
             return None
-        self._kept.append((float(t), self._spectra(gray)))
+        fine = self._fine(gray)
+        self._kept.append((float(t), self._spectra(fine), fine))
         if len(self._kept) < 3:
             return None
-        (t0, a), (tm, m), (t1, b) = self._kept
+        (t0, a, _), (tm, m, _), (t1, b, _) = self._kept
+        share = (tm - t0) / (t1 - t0)
+        turns = (turn(t0, tm) or 0.0, turn(tm, t1) or 0.0) if turn is not None else (0.0, 0.0)
+        if abs(sum(turns)) > TURNED:
+            got = self._read_turned(share, turns, about)
+        else:
+            got = self._read(a, m, b, share, t1, turn_px(t0, t1) if turn_px is not None else None)
         self._kept = self._kept[1:]
-        got = self._read(a, m, b, (tm - t0) / (t1 - t0), t1,
-                         turn_px(t0, t1) if turn_px is not None else None)
         if got is None:
             return None
         self._last = Reading(*map(float, got[0]), got[1], t0, t1)

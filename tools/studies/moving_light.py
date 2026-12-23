@@ -139,11 +139,13 @@ def film(kind, case, spread, speed, rng, frames=28):
     return out, where
 
 
-def answers(frames):
-    """Per window: the tracker's px shift, the whole picture's, and the two together, or None."""
+def answers(frames, yaw=0.0):
+    """Per window: the tracker's px shift, the whole picture's, and the two together, or None.
+    `yaw` is what the gyro says the picture turns at, rad/s, x toward y."""
     whole, watch, read, out = WholePicture(sf.CONTROL_FLOW_BASELINE_S), LightWatch(), {}, []
     for k, f in enumerate(frames):
-        read[k] = whole.step(f, k / HZ)
+        read[k] = whole.step(f, k / HZ, None, lambda t0, t: yaw * (t - t0),
+                             ((sf.W - 1) / 2, (sf.H - 1) / 2))
     for k in range(0, len(frames) - WINDOW, WINDOW):
         got, _ = sf.control_flow(frames[k:k + WINDOW + 1], DT, 1.0, chained=True)
         px = None if got is None else (-got[1] * sf.F_PX * DT, got[0] * sf.F_PX * DT)
@@ -158,7 +160,7 @@ def drawn(job):
     name, kind, spread, speed, seed = job
     frames, where = film(kind, CASES[name], spread, speed, np.random.default_rng(seed))
     rows = []
-    for k, three in enumerate(answers(frames)):
+    for k, three in enumerate(answers(frames, math.radians(CASES[name].get('yaw', 0.0)))):
         (a, y0), (b, y1) = where[k * WINDOW], where[(k + 1) * WINDOW]
         mid, d = (y0 + y1) / 2, (b - a) * sf.F_PX / HEIGHT_M
         fwd, right = -math.sin(mid) * d[0] + math.cos(mid) * d[1], math.cos(mid) * d[0] + math.sin(mid) * d[1]

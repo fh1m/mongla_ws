@@ -13,8 +13,10 @@ import pytest
 
 pytest.importorskip('sensor_msgs.msg')
 
+from arati_vision.flow.flow_math import Intrinsics  # noqa: E402
 from arati_vision.flow.whole_picture import (  # noqa: E402
     DOUBT_S, LightWatch, Reading, WholePicture)
+from arati_vision.optics import RefractiveRectifier  # noqa: E402
 from test_flow_runtime_contracts import _gyro, _tracking_node  # noqa: E402
 
 W, H = 640, 360
@@ -90,6 +92,37 @@ def test_a_turn_is_told_from_a_shift():
         assert (r.dx, r.dy) == pytest.approx((6.0, -8.0), abs=0.6)
 
 
+def _turned(frames, rate):
+    whole = WholePicture(0.12)
+    return [r for r in (whole.step(f, k / 30, None, lambda t0, t: rate * (t - t0), ((W - 1) / 2, (H - 1) / 2))
+                        for k, f in enumerate(frames)) if r is not None]
+
+
+@pytest.mark.parametrize('deg_s', [20.0, -40.0, 90.0])
+@pytest.mark.parametrize('step', [0.0, 2.0])
+def test_the_floor_is_read_through_a_fast_turn(deg_s, step):
+    # The floor slides `step` px a frame down the picture, whichever way it has turned.
+    rate, at, frames = np.radians(deg_s), np.zeros(2), []
+    for k in range(11):
+        frames.append(np.clip(90 + _moved(GRAIN, *at, rate * k / 30) + _moved(LINES, 6.0 * k, 0.0), 0, 255
+                              ).astype(np.uint8))
+        c, s = np.cos(rate / 30), np.sin(rate / 30)
+        at = np.array([c * at[0] - s * at[1], s * at[0] + c * at[1]]) + (-step * s / 2, step)
+    got = _turned(frames, rate)
+    assert len(got) == 4
+    for r in got:                                    # as the middle of the window sees it
+        assert (r.dx, r.dy) == pytest.approx((0.0, 4 * step), abs=0.5)
+
+
+def test_a_gyro_with_the_wrong_sign_silences_the_reading_and_never_bends_it():
+    frames = _film(11, floor=(1.5, -2.0), turn=np.radians(20.0) / 30)
+    assert _turned(frames, np.radians(20.0)) and not _turned(frames, -np.radians(20.0))
+
+
+def test_the_cameras_own_pattern_is_not_a_floor_in_a_turn():
+    assert not _turned(_film(13, grain=0.0, pattern=1.0), np.radians(20.0))
+
+
 def test_a_picture_with_no_floor_in_it_gives_no_reading():
     assert not _readings(_film(13, grain=0.0, noise=6.0))
 
@@ -148,11 +181,14 @@ def test_the_tracker_is_doubted_until_a_reading_agrees_or_the_doubt_runs_out():
     assert not watch.doubts(0.12 + DOUBT_S + 0.1)
 
 
-def _through_the_node(frames, caustics, yaw_rate=0.0):
+def _through_the_node(frames, caustics, yaw_rate=0.0, turns=False):
     """What the board is sent: forward speed (m/s) for each sample."""
     t = time.time() - 2.0
     node = _tracking_node(t)
-    node.get_parameter = lambda name: type('P', (), {'value': name == 'caustic_suppression' and caustics})
+    node._intr = Intrinsics(500.0, 500.0, W / 2, H / 2, np.zeros(5), W, H)
+    node._refract = RefractiveRectifier(500.0, 500.0, W / 2, H / 2)
+    node.get_parameter = lambda name: type('P', (), {
+        'value': {'caustic_suppression': caustics, 'control_flow_turns': turns}.get(name, False)})
     node._n_light = 0
     node._yaw_rate_buf.clear()
     node._yaw_rate_buf.extend(_gyro(t - 1.0, t + 3.0, yaw_rate))
@@ -184,7 +220,17 @@ def test_a_steady_light_changes_nothing_the_board_hears():
     np.testing.assert_allclose(on, off, atol=0.001)
 
 
-def test_a_window_too_turned_to_send_does_not_accuse_the_tracker():
-    # At 0.5 rad/s a reading is past what is sent, so it must not silence the tracker either.
-    _, node = _through_the_node(_film(16, floor=(0.0, 1.0), light=(5.0, 0.0)), caustics=True, yaw_rate=0.5)
-    assert node._n_light == 0 and not node._light_moves(node._light_tracked[0])
+def test_an_arc_is_flown_on_the_floor_and_not_on_the_light():
+    # 0.5 rad/s: past what a median is trusted with. The picture turns against the hull.
+    turn = -0.5 / 30
+    frames = _film(31, floor=(0.0, 0.0), light=(5.0, 0.0), turn=turn)
+    told, node = _through_the_node(frames, caustics=True, yaw_rate=0.5, turns=True)
+    metres = node._fresh_height(time.monotonic()) / node._f_px * 30
+    assert node._n_light >= 8 and np.abs(told[3:]).max() < 0.4 * metres, 'turning on the spot'
+    told, _ = _through_the_node(frames, caustics=True, yaw_rate=0.5)
+    assert not len(told), 'control_flow_turns off sends nothing from a turn'
+
+
+def test_a_median_in_a_turn_does_not_accuse_the_tracker():
+    _, node = _through_the_node(_film(16, floor=(0.0, 1.0), turn=-0.5 / 30), caustics=True, yaw_rate=0.5)
+    assert not node._light_moves(node._light_tracked[0])

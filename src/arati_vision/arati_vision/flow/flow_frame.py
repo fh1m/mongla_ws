@@ -480,13 +480,17 @@ class FlowFrameMixin(FlowLightMixin):
             flow, disp, dt, n_used, fitted = got
             if n_used >= CONTROL_FLOW_MIN_TRACKS:
                 self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
-        # After the tracker's sample, which must not wait for it.
-        light = self._instead_of_the_tracker(gray, t, got and (got[0], got[2]),
-                                             CONTROL_FLOW_BASELINE_S,
-                                             CONTROL_FLOW_MAX_ROTATION_RAD)
+        # After the tracker's sample, which must not wait for it. A median in a window
+        # that turned is not the tracker's word on the shift.
+        if got is not None:
+            turn = self._control_window_turn(t, got[2])
+            straight = turn is not None and turn <= CONTROL_FLOW_MAX_ROTATION_RAD
+            got = got[0] if got[4] or straight else None, got[2]
+        light = self._instead_of_the_tracker(gray, t, got, CONTROL_FLOW_BASELINE_S)
         if light is not None:
             flow, rms, t0, t1 = light
             self._evaluate(flow, rms, t1 - t0, t1, CONTROL_FLOW_MIN_TRACKS, control=True,
+                           rotation_fitted=bool(self.get_parameter('control_flow_turns').value),
                            sigma_px=READING_SIGMA_PX)
 
     def _track_control(self, gray, t):
