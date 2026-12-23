@@ -1,0 +1,104 @@
+"""Flow under moving light: who the board hears, the tracker or the whole picture.
+
+`FlowLightMixin` is the part of `FlowVelocityNode` that keeps a `WholePicture` beside
+the tracker on the board's path. When the two agree the tracker's sample goes out, as
+always. When the whole picture contradicts it, or the tracker has nothing, the whole
+picture's goes out instead, and the tracker is not believed again until a reading agrees
+with it or `DOUBT_S` has passed with none (whole_picture.py, measured-bars §154).
+The `caustics` switch turns it off with the rest of the sun handling.
+"""
+import numpy as np
+
+from .flow_math import integrate_rate
+from .whole_picture import LightWatch, WholePicture
+
+# The reading's own noise, one axis (px): 0.43 cm/s at worst one time in twenty, at 0.9 m.
+READING_SIGMA_PX = 0.2
+# A tracker sample this old still speaks for the frame a reading ends on.
+TRACKER_FRESH_S = 0.05
+# A reading over more than this many windows (frames were lost) is not compared.
+STRETCHED = 1.5
+# While the two agree, the whole picture is read this often (s): it costs 0.4 of the
+# tracker when read all the time, and light does not start to move in between.
+CALM_S = 0.5
+# While it is doubted the tracker is tried this often (s), for this long, whether it
+# answers or not: on moving light it seeds new points at every frame, for nothing, and
+# the frames it costs are the whole picture's.
+TRY_AGAIN_S = 3.0
+TRY_FOR_S = 0.3
+
+
+class FlowLightMixin:
+    """The whole-picture reading beside the tracker; mixed into `FlowVelocityNode`."""
+
+    _whole = _light_watch = _light_tracked = None
+    _light_told = False
+    _light_rests_until = 0.0
+    _n_light = 0
+
+    def _light_moves(self, t) -> bool:
+        """Whether the tracker was caught following the light lately."""
+        return self._light_watch is not None and self._light_watch.doubts(t)
+
+    def _tracker_rests(self, t) -> bool:
+        return self._light_moves(t) and (self._light_watch.since(t) % TRY_AGAIN_S
+                                         < TRY_AGAIN_S - TRY_FOR_S)
+
+    def _reading_flow(self, reading, shape):
+        """The reading's shift with the lens and the port taken out, as the tracker's is."""
+        h, w = shape[:2]
+        at = np.float32([[[x * w, y * h]] for y in (.25, .75) for x in (.25, .75)])
+        moved = self._true_points(at + np.float32([reading.dx, reading.dy]))
+        shift = np.asarray(moved).reshape(-1, 2) - np.asarray(self._true_points(at)).reshape(-1, 2)
+        return tuple(float(v) for v in shift.mean(axis=0))
+
+    def _picture_turn(self, t0, t):
+        """How far the gyro says the picture turned over [t0, t], rad, x toward y, or None."""
+        yaw = integrate_rate([(at, rate, 0.0) for at, rate in list(self._yaw_rate_buf)],
+                             *self._window(t, t - t0))
+        return None if yaw is None else self._yaw_sign * yaw[0] * (t - t0)
+
+    def _instead_of_the_tracker(self, gray, t, tracked, window_s):
+        """(flow px, rms px, start, end) to send in the tracker's place, or None.
+
+        `tracked` is the tracker's (flow px or None, window s) at this frame, or None. The
+        flow is the principal point's, the window's turn taken out by the gyro.
+        """
+        if not bool(self.get_parameter('caustic_suppression').value):
+            self._whole = self._light_watch = None
+            return None
+        if self._whole is None:
+            self._whole, self._light_watch = WholePicture(window_s), LightWatch()
+        if tracked is not None:
+            self._light_tracked = (t, *tracked)
+        spoke = self._light_tracked is not None and 0.0 <= t - self._light_tracked[0] <= TRACKER_FRESH_S
+        if spoke and 0.0 < self._light_rests_until - t <= CALM_S:
+            return None
+        h, w = gray.shape[:2]
+        about = (w / 2.0, h / 2.0) if self._intr is None else (self._intr.cx, self._intr.cy)
+        reading = self._whole.step(gray, t, lambda t0, t1: self._turn_px(t1, t1 - t0),
+                                   self._picture_turn, about)
+        if reading is None or self._picture_turn(reading.t0, reading.t) is None:
+            return None
+        if spoke and reading.t - reading.t0 > STRETCHED * window_s:
+            return None        # it still holds a motion that the tracker's window has seen end
+        dx, dy = self._reading_flow(reading, gray.shape)
+        flow, dt = None, 0.0
+        if spoke:
+            _, flow, dt = self._light_tracked
+        use = self._light_watch.judge(reading._replace(dx=dx, dy=dy), flow, dt)
+        if self._light_moves(t) != self._light_told:
+            self._light_told = not self._light_told
+            if self._light_told:
+                k = (reading.t - reading.t0) / dt
+                self.get_logger().warning(
+                    f'[FLOW ] the light on the floor moves: the tracker says '
+                    f'({flow[0] * k:+.1f}, {flow[1] * k:+.1f}) px a window, the whole picture '
+                    f'({dx:+.1f}, {dy:+.1f}). Using the whole picture.')
+            else:
+                self.get_logger().info('[FLOW ] the tracker and the whole picture agree again.')
+        if not use:
+            self._light_rests_until = t + CALM_S
+            return None
+        self._n_light += 1
+        return (dx, dy), reading.spread, reading.t0, reading.t

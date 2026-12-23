@@ -267,7 +267,8 @@ def generate_launch_description():
         DeclareLaunchArgument('use_yaw', default_value='false',
                               description='localization: fuse the landmark heading anchor.'),
         DeclareLaunchArgument('caustics', default_value='true',
-                              description='flow: sun-caustic erosion + bare-floor refusal.'),
+                              description='flow: under sun, erode the light, refuse a bare floor, and read the floor '
+                                          'from the whole picture when the tracker follows the light.'),
         DeclareLaunchArgument('lane_lines', default_value='false',
                               description='flow: lane-line heading (mod 180) yaw bound.'),
         DeclareLaunchArgument('tile_m', default_value='0.0',

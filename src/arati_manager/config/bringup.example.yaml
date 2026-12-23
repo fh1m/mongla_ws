@@ -97,7 +97,8 @@
 #   localization: fuse the landmark heading anchor.
 # use_yaw: false
 
-#   flow: sun-caustic erosion + bare-floor refusal.
+#   flow: under sun, erode the light, refuse a bare floor, and read the floor
+#   from the whole picture when the tracker follows the light.
 # caustics: true
 
 #   lane_lines: set in the course file (pool: lane_lines), not here

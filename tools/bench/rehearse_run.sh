@@ -5,6 +5,7 @@
 #   tools/bench/rehearse_run.sh bottom_track --drift 0.05 0.0      # a current to starboard, m/s
 #   tools/bench/rehearse_run.sh bottom_track --lens 0.08 -0.04     # a lens not where frames.yaml says
 #   tools/bench/rehearse_run.sh my_route --floor-kind grain        # your own mission
+#   tools/bench/rehearse_run.sh bottom_track --sun 0.05            # sunlight moving on the floor
 #   tools/bench/rehearse_run.sh sauvc_qualification --gate qual_gate 5 0.5 1.5 1.0 0.6
 #                                  # class, m ahead, m right, width, height, depth of its middle
 #   tools/bench/rehearse_run.sh my_bin --prop bin 1.5 0.3 0.4      # class, m ahead, m right, size
@@ -17,12 +18,19 @@
 # bottom_track_score.py, the pool day's own scorer.
 #
 # It proves the wiring, the units and the signs, never the tuning: the hull is a
-# first-order lag. On a loaded machine samples come late and a leg ends LOST_VELOCITY.
+# first-order lag. Samples that come late end a leg LOST_VELOCITY, so it runs ahead of the
+# machine's other work where that is allowed (`ulimit -r`); REHEARSE_PLAIN=1 stops that.
+# If legs are still lost, look at the memory first (/proc/pressure/memory).
 set -euo pipefail
+
+if [ -z "${REHEARSE_PLAIN:-}" ] && chrt -r 1 true 2>/dev/null; then
+  export REHEARSE_PLAIN=1
+  exec chrt -r 1 bash "$0" "$@"
+fi
 
 MISSION="${1:-bottom_track}"
 [ $# -gt 0 ] && shift
-case "$MISSION" in -*) sed -n '2,21p' "$0"; exit 1 ;; esac
+case "$MISSION" in -*) sed -n '2,23p' "$0"; exit 1 ;; esac
 WS="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${ARATI_RUN_DIR:-$HOME/arati_runs}/rehearsal_${MISSION}_$(date +%Y%m%d_%H%M%S)"
 PORT="${REHEARSE_PORT:-14655}"
@@ -57,7 +65,7 @@ run_resettable ros2 run arati_manager auv_manager_node --ros-args \
   >"$OUT/manager.log" 2>&1 &
 PIDS[manager]=$!
 FLOW=''
-for _ in $(seq 20); do
+for _ in $(seq 120); do        # --sun films its light first
   FLOW="$(sed -n 's/^flow_node: //p' "$OUT/board.log")"
   [ -n "$FLOW" ] && break
   sleep 0.5

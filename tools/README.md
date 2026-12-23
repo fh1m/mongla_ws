@@ -221,6 +221,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `localization_candidates.py` | Score the localization candidates against exact truth, before any water. |
 | `loop_closure_truth.py` | Does a loop closure fire at a REVISIT, and nowhere else? The gates in `anchor/loop_closure.py` are unit-tested against synthetic poses. |
 | `model_select.py` | Rank candidate models by what deployment actually needs. |
+| `moving_light.py` | Whose speed is right when the sun moves on the floor: the tracker's or the whole picture's? Two ways, both through the shipped functions (ChainedTracks and WholePicture + LightWatch). |
 | `negative_clip_check.py` | What does the model say when the prop is NOT there? The gap this closes. |
 | `objects_on_floor.py` | Does a prop standing on the floor pass for the floor? Rendered props, and a real seabed. |
 | `pipeline_visual_check.py` | Render what the ladder SEES, frame by frame, so it can be checked by eye. |

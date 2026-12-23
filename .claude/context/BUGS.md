@@ -1866,6 +1866,14 @@ bow, claimed at 1 to 4 cm. The mount is in `frames.yaml` from the CAD (measured-
 A gate with one post out of the picture was placed 0.51 m too far with a sigma of 2 cm. `range_to` answers None for
 such a box, and `fix_position` leaves it out. `test_a_prop_fix_is_the_hulls_place.py`.
 
+### B-191: under moving sunlight the board was told the light's speed `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+The tracker follows the bright lines sun and waves paint on the floor, and agrees with itself about them: a hull at
+rest read 0.3 to 0.4 m/s at full quality, and the pre-check refused every measured leg. A second reading of the whole
+picture overrules it now, through turns too, and a tracker once caught is not believed for 30 s
+(`flow/whole_picture.py`, `flow/flow_light.py`, measured-bars 154). `test_flow_moving_light.py`. Open: a floor with
+grain weaker than the camera's noise gives no reading, so nothing catches the tracker there.
+
 ### B-187: the SAUVC search went 6 cm at a time `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 
 `creep_forward` ran 0.6 s between looks of 2.3 s, so a minute's search covered 1.2 m, and the blind transit

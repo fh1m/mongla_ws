@@ -32,6 +32,7 @@ from arati_vision.flow.flow_features import (
     patch_ncc_median,
 )
 from arati_vision.flow.flow_velocity import flow_velocity
+from .flow_light import READING_SIGMA_PX, FlowLightMixin
 from .flow_constants import (_FEATURE_PARAMS, _LK_PARAMS, _MIN_TRACKS, HEADING_MAX_AGE_S,
                              HEIGHT_STALE_S)
 # One bound for "is this position current": the localiser's own (B-126).
@@ -53,7 +54,7 @@ CONTROL_FLOW_MAX_ROTATION_RAD = 0.03
 CONTROL_FLOW_LOW_MOTION_DISPERSION_PX = 0.5
 
 
-class FlowFrameMixin:
+class FlowFrameMixin(FlowLightMixin):
     """Per-frame tracking and evaluation; mixed into `FlowVelocityNode`."""
 
     def _bucketed_corners(self, gray):
@@ -205,6 +206,10 @@ class FlowFrameMixin:
         asked to match across more displacement than its window can follow.
         """
         self._frame_i += 1
+        if self._tracker_rests(t):
+            self._anchor_gray = None
+            self._refuse('the light on the floor moves, and the tracker follows it')
+            return
         if (self._anchor_gray is None or self._anchor_pts is None
                 or len(self._anchor_pts) < _MIN_TRACKS):
             self._anchor(gray, t)
@@ -336,6 +341,8 @@ class FlowFrameMixin:
             self._refuse(f'too few tracks survived forward-backward ({n_used})'
                          if n_used < PLANAR_MIN_POINTS else
                          f'no one motion fits the {n_used} tracks that survived')
+        elif self._light_moves(t):
+            self._refuse('the light on the floor moves, and the tracker follows it')
         elif dt > 0.0:
             self._evaluate(flow, disp, dt, t, n_used)
         else:
@@ -463,41 +470,65 @@ class FlowFrameMixin:
         window (measured-bars §134).
         """
         if not self._control_flow_camera():
-            self._control_anchor = None
+            self._control_anchor = self._whole = None
             return
+        if self._tracker_rests(t):
+            got = self._control_anchor = None
+        else:
+            got = self._track_control(gray, t)
+        if got is not None and got[0] is not None and not self._light_moves(t):
+            flow, disp, dt, n_used, fitted = got
+            if n_used >= CONTROL_FLOW_MIN_TRACKS:
+                self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
+        # After the tracker's sample, which must not wait for it. A median in a window
+        # that turned is not the tracker's word on the shift.
+        if got is not None:
+            turn = self._control_window_turn(t, got[2])
+            straight = turn is not None and turn <= CONTROL_FLOW_MAX_ROTATION_RAD
+            got = got[0] if got[4] or straight else None, got[2]
+        light = self._instead_of_the_tracker(gray, t, got, CONTROL_FLOW_BASELINE_S)
+        if light is not None:
+            flow, rms, t0, t1 = light
+            self._evaluate(flow, rms, t1 - t0, t1, CONTROL_FLOW_MIN_TRACKS, control=True,
+                           rotation_fitted=bool(self.get_parameter('control_flow_turns').value),
+                           sigma_px=READING_SIGMA_PX)
+
+    def _track_control(self, gray, t):
+        """One step of the control tracks: (flow px or None, dispersion px, window s,
+        tracks, turn fitted), or None when this frame ends no window."""
         anchor = getattr(self, '_control_anchor', None)
         if anchor is None:
             self._control_anchor = self._new_control_anchor(gray, t)
-            return
+            return None
         tracks, caustic = anchor
         if t - tracks.stepped <= 0.0 or t - tracks.stepped > CONTROL_FLOW_MAX_BASELINE_S \
                 or tracks.alive < 2 * CONTROL_FLOW_MIN_TRACKS:
             # Frames stopped, the clock stepped back, or too few points left for
             # the next window to keep the minimum after its own losses.
             self._control_anchor = self._new_control_anchor(gray, t)
-            return
+            return None
         # On a fixed schedule, not 33 ms after the last step: that waits for the
         # first frame past it every time, and ran at 21 Hz (measured-bars §134).
         # A step that falls a whole period behind restarts the schedule rather
         # than bursting to catch up.
         due = getattr(tracks, 'due', tracks.started + 1.0 / CONTROL_FLOW_STEP_HZ)
         if t < due:
-            return
+            return None
         tracks.due = max(due + 1.0 / CONTROL_FLOW_STEP_HZ, t + 0.5 / CONTROL_FLOW_STEP_HZ)
         track = suppress_caustics(gray) if caustic else gray
         tracks.step(track, _LK_PARAMS, self._fb_px, t)
         window = tracks.window(t - CONTROL_FLOW_BASELINE_S)
         if window is None:
-            return
+            return None
         t0, points, nxt, status, previous = window
         dt = t - t0
         keep = status.reshape(-1).astype(bool)
         n_used = tracks.alive
         if n_used < CONTROL_FLOW_MIN_TRACKS:
-            return
+            return None
         if caustic and patch_ncc_median(previous, track, points.reshape(-1, 2)[keep],
                                        nxt.reshape(-1, 2)[keep]) < CAUSTIC_NCC_MIN:
-            return
+            return None
         flow = robust_flow(points, nxt, status, min_tracks=CONTROL_FLOW_MIN_TRACKS)
         disp = flow_dispersion(points, nxt, status)
         flow, n_used, disp = self._planar_refit(gray, nxt, status, dt, flow, n_used, disp,
@@ -510,8 +541,7 @@ class FlowFrameMixin:
         fitted = (turn is not None and turn > CONTROL_FLOW_MAX_ROTATION_RAD
                   and getattr(self, '_planar_ok', False)
                   and bool(self.get_parameter('control_flow_turns').value))
-        if flow is not None and n_used >= CONTROL_FLOW_MIN_TRACKS:
-            self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
+        return flow, disp, dt, n_used, fitted
 
     def _control_window_turn(self, t, dt):
         """The hull's turn inside the window ending at t, from the gyro, or None."""
@@ -520,7 +550,7 @@ class FlowFrameMixin:
         return None if yaw is None else yaw[0] * dt
 
     def _evaluate(self, flow, disp, dt, t, n_used, *, control=False,
-                  rotation_fitted=False) -> None:
+                  rotation_fitted=False, sigma_px=0.0) -> None:
         ok, why = self._scale_ready()
         if not ok:
             if not control:
@@ -619,6 +649,7 @@ class FlowFrameMixin:
         if control:
             variance = self._model_variance(v, h, rates=(pitch_rate, roll_rate),
                                            tile_height=tile_fresh)
+            variance += (h * sigma_px / (self._f_px * dt)) ** 2
             self._publish_control_velocity(v, t, n_used, disp, h, dt, variance)
             return
         self._cross_check_yaw(t, dt)

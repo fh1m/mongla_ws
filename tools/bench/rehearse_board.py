@@ -526,7 +526,7 @@ class FloorCamera:
     share that model: an error in the lens calibration itself cannot show here.
     """
 
-    def __init__(self, kind='tiles', width=640, height=360):
+    def __init__(self, kind='tiles', width=640, height=360, sun=0.0):
         import numpy as np
         from rehearse_props import lens_rays
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'studies'))
@@ -534,6 +534,10 @@ class FloorCamera:
         self.res = RES_M
         self.floor = make_floor(kind, np.random.default_rng(5)).astype(np.uint8)
         self.right, self.ahead = lens_rays(CALIBRATION, width, height)
+        self.light = None
+        if sun:
+            from moving_light import Waves          # a breeze from port: the waves run to starboard
+            self.light = Waves(sun, np.random.default_rng(8), 0.4).loop()
 
     def picture(self, x, y, height_m, heading):
         """From floor point (x right, y ahead), bow at the top, heading clockwise."""
@@ -541,8 +545,14 @@ class FloorCamera:
         s, c = math.sin(heading), math.cos(heading)
         east = x + height_m * (self.ahead * s + self.right * c)
         north = y + height_m * (self.ahead * c - self.right * s)
-        return cv2.remap(self.floor, east / self.res, self.floor.shape[0] / 2 - north / self.res,
-                         cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        img = cv2.remap(self.floor, east / self.res, self.floor.shape[0] / 2 - north / self.res,
+                        cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        if self.light is None:
+            return img
+        now = self.light[int(time.monotonic() * CAMERA_HZ) % len(self.light)]
+        on = cv2.remap(now, east * 100, north * 100, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        # Three tenths of the light is the sky's and does not move.
+        return cv2.multiply(img, cv2.addWeighted(on, 0.7, on, 0.0, 0.3 * 128), scale=0.8 / 128)
 
 
 def lens_place(pos, heading, lens):
@@ -552,7 +562,7 @@ def lens_place(pos, heading, lens):
     return pos[0] + lens[0] * s + lens[1] * c, pos[1] + lens[0] * c - lens[1] * s
 
 
-def film(board, pool_m: float, kind: str, stop, lens=None, props=(), gates=()) -> None:
+def film(board, pool_m: float, camera, stop, lens=None, props=(), gates=()) -> None:
     """Publish what the downward camera sees until `stop` is set. The lens is where
     `frames.yaml` says unless `lens` puts it elsewhere."""
     import rclpy
@@ -560,7 +570,6 @@ def film(board, pool_m: float, kind: str, stop, lens=None, props=(), gates=()) -
     if lens is None:
         from arati_localization import frames
         lens = (frames.load().downward_cam or (0.0, 0.0))[:2]
-    camera = FloorCamera(kind)
     if not rclpy.ok():
         rclpy.init()
     node = rclpy.create_node('rehearsal_floor_camera')
@@ -626,6 +635,8 @@ def main() -> int:
     ap.add_argument('--floor', type=float, metavar='POOL_DEPTH_M',
                     help='draw a floor this deep under a downward camera')
     ap.add_argument('--floor-kind', choices=('tiles', 'grain', 'lane'), default='tiles')
+    ap.add_argument('--sun', type=float, default=0.0, metavar='SLOPE',
+                    help='sun through waves this steep moving on the floor (0.05 is a breeze)')
     ap.add_argument('--drift', type=float, nargs=2, default=(0.0, 0.0), metavar=('RIGHT', 'AHEAD'),
                     help='a current over the floor, m/s (with --floor)')
     ap.add_argument('--param', action='append', default=[], metavar='NAME=VALUE',
@@ -648,7 +659,7 @@ def main() -> int:
              'params': {n: float(v) for n, v in (p.split('=', 1) for p in a.param)}}
     if a.floor:
         board = FloorBoard(a.port, drift=tuple(a.drift), truth=a.truth, **rates).start()
-        threading.Thread(target=film, args=(board, a.floor, a.floor_kind, threading.Event(), a.lens,
+        threading.Thread(target=film, args=(board, a.floor, FloorCamera(a.floor_kind, sun=a.sun), threading.Event(), a.lens,
                                *([(n, *map(float, at)) for n, *at in some]
                                  for some in (a.prop, a.gate))),
                          daemon=True).start()

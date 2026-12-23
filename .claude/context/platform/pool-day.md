@@ -149,6 +149,11 @@ arati-up vision:=true localization:=true pool_depth_m:=1.60
    verb (they hold the point on this flow too; `--keep_mode true` in DEPTH_HOLD does without it). Both signs
    wrong means the camera sits stern up and its de-rotation gains are not fitted yet; one sign
    wrong is a bug (BUGS B-170).
+   **Outdoors, or with sun on the floor:** hold the hull still by hand for ten seconds between `arati travel --phase mark`
+   and `arati travel`. It should say under 5 cm. The light on the floor moves, and a tracker that follows it reports
+   it as speed; the flow log says `the light on the floor moves` when that was caught, and `light=` counts the samples
+   that came from the whole picture instead. More than 5 cm with `light=0` means nothing caught it: fly no measured
+   legs in that light (measured-bars 154).
 4. **Let one dive measure the floor.** `arati set_depth --target -0.7`, or as deep as the pool
    allows: at least 0.5 m of change, over flat floor. The flow log says `the dive says the floor is ... m down`, and
    `ros2 topic echo --once /arati/flow/height_source` says `dive` when it is surer than the typed

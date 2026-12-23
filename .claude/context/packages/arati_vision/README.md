@@ -330,6 +330,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `flow/flow_features.py` | Which pixels the flow node may trust: corners, caustics, and the round trip. |
 | `flow/flow_floor.py` | FlowVelocityNode, part 3 of 5: what the floor itself says -- tile grid heading and lane lines. |
 | `flow/flow_frame.py` | The flow node's per-frame work: pick the points, wait for the motion, judge it. |
+| `flow/flow_light.py` | Flow under moving light: who the board hears, the tracker or the whole picture. |
 | `flow/flow_math.py` | pure functions for downward-camera optical-flow distance. |
 | `flow/flow_node.py` | the bottom camera AS A VELOCITY SENSOR. Our DVL substitute. |
 | `flow/flow_publish.py` | FlowVelocityNode, part 4 of 5: every topic the node writes, and its periodic log. |
@@ -340,6 +341,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `flow/scale_check.py` | Is the height that scales every flow velocity actually right? |
 | `flow/tile_grating.py` | The pool floor is a surveyed 2-D grating. Read it like an optical encoder. |
 | `flow/two_planes.py` | The floor's motion when something stands on it. |
+| `flow/whole_picture.py` | The floor's shift read from the whole picture at once, for when the light moves. |
 | `tracking/bytetrack.py` | ByteTrack wrapper using supervision.ByteTrack. |
 | `tracking/confidence.py` | Detection confidence as the vehicle's measure of how much to trust a box. |
 | `tracking/follower.py` | The fast rung: carry a box across the frames the detector has nothing for. |

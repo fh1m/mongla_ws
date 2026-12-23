@@ -272,8 +272,9 @@ def arguments() -> list:
                         'rescales every height silently -- measure it.'),
         DeclareLaunchArgument(
             'caustics', default_value='true',
-            description='flow: erode sun caustics and refuse a bare floor under them '
-                        '(false = always track the raw floor; A/B switch)'),
+            description='flow: erode sun caustics, refuse a bare floor under them, and read '
+                        'the floor from the whole picture when the tracker follows the '
+                        'light (false = always track the raw floor; A/B switch)'),
         DeclareLaunchArgument(
             'bank_forward', default_value='',
             description='checkpoint bank (.npz) preloaded into the FORWARD '
