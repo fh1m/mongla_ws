@@ -34,6 +34,7 @@ os.environ.setdefault('MAVLINK20', '1')
 
 from pymavlink import mavutil                                        # noqa: E402
 
+from arati_control.fc import packed_names
 from arati_control.fc.port_guard import PortGuard, PortBusy
 
 try:
@@ -690,6 +691,7 @@ def main(argv=None) -> int:
             path, **baud_kw,
             source_system=(sp.SOURCE_SYSID if sp else 255),
             source_component=(sp.SOURCE_COMPID if sp else 191))
+        packed_names.follow(conn)
     except Exception as exc:                                  # noqa: BLE001
         print(f'could not open {path}: {exc}', file=sys.stderr)
         if is_serial:

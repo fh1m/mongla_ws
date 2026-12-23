@@ -15,6 +15,7 @@ from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from arati_interfaces.msg import AratiState
 
 from arati_control import Arati
+from arati_control.fc import packed_names
 from arati_control.fc._srot_base import mavutil
 from arati_control.fc.port_guard import PortGuard
 from arati_control.fc.srot_fc import SrotFC
@@ -192,7 +193,7 @@ class SetupMixin:
         # survives re-enumeration. Serial only: the UDP class has no such option.
         if str(self._profile['conn']).startswith('/dev/'):
             baud_kw['autoreconnect'] = True
-        self.master  = mavutil.mavlink_connection(self._profile['conn'], **baud_kw)
+        self.master  = packed_names.follow(mavutil.mavlink_connection(self._profile['conn'], **baud_kw))
         # Bounded, and said out loud (issue #12, item 3). wait_heartbeat() with
         # no timeout hung the node forever after "Connecting" on a powered-but-
         # silent board or the wrong device, with no further log line.
@@ -323,8 +324,11 @@ class SetupMixin:
             self.get_logger().error(f'[NET  ] {fw_reason}')
         # SET_MESSAGE_INTERVAL is ACCEPTED even when clamped, so read back what
         # the board runs: a host loop sized for a rate it does not get (#615).
-        got = {mid: self.fc.message_interval_hz(mid) for mid in SROT_MESSAGE_RATES}
-        short = rate_shortfalls(SROT_MESSAGE_RATES, got)
+        # TUNNEL is a form, not a rate: a board without it answers DENIED and sends
+        # its named values plain.
+        asked = {mid: hz for mid, hz in SROT_MESSAGE_RATES.items() if mid != packed_names.TUNNEL}
+        got = {mid: self.fc.message_interval_hz(mid) for mid in asked}
+        short = rate_shortfalls(asked, got)
         for line in short:
             self.get_logger().warning(f'[SROT ] telemetry rate: {line}')
         if not short:

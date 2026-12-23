@@ -9,6 +9,8 @@ from __future__ import annotations
 import threading
 import time
 
+from arati_control.fc import packed_names
+
 
 class SrotStandaloneLink:
     """Opt-in link worker; never start alongside another reader on this master.
@@ -20,6 +22,7 @@ class SrotStandaloneLink:
 
     def __init__(self, fc):
         self.fc = fc
+        packed_names.follow(fc.master)
         self._stop = threading.Event()
         self._thread = None
         self._error = None

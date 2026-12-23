@@ -52,7 +52,7 @@ for _p in ('arati_control', 'arati_manager'):
         sys.path.insert(0, _q)
 
 from arati_control.nav_filter import DepthFilter, HeadingFilter   # noqa: E402
-from arati_control.fc import srot_protocol as sp                   # noqa: E402
+from arati_control.fc import packed_names, srot_protocol as sp                   # noqa: E402
 from arati_control.actuation_model import DSHOT_SPAN                   # noqa: E402,F401
 from arati_control import hold_score as hs                             # noqa: E402
 
@@ -66,7 +66,7 @@ def load(path):
     port -- so a message that decodes here decodes in flight, and one that does
     not, does not.
     """
-    conn = mavutil.mavlink_connection(path)
+    conn = packed_names.follow(mavutil.mavlink_connection(path))
     out = []
     while True:
         m = conn.recv_match(blocking=False)

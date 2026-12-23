@@ -661,7 +661,7 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
         # diagnose a workspace that ISN'T, and section A already reports a missing
         # arati_interfaces properly -- having the board section die of the same cause
         # would add a second, misleading FAIL and hide the actual board readings.
-        from .srot_connect import _load_srot_protocol
+        from .srot_connect import _load_srot_protocol, packed_names
         sp = _load_srot_protocol()
         if sp is None:
             out.append((FAIL, 'srot_protocol unavailable',
@@ -694,7 +694,7 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
 
     conn = None
     try:
-        conn = mavutil.mavlink_connection(port, **baud_kw)
+        conn = packed_names.follow(mavutil.mavlink_connection(port, **baud_kw))
         deadline = time.monotonic() + 6.0
         hb = None
         while time.monotonic() < deadline:

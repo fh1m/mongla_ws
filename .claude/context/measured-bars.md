@@ -212,6 +212,7 @@ is how `recommend()` happened.
 - [139. THE DOWNWARD PICTURE IS NOT A MIRROR: STARBOARD READ AS PORT (2026-12-23)](#139-the-downward-picture-is-not-a-mirror-starboard-read-as-port-2026-12-23)
 - [140. THE FLOOR'S DEPTH, MEASURED BY THE DIVE (2026-12-23)](#140-the-floors-depth-measured-by-the-dive-2026-12-23)
 - [141. THE HULL'S ACCELERATION WAS ON THE WRONG AXES (2026-12-23)](#141-the-hulls-acceleration-was-on-the-wrong-axes-2026-12-23) — *taken back*
+- [142. HOW FULL THE BOARD'S LINK IS (2026-12-23)](#142-how-full-the-boards-link-is-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -10865,3 +10866,29 @@ pressure settled which way depth runs.
 
 **Falsified by.** `tools/studies/accel_vs_depth.py` on a bag from a board at rev 25: a slope outside
 0.7 to 2.
+
+
+## 142. HOW FULL THE BOARD'S LINK IS (2026-12-23)
+
+Every frame in Bondor's logs of the pool session of 2026-12-18, counted by message with its real
+length on the wire, against the 11 520 bytes a second that 115200 baud can carry.
+
+| | share of the link |
+|---|---|
+| mean, all messages | 79 % |
+| the 99th percentile second | 95 to 96 % |
+| with `CTRL_TRACE` on | 95 %, the trace alone 26 % |
+| `NAMED_VALUE_FLOAT` alone | 43 %, about 5000 bytes a second |
+| `ATTITUDE` | 16 % |
+| `SCALED_IMU2` | 14 % |
+
+**What was done.** A named value was 30 bytes for a 4-byte number. The board packs them now for a
+listener that asks (`fc/packed_names.py`). The board's own packer, compiled, puts 103 values out
+at under 6.5 bytes each, headers included. At the same rates that is about 1100 bytes a second in place
+of 5000, and a link about 45 % full.
+
+**Not measured.** The 45 % is arithmetic from the two rows above. The link has not been measured
+with a board sending this form.
+
+**Falsified by.** `bytes_per_s` of `/arati/board_link` on a board that has the packer: above 6900 (60 %)
+with the trace off, or an `NV_DROP` that rises.
