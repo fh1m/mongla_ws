@@ -127,6 +127,7 @@ class FakeSrotBoard:
         self._depth_target = self.depth_m
         self._t_fly = None
         self.yaw = 0.0
+        self.gyro_z = 0.0              # rad/s, what the gyro reports
         self.received: list = []
         self._move = None              # (t_end, duration) of the running move
         self._stop = threading.Event()
@@ -229,7 +230,7 @@ class FakeSrotBoard:
         acc = (frd[1], frd[0], -frd[2])
         self._link.mav.scaled_imu2_send(
             self._boot_ms(), *(int(a) for a in acc),
-            int(droll * 1000), int(dpitch * 1000), 0, 0, 0, 0)
+            int(droll * 1000), int(dpitch * 1000), int(self.gyro_z * 1000), 0, 0, 0)
 
     def _battery(self):
         t = time.monotonic() - self._t0
@@ -251,7 +252,7 @@ class FakeSrotBoard:
         self._ascend()
         roll, pitch, droll, dpitch = self._rock()
         self._link.mav.attitude_send(self._boot_ms(), roll, pitch, self.yaw,
-                                     droll, dpitch, 0.0)
+                                     droll, dpitch, self.gyro_z)
         if self.bench_motion:
             self._imu(roll, pitch, droll, dpitch)
         self._link.mav.vfr_hud_send(0.0, 0.0, int(math.degrees(self.yaw)) % 360,

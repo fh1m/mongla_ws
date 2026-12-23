@@ -292,8 +292,18 @@ BOARD_CURRENT_NAME = 'VM_C'
 # NAMED_VALUE_FLOAT PH_STAT: kind + 4 * state + 16 * loss.
 HOLD_REPORT_NAME = 'PH_V'
 HOLD_STATUS_NAME = 'PH_STAT'
+# The same report as one message (srot #227, hold_record.h), sent beside the pair:
+# DEBUG_FLOAT_ARRAY, 10 Hz, and once with kind 0 when the hold stops. The pair arrives
+# in two halves, so its first report has no state yet; a board that sends this is
+# read from this alone. Fields: format, session, invocation, anchor, reacquisitions,
+# kind, state, loss, sigma (m), capture age (s, -1 none), evidence, capture (two halves).
+HOLD_RECORD_NAME = 'PH_REC'
+HOLD_RECORD_FORMAT = 1
+HOLD_RECORD_FIELDS = 13
+HOLD_EVIDENCE = ('unavailable', 'observed', 'predicted')
 HOLD_REPORT_MAX_AGE_S = 0.5
-HOLD_KINDS = ('none', 'pos_hold', 'hold_move')
+# 'move': a dive or a turn staying over its point (the board's MOVE_HOLD_XY).
+HOLD_KINDS = ('none', 'pos_hold', 'hold_move', 'move')
 HOLD_STATES = ('braking', 'holding', 'pilot', 'no_flow')
 HOLD_LOSSES = ('none', 'pose', 'heading', 'camera_gap', 'uncertainty', 'controller')
 BOARD_VELOCITY_MAX_AGE_S = 0.3        # three samples
@@ -339,7 +349,11 @@ FLOW_SOURCE_COMPID = 100          # MAV_COMP_ID_CAMERA
 # is not worth the link. A sample stamped ahead of now is a clock fault.
 FLOW_MAX_AGE_S = 0.4
 FLOW_MAX_AHEAD_S = 0.05
-FLOW_CONTROL_MAX_AGE_S = 0.22  # leave transport margin under Hengla's 250 ms settling gate
+# The oldest sample worth sending. The board applies each at its capture instant and
+# waits by itself for one under 250 ms before it settles; on its own hold code, samples
+# steadily 350 ms old hold a point within 14 cm in a current and 380 ms lose it
+# (measured-bars 147). A lower limit here ended legs the board would have flown.
+FLOW_CONTROL_MAX_AGE_S = 0.35
 
 # Absolute vs relative for MOVE_TURN p4. Absolute needs MAG_YAW_REF=1 on the board.
 TURN_RELATIVE = 0

@@ -173,3 +173,20 @@ def test_a_wall_clock_step_back_cannot_make_a_pre_ack_heartbeat_vouch():
     res = fc.move('move_forward', duration=3.0, gain=50.0)
     assert res.code == FAILED, res.reason
     assert 'unverified' in res.reason
+
+
+@pytest.mark.parametrize('verb,code', [('stop', SUCCEEDED), ('pause', FAILED)])
+def test_only_a_stop_is_done_when_the_board_is_disarmed(verb, code):
+    """A refused mission stops an unarmed board on its way out, and that read FAIL."""
+    fc = _fc_with_board('STABILIZE', armed=False)
+    master = fc.master
+    orig = master.mav.command_long_send
+
+    def send(*a):
+        orig(*a)
+        master.messages['COMMAND_ACK'] = _ack(sp.ACK_ACCEPTED)
+        master.messages['HEARTBEAT'] = _hb('STABILIZE', armed=False, t=time.time() + 0.01)
+    master.mav.command_long_send = send
+    res = fc.move(verb, **({'duration': 0.1} if verb == 'pause' else {}))
+    assert res.code == code and 'disarmed' in res.reason.lower()
+    assert _moves_sent(fc), 'the stop still goes out: the heartbeat before it may be old'

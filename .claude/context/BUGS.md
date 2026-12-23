@@ -1765,6 +1765,52 @@ nothing to track. On real shaded clips at 0.3 of the light with noise 12, 15 % o
 now all do (measured-bars 145). The check takes the noise off first.
 `test_flow_sun_caustics.py` holds it. **Not covered:** a real dark pool.
 
+### B-174: a hull at rest read as a blind camera `REPRODUCED 2026-12-23` **FIXED**
+
+`arati travel` and the travelled line on every move took the localization flow, which refuses motion
+under its noise floor. A hull held still therefore had no samples: `travel --phase mark` said NOT
+MEASURING, and every pause counted as blind time. The path now takes the control flow the board
+steers on, which says zero at rest, and falls back to the other only when that one is quiet.
+`test_flow_path_live.py`.
+
+### B-175: the camera clock fit stopped the flow worker for most of a second `MEASURED 2026-12-23` **FIXED**
+
+After a turn the flow node re-fits the offset between the camera's clock and the gyro's. The search
+interpolated the whole history at 201 lags on the thread that gives the board its camera speed: 0.83 to
+0.96 s on the dev box, where the board ends a measured leg after 0.4 s without a sample. In the
+rehearsal the leg after the first turn died, twice out of two. Now one correlation, 24 ms at worst,
+and the same answer to 0.004 us (measured-bars 147). `test_flow_timing.py` bounds its CPU time.
+**Not timed on Kutum**, which is slower.
+
+### B-176: measured legs were missing from the mission scoreboard `REPRODUCED 2026-12-23` **FIXED**
+
+`move_distance`, `drive`, `vision_align`, `vision_move`, `locate`, `mission_reset`,
+`calibrate_depth` and `motor_test` have no method of their own on the mission object, so they
+fell through to the client and left no row, failed ones included. `bottom_track` showed its pauses and
+turns and none of its legs. Every verb now goes through the same recorded call.
+`test_scoreboard.py`.
+
+### B-177: a pause in POS_HOLD was always reported as not held `REPRODUCED 2026-12-23` **FIXED**
+
+Two causes. The board's own hold reports from just before and after the pause were judged as part of
+it, and the first report came in two messages, so its first half had no state yet. The host now
+judges only the pause's own reports, and reads `PH_REC` (srot #227), which is the whole report in one
+message; the old pair is read only from a board that does not send it. With
+`require_xy=true` such a pause failed. `test_pause_holds_one_point.py`; the layout is held to the
+firmware by `test_srot_protocol_drift.py`.
+
+### B-178: the host threw away camera speeds the board could still steer on `MEASURED 2026-12-23` **FIXED**
+
+Samples over 0.22 s old were not sent, although the board applies each one at its capture instant and
+takes them up to 0.4 s. Three dropped in a row ended a leg as LOST_VELOCITY. The limit is now
+0.35 s, the oldest the board's hold code still holds a point on (measured-bars 147).
+
+### B-179: the scorer started a leg up to 0.3 s late `MEASURED 2026-12-23` **FIXED**
+
+`bottom_track_score.py` began a leg at the board's first move report, which comes up to 0.3 s after the
+move does. On the 20 deg/s arc that is up to 6 degrees of heading: 3.7 cm of error over a 62 cm chord,
+0.3 cm once the start is taken one report period earlier. Its self-test has the case.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client

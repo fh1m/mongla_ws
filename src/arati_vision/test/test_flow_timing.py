@@ -197,6 +197,37 @@ class TestTimeOffset:
         est._max_lag_s = 0.05
         assert est.estimate() is None
 
+    def test_it_is_the_direct_correlation(self):
+        """The one-pass correlation against its definition, lag by lag."""
+        est = self._est(0.037)
+        got = est.estimate()
+        it, iv = (np.array(c) for c in zip(*est._img))
+        gt, gv = (np.array(c) for c in zip(*est._gyro))
+        lo, hi = max(it[0], gt[0]) + 0.2, min(it[-1], gt[-1]) - 0.2
+        grid, lags = np.arange(lo, hi, 0.002), np.arange(-100, 101) * 0.002
+        a = np.interp(grid, it, iv)
+        corr = [np.corrcoef(a, np.interp(grid + lag, gt, gv))[0, 1] for lag in lags]
+        k = int(np.argmax(corr))
+        ym, y0, yp = corr[k - 1:k + 2]
+        assert got == pytest.approx(-(lags[k] + 0.001 * (ym - yp) / (ym - 2 * y0 + yp)), abs=1e-7)
+        assert est.peak_correlation == pytest.approx(y0, abs=1e-9)
+
+    def test_a_full_history_does_not_stop_the_flow_worker(self):
+        """It runs on the thread that gives the board its camera speed, which ends a
+        measured leg after 0.4 s without one. The old search took over 0.5 s of CPU."""
+        import time
+        est = self._est(0.040, secs=130.0)
+        t0 = time.thread_time()
+        assert est.estimate() is not None
+        assert time.thread_time() - t0 < 0.2
+
+    def test_a_slow_history_is_cut_to_its_newest_part(self):
+        """Station-keeping gives a sample or two a second: the buffer then spans
+        most of an hour, and the fit's cost grew with the span."""
+        est = self._est(0.040, secs=600.0, img_hz=5.0, gyro_hz=10.0, freq=0.2)
+        assert est.estimate() is not None
+        assert est._n * 0.002 < 140.0
+
     def test_quality_separates_a_sharp_peak_from_a_broad_one(self):
         """A high correlation with a flat top means the LAG is poorly
         determined even though the signals agree. Peak height alone would call

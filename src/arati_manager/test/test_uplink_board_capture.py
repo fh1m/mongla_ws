@@ -152,7 +152,7 @@ def test_direct_flow_board_receives_only_stamped_camera_component():
     n.fc.master.mav = mavutil.mavlink.MAVLink(wire, srcSystem=255, srcComponent=191)
     n._on_odom_uplink(_odom(_now(-0.06)))
     assert wire.getvalue() == b''
-    n._on_flow_uplink(_odom(_now(-0.3), frame='arati'))
+    n._on_flow_uplink(_odom(_now(-0.38), frame='arati'))
     n._on_flow_uplink(_odom(_now(0.001), frame='arati'))
     n._on_flow_uplink(_odom(_now(-0.05), frame='dwn_cam'))
     assert 'flow frame' in n.vel_uplink_status_publisher.msgs[-1].data

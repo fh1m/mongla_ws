@@ -108,7 +108,7 @@ def control_flow_decision(status, samples, t_start: float, t_end: float) -> tupl
                        'a measured leg would end LOST_VELOCITY.')
     return True, (f'ok control flow: {len(distinct)} distinct samples in '
                   f'{t_end - t_start:.0f} s, the board\'s sample never older than '
-                  f'{worst:.2f} s (limit {limit:.2f} s){extra}')
+                  f'{worst:.2f} s ({where}; limit {limit:.2f} s){extra}')
 
 
 def _flow_samples(node, seconds: float):

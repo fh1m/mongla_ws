@@ -255,15 +255,12 @@ class SrotUplink:
                 capture_us = int(msg.time_usec)
             except (AttributeError, TypeError, ValueError):
                 return
-            if all(math.isfinite(v) and v >= 0 for v in vals):
+            if all(math.isfinite(v) and v >= 0 for v in vals) and \
+                    getattr(self, '_hold_record', None) is None:
                 self._hold_report = (vals, capture_us, time.monotonic())
-                history = getattr(self, '_hold_history', None)
-                if history is None:
-                    import collections
-                    history = self._hold_history = collections.deque(maxlen=1200)
                 report = self.hold_report()
                 if report is not None:
-                    history.append((self._hold_report[2], report))
+                    self._keep_hold(self._hold_report[2], report)
             return
         if name == sp.BOARD_CURRENT_NAME:
             try:
@@ -285,6 +282,38 @@ class SrotUplink:
             return
         self._board_velocity = (board_us, vals[0], vals[1], vals[2], time.monotonic())
 
+    def _keep_hold(self, heard: float, report: dict) -> None:
+        history = getattr(self, '_hold_history', None)
+        if history is None:
+            import collections
+            history = self._hold_history = collections.deque(maxlen=1200)
+        history.append((heard, report))
+
+    def note_hold_record(self, msg) -> None:
+        """Reader-thread hook: the board's PH_REC, a whole hold report in one message."""
+        try:
+            d = [float(v) for v in list(msg.data)[:sp.HOLD_RECORD_FIELDS]]
+        except (AttributeError, TypeError, ValueError):
+            return
+        if (len(d) < sp.HOLD_RECORD_FIELDS or not all(math.isfinite(v) for v in d)
+                or d[0] != sp.HOLD_RECORD_FORMAT):
+            return
+        heard = time.monotonic()
+        kind, state, loss, evidence = (int(d[k]) for k in (5, 6, 7, 10))
+        if kind == 0:                          # the exit record: nothing is held any more
+            self._hold_record = (None, heard)
+            return
+
+        def named(names, code):
+            return names[code] if 0 <= code < len(names) else 'unknown'
+        report = {'anchor': int(d[3]), 'reacquisitions': int(d[4]), 'sigma_m': d[8],
+                  'capture_board_s': ((int(d[11]) << 24) | int(d[12])) * 1e-6, 'age_s': 0.0,
+                  'kind': named(sp.HOLD_KINDS, kind), 'state': named(sp.HOLD_STATES, state),
+                  'loss': named(sp.HOLD_LOSSES, loss), 'invocation': int(d[2]),
+                  'evidence': named(sp.HOLD_EVIDENCE, evidence)}
+        self._hold_record = (report, heard)
+        self._keep_hold(heard, report)
+
     def hold_report(self) -> Optional[dict]:
         """Which point a flow hold is holding, or None when none runs.
 
@@ -292,6 +321,12 @@ class SrotUplink:
         'kind', 'state', 'loss'}: names from srot_protocol.HOLD_*; 'unknown'
         when PH_STAT is absent or out of range, never a guess.
         """
+        record = getattr(self, '_hold_record', None)
+        if record is not None:
+            report, heard = record
+            age = time.monotonic() - heard
+            return (None if report is None or age > sp.HOLD_REPORT_MAX_AGE_S
+                    else dict(report, age_s=age))
         got = getattr(self, '_hold_report', None)
         if got is None:
             return None

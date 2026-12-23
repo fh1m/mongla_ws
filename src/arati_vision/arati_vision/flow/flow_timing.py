@@ -291,6 +291,11 @@ def interval_midpoint(t_start: float, t_end: float) -> float:
     return 0.5 * (float(t_start) + float(t_end))
 
 
+# The newest seconds the offset is fitted on: what the image buffer below holds at
+# the 30 Hz the flow runs at. Slower samples would stretch it to most of an hour.
+TD_WINDOW_S = 4096 / 30.0
+
+
 class TimeOffset:
     """Camera<->gyro offset by trace correlation with a parabolic peak fit.
 
@@ -403,22 +408,32 @@ class TimeOffset:
         # scale sample the peak's flat top instead of its curvature, so the
         # vertex is fitted to noise. Coarse steps + a fine grid + the parabola
         # is the combination that wins.
-        grid = np.arange(lo, hi, 0.002)
-        if len(grid) < 20:
+        #
+        # The lags are whole steps of that grid, so the gyro is interpolated once
+        # and slid along it, not again at each lag: this runs on the flow worker,
+        # and 200 interpolations of the whole window stopped the board's camera
+        # speed for a second after a turn (BUGS B-175).
+        lo = max(lo, hi - TD_WINDOW_S)
+        n = int(math.ceil((hi - lo) / step_s))
+        if n < 20:
             return None
-        a = np.interp(grid, it, iv)
+        a = np.interp(lo + step_s * np.arange(n), it, iv)
         a = a - a.mean()
         na = np.linalg.norm(a)
         if na < 1e-9:
             return None
 
-        lags = np.arange(-self._max_lag_s, self._max_lag_s + step_s, step_s)
-        corr = np.empty(len(lags))
-        for k, lag in enumerate(lags):
-            b = np.interp(grid + lag, gt, gv)
-            b = b - b.mean()
-            nb = np.linalg.norm(b)
-            corr[k] = float(a @ b) / (na * nb) if nb > 1e-9 else 0.0
+        m = int(round(self._max_lag_s / step_s))
+        lags = step_s * np.arange(-m, m + 1)
+        g = np.interp(lo + step_s * np.arange(-m, n + m), gt, gv)
+        g = g - g.mean()                      # keeps the running sums below small
+        size = 1 << (len(g) - 1).bit_length()      # no lag runs past the end of g
+        dot = np.fft.irfft(np.fft.rfft(g, size) * np.conj(np.fft.rfft(a, size)), size)[:2 * m + 1]
+        s1 = np.concatenate(([0.0], np.cumsum(g)))
+        s2 = np.concatenate(([0.0], np.cumsum(g * g)))
+        w1, w2 = s1[n:] - s1[:-n], s2[n:] - s2[:-n]
+        nb = np.sqrt(np.maximum(w2 - w1 * w1 / n, 0.0))
+        corr = np.where(nb > 1e-9, dot / (na * np.maximum(nb, 1e-9)), 0.0)
 
         k = int(np.argmax(corr))
         if k == 0 or k == len(corr) - 1:
@@ -435,7 +450,7 @@ class TimeOffset:
         # See the sign note above: the peak sits at lag = -td.
         self._td = -float(lags[k] + delta * step_s)
         self._peak_corr = float(y0)
-        self._n = len(grid)
+        self._n = n
         # QUALITY = how high the peak is AND how much it stands out. A high
         # correlation with a flat top means the lag is poorly determined even
         # though the signals agree, so prominence against the body of the

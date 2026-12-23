@@ -2,7 +2,7 @@
 
 The board's timed hold can lose the point on flow, keep depth and heading
 and still end on time; a re-taken point is a new origin. The result must say
-which, from PH_V / PH_STAT, and `require_xy` must fail anything less.
+which, from PH_REC (PH_V / PH_STAT on older boards), and `require_xy` must fail anything less.
 """
 import types
 
@@ -132,3 +132,53 @@ def test_a_capture_time_going_back_is_not_held():
     reports = _span(31)
     reports[20] = (reports[20][0], dict(reports[20][1], capture_board_s=999.0))
     assert not xy_held(reports, 3.0)[0]
+
+
+def test_the_boards_own_hold_around_the_pause_is_not_the_pause():
+    """In POS_HOLD the board reports that hold until the pause begins and again after it
+    ends. Those reports made every pause of bottom_track read NOT held."""
+    before = [(-0.1, _r(kind='pos_hold', anchor=6))]
+    after = [(5.1 + 0.1 * i, _r(kind='pos_hold', anchor=8)) for i in range(3)]
+    held, why = xy_held(before + _span(51, anchor=7) + after, 5.0)
+    assert held, why
+    # The pilot's hold in the middle, or for half of the pause, is still not it.
+    middle = _span(51, anchor=7)
+    middle[25] = (2.5, _r(kind='pos_hold', anchor=7))
+    assert not xy_held(middle, 5.0)[0]
+    assert not xy_held(before + _span(25, anchor=7) + after, 5.0)[0]
+
+
+def _rec(anchor=3, reacq=2, kind=2, state=1, loss=4, sigma=0.021, capture=(1 << 24) + 5,
+         evidence=1, **kw):
+    data = [1.0, 77.0, 9.0, anchor, reacq, kind, state, loss, sigma, 0.04, evidence,
+            capture >> 24, capture % (1 << 24)] + [0.0] * 45
+    for k, v in kw.items():
+        data[int(k[1:])] = v
+    return types.SimpleNamespace(name=b'PH_REC', data=data)
+
+
+def test_a_hold_record_is_whole_from_its_first_report():
+    up = _Uplink({})
+    up.note_hold_record(_rec())
+    up.note_board_velocity(_ph(4, 0, 0.01))           # the pair of the same report: not a second one
+    (_, hr), = up.hold_reports_since(0.0)
+    assert (hr['anchor'], hr['reacquisitions'], hr['invocation']) == (3, 2, 9)
+    assert (hr['kind'], hr['state'], hr['loss']) == ('hold_move', 'holding', 'uncertainty')
+    assert hr['evidence'] == 'observed' and hr['sigma_m'] == 0.021
+    assert abs(hr['capture_board_s'] - ((1 << 24) + 5) * 1e-6) < 1e-9
+    assert up.hold_report()['anchor'] == 3
+
+
+def test_the_exit_record_ends_the_hold():
+    up = _Uplink({})
+    up.note_hold_record(_rec())
+    up.note_hold_record(_rec(kind=0))
+    assert up.hold_report() is None and len(up.hold_reports_since(0.0)) == 1
+
+
+def test_a_record_we_do_not_know_is_not_read():
+    up = _Uplink({})
+    up.note_hold_record(_rec(_0=2.0))                  # another format
+    up.note_hold_record(_rec(_8=float('nan')))
+    up.note_hold_record(types.SimpleNamespace(name=b'PH_REC', data=[1.0]))
+    assert up.hold_report() is None and not up.hold_reports_since(0.0)

@@ -153,6 +153,8 @@ import math
 import os
 import time as _time
 
+from arati_control import COMMANDS
+
 from .model_context import ModelRegistry
 from .dsl_cameras import CameraMixin
 from .dsl_detections import SeeMixin
@@ -716,6 +718,10 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, C
             def _send_with_log(cmd, **fields):
                 return self._send(cmd, **fields)
             return _send_with_log
+        if name in COMMANDS and not hasattr(type(self.client), name):
+            # A verb with no method here still goes on the scoreboard: a measured
+            # leg went past it, so a run's most important rows were missing.
+            return lambda **fields: self._send(name, **fields)
 
         attr = getattr(self.client, name)
         if not callable(attr):

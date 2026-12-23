@@ -217,6 +217,7 @@ is how `recommend()` happened.
 - [144. A CHANGED THRUSTER IS RELEARNT IN SECONDS, FROM THE SIGN OF THE MISS (2026-12-23)](#144-a-changed-thruster-is-relearnt-in-seconds-from-the-sign-of-the-miss-2026-12-23)
 - [145. A DIM FLOOR WAS LOST BECAUSE ITS NOISE READ AS SUN (2026-12-23)](#145-a-dim-floor-was-lost-because-its-noise-read-as-sun-2026-12-23)
 - [146. MOTION BLUR DOES NOT COST THE FLOW TRACKER ANYTHING THAT MATTERS (2026-12-23)](#146-motion-blur-does-not-cost-the-flow-tracker-anything-that-matters-2026-12-23)
+- [147. THE WHOLE MEASURED MISSION, REHEARSED OVER A DRAWN FLOOR AND SCORED (2026-12-23)](#147-the-whole-measured-mission-rehearsed-over-a-drawn-floor-and-scored-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11047,3 +11048,51 @@ water. It says nothing about the detector, which blur does hurt.
 
 **Falsified by.** Flow error growing with exposure on a taped leg.
 Reproduce the rendered half: `tools/studies/synthetic_floor.py --blur`.
+
+
+## 147. THE WHOLE MEASURED MISSION, REHEARSED OVER A DRAWN FLOOR AND SCORED (2026-12-23)
+
+**Question.** Does the chain from the picture to the board's measured leg work as one: flow node,
+manager, MAVLink, mission runner, recorder, scorer? Each had tests; nothing had run them together.
+
+**Method.** `tools/bench/rehearse_run.sh bottom_track`. A stand-in board draws the floor from where its
+hull truly is, through the vehicle's own lens calibration and flat port, and steers only on the
+camera speed it receives over MAVLink. It writes the true places the way a tape is written down, and
+`bottom_track_score.py` grades the bag against them on the bars of section 131, which were not touched.
+Dev box, simulated board.
+
+| `bottom_track`, 12 legs | still water | 5 cm/s current to starboard |
+|---|---|---|
+| flow against the true place, ten straight legs | 3 mm at worst | 2 mm at worst |
+| the same, slow arc / 20 deg/s arc | 9 / 15 mm | 5 / 13 mm |
+| farthest off a straight leg's line | 17 mm | 20 mm |
+| closures: box, square, out and back | 4, 14, 2 mm | 1, 236, 1 mm (the turns let it drift: srot #254) |
+| measurement, hold, route | PASS | PASS |
+| arrival | PASS | FAIL: an arc is open loop, and the current took it 74 cm |
+
+**What it found first**, each in no unit test: BUGS B-174 to B-179. Two have numbers behind them.
+
+*The camera clock fit.* 201 interpolations of the whole history against one correlation, 60 random
+cases: the same offset to 0.004 us, the same refusals, worst CPU 548 to 696 ms before and 20 to 24 ms
+after (dev box).
+
+*How old a sample is still worth sending.* The firmware's own hold (`pos_hold.h`), a camera every 34 ms, a
+steady current, 30 s:
+
+| sample age | worst distance from the point after 5 s |
+|---|---|
+| 80 to 150 ms | 0.3 cm |
+| 200 ms | 0.6 cm |
+| 250 ms | 10 cm |
+| 350 ms | 13 cm |
+| 380 ms | the point is lost |
+
+So `FLOW_CONTROL_MAX_AGE_S` is 0.35, from 0.22: a wobble of 10 cm beats a leg that ends. It is a ceiling, not
+a target. Under 200 ms is what holds a point.
+
+**Not shown.** Both ends share the lens model, so a wrong calibration cannot show. The hull is a
+first-order lag, level, with no thrusters: nothing here is about tuning. The floor is flat, evenly lit
+and sharp. No sample rate or age on Kutum was measured. On a loaded PC legs were lost to samples
+that came late, before the 0.35 s limit.
+
+**Falsified by.** A leg in water whose tape and flow path disagree by more than its bar.

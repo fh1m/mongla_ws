@@ -77,6 +77,11 @@ def xy_held(reports, duration):
     """
     if not reports:
         return False, 'no flow hold reported (depth and heading only)'
+    # The board in POS_HOLD reports that hold until the pause begins and again once
+    # it ends: those are not the pause, and the span below still has to cover it.
+    ours = [i for i, (_, r) in enumerate(reports) if r['kind'] == 'hold_move']
+    if ours:
+        reports = reports[ours[0]:ours[-1] + 1]
     kinds = {r['kind'] for _, r in reports}
     if kinds != {'hold_move'}:
         # A pause runs the board's HOLD move; a pos_hold or unknown kind is the

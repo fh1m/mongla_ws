@@ -25,14 +25,37 @@ configured rates, not a plant. Run it, then bring the stack up on it:
     ros2 run arati_planner mission <name> --countdown 0
     kill -USR1 <pid>                                 # the kill-switch shot
 
+With `--floor` it also has a floor and a downward camera, so measured legs run:
+
+    python3 tools/bench/rehearse_board.py --floor 1.5 &       # pool depth, metres
+    ros2 launch arati_manager bringup.launch.py vision:=false \\
+        mav_device:=udpin:127.0.0.1:14555
+    ros2 run arati_vision flow_node --ros-args <the parameters it prints>
+    ros2 run arati_planner arati move_distance --target 1.0 --target_name surge
+
+The camera draws the floor from where the hull truly is. `move_distance`,
+`pause` and POS_HOLD steer only on the camera speed that comes back over
+MAVLink, so a wrong sign, scale or a lost sample anywhere between the picture
+and the board ends in the wrong true place, which is printed after every move.
+The hull is a first-order lag, not a plant: this checks the wiring and the
+units, never the tuning.
+
+`--truth FILE` writes the same true places the way a tape is written down, so a
+rehearsal is graded by the pool day's own scorer. Record beside it with `ros2 bag
+record -s mcap -a --include-hidden-topics`, then:
+
+    python3 tools/pool/bottom_track_score.py BAG FILE
+
     python3 tools/bench/rehearse_board.py --self-test
 """
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import signal
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -43,6 +66,17 @@ from fake_srot_board import ML                                    # noqa: E402
 
 DEPTH_RATE_MPS = 0.10
 YAW_RATE_DPS = 45.0
+
+MOVE_DISTANCE, MOVE_ARC, MOVE_HOLD, MODE_POS_HOLD = 10, 9, 7, 16
+VELOCITY_LOST = 3              # MOVE_DETAIL_VELOCITY_LOST
+FLOW_COMPID = 100              # only the camera component's samples are taken
+FLOW_MAX_AGE_S = 0.4
+FULL_SPEED_MPS = 0.5           # a timed move at gain 1
+HULL_LAG_S = 0.4
+HOLD_GAIN, HOLD_TRIM = 1.0, 0.4    # m/s asked per metre left, and per metre-second
+HOLD_TRIM_M = 0.1
+ARRIVED_M, ARRIVED_MPS, ARRIVED_S = 0.02, 0.02, 0.5
+CAMERA_HZ = 30.0
 
 
 class RehearsalBoard(fake.FakeSrotBoard):
@@ -119,6 +153,360 @@ class RehearsalBoard(fake.FakeSrotBoard):
         super()._telemetry()
 
 
+class TruthFile:
+    """Where the hull truly went, as `tools/pool/bottom_track_score.py` takes a tape.
+
+    A closure is any run of straight legs whose plan returns to its start: the first
+    from the first leg, the next from the leg after it."""
+
+    def __init__(self, path=None):
+        self.path, self.legs, self.holds, self._plan = path, [], {}, []
+
+    def leg(self, went, planned, heading_deg):
+        self.legs.append({'forward_m': went[0], 'right_m': went[1],
+                          'planned': {'forward_m': planned[0], 'right_m': planned[1]}})
+        h, straight = math.radians(heading_deg), min(map(abs, planned)) < 1e-9
+        self._plan.append((planned[0] * math.cos(h) - planned[1] * math.sin(h),
+                           planned[0] * math.sin(h) + planned[1] * math.cos(h)) if straight else None)
+        self.write()
+
+    def hold(self, drift_m):
+        if self.legs:                       # the worst pause after that leg
+            k = len(self.legs)
+            self.holds[k] = max(drift_m, self.holds.get(k, 0.0))
+            self.write()
+
+    def closures(self):
+        out, first = [], 0
+        while first < len(self._plan):
+            n = e = 0.0
+            for k in range(first, len(self._plan)):
+                if self._plan[k] is None:
+                    break
+                n, e = n + self._plan[k][0], e + self._plan[k][1]
+                if k > first and math.hypot(n, e) < 0.05:
+                    out.append({'name': f'loop {len(out) + 1}', 'legs': [first + 1, k + 1]})
+                    first = k
+                    break
+            first += 1
+        return out
+
+    def write(self):
+        if self.path:
+            Path(self.path).write_text(json.dumps({
+                'closures': self.closures(), 'legs': self.legs,
+                'holds': [{'after_leg': k, 'drift_m': d} for k, d in sorted(self.holds.items())],
+            }, indent=1))
+
+
+class FloorBoard(RehearsalBoard):
+    """The rehearsal board over a floor: it moves, and steers on the camera alone."""
+
+    def __init__(self, port: int, *, drift=(0.0, 0.0), truth=None, **kw):
+        super().__init__(port, **kw)
+        self.truth = TruthFile(truth)
+        self._prim, self._t_report = -1, 0.0
+        self.behaviour_rev = 25            # POS_HOLD is 23; every IMU vector in the hull's axes
+        self.named.update({'DIST_CAP': 1.0, 'FLOW_CAP': 1.0})
+        self.drift = drift                 # m/s, floor frame (right, ahead)
+        self.pos = [0.0, 0.0]              # true, floor frame: right, ahead at heading 0
+        self.vel = [0.0, 0.0]              # true, body frame: forward, starboard
+        self.counts = {'VEL_OK': 0, 'VEL_REJ': 0, 'VEL_DLV': 0, 'VEL_RPL': 0}
+        self._flow = None                  # (capture us, vx, vy, heard monotonic)
+        self._gone = [0.0, 0.0]            # measured since the leg or hold began
+        self._trim_yaw = 0.0
+        self._trim = [0.0, 0.0]            # m/s, what a steady current takes
+        self._anchor = 0                   # which point a hold holds (PH_V)
+        self._leg = None                   # (axis, metres, cap)
+        self._timed = None                 # (forward, starboard) m/s
+        self._was_holding = self._home_mode = False
+        self._settled = self._t_step = self._start = None
+        self._t_counts = self._t_hold = 0.0
+        self._hold_kind = 0
+        take = self._link.recv_match
+
+        def watch(**kwargs):
+            m = take(**kwargs)
+            if m is not None and m.get_type() == 'VISION_SPEED_ESTIMATE':
+                self._on_flow(m)
+            return m
+        self._link.recv_match = watch
+
+    def _rock(self):
+        return 0.0, 0.0, 0.0, 0.0          # level: the drawn floor does not tilt
+
+    def _imu(self, *_):
+        self._link.mav.scaled_imu2_send(self._boot_ms(), 0, 0, -1000, 0, 0,
+                                        int(self.gyro_z * 1000), 0, 0, 0)
+
+    # What the camera says ------------------------------------------------- #
+
+    def _on_flow(self, m):
+        age = (self._boot_ms() * 1000 - int(m.usec)) * 1e-6
+        last = self._flow
+        if (m.get_srcComponent() != FLOW_COMPID or not -0.05 <= age <= FLOW_MAX_AGE_S
+                or (last and int(m.usec) <= last[0])):
+            self.counts['VEL_REJ'] += 1
+            return
+        self.counts['VEL_OK'] += 1
+        self.counts['VEL_DLV'] += 1
+        if last and (int(m.usec) - last[0]) * 1e-6 <= FLOW_MAX_AGE_S:
+            dt = (int(m.usec) - last[0]) * 1e-6
+            self._gone[0] += 0.5 * (last[1] + m.x) * dt
+            self._gone[1] += 0.5 * (last[2] + m.y) * dt
+        self._flow = (int(m.usec), float(m.x), float(m.y), time.monotonic())
+
+    def flow_fresh(self) -> bool:
+        return (self._flow is not None
+                and self._boot_ms() * 1e-3 - self._flow[0] * 1e-6 <= FLOW_MAX_AGE_S)
+
+    # Moves ---------------------------------------------------------------- #
+
+    def _on_command(self, m):
+        to = (m.get_srcSystem(), m.get_srcComponent())
+        if (m.command == ML.MAV_CMD_DO_SET_MODE and int(m.param2) == MODE_POS_HOLD
+                and not self.flow_fresh()):
+            self._ack(m.command, fake.ACK_DENIED, to=to)
+            return
+        move = m.command == fake.CMD_SROT_MOVE
+        prim = int(m.param1) if move else -1
+        if move:
+            self._prim = prim
+        if move and prim != fake.MOVE_STOP:
+            self._home_mode = self.mode == MODE_POS_HOLD
+        if prim == MOVE_DISTANCE and self.armed and not self.killed:
+            if not self.flow_fresh():
+                self._ack(m.command, fake.ACK_DENIED, to=to)
+                return
+            now, timeout = time.monotonic(), float(m.param5)
+            self.mode, self._requester = fake.MODE_AUTO, to
+            self._move = (now + timeout, timeout, True)       # until it arrives, a timeout
+            self._leg = (int(m.param4), float(m.param2), float(m.param3))
+            self._timed = self._settled = None
+            self._gone = [0.0, 0.0]
+            self._start = (list(self.pos), self.yaw)
+            self._ack(m.command, fake.ACK_IN_PROGRESS, 0, to=to)
+            return
+        super()._on_command(m)
+        if not move or self._move is None or prim == fake.MOVE_STOP:
+            return
+        self._leg = self._timed = None
+        self._gone = [0.0, 0.0]
+        self._start = (list(self.pos), self.yaw)
+        v = float(m.param3) * FULL_SPEED_MPS
+        ways = {0: (v, 0.0), 1: (-v, 0.0), 2: (0.0, -v), 3: (0.0, v), MOVE_ARC: (v, 0.0)}
+        self._timed = ways.get(prim)
+        if prim == MOVE_ARC:
+            start, duration = math.degrees(self.yaw), float(m.param2)
+            self._ramp = ('yaw', start, start + float(m.param4) * duration,
+                          time.monotonic(), duration)
+            self._arc = self._ramp
+        elif prim == MOVE_HOLD and self.flow_fresh():
+            self._leg = (0, 0.0, 0.2)
+            self._anchor += 1
+
+    def _fly(self):
+        super()._fly()
+        now = time.monotonic()
+        dt, self._t_step = (0.0 if self._t_step is None else now - self._t_step), now
+        holding = self.mode == MODE_POS_HOLD
+        if holding and not self._was_holding:
+            self._gone = [0.0, 0.0]
+            self._anchor += 1
+        self._was_holding = holding
+        want = [0.0, 0.0]
+        if self.armed and not self.killed:
+            if self._move is not None and self._leg is not None:
+                want = self._steer(*self._leg, dt)
+                self._judge_leg(now)
+            elif self._move is not None and self._timed is not None:
+                want = list(self._timed)
+            elif holding and self.flow_fresh():
+                want = self._steer(0, 0.0, 0.2, dt)
+        ramp = self._ramp
+        self.gyro_z = (math.radians((ramp[2] - ramp[1]) / ramp[4])
+                       if ramp is not None and ramp[0] == 'yaw' else 0.0)
+        for i in (0, 1):
+            self.vel[i] += (want[i] - self.vel[i]) * min(1.0, dt / HULL_LAG_S)
+        # What holds a current off is the current's, so it stays put as the hull turns
+        # (pos_hold.h keeps its integrals in the earth's frame too).
+        turned, self._trim_yaw = self.yaw - self._trim_yaw, self.yaw
+        s, c = math.sin(turned), math.cos(turned)
+        self._trim = [self._trim[0] * c + self._trim[1] * s, self._trim[1] * c - self._trim[0] * s]
+        s, c = math.sin(self.yaw), math.cos(self.yaw)
+        # The drift is the water's: it adds to the hull's own way through it.
+        self.pos[0] += (self.vel[0] * s + self.vel[1] * c + self.drift[0]) * dt
+        self.pos[1] += (self.vel[0] * c - self.vel[1] * s + self.drift[1]) * dt
+        if now - self._t_report >= 0.3 and self._move is not None:
+            self._t_report = now               # the move tracker's report (mav_stream.cpp)
+            state = {fake.MOVE_TURN: 3, fake.MOVE_DIVE: 4, MOVE_HOLD: 6}.get(self._prim, 1)
+            for name, v in (('MV_STATE', state), ('MV_PROG', 0.5), ('MV_TYPE', self._prim + 1)):
+                self._link.mav.named_value_float_send(self._boot_ms(), name.encode(), float(v))
+        if self._flow is not None and now - self._t_counts >= 0.2:
+            self._t_counts = now
+            for name, n in self.counts.items():
+                self._link.mav.named_value_int_send(self._boot_ms(), name.encode(), n)
+        # 2 = a timed hold move, 1 = POS_HOLD (movement::HoldReport), reported as
+        # task_mavlink does: the record, then the pair for older companions.
+        kind = (2 if self._move is not None and self._leg is not None and self._leg[1] == 0.0
+                else 1 if holding and self._move is None else 0)
+        if self._flow is not None and (kind != self._hold_kind or now - self._t_hold >= 0.1):
+            if kind or self._hold_kind:
+                self._report_hold(kind)
+            self._t_hold, self._hold_kind = now, kind
+
+    def _report_hold(self, kind):
+        capture, fresh = self._flow[0], self.flow_fresh()
+        age, state = self._boot_ms() * 1e-3 - capture * 1e-6, 1 if fresh else 3
+        data = [1.0, 1.0, self._anchor, self._anchor, 0.0, kind, state, 0.0, 0.01, age,
+                1.0 if fresh else 0.0, capture >> 24, capture % (1 << 24)]
+        self._link.mav.debug_float_array_send(self._boot_ms() * 1000, b'PH_REC', 0,
+                                              data + [0.0] * (58 - len(data)))
+        if kind:
+            self._link.mav.debug_vect_send(b'PH_V', capture, self._anchor, 0.0, 0.01)
+            self._link.mav.named_value_float_send(self._boot_ms(), b'PH_STAT', kind + 4.0 * state)
+
+    def _steer(self, axis, metres, cap, dt):
+        goal = [0.0, 0.0]
+        goal[axis] = metres
+        want = [0.0, 0.0]
+        for i in (0, 1):
+            left = goal[i] - self._gone[i]
+            ask = HOLD_GAIN * left + self._trim[i]
+            want[i] = max(-cap, min(cap, ask))
+            # Only near the point: wound up on the way, it carries the hull past the end.
+            if want[i] == ask and abs(left) < HOLD_TRIM_M:
+                self._trim[i] += HOLD_TRIM * left * dt
+        return want
+
+    def _judge_leg(self, now):
+        axis, metres, _ = self._leg
+        if metres == 0.0:
+            return                                  # a timed hold ends on its clock
+        if not self.flow_fresh():
+            self._ended()
+            self._move = self._leg = None
+            self._ack(fake.CMD_SROT_MOVE, fake.ACK_FAILED, 0, VELOCITY_LOST, to=self._requester)
+            self.mode = fake.MODE_DEPTH_HOLD
+            return
+        there = (abs(metres - self._gone[axis]) <= ARRIVED_M
+                 and math.hypot(*self._flow[1:3]) <= ARRIVED_MPS)
+        self._settled = (self._settled or now) if there else None
+        if there and now - self._settled >= ARRIVED_S:
+            self._move = (now, 1.0, False)
+
+    def _advance_move(self):
+        running = self._move
+        super()._advance_move()
+        if running is None or self._move is not None:
+            return
+        self._ended()
+        self._leg = self._timed = None
+        if self._home_mode and self.mode == fake.MODE_DEPTH_HOLD and self.flow_fresh():
+            self.mode = MODE_POS_HOLD
+
+    def _ended(self):
+        self._link.mav.named_value_float_send(self._boot_ms(), b'MV_STATE', 0.0)
+        ahead, right = self.moved()
+        print(f'TRUE {ahead:+.3f} m forward, {right:+.3f} m starboard, '
+              f'heading {math.degrees(self.yaw) % 360.0:.1f}', flush=True)
+        planned = None
+        if self._prim == MOVE_DISTANCE:
+            planned = (self._leg[1], 0.0) if self._leg[0] == 0 else (0.0, self._leg[1])
+        elif self._prim == MOVE_ARC:
+            # The chord of the arc asked for, from rest, in still water.
+            v, (_, h0, h1, _, secs) = self._timed[0], self._arc
+            n, step = 1000, secs / 1000
+            way = [(v * (1 - math.exp(-k * step / HULL_LAG_S)), math.radians((h1 - h0) * k / n))
+                   for k in range(n)]
+            planned = (sum(u * math.cos(h) for u, h in way) * step,
+                       sum(u * math.sin(h) for u, h in way) * step)
+        if planned is not None:
+            self.truth.leg((ahead, right), planned, math.degrees(self._start[1]))
+        elif self._prim == MOVE_HOLD:
+            self.truth.hold(math.hypot(ahead, right))
+
+    def moved(self):
+        """Truly moved since the last move began, in the body frame it began in."""
+        (x, y), h = self._start
+        dx, dy = self.pos[0] - x, self.pos[1] - y
+        return dx * math.sin(h) + dy * math.cos(h), dx * math.cos(h) - dy * math.sin(h)
+
+
+CALIBRATION = (Path(__file__).resolve().parents[2]
+               / 'src/arati_vision/config/calibration/pi_downward_1280x720.json')
+
+
+def flow_parameters(pool_m: float) -> dict:
+    """What flow_node is told on the vehicle: the calibration and the pool's depth."""
+    return {'calibration': CALIBRATION, 'pool_depth_m': pool_m,
+            'pool_depth_min_m': pool_m - 0.05, 'pool_depth_max_m': pool_m + 0.05}
+
+
+class FloorCamera:
+    """The downward camera's raw picture of a drawn floor, through its own lens and port.
+
+    Each pixel's ray comes from the shipped calibration and the flat-port model
+    the flow node undoes, so the node runs on its vehicle settings. Both ends
+    share that model: an error in the lens calibration itself cannot show here.
+    """
+
+    def __init__(self, kind='tiles', width=640, height=360):
+        import json
+
+        import numpy as np
+        from arati_vision.optics import rectifier_for
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'studies'))
+        from synthetic_floor import RES_M, make_floor
+        self.res = RES_M
+        self.floor = make_floor(kind, np.random.default_rng(5)).astype(np.uint8)
+        cal = json.loads(CALIBRATION.read_text())
+        K = np.diag([width / cal['image_width'], height / cal['image_height'], 1.0]) \
+            @ np.asarray(cal['camera_matrix'])
+        rect, K_rect, _ = rectifier_for(K, 'water', cal['distortion_coefficients'])
+        u, v = np.meshgrid(np.arange(width, dtype=float), np.arange(height, dtype=float))
+        flat = rect.rectify(np.stack([u.ravel(), v.ravel()], 1)).reshape(height, width, 2)
+        self.right = ((flat[..., 0] - K_rect[0, 2]) / K_rect[0, 0]).astype(np.float32)
+        self.ahead = (-(flat[..., 1] - K_rect[1, 2]) / K_rect[1, 1]).astype(np.float32)
+
+    def picture(self, x, y, height_m, heading):
+        """From floor point (x right, y ahead), bow at the top, heading clockwise."""
+        import cv2
+        s, c = math.sin(heading), math.cos(heading)
+        east = x + height_m * (self.ahead * s + self.right * c)
+        north = y + height_m * (self.ahead * c - self.right * s)
+        return cv2.remap(self.floor, east / self.res, self.floor.shape[0] / 2 - north / self.res,
+                         cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
+def film(board, pool_m: float, kind: str, stop) -> None:
+    """Publish what the downward camera sees until `stop` is set."""
+    import rclpy
+    from sensor_msgs.msg import Image
+    camera = FloorCamera(kind)
+    if not rclpy.ok():
+        rclpy.init()
+    node = rclpy.create_node('rehearsal_floor_camera')
+    pub = node.create_publisher(Image, '/arati/vision/downward/image_raw', 1)
+    try:
+        due = time.monotonic()
+        while not stop.is_set():
+            stamp = time.time()
+            img = camera.picture(4.0 + board.pos[0], -1.8 + board.pos[1],
+                                 max(0.1, pool_m + board.depth_m), board.yaw)
+            msg = Image(height=img.shape[0], width=img.shape[1], encoding='mono8',
+                        step=img.shape[1], data=img.tobytes())
+            msg.header.stamp.sec = int(stamp)
+            msg.header.stamp.nanosec = int(stamp % 1 * 1e9)
+            if not rclpy.ok():
+                return                              # Ctrl-C took the context first
+            pub.publish(msg)
+            due = max(due + 1.0 / CAMERA_HZ, time.monotonic())
+            stop.wait(max(0.0, due - time.monotonic()))
+    finally:
+        node.destroy_node()
+
+
 def self_test() -> int:
     board = RehearsalBoard(14599)
     board.depth_m = 0.0
@@ -153,10 +541,25 @@ def main() -> int:
     ap.add_argument('--depth-rate', type=float, default=DEPTH_RATE_MPS)
     ap.add_argument('--yaw-rate', type=float, default=YAW_RATE_DPS)
     ap.add_argument('--self-test', action='store_true')
+    ap.add_argument('--floor', type=float, metavar='POOL_DEPTH_M',
+                    help='draw a floor this deep under a downward camera')
+    ap.add_argument('--floor-kind', choices=('tiles', 'grain', 'lane'), default='tiles')
+    ap.add_argument('--drift', type=float, nargs=2, default=(0.0, 0.0), metavar=('RIGHT', 'AHEAD'),
+                    help='a current over the floor, m/s (with --floor)')
+    ap.add_argument('--truth', metavar='FILE',
+                    help='write where the hull truly went, for tools/pool/bottom_track_score.py')
     a = ap.parse_args()
     if a.self_test:
         return self_test()
-    board = RehearsalBoard(a.port, depth_rate=a.depth_rate, yaw_rate=a.yaw_rate).start()
+    rates = {'depth_rate': a.depth_rate, 'yaw_rate': a.yaw_rate}
+    if a.floor:
+        board = FloorBoard(a.port, drift=tuple(a.drift), truth=a.truth, **rates).start()
+        threading.Thread(target=film, args=(board, a.floor, a.floor_kind, threading.Event()),
+                         daemon=True).start()
+        print('flow_node: ' + ' '.join(f'-p {k}:={v}' for k, v in
+                                       flow_parameters(a.floor).items()), flush=True)
+    else:
+        board = RehearsalBoard(a.port, **rates).start()
     signal.signal(signal.SIGUSR1, lambda *_: (board.pull_kill(), print('KILL pulled', flush=True)))
     signal.signal(signal.SIGUSR2, lambda *_: (board.reset_kill(), print('KILL reset', flush=True)))
     print(f'rehearsal board on udpin:127.0.0.1:{a.port}; kill switch: kill -USR1 '

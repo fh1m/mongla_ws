@@ -108,3 +108,25 @@ def test_a_kutum_release_names_its_commit(tmp_path):
     deep.mkdir(parents=True)
     assert dsl_report._deployed_sha(str(deep)) == 'f2af35bd'
     assert dsl_report._deployed_sha(str(tmp_path.parent)) == ''
+
+
+def test_a_verb_without_its_own_method_is_on_the_scoreboard():
+    """`move_distance` fell through to the client, so bottom_track's scoreboard had
+    every pause and turn and not one measured leg, failed ones included."""
+    import pytest
+
+    class Client:
+        last_goal_id = 'abcdef0123'
+
+        def send(self, cmd, **fields):
+            if fields['target'] > 1.5:
+                raise RuntimeError('lost the floor')
+            return SimpleNamespace(success=True, message='completed', final_value=0.0, error_value=0.0)
+
+    m = _board([])
+    m.client = Client()
+    m.move_distance(target=1.0, target_name='surge')
+    with pytest.raises(RuntimeError):
+        m.move_distance(target=2.0, target_name='surge')
+    assert [(r['cmd'], r['success']) for r in m._scoreboard] == [
+        ('move_distance', True), ('move_distance', False)]
