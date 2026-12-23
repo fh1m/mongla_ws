@@ -174,6 +174,55 @@ def test_the_search_goes_a_metre_at_a_time_and_no_further_than_its_limit():
     assert hull.sent == [('leg', 1.0), ('leg', 1.0), ('leg', 0.5)]
 
 
+class _Turns(_Hull):
+    """A hull that turns, and one that is told a target is in sight after so many looks."""
+
+    def __init__(self, legs, heading=350.0, seen_on_look=None):
+        super().__init__(legs)
+        self.heading, self.looks, self.seen_on_look = heading, 0, seen_on_look
+
+    def head(self):
+        return self.heading
+
+    def yaw_right(self, by):
+        self.heading = (self.heading + by) % 360.0
+        self.sent.append(('turn', round(by)))
+
+    def yaw_left(self, by):
+        self.heading = (self.heading - by) % 360.0
+        self.sent.append(('turn', -round(by)))
+
+    def pause(self, _s):
+        self.looks += 1
+        self.sent.append(('look', round(self.heading)))
+
+    def seen(self):
+        return self.looks == self.seen_on_look
+
+
+def test_it_looks_to_each_side_before_every_metre_and_swims_straight_on():
+    hull = _Turns([(0, None)] * 2)
+    ahead = _ahead(hull, 1.0, look_deg=40.0)
+    ahead(hull, hull.seen)
+    assert hull.sent == [('turn', 40), ('look', 30), ('turn', -80), ('look', 310), ('turn', 40), ('leg', 1.0)]
+
+
+def test_a_sighting_to_the_side_ends_the_look_there_and_the_lane_is_found_again():
+    hull = _Turns([(0, None)] * 2, seen_on_look=1)
+    ahead = _ahead(hull, 4.0, look_deg=40.0)
+    ahead(hull, hull.seen)
+    assert hull.sent == [('turn', 40), ('look', 30)], 'nothing more is flown: it is in sight'
+    hull.heading, hull.sent = 47.0, []          # and the verb followed it further round
+    ahead.face_on()
+    assert hull.sent == [('turn', -57)] and hull.heading == 350.0
+
+
+def test_without_a_heading_it_only_goes_ahead():
+    hull = _Turns([(0, None)] * 2, heading=float('nan'))
+    _ahead(hull, 1.0, look_deg=40.0)(hull)
+    assert hull.sent == [('leg', 1.0)]
+
+
 def test_the_blind_leg_is_what_is_left_counting_what_the_verb_swam_itself():
     hull = _Hull([(0, None)] * 2)
     ahead = _ahead(hull, 14.0)

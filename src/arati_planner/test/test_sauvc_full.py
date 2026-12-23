@@ -207,8 +207,13 @@ def test_flares_follow_the_lora_order_else_bump_all(monkeypatch):
     assert any('no LoRa order' in m for m, _ in default.notes['flares'])
 
 
-def test_flares_are_off_by_default_and_say_so():
-    assert sauvc_full.SAUVC_FLARES_ENABLED is False
+def test_flares_are_flown_by_default():
+    assert sauvc_full.SAUVC_FLARES_ENABLED is True
+    assert 'task:flares' in _run().sent
+
+
+def test_flares_switched_off_say_so(monkeypatch):
+    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', False)
     d = _run()
     assert 'task:flares' not in d.sent
     assert any('skipped' in m for m, _ in d.notes['flares'])
@@ -230,7 +235,7 @@ def test_the_run_opens_with_the_budget_s_plan_on_the_scoreboard():
     case, so a skip later in the run can be read against the plan."""
     d = _run()
     plans = {k: v for k, v in d.notes.items() if k.startswith('plan:')}
-    assert list(plans) == ['plan:navigation', 'plan:target_acquisition'], plans
+    assert list(plans) == ['plan:navigation', 'plan:flares', 'plan:target_acquisition'], plans
     assert all(ok for (_msg, ok), in plans.values())
     assert plans['plan:navigation'][0][0].startswith(('full', 'fallback', 'skip'))
     s = d.sent
@@ -267,9 +272,21 @@ def _bump(res):
 @pytest.mark.parametrize('reason', ['LOST', 'TIMEOUT', 'DRIFTED', 'NO_CAMERA', 'FAILED'])
 def test_a_flare_not_reached_is_noted_and_nothing_moves_after(reason):
     d = _bump(VisionResult(ok=False, reason=reason))
-    assert d.sent == ['set_classes', 'vision_touch']
+    after = d.sent[d.sent.index('vision_touch') + 1:]
+    assert not [v for v in after if v != 'head'], after
     msg, ok = d.notes['flare_yellow'][-1]
     assert not ok and reason in msg and 'not pushed' in msg
+
+
+@pytest.mark.parametrize('ok', [True, False])
+def test_the_hull_faces_down_the_lane_again_after_each_flare(monkeypatch, ok):
+    order = []
+    monkeypatch.setattr(sauvc_full, 'Ahead', lambda *a, **k: SimpleNamespace(
+        face_on=lambda: order.append('faces the lane')))
+    d = _Rec()
+    d.vision.touch = lambda *a, **k: (order.append('touch'), VisionResult(ok, 'LOST'))[1]
+    sauvc_full.bump(d, 'flare_yellow')
+    assert order == ['touch', 'faces the lane']
 
 
 def test_a_push_is_reported_as_contact_attempted_not_knocked_off():
@@ -313,7 +330,8 @@ def test_the_flares_come_before_the_drums_that_stand_behind_them(monkeypatch):
 
 def test_a_flare_is_not_looked_for_past_the_band(monkeypatch):
     asked = []
-    monkeypatch.setattr(sauvc_full, 'Ahead', lambda arati, metres: asked.append(metres))
+    monkeypatch.setattr(sauvc_full, 'Ahead', lambda arati, metres, look_deg: (
+        asked.append(metres), SimpleNamespace(face_on=lambda: None))[1])
     d = _Rec(order=['red'])
     for swum in (0.0, 3.5, 6.0):
         d.travel = lambda swum=swum: _Travel(swum)

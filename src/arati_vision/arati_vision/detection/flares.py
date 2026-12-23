@@ -1,7 +1,7 @@
 """SAUVC's bump flares as detections, from the poles in the picture (`poles.py`).
 
 A model's box needs about 10 px of width, which a 16 mm flare has within 0.9 m. A pole is
-found down to 2 or 3 px, so at about 3 to 4 m (measured-bars §159). The names are the model's
+found down to 2 or 3 px, so at about 4 m (measured-bars §159). The names are the model's
 own (`flare_red`, `flare_yellow`, `flare_blue`), so nothing that uses a detection changes, and
 where the model has a box, the model's is kept: near by it is the better one.
 """
@@ -13,9 +13,9 @@ from .poles import find
 NAMES = ('flare_red', 'flare_yellow', 'flare_blue')
 TALL_BY_WIDE = 0.8 / 0.016      # a flare's height over its width (SAUVC rulebook)
 MISSING = 0.04                  # the share of the water's blue or green a flare lacks, at least
-PLAINLY = 0.15                  # a white pole never lacked this much (0.09 at most, of 41)
+PLAINLY = 0.15                  # a white pole never lacked this much (0.11 at most, of 21)
 LACKS = 0.4                     # below that, this much of the red it gains, at least: white, 0.17
-YELLOW_RED, RED_BLUE = 0.6, 1.5 # green missing over blue missing: about 0.4, 1.0 and 1.9 for the three
+YELLOW_RED, RED_BLUE = 0.58, 1.5 # green missing over blue missing: about 0.4, 1.0 and 1.9 for the three
 BESIDE_PX = 5                   # a pole this close to the model's box is the same one
 FOCAL_BY_WIDTH = 0.886          # the forward lens in water; it only places the horizon
 

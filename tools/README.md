@@ -210,6 +210,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `domain_gap.py` | The same model on STILLS it was trained from, and on VIDEO of the same run. |
 | `feature_murky_control.py` | ROOT-SIFT as a CONTROL against the recorded XFeat murky-clip table. |
 | `final7_from_duct_axes.py` | The seven action lines of the shell hull from its bores' own cylinders. |
+| `flare_reach.py` | How far a bump flare is found, named and ranged, drawn into real pool pictures. |
 | `floor_place_recognition.py` | Can the DOWNWARD camera recognise a place it has seen before? If it can, the bank becomes a waypoint memory: revisit a spot, recognise it, and hand the localiser a loop closure -- the one correction ... |
 | `fresh_bounds_check.py` | Feed the REAL detection stream into the real thresholds and see what happens. |
 | `gap_distribution.py` | The detection-gap distribution, measured at NATIVE FRAME RATE. |

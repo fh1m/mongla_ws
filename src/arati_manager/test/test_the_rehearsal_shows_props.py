@@ -116,3 +116,12 @@ def test_the_referee_calls_a_pole_only_when_the_hull_is_on_it(hull, yaw, depth, 
 
 def test_a_gate_is_not_a_thing_to_run_into():
     assert not rp.hits(('final_gate', 3.0, 0.0, 1.5, 1.5, 1.1), (0.0, 3.0), 0.0, -1.0)
+
+
+def test_a_flare_is_seen_from_four_metres_and_its_height_tells_its_range():
+    rays = rp.lens_rays(rp.CONFIG / 'pi_forward_1280x720.json')
+    at = lambda m: rp.flare_box(rays, (m, 0.3), 0.016, 0.8, -0.3, (0.0, 0.0), 0.0)  # noqa: E731
+    assert at(4.2) is None
+    far, near = at(3.8), at(1.9)
+    assert far[2] - far[0] < rp.MIN_PX, 'thinner than a model finds'
+    assert (near[2] - near[0]) / (far[2] - far[0]) == pytest.approx(2.0, rel=0.05)

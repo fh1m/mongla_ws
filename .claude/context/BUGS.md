@@ -1895,6 +1895,13 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-197: a flare was seen only from 0.9 m, and not at all 0.4 m to the side `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+A 16 mm pole is under a model's 10 px beyond 0.9 m, so the flares stayed off by default. **Fixed:** the detector node adds up
+along near-upright lines while a flare is asked for (`detection/poles.py`, `detection/flares.py`) and names one from 4 m in
+drawn pictures; the search looks to both sides before each metre (`Ahead(look_deg=)`); the flares are flown by default and
+need `shield_max_depth_m` of 1.35 (measured-bars 159). `test_flares_are_seen_from_far.py`.
+
 ### B-195: a drum off the gate's line was never found `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 
 The drum task swam 6 m straight on with only the downward camera, which sees 0.6 m to a side; the mat is 8 m wide and
@@ -2144,7 +2151,7 @@ so the score comes from outside video. Issue #604.
 still pushed into open water or the wrong flare. The push now needs an approach that
 reached contact range; any other outcome is noted with its reason, not pushed, and
 backs off (an operator abort moves no further). A push is noted as an attempt, since
-nothing observes the ball fall. Off by default (`SAUVC_FLARES_ENABLED`). Issue #607.
+nothing observes the ball fall. Issue #607.
 ### A depth floor that was set, but for another pool, passed the SAUVC preflight `SEEN 2026-12-04` **FIXED IN REVIEW**
 
 #622 made a `sauvc_*` start refuse an absent `shield_max_depth_m`, but any finite

@@ -311,12 +311,14 @@ with no summary line shows as *(no summary)* until it gets one.
 | `detection/contours.py` | Detections -> outlines. A box and a mask become the same thing here. |
 | `detection/detector.py` | Abstract Detector — every detection backend implements this. |
 | `detection/factory.py` | Pick a detector backend from the resolved model path. One seam, three callers. |
+| `detection/flares.py` | SAUVC's bump flares as detections, from the poles in the picture (`poles.py`). |
 | `detection/gpu.py` | single decision point for the .pt path on a dev box. |
 | `detection/hailo.py` | Hailo-8 detector backend: a compiled ``.hef`` behind the same `Detector` API. |
 | `detection/hailo_device.py` | The process's one Hailo VDevice, shared by every detector and XFeat anchor. |
 | `detection/hailo_seg.py` | `HailoSegDetector`: a raw segmentation HEF behind the same `Detector` API. |
 | `detection/hef_file.py` | What a `.hef` and its sidecar say about themselves, read without a device. |
 | `detection/messages.py` | Convert internal Detection objects to vision_msgs. |
+| `detection/poles.py` | Thin upright poles, found by adding up along their length. |
 | `detection/rangecrop.py` | Trade field of view for range, automatically, when the target is far. |
 | `detection/recorded.py` | Decode detection bags by their recorded schema, preserving legacy evidence. |
 | `detection/seg_decode.py` | Host-side decode of a RAW YOLOv8/v11-seg head, in the QUANTISED domain. |

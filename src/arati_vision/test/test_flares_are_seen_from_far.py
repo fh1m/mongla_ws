@@ -92,3 +92,39 @@ def test_the_models_own_box_is_kept():
     same = Detection(class_id=0, class_name='flare_red', score=0.6, xyxy=(302.0, 100.0, 308.0, 400.0))
     other = Detection(class_id=0, class_name='flare_red', score=0.6, xyxy=(402.0, 100.0, 408.0, 400.0))
     assert with_flares([model], [same, other]) == [model, other]
+
+
+# ── the detector node ──
+
+def _node(pitch=0.0, classes=('flare_red',), on=True):
+    import time
+
+    from arati_vision.detector_node import DetectorNode
+    node = object.__new__(DetectorNode)
+    node._flares_on, node._pending_allowlist = on, list(classes)
+    node._pitch = time.monotonic(), pitch
+    return node
+
+
+def test_the_node_searches_only_for_the_flares_its_classes_name():
+    frame = _with('flare_red', 3.0)
+    assert [d.class_name for d in _node()._find_flares(frame)] == ['flare_red']
+    assert _node(classes=['gate'])._find_flares(frame) == []
+    assert _node(classes=[])._find_flares(frame) == []
+    assert _node(on=False)._find_flares(frame) == []
+
+
+def test_the_node_uses_the_boards_pitch_while_it_is_fresh():
+    from sensor_msgs.msg import Imu
+    marks, node = _with('flare_red', 3.0, top=320.0, foot=470.0), _node()
+    assert node._find_flares(marks) == []
+    msg = Imu()
+    msg.orientation.w, msg.orientation.y = float(np.cos(0.1)), float(np.sin(0.1))   # nose up 0.2 rad
+    node._on_attitude(msg)
+    assert len(node._find_flares(marks)) == 1
+    node._pitch = node._pitch[0] - 1.0, node._pitch[1]
+    assert node._find_flares(marks) == [], 'an old one is not used'
+    msg.orientation_covariance[0] = -1.0        # the board gave no attitude
+    before = node._pitch
+    node._on_attitude(msg)
+    assert node._pitch == before
