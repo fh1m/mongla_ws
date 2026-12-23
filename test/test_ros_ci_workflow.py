@@ -21,6 +21,7 @@ _spec.loader.exec_module(contract)
 
 ROS = (ROOT / contract.ROS).read_text()
 SCRIPT = (ROOT / 'tools/ci/ci_ros.sh').read_text()
+RUNNER = (ROOT / 'tools/ci/run_suite.py').read_text()
 
 
 def test_the_real_workflow_keeps_the_contract():
@@ -51,11 +52,15 @@ def test_the_script_never_turns_a_failure_into_a_pass():
     code = '\n'.join(l for l in SCRIPT.splitlines() if not l.lstrip().startswith('#'))
     assert 'set -euo pipefail' in code
     assert '|| true' not in code and '|| :' not in code
-    pytest_lines = [l for l in code.splitlines() if re.search(r'-m pytest\b', l)]
-    assert len(pytest_lines) == 1, pytest_lines
-    run = pytest_lines[0].split('pytest', 1)[1]      # pytest's own arguments
-    assert 'src/*/test test' in run
-    assert not re.search(r'\s-(k|m|x)\b|--deselect|--lf|--maxfail|--ignore', run), run
+    runs = [l for l in code.splitlines() if 'run_suite.py' in l]
+    assert len(runs) == 1 and '-m pytest' not in code, runs
+    run = runs[0].split('run_suite.py', 1)[1]
+    assert run.startswith(' src/*/test test tools/bench/control_bench '), run
+    # pytest's own arguments, in the runner: every lane gets all the paths.
+    lane = RUNNER[RUNNER.index("'-m', 'pytest'"):].split(']', 1)[0]
+    assert '*a.paths' in lane
+    assert not re.search(r"'-(k|m|x)'|--deselect|--lf|--maxfail|--ignore",
+                         lane.replace("'-m', 'pytest'", '')), lane
     assert code.rstrip().endswith('exit "$rc"')
     assert 'rc=${PIPESTATUS[0]}' in code
 
@@ -208,7 +213,7 @@ def test_ci_builds_the_bench_from_the_pin_and_checks_what_it_fetched():
     assert re.search(r'git (-C \S+ )?(apply|am|cherry-pick)\b', code) is None, \
         'CI must not patch the pinned firmware'
     assert 'apply_firmware_candidate' not in code
-    run = code.index('-m pytest')
+    run = code.index('run_suite.py')
     assert build < run, 'the bench is built after the tests that need it'
     assert 'tools/bench/control_bench' in code[run:].splitlines()[0]
     assert re.search(r'git (-C \S+ )?(push|commit)', code) is None, \
@@ -219,6 +224,6 @@ def test_a_hung_test_is_named_and_bounded():
     """A hang held two required jobs for an hour on 2026-12-03 with no name in
     the log. The run is bounded and a slow test dumps every thread's stack."""
     code = '\n'.join(l for l in SCRIPT.splitlines() if not l.lstrip().startswith('#'))
-    line = next(l for l in code.splitlines() if re.search(r'-m pytest\b', l))
-    assert re.search(r'^\s*timeout\b[^|]*\s\d+m\s+python3 -m pytest\b', line), line
-    assert re.search(r'-o faulthandler_timeout=\d+', line), line
+    line = next(l for l in code.splitlines() if 'run_suite.py' in l)
+    assert re.search(r'^\s*timeout\b[^|]*\s\d+m\s+python3 tools/ci/run_suite\.py\b', line), line
+    assert re.search(r"'-o', 'faulthandler_timeout=\d+'", RUNNER)

@@ -126,6 +126,34 @@ def pytest_unconfigure(config):
     _shutil.rmtree(SESSION_TMP, ignore_errors=True)
 
 
+# --------------------------------------------------------------------------- #
+#  Several pytest processes can share one suite (tools/ci/run_suite.py).       #
+# --------------------------------------------------------------------------- #
+# Each process collects everything and claims a test file before running it, by
+# creating a file that must not exist yet. A file another lane holds is passed
+# over; run_suite.py then checks that every test ran in exactly one lane.
+_CLAIMS = _os.environ.pop('ARATI_TEST_CLAIMS', '')      # popped: a pytest that a
+_REPORT = _os.environ.pop('ARATI_TEST_REPORT', '')      # test starts is not a lane
+_MINE = {}              # test file -> this lane holds it
+
+
+def _claimed(path: str) -> bool:
+    if path not in _MINE:
+        try:
+            _os.close(_os.open(_os.path.join(_CLAIMS, path.replace('/', '%')),
+                               _os.O_CREAT | _os.O_EXCL))
+            _MINE[path] = True
+        except FileExistsError:
+            _MINE[path] = False
+    return _MINE[path]
+
+
+def pytest_runtest_protocol(item, nextitem):
+    if _CLAIMS and not _claimed(item.nodeid.split('::')[0]):
+        return True                 # another lane runs this file
+    return None
+
+
 _OUTCOMES = {}          # nodeid -> outcome ('passed', 'failed', 'skipped', ...)
 
 
@@ -161,6 +189,12 @@ def _full_run(session) -> bool:
 
 
 def pytest_sessionfinish(session, exitstatus):
+    if _REPORT:
+        import json
+        with open(_REPORT, 'w', encoding='utf-8') as fh:
+            json.dump({'collected': [i.nodeid for i in session.items],
+                       'outcomes': _OUTCOMES}, fh)
+        return                      # tools/ci/run_suite.py joins the lanes
     if not _full_run(session):
         return
     sys.path.insert(0, str(_ROOT / 'tools'))  # shared libraries
@@ -216,15 +250,22 @@ def pytest_runtest_setup(item):
 # so a module-scoped context and the subprocesses its tests start agree; offset
 # by the pid, so two pytest runs on one machine stay apart. 0, the vehicle's
 # domain, is never used. A test that sets ROS_DOMAIN_ID itself still wins.
-_DOMAIN_SPAN = 99
-_domain_next = [_os.getpid() % _DOMAIN_SPAN]
+# Lanes that run side by side (tools/ci/run_suite.py) each get a range of their
+# own, `first:how many`; a pytest run on its own uses all 99.
+_DOMAIN_FIRST, _DOMAIN_SPAN = (
+    int(n) for n in _os.environ.get('ARATI_TEST_DOMAINS', '1:99').split(':'))
+_domain_next = [_DOMAIN_FIRST + _os.getpid() % _DOMAIN_SPAN]
+
+
+def _next_domain() -> str:
+    _domain_next[0] = _DOMAIN_FIRST + (_domain_next[0] - _DOMAIN_FIRST + 1) % _DOMAIN_SPAN
+    return str(_domain_next[0])
 
 
 @pytest.fixture(autouse=True, scope='module')
 def _own_ros_domain():
     old = _os.environ.get('ROS_DOMAIN_ID')
-    _domain_next[0] = _domain_next[0] % _DOMAIN_SPAN + 1
-    _os.environ['ROS_DOMAIN_ID'] = str(_domain_next[0])
+    _os.environ['ROS_DOMAIN_ID'] = _next_domain()
     yield
     if old is None:
         _os.environ.pop('ROS_DOMAIN_ID', None)
@@ -241,6 +282,5 @@ def fresh_ros_domain(monkeypatch):
     a module's first test: what the previous test's context left on the wire
     was still being discovered. The same counter, so it never meets a module.
     """
-    _domain_next[0] = _domain_next[0] % _DOMAIN_SPAN + 1
-    monkeypatch.setenv('ROS_DOMAIN_ID', str(_domain_next[0]))
+    monkeypatch.setenv('ROS_DOMAIN_ID', _next_domain())
     return _domain_next[0]

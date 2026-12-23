@@ -136,6 +136,7 @@ For the checks and generators CI runs, and the audits behind them.
 | `qos_audit.py` | Every ROS 2 pub/sub in the stack, with its QoS -- looking for silent mismatches. |
 | `race_audit.py` | Find compound (non-atomic) operations on state shared across threads. |
 | `run_repo_integrity.py` | The fast integrity gate: the one list of guards, run here and in CI. |
+| `run_suite.py` | Every test, in several pytest processes at once, and proof that each ran once. |
 | `topic_wiring_sweep.py` | Topics that are PUBLISHED and nobody subscribes -- and vice versa. |
 | `unchecked_error_returns.py` | Power-of-10 Rule 7 for this stack: is every error return actually CHECKED? Holzmann, "The Power of 10: Rules for Developing Safety-Critical Code" (IEEE Computer, 2006), rule 7: *the return value of ... |
 | `wiki_build.py` | The GitHub wiki is where Arati's docs are read and edited. |

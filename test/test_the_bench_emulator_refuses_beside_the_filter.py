@@ -22,7 +22,7 @@ def test_the_emulator_refuses_while_a_filter_publishes(monkeypatch):
     msgs = pytest.importorskip('arati_interfaces.msg')
     # One machine, its own domain: on a host with several interfaces the
     # default multicast discovery did not find a second process at all.
-    env = dict(os.environ, ROS_DOMAIN_ID=str(150 + os.getpid() % 80), ROS_LOCALHOST_ONLY='1')
+    env = dict(os.environ, ROS_DOMAIN_ID=str(201 + os.getpid() % 30), ROS_LOCALHOST_ONLY='1')
     monkeypatch.setenv('ROS_DOMAIN_ID', env['ROS_DOMAIN_ID'])
     monkeypatch.setenv('ROS_LOCALHOST_ONLY', '1')
     rclpy.init()
