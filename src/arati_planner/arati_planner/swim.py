@@ -22,9 +22,9 @@ def leg_budget_s(leg_m: float, speed_mps: float = SPEED_MPS) -> float:
     return 10.0 + 2.0 * abs(float(leg_m)) / float(speed_mps)
 
 
-def swim(arati, metres: float, speed_mps: float = SPEED_MPS) -> tuple:
+def swim(arati, metres: float, speed_mps: float = SPEED_MPS, axis: str = 'surge') -> tuple:
     """`move_distance`, asked for the rest each time stale flow stops it, until its time is up.
-    Negative metres go astern.
+    Negative metres go astern, or to port with `axis='sway'`.
 
     Returns `(left_m, refused)`: what the camera says is left, 0.0 when it arrived, and
     whether the board would not start it at all. A cancel is raised.
@@ -36,7 +36,8 @@ def swim(arati, metres: float, speed_mps: float = SPEED_MPS) -> tuple:
         before = arati.travel()
         try:
             arati.move_distance(target=left, speed_mps=float(speed_mps),
-                                timeout=max(5.0, end - _time.monotonic()))
+                                timeout=max(5.0, end - _time.monotonic()),
+                                **({} if axis == 'surge' else {'target_name': axis}))
             return 0.0, False
         except (MoveFailed, MoveRejected) as exc:
             why = getattr(exc, 'code_name', 'DENIED')
@@ -44,7 +45,7 @@ def swim(arati, metres: float, speed_mps: float = SPEED_MPS) -> tuple:
                 raise
             after = arati.travel()
             went = after.since(before) if before and after else None
-            left -= went.forward_m if went else 0.0
+            left -= (went.right_m if axis == 'sway' else went.forward_m) if went else 0.0
             arati.log.warning(f'[SWIM ] {left:.2f} m left of {metres:.2f}; {exc}')
         if left * way < 0.1:
             return 0.0, False
@@ -56,6 +57,14 @@ def swim(arati, metres: float, speed_mps: float = SPEED_MPS) -> tuple:
             break
         _time.sleep(0.2)
     return left, why == 'DENIED' and (metres - left) * way < 0.05
+
+
+def gone_from(arati, mark):
+    """`(forward, right)` metres swum since `mark` (an `arati.travel()`), or zeros when no
+    camera counts them."""
+    now = arati.travel() if mark else None
+    leg = now.since(mark) if now else None
+    return (leg.forward_m, leg.right_m) if leg else (0.0, 0.0)
 
 
 class Ahead:

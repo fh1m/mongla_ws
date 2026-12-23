@@ -524,12 +524,43 @@ class _VisionDSL:
         self._dsl.move_forward(left / float(speed), gain=gain)
         return self._crossed(COMMIT_UNVERIFIED, name, cam, near, t0)
 
-    # The last leg starts when one pixel of the pole's width is worth this much. For a 16 mm
-    # pole that is 0.67 m away, where a box three pixels too wide reads 0.19 m short: less
-    # than `push`.
-    TOUCH_SIGMA_M = 0.05
-    # A pole that goes out of sight nearer than this is still where it was read to stand.
-    TOUCH_KNOWN_SIGMA_M = 0.15
+    # The last leg starts when one pixel of the target's width is worth this much: 0.67 m
+    # from a 16 mm pole, 4.1 m from a 0.6 m drum. A box three pixels too wide then reads a
+    # pole 0.19 m short, less than `touch`'s push, and a drum 0.15 m short.
+    NEAR_SIGMA_M = 0.05
+    # A target that goes out of sight nearer than this is still where it was read to stand.
+    KNOWN_SIGMA_M = 0.15
+    # How long to look for it then: 14 looks that found it took 2.0 to 3.6 s (measured-bars 156).
+    LOOK_S = 8.0
+
+    def _close_in(self, verb, target, name, cam, *, width, err, gain, speed, duration, fallback):
+        """Centre on ``lat`` and close in by halves until the range is good enough to finish on.
+
+        Returns `(near, away)`: the last centring and the metres left to the target, None when
+        it was not reached. Half the range is short of it even when the box is twice as wide
+        or as narrow as it should be. A target lost close in is finished on its last range.
+        """
+        t0, rest = _time.monotonic(), None      # rest: what is left of a range good enough
+        while True:
+            look = duration - (_time.monotonic() - t0)
+            near = self.align(target, lat=0, err=err, gain=gain, hold=0.5, camera=cam,
+                              fallback=fallback, duration=look if rest is None else min(look, self.LOOK_S))
+            got = self._dsl.range_to(name, camera=cam, width_m=width) if near else None
+            if got is None:
+                if rest is not None and (near or near.reason in ('LOST', 'TIMEOUT')):
+                    return near, rest
+                return near if not near else VisionResult(False, 'LOST', LOST, saw_target=True), None
+            away, sigma = got
+            if sigma <= self.NEAR_SIGMA_M:
+                self.log.info(f'[VIS  ] {verb} {name!r}: {away:.2f} m away')
+                return near, away
+            fallback = None     # a search from here would swim past it, or into it
+            rest = away / 2.0 if sigma <= self.KNOWN_SIGMA_M else None
+            self.log.info(f'[VIS  ] {verb} {name!r}: {away:.2f} +/- {sigma:.2f} m away, going half')
+            left, _ = swim(self._dsl, away / 2.0, speed)
+            if left:            # the rest on a clock, and then nothing is known without a look
+                rest = None
+                self._dsl.move_forward(left / float(speed), gain=gain)
 
     def touch(self, target=None, *, width: float,
               push: float = 0.3,
@@ -543,10 +574,8 @@ class _VisionDSL:
         """Run the bow into a pole `width` metres thick, `push` past it, then `back` off.
 
         Centres on ``lat`` alone, to ``err`` px, and keeps the heading. The range is read from
-        the pole's width. While one pixel of that is worth more than ``TOUCH_SIGMA_M`` it
-        swims half the range and centres again: half is short of the pole even when the box
-        is twice as wide or as narrow as it should be. Then one measured leg to contact.
-        Be at a depth where the bow meets the pole; this holds the depth it is given.
+        the pole's width; it closes in by halves (`_close_in`), then swims one measured leg to
+        contact. Be at a depth where the bow meets the pole; this holds the depth it is given.
 
         ESTIMATED_CROSSING says the bow went ``push`` past where the pole was read to stand:
         nothing here feels the contact. A last leg that nobody measured is COMMIT_UNVERIFIED.
@@ -556,35 +585,44 @@ class _VisionDSL:
         t0 = _time.monotonic()
         cam = self._resolve_camera(camera)
         name = target.class_name if isinstance(target, ClassRef) else target or self._dsl.target
-        rest = None             # what is left of a range good enough to finish on
-        while True:
-            near = self.align(target, lat=0, err=err, gain=gain, hold=0.5, camera=cam,
-                              fallback=fallback, duration=duration - (_time.monotonic() - t0))
-            got = self._dsl.range_to(name, camera=cam, width_m=width) if near else None
-            if got is None:
-                if rest is not None and (near or near.reason in ('LOST', 'TIMEOUT')):
-                    away = rest
-                    break
-                return near if not near else VisionResult(False, 'LOST', LOST, saw_target=True)
-            away, sigma = got
-            if sigma <= self.TOUCH_SIGMA_M:
-                break
-            fallback = None     # a search from here would swim into the pole
-            rest = away / 2.0 if sigma <= self.TOUCH_KNOWN_SIGMA_M else None
-            self.log.info(f'[VIS  ] touch {name!r}: {away:.2f} +/- {sigma:.2f} m away, going half')
-            left, _ = swim(self._dsl, away / 2.0, speed)
-            if left:            # the rest on a clock, and then nothing is known without a look
-                rest = None
-                self._dsl.move_forward(left / float(speed), gain=gain)
-        leg = away + float(push)
-        self.log.info(f'[VIS  ] touch {name!r}: {away:.2f} m away, leg {leg:.2f} m')
-        left, _ = swim(self._dsl, leg, speed)
+        near, away = self._close_in('touch', target, name, cam, width=width, err=err, gain=gain,
+                                    speed=speed, duration=duration, fallback=fallback)
+        if away is None:
+            return near
+        left, _ = swim(self._dsl, away + float(push), speed)
         if left:
             self._dsl.move_forward(left / float(speed), gain=gain)
         if swim(self._dsl, -float(back), speed)[0]:
             self._dsl.move_back(float(back) / float(speed), gain=gain)
         return self._crossed(COMMIT_UNVERIFIED if left else ESTIMATED_CROSSING,
                              name, cam, near, t0, 'touch')
+
+    def over(self, target=None, *, width: Optional[float] = None,
+             err: float = 20.0,
+             speed: float = SPEED_MPS,
+             gain: float = 30.0,
+             duration: float = 60.0,
+             fallback: Optional[Callable] = None) -> VisionResult:
+        """Bring the downward camera above something on the floor that the forward one sees.
+
+        The forward camera finds a 0.6 m drum metres away and to the side, the downward one
+        only within about 0.6 m of it. This centres on ``lat`` with the forward camera, closes
+        in by halves (`_close_in`) and swims the measured rest, for the floor leaves the
+        forward picture about 3 m short. ``width`` is `target_geometry`'s when not given.
+        Finish with ``align(camera='downward', lat=0, fwd=0)``: the place is read, not seen.
+        """
+        t0, cam = _time.monotonic(), self._resolve_camera('forward')
+        name = target.class_name if isinstance(target, ClassRef) else target or self._dsl.target
+        near, away = self._close_in('over', target, name, cam, width=width, err=err, gain=gain,
+                                    speed=speed, duration=duration, fallback=fallback)
+        if away is None:
+            return near
+        between = self._dsl._lens_on_hull('forward')[0] - self._dsl._lens_on_hull('downward')[0]
+        left, _ = swim(self._dsl, away + between, speed)
+        if left:
+            self._dsl.move_forward(left / float(speed), gain=gain)
+        return self._crossed(COMMIT_UNVERIFIED if left else ESTIMATED_CROSSING,
+                             name, cam, near, t0, 'over')
 
     def _crossed(self, code, name, cam, near: VisionResult, t0: float,
                  verb: str = 'through') -> VisionResult:

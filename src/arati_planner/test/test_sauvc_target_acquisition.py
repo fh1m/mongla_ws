@@ -44,7 +44,7 @@ def _steered_classes(mission):
 
     for call in MA.calls(node, 'set_classes'):
         out |= _value(call.args[0])
-    for attr in ('align', 'move'):
+    for attr in ('align', 'move', 'through', 'touch', 'over'):
         for call in MA.calls(node, attr):
             if call.args:
                 out |= _value(call.args[0])
@@ -162,7 +162,15 @@ class _Drum:
         self._fire = fire if fire is not None else FireOutcome(True, 3, 'ok')
         rec = self
         self.vision = _NS(align=lambda *a, **k: (rec.calls.append('align'),
-                                                 rec._aligns.pop(0))[1])
+                                                 rec._aligns.pop(0))[1],
+                          over=lambda *a, **k: (rec.calls.append('over'), rec.found)[1])
+        self.found = _NS(committed=True, reason='ESTIMATED_CROSSING')
+
+    def travel(self):
+        return None
+
+    def move_distance(self, target, speed_mps, timeout, target_name='surge'):
+        self.calls.append((target_name, round(target, 2)))
 
     def note(self, name, msg, success=True):
         self.notes.append((name, msg, success))
@@ -216,3 +224,46 @@ def test_an_electrical_release_is_not_a_scored_drop(monkeypatch):
     d = _acquire(monkeypatch, [True, True])
     name, msg, ok = d.notes[-1]
     assert ok and 'released' in msg and 'not observed' in msg
+
+
+# ── 3. finding it: the forward camera, for the row lies metres off the gate's line ──
+
+def _legs(d):
+    return [c for c in d.calls if isinstance(c, tuple)]
+
+
+def test_a_drum_found_ahead_is_swum_over_before_the_downward_look(monkeypatch):
+    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', 3)
+    d = _Drum([True, True])
+    TA.acquire(d)
+    assert [c for c in d.calls if c in ('over', 'align', 'fire')] == ['over', 'align', 'align', 'fire']
+    assert not _legs(d), 'no blind leg after it was found'
+
+
+@pytest.mark.parametrize('sees_ahead', [True, False])
+def test_never_seen_ahead_it_still_goes_to_the_mat_and_looks_down(monkeypatch, sees_ahead):
+    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', 3)
+    d = _Drum([True, True])
+    d.found = _NS(committed=False, reason='TIMEOUT')
+    d.camera_usable = lambda cam, **k: sees_ahead or cam == 'downward'
+    TA.acquire(d)
+    assert _legs(d) == [('surge', CFG.SAUVC_DRUM_AHEAD_M)]
+    assert d.calls.index(_legs(d)[0]) < d.calls.index('align') and 'fire' in d.calls
+    assert ('over' in d.calls) is sees_ahead
+    assert 'not found ahead' in d.notes[0][1] and d.notes[0][2] is False
+
+
+def test_a_surveyed_mat_is_swum_to_sideways_first(monkeypatch):
+    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', 3)
+    monkeypatch.setattr(TA, 'SAUVC_DRUM_RIGHT_M', -3.0)
+    d = _Drum([True, True])
+    TA.acquire(d)
+    assert _legs(d) == [('sway', -3.0)] and d.calls.index(('sway', -3.0)) < d.calls.index('over')
+
+
+def test_the_search_ends_short_of_the_far_wall():
+    """The figure's gate is 13 m from the far wall and the hull leaves it 1 m on. The search,
+    the hops and the downward look together must stop before the wall: -5 a touch."""
+    from arati_planner.vision_dsl import _VisionDSL
+    far = 1.0 + CFG.SAUVC_DRUM_AHEAD_M + CFG.SAUVC_DRUM_SEARCH_M + _VisionDSL.HEADWAY_S * 0.2
+    assert far + 0.35 < 13.0 - 1.0

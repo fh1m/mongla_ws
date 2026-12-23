@@ -34,6 +34,10 @@ class _Rec:
                 rec.calls.append(('vision_move', a, k))
                 return vision_ok
 
+            def over(self, *a, **k):
+                rec.calls.append(('vision_over', a, k))
+                return VisionResult(vision_ok, 'ESTIMATED_CROSSING' if vision_ok else 'TIMEOUT')
+
             def touch(self, *a, **k):
                 rec.calls.append(('vision_touch', a, k))
                 return VisionResult(vision_ok, 'ESTIMATED_CROSSING' if vision_ok else 'TIMEOUT')
@@ -288,3 +292,46 @@ def test_the_flares_are_met_under_their_tops_and_inside_the_finals_floor(monkeyp
     for floor_m in (1.9, 2.0):
         assert -CFG.SAUVC_FLARE_DEPTH_M + half_hull_m > floor_m - 0.8 + 0.05, 'under the top'
     assert -CFG.SAUVC_FLARE_DEPTH_M + SHIELD_MARGIN_M <= -CFG.SAUVC_MAX_DEPTH_M + 1e-9
+
+
+# ── the order in the water, and metres counted from the gate ──
+
+class _Travel:
+    def __init__(self, forward=0.0, right=0.0):
+        self.at = (forward, right)
+
+    def since(self, mark):
+        return SimpleNamespace(forward_m=self.at[0] - mark.at[0], right_m=self.at[1] - mark.at[1])
+
+
+def test_the_flares_come_before_the_drums_that_stand_behind_them(monkeypatch):
+    monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
+    s = _run().sent
+    assert s.index('task:navigation') < s.index('task:flares') < s.index('task:target_acquisition')
+    assert list(sauvc_full._TASKS) == ['navigation', 'flares', 'target_acquisition']
+
+
+def test_a_flare_is_not_looked_for_past_the_band(monkeypatch):
+    asked = []
+    monkeypatch.setattr(sauvc_full, 'Ahead', lambda arati, metres: asked.append(metres))
+    d = _Rec(order=['red'])
+    for swum in (0.0, 3.5, 6.0):
+        d.travel = lambda swum=swum: _Travel(swum)
+        sauvc_full._flares(d, None, _Travel())
+    assert asked == [4.0, 1.5, -1.0], 'and a negative limit is no search at all'
+
+
+def test_the_drum_search_counts_from_the_gate_not_from_the_last_flare(monkeypatch):
+    from arati_planner.missions import sauvc_target_acquisition as TA
+    asked, legs = [], []
+    monkeypatch.setattr(TA, 'Ahead', lambda arati, metres: (
+        asked.append(metres), SimpleNamespace(finish=lambda: None))[1])
+    monkeypatch.setattr(TA, 'swim', lambda arati, metres, axis: legs.append((axis, metres)))
+    monkeypatch.setattr(TA, 'SAUVC_DRUM_RIGHT_M', -2.0)
+    d = _Rec()
+    d.travel = lambda: _Travel(3.0, 0.5)
+    TA._go_above(d, _Travel())
+    assert asked == [TA.SAUVC_DRUM_AHEAD_M - 3.0] and legs == [('sway', -2.5)]
+    d.travel = lambda: None             # no camera counts: the whole way, as before
+    TA._go_above(d, None)
+    assert asked[-1] == TA.SAUVC_DRUM_AHEAD_M and legs[-1] == ('sway', -2.0)

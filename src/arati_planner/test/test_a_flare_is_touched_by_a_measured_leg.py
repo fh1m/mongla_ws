@@ -147,3 +147,79 @@ def test_a_leg_astern_that_is_stopped_is_asked_for_the_rest(monkeypatch):
     hull = _Hull(3.0, stops=[(-0.3, Move.Result.FAILED)])
     assert swim.swim(hull, -0.8) == (0.0, False)
     assert hull.sent == [('leg', -0.8), ('leg', -0.5)] and hull.at == pytest.approx(-0.8)
+
+
+# ── `vision.over`: the same closing in, to put the downward lens above a drum ──
+
+BETWEEN_M = 0.25                    # the forward lens ahead of the downward one
+
+
+@pytest.fixture
+def over(monkeypatch):
+    def _over(hull, near=()):
+        near = list(near)
+        hull._lens_on_hull = lambda cam: ((0.30 if cam == 'forward' else 0.30 - BETWEEN_M), 0.0, 0.0)
+        monkeypatch.setattr(swim, 'REFUSED_FOR_S', 0.0)
+        monkeypatch.setattr(swim._time, 'sleep', lambda s: None)
+        monkeypatch.setattr(_VisionDSL, '_resolve_camera', lambda s, cam: cam)
+        monkeypatch.setattr(_VisionDSL, 'align', lambda s, *a, **k: hull.sent.append(k['camera']) or (
+            near.pop(0) if near else VisionResult(True, 'ALIGNED', saw_target=True)))
+        return _VisionDSL(hull).over('drum_blue', width=0.6)
+    return _over
+
+
+@pytest.mark.parametrize('z', [3.2, 5.0, 9.5])
+@pytest.mark.parametrize('extra_px', [-3.0, 0.0, 3.0])
+def test_the_downward_lens_ends_above_the_drum(over, monkeypatch, z, extra_px):
+    monkeypatch.setattr(f'{__name__}.WIDE_M', 0.6)
+    hull = _Hull(z, extra_px)
+    assert over(hull).committed
+    assert hull.at == pytest.approx(z + BETWEEN_M, abs=0.2), 'inside what the downward camera sees'
+    assert set(s for s in hull.sent if isinstance(s, str)) == {'forward'}
+
+
+def test_a_drum_never_seen_is_not_swum_at(over):
+    hull = _Hull(9.5)
+    assert not over(hull, [VisionResult(False, 'LOST')]).committed and hull.at == 0.0
+
+
+def test_a_leg_to_port_is_counted_sideways(monkeypatch):
+    class _Sway(_Hull):
+        def move_distance(self, target, speed_mps, timeout, target_name='surge'):
+            self.sent.append((target_name, round(target, 2)))
+            self.at += -0.4 if len(self.sent) == 1 else target
+            if len(self.sent) == 1:
+                raise MoveFailed('stopped', Move.Result.FAILED)
+
+        def travel(self):
+            at = self.at
+
+            class _T:
+                def __init__(self):
+                    self.at = at
+
+                def since(self, mark):
+                    return Leg(0.0, self.at - mark.at, 0.0, 0.0, 0.0)
+            return _T()
+    monkeypatch.setattr(swim._time, 'sleep', lambda s: None)
+    hull = _Sway(3.0)
+    assert swim.swim(hull, -1.0, axis='sway') == (0.0, False)
+    assert hull.sent == [('sway', -1.0), ('sway', -0.6)]
+
+
+def test_a_drum_gone_under_the_picture_is_not_waited_for(monkeypatch, over):
+    """The floor leaves the forward picture 3 m short: one flight stood there for 65 s."""
+    monkeypatch.setattr(f'{__name__}.WIDE_M', 0.6)
+    hull, looks = _Hull(6.0), []
+
+    def align(self, *a, duration, **k):
+        looks.append(duration)
+        hull.sees = hull.z > 3.0
+        return VisionResult(hull.sees, 'ALIGNED' if hull.sees else 'TIMEOUT', saw_target=hull.sees)
+    over(hull)                          # sets the lenses and the swimmer up
+    hull = _Hull(6.0)
+    hull._lens_on_hull = lambda cam: ((0.30 if cam == 'forward' else 0.30 - BETWEEN_M), 0.0, 0.0)
+    monkeypatch.setattr(_VisionDSL, 'align', align)
+    assert _VisionDSL(hull).over('drum_blue', width=0.6, duration=120).committed
+    assert looks[0] > 100 and looks[1:] == [_VisionDSL.LOOK_S]
+    assert hull.at == pytest.approx(6.0 + BETWEEN_M, abs=0.05)

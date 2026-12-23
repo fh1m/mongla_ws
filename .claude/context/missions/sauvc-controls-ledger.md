@@ -70,7 +70,7 @@ truth. A link that is missing points at the issue or PR that owns it, never at "
 
 | | |
 |---|---|
-| Call | `sauvc_target_acquisition.acquire(arati)`: downward `vision.align`, a recheck, then `fire(channel)` |
+| Call | `sauvc_target_acquisition.acquire(arati)`: forward `vision.over`, downward `vision.align`, a recheck, then `fire(channel)` |
 | Units, frame | the downward camera's pixels; `fire(N)` is **board channel N** (1-16) |
 | Feedback consumed | the align outcome; the `FireResult` (FIRED, UNCERTAIN, refused) and the owed-OFF ledger |
 | Verified safe failure | a channel outside 1-16 refuses before diving; `fire` refuses a SERVO, disabled or unreadable role; an abort cancels a queued shot even after the next verb (#73, closed) |

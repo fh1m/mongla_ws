@@ -666,6 +666,7 @@ Three habits it shows that every mission should copy:
 |-----------|-----------|
 | Gate partially off-frame (one post visible) | `align`'s yaw axis steers toward the visible bbox centre — no special code needed |
 | Gate fills 90%+ of frame (too close) | `move` exits the moment fill ≥ `fwd`; pick a smaller `fwd` (e.g. 80) with `mode='area'` |
+| Getting above a drum | `vision.over(cls)` with the forward camera, then `align` with the downward one |
 | Bumping a flare | `vision.touch(cls, width=0.016)`; a fill in `height` never comes, for the picture cuts the pole's foot off first |
 | Target at the edge of the detector's range, there one frame in ten | each glimpse lost again makes the next search swim 1.5 s longer before it looks |
 | Detection flicker in turbid water | the loop coasts for `vision.lost_grace_s` (default 1.0 s) before LOST; raise it to ride out longer drop-outs |
