@@ -13,6 +13,18 @@ import pytest
 
 from arati_localization.course_map import Course, Prop
 from arati_planner.arati_dsl import AratiMission
+from arati_planner.dsl_position import WhereMixin
+
+
+@pytest.fixture(autouse=True)
+def _lens_at_the_middle(monkeypatch):
+    """These cases are the sight line alone; the mount has its own
+    (test_a_prop_fix_is_the_hulls_place.py), and so has the filter's heading sigma."""
+    from arati_localization import frames
+    monkeypatch.setattr(frames, 'load', lambda *a: frames.Offsets(
+        downward_cam=None, forward_cam=(0.0, 0.0, 0.0), baro=None))
+    monkeypatch.setattr(WhereMixin, '_heading_sigma', lambda self: 0.0)
+
 
 W, H = 640.0, 480.0
 N = 1.333

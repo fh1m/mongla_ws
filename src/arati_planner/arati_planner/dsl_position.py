@@ -216,6 +216,8 @@ class WhereMixin:
         refused rather than reported with a big residual, because two nearly
         parallel sight lines still cross, just far away and wrongly.
         """
+        import dataclasses as _dc
+
         from arati_localization.resection import Fix, fix_from_bearings
 
         course = getattr(self, '_course', None)
@@ -233,17 +235,21 @@ class WhereMixin:
                 continue
             cls = prop.detect_class or name
             bearing = self.bearing_to(cls, camera=camera)
-            if bearing is None:
-                continue
+            if bearing is None or not WhereMixin._whole(self, cls, camera or self.camera):
+                continue        # cut off by the side, its middle is not the prop's
             positions[name] = (float(prop.x_m), float(prop.y_m))
             sightings[name] = bearing
         got = fix_from_bearings(sightings, positions)
         if got.ok:
+            # The bearings cross at the lens.
+            x, y, mount = WhereMixin._hull_from_lens(self, camera or self.camera, got.x_m, got.y_m)
+            got = _dc.replace(got, x_m=x, y_m=y)
             # Feed the filter, not just the log: `update_position` is the only
             # thing that bounds horizontal drift, and this fix is its only
             # source. Best-effort: a missing localization node must not fail a
             # mission step.
-            self._publish_fix(got.x_m, got.y_m, camera=camera or self.camera)
+            self._publish_fix(got.x_m, got.y_m, sigma=mount or None,
+                              camera=camera or self.camera)
             self.log.info(
                 f'[FIX  ] pool position ({got.x_m:+.2f}, {got.y_m:+.2f}) m from '
                 f'{got.used} props, residual {got.residual_m:.3f} m, '
@@ -612,6 +618,20 @@ class WhereMixin:
             rclpy.spin_once(node, timeout_sec=0.05)
         return _current()
 
+    def _cut_off(self, camera: str, box) -> bool:
+        """Whether a box runs out of the side of the picture, so its width and its middle are
+        the picture's and not the prop's. False when the picture's size is unknown."""
+        from arati_control.motion_vision.control import EDGE_MARGIN     # in half-widths
+        width = float((getattr(self, '_img_size', None) or {}).get(camera, (0.0,))[0])
+        band = width / 2.0 * EDGE_MARGIN
+        return width > 0.0 and (box[1] - box[3] / 2.0 <= band
+                                or box[1] + box[3] / 2.0 >= width - band)
+
+    def _whole(self, prop_class: str, camera: str) -> bool:
+        """Whether the prop's largest box is all in the picture (True when none is known)."""
+        boxes = [r for r in self._records(camera, 1.0) if r[0] == str(prop_class).strip().lower()]
+        return not boxes or not WhereMixin._cut_off(self, camera, max(boxes, key=lambda r: float(r[3])))
+
     def range_to(self, prop_class: str, *, camera: str | None = None,
                  stale_after: float = 1.0, width_m: float | None = None):
         """Horizontal radial metres to a visible prop, or None, and its sigma.
@@ -624,7 +644,9 @@ class WhereMixin:
         and the detector gives the box. For the level forward camera this
         axial depth becomes horizontal range `r = Z * sqrt(1 + (X/Z)^2)`.
         This assumes the visible known-width face is frontoparallel; an
-        unknown face tilt, clipped box or camera pitch needs a pose solution.
+        unknown face tilt or camera pitch needs a pose solution. None for a prop
+        cut off by the side of the picture: its box is narrower than the prop,
+        so it would read as further away than it is.
 
         The sigma is derived, not chosen. Differentiating gives
         `dZ/dw = -Z^2 / (f W)`, so range error grows with the SQUARE of range:
@@ -657,7 +679,7 @@ class WhereMixin:
         # doubtful one. Same rule as `identity.pick_structure`.
         big = max(boxes, key=lambda r: float(r[3]))
         w_px = float(big[3])
-        if w_px <= 0.0:
+        if w_px <= 0.0 or WhereMixin._cut_off(self, cam, big):
             return None
         # Both EDGES through the port, then the pinhole at K_rect: the box
         # width compresses by the refraction at ITS field angle. Without
@@ -750,6 +772,32 @@ class WhereMixin:
                         plane_sigma_m=float(plane_sigma_m))
         return None if hit is None else (hit.range_m, hit.sigma_m)
 
+    # Half the hull's 0.702 m: as far as a lens can be from the middle.
+    UNMEASURED_LENS_SIGMA_M = 0.35
+
+    def _lens_on_hull(self, camera: str):
+        """`(ahead, right, sigma)` of a camera from the hull's reference point, metres.
+        sigma is 0 when `frames.yaml` has the mount, else what not knowing it costs."""
+        from arati_localization import frames
+        at = getattr(frames.load(), f'{camera}_cam', None)
+        return (at[0], at[1], 0.0) if at else (0.0, 0.0, WhereMixin.UNMEASURED_LENS_SIGMA_M)
+
+    def _hull_from_lens(self, camera: str, x: float, y: float):
+        """`(x, y, sigma)` of the hull whose lens is at pool `(x, y)`: the filter wants the
+        hull, and a camera only ever measures from its own lens."""
+        import math
+        ahead, right, sigma = WhereMixin._lens_on_hull(self, camera)
+        yaw = math.radians(self.absolute_heading() - SeeMixin._turned_since(self, camera))
+        s, k = math.sin(yaw), math.cos(yaw)
+        return x - ahead * k + right * s, y - ahead * s - right * k, sigma
+
+    def _heading_sigma(self) -> float:
+        """The filter's own one-sigma on heading, radians; 0 when it is not running."""
+        import math
+        if not self._odom_fresh(0.2):
+            return 0.0
+        return math.sqrt(max(float(self._odom.pose.covariance[35]), 0.0))
+
     def fix_from_prop(self, prop: str, *, camera: str | None = None):
         """Pool position from ONE surveyed prop: range and bearing together.
 
@@ -786,12 +834,14 @@ class WhereMixin:
             return Fix(False, reason=f'{prop!r} has no measured position; a '
                                      f'prop we cannot place cannot place us')
         cls = p.detect_class or prop
+        yaw_sigma = WhereMixin._heading_sigma(self)
         bearing = self.bearing_to(cls, camera=camera)
         if bearing is None:
             return Fix(False, reason=f'{cls!r} is not visible right now')
         got = self.range_to(cls, camera=camera)
         if got is None:
-            return Fix(False, reason=f'no width for {cls!r}, so no range')
+            return Fix(False, reason=f'no range to {cls!r}: no width for it, or the side of the '
+                                     f'picture cuts it off')
         rng, sigma = got
         cam = camera or self.camera
         note = ''
@@ -801,10 +851,13 @@ class WhereMixin:
             across = rng * _m.radians(WhereMixin.UNCALIBRATED_BEARING_SIGMA_DEG)
             sigma = _m.hypot(sigma, across)
             note = ', uncalibrated: no CameraInfo'
-        # The hull sits one range BACK along the bearing from the prop.
+        # The lens sits one range BACK along the bearing from the prop, and the hull behind it.
+        # A heading error swings that whole line, so it costs range times angle across it.
         rad = _m.radians(bearing)
-        x = float(p.x_m) - rng * _m.cos(rad)
-        y = float(p.y_m) - rng * _m.sin(rad)
+        x, y, mount = WhereMixin._hull_from_lens(self, cam, float(p.x_m) - rng * _m.cos(rad),
+                                                 float(p.y_m) - rng * _m.sin(rad))
+        sigma = _m.hypot(sigma, rng * yaw_sigma, mount)
+        note += ', camera mount not measured' if mount else ''
         self._publish_fix(x, y, sigma=sigma, camera=cam)
         self.log.info(
             f'[FIX  ] pool position ({x:+.2f}, {y:+.2f}) m from {prop!r} at '
@@ -868,13 +921,16 @@ class WhereMixin:
                 continue
             last_frame = frame
             c = self._odom.pose.covariance
-            cov_xy = ((c[0], c[1]), (c[6], c[7]))
+            ahead, right, mount = WhereMixin._lens_on_hull(self, cam)
+            s, k = _m.sin(_m.radians(here[3])), _m.cos(_m.radians(here[3]))
+            cov_xy = ((c[0] + mount ** 2, c[1]), (c[6], c[7] + mount ** 2))
             yaw_sd = _m.degrees(_m.sqrt(max(float(c[35]), 0.0)))
-            sightings.append(Sighting(hull_xy=(here[0], here[1]), range_m=got[0],
+            sightings.append(Sighting(hull_xy=(here[0] + ahead * k - right * s,
+                                               here[1] + ahead * s + right * k), range_m=got[0],
                                       range_sigma_m=got[1], bearing_deg=bearing))
         if cov_xy is None:
-            return Placement(False, reason=f'{cls!r} was never seen with a pool-frame '
-                                           f'pose in {timeout:.0f} s')
+            return Placement(False, reason=f'{cls!r} was never seen whole, with a pool-frame '
+                                           f'pose, in {timeout:.0f} s')
         prior = (float(p.x_m), float(p.y_m)) if p.has_position else None
         if not WhereMixin._calibrated(self, cam):
             # Every bearing shares the centred principal point's bias, like

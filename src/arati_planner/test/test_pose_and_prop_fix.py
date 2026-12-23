@@ -15,6 +15,17 @@ import pytest
 
 from arati_localization.course_map import Course, Prop
 from arati_planner.arati_dsl import AratiMission
+from arati_planner.dsl_position import WhereMixin
+
+
+@pytest.fixture(autouse=True)
+def _lens_at_the_middle(monkeypatch):
+    """These cases are the sight line alone; the mount has its own
+    (test_a_prop_fix_is_the_hulls_place.py), and so has the filter's heading sigma."""
+    from arati_localization import frames
+    monkeypatch.setattr(frames, 'load', lambda *a: frames.Offsets(
+        downward_cam=None, forward_cam=(0.0, 0.0, 0.0), baro=None))
+    monkeypatch.setattr(WhereMixin, '_heading_sigma', lambda self: 0.0)
 
 
 class _Odom:
@@ -150,9 +161,9 @@ def test_sigma_grows_with_the_SQUARE_of_range():
         pytest.skip('no gate width in the table')
     f_px = 500.0
     near = AratiMission.range_to(
-        _ranger([('gate', 0, 0, f_px * w / 1.0, 10, 0.9)], f_px=f_px), 'gate')
+        _ranger([('gate', 2000.0, 0, f_px * w / 1.0, 10, 0.9)], 4000.0, f_px), 'gate')
     far = AratiMission.range_to(
-        _ranger([('gate', 0, 0, f_px * w / 2.0, 10, 0.9)], f_px=f_px), 'gate')
+        _ranger([('gate', 2000.0, 0, f_px * w / 2.0, 10, 0.9)], 4000.0, f_px), 'gate')
     # Twice the range, four times the sigma.
     assert far[1] / near[1] == pytest.approx(4.0, rel=0.01)
 
@@ -163,10 +174,10 @@ def test_the_LARGEST_box_sets_the_range_not_the_most_confident():
     from arati_vision.target_geometry import width_for
     if not width_for('gate') > 0.0:
         pytest.skip('no gate width in the table')
-    boxes = [('gate', 0, 0, 20.0, 10, 0.99), ('gate', 0, 0, 80.0, 10, 0.30)]
+    boxes = [('gate', 320.0, 0, 20.0, 10, 0.99), ('gate', 320.0, 0, 80.0, 10, 0.30)]
     z, _ = AratiMission.range_to(_ranger(boxes), 'gate')
     z_small, _ = AratiMission.range_to(
-        _ranger([('gate', 0, 0, 20.0, 10, 0.99)]), 'gate')
+        _ranger([('gate', 320.0, 0, 20.0, 10, 0.99)]), 'gate')
     assert z < z_small          # the bigger box is the nearer, chosen, range
 
 

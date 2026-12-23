@@ -240,7 +240,7 @@ def sensor_offsets(offsets) -> Health:
         cost.append('flow height taken at the baro, not the lens (scale error '
                     '= offset / height)')
     if 'forward_cam' in missing:
-        cost.append('no TF edge for forward-camera geometry')
+        cost.append('a position fix from a prop places the hull only to 0.35 m')
     return degraded('sensor_offsets',
                     f'NOT MEASURED: {", ".join(missing)} -- ' + '; '.join(cost)
                     + '. Tape them into arati_localization/frames.yaml')
