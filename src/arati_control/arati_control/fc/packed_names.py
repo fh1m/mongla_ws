@@ -13,10 +13,12 @@ heard gives nothing, and asks the board for the names again.
 from __future__ import annotations
 
 import collections
+import os
 import struct
 import time
 
-from pymavlink import mavutil
+os.environ['MAVLINK20'] = '1'   # before pymavlink: TUNNEL is a MAVLink 2 message (fc/_srot_base.py)
+from pymavlink import mavutil  # noqa: E402
 
 VALUES, NAMES = 0xA701, 0xA702          # TUNNEL payload types
 TUNNEL = mavutil.mavlink.MAVLINK_MSG_ID_TUNNEL
