@@ -140,3 +140,10 @@ def test_after_a_hop_on_a_clock_a_pole_out_of_sight_is_not_pushed_at(touch):
     hull = _Hull(0.9, stops=[(0.0, Move.Result.DENIED)])
     res = touch(hull, [VisionResult(True, 'ALIGNED', saw_target=True), VisionResult(False, 'LOST')])
     assert not res and not res.committed and hull.deepest == 0.0
+
+
+def test_a_leg_astern_that_is_stopped_is_asked_for_the_rest(monkeypatch):
+    monkeypatch.setattr(swim._time, 'sleep', lambda s: None)
+    hull = _Hull(3.0, stops=[(-0.3, Move.Result.FAILED)])
+    assert swim.swim(hull, -0.8) == (0.0, False)
+    assert hull.sent == [('leg', -0.8), ('leg', -0.5)] and hull.at == pytest.approx(-0.8)
