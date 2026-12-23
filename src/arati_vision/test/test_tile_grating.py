@@ -195,8 +195,8 @@ def test_the_heading_is_reported_modulo_ninety_and_says_so():
     """A square grid cannot tell one wall from another. The four-fold
     ambiguity is REAL and is returned rather than resolved by invention."""
     g = Grating(period_px=32.0, angle_deg=10.0, phase=(0.0, 0.0), strength=1.0)
-    assert g.heading_deg() == pytest.approx(10.0)
-    assert g.heading_deg(mount_yaw_deg=100.0) == pytest.approx(0.0)
+    assert g.heading_deg() == pytest.approx(80.0)
+    assert g.heading_deg(mount_yaw_deg=100.0) == pytest.approx(70.0)
 
 
 def test_phase_shift_is_wrapped_to_half_a_period():
@@ -342,7 +342,7 @@ def test_a_tilted_camera_still_reads_the_true_height_and_heading(tilt, tilt_dir,
     g = measure(seen_from(0.8, tilt, tilt_dir, yaw))
     assert g is not None
     assert abs(g.height_m(1028.0, 0.05) / 0.8 - 1.0) < 0.01
-    off = (g.heading_deg() - yaw + 45.0) % 90.0 - 45.0
+    off = (g.heading_deg() + yaw + 45.0) % 90.0 - 45.0
     assert abs(off) < 0.3, g
 
 

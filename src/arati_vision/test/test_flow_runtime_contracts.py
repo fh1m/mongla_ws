@@ -35,7 +35,7 @@ class _Node(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowPublishMixin):
         self._allow_uncal, self._tile_height = False, None
         self._intr = self._refract = None
         self._rate_buf, self._yaw_rate_buf = deque(), deque()
-        self._td, self._gy, self._gx = 0., 1., 1.
+        self._td, self._gy, self._gx, self._picture_sign = 0., -1., -1., 1.
         self._exposure_units, self._stamp_src = None, ''   # as flow_setup declares them
         self._rot_max, self._min_flow, self._max_disp = .8, .5, 5.
         self._n_ok = self._n_refused = self._n_heading_gap = 0
@@ -157,7 +157,7 @@ def test_fallback_and_fit_use_the_rectified_pixel_model(count, planar):
                       height_m=1., dispersion_px=disp)
     assert v.ok
     assert used == count
-    assert v.vy == pytest.approx(.1, abs=1e-5)
+    assert v.vy == pytest.approx(-.1, abs=1e-5)   # the floor goes to starboard, the hull to port
 
 
 @pytest.mark.parametrize('agree', [False, True])

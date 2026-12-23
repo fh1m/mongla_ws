@@ -209,6 +209,7 @@ is how `recommend()` happened.
 - [136. THE SHELL HULL IN THE CAD: CLEARANCES, FOAM AND WHAT IT DOES TO THE ALLOCATION (2026-12-22)](#136-the-shell-hull-in-the-cad-clearances-foam-and-what-it-does-to-the-allocation-2026-12-22)
 - [137. A SPEED MODEL THAT FORGETS IN EVERY DIRECTION IS LOST IN A LONG CRUISE (2026-12-23)](#137-a-speed-model-that-forgets-in-every-direction-is-lost-in-a-long-cruise-2026-12-23)
 - [138. POINTS THAT AGREE ON NO MOTION ARE NOT A SPEED, AND A SECOND ESTIMATOR THAT DID NOT EARN ITS PLACE (2026-12-23)](#138-points-that-agree-on-no-motion-are-not-a-speed-and-a-second-estimator-that-did-not-earn-its-place-2026-12-23)
+- [139. THE DOWNWARD PICTURE IS NOT A MIRROR: STARBOARD READ AS PORT (2026-12-23)](#139-the-downward-picture-is-not-a-mirror-starboard-read-as-port-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -10751,3 +10752,28 @@ that and threw away 1 to 8 % of good windows, so it was not taken.
 
 **Falsified by.** A water run whose log counts `no_common_motion` while the floor is
 plainly readable in the recorded stream.
+
+## 139. THE DOWNWARD PICTURE IS NOT A MIRROR: STARBOARD READ AS PORT (2026-12-23)
+
+**Question.** `flow_velocity` gave forward from `+dy` and starboard from `+dx`. A camera looking
+down cannot give both signs equal. Which one is wrong on this mount, and does real footage agree?
+
+**Geometry.** With the bow at the top of the picture, starboard is image +x and aft is +y, so the
+floor moves aft when the hull goes forward and to port when it goes to starboard: `vx = +h dy/(f dt)`,
+`vy = -h dx/(f dt)`. The same mount gives `dx = +f roll dt` and `dy = +f pitch dt`, which are the signs
+section 107 measured on the rig (gains -1.102 and -1.024). So starboard was the mirrored one.
+
+**Real water.** AQUALOC harbour sequences, a downward camera under water, against its COLMAP path, with
+the raw picture shift given to `flow_velocity` and no sign put in by hand
+(`tools/studies/aqualoc_replay.py --axes --seqs 1 3 7`). Rule set before: both correlations over 0.9.
+
+| sequence | windows | forward | starboard, before | starboard, now |
+|---|---|---|---|---|
+| 1 | 471 | 0.970 | **-0.970** | 0.970 |
+| 3 | 394 | 0.962 | **-0.982** | 0.982 |
+| 7 | 519 | 0.990 | **-0.971** | 0.971 |
+
+**Not covered.** Our own camera on the hull, in water. Which way up it sits is read off the sign of
+the fitted de-rotation gains, and the hull's fit is still to be done (bead po7.13).
+
+**Falsified by.** The slide test of the pool-day page: 30 cm to starboard that reads negative.

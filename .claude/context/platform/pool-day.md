@@ -140,7 +140,10 @@ arati-up vision:=true localization:=true pool_depth_m:=1.60
    It must end `the board is accepting`. `NOT DELIVERING` or `REJECTING` names the cause;
    stop there and fix it, because every measured leg will refuse.
 3. **Is it the right way round and the right length?** Slide the hull 30 cm forward by hand,
-   then 30 cm right, and read `/arati/flow_path`. Forward and right are positive.
+   then 30 cm right, and read `/arati/flow_path`. Forward and right are positive. A wrong sign
+   here is a hull that runs away from its hold: stop, and do not fly a measured leg. Both signs
+   wrong means the camera sits stern up and its de-rotation gains are not fitted yet; one sign
+   wrong is a bug (BUGS B-170).
 4. **Mark the floor** at the start point, then run it on the tether:
    ```bash
    mission bottom_track --dry-run

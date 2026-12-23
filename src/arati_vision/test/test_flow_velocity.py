@@ -29,7 +29,7 @@ def _render(vx=0.0, vy=0.0, h=1.5, pitch=0.0, roll=0.0):
     this way is what makes the tests meaningful -- they invert exactly the
     relation the module claims.
     """
-    dx = F * (vy / h) * DT + F * roll * DT
+    dx = -F * (vy / h) * DT + F * roll * DT
     dy = F * (vx / h) * DT + F * pitch * DT
     return dx, dy
 
@@ -245,7 +245,7 @@ def test_qualified_slow_flow_keeps_the_measured_velocity():
     assert not flow_velocity(0.05, -0.06, **inputs).ok
     observation = flow_velocity(0.05, -0.06, **inputs, low_motion_dispersion_px=0.5)
     assert observation.ok and observation.low_motion
-    assert observation.vx < 0.0 < observation.vy
+    assert observation.vx < 0.0 and observation.vy < 0.0
     for invalid in ({'dispersion_px': 0.9}, {'roll_rate': 0.05}, {'height_m': None}):
         assert not flow_velocity(0.05, -0.06, **(inputs | invalid),
                                  low_motion_dispersion_px=0.5).ok

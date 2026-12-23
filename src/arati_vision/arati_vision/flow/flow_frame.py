@@ -571,8 +571,11 @@ class FlowFrameMixin:
             return
 
         # The gains carry the sign, so the residual is measured minus fitted.
+        # A camera turned half round sees every shift, turn and travel alike,
+        # with the opposite sign (flow_velocity.picture_sign).
+        top = self._picture_sign
         v = flow_velocity(
-            flow[0], flow[1], dt,
+            top * flow[0], top * flow[1], dt,
             f_px=self._f_px,
             # After rectification BOTH focal lengths live in the rectified
             # frame. Passing the air-side fy against a rectified fx would
@@ -581,8 +584,8 @@ class FlowFrameMixin:
             fy_px=(self._refract.f_ref_y if self._refract is not None
                    else (self._intr.fy if self._intr is not None else None)),
             height_m=h,
-            pitch_rate=-self._gy * pitch_rate,
-            roll_rate=-self._gx * roll_rate,
+            pitch_rate=-top * self._gy * pitch_rate,
+            roll_rate=-top * self._gx * roll_rate,
             dispersion_px=disp,
             rot_fraction_max=self._rot_max,
             min_net_flow_px=self._min_flow,

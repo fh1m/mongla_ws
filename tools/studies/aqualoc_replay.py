@@ -23,7 +23,7 @@ z_b = y_imu. Image to camera velocity, for a camera at height h over a plane:
 
     du = -f (v_x / h + w_y) dt        dv = -f (v_y / h - w_x) dt
 
-which is `flow_velocity` with dx = -du, dy = -dv, roll_rate = w_y and
+which is `flow_velocity` with dx = du, dy = -dv, roll_rate = -w_y and
 pitch_rate = -w_x, its vy then being camera v_x and its vx camera v_y. The
 self-test checks that mapping on a synthetic floor with a known motion.
 
@@ -90,8 +90,8 @@ DEPTH_SIGMA = 0.02                      # localization_node depth_sigma default
 
 def camera_velocity(du, dv, dt, *, f, fy, h, w_cam, dispersion=None):
     """Camera-frame (v_x, v_y) from an image shift, through `flow_velocity`."""
-    fv = flow_velocity(-du, -dv, dt, f_px=f, fy_px=fy, height_m=h,
-                       roll_rate=float(w_cam[1]), pitch_rate=-float(w_cam[0]),
+    fv = flow_velocity(du, -dv, dt, f_px=f, fy_px=fy, height_m=h,
+                       roll_rate=-float(w_cam[1]), pitch_rate=-float(w_cam[0]),
                        dispersion_px=dispersion)
     if not fv.ok:
         return None, fv.reason
@@ -341,6 +341,38 @@ def _self_test() -> int:
     return 0 if ok else 1
 
 
+def axes_check(root, n: int, first=100, last=700, height=1.5) -> dict:
+    """The node's velocity against COLMAP's, one body axis at a time.
+
+    The camera is taken as a downward one with the bow at the top of the picture
+    (forward = camera -y, starboard = camera +x) and its raw shift goes straight
+    into `flow_velocity`, with no sign put in by hand. A correlation near -1 is a
+    mirrored axis (BUGS B-170). The height is nominal, so the slope is not a scale.
+    """
+    seq = load_sequence(pathlib.Path(root), n)
+    t, p, R = gt_track(seq)
+    R_ic, (fx, fy) = seq['T_imu_cam'][:3, :3], seq['K'][:2]
+    truth, got = [], []
+    for rec in frame_flows(seq, first, min(last, len(seq['img_path']))):
+        if rec is None:
+            continue
+        tm, dt, du, dv, disp, _ = rec
+        j = int(np.searchsorted(t, tm))
+        if not 0 < j < len(t) or t[j] - t[j - 1] > 0.6:
+            continue
+        v_c = R[j - 1].T @ ((p[j] - p[j - 1]) / (t[j] - t[j - 1]))
+        w = R_ic.T @ mean_gyro(seq, tm - dt / 2, tm + dt / 2)
+        v = flow_velocity(du, dv, dt, f_px=fx, fy_px=fy, height_m=height,
+                          roll_rate=-float(w[1]), pitch_rate=float(w[0]), dispersion_px=disp)
+        if v.ok:
+            truth.append((-v_c[1], v_c[0]))
+            got.append((v.vx, v.vy))
+    truth, got = np.array(truth), np.array(got)
+    return {'sequence': n, 'windows': len(got),
+            **{name: round(float(np.corrcoef(truth[:, k], got[:, k])[0, 1]), 3)
+               for k, name in enumerate(('forward', 'starboard'))}}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--root', help='AQUALOC harbour folder (seq_NN/, calibration/, groundtruth/)')
@@ -348,12 +380,18 @@ def main(argv=None) -> int:
     ap.add_argument('--seqs', type=int, nargs='+', default=[2, 3, 4, 5, 6, 7])
     ap.add_argument('--out', help='results JSON')
     ap.add_argument('--self-test', action='store_true')
+    ap.add_argument('--axes', action='store_true',
+                    help='only check that forward and starboard read with the right sign')
     a = ap.parse_args(argv)
     if a.self_test:
         return _self_test()
     if not a.root:
         ap.error('--root is required')
     root = pathlib.Path(a.root)
+    if a.axes:
+        rows = [axes_check(root, n) for n in a.seqs]
+        print('\n'.join(json.dumps(r) for r in rows))
+        return int(any(min(r['forward'], r['starboard']) < 0.9 for r in rows))
     cal = load_sequence(root, a.calib_seq)
     gi = cal['gt'][:, 0].astype(int)
     h = fit_height(cal, frame_flows(cal, gi[0], gi[-1] + 1))
