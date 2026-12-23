@@ -11544,7 +11544,7 @@ right for every floor**: on a real clip (octagon_1, farther from its floor) it a
 5 of 9. So the band votes first, and all sizes only when the band gives no answer (4 of 9 there, none over 3 px off).
 
 **Drawn light** (`tools/studies/moving_light.py --first-seed 100`, seeds not used to choose anything, 48 windows a row;
-answered / median cm/s / wrong of those answered). Run with the band alone; the fallback was added after it:
+answered / median cm/s / wrong of those answered), on the code as shipped:
 
 | case | floor | tracker | what the board hears |
 |---|---|---|---|
@@ -11555,8 +11555,8 @@ answered / median cm/s / wrong of those answered). Run with the band alone; the 
 | turning at 30 deg/s | grain | 35 % / 42.07 / 100 % | 100 % / 0.07 / 0 % |
 | grain below the noise | tiles | 33 % / 39.69 / 100 % | 94 % / 0.24 / 0 % |
 | grain below the noise | grain | 42 % / 39.45 / 100 % | 71 % / 0.23 / 0 % |
-| the same behind a fixed pattern | tiles | 33 % / 39.04 / 100 % | 92 % / 0.30 / 0 % |
-| the same behind a fixed pattern | grain | 46 % / 39.50 / 100 % | 65 % / 0.34 / 0 % |
+| the same behind a fixed pattern | tiles | 33 % / 39.04 / 100 % | 83 % / 0.28 / 0 % |
+| the same behind a fixed pattern | grain | 46 % / 39.50 / 100 % | 56 % / 0.32 / 0 % |
 | no sun | both | 100 % / 0.03 / 0 % | 100 % / 0.03 / 0 % |
 | no sun, dim and noisy | grain | 96 % / 0.36 / 0 % | 100 % / 0.38 / 0 % |
 | no sun, faint behind a fixed pattern | grain | 92 % / 0.36 / 14 % | 100 % / 0.25 / 4 % |
