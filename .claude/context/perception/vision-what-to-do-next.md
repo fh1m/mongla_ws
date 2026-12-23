@@ -267,7 +267,7 @@ times on different builds. One day, and it can close lower rows outright.
 
 **Update 2026-12-23 (measured-bars §154):** the gap is narrower. `flow/whole_picture.py` reads a floor
 with any fine texture through moving light, bare to the eye or not. A floor whose grain is weaker than the
-camera's own noise is still unread, and then nothing is sent. What follows is the older account.
+camera's own noise is still unread, and the tracker is still believed there. What follows is the older account.
 
 Not what I would have guessed, and the dossier corrected itself mid-write.
 

@@ -83,7 +83,8 @@ we have not measured.
    `flow/whole_picture.py`): a second reading takes the shift from the whole picture, every
    detail size counted the same, because sunlight has no detail finer than the sun's own
    blurred disc and the floor has. It overrules the tracker when the two disagree, through
-   turns too, and answers nothing rather than guess. On real sunlit clips the gain is small
+   turns too, and answers nothing rather than guess; where it has no answer the tracker is still
+   believed. On real sunlit clips the gain is small
    and few windows have a truth. Open: outdoor footage with a still hull (4ch.6), and water.
    **Objects on the floor** are nearer, so they move faster in the picture, and the fit followed them
    when they held most of the points. **Fixed** (§143): when the view is two flat planes the

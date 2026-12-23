@@ -18,12 +18,19 @@
 # bottom_track_score.py, the pool day's own scorer.
 #
 # It proves the wiring, the units and the signs, never the tuning: the hull is a
-# first-order lag. On a loaded machine samples come late and a leg ends LOST_VELOCITY.
+# first-order lag. Samples that come late end a leg LOST_VELOCITY, so it runs ahead of the
+# machine's other work where that is allowed (`ulimit -r`); REHEARSE_PLAIN=1 stops that.
+# If legs are still lost, look at the memory first (/proc/pressure/memory).
 set -euo pipefail
+
+if [ -z "${REHEARSE_PLAIN:-}" ] && chrt -r 1 true 2>/dev/null; then
+  export REHEARSE_PLAIN=1
+  exec chrt -r 1 bash "$0" "$@"
+fi
 
 MISSION="${1:-bottom_track}"
 [ $# -gt 0 ] && shift
-case "$MISSION" in -*) sed -n '2,22p' "$0"; exit 1 ;; esac
+case "$MISSION" in -*) sed -n '2,23p' "$0"; exit 1 ;; esac
 WS="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${ARATI_RUN_DIR:-$HOME/arati_runs}/rehearsal_${MISSION}_$(date +%Y%m%d_%H%M%S)"
 PORT="${REHEARSE_PORT:-14655}"

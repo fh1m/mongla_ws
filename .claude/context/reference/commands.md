@@ -133,7 +133,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `demand_aid` | `true` | localization: velocity from commanded demand when the floor goes blank. |
 | `retrodict` | `false` | localization: apply flow/depth/fixes at the instant they describe, replaying later events. |
 | `use_yaw` | `false` | localization: fuse the landmark heading anchor. |
-| `caustics` | `true` | flow: sun-caustic erosion + bare-floor refusal. |
+| `caustics` | `true` | flow: under sun, erode the light, refuse a bare floor, and read the floor from the whole picture when the tracker follows the light. |
 | `lane_lines` | `false` | flow: lane-line heading (mod 180) yaw bound. |
 | `tile_m` | `0.0` | flow: pool tile size in metres; 0 = tile grating (height + yaw bound) OFF. |
 | `medium` | `water` | The medium the VEHICLE is in. Read by flow_node, lock_node AND pnp_node -- one value, one argument. `air` for a bench run, or the scale is off by ~1.33. |
@@ -323,7 +323,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `pool_depth_min_m` | `nan` | Shallowest floor in the venue, metres (#35). With pool_depth_max_m, flow's sigma carries the scale error a sloping floor makes. nan = declare it flat. |
 | `pool_depth_max_m` | `nan` | Deepest floor in the venue, metres (#35). |
 | `tile_m` | `0.0` | Floor tile pitch in metres, measured on deck. 0 = OFF. Sets height from the floor and publishes the grid angle that bounds yaw drift. A wrong value rescales every height silently -- measure it. |
-| `caustics` | `true` | flow: erode sun caustics and refuse a bare floor under them (false = always track the raw floor; A/B switch) |
+| `caustics` | `true` | flow: erode sun caustics, refuse a bare floor under them, and read the floor from the whole picture when the tracker follows the light (false = always track the raw floor; A/B switch) |
 | `bank_forward` | `` | checkpoint bank (.npz) preloaded into the FORWARD lock node, from tools/pool/build_practice_bank.py. Empty learns live. A preloaded reference is trusted exactly like a live one -- it clears MIN_INLIERS or it does not answer. |
 | `bank_downward` | `` | checkpoint bank (.npz) preloaded into the DOWNWARD lock node -- places rather than props. |
 | `lane_lines` | `false` | Read the lane line (heading mod 180) for the yaw drift bound. OFF: a path marker is also a dark band. Enable on a floor with lanes and no markers. |

@@ -1870,8 +1870,9 @@ such a box, and `fix_position` leaves it out. `test_a_prop_fix_is_the_hulls_plac
 
 The tracker follows the bright lines sun and waves paint on the floor, and agrees with itself about them: a hull at
 rest read 0.3 to 0.4 m/s at full quality, and the pre-check refused every measured leg. A second reading of the whole
-picture overrules it now, through turns too, and nothing is sent when neither can be believed
-(`flow/whole_picture.py`, `flow/flow_light.py`, measured-bars 154). `test_flow_moving_light.py`.
+picture overrules it now, through turns too, and a tracker once caught is not believed for 30 s
+(`flow/whole_picture.py`, `flow/flow_light.py`, measured-bars 154). `test_flow_moving_light.py`. Open: a floor with
+grain weaker than the camera's noise gives no reading, so nothing catches the tracker there.
 
 ### B-187: the SAUVC search went 6 cm at a time `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 

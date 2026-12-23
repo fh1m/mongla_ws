@@ -224,6 +224,7 @@ is how `recommend()` happened.
 - [151. THE VISION VERBS IN A CURRENT, AND A GATE PASSED BY A MEASURED LEG (2026-12-23)](#151-the-vision-verbs-in-a-current-and-a-gate-passed-by-a-measured-leg-2026-12-23)
 - [152. THE WHOLE SAUVC RUN REHEARSED, AND A SEARCH THAT GOES SOMEWHERE (2026-12-23)](#152-the-whole-sauvc-run-rehearsed-and-a-search-that-goes-somewhere-2026-12-23)
 - [153. A PROP FIX PLACES THE HULL, NOT THE LENS, AND A CUT-OFF PROP GIVES NO RANGE (2026-12-23)](#153-a-prop-fix-places-the-hull-not-the-lens-and-a-cut-off-prop-gives-no-range-2026-12-23)
+- [154. THE FLOOR READ THROUGH MOVING LIGHT, FROM THE WHOLE PICTURE (2026-12-23)](#154-the-floor-read-through-moving-light-from-the-whole-picture-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11324,3 +11325,104 @@ is the control loop's own `EDGE_MARGIN`.
 **Not shown.** The stand-in draws exact boxes: a real detector's are a few pixels off, which `range_to` prices at one
 pixel. **Falsified by** a tape from the IMU to the forward lens that differs by more than 6 cm, or a fix at 180
 degrees that disagrees with the one at 0 by more than their sigmas.
+
+## 154. THE FLOOR READ THROUGH MOVING LIGHT, FROM THE WHOLE PICTURE (2026-12-23)
+
+**Question.** Sun through waves paints bright lines on the floor that move on their own. What does the board hear
+then, and can it hear the floor? **Bar**, set before the runs: with sun, wrong by more than 2 cm/s in at most 5 % of
+the windows answered, and answered in at least half; without sun, no case worse than the tracker alone; and
+`bottom_track` rehearsed in sun passes the scorer it passes in shade.
+
+**Why it can work.** The sun is a disc half a degree wide, so its light on a floor 1.4 m down has no detail finer
+than about 5 mm. A floor has. Phase correlation gives every detail size one vote, and there the floor wins by number.
+Sections 28 and 138 rejected it as the primary. It is not: it is the check on the tracker, and speaks when that lies.
+
+**Drawn light** (`tools/studies/moving_light.py`: 40 waves, refraction at the surface, 1.4 m of water, a camera's
+noise, blur and JPEG; the truth is the drawn motion; 2 seeds, both floors, at rest and at 0.3 m/s). Answered / median
+cm/s / wrong by over 2 cm/s of those answered:
+
+| case | floor | tracker | whole picture | together |
+|---|---|---|---|---|
+| sun | tiles | 50 % / 37.51 / 100 % | 96 % / 0.18 / 0 % | 96 % / 0.18 / 0 % |
+| sun | grain | 31 % / 39.84 / 100 % | 73 % / 0.17 / 0 % | 73 % / 0.17 / 0 % |
+| soft waves | tiles | 50 % / 39.62 / 100 % | 100 % / 0.15 / 0 % | 100 % / 0.15 / 0 % |
+| soft waves | grain | 50 % / 42.04 / 100 % | 100 % / 0.14 / 0 % | 100 % / 0.14 / 0 % |
+| steep waves | tiles | 44 % / 27.44 / 100 % | 79 % / 0.18 / 0 % | 81 % / 0.19 / 3 % |
+| steep waves | grain | 23 % / 37.56 / 100 % | 50 % / 0.27 / 0 % | 54 % / 0.28 / 8 % |
+| camera noise 10 grey levels | tiles | 50 % / 37.13 / 100 % | 58 % / 0.33 / 0 % | 69 % / 0.38 / 15 % |
+| camera noise 10 grey levels | grain | 35 % / 39.28 / 100 % | 2 % / 0.36 / 0 % | 33 % / 38.67 / 94 % |
+| mosaic floor | tiles | 40 % / 38.20 / 100 % | 98 % / 0.17 / 0 % | 98 % / 0.17 / 0 % |
+| mosaic floor | grain | 46 % / 41.06 / 100 % | 73 % / 0.14 / 0 % | 75 % / 0.14 / 3 % |
+| turning at 10 deg/s | tiles | 50 % / 36.42 / 100 % | 94 % / 0.17 / 0 % | 94 % / 0.17 / 0 % |
+| turning at 10 deg/s | grain | 29 % / 39.38 / 100 % | 65 % / 0.24 / 0 % | 67 % / 0.24 / 3 % |
+| turning at 30 deg/s | tiles | 46 % / 36.03 / 100 % | 100 % / 0.18 / 0 % | 100 % / 0.18 / 0 % |
+| turning at 30 deg/s | grain | 29 % / 40.77 / 100 % | 92 % / 0.22 / 0 % | 92 % / 0.22 / 0 % |
+| a camera's fixed pattern | tiles | 50 % / 36.60 / 100 % | 92 % / 0.26 / 0 % | 92 % / 0.26 / 0 % |
+| a camera's fixed pattern | grain | 31 % / 39.31 / 100 % | 56 % / 0.32 / 0 % | 56 % / 0.32 / 0 % |
+| grain below the noise | tiles | 38 % / 35.94 / 100 % | silent | 38 % / 35.94 / 100 % |
+| grain below the noise | grain | 46 % / 40.20 / 100 % | silent | 46 % / 40.20 / 100 % |
+| no sun | tiles | 100 % / 0.04 / 0 % | 100 % / 0.19 / 0 % | 100 % / 0.04 / 0 % |
+| no sun | grain | 100 % / 0.04 / 0 % | 100 % / 0.26 / 0 % | 100 % / 0.04 / 0 % |
+| no sun, 0.8 m/s | tiles | 100 % / 0.04 / 0 % | 50 % / 0.20 / 0 % | 100 % / 0.04 / 0 % |
+| no sun, 0.8 m/s | grain | 100 % / 0.05 / 0 % | 50 % / 0.31 / 0 % | 100 % / 0.05 / 0 % |
+| no sun, dim and noisy | tiles | 96 % / 0.25 / 0 % | 33 % / 0.56 / 0 % | 96 % / 0.25 / 0 % |
+| no sun, dim and noisy | grain | 96 % / 0.36 / 0 % | 8 % / 0.93 / 0 % | 96 % / 0.36 / 0 % |
+| no sun, turning at 10 deg/s | tiles | 88 % / 0.32 / 0 % | 100 % / 0.16 / 0 % | 100 % / 0.25 / 0 % |
+| no sun, turning at 10 deg/s | grain | 92 % / 0.16 / 0 % | 100 % / 0.16 / 0 % | 100 % / 0.16 / 0 % |
+
+**The 5 % bar is missed** in steep waves on grain (8 %), at camera noise 10 (15 and 94 %) and with grain below the noise
+(100 %). Every one of those wrong speeds is the tracker's, from before a reading had caught it or where none was
+possible. Without sun one case is worse than the tracker alone: a faint floor on tiles behind a fixed pattern, 4 % wrong
+against 0 %, one window of 24.
+
+**Tried and rejected:** asking the sun detector (`caustic_score`) to demand a witness for the tracker. It scores a shaded
+mosaic floor over its line in every frame and drawn sun on grain in none, so it would silence good flow and miss bad.
+
+**Rehearsed** (`rehearse_run.sh bottom_track --sun 0.05`, tiles, on the dev PC). With the reading off, a hull at rest read 0.3 to 0.4 m/s and the mission's
+own check refused to start. With it on:
+
+| flight | straight legs, worst | arcs, worst | closures | refused | scorer |
+|---|---|---|---|---|---|
+| sun | 0.9 cm on 1 m, 1.4 cm on 2 m | 0.8 cm | 0.3 to 0.5 cm | 0 % | PASS |
+| sun, 4 cm/s of current across the pool | 1.2 cm on 1 m, 2.1 cm on 2 m | 2.6 cm | 0.6 to 16.5 cm | 0 % | measured PASS, arrived FAIL |
+| no sun | 0.1 cm on 1 m, 0.2 cm on 2 m | 1.3 cm | 0.2 to 0.3 cm | 0 % | PASS |
+
+In the current the slow arc rode the water by 0.59 m, because `move_arc` holds a rate and not a line, and the
+pause after the last arc drifted 6.2 cm (bar 5); the flow measured both. In sun a reading is 0.4 % long and 0.6 %
+to one side, more than the tracker in shade, and not explained.
+
+What the flights found that the drawn cases had not, each with a test that fails without its fix:
+
+- **A hull starts at rest.** Still was only believed after a motion, so the start was silent. Still is believed
+  now until the gyro's own shift passes 3 px in a window, which only a camera's fixed pattern can sit through. In
+  the water runs of 2026-12-15 the hull passed 3 px in 20 to 40 % of the windows it was under way.
+- **A turn past 10 degrees a second gave no reading, and after 3 s the tracker was believed again**: the last arc
+  was off by 1.03 m. The window's frames are turned to one heading by the gyro first, and a doubt lasts 30 s.
+- **A median in a turn is not the tracker's word.** Comparing with it called the light moving in shade.
+- **A few lost frames cost 0.27 s of silence**, for the reading began again. They make one longer window now.
+- **The doubted tracker, tried again, never went back to rest when it found nothing**, and took the frames the reading
+  needed. A try ends after 0.3 s.
+
+Legs lost along the way were the PC's: rehearsal bags on a RAM disk had put 12 GB into swap. `rehearse_run.sh` runs ahead
+of the machine's other work now, where that is allowed.
+
+**Real light** (`--clips`, three archive clips looking down; truth from SIFT over 0.53 s, so only runs with a strong
+floor have one: 6, 1 and 9 of 45). Pixels off over the run, median:
+
+| clip | runs answered by both | tracker | whole picture | together |
+|---|---|---|---|---|
+| octagon_1 | 4 of 6 | 2.7 | 1.8 | 2.7 |
+| bin+oct_1 | 2 of 6 | 1.6 | 0.7 | 1.6 |
+
+**This does not show a gain on real light**: too few runs, and a floor strong enough for SIFT is one the tracker holds
+too. It shows no harm. The evidence for the gain is the drawn light, whose physics is right and whose floors are ours.
+
+**Cost** on the dev PC: 147 ms a second when read all the time against the tracker's 364, so 0.40 of it. While the
+two agree it is read twice a second, and while the tracker is doubted that one runs 0.3 s in every 3. Kutum's
+cost is **not measured**.
+
+**Unsolved.** A floor whose grain is weaker than the camera's own noise is not read, and with no reading to catch it the
+tracker is still believed there, so the light's speed goes out. The signs on the day are `light=0` in the flow log and
+a speed with the hull held still. Then do not fly measured legs.
+**Not shown:** any of it in water, or outdoors with the hull still (arati-4ch.6). **Falsified by** a sunlit pool where a hull held
+still against the wall reads more than 1 cm/s with `light=` counting in the flow log.
