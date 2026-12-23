@@ -130,8 +130,8 @@ def test_the_heading_is_modulo_ONE_EIGHTY_not_ninety():
     """A line is 1-D, so it is only TWO-fold ambiguous -- strictly better than
     the tile grid's four-fold. The ambiguity is returned, never invented away."""
     ln = LaneLine(angle_deg=30.0, offset_px=0.0, support=100, elongation=10.0)
-    assert ln.heading_deg() == pytest.approx(30.0)
-    assert ln.heading_deg(mount_yaw_deg=200.0) == pytest.approx(10.0)
+    assert ln.heading_deg() == pytest.approx(150.0)
+    assert ln.heading_deg(mount_yaw_deg=200.0) == pytest.approx(130.0)
 
 
 def test_cross_track_converts_to_metres_with_a_height():

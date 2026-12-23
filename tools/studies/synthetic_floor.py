@@ -108,9 +108,10 @@ def render(floor, pos_m, height_m, *, t=0.0, exposure_s=0.0, vel=(0.0, 0.0),
            contrast=1.0, noise=0.0, caustic=0.0, rng=None, sub=8, yaw=0.0):
     """One grey frame with the camera centre over floor point pos_m (x right, y forward).
 
-    The content moves the way flow_velocity reads it after the node's axis remap:
-    a forward move shifts it toward image +y and a move right toward image +x.
-    So image +x is floor -x and image +y is floor -y.
+    A camera looking straight down with the bow at the top of the picture: image
+    +x is starboard and +y is aft, so a move forward shifts the floor toward +y
+    and a move to starboard shifts it toward -x. It was drawn mirrored until
+    2026-12-23, which hid a sideways speed of the wrong sign (BUGS B-170).
     `yaw` (rad, counter-clockwise from above) turns the camera about its optical
     axis: body forward is floor (-sin yaw, cos yaw).
     """
@@ -122,17 +123,17 @@ def render(floor, pos_m, height_m, *, t=0.0, exposure_s=0.0, vel=(0.0, 0.0),
     for i in range(k):
         dt = exposure_s * ((i + 0.5) / k - 0.5)
         cx, cy = pos_m[0] + vel[0] * dt, pos_m[1] + vel[1] * dt
-        # Image (c, r) sees floor x = cx - u(c), y = cy - v(r); texel row ny/2 - y.
+        # Image (c, r) sees floor x = cx + u(c), y = cy - v(r); texel row ny/2 - y.
         c, s = math.cos(yaw), math.sin(yaw)
         c0, r0 = (W - 1) / 2, (H - 1) / 2
-        m = np.array([[-c * gsd / RES_M, s * gsd / RES_M, (cx + c * gsd * c0 - s * gsd * r0) / RES_M],
-                      [s * gsd / RES_M, c * gsd / RES_M,
-                       floor.shape[0] / 2 - (cy + s * gsd * c0 + c * gsd * r0) / RES_M]],
+        m = np.array([[c * gsd / RES_M, s * gsd / RES_M, (cx - c * gsd * c0 - s * gsd * r0) / RES_M],
+                      [-s * gsd / RES_M, c * gsd / RES_M,
+                       floor.shape[0] / 2 - (cy - s * gsd * c0 + c * gsd * r0) / RES_M]],
                      np.float32)
         img = cv2.warpAffine(floor, m, (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
                              borderMode=cv2.BORDER_REFLECT)
         if caustic > 0:
-            xm, ym = np.meshgrid(cx - u, cy - v)
+            xm, ym = np.meshgrid(cx + u, cy - v)
             img = img * caustic_field(xm, ym, t + dt, caustic)
         acc += img
     img = acc / k
@@ -335,14 +336,14 @@ def run_mission(floor, *, height_m=0.8, step_hz=30.0, method='median', start=(4.
                         if quiet:
                             fl = robust_flow(pts, nxt, st, min_tracks=CONTROL_FLOW_MIN_TRACKS)
                             if fl is not None:
-                                v_body = (fl[1] * height_m / (F_PX * span), fl[0] * height_m / (F_PX * span))
+                                v_body = (fl[1] * height_m / (F_PX * span), -fl[0] * height_m / (F_PX * span))
                     else:
                         M, inl = cv2.estimateAffinePartial2D(a, b, method=cv2.RANSAC,
                                                              ransacReprojThreshold=1.0)
                         if M is not None:
                             c = np.array([(W - 1) / 2, (H - 1) / 2])
                             d = M[:, :2] @ c + M[:, 2] - c
-                            v_body = (d[1] * height_m / (F_PX * span), d[0] * height_m / (F_PX * span))
+                            v_body = (d[1] * height_m / (F_PX * span), -d[0] * height_m / (F_PX * span))
             if v_body is None:
                 refused += 1
                 continue

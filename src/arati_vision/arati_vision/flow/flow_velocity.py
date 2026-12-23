@@ -28,6 +28,18 @@ That asymmetry is the entire design. It means:
 
 So:  v = h * (flow_px/dt - f*omega) / f
 
+The axes, for a downward camera whose picture has the bow at the top. Image x
+is then starboard and image y is aft, and the floor moves opposite to the hull:
+
+    forward   the floor slides aft            vx = +h * dy / (f dt)
+    starboard the floor slides to port        vy = -h * dx / (f dt)
+    roll right / nose up                      dx = +f roll dt,  dy = +f pitch dt
+
+The two velocity signs always differ. Equal signs describe a mirror, which no
+camera is; this module had them equal until 2026-12-23 and called a move to
+starboard a move to port (BUGS B-170). A camera turned half round flips all
+four, which `flow_node` reads off the sign of the de-rotation gains.
+
 And the failure mode that does not announce itself. When the vehicle rotates
 much more than it translates, `flow_px/dt` and `f*omega` are two large numbers
 whose DIFFERENCE is the small quantity we want. Ordinary noise on either then
@@ -113,6 +125,23 @@ class FlowVelocity:
         return math.hypot(self.vx, self.vy) if self.ok else float('nan')
 
 
+def picture_sign(gain_x: float, gain_y: float) -> float:
+    """+1 when the bow is at the top of the picture, -1 when the stern is.
+
+    Read off the de-rotation gains, which are fitted on the mount: with the bow
+    at the top both are negative, and turning the camera half round flips both.
+    One fitted fact, so the rotation and the travel cannot disagree about the
+    mount. Gains of 0 say nothing and mean bow at the top. One of each sign is a
+    mirror, or a bad fit, and is refused.
+    """
+    if gain_x * gain_y < 0.0:
+        raise ValueError(
+            f'de-rotation gains {gain_x:+.3f}/{gain_y:+.3f} have opposite signs: '
+            f'no camera can be mounted that way. Fit both again '
+            f'(tools/bench/flow_derot_calibrate.py)')
+    return -1.0 if gain_x > 0.0 or gain_y > 0.0 else 1.0
+
+
 def flow_velocity(dx_px: float, dy_px: float, dt: float, *,
                   f_px: float,
                   fy_px: Optional[float] = None,
@@ -182,7 +211,7 @@ def flow_velocity(dx_px: float, dy_px: float, dt: float, *,
             and low_motion_dispersion_px is not None and dispersion_px is not None
             and math.isfinite(dispersion_px) and 0.0 <= dispersion_px <= low_motion_dispersion_px):
         return FlowVelocity(ok=True, vx=net_y * height_m / (fy * dt),
-                            vy=net_x * height_m / (f_px * dt),
+                            vy=-net_x * height_m / (f_px * dt),
                             rot_fraction=frac, net_flow_px=net,
                             height_m=height_m, low_motion=True)
 
@@ -224,6 +253,6 @@ def flow_velocity(dx_px: float, dy_px: float, dt: float, *,
     # Per-axis scale: image-x converts through fx, image-y through fy.
     sx = height_m / (f_px * dt)
     sy = height_m / (fy * dt)
-    return FlowVelocity(ok=True, vx=net_y * sy, vy=net_x * sx,
+    return FlowVelocity(ok=True, vx=net_y * sy, vy=-net_x * sx,
                         rot_fraction=frac, net_flow_px=net,
                         dispersion_ratio=ratio, height_m=height_m)

@@ -88,8 +88,11 @@ class LaneLine:
         -- and is returned rather than resolved by invention. One bit from
         anywhere else settles it: the heading the hull started on, a prop
         bearing, or the gate.
+
+        Minus the image angle: when the hull turns right the floor turns left
+        in the picture.
         """
-        return (self.angle_deg - float(mount_yaw_deg)) % 180.0
+        return (-self.angle_deg - float(mount_yaw_deg)) % 180.0
 
     def cross_track_m(self, focal_px: float, height_m: float) -> float:
         """Metres from the lane line, sideways. Needs the height.

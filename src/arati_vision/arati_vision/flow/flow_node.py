@@ -71,6 +71,7 @@ from arati_vision.flow.flow_math import (
     DistanceAccumulator,
     HeightFromDivergence,
 )
+from .flow_velocity import picture_sign
 from .flow_constants import (_GYRO_GAIN_FITTED_ON, _GYRO_GAIN_X_DEFAULT,
                              _GYRO_GAIN_Y_DEFAULT, HEIGHT_STALE_S)
 from .flow_setup import FlowSetupMixin
@@ -113,6 +114,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._gy = float(self.get_parameter('gyro_gain_y').value)
         # Only gains fitted on THIS mount earn the calibrated residual in the
         # published sigma; the rig's defaults on an unfitted hull do not.
+        self._picture_sign = picture_sign(self._gx, self._gy)
         self._gains_fitted = (self._gx, self._gy) != (_GYRO_GAIN_X_DEFAULT, _GYRO_GAIN_Y_DEFAULT)
         if not self._gains_fitted:
             self.get_logger().warning(
@@ -335,7 +337,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
             f'f={self._f_px:.1f}px (air {f_air:.1f} / water {f_water:.1f})  '
             f'port={"RECTIFIED" if self._refract is not None else "single-f"}  '
             f'pool_depth={self._pool_depth:.2f}m  '
-            f'gyro_gain=({self._gx:+.3f},{self._gy:+.3f})')
+            f'gyro_gain=({self._gx:+.3f},{self._gy:+.3f})  picture top='
+            f'{"bow" if self._picture_sign > 0 else "stern"}')
         if not ok:
             # Loud, and it refuses rather than running: the two scale terms are
             # clean multipliers on every number this node emits.

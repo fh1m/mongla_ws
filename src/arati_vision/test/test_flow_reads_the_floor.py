@@ -137,7 +137,7 @@ def test_with_tile_m_set_the_floor_is_READ_and_the_grid_PUBLISHED():
         n._read_the_floor(_tiles(angle_deg=10.0), 1.0)
         assert n._tile_height is not None and n._tile_height > 0.0
         assert len(n.published['grid']) == 1
-        assert abs(n.published['grid'][0] - 10.0) < 1.5, n.published['grid']
+        assert abs(n.published['grid'][0] - 80.0) < 1.5, n.published['grid']
     finally:
         n.destroy_node()
 
@@ -147,7 +147,7 @@ def test_with_lane_lines_on_the_lane_heading_is_PUBLISHED():
     try:
         n._read_the_floor(_lane(angle_deg=33.0), 1.0)
         assert len(n.published['lane']) == 1, n.published
-        assert abs(n.published['lane'][0] - 33.0) < 1.0, n.published['lane']
+        assert abs(n.published['lane'][0] - 147.0) < 1.0, n.published['lane']
         assert n.published['grid'] == []          # tile_m still off
     finally:
         n.destroy_node()

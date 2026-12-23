@@ -1710,6 +1710,24 @@ The board names the holder in `PILOT_SRC` and nothing here read it. All four now
 and say who has the sticks (`SrotFC.other_pilot`). The check is at the start only: once ours are
 streaming, the board gives them to nobody else. Not yet seen on the vehicle.
 
+### B-170: the downward camera was read as a mirror `REPRODUCED 2026-12-23` **FIXED**
+
+`flow_velocity` gave `vx = +dy` and `vy = +dx`. For a camera looking down those two signs always
+differ, so one axis was mirrored: with the bow at the top of the picture, as the de-rotation gains
+of measured-bars section 107 and the align verbs both have it, a move to starboard read as a move
+to port. The number goes to the board as body FRD, so position hold and a measured sideways leg
+would have pushed the hull the way it was already drifting. `heading_deg` of the tile grid and the
+lane line had the same fault: a turn of 3 degrees to starboard read as 3 to port, and the drift
+bound (off by default) would have pulled yaw 6 degrees the wrong way.
+
+It lived from 2026-09-06 because every check copied it. The rendered floor was drawn mirrored "the
+way flow_velocity reads it", and every taped lateral slide was scored on its length, not its
+direction. `aqualoc_replay.py` had the right physics in its docstring and negated the shift to fit.
+No water run was affected: no downward flow has run in water. The test is now a pinhole camera placed in
+the hull by a proper rotation (`test_the_picture_is_not_a_mirror.py`), and measured-bars section
+139 has the real water check. Which way up the camera sits comes from the sign of the fitted
+de-rotation gains (`flow_velocity.picture_sign`); gains of opposite sign are refused.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client

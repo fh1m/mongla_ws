@@ -127,9 +127,12 @@ class Grating:
         one more bit from somewhere else -- a prop bearing, the gate, or simply
         the heading the hull started on. Returning the ambiguous value and
         saying so beats inventing the bit.
+
+        Minus the image angle: when the hull turns right the floor turns left
+        in the picture.
         """
         angle = self.angle_deg if self.level_angle_deg is None else self.level_angle_deg
-        return (angle - float(mount_yaw_deg)) % 90.0
+        return (-angle - float(mount_yaw_deg)) % 90.0
 
 
 def measure(gray, *, decimate: int = 3,
