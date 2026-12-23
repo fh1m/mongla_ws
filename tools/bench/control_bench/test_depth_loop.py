@@ -67,7 +67,10 @@ def dive(target_down_m, *, damping=BAND, mass=10.233, buoyancy_n=0.0,
 
 
 BAR30_MS = 50                   # the Bar30 task's period, config.h: ~20 Hz
-_CFG = (Path(os.environ.get('SROT_FW_DIR', '')) / 'include' / 'config.h')
+# The checkout build.sh compiles: CI names it, a dev box has the mirror beside the workspaces.
+_FW = os.environ.get('SROT_FW_DIR') or os.environ.get('SROT_FIRMWARE') or \
+    Path(__file__).resolve().parents[5] / 'Arati_others' / 'srot-control-board'
+_CFG = Path(_FW) / 'include' / 'config.h'
 
 
 def _move_depth_rate():
@@ -119,7 +122,7 @@ def auto_in_own_process(cases):
     """`dive_auto` for each (goal, kwargs) in a fresh interpreter: a stamped run
     would otherwise leave every later step test in this process on the
     pressure-rate branch, silently."""
-    code = ('import json, os, sys; sys.path.insert(0, os.getcwd()); import test_depth_loop as t; '
+    code = ('import json, sys; sys.path.insert(0, "."); import test_depth_loop as t; '
             'print(json.dumps([t.dive_auto(g, **k) for g, k in json.loads(sys.argv[1])]))')
     out = subprocess.run([sys.executable, '-c', code, json.dumps(cases)], check=True,
                          capture_output=True, text=True, cwd=Path(__file__).parent)
