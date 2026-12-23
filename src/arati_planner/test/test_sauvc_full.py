@@ -62,6 +62,9 @@ class _Rec:
     def flare_order(self, **_k):
         return self._order
 
+    def travel(self):
+        return None
+
     def __getattr__(self, name):
         def _call(*a, **k):
             self.calls.append((name, a, k))

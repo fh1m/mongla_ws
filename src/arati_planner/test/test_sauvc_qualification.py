@@ -16,7 +16,8 @@ import yaml
 import mission_ast as MA
 from arati_planner.missions import competition_config as CFG
 from arati_planner.missions import sauvc_qualification as Q
-from arati_planner.vision_dsl import VisionResult, leg_budget_s
+from arati_planner.swim import leg_budget_s
+from arati_planner.vision_dsl import VisionResult
 
 
 def _tree():
@@ -48,6 +49,9 @@ class _Recorder:
         import contextlib
         self.sent.append(('task', (name,), k))
         return contextlib.nullcontext()
+
+    def travel(self):
+        return None                      # no camera path: the search counts what it asked for
 
     def names(self):
         return [n for n, _, _ in self.sent]
@@ -134,10 +138,8 @@ def test_nothing_surfaces_before_both_passes():
 def test_a_blind_leg_is_flown_but_never_counted():
     d = _Recorder(vision_ok=False)
     assert Q.run(d) == 0
-    blind = [a[0] for n, a, _ in d.sent if n == 'move_forward'
-             and a and a[0] in (CFG.SAUVC_QUAL_BLIND_OUT_S, CFG.SAUVC_QUAL_BLIND_BACK_S)]
-    assert sorted(blind) == sorted([CFG.SAUVC_QUAL_BLIND_OUT_S,
-                                    CFG.SAUVC_QUAL_BLIND_BACK_S])
+    blind = [k['target'] for n, _, k in d.sent if n == 'move_distance']
+    assert blind == [CFG.SAUVC_QUAL_REACH_OUT_M, CFG.SAUVC_QUAL_REACH_BACK_M]
     assert Q.run(_Recorder(vision_ok=True)) == 2
 
 
@@ -159,10 +161,10 @@ def test_every_blocking_budget_sums_under_the_run_ceiling():
             total += float(MA.resolve(node, consts))
     for call in MA.calls(tree, 'pause'):
         total += float(MA.resolve(call.args[0], consts))
-    # Each pass's leg, from as far as a gate filling 40 % of the frame (4 m) and one beyond.
-    total += 2 * leg_budget_s(5.0, 0.2)
-    total += (CFG.SAUVC_QUAL_STANDOFF_S + CFG.SAUVC_QUAL_BLIND_OUT_S
-              + CFG.SAUVC_QUAL_BLIND_BACK_S)
+    # Each pass swims either its measured leg (from 4 m at the most, and one beyond) or blind.
+    for reach in (CFG.SAUVC_QUAL_REACH_OUT_M, CFG.SAUVC_QUAL_REACH_BACK_M):
+        total += max(leg_budget_s(5.0), leg_budget_s(reach))
+    total += CFG.SAUVC_QUAL_STANDOFF_S
     assert total <= CFG.SAUVC_QUAL_BUDGET_S, f'{total:.0f}s over the ceiling'
 
 

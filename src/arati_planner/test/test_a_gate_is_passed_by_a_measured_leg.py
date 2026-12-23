@@ -14,7 +14,7 @@ import pytest
 from arati_control.flow_path import Leg
 from arati_interfaces.action import Move
 from arati_planner.client import MoveFailed, MoveRejected
-from arati_planner import vision_dsl
+from arati_planner import swim
 from arati_planner.vision_dsl import VisionResult, _VisionDSL
 
 R = Move.Result
@@ -67,8 +67,8 @@ class _Hull:
 def fly(monkeypatch):
     def _fly(hull, near=None):
         near = VisionResult(True, 'ALIGNED', saw_target=True) if near is None else near
-        monkeypatch.setattr(_VisionDSL, '_REFUSED_FOR_S', 0.0)
-        monkeypatch.setattr(vision_dsl._time, 'sleep', lambda s: None)
+        monkeypatch.setattr(swim, 'REFUSED_FOR_S', 0.0)
+        monkeypatch.setattr(swim._time, 'sleep', lambda s: None)
         monkeypatch.setattr(_VisionDSL, 'align', lambda s, *a, **k: hull.sent.append('align') or near)
         monkeypatch.setattr(_VisionDSL, 'move', lambda s, *a, **k: hull.sent.append(
             ('move', k['fwd'], k['maintain'])) or VisionResult(True, 'ESTIMATED_CROSSING'))
@@ -103,6 +103,21 @@ def test_a_gate_never_centred_is_not_driven_at(fly):
     assert not res and not res.committed and hull.sent == ['align']
 
 
+def test_time_up_with_the_gate_dead_ahead_starts_the_leg_from_there(fly):
+    hull = _Hull([(0, None)], seen_m=5.5)
+    res = fly(hull, VisionResult(False, 'TIMEOUT', x_px=4.0, saw_target=True))
+    assert res and hull.sent[1] == ('leg', 6.5)
+
+
+@pytest.mark.parametrize('near, seen_m', [
+    (VisionResult(False, 'TIMEOUT', x_px=60.0, saw_target=True), 5.5),
+    (VisionResult(False, 'TIMEOUT', x_px=4.0, saw_target=True), None),
+    (VisionResult(False, 'LOST', x_px=4.0, saw_target=True), 5.5)])
+def test_off_to_the_side_gone_or_lost_it_does_not(fly, near, seen_m):
+    hull = _Hull([], seen_m=seen_m)
+    assert fly(hull, near) is near and hull.sent == ['align']
+
+
 @pytest.mark.parametrize('refusal', [_stop(R.DENIED), MoveRejected('no')])
 def test_a_refused_leg_goes_through_on_vision(fly, refusal):
     hull = _Hull([(0.0, refusal)])
@@ -117,7 +132,7 @@ def test_a_leg_that_keeps_stopping_is_asked_for_the_rest_each_time(fly):
 
 
 def test_time_up_part_way_ends_on_a_clock_and_claims_nothing(fly, monkeypatch):
-    monkeypatch.setattr(vision_dsl, 'leg_budget_s', lambda *_: 0.05)
+    monkeypatch.setattr(swim, 'leg_budget_s', lambda *_: 0.05)
     hull = _Hull([(0.5, _stop(R.FAILED))])
     hull.move_distance = lambda real=hull.move_distance, **k: (_wait(0.06), real(**k))
     res = fly(hull)
@@ -143,6 +158,48 @@ def test_a_cancel_ends_the_mission_step_at_once(fly):
     with pytest.raises(MoveFailed):
         fly(hull)
     assert hull.sent == ['align', ('leg', 3.0)]
+
+
+# ── the search, and the blind leg after it ────────────────────────────────────
+
+def _ahead(hull, limit, **kw):
+    return swim.Ahead(hull, limit, **kw)
+
+
+def test_the_search_goes_a_metre_at_a_time_and_no_further_than_its_limit():
+    hull = _Hull([(0, None)] * 4)
+    look = _ahead(hull, 2.5)
+    for _ in range(4):
+        look(hull)
+    assert hull.sent == [('leg', 1.0), ('leg', 1.0), ('leg', 0.5)]
+
+
+def test_the_blind_leg_is_what_is_left_counting_what_the_verb_swam_itself():
+    hull = _Hull([(0, None)] * 2)
+    ahead = _ahead(hull, 14.0)
+    ahead(hull)
+    hull.at += 3.0                      # the align closed in on something, then lost it
+    assert ahead.gone_m == pytest.approx(4.0)
+    ahead.finish()
+    assert hull.sent[-1] == ('leg', 10.0)
+
+
+def test_without_a_camera_path_it_counts_what_it_asked_for():
+    hull = _Hull([(0, None)] * 2, camera_sees=False)
+    ahead = _ahead(hull, 5.0)
+    ahead(hull)
+    ahead.finish()
+    assert hull.sent == [('leg', 1.0), ('leg', 4.0)]
+
+
+def test_a_board_without_measured_legs_searches_on_a_clock_and_is_not_asked_again(monkeypatch):
+    monkeypatch.setattr(swim, 'REFUSED_FOR_S', 0.0)
+    hull = _Hull([(0.0, _stop(R.DENIED))], camera_sees=False)
+    ahead = _ahead(hull, 3.5, timed_mps=0.5)
+    ahead(hull)
+    ahead(hull)
+    ahead.finish()
+    assert hull.sent == [('leg', 1.0), ('timed', 2.0), ('timed', 2.0), ('timed', 3.0)]
 
 
 def test_the_range_uses_the_width_it_is_given():

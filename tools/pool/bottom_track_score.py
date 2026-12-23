@@ -11,9 +11,10 @@ JSON truth file, in the body frame at each leg's start, signed:
 A leg is one Move goal (/arati/move/_action/status, recorded with the hidden
 topics): it begins one report period before the first translational phase the
 board reports for it on /arati/move_report (forward, back, strafe_left,
-strafe_right, arc, distance), never before the goal was accepted, and ends when the action result comes back. Only a SUCCEEDED result ends a leg; a
-timer, the last phase seen or an aborted goal does not, and that leg fails as
-incomplete. Every series is read at an instant only from samples on both sides of
+strafe_right, arc, distance), never before the goal was accepted, and ends when the
+action result comes back. Only a SUCCEEDED result ends a leg; a timer, the last phase
+seen or an aborted goal does not, and that leg fails as incomplete. A cancelled goal is
+not a leg: leave a search that a sighting cut short out of the truth file. Every series is read at an instant only from samples on both sides of
 it, close enough together (`*_GAP_S`), interpolated (yaw the short way round, so
 zero and north are valid): a stream that stopped, or started late, is a hole and
 the leg fails, never a stale value. Times are the messages' own stamps.
@@ -90,6 +91,7 @@ YAW_GAP_S = 1.2         # /arati/state, 2 Hz
 BLIND_GAP_S = 1.5       # /arati/flow_path/status, 10 Hz from a timer (2 Hz in bags before 2026-12-23)
 ODOM_GAP_S = 0.5
 SUCCEEDED = 'SUCCEEDED'
+CANCELED = 'CANCELED'
 
 
 def _times(series):
@@ -152,6 +154,10 @@ def legs_from(run):
         # The goal's own name settles it. The board's clock and the action's differ by tens
         # of ms, so a set_mode just before a leg holds that leg's first report (BUGS B-180).
         if verbs.get(gid[:8], LEG_VERBS[0]) not in LEG_VERBS:
+            continue
+        # A search leg ends when the target is sighted, wherever that is: nobody can tape it.
+        # A taped leg that was cancelled still fails, on the count.
+        if status == CANCELED:
             continue
         end = t_end if t_end is not None else math.inf
         active = [(t, typ) for t, typ, phase in reports
@@ -404,7 +410,7 @@ def report(rows, closures, ok, latency=None, holds=None):
     print('PASS' if ok else 'FAIL')
 
 
-GOAL_STATUS = {4: SUCCEEDED, 5: 'CANCELED', 6: 'ABORTED'}
+GOAL_STATUS = {4: SUCCEEDED, 5: CANCELED, 6: 'ABORTED'}
 ACTION_STATUS = '/arati/move/_action/status'
 WANTED = ('/arati/move_report', '/arati/flow_path', '/arati/flow_path/status', '/arati/state',
           '/arati/board_velocity', '/arati/odom', '/arati/pos_hold', '/arati/doing',
@@ -589,6 +595,14 @@ def self_test() -> int:
     run['goals'] = [(g, a, e, 'ABORTED' if g == 'leg2' else st) for g, a, e, st in run['goals']]
     cases.append(('a leg whose goal was aborted', run, truth, False))
     run, truth = synthetic()
+    run['goals'] = [(g, a, e, CANCELED if g == 'leg2' else st) for g, a, e, st in run['goals']]
+    cases.append(('a taped leg that was cancelled', run, truth, False))
+    run, truth = synthetic()
+    run['goals'] = [(g, a, e, CANCELED if g == 'leg3' else st) for g, a, e, st in run['goals']]
+    del truth['legs'][3]
+    truth['closures'] = []
+    cases.append(('a search leg cut short by a sighting, not taped', run, truth, True))
+    run, truth = synthetic()
     run['goals'] = [(g, a, None if g == 'leg2' else e, '' if g == 'leg2' else st)
                     for g, a, e, st in run['goals']]
     cases.append(('a leg with no result', run, truth, False))
@@ -639,6 +653,9 @@ def main(argv=None) -> int:
               f'{len(json.loads(a.truth.read_text())["legs"])} in the truth file')
         return 1
     report(rows, closure, ok, latency, run.get('holds'))
+    cut = sum(g[3] == CANCELED for g in run.get('goals', []))
+    if cut:
+        print(f'{cut} cancelled goal(s) not scored')
     oldest = oldest_sample_s(run)
     if oldest is not None:
         print(f'oldest camera sample the board steered on: {1000 * oldest:.0f} ms (it gives a leg up at 400)')

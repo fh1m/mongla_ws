@@ -149,14 +149,18 @@ A gate leaves the picture before the hull reaches it (a 1.5 m one about 1.8 m sh
 of any pass is blind. From a mission, `through` is the way to fly it:
 
 ```python
-passed = arati.vision.through('qual_gate', width=1.5)       # metres between the posts
+from arati_planner.swim import Ahead
+
+ahead = Ahead(arati, 12.0)                                  # look up to 12 m straight ahead
+passed = arati.vision.through('qual_gate', width=1.5, fallback=ahead)   # metres between the posts
 if not passed and not passed.committed:
-    arati.move_forward(20, gain=30)                         # never centred: your own fallback
+    ahead.finish()                                          # never seen: what is left of the 12 m
 ```
 
 It closes in until the gate fills 75 % of the frame, centres on `lat`, reads the distance from
 the gate's width, and goes that far plus `beyond` (1 m) with `move_distance`. A leg stopped by
-stale flow is asked for the rest until its time is up. It keeps the heading it has, so point the
+stale flow is asked for the rest until its time is up. `Ahead` searches a metre at a time, is
+cancelled by the first sighting, and counts its metres on the downward camera. It keeps the heading it has, so point the
 hull along the lane first. A board that refuses measured legs gets `move(fwd=None, maintain=0)`.
 Rehearsed against the stand-in board only (measured-bars 151). From the shell the same two steps are
 `arati vision_align ... --fwd_fill 75` and `arati move_distance --target ...`.
@@ -211,11 +215,14 @@ When the target is lost, the DSL runs a mission-supplied search function and the
 loop — all inside the original budget.
 
 ```python
-def creep(arati):
-    arati.move_forward(1.0, gain=30)
+from arati_planner.swim import Ahead
 
-arati.vision.align('gate', yaw=0, lat=0, fallback=creep, duration=60)
+arati.vision.align('gate', yaw=0, lat=0, fallback=Ahead(arati, 6.0), duration=60)
 ```
+
+The first sighting cancels the move under way, so a search step can be long. `Ahead` swims a
+metre at a time, up to its limit. A function of your own works the same: it takes `arati` and
+makes one move.
 
 With **no** fallback the verb rides out the blackout instead: it drives neutral and keeps
 waiting, which is usually right in turbid water.

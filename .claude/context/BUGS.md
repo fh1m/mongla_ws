@@ -1855,6 +1855,17 @@ for POS_HOLD now when the board has it and takes our flow, and fly in DEPTH_HOLD
 centimetres from a pole, with the mission reporting both passes confirmed. Both SAUVC missions use
 `vision.through` now. `test_a_gate_is_passed_by_a_measured_leg.py`.
 
+### B-187: the SAUVC search went 6 cm at a time `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+`creep_forward` ran 0.6 s between looks of 2.3 s, so a minute's search covered 1.2 m, and the blind transit
+then added its full time whatever had been covered. The four SAUVC missions use `swim.Ahead` now
+(measured-bars 152). The RoboSub missions (`task_*`, `pool_day_*`) still creep: their boards are approached
+unseen at arm's length, where a metre is too much. `test_a_gate_is_passed_by_a_measured_leg.py`.
+
+### B-188: a gate across the pool ran the pass out of time `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+`vision.through` had the budget of the centring it replaced: 60 s, and the gate still 5.5 m away.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client

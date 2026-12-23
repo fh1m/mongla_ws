@@ -51,6 +51,9 @@ class _Hull:
     def use_budget(self, total_s, reserve_s=45.0):
         return RunBudget(total_s, reserve_s=reserve_s)
 
+    def travel(self):
+        return None
+
     def __getattr__(self, name):
         def call(*a, **k):
             self.calls.append(name)
@@ -75,14 +78,14 @@ def test_navigate_names_its_evidence_tier(monkeypatch, moved, blind, tier, admit
     out = nav.navigate(hull)
     assert out.tier == tier
     assert bool(out) is admits
-    assert ('move_forward' in hull.calls) is (tier == 'BLIND_TRANSIT')
+    assert ('move_distance' in hull.calls) is (tier == 'BLIND_TRANSIT')
 
 
 def test_a_commit_is_never_followed_by_a_blind_leg(monkeypatch):
     monkeypatch.setattr(nav, 'SAUVC_BLIND_TRANSIT_ENABLED', True)
     hull = _Hull(COMMITTED)
     nav.navigate(hull)
-    assert 'move_forward' not in hull.calls
+    assert 'move_distance' not in hull.calls and 'move_forward' not in hull.calls
 
 
 @pytest.mark.parametrize('tier', ['ESTIMATED_CROSSING', 'COMMIT_UNVERIFIED',
