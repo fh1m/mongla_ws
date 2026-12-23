@@ -20,6 +20,18 @@ These are the rules the repository holds itself to, and the checks that hold it.
   workaround. The firmware, ground-station and flasher repositories are maintained by the
   same two people, who change them directly; a contributor's change, there as here, is a pull request.
 
+## One vehicle, two repositories
+
+[Hengla](https://github.com/Compasless/srot-control-board) keeps control, 500 times a second; Arati
+keeps autonomy and ROS 2. They are tested as one thing:
+
+- Every firmware pull request flies Arati's bench and wire tests on the new controllers.
+- Every pull request here compiles the firmware named in `tools/bench/control_bench/FIRMWARE_PIN`
+  and flies on it. `python3 tools/ci/firmware_pin.py` says when that has fallen behind.
+- A change to what they share is a pull request on each side. The firmware one names this one on a
+  line of its own, `Arati: Compasless/arati_ws#123`, and is tested against it. The firmware side merges
+  first; then `python3 tools/ci/firmware_pin.py --update` here, and this side merges.
+
 ## Making the change
 
 1. Branch from `main`. One pull request per finding.

@@ -1,0 +1,33 @@
+name: Firmware pin
+
+# Arati and Hengla are one vehicle. Once a day, say in one issue whether the firmware this
+# repository is tested against has fallen behind Hengla's main. It proposes nothing: moving
+# the pin is a pull request someone opens (tools/ci/firmware_pin.py --update).
+on:
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: firmware-pin
+  cancel-in-progress: false
+
+jobs:
+  follow:
+    name: Follow Hengla's main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - name: Compare the pin with Hengla's main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 tools/ci/firmware_pin.py --issue
