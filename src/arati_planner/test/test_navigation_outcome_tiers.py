@@ -93,12 +93,15 @@ def test_a_commit_is_never_followed_by_a_blind_leg(monkeypatch):
 def test_the_scoreboard_carries_the_tier_and_only_an_estimate_admits(monkeypatch, tier):
     monkeypatch.setattr(sauvc_full.sauvc_navigation, 'navigate',
                         lambda m, log=None: nav.NavOutcome(tier))
+    monkeypatch.setattr(sauvc_full, 'bump', lambda *a: None)       # who is let in, not how it flies
     hull = _Hull(CROSSED)
+    hull.flare_order = lambda timeout: None
     sauvc_full.run(hull)
     msg, ok = hull.notes['navigation'][-1]
     assert tier in msg
     assert ok is (tier == 'ESTIMATED_CROSSING')
     assert ('task:target_acquisition' in hull.calls) is ok
+    assert ('task:flares' in hull.calls) is ok
     assert 'confirmed' not in msg.replace('unconfirmed', '')
     assert hull.calls[-2:] == ['surface', 'disarm']
 
