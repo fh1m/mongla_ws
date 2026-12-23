@@ -50,6 +50,7 @@ from typing import TYPE_CHECKING, Callable, Optional
 
 from .client import MoveFailed, MoveRejected
 from .model_context import ClassRef
+from .swim import SPEED_MPS, leg_budget_s, swim
 
 # Outcome codes are the single source of truth in the control engine.
 from arati_control.motion_vision import (
@@ -76,11 +77,6 @@ def _shot_left(fired) -> bool:
         return True
     return any(tok.endswith((':FIRED', ':NO_ACK', ':OFF_UNCONFIRMED', ':RAISED'))
                for tok in fired.split(','))
-
-
-def leg_budget_s(leg_m: float, speed_mps: float) -> float:
-    """How long `through` gives its measured leg: twice its time at speed, and ten seconds."""
-    return 10.0 + 2.0 * float(leg_m) / float(speed_mps)
 
 
 @dataclass
@@ -167,10 +163,6 @@ class _VisionDSL:
     cycles. Gains and grace fall back to live ``vision.*`` ROS params
     when left unset, so deck-side tuning needs no mission edit.
     """
-
-    # How long `through` keeps asking for a leg the board refuses. A refusal for stale flow
-    # clears within a second or two; one for a missing capability never does.
-    _REFUSED_FOR_S = 3.0
 
     def __init__(self, mission: 'AratiMission'):
         self._dsl = mission
@@ -480,7 +472,7 @@ class _VisionDSL:
                 beyond: float = 1.0,
                 fill: float = 75.0,
                 err: float = 20.0,
-                speed: float = 0.2,
+                speed: float = SPEED_MPS,
                 gain: float = 30.0,
                 duration: float = 60.0,
                 fallback: Optional[Callable] = None,
@@ -500,50 +492,32 @@ class _VisionDSL:
         finished on a clock and reported COMMIT_UNVERIFIED. ESTIMATED_CROSSING is the most this claims: the leg is measured,
         but the gate's place is read from its width in the picture.
 
-        ``duration`` bounds finding and centring; the leg has its own `leg_budget_s`.
+        ``duration`` bounds finding it and closing in; the leg has its own `leg_budget_s`, and
+        starts from further out when time runs out with the gate centred.
         """
         t0 = _time.monotonic()
         cam = self._resolve_camera(camera)
         near = self.align(target, lat=0, fwd=fill, fwd_mode='width', err=err, gain=gain,
                           hold=1.0, duration=duration, fallback=fallback, camera=cam)
-        if not near:
+        short = not near            # time ran out on the way in, with the gate dead ahead
+        if short and not (near.reason == 'TIMEOUT' and abs(near.x_px) <= err):
             return near
         name = target.class_name if isinstance(target, ClassRef) else target or self._dsl.target
         # Both edges of the box through the lens and the port; the field of view alone when
         # the box has gone again already.
         got = self._dsl.range_to(name, camera=cam, width_m=width)
+        if short and not got:
+            return near
         away = got[0] if got else float(width) * self._dsl.focal_px(1.0, camera=cam) * 100 / fill
         if not self._dsl._calibrated(cam):
             self.log.warning(f'[VIS  ] through {name!r}: {cam} has no calibration, so the '
                              f'{away:.2f} m to the gate is from a nominal lens')
         leg = away + float(beyond)
         self.log.info(f'[VIS  ] through {name!r}: gate {away:.2f} m away, leg {leg:.2f} m')
-        left, end = leg, _time.monotonic() + leg_budget_s(leg, speed)
-        give_up = _time.monotonic() + self._REFUSED_FOR_S
-        while _time.monotonic() < end:      # flow drops out and comes back: ask for the rest
-            before = self._dsl.travel()
-            try:
-                self._dsl.move_distance(target=left, speed_mps=float(speed),
-                                        timeout=max(5.0, end - _time.monotonic()))
-                return self._crossed(ESTIMATED_CROSSING, name, cam, near, t0)
-            except (MoveFailed, MoveRejected) as exc:
-                why = getattr(exc, 'code_name', 'DENIED')
-                if why in ('ABORTED', 'PREEMPTED'):
-                    raise
-                after = self._dsl.travel()
-                went = after.since(before) if before and after else None
-                left -= went.forward_m if went else 0.0
-                self.log.warning(f'[VIS  ] through {name!r}: {left:.2f} m left; {exc}')
-            if left < 0.1:
-                return self._crossed(ESTIMATED_CROSSING, name, cam, near, t0)
-            if why != 'DENIED':
-                if went is None:            # it moved, and nobody can say how far
-                    break
-                give_up = _time.monotonic() + self._REFUSED_FOR_S
-            elif _time.monotonic() >= give_up:
-                break
-            _time.sleep(0.2)
-        if leg - left < 0.05 and why == 'DENIED':
+        left, refused = swim(self._dsl, leg, speed)
+        if not left:
+            return self._crossed(ESTIMATED_CROSSING, name, cam, near, t0)
+        if refused:
             return self.move(target, fwd=None, maintain=0, gain=gain, camera=cam,
                              duration=leg_budget_s(leg, speed))
         self._dsl.move_forward(left / float(speed), gain=gain)

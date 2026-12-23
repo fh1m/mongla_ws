@@ -1,23 +1,21 @@
 """What the SAUVC missions ask the board for -- frozen, so a change is a diff.
 
-Every verb that enters AUTO closes the depth loop, which has never run closed in AUTO:
-with the two bench checks not passed, the board denies them. The list below is
-which of those each mission calls.
+Every verb that enters AUTO holds depth, so the board refuses all of them without a
+healthy barometer. The list below is which of those each mission calls.
 """
 
 
 # ── Verbs the BOARD can deny ─────────────────────────────────────────────────
-# These are dispatched as SROT_MOVE, which enters AUTO, and AUTO closes the
-# depth loop that has never run closed. With the two
-# bench checks not passed, the board denies them -- and the vision verbs' creep
-# fallback, the blind gate transit and the flare push are all among them.
+# These are dispatched as SROT_MOVE, which enters AUTO and holds depth: refused without a
+# healthy barometer. `swim.Ahead`, the search and the blind leg of all four, adds
+# `move_distance` (and `move_forward` where that is refused).
 # Frozen, so a new depth-gated call is a visible diff, not a pool-day surprise.
 # The tether window is `countdown()`, on the host, not `pause()` (B-89).
 _DEPTH_GATED_ON_SROT = {
     'sauvc_full':               {'move_back', 'move_forward', 'set_depth'},
-    'sauvc_navigation':         {'move_forward', 'set_depth'},
+    'sauvc_navigation':         {'set_depth'},
     'sauvc_qualification':      {'move_forward', 'set_depth', 'yaw_right'},
-    'sauvc_target_acquisition': {'move_forward', 'pause', 'set_depth'},
+    'sauvc_target_acquisition': {'pause', 'set_depth'},
 }
 
 

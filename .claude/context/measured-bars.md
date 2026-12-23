@@ -222,6 +222,7 @@ is how `recommend()` happened.
 - [149. EVERY DISTANCE AND SPEED VERB, REHEARSED ONCE (2026-12-23)](#149-every-distance-and-speed-verb-rehearsed-once-2026-12-23)
 - [150. LOCALIZATION ON THE BOARD'S OWN VELOCITY STREAM: 7 mm a leg to 1 mm, and `retrodict` buys nothing (2026-12-23)](#150-localization-on-the-boards-own-velocity-stream-7-mm-a-leg-to-1-mm-and-retrodict-buys-nothing-2026-12-23)
 - [151. THE VISION VERBS IN A CURRENT, AND A GATE PASSED BY A MEASURED LEG (2026-12-23)](#151-the-vision-verbs-in-a-current-and-a-gate-passed-by-a-measured-leg-2026-12-23)
+- [152. THE WHOLE SAUVC RUN REHEARSED, AND A SEARCH THAT GOES SOMEWHERE (2026-12-23)](#152-the-whole-sauvc-run-rehearsed-and-a-search-that-goes-somewhere-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -2587,13 +2588,12 @@ later mistakes a derivation for a bar.
 
 **NOT measured — do not treat these as bars:**
 
-1. **`SAUVC_BLIND_TRANSIT_S = 40`** (was 45 for the old venue's 16 m), and
-   the qualification legs **`SAUVC_QUAL_BLIND_OUT_S = 32`**,
-   **`SAUVC_QUAL_BLIND_BACK_S = 14`**, **`SAUVC_QUAL_STANDOFF_S = 8`**. The
-   dead-reckoned legs: ~12 m to the gate, ~10 m to the qualification gate and
-   ~4.5 m back, at an assumed ~0.35 m/s. **This hull's straight-line
-   speed at gain 40 has never been timed.** Measure a timed straight leg against
-   a tape and correct it before trusting the blind branch.
+1. **`SAUVC_BLIND_SPEED_MPS = 0.35`** and **`SAUVC_QUAL_STANDOFF_S = 8`**. The blind legs
+   are distances since section 152 (`SAUVC_NAV_REACH_M = 14.0`, `SAUVC_QUAL_REACH_OUT_M = 11.2`,
+   `SAUVC_QUAL_REACH_BACK_M = 4.9`) swum on the downward camera. Only a board that refuses
+   measured legs swims them on a clock, at this assumed speed. **This hull's straight-line
+   speed at gain 40 has never been timed.** Time a straight leg against a tape before
+   trusting that.
 
 2. **The DOWNWARD camera's in-water FOV.** Unknown, which is why
    `SAUVC_DRUM_DESCEND_FILL` ships at `0` (descent OFF) and a guard test fails if
@@ -11248,3 +11248,42 @@ have never been verified in water, and both trust the sign of the flow: check it
 first (`pool-day.md`). A POS_HOLD that keeps the learnt current under the sticks is srot #255.
 
 **Falsified by.** A taped gate in water crossed more than 0.25 m off centre, or a leg that ends short of it.
+
+## 152. THE WHOLE SAUVC RUN REHEARSED, AND A SEARCH THAT GOES SOMEWHERE (2026-12-23)
+
+**Question.** Do the SAUVC missions work from where they start, and what do they do when they see nothing?
+
+**Method.** Section 151's rehearsal, currents of 3 and 4 cm/s, on a computer loaded to 13 to 24 on 12 cores.
+
+**The search.** Each time a vision verb lost its target it crept 0.6 s ahead, 6 cm, then looked for 2.3 s: 1.2 m
+in the drum's whole 60 s. A drum 1.5 m ahead was never found. A sighting cancels the move under way, so the
+step can be long: `swim.Ahead` goes a metre at a time with `move_distance`, 8.2 s a step, up to a limit. The same
+drum was found on the first step.
+
+**The blind leg.** It was a fixed time on top of whatever had been searched, so 40 s after a long search aimed at
+the far wall. It is now what is left of one distance, counted by the camera from where the pass began.
+
+**The budget.** `through` had the 60 s that used to be for centring alone. From 12 m it ran out 5.5 m short with
+the gate 4 px off centre, and the pass counted as blind. `SAUVC_GATE_ALIGN_S = 100.0`, `SAUVC_QUAL_GATE_ALIGN_S = 80.0`,
+at gain 40. When time still runs out with the gate centred, the measured leg starts from there.
+
+| flown | result |
+|---|---|
+| navigation, gate 12 m out | crossed 0.08 m off centre |
+| qualification, gate 10 m out | 2 of 2, 0.09 and 0.11 m off centre |
+| qualification, no gate ever seen | 11.2 m out within 5 cm of the line, turned, 4.9 m back; reported 0 of 2 |
+| drum 1.5 m ahead, 0.4 m right | released 0.10 m from the middle of a 0.60 m mouth |
+| `sauvc_full`, gate at 8 m, drum at 12 m | crossed 0.07 m off centre, released 0.09 m from the middle |
+
+**The drum is taller than the picture.** From 0.95 m above its mouth the frame shows about 0.5 m fore and aft, so
+a clipped box reads centred anywhere within 0.12 to 0.15 m (computed with the shipped lens). The mouth's radius
+is 0.30 m, so the ball goes in, with half the margin gone before the dropper's own offset is counted.
+
+**Scored.** `bottom_track_score.py` counted the search leg a sighting cancels as a lost leg and failed every such
+run. Cancelled goals are left out and counted aloud now; a taped leg that was cancelled still fails. The legs of
+the `sauvc_full` run then read within 3 mm of where the hull went.
+
+**Not shown.** As section 151: no water, no real detector, and the hull's speed is assumed. The search goes
+straight ahead, so a drum off to the side of the picture (0.4 m at that height) is swum past.
+
+**Falsified by.** A search leg in water that goes past a drum the recording shows.

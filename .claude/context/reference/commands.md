@@ -355,9 +355,9 @@ Run with `ros2 run arati_planner mission <name>`. A model marked *not shipped* i
 | `pool_day_torpedo` | Pool day torpedo practice: align → approach → fine-lock → fire. | `torpedo_blood_hole` (not shipped) | `move_forward`, `set_depth`, `stop`, `turn` |
 | `pool_route` | dive, hold, forward, turn round clockwise, forward, hold, surface. | — | `move_forward`, `pause`, `set_depth`, `yaw_right` |
 | `sauvc_full` | SAUVC 2026 full run: Navigation, Target Acquisition, then (opt-in) the flares. | `sauvc_sim` | `move_back`, `move_forward`, `set_depth` |
-| `sauvc_navigation` | SAUVC 2026 Navigation — swim through the red/green gate. THE mandatory task. | `sauvc_sim` | `move_forward`, `set_depth` |
+| `sauvc_navigation` | SAUVC 2026 Navigation — swim through the red/green gate. THE mandatory task. | `sauvc_sim` | `set_depth` |
 | `sauvc_qualification` | SAUVC Qualification — through the hanging gate, U-turn, back through it. | `sauvc_sim` | `move_forward`, `set_depth`, `yaw_right` |
-| `sauvc_target_acquisition` | SAUVC 2026 Target Acquisition — drop the ball into the BLUE drum. 30 points. | `sauvc_sim` | `move_forward`, `pause`, `set_depth` |
+| `sauvc_target_acquisition` | SAUVC 2026 Target Acquisition — drop the ball into the BLUE drum. 30 points. | `sauvc_sim` | `pause`, `set_depth` |
 | `survey_course` | put the props where the vehicle actually sees them. | — | `set_depth` |
 | `task_bin` | Bin drop task — DOWNWARD camera, hover over the bin, drop a marker. | `bin_fire_blood` | `move_forward`, `pause`, `set_depth`, `turn` |
 | `task_full_2026` | Full RoboSub 2026 competition run: Gate → Slalom → Bin → Torpedo → Return+Roll. | — | `set_depth` |

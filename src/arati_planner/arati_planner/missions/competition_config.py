@@ -166,21 +166,22 @@ SAUVC_GATE_WIDTH_M      = 1.5    # both gates, 150 cm between the posts: `vision
                                  # reads the distance left from it
 
 # ── Vision tuning ─────────────────────────────────────────────────────────────
+SAUVC_APPROACH_GAIN     = 40     # max % thrust closing in on a gate from across the pool
 SAUVC_ALIGN_GAIN        = 30     # max % thrust while centring
 
 # ── Phase budgets (seconds) — these are what the guard test sums ──────────────
-SAUVC_GATE_ALIGN_S      = 60.0   # centre on the gate, creeping forward to find it
+SAUVC_GATE_ALIGN_S      = 100.0  # find the gate and close in: 10 m at the 0.15 m/s gain 40 makes
+                                 # in rehearsal is 68 s. UNMEASURED in water
 
 # ── Blind transit: the Selector[precise, always_act] terminal branch ──────────
 # Navigation is MANDATORY and gates every other task, so a perception miss must
 # not zero the run. If the gate is never locked, dead-reckon the leg the rulebook
 # itself gives us: "approximately 12m away from the starting zone".
 SAUVC_BLIND_TRANSIT_ENABLED = True
-SAUVC_BLIND_TRANSIT_S       = 40.0  # UNMEASURED on this hull. 12 m at ~0.35 m/s
-                                    # is ~34 s; 40 s carries the hull ~2 m past
-                                    # the gate line so the back-most part clears.
-                                    # Measure a timed straight leg in the pool and
-                                    # correct this before trusting the blind branch.
+SAUVC_NAV_REACH_M           = 14.0  # how far out a gate not seen is looked for, then swum
+                                    # to blind: 12 m, and 2 m for the back-most part to clear
+SAUVC_BLIND_SPEED_MPS       = 0.35  # UNMEASURED: what gain 40 makes, for a leg on a clock
+                                    # where the board refuses measured ones
 SAUVC_BLIND_GAIN            = 40
 
 # ── Pre-arm ───────────────────────────────────────────────────────────────────
@@ -204,7 +205,7 @@ SAUVC_QUAL_PASS_DEPTH_M  = -0.5   # hull 0.17 m tall: ~0.41 m to the surface,
 # The lane's floor is the shallowest water in the pool: 1.28 m off the wall
 # (1.22 m with the ±5 % margin), sloping deeper toward the gate.
 SAUVC_QUAL_MAX_DEPTH_M   = -1.0   # 0.2 m under the hull at the wall
-SAUVC_QUAL_GATE_ALIGN_S  = 60.0   # centre on the gate, creeping forward to find it
+SAUVC_QUAL_GATE_ALIGN_S  = 80.0   # find the gate and close in, 8 m at 0.15 m/s is 54 s
 # After the forward pass the hull is barely through. A 1.5 m gate overfills a
 # 46.7° in-water frame (Snell, from the air calibration) inside ~2.5 m (1.5 / (2 tan 23.35°) / 0.7), so turning
 # in place leaves an align with no whole gate to centre on. Swim on first.
@@ -216,8 +217,8 @@ SAUVC_QUAL_TURN_TIMEOUT_S = 30.0
 # zero the qualifier. The rulebook gives the outbound leg ("approximately 10m");
 # the return leg is the standoff plus the commit distance, ~4.5 m.
 SAUVC_QUAL_BLIND_ENABLED = True
-SAUVC_QUAL_BLIND_OUT_S   = 32.0   # UNMEASURED. 10 m at ~0.35 m/s is ~29 s
-SAUVC_QUAL_BLIND_BACK_S  = 14.0   # UNMEASURED. ~4.5 m at ~0.35 m/s is ~13 s
+SAUVC_QUAL_REACH_OUT_M   = 11.2   # searched, then swum blind: 10 m and a hull length clear
+SAUVC_QUAL_REACH_BACK_M  = 4.9
 # Ceiling for the whole run. Qualification time is a tie-breaker only, so this
 # is a bound on a stuck mission, not a score.
 SAUVC_QUAL_BUDGET_S      = 420.0
@@ -246,6 +247,8 @@ SAUVC_DRUM_HOVER_DEPTH_M = -0.7   # hover height for the drop. Drums stand on th
                                   # measure before moving it.
 SAUVC_DRUM_CENTRE_ERR_PX = 30     # how tightly to centre over the 0.60 m mouth
 SAUVC_DRUM_ALIGN_S       = 60.0   # budget for the downward centring
+SAUVC_DRUM_SEARCH_M      = 6.0    # how far ahead to look: what 60 s holds at 0.2 m/s with a
+                                  # 2.3 s look each metre, less 15 s to centre
 SAUVC_DRUM_SETTLE_S      = 3.0    # settle over the drum before releasing
 SAUVC_DRUM_RECHECK_S     = 5.0    # re-centre after the settle; no drum, no drop
 SAUVC_DROPPER_CHANNEL    = None   # set below, from DROPPER_1_CHANNEL (B53)
@@ -263,6 +266,7 @@ SAUVC_FLARES_ENABLED     = False
 SAUVC_FLARE_LISTEN_S     = 45.0   # hold for the LoRa order; None -> default order
 SAUVC_FLARE_DEFAULT_ORDER = ('red', 'yellow', 'blue')   # bump-all when no order
 SAUVC_FLARE_ALIGN_S      = 40.0   # UNMEASURED
+SAUVC_FLARE_SEARCH_M     = 4.0    # the same sum for 40 s
 SAUVC_FLARE_MOVE_S       = 30.0   # UNMEASURED
 SAUVC_FLARE_STOP_FILL    = 85     # % of frame HEIGHT: a 0.8 m pole fills it at contact range
 SAUVC_FLARE_GAIN         = 25     # slow: a bump, not a ram

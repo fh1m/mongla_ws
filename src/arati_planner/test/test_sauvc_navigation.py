@@ -20,7 +20,7 @@ import yaml
 
 import mission_ast as MA
 from arati_planner.missions import competition_config as CFG
-from arati_planner.vision_dsl import leg_budget_s
+from arati_planner.swim import leg_budget_s
 import sys as _sys_ct
 import pathlib as _pl_ct
 _sys_ct.path.insert(0, str(_pl_ct.Path(__file__).resolve().parents[3] / 'tools'))
@@ -175,7 +175,7 @@ def test_the_mission_fits_its_share_of_the_run_budget():
     for call in _calls(tree, 'pause'):
         if call.args:
             total += float(_resolve(call.args[0], consts))
-    total += leg_budget_s(5.0, 0.2) + float(CFG.SAUVC_BLIND_TRANSIT_S)
+    total += max(leg_budget_s(5.0), leg_budget_s(CFG.SAUVC_NAV_REACH_M))    # through, or blind
     assert total <= CFG.SAUVC_NAV_BUDGET_S, (
         f'mission budgets sum to {total:.0f}s, over the '
         f'{CFG.SAUVC_NAV_BUDGET_S:.0f}s navigation budget')
@@ -213,7 +213,7 @@ def test_a_perception_miss_still_attempts_the_mandatory_task():
     attempt rather than to a stop.
     """
     assert CFG.SAUVC_BLIND_TRANSIT_ENABLED is True
-    assert CFG.SAUVC_BLIND_TRANSIT_S > 0.0
+    assert CFG.SAUVC_NAV_REACH_M > 12.0, 'the gate is 12 m out, and the whole hull has to pass it'
     src = code_of_file(_MISSION)
     assert 'SAUVC_BLIND_TRANSIT_ENABLED' in src
     tree = _tree()
@@ -224,7 +224,7 @@ def test_a_perception_miss_still_attempts_the_mandatory_task():
         any(isinstance(x, ast.Name) and x.id == 'SAUVC_BLIND_TRANSIT_ENABLED'
             for x in ast.walk(n.test))
         and any(isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)
-                and c.func.attr == 'move_forward' for c in ast.walk(n))
+                and c.func.attr == 'finish' for c in ast.walk(n))
         for n in guarded), \
         'the blind transit is not actually driven under the config flag'
 

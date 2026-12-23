@@ -81,6 +81,7 @@ of overrunning into the next task.
 | `dsl_detector.py` | tuning the detectors mid-mission: `set_model`, `set_classes`, `set_conf`, `lock_class`, pause/resume |
 | `dsl_support.py` | parsing detections; the helpers the parts share |
 | `vision_dsl.py` | `arati.vision.align`, `.move` and `.through` (a gate, by a measured leg), and their results |
+| `swim.py` | going a distance: `swim`, a measured leg seen to its end, and `Ahead`, the search a vision verb falls back on |
 | `client.py` | the blocking action client: deadlines, cancellation, goal ids |
 | `cli.py` | the `arati` command, generated from the registry |
 | `mission.py` | the `mission` runner and its catalogue |
@@ -152,6 +153,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `preflight.py` | Before a mission moves: does the velocity sensor have a floor, and is there a depth floor? |
 | `resilience.py` | Make a task survive its own failures. The idiom, without the tree library. |
 | `run_budget.py` | What is still worth attempting, given the clock. Effort is not points. |
+| `swim.py` | Going a distance from a mission: `swim`, a measured leg seen to its end, and `Ahead`, a search. |
 | `timed_mission.py` | Validated control-only mission files shared with the Bondor operator workflow. |
 | `vision_dsl.py` | arati.vision.* closed-loop sub-namespace (two verbs). |
 | `missions/bottom_track.py` | the downward camera measures every leg; score it against the tape. |

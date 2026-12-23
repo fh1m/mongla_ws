@@ -642,13 +642,14 @@ The clearest complete example in the repo, and srot-safe end to end:
 `src/arati_planner/arati_planner/missions/sauvc_qualification.py`. Its shape:
 
 ```python
-def _pass(arati, blind_s, leg, log):
+def _pass(arati, reach_m, leg, log):
     """One gate pass: centre, a measured leg through, else dead-reckon."""
+    ahead = Ahead(arati, reach_m, gain=SAUVC_BLIND_GAIN, timed_mps=SAUVC_BLIND_SPEED_MPS)
     passed = arati.vision.through(_GATE, camera='forward', width=SAUVC_GATE_WIDTH_M,
-                                   gain=SAUVC_ALIGN_GAIN, duration=SAUVC_QUAL_GATE_ALIGN_S,
-                                   fallback=creep_forward)
+                                   gain=SAUVC_APPROACH_GAIN, duration=SAUVC_QUAL_GATE_ALIGN_S,
+                                   fallback=ahead)
     if SAUVC_QUAL_BLIND_ENABLED and not passed and not passed.committed:
-        arati.move_forward(blind_s, gain=SAUVC_BLIND_GAIN)   # flown, never COUNTED
+        ahead.finish()                                        # flown, never COUNTED
     return bool(passed)
 ```
 

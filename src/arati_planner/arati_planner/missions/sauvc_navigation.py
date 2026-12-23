@@ -10,9 +10,8 @@ until this is solid.
      pool." -- 15 Points. The gate is "150cm wide and 100cm tall" with "striped
      red and green markings", "approximately 16m away from the starting zone".
 
-Shape follows task_gate.py: two-verb vision (align to centre, then move to
-transit), a mission-authored creep as the search fallback, and no verb that
-aborts the run. The one addition is the terminal branch -- if the gate is never
+Shape: `vision.through` (centre, measure the gate, swim a measured leg past it) with a
+metre-at-a-time search as its fallback, and no verb that aborts the run. The one addition is the terminal branch -- if the gate is never
 locked we dead-reckon the leg anyway, because a perception miss must not zero a
 task that gates all scoring.
 
@@ -23,15 +22,13 @@ Run it:
 `run()` is self-contained (arm, dive, navigate, surface, disarm). The full SAUVC
 combinator calls `navigate()` instead and owns arming and cleanup itself.
 
-Not flown. Verified only that it imports, that its class names match the
-shipped sauvc_sim model, that its depths respect the sloping floor and that its
-durations fit the run budget. The detector is sim-trained and unvalidated on
-real water; SAUVC_BLIND_TRANSIT_S is an unmeasured guess.
+Not flown in water. Rehearsed against the stand-in board from 12 m out, in a current
+(measured-bars 152). The detector is sim-trained and unvalidated on real water; SAUVC_BLIND_SPEED_MPS is an unmeasured guess.
 
-ON SROT, `move_*`, `set_depth`, `pause` and `stop` are SROT_MOVE primitives: they
-enter AUTO, which closes the never-closed depth loop, so the board denies them until
-the two bench checks pass. That includes the search creep fallback. The vision
-verbs themselves run in STABILIZE and are not gated (test_sauvc_srot_port.py).
+`move_*`, `set_depth`, `pause`, `stop` and the turns are SROT_MOVE primitives: they run in
+AUTO and hold depth, and the board refuses them all without a healthy barometer
+(test_sauvc_srot_port.py). The vision verbs enter POS_HOLD, or DEPTH_HOLD without fresh
+flow, and hold depth too.
 """
 
 from dataclasses import dataclass
@@ -40,18 +37,18 @@ from arati_control.motion_vision import _CODE_NAME
 from arati_planner.client import TaskAbandoned
 from arati_planner.missions.competition_config import (
     SAUVC_NAV_BUDGET_S,
-    SAUVC_ALIGN_GAIN,
+    SAUVC_APPROACH_GAIN,
     SAUVC_BLIND_GAIN,
     SAUVC_BLIND_TRANSIT_ENABLED,
-    SAUVC_BLIND_TRANSIT_S,
+    SAUVC_BLIND_SPEED_MPS,
+    SAUVC_NAV_REACH_M,
     SAUVC_GATE_ALIGN_S,
     SAUVC_GATE_WIDTH_M,
     SAUVC_GATE_PASS_DEPTH_M,
     SAUVC_SEARCH_DEPTH_M,
     SAUVC_TETHER_PAUSE_S,
-    SEARCH_CREEP_S,
-    SEARCH_FORWARD_GAIN,
 )
+from arati_planner.swim import Ahead
 
 _FWD = '/arati_detector_forward'
 
@@ -143,15 +140,17 @@ def navigate(arati, log=None):
 
     # ── Centre two metres out, then a MEASURED leg through: the gate is out of
     #    the picture for the last of the way.
+    ahead = Ahead(arati, SAUVC_NAV_REACH_M, gain=SAUVC_BLIND_GAIN,
+                  timed_mps=SAUVC_BLIND_SPEED_MPS)
     passed = arati.vision.through(
         _GATE, camera='forward', width=SAUVC_GATE_WIDTH_M,
-        gain=SAUVC_ALIGN_GAIN, duration=SAUVC_GATE_ALIGN_S,
-        fallback=creep_forward)
+        gain=SAUVC_APPROACH_GAIN, duration=SAUVC_GATE_ALIGN_S,
+        fallback=ahead)
 
     # ── Selector[precise, always_act] ────────────────────────────────────────
     # Navigation gates every other point in the run, so a perception miss must
     # degrade to an attempt, never to a stop. The rulebook gives the distance
-    # ("approximately 16m away from the starting zone"), which is exactly enough
+    # ("approximately 12m away from the starting zone"), which is exactly enough
     # to dead-reckon the leg. This is a PARAMETER, not a branch to comment out.
     #
     # PRECONDITION, and it is not a comfortable one. This reaches the gate only
@@ -169,9 +168,9 @@ def navigate(arati, log=None):
         outcome = NavOutcome('COMMIT_UNVERIFIED')
     elif SAUVC_BLIND_TRANSIT_ENABLED:
         if log:
-            log('[SAUVC] gate never locked -- blind transit, '
-                f'{SAUVC_BLIND_TRANSIT_S:.0f}s at gain {SAUVC_BLIND_GAIN}')
-        arati.move_forward(SAUVC_BLIND_TRANSIT_S, gain=SAUVC_BLIND_GAIN)
+            log(f'[SAUVC] gate never locked, {ahead.gone_m:.1f} m out -- blind to '
+                f'{ahead.limit_m:.1f} m')
+        ahead.finish()
         outcome = NavOutcome('BLIND_TRANSIT')
     else:
         name = getattr(passed, 'reason', None)
@@ -183,9 +182,3 @@ def navigate(arati, log=None):
 
     arati.pause_detector('forward')
     return outcome
-
-
-# ── Mission-authored fallback search pattern (pure control) ────────────────────
-def creep_forward(arati):
-    """One short forward creep, then return so the vision loop retries."""
-    arati.move_forward(SEARCH_CREEP_S, gain=SEARCH_FORWARD_GAIN)

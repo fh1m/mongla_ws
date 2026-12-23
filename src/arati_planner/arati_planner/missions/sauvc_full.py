@@ -24,12 +24,12 @@ detection range is measured in water.
 Run it:
     ros2 run arati_planner mission sauvc_full
 
-Not flown. Tests execute the sequencing against a recorder.
+Not flown in water. Rehearsed whole against the stand-in board (measured-bars 152).
 
-`move_*`, `set_depth`, `pause` and `stop` are SROT_MOVE primitives: they
-enter AUTO, which closes the never-closed depth loop, so the board denies them until
-the two bench checks pass. That includes the search creep fallback. The vision
-verbs themselves run in STABILIZE and are not gated (test_sauvc_srot_port.py).
+`move_*`, `set_depth`, `pause`, `stop` and the turns are SROT_MOVE primitives: they run in
+AUTO and hold depth, and the board refuses them all without a healthy barometer
+(test_sauvc_srot_port.py). The vision verbs enter POS_HOLD, or DEPTH_HOLD without fresh
+flow, and hold depth too.
 """
 
 from arati_planner.client import TaskAbandoned
@@ -51,9 +51,9 @@ from arati_planner.missions.competition_config import (
     SAUVC_RUN_BUDGET_S,
     SAUVC_SEARCH_DEPTH_M,
     SAUVC_TETHER_PAUSE_S,
-    SEARCH_CREEP_S,
-    SEARCH_FORWARD_GAIN,
+    SAUVC_FLARE_SEARCH_M,
 )
+from arati_planner.swim import Ahead
 
 _FWD = '/arati_detector_forward'
 _MODEL = 'sauvc_sim'
@@ -174,7 +174,7 @@ def bump(arati, cls):
     arati.set_classes(cls, node=_FWD)
     locked = arati.vision.align(cls, camera='forward', yaw=0, lat=0,
                                  gain=SAUVC_FLARE_GAIN, duration=SAUVC_FLARE_ALIGN_S,
-                                 fallback=creep_forward)
+                                 fallback=Ahead(arati, SAUVC_FLARE_SEARCH_M))
     if not locked:
         arati.note(cls, 'never centred: not bumped', success=False)
         return
@@ -193,7 +193,3 @@ def bump(arati, cls):
     arati.move_back(SAUVC_FLARE_BACKOFF_S, gain=SAUVC_FLARE_GAIN)
     # Nothing watches the ball fall, so a push is an attempt, not a score.
     arati.note(cls, 'contact attempted; knock-off not confirmed')
-
-
-def creep_forward(arati):
-    arati.move_forward(SEARCH_CREEP_S, gain=SEARCH_FORWARD_GAIN)

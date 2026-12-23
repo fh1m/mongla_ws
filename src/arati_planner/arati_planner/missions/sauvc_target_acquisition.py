@@ -29,12 +29,12 @@ Before an armed run, VERIFY the surge sign DISARMED:
 Run it:
     ros2 run arati_planner mission sauvc_target_acquisition
 
-Not flown. Guards check names, depths and budgets only.
+Not flown in water. Rehearsed against the stand-in board, search to release (measured-bars 152).
 
-ON SROT, `move_*`, `set_depth`, `pause` and `stop` are SROT_MOVE primitives: they
-enter AUTO, which closes the never-closed depth loop, so the board denies them until
-the two bench checks pass. That includes the search creep fallback. The vision
-verbs enter DEPTH_HOLD themselves and hold the hover depth while they align.
+`move_*`, `set_depth`, `pause`, `stop` and the turns are SROT_MOVE primitives: they run in
+AUTO and hold depth, and the board refuses them all without a healthy barometer
+(test_sauvc_srot_port.py). The vision verbs enter POS_HOLD, or DEPTH_HOLD without fresh
+flow, and hold depth too.
 """
 
 from arati_planner.missions.competition_config import (
@@ -46,9 +46,9 @@ from arati_planner.missions.competition_config import (
     SAUVC_DRUM_HOVER_DEPTH_M,
     SAUVC_DRUM_RECHECK_S,
     SAUVC_DRUM_SETTLE_S,
-    SEARCH_CREEP_S,
-    SEARCH_FORWARD_GAIN,
+    SAUVC_DRUM_SEARCH_M,
 )
+from arati_planner.swim import Ahead
 
 _TASK = 'target_acquisition'
 _DWN = '/arati_detector_downward'
@@ -79,7 +79,8 @@ def acquire(arati, log=None):
         aligned = arati.vision.align(
             SAUVC_DRUM_CLASS, camera='downward', lat=0, fwd=0,
             err=SAUVC_DRUM_CENTRE_ERR_PX, gain=SAUVC_ALIGN_GAIN,
-            duration=SAUVC_DRUM_ALIGN_S, fallback=creep_forward)
+            duration=SAUVC_DRUM_ALIGN_S,
+            fallback=Ahead(arati, SAUVC_DRUM_SEARCH_M))
 
         # No blind drop here, and that is deliberate -- unlike the gate, an
         # off-target release scores NOTHING rather than something, and the ball
@@ -117,9 +118,3 @@ def acquire(arati, log=None):
                             success=False)
     finally:
         arati.use_camera('forward')
-
-
-# ── Mission-authored fallback search pattern (pure control) ────────────────────
-def creep_forward(arati):
-    """One short forward creep, then return so the vision loop retries."""
-    arati.move_forward(SEARCH_CREEP_S, gain=SEARCH_FORWARD_GAIN)
