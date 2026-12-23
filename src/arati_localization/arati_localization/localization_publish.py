@@ -37,13 +37,13 @@ AID_MAX_AGE_S = 2.0
 MOTION_MAX_AGE_S = 1.0
 
 
-def verdict(*, imu_age_s: float, anchored: bool, aiding: str | None,
+def verdict(*, imu_age_s: float, anchored: bool, placed: bool, aiding: str | None,
             aid_age_s: float) -> str:
     """Why the estimate is not usable, or '' when it is. Pure.
 
     Usable means a mission may steer on the pool position: the inertial stream
-    is live (the filter is predicting, not frozen), the heading is in the pool
-    frame, and horizontal velocity is observed. The order is the order an
+    is live (the filter is predicting, not frozen), the heading and then the
+    position are the pool's, and horizontal velocity is observed. The order is the order an
     operator fixes them in, so the first reason is the one to act on.
     """
     if not math.isfinite(imu_age_s):
@@ -52,7 +52,10 @@ def verdict(*, imu_age_s: float, anchored: bool, aiding: str | None,
     if imu_age_s > ODOM_MAX_AGE_S:
         return f'IMU silent for {imu_age_s:.1f} s'
     if not anchored:
-        return 'heading not anchored: anchor_on(<prop>) first'
+        return 'heading not anchored: start_at or anchor_on(<prop>) first'
+    if not placed:
+        return ('position not placed in the pool: start_at, fix_position or '
+                'fix_from_prop first')
     if not (aiding or '').startswith('aided'):
         return ('unaided: no flow and no ZUPT fused, so horizontal position '
                 'is dead reckoning')
@@ -246,7 +249,7 @@ class LocalizationPublishMixin:
         s.fixes = int(self._n['fix'])
         aid = [a for a in (age('flow'), age('zupt')) if math.isfinite(a)]
         s.reason = verdict(imu_age_s=s.imu_age_s, anchored=s.anchored,
-                           aiding=s.aiding,
+                           placed=bool(self._placed), aiding=s.aiding,
                            aid_age_s=min(aid) if aid else math.nan)
         s.usable = not s.reason
         pub.publish(s)

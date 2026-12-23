@@ -62,6 +62,10 @@ DEMAND_SETTLE_TAUS = 3.0
 # A board attitude older than this cannot pair with a heading anchor: the hull
 # may have turned since. The board sends ATTITUDE at 50 Hz.
 BOARD_ATTITUDE_MAX_AGE_S = 1.0
+# The control stream has stopped after this long, and the travel stream takes over.
+CONTROL_FLOW_QUIET_S = 0.5
+# The frame_id of a fix that is a declared start, not a measurement (`start_at`).
+START_FRAME = 'pool/start'
 # A demand older than this is UNKNOWN, the same bar the model aid uses.
 DEMAND_FRESH_S = 0.5
 # Flow newer than this means the camera is already reporting velocity, so a
@@ -133,6 +137,10 @@ class LocalizationInputsMixin:
     @_anchored.setter
     def _anchored(self, value):
         self._filter._anchored = bool(value)
+
+    @property
+    def _placed(self):
+        return self._filter._placed
 
     @property
     def _yaw_offset_deg(self):
@@ -351,6 +359,18 @@ class LocalizationInputsMixin:
         return (float(now[0]), float(now[1]),
                 var_x + (0.5 * float(d[0])) ** 2,
                 var_y + (0.5 * float(d[1])) ** 2)
+
+    def _on_control_flow(self, msg: TwistWithCovarianceStamped) -> None:
+        """The stream the board steers on: every frame, through turns, and a hull
+        that holds still reads zero (BUGS B-182)."""
+        self._control_flow_at = time.monotonic()
+        self._on_flow(msg)
+
+    def _on_travel_flow(self, msg: TwistWithCovarianceStamped) -> None:
+        """One speed per few pixels of travel: silent on a still hull, so it is used
+        only while the other is not there (no known scale, or too few tracks)."""
+        if time.monotonic() - getattr(self, '_control_flow_at', -math.inf) > CONTROL_FLOW_QUIET_S:
+            self._on_flow(msg)
 
     def _on_flow(self, msg: TwistWithCovarianceStamped) -> None:
         """Downward optical flow: the DVL we do not have.
@@ -758,9 +778,14 @@ class LocalizationInputsMixin:
         the square of range). <= 0 means the producer had none, and the node's
         parameter stands in -- absence, not a silent zero, which here would
         mean infinite confidence.
+
+        The first fix after the anchor places the hull in the pool, and so does
+        a declared start (`start_at`, frame `START_FRAME`): neither is held
+        against where the filter thought it was.
         """
         frame = getattr(getattr(msg, 'header', None), 'frame_id', '')
-        if frame == 'pool' and not self._anchored:
+        declared = frame == START_FRAME
+        if (frame == 'pool' or declared) and not self._anchored:
             # The mission believes it anchored; this node refused the heading
             # (no board attitude to pair it with). Fused here, a pool position
             # lands in boot axes, wrong by the rotation between them.
@@ -775,7 +800,8 @@ class LocalizationInputsMixin:
             sigma = self._fix_sigma
         if not self._apply(_opt_stamp(msg),
                            lambda f, xy=(msg.point.x, msg.point.y), s=sigma:
-                           f.update_position(xy, sigma=s)):
+                           f.update_position(xy, sigma=s, places=f._anchored and (
+                               declared or not f._placed))):
             # Older than the replay horizon, or refused by the chi-square gate.
             # Said out loud: the caller of fix_from_prop believes it worked.
             self._n['fix_refused'] += 1

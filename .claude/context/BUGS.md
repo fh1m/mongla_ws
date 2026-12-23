@@ -1819,6 +1819,25 @@ many and failed whole. The scorer now takes each goal's verb from `/arati/doing`
 almost nothing it reads (no path, no move reports, no holds), so its bags could not be scored: the list now
 has all of it. `test_bottom_track_scorer.py` holds both. (`arati-up` records every topic and was not affected.)
 
+### B-181: the first true fix was refused when the start was far from the origin `REPRODUCED 2026-12-23` **FIXED**
+
+With the floor in view from launch the filter keeps its starting 1 m sigma, so the outlier gate refused a
+first fix 5, 10 or 20 m away: it was held against a zero that never meant anything in the pool. The first
+fix after the anchor now places the hull, as the first anchor sets the axes, and `usable` is false until one
+has. `start_at` declares the same thing by hand. A wrong prop as the first fix is taken too; the gate can
+only judge the ones after it. `test_a_known_start_places_the_hull.py`.
+
+### B-182: a hull holding still over a visible floor was called unaided `REPRODUCED 2026-12-23` **FIXED**
+
+Localization read `/arati/vision/downward/velocity`, which speaks once per few pixels of travel. Still water
+and a good hold gave it nothing, so after 2 s `go_to` was refused. It now reads `control_velocity`, which
+says zero, and falls back to the other after 0.5 s of silence. Leg error fell from 7 to 1 mm with it (section 150).
+
+### B-183: `arati.go_to()` raised where it promised an answer `FOUND 2026-12-23` **FIXED**
+
+Its docstring returns `.success`, and `localization_check` reads it, but the client raises on a failed goal
+first, so no fallback after a missed point could run. It returns the result now.
+
 ### B-156: a process started while `eth0` is down does not find the running stack `MEASURED 2026-12-14` **OPEN**
 
 With `eth0` set down on Kutum, a mission already running kept its action client

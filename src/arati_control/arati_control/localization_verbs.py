@@ -1,7 +1,8 @@
-"""Localization verbs for the Arati facade: `locate` and `go_to`.
+"""Localization verbs for the Arati facade: `locate`, `start_at` and `go_to`.
 
 `locate` reads `/arati/localization/state` and says whether the estimate is
-usable, and why not. `go_to` drives to a pool-frame point on that estimate.
+usable, and why not. `start_at` says where the hull was put down and which way it
+faces, which is the one thing it cannot measure without a prop. `go_to` drives to a pool-frame point on that estimate.
 
 `go_to` streams horizontal MANUAL_CONTROL only while the board is armed in
 DEPTH_HOLD, with fresh pressure and mode evidence. It adds surge and sway, rotated
@@ -17,7 +18,8 @@ A 'blocked' motion verdict (thrust commanded, floor not moving) stops it too.
 BUILT, NEVER FLOWN. `GO_TO_FULL_SPEED_M` is a starting value, not a
 measurement: the first pool run sets it (measured-bars, "go_to").
 
-Mixed into `Arati`; the state arrives through `localization_provider`,
+Mixed into `Arati`; the state arrives through `localization_provider`, and
+`start_at` speaks through `start_declarer`, both
 injected by the manager, so this package stays rclpy-free.
 """
 
@@ -34,6 +36,8 @@ from .motion_vision.srot_drive import _srot_drive
 GO_TO_FULL_SPEED_M = 1.0
 # The loop rate: the state topic's own 10 Hz, so every tick sees a new estimate.
 GO_TO_PERIOD_S = 0.1
+# How long localization has to say it took a declared start: ten of its messages.
+START_TAKEN_S = 1.0
 
 ARRIVED, TIMEOUT, LOST, BLOCKED, ABORTED, REFUSED = range(6)
 _NAMES = {ARRIVED: 'ARRIVED', TIMEOUT: 'TIMEOUT', LOST: 'LOST',
@@ -64,7 +68,7 @@ def refusal(s, tolerance_m: float) -> str:
     if not math.isfinite(s.sigma_xy_m) or s.sigma_xy_m > tolerance_m:
         return (f'position known to {s.sigma_xy_m:.2f} m (1 sigma), worse than '
                 f'the {tolerance_m:.2f} m tolerance: arriving could not be told '
-                f'from missing. Fix position from a prop first')
+                f'from missing. start_at, or fix position from a prop, first')
     if s.motion == 'blocked':
         return 'motion is blocked: thrust commanded and the floor not moving'
     return ''
@@ -134,7 +138,9 @@ def go_to_loop(*, fc, provider, x_m, y_m, tolerance_m, duration, gain,
 
 
 class LocalizationVerbs:
-    """`locate` and `go_to`; mixed into `Arati`."""
+    """`locate`, `start_at` and `go_to`; mixed into `Arati`."""
+
+    start_declarer = None  # (kind, x_m, y_m, heading_deg, sigma_m) -> heading offset, or why not
 
     def _localization_state(self):
         prov = getattr(self, 'localization_provider', None)
@@ -154,6 +160,53 @@ class LocalizationVerbs:
             return self._make_result(
                 ok, f'locate: {line}',
                 final_value=float(s.sigma_xy_m) if s is not None else math.nan)
+
+    def start_at(self, x_m, y_m, target, tolerance_m=0.3):
+        """The hull sits at pool (x_m, y_m) facing bearing `target`, known to `tolerance_m`.
+
+        `success` only when localization answers with that pose, so a node that
+        is down or refused it is a failure here. `final_value` is what to add to
+        the board's heading to get the pool's. Works disarmed; the hull must be
+        still. The bearing is as good as the hull was pointed: 3 degrees off puts
+        a 10 m leg half a metre to the side.
+        """
+        x_m, y_m, heading, sigma = (float(v) for v in (x_m, y_m, target, tolerance_m))
+        if not all(map(math.isfinite, (x_m, y_m, heading, sigma))) or not sigma > 0.0:
+            return self._make_result(
+                False, f'start_at: needs finite x_m, y_m, target (bearing, deg) and '
+                       f'tolerance_m > 0 (got {x_m}, {y_m}, {heading}, {sigma})',
+                final_value=math.nan)
+        with self._command_scope('start_at'):
+            why = ('no way to reach localization from here' if self.start_declarer is None
+                   else describe(None) if self._localization_state() is None else '')
+            offset = math.nan
+            fixes = 0 if why else self._localization_state().fixes
+            # The heading first: a pool position is refused until the axes are the pool's.
+            for kind, taken in (
+                    ('heading', lambda s: s.anchored and abs(
+                        math.remainder(s.yaw_deg - heading, 360.0)) < 2.0),
+                    ('position', lambda s: s.fixes > fixes and math.hypot(
+                        s.x_m - x_m, s.y_m - y_m) < sigma)):
+                if why:
+                    break
+                got = self.start_declarer(kind, x_m, y_m, heading, sigma)
+                if isinstance(got, str):
+                    why = got
+                    break
+                offset = got if kind == 'heading' else offset
+                deadline = time.monotonic() + START_TAKEN_S
+                while not ((s := self._localization_state()) is not None and taken(s)):
+                    if time.monotonic() > deadline or self._abort_fn():
+                        why = f'localization did not take the {kind}: {describe(s)}'
+                        break
+                    time.sleep(GO_TO_PERIOD_S / 2)
+            if why:
+                self.log.warning(f'[LOCAL] start_at FAILED: {why}')
+                return self._make_result(False, f'start_at: {why}', final_value=math.nan)
+            line = describe(s)
+            self.log.info(f'[LOCAL] start_at: taken | {line}')
+            return self._make_result(True, f'start_at: taken | {line}', final_value=offset,
+                                     error_value=float(s.sigma_xy_m))
 
     def go_to(self, x_m, y_m, tolerance_m=0.5, duration=60.0, gain=30.0,
               keep_mode=False):

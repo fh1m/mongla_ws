@@ -447,10 +447,18 @@ class WhereMixin:
                     f'{here.sigma_xy_m:.2f} m reaches at most {reach:.1f} m '
                     f'before the {float(tolerance):.2f} m tolerance stops it '
                     f'LOST; fix position from a prop on the way')
-        return self._send('go_to', x_m=float(x_m), y_m=float(y_m),
-                          tolerance_m=float(tolerance),
-                          duration=float(duration), gain=float(gain),
-                          keep_mode=bool(keep_mode))
+        from .client import MoveFailed
+        try:
+            return self._send('go_to', x_m=float(x_m), y_m=float(y_m),
+                              tolerance_m=float(tolerance),
+                              duration=float(duration), gain=float(gain),
+                              keep_mode=bool(keep_mode))
+        except MoveFailed as exc:
+            # Not arriving is an answer a mission acts on (B-183). An abort, a refusal
+            # or no result at all is not: a mission must not fly on past those.
+            if exc.result is None or exc.code_name not in ('FAILED', 'TIMEOUT'):
+                raise
+            return exc.result
 
     def go_to_prop(self, prop: str, *, standoff: float = 1.0,
                    tolerance: float = 0.5, duration: float = 60.0,

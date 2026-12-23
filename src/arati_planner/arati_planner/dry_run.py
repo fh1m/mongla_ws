@@ -20,7 +20,7 @@ MOTION = {'move_forward', 'move_back', 'move_left', 'move_right', 'move_distance
           'move_arc', 'yaw_left', 'yaw_right', 'turn', 'set_depth', 'pause', 'style_roll',
           'drive', 'go_to', 'vision_align', 'vision_move', 'motor_test'}
 NOT_MOTION = {'arm', 'disarm', 'set_mode', 'head', 'stop', 'mission_reset', 'calibrate_depth',
-              'locate', 'travel', 'calc_distance', 'surface', 'fire'}
+              'locate', 'start_at', 'travel', 'calc_distance', 'surface', 'fire'}
 # Known duration: the step lasts its `duration`.
 _TIMED = {'move_forward', 'move_back', 'move_left', 'move_right', 'move_arc', 'pause', 'drive'}
 

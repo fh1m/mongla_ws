@@ -183,12 +183,12 @@ the value asked for. Take a `--params-out` snapshot first.
 
 ### Where each verb runs
 
-29 verbs; the generated list is [`reference/commands.md`](.claude/context/reference/commands.md).
+30 verbs; the generated list is [`reference/commands.md`](.claude/context/reference/commands.md).
 
 | Group | Verbs | Where it runs |
 |---|---|---|
 | On the board | `move_forward` `move_back` `move_left` `move_right` `move_arc` `move_distance` `yaw_left` `yaw_right` `turn` `set_depth` `stop` `pause` `style_roll` | one `SROT_MOVE`, braked on the board |
-| Host | `arm` `disarm` `set_mode` `head` `surface` `mission_reset` `calibrate_depth` `calc_distance` `fire` `motor_test` `vision_align` `vision_move` `locate` `travel` `go_to` `drive` | a loop here, or one message |
+| Host | `arm` `disarm` `set_mode` `head` `surface` `mission_reset` `calibrate_depth` `calc_distance` `fire` `motor_test` `vision_align` `vision_move` `locate` `start_at` `travel` `go_to` `drive` | a loop here, or one message |
 
 The board holds heading and depth at 500 Hz, so there is no host heading lock. A move by
 distance is the board's too: `move_distance` closes on its own estimator fed by the downward
@@ -223,7 +223,7 @@ surface**.
 
 ```
 [arati CLI] ─┐
-[mission]    ─┼── /arati/move (one action, 29 verbs) ──► auv_manager_node ──USB-C──► SROT board
+[mission]    ─┼── /arati/move (one action, 30 verbs) ──► auv_manager_node ──USB-C──► SROT board
 [run_plan]   ─┘                                              │                         (500 Hz)
                                                              └──► /arati/state, /arati/imu,
                                                                   /arati/esc_rpm, /arati/demand,

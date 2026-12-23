@@ -138,17 +138,22 @@ worst case under 0.10 m, missed at 0.107 m, and the test says why).
    course ...` lists every number taken from it.
 2. **`bringup_check`** — the flow height and depth floor lines must not WARN on a pool day.
 3. **Start the mission.** The runner gives flow the floor and refuses without one.
-4. **Anchor the heading** (`arati.anchor_on('gate')`). The board's yaw is relative to where
+4. **Say where the hull was put down**: `arati start_at --x_m 0 --y_m 0 --target 0`, or
+   `arati.start_at()` in a mission. The course files put the origin at the start with bearing 0
+   ahead, so on the start mark that is all zeros, and `go_to` is usable before any prop is
+   seen. It is as good as the hull was pointed: 3 degrees off puts a 10 m leg half a metre to
+   the side, so take steps 5 and 6 when a surveyed prop comes into view.
+5. **Anchor the heading** (`arati.anchor_on('gate')`). The board's yaw is relative to where
    it booted; a prop with a `bearing_deg` makes it absolute. Until then
    `/arati/localization/state` says `heading not anchored`.
-5. **Fix the position** (`arati.fix_from_prop('gate')`, range and bearing to one surveyed
+6. **Fix the position** (`arati.fix_from_prop('gate')`, range and bearing to one surveyed
    prop). From here flow follows the floor survey.
-6. **Navigate** with `go_to(x, y)` or `go_to_prop(name)`; each refuses unless the state is
+7. **Navigate** with `go_to(x, y)` or `go_to_prop(name)`; each refuses unless the state is
    `usable` and its sigma is inside the arrival tolerance.
 
 Is it working? `ros2 run arati_planner arati locate`, or the `reason` field of
 `/arati/localization/state`. Its reasons, in the order to fix them: no IMU sample,
-IMU silent, heading not anchored, unaided (no flow and no ZUPT fused).
+IMU silent, heading not anchored, position not placed, unaided (no flow and no ZUPT fused).
 
 ## Prop widths, and the older override file
 

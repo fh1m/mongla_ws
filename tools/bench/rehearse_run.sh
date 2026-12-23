@@ -40,7 +40,7 @@ declare -A PIDS=()
 cleanup() {
   set +e
   local name
-  for name in bag flow manager board; do
+  for name in bag localization flow manager board; do
     [ -n "${PIDS[$name]:-}" ] && stop_tree "${PIDS[$name]}" "$name"
   done
 }
@@ -63,12 +63,23 @@ done
 # shellcheck disable=SC2086  # one word per parameter
 run_resettable ros2 run arati_vision flow_node --ros-args $FLOW >"$OUT/flow.log" 2>&1 &
 PIDS[flow]=$!
+# As bringup.launch.py runs it.
+run_resettable ros2 run arati_localization localization_node --ros-args -r __node:=arati_localization \
+  -p flow_camera:=downward >"$OUT/localization.log" 2>&1 &
+PIDS[localization]=$!
 NO_RAW=(--exclude '/arati/vision/downward/image_raw')       # Humble
 [ "$ROS_DISTRO" = humble ] || NO_RAW=(--exclude-topic-types sensor_msgs/msg/Image)
 run_resettable ros2 bag record -s mcap -a --include-hidden-topics "${NO_RAW[@]}" -o "$OUT/bag" >"$OUT/bag.log" 2>&1 &
 PIDS[bag]=$!
 sleep 9        # the flow node loads its calibration, the manager warms up
 
+# A leg is lost when the pictures stop for 0.3 s, which other work on this computer does.
+for _ in $(seq 30); do
+  BUSY="$(sed -n 's/^some avg10=\([0-9]*\).*/\1/p' /proc/pressure/cpu 2>/dev/null || true)"
+  [ "${BUSY:-0}" -ge 25 ] || break
+  sleep 2
+done
+[ "${BUSY:-0}" -lt 25 ] || echo "WARNING: this computer is busy (tasks waited ${BUSY} % of the last 10 s): a lost leg may be its fault"
 echo "rehearsing $MISSION in $OUT"
 RESULT=0
 ros2 run arati_planner mission "$MISSION" --countdown 0 2>&1 | tee "$OUT/mission.log" || RESULT=$?

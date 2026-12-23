@@ -126,6 +126,7 @@ principal point; `floor_range` refuses until the calibration is live.
 
 ```python
 arati.use_course('sauvc26')       # load the venue's priors
+arati.start_at()                  # on the start mark: (0, 0), facing bearing 0
 arati.acquire('gate')             # search until it is in view
 arati.goto_prop('drum')           # approach something at a known place
 arati.anchor_on('gate')           # take an absolute heading from a known bearing

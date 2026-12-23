@@ -172,7 +172,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `geometric_allocation.py` | Allocate a wrench to thrusters using the hull's real geometry. |
 | `hold_score.py` | How well the hull is holding, scored from the board's CTRL_TRACE against the water bars. |
 | `hydrodynamics.py` | What the hull's SHAPE implies, before anybody weighs anything. |
-| `localization_verbs.py` | Localization verbs for the Arati facade: `locate` and `go_to`. |
+| `localization_verbs.py` | Localization verbs for the Arati facade: `locate`, `start_at` and `go_to`. |
 | `motion_rates.py` | The vision loops' tick rate and log throttle. |
 | `motion_writers.py` | What the vision loops write to the board, and how they wait. |
 | `nav_filter.py` | Alpha-beta filters for navigation signals. One core, three wrappers. |

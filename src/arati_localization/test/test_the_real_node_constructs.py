@@ -15,7 +15,7 @@ from arati_localization.localization_node import (  # noqa: E402
 
 HEARS = {'/arati/imu', '/arati/state', '/arati/demand',
          '/arati/board_velocity', '/arati/board_velocity/status',
-         '/arati/vision/downward/velocity', '/arati/vision/downward/flow_calibration',
+         '/arati/vision/downward/velocity', '/arati/vision/downward/control_velocity', '/arati/vision/downward/flow_calibration',
          '/arati/vision/downward/floor_grid_deg', '/arati/vision/downward/lane_heading_deg',
          '/arati/localization/fix', '/arati/localization/heading'}
 SAYS = {'/arati/odom', '/arati/localization/state', '/arati/localization/aiding',

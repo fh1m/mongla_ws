@@ -55,7 +55,7 @@ def test_a_live_unanchored_filter_names_the_anchor_as_the_missing_step():
     (0.1, True, 'aided', lp.AID_MAX_AGE_S, ''),
 ])
 def test_the_verdict(age, anchored, aiding, aid_age, want):
-    got = lp.verdict(imu_age_s=age, anchored=anchored, aiding=aiding, aid_age_s=aid_age)
+    got = lp.verdict(imu_age_s=age, anchored=anchored, placed=True, aiding=aiding, aid_age_s=aid_age)
     assert (want in got) if want else got == ''
 
 
@@ -66,20 +66,20 @@ def test_an_anchored_cold_filter_with_no_velocity_measured_is_not_usable():
     out = _states(n)
     for k in range(100):
         n._on_imu(_Imu(100.0 + 0.02 * k))
-    n._anchored = True
+    n._anchored = n._filter._placed = True
     n._aiding_state = 'aided'
     n._publish()
     s = out[-1]
     assert not s.usable and 'no flow or ZUPT fused for ever' in s.reason
 
 
-def test_a_still_hull_with_zupts_is_usable_once_anchored():
+def test_a_still_hull_with_zupts_is_usable_once_anchored_and_placed():
     n = _node(disarmed=True)
     out = _states(n)
     for k in range(150):
         n._on_imu(_Imu(100.0 + 0.02 * k))
     assert n._n['zupt'] >= 1
-    n._anchored = True
+    n._anchored = n._filter._placed = True
     n._aiding_state = 'aided'
     n._publish()
     assert out[-1].usable, out[-1].reason

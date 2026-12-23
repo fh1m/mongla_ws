@@ -80,6 +80,16 @@ COMMANDS = {
         'fields':   [],
         'defaults': {},
     },
+    'start_at': {
+        'help':     'Say where the hull was put down: pool (x_m, y_m), facing bearing '
+                    'target (deg), known to tolerance_m. Makes localization, and so '
+                    'go_to, usable before any prop is seen. The course files put the '
+                    'origin at the start with bearing 0 ahead, so start_at 0 0 0. '
+                    'success = localization answers with that pose. Works disarmed.',
+        'fields':   ['x_m', 'y_m', 'target', 'tolerance_m'],
+        'defaults': {'tolerance_m': 0.3},
+        'required': ['x_m', 'y_m', 'target'],
+    },
     'travel': {
         'help':     'How far and how fast, by the downward camera. '
                     "phase='mark' starts a leg, 'read' gives metres forward and right "

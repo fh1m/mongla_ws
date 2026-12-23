@@ -4,7 +4,7 @@
 > `python3 tools/ci/gen_reference.py`. A test fails if it has drifted from the source.
 > Every row below was read out of the file named beside it, never written from memory.
 
-**29 verbs.** On the SROT board **13** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
+**30 verbs.** On the SROT board **13** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
 
 ## 1. Verbs — `arati_control/commands.py`
 
@@ -30,6 +30,7 @@
 | `pause` | `duration`, `require_xy` | `duration=2.0`, `require_xy=False` | on the board | Hold station for `duration` s (the board's MOVE_HOLD): the point on flow from rev 23, else depth and heading only. The result says whether one point was held throughout; require_xy=true fails it otherwise. |
 | `set_depth` | `target`, `timeout`, `settle` | `timeout=0.0`, `settle=0.0` | on the board | Hold absolute depth (`target` metres, negative below surface). timeout 0 = as long as a dive to that depth takes. |
 | `set_mode` | `target_name`, `timeout` | `timeout=8.0` | host | Switch board mode: STABILIZE|DEPTH_HOLD|POS_HOLD|SURFACE|MANUAL|ACRO, and verify it took (a silent refusal looks like success). |
+| `start_at` | `x_m`, `y_m`, `target`, `tolerance_m` | `tolerance_m=0.3` | host | Say where the hull was put down: pool (x_m, y_m), facing bearing target (deg), known to tolerance_m. Makes localization, and so go_to, usable before any prop is seen. The course files put the origin at the start with bearing 0 ahead, so start_at 0 0 0. success = localization answers with that pose. Works disarmed. |
 | `stop` | — | — | on the board | Halt now: the board's MOVE_STOP brake. |
 | `style_roll` | `flips`, `timeout` | `flips=1`, `timeout=20.0` | on the board | Style: `flips` x 360 deg roll, run by the board (MOVE_STYLE). `timeout` bounds the whole manoeuvre. |
 | `surface` | `timeout` | `timeout=60.0` | host | Emergency surface: brake, then the board's SURFACE mode (ascend and hold). Bypasses the busy gate, so it works during a running mission. |

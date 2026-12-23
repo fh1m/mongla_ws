@@ -159,7 +159,7 @@ class LocalizationNode(LocalizationInputsMixin, LocalizationPublishMixin, Node):
         self._model_aid = bool(self.declare_parameter('demand_aid', True).value)
         # Apply every measurement at the instant it describes (retro.py). OFF by
         # default: on Kutum it costs 3.9-6.1 % more of a core while moving
-        # (measured-bars 90), and what it buys in position is not measured yet.
+        # (measured-bars 90) and buys nothing: 1 mm a leg either way (measured-bars 150).
         self._retro = None
         if bool(self.declare_parameter('retrodict', False).value):
             self._retro = Retrodictor(
@@ -178,7 +178,10 @@ class LocalizationNode(LocalizationInputsMixin, LocalizationPublishMixin, Node):
         self.create_subscription(AratiState, '/arati/state', self._on_state, 10)
         self.create_subscription(
             TwistWithCovarianceStamped,
-            f'/arati/vision/{cam}/velocity', self._on_flow, sensor_qos)
+            f'/arati/vision/{cam}/control_velocity', self._on_control_flow, sensor_qos)
+        self.create_subscription(
+            TwistWithCovarianceStamped,
+            f'/arati/vision/{cam}/velocity', self._on_travel_flow, sensor_qos)
         # The pool-frame fix from `arati.fix_position()` -- prop resection.
         # This is the only channel that bounds horizontal drift, so it is the
         # one whose absence is worth noticing in the diagnostic line.
@@ -254,7 +257,7 @@ class LocalizationNode(LocalizationInputsMixin, LocalizationPublishMixin, Node):
         self.create_timer(5.0, self._diagnose)
         self.get_logger().info(
             f'[LOCAL] invariant filter up: imu=/arati/imu '
-            f'flow=/arati/vision/{cam}/velocity use_yaw={self._use_yaw} '
+            f'flow=/arati/vision/{cam}/control_velocity (else velocity) use_yaw={self._use_yaw} '
             f'accel_bias_prior={math.sqrt(self._filter.P[12, 12]):.3f} m/s^2')
 
 

@@ -6,7 +6,8 @@ verdict lines: every number in them came from the vehicle.
 
     1  live       the localiser publishes (before arming)
     2  aided      horizontal velocity observed while hovering (ZUPT or flow)
-    3  anchored   anchor_on(ANCHOR_PROP) puts the estimate in the pool frame
+    3  anchored   the estimate is the pool's: anchor_on(ANCHOR_PROP), or, with no
+                  prop named, start_at: here is (0, 0) and ahead is bearing 0
     4  out        go_to a point LEG_M ahead: the filter says it arrived
     5  back       go_to the start
     6  truth      a range-and-bearing fix off ANCHOR_PROP, an observation the
@@ -18,7 +19,8 @@ agreeing with itself, which is necessary and is not evidence: a drifting
 estimate arrives at a drifted goal. The fix is a second, independent
 observation.
 
-Fill the tunables, then:
+It runs in a bare pool as it is. Without a prop, stage 6 is yours: tape how far
+the hull stops from where it dived. With one, fill COURSE, ANCHOR_PROP and MODEL.
 
     ros2 run arati_planner mission localization_check
 """
@@ -46,13 +48,15 @@ def run(arati, log):
     import time
     missing = [n for n, v in (('COURSE', COURSE), ('ANCHOR_PROP', ANCHOR_PROP),
                               ('MODEL', MODEL)) if not v]
-    if missing:
+    prop = len(missing) < 3
+    if prop and missing:
         log(f'localization_check: fill {", ".join(missing)} first -- nothing run')
         return
     table = []
     arati.mission_reset()
-    course = arati.use_course(COURSE)
-    arati.set_model(MODEL)
+    if prop:
+        course = arati.use_course(COURSE)
+        arati.set_model(MODEL)
     s = arati.localization(timeout=3.0)
     if not _stage(table, log, 'live', s is not None,
                   'publishing' if s is not None
@@ -70,12 +74,17 @@ def run(arati, log):
                       f'aiding={s.aiding if s else "?"}, flow {s.flow_fused if s else 0} '
                       f'fused / {s.flow_refused if s else 0} refused'):
             return
-        anchor = arati.anchor_on(ANCHOR_PROP)
+        if prop:
+            anchor = arati.anchor_on(ANCHOR_PROP)
+            ok, why = anchor.ok, anchor.reason
+            if ok and (fix := arati.fix_from_prop(ANCHOR_PROP)).ok is False:
+                ok, why = False, fix.reason
+        else:
+            ok, why = True, ''
+            arati.start_at(0.0, 0.0, 0.0)            # raises when it is not taken
         s = arati.localization()
-        if not _stage(table, log, 'anchored',
-                      anchor.ok and s is not None and s.frame == 'pool',
-                      anchor.reason if not anchor.ok
-                      else f'frame={s.frame if s else "?"}'):
+        if not _stage(table, log, 'anchored', ok and s is not None and s.usable,
+                      why or (s.reason or f'frame={s.frame}' if s else 'no state')):
             return
         x0, y0, psi = s.x_m, s.y_m, math.radians(s.yaw_deg)
         gx, gy = x0 + LEG_M * math.cos(psi), y0 + LEG_M * math.sin(psi)
@@ -83,6 +92,12 @@ def run(arati, log):
         _stage(table, log, 'out', r.success, r.message)
         r = arati.go_to(x0, y0, tolerance=TOLERANCE_M, gain=GAIN)
         _stage(table, log, 'back', r.success, r.message)
+        if not prop:
+            s = arati.localization()
+            log('localization_check: truth    BY HAND: the filter says the hull is '
+                + (f'{math.hypot(s.x_m - x0, s.y_m - y0):.2f} m' if s else 'nowhere')
+                + ' from where it dived; tape it')
+            return
         cls = course.prop(ANCHOR_PROP).detect_class or ANCHOR_PROP
         arati.vision.align(cls, yaw=0, duration=15.0)
         est = arati.localization()           # the filter, before the fix reaches it

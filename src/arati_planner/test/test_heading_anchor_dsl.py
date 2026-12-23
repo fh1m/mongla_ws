@@ -71,3 +71,12 @@ def test_a_round_trip_closes():
     fake = _fake(head=30.0, offset=150.0)
     world = AratiMission.absolute_heading(fake)
     assert AratiMission.absolute_to_relative(fake, world) == pytest.approx(30.0)
+
+
+def test_a_declared_start_gives_the_mission_its_pool_heading():
+    from types import SimpleNamespace
+    m = _fake(head=30.0)
+    m._send.return_value = SimpleNamespace(final_value=-30.0)
+    AratiMission.start_at(m)
+    m._send.assert_called_once_with('start_at', x_m=0.0, y_m=0.0, target=0.0, tolerance_m=0.3)
+    assert AratiMission.absolute_heading(m) == pytest.approx(0.0)

@@ -75,6 +75,11 @@ at rest (measured-bars, the static IMU table). Integrated, that is 8 m of phanto
 0.01 m/s^2, 17 sigma short, so it never did, and a still hull walked 15.5 cm in 90 s. The
 prior is now 0.2 (B-135), and the same recording walks 0.94 cm.
 
+**The floor's speed.** It reads `control_velocity`, the stream the board steers on: every
+frame, through turns, and zero when the hull holds still. The older `velocity` stream says
+nothing until the picture has moved, so it is used only when the first is quiet
+([ledger §150](../../measured-bars.md)).
+
 **Zero velocity.** When the hull is still (no demand on the thrusters, and the IMU quiet for
 a second) the filter is told its velocity is exactly zero. Quiet means the gyro under
 0.02 rad/s and the body's acceleration, gravity removed with the board's attitude, varying
@@ -107,7 +112,7 @@ watching: 564 m of error in 30 s on the bench plant. So those updates wait until
 is measured (B-56). Position fixes are taken anyway, without their attitude term.
 
 **Usable.** `/arati/localization/state` turns all of this into one yes or no, with the
-reason, in the order an operator fixes them: no IMU, IMU silent, heading not anchored, no
+reason, in the order an operator fixes them: no IMU, IMU silent, heading not anchored, position not placed, no
 flow or zero-velocity update fused in the last 2 s. `go_to` refuses unless usable and
 known to within its tolerance, and stops when either goes bad.
 
@@ -118,6 +123,7 @@ known to within its tolerance, and stops when either goes bad.
 | `go_to` · `go_to_prop` (verbs, DSL) | the state | surge and sway to a pool point; the board holds depth and heading |
 | the vision lock (`arati_vision`) | `/arati/odom` | where a lost target should be now, from how the hull moved since |
 | `motion()` (DSL) | `/arati/localization/motion` (the verdict, latched), `/arati/odom` (freshness only) | `'ok'`, `'blocked'` (thrust commanded and the floor not moving) or `'unknown'` (no evidence, which is not stationary); `None` while odometry is stale or localization is not running |
+| `start_at` (verb, DSL) | the state | the pose the hull was put down in: `go_to` works before any prop is seen |
 | `anchor_on` · `fix_from_prop` · `place_prop` | detections + course | heading, position, and props placed from where the hull is |
 | the manager's uplinks | `/arati/odom` | position and velocity to the board, once its firmware reads them |
 | Batighor | the state | usable, reason, aiding and motion, live |
