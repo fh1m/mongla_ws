@@ -155,7 +155,8 @@ arati-up vision:=true localization:=true pool_depth_m:=1.60
    `ros2 topic echo --once /arati/flow/height_source` says `dive` when it is surer than the typed
    depth. `FLOOR DEPTH DISAGREES` means one of the two is wrong: tape the pool before any
    measured leg (bottom-tracking, section 7).
-5. **Mark the floor** at the start point, then run it on the tether:
+5. **Mark the floor** at the start point, then run it on the tether. (The day before, on a PC:
+   `tools/bench/rehearse_run.sh` flies and scores the same mission with no vehicle.)
    ```bash
    mission bottom_track --dry-run
    mission bottom_track --countdown 0

@@ -471,6 +471,11 @@ class SrotMotion:
                             reached=sp.move_ack_detail(
                                 getattr(ack, 'result_param2', 0)) == sp.MOVE_DETAIL_REACHED,
                             owns_depth=(verb in ('set_depth', 'move_distance')))
+                        if cut is not None and verb == 'stop' and 'DISARMED' in cut:
+                            # Fresh, after the ACK: no thruster is driven, which is
+                            # what a stop asks for. Graded as a cut-short move, every
+                            # refused mission's clean-up ended in a false FAIL.
+                            return MoveResult(SUCCEEDED, 'stop: the board is disarmed')
                         if cut is not None:
                             return MoveResult(FAILED, f'{verb}: {cut}')
                     if on_progress is not None and code == SUCCEEDED:

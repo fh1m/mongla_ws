@@ -713,7 +713,7 @@ class SetupMixin:
         self._flow_uplink_n = 0
         self.create_subscription(
             TwistWithCovarianceStamped, '/arati/vision/downward/control_velocity',
-            self._on_flow_uplink,
+            self._on_control_flow,
             QoSProfile(depth=2, reliability=QoSReliabilityPolicy.BEST_EFFORT),
             callback_group=self.timer_group)
         # The flow path: the track the downward camera alone says the hull

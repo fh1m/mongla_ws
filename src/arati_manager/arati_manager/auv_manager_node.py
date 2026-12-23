@@ -60,6 +60,8 @@ import rclpy                                                             # noqa:
 from rclpy.node import Node                                              # noqa: E402
 from rclpy.executors import MultiThreadedExecutor  # noqa: E402
 
+from arati_control.fc import srot_protocol as sp                          # noqa: E402
+
 from .node_health import HealthMixin                                     # noqa: E402
 from .node_setup import SetupMixin                                       # noqa: E402
 from .node_telemetry import TelemetryMixin                               # noqa: E402
@@ -85,15 +87,14 @@ def _is_dead_port(exc, master) -> bool:
 
 
 
-def route_float_array(m, trace, record=None):
-    """DEBUG_FLOAT_ARRAY from the reader thread: the board's VEL_REC (srot #234)
-    to the link object, everything else (CTRL_TRACE, NAV_TIMING) to the trace queue."""
+def route_float_array(m, trace, records=None):
+    """DEBUG_FLOAT_ARRAY from the reader thread: a record the link object reads (VEL_REC,
+    srot #234; PH_REC, srot #227) to its reader by name, everything else (CTRL_TRACE,
+    NAV_TIMING) to the trace queue."""
     name = getattr(m, 'name', '')
     name = (name.decode() if isinstance(name, bytes) else str(name)).strip('\x00')
-    if name == 'VEL_REC' and record is not None:
-        record(m)
-    else:
-        trace(m)
+    ((records or {}).get(name) or trace)(m)
+
 
 class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, TelemetryMixin,
                      Node):
@@ -170,10 +171,11 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
         # sample for the live hold score; the NAV_TIMING parts share the msgid and are
         # dropped by the tick. 256 is 12 s at 20 Hz, past any executor stall.
         self._trace_q = deque(maxlen=256)
-        # VEL_REC (srot #234) shares the msgid; it goes to the link object by name.
+        # VEL_REC and PH_REC share the msgid; they go to the link object by name.
         _DEMUX['DEBUG_FLOAT_ARRAY'] = functools.partial(
             route_float_array, trace=self._trace_q.append,
-            record=getattr(self.fc, 'note_velocity_record', None))
+            records={sp.VEL_RECORD_NAME: getattr(self.fc, 'note_velocity_record', None),
+                     sp.HOLD_RECORD_NAME: getattr(self.fc, 'note_hold_record', None)})
         if getattr(self.fc, 'get_imu', None) is not None:
             _DEMUX['SCALED_IMU2'] = self._imu_q.append
             _DEMUX['ATTITUDE'] = self._att_q.append

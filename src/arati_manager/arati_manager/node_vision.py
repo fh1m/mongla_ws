@@ -354,7 +354,25 @@ class VisionLinkMixin:
                 '[VEL  ] flow uplink live: downward-camera flow -> board '
                 '(VISION_SPEED_ESTIMATE from the camera component, board-clock stamped)')
 
+    def _on_control_flow(self, msg) -> None:
+        """One control-flow sample: into the path, and to a board that asked."""
+        self._flow_path_control_s = time.monotonic()
+        self._flow_path_take(msg)
+        self._on_flow_uplink(msg)
+
     def _on_flow_path(self, msg) -> None:
+        """One localization-flow sample, taken only while no control flow comes.
+
+        Control flow is what the board steers on, and it says a hull at rest is at
+        rest; this one refuses motion under its noise floor, so a hull held still
+        read as a blind camera (BUGS B-174). It is all there is when the board
+        does not ask for flow.
+        """
+        from arati_control.flow_path import HOLE_S
+        if time.monotonic() - getattr(self, '_flow_path_control_s', -math.inf) > HOLE_S:
+            self._flow_path_take(msg)
+
+    def _flow_path_take(self, msg) -> None:
         """One accepted downward-flow sample into the flow path.
 
         Moved to the IMU like the board's copy, rotated by the board heading,

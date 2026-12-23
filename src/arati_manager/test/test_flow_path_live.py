@@ -140,3 +140,37 @@ def test_a_camera_that_stops_shows_its_gap_without_a_sample():
     n._flow_path_status_tick()
     st = json.loads(n.flow_path_status_publisher.msgs[-1].data)
     assert st['blind_s'] > 1.9 and abs(st['t'] - now) < 1.0
+
+
+def test_a_hull_at_rest_is_seen_at_rest():
+    """The localization flow refuses motion under its noise floor, so a hull held
+    still read as blind. The control flow the board gets says zero, and is taken."""
+    from arati_control.flow_path import Travel
+    n = _Node()
+    n._on_flow_uplink = lambda msg: None
+    for k in range(60):                                   # 2 s at rest, 30 Hz
+        n._on_control_flow(_flow(100.0 + k / 30.0, 0.0, 0.0, frame='arati'))
+        n._on_flow_path(_flow(100.0 + k / 30.0 + 0.01, 0.5, 0.0))      # not a second path
+    assert n._flow_path.n == 60 and n._flow_path.length_m == 0.0
+    assert Travel.of(n._flow_path.summary(102.0)).measuring
+
+
+def test_the_localization_flow_carries_the_path_when_no_control_flow_comes():
+    n = _Node()
+    n._on_flow_uplink = lambda msg: None
+    n._on_control_flow(_flow(100.0, 0.2, 0.0, frame='arati'))
+    n._flow_path_control_s -= 1.0                         # quiet for a second
+    n._on_flow_path(_flow(100.05, 0.2, 0.0))
+    assert n._flow_path.n == 2
+
+
+def test_the_control_flow_reaches_the_path_and_the_board():
+    """Wired: the manager subscribes the callback that does both."""
+    import inspect
+
+    from arati_manager import node_setup
+    assert 'self._on_control_flow,' in inspect.getsource(node_setup)
+    n, to_board = _Node(), []
+    n._on_flow_uplink = to_board.append
+    n._on_control_flow(_flow(100.0, 0.2, 0.0, frame='arati'))
+    assert len(to_board) == 1 and n._flow_path.n == 1

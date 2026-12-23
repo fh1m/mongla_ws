@@ -220,7 +220,8 @@ The cockpit's Control Center has no verb card: a mission arms itself, and the op
 on Kutum's terminals; the HELM tab's **Helm** panel keeps it, the one place a verb is typed.
 `tools/bench/rehearse_board.py` is a board to rehearse a whole mission on, against
 `mav_device:=udpin:127.0.0.1:14555`: dives and turns at a set rate, SIGUSR1 pulls the kill
-switch (moves then refused, as Hengla does), SIGUSR2 restores it.
+switch (moves then refused, as Hengla does), SIGUSR2 restores it. With `--floor` it has a
+floor and a downward camera too; `tools/bench/rehearse_run.sh` runs a whole measured mission on it.
 
 **Two screens.** Under Hyprland the launcher looks for a screen under another that is at
 least three times wider than tall: the Zenbook Duo's ScreenPad (3840 x 1100) under its

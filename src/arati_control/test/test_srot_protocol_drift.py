@@ -607,7 +607,8 @@ def test_the_flow_uplink_contract_matches_the_fused_distance_build():
     assert age_us == round(sp.FLOW_MAX_AGE_S * 1e6)
     fused = _read('src', 'control', 'fused_distance.h')
     settle_us = int(re.search(r'settle_age_us\s*=\s*(\d+)', fused).group(1))
-    assert 0 < sp.FLOW_CONTROL_MAX_AGE_S * 1e6 < settle_us <= age_us
+    # What the board can still steer on is sent; its own settling gate is the stricter one.
+    assert settle_us < sp.FLOW_CONTROL_MAX_AGE_S * 1e6 <= age_us - 50000
     assert sp.BOARD_SUPPORT['flow_uplink'][0] == 'experimental', (
         'FLOW_CAP is still only in a build with SROT_FUSED_DISTANCE')
     assert re.search(r'#ifdef SROT_FUSED_DISTANCE\s*\n\s*(?:sendNamed\(now, |diagnostic\()"FLOW_CAP"', stream)
@@ -1051,6 +1052,33 @@ def test_ctrl_trace_layout_matches_the_firmware():
         assert re.search(r'data\[%d\] = %s;' % (f['gyro'][0] + i, v), h)
     for i, v in enumerate(('roll', 'pitch', 'yaw')):
         assert re.search(r'data\[%d\] = %s;' % (f['attitude'][0] + i, v), h)
+
+
+def test_the_hold_record_is_laid_out_as_we_read_it():
+    """PH_REC is read by position: a field moved on the board would put one hold's state
+    on another's anchor, both plausible."""
+    from arati_control.fc.srot_uplink import SrotUplink
+    h = _read('src', 'control', 'hold_record.h')
+    assert int(re.search(r'FORMAT = (\d+);', h).group(1)) == sp.HOLD_RECORD_FORMAT
+    assert int(re.search(r'FIELDS = (\d+);', h).group(1)) == sp.HOLD_RECORD_FIELDS
+    evidence = re.search(r'enum class Evidence[^{]*\{([^}]*)\}', h).group(1)
+    assert [n.lower() for n in re.findall(r'(\w+) = \d', evidence)] == list(sp.HOLD_EVIDENCE)
+    at = {m.group(2): int(m.group(1)) for m in re.finditer(r'out\[(\d+)\] = [^;]*?s\.(\w+)', h)}
+    data = [0.0] * sp.HOLD_RECORD_FIELDS
+    data[0] = float(sp.HOLD_RECORD_FORMAT)
+    for name, value in (('invocation', 11), ('anchor', 12), ('reacquisitions', 13), ('kind', 2),
+                        ('state', 1), ('loss', 4), ('sigma_m', 0.5)):
+        data[at[name]] = float(value)
+    data[11], data[12] = 2.0, 7.0                       # capture, high half first
+    assert re.search(r'out\[11\] = float\(\(s\.capture_us / half\)', h)
+    assert re.search(r'out\[12\] = float\(s\.capture_us % half\)', h)
+    up = SrotUplink.__new__(SrotUplink)
+    up.note_hold_record(type('M', (), {'data': data}))
+    got = up.hold_report()
+    assert (got['invocation'], got['anchor'], got['reacquisitions']) == (11, 12, 13)
+    assert (got['kind'], got['state'], got['loss'], got['sigma_m']) == \
+        ('hold_move', 'holding', 'uncertainty', 0.5)
+    assert got['capture_board_s'] == ((2 << 24) + 7) * 1e-6
 
 
 def test_nav_timing_layout_matches_the_firmware():

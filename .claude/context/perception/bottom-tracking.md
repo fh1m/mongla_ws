@@ -198,6 +198,13 @@ the residual network (4ch.12); the audit of board data no estimator reads yet
 The run is the `bottom_track` mission; the scorer is
 `tools/pool/bottom_track_score.py`, and its bars are measured-bars section 131.
 
+**Rehearse it first, dry.** `tools/bench/rehearse_run.sh` flies the same mission over a drawn floor:
+the real manager, flow node, mission runner, recorder and scorer, against a stand-in board that
+steers only on the camera speed it is sent. `--drift 0.05 0.0` adds a current. It writes where the
+hull truly went as if a diver had taped it, so the last lines are the pool day's own verdict. A wrong
+sign, unit, frame or lost message anywhere from the picture to the board fails it. It says nothing
+about the tuning: its hull is a first-order lag (measured-bars section 147).
+
 - move_distance 0.5, 1, 2 m on surge + and -, sway + and -; truth from taped
   marks or the lane stripes.
 - A square of 1 m legs with four 90 degree turns; an arc (move_arc).
@@ -237,11 +244,17 @@ What a DVL gives a vehicle besides distance is position hold. Rev 23
   hold can lose the point, keep depth and heading and still end on time.
 - **Which point is held is on the wire** (srot #225). Every origin increments an
   anchor ID, a re-take after a loss is counted, and the leg names why it ended
-  (pose, heading, camera gap, uncertainty, controller). The board sends `PH_V`
-  (anchor, reacquisitions, displacement sigma, last capture time) and `PH_STAT`
-  at 10 Hz while a flow hold runs; the manager publishes them as JSON on
+  (pose, heading, camera gap, uncertainty, controller). The board sends `PH_REC`,
+  the whole report in one message (srot #227), at 10 Hz while a flow hold runs and once when
+  it stops (`PH_V` and `PH_STAT`, its older halves, still go out); the manager publishes them as JSON on
   `/arati/pos_hold`. A re-taken point is a new origin: anything that steers on
   the old one must start again.
+- **A dive holds its point too, and a turn can** (`MOVE_HOLD_XY`, srot #254). Both asked for no
+  translation, so a current carried the hull for as long as they ran: 22 cm in a 0.4 m dive and 13 cm
+  in a 90 degree turn at 5 cm/s, now 0.3 and 0.6 cm on the firmware's host plant. 1, the default,
+  holds dives. Set 2 to hold turns once the camera's offset is taped into `frames.yaml`
+  (`imu_to.downward_cam`): an offset nobody removed reads a turn as travel, and moves the hull 1.65
+  times itself.
 - **Stick verbs keep it.** `vision_align`, `vision_move`, `drive` and `go_to` stay in
   POS_HOLD instead of switching to DEPTH_HOLD, so an alignment ends held still for a
   shot.

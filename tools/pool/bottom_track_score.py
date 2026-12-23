@@ -9,9 +9,9 @@ JSON truth file, in the body frame at each leg's start, signed:
               {"forward_m": 0.0, "right_m": 0.5}, ...]}
 
 A leg is one Move goal (/arati/move/_action/status, recorded with the hidden
-topics): it begins at the first translational phase the board reports for it on
-/arati/move_report (forward, back, strafe_left, strafe_right, arc, distance) and
-ends when the action result comes back. Only a SUCCEEDED result ends a leg; a
+topics): it begins one report period before the first translational phase the
+board reports for it on /arati/move_report (forward, back, strafe_left,
+strafe_right, arc, distance), never before the goal was accepted, and ends when the action result comes back. Only a SUCCEEDED result ends a leg; a
 timer, the last phase seen or an aborted goal does not, and that leg fails as
 incomplete. Every series is read at an instant only from samples on both sides of
 it, close enough together (`*_GAP_S`), interpolated (yaw the short way round, so
@@ -82,6 +82,8 @@ CLOSURE_FRACTION = 0.10
 HOLD_DRIFT_MAX_M = 0.05
 # How far apart two samples may be and still say what lies between them.
 PATH_GAP_S = 0.35       # /arati/flow_path, 10 Hz while flow is accepted
+REPORT_PERIOD_S = 0.3   # /arati/move_report while a move runs: a leg began up to one of these
+                        # before its first report, 6 degrees into an arc at 20 deg/s
 YAW_GAP_S = 1.2         # /arati/state, 2 Hz
 BLIND_GAP_S = 1.5       # /arati/flow_path/status, 10 Hz from a timer (2 Hz in bags before 2026-12-23)
 ODOM_GAP_S = 0.5
@@ -155,7 +157,8 @@ def legs_from(run):
         kind = max(set(types), key=types.count) if types else ''
         if kind not in TRANSLATIONS:
             continue
-        out.append({'goal': gid, 't0': next(t for t, typ in active if typ == kind),
+        first = next(t for t, typ in active if typ == kind)
+        out.append({'goal': gid, 't0': max(t_acc, first - REPORT_PERIOD_S),
                     't1': t_end, 'type': kind, 'status': status})
     return out
 
@@ -472,6 +475,9 @@ def synthetic(scale=1.0, yaw_sign=1.0, seed=7, turning=False, yaw0=30.0):
         run['yaw'].append((t, (yaw_sign * yaw) % 360.0))
         run['blind'].append((t, 0.0))
 
+    for _ in range(int(1.0 / dt)):                           # the bag runs before the first leg
+        sample('', '', (0.0, 0.0))
+        t += dt
     for k_leg, (typ, f, r) in enumerate(legs):
         dur = 5.0
         steps = int(dur / dt)
@@ -494,6 +500,25 @@ def synthetic(scale=1.0, yaw_sign=1.0, seed=7, turning=False, yaw0=30.0):
     truth = {'closures': [{'name': 'loop', 'legs': [1, len(legs)]}],
              'legs': [{'forward_m': f, 'right_m': r} for _, f, r in legs]}
     return run, truth
+
+
+def synthetic_arc(late):
+    """One fast arc at 0.14 m/s, its move reports 0.3 s apart from `late` on."""
+    run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': [],
+           'goals': [('leg0', 0.98, 6.0, SUCCEEDED)]}
+    n = e = 0.0
+    dt, rate, chord = 0.02, math.radians(-20.0), None
+    for k in range(int(8.0 / dt)):
+        t = k * dt
+        turned = min(max(t - 1.0, 0.0), 4.5)
+        if 0.0 < turned < 4.5:
+            n, e = n + 0.14 * dt * math.cos(rate * turned), e + 0.14 * dt * math.sin(rate * turned)
+        chord = (n, e)
+        run['path'].append((t, chord))
+        run['yaw'].append((t, math.degrees(rate * turned) % 360.0))
+        run['blind'].append((t, 0.0))
+    run['reports'] = [(1.0 + late + 0.3 * k, 'arc', 'cruise') for k in range(15)]
+    return run, {'legs': [{'forward_m': chord[0], 'right_m': chord[1]}]}
 
 
 def _leg_window(run, k):
@@ -551,6 +576,10 @@ def self_test() -> int:
     run['path'] = [(t, (p[0] + 0.3 * c * max(0.0, 1 - abs(t - mid) / 2.0),
                         p[1] + 0.3 * s_ * max(0.0, 1 - abs(t - mid) / 2.0))) for t, p in run['path']]
     cases.append(('a 30 cm detour with the right endpoints', run, truth, False))
+    # The board reports every 0.3 s, so an arc's first report finds it turned already.
+    for late in (0.0, 0.29):
+        run, truth = synthetic_arc(late)
+        cases.append((f'a 20 deg/s arc first reported {late:.2f} s in', run, truth, True))
     run, truth = synthetic()
     truth['closures'] = [{'name': 'loop', 'legs': [1, 9]}]
     cases.append(('a closure past the last leg', run, truth, False))
