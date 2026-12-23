@@ -207,7 +207,7 @@ is how `recommend()` happened.
 - [134. THE CONTROL FLOW WINDOW SLIDES: 30 HZ AT THE NOISE OF THE FULL BASELINE (2026-12-21)](#134-the-control-flow-window-slides-30-hz-at-the-noise-of-the-full-baseline-2026-12-21)
 - [135. CONTROL FLOW THROUGH TURNS AND ARCS: THE NODE'S OWN ROTATION FIT, NOT A REFUSAL (2026-12-21)](#135-control-flow-through-turns-and-arcs-the-nodes-own-rotation-fit-not-a-refusal-2026-12-21)
 - [136. THE SHELL HULL IN THE CAD: CLEARANCES, FOAM AND WHAT IT DOES TO THE ALLOCATION (2026-12-22)](#136-the-shell-hull-in-the-cad-clearances-foam-and-what-it-does-to-the-allocation-2026-12-22)
-- [137. A SPEED MODEL THAT FORGETS IN EVERY DIRECTION IS LOST IN A LONG CRUISE (2026-12-23)](#137-a-speed-model-that-forgets-in-every-direction-is-lost-in-a-long-cruise-2026-12-23) — *simulated, both models*
+- [137. A SPEED MODEL THAT FORGETS IN EVERY DIRECTION IS LOST IN A LONG CRUISE (2026-12-23)](#137-a-speed-model-that-forgets-in-every-direction-is-lost-in-a-long-cruise-2026-12-23)
 <!-- contents:end -->
 
 ---
