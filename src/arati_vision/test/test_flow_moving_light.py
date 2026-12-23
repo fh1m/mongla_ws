@@ -224,7 +224,19 @@ def test_the_board_hears_the_floor_and_not_the_light():
     assert len(settled) >= 4 and node._n_light >= 4
     assert np.abs(settled - (metres, 0.0)).max() < 0.4 * metres
     assert node._tracker_rests(node._light_tracked[0] + 0.1), 'it is not run while it is not believed'
-    assert not node._tracker_rests(node._light_tracked[0] + TRY_AGAIN_S + 0.1), 'and is tried again'
+    assert not node._tracker_rests(node._light_tracked[0] + TRY_AGAIN_S - 0.1), 'and is tried again'
+
+
+def test_a_doubted_tracker_that_finds_nothing_goes_back_to_rest():
+    # It seeds new points at every frame then, and starved the whole picture of frames.
+    _, node = _through_the_node(_film(16, floor=(0.0, 1.0), light=(5.0, 0.0)), caustics=True)
+    ran, at = [], node._light_tracked[0]
+    node._track_control = lambda gray, t: ran.append(t)
+    frame = _film(1)[0]
+    for k in range(1, 270):                          # nine seconds with no answer from it
+        node._control_velocity_time = node._depth_t = time.monotonic()
+        node._process_control(frame, at + k / 30)
+    assert 20 <= len(ran) <= 35, 'three tries of 0.3 s'
 
 
 def test_a_steady_light_changes_nothing_the_board_hears():

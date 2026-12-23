@@ -247,4 +247,8 @@ class LightWatch:
 
     def doubts(self, t: float) -> bool:
         """Whether the tracker was overruled lately and nothing has cleared it since."""
-        return 0.0 <= t - self._doubted <= DOUBT_S
+        return 0.0 <= self.since(t) <= DOUBT_S
+
+    def since(self, t: float) -> float:
+        """Seconds since the tracker was last overruled."""
+        return t - self._doubted

@@ -21,9 +21,11 @@ STRETCHED = 1.5
 # While the two agree, the whole picture is read this often (s): it costs 0.4 of the
 # tracker when read all the time, and light does not start to move in between.
 CALM_S = 0.5
-# While it is doubted the tracker is tried this often (s): on moving light it seeds new
-# points at every frame, for nothing, and the frames it costs are the whole picture's.
+# While it is doubted the tracker is tried this often (s), for this long, whether it
+# answers or not: on moving light it seeds new points at every frame, for nothing, and
+# the frames it costs are the whole picture's.
 TRY_AGAIN_S = 3.0
+TRY_FOR_S = 0.3
 
 
 class FlowLightMixin:
@@ -31,7 +33,7 @@ class FlowLightMixin:
 
     _whole = _light_watch = _light_tracked = None
     _light_told = False
-    _light_rests_until = _tracker_rests_until = 0.0
+    _light_rests_until = 0.0
     _n_light = 0
 
     def _light_moves(self, t) -> bool:
@@ -39,7 +41,8 @@ class FlowLightMixin:
         return self._light_watch is not None and self._light_watch.doubts(t)
 
     def _tracker_rests(self, t) -> bool:
-        return self._light_moves(t) and 0.0 < self._tracker_rests_until - t <= TRY_AGAIN_S
+        return self._light_moves(t) and (self._light_watch.since(t) % TRY_AGAIN_S
+                                         < TRY_AGAIN_S - TRY_FOR_S)
 
     def _reading_flow(self, reading, shape):
         """The reading's shift with the lens and the port taken out, as the tracker's is."""
@@ -97,7 +100,5 @@ class FlowLightMixin:
         if not use:
             self._light_rests_until = t + CALM_S
             return None
-        if spoke and flow is not None:
-            self._tracker_rests_until = t + TRY_AGAIN_S
         self._n_light += 1
         return (dx, dy), reading.spread, reading.t0, reading.t
