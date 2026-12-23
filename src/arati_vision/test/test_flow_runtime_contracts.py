@@ -160,6 +160,27 @@ def test_fallback_and_fit_use_the_rectified_pixel_model(count, planar):
     assert v.vy == pytest.approx(.1, abs=1e-5)
 
 
+@pytest.mark.parametrize('agree', [False, True])
+def test_points_that_agree_on_no_motion_are_no_flow(agree):
+    """A floor too dim to track gives points that each go their own way. Their
+    median is a number, and it was the wrong one (measured-bars §138)."""
+    rng = np.random.default_rng(4)
+    a = rng.uniform([40., 40.], [600., 320.], (40, 2)).astype(np.float32).reshape(-1, 1, 2)
+    b = a + np.float32([6., 9.]) + rng.uniform(-25., 25., a.shape).astype(np.float32) * (not agree)
+    status = np.ones((40, 1), np.uint8)
+    assert robust_flow(a, b, status) is not None          # the median would have answered
+    n = _Node()
+    n._intr = n._refract = None
+    n._undistort, n._use_planar, n._ransac_px, n._yaw_sign = False, True, 2., -1.
+    n._n_median_fallback = n._n_no_common_motion = 0
+    flow, _, _ = n._planar_refit(np.zeros((360, 640), np.uint8), b, status, .1, (1., 1.), 40, 0.,
+                                 anchor_points=a)
+    if agree:
+        assert flow == pytest.approx((6., 9.), abs=.01) and n._n_no_common_motion == 0
+    else:
+        assert flow is None and n._n_no_common_motion == 1 and n._n_median_fallback == 0
+
+
 def _tracking_node(t, control=True):
     n = _Node()
     n._cam, n._medium = 'downward', 'water'
@@ -171,7 +192,7 @@ def _tracking_node(t, control=True):
     n._anchor_gray = n._anchor_pts = n._anchor_t = None
     n._want_pts, n._buckets, n._fb_px = 80, 4, 2.
     n._target_px, n._max_px, n._max_baseline, n._max_rot_rad = 8., 40., .75, .1
-    n._frame_i = n._n_rot_anchor = n._n_median_fallback = 0
+    n._frame_i = n._n_rot_anchor = n._n_median_fallback = n._n_no_common_motion = 0
     n._use_planar, n._undistort, n._ransac_px, n._yaw_sign = True, True, 2., -1.
     n._mid, n._exposure_units, n._stamp_src = True, 0., 'start'
     n._rate_buf.extend(_gyro(t - 1., t + 2., 0., 0.))

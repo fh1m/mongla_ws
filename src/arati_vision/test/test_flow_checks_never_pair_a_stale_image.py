@@ -39,7 +39,7 @@ class _Stub(FlowChecksMixin):
     _td_last_fit = 0.0
 
     def __init__(self):
-        self._n_median_fallback = 0
+        self._n_median_fallback = self._n_no_common_motion = 0
         self._last_yaw_img = 0.4          # what the previous interval measured
         self._last_scale_rate = 0.3
         self._yaw_rate_buf = [(0.0, 0.4), (10.0, 0.4)]

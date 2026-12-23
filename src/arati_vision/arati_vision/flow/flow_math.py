@@ -276,9 +276,13 @@ class Intrinsics:
                 f'dist={d})')
 
 
+# Fewer agreeing points than this do not support a 4-DOF fit.
+PLANAR_MIN_POINTS = 8
+
+
 def solve_planar_motion(prev_pts, next_pts, status, dt: float, *,
                         cx: float, cy: float,
-                        min_points: int = 8,
+                        min_points: int = PLANAR_MIN_POINTS,
                         ransac_px: float = 2.0) -> PlanarMotion:
     """Fit ONE rigid motion to all the correspondences at once.
 

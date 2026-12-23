@@ -7,7 +7,7 @@ import time
 import numpy as np
 from std_msgs.msg import UInt8
 from arati_vision.flow.flow_math import (
-    flow_dispersion, interp_rate, robust_flow, solve_planar_motion,
+    PLANAR_MIN_POINTS, flow_dispersion, interp_rate, robust_flow, solve_planar_motion,
 )
 from arati_vision.flow.flow_features import (
     CAUSTIC_NCC_MIN,
@@ -82,12 +82,11 @@ class FlowChecksMixin:
         """Translation, yaw and scale fitted together, when enabled.
 
         -> (flow, n_used, disp)"""
-        # The rigid fit, with the median kept as a VISIBLE fallback. A floor
-        # too bare to give 8 agreeing points cannot support a 4-DOF fit, and
-        # in that regime a median of what little there is beats refusing
-        # outright -- but the fallback is counted and logged, because a sensor
-        # that silently degrades to its weaker estimator is one that reports
-        # phantom translation under rotation without ever saying so.
+        # The rigid fit. The median stands in only when there were too few
+        # points to try one, and that is counted and logged. When there were
+        # enough and no PLANAR_MIN_POINTS of them agree on a motion, there is no
+        # flow: the median of points that disagree was wrong in 89 of 91 windows
+        # on a dim floor, and the board believed it (measured-bars §138).
         h_, w_ = gray.shape[:2]
         a_pts = self._anchor_pts if anchor_points is None else anchor_points
         n_pts = nxt
@@ -128,6 +127,10 @@ class FlowChecksMixin:
                 disp = pm.residual_px
                 yaw_img = self._yaw_sign * pm.yaw_rate
                 scale_rate = pm.scale_rate
+            elif pm.n_points >= PLANAR_MIN_POINTS:
+                flow = None
+                if record:
+                    self._n_no_common_motion += 1
             elif record:
                 self._n_median_fallback += 1
                 # This interval has no image yaw or divergence. Holding the

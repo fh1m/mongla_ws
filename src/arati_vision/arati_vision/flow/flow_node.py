@@ -182,6 +182,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._intr_wh = None
         self._n_wrong_size = 0
         self._n_median_fallback = 0
+        self._n_no_common_motion = 0
         self._n_yaw_disagree = 0
         # What the last planar fit measured; NaN when it did not run or failed.
         self._last_yaw_img = float('nan')
