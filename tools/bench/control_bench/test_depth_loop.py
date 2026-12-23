@@ -119,7 +119,7 @@ def auto_in_own_process(cases):
     """`dive_auto` for each (goal, kwargs) in a fresh interpreter: a stamped run
     would otherwise leave every later step test in this process on the
     pressure-rate branch, silently."""
-    code = ('import json, sys; sys.path.insert(0, "."); import test_depth_loop as t; '
+    code = ('import json, os, sys; sys.path.insert(0, os.getcwd()); import test_depth_loop as t; '
             'print(json.dumps([t.dive_auto(g, **k) for g, k in json.loads(sys.argv[1])]))')
     out = subprocess.run([sys.executable, '-c', code, json.dumps(cases)], check=True,
                          capture_output=True, text=True, cwd=Path(__file__).parent)
