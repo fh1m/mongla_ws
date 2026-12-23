@@ -1127,3 +1127,16 @@ def test_the_camera_sample_variance_floor_matches_the_estimator():
     m = re.search(r'float sample_var_floor\s*=\s*([0-9.eE+-]+)f', src)
     assert m, 'sample_var_floor not found in velocity_estimator.h'
     assert float(m.group(1)) == sp.VEL_SAMPLE_VAR_FLOOR
+
+
+def test_the_routers_wait_outlasts_the_boards_own_surfacing():
+    """kutum's srot-router-hold keeps the port closed while a board that lost its host
+    surfaces: silence, then the climb from its depth floor, then the hold at the top."""
+    cfg = _read('include', 'config.h')
+    value = lambda name: float(re.search(  # noqa: E731
+        rf'#define\s+{name}\s+([\d.]+)f?', cfg).group(1))
+    needs = (value('GCS_FAILSAFE_MS') / 1000.0
+             + value('SROT_MOVE_MAX_DEPTH_M') / value('SURFACE_ASCENT_M_S')
+             + value('FS_SURFACE_HOLD_MS') / 1000.0)
+    hold = Path(__file__).resolve().parents[3] / 'kutum/system/systemd/srot-router-hold'
+    assert needs <= int(re.search(r'HOLD=\$\{3:-(\d+)\}', hold.read_text()).group(1))

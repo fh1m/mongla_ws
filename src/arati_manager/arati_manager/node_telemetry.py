@@ -523,11 +523,25 @@ class TelemetryMixin:
                            per_output={str(k): [fin(a), fin(b)] for k, (a, b) in s['per_output'].items()})
         self.hold_score_publisher.publish(self._String(data=json.dumps(out, allow_nan=False)))
 
+    def _note_armed_marker(self) -> None:
+        """Keep the file the port's owner reads before it reopens the port."""
+        marker = getattr(self, '_armed_marker', None)
+        if marker is None:
+            from .armed_marker import ArmedMarker
+            marker = self._armed_marker = ArmedMarker()
+        before = marker.failed
+        marker.note(self.fc.armed_state())
+        if marker.failed and not before:
+            self.get_logger().warning(
+                f'[SROT ] cannot write {marker.path} ({marker.failed}): if the serial router '
+                f'dies while armed, its restart will reset the board')
+
     def telemetry_tick(self):
         attitude = self.fc.get_attitude()
         battery  = self.fc.get_battery()
         mode     = self.fc.get_mode()
         armed    = self.fc.is_armed()
+        self._note_armed_marker()
 
         yaw_deg, yaw_label = self._effective_yaw_deg(attitude)
 

@@ -225,6 +225,7 @@ with no summary line shows as *(no summary)* until it gets one.
 
 | module | what it is |
 |---|---|
+| `armed_marker.py` | Tells the machine that the board is armed, in a file, while the board says so. |
 | `auv_manager_node.py` | AUV Manager Node -- Terminal 1. |
 | `bringup_board.py` | Bringup checks of the SROT board (`bringup_check`): firmware, barometer, depth loop, failsafe, memory, frame, Pico link, ESC warnings, ICM. |
 | `bringup_check.py` | the pre-flight gate for the SROT vehicle. |

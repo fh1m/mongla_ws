@@ -34,6 +34,7 @@ kutum/
                                    the link also starts srot-router.service
     mavlink-router/main.conf       the board's one port, shared: manager, tools, Bondor
     systemd/srot-router.service    runs the router while /dev/srot exists
+    systemd/srot-router-hold       waits before it reopens an armed board's port
     systemd/cpu-performance.service + set-cpu-performance   CPU governor at boot
     netplan/60-kutum-eth.yaml      Ethernet: DHCP that keeps its address, plus a link-local fallback
 ```
@@ -140,6 +141,13 @@ link goes, so nobody has to log in. It is the only process that opens the
 board's serial port, and it keeps it open. Every open of that port resets the
 board (`arati_control/fc/port_guard.py`), so with the router up a manager
 restart or a `bringup_check` no longer reboots the flight controller.
+
+If the router itself dies while the board is armed, it does not come straight back: its first
+act would be to reset the board under water. `srot-router-hold` waits until 60 s after the last
+armed heartbeat, and in that time the board hears nobody, surfaces and disarms by itself. The
+journal says so. A USB drop is not a dead router and is not waited for. The manager supplies the
+armed state (`/dev/shm/arati_board_armed`), so a board armed from Bondor with no manager running
+is not covered. To start at once: `rm /dev/shm/arati_board_armed`.
 
 | who | endpoint | how it is chosen |
 |---|---|---|
