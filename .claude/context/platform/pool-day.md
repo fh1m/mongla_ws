@@ -49,12 +49,10 @@ saves to flash is `tools/pool/srot_fix_gcs_id.py`: it refuses an armed board, re
 write back and waits for the board's own "Params saved" line
 (`test_maintenance_commands_stay_out_of_the_stack.py`).
 
-**Warning: The board's automatic-mode depth loop has never run closed in water.** It closed
-in `DEPTH_HOLD`, on the old hull, in the firmware team's 2026-08-06/07 tests, and for 23 s on this
-hull on ropes (2026-12-14, too short and too shallow to grade), and the switch from
-there to `AUTO` crashed the board. Two armed bench checks gate every on-board move, including
-`move_forward`. Until they pass, expect the board to deny moves. This
-is the single most likely reason a session goes nowhere.
+**Warning: Every on-board move holds depth, `move_forward` included, so an unhealthy barometer
+denies them all.** The vehicle arms and then does not move. `bringup_check` reads the barometer's
+health. The loop held 0.2 m in water on 2026-12-15 (measured-bars §124); a leak or link-loss
+ascent, which uses the same loop, has not been tried in water.
 
 ## Watch what the board is actually saying
 

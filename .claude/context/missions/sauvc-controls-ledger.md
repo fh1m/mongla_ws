@@ -20,7 +20,7 @@ truth. A link that is missing points at the issue or PR that owns it, never at "
 | Feedback consumed | board HEARTBEAT armed bit and mode; `SROT_MOVE` terminal ACK with detail (`MOVE_DETAIL_REACHED`, `TIMED_OUT`, `NOT_STARTED`); after a reached `set_depth`, the mode must be DEPTH_HOLD, armed (#609, #620) |
 | Verified safe failure | `arm` refused on an UNKNOWN kill switch or a firmware below `FW_BEHAVIOUR_REV_REQUIRED`; a `sauvc_*` start refused without a finite positive `shield_max_depth_m`, or one deeper than the mission's `MAX_DEPTH_M` (#622, #640); a reached depth that ends in STABILIZE is FAILED |
 | Fixture evidence | `test_manager_end_to_end.py`, `test_move_failure_reason.py`, `test_sauvc_requires_depth_guard.py` |
-| Wet truth | none. The depth loop has never run closed under this stack in `AUTO` (CLAUDE.md §2) |
+| Wet truth | 2026-12-15, six runs at a 0.2 m target: mean 0.202 to 0.211 m, sd 1.5 to 2.7 cm, deepest 0.32 m (measured-bars §124). Not shown: deeper water |
 
 ## Video legs: straight outbound and inbound
 

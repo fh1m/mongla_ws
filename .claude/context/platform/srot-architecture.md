@@ -638,7 +638,7 @@ this; **it is now justified by the firmware rather than by observed wobble.**
 `depth_step` logic steps the *setpoint* host-side, which is the right shape — but
 any attempt to trim depth by holding a small throttle offset does nothing.
 
-### 6c. The depth loop has never run closed in AUTO — and its sign was inverted
+### 6c. The depth loop, and the sign it once had
 
 `depth_control.cpp` carries this, verbatim (READ):
 
@@ -650,13 +650,14 @@ in the old Dubomini hull, the loop did close in `DEPTH_HOLD`: it bounced at
 `DEPTH_P` 3.0 and was tuned in water to P 0.5 / I 0.1 / D 0.01, and a
 `DEPTH_HOLD` to `AUTO` transition crashed the board (their commits `09d0033`,
 `f533bd2`; `srot-integration.md`, *IN-WATER 2026-08-06*). So it has run closed
-in `DEPTH_HOLD`, under their tools. It has never run closed in `AUTO`, the mode
-every move verb enters, and never under this stack.
+in `DEPTH_HOLD`, under their tools. On 2026-12-15 it held 0.2 m in `AUTO`, the mode every
+move verb enters, on this hull and under this stack ([measured-bars](../measured-bars.md) §124).
 
 The sign **was inverted** and is fixed: the old code ran the PID in depth while
 its output lives in altitude, so it "commanded the opposite of what it wanted, on
 every axis of the depth loop." The fix is well-argued and cross-checked against
-three independent sources. **But it is unvalidated.**
+three independent sources, and the hull held its depth with it in water. **A failsafe
+ascent through it has not been tried in water.**
 
 **The SURFACE failsafe depends on this sign.** A leak, a low thruster battery or a
 GCS loss all route to `SURFACE`, which calls `depth::update()`. If the sign were

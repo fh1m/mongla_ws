@@ -339,7 +339,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 
 ## 3b. Missions — `arati_planner/missions/`
 
-Run with `ros2 run arati_planner mission <name>`. A model marked *not shipped* is not in `src/arati_vision/models/`: it arrives on a water day, and until then the mission refuses at `set_model`. A board move enters AUTO, which closes the depth loop: every one is gated on the two armed bench checks (CLAUDE.md §2).
+Run with `ros2 run arati_planner mission <name>`. A model marked *not shipped* is not in `src/arati_vision/models/`: it arrives on a water day, and until then the mission refuses at `set_model`. A board move enters AUTO, which holds depth: the board refuses every one without a healthy barometer (CLAUDE.md §2).
 
 | mission | what it does | models it loads | board moves (depth-gated) |
 |---|---|---|---|

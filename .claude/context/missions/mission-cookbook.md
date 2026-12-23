@@ -241,10 +241,9 @@ Every verb is a method on the `AratiMission` you receive in
 `run(arati, log)`. The full generated table, with what runs on the board and
 what runs here: [`reference/commands.md`](../reference/commands.md).
 
-**Warning: Every motion verb below enters the board's AUTO mode, and AUTO closes the
-depth loop -- and AUTO has never run closed in water.** (The board's 2026-08-06/07
-water tests closed DEPTH_HOLD on the old hull, and crashed going to AUTO.) Two armed bench checks
-gate them all (CLAUDE.md §2). The vision verbs and `go_to` enter POS_HOLD themselves when
+**Warning: Every motion verb below enters the board's AUTO mode, which holds depth**, so an
+unhealthy barometer refuses them all. AUTO held 0.2 m in water on 2026-12-15 (measured-bars §124).
+The vision verbs and `go_to` enter POS_HOLD themselves when
 the board takes our flow, else DEPTH_HOLD, and are refused when the board
 will not hold depth; `keep_mode=True` runs them in STABILIZE, without depth.
 

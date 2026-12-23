@@ -68,7 +68,7 @@ leaves).
 |---|---|---|
 | roll / pitch | nothing — `MANUAL_CONTROL` has no such field | 500 Hz stabiliser |
 | heading | the vision yaw axis only while aligning; discrete turns are `MOVE_TURN` intent | 500 Hz hold + turn state machine |
-| depth | **nothing** — `up = 0.0` always; no `set_target_depth`; depth-setpoint aligns refused | `DEPTH_HOLD` latch or `MOVE_DIVE` — **never run closed** |
+| depth | **nothing** — `up = 0.0` always; no `set_target_depth`; depth-setpoint aligns refused | `DEPTH_HOLD` latch or `MOVE_DIVE` — held 0.2 m in water 2026-12-15 (measured-bars §124) |
 | surge / sway | the vision P loop, host-prioritised, streamed as `MANUAL_CONTROL` | mixer + the unreported group scale-down |
 | timed legs, braking | send intent, relay ACKs | ramp, cruise, brake (the host brake was removed at fw rev 2) |
 

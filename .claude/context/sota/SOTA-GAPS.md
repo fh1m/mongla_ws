@@ -43,6 +43,9 @@
 
 ### G-10 — the highest-consequence unvalidated sign in the stack, closable today · `OURS` · control
 
+**Mostly closed 2026-12-15:** the loop held 0.2 m in water (measured-bars §124). What is left is a
+failsafe ascent in water. As written before that:
+
 **The gap.** The board's depth loop **has never run closed** — the firmware says so in its own
 words, because the Bar30 was not fitted during development. Its sign **was inverted** and the fix
 is argued but unvalidated. **The SURFACE failsafe routes through the same loop**: a leak, a flat
