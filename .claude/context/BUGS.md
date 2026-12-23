@@ -1871,8 +1871,10 @@ such a box, and `fix_position` leaves it out. `test_a_prop_fix_is_the_hulls_plac
 The tracker follows the bright lines sun and waves paint on the floor, and agrees with itself about them: a hull at
 rest read 0.3 to 0.4 m/s at full quality, and the pre-check refused every measured leg. A second reading of the whole
 picture overrules it now, through turns too, and a tracker once caught is not believed for 30 s
-(`flow/whole_picture.py`, `flow/flow_light.py`, measured-bars 154). `test_flow_moving_light.py`. Open: a floor with
-grain weaker than the camera's noise gives no reading, so nothing catches the tracker there.
+(`flow/whole_picture.py`, `flow/flow_light.py`, measured-bars 154). `test_flow_moving_light.py`. A floor with grain weaker
+than the camera's noise gave no reading, so nothing caught the tracker there. **Fixed the same way** (158): it is read by the
+detail that carries it, and where even that fails the tracker's sample goes out only if the pictures bear it out
+(`flow/light_witness.py`).
 
 ### B-192: the flare task could not touch a flare `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 

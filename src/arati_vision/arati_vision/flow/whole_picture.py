@@ -28,8 +28,14 @@ import numpy as np
 
 # The local mean is taken out at this blur (px at 640 wide): slow light goes with it.
 FINE_SIGMA_PX = 2.5
-# Three quarters fit one motion within this (px, rms), and the halves sum to the whole.
-AGREE_PX = 1.0
+# The detail that votes (cycles a pixel at 640 wide), the first that gives an answer. Coarser is
+# the light's, and finer the camera's noise, whose votes hide a faint floor; but a floor far off
+# or in clean water has its detail there, and is read by all of it (measured-bars §158).
+VOTES = ((0.05, 0.15), (0.0, 1.0))
+# Three quarters fit one motion within this for each of VOTES (px, rms). On the faintest floor
+# the band can read, true answers fit within 0.24 nine times in ten; light it was fooled by, 0.75.
+AGREE_PX = (0.5, 1.0)
+# The halves sum to the whole within this (px).
 HALVES_PX = 1.5
 # At one speed; a hull at 0.5 m/s2 makes the halves differ by 2 px at 0.9 m, a repeat by
 # a tile.
@@ -39,7 +45,7 @@ WARP_MAX = 0.06
 # A window that turned more than this (rad) is turned back by the gyro first.
 TURNED = 0.01
 # A fixed pattern's answer reaches this far (px) round zero.
-PATTERN_PX = 2
+PATTERN_PX = 4
 # The gyro's own shift (px a window) past which a still picture is not the floor. The
 # hull passed 3 px in 20 to 40 % of the windows it was under way (water, 2026-12-15).
 ROCKS_PX = 3.0
@@ -71,16 +77,19 @@ class WholePicture:
     def __init__(self, window_s: float):
         self._half_s = window_s / 2.0
         self._kept = []              # (time, spectra, fine picture), at most three, half a window apart
-        self._second = None          # the surfaces of the newest half: the next one's first
+        self._second = {}            # for each of VOTES, the surfaces of the newest half: the next one's first
         self._shape = None
         self._last = None            # the newest Reading given
         self._pattern = False        # still was caught being the camera, not the floor
 
     def _resize(self, h, w):
-        self._shape, self._kept, self._second = (h, w), [], None
+        self._shape, self._kept, self._second = (h, w), [], {}
         self._th, self._tw = 32 * (h // 64), 32 * (w // 64)
         self._taper = cv2.createHanningWindow((self._tw, self._th), cv2.CV_32F)
         y0, x0 = (h // 2 - self._th) // 2, (w // 2 - self._tw) // 2
+        fy, fx = np.meshgrid(np.fft.fftfreq(self._th), np.fft.fftfreq(self._tw), indexing='ij')
+        size = np.hypot(fy, fx) * w / 640.0
+        self._votes = [cv2.merge([((size >= lo) & (size <= hi)).astype(np.float32)] * 2) for lo, hi in VOTES]
         self._at = [(y + y0, x + x0) for y in (0, h // 2) for x in (0, w // 2)]
         # Rows of the fit: shift, scale and turn about the picture's middle.
         rows = []
@@ -114,20 +123,21 @@ class WholePicture:
             out.append(cv2.merge((cv2.divide(re, size), cv2.divide(im, size))))
         return out
 
-    def _surfaces(self, a, b):
+    def _surfaces(self, a, b, votes):
         """For each quarter, how well every shift from spectra `a` to `b` matches."""
-        return [cv2.dft(cv2.mulSpectrums(fb, fa, 0, conjB=True),
+        return [cv2.dft(cv2.mulSpectrums(fb, fa, 0, conjB=True) * votes,
                         flags=cv2.DFT_INVERSE | cv2.DFT_REAL_OUTPUT) for fa, fb in zip(a, b)]
 
-    def _shift(self, surfaces, turn_max=WARP_MAX):
+    def _shift(self, surfaces, agree, turn_max=WARP_MAX):
         """(shift at the middle, rms px) of the best three quarters, or None."""
         got = []
         for r in surfaces:
             y, x = divmod(int(np.argmax(r)), self._tw)
-            rows, cols = np.arange(y - 2, y + 3), np.arange(x - 2, x + 3)
-            p = np.maximum(r[np.ix_(rows % self._th, cols % self._tw)], 0.0)
-            s = max(float(p.sum()), 1e-9)
-            dy, dx = float((p.sum(1) * rows).sum()) / s, float((p.sum(0) * cols).sum()) / s
+            # The top of the parabola through the peak and its neighbours.
+            top, up, down = r[y, x], r[y - 1, x], r[(y + 1) % self._th, x]
+            left, right = r[y, x - 1], r[y, (x + 1) % self._tw]
+            dy = y + 0.5 * float(up - down) / min(float(up - 2 * top + down), -1e-9)
+            dx = x + 0.5 * float(left - right) / min(float(left - 2 * top + right), -1e-9)
             got += [dx - self._tw * (dx > self._tw / 2), dy - self._th * (dy > self._th / 2)]
         got = np.array(got)
         best = None
@@ -136,13 +146,13 @@ class WholePicture:
             rms = float(np.sqrt(np.mean((self._rows[i] @ fit - got[i]) ** 2)))
             if abs(fit[2]) <= WARP_MAX and abs(fit[3]) <= turn_max and (best is None or rms < best[1]):
                 best = fit[:2], rms
-        return best if best is not None and best[1] <= AGREE_PX else None
+        return best if best is not None and best[1] <= agree else None
 
-    def _confirmed(self, whole, halves, share, turn_max=WARP_MAX):
+    def _confirmed(self, whole, halves, share, agree, turn_max=WARP_MAX):
         """`_shift` of the whole window, when its two halves are one speed and add up to it.
         `share` is the part of the window's time the first half took."""
-        got = self._shift(whole, turn_max)
-        parts = [self._shift(h, turn_max) for h in halves] if got is not None else [None]
+        got = self._shift(whole, agree, turn_max)
+        parts = [self._shift(h, agree, turn_max) for h in halves] if got is not None else [None]
         if None in parts:
             return None
         (first, _), (second, _) = parts
@@ -152,15 +162,22 @@ class WholePicture:
         return got
 
     def _read(self, a, m, b, share, t, turn_px):
-        first = self._second if self._second is not None else self._surfaces(a, m)
-        whole, halves = self._surfaces(a, b), (first, self._surfaces(m, b))
-        self._second = halves[1]
-        got = self._confirmed(whole, halves, share)
+        kept, self._second = self._second, {}
+        for k, votes in enumerate(self._votes):
+            first = kept[k] if k in kept else self._surfaces(a, m, votes)
+            self._second[k] = self._surfaces(m, b, votes)
+            got = self._read_by(self._surfaces(a, b, votes), (first, self._second[k]), share, AGREE_PX[k], t, turn_px)
+            if got is not None:
+                return got
+        return None
+
+    def _read_by(self, whole, halves, share, agree, t, turn_px):
+        got = self._confirmed(whole, halves, share, agree)
         if got is not None and math.hypot(*got[0]) > PATTERN_PX:
             self._pattern = False
             return got
         moving = self._confirmed([self._past_still(r) for r in whole],
-                                 [[self._past_still(r) for r in half] for half in halves], share)
+                                 [[self._past_still(r) for r in half] for half in halves], share, agree)
         if moving is not None:
             self._pattern = False
             return moving
@@ -171,10 +188,14 @@ class WholePicture:
         turned to the middle one's heading, which is where the velocity is stamped."""
         (_, _, a), (_, m, _), (_, _, b) = self._kept
         a, b = self._spectra(a, turns[0], about), self._spectra(b, -turns[1], about)
-        self._second = None
-        # What turns with the camera is left with minus the turn, so it is refused.
-        got = self._confirmed(self._surfaces(a, b), (self._surfaces(a, m), self._surfaces(m, b)),
-                              share, 0.5 * abs(sum(turns)))
+        self._second = {}
+        for votes, agree in zip(self._votes, AGREE_PX):
+            # What turns with the camera is left with minus the turn, so it is refused.
+            got = self._confirmed(self._surfaces(a, b, votes),
+                                  (self._surfaces(a, m, votes), self._surfaces(m, b, votes)),
+                                  share, agree, 0.5 * abs(sum(turns)))
+            if got is not None:
+                break
         self._pattern = self._pattern and got is None
         return got
 
@@ -206,7 +227,7 @@ class WholePicture:
         if gray.shape[:2] != self._shape:
             self._resize(*gray.shape[:2])
         if self._kept and not 0.0 < t - self._kept[-1][0] < 3.0 * self._half_s:
-            self._kept, self._second = [], None
+            self._kept, self._second = [], {}
         if self._kept and t - self._kept[-1][0] < self._half_s:
             return None
         fine = self._fine(gray)

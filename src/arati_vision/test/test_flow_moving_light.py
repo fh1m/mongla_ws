@@ -291,14 +291,22 @@ def test_only_a_shift_with_the_turn_taken_out_can_be_caught_lying(fitted):
 
 # ── a floor too faint to be read: only the pictures can say the tracker is wrong ──
 
-def test_light_over_a_floor_too_faint_to_read_is_silence_and_not_a_speed():
-    # Nothing reads this floor, so nothing contradicts the tracker (B-191).
+def test_where_no_floor_can_be_read_light_is_silence_and_not_a_speed(monkeypatch):
+    # With no reading nothing contradicts the tracker (B-191): only what is left over does.
+    monkeypatch.setattr(WholePicture, 'step', lambda self, *a: None)
     frames = _film(31, floor=(0.0, 1.0), light=(5.0, 0.0), grain=0.05, bend=0.012)
-    assert not _readings(frames)
     fooled, _ = _through_the_node(frames, caustics=False)
     assert len(fooled) >= 8, 'the light must fool the tracker'
     told, node = _through_the_node(frames, caustics=True)
     assert len(told) == 0 and node._n_unborne >= 8
+
+
+def test_a_floor_under_the_cameras_noise_is_read_through_moving_light():
+    # Votes from detail that is only noise hid it (measured-bars 158).
+    got = _readings(_film(16, floor=(0.5, 2.0), light=(5.0, 0.0), grain=0.35, noise=3.0, bend=0.012))
+    assert len(got) >= 4
+    for r in got:
+        assert np.hypot(r.dx - 2.0, r.dy - 8.0) < 0.5
 
 
 @pytest.mark.parametrize('grain', [1.0, 0.5])
