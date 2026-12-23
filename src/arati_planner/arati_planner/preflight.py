@@ -26,7 +26,7 @@ import time
 # Flow states in which a run can measure velocity. 'survey, no position' scales
 # on the middle of the surveyed floor with its spread in the covariance, until
 # localization anchors to the pool.
-HEIGHT_OK = ('tiles', 'survey', 'survey, no position', 'pool_depth')
+HEIGHT_OK = ('tiles', 'dive', 'survey', 'survey, no position', 'pool_depth')
 
 
 def height_decision(source, allow_no_height: bool) -> tuple[bool, str]:

@@ -17,7 +17,8 @@ mono camera (Sonix, 210 fps, auto exposure)
   -> flow_node: Shi-Tomasi corners, bucketed; pyramidal LK (31 px, 3 levels);
      forward-backward check; RANSAC similarity (solve_planar_motion);
      gyro de-rotation on the board's clock; refraction-corrected focal length
-     (741 px in water); height = pool depth + depth (baro), or the tile grating
+     (741 px in water); height = floor depth + depth (baro), where the floor is
+     typed, surveyed or measured by the dive (section 7), or the tile grating
   -> /arati/vision/downward/velocity      (gated, quality, body FRD)
        -> localization InEKF: update_body_velocity_xy with omega x r
        -> manager: flow path (dead reckoning with the board heading)   [new]
@@ -242,3 +243,24 @@ one point for longer needs a second reference that bounds accumulated drift: a
 verified bottom keyframe or a landmark, with a repeated tile pattern rejected
 as ambiguous (bead 4ch.24). The wet sd and timing are measured on the day
 (4ch.22, 4ch.23).
+
+## 7. The floor, measured on the way down
+
+Every speed and distance is multiplied by the height above the floor, and the floor's depth was
+a number somebody typed. A dive measures it: the floor grows in the picture as 1/height while
+the barometer counts the metres, and only one floor depth fits both (`flow/dive_floor.py`, fed
+by `flow/flow_dive.py`; the numbers are measured-bars section 140).
+
+- It runs by itself whenever the depth is changing (over 0.04 m/s). `dive_floor: false` under
+  `nodes: arati_flow_velocity:` turns it off.
+- It is used only when it is surer than what was typed: `/arati/flow/height_source` then says
+  `dive`, and the log says the depth, the sigma and how large the dive was. A pool depth typed
+  with no range counts as exact and stays in use.
+- When the two disagree by more than 3 sigma the log says `FLOOR DEPTH DISAGREES`, once.
+- **The dive has to be large enough.** The sigma is about 3 cm over the size of the dive, so
+  0.3 m is the least that is accepted (10 % of the height) and 0.6 m gives 5 %. Go down once,
+  as deep as the pool allows, before the first measured leg.
+- The sigma widens by 2 % of the ground covered since, the slope a pool floor can have.
+
+**Built, never flown.** The barometer's slow error between the two ends of a dive is what limits
+it, and ours has not been measured against a tape.

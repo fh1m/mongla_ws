@@ -322,9 +322,11 @@ with no summary line shows as *(no summary)* until it gets one.
 | `detection/seg_decode.py` | Host-side decode of a RAW YOLOv8/v11-seg head, in the QUANTISED domain. |
 | `detection/stream.py` | Capture-ordered model generations, shared by every detection consumer. |
 | `detection/yolo.py` | Ultralytics YOLO11 (or any compatible model file). |
+| `flow/dive_floor.py` | The floor's depth, measured by diving toward it. |
 | `flow/floor_read.py` | Where the floor's tile grid and lane line lie in the picture, for an operator to see. |
 | `flow/flow_checks.py` | FlowVelocityNode, part 2 of 5: the checks that decide a measurement may be published. |
 | `flow/flow_constants.py` | Measured constants shared by `flow_node` and its mixins. |
+| `flow/flow_dive.py` | FlowVelocityNode: the floor's depth, measured on the way down. |
 | `flow/flow_features.py` | Which pixels the flow node may trust: corners, caustics, and the round trip. |
 | `flow/flow_floor.py` | FlowVelocityNode, part 3 of 5: what the floor itself says -- tile grid heading and lane lines. |
 | `flow/flow_frame.py` | The flow node's per-frame work: pick the points, wait for the motion, judge it. |

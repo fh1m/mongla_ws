@@ -210,6 +210,7 @@ is how `recommend()` happened.
 - [137. A SPEED MODEL THAT FORGETS IN EVERY DIRECTION IS LOST IN A LONG CRUISE (2026-12-23)](#137-a-speed-model-that-forgets-in-every-direction-is-lost-in-a-long-cruise-2026-12-23)
 - [138. POINTS THAT AGREE ON NO MOTION ARE NOT A SPEED, AND A SECOND ESTIMATOR THAT DID NOT EARN ITS PLACE (2026-12-23)](#138-points-that-agree-on-no-motion-are-not-a-speed-and-a-second-estimator-that-did-not-earn-its-place-2026-12-23)
 - [139. THE DOWNWARD PICTURE IS NOT A MIRROR: STARBOARD READ AS PORT (2026-12-23)](#139-the-downward-picture-is-not-a-mirror-starboard-read-as-port-2026-12-23)
+- [140. THE FLOOR'S DEPTH, MEASURED BY THE DIVE (2026-12-23)](#140-the-floors-depth-measured-by-the-dive-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -10777,3 +10778,55 @@ the raw picture shift given to `flow_velocity` and no sign put in by hand
 the fitted de-rotation gains, and the hull's fit is still to be done (bead po7.13).
 
 **Falsified by.** The slide test of the pool-day page: 30 cm to starboard that reads negative.
+
+## 140. THE FLOOR'S DEPTH, MEASURED BY THE DIVE (2026-12-23)
+
+**Question.** Can the picture and the barometer give the floor's depth during a descent, well
+enough to replace a typed pool depth, and with a sigma that is true? `flow/dive_floor.py`.
+
+**What each part is worth, measured one at a time.**
+
+| | worst height error, rendered dives with 2 to 3 degrees of sway |
+|---|---|
+| ratio of growth rate to barometer speed (what this replaces) | 5 to 9 % |
+| all samples fitted together, tracks not levelled | 11.5 % |
+| tracks levelled by the board's attitude | 2.6 %, always low by 1 to 2 % |
+| and the end frame warped back and tracked again | 0.3 % |
+
+The remaining low bias was Lucas-Kanade reading a tilting patch short: exact points gave zero.
+
+**Real water: is the picture right?** AQUALOC harbour, seven sequences, growth over 0.25 s
+against the COLMAP path: error 0.05 to 0.12 % per interval, slope 0.99 to 1.07, 533 intervals. So
+`GROWTH_SIGMA` is 0.001.
+
+**Real water: is the floor right?** (`tools/studies/dive_floor_replay.py`)
+
+| depth taken from | descents | median error | largest descent |
+|---|---|---|---|
+| the COLMAP path | 42 | 5.0 % of height | 0.33 m: -0.2 % |
+| the sequence's own barometer | 24 | 26.1 % | 0.35 m: +10.7 %, sigma 8.6 % |
+
+The first rule asked for a median under 5 % over every descent with the path as depth, and 5.0 %
+misses it. That median is mostly dips of 5 to 15 cm, which are never used, so the script now
+judges only the floors the node would accept, and prints the median. Only one descent in each row
+is large enough to be accepted: this is thin evidence, and the water run is what decides.
+
+Most of those descents are 0.05 to 0.2 m, and that barometer leaves the path by 2 cm (up to 3.7).
+At both ends of a dive that is 3 cm, `DEPTH_DRIFT_M` 0.030, and it is the whole limit: with it no
+floor under the 10 % bar is off by over 3 sigma, and descents under 0.3 m are not used. Without it
+a 0.20 m descent claimed 4.4 % and was 30 % off.
+
+**The first fit was wrong, and rendering did not show it.** Depth regressed on the picture's
+height reads low when the picture's height is the noisy one: up to 96 % low on small real
+descents. The shipped fit carries both noises and scores every height.
+
+**Our hull's own dives.** The depth and attitude of ten descents from the pool bags (0.19 to 0.31 m,
+up to 48 degrees of tilt) moved the rendered camera, with 1 cm of barometer noise
+(`DEPTH_SIGMA_M` 0.010, measured on those descents), 0.3 degrees of attitude error and floors
+flat and 2 % sloped, 40 runs: error 2.4 % rms, worst 4.6 %. Their sigma is 11 to 14 %, so none of
+them would have been used: they are too shallow to trust an unmeasured barometer on.
+
+**Not covered.** Our own camera in water, and our barometer's slow error, which is borrowed here
+from another sensor.
+
+**Falsified by.** A dive of 0.5 m or more whose logged floor is more than 3 sigma from a taped pool.

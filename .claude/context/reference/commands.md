@@ -498,7 +498,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `direct_feed` | `True` |
 | `range_crop` | `False` |
 
-**`arati_vision/flow/flow_node.py`** — 43 parameters
+**`arati_vision/flow/flow_node.py`** — 44 parameters
 
 | parameter | default |
 |---|---|
@@ -544,6 +544,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `tile_decimate` | `3` |
 | `lane_lines` | `False` |
 | `caustic_suppression` | `True` |
+| `dive_floor` | `True` |
 | `control_flow_turns` | `True` |
 
 **`arati_vision/lock_node.py`** — 18 parameters

@@ -89,7 +89,8 @@ interval and localization drifts on the IMU alone while looking healthy. So:
 
 - `bringup_check` grades it: PASS with a floor survey or a depth range, WARN otherwise;
 - flow publishes where its height comes from, latched, on `/arati/flow/height_source`:
-  `tiles`, `survey`, `survey, no position`, `pool_depth` or `none`;
+  `tiles`, `dive` (measured on the way down), `survey`, `survey, no position`, `pool_depth` or
+  `none`;
 - the mission runner gives flow the course's floor, then **refuses to start** while that
   topic says `none`. A bench run with no floor says so: `mission <name> --allow-no-height`.
 

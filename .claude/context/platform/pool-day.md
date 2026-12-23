@@ -144,13 +144,18 @@ arati-up vision:=true localization:=true pool_depth_m:=1.60
    here is a hull that runs away from its hold: stop, and do not fly a measured leg. Both signs
    wrong means the camera sits stern up and its de-rotation gains are not fitted yet; one sign
    wrong is a bug (BUGS B-170).
-4. **Mark the floor** at the start point, then run it on the tether:
+4. **Let one dive measure the floor.** `arati set_depth --target -0.7`, or as deep as the pool
+   allows: at least 0.5 m of change, over flat floor. The flow log says `the dive says the floor is ... m down`, and
+   `ros2 topic echo --once /arati/flow/height_source` says `dive` when it is surer than the typed
+   depth. `FLOOR DEPTH DISAGREES` means one of the two is wrong: tape the pool before any
+   measured leg (bottom-tracking, section 7).
+5. **Mark the floor** at the start point, then run it on the tether:
    ```bash
    mission bottom_track --dry-run
    mission bottom_track --countdown 0
    ```
    A diver tapes where the hull rests in the pause after each leg.
-5. **Score it before leaving the pool.** The truth file's format is in the mission's own
+6. **Score it before leaving the pool.** The truth file's format is in the mission's own
    text. A run with missing truth is INCONCLUSIVE, not a pass:
    ```bash
    tools/pool/bottom_track_score.py ~/arati/runs/<run>/bag truth.json

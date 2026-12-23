@@ -22,7 +22,7 @@ def test_the_operator_can_say_it_is_a_bench_run():
 
 
 def test_every_real_source_starts():
-    for src in ('tiles', 'survey', 'survey, no position', 'pool_depth'):
+    for src in ('tiles', 'dive', 'survey', 'survey, no position', 'pool_depth'):
         ok, msg = preflight.height_decision(src, allow_no_height=False)
         assert ok and msg.startswith('ok'), src
 

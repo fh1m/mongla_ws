@@ -77,6 +77,20 @@ class FlowChecksMixin:
                 return True
         return False
 
+    def _true_points(self, pts):
+        """Pixels with the lens and the port taken out.
+
+        Undistort before any fit: distortion scales a displacement by a factor that
+        depends on radius, and a 640x360 frame is 1.8x wider than tall, so the
+        horizontal axis samples a radial range the vertical one never reaches
+        (measured shift at the edge: 3.37 px in x, 1.62 px in y). Rectify after it:
+        the lens is an air-side property and the port a water-side one. The principal
+        point is a fixed point of the rectification.
+        """
+        if self._intr is not None and self._undistort:
+            pts = self._intr.undistort_points(pts)
+        return pts if self._refract is None else self._refract.rectify(pts)
+
     def _planar_refit(self, gray, nxt, status, dt, flow, n_used, disp,
                       *, anchor_points=None, record=True):
         """Translation, yaw and scale fitted together, when enabled.
@@ -90,31 +104,15 @@ class FlowChecksMixin:
         h_, w_ = gray.shape[:2]
         a_pts = self._anchor_pts if anchor_points is None else anchor_points
         n_pts = nxt
-        if self._intr is not None and self._undistort:
-            # Remove the lens BEFORE fitting. Distortion scales a
-            # displacement by a factor that depends on RADIUS, and a
-            # 640x360 frame is 1.8x wider than tall -- so the horizontal
-            # axis samples a radial range the vertical one never reaches.
-            # Measured shift at the frame edge: 3.37 px in x, 1.62 px in y.
-            a_pts = self._intr.undistort_points(a_pts)
-            n_pts = self._intr.undistort_points(nxt)
+        a_pts, n_pts = self._true_points(a_pts), self._true_points(n_pts)
         cx_ = self._intr.cx if self._intr is not None else w_ / 2.0
         cy_ = self._intr.cy if self._intr is not None else h_ / 2.0
-        if self._refract is not None:
-            # Rectify AFTER undistortion and BEFORE the fit. Order is
-            # forced: undistort removes the LENS (an air-side property),
-            # rectify removes the PORT (a water-side one), and the port
-            # sees rays the lens has already been accounted for. The
-            # principal point is a fixed point of the rectification, so
-            # cx_/cy_ carry through unchanged.
-            a_pts = self._refract.rectify(a_pts)
-            n_pts = self._refract.rectify(n_pts)
         # Every metric path uses the focal lengths of these coordinates,
         # including fewer than eight tracks, a refused fit, and fit disabled.
         # A raw-pixel median paired with a rectified focal scale is biased.
         flow = robust_flow(a_pts, n_pts, status)
         disp = flow_dispersion(a_pts, n_pts, status)
-        yaw_img = scale_rate = float('nan')
+        yaw_img = float('nan')
         self._planar_ok = False
         if self._use_planar:
             pm = solve_planar_motion(a_pts, n_pts, status, dt,
@@ -126,47 +124,17 @@ class FlowChecksMixin:
                 n_used = pm.n_inliers
                 disp = pm.residual_px
                 yaw_img = self._yaw_sign * pm.yaw_rate
-                scale_rate = pm.scale_rate
             elif pm.n_points >= PLANAR_MIN_POINTS:
                 flow = None
                 if record:
                     self._n_no_common_motion += 1
             elif record:
                 self._n_median_fallback += 1
-                # This interval has no image yaw or divergence. Holding the
-                # last ones paired them with this interval's gyro and baro.
+                # This interval has no image yaw. Holding the last one paired
+                # it with this interval's gyro.
         if record:
-            self._last_yaw_img, self._last_scale_rate = yaw_img, scale_rate
+            self._last_yaw_img = yaw_img
         return flow, n_used, disp
-
-    def _cross_check_height(self) -> None:
-        """Height from the image, against the height from a typed pool depth.
-
-        The divergence of the flow field is `vz / h` (vz positive down), and the barometer gives
-        `vz` independently -- so the camera can measure its own altitude, with
-        no `pool_depth_m` in it. That matters because height is a clean
-        multiplier on every velocity this node emits and `pool_depth_m` is the
-        one input nobody measures carefully.
-
-        Reports only. A disagreement does not say WHICH is wrong, and acting on
-        it would be guessing.
-        """
-        vz = self._vz_down()
-        if (vz is None or not math.isfinite(self._last_scale_rate)
-                or abs(self._last_scale_rate) < 1e-9):
-            return
-        self._h_optical.add(self._last_scale_rate, vz)
-        d = self._h_optical.disagreement(self._last_height)
-        if d is not None and d > 0.20:
-            self._n_h_warn += 1
-            if self._n_h_warn % 20 == 1:
-                self.get_logger().warning(
-                    f'[FLOW ] HEIGHT DISAGREES by {d:.0%}: the image says '
-                    f'{self._h_optical.height_m:.2f} m (from {self._h_optical.n_samples} '
-                    f'samples of flow divergence vs barometer rate), the '
-                    f'{getattr(self, "_floor_source", "depth")} height says {self._last_height:.2f} m. '
-                    f'Height multiplies EVERY velocity here -- check that source '
-                    f'before trusting any distance.')
 
     def _cross_check_yaw(self, t: float, dt: float) -> None:
         """Image-derived yaw against the gyro's. Free, and always on.
