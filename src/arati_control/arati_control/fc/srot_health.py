@@ -275,6 +275,11 @@ class SrotHealth:
         if now_ms < prev - self._REBOOT_DROP_MS:
             self._reboots += 1
             self._peak_boot_ms = now_ms
+            # A restart is also how a new firmware arrives: ask for the revision
+            # again, and not of the message the old one left in the cache.
+            self._behaviour_rev = None
+            self._behaviour_rev_logged = False
+            self.master.messages.pop('AUTOPILOT_VERSION', None)
             with self._flare_lock:
                 self._flare_parts.clear()
                 self._flare_tick = None

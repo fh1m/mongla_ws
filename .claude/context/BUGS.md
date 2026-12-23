@@ -1958,3 +1958,27 @@ test used a Python stub logger, which never raises. Found by `drive`'s end-to-en
 through the real manager. Each is now an if/else with one call per severity;
 `test/test_one_log_line_one_severity.py` rejects the pattern in any source, and
 `test_mission_logging_under_rclpy.py` runs the DSL against a real rclpy logger.
+
+### Seven gaps between the host and the board, read off both sides' code `READ 2026-12-23` **FIXED IN REVIEW**
+
+- **One lost result frame braked a finished leg.** The board sends a move's result once.
+  The host waited out its budget, reported a timeout and sent STOP. The board remembers
+  its last four results and answers a repeated token without moving again, so after 1 s
+  of silence the host now asks again with the same token. Only once the board has
+  answered the request: a first request that was lost is never repeated.
+- **A `set_depth` past 3 m ran out of time on a healthy board.** The default was 30 s and
+  the board's ramp is 0.10 m/s. The limit is now worked out from the depth.
+- **A turn too small to pass the board's yaw gate was sent when `GAIN` was below 1.** The
+  board scales the stick before the gate, so the host's smallest demand now divides by
+  the gain it last heard, rounded up to the wire's step.
+- **A verb was accepted on the last heartbeat however old it was.** It is refused when the
+  board has gone quiet.
+- **Stream rates were asked for and checked once.** A lost request, or another ground
+  station, left ATTITUDE at the board's 10 Hz. A stream under 0.6 of its rate for 3 s is
+  asked for again, never during a verb.
+- **A board restarted into other firmware kept the old behaviour revision**, so `arm()`
+  judged the new firmware by the old number.
+- Three comments described the gain, a sign and a rate the code does not have.
+
+Tests: `test_the_board_is_asked_again.py`, `test_lost_stream_rates_are_asked_for_again.py`.
+None of it has run on a board.

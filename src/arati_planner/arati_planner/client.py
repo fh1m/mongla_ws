@@ -26,6 +26,7 @@ from rclpy.action import ActionClient
 
 from arati_interfaces.action import Move
 from arati_control           import COMMANDS
+from arati_control.fc.srot_moves import dive_timeout_s
 
 
 class MoveRejected(RuntimeError):
@@ -160,6 +161,8 @@ class AratiClient:
                    or float(spec_defaults.get('timeout', 0.0) or 0.0))
         duration = (float(getattr(goal, 'duration', 0.0) or 0.0)
                     or float(spec_defaults.get('duration', 0.0) or 0.0))
+        if getattr(goal, 'cmd', '') == 'set_depth' and timeout <= 0.0:
+            timeout = dive_timeout_s(float(getattr(goal, 'target', 0.0) or 0.0))
         limit = max(timeout, duration)
         backstop = (limit + _RESULT_TIMEOUT_MARGIN_S) if limit > 0.0 else 0.0
         if getattr(goal, 'cmd', '') in _QUICK_CMDS:

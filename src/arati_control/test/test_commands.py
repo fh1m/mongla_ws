@@ -44,9 +44,9 @@ def test_fields_for_keeps_explicit_zero_when_no_default():
     goal = Move.Goal()
     goal.cmd = 'set_depth'
     goal.target = 0.0
-    goal.timeout = 0.0   # rosidl-zero -> default 30.0 substituted
+    goal.timeout = 0.0   # rosidl-zero -> the default, 0.0: worked out from the depth
     kwargs = fields_for('set_depth', goal)
-    assert kwargs == {'target': 0.0, 'timeout': 30.0, 'settle': 0.0}
+    assert kwargs == {'target': 0.0, 'timeout': 0.0, 'settle': 0.0}
 
 
 def test_fields_for_string_field_uses_default_when_empty():

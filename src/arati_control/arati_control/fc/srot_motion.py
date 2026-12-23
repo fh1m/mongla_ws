@@ -15,6 +15,7 @@ from .srot_moves import (  # noqa: F401
     MOVE_ACK_DRAIN_S,
     _ACK_TO_CODE,
     _POST_ACK_HB_WAIT_S,
+    _REASK_S,
     _STALL_HARD_MULT,
     _ack_budget_s,
     _build_params,
@@ -375,7 +376,10 @@ class SrotMotion:
                 return MoveResult(DENIED, f'{verb}: cancelled or SURFACE was requested')
             self._last_leg = None
             res = self._relay_move_ack(verb, on_progress, abort_fn,
-                                       _ack_budget_s(verb, p1, p2, p5), token=token)
+                                       _ack_budget_s(verb, p1, p2, p5), token=token,
+                                       ask_again=lambda: self._command_long(
+                                           sp.CMD_SROT_MOVE, p1=p1, p2=p2, p3=p3,
+                                           p4=p4, p5=p5, p6=token, abort_fn=abort_fn))
         except BaseException:
             # The GCS heartbeat is independent and may remain alive after this
             # callback fails; a board AUTO primitive will otherwise keep running.
@@ -416,7 +420,7 @@ class SrotMotion:
                                      f'complete: {hold.reason}')
 
     def _relay_move_ack(self, verb, on_progress, abort_fn, budget,
-                        token=None) -> MoveResult:
+                        token=None, ask_again=None) -> MoveResult:
         """Wait for the terminal ACK. A STALL IS SILENCE, not slowness (B39).
 
         The MAVLink command protocol is explicit about this: *"The GCS should have
@@ -437,7 +441,15 @@ class SrotMotion:
         turning the backstop into a hang. That is why the reset is inside the
         `prog != last_prog` branch, and why the branch no longer depends on
         `on_progress` being supplied.
+
+        A result frame can be lost. The board sends it once, and this used to
+        wait out the whole budget and then brake a leg that had already ended
+        well. So when reports of a move the board DID report stop for
+        `_REASK_S`, `ask_again` repeats the request under its own token, and the
+        board repeats its answer. Never before the first report: a first request
+        that was lost must fail, not start the hull seconds late.
         """
+        heard, last_ack, asked = None, None, 0.0
         started = time.monotonic()
         deadline = started + budget
         hard_deadline = started + budget * _STALL_HARD_MULT
@@ -468,6 +480,8 @@ class SrotMotion:
                             verb, code, ack.result,
                             sp.move_ack_detail(getattr(ack, 'result_param2', 0))))
                 if ack.result == sp.ACK_IN_PROGRESS:
+                    if ack is not last_ack:
+                        last_ack, heard = ack, time.monotonic()
                     prog = float(getattr(ack, 'progress', 0)) / 100.0
                     if prog != last_prog:
                         # Genuine forward progress: the board is alive and working.
@@ -476,6 +490,11 @@ class SrotMotion:
                         last_prog = prog
                         if on_progress is not None:
                             on_progress(prog)
+            now = time.monotonic()
+            if (ask_again is not None and heard is not None and self._board_tokens
+                    and now - heard > _REASK_S and now - asked > _REASK_S):
+                asked = now
+                ask_again()
             time.sleep(_POLL_S)
         # No terminal ACK inside the budget -> stall. Brake to be safe.
         self.stop_motion()

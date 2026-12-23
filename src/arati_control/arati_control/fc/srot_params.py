@@ -331,6 +331,23 @@ class SrotParams:
         return self.set_param('JS_GAIN_DEFAULT', value, timeout=timeout)
 
 
+# A stream at less than this share of what was asked is not jitter or a few lost
+# frames: the board's own defaults are 0.1 to 0.5 of what the host asks for.
+RATE_LOST_FRACTION = 0.6
+
+
+def rates_to_ask_again(asked: dict, measured: dict) -> list:
+    """The message ids that arrive far slower than they were asked for.
+
+    `measured` is what the reader counted, by id. An empty one is a dead link or
+    a reader that has not started, and asking again cannot help either.
+    """
+    if not measured:
+        return []
+    return [mid for mid, hz in asked.items()
+            if measured.get(mid, 0.0) < RATE_LOST_FRACTION * hz]
+
+
 def rate_shortfalls(asked: dict, got: dict, tol: float = 0.02) -> list[str]:
     """One line per stream the board does not run at the requested rate."""
     out = []

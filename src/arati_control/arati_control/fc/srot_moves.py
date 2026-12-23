@@ -62,6 +62,13 @@ MAX_DURATION_S = 600.0
 _ACK_MARGIN_S     = 5.0    # slack over the expected leg time before calling it a stall
 
 
+# The board reports a running move every 300 ms (`updateMove`), so a second of
+# silence after the first report is lost frames, not a slow leg. The same request
+# is then sent again: the board does not restart a token it knows, it answers with
+# the move's progress or, once finished, its result.
+_REASK_S          = 1.0
+
+
 _ACK_MIN_BUDGET_S = 8.0    # floor, so a 0.5 s leg still tolerates a slow first ACK
 
 
@@ -172,6 +179,16 @@ def _depth_to_dive(kw) -> float:
     return -target
 
 
+def dive_timeout_s(depth_m: float) -> float:
+    """The board's time limit for a dive when the caller names none.
+
+    The board lowers its depth target at MOVE_DEPTH_RATE, so a fixed 30 s cut
+    every dive past 3 m short. Twice the ramp covers a dive that starts from
+    the far side of the surface or lags the ramp; the margin is the settle.
+    """
+    return max(30.0, 2.0 * abs(depth_m) / sp.MOVE_DEPTH_RATE + _ACK_MARGIN_S)
+
+
 def _finite_param(name: str, value: float) -> float:
     """A wire parameter, or a ValueError NAMING the field that was not finite.
 
@@ -279,7 +296,8 @@ def _build_params(verb: str, kw: dict):
         return (sp.MOVE_TURN, _bounded_turn(kw), _turn_rate(kw),
                 float(sp.TURN_ABSOLUTE), tmo)
     if verb == 'set_depth':
-        return (sp.MOVE_DIVE, _depth_to_dive(kw), 0.0, 0.0, tmo)
+        depth = _depth_to_dive(kw)
+        return (sp.MOVE_DIVE, depth, 0.0, 0.0, tmo or dive_timeout_s(depth))
     if verb == 'stop':
         return (sp.MOVE_STOP, 0.0, 0.0, 0.0, tmo)
     if verb == 'pause':

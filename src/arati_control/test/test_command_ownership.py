@@ -13,7 +13,7 @@ from test_srot_fc import _FakeMaster
 
 
 def facade():
-    fc = SimpleNamespace(is_armed=lambda: True,
+    fc = SimpleNamespace(armed_state=lambda: True,
                          get_attitude=lambda: None,
                          stop_motion=lambda **kw: None,
                          set_mode=lambda mode, **kw: (True, mode))

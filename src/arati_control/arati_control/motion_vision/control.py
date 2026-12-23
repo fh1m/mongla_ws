@@ -16,7 +16,7 @@ from typing import Optional, Tuple
 from ..motion_rates import VISION_LOOP_HZ as LOOP_HZ
 from ..motion_rates import LOG_THROTTLE_S
 from ..motion_writers import REVERSE_KICK_SEC, _interruptible_sleep
-from .srot_drive import _srot_yaw_expressible
+from .srot_drive import SROT_YAW_MIN_PCT, _srot_yaw_expressible
 
 # ---- Outcome codes (copied to Move.Result.final_value) --------------- #
 # A separate code space from `fc.base` (SUCCEEDED, TIMEOUT = 4, ABORTED = 5,
@@ -484,7 +484,8 @@ def _tool_offset(tool_offset_fn, log) -> Tuple[float, float]:
 
 
 def _yaw_command(ctrl: float, epx: float, eff_err: float, kp_yaw: float,
-                 g_yaw: float, fill: float, authority: float = 1.0) -> float:
+                 g_yaw: float, fill: float, authority: float = 1.0,
+                 min_pct: float = SROT_YAW_MIN_PCT) -> float:
     """The yaw demand, %, for one tick.
 
     Polarity un-negated, same as lateral (ex > 0 -> target RIGHT -> yaw RIGHT).
@@ -510,7 +511,7 @@ def _yaw_command(ctrl: float, epx: float, eff_err: float, kp_yaw: float,
     if mag <= 0.0:
         return 0.0
     if fill >= VISION_YAW_FLOOR_FILL:
-        mag = _srot_yaw_expressible(mag, g_yaw)
+        mag = _srot_yaw_expressible(mag, g_yaw, min_pct)
     return math.copysign(mag, ctrl) if mag > 0.0 else 0.0
 
 

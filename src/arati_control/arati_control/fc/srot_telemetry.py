@@ -58,7 +58,7 @@ class SrotTelemetry:
         # Depth: NEGATIVE below the surface, as
         # AratiState.msg documents. VFR_HUD.alt is already in that convention
         # (fw sends alt = -depth), so pass it through -- see get_attitude().
-        # Stays NaN until VFR_HUD arrives (5 Hz).
+        # Stays NaN until VFR_HUD arrives (10 Hz).
         #
         # Gated on baro health, and that gate is not optional. Unlike
         # SCALED_PRESSURE2 and WTEMP -- which the firmware SUPPRESSES when the
@@ -330,7 +330,7 @@ class SrotTelemetry:
         """The cached `name` message, or None once it is older than _LINK_STALE_S.
 
         pymavlink keeps the last message of each type forever. ATTITUDE is
-        pinned at 50 Hz and VFR_HUD at 5 Hz, so one older than the link window
+        pinned at 50 Hz and VFR_HUD at 10 Hz, so one older than the link window
         means the stream stopped -- and its last value is a plausible number
         standing in for an absent measurement (safety rule 6). VFR_HUD in
         particular was read with no age at all, beside an ATTITUDE that was

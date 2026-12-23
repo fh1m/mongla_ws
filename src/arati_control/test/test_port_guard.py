@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
@@ -155,6 +156,7 @@ class _FC:
         self._reboots = 0
         self._log = None
         self._att = None
+        self.master = SimpleNamespace(messages={})
         self._flare_lock = threading.Lock()
         self._flare_parts = {}
         self._flare_tick = None

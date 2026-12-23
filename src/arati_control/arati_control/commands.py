@@ -210,9 +210,10 @@ COMMANDS = {
 
     # ---- Depth ----------------------------------------------------- #
     'set_depth': {
-        'help':     'Hold absolute depth (`target` metres, negative below surface).',
+        'help':     'Hold absolute depth (`target` metres, negative below surface). '
+                    'timeout 0 = as long as a dive to that depth takes.',
         'fields':   ['target', 'timeout', 'settle'],
-        'defaults': {'timeout': 30.0, 'settle': 0.0},
+        'defaults': {'timeout': 0.0, 'settle': 0.0},
         # A forgotten target would be a real one (north / the surface / 0 deg)
         # and is refused instead -- issue #14.
         'required': ['target'],

@@ -7,6 +7,8 @@ fitted yaw-first so the axis the tool points with keeps what it asked for.
 
 from __future__ import annotations
 
+import math
+
 from .. import actuation_model
 
 
@@ -52,6 +54,19 @@ from .. import actuation_model
 # `attitude::stabilize`. The reason to act on a sub-gate demand is that it
 # produces no thrust, full stop.
 SROT_YAW_MIN_PCT = 100.0 * actuation_model.yaw_rate_command_floor()   # 2.8561 %
+
+
+def _srot_yaw_min_pct(gain) -> float:
+    """The smallest yaw demand (%) that turns the hull at the board's live gain.
+
+    The board multiplies the stick by GAIN before its yaw gate, so at half gain
+    it takes twice the stick. Rounded UP to the wire's 0.1 % step: 5.712 % goes
+    out as 5.7, which the gate still refuses. A gain not heard is taken as 1.0,
+    what the manager sets; bring-up warns when the board says otherwise.
+    """
+    if gain is None or not math.isfinite(gain) or gain <= 0.0:
+        gain = 1.0
+    return math.ceil(10.0 * SROT_YAW_MIN_PCT / gain) / 10.0
 
 
 def _mixer_saturated(lat_pct: float, yaw_pct: float, fwd_pct: float) -> bool:
@@ -107,7 +122,8 @@ def _srot_drive(fc, *, fwd_pct: float, lat_pct: float, yaw_pct: float,
     fc.manual(fwd=fwd, lat=lat, up=up_pct / 100.0, yaw=yaw, **extra)
 
 
-def _srot_yaw_expressible(mag_pct: float, cap_pct: float) -> float:
+def _srot_yaw_expressible(mag_pct: float, cap_pct: float,
+                          min_pct: float = SROT_YAW_MIN_PCT) -> float:
     """Round a NON-ZERO yaw magnitude (%) UP to something the board can produce.
 
     Why up and not down. Between 0 and `SROT_YAW_MIN_PCT` the board produces
@@ -141,4 +157,4 @@ def _srot_yaw_expressible(mag_pct: float, cap_pct: float) -> float:
     """
     if mag_pct <= 0.0:
         return 0.0
-    return min(max(mag_pct, SROT_YAW_MIN_PCT), max(cap_pct, 0.0))
+    return min(max(mag_pct, min_pct), max(cap_pct, 0.0))

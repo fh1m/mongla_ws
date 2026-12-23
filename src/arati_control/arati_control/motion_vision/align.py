@@ -52,6 +52,7 @@ from .freshness import (
 from .srot_drive import (
     _mixer_saturated,
     _srot_drive,
+    _srot_yaw_min_pct,
 )
 
 def align_loop(*,
@@ -382,6 +383,11 @@ class _Align(_VisionLoop):
 
     # -- the stages ----------------------------------------------------- #
 
+    def live_gain(self):
+        """The board's pilot gain now, or None when it has not said."""
+        read = getattr(self.c.fc, 'read_gain', None)
+        return read() if read is not None else None
+
     def drive(self, lat_pct: float, yaw_pct: float, fwd_pct: float = 0.0) -> None:
         """One MANUAL_CONTROL frame. ``fwd_pct`` is the forward range-hold
         (or the downward surge); 0 unless that axis is active."""
@@ -480,7 +486,8 @@ class _Align(_VisionLoop):
             epx = abs(ctrl) * half_w
             worst = max(worst, epx)
             yaw_pct = _yaw_command(ctrl, epx, self.eff_err, c.kp_yaw, self.g_yaw,
-                                   _fill(sample, 'area'), authority)
+                                   _fill(sample, 'area'), authority,
+                                   _srot_yaw_min_pct(self.live_gain()))
             in_band.append(epx <= self.eff_err)
 
         if self.use_surge:

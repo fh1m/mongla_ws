@@ -28,7 +28,7 @@
 | `move_left` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Strafe left for `duration` s at `gain` percent thrust. |
 | `move_right` | `duration`, `gain`, `settle` | `gain=80.0`, `settle=0.0` | on the board | Strafe right for `duration` s at `gain` percent thrust. |
 | `pause` | `duration`, `require_xy` | `duration=2.0`, `require_xy=False` | on the board | Hold station for `duration` s (the board's MOVE_HOLD): the point on flow from rev 23, else depth and heading only. The result says whether one point was held throughout; require_xy=true fails it otherwise. |
-| `set_depth` | `target`, `timeout`, `settle` | `timeout=30.0`, `settle=0.0` | on the board | Hold absolute depth (`target` metres, negative below surface). |
+| `set_depth` | `target`, `timeout`, `settle` | `timeout=0.0`, `settle=0.0` | on the board | Hold absolute depth (`target` metres, negative below surface). timeout 0 = as long as a dive to that depth takes. |
 | `set_mode` | `target_name`, `timeout` | `timeout=8.0` | host | Switch board mode: STABILIZE|DEPTH_HOLD|POS_HOLD|SURFACE|MANUAL|ACRO, and verify it took (a silent refusal looks like success). |
 | `stop` | — | — | on the board | Halt now: the board's MOVE_STOP brake. |
 | `style_roll` | `flips`, `timeout` | `flips=1`, `timeout=20.0` | on the board | Style: `flips` x 360 deg roll, run by the board (MOVE_STYLE). `timeout` bounds the whole manoeuvre. |
