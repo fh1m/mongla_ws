@@ -87,6 +87,8 @@ def _load() -> ctypes.CDLL:
     lib.bench_mix.restype = None
     lib.bench_frame_allocate.argtypes = [ctypes.c_int] + [f32] * 6 + [f32p]
     lib.bench_frame_allocate.restype = f32
+    lib.bench_hold_against.argtypes = [f32] * 6 + [ctypes.c_int] + [f32p] * 4
+    lib.bench_hold_against.restype = ctypes.c_int
     lib.bench_to_dshot.argtypes = [f32p, ctypes.POINTER(ctypes.c_int8),
                                    ctypes.c_int, ctypes.POINTER(ctypes.c_int16)]
     lib.bench_to_dshot.restype = None
@@ -248,6 +250,17 @@ class Board:
         if scale < 0.0:
             raise ValueError(f'this firmware has no FRAME_CLASS {frame_class}')
         return scale
+
+    def hold_against(self, vx: float, vy: float, *, var=(4e-4, 4e-4), yaw=0.0, seconds=1.0,
+                     frame_class=4):
+        """POS_HOLD while the camera reports this body velocity.
+
+        -> (demand forward, demand right, thruster force forward, force right), or None when
+        the board refuses the samples or the hold."""
+        out = [ctypes.c_float() for _ in range(4)]
+        ok = self._lib.bench_hold_against(vx, vy, var[0], var[1], yaw, seconds, frame_class,
+                                          *(ctypes.byref(o) for o in out))
+        return tuple(o.value for o in out) if ok else None
 
     def to_dshot(self, norm, dirs=None, armed=True) -> list[int]:
         """Normalised outputs -> DShot values. `mixer::toDshot`."""
