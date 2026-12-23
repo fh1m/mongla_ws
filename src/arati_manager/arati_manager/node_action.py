@@ -25,6 +25,10 @@ from . import doing as _doing
 from .dispatch_policy import SAFETY_VERBS, goal_acceptance, _CommandGate
 from .vision_tunables import runtime_defaults_for_command, snapshot_from_node
 
+# Verbs that move the hull over the floor: each result says what the camera measured.
+_TRAVELS = frozenset({'move_forward', 'move_back', 'move_left', 'move_right', 'move_arc',
+                      'move_distance', 'go_to', 'drive', 'pause', 'vision_align', 'vision_move'})
+
 
 class FeedbackPump:
     """Stream Move.Feedback at ~2.5 Hz while a goal is executing.
@@ -334,7 +338,9 @@ class ActionMixin:
                                 result.code = Move.Result.PREEMPTED
                                 result.message = f'{cmd}: admission revoked before dispatch'
                             else:
+                                mark = self._travel_mark(cmd)
                                 result = method(**kwargs)
+                                self._add_travel(mark, result)
             except Exception as exc:
                 result = Move.Result()
                 result.success = False
@@ -355,6 +361,26 @@ class ActionMixin:
             with self._cancel_lock:
                 self._cancelled_goals.discard(bytes(goal_handle.goal_id.uuid))
             self._say_doing('end', gid, *ended)
+
+    def _travel_mark(self, cmd):
+        """Where a move starts, by the camera's path; None for any other verb."""
+        try:
+            return self._travel_now() if cmd in _TRAVELS else None
+        except Exception as exc:                # noqa: BLE001 -- a report must not stop a move
+            self.get_logger().warning(f'[DIST ] no start reading for {cmd}: {exc!r}')
+            return None
+
+    def _add_travel(self, mark, result) -> None:
+        """What the camera saw the move drive, added to its message. Said only
+        when it saw something: it never changes the verdict or the numbers."""
+        try:
+            now = self._travel_now() if mark is not None and mark.samples else None
+            leg = now.since(mark) if now is not None else None
+        except Exception as exc:                # noqa: BLE001 -- nor turn a done move into a failed one
+            self.get_logger().warning(f'[DIST ] no reading after the move: {exc!r}')
+            return
+        if leg is not None:
+            result.message += f' | camera: {leg}'
 
     @staticmethod
     def _progress_relay(cmd, goal_handle):

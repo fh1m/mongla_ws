@@ -175,6 +175,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `motion_rates.py` | The vision loops' tick rate and log throttle. |
 | `motion_writers.py` | What the vision loops write to the board, and how they wait. |
 | `nav_filter.py` | Alpha-beta filters for navigation signals. One core, three wrappers. |
+| `travel_verb.py` | `travel`: how far the hull has gone and how fast it is going. |
 | `vision_verbs.py` | Vision verbs for the Arati facade -- exactly two, pixel-native. |
 | `fc/_srot_base.py` | The few names every part of the SROT driver shares. |
 | `fc/base.py` | The result types every board call returns, and the vehicle snapshot. |

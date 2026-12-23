@@ -83,7 +83,7 @@ HOLD_DRIFT_MAX_M = 0.05
 # How far apart two samples may be and still say what lies between them.
 PATH_GAP_S = 0.35       # /arati/flow_path, 10 Hz while flow is accepted
 YAW_GAP_S = 1.2         # /arati/state, 2 Hz
-BLIND_GAP_S = 1.5       # /arati/flow_path/status, 2 Hz from a timer
+BLIND_GAP_S = 1.5       # /arati/flow_path/status, 10 Hz from a timer (2 Hz in bags before 2026-12-23)
 ODOM_GAP_S = 0.5
 SUCCEEDED = 'SUCCEEDED'
 

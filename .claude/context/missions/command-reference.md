@@ -30,7 +30,7 @@ generated from the registry, so a new verb appears in it with no extra code.
 | Group | Verbs |
 |---|---|
 | **On the board** | `move_forward` `move_back` `move_left` `move_right` `yaw_left` `yaw_right` `turn` `set_depth` `stop` `pause` `style_roll` |
-| **Host loop or single message** | `arm` `disarm` `set_mode` `head` `surface` `mission_reset` `calibrate_depth` `calc_distance` `fire` `motor_test` `vision_align` `vision_move` `locate` `go_to` |
+| **Host loop or single message** | `arm` `disarm` `set_mode` `head` `surface` `mission_reset` `calibrate_depth` `calc_distance` `fire` `motor_test` `vision_align` `vision_move` `locate` `travel` `go_to` |
 
 There is no third group. A verb the board cannot run does not exist: the manager answers
 `Unknown command` and nothing reaches the wire. A missing low-level capability is a firmware

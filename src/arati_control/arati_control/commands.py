@@ -80,6 +80,14 @@ COMMANDS = {
         'fields':   [],
         'defaults': {},
     },
+    'travel': {
+        'help':     'How far and how fast, by the downward camera. '
+                    "phase='mark' starts a leg, 'read' gives metres forward and right "
+                    'of it (or of the last arm or disarm), the blind time, and the '
+                    'speed now. final_value = straight-line metres. Works disarmed.',
+        'fields':   ['phase'],
+        'defaults': {'phase': 'read'},
+    },
     'move_distance': {
         'help':     'Move a signed distance (target in metres) on surge or sway '
                     '(target_name), at a speed cap in m/s. Requires the SROT '
