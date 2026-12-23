@@ -76,6 +76,7 @@ NUDGE_MPS = 0.05               # the held point's speed at the stick deadband (p
 HULL_LAG_S = 0.4
 HOLD_GAIN, HOLD_TRIM = 1.0, 0.4    # m/s asked per metre left, and per metre-second
 HOLD_TRIM_M = 0.1
+CURVE_ACCEL = 0.10             # m/s^2, the point's own along a curve (fused_distance.h)
 ARRIVED_M, ARRIVED_MPS, ARRIVED_S = 0.02, 0.02, 0.5
 CAMERA_HZ = 30.0
 
@@ -163,10 +164,13 @@ class TruthFile:
     def __init__(self, path=None):
         self.path, self.legs, self.holds, self._plan = path, [], {}, []
 
-    def leg(self, went, planned, heading_deg):
+    def leg(self, went, planned, heading_deg, curve=None):
         self.legs.append({'forward_m': went[0], 'right_m': went[1],
                           'planned': {'forward_m': planned[0], 'right_m': planned[1]}})
-        h, straight = math.radians(heading_deg), min(map(abs, planned)) < 1e-9
+        if curve is not None:
+            self.legs[-1]['curve'] = {'metres': curve[0], 'turn_deg': math.degrees(curve[1])}
+        h = math.radians(heading_deg)
+        straight = curve is None and min(map(abs, planned)) < 1e-9
         self._plan.append((planned[0] * math.cos(h) - planned[1] * math.sin(h),
                            planned[0] * math.sin(h) + planned[1] * math.cos(h)) if straight else None)
         self.write()
@@ -214,7 +218,7 @@ class FloorBoard(RehearsalBoard):
         super().__init__(port, **kw)
         self.truth = TruthFile(truth)
         self._prim, self._t_report = -1, 0.0
-        self.behaviour_rev = 25            # POS_HOLD is 23; every IMU vector in the hull's axes
+        self.behaviour_rev = 26            # POS_HOLD is 23, a measured leg that turns 26
         self.named.update({'DIST_CAP': 1.0, 'FLOW_CAP': 1.0})
         self.params.setdefault('MOVE_HOLD_XY', 1.0)       # Hengla's default (srot #254)
         self._current = tuple(drift)       # m/s, floor frame (right, ahead)
@@ -228,6 +232,7 @@ class FloorBoard(RehearsalBoard):
         self._trim = [0.0, 0.0]            # m/s, what a steady current takes
         self._anchor = 0                   # which point a hold holds (PH_V)
         self._leg = None                   # (axis, metres, cap)
+        self._curve = None                 # a leg that turns: [metres, turn rad, gone, m/s, rad/s]
         self._timed = None                 # (forward, starboard) m/s
         self._was_holding = self._home_mode = False
         self._settled = self._t_step = self._start = self._imu_last = None
@@ -307,6 +312,8 @@ class FloorBoard(RehearsalBoard):
             self.mode, self._requester = fake.MODE_AUTO, to
             self._move = (now + timeout, timeout, True)       # until it arrives, a timeout
             self._leg = (int(m.param4), float(m.param2), float(m.param3))
+            turn = math.radians(float(m.param7))
+            self._curve = [float(m.param2), turn, 0.0, 0.0, 0.0] if turn else None
             self._timed = self._settled = None
             self._gone = [0.0, 0.0]
             self._start = (list(self.pos), self.yaw)
@@ -315,7 +322,7 @@ class FloorBoard(RehearsalBoard):
         super()._on_command(m)
         if not move or self._move is None or prim == fake.MOVE_STOP:
             return
-        self._leg = self._timed = None
+        self._leg = self._timed = self._curve = None
         self._gone = [0.0, 0.0]
         self._start = (list(self.pos), self.yaw)
         v = float(m.param3) * FULL_SPEED_MPS
@@ -348,16 +355,20 @@ class FloorBoard(RehearsalBoard):
             self.drift = self._current
         if self.armed and not self.killed:
             if self._move is not None and self._leg is not None:
-                want = self._steer(*self._leg, dt)
+                want = (self._along_curve(dt) if self._curve is not None
+                        else self._steer(*self._leg, dt))
                 self._judge_leg(now)
             elif self._move is not None and self._timed is not None:
-                want = list(self._timed)
+                # On top of what a hold or a measured leg learnt against the current (rev 26).
+                want = [v + (t if self.flow_fresh() else 0.0)
+                        for v, t in zip(self._timed, self._trim)]
             elif self._move is None and self.mode in (
                     fake.MODE_STABILIZE, fake.MODE_DEPTH_HOLD, MODE_POS_HOLD):
                 want = self._sticks(now, holding, dt)
         ramp = self._ramp
         self.gyro_z = (math.radians((ramp[2] - ramp[1]) / ramp[4])
-                       if ramp is not None and ramp[0] == 'yaw' else self._yaw_stick)
+                       if ramp is not None and ramp[0] == 'yaw'
+                       else self._curve[4] if self._curve is not None else self._yaw_stick)
         for i in (0, 1):
             self.vel[i] += (want[i] - self.vel[i]) * min(1.0, dt / HULL_LAG_S)
         # What holds a current off is the current's, so it stays put as the hull turns
@@ -437,17 +448,35 @@ class FloorBoard(RehearsalBoard):
                 self._trim[i] += HOLD_TRIM * left * dt
         return want
 
+    def _along_curve(self, dt):
+        """A leg that turns: the held point runs along the arc from rest to rest, and the
+        heading with it (fused_distance.h, runCurve)."""
+        metres, turn, gone, v, _ = c = self._curve
+        length = abs(metres)
+        v = min(self._leg[2], v + CURVE_ACCEL * dt, math.sqrt(2 * CURVE_ACCEL * (length - gone)))
+        step = min(v * dt, length - gone)
+        ahead = turn * (gone + step / 2) / length - (self.yaw - self._start[1])
+        self._gone[0] -= math.copysign(step, metres) * math.cos(ahead)
+        self._gone[1] -= math.copysign(step, metres) * math.sin(ahead)
+        c[2:] = gone + step, v, turn * v / length
+        self.yaw = self._start[1] + turn * c[2] / length
+        return self._steer(0, 0.0, self._leg[2], dt)
+
     def _judge_leg(self, now):
         axis, metres, _ = self._leg
         if metres == 0.0:
             return                                  # a timed hold ends on its clock
         if not self.flow_fresh():
             self._ended()
-            self._move = self._leg = None
+            self._move = self._leg = self._curve = None
             self._ack(fake.CMD_SROT_MOVE, fake.ACK_FAILED, 0, VELOCITY_LOST, to=self._requester)
             self.mode = fake.MODE_DEPTH_HOLD
             return
-        there = (abs(metres - self._gone[axis]) <= ARRIVED_M
+        if self._curve is not None:
+            left = (math.hypot(*self._gone) if self._curve[2] >= abs(metres) - 1e-6 else math.inf)
+        else:
+            left = abs(metres - self._gone[axis])
+        there = (left <= ARRIVED_M
                  and math.hypot(*self._flow[1:3]) <= ARRIVED_MPS)
         self._settled = (self._settled or now) if there else None
         if there and now - self._settled >= ARRIVED_S:
@@ -459,7 +488,7 @@ class FloorBoard(RehearsalBoard):
         if running is None or self._move is not None:
             return
         self._ended()
-        self._leg = self._timed = None
+        self._leg = self._timed = self._curve = None
         if self._home_mode and self.mode == fake.MODE_DEPTH_HOLD and self.flow_fresh():
             self.mode = MODE_POS_HOLD
 
@@ -468,8 +497,11 @@ class FloorBoard(RehearsalBoard):
         ahead, right = self.moved()
         print(f'TRUE {ahead:+.3f} m forward, {right:+.3f} m starboard, '
               f'heading {math.degrees(self.yaw) % 360.0:.1f}', flush=True)
-        planned = None
-        if self._prim == MOVE_DISTANCE:
+        planned, curve = None, None
+        if self._curve is not None:
+            metres, turn = curve = self._curve[:2]
+            planned = (metres * math.sin(turn) / turn, metres * (1 - math.cos(turn)) / turn)
+        elif self._prim == MOVE_DISTANCE:
             planned = (self._leg[1], 0.0) if self._leg[0] == 0 else (0.0, self._leg[1])
         elif self._timed is not None:
             # The chord asked for, from rest, in still water: an arc, or a straight timed leg.
@@ -485,7 +517,7 @@ class FloorBoard(RehearsalBoard):
             if side:
                 planned = (-planned[1], planned[0])
         if planned is not None:
-            self.truth.leg((ahead, right), planned, math.degrees(self._start[1]))
+            self.truth.leg((ahead, right), planned, math.degrees(self._start[1]), curve)
         elif self._prim == MOVE_HOLD:
             self.truth.hold(math.hypot(ahead, right))
 
@@ -497,6 +529,8 @@ class FloorBoard(RehearsalBoard):
         if ramp is not None and ramp[0] == 'yaw':
             _, a, b, t0, secs = ramp
             yaw = math.radians(a + (b - a) * min(1.0, max(0.0, now - t0) / secs))
+        elif self._curve is not None:
+            yaw += self._curve[4] * since
         s, c = math.sin(yaw), math.cos(yaw)
         return (self.pos[0] + (self.vel[0] * s + self.vel[1] * c + self.drift[0]) * since,
                 self.pos[1] + (self.vel[0] * c - self.vel[1] * s + self.drift[1]) * since, yaw)

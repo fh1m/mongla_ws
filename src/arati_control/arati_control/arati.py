@@ -337,9 +337,10 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, DriveVerb):
                            target=target, gain=gain, timeout=timeout)
 
     def move_distance(self, target, target_name='surge', speed_mps=0.2, timeout=30.0,
-                      on_progress=None):
+                      turn_deg=0.0, on_progress=None):
         res = self._board('move_distance', on_progress, target=target,
-                          target_name=target_name, speed_mps=speed_mps, timeout=timeout)
+                          target_name=target_name, speed_mps=speed_mps, timeout=timeout,
+                          turn_deg=turn_deg)
         if not getattr(res, 'success', True):
             res.message = f'{res.message}; {self._flow_diagnosis()}'
         return res

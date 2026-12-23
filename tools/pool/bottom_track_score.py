@@ -23,8 +23,9 @@ Each leg's displacement on /arati/flow_path (NED, flow and the board's heading)
 is rotated into the body frame by the yaw at its start, so a back leg reads
 negative forward and a left leg negative right. Every flow-path point inside the
 leg is also scored against the straight reference from its start along the taped
-vector, so a detour with the right endpoints fails (an arc is not straight and is
-scored on its chord only). The board's own velocity (/arati/board_velocity) and
+vector, so a detour with the right endpoints fails. A move_distance that turned is scored
+against its arc when its leg says so, "curve": {"metres": 2.0, "turn_deg": 90}, and its bars
+are taken on the arc's length; a timed arc is scored on its chord only. The board's own velocity (/arati/board_velocity) and
 the filter's /arati/odom are printed beside it; only the flow path is graded.
 
 Bars (bottom-tracking.md section 5; measured-bars section 131):
@@ -54,8 +55,8 @@ is four independent verdicts, each PASS, FAIL or INCONCLUSIVE (its truth missing
 - route: every leg's goal SUCCEEDED, and each closure closes on the TAPE turned by
   the board's heading at each leg's start, not on flow: did the hull come back.
 The run passes only when all four pass; any INCONCLUSIVE blocks a pass. Exit 0
-pass, 1 fail, 2 inconclusive. An endpoint tape cannot grade a curve or a dwell:
-an arc's route needs an external trajectory and is not claimed here. `--self-test` runs the scorer on synthetic runs whose answer
+pass, 1 fail, 2 inconclusive. An endpoint tape cannot grade a curve or a dwell: that a curve
+kept to its arc is flow's word, and an external trajectory would be needed to check it. `--self-test` runs the scorer on synthetic runs whose answer
 was chosen, and fails unless it passes the right ones and fails each wrong one.
 
     tools/pool/bottom_track_score.py RUN/bag truth.json
@@ -143,6 +144,26 @@ def _off_line(p, a, b):
     L2 = ab[0] ** 2 + ab[1] ** 2
     u = 0.0 if L2 == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / L2))
     return math.hypot(p[0] - a[0] - u * ab[0], p[1] - a[1] - u * ab[1])
+
+
+def _curve_line(curve, end):
+    """A leg that turned: points along the arc it was asked, body frame at its start, bent
+    evenly so the last one is where the tape says it ended (a straight leg's reference
+    ends there too)."""
+    metres, turn = float(curve['metres']), math.radians(float(curve['turn_deg']))
+    n, out = 200, []
+    for k in range(n + 1):
+        a = turn * k / n
+        out.append((metres * math.sin(a) / turn, metres * (1 - math.cos(a)) / turn))
+    ex, ey = end[0] - out[-1][0], end[1] - out[-1][1]
+    return [(x + ex * k / n, y + ey * k / n) for k, (x, y) in enumerate(out)]
+
+
+def _length(tape):
+    """How far a leg went: along its arc if it turned, else its tape."""
+    if 'curve' in tape:
+        return abs(float(tape['curve']['metres']))
+    return math.hypot(float(tape['forward_m']), float(tape['right_m']))
 
 
 def legs_from(run):
@@ -242,15 +263,16 @@ def score(run, truth):
             continue
         fwd, right = _body(p1[0] - p0[0], p1[1] - p0[1], y0)
         tf, tr = float(tape['forward_m']), float(tape['right_m'])
-        length = math.hypot(tf, tr)
+        length = _length(tape)
         err = math.hypot(fwd - tf, right - tr)
         bar = max(LEG_FRACTION * length, LEG_FLOOR_M)
         refused = (b1 - b0) / (t1 - t0) if t1 > t0 else 0.0
         detour = detour_bar = None
         if typ != 'arc':
-            dn, de = _ned(tf, tr, y0)
-            end = (p0[0] + dn, p0[1] + de)
-            detour = max((_off_line(pt, p0, end) for t, pt in path if t0 <= t <= t1), default=0.0)
+            line = _curve_line(tape['curve'], (tf, tr)) if 'curve' in tape else [(0.0, 0.0), (tf, tr)]
+            line = [(p0[0] + dn, p0[1] + de) for dn, de in (_ned(f, r, y0) for f, r in line)]
+            detour = max((min(_off_line(pt, a, b) for a, b in zip(line, line[1:]))
+                          for t, pt in path if t0 <= t <= t1), default=0.0)
             detour_bar = max(LEG_FRACTION * length, DETOUR_FLOOR_M)
         board = None
         bv = [s for s in board_s if t0 <= s[0] <= t1]
@@ -285,8 +307,7 @@ def score(run, truth):
         pa = _interp(path, tp, legs[a - 1]['t0'], PATH_GAP_S)
         t_end = legs[b - 1]['t1']
         pb = _interp(path, tp, t_end, PATH_GAP_S) if t_end is not None else None
-        perimeter = sum(math.hypot(float(t['forward_m']), float(t['right_m']))
-                        for t in truth['legs'][a - 1:b])
+        perimeter = sum(map(_length, truth['legs'][a - 1:b]))
         if pa is None or pb is None or perimeter <= 0:
             closures.append((name, None, None))
             ok = False
@@ -304,7 +325,8 @@ def _verdict_arrival(legs, truth):
     for i, (tape, plan) in enumerate(zip(truth['legs'], planned), 1):
         tf, tr = float(tape['forward_m']), float(tape['right_m'])
         pf, pr = float(plan['forward_m']), float(plan['right_m'])
-        bar = max(LEG_FRACTION * math.hypot(pf, pr), LEG_FLOOR_M)
+        bar = max(LEG_FRACTION * _length({**plan, **({'curve': tape['curve']} if 'curve' in tape else {})}),
+                  LEG_FLOOR_M)
         miss = math.hypot(tf - pf, tr - pr)
         if miss > bar:
             return 'FAIL', (f'leg {i}: travelled {tf:+.3f}/{tr:+.3f} m, planned '
@@ -553,6 +575,25 @@ def synthetic_arc(late):
     return run, {'legs': [{'forward_m': chord[0], 'right_m': chord[1]}]}
 
 
+def synthetic_curve(bulge=0.0):
+    """A 2 m leg through 90 degrees; `bulge` metres off its arc half way, back by its end."""
+    run = {'reports': [], 'path': [], 'yaw': [], 'blind': [], 'board': [],
+           'goals': [('leg0', 0.98, 12.0, SUCCEEDED)]}
+    dt, turn = 0.02, math.radians(90.0)
+    for k in range(int(14.0 / dt)):
+        t = k * dt
+        u = min(max((t - 1.0) / 10.0, 0.0), 1.0)
+        off = bulge * math.sin(math.pi * u)
+        a = turn * u
+        run['path'].append((t, (2 / turn * math.sin(a) + off * math.sin(a),
+                                2 / turn * (1 - math.cos(a)) - off * math.cos(a))))
+        run['yaw'].append((t, math.degrees(a)))
+        run['blind'].append((t, 0.0))
+        run['reports'].append((t, 'distance' if 1.0 <= t < 12.0 else '', 'cruise' if 1.0 <= t < 12.0 else ''))
+    end = 2 / turn
+    return run, {'legs': [{'forward_m': end, 'right_m': end, 'curve': {'metres': 2.0, 'turn_deg': 90.0}}]}
+
+
 def _leg_window(run, k):
     g = [g for g in run['goals'] if g[0] == f'leg{k}'][0]
     return g[1], g[2]
@@ -616,6 +657,11 @@ def self_test() -> int:
     run['path'] = [(t, (p[0] + 0.3 * c * max(0.0, 1 - abs(t - mid) / 2.0),
                         p[1] + 0.3 * s_ * max(0.0, 1 - abs(t - mid) / 2.0))) for t, p in run['path']]
     cases.append(('a 30 cm detour with the right endpoints', run, truth, False))
+    cases.append(('a measured curve, on its arc', *synthetic_curve(), True))
+    cases.append(('a measured curve 15 cm off its arc half way', *synthetic_curve(0.15), False))
+    run, truth = synthetic_curve()
+    del truth['legs'][0]['curve']
+    cases.append(('a curve taped as a straight leg', run, truth, False))
     # The board reports every 0.3 s, so an arc's first report finds it turned already.
     for late in (0.0, 0.29):
         run, truth = synthetic_arc(late)

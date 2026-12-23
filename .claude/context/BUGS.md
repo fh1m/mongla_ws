@@ -1900,6 +1900,13 @@ The drum task swam 6 m straight on with only the downward camera, which sees 0.6
 the drums before the flares that stand in front of them. `test_sauvc_target_acquisition.py`, `test_sauvc_full.py`,
 measured-bars 156.
 
+### B-196: an arc was carried off by the current `REPRODUCED 2026-12-23` **FIXED IN HOST TESTS, NOT ON A BOARD**
+
+`move_arc` runs on a clock with nothing holding its path: a current of 3 to 4 cm/s moved its end about half a
+metre, and a timed leg dropped even the effort a hold had just learnt. `move_distance` with `turn_deg` flies the
+arc on the camera, and timed legs keep the learnt effort (firmware rev 26). `test_curve_leg.cpp` in Hengla,
+`test_rehearsal_floor_board.py`, measured-bars 157.
+
 ### B-187: the SAUVC search went 6 cm at a time `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 
 `creep_forward` ran 0.6 s between looks of 2.3 s, so a minute's search covered 1.2 m, and the blind transit

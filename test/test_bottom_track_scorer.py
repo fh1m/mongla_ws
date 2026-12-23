@@ -1,5 +1,6 @@
 """The bottom-tracking scorer passes the routes whose answer was chosen and fails
 each wrong one, before any water run depends on it (measured-bars section 131)."""
+import math
 import sys
 
 import pytest
@@ -33,6 +34,8 @@ def test_the_mission_flies_the_legs_the_truth_template_names():
     assert {axis for _, axis, _ in legs} == {'surge', 'sway'}
     assert sum(1 for *_, turn in legs if turn) == 4
     assert bottom_track.ARC_S * bottom_track.ARC_RATE_DEG_S == 90.0
+    end = bottom_track.CURVE_M / math.radians(bottom_track.CURVE_DEG)      # a quarter circle's radius
+    assert f'"forward_m": {end:.2f}, "right_m": {end:.2f}, "curve"' in bottom_track.__doc__
 
 
 def test_the_arc_is_scored_on_its_chord_and_kept_out_of_every_closure():

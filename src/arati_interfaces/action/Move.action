@@ -19,6 +19,7 @@ float32 target       # metres   (set_depth, negative below surface, or move_dist
 string[] set_fields
 string  target_name  # mode (set_mode) or 'surge' / 'sway' (move_distance)
 float32 speed_mps    # positive velocity-reference cap (move_distance)
+float32 turn_deg     # move_distance on surge: degrees turned on the way, + right; 0 = straight
 float32 timeout      # max wait (all commands)
 float32 yaw_rate_deg_s  # optional TURN rate magnitude in deg/s; 0 = board default
 float32 settle       # post-command neutral-hold seconds; 0 = axis-natural settle only
