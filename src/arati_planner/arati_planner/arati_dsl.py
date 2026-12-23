@@ -531,7 +531,7 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, C
     #  Open-loop motion                                                    #
     # ================================================================== #
 
-    def set_depth(self, meters: float, *, timeout: float = 30.0,
+    def set_depth(self, meters: float, *, timeout: float = 0.0,
                   settle: float = 0.0):
         return self._send('set_depth',
                           target=float(meters),

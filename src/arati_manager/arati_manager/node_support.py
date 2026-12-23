@@ -59,6 +59,14 @@ SROT_MESSAGE_RATES = {
     SROT_MSG_ID_ESC_STATUS:                         5,
 }
 
+# The streams the host's loops are built on, by the name the link meter counts
+# them under. HEARTBEAT is counted from every sender, so it is not one of them.
+RATE_WATCH = {
+    mavutil.mavlink.MAVLINK_MSG_ID_ATTITUDE:    'ATTITUDE',
+    mavutil.mavlink.MAVLINK_MSG_ID_SCALED_IMU2: 'SCALED_IMU2',
+    mavutil.mavlink.MAVLINK_MSG_ID_VFR_HUD:     'VFR_HUD',
+}
+
 
 def _parse_payload_channels(spec: str, log=None) -> dict:
     """"9:torpedo_1, 11:dropper_1" -> {9: 'torpedo_1', 11: 'dropper_1'}.

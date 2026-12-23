@@ -24,6 +24,9 @@ class _FakeBoard:
     def is_armed(self):
         return True
 
+    def armed_state(self):
+        return self.is_armed()
+
     def get_attitude(self):
         return None        # no depth: `_make_result` reports NaN
 

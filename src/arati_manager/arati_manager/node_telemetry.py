@@ -14,8 +14,9 @@ from arati_localization.frames import BODY as _BODY_FRAME
 
 from . import srot_changes as _schg, srot_format as _sfmt
 from .dispatch_policy import COMMAND_GATE_STALE_S
+from arati_control.fc.srot_params import rates_to_ask_again
 from .node_support import (BAT_CHANGE_THRESH, DEPTH_CHANGE_THRESH, FORCE_PRINT_SECONDS,
-                           SROT_MESSAGE_RATES, YAW_CHANGE_THRESH, _SROT_DEPTH_OUT_WARN,
+                           RATE_WATCH, SROT_MESSAGE_RATES, YAW_CHANGE_THRESH, _SROT_DEPTH_OUT_WARN,
                            _kill_text, _quat_from_rpy)
 
 
@@ -441,6 +442,26 @@ class TelemetryMixin:
             return None, 'N/A'
         return float(yaw), 'AHRS'
 
+    def _keep_stream_rates(self, rates: dict) -> None:
+        """Ask again for a stream that arrives far slower than it was asked for.
+
+        The request is one unacknowledged frame, and the board keeps ONE table
+        of rates for every client, so a lost frame or another ground station
+        leaves ATTITUDE at 10 Hz, and nothing said so after the startup check.
+        Three slow seconds in a row, then once every ten: a link too full to
+        carry the rate is not helped by more requests. Never during a verb,
+        whose own answer shares the ACK slot.
+        """
+        measured = {mid: rates.get(name, 0.0) for mid, name in RATE_WATCH.items()} if rates else {}
+        slow = rates_to_ask_again({m: SROT_MESSAGE_RATES[m] for m in RATE_WATCH}, measured)
+        self._slow_ticks = getattr(self, '_slow_ticks', 0) + 1 if slow else 0
+        if self._slow_ticks % 10 != 3 or self.command_active:
+            return
+        for mid in slow:
+            self.fc.set_message_rate(mid, SROT_MESSAGE_RATES[mid])
+        self.get_logger().warning('[SROT ] asked again for stream rates: ' + ', '.join(
+            f'{RATE_WATCH[m]} {measured[m]:.0f} of {SROT_MESSAGE_RATES[m]} Hz' for m in slow))
+
     def board_link_tick(self) -> None:
         """`/arati/board_link`: what the link carries, once a second (link_meter.py)."""
         from arati_interfaces.msg import BoardLink, MessageRate, NamedValue
@@ -455,6 +476,7 @@ class TelemetryMixin:
         lost, sent = self._link_meter.read_loss(time.monotonic())
         msg.host_lost_pct = 100.0 * lost / sent if sent else math.nan
         msg.host_bad_per_s = self._link_meter.read_bad(time.monotonic()) / self._link_meter.window_s
+        self._keep_stream_rates(rates)
         msg.rates = [MessageRate(type=k, hz=float(v)) for k, v in rates.items()]
         msg.named = [NamedValue(name=k, value=math.nan if v is None else float(v),
                                 age_s=float(age))

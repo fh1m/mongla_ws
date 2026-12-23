@@ -6,8 +6,9 @@ than its own feedback, and running exactly AT the perception rate means every
 tick either has a new frame or does not, with no margin -- the freshness decay
 then chatters on frame jitter rather than on real loss.
 
-The link can carry it. Measured load: telemetry 19 %, +13 % for ATTITUDE at
-50 Hz; MANUAL_CONTROL at 50 Hz adds ~1500 B/s = 13 % of the 11520 B/s link.
+The link can carry it: MANUAL_CONTROL at 50 Hz is ~1500 B/s, 13 % of the
+11520 B/s the cable carries towards the board, a direction of its own (telemetry
+comes back on the other pair).
 The vision loop is nearly the only writer: the board holds heading and depth
 itself, so nothing else streams.
 """

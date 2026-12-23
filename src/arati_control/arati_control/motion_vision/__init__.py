@@ -115,6 +115,7 @@ from .srot_drive import (  # noqa: F401
     _mixer_saturated,
     _srot_drive,
     _srot_yaw_expressible,
+    _srot_yaw_min_pct,
 )
 from .align import (  # noqa: F401
     _Align,

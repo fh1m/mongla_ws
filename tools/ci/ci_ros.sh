@@ -131,7 +131,7 @@ echo "== every test"
 # 4759 tests. Nothing here uses a third-party plugin.
 export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 report="$(mktemp)"
-# Three lanes side by side, about 4 minutes where one process took 9;
+# Three lanes side by side: the whole job fell from 11 min to 6 (humble) and 14 to 9 (jazzy);
 # run_suite.py fails unless every collected test ran in exactly one of them.
 # A hung test used to hold a job for an hour (#585 and #593 on Jazzy,
 # 2026-12-03) with nothing in the log to say which. Each lane's faulthandler

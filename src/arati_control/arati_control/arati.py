@@ -409,7 +409,7 @@ class Arati(VisionVerbs, LocalizationVerbs, DriveVerb):
         return self._board('turn', on_progress, target=target,
                            timeout=timeout, settle=settle, **rate_field)
 
-    def set_depth(self, target, timeout=30.0, settle=0.0, on_progress=None):
+    def set_depth(self, target, timeout=0.0, settle=0.0, on_progress=None):
         res = self._board('set_depth', on_progress, target=target,
                           timeout=timeout, settle=settle)
         # The goal a later DEPTH_HOLD entry is compared against: the board holds
@@ -824,8 +824,15 @@ class Arati(VisionVerbs, LocalizationVerbs, DriveVerb):
                 if generation != self._abort_generation or cancelled():
                     raise MovementError(f'{verb}: aborted before command entry')
                 self._abort_event.clear()
-                if verb not in _UNARM_SAFE and not self.fc.is_armed():
-                    raise NotArmedError(f'{verb}: AUV is disarmed -- call arm() first')
+                if verb not in _UNARM_SAFE:
+                    armed = self.fc.armed_state()
+                    if armed is None:
+                        # The last heartbeat's armed bit says nothing about a
+                        # board that has gone quiet; the verb would only time out.
+                        raise NotArmedError(f'{verb}: no heartbeat from the board, so '
+                                            f'armed or not is unknown -- check the link')
+                    if not armed:
+                        raise NotArmedError(f'{verb}: AUV is disarmed -- call arm() first')
                 yield
             finally:
                 self._command_local.context = previous

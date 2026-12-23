@@ -180,9 +180,8 @@ def _require_srot_vision_mode(fc, log, verb: str, abort_fn=None, *,
     operator's bypass: the board stays in the mode it is in, if that mode holds
     attitude (DEPTH_HOLD, or STABILIZE without depth), and is refused otherwise.
 
-    The change is VERIFIED: `set_mode` is best-effort on this wire (the
-    firmware's `onSetMode` discards its own return value and sends no ACK), so a
-    silent refusal looks identical to success. A board asked for DEPTH_HOLD that
+    The change is VERIFIED against a heartbeat, not taken from the ACK: an ACK
+    says the board took the request, the heartbeat says which mode it is in. A board asked for DEPTH_HOLD that
     lands in STABILIZE has refused depth (an unhealthy barometer) and the verb
     refuses rather than fly without it.
 
