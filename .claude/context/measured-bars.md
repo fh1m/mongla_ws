@@ -223,6 +223,7 @@ is how `recommend()` happened.
 - [150. LOCALIZATION ON THE BOARD'S OWN VELOCITY STREAM: 7 mm a leg to 1 mm, and `retrodict` buys nothing (2026-12-23)](#150-localization-on-the-boards-own-velocity-stream-7-mm-a-leg-to-1-mm-and-retrodict-buys-nothing-2026-12-23)
 - [151. THE VISION VERBS IN A CURRENT, AND A GATE PASSED BY A MEASURED LEG (2026-12-23)](#151-the-vision-verbs-in-a-current-and-a-gate-passed-by-a-measured-leg-2026-12-23)
 - [152. THE WHOLE SAUVC RUN REHEARSED, AND A SEARCH THAT GOES SOMEWHERE (2026-12-23)](#152-the-whole-sauvc-run-rehearsed-and-a-search-that-goes-somewhere-2026-12-23)
+- [153. A PROP FIX PLACES THE HULL, NOT THE LENS, AND A CUT-OFF PROP GIVES NO RANGE (2026-12-23)](#153-a-prop-fix-places-the-hull-not-the-lens-and-a-cut-off-prop-gives-no-range-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -11287,3 +11288,39 @@ the `sauvc_full` run then read within 3 mm of where the hull went.
 straight ahead, so a drum off to the side of the picture (0.4 m at that height) is swum past.
 
 **Falsified by.** A search leg in water that goes past a drum the recording shows.
+
+## 153. A PROP FIX PLACES THE HULL, NOT THE LENS, AND A CUT-OFF PROP GIVES NO RANGE (2026-12-23)
+
+**Question.** Are `fix_from_prop`, `fix_position`, `go_to_prop` and `place_prop` true? **Bar**, set before the run: a
+fix within 5 % of the range plus 5 cm of where the hull is, and within twice the sigma it claims.
+
+**The forward lens's place.** The Onshape dump of "Assembly 2" (2026-12-22), in section 130's axes. It repeats that
+section's numbers for the downward lens (0.009, 0.001, 0.119) and the board (Part 2, middle x 10.4, y 21.1, z -8.4).
+At the bow tip a square window stack, 65 mm across (Parts 40 to 43, the same build as the bottom one), is centred at
+x 11.5, y -33.0. Its housing runs from z -316.7 to -286.7, and its front is taken as the lens: `forward_cam` =
+**0.308, 0.001, 0.054**. No camera is modelled in it, so that it is the camera's window is read from its build.
+Uncertainty along the hull: 0.030 for the lens's depth in the housing, 0.054 for the IMU chip's place on the board.
+
+**What it was worth.** A fix put the hull where the lens is: 0.31 m off along the bow, with a claimed sigma of 1 to
+4 cm. After `start_at` the filter would throw such a fix out as an outlier, and with no start it would believe it.
+
+**Rehearsed** (section 151's method, 3 cm/s of current, lens in the nose, a gate at 6.0, 0.6 and one at 6.5, -1.2):
+
+| what | said | true | off by |
+|---|---|---|---|
+| `fix_from_prop`, 5.7 m | 0.026, -0.004 | 0.000, 0.000 | 2.6 cm |
+| `fix_position`, two gates | -0.001, -0.007 | 0.000, 0.000 | 0.7 cm |
+| `fix_from_prop` after `go_to_prop`, 2.5 m | 3.198, 0.313 | 3.182, 0.314 | 1.6 cm |
+| `place_prop`, one post out of the picture, before | 6.99, -1.32 | 6.50, -1.20 | 51 cm, sigma 2 cm |
+| the same, after | refused: never seen whole | | |
+| the same, turned 20 degrees toward it | 6.510, -1.201 | 6.50, -1.20 | 1.0 cm |
+
+**The cut-off prop.** A box that ends at the side of the picture is narrower than its prop, so it reads as further
+away, and its middle is not the prop's. `range_to` answers None for one, and `fix_position` leaves it out. The margin
+is the control loop's own `EDGE_MARGIN`.
+
+**The sigma** also carries the filter's heading sigma times the range now, and 0.35 m when a mount is not measured.
+
+**Not shown.** The stand-in draws exact boxes: a real detector's are a few pixels off, which `range_to` prices at one
+pixel. **Falsified by** a tape from the IMU to the forward lens that differs by more than 6 cm, or a fix at 180
+degrees that disagrees with the one at 0 by more than their sigmas.

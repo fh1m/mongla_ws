@@ -280,7 +280,7 @@ _PASSTHROUGH_COMMIT_S = 2.0
 # half-widths. Detector boxes are clipped to the image, so a gate the hull is
 # entering ends at the edge exactly; 0.02 (~6 px of 640) absorbs NMS rounding.
 # Geometry, not tuning: it does not move with water or model.
-_EDGE_MARGIN = 0.02
+EDGE_MARGIN = 0.02
 
 
 def _crossing_evidence(ex: float, w_frac: float) -> bool:
@@ -296,7 +296,7 @@ def _crossing_evidence(ex: float, w_frac: float) -> bool:
     close when it lost it. It cannot see the posts go past (#79).
     """
     left, right = ex - w_frac, ex + w_frac        # box edges, half-width units
-    runs_off = left <= -1.0 + _EDGE_MARGIN or right >= 1.0 - _EDGE_MARGIN
+    runs_off = left <= -1.0 + EDGE_MARGIN or right >= 1.0 - EDGE_MARGIN
     return runs_off and left < 0.0 < right
 
 VALID_AXES = {'lat', 'yaw', 'depth'}

@@ -125,11 +125,12 @@ class Detector:
             model_identity=self.set['active_model']))
 
 
-def show(board, pool_m, props, gates, lens_at, stop) -> None:
-    """Publish what each camera's detector would, until `stop`. `lens_at(pos, yaw)` is where the
-    downward lens is over the floor; the forward one is taken at the hull's middle."""
+def show(board, pool_m, props, gates, lens, place, stop) -> None:
+    """Publish what each camera's detector would, until `stop`. `place(pos, yaw, lens)` is where
+    a lens is over the floor: the downward one is at `lens`, the forward where `frames.yaml` says."""
     import threading
 
+    from arati_localization import frames
     from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
     down, ahead_cam = Detector('downward'), Detector('forward')
     spin = SingleThreadedExecutor()
@@ -142,21 +143,22 @@ def show(board, pool_m, props, gates, lens_at, stop) -> None:
         except ExternalShutdownException:
             pass                                    # Ctrl-C took the context first
     threading.Thread(target=answer, daemon=True).start()
+    nose = (frames.load().forward_cam or (0.0, 0.0))[:2]
     steering = False
     while not stop.is_set():
         due, stamp = time.monotonic() + 1.0 / RATE_HZ, time.time()
         *hull, yaw = board.pose()
-        lens, depth = lens_at(hull, yaw), board.depth_m
-        below = [(n, floor_box(down.rays, (a, r), size, lens, yaw, max(0.1, pool_m + depth)))
+        under, eye, depth = place(hull, yaw, lens), place(hull, yaw, nose), board.depth_m
+        below = [(n, floor_box(down.rays, (a, r), size, under, yaw, max(0.1, pool_m + depth)))
                  for n, a, r, size in props]
-        front = [(n, upright_box(ahead_cam.rays, (a, r), w, h, -at - depth, hull, yaw))
+        front = [(n, upright_box(ahead_cam.rays, (a, r), w, h, -at - depth, eye, yaw))
                  for n, a, r, w, h, at in gates]
         stop.wait(DETECT_S)
         down.publish(below, stamp)
         ahead_cam.publish(front, stamp)
         now_steering = board.steered()
         if steering and not now_steering:
-            for whose, some, at in (('lens', props, lens), ('hull', gates, hull)):
+            for whose, some, at in (('lens', props, under), ('hull', gates, hull)):
                 for n, a, r, *_ in some:
                     x, y = from_lens((a, r), at, yaw)
                     print(f'PROP {n}: {x:+.3f} m ahead, {y:+.3f} m right of the {whose}', flush=True)

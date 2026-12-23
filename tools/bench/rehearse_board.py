@@ -568,8 +568,7 @@ def film(board, pool_m: float, kind: str, stop, lens=None, props=(), gates=()) -
     if props or gates:
         import rehearse_props
         threading.Thread(target=rehearse_props.show, daemon=True,
-                         args=(board, pool_m, props, gates,
-                               lambda pos, yaw: lens_place(pos, yaw, lens), stop)).start()
+                         args=(board, pool_m, props, gates, lens, lens_place, stop)).start()
     try:
         due = time.monotonic()
         while not stop.is_set():

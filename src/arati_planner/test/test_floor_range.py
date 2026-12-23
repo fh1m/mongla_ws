@@ -114,11 +114,11 @@ def test_floor_range_is_true_through_a_flat_port_off_centre():
 
 
 def test_range_to_is_true_through_a_flat_port_off_centre(monkeypatch):
-    """A 1.5 m gate at 4.0 m, 1.2 m off-axis: edges ray-traced through the port."""
+    """A 1.5 m gate at 4.0 m, 1.0 m off-axis: edges ray-traced through the port."""
     import arati_vision.target_geometry as tg
     monkeypatch.setattr(tg, 'width_for', lambda name: 1.5)
     fx, fy, cx, cy = FANTECH
-    Z, X = 4.0, 1.2
+    Z, X = 4.0, 1.0
     ul, v = _through_port(X - 0.75, 0.0, Z, fx, fy, cx, cy)
     ur, _ = _through_port(X + 0.75, 0.0, Z, fx, fy, cx, cy)
     m = _m([('gate', (ul + ur) / 2.0, v, ur - ul, 200.0, 0.9)], size=(1280.0, 720.0))

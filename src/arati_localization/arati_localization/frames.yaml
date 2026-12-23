@@ -28,8 +28,9 @@
 #   baro          with downward_cam, the lens height the flow scale uses: a
 #                 10 cm baro-above-lens offset at 0.7 m is a 14 % scale error
 #                 on every velocity and every distance
-#   forward_cam   the TF edge for forward-camera geometry (PnP, approach)
+#   forward_cam   a prop fix places the hull, not the lens: unmeasured, every fix is
+#                 0.31 m off along the bow. Also the TF edge for the camera
 imu_to:
   downward_cam: [0.010, 0.001, 0.119]   # CAD: lens over the 70 mm window, 119 mm below the board
-  forward_cam: null
+  forward_cam: [0.308, 0.001, 0.054]    # CAD: behind the 65 mm window at the bow tip, 30 mm deep housing
   baro: [0.010, 0.001, 0.119]           # owner: beside the lens in its pane, at its height

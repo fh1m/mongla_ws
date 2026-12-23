@@ -1855,6 +1855,17 @@ for POS_HOLD now when the board has it and takes our flow, and fly in DEPTH_HOLD
 centimetres from a pole, with the mission reporting both passes confirmed. Both SAUVC missions use
 `vision.through` now. `test_a_gate_is_passed_by_a_measured_leg.py`.
 
+### B-189: a prop fix placed the lens and called it the hull `CONFIRMED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+`fix_from_prop`, `fix_position` and `place_prop` ignored that the forward camera sits in the nose: 0.31 m along the
+bow, claimed at 1 to 4 cm. The mount is in `frames.yaml` from the CAD (measured-bars 153) and the fix subtracts it.
+`test_a_prop_fix_is_the_hulls_place.py`.
+
+### B-190: a prop cut off by the picture read as further away `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
+
+A gate with one post out of the picture was placed 0.51 m too far with a sigma of 2 cm. `range_to` answers None for
+such a box, and `fix_position` leaves it out. `test_a_prop_fix_is_the_hulls_place.py`.
+
 ### B-187: the SAUVC search went 6 cm at a time `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 
 `creep_forward` ran 0.6 s between looks of 2.3 s, so a minute's search covered 1.2 m, and the blind transit

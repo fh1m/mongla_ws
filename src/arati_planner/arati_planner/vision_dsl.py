@@ -484,7 +484,8 @@ class _VisionDSL:
         this flies it with ``move_distance``, which holds its line on the downward
         camera. The hull stops where the gate fills ``fill`` % of the frame, centred to
         ``err`` px on ``lat`` alone (it keeps the heading it has: point it along the lane
-        first), then goes the distance ``width`` gives, plus ``beyond``, at ``speed`` m/s.
+        first), then goes the distance ``width`` gives, plus ``beyond``, at ``speed`` m/s. That
+        is the lens's distance: the stern is 0.69 m behind it, so 1.0 beyond clears by 0.31.
 
         A leg the board refuses (no fresh flow, an older build) is flown as
         ``move(fwd=None, maintain=0)`` instead. One that stops part way is asked for the
