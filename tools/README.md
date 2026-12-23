@@ -179,6 +179,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 
 | tool | what it does |
 |---|---|
+| `accel_vs_depth.py` | Is the hull's acceleration on the right axes? A bag's IMU against its barometer. |
 | `anchor_cross_run.py` | Can a reference snapped on PRACTICE DAY lock a target on the RUN? The operator's question, and it is the one that decides whether a bank can be preloaded rather than learned live. |
 | `anchor_lifetime.py` | How long does ONE XFeat reference stay usable? The bank refreshes a checkpoint when the best one decays, but "decays" needed a timescale. |
 | `anchor_roi_bars.py` | Re-derive the identity bar for the references PRODUCTION actually builds. |
