@@ -18,6 +18,7 @@ from arati_vision.flow.flow_features import (
     CAUSTIC_TOPHAT_MAX,
     caustic_score,
     detect_corners,
+    noise_sd,
     suppress_caustics,
 )
 
@@ -68,6 +69,29 @@ def _flow(a, b):
 def test_the_detector_separates_sun_from_shade():
     assert caustic_score(_frame(0, 0, 0, False)) < CAUSTIC_TOPHAT_MAX
     assert caustic_score(_frame(0, 0, 0, True)) > CAUSTIC_TOPHAT_MAX
+
+
+def _dim(img, light, noise, seed=2):
+    """The same view with less light and the sensor's noise."""
+    n = np.random.default_rng(seed).normal(0.0, noise, img.shape)
+    return np.clip(np.round(img * light + n), 0, 255).astype(np.uint8)
+
+
+@pytest.mark.parametrize('light,noise', [(0.7, 4.0), (0.5, 8.0), (0.3, 6.0), (0.3, 12.0)])
+def test_noise_on_a_dim_floor_is_not_sun(light, noise):
+    """Called sun, the floor is eroded away and there is no speed at all."""
+    assert caustic_score(_dim(_frame(0, 0, 0, False), light, noise)) < CAUSTIC_TOPHAT_MAX
+
+
+@pytest.mark.parametrize('light,noise', [(0.7, 4.0), (0.5, 8.0), (0.3, 6.0)])
+def test_sun_is_still_sun_through_noise(light, noise):
+    assert caustic_score(_dim(_frame(0, 0, 0, True), light, noise)) > CAUSTIC_TOPHAT_MAX
+
+
+@pytest.mark.parametrize('noise', [2.0, 6.0, 12.0])
+def test_the_noise_is_read_through_the_tiles(noise):
+    got = noise_sd(_dim(_frame(0, 0, 0, False), 0.7, noise))
+    assert noise * 0.9 < got < noise * 1.25
 
 
 def test_a_black_frame_is_not_caustic():

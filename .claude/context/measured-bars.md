@@ -215,6 +215,7 @@ is how `recommend()` happened.
 - [142. HOW FULL THE BOARD'S LINK IS (2026-12-23)](#142-how-full-the-boards-link-is-2026-12-23)
 - [143. THE FLOOR UNDER AN OBJECT: TWO FLAT PLANES, AND THE FARTHER ONE IS MEASURED (2026-12-23)](#143-the-floor-under-an-object-two-flat-planes-and-the-farther-one-is-measured-2026-12-23)
 - [144. A CHANGED THRUSTER IS RELEARNT IN SECONDS, FROM THE SIGN OF THE MISS (2026-12-23)](#144-a-changed-thruster-is-relearnt-in-seconds-from-the-sign-of-the-miss-2026-12-23)
+- [145. A DIM FLOOR WAS LOST BECAUSE ITS NOISE READ AS SUN (2026-12-23)](#145-a-dim-floor-was-lost-because-its-noise-read-as-sun-2026-12-23)
 <!-- contents:end -->
 
 ---
@@ -3155,7 +3156,7 @@ fix costs a measurement, and an accepted bad one costs a position.
 
 **Detector:** top-hat(9x9) mean / frame mean, one frame every 5 s:
 caustic-free (Mirpur indoor x3, final_run x5) max **0.051**; RoboSub downward in sun
-min **0.090**, up to 0.21. Threshold **0.07**. RoboSub FORWARD clips read 0.04-0.06, so
+min **0.090**, up to 0.21. Threshold **0.07** (replaced on 2026-12-23: it read sensor noise as sun, §145). RoboSub FORWARD clips read 0.04-0.06, so
 the threshold is for the downward camera only. Cost 1.24 ms (dev) and 4.73 ms (Pi) per 640x480,
 once per anchor.
 **Rejected:** grey opening (5 or 9 px) is worse than erosion at full strength (6.93 / 3.62 px on
@@ -10971,3 +10972,45 @@ thruster a current, the other the reverse, and a new current then cost minutes o
 
 **Falsified by.** `VM_STAT` staying known in a run where a camera gap ends more than 4 cm/s off.
 Reproduce: `test/native/test_velocity_model.cpp` in srot-control-board (#252).
+
+
+## 145. A DIM FLOOR WAS LOST BECAUSE ITS NOISE READ AS SUN (2026-12-23)
+
+**Question.** §138 found the tracker answers nothing on a dim, noisy floor. The first guess was that
+the corner picker chooses noise and a little smoothing cures it. The rule, set before the runs:
+readable floors lose nothing, wrong answers do not rise, dim floors answer clearly more often.
+
+**Cause.** Not the corners. The sun check scores thin bright structure, and sensor noise is thin and
+bright. Above its line the floor is eroded, and the erosion removes the floor. On rendered grain at
+quarter contrast and noise 8, the same tracker answers 4 of 4 windows with the check off, to 1.2 %.
+
+**The check now.** The picture is smoothed by 1.5 px (`CAUSTIC_SMOOTH_PX`), its noise is measured, and
+the share pure noise leaves in the score is taken off (`CAUSTIC_NOISE_SHARE` 0.151). The line is
+`CAUSTIC_TOPHAT_MAX` 0.018, fitted on four real clips. On five others it agreed with the first rule on
+98 % of untouched frames, called none of the shaded noisy frames sun and missed 0.3 % of the sunny ones.
+
+**Real footage, darkened and noised**, 0.12 s runs, the shipped functions (`sun_or_noise.py`). Wrong is
+over 20 % and 3 px from the shift on the untouched frames.
+
+| light, noise | shade: answered before, now | shade: wrong before, now | sun: answered before, now | sun: wrong before, now |
+|---|---|---|---|---|
+| as filmed | 100 %, 100 % | 0, 0 | 100 %, 100 % | 0, 0 |
+| 0.7, 4 | 100 %, 100 % | 0.5 %, 0 | 98 %, 98 % | 12 %, 10 % |
+| 0.5, 8 | 91 %, 100 % | 6.2 %, 0.5 % | 83 %, 92 % | 13 %, 13 % |
+| 0.3, 6 | 84 %, 100 % | 5.7 %, 1.9 % | 69 %, 81 % | 15 %, 12 % |
+| 0.3, 12 | **15 %, 100 %** | 1.9 %, 2.4 % | 7 %, 53 % | 0.8 %, **17 %** |
+
+209 shaded runs from five clips, 121 from three sunny ones. Most of these clips also set the line.
+
+**The rule is missed in one place.** In the darkest row the wrong share rises, because runs that got no
+answer now get one: by 0.5 points in shade, by 16 in sun. Sun on a floor that dark is the worst case
+left, and caustics stay open (4ch.6).
+
+**Rejected.** Smoothing the tracked picture by 1 or 1.5 px: a clear gain on rendered floors, none on
+real shaded ones, and 3 to 5 % wrong on untouched sunny ones. Stretching the contrast was tried only on
+rendered floors, where it set the first sun check off; it was not judged on its own.
+
+**Not shown.** The noise was added by computer, independent in every pixel; a real camera's is
+compressed and partly smoothed. No dark pool, and not timed on Kutum.
+
+**Falsified by.** The flow log naming sun in a pool with a roof.
