@@ -114,6 +114,11 @@ class DetectorSetupMixin:
         # above are an offline approach simulated on one dataset, and while
         # active it halves the field of view a search needs.
         self.declare_parameter('range_crop',          False)
+        # SAUVC's bump flares are 16 mm wide, so a model has a box on one within
+        # about 0.9 m. While `classes` names a flare, the forward camera's picture is
+        # also searched for thin upright poles, which finds one at 3 m and more
+        # (detection/flares.py, measured-bars section 159).
+        self.declare_parameter('find_flares',         True)
 
     # ------------------------------------------------------------------ #
     #  Running more than one model on the same frame

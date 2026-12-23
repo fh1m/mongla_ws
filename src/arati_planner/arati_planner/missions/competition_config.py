@@ -265,11 +265,11 @@ SAUVC_RESERVE_S          = 45.0   # surface + disarm allowance, never offered to
 SAUVC_DRUM_WORST_S       = 230.0  # finding it, 4 m over it, downward align, settle, release
 
 # Task 4, Communication & Localization: 20 per bump flare, +60 for all three in
-# the order sent over LoRa. OFF by default. A 16 mm pole at the 10 px floor is
-# detectable at <= ~0.9 m on the forward camera (measured-bars.md, P6 DATA OPEN),
-# so an align on a flare from transit is expected NOT to acquire. Enable after
-# the pool measurement, not before.
-SAUVC_FLARES_ENABLED     = False
+# the order sent over LoRa. A model has no box on a 16 mm pole beyond 0.9 m; the detector
+# node's search for thin poles names one from 4 m (measured-bars 159: drawn into real pool
+# pictures, not yet seen in water). Needs shield_max_depth_m >= 1.35 on the deck. False
+# leaves them out and gives the drum the time.
+SAUVC_FLARES_ENABLED     = True
 SAUVC_FLARE_LISTEN_S     = 45.0   # hold for the LoRa order; None -> default order
 SAUVC_FLARE_DEFAULT_ORDER = ('red', 'yellow', 'blue')   # bump-all when no order
 SAUVC_FLARE_DEPTH_M      = -1.23  # the poles are 0.8 m tall, so their tops are 1.1 to 1.2 m down
@@ -278,6 +278,7 @@ SAUVC_FLARE_DEPTH_M      = -1.23  # the poles are 0.8 m tall, so their tops are 
 SAUVC_FLARE_WIDTH_M      = 0.016  # "80cm tall, ~1.6cm in diameter"
 SAUVC_FLARE_TOUCH_S      = 90.0   # to find one and centre on it, looks between hops included
 SAUVC_FLARE_SEARCH_M     = 4.0    # how far ahead to look for each...
+SAUVC_FLARE_LOOK_DEG     = 40.0   # and to each side before every metre: with the lens's own 29, 69
 SAUVC_FLARE_BAND_M       = 5.0    # ...and for all of them, from where the gate was left: the
                                   # figure's band ends there, and the drums and a wall follow
 SAUVC_FLARE_GAIN         = 25     # slow: a bump, not a ram

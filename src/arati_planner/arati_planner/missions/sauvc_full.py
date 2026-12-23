@@ -1,4 +1,4 @@
-"""SAUVC 2026 full run: Navigation, then (opt-in) the flares, then Target Acquisition.
+"""SAUVC 2026 full run: Navigation, then the flares, then Target Acquisition.
 
 One dive, so the timing bonus is reachable: "(900 - run) x 0.03", and it needs
 two tasks. Each chunk is bounded by `arati.task` and rationed by
@@ -18,8 +18,8 @@ vision report is an estimated crossing, not independently measured hull passage;
 the scoreboard preserves that limit rather than calling it confirmed.
 
 Task 3 (Target Reacquisition, 60) is skipped by name: it needs a gripper this
-vehicle does not carry. Task 4 is OFF (`SAUVC_FLARES_ENABLED`) until the flare
-detection range is measured in water.
+vehicle does not carry. Task 4, the flares, can be left out (`SAUVC_FLARES_ENABLED`): they are
+seen from 4 m in drawn pictures (measured-bars 159), and from how far in water is not known.
 
 Run it:
     ros2 run arati_planner mission sauvc_full
@@ -42,6 +42,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_FLARE_DEPTH_M,
     SAUVC_FLARE_GAIN,
     SAUVC_FLARE_LISTEN_S,
+    SAUVC_FLARE_LOOK_DEG,
     SAUVC_FLARE_SEARCH_M,
     SAUVC_FLARE_TOUCH_S,
     SAUVC_FLARE_WIDTH_M,
@@ -112,7 +113,7 @@ def run(arati, log=None):
             _flares(arati, log, gate)
         else:
             arati.note('flares', 'skipped: SAUVC_FLARES_ENABLED is off '
-                        '(flare detection range unmeasured)', success=False)
+                        '(competition_config.py)', success=False)
         _target_acquisition(arati, log, gate)
     finally:
         # Disarm even if surface raises: a hull left armed after a
@@ -180,9 +181,11 @@ def _flares(arati, log, gate=None):
 def bump(arati, cls, band_m=SAUVC_FLARE_SEARCH_M):
     """Find one flare at most `band_m` ahead, run the bow into it by a measured leg, back off."""
     arati.set_classes(cls, node=_FWD)
+    search = Ahead(arati, min(SAUVC_FLARE_SEARCH_M, band_m), look_deg=SAUVC_FLARE_LOOK_DEG)
     hit = arati.vision.touch(cls, camera='forward', width=SAUVC_FLARE_WIDTH_M,
                              gain=SAUVC_FLARE_GAIN, duration=SAUVC_FLARE_TOUCH_S,
-                             fallback=Ahead(arati, min(SAUVC_FLARE_SEARCH_M, band_m)))
+                             fallback=search)
+    search.face_on()
     # Nothing watches the ball fall, so a push is an attempt, not a score.
     if hit.committed:
         arati.note(cls, 'contact attempted; knock-off not confirmed')

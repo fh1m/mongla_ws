@@ -229,6 +229,7 @@ is how `recommend()` happened.
 - [156. THE DRUM FOUND FROM THE GATE, AND THE FLARES BEFORE IT (2026-12-23)](#156-the-drum-found-from-the-gate-and-the-flares-before-it-2026-12-23)
 - [157. A CURVE A CURRENT DOES NOT BEND, AND TIMED LEGS THAT LEAN ON IT (2026-12-23)](#157-a-curve-a-current-does-not-bend-and-timed-legs-that-lean-on-it-2026-12-23)
 - [158. A FLOOR FAINTER THAN THE CAMERA'S NOISE, READ THROUGH MOVING LIGHT (2026-12-24)](#158-a-floor-fainter-than-the-cameras-noise-read-through-moving-light-2026-12-24)
+- [159. A FLARE FOUND FROM 4 M BY ITS LENGTH, WHERE A MODEL NEEDS 0.9 M (2026-12-24)](#159-a-flare-found-from-4-m-by-its-length-where-a-model-needs-09-m-2026-12-24)
 <!-- contents:end -->
 
 ---
@@ -11587,7 +11588,60 @@ ten, and light it was fooled by in a test, 0.75.
 
 **Tried and wrong:** that JPEG hides the faint floor. With no JPEG at all the old vote read none of it either.
 
+**Rehearsed** (`rehearse_run.sh bottom_track --sun 0.05 --drift 0.04 0.0`, 13 legs, the whole host against the stand-in board):
+every leg measured within 3.2 cm of the tape, all 13 holds and 3 closures within their bars, arrivals 12 of 13. The miss is the
+last short arc on a clock: 3.5 cm off, bar 2.5.
+
 **Cost** on the dev PC, with other work running: 0.5 ms a frame, and 2 ms a check in even light, 12 in sun. Kutum's is **not measured**.
 
 **Not shown:** water, or a sunlit pool with a still hull (arati-4ch.6). **Falsified by** a hull held still in a sunlit pool that
 reads more than 1 cm/s.
+
+---
+
+## 159. A FLARE FOUND FROM 4 M BY ITS LENGTH, WHERE A MODEL NEEDS 0.9 M (2026-12-24)
+
+**Question.** A SAUVC flare is 16 mm wide, 3 px at 3 m, and a model's box needs about 10. Can it be found and named from 3 m?
+**Bar**, set first: found and named right in 90 % of pictures at 3 m, its range within 10 % at the median, and a white pole
+called a flare in at most 20 %.
+
+**Method.** `detection/poles.py` adds up, along near-upright lines, how much darker each strip is in blue or in green than the
+water on both its sides. `tools/studies/flare_reach.py` draws a flare (16 mm by 0.8 m) into 24 real pool pictures (RoboSub 2025
+slalom footage) and scores what comes back. "Murky" is twice the fade.
+
+| away | red, clear / murky | yellow | blue | range read over true, median |
+|---|---|---|---|---|
+| 1.0 m | 100 / 100 % | 100 / 100 % | 100 / 100 % | 1.01 |
+| 2.0 m | 100 / 100 % | 100 / 100 % | 100 / 100 % | 1.00 |
+| 3.0 m | 100 / 100 % | 100 / 100 % | 100 / 100 % | 1.00 |
+| 4.0 m | 100 / 100 % | 100 / 87 % | 96 / 100 % | 1.00 |
+| 5.0 m | 96 / 80 % | 92 / 8 % | 92 / 84 % | 1.01 |
+
+(found and named right, of all pictures). One range in twenty reads 20 to 45 % short between 2.5 and 4 m, where another pole of the
+footage stands in line. Other finds: 1 in 25 pictures. A white pole is called a flare in 8 %, red in 100 %.
+
+**On real poles** (11 hand-marked frames, 24 red and 42 white, 25 mm pipe): all 24 red found and named. Of the white, 21
+were found and one, in shade, was called yellow.
+
+**The colours.** Named by the ratio of missing green to missing blue: drawn yellow 0.4, red 1.0 to 1.1, blue 1.9, and real red 0.62
+to 1.30; drawn yellow reaches 0.54 and drawn blue comes down to 1.59, so the lines are 0.58 and 1.5. White never lacked over 0.11
+of the water's blue or green, so 0.15 is plainly paint; under it, paint must lack 0.4 of the red it gains.
+
+**Cost:** 84 ms a picture on one core of the busy dev PC, 277 before white was left out. Kutum's is **not measured**. It
+runs only while a flare is among the classes asked for (`find_flares`).
+
+**Looking to the sides.** The forward lens sees 29 degrees to a side, so once one pole is touched the next can stand outside the
+picture, and swimming on makes that worse. `Ahead(look_deg=40)` looks both ways before every metre.
+
+| rehearsed, 3 cm/s across, seen from 4 m, one look every 0.15 s | hit | cm off the bow's middle |
+|---|---|---|
+| poles 1.0 m to either side, straight ahead only | red, blue; yellow never seen | 4.4, 3.4 |
+| the same, looking to the sides | 3 of 3 | 4.9, 2.2, 6.9 |
+| the whole run: gate, flares up to 1.4 m to the side, drum | 3 of 3, released 2.0 cm from the drum's middle | 1.1, 3.3, 0.4 |
+
+The whole run took 356 s. Its leg grader says FAIL: 12 measured legs were cut short by pictures arriving late on a busy PC, and
+the mission flew on from each. Section 155 saw nothing past about 0.4 m to the side.
+
+**Not shown.** Water, Kutum, or a real flare: the paints of yellow and blue, and how water fades them, are assumed, and the naming
+lines were set on them. **Falsified by** a real flare in a pool, 3 m off in clear water, that is not named within a few pictures.
+

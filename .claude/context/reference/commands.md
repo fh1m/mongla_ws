@@ -354,7 +354,7 @@ Run with `ros2 run arati_planner mission <name>`. A model marked *not shipped* i
 | `pool_day_practice` | Pool day practice run: Gate → Slalom → Torpedo → Bin. | `bin_fire_blood`, `gate_sharks`, `slalom_red_pipe` (not shipped), `torpedo_blood_hole` (not shipped) | `move_forward`, `pause`, `set_depth`, `stop`, `turn` |
 | `pool_day_torpedo` | Pool day torpedo practice: align → approach → fine-lock → fire. | `torpedo_blood_hole` (not shipped) | `move_forward`, `set_depth`, `stop`, `turn` |
 | `pool_route` | dive, hold, forward, turn round clockwise, forward, hold, surface. | — | `move_forward`, `pause`, `set_depth`, `yaw_right` |
-| `sauvc_full` | SAUVC 2026 full run: Navigation, then (opt-in) the flares, then Target Acquisition. | `sauvc_sim` | `set_depth` |
+| `sauvc_full` | SAUVC 2026 full run: Navigation, then the flares, then Target Acquisition. | `sauvc_sim` | `set_depth` |
 | `sauvc_navigation` | SAUVC 2026 Navigation — swim through the red/green gate. THE mandatory task. | `sauvc_sim` | `set_depth` |
 | `sauvc_qualification` | SAUVC Qualification — through the hanging gate, U-turn, back through it. | `sauvc_sim` | `move_forward`, `set_depth`, `yaw_right` |
 | `sauvc_target_acquisition` | SAUVC 2026 Target Acquisition — drop the ball into the BLUE drum. 30 points. | `sauvc_sim` | `pause`, `set_depth` |
@@ -471,7 +471,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `flow` | `False` |
 | `dwn_detect` | `False` |
 
-**`arati_vision/detector_node.py`** — 24 parameters
+**`arati_vision/detector_node.py`** — 25 parameters
 
 | parameter | default |
 |---|---|
@@ -499,6 +499,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `paused` | `False` |
 | `direct_feed` | `True` |
 | `range_crop` | `False` |
+| `find_flares` | `True` |
 
 **`arati_vision/flow/flow_node.py`** — 45 parameters
 

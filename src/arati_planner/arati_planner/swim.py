@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import math
 import time as _time
 
 from .client import MoveFailed, MoveRejected
@@ -74,11 +75,20 @@ class Ahead:
     camera's, along the heading held now, and include what the verb itself swam between
     searches. Where the board refuses measured legs, or no camera counts, it swims on a clock
     at `timed_mps` and counts what it asked for.
+
+    With `look_deg` it turns that far to each side before every metre, and stands still there for
+    a picture: the forward lens sees 29 degrees to a side in water, and what stands nearer than
+    it is far to the side only leaves the picture by swimming on. A sighting ends the look where
+    it is, and `face_on` turns back to the heading the search began on.
     """
     __name__ = 'ahead'
     STEP_M = 1.0      # the verb's `duration` can be outlived by one step
+    STILL_S = 0.8     # a turning lens smears a thin pole; a search of a still picture takes 0.1 s
 
-    def __init__(self, arati, limit_m: float, *, gain: float = 40.0, timed_mps: float = 0.35):
+    def __init__(self, arati, limit_m: float, *, gain: float = 40.0, timed_mps: float = 0.35,
+                 look_deg: float = 0.0):
+        self.look_deg = float(look_deg)
+        self._course = arati.head() if look_deg else math.nan
         self.arati, self.limit_m, self.gain, self.timed_mps = arati, float(limit_m), gain, timed_mps
         self._mark, self._asked, self._measured = arati.travel(), 0.0, True
 
@@ -88,8 +98,26 @@ class Ahead:
         leg = now.since(self._mark) if now else None
         return leg.forward_m if leg else self._asked
 
-    def __call__(self, arati=None) -> None:
+    def __call__(self, arati=None, should_stop=lambda: False) -> None:
+        self.face_on()                      # a target found to the side and lost left it turned
+        for side in (1.0, -1.0) if math.isfinite(self._course) else ():
+            self.face_on(side * self.look_deg)
+            if should_stop():
+                return
+            self.arati.pause(self.STILL_S)
+            if should_stop():
+                return
+        self.face_on()
         self._go(min(self.STEP_M, self.limit_m - self.gone_m))
+
+    def face_on(self, aside_deg: float = 0.0) -> None:
+        """Turn to `aside_deg` right of the heading the search began on."""
+        now = self.arati.head() if math.isfinite(self._course) else math.nan
+        if not math.isfinite(now):
+            return
+        by = (self._course + aside_deg - now + 180.0) % 360.0 - 180.0
+        if abs(by) > 3.0:
+            (self.arati.yaw_right if by > 0 else self.arati.yaw_left)(abs(by))
 
     def finish(self) -> None:
         """What is left, in one go. Blind: nothing here says what was passed on the way."""
