@@ -37,9 +37,9 @@ Research for this pass: 11 searches here and about 28 by a Haiku researcher
 | Sparse KLT + RANSAC (ours) | UW-VO (arXiv 1806.05842): KLT beats descriptor tracking underwater; measured-bars 94: XFeat in our own solver is 4x worse at small steps and 13x the CPU | **keep as the primary** |
 | Learned dense flow (NeuFlow v2, SEA-RAFT, RAFT-small) | NeuFlow v2: over 20 FPS at 512x384 on an embedded GPU module, by its authors (arXiv 2408.10161); none in the Hailo model zoo; the DFC rejects GridSample (Hailo forum) | **rejected for the water test**: no Hailo path, CPU too slow at our rate |
 | Learned sparse (XFeat, LightGlue, SuperPoint) | XFeat measured worse than LK here (section 94); LightGlue 20 FPS on a desktop i7 | rejected; XFeat stays for place recognition (po7.15.4) |
-| Dense direct homography over a plane (RaD-VIO, arXiv 1810.08704; ICIA on drones, Martinez et al.) | uses every pixel, so it does not need corners; outperforms feature methods on low texture by its authors' account | tried in its cheap form, phase correlation, and **not built**: on real floors it answered 1 to 77 % of windows where LK answered all (measured-bars §138) |
+| Dense direct homography over a plane (RaD-VIO, arXiv 1810.08704; ICIA on drones, Martinez et al.) | uses every pixel, so it does not need corners; outperforms feature methods on low texture by its authors' account | tried in its cheap form, phase correlation: on real floors it answered 1 to 77 % of windows where LK answered all (measured-bars §138), so it is not the primary. **Built since as the check on LK under moving light** (§154) |
 | PX4 / ArduPilot flow fusion | a flow sensor fused as velocity with the sensor's position offset (`EKF2_OF_POS_X/Y/Z`), quality mostly a health bit | matches ours; the offset was the missing piece (section 3) |
-| Caustics removal (Agrafiotis et al., arXiv 2212.10167; RecGS) | caustics carry a coherent flow field and their bright edges dominate corner detection | a real failure mode (4ch.6) |
+| Caustics removal (Agrafiotis et al., arXiv 2212.10167; RecGS) | caustics carry a coherent flow field and their bright edges dominate corner detection | a real failure mode; their removal needs many frames or a survey, so ours reads the floor's fine texture from the whole picture instead (measured-bars §154) |
 
 The 2026-12-20 survey (21 searches, 14 primary pages read, claims to verify, not
 measurements here): [downward-velocity-survey-2026-12-20.md](../sota/downward-velocity-survey-2026-12-20.md).
@@ -78,8 +78,13 @@ we have not measured.
    89 of 91 windows on a dim floor. **Fixed**: that is now no flow.
    Dim, noisy floors then gave no speed because the sun check took the noise for sunlight.
    **Fixed** (§145): real shaded clips darkened to 0.3 of the light answer in every run, was 15 %.
-6. **Caustics** can win the RANSAC vote with the light field's motion. Open:
-   4ch.6, scored on outdoor footage with the hull still.
+6. **Caustics** win the RANSAC vote with the light field's motion: a hull at rest read 0.4 m/s
+   in the rehearsal, and no measured leg could be flown. **Fixed in rehearsal** (§154,
+   `flow/whole_picture.py`): a second reading takes the shift from the whole picture, every
+   detail size counted the same, because sunlight has no detail finer than the sun's own
+   blurred disc and the floor has. It overrules the tracker when the two disagree, through
+   turns too, and answers nothing rather than guess. On real sunlit clips the gain is small
+   and few windows have a truth. Open: outdoor footage with a still hull (4ch.6), and water.
    **Objects on the floor** are nearer, so they move faster in the picture, and the fit followed them
    when they held most of the points. **Fixed** (§143): when the view is two flat planes the
    farther one is measured, about 10 times fewer wrong windows on rendered props.
