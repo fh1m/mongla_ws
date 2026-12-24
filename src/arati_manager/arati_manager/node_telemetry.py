@@ -130,19 +130,48 @@ class TelemetryMixin:
             c.vector.x, c.vector.y, c.vector.z = float(cf[0]), math.nan, math.nan
             pub.publish(c)
 
+    def _note_attitude(self, msg) -> None:
+        """Reader thread: queue one ATTITUDE and wake the tick that publishes it."""
+        self._att_q.append(msg)
+        self._rate_q.append(msg)
+        self._wake_imu_tick()
+
+    def _note_imu(self, msg) -> None:
+        """Reader thread: queue one SCALED_IMU2 and wake the tick that publishes it."""
+        self._imu_q.append(msg)
+        self._wake_imu_tick()
+
+    def _wake_imu_tick(self) -> None:
+        arrived = getattr(self, '_gyro_arrived', None)
+        if arrived is not None:                     # none until the timers are set up
+            arrived.trigger()
+
     def _imu_rates_tick(self):
-        """Publish body-frame angular rates (ATTITUDE) at 50 Hz.
+        """Publish every queued ATTITUDE's rates once, then the IMU samples.
+
+        Woken by the reader thread at each ATTITUDE and SCALED_IMU2, not by a
+        timer reading a one-slot cache: that lost the first of any two samples
+        that arrived together (60 ms holes at the 99th percentile in the pool
+        logs of 2026-12-15) and held the others up to 20 ms (BUGS.md B-199).
+        """
+        q = getattr(self, '_rate_q', None)
+        if q is None:
+            self._publish_rates(self.fc.get_angular_rates())
+        while q:
+            self._publish_rates(self.fc.get_angular_rates(q.popleft()))
+        self._drain_imu()
+
+    def _publish_rates(self, rates) -> None:
+        """One sample of body-frame angular rates on /arati/imu_rates.
 
         x=pitch_rate, y=roll_rate, z=yaw_rate (rad/s). The flow node buffers
         these and interpolates to each frame-pair for rotation compensation.
-        Skips when ATTITUDE hasn't arrived (no stream / pre-connect).
+        Skips when there is none (no stream, or the board says its AHRS is sick).
 
-        The stamp is the sender's capture time, not `now()`. This tick is a
-        50 Hz timer polling a cache, so it is ASYNCHRONOUS to arrival: stamping
-        `now()` added a uniform 0-20 ms of quantisation on top of transport
-        delay, and de-rotation subtracts `f*omega*dt`, so that lands directly
-        in the flow residual -- 5 ms is 1.6 px at 0.64 rad/s, and Qin & Shen
-        put the whole tolerance at 6 ms.
+        The stamp is the sender's capture time, not `now()`: de-rotation
+        subtracts `f*omega*dt`, so transport delay lands directly in the flow
+        residual -- 5 ms is 1.6 px at 0.64 rad/s, and Qin & Shen put the whole
+        tolerance at 6 ms.
 
         Measured on this vehicle: the BOARD's ATTITUDE interval is 20.00 ms
         with sd 0.00 while host ARRIVAL is 20.00 ms with sd 6.67 and p2p 35.12.
@@ -157,7 +186,6 @@ class TelemetryMixin:
         established -- an unmapped board clock is not a host clock, and
         publishing it as one would be worse than the jitter it replaces.
         """
-        rates = self.fc.get_angular_rates()
         if rates is None:
             return
 
@@ -227,7 +255,6 @@ class TelemetryMixin:
         m.vector.y = rates['roll_rate']
         m.vector.z = rates['yaw_rate']
         self.imu_rates_publisher.publish(m)
-        self._drain_imu()
 
     def _board_velocity_tick(self) -> None:
         """The board's model velocity (VM_V) onto ROS, stamped on the board clock.
@@ -313,7 +340,7 @@ class TelemetryMixin:
         self._imu_last_ms = None
         self._att_by_ms = {}
         self._board_stamp = None
-        for name in ('_imu_q', '_att_q'):
+        for name in ('_imu_q', '_att_q', '_rate_q'):
             queue = getattr(self, name, None)
             if queue is not None:
                 queue.clear()

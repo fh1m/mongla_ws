@@ -27,12 +27,18 @@ What it does not restart: a process that exits 0 (it chose to finish). Ctrl-C
 needs no check here: launch cancels a pending `TimerAction` on shutdown and
 refuses to start a process once shutdown has begun, and the test proves the
 stack stops with nothing restarted.
+
+A restart sees the launch arguments the process first started with. An included
+launch file's own arguments are gone once the include is over, and a node that
+reads one on its restart raised inside launch, which then shut the whole stack
+down, the manager with it (BUGS B-201).
 """
 from __future__ import annotations
 
 from typing import Callable
 
-from launch.actions import ExecuteProcess, LogInfo, RegisterEventHandler, TimerAction
+from launch.actions import (ExecuteProcess, GroupAction, LogInfo, OpaqueFunction, RegisterEventHandler,
+                            TimerAction)
 from launch.event_handlers import OnProcessExit
 
 MAX_RESTARTS = 3
@@ -47,7 +53,10 @@ def respawning(make: Callable[[], ExecuteProcess], label: str, *,
     once, so each restart needs its own. Returns a list to splice into a
     LaunchDescription.
     """
-    restarts = [0]
+    restarts, known = [0], {}
+
+    def remember(context):
+        known.update(context.launch_configurations)
 
     def one() -> list:
         node = make()
@@ -66,9 +75,9 @@ def respawning(make: Callable[[], ExecuteProcess], label: str, *,
             return [LogInfo(msg=(
                         f'WARNING: {label} exited ({event.returncode}); restart '
                         f'{restarts[0]}/{max_restarts} in {delay_s:.0f} s')),
-                    TimerAction(period=delay_s, actions=one())]
+                    TimerAction(period=delay_s, actions=[GroupAction(one(), launch_configurations=known)])]
 
         return [node, RegisterEventHandler(
             OnProcessExit(target_action=node, on_exit=on_exit))]
 
-    return one()
+    return [OpaqueFunction(function=remember), *one()]

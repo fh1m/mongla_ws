@@ -230,6 +230,10 @@ is how `recommend()` happened.
 - [157. A CURVE A CURRENT DOES NOT BEND, AND TIMED LEGS THAT LEAN ON IT (2026-12-23)](#157-a-curve-a-current-does-not-bend-and-timed-legs-that-lean-on-it-2026-12-23)
 - [158. A FLOOR FAINTER THAN THE CAMERA'S NOISE, READ THROUGH MOVING LIGHT (2026-12-24)](#158-a-floor-fainter-than-the-cameras-noise-read-through-moving-light-2026-12-24)
 - [159. A FLARE FOUND FROM 4 M BY ITS LENGTH, WHERE A MODEL NEEDS 0.9 M (2026-12-24)](#159-a-flare-found-from-4-m-by-its-length-where-a-model-needs-09-m-2026-12-24)
+- [160. BIG PLAIN TILES, READ BY THEIR JOINTS, AND A TURN THAT BENDS THE PICTURE (2026-12-24)](#160-big-plain-tiles-read-by-their-joints-and-a-turn-that-bends-the-picture-2026-12-24)
+- [161. THE HEIGHT FROM TWO OR THREE JOINTS, HELD THROUGH SUNLIGHT AND CHECKED AGAINST THE POOL (2026-12-24)](#161-the-height-from-two-or-three-joints-held-through-sunlight-and-checked-against-the-pool-2026-12-24)
+- [162. A SPEED IS NEVER A TILE OFF: TWO PICTURES CLOSE TOGETHER SAY WHICH TILE IT WAS (2026-12-24)](#162-a-speed-is-never-a-tile-off-two-pictures-close-together-say-which-tile-it-was-2026-12-24)
+- [163. A DARK SHEET ON THE FLOOR, READ BY ITS CREASES, AND A CROSSING THAT GREW (2026-12-24)](#163-a-dark-sheet-on-the-floor-read-by-its-creases-and-a-crossing-that-grew-2026-12-24)
 <!-- contents:end -->
 
 ---
@@ -11645,3 +11649,132 @@ the mission flew on from each. Section 155 saw nothing past about 0.4 m to the s
 **Not shown.** Water, Kutum, or a real flare: the paints of yellow and blue, and how water fades them, are assumed, and the naming
 lines were set on them. **Falsified by** a real flare in a pool, 3 m off in clear water, that is not named within a few pictures.
 
+## 160. BIG PLAIN TILES, READ BY THEIR JOINTS, AND A TURN THAT BENDS THE PICTURE (2026-12-24)
+
+**Question.** The simulator's arena, fitted to real frames of the SAUVC finals pool, has plain 27 cm tiles with dark joints. There
+the board lost its speed for up to 0.7 s and dropped every measured leg. **Bar**, set first: a speed for at least 85 % of the time
+at every height and light, at most 5 % of the readings wrong by more than 2 cm/s, on floors not used to choose anything.
+
+**Two causes.** Low over big tiles there are few corners: the tracker had none at 0.62 m, and the whole picture reads its quarters
+apart, and a quarter with one joint says nothing along it. And every answer carried a share of the hull's rocking.
+
+**The bend.** Pitch and roll move the picture's edges further than its middle, by (1 + x^2) for a place x focal lengths out.
+One shift fitted to all the points takes the extra for travel. `flow_math.unbend` takes it out of the points first. For a camera
+that only tilts, with this lens and drawn points, the gain Arati's own fit needs:
+
+| | roll | pitch |
+|---|---|---|
+| air, as it was | -1.047 | -1.030 |
+| water, as it was | -1.039 | -1.018 |
+| air or water, bend out | -0.999 | -0.999 |
+| `flow_derot_calibrate.py` as it was (median of raw points, air), a perfect mount | -1.088 +- 0.015 | -1.023 +- 0.004 |
+| the rig, section 107 | -1.102 | -1.024 |
+
+So the rig's fit was not the mount's: the tool read its own bias. What ships is **gain -1.000 on both axes**. The tool now takes the
+bend out too. The sign is still the mount's and still unconfirmed on the hull (po7.13).
+
+**The joints** (`flow/joints.py`). Thin dark lines, all of them together, give one shift, turn and scale. Sunlight on a floor is
+bright and broad and is not seen. It answers only when the lines run two ways square to each other, the places **both** pictures
+share hold both directions, and the floor does not look the same a step away.
+
+**Drawn floors** (`Compasless/arati_sim`, `tools/score_floor.py --first 100 --rock 3`; places never used to choose, the node's own
+code from picture to shift, gyro noise 0.002 rad/s, 0 to 0.3 m/s, 12 s a row; time with a speed / median cm/s / wrong):
+
+| light | above the floor | before | after |
+|---|---|---|---|
+| overcast, as filmed at the finals | 1.42 m | 81 % / 1.28 / 33 % | 88 % / 0.10 / 0 % |
+| | 1.02 m | 44 % / 1.32 / 38 % | 100 % / 0.10 / 0 % |
+| | 0.62 m | 7 % / 1.09 / 0 % | 92 % / 0.07 / 0 % |
+| the same water in sun | 1.42 m | 47 % / 2.03 / 51 % | 88 % / 0.25 / 4 % |
+| | 1.02 m | 45 % / 1.30 / 36 % | 100 % / 0.17 / 0 % |
+| | 0.62 m | 6 % / 0.95 / 0 % | 92 % / 0.16 / 0 % |
+| under a roof | 1.42 m | 94 % / 1.41 / 28 % | 96 % / 0.10 / 0 % |
+| | 1.02 m | 51 % / 1.18 / 22 % | 99 % / 0.10 / 0 % |
+| | 0.62 m | 8 % / 0.60 / 0 % | 92 % / 0.07 / 0 % |
+
+**The bar is met.** Height, lens and gyro time are exact there; on the vehicle each adds its own error.
+
+**The constants**, chosen on 54 other films. A joint wider than `JOINT_M` 1 cm is not seen, and one is allowed 5 px at least: at 11 px sunlight
+was taken for lines at 1.02 m and it never answered, at 5 px 95 %. With `HELD` 0.02, judged on one picture, it read 10 cm/s
+wrong at a lane line while matching at 0.96: the only joint across had left the view. Judged on what both share, at 0.1, none was.
+`MATCH` 0.6 let nothing false through in the traps below.
+
+**Traps** (the floors of section 154 and 158: sun, steep waves, noise, turning, a fixed pattern, on grain and on small tiles): silent on
+all with moving light, and right (0.05 cm/s) on small tiles in shade. A 25 mm mosaic was read one repeat off in 17 %; `REPEAT` refuses it.
+
+**Cost** on the dev PC: 6 ms a frame while it runs, and it rests while the tracker is borne out. Kutum's is **not measured**.
+
+**Not shown:** water. **Falsified by** a taped 2 m slide over a tiled pool floor that reads more than 4 cm off, or a rocking hull, held in
+place, that reads more than 1 cm/s.
+
+## 161. THE HEIGHT FROM TWO OR THREE JOINTS, HELD THROUGH SUNLIGHT AND CHECKED AGAINST THE POOL (2026-12-24)
+
+**Question.** Every speed and distance of the downward camera is multiplied by the height above the floor. The tile grating
+(`flow/tile_grating.py`) needs many tiles in view and read 0 of 198 pictures of SAUVC-size tiles. The height then came from the
+typed pool depth, and over a course 1.27 to 2.01 m deep its sigma was so wide that the board gave up all three measured legs
+("distance unsure, known to 50 mm") while the speed itself was 0.4 to 1.1 cm/s off. **Bar:** nothing read more than 10 % off.
+
+`flow/tile_pitch.py` reads the spacing of the joints themselves, from two in view. A place hidden by a lane line is "not seen", not
+"no joint", so a joint under one does not double the height. Bricks are read by the joints that run unbroken, so **`tile_m` is the
+distance between those**. On the films of section 160: 93 % of the pictures read, 0.4 % off at the middle, 1.2 % at 95 of 100, none over 10 %.
+`TILE_SIGMA_FRAC` 0.02 is that with the tape's own error.
+
+Between reads the depth sensor carries the height (`TILES_KEPT_S` 10 s, the floor allowed to fall away at 2 cm/s). A height
+that puts the floor more than `POOL_ROOM_M` 0.2 m outside the course's own depths is refused and said once: creases and mosaics have a
+spacing of their own. **Cost** 10 ms a read on the dev PC, twice a second; Kutum's is not measured.
+
+**Not solved:** a floor with no tiles and no typed depth. A dive measures that one (section 140) where the tracker can hold on to it.
+**Falsified by** a taped height in water more than 3 % from the one read.
+
+## 162. A SPEED IS NEVER A TILE OFF: TWO PICTURES CLOSE TOGETHER SAY WHICH TILE IT WAS (2026-12-24)
+
+**Question.** Over 25 mm mosaic the tracker locked on whole tiles off: errors of exactly 25, 50, 75 and 100 mm a window. A wrong
+speed is worse than none. **Bar**, set first: 0 % wrong by more than 2 cm/s, and no floor of section 160 loses answers.
+
+`flow/same_tile.py`: a speed is taken when it is within `CLOSE_MS` 0.10 m/s of the last sure one, under half of what a 25 mm tile makes
+of it (0.21 m/s). Any other is checked on two pictures 6 to 36 ms apart, between which the hull cannot pass half a tile. With no such pair, the
+floor must not repeat (`REPEATS` 0.55: mosaic 0.63 and up, sunlit grain 0.21). It needs the camera's own rate, not a floor's size.
+
+Drawn floors at 120 pictures a second, 2 degrees of rocking, 0 to 0.3 m/s (time with a speed / median cm/s / wrong; main, then this):
+
+| floor | light, height | before | after |
+|---|---|---|---|
+| 25 mm mosaic | overcast, 1.42 m | 71 % / 1.19 / 19 % | 79 % / 0.18 / 0 % |
+| | overcast, 0.92 m | 67 % / 0.49 / 9 % | 63 % / 0.23 / 0 % |
+| | sun, 1.42 m | 28 % / 0.67 / 17 % | 28 % / 0.79 / 0 % |
+| | sun, 0.92 m | 35 % / 0.62 / 23 % | 26 % / 0.31 / 0 % |
+| bricks | overcast, 1.42 m | 99 % / 1.12 / 18 % | 99 % / 0.73 / 0 % |
+| | overcast, 0.92 m | 28 % / 0.80 / 25 % | 100 % / 0.11 / 0 % |
+| | sun, 1.42 m | 52 % / 1.13 / 5 % | 52 % / 0.61 / 0 % |
+| | sun, 0.92 m | 26 % / 1.19 / 27 % | 26 % / 0.66 / 25 % |
+
+**The bar is met but for the last row**: three of twelve readings there, 2.2 to 3.2 cm/s off, not a tile. The floors of section 160 kept
+their answers. At 30 pictures a second bricks go silent from 1.42 m, so the downward camera must run at its own rate.
+
+## 163. A DARK SHEET ON THE FLOOR, READ BY ITS CREASES, AND A CROSSING THAT GREW (2026-12-24)
+
+**Question.** A SAUVC team reports that a black or coloured sheet is sometimes laid over the tiles. Over one the board had no speed at all.
+**Bar:** a speed for half the time in shade, at most 5 % wrong.
+
+**Creases** are thin lines *lighter* than the sheet, so a second `Joints` takes those, when the first has hold of none. `LIGHTER` 0.015: they stand
+out by 0.05 to 0.1. Same gates: two ways square to each other, and like itself after the fit.
+
+**The defect it uncovered was in section 160's reader.** Readings were up to 11 px wrong at a match of 0.95. One crossing of two lines looks the
+same when it grows round itself, so the fit traded growth for a shift. The depth sensor knows the growth (0.003 a window, from 2 cm/s of
+sinking) and the gyro the turn (0.001 rad), and the fit is now told both. A drawn crossing, 90 of 100 readings: 5.9 px off before, 0.7 after.
+The claimed error counts what is left. `NOISE` 0.03 and not the 0.01 left after a fit, because neighbouring pixels are off together.
+
+| floor | light, height | before | after |
+|---|---|---|---|
+| black sheet | overcast, 1.42 m | 6 % / 0.71 / 0 % | 100 % / 0.16 / 0 % |
+| | overcast, 0.92 m | 0 % | 87 % / 0.28 / 2 % |
+| blue sheet | overcast, 1.42 m | 0 % | 100 % / 0.21 / 0 % |
+| | overcast, 0.92 m | 0 % | 100 % / 0.27 / 0 % |
+| either | sun | 0 % | 0 % |
+
+**The bar is met in shade and missed in sun**, where moving light on a dark sheet is far stronger than any crease. There the board carries the leg
+on its own model for 3 s. The sheet and its creases are drawn from a description, **not from a picture of one**.
+
+**Flown on the simulated board** (Hengla itself, off the tiles and over the sheet's edge): 2.00 m forward and 0.59 of 0.60 m left completed, the speed's
+scale 1.002 and 0.986, its error 0.3 cm/s ahead and 1.0 to the side. The third leg ended when a reversing thruster was slow to start and the
+hull turned more than 10 degrees; `swim` asks again for the rest.

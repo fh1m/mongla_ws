@@ -42,6 +42,7 @@ so each part can be read alone:
     flow_frame.py      the per-frame pipeline: ripeness, tracking, evaluate
     flow_setup.py      parameters, intrinsics, the input callbacks
     flow_checks.py     every check that may refuse a frame
+    turn_witness.py    how much of the hull's turn the gyro correction leaves in
     flow_floor.py      what the floor says: tile-grid heading, lane lines
     flow_dive.py       the floor's depth, measured on the way down (dive_floor.py)
     flow_publish.py    every topic written, and the periodic log
@@ -52,7 +53,7 @@ import math
 import sys
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 
 from typing import Optional
 
@@ -101,7 +102,9 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         # Lens below the baro port, body FRD metres, or None = not measured
         # (issue #27; see `flow_math.height_above_floor`).
         from arati_localization import frames as _frames
-        self._lens_below_baro = _frames.load().baro_to_downward_cam_z()
+        frames = _frames.load()
+        self._lens_below_baro = frames.baro_to_downward_cam_z()
+        self._lens_below_gyro = 0.0 if frames.downward_cam is None else float(frames.downward_cam[2])
         self._medium = str(self.get_parameter('medium').value or 'water').lower()
         f_air = float(self.get_parameter('focal_air_px').value)
         f_water = float(self.get_parameter('focal_water_px').value)
@@ -114,13 +117,13 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._gx = float(self.get_parameter('gyro_gain_x').value)
         self._gy = float(self.get_parameter('gyro_gain_y').value)
         # Only gains fitted on THIS mount earn the calibrated residual in the
-        # published sigma; the rig's defaults on an unfitted hull do not.
+        # published sigma; the defaults on an unchecked hull do not.
         self._picture_sign = picture_sign(self._gx, self._gy)
         self._gains_fitted = (self._gx, self._gy) != (_GYRO_GAIN_X_DEFAULT, _GYRO_GAIN_Y_DEFAULT)
         if not self._gains_fitted:
             self.get_logger().warning(
-                f'[FLOW ] de-rotation gains {self._gx:+.3f}/{self._gy:+.3f} were '
-                f'fitted on {_GYRO_GAIN_FITTED_ON}')
+                f'[FLOW ] de-rotation gains {self._gx:+.3f}/{self._gy:+.3f} are from '
+                f'{_GYRO_GAIN_FITTED_ON}')
         self._rot_max = float(self.get_parameter('rot_fraction_max').value)
         self._min_flow = float(self.get_parameter('min_net_flow_px').value)
         self._max_disp = float(self.get_parameter('max_dispersion_ratio').value)
@@ -188,6 +191,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._n_median_fallback = 0
         self._n_no_common_motion = 0
         self._n_two_planes = 0
+        self._control_held = Counter()
         self._n_yaw_disagree = 0
         # What the last planar fit measured; NaN when it did not run or failed.
         self._last_yaw_img = float('nan')
@@ -382,6 +386,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
     def height_source(self) -> str:
         """'tiles', 'dive', 'survey', 'survey, no position', 'pool_depth' or 'none'."""
         if getattr(self, '_tile_height', None) is not None:
+            return 'tiles'
+        if getattr(self, '_floor_source', '') == 'tiles' and self._floor_by_tiles(time.monotonic()) is not None:
             return 'tiles'
         if self._dive_floor() is not None and getattr(self, '_floor_source', '') in ('dive', 'none'):
             return 'dive'

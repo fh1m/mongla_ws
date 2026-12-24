@@ -12,9 +12,10 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-from launch import LaunchDescription, LaunchService
-from launch.actions import ExecuteProcess, TimerAction
-from launch.actions import Shutdown
+from launch import LaunchDescription, LaunchDescriptionSource, LaunchService
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, GroupAction,
+                            IncludeLaunchDescription, Shutdown, TimerAction)
+from launch.substitutions import LaunchConfiguration
 
 from arati_runtime import launch_respawn
 from arati_runtime.launch_respawn import respawning
@@ -60,3 +61,26 @@ def test_shutting_launch_down_restarts_nothing(tmp_path):
     # must stop the stack, not start a second copy of it.
     stop = TimerAction(period=0.5, actions=[Shutdown(reason='operator stop')])
     assert _starts(tmp_path, exit_code=3, sleep_s=5.0, extra=(stop,)) == 1
+
+
+def test_an_included_files_own_argument_is_still_there_on_the_restart(tmp_path):
+    """A Batighor node crashed, its restart asked for `bag_clock`, and launch stopped the manager (B-201)."""
+    log, other = tmp_path / 'starts', tmp_path / 'other'
+
+    def make():
+        return ExecuteProcess(cmd=['sh', '-c', ['echo ', LaunchConfiguration('only_there'), f' >> {log}; exit 1']],
+                              output='log')
+
+    inner = IncludeLaunchDescription(LaunchDescriptionSource(LaunchDescription(
+        [DeclareLaunchArgument('only_there', default_value='kept'), *respawning(make, 'a viewer', delay_s=0.05)])))
+    manager = ExecuteProcess(cmd=['sh', '-c', f'sleep 2; echo alive > {other}'], output='log')
+    ls = LaunchService()
+    ls.include_launch_description(LaunchDescription([GroupAction([inner]), manager]))
+    guard = threading.Timer(20.0, ls.shutdown)
+    guard.start()
+    try:
+        assert ls.run() == 0
+    finally:
+        guard.cancel()
+    assert log.read_text().split() == ['kept'] * 4
+    assert other.exists(), 'the rest of the stack must outlive it'

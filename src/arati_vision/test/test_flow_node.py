@@ -138,17 +138,13 @@ class TestMediumSelectsFocalLength:
 
 
 class TestGyroGainDefault:
-    def test_de_rotation_defaults_are_the_rig_fit_and_say_so(self):
-        """The default is the rig's fit, measured (measured-bars 107).
+    def test_de_rotation_defaults_are_geometry_and_say_so(self):
+        """A camera fixed to the gyro sees exactly its turn: -1.0 (measured-bars 160).
 
-        Three taped 30 cm slides on the rigid board-and-camera rig, every arm
-        on the same slide: rotation left in (0, 0) read 63.0 %, the fitted
-        (-1.102, -1.024) 98.5 %, the old lens pivot 108.7 %. The gain is -S
-        and S belongs to the mount, so the node warns at start-up that these
-        are the rig's until the hull's own fit (po7.13) replaces them. On the
-        old mount -1.0 was the worst value measured: a wrong-sign gain doubles
-        the error, which is what the warning is for."""
-        assert (_GYRO_GAIN_X_DEFAULT, _GYRO_GAIN_Y_DEFAULT) == pytest.approx((-1.102, -1.024))
+        The rig's fit, -1.102 and -1.024 (107), was the median of points that a turn moves
+        further at the edges; `unbend` takes that out of the points. The sign is the
+        mount's, so the node says at start-up that the hull has not confirmed it."""
+        assert (_GYRO_GAIN_X_DEFAULT, _GYRO_GAIN_Y_DEFAULT) == (-1.0, -1.0)
         from arati_vision.flow.flow_constants import _GYRO_GAIN_FITTED_ON
         assert 'rig' in _GYRO_GAIN_FITTED_ON and 'po7.13' in _GYRO_GAIN_FITTED_ON
 

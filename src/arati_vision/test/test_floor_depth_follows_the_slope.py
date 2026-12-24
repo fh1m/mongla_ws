@@ -84,6 +84,7 @@ def _node_stub():
         _on_loc_state = FlowVelocityNode._on_loc_state
         _floor_depth_now = FlowVelocityNode._floor_depth_now
         _floor_known = FlowVelocityNode._floor_known
+        _floor_by_tiles = lambda self, now: None
         _dive_floor = FlowVelocityNode._dive_floor
         _dive_on = False
     return _S(), time

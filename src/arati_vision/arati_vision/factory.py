@@ -94,7 +94,7 @@ def _build_v4l2(*, device=None, device_path=None, width=640, height=360,
 
 def _build_ros_topic(*, node=None, topic=None, frame_id='ros_cam', name='ros_topic',
                      expected_width=0, expected_height=0, expected_fps=30.0,
-                     logger=None, **rest):
+                     compressed=False, mono=False, logger=None, **rest):
     _refuse(rest, 'ros_topic')
     if node is None:
         raise ValueError(
@@ -106,7 +106,7 @@ def _build_ros_topic(*, node=None, topic=None, frame_id='ros_cam', name='ros_top
     return RosTopicCamera(
         node=node, topic=topic, frame_id=frame_id, name=name,
         expected_width=expected_width, expected_height=expected_height,
-        expected_fps=expected_fps, logger=logger)
+        expected_fps=expected_fps, compressed=compressed, mono=mono, logger=logger)
 
 
 def _build_video_file(*, path='', loop=True, width=0, height=0, fps=0,

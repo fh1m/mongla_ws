@@ -68,10 +68,10 @@ LEDGER_BOUND = {
         'FLOW_TD_MEASURED_S': (-0.0134, 'td = -13.4 ms',
                                'camera<->gyro offset the online estimator '
                                'starts from, in the flight camera mode'),
-        '_GYRO_GAIN_X_DEFAULT': (-1.102, 'fitted, -1.102 / -1.024',
-                                 'de-rotation roll gain fitted on the rig (107)'),
-        '_GYRO_GAIN_Y_DEFAULT': (-1.024, 'fitted, -1.102 / -1.024',
-                                 'de-rotation pitch gain fitted on the rig (107)'),
+        '_GYRO_GAIN_X_DEFAULT': (-1.0, 'gain -1.000 on both axes',
+                                 'a camera fixed to the gyro sees its turn (160)'),
+        '_GYRO_GAIN_Y_DEFAULT': (-1.0, 'gain -1.000 on both axes',
+                                 'a camera fixed to the gyro sees its turn (160)'),
         'FLOW_ROT_RESIDUAL_CALIBRATED': (0.10, '575.7 → 57.1 mm/s',
                                          'rotation left after a calibrated '
                                          'de-rotation gain (#23)'),
@@ -112,7 +112,7 @@ LEDGER_BOUND = {
 SECTION = {
     'ODOM_MAX_AGE_S': 91, 'MIN_PATCH_STD': 58, 'FLOW_SCALE_SIGMA_FRAC': 13,
     'FLOW_UNCALIBRATED_SCALE_SIGMA_FRAC': 17, 'FLOW_TD_MEASURED_S': 108,
-    '_GYRO_GAIN_X_DEFAULT': 107, '_GYRO_GAIN_Y_DEFAULT': 107,
+    '_GYRO_GAIN_X_DEFAULT': 160, '_GYRO_GAIN_Y_DEFAULT': 160,
     'FLOW_ROT_RESIDUAL_CALIBRATED': 12, 'MAX_RESTARTS': 69, 'DELAY_S': 69,
     'LOST_AFTER_S': 69, 'UNCALIBRATED_BEARING_SIGMA_DEG': 17,
     'BARO_JITTER_MBAR': 117,

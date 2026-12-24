@@ -675,7 +675,7 @@ class SetupMixin:
         #  because this group also holds callbacks that block for seconds.)
 
     def _setup_telemetry_timers(self) -> None:
-        """The 2 Hz telemetry tick, the 20 Hz state tick and the 50 Hz IMU tick."""
+        """The 2 Hz telemetry tick, the 20 Hz state tick and the IMU samples as they arrive."""
         self.create_timer(0.5,  self.telemetry_tick,   callback_group=self.timer_group)
         self.create_timer(1.0,  self.board_link_tick,  callback_group=self.timer_group)
         self.create_timer(1.0,  self.hold_score_tick,  callback_group=self.timer_group)
@@ -683,9 +683,9 @@ class SetupMixin:
         # Separate callback group so it can fire between telemetry ticks.
         self.fast_group = MutuallyExclusiveCallbackGroup()
         self.create_timer(0.05, self._fast_state_tick, callback_group=self.fast_group)
-        # IMU rates at 50 Hz (matches the ATTITUDE stream pin) -- the flow
-        # rotation-comp is ~1:1 with the signal, so publish at full rate.
-        self.create_timer(0.02, self._imu_rates_tick, callback_group=self.fast_group)
+        # The gyro goes out when it arrives: the reader thread triggers this.
+        self._gyro_arrived = self.create_guard_condition(
+            self._imu_rates_tick, callback_group=self.fast_group)
 
     def _setup_uplinks(self) -> None:
         """What the host tells the board: the vision target, the velocity and the position."""

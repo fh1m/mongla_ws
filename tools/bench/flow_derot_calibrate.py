@@ -42,11 +42,10 @@ then refuses the fit unless:
     reported, and a large one is called out rather than buried).
 
 Usage, one axis at a time:
-    python3 tools/bench/flow_derot_calibrate.py --axis roll    # tilt LEFT-RIGHT
-    python3 tools/bench/flow_derot_calibrate.py --axis pitch   # tilt FORE-AFT
+    python3 tools/bench/flow_derot_calibrate.py --axis roll --calibration FILE    # tilt LEFT-RIGHT
+    python3 tools/bench/flow_derot_calibrate.py --axis pitch --calibration FILE   # tilt FORE-AFT
 """
 import argparse
-import json
 import sys
 import time
 
@@ -60,6 +59,7 @@ from rclpy.qos import QoSProfile, QoSReliabilityPolicy
 from sensor_msgs.msg import Image
 
 from arati_vision.flow.flow_features import detect_corners
+from arati_vision.flow.flow_math import Intrinsics, solve_planar_motion, unbend
 
 _MIN_SAMPLES = 60
 _MIN_ROT_SPREAD_PX = 3.0      # sd of the rotation regressor, in pixels
@@ -78,6 +78,25 @@ class Collector(Node):
             lambda m: self.rates.append(
                 (m.header.stamp.sec + m.header.stamp.nanosec * 1e-9,
                  m.vector.x, m.vector.y)), 50)
+
+
+def middle_shift(p0, p1, lens, dt):
+    """How far the picture's middle moved, px, when the camera only tilted, or None.
+
+    A tilt moves the edges further than the middle, so the median of all points read 1.09
+    and 1.02 on a perfect mount, which is what section 107 took for the mount's own gains
+    (measured-bars §160). The lens comes out first, then the bend, whose size is the shift
+    itself: two rounds settle it.
+    """
+    a, b = lens.undistort_points(p0), lens.undistort_points(p1)
+    shift = np.zeros(2)
+    for _ in range(3):
+        flat = unbend(a, b, shift, (lens.fx, lens.fy), (lens.cx, lens.cy))
+        got = solve_planar_motion(a, flat, None, dt, cx=lens.cx, cy=lens.cy)
+        if not got.ok:
+            return None
+        shift = np.array([got.dx_px, got.dy_px])
+    return shift
 
 
 def kfold_slope(x, y, k=5):
@@ -117,16 +136,10 @@ def main():
     ap.add_argument('--camera', default='downward')
     ap.add_argument('--axis', choices=('roll', 'pitch'), required=True)
     ap.add_argument('--seconds', type=float, default=30.0)
-    ap.add_argument('--calibration', default='')
-    ap.add_argument('--fx', type=float, default=513.94)
-    ap.add_argument('--fy', type=float, default=516.93)
+    ap.add_argument('--calibration', required=True, help='the camera\'s calibration JSON')
     a = ap.parse_args()
-
-    if a.calibration:
-        raw = json.load(open(a.calibration))
-        s = 640.0 / raw['image_width']
-        a.fx = raw['camera_matrix'][0][0] * s
-        a.fy = raw['camera_matrix'][1][1] * s
+    lens = Intrinsics.from_json(a.calibration, 640, 360)
+    a.fx, a.fy = lens.fx, lens.fy
 
     print(__doc__.split('Usage')[0].strip()[:0] or '', end='')
     print(f'axis={a.axis}   f=({a.fx:.2f}, {a.fy:.2f})')
@@ -161,13 +174,12 @@ def main():
                 rr = [r for r in n.rates if prev_t < r[0] <= t]
                 if st is not None and st.sum() > 8 and rr and dt > 1e-4:
                     k = st.reshape(-1).astype(bool)
-                    d = nx.reshape(-1, 2)[k] - pt.reshape(-1, 2)[k]
+                    d = middle_shift(pt.reshape(-1, 2)[k], nx.reshape(-1, 2)[k], lens, dt)
                     wx = float(np.mean([r[1] for r in rr]))   # pitch
                     wy = float(np.mean([r[2] for r in rr]))   # roll
-                    if a.axis == 'roll':
-                        rows.append((a.fx * wy * dt, float(np.median(d[:, 0]))))
-                    else:
-                        rows.append((a.fy * wx * dt, float(np.median(d[:, 1]))))
+                    if d is not None:
+                        rows.append((a.fx * wy * dt, d[0]) if a.axis == 'roll'
+                                    else (a.fy * wx * dt, d[1]))
             prev, prev_t, pt = g, t, detect_corners(g, want=80)
             n.rates[:] = n.rates[-400:]
     finally:

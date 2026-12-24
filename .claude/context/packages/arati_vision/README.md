@@ -339,10 +339,14 @@ with no summary line shows as *(no summary)* until it gets one.
 | `flow/flow_setup.py` | FlowVelocityNode, part 1 of 5: parameters, camera intrinsics, and the input callbacks. |
 | `flow/flow_timing.py` | Timing. The thing that decides whether de-rotation helps or hurts. |
 | `flow/flow_velocity.py` | Optical flow -> BODY VELOCITY. The observation an estimator can actually use. |
+| `flow/joints.py` | The floor's shift read from the joints between its tiles, all of them at once. |
 | `flow/light_witness.py` | Whether the picture itself bears out the shift the tracker says. |
 | `flow/pool_lines.py` | The lane line is a surveyed straight edge. Read a heading off it. |
+| `flow/same_tile.py` | Whether the picture was followed to the right tile, on a floor that looks the same every few centimetres. |
 | `flow/scale_check.py` | Is the height that scales every flow velocity actually right? |
 | `flow/tile_grating.py` | The pool floor is a surveyed 2-D grating. Read it like an optical encoder. |
+| `flow/tile_pitch.py` | How far apart the joints of big tiles are, from as few as two of them side by side. |
+| `flow/turn_witness.py` | Whether the gyro correction takes the hull's turning out of the picture, or doubles it. |
 | `flow/two_planes.py` | The floor's motion when something stands on it. |
 | `flow/whole_picture.py` | The floor's shift read from the whole picture at once, for when the light moves. |
 | `tracking/bytetrack.py` | ByteTrack wrapper using supervision.ByteTrack. |

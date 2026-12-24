@@ -91,3 +91,51 @@ def test_a_later_valid_capture_recovers_after_refused_input(camera):
     frame, meta = cam.read()
     assert np.all(frame == 7) and meta.fresh
     assert cam.is_healthy()
+
+
+def _jpeg(stamp=999.75, shade=120, broken=False):
+    import cv2
+    msg = _message(stamp)
+    data = cv2.imencode('.jpg', np.full((360, 640, 3), shade, np.uint8))[1].tobytes()
+    msg.data = b'not a picture' if broken else data
+    return msg
+
+
+@pytest.mark.parametrize('mono', [False, True])
+def test_a_jpeg_topic_serves_what_the_usb_camera_would(camera, mono):
+    """In a camera's place: decoded when read, newest only, the bytes passed on."""
+    cam, _ = camera
+    cam._mono = mono
+    cam._on_jpeg(_jpeg(999.70, shade=30))
+    newest = _jpeg(999.75, shade=120)
+    cam._on_jpeg(newest)
+    frame, meta = cam.read()
+    assert frame.shape == ((360, 640) if mono else (360, 640, 3))
+    assert abs(int(frame.mean()) - 120) <= 2
+    assert meta.fresh and meta.jpeg == newest.data and (meta.width, meta.height) == (640, 360)
+    assert cam.read()[0] is None
+
+
+def test_a_broken_jpeg_is_skipped_and_the_next_one_served(camera):
+    cam, _ = camera
+    cam._on_jpeg(_jpeg(999.70, broken=True))
+    frame, meta = cam.read()
+    assert frame is None and not meta.fresh
+    cam._on_jpeg(_jpeg(999.75))
+    assert cam.read()[1].fresh
+
+
+def test_a_topic_device_path_takes_the_cameras_place(monkeypatch):
+    """`topic:/name` keeps the profile's size, rate, frame and one-channel decode."""
+    from arati_vision import camera_node as N
+    said = {'device_path': 'topic:/sim/downward', 'profile': 'pi_downward', 'name': 'downward',
+            'fps': 0, 'mono': True}
+    quiet = SimpleNamespace(warning=lambda *_: None, info=lambda *_: None, error=lambda *_: None)
+    node = SimpleNamespace(get_parameter=lambda k: SimpleNamespace(value=said[k]),
+                           get_logger=lambda: quiet, _asked_controls=lambda c: {})
+    monkeypatch.setattr(N, 'make_camera', lambda source, **kw: (source, kw))
+    source, kw = N.CameraNode._build_camera(node)
+    profile = N.get_profile('pi_downward')
+    assert (source, kw['topic'], kw['compressed'], kw['mono']) == ('ros_topic', '/sim/downward', True, True)
+    assert (kw['expected_width'], kw['expected_height'], kw['expected_fps'], kw['frame_id']) == (
+        profile['width'], profile['height'], profile['fps'], profile['frame_id'])

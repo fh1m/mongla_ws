@@ -372,6 +372,8 @@ def arguments() -> list:
             description='One vision process per camera, through the HailoRT '
                         'service. Off: one process, the chip opened directly, '
                         '6 ms faster an inference (measured-bars 86).'),
+        # `topic:/name` puts a topic of JPEGs in the camera's place: the
+        # simulator's cameras (arati_sim), through everything after the lens.
         DeclareLaunchArgument('fwd_device_path', default_value=''),
         DeclareLaunchArgument('dwn_device_path', default_value=''),
     ]
@@ -432,11 +434,9 @@ def generate_launch_description():
                     LaunchConfiguration('range_crop'), value_type=bool),
                 'paused':         LaunchConfiguration('paused'),
                 'replay':         LaunchConfiguration('replay'),
-                # The Hailo backend ignores it (`**_ignored`), but the value has to
-                # be SOMETHING that is not 'cuda:0': `gpu.select_device` raises on a
-                # Pi, and the factory builds the backend from the model extension,
-                # not from this.
-                'device':         'cpu',
+                # The Hailo backend ignores it (`**_ignored`). `auto` never raises,
+                # and gives a .pt the graphics card where there is one (the simulator).
+                'device':         'auto',
                 'half':           False,
 
                 'fwd_cam_profile':         LaunchConfiguration('fwd_profile'),

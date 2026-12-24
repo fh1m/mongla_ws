@@ -92,9 +92,17 @@ we have not measured.
    farther one is measured, about 10 times fewer wrong windows on rendered props.
    `floor_under_objects:=false` turns it off. A prop that hides the floor completely still
    gives the prop's speed.
-7. **Repetitive tiles** alias only past half a tile period per baseline; at
-   the adaptive baseline's slow end (0.5 s at 2 cm/s) the travel is 1 cm, far
-   below a tile. Not a risk at our speeds; no change.
+   **Big plain tiles** have few corners, and close to the floor there was no speed at all. **Fixed in simulation** (§160,
+   `flow/joints.py`): all the joints in the picture are fitted at once. The same section takes out the extra shift a turn
+   gives the picture's edges, which the gyro gains used to stand in for; they are -1.0 now, in air and in water.
+7. **A floor that repeats** (mosaic, bricks) gave speeds a whole tile off. **Fixed in simulation** (§162, `flow/same_tile.py`):
+   a sudden change of speed is checked on two pictures taken so close together that no tile can have passed. It needs the
+   camera's own rate; at 30 pictures a second it is silent instead.
+8. **A dark sheet laid on the floor** has nothing to track. In shade its creases give the speed (§163, `Joints(light=True)`).
+   In sun nothing does, and the board carries the leg on its own model for up to 3 s.
+9. **The height** multiplies all of it. In order of trust, whichever is tightest: the tiles' joints (§161, `flow/tile_pitch.py`,
+   needs `tile_m`: tape the distance between the joints that run **unbroken**), a dive (§140, needs nothing typed), the course's
+   surveyed floor at a known position (`start_at`), the typed pool depth. A tile height outside the pool's own depths is refused.
 
 ## 4. When the camera drops: dead reckoning on the board (4ch.9 to 4ch.17)
 

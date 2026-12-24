@@ -12,6 +12,12 @@ Construction needs an rclpy.Node so we can attach the subscription —
 the factory passes one in. If you build this outside a node (e.g. in a
 test), pass node=None and the source raises on construction with a
 helpful message.
+
+A topic can also stand in for a USB camera (`compressed`, asked for with a
+`topic:/name` device path): it carries the JPEGs that camera would have sent.
+They are decoded in `read()`, newest only and in the caller's thread, and
+passed on as `meta.jpeg`, exactly as the V4L2 mailbox does, so everything
+after the camera runs as on the vehicle. The simulator is that publisher.
 """
 
 from __future__ import annotations
@@ -44,14 +50,14 @@ class RosTopicCamera(Camera):
 
     def __init__(self, *, node, topic, frame_id='ros_cam', name='ros_topic',
                  expected_width=0, expected_height=0, expected_fps=30.0,
-                 logger=None):
+                 compressed=False, mono=False, logger=None):
         if node is None:
             raise ValueError(
                 "ros_topic camera needs node=<rclpy.node.Node>. "
                 "Use this source from a ROS node (camera_node), not from "
                 "plain Python scripts.")
 
-        from sensor_msgs.msg import Image
+        from sensor_msgs.msg import CompressedImage, Image
         from rclpy.qos        import qos_profile_sensor_data
 
         self.name      = str(name)
@@ -61,7 +67,9 @@ class RosTopicCamera(Camera):
         self._log      = logger
 
         self._lock        = threading.Lock()
-        self._latest      = None     # (np.ndarray, t_mono, w, h, t_wall)
+        self._landed      = threading.Event()
+        self._mono        = bool(mono)
+        self._latest      = None     # (frame or JPEG bytes, t_mono, w, h, t_wall)
         self._consumed_at = -1.0     # t_mono of the last frame we returned
         self._idx         = 0
         self._refused_stamps = 0
@@ -81,12 +89,19 @@ class RosTopicCamera(Camera):
         # BEST_EFFORT subscribers accept BOTH kinds of publisher, so this is
         # strictly more permissive -- it does not trade away a real source.
         self._sub = node.create_subscription(
-            Image, self._topic, self._on_image, qos_profile_sensor_data)
+            *((CompressedImage, self._topic, self._on_jpeg) if compressed
+              else (Image, self._topic, self._on_image)), qos_profile_sensor_data)
 
         if self._log:
             self._log.info(f"[CAM  ] subscribed to ros image topic {self._topic!r}")
 
     def _on_image(self, msg) -> None:
+        self._take(msg, lambda: image_msg.to_array(msg, 'bgr8'))
+
+    def _on_jpeg(self, msg) -> None:
+        self._take(msg, lambda: bytes(msg.data))
+
+    def _take(self, msg, unpack) -> None:
         mono, wall = time.monotonic(), time.time()
         stamp = header_seconds(msg)
         age = wall - stamp
@@ -100,12 +115,13 @@ class RosTopicCamera(Camera):
                     'headers must be on this host wall clock')
             return
         try:
-            frame = image_msg.to_array(msg, 'bgr8')
+            frame = unpack()
         except Exception as exc:
             if self._log:
                 self._log.warning(f"[CAM  ] image convert failed: {exc!r}")
             return
-        h, w = frame.shape[:2]
+        h, w = ((self._exp_h, self._exp_w) if isinstance(frame, bytes)
+                else frame.shape[:2])
         with self._lock:
             # Decode completion and arrival order need not be capture order.
             # Compare source stamps, not a wall-to-monotonic mapping that can
@@ -116,6 +132,16 @@ class RosTopicCamera(Camera):
             # One instant on both clocks: the header (wall) and the staleness
             # checks (monotonic) describe the same moment.
             self._latest = (frame, mono - age, w, h, stamp)
+        self._landed.set()
+
+    def wait_new(self, timeout: float) -> None:
+        self._landed.wait(timeout)
+        self._landed.clear()
+
+    def _decode(self, payload: bytes):
+        import cv2
+        return cv2.imdecode(np.frombuffer(payload, np.uint8),
+                            cv2.IMREAD_GRAYSCALE if self._mono else cv2.IMREAD_COLOR)
 
     def read(self) -> Tuple[Optional[np.ndarray], FrameMeta]:
         with self._lock:
@@ -125,6 +151,14 @@ class RosTopicCamera(Camera):
             return None, FrameMeta(frame_index=self._idx, fresh=False)
         frame, t_mono, w, h, t_wall = snap
         fresh = t_mono > consumed_at
+        jpeg = b''
+        if fresh and isinstance(frame, bytes):
+            jpeg, frame = frame, self._decode(frame)
+            if frame is None:                        # not a picture: skipped, never served
+                with self._lock:
+                    self._consumed_at = t_mono
+                return None, FrameMeta(frame_index=self._idx, fresh=False)
+            h, w = frame.shape[:2]
         if fresh:
             self._idx += 1
             with self._lock:
@@ -136,6 +170,7 @@ class RosTopicCamera(Camera):
             width=w,
             height=h,
             fresh=fresh,
+            jpeg=jpeg,
         )
         # A frame already served is not returned again, as the Camera contract says.
         return (frame if fresh else None), meta

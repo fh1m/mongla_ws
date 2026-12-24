@@ -331,6 +331,8 @@ def test_the_floor_read_is_drawn_as_the_grid_and_the_lane_it_says():
     assert {round(p.y) for p in lane.points} == {270}       # centre 240, +30 along +y
     words = ' '.join(t.text for t in a.texts)
     assert 'tiles 64 px' in words and '1.25 m above' in words and 'lane 0 deg' in words
+    joints = floor_annotate(FloorRead(width=640, height=480, tiles=True, period_px=180.0, tile_height_m=1.0))
+    assert 'tiles 180 px' in joints.texts[0].text, 'read joint by joint: no grid, and no crash'
     empty = floor_annotate(FloorRead(width=640, height=480))
     assert not empty.points and 'none read' in empty.texts[0].text
     # Each line in the colour of what it names: no tiles beside a lane read

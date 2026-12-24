@@ -528,7 +528,8 @@ def floor_annotate(read) -> ImageAnnotations:
         h = read.tile_height_m
         words.append((f'tiles {read.period_px:.0f} px'
                       + (f'  {h:.2f} m above' if h == h else '  no tile size')
-                      + f'  grid {read.grout_normal_deg[0] % 90:.0f} deg', GROUT[0]))
+                      # Tiles read joint by joint come with no grid of their own.
+                      + (f'  grid {read.grout_normal_deg[0] % 90:.0f} deg' if read.grout_normal_deg else ''), GROUT[0]))
     else:
         words.append(('tiles: none read', INK_2))
     if read.lane:

@@ -17,6 +17,7 @@ pytest.importorskip('sensor_msgs.msg')
 
 from arati_vision.flow.flow_checks import FlowChecksMixin  # noqa: E402
 from arati_vision.flow.flow_dive import FlowDiveMixin  # noqa: E402
+from arati_vision.flow.flow_floor import FlowFloorMixin  # noqa: E402
 from arati_vision.flow.flow_frame import FlowFrameMixin  # noqa: E402
 from arati_vision.flow.flow_publish import FlowPublishMixin  # noqa: E402
 from arati_vision.flow.flow_setup import FlowSetupMixin  # noqa: E402
@@ -27,7 +28,7 @@ from arati_vision.flow.flow_velocity import flow_velocity  # noqa: E402
 from arati_vision.optics import RefractiveRectifier  # noqa: E402
 
 
-class _Node(FlowDiveMixin, FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowPublishMixin):
+class _Node(FlowFloorMixin, FlowDiveMixin, FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowPublishMixin):
     def __init__(self):
         self._pool_depth, self._floor_pts = 2., []
         self._depth_m = self._depth_t = None

@@ -51,7 +51,7 @@ def _flow(t, vx, vy, frame=None):
     pub._window = lambda t_, dt: FlowPublishMixin._window(pub, t_, dt)
     pub._stamp_for = lambda t_, dt: FlowPublishMixin._stamp_for(pub, t_, dt)
     m = FlowPublishMixin._velocity_message(
-        pub, SimpleNamespace(vx=vx, vy=vy, low_motion=False), t, 50, 1.0, 0.5, 0.02, 0.0)
+        pub, SimpleNamespace(vx=vx, vy=vy, low_motion=False), t, 50, 1.0, 0.5, 0.02, (0.0, 0.0))
     if frame is not None:
         m.header.frame_id = frame
     return m

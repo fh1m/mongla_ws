@@ -189,8 +189,17 @@ def detect_corners(gray, *, want: int = 80, max_corners: int = 200,
     return best.reshape(-1, 1, 2).astype(np.float32)
 
 
+def _from(a, b, pts, guess, lk_params):
+    """LK from picture `a` to `b`, looking first where `guess` (px) says the points went."""
+    import cv2
+    if guess is None:
+        return cv2.calcOpticalFlowPyrLK(a, b, pts, None, **lk_params)[:2]
+    at = (np.asarray(pts, np.float32) + np.asarray(guess, np.float32)).astype(np.float32)
+    return cv2.calcOpticalFlowPyrLK(a, b, pts, at, flags=cv2.OPTFLOW_USE_INITIAL_FLOW, **lk_params)[:2]
+
+
 def forward_backward_error(prev_gray, next_gray, prev_pts, next_pts,
-                           lk_params) -> Optional["np.ndarray"]:
+                           lk_params, guess=None) -> Optional["np.ndarray"]:
     """Per-point round-trip error in px: track forward, then track back.
 
     LK does not report its own failures honestly. `status=1` means the
@@ -208,11 +217,9 @@ def forward_backward_error(prev_gray, next_gray, prev_pts, next_pts,
 
     Returns per-point |p0 - p0_roundtrip|, or None if it cannot be computed.
     """
-    import cv2
     if prev_pts is None or next_pts is None:
         return None
-    back, st_b, _ = cv2.calcOpticalFlowPyrLK(next_gray, prev_gray,
-                                             next_pts, None, **lk_params)
+    back, st_b = _from(next_gray, prev_gray, next_pts, None if guess is None else -guess, lk_params)
     if back is None:
         return None
     p0 = np.asarray(prev_pts, dtype=np.float64).reshape(-1, 2)
@@ -249,9 +256,9 @@ class ChainedTracks:
         # sliding window. Only what a window can still start from is kept.
         self._history = [] if points is None else [(float(t), self._cur.copy(), gray)]
 
-    def step(self, gray, lk_params, fb_px: float, t: Optional[float] = None) -> None:
-        """Track the live points from the last frame into `gray`, taken at `t`."""
-        import cv2
+    def step(self, gray, lk_params, fb_px: float, t: Optional[float] = None, guess=None) -> None:
+        """Track the live points from the last frame into `gray`, taken at `t`; `guess` (px) is where
+        they are looked for first."""
         if t is not None:
             self.stepped = float(t)
         if self._cur is None or not self._alive.any():
@@ -259,13 +266,13 @@ class ChainedTracks:
             return
         idx = np.flatnonzero(self._alive)
         pts = self._cur[idx]
-        nxt, st, _ = cv2.calcOpticalFlowPyrLK(self._prev, gray, pts, None, **lk_params)
+        nxt, st = _from(self._prev, gray, pts, guess, lk_params)
         if nxt is None or st is None:
             self._alive[:] = False
             return
         ok = np.asarray(st).reshape(-1).astype(bool)
         if fb_px > 0.0:
-            fb = forward_backward_error(self._prev, gray, pts, nxt, lk_params)
+            fb = forward_backward_error(self._prev, gray, pts, nxt, lk_params, guess)
             ok &= fb is not None and (fb <= fb_px)
         self._cur[idx] = nxt
         self._alive[idx[~ok]] = False

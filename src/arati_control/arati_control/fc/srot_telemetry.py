@@ -545,7 +545,7 @@ class SrotTelemetry:
         st = self._statustext()
         return st or None
 
-    def get_angular_rates(self):
+    def get_angular_rates(self, att_msg=None):
         """Body-frame angular rates (rad/s) from ATTITUDE:
         {'roll_rate','pitch_rate','yaw_rate','age_s'} or None. The manager's
         _imu_rates_tick reads the *_rate keys, so they MUST match exactly.
@@ -569,8 +569,11 @@ class SrotTelemetry:
 
         `board_ms` is None when the field is absent, never 0 -- absence is not
         the boot instant.
+
+        `att_msg`: one ATTITUDE as the reader thread queued it. Omitted, the
+        one-slot cache is read, which holds only the newest of a burst.
         """
-        att = self._cache('ATTITUDE')
+        att = self._cache('ATTITUDE') if att_msg is None else att_msg
         if att is None:
             return None
         # ABSENCE, not zeros. A dead BNO streams exact 0.0 rates (measured), and

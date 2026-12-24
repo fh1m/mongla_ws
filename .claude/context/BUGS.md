@@ -1895,6 +1895,42 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-203: one crossing of two joints gave a speed up to 9 cm/s wrong, and said it was sure `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+A crossing looks the same when it grows round itself, so `flow/joints.py` traded growth for a shift. The fit is now told the growth
+the depth sensor saw and the turn the gyro saw. measured-bars 163. `test_joints.py`.
+
+### B-202: over a floor that repeats, the board was sent speeds a whole tile off `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+Over 25 mm mosaic 9 to 23 % of the speeds were 20 to 80 cm/s wrong. `bottom-tracking.md` had called it no risk at our speeds.
+`flow/same_tile.py`, measured-bars 162. `test_same_tile.py`.
+
+### B-201: a crash in a Batighor viewer stopped the whole launch, the manager included `REPRODUCED 2026-12-24` **FIXED IN HOST TESTS**
+
+The overlay node raised on a floor read with no grid. Its restart asked for `bag_clock`, an argument of the included launch file, which is
+gone once the include is over; launch raised inside its own loop and shut everything down. `launch_respawn` now restarts a process with
+the arguments it first started with, and the overlay draws such a read.
+`test_a_dead_process_restarts_three_times.py` has the included file; it fails on the old helper.
+
+### B-200: no camera speed low over big tiles, and a share of the hull's rocking in every reading `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+Over the SAUVC arena's floor, 0.62 m up, the board had a speed 7 % of the time; 1 m up, 44 %, and 38 % of the readings were over
+2 cm/s off with a rocking hull. Too few corners on plain tiles, and a fit that took the bend of a turn for travel, which the bench
+rig's gyro gains (-1.102, -1.024) had been absorbing for one lens in air. `flow/joints.py`, `flow_math.unbend`, gains -1.0;
+measured-bars 160. `test_joints.py`.
+
+### B-199: the camera's speed was corrected with a gyro sample that was already old `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+The manager published the board's turn rates from a 50 Hz timer that sent the newest one it had. Several ATTITUDE messages often
+arrive together, so some samples were never published and the others waited for the timer. In the pool logs of 2026-12-18 a sample
+was 33 ms old at the middle and 60 ms at 95 of 100 when the link delivered it, and 55 and 90 ms when the topic carried it. On a
+rocking hull that is enough to leave part of the turn in the camera's speed.
+
+Now every sample is queued with its own board time and goes out as it arrives (`node_telemetry._imu_rates_tick`, woken by a guard
+condition). The board no longer lets diagnostics go ahead of it on the wire (srot #258). In the simulator the topic is 5 ms late at
+the middle and 20 ms at 95 of 100. `arati_manager/test/test_imu_every_sample.py` fails on the old timer. The Pi's own figure is
+still to be taken.
+
 ### B-198: one plain named value after a packed one ended the manager's reader `REPRODUCED 2026-12-24` **FIXED IN HOST TESTS**
 
 The first run of the manager on the simulated board (`Compasless/arati_sim`, Hengla itself) gave `MAVLink reader fault`

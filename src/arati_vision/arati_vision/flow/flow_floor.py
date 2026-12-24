@@ -1,13 +1,28 @@
 """FlowVelocityNode, part 3 of 5: what the floor itself says -- tile grid heading and lane lines.
 """
 import math
+import time
+
 from sensor_msgs.msg import Range
 
 from arati_interfaces.msg import FloorHeading
 
+from .flow_constants import HEIGHT_STALE_S
+from .flow_dive import DIVE_VZ_MS
+from .joints import Joints
+
+NEAREST_FLOOR_M = 0.1          # nearer than this a "tile" is a mosaic's moire, not a joint
+TILE_SIGMA_FRAC = 0.02         # a read's height is within 1.4 % 19 times in 20 (measured-bars §161), and the tape
+FLOOR_CHANGES_MS = 0.02        # how fast the floor may fall away: 0.3 m/s along a pool that slopes 0.7 m in 17.5
+TILES_KEPT_S = 10.0
+POOL_ROOM_M = 0.2              # a floor this far outside the pool's own depths is not the pool's
+
 
 class FlowFloorMixin:
     """Methods of `FlowVelocityNode`; see `flow_node.py` for the node."""
+
+    _floor_joints = _tiles_floor = None
+    _tiles_refused = False
 
     def _read_the_floor(self, gray, t: float) -> None:
         """Read the tile grating, at a low rate, and keep what it says.
@@ -43,6 +58,15 @@ class FlowFloorMixin:
         g = measure(gray, decimate=self._tile_decimate)
         if self._read is not None and g is not None:
             self._read['grating'] = g
+        f_px = self._f_px
+        if g is None and f_px and f_px > 0.0:
+            # Tiles too big for the grating: their joints, one by one.
+            if self._floor_joints is None:
+                self._floor_joints = Joints(0.0, self._true_points)
+            g = self._floor_joints.tiles(gray, self._focals(), self._middle(gray.shape),
+                                         self._fresh_height(time.monotonic()))
+            if self._read is not None and g is not None:
+                self._read['joints'] = g
         if g is None:
             # The common case on an untiled floor, and NOT an error. Clearing
             # rather than holding: a stale height is worse than no height,
@@ -51,7 +75,6 @@ class FlowFloorMixin:
             self._tile_angle = None
             self._say_the_read(gray, t)
             return
-        f_px = self._f_px
         if not f_px or f_px <= 0.0:
             self._tile_height = None
             self._say_the_read(gray, t)
@@ -59,10 +82,11 @@ class FlowFloorMixin:
         h = g.height_m(f_px, self._tile_m)
         # Only a finite positive height is kept: `_evaluate` prefers this one
         # over the depth path, so a NaN here would replace a good height.
-        self._tile_height = h if (math.isfinite(h) and h > 0.0) else None
+        self._tile_height = h if (math.isfinite(h) and h >= NEAREST_FLOOR_M and self._in_the_pool(h)) else None
         self._tile_height_stamp = t
         self._tile_angle = g.heading_deg()
         if self._tile_height is not None:
+            self._keep_the_floor(self._tile_height)
             r = Range()
             r.header.stamp.sec = int(t)
             r.header.stamp.nanosec = int((t - int(t)) * 1e9)
@@ -99,6 +123,44 @@ class FlowFloorMixin:
                     f'{chk.confidence:.2f}). The floor needs no pool_depth_m '
                     f'and is preferred -- check pool_depth_m and the tile_m '
                     f'you set.')
+
+    def _in_the_pool(self, height: float) -> bool:
+        """Whether a floor this far down is one the pool can have, where its depths are known.
+
+        Creases, bricks and a mosaic have a spacing of their own, and `tile_m` is not theirs.
+        """
+        lo, hi = self._pool_lo, self._pool_hi
+        if self._depth_m is None or not (math.isfinite(lo) and math.isfinite(hi)):
+            return True
+        floor = height + abs(self._depth_m) + (self._lens_below_baro or 0.0)
+        good = lo - POOL_ROOM_M <= floor <= hi + POOL_ROOM_M
+        if not good and not self._tiles_refused:
+            self._tiles_refused = True
+            self.get_logger().warning(
+                f'[FLOW ] the floor\'s lines taken for {self._tile_m:.3f} m tiles put it {floor:.2f} m down, and the '
+                f'pool is {lo:.2f} to {hi:.2f} m deep: not those tiles, so not used for the height.')
+        return good
+
+    def _keep_the_floor(self, height: float) -> None:
+        """What a read says of the pool's depth here, for the seconds until the next one.
+
+        Sunlight or a lane line can hide the joints for a while; the depth sensor carries the
+        height meanwhile. Not on the way down: the depth is a little later than the picture.
+        """
+        now, vz = time.monotonic(), self._vz_down()
+        if (self._depth_m is None or self._depth_t is None or now - self._depth_t > HEIGHT_STALE_S
+                or (vz is not None and abs(vz) >= DIVE_VZ_MS)):
+            return
+        self._tiles_floor = (height + abs(self._depth_m) + (self._lens_below_baro or 0.0),
+                             TILE_SIGMA_FRAC * height, now)
+
+    def _floor_by_tiles(self, now: float):
+        """(floor depth, sigma) from the last tiles read, while the hull cannot be far from them."""
+        if self._tiles_floor is None:
+            return None
+        floor, sigma, at = self._tiles_floor
+        age = now - at
+        return (floor, math.hypot(sigma, FLOOR_CHANGES_MS * age)) if 0.0 <= age <= TILES_KEPT_S else None
 
     def _read_the_lane(self, gray, t: float) -> None:
         """Publish the lane line's heading, modulo 180, or nothing.
@@ -150,8 +212,10 @@ class FlowFloorMixin:
             m.tiles, m.period_px, m.strength = True, float(g.period_px), float(g.strength)
             m.grout_normal_deg = [float(n) for n, _ in fam]
             m.grout_offset_px = [float(o) for _, o in fam]
-            if self._tile_height is not None:
-                m.tile_height_m = float(self._tile_height)
+        elif (seen := read.get('joints')) is not None:
+            m.tiles, m.period_px, m.strength = True, float(seen.pitch * self._f_px), 1.0
+        if m.tiles and self._tile_height is not None:
+            m.tile_height_m = float(self._tile_height)
         if line is not None:
             d, off = lane_axis(line.angle_deg, line.offset_px, self._tile_decimate, (w, h))
             m.lane, m.lane_direction_deg, m.lane_offset_px = True, float(d), float(off)
