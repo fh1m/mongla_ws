@@ -1895,6 +1895,15 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-198: one plain named value after a packed one ended the manager's reader `REPRODUCED 2026-12-24` **FIXED IN HOST TESTS**
+
+The first run of the manager on the simulated board (`Compasless/arati_sim`, Hengla itself) gave `MAVLink reader fault`
+on every message from the first second. `packed_names.follow` put its message into pymavlink's cache by hand, without
+the per-name table pymavlink keeps there, so the next plain NAMED_VALUE_FLOAT raised, and so did every one after it.
+The board sends both forms while it tells its names. Merged in #861, never deployed. The test had left the plain values
+out of its stream; with them in, it also showed that a .tlog read by type stepped over every packed value.
+`test_packed_names_match_the_board.py`.
+
 ### B-197: a flare was seen only from 0.9 m, and not at all 0.4 m to the side `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 
 A 16 mm pole is under a model's 10 px beyond 0.9 m, so the flares stayed off by default. **Fixed:** the detector node adds up

@@ -75,7 +75,9 @@ def follow(conn, ask=None):
     def recv_msg():
         if waiting:
             msg = waiting.popleft()
-            conn.messages['NAMED_VALUE_FLOAT'] = msg
+            # pymavlink's own way in: it keeps every name's last value beside the newest, and fails for
+            # good on the next plain value if they are missing (BUGS.md B-198).
+            mavutil.add_message(conn.messages, 'NAMED_VALUE_FLOAT', msg)
             return msg
         msg = receive()
         if msg is None or msg.get_type() != 'TUNNEL' or msg.payload_type not in (VALUES, NAMES):
@@ -91,6 +93,13 @@ def follow(conn, ask=None):
             ask()
         return msg
 
+    if hasattr(conn, 'skip_to_type'):   # a log goes straight to the next message of the type asked for
+        skip = conn.skip_to_type
+
+        def skip_to_type(wanted):
+            if not waiting:             # moving on now would step over a frame
+                skip(wanted | {'TUNNEL'} if 'NAMED_VALUE_FLOAT' in wanted else wanted)
+        conn.skip_to_type = skip_to_type
     conn.recv_msg = recv_msg
     conn.packed_names = names
     return conn
