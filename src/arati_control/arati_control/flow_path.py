@@ -172,6 +172,7 @@ class Travel:
     run: int = 0
     heading_deg: float = math.nan
     start_heading_deg: float = math.nan
+    held_deg: float = math.nan           # the heading the board holds; NaN while it holds none
     vx_mps: float = math.nan
     vy_mps: float = math.nan
     age_s: float = math.nan
@@ -201,10 +202,14 @@ class Travel:
 
     def since(self, mark: 'Travel') -> 'Leg | None':
         """Driven since `mark`, along and across the heading held at it. None
-        when the path restarted in between: the two do not share an origin."""
+        when the path restarted in between: the two do not share an origin.
+
+        The bow swings some 10 degrees about the heading held, and a leg goes along the
+        latter: read off the bow, a straight 3.7 m was reported as 0.75 m to the side."""
         if self.run != mark.run or not self.samples:
             return None
-        dn, de, h = self.x_m - mark.x_m, self.y_m - mark.y_m, math.radians(mark.heading_deg)
+        dn, de, h = self.x_m - mark.x_m, self.y_m - mark.y_m, math.radians(
+            mark.held_deg if math.isfinite(mark.held_deg) else mark.heading_deg)
         return Leg(forward_m=dn * math.cos(h) + de * math.sin(h),
                    right_m=de * math.cos(h) - dn * math.sin(h),
                    distance_m=math.hypot(dn, de), length_m=self.length_m - mark.length_m,

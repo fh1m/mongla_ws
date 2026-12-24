@@ -4,6 +4,8 @@ The frame and the detection are what the ladder ticks on, so they are kept
 together: `_on_img` and `submit_frame` hand a frame in, `_on_det` takes the
 detector's answer and pairs it with the frame it was computed on.
 """
+import time
+
 import cv2
 
 from arati_vision.stamps import capture_monotonic
@@ -230,6 +232,9 @@ class LockFramesMixin:
                 self._det_dt = (dt if self._det_dt is None
                                 else 0.9 * self._det_dt + 0.1 * dt)
             self._det_msg_t = t
+            # Up at once, down slowly: close to the p95 of the last two seconds.
+            late, was = time.monotonic() - t, self._det_late
+            self._det_late = late if was is None or late > was else was + 0.03 * (late - was)
             if best is None:
                 self._det_box, self._det_conf = None, 0.0
             else:

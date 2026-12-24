@@ -8,6 +8,7 @@ read the same as a lost gate. Only an estimated crossing admits later tasks,
 and the name it was earned under reaches the note.
 """
 import contextlib
+import logging
 from types import SimpleNamespace as NS
 
 import pytest
@@ -31,7 +32,7 @@ _vision_result = _VisionResult
 
 class _Hull:
     def __init__(self, moved):
-        self.calls, self.notes = [], {}
+        self.calls, self.notes, self.log = [], {}, logging.getLogger('t')
         hull = self
 
         class _V:

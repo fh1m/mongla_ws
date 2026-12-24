@@ -202,6 +202,8 @@ class YoloDetector(Detector):
         self._iou     = float(iou)
         self._imgsz   = int(imgsz)
         self._half    = bool(half) and self._device.startswith('cuda')
+        # Said only when it is on: naming it at all prints a deprecation warning a picture.
+        self._fp16    = {'half': True} if self._half else {}
         # Cap on post-NMS detections per frame. Bounds the NMS topk + the Python
         # per-box loop so a textured target spraying many candidates can't tank a
         # frame. ponytail: 100 is generous headroom over any real RoboSub frame;
@@ -267,7 +269,7 @@ class YoloDetector(Detector):
             try:
                 self._model.predict(
                     dummy, conf=self._conf, iou=self._iou, imgsz=self._imgsz,
-                    device=self._device, half=self._half, max_det=self._max_det,
+                    device=self._device, max_det=self._max_det, **self._fp16,
                     verbose=False)
             except Exception as exc:
                 if self._log:
@@ -287,7 +289,7 @@ class YoloDetector(Detector):
         results = self._model.predict(
             frame_bgr,
             conf=self._conf, iou=self._iou, imgsz=self._imgsz,
-            device=self._device, half=self._half, max_det=self._max_det,
+            device=self._device, max_det=self._max_det, **self._fp16,
             verbose=False)
         if not results:
             return []

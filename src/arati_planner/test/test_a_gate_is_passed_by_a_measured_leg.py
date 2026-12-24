@@ -14,13 +14,15 @@ import pytest
 from arati_control.flow_path import Leg
 from arati_interfaces.action import Move
 from arati_planner.client import MoveFailed, MoveRejected
-from arati_planner import swim
+from arati_planner import swim, vision_dsl
 from arati_planner.vision_dsl import VisionResult, _VisionDSL
 
 R = Move.Result
 
 
 class _Travel:
+    samples = 0         # no places on it: lining up is `align`'s here, and `stand.py`'s in its own tests
+
     def __init__(self, at):
         self.at = at
 
@@ -34,14 +36,17 @@ class _Hull:
 
     def __init__(self, legs, seen_m=2.0, camera_sees=True):
         self.legs, self.seen_m, self.sees = list(legs), seen_m, camera_sees
-        self.log, self.at, self.sent = logging.getLogger('t'), 0.0, []
+        self.log, self.at, self.sent, self.near_m = logging.getLogger('t'), 0.0, [], seen_m
 
     def range_to(self, name, camera, width_m):
         self.ranged = (name, camera, width_m)
-        return (self.seen_m, 0.01) if self.seen_m else None
+        return (self.seen_m - self.at, 0.01) if self.seen_m else None
 
     def focal_px(self, width_px, camera):
         return 1.2 * width_px
+
+    def image_width(self, camera):
+        return 640.0
 
     def _calibrated(self, camera):
         return True
@@ -61,6 +66,7 @@ class _Hull:
 
     def move_forward(self, seconds, gain):
         self.sent.append(('timed', round(seconds, 1)))
+        self.at += seconds * swim.clock_mps(gain)
 
 
 @pytest.fixture
@@ -91,10 +97,35 @@ def test_the_leg_is_the_range_to_the_gate_and_one_metre(fly):
     assert hull.ranged == ('gate', 'forward', 1.5)
 
 
-def test_a_box_gone_again_is_ranged_by_the_fill_it_was_centred_at(fly):
-    hull = _Hull([(0, None)], seen_m=None)
+def test_it_closes_in_by_a_measured_leg_and_centres_again_before_the_last(fly):
+    """On thrust it coasted 0.7 m past its stop, and a gate that near is out of the picture."""
+    hull = _Hull([(0, None)] * 2, seen_m=10.0)
     assert fly(hull)
-    assert hull.sent[1] == ('leg', round(1.5 * 1.2 / 0.75 + 1.0, 2))
+    stand = 1.5 * 1.2 / 0.55
+    assert hull.sent[:4] == ['align', ('leg', round(10.0 - stand, 2)), 'align', ('leg', round(stand + 1.0, 2))]
+
+
+def test_a_gate_lost_after_the_way_in_is_passed_on_its_last_range(fly, monkeypatch):
+    hull = _Hull([(0, None)] * 2, seen_m=10.0)
+    near = [VisionResult(True, 'ALIGNED', saw_target=True), VisionResult(False, 'LOST')]
+    real = monkeypatch.setattr
+    monkeypatch.setattr = lambda who, what, how: real(who, what, how if what != 'align' else (
+        lambda s, *a, **k: hull.sent.append('align') or near.pop(0)))
+    assert fly(hull) and hull.at == pytest.approx(11.0)
+
+
+def test_one_picture_with_half_the_gate_does_not_send_it_far(fly):
+    """A pole in front cut the gate's box in two: 44 pixels of a 294 pixel gate."""
+    hull = _Hull([(0, None)], seen_m=2.0)
+    looks = iter([13.0, 2.0, 2.0, None, 2.0, 2.0, 13.0])
+    hull.range_to = lambda name, camera, width_m: (lambda r: r and (r, 0.01))(next(looks))
+    assert fly(hull) and hull.sent[1] == ('leg', 3.0)
+
+
+def test_a_box_gone_again_is_not_driven_at(fly):
+    hull = _Hull([], seen_m=None)
+    res = fly(hull)
+    assert not res and res.reason == 'LOST' and hull.sent == ['align']
 
 
 def test_a_gate_never_centred_is_not_driven_at(fly):
@@ -137,7 +168,7 @@ def test_time_up_part_way_ends_on_a_clock_and_claims_nothing(fly, monkeypatch):
     hull.move_distance = lambda real=hull.move_distance, **k: (_wait(0.06), real(**k))
     res = fly(hull)
     assert not res and res.reason == 'COMMIT_UNVERIFIED' and res.committed
-    assert hull.sent[2] == ('timed', 12.5)
+    assert [s[0] for s in hull.sent[2:-1]] == ['timed'] * 3 and hull.sent[-1][0] == 'row'
 
 
 def test_a_denial_after_part_of_the_leg_never_starts_a_second_pass(fly):
@@ -179,9 +210,18 @@ class _Turns(_Hull):
 
     def __init__(self, legs, heading=350.0, seen_on_look=None):
         super().__init__(legs)
-        self.heading, self.looks, self.seen_on_look = heading, 0, seen_on_look
+        self.heading, self.looks, self.seen_on_look, self.tell = heading, 0, seen_on_look, None
 
-    def head(self):
+    def tell_detections(self, camera, told):
+        self.tell = told
+
+    def travel_at(self, t):
+        return NS(heading_deg=self.heading)
+
+    def _bearing_deg(self, camera, box):
+        return box[1]
+
+    def held_heading(self):
         return self.heading
 
     def yaw_right(self, by):
@@ -217,6 +257,37 @@ def test_a_sighting_to_the_side_ends_the_look_there_and_the_lane_is_found_again(
     assert hull.sent == [('turn', -57)] and hull.heading == 350.0
 
 
+def test_it_turns_to_what_it_saw_and_not_only_stops():
+    """The full mission of 2026-12-25: a flare came in at the picture's edge, the stop lost it, nine times."""
+    hull = _Turns([(0, None)] * 2, seen_on_look=1)
+    ahead = _ahead(hull, 4.0, look_deg=40.0)
+    ahead(hull, hull.seen)
+    hull.tell(1.0, [('flare_red', -35.0, 0, 3.0, 9, 0.9), ('flare_red', -33.0, 0, 8.0, 9, 0.6), ('gate', 0.0, 0, 90.0, 9, 0.9)])
+    ahead.toward('Flare_Red')
+    assert hull.sent[-1] == ('turn', -33) and hull.heading == pytest.approx(357.0), 'the wider of the two'
+    ahead.toward('flare_blue')
+    assert hull.sent[-1] == ('turn', -33), 'never seen: nowhere to turn'
+
+
+def test_a_look_that_came_to_nothing_is_not_made_twice_from_one_place():
+    hull = _Turns([(0, None)] * 4, seen_on_look=1)
+    ahead = _ahead(hull, 4.0, look_deg=40.0)
+    ahead(hull, hull.seen)                      # to the right, and it was nothing
+    hull.sent, hull.seen_on_look = [], 0
+    ahead(hull, hull.seen)
+    assert hull.sent == [('turn', -80), ('look', 310), ('turn', 40), ('leg', 1.0)]
+    hull.sent = []
+    ahead(hull, hull.seen)
+    assert hull.sent[:2] == [('turn', 40), ('look', 30)], 'a metre on, both sides are new'
+
+
+def test_a_search_that_keeps_the_heading_never_turns_to_a_sighting():
+    hull = _Turns([(0, None)] * 2)
+    ahead = _ahead(hull, 4.0)
+    ahead.toward('gate')
+    assert hull.sent == [] and hull.tell is None
+
+
 def test_without_a_heading_it_only_goes_ahead():
     hull = _Turns([(0, None)] * 2, heading=float('nan'))
     _ahead(hull, 1.0, look_deg=40.0)(hull)
@@ -244,11 +315,26 @@ def test_without_a_camera_path_it_counts_what_it_asked_for():
 def test_a_board_without_measured_legs_searches_on_a_clock_and_is_not_asked_again(monkeypatch):
     monkeypatch.setattr(swim, 'REFUSED_FOR_S', 0.0)
     hull = _Hull([(0.0, _stop(R.DENIED))], camera_sees=False)
-    ahead = _ahead(hull, 3.5, timed_mps=0.5)
+    ahead = _ahead(hull, 3.5)
     ahead(hull)
     ahead(hull)
     ahead.finish()
-    assert hull.sent == [('leg', 1.0), ('timed', 2.0), ('timed', 2.0), ('timed', 3.0)]
+    assert hull.sent == [('leg', 1.0), ('timed', 2.9), ('timed', 2.9), ('timed', 2.9), ('timed', 1.4)]
+
+
+def test_a_push_on_a_clock_ends_where_the_camera_says_and_not_the_clock():
+    """The hull goes twice as fast as the clock thinks: 6.9 m became 13.1 and passed a flare unseen."""
+    hull = _Hull([])
+    hull.move_forward = lambda seconds, gain: setattr(hull, 'at', hull.at + 2 * seconds * swim.clock_mps(gain))
+    assert swim.on_a_clock(hull, 6.9) == 0.0
+    assert 6.8 < hull.at < 6.9 + swim.PUSH_M
+
+
+def test_a_push_on_a_clock_stops_short_of_what_must_not_be_touched():
+    hull = _Hull([])
+    hull.move_forward = lambda seconds, gain: setattr(hull, 'at', hull.at + seconds * swim.clock_mps(gain))
+    clear = NS(look=lambda: None, blocked=lambda metres: hull.at + metres > 3.5)
+    assert swim.on_a_clock(hull, 6.0, clear=clear) == pytest.approx(3.0) and hull.at == pytest.approx(3.0)
 
 
 def test_the_range_uses_the_width_it_is_given():
@@ -262,3 +348,36 @@ def test_the_range_uses_the_width_it_is_given():
     two = WhereMixin.range_to(see, 'qual_gate', width_m=3.0)
     assert two[0] == pytest.approx(2 * one[0])
     assert 1.333 * 500 * 1.5 / 300 == pytest.approx(one[0], rel=0.08)
+
+
+@pytest.mark.parametrize('reads', [0.8, 0.9, 1.0, 1.15])
+def test_the_way_swum_corrects_a_gate_that_is_not_as_wide_as_told(fly, reads):
+    """The box reads 0.90 of the range at every range: the leg ended in the gate's plane, and the hull surfaced under it."""
+    hull = _Hull([(0, None)] * 4, seen_m=10.5)
+    hull.range_to = lambda name, camera, width_m, real=hull.range_to: tuple(reads * v for v in real(name, camera, width_m))
+    assert fly(hull)
+    assert hull.at == pytest.approx(11.5, abs=0.2), 'one metre beyond it, whatever the box reads'
+
+
+def test_a_way_in_that_used_the_time_up_still_gets_its_look_at_the_gate(fly, monkeypatch):
+    """Centring from 3.3 m aside took the time, so the hull went on the far range, and stopped in front of the gate."""
+    hull, looks, clock = _Hull([(0, None)] * 4, seen_m=10.5), [], [0.0]
+    hull.range_to = lambda name, camera, width_m, real=hull.range_to: tuple(0.9 * v for v in real(name, camera, width_m))
+    monkeypatch.setattr(vision_dsl._time, 'monotonic', lambda: clock[0])
+    real = monkeypatch.setattr
+
+    def look(s, *a, **k):
+        looks.append(k['duration'])
+        clock[0] += 59.0
+        return VisionResult(k['duration'] > 0.5, 'ALIGNED' if k['duration'] > 0.5 else 'TIMEOUT', saw_target=True, x_px=99.0)
+    monkeypatch.setattr = lambda who, what, how: real(who, what, look if what == 'align' else how)
+    assert fly(hull) and hull.at == pytest.approx(11.5, abs=0.2)
+    assert min(looks[1:]) == _VisionDSL.LOOK_S
+
+
+@pytest.mark.parametrize('x_px, goes', [(44.0, True), (-60.0, True), (120.0, False)])
+def test_a_bow_that_swings_in_front_of_the_gate_still_goes_through(fly, x_px, goes):
+    """44 px off, 3.3 m away, is 0.2 m in an opening of 1.5: it gave up there and swam on blind."""
+    hull = _Hull([(0, None)], seen_m=3.0)
+    assert bool(fly(hull, VisionResult(False, 'DRIFTED', saw_target=True, x_px=x_px))) is goes
+    assert hull.at == pytest.approx(4.0 if goes else 0.0)

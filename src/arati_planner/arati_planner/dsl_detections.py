@@ -79,6 +79,7 @@ class SeeMixin:
         t = float(st.sec) + float(st.nanosec) * 1e-9
         if t > 0.0:
             self._yaw_hist.append((t, y if math.isfinite(y) else None))
+        self._held_yaw = float(msg.held_yaw_deg)
 
     def _turned_since(self, camera: str) -> float:
         """Degrees the hull has turned since `camera`'s newest frame was
@@ -127,6 +128,20 @@ class SeeMixin:
         for rec in records:
             seen[rec[0]] = now                          # rec[0] = lowercased class
         self._det_warm.add(camera)
+        if stamp is not None:
+            for told in self.__dict__.get('_det_told', {}).get(camera, ()):
+                told(int(stamp.sec) + 1e-9 * int(stamp.nanosec), records)
+
+    def tell_detections(self, camera: str, told) -> None:
+        """Call `told(capture time, records)` with every picture from now on, during a move too.
+
+        A query reads the newest picture only, and a leg in progress asks nothing.
+        """
+        self._subscribe_detections(camera)
+        self.__dict__.setdefault('_det_told', {}).setdefault(camera, []).append(told)
+
+    def stop_telling(self, camera: str, told) -> None:
+        self._det_told[camera].remove(told)
 
     def _on_info(self, camera: str, msg) -> None:
         if msg.width and msg.height:

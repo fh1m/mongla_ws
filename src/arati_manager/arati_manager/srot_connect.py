@@ -129,7 +129,7 @@ _NAMED_GROUPS = (
                     'DTRIM_LRN')),
     ('move',       ('MV_STATE', 'MV_TYPE', 'MV_PROG', 'STUNT_PRG')),
     ('vehicle',    ('GAIN', 'KILL', 'LEAK', 'WTEMP', 'CURR', 'MAGACC', 'ATUNE',
-                    'COMP_SEEN', 'FRAME_ACT', 'ESC_PRES', 'USER_CAP')),
+                    'COMP_SEEN', 'FRAME_ACT', 'ESC_PRES', 'USER_CAP', 'HDG_HOLD')),
     # The ESP32-to-Pico link (rev 19-20 arm only on PIC_PROTO 3) and its ESCs:
     # ESC_WARN, RPM_DIR and RPM_REV are masks of outputs, RPM_CAP the RPM schema.
     ('thrusters',  ('PIC_SCHEMA', 'PIC_PROTO', 'PIC_TARGET', 'PIC_BACKND',

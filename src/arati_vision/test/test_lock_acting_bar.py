@@ -69,6 +69,7 @@ class _Stub:
         self._det_header = None
         self._det_msg_t = 0.0
         self._det_dt = None
+        self._det_late = None
         self._held_box, self._held_conf, self._held_t = None, 0.0, 0.0
         self._held_header = None
         self._lock_centre = None
@@ -191,6 +192,17 @@ def test_the_detector_cadence_is_read_off_capture_stamps():
         m.header.stamp.sec, m.header.stamp.nanosec = int(s), int((s % 1) * 1e9)
         _on_det(stub, m)
     assert stub._det_dt == pytest.approx(1 / 15.0, rel=0.02)
+
+
+def test_how_late_boxes_come_is_read_off_their_stamps():
+    """94 to 122 ms in the simulator: the fixed 48 ms called nine in ten of them late."""
+    import time
+    stub = _Stub(act_conf=0.5)
+    for late in (0.12, 0.09, 0.09, 0.09):
+        m, s = _msg(), time.time() - late
+        m.header.stamp.sec, m.header.stamp.nanosec = int(s), int((s % 1) * 1e9)
+        _on_det(stub, m)
+    assert 0.11 < stub._det_late < 0.13
 
 
 # --------------------------------------------------------------------------- #

@@ -7,10 +7,9 @@
 
 We do not chase the 50-POINT drum. It is identified acoustically -- "RJE
 International Pinger Model No. ULB-362B/45 kHz" -- and the rulebook gives it NO
-visual marking. The `drum_red_pinger` class in sauvc_sim.yaml is separable only
-because the simulator paints a yellow band on that model that no real drum has,
-so a detector trained on sim imagery would confidently tag an arbitrary red drum
-as the 50-pointer and drop into a 10-point one. No hydrophone is fitted. Blue is
+visual marking. An early detector had a `drum_red_pinger` class, separable only
+because the drawings it learnt from had a yellow band on that drum that no real one
+has: it would have tagged an arbitrary red drum as the 50-pointer. No hydrophone is fitted. Blue is
 the only drum a camera can actually tell apart, so blue is the target, and
 test_sauvc_target_acquisition.py fails if any mission ever steers on the pinger.
 
@@ -38,6 +37,7 @@ flow, and hold depth too.
 """
 
 from arati_planner.missions.competition_config import (
+    SAUVC_MODEL,
     SAUVC_ALIGN_GAIN,
     SAUVC_DROPPER_CHANNEL,
     SAUVC_DRUM_AHEAD_M,
@@ -58,7 +58,6 @@ DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
 _TASK = 'target_acquisition'
 _DWN = '/arati_detector_downward'
 _FWD = '/arati_detector_forward'
-_MODEL = 'sauvc_sim'
 
 
 def run(arati, log=None):
@@ -82,7 +81,7 @@ def acquire(arati, log=None, gate=None):
     _go_above(arati, gate)
     arati.use_camera('downward')
     try:
-        arati.set_model(_MODEL, node=_DWN)
+        arati.set_model(SAUVC_MODEL, node=_DWN)
         arati.set_classes(SAUVC_DRUM_CLASS, node=_DWN)
         aligned = arati.vision.align(
             SAUVC_DRUM_CLASS, camera='downward', lat=0, fwd=0,
@@ -138,7 +137,7 @@ def _go_above(arati, gate=None):
     found = None
     if arati.camera_usable('forward', task='SAUVC drum search'):
         arati.use_camera('forward')
-        arati.set_model(_MODEL, node=_FWD)
+        arati.set_model(SAUVC_MODEL, node=_FWD)
         arati.set_classes(SAUVC_DRUM_CLASS, node=_FWD)
         found = arati.vision.over(SAUVC_DRUM_CLASS, gain=SAUVC_ALIGN_GAIN,
                                   duration=SAUVC_DRUM_FIND_S, fallback=ahead)

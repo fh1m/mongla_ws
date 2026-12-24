@@ -500,6 +500,7 @@ def localization(v: View):
                               series('/arati/odom.twist.twist.linear.y', 'filter vy'),
                               series(f'{d}/velocity.twist.twist.linear.y', 'flow vy')))),
             (3, v('heading', plot(series('/arati/state.yaw_deg', 'board heading'),
+                                  series('/arati/state.held_yaw_deg', 'held heading', True),
                                   series('/arati/localization/heading.data', 'given heading',
                                          True),
                                   series(f'{d}/floor_grid_deg.heading_deg', 'grid mod 90'),

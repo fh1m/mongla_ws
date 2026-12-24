@@ -6,6 +6,7 @@ own (`flare_red`, `flare_yellow`, `flare_blue`), so nothing that uses a detectio
 where the model has a box, the model's is kept: near by it is the better one.
 """
 import math
+from dataclasses import replace
 
 from .detector import Detection
 from .poles import find
@@ -45,11 +46,11 @@ def wanted(classes):
     return {c.strip().lower() for c in classes or ()} & set(NAMES)
 
 
-def flares_in(frame, names, pitch=0.0):
-    """The flares called one of `names` in a picture taken at `pitch`, as detections."""
+def flares_in(frame, names, pitch=0.0, strip=None):
+    """The flares called one of `names` in a picture taken at `pitch`, as detections; between the columns `strip` alone when given."""
     h, w = frame.shape[:2]
     out = []
-    for p in find(frame, horizon(h, w, pitch)):
+    for p in find(frame, horizon(h, w, pitch), strip):
         name = name_of(p.colour)
         if name not in names:
             continue
@@ -65,6 +66,22 @@ def flares_in(frame, names, pitch=0.0):
 
 
 def with_flares(detections, flares):
-    """The model's detections, and the flares it has no box on."""
-    boxes = [d.xyxy for d in detections if d.class_name.lower() in NAMES]
-    return detections + [f for f in flares if not any(b[0] - BESIDE_PX <= f.cx <= b[2] + BESIDE_PX for b in boxes)]
+    """The model's detections and the poles found, each flare once, every one as wide as its pole.
+
+    A model boxes a flare with the foot it stands on, 0.22 m of plate under 16 mm of pole, and
+    a range is read from a box's width: such a box put a flare 4 m away at 1.3 m, and the bow
+    bumped water. So the pole's own box is taken where there is one, and the model's is drawn
+    in to what its height says. Cut off by the picture, that is the least it can be wide, so
+    the flare is then no farther than it reads."""
+    out, left = [], list(flares)
+    for d in detections:
+        if d.class_name.lower() in NAMES:
+            x0, y0, x1, y1 = d.xyxy
+            same = [f for f in left if x0 - BESIDE_PX <= f.cx <= x1 + BESIDE_PX]
+            left = [f for f in left if f not in same]
+            pole = max((f for f in same if f.class_name == d.class_name.lower()), key=lambda f: f.score, default=None)
+            half = 0.5 * (y1 - y0) / TALL_BY_WIDE
+            d = replace(d, xyxy=(d.cx - half, y0, d.cx + half, y1) if pole is None or pole.xyxy[3] - pole.xyxy[1] < 0.7 * (y1 - y0)
+                        else pole.xyxy)
+        out.append(d)
+    return out + left

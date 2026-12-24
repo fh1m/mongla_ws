@@ -131,6 +131,10 @@ SEARCH_YAW_STEP_DEG   = 20      # yaw step per sweep look
 # disarms at the end, so a navigation-only run scores 20 (15 + 5 surfacing) and
 # earns NO timing bonus. Chaining navigation into target acquisition on one dive
 # is what makes the 18 points real, and that combinator does not exist yet.
+# The one place a SAUVC detector is named, by the stem of its files in models/. Its classes: final_gate
+# (red and green, on the floor), qual_gate (orange, hanging), orange_flare, flare_red, flare_yellow, flare_blue,
+# drum_red, drum_blue, ball.
+SAUVC_MODEL             = 'sauvc_pools'
 SAUVC_RUN_BUDGET_S      = 900.0
 # Navigation is one of the tasks; spending a third of the run on it is the
 # ceiling, not the plan. test_sauvc_navigation.py asserts the mission's own
@@ -162,6 +166,7 @@ SAUVC_SEARCH_DEPTH_M    = -0.6   # transit/search depth while the gate is not ye
 # bias high. -1.0 m leaves ~0.5 m under the top bar and ~0.8 m over the floor
 # for a 0.17 m tall hull. (Was -0.85 for the old venue's 1.0 m gate.)
 SAUVC_GATE_PASS_DEPTH_M = -1.0
+SAUVC_KEEP_CLEAR        = {'orange_flare': 0.15}   # class: width, metres. Touching it ends the attempt
 SAUVC_GATE_WIDTH_M      = 1.5    # both gates, 150 cm between the posts: `vision.through`
                                  # reads the distance left from it
 
@@ -180,8 +185,6 @@ SAUVC_GATE_ALIGN_S      = 100.0  # find the gate and close in: 10 m at the 0.15 
 SAUVC_BLIND_TRANSIT_ENABLED = True
 SAUVC_NAV_REACH_M           = 14.0  # how far out a gate not seen is looked for, then swum
                                     # to blind: 12 m, and 2 m for the back-most part to clear
-SAUVC_BLIND_SPEED_MPS       = 0.35  # UNMEASURED: what gain 40 makes, for a leg on a clock
-                                    # where the board refuses measured ones
 SAUVC_BLIND_GAIN            = 40
 
 # ── Pre-arm ───────────────────────────────────────────────────────────────────
@@ -231,7 +234,7 @@ SAUVC_QUAL_BUDGET_S      = 420.0
 # We target the blue drum, and only the blue drum. The 50-point drum is
 # identified ACOUSTICALLY ("RJE International Pinger Model No. ULB-362B/45 kHz");
 # the rulebook describes no visual marking at all, and no hydrophone is fitted to
-# this vehicle. The `drum_red_pinger` class exists in sauvc_sim.yaml only because
+# this vehicle. A `drum_red_pinger` class existed in an early detector only because
 # the SIMULATOR paints a yellow band on that drum -- an artifact with no real-
 # world counterpart (see target_geometry.yaml). Steering on it would put the ball
 # in a 10-point drum while believing it scored 50. Blue is the one drum a camera

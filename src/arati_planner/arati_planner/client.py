@@ -139,6 +139,8 @@ class AratiClient:
         # Search-interrupt state (armed only around a vision-verb fallback):
         self._interrupt_check   = None   # callable() -> bool; polled each spin slice
         self._interrupt_tripped = False  # set once the predicate fires -> short-circuit
+        self.stop_when          = None   # callable() -> bool, quick and without spinning: cancels
+                                         # the goal in flight, which then raises ABORTED
         # OPT-IN task deadline (monotonic seconds), set by `arati.task(...)`.
         self._task_deadline = None
         self.last_goal_id = ''
@@ -291,10 +293,12 @@ class AratiClient:
             # read) sees the fresh sighting without a second thread. On a trip we
             # return a synthesized result DIRECTLY -- bypassing the success-raise
             # below, since a cancelled goal reports success=False.
-            if self._interrupt_check is not None or (
+            if self._interrupt_check is not None or self.stop_when is not None or (
                     self._task_deadline is not None and cmd not in _DEADLINE_EXEMPT):
                 if self._spin_with_interrupt(result_future, goal_handle, deadline):
                     return self._search_interrupted_result(cmd)
+                if not result_future.done():
+                    raise MoveTimeout(f'Goal "{cmd}" was cancelled and did not say how it ended')
                 result = result_future.result().result
                 if not result.success:
                     raise _failed(cmd, result)
@@ -399,6 +403,11 @@ class AratiClient:
                 rclpy.spin_until_future_complete(
                     self.node, result_future, timeout_sec=_CANCEL_RESOLVE_S)
                 return True
+            if self.stop_when is not None and self.stop_when():
+                self._cancel(goal_handle)
+                rclpy.spin_until_future_complete(
+                    self.node, result_future, timeout_sec=_CANCEL_RESOLVE_S)
+                return False
             if time.monotonic() >= end:
                 self.node.get_logger().error(
                     f'Goal exceeded client deadline {deadline:.0f}s — cancelling '

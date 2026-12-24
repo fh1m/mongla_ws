@@ -463,7 +463,7 @@ class VisionLinkMixin:
         from std_msgs.msg import String
         now = time.time()
         out = {k: (round(v, 3) if math.isfinite(v) else None) if isinstance(v, float) else v
-               for k, v in self._flow_path.summary(now).items()}
+               for k, v in {**self._flow_path.summary(now), 'held_deg': self._held_yaw()}.items()}
         out.update(t=round(now, 3), armed=bool(self._flow_path_armed),
                    lever_arm=getattr(self, '_flow_path_lever', 'no sample yet'))
         board = getattr(self.fc, 'board_velocity', lambda: None)()
@@ -478,7 +478,7 @@ class VisionLinkMixin:
         path = getattr(self, '_flow_path', None)
         if path is None:
             return None
-        return Travel.of(path.summary(time.time()),
+        return Travel.of({**path.summary(time.time()), 'held_deg': self._held_yaw()},
                          getattr(self.fc, 'board_velocity', lambda: None)())
 
     def _flow_lever_arm(self):

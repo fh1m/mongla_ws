@@ -11,3 +11,4 @@ string mode              # flight mode name -- STABILIZE/ACRO/DEPTH_HOLD/SURFACE
 float32 yaw_deg          # NaN when no AHRS sample
 float32 depth_m          # negative below surface; NaN when no AHRS sample
 float32 battery_voltage  # NaN when no BATTERY_STATUS sample
+float32 held_yaw_deg     # the heading the board is holding, same frame as yaw_deg; NaN while it holds none, or never says

@@ -45,6 +45,9 @@ def resolve(node, consts):
             return consts[node.id]
         if hasattr(CFG, node.id):
             return getattr(CFG, node.id)
+    if isinstance(node, ast.List):
+        return [name for e in node.elts for name in (
+            resolve(e.value, consts) if isinstance(e, ast.Starred) else [resolve(e, consts)])]
     raise AssertionError(f'cannot resolve argument {ast.dump(node)}')
 
 

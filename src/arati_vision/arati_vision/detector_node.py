@@ -50,6 +50,7 @@ THE FILES. `DetectorNode` is one class in four files:
     detector_params.py   pure parameter parsing, tested without a node
 """
 
+import concurrent.futures
 import os
 os.environ.setdefault('RCUTILS_CONSOLE_OUTPUT_FORMAT', '[{severity}] {message}')
 
@@ -253,6 +254,7 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
         from arati_interfaces.msg import DetectionFrame
         from std_msgs.msg import String
         self._pitch = -math.inf, 0.0          # (when, rad, nose up)
+        self._flare_search, self._flare_x, self._flare_looks = None, None, 0
         self._flares_on = bool(self.get_parameter('find_flares').value) and self._cam_name == 'forward'
         if self._flares_on:
             from sensor_msgs.msg import Imu
@@ -592,6 +594,7 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
                 identity = self._model_identity()
             if det is None:
                 continue  # model still loading — drop frame, keep queue drained
+            searched = self._find_flares(frame)      # beside the model: up to 60 ms of a core
             out = self._run_detector(det, frame)
             if out is None:
                 continue
@@ -607,7 +610,8 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             if low and crop_state is not None and crop_state.active:
                 low = [replace(d, xyxy=crop_state.to_full(d.xyxy)) for d in low]
             weak = weak + low
-            flares = self._find_flares(frame)
+            flares = searched.result() if searched else []
+            self._flare_x = max(flares, key=lambda f: f.height).cx if flares else None
             # Publish and model announcements share this short boundary.
             # Inference runs outside it; a superseded result touches no crop,
             # counters, contours, debug image or authority topic.
@@ -679,14 +683,24 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             return None
         return detections, infer_frame, crop_state
 
+    FLARE_STRIP = 0.125         # of the picture's width, to each side of where a flare was
+
     def _find_flares(self, frame):
-        """The bump flares asked for that are too thin for a model's box, or []."""
+        """The search for the bump flares asked for that are too thin for a model's box, begun; None when none is."""
         names = wanted(self._pending_allowlist) if self._flares_on else None
         if not names:
-            return []
+            return None
+        if self._flare_search is None:
+            self._flare_search = concurrent.futures.ThreadPoolExecutor(1, thread_name_prefix='flares')
         stamp, pitch = self._pitch
+        # One seen in the last picture is looked for near there, at half the cost, and the whole picture
+        # every fourth time: another flare can come in. A bow turning at 40 degrees a second moves it less.
+        self._flare_looks += 1
+        near, reach = self._flare_x, self.FLARE_STRIP * frame.shape[1]
+        strip = (near - reach, near + reach) if near is not None and self._flare_looks % 4 else None
         # Level when the board says nothing: it holds the hull so.
-        return flares_in(frame, names, pitch if time.monotonic() - stamp < 0.5 else 0.0)
+        return self._flare_search.submit(flares_in, frame, names, pitch if time.monotonic() - stamp < 0.5 else 0.0,
+                                         strip)
 
     def _on_attitude(self, msg) -> None:
         if msg.orientation_covariance[0] >= 0.0:

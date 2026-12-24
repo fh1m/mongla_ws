@@ -45,12 +45,14 @@ import inspect
 import math
 import time as _time
 from dataclasses import dataclass
+from functools import partial
 from typing import TYPE_CHECKING, Callable, Optional
 
 
 from .client import MoveFailed, MoveRejected
 from .model_context import ClassRef
-from .swim import SPEED_MPS, leg_budget_s, swim
+from .stand import in_line, where_it_stands
+from .swim import SPEED_MPS, clock_mps, leg_budget_s, on_a_clock, swim
 
 # Outcome codes are the single source of truth in the control engine.
 from arati_control.motion_vision import (
@@ -153,6 +155,35 @@ class VisionResult:
         extra = f' fill={self.fill * 100:.0f}%' if self.fill else ''
         return (f'VisionResult({self.reason} {pos}{extra} '
                 f'err={self.last_err_px:.0f}px {self.elapsed_s:.1f}s)')
+
+
+class _BoxScale:
+    """How much of the true range a box reads, from two looks and the way swum between them.
+
+    A width is never quite the prop's: a box runs round the outside of the posts and is drawn
+    loosely, and an organiser changes a size. Every range is off by the same share then: 0.90
+    for the final gate in the simulator, so the leg through it ended in its plane.
+    """
+    ONE_SIGMA = 0.1         # before any way is swum: that far from 1 is ordinary
+    WAY_SIGMA = 0.02        # of the downward camera's metres
+    BOX_PX = 3.0
+
+    def __init__(self):
+        self.k, self.first, self.told = 1.0, None, False
+
+    def true(self, read: float, sigma: float, here) -> tuple:
+        """`(away, sigma)` of a range just read, from where the path says the hull is."""
+        self.told = False
+        leg = here.since(self.first[2]) if here and self.first else None
+        if leg is None or leg.blind_s > 0.5:
+            self.first = (read, sigma, here) if here else None
+        elif leg.forward_m > 0.5:
+            way = leg.forward_m
+            err = math.hypot(self.BOX_PX * self.first[1], self.BOX_PX * sigma, self.WAY_SIGMA * way) / way
+            sure = self.ONE_SIGMA ** 2 / (self.ONE_SIGMA ** 2 + err ** 2)
+            self.k, self.told = 1.0 + sure * ((self.first[0] - read) / way - 1.0), True
+            self.k = min(1.4, max(0.7, self.k))
+        return read / self.k, sigma / self.k
 
 
 class _VisionDSL:
@@ -470,22 +501,28 @@ class _VisionDSL:
 
     def through(self, target=None, *, width: float,
                 beyond: float = 1.0,
-                fill: float = 75.0,
+                fill: float = 55.0,
                 err: float = 20.0,
                 speed: float = SPEED_MPS,
                 gain: float = 30.0,
                 duration: float = 60.0,
                 fallback: Optional[Callable] = None,
-                camera: Optional[str] = None) -> VisionResult:
+                camera: Optional[str] = None,
+                clear=None) -> VisionResult:
         """Pass a gate `width` metres wide: close in and centre, then a measured leg.
 
         A gate leaves the picture before the hull reaches it (a 1.5 m one 1.8 m short),
         so the end of any pass is blind. ``move(fwd=None)`` flies that part on a clock;
         this flies it with ``move_distance``, which holds its line on the downward
-        camera. The hull stops where the gate fills ``fill`` % of the frame, centred to
-        ``err`` px on ``lat`` alone (it keeps the heading it has: point it along the lane
-        first), then goes the distance ``width`` gives, plus ``beyond``, at ``speed`` m/s. That
-        is the lens's distance: the stern is 0.69 m behind it, so 1.0 beyond clears by 0.31.
+        camera. It closes in by measured legs too (`_close_in`): on thrust alone the hull
+        coasted 0.7 m past its stop, and the gate was out of the picture (simulated board,
+        2026-12-24). It stops where the gate fills ``fill`` % of the frame, 2.4 m from a 1.5 m
+        one, centred to ``err`` px on ``lat`` alone (it keeps the heading it has: point it along
+        the lane first), then goes the distance ``width`` gives, plus ``beyond``, at ``speed``
+        m/s. That is the lens's distance: the stern is 0.69 m behind it, so 1.0 beyond clears
+        by 0.31.
+
+        ``clear``, a `keep_clear.KeepClear`, takes every leg round what must not be touched.
 
         A leg the board refuses (no fresh flow, an older build) is flown as
         ``move(fwd=None, maintain=0)`` instead. One that stops part way is asked for the
@@ -493,35 +530,32 @@ class _VisionDSL:
         finished on a clock and reported COMMIT_UNVERIFIED. ESTIMATED_CROSSING is the most this claims: the leg is measured,
         but the gate's place is read from its width in the picture.
 
-        ``duration`` bounds finding it and closing in; the leg has its own `leg_budget_s`, and
-        starts from further out when time runs out with the gate centred.
+        ``duration`` bounds finding it and closing in; the last leg has its own `leg_budget_s`.
         """
         t0 = _time.monotonic()
         cam = self._resolve_camera(camera)
-        near = self.align(target, lat=0, fwd=fill, fwd_mode='width', err=err, gain=gain,
-                          hold=1.0, duration=duration, fallback=fallback, camera=cam)
-        short = not near            # time ran out on the way in, with the gate dead ahead
-        if short and not (near.reason == 'TIMEOUT' and abs(near.x_px) <= err):
-            return near
         name = target.class_name if isinstance(target, ClassRef) else target or self._dsl.target
-        # Both edges of the box through the lens and the port; the field of view alone when
-        # the box has gone again already.
-        got = self._dsl.range_to(name, camera=cam, width_m=width)
-        if short and not got:
+        go = clear.swim if clear else partial(swim, self._dsl)
+        stand = float(width) * self._dsl.focal_px(1.0, camera=cam) * 100 / fill
+        near, away = self._close_in('through', target, name, cam, width=width, err=err, gain=gain,
+                                    speed=speed, duration=duration, fallback=fallback,
+                                    stand=stand, clear=clear)
+        if away is None:
             return near
-        away = got[0] if got else float(width) * self._dsl.focal_px(1.0, camera=cam) * 100 / fill
         if not self._dsl._calibrated(cam):
             self.log.warning(f'[VIS  ] through {name!r}: {cam} has no calibration, so the '
                              f'{away:.2f} m to the gate is from a nominal lens')
         leg = away + float(beyond)
         self.log.info(f'[VIS  ] through {name!r}: gate {away:.2f} m away, leg {leg:.2f} m')
-        left, refused = swim(self._dsl, leg, speed)
+        left, refused = go(leg, speed)
         if not left:
             return self._crossed(ESTIMATED_CROSSING, name, cam, near, t0)
+        if clear is not None and clear.blocked(left):
+            return near
         if refused:
             return self.move(target, fwd=None, maintain=0, gain=gain, camera=cam,
                              duration=leg_budget_s(leg, speed))
-        self._dsl.move_forward(left / float(speed), gain=gain)
+        on_a_clock(self._dsl, left, gain, clear)
         return self._crossed(COMMIT_UNVERIFIED, name, cam, near, t0)
 
     # The last leg starts when one pixel of the target's width is worth this much: 0.67 m
@@ -530,37 +564,110 @@ class _VisionDSL:
     NEAR_SIGMA_M = 0.05
     # A target that goes out of sight nearer than this is still where it was read to stand.
     KNOWN_SIGMA_M = 0.15
+    # Off a gate's middle by less than this it still goes through: half of 1.5 m, less half the hull
+    # over its roll pods (0.16) and 0.3 for the box, the bow's swing and the leg's own error.
+    ASIDE_M = 0.25
     # How long to look for it then: 14 looks that found it took 2.0 to 3.6 s (measured-bars 156).
     LOOK_S = 8.0
 
-    def _close_in(self, verb, target, name, cam, *, width, err, gain, speed, duration, fallback):
-        """Centre on ``lat`` and close in by halves until the range is good enough to finish on.
+    def _close_in(self, verb, target, name, cam, *, width, err, gain, speed, duration, fallback,
+                  stand: float = 0.0, clear=None, turn: bool = False):
+        """Get it dead ahead and close in by halves until the range is good enough to finish on.
+
+        With ``stand`` it stops that far short, to centre once more on a target too wide to see
+        from nearer, and goes there in one leg once the range is known. ``clear`` takes them round things.
 
         Returns `(near, away)`: the last centring and the metres left to the target, None when
         it was not reached. Half the range is short of it even when the box is twice as wide
         or as narrow as it should be. A target lost close in is finished on its last range.
         """
         t0, rest = _time.monotonic(), None      # rest: what is left of a range good enough
+        scale = _BoxScale()
+        go = clear.swim if clear else partial(swim, self._dsl)
         while True:
             look = duration - (_time.monotonic() - t0)
-            near = self.align(target, lat=0, err=err, gain=gain, hold=0.5, camera=cam,
-                              fallback=fallback, duration=look if rest is None else min(look, self.LOOK_S))
-            got = self._dsl.range_to(name, camera=cam, width_m=width) if near else None
+            # A leg that ended near it always gets its look: the range it left on was read from far
+            # away, a box reads it a tenth short, and with the time used up on the way the hull
+            # stopped in front of the gate (simulated board, 2026-12-24).
+            near = self._bring_ahead(target, name, cam, width=width, err=err, gain=gain, fallback=fallback,
+                                     duration=look if rest is None else self.LOOK_S, turn=turn, clear=clear)
+            # Time up with a wide target ahead is good enough to go from where it is: a bow that
+            # swings 5 degrees misses 20 px for ever, in front of a gate with half a metre to spare.
+            late = bool(stand) and near.saw_target and near.reason in ('TIMEOUT', 'DRIFTED')
+            got = self._steady_range(name, cam, width) if near or late else None
+            if late and got and abs(near.x_px) > err:
+                aside = got[0] * abs(near.x_px) / self._dsl.focal_px(self._dsl.image_width(cam), camera=cam)
+                late = aside <= self.ASIDE_M
+                got = got if late else None
             if got is None:
                 if rest is not None and (near or near.reason in ('LOST', 'TIMEOUT')):
                     return near, rest
                 return near if not near else VisionResult(False, 'LOST', LOST, saw_target=True), None
-            away, sigma = got
-            if sigma <= self.NEAR_SIGMA_M:
+            away, sigma = scale.true(*got, self._dsl.travel())
+            if scale.told:
+                self.log.info(f'[VIS  ] {verb} {name!r}: the way swum says its box reads {scale.k:.2f} of the range')
+            if late:
+                return near, away
+            if sigma <= self.NEAR_SIGMA_M and (not stand or away <= stand + self.STAND_SLACK_M):
                 self.log.info(f'[VIS  ] {verb} {name!r}: {away:.2f} m away')
                 return near, away
             fallback = None     # a search from here would swim past it, or into it
-            rest = away / 2.0 if sigma <= self.KNOWN_SIGMA_M else None
-            self.log.info(f'[VIS  ] {verb} {name!r}: {away:.2f} +/- {sigma:.2f} m away, going half')
-            left, _ = swim(self._dsl, away / 2.0, speed)
+            known = sigma <= self.KNOWN_SIGMA_M
+            leg = away / 2.0 if not stand else away - stand if known else min(away / 2.0, away - stand)
+            rest = away - leg if known else None
+            self.log.info(f'[VIS  ] {verb} {name!r}: {away:.2f} +/- {sigma:.2f} m away, going {leg:.2f}')
+            before = self._dsl.travel()
+            left, _ = go(leg, speed)
+            now = self._dsl.travel() if before else None
+            went = now.since(before) if now else None
+            if rest is not None and went is not None:       # a leg round something is not the one asked for
+                rest = away - went.forward_m
             if left:            # the rest on a clock, and then nothing is known without a look
                 rest = None
-                self._dsl.move_forward(left / float(speed), gain=gain)
+                on_a_clock(self._dsl, left, gain, clear)
+
+    # In line by less than this is in line: half the hull's own half width (0.16 m to a roll pod).
+    IN_LINE_M = 0.08
+    IN_LINE_BY_RANGE = 0.02     # and from far away by this share of the way: a degree
+    MOVES = 4                   # what is still aside then is the reading, not the hull
+
+    def _bring_ahead(self, target, name, cam, *, width, err, gain, fallback, duration, turn, clear) -> VisionResult:
+        """What is called `name` dead ahead, by where it stands on the downward camera's path (`stand.py`);
+        by `align` on thrust, chasing the picture, where there is no path or the board flies no measured leg."""
+        t0, here, saw = _time.monotonic(), self._dsl.travel(), False
+        if here is None or not here.samples:
+            return self.align(target, lat=0, err=err, gain=gain, hold=0.5, camera=cam, fallback=fallback, duration=duration)
+        rest, glimpses, moves, last = lambda: duration - (_time.monotonic() - t0), 0, 0, t0
+        while True:
+            it = where_it_stands(self._dsl, name, cam, width)
+            now = _time.monotonic()
+            if it is None:
+                if fallback is None and now - last > self.LOOK_S or rest() <= 0.0:
+                    why = LOST if fallback is None else TIMEOUT
+                    return VisionResult(False, _CODE_NAME[why], why, saw_target=saw)
+                if fallback is not None:
+                    glimpses = glimpses + 1 if self._run_fallback(fallback, name, cam, self.HEADWAY_S * glimpses) else 0
+                continue
+            saw, glimpses, last = True, 0, now
+            self.log.info(f'[VIS  ] {name!r} stands {it.ahead_m:.2f} m ahead, {it.right_m:+.2f} m to the right '
+                          f'({it.pictures} pictures)')
+            near_m = max(self.IN_LINE_M, self.IN_LINE_BY_RANGE * it.ahead_m)
+            if abs(it.right_m) <= near_m or moves == self.MOVES:
+                return VisionResult(True, 'ALIGNED', ALIGNED, saw_target=True)
+            aside, moves = in_line(self._dsl, it, turn=turn, near_m=near_m, clear=clear), moves + 1
+            if abs(aside) > near_m:
+                return self.align(target, lat=0, err=err, gain=gain, hold=0.5, camera=cam, fallback=fallback,
+                                  duration=max(self.LOOK_S, rest()))
+            last = _time.monotonic()
+
+    STAND_SLACK_M = 0.4     # near enough to where the last look was wanted from
+    RANGE_LOOKS = 7         # a pole in front of a gate cuts its box in two for a frame or so
+
+    def _steady_range(self, name, cam, width):
+        """`range_to`, the median of a few pictures; None when most of them have none."""
+        got = [r for r in (self._dsl.range_to(name, camera=cam, width_m=width)
+                           for _ in range(self.RANGE_LOOKS)) if r]
+        return sorted(got)[len(got) // 2] if 2 * len(got) > self.RANGE_LOOKS else None
 
     def touch(self, target=None, *, width: float,
               push: float = 0.3,
@@ -573,8 +680,7 @@ class _VisionDSL:
               camera: Optional[str] = None) -> VisionResult:
         """Run the bow into a pole `width` metres thick, `push` past it, then `back` off.
 
-        Centres on ``lat`` alone, to ``err`` px, and keeps the heading. The range is read from
-        the pole's width; it closes in by halves (`_close_in`), then swims one measured leg to
+        Turns the bow to it: a pole has no front. The range is read from the pole's width; it closes in by halves (`_close_in`), then swims one measured leg to
         contact. Be at a depth where the bow meets the pole; this holds the depth it is given.
 
         ESTIMATED_CROSSING says the bow went ``push`` past where the pole was read to stand:
@@ -585,15 +691,15 @@ class _VisionDSL:
         t0 = _time.monotonic()
         cam = self._resolve_camera(camera)
         name = target.class_name if isinstance(target, ClassRef) else target or self._dsl.target
-        near, away = self._close_in('touch', target, name, cam, width=width, err=err, gain=gain,
+        near, away = self._close_in('touch', target, name, cam, width=width, err=err, gain=gain, turn=True,
                                     speed=speed, duration=duration, fallback=fallback)
         if away is None:
             return near
         left, _ = swim(self._dsl, away + float(push), speed)
         if left:
-            self._dsl.move_forward(left / float(speed), gain=gain)
+            on_a_clock(self._dsl, left, gain)
         if swim(self._dsl, -float(back), speed)[0]:
-            self._dsl.move_back(float(back) / float(speed), gain=gain)
+            self._dsl.move_back(float(back) / clock_mps(gain), gain=gain)
         return self._crossed(COMMIT_UNVERIFIED if left else ESTIMATED_CROSSING,
                              name, cam, near, t0, 'touch')
 
@@ -620,7 +726,7 @@ class _VisionDSL:
         between = self._dsl._lens_on_hull('forward')[0] - self._dsl._lens_on_hull('downward')[0]
         left, _ = swim(self._dsl, away + between, speed)
         if left:
-            self._dsl.move_forward(left / float(speed), gain=gain)
+            on_a_clock(self._dsl, left, gain)
         return self._crossed(COMMIT_UNVERIFIED if left else ESTIMATED_CROSSING,
                              name, cam, near, t0, 'over')
 
@@ -831,6 +937,8 @@ class _VisionDSL:
                 self.log.info(
                     f"[VIS  ] fallback interrupted -- {target!r} reacquired; "
                     f"re-entering the vision verb")
+                if hasattr(fallback, 'toward'):
+                    fallback.toward(target)
         return glimpsed
 
     # ---- convenience -------------------------------------------------- #

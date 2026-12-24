@@ -46,7 +46,7 @@ and the mission continues. `gain` is a hard max-speed cap (% thrust).
 
     def sweep_yaw(arati, should_stop):  # longer self-polling sweep
         for ang in (15, -30, 30):
-            arati.turn(arati.head() + ang)
+            arati.turn(arati.held_heading() + ang)
             if should_stop():
                 return
 
@@ -152,6 +152,8 @@ from dataclasses import dataclass
 import math
 import os
 import time as _time
+
+import rclpy
 
 from arati_control import COMMANDS
 
@@ -470,6 +472,20 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, C
         """
         result = self._send('head')
         return result.final_value if result is not None else math.nan
+
+    def held_heading(self) -> float:
+        """The heading the board is holding, degrees; `head()` while it holds none.
+
+        `head()` is where the bow points this instant, waves included: five degrees of swing
+        is 0.35 m at 4 m ahead. Moves fly along the held one, and `yaw_left`, `yaw_right`
+        count from it, so a mission that turns by a difference takes it from here.
+        """
+        self._subscribe_heading_history(self.client.node)
+        self._held_yaw, end = None, _time.monotonic() + 0.5
+        while self._held_yaw is None and _time.monotonic() < end:
+            rclpy.spin_once(self.client.node, timeout_sec=0.05)
+        held = self._held_yaw
+        return held if held is not None and math.isfinite(held) else self.head()
 
     def pause(self, seconds: float, require_xy: bool = False):
         """Hold for `seconds`. `require_xy` fails the step unless one flow-held

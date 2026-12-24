@@ -408,17 +408,9 @@ class WhereMixin:
         `measuring` says whether the camera sees the floor now. A leg with
         `blind_s` over 0 is a lower bound. Waits for a reading made after the call.
         """
-        import json
-        from std_msgs.msg import String
         from arati_control.flow_path import Travel
         node = self.client.node
-        if getattr(self, '_travel_sub', None) is None:
-            self._travel_msg = None
-
-            def _keep(msg):
-                self._travel_msg = json.loads(msg.data)
-            self._travel_sub = node.create_subscription(
-                String, '/arati/flow_path/status', _keep, 1)
+        self._follow_path()
         asked, deadline = time.time(), time.monotonic() + float(timeout)
         while time.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
@@ -426,6 +418,29 @@ class WhereMixin:
             if got is not None and got['t'] >= asked:
                 return Travel.of(got, got.get('board'))
         return None
+
+    def _follow_path(self) -> None:
+        """Subscribe to the downward camera's path (idempotent)."""
+        if getattr(self, '_travel_sub', None) is not None:
+            return
+        import json
+        from collections import deque
+        from std_msgs.msg import String
+        self._travel_msg, self._travel_hist = None, deque(maxlen=40)
+
+        def _keep(msg):
+            self._travel_msg = json.loads(msg.data)
+            self._travel_hist.append(self._travel_msg)
+        self._travel_sub = self.client.node.create_subscription(
+            String, '/arati/flow_path/status', _keep, 10)
+
+    def travel_at(self, t: float | None = None):
+        """`travel()` as it was nearest to the time `t`, or the newest, without waiting for one."""
+        from arati_control.flow_path import Travel
+        self._follow_path()
+        got = (self._travel_msg if t is None else
+               min(self._travel_hist, key=lambda g: abs(g['t'] - t), default=None))
+        return Travel.of(got) if got else None
 
     def go_to(self, x_m: float, y_m: float, *, tolerance: float = 0.5,
               duration: float = 60.0, gain: float = 30.0, keep_mode: bool = False):
@@ -677,7 +692,18 @@ class WhereMixin:
         # The LARGEST box, not the most confident -- size is what the range is
         # read off, and a small confident box is a worse range than a large
         # doubtful one. Same rule as `identity.pick_structure`.
-        big = max(boxes, key=lambda r: float(r[3]))
+        got = WhereMixin._box_place(self, cam, max(boxes, key=lambda r: float(r[3])), real_w)
+        return got[:2] if got else None
+
+    def _bearing_deg(self, cam: str, box):
+        """Degrees right of the lens to a box's middle, through the port."""
+        import math as _math
+        rect, K_rect = WhereMixin._water_camera(self, cam)
+        u = float(rect.rectify([[box[1], box[2]]])[0][0])
+        return _math.degrees(_math.atan2(u - float(K_rect[0][2]), float(K_rect[0][0])))
+
+    def _box_place(self, cam: str, big, real_w: float):
+        """`(range_m, sigma_m for one pixel of width, degrees right of the lens)` of one box, or None."""
         w_px = float(big[3])
         if w_px <= 0.0 or WhereMixin._cut_off(self, cam, big):
             return None
@@ -699,7 +725,8 @@ class WhereMixin:
         r = z * radial_scale
         # One pixel of box-width noise, which is optimistic for a YOLO box and
         # stated as such rather than padded with an invented factor.
-        return (r, radial_scale * (z * z) * 1.0 / (f_px * real_w))
+        return (r, radial_scale * (z * z) * 1.0 / (f_px * real_w),
+                _math.degrees(_math.atan2(u - float(K_rect[0][2]), f_px)))
 
     def floor_range(self, target: str, *, plane_below_m: float, pitch_deg: float,
                     camera: str | None = None,
@@ -999,6 +1026,10 @@ class WhereMixin:
             self._fix_pub.publish(m)
         except Exception as exc:            # noqa: BLE001 -- best-effort
             self.log.warning(f'[FIX  ] fix not published to the filter: {exc}')
+
+    def image_width(self, camera: str) -> float:
+        """Width of the picture a camera's boxes are in, in pixels; 640 until one has come."""
+        return float((getattr(self, '_img_size', None) or {}).get(camera, (640.0,))[0])
 
     def focal_px(self, width_px: float = 640.0, *, camera: str | None = None) -> float:
         """In-water focal length of `camera`, DERIVED from its field of view.

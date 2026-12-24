@@ -150,16 +150,15 @@ def test_a_misspelt_preference_is_refused(monkeypatch):
         _open(installed=False, make=Maker())
 
 
-def test_the_vehicle_launch_runs_one_process_that_opens_the_chip_directly():
-    """The default the measurement chose (measured-bars 86): one vision
-    process, opening the chip itself. A launch that dropped `prefer` would
+def test_the_vehicle_launch_opens_the_chip_directly():
+    """One process for two detectors, opening the chip itself (measured-bars 86),
+    or the forward one alone when the bottom camera does not detect. A launch that dropped `prefer` would
     quietly put the service's 6 ms back on every inference."""
     import pathlib
     import re
     text = (pathlib.Path(__file__).resolve().parents[1]
             / 'launch' / 'vision_pi.launch.py').read_text()
-    assert re.search(r"'split', default_value='false'", text)
-    single = re.search(r"detectors\(condition=UnlessCondition\([^)]*\)\),\s*"
-                       r"prefer='direct'\)", text)
+    assert re.search(r"'split', default_value='auto'", text)
+    single = re.search(r"detectors\(condition=UnlessCondition\(split\), prefer='direct'\)", text)
     assert single, 'the single vision process must prefer the direct open'
     assert "'ARATI_HAILO_PREFER': prefer" in text

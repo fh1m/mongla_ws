@@ -51,7 +51,7 @@ def test_invalid_capture_age_cannot_confirm_model(rig,age):
 def test_invalid_heading_is_preserved_and_not_interpolated_over(rig):
     m,t=rig
     for stamp,yaw in ((999.8,10),(999.9,float('nan')),(1000,20)):
-        msg=frame(stamp);msg.yaw_deg=yaw;m._on_state_yaw(msg)
+        msg=frame(stamp);msg.yaw_deg=yaw;msg.held_yaw_deg=yaw;m._on_state_yaw(msg)
     assert list(m._yaw_hist)[1][1] is None
     m._det_capture={'forward':(999,950000000)}
     assert m._turned_since('forward')==0

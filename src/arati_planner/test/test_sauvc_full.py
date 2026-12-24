@@ -2,12 +2,14 @@
 
 Executed against a recorder that plays the DSL. Nothing here flies.
 """
+import logging
 import contextlib
 from types import SimpleNamespace
 
 import pytest
 
 import mission_ast as MA
+from arati_planner.missions import competition_config as CFG
 from arati_control.motion_vision import ESTIMATED_CROSSING
 from arati_interfaces.action import Move
 from arati_planner.client import MoveFailed, TaskAbandoned
@@ -20,6 +22,7 @@ from arati_planner.vision_dsl import VisionResult
 class _Rec:
     def __init__(self, vision_ok=True, order=None, abandon=()):
         self.calls = []          # (name, args, kwargs)
+        self.log = logging.getLogger('t')
         self.notes = {}
         self._order = order
         self._abandon = set(abandon)
@@ -82,7 +85,8 @@ class _Rec:
 
 
 def _classes(rec):
-    return [c[1][0] for c in rec.calls if c[0] == 'set_classes']
+    given = [c[1][0] for c in rec.calls if c[0] == 'set_classes']
+    return [name for g in given for name in ([g] if isinstance(g, str) else g)]
 
 
 def _run(**kw):
@@ -221,9 +225,9 @@ def test_flares_switched_off_say_so(monkeypatch):
 
 def test_every_flare_class_exists_in_the_shipped_model():
     import yaml
-    sidecar = MA.sidecar('sauvc_sim')
+    sidecar = MA.sidecar(CFG.SAUVC_MODEL)
     if sidecar is None:
-        pytest.skip('sauvc_sim.yaml sidecar is not on this host')
+        pytest.skip(f'{CFG.SAUVC_MODEL}.yaml sidecar is not on this host')
     names = set(yaml.safe_load(sidecar.read_text())['names'].values())
     assert set(sauvc_full._FLARE_CLASS.values()) <= names
     assert {c for c in sauvc_full.SAUVC_FLARE_DEFAULT_ORDER} <= set(sauvc_full._FLARE_CLASS)
@@ -273,7 +277,7 @@ def _bump(res):
 def test_a_flare_not_reached_is_noted_and_nothing_moves_after(reason):
     d = _bump(VisionResult(ok=False, reason=reason))
     after = d.sent[d.sent.index('vision_touch') + 1:]
-    assert not [v for v in after if v != 'head'], after
+    assert not [v for v in after if v not in ('head', 'held_heading')], after
     msg, ok = d.notes['flare_yellow'][-1]
     assert not ok and reason in msg and 'not pushed' in msg
 

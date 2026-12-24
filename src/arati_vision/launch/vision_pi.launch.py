@@ -362,16 +362,18 @@ def arguments() -> list:
                         'recorded session becomes a regression fixture: the '
                         'detector, tracker, lock ladder and checkpoint bank '
                         'all run for real, on input that never changes.'),
-        # Both cameras in one process that opens the chip directly (the
-        # default), or one process per camera sharing it through the HailoRT
-        # service. The service adds 6 ms to every inference and the split
-        # gave no rate back on Kutum, so one process is the default
-        # (measured-bars 86). `split:=true` is for a third chip user.
+        # Two detectors share one process, because the chip opens directly for
+        # one only, and its service adds 6 ms to every inference (measured-bars
+        # 86). A bottom camera that does not detect never opens the chip, so it
+        # gets a process of its own: beside a working detector its floor speed
+        # was late, and POS_HOLD drifted (measured-bars 165).
         DeclareLaunchArgument(
-            'split', default_value='false',
-            description='One vision process per camera, through the HailoRT '
-                        'service. Off: one process, the chip opened directly, '
-                        '6 ms faster an inference (measured-bars 86).'),
+            'split', default_value='auto',
+            description='One vision process per camera. auto: when the bottom '
+                        'camera does not detect, so the forward one still opens '
+                        'the chip directly. true: always; two detectors then '
+                        'share the chip through the HailoRT service, 6 ms slower '
+                        'an inference (measured-bars 86). false: one process.'),
         # `topic:/name` puts a topic of JPEGs in the camera's place: the
         # simulator's cameras (arati_sim), through everything after the lens.
         DeclareLaunchArgument('fwd_device_path', default_value=''),
@@ -388,6 +390,10 @@ def generate_launch_description():
     # here `fwd_cam_`/`dwn_cam_`-prefixed for the same reason the detectors'
     # do: launch's `name=`/`parameters=` are process-wide.
 
+    both_detect = PythonExpression(["'", LaunchConfiguration('dwn_detect'), "'.lower() == 'true'"])
+    split = PythonExpression(["'", LaunchConfiguration('split'), "'.lower() == 'true' or ('",
+                              LaunchConfiguration('split'), "'.lower() == 'auto' and not ", both_detect, ")"])
+
     # No `name=` here, deliberately. Launch implements it as `-r __node:=`,
     # which is PROCESS-wide: setting it renamed all THREE nodes in this process
     # to `arati_detector_dual` and ros2 warned about duplicate names. The
@@ -403,7 +409,8 @@ def generate_launch_description():
         is lost the forward process opens the chip itself and the downward
         one stops, so the forward detector is the one that survives.
         `prefer` is ARATI_HAILO_PREFER: 'direct' for the single process,
-        which is the chip's only user and skips the service's round trip."""
+        or for the only one that detects: the chip's only user skips the
+        service's round trip."""
         extra = {'cameras': cameras} if cameras else {}
         remap = (['-r', f'arati_detector_dual:__node:=arati_vision_{cameras}']
                  if cameras else [])
@@ -604,13 +611,12 @@ def generate_launch_description():
         # Every process below restarts 2 s after it dies mid-run, three times,
         # then stays down (`launch_respawn`). The cameras live inside
         # `detectors`, so its restart also reopens a camera that vanished.
-        *respawning(lambda: detectors(condition=UnlessCondition(
-            LaunchConfiguration('split')), prefer='direct'),
+        *respawning(lambda: detectors(condition=UnlessCondition(split), prefer='direct'),
             'the detectors and cameras'),
-        *respawning(lambda: detectors('forward', 'direct', IfCondition(
-            LaunchConfiguration('split'))), 'the forward vision process'),
-        *respawning(lambda: detectors('downward', 'none', IfCondition(
-            LaunchConfiguration('split'))), 'the downward vision process'),
+        *respawning(lambda: detectors('forward', 'direct', IfCondition(split),
+                                      PythonExpression(["'service' if ", both_detect, " else 'direct'"])),
+            'the forward vision process'),
+        *respawning(lambda: detectors('downward', 'none', IfCondition(split)), 'the downward vision process'),
         *respawning(lambda: tracker('forward'), 'the forward tracker'),
         *respawning(lambda: tracker('downward'), 'the downward tracker'),
         # The ladders are composed into `detectors` above (`lock:=`), not

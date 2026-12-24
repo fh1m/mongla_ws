@@ -676,14 +676,16 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, DriveVerb):
         return math.nan if heading is None else float(heading)
 
     def head(self):
-        """The heading now, in `final_value`. Moves nothing. Fails, with NaN,
-        when the board has given no fresh heading."""
+        """The heading now, in `final_value`, and the one the board is holding, in the
+        message. Moves nothing. Fails, with NaN, when the board has given no fresh heading."""
         with self._command_scope('head'):
             heading = self._current_heading()
             if math.isnan(heading):
                 return self._make_result(False, 'heading unavailable (no fresh attitude)',
                                          final_value=heading)
-            return self._make_result(True, f'heading={heading:.1f}°',
+            held = self.fc.telemetry().held_yaw_deg
+            told = f', holding {held:.1f}°' if math.isfinite(held) else ''
+            return self._make_result(True, f'heading={heading:.1f}°{told}',
                                      final_value=heading, error_value=0.0)
 
     # ================================================================== #

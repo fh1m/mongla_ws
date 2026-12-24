@@ -120,6 +120,13 @@ sauvc:
   flare_yellow: *bump_flare
   flare_blue:   *bump_flare
 
+  ball:
+    # "3.5-4.5cm in diameter", ours to choose: the one dropped and picked up again, and near
+    # enough the golf ball on a bump flare. The middle of the rule.
+    width_m: 0.04
+    boxes: diameter
+    source: "SAUVC rulebook 2027, target acquisition task"
+
   drum_red:        &drum
     # "60cm in diameter and 30cm in depth."
     #

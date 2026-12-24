@@ -1,0 +1,158 @@
+"""`stand.py`: a hull that swings, pictures that come late, and one move that lines it up.
+
+The hull is played in the plane: it has a true place and a heading it holds, its bow swings about
+that heading, and every picture is told late, with its capture time, as the detector's are.
+"""
+import itertools
+import logging
+import math
+from types import SimpleNamespace as NS
+
+import pytest
+
+from arati_planner import stand, vision_dsl
+from arati_planner.stand import Stand, where_it_stands
+from arati_planner.vision_dsl import VisionResult, _VisionDSL
+
+
+class _Hull:
+    camera, target = 'forward', 'flare_yellow'
+
+    def __init__(self, at=(4.0, 1.0), held=300.0, swing=10.0, seen=lambda k: True, extra=()):
+        self.n, self.e, self.held, self.swing, self.seen, self.extra = 0.0, 0.0, held, swing, seen, extra
+        h = math.radians(held)
+        self.thing = (at[0] * math.cos(h) - at[1] * math.sin(h), at[0] * math.sin(h) + at[1] * math.cos(h))
+        self.t, self.k, self.told, self.sent, self.path = 0.0, 0, [], [], []
+        self.log, self.run, self.works = logging.getLogger('t'), 1, True
+
+    def heading(self, t):
+        return self.held + self.swing * math.sin(2.0 * t)
+
+    # what `where_it_stands` asks
+    def _lens_on_hull(self, _cam):
+        return 0.3, 0.02, 0.01
+
+    def tell_detections(self, _cam, told):
+        self.told.append(told)
+
+    def stop_telling(self, _cam, told):
+        self.told.remove(told)
+
+    def travel_at(self, t):
+        return NS(x_m=self.n, y_m=self.e, heading_deg=self.heading(t), samples=9, run=self.run)
+
+    def held_heading(self):
+        return self.held % 360.0
+
+    def _box_place(self, _cam, box, _width):
+        return box[1]
+
+    def travel(self):
+        if not self.works:
+            return None
+        self.t, self.k = self.t + 0.1, self.k + 1
+        taken = self.t - 0.15                       # a picture is late, and laid where it was taken
+        boxes = [('flare_yellow', self._sees(taken, self.thing), 0, 5.0)] if self.seen(self.k) else []
+        for told in list(self.told):
+            told(taken, boxes + [(n, self._sees(taken, at), 0, 4.0) for n, at in self.extra])
+        return self.travel_at(self.t)
+
+    def _sees(self, t, at):
+        h = math.radians(self.heading(t))
+        lens = (self.n + .3 * math.cos(h) - .02 * math.sin(h), self.e + .3 * math.sin(h) + .02 * math.cos(h))
+        d = at[0] - lens[0], at[1] - lens[1]
+        return math.hypot(*d), 0.1, math.degrees(math.atan2(d[1], d[0]) - h)
+
+    # what it can do about it
+    def yaw_right(self, by):
+        self.held += by
+        self.sent.append(('turn', round(by, 1)))
+
+    def yaw_left(self, by):
+        self.held -= by
+        self.sent.append(('turn', round(-by, 1)))
+
+    def move_distance(self, target, speed_mps, timeout, target_name='surge'):
+        self.sent.append((target_name, round(target, 2)))
+        h = math.radians(self.held) + (math.pi / 2 if target_name == 'sway' else 0.0)
+        self.n, self.e = self.n + target * math.cos(h), self.e + target * math.sin(h)
+
+    @property
+    def aside(self):
+        h = math.radians(self.held)
+        return (self.thing[1] - self.e) * math.cos(h) - (self.thing[0] - self.n) * math.sin(h)
+
+
+@pytest.fixture(autouse=True)
+def _clock(monkeypatch):
+    ticks = itertools.count()
+    clock = NS(monotonic=lambda: next(ticks) * 0.05, sleep=lambda s: None)
+    monkeypatch.setattr(stand, '_time', clock)
+    monkeypatch.setattr(vision_dsl, '_time', clock)
+
+
+@pytest.mark.parametrize('swing', [0.0, 5.0, 12.0])
+def test_the_bows_swing_does_not_move_what_is_looked_at(swing):
+    it = where_it_stands(_Hull(swing=swing), 'Flare_Yellow', 'forward', 0.016)
+    assert it.ahead_m == pytest.approx(4.0, abs=0.01) and it.right_m == pytest.approx(1.0, abs=0.01)
+
+
+def test_it_wants_enough_pictures_that_agree_and_a_path():
+    assert where_it_stands(_Hull(seen=lambda k: k % 6 == 0), 'flare_yellow', 'forward', .016) is None
+    jumps = _Hull()
+    jumps._sees = lambda t, at, k=itertools.count(): (4.0, 0.1, 25.0 * (next(k) % 3 - 1))
+    assert where_it_stands(jumps, 'flare_yellow', 'forward', .016) is None
+    blind = _Hull()
+    blind.works = False
+    assert where_it_stands(blind, 'flare_yellow', 'forward', .016) is None and blind.told == []
+
+
+def _ahead(hull, **kw):
+    kw = {'width': .016, 'err': 20.0, 'gain': 30.0, 'fallback': None, 'duration': 60.0, 'turn': False, 'clear': None, **kw}
+    return _VisionDSL(hull)._bring_ahead('flare_yellow', 'flare_yellow', 'forward', **kw)
+
+
+def test_a_pole_is_turned_to_and_a_gate_is_met_square():
+    hull = _Hull()
+    assert _ahead(hull, turn=True) and [s[0] for s in hull.sent] == ['turn'] and abs(hull.aside) < 0.08
+    hull = _Hull()
+    assert _ahead(hull) and hull.sent == [('sway', 1.0)] and hull.held == 300.0 and abs(hull.aside) < 0.02
+
+
+def test_what_is_in_line_already_is_left_alone():
+    hull = _Hull(at=(4.0, 0.05))
+    assert _ahead(hull) and hull.sent == []
+
+
+def test_it_searches_until_it_is_seen_and_gives_up_in_time():
+    hull = _Hull(seen=lambda k: k > 40)
+    searched = []
+    dsl = _VisionDSL(hull)
+    dsl._run_fallback = lambda *a: searched.append(a[0]) or True
+    kw = dict(width=.016, err=20.0, gain=30.0, duration=60.0, turn=True, clear=None)
+    assert dsl._bring_ahead('flare_yellow', 'flare_yellow', 'forward', fallback='look', **kw) and searched
+    hull.seen = lambda k: False
+    res = dsl._bring_ahead('flare_yellow', 'flare_yellow', 'forward', fallback='look', **kw)
+    assert not res and res.reason == 'TIMEOUT'
+    assert not _ahead(hull) and _ahead(hull).reason == 'LOST'
+
+
+def test_without_a_path_or_a_measured_leg_it_steers_on_the_picture(monkeypatch):
+    asked = []
+    monkeypatch.setattr(_VisionDSL, 'align', lambda s, *a, **k: asked.append(k) or VisionResult(True, 'ALIGNED'))
+    hull = _Hull()
+    hull.works = False
+    assert _ahead(hull) and len(asked) == 1
+    monkeypatch.setattr(stand, 'swim', lambda arati, m, *a, **k: (m, True))
+    assert _ahead(_Hull()) and len(asked) == 2
+
+
+def test_it_does_not_step_aside_onto_what_must_not_be_touched(monkeypatch):
+    asked, hull = [], _Hull()
+    monkeypatch.setattr(_VisionDSL, 'align', lambda s, *a, **k: asked.append(k) or VisionResult(False, 'LOST'))
+    _ahead(hull, clear=NS(beside=lambda right: right > 0.5))
+    assert hull.sent == [] and asked
+
+
+def test_a_stand_says_its_bearing():
+    assert Stand(1.0, -1.0, 9).right_deg == pytest.approx(-45.0)

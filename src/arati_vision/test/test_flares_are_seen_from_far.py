@@ -87,44 +87,82 @@ def test_the_search_runs_only_when_a_flare_is_asked_for():
     assert wanted(['Flare_Red', 'gate']) == {'flare_red'}
 
 
-def test_the_models_own_box_is_kept():
-    model = Detection(class_id=4, class_name='flare_red', score=0.9, xyxy=(295.0, 100.0, 312.0, 400.0))
-    same = Detection(class_id=0, class_name='flare_red', score=0.6, xyxy=(302.0, 100.0, 308.0, 400.0))
+def test_a_flare_is_as_wide_as_its_pole_not_as_the_foot_it_stands_on():
+    # What the full mission of 2026-12-25 met: the model's box holds the foot plate, and its width
+    # read 1.3 m for a flare 4 m away.
+    model = Detection(class_id=4, class_name='flare_red', score=0.9, xyxy=(270.0, 100.0, 340.0, 400.0))
+    pole = Detection(class_id=0, class_name='flare_red', score=0.6, xyxy=(302.0, 102.0, 308.0, 400.0))
     other = Detection(class_id=0, class_name='flare_red', score=0.6, xyxy=(402.0, 100.0, 408.0, 400.0))
-    assert with_flares([model], [same, other]) == [model, other]
+    gate = Detection(class_id=0, class_name='final_gate', score=0.9, xyxy=(100.0, 100.0, 500.0, 400.0))
+    got = with_flares([gate, model], [pole, other])
+    assert got[0] == gate, 'only a flare is drawn in'
+    assert (got[1].xyxy, got[1].class_id, got[1].score) == (pole.xyxy, 4, 0.9)
+    assert got[2:] == [other]
+    alone = with_flares([model], [])[0]
+    assert alone.width == pytest.approx(300.0 / 50.0) and alone.cx == model.cx and alone.height == model.height
+    # A pole that is a piece of it (its top lost in glare) is a worse height than the model's.
+    piece = Detection(class_id=0, class_name='flare_red', score=0.6, xyxy=(303.0, 250.0, 306.0, 400.0))
+    assert with_flares([model], [piece])[0].width == pytest.approx(6.0)
 
 
 # ── the detector node ──
+
+def _found(node, frame):
+    search = node._find_flares(frame)
+    return search.result() if search else []
+
 
 def _node(pitch=0.0, classes=('flare_red',), on=True):
     import time
 
     from arati_vision.detector_node import DetectorNode
     node = object.__new__(DetectorNode)
-    node._flares_on, node._pending_allowlist = on, list(classes)
+    node._flares_on, node._pending_allowlist, node._flare_search = on, list(classes), None
+    node._flare_x, node._flare_looks = None, 0
     node._pitch = time.monotonic(), pitch
     return node
 
 
 def test_the_node_searches_only_for_the_flares_its_classes_name():
     frame = _with('flare_red', 3.0)
-    assert [d.class_name for d in _node()._find_flares(frame)] == ['flare_red']
-    assert _node(classes=['gate'])._find_flares(frame) == []
-    assert _node(classes=[])._find_flares(frame) == []
-    assert _node(on=False)._find_flares(frame) == []
+    assert [d.class_name for d in _found(_node(), frame)] == ['flare_red']
+    assert _found(_node(classes=['gate']), frame) == []
+    assert _found(_node(classes=[]), frame) == []
+    assert _found(_node(on=False), frame) == []
 
 
 def test_the_node_uses_the_boards_pitch_while_it_is_fresh():
     from sensor_msgs.msg import Imu
     marks, node = _with('flare_red', 3.0, top=320.0, foot=470.0), _node()
-    assert node._find_flares(marks) == []
+    assert _found(node, marks) == []
     msg = Imu()
     msg.orientation.w, msg.orientation.y = float(np.cos(0.1)), float(np.sin(0.1))   # nose up 0.2 rad
     node._on_attitude(msg)
-    assert len(node._find_flares(marks)) == 1
+    assert len(_found(node, marks)) == 1
     node._pitch = node._pitch[0] - 1.0, node._pitch[1]
-    assert node._find_flares(marks) == [], 'an old one is not used'
+    assert _found(node, marks) == [], 'an old one is not used'
     msg.orientation_covariance[0] = -1.0        # the board gave no attitude
     before = node._pitch
     node._on_attitude(msg)
     assert node._pitch == before
+
+
+def test_a_strip_finds_the_same_pole_where_it_stands_in_the_picture():
+    frame = _with('flare_red', 3.0)
+    whole = flares_in(frame, {'flare_red'})[0]
+    near = flares_in(frame, {'flare_red'}, strip=(whole.cx - 70.0, whole.cx + 90.0))[0]
+    assert near.cx == pytest.approx(whole.cx, abs=1.0) and near.height == pytest.approx(whole.height, rel=0.05)
+    assert flares_in(frame, {'flare_red'}, strip=(whole.cx + 60.0, whole.cx + 220.0)) == []
+
+
+def test_a_known_flare_is_looked_for_near_there_and_everywhere_each_fourth_time(monkeypatch):
+    from arati_vision import detector_node as D
+    strips, node, frame = [], _node(), _with('flare_red', 3.0)
+    monkeypatch.setattr(D, 'flares_in', lambda f, names, pitch, strip: strips.append(strip) or [])
+    node._flare_x = 300.0
+    for _ in range(4):
+        node._find_flares(frame).result()
+    assert strips == [(220.0, 380.0)] * 3 + [None]
+    node._flare_x = None
+    node._find_flares(frame).result()
+    assert strips[-1] is None

@@ -141,6 +141,7 @@ def _loop_node(infer, monkeypatch):
     n._pre = None
     n._crop = None
     n._publish_dbg = False
+    n._flares_on = False
     n._det = SimpleNamespace(infer=infer)
     n._build_kwargs = None
     n.get_parameter = lambda _k: SimpleNamespace(value=False)

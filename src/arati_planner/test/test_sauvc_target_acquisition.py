@@ -84,9 +84,9 @@ def test_the_targeted_drum_is_blue_and_is_in_the_shipped_model():
     steered = _steered_classes(_NAME)
     assert steered == {'drum_blue'}, \
         f'expected to steer only on drum_blue, got {sorted(steered)}'
-    side = MA.sidecar('sauvc_sim')
+    side = MA.sidecar(CFG.SAUVC_MODEL)
     if side is None:
-        pytest.skip('sauvc_sim.yaml sidecar is not on this host')
+        pytest.skip(f'{CFG.SAUVC_MODEL}.yaml sidecar is not on this host')
     names = set(yaml.safe_load(side.read_text())['names'].values())
     assert 'drum_blue' in names, f'drum_blue is not a class in {side}'
 

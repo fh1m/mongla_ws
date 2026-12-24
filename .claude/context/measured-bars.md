@@ -11865,3 +11865,30 @@ picture on the laptop, off the reader's thread; **not timed on Kutum**.
 
 All nine legs completed. The 0.794 is not the camera's, which said 0.61: the hull drifted while the verb waited in `DEPTH_HOLD`, before the leg began. The
 other eight are within 8.1 cm. **Realism:** the water, light and hull are fitted to footage and logs, and nothing here has been in water.
+
+## 165. The floor's speed beside a working detector: late, so the hull drifted (2026-12-24)
+
+`POS_HOLD` and measured legs run on the downward camera's speed, and the manager sends the board none older than 0.3 s. With the forward
+detector at work the speeds were 0.42 s old, because pictures waited in a queue that stood full. Taking a picture in costs 2.5 ms and
+computing a speed from the last few 21 ms, on Homie's core (`FlowStillMixin._still_work`), and the speed was computed on time while pictures
+waited. **Now the pictures go first**: a speed is computed when no other picture waits, or after `LONGEST_S` = 0.24 s, and a picture more than
+`LATE_S` = 0.12 s older than the newest is passed over.
+
+Bar, written before the runs: with the detector working, the speeds are younger than 0.3 s at 95 of 100 and the hull keeps to what it keeps
+to with the detector resting. The same hold in the simulator (1 m deep, the finals arena), its own truth for the hull:
+
+| | detector | speeds sent | age, middle / 95 of 100 | detections | hull stayed within |
+|---|---|---|---|---|---|
+| before | resting | 13.8/s | 139 / 163 ms | | 5 x 6 cm |
+| before | working | 0.1/s | | 15.3/s | 27 x 47 cm in 13 s, "POS_HOLD lost flow" |
+| pictures first, one process | working | 5.8/s | 205 / 296 ms | 12.9/s | 4 x 8 cm in 13 s |
+| pictures first, a process for each camera | working | 8.0/s | 184 / 231 ms | 22.1/s | 6 x 10 cm in 28 s |
+
+**So `split:=auto`:** the bottom camera has a process of its own while it does not detect. It never opens the chip then, and the forward
+process opens it directly, so section 86's 6 ms a picture is not paid. With both cameras detecting it is one process as before.
+
+A split alone cured nothing (388 ms, 2.6/s). The same lateness is why the board refused measured legs after a dive ("last sample 341 ms old").
+With this, all 6 legs of the next gate mission were flown as measured legs, the longest 3.72 m by the truth and 3.64 by the camera.
+
+**Not measured on Kutum**, whose cores are slower: `passed=` in the `[FLOW ]` line counts the pictures passed over there.
+

@@ -49,6 +49,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_FLARES_ENABLED,
     SAUVC_FLARES_WORST_S,
     SAUVC_GATE_PASS_DEPTH_M,
+    SAUVC_MODEL,
     SAUVC_NAV_BUDGET_S,
     SAUVC_RESERVE_S,
     SAUVC_RUN_BUDGET_S,
@@ -61,7 +62,6 @@ DIVES_TO_M = -min(SAUVC_SEARCH_DEPTH_M, SAUVC_GATE_PASS_DEPTH_M, SAUVC_DRUM_HOVE
                   SAUVC_FLARE_DEPTH_M if SAUVC_FLARES_ENABLED else 0.0)
 
 _FWD = '/arati_detector_forward'
-_MODEL = 'sauvc_sim'
 # flare_order() speaks colours; the model speaks class names. Unmapped, a colour
 # becomes an empty allowlist and a silent [] every frame.
 _FLARE_CLASS = {'red': 'flare_red', 'yellow': 'flare_yellow', 'blue': 'flare_blue'}
@@ -165,7 +165,7 @@ def _flares(arati, log, gate=None):
                             success=False)
                 order = SAUVC_FLARE_DEFAULT_ORDER
             arati.use_camera('forward')
-            arati.set_model(_MODEL, node=_FWD)
+            arati.set_model(SAUVC_MODEL, node=_FWD)
             arati.set_depth(SAUVC_FLARE_DEPTH_M, timeout=20)
             for colour in order:
                 cls = _FLARE_CLASS.get(str(colour).lower())

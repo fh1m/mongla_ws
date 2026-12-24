@@ -60,7 +60,7 @@ def creep_forward(arati):
 
 def sweep_for_pipe(arati, should_stop):
     """Yaw-sweep left/right looking for the next pipe; bail when it reappears."""
-    heading = arati.head()
+    heading = arati.held_heading()
     for step in (SEARCH_YAW_STEP_DEG, -2 * SEARCH_YAW_STEP_DEG,
                  2 * SEARCH_YAW_STEP_DEG):
         arati.turn(heading + step)

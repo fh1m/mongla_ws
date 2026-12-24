@@ -119,6 +119,7 @@ class Telemetry:
     armed:           bool  = False
     mode:            str   = ''
     yaw_deg:         float = math.nan
+    held_yaw_deg:    float = math.nan       # the heading the board holds (HDG_HOLD); NaN while it holds none
     depth_m:         float = math.nan
     battery_voltage: float = math.nan
     roll_deg:        float = math.nan

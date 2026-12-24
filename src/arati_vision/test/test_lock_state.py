@@ -209,6 +209,10 @@ def test_the_live_window_follows_the_detector_it_is_given():
     assert live_window(1 / 15.0) == pytest.approx(0.048 + 1 / 15.0)
     assert live_window(1 / 3.0) == pytest.approx(0.048 + 1 / 3.0)
     assert live_window(5.0) == pytest.approx(FULL_AUTHORITY_S)
+    # A slower machine's boxes come older, and are its live ones all the same.
+    assert live_window(1 / 23.0, 0.12) == pytest.approx(0.12 + 1 / 23.0)
+    assert live_window(1 / 23.0, 0.03) == pytest.approx(0.048 + 1 / 23.0)
+    assert live_window(1 / 23.0, 3.0) == pytest.approx(0.2 + 1 / 23.0)
     # A 15 fps camera's every detection must be live for its whole interval,
     # or the rung would flap between DETECTION and FOLLOW on a healthy feed.
     s = arbitrate(now=10.0, last_detection_t=10.0 - (0.048 + 1 / 15.0) + 1e-6,

@@ -98,9 +98,15 @@ class TelemetryMixin:
         msg.armed           = self._fast_armed
         msg.mode            = self._fast_mode
         msg.yaw_deg         = float(yaw_deg) if yaw_deg is not None else math.nan
+        msg.held_yaw_deg    = self._held_yaw()
         msg.depth_m         = float(attitude['depth'])
         msg.battery_voltage = self._fast_batt_v
         self.state_publisher.publish(msg)
+
+    def _held_yaw(self) -> float:
+        """The heading the board says it is holding, NaN while it holds none or never says."""
+        told = getattr(self.fc, '_named_value', lambda _name: None)('HDG_HOLD')
+        return math.nan if told is None else float(told)
 
     def _publish_demand(self):
         """20 Hz: the thruster demand in force, or NaN when it is not known."""
@@ -884,6 +890,7 @@ class TelemetryMixin:
         # Publish the yaw the verbs read, so downstream consumers of
         # /arati/state see the same number as [STATE].
         msg.yaw_deg         = float(yaw_deg) if yaw_deg is not None else math.nan
+        msg.held_yaw_deg    = self._held_yaw()
         msg.depth_m         = float(attitude['depth'])  if attitude else math.nan
         msg.battery_voltage = float(battery['voltage']) if battery  else math.nan
         self.state_publisher.publish(msg)
