@@ -29,30 +29,30 @@ def floor_at(pose):
     return x + HEIGHT * ray[..., 0] / ray[..., 2], y + HEIGHT * ray[..., 1] / ray[..., 2]
 
 
-def tiles(pose, light=0.0, joints=0.35, noise=None, pitch=0.266, wide=0.008):
+def tiles(pose, light=0.0, joints=0.35, noise=None, pitch=0.266, wide=0.008, plain=150.0):
     """A floor of plain 27 cm tiles with 8 mm joints, and soft patches of light at `light`."""
     x, y = floor_at(pose)
     near = np.minimum(*[np.abs((a + 0.03) % pitch - pitch / 2) for a in (x, y)])
-    img = 150.0 * (1.0 - joints * np.clip((wide / 2 + 0.0005 - near) / 0.001, 0, 1))
+    img = plain * (1.0 - joints * np.clip((wide / 2 + 0.0005 - near) / 0.001, 0, 1))
     img *= 1.0 + 0.25 * np.sin(23 * (x - light)) * np.sin(19 * y + 5 * (x - light))
     if noise is not None:
         img += noise.normal(0, 2.0, img.shape)
     return np.clip(cv2.GaussianBlur(img.astype(np.float32), (0, 0), 0.7), 0, 255).astype(np.uint8)
 
 
-def ride(speed=(0.0, 0.0), rock=0.0, yaw=0.0, frames=24, **floor):
+def ride(speed=(0.0, 0.0), rock=0.0, yaw=0.0, frames=24, start=(0.0, 0.0), creases=False, **floor):
     """(readings, their truth): the picture's shift at its middle over each window, px."""
     dice, where = np.random.default_rng(3), []
 
     def pose(t):
-        return ((speed[0] * t, speed[1] * t),
+        return ((start[0] + speed[0] * t, start[1] + speed[1] * t),
                 turned(rock * math.sin(5.0 * t), rock * math.sin(3.8 * t + 1.0), yaw * t))
 
     def turn_px(t0, t):
         z = pose(t)[1].T @ pose(t0)[1] @ (0.0, 0.0, 1.0)
         return F * z[0] / z[2], F * z[1] / z[2]
 
-    reader = Joints(0.12)
+    reader = Joints(0.12, light=creases)
     for k in range(frames):
         t = k / HZ
         picture = tiles(pose(t), noise=dice, **{n: f(t) if callable(f) else f for n, f in floor.items()})
@@ -72,6 +72,21 @@ def test_big_plain_tiles_give_the_speed(speed, rock, yaw, least):
     assert len(got) >= least, 'silent over the floor it is for'
     off = [np.hypot(*(said - true)) for said, true in got]
     assert np.percentile(off, 90) < 1.0, f'{np.round(off, 2)} px off'       # 0.7 cm/s
+
+
+def test_one_crossing_cannot_trade_growth_for_a_shift():
+    """A crossing looks the same grown round itself: 11 px wrong at a match of 0.95, before it was told the growth."""
+    got = ride((0.15, 0.1), 0.026, pitch=1.0, start=(0.35, 0.38))
+    assert len(got) >= 12
+    assert np.percentile([np.hypot(*(said - true)) for said, true in got], 90) < 1.5
+
+
+def test_the_light_creases_of_a_dark_sheet_give_the_speed():
+    sheet = dict(pitch=0.6, joints=-0.10, plain=60.0, start=(0.15, 0.18))
+    got = ride((0.15, 0.1), 0.02, creases=True, **sheet)
+    assert len(got) >= 12
+    assert np.percentile([np.hypot(*(said - true)) for said, true in got], 90) < 3.0       # 2 cm/s
+    assert ride((0.15, 0.1), 0.02, **sheet) == [], 'the reader of dark joints has nothing here'
 
 
 def test_it_finds_the_shift_from_a_wrong_guess():

@@ -42,7 +42,7 @@ UNBORNE_S = 0.1
 class FlowLightMixin:
     """The whole-picture reading beside the tracker; mixed into `FlowVelocityNode`."""
 
-    _whole = _joints = _light_watch = _light_tracked = None
+    _whole = _joints = _creases = _light_watch = _light_tracked = None
     _light_told = False
     _light_rests_until = 0.0
     _n_light = _n_unborne = 0
@@ -113,11 +113,12 @@ class FlowLightMixin:
         flow is the principal point's, the window's turn taken out by the gyro.
         """
         if not bool(self.get_parameter('caustic_suppression').value):
-            self._whole = self._light_watch = self._joints = None
+            self._whole = self._light_watch = self._joints = self._creases = None
             return None
         if self._whole is None:
             self._whole, self._light_watch = WholePicture(window_s), LightWatch()
             self._joints = Joints(window_s, self._true_points)
+            self._creases = Joints(window_s, self._true_points, light=True)
         if tracked is not None:
             self._light_tracked = (t, *tracked)
         spoke = self._light_tracked is not None and 0.0 <= t - self._light_tracked[0] <= TRACKER_FRESH_S
@@ -125,8 +126,11 @@ class FlowLightMixin:
             return None
         middle = self._middle(gray.shape)
         turn_px = lambda t0, t1: self._turn_px(t1, t1 - t0)  # noqa: E731
-        joints = self._joints.step(gray, t, self._focals(), middle, turn_px, self._picture_turn,
-                                   self._tile_height or self._fresh_height(time.monotonic()))
+        seen = (gray, t, self._focals(), middle, turn_px, self._picture_turn,
+                self._tile_height or self._fresh_height(time.monotonic()), self._vz_down() or 0.0)
+        joints = self._joints.step(*seen)
+        if joints is None and not self._joints.follows(t):
+            joints = self._creases.step(*seen)
         reading = self._whole.step(gray, t, turn_px, self._picture_turn, middle)
         if joints is not None and self._tile is not None and not self._tile.knows(joints.t):
             rock = turn_px(joints.t0, joints.t)       # it has seen that the floor does not repeat

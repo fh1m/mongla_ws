@@ -7,8 +7,12 @@ together do fix the motion, so one shift, turn and change of scale is fitted to 
 Only thin dark lines take part (a black top-hat). Sunlight on the floor is bright and broad, and
 the hull's own shadow is broad, so neither is seen. What is left of moving light is told from
 joints by its directions: joints run two ways, square to each other, and light runs every way.
+A second reader takes thin light lines instead, for a floor with no dark ones: a sheet laid over
+the tiles shows its creases that way. The directions are all that tells those from sunlight.
 The lens and the port are taken out of the picture first, so a joint is straight and a turn is the
-turn's own shape. Measured over the real SAUVC arena's floor in simulation: measured-bars §160.
+turn's own shape. One crossing of two joints looks the same when it grows round itself, and would
+trade growth for a shift, so the fit is told the turn and the growth that the gyro and the depth
+sensor saw, and how well they know them. Measured over the real SAUVC arena's floor in simulation: measured-bars §160.
 """
 import math
 from collections import deque
@@ -24,6 +28,7 @@ WIDE = 320             # the picture is read at this width
 JOINT_M = 0.01         # the widest joint between tiles; one that looks wider is not seen
 THIN_PX = 5, 15        # the fewest and most px a thin line may be, at WIDE: the lens blurs a hairline
 DARKER = 0.04          # and darker than the floor beside it by this share
+LIGHTER = 0.015        # or lighter by this: a crease of a dark sheet stands out by 0.05 to 0.1
 ON_A_LINE = 0.02       # a place this much darker, after DARKER, is on a joint
 BROAD = 0.75           # a broad part darker than this share of the floor is a lane line or a shadow
 STEP_S = 1.0 / 31.0    # a frame is taken this often; the last ones before it carry the guess
@@ -33,17 +38,23 @@ REPEAT = 0.8           # and of the lines with themselves a step away: more, and
 FASTEST = 0.5          # m/s, for how far that step can be
 POINTS = 4000, 800     # the strongest places, and how many of them are used
 FEWEST = 50
+FAINTEST = 0.002, 0.0005     # and the least slope of the lines there, dark and light
+KNOWN = 0.003, 0.001    # how well the depth sensor says the change of scale over a window, and the gyro the turn, rad
+NOISE = 0.03           # the lines' values are off by 0.01 after a good fit; neighbours are off together
 HELD = 0.1             # a direction with less than this share of the strongest one's grip is not known
 STRAY_PX = 1.2         # two half windows add up to the whole within this, at WIDE
 LOST_S = 0.12          # after a gap this long the last motion is no guess
+TOLD = NOISE ** 2 / np.square(KNOWN)
 BLURS = (5.0, 2.0, 0.8)     # px: the first finds the lines, the last places them
 
 
 class Joints:
     """Call `step` with every frame: a Reading for each one taken, once a window is full."""
 
-    def __init__(self, window_s: float, true_points=None):
-        """`true_points(pixels)`: the same places with the lens and the port taken out."""
+    def __init__(self, window_s: float, true_points=None, light=False):
+        """`true_points(pixels)`: the same places with the lens and the port taken out.
+        `light`: read thin lines lighter than the floor, as the creases of a dark sheet are."""
+        self._light = light
         self._window_s, self._true_points = window_s, true_points or (lambda p: p)
         self._shape = None
         self._took = None
@@ -66,15 +77,16 @@ class Joints:
         self._seen = cv2.erode(seen, np.ones((9, 9), np.uint8), borderValue=0).astype(bool)
 
     def lines(self, gray, thin=THIN_PX[0]):
-        """How much darker than its surroundings each place is, where that is thin; at WIDE."""
+        """How much darker (or lighter) than its surroundings each place is, where that is thin; at WIDE."""
         if gray.shape[:2] != self._shape:
             self._resize(*gray.shape[:2])
         small = cv2.resize(gray, self._u.shape[::-1], interpolation=cv2.INTER_AREA)
         small = cv2.remap(small, self._u, self._v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         small = cv2.GaussianBlur(small.astype(np.float32), (0, 0), 0.8)
-        around = cv2.morphologyEx(small, cv2.MORPH_CLOSE, np.ones((thin, thin), np.uint8))
+        around = cv2.morphologyEx(small, cv2.MORPH_OPEN if self._light else cv2.MORPH_CLOSE, np.ones((thin, thin), np.uint8))
         self._around = around
-        return np.maximum((around - small) / np.maximum(around, 4.0) - DARKER, 0.0)
+        apart = small - around if self._light else around - small
+        return np.maximum(apart / np.maximum(around, 4.0) - (LIGHTER if self._light else DARKER), 0.0)
 
     def tiles(self, gray, focals, middle, height=None):
         """The tile_pitch.Pitch of the joints in the raw frame, or None; arguments as in `step`."""
@@ -117,7 +129,7 @@ class Joints:
             size = cv2.magnitude(gx, gy)
             size[~self._seen] = 0
             few = size[::3, ::3].ravel()
-            least = max(np.partition(few, -POINTS[0] // 9)[-POINTS[0] // 9], 0.002)
+            least = max(np.partition(few, -POINTS[0] // 9)[-POINTS[0] // 9], FAINTEST[self._light])
             y, x = np.nonzero(size > least)
             some = slice(None, None, max(1, len(y) // POINTS[1]))
             y, x = y[some], x[some]
@@ -126,7 +138,7 @@ class Joints:
             ix, iy = gx[y, x], gy[y, x]
             rx, ry = x - (w - 1) / 2, y - (h - 1) / 2
             rows = np.stack([ix, iy, ix * rx + iy * ry, iy * rx - ix * ry], 1).astype(np.float64)
-            out.append((y, x, soft, rows, np.linalg.inv(rows.T @ rows + np.diag((1e-9, 1e-9, 1e-3, 1e-3)))))
+            out.append((y, x, soft, rows, np.linalg.inv(rows.T @ rows + np.diag((1e-9, 1e-9, *TOLD)))))
         way = np.angle(ix + 1j * iy)
         weight = np.hypot(ix, iy)
         self.square = float(abs((weight * np.exp(4j * way)).sum()) / weight.sum())
@@ -142,6 +154,7 @@ class Joints:
         """(shift x, y, scale, turn) of `a`'s lines in the picture b, from `guess`, or None.
         `rock` is the part of the shift that is a turn's, which moves the edges further."""
         p = np.array(guess, float)
+        told = p.copy()
         h, w = b_soft[0].shape
         for (y, x, soft, rows, inv), b in zip(a[blurs], b_soft[blurs]):
             here = soft[y, x]
@@ -159,7 +172,7 @@ class Joints:
                 off = np.where(inside, here - there, 0.0)
                 far = 2.0 * np.abs(off).sum() / inside.sum() + 0.004
                 off *= np.minimum(1.0, far / np.maximum(np.abs(off), 1e-9))       # light crossing a joint does not pull
-                step = inv @ (rows.T @ off)
+                step = inv @ (rows.T @ off + (0.0, 0.0, *(TOLD * (told - p)[2:])))
                 p += step
                 if math.hypot(step[0], step[1]) < 0.02:
                     break
@@ -167,13 +180,17 @@ class Joints:
             return None
         a_, b_ = here[inside] - here[inside].mean(), there[inside] - there[inside].mean()
         self.match = float((a_ * b_).sum() / math.sqrt(max(float((a_ * a_).sum() * (b_ * b_).sum()), 1e-12)))
-        self.spread = float(np.sqrt(np.mean(np.square(off[inside]))) * math.sqrt(inv[0, 0] + inv[1, 1]))
+        self.spread = float(max(np.sqrt(np.mean(np.square(off[inside]))), NOISE) * math.sqrt(inv[0, 0] + inv[1, 1]))
         return p if self.match >= MATCH and abs(p[2]) < 0.1 and abs(p[3]) < 0.15 else None
 
-    def step(self, gray, t: float, focals, middle, turn_px, turn, height=None):
+    def follows(self, t: float) -> bool:
+        """Whether it has hold of the lines now, and a reading will come."""
+        return bool(self._kept) and t - self._kept[-1][0] < LOST_S
+
+    def step(self, gray, t: float, focals, middle, turn_px, turn, height=None, sinks=0.0):
         """Take the raw frame at `t`. `focals` and `middle` (px) are of the picture with the lens
         out; `turn_px(t0, t)` is the gyro's shift of it and `turn(t0, t)` its turn, x toward y;
-        `height` (m) above the floor, when it is known."""
+        `height` (m) above the floor, when it is known; `sinks` (m/s) how fast it goes down."""
         if self._kept and not 0.0 < t - self._kept[-1][0] < LOST_S:
             self._kept.clear()
             self._speed = None
@@ -191,12 +208,13 @@ class Joints:
                 self._kept.append((float(t), ready, np.zeros(2)))
             return None
         before, last, chain = self._kept[-1]
+        grows = sinks / height if height else 0.0
         dt, rock, spin = t - before, turn_px(before, t), turn(before, t)
         if rock is None or spin is None:
             return None
         rock, new = np.array(rock) * k, self._speed is None
         speed = np.zeros(2) if new else self._speed
-        moved = self._fit(last, seen, (*(rock + speed * dt), 0.0, spin), rock, slice(0 if new else 1, None))
+        moved = self._fit(last, seen, (*(rock + speed * dt), grows * dt, spin), rock, slice(0 if new else 1, None))
         if moved is None:
             return None
         self._speed = (moved[:2] - rock) / dt
@@ -211,7 +229,7 @@ class Joints:
         rock, spin = turn_px(t0, t), turn(t0, t)
         if rock is None or spin is None:
             return None
-        whole = self._fit(first, seen, (*(chain - start), 0.0, spin), np.array(rock) * k, slice(2, None))
+        whole = self._fit(first, seen, (*(chain - start), grows * (t - t0), spin), np.array(rock) * k, slice(2, None))
         if whole is None or math.hypot(*(whole[:2] - (chain - start))) > STRAY_PX * max(1.0, abs(spin) * 60):
             return None
         h, w = lines.shape                      # the shift at `middle`, not at the picture's
