@@ -312,8 +312,6 @@ class FlowFrameMixin(FlowStillMixin):
         # tile height is always one cycle stale against the frame that used it.
         self._read_the_floor(gray, t)
         self._publish_tracks(nxt, status, t)
-        if self._dive_on:
-            self._dive_interval(track, nxt, status, t)
         self._anchor(gray, t)
         if flow is None:
             self._refuse(f'too few tracks survived forward-backward ({n_used})'
@@ -487,8 +485,7 @@ class FlowFrameMixin(FlowStillMixin):
             self._refuse(v.reason)
             return
         self._cross_check_yaw(t, dt)
-        if self._dive_on:
-            self._dive.moved(math.hypot(v.vx, v.vy) * dt)
+        self._dive_moved(math.hypot(v.vx, v.vy) * dt)
         self._n_ok += 1
         quality = self._quality(v, n_used, disp)
         self._last_quality = quality

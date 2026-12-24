@@ -80,7 +80,7 @@ class StillFloor:
         self._yaw = self.last = None
 
     def add(self, picture, t: float, level, yaw: float, height: float) -> None:
-        """One picture. `level`: 3x3 from dive_floor.level(homography=True); `yaw`: rad, clockwise;
+        """One picture. `level`: 3x3 from `pinhole.level`; `yaw`: rad, clockwise;
         `height`: above the floor, m, right to a few percent (only its change matters)."""
         if self._taper is None or self._taper.shape != picture.shape:
             self._taper = np.sqrt(cv2.createHanningWindow(picture.shape[::-1], cv2.CV_32F))

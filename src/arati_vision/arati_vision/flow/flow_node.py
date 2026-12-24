@@ -44,7 +44,7 @@ so each part can be read alone:
     flow_checks.py     every check that may refuse a frame
     turn_witness.py    how much of the hull's turn the gyro correction leaves in
     flow_floor.py      what the floor says: tile-grid heading, lane lines
-    flow_dive.py       the floor's depth, measured on the way down (dive_floor.py)
+    flow_dive.py       the floor's depth, measured on the way down (dive_depth.py)
     flow_publish.py    every topic written, and the periodic log
     flow_constants.py  the measured constants, each in measured-bars.md
 """
@@ -336,6 +336,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._setup_still()
         self._worker.start()
         self._still_worker.start()
+        self._dive_worker.start()
 
         ok, why = self._scale_ready()
         if self._intr is not None:
@@ -505,6 +506,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         try:
             self._worker.join(timeout=1.0)
             self._still_worker.join(timeout=1.0)
+            self._dive_worker.join(timeout=1.0)
         except Exception:
             pass
         return super().destroy_node()

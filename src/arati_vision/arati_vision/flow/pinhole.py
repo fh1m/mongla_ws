@@ -1,6 +1,22 @@
-"""The bottom camera's picture as a pinhole camera would have taken it: the lens and the port out."""
+"""The bottom camera's picture as a pinhole camera would have taken it, and what turns it level."""
+import math
+
 import cv2
 import numpy as np
+
+# Camera axes in body FRD (columns: image x, image y, lens), the bow at the top.
+_CAMERA = np.array([[0., -1., 0.], [1., 0., 0.], [0., 0., 1.]])
+
+
+def level(roll: float, pitch: float, top: float = 1.0):
+    """3x3: a ray of the camera to where one pointing straight down would see it.
+
+    `top`: 1 with the bow at the top of the picture, -1 with the camera turned half round."""
+    cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
+    tilt = (np.array([[cp, 0., sp], [0., 1., 0.], [-sp, 0., cp]])
+            @ np.array([[1., 0., 0.], [0., cr, -sr], [0., sr, cr]]))
+    c = _CAMERA @ np.diag([top, top, 1.])
+    return c.T @ tilt @ c
 
 
 class Pinhole:

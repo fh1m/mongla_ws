@@ -16,11 +16,10 @@ from collections import deque
 import cv2
 import numpy as np
 
-from .dive_floor import level
 from .flow_constants import HEIGHT_STALE_S
 from .flow_math import integrate_rate
 from .flow_velocity import FlowVelocity
-from .pinhole import Pinhole
+from .pinhole import Pinhole, level
 from .still_floor import SURE, WIDE, Pace, StillFloor
 
 EVERY_S = 0.06          # between readings
@@ -44,6 +43,7 @@ class FlowStillMixin:
     def _setup_still(self) -> None:
         self._still_wait = deque(maxlen=16)         # (time, picture) without an attitude yet: 0.3 s
         self._still_pace = Pace()
+        self._still_yaws = deque(maxlen=32)         # (time, heading) of the pictures read
         self._still_wake = threading.Event()
         self._still_worker = threading.Thread(target=self._still_loop, daemon=True, name='still')
 
@@ -102,13 +102,18 @@ class FlowStillMixin:
             small = self._still_lens.take(frame if frame.ndim == 2 else cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
             if self._still is None:
                 self._still = StillFloor(self._still_lens.k)
-            self._still.add(small, t, level(None, *tilt, self._picture_sign, homography=True), turned, self._still_height())
+            to = level(*tilt, self._picture_sign)
+            self._still.add(small, t, to, turned, self._still_height())
+            self._still_yaws.append((t, turned))
+            self._dive_see(t, small, to, turned)
             if t - self._still_read_at >= EVERY_S or t < self._still_read_at:
                 began = time.monotonic()
                 got, self._still_read_at = self._still.sure(), t
                 self._still_ms = 1e3 * (time.monotonic() - began)
                 if got is not None:
                     self._still_new = got           # one reference, so the flow thread sees all or none
+                    middle = (got.t0 + got.t) / 2
+                    self._dive_went(middle, float(np.interp(middle, *np.array(self._still_yaws).T)), got.x, got.y)
                 self._still_tell(got, t)
 
     def _still_height(self) -> float:
@@ -178,6 +183,8 @@ class FlowStillMixin:
         gyro has not said yet. The camera looks along the axis it turns on, however it is mounted."""
         if self._still_turned is None or not 0.0 <= t - self._still_turned[0] <= WAIT_S:
             self._still_turned = (t, 0.0)
+            self._still_yaws.clear()
+            self._dive_lost()
             if self._still is not None:
                 self._still = StillFloor(self._still_lens.k)        # the headings before are lost
             return 0.0
