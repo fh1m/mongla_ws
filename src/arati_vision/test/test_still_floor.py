@@ -101,6 +101,20 @@ def test_a_floor_with_nothing_on_it_is_silence():
     assert drawn(lambda x, y: 90.0, n=60) == []
 
 
+def test_a_lens_that_is_covered_is_silence_too():
+    """The hull was at rest and heard. A blank picture must not go on saying so."""
+    reader, said = StillFloor(K), []
+    for k in range(60):
+        picture = small(_floor_picture()) if k < 30 else np.full((180, 320), 90, np.uint8)
+        reader.add(picture, k * 0.017, np.eye(3), 0.0, H)
+        said.append(reader.sure() is not None)
+    assert any(said[:30]) and not any(said[30:])
+
+
+def _floor_picture():
+    return cv2.GaussianBlur(np.random.default_rng(42).integers(0, 256, (360, 640), dtype=np.uint8), (0, 0), 2)
+
+
 def _grain(seed=3, blur=3.0):
     ground = cv2.GaussianBlur(np.random.default_rng(seed).normal(0, 1, (1600, 1600)).astype(np.float32), (0, 0), blur) * 20 * blur + 120
     return lambda x, y: cv2.remap(ground, ((x + 2) * 400 * np.ones((180, 1))).astype(np.float32),

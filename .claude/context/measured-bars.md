@@ -11789,3 +11789,57 @@ on its own model for 3 s. The sheet and its creases are drawn from a description
 **Flown on the simulated board** (Hengla itself, off the tiles and over the sheet's edge): 2.00 m forward and 0.59 of 0.60 m left completed, the speed's
 scale 1.002 and 0.986, its error 0.3 cm/s ahead and 1.0 to the side. The third leg ended when a reversing thruster was slow to start and the
 hull turned more than 10 degrees; `swim` asks again for the rest.
+
+---
+
+## 164. Speed and height over any floor, in any light (2026-12-24)
+
+**Why.** The bottom camera's path had grown a reader for tiles, one for joints, one for creases and a judge between them, and the SAUVC floor may be
+covered, dark or in moving sun. One reader now does it from whatever the floor has on it (`flow/still_floor.py`), and one measures the height while
+the hull dives (`flow/dive_depth.py`). Neither knows what a tile is.
+
+**Speed.** Sunlight on a floor forgets itself in about 25 ms; the floor does not. So pictures are compared only in pairs at least 40 ms apart
+(`APART_S`), up to 0.16 s, over every speed the hull could have. The young and the old pairs must both agree: a peak that keeps under 0.6 of itself
+(`KEEPS`) is light and is refused.
+
+**When a speed is told.** If the hull could have come to it from the last one told (1.2 m/s2, `REACH`, and 0.03 m/s, `SPARE`) a doubt under 0.92
+(`HELD`) is enough. Otherwise it takes 0.85 (`SURE`) twice running (`AGREE`). It is never told when the best rival has no twin on the other side
+(`ALONE`, 0.55): the rivals of a repeating floor come in pairs, light's do not.
+
+| what it was run on | told | wrong by more than its claim allows | error |
+|---|---|---|---|
+| 128 drawn films of hard light: weak marks | 39 to 57 % | 0 | |
+| the same: fine mosaic, no sun | 72 to 77 % (38 to 67 % before the rule) | 0 | |
+| the same: sun on mosaic, sun on tiles | 83 to 85 % | 0 | |
+| real sea floor (AQUALOC harbour, `tools/studies/still_floor_on_aqualoc.py`), 2522 readings | | | 0.84 cm/s median, 2.89 at the 95th, scale 0.982 |
+| six recorded simulator flights | 95 to 99 % | | longest silence 0.28 to 0.42 s |
+| tilted up to 30 degrees and swinging 10 more | | | 0.10 cm/s median, 0.56 worst |
+
+`REACH` alone raised the wrong answers on faint grain from 7 to 19; `ALONE` and `AGREE` took them to 0. The constants were chosen on half the films
+and the other half gave 0 too.
+
+**Known wrong:** marks fixed to the camera (dirt on the lens, the housing's edge) with nothing else in the picture read as a hull at rest, about 20 cm/s
+off and sure of it. A blank picture is refused (`BLANK`).
+
+**Height.** Every picture of a dive is laid over those from other depths, for 16 heights at once; the height that fits is the floor's. The error is
+how far the answer moves with a fifth of the dive left out, and a height with more than 10 % (`DIVE_SIGMA_FRAC`) is not used.
+
+| what it was run on | height |
+|---|---|
+| ten recorded simulator dives | within 2 %, claimed 0.07 to 0.11 m |
+| drawn floors, three draws each | never off by more than 3 of its own sigma |
+| real sea floor, uneven by 4 to 19 % | -1.5 to +18.8 %, claimed 4 to 10 %, about 8 % high on average |
+
+Detail up to 0.48 cycles a pixel is used (`BAND`). At 0.35 the finest mosaic lost its own detail and the answer was 2.5 m, and sure. About 100 ms a
+picture on the laptop, off the reader's thread; **not timed on Kutum**.
+
+**Flown on the simulated board** (Hengla itself, Arati's whole graph, the pool's own truth beside it; `arati_sim/tools/score_flight.py`):
+
+| floor | 2 m ahead | 0.6 m left | 0.6 m right | speeds, scale at rest / moving |
+|---|---|---|---|---|
+| mosaic | 1.981 | 0.794 | 0.577 | 0.975 / 0.990 |
+| black sheet | 1.964 | 0.519 | 0.565 | 0.970 / 1.002 |
+| finals arena in hard sun, `POS_HOLD` first | 1.976 | 0.547 | 0.591 | 0.949 / 1.003 |
+
+All nine legs completed. The 0.794 is not the camera's, which said 0.61: the hull drifted while the verb waited in `DEPTH_HOLD`, before the leg began. The
+other eight are within 8.1 cm. **Realism:** the water, light and hull are fitted to footage and logs, and nothing here has been in water.

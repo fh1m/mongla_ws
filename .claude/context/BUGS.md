@@ -1896,6 +1896,26 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-207: a leg was called lost for "no attitude" when the hull had only rolled `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+The board gave up a measured leg past 9.7 degrees of roll, pitch or heading error. A thruster that stalled as it started rolled the hull
+12 degrees and ended a 2 m leg after 0.1 m. Now 30 and 20 degrees, and a tip-over has its own name (srot #262). `test_fused_distance.cpp`.
+
+### B-206: every measured leg past about two metres ended as "distance unsure" `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+The board allowed 50 mm of doubt whatever the leg's length, and errors add up along it. Now 5 % of the way covered and never under 5 cm
+(srot #261). `test_long_leg.cpp`. On floors without tiles the typed pool's own range was claimed as speed error too, four times the real
+one; the dive measures the depth there now (measured-bars 164).
+
+### B-205: after a dive the floor's speed was told in the height the hull began at `REPRODUCED 2026-12-24` **FIXED BEFORE IT LANDED**
+
+24 % low after half a metre, and as sure as ever. `test_the_speed_is_right_all_the_way_down_a_dive`.
+
+### B-204: a blank picture read as a hull at rest `REPRODUCED 2026-12-24` **FIXED BEFORE IT LANDED**
+
+With no detail at all, what the reader compared was the arithmetic's own rounding. A picture with none is dropped (`flow/still_floor.py`, `BLANK`).
+`test_stationary_control_flow_is_measured_and_a_covered_lens_publishes_nothing`.
+
 ### B-203: one crossing of two joints gave a speed up to 9 cm/s wrong, and said it was sure `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
 A crossing looks the same when it grows round itself, so the speed read from the joints traded growth for a shift. The fit was told the

@@ -43,6 +43,17 @@ def test_distance_requires_fresh_board_capability_and_depth_hold():
     assert 'fresh velocity' in result.reason
 
 
+def test_a_lost_leg_says_what_the_board_said_even_when_its_words_come_after_its_answer():
+    import threading
+    import time
+    fc = SrotFC(SimpleNamespace(messages={}), log=None)
+    words = []
+    fc.statustext_receipts = lambda since: list(words)
+    threading.Timer(0.1, lambda: words.append((time.monotonic(), 4, 'DIST lost: tipped over'))).start()
+    said = fc._terminal_reason('move_distance', None, result=sp.ACK_FAILED, detail=sp.MOVE_DETAIL_VELOCITY_LOST)
+    assert said.endswith('(tipped over)')
+
+
 @pytest.mark.parametrize('verb, loses_depth', [
     ('move_distance', True), ('set_depth', True), ('move_forward', False)])
 def test_a_leg_that_reached_and_then_lost_depth_control_is_not_a_success(verb, loses_depth):

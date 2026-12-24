@@ -560,8 +560,7 @@ class SrotTelemetry:
         This field was already parsed and read by exactly one caller -- the
         unplanned-reboot detector -- and thrown away everywhere else. It is the
         jitter-free time base the flow pipeline needs; `flow_timing.ClockMap`
-        maps it onto host time (the board does not implement MAVLink TIMESYNC:
-        0 of 12 requests answered, measured).
+        maps it onto host time.
 
         `board_ms` is None when the field is absent, never 0 -- absence is not
         the boot instant.

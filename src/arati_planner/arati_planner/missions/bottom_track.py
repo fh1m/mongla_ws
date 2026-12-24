@@ -33,9 +33,8 @@ After the run, put the taped legs, body frame at each leg's start, signed, in or
 The last three entries turn on their way. Each is the chord, taped from where it started to
 where it stopped, in the body frame at its start; none returns, so they are in no closure.
 The curve is a move_distance: it should end where it was asked in any current, which the two
-arcs, run on a clock, do not promise. The slow arc stays under the turn the median control flow trusts; the fast
-one turns past it, so only the rotation fit (control_flow_turns, measured-bars §135)
-measures it, and the two chords score that on the same day. Each
+arcs, run on a clock, do not promise. The camera is read through both arcs, the slow and the fast
+(measured-bars §164), and the two chords score that on the same day. Each
 loop closes on its own, so a bad box cannot hide behind a good square.
 
     tools/pool/bottom_track_score.py RUN/bag truth.json
@@ -67,14 +66,11 @@ SQUARE_SIDE_M = 1.0
 OUT_M = 2.0
 CURVE_M, CURVE_DEG = 2.0, 90.0
 ARC_S = 15.0
-# Right, 90 degrees over ARC_S. Slow on purpose: the control flow the board
-# steers on is refused past 0.03 rad per baseline (flow_frame,
-# CONTROL_FLOW_MAX_ROTATION_RAD), 7.16 deg/s at the 0.24 s baseline; at 15 deg/s
-# even a 120 ms baseline is refused. test_bottom_track_arc_keeps_control_flow.
+# Right, 90 degrees over ARC_S.
 ARC_RATE_DEG_S = 6.0
 ARC_GAIN = 25.0
-# Left, 90 degrees over FAST_ARC_S: past CONTROL_FLOW_MAX_ROTATION_RAD at every
-# baseline, so the board hears camera flow through it only with control_flow_turns.
+# Left, 90 degrees over FAST_ARC_S: every picture is turned back by the gyro before it is compared,
+# so a fast turn is measured like a slow one (test_still_floor.py, 30 deg/s).
 FAST_ARC_S = 4.5
 FAST_ARC_RATE_DEG_S = -20.0
 
