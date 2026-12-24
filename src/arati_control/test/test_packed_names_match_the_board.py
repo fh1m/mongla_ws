@@ -129,24 +129,35 @@ def test_nothing_is_packed_before_it_is_asked_for_or_after_it_is_stopped(board):
 
 
 def test_a_connection_hands_them_out_as_named_values(board, tmp_path):
-    """Through pymavlink itself: a .tlog read by the call every tool uses."""
-    lines = board('start 7\nadd 5 KILL 1\nadd 5 LEAK 0\ntell 0\nadd 9 KILL 1\nadd 9 LEAK 0\nflush\n')
+    """Through pymavlink itself: a .tlog read by the call every tool uses.
+
+    Plain values come between the packed ones, as they do on the wire: a name is sent plain
+    until its number has been told, and after a stop. One of those used to end the reader.
+    """
+    lines = board('start 7\nadd 5 KILL 1\nadd 5 LEAK 0\ntell 0\nadd 9 KILL 1\nadd 9 LEAK 0\nadd 9 LATE 3\n'
+                  'flush\nstop\nadd 9 KILL 2\n')
+    plain = {'KILL': iter((1., 2.)), 'LEAK': iter((0.,)), 'LATE': iter((3.,))}
+    assert [kind for kind, _ in lines].count('plain') == 4
     log = tmp_path / 'packed.tlog'
     mav = mavutil.mavlink.MAVLink(None, srcSystem=1, srcComponent=1)
+    stamp = struct.pack('>Q', 1_700_000_000_000_000)
     with open(log, 'wb') as f:
+        f.write(stamp + mavutil.mavlink.MAVLink_heartbeat_message(12, 0, 0, 0, 3, 3).pack(mav))
         for kind, rest in lines:
             if kind == 'plain':
-                continue
-            data = bytes.fromhex(rest)
-            msg = mavutil.mavlink.MAVLink_tunnel_message(0, 0, int(kind), len(data),
-                                                         data.ljust(128, b'\0'))
-            f.write(struct.pack('>Q', 1_700_000_000_000_000) + msg.pack(mav))
+                msg = mavutil.mavlink.MAVLink_named_value_float_message(4, rest.encode(), next(plain[rest]))
+            else:
+                data = bytes.fromhex(rest)
+                msg = mavutil.mavlink.MAVLink_tunnel_message(0, 0, int(kind), len(data),
+                                                             data.ljust(128, b'\0'))
+            f.write(stamp + msg.pack(mav))
     conn = pn.follow(mavutil.mavlink_connection(str(log)))
     got = []
     while (m := conn.recv_match(type='NAMED_VALUE_FLOAT')) is not None:
         got.append((m.time_boot_ms, m.name, m.value, m.get_srcSystem()))
-        assert conn.messages['NAMED_VALUE_FLOAT'] is m
-    assert got == [(9, 'KILL', 1., 1), (9, 'LEAK', 0., 1)]
+        assert conn.messages['NAMED_VALUE_FLOAT'].value == m.value
+    assert got == [(4, 'KILL', 1., 1), (4, 'LEAK', 0., 1), (4, 'LATE', 3., 1),
+                   (9, 'KILL', 1., 1), (9, 'LEAK', 0., 1), (4, 'KILL', 2., 1)]
 
 
 def test_an_unknown_number_asks_for_the_names_once_a_second(board):
