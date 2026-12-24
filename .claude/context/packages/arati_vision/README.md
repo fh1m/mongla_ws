@@ -343,6 +343,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `flow/pool_lines.py` | The lane line is a surveyed straight edge. Read a heading off it. |
 | `flow/scale_check.py` | Is the height that scales every flow velocity actually right? |
 | `flow/tile_grating.py` | The pool floor is a surveyed 2-D grating. Read it like an optical encoder. |
+| `flow/turn_witness.py` | How much of the hull's turning the gyro correction really takes out of the picture. |
 | `flow/two_planes.py` | The floor's motion when something stands on it. |
 | `flow/whole_picture.py` | The floor's shift read from the whole picture at once, for when the light moves. |
 | `tracking/bytetrack.py` | ByteTrack wrapper using supervision.ByteTrack. |

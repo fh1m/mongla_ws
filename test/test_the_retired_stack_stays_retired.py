@@ -52,7 +52,7 @@ TOKENS = re.compile(r'''
     | \bmove_(?:forward|back|lateral|left|right)_dist\b | \bstyle_yaw\b
     | UNSUPPORTED_VERBS | PayloadDriver
     | arati\.can\( | arati\.require\( | arati\.backend\b
-    | arati_sim | sim_vehicle | \bsim/src\b | sim/COLCON_IGNORE
+    | arati_sim_\w+ | sim_vehicle | \bsim/src\b | sim/COLCON_IGNORE
     | mission_web | dashboard_state | web_video_server | srot_console
     | flow_console | fov_calibrate | fov_capture_guide | guide_page
     | calibration\.guide\b | calibration/guide\.py
@@ -163,6 +163,7 @@ def test_every_exemption_still_exists():
     ('scoring every frame, storing the view', False),        # `orin` inside words
     ('the old stack lives at `last-with-pixhawk-and-sim`', False),
     ("_SIM_SPEC = ROOT / 'sim' / 'src' / 'arati_sim_worlds'", True),
+    ("# the simulator's cameras, Compasless/arati_sim", False),   # the live simulator; the old one was the arati_sim_* packages
 ])
 def test_the_matcher_bites_and_does_not_overreach(line, caught):
     assert bool(list(_hits(line))) is caught

@@ -194,7 +194,7 @@ now.
 
 - **Ego-motion compensation.** [EMAP](https://arxiv.org/abs/2404.03110) cuts ID
   switches **73 %** on OC-SORT — our tracker — by decoupling camera motion from
-  object trajectories. We publish body rates at 50 Hz (`/arati/imu_rates`) and
+  object trajectories. We publish every body-rate sample the board sends (`/arati/imu_rates`, about 50 Hz) and
   the image shift is `f * rate * dt`, the same sum `flow_node` de-rotates with.
   Not yet connected.
   **Recorded so it is not re-derived: an IMM filter bank is the wrong tool** —
