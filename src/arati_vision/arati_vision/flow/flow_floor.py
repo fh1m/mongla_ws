@@ -62,7 +62,7 @@ class FlowFloorMixin:
         if g is None and f_px and f_px > 0.0:
             # Tiles too big for the grating: their joints, one by one.
             if self._floor_joints is None:
-                self._floor_joints = Joints(0.0, self._true_points)
+                self._floor_joints = Joints(self._true_points)
             g = self._floor_joints.tiles(gray, self._focals(), self._middle(gray.shape),
                                          self._fresh_height(time.monotonic()))
             if self._read is not None and g is not None:

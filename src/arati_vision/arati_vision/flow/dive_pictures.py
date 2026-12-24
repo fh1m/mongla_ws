@@ -4,7 +4,7 @@
 which has nothing on big plain tiles and follows sunlight. Here each picture is levelled with the
 board's attitude and two of them are compared, in two ways (measured-bars §164):
 
-  quarters  each quarter's shift, read through moving light (whole_picture.py). How far the
+  quarters  each quarter's shift, read through moving light (`Quarters`). How far the
             quarters moved apart is the growth. A tile too far is the same for all four, so a
             floor that repeats cannot fool it.
   the whole for a floor with a few lines and nothing else, where a quarter says nothing along its
@@ -20,9 +20,14 @@ import cv2
 import numpy as np
 
 from .pinhole import Pinhole
-from .whole_picture import AGREE_PX, WholePicture
 
 WIDE = 640
+FINE_SIGMA_PX = 2.5     # the local mean is taken out at this blur: slow light goes with it
+# The detail that votes (cycles a pixel), the first that gives an answer. Coarser is the light's and finer
+# the camera's noise; but a floor far off or in clean water is read by all of it (measured-bars §158).
+VOTES = ((0.05, 0.15), (0.0, 1.0))
+AGREE_PX = (0.5, 1.0)   # three quarters fit one motion within this for each of VOTES (px, rms)
+WARP_MAX = 0.06         # the most two pictures may differ by in turn (rad) and scale, after the expected growth
 SPREAD_PX = 0.35        # what a quarter's shift is off by, one sigma, after the last pass
 KEPT_S = 0.6            # a picture is tried against later ones for this long before the run breaks
 # Laying one over the other, at half size: the blurs it goes through (px), what counts as the
@@ -34,11 +39,75 @@ ALIKE = 0.35
 UNSURE = 0.02
 
 
+def fine(gray):
+    """The picture against its local mean."""
+    f = gray.astype(np.float32)
+    return f / np.maximum(cv2.GaussianBlur(f, (0, 0), FINE_SIGMA_PX), 4.0) - 1.0
+
+
+class Quarters:
+    """How the four quarters of a picture moved, each read by itself, and the one motion three of them fit."""
+
+    def __init__(self, h, w):
+        self._th, self._tw = 32 * (h // 64), 32 * (w // 64)
+        self._taper = cv2.createHanningWindow((self._tw, self._th), cv2.CV_32F)
+        y0, x0 = (h // 2 - self._th) // 2, (w // 2 - self._tw) // 2
+        fy, fx = np.meshgrid(np.fft.fftfreq(self._th), np.fft.fftfreq(self._tw), indexing='ij')
+        size = np.hypot(fy, fx) * w / 640.0
+        self.votes = [cv2.merge([((size >= lo) & (size <= hi)).astype(np.float32)] * 2) for lo, hi in VOTES]
+        self._at = [(y + y0, x + x0) for y in (0, h // 2) for x in (0, w // 2)]
+        # Rows of the fit: shift, scale and turn about the picture's middle.
+        rows = []
+        for y, x in self._at:
+            rx, ry = x + self._tw / 2 - w / 2, y + self._th / 2 - h / 2
+            rows += [(1.0, 0.0, rx, -ry), (0.0, 1.0, ry, rx)]
+        self._rows = np.array(rows)
+        self._threes = [[2 * q + k for q in range(4) if q != out for k in (0, 1)]
+                        for out in range(4)]
+        self._solve = [np.linalg.pinv(self._rows[i]) for i in self._threes]
+
+    def spectra(self, fine):
+        """The four quarters' spectra, every frequency at the same strength: light has no detail finer
+        than the sun's blurred disc and the floor has, so the floor wins by numbers."""
+        out = []
+        for y, x in self._at:
+            q = cv2.dft(fine[y:y + self._th, x:x + self._tw] * self._taper,
+                        flags=cv2.DFT_COMPLEX_OUTPUT)
+            re, im = cv2.split(q)
+            size = cv2.max(cv2.magnitude(re, im), 1e-9)
+            out.append(cv2.merge((cv2.divide(re, size), cv2.divide(im, size))))
+        return out
+
+    def surfaces(self, a, b, votes):
+        """For each quarter, how well every shift from spectra `a` to `b` matches."""
+        return [cv2.dft(cv2.mulSpectrums(fb, fa, 0, conjB=True) * votes,
+                        flags=cv2.DFT_INVERSE | cv2.DFT_REAL_OUTPUT) for fa, fb in zip(a, b)]
+
+    def motion(self, surfaces, agree):
+        """((shift x, y, growth, turn) at the middle, rms px) of the best three quarters, or None."""
+        got = []
+        for r in surfaces:
+            y, x = divmod(int(np.argmax(r)), self._tw)
+            # The top of the parabola through the peak and its neighbours.
+            top, up, down = r[y, x], r[y - 1, x], r[(y + 1) % self._th, x]
+            left, right = r[y, x - 1], r[y, (x + 1) % self._tw]
+            dy = y + 0.5 * float(up - down) / min(float(up - 2 * top + down), -1e-9)
+            dx = x + 0.5 * float(left - right) / min(float(left - 2 * top + right), -1e-9)
+            got += [dx - self._tw * (dx > self._tw / 2), dy - self._th * (dy > self._th / 2)]
+        got = np.array(got)
+        best = None
+        for i, solve in zip(self._threes, self._solve):
+            fit = solve @ got[i]
+            rms = float(np.sqrt(np.mean((self._rows[i] @ fit - got[i]) ** 2)))
+            if abs(fit[2]) <= WARP_MAX and abs(fit[3]) <= WARP_MAX and (best is None or rms < best[1]):
+                best = fit, rms
+        return best if best is not None and best[1] <= agree else None
+
+
 class DivePictures:
     def __init__(self, true_points, focals, middle):
         """The arguments are those of `Pinhole`."""
         self._lens, self._size = Pinhole(true_points, focals, middle, WIDE), None
-        self._whole = WholePicture(1.0)
         self._held = None
 
     def take(self, gray):
@@ -46,7 +115,7 @@ class DivePictures:
         got = self._lens.take(gray)
         if self._size != self._lens.size:
             self._size, self._k = self._lens.size, self._lens.k
-            self._whole._resize(*got.shape)
+            self._quarters = Quarters(*got.shape)
             h2, w2 = got.shape[0] // 2, got.shape[1] // 2
             y, x = np.mgrid[:h2, :w2].astype(np.float32)
             self._x, self._y = x - (w2 - 1) / 2, y - (h2 - 1) / 2
@@ -97,13 +166,13 @@ class DivePictures:
                          c * (1 + d[2]) - s * d[3] - 1.0, s * (1 + d[2]) + c * d[3]])
 
     def _by_quarters(self, a, to_a, b, to_b, expected):
-        spectra = self._whole._spectra
+        spectra = self._quarters.spectra
         first = spectra(self._fine(a, to_a))
         p = np.array([0.0, 0.0, expected, 0.0])
         for _ in range(3):
             second = spectra(self._fine(b, np.linalg.inv(self._moved(p)) @ to_b))
-            for votes, agree in zip(self._whole._votes, AGREE_PX):
-                got = self._whole._motion(self._whole._surfaces(first, second, votes), agree)
+            for votes, agree in zip(self._quarters.votes, AGREE_PX):
+                got = self._quarters.motion(self._quarters.surfaces(first, second, votes), agree)
                 if got is not None:
                     break
             if got is None:
@@ -116,7 +185,7 @@ class DivePictures:
 
     def _laid_over(self, a, to_a, b, to_b, expected):
         half, size = np.array([[0.5, 0, -0.25], [0, 0.5, -0.25], [0, 0, 1]]), (self._size[0] // 2, self._size[1] // 2)
-        a, b = (cv2.resize(np.clip(self._whole._fine(u), -BRIGHTEST, BRIGHTEST), size, interpolation=cv2.INTER_AREA) for u in (a, b))
+        a, b = (cv2.resize(np.clip(fine(u), -BRIGHTEST, BRIGHTEST), size, interpolation=cv2.INTER_AREA) for u in (a, b))
 
         def seen(picture, to):
             return cv2.warpPerspective(picture, half @ to @ np.linalg.inv(half), size, flags=cv2.INTER_LINEAR,
@@ -173,5 +242,5 @@ class DivePictures:
         return x - w * (x > w // 2), y - h * (y > h // 2)
 
     def _fine(self, picture, homography):
-        return self._whole._fine(cv2.warpPerspective(picture, homography, self._size, flags=cv2.INTER_LINEAR,
+        return fine(cv2.warpPerspective(picture, homography, self._size, flags=cv2.INTER_LINEAR,
                                                      borderMode=cv2.BORDER_REPLICATE))

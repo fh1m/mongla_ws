@@ -3,7 +3,9 @@
 Sunlight on a floor is brighter than anything drawn on it, but it forgets itself in about 25 ms.
 The floor does not. So pictures are compared only with pictures taken at least `APART_S` later, many
 pairs at once, and for every speed the hull could have the pairs are laid over each other as that speed
-would carry them. Light is new in each pair and averages away; the floor adds up at one speed. Nothing
+would carry them. Light is new in each pair and averages away; the floor adds up at one speed. Waves that
+all run one way carry their light along with them for a while, and that adds up too, but it fades with the
+pair's age and the floor does not: a speed counts for what the weaker of the young and the old pairs give it. Nothing
 is assumed about the floor: tiles, creases, grain and cloth are all only a pattern that stays
 (measured-bars §164). A repeating floor cannot give a speed one tile off either, because the pairs are
 of many ages and a wrong speed is a different part of a tile off in each.
@@ -32,6 +34,13 @@ LEAST, SLOW_S = 6, 0.3          # pictures, and how far back to go for them
 # Between the pictures taken, in turn. Uneven, or a floor that repeats every 25 mm looks the same to all the
 # pairs at one tile a gap; and few, because each picture costs time.
 GAPS_S = (0.016, 0.016, 0.025)
+# A reading is one when its doubt is under SURE and the one before it, as sure, said nearly the same:
+# light on a floor with nothing on it can look sure once, and never twice (0 of 188 readings).
+SURE = 0.8
+TWICE = 0.05                    # heights a second
+# The old pairs' match as a part of the young ones'. Light that waves carry along was at 0.29 to 0.57 where it won, a
+# faint floor at 0.54 to 1.05 and any other at 0.78 or more.
+KEEPS = 0.6
 FASTEST = 0.9                   # heights a second, each way: 0.8 m/s at 0.9 m
 BAND = (0.01, 0.35)             # cycles a pixel
 NEAR_PX = 6.0                   # over the whole window: a speed nearer than this is the same one
@@ -55,7 +64,7 @@ class StillFloor:
         """`k`: 3x3 of the pinhole camera that the pictures given to `add` are from."""
         self._back, self.f, self._taper = np.linalg.inv(np.asarray(k, float)), float(k[0][0]), None
         self._kept = deque()    # (time, small picture, 3x3 to level, yaw, height, spectrum)
-        self._yaw, self._due, self._taken = None, -math.inf, 0
+        self._yaw, self._due, self._taken, self._was = None, -math.inf, 0, None
 
     def wants(self, t: float) -> bool:
         """Whether a picture taken at `t` is one to `add`. Ask once for each picture."""
@@ -89,6 +98,15 @@ class StillFloor:
         to = np.array([[c, -s, PAD_W / 2], [s, c, PAD_H / 2], [0, 0, 1]]) @ level
         return fft.rfft2(cv2.warpPerspective(small, to, (PAD_W, PAD_H), flags=cv2.INTER_LINEAR))
 
+    def sure(self) -> Optional[Speed]:
+        """`read`, when it is as sure as the reading before it and says the same."""
+        was, got = self._was, self.read()
+        self._was = got
+        if (was is None or got is None or not 0.0 < got.t - was.t <= SLOW_S or max(*got.doubt, *was.doubt) >= SURE
+                or math.hypot(got.x - was.x, got.y - was.y) > TWICE):
+            return None
+        return got
+
     def read(self) -> Optional[Speed]:
         """The speed over the pictures kept, or None with too few of them."""
         if len(self._kept) < LEAST - 1 or self._kept[-1][0] - self._kept[0][0] < 0.8 * WINDOW_S:
@@ -109,19 +127,23 @@ class StillFloor:
                         sums[n][1].append(old)
                     else:
                         sums[n] = [f[b] * np.conj(f[a]), [old]]
-        layers = [(float(np.mean(old)), np.roll(fft.irfft2(s * weigh, (PAD_H, PAD_W)), (PAD_H // 2, PAD_W // 2), (0, 1)).astype(np.float32))
+        middle = np.median([q for _, old in sums.values() for q in old])
+        parts = [sum(len(old) for _, old in sums.values() if (np.mean(old) > middle) == late) for late in (False, True)]
+        layers = [(float(np.mean(old)), 1.0 / max(parts[np.mean(old) > middle], 1), np.mean(old) > middle, np.roll(fft.irfft2(s * weigh, (PAD_H, PAD_W)), (PAD_H // 2, PAD_W // 2), (0, 1)).astype(np.float32))
                   for s, old in sums.values()]
 
-        def score(vx, vy, how=cv2.INTER_LINEAR):
-            return sum(cv2.remap(c, (vx * q + PAD_W // 2).astype(np.float32), (vy * q + PAD_H // 2).astype(np.float32),
-                                 how) for q, c in layers)
+        def score(vx, vy, how=cv2.INTER_LINEAR, weaker=False, apart=False):
+            each = [0.0, 0.0]
+            for q, part, late, c in layers:
+                each[late] = each[late] + part * cv2.remap(c, (vx * q + PAD_W // 2).astype(np.float32), (vy * q + PAD_H // 2).astype(np.float32), how)
+            return np.minimum(*each) if weaker else each if apart else each[0] + each[1]
         far = FASTEST * self.f
         every = np.arange(-far, far + 1, 0.8 / np.ptp(t))
         gx, gy = np.meshgrid(every, every)
-        s = score(gx, gy)
+        s = score(gx, gy, weaker=True)
         y, x = np.unravel_index(int(np.argmax(s)), s.shape)
         v, top = np.array([gx[y, x], gy[y, x]]), max(float(s[y, x]), 1e-9)
-        rough = s, v.copy()
+        rough = s, v.copy(), top
         for fine in (0.25, 0.06):
             q = np.arange(-4, 5) * fine * 0.8 / np.ptp(t)
             ax, ay = np.meshgrid(v[0] + q, v[1] + q)
@@ -129,14 +151,17 @@ class StillFloor:
             y, x = np.unravel_index(int(np.argmax(s)), s.shape)
             v = np.array([ax[y, x], ay[y, x]])
         e = 1.5 / np.ptp(t)
-        c = score(*np.meshgrid(v[0] + np.array([-e, 0, e]), v[1] + np.array([-e, 0, e])), cv2.INTER_LANCZOS4) / top
+        c = score(*np.meshgrid(v[0] + np.array([-e, 0, e]), v[1] + np.array([-e, 0, e])), cv2.INTER_LANCZOS4)
         bend = -np.array([[c[1, 0] + c[1, 2] - 2 * c[1, 1], (c[2, 2] + c[0, 0] - c[0, 2] - c[2, 0]) / 4],
                           [0, c[0, 1] + c[2, 1] - 2 * c[1, 1]]]) / e ** 2
         bend[1, 0] = bend[0, 1]
         way = np.linalg.eigh(bend)[1][:, 1]
-        s, was = rough
+        s, was, top = rough
         ax, ay = gx - was[0], gy - was[1]
         doubt = tuple(float(s[np.abs(ax * a + ay * b) > NEAR_PX / np.ptp(t)].max()) / top for a, b in (way, (-way[1], way[0])))
+        young, late = (float(one[0, 0]) for one in score(*v.reshape(2, 1, 1), cv2.INTER_LANCZOS4, apart=True))
+        if late < KEEPS * young:
+            doubt = 1.0, 1.0                        # it fades: this is light too
         turn = math.remainder(self._kept[-1][3] - self._yaw, 2 * math.pi)
         back = np.array([[math.cos(turn), math.sin(turn)], [-math.sin(turn), math.cos(turn)]])
         vx, vy = back @ v / self.f

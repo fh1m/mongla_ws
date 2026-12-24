@@ -190,6 +190,11 @@ class FlowChecksMixin:
         fx, fy = self._focals()
         return -fx * self._gx * rates[1] * dt, -fy * self._gy * rates[0] * dt
 
+    def _middle(self, shape):
+        """The lens's axis, px of the raw frame."""
+        return ((shape[1] / 2.0, shape[0] / 2.0) if self._intr is None
+                else (self._intr.cx, self._intr.cy))
+
     def _focals(self):
         """Focal lengths (x, y) of the pixels `_true_points` gives."""
         return self._f_px, (self._refract.f_ref_y if self._refract is not None

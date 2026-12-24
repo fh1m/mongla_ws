@@ -7,7 +7,6 @@ into a velocity, or refuses it. The node's wiring lives in `flow_node.py`.
 """
 import math
 import time
-from collections import deque
 
 
 import cv2
@@ -33,10 +32,7 @@ from arati_vision.flow.flow_features import (
     patch_ncc_median,
 )
 from arati_vision.flow.flow_velocity import flow_velocity
-from .same_tile import BEST_S, CLOSE_S, FASTEST, SameTile, repeats
-from .whole_picture import WholePicture
-from .flow_still import STILL_SIGMA, STILL_WINDOW_S, FlowStillMixin
-from .flow_light import READING_SIGMA_PX, FlowLightMixin
+from .flow_still import LIGHT, STILL_SIGMA, STILL_WINDOW_S, FlowStillMixin
 from .flow_constants import (_FEATURE_PARAMS, _LK_PARAMS, _MIN_TRACKS, HEADING_MAX_AGE_S,
                              HEIGHT_STALE_S)
 # One bound for "is this position current": the localiser's own (B-126).
@@ -58,10 +54,9 @@ CONTROL_FLOW_MAX_ROTATION_RAD = 0.03
 CONTROL_FLOW_LOW_MOTION_DISPERSION_PX = 0.5
 
 
-class FlowFrameMixin(FlowStillMixin, FlowLightMixin):
+class FlowFrameMixin(FlowStillMixin):
     """Per-frame tracking and evaluation; mixed into `FlowVelocityNode`."""
 
-    _tile = _near = _apart = None      # same_tile.py, from the first control frame
 
     def _bucketed_corners(self, gray):
         """Corners for the anchor: spread over a grid, quality bar adaptive.
@@ -212,10 +207,6 @@ class FlowFrameMixin(FlowStillMixin, FlowLightMixin):
         asked to match across more displacement than its window can follow.
         """
         self._frame_i += 1
-        if self._tracker_rests(t):
-            self._anchor_gray = None
-            self._refuse('the light on the floor moves, and the tracker follows it')
-            return
         if (self._anchor_gray is None or self._anchor_pts is None
                 or len(self._anchor_pts) < _MIN_TRACKS):
             self._anchor(gray, t)
@@ -347,7 +338,7 @@ class FlowFrameMixin(FlowStillMixin, FlowLightMixin):
             self._refuse(f'too few tracks survived forward-backward ({n_used})'
                          if n_used < PLANAR_MIN_POINTS else
                          f'no one motion fits the {n_used} tracks that survived')
-        elif self._light_moves(t) or self._unborne(t):
+        elif self._still_agrees(flow, dt, t, LIGHT) is False:
             self._refuse('the light on the floor moves, and the tracker follows it')
         elif dt > 0.0:
             self._evaluate(flow, disp, dt, t, n_used)
@@ -480,7 +471,7 @@ class FlowFrameMixin(FlowStillMixin, FlowLightMixin):
         window (measured-bars §134).
         """
         if not self._control_flow_camera():
-            self._control_anchor = self._whole = None
+            self._control_anchor = None
             return
         before = self._control_sent
         self._control_why = ''
@@ -511,28 +502,6 @@ class FlowFrameMixin(FlowStillMixin, FlowLightMixin):
         if self._control_sent == before and self._control_why:
             self._control_held[self._control_why] += 1
         self._say_the_board_waits(t)
-
-    def _close_speed(self, t):
-        """The floor's speed (px/s, the gyro's part out) from the newest picture and one so little
-        before it that no tile can have passed, or None."""
-        t1, b = self._near[-1]
-        t0, a = min(self._near, key=lambda one: abs(t1 - one[0] - BEST_S))
-        dt = t1 - t0
-        if not CLOSE_S[0] <= dt <= CLOSE_S[1] or t1 - t > CONTROL_FLOW_BASELINE_S:
-            return None
-        if self._apart is None:
-            self._apart = WholePicture(CONTROL_FLOW_BASELINE_S)
-        shift, rock = self._apart.between(a, b), self._turn_px(t1, dt)
-        return None if shift is None or rock is None else (np.array(shift) - rock) / dt
-
-    def _right_tile(self, gray, flow, dt, t) -> bool:
-        """Whether a window's flow is the floor's own, and not a tile more or less."""
-        rock, height = self._turn_px(t, dt), self._tile_height or self._fresh_height(time.monotonic())
-        if rock is None or not height:
-            return True                               # `_evaluate` says what is missing
-        px_per_m = self._f_px / height
-        return self._tile.takes(t, (np.array(flow) - rock) / dt, px_per_m, lambda: self._close_speed(t),
-                                lambda: repeats(gray, 2.0 * FASTEST * CONTROL_FLOW_BASELINE_S / 2.0 * px_per_m))
 
     def _track_control(self, gray, t):
         """One step of the control tracks: (flow px or None, dispersion px, window s,

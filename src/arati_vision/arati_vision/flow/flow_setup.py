@@ -159,8 +159,7 @@ class FlowSetupMixin:
         # marker is also a dark band. See `_read_the_lane`.
         self.declare_parameter('lane_lines', False)
         # Sun-caustic handling: erode the floor when the top-hat score says the
-        # sun is painting it, refuse a bare floor under caustics, and check the
-        # tracker against the whole picture (flow_light.py). ON by
+        # sun is painting it, and refuse a bare floor under caustics. ON by
         # default; OFF tracks the raw floor always (an A/B switch, and the right
         # setting in an indoor pool where the detector has nothing to find).
         self.declare_parameter('caustic_suppression', True)

@@ -22,11 +22,8 @@ from .pinhole import Pinhole
 from .still_floor import SLOW_S, WIDE, StillFloor
 
 EVERY_S = 0.06          # between readings
-# A reading is one when its doubt is under SURE and the one before it, as sure, said nearly the same:
-# light on a floor with nothing on it can look sure once, and never twice (0 of 188 readings).
-SURE = 0.8
-TWICE = 0.05            # heights a second
 AGREE = 0.012           # heights a second between the tracker and the reading, and they agree
+LIGHT = 0.05            # and this far apart the tracker follows the light, over the main path's longer window too
 FRESH_S = 0.35          # a reading still speaks about the tracker this long after its last picture
 STILL_SIGMA = 0.008     # heights a second, one axis: the size of its errors over real sea floor
 STILL_WINDOW_S = SLOW_S + 0.05
@@ -36,7 +33,7 @@ WAIT_S = 0.3            # a picture whose attitude has not come by then is dropp
 class FlowStillMixin:
     """Methods of `FlowVelocityNode`; see `flow_node.py` for the node."""
 
-    _still = _still_lens = _still_was = _still_told = _still_new = _still_turned = None
+    _still = _still_lens = _still_told = _still_new = _still_turned = None
     _still_read_at = _still_agreed = -math.inf
     _n_still = 0
     _still_ms = math.nan        # what the last reading cost
@@ -83,14 +80,10 @@ class FlowStillMixin:
             self._still.add(small, t, level(None, *tilt, self._picture_sign, homography=True), turned, height)
             if t - self._still_read_at >= EVERY_S or t < self._still_read_at:
                 began = time.monotonic()
-                got = self._still.read()
+                got, self._still_read_at = self._still.sure(), t
                 self._still_ms = 1e3 * (time.monotonic() - began)
                 if got is not None:
-                    self._still_read_at = t
-                    was, self._still_was = self._still_was, got
-                    if (was is not None and 0.0 < got.t - was.t <= WAIT_S and max(*got.doubt, *was.doubt) < SURE
-                            and math.hypot(got.x - was.x, got.y - was.y) <= TWICE):
-                        self._still_new = got       # one reference, so the flow thread sees all or none
+                    self._still_new = got           # one reference, so the flow thread sees all or none
 
     def _tilt_at(self, t):
         """(roll, pitch) at t, or None when the board has not said yet."""
@@ -126,13 +119,14 @@ class FlowStillMixin:
         s, (fx, fy) = self._still_says(t), self._focals()
         return np.zeros(2) if s is None else np.array([s.x * fx, s.y * fy]) * dt
 
-    def _still_agrees(self, flow, dt, t):
-        """Whether the reading bears out the tracker's `flow` (px over dt, ending at t); None when it cannot tell."""
+    def _still_agrees(self, flow, dt, t, by=AGREE):
+        """Whether the reading bears out the tracker's `flow` (px over dt, ending at t) to `by` heights
+        a second; None when it cannot tell."""
         s, rock = self._still_says(t), self._turn_px(t, dt)
         if s is None or flow is None or rock is None:
             return None
         fx, fy = self._focals()
-        return math.hypot((flow[0] - rock[0]) / (fx * dt) - s.x, (flow[1] - rock[1]) / (fy * dt) - s.y) <= AGREE
+        return math.hypot((flow[0] - rock[0]) / (fx * dt) - s.x, (flow[1] - rock[1]) / (fy * dt) - s.y) <= by
 
     def _still_sample(self, t):
         """(flow px, start, end) of a reading not sent before, as the tracker would have seen it, or None."""
