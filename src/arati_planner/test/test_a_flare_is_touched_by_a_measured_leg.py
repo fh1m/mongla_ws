@@ -12,8 +12,10 @@ from arati_interfaces.action import Move
 from arati_planner import swim
 from arati_planner.client import MoveFailed
 from arati_planner.vision_dsl import VisionResult, _VisionDSL
+from arati_vision.box_place import box_place
 
 F_PX, WIDE_M = 566.0, 0.016        # the forward lens in water at 640 px; a bump flare
+K = [[F_PX, 0.0, 320.0], [0.0, F_PX, 240.0], [0.0, 0.0, 1.0]]
 
 
 class _Travel:
@@ -27,7 +29,7 @@ class _Travel:
 
 
 class _Hull:
-    camera, target = 'forward', 'flare_red'
+    camera, target, TALL_M = 'forward', 'flare_red', 0.84
 
     def __init__(self, z, extra_px=0.0, stops=(), sees=True):
         self.start, self.at, self.extra, self.stops = z, 0.0, extra_px, list(stops)
@@ -41,9 +43,9 @@ class _Hull:
     def range_to(self, name, camera, width_m):
         if not self.sees:
             return None
-        px = F_PX * WIDE_M / self.z + self.extra
-        away = F_PX * width_m / px
-        return away, away ** 2 / (F_PX * width_m)
+        wide, tall = F_PX * width_m / self.z + self.extra, F_PX * self.TALL_M / self.z + self.extra
+        got = box_place(None, K, (320.0, 240.0, wide, tall), width_m, self.TALL_M, 480.0)
+        return got.range_m, got.sd_m
 
     def _record_vision(self, *a):
         self.sent.append(('row', a[0], a[3].reason))
@@ -94,10 +96,17 @@ def test_the_bow_goes_into_the_pole_and_comes_clear_again(touch, z, extra_px):
 
 
 def test_no_hop_reaches_the_pole_before_the_last_leg(touch):
-    hull = _Hull(3.0, extra_px=-1.0)
+    hull = _Hull(9.0, extra_px=-1.0)
     touch(hull)
     legs = [m for s in hull.sent if s[0] == 'leg' for m in s[1:]]
-    assert len(legs) >= 4 and sum(legs[:-2]) < 3.0
+    assert len(legs) >= 3 and sum(legs[:-2]) < 9.0
+
+
+def test_a_flare_three_metres_off_is_one_leg(touch):
+    """Its height says where it stands to 0.1 m from there; its width did from 0.7 m."""
+    hull = _Hull(3.0, extra_px=1.0)
+    assert touch(hull)
+    assert [s if s == 'align' else s[0] for s in hull.sent] == ['align', 'leg', 'leg', 'row']      # in, and off again
 
 
 def test_a_pole_that_goes_out_of_sight_close_in_is_finished_on_its_last_range(touch):
@@ -120,7 +129,7 @@ def test_only_the_first_look_searches(monkeypatch):
     [VisionResult(False, 'LOST')],
     [VisionResult(True, 'ALIGNED', saw_target=True), VisionResult(False, 'TIMEOUT')]])
 def test_a_pole_lost_on_the_way_in_is_not_pushed_at(touch, near):
-    hull = _Hull(3.0)
+    hull = _Hull(9.0)
     res = touch(hull, near)
     assert not res and not res.committed and hull.deepest == 0.0
 

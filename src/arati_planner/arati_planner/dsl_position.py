@@ -652,23 +652,16 @@ class WhereMixin:
 
         `width_m` is the prop's real width when `target_geometry` has none.
 
-        Returns `(range_m, sigma_m)`. The pinhole relation `Z = f W / w` needs
-        nothing but the prop's real width and its box width in pixels, both of
-        which we already have -- `target_geometry` is the measured width table
-        and the detector gives the box. For the level forward camera this
+        Returns `(range_m, sigma_m)`, from the prop's real width and height (`target_geometry`)
+        and its box in pixels, each weighted by how well it reads (`arati_vision.box_place`).
+        For the level forward camera this
         axial depth becomes horizontal range `r = Z * sqrt(1 + (X/Z)^2)`.
-        This assumes the visible known-width face is frontoparallel; an
-        unknown face tilt or camera pitch needs a pose solution. None for a prop
+        A face turned away is narrower, not shorter: the height carries it. None for a prop
         cut off by the side of the picture: its box is narrower than the prop,
         so it would read as further away than it is.
 
-        The sigma is derived, not chosen. Differentiating gives
-        `dZ/dw = -Z^2 / (f W)`, so range error grows with the SQUARE of range:
-        one pixel of box-width noise is 6 mm at 1 m and 15 cm at 5 m for a gate.
-        A constant sigma would tell the filter a far reading is as good as a
-        near one, which is the single most common way a landmark fix poisons a
-        position estimate. This matches the published analytical models for
-        planar-marker pose variance, which are functions of range and angle.
+        The sigma grows with the square of the range where the pixels run out, so a far
+        reading weighs less than a near one in the filter that takes it.
         """
         from arati_vision.target_geometry import width_for
 
@@ -701,16 +694,18 @@ class WhereMixin:
         return _math.degrees(box_bearing(*WhereMixin._water_camera(self, cam), box[1], box[2]))
 
     def _box_place(self, cam: str, big, real_w: float):
-        """`(range_m, sigma_m for one pixel of width, degrees right of the lens)` of one box, or None."""
+        """`(range_m, sigma_m, degrees right of the lens)` of one box, or None."""
         # Without CameraInfo the same model runs on the FOV focal (B-108): the guessed principal
-        # point moves a box's field angle, not its width, so the range keeps its sigma and the
-        # bearing pays (`fix_from_prop`). One pixel is optimistic for a YOLO box, and stated as such.
+        # point moves a box's field angle, not its size, so the range keeps its sigma and the
+        # bearing pays (`fix_from_prop`).
         import math as _math
         from arati_vision.box_place import box_place
+        from arati_vision.target_geometry import height_for
         if WhereMixin._cut_off(self, cam, big):
             return None
-        got = box_place(*WhereMixin._water_camera(self, cam), big[1], big[2], float(big[3]), real_w)
-        return got and (got[0], got[1], _math.degrees(got[2]))
+        size = (getattr(self, '_img_size', None) or {}).get(cam) or (0.0, 0.0)
+        got = box_place(*WhereMixin._water_camera(self, cam), big[1:5], real_w, height_for(big[0]), float(size[1]))
+        return got and (got.range_m, got.sd_m, _math.degrees(got.bearing))
 
     def floor_range(self, target: str, *, plane_below_m: float, pitch_deg: float,
                     camera: str | None = None,

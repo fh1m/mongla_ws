@@ -160,13 +160,12 @@ class VisionResult:
 class _BoxScale:
     """How much of the true range a box reads, from two looks and the way swum between them.
 
-    A width is never quite the prop's: a box runs round the outside of the posts and is drawn
+    A size is never quite the prop's: a box runs round the outside of the posts and is drawn
     loosely, and an organiser changes a size. Every range is off by the same share then: 0.90
-    for the final gate in the simulator, so the leg through it ended in its plane.
+    for the final gate's width in the simulator, so the leg through it ended in its plane.
     """
     ONE_SIGMA = 0.1         # before any way is swum: that far from 1 is ordinary
     WAY_SIGMA = 0.02        # of the downward camera's metres
-    BOX_PX = 3.0
 
     def __init__(self):
         self.k, self.first, self.told = 1.0, None, False
@@ -179,7 +178,7 @@ class _BoxScale:
             self.first = (read, sigma, here) if here else None
         elif leg.forward_m > 0.5:
             way = leg.forward_m
-            err = math.hypot(self.BOX_PX * self.first[1], self.BOX_PX * sigma, self.WAY_SIGMA * way) / way
+            err = math.hypot(self.first[1], sigma, self.WAY_SIGMA * way) / way
             sure = self.ONE_SIGMA ** 2 / (self.ONE_SIGMA ** 2 + err ** 2)
             self.k, self.told = 1.0 + sure * ((self.first[0] - read) / way - 1.0), True
             self.k = min(1.4, max(0.7, self.k))
@@ -558,12 +557,11 @@ class _VisionDSL:
         on_a_clock(self._dsl, left, gain, clear)
         return self._crossed(COMMIT_UNVERIFIED, name, cam, near, t0)
 
-    # The last leg starts when one pixel of the target's width is worth this much: 0.67 m
-    # from a 16 mm pole, 4.1 m from a 0.6 m drum. A box three pixels too wide then reads a
-    # pole 0.19 m short, less than `touch`'s push, and a drum 0.15 m short.
-    NEAR_SIGMA_M = 0.05
+    # The last leg starts when the range is this good: half of `touch`'s push. A bump flare read
+    # by its height gives that from 4 m, a drum by its width from 2.
+    NEAR_SIGMA_M = 0.15
     # A target that goes out of sight nearer than this is still where it was read to stand.
-    KNOWN_SIGMA_M = 0.15
+    KNOWN_SIGMA_M = 0.45
     # Off a gate's middle by less than this it still goes through: half of 1.5 m, less half the hull
     # over its roll pods (0.16) and 0.3 for the box, the bow's swing and the leg's own error.
     ASIDE_M = 0.25

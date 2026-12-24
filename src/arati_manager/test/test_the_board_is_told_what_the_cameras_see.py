@@ -50,7 +50,7 @@ class _Node(SeenMixin):
 
 
 def _gate(cx, metres, n=N_WATER):
-    return ('final_gate', cx, 360.0, 1.5 * F * n / metres, 200.0, 0.9)
+    return ('final_gate', cx, 360.0, 1.5 * F * n / metres, 1.5 * F * n / metres, 0.9)
 
 
 def test_a_gate_is_told_with_its_true_bearing_and_range_in_water():

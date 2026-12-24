@@ -43,7 +43,6 @@ class KeepClear:
     LOOK_S = 1.0      # a thin pole is not in every picture
     SURE = 3          # sightings that make it one: a single box can be anything
     SAME_M = 1.0      # sightings this near each other, or nearer than their sigma, are one thing
-    BOX_PX = 2.0      # how well a detector's box says a pole's width
     FAR_M = 0.35      # a range no better than this says nothing yet: 5.4 m from a 15 cm pole
 
     def __init__(self, arati, widths: dict):
@@ -76,12 +75,12 @@ class KeepClear:
         h = math.radians(here.heading_deg)
         for box, width in boxes:
             got = self.arati._box_place('forward', box, width)
-            if got is None or self.BOX_PX * got[1] > self.FAR_M:
+            if got is None or got[1] > self.FAR_M:
                 continue
             far, sigma, aside = got[0], got[1], math.radians(got[2])
             a, c = ahead + far * math.cos(aside), right + far * math.sin(aside)
             self._put(here.x_m + a * math.cos(h) - c * math.sin(h),
-                      here.y_m + a * math.sin(h) + c * math.cos(h), self.BOX_PX * sigma)
+                      here.y_m + a * math.sin(h) + c * math.cos(h), sigma)
 
     def _put(self, x: float, y: float, sigma: float) -> None:
         near = [t for t in self.things

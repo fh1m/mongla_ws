@@ -322,6 +322,12 @@ def _candidate_dirs():
     return dirs
 
 
+def height_for(class_name: str, competition: str = '') -> float:
+    """True height in metres of what the detector boxes, NaN when none is committed: only an
+    upright thing whose whole height the box holds has one."""
+    return _size_for('height_m', class_name, competition)
+
+
 def width_for(class_name: str, competition: str = '') -> float:
     """True width in metres of what the detector boxes for `class_name`.
 
@@ -333,6 +339,10 @@ def width_for(class_name: str, competition: str = '') -> float:
     to be unambiguous. A class defined differently in two competitions with the
     same name would otherwise resolve by dict order.
     """
+    return _size_for('width_m', class_name, competition)
+
+
+def _size_for(which: str, class_name: str, competition: str) -> float:
     name = (class_name or '').strip()
     if not name:
         return math.nan
@@ -341,8 +351,8 @@ def width_for(class_name: str, competition: str = '') -> float:
     hits = []
     for c in comps:
         entry = (data.get(c) or {}).get(name)
-        if isinstance(entry, dict) and entry.get('width_m'):
-            hits.append(float(entry['width_m']))
+        if isinstance(entry, dict) and entry.get(which):
+            hits.append(float(entry[which]))
     if not hits:
         return math.nan
     if len(set(hits)) > 1:

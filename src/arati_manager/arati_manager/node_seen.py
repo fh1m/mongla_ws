@@ -12,7 +12,7 @@ from arati_control import seen
 from arati_control.motion_vision.control import EDGE_MARGIN
 from arati_vision.box_place import box_bearing, box_place, cut_off, place_below
 from arati_vision.optics import rectifier_for
-from arati_vision.target_geometry import width_for
+from arati_vision.target_geometry import height_for, width_for
 
 
 FLOOR_HEIGHT_MAX_AGE_S = 1.0        # a hull at a held depth over a flat floor: it changes slowly
@@ -68,11 +68,11 @@ class SeenMixin:
         return ''
 
     def _from_behind(self, cam, optics, number, box):
-        name, cx, cy, w = box[:4]
-        width = width_for(name)
-        got = box_place(*optics, cx, cy, w, width) if width > 0.0 else None
-        return seen.by_bearing(number, got[2] if got else box_bearing(*optics, cx, cy),
-                               got[0] if got else None, self._lens(cam))
+        name, cx, cy = box[:3]
+        height = self._vision_state_for(cam, preflight=False).image_size()[1]
+        got = box_place(*optics, box[1:5], width_for(name), height_for(name), float(height))
+        return seen.by_bearing(number, got.bearing if got else box_bearing(*optics, cx, cy),
+                               got and got.range_m, self._lens(cam), range_sd=got and got.sd_m)
 
     def _from_above(self, cam, optics, number, box):
         when, height = getattr(self, '_floor_height', (-math.inf, math.nan))
