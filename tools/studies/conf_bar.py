@@ -9,9 +9,10 @@ for a naming reason, not a vision one.
 """
 import sys, contextlib, io
 sys.path.insert(0,'tools'); sys.path.insert(0,'src/arati_vision')
+from library_root import library
 from recall_matrix import conf_sweep
 from ultralytics import YOLO
-D='/home/fh1m/Work/Projects/Arati/2025/datasets'; M='/home/fh1m/Music/detect'
+D=library('2025','datasets'); M=library('2025','detector-runs')
 T=[0.05,0.08,0.10,0.12,0.15,0.20,0.25,0.30,0.40,0.50]
 PAIRS=[
  ('torpedo  held-out sess','robosub_torpedo_n_shark-down_200_v12','ROBOSUB/DAY-1/TORPEDO/Torpedo_Down'),

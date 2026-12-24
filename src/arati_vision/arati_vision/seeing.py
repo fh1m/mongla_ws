@@ -9,7 +9,7 @@ occlusion, freeze; e.g. arXiv 1608.02385), and this borrows its cheapest
 signals.
 
 Measured on the real archive, not sim. 3,385 frames at 1 frame/s from all 35
-clips in ~/Work/Projects/Arati/2025/raw_videos (Mirpur murky, RoboSub 2025,
+clips in the library's 2025/raw_videos (Mirpur murky, RoboSub 2025,
 final run), metrics on a 160x120 grey thumbnail. Synthetic faults were applied
 to 64 real frames drawn from those clips. Scripts + raw JSONL:
 bumblebee-study/rounds/seeing/.

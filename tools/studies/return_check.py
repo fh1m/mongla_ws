@@ -21,11 +21,12 @@ now runs the honest scorer.
 """
 import sys, glob, random, contextlib, io, os, cv2
 sys.path.insert(0,'tools'); sys.path.insert(0,'src/arati_vision')
+from library_root import library
 from arati_vision.underwater import analyse_frames
 from recall_matrix import conf_sweep
 from ultralytics import YOLO
-R='/home/fh1m/Work/Projects/Arati/2025/raw_images'
-D='/home/fh1m/Work/Projects/Arati/2025/datasets'; M='/home/fh1m/Music/detect'
+R=library('2025','raw_images')
+D=library('2025','datasets'); M=library('2025','detector-runs')
 
 print('\n  === A2. RETURN -- water ===')
 for tag,d in (('final_fun/RETURN    ',f'{R}/final_fun/RETURN'),

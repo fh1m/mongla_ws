@@ -63,7 +63,10 @@ import sys
 import cv2
 import numpy as np
 
-VIDEO_EXT = ('.mp4', '.mkv', '.avi', '.mov', '.MP4', '.MKV', '.AVI')
+# `.webm` was missing until 2026-12-24, and eight of the 2026 clips are .webm:
+# the season read as smaller than it is, and nothing said so.
+VIDEO_EXT = ('.mp4', '.mkv', '.avi', '.mov', '.webm', '.MP4', '.MKV', '.AVI',
+             '.MOV')
 
 # The first detector here was wrong and would have thrown the archive away.
 # It flagged "saturated AND bright" pixels as overlay ink -- but bright
@@ -170,14 +173,19 @@ def main():
     sys.path.insert(1, os.path.dirname(here))  # tools/: shared libraries
     from archive_root import archive_root
     A = archive_root()
-    # Two sources only: the raw archive and the current season. The
-    # annotated-prediction archive is not a source at all -- that is what
-    # cost a training run, and no detector is trusted in its place.
-    # `A` is .../<year>/raw_videos, so the season root is TWO levels up, not
-    # one; the first version of this line looked for 2026 inside 2025.
-    roots = {'raw_videos': A,
-             'season2026': os.path.join(
-                 os.path.dirname(os.path.dirname(A)), '2026')}
+    # Raw footage only, a season at a time. The annotated-prediction archive is
+    # not a source at all -- that is what cost a training run, and no detector is
+    # trusted in its place.
+    # `A` is .../<year>/raw_videos, so the seasons are TWO levels up, not one;
+    # the first version of this line looked for 2026 inside 2025.
+    roots = {'raw_videos': A}
+    seasons = os.path.dirname(os.path.dirname(A))
+    for year in sorted(os.listdir(seasons)):
+        raw = os.path.join(seasons, year, 'raw_videos')
+        if year.isdigit() and os.path.isdir(raw) and not os.path.samefile(raw, A):
+            roots[f'season{year}'] = raw
+    if 'season2026' not in roots:            # the layout before the library
+        roots['season2026'] = os.path.join(seasons, '2026')
 
     rows = []
     for vname, root in roots.items():

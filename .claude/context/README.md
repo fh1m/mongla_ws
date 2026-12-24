@@ -48,6 +48,7 @@ engineers who began again.
 16. [The Hailo-8 pipeline, measured — the CUDA-equivalent reference we never wrote](perception/hailo-vision.md)
 17. [The Hailo-8 frontier — what is left in the chip, and what we owe the people who use it next](perception/hailo-frontier.md)
 18. [The model pipeline, from footage to the chip](perception/model-pipeline.md)
+18a. [The data library: every pool since 2023, and how to reach it](perception/data-library.md)
 19. [Underwater computer vision, from 55 GB of our own data](perception/underwater-vision.md)
 20. [Cameras and calibration — what the field knows, and what we measured](perception/camera-and-calibration.md)
 21. [Monochrome vs colour — the camera decision, settled on pixels](perception/camera-colour-decision.md)
