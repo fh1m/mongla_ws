@@ -98,11 +98,10 @@ class FlowPublishMixin:
         sigma_px = (disp if disp is not None else 1.0) / math.sqrt(
             max(n_used, 1))
         var = (scale * sigma_px) ** 2
-        var += model_variance
         if getattr(v, 'low_motion', False):
             var += (scale * self._min_flow) ** 2
-        m.twist.covariance[0] = var          # vx
-        m.twist.covariance[7] = var          # vy
+        m.twist.covariance[0] = var + model_variance[0]          # vx
+        m.twist.covariance[7] = var + model_variance[1]          # vy
         for i in (14, 21, 28, 35):           # z / rpy unobserved here
             m.twist.covariance[i] = -1.0
         return m

@@ -677,9 +677,11 @@ class FlowFrameMixin(FlowLightMixin):
             return
 
         if control:
+            self._watch_turn(v, h, t, rates)
             variance = self._model_variance(v, h, rates=(pitch_rate, roll_rate),
                                            tile_height=tile_fresh)
-            variance += (h * sigma_px / (self._f_px * dt)) ** 2
+            fit = (h * sigma_px / (self._f_px * dt)) ** 2
+            variance = tuple(one + fit for one in variance)
             self._publish_control_velocity(v, t, n_used, disp, h, dt, variance)
             return
         self._cross_check_yaw(t, dt)

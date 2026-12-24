@@ -42,6 +42,7 @@ so each part can be read alone:
     flow_frame.py      the per-frame pipeline: ripeness, tracking, evaluate
     flow_setup.py      parameters, intrinsics, the input callbacks
     flow_checks.py     every check that may refuse a frame
+    turn_witness.py    how much of the hull's turn the gyro correction leaves in
     flow_floor.py      what the floor says: tile-grid heading, lane lines
     flow_dive.py       the floor's depth, measured on the way down (dive_floor.py)
     flow_publish.py    every topic written, and the periodic log

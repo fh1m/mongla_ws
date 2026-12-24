@@ -20,11 +20,15 @@ from .flow_constants import (
     FLOW_UNCALIBRATED_SCALE_SIGMA_FRAC,
     _LK_PARAMS,
 )
+from .turn_witness import TurnWitness
 from .two_planes import floor_motion
 
 
 class FlowChecksMixin:
     """Methods of `FlowVelocityNode`; see `flow_node.py` for the node."""
+
+    _pitch_left = _roll_left = None        # turn_witness.py: what the gains leave in
+    _turn_say_at = 0.0
 
     _floor_under_objects = True         # flow_node reads the parameter
     _n_two_planes = 0
@@ -146,6 +150,25 @@ class FlowChecksMixin:
         if record:
             self._last_yaw_img = yaw_img
         return flow, n_used, disp
+
+    def _watch_turn(self, v, h, t, rates) -> None:
+        """Let the hull's own rocking say how much of its turn the gains leave in."""
+        if self._pitch_left is None:
+            self._pitch_left, self._roll_left = TurnWitness(), TurnWitness()
+        self._pitch_left.see(t, rates[0], v.vx / h)
+        self._roll_left.see(t, rates[1], -v.vy / h)
+        now = time.monotonic()
+        if now < self._turn_say_at:
+            return
+        pitch, roll = self._pitch_left.left(), self._roll_left.left()
+        if pitch is None or roll is None:
+            return
+        self._turn_say_at = now + 30.0
+        self.get_logger().info(
+            f'[FLOW ] the hull rocks and the gyro correction leaves {pitch[0]:+.0%} of a pitch '
+            f'(+-{pitch[1]:.0%}) and {roll[0]:+.0%} of a roll (+-{roll[1]:.0%}) in the picture: '
+            f'it fits gyro_gain_x {self._gx - self._picture_sign * roll[0]:+.3f}, '
+            f'gyro_gain_y {self._gy - self._picture_sign * pitch[0]:+.3f}')
 
     def _turn_px(self, t, dt):
         """The shift pitch and roll put on the whole picture over the window, or None.
@@ -270,8 +293,12 @@ class FlowChecksMixin:
         self._publish_distance(self._acc.distance_m)
         self._maybe_log()
 
-    def _model_variance(self, v, h, *, rates=None, tile_height=None) -> float:
-        """Variance the fit cannot see: scale and un-removed rotation (#23)."""
+    def _model_variance(self, v, h, *, rates=None, tile_height=None) -> tuple:
+        """Variance the fit cannot see, of vx and of vy: scale and un-removed rotation (#23).
+
+        Each axis has its own turn: a pitch moves the picture fore and aft, a roll sideways.
+        One number for both made a rolling hull unsure of its forward speed.
+        """
         speed = math.hypot(float(v.vx), float(v.vy))
         var = (FLOW_SCALE_SIGMA_FRAC * speed) ** 2
         # Running on the focal parameters, by explicit permission (#80): the
@@ -285,8 +312,12 @@ class FlowChecksMixin:
         if not tile_height and float(h) > 0.0:
             var += (speed * getattr(self, '_floor_sigma_m', 0.0) / float(h)) ** 2
         pr, rr = getattr(self, '_last_rates', (0.0, 0.0)) if rates is None else rates
-        for rate, gain in ((pr, self._gy), (rr, self._gx)):
-            fitted = gain != 0.0 and getattr(self, '_gains_fitted', True)
-            residual = FLOW_ROT_RESIDUAL_CALIBRATED if fitted else 1.0
-            var += (residual * float(h) * float(rate)) ** 2
-        return var
+        out = []
+        for rate, gain, seen in ((pr, self._gy, self._pitch_left), (rr, self._gx, self._roll_left)):
+            residual = 1.0
+            if gain != 0.0 and getattr(self, '_gains_fitted', True):
+                residual = FLOW_ROT_RESIDUAL_CALIBRATED
+            elif gain != 0.0 and seen is not None:
+                residual = seen.residual(FLOW_ROT_RESIDUAL_CALIBRATED)
+            out.append(var + (residual * float(h) * float(rate)) ** 2)
+        return tuple(out)
