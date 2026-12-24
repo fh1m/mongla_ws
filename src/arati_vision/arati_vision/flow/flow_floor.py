@@ -15,12 +15,14 @@ NEAREST_FLOOR_M = 0.1          # nearer than this a "tile" is a mosaic's moire, 
 TILE_SIGMA_FRAC = 0.02         # a read's height is within 1.4 % 19 times in 20 (measured-bars §161), and the tape
 FLOOR_CHANGES_MS = 0.02        # how fast the floor may fall away: 0.3 m/s along a pool that slopes 0.7 m in 17.5
 TILES_KEPT_S = 10.0
+POOL_ROOM_M = 0.2              # a floor this far outside the pool's own depths is not the pool's
 
 
 class FlowFloorMixin:
     """Methods of `FlowVelocityNode`; see `flow_node.py` for the node."""
 
     _floor_joints = _tiles_floor = None
+    _tiles_refused = False
 
     def _read_the_floor(self, gray, t: float) -> None:
         """Read the tile grating, at a low rate, and keep what it says.
@@ -80,7 +82,7 @@ class FlowFloorMixin:
         h = g.height_m(f_px, self._tile_m)
         # Only a finite positive height is kept: `_evaluate` prefers this one
         # over the depth path, so a NaN here would replace a good height.
-        self._tile_height = h if (math.isfinite(h) and h >= NEAREST_FLOOR_M) else None
+        self._tile_height = h if (math.isfinite(h) and h >= NEAREST_FLOOR_M and self._in_the_pool(h)) else None
         self._tile_height_stamp = t
         self._tile_angle = g.heading_deg()
         if self._tile_height is not None:
@@ -121,6 +123,23 @@ class FlowFloorMixin:
                     f'{chk.confidence:.2f}). The floor needs no pool_depth_m '
                     f'and is preferred -- check pool_depth_m and the tile_m '
                     f'you set.')
+
+    def _in_the_pool(self, height: float) -> bool:
+        """Whether a floor this far down is one the pool can have, where its depths are known.
+
+        Creases, bricks and a mosaic have a spacing of their own, and `tile_m` is not theirs.
+        """
+        lo, hi = self._pool_lo, self._pool_hi
+        if self._depth_m is None or not (math.isfinite(lo) and math.isfinite(hi)):
+            return True
+        floor = height + abs(self._depth_m) + (self._lens_below_baro or 0.0)
+        good = lo - POOL_ROOM_M <= floor <= hi + POOL_ROOM_M
+        if not good and not self._tiles_refused:
+            self._tiles_refused = True
+            self.get_logger().warning(
+                f'[FLOW ] the floor\'s lines taken for {self._tile_m:.3f} m tiles put it {floor:.2f} m down, and the '
+                f'pool is {lo:.2f} to {hi:.2f} m deep: not those tiles, so not used for the height.')
+        return good
 
     def _keep_the_floor(self, height: float) -> None:
         """What a read says of the pool's depth here, for the seconds until the next one.

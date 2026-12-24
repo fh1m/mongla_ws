@@ -33,7 +33,7 @@ from arati_vision.flow.flow_features import (
     patch_ncc_median,
 )
 from arati_vision.flow.flow_velocity import flow_velocity
-from .same_tile import CLOSE_S, FASTEST, SameTile, repeats
+from .same_tile import BEST_S, CLOSE_S, FASTEST, SameTile, repeats
 from .whole_picture import WholePicture
 from .flow_light import READING_SIGMA_PX, FlowLightMixin
 from .flow_constants import (_FEATURE_PARAMS, _LK_PARAMS, _MIN_TRACKS, HEADING_MAX_AGE_S,
@@ -528,7 +528,7 @@ class FlowFrameMixin(FlowLightMixin):
         """The floor's speed (px/s, the gyro's part out) from the newest picture and one so little
         before it that no tile can have passed, or None."""
         t1, b = self._near[-1]
-        t0, a = min(self._near, key=lambda one: abs(t1 - one[0] - 0.75 * CLOSE_S[1]))
+        t0, a = min(self._near, key=lambda one: abs(t1 - one[0] - BEST_S))
         dt = t1 - t0
         if not CLOSE_S[0] <= dt <= CLOSE_S[1] or t1 - t > CONTROL_FLOW_BASELINE_S:
             return None

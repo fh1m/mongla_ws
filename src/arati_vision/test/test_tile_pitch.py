@@ -97,3 +97,16 @@ def test_the_depth_sensor_carries_the_height_between_reads(monkeypatch):
     n._tiles_floor, n._vz_down = None, lambda: 0.3
     n._keep_the_floor(1.4)
     assert n._floor_by_tiles(100.0) is None      # going down, the depth is not this picture's
+
+
+@pytest.mark.parametrize('height, good', [(1.0, True), (0.5, False), (2.4, False)])
+def test_lines_that_are_not_the_tiles_do_not_move_the_floor(height, good):
+    """0.5 m under a hull at 0.5 m would be a pool 1.0 m deep; this one is 1.3 to 2.0."""
+    told = []
+    n = FlowFloorMixin()
+    n.__dict__.update(_depth_m=-0.5, _lens_below_baro=0.0, _pool_lo=1.3, _pool_hi=2.0, _tile_m=0.25,
+                      get_logger=lambda: types.SimpleNamespace(warning=told.append))
+    assert n._in_the_pool(height) is good and n._in_the_pool(height) is good
+    assert len(told) == (not good), 'told once'
+    n._pool_hi = math.nan
+    assert n._in_the_pool(height), 'no range, nothing to compare with'
