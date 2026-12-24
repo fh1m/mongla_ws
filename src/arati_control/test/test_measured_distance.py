@@ -94,6 +94,25 @@ def test_a_failed_distance_move_says_what_the_flow_receiver_saw():
     assert m.move_distance(1.0).message == 'reached'    # success is left alone
 
 
+def test_a_leg_refused_for_one_late_speed_is_asked_for_again(monkeypatch):
+    from types import SimpleNamespace as NS
+    from arati_control import arati as module
+    m = object.__new__(module.Arati)
+    m.fc, m._abort_event = NS(), None
+    monkeypatch.setattr(module.Arati, '_abort_fn', lambda self: False)
+    late = NS(success=False, message='move_distance: denied (DIST needs DEPTH_HOLD and fresh velocity)')
+    answers = [late, late, NS(success=True, message='completed')]
+    m._board = lambda verb, prog, **kw: answers.pop(0)
+    assert m.move_distance(1.0).success and not answers
+    asked = []
+    m._board = lambda verb, prog, **kw: asked.append(verb) or NS(success=False, message='tipped over')
+    m.move_distance(1.0)
+    assert len(asked) == 1, 'a leg that had begun is not flown twice'
+    monkeypatch.setattr(module, 'START_AGAIN_S', 0.25)
+    m._board = lambda verb, prog, **kw: late
+    assert not m.move_distance(1.0).success, 'and it gives up'
+
+
 CURVE = dict(target=2.0, target_name='surge', speed_mps=0.2, timeout=20.0, turn_deg=90.0)
 
 

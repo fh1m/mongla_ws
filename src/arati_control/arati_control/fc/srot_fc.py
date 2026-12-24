@@ -630,8 +630,17 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
             p1=float(mavutil.mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED),
             p2=float(target), preserve_surface=preserve_surface, abort_fn=abort_fn) is False:
             return False, 'ABORTED_OR_SUPERSEDED_BY_SURFACE'
-        deadline = sent + timeout
+        deadline, asked = sent + timeout, sent
         while time.monotonic() < deadline:
+            # POS_HOLD is turned down when the newest camera speed is a moment too old, and
+            # the next one is 70 ms away: keep asking.
+            if target == sp.MODE_POS_HOLD and time.monotonic() - asked > 1.0:
+                asked = time.monotonic()
+                if self._command_long(
+                        mavutil.mavlink.MAV_CMD_DO_SET_MODE,
+                        p1=float(mavutil.mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED),
+                        p2=float(target), abort_fn=abort_fn) is False:
+                    return False, 'ABORTED_OR_SUPERSEDED_BY_SURFACE'
             hb = self._vehicle_hb()
             # Only a heartbeat heard since the command. pymavlink keeps the last
             # one forever, so a cache that already showed the target -- or a link

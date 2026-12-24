@@ -1896,6 +1896,14 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-208: a measured leg was refused or lost for one late camera speed `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+Three limits, each younger than the 400 ms the board accepts a speed at. A leg began only on a speed under 250 ms old, in two layers, and said nothing
+when it did not; ours are 130 to 190 ms old when they come, one every 70 ms. Under way it ended after 0.4 s of silence or 5 cm of way, once with the place known to
+15 mm. Now it starts on any speed the board takes (srot #264) and rides out up to 1 s while its own uncertainty allows (srot #263). The
+host asks again for a leg or for `POS_HOLD` that was turned down for this, for 3 s and for the mode's own timeout.
+`test_fused_distance.cpp`, `test_a_leg_refused_for_one_late_speed_is_asked_for_again`.
+
 ### B-207: a leg was called lost for "no attitude" when the hull had only rolled `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
 The board gave up a measured leg past 9.7 degrees of roll, pitch or heading error. A thruster that stalled as it started rolled the hull

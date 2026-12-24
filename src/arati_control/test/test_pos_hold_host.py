@@ -33,6 +33,19 @@ def test_pos_hold_is_refused_before_sending_on_an_older_board(rev):
     assert not ok and 'revision 23' in why and not sent
 
 
+def test_pos_hold_is_asked_for_again_when_the_board_had_no_fresh_speed():
+    fc, sent = _fc(23)
+    fc._command_long = lambda *a, **k: sent.append(k)
+    fc._vehicle_hb = lambda: None
+    fc._ack_for = lambda *a, **k: None
+    fc._statustext = lambda *a, **k: 'POS_HOLD refused: no fresh flow or pose'
+    ok, why = SrotFC.set_mode(fc, 'POS_HOLD', timeout=2.5)
+    assert not ok and 'no fresh flow' in why and len(sent) == 3
+    del sent[:]
+    SrotFC.set_mode(fc, 'DEPTH_HOLD', timeout=1.3)
+    assert len(sent) == 1, 'every other mode is asked for once'
+
+
 def test_pos_hold_is_sent_as_custom_mode_16_on_rev_23():
     fc, sent = _fc(23)
     SrotFC.set_mode(fc, 'POS_HOLD')
