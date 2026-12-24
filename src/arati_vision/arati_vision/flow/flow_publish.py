@@ -177,7 +177,7 @@ class FlowPublishMixin:
                 f'median_fallback={self._n_median_fallback} '
                 f'no_common_motion={self._n_no_common_motion} '
                 f'two_planes={self._n_two_planes} '
-                f'floor_reading={self._still_ms:.0f} ms '
+                f'floor_reading={self._still_ms:.0f} ms passed={self._still_passed} '
                 f'doubt={max(self._still_new.doubt) if self._still_new else math.nan:.2f} '
                 f'heading_gap={getattr(self, "_n_heading_gap", 0)} '
                 # Both were counted and never surfaced. rot_anchor is how

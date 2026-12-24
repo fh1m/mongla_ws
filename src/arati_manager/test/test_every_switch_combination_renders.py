@@ -104,6 +104,18 @@ def test_the_flow_switch_reaches_the_vision_process(flow):
     assert 'arati_vision/flow_node' not in render({'vision': 'true', 'flow': flow})
 
 
+@pytest.mark.parametrize('args, cameras', [
+    ({}, {'forward', 'downward'}),                  # the bottom camera's floor speed waits for no detector
+    ({'dwn_detect': 'true'}, {None}),               # two detectors: one process, one open of the chip
+    ({'split': 'false'}, {None}),
+    ({'split': 'true', 'dwn_detect': 'true'}, {'forward', 'downward'}),
+])
+def test_each_camera_has_a_process_unless_both_detect(args, cameras):
+    procs = [p for n, p in render({'vision': 'true', **args}, params=True)
+             if n == 'arati_vision/detector_dual_node']
+    assert {p.get('cameras') for p in procs} == cameras and len(procs) == len(cameras)
+
+
 def _loaded_bringup():
     import importlib.util
     spec = importlib.util.spec_from_file_location('bringup_launch', BRINGUP)
