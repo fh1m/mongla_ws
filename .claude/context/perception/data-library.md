@@ -12,7 +12,7 @@ backups and a pendrive, and nobody had a list.
 | 2023 | RoboSub, and three practice sets | 0 | 0 | 5,237 | 5,126 | 15 |
 | 2024 | green-water practice in June, and the KIB and Gulistan pools | 27 | 118 | 37,459 | 3,596 | 33 |
 | 2025 | practice from February to June, RoboSub in August | 70 | 362 | 49,335 | 18,162 | 221 |
-| 2026 | practice and RoboSub in July, Arati's first swims in December | 22 | 67 | 140 | 58 | 18 |
+| 2026 | practice in June and July, RoboSub, Arati's first swims in December | 22 | 67 | 2,063 | 1,973 | 23 |
 
 Pictures and labels count files, and people copied sets, so some frames are counted more than once.
 
