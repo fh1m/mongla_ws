@@ -167,11 +167,6 @@ class FlowSetupMixin:
         # speed on it when it is surer than the course or `pool_depth_m`. ON; OFF
         # uses only what was typed (an A/B for the water day).
         self.declare_parameter('dive_floor', True)
-        # Control flow through yaw turns and arcs: a window turning past
-        # CONTROL_FLOW_MAX_ROTATION_RAD is measured with a rotation fit instead of
-        # refused, so the board is not left on its model for every turn. ON; OFF
-        # restores the refusal (an A/B for the water day, bead dygp).
-        self.declare_parameter('control_flow_turns', True)
 
     # ── scale sanity ────────────────────────────────────────────────────────
     def _scale_ready(self):
@@ -550,3 +545,6 @@ class FlowSetupMixin:
             self._seq += 1
             self._slot = (frame, t, self._seq)
         self._slot_evt.set()
+        # Straight from the camera: the worker drops every picture that comes while it is
+        # busy with one, and the floor reading needs its own at even times.
+        self._still_see(frame, t)

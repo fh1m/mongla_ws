@@ -45,9 +45,10 @@ def test_every_gyro_window_is_the_published_stamps_interval(monkeypatch, exposur
 
 
 def test_no_window_is_built_from_raw_stamps_anywhere_in_the_frame_path():
-    """The control-flow yaw gate is not reached by the fixture above; this keeps
-    every gyro window in flow_frame on the one physical pair."""
+    """Some gates are not reached by the fixture above; this keeps every gyro
+    window of the frame path and the floor reading on the one physical pair."""
     import inspect
-    src = inspect.getsource(flow_frame)
+    from arati_vision.flow import flow_still
+    src = inspect.getsource(flow_frame) + inspect.getsource(flow_still)
     assert '- self._td' not in src, 'a gyro window built from the raw stamps'
-    assert src.count('self._window(') >= 4
+    assert src.count('self._window(') >= 5

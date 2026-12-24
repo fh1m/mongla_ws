@@ -87,7 +87,9 @@ def _measured(floor, way, stern_up):
     """The flow node's own messages for a hull drifting `way`, newest last."""
     node = _flow_node(stern_up)
     try:
-        node._load_intrinsics(WIDTH, ROWS)          # what the first picture does
+        node._admit_frame_size((WIDTH, ROWS))       # what the first picture does
+        node._stop.set()                            # the floor is read in step with the pictures, below
+        node._still_worker.join()
         sent = []
         node._pub_control_vel = NS(publish=sent.append)
         node._control_velocity_enabled = True
@@ -95,12 +97,14 @@ def _measured(floor, way, stern_up):
         for k in range(100):                            # a gyro that says the hull is not turning
             node._rate_buf.append((t0 - 1.0 + k / 100, 0.0, 0.0))
             node._yaw_rate_buf.append((t0 - 1.0 + k / 100, 0.0))
+            node._attitude.append((t0 - 1.0 + k / 100, 0.0, 0.0))
         for i in range(24):
             node._control_velocity_time = node._depth_t = time.monotonic()
             node._depth_m = 0.0
             gone = SPEED * i / FPS
-            node._process_control(_picture(floor, node, way[0] * gone, way[1] * gone, stern_up),
-                                  t0 - (24 - i) / FPS)
+            node._still_see(_picture(floor, node, way[0] * gone, way[1] * gone, stern_up),
+                            t0 - (24 - i) / FPS)
+            node._still_work()
         return sent
     finally:
         node.destroy_node()

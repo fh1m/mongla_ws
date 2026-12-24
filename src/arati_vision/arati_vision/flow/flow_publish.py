@@ -98,16 +98,14 @@ class FlowPublishMixin:
         sigma_px = (disp if disp is not None else 1.0) / math.sqrt(
             max(n_used, 1))
         var = (scale * sigma_px) ** 2
-        if getattr(v, 'low_motion', False):
-            var += (scale * self._min_flow) ** 2
         m.twist.covariance[0] = var + model_variance[0]          # vx
         m.twist.covariance[7] = var + model_variance[1]          # vy
         for i in (14, 21, 28, 35):           # z / rpy unobserved here
             m.twist.covariance[i] = -1.0
         return m
 
-    def _publish_control_velocity(self, v, t, n_used, disp, h, dt, model_variance) -> None:
-        m = self._velocity_message(v, t, n_used, disp, h, dt, model_variance)
+    def _publish_control_velocity(self, v, t, h, dt, variance) -> None:
+        m = self._velocity_message(v, t, 1, 0.0, h, dt, variance)
         m.header.frame_id = 'arati'   # flow_velocity already gives body FRD
         self._pub_control_vel.publish(m)
         self._control_sent += 1
@@ -179,7 +177,7 @@ class FlowPublishMixin:
                 f'median_fallback={self._n_median_fallback} '
                 f'no_common_motion={self._n_no_common_motion} '
                 f'two_planes={self._n_two_planes} '
-                f'floor_reading={self._n_still} sent, {self._still_ms:.0f} ms '
+                f'floor_reading={self._still_ms:.0f} ms '
                 f'doubt={max(self._still_new.doubt) if self._still_new else math.nan:.2f} '
                 f'heading_gap={getattr(self, "_n_heading_gap", 0)} '
                 # Both were counted and never surfaced. rot_anchor is how

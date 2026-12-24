@@ -118,7 +118,6 @@ class FlowVelocity:
     net_flow_px: float = 0.0        # what is left after de-rotation
     height_m: float = 0.0
     reason: str = ''
-    low_motion: bool = False
 
     @property
     def speed(self) -> float:
@@ -152,7 +151,6 @@ def flow_velocity(dx_px: float, dy_px: float, dt: float, *,
                   rot_fraction_max: float = ROT_FRACTION_MAX,
                   min_net_flow_px: float = MIN_NET_FLOW_PX,
                   max_dispersion_ratio: float = MAX_DISPERSION_RATIO,
-                  low_motion_dispersion_px: Optional[float] = None,
                   ) -> FlowVelocity:
     """Body velocity from a de-rotated flow measurement.
 
@@ -205,17 +203,6 @@ def flow_velocity(dx_px: float, dy_px: float, dt: float, *,
     rot = math.hypot(rot_x, rot_y)
     net = math.hypot(net_x, net_y)
     frac = (rot / total) if total > 1e-9 else 0.0
-    # An opt-in, well-tracked interval can resolve slow motion with a larger
-    # covariance. Preserve the measured velocity, including any small drift. The
-    # hull may rock meanwhile: the caller's covariance carries what the gyro leaves.
-    if (net < min_net_flow_px
-            and low_motion_dispersion_px is not None and dispersion_px is not None
-            and math.isfinite(dispersion_px) and 0.0 <= dispersion_px <= low_motion_dispersion_px):
-        return FlowVelocity(ok=True, vx=net_y * height_m / (fy * dt),
-                            vy=-net_x * height_m / (f_px * dt),
-                            rot_fraction=frac, net_flow_px=net,
-                            height_m=height_m, low_motion=True)
-
     # ORDER MATTERS, and it is about the OPERATOR, not the decision: with a
     # motionless camera `total` is ~0.1 px of noise, `rot/total` is a ratio of
     # two noise quantities, and it read 1.83 on a bench console -- reporting

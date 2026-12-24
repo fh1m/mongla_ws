@@ -51,7 +51,7 @@ _ON = (_KR >= BAND[0]) & (_KR <= BAND[1])
 
 
 class Speed(NamedTuple):
-    x: float                    # heights a second, along the picture's x and y at the newest picture
+    x: float                    # heights (as given to `add`) a second, along the picture's x and y halfway from t0 to t
     y: float
     t0: float                   # over these pictures
     t: float
@@ -59,19 +59,25 @@ class Speed(NamedTuple):
     doubt: tuple                # across it, and along it
 
 
+class Pace:
+    """Which pictures to give to `StillFloor.add`."""
+    def __init__(self):
+        self._due, self._taken = -math.inf, 0
+
+    def wants(self, t: float) -> bool:
+        """Whether to take the picture of `t`. Ask once for each picture."""
+        if self._due - 0.5 < t < self._due - 2e-3:          # too soon, or late; further back the clock stepped
+            return False
+        self._due, self._taken = t + GAPS_S[self._taken % len(GAPS_S)], self._taken + 1
+        return True
+
+
 class StillFloor:
     def __init__(self, k):
         """`k`: 3x3 of the pinhole camera that the pictures given to `add` are from."""
         self._back, self.f, self._taper = np.linalg.inv(np.asarray(k, float)), float(k[0][0]), None
         self._kept = deque()    # (time, small picture, 3x3 to level, yaw, height, spectrum)
-        self._yaw, self._due, self._taken, self._was = None, -math.inf, 0, None
-
-    def wants(self, t: float) -> bool:
-        """Whether a picture taken at `t` is one to `add`. Ask once for each picture."""
-        if self._due - max(GAPS_S) <= t < self._due - 2e-3:
-            return False
-        self._due, self._taken = t + GAPS_S[self._taken % len(GAPS_S)], self._taken + 1
-        return True
+        self._yaw = self.last = None
 
     def add(self, picture, t: float, level, yaw: float, height: float) -> None:
         """One picture. `level`: 3x3 from dive_floor.level(homography=True); `yaw`: rad, clockwise;
@@ -86,7 +92,8 @@ class StillFloor:
         # A slow camera gets a longer look instead of too few pairs.
         while self._kept and t - self._kept[0][0] > (WINDOW_S if len(self._kept) >= LEAST else SLOW_S) + 1e-3:
             self._kept.popleft()
-        if self._yaw is None or abs(math.remainder(yaw - self._yaw, 2 * math.pi)) > 0.12 or not self._kept:
+        if (not self._kept or abs(math.remainder(yaw - self._yaw, 2 * math.pi)) > 0.12
+                or abs(height / self._high - 1.0) > 0.05):
             self._yaw, self._high = yaw, height
             self._kept = deque((*one[:5], self._spectrum(*one[1:5])) for one in self._kept)
         one = np.clip(fine, -BRIGHTEST, BRIGHTEST) * self._taper, np.asarray(level) @ self._back, yaw, height
@@ -100,8 +107,8 @@ class StillFloor:
 
     def sure(self) -> Optional[Speed]:
         """`read`, when it is as sure as the reading before it and says the same."""
-        was, got = self._was, self.read()
-        self._was = got
+        was, got = self.last, self.read()
+        self.last = got
         if (was is None or got is None or not 0.0 < got.t - was.t <= SLOW_S or max(*got.doubt, *was.doubt) >= SURE
                 or math.hypot(got.x - was.x, got.y - was.y) > TWICE):
             return None
@@ -129,7 +136,7 @@ class StillFloor:
                         sums[n] = [f[b] * np.conj(f[a]), [old]]
         middle = np.median([q for _, old in sums.values() for q in old])
         parts = [sum(len(old) for _, old in sums.values() if (np.mean(old) > middle) == late) for late in (False, True)]
-        layers = [(float(np.mean(old)), 1.0 / max(parts[np.mean(old) > middle], 1), np.mean(old) > middle, np.roll(fft.irfft2(s * weigh, (PAD_H, PAD_W)), (PAD_H // 2, PAD_W // 2), (0, 1)).astype(np.float32))
+        layers = [(float(np.mean(old)), 1.0 / max(parts[int(np.mean(old) > middle)], 1), int(np.mean(old) > middle), np.roll(fft.irfft2(s * weigh, (PAD_H, PAD_W)), (PAD_H // 2, PAD_W // 2), (0, 1)).astype(np.float32))
                   for s, old in sums.values()]
 
         def score(vx, vy, how=cv2.INTER_LINEAR, weaker=False, apart=False):
@@ -162,7 +169,8 @@ class StillFloor:
         young, late = (float(one[0, 0]) for one in score(*v.reshape(2, 1, 1), cv2.INTER_LANCZOS4, apart=True))
         if late < KEEPS * young:
             doubt = 1.0, 1.0                        # it fades: this is light too
-        turn = math.remainder(self._kept[-1][3] - self._yaw, 2 * math.pi)
+        turn = math.remainder((self._kept[0][3] + self._kept[-1][3]) / 2 - self._yaw, 2 * math.pi)
         back = np.array([[math.cos(turn), math.sin(turn)], [-math.sin(turn), math.cos(turn)]])
-        vx, vy = back @ v / self.f
+        now = (self._kept[0][4] + self._kept[-1][4]) / 2         # the heights the speed is told in
+        vx, vy = back @ v / self.f * self._high / now
         return Speed(float(vx), float(vy), float(t[0]), float(t[-1]), tuple(back @ way), doubt)

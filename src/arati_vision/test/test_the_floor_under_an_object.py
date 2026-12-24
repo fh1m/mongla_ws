@@ -77,8 +77,9 @@ def test_the_node_measures_the_floor_and_counts_it():
     n._window = lambda t, dt: (t - dt, t)
     a, b, st = _view([(70, PROP), (30, FLOOR)])
     args = np.zeros((360, 640), np.uint8), b, st, .1, (1., 1.), 100, 0.
-    flow, used, _ = n._planar_refit(*args, anchor_points=a, t=.3)
+    n._anchor_pts = a
+    flow, used, _ = n._planar_refit(*args, t=.3)
     assert flow == pytest.approx(tuple(FLOOR), abs=.2) and 25 <= used <= 32 and n._n_two_planes == 1
     n._floor_under_objects = False
-    flow, _, _ = n._planar_refit(*args, anchor_points=a, t=.3)
+    flow, _, _ = n._planar_refit(*args, t=.3)
     assert flow[1] > 1.25 * FLOOR[1]

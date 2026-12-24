@@ -324,10 +324,10 @@ class VisionLinkMixin:
             self._vel_uplink_status(f'not sent: {arm_why}')
             return
         from arati_control.fc.srot_uplink import overlap_variance
-        from arati_vision.flow.flow_frame import CONTROL_FLOW_BASELINE_S
+        from arati_vision.flow.still_floor import WINDOW_S
         spacing = host_s - getattr(self, '_flow_uplink_last_s', 0.0)
-        var_x = overlap_variance(float(cov[0]), CONTROL_FLOW_BASELINE_S, spacing)
-        var_y = overlap_variance(float(cov[7]), CONTROL_FLOW_BASELINE_S, spacing)
+        var_x = overlap_variance(float(cov[0]), WINDOW_S, spacing)
+        var_y = overlap_variance(float(cov[7]), WINDOW_S, spacing)
         try:
             sent = self.fc.send_flow_velocity(
                 vx, vy, var_x, var_y, self._imu_clock.to_board(host_s))

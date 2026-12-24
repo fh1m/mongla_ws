@@ -101,8 +101,7 @@ class FlowChecksMixin:
             pts = self._intr.undistort_points(pts)
         return pts if self._refract is None else self._refract.rectify(pts)
 
-    def _planar_refit(self, gray, nxt, status, dt, flow, n_used, disp,
-                      *, anchor_points=None, record=True, t=None):
+    def _planar_refit(self, gray, nxt, status, dt, flow, n_used, disp, t=None):
         """Translation, yaw and scale fitted together, when enabled.
 
         With the frame's time `t`, a prop standing on the floor is told from the
@@ -113,9 +112,7 @@ class FlowChecksMixin:
         # flow: the median of points that disagree was wrong in 89 of 91 windows
         # on a dim floor, and the board believed it (measured-bars §138).
         h_, w_ = gray.shape[:2]
-        a_pts = self._anchor_pts if anchor_points is None else anchor_points
-        n_pts = nxt
-        a_pts, n_pts = self._true_points(a_pts), self._true_points(n_pts)
+        a_pts, n_pts = self._true_points(self._anchor_pts), self._true_points(nxt)
         cx_ = self._intr.cx if self._intr is not None else w_ / 2.0
         cy_ = self._intr.cy if self._intr is not None else h_ / 2.0
         turn_px = self._turn_px(t, dt)
@@ -136,7 +133,7 @@ class FlowChecksMixin:
                 floor = floor_motion(a_pts, n_pts, status, dt, cx=cx_, cy=cy_, turn_px=turn_px)
                 if floor is not None:
                     pm = floor
-                    self._n_two_planes += record
+                    self._n_two_planes += 1
             if pm.ok:
                 self._planar_ok = True
                 flow = (pm.dx_px, pm.dy_px)
@@ -145,14 +142,12 @@ class FlowChecksMixin:
                 yaw_img = self._yaw_sign * pm.yaw_rate
             elif pm.n_points >= PLANAR_MIN_POINTS:
                 flow = None
-                if record:
-                    self._n_no_common_motion += 1
-            elif record:
+                self._n_no_common_motion += 1
+            else:
                 self._n_median_fallback += 1
                 # This interval has no image yaw. Holding the last one paired
                 # it with this interval's gyro.
-        if record:
-            self._last_yaw_img = yaw_img
+        self._last_yaw_img = yaw_img
         return flow, n_used, disp
 
     def _watch_turn(self, v, h, t, rates) -> None:

@@ -25,6 +25,7 @@ from arati_vision.flow.flow_math import (  # noqa: E402
     DistanceAccumulator, Intrinsics, robust_flow, flow_dispersion,
 )
 from arati_vision.flow.flow_velocity import flow_velocity  # noqa: E402
+from arati_vision.flow.still_floor import Speed
 from arati_vision.optics import RefractiveRectifier  # noqa: E402
 
 
@@ -51,6 +52,7 @@ class _Node(FlowFloorMixin, FlowDiveMixin, FlowFrameMixin, FlowSetupMixin, FlowC
         self._pub_debug = self._pub_quality = SimpleNamespace(publish=lambda m: None)
         self._slot = None
         self._slot_lock, self._slot_evt = threading.Lock(), threading.Event()
+        self._setup_still()         # its thread not started: `_see` reads in step with the pictures
         self._seq = self._dropped = 0
 
     def get_logger(self):
@@ -174,8 +176,8 @@ def test_points_that_agree_on_no_motion_are_no_flow(agree):
     n._intr = n._refract = None
     n._undistort, n._use_planar, n._ransac_px, n._yaw_sign = False, True, 2., -1.
     n._n_median_fallback = n._n_no_common_motion = 0
-    flow, _, _ = n._planar_refit(np.zeros((360, 640), np.uint8), b, status, .1, (1., 1.), 40, 0.,
-                                 anchor_points=a)
+    n._anchor_pts = a
+    flow, _, _ = n._planar_refit(np.zeros((360, 640), np.uint8), b, status, .1, (1., 1.), 40, 0.)
     if agree:
         assert flow == pytest.approx((6., 9.), abs=.01) and n._n_no_common_motion == 0
     else:
@@ -204,7 +206,22 @@ def _tracking_node(t, control=True):
     n.get_parameter = lambda name: SimpleNamespace(value=False)
     n.control_messages = []
     n._pub_control_vel = SimpleNamespace(publish=n.control_messages.append)
+    n._attitude = [(at, 0., 0.) for at, _ in n._yaw_rate_buf]       # a level hull
+    n._intr_wh = (320, 240)
     return n
+
+
+def _see(n, picture, t):
+    n._control_velocity_time = n._depth_t = time.monotonic()
+    n._still_see(picture, t)
+    n._still_work()
+
+
+def _watch(n, t, picture, seconds, hz=30.):
+    """The board's path fed `picture(k)` from t on. The time after the last one."""
+    for k in range(round(seconds * hz)):
+        _see(n, picture(k), t + k / hz)
+    return t + round(seconds * hz) / hz
 
 
 def _texture():
@@ -212,16 +229,15 @@ def _texture():
     return cv2.GaussianBlur(pixels, (3, 3), 0)
 
 
-def test_control_anchor_keeps_the_localization_measurements_and_baseline():
+def test_the_boards_speed_leaves_the_localization_measurements_alone():
     t = time.time() - 1.
     off, on = _tracking_node(t, False), _tracking_node(t)
     texture = _texture()
     for i in range(21):
         gray = cv2.warpAffine(texture, np.float32([[1, 0, .5*i], [0, 1, 0]]), (320, 240))
         for n in (off, on):
-            n._control_velocity_time = time.monotonic()
             n._process(gray, t+i*.04, i)
-            n._process_control(gray, t+i*.04)
+            _see(n, gray, t+i*.04)
     assert on.velocities
     np.testing.assert_allclose(on.velocities, off.velocities, atol=1e-12)
     assert on.distances == off.distances
@@ -237,91 +253,71 @@ def test_stationary_control_flow_is_measured_and_a_covered_lens_publishes_nothin
     n = _tracking_node(t)
     n._last_rates = (50., 50.)
     texture = _texture()
-    n._process_control(texture, t)
-    n._process_control(texture, t+.13)
-    assert len(n.control_messages) == 1
+    end = _watch(n, t, lambda k: texture, .6)
+    told = len(n.control_messages)
+    assert told >= 5
     message = n.control_messages[0]
     assert message.header.frame_id == 'arati'
-    assert abs(message.twist.twist.linear.x) < 1e-5
-    assert abs(message.twist.twist.linear.y) < 1e-5
+    assert abs(message.twist.twist.linear.x) < 5e-4       # the last step of the search is 0.02 cm/s
+    assert abs(message.twist.twist.linear.y) < 5e-4
     assert message.twist.covariance[0] > 0
     assert message.twist.covariance[0] < .001
     assert n._last_rates == (50., 50.)
-    n._process_control(np.zeros_like(texture), t+.26)
-    n._process_control(np.zeros_like(texture), t+.39)
-    assert len(n.control_messages) == 1
+    end = _watch(n, end, lambda k: np.zeros_like(texture), .4)
+    told = len(n.control_messages)             # what was seen before the lens was covered may still go out
+    _watch(n, end, lambda k: np.zeros_like(texture), .6)
+    assert len(n.control_messages) == told
     assert not n.velocities and n._n_refused == 0
 
 
-def test_control_flow_expires_and_restarts_its_own_anchor():
+def test_nothing_is_sent_once_the_board_no_longer_asks():
     t = time.time() - 1.
     n = _tracking_node(t)
     texture = _texture()
-    n._process_control(texture, t)
-    n._control_velocity_time -= 2.
-    n._process_control(texture, t+.13)
-    assert n._control_anchor is None and not n.control_messages
-    n._control_velocity_time = time.monotonic()
-    n._process_control(texture, t+.26)
-    assert not n.control_messages
-    n._process_control(texture, t+.39)
-    assert len(n.control_messages) == 1
+    end = _watch(n, t, lambda k: texture, .6)
+    told = len(n.control_messages)
+    assert told
+    for k in range(20):
+        n._depth_t, n._control_velocity_time = time.monotonic(), time.monotonic() - 2.
+        n._still_see(texture, end + k / 30.)
+        n._still_work()
+    assert len(n.control_messages) == told
+
+
+def _reading(t, x=0.0, y=.02):
+    return Speed(x, y, t - .16, t, (1., 0.), (.4, .4))
 
 
 @pytest.mark.parametrize('tile_age, expected', [(3., 0), (-.01, 0), (0., 1)])
-def test_control_flow_requires_a_current_tile_height_when_no_floor_is_known(tile_age, expected):
+def test_the_board_needs_a_current_tile_height_when_no_floor_is_known(tile_age, expected):
     t = time.time() - .1
     n = _tracking_node(t)
     n._pool_depth, n._tile_height, n._tile_height_stamp = 0., .6, t-tile_age
-    n._evaluate((.01, .01), .01, .13, t, 40, control=True)
+    n._still_send(_reading(t))
     assert len(n.control_messages) == expected
     assert not n.velocities and n._n_refused == 0
 
 
-# The gates between a tracked image and the board's estimator. Each is a way a
-# control sample could go out that the board would take as metric velocity.
-def _still_pair(n, t):
-    texture = _texture()
-    n._process_control(texture, t)
-    n._process_control(texture, t+.13)
-
-
-_STILL, _MOVING = ((.01, .01), .01), ((0., 5.), .3)      # (flow px, dispersion px)
-
-
-@pytest.mark.parametrize('flow, disp', [_STILL, _MOVING])
-def test_control_flow_is_withheld_when_the_height_has_no_stated_uncertainty(flow, disp):
+# The gates between a reading and the board's estimator. Each is a way a speed
+# could go out that the board would take as metres a second.
+@pytest.mark.parametrize('speed', [0., .3])
+def test_no_speed_when_the_height_has_no_stated_uncertainty(speed):
     t = time.time() - .1
     n = _tracking_node(t)
-    n._evaluate(flow, disp, .13, t, 40, control=True)
+    n._still_send(_reading(t, y=speed))
     assert len(n.control_messages) == 1          # the fixture's floor has a sigma
     guessed = _tracking_node(t)
     guessed._range_sigma_m = 0.                   # a constant pool depth, nothing measured
-    guessed._evaluate(flow, disp, .13, t, 40, control=True)
-    assert not guessed.control_messages
+    guessed._still_send(_reading(t, y=speed))
+    assert not guessed.control_messages and guessed._control_why == 'no measured floor'
 
 
-@pytest.mark.parametrize('flow, disp', [_STILL, _MOVING])
-def test_control_flow_is_withheld_below_its_track_floor(flow, disp):
+def test_no_speed_without_a_gyro_to_say_how_sure_it_is():
     t = time.time() - .1
     n = _tracking_node(t)
-    n._evaluate(flow, disp, .13, t, 19, control=True)
-    assert not n.control_messages
-    n._evaluate(flow, disp, .13, t, 20, control=True)
-    assert len(n.control_messages) == 1
-
-
-@pytest.mark.parametrize('flow, disp', [_STILL, _MOVING])
-def test_control_flow_is_withheld_while_the_hull_yaws_through_the_interval(flow, disp):
-    t = time.time() - .1
-    n = _tracking_node(t)
-    n._yaw_rate_buf.clear()
-    n._yaw_rate_buf.extend(_gyro(t - 1., t + 2., 1.))     # 1 rad/s: 0.13 rad in the window
-    n._evaluate(flow, disp, .13, t, 40, control=True)
-    assert not n.control_messages
-    n._yaw_rate_buf.clear()                               # and with no yaw rate at all
-    n._evaluate(flow, disp, .13, t, 40, control=True)
-    assert not n.control_messages
+    n._rate_buf.clear()
+    n._still_send(_reading(t))
+    assert not n.control_messages and n._control_why == 'the gyro is late'
 
 
 def test_the_control_fit_leaves_the_localization_cross_checks_alone():
@@ -329,21 +325,18 @@ def test_the_control_fit_leaves_the_localization_cross_checks_alone():
     n = _tracking_node(t)
     n._last_yaw_img, n._last_scale_rate = 123., 456.
     texture = _texture()
-    for i in range(4):
-        gray = cv2.warpAffine(texture, np.float32([[1, 0, 2.*i], [0, 1, 0]]), (320, 240))
-        n._process_control(gray, t+i*.13)
+    _watch(n, t, lambda k: cv2.warpAffine(texture, np.float32([[1, 0, .5*k], [0, 1, 0]]), (320, 240)), .6)
     assert n.control_messages
     assert (n._last_yaw_img, n._last_scale_rate) == (123., 456.)
 
 
-def _turning_run(rate_rad_s, turns_on, shift_px=1.0):
+def _turning_run(rate_rad_s, shift_px=1.0):
     """Frames at 30 Hz sliding `shift_px` per frame while turning about the
     principal point at `rate_rad_s`, with a gyro that says so."""
     t = time.time() - 1.
     n = _tracking_node(t)
     n._yaw_rate_buf.clear()
     n._yaw_rate_buf.extend(_gyro(t - 1., t + 2., rate_rad_s))
-    n.get_parameter = lambda name: SimpleNamespace(value=(name == 'control_flow_turns' and turns_on))
     texture = _texture()
     # An arc: each frame the image turns about the principal point and then moves
     # along the same image axis, so the body velocity is constant while it turns.
@@ -351,25 +344,17 @@ def _turning_run(rate_rad_s, turns_on, shift_px=1.0):
                       [0., 0., 1.]])
     step[0, 2] += shift_px
     m = np.eye(3)
-    for k in range(10):
+    for k in range(20):
         if k:
             m = step @ m
-        gray = cv2.warpAffine(texture, m[:2], (320, 240), borderMode=cv2.BORDER_REFLECT)
-        n._control_velocity_time = time.monotonic()
-        n._process_control(gray, t + k / 30.)
+        _see(n, cv2.warpAffine(texture, m[:2], (320, 240), borderMode=cv2.BORDER_REFLECT), t + k / 30.)
     return [(m.twist.twist.linear.x, m.twist.twist.linear.y) for m in n.control_messages]
 
 
-def test_a_turning_window_is_measured_by_the_rotation_fit_not_refused():
-    straight = _turning_run(0.0, True)
-    turning = _turning_run(0.5, True)          # 0.06 rad per window, past the 0.03 gate
-    assert straight and turning
+def test_the_speed_is_right_through_a_turn():
+    straight, turning = _turning_run(0.0), _turning_run(0.5)
+    assert len(straight) >= 3 and len(turning) >= 3
     vs, vt = np.mean(straight, axis=0), np.mean(turning, axis=0)
     assert np.hypot(*vs) > 0
-    # 2 %: the arc is built turn-then-move per frame, half a step (0.8 %) off a
-    # continuous one; without the half-rotation correction it reads 3.5 %.
-    assert np.hypot(*(vt - vs)) < 0.02 * np.hypot(*vs)
-
-
-def test_with_the_switch_off_a_turning_window_is_refused_as_before():
-    assert _turning_run(0.5, False) == []
+    # The arc is built turn-then-move per frame, half a step (0.8 %) off a continuous one.
+    assert np.hypot(*(vt - vs)) < 0.015 * np.hypot(*vs)

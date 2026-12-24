@@ -333,8 +333,9 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._stop = threading.Event()
         self._worker = threading.Thread(target=self._flow_loop, daemon=True,
                                         name='flow')
-        self._worker.start()
         self._setup_still()
+        self._worker.start()
+        self._still_worker.start()
 
         ok, why = self._scale_ready()
         if self._intr is not None:
@@ -471,7 +472,6 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
                                                int(gray.shape[0]))):
                     continue
                 self._process(gray, t, seq)
-                self._process_control(gray, t)
             except Exception as exc:            # never let the thread die
                 if not self.context.ok():
                     return          # the node shut down mid-frame: a stop, not a fault

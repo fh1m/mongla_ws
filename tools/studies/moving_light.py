@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Whose speed is right when the sun moves on the floor: the tracker's or the floor reading's?
 
-Both through the shipped functions (ChainedTracks and StillFloor), over floors drawn here with the
+The tracker is the one that fed the board until 2026-12-24 (`synthetic_floor.control_flow`), the
+reading is the shipped StillFloor, over floors drawn here with the
 hull's motion known, lit by light bent through a moving water surface: rays through 40 waves of every
 length from 6 cm to 1 m, each at its own real speed, with the sun's half degree. The camera is soft,
 noisy and JPEG-compressed. Then the traps: a fixed sensor pattern, weak grain, small repeating tiles,
@@ -24,8 +25,8 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import synthetic_floor as sf  # noqa: E402
 
-from arati_vision.flow.flow_still import AGREE, FRESH_S  # noqa: E402
-from arati_vision.flow.still_floor import StillFloor  # noqa: E402
+from arati_vision.flow.flow_still import FRESH_S  # noqa: E402
+from arati_vision.flow.still_floor import Pace, StillFloor  # noqa: E402
 
 HZ, WINDOW, HEIGHT_M, WATER_M = 30.0, 4, 0.9, 1.6
 DT = WINDOW / HZ
@@ -134,23 +135,21 @@ def film(kind, case, spread, speed, rng, frames=28):
 
 
 def answers(frames, yaw=0.0):
-    """For the end of each window: the tracker's speed, the floor reading's, and the one the board is sent,
-    each (heights a second ahead and right, from, to) or None. `yaw`: the picture's turn, rad/s, x toward y."""
+    """For the end of each window: the tracker's speed and the floor reading's, each (heights a second ahead and right, from, to) or None. `yaw`: the picture's turn, rad/s, x toward y."""
     k = np.array([[sf.F_PX / 2, 0, sf.W / 4 - 0.5], [0, sf.F_PX / 2, sf.H / 4 - 0.5], [0, 0, 1.0]])
-    still, say, out = StillFloor(k), None, []
+    still, pace, say, out = StillFloor(k), Pace(), None, []
     for n, f in enumerate(frames):
         t = n / HZ
-        if still.wants(t):
+        if pace.wants(t):
             still.add(cv2.resize(f, (sf.W // 2, sf.H // 2), interpolation=cv2.INTER_AREA), t, np.eye(3), -yaw * t, HEIGHT_M)
         if n % 2 == 0:
             got = still.sure()
             say = say if got is None else (got.y, -got.x, got.t0, got.t)
         if n and n % WINDOW == 0:
-            flow, _ = sf.control_flow(frames[n - WINDOW:n + 1], DT, 1.0, chained=True)
+            flow, _ = sf.control_flow(frames[n - WINDOW:n + 1], DT, 1.0)
             tracked = None if flow is None else (*flow[:2], t - DT, t)
             read = say if say is not None and t - say[3] <= FRESH_S else None
-            same = tracked and read and math.hypot(tracked[0] - read[0], tracked[1] - read[1]) <= AGREE
-            out.append((tracked, read, tracked if same else read))
+            out.append((tracked, read))
     return out
 
 
@@ -169,11 +168,11 @@ def off(said, where, mirrored=False):
 def drawn(job):
     name, kind, spread, speed, seed = job
     frames, where = film(kind, CASES[name], spread, speed, np.random.default_rng(seed))
-    return name, kind, [[off(one, where) for one in three]
-                        for three in answers(frames, math.radians(CASES[name].get('yaw', 0.0)))]
+    return name, kind, [[off(one, where) for one in both]
+                        for both in answers(frames, math.radians(CASES[name].get('yaw', 0.0)))]
 
 
-WHO = ('tracker', 'floor reading', 'the board is sent')
+WHO = ('tracker', 'floor reading')
 
 
 def run_drawn(names, seeds, jobs, first=0):

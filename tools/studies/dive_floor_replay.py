@@ -33,8 +33,8 @@ sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / 'src' / 'arati_vision')]
 import aqualoc_replay as aqualoc                                   # noqa: E402
 from arati_vision.flow import dive_floor                            # noqa: E402
 from arati_vision.flow.dive_pictures import DivePictures            # noqa: E402
-from arati_vision.flow.flow_constants import _LK_PARAMS             # noqa: E402
-from arati_vision.flow.flow_features import ChainedTracks, detect_corners   # noqa: E402
+from arati_vision.flow.flow_features import detect_corners           # noqa: E402
+from synthetic_floor import track                                  # noqa: E402
 
 STEP = 5                        # frames per interval: the ground truth is every fifth
 ACCEPT = 0.10                   # flow_dive.DIVE_SIGMA_FRAC
@@ -93,12 +93,11 @@ def intervals(args):
         g, h = None, np.nan
         if idx[j + 1] - idx[j] == STEP:
             first = picture(idx[j])
-            tracks = ChainedTracks(first, detect_corners(first), 0.)
-            for k in range(1, STEP + 1):
-                last = picture(idx[j] + k)
-                tracks.step(last, _LK_PARAMS, 2., k)
-            a, b, st = tracks.pairs()
-            ok = np.zeros(0, bool) if st is None else st.reshape(-1).astype(bool)
+            run = [first] + [picture(idx[j] + k) for k in range(1, STEP + 1)]
+            a, last, ok = detect_corners(first), run[-1], np.zeros(0, bool)
+            if a is not None:
+                b, st = track(run, a)
+                ok = st.reshape(-1).astype(bool)
             got = dive_floor.refine(first, last, a[ok], b[ok]) if ok.sum() >= 20 else None
             if got is not None:
                 r0, r1 = rays(got[0]), rays(got[1])

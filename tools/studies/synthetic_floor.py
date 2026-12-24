@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Synthetic pool floor with exact velocity: score the board's flow path against truth.
+"""Synthetic pool floor with exact velocity: score a point tracker against truth.
 
 Bead arati-4ch.20. No public set has a downward camera over a pool floor
 with exact velocity, so this renders one: a floor texture under a pinhole
 camera at a chosen height, moved at a chosen body velocity, then degraded by
 exposure blur, turbidity (contrast loss, backscatter, sensor noise) and a
-moving caustic light field. Each frame pair goes through the same functions
-and constants as the control-flow path that feeds the board
-(`FlowFrameMixin._process_control`): bucketed Shi-Tomasi corners, pyramidal
-LK, the forward-backward check at `fb_reject_px`, the caustic gate and NCC
-check, `robust_flow`, `flow_dispersion` and `flow_velocity`.
+moving caustic light field. Each window goes through the functions the
+localization path still uses (corners, pyramidal LK with the forward-backward
+check, the caustic gate, `robust_flow`, `solve_planar_motion`,
+`flow_velocity`), followed through every frame. This way of tracking fed the
+board until 2026-12-24; the floor reading that replaced it is scored beside
+it in moving_light.py. `make_floor` and `render` are also that study's floor.
 
 What it does NOT cover, on purpose: the downward camera's axis remap (its own
 tests), flat-port refraction and the planar refit (they need the intrinsics
@@ -46,11 +47,8 @@ sys.path.insert(0, str(ROOT / 'src' / 'arati_vision'))
 
 from arati_vision.flow.flow_constants import _LK_PARAMS  # noqa: E402
 from arati_vision.flow.flow_features import (  # noqa: E402
-    CAUSTIC_NCC_MIN, CAUSTIC_TOPHAT_MAX, ChainedTracks, caustic_score, detect_corners,
+    CAUSTIC_NCC_MIN, CAUSTIC_TOPHAT_MAX, caustic_score, detect_corners,
     forward_backward_error, patch_ncc_median, suppress_caustics)
-from arati_vision.flow.flow_frame import (  # noqa: E402
-    CONTROL_FLOW_BASELINE_S, CONTROL_FLOW_LOW_MOTION_DISPERSION_PX,
-    CONTROL_FLOW_MIN_TRACKS)
 from arati_vision.flow.flow_math import (  # noqa: E402
     flow_dispersion, robust_flow, solve_planar_motion)
 from arati_vision.flow.flow_velocity import flow_velocity  # noqa: E402
@@ -62,6 +60,7 @@ from arati_vision.flow.flow_velocity import flow_velocity  # noqa: E402
 W, H = 640, 360
 CAL = json.loads((ROOT / 'src/arati_vision/config/calibration/pi_downward_1280x720.json').read_text())
 F_PX = (W / 2) / math.tan(math.radians(CAL['hfov_deg_water']) / 2)
+BASELINE_S, MIN_TRACKS = 0.12, 20        # the window, and the fewest points that speak
 FB_PX = 2.0                 # flow_setup.py: fb_reject_px default
 WANT_PTS = 80               # flow_setup.py: want_points default
 RES_M = 0.001               # floor texture: 1 mm per texel
@@ -143,64 +142,55 @@ def render(floor, pos_m, height_m, *, t=0.0, exposure_s=0.0, vel=(0.0, 0.0),
     return np.clip(img, 0, 255).astype(np.uint8)
 
 
-def control_flow(frames, dt, height_m, caustic_suppression=True, chained=False, early_rel=None):
-    """The board's flow from anchor frames[0] to frames[-1], through the shipped
-    functions: one LK jump, or (chained) ChainedTracks through every frame between.
-    (vx, vy) or a reason."""
-    a, b = frames[0], frames[-1]
-    caustic = caustic_suppression and caustic_score(a) > CAUSTIC_TOPHAT_MAX
-    ta = suppress_caustics(a) if caustic else a
-    tb = suppress_caustics(b) if caustic else b
-    pts = detect_corners(ta, want=WANT_PTS)
-    if pts is None or len(pts) < CONTROL_FLOW_MIN_TRACKS:
-        return None, 'too few corners'
-    if chained:
-        tr = ChainedTracks(ta, pts, 0.0)
-        for k, f in enumerate(frames[1:], 1):
-            tb = suppress_caustics(f) if caustic else f
-            tr.step(tb, _LK_PARAMS, FB_PX)
-            # The node's adaptive end: stop at the first step quiet enough.
-            if early_rel is not None and k < len(frames) - 1 and tr.relative_error() <= early_rel:
-                dt = dt * k / (len(frames) - 1)
-                break
-        _, nxt, st = tr.pairs()
-        keep = st.reshape(-1).astype(bool)
-    else:
-        nxt, status, _ = cv2.calcOpticalFlowPyrLK(ta, tb, pts, None, **_LK_PARAMS)
+def track(frames, pts):
+    """Corners of frames[0] followed through every frame: (where they end, status). A point whose
+    way back misses by more than FB_PX once is dropped for good."""
+    cur, alive = np.array(pts, np.float32), np.ones(len(pts), bool)
+    for a, b in zip(frames, frames[1:]):
+        nxt, st, _ = cv2.calcOpticalFlowPyrLK(a, b, cur, None, **_LK_PARAMS)
         if nxt is None:
-            return None, 'LK failed'
-        fb = forward_backward_error(ta, tb, pts, nxt, _LK_PARAMS)
-        if fb is None:
-            return None, 'no forward-backward check'
-        keep = np.asarray(status).reshape(-1).astype(bool) & (fb <= FB_PX)
-    if int(keep.sum()) < CONTROL_FLOW_MIN_TRACKS:
+            return cur, np.zeros((len(pts), 1), np.uint8)
+        alive &= st.reshape(-1).astype(bool) & (forward_backward_error(a, b, cur, nxt, _LK_PARAMS) <= FB_PX)
+        cur = nxt
+    return cur, alive.astype(np.uint8).reshape(-1, 1)
+
+
+def control_flow(frames, dt, height_m):
+    """The point tracker's speed from frames[0] to frames[-1], through the shipped functions.
+    (vx, vy) or a reason."""
+    caustic = caustic_score(frames[0]) > CAUSTIC_TOPHAT_MAX
+    if caustic:
+        frames = [suppress_caustics(f) for f in frames]
+    pts = detect_corners(frames[0], want=WANT_PTS)
+    if pts is None or len(pts) < MIN_TRACKS:
+        return None, 'too few corners'
+    nxt, st = track(frames, pts)
+    keep = st.reshape(-1).astype(bool)
+    if int(keep.sum()) < MIN_TRACKS:
         return None, 'too few tracks survive'
-    if caustic and patch_ncc_median(ta, tb, pts.reshape(-1, 2)[keep],
+    if caustic and patch_ncc_median(frames[0], frames[-1], pts.reshape(-1, 2)[keep],
                                     nxt.reshape(-1, 2)[keep]) < CAUSTIC_NCC_MIN:
         return None, 'caustic NCC gate'
-    st = keep.astype(np.uint8).reshape(-1, 1)
-    flow = robust_flow(pts, nxt, st, min_tracks=CONTROL_FLOW_MIN_TRACKS)
+    flow = robust_flow(pts, nxt, st, min_tracks=MIN_TRACKS)
     if flow is None:
         return None, 'robust flow refused'
     # The node's rule: points that agree on no one motion are no measurement.
     if not solve_planar_motion(pts, nxt, st, dt, cx=(W - 1) / 2, cy=(H - 1) / 2).ok:
         return None, 'no common motion'
     disp = flow_dispersion(pts, nxt, st)
-    v = flow_velocity(flow[0], flow[1], dt, f_px=F_PX, fy_px=F_PX, height_m=height_m,
-                      dispersion_px=disp,
-                      low_motion_dispersion_px=CONTROL_FLOW_LOW_MOTION_DISPERSION_PX)
+    v = flow_velocity(flow[0], flow[1], dt, f_px=F_PX, fy_px=F_PX, height_m=height_m, dispersion_px=disp)
     if not v.ok:
         return None, v.reason
-    return (v.vx, v.vy, dt), ''
+    return (v.vx, v.vy), ''
 
 
 def run_condition(floor, cond, rng, pairs=30, *, sign=1.0, height_lie=1.0,
-                  chained=False, step_hz=60.0, early_rel=None):
+                  step_hz=30.0):
     """Score one condition. `sign`/`height_lie` corrupt the renderer for the self-test.
-    `chained` tracks through frames rendered at `step_hz` across the baseline."""
-    errs, rel, dirs, why, wrong, used = [], [], [], {}, 0, []
+    Frames are rendered at `step_hz` across the window."""
+    errs, rel, dirs, why, wrong = [], [], [], {}, 0
     h = cond['height_m']
-    dt = CONTROL_FLOW_BASELINE_S
+    dt = BASELINE_S
     for _ in range(pairs):
         ang = math.radians(cond['dir_deg'])
         vf, vr = cond['speed'] * math.cos(ang), cond['speed'] * math.sin(ang)
@@ -209,14 +199,13 @@ def run_condition(floor, cond, rng, pairs=30, *, sign=1.0, height_lie=1.0,
         t0 = rng.uniform(0, 100)
         kw = dict(exposure_s=cond['exposure_s'], vel=vel, contrast=cond['contrast'],
                   noise=cond['noise'], caustic=cond['caustic'], rng=rng)
-        steps = max(1, round(dt * step_hz)) if chained else 1
+        steps = max(1, round(dt * step_hz))
         frames = [render(floor, (p0[0] + vel[0] * dt * k / steps, p0[1] + vel[1] * dt * k / steps),
                          h * height_lie, t=t0 + dt * k / steps, **kw) for k in range(steps + 1)]
-        got, reason = control_flow(frames, dt, h, chained=chained, early_rel=early_rel)
+        got, reason = control_flow(frames, dt, h)
         if got is None:
             why[reason] = why.get(reason, 0) + 1
             continue
-        used.append(got[2])
         ex, ey = got[0] - vf, got[1] - vr
         errs.append(math.hypot(ex, ey))
         # Added after the first grid: a refusal is safe (the board coasts on its
@@ -228,148 +217,9 @@ def run_condition(floor, cond, rng, pairs=30, *, sign=1.0, height_lie=1.0,
     n = len(errs)
     return {'refused': round(1 - n / pairs, 3), 'wrong_accepted': round(wrong / pairs, 3),
             'refusals': why,
-            'rate_hz': round(1.0 / float(np.mean(used)), 1) if n else None,
             'err_med': round(float(np.median(rel)), 4) if n else None,
             'err_p95_cm_s': round(float(np.percentile(errs, 95)) * 100, 2) if n else None,
             'dir_p95_deg': round(float(np.percentile(dirs, 95)), 2) if n else None}
-
-
-def run_sliding(floor, cond, rng, passes=4, *, step_hz=30.0, seconds=1.5):
-    """The node's sliding window: one track set stepped at `step_hz` through a
-    continuous pass, a sample at every step once it spans the baseline,
-    re-anchored when fewer than twice the minimum points live. Scores every sample."""
-    errs, rel, wrong, n_samples, span = [], [], 0, 0, 0.0
-    h = cond['height_m']
-    for _ in range(passes):
-        ang = math.radians(cond['dir_deg'])
-        vf, vr = cond['speed'] * math.cos(ang), cond['speed'] * math.sin(ang)
-        p0 = (rng.uniform(1.0, FLOOR_M[0] - 2.0), rng.uniform(-FLOOR_M[1] / 2 + 1.0, FLOOR_M[1] / 2 - 1.0))
-        vel = (vr, vf)
-        t0 = rng.uniform(0, 100)
-        kw = dict(exposure_s=cond['exposure_s'], vel=vel, contrast=cond['contrast'],
-                  noise=cond['noise'], caustic=cond['caustic'], rng=rng)
-        tr = None
-        for k in range(int(seconds * step_hz) + 1):
-            t = k / step_hz
-            f = render(floor, (p0[0] + vel[0] * t, p0[1] + vel[1] * t), h, t=t0 + t, **kw)
-            if tr is None or tr.alive < 2 * CONTROL_FLOW_MIN_TRACKS:
-                tr = ChainedTracks(f, detect_corners(f, want=WANT_PTS), t)
-                continue
-            tr.step(f, _LK_PARAMS, FB_PX, t)
-            w = tr.window(t - CONTROL_FLOW_BASELINE_S)
-            if w is None or tr.alive < CONTROL_FLOW_MIN_TRACKS:
-                continue
-            ts, pts, nxt, st, _ = w
-            flow = robust_flow(pts, nxt, st, min_tracks=CONTROL_FLOW_MIN_TRACKS)
-            if flow is None:
-                continue
-            v = flow_velocity(flow[0], flow[1], t - ts, f_px=F_PX, fy_px=F_PX, height_m=h,
-                              dispersion_px=flow_dispersion(pts, nxt, st),
-                              low_motion_dispersion_px=CONTROL_FLOW_LOW_MOTION_DISPERSION_PX)
-            if not v.ok:
-                continue
-            n_samples += 1
-            e = math.hypot(v.vx - vf, v.vy - vr)
-            errs.append(e)
-            rel.append(e / cond['speed'])
-            wrong += e > 0.2 * cond['speed']
-        span += seconds
-    n = len(errs)
-    return {'rate_hz': round(n_samples / span, 1), 'wrong_accepted': round(wrong / max(n, 1), 3),
-            'err_med': round(float(np.median(rel)), 4) if n else None,
-            'err_p95_cm_s': round(float(np.percentile(errs, 95)) * 100, 2) if n else None}
-
-
-# A mission as (seconds, forward m/s, right m/s, yaw rate deg/s, counter-clockwise).
-MISSION = [(5.0, 0.2, 0.0, 0.0),        # 1 m forward
-           (3.0, 0.0, 0.0, 30.0),       # 90 deg turn in place
-           (2.5, 0.0, 0.2, 0.0),        # 0.5 m right
-           (4.5, 0.2, 0.0, 20.0),       # a 90 deg arc
-           (2.5, -0.2, 0.0, 0.0),       # 0.5 m back
-           (10.0, 0.2, 0.0, 0.0)]       # 2 m forward
-
-
-def run_mission(floor, *, height_m=0.8, step_hz=30.0, method='median', start=(4.0, -1.8),
-                mission=MISSION, contrast=1.0, noise=0.0, rng=None, coast='last'):
-    """Fly `mission` over the floor at `step_hz` and integrate the flow into a path.
-
-    'median' is today's control path: median displacement, refused when the hull
-    turns more than CONTROL_FLOW_MAX_ROTATION_RAD in the window (the board then
-    coasts on its last velocity). 'rigid' fits rotation and translation to the
-    tracks and takes the translation at the image centre. 'hybrid' is the median
-    where it is valid and the rigid fit only for the windows it refuses. Heading for the
-    integration is the true one, as the board's AHRS would give. Returns endpoint
-    error, path length, refused fraction.
-    """
-    from arati_vision.flow.flow_frame import CONTROL_FLOW_MAX_ROTATION_RAD
-    rng = rng or np.random.default_rng(0)
-    dt = 1.0 / step_hz
-    x, y, yaw = start[0], start[1], 0.0
-    est = np.array(start, float)
-    hist, tr, refused, samples, path = [], None, 0, 0, 0.0
-    truth_v, got = [], []      # per step (t, world v); samples (window middle, world v)
-    t = 0.0
-    for dur, vf, vr, rate_deg in mission:
-        rate = math.radians(rate_deg)
-        for _ in range(int(round(dur * step_hz))):
-            fwd = (-math.sin(yaw), math.cos(yaw)); right = (math.cos(yaw), math.sin(yaw))
-            x += (vf * fwd[0] + vr * right[0]) * dt; y += (vf * fwd[1] + vr * right[1]) * dt
-            truth_v.append((t + dt / 2, (vf * fwd[0] + vr * right[0], vf * fwd[1] + vr * right[1])))
-            path += math.hypot(vf, vr) * dt
-            yaw += rate * dt; t += dt
-            hist.append((t, yaw))
-            f = render(floor, (x, y), height_m, t=t, yaw=yaw, contrast=contrast, noise=noise, rng=rng)
-            v_body = None
-            if tr is None or tr.alive < 2 * CONTROL_FLOW_MIN_TRACKS:
-                tr = ChainedTracks(f, detect_corners(f, want=WANT_PTS), t)
-            else:
-                tr.step(f, _LK_PARAMS, FB_PX, t)
-                w = tr.window(t - CONTROL_FLOW_BASELINE_S)
-                if w is not None and tr.alive >= CONTROL_FLOW_MIN_TRACKS:
-                    t0, pts, nxt, st, _ = w
-                    span = t - t0
-                    t_mid = 0.5 * (t + t0)
-                    keep = st.reshape(-1).astype(bool)
-                    a, b = pts.reshape(-1, 2)[keep], nxt.reshape(-1, 2)[keep]
-                    quiet = abs(rate) * span <= CONTROL_FLOW_MAX_ROTATION_RAD
-                    if method == 'median' or (method == 'hybrid' and quiet):
-                        if quiet:
-                            fl = robust_flow(pts, nxt, st, min_tracks=CONTROL_FLOW_MIN_TRACKS)
-                            if fl is not None:
-                                v_body = (fl[1] * height_m / (F_PX * span), -fl[0] * height_m / (F_PX * span))
-                    else:
-                        M, inl = cv2.estimateAffinePartial2D(a, b, method=cv2.RANSAC,
-                                                             ransacReprojThreshold=1.0)
-                        if M is not None:
-                            c = np.array([(W - 1) / 2, (H - 1) / 2])
-                            d = M[:, :2] @ c + M[:, 2] - c
-                            v_body = (d[1] * height_m / (F_PX * span), -d[0] * height_m / (F_PX * span))
-            if v_body is None:
-                refused += 1
-                continue
-            samples += 1
-            # The node stamps a sample at its window's middle (flow_publish._stamp_for),
-            # and the board corrects at that capture time: rotate it by the heading then.
-            mid = yaw - rate * (t - t_mid)
-            fwd = (-math.sin(mid), math.cos(mid)); right = (math.cos(mid), math.sin(mid))
-            got.append((t_mid, (v_body[0] * fwd[0] + v_body[1] * right[0],
-                                v_body[0] * fwd[1] + v_body[1] * right[1])))
-    # Integrate step by step with the sample nearest in time to each step's middle;
-    # where none lies within one step (a refused stretch), coast: 'last' holds the
-    # last sample, 'truth' is a perfect model, the best any coasting could do.
-    ts = np.array([g[0] for g in got]) if got else np.zeros(0)
-    held = (0.0, 0.0)
-    for tm, tv in truth_v:
-        k = int(np.argmin(np.abs(ts - tm))) if len(ts) else -1
-        if k >= 0 and abs(ts[k] - tm) <= dt:
-            v = held = got[k][1]
-        else:
-            v = held if coast == 'last' else tv
-        est += np.array(v) * dt
-    err = math.hypot(est[0] - x, est[1] - y)
-    return {'method': method + ('' if coast == 'last' else ' +perfect coast'), 'end_err_cm': round(err * 100, 2), 'path_m': round(path, 2),
-            'err_pct_of_path': round(100 * err / path, 2) if path > 0 else None,
-            'refused_frac': round(refused / max(refused + samples, 1), 3)}
 
 
 BASE = dict(height_m=0.8, speed=0.2, dir_deg=0.0, exposure_s=0.0, contrast=1.0,
@@ -404,7 +254,7 @@ def blur_sweep(kinds, pairs) -> None:
                     for ms in (2, 10, 20, 33):
                         cond = {**BASE, **look, 'height_m': h, 'speed': v, 'exposure_s': ms / 1000.0,
                                 'dir_deg': rng.uniform(0, 360)}
-                        r = run_condition(floor, cond, rng, pairs, chained=True, step_hz=30.0)
+                        r = run_condition(floor, cond, rng, pairs)
                         px = v * ms / 1000.0 * F_PX / h
                         got.setdefault((dim, next(e for e in edges if px < e)), []).append(r)
     for (dim, edge), rows in sorted(got.items()):
@@ -437,33 +287,17 @@ def main() -> int:
     ap.add_argument('--pairs', type=int, default=30)
     ap.add_argument('--floors', default='tiles,grain,lane')
     ap.add_argument('--out', help='write the result table as JSON here')
-    ap.add_argument('--chained', action='store_true', help='track through frames (ChainedTracks)')
-    ap.add_argument('--step-hz', type=float, default=60.0, help='frame rate across the baseline')
+    ap.add_argument('--step-hz', type=float, default=30.0, help='frame rate across the window')
     ap.add_argument('--only', help='comma list of condition names')
-    ap.add_argument('--mission', action='store_true',
-                    help='fly MISSION (legs, a turn, an arc) and score the integrated path, median vs rigid')
-    ap.add_argument('--sliding', action='store_true',
-                    help='the node\'s sliding window over continuous passes (rate and error per sample)')
     ap.add_argument('--blur', action='store_true', help='the tracker against motion blur length')
-    ap.add_argument('--early-rel', type=float, default=None,
-                    help='end each chained window at this relative error (the node\'s adaptive end)')
     a = ap.parse_args()
     if a.self_test:
         return self_test()
     if a.blur:
         blur_sweep(a.floors.split(','), a.pairs)
         return 0
-    result = {'f_px': round(F_PX, 1), 'baseline_s': CONTROL_FLOW_BASELINE_S,
+    result = {'f_px': round(F_PX, 1), 'baseline_s': BASELINE_S,
               'pairs': a.pairs, 'floors': {}}
-    if a.mission:
-        for kind in a.floors.split(','):
-            for cond in ({}, {'contrast': 0.25, 'noise': 3.0}):
-                for method, coast in (('median', 'last'), ('median', 'truth'), ('rigid', 'last'),
-                                      ('hybrid', 'last')):
-                    floor = make_floor(kind, np.random.default_rng(0))
-                    r = run_mission(floor, method=method, rng=np.random.default_rng(1), coast=coast, **cond)
-                    print(kind, 'turbid' if cond else 'clear ', r, flush=True)
-        return 0
     for kind in a.floors.split(','):
         rng = np.random.default_rng(7)
         floor = make_floor(kind, rng)
@@ -471,17 +305,10 @@ def main() -> int:
         for name, change in grid():
             if a.only and name not in a.only.split(','):
                 continue
-            if a.sliding:
-                rows[name] = r = run_sliding(floor, {**BASE, **change}, rng, max(1, a.pairs // 6))
-                print(f'{kind:6s} {name:24s} rate {r["rate_hz"]} Hz  wrong {r["wrong_accepted"]:5.3f}  '
-                      f'err_med {r["err_med"]}  p95 {r["err_p95_cm_s"]} cm/s', flush=True)
-                continue
-            rows[name] = run_condition(floor, {**BASE, **change}, rng, a.pairs,
-                                       chained=a.chained, step_hz=a.step_hz,
-                                       early_rel=a.early_rel)
+            rows[name] = run_condition(floor, {**BASE, **change}, rng, a.pairs, step_hz=a.step_hz)
             r = rows[name]
             print(f'{kind:6s} {name:24s} refused {r["refused"]:5.2f}  wrong {r["wrong_accepted"]:5.2f}  err_med {r["err_med"]}  '
-                  f'p95 {r["err_p95_cm_s"]} cm/s  dir_p95 {r["dir_p95_deg"]}  rate {r["rate_hz"]} Hz  {r["refusals"] or ""}',
+                  f'p95 {r["err_p95_cm_s"]} cm/s  dir_p95 {r["dir_p95_deg"]}  {r["refusals"] or ""}',
                   flush=True)
         result['floors'][kind] = rows
     if a.out:
