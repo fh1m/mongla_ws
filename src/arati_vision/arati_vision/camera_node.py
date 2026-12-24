@@ -342,6 +342,19 @@ class CameraNode(Node):
             # otherwise fails inside the V4L2 open with no mention of the
             # profile, which is the single most likely way to lose a pool
             # session to a launch argument.
+            if device_path.startswith('topic:'):
+                # A topic in this camera's place, carrying the JPEGs it would
+                # send (the simulator's cameras). The size, rate, frame,
+                # calibration and one-channel decode stay the profile's.
+                topic = device_path.removeprefix('topic:')
+                self.get_logger().warning(
+                    f'[CAM  ] {profile_name!r} is fed by topic {topic}, NOT by a camera')
+                return make_camera(
+                    'ros_topic', node=self, logger=self.get_logger(), topic=topic,
+                    compressed=True, mono=bool(self.get_parameter('mono').value),
+                    name=profile['name'], frame_id=profile['frame_id'],
+                    expected_width=profile['width'], expected_height=profile['height'],
+                    expected_fps=profile['fps'])
             probe = device_path or profile.get('device')
             if isinstance(probe, str) and probe.startswith('/dev/') \
                     and not os.path.exists(probe):

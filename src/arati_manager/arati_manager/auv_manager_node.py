@@ -163,10 +163,11 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
         # board's own 20/30 ms cadence).
         # Created HERE, not in __init__: this thread starts before __init__
         # reaches the IMU publisher, and a later reassignment would orphan the
-        # bound `append` captured below. Filled here (deque.append is atomic),
-        # drained by the 50 Hz tick; maxlen bounds a stalled executor to ~1.3 s.
+        # queue. Filled here (deque.append is atomic), drained by
+        # `_imu_rates_tick`, which each arrival wakes; maxlen bounds a stalled executor to ~1.3 s.
         self._imu_q = deque(maxlen=64)
         self._att_q = deque(maxlen=64)
+        self._rate_q = deque(maxlen=64)
         # CTRL_TRACE (DEBUG_FLOAT_ARRAY, 20 Hz while the board's CTRL_TRACE is 1): every
         # sample for the live hold score; the NAV_TIMING parts share the msgid and are
         # dropped by the tick. 256 is 12 s at 20 Hz, past any executor stall.
@@ -177,8 +178,8 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
             records={sp.VEL_RECORD_NAME: getattr(self.fc, 'note_velocity_record', None),
                      sp.HOLD_RECORD_NAME: getattr(self.fc, 'note_hold_record', None)})
         if getattr(self.fc, 'get_imu', None) is not None:
-            _DEMUX['SCALED_IMU2'] = self._imu_q.append
-            _DEMUX['ATTITUDE'] = self._att_q.append
+            _DEMUX['SCALED_IMU2'] = self._note_imu
+            _DEMUX['ATTITUDE'] = self._note_attitude
         # The body is guarded, and the thread's death is observable (B40).
         #
         # This is a bare `threading.Thread` target and it is the ONLY thing

@@ -2,6 +2,7 @@
 """
 import math
 import time
+from collections import Counter
 from std_msgs.msg import Float32, Float32MultiArray, UInt8
 from geometry_msgs.msg import TwistWithCovarianceStamped
 from arati_vision.flow.flow_timing import interval_midpoint, physical_window
@@ -30,8 +31,19 @@ def tracks_msg(anchor_pts, nxt, status, t: float):
     return m
 
 
+# The board stops a measured leg when its camera speed is older than this (Hengla
+# `fused_distance.h`, settle_age_us), so a longer silence is worth a line.
+CONTROL_QUIET_S = 0.25
+
+
 class FlowPublishMixin:
     """Methods of `FlowVelocityNode`; see `flow_node.py` for the node."""
+
+    # Why the board's own speed samples were held back since the last one went out.
+    _control_sent = 0
+    _control_why = _control_told_why = ''
+    _control_said_at = _control_told = -math.inf
+    _control_held = Counter()       # each node makes its own in __init__
 
     # ── outputs ─────────────────────────────────────────────────────────────
     def _stamp_for(self, t_end: float, dt: float) -> float:
@@ -99,6 +111,25 @@ class FlowPublishMixin:
         m = self._velocity_message(v, t, n_used, disp, h, dt, model_variance)
         m.header.frame_id = 'arati'   # flow_velocity already gives body FRD
         self._pub_control_vel.publish(m)
+        self._control_sent += 1
+        self._control_said_at = t
+        self._control_held.clear()
+
+    def _say_the_board_waits(self, t) -> None:
+        """Why the board's speed samples stopped: once for each reason, and again every 10 s."""
+        quiet = t - self._control_said_at
+        if not 0.0 <= quiet < math.inf:
+            self._control_said_at = t           # the first picture, or the clock stepped back
+            return
+        if quiet <= CONTROL_QUIET_S or not self._control_held:
+            return
+        (why, _), *_ = self._control_held.most_common(1)
+        now = time.monotonic()
+        if why == self._control_told_why and now - self._control_told < 10.0:
+            return
+        self._control_told, self._control_told_why = now, why
+        held = ', '.join(f'{n} x {w}' for w, n in self._control_held.most_common(3))
+        self.get_logger().warning(f'[FLOW ] no speed for the board in the last {quiet:.1f} s: {held}')
 
     def _publish_velocity(self, v, t, n_used, disp, h, dt, quality) -> None:
         self._pub_vel.publish(self._velocity_message(v, t, n_used, disp, h, dt,

@@ -52,7 +52,7 @@ import math
 import sys
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 
 from typing import Optional
 
@@ -188,6 +188,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._n_median_fallback = 0
         self._n_no_common_motion = 0
         self._n_two_planes = 0
+        self._control_held = Counter()
         self._n_yaw_disagree = 0
         # What the last planar fit measured; NaN when it did not run or failed.
         self._last_yaw_img = float('nan')

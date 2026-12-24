@@ -472,9 +472,12 @@ class FlowFrameMixin(FlowLightMixin):
         if not self._control_flow_camera():
             self._control_anchor = self._whole = None
             return
+        before = self._control_sent
+        self._control_why = 'tracker resting: the light moves'
         if self._tracker_rests(t):
             got = self._control_anchor = None
         else:
+            self._control_why = ''
             got = self._track_control(gray, t)
         self._watch_the_picture(gray, t)
         said = None
@@ -484,8 +487,13 @@ class FlowFrameMixin(FlowLightMixin):
             turn = self._control_window_turn(t, dt)
             straight = turn is not None and turn <= CONTROL_FLOW_MAX_ROTATION_RAD
             said = flow if fitted or straight else None, dt
-            if (flow is not None and n_used >= CONTROL_FLOW_MIN_TRACKS and not self._light_moves(t)
-                    and self._borne_out(*said)):
+            if flow is None or n_used < CONTROL_FLOW_MIN_TRACKS:
+                self._control_why = 'no one motion fits the tracks'
+            elif self._light_moves(t):
+                self._control_why = 'the light moves'
+            elif not self._borne_out(*said):
+                self._control_why = 'the pictures do not bear the tracks out'
+            else:
                 self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
         # After the tracker's sample, which must not wait for it.
         light = self._instead_of_the_tracker(gray, t, said, CONTROL_FLOW_BASELINE_S)
@@ -494,6 +502,9 @@ class FlowFrameMixin(FlowLightMixin):
             self._evaluate(flow, rms, t1 - t0, t1, CONTROL_FLOW_MIN_TRACKS, control=True,
                            rotation_fitted=bool(self.get_parameter('control_flow_turns').value),
                            sigma_px=READING_SIGMA_PX)
+        if self._control_sent == before and self._control_why:
+            self._control_held[self._control_why] += 1
+        self._say_the_board_waits(t)
 
     def _track_control(self, gray, t):
         """One step of the control tracks: (flow px or None, dispersion px, window s,
@@ -508,6 +519,7 @@ class FlowFrameMixin(FlowLightMixin):
             # Frames stopped, the clock stepped back, or too few points left for
             # the next window to keep the minimum after its own losses.
             self._control_anchor = self._new_control_anchor(gray, t)
+            self._control_why = 'too few points left, or a late picture'
             return None
         # On a fixed schedule, not 33 ms after the last step: that waits for the
         # first frame past it every time, and ran at 21 Hz (measured-bars §134).
@@ -527,9 +539,11 @@ class FlowFrameMixin(FlowLightMixin):
         keep = status.reshape(-1).astype(bool)
         n_used = tracks.alive
         if n_used < CONTROL_FLOW_MIN_TRACKS:
+            self._control_why = 'too few tracks'
             return None
         if caustic and patch_ncc_median(previous, track, points.reshape(-1, 2)[keep],
                                        nxt.reshape(-1, 2)[keep]) < CAUSTIC_NCC_MIN:
+            self._control_why = 'the patches changed'
             return None
         flow = robust_flow(points, nxt, status, min_tracks=CONTROL_FLOW_MIN_TRACKS)
         disp = flow_dispersion(points, nxt, status)
@@ -555,7 +569,9 @@ class FlowFrameMixin(FlowLightMixin):
                   rotation_fitted=False, sigma_px=0.0) -> None:
         ok, why = self._scale_ready()
         if not ok:
-            if not control:
+            if control:
+                self._control_why = why
+            else:
                 self._refuse(why)
             return
 
@@ -575,7 +591,9 @@ class FlowFrameMixin(FlowLightMixin):
         if self._tile_height is not None and (not control or tile_fresh):
             h = self._tile_height
         if h is None:
-            if not control:
+            if control:
+                self._control_why = 'no fresh depth'
+            else:
                 self._refuse('no fresh depth, so no height above the floor')
             return
         # A surveyed floor with a fresh fix, a floor measured by a dive, a direct
@@ -595,6 +613,9 @@ class FlowFrameMixin(FlowLightMixin):
             turn = self._control_window_turn(t, dt)
             control_flow = turn is not None and turn <= CONTROL_FLOW_MAX_ROTATION_RAD
         if control and not control_flow:
+            self._control_why = ('no measured floor' if not control_scale else
+                                 'the gyro is late' if self._control_window_turn(t, dt) is None else
+                                 'the hull turns faster than the median holds')
             return
 
         # The MEAN rate over the baseline, not a midpoint sample: with an
@@ -614,7 +635,9 @@ class FlowFrameMixin(FlowLightMixin):
         else:
             # Uncompensated flow is not "slightly worse", it is a different
             # quantity: at 0.6 rad/s the rotational term alone is ~200 px.
-            if not control:
+            if control:
+                self._control_why = 'the gyro is late'
+            else:
                 why = rate_coverage(list(self._rate_buf), *self._window(t, dt))
                 self._refuse(f'gyro does not cover this interval: {why}')
             return
@@ -636,7 +659,10 @@ class FlowFrameMixin(FlowLightMixin):
             pitch_rate=-top * self._gy * pitch_rate,
             roll_rate=-top * self._gx * roll_rate,
             dispersion_px=disp,
-            rot_fraction_max=self._rot_max,
+            # The board's samples carry the gyro's remainder in their covariance
+            # (`_model_variance`), so a rocking hull is measured less surely instead
+            # of not at all: one that starts a leg in moving water has little else.
+            rot_fraction_max=math.inf if control else self._rot_max,
             min_net_flow_px=self._min_flow,
             max_dispersion_ratio=self._max_disp,
             low_motion_dispersion_px=(CONTROL_FLOW_LOW_MOTION_DISPERSION_PX
@@ -644,7 +670,9 @@ class FlowFrameMixin(FlowLightMixin):
                                       else None))
 
         if not v.ok:
-            if not control:
+            if control:
+                self._control_why = v.reason.split('(')[0].strip()
+            else:
                 self._refuse(v.reason)
             return
 

@@ -206,8 +206,9 @@ def flow_velocity(dx_px: float, dy_px: float, dt: float, *,
     net = math.hypot(net_x, net_y)
     frac = (rot / total) if total > 1e-9 else 0.0
     # An opt-in, well-tracked interval can resolve slow motion with a larger
-    # covariance. Preserve the measured velocity, including any small drift.
-    if (net < min_net_flow_px and total < min_net_flow_px and rot < 1.0
+    # covariance. Preserve the measured velocity, including any small drift. The
+    # hull may rock meanwhile: the caller's covariance carries what the gyro leaves.
+    if (net < min_net_flow_px
             and low_motion_dispersion_px is not None and dispersion_px is not None
             and math.isfinite(dispersion_px) and 0.0 <= dispersion_px <= low_motion_dispersion_px):
         return FlowVelocity(ok=True, vx=net_y * height_m / (fy * dt),
