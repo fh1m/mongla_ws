@@ -51,7 +51,7 @@ from typing import TYPE_CHECKING, Callable, Optional
 
 from .client import MoveFailed, MoveRejected
 from .model_context import ClassRef
-from .stand import in_line, where_it_stands
+from .stand import by_board, in_line, where_it_stands
 from .swim import SPEED_MPS, clock_mps, leg_budget_s, on_a_clock, swim
 
 # Outcome codes are the single source of truth in the control engine.
@@ -617,7 +617,11 @@ class _VisionDSL:
             rest = away - leg if known else None
             self.log.info(f'[VIS  ] {verb} {name!r}: {away:.2f} +/- {sigma:.2f} m away, going {leg:.2f}')
             before = self._dsl.travel()
-            left, _ = go(leg, speed)
+            left = 0.0
+            if not (before and before.samples and self._toward(name, cam, leg, away - leg, turn, speed, clear)):
+                swum = now.since(before) if before and (now := self._dsl.travel()) else None
+                left = leg - swum.forward_m if swum else leg        # it may have gone part of it
+                left = go(left, speed)[0] if left > 0.1 else 0.0
             now = self._dsl.travel() if before else None
             went = now.since(before) if now else None
             if rest is not None and went is not None:       # a leg round something is not the one asked for
@@ -625,6 +629,19 @@ class _VisionDSL:
             if left:            # the rest on a clock, and then nothing is known without a look
                 rest = None
                 on_a_clock(self._dsl, left, gain, clear)
+
+    def _toward(self, name, cam, leg, short, turn, speed, clear):
+        """The board's own flight `leg` metres nearer to `name`, to `short` of it, kept in line on the way
+        by every picture. False: it did not get there, and the hull may have gone part of the way."""
+        stop = short + self._dsl._lens_on_hull(cam)[0]          # the board measures from the hull's middle
+
+        def fly():
+            return (0.0, False) if by_board(self._dsl, name, 'turn,ahead' if turn else 'aside,ahead',
+                                            standoff_m=stop, way_m=leg, speed_mps=speed) else (leg, None)
+        if clear is None:
+            return fly()[1] is False
+        clear.look()
+        return not clear.blocked(leg) and clear.guard(leg, fly)[1] is False
 
     # In line by less than this is in line: half the hull's own half width (0.16 m to a roll pod).
     IN_LINE_M = 0.08
@@ -637,7 +654,7 @@ class _VisionDSL:
         t0, here, saw = _time.monotonic(), self._dsl.travel(), False
         if here is None or not here.samples:
             return self.align(target, lat=0, err=err, gain=gain, hold=0.5, camera=cam, fallback=fallback, duration=duration)
-        rest, glimpses, moves, last = lambda: duration - (_time.monotonic() - t0), 0, 0, t0
+        rest, glimpses, moves, last, board = lambda: duration - (_time.monotonic() - t0), 0, 0, t0, True
         while True:
             it = where_it_stands(self._dsl, name, cam, width)
             now = _time.monotonic()
@@ -654,7 +671,8 @@ class _VisionDSL:
             near_m = max(self.IN_LINE_M, self.IN_LINE_BY_RANGE * it.ahead_m)
             if abs(it.right_m) <= near_m or moves == self.MOVES:
                 return VisionResult(True, 'ALIGNED', ALIGNED, saw_target=True)
-            aside, moves = in_line(self._dsl, it, turn=turn, near_m=near_m, clear=clear), moves + 1
+            aside, board = in_line(self._dsl, name, it, turn=turn, near_m=near_m, clear=clear, board=board)
+            moves += 1
             if abs(aside) > near_m:
                 return self.align(target, lat=0, err=err, gain=gain, hold=0.5, camera=cam, fallback=fallback,
                                   duration=max(self.LOOK_S, rest()))

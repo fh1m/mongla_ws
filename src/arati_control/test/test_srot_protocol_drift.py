@@ -273,7 +273,7 @@ def test_movement_phase_codes_match_the_firmware_enum():
     # matched only the first two entries would sail through the loop below having
     # checked almost nothing -- which is the same "green test, changed behaviour"
     # failure this whole file exists to prevent.
-    assert len(names) == 8, f'expected 8 movement phases, parsed {len(names)}: {names}'
+    assert len(names) == 9, f'expected 9 movement phases, parsed {len(names)}: {names}'
     assert '=' not in m.group(1).split(',', 1)[1], (
         'a later phase now carries an explicit value -- position is no longer the '
         'value, so this test must parse name=value pairs instead')
@@ -281,6 +281,7 @@ def test_movement_phase_codes_match_the_firmware_enum():
         'PH_IDLE': sp.MV_IDLE,   'PH_CRUISE': sp.MV_CRUISE, 'PH_BRAKE': sp.MV_BRAKE,
         'PH_TURN': sp.MV_TURN,   'PH_DIVE': sp.MV_DIVE,     'PH_STYLE': sp.MV_STYLE,
         'PH_HOLD': sp.MV_HOLD,   'PH_DONE': sp.MV_DONE,
+        'PH_TARGET': sp.MV_TARGET,
     }
     for index, fw_name in enumerate(names):
         assert expected.get(fw_name) == index, (
@@ -496,12 +497,14 @@ def _stock_last_wire_type() -> int:
         return int(m.group(1))
     assert re.search(r'integerInRange\(\s*p\[0\]\s*,\s*0\s*,\s*last_wire_type\s*\)', src), \
         'could not find the SROT_MOVE p1 range check in mav_commands.cpp'
-    m = re.search(r'last_wire_type\s*=\s*#ifdef\s+SROT_DISTANCE_CONTROL\s+(\w+)\s*;'
-                  r'\s*#else\s+(\w+)\s*;\s*#endif', src)
-    assert m, 'last_wire_type is no longer chosen by SROT_DISTANCE_CONTROL'
-    assert m.group(1) == 'SROT_MOVE_DIST_WIRE', m.group(1)
-    last = _define(_read('include', 'config.h'), m.group(2))
-    assert last is not None, f'{m.group(2)} is not a #define in config.h'
+    m = re.search(r'last_wire_type\s*=\s*#ifdef\s+SROT_DISTANCE_CONTROL\s+#ifdef\s+SROT_FUSED_DISTANCE\s+(\w+)\s*;'
+                  r'\s*#else\s+(\w+)\s*;\s*#endif\s+#else\s+(\w+)\s*;\s*#endif', src)
+    assert m, 'last_wire_type is no longer chosen by SROT_DISTANCE_CONTROL and SROT_FUSED_DISTANCE'
+    assert m.groups()[:2] == ('SROT_MOVE_TARGET_WIRE', 'SROT_MOVE_DIST_WIRE'), m.groups()
+    cfg = _read('include', 'config.h')
+    assert (_define(cfg, m.group(1)), _define(cfg, m.group(2))) == (sp.MOVE_TARGET, sp.MOVE_DIST)
+    last = _define(cfg, m.group(3))
+    assert last is not None, f'{m.group(3)} is not a #define in config.h'
     return last
 
 

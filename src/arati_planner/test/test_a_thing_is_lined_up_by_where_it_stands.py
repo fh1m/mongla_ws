@@ -11,6 +11,7 @@ from types import SimpleNamespace as NS
 import pytest
 
 from arati_planner import stand, vision_dsl
+from arati_planner.client import MoveFailed
 from arati_planner.stand import Stand, where_it_stands
 from arati_planner.vision_dsl import VisionResult, _VisionDSL
 
@@ -24,6 +25,7 @@ class _Hull:
         self.thing = (at[0] * math.cos(h) - at[1] * math.sin(h), at[0] * math.sin(h) + at[1] * math.cos(h))
         self.t, self.k, self.told, self.sent, self.path = 0.0, 0, [], [], []
         self.log, self.run, self.works = logging.getLogger('t'), 1, True
+        self.board = 'refuses'                      # an older firmware; 'flies', 'gives up' on the way
 
     def heading(self, t):
         return self.held + self.swing * math.sin(2.0 * t)
@@ -71,6 +73,23 @@ class _Hull:
     def yaw_left(self, by):
         self.held -= by
         self.sent.append(('turn', round(-by, 1)))
+
+    def go_to_seen(self, name, axes, target, speed_mps, timeout):
+        if self.board == 'refuses':
+            raise MoveFailed('needs firmware revision 27', 3)
+        self.sent.append((axes, round(target, 2)))
+        h = math.radians(self.held)
+        ahead = (self.thing[0] - self.n) * math.cos(h) + (self.thing[1] - self.e) * math.sin(h)
+        aside, share = self.aside, 0.5 if self.board == 'gives up' else 1.0
+        if 'turn' in axes:
+            self.held += math.degrees(math.atan2(aside, ahead)) * share
+        if 'aside' in axes:
+            self.n, self.e = self.n - aside * share * math.sin(h), self.e + aside * share * math.cos(h)
+        if 'ahead' in axes:
+            go = (ahead - target) * share
+            self.n, self.e = self.n + go * math.cos(h), self.e + go * math.sin(h)
+        if self.board == 'gives up':
+            raise MoveFailed('TARGET lost: not seen', 2)
 
     def move_distance(self, target, speed_mps, timeout, target_name='surge'):
         self.sent.append((target_name, round(target, 2)))
@@ -156,3 +175,43 @@ def test_it_does_not_step_aside_onto_what_must_not_be_touched(monkeypatch):
 
 def test_a_stand_says_its_bearing():
     assert Stand(1.0, -1.0, 9).right_deg == pytest.approx(-45.0)
+
+
+@pytest.mark.parametrize('turn, axes', [(True, 'turn'), (False, 'aside')])
+def test_the_board_lines_it_up_where_it_can_and_the_pi_takes_over_when_it_lost_it(turn, axes):
+    hull = _Hull()
+    hull.board = 'flies'
+    assert _ahead(hull, turn=turn) and hull.sent == [(axes, 0.0)] and abs(hull.aside) < 0.02
+    hull = _Hull()
+    hull.board = 'gives up'
+    assert _ahead(hull, turn=turn) and abs(hull.aside) < 0.08
+    assert [s[0] for s in hull.sent] == [axes, 'turn' if turn else 'sway']      # asked once, then not again
+
+
+@pytest.mark.parametrize('board', ['refuses', 'flies', 'gives up'])
+def test_an_approach_ends_where_it_should_however_far_the_board_got(monkeypatch, board):
+    hull = _Hull(at=(9.0, 1.0), swing=4.0)
+    hull.board = board
+    dsl = _VisionDSL(hull)
+    since = lambda now, was: NS(forward_m=(now.x_m - was.x_m) * math.cos(math.radians(300.0))
+                                + (now.y_m - was.y_m) * math.sin(math.radians(300.0)), right_m=0.0, blind_s=0.0)
+    seen = hull.travel_at
+    def travel_at(t):
+        at = seen(t)
+        at.since = lambda was: since(at, was)
+        return at
+    hull.travel_at = travel_at
+    to_lens = lambda: 9.0 - (hull.n * math.cos(math.radians(300.0)) + hull.e * math.sin(math.radians(300.0))) - 0.3
+    monkeypatch.setattr(_VisionDSL, '_steady_range', lambda *a: (to_lens(), 0.04))
+    nearest = [99.0]
+    for name in ('go_to_seen', 'move_distance'):
+        def watched(*a, _f=getattr(hull, name), **k):
+            try:
+                return _f(*a, **k)
+            finally:
+                nearest[0] = min(nearest[0], to_lens())
+        setattr(hull, name, watched)
+    near, away = dsl._close_in('through', 'flare_yellow', 'flare_yellow', 'forward', width=1.5, err=20.0, gain=30.0,
+                               speed=0.2, duration=60.0, fallback=None, stand=2.4)
+    assert near and away == pytest.approx(2.4, abs=0.4) and nearest[0] > 2.3
+    assert abs(hull.aside) < 0.1

@@ -36,6 +36,8 @@ from .fc.base      import FireResult, FIRE_NOT_READY, FIRE_THRUSTER_FAULT, FIRE_
 from .fc.base      import SUCCEEDED, FAILED, ABORTED
 from .errors       import MovementError, NotArmedError
 from .channel import channel_number
+from .seen import Teller
+from .fc.srot_motion import SEEN_NO_MORE
 from .motion_writers import make_writers, _interruptible_sleep
 
 
@@ -201,6 +203,7 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, DriveVerb):
         self._payload              = payload
         # calc_distance's projection axis: set by the LAST move_* verb.
         self._distance_axis        = 'axial'
+        self.seen                  = Teller()
         # Cooperative abort: set by request_abort(), checked every loop tick,
         # cleared at the start of each verb so each starts fresh.
         self._abort_event          = threading.Event()
@@ -339,19 +342,52 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, DriveVerb):
 
     def move_distance(self, target, target_name='surge', speed_mps=0.2, timeout=30.0,
                       turn_deg=0.0, on_progress=None):
-        # The board turns a leg down when the newest camera speed is a moment too old. The next one
-        # comes 70 ms later, so ask again for a while: nothing has moved yet.
-        until = time.monotonic() + START_AGAIN_S
-        while True:
-            res = self._board('move_distance', on_progress, target=target,
-                              target_name=target_name, speed_mps=speed_mps, timeout=timeout,
-                              turn_deg=turn_deg)
-            if 'fresh velocity)' not in res.message or time.monotonic() > until or self._abort_fn():
-                break
-            time.sleep(0.1)
+        res = self._board_when_fresh('move_distance', on_progress, target=target,
+                                     target_name=target_name, speed_mps=speed_mps, timeout=timeout,
+                                     turn_deg=turn_deg)
         if not getattr(res, 'success', True):
             res.message = f'{res.message}; {self._flow_diagnosis()}'
         return res
+
+    def _board_when_fresh(self, verb, on_progress, **fields):
+        """The board turns a leg down when the newest camera speed is a moment too old. The next one
+        comes 70 ms later, so ask again for a while: nothing has moved yet."""
+        until = time.monotonic() + START_AGAIN_S
+        while True:
+            res = self._board(verb, on_progress, **fields)
+            if 'fresh velocity)' not in res.message or time.monotonic() > until or self._abort_fn():
+                return res
+            time.sleep(0.1)
+
+    def go_to_seen(self, target_class, axes='aside', target=0.0, speed_mps=0.3, timeout=30.0,
+                   on_progress=None):
+        """Fly to where the board keeps `target_class` (`seen.py`). While it runs, that thing is told
+        to the board from every picture the wire has room for."""
+        number = self.seen.number(target_class)
+        before, self.seen.wanted = self.seen.wanted, str(target_class).strip().lower()
+        try:
+            res = self._board_when_fresh('go_to_seen', on_progress, number=number, axes=axes,
+                                         target=target, speed_mps=speed_mps, timeout=timeout)
+        finally:
+            self.seen.wanted = before
+        if not res.success and SEEN_NO_MORE in res.message:
+            res.message += f'; {self.seen.last_told(target_class)}'
+        res.message += self._where_seen(target_class, number)
+        return res
+
+    def _where_seen(self, name, number) -> str:
+        """Where the board keeps it, along the heading it HOLDS: the bow itself swings by degrees,
+        and 10 degrees at 9 m read 2 m aside for a hull that had just lined up to 3 cm."""
+        at = ((self.fc.board_targets() or {}).get('things') or {}).get(number)
+        if at is None:
+            return ''
+        held, swing = getattr(self.fc.telemetry(), 'held_yaw_deg', math.nan), 0.0
+        if math.isfinite(held):
+            swing = math.radians(self._current_heading() - held)
+        ahead = at.ahead_m * math.cos(swing) - at.right_m * math.sin(swing)
+        right = at.right_m * math.cos(swing) + at.ahead_m * math.sin(swing)
+        return (f'; {name} is {ahead:.2f} m ahead, {right:+.2f} m to the right '
+                f'({at.sightings} sightings, the last {at.age_s:.1f} s ago)')
 
     def _flow_diagnosis(self) -> str:
         """What the board's flow receiver says, for a distance move that failed:

@@ -23,16 +23,15 @@ def _node(ok=True):
 
 def test_live_box_maps_capture_not_send_time():
     t0 = time.time()
-    got = _node()._board_capture_s(SimpleNamespace(age_s=0.040, coasted=False))
+    got = _node()._board_time(0.040)
     assert got is not None
     assert abs(got - (t0 - 0.040 - BOOT)) < 0.01
 
 
-def test_coasted_or_unmapped_is_none():
-    s = SimpleNamespace(age_s=0.04, coasted=False)
-    assert _node(ok=False)._board_capture_s(s) is None
-    assert _node()._board_capture_s(SimpleNamespace(age_s=0.04, coasted=True)) is None
-    assert _node()._board_capture_s(SimpleNamespace(age_s=float('nan'), coasted=False)) is None
+def test_an_unmatched_clock_or_a_bad_age_is_none():
+    assert _node(ok=False)._board_time(0.04) is None
+    assert _node()._board_time(float('nan')) is None
+    assert _node()._board_time(-0.1) is None
 
 
 # --------------------------------------------------------------------------- #

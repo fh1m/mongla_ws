@@ -12,7 +12,8 @@ import math
 import time as _time
 from typing import NamedTuple
 
-from .swim import SPEED_MPS, swim
+from .client import MoveFailed, MoveRejected
+from .swim import SPEED_MPS, leg_budget_s, swim
 
 LOOK_S = 1.2          # pictures of it are gathered for this long
 SURE = 4              # and so many must agree
@@ -79,18 +80,42 @@ def _aside(ahead: float, right: float) -> tuple:
     return math.degrees(math.atan2(right, ahead)), math.hypot(ahead, right)
 
 
-def in_line(arati, stand: Stand, *, turn: bool, near_m: float, speed_mps: float = SPEED_MPS, clear=None) -> float:
-    """One move that brings what stands there dead ahead. Returns the metres still aside.
+def by_board(arati, name: str, axes: str, *, standoff_m: float = 0.0, way_m: float = 0.0,
+             speed_mps: float = SPEED_MPS):
+    """`go_to_seen`: the board flies to where it keeps the thing itself, in one move.
+
+    True: it is there. False: it went, and lost the thing or its time. None: it did not start (an
+    older firmware, no fresh flow, nothing told to it yet), and the hull is where it was.
+    """
+    try:
+        arati.go_to_seen(name, axes=axes, target=float(standoff_m), speed_mps=float(speed_mps),
+                         timeout=leg_budget_s(way_m, speed_mps))
+        return True
+    except (MoveFailed, MoveRejected) as exc:
+        why = getattr(exc, 'code_name', 'DENIED')
+        if why in ('ABORTED', 'PREEMPTED'):
+            raise
+        arati.log.warning(f'[BOARD] {name!r}: {exc}')
+        return None if why == 'DENIED' else False
+
+
+def in_line(arati, name: str, stand: Stand, *, turn: bool, near_m: float, speed_mps: float = SPEED_MPS, clear=None,
+            board: bool = True) -> tuple:
+    """One move that brings what stands there dead ahead. `(metres still aside, whether to ask the board again)`.
 
     With `turn` the bow is turned to it, for what has no front; without, the hull swims
     sideways and keeps its heading, for what must be met square. Less than `near_m` is left.
+    With `board` the board does it where it can (`by_board`), on every picture that comes
+    meanwhile; one that lost the thing on the way is not asked again, and the caller looks anew.
     """
-    if turn and abs(stand.right_deg) > TURN_DEG:
+    turn = turn and abs(stand.right_deg) > TURN_DEG
+    if not turn and (abs(stand.right_m) <= near_m or clear is not None and clear.beside(stand.right_m)):
+        return stand.right_m, board
+    there = by_board(arati, name, 'turn' if turn else 'aside', way_m=0.0 if turn else stand.right_m,
+                     speed_mps=speed_mps) if board else None
+    if there is not None:
+        return 0.0, there
+    if turn:
         (arati.yaw_right if stand.right_m > 0 else arati.yaw_left)(abs(stand.right_deg))
-        return 0.0
-    if abs(stand.right_m) <= near_m:
-        return stand.right_m
-    if clear is not None and clear.beside(stand.right_m):
-        return stand.right_m
-    left, _ = swim(arati, stand.right_m, speed_mps, axis='sway')
-    return left
+        return 0.0, False
+    return swim(arati, stand.right_m, speed_mps, axis='sway')[0], False

@@ -22,6 +22,9 @@ from .srot_moves import (  # noqa: F401
     _curve_deg,
 )
 
+# Why a move to a seen thing ended without it. The mission reads it (`stand.py`).
+SEEN_NO_MORE = 'the board lost sight of it, or was never told where it is'
+
 
 class SrotMotion:
     """Methods of `SrotFC`; see `srot_fc.py` for the node."""
@@ -373,6 +376,15 @@ class SrotMotion:
                         f'move_distance: the board reports behaviour revision {rev}, and a leg that '
                         f'turns needs {sp.CURVE_MIN_BEHAVIOUR_REV}: an earlier board flies it straight'))
 
+        if verb == 'go_to_seen':
+            if not self.keeps_what_is_seen():
+                return MoveResult(DENIED, (
+                    f'go_to_seen: the board reports behaviour revision {self.read_behaviour_rev()}, and '
+                    f'flying to what the cameras see needs {sp.TARGET_MIN_BEHAVIOUR_REV}'))
+            if self.get_mode() not in ('DEPTH_HOLD', 'POS_HOLD'):
+                return MoveResult(DENIED, 'go_to_seen: enter DEPTH_HOLD or POS_HOLD first')
+            p7 = float(kw['number'])
+
         # No host-side brake before a 'stop' any more: fw rev 2 brakes on-board.
         self._clear_ack()
         if abort_fn is not None and abort_fn():
@@ -478,7 +490,7 @@ class SrotMotion:
                             getattr(ack, '_mono', None),
                             reached=sp.move_ack_detail(
                                 getattr(ack, 'result_param2', 0)) == sp.MOVE_DETAIL_REACHED,
-                            owns_depth=(verb in ('set_depth', 'move_distance')))
+                            owns_depth=(verb in ('set_depth', 'move_distance', 'go_to_seen')))
                         if cut is not None and verb == 'stop' and 'DISARMED' in cut:
                             # Fresh, after the ACK: no thruster is driven, which is
                             # what a stop asks for. Graded as a cut-short move, every
@@ -568,6 +580,8 @@ class SrotMotion:
                 return f'{verb}: the board did not start the move in AUTO'
             if detail == sp.MOVE_DETAIL_VELOCITY_LOST:
                 return f'{verb}: board stopped after losing fresh velocity{self._why_lost()}'
+            if detail == sp.MOVE_DETAIL_TARGET_LOST:
+                return f'{verb}: {SEEN_NO_MORE}'
         st = self._statustext(max_severity=sp.MAV_SEVERITY_WARNING)
         if result == sp.ACK_TEMPORARILY_REJECTED:
             # Distinct from a plain FAILED: the board did not start the move. But

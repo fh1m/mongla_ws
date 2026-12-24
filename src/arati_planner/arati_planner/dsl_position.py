@@ -637,10 +637,9 @@ class WhereMixin:
         """Whether a box runs out of the side of the picture, so its width and its middle are
         the picture's and not the prop's. False when the picture's size is unknown."""
         from arati_control.motion_vision.control import EDGE_MARGIN     # in half-widths
+        from arati_vision.box_place import cut_off
         width = float((getattr(self, '_img_size', None) or {}).get(camera, (0.0,))[0])
-        band = width / 2.0 * EDGE_MARGIN
-        return width > 0.0 and (box[1] - box[3] / 2.0 <= band
-                                or box[1] + box[3] / 2.0 >= width - band)
+        return cut_off(box[1], box[3], width, EDGE_MARGIN)
 
     def _whole(self, prop_class: str, camera: str) -> bool:
         """Whether the prop's largest box is all in the picture (True when none is known)."""
@@ -698,35 +697,20 @@ class WhereMixin:
     def _bearing_deg(self, cam: str, box):
         """Degrees right of the lens to a box's middle, through the port."""
         import math as _math
-        rect, K_rect = WhereMixin._water_camera(self, cam)
-        u = float(rect.rectify([[box[1], box[2]]])[0][0])
-        return _math.degrees(_math.atan2(u - float(K_rect[0][2]), float(K_rect[0][0])))
+        from arati_vision.box_place import box_bearing
+        return _math.degrees(box_bearing(*WhereMixin._water_camera(self, cam), box[1], box[2]))
 
     def _box_place(self, cam: str, big, real_w: float):
         """`(range_m, sigma_m for one pixel of width, degrees right of the lens)` of one box, or None."""
-        w_px = float(big[3])
-        if w_px <= 0.0 or WhereMixin._cut_off(self, cam, big):
-            return None
-        # Both EDGES through the port, then the pinhole at K_rect: the box
-        # width compresses by the refraction at ITS field angle. Without
-        # CameraInfo the same model runs on the FOV focal (B-108); the guessed
-        # principal point moves a box's field angle, not its width, so the
-        # range keeps its sigma and the bearing pays (`fix_from_prop`).
-        rect, K_rect = WhereMixin._water_camera(self, cam)
-        e = rect.rectify([[big[1] - w_px / 2.0, big[2]], [big[1] + w_px / 2.0, big[2]]])
-        w_px = abs(float(e[1][0]) - float(e[0][0]))
-        f_px = float(K_rect[0][0])
-        if w_px <= 0.0:
-            return None
-        z = f_px * real_w / w_px
+        # Without CameraInfo the same model runs on the FOV focal (B-108): the guessed principal
+        # point moves a box's field angle, not its width, so the range keeps its sigma and the
+        # bearing pays (`fix_from_prop`). One pixel is optimistic for a YOLO box, and stated as such.
         import math as _math
-        u = 0.5 * (float(e[0][0]) + float(e[1][0]))
-        radial_scale = _math.hypot(1.0, (u - float(K_rect[0][2])) / f_px)
-        r = z * radial_scale
-        # One pixel of box-width noise, which is optimistic for a YOLO box and
-        # stated as such rather than padded with an invented factor.
-        return (r, radial_scale * (z * z) * 1.0 / (f_px * real_w),
-                _math.degrees(_math.atan2(u - float(K_rect[0][2]), f_px)))
+        from arati_vision.box_place import box_place
+        if WhereMixin._cut_off(self, cam, big):
+            return None
+        got = box_place(*WhereMixin._water_camera(self, cam), big[1], big[2], float(big[3]), real_w)
+        return got and (got[0], got[1], _math.degrees(got[2]))
 
     def floor_range(self, target: str, *, plane_below_m: float, pitch_deg: float,
                     camera: str | None = None,

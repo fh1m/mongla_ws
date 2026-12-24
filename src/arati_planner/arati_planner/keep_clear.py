@@ -143,6 +143,10 @@ class KeepClear:
 
     def _step(self, step: float, speed_mps: float) -> tuple:
         """`swim`, stopped the moment something new is seen to stand in it: `refused` is None then."""
+        return self.guard(step, lambda: swim(self.arati, step, speed_mps))
+
+    def guard(self, step: float, fly) -> tuple:
+        """`fly()`, which goes `step` ahead and returns `(left_m, refused)`, stopped the same way."""
         mark, held, client = self.arati.travel(), self.arati.held_heading(), self.arati.client
 
         def rest(here) -> float:
@@ -154,7 +158,7 @@ class KeepClear:
             return self._in_the_way(max(0.0, rest(here)), self._from(here, held)) is not None
         client.stop_when = seen if self._in_the_way(step) is None else None
         try:
-            return swim(self.arati, step, speed_mps)
+            return fly()
         except (MoveFailed, MoveRejected) as exc:
             if client.stop_when is None or not seen():
                 raise

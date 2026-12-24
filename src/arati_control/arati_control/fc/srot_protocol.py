@@ -102,6 +102,7 @@ MOVE_DETAIL_TIMED_OUT = 1
 MOVE_DETAIL_NOT_STARTED = 2
 MOVE_DETAIL_VELOCITY_LOST = 3
 MOVE_DETAIL_REACHED = 4
+MOVE_DETAIL_TARGET_LOST = 5
 
 # Request token (srot-control-board#119, firmware include/config.h). SROT_MOVE
 # param6 carries a whole number 1..MOVE_TOKEN_MAX, and every COMMAND_ACK for
@@ -247,6 +248,9 @@ MOVE_DIST     = 10
 DIST_MAX_M = 20.0
 DIST_MAX_SPEED_MPS = 0.5
 DIST_MAX_TIMEOUT_S = 300.0
+# To a thing the cameras see: p2 metres to stop short of it, p3 m/s, p4 TARGET_* added up, p7 its number.
+MOVE_TARGET   = 11
+TARGET_TURN, TARGET_ASIDE, TARGET_AHEAD = 1, 2, 4
 DIST_MAX_CURVE_DPS = 45.0          # turn * speed / metres, on a leg that turns
 # The board says it ingests companion velocity with NAMED_VALUE_FLOAT DIST_CAP,
 # once a second (mav_stream.cpp). Three missed announcements and it is not known.
@@ -367,7 +371,7 @@ MV_TYPE_NAMES = {
     MOVE_FORWARD + 1: 'forward', MOVE_BACK + 1: 'back', MOVE_STRAFE_L + 1: 'strafe_left',
     MOVE_STRAFE_R + 1: 'strafe_right', MOVE_TURN + 1: 'turn', MOVE_DIVE + 1: 'dive',
     MOVE_STOP + 1: 'stop', MOVE_HOLD + 1: 'hold', MOVE_STYLE + 1: 'style',
-    MOVE_ARC + 1: 'arc', MOVE_DIST + 1: 'distance',
+    MOVE_ARC + 1: 'arc', MOVE_DIST + 1: 'distance', MOVE_TARGET + 1: 'target',
 }
 # The board streams MV_STATE / MV_TYPE / MV_PROG every 300 ms while a move runs
 # (mav_stream.cpp, the move tracker) and stops when it ends, so a report older
@@ -400,6 +404,9 @@ BOARD_SUPPORT = {
                           'the board never flies a stored route'),
     'measured_distance': ('experimental', 'srot-control-board#110 (wire type 10)',
                           'stock firmware DENIES it; separate build profile'),
+    'move_to_a_seen_thing': ('experimental', 'mav_commands.cpp SROT_MOVE (wire type 11)',
+                             'go_to_seen: needs revision 27, a fused-distance build and fresh '
+                             'LANDING_TARGET from a camera'),
     'move_request_token': ('stock', 'srot-control-board#119 (SROT_MOVE param6)',
                            'every move carries one; a board flashed before it says no '
                            'MOVE_CAP and ignores it'),
@@ -517,9 +524,10 @@ MV_DIVE   = 4
 MV_STYLE  = 5
 MV_HOLD   = 6
 MV_DONE   = 7
+MV_TARGET = 8
 MV_STATE_NAMES = {
     MV_IDLE: 'idle', MV_CRUISE: 'cruise', MV_BRAKE: 'brake', MV_TURN: 'turn',
-    MV_DIVE: 'dive', MV_STYLE: 'style', MV_HOLD: 'hold', MV_DONE: 'done',
+    MV_DIVE: 'dive', MV_STYLE: 'style', MV_HOLD: 'hold', MV_DONE: 'done', MV_TARGET: 'target',
 }
 
 
@@ -620,28 +628,21 @@ MIXER_CENTRE_EPS = 0.005
 # MAV_SYS_STATUS_SENSOR_LEAK, from their vendored common.h:139. The board sets
 # `present` always, `enabled` from LEAK_EN, and `health` SET = dry / CLEAR = leak.
 # --------------------------------------------------------------------------- #
-#  LANDING_TARGET uplink: the class map and the timeout ladder                 #
+#  LANDING_TARGET: what Arati's cameras see, for the board to fly to           #
 # --------------------------------------------------------------------------- #
-#
-# APPEND-ONLY, and 0 is reserved. Same discipline as the firmware's
-# `SROT_SERVO_FUNC_*` and `movement::Type`: these numbers cross a repo boundary
-# by hand, so INSERTING a value silently renames every class after it. 0 must
-# stay UNSPECIFIED so an unconfigured sender reads as "unassigned" rather than
-# as whichever class happens to be first.
-#
-# Why this exists at all: our two senders disagreed. `auv_manager_node`'s uplink
-# tick sent a hardcoded `target_num=0` while `tools/pool/srot_uplink_check.py` sent
-# `d.class_id` -- the detector's own index, which is a property of whichever
-# model happens to be loaded and means something different for every one. So
-# the field was either meaningless or model-dependent, and neither is a wire
-# contract. Proposed upstream in PR #2 (VISION_API §6, answering their Q5).
-UPLINK_CLASS_UNSPECIFIED = 0
-# LANDING_TARGET.z: which clock `time_usec` is on. 0.0 = host wall clock,
-# advisory (VISION_API §1.2, the original contract). 1.0 = microseconds since
-# BOARD boot, the frame's capture instant mapped through ClockMap, so the board
-# can de-rotate the bearing by its own gyro. Proposed upstream; the board
-# ignores z today, so sending it is harmless before the PR merges.
-UPLINK_TIME_BOARD = 1.0
+# The board keeps every thing it is told of as a PLACE, laid out with the heading and the way swum
+# at the instant of the picture, and flies to it with SROT_MOVE type 11 (firmware
+# comms/sightings.h, control/target_track.h). A thing has a number, given by the manager while it
+# runs (`seen.Numbers`), never a class map: the models change every day.
+# q[3] of the message says its time is the board's clock; the board refuses it otherwise.
+SIGHTING_BOARD_CLOCK = 1.0
+SIGHTING_MAX_AGE_S = 0.6                  # older cannot be laid out: the board's history is 0.64 s
+TARGET_KEPT = 6                           # places the board keeps
+# DEBUG_FLOAT_ARRAY TGT_REC while something is kept: format, sightings taken, refused, then
+# eight for each thing (movement.h, targetRecord).
+TARGET_RECORD_NAME = 'TGT_REC'
+TARGET_RECORD_FORMAT = 1
+TARGET_RECORD_MAX_AGE_S = 1.5             # three records at 2 Hz (5 Hz while a move flies to one)
 # VISION_SPEED_ESTIMATE.covariance[8]: vertical velocity variance. A downward
 # camera cannot see vertical motion, so it is sent as unobserved (1e6 m^2/s^2)
 # rather than as a confident zero that would fight the board's depth loop.
@@ -656,48 +657,6 @@ POS_COV_IDX = {'xx': 0, 'xy': 1, 'yy': 6, 'zz': 11, 'rr': 15, 'pp': 18, 'yawyaw'
 # prop fix, a heading anchor), not motion at any speed the hull can reach at
 # 10 Hz. MAVLink's reset_counter tells the board to drop its deltas across it.
 POS_RESET_JUMP_M = 0.5
-UPLINK_CLASSES = {
-    'gate':       1,
-    'flare':      2,
-    'red_pipe':   3,   # slalom
-    'bin':        4,
-    'blood':      5,
-    'fire':       6,
-    'torpedo':    7,
-    'hole':       8,
-    'rescue':     9,
-    'person':    10,
-}
-UPLINK_CLASS_MAX = 10   # bump when appending; never renumber
-
-
-def uplink_class_num(name) -> int:
-    """Class name -> frozen wire id. Unknown or empty -> 0 = UNSPECIFIED.
-
-    Case-insensitive because the detector's labels and a mission's strings have
-    drifted in case before. An unmapped class deliberately sends 0 rather than
-    raising: the bearing is still correct and still useful, and refusing to
-    uplink a target because nobody has assigned it a number yet would be a
-    worse failure than an unlabelled one.
-    """
-    if not name:
-        return UPLINK_CLASS_UNSPECIFIED
-    return UPLINK_CLASSES.get(str(name).strip().lower(),
-                              UPLINK_CLASS_UNSPECIFIED)
-
-
-# The timeout ladder, a cross-repo contract in VISION_API.md, asserted here
-# and by the tests. The ordering is the whole point: each rung must
-# expire strictly before the next, so authority reaches zero BEFORE loss is
-# declared -- which is what makes a detection dropout a glide rather than a
-# lurch. One edit to any of these silently breaks that, and the symptom is a
-# vehicle that jerks when a box flickers.
-UPLINK_FRESHNESS_S   = 0.10   # a sample older than this is not "this frame"
-UPLINK_COAST_S       = 0.40   # steer on the tracker's prediction up to here
-UPLINK_LOST_GRACE_S  = 0.80   # authority ramps to zero across this
-UPLINK_DECLARE_LOST_S = 1.00  # only now is the target gone
-UPLINK_LADDER = (UPLINK_FRESHNESS_S, UPLINK_COAST_S,
-                 UPLINK_LOST_GRACE_S, UPLINK_DECLARE_LOST_S)
 
 SYS_STATUS_SENSOR_LEAK = 2
 
@@ -810,7 +769,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 26
+FW_BEHAVIOUR_REV = 27
 
 # From this revision the board scales a pilot's MANUAL_CONTROL by the live gain and
 # takes ours (SOURCE_SYSID / SOURCE_COMPID) as sent (firmware manual_axes.h, gainFor).
@@ -846,6 +805,8 @@ ARC_MIN_BEHAVIOUR_REV = 16
 # The first revision that flies DIST with a turn (param7) as a curve. An earlier board
 # ignores it and flies straight, so the leg is refused below it.
 CURVE_MIN_BEHAVIOUR_REV = 26
+# The first that keeps what the cameras see and flies to it. An earlier one drops LANDING_TARGET.
+TARGET_MIN_BEHAVIOUR_REV = 27
 
 # NOT raised 15 -> 16. What rev 16 changes for a move this host sends is the
 # arc, which is gated on its own above, and a relative turn past 180 degrees,

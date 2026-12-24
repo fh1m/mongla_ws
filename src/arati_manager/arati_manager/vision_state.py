@@ -57,7 +57,7 @@ from arati_vision.detection.stream import StreamGate
 from arati_interfaces.msg import DetectionFrame
 from vision_msgs.msg import Detection2D
 
-from .vision_choice import (ChoiceMixin, _hypothesis_class_id,
+from .vision_choice import (ChoiceMixin, _bbox_center, _hypothesis_class_id, _hypothesis_score,
                             _hypothesis_matches, _valid_detection)
 
 _RATE_WINDOW_S = 2.0
@@ -317,6 +317,17 @@ class VisionState(ChoiceMixin):
             if self._latest_array is None:
                 return False
             return (time.monotonic() - self._latest_stamp) <= stale_after
+
+    def newest(self):
+        """`(when it was taken, monotonic s; [(name, cx, cy, w, h, score)])` of the newest picture
+        the detector read, found by the detector and not predicted, or None."""
+        with self._lock:
+            found, taken = self._latest_array, self._latest_stamp
+        if found is None:
+            return None
+        return taken, [(_hypothesis_class_id(d), *_bbox_center(d.bbox), float(d.bbox.size_x),
+                        float(d.bbox.size_y), _hypothesis_score(d))
+                       for d in found.detections if _valid_detection(d)]
 
     def largest(self, class_name: str = '') -> Optional[Detection2D]:
         """Return the largest-area detection matching `class_name`, or None.

@@ -41,8 +41,7 @@ class SetupMixin:
     # reports success for any declared name, and the manager would carry on
     # with the startup value while the deck believed it had changed.
     LIVE_PARAMS = ('position_uplink', 'velocity_uplink', 'vision.*',
-                   'vision_uplink_camera', 'vision_uplink_class',
-                   'vision_uplink_medium')
+                   'vision_uplink_camera', 'vision_uplink_medium')
 
     def _on_set_parameters(self, params):
         from rcl_interfaces.msg import SetParametersResult
@@ -64,17 +63,13 @@ class SetupMixin:
         # the CH340 by-id link). Any pymavlink connection string also works:
         #   -p mav_device:=/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0
         self.declare_parameter('mav_device',       '')
-        # LANDING_TARGET vision uplink (VISION_API.md). OFF by default: the
-        # board parses msgid 149 and silently DROPS it today, so this is a
-        # producer built ahead of its consumer. '' = disabled; set to a camera
-        # name ('forward') to stream that camera's selected target.
         # Raw MAVLink replay log (.tlog). '' = off; a tag ('gate_am') names the
         # file, which lands beside the scorecards in ARATI_RUN_DIR. Everything
         # the live console shows is derived from this stream, so the log is the
         # stream itself rather than a second copy of the derived numbers.
         self.declare_parameter('record', '')
-        self.declare_parameter('vision_uplink_camera', '')
-        self.declare_parameter('vision_uplink_class', '')
+        # The cameras whose finds are told to the board as places (node_seen.py). '' = none.
+        self.declare_parameter('vision_uplink_camera', 'forward,downward')
         self.declare_parameter('vision_uplink_hz', 25.0)
         # MEDIUM for the uplink bearing. A flat port refracts, so the pinhole
         # model recovers the angle INSIDE the housing and the vehicle needs the
@@ -689,26 +684,13 @@ class SetupMixin:
 
     def _setup_uplinks(self) -> None:
         """What the host tells the board: the vision target, the velocity and the position."""
-        # The timer is unconditional, and that is the fix. It used to be
-        # created only if `vision_uplink_camera` was already set AT STARTUP, so
-        # `ros2 param set ... vision_uplink_camera downward` mid-run reported
-        # success and did nothing -- the timer did not exist and never would.
-        # Measured on the vehicle: the parameter took, and not one uplink tick
-        # ever ran. That is the same shape as `vision.lock_s`, which was
-        # declared, documented, mapped and never passed.
-        #
-        # The tick already early-returns on an empty camera, so an idle timer
-        # costs one comparison at `vision_uplink_hz`. A mission can now aim the
-        # uplink the way it aims everything else, without a relaunch.
-        hz = max(1.0, float(self.get_parameter('vision_uplink_hz').value))
-        self._uplink_cam_logged = None
-        self.create_timer(1.0 / hz, self._vision_uplink_tick,
-                          callback_group=self.timer_group)
-        cam0 = str(self.get_parameter('vision_uplink_camera').value).strip()
-        self.get_logger().info(
-            f'[VIS  ] LANDING_TARGET uplink armed @ {hz:.0f} Hz, '
-            f'camera={cam0 or "(none -- idle until set)"} '
-            f'(the board does not consume msgid 149 yet -- producer only)')
+        # Always there, whatever `vision_uplink_camera` says at start: it is live, and the tick
+        # reads it each time.
+        self.create_timer(1.0 / max(1.0, float(self.get_parameter('vision_uplink_hz').value)),
+                          self._seen_tick, callback_group=self.timer_group)
+        from sensor_msgs.msg import Range
+        self.create_subscription(Range, '/arati/vision/downward/floor_height', self._on_floor_height, 10,
+                                 callback_group=self.timer_group)
         # Subscribed unconditionally, gated per message on the parameter, so
         # `ros2 param set ... velocity_uplink true` works mid-run -- the
         # startup-only-timer defect this file has already had once.

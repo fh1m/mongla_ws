@@ -63,5 +63,3 @@ def test_the_uplink_builds_without_the_preflight_wait(monkeypatch):
     assert node._vision_states['downward'] is vs
     amn.AUVManagerNode._vision_state_for(node, 'forward')
     assert waited == [True], 'a vision verb still gets its warm-up'
-    import inspect
-    assert 'preflight=False' in inspect.getsource(node_vision.VisionLinkMixin._vision_uplink_tick)

@@ -258,6 +258,17 @@ def _curve_deg(verb: str, kw: dict) -> float:
     return turn
 
 
+_SEEN_AXES = {'turn': sp.TARGET_TURN, 'aside': sp.TARGET_ASIDE, 'ahead': sp.TARGET_AHEAD}
+
+
+def _seen_axes(axes) -> int:
+    """'turn', 'aside', 'ahead', 'turn,ahead' or 'aside,ahead' as the board's bits."""
+    names = [a.strip().lower() for a in str(axes or '').split(',') if a.strip()]
+    if not names or len(set(names)) != len(names) or not set(names) <= set(_SEEN_AXES) or {'turn', 'aside'} <= set(names):
+        raise ValueError(f"axes must be 'turn' or 'aside', 'ahead', or one of the first two with 'ahead'; not {axes!r}")
+    return sum(_SEEN_AXES[a] for a in names)
+
+
 def _build_params(verb: str, kw: dict):
     """arati verb + Move.Goal-ish kwargs -> (p1, p2, p3, p4, p5). Raises KeyError
     for an unmapped verb, ValueError for a bad parameter. This is THE verb table.
@@ -283,6 +294,16 @@ def _build_params(verb: str, kw: dict):
         if axis not in ('surge', 'sway'):
             raise ValueError('axis must be surge or sway')
         return (sp.MOVE_DIST, metres, cap_mps, float(axis == 'sway'), tmo)
+    if verb == 'go_to_seen':
+        short, cap_mps = _finite_param('target', kw.get('target', 0.0) or 0.0), float(kw.get('speed_mps', 0.0))
+        axes = _seen_axes(kw.get('axes'))
+        if not 0.0 <= short <= sp.DIST_MAX_M:
+            raise ValueError(f'target (metres to stop short of it) must be in [0, {sp.DIST_MAX_M}]')
+        if not 0 < cap_mps <= sp.DIST_MAX_SPEED_MPS:
+            raise ValueError(f'speed must be in (0, {sp.DIST_MAX_SPEED_MPS}] m/s')
+        if not 0 < tmo <= sp.DIST_MAX_TIMEOUT_S:
+            raise ValueError(f'timeout must be in (0, {sp.DIST_MAX_TIMEOUT_S}] s')
+        return (sp.MOVE_TARGET, short, cap_mps, float(axes), tmo)
     if verb == 'move_forward':
         return (sp.MOVE_FORWARD, dur, speed, 0.0, tmo)
     if verb == 'move_back':
