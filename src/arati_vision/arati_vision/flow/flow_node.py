@@ -212,8 +212,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
                                      img_qos)
         self.create_subscription(Vector3Stamped, '/arati/imu_rates',
                                  self._on_rates, 50)
-        if self._dive_on:
-            self.create_subscription(Imu, '/arati/imu', self._on_attitude, 50)
+        self.create_subscription(Imu, '/arati/imu', self._on_attitude, 50)
         self.create_subscription(AratiState, '/arati/state', self._on_state,
                                  10)
         from arati_interfaces.msg import LocalizationState
@@ -335,6 +334,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._worker = threading.Thread(target=self._flow_loop, daemon=True,
                                         name='flow')
         self._worker.start()
+        self._setup_still()
 
         ok, why = self._scale_ready()
         if self._intr is not None:
@@ -504,6 +504,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._slot_evt.set()
         try:
             self._worker.join(timeout=1.0)
+            self._still_worker.join(timeout=1.0)
         except Exception:
             pass
         return super().destroy_node()

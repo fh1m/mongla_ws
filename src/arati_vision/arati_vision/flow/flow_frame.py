@@ -495,11 +495,12 @@ class FlowFrameMixin(FlowStillMixin, FlowLightMixin):
             if flow is None or n_used < CONTROL_FLOW_MIN_TRACKS:
                 self._control_why = 'no one motion fits the tracks'
             elif agrees:
-                self._still_agreed = t
                 self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
+                if self._control_sent != before:
+                    self._still_agreed = t
             else:
                 self._control_why = 'nothing on the floor stays still' if agrees is None else 'the tracks follow the light'
-        if not 0.0 <= t - self._still_agreed <= 2.0 * CONTROL_FLOW_BASELINE_S:
+        if not 0.0 <= t - self._still_agreed <= 2.0 / CONTROL_FLOW_STEP_HZ:
             still = self._still_sample(t)
             if still is not None:
                 flow, t0, t1 = still

@@ -27,10 +27,11 @@ WIDE = 320                      # give it pictures about this wide: a 1 cm line 
 PAD_W, PAD_H = 384, 240         # with room for the shift, so nothing wraps round
 FINE_PX = 3.0                   # detail finer than this blur is kept, coarser is the light's
 BRIGHTEST = 0.05                # and no detail counts for more than this
-APART_S, WINDOW_S = 0.04, 0.25  # the youngest and the oldest pair
+APART_S, WINDOW_S = 0.04, 0.16  # the youngest and the oldest pair
+LEAST, SLOW_S = 6, 0.3          # pictures, and how far back to go for them
 # Between the pictures taken, in turn. Uneven, or a floor that repeats every 25 mm looks the same to all the
 # pairs at one tile a gap; and few, because each picture costs time.
-GAPS_S = (0.016, 0.025, 0.041)
+GAPS_S = (0.016, 0.016, 0.025)
 FASTEST = 0.9                   # heights a second, each way: 0.8 m/s at 0.9 m
 BAND = (0.01, 0.35)             # cycles a pixel
 NEAR_PX = 6.0                   # over the whole window: a speed nearer than this is the same one
@@ -73,7 +74,8 @@ class StillFloor:
         fine -= cv2.GaussianBlur(fine, (0, 0), FINE_PX)
         if self._kept and t <= self._kept[-1][0]:
             self._kept.clear()                      # the clock stepped back
-        while self._kept and t - self._kept[0][0] > WINDOW_S + 1e-3:
+        # A slow camera gets a longer look instead of too few pairs.
+        while self._kept and t - self._kept[0][0] > (WINDOW_S if len(self._kept) >= LEAST else SLOW_S) + 1e-3:
             self._kept.popleft()
         if self._yaw is None or abs(math.remainder(yaw - self._yaw, 2 * math.pi)) > 0.12 or not self._kept:
             self._yaw, self._high = yaw, height
@@ -89,7 +91,7 @@ class StillFloor:
 
     def read(self) -> Optional[Speed]:
         """The speed over the pictures kept, or None with too few of them."""
-        if len(self._kept) < 5 or self._kept[-1][0] - self._kept[0][0] < 0.8 * WINDOW_S:
+        if len(self._kept) < LEAST - 1 or self._kept[-1][0] - self._kept[0][0] < 0.8 * WINDOW_S:
             return None
         t = np.array([one[0] for one in self._kept])
         f = [one[5] for one in self._kept]

@@ -11,6 +11,7 @@ picture, and the tracker must not.
 """
 import math
 import threading
+import time
 from collections import deque
 
 import numpy as np
@@ -18,28 +19,33 @@ import numpy as np
 from .dive_floor import level
 from .flow_math import integrate_rate
 from .pinhole import Pinhole
-from .still_floor import WIDE, WINDOW_S, StillFloor
+from .still_floor import SLOW_S, WIDE, StillFloor
 
 EVERY_S = 0.06          # between readings
-SURE = 0.7              # a reading with more doubt than this is not one
+# A reading is one when its doubt is under SURE and the one before it, as sure, said nearly the same:
+# light on a floor with nothing on it can look sure once, and never twice (0 of 188 readings).
+SURE = 0.8
+TWICE = 0.05            # heights a second
 AGREE = 0.012           # heights a second between the tracker and the reading, and they agree
 FRESH_S = 0.35          # a reading still speaks about the tracker this long after its last picture
 STILL_SIGMA = 0.008     # heights a second, one axis: the size of its errors over real sea floor
-STILL_WINDOW_S = WINDOW_S + 0.05
+STILL_WINDOW_S = SLOW_S + 0.05
 WAIT_S = 0.3            # a picture whose attitude has not come by then is dropped
 
 
 class FlowStillMixin:
     """Methods of `FlowVelocityNode`; see `flow_node.py` for the node."""
 
-    _still = _still_lens = _still_told = _still_new = _still_turned = None
+    _still = _still_lens = _still_was = _still_told = _still_new = _still_turned = None
     _still_read_at = _still_agreed = -math.inf
     _n_still = 0
+    _still_ms = math.nan        # what the last reading cost
 
     def _setup_still(self) -> None:
         self._still_wait = deque(maxlen=8)          # (time, picture) without an attitude yet
         self._still_wake = threading.Event()
-        threading.Thread(target=self._still_loop, daemon=True, name='still').start()
+        self._still_worker = threading.Thread(target=self._still_loop, daemon=True, name='still')
+        self._still_worker.start()
 
     def _still_loop(self) -> None:
         while not self._stop.is_set():
@@ -76,10 +82,15 @@ class FlowStillMixin:
                 self._still = StillFloor(self._still_lens.k)
             self._still.add(small, t, level(None, *tilt, self._picture_sign, homography=True), turned, height)
             if t - self._still_read_at >= EVERY_S or t < self._still_read_at:
+                began = time.monotonic()
                 got = self._still.read()
+                self._still_ms = 1e3 * (time.monotonic() - began)
                 if got is not None:
                     self._still_read_at = t
-                    self._still_new = got           # one reference, so the flow thread sees all or none
+                    was, self._still_was = self._still_was, got
+                    if (was is not None and 0.0 < got.t - was.t <= WAIT_S and max(*got.doubt, *was.doubt) < SURE
+                            and math.hypot(got.x - was.x, got.y - was.y) <= TWICE):
+                        self._still_new = got       # one reference, so the flow thread sees all or none
 
     def _tilt_at(self, t):
         """(roll, pitch) at t, or None when the board has not said yet."""
@@ -108,7 +119,7 @@ class FlowStillMixin:
     def _still_says(self, t):
         """The last reading that is sure and still about now, or None."""
         s = self._still_new
-        return s if s is not None and max(s.doubt) < SURE and 0.0 <= t - s.t <= FRESH_S else None
+        return s if s is not None and 0.0 <= t - s.t <= FRESH_S else None
 
     def _still_went(self, dt, t):
         """How far (px) the floor goes in dt at the last sure speed; still, when nothing is known."""

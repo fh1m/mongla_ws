@@ -226,10 +226,10 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
                 fn = _DEMUX.get(msg.get_type())
                 if fn is not None:
                     fn(msg)
-            text = self.fc.get_statustext()
-            if text and text != self.last_statustext:
-                self.last_statustext = text
-                self.get_logger().info(f'[BOARD] {text}')
+            for at, _, text in self.fc.statustext_receipts(self._board_said_at):
+                if at > self._board_said_at:         # every line: two can come in one read
+                    self._board_said_at = at
+                    self.get_logger().info(f'[BOARD] {text}')
             if consec and getattr(self, '_port_was_dead', False) \
                     and not getattr(self.master, 'portdead', False):
                 self._port_was_dead = False

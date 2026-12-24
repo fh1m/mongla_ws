@@ -179,7 +179,8 @@ class FlowPublishMixin:
                 f'median_fallback={self._n_median_fallback} '
                 f'no_common_motion={self._n_no_common_motion} '
                 f'two_planes={self._n_two_planes} '
-                f'light={self._n_light} unborne={self._n_unborne} '
+                f'floor_reading={self._n_still} sent, {self._still_ms:.0f} ms '
+                f'doubt={max(self._still_new.doubt) if self._still_new else math.nan:.2f} '
                 f'heading_gap={getattr(self, "_n_heading_gap", 0)} '
                 # Both were counted and never surfaced. rot_anchor is how
                 # often rotation ripeness fired -- the ONLY way to tell at the

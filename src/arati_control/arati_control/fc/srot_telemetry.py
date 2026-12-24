@@ -541,10 +541,6 @@ class SrotTelemetry:
             voltage = math.nan            # a floating pin is absence (battery_trusted)
         return {'voltage': voltage, 'current': current}
 
-    def get_statustext(self):
-        st = self._statustext()
-        return st or None
-
     def get_angular_rates(self, att_msg=None):
         """Body-frame angular rates (rad/s) from ATTITUDE:
         {'roll_rate','pitch_rate','yaw_rate','age_s'} or None. The manager's
