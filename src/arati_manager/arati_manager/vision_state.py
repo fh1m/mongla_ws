@@ -259,6 +259,22 @@ class VisionState(ChoiceMixin):
             return (list(self._K) if self._K else None,
                     list(self._D) if self._D else None)
 
+    def _off_axis(self, x, y, width, height):
+        """How far a pixel is from where the camera points, in half pictures.
+
+        A camera does not point at the middle of its picture: the forward one's axis is
+        35 px right of it, 1.7 degrees, so a target held on the middle is 0.3 m aside at
+        10 m. Without a calibration, or with one whose axis is a quarter picture off
+        (not this camera's), the middle stands in.
+        """
+        half_w, half_h = width * 0.5, height * 0.5
+        with self._lock:
+            K = self._K
+        cx, cy = half_w, half_h
+        if K and K[0] > 0.0 and abs(K[2] - half_w) < half_w / 2 and abs(K[5] - half_h) < half_h / 2:
+            cx, cy = K[2], K[5]
+        return (x - cx) / half_w, (y - cy) / half_h
+
     def px_per_rad(self):
         """Pixels per radian of ray angle at frame centre, in the vehicle's
         medium -- fx * n -- or None when either is unknown.

@@ -80,8 +80,7 @@ class ChoiceMixin:
         cx, cy = b.center.position.x, b.center.position.y
         # Clamped like a live box: a follower that has run past the frame edge
         # must not spike the controller harder than a detection there could.
-        ex = (cx - image_width * 0.5) / (image_width * 0.5)
-        ey = (cy - image_height * 0.5) / (image_height * 0.5)
+        ex, ey = self._off_axis(cx, cy, image_width, image_height)
         return Sample(
             ex=max(-1.5, min(1.5, ex)), ey=max(-1.5, min(1.5, ey)),
             h_frac=float(b.size_y) / max(image_height, 1.0),
@@ -143,8 +142,6 @@ class ChoiceMixin:
         if image_width <= 0 or image_height <= 0:
             return None
 
-        half_w = image_width  * 0.5
-        half_h = image_height * 0.5
         use_near = near is not None and gate_norm > 0.0
 
         # One pass: per candidate compute a selection metric -- nearest-to-`near`
@@ -160,8 +157,7 @@ class ChoiceMixin:
                 continue
             if use_near:
                 cx, cy = _bbox_center(det.bbox)
-                ex = (cx - half_w) / half_w
-                ey = (cy - half_h) / half_h
+                ex, ey = self._off_axis(cx, cy, image_width, image_height)
                 dist = math.hypot(ex - near[0], ey - near[1])
                 if dist > gate_norm:
                     continue
@@ -205,8 +201,8 @@ class ChoiceMixin:
         # Normalize to [-1, +1]. center_y > height/2 (target lower in image)
         # -> positive vertical_error, consistent with image-coordinates
         # (y grows downward).
-        horizontal_error = (center_x - image_width  * 0.5) / (image_width  * 0.5)
-        vertical_error   = (center_y - image_height * 0.5) / (image_height * 0.5)
+        horizontal_error, vertical_error = self._off_axis(
+            center_x, center_y, image_width, image_height)
 
         # Clamp to [-1.5, +1.5] so a bbox that drifts outside the frame
         # doesn't spike the controller. (Real bboxes can extend slightly
@@ -292,7 +288,6 @@ class ChoiceMixin:
         (ex, ey) normalized centre, within a small gate. -1 if none / no tracks."""
         if tracks_array is None or image_width <= 0 or image_height <= 0:
             return -1
-        half_w, half_h = image_width * 0.5, image_height * 0.5
         best_id, best_dist = -1, self._MATCH_GATE_NORM
         for det in tracks_array.detections:
             if not _valid_detection(det):
@@ -303,7 +298,8 @@ class ChoiceMixin:
             if tid < 0:
                 continue
             cx, cy = _bbox_center(det.bbox)
-            d = math.hypot((cx - half_w) / half_w - ex, (cy - half_h) / half_h - ey)
+            tx, ty = self._off_axis(cx, cy, image_width, image_height)
+            d = math.hypot(tx - ex, ty - ey)
             if d < best_dist:
                 best_dist, best_id = d, tid
         return best_id
@@ -338,8 +334,8 @@ class ChoiceMixin:
                     and _hypothesis_class_id(det):
                 continue
             cx, cy = _bbox_center(det.bbox)
-            ex = max(-1.5, min(1.5, (cx - image_width * 0.5) / (image_width * 0.5)))
-            ey = max(-1.5, min(1.5, (cy - image_height * 0.5) / (image_height * 0.5)))
+            ex, ey = (max(-1.5, min(1.5, e)) for e in
+                      self._off_axis(cx, cy, image_width, image_height))
             return Sample(
                 ex=ex, ey=ey,
                 h_frac=float(det.bbox.size_y) / float(image_height),
