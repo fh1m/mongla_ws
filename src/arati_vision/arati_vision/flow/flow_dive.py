@@ -27,10 +27,10 @@ class FlowDiveMixin:
     """Methods of `FlowVelocityNode`; see `flow_node.py` for the node."""
 
     _dive_on = False            # `dive_floor`, read by the node before `_setup_dive`
+    _dive_best, _dive_travel = None, 0.0        # the best Floor it gave; metres since
 
     def _setup_dive(self) -> None:
-        self._dive = self._dive_best = None         # DiveDepth; the best Floor it gave
-        self._dive_travel = 0.0                     # metres since
+        self._dive = None                           # DiveDepth
         self._dive_wait = deque(maxlen=512)         # pictures and speeds, oldest first
         self._dive_seen = -math.inf
         self._dive_depth = deque(maxlen=96)         # (wall s, metres down)
@@ -74,7 +74,8 @@ class FlowDiveMixin:
 
     def _dive_lost(self) -> None:
         """The heading begins again from nothing."""
-        self._dive_wait.append(None)
+        if self._dive_on:
+            self._dive_wait.append(None)
 
     def _dive_work(self) -> None:
         """Hand over everything whose depth has arrived, oldest first."""

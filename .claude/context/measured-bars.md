@@ -10803,6 +10803,8 @@ the fitted de-rotation gains, and the hull's fit is still to be done (bead po7.1
 
 ## 140. THE FLOOR'S DEPTH, MEASURED BY THE DIVE (2026-12-23)
 
+**Replaced on 2026-12-24 by section 164:** the fit of tracked points and `flow/dive_floor.py`; a dive is read by `flow/dive_depth.py` now. Our barometer's 3 cm still stands.
+
 **Question.** Can the picture and the barometer give the floor's depth during a descent, well
 enough to replace a typed pool depth, and with a sigma that is true? `flow/dive_floor.py`.
 
@@ -10818,10 +10820,9 @@ enough to replace a typed pool depth, and with a sigma that is true? `flow/dive_
 The remaining low bias was Lucas-Kanade reading a tilting patch short: exact points gave zero.
 
 **Real water: is the picture right?** AQUALOC harbour, seven sequences, growth over 0.25 s
-against the COLMAP path: error 0.05 to 0.12 % per interval, slope 0.99 to 1.07, 533 intervals. So
-`GROWTH_SIGMA` is 0.001.
+against the COLMAP path: error 0.05 to 0.12 % per interval, slope 0.99 to 1.07, 533 intervals.
 
-**Real water: is the floor right?** (`tools/studies/dive_floor_replay.py`)
+**Real water: is the floor right?**
 
 | depth taken from | descents | median error | largest descent |
 |---|---|---|---|
@@ -11337,6 +11338,8 @@ degrees that disagrees with the one at 0 by more than their sigmas.
 
 ## 154. THE FLOOR READ THROUGH MOVING LIGHT, FROM THE WHOLE PICTURE (2026-12-23)
 
+**Replaced on 2026-12-24 by section 164:** the second reading and who overruled whom.
+
 **Question.** Sun through waves paints bright lines on the floor that move on their own. What does the board hear
 then, and can it hear the floor? **Bar**, set before the runs: with sun, wrong by more than 2 cm/s in at most 5 % of
 the windows answered, and answered in at least half; without sun, no case worse than the tracker alone; and
@@ -11528,6 +11531,8 @@ leg of a dive rides the current. **Falsified by** a taped curve in a pool with a
 
 ## 158. A FLOOR FAINTER THAN THE CAMERA'S NOISE, READ THROUGH MOVING LIGHT (2026-12-24)
 
+**Replaced on 2026-12-24 by section 164:** the same.
+
 **Question.** Section 154 left faint floors unread in sun, and the board was told the light's speed there. **Bar**, set
 first: with sun, wrong by more than 2 cm/s in at most 5 % of the windows answered, in every drawn case; without sun, no
 case answered 5 points less often than the tracker alone.
@@ -11651,6 +11656,8 @@ lines were set on them. **Falsified by** a real flare in a pool, 3 m off in clea
 
 ## 160. BIG PLAIN TILES, READ BY THEIR JOINTS, AND A TURN THAT BENDS THE PICTURE (2026-12-24)
 
+**Replaced on 2026-12-24 by section 164:** the speed read from the joints. They still tell the tiles' spacing, and the bend of a turn stands.
+
 **Question.** The simulator's arena, fitted to real frames of the SAUVC finals pool, has plain 27 cm tiles with dark joints. There
 the board lost its speed for up to 0.7 s and dropped every measured leg. **Bar**, set first: a speed for at least 85 % of the time
 at every height and light, at most 5 % of the readings wrong by more than 2 cm/s, on floors not used to choose anything.
@@ -11728,6 +11735,8 @@ spacing of their own. **Cost** 10 ms a read on the dev PC, twice a second; Kutum
 
 ## 162. A SPEED IS NEVER A TILE OFF: TWO PICTURES CLOSE TOGETHER SAY WHICH TILE IT WAS (2026-12-24)
 
+**Replaced on 2026-12-24 by section 164:** the check on two close pictures.
+
 **Question.** Over 25 mm mosaic the tracker locked on whole tiles off: errors of exactly 25, 50, 75 and 100 mm a window. A wrong
 speed is worse than none. **Bar**, set first: 0 % wrong by more than 2 cm/s, and no floor of section 160 loses answers.
 
@@ -11752,6 +11761,8 @@ Drawn floors at 120 pictures a second, 2 degrees of rocking, 0 to 0.3 m/s (time 
 their answers. At 30 pictures a second bricks go silent from 1.42 m, so the downward camera must run at its own rate.
 
 ## 163. A DARK SHEET ON THE FLOOR, READ BY ITS CREASES, AND A CROSSING THAT GREW (2026-12-24)
+
+**Replaced on 2026-12-24 by section 164:** the speed read from creases.
 
 **Question.** A SAUVC team reports that a black or coloured sheet is sometimes laid over the tiles. Over one the board had no speed at all.
 **Bar:** a speed for half the time in shade, at most 5 % wrong.

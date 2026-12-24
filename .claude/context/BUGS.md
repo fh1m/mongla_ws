@@ -1871,10 +1871,11 @@ such a box, and `fix_position` leaves it out. `test_a_prop_fix_is_the_hulls_plac
 The tracker follows the bright lines sun and waves paint on the floor, and agrees with itself about them: a hull at
 rest read 0.3 to 0.4 m/s at full quality, and the pre-check refused every measured leg. A second reading of the whole
 picture overrules it now, through turns too, and a tracker once caught is not believed for 30 s
-(`flow/whole_picture.py`, `flow/flow_light.py`, measured-bars 154). `test_flow_moving_light.py`. A floor with grain weaker
+(measured-bars 154). A floor with grain weaker
 than the camera's noise gave no reading, so nothing caught the tracker there. **Fixed the same way** (158): it is read by the
-detail that carries it, and where even that fails the tracker's sample goes out only if the pictures bear it out
-(`flow/light_witness.py`).
+detail that carries it, and where even that fails the tracker's sample goes out only if the pictures bear it out.
+**Since 2026-12-24** the board no longer hears a tracker at all: `flow/still_floor.py` reads what stays still while the
+light moves (measured-bars 164). `test_still_floor.py`.
 
 ### B-192: the flare task could not touch a flare `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 
@@ -1897,13 +1898,14 @@ worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_dep
 
 ### B-203: one crossing of two joints gave a speed up to 9 cm/s wrong, and said it was sure `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
-A crossing looks the same when it grows round itself, so `flow/joints.py` traded growth for a shift. The fit is now told the growth
-the depth sensor saw and the turn the gyro saw. measured-bars 163. `test_joints.py`.
+A crossing looks the same when it grows round itself, so the speed read from the joints traded growth for a shift. The fit was told the
+growth the depth sensor saw and the turn the gyro saw (measured-bars 163). Speeds come from `flow/still_floor.py` now (164).
 
 ### B-202: over a floor that repeats, the board was sent speeds a whole tile off `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
 Over 25 mm mosaic 9 to 23 % of the speeds were 20 to 80 cm/s wrong. `bottom-tracking.md` had called it no risk at our speeds.
-`flow/same_tile.py`, measured-bars 162. `test_same_tile.py`.
+Checked on two close pictures first (measured-bars 162); now by comparing pairs of many ages, which a wrong tile cannot all fit
+(`flow/still_floor.py`, 164). `test_still_floor.py`.
 
 ### B-201: a crash in a Batighor viewer stopped the whole launch, the manager included `REPRODUCED 2026-12-24` **FIXED IN HOST TESTS**
 

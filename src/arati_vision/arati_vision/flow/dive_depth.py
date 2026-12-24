@@ -1,7 +1,7 @@
 """How deep the floor is, from the pictures of a dive, over any floor and in any light.
 
 A picture taken deeper shows the floor larger, by an amount that depends only on how far the floor is.
-So So for each depth, every picture of the dive is levelled, scaled and moved to the
+So for each depth tried, every picture of the dive is levelled, scaled and moved to the
 place the hull had gone to (`still_floor.py` says the speed), and laid over all those taken at another
 depth. At the true depth the floor adds up; at any other its edges miss each other. Sunlight is new in
 each picture and adds up nowhere. Nothing about the floor is assumed, and no typed depth is used

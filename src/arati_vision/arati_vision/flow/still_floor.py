@@ -34,10 +34,18 @@ LEAST, SLOW_S = 6, 0.3          # pictures, and how far back to go for them
 # Between the pictures taken, in turn. Uneven, or a floor that repeats every 25 mm looks the same to all the
 # pairs at one tile a gap; and few, because each picture costs time.
 GAPS_S = (0.016, 0.016, 0.025)
-# A reading is one when its doubt is under SURE and the one before it, as sure, said nearly the same:
-# light on a floor with nothing on it can look sure once, and never twice (0 of 188 readings).
-SURE = 0.8
+# A speed is told when the hull could have come to it since the last one told: a floor that repeats matches
+# nearly as well one tile off, but that is 15 cm/s or more away. Twelve flights changed speed by under 1.2 m/s2,
+# but for one kick at the surface.
+REACH, SPARE = 1.2, 0.03        # m/s2, and m/s for the two readings' own errors
+HELD = 0.92                     # the most doubt it is told with
+# With none told lately it must be under SURE, AGREE times over, each time nearly what it was before.
+SURE, AGREE = 0.85, 2
 TWICE = 0.05                    # heights a second
+# The best rival that has no twin as far to the other side, as a part of the best. A floor that repeats has its
+# rivals in pairs (0.5 and under); light over a faint floor is one, on one side (0.5 and over). With these four
+# none of 128 films of moving light, faint grain and mosaic had a wrong speed told; half of them chose the numbers.
+ALONE = 0.55
 # The old pairs' match as a part of the young ones'. Light that waves carry along was at 0.29 to 0.57 where it won, a
 # faint floor at 0.54 to 1.05 and any other at 0.78 or more.
 KEEPS = 0.6
@@ -77,7 +85,8 @@ class StillFloor:
         """`k`: 3x3 of the pinhole camera that the pictures given to `add` are from."""
         self._back, self.f, self._taper = np.linalg.inv(np.asarray(k, float)), float(k[0][0]), None
         self._kept = deque()    # (time, small picture, 3x3 to level, yaw, height, spectrum)
-        self._yaw = self.last = None
+        self._yaw = self.last = self._told = None
+        self._agree, self.alone = 0, 1.0     # sure readings running that say the same; see ALONE
 
     def add(self, picture, t: float, level, yaw: float, height: float) -> None:
         """One picture. `level`: 3x3 from `pinhole.level`; `yaw`: rad, clockwise;
@@ -106,12 +115,25 @@ class StillFloor:
         return fft.rfft2(cv2.warpPerspective(small, to, (PAD_W, PAD_H), flags=cv2.INTER_LINEAR))
 
     def sure(self) -> Optional[Speed]:
-        """`read`, when it is as sure as the reading before it and says the same."""
+        """`read`, when the hull could have come to that speed, or it was read several times running."""
         was, got = self.last, self.read()
         self.last = got
-        if (was is None or got is None or not 0.0 < got.t - was.t <= SLOW_S or max(*got.doubt, *was.doubt) >= SURE
-                or math.hypot(got.x - was.x, got.y - was.y) > TWICE):
+        if got is None or max(got.doubt) >= HELD or self.alone >= ALONE:
+            self._agree = 0
             return None
+        high, yaw = (self._kept[0][4] + self._kept[-1][4]) / 2, (self._kept[0][3] + self._kept[-1][3]) / 2
+        now = high * (got.x + 1j * got.y) * complex(math.cos(yaw), math.sin(yaw))       # m/s, one heading for all
+        told = self._told
+        if not (told is not None and 0.0 < got.t - told[0] <= SLOW_S
+                and abs(now - told[1]) <= SPARE + REACH * (got.t - told[0])):
+            if (was is None or not 0.0 < got.t - was.t <= SLOW_S or max(*got.doubt, *was.doubt) >= SURE
+                    or math.hypot(got.x - was.x, got.y - was.y) > TWICE):
+                self._agree = 0
+                return None
+            self._agree += 1
+            if self._agree < AGREE:
+                return None
+        self._told = got.t, now
         return got
 
     def read(self) -> Optional[Speed]:
@@ -166,6 +188,11 @@ class StillFloor:
         s, was, top = rough
         ax, ay = gx - was[0], gy - was[1]
         doubt = tuple(float(s[np.abs(ax * a + ay * b) > NEAR_PX / np.ptp(t)].max()) / top for a, b in (way, (-way[1], way[0])))
+        y, x = np.unravel_index(int(np.argmax(s)), s.shape)
+        n = min(x, y, s.shape[1] - 1 - x, s.shape[0] - 1 - y)
+        near = s[y - n:y + n + 1, x - n:x + n + 1]
+        far = np.hypot(ax, ay)[y - n:y + n + 1, x - n:x + n + 1] > NEAR_PX / np.ptp(t)
+        self.alone = max(0.0, float((near - np.maximum(near[::-1, ::-1], 0.0))[far].max(initial=0.0))) / top
         young, late = (float(one[0, 0]) for one in score(*v.reshape(2, 1, 1), cv2.INTER_LANCZOS4, apart=True))
         if late < KEEPS * young:
             doubt = 1.0, 1.0                        # it fades: this is light too
