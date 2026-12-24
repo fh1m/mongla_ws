@@ -29,6 +29,7 @@ WIDE = 320                      # give it pictures about this wide: a 1 cm line 
 PAD_W, PAD_H = 384, 240         # with room for the shift, so nothing wraps round
 FINE_PX = 3.0                   # detail finer than this blur is kept, coarser is the light's
 BRIGHTEST = 0.05                # and no detail counts for more than this
+BLANK = 1e-4                    # no detail at all: one grey level in a hundred pixels is ten times this
 APART_S, WINDOW_S = 0.04, 0.16  # the youngest and the oldest pair
 LEAST, SLOW_S = 6, 0.3          # pictures, and how far back to go for them
 # Between the pictures taken, in turn. Uneven, or a floor that repeats every 25 mm looks the same to all the
@@ -96,6 +97,9 @@ class StillFloor:
             self._kept.clear()
         fine = np.log(picture.astype(np.float32) + 4.0)
         fine -= cv2.GaussianBlur(fine, (0, 0), FINE_PX)
+        if float(fine.std()) < BLANK:               # a covered lens: what is left is the arithmetic's own rounding
+            self._kept.clear()
+            return
         if self._kept and t <= self._kept[-1][0]:
             self._kept.clear()                      # the clock stepped back
         # A slow camera gets a longer look instead of too few pairs.
