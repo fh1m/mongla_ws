@@ -8,11 +8,11 @@ folder. Work proceeded for weeks on the four, while dedicated
 single-class gate models sat unevaluated a directory away.
 
 That is the same shape as the footage problem: a `find` from the repo root
-does not reach `Work/`, `Music/detect` or `tmp/smol backups/`, so "we don't
+does not reach the underwater library, so "we don't
 have one" kept being concluded from a search that could not have found one.
 
 It deduplicates by content. The same weights appear under several names --
-`Music/detect/.../best.pt` and
+`2025/detector-runs/.../best.pt` and
 `tmp/smol backups/pendrive_2/MODELS_USA/.../best.pt` are frequently
 byte-identical. Ranking both wastes a GPU hour and reports a "tie" that is one
 model counted twice.
@@ -72,6 +72,11 @@ def _roots() -> tuple:
            str(home / 'Music/detect'),
            str(home / 'Downloads'),
            str(home / 'tmp/smol backups')]
+    # Most of the trained runs live in the underwater library now, by year.
+    from library_root import library_root
+    lib = library_root(required=False)
+    if lib:
+        out += [str(p) for p in sorted(pathlib.Path(lib).glob('20*'))]
     try:
         from archive_root import archive_root
         # The archive root points at footage; models sit beside it, so walk up

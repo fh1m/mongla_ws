@@ -896,9 +896,9 @@ a pool-day line item, not a software task.**
 machine** — located 2026-09-23:
 
 ```
-~/Work/Projects/Duburi/2025/raw_videos/robosub/clips/octagon/octagon_1.mp4
-~/Work/Projects/Duburi/2025/raw_videos/final_run/octagon_Bottom.mkv
-~/Work/Projects/Duburi/2025/raw_videos/final_run/Salom_red.mkv
+<library>/2025/raw_videos/robosub/clips/octagon/octagon_1.mp4      (moved 2026-12-24: see
+<library>/2025/raw_videos/final_run/octagon_Bottom.mkv             perception/data-library.md)
+<library>/2025/raw_videos/final_run/Salom_red.mkv
 ~/Work/Mine/r_&_d/heading_down_test_vid.mp4          (also under ~/Documents, ~/Work/Projects)
 ```
 

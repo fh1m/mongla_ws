@@ -37,6 +37,11 @@ works in a pool it has never seen. Every step below is ordered by that question.
 **Key point: the fallback is a step, not a hope.** If a new compile is not finished by the time
 set in the bar file, the previous HEF and sidecar fly, unchanged.
 
+## Our own data
+
+Every pool since 2023, by year, with its labels and the detectors trained on it, is in
+[the data library](data-library.md). Look there before recording or labelling anything again.
+
 ## Data from other teams
 
 Other teams publish labelled sets of the same props from their own pools. They are the cheapest
