@@ -81,6 +81,7 @@ For an engineer at the bench, with the board or the Pi: hardware probes, latency
 | `hef_vs_cpu.py` | Does XFeat still MATCH after INT8? The gate that makes the HEF a result. |
 | `imu_rest_stats.py` | What the board's IMU says when the vehicle is NOT moving. |
 | `label_contact_sheet.py` | Render every clip's strongest detection of one class, so a human can label. |
+| `library_find.py` | Find footage, labelled sets and detectors in the underwater library, and copy one here to work on. |
 | `lighterglue_export.py` | Export XFeat's LighterGlue matcher to ONNX, for the anchor's CPU. |
 | `lighterglue_hailo.py` | LighterGlue rewritten for the Hailo-8 compiler, float first. |
 | `lighterglue_hailo_dfc.py` | Step 2 of 2: parse, quantise and emulate a LighterGlue half on the Hailo-8. |
@@ -261,3 +262,4 @@ For the tools above, which import them; nothing here is run on its own.
 | `data_root.py` | Where training artifacts go, and why it is never `/tmp`. |
 | `launch_ast.py` | What a launch file declares, read without ROS -- including what it passes through. |
 | `launch_render.py` | Render a launch file into the nodes it would start, without starting any. |
+| `library_root.py` | Where the underwater library is: footage, labelled sets, frames and detector runs, by year. |

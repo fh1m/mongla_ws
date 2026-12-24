@@ -9,8 +9,9 @@ Resolution order, first hit wins:
 
   1. $ARATI_ARCHIVE
   2. the first line of ~/.arati/archive_root
+  3. 2025/raw_videos in the underwater library (`library_root.py`), if it is reachable
 
-Both are operator state, outside the repository. A tool that needs footage
+The first two are operator state, outside the repository. A tool that needs footage
 calls `archive_root()` and gets a clear refusal rather than a path that does
 not exist on this machine -- which is the failure this replaces, because an
 absent directory reads downstream as "no clips matched" and looks like a
@@ -31,6 +32,11 @@ def archive_root(required: bool = True) -> str:
             CONFIG.read_text().strip() else ''
     if value and pathlib.Path(value).is_dir():
         return value
+    if not value:
+        from library_root import library
+        value = library('2025', 'raw_videos', required=False)
+        if value and pathlib.Path(value).is_dir():
+            return value
     if not required:
         return value
     raise SystemExit(

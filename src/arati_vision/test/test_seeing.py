@@ -3,6 +3,8 @@ must never read as blind. The second half runs on the REAL archive when it is
 present (dev box), and skips elsewhere rather than passing on sim frames."""
 import glob
 import os
+import pathlib
+import sys
 
 import numpy as np
 import pytest
@@ -15,9 +17,15 @@ from arati_vision.seeing import (  # noqa: E402
 )
 
 RNG = np.random.default_rng(0)
-# Absolute: inside the distrobox $HOME is not /home/fh1m, and expanduser
-# silently pointed nowhere, so this control SKIPPED and looked like a pass.
-ARCHIVE = '/home/fh1m/Work/Projects/Arati/2025/raw_videos'
+# This control has SKIPPED and looked like a pass twice: once because $HOME inside
+# the dev container is not the login home, and once because a rename of the project
+# changed the folder's name inside a path written here. So nothing is written here.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / 'tools'))
+try:
+    from library_root import library
+    ARCHIVE = library('2025', 'raw_videos', required=False)
+except ImportError:                          # the package on its own, without tools/
+    ARCHIVE = ''
 
 
 def scene(noise=True):
@@ -94,7 +102,8 @@ def test_it_recovers():
     assert s.state == OK
 
 
-@pytest.mark.skipif(not os.path.isdir(ARCHIVE), reason='real archive not on this machine')
+@pytest.mark.skipif(not os.path.isdir(ARCHIVE), reason='the underwater library is not reachable from this machine '
+                           '(tools/library_root.py), so the REAL footage control did not run')
 def test_REAL_FOOTAGE_never_reads_as_blind():
     """The negative control that decides the thresholds. Every clip, every
     frame of its first 20 s: not one may leave OK."""

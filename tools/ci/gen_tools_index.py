@@ -38,6 +38,7 @@ FOLDERS = {
 LIBRARIES = {
     '_record_lib.sh', '_site_splice.py', '_where.py', 'archive_root.py',
     'code_text.py', 'data_root.py', 'launch_ast.py', 'launch_render.py',
+    'library_root.py',
 }
 
 HEADER = """# tools
