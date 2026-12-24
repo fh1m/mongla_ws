@@ -58,6 +58,35 @@ for a program. `where-it-came-from.tsv` has each file's first home.
 | gate, green water | `2024/datasets/june-practice/gate`, 20,134 frames | **no labels with them**, and the hardest water we have |
 | drum | none | the closest is other teams' sets, in the data root under `datasets/universe` |
 
+## What the films show
+
+Every film that opens was looked at on 2026-12-24, as a sheet of frames spread over its length. The names below
+are paths under the library. Nobody has watched them all through.
+
+| you need | use | what you see |
+|---|---|---|
+| the floor from above, tiles | `2025/raw_videos/final_run/bin.mkv`, `final_run/octagon_Bottom.mkv` | RoboSub 2025, our own bottom camera, props on the floor |
+| the floor from above, another pool | `2025/raw_videos/practice-others/2025-07-09_13.10.05.mp4`, and `bin/videos/bin_100-feet.mp4`, `bin_clip.mp4` beside it | indoor tiles, and a blue mosaic |
+| the floor in hard sun | `2025/raw_videos/robosub/clips/octagon/octagon_1.mp4`, `octagon_2.mp4`, and `bin+oct_1.mkv` in the RoboSub day-1 folder | noon light moving over the floor, brighter than the floor's own marks |
+| the floor in low sun | `2025/raw_videos/robosub/robosub_testing1_basestation_wins/`, the 12 August 17:26 film | long, slow bands of light |
+| the floor from above, the latest season | `2026/raw_videos/robosub-bottom-camera/` | RoboSub 2026 |
+| small things on a floor, with boxes | `2026/datasets/octagon-june-30`, `octagon-july-3`, `octagon-both-split` (990 different pictures: the last set is most of the first two again) | cards on white tiles from the bottom camera, the hull's frame in view. The nearest we have to a ball or a drum from above |
+| a SAUVC-like gate and a yellow flare | `2025/raw_videos/practice-may/gate_flare*`, `navy-pool/navy_HQ.mp4`, `2026/datasets/practice/v1` (42 flares, 20 gates) | clear blue water; sun on the floor in the navy pool |
+| thin upright poles | `2025/datasets/practice-slalom`, `TASK_2_SALOM/revs/salom` | red and white pipes, the shape of a flare |
+| sun on walls and floor, with a gate | `2025/datasets/from-roboflow/prequalification-gate` | the hardest light in the library. Its pictures have been turned and recoloured: do not read sizes or colours off them |
+| murky water | `2024/raw_videos/june-practice`, `2025/raw_videos/practice-february`, `2023/datasets/gate_nokib`, `2024/datasets/kib-pool` | the gate fades out within a few metres |
+
+**Not in it:** an orange flare, bump flares, a cloth or sheet on the floor, a real drum, or any gyro log beside a
+film. `2025/datasets/practice-may/gate_flare_labelled` has at least one gate box that covers half the picture and no
+gate: look at a sample before trusting it.
+
+**The same film sits under several names.** 18 of the films are byte for byte copies of another. The ones that
+would fool a split: `final_run/bin` is also `raw_images/bin_practice/bin`, `final_run/gate_back` is `Salon_normal`,
+`NHQ_gate_flare_v3` is `2025-05-07_13.58.40`, `torpedo_mirpur_v2` is the 25 June 09:27 film, and the Mirpur gate and
+torpedo films are the 29 June Cockpit recordings. Compare checksums before calling two films two pools.
+
+[measured-bars](../measured-bars.md) has what the bottom camera's reader makes of the downward ones.
+
 **Key point: the green-water gate frames are the useful gap.** The open question in
 [the model pipeline](model-pipeline.md) is whether a detector works in a pool it has never seen, and
 these are 20,134 frames of water that no score in [measured-bars](../measured-bars.md) mentions, waiting
