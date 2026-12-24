@@ -1895,6 +1895,18 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-199: the camera's speed was corrected with a gyro sample that was already old `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+The manager published the board's turn rates from a 50 Hz timer that sent the newest one it had. Several ATTITUDE messages often
+arrive together, so some samples were never published and the others waited for the timer. In the pool logs of 2026-12-18 a sample
+was 33 ms old at the middle and 60 ms at 95 of 100 when the link delivered it, and 55 and 90 ms when the topic carried it. On a
+rocking hull that is enough to leave part of the turn in the camera's speed.
+
+Now every sample is queued with its own board time and goes out as it arrives (`node_telemetry._imu_rates_tick`, woken by a guard
+condition). The board no longer lets diagnostics go ahead of it on the wire (srot #258). In the simulator the topic is 5 ms late at
+the middle and 20 ms at 95 of 100. `arati_manager/test/test_imu_every_sample.py` fails on the old timer. The Pi's own figure is
+still to be taken.
+
 ### B-198: one plain named value after a packed one ended the manager's reader `REPRODUCED 2026-12-24` **FIXED IN HOST TESTS**
 
 The first run of the manager on the simulated board (`Compasless/arati_sim`, Hengla itself) gave `MAVLink reader fault`
