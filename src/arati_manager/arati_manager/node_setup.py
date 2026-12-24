@@ -283,7 +283,7 @@ class SetupMixin:
         The reader is the only thread that calls recv_match; every getter reads
         the cache it fills, so nothing can read the board before it starts.
         """
-        self.last_statustext = ''
+        self._board_said_at = 0.0           # monotonic, the newest line of the board's in the log
         self.prev_state      = {}
         self.last_print_time = 0.0
         # Fast HUD cache: armed/mode/battery reused by the 20 Hz instrument tick

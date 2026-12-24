@@ -2,7 +2,7 @@
 """Does a prop standing on the floor pass for the floor? Rendered props, and a real seabed.
 
 Rendered: a textured top at its own height over the floors of `synthetic_floor.py`, tracked through
-five frames of a 0.12 s window as the node does (`ChainedTracks`), then the single fit against
+five frames of a 0.12 s window (`synthetic_floor.track`), then the single fit against
 `two_planes.floor_motion`. A window is wrong when it is off by over 10 % with 20 tracks or more.
 
 Seabed (`--aqualoc ROOT`): real water, AQUALOC harbour, scored against its COLMAP path. Rough
@@ -29,8 +29,7 @@ HERE = pathlib.Path(__file__).resolve()
 sys.path[:0] = [str(HERE.parent), *(str(HERE.parents[2] / 'src' / p) for p in (
     'arati_vision', 'arati_localization', 'arati_control'))]
 import synthetic_floor as sf  # noqa: E402
-from arati_vision.flow.flow_constants import _LK_PARAMS  # noqa: E402
-from arati_vision.flow.flow_features import ChainedTracks, detect_corners  # noqa: E402
+from arati_vision.flow.flow_features import detect_corners  # noqa: E402
 from arati_vision.flow.flow_math import solve_planar_motion  # noqa: E402
 from arati_vision.flow.two_planes import floor_motion  # noqa: E402
 
@@ -41,12 +40,9 @@ def tracks(frames):
     corners = detect_corners(frames[0])
     if corners is None:
         return None
-    chain = ChainedTracks(frames[0], corners, 0.0)
-    for f in frames[1:]:
-        chain.step(f, _LK_PARAMS, sf.FB_PX)
-    p, q, st = chain.pairs()
-    k = np.asarray(st).reshape(-1).astype(bool)
-    return (p.reshape(-1, 2)[k], q.reshape(-1, 2)[k]) if k.sum() >= NEED else None
+    q, st = sf.track(frames, corners)
+    k = st.reshape(-1).astype(bool)
+    return (corners.reshape(-1, 2)[k], q.reshape(-1, 2)[k]) if k.sum() >= NEED else None
 
 
 def both(p, q, dt, centre, turn=(0.0, 0.0)):

@@ -324,7 +324,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `detection/seg_decode.py` | Host-side decode of a RAW YOLOv8/v11-seg head, in the QUANTISED domain. |
 | `detection/stream.py` | Capture-ordered model generations, shared by every detection consumer. |
 | `detection/yolo.py` | Ultralytics YOLO11 (or any compatible model file). |
-| `flow/dive_floor.py` | The floor's depth, measured by diving toward it. |
+| `flow/dive_depth.py` | How deep the floor is, from the pictures of a dive, over any floor and in any light. |
 | `flow/floor_read.py` | Where the floor's tile grid and lane line lie in the picture, for an operator to see. |
 | `flow/flow_checks.py` | FlowVelocityNode, part 2 of 5: the checks that decide a measurement may be published. |
 | `flow/flow_constants.py` | Measured constants shared by `flow_node` and its mixins. |
@@ -332,23 +332,22 @@ with no summary line shows as *(no summary)* until it gets one.
 | `flow/flow_features.py` | Which pixels the flow node may trust: corners, caustics, and the round trip. |
 | `flow/flow_floor.py` | FlowVelocityNode, part 3 of 5: what the floor itself says -- tile grid heading and lane lines. |
 | `flow/flow_frame.py` | The flow node's per-frame work: pick the points, wait for the motion, judge it. |
-| `flow/flow_light.py` | Flow under moving light: who the board hears, the tracker or the whole picture. |
 | `flow/flow_math.py` | pure functions for downward-camera optical-flow distance. |
 | `flow/flow_node.py` | the bottom camera AS A VELOCITY SENSOR. Our DVL substitute. |
 | `flow/flow_publish.py` | FlowVelocityNode, part 4 of 5: every topic the node writes, and its periodic log. |
 | `flow/flow_setup.py` | FlowVelocityNode, part 1 of 5: parameters, camera intrinsics, and the input callbacks. |
+| `flow/flow_still.py` | The hull's speed for the board, read off whatever stays still on the floor. |
 | `flow/flow_timing.py` | Timing. The thing that decides whether de-rotation helps or hurts. |
 | `flow/flow_velocity.py` | Optical flow -> BODY VELOCITY. The observation an estimator can actually use. |
-| `flow/joints.py` | The floor's shift read from the joints between its tiles, all of them at once. |
-| `flow/light_witness.py` | Whether the picture itself bears out the shift the tracker says. |
+| `flow/joints.py` | The joints between big tiles, thin and dark, for the height read from their spacing (tile_pitch.py). |
+| `flow/pinhole.py` | The bottom camera's picture as a pinhole camera would have taken it, and what turns it level. |
 | `flow/pool_lines.py` | The lane line is a surveyed straight edge. Read a heading off it. |
-| `flow/same_tile.py` | Whether the picture was followed to the right tile, on a floor that looks the same every few centimetres. |
 | `flow/scale_check.py` | Is the height that scales every flow velocity actually right? |
+| `flow/still_floor.py` | The hull's speed over any floor, in any light: what stays still while the light moves. |
 | `flow/tile_grating.py` | The pool floor is a surveyed 2-D grating. Read it like an optical encoder. |
 | `flow/tile_pitch.py` | How far apart the joints of big tiles are, from as few as two of them side by side. |
 | `flow/turn_witness.py` | Whether the gyro correction takes the hull's turning out of the picture, or doubles it. |
 | `flow/two_planes.py` | The floor's motion when something stands on it. |
-| `flow/whole_picture.py` | The floor's shift read from the whole picture at once, for when the light moves. |
 | `tracking/bytetrack.py` | ByteTrack wrapper using supervision.ByteTrack. |
 | `tracking/confidence.py` | Detection confidence as the vehicle's measure of how much to trust a box. |
 | `tracking/follower.py` | The fast rung: carry a box across the frames the detector has nothing for. |

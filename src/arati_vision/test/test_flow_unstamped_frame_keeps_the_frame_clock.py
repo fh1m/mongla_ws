@@ -16,7 +16,8 @@ from arati_vision.flow.flow_setup import FlowSetupMixin
 
 def test_a_zero_stamp_falls_back_to_the_wall_clock():
     s = types.SimpleNamespace(_slot_lock=threading.Lock(), _slot=None,
-                              _dropped=0, _seq=0, _slot_evt=threading.Event())
+                              _dropped=0, _seq=0, _slot_evt=threading.Event(),
+                              _still_see=lambda *a: None)
     header = types.SimpleNamespace(stamp=types.SimpleNamespace(sec=0, nanosec=0))
     before = time.time()
     FlowSetupMixin._take(s, object(), header)

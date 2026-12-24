@@ -29,6 +29,7 @@
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-opencv</exec_depend>
   <exec_depend>python3-pil</exec_depend>
+  <exec_depend>python3-scipy</exec_depend>
   <exec_depend>arati_interfaces</exec_depend>
   <exec_depend>arati_runtime</exec_depend>
   <exec_depend>rcl_interfaces</exec_depend>

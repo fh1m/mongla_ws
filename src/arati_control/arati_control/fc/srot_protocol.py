@@ -306,7 +306,7 @@ HOLD_REPORT_MAX_AGE_S = 0.5
 # 'move': a dive or a turn staying over its point (the board's MOVE_HOLD_XY).
 HOLD_KINDS = ('none', 'pos_hold', 'hold_move', 'move')
 HOLD_STATES = ('braking', 'holding', 'pilot', 'no_flow')
-HOLD_LOSSES = ('none', 'pose', 'heading', 'camera_gap', 'uncertainty', 'controller')
+HOLD_LOSSES = ('none', 'pose', 'heading', 'camera_gap', 'uncertainty', 'controller', 'tilt')
 BOARD_VELOCITY_MAX_AGE_S = 0.3        # three samples
 # 'coast' (rev 22): nothing pushes the axis and no thrust model is learnt; drag
 # can only slow the hull, so the board holds the velocity with a growing sigma.

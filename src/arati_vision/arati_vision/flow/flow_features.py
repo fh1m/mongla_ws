@@ -189,17 +189,7 @@ def detect_corners(gray, *, want: int = 80, max_corners: int = 200,
     return best.reshape(-1, 1, 2).astype(np.float32)
 
 
-def _from(a, b, pts, guess, lk_params):
-    """LK from picture `a` to `b`, looking first where `guess` (px) says the points went."""
-    import cv2
-    if guess is None:
-        return cv2.calcOpticalFlowPyrLK(a, b, pts, None, **lk_params)[:2]
-    at = (np.asarray(pts, np.float32) + np.asarray(guess, np.float32)).astype(np.float32)
-    return cv2.calcOpticalFlowPyrLK(a, b, pts, at, flags=cv2.OPTFLOW_USE_INITIAL_FLOW, **lk_params)[:2]
-
-
-def forward_backward_error(prev_gray, next_gray, prev_pts, next_pts,
-                           lk_params, guess=None) -> Optional["np.ndarray"]:
+def forward_backward_error(prev_gray, next_gray, prev_pts, next_pts, lk_params) -> Optional["np.ndarray"]:
     """Per-point round-trip error in px: track forward, then track back.
 
     LK does not report its own failures honestly. `status=1` means the
@@ -217,9 +207,10 @@ def forward_backward_error(prev_gray, next_gray, prev_pts, next_pts,
 
     Returns per-point |p0 - p0_roundtrip|, or None if it cannot be computed.
     """
+    import cv2
     if prev_pts is None or next_pts is None:
         return None
-    back, st_b = _from(next_gray, prev_gray, next_pts, None if guess is None else -guess, lk_params)
+    back, st_b, _ = cv2.calcOpticalFlowPyrLK(next_gray, prev_gray, next_pts, None, **lk_params)
     if back is None:
         return None
     p0 = np.asarray(prev_pts, dtype=np.float64).reshape(-1, 2)
@@ -229,83 +220,3 @@ def forward_backward_error(prev_gray, next_gray, prev_pts, next_pts,
         lost = ~np.asarray(st_b).reshape(-1).astype(bool)
         err[lost] = np.inf          # never silently pass an unmatched point
     return err
-
-
-class ChainedTracks:
-    """The control flow's anchor points, tracked frame to frame to the end of the baseline.
-
-    One LK jump from the anchor to a frame 0.12 s later moves the image 33 px at
-    0.3 m/s and 0.8 m, 55 px at 0.5 m/s: past what the pyramid recovers on a fine
-    floor texture, and the wrong match it settles on is coherent, so it passes the
-    forward-backward and dispersion gates (tools/studies/synthetic_floor.py,
-    measured-bars). Tracking through every processed frame keeps each step a few
-    pixels; each step is forward-backward checked and a point that fails once is
-    dropped for good, so the measurement is still anchor to now over the baseline.
-    """
-
-    def __init__(self, gray, points, t: float):
-        self.anchor_gray = gray
-        self.anchor_pts = points
-        self.started = float(t)
-        self._prev = gray
-        self._cur = None if points is None else np.array(points, dtype=np.float32, copy=True)
-        self._alive = (None if points is None
-                       else np.ones(len(points), dtype=bool))
-        self.stepped = float(t)
-        # (time, points, frame) after each step, oldest first: the far end of a
-        # sliding window. Only what a window can still start from is kept.
-        self._history = [] if points is None else [(float(t), self._cur.copy(), gray)]
-
-    def step(self, gray, lk_params, fb_px: float, t: Optional[float] = None, guess=None) -> None:
-        """Track the live points from the last frame into `gray`, taken at `t`; `guess` (px) is where
-        they are looked for first."""
-        if t is not None:
-            self.stepped = float(t)
-        if self._cur is None or not self._alive.any():
-            self._prev = gray
-            return
-        idx = np.flatnonzero(self._alive)
-        pts = self._cur[idx]
-        nxt, st = _from(self._prev, gray, pts, guess, lk_params)
-        if nxt is None or st is None:
-            self._alive[:] = False
-            return
-        ok = np.asarray(st).reshape(-1).astype(bool)
-        if fb_px > 0.0:
-            fb = forward_backward_error(self._prev, gray, pts, nxt, lk_params, guess)
-            ok &= fb is not None and (fb <= fb_px)
-        self._cur[idx] = nxt
-        self._alive[idx[~ok]] = False
-        self._prev = gray
-        if t is not None:
-            self._history.append((float(t), self._cur.copy(), gray))
-
-    def pairs(self):
-        """(anchor points, current points, status (N,1) uint8) for the robust fit."""
-        if self._cur is None:
-            return None, None, None
-        return self.anchor_pts, self._cur, self._alive.astype(np.uint8).reshape(-1, 1)
-
-    def window(self, since: float):
-        """(start time, start points, now points, status, start frame) for the
-        newest window reaching back to `since` or further, or None while the
-        tracks are younger than that. A point alive now was alive all along.
-
-        Sliding: one track set answers a window ending at every step, so the rate
-        is the step rate while each sample still spans the full baseline.
-        """
-        start = None
-        for k, entry in enumerate(self._history):
-            if entry[0] > since:
-                break
-            start = k
-        if start is None:
-            return None
-        del self._history[:start]
-        t0, pts, frame = self._history[0]
-        return t0, pts, self._cur, self._alive.astype(np.uint8).reshape(-1, 1), frame
-
-    @property
-    def alive(self) -> int:
-        return 0 if self._alive is None else int(self._alive.sum())
-

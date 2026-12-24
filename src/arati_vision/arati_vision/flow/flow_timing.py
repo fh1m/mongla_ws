@@ -20,8 +20,7 @@ discarding it -- it was read only by the reboot detector.
 The order here is deliberate: remove what can be KNOWN before estimating what
 cannot. Three deterministic errors, then one estimator for the remainder.
 
-  1. `ClockMap`      board time -> host time, without TIMESYNC (the board does
-                     not implement it -- 0 of 12 replies, measured).
+  1. `ClockMap`      board time -> host time, from one-way pairs, without TIMESYNC.
   2. exposure/2      the image timestamp convention is MID-EXPOSURE. Applied
                      only when flow's `exposure_us` is set; no launch sets it.
   3. interval mid    an adaptive-baseline flow velocity is an AVERAGE over its
@@ -44,9 +43,9 @@ import numpy as np
 class ClockMap:
     """Map a remote device clock onto the host clock. Offset AND skew.
 
-    The problem. MAVLink `TIMESYNC` would solve this with a ping-pong, and
-    the srot board does not implement it: 0 of 12 requests answered, measured.
-    So the only signal available is one-way -- pairs of (board_time,
+    The problem. MAVLink `TIMESYNC` solves this with a ping-pong, which the board
+    answers only since srot fac0b7e and nothing here asks for yet.
+    So the signal used is one-way -- pairs of (board_time,
     host_arrival) -- and the transport delay in between is variable and
     unknown.
 

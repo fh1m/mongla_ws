@@ -23,8 +23,7 @@ from arati_vision.flow.flow_timing import (
 #  ClockMap -- board clock to host clock, with no TIMESYNC available
 # --------------------------------------------------------------------------- #
 class TestClockMap:
-    """The srot board does not implement MAVLink TIMESYNC -- 0 of 12 requests
-    answered, measured. So the only signal is one-way pairs of (board time,
+    """Nothing asks the board for MAVLink TIMESYNC yet, so the signal is one-way pairs of (board time,
     host arrival) with a variable, unknown, strictly POSITIVE transport delay
     in between."""
 

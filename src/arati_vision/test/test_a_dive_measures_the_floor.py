@@ -6,7 +6,7 @@ depth typed in.
 """
 import math
 import time
-from collections import deque
+from collections import Counter, deque
 from types import SimpleNamespace
 
 import cv2
@@ -15,9 +15,9 @@ import pytest
 
 pytest.importorskip('sensor_msgs.msg')
 
-from arati_vision.flow.dive_floor import DiveFloor  # noqa: E402
+from arati_vision.flow.dive_depth import ENOUGH, DiveDepth  # noqa: E402
 from arati_vision.flow.flow_checks import FlowChecksMixin  # noqa: E402
-from arati_vision.flow.flow_dive import FlowDiveMixin  # noqa: E402
+from arati_vision.flow.flow_dive import DIVE_SIGMA_FRAC, FlowDiveMixin  # noqa: E402
 from arati_vision.flow.flow_floor import FlowFloorMixin  # noqa: E402
 from arati_vision.flow.flow_frame import FlowFrameMixin  # noqa: E402
 from arati_vision.flow.flow_math import DistanceAccumulator, Intrinsics  # noqa: E402
@@ -30,54 +30,82 @@ FLOOR = 1.50                                      # metres below the surface
 BOW_UP = np.array([[0., -1., 0.], [1., 0., 0.], [0., 0., 1.]])
 
 
-# --- the fit --------------------------------------------------------------- #
+# --- the measurement ------------------------------------------------------- #
 
-def _run(rng, dive, floor=1.8, start=0.3, n=24, growth_sd=1e-3, depth_sd=0.010):
-    d = np.linspace(start, start + dive, n)
-    seen = d + rng.normal(0, depth_sd, n)
-    f = DiveFloor()
-    for k in range(n - 1):
-        g = math.log((floor - d[k]) / (floor - d[k + 1])) + rng.normal(0, growth_sd)
-        f.add(k * .25, (k + 1) * .25, (g, growth_sd, 0.0), seen[k], seen[k + 1])
-    return f.floor
+K = np.array([[250.0, 0, 159.5], [0, 250.0, 89.5], [0, 0, 1.0]])
 
 
-@pytest.mark.parametrize('dive', [0.2, 0.4, 0.8])
-def test_the_error_is_the_size_it_says(dive):
-    rng = np.random.default_rng(1)
-    got = [_run(rng, dive) for _ in range(40)]
-    z = [(g.depth_m - 1.8) / g.sigma_m for g in got if g is not None]
-    assert len(z) >= 36
-    assert np.sqrt(np.mean(np.square(z))) < 1.2 and max(map(abs, z)) < 4.0
+def _floor_of(what):
+    """4 x 2.4 m of floor at 1 mm a pixel, about -1 to 1."""
+    x, y = np.meshgrid(np.arange(4000), np.arange(2400))
+    if what == 'nothing':
+        return np.zeros(x.shape, np.float32)
+    if what == 'grain':             # at every size from 1 to 10 cm, and no repeat
+        rng = np.random.default_rng(3)
+        return sum(cv2.resize(rng.normal(0, 0.5, (2400 // c, 4000 // c)).astype(np.float32), (4000, 2400), interpolation=cv2.INTER_CUBIC)
+                   for c in (10, 30, 100))
+    pitch, line = {'tiles': (300, 9), 'mosaic': (25, 5)}[what]
+    return -((x % pitch < line) | (y % pitch < line)).astype(np.float32)
+
+
+def _drawn(what, floor=1.8, top=0.2, dive=0.4, sway=0.05, light=0.0, seconds=6.0, seed=1):
+    """A camera going down over a floor, with light over it that is new in every picture. The speeds are
+    as wrong as the flown ones were (WANDER: 0.007 heights a second, new ten times a second)."""
+    rng, m, under = np.random.default_rng(seed), DiveDepth(K), _floor_of(what)
+    for k in range(int(seconds * 10)):
+        t = k / 10
+        deep, at = top + dive * min(t / (seconds - 1), 1.0), sway * t
+        h = floor - deep
+        mm = 1000 * h / 250.0 / 4               # of floor in a quarter of a pixel: a pixel sees an area
+        big = cv2.warpAffine(under, np.float32([[mm, 0, 2000 + 1000 * at - 640 * mm], [0, mm, 1200 - 360 * mm]]), (1280, 720),
+                             flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
+        glare = cv2.GaussianBlur(rng.normal(0, 1, (180, 320)), (0, 0), 2.0) * 70.0 * light
+        picture = 100 + 25 * cv2.resize(big, (320, 180), interpolation=cv2.INTER_AREA) + glare + rng.normal(0, 1.5, (180, 320))
+        m.add(np.clip(picture, 0, 255).astype(np.uint8), t, np.eye(3), 0.0, deep + rng.normal(0, 0.005))
+        m.went(t, -sway / h + rng.normal(0, 0.007), rng.normal(0, 0.007), 0.0, deep)
+    return m
+
+
+@pytest.mark.parametrize('pattern', ['grain', 'tiles', 'mosaic'])
+@pytest.mark.parametrize('floor', [1.4, 2.5])
+def test_the_floor_is_found_over_anything(pattern, floor):
+    """Square tiles repeat, and a second depth can fit one dive nearly as well (0.95 of the best, seed 1 at
+    1.4 m). Then the answer must be unsure, and never sure of the wrong one."""
+    sure = 0
+    for seed in (1, 2, 3):
+        got = _drawn(pattern, floor, dive=0.7, light=0.3, seed=seed).floor()
+        assert got is None or abs(got.depth_m - floor) < 3 * got.sigma_m, got
+        sure += got is not None and got.sigma_m <= DIVE_SIGMA_FRAC * (got.depth_m - 0.9)
+    assert sure >= 2
+
+
+def test_light_alone_is_not_a_floor():
+    for seed in range(3):
+        got = _drawn('nothing', light=1.0, seed=seed).floor()
+        assert got is None or got.sigma_m > 0.1 * (got.depth_m - 0.6), got
 
 
 def test_a_deeper_dive_is_a_surer_floor():
-    rng = np.random.default_rng(2)
-    small, large = _run(rng, 0.2), _run(rng, 0.8)
+    small, large = (_drawn('grain', dive=d).floor() for d in (0.2, 0.8))
     assert large.sigma_m < 0.5 * small.sigma_m
-    assert abs(large.depth_m - 1.8) < 0.08
 
 
-def test_a_dive_too_small_to_tell_is_not_a_low_floor():
-    """A line fitted through these points reads as little as a tenth of the height."""
-    rng = np.random.default_rng(3)
-    for _ in range(40):
-        g = _run(rng, 0.06, n=8, growth_sd=4e-3)
-        assert g is None or abs(g.depth_m - 1.8) < 3.0 * g.sigma_m
+def test_a_deep_start_reads_the_same_floor():
+    """Heights are counted from where the dive began: counted from the surface, one 3 m down read 50 % too far."""
+    got = _drawn('grain', floor=4.4, top=3.0, dive=0.7).floor()
+    assert got is not None and abs(got.depth_m - 4.4) < min(3 * got.sigma_m, 0.12), got
 
 
-def test_a_break_starts_again_and_keeps_the_best():
-    rng = np.random.default_rng(4)
-    f = DiveFloor()
-    d = np.linspace(0.3, 0.9, 20)
-    for k in range(19):
-        f.add(k, k + 1, (math.log((1.8 - d[k]) / (1.8 - d[k + 1])) + rng.normal(0, 5e-4),
-                         1e-3, 0.0), d[k], d[k + 1])
-    best = f.best
-    f.add(40.0, 41.0, None, 0.9, 0.9)
-    assert f.best == best and len(f._d) == 0
-    f.moved(10.0)                                 # the floor there is another floor
-    assert f.floor.sigma_m > best.sigma_m
+def test_hovering_says_nothing_and_soon_costs_nothing():
+    m = _drawn('grain', dive=0.0, seconds=12.0)
+    assert m.floor() is None and m._seen <= 2 * ENOUGH
+
+
+def test_a_lost_place_starts_again_and_keeps_what_was_said():
+    m = _drawn('grain')
+    said = m.floor()
+    m.went(20.0, 0.0, 0.0, 0.0, 0.6)                # 14 s with no speed
+    assert not m._sums and m.floor() == said
 
 
 # --- the node -------------------------------------------------------------- #
@@ -115,6 +143,12 @@ class _Node(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloorMixin,
         self.said, self.speeds = [], []
         self._dive_on = on
         self._setup_dive()
+        self._setup_still()
+        self._cam, self._control_velocity_enabled, self._intr_wh = 'downward', True, (W, H)
+        self._control_held, self._control_why, self._control_sent = Counter(), '', 0
+        self._say_the_board_waits = lambda t: None
+        self._publish_control_velocity = lambda v, *a: self.told.append((v.vx, v.vy))
+        self.told = []
 
     def get_parameter(self, name):
         return SimpleNamespace(value=False)
@@ -161,6 +195,14 @@ def _dive(node, monkeypatch, top=1.0, speed=0.06, tilt=math.radians(3.0), second
         t = 1000.0 + u
         return SimpleNamespace(stamp=SimpleNamespace(sec=int(t), nanosec=int((t % 1) * 1e9)))
 
+    def seen(u):
+        depth, roll, pitch = pose(u)
+        rays = np.c_[(corners - [W / 2, H / 2]) / F, np.ones(4)] @ (_body(roll, pitch) @ cam).T
+        at = rays[:, :2] / rays[:, 2:] * (FLOOR - depth - node._lens_below_baro) + [speed * u, 0.0]
+        m = cv2.getPerspectiveTransform(corners, np.float32(np.c_[at[:, 1], at[:, 0]] / 0.002 + 1500))
+        img = cv2.warpPerspective(floor, m, (W, H), flags=cv2.INTER_AREA | cv2.WARP_INVERSE_MAP)
+        return np.clip(img + rng.normal(0, 2, img.shape), 0, 255).astype(np.uint8)
+
     for k in range(int(seconds * 100)):
         u = k / 100.0
         clock[0] = 1000.0 + u
@@ -179,27 +221,27 @@ def _dive(node, monkeypatch, top=1.0, speed=0.06, tilt=math.radians(3.0), second
         if k % 5 == 3 and len(late) > 1:           # depth reaches the node 80 ms old
             node._on_state(late.pop(0))
         if k % 4 == 0:
-            rays = np.c_[(corners - [W / 2, H / 2]) / F, np.ones(4)] @ (_body(roll, pitch) @ cam).T
-            drop = FLOOR - depth - node._lens_below_baro
-            at = rays[:, :2] / rays[:, 2:] * drop + [speed * u, 0.0]
-            src = np.float32(np.c_[at[:, 1], at[:, 0]] / 0.002 + 1500)
-            m = cv2.getPerspectiveTransform(corners, src)
-            img = cv2.warpPerspective(floor, m, (W, H), flags=cv2.INTER_AREA | cv2.WARP_INVERSE_MAP)
-            img = np.clip(img + rng.normal(0, 2, img.shape), 0, 255).astype(np.uint8)
+            img = seen(u)
             node._process(img, 1000.0 + u, k)
+        if k % 2 == 0:
+            node._control_velocity_time = time.monotonic()
+            node._still_see(cv2.cvtColor(seen(u), cv2.COLOR_GRAY2BGR), 1000.0 + u)
+            node._still_work()
+            node._dive_work()
 
 
 @pytest.mark.parametrize('top', [1.0, -1.0])
 def test_the_node_finds_the_floor_with_the_wrong_pool_typed_in(top, monkeypatch):
     n = _Node(typed=2.2, spread=0.3, top=top)
     _dive(n, monkeypatch, top=top)
-    f, floor = n._dive.floor, n._dive_floor()
+    floor = n._dive_floor()
     assert floor is not None, n.said[-3:]
     assert floor[0] == pytest.approx(FLOOR, abs=0.05)
-    assert abs(floor[0] - FLOOR) < 3.0 * floor[1] and f.dive_m > 0.3
+    assert abs(floor[0] - FLOOR) < 3.0 * floor[1]
     assert n.height_source() == 'dive'
     # The speed was wrong by the typed pool's height, and is right once it dived.
-    assert np.median([v[0] for v in n.speeds[-5:]]) == pytest.approx(0.06, rel=0.12)
+    for speeds in (n.speeds, n.told):
+        assert np.median([v[0] for v in speeds[-5:]]) == pytest.approx(0.06, rel=0.12)
 
 
 def test_a_floor_nobody_typed_is_found_too(monkeypatch):
@@ -219,4 +261,4 @@ def test_a_sure_pool_depth_is_kept_and_a_wrong_one_is_named(monkeypatch):
 def test_the_switch_turns_it_off(monkeypatch):
     n = _Node(typed=2.2, spread=0.3, on=False)
     _dive(n, monkeypatch, seconds=2.0)
-    assert n._dive.best is None and n.height_source() == 'pool_depth'
+    assert n._dive_best is None and not n._dive_wait and n.height_source() == 'pool_depth'

@@ -4,12 +4,13 @@ the planar-motion and undistortion cases need OpenCV (cv2), imported where used.
 import math
 import pathlib
 
+import cv2
 import numpy as np
 import pytest
 
 from arati_vision.flow.flow_math import (
     height_above_floor, robust_flow,
-    interp_rate, integrate_rate, solve_planar_motion, DistanceAccumulator,
+    interp_rate, integrate_rate, solve_planar_motion, unbend, DistanceAccumulator,
     Intrinsics,
 )
 
@@ -381,3 +382,21 @@ def test_a_stalled_gyro_is_no_gyro():
     from arati_vision.flow.flow_math import integrate_rate
     assert integrate_rate([(0.0, 0.5, 0.2)], 5.0, 5.2) is None
     assert integrate_rate([(0.0, 0.5, 0.2), (0.02, 0.5, 0.2)], 0.0, 0.05) is not None
+
+
+def turned(ax, ay, yaw=0.0):
+    """The camera's axes on the floor's: `ax` and `ay` are the shift of the picture, rad."""
+    a = cv2.Rodrigues(np.array([0.0, -ax, 0.0]))[0] @ cv2.Rodrigues(np.array([ay, 0.0, 0.0]))[0]
+    return a @ cv2.Rodrigues(np.array([0.0, 0.0, -yaw]))[0]
+
+
+def test_a_turn_with_its_bend_out_is_one_shift():
+    """Without `unbend` a tilt about the lens reads long, more sideways than ahead: it was taken for the mount's gain."""
+    dice = np.random.default_rng(0)
+    p = dice.uniform((0, 0), (640, 360), (300, 2))
+    ray = np.c_[(p - (319.5, 179.5)) / 685.0, np.ones(300)] @ turned(0.04, 0.0)
+    q, true = ray[:, :2] / ray[:, 2:] * 685.0 + (319.5, 179.5), 685.0 * math.tan(0.04)
+    raw = solve_planar_motion(p, q, None, 0.12, cx=319.5, cy=179.5)
+    flat = solve_planar_motion(p, unbend(p, q, (true, 0.0), (685.0, 685.0), (319.5, 179.5)), None, 0.12, cx=319.5, cy=179.5)
+    assert raw.dx_px / true > 1.015
+    assert flat.dx_px / true == pytest.approx(1.0, abs=0.002)

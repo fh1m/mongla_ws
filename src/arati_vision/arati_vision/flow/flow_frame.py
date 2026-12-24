@@ -7,8 +7,6 @@ into a velocity, or refuses it. The node's wiring lives in `flow_node.py`.
 """
 import math
 import time
-from collections import deque
-
 
 import cv2
 import numpy as np
@@ -28,39 +26,18 @@ from arati_vision.flow.flow_features import (
     caustic_score,
     detect_corners,
     suppress_caustics,
-    CAUSTIC_NCC_MIN,
-    ChainedTracks,
-    patch_ncc_median,
 )
 from arati_vision.flow.flow_velocity import flow_velocity
-from .same_tile import BEST_S, CLOSE_S, FASTEST, SameTile, repeats
-from .whole_picture import WholePicture
-from .flow_light import READING_SIGMA_PX, FlowLightMixin
+from .flow_still import FlowStillMixin
 from .flow_constants import (_FEATURE_PARAMS, _LK_PARAMS, _MIN_TRACKS, HEADING_MAX_AGE_S,
                              HEIGHT_STALE_S)
 # One bound for "is this position current": the localiser's own (B-126).
 from arati_localization.localization_publish import ODOM_MAX_AGE_S
 
-CONTROL_FLOW_BASELINE_S = 0.12
-CONTROL_FLOW_MAX_BASELINE_S = 0.24
-CONTROL_FLOW_MIN_TRACKS = 20
-# Steps of the chained control tracks, at most this often: 30 Hz was as accurate
-# as 60 Hz on the synthetic floor (0 wrong in every condition), and one step
-# costs 10.9 ms on Kutum, so stepping every frame of a 60 Hz stream would spend
-# 0.65 of a core (measured-bars §133).
-CONTROL_FLOW_STEP_HZ = 30.0
-# The most the hull may turn inside one control baseline: rotation compensation
-# is trusted to this much. So the fastest turn the control channel survives is
-# CONTROL_FLOW_MAX_ROTATION_RAD / CONTROL_FLOW_MAX_BASELINE_S (7.16 deg/s); a
-# mission that turns faster while moving starves the board of flow.
-CONTROL_FLOW_MAX_ROTATION_RAD = 0.03
-CONTROL_FLOW_LOW_MOTION_DISPERSION_PX = 0.5
 
-
-class FlowFrameMixin(FlowLightMixin):
+class FlowFrameMixin(FlowStillMixin):
     """Per-frame tracking and evaluation; mixed into `FlowVelocityNode`."""
 
-    _tile = _near = _apart = None      # same_tile.py, from the first control frame
 
     def _bucketed_corners(self, gray):
         """Corners for the anchor: spread over a grid, quality bar adaptive.
@@ -211,10 +188,6 @@ class FlowFrameMixin(FlowLightMixin):
         asked to match across more displacement than its window can follow.
         """
         self._frame_i += 1
-        if self._tracker_rests(t):
-            self._anchor_gray = None
-            self._refuse('the light on the floor moves, and the tracker follows it')
-            return
         if (self._anchor_gray is None or self._anchor_pts is None
                 or len(self._anchor_pts) < _MIN_TRACKS):
             self._anchor(gray, t)
@@ -339,14 +312,12 @@ class FlowFrameMixin(FlowLightMixin):
         # tile height is always one cycle stale against the frame that used it.
         self._read_the_floor(gray, t)
         self._publish_tracks(nxt, status, t)
-        if self._dive_on:
-            self._dive_interval(track, nxt, status, t)
         self._anchor(gray, t)
         if flow is None:
             self._refuse(f'too few tracks survived forward-backward ({n_used})'
                          if n_used < PLANAR_MIN_POINTS else
                          f'no one motion fits the {n_used} tracks that survived')
-        elif self._light_moves(t) or self._unborne(t):
+        elif self._still_agrees(flow, dt, t) is False:
             self._refuse('the light on the floor moves, and the tracker follows it')
         elif dt > 0.0:
             self._evaluate(flow, disp, dt, t, n_used)
@@ -447,216 +418,25 @@ class FlowFrameMixin(FlowLightMixin):
         self._floor_source = 'survey, no position'
         return 0.5 * (lo + hi)
 
-    def _control_flow_camera(self) -> bool:
-        # Water needs the port rectifier; an explicit medium:=air is the dry
-        # bench, where the air calibration with no port is the exact model, so
-        # the whole chain to the board can be measured against a tape before
-        # any water. The default stays water.
-        model = ((self._medium == 'water' and self._refract is not None) or
-                 self._medium == 'air')
-        return (getattr(self, '_control_velocity_enabled', False)
-                and time.monotonic() - self._control_velocity_time <= 1.5
-                and getattr(self, '_cam', '') == 'downward'
-                and model and not self._cal_problem
-                and self._mid and self._fb_px > 0.0
-                and self._intr is not None)
-
-    def _new_control_anchor(self, gray, t):
-        caustic = (caustic_score(gray) > CAUSTIC_TOPHAT_MAX and
-                   bool(self.get_parameter('caustic_suppression').value))
-        track = suppress_caustics(gray) if caustic else gray
-        return ChainedTracks(track, self._bucketed_corners(track), t), caustic
-
-    def _process_control(self, gray, t) -> None:
-        """A short-baseline measurement with its own anchor for the board.
-
-        The anchor's points are tracked through every processed frame
-        (ChainedTracks), not in one jump to the end of the baseline: one jump of
-        33-55 px gave coherent wrong matches that every gate accepted
-        (tools/studies/synthetic_floor.py, measured-bars). The window slides: once
-        the tracks span the baseline, every step sends the displacement over the
-        last baseline, so the board hears the step rate at the noise of the full
-        window (measured-bars §134).
-        """
-        if not self._control_flow_camera():
-            self._control_anchor = self._whole = None
-            return
-        if self._tile is None:
-            self._tile, self._near = SameTile(), deque(maxlen=6)
-        self._near.append((t, gray))
-        before = self._control_sent
-        self._control_why = 'tracker resting: the light moves'
-        if self._tracker_rests(t):
-            got = self._control_anchor = None
-        else:
-            self._control_why = ''
-            got = self._track_control(gray, t)
-        self._watch_the_picture(gray, t)
-        said = None
-        if got is not None:
-            flow, disp, dt, n_used, fitted = got
-            # A median in a window that turned is not the tracker's word on the shift.
-            turn = self._control_window_turn(t, dt)
-            straight = turn is not None and turn <= CONTROL_FLOW_MAX_ROTATION_RAD
-            said = flow if fitted or straight else None, dt
-            if flow is None or n_used < CONTROL_FLOW_MIN_TRACKS:
-                self._control_why = 'no one motion fits the tracks'
-            elif self._light_moves(t):
-                self._control_why = 'the light moves'
-            elif not self._borne_out(*said):
-                self._control_why = 'the pictures do not bear the tracks out'
-            elif not self._right_tile(gray, flow, dt, t):
-                self._control_why = 'it may be a tile off'
-                self._control_anchor = None
-            else:
-                self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
-        # After the tracker's sample, which must not wait for it.
-        light = self._instead_of_the_tracker(gray, t, said, CONTROL_FLOW_BASELINE_S)
-        if light is not None:
-            flow, rms, t0, t1 = light
-            if self._right_tile(gray, flow, t1 - t0, t1):
-                self._evaluate(flow, rms, t1 - t0, t1, CONTROL_FLOW_MIN_TRACKS, control=True,
-                               rotation_fitted=bool(self.get_parameter('control_flow_turns').value),
-                               sigma_px=READING_SIGMA_PX)
-            else:
-                self._control_why = 'it may be a tile off'
-        if self._control_sent == before and self._control_why:
-            self._control_held[self._control_why] += 1
-        self._say_the_board_waits(t)
-
-    def _close_speed(self, t):
-        """The floor's speed (px/s, the gyro's part out) from the newest picture and one so little
-        before it that no tile can have passed, or None."""
-        t1, b = self._near[-1]
-        t0, a = min(self._near, key=lambda one: abs(t1 - one[0] - BEST_S))
-        dt = t1 - t0
-        if not CLOSE_S[0] <= dt <= CLOSE_S[1] or t1 - t > CONTROL_FLOW_BASELINE_S:
-            return None
-        if self._apart is None:
-            self._apart = WholePicture(CONTROL_FLOW_BASELINE_S)
-        shift, rock = self._apart.between(a, b), self._turn_px(t1, dt)
-        return None if shift is None or rock is None else (np.array(shift) - rock) / dt
-
-    def _right_tile(self, gray, flow, dt, t) -> bool:
-        """Whether a window's flow is the floor's own, and not a tile more or less."""
-        rock, height = self._turn_px(t, dt), self._tile_height or self._fresh_height(time.monotonic())
-        if rock is None or not height:
-            return True                               # `_evaluate` says what is missing
-        px_per_m = self._f_px / height
-        return self._tile.takes(t, (np.array(flow) - rock) / dt, px_per_m, lambda: self._close_speed(t),
-                                lambda: repeats(gray, 2.0 * FASTEST * CONTROL_FLOW_BASELINE_S / 2.0 * px_per_m))
-
-    def _track_control(self, gray, t):
-        """One step of the control tracks: (flow px or None, dispersion px, window s,
-        tracks, turn fitted), or None when this frame ends no window."""
-        anchor = getattr(self, '_control_anchor', None)
-        if anchor is None:
-            self._control_anchor = self._new_control_anchor(gray, t)
-            return None
-        tracks, caustic = anchor
-        if t - tracks.stepped <= 0.0 or t - tracks.stepped > CONTROL_FLOW_MAX_BASELINE_S \
-                or tracks.alive < 2 * CONTROL_FLOW_MIN_TRACKS:
-            # Frames stopped, the clock stepped back, or too few points left for
-            # the next window to keep the minimum after its own losses.
-            self._control_anchor = self._new_control_anchor(gray, t)
-            self._control_why = 'too few points left, or a late picture'
-            return None
-        # On a fixed schedule, not 33 ms after the last step: that waits for the
-        # first frame past it every time, and ran at 21 Hz (measured-bars §134).
-        # A step that falls a whole period behind restarts the schedule rather
-        # than bursting to catch up.
-        due = getattr(tracks, 'due', tracks.started + 1.0 / CONTROL_FLOW_STEP_HZ)
-        if t < due:
-            return None
-        tracks.due = max(due + 1.0 / CONTROL_FLOW_STEP_HZ, t + 0.5 / CONTROL_FLOW_STEP_HZ)
-        track = suppress_caustics(gray) if caustic else gray
-        rock = np.array(self._turn_px(t, t - tracks.stepped) or (0.0, 0.0))
-        tracks.step(track, _LK_PARAMS, self._fb_px, t, rock + self._tile.guess(tracks.stepped, t))
-        window = tracks.window(t - CONTROL_FLOW_BASELINE_S)
-        if window is None:
-            return None
-        t0, points, nxt, status, previous = window
-        dt = t - t0
-        keep = status.reshape(-1).astype(bool)
-        n_used = tracks.alive
-        if n_used < CONTROL_FLOW_MIN_TRACKS:
-            self._control_why = 'too few tracks'
-            return None
-        if caustic and patch_ncc_median(previous, track, points.reshape(-1, 2)[keep],
-                                       nxt.reshape(-1, 2)[keep]) < CAUSTIC_NCC_MIN:
-            self._control_why = 'the patches changed'
-            return None
-        flow = robust_flow(points, nxt, status, min_tracks=CONTROL_FLOW_MIN_TRACKS)
-        disp = flow_dispersion(points, nxt, status)
-        flow, n_used, disp = self._planar_refit(gray, nxt, status, dt, flow, n_used, disp,
-                                               anchor_points=points, record=False, t=t)
-        # A window turning past what a median trusts is kept only when the
-        # rotation fit itself succeeded: its translation is the principal
-        # point's, the turn removed (bead dygp). Never on the median fallback,
-        # and never with no gyro (pitch and roll would go uncompensated).
-        turn = self._control_window_turn(t, dt)
-        fitted = (turn is not None and turn > CONTROL_FLOW_MAX_ROTATION_RAD
-                  and getattr(self, '_planar_ok', False)
-                  and bool(self.get_parameter('control_flow_turns').value))
-        return flow, disp, dt, n_used, fitted
-
-    def _control_window_turn(self, t, dt):
-        """The hull's turn inside the window ending at t, from the gyro, or None."""
-        yaw_rates = [(stamp, abs(rate), 0.0) for stamp, rate in list(self._yaw_rate_buf)]
-        yaw = integrate_rate(yaw_rates, *self._window(t, dt))
-        return None if yaw is None else yaw[0] * dt
-
-    def _evaluate(self, flow, disp, dt, t, n_used, *, control=False,
-                  rotation_fitted=False, sigma_px=0.0) -> None:
+    def _evaluate(self, flow, disp, dt, t, n_used) -> None:
         ok, why = self._scale_ready()
         if not ok:
-            if control:
-                self._control_why = why
-            else:
-                self._refuse(why)
+            self._refuse(why)
             return
 
         # Recomputed every frame from a FRESH depth, never held: when depth
         # stops arriving the height goes with it (B10).
-        h = self._fresh_height(time.monotonic())
-        if not control:
-            self._last_height = h
+        h = self._last_height = self._fresh_height(time.monotonic())
         # The floor's own answer, when it has one. Preferred over the
         # pool-depth path because it is a direct measurement of the quantity we
         # actually need, with no `pool_depth_m` in it -- and because when the
         # two disagree the one derived from an unmeasured constant is the one
         # to doubt. Falls back silently; a floor without tiles is the common
         # case and not an error.
-        tile_fresh = (self._tile_height is not None and
-                      0.0 <= t - getattr(self, '_tile_height_stamp', -math.inf) <= HEIGHT_STALE_S)
-        if self._tile_height is not None and (not control or tile_fresh):
+        if self._tile_height is not None:
             h = self._tile_height
         if h is None:
-            if control:
-                self._control_why = 'no fresh depth'
-            else:
-                self._refuse('no fresh depth, so no height above the floor')
-            return
-        # A surveyed floor with a fresh fix, a floor measured by a dive, a direct
-        # tile-height read, or a
-        # known pool-depth range supplies metric scale. A guessed constant
-        # with no uncertainty can still feed the existing visualization.
-        control_scale = (tile_fresh or
-                         getattr(self, '_floor_source', '') in ('survey', 'dive', 'tiles') or
-                         (getattr(self, '_floor_source', '') == 'pool_depth' and
-                          getattr(self, '_range_sigma_m', 0.0) > 0.0))
-        control_flow = (control and self._control_flow_camera() and control_scale and
-                        0.02 <= dt <= CONTROL_FLOW_MAX_BASELINE_S and
-                        n_used >= CONTROL_FLOW_MIN_TRACKS)
-        if control_flow and not rotation_fitted:
-            # The rotation fit measured the turn from the image itself; the median
-            # path trusts compensation only to this much turn.
-            turn = self._control_window_turn(t, dt)
-            control_flow = turn is not None and turn <= CONTROL_FLOW_MAX_ROTATION_RAD
-        if control and not control_flow:
-            self._control_why = ('no measured floor' if not control_scale else
-                                 'the gyro is late' if self._control_window_turn(t, dt) is None else
-                                 'the hull turns faster than the median holds')
+            self._refuse('no fresh depth, so no height above the floor')
             return
 
         # The MEAN rate over the baseline, not a midpoint sample: with an
@@ -676,11 +456,8 @@ class FlowFrameMixin(FlowLightMixin):
         else:
             # Uncompensated flow is not "slightly worse", it is a different
             # quantity: at 0.6 rad/s the rotational term alone is ~200 px.
-            if control:
-                self._control_why = 'the gyro is late'
-            else:
-                why = rate_coverage(list(self._rate_buf), *self._window(t, dt))
-                self._refuse(f'gyro does not cover this interval: {why}')
+            why = rate_coverage(list(self._rate_buf), *self._window(t, dt))
+            self._refuse(f'gyro does not cover this interval: {why}')
             return
 
         # The gains carry the sign, so the residual is measured minus fitted.
@@ -700,34 +477,15 @@ class FlowFrameMixin(FlowLightMixin):
             pitch_rate=-top * self._gy * pitch_rate,
             roll_rate=-top * self._gx * roll_rate,
             dispersion_px=disp,
-            # The board's samples carry the gyro's remainder in their covariance
-            # (`_model_variance`), so a rocking hull is measured less surely instead
-            # of not at all: one that starts a leg in moving water has little else.
-            rot_fraction_max=math.inf if control else self._rot_max,
+            rot_fraction_max=self._rot_max,
             min_net_flow_px=self._min_flow,
-            max_dispersion_ratio=self._max_disp,
-            low_motion_dispersion_px=(CONTROL_FLOW_LOW_MOTION_DISPERSION_PX
-                                      if control_flow and dt >= CONTROL_FLOW_BASELINE_S
-                                      else None))
+            max_dispersion_ratio=self._max_disp)
 
         if not v.ok:
-            if control:
-                self._control_why = v.reason.split('(')[0].strip()
-            else:
-                self._refuse(v.reason)
-            return
-
-        if control:
-            self._watch_turn(v, h, t, rates)
-            variance = self._model_variance(v, h, rates=(pitch_rate, roll_rate),
-                                           tile_height=tile_fresh)
-            fit = (h * sigma_px / (self._f_px * dt)) ** 2
-            variance = tuple(one + fit for one in variance)
-            self._publish_control_velocity(v, t, n_used, disp, h, dt, variance)
+            self._refuse(v.reason)
             return
         self._cross_check_yaw(t, dt)
-        if self._dive_on:
-            self._dive.moved(math.hypot(v.vx, v.vy) * dt)
+        self._dive_moved(math.hypot(v.vx, v.vy) * dt)
         self._n_ok += 1
         quality = self._quality(v, n_used, disp)
         self._last_quality = quality

@@ -44,7 +44,7 @@ so each part can be read alone:
     flow_checks.py     every check that may refuse a frame
     turn_witness.py    how much of the hull's turn the gyro correction leaves in
     flow_floor.py      what the floor says: tile-grid heading, lane lines
-    flow_dive.py       the floor's depth, measured on the way down (dive_floor.py)
+    flow_dive.py       the floor's depth, measured on the way down (dive_depth.py)
     flow_publish.py    every topic written, and the periodic log
     flow_constants.py  the measured constants, each in measured-bars.md
 """
@@ -212,8 +212,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
                                      img_qos)
         self.create_subscription(Vector3Stamped, '/arati/imu_rates',
                                  self._on_rates, 50)
-        if self._dive_on:
-            self.create_subscription(Imu, '/arati/imu', self._on_attitude, 50)
+        self.create_subscription(Imu, '/arati/imu', self._on_attitude, 50)
         self.create_subscription(AratiState, '/arati/state', self._on_state,
                                  10)
         from arati_interfaces.msg import LocalizationState
@@ -334,7 +333,10 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._stop = threading.Event()
         self._worker = threading.Thread(target=self._flow_loop, daemon=True,
                                         name='flow')
+        self._setup_still()
         self._worker.start()
+        self._still_worker.start()
+        self._dive_worker.start()
 
         ok, why = self._scale_ready()
         if self._intr is not None:
@@ -471,7 +473,6 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
                                                int(gray.shape[0]))):
                     continue
                 self._process(gray, t, seq)
-                self._process_control(gray, t)
             except Exception as exc:            # never let the thread die
                 if not self.context.ok():
                     return          # the node shut down mid-frame: a stop, not a fault
@@ -504,6 +505,8 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._slot_evt.set()
         try:
             self._worker.join(timeout=1.0)
+            self._still_worker.join(timeout=1.0)
+            self._dive_worker.join(timeout=1.0)
         except Exception:
             pass
         return super().destroy_node()

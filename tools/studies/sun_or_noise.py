@@ -25,15 +25,16 @@ import sys
 import cv2
 import numpy as np
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'src' / 'arati_vision'))
+HERE = pathlib.Path(__file__).resolve()
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / 'src' / 'arati_vision')]
 
-from arati_vision.flow.flow_constants import _LK_PARAMS  # noqa: E402
 from arati_vision.flow.flow_features import (  # noqa: E402
-    CAUSTIC_NCC_MIN, CAUSTIC_TOPHAT_MAX, ChainedTracks, caustic_score, detect_corners,
+    CAUSTIC_NCC_MIN, CAUSTIC_TOPHAT_MAX, caustic_score, detect_corners,
     patch_ncc_median, suppress_caustics)
 from arati_vision.flow.flow_math import solve_planar_motion  # noqa: E402
+from synthetic_floor import track  # noqa: E402
 
-W, H, FB_PX, MIN_TRACKS = 640, 360, 2.0, 20
+W, H, MIN_TRACKS = 640, 360, 20
 DIM = ((1.0, 0.0), (0.7, 4.0), (0.5, 8.0), (0.3, 6.0), (0.3, 12.0))     # light, noise added
 FIRST_LINE = 0.07
 
@@ -73,10 +74,8 @@ def shift(frames, sunny: bool):
     points = detect_corners(frames[0], want=80)
     if points is None or len(points) < MIN_TRACKS:
         return None
-    tracks = ChainedTracks(frames[0], points, 0.0)
-    for f in frames[1:]:
-        tracks.step(f, _LK_PARAMS, FB_PX)
-    a, b, status = tracks.pairs()
+    a = points
+    b, status = track(frames, points)
     keep = status.reshape(-1).astype(bool)
     if keep.sum() < MIN_TRACKS or (sunny and patch_ncc_median(
             frames[0], frames[-1], a.reshape(-1, 2)[keep], b.reshape(-1, 2)[keep]) < CAUSTIC_NCC_MIN):

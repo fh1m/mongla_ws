@@ -541,10 +541,6 @@ class SrotTelemetry:
             voltage = math.nan            # a floating pin is absence (battery_trusted)
         return {'voltage': voltage, 'current': current}
 
-    def get_statustext(self):
-        st = self._statustext()
-        return st or None
-
     def get_angular_rates(self, att_msg=None):
         """Body-frame angular rates (rad/s) from ATTITUDE:
         {'roll_rate','pitch_rate','yaw_rate','age_s'} or None. The manager's
@@ -564,8 +560,7 @@ class SrotTelemetry:
         This field was already parsed and read by exactly one caller -- the
         unplanned-reboot detector -- and thrown away everywhere else. It is the
         jitter-free time base the flow pipeline needs; `flow_timing.ClockMap`
-        maps it onto host time (the board does not implement MAVLink TIMESYNC:
-        0 of 12 requests answered, measured).
+        maps it onto host time.
 
         `board_ms` is None when the field is absent, never 0 -- absence is not
         the boot instant.

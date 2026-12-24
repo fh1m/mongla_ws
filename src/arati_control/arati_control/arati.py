@@ -63,6 +63,7 @@ def _wrap_deg(d):
     return (d + 180.0) % 360.0 - 180.0
 
 
+START_AGAIN_S = 3.0        # how long a measured leg is asked for again while the board waits for a camera speed
 HOLD_REPORT_GAP_S = 0.35   # PH_V comes at 10 Hz; a longer silence is a hold not reported
 
 
@@ -338,9 +339,16 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, DriveVerb):
 
     def move_distance(self, target, target_name='surge', speed_mps=0.2, timeout=30.0,
                       turn_deg=0.0, on_progress=None):
-        res = self._board('move_distance', on_progress, target=target,
-                          target_name=target_name, speed_mps=speed_mps, timeout=timeout,
-                          turn_deg=turn_deg)
+        # The board turns a leg down when the newest camera speed is a moment too old. The next one
+        # comes 70 ms later, so ask again for a while: nothing has moved yet.
+        until = time.monotonic() + START_AGAIN_S
+        while True:
+            res = self._board('move_distance', on_progress, target=target,
+                              target_name=target_name, speed_mps=speed_mps, timeout=timeout,
+                              turn_deg=turn_deg)
+            if 'fresh velocity)' not in res.message or time.monotonic() > until or self._abort_fn():
+                break
+            time.sleep(0.1)
         if not getattr(res, 'success', True):
             res.message = f'{res.message}; {self._flow_diagnosis()}'
         return res

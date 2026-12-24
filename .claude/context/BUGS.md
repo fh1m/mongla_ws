@@ -1871,10 +1871,11 @@ such a box, and `fix_position` leaves it out. `test_a_prop_fix_is_the_hulls_plac
 The tracker follows the bright lines sun and waves paint on the floor, and agrees with itself about them: a hull at
 rest read 0.3 to 0.4 m/s at full quality, and the pre-check refused every measured leg. A second reading of the whole
 picture overrules it now, through turns too, and a tracker once caught is not believed for 30 s
-(`flow/whole_picture.py`, `flow/flow_light.py`, measured-bars 154). `test_flow_moving_light.py`. A floor with grain weaker
+(measured-bars 154). A floor with grain weaker
 than the camera's noise gave no reading, so nothing caught the tracker there. **Fixed the same way** (158): it is read by the
-detail that carries it, and where even that fails the tracker's sample goes out only if the pictures bear it out
-(`flow/light_witness.py`).
+detail that carries it, and where even that fails the tracker's sample goes out only if the pictures bear it out.
+**Since 2026-12-24** the board no longer hears a tracker at all: `flow/still_floor.py` reads what stays still while the
+light moves (measured-bars 164). `test_still_floor.py`.
 
 ### B-192: the flare task could not touch a flare `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 
@@ -1895,15 +1896,44 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-208: a measured leg was refused or lost for one late camera speed `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+Three limits, each younger than the 400 ms the board accepts a speed at. A leg began only on a speed under 250 ms old, in two layers, and said nothing
+when it did not; ours are 130 to 190 ms old when they come, one every 70 ms. Under way it ended after 0.4 s of silence or 5 cm of way, once with the place known to
+15 mm. Now it starts on any speed the board takes (srot #264) and rides out up to 1 s while its own uncertainty allows (srot #263). The
+host asks again for a leg or for `POS_HOLD` that was turned down for this, for 3 s and for the mode's own timeout.
+`test_fused_distance.cpp`, `test_a_leg_refused_for_one_late_speed_is_asked_for_again`.
+
+### B-207: a leg was called lost for "no attitude" when the hull had only rolled `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+The board gave up a measured leg past 9.7 degrees of roll, pitch or heading error. A thruster that stalled as it started rolled the hull
+12 degrees and ended a 2 m leg after 0.1 m. Now 30 and 20 degrees, and a tip-over has its own name (srot #262). `test_fused_distance.cpp`.
+
+### B-206: every measured leg past about two metres ended as "distance unsure" `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+The board allowed 50 mm of doubt whatever the leg's length, and errors add up along it. Now 5 % of the way covered and never under 5 cm
+(srot #261). `test_long_leg.cpp`. On floors without tiles the typed pool's own range was claimed as speed error too, four times the real
+one; the dive measures the depth there now (measured-bars 164).
+
+### B-205: after a dive the floor's speed was told in the height the hull began at `REPRODUCED 2026-12-24` **FIXED BEFORE IT LANDED**
+
+24 % low after half a metre, and as sure as ever. `test_the_speed_is_right_all_the_way_down_a_dive`.
+
+### B-204: a blank picture read as a hull at rest `REPRODUCED 2026-12-24` **FIXED BEFORE IT LANDED**
+
+With no detail at all, what the reader compared was the arithmetic's own rounding. A picture with none is dropped (`flow/still_floor.py`, `BLANK`).
+`test_stationary_control_flow_is_measured_and_a_covered_lens_publishes_nothing`.
+
 ### B-203: one crossing of two joints gave a speed up to 9 cm/s wrong, and said it was sure `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
-A crossing looks the same when it grows round itself, so `flow/joints.py` traded growth for a shift. The fit is now told the growth
-the depth sensor saw and the turn the gyro saw. measured-bars 163. `test_joints.py`.
+A crossing looks the same when it grows round itself, so the speed read from the joints traded growth for a shift. The fit was told the
+growth the depth sensor saw and the turn the gyro saw (measured-bars 163). Speeds come from `flow/still_floor.py` now (164).
 
 ### B-202: over a floor that repeats, the board was sent speeds a whole tile off `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
 Over 25 mm mosaic 9 to 23 % of the speeds were 20 to 80 cm/s wrong. `bottom-tracking.md` had called it no risk at our speeds.
-`flow/same_tile.py`, measured-bars 162. `test_same_tile.py`.
+Checked on two close pictures first (measured-bars 162); now by comparing pairs of many ages, which a wrong tile cannot all fit
+(`flow/still_floor.py`, 164). `test_still_floor.py`.
 
 ### B-201: a crash in a Batighor viewer stopped the whole launch, the manager included `REPRODUCED 2026-12-24` **FIXED IN HOST TESTS**
 

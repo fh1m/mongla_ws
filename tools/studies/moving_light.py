@@ -1,21 +1,16 @@
 #!/usr/bin/env python3
-"""Whose speed is right when the sun moves on the floor: the tracker's or the whole picture's?
+"""Whose speed is right when the sun moves on the floor: the tracker's or the floor reading's?
 
-Two ways, both through the shipped functions (ChainedTracks and WholePicture + LightWatch).
+The tracker is the one that fed the board until 2026-12-24 (`synthetic_floor.control_flow`), the
+reading is the shipped StillFloor, over floors drawn here with the
+hull's motion known, lit by light bent through a moving water surface: rays through 40 waves of every
+length from 6 cm to 1 m, each at its own real speed, with the sun's half degree. The camera is soft,
+noisy and JPEG-compressed. Then the traps: a fixed sensor pattern, weak grain, small repeating tiles,
+turning, and no sun at all. Wrong is over 2 cm/s off. The hull sways 2 mm throughout, and a "still" run
+glides to a stop first. Real footage under water is tools/studies/still_floor_on_aqualoc.py.
 
-  drawn   Floors with the hull's motion known, lit by light bent through a moving water surface:
-          rays through 40 waves of every length from 6 cm to 1 m, each at its own real speed, with
-          the sun's half degree. The camera is soft, noisy and JPEG-compressed. Then the traps: a
-          fixed sensor pattern, weak grain, small repeating tiles, turning, and no sun at all.
-          Wrong is over 2 cm/s off. The hull sways 2 mm throughout, and a "still" run glides to a
-          stop first.
-  clips   Real footage looking down. The truth is features matched over 0.53 s at full size: light
-          on the floor does not live that long, the floor does. Kept only when the two halves of
-          the gap add up to it. Scored on the summed shift of four windows, px at 640 wide.
-
-    python3 tools/studies/moving_light.py                      # drawn, every case, minutes
+    python3 tools/studies/moving_light.py                      # every case, minutes
     python3 tools/studies/moving_light.py --only sun,'no sun'
-    python3 tools/studies/moving_light.py --clips CLIP [CLIP ...]
     python3 tools/studies/moving_light.py --self-test
 """
 import argparse
@@ -30,12 +25,11 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import synthetic_floor as sf  # noqa: E402
 
-from arati_vision.flow.light_witness import LightWitness  # noqa: E402
-from arati_vision.flow.whole_picture import LightWatch, WholePicture  # noqa: E402
+from arati_vision.flow.flow_still import FRESH_S  # noqa: E402
+from arati_vision.flow.still_floor import Pace, StillFloor  # noqa: E402
 
 HZ, WINDOW, HEIGHT_M, WATER_M = 30.0, 4, 0.9, 1.6
 DT = WINDOW / HZ
-CM_S = 100.0 * HEIGHT_M / sf.F_PX / DT          # cm/s for one pixel a window
 SUN = dict(blur=1.2, noise=4.0, slope=0.05)
 SHADE = dict(blur=1.2, noise=4.0, slope=0.0)
 CASES = {
@@ -141,44 +135,44 @@ def film(kind, case, spread, speed, rng, frames=28):
 
 
 def answers(frames, yaw=0.0):
-    """Per window: the tracker's px shift, the same when the picture bears it out, the whole
-    picture's, and what the board is told, or None. `yaw` is what the gyro says the picture turns at, rad/s, x toward y."""
-    whole, watch, read, out = WholePicture(sf.CONTROL_FLOW_BASELINE_S), LightWatch(), {}, []
-    witness, middle = LightWitness(), ((sf.W - 1) / 2, (sf.H - 1) / 2)
-    turn = lambda t0, t: yaw * (t - t0)  # noqa: E731
-    for k, f in enumerate(frames):
-        read[k] = whole.step(f, k / HZ, None, turn, middle)
-    kept = iter(enumerate(frames))
-    for k in range(0, len(frames) - WINDOW, WINDOW):
-        got, _ = sf.control_flow(frames[k:k + WINDOW + 1], DT, 1.0, chained=True)
-        px = None if got is None else (-got[1] * sf.F_PX * DT, got[0] * sf.F_PX * DT)
-        r = read[k + WINDOW]
-        shift = None if r is None else (r.dx, r.dy)
-        t = (k + WINDOW) / HZ
-        for n, f in kept:
-            witness.see(f, n / HZ)
-            if n == k + WINDOW:
-                break
-        borne = px is not None and witness.bears_out(px, DT, turn, middle)
-        use = r is not None and watch.judge(r, px, DT)
-        trusted = px if borne and not watch.doubts(t) else None
-        out.append((px, px if borne else None, shift, shift if use or trusted is None else trusted))
+    """For the end of each window: the tracker's speed and the floor reading's, each (heights a second ahead and right, from, to) or None. `yaw`: the picture's turn, rad/s, x toward y."""
+    k = np.array([[sf.F_PX / 2, 0, sf.W / 4 - 0.5], [0, sf.F_PX / 2, sf.H / 4 - 0.5], [0, 0, 1.0]])
+    still, pace, say, out = StillFloor(k), Pace(), None, []
+    for n, f in enumerate(frames):
+        t = n / HZ
+        if pace.wants(t):
+            still.add(cv2.resize(f, (sf.W // 2, sf.H // 2), interpolation=cv2.INTER_AREA), t, np.eye(3), -yaw * t, HEIGHT_M)
+        if n % 2 == 0:
+            got = still.sure()
+            say = say if got is None else (got.y, -got.x, got.t0, got.t)
+        if n and n % WINDOW == 0:
+            flow, _ = sf.control_flow(frames[n - WINDOW:n + 1], DT, 1.0)
+            tracked = None if flow is None else (*flow[:2], t - DT, t)
+            read = say if say is not None and t - say[3] <= FRESH_S else None
+            out.append((tracked, read))
     return out
+
+
+def off(said, where, mirrored=False):
+    """How far off (cm/s) a speed is from the hull's own over the same time."""
+    if said is None:
+        return None
+    ahead, right, t0, t = said
+    at, yaw, k = np.array([w[0] for w in where]), [w[1] for w in where], np.arange(len(where)) / HZ
+    d = np.array([np.interp(t, k, at[:, i]) - np.interp(t0, k, at[:, i]) for i in (0, 1)]) / (t - t0) / HEIGHT_M
+    mid = np.interp((t0 + t) / 2, k, yaw)
+    truth = -math.sin(mid) * d[0] + math.cos(mid) * d[1], math.cos(mid) * d[0] + math.sin(mid) * d[1]
+    return 100 * HEIGHT_M * math.hypot((-ahead if mirrored else ahead) - truth[0], right - truth[1])
 
 
 def drawn(job):
     name, kind, spread, speed, seed = job
     frames, where = film(kind, CASES[name], spread, speed, np.random.default_rng(seed))
-    rows = []
-    for k, three in enumerate(answers(frames, math.radians(CASES[name].get('yaw', 0.0)))):
-        (a, y0), (b, y1) = where[k * WINDOW], where[(k + 1) * WINDOW]
-        mid, d = (y0 + y1) / 2, (b - a) * sf.F_PX / HEIGHT_M
-        fwd, right = -math.sin(mid) * d[0] + math.cos(mid) * d[1], math.cos(mid) * d[0] + math.sin(mid) * d[1]
-        rows.append([None if s is None else CM_S * math.hypot(s[0] + right, s[1] - fwd) for s in three])
-    return name, kind, rows
+    return name, kind, [[off(one, where) for one in both]
+                        for both in answers(frames, math.radians(CASES[name].get('yaw', 0.0)))]
 
 
-WHO = ('tracker', 'tracker, borne out', 'whole picture', 'together')
+WHO = ('tracker', 'floor reading')
 
 
 def run_drawn(names, seeds, jobs, first=0):
@@ -200,73 +194,11 @@ def run_drawn(names, seeds, jobs, first=0):
     return got
 
 
-def matched(a, b):
-    """The middle's shift from full-size `a` to `b` by features, px at 640 wide, or None."""
-    sift = cv2.SIFT_create(6000, contrastThreshold=0.02)
-    (ka, da), (kb, db) = sift.detectAndCompute(a, None), sift.detectAndCompute(b, None)
-    if da is None or db is None or len(kb) < 2:
-        return None
-    good = [m[0] for m in cv2.BFMatcher().knnMatch(da, db, k=2)
-            if len(m) == 2 and m[0].distance < 0.75 * m[1].distance]
-    if len(good) < 25:
-        return None
-    fit, inliers = cv2.estimateAffinePartial2D(np.float32([ka[m.queryIdx].pt for m in good]),
-                                               np.float32([kb[m.trainIdx].pt for m in good]),
-                                               ransacReprojThreshold=2.5)
-    if fit is None or inliers.sum() < 25 or inliers.mean() < 0.15:
-        return None
-    mid = np.float32([[[640, 360]]])
-    return (cv2.transform(mid, fit) - mid)[0, 0] / 2
-
-
-def clip(job):
-    path, start = job
-    cv2.setNumThreads(1)
-    cap = cv2.VideoCapture(path)
-    hop, small, big = max(1, round((cap.get(cv2.CAP_PROP_FPS) or 30.0) / HZ)), [], []
-    cap.set(cv2.CAP_PROP_POS_FRAMES, start)
-    for k in range(4 * WINDOW * hop + 1):
-        ok, frame = cap.read()
-        if not ok:
-            return None
-        if k % hop == 0:
-            grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-            small.append(cv2.resize(grey, (sf.W, sf.H), interpolation=cv2.INTER_AREA))
-            if len(small) % (2 * WINDOW) == 1:
-                f = cv2.resize(grey, (1280, 720), interpolation=cv2.INTER_AREA).astype(np.float32)
-                big.append(np.clip(128 + 300 * (f / np.maximum(cv2.GaussianBlur(f, (0, 0), 4), 4) - 1),
-                                   0, 255).astype(np.uint8))
-    truth, first, second = matched(big[0], big[2]), matched(big[0], big[1]), matched(big[1], big[2])
-    if truth is None or first is None or second is None or math.hypot(*(first + second - truth)) > 1.5:
-        return None
-    three = answers(small)
-    return ([None if any(a[w] is None for a in three)
-             else math.hypot(*(np.sum([a[w] for a in three], axis=0) - truth)) for w in range(len(WHO))],
-            sf.caustic_score(small[0]))
-
-
-def run_clips(paths, starts, jobs):
-    for path in paths:
-        cap = cv2.VideoCapture(path)
-        last = cap.get(cv2.CAP_PROP_FRAME_COUNT) - 1.2 * (cap.get(cv2.CAP_PROP_FPS) or 30.0)
-        with ProcessPoolExecutor(jobs) as pool:
-            rows = [r for r in pool.map(clip, [(path, int(s)) for s in np.linspace(0, max(last, 0), starts)])
-                    if r is not None]
-        print(f'\n{pathlib.Path(path).name}: {len(rows)} of {starts} runs have a truth, sun score '
-              f'{np.median([r[1] for r in rows]) if rows else math.nan:.3f}')
-        for w, who in enumerate(WHO):
-            e = np.array([r[0][w] for r in rows if r[0][w] is not None])
-            if len(e):
-                print(f'  {who:14s} whole run answered {len(e):3d}, off by {np.median(e):4.1f} px median, '
-                      f'{np.percentile(e, 90):4.1f} at the 90th, over 3 px {np.mean(e > 3):4.0%}', flush=True)
-
-
 def self_test() -> int:
     """The scorer must call a mirrored reading wrong and a right one right."""
-    frames, where = film('grain', SHADE, 0.4, 0.3, np.random.default_rng(1), frames=2 * WINDOW + 1)
-    three = answers(frames)[0]
-    ahead = (where[WINDOW][0] - where[0][0])[1] * sf.F_PX / HEIGHT_M
-    right, mirrored = abs(three[2][1] - ahead) * CM_S, abs(-three[2][1] - ahead) * CM_S
+    frames, where = film('grain', SHADE, 0.4, 0.3, np.random.default_rng(1), frames=6 * WINDOW + 1)
+    said = answers(frames)[-1][1]
+    right, mirrored = off(said, where), off(said, where, mirrored=True)
     print(f'as read {right:.2f} cm/s off, mirrored {mirrored:.1f}')
     ok = right < 2.0 < mirrored
     print('self-test', 'PASS' if ok else 'FAIL')
@@ -276,8 +208,6 @@ def self_test() -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--only', default='', help='comma list of drawn cases')
-    ap.add_argument('--clips', nargs='+', help='real footage looking down, instead of drawn floors')
-    ap.add_argument('--starts', type=int, default=60, help='runs per clip')
     ap.add_argument('--seeds', type=int, default=2)
     ap.add_argument('--first-seed', type=int, default=0, help='floors and waves not seen before')
     ap.add_argument('--jobs', type=int, default=8)
@@ -286,9 +216,6 @@ def main() -> int:
     cv2.setNumThreads(1)
     if a.self_test:
         return self_test()
-    if a.clips:
-        run_clips(a.clips, a.starts, a.jobs)
-        return 0
     names = [c.strip() for c in a.only.split(',') if c.strip()] or list(CASES)
     unknown = [c for c in names if c not in CASES]
     if unknown:

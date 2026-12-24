@@ -42,7 +42,7 @@ def _floor(height, *, turn=0.0, shift=(0.03, 0.05), lane=None, skip=(), extra=()
 
 
 def _read(im, height=1.0):
-    return Joints(0.0).tiles(im, (F, F), ((W - 1) / 2, (H - 1) / 2), height)
+    return Joints().tiles(im, (F, F), ((W - 1) / 2, (H - 1) / 2), height)
 
 
 @pytest.mark.parametrize('height', [0.62, 0.9, 1.2, 1.5])

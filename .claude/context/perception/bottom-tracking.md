@@ -78,30 +78,16 @@ we have not measured.
    89 of 91 windows on a dim floor. **Fixed**: that is now no flow.
    Dim, noisy floors then gave no speed because the sun check took the noise for sunlight.
    **Fixed** (§145): real shaded clips darkened to 0.3 of the light answer in every run, was 15 %.
-6. **Caustics** win the RANSAC vote with the light field's motion: a hull at rest read 0.4 m/s
-   in the rehearsal, and no measured leg could be flown. **Fixed in rehearsal** (§154,
-   `flow/whole_picture.py`): a second reading takes the shift from the whole picture, every
-   detail size counted the same, because sunlight has no detail finer than the sun's own
-   blurred disc and the floor has. It overrules the tracker when the two disagree, through
-   turns too, and answers nothing rather than guess. Where it has no answer, the tracker is believed
-   only when the earlier pictures, carried along by what it says, match the new one (§158,
-   `flow/light_witness.py`). On real sunlit clips the gain is small
-   and few windows have a truth. Open: outdoor footage with a still hull (4ch.6), and water.
-   **Objects on the floor** are nearer, so they move faster in the picture, and the fit followed them
-   when they held most of the points. **Fixed** (§143): when the view is two flat planes the
-   farther one is measured, about 10 times fewer wrong windows on rendered props.
-   `floor_under_objects:=false` turns it off. A prop that hides the floor completely still
-   gives the prop's speed.
-   **Big plain tiles** have few corners, and close to the floor there was no speed at all. **Fixed in simulation** (§160,
-   `flow/joints.py`): all the joints in the picture are fitted at once. The same section takes out the extra shift a turn
-   gives the picture's edges, which the gyro gains used to stand in for; they are -1.0 now, in air and in water.
-7. **A floor that repeats** (mosaic, bricks) gave speeds a whole tile off. **Fixed in simulation** (§162, `flow/same_tile.py`):
-   a sudden change of speed is checked on two pictures taken so close together that no tile can have passed. It needs the
-   camera's own rate; at 30 pictures a second it is silent instead.
-8. **A dark sheet laid on the floor** has nothing to track. In shade its creases give the speed (§163, `Joints(light=True)`).
-   In sun nothing does, and the board carries the leg on its own model for up to 3 s.
-9. **The height** multiplies all of it. In order of trust, whichever is tightest: the tiles' joints (§161, `flow/tile_pitch.py`,
-   needs `tile_m`: tape the distance between the joints that run **unbroken**), a dive (§140, needs nothing typed), the course's
+6. **Moving light, objects, plain tiles, mosaic, cloth.** Each defeated the corner tracker in its own way, and each got its own
+   repair (§143, §154, §158, §160, §162, §163). **Replaced by one reader** (§164, `flow/still_floor.py`): sunlight on a floor forgets
+   itself in about 25 ms and the floor does not, so pictures are compared only when they are 40 ms or more apart, for every speed the
+   hull could have. What stays still adds up at one speed. It assumes nothing about the floor and the board hears nothing else.
+   The speeds for the localization filter (`/velocity`) still come from the tracker.
+7. **What still gives no speed:** a floor with nothing on it that stays, which is silence and not a wrong number; the board then
+   carries the leg on its own model for up to 3 s. Marks fixed to the camera itself (specks on the port, the housing's edge) can
+   still read as a hull at rest: open.
+8. **The height** multiplies all of it. In order of trust, whichever is tightest: the tiles' joints (§161, `flow/tile_pitch.py`,
+   needs `tile_m`: tape the distance between the joints that run **unbroken**), a dive (section 7, needs nothing typed and no tiles), the course's
    surveyed floor at a known position (`start_at`), the typed pool depth. A tile height outside the pool's own depths is refused.
 
 ## 4. When the camera drops: dead reckoning on the board (4ch.9 to 4ch.17)
@@ -154,12 +140,9 @@ rather than one sample per window and a fresh anchor (7.4 Hz). Each sample is
 as quiet as before; consecutive ones overlap, so they are not independent
 evidence (measured-bars §134).
 
-**Through turns and arcs.** A window turning more than 0.03 rad used to be
-refused, so the board coasted on its model through every turn and arc (a third of
-a mission with a turn and an arc). It is now kept when the node's rotation fit
-succeeded: the translation of the principal point with the turn removed, turned
-back to the window's middle heading. `control_flow_turns:=false` restores the
-refusal for an A/B on the water day (measured-bars §135, bead dygp).
+**Through turns and arcs.** Each picture is turned back by the gyro before it is compared, so a turning
+hull is measured like a still one (measured-bars §164; drawn at 30 degrees a second). The board keeps a
+measured leg up to 30 degrees of roll or pitch and 20 degrees off its heading (srot #262).
 
 **Does the board take the flow?** Sent is not accepted, and accepted is not
 delivered. The board's receiver counts `VEL_OK` and `VEL_REJ` (accepted, refused),
@@ -302,19 +285,19 @@ as ambiguous (bead 4ch.24). The wet sd and timing are measured on the day
 ## 7. The floor, measured on the way down
 
 Every speed and distance is multiplied by the height above the floor, and the floor's depth was
-a number somebody typed. A dive measures it: the floor grows in the picture as 1/height while
-the barometer counts the metres, and only one floor depth fits both (`flow/dive_floor.py`, fed
-by `flow/flow_dive.py`; the numbers are measured-bars section 140).
+a number somebody typed. A dive measures it: a picture taken deeper shows the floor larger, by an amount that
+depends only on how far the floor is. Every picture of the dive is laid over those taken at other depths, once for each
+depth the floor could have, and at the true one the floor adds up (`flow/dive_depth.py`, fed by `flow/flow_dive.py`;
+the numbers are measured-bars section 164). It needs no tiles, no lines and no typed depth.
 
-- It runs by itself whenever the depth is changing (over 0.04 m/s). `dive_floor: false` under
-  `nodes: arati_flow_velocity:` turns it off.
-- It is used only when it is surer than what was typed: `/arati/flow/height_source` then says
-  `dive`, and the log says the depth, the sigma and how large the dive was. A pool depth typed
-  with no range counts as exact and stays in use.
+- It runs by itself whenever the depth changes. `dive_floor: false` under `nodes: arati_flow_velocity:` turns it off.
+- It is used only when it is surer than what was typed: `/arati/flow/height_source` then says `dive`, and the log says the
+  depth and the sigma. A pool depth typed with no range counts as exact and stays in use.
 - When the two disagree by more than 3 sigma the log says `FLOOR DEPTH DISAGREES`, once.
-- **The dive has to be large enough.** The sigma is about 3 cm over the size of the dive, so
-  0.3 m is the least that is accepted (10 % of the height) and 0.6 m gives 5 %. Go down once,
-  as deep as the pool allows, before the first measured leg.
+- **A deeper dive is a surer floor.** The depth sensor's slow error, about 3 cm, is spread over the size of the dive: 0.4 m
+  gives about 5 % of the height. A sigma over 10 % of the height is not used. Go down once, as deep as the pool allows,
+  before the first measured leg.
+- Square tiles repeat, so now and then a second depth fits nearly as well. The sigma then grows and the dive is not used.
 - The sigma widens by 2 % of the ground covered since, the slope a pool floor can have.
 
 **Built, never flown.** The barometer's slow error between the two ends of a dive is what limits

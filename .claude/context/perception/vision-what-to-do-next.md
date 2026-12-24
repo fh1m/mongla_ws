@@ -265,9 +265,8 @@ times on different builds. One day, and it can close lower rows outright.
 
 ## 6. The real open gap: caustics on an UNTEXTURED floor
 
-**Update 2026-12-23 (measured-bars §154):** the gap is narrower. `flow/whole_picture.py` reads a floor
-with any fine texture through moving light, bare to the eye or not. Since §158 so is a
-floor whose grain is weaker than the camera's own noise, and where nothing can be read nothing is sent. What follows is the older account.
+**Update 2026-12-24 (measured-bars §164):** the gap is narrower. `flow/still_floor.py` reads any floor with a pattern that
+stays, through moving light, and where nothing stays nothing is sent. What follows is the older account.
 
 Not what I would have guessed, and the dossier corrected itself mid-write.
 

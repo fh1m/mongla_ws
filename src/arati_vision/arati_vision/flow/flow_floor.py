@@ -8,7 +8,6 @@ from sensor_msgs.msg import Range
 from arati_interfaces.msg import FloorHeading
 
 from .flow_constants import HEIGHT_STALE_S
-from .flow_dive import DIVE_VZ_MS
 from .joints import Joints
 
 NEAREST_FLOOR_M = 0.1          # nearer than this a "tile" is a mosaic's moire, not a joint
@@ -16,6 +15,7 @@ TILE_SIGMA_FRAC = 0.02         # a read's height is within 1.4 % 19 times in 20 
 FLOOR_CHANGES_MS = 0.02        # how fast the floor may fall away: 0.3 m/s along a pool that slopes 0.7 m in 17.5
 TILES_KEPT_S = 10.0
 POOL_ROOM_M = 0.2              # a floor this far outside the pool's own depths is not the pool's
+DIVING_MS = 0.04               # changing depth this fast is a dive
 
 
 class FlowFloorMixin:
@@ -62,7 +62,7 @@ class FlowFloorMixin:
         if g is None and f_px and f_px > 0.0:
             # Tiles too big for the grating: their joints, one by one.
             if self._floor_joints is None:
-                self._floor_joints = Joints(0.0, self._true_points)
+                self._floor_joints = Joints(self._true_points)
             g = self._floor_joints.tiles(gray, self._focals(), self._middle(gray.shape),
                                          self._fresh_height(time.monotonic()))
             if self._read is not None and g is not None:
@@ -149,7 +149,7 @@ class FlowFloorMixin:
         """
         now, vz = time.monotonic(), self._vz_down()
         if (self._depth_m is None or self._depth_t is None or now - self._depth_t > HEIGHT_STALE_S
-                or (vz is not None and abs(vz) >= DIVE_VZ_MS)):
+                or (vz is not None and abs(vz) >= DIVING_MS)):
             return
         self._tiles_floor = (height + abs(self._depth_m) + (self._lens_below_baro or 0.0),
                              TILE_SIGMA_FRAC * height, now)

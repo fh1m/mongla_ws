@@ -234,6 +234,7 @@ is how `recommend()` happened.
 - [161. THE HEIGHT FROM TWO OR THREE JOINTS, HELD THROUGH SUNLIGHT AND CHECKED AGAINST THE POOL (2026-12-24)](#161-the-height-from-two-or-three-joints-held-through-sunlight-and-checked-against-the-pool-2026-12-24)
 - [162. A SPEED IS NEVER A TILE OFF: TWO PICTURES CLOSE TOGETHER SAY WHICH TILE IT WAS (2026-12-24)](#162-a-speed-is-never-a-tile-off-two-pictures-close-together-say-which-tile-it-was-2026-12-24)
 - [163. A DARK SHEET ON THE FLOOR, READ BY ITS CREASES, AND A CROSSING THAT GREW (2026-12-24)](#163-a-dark-sheet-on-the-floor-read-by-its-creases-and-a-crossing-that-grew-2026-12-24)
+- [164. Speed and height over any floor, in any light (2026-12-24)](#164-speed-and-height-over-any-floor-in-any-light-2026-12-24)
 <!-- contents:end -->
 
 ---
@@ -10803,6 +10804,8 @@ the fitted de-rotation gains, and the hull's fit is still to be done (bead po7.1
 
 ## 140. THE FLOOR'S DEPTH, MEASURED BY THE DIVE (2026-12-23)
 
+**Replaced on 2026-12-24 by section 164:** the fit of tracked points and `flow/dive_floor.py`; a dive is read by `flow/dive_depth.py` now. Our barometer's 3 cm still stands.
+
 **Question.** Can the picture and the barometer give the floor's depth during a descent, well
 enough to replace a typed pool depth, and with a sigma that is true? `flow/dive_floor.py`.
 
@@ -10818,10 +10821,9 @@ enough to replace a typed pool depth, and with a sigma that is true? `flow/dive_
 The remaining low bias was Lucas-Kanade reading a tilting patch short: exact points gave zero.
 
 **Real water: is the picture right?** AQUALOC harbour, seven sequences, growth over 0.25 s
-against the COLMAP path: error 0.05 to 0.12 % per interval, slope 0.99 to 1.07, 533 intervals. So
-`GROWTH_SIGMA` is 0.001.
+against the COLMAP path: error 0.05 to 0.12 % per interval, slope 0.99 to 1.07, 533 intervals.
 
-**Real water: is the floor right?** (`tools/studies/dive_floor_replay.py`)
+**Real water: is the floor right?**
 
 | depth taken from | descents | median error | largest descent |
 |---|---|---|---|
@@ -11337,6 +11339,8 @@ degrees that disagrees with the one at 0 by more than their sigmas.
 
 ## 154. THE FLOOR READ THROUGH MOVING LIGHT, FROM THE WHOLE PICTURE (2026-12-23)
 
+**Replaced on 2026-12-24 by section 164:** the second reading and who overruled whom.
+
 **Question.** Sun through waves paints bright lines on the floor that move on their own. What does the board hear
 then, and can it hear the floor? **Bar**, set before the runs: with sun, wrong by more than 2 cm/s in at most 5 % of
 the windows answered, and answered in at least half; without sun, no case worse than the tracker alone; and
@@ -11528,6 +11532,8 @@ leg of a dive rides the current. **Falsified by** a taped curve in a pool with a
 
 ## 158. A FLOOR FAINTER THAN THE CAMERA'S NOISE, READ THROUGH MOVING LIGHT (2026-12-24)
 
+**Replaced on 2026-12-24 by section 164:** the same.
+
 **Question.** Section 154 left faint floors unread in sun, and the board was told the light's speed there. **Bar**, set
 first: with sun, wrong by more than 2 cm/s in at most 5 % of the windows answered, in every drawn case; without sun, no
 case answered 5 points less often than the tracker alone.
@@ -11651,6 +11657,8 @@ lines were set on them. **Falsified by** a real flare in a pool, 3 m off in clea
 
 ## 160. BIG PLAIN TILES, READ BY THEIR JOINTS, AND A TURN THAT BENDS THE PICTURE (2026-12-24)
 
+**Replaced on 2026-12-24 by section 164:** the speed read from the joints. They still tell the tiles' spacing, and the bend of a turn stands.
+
 **Question.** The simulator's arena, fitted to real frames of the SAUVC finals pool, has plain 27 cm tiles with dark joints. There
 the board lost its speed for up to 0.7 s and dropped every measured leg. **Bar**, set first: a speed for at least 85 % of the time
 at every height and light, at most 5 % of the readings wrong by more than 2 cm/s, on floors not used to choose anything.
@@ -11728,6 +11736,8 @@ spacing of their own. **Cost** 10 ms a read on the dev PC, twice a second; Kutum
 
 ## 162. A SPEED IS NEVER A TILE OFF: TWO PICTURES CLOSE TOGETHER SAY WHICH TILE IT WAS (2026-12-24)
 
+**Replaced on 2026-12-24 by section 164:** the check on two close pictures.
+
 **Question.** Over 25 mm mosaic the tracker locked on whole tiles off: errors of exactly 25, 50, 75 and 100 mm a window. A wrong
 speed is worse than none. **Bar**, set first: 0 % wrong by more than 2 cm/s, and no floor of section 160 loses answers.
 
@@ -11752,6 +11762,8 @@ Drawn floors at 120 pictures a second, 2 degrees of rocking, 0 to 0.3 m/s (time 
 their answers. At 30 pictures a second bricks go silent from 1.42 m, so the downward camera must run at its own rate.
 
 ## 163. A DARK SHEET ON THE FLOOR, READ BY ITS CREASES, AND A CROSSING THAT GREW (2026-12-24)
+
+**Replaced on 2026-12-24 by section 164:** the speed read from creases.
 
 **Question.** A SAUVC team reports that a black or coloured sheet is sometimes laid over the tiles. Over one the board had no speed at all.
 **Bar:** a speed for half the time in shade, at most 5 % wrong.
@@ -11778,3 +11790,78 @@ on its own model for 3 s. The sheet and its creases are drawn from a description
 **Flown on the simulated board** (Hengla itself, off the tiles and over the sheet's edge): 2.00 m forward and 0.59 of 0.60 m left completed, the speed's
 scale 1.002 and 0.986, its error 0.3 cm/s ahead and 1.0 to the side. The third leg ended when a reversing thruster was slow to start and the
 hull turned more than 10 degrees; `swim` asks again for the rest.
+
+---
+
+## 164. Speed and height over any floor, in any light (2026-12-24)
+
+**Why.** The bottom camera's path had grown a reader for tiles, one for joints, one for creases and a judge between them, and the SAUVC floor may be
+covered, dark or in moving sun. One reader now does it from whatever the floor has on it (`flow/still_floor.py`), and one measures the height while
+the hull dives (`flow/dive_depth.py`). Neither knows what a tile is.
+
+**Speed.** Sunlight on a floor forgets itself in about 25 ms; the floor does not. So pictures are compared only in pairs at least 40 ms apart
+(`APART_S`), up to 0.16 s, over every speed the hull could have. The young and the old pairs must both agree: a peak that keeps under 0.6 of itself
+(`KEEPS`) is light and is refused.
+
+**When a speed is told.** If the hull could have come to it from the last one told (1.2 m/s2, `REACH`, and 0.03 m/s, `SPARE`) a doubt under 0.92
+(`HELD`) is enough. Otherwise it takes 0.85 (`SURE`) twice running (`AGREE`). It is never told when the best rival has no twin on the other side
+(`ALONE`, 0.55): the rivals of a repeating floor come in pairs, light's do not.
+
+| what it was run on | told | wrong by more than its claim allows | error |
+|---|---|---|---|
+| 128 drawn films of hard light: weak marks | 39 to 57 % | 0 | |
+| the same: fine mosaic, no sun | 72 to 77 % (38 to 67 % before the rule) | 0 | |
+| the same: sun on mosaic, sun on tiles | 83 to 85 % | 0 | |
+| real sea floor (AQUALOC harbour, `tools/studies/still_floor_on_aqualoc.py`), 2522 readings | | | 0.84 cm/s median, 2.89 at the 95th, scale 0.982 |
+| six recorded simulator flights | 95 to 99 % | | longest silence 0.28 to 0.42 s |
+| tilted up to 30 degrees and swinging 10 more | | | 0.10 cm/s median, 0.56 worst |
+
+`REACH` alone raised the wrong answers on faint grain from 7 to 19; `ALONE` and `AGREE` took them to 0. The constants were chosen on half the films
+and the other half gave 0 too.
+
+**On real pools** (`tools/studies/still_floor_on_pools.py`, the library's films from above, four cuts of 8 s each). No gyro was logged and nothing was
+taped, so the judge is a second look: features matched between pictures 0.35 and 0.8 s apart, which must agree by way of a third. Errors are for a floor
+1 m below.
+
+| film | told | judged | error, median and 95th (cm/s) | scale |
+|---|---|---|---|---|
+| final run, bin | 85 % | 139 | 0.30, 0.82 | 0.957 |
+| final run, octagon | 90 % | 135 | 0.50, 2.29 | 1.022 |
+| July practice, soft white tiles | 97 % | 204 | 0.29, 0.96 | 0.999 |
+| blue mosaic | 69 % | 98 | 0.77, 2.94 (13.3 at worst) | 0.967 |
+| bin clip | 96 % | 261 | 0.14, 0.53 | 0.982 |
+| RoboSub 2026 | 90 % | 177 | 0.32, 1.01 | 0.944 |
+| RoboSub, evening sun | 93 % | 36 | 0.33, 0.64 | 1.030 |
+| RoboSub, noon sun, four films | 8 to 78 % | 31 | 0.67 to 1.68, 2.2 at worst | |
+
+The judge notices a reader made 10 % too fast (0.982 becomes 1.080). In noon sun the judge itself finds few pairs, so those four rows say little about
+the error and only that the reader is silent more than it speaks on one of them. These cameras gave about 30 pictures a second, the vehicle's gives 210.
+
+**Known wrong, at 30 pictures a second:** one-way waves over faint grain fooled it in 1 drawn film of 3 looked at closely (42 cm/s off, twice). At the vehicle's
+rate none of the 128 did.
+
+**Known wrong:** marks fixed to the camera (dirt on the lens, the housing's edge) with nothing else in the picture read as a hull at rest, about 20 cm/s
+off and sure of it. A blank picture is refused (`BLANK`).
+
+**Height.** Every picture of a dive is laid over those from other depths, for 16 heights at once; the height that fits is the floor's. The error is
+how far the answer moves with a fifth of the dive left out, and a height with more than 10 % (`DIVE_SIGMA_FRAC`) is not used.
+
+| what it was run on | height |
+|---|---|
+| ten recorded simulator dives | within 2 %, claimed 0.07 to 0.11 m |
+| drawn floors, three draws each | never off by more than 3 of its own sigma |
+| real sea floor, uneven by 4 to 19 % | -1.5 to +18.8 %, claimed 4 to 10 %, about 8 % high on average |
+
+Detail up to 0.48 cycles a pixel is used (`BAND`). At 0.35 the finest mosaic lost its own detail and the answer was 2.5 m, and sure. About 100 ms a
+picture on the laptop, off the reader's thread; **not timed on Kutum**.
+
+**Flown on the simulated board** (Hengla itself, Arati's whole graph, the pool's own truth beside it; `arati_sim/tools/score_flight.py`):
+
+| floor | 2 m ahead | 0.6 m left | 0.6 m right | speeds, scale at rest / moving |
+|---|---|---|---|---|
+| mosaic | 1.981 | 0.794 | 0.577 | 0.975 / 0.990 |
+| black sheet | 1.964 | 0.519 | 0.565 | 0.970 / 1.002 |
+| finals arena in hard sun, `POS_HOLD` first | 1.976 | 0.547 | 0.591 | 0.949 / 1.003 |
+
+All nine legs completed. The 0.794 is not the camera's, which said 0.61: the hull drifted while the verb waited in `DEPTH_HOLD`, before the leg began. The
+other eight are within 8.1 cm. **Realism:** the water, light and hull are fitted to footage and logs, and nothing here has been in water.

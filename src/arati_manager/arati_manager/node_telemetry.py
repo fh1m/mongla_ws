@@ -179,8 +179,7 @@ class TelemetryMixin:
         `time_boot_ms` onto host time from one-way pairs, fitted on the LOWER
         ENVELOPE because transport delay is strictly non-negative -- a fit
         through the middle of the cloud measures the mean delay, not the
-        offset. The board does not implement MAVLink TIMESYNC (0 of 12
-        requests answered, measured), so this is the available route.
+        offset. Firmware since srot fac0b7e answers MAVLink TIMESYNC too; nothing here asks it yet.
 
         Falls back to arrival time, loudly, when the mapping is not yet
         established -- an unmapped board clock is not a host clock, and

@@ -547,6 +547,17 @@ class SrotMotion:
             break
         return MoveResult(FAILED, f'{verb}: cancelled by the board')
 
+    def _why_lost(self) -> str:
+        """The board's own reason, which may come a moment after its answer."""
+        until = time.monotonic() + 0.3
+        while True:
+            for _, _, text in reversed(self.statustext_receipts(until - 2.0)):
+                if text.startswith('DIST lost: '):
+                    return f' ({text[11:]})'
+            if time.monotonic() >= until:
+                return ''
+            time.sleep(0.02)
+
     def _terminal_reason(self, verb, code, result=None, detail=0) -> str:
         if code == SUCCEEDED:
             return f'{verb}: completed'
@@ -556,7 +567,7 @@ class SrotMotion:
             if detail == sp.MOVE_DETAIL_NOT_STARTED:
                 return f'{verb}: the board did not start the move in AUTO'
             if detail == sp.MOVE_DETAIL_VELOCITY_LOST:
-                return f'{verb}: board stopped after losing fresh velocity'
+                return f'{verb}: board stopped after losing fresh velocity{self._why_lost()}'
         st = self._statustext(max_severity=sp.MAV_SEVERITY_WARNING)
         if result == sp.ACK_TEMPORARILY_REJECTED:
             # Distinct from a plain FAILED: the board did not start the move. But
