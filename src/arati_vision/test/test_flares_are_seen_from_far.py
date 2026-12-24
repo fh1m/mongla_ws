@@ -166,3 +166,15 @@ def test_a_known_flare_is_looked_for_near_there_and_everywhere_each_fourth_time(
     node._flare_x = None
     node._find_flares(frame).result()
     assert strips[-1] is None
+
+
+def test_the_joints_of_a_tiled_wall_are_not_flares():
+    """The end wall of a pool ahead: 24 to 37 dark lines read as red flares, and the hull swam at them."""
+    im, rng, noise = _pool()
+    cols, on = np.arange(640.0), np.zeros(640)
+    for x in range(12, 640, 17):
+        on = np.maximum(on, np.clip(0.5 + 0.5 - np.abs(cols - x), 0, 1))
+    im[96:340] *= (1.0 - 0.45 * on)[:, None]
+    frame = np.clip(cv2.GaussianBlur(im, (0, 0), 0.6) + rng.normal(0, noise, im.shape), 0, 255).astype(np.uint8)
+    assert len([p for p in find(frame) if name_of(p.colour) == 'flare_red']) > 10       # they are seen as poles
+    assert flares_in(frame, set(NAMES)) == []

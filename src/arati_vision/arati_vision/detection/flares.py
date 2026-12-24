@@ -13,6 +13,7 @@ from .poles import find
 
 NAMES = ('flare_red', 'flare_yellow', 'flare_blue')
 TALL_BY_WIDE = 0.8 / 0.016      # a flare's height over its width (SAUVC rulebook)
+THINNEST = 0.5                  # of the width its height makes due: 0.62 at least on real ones, a wall's tile joints 0.3 at most
 MISSING = 0.04                  # the share of the water's blue or green a flare lacks, at least
 PLAINLY = 0.15                  # a white pole never lacked this much (0.11 at most, of 21)
 LACKS = 0.4                     # below that, this much of the red it gains, at least: white, 0.17
@@ -52,7 +53,8 @@ def flares_in(frame, names, pitch=0.0, strip=None):
     out = []
     for p in find(frame, horizon(h, w, pitch), strip):
         name = name_of(p.colour)
-        if name not in names:
+        # Cut off by the picture it is taller still, so due no less.
+        if name not in names or p.width < THINNEST * (p.foot[1] - p.top[1]) / TALL_BY_WIDE:
             continue
         # A pole that ends inside the picture is as wide as its height says, which is read
         # far better than 2 or 3 px are. One cut off by the picture has only its width.
