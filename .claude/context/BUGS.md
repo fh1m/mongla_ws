@@ -1895,6 +1895,23 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-203: one crossing of two joints gave a speed up to 9 cm/s wrong, and said it was sure `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+A crossing looks the same when it grows round itself, so `flow/joints.py` traded growth for a shift. The fit is now told the growth
+the depth sensor saw and the turn the gyro saw. measured-bars 163. `test_joints.py`.
+
+### B-202: over a floor that repeats, the board was sent speeds a whole tile off `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+Over 25 mm mosaic 9 to 23 % of the speeds were 20 to 80 cm/s wrong. `bottom-tracking.md` had called it no risk at our speeds.
+`flow/same_tile.py`, measured-bars 162. `test_same_tile.py`.
+
+### B-201: a crash in a Batighor viewer stopped the whole launch, the manager included `REPRODUCED 2026-12-24` **FIXED IN HOST TESTS**
+
+The overlay node raised on a floor read with no grid. Its restart asked for `bag_clock`, an argument of the included launch file, which is
+gone once the include is over; launch raised inside its own loop and shut everything down. `launch_respawn` now restarts a process with
+the arguments it first started with, and the overlay draws such a read.
+`test_a_dead_process_restarts_three_times.py` has the included file; it fails on the old helper.
+
 ### B-200: no camera speed low over big tiles, and a share of the hull's rocking in every reading `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
 Over the SAUVC arena's floor, 0.62 m up, the board had a speed 7 % of the time; 1 m up, 44 %, and 38 % of the readings were over
