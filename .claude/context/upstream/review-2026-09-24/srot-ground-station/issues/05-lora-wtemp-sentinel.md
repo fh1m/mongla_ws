@@ -7,7 +7,7 @@ The control board encodes "no water temperature" in the LoRa frame as `wtemp_c =
 
 Depth has the same shape, but worse: the frame has no validity bit for depth, and the board keeps the last good `depth_m` when the baro goes unhealthy. So LoRa depth shows a **frozen, plausible number** after the board has withdrawn depth.
 
-## Evidence (at `1adc14c`)
+## Evidence (at `49cb041`)
 Board side, `srot-control-board/src/tasks/task_lora_sd.cpp:86-96` (at `f1d3ba9`):
 ```cpp
 // INT8_MIN (-128) = "no data". ...

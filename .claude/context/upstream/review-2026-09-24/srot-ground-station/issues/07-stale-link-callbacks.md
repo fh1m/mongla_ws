@@ -5,11 +5,11 @@ Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws t
 ## Summary
 `MavlinkConnection.connect()` gives each link a callback object whose `onStatus` writes to the **connection-wide** status and starts or stops the **connection-wide** heartbeat. When the operator reconnects, `connect()` calls `disconnect()`, which calls `link.close()`. For `SerialLink`, `port.close()` completes asynchronously and then emits `'close'`, which calls the **old** link's callback: `setStatus({connected:false})` + `stopHeartbeat()`. If that event lands *after* the new link has reported `connected: true` (switching serial → UDP, USB → LoRa-bridge COM port, or a slow close on Windows), the new, healthy link is marked disconnected and **its heartbeat is stopped**. The board then surfaces after `GCS_FAILSAFE_MS`, and every command button is disabled.
 
-Separately, the serial link has **no reconnect**. A USB re-enumeration (brown-out, a cable bump, the board resetting) emits `'close'`, the heartbeat stops, and the operator has to notice and reconnect by hand. `UdpLink` gained auto-reopen in `a4c2b36`; `SerialLink` did not.
+Separately, the serial link has **no reconnect**. A USB re-enumeration (brown-out, a cable bump, the board resetting) emits `'close'`, the heartbeat stops, and the operator has to notice and reconnect by hand. `UdpLink` gained auto-reopen in `8850134`; `SerialLink` did not.
 
 *Not reproduced on hardware.* This is an ordering race read from the code. The heartbeat-stop consequence follows directly if the ordering occurs.
 
-## Evidence (at `1adc14c`)
+## Evidence (at `49cb041`)
 `bondor/src/main/mavlink/connection.ts:97-104`: the callback is not tied to the link that owns it:
 ```ts
 const cb = {
@@ -50,7 +50,7 @@ The operator is connected to the board over USB and switches to the LoRa bridge'
 Stopping the heartbeat on a live link surfaces the vehicle and disables the operator's controls, but the trigger needs a reconnect while connected, and the ordering has not been observed on hardware.
 
 ## Related
-- `a4c2b36` (UDP stall detection + reopen) is the pattern to copy for serial.
+- `8850134` (UDP stall detection + reopen) is the pattern to copy for serial.
 - The renderer/main lifecycle issue filed alongside also concerns the heartbeat's owner.
 
 ---

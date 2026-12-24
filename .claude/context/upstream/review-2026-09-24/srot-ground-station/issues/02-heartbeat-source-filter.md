@@ -7,7 +7,7 @@ Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws t
 
 The Dive and Setup tabs' Arm/Disarm is a **single toggle computed from that state** (`arm(!t.armed)`), so a click during a "DISARMED" window **sends ARM (p1 = 1) to an armed vehicle instead of DISARM**. This is the only disarm control in the UI.
 
-## Evidence (at `1adc14c`)
+## Evidence (at `49cb041`)
 `bondor/src/main/mavlink/connection.ts:133-148`: the source ids are dropped:
 ```ts
 this.onMessage({ id: clazz.MSG_ID, name: clazz.MSG_NAME, fields, ts: Date.now() })

@@ -5,7 +5,7 @@ Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws t
 ## Summary
 `statusText` is capped at 200 entries and `acks` at 50 by `slice(-N)`. Once either array is full, **its length stops growing**. `saveParams()` and the blackbox recorder both find "new" entries by remembering `array.length` and later reading `array.slice(thatLength)`. At the cap that slice is **always empty**, so neither sees anything that arrives afterwards.
 
-## Evidence (at `1adc14c`)
+## Evidence (at `49cb041`)
 `bondor/src/renderer/src/store/telemetry.ts:309`: capped at 200:
 ```ts
 set({ statusText: [...get().statusText.slice(-199), { ts: m.ts, severity: Number(f.severity), text }] })
