@@ -23,11 +23,14 @@ import cv2
 import numpy as np
 from scipy import fft
 
-WIDE, HIGH = 320, 180           # the picture is read at this size: a 1 cm line 1.4 m off is 2 px
+WIDE = 320                      # give it pictures about this wide: a 1 cm line 1.4 m off is 2 px
 PAD_W, PAD_H = 384, 240         # with room for the shift, so nothing wraps round
 FINE_PX = 3.0                   # detail finer than this blur is kept, coarser is the light's
 BRIGHTEST = 0.05                # and no detail counts for more than this
 APART_S, WINDOW_S = 0.04, 0.25  # the youngest and the oldest pair
+# Between the pictures taken, in turn. Uneven, or a floor that repeats every 25 mm looks the same to all the
+# pairs at one tile a gap; and few, because each picture costs time.
+GAPS_S = (0.016, 0.025, 0.041)
 FASTEST = 0.9                   # heights a second, each way: 0.8 m/s at 0.9 m
 BAND = (0.01, 0.35)             # cycles a pixel
 NEAR_PX = 6.0                   # over the whole window: a speed nearer than this is the same one
@@ -48,30 +51,34 @@ class Speed(NamedTuple):
 
 class StillFloor:
     def __init__(self, k):
-        """`k`: 3x3 of the pinhole camera that the pictures given to `add` are from, at their own size."""
-        self._k, self._size = np.asarray(k, float), None
+        """`k`: 3x3 of the pinhole camera that the pictures given to `add` are from."""
+        self._back, self.f, self._taper = np.linalg.inv(np.asarray(k, float)), float(k[0][0]), None
         self._kept = deque()    # (time, small picture, 3x3 to level, yaw, height, spectrum)
-        self._yaw = None
+        self._yaw, self._due, self._taken = None, -math.inf, 0
+
+    def wants(self, t: float) -> bool:
+        """Whether a picture taken at `t` is one to `add`. Ask once for each picture."""
+        if self._due - max(GAPS_S) <= t < self._due - 2e-3:
+            return False
+        self._due, self._taken = t + GAPS_S[self._taken % len(GAPS_S)], self._taken + 1
+        return True
 
     def add(self, picture, t: float, level, yaw: float, height: float) -> None:
         """One picture. `level`: 3x3 from dive_floor.level(homography=True); `yaw`: rad, clockwise;
         `height`: above the floor, m, right to a few percent (only its change matters)."""
-        if self._size != picture.shape:
-            self._size = picture.shape
-            self._shrink = np.array([[WIDE / picture.shape[1], 0, .5 * WIDE / picture.shape[1] - .5],
-                                     [0, HIGH / picture.shape[0], .5 * HIGH / picture.shape[0] - .5], [0, 0, 1]])
-            self._taper = np.sqrt(cv2.createHanningWindow((WIDE, HIGH), cv2.CV_32F))
-            self.f = self._k[0, 0] * WIDE / picture.shape[1]
+        if self._taper is None or self._taper.shape != picture.shape:
+            self._taper = np.sqrt(cv2.createHanningWindow(picture.shape[::-1], cv2.CV_32F))
             self._kept.clear()
-        small = cv2.resize(picture, (WIDE, HIGH), interpolation=cv2.INTER_AREA).astype(np.float32)
-        fine = np.log(small + 4.0)
+        fine = np.log(picture.astype(np.float32) + 4.0)
         fine -= cv2.GaussianBlur(fine, (0, 0), FINE_PX)
+        if self._kept and t <= self._kept[-1][0]:
+            self._kept.clear()                      # the clock stepped back
         while self._kept and t - self._kept[0][0] > WINDOW_S + 1e-3:
             self._kept.popleft()
         if self._yaw is None or abs(math.remainder(yaw - self._yaw, 2 * math.pi)) > 0.12 or not self._kept:
             self._yaw, self._high = yaw, height
             self._kept = deque((*one[:5], self._spectrum(*one[1:5])) for one in self._kept)
-        one = np.clip(fine, -BRIGHTEST, BRIGHTEST) * self._taper, np.asarray(level) @ np.linalg.inv(self._k) @ np.linalg.inv(self._shrink), yaw, height
+        one = np.clip(fine, -BRIGHTEST, BRIGHTEST) * self._taper, np.asarray(level) @ self._back, yaw, height
         self._kept.append((t, *one, self._spectrum(*one)))
 
     def _spectrum(self, small, level, yaw, height):
@@ -89,13 +96,12 @@ class StillFloor:
         power = np.mean([u.real ** 2 + u.imag ** 2 for u in f], axis=0)
         ring = np.bincount(_RING.ravel(), power.ravel(), 41) / np.maximum(np.bincount(_RING.ravel(), minlength=41), 1)
         weigh = np.where(_ON, 1.0 / (ring[_RING] + 1e-9), 0.0).astype(np.float32)
-        step = float(np.median(np.diff(t)))
         sums = {}
         for a in range(len(t)):
             for b in range(a + 1, len(t)):
                 old = t[b] - t[a]
                 if old >= APART_S:
-                    n = round(old / step)
+                    n = round(old * 250.0)               # pairs within 4 ms of one age are one
                     if n in sums:
                         sums[n][0] += f[b] * np.conj(f[a])
                         sums[n][1].append(old)

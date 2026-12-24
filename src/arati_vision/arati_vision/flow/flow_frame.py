@@ -35,6 +35,7 @@ from arati_vision.flow.flow_features import (
 from arati_vision.flow.flow_velocity import flow_velocity
 from .same_tile import BEST_S, CLOSE_S, FASTEST, SameTile, repeats
 from .whole_picture import WholePicture
+from .flow_still import STILL_SIGMA, STILL_WINDOW_S, FlowStillMixin
 from .flow_light import READING_SIGMA_PX, FlowLightMixin
 from .flow_constants import (_FEATURE_PARAMS, _LK_PARAMS, _MIN_TRACKS, HEADING_MAX_AGE_S,
                              HEIGHT_STALE_S)
@@ -57,7 +58,7 @@ CONTROL_FLOW_MAX_ROTATION_RAD = 0.03
 CONTROL_FLOW_LOW_MOTION_DISPERSION_PX = 0.5
 
 
-class FlowFrameMixin(FlowLightMixin):
+class FlowFrameMixin(FlowStillMixin, FlowLightMixin):
     """Per-frame tracking and evaluation; mixed into `FlowVelocityNode`."""
 
     _tile = _near = _apart = None      # same_tile.py, from the first control frame
@@ -481,45 +482,31 @@ class FlowFrameMixin(FlowLightMixin):
         if not self._control_flow_camera():
             self._control_anchor = self._whole = None
             return
-        if self._tile is None:
-            self._tile, self._near = SameTile(), deque(maxlen=6)
-        self._near.append((t, gray))
         before = self._control_sent
-        self._control_why = 'tracker resting: the light moves'
-        if self._tracker_rests(t):
-            got = self._control_anchor = None
-        else:
-            self._control_why = ''
-            got = self._track_control(gray, t)
-        self._watch_the_picture(gray, t)
-        said = None
+        self._control_why = ''
+        self._still_see(gray, t, self._tile_height or self._fresh_height(time.monotonic()) or 1.0)
+        got = self._track_control(gray, t)
         if got is not None:
             flow, disp, dt, n_used, fitted = got
             # A median in a window that turned is not the tracker's word on the shift.
             turn = self._control_window_turn(t, dt)
             straight = turn is not None and turn <= CONTROL_FLOW_MAX_ROTATION_RAD
-            said = flow if fitted or straight else None, dt
+            agrees = self._still_agrees(flow if fitted or straight else None, dt, t)
             if flow is None or n_used < CONTROL_FLOW_MIN_TRACKS:
                 self._control_why = 'no one motion fits the tracks'
-            elif self._light_moves(t):
-                self._control_why = 'the light moves'
-            elif not self._borne_out(*said):
-                self._control_why = 'the pictures do not bear the tracks out'
-            elif not self._right_tile(gray, flow, dt, t):
-                self._control_why = 'it may be a tile off'
-                self._control_anchor = None
-            else:
+            elif agrees:
+                self._still_agreed = t
                 self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
-        # After the tracker's sample, which must not wait for it.
-        light = self._instead_of_the_tracker(gray, t, said, CONTROL_FLOW_BASELINE_S)
-        if light is not None:
-            flow, rms, t0, t1 = light
-            if self._right_tile(gray, flow, t1 - t0, t1):
-                self._evaluate(flow, rms, t1 - t0, t1, CONTROL_FLOW_MIN_TRACKS, control=True,
-                               rotation_fitted=bool(self.get_parameter('control_flow_turns').value),
-                               sigma_px=READING_SIGMA_PX)
             else:
-                self._control_why = 'it may be a tile off'
+                self._control_why = 'nothing on the floor stays still' if agrees is None else 'the tracks follow the light'
+        if not 0.0 <= t - self._still_agreed <= 2.0 * CONTROL_FLOW_BASELINE_S:
+            still = self._still_sample(t)
+            if still is not None:
+                flow, t0, t1 = still
+                self._n_still += 1
+                self._evaluate(flow, 0.0, t1 - t0, t1, CONTROL_FLOW_MIN_TRACKS, control=True,
+                               rotation_fitted=bool(self.get_parameter('control_flow_turns').value),
+                               sigma_px=STILL_SIGMA * self._f_px * (t1 - t0))
         if self._control_sent == before and self._control_why:
             self._control_held[self._control_why] += 1
         self._say_the_board_waits(t)
@@ -571,7 +558,7 @@ class FlowFrameMixin(FlowLightMixin):
         tracks.due = max(due + 1.0 / CONTROL_FLOW_STEP_HZ, t + 0.5 / CONTROL_FLOW_STEP_HZ)
         track = suppress_caustics(gray) if caustic else gray
         rock = np.array(self._turn_px(t, t - tracks.stepped) or (0.0, 0.0))
-        tracks.step(track, _LK_PARAMS, self._fb_px, t, rock + self._tile.guess(tracks.stepped, t))
+        tracks.step(track, _LK_PARAMS, self._fb_px, t, rock + self._still_went(t - tracks.stepped, t))
         window = tracks.window(t - CONTROL_FLOW_BASELINE_S)
         if window is None:
             return None
@@ -646,7 +633,7 @@ class FlowFrameMixin(FlowLightMixin):
                          (getattr(self, '_floor_source', '') == 'pool_depth' and
                           getattr(self, '_range_sigma_m', 0.0) > 0.0))
         control_flow = (control and self._control_flow_camera() and control_scale and
-                        0.02 <= dt <= CONTROL_FLOW_MAX_BASELINE_S and
+                        0.02 <= dt <= (STILL_WINDOW_S if sigma_px else CONTROL_FLOW_MAX_BASELINE_S) and
                         n_used >= CONTROL_FLOW_MIN_TRACKS)
         if control_flow and not rotation_fitted:
             # The rotation fit measured the turn from the image itself; the median

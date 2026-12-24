@@ -19,6 +19,7 @@ import math
 import cv2
 import numpy as np
 
+from .pinhole import Pinhole
 from .whole_picture import AGREE_PX, WholePicture
 
 WIDE = 640
@@ -35,36 +36,22 @@ UNSURE = 0.02
 
 class DivePictures:
     def __init__(self, true_points, focals, middle):
-        """`true_points(pixels)`: the same places with the lens and the port taken out, where the
-        camera is a pinhole of `focals` and `middle` (px of the raw picture)."""
-        self._true_points, self._focals, self._middle, self._shape = true_points, focals, middle, None
+        """The arguments are those of `Pinhole`."""
+        self._lens, self._size = Pinhole(true_points, focals, middle, WIDE), None
         self._whole = WholePicture(1.0)
         self._held = None
 
-    def _resize(self, h, w):
-        self._shape, k = (h, w), w / WIDE
-        y, x = np.mgrid[:round(h / k), :WIDE].astype(np.float32)
-        want = np.stack([(x + 0.5) * k - 0.5, (y + 0.5) * k - 0.5], -1).reshape(-1, 1, 2)
-        at = want.copy()
-        for _ in range(12):
-            at += want - np.asarray(self._true_points(at), np.float32).reshape(at.shape)
-        at = at.reshape(*x.shape, 2) / k + (0.5 / k - 0.5)
-        self._u, self._v = at[..., 0], at[..., 1]
-        self._size = x.shape[::-1]
-        cx, cy = ((c + 0.5) / k - 0.5 for c in self._middle)
-        self._k = np.array([[self._focals[0] / k, 0, cx], [0, self._focals[1] / k, cy], [0, 0, 1]])
-        self._whole._resize(*x.shape)
-        h2, w2 = x.shape[0] // 2, x.shape[1] // 2
-        y, x = np.mgrid[:h2, :w2].astype(np.float32)
-        self._x, self._y = x - (w2 - 1) / 2, y - (h2 - 1) / 2
-        self._edge = cv2.createHanningWindow((w2, h2), cv2.CV_32F)
-
     def take(self, gray):
         """The picture, small and with the lens out, to give to `growth`."""
-        if gray.shape[:2] != self._shape:
-            self._resize(*gray.shape[:2])
-        small = gray if gray.shape[1] == WIDE else cv2.resize(gray, self._size, interpolation=cv2.INTER_AREA)
-        return cv2.remap(small, self._u, self._v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        got = self._lens.take(gray)
+        if self._size != self._lens.size:
+            self._size, self._k = self._lens.size, self._lens.k
+            self._whole._resize(*got.shape)
+            h2, w2 = got.shape[0] // 2, got.shape[1] // 2
+            y, x = np.mgrid[:h2, :w2].astype(np.float32)
+            self._x, self._y = x - (w2 - 1) / 2, y - (h2 - 1) / 2
+            self._edge = cv2.createHanningWindow((w2, h2), cv2.CV_32F)
+        return got
 
     def follow(self, gray, level, depth: float, t: float, height: float):
         """(t0, depth0, growth) from an earlier picture to this one; growth None when the run broke;
