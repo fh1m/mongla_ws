@@ -234,6 +234,7 @@ is how `recommend()` happened.
 - [161. THE HEIGHT FROM TWO OR THREE JOINTS, HELD THROUGH SUNLIGHT AND CHECKED AGAINST THE POOL (2026-12-24)](#161-the-height-from-two-or-three-joints-held-through-sunlight-and-checked-against-the-pool-2026-12-24)
 - [162. A SPEED IS NEVER A TILE OFF: TWO PICTURES CLOSE TOGETHER SAY WHICH TILE IT WAS (2026-12-24)](#162-a-speed-is-never-a-tile-off-two-pictures-close-together-say-which-tile-it-was-2026-12-24)
 - [163. A DARK SHEET ON THE FLOOR, READ BY ITS CREASES, AND A CROSSING THAT GREW (2026-12-24)](#163-a-dark-sheet-on-the-floor-read-by-its-creases-and-a-crossing-that-grew-2026-12-24)
+- [164. Speed and height over any floor, in any light (2026-12-24)](#164-speed-and-height-over-any-floor-in-any-light-2026-12-24)
 <!-- contents:end -->
 
 ---
@@ -11817,6 +11818,27 @@ the hull dives (`flow/dive_depth.py`). Neither knows what a tile is.
 
 `REACH` alone raised the wrong answers on faint grain from 7 to 19; `ALONE` and `AGREE` took them to 0. The constants were chosen on half the films
 and the other half gave 0 too.
+
+**On real pools** (`tools/studies/still_floor_on_pools.py`, the library's films from above, four cuts of 8 s each). No gyro was logged and nothing was
+taped, so the judge is a second look: features matched between pictures 0.35 and 0.8 s apart, which must agree by way of a third. Errors are for a floor
+1 m below.
+
+| film | told | judged | error, median and 95th (cm/s) | scale |
+|---|---|---|---|---|
+| final run, bin | 85 % | 139 | 0.30, 0.82 | 0.957 |
+| final run, octagon | 90 % | 135 | 0.50, 2.29 | 1.022 |
+| July practice, soft white tiles | 97 % | 204 | 0.29, 0.96 | 0.999 |
+| blue mosaic | 69 % | 98 | 0.77, 2.94 (13.3 at worst) | 0.967 |
+| bin clip | 96 % | 261 | 0.14, 0.53 | 0.982 |
+| RoboSub 2026 | 90 % | 177 | 0.32, 1.01 | 0.944 |
+| RoboSub, evening sun | 93 % | 36 | 0.33, 0.64 | 1.030 |
+| RoboSub, noon sun, four films | 8 to 78 % | 31 | 0.67 to 1.68, 2.2 at worst | |
+
+The judge notices a reader made 10 % too fast (0.982 becomes 1.080). In noon sun the judge itself finds few pairs, so those four rows say little about
+the error and only that the reader is silent more than it speaks on one of them. These cameras gave about 30 pictures a second, the vehicle's gives 210.
+
+**Known wrong, at 30 pictures a second:** one-way waves over faint grain fooled it in 1 drawn film of 3 looked at closely (42 cm/s off, twice). At the vehicle's
+rate none of the 128 did.
 
 **Known wrong:** marks fixed to the camera (dirt on the lens, the housing's edge) with nothing else in the picture read as a hull at rest, about 20 cm/s
 off and sure of it. A blank picture is refused (`BLANK`).

@@ -207,7 +207,6 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `depth_scale_check.py` | Does a monocular depth network on the Hailo-8 know the floor's SCALE? Flow refuses without the height above the floor (V-9), and a network that reads height off one image would remove that input ... |
 | `detection_continuity.py` | How often do we lose the target in real water, and for how long? The question nobody has answered. |
 | `detector_viewpoint_check.py` | Score a detector on a viewpoint it was not trained for -- honestly. |
-| `dive_floor_replay.py` | The floor measured by a dive, scored on real water (measured-bars 140). |
 | `domain_gap.py` | The same model on STILLS it was trained from, and on VIDEO of the same run. |
 | `feature_murky_control.py` | ROOT-SIFT as a CONTROL against the recorded XFeat murky-clip table. |
 | `final7_from_duct_axes.py` | The seven action lines of the shell hull from its bores' own cylinders. |
@@ -223,7 +222,7 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `localization_candidates.py` | Score the localization candidates against exact truth, before any water. |
 | `loop_closure_truth.py` | Does a loop closure fire at a REVISIT, and nowhere else? The gates in `anchor/loop_closure.py` are unit-tested against synthetic poses. |
 | `model_select.py` | Rank candidate models by what deployment actually needs. |
-| `moving_light.py` | Whose speed is right when the sun moves on the floor: the tracker's or the whole picture's? Two ways, both through the shipped functions (ChainedTracks and WholePicture + LightWatch). |
+| `moving_light.py` | Whose speed is right when the sun moves on the floor: the tracker's or the floor reading's? The tracker is the one that fed the board until 2026-12-24 (`synthetic_floor.control_flow`), the reading is ... |
 | `negative_clip_check.py` | What does the model say when the prop is NOT there? The gap this closes. |
 | `objects_on_floor.py` | Does a prop standing on the floor pass for the floor? Rendered props, and a real seabed. |
 | `pipeline_visual_check.py` | Render what the ladder SEES, frame by frame, so it can be checked by eye. |
@@ -233,8 +232,10 @@ For one-off measurements over recorded footage or bags; each one answers a quest
 | `return_check.py` | A2 -- RETURN: 2,882 raw frames + 302 labelled. |
 | `rung_independence.py` | Do the ladder's two carried rungs fail TOGETHER? Redundancy of two, or of one? The question nobody asked. |
 | `stark_rung.py` | Would STARK-Lightning on the Hailo-8 carry a box through a detection gap longer than the follower does? The follower (`tracking/follower.py`) carries the last box on sparse LK and refuses when its ... |
+| `still_floor_on_aqualoc.py` | The floor reading and the dive, scored on real sea floor (measured-bars 164). |
+| `still_floor_on_pools.py` | The floor reader on real pool films from above, judged by laying two pictures on each other (measured-bars 164). |
 | `sun_or_noise.py` | Does the flow node call sensor noise sunlight, and what does that cost? Real clips, less light. |
-| `synthetic_floor.py` | Synthetic pool floor with exact velocity: score the board's flow path against truth. |
+| `synthetic_floor.py` | Synthetic pool floor with exact velocity: score a point tracker against truth. |
 | `tau_from_scale.py` | Rank the four scale sources against a KNOWN-CONSTANT-SPEED approach. |
 | `tile_grating_real.py` | Does the tile grating read a REAL pool floor? Bead v8j; the bar there was written first. |
 | `tracker_ab.py` | Which tracker closes more gaps on REAL competition footage? The question this settles, with numbers rather than an argument: the coast layer exists to bridge detection gaps, and nobody has ever ... |

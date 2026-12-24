@@ -61,9 +61,11 @@ def test_the_floor_is_heard_and_not_the_light(case, waves):
         assert min(tracked, default=99.0) > 10.0, 'the light must fool the tracker, or this shows nothing'
 
 
-def test_light_that_waves_carry_along_is_not_a_floor():
-    """All the waves one way over a faint floor: the light holds together long enough to be read as one."""
-    frames, where = light.film('tiles', light.CASES['sun weak grain'], 0.4, 0.0, np.random.default_rng(7))
+@pytest.mark.parametrize('seed, speed', [(7, 0.0), (5, 0.3)])
+def test_light_that_waves_carry_along_is_not_a_floor(seed, speed):
+    """All the waves one way over a faint floor: the light holds together long enough to be read as one.
+    The second film is told 48 cm/s wrong three times without the rule of the one-sided rival (`ALONE`)."""
+    frames, where = light.film('tiles', light.CASES['sun weak grain'], 0.4, speed, np.random.default_rng(seed))
     reader, off = StillFloor(K * [[sf.F_PX / 740, 1, 1], [1, sf.F_PX / 740, 1], [1, 1, 1]]), []
     for k, frame in enumerate(frames):
         reader.add(small(frame), k / light.HZ, np.eye(3), 0.0, light.HEIGHT_M)
