@@ -176,7 +176,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `fwd_publish_hz` | `40` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_publish_hz` | `0` | (passed to vision_pi.launch.py, which sets the default) |
 | `replay` | `false` | (passed to vision_pi.launch.py, which sets the default) Consume image_raw from a RECORDED BAG instead of a camera. Build no camera, keep every detector, and let `ros2 bag play` drive the graph. This is how a recorded session becomes a regression fixture: the detector, tracker, lock ladder and checkpoint bank all run for real, on input that never changes. |
-| `split` | `false` | (passed to vision_pi.launch.py, which sets the default) One vision process per camera, through the HailoRT service. Off: one process, the chip opened directly, 6 ms faster an inference (measured-bars 86). |
+| `split` | `auto` | (passed to vision_pi.launch.py, which sets the default) One vision process per camera. auto: when the bottom camera does not detect, so the forward one still opens the chip directly. true: always; two detectors then share the chip through the HailoRT service, 6 ms slower an inference (measured-bars 86). false: one process. |
 | `fwd_device_path` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_device_path` | `` | (passed to vision_pi.launch.py, which sets the default) |
 
@@ -333,7 +333,7 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `fwd_publish_hz` | `40` |  |
 | `dwn_publish_hz` | `0` |  |
 | `replay` | `false` | Consume image_raw from a RECORDED BAG instead of a camera. Build no camera, keep every detector, and let `ros2 bag play` drive the graph. This is how a recorded session becomes a regression fixture: the detector, tracker, lock ladder and checkpoint bank all run for real, on input that never changes. |
-| `split` | `false` | One vision process per camera, through the HailoRT service. Off: one process, the chip opened directly, 6 ms faster an inference (measured-bars 86). |
+| `split` | `auto` | One vision process per camera. auto: when the bottom camera does not detect, so the forward one still opens the chip directly. true: always; two detectors then share the chip through the HailoRT service, 6 ms slower an inference (measured-bars 86). false: one process. |
 | `fwd_device_path` | `` |  |
 | `dwn_device_path` | `` |  |
 

@@ -22,12 +22,13 @@ from .flow_velocity import FlowVelocity
 from .pinhole import Pinhole, level
 from .still_floor import SURE, WIDE, Pace, StillFloor
 
-EVERY_S = 0.06          # between readings
+EVERY_S, LONGEST_S = 0.06, 0.24     # between readings, and at most while more pictures wait
 LIGHT = 0.05            # heights a second between the tracker and the reading, and the tracker follows the light
 FRESH_S = 0.35          # a reading still speaks about the tracker this long after its last picture
 STILL_SIGMA = 0.008     # heights a second, one axis: the size of its errors over real sea floor
 EVEN_S = 0.2            # the depth is steadied over this long before a picture is levelled with it
 WAIT_S = 0.3            # a picture whose attitude has not come by then is dropped
+LATE_S = 0.12           # a picture this much older than the newest is passed over for it
 
 
 class FlowStillMixin:
@@ -38,6 +39,7 @@ class FlowStillMixin:
     _still_floor = math.inf     # the depth the pictures are levelled for
     _still_deep = -math.inf, 0.0        # (when, how deep) the hull is, steadied
     _still_ms = math.nan        # what the last reading cost
+    _still_passed = 0           # pictures passed over to keep up
     _tile_height_stamp, _range_sigma_m, _floor_source = -math.inf, 0.0, ''
 
     def _setup_still(self) -> None:
@@ -61,7 +63,7 @@ class FlowStillMixin:
         """Every picture, on the camera's own thread: keep it when the reading wants it."""
         if self._still_pace.wants(t):
             if len(self._still_wait) == self._still_wait.maxlen:
-                self._control_held['the attitude is late'] += 1
+                self._control_held['the reading is behind'] += 1
                 self._say_the_board_waits(t)
             self._still_wait.append((t, frame))
             self._still_wake.set()
@@ -87,8 +89,7 @@ class FlowStillMixin:
             if frame.shape[1::-1] != self._intr_wh or not self._control_flow_camera():
                 self._still_wait.popleft()
                 continue
-            at = self._window(t, 1e-3)[1]
-            tilt, turned = self._tilt_at(at), self._yaw_to(at)
+            tilt, turned = self._level_at(t)
             if tilt is None or turned is None:
                 if self._still_wait[-1][0] - t < WAIT_S:
                     return
@@ -97,6 +98,9 @@ class FlowStillMixin:
                 self._say_the_board_waits(t)
                 continue
             self._still_wait.popleft()
+            if self._still_ready() and self._still_wait[-1][0] - t > LATE_S:
+                self._still_passed += 1
+                continue
             if self._still_lens is None:
                 self._still_lens = Pinhole(self._true_points, self._focals(), self._middle(frame.shape), WIDE)
             small = self._still_lens.take(frame if frame.ndim == 2 else cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
@@ -106,7 +110,12 @@ class FlowStillMixin:
             self._still.add(small, t, to, turned, self._still_height())
             self._still_yaws.append((t, turned))
             self._dive_see(t, small, to, turned)
-            if t - self._still_read_at >= EVERY_S or t < self._still_read_at:
+            # A picture costs 2.5 ms and a reading 21, so with more pictures ready the reading waits for the
+            # newest. Read on time instead, the queue stood full beside a working detector: every speed was
+            # 0.4 s old, the board was sent none, and the hull drifted 0.6 m in a POS_HOLD that keeps it to
+            # 6 cm (simulated, measured-bars §165).
+            since = t - self._still_read_at
+            if since < 0 or since >= (LONGEST_S if self._still_ready() else EVERY_S):
                 began = time.monotonic()
                 got, self._still_read_at = self._still.sure(), t
                 self._still_ms = 1e3 * (time.monotonic() - began)
@@ -115,6 +124,15 @@ class FlowStillMixin:
                     middle = (got.t0 + got.t) / 2
                     self._dive_went(middle, float(np.interp(middle, *np.array(self._still_yaws).T)), got.x, got.y)
                 self._still_tell(got, t)
+
+    def _still_ready(self) -> bool:
+        """Whether another picture waits and the board has said how the hull lay in it."""
+        return bool(self._still_wait) and None not in self._level_at(self._still_wait[0][0])
+
+    def _level_at(self, t) -> tuple:
+        """((roll, pitch), heading) of the picture of t; None for what the board has not said yet."""
+        at = self._window(t, 1e-3)[1]
+        return self._tilt_at(at), self._yaw_to(at)
 
     def _still_height(self) -> float:
         """The height to level a picture with. Only its changes matter, and they are the depth's own: a

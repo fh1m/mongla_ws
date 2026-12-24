@@ -185,6 +185,37 @@ def test_the_reading_waits_for_the_attitude_and_says_nothing_without_it():
     assert node._control_held['the attitude is late'] > 0
 
 
+@pytest.mark.parametrize('costs, passed', [((0, 3), False), ((2, 2), True)])
+def test_a_computer_that_is_too_slow_reads_less_often_and_not_later(monkeypatch, costs, passed):
+    """The pictures that come in while one is taken in, and while a speed is read. A queue that stands full
+    makes every speed as old as it is long."""
+    frames, _ = light.film('tiles', light.CASES['no sun'], math.pi, 0.8, np.random.default_rng(5))
+    t0, left, came, old = time.time() - 2.0, list(enumerate(frames)), [0.0], []
+
+    def come(n):
+        for k, frame in [left.pop(0) for _ in range(min(n, len(left)))]:
+            came.append(t0 + k / light.HZ)
+            node._control_velocity_time = node._depth_t = time.monotonic()
+            node._still_see(frame, came[-1])
+
+    def slow(what, n):
+        def do(self, *a, _real=getattr(StillFloor, what)):
+            come(n)
+            if what == 'sure':
+                old.append(came[-1] - self._kept[-1][0])
+            return _real(self, *a)
+        monkeypatch.setattr(StillFloor, what, do)
+
+    _, node = through_the_node([])
+    slow('add', costs[0]), slow('sure', costs[1])
+    while left:
+        come(1)
+        node._still_work()
+    assert len(old) > 2 and max(old) < 0.27, [round(b, 3) for b in old]
+    assert (node._still_passed > 0) is passed
+    assert passed or (max(old) < 0.12 and len(node.control_messages) > 2)
+
+
 def test_the_height_the_pictures_are_levelled_with_does_not_jump_between_its_sources():
     node = _tracking_node(time.time())
     before, node._depth_t = node._still_height(), node._depth_t + 1.5

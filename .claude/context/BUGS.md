@@ -1896,6 +1896,13 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-209: `POS_HOLD` drifted half a metre whenever the forward detector worked `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+The bottom camera's pictures waited in a queue that stood full beside a working detector, so every speed was 0.42 s old and the manager,
+which sends none older than 0.3 s, sent the board one in ten seconds. The hold went over to `DEPTH_HOLD` and measured legs were refused.
+Pictures are now taken in before a speed is computed, and the bottom camera has a process of its own while it does not detect
+(`split:=auto`); measured-bars 165. `test_a_computer_that_is_too_slow_reads_less_often_and_not_later` fails on the old order.
+
 ### B-208: a measured leg was refused or lost for one late camera speed `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
 Three limits, each younger than the 400 ms the board accepts a speed at. A leg began only on a speed under 250 ms old, in two layers, and said nothing
