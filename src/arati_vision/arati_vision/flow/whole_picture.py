@@ -123,6 +123,17 @@ class WholePicture:
             out.append(cv2.merge((cv2.divide(re, size), cv2.divide(im, size))))
         return out
 
+    def between(self, a, b):
+        """The shift (px, at the middle) from raw picture `a` to `b`, or None. Nothing is remembered."""
+        if a.shape[:2] != self._shape:
+            self._resize(*a.shape[:2])
+        fa, fb = self._spectra(self._fine(a)), self._spectra(self._fine(b))
+        for votes, agree in zip(self._votes, AGREE_PX):
+            got = self._shift(self._surfaces(fa, fb, votes), agree)
+            if got is not None:
+                return got[0]
+        return None
+
     def _surfaces(self, a, b, votes):
         """For each quarter, how well every shift from spectra `a` to `b` matches."""
         return [cv2.dft(cv2.mulSpectrums(fb, fa, 0, conjB=True) * votes,

@@ -7,6 +7,7 @@ into a velocity, or refuses it. The node's wiring lives in `flow_node.py`.
 """
 import math
 import time
+from collections import deque
 
 
 import cv2
@@ -32,6 +33,8 @@ from arati_vision.flow.flow_features import (
     patch_ncc_median,
 )
 from arati_vision.flow.flow_velocity import flow_velocity
+from .same_tile import CLOSE_S, FASTEST, SameTile, repeats
+from .whole_picture import WholePicture
 from .flow_light import READING_SIGMA_PX, FlowLightMixin
 from .flow_constants import (_FEATURE_PARAMS, _LK_PARAMS, _MIN_TRACKS, HEADING_MAX_AGE_S,
                              HEIGHT_STALE_S)
@@ -56,6 +59,8 @@ CONTROL_FLOW_LOW_MOTION_DISPERSION_PX = 0.5
 
 class FlowFrameMixin(FlowLightMixin):
     """Per-frame tracking and evaluation; mixed into `FlowVelocityNode`."""
+
+    _tile = _near = _apart = None      # same_tile.py, from the first control frame
 
     def _bucketed_corners(self, gray):
         """Corners for the anchor: spread over a grid, quality bar adaptive.
@@ -386,10 +391,14 @@ class FlowFrameMixin(FlowLightMixin):
     def _floor_depth_now(self, now: float):
         """The floor depth to scale this interval on, and its sigma.
 
-        What is known beforehand (`_floor_known`), unless a dive has measured the
-        floor more tightly than that.
+        What is known beforehand (`_floor_known`), unless the tiles or a dive have
+        measured the floor more tightly than that.
         """
         known = self._floor_known(now)
+        tiles = self._floor_by_tiles(now)
+        if tiles is not None and (known is None or tiles[1] < self._floor_sigma_m):
+            known, self._floor_sigma_m = tiles
+            self._floor_source = 'tiles'
         dive = self._dive_floor()
         if dive is not None and (known is None or dive[1] < self._floor_sigma_m):
             self._floor_sigma_m = dive[1]
@@ -472,6 +481,9 @@ class FlowFrameMixin(FlowLightMixin):
         if not self._control_flow_camera():
             self._control_anchor = self._whole = None
             return
+        if self._tile is None:
+            self._tile, self._near = SameTile(), deque(maxlen=6)
+        self._near.append((t, gray))
         before = self._control_sent
         self._control_why = 'tracker resting: the light moves'
         if self._tracker_rests(t):
@@ -493,18 +505,46 @@ class FlowFrameMixin(FlowLightMixin):
                 self._control_why = 'the light moves'
             elif not self._borne_out(*said):
                 self._control_why = 'the pictures do not bear the tracks out'
+            elif not self._right_tile(gray, flow, dt, t):
+                self._control_why = 'it may be a tile off'
+                self._control_anchor = None
             else:
                 self._evaluate(flow, disp, dt, t, n_used, control=True, rotation_fitted=fitted)
         # After the tracker's sample, which must not wait for it.
         light = self._instead_of_the_tracker(gray, t, said, CONTROL_FLOW_BASELINE_S)
         if light is not None:
             flow, rms, t0, t1 = light
-            self._evaluate(flow, rms, t1 - t0, t1, CONTROL_FLOW_MIN_TRACKS, control=True,
-                           rotation_fitted=bool(self.get_parameter('control_flow_turns').value),
-                           sigma_px=READING_SIGMA_PX)
+            if self._right_tile(gray, flow, t1 - t0, t1):
+                self._evaluate(flow, rms, t1 - t0, t1, CONTROL_FLOW_MIN_TRACKS, control=True,
+                               rotation_fitted=bool(self.get_parameter('control_flow_turns').value),
+                               sigma_px=READING_SIGMA_PX)
+            else:
+                self._control_why = 'it may be a tile off'
         if self._control_sent == before and self._control_why:
             self._control_held[self._control_why] += 1
         self._say_the_board_waits(t)
+
+    def _close_speed(self, t):
+        """The floor's speed (px/s, the gyro's part out) from the newest picture and one so little
+        before it that no tile can have passed, or None."""
+        t1, b = self._near[-1]
+        t0, a = min(self._near, key=lambda one: abs(t1 - one[0] - 0.75 * CLOSE_S[1]))
+        dt = t1 - t0
+        if not CLOSE_S[0] <= dt <= CLOSE_S[1] or t1 - t > CONTROL_FLOW_BASELINE_S:
+            return None
+        if self._apart is None:
+            self._apart = WholePicture(CONTROL_FLOW_BASELINE_S)
+        shift, rock = self._apart.between(a, b), self._turn_px(t1, dt)
+        return None if shift is None or rock is None else (np.array(shift) - rock) / dt
+
+    def _right_tile(self, gray, flow, dt, t) -> bool:
+        """Whether a window's flow is the floor's own, and not a tile more or less."""
+        rock, height = self._turn_px(t, dt), self._tile_height or self._fresh_height(time.monotonic())
+        if rock is None or not height:
+            return True                               # `_evaluate` says what is missing
+        px_per_m = self._f_px / height
+        return self._tile.takes(t, (np.array(flow) - rock) / dt, px_per_m, lambda: self._close_speed(t),
+                                lambda: repeats(gray, 2.0 * FASTEST * CONTROL_FLOW_BASELINE_S / 2.0 * px_per_m))
 
     def _track_control(self, gray, t):
         """One step of the control tracks: (flow px or None, dispersion px, window s,
@@ -530,7 +570,8 @@ class FlowFrameMixin(FlowLightMixin):
             return None
         tracks.due = max(due + 1.0 / CONTROL_FLOW_STEP_HZ, t + 0.5 / CONTROL_FLOW_STEP_HZ)
         track = suppress_caustics(gray) if caustic else gray
-        tracks.step(track, _LK_PARAMS, self._fb_px, t)
+        rock = np.array(self._turn_px(t, t - tracks.stepped) or (0.0, 0.0))
+        tracks.step(track, _LK_PARAMS, self._fb_px, t, rock + self._tile.guess(tracks.stepped, t))
         window = tracks.window(t - CONTROL_FLOW_BASELINE_S)
         if window is None:
             return None
@@ -601,7 +642,7 @@ class FlowFrameMixin(FlowLightMixin):
         # known pool-depth range supplies metric scale. A guessed constant
         # with no uncertainty can still feed the existing visualization.
         control_scale = (tile_fresh or
-                         getattr(self, '_floor_source', '') in ('survey', 'dive') or
+                         getattr(self, '_floor_source', '') in ('survey', 'dive', 'tiles') or
                          (getattr(self, '_floor_source', '') == 'pool_depth' and
                           getattr(self, '_range_sigma_m', 0.0) > 0.0))
         control_flow = (control and self._control_flow_camera() and control_scale and

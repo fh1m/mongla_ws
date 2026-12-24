@@ -128,6 +128,9 @@ class FlowLightMixin:
         joints = self._joints.step(gray, t, self._focals(), middle, turn_px, self._picture_turn,
                                    self._tile_height or self._fresh_height(time.monotonic()))
         reading = self._whole.step(gray, t, turn_px, self._picture_turn, middle)
+        if joints is not None and self._tile is not None and not self._tile.knows(joints.t):
+            rock = turn_px(joints.t0, joints.t)       # it has seen that the floor does not repeat
+            self._tile.sure(joints.t, (np.array(joints[:2]) - rock) / (joints.t - joints.t0))
         reading = joints or reading
         if reading is None or self._picture_turn(reading.t0, reading.t) is None:
             return None

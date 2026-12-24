@@ -17,12 +17,15 @@ import cv2
 import numpy as np
 
 from .flow_math import unbend
+from .tile_pitch import read
 from .whole_picture import Reading
 
 WIDE = 320             # the picture is read at this width
 JOINT_M = 0.01         # the widest joint between tiles; one that looks wider is not seen
 THIN_PX = 5, 15        # the fewest and most px a thin line may be, at WIDE: the lens blurs a hairline
 DARKER = 0.04          # and darker than the floor beside it by this share
+ON_A_LINE = 0.02       # a place this much darker, after DARKER, is on a joint
+BROAD = 0.75           # a broad part darker than this share of the floor is a lane line or a shadow
 STEP_S = 1.0 / 31.0    # a frame is taken this often; the last ones before it carry the guess
 SQUARE = 0.55          # how much of the lines runs two ways square to each other, 0 to 1
 MATCH = 0.6            # correlation of the lines after the fit
@@ -70,7 +73,25 @@ class Joints:
         small = cv2.remap(small, self._u, self._v, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         small = cv2.GaussianBlur(small.astype(np.float32), (0, 0), 0.8)
         around = cv2.morphologyEx(small, cv2.MORPH_CLOSE, np.ones((thin, thin), np.uint8))
+        self._around = around
         return np.maximum((around - small) / np.maximum(around, 4.0) - DARKER, 0.0)
+
+    def tiles(self, gray, focals, middle, height=None):
+        """The tile_pitch.Pitch of the joints in the raw frame, or None; arguments as in `step`."""
+        k = WIDE / gray.shape[1]
+        f, c = np.array(focals) * k, (np.array(middle) + 0.5) * k - 0.5
+        dark = cv2.GaussianBlur(self.lines(gray, self._thin(f[0], height)), (0, 0), BLURS[-1]) > ON_A_LINE
+        # A lane line hides the joints under it: that is not floor without a joint.
+        broad = self._around < BROAD * np.median(self._around[self._seen])
+        open_ = self._seen & ~cv2.dilate(broad.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+        slopes = [(np.argwhere(some)[:, ::-1] - c) / f for some in (dark & open_, open_)]
+        return read(*(one.astype(np.float32) for one in slopes), 1.0 / math.sqrt(f[0] * f[1]))
+
+    @staticmethod
+    def _thin(f, height):
+        """How many px wide the widest joint looks, odd."""
+        looks = 0.0 if not height else JOINT_M * f / height + 2.0
+        return 2 * (int(np.clip(looks, *THIN_PX)) // 2) + 1
 
     def _repeats(self, lines, reach):
         """Whether the lines look the same moved by up to `reach` px, as a fine mosaic does."""
@@ -161,8 +182,7 @@ class Joints:
         self._took = float(t)
         k = WIDE / gray.shape[1]
         self._f, self._c = np.array(focals) * k, (np.array(middle) + 0.5) * k - 0.5
-        looks = 0.0 if not height else JOINT_M * self._f[0] / height + 2.0
-        lines = self.lines(gray, 2 * (int(np.clip(looks, *THIN_PX)) // 2) + 1)
+        lines = self.lines(gray, self._thin(self._f[0], height))
         soft, seen = self._soft(lines)
         ready = self._prepare(soft)            # None: it cannot be measured from, but it can be measured to
         if not self._kept:
