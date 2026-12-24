@@ -141,6 +141,11 @@ class WholePicture:
 
     def _shift(self, surfaces, agree, turn_max=WARP_MAX):
         """(shift at the middle, rms px) of the best three quarters, or None."""
+        got = self._motion(surfaces, agree, turn_max)
+        return None if got is None else (got[0][:2], got[1])
+
+    def _motion(self, surfaces, agree, turn_max=WARP_MAX):
+        """((shift x, y, growth, turn) at the middle, rms px) of the best three quarters, or None."""
         got = []
         for r in surfaces:
             y, x = divmod(int(np.argmax(r)), self._tw)
@@ -156,7 +161,7 @@ class WholePicture:
             fit = solve @ got[i]
             rms = float(np.sqrt(np.mean((self._rows[i] @ fit - got[i]) ** 2)))
             if abs(fit[2]) <= WARP_MAX and abs(fit[3]) <= turn_max and (best is None or rms < best[1]):
-                best = fit[:2], rms
+                best = fit, rms
         return best if best is not None and best[1] <= agree else None
 
     def _confirmed(self, whole, halves, share, agree, turn_max=WARP_MAX):

@@ -92,14 +92,17 @@ def refine(gray0, gray1, p0, p1):
             cv2.perspectiveTransform(q[keep].astype(np.float64), M).reshape(-1, 2))
 
 
-def level(rays, roll: float, pitch: float, top: float = 1.0):
-    """Image rays (x, y at depth 1) as a camera pointing straight down would see them."""
+def level(rays, roll: float, pitch: float, top: float = 1.0, homography: bool = False):
+    """Image rays (x, y at depth 1) as a camera pointing straight down would see them;
+    with `homography`, the 3x3 that does it."""
     cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
     tilt = (np.array([[cp, 0., sp], [0., 1., 0.], [-sp, 0., cp]])
             @ np.array([[1., 0., 0.], [0., cr, -sr], [0., sr, cr]]))
     C = _CAMERA @ np.diag([top, top, 1.])
-    v = np.column_stack([np.asarray(rays, float).reshape(-1, 2), np.ones(np.size(rays) // 2)])
-    v = v @ (C.T @ tilt @ C).T
+    turn = C.T @ tilt @ C
+    if homography:
+        return turn
+    v = np.column_stack([np.asarray(rays, float).reshape(-1, 2), np.ones(np.size(rays) // 2)]) @ turn.T
     return v[:, :2] / v[:, 2:]
 
 

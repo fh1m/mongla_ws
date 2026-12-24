@@ -32,6 +32,7 @@ sys.path[:0] = [str(HERE.parent), str(HERE.parents[2] / 'src' / 'arati_vision')]
 
 import aqualoc_replay as aqualoc                                   # noqa: E402
 from arati_vision.flow import dive_floor                            # noqa: E402
+from arati_vision.flow.dive_pictures import DivePictures            # noqa: E402
 from arati_vision.flow.flow_constants import _LK_PARAMS             # noqa: E402
 from arati_vision.flow.flow_features import ChainedTracks, detect_corners   # noqa: E402
 
@@ -55,13 +56,16 @@ def _level(rays, R, down):
     d = R.T @ down
     a = np.cross(d, [0, 0, 1.])
     K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
-    v = np.c_[rays, np.ones(len(rays))] @ (np.eye(3) + K + K @ K / (1 + d[2])).T
+    turn = np.eye(3) + K + K @ K / (1 + d[2])
+    if rays is None:
+        return turn
+    v = np.c_[rays, np.ones(len(rays))] @ turn.T
     return v[:, :2] / v[:, 2:]
 
 
 def intervals(args):
     """One sequence -> (t0, t1, growth, true height, barometer pair, path-depth pair)."""
-    root, n = args
+    root, n, tracker = args
     cv2.setNumThreads(1)
     seq = aqualoc.load_sequence(Path(root), n)
     t, p, R = aqualoc.gt_track(seq)
@@ -73,6 +77,10 @@ def intervals(args):
     fx, fy, cx, cy = seq['K']
     K, D = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1.]]), seq['dist'].reshape(4, 1)
     idx = seq['gt'][:, 0].astype(int)
+
+    def true(px):
+        return cv2.fisheye.undistortPoints(np.asarray(px, float).reshape(-1, 1, 2), K, D, P=K).reshape(-1, 2)
+    see = DivePictures(true, (fx, fy), (cx, cy))
 
     def picture(i):
         return cv2.imread(str(seq['img_path'][i]), 0)
@@ -95,6 +103,9 @@ def intervals(args):
             if got is not None:
                 r0, r1 = rays(got[0]), rays(got[1])
                 g = dive_floor.growth(_level(r0, R[j], down), _level(r1, R[j + 1], down), fx)
+                if not tracker:
+                    g = see.growth(see.take(first), _level(None, R[j], down), see.take(last),
+                                   _level(None, R[j + 1], down), (baro[j + 1] - baro[j]) / 1.5)
                 h = _true_height(r0, r1, R[j], R[j + 1], p[j + 1] - p[j], down)
         out.append((t[j], t[j + 1], g, h, (baro[j], baro[j + 1]), (path[j], path[j + 1])))
     return n, out
@@ -134,10 +145,16 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--root', required=True)
     ap.add_argument('--seqs', type=int, nargs='+', default=list(range(1, 8)))
+    ap.add_argument('--tracker', action='store_true', help='growth from tracked points, as before section 164')
     ap.add_argument('--jobs', type=int, default=7)
     a = ap.parse_args()
     with mp.get_context('fork').Pool(min(a.jobs, len(a.seqs))) as pool:
-        rows = dict(pool.map(intervals, [(a.root, n) for n in a.seqs], chunksize=1))
+        rows = dict(pool.map(intervals, [(a.root, n, a.tracker) for n in a.seqs], chunksize=1))
+    every = [r for n in a.seqs for r in rows[n] if np.isfinite(r[3])]
+    said = [r for r in every if r[2] is not None]
+    off = np.array([100 * (r[2][0] - np.log(r[3] / (r[3] - (r[5][1] - r[5][0])))) for r in said])
+    print(f'growth said on {len(said)} of {len(every)} intervals, off by {np.median(np.abs(off)):.2f} % at the middle, '
+          f'{np.percentile(np.abs(off), 95):.2f} % at 95 of 100')
     ok = True
     for which, name in ((5, 'path as depth'), (4, 'barometer')):
         got = np.array([f for n in a.seqs for f in floors(rows[n], which)]).reshape(-1, 3)
