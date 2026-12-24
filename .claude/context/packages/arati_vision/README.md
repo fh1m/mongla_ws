@@ -339,6 +339,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `flow/flow_setup.py` | FlowVelocityNode, part 1 of 5: parameters, camera intrinsics, and the input callbacks. |
 | `flow/flow_timing.py` | Timing. The thing that decides whether de-rotation helps or hurts. |
 | `flow/flow_velocity.py` | Optical flow -> BODY VELOCITY. The observation an estimator can actually use. |
+| `flow/joints.py` | The floor's shift read from the joints between its tiles, all of them at once. |
 | `flow/light_witness.py` | Whether the picture itself bears out the shift the tracker says. |
 | `flow/pool_lines.py` | The lane line is a surveyed straight edge. Read a heading off it. |
 | `flow/scale_check.py` | Is the height that scales every flow velocity actually right? |

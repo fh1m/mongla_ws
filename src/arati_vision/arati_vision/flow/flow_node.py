@@ -115,13 +115,13 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         self._gx = float(self.get_parameter('gyro_gain_x').value)
         self._gy = float(self.get_parameter('gyro_gain_y').value)
         # Only gains fitted on THIS mount earn the calibrated residual in the
-        # published sigma; the rig's defaults on an unfitted hull do not.
+        # published sigma; the defaults on an unchecked hull do not.
         self._picture_sign = picture_sign(self._gx, self._gy)
         self._gains_fitted = (self._gx, self._gy) != (_GYRO_GAIN_X_DEFAULT, _GYRO_GAIN_Y_DEFAULT)
         if not self._gains_fitted:
             self.get_logger().warning(
-                f'[FLOW ] de-rotation gains {self._gx:+.3f}/{self._gy:+.3f} were '
-                f'fitted on {_GYRO_GAIN_FITTED_ON}')
+                f'[FLOW ] de-rotation gains {self._gx:+.3f}/{self._gy:+.3f} are from '
+                f'{_GYRO_GAIN_FITTED_ON}')
         self._rot_max = float(self.get_parameter('rot_fraction_max').value)
         self._min_flow = float(self.get_parameter('min_net_flow_px').value)
         self._max_disp = float(self.get_parameter('max_dispersion_ratio').value)

@@ -230,6 +230,7 @@ is how `recommend()` happened.
 - [157. A CURVE A CURRENT DOES NOT BEND, AND TIMED LEGS THAT LEAN ON IT (2026-12-23)](#157-a-curve-a-current-does-not-bend-and-timed-legs-that-lean-on-it-2026-12-23)
 - [158. A FLOOR FAINTER THAN THE CAMERA'S NOISE, READ THROUGH MOVING LIGHT (2026-12-24)](#158-a-floor-fainter-than-the-cameras-noise-read-through-moving-light-2026-12-24)
 - [159. A FLARE FOUND FROM 4 M BY ITS LENGTH, WHERE A MODEL NEEDS 0.9 M (2026-12-24)](#159-a-flare-found-from-4-m-by-its-length-where-a-model-needs-09-m-2026-12-24)
+- [160. BIG PLAIN TILES, READ BY THEIR JOINTS, AND A TURN THAT BENDS THE PICTURE (2026-12-24)](#160-big-plain-tiles-read-by-their-joints-and-a-turn-that-bends-the-picture-2026-12-24)
 <!-- contents:end -->
 
 ---
@@ -11645,3 +11646,60 @@ the mission flew on from each. Section 155 saw nothing past about 0.4 m to the s
 **Not shown.** Water, Kutum, or a real flare: the paints of yellow and blue, and how water fades them, are assumed, and the naming
 lines were set on them. **Falsified by** a real flare in a pool, 3 m off in clear water, that is not named within a few pictures.
 
+## 160. BIG PLAIN TILES, READ BY THEIR JOINTS, AND A TURN THAT BENDS THE PICTURE (2026-12-24)
+
+**Question.** The simulator's arena, fitted to real frames of the SAUVC finals pool, has plain 27 cm tiles with dark joints. There
+the board lost its speed for up to 0.7 s and dropped every measured leg. **Bar**, set first: a speed for at least 85 % of the time
+at every height and light, at most 5 % of the readings wrong by more than 2 cm/s, on floors not used to choose anything.
+
+**Two causes.** Low over big tiles there are few corners: the tracker had none at 0.62 m, and the whole picture reads its quarters
+apart, and a quarter with one joint says nothing along it. And every answer carried a share of the hull's rocking.
+
+**The bend.** Pitch and roll move the picture's edges further than its middle, by (1 + x^2) for a place x focal lengths out.
+One shift fitted to all the points takes the extra for travel. `flow_math.unbend` takes it out of the points first. For a camera
+that only tilts, with this lens and drawn points, the gain Arati's own fit needs:
+
+| | roll | pitch |
+|---|---|---|
+| air, as it was | -1.047 | -1.030 |
+| water, as it was | -1.039 | -1.018 |
+| air or water, bend out | -0.999 | -0.999 |
+| `flow_derot_calibrate.py` as it was (median of raw points, air), a perfect mount | -1.088 +- 0.015 | -1.023 +- 0.004 |
+| the rig, section 107 | -1.102 | -1.024 |
+
+So the rig's fit was not the mount's: the tool read its own bias. What ships is **gain -1.000 on both axes**. The tool now takes the
+bend out too. The sign is still the mount's and still unconfirmed on the hull (po7.13).
+
+**The joints** (`flow/joints.py`). Thin dark lines, all of them together, give one shift, turn and scale. Sunlight on a floor is
+bright and broad and is not seen. It answers only when the lines run two ways square to each other, the places **both** pictures
+share hold both directions, and the floor does not look the same a step away.
+
+**Drawn floors** (`Compasless/arati_sim`, `tools/score_floor.py --first 100 --rock 3`; places never used to choose, the node's own
+code from picture to shift, gyro noise 0.002 rad/s, 0 to 0.3 m/s, 12 s a row; time with a speed / median cm/s / wrong):
+
+| light | above the floor | before | after |
+|---|---|---|---|
+| overcast, as filmed at the finals | 1.42 m | 81 % / 1.28 / 33 % | 88 % / 0.10 / 0 % |
+| | 1.02 m | 44 % / 1.32 / 38 % | 100 % / 0.10 / 0 % |
+| | 0.62 m | 7 % / 1.09 / 0 % | 92 % / 0.07 / 0 % |
+| the same water in sun | 1.42 m | 47 % / 2.03 / 51 % | 88 % / 0.25 / 4 % |
+| | 1.02 m | 45 % / 1.30 / 36 % | 100 % / 0.17 / 0 % |
+| | 0.62 m | 6 % / 0.95 / 0 % | 92 % / 0.16 / 0 % |
+| under a roof | 1.42 m | 94 % / 1.41 / 28 % | 96 % / 0.10 / 0 % |
+| | 1.02 m | 51 % / 1.18 / 22 % | 99 % / 0.10 / 0 % |
+| | 0.62 m | 8 % / 0.60 / 0 % | 92 % / 0.07 / 0 % |
+
+**The bar is met.** Height, lens and gyro time are exact there; on the vehicle each adds its own error.
+
+**The constants**, chosen on 54 other films. A joint wider than `JOINT_M` 1 cm is not seen, and one is allowed 5 px at least: at 11 px sunlight
+was taken for lines at 1.02 m and it never answered, at 5 px 95 %. With `HELD` 0.02, judged on one picture, it read 10 cm/s
+wrong at a lane line while matching at 0.96: the only joint across had left the view. Judged on what both share, at 0.1, none was.
+`MATCH` 0.6 let nothing false through in the traps below.
+
+**Traps** (the floors of section 154 and 158: sun, steep waves, noise, turning, a fixed pattern, on grain and on small tiles): silent on
+all with moving light, and right (0.05 cm/s) on small tiles in shade. A 25 mm mosaic was read one repeat off in 17 %; `REPEAT` refuses it.
+
+**Cost** on the dev PC: 6 ms a frame while it runs, and it rests while the tracker is borne out. Kutum's is **not measured**.
+
+**Not shown:** water. **Falsified by** a taped 2 m slide over a tiled pool floor that reads more than 4 cm off, or a rocking hull, held in
+place, that reads more than 1 cm/s.

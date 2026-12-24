@@ -57,7 +57,7 @@ def test_the_boards_speed_is_surer_once_the_hull_has_rocked():
     (5 cm of uncertainty), and the hull that rocked through a dive does not carry it."""
     from arati_vision.flow.flow_checks import FlowChecksMixin
     n = FlowChecksMixin.__new__(FlowChecksMixin)
-    n.__dict__.update(_gx=-1.102, _gy=-1.024, _gains_fitted=False, _picture_sign=1.0,
+    n.__dict__.update(_gx=-1.0, _gy=-1.0, _gains_fitted=False, _picture_sign=1.0,
                       get_logger=lambda: types.SimpleNamespace(info=lambda *_: None))
     still = types.SimpleNamespace(vx=0.0, vy=0.0)
 

@@ -7,13 +7,17 @@ picture's goes out instead, and the tracker is not believed again until a readin
 with it or `DOUBT_S` has passed with none (whole_picture.py, measured-bars §154). A floor too
 faint to read has nothing to contradict it with, so each sample of the tracker's must also be
 borne out by the pictures themselves (light_witness.py, §158); one that is not is not sent.
+Where the floor has tiles, their joints speak before the whole picture does (joints.py, §160):
+close to big plain ones there is little else to read.
 The `caustics` switch turns it off with the rest of the sun handling.
 """
 import math
+import time
 
 import numpy as np
 
-from .flow_math import integrate_rate
+from .flow_math import integrate_rate, unbend
+from .joints import Joints
 from .light_witness import LightWitness
 from .whole_picture import LightWatch, WholePicture
 
@@ -38,7 +42,7 @@ UNBORNE_S = 0.1
 class FlowLightMixin:
     """The whole-picture reading beside the tracker; mixed into `FlowVelocityNode`."""
 
-    _whole = _light_watch = _light_tracked = None
+    _whole = _joints = _light_watch = _light_tracked = None
     _light_told = False
     _light_rests_until = 0.0
     _n_light = _n_unborne = 0
@@ -89,8 +93,11 @@ class FlowLightMixin:
         """The reading's shift with the lens and the port taken out, as the tracker's is."""
         h, w = shape[:2]
         at = np.float32([[[x * w, y * h]] for y in (.25, .75) for x in (.25, .75)])
-        moved = self._true_points(at + np.float32([reading.dx, reading.dy]))
-        shift = np.asarray(moved).reshape(-1, 2) - np.asarray(self._true_points(at)).reshape(-1, 2)
+        moved, at = self._true_points(at + np.float32([reading.dx, reading.dy])), self._true_points(at)
+        rock = self._turn_px(reading.t, reading.t - reading.t0)
+        if rock is not None:
+            moved = unbend(at, moved, rock, self._focals(), self._middle(shape))
+        shift = (np.asarray(moved) - np.asarray(at)).reshape(-1, 2)
         return tuple(float(v) for v in shift.mean(axis=0))
 
     def _picture_turn(self, t0, t):
@@ -106,22 +113,27 @@ class FlowLightMixin:
         flow is the principal point's, the window's turn taken out by the gyro.
         """
         if not bool(self.get_parameter('caustic_suppression').value):
-            self._whole = self._light_watch = None
+            self._whole = self._light_watch = self._joints = None
             return None
         if self._whole is None:
             self._whole, self._light_watch = WholePicture(window_s), LightWatch()
+            self._joints = Joints(window_s, self._true_points)
         if tracked is not None:
             self._light_tracked = (t, *tracked)
         spoke = self._light_tracked is not None and 0.0 <= t - self._light_tracked[0] <= TRACKER_FRESH_S
         if spoke and not self._unborne(t) and 0.0 < self._light_rests_until - t <= CALM_S:
             return None
-        reading = self._whole.step(gray, t, lambda t0, t1: self._turn_px(t1, t1 - t0),
-                                   self._picture_turn, self._middle(gray.shape))
+        middle = self._middle(gray.shape)
+        turn_px = lambda t0, t1: self._turn_px(t1, t1 - t0)  # noqa: E731
+        joints = self._joints.step(gray, t, self._focals(), middle, turn_px, self._picture_turn,
+                                   self._tile_height or self._fresh_height(time.monotonic()))
+        reading = self._whole.step(gray, t, turn_px, self._picture_turn, middle)
+        reading = joints or reading
         if reading is None or self._picture_turn(reading.t0, reading.t) is None:
             return None
         if spoke and reading.t - reading.t0 > STRETCHED * window_s:
             return None        # it still holds a motion that the tracker's window has seen end
-        dx, dy = self._reading_flow(reading, gray.shape)
+        dx, dy = joints[:2] if joints else self._reading_flow(reading, gray.shape)
         flow, dt = None, 0.0
         if spoke:
             _, flow, dt = self._light_tracked

@@ -8,6 +8,7 @@ import numpy as np
 from std_msgs.msg import UInt8
 from arati_vision.flow.flow_math import (
     PLANAR_MIN_POINTS, flow_dispersion, integrate_rate, interp_rate, robust_flow, solve_planar_motion,
+    unbend,
 )
 from arati_vision.flow.flow_features import (
     CAUSTIC_NCC_MIN,
@@ -116,6 +117,9 @@ class FlowChecksMixin:
         a_pts, n_pts = self._true_points(a_pts), self._true_points(n_pts)
         cx_ = self._intr.cx if self._intr is not None else w_ / 2.0
         cy_ = self._intr.cy if self._intr is not None else h_ / 2.0
+        turn_px = self._turn_px(t, dt)
+        if turn_px is not None:
+            n_pts = unbend(a_pts, n_pts, turn_px, self._focals(), (cx_, cy_))
         # Every metric path uses the focal lengths of these coordinates,
         # including fewer than eight tracks, a refused fit, and fit disabled.
         # A raw-pixel median paired with a rectified focal scale is biased.
@@ -127,8 +131,7 @@ class FlowChecksMixin:
             pm = solve_planar_motion(a_pts, n_pts, status, dt,
                                      cx=cx_, cy=cy_,
                                      ransac_px=self._ransac_px)
-            turn_px = self._turn_px(t, dt) if self._floor_under_objects else None
-            if pm.ok and turn_px is not None:
+            if pm.ok and turn_px is not None and self._floor_under_objects:
                 floor = floor_motion(a_pts, n_pts, status, dt, cx=cx_, cy=cy_, turn_px=turn_px)
                 if floor is not None:
                     pm = floor
@@ -178,9 +181,13 @@ class FlowChecksMixin:
         rates = None if t is None else integrate_rate(list(self._rate_buf), *self._window(t, dt))
         if rates is None:
             return None
-        fy = (self._refract.f_ref_y if self._refract is not None
-              else self._intr.fy if self._intr is not None else self._f_px)
-        return -self._f_px * self._gx * rates[1] * dt, -fy * self._gy * rates[0] * dt
+        fx, fy = self._focals()
+        return -fx * self._gx * rates[1] * dt, -fy * self._gy * rates[0] * dt
+
+    def _focals(self):
+        """Focal lengths (x, y) of the pixels `_true_points` gives."""
+        return self._f_px, (self._refract.f_ref_y if self._refract is not None
+                            else self._intr.fy if self._intr is not None else self._f_px)
 
     def _cross_check_yaw(self, t: float, dt: float) -> None:
         """Image-derived yaw against the gyro's. Free, and always on.

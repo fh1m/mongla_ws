@@ -1895,6 +1895,13 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-200: no camera speed low over big tiles, and a share of the hull's rocking in every reading `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+Over the SAUVC arena's floor, 0.62 m up, the board had a speed 7 % of the time; 1 m up, 44 %, and 38 % of the readings were over
+2 cm/s off with a rocking hull. Too few corners on plain tiles, and a fit that took the bend of a turn for travel, which the bench
+rig's gyro gains (-1.102, -1.024) had been absorbing for one lens in air. `flow/joints.py`, `flow_math.unbend`, gains -1.0;
+measured-bars 160. `test_joints.py`.
+
 ### B-199: the camera's speed was corrected with a gyro sample that was already old `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
 The manager published the board's turn rates from a 50 Hz timer that sent the newest one it had. Several ATTITUDE messages often

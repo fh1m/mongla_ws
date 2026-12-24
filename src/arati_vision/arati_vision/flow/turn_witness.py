@@ -1,6 +1,6 @@
 """How much of the hull's turning the gyro correction really takes out of the picture.
 
-The gains that do it belong to the mount, and the shipped ones were fitted on a bench rig. A
+The gains' sign belongs to the mount, and the shipped one was seen on a bench rig only. A
 speed sample from a turning hull is only as good as they are, so until something vouches for
 them the whole turn counts as error (`_model_variance`), and a measured leg is lost to it.
 

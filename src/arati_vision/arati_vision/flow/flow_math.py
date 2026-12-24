@@ -275,6 +275,22 @@ class Intrinsics:
                 f'dist={d})')
 
 
+def unbend(prev_pts, next_pts, turn_px, f_px, centre):
+    """`next_pts` with the bend of a turn taken out, so the turn is one shift for every point.
+
+    Pitch and roll move the middle of the picture by `turn_px`, and a point at (x, y) focal
+    lengths from it by more: (1 + x^2) and (1 + y^2) times that, and x y of the other axis. A
+    shift, turn and scale fitted to all points takes the extra for travel: 4 % of a roll and 2 %
+    of a pitch in water, 5 and 3 % in air, and it changes with where the points are, so no gain
+    on the gyro can stand for it (measured-bars §160).
+    """
+    f, c = np.asarray(f_px, float), np.asarray(centre, float)
+    a, b = np.asarray(prev_pts, float).reshape(-1, 2), np.asarray(next_pts, float).reshape(-1, 2)
+    half = (0.5 * (a + b) - c) / f
+    extra = (half @ (np.asarray(turn_px, float) / f))[:, None] * half * f
+    return (b - extra).astype(np.float32).reshape(np.shape(next_pts))
+
+
 # Fewer agreeing points than this do not support a 4-DOF fit.
 PLANAR_MIN_POINTS = 8
 

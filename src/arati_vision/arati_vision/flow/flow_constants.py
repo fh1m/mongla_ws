@@ -57,8 +57,8 @@ _F_WATER_PX = 741.0
 
 
 # The de-rotation gains: the history of the choice. What ships now is the
-# rig's fitted pair below (_GYRO_GAIN_X/Y_DEFAULT, measured-bars), not -1.0
-# and not zero.
+# geometric -1.0 below, with the bend of a turn taken out of the points first
+# (measured-bars §160), which is the owner of every excess described here.
 #
 # The bench rig measured -1.150 (dx<-gx) and -1.095 (dy<-gy), cond(MtM) 27.7,
 # and cut false velocity under pure rotation by 90 %. But rotation about the
@@ -157,21 +157,20 @@ FLOW_TD_MEASURED_S = -0.0134
 FLOW_ROT_RESIDUAL_CALIBRATED = 0.10
 
 
-# De-rotation gains, fitted on the rigid board-and-camera rig (measured-bars
-# 107): 98.5 % of a taped 30 cm slide against 63 % with rotation left in. The
-# gain is -S, and S depends on how the camera is mounted and where the hull
-# pivots, so these belong to the RIG. The hull's own fit (bead po7.13)
-# replaces them before water; until then the node says so at start-up. On a
-# mount whose coupling has the other sign they DOUBLE the error (on the old
-# mount -1.0 was the worst value measured), which is why the warning exists.
-_GYRO_GAIN_X_DEFAULT = -1.102
+# De-rotation gains. A camera fixed to the gyro sees exactly its turn, so they are
+# -1.0, in air and in water. The rig's fit read -1.102 and -1.024 (measured-bars 107):
+# the median of all points, and a turn moves the edges further than the middle. A perfect
+# mount reads 1.09 and 1.02 that way; with the bend out (flow_math.unbend) it reads 1.00
+# (§160). The SIGN is the mount's: on one turned half round they double the error, which
+# is why the node says at start-up where they come from.
+_GYRO_GAIN_X_DEFAULT = -1.0
 
 
-_GYRO_GAIN_Y_DEFAULT = -1.024
+_GYRO_GAIN_Y_DEFAULT = -1.0
 
-# Where the defaults above were fitted. Logged by the node until a hull fit
-# replaces both the gains and this line.
-_GYRO_GAIN_FITTED_ON = 'the bench rig (measured-bars 107), not the hull: re-fit on the hull (po7.13)'
+# Logged by the node until the hull's own rocking or fit speaks for the sign.
+_GYRO_GAIN_FITTED_ON = ('geometry, their sign on the bench rig (measured-bars 107, 160), '
+                        'not on the hull: check it there (po7.13)')
 
 
 # The width the `focal_air_px` / `focal_water_px` parameters are stated for --

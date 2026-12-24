@@ -92,6 +92,9 @@ we have not measured.
    farther one is measured, about 10 times fewer wrong windows on rendered props.
    `floor_under_objects:=false` turns it off. A prop that hides the floor completely still
    gives the prop's speed.
+   **Big plain tiles** have few corners, and close to the floor there was no speed at all. **Fixed in simulation** (§160,
+   `flow/joints.py`): all the joints in the picture are fitted at once. The same section takes out the extra shift a turn
+   gives the picture's edges, which the gyro gains used to stand in for; they are -1.0 now, in air and in water.
 7. **Repetitive tiles** alias only past half a tile period per baseline; at
    the adaptive baseline's slow end (0.5 s at 2 cm/s) the travel is 1 cm, far
    below a tile. Not a risk at our speeds; no change.
