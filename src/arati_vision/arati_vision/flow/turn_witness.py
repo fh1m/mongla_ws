@@ -1,13 +1,15 @@
-"""How much of the hull's turning the gyro correction really takes out of the picture.
+"""Whether the gyro correction takes the hull's turning out of the picture, or doubles it.
 
-The gains' sign belongs to the mount, and the shipped one was seen on a bench rig only. A
-speed sample from a turning hull is only as good as they are, so until something vouches for
-them the whole turn counts as error (`_model_variance`), and a measured leg is lost to it.
+A camera fixed to the gyro sees exactly its turn, so the correction's size is known (measured-bars
+160). Its sign is the mount's, and a camera put on the other way round has it wrong. A speed
+sample from a turning hull is worth nothing then, so until something vouches for the sign the
+whole turn counts as error (`_model_variance`), and a measured leg is lost to it.
 
 The hull vouches itself: it rocks. What the correction leaves in a sample follows the gyro,
-with the share left as the slope, whatever the height; travel does not follow it. Each second
-is fitted about its own mean, so steady travel says nothing. Travel that does go with the
-rocking (waves) adds to the slope, which claims less, never more.
+with the share left as the slope, whatever the height: near 0 when it is right, 1 when the
+camera sees no turn, 2 when the sign is wrong. Travel in step with the rocking adds a little to it,
+and that is the hull's motion, not the gyro's error. Each second is fitted about its own mean,
+so steady travel says nothing.
 """
 from collections import deque
 
@@ -17,6 +19,7 @@ PIECE_S = 1.0          # fitted about its own mean
 GAP_S = 0.25           # a piece with a longer silence in it is dropped
 PIECES = 60            # the newest, a minute of rocking
 ENOUGH = 6             # pieces before anything is said
+WORKS = 1.0 / 3.0       # less left in than this is a right correction and a hull that surges as it rocks
 ROCKING = 0.005        # rad/s, rms about the mean: over three times the gyro's noise at rest (§12)
 
 
@@ -51,6 +54,6 @@ class TurnWitness:
         return float(share), float(np.sqrt((n - 1) / n * ((without - without.mean()) ** 2).sum()))
 
     def residual(self, floor: float) -> float:
-        """The share to count as error: 1.0 until known, never below `floor`."""
+        """The share of a turn to count as error: `floor` once the correction is seen to work, else all of it."""
         got = self.left()
-        return 1.0 if got is None else min(1.0, max(floor, abs(got[0]) + 2.0 * got[1]))
+        return floor if got is not None and abs(got[0]) + 2.0 * got[1] < WORKS else 1.0

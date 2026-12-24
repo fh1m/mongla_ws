@@ -1,7 +1,7 @@
 """The hull's own rocking says how far the gyro correction can be trusted (turn_witness.py).
 
 Every case has a known answer: the turn left in is put there. Falsifiers: a correction that
-leaves a third in must never earn the calibrated share, nor may one nobody has seen work.
+leaves half a turn in must never earn the calibrated share, nor may one nobody has seen work.
 """
 import math
 import types
@@ -29,7 +29,9 @@ def test_the_share_left_in_is_found(share):
 
 def test_a_right_correction_earns_the_calibrated_share_and_a_wrong_one_does_not():
     assert _rocked(0.02).residual(FLOOR) == FLOOR
-    assert _rocked(0.3).residual(FLOOR) >= 0.3
+    assert _rocked(0.2).residual(FLOOR) == FLOOR       # a hull that surges as it rocks: motion, not the gyro
+    assert _rocked(0.5).residual(FLOOR) == 1.0
+    assert _rocked(1.0).residual(FLOOR) == 1.0         # the camera sees no turn at all
     assert _rocked(2.0).residual(FLOOR) == 1.0         # the other sign: it doubles the turn
 
 
@@ -71,3 +73,17 @@ def test_the_boards_speed_is_surer_once_the_hull_has_rocked():
         r = 0.05 * math.sin(4.0 * t)
         n._watch_turn(types.SimpleNamespace(vx=0.02 * r, vy=0.1 * r), 1.0, float(t), (r, r))
     assert sigma() == pytest.approx(0.05 * FLOOR)
+
+
+def test_the_lens_below_the_gyro_is_motion_and_not_a_bad_correction():
+    """119 mm below it and 0.35 m over the floor, a right correction leaves a third of every turn in."""
+    from arati_vision.flow.flow_checks import FlowChecksMixin
+    said = []
+    n = FlowChecksMixin()
+    n.__dict__.update(_gx=-1.0, _gy=-1.0, _lens_below_gyro=0.119, get_logger=lambda: types.SimpleNamespace(
+        info=said.append, warning=lambda text: pytest.fail(text)))
+    for t in np.arange(0.0, 15.0, 0.033):
+        p, r = 0.05 * math.sin(4.0 * t), 0.05 * math.sin(3.0 * t + 1.0)
+        n._watch_turn(types.SimpleNamespace(vx=0.119 * p, vy=-0.119 * r), 0.35, float(t), (p, r))
+    assert n._pitch_left.residual(FLOOR) == n._roll_left.residual(FLOOR) == FLOOR
+    assert said and 'it works' in said[0]

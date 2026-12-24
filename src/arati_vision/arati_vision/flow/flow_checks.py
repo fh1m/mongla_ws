@@ -28,6 +28,7 @@ from .two_planes import floor_motion
 class FlowChecksMixin:
     """Methods of `FlowVelocityNode`; see `flow_node.py` for the node."""
 
+    _lens_below_gyro = 0.0
     _pitch_left = _roll_left = None        # turn_witness.py: what the gains leave in
     _turn_say_at = 0.0
 
@@ -158,8 +159,10 @@ class FlowChecksMixin:
         """Let the hull's own rocking say how much of its turn the gains leave in."""
         if self._pitch_left is None:
             self._pitch_left, self._roll_left = TurnWitness(), TurnWitness()
-        self._pitch_left.see(t, rates[0], v.vx / h)
-        self._roll_left.see(t, rates[1], -v.vy / h)
+        # The lens hangs below the gyro, so a turn also carries it along: that part is motion.
+        carried = self._lens_below_gyro / h
+        self._pitch_left.see(t, rates[0], v.vx / h - carried * rates[0])
+        self._roll_left.see(t, rates[1], -v.vy / h - carried * rates[1])
         now = time.monotonic()
         if now < self._turn_say_at:
             return
@@ -167,11 +170,14 @@ class FlowChecksMixin:
         if pitch is None or roll is None:
             return
         self._turn_say_at = now + 30.0
-        self.get_logger().info(
-            f'[FLOW ] the hull rocks and the gyro correction leaves {pitch[0]:+.0%} of a pitch '
-            f'(+-{pitch[1]:.0%}) and {roll[0]:+.0%} of a roll (+-{roll[1]:.0%}) in the picture: '
-            f'it fits gyro_gain_x {self._gx - self._picture_sign * roll[0]:+.3f}, '
-            f'gyro_gain_y {self._gy - self._picture_sign * pitch[0]:+.3f}')
+        works = all(one.residual(0.0) == 0.0 for one in (self._pitch_left, self._roll_left))
+        said = (f'[FLOW ] the hull rocks, and the gyro correction leaves {pitch[0]:+.0%} of a pitch '
+                f'(+-{pitch[1]:.0%}) and {roll[0]:+.0%} of a roll (+-{roll[1]:.0%}) in the picture')
+        if works:
+            self.get_logger().info(f'{said}: it works')
+        else:
+            self.get_logger().warning(f'{said}: a turn counts as error in every speed. Near 200 % the '
+                                      f'camera sits the other way round: check gyro_gain_x and gyro_gain_y')
 
     def _turn_px(self, t, dt):
         """The shift pitch and roll put on the whole picture over the window, or None.
