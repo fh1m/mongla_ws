@@ -475,6 +475,7 @@ def generate_launch_description():
                 'lock_follow':            True,
                 'lock_anchor':            True,
                 'lock_anchor_xfeat_hef':  True,
+                'medium':                 LaunchConfiguration('medium'),
                 'lock_medium':            LaunchConfiguration('medium'),
                 'fwd_lock_target_class':  LaunchConfiguration('lock_class'),
                 'dwn_lock_target_class':  LaunchConfiguration('dwn_lock_class'),

@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from arati_vision.detection.detector import Detection
-from arati_vision.detection.flares import NAMES, flares_in, horizon, name_of, wanted, with_flares
-from arati_vision.detection.poles import find
+from arati_vision.detection.flares import NAMES, flares_in, name_of, wanted, with_flares
+from arati_vision.detection.poles import Level, find
 
 # Yellow is lit brighter than the water in green, and blue in blue: each still lacks the other.
 PAINT = {'flare_red': (40, 40, 200), 'flare_yellow': (40, 200, 220), 'flare_blue': (200, 60, 30),
@@ -61,12 +61,53 @@ def test_a_line_on_the_floor_is_not_a_pole():
     assert find(_with('flare_red', 3.0, top=320.0, foot=470.0)) == []
 
 
-def test_the_horizon_moves_with_the_hulls_pitch():
-    assert horizon(480, 640, 0.0) == 240.0
+def test_a_level_line_of_sight_moves_with_the_hulls_lean():
+    level = Level.plain((480, 640))
+    assert level.falls((320.0, 240.0))[0] == pytest.approx(0.0, abs=1e-9)
     # Nose up, a level line falls lower in the picture: the same marks are then no floor line.
-    assert horizon(480, 640, 0.2) > 340.0
+    nose_up = Level.plain((480, 640), pitch=0.2)
+    assert nose_up.falls((320.0, 340.0))[0] < 0.0 < nose_up.falls((320.0, 370.0))[0]
+    # Right side down, what is on the right and level with the lens in the picture is below it.
+    assert Level.plain((480, 640), roll=0.1).falls((500.0, 240.0))[0] > 0.02
     marks = _with('flare_red', 3.0, top=320.0, foot=470.0)
-    assert len(flares_in(marks, set(NAMES), pitch=0.2)) == 1
+    assert len(flares_in(marks, set(NAMES), nose_up)) == 1
+
+
+def _standing(over, far, tall=0.8, banded=False, seed=0):
+    """A red pole `tall` m high on the floor `over` m below the lens, `far` m off, and its rows."""
+    focal = 0.886 * 640
+    top, foot = 240.0 + focal * (over - tall) / far, 240.0 + focal * over / far
+    frame = _with('flare_red', max(2.0, focal * 0.016 / far * (1.3 if banded else 1.0)), top=top, foot=foot, seed=seed)
+    return frame, top, foot
+
+
+def test_a_flare_is_told_from_a_gates_leg_by_how_tall_it_stands():
+    for over in (0.9, 1.3):
+        level = Level.plain((480, 640), over=over)
+        frame, top, foot = _standing(over, 3.0)
+        got = flares_in(frame, {'flare_red'}, level)
+        assert len(got) == 1 and abs(got[0].xyxy[1] - top) < 8 and abs(got[0].xyxy[3] - foot) < 8, over
+        leg, *_ = _standing(over, 5.0, tall=1.5, banded=True)
+        assert flares_in(leg, {'flare_red'}, level) == [], 'a leg is 1.5 m tall'
+        assert len(flares_in(leg, {'flare_red'})) == 1, 'with no height known nothing tells them apart'
+
+
+def test_a_flare_the_hull_looks_down_on_is_found():
+    """Its top is well below a level line of sight then, as a floor line's is: only the height tells."""
+    frame, *_ = _standing(1.5, 3.0)
+    assert flares_in(frame, {'flare_red'}) == []
+    assert len(flares_in(frame, {'flare_red'}, Level.plain((480, 640), over=1.5))) == 1
+
+
+def test_a_shadow_in_line_with_a_flare_does_not_lengthen_it():
+    over, far = 1.2, 3.0
+    frame, top, foot = _standing(over, far)
+    rows = np.arange(480)
+    shadow = (rows >= foot) & (rows < foot + 60)
+    dim = frame.astype(float)
+    dim[shadow, 298:303] *= 0.93
+    got = flares_in(np.clip(dim, 0, 255).astype(np.uint8), {'flare_red'}, Level.plain((480, 640), over=over))
+    assert len(got) == 1 and abs(got[0].xyxy[3] - foot) < 12
 
 
 def test_a_wall_corner_is_not_a_pole():
@@ -119,7 +160,7 @@ def _node(pitch=0.0, classes=('flare_red',), on=True):
     node = object.__new__(DetectorNode)
     node._flares_on, node._pending_allowlist, node._flare_search = on, list(classes), None
     node._flare_x, node._flare_looks = None, 0
-    node._pitch = time.monotonic(), pitch
+    node._lean, node._over, node._rays = (time.monotonic(), 0.0, pitch), (-np.inf, np.nan), None
     return node
 
 
@@ -139,12 +180,12 @@ def test_the_node_uses_the_boards_pitch_while_it_is_fresh():
     msg.orientation.w, msg.orientation.y = float(np.cos(0.1)), float(np.sin(0.1))   # nose up 0.2 rad
     node._on_attitude(msg)
     assert len(_found(node, marks)) == 1
-    node._pitch = node._pitch[0] - 1.0, node._pitch[1]
+    node._lean = (node._lean[0] - 1.0, *node._lean[1:])
     assert _found(node, marks) == [], 'an old one is not used'
     msg.orientation_covariance[0] = -1.0        # the board gave no attitude
-    before = node._pitch
+    before = node._lean
     node._on_attitude(msg)
-    assert node._pitch == before
+    assert node._lean == before
 
 
 def test_a_strip_finds_the_same_pole_where_it_stands_in_the_picture():
@@ -158,7 +199,7 @@ def test_a_strip_finds_the_same_pole_where_it_stands_in_the_picture():
 def test_a_known_flare_is_looked_for_near_there_and_everywhere_each_fourth_time(monkeypatch):
     from arati_vision import detector_node as D
     strips, node, frame = [], _node(), _with('flare_red', 3.0)
-    monkeypatch.setattr(D, 'flares_in', lambda f, names, pitch, strip: strips.append(strip) or [])
+    monkeypatch.setattr(D, 'flares_in', lambda f, names, level, strip: strips.append(strip) or [])
     node._flare_x = 300.0
     for _ in range(4):
         node._find_flares(frame).result()
@@ -178,3 +219,21 @@ def test_the_joints_of_a_tiled_wall_are_not_flares():
     frame = np.clip(cv2.GaussianBlur(im, (0, 0), 0.6) + rng.normal(0, noise, im.shape), 0, 255).astype(np.uint8)
     assert len([p for p in find(frame) if name_of(p.colour) == 'flare_red']) > 10       # they are seen as poles
     assert flares_in(frame, set(NAMES)) == []
+
+
+def test_the_node_uses_the_height_the_lens_and_the_lean_it_is_told():
+    from sensor_msgs.msg import CameraInfo, Range
+    node, over = _node(), 1.3
+    leg, *_ = _standing(over, 5.0, tall=1.5, banded=True)
+    assert len(_found(node, leg)) == 1
+    node._on_height(Range(range=over))
+    assert _found(node, leg) == []
+    node._over = node._over[0] - 5.0, over
+    assert len(_found(node, leg)) == 1, 'an old height is not used'
+    # The forward lens looks 70 px above the middle of its picture: a level line falls there, not in the middle.
+    node.get_parameter = lambda name: type('P', (), {'value': 'water'})
+    info = CameraInfo(k=[425.6, 0.0, 337.7, 0.0, 425.6, 145.2, 0.0, 0.0, 1.0])
+    node._on_lens(info)
+    level = node._level((480, 640))
+    assert level.falls((337.7, 145.2))[0] == pytest.approx(0.0, abs=1e-6)
+    assert level.falls((337.7, 240.0))[0] == pytest.approx(94.8 / (425.6 * 1.333), rel=0.03)

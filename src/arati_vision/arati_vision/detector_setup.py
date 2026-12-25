@@ -119,6 +119,7 @@ class DetectorSetupMixin:
         # also searched for thin upright poles, which finds one at 3 m and more
         # (detection/flares.py, measured-bars section 159).
         self.declare_parameter('find_flares',         True)
+        self.declare_parameter('medium',              'water')     # what the lens looks into: it places a flare's foot
 
     # ------------------------------------------------------------------ #
     #  Running more than one model on the same frame

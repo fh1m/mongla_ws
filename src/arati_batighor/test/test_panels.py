@@ -1014,7 +1014,7 @@ def test_the_desktop_apps_theme_carries_its_fonts_inline(tmp_path):
 
 @NEEDS_NODE
 def test_the_track_panel_draws_the_map_of_the_run_where_things_stand(tmp_path):
-    js = _instruments()
+    js = (pathlib.Path(__file__).resolve().parents[1] / 'panels' / 'instruments' / 'extension.js').read_text()
     view = js[js.index('function trackView'):js.index('// The board\'s velocity model in one line')]
     fold = js[js.index('  Track: {'):js.index('  Hold: {')]
     run = tmp_path / 'track.js'
