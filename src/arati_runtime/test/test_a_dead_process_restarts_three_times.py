@@ -84,3 +84,32 @@ def test_an_included_files_own_argument_is_still_there_on_the_restart(tmp_path):
         guard.cancel()
     assert log.read_text().split() == ['kept'] * 4
     assert other.exists(), 'the rest of the stack must outlive it'
+
+
+def test_a_node_restarts_under_a_deck_file_that_sets_node_parameters(tmp_path):
+    """The deck's `nodes:` reach every node by a list of files. The restart was handed that list as one string, looked for the file
+    "/", and launch stopped the manager: one bad model name took the whole stack down (simulated, 2026-12-26)."""
+    from unittest import mock
+
+    from launch_ros.actions import Node, SetParametersFromFile
+    log, other, deck, node = (tmp_path / n for n in ('starts', 'other', 'nodes.yaml', 'node'))
+    deck.write_text('{}\n')
+    node.write_text(f'#!/bin/sh\necho "$@" >> {log}\nexit 1\n')
+    node.chmod(0o755)
+
+    def make():
+        return Node(package='arati_runtime', executable='node', output='log')
+    manager = ExecuteProcess(cmd=['sh', '-c', f'sleep 2; echo alive > {other}'], output='log')
+    ls = LaunchService()
+    with mock.patch('launch_ros.substitutions.executable_in_package.ExecutableInPackage.perform', lambda *_: str(node)):
+        ls.include_launch_description(LaunchDescription([
+            SetParametersFromFile(str(deck)), *respawning(make, 'a node', delay_s=0.05), manager]))
+        guard = threading.Timer(20.0, ls.shutdown)
+        guard.start()
+        try:
+            assert ls.run() == 0
+        finally:
+            guard.cancel()
+    rows = log.read_text().splitlines()
+    assert len(rows) == 4 and all(str(deck) in row for row in rows)
+    assert other.exists(), 'the rest of the stack must outlive it'
