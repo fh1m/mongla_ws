@@ -12216,3 +12216,7 @@ colour is read right. Never aligned on, and nothing is dropped into them.
 **Beside the gate and not in front of it.** Arena 9 in green water: the gate came into sight at 98 s from 1.2 m before its line and 5.5 m to the side, edge on, 97 px wide and 396 tall. It was placed 3 m short and swum past in front of; the mission said passed, the referee did
 not, and without the gate nothing else counts. Found more to the side than ahead, it is now got in front of first: to 3 m before its line, into line, and looked at again (`sauvc_navigation.in_front`).
 
+**The hard waters again, after #902 to #905** (2026-12-26): arena 8 in deep blue 62, then 104.8, now 127.6 points, all three flares met but red before blue. Arena 6 in the dim murky pool met all three in order and scored nothing: the gate came
+into sight too late. Arena 9 in green water swam past in front of its gate. A gate that was measured onto the map is swum to by it now; a flare glimpsed from 12 m and let go of is where "last seen" goes first, in place of "never seen on this run".
+In the arena's own water, never flown before: 13, 14 and 15 at 187.1, 109.2 and 189.5 (14: the lane line). Arena 2 with the pool surveyed: **208.4, every line of the scoresheet**, in 309 s.
+

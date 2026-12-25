@@ -219,7 +219,8 @@ flare.board_m, flare.board_deg     # where the board itself keeps it
 ```
 
 It answers at once and logs one `[WHERE]` line. The place is the best there is: the map of the run; else the board's own, for a thing seen from
-so far that the map is not sure of it yet (five pictures or more); else the pool's map, and then `.told` says that nobody has seen it.
+so far that the map is not sure of it yet (five pictures or more); else the surer of where it was glimpsed and let go of (1 m of doubt at the least) and the
+pool's map, and then `.told` says that nobody has seen it.
 Before a flight to a thing the manager compares its map with the board's place and sets the board right.
 
 ### The never-fail contract

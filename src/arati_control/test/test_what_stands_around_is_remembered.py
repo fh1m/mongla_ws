@@ -260,3 +260,26 @@ def test_the_post_of_a_gate_that_is_known_badly_is_its_post_all_the_same():
     hull.x, hull.way = 7.3, 7.3
     hull.look(40, yaw=math.pi, extra=[_pole(hull, 'flare_yellow', 6.0, 1.45)])
     assert _names(hull) == ['final_gate']
+
+
+def test_what_was_glimpsed_and_let_go_is_still_said_as_a_place_to_look():
+    """A blue flare in 5 pictures from 12 m, and none from 11: off the map, and then "never seen on this run" (simulated, 2026-12-26)."""
+    hull = _Hull([])
+    hull.look(6, extra=[_pole(hull, 'flare_blue', 12.0, 0.5)])
+    hull.x, hull.way = 6.0, 6.0
+    hull.look(60)                                                   # it should be in the picture now, and is not
+    assert not hull.map.things
+    (glimpse,) = hull.map.record(way=6.0, blind=0.0)['glimpsed']
+    assert glimpse['name'] == 'flare_blue' and glimpse['x_m'] == pytest.approx(12.0, abs=0.5) and glimpse['sd_m'] >= 1.0
+    hull.look(20, extra=[_pole(hull, 'flare_blue', 9.0, 2.0)])
+    assert _names(hull) == ['flare_blue'] and hull.map.record()['glimpsed'] == [], 'found: nothing is guessed any more'
+    hull.map.begin(2)
+    assert hull.map.record()['glimpsed'] == []
+
+
+def test_a_mark_read_twice_is_no_glimpse():
+    hull = _Hull([])
+    hull.look(2, extra=[_pole(hull, 'flare_blue', 9.0, 0.5)])
+    hull.x, hull.way = 5.0, 5.0
+    hull.look(60)
+    assert not hull.sure() and hull.map.record()['glimpsed'] == []
