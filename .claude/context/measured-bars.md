@@ -12109,3 +12109,18 @@ With the old one the qualification scored 0: the gate was never named, from 10 m
 **The colour reader had never seen a thin pole or this blue.** It called 36 of 46 simulated blue drums red and 31 of 39 red and blue flares yellow, and was right on 857 of 858 drums of the real arena. Taught
 5 189 simulated crops beside its own: all 232 right in pictures it had not seen, 98.9 % of 2 600 more, and the unseen real pool as before (0.911 and 0.917 against 0.906 to 0.924 over five seeds).
 
+### The same on arenas nobody had flown
+
+One flight each on the plan of 2026-12-26 01:00, the props placed by the draw, the shore sending the order:
+
+| arena | points | s | what was lost |
+|---|---|---|---|
+| 4 | 124 | 450 | the order: looking for the blue flare the hull ran the yellow one over |
+| 5 | 105 | 340 | the order: the board gave the blue flare up 4.7 m short, as the camera found it |
+| 6 | 165 | 493 | |
+| 7 | 165 | 319 | |
+| 8 | 165 | 257 | |
+
+And arena 2, with the pool surveyed: 55, the hull swimming round the yellow flare it was sent into, which the board still kept under the number it had while it was to be left alone.
+Each of the three has its cause fixed and a test that fails without the fix (srot #275 and #276; a search ahead goes round the flares, and what the board has from afar is remembered).
+
