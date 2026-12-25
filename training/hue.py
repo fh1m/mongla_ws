@@ -11,8 +11,8 @@ in, and water changes a colour more than a pool changes a shape. And two sets in
 and name no colour, so they cannot teach it at all. Here the detector finds the prop and this names it.
 
 The crop is twice the box, so the water beside the prop is in it: red at 5 m is brown, but still redder than
-what is next to it. The orange flare is the detector's own: its cloth is bright red in some pools, and its
-shape, not its colour, sets it apart.
+what is next to it. From afar the detector calls the orange flare a flare, and a gate's post too, so the reader
+learns to say `none` of both: from the orange flares, and from the two posts of every gate that is labelled.
 
 Three seeds each on the unseen pool: 0.913 of single looks right as they are, 0.906 with half of them put in
 other water and light (no telling those two apart), 0.882 with all. Many real pools teach the water better.
@@ -31,6 +31,7 @@ from common import DATA, HERE, RUNS, boxes, coarse, colour, label_of, pictures
 from pack import fingerprint
 from arati_vision.detection.named import COLOURS, MAY, SIDE, cut     # what the vehicle runs
 
+POSTS_FROM = 0.12       # of the picture: a gate narrower than this has posts of a pixel or two
 UNSEEN = 'muhammad-firzha-farhan-5qozw__sauvc-wnsdh__v3'
 
 
@@ -47,7 +48,7 @@ def _cut_all(job):
     out, frame = [], None
     for c, *b in boxes(label_of(path)):
         kind, what = (names[c] if c < len(names) else None) or (None, None)
-        if what not in COLOURS:                      # the orange flare is told by its shape: its cloth is often red
+        if what not in COLOURS:
             continue
         if frame is None:
             frame = cv2.imread(str(path))
@@ -56,16 +57,25 @@ def _cut_all(job):
             if exam is not None and ((256 - exam @ fingerprint(frame).astype(np.int32)) // 2).min() < 28:
                 return out                           # a copy of a picture it will be judged on
         h, w = frame.shape[:2]
-        got = cut(frame, (b[0] * w, b[1] * h, b[2] * w, b[3] * h))
-        if got is not None:
-            out.append((got, COLOURS.index(what), kind == 'drum', b[2] * w - b[0] * w))
+        x0, y0, x1, y1 = b[0] * w, b[1] * h, b[2] * w, b[3] * h
+        if kind == 'gate':                           # its posts, a fourteenth of its width each: a detector boxes them so
+            if x1 - x0 < POSTS_FROM * w or not 0.4 < (y1 - y0) / (x1 - x0) < 2.5:
+                continue
+            some = [(x0, y0, x0 + (x1 - x0) / 14, y1), (x1 - (x1 - x0) / 14, y0, x1, y1)]
+        else:
+            some = [(x0, y0, x1, y1)]
+        for box in some:
+            got = cut(frame, box)
+            if got is not None:
+                out.append((got, COLOURS.index(what), kind == 'drum', box[2] - box[0]))
     return out
 
 
 def meant(names, ours) -> list:
     """(kind, colour) by class number. `ours` is the mix's map: a "red flare" that is the orange one is no red."""
     short = {'b-flare': 'blue', 'r-flare': 'red', 'y-flare': 'yellow', 'ember': 'blue', 'Blue Tu': 'blue'}
-    return [(ours[n], short.get(n) or colour(n)) if ours.get(n) in MAY else None for n in names]
+    whole = {'gate': ('gate', 'none'), 'flare_orange': ('flare', 'none')}
+    return [(ours[n], short.get(n) or colour(n)) if ours.get(n) in MAY else whole.get(ours.get(n)) for n in names]
 
 
 def crops(out, workers) -> None:
@@ -103,7 +113,8 @@ def of_folder(folder, workers) -> dict:
     folder = pathlib.Path(folder).expanduser()
     names = yaml.safe_load((folder / 'data.yaml').read_text())['names']
     names = names if isinstance(names, list) else [names[k] for k in sorted(names)]
-    say = [(n.split('_')[0], n.split('_')[1]) if n.count('_') == 1 and n.split('_')[0] in MAY and n.split('_')[1] in COLOURS else None for n in names]
+    say = [(n.split('_')[0], n.split('_')[1]) if n.count('_') == 1 and n.split('_')[0] in MAY and n.split('_')[1] in COLOURS
+           else {'gate': ('gate', 'none'), 'flare_orange': ('flare', 'none')}.get(n) for n in names]
     with multiprocessing.get_context('spawn').Pool(workers) as pool:
         got = [g for some in pool.imap(_cut_all, ((p, say, None) for p in pictures(folder / 'images')), chunksize=16) for g in some]
     x, y, drum, wide = zip(*got)
