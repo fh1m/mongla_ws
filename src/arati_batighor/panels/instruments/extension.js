@@ -2646,6 +2646,7 @@ function terminalPanel() {
 const REC_WHAT = {
   everything: "every topic, raw images left out: the blackbox's set",
   telemetry: "the vehicle and the board: state, IMU, demand, ESCs, link, verbs, log",
+  training: "for training: every camera's own picture 5 times a second, with all the vehicle felt and did",
   vision: "every camera topic and the detections, JPEG not raw",
   custom: "the topics your regex matches",
 };

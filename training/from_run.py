@@ -5,7 +5,7 @@
     training/label.py ~/arati_data/datasets/runs/today/images/forward --model best.pt --out ...        # then labelled as any film
     training/from_run.py --self-test
 
-Any bag of Arati's will do: the session's, a mission's blackbox, the Recording tab's `everything`. In --out:
+Any bag of Arati's will do: the session's, a mission's blackbox, the Recording tab's `training`, the lightest. In --out:
 
     images/<camera>/<time>.jpg   the picture as it was recorded, not written again; <time> is when it was TAKEN, in milliseconds of the run
     rows.jsonl                   one line a picture: turn rates, acceleration, lean, heading, depth, motors, what was asked of them, speed over the
@@ -151,8 +151,12 @@ def read(bag):
     kind = 'sqlite3' if list(bag.glob('*.db3')) or bag.suffix == '.db3' else 'mcap'
     r.open(rosbag2_py.StorageOptions(uri=str(bag), storage_id=kind), rosbag2_py.ConverterOptions('', ''))
     types = {t.name: t.type for t in r.get_all_topics_and_types()}
-    wanted = {t for t, _, _ in COLUMNS.values()} | {f'/arati/vision/{c}/{k}' for c in CAMERAS for k in ('stream/compressed', 'detections')}
-    kinds = {t: get_message(types[t]) for t in wanted & set(types)}
+    wanted = {t for t, _, _ in COLUMNS.values()} | {f'/arati/vision/{c}/{k}' for c in CAMERAS for k in ('stream/compressed', 'preview/compressed', 'detections')}
+    have = wanted & set(types)
+    for c in CAMERAS:                                    # one of the two is enough, and the light one is the same picture
+        if f'/arati/vision/{c}/preview/compressed' in have:
+            have.discard(f'/arati/vision/{c}/stream/compressed')
+    kinds = {t: get_message(types[t]) for t in have}
     r.set_filter(rosbag2_py.StorageFilter(topics=sorted(kinds)))
     while r.has_next():
         topic, raw, ns = r.read_next()
@@ -192,7 +196,7 @@ def export(messages, out, rate=4.0):
         small = cv2.imdecode(np.frombuffer(bytes(m.data), np.uint8), cv2.IMREAD_REDUCED_GRAYSCALE_4)
         if small is None:
             continue
-        if cam in last and 0 < t - last[cam][0] < 0.2:
+        if cam in last and 0 < t - last[cam][0] < 0.35:
             moved = slide(last[cam][1], small)
             if moved is not None:
                 slid.setdefault(cam, []).append((last[cam][0], t, moved))
@@ -203,7 +207,7 @@ def export(messages, out, rate=4.0):
             file.write_bytes(bytes(m.data))
             shots.append((cam, t, file))
     if not shots:
-        raise SystemExit('no pictures in this bag: record with the profile `everything` or `vision`')
+        raise SystemExit('no pictures in this bag: record with the profile `training`')
     for name in said:                                   # headers may come out of order
         order = sorted(range(len(said[name][0])), key=said[name][0].__getitem__)
         said[name] = [said[name][0][k] for k in order], [said[name][1][k] for k in order]

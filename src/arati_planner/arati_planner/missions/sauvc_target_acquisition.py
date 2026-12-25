@@ -167,7 +167,8 @@ def _go_above(arati, gate=None):
     arati.use_camera('forward')
     arati.set_model(SAUVC_MODEL)
     arati.set_classes(SAUVC_DRUM_CLASS)
-    for how, seconds in (('last_seen', 10), ('look', 40), ('forward', 15)):
+    # Never by swimming on: from anywhere past the gate a look round finds them, and the wall is 2.6 m behind the mat.
+    for how, seconds in (('last_seen', 20), ('look', 40)):
         if arati.search(SAUVC_DRUM_CLASS, how=how, seconds=seconds):
             if arati.vision.over(SAUVC_DRUM_CLASS) or arati.where(SAUVC_DRUM_CLASS).range_m < NEAR_M:
                 return                              # it left the forward picture metres ago: the camera below looks from here

@@ -160,6 +160,8 @@ class VisionResult:
 OVER_FILL = 15.0        # % of the picture a 0.6 m drum is wide 3 m away: as near as the forward camera brings it
 
 
+SLOW_MPS = 0.2          # right above a thing: half a metre, with the floor near
+
 class _VisionDSL:
     """arati.vision.* -- the closed-loop sub-namespace (align + move, and through, made of them).
 
@@ -408,9 +410,11 @@ class _VisionDSL:
         # Where it stands is measured and flown to in one move; pixels are chased only for what a place
         # cannot say (an offset, a standoff by size, a tool, a loop that stays on for a shot).
         res, left = None, duration
-        if not downward and not any(offsets.values()) and fwd is None and not (steer or keep_mode or tool or lock_on or settle):
+        middle = not any(offsets.values()) and not (steer or keep_mode or tool or lock_on or settle)
+        if middle and (downward or fwd is None):
             t0 = _time.monotonic()
-            res = self._stand_ahead(tgt, cam, yaw is not None, lat is not None, err, gain, fallback, duration)
+            res = self._stand_above(tgt, cam, lat is not None, 'depth' in offsets, duration) if downward else \
+                self._stand_ahead(tgt, cam, yaw is not None, lat is not None, err, gain, fallback, duration)
             left = duration - (_time.monotonic() - t0)
             if res is not None and not (res.ok and (hold or fire_csv) and left > float(hold or 0.0)):
                 self._dsl._record_vision('align', tgt, cam, res)
@@ -615,6 +619,23 @@ class _VisionDSL:
             arati.search(name, how=search, camera=cam)
         look.__name__ = f'search {search}'
         return look
+
+    def _stand_above(self, name, cam, slide, surge, duration) -> Optional[VisionResult]:
+        """`align(camera='downward')` with nothing but zeros asked for: the camera right above the thing, by the place the board
+        keeps of it from that camera's own pictures. None: not in the picture, or a board that cannot, and `align` steers.
+
+        Chasing the box took 30 s and ended 96 px off a drum (simulated, 2026-12-25): the picture swings with the hull and
+        is a tenth of a second old. A place does not swing."""
+        t0 = _time.monotonic()
+        if not self._dsl.wait_for(name, camera=cam, timeout=min(self.GLIMPSE_S, float(duration))):
+            return None
+        axes = ','.join(a for a, on in (('aside', slide), ('ahead', surge)) if on)
+        felt, why = self._one_move(name, axes, -self._dsl._lens_on_hull(cam)[0] if surge else 0.0, SLOW_MPS, duration)
+        if not felt or not self._dsl.detected(name, camera=cam):
+            self.log.warning(f'[VIS  ] align {name!r}: not brought under the hull by its place ({why or "it is not in the picture there"})')
+            return None
+        self.log.info(f'[VIS  ] align {name!r}: under the camera, by its place')
+        return VisionResult(True, _CODE_NAME[ALIGNED], ALIGNED, saw_target=True, elapsed_s=_time.monotonic() - t0)
 
     def _stand_ahead(self, name, cam, turn, slide, err, gain, fallback, duration) -> Optional[VisionResult]:
         """`align` with nothing but zeros asked for: the thing dead ahead by where it stands. None: no
