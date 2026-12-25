@@ -249,3 +249,14 @@ def test_a_flare_well_behind_another_is_another():
     hull.look(20, extra=[_pole(hull, 'flare_red', 4.0, 0.0)])
     hull.look(20, extra=[_pole(hull, 'flare_red', 4.0, 0.0), _pole(hull, 'flare_blue', 9.0, 0.1)])
     assert _names(hull) == ['flare_blue', 'flare_red']
+
+
+def test_the_post_of_a_gate_that_is_known_badly_is_its_post_all_the_same():
+    """Dim water: 25 looks from one spot, 0.5 m of doubt, and the hull went through 1.6 m beside where it had the gate."""
+    hull = _Hull([])
+    hull.look(25, extra=[Sight('final_gate', 6.0, 0.0, 0.3, 0.05, 0.0, 6.0, half_m=GATE_HALF)])
+    gate = hull.map.things[0]
+    assert gate.sure and 0.35 < gate.sd < 0.9
+    hull.x, hull.way = 7.3, 7.3
+    hull.look(40, yaw=math.pi, extra=[_pole(hull, 'flare_yellow', 6.0, 1.45)])
+    assert _names(hull) == ['final_gate']

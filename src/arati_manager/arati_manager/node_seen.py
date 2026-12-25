@@ -26,6 +26,8 @@ FLOOR_HEIGHT_MAX_AGE_S = 1.0        # a hull at a held depth over a flat floor: 
 # nearer than the floor by an amount nobody measured, so the error grows away from the middle.
 BELOW_SD_M, BELOW_SD_SHARE = 0.03, 0.15
 AGREE_M = 0.6           # the map and the board may differ by this, and by twice what both doubt
+FAR_M = 18.0            # nothing is found from further (measured-bars 175). A flare read past 12 m stood 1.1 m off as a rule, a stub of a box
+                        # at the bow, and a size read so wrong is no place
 LIKELY = 0.2            # of the pictures the most seen one of its name is in
 
 
@@ -120,6 +122,8 @@ class SeenMixin:
         def out(ahead, right):
             return at[0] + c * ahead - d * right, at[1] + d * ahead + c * right
         eye, sights, whose = out(*lens), [], []
+        too_far = {id(box) for box, s in found if not s.placed and s.range_m > FAR_M}
+        found = [(box, s) for box, s in found if id(box) not in too_far]
         for box, s in found:
             name, score = str(box[0]).strip().lower(), float(box[5])
             shape = _shape(name)
@@ -144,7 +148,7 @@ class SeenMixin:
         for k in around.things:
             most[k.name] = max(most.get(k.name, 0), k.hits)
         self._unlikely = {id(box) for (box, _), k in zip(whose, things)
-                          if k.hits < LIKELY * most.get(k.name, 0) or k.name != str(box[0]).strip().lower()}
+                          if k.hits < LIKELY * most.get(k.name, 0) or k.name != str(box[0]).strip().lower()} | too_far
         return {id(box): s._replace(range_m=math.hypot(k.x - eye[0], k.y - eye[1]), sd_2=k.sd)
                 for (box, s), k in zip(whose, things) if k.sure and not s.placed}
 

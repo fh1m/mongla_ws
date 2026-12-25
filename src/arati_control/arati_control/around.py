@@ -294,7 +294,7 @@ class Around:
     def _is(k, s, at, sd: float) -> bool:
         """Whether the pole `s`, which stands where no pole is known to, is one by another name after all, or the post of a gate."""
         if k.half_m > 0.0:
-            return math.hypot(k.x - s.x, k.y - s.y) < k.half_m + POST_M
+            return math.hypot(k.x - s.x, k.y - s.y) < k.half_m + POST_M + min(sd, VAGUE_M)      # in dim water a gate is known to half a metre
         if k.name == s.name or not k.pole_m.get(k.name, 0.0) > 0.0:
             return False
         far, off = math.hypot(k.x - at[0], k.y - at[1]), math.atan2(k.y - at[1], k.x - at[0]) - s.line
