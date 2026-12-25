@@ -20,7 +20,7 @@ import math
 import time as _time
 
 from .client import MoveFailed, MoveRejected
-from .swim import SPEED_MPS
+from .swim import SPEED_MPS, go_on
 
 HOWS = ('look', 'forward', 'left', 'right', 'last_seen')
 PICTURES, WITHIN_S = 3, 1.0
@@ -30,6 +30,7 @@ LOOK_DEG_S = 20.0            # slower than this blurs no thin pole, and one stay
 LOOKS_DEG = (60.0, -60.0, -300.0, 0.0)
 GLIDE_S = 1.0                # a hull that still glides sees it, turns to it and is past it
 STEADY_S = 1.0
+NEAR_M = 2.0                 # a flare is found from 6 m in a clear pool, and from 2 in a bad one
 GAIN = {'forward': 40.0, 'left': 30.0, 'right': 30.0}
 
 
@@ -82,7 +83,7 @@ class SearchMixin:
         """Look for `name` one way, for so long at the most. True the moment it is seen; the hull then stands still.
 
         `how`: 'look' turns slowly on the spot, right, left and then all the way round; 'forward', 'left', 'right' swim that way;
-        'last_seen' turns to where it was last seen on this run and looks there.
+        'last_seen' turns to where it was last seen on this run, swims to 2 m short of there, and looks about.
         """
         if how not in HOWS:
             raise ValueError(f'search: how must be one of {", ".join(HOWS)}; not {how!r}')
@@ -102,11 +103,17 @@ class SearchMixin:
                     if clear is None and not found and left > 0.0:
                         getattr(self, f'move_{how}')(left, gain=GAIN[how])
                 else:
-                    middle = self._last_seen_heading(key) if how == 'last_seen' else self.held_heading()
+                    middle, far = self._last_seen(key) if how == 'last_seen' else (self.held_heading(), 0.0)
                     if not math.isfinite(middle):
                         self.log.warning(f'[LOOK ] {key!r}: ' + ('never seen on this run' if how == 'last_seen' else 'no heading')
                                          + ', so there is nowhere to turn to')
                         return False
+                    if far > NEAR_M:                            # out of sight from here, more often than gone
+                        self._turn_to(middle, rate=0.0)
+                        if not found:
+                            self.pause(STEADY_S)
+                        if not found:
+                            go_on(self, far - NEAR_M)
                     self._look_about(middle, found, end)
             except (MoveFailed, MoveRejected) as exc:
                 if getattr(exc, 'code_name', '') in ('ABORTED', 'PREEMPTED') and not found:
@@ -130,20 +137,21 @@ class SearchMixin:
                 return
             self._turn_to(middle + deg, way=1.0 if deg > 0.0 else -1.0 if deg < 0.0 else 0.0)
 
-    def _turn_to(self, heading: float, way: float = 0.0) -> None:
+    def _turn_to(self, heading: float, way: float = 0.0, rate: float = LOOK_DEG_S) -> None:
         """Slowly to a heading: the way named, so that it sweeps across and not behind; the short way for 0."""
         now = self.held_heading()
         deg = math.remainder(heading - now, 360.0) if math.isfinite(now) else 0.0
         if way * deg < 0.0:
             deg += 360.0 * way
         if abs(deg) > 3.0:
-            (self.yaw_right if deg > 0.0 else self.yaw_left)(abs(deg), yaw_rate_deg_s=LOOK_DEG_S)
+            (self.yaw_right if deg > 0.0 else self.yaw_left)(abs(deg), **({'yaw_rate_deg_s': rate} if rate else {}))
 
-    def _last_seen_heading(self, key: str) -> float:
+    def _last_seen(self, key: str) -> tuple:
+        """The heading to where it was last seen, and how far that is."""
         known = [t for t in self.around(key, marked=None)]
         if not known:
-            return math.nan
+            return math.nan, 0.0
         last = min(known, key=lambda t: t.ago_s)
         self.log.info(f'[LOOK ] remembered: {last}')
         now = self.held_heading()
-        return now + last.bearing_deg if math.isfinite(now) else math.nan
+        return (now + last.bearing_deg if math.isfinite(now) else math.nan), last.range_m

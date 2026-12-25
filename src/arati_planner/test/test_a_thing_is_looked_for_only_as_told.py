@@ -128,6 +128,14 @@ def test_last_seen_turns_to_what_is_remembered_and_says_when_nothing_is(monkeypa
     assert hull.search('flare_red', how='last_seen') and hull.did[-2:] == [('turn', 90), 'pause']
 
 
+def test_last_seen_swims_there_when_it_is_too_far_to_be_seen_from_here(monkeypatch):
+    hull = Hull({'flare_blue': (0, 12.5)}, monkeypatch)             # 13 m off, and seen from 5
+    monkeypatch.setattr(dsl_search, 'go_on', lambda h, metres: h._play('swim', metres / .4, forward=.4))
+    hull.known = [Stands('flare_blue', 0.0, 13.0, .8, 62.0, 125, '', 1, 0.0, 13.0)]
+    assert hull.search('flare_blue', how='last_seen', seconds=60)
+    assert hull.did == ['pause', ('turn', 90), 'pause', 'swim', 'pause'] and 7 < hull.e < 8.5
+
+
 def test_the_moves_of_ones_own_stop_and_the_rest_are_not_sent(monkeypatch):
     hull = Hull({'gate': (3, -4)}, monkeypatch)
     with hull.until_seen('gate') as gate:

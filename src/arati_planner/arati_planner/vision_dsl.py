@@ -591,9 +591,12 @@ class _VisionDSL:
                 code = getattr(exc, 'code_name', 'DENIED')
                 if code in ('ABORTED', 'PREEMPTED'):
                     raise
+                floor = 'fresh velocity' in str(exc)
                 if code != 'DENIED':
-                    return False, str(exc)
-                if 'fresh velocity' not in str(exc) or _time.monotonic() >= min(end, asked + refused_for_s(exc)):
+                    if not floor or _time.monotonic() >= end:
+                        return False, str(exc)
+                    asked = _time.monotonic()               # it was on its way: the rest of it, once the floor is seen again
+                elif not floor or _time.monotonic() >= min(end, asked + refused_for_s(exc)):
                     return None, str(exc)
                 self._dsl.pause(0.5)                        # the hull stands, and the floor comes back into view
                 continue

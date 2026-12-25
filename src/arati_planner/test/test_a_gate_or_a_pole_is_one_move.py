@@ -65,6 +65,8 @@ class Hull:
     def go_to_seen(self, name, axes, target, speed_mps, timeout):
         self.sent.append((axes, round(target, 2)))
         end = self.ends.pop(0)
+        if end == 'floor lost':
+            raise MoveFailed('board stopped after losing fresh velocity', R.FAILED)
         if end == 'no floor':
             raise MoveFailed('denied (TARGET needs DEPTH_HOLD and fresh velocity)', R.DENIED)
         if not isinstance(end, str):
@@ -190,3 +192,9 @@ def test_a_place_gone_to_in_vain_is_searched_and_not_gone_to_again(vision):
     hull = Hull([R.FAILED, 'past'], sees=False, known=True, finds=True)
     assert vision(hull).touch('flare_blue', search='look')
     assert hull.sent[1:4] == [('turn,ahead', -0.4), ('search', 'look'), ('turn,ahead', -0.4)]
+
+
+def test_a_flight_that_lost_the_floor_on_its_way_goes_on_when_it_is_seen_again(vision):
+    hull = Hull(['floor lost', 'no floor', 'past'], sees=False, known=True)
+    assert vision(hull).touch('flare_blue').reason == 'ESTIMATED_CROSSING'
+    assert [x for x in hull.sent if x[0] == 'search'] == [] and hull.sent.count(('turn,ahead', -0.4)) == 3
