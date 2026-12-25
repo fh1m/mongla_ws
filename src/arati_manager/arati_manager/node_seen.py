@@ -20,6 +20,7 @@ from arati_vision.optics import rectifier_for
 from arati_vision.target_geometry import height_for, mouth_for, width_for
 
 
+FLOOR_KEPT_S = 60.0                 # 24 m at the speed a mission swims, 9 cm of SAUVC's slope at the worst
 FLOOR_HEIGHT_MAX_AGE_S = 1.0        # a hull at a held depth over a flat floor: it changes slowly
 # A thing seen from above: its middle in the picture, the lean taken out, and its top, which is
 # nearer than the floor by an amount nobody measured, so the error grows away from the middle.
@@ -32,7 +33,19 @@ class SeenMixin:
     """Looks ahead: `forward` (and the stereo pair, when it publishes a range). Looks down: `downward`."""
 
     def _on_floor_height(self, msg) -> None:
-        self._floor_height = (time.monotonic(), float(msg.range))
+        now, down = time.monotonic(), -float((self.fc.get_attitude() or {}).get('depth', math.nan))
+        self._floor_height = (now, float(msg.range))
+        if math.isfinite(down):
+            self._floor_depth = (now, float(msg.range) + down)
+
+    def _height_now(self) -> float:
+        """Metres from the lens to the floor, or NaN: read off the tiles this second, else the floor's depth as it was last read,
+        less the hull's own. A mat has no tiles, and the ball was dropped by what the camera ahead had said (simulated, 2026-12-25)."""
+        now, (when, height) = time.monotonic(), getattr(self, '_floor_height', (-math.inf, math.nan))
+        if now - when <= FLOOR_HEIGHT_MAX_AGE_S:
+            return height
+        when, floor = getattr(self, '_floor_depth', (-math.inf, math.nan))
+        return floor + float((self.fc.get_attitude() or {}).get('depth', math.nan)) if now - when <= FLOOR_KEPT_S else math.nan
 
     def _seen_tick(self) -> None:
         for cam in str(self.get_parameter('vision_uplink_camera').value).split(','):
@@ -229,9 +242,9 @@ class SeenMixin:
                                got and got.range_m, self._lens(cam), range_sd=got and got.sd_m)
 
     def _from_above(self, cam, optics, number, box):
-        when, height = getattr(self, '_floor_height', (-math.inf, math.nan))
+        height = self._height_now()
         lean = self.fc.get_attitude()
-        if time.monotonic() - when > FLOOR_HEIGHT_MAX_AGE_S or not height > 0.0:
+        if not height > 0.0:
             return 'the height over the floor is not known'
         if lean is None:
             return 'the board says no attitude'

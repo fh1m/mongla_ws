@@ -149,6 +149,23 @@ def test_without_a_height_nothing_is_guessed():
     assert not sent and 'height over the floor' in n.said[-1]
 
 
+def test_over_a_mat_with_no_tiles_the_floor_is_as_deep_as_it_was_beside_it(monkeypatch):
+    n = _Node(medium='air')
+    n.params['vision_uplink_camera'] = 'downward'
+    now, depth = [100.0], [-0.80]
+    monkeypatch.setattr('arati_manager.node_seen.time.monotonic', lambda: now[0])
+    n.fc.get_attitude = lambda: {'roll': 0.0, 'pitch': 0.0, 'depth': depth[0]}
+    n._on_floor_height(SimpleNamespace(range=1.2))             # the floor 2.0 m down
+    now[0], depth[0] = 120.0, -0.50                            # over the mat, 0.3 m higher
+    n.state.picture = (now[0] - .05, [('bin', 640.0 + F * .1, 360.0, 200.0, 200.0, 0.9)])
+    n._seen_tick()
+    assert n.sent[0][0].right == pytest.approx(0.15)            # a tenth of 1.5 m
+    now[0], n.sent[:] = 190.0, []
+    n.state.picture = (now[0] - .05, [('bin', 640.0, 360.0, 200.0, 200.0, 0.9)])
+    n._seen_tick()
+    assert not n.sent                                           # too long ago
+
+
 def _swimming(n, yaw_deg=0.0, x=2.0):
     """The manager's other half: a path from the floor, and the board's heading, up to now."""
     from arati_control.flow_path import FlowPath
