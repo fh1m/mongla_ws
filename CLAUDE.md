@@ -114,7 +114,7 @@ measurement agree). [`srot-integration.md`](.claude/context/platform/srot-integr
 `SrotFC.check_behaviour_rev()` runs at connect **and inside `arm()`**. The floor is
 `FW_BEHAVIOUR_REV_REQUIRED` in `srot_protocol.py` — **not** a number to quote from memory,
 because revision 10 **inverted yaw** and a board below the floor takes every turn backwards.
-The firmware is at rev 26 and the floor is 20 (frame 4 and the integral units of rev 17). `test_doc_drift.py` fails any doc that states a stale
+The firmware is at rev 27 and the floor is 20 (frame 4 and the integral units of rev 17). `test_doc_drift.py` fails any doc that states a stale
 value. Override (knowing all this): `allow_fw_behaviour_mismatch:=true`.
 
 **Warning: `FRAME_REVERSE` negates all six axis demands before the mixer, and it is 0 on this
@@ -183,18 +183,20 @@ the value asked for. Take a `--params-out` snapshot first.
 
 ### Where each verb runs
 
-30 verbs; the generated list is [`reference/commands.md`](.claude/context/reference/commands.md).
+32 verbs; the generated list is [`reference/commands.md`](.claude/context/reference/commands.md).
 
 | Group | Verbs | Where it runs |
 |---|---|---|
-| On the board | `move_forward` `move_back` `move_left` `move_right` `move_arc` `move_distance` `yaw_left` `yaw_right` `turn` `set_depth` `stop` `pause` `style_roll` | one `SROT_MOVE`, braked on the board |
-| Host | `arm` `disarm` `set_mode` `head` `surface` `mission_reset` `calibrate_depth` `calc_distance` `fire` `motor_test` `vision_align` `vision_move` `locate` `start_at` `travel` `go_to` `drive` | a loop here, or one message |
+| On the board | `move_forward` `move_back` `move_left` `move_right` `move_arc` `move_distance` `yaw_left` `yaw_right` `turn` `set_depth` `stop` `pause` `style_roll` `go_to_seen` | one `SROT_MOVE`, braked on the board |
+| Host | `arm` `disarm` `set_mode` `head` `surface` `mission_reset` `calibrate_depth` `calc_distance` `fire` `motor_test` `vision_align` `vision_move` `locate` `start_at` `travel` `around` `go_to` `drive` | a loop here, or one message |
 
 The board holds heading and depth at 500 Hz, so there is no host heading lock. A move by
 distance is the board's too: `move_distance` closes on its own estimator fed by the downward
 camera's flow, and refuses without the measured-distance profile and fresh flow. With `turn_deg` it
 is a curve that a current does not bend (rev 26). `move_arc` is a forward leg at a held yaw rate, on
-a clock. `drive` is the open-loop compound leg: surge, sway, heave and yaw rate in one
+a clock. `go_to_seen` (rev 27) turns to, lines up with or stops short of a thing the cameras saw: the board
+keeps its place from `LANDING_TARGET` and closes on the place, so a late or missing picture does not move the hull.
+`around` lists every thing seen since the arm, with range, side and error. `drive` is the open-loop compound leg: surge, sway, heave and yaw rate in one
 frame for a lease of at most 10 s, neutral at the end. It also takes `pitch` and `roll`,
 held by the board as an angle, and refuses them unless the board says it reads them
 (`MC_EXT`, firmware from srot #126). `vision_align` / `vision_move` (and `go_to`) actuate through `MANUAL_CONTROL` in
@@ -225,7 +227,7 @@ surface**.
 
 ```
 [arati CLI] ─┐
-[mission]    ─┼── /arati/move (one action, 30 verbs) ──► auv_manager_node ──USB-C──► SROT board
+[mission]    ─┼── /arati/move (one action, 32 verbs) ──► auv_manager_node ──USB-C──► SROT board
 [run_plan]   ─┘                                              │                         (500 Hz)
                                                              └──► /arati/state, /arati/imu,
                                                                   /arati/esc_rpm, /arati/demand,

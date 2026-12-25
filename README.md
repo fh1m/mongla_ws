@@ -170,7 +170,7 @@ ros2 launch arati_vision video.launch.py fwd_video:=/path/to/gate.mp4
 ros2 launch arati_manager bringup.launch.py vision:=true
 ros2 run arati_planner arati arm
 ros2 run arati_planner arati move_forward --duration 3 --gain 40
-ros2 run arati_planner arati --help          # all 30 verbs, generated from one table
+ros2 run arati_planner arati --help          # all 32 verbs, generated from one table
 ```
 
 With the board attached, these two answer the only two questions that matter before you put
@@ -652,7 +652,7 @@ sensors are, and the slow ones where the compute is:
 flowchart TB
     subgraph PI["Raspberry Pi 5 + Hailo-8 · the thinking half"]
         direction TB
-        CLI["arati CLI<br/>30 verbs"] --> ACT
+        CLI["arati CLI<br/>32 verbs"] --> ACT
         MIS["mission scripts<br/>Python DSL"] --> ACT
         ACT["/arati/move<br/>one ROS action"] --> MGR
         MGR["auv_manager_node<br/>the ONLY node that talks to the board"]
@@ -1162,7 +1162,7 @@ where an absent value is `NaN` and never `0.0`.
 ```
 
 The CLI, the action server and the Python client all read that one table, so `--help`, argument
-parsing and dispatch follow automatically. **30 verbs** today.
+parsing and dispatch follow automatically. **32 verbs** today.
 
 **Warning: There is no verb the board cannot run.** A host heading lock and distance-closed moves
 existed for the old backend; the board holds heading itself
@@ -1603,7 +1603,7 @@ from why the vehicle exists to every number it has measured. Or dip in:
 | [`ROADMAP.md`](.claude/context/ROADMAP.md) | **the one status file** — where we are, what is left, what is blocked |
 | [`measured-bars.md`](.claude/context/measured-bars.md) | every shipped constant with the measurement behind it, retractions included |
 | [`BUGS.md`](.claude/context/BUGS.md) | the single defect register |
-| [`reference/commands.md`](.claude/context/reference/commands.md) | **generated from the code**: all 30 verbs with their fields and defaults, which ones run on the board, every executable, launch argument, node parameter and wire constant |
+| [`reference/commands.md`](.claude/context/reference/commands.md) | **generated from the code**: all 32 verbs with their fields and defaults, which ones run on the board, every executable, launch argument, node parameter and wire constant |
 
 <details>
 <summary>**The platform** — [`.claude/context/platform/`](.claude/context/platform/) · 15 documents</summary>
@@ -1636,7 +1636,7 @@ from why the vehicle exists to every number it has measured. Or dip in:
 <details>
 <summary>**Missions** — [`.claude/context/missions/`](.claude/context/missions/) · 7 documents</summary>
 
-`command-reference` (all 30 verbs) · `client-and-dsl-api` · `mission-cookbook` · `detected-paradigm` ·
+`command-reference` (all 32 verbs) · `client-and-dsl-api` · `mission-cookbook` · `detected-paradigm` ·
 `precision-alignment` · `vision-results` · `verbs-srot-unlocks`
 
 </details>
