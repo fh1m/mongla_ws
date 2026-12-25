@@ -66,6 +66,16 @@ def run(arati, log=None):
     acquire(arati, log)
 
 
+def possible(arati) -> bool:
+    """Whether this hull can do it at all: a dropper on a channel, and a camera that looks down. Where
+    it cannot, no time is to be kept for it."""
+    return _dropper() and bool(arati.camera_available('downward'))
+
+
+def _dropper() -> bool:
+    return isinstance(SAUVC_DROPPER_CHANNEL, int) and 1 <= SAUVC_DROPPER_CHANNEL <= 16
+
+
 def acquire(arati, log=None, gate=None):
     """Hover over the blue drum and release. Assumes armed and past the gate: `gate` is the
     `arati.travel()` taken there, else this is the place."""
@@ -74,7 +84,7 @@ def acquire(arati, log=None, gate=None):
     if not arati.camera_usable('downward', task='SAUVC drum drop'):
         return
     # No dropper, no dive: the shipped channel is 0 until the deck assigns one.
-    if not (isinstance(SAUVC_DROPPER_CHANNEL, int) and 1 <= SAUVC_DROPPER_CHANNEL <= 16):
+    if not _dropper():
         arati.note(_TASK, f'no dropper channel assigned ({SAUVC_DROPPER_CHANNEL!r}): '
                     'skipped before diving', success=False)
         return

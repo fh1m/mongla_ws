@@ -66,18 +66,62 @@ def test_a_mark_names_the_run_it_is_for():
     assert m.sent == [{'run': 3, 'number': 4, 'mark': 'done'}]
 
 
-def test_the_hull_goes_to_the_place_seen_often_not_to_a_nearer_one_seen_a_few_times(monkeypatch):
+class _Pool:
+    """A hull at (n, e) with its heading, and flares: `reads(range)` is what the map says of a true range."""
+
+    def __init__(self, flares, reads=lambda r: r):
+        self.n = self.e = self.h = 0.0
+        self.flares, self.reads, self.legs, self.log = flares, reads, [], NS(info=lambda *_: None)
+
+    def around(self, name):
+        from arati_planner.dsl_around import Stands
+        out = []
+        for number, (n, e, hits) in self.flares.items():
+            r, b = math.hypot(n - self.n, e - self.e), math.atan2(e - self.e, n - self.n) - self.h
+            r = self.reads(r)
+            out.append(Stands(name, r * math.cos(b), r * math.sin(b), 0.4, 0.0, hits, '', number, 0.0, 0.0))
+        return sorted(out, key=lambda s: s.range_m)
+
+    def pause(self, _s):
+        pass
+
+    def swim(self, metres):
+        self.legs.append(round(metres, 1))
+        self.n, self.e = self.n + metres * math.cos(self.h), self.e + metres * math.sin(self.h)
+
+    def off(self, number):
+        n, e, _ = self.flares[number]
+        away = math.hypot(n - self.n, e - self.e)
+        side = math.degrees(math.remainder(math.atan2(e - self.e, n - self.n) - self.h, 2 * math.pi))
+        return away, side
+
+
+@pytest.fixture
+def swimming(monkeypatch):
     from arati_planner import swim
-    went = []
-    monkeypatch.setattr(swim, 'turn_by', lambda a, deg: went.append(round(deg)))
-    monkeypatch.setattr(swim, 'swim', lambda a, m: went.append(round(m, 1)))
-    mark, flare = _thing(1, 'flare_red', 3.0, 5.0), _thing(2, 'flare_red', 6.0, 2.0)
-    mark['hits'], flare['hits'] = 6, 300
-    m = _Mission([mark, flare], heading=0.0)
-    m.log = NS(info=lambda *_: None)
-    assert swim.go_near(m, 'flare_red', 2.0).number == 2 and went == [0, 3.0]
+    monkeypatch.setattr(swim, 'turn_by', lambda a, deg: setattr(a, 'h', a.h + math.radians(deg)))
+    monkeypatch.setattr(swim, 'swim', lambda a, m: a.swim(m))
+    return swim
+
+
+def test_a_range_read_too_long_from_afar_does_not_take_the_hull_past_the_flare(swimming):
+    """Flown 2026-12-25: 5.6 m on the map, 4.3 in the pool, and one leg of 3.6 ended beside it."""
+    pool = _Pool({2: (0.0, -4.3, 300)}, reads=lambda r: r * (1.3 if r > 3.0 else 1.05))
+    assert swimming.go_near(pool, 'flare_yellow', 2.0).number == 2
+    away, side = pool.off(2)
+    assert 1.7 < away < 2.4 and abs(side) < 5, (away, side, pool.legs)
+
+
+def test_when_the_map_stops_coming_the_hull_does_not_swim_on_an_old_place(swimming):
+    pool = _Pool({2: (8.0, 0.0, 300)})
+    told, was = [], pool.around
+    pool.around = lambda name: (told.append(1), was(name) if len(told) < 3 else [])[1]
+    swimming.go_near(pool, 'flare_red', 2.0)
+    assert len(pool.legs) == 1
+
+
+def test_the_hull_goes_to_the_place_seen_often_not_to_a_nearer_one_seen_a_few_times(swimming):
+    near, far = (3.0, 5.0), (6.0, 2.0)
+    assert swimming.go_near(_Pool({1: (*near, 6), 2: (*far, 300)}), 'flare_red', 2.0).number == 2
     # Two seen about as often are two of a kind, and the nearer is first.
-    flare['hits'] = 20
-    m = _Mission([mark, flare], heading=0.0)
-    m.log = NS(info=lambda *_: None)
-    assert swim.go_near(m, 'flare_red', 2.0).number == 1
+    assert swimming.go_near(_Pool({1: (*near, 6), 2: (*far, 20)}), 'flare_red', 2.0).number == 1

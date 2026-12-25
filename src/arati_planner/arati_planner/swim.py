@@ -137,6 +137,8 @@ def look_round(arati, side_deg: float = 80.0, *, half_view_deg: float = 29.0, st
 
 
 LIKELY = 0.2          # of the pictures the most seen one is in
+READ_LONG = 1.3       # a range read from afar has been this many times too long: 5.6 m for 4.3 (simulated, 2026-12-25)
+APPROACHES = 6
 
 
 def go_near(arati, name: str, short_m: float = 2.0, *, inside=None, clear=None):
@@ -145,19 +147,36 @@ def go_near(arati, name: str, short_m: float = 2.0, *, inside=None, clear=None):
     One seen far less often than another of its name is taken for a mistake: a wall's mark read as
     a flare in 6 pictures stood nearer than the flare seen in 300, and the hull turned to that.
 
+    A place read from across the pool is not swum to in one leg: that ended beside a flare, facing
+    past it. It swims as far as is safe if the range is `READ_LONG`, stands still for a look, reads
+    the map again and turns anew. The detector must be asked for `name` before this is called.
+
     Returns its `Stands`, or None when none is known, and then nothing has moved. `inside(thing)`
     says whether a place is one to go to: a map can hold a mistake, and a pool has walls.
     """
-    known = [t for t in arati.around(name) if inside is None or inside(t)]
-    if not known:
-        return None
-    most = max(t.hits for t in known)
-    thing = next(t for t in known if t.hits >= LIKELY * most)
-    arati.log.info(f'[SWIM ] going to {thing}')
-    turn_by(arati, thing.bearing_deg)
-    left = thing.range_m - float(short_m)
-    if left > 0.3:
-        (clear.swim if clear else lambda m: swim(arati, m))(left)
+    def read():
+        known = [t for t in arati.around(name) if inside is None or inside(t)]
+        most = max((t.hits for t in known), default=0)
+        return next((t for t in known if t.hits >= LIKELY * most), None)
+
+    go = clear.swim if clear else lambda m: swim(arati, m)
+    now = thing = read()
+    for _ in range(APPROACHES):
+        if now is None:                 # what was read before the last leg is of another place
+            break
+        arati.log.info(f'[SWIM ] going to {now}')
+        turn_by(arati, now.bearing_deg)
+        arati.pause(1.0)
+        now = read()
+        if now is None:
+            break
+        thing = now
+        turn_by(arati, now.bearing_deg)
+        left = now.range_m - float(short_m)
+        if left <= 0.3:
+            break
+        go(min(left, max(0.5, now.range_m / READ_LONG - float(short_m))))
+        now = read()
     return thing
 
 

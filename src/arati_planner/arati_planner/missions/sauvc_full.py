@@ -203,10 +203,11 @@ def _flares(arati, log, gate=None):
 
 def _worth_again(arati, cls, to_come):
     """A second try at a flare that was missed: 20 points at the least, where 100 s cost 3. It gets only the
-    time that the `to_come` flares after it and the drum do not need."""
+    time that the `to_come` flares after it do not need, nor the drum where it can be done."""
     one = SAUVC_FLARE_TOUCH_S + SAUVC_FLARE_LEGS_S
+    drum = SAUVC_DRUM_WORST_S if sauvc_target_acquisition.possible(arati) else 0.0
     return arati.worth_attempting(f'{cls} again', points=20, worst_case_s=SAUVC_FLARE_AGAIN_S + one,
-                                  keep_s=to_come * one + SAUVC_DRUM_WORST_S).attempt
+                                  keep_s=to_come * one + drum).attempt
 
 
 def in_the_band(gate):
@@ -225,8 +226,8 @@ def in_the_band(gate):
 def bump(arati, cls, gate=None):
     """Go to one flare on the map, or look for it to the end of the band; run the bow into it by a measured leg, back off.
     True when it was pushed at. A place where it was not is not gone to again."""
+    arati.set_classes(cls, node=_FWD)          # before it swims: its place is read again on the way
     known = go_near(arati, cls, SAUVC_FLARE_SHORT_M, inside=in_the_band(gate))
-    arati.set_classes(cls, node=_FWD)
     band_m = SAUVC_FLARE_BAND_M - gone_from(arati, gate)[0]
     search = Ahead(arati, min(SAUVC_FLARE_SEARCH_M, band_m), look_deg=SAUVC_FLARE_LOOK_DEG)
     hit = arati.vision.touch(cls, camera='forward', width=SAUVC_FLARE_WIDTH_M,

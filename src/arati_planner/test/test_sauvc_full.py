@@ -378,10 +378,14 @@ def _stands(name, ahead, right, number=1):
 
 
 def test_a_flare_on_the_map_is_gone_to_and_marked(monkeypatch):
-    legs = []
-    monkeypatch.setattr('arati_planner.swim.swim', lambda a, m, *r, **k: (legs.append(round(m, 1)), (0.0, False))[1])
+    legs, asked = [], []
+    monkeypatch.setattr('arati_planner.swim.swim', lambda a, m, *r, **k: (legs.append(m), (0.0, False))[1])
     d = _Rec(order=['blue'])
-    d.around = lambda name='', **k: [t for t in [_stands('flare_blue', 3.0, 9.0, 7)] if t.name == name]
+    def around(name='', **_k):
+        at = (9.49 - sum(legs), 0.0) if asked else (3.0, 9.0)      # turned to after the first look
+        asked.append(name)
+        return [_stands('flare_blue', *at, 7)] if name == 'flare_blue' else []
+    d.around = around
     d.held_heading = lambda: 0.0
     d.vision.touch = lambda *a, **k: (d.calls.append(('vision_touch', a, k)),
                                       VisionResult(True, 'ESTIMATED_CROSSING', code=ESTIMATED_CROSSING))[1]
@@ -389,7 +393,7 @@ def test_a_flare_on_the_map_is_gone_to_and_marked(monkeypatch):
     d.travel = _Travel
     sauvc_full._flares(d, None, _Travel())
     names = [c[0] for c in d.calls]
-    assert legs == [7.5], '9.5 m off, two short of it'
+    assert 7.1 < sum(legs) < 7.6 and len(legs) < 5, '9.5 m off, two short of it'
     k = names.index('vision_touch')
     turn = [c for c in d.calls[:k] if c[0] == 'yaw_right'][-1]
     assert turn[1][0] == pytest.approx(71.6, abs=0.1)
@@ -454,13 +458,16 @@ def test_a_flare_missed_twice_is_let_go():
     assert d.touched == ['flare_red', 'flare_red', 'flare_yellow', 'flare_blue']
 
 
-def test_a_second_try_never_takes_the_drums_time():
+def test_a_second_try_never_takes_the_drums_time(monkeypatch):
     """Room for the flares and the drum, and not for one more flare."""
+    from arati_planner.missions import sauvc_target_acquisition as TA
     left = CFG.SAUVC_FLARES_WORST_S + CFG.SAUVC_DRUM_WORST_S
-    d = _Misses(blind=['flare_red'], left_s=left, order=('red', 'yellow', 'blue'))
-    sauvc_full._flares(d, None)
-    assert d.touched == ['flare_red', 'flare_yellow', 'flare_blue']
-    assert ('flare_red again', False) in d.asked
+    for channel, tries in ((3, 1), (None, 2)):      # and where no dropper is fitted, none is kept for it
+        monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', channel)
+        d = _Misses(blind=['flare_red'], left_s=left, order=('red', 'yellow', 'blue'))
+        sauvc_full._flares(d, None)
+        assert d.touched == ['flare_red'] * tries + ['flare_yellow', 'flare_blue'], channel
+        assert ('flare_red again', tries == 2) in d.asked
 
 
 def test_a_place_where_no_flare_was_is_not_gone_to_again(monkeypatch):
