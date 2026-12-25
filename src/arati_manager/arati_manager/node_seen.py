@@ -28,6 +28,8 @@ BELOW_SD_M, BELOW_SD_SHARE = 0.03, 0.15
 AGREE_M = 0.6           # the map and the board may differ by this, and by twice what both doubt
 FAR_M = 18.0            # nothing is found from further (measured-bars 175). A flare read past 12 m stood 1.1 m off as a rule, a stub of a box
                         # at the bow, and a size read so wrong is no place
+FILLS = 0.9             # of the picture's height: a pole's box as tall as this is a flare 0.7 m off, long known by then, or as often a lane line on the
+                        # floor and up the wall (655 of 1795, simulated): it makes no place
 HULL_M, OFTEN = 0.4, 0.5         # what is nearer to the hull's middle than its bow is no thing; and to be gone to it was seen half as often as the best
 LIKELY = 0.2            # of the pictures the most seen one of its name is in
 
@@ -91,7 +93,7 @@ class SeenMixin:
         made = {id(b): make(cam, optics, self.arati.seen.number(b[0]), b) for b in whole}
         # A gate 1.5 m ahead runs out of the picture on every side: it is not missing.
         partly = {b[0] for b in boxes if id(b) not in made or not whole_height(b[2], b[4], float(tall))}
-        made.update(self._remember(cam, state, taken, optics, wide, [(b, made[id(b)]) for b in whole
+        made.update(self._remember(cam, state, taken, optics, wide, tall, [(b, made[id(b)]) for b in whole
                                                                      if not isinstance(made[id(b)], str)], partly))
         if not self.fc.keeps_what_is_seen():
             return 'this board does not keep it (revision 27 does)'
@@ -106,7 +108,7 @@ class SeenMixin:
 
     # ---- the map of the run (`arati_control/around.py`)
 
-    def _remember(self, cam, state, taken, optics, wide, found, partly) -> dict:
+    def _remember(self, cam, state, taken, optics, wide, tall, found, partly) -> dict:
         """One picture onto the map, laid out from where the hull was when it was taken. Returns, by box,
         what to tell the board instead: the bearing of this picture, and the range to where the thing stands
         by all of them. One picture's range is long wherever a box ends above a pole's foot."""
@@ -123,8 +125,8 @@ class SeenMixin:
         def out(ahead, right):
             return at[0] + c * ahead - d * right, at[1] + d * ahead + c * right
         eye, sights, whose = out(*lens), [], []
-        too_far = {id(box) for box, s in found if not s.placed and s.range_m > FAR_M}
-        found = [(box, s) for box, s in found if id(box) not in too_far]
+        no_place = {id(box) for box, s in found if not s.placed and (s.range_m > FAR_M or _shape(box[0])[0] > 0.0 and float(box[4]) > FILLS * tall)}
+        found = [(box, s) for box, s in found if id(box) not in no_place]
         for box, s in found:
             name, score = str(box[0]).strip().lower(), float(box[5])
             shape = _shape(name)
@@ -149,7 +151,7 @@ class SeenMixin:
         for k in around.things:
             most[k.name] = max(most.get(k.name, 0), k.hits)
         self._unlikely = {id(box) for (box, _), k in zip(whose, things)
-                          if k.hits < LIKELY * most.get(k.name, 0) or k.name != str(box[0]).strip().lower()} | too_far
+                          if k.hits < LIKELY * most.get(k.name, 0) or k.name != str(box[0]).strip().lower()} | no_place
         return {id(box): s._replace(range_m=math.hypot(k.x - eye[0], k.y - eye[1]), sd_2=k.sd)
                 for (box, s), k in zip(whose, things) if k.sure and not s.placed}
 

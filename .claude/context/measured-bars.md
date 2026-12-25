@@ -247,6 +247,7 @@ is how `recommend()` happened.
 - [174. The whole plan in one run, and what a detector is worth (2026-12-26)](#174-the-whole-plan-in-one-run-and-what-a-detector-is-worth-2026-12-26)
 - [175. What a flare is called, and what the map makes of it (2026-12-26)](#175-what-a-flare-is-called-and-what-the-map-makes-of-it-2026-12-26)
 - [176. A colour reader that can say none (2026-12-26)](#176-a-colour-reader-that-can-say-none-2026-12-26)
+- [177. A lane line that is a flare (2026-12-26)](#177-a-lane-line-that-is-a-flare-2026-12-26)
 <!-- contents:end -->
 
 ---
@@ -12193,4 +12194,25 @@ Single looks, on a real pool no reader has seen (417 flares, 623 orange ones and
 lost is a wrong label, and some is a yellow flare truly lost. The exam is left as it is. A pool whose yellow looks orange needs looks of its own (`hue.py add`).
 
 A reader that also answered `orange` was tried and dropped: a yellow look in three came out orange, and what is called orange is never to be touched.
+
+## 177. A lane line that is a flare (2026-12-26)
+
+Arena 14: beside the blue flare the detector named a red one 0.5 m off for 130 pictures, at 0.92. It is the dark line on the pool's floor, which seen from its end runs up into its mark on the wall: one pole from the top to the bottom of the picture.
+The hull then "went into" the red flare half a metre behind it, and the order was gone.
+
+33 004 boxes of bump flares from 23 simulated flights, by their height in a picture of 720 px:
+
+| | under 300 | 300 to 450 | 450 to 550 | 550 to 620 | 620 to 650 | over 650 |
+|---|---|---|---|---|---|---|
+| on the flare | 19 350 | 3961 | 2730 | 1588 | 651 | 1140, from 0.7 m |
+| on something else | 2305 | 388 | 128 | 65 | 43 | **655** |
+
+So a pole's box over 0.9 of the picture's height makes no place and is not told (`FILLS`): a true flare so near has been on the map for seconds. The same flights replayed: told at a wrong place 2932, now 2636; at a gate's post 36, now 2;
+flares found 65, now 68.
+
+**The drums lead to the blue one.** Asked for the blue drum alone, the hull swam blind to the mat when its colour could not be told from afar, with three red ones in the picture. They are asked for as well now, and gone to within 3.5 m, from where the
+colour is read right. Never aligned on, and nothing is dropped into them.
+
+**Beside the gate and not in front of it.** Arena 9 in green water: the gate came into sight at 98 s from 1.2 m before its line and 5.5 m to the side, edge on, 97 px wide and 396 tall. It was placed 3 m short and swum past in front of; the mission said passed, the referee did
+not, and without the gate nothing else counts. Found more to the side than ahead, it is now got in front of first: to 3 m before its line, into line, and looked at again (`sauvc_navigation.in_front`).
 
