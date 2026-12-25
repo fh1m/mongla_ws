@@ -28,6 +28,7 @@ BELOW_SD_M, BELOW_SD_SHARE = 0.03, 0.15
 AGREE_M = 0.6           # the map and the board may differ by this, and by twice what both doubt
 FAR_M = 18.0            # nothing is found from further (measured-bars 175). A flare read past 12 m stood 1.1 m off as a rule, a stub of a box
                         # at the bow, and a size read so wrong is no place
+HULL_M, OFTEN = 0.4, 0.5         # what is nearer to the hull's middle than its bow is no thing; and to be gone to it was seen half as often as the best
 LIKELY = 0.2            # of the pictures the most seen one of its name is in
 
 
@@ -199,7 +200,10 @@ class SeenMixin:
         for one in {key, *(n for n, k in self.arati.seen.numbers.items() if k >= seen.KEEP_CLEAR_FROM)}:
             of = [k for k in around.things if k.name == one and k.sure]
             most = max((k.hits for k in of), default=0)
-            of = [k for k in of if k.hits >= LIKELY * most and (one != key or k.mark not in ('done', 'avoid'))]
+            # Of several the nearest, but not one seen far less often, nor one where the hull is: a gate's post read as the red flare
+            # had been put 0.1 m off, and the board was there at once, 7 m from the flare (simulated, 2026-12-26).
+            of = [k for k in of if k.hits >= OFTEN * most and (one != key or k.mark not in ('done', 'avoid')
+                                                               and math.hypot(k.x - path.x, k.y - path.y) > HULL_M)]
             has = kept.get(one)
             if of:
                 k = min(of, key=lambda k: math.hypot(k.x - path.x, k.y - path.y))
