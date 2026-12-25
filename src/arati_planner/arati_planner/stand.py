@@ -18,6 +18,7 @@ from .swim import SPEED_MPS, leg_budget_s, swim
 LOOK_S = 1.2          # pictures of it are gathered for this long
 SURE = 4              # and so many must agree
 SAME_M, SAME_DEG = 0.3, 4.0     # to this much of its range, or this much aside
+STILL_TALL, STILL_DEG, STILL_SEEN = 0.75, 15.0, 3       # a pole this near fills the picture, ahead, in this many
 TURN_DEG = 3.0        # less than this is swum aside instead: the board holds no heading finer in waves
 
 
@@ -74,6 +75,32 @@ def where_it_stands(arati, name: str, camera: str, width_m: float, seconds: floa
         return None
     a = math.radians(aside)
     return Stand(away * math.cos(a), away * math.sin(a), len(far))
+
+
+def still_ahead(arati, name: str, camera: str):
+    """Degrees to the right of a pole that still stands close in front of the bow, or None.
+
+    After a push into it a pole is beside the lens or behind it. One that runs from the top of the
+    picture to its foot in the middle of the view was not reached: so it was after both touches that
+    fell short of 27 flown, and after none that landed (measured-bars 169).
+    """
+    key, aside = str(name).strip().lower(), []
+    tall = float((getattr(arati, '_img_size', None) or {}).get(camera, (0.0, 0.0))[1])
+
+    def saw(_t, records):
+        for box in records:
+            if box[0] == key and tall and box[4] >= STILL_TALL * tall:
+                got = arati._box_place(camera, box, 0.016)
+                if got and abs(got[2]) < STILL_DEG:
+                    aside.append(got[2])
+    arati.tell_detections(camera, saw)
+    try:
+        end = _time.monotonic() + LOOK_S
+        while _time.monotonic() < end and arati.travel() is not None:
+            pass
+    finally:
+        arati.stop_telling(camera, saw)
+    return sorted(aside)[len(aside) // 2] if len(aside) >= STILL_SEEN else None
 
 
 def _aside(ahead: float, right: float) -> tuple:

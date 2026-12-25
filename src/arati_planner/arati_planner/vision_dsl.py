@@ -51,7 +51,7 @@ from typing import TYPE_CHECKING, Callable, Optional
 
 from .client import MoveFailed, MoveRejected
 from .model_context import ClassRef
-from .stand import TURN_DEG, by_board, in_line, where_it_stands
+from .stand import TURN_DEG, by_board, in_line, still_ahead, where_it_stands
 from .swim import SPEED_MPS, clock_mps, leg_budget_s, on_a_clock, swim
 
 # Outcome codes are the single source of truth in the control engine.
@@ -753,6 +753,8 @@ class _VisionDSL:
                            for _ in range(self.RANGE_LOOKS)) if r]
         return sorted(got)[len(got) // 2] if 2 * len(got) > self.RANGE_LOOKS else None
 
+    MORE_M, MORE_PUSHES = 0.5, 3        # a range read from 3 m was 0.8 m short at the worst
+
     def touch(self, target=None, *, width: float,
               push: float = 0.3,
               back: float = 0.8,
@@ -767,8 +769,9 @@ class _VisionDSL:
         Turns the bow to it: a pole has no front. The range is read from the pole's width; it closes in by halves (`_close_in`), then swims one measured leg to
         contact. Be at a depth where the bow meets the pole; this holds the depth it is given.
 
-        ESTIMATED_CROSSING says the bow went ``push`` past where the pole was read to stand:
-        nothing here feels the contact. A last leg that nobody measured is COMMIT_UNVERIFIED.
+        Then it looks: a pole that still fills the picture ahead was not reached, and it goes on.
+        ESTIMATED_CROSSING says the bow went ``push`` past where the pole was read to stand, and that
+        the pole is not in front of it now: nothing here feels the contact. A last leg that nobody measured is COMMIT_UNVERIFIED.
         A pole lost while still far is not pushed at; one lost close in is, by what is left of
         its last range. ``duration`` bounds the centring.
         """
@@ -782,6 +785,18 @@ class _VisionDSL:
         left, _ = swim(self._dsl, away + float(push), speed)
         if left:
             on_a_clock(self._dsl, left, gain)
+        for more in range(self.MORE_PUSHES + 1):
+            aside = still_ahead(self._dsl, name, cam)
+            if aside is None:
+                break
+            if more == self.MORE_PUSHES:
+                left = True             # it stands there still: nothing is claimed
+                break
+            self.log.info(f'[VIS  ] touch {name!r}: it still stands ahead, {aside:+.0f} degrees; going on {self.MORE_M} m')
+            if abs(aside) > TURN_DEG:
+                (self._dsl.yaw_right if aside > 0 else self._dsl.yaw_left)(abs(aside))
+            if swim(self._dsl, self.MORE_M, speed)[0]:
+                break
         if swim(self._dsl, -float(back), speed)[0]:
             self._dsl.move_back(float(back) / clock_mps(gain), gain=gain)
         return self._crossed(COMMIT_UNVERIFIED if left else ESTIMATED_CROSSING,
