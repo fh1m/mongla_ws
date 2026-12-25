@@ -234,6 +234,16 @@ def test_an_approach_ends_where_it_should_however_far_the_board_got(monkeypatch,
     assert abs(hull.aside) < 0.1
 
 
+def test_standing_where_it_was_to_stand_it_goes_no_nearer_for_a_better_range(monkeypatch):
+    """Simulated, 2026-12-25: 16 cm of doubt at 2.7 m, a leg of -1 cm asked for, 11 s until the board gave up."""
+    hull = _Hull(at=(2.7, 0.0), swing=0.0)
+    hull.board = 'gives up'
+    monkeypatch.setattr(_VisionDSL, '_steady_range', lambda *a: (2.4, 0.16))
+    near, away = _VisionDSL(hull)._close_in('through', 'flare_yellow', 'flare_yellow', 'forward', width=1.5, err=20.0,
+                                            gain=30.0, speed=0.2, duration=60.0, fallback=None, stand=2.4)
+    assert near and away == pytest.approx(2.4) and not [s for s in hull.sent if 'ahead' in s[0]]
+
+
 # --- `align` itself
 
 def _align(hull, monkeypatch, steered=None, **kw):

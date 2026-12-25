@@ -637,6 +637,11 @@ class _VisionDSL:
             fallback = None     # a search from here would swim past it, or into it
             known = sigma <= self.KNOWN_SIGMA_M
             leg = away / 2.0 if not stand else away - stand if known else min(away / 2.0, away - stand)
+            if stand and known and leg <= 0.1:
+                # Where it was to stand, so no leg is left that could read the range better. One of
+                # -1 cm was asked for here, and the board gave up on it after 11 s (simulated, 2026-12-25).
+                self.log.info(f'[VIS  ] {verb} {name!r}: {away:.2f} +/- {sigma:.2f} m away')
+                return near, away
             rest = away - leg if known else None
             self.log.info(f'[VIS  ] {verb} {name!r}: {away:.2f} +/- {sigma:.2f} m away, going {leg:.2f}')
             before = self._dsl.travel()
