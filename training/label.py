@@ -28,9 +28,8 @@ import sys
 import cv2
 import numpy as np
 
-from common import colour, pictures
+from common import coarse, orange, pictures
 from pack import Seen, fingerprint
-from pool_holdout import coarse
 
 LOW = 0.08           # what a detector says below this is not heard
 SURE = 0.45          # a track's best sightings must average this
@@ -85,24 +84,28 @@ def alike(a, b) -> float:
     return inter / max((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter, 1e-9)
 
 
-def agreed(per_model, classes) -> list:
-    """One list of (kind, {class: score}, box, how many detectors) from every detector's own."""
+def ours(name: str):
+    """What we call what a detector named: its own colours dropped, the orange flare kept apart."""
+    kind = coarse(name) or ('ball' if 'ball' in name.lower() else None)
+    return 'flare_orange' if orange(name) else kind
+
+
+def agreed(per_model) -> list:
+    """One list of [kind, {class: score}, box, how many detectors] from every detector's own."""
     out = []
     for got in per_model:
         for name, s, box in sorted(got, key=lambda g: -g[1]):
-            kind = coarse(name) or ('ball' if 'ball' in name.lower() else None)
-            if kind is None or s < LOW:
+            what = ours(name)
+            if what is None or s < LOW:
                 continue
-            c = colour(name)
-            full = {'flare': 'flare_', 'drum': 'drum_'}.get(kind)
-            full = kind if full is None else full + c if c else kind
+            kind = what.split('_')[0]
             same = next((o for o in out if o[0] == kind and alike(o[2], box) > 0.5), None)
             if same:
-                same[1][full] = same[1].get(full, 0.0) + s
+                same[1][what] = same[1].get(what, 0.0) + s
                 same[2][:] = (same[2] * same[3] + box) / (same[3] + 1)
                 same[3] += 1
             else:
-                out.append([kind, {full: s}, np.array(box, float), 1])
+                out.append([kind, {what: s}, np.array(box, float), 1])
     return out
 
 
@@ -120,13 +123,11 @@ class Track:
         self.at, self.last = np.array(box, float), k
 
     def name(self) -> str:
-        """The vote, a class that names a colour before one that does not."""
-        full = {n: v for n, v in self.votes.items() if '_' in n or n in ('gate', 'ball')}
-        return max(full or self.votes, key=(full or self.votes).get)
+        return max(self.votes, key=self.votes.get)
 
     def split_vote(self) -> float:
-        full = sorted((v for n, v in self.votes.items() if '_' in n or n in ('gate', 'ball')), reverse=True)
-        return full[1] / full[0] if len(full) > 1 else 0.0
+        by = sorted(self.votes.values(), reverse=True)
+        return by[1] / by[0] if len(by) > 1 else 0.0
 
     def belief(self, order) -> dict:
         ks = sorted(self.boxes)
@@ -134,8 +135,7 @@ class Track:
         best = float(np.mean(sorted(self.scores.values(), reverse=True)[:5]))
         seen = len(ks) / span
         return dict(hits=len(ks), seen=round(seen, 2), best=round(best, 2), split=round(self.split_vote(), 2),
-                    believed=len(ks) >= SHORT and seen >= SEEN and best >= SURE and self.split_vote() < 0.6
-                    and ('_' in self.name() or self.kind not in ('flare', 'drum')))
+                    believed=len(ks) >= SHORT and seen >= SEEN and best >= SURE and self.split_vote() < 0.6)
 
 
 def follow(looks) -> tuple:
@@ -190,7 +190,7 @@ def label(source, models, out, classes, rate, apart, write_every) -> dict:
         if m is not None:
             m = m.copy()
             m[:, 2] *= size[0] / 480.0
-        looks.append((k, m, agreed([net(frame) for net in models], classes)))
+        looks.append((k, m, agreed([net(frame) for net in models])))
         was = small
         if len(looks) % 500 == 0:
             print(f'{len(looks)} pictures looked at', flush=True)
@@ -201,26 +201,27 @@ def label(source, models, out, classes, rate, apart, write_every) -> dict:
     for t in tracks:
         b = t.belief(order)
         put = filled(t, order, back)
-        listed.append(dict(number=t.number, name=t.name(), votes={n: round(v, 1) for n, v in t.votes.items()}, **b,
+        listed.append(dict(number=t.number, name=t.name(), votes={n: round(float(v), 1) for n, v in t.votes.items()}, **b,
                            boxes={k: [round(float(v), 1) for v in x] for k, x in put.items()}))
         for k, x in put.items():
             if b['believed']:
                 boxes[k].append((t.name(), x))
             elif max(t.scores.values()) > 0.2:
                 doubt.add(k)
-    seen, kept, props = Seen(apart, len(looks) + 1), 0, collections.Counter()
+    seen, kept, props, written = Seen(apart, len(looks) + 1), 0, collections.Counter(), {}
     for place, (k, frame, path) in enumerate(frames_of(source, rate)):
         if frame is None or place % write_every or not seen.new(fingerprint(frame)):
             continue
         stem = path.stem if path else f'{pathlib.Path(source).stem}_{k:06d}'
         cv2.imwrite(str(out / 'images' / f'{stem}.jpg'), frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
+        written[stem] = k
         rows = write_rows(boxes[k], classes, size)
         if k not in doubt:
             (out / 'labels' / f'{stem}.txt').write_text(rows)
             kept += 1
             props.update(n for n, _ in boxes[k])
     listed.sort(key=lambda t: (t['believed'], t['best'] * t['seen']))
-    (out / 'tracks.json').write_text(json.dumps(dict(source=str(source), size=size, classes=classes, tracks=listed)))
+    (out / 'tracks.json').write_text(json.dumps(dict(source=str(source), size=size, classes=classes, pictures=written, tracks=listed)))
     (out / 'data.yaml').write_text('names:\n' + ''.join(f'  {i}: {c}\n' for i, c in enumerate(classes)))
     got = dict(looked=len(looks), labelled=kept, in_doubt=len(doubt), tracks=len(tracks),
                believed=sum(t['believed'] for t in listed), props=dict(props))
@@ -249,16 +250,16 @@ def self_test() -> int:
         truth[k] = np.array([x, 100, x + 200, 300.0])
         got = [['gate', {'gate': 0.7}, truth[k] + rng.normal(0, 2, 4), 1]] if rng.random() > 0.33 or k in (0, 59) else []
         if k == 30:
-            got.append(['drum', {'drum_red': 0.9}, np.array([500, 50, 520, 70.0]), 1])
-        if k % 9 == 0:                               # its colour is told wrong once in a while
-            got.append(['flare', {'flare_red': 0.6} if k else {'flare_blue': 0.5}, np.array([20 + 4 * k, 80, 24 + 4 * k, 280.0]), 1])
+            got.append(['drum', {'drum': 0.9}, np.array([500, 50, 520, 70.0]), 1])
+        if k % 9 == 0:                               # called the orange one once in a while
+            got.append(['flare', {'flare': 0.6} if k else {'flare_orange': 0.5}, np.array([20 + 4 * k, 80, 24 + 4 * k, 280.0]), 1])
         elif k % 3:
-            got.append(['flare', {'flare_red': 0.6}, np.array([20 + 4 * k, 80, 24 + 4 * k, 280.0]), 1])
+            got.append(['flare', {'flare': 0.6}, np.array([20 + 4 * k, 80, 24 + 4 * k, 280.0]), 1])
         looks.append((k, m if k else None, got))
     tracks, order = follow(looks)
     good = {t.name(): t for t in tracks if t.belief(order)['believed']}
     gate = filled(good['gate'], order, {v: k for k, v in order.items()}) if 'gate' in good else {}
-    ok = (sorted(good) == ['flare_red', 'gate'] and len(gate) == 60
+    ok = (sorted(good) == ['flare', 'gate'] and len(gate) == 60
           and all(np.abs(gate[k] - truth[k]).max() < 10 for k in truth) and len(tracks) == 3)
     print('self-test', 'ok' if ok else f'FAIL {[(t.name(), t.belief(order)) for t in tracks]}')
     return 0 if ok else 1

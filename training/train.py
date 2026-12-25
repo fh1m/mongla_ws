@@ -72,12 +72,13 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
     began, seen = time.time(), {}
 
     def on_batch(trainer):
+        if seen.get('epoch') != trainer.epoch:
+            seen.update(epoch=trainer.epoch, batch=0)
+        seen['batch'] += 1
         if time.time() - seen.get('told', 0.0) < 2.0:
             return
         seen['told'] = time.time()
-        batches = len(trainer.train_loader)
-        seen['n'] = seen.get('n', -1) + 1
-        done = trainer.epoch + (getattr(trainer, 'batch_i', 0) or 0) / batches
+        done = trainer.epoch + seen['batch'] / len(trainer.train_loader)
         note(folder, state='training', epoch=trainer.epoch + 1, epochs=trainer.epochs, done=done / trainer.epochs, spent_s=time.time() - began)
 
     def on_epoch(trainer):

@@ -1,12 +1,48 @@
-# What a detector is trained on: every source, and what its own class numbers mean.
-# at: under $ARATI_DATA; library: in the owner's library; a set split by tools/studies/pool_holdout.py
-# needs only `split`. A class given as null is a prop we have no name for: its pictures are left out,
-# since a prop without a box teaches that it is background. Never a pool named under `judged` in sets.yaml: `pack.py` refuses it.
-classes: [gate, flare_red, flare_yellow, flare_blue, flare_orange, drum_red, drum_blue, ball]
+# What a detector is trained on: every source, and what its own class names mean here.
+#   at: under $ARATI_DATA; library: in the owner's library. A folder with a data.yaml is read by its own class
+#   names; `order` gives them for one without.
+# A name is given one of our classes, or: ignore (not a prop of ours); leave (a prop we cannot name: its
+# picture is left out, since a prop without a box teaches that it is background); drums (a box round several
+# drums: the picture counts only when each has its own box as well).
+# Every line was decided by looking at the pictures, 2026-12-25: "flare" is the orange flare in most sets, and
+# in one (university-of-macau) it is the glare of car lamps at night.
+# The colour of a bump flare or a drum is not the detector's to say: `hue.py` reads it. The orange flare is a
+# class of its own because its shape tells it, a wide cloth; its colour is bright red in some pools.
+classes: [gate, flare, flare_orange, drum, ball]
 sources:
-  open:                  # 20 published sets, another team's kept out as the exam
-    split: holdout/fine_v2
+  curtis: {at: datasets/universe/curtis-ur4hl__sauvc-yix63__v1, names: {Gate: gate}}
+  firizki: &indonesia
+    at: datasets/universe/firizki-jtzrs__sauvc-2025-wkqzj__v1
+    names: {ember-biru: drum, ember-hitam: drum, gate-loreng: gate, gate-orange: gate, golf-biru: ball, golf-kuning: ball, golf-merah: ball, suar: flare_orange}
+  mdp: {<<: *indonesia, at: datasets/universe/mdp-k3kwz__sauvc-2025-cbgri__v1}
+  husin: {at: datasets/universe/husin-almahdi-smebe__sauvc-ylr5x__v9, names: {flare: flare_orange, gate: gate}}
+  mahindra_drum: {at: datasets/universe/mahindra-university-a10fi__drum-o5abj__v1, names: {bluedrum: drum, red drum: drum}}
+  mahindra_gate: {at: datasets/universe/mahindra-university-a10fi__gate-flare-combined__v1, names: {Flare: flare_orange, Gate: gate}}
+  malocclusion: {at: datasets/universe/malocclusion__sauvc-o23xq__v1, names: {blue_tub: drum, red_tub: drum, flare: flare_orange, gate: gate, golf: ball, pole: flare, tubs: drums}}
+  mecatron_2024: &mecatron
+    at: datasets/universe/mecatron-2024__sauvc__v10
+    names: {Blue flare: flare, Red flare: flare, Yellow flare: flare, Orange flare: flare_orange, Blue pail: drum, Red pail: drum, Gate: gate}
+  mecatron_2025: {<<: *mecatron, at: datasets/universe/mecatron-2025-sauvc__sauvc-2025-jelwr__v8}
+  ntu_v3: {at: datasets/universe/ntu-vi51k__sauvc-v3__v7, names: {Blue flare: flare, Red flare: flare, Yellow flare: flare, Blue pail: drum, Red pail: drum, Gate: gate, Cloth: ignore}, share: 0.15}   # drawn, over photographs of land as well
+  ewro6: {at: datasets/universe/sauvc-ewro6__sauvc-mw2lg__v7, names: {blue: drum, red: drum, gate: gate, tubs: drums}}   # drawn
+  piqja_finals: {at: datasets/universe/sauvc-piqja__sauvc-finals__v7, names: {blue_tub: drum, red_tub: drum, gate: gate, pole: flare, red_flare: flare_orange, tubs: drums}}
+  piqja_gate: {at: datasets/universe/sauvc-piqja__sauvc-gate__v3, names: {GATE: gate}}
+  yhi1s: {at: datasets/universe/sauvc-yhi1s__flare-ejnfa__v1, names: {flare: flare_orange}}
+  zij3x: {at: datasets/universe/sauvc-zij3x__flare-cikpc__v1, names: {flare: flare_orange}}
+  # github kushagra77/SAUVC_yolo: one team's own pools. Its days in the arena are an exam, not here.
+  sy_hongyi: &sauvc_yolo
+    at: datasets/open/SAUVC_yolo/annotated_data/hongyi_uw/images
+    order: [flag, gate, flare, bucket]
+    names: {flag: flare_orange, gate: gate, flare: flare, bucket: drum}
+  sy_uni: {<<: *sauvc_yolo, at: datasets/open/SAUVC_yolo/annotated_data/uni_pool/images}
+  sy_friend: {<<: *sauvc_yolo, at: datasets/open/SAUVC_yolo/annotated_data/friendpool/images}
+  sy_zimeng: {<<: *sauvc_yolo, at: datasets/open/SAUVC_yolo/annotated_data/zimeng_flare_good/images}
+  sy_gates: {<<: *sauvc_yolo, at: datasets/open/SAUVC_yolo/annotated_data/flares_gate_gatequaltough_maingate/images}
+  sy_buckets: {<<: *sauvc_yolo, at: datasets/open/SAUVC_yolo/annotated_data/bucketsmultiple_flags_maingatebuckets_misceverything/images}
+  sy_online_gate: {<<: *sauvc_yolo, at: datasets/open/SAUVC_yolo/annotated_data/online_gate_flag/images}
+  sy_online: {<<: *sauvc_yolo, at: datasets/open/SAUVC_yolo/annotated_data/online_sauvc/images}
   simulator:             # drawn by arati_sim (tools/score_detector.py): every prop, light and floor we can vary
     at: holdout/three_sources/sim
-    names: [gate, gate, flare_orange, flare_red, flare_yellow, flare_blue, drum_red, drum_blue]
-    share: 0.15          # of the pack at most: it teaches shape and range, not what real water looks like
+    order: [gate, qual_gate, flare_orange, flare_red, flare_yellow, flare_blue, drum_red, drum_blue]
+    names: {gate: gate, qual_gate: gate, flare_orange: flare_orange, flare_red: flare, flare_yellow: flare, flare_blue: flare, drum_red: drum, drum_blue: drum}
+    share: 0.12          # of the pack at most: it teaches shape and range, not what real water looks like

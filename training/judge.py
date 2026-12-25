@@ -15,6 +15,7 @@ Only load a .pt you trained: it can run code when it is opened. Another team's m
 import argparse
 import datetime
 import json
+import pathlib
 import random
 import sys
 
@@ -22,7 +23,7 @@ import cv2
 import numpy as np
 import yaml
 
-from common import DATA, HERE, KINDS, RUNS, boxes, coarse, colour, label_of, pictures
+from common import DATA, HERE, KINDS, RUNS, boxes, coarse, colour, label_of, orange, pictures
 
 BAR, OVERLAP = 0.25, 0.5
 
@@ -76,13 +77,17 @@ class Torch:
                 zip(r.cls.cpu(), r.conf.cpu(), r.xyxy.cpu().numpy())]
 
 
+def exam_pictures(s) -> list:
+    from library_root import library
+    root = DATA / s['at'] if 'at' in s else library(*s['library'].split('/'))
+    return [p for w in s.get('within', ['.']) for p in pictures(pathlib.Path(root) / w)]
+
+
 def judged(per=300) -> dict:
     """name: [(picture, [(class name, box in shares)])], the same ones every time."""
-    from library_root import library
     out = {}
     for name, s in yaml.safe_load((HERE / 'sets.yaml').read_text())['judged'].items():
-        root = DATA / s['at'] if 'at' in s else library(*s['library'].split('/'))
-        found = [p for p in pictures(root) if not s['names'] or label_of(p).exists()]
+        found = [p for p in exam_pictures(s) if not s['names'] or label_of(p).exists()]
         random.Random(1).shuffle(found)
         out[name] = [(p, [(s['names'][c], b) for c, *b in boxes(label_of(p)) if c < len(s['names']) and s['names'][c]])
                      for p in found[:per]]
@@ -110,6 +115,7 @@ def score(model, pool) -> dict:
     """What `model` (frame -> [(class name, score, box in pixels)]) finds of one set."""
     marks, truths = {k: [] for k in KINDS}, dict.fromkeys(KINDS, 0)
     found, false, right, named = dict.fromkeys(KINDS, 0), dict.fromkeys(KINDS, 0), 0, 0
+    flares, told = 0, 0                              # the orange flare is to be kept clear of, the others touched
     seen = 0
     for path, truth in pool:
         frame = cv2.imread(str(path)) if not isinstance(path, np.ndarray) else path
@@ -118,6 +124,7 @@ def score(model, pool) -> dict:
         seen += 1
         size = np.array([frame.shape[1], frame.shape[0]] * 2)
         got = sorted(model(frame), key=lambda g: -g[1])
+        got = [(n if coarse(n) or not orange(n) else 'flare_orange', s, b) for n, s, b in got]
         for kind in KINDS:
             left = [(n, np.array(b) * size) for n, b in truth if coarse(n) == kind]
             truths[kind] += len(left)
@@ -131,9 +138,11 @@ def score(model, pool) -> dict:
                     false[kind] += not ok
                 if ok:
                     is_, _ = left.pop(k)
+                    if s >= BAR and kind == 'flare':
+                        flares, told = flares + 1, told + (orange(is_) == orange(name))
                     if s >= BAR and colour(is_) and colour(name):
                         named, right = named + 1, right + (colour(is_) == colour(name))
-    return dict(pictures=seen, colour=right / named if named else None, coloured=named, kinds={
+    return dict(pictures=seen, colour=right / named if named else None, coloured=named, told=told / flares if flares else None, flares=flares, kinds={
         k: dict(truths=truths[k], ap=average_precision(marks[k], truths[k]), found=found[k] / truths[k] if truths[k] else None,
                 false=false[k] / max(seen, 1)) for k in KINDS})
 
@@ -141,7 +150,7 @@ def score(model, pool) -> dict:
 def line(where, got) -> str:
     cells = [f'{k} AP {v["ap"]:.2f} found {v["found"]:.0%} false {v["false"]:.2f}' if v['truths'] else f'{k} false {v["false"]:.2f}'
              for k, v in got['kinds'].items()]
-    return f'  {where:16s} {got["pictures"]:4d}  ' + ' | '.join(cells) + (f' | colour {got["colour"]:.0%} of {got["coloured"]}' if got['coloured'] else '')
+    return f'  {where:16s} {got["pictures"]:4d}  ' + ' | '.join(cells) + (f' | colour {got["colour"]:.0%} of {got["coloured"]}' if got['coloured'] else '') + (f' | orange told {got["told"]:.0%}' if got['flares'] else '')
 
 
 def summary(sets) -> dict:

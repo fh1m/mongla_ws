@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Which colour is this flare or drum? A small reader that looks at the box and the water round it.
+
+    training/hue.py crops                    # cut every coloured prop out of the split, and the unseen pool's
+    training/hue.py train                    # a few minutes; judged on the unseen pool; writes hue.onnx
+    training/hue.py --self-test
+
+A detector that also names the colour has two weaknesses. It learns each colour in the few pools it saw it
+in, and water changes a colour more than a pool changes a shape. And two sets in five say "flare" or "drum"
+and name no colour, so they cannot teach it at all. Here the detector finds the prop and this names it.
+
+The crop is twice the box, so the water beside the prop is in it: red at 5 m is brown, but still redder than
+what is next to it. The orange flare is the detector's own: its cloth is bright red in some pools, and its
+shape, not its colour, sets it apart. In training the light of the whole crop is changed, prop and water alike, by what water
+and cameras do (each channel dimmed by itself, haze, exposure); no single prop is ever recoloured.
+"""
+import argparse
+import collections
+import json
+import multiprocessing
+import pathlib
+import sys
+
+import cv2
+import numpy as np
+
+from common import DATA, RUNS, boxes, coarse, colour, label_of, pictures
+
+COLOURS = ('red', 'yellow', 'blue')
+MAY = {'flare': (1, 1, 1), 'drum': (1, 0, 1)}            # what the rules allow: drums are red or blue
+SIDE = 48
+UNSEEN = 'muhammad-firzha-farhan-5qozw__sauvc-wnsdh__v3'
+
+
+def cut(frame, box):
+    """The box and as much again round it, SIDE by SIDE. `box` in pixels. None off the picture."""
+    x0, y0, x1, y1 = box
+    w, h = max(x1 - x0, 3.0), max(y1 - y0, 3.0)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    w, h = 2.0 * w, 1.3 * h
+    x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
+    m = np.float32([[SIDE / (x1 - x0), 0, -x0 * SIDE / (x1 - x0)], [0, SIDE / (y1 - y0), -y0 * SIDE / (y1 - y0)]])
+    if x1 <= 0 or y1 <= 0 or x0 >= frame.shape[1] or y0 >= frame.shape[0]:
+        return None
+    # Shrunk by averaging first: taking every tenth pixel of a big drum would sample its glints.
+    by = max(1, int(min(x1 - x0, y1 - y0) / SIDE))
+    if by > 1:
+        a, b = (max(0, int(v)) for v in (x0, y0))
+        part = frame[b:max(b + 1, int(np.ceil(y1))), a:max(a + 1, int(np.ceil(x1)))]
+        small = cv2.resize(part, (max(1, part.shape[1] // by), max(1, part.shape[0] // by)), interpolation=cv2.INTER_AREA)
+        m = m @ np.array([[part.shape[1] / small.shape[1], 0, a], [0, part.shape[0] / small.shape[0], b], [0, 0, 1]])
+        frame = small
+    return cv2.warpAffine(frame, m.astype(np.float32), (SIDE, SIDE), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+
+def grey(frame) -> bool:
+    """A picture its publisher turned grey: it says a colour that is not in it."""
+    some = frame[::8, ::8].astype(int)
+    return bool((some.max(2) - some.min(2)).mean() < 4)
+
+
+def _cut_all(job):
+    path, names = job
+    cv2.setNumThreads(1)
+    out, frame = [], None
+    for c, *b in boxes(label_of(path)):
+        name = names[c] if c < len(names) else None
+        what = colour(name) if name else None
+        if what not in COLOURS:                      # the orange flare is told by its shape: its cloth is often red
+            continue
+        frame = cv2.imread(str(path)) if frame is None else frame
+        if frame is None or grey(frame):
+            return out
+        h, w = frame.shape[:2]
+        got = cut(frame, (b[0] * w, b[1] * h, b[2] * w, b[3] * h))
+        if got is not None:
+            out.append((got, COLOURS.index(what), coarse(name) == 'drum', b[2] * w - b[0] * w))
+    return out
+
+
+def names_of(root) -> list:
+    import yaml
+    n = yaml.safe_load((root / 'data.yaml').read_text())['names']
+    return n if isinstance(n, list) else [n[k] for k in sorted(n)]
+
+
+def crops(out, workers) -> None:
+    # Of the unseen pool only what its team did not alter: its training half is recoloured, grey and turned over.
+    split = DATA / 'holdout/fine_v2'
+    for part, root, where in (('train', split, ('train', 'val')), ('unseen', DATA / 'datasets/universe' / UNSEEN, ('valid', 'test'))):
+        names = names_of(root)
+        found = [p for w in where if (root / w / 'images').is_dir() for p in pictures(root / w / 'images')]
+        x, y, drum, wide, who = [], [], [], [], []
+        with multiprocessing.get_context('spawn').Pool(workers) as pool:
+            for p, got in zip(found, pool.imap(_cut_all, ((p, names) for p in found), chunksize=16)):
+                for a, b, c, d in got:
+                    x.append(a), y.append(b), drum.append(c), wide.append(d), who.append(p.name.split('__')[0])
+        np.savez(out / f'{part}.npz', x=np.array(x), y=np.array(y), drum=np.array(drum), wide=np.array(wide), who=np.array(who))
+        print(part, len(found), 'pictures', len(x), 'props', dict(collections.Counter(COLOURS[i] for i in y)), flush=True)
+
+
+def net():
+    import torch.nn as nn
+
+    def step(a, b, s):
+        return [nn.Conv2d(a, b, 3, s, 1, bias=False), nn.BatchNorm2d(b), nn.ReLU(True)]
+    return nn.Sequential(*step(3, 24, 2), *step(24, 48, 2), *step(48, 64, 1), *step(64, 96, 2), nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Dropout(0.3), nn.Linear(96, len(COLOURS)))
+
+
+def water(x, torch):
+    """`x` (n, 3, s, s) of 0..1, blue first: other water, light and camera over the whole crop."""
+    n = len(x)
+    r = lambda lo, hi, *s: torch.rand(n, *s, 1, 1, device=x.device) * (hi - lo) + lo      # noqa: E731
+    x = x * r(0.55, 1.45, 3)                                   # each channel dimmed or lifted by itself
+    haze = r(0.0, 0.45, 1)                                     # and drowned in the water's own light
+    x = x * (1 - haze) + haze * x.mean((2, 3), keepdim=True)
+    x = (x * r(0.6, 1.5, 1)).clamp(1e-4, 1) ** r(0.7, 1.4, 1)
+    x = torch.where(r(0, 1, 1) < 0.5, x.flip(3), x)
+    return (x + torch.randn_like(x) * r(0, 0.03, 1)).clamp(0, 1)
+
+
+def share_right(p, y, drum):
+    """Right in all, and for each colour of each kind."""
+    ok, out = p == y, {}
+    for d, kind in ((False, 'flare'), (True, 'drum')):
+        for i, c in enumerate(COLOURS):
+            at = (drum == d) & (y == i)
+            if at.sum() >= 5:
+                out[f'{kind}_{c}'] = (round(float(ok[at].mean()), 3), int(at.sum()))
+    return round(float(ok.mean()), 4), out
+
+
+def train(root, epochs, plain=False) -> dict:
+    import torch
+    torch.manual_seed(0)
+    dev = 'cuda' if torch.cuda.is_available() else 'cpu'
+    a, b = (dict(np.load(root / f'{part}.npz')) for part in ('train', 'unseen'))
+    x, y = torch.from_numpy(a['x']), torch.from_numpy(a['y'])
+    kind_colour = a['y'] + len(COLOURS) * a['drum']
+    often = np.bincount(kind_colour, minlength=2 * len(COLOURS))
+    weight = torch.from_numpy(1.0 / np.maximum(often, 1)[kind_colour] ** 0.5)
+    model = net().to(dev)
+    steps = epochs * (len(y) // 512)
+    opt = torch.optim.AdamW(model.parameters(), 3e-3, weight_decay=0.02)
+    plan = torch.optim.lr_scheduler.OneCycleLR(opt, 3e-3, total_steps=steps)
+    may = torch.tensor([MAY['flare'], MAY['drum']], device=dev).bool()
+
+    def told(z, drum):
+        return z.masked_fill(~may[torch.as_tensor(drum, device=dev).long()], -1e4)
+
+    def test(d):
+        model.eval()
+        with torch.no_grad():
+            p = torch.cat([told(model(torch.from_numpy(d['x'][k:k + 4096]).to(dev).permute(0, 3, 1, 2) / 255.0), d['drum'][k:k + 4096]) for k in range(0, len(d['y']), 4096)])
+        model.train()
+        s = p.softmax(1)
+        return s.argmax(1).cpu().numpy(), s.max(1).values.cpu().numpy()
+    for k in range(steps):
+        at = torch.multinomial(weight, 512, replacement=True)
+        z = x[at].to(dev).permute(0, 3, 1, 2) / 255.0
+        z = z if plain else water(z, torch)
+        loss = torch.nn.functional.cross_entropy(told(model(z), a['drum'][at.numpy()]), y[at].to(dev))
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        plan.step()
+        if (k + 1) % (steps // 5) == 0:
+            print(k + 1, round(float(loss), 3), 'unseen pool', share_right(test(b)[0], b['y'], b['drum'])[0], flush=True)
+    p, s = test(b)
+    got = dict(unseen=share_right(p, b['y'], b['drum']), sure={})
+    for bar in (0.5, 0.7, 0.9):
+        got['sure'][bar] = (round(float((s >= bar).mean()), 3), round(float((p == b['y'])[s >= bar].mean()), 4))
+    model.eval().cpu()
+    out = root / ('hue_plain.onnx' if plain else 'hue.onnx')
+    torch.onnx.export(model, torch.zeros(1, 3, SIDE, SIDE), str(out), input_names=['crop'], output_names=['colour'],
+                      dynamic_axes={'crop': {0: 'n'}, 'colour': {0: 'n'}}, dynamo=False)
+    (root / (out.stem + '.json')).write_text(json.dumps(got, indent=1))
+    print(json.dumps(got))
+    return got
+
+
+class Hue:
+    """`Hue(path)(frame, [(kind, box in pixels)])` -> [(colour, how sure)]."""
+
+    def __init__(self, path):
+        import onnxruntime
+        o = onnxruntime.SessionOptions()
+        o.intra_op_num_threads = 1
+        self.run = onnxruntime.InferenceSession(str(path), o, providers=['CPUExecutionProvider'])
+
+    def __call__(self, frame, props) -> list:
+        got = [cut(frame, b) for _, b in props]
+        at = [k for k, g in enumerate(got) if g is not None]
+        out = [(None, 0.0)] * len(props)
+        if at:
+            z = self.run.run(None, {'crop': np.stack([got[k] for k in at]).transpose(0, 3, 1, 2).astype(np.float32) / 255.0})[0]
+            for k, row in zip(at, z):
+                row = np.where(np.array(MAY[props[k][0]]) > 0, row, -1e4)
+                p = np.exp(row - row.max())
+                out[k] = COLOURS[int(p.argmax())], float(p.max() / p.sum())
+        return out
+
+
+def self_test() -> int:
+    """The crop holds the prop in its middle and water at its sides, wherever and however big the prop is."""
+    ok = True
+    for box in ((300, 100, 306, 400), (0, 50, 40, 90), (500, 10, 1100, 700), (1270, 300, 1280, 600)):
+        frame = np.full((720, 1280, 3), (200, 120, 40), np.uint8)
+        frame[box[1]:box[3], box[0]:box[2]] = (30, 30, 220)
+        got = cut(frame, box).astype(int)
+        mid, side = got[SIDE // 2, SIDE // 2], got[SIDE // 2, 2 if box[0] else -3]
+        ok &= bool(np.abs(mid - (30, 30, 220)).max() < 12 and np.abs(side - (200, 120, 40)).max() < 12)
+    ok &= grey(np.full((80, 80, 3), 90, np.uint8)) and not grey(np.full((80, 80, 3), (120, 90, 40), np.uint8))
+    ok &= cut(np.zeros((100, 100, 3), np.uint8), (400, 0, 420, 50)) is None
+    ok &= share_right(np.array([0, 1]), np.array([0, 0]), np.array([False, False]))[0] == 0.5
+    print('self-test', 'ok' if ok else 'FAIL')
+    return 0 if ok else 1
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('do', nargs='?', choices=('crops', 'train'))
+    ap.add_argument('--at', default=str(RUNS / 'hue'))
+    ap.add_argument('--workers', type=int, default=4)
+    ap.add_argument('--epochs', type=int, default=12)
+    ap.add_argument('--plain', action='store_true', help='without changing the water, to see what that is worth')
+    ap.add_argument('--self-test', action='store_true')
+    a = ap.parse_args()
+    if a.self_test:
+        return self_test()
+    root = pathlib.Path(a.at).expanduser()
+    root.mkdir(parents=True, exist_ok=True)
+    if a.do == 'crops':
+        crops(root, a.workers)
+    elif a.do == 'train':
+        train(root, a.epochs, a.plain)
+    else:
+        ap.error('crops or train')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

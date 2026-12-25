@@ -46,3 +46,8 @@ def colour(name: str):
     """`red` of `flare_red`, `Red Flare` or `suar merah`; None when it names none."""
     got = fine(name) or ''
     return got.split('_')[1] if '_' in got else None
+
+
+def orange(name: str) -> bool:
+    """The orange flare, by any team's name for it: a class of its own, told by its cloth."""
+    return colour(name) == 'orange' or name.lower() == 'flag'

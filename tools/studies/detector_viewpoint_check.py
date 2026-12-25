@@ -29,15 +29,17 @@ import cv2
 # the BACKEND MODULE, never the package -- `arati_vision/__init__` imports
 # `preflight`, which imports `rclpy`, and this tool must run without ROS.
 sys.path.insert(0, os.path.expanduser("~/arati_ws/src/arati_vision"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arati_vision.detection.hailo import HailoDetector
+from pool_holdout import as_box
 
 
 def load(lp):
     out = []
     for ln in open(lp):
-        p = ln.split()
-        if len(p) >= 5:
-            _, x, y, w, h = [float(v) for v in p[:5]]
+        row = as_box(ln)                     # an outline is read as the box round it
+        if row:
+            x, y, w, h = map(float, row[1])
             out.append((x - w/2, y - h/2, x + w/2, y + h/2))
     return out
 

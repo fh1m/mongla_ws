@@ -37,18 +37,25 @@ def fingerprint(picture) -> np.ndarray:
 def _read(job):
     """One picture at the size it is trained at, its fingerprint and its boxes in our classes."""
     path, names, classes, size = job
+    if names is None:                                # an exam picture: only what it looks like
+        cv2.setNumThreads(1)
+        frame = cv2.imread(str(path))
+        return None if frame is None else fingerprint(frame)
     cv2.setNumThreads(1)
     frame = cv2.imread(str(path))
     if frame is None:
         return None
-    rows = []
+    rows, round_several = [], False
     for c, *b in boxes(label_of(path)):
-        name = names[c] if c < len(names) else None
-        if name is None:
+        name = names[c] if c < len(names) else 'leave'
+        if name == 'leave':
             return None                              # a prop left without a box would be taught as background
+        round_several |= name == 'drums'
         x0, y0, x1, y1 = np.clip(b, 0.0, 1.0)
         if name in classes and x1 > x0 and y1 > y0:
             rows.append(f'{classes.index(name)} {(x0 + x1) / 2:.6f} {(y0 + y1) / 2:.6f} {x1 - x0:.6f} {y1 - y0:.6f}')
+    if round_several and not any(r.split()[0] == str(classes.index('drum')) for r in rows):
+        return None
     k = size / max(frame.shape[:2])
     if k < 1.0:
         frame = cv2.resize(frame, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
@@ -70,26 +77,32 @@ class Seen:
 
 
 def listed(mix) -> dict:
-    """source: [(train or val, picture)], names, share."""
+    """source: [(train or val, picture)], what each class number means, share."""
     from library_root import library
-    judged = [s.get('at', s.get('library')) for s in yaml.safe_load((HERE / 'sets.yaml').read_text())['judged'].values()]
     out = {}
     for name, s in mix['sources'].items():
-        where = s.get('split') or s.get('at') or s['library']
-        if where in judged:
-            raise SystemExit(f'{name}: {where} is judged on, and cannot be trained on')
-        root = library(*where.split('/')) if 'library' in s else DATA / where
-        if 'split' in s:
-            found = [(part, p) for part in ('train', 'val') for p in pictures(pathlib.Path(root) / part / 'images')]
-        else:                                       # one in twenty is for watching the training, not judging it
-            found = [('val' if k % 20 == 0 else 'train', p) for k, p in enumerate(pictures(root))]
+        root = pathlib.Path(library(*s['library'].split('/'))) if 'library' in s else DATA / s['at']
+        order = s.get('order')
+        if order is None:
+            order = yaml.safe_load((root / 'data.yaml').read_text())['names']
+            order = order if isinstance(order, list) else [order[k] for k in sorted(order)]
+        wrong = set(s['names'].values()) - set(mix['classes']) - {'ignore', 'leave', 'drums'}
+        if wrong or set(s['names']) - set(order):
+            raise SystemExit(f'{name}: no such class: {wrong or set(s["names"]) - set(order)}')
+        found = [p for p in pictures(root) if label_of(p).exists()]
         if not found:
-            print(f'WARNING: {name}: no pictures in {root}')
-        out[name] = found, s.get('names', mix['classes']), s.get('share')
+            print(f'WARNING: {name}: no labelled pictures in {root}')
+        # One in twenty is for watching the training, not for judging it.
+        out[name] = [('val' if k % 20 == 0 else 'train', p) for k, p in enumerate(found)], [s['names'].get(n, 'leave') for n in order], s.get('share')
     return out
 
 
-def pack(mix: dict, out: pathlib.Path, size: int, apart: int, workers: int, sources=None) -> dict:
+def exams() -> list:
+    from judge import exam_pictures
+    return [p for s in yaml.safe_load((HERE / 'sets.yaml').read_text())['judged'].values() for p in exam_pictures(s)]
+
+
+def pack(mix: dict, out: pathlib.Path, size: int, apart: int, workers: int, sources=None, judged=()) -> dict:
     out = pathlib.Path(out)
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f'{out} is not empty')
@@ -97,10 +110,15 @@ def pack(mix: dict, out: pathlib.Path, size: int, apart: int, workers: int, sour
         for kind in ('images', 'labels'):
             (out / kind / part).mkdir(parents=True)
     sources = sources or listed(mix)
-    seen = Seen(apart, sum(len(f) for f, _, _ in sources.values()))
+    judged = list(judged)
+    seen = Seen(apart, len(judged) + sum(len(f) for f, _, _ in sources.values()))
     report, total = {}, 0
     # Fresh processes: a forked one inherits OpenCV's threads locked, and waits for ever.
     with multiprocessing.get_context('spawn').Pool(workers) as pool:
+        for print_ in pool.imap(_read, ((p, None, None, None) for p in judged), chunksize=16):
+            if print_ is not None:
+                seen.new(print_)
+        print(f'{seen.n} exam pictures nothing may look like', flush=True)
         # Those with no share first: a share is of what they came to.
         for name, (found, names, share) in sorted(sources.items(), key=lambda s: s[1][2] is not None):
             found = list(found)
@@ -142,12 +160,16 @@ def self_test() -> int:
             (td / f'a/labels/{k}.txt').write_text('1 .5 .5 .2 .2\n0 .1 .1 .3 .1 .3 .5\n')
         cv2.imwrite(str(td / 'a/images/3.jpg'), cv2.flip(other, 1))                     # holds a prop with no name
         (td / 'a/labels/3.txt').write_text('1 .5 .5 .2 .2\n2 .5 .5 .1 .1\n')
+        third = cv2.resize((rng.random((9, 12, 3)) * 255).astype(np.uint8), (1200, 900), interpolation=cv2.INTER_CUBIC)
+        cv2.imwrite(str(td / 'exam.jpg'), third)                                        # and a copy of an exam picture
+        cv2.imwrite(str(td / 'a/images/4.jpg'), cv2.GaussianBlur(third, (5, 5), 0))
+        (td / 'a/labels/4.txt').write_text('1 .5 .5 .2 .2\n')
         found = [('train', p) for p in pictures(td / 'a')]
         got = pack(dict(classes=['gate', 'flare_red']), td / 'out', 640, 28, 1,
-                   {'a': (found, ['gate', 'flare_red', None], None)})['a']
+                   {'a': (found, ['gate', 'flare_red', 'leave'], None)}, judged=[td / 'exam.jpg'])['a']
         frame = cv2.imread(str(next((td / 'out/images/train').iterdir())))
         rows = next((td / 'out/labels/train').iterdir()).read_text().splitlines()
-        good = (got['kept'], got['near_copies'], frame.shape[1]) == (2, 1, 640) and rows == [
+        good = (got['kept'], got['near_copies'], frame.shape[1]) == (2, 2, 640) and rows == [
             '1 0.500000 0.500000 0.200000 0.200000', '0 0.200000 0.300000 0.200000 0.400000']
     print('self-test', 'ok' if good else f'FAIL {got}')
     return 0 if good else 1
@@ -166,7 +188,7 @@ def main() -> int:
         return self_test()
     if not a.out:
         ap.error('--out is needed')
-    pack(yaml.safe_load(pathlib.Path(a.mix).read_text()), pathlib.Path(a.out).expanduser(), a.size, a.apart, a.workers)
+    pack(yaml.safe_load(pathlib.Path(a.mix).read_text()), pathlib.Path(a.out).expanduser(), a.size, a.apart, a.workers, judged=exams())
     return 0
 
 

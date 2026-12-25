@@ -1,10 +1,16 @@
 # The pictures models are judged on. All are real, and in no model of ours' training.
 # at: under $ARATI_DATA (default ~/arati_data); library: in the owner's library (tools/library_root.py).
-# names: what the set's own class numbers mean; without it, the set's data.yaml says.
+# within: only these folders of it. names: what the set's own class numbers mean.
+# `pack.py` leaves out of training every picture that looks like one of these, whatever set it comes from.
 judged:
-  another_team:          # their published test split, an unseen pool
-    at: holdout/fine_v2/test
-    names: [gate, flare_red, flare_yellow, flare_blue, flare_orange, drum_red, drum_blue, ball]
+  arena:                 # two days of another team in the competition's own pool: the closest thing to the day
+    at: datasets/open/SAUVC_yolo/annotated_data
+    within: [finetune1_raw/images, finetune2_raw/images]
+    names: [flare_orange, gate, flare, drum]
+  another_team:          # an unseen pool; not its training half, which its team recoloured and turned over
+    at: datasets/universe/muhammad-firzha-farhan-5qozw__sauvc-wnsdh__v3
+    within: [valid/images, test/images]
+    names: [ball, drum_blue, flare_blue, gate, flare_orange, drum_red, flare_red, flare_yellow]
   nhq_gate_flare:        # our pool of May 2025
     library: 2025/datasets/practice-may/gate_flare_labelled
     names: [gate, flare]
