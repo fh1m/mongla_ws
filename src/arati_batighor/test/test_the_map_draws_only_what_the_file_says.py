@@ -236,3 +236,16 @@ def test_the_drawn_way_is_on_the_map():
     d = _draw(None, course={**COURSE, 'path': [[0, 0], [10, 0], [10, 4]]})
     (way,) = [n for n in d if n['tag'] == 'polyline']
     assert way['attrs']['points'] == '0,0 0,-10 4,-10'
+
+
+def test_the_run_is_laid_into_the_pool_as_the_vehicle_says_it_lies():
+    # The pool's bearing 0 is east on the board's compass, and the start zone's middle 1 m north of where the path began.
+    a = json.dumps({'pool': [90, 1, 0], 'here': [1, 5, 120], 'track': [[1, 0], [1, 5]],
+                    'things': [{'name': 'flare_red', 'x_m': -1, 'y_m': 8, 'sd_m': 0.2, 'sure': True, 'hits': 9, 'mark': ''},
+                               {'name': 'flare_red', 'x_m': 9, 'y_m': 9, 'sd_m': 2, 'sure': False, 'hits': 1, 'mark': ''}]})
+    got = _js(f'module.exports.runInPool({a})')
+    assert [round(got['here'][k], 6) for k in 'xy'] == [5, 0] and round(got['here']['yaw'], 4) == 0.5236
+    assert [(round(t['x'], 6), round(t['y'], 6) + 0.0) for t in got['track']] == [(0, 0), (5, 0)]
+    (red,) = got['seen']
+    assert (round(red['x'], 6), round(red['y'], 6)) == (8, 2)
+    assert _js('module.exports.runInPool({"things": []})') is None      # an older manager does not say how the pool lies

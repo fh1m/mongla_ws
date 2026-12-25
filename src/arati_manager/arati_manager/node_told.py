@@ -51,20 +51,28 @@ class ToldMixin:
                                                     or 'no prop has a place'))
 
     def _told_things(self, run, yaw, seen=()) -> list:
-        """`(name, x, y, sd)` on the path's axes; [] while the hull's start is not known. `yaw`: the bow now, rad.
+        """`(name, x, y, sd)` on the path's axes; [] while the hull's start is not known. `yaw`: the bow now, rad."""
+        lies = self._pool_lies(run, yaw, seen)
+        if lies is None:
+            return []
+        north, dx, dy = lies
+        c, s = math.cos(north), math.sin(north)
+        return [(n, c * x - s * y + dx, s * x + c * y + dy, sd) for n, x, y, sd in self._course_props]
+
+    def _pool_lies(self, run, yaw, seen=()):
+        """`(north, x, y)`: how the pool lies on the path's axes, the way bearing 0 points and where the start zone's middle is.
 
         `seen`: the map's things. The path drifts by a hand's width every ten metres, so the pool is laid where the MEASURED prop
         seen last was found, when that is within `DRIFT_M` of where it was told."""
         begun = self.__dict__.get('_told_run')
         if begun is None or begun[0] != run:
             if yaw is None:
-                return []
+                return None
             begun = self._told_run = (run, yaw)
         north = self._told_bearing if self._told_bearing is not None else begun[1]
         c, s = math.cos(north), math.sin(north)
-        told = [(n, c * x - s * y, s * x + c * y, sd) for n, x, y, sd in self._course_props]
-        taped = {n: (x, y) for n, x, y, sd in told if sd <= MEASURED_SD_M}
+        taped = {n: (c * x - s * y, s * x + c * y) for n, x, y, sd in self._course_props if sd <= MEASURED_SD_M}
         off = [(k.last_t, k.x - taped[k.name][0], k.y - taped[k.name][1]) for k in seen if k.sure and k.name in taped]
         off = [o for o in off if math.hypot(*o[1:]) <= DRIFT_M]
         _, dx, dy = max(off, default=(0.0, 0.0, 0.0))
-        return [(n, x + dx, y + dy, sd) for n, x, y, sd in told]
+        return north, dx, dy

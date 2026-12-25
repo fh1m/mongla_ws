@@ -253,6 +253,14 @@ function poolMap(course, pose, track, fixes, target, opts) {
     }
     kids.push(text(p.y_m + 6 * u, -p.x_m - 6 * u, p.measured ? p.name : `${p.name} (nominal)`, ink));
   }
+  // What the cameras found, where the vehicle has it: filled, with how unsure it is. The course's own prop stays beside it.
+  for (const t of O.seen || []) {
+    if (!fin(t.x) || !fin(t.y)) continue;
+    const ink = /red/.test(t.name) ? "#ff5a4a" : /yellow/.test(t.name) ? "#ffd23f" : /blue/.test(t.name) ? "#5a8dff" : /orange/.test(t.name) ? "#ff8a1f" : "var(--mb-teal)";
+    kids.push(svg("circle", { cx: t.y, cy: -t.x, r: Math.max(fin(t.sd) ? t.sd : 0, 5 * u), fill: ink, opacity: 0.25 }));
+    kids.push(svg("circle", { cx: t.y, cy: -t.x, r: 3.5 * u, fill: ink }, svg("title", {}, `${t.name}: seen in ${t.hits} pictures, +/- ${num(t.sd, 1)} m${t.mark ? `, ${t.mark}` : ""}`)));
+    if (!props.some((p) => (p.name === t.name || p.class === t.name) && Math.hypot(p.x_m - t.x, p.y_m - t.y) < 60 * u)) kids.push(text(t.y + 7 * u, -t.x + 12 * u, t.name, ink));
+  }
   // The way somebody drew, from the start: each leg with its metres, so it can be read off as a mission.
   const way = (O.way || C.path || []).filter(([x, y]) => fin(x) && fin(y));
   if (way.length > 1) {
@@ -314,13 +322,14 @@ function poolMap(course, pose, track, fixes, target, opts) {
 
 // The Map instruments' shared state: the course, the filter, where Arati
 // started (for drawing it before the anchor), its track and its fixes.
-const MAP_TOPICS = ["/arati/batighor/course", "/arati/localization/state", "/arati/localization/fix", "/arati/doing"];
+const MAP_TOPICS = ["/arati/around", "/arati/batighor/course", "/arati/localization/state", "/arati/localization/fix", "/arati/doing"];
 const rad = (d) => (fin(d) ? (d * Math.PI) / 180 : null);
 
 const FLOW_CAL = "/arati/vision/downward/flow_calibration";
 function foldMap(s, topic, m) {
   s.track = s.track || []; s.fixes = s.fixes || [];
   if (topic === "/arati/batighor/course") { try { s.course = JSON.parse(m.data); } catch { /* keep */ } }
+  else if (topic === "/arati/around") { try { s.around = JSON.parse(m.data); s.aroundAt = heard(); } catch { /* keep */ } }
   // The flow's scale, whole: 'calibrated' or 'uncalibrated: <why>'. The flow
   // view's state panel clips it after a few words.
   else if (topic === FLOW_CAL) s.flowCal = m.data;
@@ -349,6 +358,20 @@ function foldMap(s, topic, m) {
   // Flow publishes only an interval it accepted: a refused run is silence.
   else if (topic === "/arati/vision/downward/velocity") { s.flow = m; s.flowAt = heard(); }
   else { try { s.doing = JSON.parse(m.data); } catch { /* keep */ } }
+}
+
+// The run as the vehicle itself has it (/arati/around): the way it swam and what its cameras found, on the path's axes, turned into the
+// pool by how the vehicle says the pool lies on them. Right for a page opened in the middle of a run, and there with no localization
+// at all. Exported for the test.
+function runInPool(a) {
+  if (!a || !Array.isArray(a.pool) || !Array.isArray(a.here)) return null;
+  const n = rad(a.pool[0]), c = Math.cos(n), k = Math.sin(n);
+  const at = (x, y) => ({ x: c * (x - a.pool[1]) + k * (y - a.pool[2]), y: c * (y - a.pool[2]) - k * (x - a.pool[1]) });
+  return {
+    here: { ...at(a.here[0], a.here[1]), yaw: fin(a.here[2]) ? rad(a.here[2] - a.pool[0]) : null },
+    track: (a.track || []).map(([x, y]) => at(x, y)),
+    seen: (a.things || []).filter((t) => t.sure).map((t) => ({ ...at(t.x_m, t.y_m), name: t.name, sd: t.sd_m, hits: t.hits, mark: t.mark })),
+  };
 }
 
 // Arati in the pool frame: the filter's, once anchored; else placed by its start.
@@ -500,9 +523,11 @@ function drawMap(s, forLocalization) {
   // The filter's last word stays drawn, said to be old: never "anchored" from silence.
   const silent = loc && ageS(s.lAt) > FRESH_S;
   const anchored = pose && !pose.placed && !silent;
+  const run = !forLocalization && ageS(s.aroundAt) <= FRESH_S ? runInPool(s.around) : null;
   const out = [el("div", { class: "row" },
     el("b", {}, c.course || "no course"), el("span", { class: "note" }, c.from === "mission" ? "from the mission" : "from the deck"),
-    !loc ? el("span", { class: "stale" }, "no localization")
+    run ? el("span", { class: "live" }, `as the vehicle has it: ${run.seen.length} seen`)
+      : !loc ? el("span", { class: "stale" }, "no localization")
       : silent ? el("span", { class: "stale" }, `localization silent ${num(ageS(s.lAt), 0)} s: last position drawn`)
       : anchored ? el("span", { class: "live" }, "anchored in the pool")
         : el("span", { class: "warn" }, `not anchored: drawn by its start (${s.start ? s.start.by : "--"})`))];
@@ -516,7 +541,8 @@ function drawMap(s, forLocalization) {
     const ft = ageS(s.flowAt) <= 1 && s.flow && s.flow.twist && s.flow.twist.twist && s.flow.twist.twist.linear;
     if (ft) vel.push({ ...turn(ft.x, ft.y), ink: "var(--mb-teal)" });
   }
-  const map = poolMap(c, pose, s.track || [], s.fixes || [], target, { rays: forLocalization, vel, px: s.mapPx, view: s.view, way: s.stroke && fewPoints(s.stroke, OFF_LINE_M) });
+  const map = poolMap(c, run ? { ...run.here, sigma: null, placed: false } : pose, run ? run.track : s.track || [], run ? [] : s.fixes || [], target,
+    { rays: forLocalization, vel, px: s.mapPx, view: s.view, way: s.stroke && fewPoints(s.stroke, OFF_LINE_M), seen: run ? run.seen : [] });
   if (map && s.mode) map.classList.add("edit");
   if (s.mode === "props" && (c.unplaced || []).length) {
     out.push(el("div", { class: "row" }, el("span", { class: "note" }, "no place yet:"),
@@ -524,10 +550,11 @@ function drawMap(s, forLocalization) {
   }
   out.push(map || el("div", { class: "note" }, "nothing placed yet: survey the pool (course_survey --corner, --prop, --floor)"));
   const un = c.unplaced || [];
-  const where = pose ? `${num(pose.x, 2)}, ${num(pose.y, 2)} m  heading ${num(fin(pose.yaw) ? (pose.yaw * 180) / Math.PI : NaN, 0)} deg` : "--";
+  const at = run ? { ...run.here } : pose;
+  const where = at ? `${num(at.x, 2)}, ${num(at.y, 2)} m  heading ${num(fin(at.yaw) ? (((at.yaw * 180) / Math.PI) + 360) % 360 : NaN, 0)} deg` : "--";
   const lastFix = (s.fixes || []).at(-1);
   const rows = [
-    ["position", anchored ? where : pose ? `${where} (${silent ? "old" : "by its start"})` : "--", anchored ? "live" : "warn"],
+    ["position", run || anchored ? where : pose ? `${where} (${silent ? "old" : "by its start"})` : "--", run || anchored ? "live" : "warn"],
     ["filter frame", loc ? `${loc.frame || "--"}  ${num(loc.x_m, 2)}, ${num(loc.y_m, 2)} m` : "--"],
     ["sigma", loc ? `${num(loc.sigma_xy_m, 2)} m  yaw ${num(loc.sigma_yaw_deg, 1)} deg` : "--"],
     ["usable", !loc || silent ? "--" : loc.usable ? "yes" : `no: ${loc.reason || "--"}`, loc && !silent && loc.usable ? "live" : "warn"],
@@ -2846,6 +2873,7 @@ module.exports = {
   cannotOf,
   verdictOf,
   poolMap,
+  runInPool,
   fewPoints,
   wayMoves,
   propAt,
