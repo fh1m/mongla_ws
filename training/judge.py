@@ -31,10 +31,12 @@ BAR, OVERLAP = 0.25, 0.5
 class Onnx:
     """A YOLO export: raw boxes (1, 4 + classes, n), or finished ones (1, n, 6)."""
 
-    def __init__(self, path):
+    def __init__(self, path, threads=0):
         import ast
         import onnxruntime
-        self.run = onnxruntime.InferenceSession(str(path), providers=['CPUExecutionProvider'])
+        o = onnxruntime.SessionOptions()
+        o.intra_op_num_threads = threads
+        self.run = onnxruntime.InferenceSession(str(path), o, providers=['CPUExecutionProvider'])
         self.names = ast.literal_eval(self.run.get_modelmeta().custom_metadata_map['names'])
         self.size = int(self.run.get_inputs()[0].shape[2])
 
@@ -72,9 +74,11 @@ class Torch:
         self.names = self.net.names
 
     def __call__(self, frame):
-        r = self.net.predict(frame, conf=0.02, imgsz=self.size, verbose=False)[0].boxes
-        return [(self.names[int(c)], float(s), b) for c, s, b in
-                zip(r.cls.cpu(), r.conf.cpu(), r.xyxy.cpu().numpy())]
+        return self.many([frame])[0]
+
+    def many(self, frames) -> list:
+        out = [r.boxes for r in self.net.predict(frames, conf=0.02, imgsz=self.size, verbose=False)]
+        return [[(self.names[int(c)], float(s), b) for c, s, b in zip(r.cls.cpu(), r.conf.cpu(), r.xyxy.cpu().numpy())] for r in out]
 
 
 def exam_pictures(s) -> list:

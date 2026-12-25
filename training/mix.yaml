@@ -77,7 +77,7 @@ sources:
   rov: {<<: *mecatron, at: datasets/universe/rov-bhxoj__sauvc-bpyff__v1, share: 0.06, complete: true}       # mostly drawn
   gates_8juzx: {at: datasets/universe/underwater-gate-detection__gate-detection-8juzx__v2, names: {Red Tub: drum, Blue Tu: drum, Gate: gate}}
   murky_gate: {at: datasets/universe/ifrah-andleeb__gate-detect-auv__v6, names: {Gate: gate}, share: 0.01}
-  empty: {at: datasets/empty, order: [], names: {}, complete: true}     # frames of our own films with no prop of SAUVC's in them
+  empty: {at: datasets/empty2, order: [], names: {}, complete: true}     # frames of our own films with no prop of SAUVC's in them
   simulator:             # drawn by arati_sim (tools/score_detector.py): every prop, light and floor we can vary
     at: holdout/three_sources/sim
     order: [gate, qual_gate, flare_orange, flare_red, flare_yellow, flare_blue, drum_red, drum_blue]

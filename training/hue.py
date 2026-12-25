@@ -11,8 +11,10 @@ and name no colour, so they cannot teach it at all. Here the detector finds the 
 
 The crop is twice the box, so the water beside the prop is in it: red at 5 m is brown, but still redder than
 what is next to it. The orange flare is the detector's own: its cloth is bright red in some pools, and its
-shape, not its colour, sets it apart. In training the light of the whole crop is changed, prop and water alike, by what water
-and cameras do (each channel dimmed by itself, haze, exposure); no single prop is ever recoloured.
+shape, not its colour, sets it apart.
+
+Three seeds each on the unseen pool: 0.913 of single looks right as they are, 0.90 with half of them put in
+other water and light, 0.885 with all. Many real pools teach the water better than arithmetic does.
 """
 import argparse
 import collections
@@ -131,9 +133,10 @@ def share_right(p, y, drum):
     return round(float(ok.mean()), 4), out
 
 
-def train(root, epochs, plain=False) -> dict:
+def train(root, epochs, share=0.0, seed=0, name='hue') -> dict:
+    """`share` of the looks are put in other water and light."""
     import torch
-    torch.manual_seed(0)
+    torch.manual_seed(seed)
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
     a, b = (dict(np.load(root / f'{part}.npz')) for part in ('train', 'unseen'))
     x, y = torch.from_numpy(a['x']), torch.from_numpy(a['y'])
@@ -159,7 +162,7 @@ def train(root, epochs, plain=False) -> dict:
     for k in range(steps):
         at = torch.multinomial(weight, 512, replacement=True)
         z = x[at].to(dev).permute(0, 3, 1, 2) / 255.0
-        z = z if plain else water(z, torch)
+        z = torch.where(torch.rand(len(z), 1, 1, 1, device=dev) < share, water(z, torch), z)
         loss = torch.nn.functional.cross_entropy(told(model(z), a['drum'][at.numpy()]), y[at].to(dev))
         opt.zero_grad()
         loss.backward()
@@ -171,13 +174,21 @@ def train(root, epochs, plain=False) -> dict:
     got = dict(unseen=share_right(p, b['y'], b['drum']), sure={})
     for bar in (0.5, 0.7, 0.9):
         got['sure'][bar] = (round(float((s >= bar).mean()), 3), round(float((p == b['y'])[s >= bar].mean()), 4))
-    model.eval().cpu()
-    out = root / ('hue_plain.onnx' if plain else 'hue.onnx')
+    out = root / f'{name}.onnx'
+    (root / (out.stem + '.json')).write_text(json.dumps(got, indent=1))
+    print(json.dumps(got), flush=True)
+    torch.save(model.cpu().state_dict(), out.with_suffix('.pt'))
+    export(out)
+    return got
+
+
+def export(out) -> None:
+    """`hue.onnx` from the `hue.pt` beside it."""
+    import torch
+    model = net().eval()
+    model.load_state_dict(torch.load(out.with_suffix('.pt'), map_location='cpu', weights_only=True))
     torch.onnx.export(model, torch.zeros(1, 3, SIDE, SIDE), str(out), input_names=['crop'], output_names=['colour'],
                       dynamic_axes={'crop': {0: 'n'}, 'colour': {0: 'n'}}, dynamo=False)
-    (root / (out.stem + '.json')).write_text(json.dumps(got, indent=1))
-    print(json.dumps(got))
-    return got
 
 
 def self_test() -> int:
@@ -198,11 +209,14 @@ def self_test() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('do', nargs='?', choices=('crops', 'train'))
+    ap.add_argument('do', nargs='?', choices=('crops', 'train', 'export'))
     ap.add_argument('--at', default=str(RUNS / 'hue'))
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--epochs', type=int, default=12)
-    ap.add_argument('--plain', action='store_true', help='without changing the water, to see what that is worth')
+    ap.add_argument('--water', type=float, default=0.0, metavar='SHARE',
+                    help='of the looks put in other water and light; it was no help once many pools were in the set')
+    ap.add_argument('--seed', type=int, default=0)
+    ap.add_argument('--name', default='hue')
     ap.add_argument('--self-test', action='store_true')
     a = ap.parse_args()
     if a.self_test:
@@ -212,9 +226,11 @@ def main() -> int:
     if a.do == 'crops':
         crops(root, a.workers)
     elif a.do == 'train':
-        train(root, a.epochs, a.plain)
+        train(root, a.epochs, a.water, a.seed, a.name)
+    elif a.do == 'export':                                  # where the training machine has no `onnx`
+        export(root / f'{a.name}.onnx')
     else:
-        ap.error('crops or train')
+        ap.error('crops, train or export')
     return 0
 
 

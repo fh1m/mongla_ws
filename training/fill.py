@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 """Find the props a public set shows and never marked, before a detector learns they are water.
 
-    training/fill.py ~/arati_data/training/packs/v3 runs/v8n_v1/weights/best.pt [another.onnx ...]
+    training/fill.py ~/arati_data/training/packs/v3 runs/v8n_v1/weights/best.pt ours.pt another.onnx
     training/fill.py --self-test
 
 A set that boxes only the blue drum teaches that the red one beside it is background. For the classes a
-set leaves unmarked (it never names them, or `mix.yaml` says `missing`) each model looks at each picture:
+set leaves unmarked (it never names them, or `mix.yaml` says `missing`) several models look, and vote,
+because one alone sees flares in empty water:
 
-  sure (0.60 or more, by any model)   its box is added
-  in between (0.25 to 0.60)           nobody knows: the picture goes to `aside/`, and is not trained on
-  nothing                             the picture stays as it is
+  two see it (0.25 or more), one of them surely (0.50)      its box is added, the surest one's
+  two see it and neither surely, or one alone and surely    nobody knows: the picture goes to `aside/`
+  anything less                                             the picture stays as it is
 
-The box of a prop already marked is never touched. `fill.json` says what was done to each set. A pack is
-filled once.
+With a single model, 0.60 is sure and 0.25 is not. The box of a prop already marked is never touched, and
+the metal ball is not looked for: no model knows it well. `fill.json` says what was done to each set. A
+pack is filled once. Use models that learnt from different pictures: two that learnt the same agree on
+the same mistakes.
 """
 import argparse
 import collections
 import json
+import multiprocessing
 import pathlib
 import sys
 import tempfile
@@ -28,7 +32,7 @@ import yaml
 from common import boxes, coarse, label_of, orange, pictures
 from judge import Onnx, Torch, overlap
 
-SURE, MAYBE = 0.60, 0.25
+MAYBE, SURE, ALONE = 0.25, 0.50, 0.60
 
 
 def ours(name: str, classes) -> str:
@@ -38,38 +42,73 @@ def ours(name: str, classes) -> str:
     return 'flare_orange' if orange(name) else (coarse(name) or '')
 
 
+def same(a, b, name) -> bool:
+    """`flare` for the orange flare and for the others: a second look at one prop must not make it two."""
+    return overlap(a, b, coarse(name) == 'flare') > 0.3
+
+
 def fill_one(looks, had, absent):
-    """`looks` and `had` are [(class, score, box)] and [(class, box)] in pixels. (boxes to add, is it in doubt)."""
+    """`looks` is one list a model of (class, score, box), `had` [(class, box)], in pixels. (boxes to add, is it in doubt)."""
     add, doubt = [], False
-    for name, score, at in sorted(looks, key=lambda x: -x[1]):
-        if score < MAYBE or name not in absent:
+    flat = sorted(((s, m, n, b) for m, one in enumerate(looks) for n, s, b in one if s >= MAYBE), key=lambda x: -x[0])
+    while flat:
+        score, model, name, at = flat[0]
+        alike = [x for x in flat if x is flat[0] or coarse(x[2]) == coarse(name) and same(at, x[3], name)]
+        flat = [x for x in flat if not any(x is y for y in alike)]
+        if name not in absent or any(coarse(n) == coarse(name) and same(at, b, name) for n, b in [*had, *add]):
             continue
-        kind = coarse(name) or name
-        if any(coarse(n) == coarse(name) and overlap(at, b, kind == 'flare') > 0.3 for n, b in [*had, *add]):
-            continue                                     # that one is marked
-        if score >= SURE:
+        # A set that names one kind of flare: which kind the unmarked one is has to be agreed on as well.
+        agree = len({m for _, m, n, _ in alike if n == name})
+        sure = score >= ALONE if len(looks) == 1 else agree >= 2 and score >= SURE
+        if sure:
             add.append((name, at))
-        else:
+        elif len(looks) == 1 or score >= SURE or len({m for _, m, _, _ in alike}) >= 2:
             doubt = True
     return add, doubt
 
 
-def fill(folder: pathlib.Path, models) -> dict:
+def _load(path):
+    global _model
+    cv2.setNumThreads(1)
+    _model = Onnx(path, threads=1)
+
+
+def _look(path):
+    return _model(cv2.imread(str(path)))
+
+
+def looks_of(model, paths, workers):
+    """What `model` sees in every picture: a .pt in batches on the graphics card, an .onnx on every core."""
+    if callable(model):
+        return [model(cv2.imread(str(p))) for p in paths]
+    if model.endswith('.onnx'):
+        with multiprocessing.get_context('spawn').Pool(workers, _load, (model,)) as pool:
+            return list(pool.imap(_look, paths, chunksize=16))
+    net, out = Torch(model, 640), []
+    for k in range(0, len(paths), 32):
+        out += net.many([cv2.imread(str(p)) for p in paths[k:k + 32]])
+    return out
+
+
+def fill(folder: pathlib.Path, models, workers=8) -> dict:
     if (folder / 'fill.json').exists():
         raise SystemExit(f'{folder} was filled before')
     classes = list(yaml.safe_load((folder / 'data.yaml').read_text())['names'].values())
-    absent = {k: set(v.get('absent', ())) for k, v in json.loads((folder / 'pack.json').read_text())['sources'].items()}
+    absent = {k: set(v.get('absent', ())) - {'ball'} for k, v in json.loads((folder / 'pack.json').read_text())['sources'].items()}
+    todo = [(p, p.stem.rsplit('_', 1)[0]) for p in pictures(folder / 'images')]
+    todo = [(p, s) for p, s in todo if absent.get(s)]
+    seen = []
+    for m in models:
+        seen.append(looks_of(m, [p for p, _ in todo], workers))
+        print(getattr(m, '__name__', m), 'looked at', len(todo), flush=True)
     report = collections.defaultdict(collections.Counter)
     (folder / 'aside').mkdir(exist_ok=True)
-    for path in pictures(folder / 'images'):
-        source = path.stem.rsplit('_', 1)[0]
-        if not absent.get(source):
-            continue
-        frame, label = cv2.imread(str(path)), label_of(path)
-        size = np.array([frame.shape[1], frame.shape[0]] * 2)
+    for (path, source), *looks in zip(todo, *seen):
+        label = label_of(path)
+        h, w = cv2.imread(str(path)).shape[:2]
+        size = np.array([w, h] * 2)
         had = [(classes[c], np.array(b) * size) for c, *b in boxes(label)]
-        looks = [(ours(n, classes), s, np.asarray(b)) for m in models for n, s, b in m(frame)]
-        add, doubt = fill_one(looks, had, absent[source])
+        add, doubt = fill_one([[(ours(n, classes), s, np.asarray(b)) for n, s, b in one] for one in looks], had, absent[source])
         report[source]['looked'] += 1
         if doubt:
             report[source]['aside'] += 1
@@ -105,6 +144,10 @@ def self_test() -> int:
         texts = [(td / f'labels/train/a_{k:06d}.txt') for k in range(3)]
         good = (got == dict(looked=3, filled=1, drum=1, aside=1) and texts[0].read_text().splitlines()[1] == '1 0.500000 0.500000 0.200000 0.200000'
                 and not texts[1].exists() and texts[2].read_text().count('\n') == 1)
+    a, b, far = (np.array(x, float) for x in ((10, 10, 30, 30), (11, 11, 31, 31), (60, 60, 80, 80)))
+    vote = lambda *looks: fill_one([[('drum', s, x) for s, x in one] for one in looks], [], {'drum'})        # noqa: E731
+    good &= ([len(vote(*v)[0]) for v in (([(.6, a)], [(.3, b)], []), ([(.9, a)], [], []), ([(.4, a)], [(.4, b)], []), ([(.6, a)], [(.6, far)], []))] == [1, 0, 0, 0]
+             and [vote(*v)[1] for v in (([(.6, a)], [(.3, b)], []), ([(.9, a)], [], []), ([(.4, a)], [(.4, b)], []), ([(.4, a)], [], []))] == [False, True, True, False])
     print('self-test', 'ok' if good else f'FAIL {got}')
     return 0 if good else 1
 
@@ -113,13 +156,14 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('pack', nargs='?', type=pathlib.Path)
     ap.add_argument('models', nargs='*')
+    ap.add_argument('--workers', type=int, default=8)
     ap.add_argument('--self-test', action='store_true')
     a = ap.parse_args()
     if a.self_test:
         return self_test()
     if not a.pack or not a.models:
         ap.error('name a pack and at least one model')
-    for name, v in fill(a.pack.expanduser(), [Onnx(m) if m.endswith('.onnx') else Torch(m, 640) for m in a.models]).items():
+    for name, v in fill(a.pack.expanduser(), a.models, a.workers).items():
         print(name, v)
     return 0
 
