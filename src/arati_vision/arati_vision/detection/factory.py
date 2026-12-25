@@ -28,6 +28,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .detector import Detector
+from .named import with_colours
 
 # Extensions we know how to load, most-preferred first. `yolo._resolve_model_path`
 # reads this list to turn a stem into a path, so the file it resolves is the
@@ -64,7 +65,8 @@ def make_detector(*, model_path: str, logger=None, **kwargs) -> Detector:
         from .hef_file import emits_raw_heads
         from .hailo_seg import HailoSegDetector
         cls = HailoSegDetector if emits_raw_heads(resolved) else HailoDetector
-        return cls(model_path=resolved, logger=logger, **kwargs)
+        return with_colours(lambda allow: cls(model_path=resolved, logger=logger, **{**kwargs, 'class_allowlist': allow}),
+                            resolved, kwargs.get('class_allowlist'))
 
     # Name what is missing (2026-10-03, on the vehicle). A Pi has no torch;
     # when a model has no .hef there, the resolver falls
@@ -80,4 +82,5 @@ def make_detector(*, model_path: str, logger=None, **kwargs) -> Detector:
             f'tools/bench/hailo_compile.sh {stem}, and ship {stem}.hef beside '
             f'{stem}.yaml.')
     from .yolo import YoloDetector
-    return YoloDetector(model_path=resolved, logger=logger, **kwargs)
+    return with_colours(lambda allow: YoloDetector(model_path=resolved, logger=logger, **{**kwargs, 'class_allowlist': allow}),
+                        resolved, kwargs.get('class_allowlist'))

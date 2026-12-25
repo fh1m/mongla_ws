@@ -1896,6 +1896,19 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-211: a flare's label drawn as an outline was read as a box somewhere else `REPRODUCED 2026-12-25` **FIXED**
+
+Teams mix two kinds of line in one label file: a box (`class x y w h`) and an outline (`class x1 y1 x2 y2 ...`). Our split builder, the judge
+and four study tools took the first four numbers of either as a box. In the held-out split 9 302 props in 5 862 pictures were dropped or put in the
+wrong place, flares most of all. **Every held-out number before this day is void**: 0.882, 0.872, 0.879 and 0.764 in `model-pipeline.md` were trained and
+scored on it. One reader now, `pool_holdout.as_box`, used by all. `test_training_tools_check_themselves.py` holds an outline against its box.
+
+### B-210: the hull turned away from flares it should have gone to `REPRODUCED 2026-12-25` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+It kept clear of an orange flare that was not there, or flew to a red one that was not. A tiled wall's joints and a gate's leg read as red poles, 24 to 37 in
+one run. Three rules now: a pole thinner than its height makes due is none; it has to stand on the floor and be as tall as a flare, by the lens, the
+hull's lean and its height; and the hull goes to the mark it saw most often, not to the nearest. `test_flares_are_seen_from_far.py`.
+
 ### B-209: `POS_HOLD` drifted half a metre whenever the forward detector worked `REPRODUCED 2026-12-24` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
 The bottom camera's pictures waited in a queue that stood full beside a working detector, so every speed was 0.42 s old and the manager,

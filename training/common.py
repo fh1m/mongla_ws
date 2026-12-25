@@ -5,7 +5,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent
-for part in ('tools', 'tools/studies'):
+for part in ('tools', 'tools/studies', 'src/arati_vision'):
     sys.path.insert(0, str(REPO / part))
 
 from pool_holdout import IMG_EXT, as_box, coarse, dhash, fine  # noqa: E402,F401  (the class words live there)

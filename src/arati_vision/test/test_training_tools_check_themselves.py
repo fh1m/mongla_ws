@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 TRAINING = pathlib.Path(__file__).resolve().parents[3] / 'training'
-STEPS = ('pack', 'fill', 'judge', 'label', 'review', 'hue', 'monitor', 'chip')
+STEPS = ('pack', 'fill', 'judge', 'label', 'review', 'hue', 'monitor', 'chip', 'water')
 
 
 @pytest.mark.parametrize('step', STEPS)
@@ -41,5 +41,5 @@ def test_an_outline_is_read_as_the_box_round_it():
 def test_every_recipe_names_only_what_the_trainer_takes():
     book = yaml.safe_load((TRAINING / 'recipes.yaml').read_text())
     for name, r in book.items():
-        assert name == 'base' or set(r) - {'why'} <= set(book['base']), name
+        assert name == 'base' or set(r) - {'why', 'water'} <= set(book['base']), name
         assert name == 'base' or r.get('why'), f'{name} asks no question'

@@ -2,7 +2,7 @@
 # so its score answers it. Every key is an Ultralytics training argument, but `weights` and `why`.
 base:
   weights: yolov8n.pt      # one context on the Hailo-8, 319 pictures a second on the chip (measured-bars 98)
-  epochs: 12               # enough to rank recipes; the one that wins is trained on, with `--set epochs=40`
+  epochs: 5                # over 80 000 pictures: enough to rank recipes. The winner is trained on, `--set epochs=20`
   patience: 6              # stop when the watched split has not improved for this long
   imgsz: 640
   batch: 16
@@ -12,7 +12,7 @@ base:
   lr0: 0.01
   warmup_epochs: 3.0
   mosaic: 1.0
-  close_mosaic: 3          # the last epochs see whole pictures, as the vehicle does
+  close_mosaic: 1          # the last epoch sees whole pictures, as the vehicle does
   seed: 0
   degrees: 5.0             # the hull rolls and pitches a few degrees
   scale: 0.6               # a prop is met from 12 m to 1 m
@@ -37,6 +37,9 @@ v26s:
 v8n_whole:
   why: is mosaic worth it here? Published recipes for small sets use less
   mosaic: 0.3
+v8n_water:
+  why: does seeing every picture in other pools' water carry over to a pool never seen? (water.py)
+  water: 0.5
 v8n_960:
   why: does a thin flare far off need more pixels?
   imgsz: 960

@@ -26,32 +26,9 @@ import numpy as np
 
 from common import DATA, HERE, RUNS, boxes, coarse, colour, label_of, pictures
 from pack import fingerprint
+from arati_vision.detection.named import COLOURS, MAY, SIDE, cut     # what the vehicle runs
 
-COLOURS = ('red', 'yellow', 'blue')
-MAY = {'flare': (1, 1, 1), 'drum': (1, 0, 1)}            # what the rules allow: drums are red or blue
-SIDE = 48
 UNSEEN = 'muhammad-firzha-farhan-5qozw__sauvc-wnsdh__v3'
-
-
-def cut(frame, box):
-    """The box and as much again round it, SIDE by SIDE. `box` in pixels. None off the picture."""
-    x0, y0, x1, y1 = box
-    w, h = max(x1 - x0, 3.0), max(y1 - y0, 3.0)
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    w, h = 2.0 * w, 1.3 * h
-    x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
-    m = np.float32([[SIDE / (x1 - x0), 0, -x0 * SIDE / (x1 - x0)], [0, SIDE / (y1 - y0), -y0 * SIDE / (y1 - y0)]])
-    if x1 <= 0 or y1 <= 0 or x0 >= frame.shape[1] or y0 >= frame.shape[0]:
-        return None
-    # Shrunk by averaging first: taking every tenth pixel of a big drum would sample its glints.
-    by = max(1, int(min(x1 - x0, y1 - y0) / SIDE))
-    if by > 1:
-        a, b = (max(0, int(v)) for v in (x0, y0))
-        part = frame[b:max(b + 1, int(np.ceil(y1))), a:max(a + 1, int(np.ceil(x1)))]
-        small = cv2.resize(part, (max(1, part.shape[1] // by), max(1, part.shape[0] // by)), interpolation=cv2.INTER_AREA)
-        m = m @ np.array([[part.shape[1] / small.shape[1], 0, a], [0, part.shape[0] / small.shape[0], b], [0, 0, 1]])
-        frame = small
-    return cv2.warpAffine(frame, m.astype(np.float32), (SIDE, SIDE), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
 def grey(frame) -> bool:
@@ -201,28 +178,6 @@ def train(root, epochs, plain=False) -> dict:
     (root / (out.stem + '.json')).write_text(json.dumps(got, indent=1))
     print(json.dumps(got))
     return got
-
-
-class Hue:
-    """`Hue(path)(frame, [(kind, box in pixels)])` -> [(colour, how sure)]."""
-
-    def __init__(self, path):
-        import onnxruntime
-        o = onnxruntime.SessionOptions()
-        o.intra_op_num_threads = 1
-        self.run = onnxruntime.InferenceSession(str(path), o, providers=['CPUExecutionProvider'])
-
-    def __call__(self, frame, props) -> list:
-        got = [cut(frame, b) for _, b in props]
-        at = [k for k, g in enumerate(got) if g is not None]
-        out = [(None, 0.0)] * len(props)
-        if at:
-            z = self.run.run(None, {'crop': np.stack([got[k] for k in at]).transpose(0, 3, 1, 2).astype(np.float32) / 255.0})[0]
-            for k, row in zip(at, z):
-                row = np.where(np.array(MAY[props[k][0]]) > 0, row, -1e4)
-                p = np.exp(row - row.max())
-                out[k] = COLOURS[int(p.argmax())], float(p.max() / p.sum())
-        return out
 
 
 def self_test() -> int:

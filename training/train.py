@@ -66,7 +66,7 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
     folder = RUNS / 'runs' / name
     best, last = folder / 'weights/best.pt', folder / 'weights/last.pt'
     settings = dict(book)
-    why, weights = settings.pop('why', ''), settings.pop('weights')
+    why, weights, share = settings.pop('why', ''), settings.pop('weights'), settings.pop('water', 0.0)
     folder.mkdir(parents=True, exist_ok=True)
     note(folder, name=name, why=why, weights=weights, settings=settings, pack=str(pack), state='starting', host=os.uname().nodename)
     began, seen = time.time(), {}
@@ -89,11 +89,15 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
     net = YOLO(str(last if resume and last.exists() else weights))
     net.add_callback('on_train_batch_end', on_batch)
     net.add_callback('on_fit_epoch_end', on_epoch)
+    how = {}
+    if share:
+        from water import Water, trainer_with, waters
+        how['trainer'] = trainer_with(Water(waters(pack), share))
     try:
         if resume and last.exists():
-            net.train(resume=True)
+            net.train(resume=True, **how)
         else:
-            net.train(data=str(pack / 'data.yaml'), project=str(folder.parent), name=name, exist_ok=True, plots=True, **settings)
+            net.train(data=str(pack / 'data.yaml'), project=str(folder.parent), name=name, exist_ok=True, plots=True, **how, **settings)
     except BaseException as e:
         note(folder, state='failed', why_failed=f'{type(e).__name__}: {e}'[:300])
         raise

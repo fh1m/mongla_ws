@@ -35,6 +35,7 @@ cannot decide goes to `review.py`, where a person judges each prop once, not onc
 | `pack.py` | one training set out of all of them, 640 px, no near-copies, nothing that looks like an exam picture |
 | `fill.py` | a set that marks only the blue drum teaches that the red one is water: finds what was not marked, or takes the picture out |
 | `recipes.yaml`, `train.py` | the settings, each recipe asking one question; one training after another |
+| `water.py` | the same picture in another pool's water, for a recipe that asks for it |
 | `sets.yaml`, `judge.py` | the exam: real pools no model saw. AP, props found, false boxes a picture, the orange flare told from the others |
 | `chip.py` | the exam in the Hailo-8's 8 bits, on this machine, with no chip |
 | `hue.py` | which colour a flare or a drum is. The detector only finds it |

@@ -63,22 +63,19 @@ def _read(job):
     return cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 93])[1].tobytes(), fingerprint(frame), rows
 
 
-ONES = np.array([bin(i).count('1') for i in range(65536)], np.uint8)
-
-
 class Seen:
     """Fingerprints kept so far; `new` says whether one is `apart` bits from them all, and keeps it.
 
-    Kept as bits, 32 bytes each: against 50 000 of them this is a millisecond on one core. As numbers it was
-    fifty megabytes read for every picture, which kept every core waiting on memory.
+    Kept as bits, 32 bytes each, and compared by OpenCV's own bit count. As numbers it was fifty megabytes
+    read for every picture, which kept every core waiting on memory and made one pack an hour's work.
     """
 
     def __init__(self, apart: int, room: int):
-        self.apart, self.bank, self.n = apart, np.zeros((room, 16), np.uint16), 0
+        self.apart, self.bank, self.n = apart, np.zeros((room, 32), np.uint8), 0
 
     def new(self, print_) -> bool:
-        bits = np.packbits(print_ > 0).view(np.uint16)
-        if self.n and ONES[self.bank[:self.n] ^ bits].sum(1, dtype=np.uint16).min() < self.apart:
+        bits = np.packbits(print_ > 0)[None]
+        if self.n and cv2.batchDistance(bits, self.bank[:self.n], cv2.CV_32S, normType=cv2.NORM_HAMMING, K=1)[0].min() < self.apart:
             return False
         self.bank[self.n] = bits
         self.n += 1
