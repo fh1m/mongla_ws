@@ -12006,7 +12006,7 @@ Between 1.6 and 3 m the median miss of a blue flare grew from 0.14 to 0.25 m. Re
 
 **A push that ends in front of the flare** is seen now. Of 37 touches flown, 31 landed, and after none of those did a flare stand from top to bottom of the picture; after four of the six misses it did
 (0.11, 0.23, 0.46 and 3.0 m short; the other two were swum past). `touch` looks, and goes straight on 0.5 m at a time, three times at most. The first rule wanted the pole within 15 degrees of the middle and
-turned to it. It let the 0.11 m one go (arena 2, 55 points for 75): so near, 6 cm to the left is 27 degrees aside, and a turn that wide takes the bow past the pole.
+turned to it. It let the 0.11 m one go (arena 2, 55 points; 75 flown again with the wider look, which that time was not needed): so near, 6 cm to the left is 27 degrees aside, and a turn that wide takes the bow past the pole.
 
 ## 170. How a measured leg starts and ends (2026-12-25)
 

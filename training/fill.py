@@ -42,6 +42,7 @@ import yaml
 from PIL import Image
 
 from common import boxes, coarse, label_of, orange, pictures
+from train import at_full_speed
 from judge import Onnx, Torch, overlap
 
 MAYBE, SURE, ALONE = 0.25, 0.50, 0.60
@@ -112,7 +113,7 @@ def looks_of(model, paths, workers):
         with multiprocessing.get_context('spawn').Pool(workers, _load, (model,)) as pool:
             return list(pool.imap(_look, paths, chunksize=16))
     net, out = Torch(model, 640), []
-    with concurrent.futures.ThreadPoolExecutor(workers) as pool:
+    with at_full_speed(), concurrent.futures.ThreadPoolExecutor(workers) as pool:
         batches = [paths[k:k + 32] for k in range(0, len(paths), 32)]
         ready = [pool.submit(_read, b) for b in batches[:4]]
         for k in range(len(batches)):                    # four batches ahead: the card does not wait for a disk
