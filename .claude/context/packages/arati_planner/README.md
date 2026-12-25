@@ -169,7 +169,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `missions/pool_day_practice.py` | Pool day practice run: Gate → Slalom → Torpedo → Bin. |
 | `missions/pool_day_torpedo.py` | Pool day torpedo practice: align → approach → fine-lock → fire. |
 | `missions/pool_route.py` | dive, hold, forward, turn round clockwise, forward, hold, surface. |
-| `missions/sauvc_full.py` | SAUVC finals: the gate, the three flares in order, the drum when there is a dropper, up. |
+| `missions/sauvc_full.py` | SAUVC finals: the gate, the three flares in order, the drum when there is a dropper, the Surfacing Square when it is on the map, up. |
 | `missions/sauvc_navigation.py` | SAUVC Navigation: through the gate 12 m ahead, never touching the orange flare that stands before it. |
 | `missions/sauvc_qualification.py` | SAUVC qualification: out through the hanging gate 10 m ahead, a clockwise U-turn, back through it. |
 | `missions/sauvc_target_acquisition.py` | SAUVC 2026 Target Acquisition — drop the ball into the BLUE drum. 30 points. |

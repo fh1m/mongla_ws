@@ -356,7 +356,7 @@ Run with `ros2 run arati_planner mission <name>`. A model marked *not shipped* i
 | `pool_day_practice` | Pool day practice run: Gate → Slalom → Torpedo → Bin. | `bin_fire_blood`, `gate_sharks`, `slalom_red_pipe` (not shipped), `torpedo_blood_hole` (not shipped) | `move_forward`, `pause`, `set_depth`, `stop`, `turn` |
 | `pool_day_torpedo` | Pool day torpedo practice: align → approach → fine-lock → fire. | `torpedo_blood_hole` (not shipped) | `move_forward`, `set_depth`, `stop`, `turn` |
 | `pool_route` | dive, hold, forward, turn round clockwise, forward, hold, surface. | — | `move_forward`, `pause`, `set_depth`, `yaw_right` |
-| `sauvc_full` | SAUVC finals: the gate, the three flares in order, the drum when there is a dropper, up. | — | `set_depth` |
+| `sauvc_full` | SAUVC finals: the gate, the three flares in order, the drum when there is a dropper, the Surfacing Square when it is on the map, up. | — | `set_depth` |
 | `sauvc_navigation` | SAUVC Navigation: through the gate 12 m ahead, never touching the orange flare that stands before it. | — | `pause`, `set_depth` |
 | `sauvc_qualification` | SAUVC qualification: out through the hanging gate 10 m ahead, a clockwise U-turn, back through it. | — | `set_depth`, `yaw_right` |
 | `sauvc_target_acquisition` | SAUVC 2026 Target Acquisition — drop the ball into the BLUE drum. 30 points. | — | `pause`, `set_depth` |
