@@ -56,7 +56,19 @@ FED_ELSEWHERE = {
     '/arati/vision/downward/lane_heading_deg': (
         'src/arati_vision/arati_vision/flow/flow_node.py',
         'flow:=true with lane_lines:=true'),
+    '/arati/vision/downward/floor_height': (
+        'src/arati_vision/arati_vision/flow/flow_node.py', 'flow:=true'),
+    '/arati/around/mark': (
+        'src/arati_planner/arati_planner/dsl_around.py',
+        "a mission's mark: this one is done, that one is to be kept clear of"),
 }
+# What the map of the run reads from each camera's detector, tracker and lock.
+for _cam in ('forward', 'downward'):
+    for _leaf, _file in (('camera_info', 'camera_node.py'), ('detections', 'detector_node.py'),
+                         ('tracks', 'tracker_node.py'), ('lock', 'lock_wiring.py'),
+                         ('target_pose', 'pnp_node.py')):
+        FED_ELSEWHERE[f'/arati/vision/{_cam}/{_leaf}'] = (
+            f'src/arati_vision/arati_vision/{_file}', f'vision:=true with the {_cam} camera')
 
 NODES = {'/arati_manager', '/arati_localization'}
 _INTERNAL = ('/parameter_events', '/rosout')

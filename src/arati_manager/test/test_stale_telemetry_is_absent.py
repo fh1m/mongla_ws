@@ -57,8 +57,8 @@ class _StubNode:
     def _state_stamp(self):
         return Time()
 
-    def _held_yaw(self):
-        return math.nan
+    def _publish_held_heading(self):
+        pass
 
 
 def test_a_fresh_attitude_is_still_returned():
