@@ -114,7 +114,7 @@ measurement agree). [`srot-integration.md`](.claude/context/platform/srot-integr
 `SrotFC.check_behaviour_rev()` runs at connect **and inside `arm()`**. The floor is
 `FW_BEHAVIOUR_REV_REQUIRED` in `srot_protocol.py` — **not** a number to quote from memory,
 because revision 10 **inverted yaw** and a board below the floor takes every turn backwards.
-The firmware is at rev 27 and the floor is 20 (frame 4 and the integral units of rev 17). `test_doc_drift.py` fails any doc that states a stale
+The firmware is at rev 28 and the floor is 20 (frame 4 and the integral units of rev 17). `test_doc_drift.py` fails any doc that states a stale
 value. Override (knowing all this): `allow_fw_behaviour_mismatch:=true`.
 
 **Warning: `FRAME_REVERSE` negates all six axis demands before the mixer, and it is 0 on this

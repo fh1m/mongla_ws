@@ -39,6 +39,7 @@ import tempfile
 import cv2
 import numpy as np
 import yaml
+from PIL import Image
 
 from common import boxes, coarse, label_of, orange, pictures
 from judge import Onnx, Torch, overlap
@@ -173,28 +174,25 @@ def unmarked(look, had) -> list:
 
 
 def again(folder: pathlib.Path, model, workers=8) -> dict:
+    """Goes on where it was stopped: `again.json` holds the last picture looked at."""
     classes = list(yaml.safe_load((folder / 'data.yaml').read_text())['names'].values())
-    paths, report = pictures(folder / 'images' / 'train'), collections.defaultdict(collections.Counter)
+    log = folder / 'again.json'
+    after = json.loads(log.read_text())['after'] if log.exists() else ''
+    paths = [p for p in sorted(pictures(folder / 'images' / 'train')) if p.name > after]
     (folder / 'aside').mkdir(exist_ok=True)
-    for start in range(0, len(paths), 4096):
-        some = paths[start:start + 4096]
+    for start in range(0, len(paths), 2048):
+        some = paths[start:start + 2048]
         for path, look in zip(some, looks_of(model, some, workers)):
-            label, one = label_of(path), report[path.stem.rsplit('_', 1)[0]]
-            h, w = cv2.imread(str(path)).shape[:2]
+            label, (w, h) = label_of(path), Image.open(path).size
             had = [(classes[c], np.array(b) * [w, h, w, h]) for c, *b in boxes(label)]
-            missed = unmarked([(ours(n, classes), s, np.asarray(b)) for n, s, b in look], had)
-            one['looked'] += 1
-            one['empty'] += not had
-            if missed:
-                one['aside'] += 1
-                one['empty aside'] += not had
-                for kind in missed:
-                    one[kind] += 1
+            if unmarked([(ours(n, classes), s, np.asarray(b)) for n, s, b in look], had):
                 path.rename(folder / 'aside' / path.name)
                 label.rename(folder / 'aside' / label.name)
-        print(start + len(some), 'of', len(paths), 'aside', sum(v['aside'] for v in report.values()), flush=True)
-    out = {k: dict(v) for k, v in report.items()}
-    (folder / 'again.json').write_text(json.dumps(out, indent=1))
+        log.write_text(json.dumps(dict(after=some[-1].name)))
+        print(start + len(some), 'of', len(paths), flush=True)
+    kept, aside = (collections.Counter(p.stem.rsplit('_', 1)[0] for p in pictures(d)) for d in (folder / 'images' / 'train', folder / 'aside'))
+    out = {k: dict(looked=kept[k] + aside[k], aside=aside[k]) for k in sorted(kept | aside)}
+    log.write_text(json.dumps(dict(after=paths[-1].name if paths else after, sources=out), indent=1))
     return out
 
 

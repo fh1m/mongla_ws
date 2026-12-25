@@ -769,7 +769,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 27
+FW_BEHAVIOUR_REV = 28
 
 # From this revision the board scales a pilot's MANUAL_CONTROL by the live gain and
 # takes ours (SOURCE_SYSID / SOURCE_COMPID) as sent (firmware manual_axes.h, gainFor).
@@ -807,6 +807,10 @@ ARC_MIN_BEHAVIOUR_REV = 16
 CURVE_MIN_BEHAVIOUR_REV = 26
 # The first that keeps what the cameras see and flies to it. An earlier one drops LANDING_TARGET.
 TARGET_MIN_BEHAVIOUR_REV = 27
+# The first whose measured legs are known to set off gently and to end in moving water. Missions
+# swim them at 0.4 m/s, chosen with that board. Early builds of it still said 27 (srot #270), so
+# 27 does not tell. An earlier board flies the legs, worse: bringup_check warns, nothing is refused.
+GENTLE_LEG_REV = 28
 
 # NOT raised 15 -> 16. What rev 16 changes for a move this host sends is the
 # arc, which is gated on its own above, and a relative turn past 180 degrees,

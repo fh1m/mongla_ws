@@ -79,7 +79,7 @@ class Torch:
 
     def many(self, frames) -> list:
         out = [r.boxes for r in self.net.predict(frames, conf=0.02, imgsz=self.size, verbose=False)]
-        return [[(self.names[int(c)], float(s), b) for c, s, b in zip(r.cls.cpu(), r.conf.cpu(), r.xyxy.cpu().numpy())] for r in out]
+        return [[(self.names[int(c)], s, b) for c, s, b in zip(r.cls.tolist(), r.conf.tolist(), r.xyxy.cpu().numpy())] for r in out]
 
 
 def exam_pictures(s) -> list:
