@@ -144,25 +144,15 @@ hull while they work, and `DEPTH_HOLD` when it does not. The log says which.
 
 ### Through a gate: `arati.vision.through`
 
-A gate leaves the picture before the hull reaches it (a 1.5 m one about 1.8 m short), so the end
-of any pass is blind. From a mission, `through` is the way to fly it:
-
 ```python
-from arati_planner.swim import Ahead
-
-ahead = Ahead(arati, 12.0)                                  # look up to 12 m straight ahead
-passed = arati.vision.through('qual_gate', width=1.5, fallback=ahead)   # metres between the posts
-if not passed and not passed.committed:
-    ahead.finish()                                          # never seen: what is left of the 12 m
+if not arati.vision.through('final_gate', search='look'):
+    go_on(arati, 3.0)                    # arati_planner.swim: metres when they can be measured, the clock when not
 ```
 
-It closes in until the gate fills 75 % of the frame, centres on `lat`, reads the distance from
-the gate's width, and goes that far plus `beyond` (1 m) with `move_distance`. A leg stopped by
-stale flow is asked for the rest until its time is up. `Ahead` searches a metre at a time, is
-cancelled by the first sighting, and counts its metres on the downward camera. It keeps the heading it has, so point the
-hull along the lane first. A board that refuses measured legs gets `move(fwd=None, maintain=0)`.
-Rehearsed against the stand-in board only (measured-bars 151). From the shell the same two steps are
-`arati vision_align ... --fwd_fill 75` and `arati move_distance --target ...`.
+One move of the board's: it slides until the gate is dead ahead, swims through its middle, and ends `beyond` (1 m) past it. It curves round what the
+mission said must not be touched (`keep_clear.KeepClear`). The board keeps the gate's place itself, so a picture that misses it, or a gate too near to be
+seen whole, does not stop it. With no floor speed the hull stands and asks again for 10 s, then steers on the picture (`move(fwd=None)`) and says so.
+Simulated only: measured-bars 171. A board below revision 29 always steers on the picture.
 
 ### Along a curve: `move_distance(turn_deg=...)`
 
@@ -178,35 +168,55 @@ is no floor to see: it ends where the current leaves it.
 
 ### Into a pole: `arati.vision.touch`
 
-A flare is scored by bumping it, and a 16 mm pole is only seen from about a metre. `touch` centres on `lat`,
-reads the range from the pole's width, goes half of it and looks again until one pixel is worth 5 cm, then
-swims a measured leg to the pole plus `push` (0.3 m) and backs off `back` (0.8 m):
-
 ```python
-arati.set_depth(-1.23, timeout=20)           # the bow under the pole's top
-hit = arati.vision.touch('flare_red', width=0.016, gain=25, fallback=Ahead(arati, 4.0))
-if not hit.committed:
-    arati.note('flare_red', hit.reason, success=False)       # never reached, so never pushed at
+arati.set_depth(-1.23, timeout=20)                          # the bow under the pole's top
+hit = arati.vision.touch('flare_red', search='last_seen')
+arati.note('flare_red', 'felt' if hit.touched else 'gone into', success=bool(hit))
 ```
 
-`ESTIMATED_CROSSING` says the bow went past where the pole was read to stand. Nothing on the hull feels a
-contact, so the camera looks before the hull backs off: a pole still standing from top to bottom of the picture was not
-reached, and the push goes on by 0.5 m, three times at most (measured-bars 169). Rehearsed only (measured-bars 155).
+One move of the board's: the bow is kept on the pole, goes `push` (0.4 m) past where it stands, and backs off `back` (0.8 m). True when the hull went there and
+the pole is not in front of the bow any more. `touched` is the board's: it felt the hull stopped. A pole on a light foot topples without that, so False proves
+nothing, and whether a ball fell is not measured.
 
 ### Above something on the floor: `arati.vision.over`
 
-The forward camera sees a drum metres away and to the side, the downward one only within about 0.6 m of it. `over`
-centres on `lat` with the forward camera, closes in by halves as `touch` does, and swims the measured rest until the
-downward lens is above it. Then align with the downward camera, because the place was read and not seen:
-
 ```python
-found = arati.vision.over('drum_blue', gain=30, duration=120, fallback=Ahead(arati, 7.0))
-if found.committed:
+if arati.vision.over('drum_blue', search='look'):
     arati.use_camera('downward')
     arati.vision.align('drum_blue', camera='downward', lat=0, fwd=0, err=30)
 ```
 
-The width comes from `target_geometry.yaml` unless `width=` is given. Rehearsed only (measured-bars 156).
+The forward camera finds it, the board stops with the bottom camera above it. Then align with that camera, because the place was read and not seen.
+
+### Looking for something: `arati.search`, `arati.until_seen`
+
+A command never searches by itself. Say so, or search first:
+
+| | |
+|---|---|
+| `arati.search('gate')` | on the spot: 60 degrees to both sides, then all the way round, in 21 s |
+| `how='forward'` | swims ahead. `'left'` and `'right'` slide. `'last_seen'` turns to where it was last seen |
+| `seconds=30` | after that it stops and answers False |
+| `arati.vision.touch('flare_red', search='look')` | the same, inside a command that did not find its thing |
+
+```python
+with arati.until_seen('gate') as gate:   # your own moves: they stop the moment it is seen
+    arati.move_left(5)
+    arati.yaw_right(40)
+if gate: ...
+```
+
+### What it remembers: `arati.where`
+
+```python
+flare = arati.where('flare_red')
+flare                    # 'left' | 'center' | 'right' | 'unknown', in the picture now
+flare.known              # seen at any time in this run
+flare.range_m, flare.bearing_deg, flare.sure_m, flare.ago_s, flare.pictures
+flare.board_m, flare.board_deg     # where the board itself keeps it
+```
+
+It answers at once and logs one `[WHERE]` line. Before a flight to a thing the manager compares its map with the board's place and sets the board right.
 
 ### The never-fail contract
 
@@ -258,14 +268,11 @@ When the target is lost, the DSL runs a mission-supplied search function and the
 loop — all inside the original budget.
 
 ```python
-from arati_planner.swim import Ahead
-
-arati.vision.align('gate', yaw=0, lat=0, fallback=Ahead(arati, 6.0), duration=60)
+arati.vision.align('gate', yaw=0, lat=0, search='forward', duration=60)
 ```
 
-The first sighting cancels the move under way, so a search step can be long. `Ahead` swims a
-metre at a time, up to its limit. A function of your own works the same: it takes `arati` and
-makes one move.
+`fallback=` takes a function of your own instead: it is given `arati` and makes one move. The first
+sighting cancels the move under way, so a step can be long.
 
 With **no** fallback the verb rides out the blackout instead: it drives neutral and keeps
 waiting, which is usually right in turbid water.

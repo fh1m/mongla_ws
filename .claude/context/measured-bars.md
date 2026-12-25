@@ -241,6 +241,7 @@ is how `recommend()` happened.
 - [168. The floor read off the tiles is kept by the way covered (2026-12-25)](#168-the-floor-read-off-the-tiles-is-kept-by-the-way-covered-2026-12-25)
 - [169. One thing on one line of sight is one place (2026-12-25)](#169-one-thing-on-one-line-of-sight-is-one-place-2026-12-25)
 - [170. How a measured leg starts and ends (2026-12-25)](#170-how-a-measured-leg-starts-and-ends-2026-12-25)
+- [171. Through a gate and into a pole in one move of the board's (2026-12-25)](#171-through-a-gate-and-into-a-pole-in-one-move-of-the-boards-2026-12-25)
 <!-- contents:end -->
 
 ---
@@ -12028,3 +12029,29 @@ Seconds are of the whole command, about 2 of them spent beside the leg. The easi
 over 5 m at every speed, which comes with a turn of 1 to 3 degrees that the board's heading does not show.
 
 **The leg's speed in a mission is 0.4 m/s** (`swim.SPEED_MPS`, was 0.2): the fastest that stops inside the 0.35 m `KeepClear` leaves beside a thing (0.32 m at 0.25 m/s2), and no worse aside than 0.2 was. The verb's own default stays 0.2.
+
+## 171. Through a gate and into a pole in one move of the board's (2026-12-25)
+
+Simulated: Hengla itself on a hull fitted to the pool logs, 3 and 6 cm/s of swell, made-up sightings with the errors of the real detector's (`arati_sim/tools/fly_fast.py`).
+24 flights a row, at 0.4 m/s. `SROT_MOVE` type 11 with a stop below zero, firmware revision 29.
+
+| | reached | off its middle, median and worst | seconds | sideways shake, cm/s |
+|---|---|---|---|---|
+| gate, 3 to 8 m off and up to 1.8 aside | 24 of 24 | 4, 20 cm (a post leaves 59) | 18.6 | 0.9 |
+| the same with the orange flare on the way | 24 of 24, touched 0 | 5, 14 cm; 61 cm from the flare at the nearest, middle to middle | 24.5 | 1.1 |
+| flare, 2 to 5 m off, near ahead | 24 of 24, felt 24 | 2, 7 cm | 9.4 | 1.2 |
+| flare, seen and then turned away from by 50 to 170 degrees | 24 of 24, felt 24 | 2, 9 cm | 12.9 | 1.2 |
+
+**One way, and not two.** Each axis of a leg had its own speed limit, along axes fixed where it began. To a thing far off that heading both ran at it: the hull left at 45 degrees and slid past.
+As it was, the last row read 22 of 24, felt 14, 8 and 15 cm off, 2.5 cm/s of shake, and sideways at 0.50 m/s; now 0.13. The way is one vector now, and each gain acts along the hull's own axis.
+**Bow first.** Flown off sideways while the bow still came round, no picture of the floor gave a speed for a second and the move was lost, in three of six full runs. It stands until the thing is within
+57 degrees of the bow, and swims freely from 20. A turn twice as fast saved 1.0 s of 12.9 and shook the hull a third more: not taken.
+**A gate too near to be seen whole** (2.7 m) is gone on to: given up at 25 cm of doubt, 22 of 24 passed; at `LOST_PAST` 0.4 m, 24.
+**`touched`** is 0.1 m/s lost within 0.2 s at the thing. A stiff pole is felt 24 of 24 times, one that topples at 5 N never, and with no pole there 0 of 24. In the pool logs so sharp a loss comes 99 times in 878 s
+by itself, so it is only listened for at the thing, and it never decides whether a flare was gone into.
+**`MOT_KEEP_TURN`** 0.04: the lateral and vertical pairs keep turning through zero. Roll on the spot from 1.46 to 0.35 degrees, pitch to a third.
+
+**Turns are slower than asked.** 45 degrees a second asked gave 28 to 36 in water (17 turns of 90, 2026-12-15 and 18) and 27.6 in the simulator; 20 gave 12.3. A search asks for 30 and so turns at about 18.
+
+Full runs of `sauvc_full` with the simulator's pictures are in section 172.
+

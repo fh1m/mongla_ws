@@ -501,8 +501,8 @@ class _VisionDSL:
         """Pass a gate: one move of the board's, sideways into line and on through it, `beyond` metres past.
 
         The heading stays as it is, so point the hull along the lane first. The board keeps the gate's place, so it goes on
-        when the gate has left the picture, 1.8 m short of a 1.5 m wide one. In 48 passes from up to 1.8 m to the side
-        it crossed at most 5 cm off the middle (simulated board, measured-bars 171).
+        when the gate has left the picture, 2.7 m short of a 1.5 m wide one. In 48 passes from up to 1.8 m to the side
+        it crossed 5 cm off the middle, 20 at worst (simulated board, measured-bars 171).
 
         It does not search unless told to: `search='look'` (see `arati.search`). The board curves round
         what the mission said must not be touched (`keep_clear.KeepClear`). Without a floor speed it steers on the picture and passes by thrust

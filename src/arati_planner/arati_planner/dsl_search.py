@@ -24,8 +24,10 @@ from .swim import SPEED_MPS, go_on
 
 HOWS = ('look', 'forward', 'left', 'right', 'last_seen')
 PICTURES, WITHIN_S = 3, 1.0
-LOOK_DEG_S = 20.0            # slower than this blurs no thin pole, and one stays in the picture for 3 s
-# Right, across to the left, and on that way round to where it saw first: 420 degrees, 21 s, and nothing is left out. The lens
+# Asked for. The hull makes 0.6 of it in the simulator and 0.7 made it in water (31 of 45, 2026-12-15), so about 20: that blurs
+# no thin pole, and one stays in the picture for 3 s.
+LOOK_DEG_S = 30.0
+# Right, across to the left, and on that way round to where it saw first: 420 degrees, 21 s at 20 a second, and nothing is left out. The lens
 # sees 29 degrees to a side in water, so the first two show the half circle ahead, where most things stand.
 LOOKS_DEG = (60.0, -60.0, -300.0, 0.0)
 GLIDE_S = 1.0                # a hull that still glides sees it, turns to it and is past it
