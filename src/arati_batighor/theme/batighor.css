@@ -351,9 +351,8 @@ body:has(.mb.vitals) .LichtblickPanelRoot-root > div > header{display:none!impor
 /* On a wide, low screen (the ScreenPad) the map takes the height and its words stand beside it. While it is edited a finger
    draws and does not scroll; the tools are as tall as a thumb. */
 @container (min-width:900px){
-  .mb.map > .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,26%);grid-auto-rows:max-content;gap:8px 14px;align-content:start}
-  .mb.map > .body > *{grid-column:2}
-  .mb.map > .body > svg.map{grid-column:1;grid-row:1 / span 12;height:100%;min-height:0}
+  .mb.map > .body{position:relative;padding-left:calc(74% + 14px);flex:1 1 0;overflow-y:auto}
+  .mb.map > .body > svg.map{position:absolute;left:0;top:0;width:74%;height:100%;min-height:0}
 }
 .mb.map svg.map.edit{touch-action:none;cursor:crosshair;border-color:var(--mb-teal)}
 .mb button.tool{min-height:40px;padding:0 16px}

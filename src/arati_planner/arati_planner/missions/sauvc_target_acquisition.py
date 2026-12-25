@@ -52,6 +52,8 @@ from arati_planner.missions.competition_config import (
 from arati_planner.swim import go_on, gone_from, swim
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
+NEAR_M = 1.5
+BACK_M = 4.0         # from there a drum is in the forward picture: it leaves it 3.7 m short, at this depth
 
 _TASK = 'target_acquisition'
 _DWN = '/arati_detector_downward'
@@ -86,16 +88,21 @@ def acquire(arati, log=None, gate=None):
                     'skipped before diving', success=False)
         return
     arati.set_depth(SAUVC_DRUM_HOVER_DEPTH_M, timeout=30)
-    _go_above(arati, gate)
-    arati.use_camera('downward')
     try:
-        arati.set_model(SAUVC_MODEL, node=_DWN)
-        arati.set_classes(SAUVC_DRUM_CLASS, node=_DWN)
-        aligned = arati.vision.align(
-            SAUVC_DRUM_CLASS, camera='downward', lat=0, fwd=0,
-            err=SAUVC_DRUM_CENTRE_ERR_PX, gain=SAUVC_ALIGN_GAIN,
-            duration=SAUVC_DRUM_ALIGN_S,
-            search='forward')
+        for back_m in (BACK_M, 0.0):
+            _go_above(arati, gate)
+            arati.use_camera('downward')
+            arati.set_model(SAUVC_MODEL, node=_DWN)
+            arati.set_classes(SAUVC_DRUM_CLASS, node=_DWN)
+            aligned = arati.vision.align(
+                SAUVC_DRUM_CLASS, camera='downward', lat=0, fwd=0,
+                err=SAUVC_DRUM_CENTRE_ERR_PX, gain=SAUVC_ALIGN_GAIN,
+                duration=SAUVC_DRUM_ALIGN_S)
+            if aligned or not back_m:
+                break
+            # Not below: back to where the camera ahead sees the drums again, and once more. Never on ahead: the wall is there.
+            arati.use_camera('forward')
+            swim(arati, -back_m)
 
         # No blind drop here, and that is deliberate -- unlike the gate, an
         # off-target release scores NOTHING rather than something, and the ball
@@ -142,8 +149,9 @@ def _go_above(arati, gate=None):
     arati.set_model(SAUVC_MODEL)
     arati.set_classes(SAUVC_DRUM_CLASS)
     for how, seconds in (('last_seen', 10), ('look', 40), ('forward', 15)):
-        if arati.search(SAUVC_DRUM_CLASS, how=how, seconds=seconds) and arati.vision.over(SAUVC_DRUM_CLASS):
-            return
+        if arati.search(SAUVC_DRUM_CLASS, how=how, seconds=seconds):
+            if arati.vision.over(SAUVC_DRUM_CLASS) or arati.where(SAUVC_DRUM_CLASS).range_m < NEAR_M:
+                return                              # it left the forward picture metres ago: the camera below looks from here
     forward, right = gone_from(arati, gate)
     arati.note(_TASK, 'not found ahead: looking down from where the mat should be', success=False)
     if abs(SAUVC_DRUM_RIGHT_M - right) > 0.3:

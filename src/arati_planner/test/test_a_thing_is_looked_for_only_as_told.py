@@ -27,7 +27,7 @@ class Hull(SearchMixin):
         self.things, self.seen, self.fails = things, seen, list(fails)
         self.client, self.log, self.t, self.k = _Client(), logging.getLogger('t'), 0.0, 0
         self.n = self.e = self.yaw = 0.0
-        self.told, self.did, self.asked, self.known = [], [], [], []
+        self.tells, self.did, self.asked, self.known, self.on_map = [], [], [], [], []
         monkeypatch.setattr(dsl_search._time, 'monotonic', lambda: self.t)
 
     def _play(self, what, seconds, forward=0.0, right=0.0, turn=0.0):
@@ -42,7 +42,7 @@ class Hull(SearchMixin):
             self.e += .1 * (forward * math.sin(h) + right * math.cos(h))
             self.yaw += .1 * turn
             boxes = [(name,) for name, (n, e) in self.things.items() if self._in_view(n, e) and self.seen(name, self.k)]
-            for told in list(self.told):
+            for told in list(self.tells):
                 told(self.t, boxes)
             if self.client._interrupt_check and self.client._interrupt_check():
                 self.client._interrupt_tripped = True
@@ -74,10 +74,10 @@ class Hull(SearchMixin):
         return self.yaw % 360.0
 
     def tell_detections(self, _cam, told):
-        self.told.append(told)
+        self.tells.append(told)
 
     def stop_telling(self, _cam, told):
-        self.told.remove(told)
+        self.tells.remove(told)
 
     def _resume_default_detector(self, _cam):
         pass
@@ -91,6 +91,9 @@ class Hull(SearchMixin):
     def around(self, name, marked=None):
         return [t for t in self.known if t.name == name]
 
+    def told(self, name):
+        return [t for t in self.on_map if t.name == name]
+
 
 @pytest.mark.parametrize('bearing', [0, 50, -50, 85, -85, 130, -130, 170])
 def test_a_look_round_finds_it_wherever_it_stands_and_stops_there(monkeypatch, bearing):
@@ -98,7 +101,7 @@ def test_a_look_round_finds_it_wherever_it_stands_and_stops_there(monkeypatch, b
     hull = Hull({'flare_red': (3 * math.cos(b), 3 * math.sin(b))}, monkeypatch)
     assert hull.search('flare_red')
     assert abs(math.remainder(bearing - hull.yaw, 360)) < hull.HALF + 1, 'it went on past it'
-    assert hull.t < 30 and not hull.told and hull.client._interrupt_check is None
+    assert hull.t < 30 and not hull.tells and hull.client._interrupt_check is None
 
 
 def test_what_is_not_there_is_given_up_in_time_facing_where_it_began(monkeypatch):
@@ -134,6 +137,13 @@ def test_last_seen_swims_there_when_it_is_too_far_to_be_seen_from_here(monkeypat
     hull.known = [Stands('flare_blue', 0.0, 13.0, .8, 62.0, 125, '', 1, 0.0, 13.0)]
     assert hull.search('flare_blue', how='last_seen', seconds=60)
     assert hull.did == ['pause', ('turn', 90), 'pause', 'swim', 'pause'] and 7 < hull.e < 8.5
+
+
+def test_a_thing_never_seen_is_looked_for_where_the_pools_map_has_it(monkeypatch):
+    hull = Hull({'flare_red': (0, 3)}, monkeypatch)
+    hull.on_map = [Stands('flare_red', 0.0, 2.0, 1.5, 0.0, 0, '', 0, 0.0, 2.0)]
+    assert 'as the course says' in str(hull.on_map[0])
+    assert hull.search('flare_red', how='last_seen') and ('turn', 90) in hull.did
 
 
 def test_the_moves_of_ones_own_stop_and_the_rest_are_not_sent(monkeypatch):
@@ -183,13 +193,16 @@ class _Knows(SeeMixin):
     log = logging.getLogger('t')
 
     def __init__(self, side, known=(), board=None):
-        self.side, self.known, self.board = side, list(known), board or {}
+        self.side, self.known, self.board, self.on_map = side, list(known), board or {}, []
 
     def _where_eval(self, *_a):
         return self.side, 0.0
 
     def around(self, name, marked=None, timeout=0.5):
         return self.known
+
+    def told(self, name):
+        return self.on_map
 
     def around_now(self):
         return {'board': self.board}
@@ -202,3 +215,10 @@ def test_where_is_the_side_it_always_was_and_all_that_is_remembered():
     assert '45 degrees to the left' in repr(flare) and 'the board: 4.3 m' in repr(flare)
     gate = _Knows('left').where('gate')
     assert gate == 'left' and not gate.known and math.isnan(gate.range_m) and 'nothing remembered' in repr(gate)
+
+
+def test_where_says_when_a_place_is_only_the_maps():
+    knows = _Knows('unknown')
+    knows.on_map = [Stands('flare_red', 0.0, 6.0, 1.5, 0.0, 0, '', 0, 0.0, 6.0)]
+    at = knows.where('flare_red')
+    assert at.told and not at.known and (at.range_m, at.bearing_deg, at.pictures) == (6.0, 90.0, 0) and 'never seen; by the map' in repr(at)
