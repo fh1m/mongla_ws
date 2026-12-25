@@ -384,7 +384,7 @@ def test_a_flare_on_the_map_is_gone_to_and_marked(monkeypatch):
     def around(name='', **_k):
         at = (9.49 - sum(legs), 0.0) if asked else (3.0, 9.0)      # turned to after the first look
         asked.append(name)
-        return [_stands('flare_blue', *at, 7)] if name == 'flare_blue' else []
+        return [_stands('flare_blue', *at, 7)._replace(x_m=3.0, y_m=9.0)] if name == 'flare_blue' else []
     d.around = around
     d.held_heading = lambda: 0.0
     d.vision.touch = lambda *a, **k: (d.calls.append(('vision_touch', a, k)),
