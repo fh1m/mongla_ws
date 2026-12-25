@@ -39,6 +39,7 @@ def _mission(send):
     m._send = send
     m.detected.return_value = False
     m.log = MagicMock()
+    m.travel.return_value = None        # no path to stand on: every one of these steers by the picture
     return m
 
 

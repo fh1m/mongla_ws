@@ -59,6 +59,23 @@ class _Hull:
             told(taken, boxes + [(n, self._sees(taken, at), 0, 4.0) for n, at in self.extra])
         return self.travel_at(self.t)
 
+    def focal_px(self, width_px=640.0, *, camera=None):
+        return 566.0
+
+    def image_width(self, _cam):
+        return 640.0
+
+    def _record_vision(self, *a):
+        self.recorded = a
+
+    def _detector_node(self, **_k):
+        return 'fwd'
+
+    def _ensure_detector(self, _node):
+        pass
+
+    _activate_camera = _ensure_detector
+
     def _sees(self, t, at):
         h = math.radians(self.heading(t))
         lens = (self.n + .3 * math.cos(h) - .02 * math.sin(h), self.e + .3 * math.sin(h) + .02 * math.cos(h))
@@ -215,3 +232,57 @@ def test_an_approach_ends_where_it_should_however_far_the_board_got(monkeypatch,
                                speed=0.2, duration=60.0, fallback=None, stand=2.4)
     assert near and away == pytest.approx(2.4, abs=0.4) and nearest[0] > 2.3
     assert abs(hull.aside) < 0.1
+
+
+# --- `align` itself
+
+def _align(hull, monkeypatch, steered=None, **kw):
+    dsl = _VisionDSL(hull)
+    dsl._resolve_target = lambda target, _cam: target
+    dsl._orchestrate = lambda verb, *_a: steered.append(_a[2]) or VisionResult(True, 'ALIGNED', 0) \
+        if steered is not None else pytest.fail('it chased the picture')
+    monkeypatch.setattr('arati_vision.target_geometry.width_for', lambda n: 0.016 if n == 'flare_yellow' else math.nan)
+    return dsl.align(kw.pop('target', 'flare_yellow'), camera='forward', **kw)
+
+
+@pytest.mark.parametrize('board', ['refuses', 'flies'])
+def test_a_plain_align_is_one_measured_move(monkeypatch, board):
+    hull = _Hull()
+    hull.board = board
+    res = _align(hull, monkeypatch, lat=0)
+    assert res.ok and len(hull.sent) == 1 and abs(hull.aside) < 0.03 and hull.held == 300.0
+    assert res.last_err_px == pytest.approx(566.0 * abs(hull.aside) / 4.0, abs=2.0) and hull.recorded[3] is res
+    hull = _Hull()
+    hull.board = board
+    assert _align(hull, monkeypatch, yaw=0, lat=0).ok and [s[0] for s in hull.sent] == ['turn']
+
+
+def test_by_turning_alone_it_never_swims_aside(monkeypatch):
+    hull = _Hull(at=(4.0, 0.19))                    # 2.7 degrees: under what a turn is made for
+    assert _align(hull, monkeypatch, yaw=0, err=5).ok and hull.sent == []
+
+
+def test_what_stays_aside_is_not_called_aligned(monkeypatch):
+    hull = _Hull()
+    hull.move_distance = lambda target, *a, **k: hull.sent.append(target)      # says it went, and did not
+    res = _align(hull, monkeypatch, lat=0, duration=500.0)
+    assert not res and res.reason == 'DRIFTED' and res.x_px == pytest.approx(566.0 / 4.0, abs=4.0) and res.saw_target
+
+
+@pytest.mark.parametrize('kw', [{'lat': 40}, {'lat': 0, 'fwd': 30}, {'lat': 0, 'lock_on': True}, {'lat': 0, 'steer': True},
+                                {'lat': 0, 'keep_mode': True}, {'lat': 0, 'target': 'person'}])
+def test_what_a_place_cannot_say_is_steered_by_the_picture(monkeypatch, kw):
+    hull, steered = _Hull(), []
+    assert _align(hull, monkeypatch, steered, **kw).ok and len(steered) == 1 and hull.sent == []
+
+
+def test_without_a_path_it_steers_with_all_its_time(monkeypatch):
+    hull, steered = _Hull(), []
+    hull.works = False
+    assert _align(hull, monkeypatch, steered, lat=0, duration=20.0).ok and steered == [pytest.approx(20.0, abs=0.2)]
+
+
+def test_a_hold_starts_from_where_the_move_ended(monkeypatch):
+    hull, steered = _Hull(), []
+    assert _align(hull, monkeypatch, steered, lat=0, hold=3.0, fire=9, duration=60.0).ok
+    assert abs(hull.aside) < 0.03 and 3.0 < steered[0] < 60.0

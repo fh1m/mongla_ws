@@ -44,14 +44,14 @@ from __future__ import annotations
 import inspect
 import math
 import time as _time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING, Callable, Optional
 
 
 from .client import MoveFailed, MoveRejected
 from .model_context import ClassRef
-from .stand import by_board, in_line, where_it_stands
+from .stand import TURN_DEG, by_board, in_line, where_it_stands
 from .swim import SPEED_MPS, clock_mps, leg_budget_s, on_a_clock, swim
 
 # Outcome codes are the single source of truth in the control engine.
@@ -249,9 +249,16 @@ class _VisionDSL:
               surge_sign: Optional[int] = None,
               fire_gap: Optional[float] = None,
               evidence: bool = False,
+              steer: bool = False,
               fallback: Optional[Callable] = None,
               camera: Optional[str] = None) -> VisionResult:
         """Hold ``target`` at the requested pixel offset on each active axis.
+
+        With zeros on the forward camera and a target of known size, this measures where it stands
+        from a second of pictures and gets there in one move on the board: a turn when ``yaw`` is
+        asked for, a measured step aside when only ``lat`` is. It is in line within ``err`` as an
+        angle, or 8 cm. A ``hold`` or a ``fire`` then starts from there. ``steer=True``, an offset,
+        ``fwd``, ``tool``, ``lock_on`` and ``settle`` chase the picture on thrust the whole way.
 
         Pass a number to ``lat`` / ``yaw`` to activate that axis (the number
         is the signed px offset from centre; ``0`` = centre). At least one
@@ -421,7 +428,19 @@ class _VisionDSL:
                 surge_sign=float(surge_sign) if surge_sign is not None else None,
                 fire_gap=float(fire_gap) if fire_gap is not None else None)
 
-        res = self._orchestrate('align', tgt, cam, duration, fallback, _one_shot)
+        # Where it stands is measured and flown to in one move; pixels are chased only for what a place
+        # cannot say (an offset, a standoff by size, a tool, a loop that stays on for a shot).
+        res, left = None, duration
+        if not downward and not any(offsets.values()) and fwd is None and not (steer or keep_mode or tool or lock_on or settle):
+            t0 = _time.monotonic()
+            res = self._stand_ahead(tgt, cam, yaw is not None, lat is not None, err, gain, fallback, duration)
+            left = duration - (_time.monotonic() - t0)
+            if res is not None and not (res.ok and (hold or fire_csv) and left > float(hold or 0.0)):
+                self._dsl._record_vision('align', tgt, cam, res)
+            else:
+                res = None
+        if res is None:
+            res = self._orchestrate('align', tgt, cam, left, fallback, _one_shot)
         if evidence:                 # opt-in: one annotated frame of how it ended
             self._dsl.save_evidence(cam, f'align_{tgt}')
         return res
@@ -641,17 +660,35 @@ class _VisionDSL:
         clear.look()
         return not clear.blocked(leg) and clear.guard(leg, fly)[1] is False
 
+    def _stand_ahead(self, name, cam, turn, slide, err, gain, fallback, duration) -> Optional[VisionResult]:
+        """`align` with nothing but zeros asked for: the thing dead ahead by where it stands. None: no
+        path to stand on, no known size, or a board that flies no measured move, and `align` steers."""
+        from arati_vision.target_geometry import width_for
+        here = self._dsl.travel()
+        width = width_for(str(name))
+        if here is None or not here.samples or not width > 0.0:
+            return None
+        t0, focal = _time.monotonic(), self._dsl.focal_px(self._dsl.image_width(cam), camera=cam)
+        bar = float(err) / focal if focal else self.IN_LINE_BY_RANGE
+        if not slide:                       # by turning alone, never finer than the board holds a heading
+            bar = max(bar, math.tan(math.radians(TURN_DEG)))
+        res = self._bring_ahead(name, name, cam, width=width, err=err, gain=gain, fallback=fallback, turn=turn,
+                                duration=duration, clear=None, bar=bar, steer=False)
+        return res and replace(res, elapsed_s=_time.monotonic() - t0)
+
     # In line by less than this is in line: half the hull's own half width (0.16 m to a roll pod).
     IN_LINE_M = 0.08
     IN_LINE_BY_RANGE = 0.02     # and from far away by this share of the way: a degree
     MOVES = 4                   # what is still aside then is the reading, not the hull
 
-    def _bring_ahead(self, target, name, cam, *, width, err, gain, fallback, duration, turn, clear) -> VisionResult:
+    def _bring_ahead(self, target, name, cam, *, width, err, gain, fallback, duration, turn, clear,
+                     bar: float = IN_LINE_BY_RANGE, steer: bool = True) -> Optional[VisionResult]:
         """What is called `name` dead ahead, by where it stands on the downward camera's path (`stand.py`);
-        by `align` on thrust, chasing the picture, where there is no path or the board flies no measured leg."""
+        by `_steer_ahead`, chasing the picture, where there is no path or the board flies no measured leg
+        (None instead without `steer`). `bar` is what may be left aside, as a share of the way to it."""
         t0, here, saw = _time.monotonic(), self._dsl.travel(), False
         if here is None or not here.samples:
-            return self.align(target, lat=0, err=err, gain=gain, hold=0.5, camera=cam, fallback=fallback, duration=duration)
+            return self._steer_ahead(target, cam, err, gain, fallback, duration) if steer else None
         rest, glimpses, moves, last, board = lambda: duration - (_time.monotonic() - t0), 0, 0, t0, True
         while True:
             it = where_it_stands(self._dsl, name, cam, width)
@@ -666,15 +703,21 @@ class _VisionDSL:
             saw, glimpses, last = True, 0, now
             self.log.info(f'[VIS  ] {name!r} stands {it.ahead_m:.2f} m ahead, {it.right_m:+.2f} m to the right '
                           f'({it.pictures} pictures)')
-            near_m = max(self.IN_LINE_M, self.IN_LINE_BY_RANGE * it.ahead_m)
-            if abs(it.right_m) <= near_m or moves == self.MOVES:
-                return VisionResult(True, 'ALIGNED', ALIGNED, saw_target=True)
+            near_m = max(self.IN_LINE_M, bar * it.ahead_m)
+            if abs(it.right_m) <= near_m or moves == self.MOVES or not steer and rest() <= 0.0:
+                off = self._dsl.focal_px(self._dsl.image_width(cam), camera=cam) * it.right_m / max(it.ahead_m, 0.1)
+                # What four moves left aside is the reading's own error: fine to close in from, not to call aligned.
+                code = ALIGNED if steer or abs(it.right_m) <= near_m else DRIFTED
+                return VisionResult(code == ALIGNED, _CODE_NAME[code], code, last_err_px=abs(off), x_px=off, saw_target=True)
             aside, board = in_line(self._dsl, name, it, turn=turn, near_m=near_m, clear=clear, board=board)
             moves += 1
             if abs(aside) > near_m:
-                return self.align(target, lat=0, err=err, gain=gain, hold=0.5, camera=cam, fallback=fallback,
-                                  duration=max(self.LOOK_S, rest()))
+                return self._steer_ahead(target, cam, err, gain, fallback, max(self.LOOK_S, rest())) if steer else None
             last = _time.monotonic()
+
+    def _steer_ahead(self, target, cam, err, gain, fallback, duration) -> VisionResult:
+        return self.align(target, lat=0, err=err, gain=gain, hold=0.5, steer=True, camera=cam, fallback=fallback,
+                          duration=duration)
 
     STAND_SLACK_M = 0.4     # near enough to where the last look was wanted from
     RANGE_LOOKS = 7         # a pole in front of a gate cuts its box in two for a frame or so
