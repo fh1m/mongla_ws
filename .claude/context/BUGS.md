@@ -1896,6 +1896,16 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-212: the hull swam past a flare it had on its map, or gave it up at 1.7 m `REPRODUCED 2026-12-25` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+Two runs on one arena, the yellow flare each time. In the first the map said 5.6 m where it was 4.3, and one leg on that range ended beside the
+flare, facing past it. In the second the map knew it to 0.1 m, but `vision.touch` read its own last look (0.49 m of doubt), went half the way and
+lost the pole over the edge of the picture. A flare's box ends above its foot in some views, so a range reads long, and the map
+took every picture from one spot as a new proof. Now it solves for the place and for how much the thing's size misleads
+(measured-bars 167), the board and `vision.touch` read that range, and a far place is swum to by reading the map again on the way.
+`test_a_pole_whose_foot_the_box_misses_is_placed_by_the_way_swum_past_it`, `test_the_map_of_the_run_is_believed_over_one_poor_look`,
+`test_a_range_read_too_long_from_afar_does_not_take_the_hull_past_the_flare`.
+
 ### B-211: a flare's label drawn as an outline was read as a box somewhere else `REPRODUCED 2026-12-25` **FIXED**
 
 Teams mix two kinds of line in one label file: a box (`class x y w h`) and an outline (`class x1 y1 x2 y2 ...`). Our split builder, the judge

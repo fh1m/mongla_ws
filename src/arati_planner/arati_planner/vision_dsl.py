@@ -638,7 +638,9 @@ class _VisionDSL:
                 return near, away
             fallback = None     # a search from here would swim past it, or into it
             known = sigma <= self.KNOWN_SIGMA_M
-            leg = away / 2.0 if not stand else away - stand if known else min(away / 2.0, away - stand)
+            # Not known well, it is gone to as far as is short of `stand` even when it stands 2 sigma nearer.
+            leg = away / 2.0 if not stand else away - stand if known else min(
+                away - stand, max(away / 2.0, away - 2.0 * sigma - stand))
             if stand and known and leg <= 0.1:
                 # Where it was to stand, so no leg is left that could read the range better. One of
                 # -1 cm was asked for here, and the board gave up on it after 11 s (simulated, 2026-12-25).

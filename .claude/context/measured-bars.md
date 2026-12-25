@@ -237,6 +237,7 @@ is how `recommend()` happened.
 - [164. Speed and height over any floor, in any light (2026-12-24)](#164-speed-and-height-over-any-floor-in-any-light-2026-12-24)
 - [165. The floor's speed beside a working detector: late, so the hull drifted (2026-12-24)](#165-the-floors-speed-beside-a-working-detector-late-so-the-hull-drifted-2026-12-24)
 - [166. Detectors judged in pools they never saw (2026-12-25)](#166-detectors-judged-in-pools-they-never-saw-2026-12-25)
+- [167. Where the map of the run says a prop stands, against where it stood (2026-12-25)](#167-where-the-map-of-the-run-says-a-prop-stands-against-where-it-stood-2026-12-25)
 <!-- contents:end -->
 
 ---
@@ -11945,3 +11946,27 @@ off unless asked for (`hailo_compile.py --finetune`).
 
 Without it, on the same pictures: **AP 0.561 in float, 0.496 in 8 bits**, false boxes 0.36 and 0.29 a picture. The loss is where scores were already low
 (`practice_2026`: gate 0.57 to 0.20); in the two pools it knows best nothing is lost.
+
+## 167. Where the map of the run says a prop stands, against where it stood (2026-12-25)
+
+Simulated board, water and pictures; the boxes are what the forward detector (`sauvc_pools`) really found in seven full runs on two arenas, replayed
+through `arati_control/around.py` from where the hull truly was. Tool: `arati_sim/tools/score_map.py FLIGHT:DRAW ...`. 22 000 looks.
+
+**What was wrong.** In some views a flare's box ends above the pole's foot, so its height reads the range 1.1 to 1.4 times too long, picture after
+picture. Teams label flares with and without the foot, so a detector trained on their pictures will always do this now and then. The map took every
+picture as a new proof: three seconds of standing still outvoted everything seen later. It said 5 cm and was right to twice that for 16 % of the
+looks nearer than 1.6 m.
+
+| median / nine in ten, metres | flare < 1.6 m | 1.6-3 m | 3-5 m | 5-9 m | gate < 3 m | 3-9 m | sum of the nine in ten |
+|---|---|---|---|---|---|---|---|
+| every picture a proof (before) | 0.46 / 0.84 | 0.08 / 1.69 | 0.51 / 1.85 | 0.43 / 1.61 | 0.12 / 0.14 | 0.28 / 0.47 | 6.60 |
+| one share read long solved for, free to 15 %, every new 10 cm a proof | 0.15 / 0.86 | 0.70 / 1.43 | 1.30 / 2.11 | 0.90 / 2.17 | 0.04 / 0.10 | 0.17 / 0.47 | 7.14 |
+| **the same, held to 5 %, a picture at most a tenth of a proof (shipped)** | 0.17 / 0.40 | 0.16 / 0.52 | 0.50 / 0.99 | 0.32 / 1.13 | 0.04 / 0.08 | 0.13 / 0.43 | **3.55** |
+
+The rule was written before the sweep: the least sum of the nine-in-ten errors, with no more looks at another thing of that name than before (303; it is
+308). The twelve settings of the last sweep all lie between 3.55 and 4.43, so it does not hang on one of them. `SCALE_SD` 0.05, `RANGE_SD` 0.05,
+`LEARN_M` 12, `STEP_M` 0.1, `STILL` 0.03, `ONE` 0.1.
+
+**What it does not do.** Nearer than 1.6 m the map still says 0.07 m of a red flare and is 0.2 off. The settings were chosen on the same seven runs. The
+detector is the simulator's; a real one errs in its own way.
+
