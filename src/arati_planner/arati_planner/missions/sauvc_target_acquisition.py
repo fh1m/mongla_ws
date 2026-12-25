@@ -46,9 +46,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_DRUM_CENTRE_ERR_PX,
     SAUVC_DRUM_CLASS,
     SAUVC_DRUM_HOVER_DEPTH_M,
-    SAUVC_DRUM_RECHECK_S,
     SAUVC_DRUM_RIGHT_M,
-    SAUVC_DRUM_SETTLE_S,
 )
 from arati_planner.swim import go_on, gone_from, swim, turn_by
 
@@ -118,18 +116,10 @@ def acquire(arati, log=None, gate=None):
             if log:
                 log(f'[SAUVC] never centred over {SAUVC_DRUM_CLASS} -- ball HELD. '
                     'Check the downward detector resumed and vision.surge_sign.')
-            return
-        arati.pause(SAUVC_DRUM_SETTLE_S)
-        # The settle can drift the hull off the mouth: release only over a drum
-        # seen and centred now, never on the first alignment (#604). No fallback.
-        still_over = arati.vision.align(
-            SAUVC_DRUM_CLASS, camera='downward', lat=0, fwd=0,
-            err=SAUVC_DRUM_CENTRE_ERR_PX, gain=SAUVC_ALIGN_GAIN,
-            duration=SAUVC_DRUM_RECHECK_S)
-        if not still_over:
-            arati.note(_TASK, 'drum not centred after the settle: ball held',
-                        success=False)
         else:
+            # Centred is when it stands there: `align` ends only once the hull is slow, over the drum's place and has just seen it. To wait
+            # 3 s and ask the camera again held the ball twice at 4 and 5 cm off the middle: from half a metre a drum fills the picture, and
+            # the detector loses it for seconds (simulated, 2026-12-26).
             out = arati.fire(SAUVC_DROPPER_CHANNEL)
             arati.pause(2.0)
             # One attempt, whatever it said: an uncertain release may have

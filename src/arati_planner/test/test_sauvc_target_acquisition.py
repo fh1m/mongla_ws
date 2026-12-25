@@ -164,7 +164,7 @@ from sauvc_pool import Pool                                          # noqa: E40
 def _acquire(monkeypatch, aligns, *, channel=3, fire=None, sees=1):
     monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', channel)
     monkeypatch.setattr(TA, 'go_on', lambda a, metres: a.calls.append(('blind', metres)))
-    monkeypatch.setattr(TA, 'swim', lambda a, metres, axis: a.calls.append((axis, metres)))
+    monkeypatch.setattr(TA, 'swim', lambda a, metres, axis='surge': a.calls.append((axis, metres)))
     d, aligns = Pool({'drum_blue': sees}), list(aligns)
     d.align = lambda *a, **k: (d.calls.append(('align', a, k)), aligns.pop(0))[1]
     d.fire = lambda ch: (d.calls.append(('fire', (ch,), {})), FireOutcome(True, 3, 'ok') if fire is None else fire)[1]
@@ -179,26 +179,31 @@ def test_no_dropper_assigned_skips_before_any_motion(monkeypatch, channel):
     assert d.notes and not d.notes[-1][2] and 'dropper' in d.notes[-1][1]
 
 
-def test_a_drum_lost_while_settling_holds_the_ball(monkeypatch):
-    d = _acquire(monkeypatch, [True, False])
-    assert 'fire' not in d.sent
-    assert 'held' in d.notes[-1][1] and not d.notes[-1][2]
+def test_the_ball_goes_the_moment_the_hull_stands_over_the_drum(monkeypatch):
+    """Nothing between the two: a wait and a second look held it at 5 cm off the middle."""
+    d = _acquire(monkeypatch, [True])
+    assert d.sent[d.sent.index('align') + 1] == 'fire' and d.sent.count('align') == 1
+
+
+def test_never_centred_it_is_held(monkeypatch):
+    d = _acquire(monkeypatch, [False, False])
+    assert 'fire' not in d.sent and 'ball held' in d.notes[-1][1]
 
 
 def test_a_refused_release_is_recorded_as_refused(monkeypatch):
-    d = _acquire(monkeypatch, [True, True], fire=FireOutcome(False, 3, 'not a SWITCH'))
+    d = _acquire(monkeypatch, [True], fire=FireOutcome(False, 3, 'not a SWITCH'))
     assert 'refused' in d.notes[-1][1] and 'not a SWITCH' in d.notes[-1][1]
     assert d.sent.count('fire') == 1
 
 
 def test_an_uncertain_release_is_never_retried_and_says_so(monkeypatch):
-    d = _acquire(monkeypatch, [True, True], fire=FireOutcome(False, 3, 'no ACK', uncertain=True))
+    d = _acquire(monkeypatch, [True], fire=FireOutcome(False, 3, 'no ACK', uncertain=True))
     assert d.sent.count('fire') == 1
     assert 'UNCERTAIN' in d.notes[-1][1]
 
 
 def test_an_electrical_release_is_not_a_scored_drop(monkeypatch):
-    d = _acquire(monkeypatch, [True, True])
+    d = _acquire(monkeypatch, [True])
     name, msg, ok = d.notes[-1]
     assert ok and 'released' in msg and 'not observed' in msg
 
@@ -206,13 +211,13 @@ def test_an_electrical_release_is_not_a_scored_drop(monkeypatch):
 # ── 3. finding it: the forward camera, for the row lies metres off the gate's line ──
 
 def test_a_drum_found_ahead_is_swum_over_before_the_downward_look(monkeypatch):
-    d = _acquire(monkeypatch, [True, True])
-    assert [c for c in d.sent if c in ('over', 'align', 'fire', 'blind')] == ['over', 'align', 'align', 'fire']
+    d = _acquire(monkeypatch, [True])
+    assert [c for c in d.sent if c in ('over', 'align', 'fire', 'blind')] == ['over', 'align', 'fire']
 
 
 def test_never_seen_ahead_it_still_goes_to_the_mat_and_looks_down(monkeypatch):
     monkeypatch.setattr(TA, 'SAUVC_DRUM_RIGHT_M', -3.0)
-    d = _acquire(monkeypatch, [True, True], sees=None)
+    d = _acquire(monkeypatch, [True], sees=None)
     assert [c for c in d.calls if c[0] in ('sway', 'blind')] == [('sway', -3.0), ('blind', CFG.SAUVC_DRUM_AHEAD_M)]
     assert d.sent.index('blind') < d.sent.index('align') and 'over' not in d.sent
     assert 'not found ahead' in d.notes[0][1] and d.notes[0][2] is False
@@ -253,5 +258,5 @@ def test_the_red_drums_lead_to_the_blue_one_that_was_not_known_from_afar(monkeyp
 
 
 def test_with_the_blue_one_in_sight_no_red_one_is_gone_to(monkeypatch):
-    d = _acquire(monkeypatch, [True, True])
+    d = _acquire(monkeypatch, [True])
     assert 'blind' not in d.sent and not d.did('yaw_left')

@@ -2277,8 +2277,8 @@ the support table still says experimental.
 channel 0, released after the settle without checking the drum was still under the
 hull, and discarded the `FireOutcome`, so a refusal, an uncertain release and an
 electrical one all read the same. Now an unassigned channel skips the task before any
-motion; a fresh centring after the settle (`SAUVC_DRUM_RECHECK_S`, no fallback) gates
-the release; and the outcome is noted as released, UNCERTAIN (never retried) or
+motion; `vision.align` gates the release, and since 2026-12-26 at once: it ends only when the hull stands over the
+drum, and a wait and a second look held the ball twice at 4 and 5 cm off the middle; and the outcome is noted as released, UNCERTAIN (never retried) or
 refused. A release is never a scored drop: nothing on the vehicle senses the ball,
 so the score comes from outside video. Issue #604.
 ### A flare was pushed after an approach that never reached it `SEEN 2026-12-04` **FIXED IN REVIEW**
