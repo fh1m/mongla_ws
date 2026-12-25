@@ -687,12 +687,6 @@ class WhereMixin:
         got = WhereMixin._box_place(self, cam, max(boxes, key=lambda r: float(r[3])), real_w)
         return got[:2] if got else None
 
-    def _bearing_deg(self, cam: str, box):
-        """Degrees right of the lens to a box's middle, through the port."""
-        import math as _math
-        from arati_vision.box_place import box_bearing
-        return _math.degrees(box_bearing(*WhereMixin._water_camera(self, cam), box[1], box[2]))
-
     def _box_place(self, cam: str, big, real_w: float):
         """`(range_m, sigma_m, degrees right of the lens)` of one box, or None."""
         # Without CameraInfo the same model runs on the FOV focal (B-108): the guessed principal

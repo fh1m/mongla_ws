@@ -105,26 +105,6 @@ def test_an_unstarted_clock_rations_nothing():
     assert b.verdict(TORPEDO).mode == 'full'
 
 
-# --- the plan ---------------------------------------------------------------
-
-
-def test_the_plan_spends_the_budget_in_order():
-    b, _ = _budget(total=300.0, reserve=45.0)       # 255 s usable
-    b.start()
-    got = b.plan([GATE, BIN, TORPEDO])              # 60 + 90 = 150, then 180
-    assert got[0] == ('gate', 'full', 100)
-    assert got[1] == ('bin', 'full', 200)
-    assert got[2] == ('torpedo', 'fallback', 100)   # 105 s left, 180 needed
-
-
-def test_a_long_first_task_starves_the_rest_which_is_the_whole_warning():
-    b, _ = _budget(total=250.0, reserve=45.0)       # 205 s
-    b.start()
-    got = b.plan([TORPEDO, GATE, BIN])              # torpedo takes 180
-    assert got[0][1] == 'full'
-    assert [m for _, m, _ in got[1:]] == ['skip', 'skip']
-
-
 # --- ordering ---------------------------------------------------------------
 
 

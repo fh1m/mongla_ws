@@ -92,7 +92,6 @@ class PlanMixin:
         The clock starts on a SUCCESSFUL `arm()`, not on script start -- time
         spent waiting for a tether to come off is not run time. `reserve_s` is
         the surface-and-disarm allowance and is never offered to a task.
-        Returns the `RunBudget` so a mission can also call `plan()` on it.
 
             arati.use_budget(900, reserve_s=60)
             v = arati.worth_attempting('torpedo', points=300, worst_case_s=120,
