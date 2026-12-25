@@ -3,6 +3,7 @@
 
     training/pack.py --out ~/arati_data/training/packs/v1            # 640 px
     training/pack.py --out ... --size 960 --apart 40
+    training/pack.py --out ... --day ~/arati_data/datasets/labelled/today      # this morning's film, in minutes
     training/pack.py --self-test
 
 Published sets are films cut into pictures, and teams copy each other's: of 44 448 pictures 28 % were
@@ -62,16 +63,24 @@ def _read(job):
     return cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 93])[1].tobytes(), fingerprint(frame), rows
 
 
+ONES = np.array([bin(i).count('1') for i in range(65536)], np.uint8)
+
+
 class Seen:
-    """Fingerprints kept so far; `new` says whether one is `apart` bits from them all, and keeps it."""
+    """Fingerprints kept so far; `new` says whether one is `apart` bits from them all, and keeps it.
+
+    Kept as bits, 32 bytes each: against 50 000 of them this is a millisecond on one core. As numbers it was
+    fifty megabytes read for every picture, which kept every core waiting on memory.
+    """
 
     def __init__(self, apart: int, room: int):
-        self.apart, self.bank, self.n = apart, np.zeros((room, 256), np.float32), 0
+        self.apart, self.bank, self.n = apart, np.zeros((room, 16), np.uint16), 0
 
     def new(self, print_) -> bool:
-        if self.n and ((256 - self.bank[:self.n] @ print_.astype(np.float32)) / 2).min() < self.apart:
+        bits = np.packbits(print_ > 0).view(np.uint16)
+        if self.n and ONES[self.bank[:self.n] ^ bits].sum(1, dtype=np.uint16).min() < self.apart:
             return False
-        self.bank[self.n] = print_
+        self.bank[self.n] = bits
         self.n += 1
         return True
 
@@ -95,6 +104,16 @@ def listed(mix) -> dict:
         # One in twenty is for watching the training, not for judging it.
         out[name] = [('val' if k % 20 == 0 else 'train', p) for k, p in enumerate(found)], [s['names'].get(n, 'leave') for n in order], s.get('share')
     return out
+
+
+def with_day(sources: dict, folder: pathlib.Path, classes, times=2) -> dict:
+    """The day's own pictures, all of them, and `times` as many of every other pool, so those are not forgotten."""
+    names = yaml.safe_load((folder / 'data.yaml').read_text())['names']
+    names = names if isinstance(names, list) else [names[k] for k in sorted(names)]
+    found = [('val' if k % 20 == 0 else 'train', p) for k, p in enumerate(p for p in pictures(folder / 'images') if label_of(p).exists())]
+    k = min(1.0, times * len(found) / max(1, sum(len(f) for f, _, _ in sources.values())))
+    rest = {n: (random.Random(1).sample(f, max(1, round(len(f) * k))), c, s) for n, (f, c, s) in sources.items() if f}
+    return {'day': (found, [n if n in classes else 'ignore' for n in names], None), **rest}
 
 
 def exams() -> list:
@@ -139,7 +158,10 @@ def pack(mix: dict, out: pathlib.Path, size: int, apart: int, workers: int, sour
                 kept += 1
                 props.update(mix['classes'][int(r.split()[0])] for r in rows)
             total += kept
-            report[name] = dict(had=len(found), kept=kept, near_copies=near, props=dict(props))
+            named = set(names)
+            said = mix.get('sources', {}).get(name, {})
+            absent = [] if said.get('complete') else sorted((set(mix['classes']) - named) | set(said.get('missing', ())))
+            report[name] = dict(had=len(found), kept=kept, absent=absent, near_copies=near, props=dict(props))
             print(f'{name}: {kept} of {len(found)}, {near} near-copies left out; {dict(props)}', flush=True)
     (out / 'data.yaml').write_text('train: images/train\nval: images/val\nnames:\n' + ''.join(
         f'  {i}: {c}\n' for i, c in enumerate(mix['classes'])))
@@ -179,6 +201,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out')
     ap.add_argument('--mix', default=str(HERE / 'mix.yaml'))
+    ap.add_argument('--day', type=pathlib.Path, help='a folder label.py made: all of it, and twice as many of the other pools')
     ap.add_argument('--size', type=int, default=640, help='the longer side, in pixels')
     ap.add_argument('--apart', type=int, default=28, help='fingerprint bits two pictures must differ by, of 256')
     ap.add_argument('--workers', type=int, default=4)
@@ -188,7 +211,11 @@ def main() -> int:
         return self_test()
     if not a.out:
         ap.error('--out is needed')
-    pack(yaml.safe_load(pathlib.Path(a.mix).read_text()), pathlib.Path(a.out).expanduser(), a.size, a.apart, a.workers, judged=exams())
+    mix = yaml.safe_load(pathlib.Path(a.mix).read_text())
+    sources = listed(mix)
+    if a.day:
+        sources = with_day(sources, a.day.expanduser(), mix['classes'])
+    pack(mix, pathlib.Path(a.out).expanduser(), a.size, a.apart, a.workers, sources, judged=exams())
     return 0
 
 

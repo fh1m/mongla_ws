@@ -8,6 +8,10 @@ base:
   batch: 16
   workers: 3               # each holds over a gigabyte; the eight it starts by itself made a 16 GB laptop swap
   cos_lr: true
+  optimizer: auto          # and it chooses the rate as well: lr0 counts only when one is named
+  lr0: 0.01
+  warmup_epochs: 3.0
+  mosaic: 1.0
   close_mosaic: 3          # the last epochs see whole pictures, as the vehicle does
   seed: 0
   degrees: 5.0             # the hull rolls and pitches a few degrees
@@ -37,3 +41,11 @@ v8n_960:
   why: does a thin flare far off need more pixels?
   imgsz: 960
   batch: 8
+day:
+  why: this morning's film, on top of the best model we have, while the hull is being prepared
+  epochs: 8
+  patience: 8
+  optimizer: SGD
+  lr0: 0.002               # a fifth of the usual: it knows the props already, and is only to learn this water
+  warmup_epochs: 1.0
+  mosaic: 0.5

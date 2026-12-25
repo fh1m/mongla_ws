@@ -5,7 +5,7 @@
     training/review.py --self-test
 
 One card is one prop followed through the film, with six moments of it: a person judges the prop once, not
-once a picture. Keys: Enter it is right, X it is nothing, 1 to 9 it is that class, U undo, left and right
+once a picture. Keys: Enter it is right, X it is nothing, 1 to 9 it is that class, U takes the last answer back, left and right
 move. Every answer is written at once to `answers.json`; `Write the labels` makes them the labels: a
 doubtful picture whose props have all been answered comes back into the set.
 """
@@ -44,14 +44,15 @@ function show(){const t=d.tracks[at];if(!t){$('name').textContent='No tracks';re
  const a=d.answers[t.number];$('said').textContent=a===undefined?'':a===''?'you said: nothing':'you said: '+a;
  $('six').innerHTML=[0,1,2,3,4,5].map(k=>`<img src="shot?track=${t.number}&k=${k}" alt="">`).join('');
  const n=Object.keys(d.answers).length;$('left').textContent=`${at+1} of ${d.tracks.length}, ${n} answered`}
-function say(v){const t=d.tracks[at];if(v===null)delete d.answers[t.number];else d.answers[t.number]=v;send({track:t.number,is:v});if(v!==null&&at<d.tracks.length-1)at++;show()}
+const last=[];function say(v){const t=d.tracks[at];last.push([at,d.answers[t.number]]);d.answers[t.number]=v;send({track:t.number,is:v});if(at<d.tracks.length-1)at++;show()}
+function undo(){const was=last.pop();if(!was)return;at=was[0];const t=d.tracks[at];if(was[1]===undefined)delete d.answers[t.number];else d.answers[t.number]=was[1];send({track:t.number,is:was[1]??null});show()}
 function go(k){at=Math.max(0,Math.min(d.tracks.length-1,at+k));show()}
-onkeydown=e=>{if(e.target.tagName=='BUTTON'&&e.key=='Enter')return;const t=d.tracks[at];if(e.key=='Enter')say(t.name);else if(e.key=='x'||e.key=='X')say('');else if(e.key=='u'||e.key=='U')say(null);
+onkeydown=e=>{if(e.target.tagName=='BUTTON'&&e.key=='Enter')return;const t=d.tracks[at];if(e.key=='Enter')say(t.name);else if(e.key=='x'||e.key=='X')say('');else if(e.key=='u'||e.key=='U')undo();
  else if(e.key=='ArrowRight')go(1);else if(e.key=='ArrowLeft')go(-1);else if(+e.key>0&&d.classes[+e.key-1])say(d.classes[+e.key-1])}
 fetch('all').then(r=>r.json()).then(x=>{d=x;$('film').textContent=d.source.split('/').pop();
  at=Math.max(0,d.tracks.findIndex(t=>!(t.number in d.answers)));
  const b=(k,t,f)=>{const e=document.createElement('button');e.innerHTML=`<b>${k}</b>${t}`;e.onclick=()=>{f();e.blur()};$('keys').append(e)};
- b('Enter','right',()=>say(d.tracks[at].name));b('X','nothing',()=>say(''));d.classes.forEach((c,i)=>b(i+1,c,()=>say(c)));b('U','undo',()=>say(null));show()});
+ b('Enter','right',()=>say(d.tracks[at].name));b('X','nothing',()=>say(''));d.classes.forEach((c,i)=>b(i+1,c,()=>say(c)));b('U','undo',undo);show()});
 $('write').onclick=()=>{$('write').textContent='Writing';fetch('write',{method:'POST'}).then(r=>r.json()).then(x=>{$('write').textContent=`Written: ${x.labelled} pictures`})}
 </script>"""
 

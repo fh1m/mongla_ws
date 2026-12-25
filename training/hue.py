@@ -24,7 +24,8 @@ import sys
 import cv2
 import numpy as np
 
-from common import DATA, RUNS, boxes, coarse, colour, label_of, pictures
+from common import DATA, HERE, RUNS, boxes, coarse, colour, label_of, pictures
+from pack import fingerprint
 
 COLOURS = ('red', 'yellow', 'blue')
 MAY = {'flare': (1, 1, 1), 'drum': (1, 0, 1)}            # what the rules allow: drums are red or blue
@@ -60,43 +61,66 @@ def grey(frame) -> bool:
 
 
 def _cut_all(job):
-    path, names = job
+    """Every coloured prop of a picture. `names` are (kind, colour) or None by class number; `apart` from the exam's."""
+    path, names, exam = job
     cv2.setNumThreads(1)
     out, frame = [], None
     for c, *b in boxes(label_of(path)):
-        name = names[c] if c < len(names) else None
-        what = colour(name) if name else None
+        kind, what = (names[c] if c < len(names) else None) or (None, None)
         if what not in COLOURS:                      # the orange flare is told by its shape: its cloth is often red
             continue
-        frame = cv2.imread(str(path)) if frame is None else frame
-        if frame is None or grey(frame):
-            return out
+        if frame is None:
+            frame = cv2.imread(str(path))
+            if frame is None or grey(frame):
+                return out
+            if exam is not None and ((256 - exam @ fingerprint(frame).astype(np.int32)) // 2).min() < 28:
+                return out                           # a copy of a picture it will be judged on
         h, w = frame.shape[:2]
         got = cut(frame, (b[0] * w, b[1] * h, b[2] * w, b[3] * h))
         if got is not None:
-            out.append((got, COLOURS.index(what), coarse(name) == 'drum', b[2] * w - b[0] * w))
+            out.append((got, COLOURS.index(what), kind == 'drum', b[2] * w - b[0] * w))
     return out
 
 
-def names_of(root) -> list:
-    import yaml
-    n = yaml.safe_load((root / 'data.yaml').read_text())['names']
-    return n if isinstance(n, list) else [n[k] for k in sorted(n)]
+def meant(names, ours) -> list:
+    """(kind, colour) by class number. `ours` is the mix's map: a "red flare" that is the orange one is no red."""
+    short = {'b-flare': 'blue', 'r-flare': 'red', 'y-flare': 'yellow', 'ember': 'blue', 'Blue Tu': 'blue'}
+    return [(ours[n], short.get(n) or colour(n)) if ours.get(n) in MAY else None for n in names]
 
 
 def crops(out, workers) -> None:
-    # Of the unseen pool only what its team did not alter: its training half is recoloured, grey and turned over.
-    split = DATA / 'holdout/fine_v2'
-    for part, root, where in (('train', split, ('train', 'val')), ('unseen', DATA / 'datasets/universe' / UNSEEN, ('valid', 'test'))):
-        names = names_of(root)
-        found = [p for w in where if (root / w / 'images').is_dir() for p in pictures(root / w / 'images')]
-        x, y, drum, wide, who = [], [], [], [], []
-        with multiprocessing.get_context('spawn').Pool(workers) as pool:
-            for p, got in zip(found, pool.imap(_cut_all, ((p, names) for p in found), chunksize=16)):
+    """The pool it is judged on, of which only what its team did not alter; and every real set that says a colour."""
+    import yaml
+    from pack import exams, listed
+    judged_names = yaml.safe_load((DATA / 'datasets/universe' / UNSEEN / 'data.yaml').read_text())['names']
+    unseen = [p for w in ('valid', 'test') for p in pictures(DATA / 'datasets/universe' / UNSEEN / w / 'images')]
+    mix = yaml.safe_load((HERE / 'mix.yaml').read_text())
+    with multiprocessing.get_context('spawn').Pool(workers) as pool:
+        exam = np.array([f for f in pool.imap(_print, exams(), chunksize=16) if f is not None])
+        jobs = {'unseen': [(UNSEEN, p, meant(judged_names, {n: coarse(n) for n in judged_names}), None) for p in unseen], 'train': []}
+        for name, (found, _, _) in listed(mix).items():
+            s = mix['sources'][name]
+            if s.get('complete'):
+                continue                             # drawn: its colours are paint, not light through water
+            order = s.get('order') or yaml.safe_load((DATA / s['at'] / 'data.yaml').read_text())['names']
+            say = meant(order, s['names'])
+            if any(x and x[1] in COLOURS for x in say):
+                jobs['train'] += [(name, p, say, exam) for _, p in found]
+        for part, todo in jobs.items():
+            x, y, drum, wide, who = [], [], [], [], []
+            for (name, *_), got in zip(todo, pool.imap(_cut_all, (j[1:] for j in todo), chunksize=16)):
                 for a, b, c, d in got:
-                    x.append(a), y.append(b), drum.append(c), wide.append(d), who.append(p.name.split('__')[0])
-        np.savez(out / f'{part}.npz', x=np.array(x), y=np.array(y), drum=np.array(drum), wide=np.array(wide), who=np.array(who))
-        print(part, len(found), 'pictures', len(x), 'props', dict(collections.Counter(COLOURS[i] for i in y)), flush=True)
+                    x.append(a), y.append(b), drum.append(c), wide.append(d), who.append(name)
+            np.savez(out / f'{part}.npz', x=np.array(x), y=np.array(y), drum=np.array(drum), wide=np.array(wide), who=np.array(who))
+            print(part, len(todo), 'pictures', len(x), 'props')
+            for k, n in sorted(collections.Counter((w, 'drum' if d else 'flare', COLOURS[i]) for w, d, i in zip(who, drum, y)).items()):
+                print('  ', *k, n, flush=True)
+
+
+def _print(path):
+    cv2.setNumThreads(1)
+    frame = cv2.imread(str(path))
+    return None if frame is None else fingerprint(frame).astype(np.int32)
 
 
 def net():
@@ -136,9 +160,9 @@ def train(root, epochs, plain=False) -> dict:
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
     a, b = (dict(np.load(root / f'{part}.npz')) for part in ('train', 'unseen'))
     x, y = torch.from_numpy(a['x']), torch.from_numpy(a['y'])
-    kind_colour = a['y'] + len(COLOURS) * a['drum']
-    often = np.bincount(kind_colour, minlength=2 * len(COLOURS))
-    weight = torch.from_numpy(1.0 / np.maximum(often, 1)[kind_colour] ** 0.5)
+    # One team's thousand frames of one yellow flare say little more than its first hundred.
+    _, group = np.unique([f'{w} {d} {i}' for w, d, i in zip(a['who'], a['drum'], a['y'])], return_inverse=True)
+    weight = torch.from_numpy(1.0 / np.bincount(group)[group] ** 0.5)
     model = net().to(dev)
     steps = epochs * (len(y) // 512)
     opt = torch.optim.AdamW(model.parameters(), 3e-3, weight_decay=0.02)

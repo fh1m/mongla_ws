@@ -4,6 +4,9 @@
 # A name is given one of our classes, or: ignore (not a prop of ours); leave (a prop we cannot name: its
 # picture is left out, since a prop without a box teaches that it is background); drums (a box round several
 # drums: the picture counts only when each has its own box as well).
+# missing: props that are in its pictures and have no box. `fill.py` finds them with a trained model, or takes the
+#   picture out; a class a set never names is looked for in the same way.
+# complete: every prop in it is marked, so nothing is looked for.
 # Every line was decided by looking at the pictures, 2026-12-25: "flare" is the orange flare in most sets, and
 # in one (university-of-macau) it is the glare of car lamps at night.
 # The colour of a bump flare or a drum is not the detector's to say: `hue.py` reads it. The orange flare is a
@@ -23,7 +26,7 @@ sources:
     at: datasets/universe/mecatron-2024__sauvc__v10
     names: {Blue flare: flare, Red flare: flare, Yellow flare: flare, Orange flare: flare_orange, Blue pail: drum, Red pail: drum, Gate: gate}
   mecatron_2025: {<<: *mecatron, at: datasets/universe/mecatron-2025-sauvc__sauvc-2025-jelwr__v8}
-  ntu_v3: {at: datasets/universe/ntu-vi51k__sauvc-v3__v7, names: {Blue flare: flare, Red flare: flare, Yellow flare: flare, Blue pail: drum, Red pail: drum, Gate: gate, Cloth: ignore}, share: 0.15}   # drawn, over photographs of land as well
+  ntu_v3: {at: datasets/universe/ntu-vi51k__sauvc-v3__v7, names: {Blue flare: flare, Red flare: flare, Yellow flare: flare, Blue pail: drum, Red pail: drum, Gate: gate, Cloth: ignore}, share: 0.10, complete: true}   # drawn, over photographs of land as well
   ewro6: {at: datasets/universe/sauvc-ewro6__sauvc-mw2lg__v7, names: {blue: drum, red: drum, gate: gate, tubs: drums}}   # drawn
   piqja_finals: {at: datasets/universe/sauvc-piqja__sauvc-finals__v7, names: {blue_tub: drum, red_tub: drum, gate: gate, pole: flare, red_flare: flare_orange, tubs: drums}}
   piqja_gate: {at: datasets/universe/sauvc-piqja__sauvc-gate__v3, names: {GATE: gate}}
@@ -41,8 +44,43 @@ sources:
   sy_buckets: {<<: *sauvc_yolo, at: datasets/open/SAUVC_yolo/annotated_data/bucketsmultiple_flags_maingatebuckets_misceverything/images}
   sy_online_gate: {<<: *sauvc_yolo, at: datasets/open/SAUVC_yolo/annotated_data/online_gate_flag/images}
   sy_online: {<<: *sauvc_yolo, at: datasets/open/SAUVC_yolo/annotated_data/online_sauvc/images}
+  # Fetched 2026-12-25 from a signed-in browser. uw-e1kqt (every box is the whole picture), renishs-workspace
+  # (a flare called a gate) and sauvc-piqja/sauvc-data (drums drawn as balls) were looked at and left out.
+  orca:                  # five pools, one of them a green one at night
+    at: datasets/universe/orca-sgnra__sauvc_orca__v5
+    names: {blue_drum: drum, red_drum: drum, blue_flare: flare, red_flare: flare, yellow_flare: flare, orange_flare: flare_orange, gate: gate, qualification_gate: gate, gate_side: ignore, metal_ball: ball}
+  final_orca:            # "ember" is the blue drum only
+    at: datasets/universe/orca-mgwdb__final-orca__v1
+    names: {ember: drum, b-flare: flare, r-flare: flare, y-flare: flare, gate: gate, obstacle: flare_orange}
+    missing: [drum]
+  narwhal:
+    at: datasets/universe/narwhal__final_mission-23eqw__v16
+    names: {blue_drum: drum, red_drum: drum, blue_flare: flare, red_flare: flare, yellow_flare: flare, orange_flare: flare_orange, gate: gate}
+  sauvcsas:              # two pools, the competition's among them
+    at: datasets/universe/sauvc2025sas__sauvcsas__v18
+    names: {Blue_Bucket: drum, Red_Bucket: drum, Blue_Flare: flare, Red_Flare: flare, Yellow_Flare: flare, Orange_Flare: flare_orange, Gate: gate}
+  models227:
+    at: datasets/universe/sauvc-models__sauvc-object-detection__v227
+    names: {gate: gate, tubs: drums, red_flare: flare_orange, blue_tub: drum, red_tub: drum, pole: flare}
+  amritanshu: &blue_only
+    at: datasets/universe/amritanshu-tripathy-3hkok__sauvc_2025-l5n4v__v1
+    names: {gate: gate, blue_tub: drum, flare: flare_orange}
+    missing: [drum]
+  piqja_2024: {<<: *blue_only, at: datasets/universe/sauvc-piqja__sauvc_2024__v1}
+  auvimg: {at: datasets/universe/yolotococo-vtzfi__auvimg__v1, names: {red drum: drum, qalification gate: gate, real gate: gate, yellow flare: flare, red flare: flare_orange}, missing: [drum]}
+  auv2_flare: {at: datasets/universe/auv2__flare_sauvc_16-05__v1, names: {o_flare: flare_orange}}
+  auv5_flare: {at: datasets/universe/auv5__orange_flare__v3, names: {oflare: flare_orange}}
+  auv26_gate: {at: datasets/universe/auv26__combined_sauvc_gate__v2, names: {gate: gate, auv-gate-2025: gate}}
+  water_drum: {at: datasets/universe/jiyas-workspace__water_drum__v7, names: {drum: drum}}
+  tmrt: {at: datasets/universe/tmrt-56ajx__tmrt_sauvc__v1, names: {drum: drum, ball: ball, gate: gate, flare: flare}}
+  qualification: {at: datasets/universe/auv-project__qualification_gate__v9, names: {QUALIFICATION-GATE: gate}, share: 0.04}     # one gate through a fisheye
+  rov: {<<: *mecatron, at: datasets/universe/rov-bhxoj__sauvc-bpyff__v1, share: 0.06, complete: true}       # mostly drawn
+  gates_8juzx: {at: datasets/universe/underwater-gate-detection__gate-detection-8juzx__v2, names: {Red Tub: drum, Blue Tu: drum, Gate: gate}}
+  murky_gate: {at: datasets/universe/ifrah-andleeb__gate-detect-auv__v6, names: {Gate: gate}, share: 0.01}
+  empty: {at: datasets/empty, order: [], names: {}, complete: true}     # frames of our own films with no prop of SAUVC's in them
   simulator:             # drawn by arati_sim (tools/score_detector.py): every prop, light and floor we can vary
     at: holdout/three_sources/sim
     order: [gate, qual_gate, flare_orange, flare_red, flare_yellow, flare_blue, drum_red, drum_blue]
     names: {gate: gate, qual_gate: gate, flare_orange: flare_orange, flare_red: flare, flare_yellow: flare, flare_blue: flare, drum_red: drum, drum_blue: drum}
-    share: 0.12          # of the pack at most: it teaches shape and range, not what real water looks like
+    complete: true
+    share: 0.10          # of the pack at most: it teaches shape and range, not what real water looks like

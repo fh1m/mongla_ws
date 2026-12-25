@@ -292,6 +292,28 @@ def calib_frames(n: int, imgsz: int, seed: int = 0, roots=(), exclude=()):
     return arr
 
 
+def calib_pictures(folder, n: int, imgsz: int, seed: int = 0):
+    """n pictures of a training set (training/pack.py), set as the vehicle sets a frame: whole, in a grey square.
+
+    What the chip's scales should be taken from is what the model was taught on, props and all. Films of
+    another season show it water and few of its props.
+    """
+    import cv2
+    import numpy as np
+    found = sorted(p for p in pathlib.Path(folder).rglob('*') if p.suffix.lower() in ('.jpg', '.png'))
+    if len(found) < n:
+        raise SystemExit(f'[hailo] REFUSING: {len(found)} pictures under {folder}, {n} wanted')
+    out = np.full((n, imgsz, imgsz, 3), 114, np.uint8)
+    for k, p in enumerate(random.Random(seed).sample(found, n)):
+        im = cv2.imread(str(p))[..., ::-1]
+        s = imgsz / max(im.shape[:2])
+        im = cv2.resize(im, (round(im.shape[1] * s), round(im.shape[0] * s)))
+        y, x = (imgsz - im.shape[0]) // 2, (imgsz - im.shape[1]) // 2
+        out[k, y:y + im.shape[0], x:x + im.shape[1]] = im
+    print(f'[hailo] calibration: {n} pictures of {len(found)} under {folder}')
+    return out
+
+
 DFC_MIN_CALIB = 1024
 _DOWNGRADE = re.compile(r'Reducing optimization level to (\d+)')
 
@@ -406,6 +428,10 @@ def main() -> int:
                     help='a footage folder to calibrate on, repeatable (default: '
                          'the archive). Name the current season\'s water: the '
                          'models compiled are that season\'s')
+    ap.add_argument('--calib-pictures', type=pathlib.Path, metavar='PACK',
+                    help='calibrate on the training pictures of a pack (training/pack.py) instead of films')
+    ap.add_argument('--har-only', action='store_true',
+                    help='stop after the optimise: enough for training/chip.py to score it')
     ap.add_argument('--allow-reduced-optimization', action='store_true',
                     help='proceed below 1024 frames; the HEF will have '
                          'corrupted scores and must not be deployed')
@@ -443,6 +469,8 @@ def main() -> int:
     pt = (pathlib.Path(a.models) / f'{a.model}.pt').resolve()   # before the chdir below
     if not pt.exists():
         raise SystemExit(f'[hailo] no checkpoint {pt}')
+    if a.calib_pictures:
+        a.calib_pictures = a.calib_pictures.expanduser().resolve()
     out = pathlib.Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     # The DFC writes its logs (acceleras.log, allocator.log, hailo_sdk.*.log)
@@ -510,8 +538,8 @@ def main() -> int:
         print('[hailo] WARNING: REDUCED OPTIMIZATION requested. This HEF will have '
               'corrupted scores. Do not deploy it.')
 
-    frames = calib_frames(a.calib_frames, a.imgsz, roots=a.calib_root,
-                          exclude=a.verify_clip)
+    frames = (calib_pictures(a.calib_pictures / 'images/train', a.calib_frames, a.imgsz) if a.calib_pictures
+              else calib_frames(a.calib_frames, a.imgsz, roots=a.calib_root, exclude=a.verify_clip))
     gpu = _gpu_visible()
     before = downgrade_reasons(frames=len(frames), gpu=gpu)
     if before and not a.allow_reduced_optimization:
@@ -551,14 +579,19 @@ def main() -> int:
                          'compiled: ' + '; '.join(after))
     opt = out / f'{a.model}_optimized.har'
     runner.save_har(str(opt))
+    (out / f'{a.model}.yaml').write_text(pt.with_suffix('.yaml').read_text())       # chip.py needs the names
     print(f'[hailo] optimised -> {opt.name}')
+    if a.har_only:
+        return 0
 
     # The optimised model against its own float self, on frames it was not
     # calibrated on -- the second, independent observation.
     import numpy as np
     from hailo_int8_shift import frames as clip_frames, int8_vs_fp
     held = (np.concatenate([clip_frames(c, 100, a.imgsz) for c in a.verify_clip])
-            if a.verify_clip else held_out_frames(a.imgsz, a.calib_root))
+            if a.verify_clip else
+            calib_pictures(a.calib_pictures / 'images/val', 256, a.imgsz).astype('float32') if a.calib_pictures
+            else held_out_frames(a.imgsz, a.calib_root))
     shift = int8_vs_fp(runner, held)
     print(f'[hailo] INT8 vs float on {len(held)} held-out frames: n={shift["n"]} '
           f'median {shift["median"]:+.3f} p90 {shift["p90"]:+.3f}')
