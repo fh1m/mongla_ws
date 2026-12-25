@@ -114,8 +114,8 @@ def with_day(sources: dict, folder: pathlib.Path, classes, times=2) -> dict:
 
 
 def exams() -> list:
-    from judge import exam_pictures
-    return [p for s in yaml.safe_load((HERE / 'sets.yaml').read_text())['judged'].values() for p in exam_pictures(s)]
+    from exam import pictures_of
+    return [p for s in yaml.safe_load((HERE / 'sets.yaml').read_text())['judged'].values() for _, p in pictures_of(s)]
 
 
 def pack(mix: dict, out: pathlib.Path, size: int, apart: int, workers: int, sources=None, judged=()) -> dict:

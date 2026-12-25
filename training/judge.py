@@ -1,32 +1,33 @@
 #!/usr/bin/env python3
-"""Score any detector on the same real pictures: ours or another team's, .pt or .onnx.
+"""Score any detector on the frozen exam (exam.py), ours or another team's, .pt or .onnx, and say how sure that is.
 
-    training/judge.py runs/v8n/weights/best.pt other_team.onnx
-    training/judge.py --self-test           # a perfect model scores 1, a blind one 0
-    training/judge.py --table               # every score so far, best first
+    training/judge.py runs/NAME/weights/last.pt other_team.onnx
+    training/judge.py NEW.pt --against OLD.pt     # better, worse, or cannot tell
+    training/judge.py --table                     # every score on the exam that counts now, best first
+    training/judge.py --self-test
 
-What counts is `sets.yaml`: pools no model of ours has seen. For each kind of prop it gives AP50,
-the share found at the bar with how many false boxes come along, and whether the colour was right.
-A flare is thin, and teams box it with or without its foot, so its overlap is taken over the smaller
-box. Every score is a line of `scores.jsonl`, which the monitor shows.
+AP50 for each prop in each pool, and their mean, with the interval that 95 of 100 draws of the scenes fall in. Two models are
+compared on the same draws, so what is hard for both does not hide the difference. What a mission feels is said beside it:
+the share of props found at the bar where the model makes up one box in ten pictures, far, middling and near.
+A flare is thin, and teams box it with or without its foot, so its overlap is taken over the smaller box.
+What each model said is kept (`answers/`), so a better way of scoring needs no model run again.
 
 Only load a .pt you trained: it can run code when it is opened. Another team's model comes as .onnx.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import pathlib
-import random
-import re
 import sys
 
 import cv2
 import numpy as np
 import yaml
 
-from common import DATA, HERE, KINDS, RUNS, boxes, coarse, colour, label_of, orange, pictures
+from common import KINDS, RUNS, coarse, colour, orange
 
-BAR, OVERLAP = 0.25, 0.5
+OVERLAP, QUIET = 0.5, 0.1
 
 
 class Onnx:
@@ -82,24 +83,6 @@ class Torch:
         return [[(self.names[int(c)], s, b) for c, s, b in zip(r.cls.tolist(), r.conf.tolist(), r.xyxy.cpu().numpy())] for r in out]
 
 
-def exam_pictures(s) -> list:
-    from library_root import library
-    root = DATA / s['at'] if 'at' in s else library(*s['library'].split('/'))
-    return [p for w in s.get('within', ['.']) for p in pictures(pathlib.Path(root) / w)
-            if not any(re.search(q, p.name) for q in s.get('without', []))]
-
-
-def judged(per=300) -> dict:
-    """name: [(picture, [(class name, box in shares)])], the same ones every time."""
-    out = {}
-    for name, s in yaml.safe_load((HERE / 'sets.yaml').read_text())['judged'].items():
-        found = [p for p in exam_pictures(s) if not s['names'] or label_of(p).exists()]
-        random.Random(1).shuffle(found)
-        out[name] = [(p, [(s['names'][c], b) for c, *b in boxes(label_of(p)) if c < len(s['names']) and s['names'][c]])
-                     for p in found[:per]]
-    return out
-
-
 def overlap(a, b, thin):
     wide = max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
     size = [(x[2] - x[0]) * (x[3] - x[1]) for x in (a, b)]
@@ -109,111 +92,264 @@ def overlap(a, b, thin):
     return min(tall, wide / max(min(size), 1e-9))
 
 
-def average_precision(marks, truths) -> float:
-    if not truths:
-        return float('nan')
-    good = np.cumsum([ok for _, ok in sorted(marks, reverse=True)])
-    precise = np.maximum.accumulate((good / np.arange(1, len(good) + 1))[::-1])[::-1] if len(good) else np.zeros(0)
-    return float(np.interp(np.linspace(0, 1, 101), good / truths, precise, right=0.0).mean()) if len(good) else 0.0
+def compare(got, truth, size) -> dict:
+    """One picture's answer against what is in it: for each kind the marks `(score, right, how tall)`, and how tall each prop is."""
+    got = sorted(got, key=lambda g: -g[1])
+    got = [(n if coarse(n) or not orange(n) else 'flare_orange', s, np.asarray(b, float)) for n, s, b in got]
+    out, told, named = {}, [], []
+    for kind in KINDS:
+        left = [(n, np.array(b) * size) for n, b in truth if coarse(n) == kind]
+        tall = [(b[3] - b[1]) / size[1] for _, b in left]
+        marks = []
+        for name, s, at in (g for g in got if coarse(g[0]) == kind):
+            near = [overlap(at, b, kind == 'flare') for _, b in left]
+            k = int(np.argmax(near)) if near else -1
+            ok = k >= 0 and near[k] >= OVERLAP
+            marks.append((round(float(s), 4), int(ok), round(float((at[3] - at[1]) / size[1]), 4)))
+            if ok:
+                is_, b = left.pop(k)
+                marks[-1] = (*marks[-1][:2], round(float((b[3] - b[1]) / size[1]), 4))
+                if kind == 'flare':
+                    told.append((round(float(s), 4), int(orange(is_) == orange(name))))
+                if colour(is_) and colour(name):
+                    named.append((round(float(s), 4), int(colour(is_) == colour(name))))
+        out[kind] = dict(marks=marks, props=[round(float(t), 4) for t in tall])
+    return dict(kinds=out, told=told, named=named)
 
 
-def score(model, pool) -> dict:
-    """What `model` (frame -> [(class name, score, box in pixels)]) finds of one set."""
-    marks, truths = {k: [] for k in KINDS}, dict.fromkeys(KINDS, 0)
-    found, false, right, named = dict.fromkeys(KINDS, 0), dict.fromkeys(KINDS, 0), 0, 0
-    flares, told = 0, 0                              # the orange flare is to be kept clear of, the others touched
-    seen = 0
-    for path, truth in pool:
-        frame = cv2.imread(str(path)) if not isinstance(path, np.ndarray) else path
-        if frame is None:
-            continue
-        seen += 1
-        size = np.array([frame.shape[1], frame.shape[0]] * 2)
-        got = sorted(model(frame), key=lambda g: -g[1])
-        got = [(n if coarse(n) or not orange(n) else 'flare_orange', s, b) for n, s, b in got]
-        for kind in KINDS:
-            left = [(n, np.array(b) * size) for n, b in truth if coarse(n) == kind]
-            truths[kind] += len(left)
-            for name, s, at in (g for g in got if coarse(g[0]) == kind):
-                near = [overlap(at, b, kind == 'flare') for _, b in left]
-                k = int(np.argmax(near)) if near else -1
-                ok = k >= 0 and near[k] >= OVERLAP
-                marks[kind].append((s, ok))
-                if s >= BAR:
-                    found[kind] += ok
-                    false[kind] += not ok
-                if ok:
-                    is_, _ = left.pop(k)
-                    if s >= BAR and kind == 'flare':
-                        flares, told = flares + 1, told + (orange(is_) == orange(name))
-                    if s >= BAR and colour(is_) and colour(name):
-                        named, right = named + 1, right + (colour(is_) == colour(name))
-    return dict(pictures=seen, colour=right / named if named else None, coloured=named, told=told / flares if flares else None, flares=flares, kinds={
-        k: dict(truths=truths[k], ap=average_precision(marks[k], truths[k]), found=found[k] / truths[k] if truths[k] else None,
-                false=false[k] / max(seen, 1)) for k in KINDS})
+class Sheet:
+    """All marks of one kind in one set, ready to be scored again and again with the scenes drawn anew."""
+
+    def __init__(self, rows, kind):
+        """`rows`: `(scene, compare(...))` of every picture."""
+        marks = [(s, ok, k) for k, r in rows for s, ok, _ in r['kinds'][kind]['marks']]
+        marks.sort(key=lambda m: -m[0])
+        self.score = np.array([m[0] for m in marks])
+        self.ok = np.array([m[1] for m in marks], float)
+        self.scene = np.array([m[2] for m in marks], int)
+        n = max(k for k, _ in rows) + 1
+        self.props, self.pictures = np.zeros(n), np.zeros(n)
+        for k, r in rows:
+            self.props[k] += len(r['kinds'][kind]['props'])
+            self.pictures[k] += 1
+
+    def ap(self, times=None) -> float:
+        """AP50 with each scene counted `times[scene]` times."""
+        times = np.ones(len(self.props)) if times is None else times
+        truths = float(self.props @ times)
+        if not truths:
+            return float('nan')
+        if not len(self.ok):
+            return 0.0
+        w = times[self.scene]
+        good, all_ = np.cumsum(self.ok * w), np.cumsum(w)
+        precise = np.maximum.accumulate((good / np.maximum(all_, 1e-9))[::-1])[::-1]
+        return float(np.interp(np.linspace(0, 1, 101), good / truths, precise, right=0.0).mean())
+
+    def at(self, bar) -> tuple:
+        """The share found, and the false boxes a picture, at a bar."""
+        on = self.score >= bar
+        return (float(self.ok[on].sum() / self.props.sum()) if self.props.sum() else None), float((1 - self.ok[on]).sum() / self.pictures.sum())
 
 
-def line(where, got) -> str:
-    cells = [f'{k} AP {v["ap"]:.2f} found {v["found"]:.0%} false {v["false"]:.2f}' if v['truths'] else f'{k} false {v["false"]:.2f}'
-             for k, v in got['kinds'].items()]
-    return f'  {where:16s} {got["pictures"]:4d}  ' + ' | '.join(cells) + (f' | colour {got["colour"]:.0%} of {got["coloured"]}' if got['coloured'] else '') + (f' | orange told {got["told"]:.0%}' if got['flares'] else '')
+def sheets(kept) -> dict:
+    return {(where, kind): Sheet([(k, r) for k, r in rows], kind) for where, rows in kept['sets'].items() for kind in KINDS}
 
 
-def summary(sets) -> dict:
-    """The mean AP over every kind of every set that has it, and the false boxes a picture."""
-    ap = [v['ap'] for s in sets.values() for v in s['kinds'].values() if v['truths']]
-    return dict(ap=float(np.mean(ap)), false=float(np.mean([sum(v['false'] for v in s['kinds'].values()) for s in sets.values()])))
+def mean_ap(sheets_, draws=None) -> float:
+    ap = [s.ap(None if draws is None else draws[where]) for (where, _), s in sheets_.items() if s.props.sum()]
+    return float(np.nanmean(ap))
+
+
+def quiet_bar(sheets_, most=QUIET) -> float:
+    """The lowest bar with at most `most` false boxes a picture over the whole exam. Models are compared there: 0.25 of one
+    network is not 0.25 of another."""
+    false = np.sort(np.concatenate([s.score[s.ok == 0] for s in sheets_.values()] or [np.zeros(0)]))[::-1]
+    room = int(most * sum(s.pictures.sum() for (_, kind), s in sheets_.items() if kind == KINDS[0]))
+    return float(np.nextafter(false[room], 2)) if len(false) > room else 0.02
+
+
+def drawn(sheets_, rng) -> dict:
+    """How often each scene of each set is drawn, once over."""
+    return {where: rng.multinomial(len(s.pictures), np.ones(len(s.pictures)) / len(s.pictures)).astype(float) for (where, kind), s in sheets_.items() if kind == KINDS[0]}
+
+
+def interval(sheets_, times=400) -> tuple:
+    rng = np.random.default_rng(0)
+    return tuple(float(v) for v in np.percentile([mean_ap(sheets_, drawn(sheets_, rng)) for _ in range(times)], (2.5, 97.5)))
+
+
+def key_of(model) -> str:
+    p = pathlib.Path(model)
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:12]
+
+
+def answers(model, size=640, sealed=False, net=None) -> dict:
+    """What a model says of every picture of the exam, compared with the truth; from its file when it was asked before."""
+    from exam import load
+    exam, pools = load(sealed)
+    file = RUNS / 'answers' / f'{exam}{"_sealed" if sealed else ""}' / f'{key_of(model)}_{size}.json'
+    if file.exists():
+        return json.loads(file.read_text())
+    net = net or (Onnx(model) if str(model).endswith('.onnx') else Torch(model, size))
+    out = dict(model=str(model), exam=exam, size=net.size, sealed=sealed, sets={}, boxes={})
+    for where, pool in pools.items():
+        rows, said = [], []
+        for path, truth, scene in pool:
+            frame = cv2.imread(str(path))
+            whole = np.array([frame.shape[1], frame.shape[0]] * 2)
+            got = net(frame)
+            rows.append((scene, compare(got, truth, whole)))
+            said.append([[n, round(float(s), 3), *(round(float(v), 4) for v in np.asarray(b) / whole)] for n, s, b in got if s >= 0.1])
+        out['sets'][where], out['boxes'][where] = rows, said
+    file.parent.mkdir(parents=True, exist_ok=True)
+    part = file.with_suffix('.part')
+    part.write_text(json.dumps(out))
+    part.replace(file)
+    return json.loads(file.read_text())
+
+
+FAR = ((0.0, 0.1, 'far'), (0.1, 0.3, 'middle'), (0.3, 9.0, 'near'))        # by how tall the prop stands in the picture
+
+
+def summary(kept) -> dict:
+    """All that is said of a model: AP with its interval, and what it finds, far, middling and near, where it is quiet."""
+    s = sheets(kept)
+    bar = quiet_bar(s)
+    rows = [r for pool in kept['sets'].values() for _, r in pool]
+    size = {}
+    for low, high, name in FAR:
+        props = sum(low <= t < high for r in rows for k in KINDS for t in r['kinds'][k]['props'])
+        got = sum(ok and sc >= bar and low <= t < high for r in rows for k in KINDS for sc, ok, t in r['kinds'][k]['marks'])
+        size[name] = dict(props=props, found=got / props if props else None)
+    pairs = {k: [ok for r in rows for sc, ok in r[k] if sc >= bar] for k in ('told', 'named')}
+    sets = {}
+    for (where, kind), sh in s.items():
+        found, false = sh.at(bar)
+        sets.setdefault(where, dict(pictures=int(sh.pictures.sum()), scenes=int((sh.pictures > 0).sum()), kinds={}))['kinds'][kind] = dict(
+            truths=int(sh.props.sum()), ap=sh.ap() if sh.props.sum() else None, found=found, false=false)
+    marks = [(sc, ok) for r in rows for k in KINDS for sc, ok, _ in r['kinds'][k]['marks']]
+    sure = []
+    for low in np.arange(0, 1, .1):
+        some = [ok for sc, ok in marks if low <= sc < low + .1]
+        sure.append([round(float(low + .05), 2), len(some), float(np.mean(some)) if some else None])
+    return dict(model=kept['model'], exam=kept['exam'], sealed=kept['sealed'], size=kept['size'], ap=mean_ap(s), ap_95=interval(s), bar=bar,
+                found={k: float(np.mean([sh.at(bar)[0] for (_, kind), sh in s.items() if kind == k and sh.props.sum()])) for k in KINDS},
+                quiet=float(sum(sh.at(bar)[1] * sh.pictures.sum() for sh in s.values()) / max(1, len(rows))),
+                by_size=size, orange_told=float(np.mean(pairs['told'])) if pairs['told'] else None,
+                colour=float(np.mean(pairs['named'])) if pairs['named'] else None, sure=sure, sets=sets)
+
+
+def difference(pairs, times=1000) -> dict:
+    """The first of each pair against the second, on the same draws of scenes: `pairs` of kept answers, one pair a seed."""
+    if len({k['exam'] for p in pairs for k in p}) != 1:
+        raise SystemExit('scores of two exams do not compare')
+    both = [(sheets(a), sheets(b)) for a, b in pairs]
+    each = [mean_ap(a) - mean_ap(b) for a, b in both]
+    rng, all_ = np.random.default_rng(0), []
+    for _ in range(times):
+        d = drawn(both[0][0], rng)
+        a, b = both[rng.integers(len(both))]                    # the seed is drawn too: another training is another draw
+        all_.append(mean_ap(a, d) - mean_ap(b, d))
+    low, high = np.percentile(all_, (2.5, 97.5))
+    agree = len({np.sign(e) for e in each}) == 1
+    word = 'BETTER' if low > 0 and agree else 'WORSE' if high < 0 and agree else 'CANNOT TELL'
+    return dict(word=word, by=float(np.mean(each)), low=float(low), high=float(high), each=[float(e) for e in each], seeds=len(pairs))
+
+
+def against(pairs, size=640) -> str:
+    d = difference([(answers(a, size), answers(b, size)) for a, b in pairs])
+    alone = '' if d['seeds'] > 1 else ' ONE SEED: how much luck a training has is not in this'
+    return f'{d["word"]}, {d["by"]:+.3f} AP ({d["low"]:+.3f} to {d["high"]:+.3f}; by seed {", ".join(f"{e:+.3f}" for e in d["each"])}).{alone}'
+
+
+def tell(r) -> None:
+    print(f'{r["model"]}  {r["size"]} px, exam {r["exam"]}{" SEALED" if r["sealed"] else ""}')
+    print(f'  AP {r["ap"]:.3f} ({r["ap_95"][0]:.3f} to {r["ap_95"][1]:.3f}). At {r["bar"]:.2f} it makes up {r["quiet"]:.2f} boxes a picture and finds '
+          + ', '.join(f'{v:.0%} of {k}s' for k, v in r['found'].items()))
+    print('  by size: ' + ', '.join(f'{k} {v["found"]:.0%} of {v["props"]}' for k, v in r['by_size'].items() if v['props'])
+          + (f'; orange told {r["orange_told"]:.0%}' if r['orange_told'] is not None else '') + (f'; colour {r["colour"]:.0%}' if r['colour'] is not None else ''))
+    for where, s in r['sets'].items():
+        print(f'  {where:16s} {s["pictures"]:3d} of {s["scenes"]:3d} scenes  ' + ' | '.join(
+            f'{k} AP {v["ap"]:.2f} found {v["found"]:.0%} false {v["false"]:.2f}' if v['truths'] else f'{k} false {v["false"]:.2f}' for k, v in s['kinds'].items()))
 
 
 def self_test() -> int:
     truth = [('flare_red', (0.4, 0.2, 0.42, 0.8)), ('gate', (0.1, 0.1, 0.5, 0.6)), ('drum_blue', (0.6, 0.6, 0.8, 0.8))]
-    pool = [(np.zeros((480, 640, 3), np.uint8), truth)] * 4
-    size = np.array([640, 480] * 2)
-    perfect = score(lambda f: [(n, 0.9, np.array(b) * size) for n, b in truth], pool)
-    blind = score(lambda f: [], pool)
-    wrong = score(lambda f: [(n.replace('red', 'blue'), 0.9, np.array(b) * size + 200) for n, b in truth], pool)
-    dyed = score(lambda f: [(n.replace('red', 'yellow'), 0.9, np.array(b) * size) for n, b in truth], pool)
-    good = (all(v['ap'] == 1.0 and v['false'] == 0 for v in perfect['kinds'].values()) and perfect['colour'] == 1.0
-            and all(v['ap'] == 0.0 for v in blind['kinds'].values())
-            and all(v['ap'] == 0.0 and v['false'] == 1 for v in wrong['kinds'].values()) and dyed['colour'] == 0.5)
-    print('self-test', 'ok' if good else 'FAIL')
-    return 0 if good else 1
+    size, rng = np.array([640, 480] * 2), np.random.default_rng(1)
+    box = {n: np.array(b) * size for n, b in truth}
+
+    def kept(find, make_up=0.0, seed=2, scenes_=60):
+        r = np.random.default_rng(seed)
+        rows = []
+        for k in range(scenes_):
+            for _ in range(2):
+                got = [(n, .5 + .4 * r.random(), b) for n, b in box.items() if r.random() < find]
+                got += [('gate', .3 + .4 * r.random(), box['gate'] + 300)] if r.random() < make_up else []
+                rows.append((k, compare(got, truth, size)))
+        return dict(model='x', exam='e', sealed=False, size=640, sets={'pool': rows}, boxes={})
+    bad = []
+    if mean_ap(sheets(kept(1.0))) != 1.0:
+        bad.append('a perfect model is not')
+    if mean_ap(sheets(kept(0.0))) != 0.0:
+        bad.append('a blind one scores')
+    dyed = compare([('flare_yellow', .9, box['flare_red'])], truth, size)
+    if dyed['named'] != [(0.9, 0)]:
+        bad.append('a wrong colour is not seen')
+    if difference([(kept(.9), kept(.6, seed=3)), (kept(.9, seed=4), kept(.6, seed=5))], 200)['word'] != 'BETTER':
+        bad.append('a far better model is not told')
+    if difference([(kept(.8, seed=k), kept(.8, seed=k + 9)) for k in (11, 12)], 200)['word'] != 'CANNOT TELL':
+        bad.append('two of a kind are told apart')
+    one = kept(.8)
+    copies = dict(one, sets={'pool': [(0, r) for _, r in one['sets']['pool']]})
+    if not interval(sheets(copies), 50)[1] - interval(sheets(copies), 50)[0] < interval(sheets(one), 200)[1] - interval(sheets(one), 200)[0]:
+        bad.append('one scene should give no spread at all, since it says nothing of another')
+    noisy = summary(kept(.9, make_up=.8))
+    if not (noisy['quiet'] <= QUIET + .01 and rng is not None):
+        bad.append(f'the quiet bar is not quiet: {noisy["quiet"]}')
+    print('self-test', 'ok' if not bad else f'FAIL: {bad}')
+    return bool(bad)
 
 
-def table() -> None:
-    rows = [json.loads(r) for r in (RUNS / 'scores.jsonl').read_text().splitlines()]
-    for r in sorted({r['model']: r for r in rows}.values(), key=lambda r: -r['ap']):
-        print(f'{r["ap"]:.3f} AP  {r["false"]:.2f} false a picture  {r["model"]}')
+def table(sealed=False) -> list:
+    """The newest score of every model on the exam that counts now, best first."""
+    from exam import LOCK
+    now = yaml.safe_load(LOCK.read_text())['exam']
+    file = RUNS / 'scores.jsonl'
+    rows = [json.loads(r) for r in file.read_text().splitlines()] if file.exists() else []
+    return sorted({r['model']: r for r in rows if r.get('exam') == now and r.get('sealed', False) == sealed}.values(), key=lambda r: -r['ap'])
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('models', nargs='*')
     ap.add_argument('--size', type=int, default=640, help='the input a .pt is run at')
-    ap.add_argument('--per', type=int, default=300, help='pictures of each set, at most')
+    ap.add_argument('--against', help='another model: which is better, and is that sure')
+    ap.add_argument('--open-sealed', metavar='WHY', help='the sealed sets, for a model about to go on the vehicle; written down')
     ap.add_argument('--table', action='store_true')
     ap.add_argument('--self-test', action='store_true')
     a = ap.parse_args()
     if a.self_test:
         return self_test()
     if a.table:
-        table()
+        for r in table():
+            print(f'{r["ap"]:.3f} ({r["ap_95"][0]:.3f} to {r["ap_95"][1]:.3f})  gate {r["found"]["gate"]:.0%} flare {r["found"]["flare"]:.0%} drum {r["found"]["drum"]:.0%} at {r["quiet"]:.2f} false  {r["model"]}')
         return 0
     if not a.models:
         ap.error('name a model')
     RUNS.mkdir(parents=True, exist_ok=True)
-    pools = judged(a.per)
+    now = datetime.datetime.now().isoformat(timespec='seconds')
+    if a.open_sealed:
+        with open(RUNS / 'sealed.jsonl', 'a') as f:
+            f.write(json.dumps(dict(at=now, models=a.models, why=a.open_sealed)) + '\n')
     for m in a.models:
-        net = Onnx(m) if m.endswith('.onnx') else Torch(m, a.size)
-        sets = {}
-        print(f'{m}  {net.size} px')
-        for where, pool in pools.items():
-            sets[where] = score(net, pool)
-            print(line(where, sets[where]), flush=True)
-        row = dict(model=m, size=net.size, at=datetime.datetime.now().isoformat(timespec='seconds'), sets=sets, **summary(sets))
+        if a.against:
+            print(f'{m} against {a.against}: {against([(m, a.against)], a.size)}')
+            continue
+        row = dict(summary(answers(m, a.size, bool(a.open_sealed))), at=now)
+        tell(row)
         with open(RUNS / 'scores.jsonl', 'a') as f:
             f.write(json.dumps(row) + '\n')
-        print(f'  all: AP {row["ap"]:.3f}, {row["false"]:.2f} false a picture', flush=True)
     return 0
 
 
