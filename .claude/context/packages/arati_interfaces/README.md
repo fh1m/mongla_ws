@@ -94,7 +94,7 @@ suppresses values it cannot stand behind rather than sending a plausible number.
 | `msg/TargetPose.msg` | the pose of a recognised prop |
 | `msg/TargetContours.msg` | outlines from segmentation |
 | `msg/TargetCorrespondences.msg` | image points matched to model points, for pose solving |
-| `srv/Helm.srv` | an operator's browser to Batighor's helm: take, give or release the pilot token, send a verb, start or abort a mission. Not on the mission path: it ends in a `Move` goal like any other ([`arati_batighor`](../arati_batighor/README.md)) |
+| `srv/Operate.srv` | an operator's browser to Batighor: say who is here, send a verb, start or abort a mission. Not on the mission path: it ends in a `Move` goal like any other ([`arati_batighor`](../arati_batighor/README.md)) |
 | `msg/FloorHeading.msg` | a heading read off the pool floor (tile grid or lane line), stamped with its camera frame so localization can replay it there (BUGS B-91) |
 
 ---

@@ -179,7 +179,7 @@ Default allowlist: `state`, `imu_rates`, `move` action feedback/status, and per-
 finalizes the bag. Override the parent dir with `ARATI_RUN_DIR`.
 
 **Replay-to-tune loop:** `replay` a bag → run `vision_display` or Foxglove against it →
-`ros2 param set /arati_detector_forward conf 0.45` (or the settings in Batighor's helm
+`ros2 param set /arati_detector_forward conf 0.45` (or the settings in Batighor's **Detectors**
 panel, closed while a mission runs) and watch the effect — all on the
 bench, no pool. (The control loop needs the manager+MAVLink; **detection/vision tuning**
 is what replays cleanly.)

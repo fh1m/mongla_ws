@@ -231,11 +231,11 @@ surface command under power have not. **Keep a person on the kill switch.**
 
 | | keys or command | what it does |
 |---|---|---|
-| **tmux** | <kbd>`</kbd> <kbd>1</kbd> .. <kbd>4</kbd> (or <kbd>Alt</kbd>+<kbd>1</kbd> .. <kbd>4</kbd>) | helm (dashboard and shell), raw manager output, the bag, a spare shell |
+| **tmux** | <kbd>`</kbd> <kbd>1</kbd> .. <kbd>4</kbd> (or <kbd>Alt</kbd>+<kbd>1</kbd> .. <kbd>4</kbd>) | drive (dashboard and shell), raw manager output, the bag, a spare shell |
 | | <kbd>`</kbd> <kbd>L</kbd> · <kbd>`</kbd> <kbd>X</kbd> · <kbd>`</kbd> <kbd>[</kbd> | the manager's log · the last blackbox · copy mode (<kbd>v</kbd>, <kbd>y</kbd>, or drag): it lands on your own clipboard, over ssh or in Batighor |
 | | <kbd>`</kbd> <kbd>d</kbd> | leave it running; `arati-up` brings you back |
 | | <kbd>`</kbd> <kbd>&#124;</kbd> · <kbd>`</kbd> <kbd>-</kbd> · <kbd>`</kbd> <kbd>z</kbd> | split beside, split below, zoom a pane |
-| | <kbd>`</kbd> <kbd>C</kbd> · <kbd>`</kbd> <kbd>B</kbd> · <kbd>`</kbd> <kbd>M</kbd> · <kbd>`</kbd> <kbd>h</kbd> | popups over the helm: can it arm, the board raw, the missions, the key card. The bar shows ● REC while the bag records |
+| | <kbd>`</kbd> <kbd>C</kbd> · <kbd>`</kbd> <kbd>B</kbd> · <kbd>`</kbd> <kbd>M</kbd> · <kbd>`</kbd> <kbd>h</kbd> | popups over it: can it arm, the board raw, the missions, the key card. The bar shows ● REC while the bag records |
 | | <kbd>`</kbd> <kbd>`</kbd> | a literal backtick |
 | **stack** | `arati-up` · `arati-down` · `arati-restart` | start (or reopen) and record · stop · both, into a new run folder |
 | | `arati-check` | can it arm: every subsystem graded, trial settings named |
@@ -379,7 +379,7 @@ python3 tools/pool/batighor_desktop.py kutum.local --god        # god mode: came
 
 | tab | for |
 |---|---|
-| **Helm** | take the helm (your name, **Request**), send a verb, pick a mission and **Start** |
+| **Drive** | type your name, send a verb, pick a mission and **Start** |
 | **Terminal** | the same tmux session as `ssh`: every command in this README, typed in the app (Ctrl+Shift+C/V copies) |
 | **Health** | the board's grades, **Hull** (pressure inside, change since sealed, leak, kill, packs) and Kutum |
 | **Recording** | what the session bag holds; tick a mission for the blackbox |
@@ -492,7 +492,7 @@ mission my_route --countdown 0              # 0 = no countdown, the tether stays
 
 Ctrl-C ends it early: it surfaces, then disarms; a second Ctrl-C disarms at once.
 
-**Or from Batighor:** the **Helm** tab, type your name, **Request**, pick the mission, **Start**
+**Or from Batighor:** the **Drive** tab, type your name, pick the mission, **Start**
 (**Abort** ends it the same way). The **Mission** tab then shows its text, intent and verbs.
 
 ### 8. Run it untethered, with the countdown
@@ -1207,7 +1207,7 @@ and where it is done:
 | start the stack | **Terminal** tab | `arati-up` (once per boot; it reopens the same session) |
 | can it arm? | **Terminal** | `arati-check`: every FAIL fixed, trial settings named |
 | dry and wet checks | **Bondor** (TCP `10.42.0.2:5760`), then closed | health, kill CUT/CLEAR, motors one by one, zero depth |
-| one verb at a time | **Helm** tab, or **Terminal** | `arati arm`, `arati set_depth --target -0.4` |
+| one verb at a time | **Drive** tab, or **Terminal** | `arati arm`, `arati set_depth --target -0.4` |
 | watch it | **Cockpit**, **Health**, **Thrust** | depth, heading, packs, ESC speeds and temperatures |
 | the mission | **Terminal** | `mission my_route --dry-run`, then `mission my_route --countdown 0` |
 | stop | the pinned keys | STOP, SURFACE, DISARM, on every tab |
@@ -1231,10 +1231,10 @@ answer different questions, and neither commits to the other's repository.
 
 **One console, fifteen tabs**: Cockpit, Terminal (the `arati-up` tmux session, for work
 at the shell), Recording (record any profile in any format, and tick which missions keep a
-blackbox), Mission, Helm, Navigation, Vision, Flow, Thrust, Health, Link, Log, Files, Tune and
+blackbox), Mission, Drive, Navigation, Vision, Flow, Thrust, Health, Link, Log, Files, Tune and
 Inspect, with a status strip over all of them. Calibrate is in the layout menu.
 With a second screen under the first, the pilot console keeps the pictures and the keys above
-and the vehicle's vitals below. The helm takes a verb typed whole, in the `arati` CLI's
+and the vehicle's vitals below. Drive takes a verb typed whole, in the `arati` CLI's
 grammar. Mission shows what the vehicle is trying to do against where it is, Files shows the
 missions and the deck as Kutum holds them (read only), and the pool, the props and the hull
 are one 3D scene.

@@ -496,7 +496,8 @@ def test_a_named_operator_records_from_a_browser_and_the_bag_is_closed(rig, tmp_
     assert r.ok, r.message
     assert _until(lambda: states and (states[-1].get('recording') or {}).get('now'), 5.0)
     assert not call('raf', 'record', cmd='start', fields_json='{}').ok    # one at a time
-    time.sleep(2.0)
+    assert _until(lambda: list((tmp_path / 'run').glob('rec-telemetry-*/*.mcap'))
+                  or list((tmp_path / 'run').glob('rec-telemetry-*/*.db3')), 30.0)     # it has begun to write
     r = call('ana', 'record', cmd='stop')
     assert r.ok and 'stopped' in r.message, r.message
     bags = list((tmp_path / 'run').glob('rec-telemetry-*/metadata.yaml'))

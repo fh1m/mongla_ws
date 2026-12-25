@@ -671,7 +671,7 @@ def test_a_calibration_button_outlives_the_states_that_follow_it():
             'setAttribute(){},addEventListener(){},querySelector(){return null}}}'
             'globalThis.Node=function(){};'
             'const document={createElement:E,querySelector:()=>true,head:{append(){}}};'
-            f'const localStorage={{getItem:()=>"{kept}",setItem(){{}}}};')
+            'const localStorage={getItem:()=>"ana",setItem(){}};')
     pre = 'const module={exports:{}};const THEME_CSS="";'
     probe = ('\nconst ctx={panelElement:{append(){}},subscribe(){},watch(){},callService(){}};'
              'const lib=[{file:"pi_downward_water.yaml",medium:"water",width:640,height:480,'

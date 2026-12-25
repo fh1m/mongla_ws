@@ -12,7 +12,7 @@ never seen this codebase can find where a thing lives and how to run it.
 | [`arati_vision`](arati_vision/README.md) | 27k | 1219 | Cameras, the Hailo detector, tracking and the visual lock, optical flow, optics and calibration, the mission console. |
 | [`arati_localization`](arati_localization/README.md) | 4.5k | 348 | Where the vehicle is: the invariant filter, replay of late measurements, course priors, the heading anchor and prop fixes. |
 | [`arati_planner`](arati_planner/README.md) | 7.3k | 338 | The mission language, the CLI, the missions and the state machines. |
-| [`arati_interfaces`](arati_interfaces/README.md) | — | — | The messages. Every command is one action (`Move`) and the vehicle's state one topic (`AratiState`); the other messages carry safety, localization, perception and link telemetry, and `Helm.srv` is the operator center's helm. The list is `src/arati_interfaces/CMakeLists.txt`. |
+| [`arati_interfaces`](arati_interfaces/README.md) | — | — | The messages. Every command is one action (`Move`) and the vehicle's state one topic (`AratiState`); the other messages carry safety, localization, perception and link telemetry, and `Operate.srv` is how a browser drives. The list is `src/arati_interfaces/CMakeLists.txt`. |
 | [`arati_runtime`](arati_runtime/README.md) | 0.6k | — | How every node runs: executor and clean Ctrl-C, dying with the launch, `bringup.yaml` parameters and launch defaults, restarts, realtime priority. Imports nothing from Arati. |
 | [`arati_batighor`](arati_batighor/README.md) | 0.3k | 15 | Batighor, the lighthouse: the operator center. Serves Lichtblick from Kutum, connected to the vehicle and opened on our layouts. |
 
