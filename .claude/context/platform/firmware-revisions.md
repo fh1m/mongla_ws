@@ -266,3 +266,10 @@ The wire did not change. Flown in the simulator; not run on a board.
 
 Below 29 the host refuses such a move, and `through`, `touch` and `over` steer on the picture. `bringup_check` warns below it. The floor stays 20.
 Flown in the simulator; not run on a board.
+
+## Revision 30 (srot-control-board, 2026-12-25)
+
+- **30**: `SROT_MOVE` type 11 with a standoff under 1 m stops above the thing and ends there REACHED, on what is remembered of its place: right above it no direction
+  to it is asked for, and its place may be unsure by 0.4 m. The camera below goes on from there. On 29 such a move with the bow on the thing ended "lost".
+
+`vision.over` needs it. `bringup_check` warns below it. The floor stays 20. Flown in the simulator; not run on a board.

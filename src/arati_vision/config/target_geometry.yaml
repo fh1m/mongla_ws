@@ -142,6 +142,7 @@ sauvc:
     # solver's ambiguity gate is what catches an over-oblique view.
     width_m: 0.60
     boxes: diameter
+    mouth_m: 0.30         # over the floor. From above a round thing: placed by one edge of it (box_place.round_below)
     source: "SAUVC rulebook, target acquisition task"
   drum_blue:       *drum
   drum_red_pinger: *drum

@@ -770,7 +770,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 29
+FW_BEHAVIOUR_REV = 30
 
 # From this revision the board scales a pilot's MANUAL_CONTROL by the live gain and
 # takes ours (SOURCE_SYSID / SOURCE_COMPID) as sent (firmware manual_axes.h, gainFor).
@@ -816,7 +816,8 @@ PAST_MAX_M = 3.0
 KEEP_CLEAR_FROM = 200
 # What the shipped missions are flown with: they pass a gate and go into a pole in one move of the board's. With an earlier
 # board those steer on the picture instead, and measured legs end worse (rev 28): bringup_check warns, nothing is refused.
-MISSIONS_REV = PAST_MIN_BEHAVIOUR_REV
+# Rev 30 stops above a drum the camera ahead lost metres before.
+MISSIONS_REV = 30
 
 # NOT raised 15 -> 16. What rev 16 changes for a move this host sends is the
 # arc, which is gated on its own above, and a relative turn past 180 degrees,

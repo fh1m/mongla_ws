@@ -103,10 +103,10 @@ def _above(cx, cy, height=1.2, roll=0.0, pitch=0.0):
     n.fc.get_attitude = lambda: {'roll': roll, 'pitch': pitch}
     if height:
         n._on_floor_height(SimpleNamespace(range=height))
-    return n, n.see(('drum_blue', cx, cy, 200.0, 200.0, 0.9))
+    return n, n.see(('bin', cx, cy, 200.0, 200.0, 0.9))
 
 
-def test_a_drum_seen_from_above_is_told_as_the_place_it_stands():
+def test_a_thing_seen_from_above_is_told_as_the_place_it_stands():
     _, ((s, _),) = _above(640.0 + 250, 360.0 - 100)          # right of the middle, and near the top
     assert s.placed and s.right == pytest.approx(0.30) and s.ahead == pytest.approx(0.3 + 0.12)
 
@@ -117,6 +117,31 @@ def test_the_lean_of_the_hull_is_taken_out():
     assert s.ahead == pytest.approx(0.3, abs=1e-6) and s.right == pytest.approx(0.0, abs=1e-6)
     _, ((s, _),) = _above(640.0 + F * math.tan(math.radians(4)), 360.0, roll=4.0)
     assert s.right == pytest.approx(0.0, abs=1e-6)
+
+
+def _drum_box(ahead, right, height, roll, pitch):
+    """The box of a drum's rim (0.3 m over the floor, 0.3 m of radius), drawn by turning its points into the picture, and cut by it."""
+    cr, sr, cp, sp = (f(math.radians(a)) for a in (roll, pitch) for f in (math.cos, math.sin))
+    xs, ys = [], []
+    for k in range(180):
+        x, y, z = ahead + .3 * math.cos(k * math.pi / 90), right + .3 * math.sin(k * math.pi / 90), height - .3
+        x, z = x * cp - z * sp, x * sp + z * cp                # level to the hull's own axes: pitch, then roll
+        y, z = y * cr + z * sr, z * cr - y * sr
+        xs.append(640 + F * y / z)
+        ys.append(360 - F * x / z)
+    x0, x1, y0, y1 = max(min(xs), 0), min(max(xs), W), max(min(ys), 0), min(max(ys), H)
+    return ('drum_blue', (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0.9)
+
+
+@pytest.mark.parametrize('ahead, right', [(0, 0), (.2, 0), (-.35, .1), (.45, -.3), (0, .55), (-.4, -.5)])
+@pytest.mark.parametrize('roll, pitch', [(0, 0), (4, -3)])
+def test_a_drum_that_does_not_fit_the_picture_is_placed_by_the_edge_in_sight(ahead, right, roll, pitch):
+    n = _Node(medium='air')
+    n.params['vision_uplink_camera'] = 'downward'
+    n.fc.get_attitude = lambda: {'roll': roll, 'pitch': pitch}
+    n._on_floor_height(SimpleNamespace(range=1.15))             # 0.85 m over the rim: the picture is 0.61 m high there, the drum 0.60
+    (s, _), = n.see(_drum_box(ahead, right, 1.15, roll, pitch))
+    assert math.hypot(s.ahead - .3 - ahead, s.right - right) < 0.04, (s.ahead - .3, s.right)
 
 
 def test_without_a_height_nothing_is_guessed():

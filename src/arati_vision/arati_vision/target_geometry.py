@@ -328,6 +328,11 @@ def height_for(class_name: str, competition: str = '') -> float:
     return _size_for('height_m', class_name, competition)
 
 
+def mouth_for(class_name: str, competition: str = '') -> float:
+    """How far over the floor the rim of a round thing is, metres: what a camera above it boxes. NaN when it is none."""
+    return _size_for('mouth_m', class_name, competition)
+
+
 def width_for(class_name: str, competition: str = '') -> float:
     """True width in metres of what the detector boxes for `class_name`.
 

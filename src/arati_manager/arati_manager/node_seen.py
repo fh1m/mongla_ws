@@ -15,9 +15,9 @@ from arati_control import seen
 from arati_control.around import Around, Sight
 from arati_control.flow_path import heading_at
 from arati_control.motion_vision.control import EDGE_MARGIN
-from arati_vision.box_place import box_bearing, box_place, cut_off, place_below, whole_height
+from arati_vision.box_place import box_bearing, box_place, cut_off, place_below, round_below, whole_height
 from arati_vision.optics import rectifier_for
-from arati_vision.target_geometry import height_for, width_for
+from arati_vision.target_geometry import height_for, mouth_for, width_for
 
 
 FLOOR_HEIGHT_MAX_AGE_S = 1.0        # a hull at a held depth over a flat floor: it changes slowly
@@ -63,7 +63,8 @@ class SeenMixin:
         if optics is None:
             return 'no calibration (CameraInfo.k)'
         wide, tall = state.image_size()
-        whole = [b for b in boxes if not cut_off(b[1], b[3], wide, EDGE_MARGIN)]
+        # From above a round thing of a known size is placed by any edge of it.
+        whole = [b for b in boxes if (cam == 'downward' and mouth_for(b[0]) > 0.0) or not cut_off(b[1], b[3], wide, EDGE_MARGIN)]
         make = self._from_above if cam == 'downward' else self._from_behind
         made = {id(b): make(cam, optics, self.arati.seen.number(b[0]), b) for b in whole}
         # A gate 1.5 m ahead runs out of the picture on every side: it is not missing.
@@ -230,10 +231,16 @@ class SeenMixin:
             return 'the height over the floor is not known'
         if lean is None:
             return 'the board says no attitude'
-        at = place_below(*optics, box[1], box[2], height, math.radians(lean['roll']), math.radians(lean['pitch']))
+        lens, tilt, mouth = self._lens(cam), (math.radians(lean['roll']), math.radians(lean['pitch'])), mouth_for(box[0])
+        if mouth > 0.0:
+            size = self._vision_state_for(cam, preflight=False).image_size()
+            at = round_below(*optics, box[1:5], height - mouth, *tilt, width_for(box[0]) / 2, size) if height > mouth else None
+            if at is None:
+                return 'the hull leans too far, or is down at its rim'
+            return seen.by_place(number, lens[0] + at[0], lens[1] + at[1], *at[2:])
+        at = place_below(*optics, box[1], box[2], height, *tilt)
         if at is None:
             return 'the hull leans too far'
-        lens = self._lens(cam)
         return seen.by_place(number, lens[0] + at[0], lens[1] + at[1],
                              *(BELOW_SD_M + BELOW_SD_SHARE * abs(a) for a in at))
 
