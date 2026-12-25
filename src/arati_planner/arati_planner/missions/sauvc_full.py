@@ -33,6 +33,7 @@ flow, and hold depth too.
 """
 
 import math
+import time
 
 from arati_planner.client import TaskAbandoned
 from arati_planner.missions import sauvc_navigation, sauvc_target_acquisition
@@ -47,6 +48,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_FLARE_GAIN,
     SAUVC_FLARE_LISTEN_S,
     SAUVC_FLARE_LOOK_DEG,
+    SAUVC_FLARE_PAST_M,
     SAUVC_FLARE_ROUND_DEG,
     SAUVC_FLARE_SEARCH_M,
     SAUVC_FLARE_SHORT_M,
@@ -62,7 +64,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_SEARCH_DEPTH_M,
     SAUVC_TETHER_PAUSE_S,
 )
-from arati_planner.swim import Ahead, go_near, gone_from, look_round, turn_by
+from arati_planner.swim import Ahead, go_near, gone_from, hold_place, look_round, turn_by
 
 DIVES_TO_M = -min(SAUVC_SEARCH_DEPTH_M, SAUVC_GATE_PASS_DEPTH_M, SAUVC_DRUM_HOVER_DEPTH_M,
                   SAUVC_FLARE_DEPTH_M if SAUVC_FLARES_ENABLED else 0.0)
@@ -107,6 +109,7 @@ def run(arati, log=None):
         arati.countdown(SAUVC_TETHER_PAUSE_S)
         arati.arm()
         arati.set_depth(SAUVC_SEARCH_DEPTH_M, timeout=30)
+        hold_place(arati)
 
         if not _navigation(arati, log):
             arati.note('remaining_tasks',
@@ -166,18 +169,20 @@ def _flares(arati, log, gate=None):
         return
     try:
         with arati.task('flares'):
-            order = arati.flare_order(timeout=SAUVC_FLARE_LISTEN_S)
-            if order is None:
-                arati.note('flares', 'no LoRa order: bumping all, no order bonus',
-                            success=False)
-                order = SAUVC_FLARE_DEFAULT_ORDER
             arati.use_camera('forward')
             arati.set_model(SAUVC_MODEL, node=_FWD)
             arati.set_depth(SAUVC_FLARE_DEPTH_M, timeout=20)
             # All of them once, from the gate, and the drum: each is then gone to, not searched for.
             arati.set_classes(_LOOKED_FOR, node=_FWD)
             course = arati.held_heading()
+            began = time.monotonic()
             look_round(arati, SAUVC_FLARE_ROUND_DEG)
+            # The order may come while it looks: what is left of the wait is waited out here.
+            order = arati.flare_order(timeout=max(1.0, SAUVC_FLARE_LISTEN_S - (time.monotonic() - began)))
+            if order is None:
+                arati.note('flares', 'no LoRa order: bumping all, no order bonus',
+                            success=False)
+                order = SAUVC_FLARE_DEFAULT_ORDER
             for colour in order:
                 cls = _FLARE_CLASS.get(str(colour).lower())
                 if cls is None:
@@ -191,14 +196,15 @@ def _flares(arati, log, gate=None):
 
 
 def in_the_band(gate):
-    """Whether a place on the map can be a flare: between the gate and the mat, and not on a wall."""
+    """Whether a place on the map can be a flare: past the gate, short of the mat, and not on a wall.
+    `gate` is where the hull stood when it was through. A gate's own post, near, has a flare's box."""
     def inside(thing):
         if gate is None:
             return True
         h = math.radians(gate.heading_deg)
         dx, dy = thing.x_m - gate.x_m, thing.y_m - gate.y_m
         ahead, right = dx * math.cos(h) + dy * math.sin(h), dy * math.cos(h) - dx * math.sin(h)
-        return -1.0 < ahead < SAUVC_FLARE_BAND_M + SAUVC_FLARE_SEARCH_M and abs(right) < SAUVC_FLARE_ASIDE_M
+        return SAUVC_FLARE_PAST_M < ahead < SAUVC_FLARE_BAND_M + SAUVC_FLARE_SEARCH_M and abs(right) < SAUVC_FLARE_ASIDE_M
     return inside
 
 

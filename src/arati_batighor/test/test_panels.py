@@ -1010,3 +1010,34 @@ def test_the_desktop_apps_theme_carries_its_fonts_inline(tmp_path):
     assert f'url("data:font/woff2;base64,{base64.b64encode(b"wOF2font").decode()}")' in css
     assert 'url("/theme/fonts/not-installed.woff2")' in css      # absent: left as it was
     assert '/theme/fonts/zed-mono-extended' not in css
+
+
+@NEEDS_NODE
+def test_the_track_panel_draws_the_map_of_the_run_where_things_stand(tmp_path):
+    js = _instruments()
+    view = js[js.index('function trackView'):js.index('// The board\'s velocity model in one line')]
+    fold = js[js.index('  Track: {'):js.index('  Hold: {')]
+    run = tmp_path / 'track.js'
+    run.write_text('''
+const HEALTH_STALE_S = 5, heard = () => 1, ageS = (at) => (at ? 0 : 99);
+const num = (v, d) => Number(v).toFixed(d), boardModelLine = () => "";
+const el = (tag, at, ...kids) => ({ tag, at, kids }), svg = el;
+''' + view + '\nconst I = {\n' + fold + '''};
+const s = {};
+const say = (topic, m) => I.Track.fold(s, topic, m);
+say("/arati/flow_path/status", { data: JSON.stringify({ samples: 9, blind_s: 0, from_start_m: 1, length_m: 1, lever_arm: "x", armed: true }) });
+say("/arati/flow_path", { point: { x: 2, y: 0 } });
+const thing = (name, x_m, y_m, sure, mark) => ({ name, x_m, y_m, sd_m: 0.1, sure, mark });
+const flat = (n) => (n && n.kids ? [n, ...n.kids.flatMap(flat)] : [n]);
+const words = () => I.Track.draw(s).flatMap(flat).filter((x) => typeof x === "string").join("|");
+const without = words();
+say("/arati/around", { data: JSON.stringify({ run: 1, things: [thing("gate", 10, 0, true, ""), thing("orange_flare", 5, 2, true, "avoid"), thing("ghost", 1, 1, false, "")] }) });
+const rings = I.Track.draw(s).flatMap(flat).filter((x) => x.tag === "circle" && x.at.fill === "none").map((x) => [x.at.cx, x.at.cy]);
+console.log(JSON.stringify({ without, words: words(), rings }));
+''')
+    out = json.loads(subprocess.run(['node', str(run)], capture_output=True, text=True, check=True).stdout)
+    assert 'no /arati/around' in out['without']
+    assert 'gate' in out['words'] and 'orange_flare (avoid)' in out['words'] and 'ghost' not in out['words']
+    assert '2 things on the map, 1 not sure' in out['words']
+    # North is up and east to the right: 10 m ahead fills the half width.
+    assert out['rings'] == [[100, 10], [118, 55]]

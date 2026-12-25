@@ -48,7 +48,7 @@ import cv2                                                      # noqa: E402
 cv2.setNumThreads(0)
 from pymavlink import mavutil                                   # noqa: E402
 
-from arati_control.bearing import (                            # noqa: E402
+from bearing import (                            # noqa: E402
     BearingFilter, bearing_from_pixels)
 from arati_control.fc import srot_protocol as sp               # noqa: E402
 from arati_control.fc.port_guard import PortGuard              # noqa: E402

@@ -2,7 +2,7 @@
 
 Why alpha-beta and not an EMA, once, here
 ------------------------------------------
-Measured on this vehicle's own bearing stream (see `bearing.BearingFilter`),
+Measured on this vehicle's own bearing stream (see `tools/bench/bearing.py`, `BearingFilter`),
 against real detector noise plus a 30 deg/s slew:
 
     filter            jitter    reduction   lag

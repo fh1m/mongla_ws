@@ -235,6 +235,7 @@ is how `recommend()` happened.
 - [162. A SPEED IS NEVER A TILE OFF: TWO PICTURES CLOSE TOGETHER SAY WHICH TILE IT WAS (2026-12-24)](#162-a-speed-is-never-a-tile-off-two-pictures-close-together-say-which-tile-it-was-2026-12-24)
 - [163. A DARK SHEET ON THE FLOOR, READ BY ITS CREASES, AND A CROSSING THAT GREW (2026-12-24)](#163-a-dark-sheet-on-the-floor-read-by-its-creases-and-a-crossing-that-grew-2026-12-24)
 - [164. Speed and height over any floor, in any light (2026-12-24)](#164-speed-and-height-over-any-floor-in-any-light-2026-12-24)
+- [165. The floor's speed beside a working detector: late, so the hull drifted (2026-12-24)](#165-the-floors-speed-beside-a-working-detector-late-so-the-hull-drifted-2026-12-24)
 <!-- contents:end -->
 
 ---

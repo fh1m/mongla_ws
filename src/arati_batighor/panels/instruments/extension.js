@@ -1572,7 +1572,11 @@ function holdView(h, age) {
 function trackView(s) {
   const st = s.st, pts = s.pts || [];
   if (!st || ageS(s.stAt) > HEALTH_STALE_S) return [el("div", { class: "note" }, "no /arati/flow_path: is the downward flow running?")];
-  const xs = pts.map((p) => p[1]), ys = pts.map((p) => -p[0]);
+  // The map of the run stands on the same path: what the cameras found since the arm.
+  const m = s.map && ageS(s.mapAt) <= HEALTH_STALE_S ? s.map : null;
+  const things = m ? m.things.filter((t) => t.sure || t.mark) : [];
+  const xs = [...pts.map((p) => p[1]), ...things.map((t) => t.y_m)];
+  const ys = [...pts.map((p) => -p[0]), ...things.map((t) => -t.x_m)];
   const span = Math.max(0.5, ...xs.map(Math.abs), ...ys.map(Math.abs));
   const k = 90 / span, P = (x, y) => `${(100 + x * k).toFixed(1)},${(100 + y * k).toFixed(1)}`;
   const line = pts.map((p) => P(p[1], -p[0])).join(" ");
@@ -1586,7 +1590,14 @@ function trackView(s) {
       svg("line", { x1: 4, y1: 100, x2: 196, y2: 100, class: "divider" }),
       svg("polyline", { points: line, fill: "none", stroke: "currentColor", "stroke-width": 1.5 }),
       svg("circle", { cx: 100, cy: 100, r: 3 }),
-      svg("circle", { cx: 100 + last[1] * k, cy: 100 - last[0] * k, r: 4, class: "bad" })),
+      svg("circle", { cx: 100 + last[1] * k, cy: 100 - last[0] * k, r: 4, class: "bad" }),
+      ...things.flatMap((t) => [
+        svg("circle", { cx: 100 + t.y_m * k, cy: 100 - t.x_m * k, r: Math.max(2, t.sd_m * k), fill: "none",
+          stroke: "currentColor", "stroke-dasharray": t.mark ? "2 2" : "none", class: t.mark === "avoid" ? "bad" : "" }),
+        svg("text", { x: 104 + t.y_m * k, y: 100 - t.x_m * k, "font-size": 7, fill: "currentColor" },
+          `${t.name}${t.mark ? ` (${t.mark})` : ""}`)])),
+    el("div", { class: "note" }, m ? `${things.length} thing${things.length === 1 ? "" : "s"} on the map, ${m.things.length - things.length} not sure`
+      : "no /arati/around: the manager says nothing about what stands around"),
     el("div", { class: "note" }, `N up, half width ${num(span, 2)} m; lever arm ${st.lever_arm}${st.armed ? "" : "; disarmed"}`),
     boardModelLine(s.bv, ageS(s.bvAt)),
   ];
@@ -2016,8 +2027,12 @@ const INSTRUMENTS = {
   // camera gap shows what is holding the velocity.
   Track: {
     title: "Track",
-    topics: ["/arati/flow_path", "/arati/flow_path/status", "/arati/board_velocity/status"],
+    topics: ["/arati/flow_path", "/arati/flow_path/status", "/arati/board_velocity/status", "/arati/around"],
     fold(s, topic, m) {
+      if (topic === "/arati/around") {
+        try { s.map = JSON.parse(m.data); s.mapAt = heard(); } catch { /* keep */ }
+        return;
+      }
       if (topic === "/arati/board_velocity/status") {
         try { s.bv = JSON.parse(m.data); s.bvAt = heard(); } catch { /* keep */ }
         return;

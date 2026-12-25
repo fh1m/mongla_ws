@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'bench'))
 
-from arati_control.bearing import (          # noqa: E402
+from bearing import (          # noqa: E402
     Bearing, bearing_from_pixels,
 )
 
@@ -136,7 +136,7 @@ def test_undistortion_moves_the_edges_and_leaves_the_centre_alone():
 def test_undistort_round_trips_against_the_forward_model():
     """Apply Brown-Conrady forward, invert it, land back where you started.
     Without this the iteration could converge to something smooth and wrong."""
-    from arati_control.bearing import _undistort
+    from bearing import _undistort
     k1, k2, p1, p2, k3 = D
     for xn, yn in ((0.0, 0.0), (0.1, -0.05), (0.30, 0.17), (-0.28, 0.12)):
         r2 = xn * xn + yn * yn
@@ -151,7 +151,7 @@ def test_undistort_round_trips_against_the_forward_model():
 # --------------------------------------------------------------------------- #
 #  BearingFilter -- the properties the measurements bought
 # --------------------------------------------------------------------------- #
-from arati_control.bearing import BearingFilter        # noqa: E402
+from bearing import BearingFilter        # noqa: E402
 
 
 def _b(ax_deg, ay_deg=0.0):

@@ -500,7 +500,7 @@ def localization(v: View):
                               series('/arati/odom.twist.twist.linear.y', 'filter vy'),
                               series(f'{d}/velocity.twist.twist.linear.y', 'flow vy')))),
             (3, v('heading', plot(series('/arati/state.yaw_deg', 'board heading'),
-                                  series('/arati/state.held_yaw_deg', 'held heading', True),
+                                  series('/arati/held_heading.data', 'held heading', True),
                                   series('/arati/localization/heading.data', 'given heading',
                                          True),
                                   series(f'{d}/floor_grid_deg.heading_deg', 'grid mod 90'),
@@ -836,6 +836,7 @@ def log_(v: View):
 # What the stack publishes and no view shows, each with the reason. A topic
 # not shown and not here fails test_views: an operator cannot see it.
 NOT_SHOWN = {
+    'mark': 'a mission saying what became of a thing; the Track panel shows the mark on /arati/around',
     'image_raw': 'the raw frame; every view shows the same frame as stream/compressed',
     'image_debug': "the detector's own drawn frame; the browser draws over the camera's JPEG",
     'distance_control': 'a command to the flow distance bracket, not an observation',

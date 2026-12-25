@@ -518,7 +518,7 @@ class _VisionDSL:
                                  _one_shot)
 
     def through(self, target=None, *, width: float,
-                beyond: float = 1.0,
+                beyond: float = 1.5,
                 fill: float = 55.0,
                 err: float = 20.0,
                 speed: float = SPEED_MPS,
@@ -537,8 +537,9 @@ class _VisionDSL:
         2026-12-24). It stops where the gate fills ``fill`` % of the frame, 2.4 m from a 1.5 m
         one, centred to ``err`` px on ``lat`` alone (it keeps the heading it has: point it along
         the lane first), then goes the distance ``width`` gives, plus ``beyond``, at ``speed``
-        m/s. That is the lens's distance: the stern is 0.69 m behind it, so 1.0 beyond clears
-        by 0.31.
+        m/s. That is the lens's distance: the stern is 0.69 m behind it, and a near gate reads up to
+        0.25 m short, so 1.5 beyond clears by half a metre. With 1.0 the hull stopped between the posts
+        and turned there: seven touches (simulated board, 2026-12-25).
 
         ``clear``, a `keep_clear.KeepClear`, takes every leg round what must not be touched.
 

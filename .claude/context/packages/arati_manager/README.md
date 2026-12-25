@@ -246,6 +246,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `localization_state.py` | the manager's view of `/arati/localization/state`. |
 | `node_action.py` | The /arati/move action server: which goals run, how they stop, what they report. |
 | `node_health.py` | Is the node alive, and is the mission: the health report and the three watchdogs (executor, mission, kill switch). |
+| `node_seen.py` | What the cameras see, told to the board and put on the map of the run: every thing found, as a place. |
 | `node_setup.py` | Bringing the node up: parameters, the board link, the recorder, the preflight reads. |
 | `node_support.py` | The manager node's shared constants: one home, read by every part of the node. |
 | `node_telemetry.py` | What the node publishes about the vehicle: state, IMU, demand, and the console blocks. |

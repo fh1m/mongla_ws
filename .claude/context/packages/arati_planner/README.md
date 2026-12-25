@@ -140,6 +140,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `cli.py` | arati CLI -- argparse wrapper auto-built from `COMMANDS`. |
 | `client.py` | blocking Python API over the /arati/move ActionServer. |
 | `dry_run.py` | Run a mission's code with no vehicle: print every command it would send, in order. |
+| `dsl_around.py` | What stands around the hull, for a mission: the manager's one map of the run (`arati_control/around.py`). |
 | `dsl_cameras.py` | Which camera is live: one detector at a time, because the Hailo holds one model. |
 | `dsl_detections.py` | What the cameras see: detected(), wait_for(), where(), outline(). |
 | `dsl_detector.py` | Tuning the detectors and the manager mid-mission: models, classes, confidence, parameters. |
@@ -148,11 +149,13 @@ with no summary line shows as *(no summary)* until it gets one.
 | `dsl_position.py` | Where the vehicle is: bearings, ranges, position fixes and the fused pose. |
 | `dsl_report.py` | What a run leaves behind: vision evidence, the countdown, the scoreboard. |
 | `dsl_support.py` | What the mission DSL's parts share: parsing detection messages, and small helpers. |
+| `keep_clear.py` | Legs that go round what must not be touched: SAUVC's orange flare ends the attempt. |
 | `mission.py` | argparse runner that dispatches into missions/<name>.run. |
 | `model_context.py` | typed model/class handles for the mission DSL. |
 | `preflight.py` | Before a mission moves: does the velocity sensor have a floor, and is there a depth floor? |
 | `resilience.py` | Make a task survive its own failures. The idiom, without the tree library. |
 | `run_budget.py` | What is still worth attempting, given the clock. Effort is not points. |
+| `stand.py` | Where a thing stands, from many pictures of it laid on the path, and bringing the hull in line with it. |
 | `swim.py` | Going a distance from a mission: `swim`, a measured leg seen to its end, and `Ahead`, a search. |
 | `timed_mission.py` | Validated control-only mission files shared with the Bondor operator workflow. |
 | `vision_dsl.py` | arati.vision.* closed-loop sub-namespace (two verbs). |

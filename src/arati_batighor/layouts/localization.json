@@ -182,6 +182,12 @@
           "enabled": true
         },
         {
+          "value": "/arati/held_heading.data",
+          "label": "held heading",
+          "enabled": true,
+          "timestampMethod": "receiveTime"
+        },
+        {
           "value": "/arati/localization/heading.data",
           "label": "given heading",
           "enabled": true,
@@ -230,7 +236,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "bd8703031df7"
+    "layoutRev": "c313b0166f2b"
   },
   "userNodes": {
     "arati-detections-per-frame": {

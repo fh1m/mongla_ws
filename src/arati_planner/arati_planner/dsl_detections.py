@@ -72,6 +72,11 @@ class SeeMixin:
         self._yaw_hist = deque(maxlen=400)        # ~20 s at the 20 Hz state
         self._state_sub = node.create_subscription(
             AratiState, '/arati/state', self._on_state_yaw, 10)
+        from std_msgs.msg import Float32
+        self._held_sub = node.create_subscription(Float32, '/arati/held_heading', self._on_held_heading, 10)
+
+    def _on_held_heading(self, msg) -> None:
+        self._held_yaw = float(msg.data)
 
     def _on_state_yaw(self, msg) -> None:
         y = float(msg.yaw_deg)
@@ -79,7 +84,6 @@ class SeeMixin:
         t = float(st.sec) + float(st.nanosec) * 1e-9
         if t > 0.0:
             self._yaw_hist.append((t, y if math.isfinite(y) else None))
-        self._held_yaw = float(msg.held_yaw_deg)
 
     def _turned_since(self, camera: str) -> float:
         """Degrees the hull has turned since `camera`'s newest frame was

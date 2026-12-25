@@ -14,7 +14,7 @@ for p in ('arati_control','arati_vision'):
 import cv2; cv2.setNumThreads(0)
 import os
 from pymavlink import mavutil
-from arati_control.bearing import BearingFilter, bearing_from_pixels
+from bearing import BearingFilter, bearing_from_pixels
 from arati_control.fc import srot_protocol as sp
 from arati_control.fc.port_guard import PortGuard
 from arati_control.fc.srot_fc import SrotFC

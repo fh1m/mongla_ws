@@ -22,9 +22,11 @@ from pathlib import Path
 
 import pytest
 
-from arati_control.bearing import bearing_from_pixels
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'bench'))
+from bearing import bearing_from_pixels      # noqa: E402
 
-_CAL = (Path(__file__).resolve().parents[2] / 'arati_vision' / 'config'
+_CAL = (Path(__file__).resolve().parents[1] / 'src' / 'arati_vision' / 'config'
         / 'calibration' / 'pi_forward_1280x720.json')
 N = 1.333
 
@@ -199,7 +201,7 @@ def test_an_off_axis_corner_matches_a_ray_traced_flat_port():
     return the water angles exactly -- per-axis refraction does not.
     """
     import math
-    from arati_control.bearing import bearing_from_pixels
+    from bearing import bearing_from_pixels
     n = 1.333
     fx = fy = 851.2
     cx, cy = 640.0, 360.0

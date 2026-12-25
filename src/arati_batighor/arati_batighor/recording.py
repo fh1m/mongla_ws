@@ -30,7 +30,7 @@ from pathlib import Path
 from arati_runtime.recording import RECORD_ARGS, blackbox_list as deck_list
 
 TELEMETRY = (r'^/arati/(state|safety|imu|imu_rates|demand|command_frame|esc_rpm|esc_temp|'
-             r'board_link|thruster_pack|doing|move_report|mission_alive|mission/(line|source|task)|'
+             r'board_link|thruster_pack|held_heading|around|doing|move_report|mission_alive|mission/(line|source|task)|'
              r'move/_action/(feedback|status))$|^/(rosout|diagnostics)$')
 PROFILES = {
     'everything': list(RECORD_ARGS[:-2]),

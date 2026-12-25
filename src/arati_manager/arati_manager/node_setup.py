@@ -514,6 +514,10 @@ class SetupMixin:
         # own standard topic: a field added to AratiState left every bag
         # recorded before it undecodable (0 of 39534, 2026-11-22).
         from sensor_msgs.msg import BatteryState
+        # Beside /arati/state, whose fields the old bags fix: the heading the board holds, NaN while it holds none.
+        from std_msgs.msg import Float32
+        self._Float32 = Float32
+        self.held_heading_publisher = self.create_publisher(Float32, '/arati/held_heading', 10)
         self.thruster_pack_publisher = self.create_publisher(
             BatteryState, '/arati/thruster_pack', 10)
         # Leak, kill and the barometer, decoded once (node_telemetry.safety_of),

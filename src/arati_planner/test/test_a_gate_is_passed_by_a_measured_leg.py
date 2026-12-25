@@ -71,14 +71,15 @@ class _Hull:
 
 @pytest.fixture
 def fly(monkeypatch):
-    def _fly(hull, near=None):
+    def _fly(hull, near=None, **kw):
+        kw.setdefault('beyond', 1.0)
         near = VisionResult(True, 'ALIGNED', saw_target=True) if near is None else near
         monkeypatch.setattr(swim, 'REFUSED_FOR_S', 0.0)
         monkeypatch.setattr(swim._time, 'sleep', lambda s: None)
         monkeypatch.setattr(_VisionDSL, 'align', lambda s, *a, **k: hull.sent.append('align') or near)
         monkeypatch.setattr(_VisionDSL, 'move', lambda s, *a, **k: hull.sent.append(
             ('move', k['fwd'], k['maintain'])) or VisionResult(True, 'ESTIMATED_CROSSING'))
-        return _VisionDSL(hull).through('gate', width=1.5)
+        return _VisionDSL(hull).through('gate', width=1.5, **kw)
     return _fly
 
 
@@ -381,3 +382,11 @@ def test_a_bow_that_swings_in_front_of_the_gate_still_goes_through(fly, x_px, go
     hull = _Hull([(0, None)], seen_m=3.0)
     assert bool(fly(hull, VisionResult(False, 'DRIFTED', saw_target=True, x_px=x_px))) is goes
     assert hull.at == pytest.approx(4.0 if goes else 0.0)
+
+
+def test_as_it_ships_the_hull_can_turn_behind_a_gate_that_read_short(fly):
+    """It waited and turned between the posts, 0.3 m past them: seven touches."""
+    import inspect
+    beyond = inspect.signature(_VisionDSL.through).parameters['beyond'].default
+    lens, stern, half_hull, short = 0.30, 0.39, 0.39, 0.25      # metres; `short` is what a near gate read too near
+    assert beyond - lens - short >= max(stern, half_hull) + 0.3

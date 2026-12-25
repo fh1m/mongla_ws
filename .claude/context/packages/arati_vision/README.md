@@ -247,6 +247,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | module | what it is |
 |---|---|
 | `_text_engine.py` | TrueType text rendering engine for HUD widgets. |
+| `box_place.py` | Where the thing in a box is from the lens: its range from its known size, and its bearing. |
 | `camera_node.py` | read from a Camera and publish standard ROS image topics. |
 | `capture_metadata.py` | Capture diagnostics with explicit limits, for bag review and admission tests. |
 | `capture_roles.py` | Explicit three-camera capture requests, without borrowing old hardware profiles. |

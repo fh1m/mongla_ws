@@ -396,7 +396,7 @@ def test_a_flare_on_the_map_is_gone_to_and_marked(monkeypatch):
     assert ('mark', (7, 'done'), {}) in d.calls[k:]
 
 
-@pytest.mark.parametrize('ahead, right', [(12.0, 0.0), (3.0, 14.0), (-4.0, 2.0)])
+@pytest.mark.parametrize('ahead, right', [(12.0, 0.0), (3.0, 14.0), (-1.2, 0.8)])
 def test_a_place_on_a_wall_or_behind_the_gate_is_not_gone_to(ahead, right):
     assert not sauvc_full.in_the_band(_Travel())(_stands('flare_red', ahead, right))
     assert sauvc_full.in_the_band(_Travel())(_stands('flare_red', 4.0, 9.0))

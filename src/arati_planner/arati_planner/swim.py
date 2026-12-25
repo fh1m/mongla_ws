@@ -99,6 +99,20 @@ def gone_from(arati, mark):
     return (leg.forward_m, leg.right_m) if leg else (0.0, 0.0)
 
 
+def hold_place(arati) -> bool:
+    """POS_HOLD from here on: every move ends in it, so between two of them the hull holds its point
+    over the floor. In DEPTH_HOLD it drifted 0.6 m into a gate's post in 45 s of waiting (simulated,
+    2026-12-25). False, and nothing changed, where the board has no fresh flow to hold on."""
+    try:
+        arati.set_mode('POS_HOLD')
+        return True
+    except (MoveFailed, MoveRejected) as exc:
+        if getattr(exc, 'code_name', '') in ('ABORTED', 'PREEMPTED'):
+            raise
+        arati.log.warning(f'[SWIM ] no POS_HOLD, depth and heading only: {exc}')
+        return False
+
+
 def turn_by(arati, deg: float) -> None:
     """Turn `deg` to the right of where the bow points now; less than 3 degrees is left alone."""
     deg = math.remainder(float(deg), 360.0)

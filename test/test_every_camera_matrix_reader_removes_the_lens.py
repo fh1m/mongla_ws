@@ -58,7 +58,7 @@ def test_every_reader_of_K_reads_D():
     assert not bare, (
         f'{", ".join(bare)}: reads CameraInfo.k and never CameraInfo.d, so it '
         'treats a distorted pixel as a pinhole one. Remove the lens first '
-        '(arati_control.bearing, or arati_vision.optics.rectifier_for), or '
+        '(arati_vision.optics.rectifier_for), or '
         'add the module to K_ONLY with the reason it needs no lens.')
 
 

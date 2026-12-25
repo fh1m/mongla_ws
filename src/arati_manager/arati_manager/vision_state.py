@@ -252,8 +252,7 @@ class VisionState(ChoiceMixin):
         """(K, D) as published, or (None, None).
 
         `CameraInfo.k` is all zeros until a calibration file is loaded, so a
-        caller must test fx > 0 rather than `k is not None`. `bearing.py` does
-        exactly that, falls back to an FOV, and reports which it used.
+        caller must test fx > 0 rather than `k is not None`.
         """
         with self._lock:
             return (list(self._K) if self._K else None,
@@ -458,7 +457,7 @@ class VisionState(ChoiceMixin):
 
         This lives here, not in `arati_control`, because the geometry table is
         in `arati_vision` and control must not depend on it -- the same rule
-        that keeps the refractive index out of `bearing.py`.
+        that keeps the refractive index out of it.
         """
         try:
             from arati_vision.tool_geometry import pixel_offset
