@@ -298,3 +298,12 @@ def test_a_flare_thirty_metres_off_in_a_pool_of_twenty_five_is_no_place():
     assert not n._around_map(n._flow_path).things and not n.sent
     n.see(('flare_blue', 640.0, 360.0, 3.0, 90.0, 0.6), age=0.03)
     assert n._around_map(n._flow_path).things and n.sent
+
+
+@pytest.mark.parametrize('false', [('flare_red', 0.1, 0.0, 80), ('flare_red', 1.5, 0.0, 80), ('flare_red', 0.1, 0.0, 400)])
+def test_the_board_is_not_sent_to_a_false_flare_beside_the_hull(false):
+    """0.1 m off by 80 pictures, and the true one 7 m off by 262: the move was over in a second, and called done."""
+    n = _map_and_board({}, [('flare_red', 7.0, 0.0, 262), false])
+    n._agree_on('flare_red')
+    (s, _), = n.sent
+    assert math.hypot(s.ahead, s.right) == pytest.approx(7.0)
