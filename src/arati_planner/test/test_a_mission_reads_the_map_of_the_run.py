@@ -64,3 +64,20 @@ def test_a_mark_names_the_run_it_is_for():
     m = _Mission([_thing(4, 'drum', 5.0, 2.0)])
     m.mark(m.around()[0], 'done')
     assert m.sent == [{'run': 3, 'number': 4, 'mark': 'done'}]
+
+
+def test_the_hull_goes_to_the_place_seen_often_not_to_a_nearer_one_seen_a_few_times(monkeypatch):
+    from arati_planner import swim
+    went = []
+    monkeypatch.setattr(swim, 'turn_by', lambda a, deg: went.append(round(deg)))
+    monkeypatch.setattr(swim, 'swim', lambda a, m: went.append(round(m, 1)))
+    mark, flare = _thing(1, 'flare_red', 3.0, 5.0), _thing(2, 'flare_red', 6.0, 2.0)
+    mark['hits'], flare['hits'] = 6, 300
+    m = _Mission([mark, flare], heading=0.0)
+    m.log = NS(info=lambda *_: None)
+    assert swim.go_near(m, 'flare_red', 2.0).number == 2 and went == [0, 3.0]
+    # Two seen about as often are two of a kind, and the nearer is first.
+    flare['hits'] = 20
+    m = _Mission([mark, flare], heading=0.0)
+    m.log = NS(info=lambda *_: None)
+    assert swim.go_near(m, 'flare_red', 2.0).number == 1

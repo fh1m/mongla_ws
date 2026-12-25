@@ -1,4 +1,6 @@
 """A flare too thin for a model's box is found by its length, and called by its paint."""
+import time
+
 import cv2
 import numpy as np
 import pytest
@@ -160,7 +162,8 @@ def _node(pitch=0.0, classes=('flare_red',), on=True):
     node = object.__new__(DetectorNode)
     node._flares_on, node._pending_allowlist, node._flare_search = on, list(classes), None
     node._flare_x, node._flare_looks = None, 0
-    node._lean, node._over, node._rays = (time.monotonic(), 0.0, pitch), (-np.inf, np.nan), None
+    node._lean, node._over, node._rays = (time.monotonic(), 0.0, pitch), (-np.inf, np.nan, np.nan), None
+    node._depth = -np.inf, np.nan
     return node
 
 
@@ -228,8 +231,18 @@ def test_the_node_uses_the_height_the_lens_and_the_lean_it_is_told():
     assert len(_found(node, leg)) == 1
     node._on_height(Range(range=over))
     assert _found(node, leg) == []
-    node._over = node._over[0] - 5.0, over
+    node._over = node._over[0] - 5.0, over, np.nan
     assert len(_found(node, leg)) == 1, 'an old height is not used'
+    # In a turn the floor is not measured. It stays where it was, and the hull is 0.4 m higher over it now.
+    from arati_interfaces.msg import AratiState
+    node._on_state(AratiState(depth_m=-1.0))
+    node._on_height(Range(range=over - 0.4))
+    node._over = (node._over[0] - 40.0, *node._over[1:])
+    node._on_state(AratiState(depth_m=-0.6))
+    assert node._height(time.monotonic()) == pytest.approx(over)
+    assert _found(node, leg) == []
+    node._over = (node._over[0] - 40.0, *node._over[1:])
+    assert np.isnan(node._height(time.monotonic())), 'but not for ever'
     # The forward lens looks 70 px above the middle of its picture: a level line falls there, not in the middle.
     node.get_parameter = lambda name: type('P', (), {'value': 'water'})
     info = CameraInfo(k=[425.6, 0.0, 337.7, 0.0, 425.6, 145.2, 0.0, 0.0, 1.0])

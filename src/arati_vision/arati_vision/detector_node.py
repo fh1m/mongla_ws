@@ -259,12 +259,15 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
         # What tells a flare from a gate's leg and a mark on a wall is how tall it is, standing on the floor:
         # the lens says where a pixel looks, the board how the hull leans, the downward camera how high it is.
         self._lean = -math.inf, 0.0, 0.0      # (when, roll, pitch) rad, right side down and nose up
-        self._over = -math.inf, math.nan      # (when, metres over the floor)
+        self._depth = -math.inf, math.nan     # (when, metres), below the surface negative
+        self._over = -math.inf, math.nan, math.nan      # (when, metres over the floor, at that depth)
         self._rays = None                     # pixels to lines of sight, from the camera's own calibration
         self._flare_search, self._flare_x, self._flare_looks = None, None, 0
         self._flares_on = bool(self.get_parameter('find_flares').value) and self._cam_name == 'forward'
         if self._flares_on:
+            from arati_interfaces.msg import AratiState
             from sensor_msgs.msg import CameraInfo, Imu, Range
+            self.create_subscription(AratiState, '/arati/state', self._on_state, 10)
             self.create_subscription(Imu, '/arati/imu', self._on_attitude, 5)
             self.create_subscription(CameraInfo, f'/arati/vision/{self._cam_name}/camera_info', self._on_lens, qos.CAMERA_INFO)
             self.create_subscription(Range, '/arati/vision/downward/floor_height', self._on_height, 10)
@@ -710,12 +713,26 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
 
     def _level(self, shape) -> Level:
         """How this picture was taken; level when the board says nothing, since it holds the hull so."""
-        now, (at, *lean), (then, over) = time.monotonic(), self._lean, self._over
+        now, (at, *lean) = time.monotonic(), self._lean
         roll, pitch = lean if now - at < 0.5 else (0.0, 0.0)
-        over = over if now - then < 2.0 else math.nan
+        over = self._height(now)
         if self._rays is None:
             return Level.plain(shape, pitch, roll, over)
         return Level(self._rays, pitch, roll, over)
+
+    FLOOR_KEPT_S = 60.0         # a floor that falls 1 in 70 is 0.25 m deeper after a minute's swim
+
+    def _height(self, now: float) -> float:
+        """Metres over the floor. The downward camera does not measure it while the hull turns, which is
+        when it looks round: the floor stays, so its depth is kept and the board's depth now taken off."""
+        (then, over, at), (heard, depth) = self._over, self._depth
+        if now - then < self.FLOOR_KEPT_S and now - heard < 2.0 and math.isfinite(at):
+            return over + depth - at
+        return over if now - then < 2.0 else math.nan
+
+    def _on_state(self, msg) -> None:
+        if math.isfinite(msg.depth_m):
+            self._depth = time.monotonic(), float(msg.depth_m)
 
     def _on_lens(self, msg) -> None:
         if msg.k[0] > 0.0 and msg.k[4] > 0.0:
@@ -724,7 +741,9 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             self._rays = lambda at: ((at if rect is None else rect.rectify(at)) - middle) / focal
 
     def _on_height(self, msg) -> None:
-        self._over = time.monotonic(), float(msg.range)
+        if msg.range > 0.0 and math.isfinite(msg.range):
+            now, (heard, depth) = time.monotonic(), self._depth
+            self._over = now, float(msg.range), depth if now - heard < 2.0 else math.nan
 
     def _on_attitude(self, msg) -> None:
         if msg.orientation_covariance[0] >= 0.0:

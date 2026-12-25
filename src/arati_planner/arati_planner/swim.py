@@ -136,8 +136,14 @@ def look_round(arati, side_deg: float = 80.0, *, half_view_deg: float = 29.0, st
             arati.pause(still_s)
 
 
+LIKELY = 0.2          # of the pictures the most seen one is in
+
+
 def go_near(arati, name: str, short_m: float = 2.0, *, inside=None, clear=None):
     """Turn to the nearest `name` on the map of the run, and swim to `short_m` short of it.
+
+    One seen far less often than another of its name is taken for a mistake: a wall's mark read as
+    a flare in 6 pictures stood nearer than the flare seen in 300, and the hull turned to that.
 
     Returns its `Stands`, or None when none is known, and then nothing has moved. `inside(thing)`
     says whether a place is one to go to: a map can hold a mistake, and a pool has walls.
@@ -145,7 +151,8 @@ def go_near(arati, name: str, short_m: float = 2.0, *, inside=None, clear=None):
     known = [t for t in arati.around(name) if inside is None or inside(t)]
     if not known:
         return None
-    thing = known[0]
+    most = max(t.hits for t in known)
+    thing = next(t for t in known if t.hits >= LIKELY * most)
     arati.log.info(f'[SWIM ] going to {thing}')
     turn_by(arati, thing.bearing_deg)
     left = thing.range_m - float(short_m)
