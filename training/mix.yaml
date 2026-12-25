@@ -30,7 +30,7 @@ sources:
   ewro6: {at: datasets/universe/sauvc-ewro6__sauvc-mw2lg__v7, names: {blue: drum, red: drum, gate: gate, tubs: drums}}   # drawn
   piqja_finals: {at: datasets/universe/sauvc-piqja__sauvc-finals__v7, names: {blue_tub: drum, red_tub: drum, gate: gate, pole: flare, red_flare: flare_orange, tubs: drums}}
   piqja_gate: {at: datasets/universe/sauvc-piqja__sauvc-gate__v3, names: {GATE: gate}, complete: true}   # a gate in a corridor, nothing else
-  yhi1s: {at: datasets/universe/sauvc-yhi1s__flare-ejnfa__v1, names: {flare: flare_orange}}
+  yhi1s: {at: datasets/universe/sauvc-yhi1s__flare-ejnfa__v1, names: {flare: flare_orange}, complete: true}      # nothing but the flare; models take its cloth for a gate's side
   zij3x: {at: datasets/universe/sauvc-zij3x__flare-cikpc__v1, names: {flare: flare_orange}}
   # github kushagra77/SAUVC_yolo: one team's own pools. Its days in the arena are an exam, not here.
   sy_hongyi: &sauvc_yolo
