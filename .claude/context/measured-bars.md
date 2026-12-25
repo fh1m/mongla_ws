@@ -244,6 +244,7 @@ is how `recommend()` happened.
 - [171. Through a gate and into a pole in one move of the board's (2026-12-25)](#171-through-a-gate-and-into-a-pole-in-one-move-of-the-boards-2026-12-25)
 - [172. The finals mission on three arenas (2026-12-25)](#172-the-finals-mission-on-three-arenas-2026-12-25)
 - [173. The ball over the drum (2026-12-25)](#173-the-ball-over-the-drum-2026-12-25)
+- [174. The whole plan in one run, and what a detector is worth (2026-12-26)](#174-the-whole-plan-in-one-run-and-what-a-detector-is-worth-2026-12-26)
 <!-- contents:end -->
 
 ---
@@ -12088,4 +12089,23 @@ Simulated: finals runs with a ball on board and the bottom camera in colour, the
 **Height.** The picture is 0.48 m high at the rim from 0.7 m down, and the drum is 0.60: right below, it filled the picture and the detector knew it no more. From 0.45 m down it fits.
 **Over the mat there are no tiles**, so the height over the floor was unknown and nothing seen below was told to the board: "seen 21 s ago". The floor's depth is kept for 60 s now.
 **A mat hides the floor's speed too.** On it the board holds by what it last knew; how long that is good enough is not measured.
+
+## 174. The whole plan in one run, and what a detector is worth (2026-12-26)
+
+Simulated, arena 1, the shore sending the drawn order once the gate was passed: gate, three flares in that order, the ball in the blue drum. **165 points in 322 s**, nothing touched.
+Qualification: out and back through the hanging gate, 2 of 2 points in 95 and 99 s.
+
+**The detector decides.** The same rendered pictures, 290 props (`arati_sim/tools/score_detector.py --keep`), old weights and new:
+
+| prop | `sauvc_pools` names it | `sauvc_v8s` finds it |
+|---|---|---|
+| hanging gate of the qualification | 0 of 33 | 29 of 33 |
+| bump flares | 16 of 59 | 56 of 59 |
+| blue drum, red drums | 38 of 47, 92 of 130 | 46 of 47, 130 of 130 |
+| finals gate | 17 of 17 | 17 of 17 |
+
+With the old one the qualification scored 0: the gate was never named, from 10 m to its posts. `sauvc_v8s` is a quarter of the cleaned set for six passes; exam 0.895 on real pools.
+
+**The colour reader had never seen a thin pole or this blue.** It called 36 of 46 simulated blue drums red and 31 of 39 red and blue flares yellow, and was right on 857 of 858 drums of the real arena. Taught
+5 189 simulated crops beside its own: all 232 right in pictures it had not seen, 98.9 % of 2 600 more, and the unseen real pool as before (0.911 and 0.917 against 0.906 to 0.924 over five seeds).
 

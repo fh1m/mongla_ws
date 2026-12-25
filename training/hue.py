@@ -2,7 +2,8 @@
 """Which colour is this flare or drum? A small reader that looks at the box and the water round it.
 
     training/hue.py crops                    # cut every coloured prop out of the split, and the unseen pool's
-    training/hue.py train                    # a few minutes; judged on the unseen pool; writes hue.onnx
+    training/hue.py add FOLDER ...           # and out of sets of our own that name their colours: the simulator's (arati_sim tools/score_detector.py --keep)
+    training/hue.py train [--also FOLDER]    # a few minutes; judged on the unseen pool, and on FOLDER; writes hue.onnx
     training/hue.py --self-test
 
 A detector that also names the colour has two weaknesses. It learns each colour in the few pools it saw it
@@ -96,6 +97,27 @@ def crops(out, workers) -> None:
                 print('  ', *k, n, flush=True)
 
 
+def of_folder(folder, workers) -> dict:
+    """The coloured props of one YOLO set whose classes name them (`flare_red`, `drum_blue`)."""
+    import yaml
+    folder = pathlib.Path(folder).expanduser()
+    names = yaml.safe_load((folder / 'data.yaml').read_text())['names']
+    names = names if isinstance(names, list) else [names[k] for k in sorted(names)]
+    say = [(n.split('_')[0], n.split('_')[1]) if n.count('_') == 1 and n.split('_')[0] in MAY and n.split('_')[1] in COLOURS else None for n in names]
+    with multiprocessing.get_context('spawn').Pool(workers) as pool:
+        got = [g for some in pool.imap(_cut_all, ((p, say, None) for p in pictures(folder / 'images')), chunksize=16) for g in some]
+    x, y, drum, wide = zip(*got)
+    return dict(x=np.array(x), y=np.array(y), drum=np.array(drum), wide=np.array(wide), who=np.array([folder.name] * len(x)))
+
+
+def add(root, folders, workers) -> None:
+    """Those of `folders` beside what is there. Kept apart in `also.npz`, so that `crops` can be run again without them."""
+    sets = [of_folder(f, workers) for f in folders]
+    np.savez(root / 'also.npz', **{k: np.concatenate([s[k] for s in sets]) for k in sets[0]})
+    print('added', {f'{COLOURS[i]} {"drum" if d else "flare"}': int(n) for (d, i), n in sorted(collections.Counter(
+        (bool(d), int(i)) for s in sets for d, i in zip(s['drum'], s['y'])).items())})
+
+
 def _print(path):
     cv2.setNumThreads(1)
     frame = cv2.imread(str(path))
@@ -133,12 +155,15 @@ def share_right(p, y, drum):
     return round(float(ok.mean()), 4), out
 
 
-def train(root, epochs, share=0.0, seed=0, name='hue') -> dict:
-    """`share` of the looks are put in other water and light."""
+def train(root, epochs, share=0.0, seed=0, name='hue', also=None) -> dict:
+    """`share` of the looks are put in other water and light. `also`: a second set to be judged on, as `of_folder` gives it."""
     import torch
     torch.manual_seed(seed)
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
     a, b = (dict(np.load(root / f'{part}.npz')) for part in ('train', 'unseen'))
+    if (root / 'also.npz').exists():
+        more = dict(np.load(root / 'also.npz'))
+        a = {k: np.concatenate([a[k], more[k]]) for k in a}
     x, y = torch.from_numpy(a['x']), torch.from_numpy(a['y'])
     # One team's thousand frames of one yellow flare say little more than its first hundred.
     _, group = np.unique([f'{w} {d} {i}' for w, d, i in zip(a['who'], a['drum'], a['y'])], return_inverse=True)
@@ -174,6 +199,8 @@ def train(root, epochs, share=0.0, seed=0, name='hue') -> dict:
     got = dict(unseen=share_right(p, b['y'], b['drum']), sure={})
     for bar in (0.5, 0.7, 0.9):
         got['sure'][bar] = (round(float((s >= bar).mean()), 3), round(float((p == b['y'])[s >= bar].mean()), 4))
+    if also is not None:
+        got['also'] = share_right(test(also)[0], also['y'], also['drum'])
     out = root / f'{name}.onnx'
     (root / (out.stem + '.json')).write_text(json.dumps(got, indent=1))
     print(json.dumps(got), flush=True)
@@ -209,7 +236,9 @@ def self_test() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('do', nargs='?', choices=('crops', 'train', 'export'))
+    ap.add_argument('do', nargs='?', choices=('crops', 'add', 'train', 'export'))
+    ap.add_argument('folders', nargs='*', help='add: YOLO sets whose classes name the colours')
+    ap.add_argument('--also', help='train: a set to be judged on as well, and not learnt from')
     ap.add_argument('--at', default=str(RUNS / 'hue'))
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--epochs', type=int, default=12)
@@ -226,11 +255,13 @@ def main() -> int:
     if a.do == 'crops':
         crops(root, a.workers)
     elif a.do == 'train':
-        train(root, a.epochs, a.water, a.seed, a.name)
+        train(root, a.epochs, a.water, a.seed, a.name, of_folder(a.also, a.workers) if a.also else None)
+    elif a.do == 'add':
+        add(root, a.folders, a.workers)
     elif a.do == 'export':                                  # where the training machine has no `onnx`
         export(root / f'{a.name}.onnx')
     else:
-        ap.error('crops, train or export')
+        ap.error('crops, add, train or export')
     return 0
 
 

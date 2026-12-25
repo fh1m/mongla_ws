@@ -88,6 +88,16 @@ def func(node, name):
                 if isinstance(n, ast.FunctionDef) and n.name == name)
 
 
+def emits(side: dict) -> set:
+    """Every class name a model's sidecar lets it say: its own, those they are called by, and the colours of its reader."""
+    out = set()
+    for name in side['names'].values():
+        called = (side.get('calls') or {}).get(name, name)
+        kinds = {'flare': ('red', 'yellow', 'blue'), 'drum': ('red', 'blue')}.get(name, ()) if side.get('colours') else ()
+        out |= {name, *([called] if isinstance(called, str) else called), *(f'{name}_{c}' for c in kinds)}
+    return out
+
+
 def sidecar(stem):
     """Find `<stem>.yaml` where the DETECTOR would find it, not where I looked.
 

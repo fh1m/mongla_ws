@@ -548,6 +548,7 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
                 return self._make_result(False, 'surface: superseded while waiting')
             depth = _fresh_depth(self.fc)
             if depth is not None and depth >= -self.SURFACED_M:
+                depth = self._to_the_top(depth, deadline, cancelled)
                 return self._make_result(True, f'surface: at {depth:+.2f} m',
                                          final_value=depth)
             time.sleep(0.2)
@@ -565,6 +566,21 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
                    f'{float(timeout):.0f} s -- the board is still ascending',
             final_value=math.nan if depth is None else depth)
 
+    def _to_the_top(self, depth, deadline, cancelled) -> float:
+        """Near the surface and still rising: wait until it rises no further, `TOP_S` at the most. What comes next is a disarm, and
+        a run ends when the hull BREAKS the surface: cut off 6 cm under it, a heavy hull hung there and the run was never over
+        (simulated, 2026-12-26). The board goes on up, and then holds it there."""
+        best, since, end = depth, time.monotonic(), min(deadline, time.monotonic() + self.TOP_S)
+        while time.monotonic() < end and time.monotonic() - since < self.NO_HIGHER_S and not cancelled():
+            time.sleep(0.1)
+            depth = _fresh_depth(self.fc)
+            if depth is None:
+                break
+            if depth > best + 0.005:
+                best, since = depth, time.monotonic()
+        return best
+
+    TOP_S, NO_HIGHER_S = 5.0, 1.0
     # Depth within this of zero counts as surfaced. Measured: zeroed at the float
     # line, the floating hull reads -0.01 to -0.04 m (2026-12-15) and -0.004 to
     # -0.007 m (2026-12-18), so 6 cm clears it with the 2 cm noise. The old 0.20

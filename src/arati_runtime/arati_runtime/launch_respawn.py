@@ -37,8 +37,8 @@ from __future__ import annotations
 
 from typing import Callable
 
-from launch.actions import (ExecuteProcess, GroupAction, LogInfo, OpaqueFunction, RegisterEventHandler,
-                            TimerAction)
+from launch.actions import (ExecuteProcess, LogInfo, OpaqueFunction, PopLaunchConfigurations, PushLaunchConfigurations,
+                            RegisterEventHandler, TimerAction)
 from launch.event_handlers import OnProcessExit
 
 MAX_RESTARTS = 3
@@ -58,6 +58,11 @@ def respawning(make: Callable[[], ExecuteProcess], label: str, *,
     def remember(context):
         known.update(context.launch_configurations)
 
+    def recall(context):
+        # As they were, and not through `GroupAction(launch_configurations=)`, which makes text of each: the deck's parameter
+        # files are a list, and a list as text sent the restart looking for the file "/".
+        context.launch_configurations.update(known)
+
     def one() -> list:
         node = make()
         # The mark the launch-file guard reads
@@ -75,7 +80,8 @@ def respawning(make: Callable[[], ExecuteProcess], label: str, *,
             return [LogInfo(msg=(
                         f'WARNING: {label} exited ({event.returncode}); restart '
                         f'{restarts[0]}/{max_restarts} in {delay_s:.0f} s')),
-                    TimerAction(period=delay_s, actions=[GroupAction(one(), launch_configurations=known)])]
+                    TimerAction(period=delay_s, actions=[
+                        PushLaunchConfigurations(), OpaqueFunction(function=recall), *one(), PopLaunchConfigurations()])]
 
         return [node, RegisterEventHandler(
             OnProcessExit(target_action=node, on_exit=on_exit))]

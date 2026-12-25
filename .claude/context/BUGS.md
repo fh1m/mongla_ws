@@ -1990,6 +1990,13 @@ Over 25 mm mosaic 9 to 23 % of the speeds were 20 to 80 cm/s wrong. `bottom-trac
 Checked on two close pictures first (measured-bars 162); now by comparing pairs of many ages, which a wrong tile cannot all fit
 (`flow/still_floor.py`, 164). `test_still_floor.py`.
 
+### B-218: one vision process that could not start stopped the manager, on every deck file with a `nodes:` section `REPRODUCED 2026-12-26` **FIXED IN HOST TESTS**
+
+A model name that did not exist ended the forward detector. Its restart, 2 s later, ended the launch: `AssertionError` in launch_ros, and the manager was
+stopped with everything else. The restart gave the node its launch settings back through `GroupAction(launch_configurations=)` (B-201's fix), which makes text of
+each value. The deck's parameter files are a list; as text its first entry is "/". The vehicle's deck file has a `nodes:` section, so there any process that died
+once would have ended the run. The settings are put back as they were now. `test_a_dead_process_restarts_three_times.py` runs a real node under a deck file.
+
 ### B-201: a crash in a Batighor viewer stopped the whole launch, the manager included `REPRODUCED 2026-12-24` **FIXED IN HOST TESTS**
 
 The overlay node raised on a floor read with no grid. Its restart asked for `bag_clock`, an argument of the included launch file, which is

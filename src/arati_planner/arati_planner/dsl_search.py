@@ -20,7 +20,7 @@ import math
 import time as _time
 
 from .client import MoveFailed, MoveRejected
-from .swim import SPEED_MPS, go_on
+from .swim import SPEED_MPS, go_on, swim
 
 HOWS = ('look', 'forward', 'left', 'right', 'last_seen')
 PICTURES, WITHIN_S = 3, 1.0
@@ -101,6 +101,10 @@ class SearchMixin:
                             clear = None
                             if self._must_not_touch_ahead():
                                 return False
+                    # A measured leg keeps its line; a push on a clock slid 0.7 m aside in 9, into a gate's post (simulated, 2026-12-26).
+                    while how == 'forward' and clear is None and not found and _time.monotonic() < end:
+                        if swim(self, max(0.5, (end - _time.monotonic()) * SPEED_MPS))[1]:
+                            break
                     left = end - _time.monotonic()
                     if clear is None and not found and left > 0.0:
                         getattr(self, f'move_{how}')(left, gain=GAIN[how])

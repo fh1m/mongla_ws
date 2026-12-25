@@ -29,6 +29,7 @@ class Hull(SearchMixin):
         self.n = self.e = self.yaw = 0.0
         self.tells, self.did, self.asked, self.known, self.on_map = [], [], [], [], []
         monkeypatch.setattr(dsl_search._time, 'monotonic', lambda: self.t)
+        monkeypatch.setattr(dsl_search, 'swim', lambda _h, metres: (metres, True))       # no floor speed: the board flies no measured leg
 
     def _play(self, what, seconds, forward=0.0, right=0.0, turn=0.0):
         if self.client._interrupt_tripped:
@@ -144,6 +145,14 @@ def test_a_thing_never_seen_is_looked_for_where_the_pools_map_has_it(monkeypatch
     hull.on_map = [Stands('flare_red', 0.0, 2.0, 1.5, 0.0, 0, '', 0, 0.0, 2.0)]
     assert 'as the course says' in str(hull.on_map[0])
     assert hull.search('flare_red', how='last_seen') and ('turn', 90) in hull.did
+
+
+def test_ahead_it_swims_a_measured_leg_that_keeps_its_line(monkeypatch):
+    hull = Hull({'qual_gate': (9, 0)}, monkeypatch)
+    monkeypatch.setattr(dsl_search, 'swim', lambda h, metres: (h._play('leg', metres / .4, forward=.4), (0.0, False))[1])
+    assert hull.search('qual_gate', how='forward', seconds=25) and hull.did == ['pause', 'leg', 'pause']
+    hull = Hull({'qual_gate': (9, 0)}, monkeypatch)                             # and by the clock where it cannot
+    assert hull.search('qual_gate', how='forward', seconds=25) and hull.did == ['pause', 'forward', 'pause']
 
 
 def test_the_moves_of_ones_own_stop_and_the_rest_are_not_sent(monkeypatch):
