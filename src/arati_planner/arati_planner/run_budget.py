@@ -96,14 +96,15 @@ class RunBudget:
         left = self.total_s - self.reserve_s - self.elapsed_s()
         return max(0.0, left)
 
-    def verdict(self, task: Task) -> Verdict:
-        """Attempt it fully, take the cheap points, or skip.
+    def verdict(self, task: Task, *, keep_s: float = 0.0) -> Verdict:
+        """Attempt it fully, take the cheap points, or skip. `keep_s` is what later tasks still need:
+        a second try at a small one must not cost a larger one that has not begun.
 
         The order is deliberate. A task whose full version no longer fits is
         NOT skipped while its fallback still fits, because the fallback exists
         exactly for the case where there is not enough left to do it properly.
         """
-        left = self.remaining_s()
+        left = max(0.0, self.remaining_s() - max(0.0, float(keep_s)))
         if not self.started:
             return Verdict(True, 'full', 'clock not started; nothing to ration',
                            left)

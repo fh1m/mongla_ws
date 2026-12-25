@@ -121,11 +121,12 @@ class PlanMixin:
                                  'elapsed': 0.0, 'msg': str(msg)})
 
     def worth_attempting(self, name: str, *, points: int, worst_case_s: float,
-                         fallback_s: float = 0.0, fallback_points: int = 0):
+                         fallback_s: float = 0.0, fallback_points: int = 0, keep_s: float = 0.0):
         """`Verdict(attempt, mode='full'|'fallback'|'skip', reason, remaining_s)`.
 
         With no `use_budget()` the answer is always attempt/full -- the opt-out
-        IS not calling `use_budget`. The verdict goes on the scoreboard, so a
+        IS not calling `use_budget`. `keep_s` is left untouched for tasks still to come: a second
+        try at something takes only what they do not need. The verdict goes on the scoreboard, so a
         skipped task explains itself after the run.
         """
         from arati_planner.run_budget import Task, Verdict
@@ -135,7 +136,7 @@ class PlanMixin:
         else:
             v = budget.verdict(Task(str(name), int(points), float(worst_case_s),
                                     fallback_s=float(fallback_s),
-                                    fallback_points=int(fallback_points)))
+                                    fallback_points=int(fallback_points)), keep_s=keep_s)
             # Two call sites: rclpy refuses one line that changes severity.
             if v.attempt:
                 self.log.info(f'[BUDG ] {name}: {v.mode} -- {v.reason}')

@@ -43,7 +43,7 @@ class _Rec:
 
             def touch(self, *a, **k):
                 rec.calls.append(('vision_touch', a, k))
-                return VisionResult(vision_ok, 'ESTIMATED_CROSSING' if vision_ok else 'TIMEOUT')
+                return VisionResult(vision_ok, *(('ESTIMATED_CROSSING', ESTIMATED_CROSSING) if vision_ok else ('TIMEOUT',)))
 
             def through(self, *a, **k):
                 rec.calls.append(('vision_through', a, k))
@@ -412,3 +412,62 @@ def test_a_look_round_covers_both_sides_and_ends_ahead():
     assert held[0] == pytest.approx(0.0) and max(stood) + 29.0 >= 80.0 and min(stood) - 29.0 <= -80.0
     gaps = [b - a for a, b in zip(sorted([0.0, *stood]), sorted([0.0, *stood])[1:])]
     assert max(gaps) < 2 * 29.0, 'nothing falls between two looks'
+
+
+class _Misses(_Rec):
+    """Its first look at each colour of `blind` comes to nothing; the clock says what `left_s` leaves."""
+
+    def __init__(self, blind=(), left_s=900.0, **kw):
+        super().__init__(**kw)
+        self.blind, self.touched, self.asked = list(blind), [], []
+        self.budget, self.clock = None, 0.0
+        self.budget = RunBudget(left_s, reserve_s=0.0, now=lambda: self.clock)
+        self.budget.start()
+        rec, was = self, self.vision.touch
+
+        def touch(cls, **k):
+            rec.touched.append(cls)
+            good = was(cls, **k)
+            if cls in rec.blind:
+                rec.blind.remove(cls)
+                return VisionResult(False, 'TIMEOUT')
+            return good
+        self.vision.touch = touch
+
+    def worth_attempting(self, name, *, points, worst_case_s, keep_s=0.0, **_k):
+        from arati_planner.run_budget import Task
+        v = self.budget.verdict(Task(name, points, worst_case_s), keep_s=keep_s)
+        self.asked.append((name, v.attempt))
+        return v
+
+
+def test_a_missed_flare_is_tried_again_before_the_next_one():
+    """In order they are worth 60 more, so the second try cannot wait for the end."""
+    d = _Misses(blind=['flare_yellow'], order=('red', 'yellow', 'blue'))
+    sauvc_full._flares(d, None)
+    assert d.touched == ['flare_red', 'flare_yellow', 'flare_yellow', 'flare_blue']
+
+
+def test_a_flare_missed_twice_is_let_go():
+    d = _Misses(blind=['flare_red', 'flare_red'], order=('red', 'yellow', 'blue'))
+    sauvc_full._flares(d, None)
+    assert d.touched == ['flare_red', 'flare_red', 'flare_yellow', 'flare_blue']
+
+
+def test_a_second_try_never_takes_the_drums_time():
+    """Room for the flares and the drum, and not for one more flare."""
+    left = CFG.SAUVC_FLARES_WORST_S + CFG.SAUVC_DRUM_WORST_S
+    d = _Misses(blind=['flare_red'], left_s=left, order=('red', 'yellow', 'blue'))
+    sauvc_full._flares(d, None)
+    assert d.touched == ['flare_red', 'flare_yellow', 'flare_blue']
+    assert ('flare_red again', False) in d.asked
+
+
+def test_a_place_where_no_flare_was_is_not_gone_to_again(monkeypatch):
+    from types import SimpleNamespace as N
+    d, marked = _Misses(blind=['flare_red', 'flare_red'], order=('red',)), []
+    place = N(number=4)
+    monkeypatch.setattr(sauvc_full, 'go_near', lambda *a, **k: None if marked else place)
+    d.mark = lambda thing, what: marked.append((thing.number, what))
+    sauvc_full._flares(d, None)
+    assert marked == [(4, 'tried')]

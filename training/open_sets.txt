@@ -42,7 +42,6 @@ qaauv/auv-training-wowrv
 auv2024/gate-jw92o
 ifrah-andleeb/gate-detect-auv
 auv-i4m1f/gate-detection-uiirx
-eyrc/gate-final-jetson
 ranat/hornet-real_stereo
 robosub-2022/robosub-2022-dataset
 gtmrg/robosub-2025-sim

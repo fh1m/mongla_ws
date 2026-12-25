@@ -292,6 +292,7 @@ SAUVC_FLARE_PAST_M       = -0.5   # from where the hull stood when it was throug
 SAUVC_FLARE_SHORT_M      = 2.0    # swum to this short of one on the map, then centred on
 SAUVC_FLARE_GAIN         = 25     # slow: a bump, not a ram
 SAUVC_FLARE_LEGS_S       = 25.0   # the bump and the way back, 1.2 m and 0.8 m at 0.2 m/s, doubled
+SAUVC_FLARE_AGAIN_S      = 60.0   # looking all round for one that was missed: 5 turns and stops, doubled
 SAUVC_FLARES_WORST_S     = SAUVC_FLARE_LISTEN_S + 3 * (SAUVC_FLARE_TOUCH_S + SAUVC_FLARE_LEGS_S)
 
 # Task 3 (Target Reacquisition, 60 pts) is NOT implemented and has no config

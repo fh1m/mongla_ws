@@ -41,11 +41,13 @@ from arati_planner.missions.competition_config import (
     SAUVC_DRUM_CLASS,
     SAUVC_DRUM_HOVER_DEPTH_M,
     SAUVC_DRUM_WORST_S,
+    SAUVC_FLARE_AGAIN_S,
     SAUVC_FLARE_ASIDE_M,
     SAUVC_FLARE_BAND_M,
     SAUVC_FLARE_DEFAULT_ORDER,
     SAUVC_FLARE_DEPTH_M,
     SAUVC_FLARE_GAIN,
+    SAUVC_FLARE_LEGS_S,
     SAUVC_FLARE_LISTEN_S,
     SAUVC_FLARE_LOOK_DEG,
     SAUVC_FLARE_PAST_M,
@@ -183,16 +185,28 @@ def _flares(arati, log, gate=None):
                 arati.note('flares', 'no LoRa order: bumping all, no order bonus',
                             success=False)
                 order = SAUVC_FLARE_DEFAULT_ORDER
-            for colour in order:
+            for k, colour in enumerate(order):
                 cls = _FLARE_CLASS.get(str(colour).lower())
                 if cls is None:
                     arati.note('flares', f'unknown colour {colour!r} skipped',
                                 success=False)
                     continue
-                bump(arati, cls, gate)
+                if not bump(arati, cls, gate) and _worth_again(arati, cls, len(order) - 1 - k):
+                    # Now, not after the others: the bonus is for the order.
+                    arati.set_classes(_LOOKED_FOR, node=_FWD)
+                    look_round(arati, SAUVC_FLARE_ROUND_DEG)
+                    bump(arati, cls, gate)
                 turn_by(arati, course - arati.held_heading())
     except TaskAbandoned:
         pass
+
+
+def _worth_again(arati, cls, to_come):
+    """A second try at a flare that was missed: 20 points at the least, where 100 s cost 3. It gets only the
+    time that the `to_come` flares after it and the drum do not need."""
+    one = SAUVC_FLARE_TOUCH_S + SAUVC_FLARE_LEGS_S
+    return arati.worth_attempting(f'{cls} again', points=20, worst_case_s=SAUVC_FLARE_AGAIN_S + one,
+                                  keep_s=to_come * one + SAUVC_DRUM_WORST_S).attempt
 
 
 def in_the_band(gate):
@@ -209,7 +223,8 @@ def in_the_band(gate):
 
 
 def bump(arati, cls, gate=None):
-    """Go to one flare on the map, or look for it to the end of the band; run the bow into it by a measured leg, back off."""
+    """Go to one flare on the map, or look for it to the end of the band; run the bow into it by a measured leg, back off.
+    True when it was pushed at. A place where it was not is not gone to again."""
     known = go_near(arati, cls, SAUVC_FLARE_SHORT_M, inside=in_the_band(gate))
     arati.set_classes(cls, node=_FWD)
     band_m = SAUVC_FLARE_BAND_M - gone_from(arati, gate)[0]
@@ -221,7 +236,8 @@ def bump(arati, cls, gate=None):
     # Nothing watches the ball fall, so a push is an attempt, not a score.
     if hit.committed:
         arati.note(cls, 'contact attempted; knock-off not confirmed')
-        if known:
-            arati.mark(known, 'done')
     else:
         arati.note(cls, f'{hit.reason}: not pushed', success=False)
+    if known:
+        arati.mark(known, 'done' if hit.committed else 'tried')
+    return bool(hit.committed)
