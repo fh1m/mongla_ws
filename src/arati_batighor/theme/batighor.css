@@ -348,6 +348,17 @@ body:has(.mb.vitals) .LichtblickPanelRoot-root > div > header{display:none!impor
    is missing and why ("... flow fused without omega") was the part hidden. */
 .mb .health span{overflow-wrap:anywhere}
 .mb .health .name{white-space:nowrap}
+/* On a wide, low screen (the ScreenPad) the map takes the height and its words stand beside it. While it is edited a finger
+   draws and does not scroll; the tools are as tall as a thumb. */
+@container (min-width:900px){
+  .mb.map > .body{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,26%);grid-auto-rows:max-content;gap:8px 14px;align-content:start}
+  .mb.map > .body > *{grid-column:2}
+  .mb.map > .body > svg.map{grid-column:1;grid-row:1 / span 12;height:100%;min-height:0}
+}
+.mb.map svg.map.edit{touch-action:none;cursor:crosshair;border-color:var(--mb-teal)}
+.mb button.tool{min-height:40px;padding:0 16px}
+.mb button.tool.on{border-color:var(--mb-teal);color:var(--mb-teal)}
+.mb .maptools{margin-top:6px}
 /* The pool map fills what the panel has left, square metres kept square. Its
    height is the space left, never its drawing's: poolMap shapes the drawing to
    this box, and a box sized by its drawing would chase it. */

@@ -54,8 +54,9 @@ def flares(arati, course) -> int:
         if metres:
             go_on(arati, metres)
         for flare in SAUVC_FLARE_ORDER:
-            if not arati.where(flare).known:
-                arati.search(flare, how='look')
+            at = arati.where(flare)
+            if not at.known:
+                arati.search(flare, how='last_seen' if at.told else 'look')
         if all(arati.where(flare).known for flare in SAUVC_FLARE_ORDER):
             break
 

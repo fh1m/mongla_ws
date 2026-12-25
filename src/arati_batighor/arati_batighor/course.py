@@ -178,7 +178,7 @@ def describe(course) -> dict:
                  'depth_m': pool.get('depth_m'), 'tile_m': pool.get('tile_m'),
                  'shield_max_depth_m': pool.get('shield_max_depth_m'),
                  'lane_lines': pool.get('lane_lines')},
-        'props': placed, 'unplaced': unplaced,
+        'props': placed, 'unplaced': unplaced, 'path': [list(p) for p in course.path],
         # Where the rulebook says a prop may be: drawn, never steered by.
         'zones': [{'name': n, **z} for n, z in sorted(course.zones.items())],
     }

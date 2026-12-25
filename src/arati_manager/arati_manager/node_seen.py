@@ -133,7 +133,13 @@ class SeenMixin:
     def _around_tick(self) -> None:
         got = self._around_now()
         if got is not None:
-            self._around_publisher.publish(String(data=json.dumps({**got[0], 'board': self._board_keeps()})))
+            told = [{'name': n, 'x_m': round(x, 2), 'y_m': round(y, 2), 'sd_m': sd} for n, x, y, sd in self._told_here()]
+            self._around_publisher.publish(String(data=json.dumps({**got[0], 'board': self._board_keeps(), 'told': told})))
+
+    def _told_here(self) -> list:
+        """Where the course file puts the props, on the path's axes (`node_told.py`)."""
+        path = getattr(self, '_flow_path', None)
+        return [] if path is None else self._told_things(path.run, heading_at(self._yaw_history, time.time()))
 
     def _board_keeps(self) -> dict:
         """`{name: [ahead, right, sigma, age]}` as the board itself keeps them, so that a mission and an operator see when
@@ -160,20 +166,24 @@ class SeenMixin:
             of = [k for k in around.things if k.name == one and k.sure]
             most = max((k.hits for k in of), default=0)
             of = [k for k in of if k.hits >= LIKELY * most and (one != key or k.mark not in ('done', 'avoid'))]
-            if not of:
-                continue
-            k = min(of, key=lambda k: math.hypot(k.x - path.x, k.y - path.y))
-            dx, dy, c, d = k.x - path.x, k.y - path.y, math.cos(yaw), math.sin(yaw)
-            ahead, right = c * dx + d * dy, c * dy - d * dx
-            sd = max(0.05, k.sd_now(path.length_m, path.blind_s))
             has = kept.get(one)
+            if of:
+                k = min(of, key=lambda k: math.hypot(k.x - path.x, k.y - path.y))
+                x, y, sd, by = k.x, k.y, max(0.05, k.sd_now(path.length_m, path.blind_s)), f'by {k.hits} pictures'
+            else:                               # never seen: where the course says it should stand, and only for a board that has no place
+                told = [t for t in self._told_here() if t[0] == one]
+                if has or not told:
+                    continue
+                (_, x, y, sd), by = min(told, key=lambda t: math.hypot(t[1] - path.x, t[2] - path.y)), 'as the course says, not seen yet'
+            dx, dy, c, d = x - path.x, y - path.y, math.cos(yaw), math.sin(yaw)
+            ahead, right = c * dx + d * dy, c * dy - d * dx
             off = math.hypot(has[0] - ahead, has[1] - right) if has else math.inf
             if off <= AGREE_M + 2.0 * math.hypot(sd, has[2] if has else 0.0):
                 continue
             place = seen.by_place(self.arati.seen.renew(one), ahead, right, sd, sd)
             if self.fc.send_seen(place, board_s):
-                said.append(f'{one} is {math.hypot(ahead, right):.1f} m away, {math.degrees(math.atan2(right, ahead)):+.0f} deg, by '
-                            f'{k.hits} pictures; the board ' + (f'had it {off:.1f} m from there' if has else 'did not know it'))
+                said.append(f'{one} is {math.hypot(ahead, right):.1f} m away, {math.degrees(math.atan2(right, ahead)):+.0f} deg, {by}; '
+                            'the board ' + (f'had it {off:.1f} m from there' if has else 'did not know it'))
         if said:
             self.get_logger().info('[SEEN ] the board is set right: ' + '; '.join(said))
         return '; '.join(said)

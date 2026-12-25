@@ -70,6 +70,8 @@ class SetupMixin:
         self.declare_parameter('record', '')
         # The cameras whose finds are told to the board as places (node_seen.py). '' = none.
         self.declare_parameter('vision_uplink_camera', 'forward,downward')
+        # The pool: a course file's stem. Its props are places told and not seen (node_told.py).
+        self.declare_parameter('course', '')
         self.declare_parameter('vision_uplink_hz', 25.0)
         # MEDIUM for the uplink bearing. A flat port refracts, so the pinhole
         # model recovers the angle INSIDE the housing and the vehicle needs the
@@ -487,6 +489,7 @@ class SetupMixin:
         if yaw is None:
             return 'no fresh heading from the board'
         if kind == 'heading':
+            self._told_bearing = math.radians(float(yaw) - float(heading_deg))
             msg = HeadingAnchor(board_yaw_deg=float(yaw), absolute_yaw_deg=float(heading_deg))
             msg.header.frame_id = 'pool'
         else:
@@ -698,6 +701,8 @@ class SetupMixin:
         self._around_publisher = self.create_publisher(String, '/arati/around', 10)
         self.create_subscription(String, '/arati/around/mark', self._on_around_mark, 10,
                                  callback_group=self.timer_group)
+        from arati_vision.qos import LATCHED
+        self._setup_told(LATCHED)
         self.create_timer(0.2, self._around_tick, callback_group=self.timer_group)
         from sensor_msgs.msg import Range
         self.create_subscription(Range, '/arati/vision/downward/floor_height', self._on_floor_height, 10,

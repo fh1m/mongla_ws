@@ -66,6 +66,7 @@ from .node_health import HealthMixin                                     # noqa:
 from .node_setup import SetupMixin                                       # noqa: E402
 from .node_telemetry import TelemetryMixin                               # noqa: E402
 from .node_seen import SeenMixin                                         # noqa: E402
+from .node_told import ToldMixin                                         # noqa: E402
 from .node_vision import VisionLinkMixin                                 # noqa: E402
 from .node_action import ActionMixin                                     # noqa: E402
 
@@ -97,7 +98,7 @@ def route_float_array(m, trace, records=None):
     ((records or {}).get(name) or trace)(m)
 
 
-class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, SeenMixin, TelemetryMixin,
+class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, SeenMixin, ToldMixin, TelemetryMixin,
                      Node):
     def __init__(self):
         super().__init__('arati_manager')

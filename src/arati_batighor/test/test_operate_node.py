@@ -504,3 +504,19 @@ def test_a_named_operator_records_from_a_browser_and_the_bag_is_closed(rig, tmp_
     assert bags, sorted(p.name for p in (tmp_path / 'run').rglob('*'))   # closed: rosbag2 wrote its metadata
     r = call('ana', 'record', cmd='blackbox', fields_json='{"mission": "pool_route", "on": true}')
     assert r.ok and (tmp_path / 'deck' / 'blackbox').read_text().splitlines()[-1] == 'pool_route'
+
+
+def test_a_prop_dragged_on_the_map_is_in_the_courses_file(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from arati_localization.course_map import load_course
+    monkeypatch.setenv('ARATI_COURSE_DIR', str(tmp_path))
+    node = SimpleNamespace(course='')
+    put = lambda who, cmd, fields: OperateNode._map(node, who, cmd, json.dumps(fields))  # noqa: E731
+    assert not put('Fahim', 'place', {'prop': 'flare_red', 'x': 1, 'y': 2}).ok          # no course, no map
+    OperateNode._on_course(node, String(data='{"course": "sauvc_olympic"}'))
+    assert not put('', 'place', {'prop': 'flare_red', 'x': 1, 'y': 2}).ok
+    assert put('Fahim', 'place', {'prop': 'flare_red', 'x': 16, 'y': -2.5}).ok
+    p = load_course('sauvc_olympic').props['flare_red']
+    assert (p.x_m, p.y_m, p.measured) == (16.0, -2.5, False)
+    assert put('Fahim', 'path', {'points': [[0, 0], [11, 1]]}).ok
+    assert load_course('sauvc_olympic').path == [(0.0, 0.0), (11.0, 1.0)]

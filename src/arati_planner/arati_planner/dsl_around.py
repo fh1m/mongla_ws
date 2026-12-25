@@ -38,7 +38,8 @@ class Stands(NamedTuple):
 
     def __str__(self) -> str:
         return (f'{self.name} {self.range_m:.1f} m, {abs(self.bearing_deg):.0f} degrees to the '
-                f'{"right" if self.right_m >= 0 else "left"}, +/- {self.sd_m:.1f} m, seen {self.ago_s:.0f} s ago'
+                f'{"right" if self.right_m >= 0 else "left"}, +/- {self.sd_m:.1f} m, '
+                + (f'seen {self.ago_s:.0f} s ago' if self.hits else 'as the course says, not seen yet')
                 + (f', {self.mark}' if self.mark else ''))
 
 
@@ -60,15 +61,25 @@ class AroundMixin:
         here, got = self.travel(), self.around_now()
         if here is None or not here.samples or got.get('run') != here.run:
             return []
-        name, h = str(name).strip().lower(), math.radians(here.heading_deg)
-        out = []
-        for t in got['things']:
-            if not t['sure'] or (name and t['name'] != name) or (marked is not None and t['mark'] != marked):
-                continue
+        name = str(name).strip().lower()
+        return self._from_here(here, [t for t in got['things'] if t['sure'] and (not name or t['name'] == name)
+                                      and (marked is None or t['mark'] == marked)])
+
+    @staticmethod
+    def _from_here(here, things) -> list:
+        h, out = math.radians(here.heading_deg), []
+        for t in things:
             dx, dy = t['x_m'] - here.x_m, t['y_m'] - here.y_m
             out.append(Stands(t['name'], dx * math.cos(h) + dy * math.sin(h), dy * math.cos(h) - dx * math.sin(h),
-                              t['sd_m'], t['ago_s'] or 0.0, t['hits'], t['mark'], t['number'], t['x_m'], t['y_m']))
+                              t['sd_m'], t.get('ago_s') or 0.0, t.get('hits', 0), t.get('mark', ''), t.get('number', 0), t['x_m'], t['y_m']))
         return sorted(out, key=lambda s: s.range_m)
+
+    def told(self, name: str) -> list:
+        """Where the course file says `name` stands, nearest first: put there from the deck, not seen. For a thing no camera has found."""
+        got, here, name = self.around_now(), self.travel(), str(name).strip().lower()
+        if not got or here is None:
+            return []
+        return self._from_here(here, [t for t in got.get('told', []) if t['name'] == name])
 
     def around_now(self) -> dict:
         """The map as it last came, without waiting; `{}` when it is old or never came."""

@@ -95,6 +95,39 @@ def survey(course: str, prop: str, values: dict, *, detect_class: str = '',
     return out
 
 
+def place(course: str, prop: str, x: float, y: float, *, out_dir: pathlib.Path | None = None) -> pathlib.Path:
+    """A prop put on the map by hand, from the deck. A measured one stays where it was taped: that is `survey`'s to change."""
+    at = cm.load_course(course) if out_dir is None else None
+    if at is not None and prop in at.props and at.props[prop].measured:
+        raise ValueError(f'{prop} was measured; course_survey changes it, a finger does not')
+    return survey(course, prop, {'x': x, 'y': y}, out_dir=out_dir, measured=False, note='placed by hand on the map')
+
+
+def draw_path(course: str, points, *, out_dir: pathlib.Path | None = None) -> pathlib.Path:
+    """The way somebody drew on the map, [(x, y)] in the pool's metres; [] takes it off."""
+    points = [[round(float(x), 2), round(float(y), 2)] for x, y in points]
+    if not all(math.isfinite(c) for p in points for c in p):
+        raise ValueError('a path has a point that is not a number')
+    return _write(course, lambda raw: raw.__setitem__('path', points), out_dir)
+
+
+def _write(course: str, change, out_dir) -> pathlib.Path:
+    out_dir = pathlib.Path(out_dir) if out_dir else deck_dir()
+    out = out_dir / f'{course}.yaml'
+    src = out if out.is_file() else cm._PKG_COURSES / f'{course}.yaml'
+    if not src.is_file():
+        raise FileNotFoundError(f'no packaged course {course!r} to start from')
+    raw = yaml.safe_load(src.read_text()) or {}
+    change(raw)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix('.yaml.tmp')
+    tmp.write_text('# Written by course_survey: MEASURED at the venue. The packaged\n'
+                   '# copy is the unmeasured template; this deck copy wins.\n'
+                   + yaml.safe_dump(raw, sort_keys=False))
+    os.replace(tmp, out)
+    return out
+
+
 def survey_pool(course: str, *, floor=(), tile_m=None, shield_m=None,
                 lane_lines=None, corners=(), out_dir: pathlib.Path | None = None) -> pathlib.Path:
     """Add floor soundings and set the venue numbers under `pool:`; return the file."""

@@ -28,6 +28,8 @@ vehicle:
   * `record` starts or stops a recording from the Recording tab, or ticks a
     mission's blackbox (`recording.py`), a mission running or not: recording drives nothing,
     and a run is what it is for;
+  * `map` puts a prop on the pool's map or draws the way to swim, into the course's file on the deck
+    (`arati_localization/course_survey.py`): it moves nothing, so it is open while a mission runs;
   * `calibrate` passes one op to a running calibration
     (`arati_vision/calibration/calibrate_node.py`), by the same rule as `tune`.
 
@@ -41,6 +43,7 @@ departure), and appends the same lines to `~/.arati/batighor/operate.log`.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
@@ -232,6 +235,8 @@ class OperateNode(Node):
         self._record = threading.Lock()     # `_log` runs on the list thread as well
         self._tail = self._read_tail()
         self.pub_tail.publish(String(data=json.dumps(self._tail)))
+        self.course = ''
+        self.create_subscription(String, '/arati/batighor/course', self._on_course, LATCHED)
         self.create_subscription(String, '/arati/mission_alive',
                                  self._on_mission_alive, 10)
         self.create_service(Operate, '/arati/batighor/operate', self._on_request)
@@ -361,6 +366,8 @@ class OperateNode(Node):
             v = self._camera(who, req.cmd)
         elif op == 'calibrate':
             v = self._calibrate(who, req.cmd, req.fields_json)
+        elif op == 'map':
+            v = self._map(who, req.cmd, req.fields_json)
         elif op == 'record':
             v = self._recording(who, req.cmd, req.fields_json)
         elif op == 'link':
@@ -378,6 +385,29 @@ class OperateNode(Node):
         self._flush_crew()
         self._publish_state()
         return res
+
+    def _on_course(self, msg):
+        with contextlib.suppress(ValueError):
+            self.course = str(json.loads(msg.data).get('course') or '')
+
+    def _map(self, who, cmd, fields_json) -> Verdict:
+        """The pool as a finger puts it: `place` a prop, `path` a way drawn. Into the course's one file on the deck, which the
+        map, the mission and the board all read. It moves nothing."""
+        from arati_localization import course_survey
+        if not who:
+            return Verdict(False, 'type your name first: the log says who put it there')
+        if not self.course:
+            return Verdict(False, 'no course is set, so there is no map to change')
+        fields = json.loads(fields_json or '{}')
+        if cmd == 'place':
+            prop, x, y = str(fields['prop']), float(fields['x']), float(fields['y'])
+            course_survey.place(self.course, prop, x, y)
+            return Verdict(True, f'{prop} at {x:.1f} m ahead, {y:+.1f} m to the right')
+        if cmd == 'path':
+            points = fields['points']
+            course_survey.draw_path(self.course, points)
+            return Verdict(True, f'a path of {len(points)} points' if points else 'the path is gone')
+        return Verdict(False, f'unknown map change {cmd!r}')
 
     def _command(self, who, cmd, fields_json, confirms):
         v = self.crew.may_send(who, cmd, confirms)

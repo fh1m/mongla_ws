@@ -9,6 +9,7 @@ All vision tuning here is in the two-verb pixel-native vocabulary:
   * ``*_GAIN``     -- hard max-speed cap (% thrust) for that phase
   * ``*_OFFSET_PX``-- signed lateral pixel offset to hold
 """
+import os
 
 # ── Depths ────────────────────────────────────────────────────────────────────
 GATE_SEARCH_DEPTH_M   = -0.4    # initial descent depth for whole run
@@ -84,7 +85,7 @@ CAMERA_REQUIRED = {
 # (`test_missions_never_hard_code_a_payload_channel.py`).
 TORPEDO_1_CHANNEL     = 0
 TORPEDO_2_CHANNEL     = 0
-DROPPER_1_CHANNEL     = 0
+DROPPER_1_CHANNEL     = int(os.environ.get('ARATI_DROPPER_CHANNEL', 0))     # or set where the mission is started
 DROPPER_2_CHANNEL     = 0
 
 # ── Payload fire ─────────────────────────────────────────────────────────────────

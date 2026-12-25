@@ -556,7 +556,7 @@ class _VisionDSL:
             # In the picture, or remembered: the board flies to a place it keeps, also when it is behind the hull. A place gone to
             # once and not found there is not gone to again: it is looked for, when that was asked for.
             if not (self._dsl.wait_for(name, camera=cam, timeout=min(self.GLIMPSE_S, max(0.0, rest())))
-                    or not go and self._dsl.around(name, marked=None)):
+                    or not go and (self._dsl.around(name, marked=None) or self._dsl.told(name))):
                 if not search:
                     return done(False, LOST, why=f"{why}; it was not told to search: search='look'")
                 if not self._dsl.search(name, how=search, seconds=max(0.0, rest()), camera=cam):

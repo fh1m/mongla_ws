@@ -53,7 +53,7 @@ def test_inspect_exposes_each_cameras_capture_provenance():
 def test_every_panel_in_a_view_is_placed_once():
     for name in views.VIEWS:
         built = views.build(name)
-        tree = json.dumps(built['layout'])
+        tree = json.dumps([built['layout'], [c.get('tabs') for c in built['configById'].values()]])
         for pid in built['configById']:
             assert tree.count(f'"{pid}"') == 1, (name, pid)
 
@@ -465,3 +465,10 @@ def test_a_wrapped_heading_says_its_modulus():
     board's heading they can differ by that much and agree (audit batighor_6 5)."""
     text = views.render('localization')
     assert 'grid mod 90' in text and 'lane mod 180' in text
+
+
+def test_the_second_screen_has_the_map_on_a_tab_and_the_keys_on_both():
+    built = views.build('vitals')
+    tabs = built['configById']['Tab!strip']['tabs']
+    assert [t['title'] for t in tabs] == ['Vitals', 'Map'] and 'Map' in json.dumps(tabs[1]['layout'])
+    assert 'Keys' in json.dumps(built['layout']) and 'Keys' not in json.dumps(tabs)

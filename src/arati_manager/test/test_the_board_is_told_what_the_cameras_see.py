@@ -9,12 +9,15 @@ import pytest
 from arati_control.fc.srot_uplink import SrotUplink  # noqa: F401  (the sender the fake stands for)
 from arati_control.seen import Teller
 from arati_manager.node_seen import SeenMixin
+from arati_manager.node_told import ToldMixin
 
 F, W, H = 1000.0, 1280, 720
 N_WATER = 1.333
 
 
-class _Node(SeenMixin):
+class _Node(SeenMixin, ToldMixin):
+    _course_props, _told_bearing = (), None
+
     def __init__(self, medium='water', keeps=True, clock=True):
         self.said, self.sent = [], []
         self.arati = SimpleNamespace(seen=Teller())
@@ -206,3 +209,21 @@ def test_what_must_be_kept_clear_of_is_set_right_too_and_stays_so():
     n._agree_on('final_gate')
     (s, _), = n.sent
     assert s.number >= KEEP_CLEAR_FROM and s.ahead == pytest.approx(2.5) and s.right == pytest.approx(-0.5)
+
+
+def test_a_board_that_knows_nothing_is_given_the_place_on_the_pools_map():
+    n = _map_and_board({}, [])                              # armed with the bow east, so 6 m ahead on the map is 6 m east
+    n._course_props = [('flare_red', 6.0, -2.0, 1.5)]
+    assert 'as the course says' in n._agree_on('flare_red')
+    (s, _), = n.sent
+    assert (s.ahead, s.right, s.sd_1) == (pytest.approx(6.0), pytest.approx(-2.0), 1.5)
+
+
+def test_what_was_seen_goes_before_what_was_told():
+    n = _map_and_board({}, [('flare_red', 0.0, 4.0, 40)])
+    n._course_props = [('flare_red', 6.0, -2.0, 1.5)]
+    n._agree_on('flare_red')
+    assert n.sent[0][0].ahead == pytest.approx(4.0)
+    n = _map_and_board({'flare_red': (4.0, 0.0)}, [])       # the board has seen it: the map's guess is not put over it
+    n._course_props = [('flare_red', 6.0, -2.0, 1.5)]
+    assert n._agree_on('flare_red') == ''
