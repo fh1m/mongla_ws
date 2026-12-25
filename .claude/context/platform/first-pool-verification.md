@@ -104,6 +104,28 @@ mission ends on `surface()`, and `test_surface_is_the_last_motion_of_every_missi
 holds that for every mission in the package. Rakibul's timed JSON files
 (`docs/timed-water-test.md`) are the same verbs from Bondor.
 
+## The finals mission, step by step (firmware revision 30)
+
+All of it has flown in the simulator and none of it in water (measured-bars 171 to 173). One step a dive, tether on, someone at the kill switch, the outside
+camera running. **A step that fails ends the ladder there**: the next one stands on it. Before the first: `connect --params-out`, flash the latest
+`esp32-icm-arati`, and `bringup_check` says 30.
+
+| step | do | passes when | if not |
+|---|---|---|---|
+| 1 hold | `ros2 run arati_planner arati set_mode --target_name POS_HOLD` over tiles, 60 s, hands off | it stays within 10 cm of a mark on the floor, and no motor stops and starts by ear | listen again with `MOT_KEEP_TURN` 0. Drift with a steady hull is the floor speed: look at the bottom picture |
+| 2 legs | `ros2 run arati_planner arati move_distance --target 2.0` and `--target -2.0`, three times each | within 10 cm of a tape, and it sets off gently | write down along and aside separately: a steady share along is the scale, aside is the heading |
+| 3 seeing | a red flare on a taped spot 3 m ahead, hull held: `ros2 run arati_planner arati around` | its range within 15 % and its bearing within 3 degrees, for a minute | the model or the calibration, not the control: film it and stop here |
+| 4 short of it | `ros2 run arati_planner arati go_to_seen --target_class flare_red --axes turn,ahead --target 1.5` | it stops 1.5 m from the pole, within 20 cm, without swinging past and back | the log says where the board had it: compare with the tape |
+| 5 from behind | turn 120 degrees away, and step 4 again | it turns first, then swims straight at it | it slides off sideways: the board is older than 29 |
+| 6 into it | the same with `--target -0.4` | the bow meets the pole, and it stops within half a metre beyond | watch from the side which way it missed |
+| 7 the gate | `ros2 run arati_planner mission sauvc_navigation`, the orange flare out of the water | through, no post touched, three times | widen nothing: find out where it thought the gate was (`around`) |
+| 8 the orange flare | the same with it standing on the way, on a soft foot | passed by at least 30 cm, three times | touching it ends an attempt: not before this passes |
+| 9 the flares | `ros2 run arati_planner mission sauvc_full`, no dropper | all three found, then met in order | note which it did not find, from where, and keep the film for training |
+| 10 the drum | dropper wired, `ARATI_DROPPER_CHANNEL` set to its channel | three balls of three inside | hold the hull over the drum by hand and drop one: is it the hull or the dropper? |
+
+**Before 9, put the pool on the map** (Batighor, Map): the gate and the flares where they stand, by eye. The mission then looks there first.
+**Record every dive** with the Recording tab's `training`: `training/from_run.py` makes pictures of it with everything the hull felt, the same evening.
+
 ## Every verb on the day: how to run it, what proves it
 
 One line per verb in `reference/commands.md`. CLI is

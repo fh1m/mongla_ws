@@ -16,6 +16,7 @@ Everything that makes a detector is in this folder. Each step is one file, runs 
 The footage of this morning is worth more than any public set. From the film to a model:
 
 ```bash
+training/from_run.py RUN_FOLDER --out ~/arati_data/datasets/runs/today          # a recorded run as pictures with everything known at each
 training/label.py film.mkv --out ~/arati_data/datasets/labelled/today --model BEST.pt      # boxes and tracks
 training/review.py ~/arati_data/datasets/labelled/today                                    # localhost:8790, one key a prop
 training/pack.py --out ~/arati_data/training/packs/today --day ~/arati_data/datasets/labelled/today
@@ -41,6 +42,7 @@ cannot decide goes to `review.py`, where a person judges each prop once, not onc
 | `trial.py`, `trials/` | a fair comparison of two settings, or none |
 | `chip.py` | the exam in the Hailo-8's 8 bits, on this machine, with no chip |
 | `hue.py` | which colour a flare or a drum is. The detector only finds it |
+| `from_run.py` | a recorded run (Recording tab: `training`) as pictures, each with depth, lean, turn rates, motors, speeds, boxes, the map and the mission's line at that instant |
 | `label.py`, `review.py` | boxes for a new film, and a page to put them right |
 | `monitor.py` | every run and every score at `localhost:8791`; `--also host:folder` for a second machine |
 

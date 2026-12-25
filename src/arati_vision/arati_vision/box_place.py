@@ -84,3 +84,30 @@ def place_below(rect, K_rect, cx: float, cy: float, height_m: float, roll: float
     cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
     x, y, z = ahead * cp + (right * sr + cr) * sp, right * cr - sr, -ahead * sp + (right * sr + cr) * cp
     return (height_m * x / z, height_m * y / z) if z > 0.2 and height_m > 0.0 else None
+
+
+def round_below(rect, K_rect, box, height_m: float, roll: float, pitch: float, radius_m: float, image_size):
+    """`(ahead, right, sd_ahead, sd_right)` of the MIDDLE of a round thing seen from above, `height_m` below the lens, or None.
+
+    A drum 0.6 m wide does not fit in a picture 0.48 m high, so the middle of its box is the picture's as much as the drum's: a
+    ball was let go 33 cm off one (simulated, 2026-12-25). Its size is known, so one edge in the picture is enough: the middle is
+    a radius from it. With neither edge of an axis in sight the drum fills the picture, and its middle is no further from the
+    picture's than what is left of the radius.
+    """
+    (cx, cy, w, h), (wide, tall) = (float(v) for v in box), (float(v) for v in image_size)
+
+    def at(x, y):
+        return place_below(rect, K_rect, x, y, height_m, roll, pitch)
+    top, foot, left, right = (at(cx, cy - h / 2), at(cx, cy + h / 2), at(cx - w / 2, cy), at(cx + w / 2, cy))
+    if None in (top, foot, left, right):
+        return None
+
+    def middle(low, high, low_seen, high_seen):
+        if low_seen and high_seen:
+            return (low + high) / 2, 0.03
+        if low_seen or high_seen:
+            return (low + radius_m if low_seen else high - radius_m), 0.05
+        return (low + high) / 2, max(0.05, radius_m - (high - low) / 2)
+    ahead, sd_ahead = middle(foot[0], top[0], cy + h / 2 < tall - END_PX, cy - h / 2 > END_PX)
+    aside, sd_aside = middle(left[1], right[1], cx - w / 2 > END_PX, cx + w / 2 < wide - END_PX)
+    return ahead, aside, sd_ahead, sd_aside

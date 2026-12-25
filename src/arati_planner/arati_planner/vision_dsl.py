@@ -160,6 +160,9 @@ class VisionResult:
 OVER_FILL = 15.0        # % of the picture a 0.6 m drum is wide 3 m away: as near as the forward camera brings it
 
 
+SEEN_BELOW_S = 4.0      # right under the lens a big thing fills the picture, and is not always known then
+SLOW_MPS = 0.2          # right above a thing: half a metre, with the floor near
+
 class _VisionDSL:
     """arati.vision.* -- the closed-loop sub-namespace (align + move, and through, made of them).
 
@@ -171,6 +174,7 @@ class _VisionDSL:
 
     def __init__(self, mission: 'AratiMission'):
         self._dsl = mission
+        self._gone_into = set()          # what `touch` went into on this run
 
     # ---- target / camera resolution (unchanged mechanism) ------------- #
 
@@ -408,9 +412,11 @@ class _VisionDSL:
         # Where it stands is measured and flown to in one move; pixels are chased only for what a place
         # cannot say (an offset, a standoff by size, a tool, a loop that stays on for a shot).
         res, left = None, duration
-        if not downward and not any(offsets.values()) and fwd is None and not (steer or keep_mode or tool or lock_on or settle):
+        middle = not any(offsets.values()) and not (steer or keep_mode or tool or lock_on or settle)
+        if middle and (downward or fwd is None):
             t0 = _time.monotonic()
-            res = self._stand_ahead(tgt, cam, yaw is not None, lat is not None, err, gain, fallback, duration)
+            res = self._stand_above(tgt, cam, lat is not None, 'depth' in offsets, duration) if downward else \
+                self._stand_ahead(tgt, cam, yaw is not None, lat is not None, err, gain, fallback, duration)
             left = duration - (_time.monotonic() - t0)
             if res is not None and not (res.ok and (hold or fire_csv) and left > float(hold or 0.0)):
                 self._dsl._record_vision('align', tgt, cam, res)
@@ -496,7 +502,7 @@ class _VisionDSL:
         return self._orchestrate('move', tgt, cam, duration, fallback,
                                  _one_shot)
 
-    def through(self, target=None, *, beyond: float = 1.0, speed: float = SPEED_MPS, duration: float = 60.0,
+    def through(self, target=None, *, beyond: float = 1.0, speed: float = SPEED_MPS, duration: float = 120.0,
                 search: Optional[str] = None, camera: Optional[str] = None) -> VisionResult:
         """Pass a gate: one move of the board's, sideways into line and on through it, `beyond` metres past.
 
@@ -510,7 +516,7 @@ class _VisionDSL:
         """
         return self._past(target, 'through', 'aside,ahead', float(beyond), speed, duration, search, camera)
 
-    def touch(self, target=None, *, push: float = 0.4, back: float = 0.8, speed: float = SPEED_MPS, duration: float = 60.0,
+    def touch(self, target=None, *, push: float = 0.4, back: float = 0.8, speed: float = SPEED_MPS, duration: float = 120.0,
               search: Optional[str] = None, camera: Optional[str] = None) -> VisionResult:
         """Run the bow into a pole: one move of the board's, the bow kept on it, `push` metres past it, then `back` off.
 
@@ -536,6 +542,10 @@ class _VisionDSL:
         name = self._resolve_target(target, cam)
         self._dsl._activate_camera(cam)
         if self._dsl.clear is not None:
+            # Into one flare and not brushing another on the way: in the wrong order they are worth 60 less.
+            asked = self._dsl.__dict__.get('_classes_asked', {}).get(self._dsl._detector_node(camera=cam), '')
+            self._dsl.clear.others = [c for c in (x.strip().lower() for x in asked.split(','))
+                                      if verb == 'touch' and c and c != str(name).lower() and c not in self._gone_into]
             self._dsl.clear.look(0.0)                  # the board is told once more what it must go round
 
         def rest() -> float:
@@ -556,7 +566,7 @@ class _VisionDSL:
             # In the picture, or remembered: the board flies to a place it keeps, also when it is behind the hull. A place gone to
             # once and not found there is not gone to again: it is looked for, when that was asked for.
             if not (self._dsl.wait_for(name, camera=cam, timeout=min(self.GLIMPSE_S, max(0.0, rest())))
-                    or not go and self._dsl.around(name, marked=None)):
+                    or not go and (self._dsl.around(name, marked=None) or self._dsl.told(name))):
                 if not search:
                     return done(False, LOST, why=f"{why}; it was not told to search: search='look'")
                 if not self._dsl.search(name, how=search, seconds=max(0.0, rest()), camera=cam):
@@ -574,6 +584,8 @@ class _VisionDSL:
             if verb == 'touch' and still_ahead(self._dsl, name, cam):
                 why = 'it still stands in front of the bow'
                 continue
+            if verb == 'touch':
+                self._gone_into.add(str(name).lower())
             return done(True, ALIGNED if verb == 'over' else ESTIMATED_CROSSING, touched=felt == 'touched')
         return done(False, TIMEOUT if rest() <= 0.0 else LOST, why=why)
 
@@ -615,6 +627,23 @@ class _VisionDSL:
             arati.search(name, how=search, camera=cam)
         look.__name__ = f'search {search}'
         return look
+
+    def _stand_above(self, name, cam, slide, surge, duration) -> Optional[VisionResult]:
+        """`align(camera='downward')` with nothing but zeros asked for: the camera right above the thing, by the place the board
+        keeps of it from that camera's own pictures. None: not in the picture, or a board that cannot, and `align` steers.
+
+        Chasing the box took 30 s and ended 96 px off a drum (simulated, 2026-12-25): the picture swings with the hull and
+        is a tenth of a second old. A place does not swing."""
+        t0 = _time.monotonic()
+        if not self._dsl.wait_for(name, camera=cam, timeout=min(self.GLIMPSE_S, float(duration))):
+            return None
+        axes = ','.join(a for a, on in (('aside', slide), ('ahead', surge)) if on)
+        felt, why = self._one_move(name, axes, -self._dsl._lens_on_hull(cam)[0] if surge else 0.0, SLOW_MPS, duration)
+        if not felt or not self._dsl.detected(name, camera=cam, stale_after=SEEN_BELOW_S):
+            self.log.warning(f'[VIS  ] align {name!r}: not brought under the hull by its place ({why or "it is not in the picture there"})')
+            return None
+        self.log.info(f'[VIS  ] align {name!r}: under the camera, by its place')
+        return VisionResult(True, _CODE_NAME[ALIGNED], ALIGNED, saw_target=True, elapsed_s=_time.monotonic() - t0)
 
     def _stand_ahead(self, name, cam, turn, slide, err, gain, fallback, duration) -> Optional[VisionResult]:
         """`align` with nothing but zeros asked for: the thing dead ahead by where it stands. None: no
@@ -675,14 +704,15 @@ class _VisionDSL:
         return self.align(target, lat=0, err=err, gain=gain, hold=0.5, steer=True, camera=cam, fallback=fallback,
                           duration=duration)
 
-    def over(self, target=None, *, speed: float = SPEED_MPS, duration: float = 60.0, search: Optional[str] = None) -> VisionResult:
+    def over(self, target=None, *, speed: float = SPEED_MPS, duration: float = 120.0, search: Optional[str] = None) -> VisionResult:
         """Bring the downward camera above something on the floor that the forward one sees, in one move of the board's.
 
         The floor leaves the forward picture about 3 m short of a drum, and the downward camera finds one only within
-        0.6 m; the board keeps its place in between. Finish with ``align(camera='downward', lat=0, fwd=0)``: this place is
+        0.6 m; the board keeps its place in between. The bow is kept on it: slid to sideways, a drum stood at the edge of the
+        picture, its box cut, and the hull stopped 3.9 m short of where it was. Finish with ``align(camera='downward', lat=0, fwd=0)``: this place is
         read, not seen. It does not search unless told to: `search='look'`.
         """
-        return self._past(target, 'over', 'aside,ahead', -self._dsl._lens_on_hull('downward')[0], speed, duration, search, 'forward')
+        return self._past(target, 'over', 'turn,ahead', -self._dsl._lens_on_hull('downward')[0], speed, duration, search, 'forward')
 
     # ================================================================== #
     #  Shared orchestration: bounded verb + client-side fallback          #

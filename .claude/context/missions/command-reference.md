@@ -186,7 +186,8 @@ if arati.vision.over('drum_blue', search='look'):
     arati.vision.align('drum_blue', camera='downward', lat=0, fwd=0, err=30)
 ```
 
-The forward camera finds it, the board stops with the bottom camera above it. Then align with that camera, because the place was read and not seen.
+The forward camera finds it, the board stops with the bottom camera above it, half a metre off as a rule (it needs revision 30). `align` with nothing but zeros
+then centres in one move of the board's, on the place that camera gives it: a drum is wider than its picture, so it is placed by the edge in sight.
 
 ### Looking for something: `arati.search`, `arati.until_seen`
 
@@ -195,7 +196,7 @@ A command never searches by itself. Say so, or search first:
 | | |
 |---|---|
 | `arati.search('gate')` | on the spot: 60 degrees to both sides, then all the way round, in 21 s |
-| `how='forward'` | swims ahead. `'left'` and `'right'` slide. `'last_seen'` turns to where it was last seen |
+| `how='forward'` | swims ahead. `'left'` and `'right'` slide. `'last_seen'` turns to where it was last seen, or where the pool's map has it, swims to 2 m from there and looks round |
 | `seconds=30` | after that it stops and answers False |
 | `arati.vision.touch('flare_red', search='look')` | the same, inside a command that did not find its thing |
 

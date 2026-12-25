@@ -9,6 +9,7 @@ All vision tuning here is in the two-verb pixel-native vocabulary:
   * ``*_GAIN``     -- hard max-speed cap (% thrust) for that phase
   * ``*_OFFSET_PX``-- signed lateral pixel offset to hold
 """
+import os
 
 # ── Depths ────────────────────────────────────────────────────────────────────
 GATE_SEARCH_DEPTH_M   = -0.4    # initial descent depth for whole run
@@ -84,7 +85,7 @@ CAMERA_REQUIRED = {
 # (`test_missions_never_hard_code_a_payload_channel.py`).
 TORPEDO_1_CHANNEL     = 0
 TORPEDO_2_CHANNEL     = 0
-DROPPER_1_CHANNEL     = 0
+DROPPER_1_CHANNEL     = int(os.environ.get('ARATI_DROPPER_CHANNEL', 0))     # or set where the mission is started
 DROPPER_2_CHANNEL     = 0
 
 # ── Payload fire ─────────────────────────────────────────────────────────────────
@@ -202,14 +203,10 @@ SAUVC_QUAL_MAX_DEPTH_M   = -1.0   # 0.2 m under the hull at the wall
 # in a 10-point drum while believing it scored 50. Blue is the one drum a camera
 # can actually tell apart, so blue is the target.
 SAUVC_DRUM_CLASS         = 'drum_blue'
-SAUVC_DRUM_HOVER_DEPTH_M = -0.7   # hover height for the drop. Drums stand on the
-                                  # 2 m floor and are 0.30 m deep, so their mouths
-                                  # are ~1.7 m down and this hovers ~1.0 m above
-                                  # them. Kept from the old venue (mouths ~0.9 m
-                                  # down then): a 1 m ball drop is a longer fall
-                                  # than it was. Lowering it needs the downward
-                                  # camera's in-water footprint at that height --
-                                  # measure before moving it.
+SAUVC_DRUM_HOVER_DEPTH_M = -0.45  # hover height for the drop. Drums stand on the 2 m floor and are 0.30 m deep, so their
+                                  # mouths are 1.7 m down and this is 1.25 m over them: the bottom camera's picture is
+                                  # 0.61 m high there and a drum 0.60. At -0.7 a drum right below filled the picture, and
+                                  # the detector knew it no more (simulated, 2026-12-25). The ball falls for 0.6 s.
 SAUVC_DRUM_CENTRE_ERR_PX = 30     # how tightly to centre over the 0.60 m mouth
 # The rulebook's figure (not to scale) puts the drums' mat 8 to 10 m past the gate, its 8 m
 # row across the way in, and the blue one anywhere in it. So the forward camera finds it.
@@ -218,7 +215,7 @@ SAUVC_DRUM_RIGHT_M       = 0.0    # the mat's middle from the gate's, metres to 
 SAUVC_DRUM_AHEAD_M       = 7.0    # how far to swim while the forward camera looks: the mat's
                                   # near edge less the 3 m where a drum leaves its picture.
                                   # Counted from the gate, like the metres to the right
-SAUVC_DRUM_ALIGN_S       = 60.0   # budget for the downward centring
+SAUVC_DRUM_ALIGN_S       = 30.0   # budget for the downward centring
 SAUVC_DRUM_SETTLE_S      = 3.0    # settle over the drum before releasing
 SAUVC_DRUM_RECHECK_S     = 5.0    # re-centre after the settle; no drum, no drop
 SAUVC_DROPPER_CHANNEL    = None   # set below, from DROPPER_1_CHANNEL (B53)

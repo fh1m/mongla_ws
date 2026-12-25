@@ -203,3 +203,49 @@ def test_a_wide_pool_fills_a_wide_panel():
     (svg,) = [n for n in d if n['tag'] == 'svg' and 'viewBox' in n['attrs']]
     _, _, w, _ = (float(v) for v in svg['attrs']['viewBox'].split())
     assert 50 / w > 0.7, w            # 0.46 with the longer side for both
+
+
+def _js(expression):
+    src = (PANELS / 'common.js').read_text() + (PANELS / 'instruments' / 'extension.js').read_text()
+    end = HARNESS.index('const [course')
+    out = subprocess.run(['node', '-'], input=HARNESS[:end] % {'src': src} + f'process.stdout.write(JSON.stringify({expression}));',
+                         capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_a_fingers_line_becomes_the_few_points_that_say_the_same():
+    wavy = [[n / 10, 0.05 * (-1) ** n] for n in range(101)] + [[10, e / 10] for e in range(1, 51)]
+    few = _js(f'module.exports.fewPoints({json.dumps(wavy)}, 0.3)')
+    assert len(few) == 3 and few[0] == wavy[0] and few[-1] == [10, 5] and abs(few[1][0] - 10) < 0.2
+
+
+def test_the_way_reads_as_the_moves_that_swim_it():
+    assert _js('module.exports.wayMoves([[0, 0], [5, 0], [5, 3], [2, 3]])') == [
+        'arati.move_distance(5.0)', 'arati.yaw_right(90)', 'arati.move_distance(3.0)', 'arati.yaw_right(90)', 'arati.move_distance(3.0)']
+    assert _js('module.exports.wayMoves([[0, 0], [3, -3]])') == ['arati.yaw_left(45)', 'arati.move_distance(4.2)']
+
+
+def test_a_finger_takes_the_nearest_prop_and_nothing_far_off():
+    course = json.dumps({'props': [{'name': 'gate', 'x_m': 10, 'y_m': 0}, {'name': 'flare', 'x_m': 11, 'y_m': 0}]})
+    assert _js(f'module.exports.propAt({course}, [10.6, 0], 1)') == 'flare'
+    assert _js(f'module.exports.propAt({course}, [14, 0], 1)') is None
+
+
+def test_the_drawn_way_is_on_the_map():
+    d = _draw(None, course={**COURSE, 'path': [[0, 0], [10, 0], [10, 4]]})
+    (way,) = [n for n in d if n['tag'] == 'polyline']
+    assert way['attrs']['points'] == '0,0 0,-10 4,-10'
+
+
+def test_the_run_is_laid_into_the_pool_as_the_vehicle_says_it_lies():
+    # The pool's bearing 0 is east on the board's compass, and the start zone's middle 1 m north of where the path began.
+    a = json.dumps({'pool': [90, 1, 0], 'here': [1, 5, 120], 'track': [[1, 0], [1, 5]],
+                    'things': [{'name': 'flare_red', 'x_m': -1, 'y_m': 8, 'sd_m': 0.2, 'sure': True, 'hits': 9, 'mark': ''},
+                               {'name': 'flare_red', 'x_m': 9, 'y_m': 9, 'sd_m': 2, 'sure': False, 'hits': 1, 'mark': ''}]})
+    got = _js(f'module.exports.runInPool({a})')
+    assert [round(got['here'][k], 6) for k in 'xy'] == [5, 0] and round(got['here']['yaw'], 4) == 0.5236
+    assert [(round(t['x'], 6), round(t['y'], 6) + 0.0) for t in got['track']] == [(0, 0), (5, 0)]
+    (red,) = got['seen']
+    assert (round(red['x'], 6), round(red['y'], 6)) == (8, 2)
+    assert _js('module.exports.runInPool({"things": []})') is None      # an older manager does not say how the pool lies

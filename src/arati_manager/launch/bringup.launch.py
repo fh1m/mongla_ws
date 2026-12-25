@@ -154,8 +154,8 @@ def _apply_course(args, from_file, file_path):
             f'({course.source}). The course is the venue\'s one file: delete '
             f'them from the deck file.')
     args = launch_defaults.redefault(args, venue)
-    manager = {} if shield is None else {'shield_max_depth_m': float(shield)}
-    said = dict(venue, **({'shield_max_depth_m': repr(shield)} if manager else {}))
+    manager = {'course': name, **({} if shield is None else {'shield_max_depth_m': float(shield)})}
+    said = dict(venue, **({} if shield is None else {'shield_max_depth_m': repr(shield)}))
     note = [LogInfo(msg=f'[bringup] venue from course {name} ({course.source}): '
                         + (', '.join(f'{k}={v}' for k, v in sorted(said.items()))
                            or 'no pool numbers'))]

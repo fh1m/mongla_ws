@@ -302,7 +302,7 @@ def test_a_perfectly_zeroed_board_passes_cleanly():
     assert _depth_loop_verdict(_cmd(0.00))[0] == PASS
 
 
-@pytest.mark.parametrize('rev,grade', [(19, FAIL), (20, WARN), (28, WARN), (29, PASS), (30, PASS), (None, WARN)])
+@pytest.mark.parametrize('rev,grade', [(19, FAIL), (20, WARN), (28, WARN), (29, WARN), (30, PASS), (31, PASS), (None, WARN)])
 def test_a_board_older_than_the_missions_is_named(rev, grade):
     """The missions go through a gate in one move of the board's: an older one flies them another way, and nobody would know."""
     status, label, detail = _behaviour_rev_verdict(rev, sp.FW_BEHAVIOUR_REV_REQUIRED, sp.MISSIONS_REV)

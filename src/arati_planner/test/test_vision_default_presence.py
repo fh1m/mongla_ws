@@ -35,6 +35,7 @@ def dispatch(monkeypatch, verb, **kwargs):
     client._client.send_goal_async = send
     mission = MagicMock(camera='downward', target='bin')
     mission._send = client.send
+    mission.wait_for.return_value = False       # not in the picture yet: the verb itself is sent, and not the board's move
     getattr(_VisionDSL(mission), verb)('bin', **kwargs)
     assert len(goals) == 1
     params = dict(VISION_PARAM_DEFAULTS)

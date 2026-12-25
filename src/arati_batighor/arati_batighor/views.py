@@ -716,17 +716,19 @@ def vitals(v: View):
     and nothing else (seen on the Duo, 2026-11-24). The one 3D view is the
     pilot's, on the big screen. The right third is Intent: the running
     verb's goal against where the vehicle is, whether it closes, and what
-    stops it. The Map there drew "no course" twice and nothing else whenever
-    no course is set, as for a timed route (owner, 2026-12-17); the pool is
-    the big screen's 3D view, and the Mission its own panel above."""
+    stops it."""
     # The hull's pressure beside them: a seal going is a slope here long
     # before the leak sensor is wet (owner, 2026-12-18).
     # The keys at 7: three stacked presses need a thumb's width, not a ninth
     # of the strip (owner, 2026-12-18).
-    return row((7, v('keys', instrument('Keys'))),
-               (48, v('vitals', instrument('Vitals'))),
-               (18, v('hull', instrument('Hull'))),
-               (27, v('intent', instrument('Intent'))))
+    # Two tabs beside them, and the keys on both: the numbers, and the pool, where a finger puts the props and draws the way
+    # (owner, 2026-12-25). The Map had been taken off for drawing "no course" and nothing else; now it is where one is made.
+    v.config['Tab!strip'] = {'activeTabIdx': 0, 'tabs': [
+        {'title': 'Vitals', 'layout': row((52, v('vitals', instrument('Vitals'))),
+                                          (19, v('hull', instrument('Hull'))),
+                                          (29, v('intent', instrument('Intent'))))},
+        {'title': 'Map', 'layout': v('map', instrument('Map'))}]}
+    return row((7, v('keys', instrument('Keys'))), (93, 'Tab!strip'))
 
 
 def tune(v: View):

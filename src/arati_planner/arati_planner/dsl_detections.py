@@ -22,7 +22,7 @@ from .dsl_support import _DetView, _eval_where, _outline_view, _parse_detections
 
 class Where(str):
     """The answer of `where()`: a side of the picture, and what the run remembers."""
-    name, known, mark, pictures = '', False, '', 0
+    name, known, told, mark, pictures = '', False, False, '', 0
     range_m = bearing_deg = sure_m = ago_s = board_m = board_deg = math.nan
 
     def __repr__(self) -> str:
@@ -31,6 +31,9 @@ class Where(str):
         if self.known:
             out += (f'; {self.range_m:.1f} m, {abs(self.bearing_deg):.0f} degrees to the {"right" if self.bearing_deg >= 0 else "left"}, '
                     f'+/- {self.sure_m:.1f} m, seen {self.ago_s:.0f} s ago in {self.pictures} pictures' + (f', {self.mark}' if self.mark else ''))
+        elif self.told:
+            out += (f'; never seen; by the map {self.range_m:.1f} m, {abs(self.bearing_deg):.0f} degrees to the '
+                    f'{"right" if self.bearing_deg >= 0 else "left"}, +/- {self.sure_m:.1f} m')
         else:
             out += '; nothing remembered of its place'
         if math.isfinite(self.board_m):
@@ -404,6 +407,7 @@ class SeeMixin:
 
         `range_m` and `bearing_deg` (right is positive) are from the middle of the hull as it points now, `sure_m` how well the
         place is known, `ago_s` since it was last seen, `pictures` how many show it, `board_m` where the board itself keeps it.
+        `told`: never seen, and the place is the one given on the pool's map.
         Each call is a line in the log. `band` is half the width of 'center', as a share of the picture.
         """
         label, _ = self._where_eval(target_class, camera, stale_after, band)
@@ -415,6 +419,9 @@ class SeeMixin:
             it = min(known, key=lambda t: t.ago_s) if label != 'unknown' else known[0]
             out.known, out.range_m, out.bearing_deg = True, it.range_m, it.bearing_deg
             out.sure_m, out.ago_s, out.pictures, out.mark = it.sd_m, it.ago_s, it.hits, it.mark
+        else:                               # never seen: where the pool's map says it stands
+            for it in (self.told(out.name) if self.around_now() else [])[:1]:
+                out.told, out.range_m, out.bearing_deg, out.sure_m = True, it.range_m, it.bearing_deg, it.sd_m
         kept = (self.around_now() or {}).get('board', {}).get(out.name)
         if kept:
             out.board_m, out.board_deg = math.hypot(*kept[:2]), math.degrees(math.atan2(kept[1], kept[0]))

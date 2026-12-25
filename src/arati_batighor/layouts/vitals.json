@@ -1,13 +1,37 @@
 {
   "configById": {
-    "arati.batighor.Keys!keys": {},
     "arati.batighor.Vitals!vitals": {},
     "arati.batighor.Hull!hull": {},
-    "arati.batighor.Intent!intent": {}
+    "arati.batighor.Intent!intent": {},
+    "arati.batighor.Map!map": {},
+    "Tab!strip": {
+      "activeTabIdx": 0,
+      "tabs": [
+        {
+          "title": "Vitals",
+          "layout": {
+            "direction": "row",
+            "first": "arati.batighor.Vitals!vitals",
+            "second": {
+              "direction": "row",
+              "first": "arati.batighor.Hull!hull",
+              "second": "arati.batighor.Intent!intent",
+              "splitPercentage": 39.6
+            },
+            "splitPercentage": 52.0
+          }
+        },
+        {
+          "title": "Map",
+          "layout": "arati.batighor.Map!map"
+        }
+      ]
+    },
+    "arati.batighor.Keys!keys": {}
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "6b3489ec9815"
+    "layoutRev": "ea6f5ae0a9a1"
   },
   "userNodes": {
     "arati-detections-per-frame": {
@@ -21,17 +45,7 @@
   "layout": {
     "direction": "row",
     "first": "arati.batighor.Keys!keys",
-    "second": {
-      "direction": "row",
-      "first": "arati.batighor.Vitals!vitals",
-      "second": {
-        "direction": "row",
-        "first": "arati.batighor.Hull!hull",
-        "second": "arati.batighor.Intent!intent",
-        "splitPercentage": 40.0
-      },
-      "splitPercentage": 51.6
-    },
+    "second": "Tab!strip",
     "splitPercentage": 7.0
   }
 }

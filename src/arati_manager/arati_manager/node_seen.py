@@ -15,11 +15,12 @@ from arati_control import seen
 from arati_control.around import Around, Sight
 from arati_control.flow_path import heading_at
 from arati_control.motion_vision.control import EDGE_MARGIN
-from arati_vision.box_place import box_bearing, box_place, cut_off, place_below, whole_height
+from arati_vision.box_place import box_bearing, box_place, cut_off, place_below, round_below, whole_height
 from arati_vision.optics import rectifier_for
-from arati_vision.target_geometry import height_for, width_for
+from arati_vision.target_geometry import height_for, mouth_for, width_for
 
 
+FLOOR_KEPT_S = 60.0                 # 24 m at the speed a mission swims, 9 cm of SAUVC's slope at the worst
 FLOOR_HEIGHT_MAX_AGE_S = 1.0        # a hull at a held depth over a flat floor: it changes slowly
 # A thing seen from above: its middle in the picture, the lean taken out, and its top, which is
 # nearer than the floor by an amount nobody measured, so the error grows away from the middle.
@@ -32,7 +33,19 @@ class SeenMixin:
     """Looks ahead: `forward` (and the stereo pair, when it publishes a range). Looks down: `downward`."""
 
     def _on_floor_height(self, msg) -> None:
-        self._floor_height = (time.monotonic(), float(msg.range))
+        now, down = time.monotonic(), -float((self.fc.get_attitude() or {}).get('depth', math.nan))
+        self._floor_height = (now, float(msg.range))
+        if math.isfinite(down):
+            self._floor_depth = (now, float(msg.range) + down)
+
+    def _height_now(self) -> float:
+        """Metres from the lens to the floor, or NaN: read off the tiles this second, else the floor's depth as it was last read,
+        less the hull's own. A mat has no tiles, and the ball was dropped by what the camera ahead had said (simulated, 2026-12-25)."""
+        now, (when, height) = time.monotonic(), getattr(self, '_floor_height', (-math.inf, math.nan))
+        if now - when <= FLOOR_HEIGHT_MAX_AGE_S:
+            return height
+        when, floor = getattr(self, '_floor_depth', (-math.inf, math.nan))
+        return floor + float((self.fc.get_attitude() or {}).get('depth', math.nan)) if now - when <= FLOOR_KEPT_S else math.nan
 
     def _seen_tick(self) -> None:
         for cam in str(self.get_parameter('vision_uplink_camera').value).split(','):
@@ -63,7 +76,8 @@ class SeenMixin:
         if optics is None:
             return 'no calibration (CameraInfo.k)'
         wide, tall = state.image_size()
-        whole = [b for b in boxes if not cut_off(b[1], b[3], wide, EDGE_MARGIN)]
+        # From above a round thing of a known size is placed by any edge of it.
+        whole = [b for b in boxes if (cam == 'downward' and mouth_for(b[0]) > 0.0) or not cut_off(b[1], b[3], wide, EDGE_MARGIN)]
         make = self._from_above if cam == 'downward' else self._from_behind
         made = {id(b): make(cam, optics, self.arati.seen.number(b[0]), b) for b in whole}
         # A gate 1.5 m ahead runs out of the picture on every side: it is not missing.
@@ -133,7 +147,20 @@ class SeenMixin:
     def _around_tick(self) -> None:
         got = self._around_now()
         if got is not None:
-            self._around_publisher.publish(String(data=json.dumps({**got[0], 'board': self._board_keeps()})))
+            told = [{'name': n, 'x_m': round(x, 2), 'y_m': round(y, 2), 'sd_m': sd} for n, x, y, sd in self._told_here()]
+            path, yaw = self._flow_path, heading_at(self._yaw_history, time.time())
+            lies = self._pool_lies(path.run, yaw, self._around_map(path).things)
+            # For a map: the hull on the same axes, and how the pool lies on them.
+            here = {'here': [round(path.x, 2), round(path.y, 2), None if yaw is None else round(math.degrees(yaw), 1)],
+                    'pool': lies and [round(math.degrees(lies[0]), 2), round(lies[1], 2), round(lies[2], 2)]}
+            self._around_publisher.publish(String(data=json.dumps({**got[0], **here, 'board': self._board_keeps(), 'told': told})))
+
+    def _told_here(self) -> list:
+        """Where the course file puts the props, on the path's axes (`node_told.py`)."""
+        path = getattr(self, '_flow_path', None)
+        if path is None:
+            return []
+        return self._told_things(path.run, heading_at(self._yaw_history, time.time()), self._around_map(path).things)
 
     def _board_keeps(self) -> dict:
         """`{name: [ahead, right, sigma, age]}` as the board itself keeps them, so that a mission and an operator see when
@@ -160,20 +187,25 @@ class SeenMixin:
             of = [k for k in around.things if k.name == one and k.sure]
             most = max((k.hits for k in of), default=0)
             of = [k for k in of if k.hits >= LIKELY * most and (one != key or k.mark not in ('done', 'avoid'))]
-            if not of:
-                continue
-            k = min(of, key=lambda k: math.hypot(k.x - path.x, k.y - path.y))
-            dx, dy, c, d = k.x - path.x, k.y - path.y, math.cos(yaw), math.sin(yaw)
-            ahead, right = c * dx + d * dy, c * dy - d * dx
-            sd = max(0.05, k.sd_now(path.length_m, path.blind_s))
             has = kept.get(one)
+            if of:
+                k = min(of, key=lambda k: math.hypot(k.x - path.x, k.y - path.y))
+                x, y, sd, by = k.x, k.y, max(0.05, k.sd_now(path.length_m, path.blind_s)), f'by {k.hits} pictures'
+            else:                               # never seen: where the course says it should stand, and only for a board that has no place
+                told = [t for t in self._told_here() if t[0] == one]
+                if has or not told:
+                    continue
+                (_, x, y, sd), by = min(told, key=lambda t: math.hypot(t[1] - path.x, t[2] - path.y)), 'as the course says, not seen yet'
+            dx, dy, c, d = x - path.x, y - path.y, math.cos(yaw), math.sin(yaw)
+            ahead, right = c * dx + d * dy, c * dy - d * dx
             off = math.hypot(has[0] - ahead, has[1] - right) if has else math.inf
             if off <= AGREE_M + 2.0 * math.hypot(sd, has[2] if has else 0.0):
                 continue
             place = seen.by_place(self.arati.seen.renew(one), ahead, right, sd, sd)
-            if self.fc.send_seen(place, board_s):
-                said.append(f'{one} is {math.hypot(ahead, right):.1f} m away, {math.degrees(math.atan2(right, ahead)):+.0f} deg, by '
-                            f'{k.hits} pictures; the board ' + (f'had it {off:.1f} m from there' if has else 'did not know it'))
+            # What is kept clear of counts for the board from the fifth sighting: this place is made of many.
+            if all([self.fc.send_seen(place, board_s - 1e-3 * k) for k in reversed(range(1 if one == key else 5))]):
+                said.append(f'{one} is {math.hypot(ahead, right):.1f} m away, {math.degrees(math.atan2(right, ahead)):+.0f} deg, {by}; '
+                            'the board ' + (f'had it {off:.1f} m from there' if has else 'did not know it'))
         if said:
             self.get_logger().info('[SEEN ] the board is set right: ' + '; '.join(said))
         return '; '.join(said)
@@ -192,10 +224,11 @@ class SeenMixin:
         try:
             said = json.loads(msg.data)
             if 'never' in said:
-                new = self.arati.seen.never(said['never'])
-                if new:
-                    self.get_logger().info(f'[SEEN ] never to be touched: {", ".join(new)}; the board goes round '
-                                           + ('it' if len(new) == 1 else 'them'))
+                new, free = self.arati.seen.never(said['never'])
+                if new or free:
+                    self.get_logger().info('[SEEN ] ' + '; '.join(
+                        ([f'not to be touched, the board goes round: {", ".join(new)}'] if new else [])
+                        + ([f'may be touched again: {", ".join(free)}'] if free else [])))
                 return
             run, number, mark = said['run'], int(said['number']), str(said['mark'])
         except (KeyError, TypeError, ValueError) as exc:
@@ -214,16 +247,22 @@ class SeenMixin:
                                got and got.range_m, self._lens(cam), range_sd=got and got.sd_m)
 
     def _from_above(self, cam, optics, number, box):
-        when, height = getattr(self, '_floor_height', (-math.inf, math.nan))
+        height = self._height_now()
         lean = self.fc.get_attitude()
-        if time.monotonic() - when > FLOOR_HEIGHT_MAX_AGE_S or not height > 0.0:
+        if not height > 0.0:
             return 'the height over the floor is not known'
         if lean is None:
             return 'the board says no attitude'
-        at = place_below(*optics, box[1], box[2], height, math.radians(lean['roll']), math.radians(lean['pitch']))
+        lens, tilt, mouth = self._lens(cam), (math.radians(lean['roll']), math.radians(lean['pitch'])), mouth_for(box[0])
+        if mouth > 0.0:
+            size = self._vision_state_for(cam, preflight=False).image_size()
+            at = round_below(*optics, box[1:5], height - mouth, *tilt, width_for(box[0]) / 2, size) if height > mouth else None
+            if at is None:
+                return 'the hull leans too far, or is down at its rim'
+            return seen.by_place(number, lens[0] + at[0], lens[1] + at[1], *at[2:])
+        at = place_below(*optics, box[1], box[2], height, *tilt)
         if at is None:
             return 'the hull leans too far'
-        lens = self._lens(cam)
         return seen.by_place(number, lens[0] + at[0], lens[1] + at[1],
                              *(BELOW_SD_M + BELOW_SD_SHARE * abs(a) for a in at))
 

@@ -51,7 +51,7 @@ def _deck() -> pathlib.Path:
 # Every key a course file may hold. Anything else is refused: a typo such as
 # `bearing:` for `bearing_deg:` would otherwise load as "unset" and surface
 # minutes later as a refusal that names the right key, on the venue's day.
-TOP_KEYS = ('course', 'frame', 'pool', 'props', 'zones')
+TOP_KEYS = ('course', 'frame', 'pool', 'props', 'zones', 'path')
 # A zone is where a rulebook says a prop MAY be, not where it is: an `area`
 # (two opposite corners) or a `line` (its two ends), in this frame, for an
 # operator's map. Nothing that steers, fixes or anchors reads it: a zone's
@@ -98,10 +98,11 @@ class Course:
 
     def __init__(self, name: str, props: Dict[str, Prop], source: str = '',
                  pool: Optional[Dict[str, Optional[float]]] = None,
-                 zones: Optional[Dict[str, dict]] = None):
+                 zones: Optional[Dict[str, dict]] = None, path=()):
         self.name = name
         self.props = props
         self.source = source
+        self.path = [tuple(p) for p in path]     # the way somebody drew on the map, [(x, y)]: for drawing, never swum by itself
         # For drawing only (ZONE_KEYS): {name: {kind, points, source, note}}.
         self.zones = dict(zones or {})
         # The venue's floor: `depth_m`, and `depth_min_m`/`depth_max_m` for a
@@ -251,7 +252,7 @@ def load_course(name: str) -> Course:
                                  f'write true or false unquoted')
             pool['lane_lines'] = rp['lane_lines']
         return Course(stem, props, source=str(path), pool=pool,
-                      zones=_zones(raw.get('zones'), path))
+                      zones=_zones(raw.get('zones'), path), path=_path_points(raw.get('path'), path))
     raise FileNotFoundError(
         f'no course {stem!r}. Looked in: '
         f'{[str(d) for d in _search_dirs()]}')
@@ -332,6 +333,18 @@ def _floor_points(raw, path):
                              f'metres (the floor is BELOW the surface)')
         pts.append((x, y, d))
     return pts
+
+
+def _path_points(raw, path):
+    if not raw:
+        return []
+    try:
+        out = [(float(x), float(y)) for x, y in raw]
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f'{path}: path must be a list of [x, y] in metres') from exc
+    if not all(math.isfinite(c) for p in out for c in p):
+        raise ValueError(f'{path}: path has a point that is not a number')
+    return out
 
 
 def _outline_points(raw, path):

@@ -176,10 +176,12 @@ function poolMap(course, pose, track, fixes, target, opts) {
     ...props.map((p) => ({ x: p.x_m, y: p.y_m })), ...(here ? track : []), ...(here ? fixes : []),
     ...(here ? [here] : []), ...(target ? [target] : [])].filter((p) => fin(p.x) && fin(p.y));
   if (!pts.length) return null;
+  // While somebody edits the map it stands still under the finger (`opts.view`): its frame is not fitted again.
+  if (O.view) pts.splice(0, pts.length, { x: O.view.n0, y: O.view.e0 }, { x: O.view.n1, y: O.view.e1 });
   let n0 = Infinity, n1 = -Infinity, e0 = Infinity, e1 = -Infinity;
   for (const p of pts) { n0 = Math.min(n0, p.x); n1 = Math.max(n1, p.x); e0 = Math.min(e0, p.y); e1 = Math.max(e1, p.y); }
   const span = Math.max(n1 - n0, e1 - e0, 4);
-  const pad = span * 0.08;
+  const pad = O.view ? 0 : span * 0.08;
   const cn = (n0 + n1) / 2, ce = (e0 + e1) / 2;
   // `opts.px`, the drawing's size on screen: the map takes the panel's shape
   // (a square pool drawing in a wide panel left two thirds of it black) and
@@ -251,6 +253,25 @@ function poolMap(course, pose, track, fixes, target, opts) {
     }
     kids.push(text(p.y_m + 6 * u, -p.x_m - 6 * u, p.measured ? p.name : `${p.name} (nominal)`, ink));
   }
+  // What the cameras found, where the vehicle has it: filled, with how unsure it is. The course's own prop stays beside it.
+  for (const t of O.seen || []) {
+    if (!fin(t.x) || !fin(t.y)) continue;
+    const ink = /red/.test(t.name) ? "#ff5a4a" : /yellow/.test(t.name) ? "#ffd23f" : /blue/.test(t.name) ? "#5a8dff" : /orange/.test(t.name) ? "#ff8a1f" : "var(--mb-teal)";
+    kids.push(svg("circle", { cx: t.y, cy: -t.x, r: Math.max(fin(t.sd) ? t.sd : 0, 5 * u), fill: ink, opacity: 0.25 }));
+    kids.push(svg("circle", { cx: t.y, cy: -t.x, r: 3.5 * u, fill: ink }, svg("title", {}, `${t.name}: seen in ${t.hits} pictures, +/- ${num(t.sd, 1)} m${t.mark ? `, ${t.mark}` : ""}`)));
+    if (!props.some((p) => (p.name === t.name || p.class === t.name) && Math.hypot(p.x_m - t.x, p.y_m - t.y) < 60 * u)) kids.push(text(t.y + 7 * u, -t.x + 12 * u, t.name, ink));
+  }
+  // The way somebody drew, from the start: each leg with its metres, so it can be read off as a mission.
+  const way = (O.way || C.path || []).filter(([x, y]) => fin(x) && fin(y));
+  if (way.length > 1) {
+    kids.push(svg("polyline", { points: way.map(([x, y]) => `${y},${-x}`).join(" "), fill: "none", stroke: "var(--mb-teal)", "stroke-width": 3 * u, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0.9 }));
+    way.forEach(([x, y], i) => {
+      kids.push(svg("circle", { cx: y, cy: -x, r: (i ? 3 : 5) * u, fill: "var(--mb-teal)" }));
+      if (!i) return;
+      const [a, b] = way[i - 1], far = Math.hypot(x - a, y - b);
+      if (far > 40 * u) kids.push(text((y + b) / 2 + 5 * u, -(x + a) / 2, `${num(far, 1)} m`, "var(--mb-teal)"));
+    });
+  }
   if (here) {
     const ink = here.placed ? "var(--mb-amber)" : "var(--mb-red)";
     const tr = track.filter((p) => fin(p.x) && fin(p.y));
@@ -301,13 +322,14 @@ function poolMap(course, pose, track, fixes, target, opts) {
 
 // The Map instruments' shared state: the course, the filter, where Arati
 // started (for drawing it before the anchor), its track and its fixes.
-const MAP_TOPICS = ["/arati/batighor/course", "/arati/localization/state", "/arati/localization/fix", "/arati/doing"];
+const MAP_TOPICS = ["/arati/around", "/arati/batighor/course", "/arati/localization/state", "/arati/localization/fix", "/arati/doing"];
 const rad = (d) => (fin(d) ? (d * Math.PI) / 180 : null);
 
 const FLOW_CAL = "/arati/vision/downward/flow_calibration";
 function foldMap(s, topic, m) {
   s.track = s.track || []; s.fixes = s.fixes || [];
   if (topic === "/arati/batighor/course") { try { s.course = JSON.parse(m.data); } catch { /* keep */ } }
+  else if (topic === "/arati/around") { try { s.around = JSON.parse(m.data); s.aroundAt = heard(); } catch { /* keep */ } }
   // The flow's scale, whole: 'calibrated' or 'uncalibrated: <why>'. The flow
   // view's state panel clips it after a few words.
   else if (topic === FLOW_CAL) s.flowCal = m.data;
@@ -338,6 +360,20 @@ function foldMap(s, topic, m) {
   else { try { s.doing = JSON.parse(m.data); } catch { /* keep */ } }
 }
 
+// The run as the vehicle itself has it (/arati/around): the way it swam and what its cameras found, on the path's axes, turned into the
+// pool by how the vehicle says the pool lies on them. Right for a page opened in the middle of a run, and there with no localization
+// at all. Exported for the test.
+function runInPool(a) {
+  if (!a || !Array.isArray(a.pool) || !Array.isArray(a.here)) return null;
+  const n = rad(a.pool[0]), c = Math.cos(n), k = Math.sin(n);
+  const at = (x, y) => ({ x: c * (x - a.pool[1]) + k * (y - a.pool[2]), y: c * (y - a.pool[2]) - k * (x - a.pool[1]) });
+  return {
+    here: { ...at(a.here[0], a.here[1]), yaw: fin(a.here[2]) ? rad(a.here[2] - a.pool[0]) : null },
+    track: (a.track || []).map(([x, y]) => at(x, y)),
+    seen: (a.things || []).filter((t) => t.sure).map((t) => ({ ...at(t.x_m, t.y_m), name: t.name, sd: t.sd_m, hits: t.hits, mark: t.mark })),
+  };
+}
+
 // Arati in the pool frame: the filter's, once anchored; else placed by its start.
 function mapPose(s) {
   const loc = s.loc;
@@ -347,8 +383,138 @@ function mapPose(s) {
   return p && { ...p, sigma: loc.sigma_xy_m, placed: true };
 }
 
+// A finger's line as the few points that say the same: none of those left out is further than `off` metres from it.
+// Exported for the test.
+function fewPoints(line, off) {
+  if (line.length < 3) return line;
+  const [a, b] = [line[0], line[line.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  let worst = 0, at = 0;
+  for (let i = 1; i < line.length - 1; i++) {
+    const [x, y] = line[i];
+    const d = L > 1e-6 ? Math.abs((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / L : Math.hypot(x - a[0], y - a[1]);
+    if (d > worst) { worst = d; at = i; }
+  }
+  if (worst <= off) return [a, b];
+  return [...fewPoints(line.slice(0, at + 1), off).slice(0, -1), ...fewPoints(line.slice(at), off)];
+}
+
+// The way as the moves that swim it, the bow towards the gate at first: what to write in a mission. Exported for the test.
+function wayMoves(way) {
+  const out = [];
+  let bow = 0;
+  for (let i = 1; i < way.length; i++) {
+    const n = way[i][0] - way[i - 1][0], e = way[i][1] - way[i - 1][1], far = Math.hypot(n, e);
+    if (far < 0.05) continue;
+    const to = (Math.atan2(e, n) * 180) / Math.PI, turn = ((to - bow + 540) % 360) - 180;
+    if (Math.abs(turn) >= 3) out.push(`arati.yaw_${turn > 0 ? "right" : "left"}(${Math.round(Math.abs(turn))})`);
+    out.push(`arati.move_distance(${far.toFixed(1)})`);
+    bow = to;
+  }
+  return out;
+}
+
+// Which prop a finger means: the nearest one within `reach` metres. Exported for the test.
+function propAt(course, at, reach) {
+  let best = null, near = reach;
+  for (const p of (course && course.props) || []) {
+    const d = Math.hypot(p.x_m - at[0], p.y_m - at[1]);
+    if (d < near) { near = d; best = p.name; }
+  }
+  return best;
+}
+
+// The course as it is being changed: what a finger holds is drawn where the finger is.
+function beingEdited(s) {
+  const c = s.course, hold = s.hold;
+  if (!c || !hold) return c;
+  const known = [...(c.props || []), ...(c.unplaced || [])].find((p) => p.name === hold.name) || { name: hold.name };
+  return { ...c, unplaced: (c.unplaced || []).filter((p) => p.name !== hold.name),
+    props: [...(c.props || []).filter((p) => p.name !== hold.name), { ...known, measured: false, x_m: hold.at[0], y_m: hold.at[1] }] };
+}
+
+// Moving props and drawing the way, with a finger, a pen or a mouse. The buttons are built once; the map under them is drawn
+// again many times a second, so the pointer is listened to on the box around it.
+const REACH_PX = 34, OFF_LINE_M = 0.3;
+function mapTools(s, redraw) {
+  s.mode = "";
+  const say = el("span", { class: "note" }, "");
+  const send = async (cmd, fields) => {
+    const who = readName();
+    if (!who) { say.textContent = "type your name first (Keys, or the Control Center)"; return false; }
+    try {
+      const res = await callAny("/arati/batighor/operate", { who, op: "map", cmd, fields_json: JSON.stringify(fields), mission: "", confirms: [] });
+      say.textContent = res.message;
+      return res.ok;
+    } catch (e) { say.textContent = `not saved: ${e.message || e}`; return false; }
+  };
+  const buttons = [["props", "Move props", "drag a prop to where it stands"], ["way", "Draw the way", "draw from the start with one stroke"]]
+    .map(([mode, words, hint]) => el("button", { class: "tool", onclick: () => {
+      s.mode = s.mode === mode ? "" : mode; s.view = null; s.pick = null;
+      say.textContent = s.mode ? hint : "";
+      buttons.forEach((b, i) => b.classList.toggle("on", s.mode === ["props", "way"][i]));
+      redraw();
+    } }, words));
+  const clear = el("button", { class: "tool", onclick: () => send("path", { points: [] }) }, "Clear the way");
+  s.send = send;
+  s.say = (words) => { say.textContent = words; };
+  return el("div", { class: "row maptools" }, ...buttons, clear, say);
+}
+
+function mapPointer(s, box, redraw) {
+  const spot = (ev) => {
+    const map = box.querySelector("svg.map"), M = map && map.getScreenCTM();
+    if (!M) return null;
+    const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(M.inverse());
+    return { at: [-p.y, p.x], m: 1 / M.a };             // north, east; metres to a screen pixel
+  };
+  const stillView = () => {
+    const v = box.querySelector("svg.map").viewBox.baseVal;
+    s.view = { e0: v.x, e1: v.x + v.width, n0: -(v.y + v.height), n1: -v.y };
+  };
+  box.addEventListener("pointerdown", (ev) => {
+    if (!s.mode || !ev.target.closest || !ev.target.closest("svg.map")) return;
+    const p = spot(ev);
+    if (!p) return;
+    const name = s.mode === "props" ? s.pick || propAt(s.course, p.at, REACH_PX * p.m) : null;
+    if (s.mode === "props" && !name) return;
+    ev.preventDefault();
+    stillView();
+    box.setPointerCapture(ev.pointerId);
+    if (name) s.hold = { name, at: p.at }; else s.stroke = [[0, 0], p.at];
+    s.finger = ev.pointerId;
+    redraw();
+  });
+  box.addEventListener("pointermove", (ev) => {
+    if (s.finger !== ev.pointerId) return;
+    const p = spot(ev);
+    if (!p) return;
+    if (s.hold) s.hold.at = p.at;
+    else if (s.stroke) { const last = s.stroke[s.stroke.length - 1]; if (Math.hypot(p.at[0] - last[0], p.at[1] - last[1]) > 3 * p.m) s.stroke.push(p.at); }
+    redraw();
+  });
+  const end = async (ev, keep) => {
+    if (s.finger !== ev.pointerId) return;
+    s.finger = null;
+    const { hold, stroke } = s;
+    if (keep && hold) { s.pick = null; await s.send("place", { prop: hold.name, x: +hold.at[0].toFixed(2), y: +hold.at[1].toFixed(2) }); }
+    else if (keep && stroke) await s.send("path", { points: fewPoints(stroke, OFF_LINE_M).map((q) => q.map((v) => +v.toFixed(2))) });
+    // Until the course comes back changed, a second at most, the finger's own picture stays.
+    setTimeout(() => { if (s.hold === hold) s.hold = null; if (s.stroke === stroke) s.stroke = null; s.view = null; redraw(); }, keep ? 1500 : 0);
+  };
+  box.addEventListener("pointerup", (ev) => end(ev, true));
+  box.addEventListener("pointercancel", (ev) => end(ev, false));
+  // A prop with no place yet: tap its name, then the map.
+  box.addEventListener("click", (ev) => {
+    const chip = ev.target.closest && ev.target.closest("[data-prop]");
+    if (!chip) return;
+    s.pick = s.pick === chip.dataset.prop ? null : chip.dataset.prop;
+    if (s.say) s.say(s.pick ? `touch the map where ${s.pick} stands` : "");
+    redraw();
+  });
+}
+
 function drawMap(s, forLocalization) {
-  const c = s.course, loc = s.loc;
+  const c = beingEdited(s), loc = s.loc;
   if (!c) return [el("div", { class: "note" }, "waiting for /arati/batighor/course (latched; it comes a few seconds after connecting). Still empty: is Batighor's course node running (batighor:=true)?")];
   const now = s.doing && s.doing.now;
   const f = now && now.verb === "go_to" ? now.fields || {} : null;
@@ -357,9 +523,11 @@ function drawMap(s, forLocalization) {
   // The filter's last word stays drawn, said to be old: never "anchored" from silence.
   const silent = loc && ageS(s.lAt) > FRESH_S;
   const anchored = pose && !pose.placed && !silent;
+  const run = !forLocalization && ageS(s.aroundAt) <= FRESH_S ? runInPool(s.around) : null;
   const out = [el("div", { class: "row" },
     el("b", {}, c.course || "no course"), el("span", { class: "note" }, c.from === "mission" ? "from the mission" : "from the deck"),
-    !loc ? el("span", { class: "stale" }, "no localization")
+    run ? el("span", { class: "live" }, `as the vehicle has it: ${run.seen.length} seen`)
+      : !loc ? el("span", { class: "stale" }, "no localization")
       : silent ? el("span", { class: "stale" }, `localization silent ${num(ageS(s.lAt), 0)} s: last position drawn`)
       : anchored ? el("span", { class: "live" }, "anchored in the pool")
         : el("span", { class: "warn" }, `not anchored: drawn by its start (${s.start ? s.start.by : "--"})`))];
@@ -373,13 +541,20 @@ function drawMap(s, forLocalization) {
     const ft = ageS(s.flowAt) <= 1 && s.flow && s.flow.twist && s.flow.twist.twist && s.flow.twist.twist.linear;
     if (ft) vel.push({ ...turn(ft.x, ft.y), ink: "var(--mb-teal)" });
   }
-  const map = poolMap(c, pose, s.track || [], s.fixes || [], target, { rays: forLocalization, vel, px: s.mapPx });
+  const map = poolMap(c, run ? { ...run.here, sigma: null, placed: false } : pose, run ? run.track : s.track || [], run ? [] : s.fixes || [], target,
+    { rays: forLocalization, vel, px: s.mapPx, view: s.view, way: s.stroke && fewPoints(s.stroke, OFF_LINE_M), seen: run ? run.seen : [] });
+  if (map && s.mode) map.classList.add("edit");
+  if (s.mode === "props" && (c.unplaced || []).length) {
+    out.push(el("div", { class: "row" }, el("span", { class: "note" }, "no place yet:"),
+      ...c.unplaced.map((p) => el("button", { class: s.pick === p.name ? "tool on" : "tool", "data-prop": p.name }, p.name.replace(/_/g, " ")))));
+  }
   out.push(map || el("div", { class: "note" }, "nothing placed yet: survey the pool (course_survey --corner, --prop, --floor)"));
   const un = c.unplaced || [];
-  const where = pose ? `${num(pose.x, 2)}, ${num(pose.y, 2)} m  heading ${num(fin(pose.yaw) ? (pose.yaw * 180) / Math.PI : NaN, 0)} deg` : "--";
+  const at = run ? { ...run.here } : pose;
+  const where = at ? `${num(at.x, 2)}, ${num(at.y, 2)} m  heading ${num(fin(at.yaw) ? (((at.yaw * 180) / Math.PI) + 360) % 360 : NaN, 0)} deg` : "--";
   const lastFix = (s.fixes || []).at(-1);
   const rows = [
-    ["position", anchored ? where : pose ? `${where} (${silent ? "old" : "by its start"})` : "--", anchored ? "live" : "warn"],
+    ["position", run || anchored ? where : pose ? `${where} (${silent ? "old" : "by its start"})` : "--", run || anchored ? "live" : "warn"],
     ["filter frame", loc ? `${loc.frame || "--"}  ${num(loc.x_m, 2)}, ${num(loc.y_m, 2)} m` : "--"],
     ["sigma", loc ? `${num(loc.sigma_xy_m, 2)} m  yaw ${num(loc.sigma_yaw_deg, 1)} deg` : "--"],
     ["usable", !loc || silent ? "--" : loc.usable ? "yes" : `no: ${loc.reason || "--"}`, loc && !silent && loc.usable ? "live" : "warn"],
@@ -394,6 +569,7 @@ function drawMap(s, forLocalization) {
       ["input ages", loc ? `imu ${num(loc.imu_age_s, 2)}  depth ${num(loc.depth_age_s, 2)}  flow ${num(loc.flow_age_s, 2)} s` : "--"]);
   } else {
     rows.push(["placed", `${(c.props || []).length} props, ${(c.props || []).filter((p) => !p.measured).length} of them nominal`],
+      ["the way", wayMoves((s.stroke && fewPoints(s.stroke, OFF_LINE_M)) || c.path || []).join("  ") || "none drawn"],
       ["unplaced", un.length ? un.map((p) => p.name).join(", ") : "none", un.length ? "warn" : ""],
       ["pool", `depth ${num(c.pool && c.pool.depth_m, 2, " m")}  tile ${num(c.pool && c.pool.tile_m, 3, " m")}  floor stop ${num(c.pool && c.pool.shield_max_depth_m, 2, " m")}`],
       // A blank venue holds every mission back (flow has no floor): say how to fill it.
@@ -1818,9 +1994,11 @@ const INSTRUMENTS = {
   // its start), its fixes, and the go_to the manager is flying (/arati/doing).
   Map: {
     title: "Map",
+    kind: "map",
     topics: MAP_TOPICS,
     fold: foldMap,
-    head: startControl,
+    head: (s, done) => el("div", {}, startControl(s, done), mapTools(s, done)),
+    act: mapPointer,
     draw: (s) => drawMap(s, false),
   },
 
@@ -1828,6 +2006,7 @@ const INSTRUMENTS = {
   // the filter's and the flow's velocity as arrows, sigma, and the input ages.
   LocalizationMap: {
     title: "Localization map",
+    kind: "map",
     topics: [...MAP_TOPICS, "/arati/odom", "/arati/vision/downward/velocity", FLOW_CAL],
     fold: foldMap,
     head: startControl,
@@ -2220,6 +2399,7 @@ function makePanel(spec) {
     if (spec.head) root.append(spec.head(s, () => { dirty = true; }));
     const box = el("div", { class: "body" });
     root.append(box);
+    if (spec.act) spec.act(s, box, () => { dirty = true; });
     for (const topic of spec.topics) {
       const last = LAST.get(topic);
       if (last) foldAt(spec, s, topic, last.m, last.at, last.rx);
@@ -2493,6 +2673,7 @@ function terminalPanel() {
 const REC_WHAT = {
   everything: "every topic, raw images left out: the blackbox's set",
   telemetry: "the vehicle and the board: state, IMU, demand, ESCs, link, verbs, log",
+  training: "for training: every camera's own picture 5 times a second, with all the vehicle felt and did",
   vision: "every camera topic and the detections, JPEG not raw",
   custom: "the topics your regex matches",
 };
@@ -2692,6 +2873,10 @@ module.exports = {
   cannotOf,
   verdictOf,
   poolMap,
+  runInPool,
+  fewPoints,
+  wayMoves,
+  propAt,
   drawMap,
   statusOf,
   noteLag,

@@ -8,6 +8,7 @@ so rosbag2 closes the file with its index.
     profile      what it records
     everything   every topic, raw images left out (the blackbox's set, RECORD_ARGS)
     telemetry    the vehicle and the board: state, safety, IMU, demand, ESC, link, verbs
+    training     the telemetry, the detections and the cameras' own pictures at 5 Hz: for training/from_run.py
     vision       every /arati/vision topic and the detections, JPEG not raw
     custom       a topic regex the operator types
 
@@ -32,9 +33,15 @@ from arati_runtime.recording import RECORD_ARGS, blackbox_list as deck_list
 TELEMETRY = (r'^/arati/(state|safety|imu|imu_rates|demand|command_frame|esc_rpm|esc_temp|'
              r'board_link|thruster_pack|held_heading|around|doing|move_report|mission_alive|mission/(line|source|task)|'
              r'move/_action/(feedback|status))$|^/(rosout|diagnostics)$')
+# What `training/from_run.py` turns into pictures with everything known at each: the cameras' own full pictures at 5 Hz, not the 30
+# a viewer gets, so it is light enough to run beside a mission (the whole set slowed the floor reader of a busy computer to 0.33 s).
+TRAINING = (TELEMETRY[:-len(r')$|^/(rosout|diagnostics)$')] + r')|board_velocity|'
+            r'vision/[^/]+/(preview/compressed|detections|tracks|camera_info|control_velocity|floor_height))$|^/rosout$').replace(
+                r'move/_action/(feedback|status))|', r'move/_action/(feedback|status)|')
 PROFILES = {
     'everything': list(RECORD_ARGS[:-2]),
     'telemetry': ['--include-hidden-topics', '--regex', TELEMETRY],
+    'training': ['--include-hidden-topics', '--regex', TRAINING],
     'vision': ['--exclude-topic-types', 'sensor_msgs/msg/Image', '--regex', r'^/arati/vision/'],
 }
 PRESETS = ('zstd_fast', 'zstd_small', 'fastwrite', 'none')

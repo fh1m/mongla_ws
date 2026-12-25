@@ -85,7 +85,7 @@ class SearchMixin:
         """Look for `name` one way, for so long at the most. True the moment it is seen; the hull then stands still.
 
         `how`: 'look' turns slowly on the spot, right, left and then all the way round; 'forward', 'left', 'right' swim that way;
-        'last_seen' turns to where it was last seen on this run, swims to 2 m short of there, and looks about.
+        'last_seen' turns to where it was last seen on this run, or else to where the pool's map says it stands, swims to 2 m short of there, and looks about.
         """
         if how not in HOWS:
             raise ValueError(f'search: how must be one of {", ".join(HOWS)}; not {how!r}')
@@ -150,7 +150,7 @@ class SearchMixin:
 
     def _last_seen(self, key: str) -> tuple:
         """The heading to where it was last seen, and how far that is."""
-        known = [t for t in self.around(key, marked=None)]
+        known = self.around(key, marked=None) or self.told(key)
         if not known:
             return math.nan, 0.0
         last = min(known, key=lambda t: t.ago_s)
