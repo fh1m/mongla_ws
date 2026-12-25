@@ -21,21 +21,35 @@ works in a pool it has never seen. Every step below is ordered by that question.
 
 ## The steps
 
+Everything that makes a detector is in [`training/`](https://github.com/Compasless/arati_ws/tree/main/training), one file a step, each with a `--self-test`;
+its README is the guide, the day's own pool first. This table says what each step must not let through.
+
 | # | step | tool | gate |
 |---|---|---|---|
 | 1 | Record each pool, with an empty-water segment | `tools/pool/pool_record.sh` | every run has frames with no prop |
-| 2 | Inventory the footage | `tools/bench/footage_inventory.py` | each clip has a venue, a date, and clean or not |
-| 3 | Label: the current model proposes, a person fixes | `tools/bench/label_contact_sheet.py` | every frame has a label file, empty ones included |
-| 4 | Split by source, never by frame | `tools/studies/pool_holdout.py` | no frame of a held-out source in train, checked by image hash |
-| 5 | Write the bar file **before** training | `BAR.md` beside the split | its timestamp precedes the run |
-| 6 | Train | `yolo detect train`, from the last `best.pt` | held-out mAP50 and false positives per minute against the previous model |
-| 7 | Compile, level 2, fine-tune off | `tools/bench/hailo_compile.sh` | the applied script matches the template; yolov8n reports one context |
-| 8 | Score the HEF on the chip, then look at the boxes | `tools/bench/hef_map.py`, `tools/bench/hailo_int8_shift.py` | held-out mAP50 on the chip; INT8 shift under the refusal bar; a random sample (48+) of unmatched detections and missed labels, read by a person against the team's original class names, before the number is believed |
-| 9 | Set the sidecar bar | `tools/studies/conf_bar.py` | `recommended_conf` measured on held-out frames, written in the ledger |
-| 10 | Deploy the weights and sidecar together; keep the previous pair | `kutum/deploy.sh` | the previous pair is on the vehicle and the rollback was rehearsed |
+| 2 | Label the film: two models, a track, then a person | `training/label.py`, `training/review.py` | a prop is labelled only when followed through the film; the doubtful are answered once a prop |
+| 3 | Say what each set's words mean, by looking | `training/mix.yaml` | seven pictures of every class seen by a person before it is mapped |
+| 4 | Pack | `training/pack.py` | no near-copies; nothing like an exam picture, whichever team's set it came in |
+| 5 | Find what a set never marked | `training/fill.py` | two of three models agree, or the picture is left out |
+| 6 | Train | `training/train.py`, `training/monitor.py` | one recipe, one question |
+| 7 | Judge | `training/judge.py` | pools no model saw, against the best published model; **the curve of the run is not evidence** |
+| 8 | The colour reader | `training/hue.py` | its own unseen pool |
+| 9 | Quantise and judge again in the chip's 8 bits | `tools/bench/hailo_compile.sh --calib-pictures PACK`, `training/chip.py` | what the chip costs in AP and in false boxes, on the same exam |
+| 10 | Score on the chip itself | `tools/bench/hef_map.py`, `tools/bench/hailo_int8_shift.py` | the emulated answer holds |
+| 11 | Set the sidecar bar | `tools/studies/conf_bar.py` | `recommended_conf` measured on held-out frames, written in the ledger |
+| 12 | Deploy the weights, reader and sidecar together; keep the previous set | `kutum/deploy.sh` | the previous set is on the vehicle and the rollback was rehearsed |
 
 **Key point: the fallback is a step, not a hope.** If a new compile is not finished by the time
-set in the bar file, the previous HEF and sidecar fly, unchanged.
+set beforehand, the previous HEF and sidecar fly, unchanged.
+
+## Shape and colour are two questions
+
+Teams agree on what a flare or a drum looks like and seldom on its colour: two sets in five name none. So the
+detector finds `gate`, `flare`, `flare_orange`, `drum` and `ball`, learnt from every set, and a reader of 370 kB
+(`detection/named.py`, taught by `training/hue.py`) names the colour from the box and the water beside it. It
+keeps the mean of a prop's last ten looks, so one bad picture does not rename it, and says plain `flare` while no
+colour is likely enough. Missions, courses and trackers see one detector with the stack's own names. The orange
+flare is a class of its own because its cloth is red in many pools: its shape tells it, not its colour.
 
 ## Our own data
 
@@ -55,14 +69,10 @@ held-out data there is, with two rules:
   difference hash. On the first real build it dropped 327 copies of 237 held-out test frames,
   308 of them in one other team's set; without it the held-out score would have read high.
 
-Every team names the props its own way (`Red pail`, `red_tub`, `Blue Bucket`, `ember-biru` are
-one drum), so the tool maps names to one coarse class set by keyword and drops what it cannot
-map (`Cloth`, `pole`, a group box around several tubs). Colour is the open question: teams
-disagree on it, and nothing in the stack reads a hue from a coarse box. So the tool builds
-both, `--classes coarse` (gate, flare, drum) and `--classes fine` (the colour in the class,
-taken from the team's own name; a frame whose prop names no colour is left out), and
-`tools/studies/colour_ab.py` scores a fine detector against the coarse one plus a learned hue
-reader on the same held-out pool, against a bar written before either trained.
+Every team names the props its own way (`Red pail`, `red_tub`, `Blue Bucket`, `ember-biru` are one drum), and
+some words mean another thing in another set: `flare` is the orange flare in most, all flares in some, and the
+glare of a car's lamps in one. No keyword rule survives that, so `training/mix.yaml` holds one line a set,
+written after looking at it.
 
 The datasets live in `arati_data/datasets/`, outside git, each with a `SOURCE.md` naming its
 author and licence.
@@ -89,54 +99,9 @@ enhancement before detection (measured in 17 configurations, never positive).
 
 ## Results
 
-The first held-out run (bead 5ew.2): yolov8n, 20 epochs, ten other sources in train, one team's
-own test split held out (237 images). The bar is in `arati_data/holdout/<source>/BAR.md`,
-written before training.
+**Everything measured before 2026-12-25 on the `sauvc-finals` split is void** (0.764, 0.882, 0.872, 0.879 and
+the family comparison on it): a label drawn as an outline was read as a box somewhere else, in 5 862 of its
+pictures ([BUGS](../BUGS.md) B-211). What stands of that work is its lesson: audit the labels before believing a
+held-out number, on a random sample big enough to count (48, not 16), against the team's original class names.
 
-| test set | mAP50 | gate | flare | drum |
-|---|---|---|---|---|
-| held-out team | 0.764 | 0.988 | 0.327 | 0.976 |
-| in-pool: nine other teams' own test splits, mean / median | 0.886 / 0.964 | | | |
-
-**Retracted: this run measured a class-map bug, not the model.** The first reading, from 16
-boxes, was that the held-out team had not labelled most flares. A random 48 of the 185 unmatched
-flare boxes, cropped tight, and a count against the team's ORIGINAL class names, showed instead:
-
-- That team labels the orange flare (a coloured pole on a weighted base) `pole`, and
-  `pool_holdout.py` dropped every `pole` as a gate post. 137 of the 185 "false" flare boxes sit on
-  their `pole` boxes, and the model found 123 of their 132.
-- A training team (`malocclusion`) does the same: its `flare` and `pole` are one kind of prop,
-  so 4 182 flare boxes were removed from training and the frames taught "flare is background".
-  It is also why that team's in-pool flare score read 0.08 against 0.84-1.00 for the others.
-- Gate: 85 of 123 labelled gates found at confidence 0.25 (69 %). The misses are this team's
-  gate (red and black frame on a white floor frame), a real transfer failure.
-- No gate box was ever called a flare, or the reverse, where a box matched a label.
-
-A bare `pole` now maps to flare (`gate pole` and `tiang` stay dropped); the self-test fails on
-the old rule. The split is rebuilt (held-out flare labels 72 -> 204) and both families retrain on
-it; the numbers above are kept only as the record of the bug.
-
-**Key point: audit the labels before believing a held-out number, and audit enough of them.** Read
-the unmatched boxes against the team's original class names, on a random sample big enough to
-count (48, not 16), cropped so the object is visible. Sixteen boxes in file order were one video
-sequence and gave a confident wrong cause.
-
-**The rebuilt split, both families (2026-11-21, beads 5ew.2 and 5ew.1).** Same bar, same data,
-COCO start, 20 epochs, seed 0. measured-bars 102 has every in-pool source.
-
-| model | held-out mAP50 | gate | flare | drum | in-pool mean (9 sources) | gap |
-|---|---|---|---|---|---|---|
-| yolov8n | 0.882 | 0.992 | 0.680 | 0.975 | 0.922 | 0.040 |
-| yolo11n | 0.872 | 0.992 | 0.687 | 0.937 | 0.925 | 0.053 |
-
-- **Family: yolov8n stays.** yolo11n would have had to score 0.02 higher on the held-out team; it
-  scored 0.010 lower (one seed), and yolov8n is the faster one on the chip (measured-bars 98).
-- **Premise: inconclusive.** The bar confirms a held-out drop above 0.05 and rejects one under
-  0.01. yolov8n's 0.040 sits between; yolo11n's 0.053 confirms. The drop is concentrated in the
-  flare (0.68 against 0.84-1.00 in-pool), which is also where teams label the prop most
-  differently, so this split cannot separate water from labelling convention.
-- The next lever for the flare is the data, not the family: the flare is a thin coloured pole,
-  and the held-out team's flare boxes are recalled at 0.53 (v8n) and 0.63 (11n).
-- **More of the same data does not move it (2026-11-24, measured-bars 113).** Four more
-  teams' sets and 40 more epochs scored 0.879 against 0.882, with flare at 0.674. The next
-  attempt changes what a flare box covers across sources (bead wk5), not how many there are.
+The exam since then, its bar and every score are in [measured-bars](../measured-bars.md) §166.

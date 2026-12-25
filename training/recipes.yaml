@@ -1,0 +1,54 @@
+# How a detector is trained. Each recipe is `base` with what it names changed: one question a recipe,
+# so its score answers it. Every key is an Ultralytics training argument, but `weights` and `why`.
+base:
+  weights: yolov8n.pt      # one context on the Hailo-8, 319 pictures a second on the chip (measured-bars 98)
+  epochs: 5                # over 80 000 pictures: enough to rank recipes. The winner is trained on, `--set epochs=20`
+  patience: 6              # stop when the watched split has not improved for this long
+  imgsz: 640
+  batch: 16
+  workers: 3               # each holds over a gigabyte; the eight it starts by itself made a 16 GB laptop swap
+  cos_lr: true
+  optimizer: auto          # and it chooses the rate as well: lr0 counts only when one is named
+  lr0: 0.01
+  warmup_epochs: 3.0
+  mosaic: 1.0
+  close_mosaic: 1          # the last epoch sees whole pictures, as the vehicle does
+  seed: 0
+  degrees: 5.0             # the hull rolls and pitches a few degrees
+  scale: 0.6               # a prop is met from 12 m to 1 m
+  translate: 0.2           # and half out of the picture
+  hsv_h: 0.01              # little: a flare's colour is what tells it from another
+  hsv_s: 0.6
+  hsv_v: 0.5
+  fliplr: 0.5
+v8n:
+  why: the baseline every other one is held against
+v8s:
+  why: does a bigger network see more? It costs the chip nothing (measured-bars)
+  weights: yolov8s.pt
+  batch: 12
+v26n:
+  why: does the newer family do better at the same size?
+  weights: yolo26n.pt
+v26s:
+  why: and at the bigger size?
+  weights: yolo26s.pt
+  batch: 12
+v8n_whole:
+  why: is mosaic worth it here? Published recipes for small sets use less
+  mosaic: 0.3
+v8n_water:
+  why: does seeing every picture in other pools' water carry over to a pool never seen? (water.py)
+  water: 0.5
+v8n_960:
+  why: does a thin flare far off need more pixels?
+  imgsz: 960
+  batch: 8
+day:
+  why: this morning's film, on top of the best model we have, while the hull is being prepared
+  epochs: 8
+  patience: 8
+  optimizer: SGD
+  lr0: 0.002               # a fifth of the usual: it knows the props already, and is only to learn this water
+  warmup_epochs: 1.0
+  mosaic: 0.5

@@ -156,20 +156,37 @@ def source_items(root: pathlib.Path, mapper=None):
     return out, cmap
 
 
+def as_box(row: str):
+    """`(class number, [cx, cy, w, h])` of one label row, as the file spells them, or None for junk.
+
+    Teams label with outlines as well as boxes, often in one set. An outline becomes the box round it.
+    Leaving it out while its picture stays teaches that the prop is background: until 2026-12-25 that
+    was 9 302 props in 5 862 of 70 779 pictures, and half of the held-out team's.
+    """
+    p = row.split()
+    if len(p) == 5:
+        return int(float(p[0])), p[1:]
+    if len(p) < 7 or len(p) % 2 == 0:
+        return None
+    x, y = ([min(1.0, max(0.0, float(v))) for v in p[k::2]] for k in (1, 2))
+    box = (min(x) + max(x)) / 2, (min(y) + max(y)) / 2, max(x) - min(x), max(y) - min(y)
+    return int(float(p[0])), [f'{v:.6g}' for v in box]
+
+
 def rewrite(label: pathlib.Path, cmap: dict, classes=CLASSES):
     """YOLO lines in `classes`, or None when a box names no colour the fine
     set needs (the frame cannot be used, see FINE_CLASSES)."""
     lines = []
     if label.exists():
         for line in label.read_text().splitlines():
-            p = line.split()
-            if len(p) != 5:                  # polygons or junk: not a box
+            row = as_box(line)
+            if row is None:
                 continue
-            c = cmap.get(int(float(p[0])))
+            c = cmap.get(row[0])
             if c == UNCOLOURED:
                 return None
             if c is not None:
-                lines.append(' '.join([str(classes.index(c))] + p[1:]))
+                lines.append(' '.join([str(classes.index(c)), *row[1]]))
     return lines
 
 
@@ -327,6 +344,12 @@ def _self_test() -> int:
               and fine('tiang-golf') is None and fine('GATE') == 'gate'
               and fine('Cloth') is None,
               'fine names: colour named or the frame is unusable; black drums and golf poles dropped')
+        outline = td / 'outline.txt'
+        outline.write_text('0 .1 .2 .5 .2 .5 .8 .1 .8\n1 .1 .1 .2 .1 .2\n')
+        check(rewrite(outline, {0: 'gate', 1: 'gate'}) == ['0 0.3 0.5 0.4 0.6'],
+              'an outline is kept as the box round it; a row cut short is junk')
+        check(rewrite(outline, {0: UNCOLOURED}, FINE_CLASSES) is None,
+              'an outline that names no colour makes the frame unusable, as a box does')
         rep2 = build([td / 'team_a', td / 'team_b'], 'team_a', td / 'fine', classes='fine')
         check(rep2['sources']['team_b']['uncoloured'] == 2 and rep2['sources']['team_b']['train'] == 0
               and rep2['dropped_as_holdout_copies'] == 1,

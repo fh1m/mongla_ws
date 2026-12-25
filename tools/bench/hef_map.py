@@ -19,6 +19,9 @@ import sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'studies'))
+from pool_holdout import as_box  # noqa: E402
+
 
 def iou(a, b):
     x1, y1 = max(a[0], b[0]), max(a[1], b[1])
@@ -76,10 +79,10 @@ def load_gt(split, w_h, seen=lambda s: True):
         w, h = w_h(stem)
         rows = []
         for ln in open(lbl):
-            p = ln.split()
-            if len(p) < 5:
+            row = as_box(ln)                 # an outline is read as the box round it
+            if row is None:
                 continue
-            c, cx, cy, bw, bh = int(p[0]), *map(float, p[1:5])
+            c, (cx, cy, bw, bh) = row[0], map(float, row[1])
             rows.append((c, ((cx-bw/2)*w, (cy-bh/2)*h, (cx+bw/2)*w, (cy+bh/2)*h)))
         gts[stem] = rows
     return gts

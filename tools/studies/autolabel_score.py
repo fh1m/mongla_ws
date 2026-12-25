@@ -29,6 +29,8 @@ import pathlib
 import random
 import sys
 
+from pool_holdout import as_box
+
 IOU = 0.5
 BAR_PRECISION, BAR_RECALL, BAR_CLASS_RECALL, CLASS_MIN_BOXES = 0.90, 0.85, 0.70, 20
 
@@ -38,9 +40,9 @@ def read_labels(path: pathlib.Path) -> list:
     if not path.exists():
         return out
     for line in path.read_text().splitlines():
-        parts = line.split()
-        if len(parts) >= 5:
-            c, x, y, w, h = int(parts[0]), *map(float, parts[1:5])
+        row = as_box(line)
+        if row:
+            c, x, y, w, h = row[0], *map(float, row[1])
             out.append((c, x - w / 2, y - h / 2, x + w / 2, y + h / 2))
     return out
 

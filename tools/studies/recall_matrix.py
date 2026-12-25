@@ -26,6 +26,9 @@ import os
 import random
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pool_holdout import as_box  # noqa: E402
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..',
                                 'src', 'arati_vision'))
 
@@ -57,25 +60,13 @@ def _labels(path, w, h):
     if not os.path.exists(path):
         return out
     for line in open(path):
-        p = line.split()
-        if len(p) < 5:
+        row = as_box(line)
+        if row is None:
             continue
-        vals = [float(v) for v in p[1:]]
-        if len(vals) >= 8:
-            # Oriented boxes (yolo-obb): 4 corner points, not xywh. Parsing
-            # them as xywh does not raise -- it yields a plausible-looking
-            # box, sometimes with NEGATIVE area, and reports the model as
-            # having 3.6 % recall when it really has ~69 %. Found because a
-            # dataset with the same classes and nearly identical water scored
-            # 20x worse than its neighbour, which is not something a model
-            # does. Take the axis-aligned hull.
-            xs = [vals[i] for i in range(0, 8, 2)]
-            ys = [vals[i] for i in range(1, 8, 2)]
-            out.append((min(xs) * w, min(ys) * h, max(xs) * w, max(ys) * h))
-        else:
-            cx, cy, bw, bh = vals[:4]
-            out.append(((cx - bw / 2) * w, (cy - bh / 2) * h,
-                        (cx + bw / 2) * w, (cy + bh / 2) * h))
+        # An outline or a turned box is read as the box round it. Its first four numbers read as a box give a
+        # plausible one in the wrong place: that once scored a model 3.6 % where it had 69 %.
+        cx, cy, bw, bh = map(float, row[1])
+        out.append(((cx - bw / 2) * w, (cy - bh / 2) * h, (cx + bw / 2) * w, (cy + bh / 2) * h))
     return out
 
 

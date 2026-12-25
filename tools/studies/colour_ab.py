@@ -26,6 +26,8 @@ import sys
 
 import numpy as np
 
+from pool_holdout import as_box
+
 SHARED = ('gate', 'flare_red', 'flare_yellow', 'flare_blue', 'flare_orange',
           'drum_red', 'drum_blue')
 HUE_BINS, SAT_BINS = 18, 4
@@ -128,10 +130,10 @@ def yolo_boxes(label: pathlib.Path, names, w, h):
     out = []
     if label.exists():
         for line in label.read_text().splitlines():
-            p = line.split()
-            if len(p) != 5:
+            row = as_box(line)
+            if row is None:
                 continue
-            c, cx, cy, bw, bh = int(p[0]), *map(float, p[1:])
+            c, cx, cy, bw, bh = row[0], *map(float, row[1])
             out.append((names[c], (
                 (cx - bw / 2) * w, (cy - bh / 2) * h, (cx + bw / 2) * w, (cy + bh / 2) * h)))
     return out

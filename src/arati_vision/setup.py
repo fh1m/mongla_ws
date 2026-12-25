@@ -17,7 +17,7 @@ setup(
         ('share/' + package_name + '/config/calibration',
             glob('config/calibration/*.json')),
         ('share/' + package_name + '/launch',  glob('launch/*.launch.py')),
-        ('share/' + package_name + '/models',  glob('models/*.yaml') + glob('models/*.pt') + glob('models/*.hef')),
+        ('share/' + package_name + '/models',  glob('models/*.yaml') + glob('models/*.pt') + glob('models/*.hef') + glob('models/hue*.onnx')),
     ],
     install_requires=['setuptools', 'numpy', 'supervision', 'filterpy', 'trackers'],
     zip_safe=True,
