@@ -33,6 +33,14 @@ The node answers three questions for every goal:
 3. **Otherwise, run it here.** Vision alignment is the important case: a loop on this node
    streams axis demands while the board stabilises underneath.
 
+### What the cameras see goes to one map and to the board
+
+`node_seen.py` takes every new picture's boxes from every camera and does two things with them. It puts them on the map of
+the run (`arati_control/around.py`, `/arati/around`): several things of one name, those out of sight, how sure each is.
+And it tells the board (`LANDING_TARGET`, read since firmware revision 27) the bearing in this picture and the range by every look so far, stamped
+with the board's own time of the picture. The board keeps one place for each name and flies to it with `go_to_seen`.
+The log says when it stops telling and why (`[SEEN ] not telling the board what forward sees: ...`).
+
 ### One verb at a time, and only its owner can free the gate
 
 Goals arrive on their own threads, so the node keeps a **gate**: the verb that claims it gets a

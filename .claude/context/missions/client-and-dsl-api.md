@@ -125,6 +125,31 @@ camera's CameraInfo arrives, range and bearing run the same port model on its me
 field of view, and a fix built from them carries the extra 1.264 deg of an unknown
 principal point; `floor_range` refuses until the calibration is live.
 
+## What stands around the hull
+
+Everything a camera has seen since the arm is on one map, which the manager keeps and publishes on `/arati/around`:
+where each thing stands, how sure that is, and what became of it. A mission reads it, so it can go back to a flare it
+saw on the way to the gate:
+
+```python
+for thing in arati.around('flare_red'):       # nearest first; arati.around() is everything
+    thing.range_m, thing.bearing_deg          # from the middle of the hull, + right of the bow
+    thing.sd_m, thing.hits, thing.ago_s       # how well known, from how many pictures, how long ago
+arati.mark(thing, 'done')                     # 'done', 'tried', 'avoid': left out of around() from now on
+arati.held_heading()                          # the heading the board is holding, not the one it rocks through
+
+from arati_planner.swim import go_near, look_round
+look_round(arati)                             # a look to both sides, ending ahead
+go_near(arati, 'flare_red', short_m=2.0)      # swims there, reads the map again on the way, ends facing it
+```
+
+`arati around` prints the same map. Places are metres on the downward camera's path from the arm, so with no path there
+is no map, and a new arm begins a new one. How far a place is off is in measured-bars 167.
+
+`arati.go_to_seen(name, axes='turn,ahead', target=2.0, speed_mps=0.2, timeout=30)`, 2 m being what it stops short by, hands the flight to the board (firmware revision 27): it
+keeps the place itself and closes on it at 500 Hz, through pictures that miss the thing. `align`, `through`, `touch` and
+`over` use it where the board has it, and steer from the Pi where it does not.
+
 ## Navigating to something known
 
 ```python
