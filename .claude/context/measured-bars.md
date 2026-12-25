@@ -12189,8 +12189,8 @@ Single looks, on a real pool no reader has seen (417 flares, 623 orange ones and
 | an orange flare or a post given a colour | 100 | **2.1, 2.4** | 100 | **12.0, 9.0** |
 | drums right | 94.9, 95.5 | 95.8, 92.4 | 94.7, 94.3 | 98.9, 99.3 |
 
-**Of the real pool's flares that it gives none, many are orange.** Its team labels poles yellow that are plainly orange, and some red; looked at by eye, 16 of 16 drawn at random. The exam is left as it is, so its 64 % is a
-lower bound, and a pool day with truly orange-looking yellow flares would need looks of its own (`hue.py add`).
+**Of the real pool's flares that it gives none, many are orange.** Of 16 labelled yellow and drawn at random, about 11 are plainly orange poles to the eye, 2 a brownish yellow, 2 dark teal and 1 cannot be told: so some of what is
+lost is a wrong label, and some is a yellow flare truly lost. The exam is left as it is. A pool whose yellow looks orange needs looks of its own (`hue.py add`).
 
 A reader that also answered `orange` was tried and dropped: a yellow look in three came out orange, and what is called orange is never to be touched.
 
