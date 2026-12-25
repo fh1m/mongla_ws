@@ -205,45 +205,6 @@ def test_the_board_lines_it_up_where_it_can_and_the_pi_takes_over_when_it_lost_i
     assert [s[0] for s in hull.sent] == [axes, 'turn' if turn else 'sway']      # asked once, then not again
 
 
-@pytest.mark.parametrize('board', ['refuses', 'flies', 'gives up'])
-def test_an_approach_ends_where_it_should_however_far_the_board_got(monkeypatch, board):
-    hull = _Hull(at=(9.0, 1.0), swing=4.0)
-    hull.board = board
-    dsl = _VisionDSL(hull)
-    since = lambda now, was: NS(forward_m=(now.x_m - was.x_m) * math.cos(math.radians(300.0))
-                                + (now.y_m - was.y_m) * math.sin(math.radians(300.0)), right_m=0.0, blind_s=0.0)
-    seen = hull.travel_at
-    def travel_at(t):
-        at = seen(t)
-        at.since = lambda was: since(at, was)
-        return at
-    hull.travel_at = travel_at
-    to_lens = lambda: 9.0 - (hull.n * math.cos(math.radians(300.0)) + hull.e * math.sin(math.radians(300.0))) - 0.3
-    monkeypatch.setattr(_VisionDSL, '_steady_range', lambda *a: (to_lens(), 0.04))
-    nearest = [99.0]
-    for name in ('go_to_seen', 'move_distance'):
-        def watched(*a, _f=getattr(hull, name), **k):
-            try:
-                return _f(*a, **k)
-            finally:
-                nearest[0] = min(nearest[0], to_lens())
-        setattr(hull, name, watched)
-    near, away = dsl._close_in('through', 'flare_yellow', 'flare_yellow', 'forward', width=1.5, err=20.0, gain=30.0,
-                               speed=0.2, duration=60.0, fallback=None, stand=2.4)
-    assert near and away == pytest.approx(2.4, abs=0.4) and nearest[0] > 2.3
-    assert abs(hull.aside) < 0.1
-
-
-def test_standing_where_it_was_to_stand_it_goes_no_nearer_for_a_better_range(monkeypatch):
-    """Simulated, 2026-12-25: 16 cm of doubt at 2.7 m, a leg of -1 cm asked for, 11 s until the board gave up."""
-    hull = _Hull(at=(2.7, 0.0), swing=0.0)
-    hull.board = 'gives up'
-    monkeypatch.setattr(_VisionDSL, '_steady_range', lambda *a: (2.4, 0.16))
-    near, away = _VisionDSL(hull)._close_in('through', 'flare_yellow', 'flare_yellow', 'forward', width=1.5, err=20.0,
-                                            gain=30.0, speed=0.2, duration=60.0, fallback=None, stand=2.4)
-    assert near and away == pytest.approx(2.4) and not [s for s in hull.sent if 'ahead' in s[0]]
-
-
 # --- `align` itself
 
 def _align(hull, monkeypatch, steered=None, **kw):

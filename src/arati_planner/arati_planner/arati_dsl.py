@@ -170,6 +170,7 @@ from .vision_dsl import _VisionDSL  # noqa: F401 -- re-exported; used by AratiMi
 from .client import MoveFailed, MoveRejected
 from .dsl_plan import PlanMixin
 from .dsl_report import ReportMixin
+from .dsl_search import SearchMixin
 
 
 def _format_outcome(cmd: str, result) -> str:
@@ -218,7 +219,7 @@ class FireOutcome:
 
 
 class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, HeadingMixin, CameraMixin,
-                   DetectorMixin):
+                   DetectorMixin, SearchMixin):
     """Mission-author API. Wraps AratiClient with human verbs + sticky context.
 
     Parameters
@@ -238,6 +239,7 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, He
         self.camera = camera
         self.target = target
         self.vision = _VisionDSL(self)
+        self.clear = None               # a `KeepClear`: what every leg and vision pass goes round
         self.models = ModelRegistry()
         # Detection cache: camera -> (monotonic_stamp, [DetRecord, ...]).
         # Refreshed by ROS callbacks; detected()/where() actively pump the node
@@ -730,6 +732,11 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, He
     # ================================================================== #
     #  Escape hatch -- unknown verbs fall through to raw client           #
     # ================================================================== #
+
+    def mission_reset(self):
+        """The start of a run: the barometer's zero, and the map of what is seen, empty."""
+        self._follow_around()
+        return self._send('mission_reset')
 
     def __getattr__(self, name: str):
         if name == 'send':

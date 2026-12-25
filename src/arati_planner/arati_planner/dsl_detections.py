@@ -20,6 +20,24 @@ from .model_context import ClassRef
 from .dsl_support import _DetView, _eval_where, _outline_view, _parse_detections, _pick_outline
 
 
+class Where(str):
+    """The answer of `where()`: a side of the picture, and what the run remembers."""
+    name, known, mark, pictures = '', False, '', 0
+    range_m = bearing_deg = sure_m = ago_s = board_m = board_deg = math.nan
+
+    def __repr__(self) -> str:
+        side = {'unknown': 'not in the picture'}.get(str(self), f'{self!s} of the picture' if self != 'center' else 'in the middle of the picture')
+        out = f'{self.name}: {side}'
+        if self.known:
+            out += (f'; {self.range_m:.1f} m, {abs(self.bearing_deg):.0f} degrees to the {"right" if self.bearing_deg >= 0 else "left"}, '
+                    f'+/- {self.sure_m:.1f} m, seen {self.ago_s:.0f} s ago in {self.pictures} pictures' + (f', {self.mark}' if self.mark else ''))
+        else:
+            out += '; nothing remembered of its place'
+        if math.isfinite(self.board_m):
+            out += f'; the board: {self.board_m:.1f} m, {abs(self.board_deg):.0f} {"right" if self.board_deg >= 0 else "left"}'
+        return out
+
+
 class SeeMixin:
     def _wait_detector_warm(self, camera: str, timeout: float | None = None) -> bool:
         """Block until the detector for `camera` is PRODUCING /detections frames.
@@ -369,23 +387,39 @@ class SeeMixin:
     def where(self, target_class, *,
               camera: str | None = None,
               stale_after: float = 1.0,
-              band: float = 0.15) -> str:
-        """Bearing of `target_class`: 'left' | 'center' | 'right' | 'unknown'.
+              band: float = 0.15) -> 'Where':
+        """Where `target_class` is: 'left' | 'center' | 'right' in the picture now, or 'unknown'; and all the run remembers of it.
 
-        Picks the largest matching detection and reports which side of frame
-        centre it sits on (``band`` = centre dead-zone half-width, normalized).
-        ``'unknown'`` = not visible (or camera_info not seen yet). Image-frame
-        semantics: ``'left'`` means the target is on the left, so yaw left to
-        face it (same polarity as the vision-yaw axis)::
+        A string, so it branches as it always did::
 
-            {'left': lambda: arati.yaw_left(20),
-             'right': lambda: arati.yaw_right(20),
-            }.get(arati.where('gate'), lambda: arati.move_forward(1))()
+            if arati.where('gate') == 'left':
+                arati.yaw_left(20)
 
-        Use ``where_offset`` for the raw signed offset (fine steering).
+        with what is known besides, also of a thing out of the picture (nan or None when nothing is)::
+
+            flare = arati.where('flare_red')
+            if flare.known and flare.range_m < 5:
+                arati.go_to_seen('flare_red', axes='turn')
+            print(flare)      # flare_red 4.2 m, 12 degrees to the left, +/- 0.2 m, seen 6 s ago; the board: 4.3 m, 11 left
+
+        `range_m` and `bearing_deg` (right is positive) are from the middle of the hull as it points now, `sure_m` how well the
+        place is known, `ago_s` since it was last seen, `pictures` how many show it, `board_m` where the board itself keeps it.
+        Each call is a line in the log. `band` is half the width of 'center', as a share of the picture.
         """
         label, _ = self._where_eval(target_class, camera, stale_after, band)
-        return label
+        out = Where(label)
+        out.name = str(getattr(target_class, 'class_name', target_class)).strip().lower()
+        # Nothing is waited for: a side read a second ago is a wrong one. The map is followed from `mission_reset` on.
+        known = self.around(out.name, marked=None, timeout=0.0) if self.around_now() else []
+        if known:
+            it = min(known, key=lambda t: t.ago_s) if label != 'unknown' else known[0]
+            out.known, out.range_m, out.bearing_deg = True, it.range_m, it.bearing_deg
+            out.sure_m, out.ago_s, out.pictures, out.mark = it.sd_m, it.ago_s, it.hits, it.mark
+        kept = (self.around_now() or {}).get('board', {}).get(out.name)
+        if kept:
+            out.board_m, out.board_deg = math.hypot(*kept[:2]), math.degrees(math.atan2(kept[1], kept[0]))
+        self.log.info(f'[WHERE] {out!r}')
+        return out
 
     def side_on(self, symbol: str, *, structure: str = 'gate',
                 camera: str | None = None, stale_after: float = 1.0,

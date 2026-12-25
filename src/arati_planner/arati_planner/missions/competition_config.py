@@ -136,11 +136,6 @@ SEARCH_YAW_STEP_DEG   = 20      # yaw step per sweep look
 # drum_red, drum_blue, ball.
 SAUVC_MODEL             = 'sauvc_pools'
 SAUVC_RUN_BUDGET_S      = 900.0
-# Navigation is one of the tasks; spending a third of the run on it is the
-# ceiling, not the plan. test_sauvc_navigation.py asserts the mission's own
-# `duration=` values sum under this.
-SAUVC_NAV_BUDGET_S      = 300.0
-
 # ── Depths (negative = below surface) ─────────────────────────────────────────
 # The floor SLOPES: 1.28 m for the first 1.8 m off the qualification wall,
 # down to 2 m at 17.5 m, flat 2 m beyond. The main arena starts at 10 m, where
@@ -154,9 +149,6 @@ SAUVC_NAV_BUDGET_S      = 300.0
 SAUVC_MAX_DEPTH_M       = -1.35  # floor guard: 0.2 m of water under the hull at
                                  # the SHALLOWEST main-arena point. No finals
                                  # setpoint may go deeper (guard test pins this).
-SAUVC_SEARCH_DEPTH_M    = -0.6   # transit/search depth while the gate is not yet
-                                 # located -- shallow, so a heading error that
-                                 # walks us toward the slope cannot ground us.
 # The Navigation gate is "150cm wide and 150cm tall", standing on the bottom on
 # a line "approximately 12m away from the starting zone", in the flat part of
 # the main arena. With the floor at 1.9 m there (2 m less the ±5 % margin) the
@@ -167,25 +159,12 @@ SAUVC_SEARCH_DEPTH_M    = -0.6   # transit/search depth while the gate is not ye
 # for a 0.17 m tall hull. (Was -0.85 for the old venue's 1.0 m gate.)
 SAUVC_GATE_PASS_DEPTH_M = -1.0
 SAUVC_KEEP_CLEAR        = {'orange_flare': 0.15}   # class: width, metres. Touching it ends the attempt
-SAUVC_GATE_WIDTH_M      = 1.5    # both gates, 150 cm between the posts: `vision.through`
-                                 # reads the distance left from it
+# Which way from the start the gate stands, seen from the deck on the day: 'left', 'right' or '' for ahead. The hull looks
+# that way first; the rulebook puts the gate anywhere on its line.
+SAUVC_GATE_SIDE         = ''
 
 # ── Vision tuning ─────────────────────────────────────────────────────────────
-SAUVC_APPROACH_GAIN     = 40     # max % thrust closing in on a gate from across the pool
 SAUVC_ALIGN_GAIN        = 30     # max % thrust while centring
-
-# ── Phase budgets (seconds) — these are what the guard test sums ──────────────
-SAUVC_GATE_ALIGN_S      = 100.0  # find the gate and close in: 10 m at the 0.15 m/s gain 40 makes
-                                 # in rehearsal is 68 s. UNMEASURED in water
-
-# ── Blind transit: the Selector[precise, always_act] terminal branch ──────────
-# Navigation is MANDATORY and gates every other task, so a perception miss must
-# not zero the run. If the gate is never locked, dead-reckon the leg the rulebook
-# itself gives us: "approximately 12m away from the starting zone".
-SAUVC_BLIND_TRANSIT_ENABLED = True
-SAUVC_NAV_REACH_M           = 14.0  # how far out a gate not seen is looked for, then swum
-                                    # to blind: 12 m, and 2 m for the back-most part to clear
-SAUVC_BLIND_GAIN            = 40
 
 # ── Pre-arm ───────────────────────────────────────────────────────────────────
 SAUVC_TETHER_PAUSE_S    = 10.0   # window to pull the tether before thrusters arm
@@ -208,23 +187,6 @@ SAUVC_QUAL_PASS_DEPTH_M  = -0.5   # hull 0.17 m tall: ~0.41 m to the surface,
 # The lane's floor is the shallowest water in the pool: 1.28 m off the wall
 # (1.22 m with the ±5 % margin), sloping deeper toward the gate.
 SAUVC_QUAL_MAX_DEPTH_M   = -1.0   # 0.2 m under the hull at the wall
-SAUVC_QUAL_GATE_ALIGN_S  = 80.0   # find the gate and close in, 8 m at 0.15 m/s is 54 s
-# After the forward pass the hull is barely through. A 1.5 m gate overfills a
-# 46.7° in-water frame (Snell, from the air calibration) inside ~2.5 m (1.5 / (2 tan 23.35°) / 0.7), so turning
-# in place leaves an align with no whole gate to centre on. Swim on first.
-SAUVC_QUAL_STANDOFF_S    = 8.0    # UNMEASURED. ~2.8 m at ~0.35 m/s
-SAUVC_QUAL_TURN_DEG      = 180.0  # yaw_right: CLOCKWISE, which is also the turn
-                                  # the qualification video must show
-SAUVC_QUAL_TURN_TIMEOUT_S = 30.0
-# Selector[precise, always_act], as in Navigation: a perception miss must not
-# zero the qualifier. The rulebook gives the outbound leg ("approximately 10m");
-# the return leg is the standoff plus the commit distance, ~4.5 m.
-SAUVC_QUAL_BLIND_ENABLED = True
-SAUVC_QUAL_REACH_OUT_M   = 11.2   # searched, then swum blind: 10 m and a hull length clear
-SAUVC_QUAL_REACH_BACK_M  = 4.9
-# Ceiling for the whole run. Qualification time is a tie-breaker only, so this
-# is a bound on a stuck mission, not a score.
-SAUVC_QUAL_BUDGET_S      = 420.0
 
 # ── SAUVC Task 2: Target Acquisition (drop a ball into a drum) ────────────────
 # "There are 4 colored drums in the arena. One of the drums, chosen at random,
@@ -251,49 +213,28 @@ SAUVC_DRUM_HOVER_DEPTH_M = -0.7   # hover height for the drop. Drums stand on th
 SAUVC_DRUM_CENTRE_ERR_PX = 30     # how tightly to centre over the 0.60 m mouth
 # The rulebook's figure (not to scale) puts the drums' mat 8 to 10 m past the gate, its 8 m
 # row across the way in, and the blue one anywhere in it. So the forward camera finds it.
-SAUVC_DRUM_SHORT_M       = 3.0    # swum to this short of it when it is on the map: the floor leaves
-                                  # the forward picture about there
 SAUVC_DRUM_RIGHT_M       = 0.0    # the mat's middle from the gate's, metres to the right:
                                   # survey it on the day, the figure's gate stands anywhere
 SAUVC_DRUM_AHEAD_M       = 7.0    # how far to swim while the forward camera looks: the mat's
                                   # near edge less the 3 m where a drum leaves its picture.
                                   # Counted from the gate, like the metres to the right
-SAUVC_DRUM_FIND_S        = 120.0  # to see it ahead and line up on it, all looks and hops
 SAUVC_DRUM_ALIGN_S       = 60.0   # budget for the downward centring
-SAUVC_DRUM_SEARCH_M      = 1.5    # how far on the downward camera looks once above it
 SAUVC_DRUM_SETTLE_S      = 3.0    # settle over the drum before releasing
 SAUVC_DRUM_RECHECK_S     = 5.0    # re-centre after the settle; no drum, no drop
 SAUVC_DROPPER_CHANNEL    = None   # set below, from DROPPER_1_CHANNEL (B53)
 
 # ── SAUVC combinator (sauvc_full) ─────────────────────────────────────────────
 SAUVC_RESERVE_S          = 45.0   # surface + disarm allowance, never offered to a task
-SAUVC_DRUM_WORST_S       = 230.0  # finding it, 4 m over it, downward align, settle, release
 
 # Task 4, Communication & Localization: 20 per bump flare, +60 for all three in
 # the order sent over LoRa. A model has no box on a 16 mm pole beyond 0.9 m; the detector
 # node's search for thin poles names one from 4 m (measured-bars 159: drawn into real pool
-# pictures, not yet seen in water). Needs shield_max_depth_m >= 1.35 on the deck. False
-# leaves them out and gives the drum the time.
-SAUVC_FLARES_ENABLED     = True
-SAUVC_FLARE_LISTEN_S     = 45.0   # hold for the LoRa order; None -> default order
-SAUVC_FLARE_DEFAULT_ORDER = ('red', 'yellow', 'blue')   # bump-all when no order
+# pictures, not yet seen in water). Needs shield_max_depth_m >= 1.35 on the deck.
+SAUVC_FLARES_S           = 480.0  # for all of it: the gate takes a minute or two of the 900 s
+SAUVC_FLARE_ORDER        = ['flare_red', 'flare_yellow', 'flare_blue']   # what the shore says goes before this
 SAUVC_FLARE_DEPTH_M      = -1.23  # the poles are 0.8 m tall, so their tops are 1.1 to 1.2 m down
                                   # and the bow, 0.17 m tall, has to be under them. As deep as
                                   # SAUVC_MAX_DEPTH_M allows with a dive's overshoot (0.12 m)
-SAUVC_FLARE_WIDTH_M      = 0.016  # "80cm tall, ~1.6cm in diameter"
-SAUVC_FLARE_TOUCH_S      = 90.0   # to find one and centre on it, looks between hops included
-SAUVC_FLARE_SEARCH_M     = 4.0    # how far ahead to look for each...
-SAUVC_FLARE_LOOK_DEG     = 40.0   # and to each side before every metre: with the lens's own 29, 69
-SAUVC_FLARE_BAND_M       = 5.0    # ...and for all of them, from where the gate was left: the
-                                  # figure's band ends there, and the drums and a wall follow
-SAUVC_FLARE_ROUND_DEG    = 80.0   # looked round this far to each side once, from the gate, for all three
-SAUVC_FLARE_ASIDE_M      = 12.0   # none stands further to the side: the arena is 25 m wide
-SAUVC_FLARE_PAST_M       = -0.5   # from where the hull stood when it was through: its gate is 1.2 behind
-SAUVC_FLARE_SHORT_M      = 2.0    # swum to this short of one on the map, then centred on
-SAUVC_FLARE_GAIN         = 25     # slow: a bump, not a ram
-SAUVC_FLARE_LEGS_S       = 25.0   # the bump and the way back, 1.2 m and 0.8 m at 0.2 m/s, doubled
-SAUVC_FLARE_AGAIN_S      = 60.0   # looking all round for one that was missed: 5 turns and stops, doubled
-SAUVC_FLARES_WORST_S     = SAUVC_FLARE_LISTEN_S + 3 * (SAUVC_FLARE_TOUCH_S + SAUVC_FLARE_LEGS_S)
 
 # Task 3 (Target Reacquisition, 60 pts) is NOT implemented and has no config
 # here. "The AUV has to hold on to the ball till the end of attempt" -- that needs

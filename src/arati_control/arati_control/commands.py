@@ -119,7 +119,8 @@ COMMANDS = {
     'go_to_seen': {
         'help':     'Fly to where target_class stands, as the board keeps it from every camera '
                     'that saw it: axes turn (bow to it), aside (swim sideways until it is dead '
-                    'ahead), ahead (stop target metres short of it), or turn,ahead / aside,ahead. '
+                    'ahead), ahead (stop target metres short of it; below zero, go that far past it, '
+                    'into a flare or through a gate), or turn,ahead / aside,ahead. '
                     'The board closes the loop on the place, not on the picture, so a bow that '
                     'swings and a late or missing picture do not move the hull. Needs firmware '
                     'revision 27, DEPTH_HOLD or POS_HOLD, and fresh downward flow except to turn.',

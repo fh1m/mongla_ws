@@ -86,12 +86,14 @@ def test_a_floor_the_dive_itself_would_reach_is_refused(monkeypatch, limit, ok):
                                   'sauvc_qualification', 'sauvc_full'])
 def test_a_sauvc_mission_says_the_deepest_it_really_dives(name, monkeypatch):
     import importlib
-    from test_sauvc_full import _Rec
+    from sauvc_pool import Pool
     from arati_planner.missions import competition_config as CFG
     m = importlib.import_module(f'arati_planner.missions.{name}')
     from arati_planner.missions import sauvc_target_acquisition
     monkeypatch.setattr(sauvc_target_acquisition, 'SAUVC_DROPPER_CHANNEL', 9)
-    d = _Rec()
+    if hasattr(m, 'hold_place'):
+        monkeypatch.setattr(m, 'hold_place', lambda _a: None)
+    d = Pool({})
     m.run(d)
     dives = [-c[1][0] for c in d.calls if c[0] == 'set_depth']
     assert dives and max(dives) == m.DIVES_TO_M <= -CFG.SAUVC_MAX_DEPTH_M

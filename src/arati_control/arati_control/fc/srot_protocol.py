@@ -103,6 +103,7 @@ MOVE_DETAIL_NOT_STARTED = 2
 MOVE_DETAIL_VELOCITY_LOST = 3
 MOVE_DETAIL_REACHED = 4
 MOVE_DETAIL_TARGET_LOST = 5
+MOVE_DETAIL_TOUCHED = 6          # past a thing, and the hull felt it (firmware control/touch.h)
 
 # Request token (srot-control-board#119, firmware include/config.h). SROT_MOVE
 # param6 carries a whole number 1..MOVE_TOKEN_MAX, and every COMMAND_ACK for
@@ -769,7 +770,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 28
+FW_BEHAVIOUR_REV = 29
 
 # From this revision the board scales a pilot's MANUAL_CONTROL by the live gain and
 # takes ours (SOURCE_SYSID / SOURCE_COMPID) as sent (firmware manual_axes.h, gainFor).
@@ -807,10 +808,15 @@ ARC_MIN_BEHAVIOUR_REV = 16
 CURVE_MIN_BEHAVIOUR_REV = 26
 # The first that keeps what the cameras see and flies to it. An earlier one drops LANDING_TARGET.
 TARGET_MIN_BEHAVIOUR_REV = 27
-# The first whose measured legs are known to set off gently and to end in moving water. Missions
-# swim them at 0.4 m/s, chosen with that board. Early builds of it still said 27 (srot #270), so
-# 27 does not tell. An earlier board flies the legs, worse: bringup_check warns, nothing is refused.
-GENTLE_LEG_REV = 28
+# The first that goes past such a thing (a stop below zero), says when it was touched, and counts the hull's way to it
+# from the first dive. An earlier one refuses a stop below zero.
+PAST_MIN_BEHAVIOUR_REV = 29
+PAST_MAX_M = 3.0
+# A thing told under this number or higher is never touched: the board curves round it on its way to any other (rev 29).
+KEEP_CLEAR_FROM = 200
+# What the shipped missions are flown with: they pass a gate and go into a pole in one move of the board's. With an earlier
+# board those steer on the picture instead, and measured legs end worse (rev 28): bringup_check warns, nothing is refused.
+MISSIONS_REV = PAST_MIN_BEHAVIOUR_REV
 
 # NOT raised 15 -> 16. What rev 16 changes for a move this host sends is the
 # arc, which is gated on its own above, and a relative turn past 180 degrees,

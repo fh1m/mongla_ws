@@ -45,6 +45,9 @@ class _Pool:
     def travel_at(self, t=None):
         return None if self.blind else Travel(x_m=self.x, y_m=self.y, samples=5, run=self.run, heading_deg=self.yaw)
 
+    def never_touch(self, names):
+        self.never = sorted(names)
+
     def around_now(self):
         return self.said
 

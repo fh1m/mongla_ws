@@ -44,15 +44,12 @@ from arati_planner.missions.competition_config import (
     SAUVC_DRUM_ALIGN_S,
     SAUVC_DRUM_CENTRE_ERR_PX,
     SAUVC_DRUM_CLASS,
-    SAUVC_DRUM_FIND_S,
     SAUVC_DRUM_HOVER_DEPTH_M,
     SAUVC_DRUM_RECHECK_S,
     SAUVC_DRUM_RIGHT_M,
     SAUVC_DRUM_SETTLE_S,
-    SAUVC_DRUM_SEARCH_M,
-    SAUVC_DRUM_SHORT_M,
 )
-from arati_planner.swim import Ahead, go_near, gone_from, swim
+from arati_planner.swim import go_on, gone_from, swim
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
 
@@ -98,7 +95,7 @@ def acquire(arati, log=None, gate=None):
             SAUVC_DRUM_CLASS, camera='downward', lat=0, fwd=0,
             err=SAUVC_DRUM_CENTRE_ERR_PX, gain=SAUVC_ALIGN_GAIN,
             duration=SAUVC_DRUM_ALIGN_S,
-            fallback=Ahead(arati, SAUVC_DRUM_SEARCH_M))
+            search='forward')
 
         # No blind drop here, and that is deliberate -- unlike the gate, an
         # off-target release scores NOTHING rather than something, and the ball
@@ -139,21 +136,16 @@ def acquire(arati, log=None, gate=None):
 
 
 def _go_above(arati, gate=None):
-    """Find the drum with the forward camera and swim over it. Never seen ahead, the search
-    has still gone the way to the mat, and the downward camera looks from there."""
-    known = go_near(arati, SAUVC_DRUM_CLASS, SAUVC_DRUM_SHORT_M)
+    """Find the drum with the forward camera and swim over it. Never found, the hull has gone the way to the mat, and the
+    downward camera looks from there."""
+    arati.use_camera('forward')
+    arati.set_model(SAUVC_MODEL)
+    arati.set_classes(SAUVC_DRUM_CLASS)
+    for how, seconds in (('last_seen', 10), ('look', 40), ('forward', 15)):
+        if arati.search(SAUVC_DRUM_CLASS, how=how, seconds=seconds) and arati.vision.over(SAUVC_DRUM_CLASS):
+            return
     forward, right = gone_from(arati, gate)
-    if not known and abs(SAUVC_DRUM_RIGHT_M - right) > 0.3:
+    arati.note(_TASK, 'not found ahead: looking down from where the mat should be', success=False)
+    if abs(SAUVC_DRUM_RIGHT_M - right) > 0.3:
         swim(arati, SAUVC_DRUM_RIGHT_M - right, axis='sway')
-    ahead = Ahead(arati, SAUVC_DRUM_AHEAD_M - forward)
-    found = None
-    if arati.camera_usable('forward', task='SAUVC drum search'):
-        arati.use_camera('forward')
-        arati.set_model(SAUVC_MODEL, node=_FWD)
-        arati.set_classes(SAUVC_DRUM_CLASS, node=_FWD)
-        found = arati.vision.over(SAUVC_DRUM_CLASS, gain=SAUVC_ALIGN_GAIN,
-                                  duration=SAUVC_DRUM_FIND_S, fallback=ahead)
-    if not (found and found.committed):
-        arati.note(_TASK, f'not found ahead ({found.reason if found else "no forward camera"}): '
-                    'looking down from the end of the search', success=False)
-        ahead.finish()
+    go_on(arati, max(0.0, SAUVC_DRUM_AHEAD_M - forward))

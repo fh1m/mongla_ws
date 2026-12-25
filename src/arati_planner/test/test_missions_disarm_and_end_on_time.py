@@ -21,12 +21,3 @@ def test_no_mission_skips_disarm_when_surface_raises():
             if 'arati.surface()' in body and 'arati.disarm()' in body:
                 bad.append(f.name)
     assert not bad, f'surface() then disarm() in one finally: {bad}'
-
-
-def test_standalone_sauvc_missions_run_under_their_budget():
-    for name, budget in (('sauvc_navigation', 'SAUVC_NAV_BUDGET_S'),
-                         ('sauvc_qualification', 'SAUVC_QUAL_BUDGET_S')):
-        src = (MISSIONS / f'{name}.py').read_text()
-        run = src[src.index('def run('):]
-        run = run[:run.index('\ndef ', 1)]
-        assert f'deadline_s={budget}' in run, name

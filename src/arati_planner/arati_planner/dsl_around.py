@@ -84,11 +84,17 @@ class AroundMixin:
         self._around_mark.publish(String(data=json.dumps({
             'run': (self._around_msg or {}).get('run'), 'number': number, 'mark': str(what)})))
 
+    def never_touch(self, names) -> None:
+        """Said to the manager, and by it to the board, which then curves round them on the way to anything else."""
+        from std_msgs.msg import String
+        self._follow_around()
+        self._around_mark.publish(String(data=json.dumps({'never': list(names)})))
+
     def _around_age(self) -> float:
         return time.monotonic() - self._around_at
 
     def _follow_around(self) -> None:
-        if getattr(self, '_around_sub', None) is not None:
+        if self.__dict__.get('_around_sub') is not None:
             return
         from std_msgs.msg import String
         self._around_msg, self._around_at = None, -math.inf

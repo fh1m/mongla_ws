@@ -7,14 +7,14 @@ healthy barometer. The list below is which of those each mission calls.
 
 # ── Verbs the BOARD can deny ─────────────────────────────────────────────────
 # These are dispatched as SROT_MOVE, which enters AUTO and holds depth: refused without a
-# healthy barometer. `swim.Ahead`, the search and the blind leg of all four, adds
-# `move_distance` (and `move_forward` where that is refused).
+# healthy barometer. `search` adds turns and `move_forward`, `swim.go_on` and the vision
+# commands `move_distance` and `go_to_seen` (and `move_forward` where those are refused).
 # Frozen, so a new depth-gated call is a visible diff, not a pool-day surprise.
 # The tether window is `countdown()`, on the host, not `pause()` (B-89).
 _DEPTH_GATED_ON_SROT = {
     'sauvc_full':               {'set_depth'},
-    'sauvc_navigation':         {'set_depth'},
-    'sauvc_qualification':      {'move_forward', 'set_depth', 'yaw_right'},
+    'sauvc_navigation':         {'pause', 'set_depth'},
+    'sauvc_qualification':      {'set_depth', 'yaw_right'},
     'sauvc_target_acquisition': {'pause', 'set_depth'},
 }
 
