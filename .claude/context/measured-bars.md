@@ -238,6 +238,9 @@ is how `recommend()` happened.
 - [165. The floor's speed beside a working detector: late, so the hull drifted (2026-12-24)](#165-the-floors-speed-beside-a-working-detector-late-so-the-hull-drifted-2026-12-24)
 - [166. Detectors judged in pools they never saw (2026-12-25)](#166-detectors-judged-in-pools-they-never-saw-2026-12-25)
 - [167. Where the map of the run says a prop stands, against where it stood (2026-12-25)](#167-where-the-map-of-the-run-says-a-prop-stands-against-where-it-stood-2026-12-25)
+- [168. The floor read off the tiles is kept by the way covered (2026-12-25)](#168-the-floor-read-off-the-tiles-is-kept-by-the-way-covered-2026-12-25)
+- [169. One thing on one line of sight is one place (2026-12-25)](#169-one-thing-on-one-line-of-sight-is-one-place-2026-12-25)
+- [170. How a measured leg starts and ends (2026-12-25)](#170-how-a-measured-leg-starts-and-ends-2026-12-25)
 <!-- contents:end -->
 
 ---
@@ -11974,3 +11977,53 @@ were touched.
 **What it does not do.** Nearer than 1.6 m the map still says 0.07 m of a red flare and is 0.2 off. The settings were chosen on the seven runs of the table. The
 detector is the simulator's; a real one errs in its own way.
 
+
+## 168. The floor read off the tiles is kept by the way covered (2026-12-25)
+
+Full run on arena 2, simulated board. A lane line hid the second joint of the tiles for 25 s. The floor's depth, read off the tiles, was dropped after 10 s
+by the clock and aged at 2 cm/s, so the doubt went back to the pool's whole 1.28 to 2.0 m: the speeds told to the board claimed 0.7 of themselves as error where 0.07
+is usual, and the board ended nine legs "distance unsure, known to 50 mm". A floor does not change while the hull stands over it. Its doubt now grows by 2 cm for each metre
+swum (`SLOPE_SIGMA` 0.02, the steepest pool of section 164), and it is dropped when that passes a third of the height (`TILES_WORTH_FRAC` 0.33). `test_tile_pitch.py`.
+
+## 169. One thing on one line of sight is one place (2026-12-25)
+
+17 full runs on three arenas, simulated board and pictures, 82 057 looks replayed through the map (`arati_sim/tools/score_map.py`).
+
+**What was wrong.** On arena 3 the map held the blue flare as two places on one line of sight, and pictures matched the one and the other in turn. The range told to the board
+jumped by 0.3 to 0.8 m, and the hull swam in to 3.0 m, out to 3.5, in to 2.95, out to 3.9. Its own way was right to 1 cm/s all the while: the to and fro was the map's.
+Then the push used the wrong place (3.0 m read, 3.8 true) and ended 0.46 m short of the flare.
+
+| | before | after |
+|---|---|---|
+| range told jumps by over 0.3 m: blue, red, yellow flare | 8.8, 3.0, 5.9 % | 4.7, 2.2, 3.0 % |
+| one flare held as two places | 24.0, 22.9, 32.2 % | 6.1, 27.0, 21.0 % |
+| the nine-in-ten errors of all kinds and distances, summed | 13.91 m | 13.81 m |
+
+The places are no nearer the truth, to a hundredth; what went is the jumping. `SAME_LINE` 1.45: of 1.25, 1.45, 1.65 and 2.0 the least summed error (14.11, **13.79**, 15.02, 15.21 m, before `BESIDE`), and the flares'
+jumps fall from 4.1 to 1.0 % along them. Two flares seen side by side in one picture
+(`BESIDE` 0.05 rad) are never made one. **Tried and worse:** trusting far looks less (17.1 and 26.0 m), and widening the line by each place's own doubt (15.1 and 16.1 m).
+Between 1.6 and 3 m the median miss of a blue flare grew from 0.14 to 0.25 m. Red is still held as two places, a little more than before.
+
+**A push that ends beside the flare** is seen now: after all 25 touches that landed nothing tall stood in the middle of the picture, after both misses (0.23 and 0.46 m short) the
+flare stood there from top to bottom. `touch` looks, and goes on 0.5 m at a time, three times at most.
+
+## 170. How a measured leg starts and ends (2026-12-25)
+
+Legs of 2 and 5 m, ahead and back, three of each at each speed, simulated board (srot #270) in the arena's swell.
+
+| m/s | | ended | 2 m, s | 5 m, s | off along, mean and worst, cm | aside, worst, cm |
+|---|---|---|---|---|---|---|
+| 0.2 | before | 12 of 12 | 15.0 | 31.2 | worst 7 | 35 |
+| 0.4 | before | 12 of 12 | 13.3 | 20.9 | worst 13 | 22 |
+| 0.5 | before | 10 of 12 | 12.6 | 18.8 | worst 34 | 29 |
+| 0.4 | sets off gently | 11 of 12 | 13.7 | 20.6 | 2.3, 6 | 20 |
+| 0.5 | sets off gently | 12 of 12 | 14.1 | 19.9 | 2.2, 4 | 20 |
+| **0.4** | **and ends in a swell** | **12 of 12** | **11.1** | **19.1** | **3.7, 8** | **24** |
+
+**The start.** The floor reader tells a speed from half a second of pictures of one steady glide. Pulling away at 0, 0.15 and 0.30 m/s2 it answered 99, 100 and 98 % of the time, at 0.45 half of it
+(48 starts each); the board pulled at 0.74. Now 0.25 is asked for ahead.
+**The end.** 1 cm and 3 cm/s held for 0.4 s is luck in a swell: a 2 m leg was 97 % done after 6 s and over after 9 to 23. What is asked eases by 2 cm and 3 cm/s a second once the hull has been there.
+Seconds are of the whole command, about 2 of them spent beside the leg. The easing gives away 1 to 2 cm along the way. **What it does not touch: the miss aside**, up to a quarter of a metre
+over 5 m at every speed, which comes with a turn of 1 to 3 degrees that the board's heading does not show.
+
+**The leg's speed in a mission is 0.4 m/s** (`swim.SPEED_MPS`, was 0.2): the fastest that stops inside the 0.35 m `KeepClear` leaves beside a thing (0.32 m at 0.25 m/s2), and no worse aside than 0.2 was. The verb's own default stays 0.2.

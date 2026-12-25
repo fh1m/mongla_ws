@@ -2,6 +2,7 @@
 """Find the props a public set shows and never marked, before a detector learns they are water.
 
     training/fill.py ~/arati_data/training/packs/v3 runs/v8n_v1/weights/best.pt ours.pt another.onnx
+    training/fill.py --again ~/arati_data/training/packs/v4 runs/v8s_v3/weights/best.pt
     training/fill.py --self-test
 
 A set that boxes only the blue drum teaches that the red one beside it is background. For the classes a
@@ -20,6 +21,11 @@ With a single model, 0.60 is sure and 0.25 is not. The box of a prop already mar
 the metal ball is not looked for: no model knows it well. `fill.json` says what was done to each set. A
 pack is filled once. Use models that learnt from different pictures: two that learnt the same agree on
 the same mistakes.
+
+--again takes the best detector trained on the pack so far and looks for what a set does mark but missed in
+one picture: 11 of 100 pictures said to be empty showed a gate, a drum or a flare. It learnt that they are
+background and saw them all the same, so where it is sure (0.50) of a prop nobody marked, the picture goes to
+`aside/`. Of 30 looked at about 24 held one; the rest are honest hard pictures lost.
 """
 import argparse
 import collections
@@ -158,6 +164,40 @@ def fill(folder: pathlib.Path, models, workers=8, only=()) -> dict:
     return out
 
 
+def unmarked(look, had) -> list:
+    """What a model is sure of (`look`, as in `fill_one`) and no box in `had` accounts for, by kind."""
+    return [coarse(n) for n, s, b in look if s >= SURE and coarse(n) and coarse(n) != 'ball'
+            and not any(same(b, h, n) for k, h in had if coarse(k) == coarse(n))
+            and not (coarse(n) == 'flare' and any(k == 'gate' and side_of(b, h) for k, h in had))
+            and not (coarse(n) == 'gate' and any(coarse(k) == 'flare' and side_of(h, b) for k, h in had))]
+
+
+def again(folder: pathlib.Path, model, workers=8) -> dict:
+    classes = list(yaml.safe_load((folder / 'data.yaml').read_text())['names'].values())
+    paths, report = pictures(folder / 'images' / 'train'), collections.defaultdict(collections.Counter)
+    (folder / 'aside').mkdir(exist_ok=True)
+    for start in range(0, len(paths), 4096):
+        some = paths[start:start + 4096]
+        for path, look in zip(some, looks_of(model, some, workers)):
+            label, one = label_of(path), report[path.stem.rsplit('_', 1)[0]]
+            h, w = cv2.imread(str(path)).shape[:2]
+            had = [(classes[c], np.array(b) * [w, h, w, h]) for c, *b in boxes(label)]
+            missed = unmarked([(ours(n, classes), s, np.asarray(b)) for n, s, b in look], had)
+            one['looked'] += 1
+            one['empty'] += not had
+            if missed:
+                one['aside'] += 1
+                one['empty aside'] += not had
+                for kind in missed:
+                    one[kind] += 1
+                path.rename(folder / 'aside' / path.name)
+                label.rename(folder / 'aside' / label.name)
+        print(start + len(some), 'of', len(paths), 'aside', sum(v['aside'] for v in report.values()), flush=True)
+    out = {k: dict(v) for k, v in report.items()}
+    (folder / 'again.json').write_text(json.dumps(out, indent=1))
+    return out
+
+
 def self_test() -> int:
     """Three pictures of a set that never marks drums: a sure drum, a doubtful one, and one marked already."""
     with tempfile.TemporaryDirectory() as td:
@@ -186,6 +226,8 @@ def self_test() -> int:
     good &= two('gate', gate, [('flare_orange', leg)]) == ([], True) and len(two('gate', gate, [('flare_orange', beside)])[0]) == 1
     row = fill_one([[('drum', .9, a), ('drum', .4, far)], [('drum', .8, a)]], [], {'drum'})
     good &= len(row[0]) == 1 and row[1]
+    look = lambda name, at: unmarked([(name, 0.9, at)], [('gate', gate)])                                # noqa: E731
+    good &= look('gate', gate) == [] and look('flare', leg) == [] and look('flare', beside) == ['flare'] and look('drum', a) == ['drum']
     print('self-test', 'ok' if good else f'FAIL {got}')
     return 0 if good else 1
 
@@ -196,13 +238,15 @@ def main() -> int:
     ap.add_argument('models', nargs='*')
     ap.add_argument('--workers', type=int, default=8)
     ap.add_argument('--only', nargs='*', default=[], metavar='SOURCE')
+    ap.add_argument('--again', action='store_true', help='put aside what shows a prop its set missed')
     ap.add_argument('--self-test', action='store_true')
     a = ap.parse_args()
     if a.self_test:
         return self_test()
     if not a.pack or not a.models:
         ap.error('name a pack and at least one model')
-    for name, v in fill(a.pack.expanduser(), a.models, a.workers, a.only).items():
+    done = again(a.pack.expanduser(), a.models[0], a.workers) if a.again else fill(a.pack.expanduser(), a.models, a.workers, a.only)
+    for name, v in done.items():
         print(name, v)
     return 0
 
