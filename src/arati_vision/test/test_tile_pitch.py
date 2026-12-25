@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 import pytest
 
-from arati_vision.flow.flow_floor import TILES_KEPT_S, FlowFloorMixin
+from arati_vision.flow.flow_floor import FlowFloorMixin
 from arati_vision.flow.joints import Joints
 
 F, W, H, TILE = 740.0, 640, 360, 0.25
@@ -85,18 +85,41 @@ def test_lines_that_no_spacing_explains_say_nothing():
     assert _read(bare) is None
 
 
-def test_the_depth_sensor_carries_the_height_between_reads(monkeypatch):
-    now = [100.0]
+def _hull(monkeypatch, now, **more):
     monkeypatch.setattr('arati_vision.flow.flow_floor.time', types.SimpleNamespace(monotonic=lambda: now[0]))
     n = FlowFloorMixin()
-    n.__dict__.update(_depth_m=-0.5, _depth_t=100.0, _lens_below_baro=0.0, _vz_down=lambda: 0.0)
+    n.__dict__.update(_depth_m=-0.5, _depth_t=now[0], _lens_below_baro=0.0, _vz_down=lambda: 0.0, **more)
+    return n
+
+
+def test_the_depth_sensor_carries_the_height_between_reads(monkeypatch):
+    """A lane line hid the joints for 25 s of a slow leg. Forgotten after ten, the floor was 1.3 to 2.0 m again,
+    and the board gave nine legs up for its own doubt (simulated, measured-bars §168)."""
+    now = [100.0]
+    n = _hull(monkeypatch, now)
+    n._moved(0.0, 100.0)
     n._keep_the_floor(1.4)
-    floor, sigma = n._floor_by_tiles(101.0)
-    assert floor == pytest.approx(1.9) and 0.028 <= sigma < 0.04
-    assert n._floor_by_tiles(100.0 + TILES_KEPT_S + 1.0) is None
+    for k in range(1, 301):                       # 30 s at 0.15 m/s
+        n._moved(0.15, 100.0 + k / 10)
+    now[0] = 130.0
+    floor, sigma = n._floor_by_tiles()
+    assert floor == pytest.approx(1.9) and 0.06 < sigma < 0.12, 'as unsure as 4.5 m of floor make it'
+    n._gone += 40.0
+    assert n._floor_by_tiles() is None            # another end of the pool
     n._tiles_floor, n._vz_down = None, lambda: 0.3
+    n._depth_t = 130.0
     n._keep_the_floor(1.4)
-    assert n._floor_by_tiles(100.0) is None      # going down, the depth is not this picture's
+    assert n._floor_by_tiles() is None            # going down, the depth is not this picture's
+
+
+def test_the_way_covered_counts_every_moment_once_and_the_unseen_ones_too(monkeypatch):
+    n = _hull(monkeypatch, [0.0])
+    n._moved(0.2, 10.0)
+    for t in (10.5, 10.5, 10.4, 11.0):            # two readers speak of the same moments
+        n._moved(0.2, t)
+    assert n._gone == pytest.approx(0.2)
+    n._moved(0.0, 15.0)                           # nothing was said for 4 s: it may have gone anywhere
+    assert n._gone >= 0.2 + 4 * 0.3
 
 
 @pytest.mark.parametrize('height, good', [(1.0, True), (0.5, False), (2.4, False)])

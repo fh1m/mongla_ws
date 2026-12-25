@@ -14,11 +14,11 @@ from typing import Optional
 import numpy as np
 
 from .dive_depth import EVERY_S, DiveDepth
+from .flow_floor import SLOPE_SIGMA
 
 # A floor from a dive scales the speed once its sigma is under this share of the height; a height is a
 # multiplier, so this is the speed error it may add.
 DIVE_SIGMA_FRAC = 0.10
-SLOPE_SIGMA = 0.02          # the floor's slope over the ground covered since the dive, one sigma
 EVEN_S = 0.15               # the depth at an instant is the mean this long either side of it
 WAIT_S = 1.0                # how long it is waited for
 
@@ -27,7 +27,7 @@ class FlowDiveMixin:
     """Methods of `FlowVelocityNode`; see `flow_node.py` for the node."""
 
     _dive_on = False            # `dive_floor`, read by the node before `_setup_dive`
-    _dive_best, _dive_travel = None, 0.0        # the best Floor it gave; metres since
+    _dive_best, _dive_gone = None, 0.0          # the best Floor it gave, and the metres covered by then
 
     def _setup_dive(self) -> None:
         self._dive = None                           # DiveDepth
@@ -105,19 +105,16 @@ class FlowDiveMixin:
                 continue
             self._dive.went(t, a, b, yaw, deep)
             got, best = self._dive.floor(), self._dive_best
-            if got is not None and (best is None or got.sigma_m <= math.hypot(best.sigma_m, SLOPE_SIGMA * self._dive_travel)):
-                self._dive_best, self._dive_travel = got, 0.0
+            if got is not None and (best is None or got.sigma_m <= math.hypot(best.sigma_m, SLOPE_SIGMA * (self._gone - self._dive_gone))):
+                self._dive_best, self._dive_gone = got, self._gone
                 self._say_the_dive()
-
-    def _dive_moved(self, metres: float) -> None:
-        self._dive_travel += abs(metres)
 
     def _dive_floor(self) -> Optional[tuple]:
         """(floor depth, sigma) from the best dive, or None while it is too loose."""
         f = self._dive_best if self._dive_on else None
         if f is None or self._depth_m is None:
             return None
-        sigma, height = math.hypot(f.sigma_m, SLOPE_SIGMA * self._dive_travel), f.depth_m - abs(self._depth_m)
+        sigma, height = math.hypot(f.sigma_m, SLOPE_SIGMA * (self._gone - self._dive_gone)), f.depth_m - abs(self._depth_m)
         if not (height > 0.0 and sigma <= DIVE_SIGMA_FRAC * height):
             return None
         # The dive measures to the lens; every floor depth here is the floor's own.

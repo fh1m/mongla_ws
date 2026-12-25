@@ -389,7 +389,7 @@ class FlowVelocityNode(FlowFrameMixin, FlowSetupMixin, FlowChecksMixin, FlowFloo
         """'tiles', 'dive', 'survey', 'survey, no position', 'pool_depth' or 'none'."""
         if getattr(self, '_tile_height', None) is not None:
             return 'tiles'
-        if getattr(self, '_floor_source', '') == 'tiles' and self._floor_by_tiles(time.monotonic()) is not None:
+        if getattr(self, '_floor_source', '') == 'tiles' and self._floor_by_tiles() is not None:
             return 'tiles'
         if self._dive_floor() is not None and getattr(self, '_floor_source', '') in ('dive', 'none'):
             return 'dive'

@@ -174,7 +174,7 @@ class FlowSetupMixin:
         if ((not math.isfinite(self._pool_depth) or self._pool_depth <= 0.0)
                 and not self._floor_pts
                 and getattr(self, '_tile_height', None) is None
-                and self._floor_by_tiles(time.monotonic()) is None
+                and self._floor_by_tiles() is None
                 and self._dive_floor() is None):
             return False, ('no height source: no pool depth, no surveyed floor '
                            '(the course\'s pool:, or pool_depth_m) and no dive yet '

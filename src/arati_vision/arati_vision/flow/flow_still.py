@@ -184,6 +184,7 @@ class FlowStillMixin:
             top = self._picture_sign
             v = FlowVelocity(ok=True, vx=top * s.y * h, vy=-top * s.x * h, height_m=h)
             self._watch_turn(v, h, s.t, rates)
+            self._moved(math.hypot(v.vx, v.vy), s.t)
             fit = (h * STILL_SIGMA) ** 2
             self._publish_control_velocity(v, s.t, h, s.t - s.t0, tuple(
                 one + fit for one in self._model_variance(v, h, rates=rates, tile_height=tiles)))
