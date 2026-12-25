@@ -13,8 +13,8 @@ The crop is twice the box, so the water beside the prop is in it: red at 5 m is 
 what is next to it. The orange flare is the detector's own: its cloth is bright red in some pools, and its
 shape, not its colour, sets it apart.
 
-Three seeds each on the unseen pool: 0.913 of single looks right as they are, 0.90 with half of them put in
-other water and light, 0.885 with all. Many real pools teach the water better than arithmetic does.
+Three seeds each on the unseen pool: 0.913 of single looks right as they are, 0.906 with half of them put in
+other water and light (no telling those two apart), 0.882 with all. Many real pools teach the water better.
 """
 import argparse
 import collections

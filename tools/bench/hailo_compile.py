@@ -458,7 +458,7 @@ def main() -> int:
     ap.add_argument('--allow-int8-shift', action='store_true',
                     help='compile even if INT8 loses more than '
                          f'{MAX_INT8_SHIFT} of confidence; must not be deployed')
-    ap.add_argument('--finetune', choices=('on', 'off'), default='on',
+    ap.add_argument('--finetune', choices=('on', 'off'), default='off',
                     help='off disables Quantization-Aware Fine-Tuning, for a '
                          'model whose fine-tune diverges (see MAX_INT8_SHIFT)')
     ap.add_argument('--a16-layers', default='',

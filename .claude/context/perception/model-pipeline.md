@@ -45,7 +45,7 @@ set beforehand, the previous HEF and sidecar fly, unchanged.
 ## Shape and colour are two questions
 
 Teams agree on what a flare or a drum looks like and seldom on its colour: two sets in five name none. So the
-detector finds `gate`, `flare`, `flare_orange`, `drum` and `ball`, learnt from every set, and a reader of 60 kB
+detector finds `gate`, `flare`, `flare_orange`, `drum` and `ball`, learnt from every set, and a reader of 370 kB
 (`detection/named.py`, taught by `training/hue.py`) names the colour from the box and the water beside it. It
 keeps the mean of a prop's last ten looks, so one bad picture does not rename it, and says plain `flare` while no
 colour is likely enough. Missions, courses and trackers see one detector with the stack's own names. The orange

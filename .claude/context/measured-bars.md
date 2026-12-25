@@ -11893,3 +11893,51 @@ With this, all 6 legs of the next gate mission were flown as measured legs, the 
 
 **Not measured on Kutum**, whose cores are slower: `passed=` in the `[FLOW ]` line counts the pictures passed over there.
 
+
+## 166. Detectors judged in pools they never saw (2026-12-25)
+
+**The exam** (`training/judge.py`): up to 250 pictures from each of six real sources, five with props and our own films of empty water. No set may be
+trained on a picture that looks like one of them (`pack.py`, by fingerprint). A box counts when it overlaps the label by half; a miss of a class a set
+never marked is not counted. AP is the mean over the pools; false boxes are counted a picture at a score of 0.25.
+
+**Bar, fixed before any new training:** the best model any team has published, `best_conti` of
+[NCTU-AUV](https://github.com/NCTU-AUV/SAUVC-Autonomy). Ours must beat its AP with under 0.30 false boxes a picture.
+
+| model | trained on | AP | false a picture |
+|---|---|---|---|
+| NCTU `best_conti`, YOLOv8s | theirs | **0.611** | 0.81 |
+| OpenMantaClaus generalist, 256 px | theirs | 0.432 | 0.27 |
+| `three_sources`, YOLOv8n | three sets | 0.578 | 0.32 |
+| `v8n_v1`, YOLOv8n | the first pack | 0.588 | 0.60 |
+
+`v8n_v1` read mAP50 **0.896** on the pictures it was watched with while training, and 0.588 here. **A run's own curve is not evidence.** It also
+called 1.47 flares a picture in empty water: a set of props and no empty water teaches that something is always there.
+
+**A label drawn as an outline was read as a box somewhere else** (`BUGS.md` B-211), in 5 862 pictures of the split every earlier held-out number
+came from. 0.764, 0.882, 0.872, 0.879 and the family comparison made on it are void.
+
+**A wider input alone gives nothing.** `v8n_v1` on 200 pictures of a real pool at 1080p it never saw (`narwhal`), at 640 / 832 / 960 px: gate AP
+0.61 / 0.55 / 0.53, flare 0.75 / 0.72 / 0.72, drum 0.83 / 0.79 / 0.77. It would have to be trained at that width.
+
+**The colour reader** (`training/hue.py`, 370 kB), on 1 555 props of a pool it never saw, single looks, three trainings each:
+
+| looks put in other water and light | right |
+|---|---|
+| none | 0.924, 0.906, 0.909 |
+| half | 0.894, 0.907, 0.916 |
+| all | 0.885, 0.882, 0.880 |
+
+With crops of a few sets the same reader read 0.886. More real pools helped; recolouring every look hurt, and recolouring half
+cannot be told from none. The setting was chosen on this same pool, so 0.913 is a little kind. The shipped reader is seed 0, the default, not the best of three. On the vehicle it answers from the mean of a prop's last
+looks (`detection/named.py`), which these single looks do not show.
+
+**The pole reader on real water** (`detection/flares.py`), 120 pictures each, flares only: alone it calls **1.61** false flares a picture in empty
+water, 0.18 in `narwhal`, 1.12 in `orca`. Beside `v8n_v1` it raises found from 69 to 79 % in `narwhal` and lowers AP from 0.75 to 0.64.
+Until then it had been judged on simulator pictures only (bead `arati-qzen`).
+
+**Packing**: near-copies are found by 32-byte fingerprints compared in OpenCV's Hamming matcher, 1.2 ms against 60 000 kept pictures where numpy
+took 51 ms. 72 699 pictures in 7.5 minutes.
+
+**The chip without a chip** (`training/chip.py`): the exam run in the Hailo compiler's emulator. `three_v8n` in float reads AP 0.561 with 0.36 false at 60
+pictures a source. **Its 8-bit model after fine-tuning found nothing at all**: every output zero. The compiler had said it was done. So fine-tuning is now
+off unless asked for (`hailo_compile.py --finetune`).

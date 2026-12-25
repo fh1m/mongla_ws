@@ -19,6 +19,7 @@ the same mistakes.
 """
 import argparse
 import collections
+import concurrent.futures
 import json
 import multiprocessing
 import pathlib
@@ -85,9 +86,18 @@ def looks_of(model, paths, workers):
         with multiprocessing.get_context('spawn').Pool(workers, _load, (model,)) as pool:
             return list(pool.imap(_look, paths, chunksize=16))
     net, out = Torch(model, 640), []
-    for k in range(0, len(paths), 32):
-        out += net.many([cv2.imread(str(p)) for p in paths[k:k + 32]])
+    with concurrent.futures.ThreadPoolExecutor(workers) as pool:
+        batches = [paths[k:k + 32] for k in range(0, len(paths), 32)]
+        ready = [pool.submit(_read, b) for b in batches[:4]]
+        for k in range(len(batches)):                    # four batches ahead: the card does not wait for a disk
+            out += net.many(ready.pop(0).result())
+            if k + 4 < len(batches):
+                ready.append(pool.submit(_read, batches[k + 4]))
     return out
+
+
+def _read(paths):
+    return [cv2.imread(str(p)) for p in paths]
 
 
 def fill(folder: pathlib.Path, models, workers=8) -> dict:
