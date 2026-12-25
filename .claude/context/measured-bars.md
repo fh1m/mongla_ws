@@ -12164,3 +12164,11 @@ All but the 20 points for coming up inside the Surfacing Square.
 light: `KeepClear` stopped its own leg, asked again a moment later, got no, and took the stop for somebody's abort. Arena 2, surveyed: the drum stood on the edge of the picture for 12 s and the search stopped there, so
 the board was never told of it; then the blind way to the mat was swum 38 degrees off the course, into the wall. All three are fixed, each with a test that fails without it.
 
+**Water from other pools** (`arati_sim/looks.py`, fitted to clips of them; 2026-12-26): arena 9 in green water 10 points, arena 6 in a dim, murky roofed pool 47. Two causes, both of the names:
+
+- A gate seen only from close by is known to half a metre, and its post stood just outside the fixed 1.25 m round its middle: the ring is now as wide as the gate is vague.
+- A blue flare was put 30.7 m off, in a pool of 25, and the hull swam 20 m after it. Of 33 000 boxes that lay on their thing nothing stood further than 18.3 m. Flares read past 12 m stood 1.1 m off as a rule (median of 1676): the box was
+  a stub at the bow. Past `FAR_M` 18 m a reading makes no place.
+
+The third cause is the colour reader, which had learnt no such water: section 176.
+

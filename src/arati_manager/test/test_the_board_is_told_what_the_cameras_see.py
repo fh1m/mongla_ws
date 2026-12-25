@@ -288,3 +288,13 @@ def test_what_the_map_knows_by_another_name_is_not_told():
     n.sent.clear()
     n.see(('flare_blue', 640.0, 360.0, 6.0, 240.0, 0.95), age=0.03)
     assert [k.name for k in orange or around.things] == ['orange_flare'] and not n.sent
+
+
+def test_a_flare_thirty_metres_off_in_a_pool_of_twenty_five_is_no_place():
+    """Green water: a mark on the wall, 20 px high. The hull swam 20 m after it (simulated, 2026-12-26)."""
+    n = _swimming(_Node(), x=0.0)
+    for _ in range(12):
+        n.see(('flare_blue', 640.0, 360.0, 3.0, 26.0, 0.6), age=0.03)
+    assert not n._around_map(n._flow_path).things and not n.sent
+    n.see(('flare_blue', 640.0, 360.0, 3.0, 90.0, 0.6), age=0.03)
+    assert n._around_map(n._flow_path).things and n.sent
