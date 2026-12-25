@@ -10,6 +10,10 @@ because one alone sees flares in empty water:
 
   two see it (0.25 or more), one of them surely (0.50)      its box is added, the surest one's
   two see it and neither surely, or one alone and surely    nobody knows: the picture goes to `aside/`
+  one is added and one model saw another of its kind        a row of drums is marked whole or not at all: `aside/`
+  a flare that is the leg of a marked gate                  models take one for the other: left out, and the
+                                                            picture stays, since it teaches the difference
+  a gate with a marked flare for a side                     it may be there or be the flare: `aside/`
   anything less                                             the picture stays as it is
 
 With a single model, 0.60 is sure and 0.25 is not. The box of a prop already marked is never touched, and
@@ -48,9 +52,17 @@ def same(a, b, name) -> bool:
     return overlap(a, b, coarse(name) == 'flare') > 0.3
 
 
+def side_of(flare, gate) -> bool:
+    """Whether the flare's box is where a side of the gate is, and as tall: then one is taken for the other."""
+    middle, w = (flare[0] + flare[2]) / 2, gate[2] - gate[0]
+    both = min(flare[3], gate[3]) - max(flare[1], gate[1])
+    tall = max(flare[3], gate[3]) - min(flare[1], gate[1])
+    return both > 0.6 * tall and min(abs(middle - gate[0]), abs(middle - gate[2])) < max(0.12 * w, flare[2] - flare[0])
+
+
 def fill_one(looks, had, absent):
     """`looks` is one list a model of (class, score, box), `had` [(class, box)], in pixels. (boxes to add, is it in doubt)."""
-    add, doubt = [], False
+    add, doubt, weak = [], False, set()
     flat = sorted(((s, m, n, b) for m, one in enumerate(looks) for n, s, b in one if s >= MAYBE), key=lambda x: -x[0])
     while flat:
         score, model, name, at = flat[0]
@@ -61,11 +73,18 @@ def fill_one(looks, had, absent):
         # A set that names one kind of flare: which kind the unmarked one is has to be agreed on as well.
         agree = len({m for _, m, n, _ in alike if n == name})
         sure = score >= ALONE if len(looks) == 1 else agree >= 2 and score >= SURE
-        if sure:
+        kind = coarse(name)
+        if kind == 'flare' and any(n == 'gate' and side_of(at, b) for n, b in had):
+            continue
+        if kind == 'gate' and any(coarse(n) == 'flare' and side_of(b, at) for n, b in had):
+            doubt = doubt or score >= SURE
+        elif sure:
             add.append((name, at))
         elif len(looks) == 1 or score >= SURE or len({m for _, m, _, _ in alike}) >= 2:
             doubt = True
-    return add, doubt
+        else:
+            weak.add(name)
+    return add, doubt or any(n in weak for n, _ in add)
 
 
 def _load(path):
@@ -100,17 +119,20 @@ def _read(paths):
     return [cv2.imread(str(p)) for p in paths]
 
 
-def fill(folder: pathlib.Path, models, workers=8) -> dict:
+def fill(folder: pathlib.Path, models, workers=8, only=()) -> dict:
+    """`only` names the sources to look at, all without it. What the models saw is kept in `seen.json`."""
     if (folder / 'fill.json').exists():
         raise SystemExit(f'{folder} was filled before')
     classes = list(yaml.safe_load((folder / 'data.yaml').read_text())['names'].values())
     absent = {k: set(v.get('absent', ())) - {'ball'} for k, v in json.loads((folder / 'pack.json').read_text())['sources'].items()}
     todo = [(p, p.stem.rsplit('_', 1)[0]) for p in pictures(folder / 'images')]
-    todo = [(p, s) for p, s in todo if absent.get(s)]
+    todo = [(p, s) for p, s in todo if absent.get(s) and (not only or s in only)]
     seen = []
     for m in models:
         seen.append(looks_of(m, [p for p, _ in todo], workers))
         print(getattr(m, '__name__', m), 'looked at', len(todo), flush=True)
+    (folder / 'seen.json').write_text(json.dumps({p.stem: [[(n, round(float(s), 3), [round(float(v), 1) for v in b]) for n, s, b in one] for one in looks]
+                                                  for (p, _), *looks in zip(todo, *seen)}))
     report = collections.defaultdict(collections.Counter)
     (folder / 'aside').mkdir(exist_ok=True)
     for (path, source), *looks in zip(todo, *seen):
@@ -158,6 +180,12 @@ def self_test() -> int:
     vote = lambda *looks: fill_one([[('drum', s, x) for s, x in one] for one in looks], [], {'drum'})        # noqa: E731
     good &= ([len(vote(*v)[0]) for v in (([(.6, a)], [(.3, b)], []), ([(.9, a)], [], []), ([(.4, a)], [(.4, b)], []), ([(.6, a)], [(.6, far)], []))] == [1, 0, 0, 0]
              and [vote(*v)[1] for v in (([(.6, a)], [(.3, b)], []), ([(.9, a)], [], []), ([(.4, a)], [(.4, b)], []), ([(.4, a)], [], []))] == [False, True, True, False])
+    gate, leg, beside = np.array([100, 100, 200, 200.0]), np.array([95, 98, 108, 202.0]), np.array([140, 98, 153, 202.0])
+    two = lambda name, at, had: fill_one([[(name, 0.9, at)], [(name, 0.8, at)]], had, {name})              # noqa: E731
+    good &= two('flare', leg, [('gate', gate)]) == ([], False) and len(two('flare', beside, [('gate', gate)])[0]) == 1
+    good &= two('gate', gate, [('flare_orange', leg)]) == ([], True) and len(two('gate', gate, [('flare_orange', beside)])[0]) == 1
+    row = fill_one([[('drum', .9, a), ('drum', .4, far)], [('drum', .8, a)]], [], {'drum'})
+    good &= len(row[0]) == 1 and row[1]
     print('self-test', 'ok' if good else f'FAIL {got}')
     return 0 if good else 1
 
@@ -167,13 +195,14 @@ def main() -> int:
     ap.add_argument('pack', nargs='?', type=pathlib.Path)
     ap.add_argument('models', nargs='*')
     ap.add_argument('--workers', type=int, default=8)
+    ap.add_argument('--only', nargs='*', default=[], metavar='SOURCE')
     ap.add_argument('--self-test', action='store_true')
     a = ap.parse_args()
     if a.self_test:
         return self_test()
     if not a.pack or not a.models:
         ap.error('name a pack and at least one model')
-    for name, v in fill(a.pack.expanduser(), a.models, a.workers).items():
+    for name, v in fill(a.pack.expanduser(), a.models, a.workers, a.only).items():
         print(name, v)
     return 0
 

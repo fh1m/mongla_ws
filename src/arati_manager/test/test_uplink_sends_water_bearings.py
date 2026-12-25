@@ -85,13 +85,13 @@ def test_case_and_whitespace_are_tolerated():
 
 
 def test_the_index_is_not_copied_into_arati_control():
-    """One truth, one copy. `bearing.py` must take the index, never define it."""
-    b = code_of_file(Path(__file__).resolve().parents[2] / 'arati_control'
-         / 'arati_control' / 'bearing.py')
-    assert '1.333' not in b, 'the refractive index was copied into arati_control'
-    assert 'n_medium' in b
-    pkg = (Path(__file__).resolve().parents[2] / 'arati_control'
-           / 'package.xml').read_text()
+    """One truth, one copy: `arati_vision.optics` has it."""
+    package = Path(__file__).resolve().parents[2] / 'arati_control'
+    files = list((package / 'arati_control').rglob('*.py'))
+    assert len(files) > 20
+    has = [f.name for f in files if '1.333' in code_of_file(f)]
+    assert not has, f'the refractive index was copied into {has}'
+    pkg = (package / 'package.xml').read_text()
     assert 'arati_vision' not in pkg, (
         'arati_control now depends on arati_vision -- the dependency runs the '
         'other way, which is why the caller supplies the index')
