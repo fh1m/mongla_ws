@@ -243,6 +243,7 @@ is how `recommend()` happened.
 - [170. How a measured leg starts and ends (2026-12-25)](#170-how-a-measured-leg-starts-and-ends-2026-12-25)
 - [171. Through a gate and into a pole in one move of the board's (2026-12-25)](#171-through-a-gate-and-into-a-pole-in-one-move-of-the-boards-2026-12-25)
 - [172. The finals mission on three arenas (2026-12-25)](#172-the-finals-mission-on-three-arenas-2026-12-25)
+- [173. The ball over the drum (2026-12-25)](#173-the-ball-over-the-drum-2026-12-25)
 <!-- contents:end -->
 
 ---
@@ -12070,4 +12071,21 @@ order drawn 60 more. The mission swims a fixed order (red, yellow, blue), which 
 
 In the last row every one of three gates and nine flares was met on the first try, all nine hits were felt by the board, and no move lost the floor. One run each: how often it holds is not known yet.
 What each earlier row lost its points to: the floor's speed gone in a sideways start (5 times), a flare the board kept where another stood (2), a place gone to in vain and gone to again (3).
+
+## 173. The ball over the drum (2026-12-25)
+
+Simulated: finals runs with a ball on board and the bottom camera in colour, the detector run on its pictures; `fly_fast.py over` for the way there.
+
+| | |
+|---|---|
+| ending above a drum 5 to 14 m off, by the camera ahead alone, 24 flights | all end there in 23.5 s; 51 cm off in the median, 1.6 m at worst, with a range that errs by 12 % (1 sigma) the same way all along |
+| the same in three full runs | 13, 19 and 37 cm off: Arati's map takes that error out before it tells the board |
+| how it slid there with the bow left where it was | 3.9 m short: the drum stood at the edge of the picture, its box cut |
+| centred by chasing the box | 30 s, and from 19 to 40 cm off: away from it |
+| centred by the middle of a box the picture cut | 28 and 33 cm off, twice: both balls beside a drum of 30 cm |
+| the middle from the edge in sight (`round_below`), 12 drawn cases with the hull level and leaning | 4 cm at worst |
+
+**Height.** The picture is 0.48 m high at the rim from 0.7 m down, and the drum is 0.60: right below, it filled the picture and the detector knew it no more. From 0.45 m down it fits.
+**Over the mat there are no tiles**, so the height over the floor was unknown and nothing seen below was told to the board: "seen 21 s ago". The floor's depth is kept for 60 s now.
+**A mat hides the floor's speed too.** On it the board holds by what it last knew; how long that is good enough is not measured.
 
