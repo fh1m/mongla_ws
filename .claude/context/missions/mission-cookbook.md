@@ -637,10 +637,13 @@ ros2 param set /arati_detector_forward classes ""     # every class the model ha
 
 ### A worked mission: `sauvc_full`
 
-The clearest complete example: `src/arati_planner/arati_planner/missions/sauvc_full.py`, 73 lines. Its flares:
+The clearest complete example: `src/arati_planner/arati_planner/missions/sauvc_full.py`. Its flares:
 
 ```python
-hit = [flare for flare in order if touch(arati, flare, 'last_seen')]
+hit = []
+for turn, flare in enumerate(order):        # the order is worth 60, another look costs one or two: so it is looked for before the next
+    if touch(arati, flare, 'last_seen') or len(hit) == turn and touch(arati, flare, 'look'):
+        hit.append(flare)
 hit += [flare for flare in order if flare not in hit and touch(arati, flare, 'look')]     # 20 each, in any order
 
 def touch(arati, flare, search):
