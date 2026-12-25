@@ -414,14 +414,13 @@ class SeeMixin:
         out = Where(label)
         out.name = str(getattr(target_class, 'class_name', target_class)).strip().lower()
         # Nothing is waited for: a side read a second ago is a wrong one. The map is followed from `mission_reset` on.
-        known = self.around(out.name, marked=None, timeout=0.0) if self.around_now() else []
+        known = self.remembered(out.name) if self.around_now() else []
         if known:
             it = min(known, key=lambda t: t.ago_s) if label != 'unknown' else known[0]
-            out.known, out.range_m, out.bearing_deg = True, it.range_m, it.bearing_deg
-            out.sure_m, out.ago_s, out.pictures, out.mark = it.sd_m, it.ago_s, it.hits, it.mark
-        else:                               # never seen: where the pool's map says it stands
-            for it in (self.told(out.name) if self.around_now() else [])[:1]:
-                out.told, out.range_m, out.bearing_deg, out.sure_m = True, it.range_m, it.bearing_deg, it.sd_m
+            out.known, out.told = bool(it.hits), not it.hits            # told: never seen, by the pool's map alone
+            out.range_m, out.bearing_deg, out.sure_m = it.range_m, it.bearing_deg, it.sd_m
+            if it.hits:
+                out.ago_s, out.pictures, out.mark = it.ago_s, it.hits, it.mark
         kept = (self.around_now() or {}).get('board', {}).get(out.name)
         if kept:
             out.board_m, out.board_deg = math.hypot(*kept[:2]), math.degrees(math.atan2(kept[1], kept[0]))

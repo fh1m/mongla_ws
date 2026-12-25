@@ -57,11 +57,17 @@ def test_the_shore_says_the_order():
     assert [c[1][0] for c in pool.did('touch')] == ['flare_blue', 'flare_red', 'flare_yellow']
 
 
-def test_a_flare_that_was_missed_is_gone_to_again_after_the_others():
-    pool = Pool(ALL, misses={'flare_red': 1})
+def test_a_flare_that_was_missed_is_gone_to_again_before_the_next_for_the_order():
+    pool = Pool(ALL, misses={'flare_yellow': 1})
     sauvc_full.run(pool)
-    assert [c[1][0] for c in pool.did('touch')] == ['flare_red', 'flare_yellow', 'flare_blue', 'flare_red']
-    assert pool.notes[-1][0] == 'flare_red' and pool.notes[-1][2]
+    assert [c[1][0] for c in pool.did('touch')] == ['flare_red', 'flare_yellow', 'flare_yellow', 'flare_blue']
+    assert pool.notes[-1][0] == 'flare_blue' and pool.notes[-1][2]
+
+
+def test_once_the_order_is_lost_the_others_go_first():
+    pool = Pool(ALL, misses={'flare_red': 2, 'flare_yellow': 1})
+    sauvc_full.run(pool)
+    assert [c[1][0] for c in pool.did('touch')] == ['flare_red', 'flare_red', 'flare_yellow', 'flare_blue', 'flare_red', 'flare_yellow']
 
 
 def test_a_flare_nobody_sees_costs_no_other(swum):

@@ -57,8 +57,8 @@ class Hull:
     def around(self, name, marked=None):
         return ['a place'] if self.sees or self.known else []
 
-    def told(self, name):
-        return []
+    def remembered(self, name):
+        return ['a place'] if self.sees or self.known else []
 
     def search(self, name, how, seconds, camera):
         self.sent.append(('search', how))

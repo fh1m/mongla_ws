@@ -163,10 +163,10 @@ class SeenMixin:
         return self._told_things(path.run, heading_at(self._yaw_history, time.time()), self._around_map(path).things)
 
     def _board_keeps(self) -> dict:
-        """`{name: [ahead, right, sigma, age]}` as the board itself keeps them, so that a mission and an operator see when
+        """`{name: [ahead, right, sigma, age, sightings]}` as the board itself keeps them, so that a mission and an operator see when
         the two disagree."""
         kept, names = (self.fc.board_targets() or {}).get('things') or {}, self.arati.seen.names()
-        return {names[n]: [round(k.ahead_m, 2), round(k.right_m, 2), round(math.hypot(k.across_m, k.along_m), 2), round(k.age_s, 1)]
+        return {names[n]: [round(k.ahead_m, 2), round(k.right_m, 2), round(math.hypot(k.across_m, k.along_m), 2), round(k.age_s, 1), k.sightings]
                 for n, k in kept.items() if n in names}
 
     def _agree_on(self, name) -> str:

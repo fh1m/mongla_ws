@@ -202,3 +202,16 @@ def test_what_is_kept_clear_of_is_never_forgotten():
     pool.seen, pool.x, pool.y = 0.0, 2.5, 0.0
     clear.look(30.0)
     assert pool.map.things[0].misses > 50 and len(clear.places()) == 1
+
+
+def test_a_flare_whose_turn_it_is_not_is_gone_round_and_never_marked():
+    """Looking for the blue flare the hull ran the yellow one over on a leg, and the order was lost (simulated, 2026-12-26)."""
+    pool = _Pool((4.0, 0.1))
+    clear = KeepClear(pool, {'another': 0.1})                   # what this pool holds is not among these
+    clear.others = ('orange_flare',)
+    assert clear.swim(6.0)[0] == 0.0 and pool.nearest > 0.15, f'{pool.nearest:.2f} m: {pool.legs}'
+    assert any(leg[0] == 'sway' for leg in pool.legs)
+    assert all(t.mark != 'avoid' for t in pool.map.things)      # its own turn comes: it must not stay forbidden
+    pool = _Pool((4.0, 0.1))
+    KeepClear(pool, {'another': 0.1}).swim(6.0)
+    assert pool.nearest < 0.0                                   # and without it the leg goes through

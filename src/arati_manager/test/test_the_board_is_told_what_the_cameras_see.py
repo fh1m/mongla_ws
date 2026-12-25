@@ -225,7 +225,7 @@ def _map_and_board(board, things, never=()):
     n.arati.seen.never(never)
     around = n._around_map(n._flow_path)
     around.things = [SimpleNamespace(name=a, x=x, y=y, hits=h, sure=True, mark='', sd_now=lambda *_: 0.1) for a, x, y, h in things]
-    kept = {n.arati.seen.number(k): SimpleNamespace(ahead_m=a, right_m=r, across_m=0.05, along_m=0.05, age_s=1.0) for k, (a, r) in board.items()}
+    kept = {n.arati.seen.number(k): SimpleNamespace(ahead_m=a, right_m=r, across_m=0.05, along_m=0.05, age_s=1.0, sightings=30) for k, (a, r) in board.items()}
     n.fc.board_targets = lambda: {'things': kept}
     n.fc.send_seen = lambda s, t: n.sent.append((s, t)) or True
     return n

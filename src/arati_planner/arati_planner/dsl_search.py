@@ -154,7 +154,7 @@ class SearchMixin:
 
     def _last_seen(self, key: str) -> tuple:
         """The heading to where it was last seen, and how far that is."""
-        known = self.around(key, marked=None) or self.told(key)
+        known = self.remembered(key)
         if not known:
             return math.nan, 0.0
         last = min(known, key=lambda t: t.ago_s)

@@ -74,6 +74,24 @@ class AroundMixin:
                               t['sd_m'], t.get('ago_s') or 0.0, t.get('hits', 0), t.get('mark', ''), t.get('number', 0), t['x_m'], t['y_m']))
         return sorted(out, key=lambda s: s.range_m)
 
+    BOARD_PICTURES = 5          # fewer may be a mark on a wall
+
+    def remembered(self, name: str) -> list:
+        """Where `name` stands by the best there is, nearest first: the map of the run; else the place the board keeps, for a thing seen from
+        so far that the map is not sure of it yet; else the pool's map, where nobody has seen it. A flare 12.1 m off was looked for
+        for 90 s, and another run over on the way, while the board had it at 12.2 (simulated, 2026-12-26)."""
+        known = self.around(name, marked=None)
+        if known:
+            return known
+        name, got, here = str(name).strip().lower(), self.around_now(), self.travel()
+        kept = got.get('board', {}).get(name) if got and here is not None else None
+        if kept and len(kept) > 4 and kept[4] >= self.BOARD_PICTURES:
+            ahead, right, sd, ago, pictures = kept[:5]
+            h = math.radians(here.heading_deg)
+            return [Stands(name, ahead, right, sd, ago, int(pictures), '', 0, here.x_m + ahead * math.cos(h) - right * math.sin(h),
+                           here.y_m + ahead * math.sin(h) + right * math.cos(h))]
+        return self.told(name)
+
     def told(self, name: str) -> list:
         """Where the course file says `name` stands, nearest first: put there from the deck, not seen. For a thing no camera has found."""
         got, here, name = self.around_now(), self.travel(), str(name).strip().lower()

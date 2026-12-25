@@ -59,6 +59,8 @@ def flares(arati, course) -> int:
     """First where all three stand, then into them one after the other. Returns how many were gone into."""
     arati.set_depth(SAUVC_FLARE_DEPTH_M, timeout=20)
     arati.set_classes(SAUVC_FLARE_ORDER)
+    if arati.clear:
+        arati.clear.others = SAUVC_FLARE_ORDER                  # looked for, and not run over on the way
     for metres in (0, 3, 3):
         turn_by(arati, course - arati.held_heading())
         if metres:
@@ -72,7 +74,10 @@ def flares(arati, course) -> int:
 
     told = arati.flare_order(timeout=1.0)    # over the radio, once that works
     order = [f'flare_{colour}' for colour in told] if told else SAUVC_FLARE_ORDER
-    hit = [flare for flare in order if touch(arati, flare, 'last_seen')]
+    hit = []
+    for turn, flare in enumerate(order):        # the order is worth 60, another look costs one or two: so it is looked for before the next
+        if touch(arati, flare, 'last_seen') or len(hit) == turn and touch(arati, flare, 'look'):
+            hit.append(flare)
     hit += [flare for flare in order if flare not in hit and touch(arati, flare, 'look')]     # 20 each, in any order
     return len(hit)
 
