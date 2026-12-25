@@ -31,6 +31,7 @@ LOOK_DEG_S = 30.0
 # sees 29 degrees to a side in water, so the first two show the half circle ahead, where most things stand.
 LOOKS_DEG = (60.0, -60.0, -300.0, 0.0)
 GLIDE_S = 1.0                # a hull that still glides sees it, turns to it and is past it
+EDGE, HALF_VIEW_DEG = 0.6, 27.0   # of the half picture, where a gate 3 m off is cut; and that half, through the forward port
 STEADY_S = 1.0
 NEAR_M = 2.0                 # a flare is found from 6 m in a clear pool, and from 2 in a bad one
 GAIN = {'forward': 40.0, 'left': 30.0, 'right': 30.0}
@@ -128,7 +129,20 @@ class SearchMixin:
                     self.log.warning(f'[LOOK ] {key!r}: the search could not go on: {exc}')
         if found:
             self.pause(STEADY_S)                    # the first pictures place it badly, and the hull was turning
+            if how not in GAIN:                     # told to swim one way it does that and no other: a vision command turns to it then
+                self.turn_until_whole(key, camera or self.camera)
         return bool(found)
+
+    def turn_until_whole(self, key: str, cam: str) -> None:
+        """A box the picture cuts off is no place: a drum stood on its edge for 12 s, the search had stopped as it peeked in, and the board was
+        never told of it (simulated, 2026-12-26). So the bow turns on to it."""
+        for _ in range(0 if cam == 'downward' else 2):
+            at = self.where_offset(key, camera=cam)
+            if at is None or abs(at) < EDGE:
+                return
+            self.log.info(f'[LOOK ] {key!r} is at the edge of the picture: turning to it')
+            (self.yaw_right if at > 0.0 else self.yaw_left)(abs(at) * HALF_VIEW_DEG, yaw_rate_deg_s=LOOK_DEG_S)
+            self.pause(STEADY_S)
 
     def _must_not_touch_ahead(self) -> bool:
         seen = [n for n in self.clear.widths if self.detected(n)]

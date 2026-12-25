@@ -571,6 +571,8 @@ class _VisionDSL:
                     return done(False, LOST, why=f"{why}; it was not told to search: search='look'")
                 if not self._dsl.search(name, how=search, seconds=max(0.0, rest()), camera=cam):
                     return done(False, LOST, why=f'{why}; searched: {search}')
+            if not self._dsl.remembered(name):             # seen, and nobody could say where: cut off by the picture
+                self._dsl.turn_until_whole(name, cam)
             if rest() <= 0.0:
                 break
             felt, why = self._one_move(name, axes, past, speed, rest())

@@ -126,14 +126,19 @@ class KeepClear:
             leg = here.since(mark) if here and mark else None
             return step - leg.forward_m if leg else step
 
+        stopped = []                    # asked again after the leg had braked the answer may be no, and the stop was still ours: taken for
+                                        # somebody's abort it ended a mission (simulated, 2026-12-26)
+
         def seen() -> bool:
             here = self.arati.travel_at()
-            return self._in_the_way(max(0.0, rest(here)), self._from(here, held)) is not None
+            if self._in_the_way(max(0.0, rest(here)), self._from(here, held)) is not None:
+                stopped.append(True)
+            return bool(stopped)
         client.stop_when = seen if self._in_the_way(step) is None else None
         try:
             return fly()
         except (MoveFailed, MoveRejected) as exc:
-            if client.stop_when is None or not seen():
+            if client.stop_when is None or not stopped:
                 raise
             self.arati.log.info(f'[CLEAR] something in the way, seen on the leg: stopped ({exc})')
         finally:

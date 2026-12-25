@@ -215,3 +215,28 @@ def test_a_flare_whose_turn_it_is_not_is_gone_round_and_never_marked():
     pool = _Pool((4.0, 0.1))
     KeepClear(pool, {'another': 0.1}).swim(6.0)
     assert pool.nearest < 0.0                                   # and without it the leg goes through
+
+
+def test_a_leg_it_stopped_itself_is_no_abort_even_when_the_way_looks_free_a_moment_later():
+    """The map moves by centimetres with every picture: in the way at the stop, and not once the hull had braked."""
+    pool = _Pool((2.6, 0.05))
+    pool._sight = lambda real=pool._sight: (lambda got: got if got and got[0] < 1.3 else None)(real())
+    clear = KeepClear(pool, {'orange_flare': WIDE_M})
+    way, answers = clear._in_the_way, []
+
+    def once(*a):
+        """In the way the once, on the leg."""
+        got = way(*a)
+        answers.append(got is not None)
+        return got if answers.count(True) <= 1 else None
+    clear._in_the_way = once
+    left, refused = clear.guard(3.0, lambda: swim.swim(pool, 3.0))
+    assert True in answers and refused is None and 0.0 < left < 3.0
+
+
+def test_somebody_elses_abort_still_ends_it():
+    pool = _Pool((50.0, 0.0))
+    pool.stop = 'surge'
+    pool.move_distance = lambda *a, **k: (_ for _ in ()).throw(MoveFailed('cancelled', Move.Result.ABORTED))
+    with pytest.raises(MoveFailed):
+        KeepClear(pool, {'orange_flare': WIDE_M}).guard(3.0, lambda: swim.swim(pool, 3.0))

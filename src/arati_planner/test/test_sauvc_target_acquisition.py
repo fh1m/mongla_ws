@@ -211,3 +211,19 @@ def test_never_seen_ahead_it_still_goes_to_the_mat_and_looks_down(monkeypatch):
     assert [c for c in d.calls if c[0] in ('sway', 'blind')] == [('sway', -3.0), ('blind', CFG.SAUVC_DRUM_AHEAD_M)]
     assert d.sent.index('blind') < d.sent.index('align') and 'over' not in d.sent
     assert 'not found ahead' in d.notes[0][1] and d.notes[0][2] is False
+
+
+def test_it_looks_and_swims_along_the_course_and_not_the_way_the_last_flare_left_it(monkeypatch):
+    """38 degrees off the course, 9 m to the right were 5.5 m ahead: into the wall."""
+    from types import SimpleNamespace
+    monkeypatch.setattr(TA, 'SAUVC_DRUM_RIGHT_M', -3.0)
+    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', 3)
+    monkeypatch.setattr(TA, 'gone_from', lambda _a, _g: (5.0, 0.0))
+    d, bows = Pool({}), []
+    d.heading, d.align = -38.0, lambda *a, **k: False
+    look = d.search
+    d.search = lambda *a, **k: (bows.append(('look', round(d.heading))), look(*a, **k))[1]
+    monkeypatch.setattr(TA, 'swim', lambda a, m, axis='surge', *r: (bows.append((axis, round(d.heading))), (0.0, False))[1])
+    monkeypatch.setattr(TA, 'go_on', lambda a, m: bows.append(('on', m, round(d.heading))))
+    TA.acquire(d, gate=SimpleNamespace(heading_deg=0.0))
+    assert bows[0] == ('look', 0) and ('sway', 0) in bows and ('on', CFG.SAUVC_DRUM_AHEAD_M - 5.0, 0) in bows
