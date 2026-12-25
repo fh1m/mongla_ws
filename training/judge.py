@@ -17,6 +17,7 @@ import datetime
 import json
 import pathlib
 import random
+import re
 import sys
 
 import cv2
@@ -84,7 +85,8 @@ class Torch:
 def exam_pictures(s) -> list:
     from library_root import library
     root = DATA / s['at'] if 'at' in s else library(*s['library'].split('/'))
-    return [p for w in s.get('within', ['.']) for p in pictures(pathlib.Path(root) / w)]
+    return [p for w in s.get('within', ['.']) for p in pictures(pathlib.Path(root) / w)
+            if not any(re.search(q, p.name) for q in s.get('without', []))]
 
 
 def judged(per=300) -> dict:
