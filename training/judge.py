@@ -180,8 +180,9 @@ def interval(sheets_, times=400) -> tuple:
 
 
 def key_of(model) -> str:
-    p = pathlib.Path(model)
-    return hashlib.sha256(p.read_bytes()).hexdigest()[:12]
+    """What its answers are kept under: the file's own fingerprint, and how it was run when `FILE#way` says so (chip.py)."""
+    file, _, way = str(model).partition('#')
+    return hashlib.sha256(pathlib.Path(file).read_bytes()).hexdigest()[:12] + way.replace(' ', '')
 
 
 def answers(model, size=640, sealed=False, net=None) -> dict:
