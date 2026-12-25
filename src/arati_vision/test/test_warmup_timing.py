@@ -15,7 +15,7 @@ def test_yolo_warmup_reports_cold_and_steady_ms():
         time.sleep(0.03 if calls['n'] == 1 else 0.005)   # first pass pays setup
     det._model = MagicMock(predict=predict)
     det._imgsz, det._conf, det._iou, det._device = 64, 0.2, 0.5, 'cpu'
-    det._half, det._max_det = False, 10
+    det._fp16, det._max_det = {}, 10
     det._log = MagicMock()
     det._do_warmup()
     cold, warm = det.warmup_ms

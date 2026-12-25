@@ -49,7 +49,7 @@ def _kw(call, name):
 # ── 1. the model stem and the class name must be what ships on the vehicle ────
 
 def test_the_model_stem_has_a_yaml_that_ships():
-    """`sauvc_sim` resolves to a HEF on the Pi; `sim_sauvc_v1` does not.
+    """The one named in competition_config, and it has a sidecar.
 
     Naming a stem with no HEF is silent: `_resolve_model_path` falls back to the
     3-4 Hz PyTorch path with no error, which on a timed run is a lost slot.
@@ -59,7 +59,7 @@ def test_the_model_stem_has_a_yaml_that_ships():
     calls = _calls(tree, 'set_model')
     assert calls, 'the mission must select a model explicitly'
     stems = {_resolve(c.args[0], consts) for c in calls}
-    assert stems == {'sauvc_sim'}, f'unexpected model stem(s): {stems}'
+    assert stems == {CFG.SAUVC_MODEL}, f'unexpected model stem(s): {stems}'
     for stem in stems:
         if _sidecar(stem) is None:
             pytest.skip(f'{stem}.yaml sidecar is not on this host '
@@ -67,7 +67,7 @@ def test_the_model_stem_has_a_yaml_that_ships():
 
 
 def test_every_targeted_class_is_in_the_shipped_model():
-    """The class strings the mission steers on must exist in sauvc_sim.yaml.
+    """The class strings the mission steers on must exist in the detector's sidecar.
 
     Asserted against the ARGUMENTS of set_classes / through, so replacing
     'final_gate' with a class the model does not emit fails here even though the
@@ -75,14 +75,15 @@ def test_every_targeted_class_is_in_the_shipped_model():
     """
     tree = _tree()
     consts = _module_consts(tree)
-    sidecar = _sidecar('sauvc_sim')
+    sidecar = _sidecar(CFG.SAUVC_MODEL)
     if sidecar is None:
-        pytest.skip('sauvc_sim.yaml sidecar is not on this host')
+        pytest.skip(f'{CFG.SAUVC_MODEL}.yaml sidecar is not on this host')
     names = set(yaml.safe_load(sidecar.read_text())['names'].values())
 
     targeted = set()
     for call in _calls(tree, 'set_classes'):
-        targeted.update(str(_resolve(call.args[0], consts)).split(','))
+        given = _resolve(call.args[0], consts)
+        targeted.update(given.split(',') if isinstance(given, str) else given)
     for attr in ('through',):
         for call in _calls(tree, attr):
             if call.args:

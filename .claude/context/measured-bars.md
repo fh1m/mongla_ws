@@ -237,6 +237,7 @@ is how `recommend()` happened.
 - [164. Speed and height over any floor, in any light (2026-12-24)](#164-speed-and-height-over-any-floor-in-any-light-2026-12-24)
 - [165. The floor's speed beside a working detector: late, so the hull drifted (2026-12-24)](#165-the-floors-speed-beside-a-working-detector-late-so-the-hull-drifted-2026-12-24)
 - [166. Detectors judged in pools they never saw (2026-12-25)](#166-detectors-judged-in-pools-they-never-saw-2026-12-25)
+- [167. Where the map of the run says a prop stands, against where it stood (2026-12-25)](#167-where-the-map-of-the-run-says-a-prop-stands-against-where-it-stood-2026-12-25)
 <!-- contents:end -->
 
 ---
@@ -11894,6 +11895,7 @@ With this, all 6 legs of the next gate mission were flown as measured legs, the 
 
 **Not measured on Kutum**, whose cores are slower: `passed=` in the `[FLOW ]` line counts the pictures passed over there.
 
+
 ## 166. Detectors judged in pools they never saw (2026-12-25)
 
 **The exam** (`training/judge.py`): up to 250 pictures from each of six real sources, five with props and our own films of empty water. No set may be
@@ -11931,9 +11933,44 @@ With crops of a few sets the same reader read 0.886. More real pools helped; rec
 cannot be told from none. The setting was chosen on this same pool, so 0.913 is a little kind. The shipped reader is seed 0, the default, not the best of three. On the vehicle it answers from the mean of a prop's last
 looks (`detection/named.py`), which these single looks do not show.
 
+**The pole reader on real water** (`detection/flares.py`), 120 pictures each, flares only: alone it calls **1.61** false flares a picture in empty
+water, 0.18 in `narwhal`, 1.12 in `orca`. Beside `v8n_v1` it raises found from 69 to 79 % in `narwhal` and lowers AP from 0.75 to 0.64.
+Until then it had been judged on simulator pictures only (bead `arati-qzen`).
+
 **Packing**: near-copies are found by 32-byte fingerprints compared in OpenCV's Hamming matcher, 1.2 ms against 60 000 kept pictures where numpy
 took 51 ms. 72 699 pictures in 7.5 minutes.
 
 **The chip without a chip** (`training/chip.py`): the exam run in the Hailo compiler's emulator. `three_v8n` in float reads AP 0.561 with 0.36 false at 60
 pictures a source. **Its 8-bit model after fine-tuning found nothing at all**: every output zero. The compiler had said it was done. So fine-tuning is now
 off unless asked for (`hailo_compile.py --finetune`).
+
+Without it, on the same pictures: **AP 0.561 in float, 0.496 in 8 bits**, false boxes 0.36 and 0.29 a picture. The loss is where scores were already low
+(`practice_2026`: gate 0.57 to 0.20); in the two pools it knows best nothing is lost.
+
+## 167. Where the map of the run says a prop stands, against where it stood (2026-12-25)
+
+Simulated board, water and pictures; the boxes are what the forward detector (`sauvc_pools`) really found in seven full runs on two arenas, replayed
+through `arati_control/around.py` from where the hull truly was. Tool: `arati_sim/tools/score_map.py FLIGHT:DRAW ...`. 22 000 looks.
+
+**What was wrong.** In some views a flare's box ends above the pole's foot, so its height reads the range 1.1 to 1.4 times too long, picture after
+picture. Teams label flares with and without the foot, so a detector trained on their pictures will always do this now and then. The map took every
+picture as a new proof: three seconds of standing still outvoted everything seen later. It said 5 cm and was right to twice that for 16 % of the
+looks nearer than 1.6 m.
+
+| median / nine in ten, metres | flare < 1.6 m | 1.6-3 m | 3-5 m | 5-9 m | gate < 3 m | 3-9 m | sum of the nine in ten |
+|---|---|---|---|---|---|---|---|
+| every picture a proof (before) | 0.46 / 0.84 | 0.08 / 1.69 | 0.51 / 1.85 | 0.43 / 1.61 | 0.12 / 0.14 | 0.28 / 0.47 | 6.60 |
+| one share read long solved for, free to 15 %, every new 10 cm a proof | 0.15 / 0.86 | 0.70 / 1.43 | 1.30 / 2.11 | 0.90 / 2.17 | 0.04 / 0.10 | 0.17 / 0.47 | 7.14 |
+| **the same, held to 5 %, a picture at most a tenth of a proof (shipped)** | 0.17 / 0.40 | 0.16 / 0.52 | 0.50 / 0.99 | 0.32 / 1.13 | 0.04 / 0.08 | 0.13 / 0.43 | **3.55** |
+
+The rule was written before the sweep: the least sum of the nine-in-ten errors, with no more looks at another thing of that name than before (303; it is
+308). The twelve settings of the last sweep all lie between 3.55 and 4.43, so it does not hang on one of them. `SCALE_SD` 0.05, `RANGE_SD` 0.05,
+`LEARN_M` 12, `STEP_M` 0.1, `STILL` 0.03, `ONE` 0.1.
+
+**A run it was not chosen on** (full run on draw 1, 3 706 looks, none at another thing of that name), median metres off at 1.6-3 m: gate 0.05, blue 0.15,
+yellow 0.21, red 0.39. It said 0.07 to 0.11, so it is still too sure of flares: true to twice what it says for 52, 6 and 0 % of those looks. All three
+were touched.
+
+**What it does not do.** Nearer than 1.6 m the map still says 0.07 m of a red flare and is 0.2 off. The settings were chosen on the seven runs of the table. The
+detector is the simulator's; a real one errs in its own way.
+

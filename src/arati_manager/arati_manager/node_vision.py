@@ -8,8 +8,6 @@ from __future__ import annotations
 import math
 import time
 
-from arati_control.bearing import bearing_from_normalised
-from arati_control.fc.srot_protocol import uplink_class_num as srot_uplink_class_num
 from arati_vision import wait_vision_state_ready
 
 from .vision_state import VisionState
@@ -143,77 +141,6 @@ class VisionLinkMixin:
             self.get_logger().info(
                 f"[ORDER] flare order {'-'.join(order['colours'])} "
                 f"nonce {order['nonce']} (latched {order['age_s']:.1f} s ago)")
-
-    def _vision_uplink_tick(self) -> None:
-        """Send ONE LANDING_TARGET for the currently selected target, or nothing.
-
-        Sending nothing is the loss signal. `VISION_API.md` §1 has no "lost"
-        flag -- a detector that sees nothing simply stops sending, and the board
-        ages the last bearing out. So this must not re-send a stale sample to
-        "hold" a target: that is indistinguishable from a live one on the wire
-        and defeats the board's staleness timer, which is the whole safety
-        mechanism on this path. Hence the early returns rather than a cached
-        last-good value.
-        """
-        cam = str(self.get_parameter('vision_uplink_camera').value).strip()
-        # Say so ON CHANGE. Without this the operator sets the parameter, gets
-        # a success, and has nothing telling them whether anything started --
-        # which is indistinguishable from the startup-only bug this replaced.
-        if cam != getattr(self, '_uplink_cam_logged', None):
-            self._uplink_cam_logged = cam
-            self.get_logger().info(
-                f'[VIS  ] uplink camera -> {cam!r}' if cam else
-                '[VIS  ] uplink idle (vision_uplink_camera cleared)')
-        if not cam:
-            return
-        vstate = self._vision_state_for(cam, preflight=False)
-        if vstate is None:
-            return
-        want = str(self.get_parameter('vision_uplink_class').value).strip()
-        sample = vstate.bbox_error(want)
-        if sample is None:
-            return
-        w, h = vstate.image_size()
-        K, D = vstate.calibration()
-        # The index comes from `arati_vision.optics`, which exists to be
-        # "the ONE place the water refractive index lives" (B22). `bearing.py`
-        # lives in arati_control, which must NOT depend on arati_vision -- so
-        # the caller supplies it rather than the library holding a second copy.
-        b = bearing_from_normalised(
-            sample.ex, sample.ey, sample.w_frac, sample.h_frac,
-            width=w, height=h, K=K, D=D, n_medium=self._uplink_n())
-        if b is None:
-            # No calibration and no FOV: refuse rather than invent a bearing.
-            # An uncalibrated guess on this wire is a confident wrong heading.
-            if not getattr(self, '_uplink_warned', False):
-                self._uplink_warned = True
-                self.get_logger().warn(
-                    f'[VIS  ] uplink idle: {cam} has no usable CameraInfo.k and no '
-                    f'FOV, so a pixel offset cannot become a bearing. Set the '
-                    f'camera_node `calibration` param.')
-            return
-        if not b.calibrated and not getattr(self, '_uplink_fov_warned', False):
-            self._uplink_fov_warned = True
-            self.get_logger().warn(
-                '[VIS  ] uplink using the FOV fallback, not the calibration: '
-                'bearings carry the linear-approximation error (up to ~2.5 deg '
-                'on our measured lens, and ~1.3 deg at frame centre from the '
-                'off-axis principal point).')
-        try:
-            # The frozen class map, not the detector's own index: `class_id` is
-            # a property of whichever model is loaded and means something
-            # different for every one. Our two senders disagreed about this
-            # field -- this tick sent a hardcoded 0 while the uplink check sent
-            # `d.class_id` -- so neither was a wire contract.
-            self.fc.send_landing_target(
-                b,
-                target_num=srot_uplink_class_num(
-                    getattr(sample, 'class_name', '') or want),
-                coasted=bool(getattr(sample, 'coasted', False)),
-                gap_age_s=float(getattr(sample, 'age_s', 0.0) or 0.0),
-                board_capture_s=self._board_capture_s(sample))
-        except Exception as exc:                      # noqa: BLE001
-            self.get_logger().warn(f'[VIS  ] landing_target send failed: {exc}')
 
     def _on_odom_uplink(self, msg) -> None:
         """Forward one RIEKF body velocity to the board, stamped on ITS clock.
@@ -463,7 +390,7 @@ class VisionLinkMixin:
         from std_msgs.msg import String
         now = time.time()
         out = {k: (round(v, 3) if math.isfinite(v) else None) if isinstance(v, float) else v
-               for k, v in self._flow_path.summary(now).items()}
+               for k, v in {**self._flow_path.summary(now), 'held_deg': self._held_yaw()}.items()}
         out.update(t=round(now, 3), armed=bool(self._flow_path_armed),
                    lever_arm=getattr(self, '_flow_path_lever', 'no sample yet'))
         board = getattr(self.fc, 'board_velocity', lambda: None)()
@@ -478,7 +405,7 @@ class VisionLinkMixin:
         path = getattr(self, '_flow_path', None)
         if path is None:
             return None
-        return Travel.of(path.summary(time.time()),
+        return Travel.of({**path.summary(time.time()), 'held_deg': self._held_yaw()},
                          getattr(self.fc, 'board_velocity', lambda: None)())
 
     def _flow_lever_arm(self):
@@ -606,23 +533,12 @@ class VisionLinkMixin:
                     f'[POS  ] position uplink live: RIEKF pose -> board '
                     f'(VISION_POSITION_ESTIMATE, frame {frame!r}, board-clock stamped)')
 
-    def _board_capture_s(self, sample):
-        """The frame's capture instant on the BOARD's clock, or None.
-
-        `sample.age_s` runs from capture on this host's clock; `ClockMap` holds
-        the board<->host fit built from ATTITUDE.time_boot_ms, so the inverse
-        puts the capture where the board's gyro history can find it. None until
-        that fit is announced good, and None for a COASTED box, whose bearing
-        is a prediction for now rather than an observation from the past --
-        de-rotating it would count the same turn twice.
-        """
-        if getattr(sample, 'coasted', False) or not getattr(self, '_imu_clock_ok', False):
-            return None
-        age = float(getattr(sample, 'age_s', 0.0) or 0.0)
-        if not (math.isfinite(age) and age >= 0.0):
+    def _board_time(self, age_s: float):
+        """The board's clock `age_s` ago, or None: no good fit of the two clocks yet."""
+        if not getattr(self, '_imu_clock_ok', False) or not (math.isfinite(age_s) and age_s >= 0.0):
             return None
         try:
-            board_s = self._imu_clock.to_board(time.time() - age)
+            board_s = self._imu_clock.to_board(time.time() - age_s)
         except Exception:                                   # noqa: BLE001
             return None
         return board_s if math.isfinite(board_s) and board_s > 0.0 else None

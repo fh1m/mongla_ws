@@ -39,7 +39,6 @@ For the operator, on a pool or competition day: consoles, recorders, calibration
 | `srot_fix_gcs_id.py` | Set FS_GCS_SYSID/FS_GCS_COMPID to 255/191 and PROVE it reached flash. |
 | `srot_gate0.py` | GATE 0 from the mission host: map outputs to ESCs, identify each thruster, learn its sign. |
 | `srot_replay.py` | Replay and analyse a recorded dive from its raw MAVLink log. |
-| `srot_uplink_check.py` | Live: pixels -> bearing -> LANDING_TARGET on the wire, read back and checked. |
 | `water_check.py` | Thin wrapper -- the implementation is the installed node so `ros2 run arati_vision water_check` and this script cannot drift. |
 
 ## tools/bench/
@@ -49,6 +48,7 @@ For an engineer at the bench, with the board or the Pi: hardware probes, latency
 | tool | what it does |
 |---|---|
 | `allan_variance.py` | Allan deviation of the board's IMU -- the measurement `Q` has never had. |
+| `bearing.py` | Pixels to bearings. |
 | `chip_share_bench.py` | XFeat + detector on one Hailo-8, via the scheduler and the sync API. |
 | `chip_throttle_bench.py` | The production configuration: XFeat at the rate the ANCHOR actually wants. |
 | `control_bench/` | The board's own control code, running on this machine. |

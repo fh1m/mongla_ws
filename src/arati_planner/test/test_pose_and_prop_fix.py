@@ -151,21 +151,24 @@ def test_range_is_the_pinhole_relation():
     assert z == pytest.approx(z_true, rel=1e-6)
 
 
-def test_sigma_grows_with_the_SQUARE_of_range():
+def test_sigma_grows_with_the_SQUARE_of_range_where_the_pixels_run_out():
     """`dZ/dw = -Z^2/(fW)`. A constant sigma would tell the filter a 5 m
     reading is as good as a 1 m one, which is how a landmark fix poisons a
-    position estimate."""
+    position estimate. Near, what is left is a share of the range: the size itself."""
     from arati_vision.target_geometry import width_for
     w = width_for('gate')
     if w <= 0.0:
         pytest.skip('no gate width in the table')
     f_px = 500.0
     near = AratiMission.range_to(
-        _ranger([('gate', 2000.0, 0, f_px * w / 1.0, 10, 0.9)], 4000.0, f_px), 'gate')
+        _ranger([('gate', 2000.0, 0, f_px * w / 150.0, 10, 0.9)], 4000.0, f_px), 'gate')
     far = AratiMission.range_to(
-        _ranger([('gate', 2000.0, 0, f_px * w / 2.0, 10, 0.9)], 4000.0, f_px), 'gate')
-    # Twice the range, four times the sigma.
-    assert far[1] / near[1] == pytest.approx(4.0, rel=0.01)
+        _ranger([('gate', 2000.0, 0, f_px * w / 300.0, 10, 0.9)], 4000.0, f_px), 'gate')
+    # Twice the range, four times the sigma; and twice it close by.
+    assert far[1] / near[1] == pytest.approx(4.0, rel=0.05)
+    close, twice = (AratiMission.range_to(_ranger([('gate', 2000.0, 0, f_px * w / z, 10, 0.9)], 4000.0, f_px),
+                                          'gate')[1] for z in (1.0, 2.0))
+    assert twice / close == pytest.approx(2.0, rel=0.05)
 
 
 def test_the_LARGEST_box_sets_the_range_not_the_most_confident():

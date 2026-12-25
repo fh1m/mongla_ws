@@ -230,3 +230,15 @@ Checked in host tests on both sides; not run on a board.
 
 `move_distance(turn_deg=...)` is refused below 26 (`CURVE_MIN_BEHAVIOUR_REV`). The floor stays 20.
 Checked in host tests on both sides (measured-bars 157); not run on a board.
+
+## Revision 27 (srot-control-board, 2026-12-25)
+
+- **27**: `LANDING_TARGET` is read. Before, this host sent it and the board dropped it. Each sighting (which thing, bearing, down angle, and a
+  range with its error when the camera has one) is put into the hull's path, and the board keeps a place for each thing with its error.
+- **27**: `SROT_MOVE` type 11 flies to such a place: turn to it, swim aside until it is dead ahead, or stop short of it. It runs on the
+  place, so a late or missing picture does not move the hull. Refused without fresh downward flow, except to turn.
+- **27**: a sideways leg opens gently, from the speed the hull already has: the old start kicked the bow.
+- **27**: `HDG_HOLD` says which heading the board holds, so a mission that turns by so much turns from what is held and not from where the
+  bow happens to point.
+
+`go_to_seen` is refused below 27. The floor stays 20. Flown in the simulator, on Hengla itself compiled for this PC; not run on a board.

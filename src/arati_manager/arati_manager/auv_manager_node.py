@@ -65,6 +65,7 @@ from arati_control.fc import srot_protocol as sp                          # noqa
 from .node_health import HealthMixin                                     # noqa: E402
 from .node_setup import SetupMixin                                       # noqa: E402
 from .node_telemetry import TelemetryMixin                               # noqa: E402
+from .node_seen import SeenMixin                                         # noqa: E402
 from .node_vision import VisionLinkMixin                                 # noqa: E402
 from .node_action import ActionMixin                                     # noqa: E402
 
@@ -96,7 +97,7 @@ def route_float_array(m, trace, records=None):
     ((records or {}).get(name) or trace)(m)
 
 
-class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, TelemetryMixin,
+class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, SeenMixin, TelemetryMixin,
                      Node):
     def __init__(self):
         super().__init__('arati_manager')
@@ -176,7 +177,8 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Tele
         _DEMUX['DEBUG_FLOAT_ARRAY'] = functools.partial(
             route_float_array, trace=self._trace_q.append,
             records={sp.VEL_RECORD_NAME: getattr(self.fc, 'note_velocity_record', None),
-                     sp.HOLD_RECORD_NAME: getattr(self.fc, 'note_hold_record', None)})
+                     sp.HOLD_RECORD_NAME: getattr(self.fc, 'note_hold_record', None),
+                     sp.TARGET_RECORD_NAME: getattr(self.fc, 'note_target_record', None)})
         if getattr(self.fc, 'get_imu', None) is not None:
             _DEMUX['SCALED_IMU2'] = self._note_imu
             _DEMUX['ATTITUDE'] = self._note_attitude

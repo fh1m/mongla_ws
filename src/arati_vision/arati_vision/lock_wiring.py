@@ -183,6 +183,7 @@ class LockWiringMixin:
         # sizes how long a detection counts as live -- see `live_window`.
         self._det_msg_t = 0.0
         self._det_dt = None
+        self._det_late = None       # how old they are when they come, near the worst of the last seconds
         self._fresh = threading.Event()
 
     def _setup_rungs(self) -> None:

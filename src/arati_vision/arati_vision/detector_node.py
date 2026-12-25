@@ -50,6 +50,7 @@ THE FILES. `DetectorNode` is one class in four files:
     detector_params.py   pure parameter parsing, tested without a node
 """
 
+import concurrent.futures
 import os
 os.environ.setdefault('RCUTILS_CONSOLE_OUTPUT_FORMAT', '[{severity}] {message}')
 
@@ -71,6 +72,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import replace
 from typing import Dict, Optional
 
+import numpy as np
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Image
@@ -79,6 +81,8 @@ from arati_vision import qos
 from arati_vision.detection.detector  import largest
 from arati_vision.detection.factory   import make_detector
 from arati_vision.detection.flares    import flares_in, wanted, with_flares
+from arati_vision.detection.poles     import Level
+from arati_vision.optics              import rectifier_for
 from arati_vision.detection.detector  import Detector
 from arati_vision.detection.messages  import detections_to_frame
 from arati_vision.detection.rangecrop  import RangeCrop
@@ -252,11 +256,21 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
         from vision_msgs.msg import VisionInfo
         from arati_interfaces.msg import DetectionFrame
         from std_msgs.msg import String
-        self._pitch = -math.inf, 0.0          # (when, rad, nose up)
+        # What tells a flare from a gate's leg and a mark on a wall is how tall it is, standing on the floor:
+        # the lens says where a pixel looks, the board how the hull leans, the downward camera how high it is.
+        self._lean = -math.inf, 0.0, 0.0      # (when, roll, pitch) rad, right side down and nose up
+        self._depth = -math.inf, math.nan     # (when, metres), below the surface negative
+        self._over = -math.inf, math.nan, math.nan      # (when, metres over the floor, at that depth)
+        self._rays = None                     # pixels to lines of sight, from the camera's own calibration
+        self._flare_search, self._flare_x, self._flare_looks = None, None, 0
         self._flares_on = bool(self.get_parameter('find_flares').value) and self._cam_name == 'forward'
         if self._flares_on:
-            from sensor_msgs.msg import Imu
+            from arati_interfaces.msg import AratiState
+            from sensor_msgs.msg import CameraInfo, Imu, Range
+            self.create_subscription(AratiState, '/arati/state', self._on_state, 10)
             self.create_subscription(Imu, '/arati/imu', self._on_attitude, 5)
+            self.create_subscription(CameraInfo, f'/arati/vision/{self._cam_name}/camera_info', self._on_lens, qos.CAMERA_INFO)
+            self.create_subscription(Range, '/arati/vision/downward/floor_height', self._on_height, 10)
         self._crop = (RangeCrop() if bool(self.get_parameter('range_crop').value)
                       else None)
         if self._crop is not None:
@@ -592,6 +606,7 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
                 identity = self._model_identity()
             if det is None:
                 continue  # model still loading — drop frame, keep queue drained
+            searched = self._find_flares(frame)      # beside the model: up to 60 ms of a core
             out = self._run_detector(det, frame)
             if out is None:
                 continue
@@ -607,7 +622,8 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             if low and crop_state is not None and crop_state.active:
                 low = [replace(d, xyxy=crop_state.to_full(d.xyxy)) for d in low]
             weak = weak + low
-            flares = self._find_flares(frame)
+            flares = searched.result() if searched else []
+            self._flare_x = max(flares, key=lambda f: f.height).cx if flares else None
             # Publish and model announcements share this short boundary.
             # Inference runs outside it; a superseded result touches no crop,
             # counters, contours, debug image or authority topic.
@@ -679,19 +695,62 @@ class DetectorNode(DetectorSetupMixin, DetectorFramesMixin, DetectorPublishMixin
             return None
         return detections, infer_frame, crop_state
 
+    FLARE_STRIP = 0.125         # of the picture's width, to each side of where a flare was
+
     def _find_flares(self, frame):
-        """The bump flares asked for that are too thin for a model's box, or []."""
+        """The search for the bump flares asked for that are too thin for a model's box, begun; None when none is."""
         names = wanted(self._pending_allowlist) if self._flares_on else None
         if not names:
-            return []
-        stamp, pitch = self._pitch
-        # Level when the board says nothing: it holds the hull so.
-        return flares_in(frame, names, pitch if time.monotonic() - stamp < 0.5 else 0.0)
+            return None
+        if self._flare_search is None:
+            self._flare_search = concurrent.futures.ThreadPoolExecutor(1, thread_name_prefix='flares')
+        # One seen in the last picture is looked for near there, at half the cost, and the whole picture
+        # every fourth time: another flare can come in. A bow turning at 40 degrees a second moves it less.
+        self._flare_looks += 1
+        near, reach = self._flare_x, self.FLARE_STRIP * frame.shape[1]
+        strip = (near - reach, near + reach) if near is not None and self._flare_looks % 4 else None
+        return self._flare_search.submit(flares_in, frame, names, self._level(frame.shape), strip)
+
+    def _level(self, shape) -> Level:
+        """How this picture was taken; level when the board says nothing, since it holds the hull so."""
+        now, (at, *lean) = time.monotonic(), self._lean
+        roll, pitch = lean if now - at < 0.5 else (0.0, 0.0)
+        over = self._height(now)
+        if self._rays is None:
+            return Level.plain(shape, pitch, roll, over)
+        return Level(self._rays, pitch, roll, over)
+
+    FLOOR_KEPT_S = 60.0         # a floor that falls 1 in 70 is 0.25 m deeper after a minute's swim
+
+    def _height(self, now: float) -> float:
+        """Metres over the floor. The downward camera does not measure it while the hull turns, which is
+        when it looks round: the floor stays, so its depth is kept and the board's depth now taken off."""
+        (then, over, at), (heard, depth) = self._over, self._depth
+        if now - then < self.FLOOR_KEPT_S and now - heard < 2.0 and math.isfinite(at):
+            return over + depth - at
+        return over if now - then < 2.0 else math.nan
+
+    def _on_state(self, msg) -> None:
+        if math.isfinite(msg.depth_m):
+            self._depth = time.monotonic(), float(msg.depth_m)
+
+    def _on_lens(self, msg) -> None:
+        if msg.k[0] > 0.0 and msg.k[4] > 0.0:
+            rect, k, _ = rectifier_for(np.reshape(msg.k, (3, 3)), str(self.get_parameter('medium').value), msg.d)
+            middle, focal = np.array([k[0][2], k[1][2]]), np.array([k[0][0], k[1][1]])
+            self._rays = lambda at: ((at if rect is None else rect.rectify(at)) - middle) / focal
+
+    def _on_height(self, msg) -> None:
+        if msg.range > 0.0 and math.isfinite(msg.range):
+            now, (heard, depth) = time.monotonic(), self._depth
+            self._over = now, float(msg.range), depth if now - heard < 2.0 else math.nan
 
     def _on_attitude(self, msg) -> None:
         if msg.orientation_covariance[0] >= 0.0:
             q = msg.orientation
-            self._pitch = time.monotonic(), math.asin(max(-1.0, min(1.0, 2.0 * (q.w * q.y - q.z * q.x))))
+            self._lean = (time.monotonic(),
+                          math.atan2(2.0 * (q.w * q.x + q.y * q.z), 1.0 - 2.0 * (q.x * q.x + q.y * q.y)),
+                          math.asin(max(-1.0, min(1.0, 2.0 * (q.w * q.y - q.z * q.x)))))
 
     def _back_to_full_frame(self, frame, detections, crop_state):
         """Detections in full-frame pixels, and the crop told how big the target was."""

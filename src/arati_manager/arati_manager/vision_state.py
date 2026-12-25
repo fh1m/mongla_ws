@@ -57,7 +57,7 @@ from arati_vision.detection.stream import StreamGate
 from arati_interfaces.msg import DetectionFrame
 from vision_msgs.msg import Detection2D
 
-from .vision_choice import (ChoiceMixin, _hypothesis_class_id,
+from .vision_choice import (ChoiceMixin, _bbox_center, _hypothesis_class_id, _hypothesis_score,
                             _hypothesis_matches, _valid_detection)
 
 _RATE_WINDOW_S = 2.0
@@ -252,12 +252,27 @@ class VisionState(ChoiceMixin):
         """(K, D) as published, or (None, None).
 
         `CameraInfo.k` is all zeros until a calibration file is loaded, so a
-        caller must test fx > 0 rather than `k is not None`. `bearing.py` does
-        exactly that, falls back to an FOV, and reports which it used.
+        caller must test fx > 0 rather than `k is not None`.
         """
         with self._lock:
             return (list(self._K) if self._K else None,
                     list(self._D) if self._D else None)
+
+    def _off_axis(self, x, y, width, height):
+        """How far a pixel is from where the camera points, in half pictures.
+
+        A camera does not point at the middle of its picture: the forward one's axis is
+        35 px right of it, 1.7 degrees, so a target held on the middle is 0.3 m aside at
+        10 m. Without a calibration, or with one whose axis is a quarter picture off
+        (not this camera's), the middle stands in.
+        """
+        half_w, half_h = width * 0.5, height * 0.5
+        with self._lock:
+            K = self._K
+        cx, cy = half_w, half_h
+        if K and K[0] > 0.0 and abs(K[2] - half_w) < half_w / 2 and abs(K[5] - half_h) < half_h / 2:
+            cx, cy = K[2], K[5]
+        return (x - cx) / half_w, (y - cy) / half_h
 
     def px_per_rad(self):
         """Pixels per radian of ray angle at frame centre, in the vehicle's
@@ -317,6 +332,24 @@ class VisionState(ChoiceMixin):
             if self._latest_array is None:
                 return False
             return (time.monotonic() - self._latest_stamp) <= stale_after
+
+    def newest(self):
+        """`(when it was taken, monotonic s; [(name, cx, cy, w, h, score)])` of the newest picture
+        the detector read, found by the detector and not predicted, or None."""
+        with self._lock:
+            found, taken = self._latest_array, self._latest_stamp
+        if found is None:
+            return None
+        return taken, [(_hypothesis_class_id(d), *_bbox_center(d.bbox), float(d.bbox.size_x),
+                        float(d.bbox.size_y), _hypothesis_score(d))
+                       for d in found.detections if _valid_detection(d)]
+
+    def stream(self):
+        """Which detector, looking for which classes, the newest picture came from: another list of
+        classes is another number (`DetectionFrame.generation`)."""
+        with self._lock:
+            found = self._latest_array
+        return None if found is None else (found.producer_id, int(found.generation))
 
     def largest(self, class_name: str = '') -> Optional[Detection2D]:
         """Return the largest-area detection matching `class_name`, or None.
@@ -424,7 +457,7 @@ class VisionState(ChoiceMixin):
 
         This lives here, not in `arati_control`, because the geometry table is
         in `arati_vision` and control must not depend on it -- the same rule
-        that keeps the refractive index out of `bearing.py`.
+        that keeps the refractive index out of it.
         """
         try:
             from arati_vision.tool_geometry import pixel_offset

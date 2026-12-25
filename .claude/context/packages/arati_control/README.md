@@ -110,7 +110,7 @@ exception anywhere in a stage still stops the thrusters.
 | `vision_verbs.py` | the verbs on top of those loops: mode gating, firing, evidence |
 | `allocation.py` · `actuation_model.py` | what the mixer will *actually* deliver, and what the board does with a demand |
 | `geometric_allocation.py` · `hydrodynamics.py` | the hull's real thruster geometry and what its shape implies |
-| `bearing.py` · `nav_filter.py` | pixel → bearing, and the small filters the loops share |
+| `nav_filter.py` | the small filters the loops share |
 | `errors.py` | the typed failures every verb raises |
 
 The heartbeat and the heading source live in `arati_manager` (`_HeartbeatThread`,
@@ -162,7 +162,8 @@ with no summary line shows as *(no summary)* until it gets one.
 | `actuation_model.py` | What the board actually does with a demand, and how to undo it. |
 | `allocation.py` | What the board will deliver of a demand, computed before it is sent. |
 | `arati.py` | one method per verb. |
-| `bearing.py` | Pixels to bearings. The conversion that gives our vision gains units. |
+| `around.py` | What stands around the hull: every thing a camera saw since the arm, where it is, and what became of it. |
+| `around_verb.py` | `around`: what stands around the hull, as the run remembers it (`around.py`). |
 | `camera_arm.py` | Where the downward lens sits from the point the hull turns about, from its turns. |
 | `channel.py` | Exact integer identities at actuator boundaries; never round a channel. |
 | `commands.py` | Single source of truth for every /arati/move command. |
@@ -176,6 +177,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `motion_rates.py` | The vision loops' tick rate and log throttle. |
 | `motion_writers.py` | What the vision loops write to the board, and how they wait. |
 | `nav_filter.py` | Alpha-beta filters for navigation signals. One core, three wrappers. |
+| `seen.py` | What a camera saw, as the board is told it: which thing, where, and how sure. |
 | `travel_verb.py` | `travel`: how far the hull has gone and how fast it is going. |
 | `vision_verbs.py` | Vision verbs for the Arati facade -- exactly two, pixel-native. |
 | `fc/_srot_base.py` | The few names every part of the SROT driver shares. |

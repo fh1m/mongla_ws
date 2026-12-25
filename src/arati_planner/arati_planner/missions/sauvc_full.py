@@ -32,39 +32,50 @@ AUTO and hold depth, and the board refuses them all without a healthy barometer
 flow, and hold depth too.
 """
 
+import math
+import time
+
 from arati_planner.client import TaskAbandoned
 from arati_planner.missions import sauvc_navigation, sauvc_target_acquisition
 from arati_planner.missions.competition_config import (
+    SAUVC_DRUM_CLASS,
     SAUVC_DRUM_HOVER_DEPTH_M,
     SAUVC_DRUM_WORST_S,
+    SAUVC_FLARE_AGAIN_S,
+    SAUVC_FLARE_ASIDE_M,
     SAUVC_FLARE_BAND_M,
     SAUVC_FLARE_DEFAULT_ORDER,
     SAUVC_FLARE_DEPTH_M,
     SAUVC_FLARE_GAIN,
+    SAUVC_FLARE_LEGS_S,
     SAUVC_FLARE_LISTEN_S,
     SAUVC_FLARE_LOOK_DEG,
+    SAUVC_FLARE_PAST_M,
+    SAUVC_FLARE_ROUND_DEG,
     SAUVC_FLARE_SEARCH_M,
+    SAUVC_FLARE_SHORT_M,
     SAUVC_FLARE_TOUCH_S,
     SAUVC_FLARE_WIDTH_M,
     SAUVC_FLARES_ENABLED,
     SAUVC_FLARES_WORST_S,
     SAUVC_GATE_PASS_DEPTH_M,
+    SAUVC_MODEL,
     SAUVC_NAV_BUDGET_S,
     SAUVC_RESERVE_S,
     SAUVC_RUN_BUDGET_S,
     SAUVC_SEARCH_DEPTH_M,
     SAUVC_TETHER_PAUSE_S,
 )
-from arati_planner.swim import Ahead, gone_from
+from arati_planner.swim import Ahead, go_near, gone_from, hold_place, look_round, turn_by
 
 DIVES_TO_M = -min(SAUVC_SEARCH_DEPTH_M, SAUVC_GATE_PASS_DEPTH_M, SAUVC_DRUM_HOVER_DEPTH_M,
                   SAUVC_FLARE_DEPTH_M if SAUVC_FLARES_ENABLED else 0.0)
 
 _FWD = '/arati_detector_forward'
-_MODEL = 'sauvc_sim'
 # flare_order() speaks colours; the model speaks class names. Unmapped, a colour
 # becomes an empty allowlist and a silent [] every frame.
 _FLARE_CLASS = {'red': 'flare_red', 'yellow': 'flare_yellow', 'blue': 'flare_blue'}
+_LOOKED_FOR = [*_FLARE_CLASS.values(), SAUVC_DRUM_CLASS]
 
 # Each task once: its points (the rulebook's, quoted in each task's module) and
 # its worst case. The run budget's verdicts and the opening plan both read it.
@@ -100,6 +111,7 @@ def run(arati, log=None):
         arati.countdown(SAUVC_TETHER_PAUSE_S)
         arati.arm()
         arati.set_depth(SAUVC_SEARCH_DEPTH_M, timeout=30)
+        hold_place(arati)
 
         if not _navigation(arati, log):
             arati.note('remaining_tasks',
@@ -159,28 +171,64 @@ def _flares(arati, log, gate=None):
         return
     try:
         with arati.task('flares'):
-            order = arati.flare_order(timeout=SAUVC_FLARE_LISTEN_S)
+            arati.use_camera('forward')
+            arati.set_model(SAUVC_MODEL, node=_FWD)
+            arati.set_depth(SAUVC_FLARE_DEPTH_M, timeout=20)
+            # All of them once, from the gate, and the drum: each is then gone to, not searched for.
+            arati.set_classes(_LOOKED_FOR, node=_FWD)
+            course = arati.held_heading()
+            began = time.monotonic()
+            look_round(arati, SAUVC_FLARE_ROUND_DEG)
+            # The order may come while it looks: what is left of the wait is waited out here.
+            order = arati.flare_order(timeout=max(1.0, SAUVC_FLARE_LISTEN_S - (time.monotonic() - began)))
             if order is None:
                 arati.note('flares', 'no LoRa order: bumping all, no order bonus',
                             success=False)
                 order = SAUVC_FLARE_DEFAULT_ORDER
-            arati.use_camera('forward')
-            arati.set_model(_MODEL, node=_FWD)
-            arati.set_depth(SAUVC_FLARE_DEPTH_M, timeout=20)
-            for colour in order:
+            for k, colour in enumerate(order):
                 cls = _FLARE_CLASS.get(str(colour).lower())
                 if cls is None:
                     arati.note('flares', f'unknown colour {colour!r} skipped',
                                 success=False)
                     continue
-                bump(arati, cls, SAUVC_FLARE_BAND_M - gone_from(arati, gate)[0])
+                if not bump(arati, cls, gate) and _worth_again(arati, cls, len(order) - 1 - k):
+                    # Now, not after the others: the bonus is for the order.
+                    arati.set_classes(_LOOKED_FOR, node=_FWD)
+                    look_round(arati, SAUVC_FLARE_ROUND_DEG)
+                    bump(arati, cls, gate)
+                turn_by(arati, course - arati.held_heading())
     except TaskAbandoned:
         pass
 
 
-def bump(arati, cls, band_m=SAUVC_FLARE_SEARCH_M):
-    """Find one flare at most `band_m` ahead, run the bow into it by a measured leg, back off."""
-    arati.set_classes(cls, node=_FWD)
+def _worth_again(arati, cls, to_come):
+    """A second try at a flare that was missed: 20 points at the least, where 100 s cost 3. It gets only the
+    time that the `to_come` flares after it do not need, nor the drum where it can be done."""
+    one = SAUVC_FLARE_TOUCH_S + SAUVC_FLARE_LEGS_S
+    drum = SAUVC_DRUM_WORST_S if sauvc_target_acquisition.possible(arati) else 0.0
+    return arati.worth_attempting(f'{cls} again', points=20, worst_case_s=SAUVC_FLARE_AGAIN_S + one,
+                                  keep_s=to_come * one + drum).attempt
+
+
+def in_the_band(gate):
+    """Whether a place on the map can be a flare: past the gate, short of the mat, and not on a wall.
+    `gate` is where the hull stood when it was through. A gate's own post, near, has a flare's box."""
+    def inside(thing):
+        if gate is None:
+            return True
+        h = math.radians(gate.heading_deg)
+        dx, dy = thing.x_m - gate.x_m, thing.y_m - gate.y_m
+        ahead, right = dx * math.cos(h) + dy * math.sin(h), dy * math.cos(h) - dx * math.sin(h)
+        return SAUVC_FLARE_PAST_M < ahead < SAUVC_FLARE_BAND_M + SAUVC_FLARE_SEARCH_M and abs(right) < SAUVC_FLARE_ASIDE_M
+    return inside
+
+
+def bump(arati, cls, gate=None):
+    """Go to one flare on the map, or look for it to the end of the band; run the bow into it by a measured leg, back off.
+    True when it was pushed at. A place where it was not is not gone to again."""
+    arati.set_classes(cls, node=_FWD)          # before it swims: its place is read again on the way
+    known = go_near(arati, cls, SAUVC_FLARE_SHORT_M, inside=in_the_band(gate))
+    band_m = SAUVC_FLARE_BAND_M - gone_from(arati, gate)[0]
     search = Ahead(arati, min(SAUVC_FLARE_SEARCH_M, band_m), look_deg=SAUVC_FLARE_LOOK_DEG)
     hit = arati.vision.touch(cls, camera='forward', width=SAUVC_FLARE_WIDTH_M,
                              gain=SAUVC_FLARE_GAIN, duration=SAUVC_FLARE_TOUCH_S,
@@ -191,3 +239,6 @@ def bump(arati, cls, band_m=SAUVC_FLARE_SEARCH_M):
         arati.note(cls, 'contact attempted; knock-off not confirmed')
     else:
         arati.note(cls, f'{hit.reason}: not pushed', success=False)
+    if known:
+        arati.mark(known, 'done' if hit.committed else 'tried')
+    return bool(hit.committed)

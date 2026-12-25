@@ -408,17 +408,9 @@ class WhereMixin:
         `measuring` says whether the camera sees the floor now. A leg with
         `blind_s` over 0 is a lower bound. Waits for a reading made after the call.
         """
-        import json
-        from std_msgs.msg import String
         from arati_control.flow_path import Travel
         node = self.client.node
-        if getattr(self, '_travel_sub', None) is None:
-            self._travel_msg = None
-
-            def _keep(msg):
-                self._travel_msg = json.loads(msg.data)
-            self._travel_sub = node.create_subscription(
-                String, '/arati/flow_path/status', _keep, 1)
+        self._follow_path()
         asked, deadline = time.time(), time.monotonic() + float(timeout)
         while time.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
@@ -426,6 +418,29 @@ class WhereMixin:
             if got is not None and got['t'] >= asked:
                 return Travel.of(got, got.get('board'))
         return None
+
+    def _follow_path(self) -> None:
+        """Subscribe to the downward camera's path (idempotent)."""
+        if getattr(self, '_travel_sub', None) is not None:
+            return
+        import json
+        from collections import deque
+        from std_msgs.msg import String
+        self._travel_msg, self._travel_hist = None, deque(maxlen=40)
+
+        def _keep(msg):
+            self._travel_msg = json.loads(msg.data)
+            self._travel_hist.append(self._travel_msg)
+        self._travel_sub = self.client.node.create_subscription(
+            String, '/arati/flow_path/status', _keep, 10)
+
+    def travel_at(self, t: float | None = None):
+        """`travel()` as it was nearest to the time `t`, or the newest, without waiting for one."""
+        from arati_control.flow_path import Travel
+        self._follow_path()
+        got = (self._travel_msg if t is None else
+               min(self._travel_hist, key=lambda g: abs(g['t'] - t), default=None))
+        return Travel.of(got) if got else None
 
     def go_to(self, x_m: float, y_m: float, *, tolerance: float = 0.5,
               duration: float = 60.0, gain: float = 30.0, keep_mode: bool = False):
@@ -622,10 +637,9 @@ class WhereMixin:
         """Whether a box runs out of the side of the picture, so its width and its middle are
         the picture's and not the prop's. False when the picture's size is unknown."""
         from arati_control.motion_vision.control import EDGE_MARGIN     # in half-widths
+        from arati_vision.box_place import cut_off
         width = float((getattr(self, '_img_size', None) or {}).get(camera, (0.0,))[0])
-        band = width / 2.0 * EDGE_MARGIN
-        return width > 0.0 and (box[1] - box[3] / 2.0 <= band
-                                or box[1] + box[3] / 2.0 >= width - band)
+        return cut_off(box[1], box[3], width, EDGE_MARGIN)
 
     def _whole(self, prop_class: str, camera: str) -> bool:
         """Whether the prop's largest box is all in the picture (True when none is known)."""
@@ -638,23 +652,16 @@ class WhereMixin:
 
         `width_m` is the prop's real width when `target_geometry` has none.
 
-        Returns `(range_m, sigma_m)`. The pinhole relation `Z = f W / w` needs
-        nothing but the prop's real width and its box width in pixels, both of
-        which we already have -- `target_geometry` is the measured width table
-        and the detector gives the box. For the level forward camera this
+        Returns `(range_m, sigma_m)`, from the prop's real width and height (`target_geometry`)
+        and its box in pixels, each weighted by how well it reads (`arati_vision.box_place`).
+        For the level forward camera this
         axial depth becomes horizontal range `r = Z * sqrt(1 + (X/Z)^2)`.
-        This assumes the visible known-width face is frontoparallel; an
-        unknown face tilt or camera pitch needs a pose solution. None for a prop
+        A face turned away is narrower, not shorter: the height carries it. None for a prop
         cut off by the side of the picture: its box is narrower than the prop,
         so it would read as further away than it is.
 
-        The sigma is derived, not chosen. Differentiating gives
-        `dZ/dw = -Z^2 / (f W)`, so range error grows with the SQUARE of range:
-        one pixel of box-width noise is 6 mm at 1 m and 15 cm at 5 m for a gate.
-        A constant sigma would tell the filter a far reading is as good as a
-        near one, which is the single most common way a landmark fix poisons a
-        position estimate. This matches the published analytical models for
-        planar-marker pose variance, which are functions of range and angle.
+        The sigma grows with the square of the range where the pixels run out, so a far
+        reading weighs less than a near one in the filter that takes it.
         """
         from arati_vision.target_geometry import width_for
 
@@ -677,29 +684,28 @@ class WhereMixin:
         # The LARGEST box, not the most confident -- size is what the range is
         # read off, and a small confident box is a worse range than a large
         # doubtful one. Same rule as `identity.pick_structure`.
-        big = max(boxes, key=lambda r: float(r[3]))
-        w_px = float(big[3])
-        if w_px <= 0.0 or WhereMixin._cut_off(self, cam, big):
-            return None
-        # Both EDGES through the port, then the pinhole at K_rect: the box
-        # width compresses by the refraction at ITS field angle. Without
-        # CameraInfo the same model runs on the FOV focal (B-108); the guessed
-        # principal point moves a box's field angle, not its width, so the
-        # range keeps its sigma and the bearing pays (`fix_from_prop`).
-        rect, K_rect = WhereMixin._water_camera(self, cam)
-        e = rect.rectify([[big[1] - w_px / 2.0, big[2]], [big[1] + w_px / 2.0, big[2]]])
-        w_px = abs(float(e[1][0]) - float(e[0][0]))
-        f_px = float(K_rect[0][0])
-        if w_px <= 0.0:
-            return None
-        z = f_px * real_w / w_px
+        got = WhereMixin._box_place(self, cam, max(boxes, key=lambda r: float(r[3])), real_w)
+        return got[:2] if got else None
+
+    def _bearing_deg(self, cam: str, box):
+        """Degrees right of the lens to a box's middle, through the port."""
         import math as _math
-        u = 0.5 * (float(e[0][0]) + float(e[1][0]))
-        radial_scale = _math.hypot(1.0, (u - float(K_rect[0][2])) / f_px)
-        r = z * radial_scale
-        # One pixel of box-width noise, which is optimistic for a YOLO box and
-        # stated as such rather than padded with an invented factor.
-        return (r, radial_scale * (z * z) * 1.0 / (f_px * real_w))
+        from arati_vision.box_place import box_bearing
+        return _math.degrees(box_bearing(*WhereMixin._water_camera(self, cam), box[1], box[2]))
+
+    def _box_place(self, cam: str, big, real_w: float):
+        """`(range_m, sigma_m, degrees right of the lens)` of one box, or None."""
+        # Without CameraInfo the same model runs on the FOV focal (B-108): the guessed principal
+        # point moves a box's field angle, not its size, so the range keeps its sigma and the
+        # bearing pays (`fix_from_prop`).
+        import math as _math
+        from arati_vision.box_place import box_place
+        from arati_vision.target_geometry import height_for
+        if WhereMixin._cut_off(self, cam, big):
+            return None
+        size = (getattr(self, '_img_size', None) or {}).get(cam) or (0.0, 0.0)
+        got = box_place(*WhereMixin._water_camera(self, cam), big[1:5], real_w, height_for(big[0]), float(size[1]))
+        return got and (got.range_m, got.sd_m, _math.degrees(got.bearing))
 
     def floor_range(self, target: str, *, plane_below_m: float, pitch_deg: float,
                     camera: str | None = None,
@@ -999,6 +1005,10 @@ class WhereMixin:
             self._fix_pub.publish(m)
         except Exception as exc:            # noqa: BLE001 -- best-effort
             self.log.warning(f'[FIX  ] fix not published to the filter: {exc}')
+
+    def image_width(self, camera: str) -> float:
+        """Width of the picture a camera's boxes are in, in pixels; 640 until one has come."""
+        return float((getattr(self, '_img_size', None) or {}).get(camera, (640.0,))[0])
 
     def focal_px(self, width_px: float = 640.0, *, camera: str | None = None) -> float:
         """In-water focal length of `camera`, DERIVED from its field of view.

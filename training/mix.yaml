@@ -29,8 +29,8 @@ sources:
   ntu_v3: {at: datasets/universe/ntu-vi51k__sauvc-v3__v7, names: {Blue flare: flare, Red flare: flare, Yellow flare: flare, Blue pail: drum, Red pail: drum, Gate: gate, Cloth: ignore}, share: 0.10, complete: true}   # drawn, over photographs of land as well
   ewro6: {at: datasets/universe/sauvc-ewro6__sauvc-mw2lg__v7, names: {blue: drum, red: drum, gate: gate, tubs: drums}}   # drawn
   piqja_finals: {at: datasets/universe/sauvc-piqja__sauvc-finals__v7, names: {blue_tub: drum, red_tub: drum, gate: gate, pole: flare, red_flare: flare_orange, tubs: drums}}
-  piqja_gate: {at: datasets/universe/sauvc-piqja__sauvc-gate__v3, names: {GATE: gate}}
-  yhi1s: {at: datasets/universe/sauvc-yhi1s__flare-ejnfa__v1, names: {flare: flare_orange}}
+  piqja_gate: {at: datasets/universe/sauvc-piqja__sauvc-gate__v3, names: {GATE: gate}, complete: true}   # a gate in a corridor, nothing else
+  yhi1s: {at: datasets/universe/sauvc-yhi1s__flare-ejnfa__v1, names: {flare: flare_orange}, complete: true}      # nothing but the flare; models take its cloth for a gate's side
   zij3x: {at: datasets/universe/sauvc-zij3x__flare-cikpc__v1, names: {flare: flare_orange}}
   # github kushagra77/SAUVC_yolo: one team's own pools. Its days in the arena are an exam, not here.
   sy_hongyi: &sauvc_yolo
@@ -67,7 +67,7 @@ sources:
     names: {gate: gate, blue_tub: drum, flare: flare_orange}
     missing: [drum]
   piqja_2024: {<<: *blue_only, at: datasets/universe/sauvc-piqja__sauvc_2024__v1}
-  auvimg: {at: datasets/universe/yolotococo-vtzfi__auvimg__v1, names: {red drum: drum, qalification gate: gate, real gate: gate, yellow flare: flare, red flare: flare_orange}, missing: [drum]}
+  # auvimg (yolotococo-vtzfi) is left out: rendered, its blue drums unmarked, and models take the mat's weights for them.
   auv2_flare: {at: datasets/universe/auv2__flare_sauvc_16-05__v1, names: {o_flare: flare_orange}}
   auv5_flare: {at: datasets/universe/auv5__orange_flare__v3, names: {oflare: flare_orange}}
   auv26_gate: {at: datasets/universe/auv26__combined_sauvc_gate__v2, names: {gate: gate, auv-gate-2025: gate}}
@@ -76,7 +76,7 @@ sources:
   qualification: {at: datasets/universe/auv-project__qualification_gate__v9, names: {QUALIFICATION-GATE: gate}, share: 0.04}     # one gate through a fisheye
   rov: {<<: *mecatron, at: datasets/universe/rov-bhxoj__sauvc-bpyff__v1, share: 0.06, complete: true}       # mostly drawn
   gates_8juzx: {at: datasets/universe/underwater-gate-detection__gate-detection-8juzx__v2, names: {Red Tub: drum, Blue Tu: drum, Gate: gate}}
-  murky_gate: {at: datasets/universe/ifrah-andleeb__gate-detect-auv__v6, names: {Gate: gate}, share: 0.01}
+  murky_gate: {at: datasets/universe/ifrah-andleeb__gate-detect-auv__v6, names: {Gate: gate}, share: 0.01, complete: true}
   empty: {at: datasets/empty2, order: [], names: {}, complete: true}     # frames of our own films with no prop of SAUVC's in them
   simulator:             # drawn by arati_sim (tools/score_detector.py): every prop, light and floor we can vary
     at: holdout/three_sources/sim

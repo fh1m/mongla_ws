@@ -2,12 +2,14 @@
 
 Executed against a recorder that plays the DSL. Nothing here flies.
 """
+import logging
 import contextlib
 from types import SimpleNamespace
 
 import pytest
 
 import mission_ast as MA
+from arati_planner.missions import competition_config as CFG
 from arati_control.motion_vision import ESTIMATED_CROSSING
 from arati_interfaces.action import Move
 from arati_planner.client import MoveFailed, TaskAbandoned
@@ -20,6 +22,7 @@ from arati_planner.vision_dsl import VisionResult
 class _Rec:
     def __init__(self, vision_ok=True, order=None, abandon=()):
         self.calls = []          # (name, args, kwargs)
+        self.log = logging.getLogger('t')
         self.notes = {}
         self._order = order
         self._abandon = set(abandon)
@@ -40,7 +43,7 @@ class _Rec:
 
             def touch(self, *a, **k):
                 rec.calls.append(('vision_touch', a, k))
-                return VisionResult(vision_ok, 'ESTIMATED_CROSSING' if vision_ok else 'TIMEOUT')
+                return VisionResult(vision_ok, *(('ESTIMATED_CROSSING', ESTIMATED_CROSSING) if vision_ok else ('TIMEOUT',)))
 
             def through(self, *a, **k):
                 rec.calls.append(('vision_through', a, k))
@@ -74,6 +77,16 @@ class _Rec:
     def travel(self):
         return None
 
+    def around(self, name='', **k):
+        return []                       # nothing on the map: every task searches
+
+    def around_now(self):
+        return {}
+
+    def held_heading(self):
+        self.calls.append(('held_heading', (), {}))
+        return 0.0
+
     def __getattr__(self, name):
         def _call(*a, **k):
             self.calls.append((name, a, k))
@@ -82,7 +95,8 @@ class _Rec:
 
 
 def _classes(rec):
-    return [c[1][0] for c in rec.calls if c[0] == 'set_classes']
+    given = [c[1][0] for c in rec.calls if c[0] == 'set_classes']
+    return [name for g in given for name in ([g] if isinstance(g, str) else g)]
 
 
 def _run(**kw):
@@ -200,10 +214,11 @@ def test_flares_follow_the_lora_order_else_bump_all(monkeypatch):
     monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
     ordered = _run(order=('blue', 'red', 'yellow'))
     flare = [c for c in _classes(ordered) if c.startswith('flare_')]
-    assert flare == ['flare_blue', 'flare_red', 'flare_yellow']
+    every = list(sauvc_full._FLARE_CLASS.values())          # looked round for once, before the first
+    assert flare == every + ['flare_blue', 'flare_red', 'flare_yellow']
     default = _run(order=None)
     assert [c for c in _classes(default) if c.startswith('flare_')] == \
-        ['flare_red', 'flare_yellow', 'flare_blue']
+        every + ['flare_red', 'flare_yellow', 'flare_blue']
     assert any('no LoRa order' in m for m, _ in default.notes['flares'])
 
 
@@ -221,9 +236,9 @@ def test_flares_switched_off_say_so(monkeypatch):
 
 def test_every_flare_class_exists_in_the_shipped_model():
     import yaml
-    sidecar = MA.sidecar('sauvc_sim')
+    sidecar = MA.sidecar(CFG.SAUVC_MODEL)
     if sidecar is None:
-        pytest.skip('sauvc_sim.yaml sidecar is not on this host')
+        pytest.skip(f'{CFG.SAUVC_MODEL}.yaml sidecar is not on this host')
     names = set(yaml.safe_load(sidecar.read_text())['names'].values())
     assert set(sauvc_full._FLARE_CLASS.values()) <= names
     assert {c for c in sauvc_full.SAUVC_FLARE_DEFAULT_ORDER} <= set(sauvc_full._FLARE_CLASS)
@@ -273,7 +288,7 @@ def _bump(res):
 def test_a_flare_not_reached_is_noted_and_nothing_moves_after(reason):
     d = _bump(VisionResult(ok=False, reason=reason))
     after = d.sent[d.sent.index('vision_touch') + 1:]
-    assert not [v for v in after if v != 'head'], after
+    assert not [v for v in after if v not in ('head', 'held_heading')], after
     msg, ok = d.notes['flare_yellow'][-1]
     assert not ok and reason in msg and 'not pushed' in msg
 
@@ -315,7 +330,7 @@ def test_the_flares_are_met_under_their_tops_and_inside_the_finals_floor(monkeyp
 
 class _Travel:
     def __init__(self, forward=0.0, right=0.0):
-        self.at = (forward, right)
+        self.at, self.x_m, self.y_m, self.heading_deg = (forward, right), forward, right, 0.0
 
     def since(self, mark):
         return SimpleNamespace(forward_m=self.at[0] - mark.at[0], right_m=self.at[1] - mark.at[1])
@@ -353,3 +368,113 @@ def test_the_drum_search_counts_from_the_gate_not_from_the_last_flare(monkeypatc
     d.travel = lambda: None             # no camera counts: the whole way, as before
     TA._go_above(d, None)
     assert asked[-1] == TA.SAUVC_DRUM_AHEAD_M and legs[-1] == ('sway', -2.0)
+
+
+# ── the map of the run: gone to, not searched for ──
+
+def _stands(name, ahead, right, number=1):
+    from arati_planner.dsl_around import Stands
+    return Stands(name, ahead, right, 0.1, 5.0, 40, '', number, ahead, right)
+
+
+def test_a_flare_on_the_map_is_gone_to_and_marked(monkeypatch):
+    legs, asked = [], []
+    monkeypatch.setattr('arati_planner.swim.swim', lambda a, m, *r, **k: (legs.append(m), (0.0, False))[1])
+    d = _Rec(order=['blue'])
+    def around(name='', **_k):
+        at = (9.49 - sum(legs), 0.0) if asked else (3.0, 9.0)      # turned to after the first look
+        asked.append(name)
+        return [_stands('flare_blue', *at, 7)._replace(x_m=3.0, y_m=9.0)] if name == 'flare_blue' else []
+    d.around = around
+    d.held_heading = lambda: 0.0
+    d.vision.touch = lambda *a, **k: (d.calls.append(('vision_touch', a, k)),
+                                      VisionResult(True, 'ESTIMATED_CROSSING', code=ESTIMATED_CROSSING))[1]
+    d.mark = lambda thing, what: d.calls.append(('mark', (thing.number, what), {}))
+    d.travel = _Travel
+    sauvc_full._flares(d, None, _Travel())
+    names = [c[0] for c in d.calls]
+    assert 7.1 < sum(legs) < 7.6 and len(legs) < 5, '9.5 m off, two short of it'
+    k = names.index('vision_touch')
+    turn = [c for c in d.calls[:k] if c[0] == 'yaw_right'][-1]
+    assert turn[1][0] == pytest.approx(71.6, abs=0.1)
+    assert ('mark', (7, 'done'), {}) in d.calls[k:]
+
+
+@pytest.mark.parametrize('ahead, right', [(12.0, 0.0), (3.0, 14.0), (-1.2, 0.8)])
+def test_a_place_on_a_wall_or_behind_the_gate_is_not_gone_to(ahead, right):
+    assert not sauvc_full.in_the_band(_Travel())(_stands('flare_red', ahead, right))
+    assert sauvc_full.in_the_band(_Travel())(_stands('flare_red', 4.0, 9.0))
+
+
+def test_a_look_round_covers_both_sides_and_ends_ahead():
+    from arati_planner.swim import look_round
+    held, stood = [0.0], []
+    d = SimpleNamespace(held_heading=lambda: held[0] % 360.0, pause=lambda s: stood.append(held[0]),
+                        yaw_right=lambda deg: held.__setitem__(0, held[0] + deg),
+                        yaw_left=lambda deg: held.__setitem__(0, held[0] - deg))
+    look_round(d, 80.0)
+    assert held[0] == pytest.approx(0.0) and max(stood) + 29.0 >= 80.0 and min(stood) - 29.0 <= -80.0
+    gaps = [b - a for a, b in zip(sorted([0.0, *stood]), sorted([0.0, *stood])[1:])]
+    assert max(gaps) < 2 * 29.0, 'nothing falls between two looks'
+
+
+class _Misses(_Rec):
+    """Its first look at each colour of `blind` comes to nothing; the clock says what `left_s` leaves."""
+
+    def __init__(self, blind=(), left_s=900.0, **kw):
+        super().__init__(**kw)
+        self.blind, self.touched, self.asked = list(blind), [], []
+        self.budget, self.clock = None, 0.0
+        self.budget = RunBudget(left_s, reserve_s=0.0, now=lambda: self.clock)
+        self.budget.start()
+        rec, was = self, self.vision.touch
+
+        def touch(cls, **k):
+            rec.touched.append(cls)
+            good = was(cls, **k)
+            if cls in rec.blind:
+                rec.blind.remove(cls)
+                return VisionResult(False, 'TIMEOUT')
+            return good
+        self.vision.touch = touch
+
+    def worth_attempting(self, name, *, points, worst_case_s, keep_s=0.0, **_k):
+        from arati_planner.run_budget import Task
+        v = self.budget.verdict(Task(name, points, worst_case_s), keep_s=keep_s)
+        self.asked.append((name, v.attempt))
+        return v
+
+
+def test_a_missed_flare_is_tried_again_before_the_next_one():
+    """In order they are worth 60 more, so the second try cannot wait for the end."""
+    d = _Misses(blind=['flare_yellow'], order=('red', 'yellow', 'blue'))
+    sauvc_full._flares(d, None)
+    assert d.touched == ['flare_red', 'flare_yellow', 'flare_yellow', 'flare_blue']
+
+
+def test_a_flare_missed_twice_is_let_go():
+    d = _Misses(blind=['flare_red', 'flare_red'], order=('red', 'yellow', 'blue'))
+    sauvc_full._flares(d, None)
+    assert d.touched == ['flare_red', 'flare_red', 'flare_yellow', 'flare_blue']
+
+
+def test_a_second_try_never_takes_the_drums_time(monkeypatch):
+    """Room for the flares and the drum, and not for one more flare."""
+    from arati_planner.missions import sauvc_target_acquisition as TA
+    left = CFG.SAUVC_FLARES_WORST_S + CFG.SAUVC_DRUM_WORST_S
+    for channel, tries in ((3, 1), (None, 2)):      # and where no dropper is fitted, none is kept for it
+        monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', channel)
+        d = _Misses(blind=['flare_red'], left_s=left, order=('red', 'yellow', 'blue'))
+        sauvc_full._flares(d, None)
+        assert d.touched == ['flare_red'] * tries + ['flare_yellow', 'flare_blue'], channel
+        assert ('flare_red again', tries == 2) in d.asked
+
+
+def test_a_place_where_no_flare_was_is_not_gone_to_again(monkeypatch):
+    from types import SimpleNamespace as N
+    d, marked = _Misses(blind=['flare_red', 'flare_red'], order=('red',)), []
+    place = N(number=4)
+    monkeypatch.setattr(sauvc_full, 'go_near', lambda *a, **k: None if marked else place)
+    d.mark = lambda thing, what: marked.append((thing.number, what))
+    sauvc_full._flares(d, None)
+    assert marked == [(4, 'tried')]

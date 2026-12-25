@@ -101,6 +101,15 @@ class TelemetryMixin:
         msg.depth_m         = float(attitude['depth'])
         msg.battery_voltage = self._fast_batt_v
         self.state_publisher.publish(msg)
+        self._publish_held_heading()
+
+    def _publish_held_heading(self) -> None:
+        self.held_heading_publisher.publish(self._Float32(data=self._held_yaw()))
+
+    def _held_yaw(self) -> float:
+        """The heading the board says it is holding, NaN while it holds none or never says."""
+        told = getattr(self.fc, '_named_value', lambda _name: None)('HDG_HOLD')
+        return math.nan if told is None else float(told)
 
     def _publish_demand(self):
         """20 Hz: the thruster demand in force, or NaN when it is not known."""
@@ -887,6 +896,7 @@ class TelemetryMixin:
         msg.depth_m         = float(attitude['depth'])  if attitude else math.nan
         msg.battery_voltage = float(battery['voltage']) if battery  else math.nan
         self.state_publisher.publish(msg)
+        self._publish_held_heading()
         from sensor_msgs.msg import BatteryState
         pack = BatteryState()
         pack.header = msg.header

@@ -22,9 +22,11 @@ from pathlib import Path
 
 import pytest
 
-from arati_control.bearing import bearing_from_pixels, bearing_from_normalised
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'bench'))
+from bearing import bearing_from_pixels      # noqa: E402
 
-_CAL = (Path(__file__).resolve().parents[2] / 'arati_vision' / 'config'
+_CAL = (Path(__file__).resolve().parents[1] / 'src' / 'arati_vision' / 'config'
         / 'calibration' / 'pi_forward_1280x720.json')
 N = 1.333
 
@@ -117,18 +119,6 @@ def test_the_FOV_fallback_is_refracted_too():
     assert abs(water.angle_x) < abs(air.angle_x)
 
 
-def test_the_normalised_entry_point_forwards_the_medium():
-    """`bearing_from_normalised` is what the uplink actually calls; a parameter
-    it accepted and dropped would be the knob-wired-to-nothing defect again."""
-    K, d = _K()
-    w, h = d['image_width'], d['image_height']
-    a = bearing_from_normalised(0.6, 0.0, 0.05, 0.05, width=w, height=h,
-                                K=K, n_medium=1.0)
-    b = bearing_from_normalised(0.6, 0.0, 0.05, 0.05, width=w, height=h,
-                                K=K, n_medium=N)
-    assert abs(b.angle_x) < abs(a.angle_x), 'n_medium is dropped on this path'
-
-
 # --------------------------------------------------------------------------
 #  The independent check. Everything above compares the implementation with
 #  `asin(sin(ta)/N)` -- the same expression the implementation uses. Those tests
@@ -211,7 +201,7 @@ def test_an_off_axis_corner_matches_a_ray_traced_flat_port():
     return the water angles exactly -- per-axis refraction does not.
     """
     import math
-    from arati_control.bearing import bearing_from_pixels
+    from bearing import bearing_from_pixels
     n = 1.333
     fx = fy = 851.2
     cx, cy = 640.0, 360.0

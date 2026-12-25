@@ -72,6 +72,11 @@ class SeeMixin:
         self._yaw_hist = deque(maxlen=400)        # ~20 s at the 20 Hz state
         self._state_sub = node.create_subscription(
             AratiState, '/arati/state', self._on_state_yaw, 10)
+        from std_msgs.msg import Float32
+        self._held_sub = node.create_subscription(Float32, '/arati/held_heading', self._on_held_heading, 10)
+
+    def _on_held_heading(self, msg) -> None:
+        self._held_yaw = float(msg.data)
 
     def _on_state_yaw(self, msg) -> None:
         y = float(msg.yaw_deg)
@@ -127,6 +132,20 @@ class SeeMixin:
         for rec in records:
             seen[rec[0]] = now                          # rec[0] = lowercased class
         self._det_warm.add(camera)
+        if stamp is not None:
+            for told in self.__dict__.get('_det_told', {}).get(camera, ()):
+                told(int(stamp.sec) + 1e-9 * int(stamp.nanosec), records)
+
+    def tell_detections(self, camera: str, told) -> None:
+        """Call `told(capture time, records)` with every picture from now on, during a move too.
+
+        A query reads the newest picture only, and a leg in progress asks nothing.
+        """
+        self._subscribe_detections(camera)
+        self.__dict__.setdefault('_det_told', {}).setdefault(camera, []).append(told)
+
+    def stop_telling(self, camera: str, told) -> None:
+        self._det_told[camera].remove(told)
 
     def _on_info(self, camera: str, msg) -> None:
         if msg.width and msg.height:

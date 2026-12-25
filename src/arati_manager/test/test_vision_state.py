@@ -428,3 +428,16 @@ def test_a_STALE_pose_is_not_square():
     assert vs.square_within(5.0, max_age_s=1.0) is False
     assert vs.square_within(5.0, max_age_s=0.0) is True, \
         'max_age_s=0 must mean "do not age-check", not "always stale"'
+
+
+@pytest.mark.parametrize('axis_px, error', [
+    (675.4, 0.0),       # the calibration this camera has: a box on the optical axis is dead ahead
+    (0.0, 35.4 / 640),  # CameraInfo without a calibration: the middle stands in
+    (90.0, 35.4 / 640),   # another camera's file: the middle stands in
+])
+def test_a_box_is_measured_from_where_the_camera_points(axis_px, error):
+    """The middle of the picture is not where the camera points: 35 px is 0.3 m at 10 m."""
+    vs = _vstate([_det(675.4, 360.0, 100, 100)], size=(1280, 720))
+    k = [851.0 if axis_px else 0.0, 0.0, axis_px, 0.0, 851.0, 360.0 if axis_px else 0.0, 0.0, 0.0, 1.0]
+    vs._on_info(SimpleNamespace(width=1280, height=720, k=k, d=[0.0] * 5))
+    assert vs.bbox_error('hole').ex == pytest.approx(error, abs=1e-6)

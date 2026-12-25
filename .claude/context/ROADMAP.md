@@ -95,7 +95,7 @@ issues first**; twice already the thing to ask for was already open. State check
 | Link | protocol honesty (REQUEST_MESSAGE, TIMESYNC) | open, issue 95 |
 | Nav | OPTICAL_FLOW_RAD ingest | open, issue 97; superseded in practice by the `VISION_SPEED_ESTIMATE` receiver |
 | Nav | DIST leg on the board | PR 23 closed; **merged** as firmware #110 behind `SROT_DISTANCE_CONTROL`, host side is #598 |
-| Vision | LANDING_TARGET ingest + echo, actuates nothing | open, issue 98 |
+| Vision | LANDING_TARGET ingest + echo, actuates nothing | superseded by srot #269 (revision 27, 2026-12-25): the board keeps the places the cameras tell it and flies to them. **BUILT, NEVER FLOWN**: simulator only |
 | Vision | standoff validity bound (35 deg) | **merged** (PR 19) |
 | Vision | VISION_API FOV + 31001 allocated twice | open, issue 92 |
 | Control | mixer saturation computed then discarded; PIDs wind up | open, issue 99 |

@@ -98,6 +98,13 @@ COMMANDS = {
         'fields':   ['phase'],
         'defaults': {'phase': 'read'},
     },
+    'around': {
+        'help':     'What stands around the hull: every thing a camera has found since the arm, nearest '
+                    'first, in sight or not, with its range, side, error, age and mark. target_class '
+                    'leaves the others out. final_value = metres to the nearest. Works disarmed.',
+        'fields':   ['target_class'],
+        'defaults': {'target_class': ''},
+    },
     'move_distance': {
         'help':     'Move a signed distance (target in metres) on surge or sway '
                     '(target_name), at a speed cap in m/s. With turn_deg a surge leg is a '
@@ -108,6 +115,17 @@ COMMANDS = {
         'defaults': {'target_name': 'surge', 'speed_mps': 0.2, 'timeout': 30.0,
                      'turn_deg': 0.0},
         'required': ['target'],
+    },
+    'go_to_seen': {
+        'help':     'Fly to where target_class stands, as the board keeps it from every camera '
+                    'that saw it: axes turn (bow to it), aside (swim sideways until it is dead '
+                    'ahead), ahead (stop target metres short of it), or turn,ahead / aside,ahead. '
+                    'The board closes the loop on the place, not on the picture, so a bow that '
+                    'swings and a late or missing picture do not move the hull. Needs firmware '
+                    'revision 27, DEPTH_HOLD or POS_HOLD, and fresh downward flow except to turn.',
+        'fields':   ['target_class', 'axes', 'target', 'speed_mps', 'timeout'],
+        'defaults': {'axes': 'aside', 'target': 0.0, 'speed_mps': 0.3, 'timeout': 30.0},
+        'required': ['target_class'],
     },
     'go_to': {
         'help':     'Drive to pool point (x_m, y_m) on the localization estimate: '

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 import time
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from . import srot_protocol as sp
 
@@ -69,94 +69,71 @@ def remove_lever_arm(vx: float, vy: float, rates: Optional[dict], arm):
     return vx - (q * rz - r * ry), vy - (r * rx - p * rz), ''
 
 
+class Kept(NamedTuple):
+    """A thing the board keeps: from the middle of the hull, along its bow; its 1 sigma across and
+    along the line to it; how old its last sighting is; how many there were."""
+    ahead_m: float
+    right_m: float
+    across_m: float
+    along_m: float
+    age_s: float
+    sightings: int
+
+
 class SrotUplink:
     """The uplink part of `SrotFC` (see the module docstring)."""
 
-    # LANDING_TARGET (149) -- the vision uplink `VISION_API.md` specifies.
-    #
-    # The board does not consume this yet. Verified in the firmware source:
-    # `mav_commands::handle()` has no MAVLINK_MSG_ID_LANDING_TARGET case, so the
-    # message is parsed and silently dropped, and `MAV_CMD_SROT_VISION` (31001)
-    # returns MAV_RESULT_UNSUPPORTED. Their spec says so itself: "Status:
-    # specification, not yet implemented."
-    #
-    # It is built now anyway, and default-off, because the firmware side's named
-    # blocker was a measured camera FOV -- which we now have. Shipping the
-    # producer lets them implement against a stream they can actually watch,
-    # rather than against prose.
     _LANDING_TARGET_TYPE_VISION_OTHER = 3
     _MAV_FRAME_BODY_FRD = 12
 
-    def send_landing_target(self, bearing, *, target_num: int = 0,
-                            distance_m: float = 0.0,
-                            coasted: bool = False,
-                            gap_age_s: float = 0.0,
-                            board_capture_s: Optional[float] = None) -> None:
-        """Publish one selected target as a body-frame bearing. Fire-and-forget.
+    def keeps_what_is_seen(self) -> bool:
+        """Whether this board reads LANDING_TARGET and flies to what it says."""
+        rev = self.read_behaviour_rev()
+        return rev is not None and rev >= sp.TARGET_MIN_BEHAVIOUR_REV
 
-        `board_capture_s`: When the frame was exposed, on the board's clock.
-        A bearing is already tens of ms old when it lands, and the link adds a
-        variable delay on top (arrival jitter measured at 6.67 ms sd, 35 ms
-        p2p). The board holds its gyro at 500 Hz, so given the capture instant
-        in its OWN `time_boot_ms` base it can de-rotate the bearing exactly by
-        the angle it turned since -- something no host-side estimate matches.
-        The host knows that instant because `ClockMap` already maps board time
-        to host time; this is the inverse. When given, `time_usec` carries it
-        (microseconds since board boot) and `z` = `UPLINK_TIME_BOARD` says so,
-        so a receiver can never mistake it for the old advisory host stamp.
-        None (clock map not fitted) keeps the previous bytes exactly.
+    def send_seen(self, seen, board_s: Optional[float]) -> bool:
+        """One `seen.Seen` to the board, as LANDING_TARGET from a camera. Returns whether it was sent.
 
-        `bearing` is a `arati_control.bearing.Bearing`. One message per frame
-        for the ONE currently-selected target: the board never sees candidate
-        boxes and never does data association, which is deliberate -- that is
-        the host's job and it is where the class filter, the coast and the
-        continuity lock live.
-
-        Absence of a message is the only loss signal. There is no "lost" flag in
-        the spec: a detector that sees nothing simply stops sending, and the
-        board ages the last one out. So a caller must NOT keep re-sending a
-        stale bearing to "hold" a target -- that is indistinguishable from a
-        live one and defeats the board's staleness timer, which is the entire
-        safety mechanism on this path.
-
-        A non-finite field is dropped rather than sent. NaN on this wire would
-        reach a 500 Hz control loop.
-
-        `coasted` and `gap_age_s` ride the message's spare x/y fields, which the
-        spec leaves undefined and we were sending as literal 0.0. They matter
-        because the board can only age a target from ITS OWN receipt time: it
-        cannot see that what just arrived is a Kalman prediction of a track
-        whose last real detection was 0.35 s ago. Without them a coasted target
-        is DOUBLE-DECAYED -- once by our coast authority and again by the
-        board's staleness -- roughly twice as fast, so a coast we still consider
-        live at 0.6 s is long dead on their side.
-
-        Costs nothing today: the board parses msgid 149 and drops it. It becomes
-        a latent bug the moment staleness is implemented, which is exactly when
-        nobody would think to look here. Proposed upstream in PR #2 §4.
+        `board_s` is when the picture was TAKEN, on the board's clock: the board lays the thing out
+        with the heading and the place it had then, so a late picture costs nothing and an unstamped
+        one is refused here. A predicted box must never come this way: the board does the predicting,
+        and a guess that looks like a sighting would hide that the thing is gone.
         """
-        vals = (bearing.angle_x, bearing.angle_y, bearing.size_x, bearing.size_y)
-        if not all(math.isfinite(float(v)) for v in vals):
-            self._log_info('[SROT ] landing_target: non-finite bearing, dropped')
-            return
-        on_board = (board_capture_s is not None
-                    and math.isfinite(board_capture_s) and board_capture_s > 0.0)
+        if board_s is None or not (math.isfinite(board_s) and board_s > 0.0) or not seen.sane():
+            return False
+        q = (seen.sd_1, seen.sd_2, 0.0, sp.SIGHTING_BOARD_CLOCK)
         with self._tx_lock:
-            self.master.mav.landing_target_send(
-                (int(board_capture_s * 1e6) if on_board
-                 else int(time.time() * 1e6)),   # advisory host stamp otherwise
-                int(target_num) & 0xFF,
-                self._MAV_FRAME_BODY_FRD,
-                float(bearing.angle_x), float(bearing.angle_y),
-                float(distance_m),               # 0 = unknown
-                float(bearing.size_x), float(bearing.size_y),
-                # x = coasted flag, y = seconds since the last REAL detection.
-                # z = which clock time_usec is on (see the docstring).
-                1.0 if coasted else 0.0,
-                float(max(0.0, gap_age_s)) if math.isfinite(gap_age_s) else 0.0,
-                sp.UPLINK_TIME_BOARD if on_board else 0.0, (0.0, 0.0, 0.0, 0.0),
-                self._LANDING_TARGET_TYPE_VISION_OTHER,
-                0)                               # position_valid = 0, angle-only
+            mav = self.master.mav
+            ours = getattr(mav, 'srcComponent', sp.SOURCE_COMPID)
+            mav.srcComponent = sp.FLOW_SOURCE_COMPID      # as the flow: for this frame alone
+            try:
+                mav.landing_target_send(
+                    int(board_s * 1e6), int(seen.number), self._MAV_FRAME_BODY_FRD,
+                    float(seen.bearing), 0.0, float(seen.range_m), 0.0, 0.0,
+                    float(seen.ahead), float(seen.right), 0.0, q,
+                    self._LANDING_TARGET_TYPE_VISION_OTHER, int(seen.placed))
+            finally:
+                mav.srcComponent = ours
+        return True
+
+    def note_target_record(self, msg) -> None:
+        """Reader-thread hook: the board's TGT_REC, the things it keeps."""
+        try:
+            d = [float(v) for v in list(msg.data)[:3 + 8 * sp.TARGET_KEPT]]
+        except (AttributeError, TypeError, ValueError):
+            return
+        if len(d) == 3 + 8 * sp.TARGET_KEPT and d[0] == sp.TARGET_RECORD_FORMAT:
+            self._target_record = (d, time.monotonic())
+
+    def board_targets(self) -> Optional[dict]:
+        """`{'taken', 'refused', 'things': {number: Kept}}` as the board says it now, or None."""
+        got = getattr(self, '_target_record', None)
+        if got is None or time.monotonic() - got[1] > sp.TARGET_RECORD_MAX_AGE_S:
+            return None
+        d = got[0]
+        rows = [d[3 + 8 * i:11 + 8 * i] for i in range(sp.TARGET_KEPT)]
+        return {'taken': int(d[1]), 'refused': int(d[2]),
+                'things': {int(r[0]): Kept(*r[1:6], int(r[6])) for r in rows if r[7] == 1.0}}
 
     def send_speed_estimate(self, vx: float, vy: float, var_x: float,
                             var_y: float, board_s: Optional[float]) -> bool:

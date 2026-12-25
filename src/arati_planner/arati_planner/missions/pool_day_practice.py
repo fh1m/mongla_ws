@@ -243,7 +243,7 @@ def creep_forward(arati):
 
 def sweep_forward(arati, should_stop):
     """Creep forward while fanning yaw left/right; bail when target reappears."""
-    heading = arati.head()
+    heading = arati.held_heading()
     for step in (SEARCH_YAW_STEP_DEG, -2 * SEARCH_YAW_STEP_DEG,
                  2 * SEARCH_YAW_STEP_DEG):
         arati.turn(heading + step)

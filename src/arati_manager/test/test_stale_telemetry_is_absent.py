@@ -57,6 +57,9 @@ class _StubNode:
     def _state_stamp(self):
         return Time()
 
+    def _publish_held_heading(self):
+        pass
+
 
 def test_a_fresh_attitude_is_still_returned():
     att = _fc_with_attitude(0.0).get_attitude()

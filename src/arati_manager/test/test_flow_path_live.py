@@ -8,6 +8,7 @@ import pytest
 pytest.importorskip('rclpy')
 
 from arati_control.flow_path import FlowPath  # noqa: E402
+from arati_manager.node_telemetry import TelemetryMixin  # noqa: E402
 from arati_manager.node_vision import VisionLinkMixin  # noqa: E402
 
 
@@ -26,10 +27,14 @@ def _history(yaw_of_t, t0=0.0, t1=200.0, step=0.01):
 
 
 class _Node(VisionLinkMixin):
+    _held_yaw = TelemetryMixin._held_yaw
+
     def __init__(self, yaw_deg=90.0, arm=None, rates=None, history=None):
         self.armed = True
         self.fc = SimpleNamespace(is_armed=lambda: self.armed,
-                                  get_angular_rates=lambda: rates)
+                                  get_angular_rates=lambda: rates,
+                                  _named_value=lambda name: self.told.get(name))
+        self.told = {}
         self._yaw_history = (history if history is not None else
                              [] if yaw_deg is None else _history(lambda t: yaw_deg))
         self._rate_history = [] if not rates else [
@@ -174,3 +179,20 @@ def test_the_control_flow_reaches_the_path_and_the_board():
     n._on_flow_uplink = to_board.append
     n._on_control_flow(_flow(100.0, 0.2, 0.0, frame='arati'))
     assert len(to_board) == 1 and n._flow_path.n == 1
+
+
+def test_a_leg_is_told_along_the_heading_the_board_holds_and_not_the_bow_that_swings():
+    """3.7 m straight was told as 0.75 m to the side: the bow was 11 degrees off when it began."""
+    n = _Node(yaw_deg=101.0)
+    _feed(n, 0.1, 0.0, 0.0)
+    n.told['HDG_HOLD'] = 90.0
+    mark = n._travel_now()
+    n._yaw_history = _history(lambda t: 90.0)
+    _feed(n, 10.0, 0.2, 0.0, t0=100.2)
+    leg = n._travel_now().since(mark)
+    assert leg.forward_m == pytest.approx(2.0, abs=0.01) and abs(leg.right_m) < 0.01
+    n._flow_path_status_tick()
+    assert json.loads(n.flow_path_status_publisher.msgs[-1].data)['held_deg'] == 90.0
+    n.told.clear()                                       # it holds none: the bow is all there is
+    n._flow_path_status_tick()
+    assert json.loads(n.flow_path_status_publisher.msgs[-1].data)['held_deg'] is None

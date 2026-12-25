@@ -76,19 +76,25 @@ ZERO_AUTHORITY_S = 2.50
 # observes; the default is the 20 Hz design rate the ladder was sized at.
 DETECTION_LATENCY_P95_S = 0.048
 DESIGN_DETECTION_HZ = 20.0
+LATENCY_MAX_S = 0.2         # a box older than this is not where the target is, on a hull that turns
 DETECTION_LIVE_S = DETECTION_LATENCY_P95_S + 1.0 / DESIGN_DETECTION_HZ
 
 
-def live_window(detection_interval_s: Optional[float]) -> float:
+def live_window(detection_interval_s: Optional[float], latency_s: Optional[float] = None) -> float:
     """The live window for an observed detection interval, or the design one.
 
     Never past `FULL_AUTHORITY_S`: a detector slower than that has no live
     detections to speak of, and the ladder's own decay governs instead.
+
+    `latency_s` is how old this machine's detections are when they come, as `lock_node` sees
+    it: 32 to 48 ms on the vehicle, 94 to 122 in the simulator, where the constant alone called
+    nine boxes in ten late and the follower was the lock (2026-12-24). At most `LATENCY_MAX_S`.
     """
     if (not detection_interval_s or detection_interval_s <= 0.0
             or not math.isfinite(detection_interval_s)):
         return DETECTION_LIVE_S
-    return min(FULL_AUTHORITY_S, DETECTION_LATENCY_P95_S + float(detection_interval_s))
+    latency = min(LATENCY_MAX_S, max(DETECTION_LATENCY_P95_S, latency_s or 0.0))
+    return min(FULL_AUTHORITY_S, latency + float(detection_interval_s))
 
 
 # A rung's own confidence below this is not worth acting on even if the rung

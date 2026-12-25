@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools' / 'bench'))
 
-from arati_control.bearing import (          # noqa: E402
-    Bearing, bearing_from_normalised, bearing_from_pixels,
+from bearing import (          # noqa: E402
+    Bearing, bearing_from_pixels,
 )
 
 # Our measured camera (srot 8049de9): 25 views, calibrateCameraRO, held-out
@@ -136,7 +136,7 @@ def test_undistortion_moves_the_edges_and_leaves_the_centre_alone():
 def test_undistort_round_trips_against_the_forward_model():
     """Apply Brown-Conrady forward, invert it, land back where you started.
     Without this the iteration could converge to something smooth and wrong."""
-    from arati_control.bearing import _undistort
+    from bearing import _undistort
     k1, k2, p1, p2, k3 = D
     for xn, yn in ((0.0, 0.0), (0.1, -0.05), (0.30, 0.17), (-0.28, 0.12)):
         r2 = xn * xn + yn * yn
@@ -149,34 +149,9 @@ def test_undistort_round_trips_against_the_forward_model():
 
 
 # --------------------------------------------------------------------------- #
-#  The normalised entry point the control loop already has
-# --------------------------------------------------------------------------- #
-def test_normalised_and_pixel_forms_agree():
-    a = bearing_from_normalised(0.5, -0.25, 0.2, 0.3, width=W, height=H, K=K, D=D)
-    b = bearing_from_pixels(0.75 * W, 0.375 * H, 0.2 * W, 0.3 * H,
-                            width=W, height=H, K=K, D=D)
-    assert a.angle_x == pytest.approx(b.angle_x, abs=1e-9)
-    assert a.size_y == pytest.approx(b.size_y, abs=1e-9)
-
-
-def test_bearing_is_resolution_independent():
-    """The entire point: the SAME physical direction must give the same
-    bearing at any resolution, given a correctly scaled K. If this fails, the
-    gains are still secretly a function of the camera and nothing was gained.
-    """
-    half = [v / 2 for v in K[:6]] + [0.0, 0.0, 1.0]
-    half[8] = 1.0
-    full = bearing_from_normalised(0.4, 0.2, 0.1, 0.1, width=W, height=H, K=K)
-    small = bearing_from_normalised(0.4, 0.2, 0.1, 0.1, width=W // 2, height=H // 2,
-                                    K=half)
-    assert full.angle_x == pytest.approx(small.angle_x, abs=1e-9)
-    assert full.angle_y == pytest.approx(small.angle_y, abs=1e-9)
-
-
-# --------------------------------------------------------------------------- #
 #  BearingFilter -- the properties the measurements bought
 # --------------------------------------------------------------------------- #
-from arati_control.bearing import BearingFilter        # noqa: E402
+from bearing import BearingFilter        # noqa: E402
 
 
 def _b(ax_deg, ay_deg=0.0):

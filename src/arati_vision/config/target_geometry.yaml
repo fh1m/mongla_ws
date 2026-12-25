@@ -91,6 +91,7 @@ sauvc:
     # "150cm wide and 150cm tall gate with striped red and green markings on
     #  port and starboard sides respectively." (Was 100cm tall.)
     width_m: 1.50
+    height_m: 1.50
     boxes: whole-gate
     source: "SAUVC rulebook, navigation task"
 
@@ -101,7 +102,11 @@ sauvc:
     # A vertical cylinder taller than the frame at any useful range: the bbox
     # is DIAMETER-wide and its height is clipped by the frame, so width is the
     # only usable scale. The rulebook's own "~" is why `tolerance_note` exists.
+    #
+    # Its height is what the box holds: the orange cloth, which floats 26 cm above its black
+    # weight in the 2022 photograph. "150cm tall" is to the top. Measure ours and the venue's.
     width_m: 0.15
+    height_m: 1.24
     boxes: diameter
     tolerance_note: "rulebook says ~15cm; treat as nominal"
     source: "SAUVC rulebook, navigation task"
@@ -113,12 +118,20 @@ sauvc:
     # under 2 px beyond ~3.4 m (f = 427 px), so a metric answer from this class is only
     # defensible up close. The pose solver's own reprojection and ambiguity
     # gates are what refuse it; this note is here so a wide range is not
-    # believed.
+    # believed. Its height places it: 0.80 m, and the 43 mm golf ball on top.
     width_m: 0.016
+    height_m: 0.84
     boxes: diameter
     source: "SAUVC rulebook, target acquisition task"
   flare_yellow: *bump_flare
   flare_blue:   *bump_flare
+
+  ball:
+    # "3.5-4.5cm in diameter", ours to choose: the one dropped and picked up again, and near
+    # enough the golf ball on a bump flare. The middle of the rule.
+    width_m: 0.04
+    boxes: diameter
+    source: "SAUVC rulebook 2027, target acquisition task"
 
   drum_red:        &drum
     # "60cm in diameter and 30cm in depth."

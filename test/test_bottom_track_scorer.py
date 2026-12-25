@@ -86,11 +86,12 @@ def test_the_filters_track_is_reported_only_within_one_frame():
 
 def test_every_translating_board_move_is_a_leg():
     """The board reports move_distance as 'distance'; a scorer without it cut no
-    legs from the run. Every translating MV_TYPE name must be one."""
+    legs from the run. Every translating MV_TYPE name must be one, but 'target': it ends
+    where the cameras see a prop, and nobody can tape that."""
     from arati_control.fc import srot_protocol as sp
     names = set(sp.MV_TYPE_NAMES.values())
     assert {'distance', 'forward', 'back', 'strafe_left', 'strafe_right', 'arc'} <= names
-    assert names - {'turn', 'dive', 'stop', 'hold', 'style'} == set(bts.TRANSLATIONS)
+    assert names - {'turn', 'dive', 'stop', 'hold', 'style', 'target'} == set(bts.TRANSLATIONS)
     run = {'reports': [(0.0, 'distance', 'cruise'), (5.0, 'distance', 'done'),
                        (6.0, 'hold', 'cruise'), (9.0, 'hold', 'done'),
                        (10.0, 'distance', 'cruise'), (15.0, 'distance', 'done')],

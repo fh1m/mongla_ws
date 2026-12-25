@@ -187,6 +187,11 @@ USB-C cable to the board.
   on **angular size**, which needs no range and degrades gracefully. Nothing on our side reads
   range today and we are not planning to add a consumer.
 
+**What was built (revision 27, srot #269, 2026-12-25; simulator only).** The board does read the range, and the standoff closes on metres, not on angular
+size. It keeps a place for each number it is told, laid out with the heading and way it had when the picture was taken, and flies to that
+place between pictures. A predicted box is never sent, so no `coasted` bit is needed. The range it is told is the map's, from every look so far
+(`arati_manager/node_seen.py`).
+
 ### Missing from the list: `LANDING_TARGET` needs a `coasted` bit and a true gap-age
 
 Your `_authority()` deliberately does not double-decay a Kalman-coasted box — correct, and the

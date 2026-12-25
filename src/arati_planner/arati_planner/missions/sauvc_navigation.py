@@ -23,7 +23,7 @@ Run it:
 combinator calls `navigate()` instead and owns arming and cleanup itself.
 
 Not flown in water. Rehearsed against the stand-in board from 12 m out, in a current
-(measured-bars 152). The detector is sim-trained and unvalidated on real water; SAUVC_BLIND_SPEED_MPS is an unmeasured guess.
+(measured-bars 152). The detector is unvalidated on SAUVC's own props.
 
 `move_*`, `set_depth`, `pause`, `stop` and the turns are SROT_MOVE primitives: they run in
 AUTO and hold depth, and the board refuses them all without a healthy barometer
@@ -36,30 +36,27 @@ from dataclasses import dataclass
 from arati_control.motion_vision import _CODE_NAME
 from arati_planner.client import TaskAbandoned
 from arati_planner.missions.competition_config import (
+    SAUVC_MODEL,
     SAUVC_NAV_BUDGET_S,
     SAUVC_APPROACH_GAIN,
     SAUVC_BLIND_GAIN,
     SAUVC_BLIND_TRANSIT_ENABLED,
-    SAUVC_BLIND_SPEED_MPS,
     SAUVC_NAV_REACH_M,
     SAUVC_GATE_ALIGN_S,
     SAUVC_GATE_WIDTH_M,
+    SAUVC_KEEP_CLEAR,
     SAUVC_GATE_PASS_DEPTH_M,
     SAUVC_SEARCH_DEPTH_M,
     SAUVC_TETHER_PAUSE_S,
 )
+from arati_planner.keep_clear import KeepClear
 from arati_planner.swim import Ahead
 
 DIVES_TO_M = -min(SAUVC_SEARCH_DEPTH_M, SAUVC_GATE_PASS_DEPTH_M)
 
 _FWD = '/arati_detector_forward'
 
-# The stem of the shipped SAUVC model. `sauvc_sim.hef` is on the vehicle at
-# ~/hailo_models; `sim_sauvc_v1` is NOT, so naming that stem would silently drop
-# the detector onto the 3-4 Hz PyTorch path. Class names come from its own
-# sauvc_sim.yaml sidecar -- 'final_gate' is the Navigation gate, 'qual_gate' is
-# the separate full-height qualifying gate and is a different task.
-_MODEL = 'sauvc_sim'
+# 'final_gate' is the Navigation gate; 'qual_gate' is the hanging qualifying gate, a different task.
 _GATE  = 'final_gate'
 
 
@@ -132,8 +129,8 @@ def navigate(arati, log=None):
     evidence. Every other tier blocks later tasks in the full run.
     """
     arati.resume_detector('forward')
-    arati.set_model(_MODEL, node=_FWD)
-    arati.set_classes(_GATE, node=_FWD)
+    arati.set_model(SAUVC_MODEL, node=_FWD)
+    arati.set_classes([_GATE, *SAUVC_KEEP_CLEAR], node=_FWD)
 
     # Drop to the pass depth BEFORE centring, so the align and the transit see
     # the gate from the same height and the hull is not changing depth while
@@ -142,12 +139,15 @@ def navigate(arati, log=None):
 
     # ── Centre two metres out, then a MEASURED leg through: the gate is out of
     #    the picture for the last of the way.
-    ahead = Ahead(arati, SAUVC_NAV_REACH_M, gain=SAUVC_BLIND_GAIN,
-                  timed_mps=SAUVC_BLIND_SPEED_MPS)
+    #    The orange flare stands somewhere on the way, and touching it ends the attempt:
+    #    every leg, the blind one too, goes round where it was seen.
+    clear = KeepClear(arati, SAUVC_KEEP_CLEAR)
+    clear.look()
+    ahead = Ahead(arati, SAUVC_NAV_REACH_M, gain=SAUVC_BLIND_GAIN, clear=clear)
     passed = arati.vision.through(
         _GATE, camera='forward', width=SAUVC_GATE_WIDTH_M,
         gain=SAUVC_APPROACH_GAIN, duration=SAUVC_GATE_ALIGN_S,
-        fallback=ahead)
+        fallback=ahead, clear=clear)
 
     # ── Selector[precise, always_act] ────────────────────────────────────────
     # Navigation gates every other point in the run, so a perception miss must

@@ -4,19 +4,21 @@
 > `python3 tools/ci/gen_reference.py`. A test fails if it has drifted from the source.
 > Every row below was read out of the file named beside it, never written from memory.
 
-**30 verbs.** On the SROT board **13** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
+**32 verbs.** On the SROT board **14** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
 
 ## 1. Verbs — `arati_control/commands.py`
 
 | verb | fields | defaults | on srot | what it does |
 |---|---|---|---|---|
 | `arm` | `timeout` | `timeout=15.0` | host | Arm the vehicle (motors hot). |
+| `around` | `target_class` | `target_class=` | host | What stands around the hull: every thing a camera has found since the arm, nearest first, in sight or not, with its range, side, error, age and mark. target_class leaves the others out. final_value = metres to the nearest. Works disarmed. |
 | `calc_distance` | `phase` | `phase=start` | host | Downward optical-flow distance bracket: phase='start' latches the axis + resets, 'stop' returns accumulated metres in final_value. |
 | `calibrate_depth` | — | — | host | Re-zero the barometer at the surface so depth reads 0 before a dive. DISARMED + surface only; verifies the re-zero took. Auto-run by mission_reset; also standalone. |
 | `disarm` | `timeout` | `timeout=20.0` | host | Disarm and confirm it took on the board's HEARTBEAT. Signals abort first, so a running verb stops. |
 | `drive` | `surge`, `sway`, `heave`, `yaw_rate`, `duration`, `gain`, `keep_mode`, `pitch`, `roll` | `surge=0.0`, `sway=0.0`, `heave=0.0`, `yaw_rate=0.0`, `gain=30.0`, `keep_mode=False`, `pitch=0.0`, `roll=0.0` | host | One compound leg: surge, sway, heave and yaw_rate (each -1..1 of the gain cap, unset = 0) in one MANUAL_CONTROL frame for a lease of `duration` s (at most 10). Enters DEPTH_HOLD itself, where heave moves the depth target; keep_mode=true stays in STABILIZE, where heave is open-loop thrust. Never leaves SURFACE; ends neutral; stops if the mode is lost. pitch and roll (-1..1 of the board's lean limit, not of the gain) are held as an angle, and refused unless the board says it reads them (MC_EXT). |
 | `fire` | `fire_channel` | `fire_channel=0.0` | host | Activate payload BOARD channel N (1..16) -- the same n as SERVO{n}_ROLE, no host-side map. The board decides: a SWITCH channel fires, a PWM/SERVO channel is REFUSED (it is the on-board arm). `arati_manager connect` lists which is which. |
 | `go_to` | `x_m`, `y_m`, `tolerance_m`, `duration`, `gain`, `keep_mode` | `tolerance_m=0.5`, `duration=60.0`, `gain=30.0`, `keep_mode=False` | host | Drive to pool point (x_m, y_m) on the localization estimate: surge and sway with depth and heading held by the board; enters POS_HOLD itself (DEPTH_HOLD without fresh flow) unless keep_mode. Refused before anything moves unless localization is usable and its sigma is within tolerance_m; stops if it goes bad or motion reads blocked. final_value = metres left. |
+| `go_to_seen` | `target_class`, `axes`, `target`, `speed_mps`, `timeout` | `axes=aside`, `target=0.0`, `speed_mps=0.3`, `timeout=30.0` | on the board | Fly to where target_class stands, as the board keeps it from every camera that saw it: axes turn (bow to it), aside (swim sideways until it is dead ahead), ahead (stop target metres short of it), or turn,ahead / aside,ahead. The board closes the loop on the place, not on the picture, so a bow that swings and a late or missing picture do not move the hull. Needs firmware revision 27, DEPTH_HOLD or POS_HOLD, and fresh downward flow except to turn. |
 | `head` | — | — | host | Read current heading (degrees) at execution time. Result is in final_value. Also works as a magic value in other CLI commands: --target head resolves to the live heading the moment the command runs. |
 | `locate` | — | — | host | Is localization usable, and where does it put the hull? success = usable; the message says why not, and gives the pool position, sigma, aiding and motion. final_value = the horizontal sigma in metres. Works disarmed. |
 | `mission_reset` | — | — | host | Clear the abort flag, zero the demand, and re-zero depth if disarmed at the surface. First line of every mission. |
@@ -354,10 +356,10 @@ Run with `ros2 run arati_planner mission <name>`. A model marked *not shipped* i
 | `pool_day_practice` | Pool day practice run: Gate → Slalom → Torpedo → Bin. | `bin_fire_blood`, `gate_sharks`, `slalom_red_pipe` (not shipped), `torpedo_blood_hole` (not shipped) | `move_forward`, `pause`, `set_depth`, `stop`, `turn` |
 | `pool_day_torpedo` | Pool day torpedo practice: align → approach → fine-lock → fire. | `torpedo_blood_hole` (not shipped) | `move_forward`, `set_depth`, `stop`, `turn` |
 | `pool_route` | dive, hold, forward, turn round clockwise, forward, hold, surface. | — | `move_forward`, `pause`, `set_depth`, `yaw_right` |
-| `sauvc_full` | SAUVC 2026 full run: Navigation, then the flares, then Target Acquisition. | `sauvc_sim` | `set_depth` |
-| `sauvc_navigation` | SAUVC 2026 Navigation — swim through the red/green gate. THE mandatory task. | `sauvc_sim` | `set_depth` |
-| `sauvc_qualification` | SAUVC Qualification — through the hanging gate, U-turn, back through it. | `sauvc_sim` | `move_forward`, `set_depth`, `yaw_right` |
-| `sauvc_target_acquisition` | SAUVC 2026 Target Acquisition — drop the ball into the BLUE drum. 30 points. | `sauvc_sim` | `pause`, `set_depth` |
+| `sauvc_full` | SAUVC 2026 full run: Navigation, then the flares, then Target Acquisition. | — | `set_depth` |
+| `sauvc_navigation` | SAUVC 2026 Navigation — swim through the red/green gate. THE mandatory task. | — | `set_depth` |
+| `sauvc_qualification` | SAUVC Qualification — through the hanging gate, U-turn, back through it. | — | `move_forward`, `set_depth`, `yaw_right` |
+| `sauvc_target_acquisition` | SAUVC 2026 Target Acquisition — drop the ball into the BLUE drum. 30 points. | — | `pause`, `set_depth` |
 | `survey_course` | put the props where the vehicle actually sees them. | — | `set_depth` |
 | `task_bin` | Bin drop task — DOWNWARD camera, hover over the bin, drop a marker. | `bin_fire_blood` | `move_forward`, `pause`, `set_depth`, `turn` |
 | `task_full_2026` | Full RoboSub 2026 competition run: Gate → Slalom → Bin → Torpedo → Return+Roll. | — | `set_depth` |
@@ -412,14 +414,13 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `retrodict` | `False` |
 | `retro_horizon_s` | `2.0` |
 
-**`arati_manager/auv_manager_node.py`** — 16 parameters
+**`arati_manager/auv_manager_node.py`** — 15 parameters
 
 | parameter | default |
 |---|---|
 | `mav_device` | `''` |
 | `record` | `''` |
-| `vision_uplink_camera` | `''` |
-| `vision_uplink_class` | `''` |
+| `vision_uplink_camera` | `'forward` |
 | `vision_uplink_hz` | `25.0` |
 | `vision_uplink_medium` | `'water'` |
 | `velocity_uplink` | `True` |
@@ -471,7 +472,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `flow` | `False` |
 | `dwn_detect` | `False` |
 
-**`arati_vision/detector_node.py`** — 25 parameters
+**`arati_vision/detector_node.py`** — 26 parameters
 
 | parameter | default |
 |---|---|
@@ -500,6 +501,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `direct_feed` | `True` |
 | `range_crop` | `False` |
 | `find_flares` | `True` |
+| `medium` | `'water'` |
 
 **`arati_vision/flow/flow_node.py`** — 44 parameters
 
@@ -640,8 +642,8 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `MOVE_CRUISE_MAX` | `0.8` |
 | `MOVE_YAW_RATE` | `45.0` |
 | `MOVE_DEPTH_RATE` | `0.1` |
-| `SROT_MOVE p1 codes` | `0=MOVE_FORWARD, 1=MOVE_BACK, 1=MOVE_CAP_TOKEN, 2=MOVE_STRAFE_L, 3=MOVE_STRAFE_R, 4=MOVE_TURN, 5=MOVE_DIVE, 6=MOVE_STOP, 7=MOVE_HOLD, 8=MOVE_STYLE, 8=MOVE_TOKEN_SHIFT, 9=MOVE_ARC, 10=MOVE_DIST, 8388607=MOVE_TOKEN_MAX` |
-| `SROT_MOVE ACK details` | `1=MOVE_DETAIL_TIMED_OUT, 2=MOVE_DETAIL_NOT_STARTED, 3=MOVE_DETAIL_VELOCITY_LOST, 4=MOVE_DETAIL_REACHED, 255=MOVE_DETAIL_MASK` |
+| `SROT_MOVE p1 codes` | `0=MOVE_FORWARD, 1=MOVE_BACK, 1=MOVE_CAP_TOKEN, 2=MOVE_STRAFE_L, 3=MOVE_STRAFE_R, 4=MOVE_TURN, 5=MOVE_DIVE, 6=MOVE_STOP, 7=MOVE_HOLD, 8=MOVE_STYLE, 8=MOVE_TOKEN_SHIFT, 9=MOVE_ARC, 10=MOVE_DIST, 11=MOVE_TARGET, 8388607=MOVE_TOKEN_MAX` |
+| `SROT_MOVE ACK details` | `1=MOVE_DETAIL_TIMED_OUT, 2=MOVE_DETAIL_NOT_STARTED, 3=MOVE_DETAIL_VELOCITY_LOST, 4=MOVE_DETAIL_REACHED, 5=MOVE_DETAIL_TARGET_LOST, 255=MOVE_DETAIL_MASK` |
 | `flight modes` | `0=STABILIZE, 1=ACRO, 2=DEPTH_HOLD, 9=SURFACE, 16=POS_HOLD, 19=MANUAL, 20=MOTOR_DETECT, 21=AUTOTUNE, 22=MOTOR_TUNE, 23=AUTO, 100=STUNT, 101=PATTERN` |
 
 ## 6. The ROS surface

@@ -46,7 +46,7 @@ and the mission continues. `gain` is a hard max-speed cap (% thrust).
 
     def sweep_yaw(arati, should_stop):  # longer self-polling sweep
         for ang in (15, -30, 30):
-            arati.turn(arati.head() + ang)
+            arati.turn(arati.held_heading() + ang)
             if should_stop():
                 return
 
@@ -153,9 +153,12 @@ import math
 import os
 import time as _time
 
+import rclpy
+
 from arati_control import COMMANDS
 
 from .model_context import ModelRegistry
+from .dsl_around import AroundMixin
 from .dsl_cameras import CameraMixin
 from .dsl_detections import SeeMixin
 from .dsl_detector import DetectorMixin
@@ -214,7 +217,8 @@ class FireOutcome:
         return self.uncertain
 
 
-class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, CameraMixin, DetectorMixin):
+class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, HeadingMixin, CameraMixin,
+                   DetectorMixin):
     """Mission-author API. Wraps AratiClient with human verbs + sticky context.
 
     Parameters
@@ -470,6 +474,20 @@ class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, C
         """
         result = self._send('head')
         return result.final_value if result is not None else math.nan
+
+    def held_heading(self) -> float:
+        """The heading the board is holding, degrees; `head()` while it holds none.
+
+        `head()` is where the bow points this instant, waves included: five degrees of swing
+        is 0.35 m at 4 m ahead. Moves fly along the held one, and `yaw_left`, `yaw_right`
+        count from it, so a mission that turns by a difference takes it from here.
+        """
+        self._subscribe_heading_history(self.client.node)
+        self._held_yaw, end = None, _time.monotonic() + 0.5
+        while self._held_yaw is None and _time.monotonic() < end:
+            rclpy.spin_once(self.client.node, timeout_sec=0.05)
+        held = self._held_yaw
+        return held if held is not None and math.isfinite(held) else self.head()
 
     def pause(self, seconds: float, require_xy: bool = False):
         """Hold for `seconds`. `require_xy` fails the step unless one flow-held

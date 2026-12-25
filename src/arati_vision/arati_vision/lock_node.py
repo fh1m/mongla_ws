@@ -222,7 +222,7 @@ class LockNode(AnchorMixin, LockSetupMixin, LockWiringMixin, LockInputsMixin,
             det_cls = self._det_cls
             held = (self._held_box, self._held_conf, self._held_t,
                     self._held_header)
-            live_s = live_window(self._det_dt)
+            live_s = live_window(self._det_dt, self._det_late)
             gen = self._gen
             source = self._stream_source
         now = time.monotonic()

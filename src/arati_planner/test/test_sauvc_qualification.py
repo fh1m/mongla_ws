@@ -63,7 +63,7 @@ def test_it_steers_on_the_qualification_gate_of_the_shipped_model():
     tree = _tree()
     consts = MA.module_consts(tree)
     stems = {MA.resolve(c.args[0], consts) for c in MA.calls(tree, 'set_model')}
-    assert stems == {'sauvc_sim'}
+    assert stems == {CFG.SAUVC_MODEL}
     targeted = set()
     for call in MA.calls(tree, 'set_classes'):
         targeted.update(str(MA.resolve(call.args[0], consts)).split(','))
@@ -72,9 +72,9 @@ def test_it_steers_on_the_qualification_gate_of_the_shipped_model():
             targeted.add(str(MA.resolve(call.args[0], consts)))
     assert targeted == {'qual_gate'}, \
         'qualification is the orange hanging gate, not the red/green final_gate'
-    sidecar = MA.sidecar('sauvc_sim')
+    sidecar = MA.sidecar(CFG.SAUVC_MODEL)
     if sidecar is None:
-        pytest.skip('sauvc_sim.yaml sidecar is not on this host')
+        pytest.skip(f'{CFG.SAUVC_MODEL}.yaml sidecar is not on this host')
     assert targeted <= set(yaml.safe_load(sidecar.read_text())['names'].values())
 
 

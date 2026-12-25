@@ -83,18 +83,17 @@ def test_a_diameter_entry_is_not_secretly_a_span():
 
 def test_the_classes_MATCH_a_shipped_model():
     """A table keyed by names no detector emits is unreachable by
-    construction. Checks the SAUVC block against the model YAML we ship."""
-    model = _PKG / 'models' / 'sauvc_sim.yaml'
-    if not model.is_file():
-        pytest.skip('sauvc_sim.yaml not present (weights are gitignored)')
-    names = set((yaml.safe_load(model.read_text()) or {}).get('names', {}).values())
-    assert names, 'the model YAML declares no class names'
-    table = set(_table()['sauvc'])
-    unknown = sorted(table - names)
+    construction. Checks the SAUVC block against every SAUVC sidecar we ship:
+    models are swapped on the day, and they do not all know the same props."""
+    models = sorted((_PKG / 'models').glob('sauvc_*.yaml'))
+    if not models:
+        pytest.skip('no sauvc_*.yaml present (weights are gitignored)')
+    names = {n for m in models for n in (yaml.safe_load(m.read_text()) or {}).get('names', {}).values()}
+    assert names, 'the model YAMLs declare no class names'
+    unknown = sorted(set(_table()['sauvc']) - names)
     assert not unknown, (
-        f'target_geometry names SAUVC classes the shipped model does not '
-        f'emit: {unknown}. Those entries can never be looked up. Known: '
-        f'{sorted(names)}')
+        f'target_geometry names SAUVC classes no shipped model emits: {unknown}. '
+        f'Those entries can never be looked up. Known: {sorted(names)}')
 
 
 def test_lock_node_ACTUALLY_consults_the_table():

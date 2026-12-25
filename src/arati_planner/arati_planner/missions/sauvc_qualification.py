@@ -33,10 +33,10 @@ flow, and hold depth too.
 
 from arati_planner.client import TaskAbandoned
 from arati_planner.missions.competition_config import (
+    SAUVC_MODEL,
     SAUVC_QUAL_BUDGET_S,
     SAUVC_APPROACH_GAIN,
     SAUVC_BLIND_GAIN,
-    SAUVC_BLIND_SPEED_MPS,
     SAUVC_GATE_WIDTH_M,
     SAUVC_QUAL_REACH_BACK_M,
     SAUVC_QUAL_BLIND_ENABLED,
@@ -58,9 +58,7 @@ DIVES_TO_M = -SAUVC_QUAL_PASS_DEPTH_M
 
 _FWD = '/arati_detector_forward'
 
-# The stem of the shipped SAUVC model, as in sauvc_navigation. `qual_gate` is
-# the orange hanging gate; `final_gate` is the red/green finals gate.
-_MODEL = 'sauvc_sim'
+# `qual_gate` is the orange hanging gate; `final_gate` is the red/green finals gate.
 _GATE  = 'qual_gate'
 
 
@@ -103,7 +101,7 @@ def qualify(arati, log=None):
     """Out through the gate, clockwise U-turn, back through. Assumes armed and
     at the pass depth. Returns the vision-confirmed pass count."""
     arati.resume_detector('forward')
-    arati.set_model(_MODEL, node=_FWD)
+    arati.set_model(SAUVC_MODEL, node=_FWD)
     arati.set_classes(_GATE, node=_FWD)
 
     confirmed = int(_pass(arati, SAUVC_QUAL_REACH_OUT_M, 'out', log))
@@ -126,7 +124,7 @@ def _pass(arati, reach_m, leg, log):
     the vision transit reported the pass."""
     # Centred two metres out, then a measured leg through: the gate is out of the
     # picture for the last of it, and the poles are 1.5 m apart.
-    ahead = Ahead(arati, reach_m, gain=SAUVC_BLIND_GAIN, timed_mps=SAUVC_BLIND_SPEED_MPS)
+    ahead = Ahead(arati, reach_m, gain=SAUVC_BLIND_GAIN)
     passed = arati.vision.through(
         _GATE, camera='forward', width=SAUVC_GATE_WIDTH_M,
         gain=SAUVC_APPROACH_GAIN, duration=SAUVC_QUAL_GATE_ALIGN_S,

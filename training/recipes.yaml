@@ -5,8 +5,9 @@ base:
   epochs: 5                # over 80 000 pictures: enough to rank recipes. The winner is trained on, `--set epochs=20`
   patience: 6              # stop when the watched split has not improved for this long
   imgsz: 640
-  batch: 16
-  workers: 3               # each holds over a gigabyte; the eight it starts by itself made a 16 GB laptop swap
+  batch: 32
+  workers: 4               # 0.3 GB each and a third of a core. The main process is what the card waits for, so the
+                           # batch is as big as 6 GB takes
   cos_lr: true
   optimizer: auto          # and it chooses the rate as well: lr0 counts only when one is named
   lr0: 0.01
@@ -26,14 +27,14 @@ v8n:
 v8s:
   why: does a bigger network see more? It costs the chip nothing (measured-bars)
   weights: yolov8s.pt
-  batch: 12
+  batch: 24
 v26n:
   why: does the newer family do better at the same size?
   weights: yolo26n.pt
 v26s:
   why: and at the bigger size?
   weights: yolo26s.pt
-  batch: 12
+  batch: 20
 v8n_whole:
   why: is mosaic worth it here? Published recipes for small sets use less
   mosaic: 0.3
@@ -43,7 +44,7 @@ v8n_water:
 v8n_960:
   why: does a thin flare far off need more pixels?
   imgsz: 960
-  batch: 8
+  batch: 14
 day:
   why: this morning's film, on top of the best model we have, while the hull is being prepared
   epochs: 8
