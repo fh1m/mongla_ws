@@ -1,4 +1,4 @@
-"""The helm node, end to end: what an operator's request does at /arati/move.
+"""Driving from a browser, end to end: what an operator's request does at /arati/move.
 
 A fake manager records every goal that reaches it. Requests go through the
 real service, the way foxglove_bridge relays a browser's call, so each test
@@ -17,10 +17,10 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from std_msgs.msg import String
 
-import arati_batighor.seat as seat_rules
-from arati_batighor.helm import LATCHED, HelmNode
+import arati_batighor.crew as crew_rules
+from arati_batighor.operate import LATCHED, OperateNode
 from arati_interfaces.action import Move
-from arati_interfaces.srv import Helm
+from arati_interfaces.srv import Operate
 
 
 class FakeManager(Node):
@@ -101,35 +101,35 @@ class _Spinning:
 
 
 @contextlib.contextmanager
-def _helm_rig(tmp_path, monkeypatch, *, discovery_s=None):
+def _operate_rig(tmp_path, monkeypatch, *, discovery_s=None):
     """Everything the rig owns is released in `finally`, setup failures included."""
     discovery_s = DISCOVERY_S if discovery_s is None else discovery_s
     # Three beats' slack: at 0.6 one slow service call on a loaded jazzy
-    # runner lost a beating pilot and stopped the move (bead 35h).
-    monkeypatch.setattr(seat_rules, 'LOST_S', 1.5)
+    # runner lost a beating operator and stopped the move (bead 35h).
+    monkeypatch.setattr(crew_rules, 'LOST_S', 1.5)
     rclpy.init()
     owned, spinner = [], None
     try:
-        helm, mgr, me = HelmNode(log_path=tmp_path / 'helm.log'), FakeManager(), Node('browser')
+        node, mgr, me = OperateNode(log_path=tmp_path / 'operate.log'), FakeManager(), Node('browser')
         dets = {c: FakeDetector(c) for c in ('forward', 'downward')}
-        owned = [helm, mgr, me, *dets.values()]
+        owned = [node, mgr, me, *dets.values()]
         ex = MultiThreadedExecutor(num_threads=4)
         for n in owned:
             ex.add_node(n)
-        spinner = _Spinning(ex, 'helm-rig-spin')
-        cli = me.create_client(Helm, '/arati/batighor/helm')
+        spinner = _Spinning(ex, 'operate-rig-spin')
+        cli = me.create_client(Operate, '/arati/batighor/operate')
         # Discovery only: a wait costs time when it is slow, and a loaded CI
         # runner took longer than 5 s to see the action server (#207, 2026-11-21).
         assert cli.wait_for_service(timeout_sec=discovery_s), _graph(me)
         states = []
-        me.create_subscription(String, '/arati/batighor/helm_state',
+        me.create_subscription(String, '/arati/batighor/operate_state',
                                lambda m: states.append(json.loads(m.data)), LATCHED)
-        assert helm.move.wait_for_server(timeout_sec=discovery_s), _graph(me)
+        assert node.move.wait_for_server(timeout_sec=discovery_s), _graph(me)
         for c in dets:
-            assert helm._set[c].wait_for_service(timeout_sec=discovery_s), _graph(me)
+            assert node._set[c].wait_for_service(timeout_sec=discovery_s), _graph(me)
 
         def call(who, op, **kw):
-            req = Helm.Request(who=who, op=op, **kw)
+            req = Operate.Request(who=who, op=op, **kw)
             fut = cli.call_async(req)
             t0 = time.monotonic()
             while not fut.done() and time.monotonic() - t0 < 5.0:
@@ -150,7 +150,7 @@ def _helm_rig(tmp_path, monkeypatch, *, discovery_s=None):
             return sent(1, timeout=discovery_s)[:1] == [first]
 
         sent.arrived = arrived
-        yield Rig((call, sent, mgr, states, tmp_path / 'helm.log'), dets)
+        yield Rig((call, sent, mgr, states, tmp_path / 'operate.log'), dets)
     finally:
         if spinner is not None:
             spinner.stop()
@@ -161,88 +161,91 @@ def _helm_rig(tmp_path, monkeypatch, *, discovery_s=None):
 
 @pytest.fixture
 def rig(tmp_path, monkeypatch, fresh_ros_domain):
-    with _helm_rig(tmp_path, monkeypatch) as r:
+    with _operate_rig(tmp_path, monkeypatch) as r:
         yield r
 
 
-def test_a_watcher_cannot_drive_and_nothing_reaches_the_vehicle(rig):
-    call, sent, mgr, _, _ = rig
-    r = call('raf', 'command', cmd='move_forward', fields_json='{"duration": 1}')
-    assert not r.ok and 'pilot' in r.message
+def test_nobody_drives_without_a_name_and_nothing_reaches_the_vehicle(rig):
+    call, sent, _, _, _ = rig
+    r = call('', 'command', cmd='move_forward', fields_json='{"duration": 1}')
+    assert not r.ok and 'name' in r.message
     assert sent(1, timeout=0.5) == []
 
 
-def test_the_pilots_verb_arrives_with_the_fields_they_typed(rig):
-    call, sent, mgr, _, _ = rig
-    assert call('ana', 'request').ok
-    r = call('ana', 'command', cmd='move_forward', fields_json='{"duration": 1, "gain": 0}')
+def test_two_operators_both_drive_with_nothing_claimed(rig):
+    """The owner's acceptance (arati-eq0l): two browsers can both send verbs."""
+    call, sent, mgr, states, _ = rig
+    r = call('ana', 'command', cmd='set_depth', fields_json='{"target": -0.5}')
     assert r.ok, r.message
-    assert sent() == ['move_forward']
-    assert sorted(mgr.goals[0][1]) == ['duration', 'gain']
+    r = call('raf', 'command', cmd='yaw_left', fields_json='{"target": 0}')
+    assert r.ok, r.message
+    assert sorted(sent(2)) == ['set_depth', 'yaw_left']
+    assert all('target' in fields for _, fields in mgr.goals)      # as typed, the 0 with it
+    assert _until(lambda: states and states[-1]['here'] == ['ana', 'raf'])
 
 
-def test_stop_reaches_the_vehicle_from_anyone(rig):
+@pytest.mark.parametrize('op', ['request', 'give', 'release'])
+def test_there_is_nothing_to_claim_or_give(rig, op):
+    r = rig[0]('ana', op)
+    assert not r.ok and 'unknown op' in r.message
+
+
+def test_stop_reaches_the_vehicle_with_no_name(rig):
     call, sent, _, _, _ = rig
-    call('ana', 'request')
-    assert call('raf', 'command', cmd='stop').ok
+    assert call('', 'command', cmd='stop').ok
     assert sent() == ['stop']
 
 
 def test_arm_without_both_ticks_is_refused_before_the_vehicle(rig):
     call, sent, _, _, _ = rig
-    call('ana', 'request')
     r = call('ana', 'command', cmd='arm', confirms=['propellers_clear'])
     assert not r.ok and 'kill_switch_manned' in r.message
     assert sent(1, timeout=0.5) == []
 
 
-def test_a_silent_pilots_running_verb_is_cancelled(rig):
+def test_a_silent_operators_running_verb_is_cancelled(rig):
     call, sent, mgr, states, _ = rig
-    call('ana', 'request')
     call('ana', 'command', cmd='move_forward', fields_json='{"duration": 3}')
     assert sent.arrived('move_forward')
-    # No heartbeat: the helm is lost after LOST_S, while the move still runs.
+    # No heartbeat: away after LOST_S, while the move still runs.
     assert _until(lambda: mgr.cancelled == ['move_forward'], timeout=4.5)
     assert sent(1) == ['move_forward']
-    assert _until(lambda: states and states[-1]['pilot'] == '')
+    assert _until(lambda: states and states[-1]['here'] == [])
 
 
-def test_a_silent_pilot_never_stops_a_watchers_surface(rig):
+def test_a_silent_operator_never_stops_a_surface(rig):
     # A stop after surface takes the hull back out of SURFACE (every board
     # verb enters AUTO), so it would hold the vehicle at depth.
-    call, sent, _, states, _ = rig
-    call('ana', 'request')
-    call('ana', 'heartbeat')
+    call, sent, mgr, states, _ = rig
     call('bo', 'command', cmd='surface')
     assert sent.arrived('surface')
-    assert sent(2, timeout=3.0) == ['surface']
-    assert _until(lambda: states and states[-1]['pilot'] == '')
+    assert sent(2, timeout=3.0) == ['surface'] and mgr.cancelled == []
+    assert _until(lambda: states and states[-1]['here'] == [])
 
 
-def test_a_beating_pilot_keeps_the_helm_and_nothing_is_stopped(rig):
-    call, sent, _, states, _ = rig
-    call('ana', 'request')
+def test_a_beating_operators_verb_runs_on_when_another_goes_away(rig):
+    call, sent, mgr, states, _ = rig
+    call('raf', 'heartbeat')
     call('ana', 'command', cmd='move_forward', fields_json='{"duration": 1}')
-    for _ in range(8):
+    for _ in range(10):
         call('ana', 'heartbeat')
         time.sleep(0.2)
-    # After the beats: waiting first would let the pilot go quiet past LOST_S.
+    # After the beats: waiting first would let ana go quiet past LOST_S.
     assert sent.arrived('move_forward')
-    assert sent(2, timeout=0.2) == ['move_forward']
-    assert states[-1]['pilot'] == 'ana'
+    assert sent(2, timeout=0.2) == ['move_forward'] and mgr.cancelled == []
+    assert states[-1]['here'] == ['ana']
 
 
 def test_every_request_is_in_the_log_with_its_operator(rig):
     call, _, _, _, log = rig
-    call('ana', 'request')
     call('raf', 'command', cmd='move_fwd')
     lines = [json.loads(l) for l in log.read_text().splitlines()]
     refused = [l for l in lines if l.get('cmd') == 'move_fwd']
     assert refused and refused[0]['operator'] == 'raf' and not refused[0]['ok']
-    assert any('ana is the pilot' in l.get('event', '') for l in lines)
+    assert any(l.get('event') == 'raf is here' for l in lines)
 
 
-def test_a_running_mission_is_not_stopped_when_the_pilot_goes_quiet(rig):
+def test_a_running_mission_is_not_stopped_when_its_operator_goes_quiet(rig):
     """Owner, 2026-11-12: a dropped laptop must not end a run the vehicle is
     flying by itself. The mission's own keep-alive is what says one runs."""
     call, sent, mgr, _, _ = rig
@@ -255,10 +258,9 @@ def test_a_running_mission_is_not_stopped_when_the_pilot_goes_quiet(rig):
     beating = threading.Thread(target=mission, daemon=True)
     beating.start()
     try:
-        call('ana', 'request')
         call('ana', 'command', cmd='move_forward', fields_json='{"duration": 3}')
         assert sent.arrived('move_forward')
-        assert sent(2, timeout=2.0) == ['move_forward']
+        assert sent(2, timeout=2.0) == ['move_forward'] and mgr.cancelled == []
     finally:
         stop_beating.set()
         beating.join(timeout=5.0)     # a publish in flight must end before teardown
@@ -291,7 +293,7 @@ def test_any_named_operator_tunes_a_detector_when_no_mission_runs(rig):
 
 def test_the_state_carries_the_model_registry_the_panel_offers(rig):
     """active_model picks from `models`; the panel lists its keys, so the
-    helm must pass the registry on, read only."""
+    state must pass the registry on, read only."""
     _, _, _, states, _ = rig
     assert _until(lambda: states and states[-1].get('tuning', {})
                   .get('downward', {}).get('models') == 'gate=gate_sharks,bins_v2')
@@ -317,11 +319,10 @@ def test_a_setting_outside_the_list_or_of_the_wrong_type_is_refused(rig):
     assert _param(rig.dets['forward'], 'paused') is False
 
 
-def test_the_pilot_switches_the_camera_as_use_camera_does(rig):
+def test_an_operator_switches_the_camera_as_use_camera_does(rig):
     call, _, _, states, _ = rig
     fwd, dwn = rig.dets['forward'], rig.dets['downward']
-    assert not call('raf', 'camera', cmd='downward').ok
-    call('ana', 'request')
+    assert not call('', 'camera', cmd='downward').ok
     r = call('ana', 'camera', cmd='downward')
     assert r.ok, r.message
     assert _until(lambda: _param(fwd, 'paused') is True and _param(dwn, 'paused') is False)
@@ -340,7 +341,7 @@ def test_a_calibration_op_reaches_the_calibration_node_by_the_tuning_rule(rig):
         got.append((req.who, req.op, json.loads(req.fields_json)))
         res.ok, res.message = True, 'solving'
         return res
-    cal.create_service(Helm, '/arati/vision/calibration/op', serve)
+    cal.create_service(Operate, '/arati/vision/calibration/op', serve)
     ex = MultiThreadedExecutor(num_threads=2)
     ex.add_node(cal)
     spinning = _Spinning(ex, 'calibration-spin')
@@ -365,11 +366,11 @@ def test_a_calibration_op_reaches_the_calibration_node_by_the_tuning_rule(rig):
 
 def test_a_mission_runs_in_its_own_group_and_abort_is_ctrl_c(rig, monkeypatch):
     """`abort` must reach the runner the way Ctrl-C does, so its abort path
-    cancels, stops and disarms; and starting one must not leave the helm
-    holding the mission's log open (one file per run, for the helm's life)."""
+    cancels, stops and disarms; and starting one must not leave the node
+    holding the mission's log open (one file per run, for the node's life)."""
     import signal
     import subprocess
-    import arati_batighor.helm as helm_mod
+    import arati_batighor.operate as operate_mod
     call, _, _, _, _ = rig
     started = {}
     real = subprocess.Popen
@@ -379,8 +380,7 @@ def test_a_mission_runs_in_its_own_group_and_abort_is_ctrl_c(rig, monkeypatch):
         started['proc'] = real(['sleep', '30'], **kw)    # stands in for the runner
         return started['proc']
 
-    monkeypatch.setattr(helm_mod.subprocess, 'Popen', popen)
-    assert call('ann', 'request').ok
+    monkeypatch.setattr(operate_mod.subprocess, 'Popen', popen)
     r = call('ann', 'mission', mission='demo_square')
     assert r.ok, r.message
     assert started['cmd'] == ['ros2', 'run', 'arati_planner', 'mission', 'demo_square']
@@ -393,30 +393,30 @@ def test_a_mission_runs_in_its_own_group_and_abort_is_ctrl_c(rig, monkeypatch):
 
 def test_a_viewer_that_connects_late_still_sees_the_recent_log(tmp_path):
     """The Control Center's log card was empty on every fresh connection: only
-    events after the connection showed, while helm.log on Kutum held days of
+    events after the connection showed, while operate.log on Kutum held days of
     them (70 lines on 2026-11-22). foxglove_bridge delivers one latched message
     per subscription, so the tail is one message. It must not append to the file."""
-    from arati_batighor.helm import HISTORY_LINES, LOG_TAIL
-    log = tmp_path / 'helm.log'
+    from arati_batighor.operate import HISTORY_LINES, LOG_TAIL
+    log = tmp_path / 'operate.log'
     lines = [json.dumps({'event': f'e{i}', 't': 1000 + i}) for i in range(HISTORY_LINES + 25)]
     log.write_text('\n'.join(lines) + '\n')
     rclpy.init()
-    helm, viewer = HelmNode(log_path=log), Node('late_viewer')
+    node, viewer = OperateNode(log_path=log), Node('late_viewer')
     got = []
     viewer.create_subscription(String, LOG_TAIL, lambda m: got.append(json.loads(m.data)), LATCHED)
     ex = rclpy.executors.SingleThreadedExecutor()
-    ex.add_node(helm)
+    ex.add_node(node)
     ex.add_node(viewer)
     t0 = time.monotonic()
     while not got and time.monotonic() - t0 < 10.0:
         ex.spin_once(timeout_sec=0.05)
     n_file = len(log.read_text().splitlines())
-    helm._log(event='new')
+    node._log(event='new')
     t0 = time.monotonic()
     while len(got) < 2 and time.monotonic() - t0 < 5.0:
         ex.spin_once(timeout_sec=0.05)
     ex.shutdown()
-    helm.destroy_node()
+    node.destroy_node()
     viewer.destroy_node()
     rclpy.shutdown()
     assert [json.loads(l)['event'] for l in got[0]] == [f'e{i}' for i in range(25, HISTORY_LINES + 25)]
@@ -425,7 +425,7 @@ def test_a_viewer_that_connects_late_still_sees_the_recent_log(tmp_path):
 
 
 class FakeCamera(Node):
-    """A camera's viewer stream and its rate, under a name the helm cannot guess."""
+    """A camera's viewer stream and its rate, under a name nobody can guess."""
 
     def __init__(self, camera, rate):
         from sensor_msgs.msg import CompressedImage
@@ -435,7 +435,7 @@ class FakeCamera(Node):
 
 
 def test_a_lagging_browser_halves_the_viewers_video_and_nothing_else(rig):
-    """link.py's policy through the real service: the helm finds each camera by
+    """link.py's policy through the real service: the node finds each camera by
     the node that publishes its stream (names differ per launch), scales that
     camera's own rate, and says so in the state and the log. Anyone may report
     (the bridge cannot tell browsers apart and a report drives nothing); a
@@ -476,14 +476,14 @@ def test_a_rig_whose_discovery_fails_still_releases_everything(tmp_path, monkeyp
     monkeypatch.setattr(ActionClient, 'wait_for_server', lambda self, timeout_sec=None: False)
     before = {t.name for t in threading.enumerate()}
     with pytest.raises(AssertionError):
-        with _helm_rig(tmp_path, monkeypatch, discovery_s=0.5):
+        with _operate_rig(tmp_path, monkeypatch, discovery_s=0.5):
             pass
     assert not rclpy.ok(), 'the context outlived a failed setup'
     left = {t.name for t in threading.enumerate()} - before
-    assert not {n for n in left if n.startswith(('helm-rig-spin', 'helm-mission-list'))}, left
+    assert not {n for n in left if n.startswith(('operate-rig-spin', 'operate-mission-list'))}, left
 
 
-def test_a_named_operator_records_through_the_helm_and_the_bag_is_closed(rig, tmp_path, monkeypatch):
+def test_a_named_operator_records_from_a_browser_and_the_bag_is_closed(rig, tmp_path, monkeypatch):
     """The Recording tab end to end: a real `ros2 bag record`, stopped with SIGINT."""
     import shutil
     if not shutil.which('ros2'):

@@ -1,11 +1,11 @@
-# One request from an operator's browser to Batighor's helm
-# (arati_batighor/helm.py), the only way a browser drives the vehicle.
+# One request from an operator's browser to the vehicle
+# (arati_batighor/operate.py), the only way a browser drives the vehicle.
 # foxglove_bridge relays service calls and cannot tell browsers apart, so the
 # operator names themselves; the command log trusts that name.
 string   who          # the name the operator typed, remembered by their browser
                       # (not `operator`: a C++ keyword, and the field must build in C++)
-string   op           # heartbeat | request | give | release | command | mission | abort | tune | camera
-                      # | calibrate | link. To a calibration node (its `op` service): skip | undo
+string   op           # heartbeat | command | mission | abort | tune | camera
+                      # | record | calibrate | link. To a calibration node (its `op` service): skip | undo
                       # | reset | solve | apply | configure
 string   cmd          # op=command: a verb from arati_control/commands.py
                       # op=tune: '<camera>.<setting>'; op=camera: a camera name

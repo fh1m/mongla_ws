@@ -1,32 +1,19 @@
 {
   "configById": {
-    "arati.batighor.Map!map": {},
-    "arati.batighor.MissionText!text": {},
-    "arati.batighor.Mission!mission": {},
-    "Plot!demand": {
-      "paths": [
-        {
-          "value": "/arati/demand.vector.x",
-          "label": "surge",
-          "enabled": true
-        },
-        {
-          "value": "/arati/demand.vector.y",
-          "label": "sway",
-          "enabled": true
-        }
-      ],
-      "showLegend": true,
-      "legendDisplay": "left",
-      "sidebarDimension": 112,
-      "followingViewWidth": 60,
-      "isSynced": true,
-      "xAxisVal": "timestamp",
-      "lichtblickPanelTitle": "demand"
+    "arati.batighor.Drive!control": {},
+    "CallService!raw_request": {
+      "serviceName": "/arati/batighor/operate",
+      "requestPayload": "{\n \"who\": \"\",\n \"op\": \"command\",\n \"cmd\": \"stop\",\n \"fields_json\": \"\",\n \"mission\": \"\",\n \"confirms\": []\n}",
+      "layout": "vertical",
+      "buttonText": "STOP",
+      "buttonTooltip": "any request, typed as JSON",
+      "buttonColor": "#f88701",
+      "lichtblickPanelTitle": "any request, typed whole"
     }
   },
   "globalVariables": {
-    "track": 0
+    "track": 0,
+    "layoutRev": "4280a2d849b9"
   },
   "userNodes": {
     "arati-detections-per-frame": {
@@ -39,18 +26,8 @@
   },
   "layout": {
     "direction": "row",
-    "first": "arati.batighor.Map!map",
-    "second": {
-      "direction": "row",
-      "first": "arati.batighor.MissionText!text",
-      "second": {
-        "direction": "column",
-        "first": "arati.batighor.Mission!mission",
-        "second": "Plot!demand",
-        "splitPercentage": 60.0
-      },
-      "splitPercentage": 53.1
-    },
-    "splitPercentage": 36.0
+    "first": "arati.batighor.Drive!control",
+    "second": "CallService!raw_request",
+    "splitPercentage": 72.0
   }
 }

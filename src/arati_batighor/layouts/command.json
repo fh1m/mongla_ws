@@ -1,19 +1,19 @@
 {
   "configById": {
     "arati.batighor.Command!control": {},
-    "CallService!raw_helm": {
-      "serviceName": "/arati/batighor/helm",
-      "requestPayload": "{\n \"who\": \"button\",\n \"op\": \"command\",\n \"cmd\": \"stop\",\n \"fields_json\": \"\",\n \"mission\": \"\",\n \"confirms\": []\n}",
+    "CallService!raw_request": {
+      "serviceName": "/arati/batighor/operate",
+      "requestPayload": "{\n \"who\": \"\",\n \"op\": \"command\",\n \"cmd\": \"stop\",\n \"fields_json\": \"\",\n \"mission\": \"\",\n \"confirms\": []\n}",
       "layout": "vertical",
       "buttonText": "STOP",
-      "buttonTooltip": "any helm request, typed as JSON",
+      "buttonTooltip": "any request, typed as JSON",
       "buttonColor": "#f88701",
-      "lichtblickPanelTitle": "helm request, typed whole"
+      "lichtblickPanelTitle": "any request, typed whole"
     }
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "b44d222b27b5"
+    "layoutRev": "dc0f147de291"
   },
   "userNodes": {
     "arati-detections-per-frame": {
@@ -27,7 +27,7 @@
   "layout": {
     "direction": "row",
     "first": "arati.batighor.Command!control",
-    "second": "CallService!raw_helm",
+    "second": "CallService!raw_request",
     "splitPercentage": 72.0
   }
 }

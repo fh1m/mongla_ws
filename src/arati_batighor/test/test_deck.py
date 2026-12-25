@@ -4,7 +4,7 @@ import math
 from types import SimpleNamespace
 
 from arati_batighor.deck import KEYS, parse_line, render
-from arati_batighor.helm import build_goal
+from arati_batighor.operate import build_goal
 
 
 def test_a_typed_line_becomes_the_goal_the_verb_takes():
@@ -23,7 +23,7 @@ def test_a_malformed_word_is_refused_not_dropped():
 
 
 def test_the_three_keys_are_the_three_verbs_anyone_may_send():
-    from arati_batighor.seat import ANYONE
+    from arati_batighor.crew import ANYONE
     assert set(KEYS.values()) == ANYONE
 
 
@@ -38,12 +38,12 @@ def test_an_absent_reading_shows_as_dashes_never_zero():
 def test_the_log_says_who_and_what_and_why_a_refusal():
     lines = [json.dumps({'t': 0, 'operator': 'raf', 'op': 'command', 'cmd': 'arm',
                          'ok': False, 'message': 'arm needs both confirmations'}),
-             json.dumps({'t': 0, 'event': 'ana is the pilot (took the free helm)'})]
-    out = render(200, None, {'pilot': 'ana', 'asker': 'raf', 'mission': 'qualify'}, lines)
+             json.dumps({'t': 0, 'event': 'ana is here'})]
+    out = render(200, None, {'here': ['ana', 'raf'], 'mission': 'qualify'}, lines)
     text = '\n'.join(out)
-    assert 'helm     ana   (raf is asking)   mission qualify' in text
+    assert 'here     ana, raf   mission qualify' in text
     assert 'raf  command arm  REFUSED: arm needs both confirmations' in text
-    assert 'ana is the pilot' in text
+    assert 'ana is here' in text
     assert all(len(l) <= 40 for l in render(40, None, {}, lines))
 
 

@@ -9,7 +9,7 @@ An extension is a `.foxe`: a zip of `package.json` and `dist/extension.js`.
 Ours are plain JavaScript with no build step; `foxe` zips one directory of
 `panels/` and puts the verb table above the code, read from
 `arati_control/commands.py` and the Move action, and the tunable settings
-and cameras from `seat.py`, so a change there reaches the browser with no
+and cameras from `crew.py`, so a change there reaches the browser with no
 edit here; then `panels/common.js`, the helpers every panel shares. The look
 is not in a panel: it is `theme/batighor.css`, linked into Kutum's app page,
 and carried as THEME_CSS for a page that does not link it (the desktop app).
@@ -40,7 +40,7 @@ _MAIN = re.compile(r'main\.[0-9a-f]{16,}\.js')
 
 
 def verbs() -> dict:
-    """Every verb the helm accepts: help, fields with their types, defaults."""
+    """Every verb a browser may send: help, fields with their types, defaults."""
     from arati_control.commands import COMMANDS
     from arati_interfaces.action import Move
 
@@ -149,7 +149,7 @@ def theme_css(panels_dir: Path) -> str:
 
 def extensions(panels_dir: Path) -> dict:
     """extension id -> (entry, foxe bytes), for every panel directory."""
-    from arati_batighor.seat import CAMERAS, TUNABLE
+    from arati_batighor.crew import CAMERAS, TUNABLE
     pre = (f'const VERBS = {json.dumps(verbs(), sort_keys=True)};\n'
            f'const TUNABLE = {json.dumps({k: v.__name__ for k, v in TUNABLE.items()})};\n'
            f'const CAMERAS = {json.dumps(list(CAMERAS))};\n'

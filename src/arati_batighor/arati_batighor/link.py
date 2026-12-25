@@ -8,7 +8,7 @@ seconds old with the stack healthy (the pictures ~1.5 MB/s, the link measured
 `/arati/state` reached it against when Kutum's bridge took it (Lichtblick's
 `receiveTime`), falling back to the state's header stamp only when the bridge
 gives no receive time; that fallback also counts the board's data age, so the
-two are not the same signal. It reports the lag to the helm (`op: link`); this decides
+two are not the same signal. It reports the lag to operate.py (`op: link`); this decides
 what the cameras' `stream` topics run at. Only the viewers' copy: detection
 reads `image_raw`, so perception never slows for a slow laptop.
 
@@ -23,7 +23,7 @@ One stream serves every screen, so the slowest screen sets it for all: a
 stale vehicle on one screen is worse than a 7.5 Hz picture on the others.
 The cost is that one weak laptop slows everyone's video, so the screen whose
 report made the last cut is kept in `by` until the rate is whole again; the
-helm logs it and every strip shows it, and the operator closes that screen.
+operate.py logs it and every strip shows it, and the operator closes that screen.
 """
 from __future__ import annotations
 

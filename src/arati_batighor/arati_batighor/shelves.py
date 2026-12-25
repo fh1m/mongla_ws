@@ -29,7 +29,7 @@ def _missions() -> Path:
 
     Looked up when run, not declared: arati_planner depends on
     arati_manager, which depends on this package, so naming it in
-    package.xml is a cycle colcon refuses (the helm runs it for the same
+    package.xml is a cycle colcon refuses (operate.py runs it for the same
     reason)."""
     try:
         m = importlib.import_module('arati_planner.missions')

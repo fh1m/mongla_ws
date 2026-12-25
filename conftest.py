@@ -243,7 +243,7 @@ def pytest_runtest_setup(item):
 # --------------------------------------------------------------------------- #
 # Every suite shares one process and, by default, ROS domain 0. A node or a
 # subprocess an earlier module left behind was then on the same discovery
-# traffic as every later one, and the Batighor helm rig and a planner mission
+# traffic as every later one, and the Batighor operate rig and a planner mission
 # test failed setup on CI with a service or action server not found in 20 s
 # (4 of the last 40 runs, 2026-11-24). Two tests already isolated themselves
 # this way (test_the_launched_graph_is_fed, the bench emulator's). Per module,
@@ -277,7 +277,7 @@ def _own_ros_domain():
 def fresh_ros_domain(monkeypatch):
     """A domain of its own for one test that builds and tears down a whole graph.
 
-    The module domain still left the helm rig failing setup on CI, a service
+    The module domain still left the operate rig failing setup on CI, a service
     not discovered in 20 s, six times in 100 runs to 2026-12-04, and never in
     a module's first test: what the previous test's context left on the wire
     was still being discovered. The same counter, so it never meets a module.

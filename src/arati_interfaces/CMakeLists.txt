@@ -24,7 +24,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/MoveReport.msg"
   "msg/FlowTracks.msg"
   "msg/FloorRead.msg"
-  "srv/Helm.srv"
+  "srv/Operate.srv"
   DEPENDENCIES action_msgs std_msgs vision_msgs
 )
 

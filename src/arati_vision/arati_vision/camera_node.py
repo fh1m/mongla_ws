@@ -485,7 +485,7 @@ class CameraNode(Node):
     # for any declared name and the camera would carry on unchanged.
     LIVE_PARAMS = ('exposure_us', 'controls', 'stream_rate_hz', 'preview_rate_hz')
     # The viewers' JPEG topics, in `_jpeg_out` order. A rate is only a period
-    # on the publisher, so it applies on any source; Batighor's helm lowers
+    # on the publisher, so it applies on any source; Batighor lowers
     # `stream` while a browser's link lags (arati_batighor/link.py).
     JPEG_RATES = ('stream_rate_hz', 'preview_rate_hz')
 

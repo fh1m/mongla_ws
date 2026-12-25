@@ -18,8 +18,8 @@ so one layout serves any camera:
   undistorted/compressed     the frame corrected by the latest fit, 2 Hz, only
                              while someone watches: straight edges must come
                              out straight, the one check made with the eyes
-  op                         `arati_interfaces/srv/Helm`, `op` and a JSON
-                             `fields_json`. Batighor's helm forwards an
+  op                         `arati_interfaces/srv/Operate`, `op` and a JSON
+                             `fields_json`. Batighor forwards an
                              operator's request here; a terminal may call it
 
 The ops: `skip` a pose; `undo` the last capture; `reset` the capture set;
@@ -267,7 +267,7 @@ class CalibrateNode:
         from sensor_msgs.msg import CompressedImage, Image
         from std_msgs.msg import String
 
-        from arati_interfaces.srv import Helm
+        from arati_interfaces.srv import Operate
         from arati_vision import qos
         from arati_vision.image_msg import to_array
 
@@ -306,7 +306,7 @@ class CalibrateNode:
                 self.create_subscription(
                     Image, f'{NS}/image_raw',
                     lambda m: self.cap.frame(to_array(m, 'bgr8')), qos.IMAGE)
-                self.create_service(Helm, f'{NS}/op', self._on_op)
+                self.create_service(Operate, f'{NS}/op', self._on_op)
                 self.create_timer(0.25, self._publish)
                 self.create_timer(0.5, self._undistorted)
 

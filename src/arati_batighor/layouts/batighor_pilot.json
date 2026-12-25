@@ -123,14 +123,14 @@
       "lichtblickPanelTitle": "demand"
     },
     "arati.batighor.Command!command.control": {},
-    "CallService!command.raw_helm": {
-      "serviceName": "/arati/batighor/helm",
-      "requestPayload": "{\n \"who\": \"button\",\n \"op\": \"command\",\n \"cmd\": \"stop\",\n \"fields_json\": \"\",\n \"mission\": \"\",\n \"confirms\": []\n}",
+    "CallService!command.raw_request": {
+      "serviceName": "/arati/batighor/operate",
+      "requestPayload": "{\n \"who\": \"\",\n \"op\": \"command\",\n \"cmd\": \"stop\",\n \"fields_json\": \"\",\n \"mission\": \"\",\n \"confirms\": []\n}",
       "layout": "vertical",
       "buttonText": "STOP",
-      "buttonTooltip": "any helm request, typed as JSON",
+      "buttonTooltip": "any request, typed as JSON",
       "buttonColor": "#f88701",
-      "lichtblickPanelTitle": "helm request, typed whole"
+      "lichtblickPanelTitle": "any request, typed whole"
     },
     "arati.batighor.LocalizationMap!localization.locmap": {},
     "arati.batighor.Navigation!localization.navigation": {},
@@ -903,7 +903,7 @@
       "topicToRender": "/rosout",
       "lichtblickPanelTitle": "every node's log"
     },
-    "arati.batighor.HelmLog!log.helm_log": {},
+    "arati.batighor.CrewLog!log.crew_log": {},
     "arati.batighor.Files!files.files": {},
     "arati.batighor.MissionText!files.text": {},
     "GlobalVariableSliderPanel!tune.track": {
@@ -1072,11 +1072,11 @@
           }
         },
         {
-          "title": "Helm",
+          "title": "Drive",
           "layout": {
             "direction": "row",
             "first": "arati.batighor.Command!command.control",
-            "second": "CallService!command.raw_helm",
+            "second": "CallService!command.raw_request",
             "splitPercentage": 72.0
           }
         },
@@ -1299,7 +1299,7 @@
           "layout": {
             "direction": "row",
             "first": "RosOut!log.rosout",
-            "second": "arati.batighor.HelmLog!log.helm_log",
+            "second": "arati.batighor.CrewLog!log.crew_log",
             "splitPercentage": 68.0
           }
         },
@@ -1366,7 +1366,7 @@
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "0e336557f555"
+    "layoutRev": "1d5cddef4f46"
   },
   "userNodes": {
     "arati-detections-per-frame": {

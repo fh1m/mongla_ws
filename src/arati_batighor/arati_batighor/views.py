@@ -6,7 +6,7 @@ controls on the right where a hand and an eye go next. Each aspect is its own
 layout, chosen from Lichtblick's layout menu, so no one screen is crammed.
 
 Extending it is one edit here, never a new hand-made layout:
-- a camera added to `seat.CAMERAS` appears in every per-camera view;
+- a camera added to `crew.CAMERAS` appears in every per-camera view;
 - a new sensor is one series in the view of the aspect it measures;
 - a new aspect is one function, added to the tuple that builds `VIEWS`;
 - a new instrument is one entry in `panels/instruments` and one `instrument()`.
@@ -23,7 +23,7 @@ import json
 import sys
 from pathlib import Path
 
-from arati_batighor.seat import CAMERAS
+from arati_batighor.crew import CAMERAS
 from arati_vision.capture_roles import ROLES as CAPTURE_ROLES
 
 V = '/arati/vision'
@@ -52,7 +52,7 @@ TITLES = {'fwd': 'forward camera', 'dets': "this frame's detections",
           'link_pie': 'link share', 'diag_summary': 'diagnostics',
           'diag_detail': 'diagnostic detail', 'track': 'track id ($track)',
           'track_xy': 'the chosen track, centre px', 'per_frame': 'detections per frame',
-          'raw_helm': 'helm request, typed whole', 'scripts': 'user scripts', 'pad': 'pad: one short step per press, seated pilot only',
+          'raw_request': 'any request, typed whole', 'scripts': 'user scripts', 'pad': 'pad: one short step per press, with a name typed',
           'baro': 'baro', 'target_range': 'target range',
           'authority': 'lock authority', 'pose': 'target pose', 'anchor': 'anchor rotation (XFeat)',
           'anchor_scale': 'anchor scale, over 1 is closer',
@@ -246,15 +246,15 @@ def slider(var: str, lo: float, hi: float, step: float = 1.0) -> tuple:
                                          'globalVariableName': var}
 
 
-HELM_SERVICE = '/arati/batighor/helm'
+OPERATE_SERVICE = '/arati/batighor/operate'
 
 
 def call(cmd: str, colour: str, tooltip: str) -> tuple:
-    """A one-press verb through the helm, which applies the seat's rules to it
-    as to any browser: stop, disarm and surface are open to everyone."""
-    payload = json.dumps({'who': 'button', 'op': 'command', 'cmd': cmd, 'fields_json': '',
+    """A one-press verb through operate.py, which applies crew.py's rules to it
+    as to any browser: stop, disarm and surface need no name."""
+    payload = json.dumps({'who': '', 'op': 'command', 'cmd': cmd, 'fields_json': '',
                           'mission': '', 'confirms': []}, indent=1)
-    return 'CallService', {'serviceName': HELM_SERVICE, 'requestPayload': payload,
+    return 'CallService', {'serviceName': OPERATE_SERVICE, 'requestPayload': payload,
                            'layout': 'vertical', 'buttonText': cmd.upper(),
                            'buttonTooltip': tooltip, 'buttonColor': colour}
 
@@ -367,7 +367,7 @@ def cockpit(v: View):
     """The default: both cameras, control, what the vehicle sees and feels, and what it is trying to do.
 
     Three columns, read left to right: the pictures; the Control Center whole
-    (keys, helm, verb, mission, log: at a third of a column ARM and SEND were
+    (keys, name, verb, mission, log: at a third of a column ARM and SEND were
     below the fold); the vehicle's numbers and attitude over what holds the
     target now and which stages run. The lock's history is in `vision`."""
     return row((CAMERA_COLUMN, _cameras(v)),
@@ -695,8 +695,8 @@ def pilot(v: View):
     big as the screen allows, side by side across the top, and under them
     what Arati makes of them: what holds the target now, the hull's
     attitude, and the pool with Arati on it. The keys and the vehicle's
-    state are on Vitals; helm, verbs and missions have their own tabs (the
-    console's Helm and Mission), so none of them crowds the pictures."""
+    state are on Vitals; verbs and missions have their own tabs (the
+    console's Drive and Mission), so none of them crowds the pictures."""
     return col((64, row(seen(v, 'forward', 'forward', camera('forward')),
                         seen(v, 'downward', 'downward', camera('downward', 'flow_annotations', 'floor_annotations')))),
                (36, row((32, v('vision', instrument('Vision'))),
@@ -747,20 +747,20 @@ def tune(v: View):
                                                      'autoFormatOnSave': True}))))
 
 
-def helm(v: View, center: str = 'Helm'):
-    """Driving by hand through named, seat-checked Helm requests.
+def drive(v: View, center: str = 'Drive'):
+    """Driving by hand, by anyone who has typed a name.
 
     The Control Center includes motion commands and their fields. The raw
     request is prefilled with the everyone-safe stop command. Anonymous pads
     cannot identify their operator and are deliberately absent.
     The hull is Vitals' and the cockpit's, not repeated here."""
     return row((72, v('control', instrument(center))),
-               (28, v('raw_helm', call('stop', AMBER, 'any helm request, typed as JSON'))))
+               (28, v('raw_request', call('stop', AMBER, 'any request, typed as JSON'))))
 
 
 def command(v: View):
-    """The helm for the screen above Vitals: its keys are on Vitals."""
-    return helm(v, 'Command')
+    """Drive for the screen above Vitals: its keys are on Vitals."""
+    return drive(v, 'Command')
 
 
 def terminal(v: View):
@@ -772,7 +772,7 @@ def terminal(v: View):
 
 def recording(v: View):
     """Record any of Arati, in a profile and format chosen here, and tick the
-    missions that keep a blackbox (recording.py, through the helm)."""
+    missions that keep a blackbox (recording.py, through operate.py)."""
     return row((100, v('recording', instrument('Recording'))))
 
 
@@ -826,11 +826,11 @@ def files(v: View):
 
 def log_(v: View):
     """What every node says, newest last: the ROS log at info and above, beside
-    the helm's own record of who asked for what (its keys and verbs are the
-    Helm tab's, not repeated here)."""
+    the crew's record of who asked for what (its keys and verbs are the
+    Drive tab's, not repeated here)."""
     return row((68, v('rosout', ('RosOut', {'searchTerms': [], 'minLogLevel': 2,
                                             'topicToRender': '/rosout'}))),
-               (32, v('helm_log', instrument('HelmLog'))))
+               (32, v('crew_log', instrument('CrewLog'))))
 
 
 # What the stack publishes and no view shows, each with the reason. A topic
@@ -849,7 +849,7 @@ NOT_SHOWN = {
 
 VIEWS = {f.__name__.rstrip('_'): f for f in (cockpit, mission, map_, vision, flow, localization,
                                              thrust, board_health, board_link, chain,
-                                             forward, downward, vehicle, tune, helm,
+                                             forward, downward, vehicle, tune, drive,
                                              calibrate, weak_link, inspect, log_,
                                              pilot, vitals, command, files, terminal,
                                              recording)}
@@ -868,7 +868,7 @@ CONSOLE = 'batighor'
 # gauges, a cross-check on ours). Calibrate gave its place to Recording
 # (2026-12-18): a calibration is a bench task, a recording is every run's.
 TABS = [('cockpit', 'Cockpit'), ('terminal', 'Terminal'), ('recording', 'Recording'),
-        ('mission', 'Mission'), ('helm', 'Helm'),
+        ('mission', 'Mission'), ('drive', 'Drive'),
         ('localization', 'Navigation'), ('vision', 'Vision'), ('flow', 'Flow'),
         ('thrust', 'Thrust'), ('board_health', 'Health'), ('board_link', 'Link'),
         ('log', 'Log'), ('files', 'Files'), ('tune', 'Tune'), ('inspect', 'Inspect')]
@@ -877,7 +877,7 @@ TABS = [('cockpit', 'Cockpit'), ('terminal', 'Terminal'), ('recording', 'Recordi
 # vehicle's state are on Vitals already. The tab bar stays: it is the index
 # to every view.
 PILOT_CONSOLE = 'batighor_pilot'
-PILOT_TABS = [('pilot', 'Pilot')] + [('command', 'Helm') if t[0] == 'helm' else t
+PILOT_TABS = [('pilot', 'Pilot')] + [('command', 'Drive') if t[0] == 'drive' else t
                                      for t in TABS if t[0] != 'cockpit']
 CONSOLES = {CONSOLE: TABS, PILOT_CONSOLE: PILOT_TABS}
 

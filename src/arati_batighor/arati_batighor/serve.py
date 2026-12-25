@@ -38,7 +38,7 @@ from arati_batighor.pin import pin, share, web_dir
 _NAME = re.compile(r'^[A-Za-z0-9_-]+$')
 # The Host header becomes the bridge address the app connects to. Any value but
 # a host name or address with an optional port is refused: a forged Host would
-# point a browser's helm at another machine's bridge.
+# point a browser's verbs at another machine's bridge.
 _HOST = re.compile(r'^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])'
                    r'(?::[0-9]{1,5})?$')
 # Read only, and fetched by the desktop app from a page that is a file, which

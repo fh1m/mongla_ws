@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from arati_batighor import views
-from arati_batighor.seat import CAMERAS
+from arati_batighor.crew import CAMERAS
 
 
 def test_every_committed_layout_is_what_the_table_generates():
@@ -196,7 +196,7 @@ def test_the_pilot_console_starts_on_pilot_and_repeats_nothing_vitals_shows():
 
 
 def test_every_console_carries_a_strip_above_its_tabs():
-    """The strip marks the tabs and reports this screen's lag to the helm,
+    """The strip marks the tabs and reports this screen's lag to Kutum,
     which sets the shared video for the slowest screen. The pilot console
     first shipped without one: no tab marks, and its lag never reported."""
     for name in views.CONSOLES:
@@ -316,7 +316,7 @@ def _vehicle_aspect():
 
 
 CAMERA_ASPECT = _vehicle_aspect()
-CONTROL_PX = 600                      # keys, helm, command, mission and a few log lines
+CONTROL_PX = 600                      # keys, name, command, mission and a few log lines
 
 
 def _boxes(node, w, h, out):

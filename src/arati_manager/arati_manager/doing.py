@@ -1,7 +1,7 @@
 """What the vehicle is doing: every verb the manager takes, as it starts and as it ends.
 
 Every goal reaches the board through `/arati/move`, whoever sent it: a
-mission, the CLI, the deck or a browser through the helm. An operator could
+mission, the CLI, the deck or a browser through Batighor. An operator could
 see a goal's feedback but not the goal itself: the bridge relays topics, not
 actions, so Batighor showed a pixel error with no verb, no target and no
 outcome behind it. The manager publishes this record on `/arati/doing`

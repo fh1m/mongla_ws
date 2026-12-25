@@ -54,7 +54,7 @@ what they saw before.
 What is deliberately unchanged
 ------------------------------
 The node NAMES (`arati_detector_forward` / `arati_detector_downward`), every
-topic, and every parameter. Missions, `ClassRef`, `vision_state`, the helm's
+topic, and every parameter. Missions, `ClassRef`, `vision_state`, Batighor's
 `SetParameters` calls and the `active_camera` latch all address the
 detector by node name, so collapsing the two into one node would have been a
 much larger change for no benefit. Two nodes in one process is the smaller

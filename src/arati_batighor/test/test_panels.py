@@ -1,4 +1,4 @@
-"""Our panels reach every browser from Kutum, and say the helm's own words.
+"""Our panels reach every browser from Kutum, and say operate.py's own words.
 
 Lichtblick's side of each shape is its 1.30.0 source, `api/extensions/` and
 `providers/ExtensionCatalogProvider/utils.ts`; the bundle switch is the line
@@ -18,10 +18,10 @@ from pathlib import Path
 
 import pytest
 
-from arati_batighor import panels, seat, serve
+from arati_batighor import crew, panels, serve
 
 PANELS = Path(__file__).resolve().parents[1] / 'panels'
-HELM_JS = (PANELS / 'control' / 'extension.js').read_text()   # the Control Center
+CONTROL_JS = (PANELS / 'control' / 'extension.js').read_text()   # the Control Center
 SWITCH = b'const r={apiUrl:void 0,version:"1.30.0",devWorkspace:""};'
 # The panels' tests run their JavaScript in node; CI's Humble image has node 12,
 # older than the syntax the panels use, so they run on the dev box.
@@ -75,7 +75,7 @@ def test_a_release_that_moved_the_switch_is_refused_not_half_served(tmp_path):
             panels.api_bundle(web)
 
 
-def test_the_workspace_lists_the_helm_and_hands_over_its_foxe(kutum):
+def test_the_workspace_lists_the_control_center_and_hands_over_its_foxe(kutum):
     _, _, body = _get(kutum + '/api/workspaces/arati/extensions')
     listed = json.loads(body)['data']
     assert [e['id'] for e in listed] == ['arati.batighor-calibrate', 'arati.batighor-control',
@@ -108,7 +108,7 @@ def test_every_verb_reaches_the_panel_with_its_fields_and_types():
 
 
 def test_a_changed_panel_is_a_new_version_so_a_browser_fetches_it(tmp_path):
-    d = tmp_path / 'helm'
+    d = tmp_path / 'control'
     d.mkdir()
     (d / 'extension.js').write_text('a')
     v1 = panels.foxe(d)[0]['version']
@@ -121,30 +121,30 @@ def test_kutum_refuses_a_browser_writing_to_the_workspace(kutum):
         assert _get(kutum + '/api/workspaces/arati/extension', m)[0] == 403
 
 
-def test_the_panel_says_the_helms_own_words():
-    """One truth: the panel's copies of the helm's names are the helm's."""
-    from arati_batighor import helm
-    helm_src = Path(helm.__file__).read_text()
-    for op in set(re.findall(r'call\("(\w+)"', HELM_JS)):
-        assert f"op == '{op}'" in helm_src, op
-    anyone = re.search(r'const ANYONE = \[([^\]]*)\]', HELM_JS).group(1)
-    assert set(re.findall(r'"(\w+)"', anyone)) == seat.ANYONE
-    assert set(re.findall(r'confirms\.push\("(\w+)"\)', HELM_JS)) == seat.ARM_CONFIRMS
-    for topic in re.findall(r'"(/arati/[\w/]+)"', HELM_JS):
-        assert f"'{topic}'" in helm_src or topic == '/arati/state', topic
+def test_the_panel_says_the_nodes_own_words():
+    """One truth: the panel's copies of names are operate.py's."""
+    from arati_batighor import operate
+    operate_src = Path(operate.__file__).read_text()
+    for op in set(re.findall(r'call\("(\w+)"', CONTROL_JS)):
+        assert f"op == '{op}'" in operate_src, op
+    anyone = re.search(r'const ANYONE = \[([^\]]*)\]', CONTROL_JS).group(1)
+    assert set(re.findall(r'"(\w+)"', anyone)) == crew.ANYONE
+    assert set(re.findall(r'confirms\.push\("(\w+)"\)', CONTROL_JS)) == crew.ARM_CONFIRMS
+    for topic in re.findall(r'"(/arati/[\w/]+)"', CONTROL_JS):
+        assert f"'{topic}'" in operate_src or topic == '/arati/state', topic
 
 
 def test_the_main_layout_carries_the_control_center():
     layout = json.loads((PANELS.parent / 'layouts' / 'arati_layout.json').read_text())
     assert 'arati.batighor.ControlCenter!control' in layout['configById']
     assert 'arati.batighor.ControlCenter!control' in json.dumps(layout['layout'])
-    assert re.search(r'^  ControlCenter: \[', HELM_JS, re.M) and 'registerPanel({ name, initPanel' in HELM_JS
-    assert 'ControlCenter: "Control Center"' in HELM_JS and 'setDefaultPanelTitle(TITLE[kind])' in HELM_JS
+    assert re.search(r'^  ControlCenter: \[', CONTROL_JS, re.M) and 'registerPanel({ name, initPanel' in CONTROL_JS
+    assert 'ControlCenter: "Control Center"' in CONTROL_JS and 'setDefaultPanelTitle(TITLE[kind])' in CONTROL_JS
 
 
 def test_stop_surface_and_disarm_are_first_and_never_scroll_away():
-    """In a small window the helm card above them pushed STOP below the fold."""
-    cards = re.findall(r'card\(box, "([^"]+)"(?:, [^,)]*)?(?:, "(\w+)")?\)', HELM_JS)
+    """In a small window the name's card above them pushed STOP below the fold."""
+    cards = re.findall(r'card\(box, "([^"]+)"(?:, [^,)]*)?(?:, "(\w+)")?\)', CONTROL_JS)
     assert cards[0] == ('anyone, one press', 'pinned'), cards
     css = (PANELS.parent / 'theme' / 'batighor.css').read_text()
     pinned = re.search(r'\.mb section\.pinned\{([^}]*)\}', css)
@@ -156,18 +156,18 @@ CALIBRATE_JS = (PANELS / 'calibrate' / 'extension.js').read_text()
 
 
 def test_the_calibrate_panel_says_the_calibration_nodes_own_words():
-    """Its buttons are the node's ops, sent through the helm's one op for them,
+    """Its buttons are the node's ops, sent through operate.py's one op for them,
     and it reads the topic the node publishes."""
-    from arati_batighor import helm
+    from arati_batighor import operate
     from arati_vision.calibration import calibrate_node
     sent = set(re.findall(r'call\("(\w+)"', CALIBRATE_JS))
     steps = re.search(r'const STEPS = \[([^\]]*)\]', CALIBRATE_JS).group(1)
     sent |= set(re.findall(r'"(\w+)"', steps))
     assert sent == set(calibrate_node.OPS)
     assert 'op: "calibrate"' in CALIBRATE_JS
-    assert "op == 'calibrate'" in Path(helm.__file__).read_text()
+    assert "op == 'calibrate'" in Path(operate.__file__).read_text()
     assert f'"{calibrate_node.NS}/state"' in CALIBRATE_JS
-    assert 'readName()' in CALIBRATE_JS and 'readName()' in HELM_JS   # one name per browser
+    assert 'readName()' in CALIBRATE_JS and 'readName()' in CONTROL_JS   # one name per browser
 
 
 def test_the_calibrate_layout_draws_the_overlay_on_the_calibration_camera():
@@ -199,7 +199,7 @@ INSTRUMENTS_JS = (PANELS / 'instruments' / 'extension.js').read_text()
 
 def _instruments():
     """name -> its topics, as the table declares them (CAMERAS expanded)."""
-    from arati_batighor.seat import CAMERAS
+    from arati_batighor.crew import CAMERAS
     out = {}
     for name, body in re.findall(r'^  (\w+): \{\n(.*?)^  \},$', INSTRUMENTS_JS, re.M | re.S):
         topics = re.search(r'topics: (\[.*?\]|[A-Z_]+),\n', body, re.S).group(1)
@@ -413,13 +413,13 @@ def test_every_stage_names_a_switch_bringup_takes():
         assert value == 'true' and f"'{name}'" in bringup, (stage, switch)
 
 
-def test_the_vehicle_panel_calls_a_mission_running_as_the_helm_does():
-    """One silence for "no mission", in the helm and on the operator's screen."""
+def test_the_vehicle_panel_calls_a_mission_running_as_the_node_does():
+    """One silence for "no mission", in the node and on the operator's screen."""
     import pathlib
-    from arati_batighor import helm
+    from arati_batighor import operate
     js = (pathlib.Path(__file__).resolve().parents[1] / 'panels' / 'instruments' / 'extension.js').read_text()
     (limit,) = re.findall(r'const MISSION_ALIVE_S = ([0-9.]+);', js)
-    assert float(limit) == helm.MISSION_ALIVE_S
+    assert float(limit) == operate.MISSION_ALIVE_S
     # Every instrument that says a mission runs uses that one constant.
     uses = re.findall(r'ageS\(s\.aliveAt\) < ([\w.]+)', js)
     assert len(uses) >= 2 and set(uses) == {'MISSION_ALIVE_S'}, uses
@@ -430,7 +430,7 @@ def test_what_an_unset_setting_means_is_the_detectors_own_default():
     calls the default is the one the detector declares."""
     import pathlib
     import re as _re
-    from arati_batighor.seat import TUNABLE
+    from arati_batighor.crew import TUNABLE
     root = pathlib.Path(__file__).resolve().parents[2]
     js = (root / 'arati_batighor' / 'panels' / 'control' / 'extension.js').read_text()
     setup = (root / 'arati_vision' / 'arati_vision' / 'detector_setup.py').read_text()
@@ -618,12 +618,12 @@ def test_a_panel_that_mounts_late_is_handed_what_came_before_at_its_own_age():
 
 
 @NEEDS_NODE
-def test_the_pilot_keeps_the_helm_while_another_view_is_open():
+@pytest.mark.parametrize('kept', ['ana', ''])
+def test_an_operator_stays_here_while_another_view_is_open(kept):
     """Opening another view unmounts the Control Center. A beat kept in the
-    panel stopped with it, the pilot lost the helm 3 s later and the helm
-    stopped the verb they had sent (seen in the desktop app). The beat
-    belongs to the page: it goes on after the panel is gone, and stops when
-    the helm answers that this browser is no longer the pilot."""
+    panel stopped with it, and 3 s later the verb its operator had sent was
+    cancelled (seen in the desktop app). The beat belongs to the page: it goes
+    on after the panel is gone. With no name kept there is nobody to beat for."""
     import json as _json
     import subprocess as _sp
     shim = ('function E(t){return{t,className:"",style:{},dataset:{},kids:[],value:t==="select"?"go":"",checked:false,'
@@ -631,35 +631,32 @@ def test_the_pilot_keeps_the_helm_while_another_view_is_open():
             'setAttribute(){},addEventListener(){},querySelectorAll(){return[]},querySelector(){return null},'
             'classList:{toggle(){}},options:[]}}'
             'const document={createElement:E,querySelector:()=>true,head:{append(){}}};'
-            'const localStorage={getItem:()=>"ana",setItem(){}};'
+            f'const localStorage={{getItem:()=>"{kept}",setItem(){{}}}};'
             'const timers=[];globalThis.setInterval=(f)=>{timers.push(f);return timers.length};'
             'globalThis.clearInterval=(i)=>{timers[i-1]=()=>{}};')
     pre = ('const module={exports:{}};const CAMERAS=["forward"],'
            'VERBS={go:{help:"",fields:{},defaults:{}}},TUNABLE={},THEME_CSS="";')
     # Lichtblick's own words for a call from an unmounted panel (its
     # PanelExtensionAdapter); the Status strip stands for the panel that stays.
-    probe = ('\nconst calls=[]; let answer="pilot", gone=false;'
-             'const reply=(who)=>(s,r)=>{calls.push(who);return Promise.resolve({ok:true,message:answer})};'
+    probe = ('\nconst calls=[]; let gone=false;'
+             'const reply=(who)=>(s,r)=>{calls.push(who+":"+r.op+":"+r.who);return Promise.resolve({ok:true,message:"here"})};'
              'const ctx={panelElement:{append(){}},subscribe(){},watch(){},'
              ' callService:(s,r)=>gone?Promise.reject(new Error("Service call after panel was unmounted"))'
              '  :reply("control")(s,r)};'
              'module.exports.activate({registerPanel:({initPanel})=>{'
              ' const off=initPanel(ctx); if(off) off();'
-             ' ctx.onRender({currentFrame:[{topic:"/arati/batighor/helm_state",'
-             '  message:{data:JSON.stringify({pilot:"ana"})}}]},()=>{});'
+             ' ctx.onRender({currentFrame:[{topic:"/arati/batighor/operate_state",'
+             '  message:{data:JSON.stringify({here:["ana"]})}}]},()=>{});'
              ' gone=true;}});'                              # another view opens
              'mount({panelElement:{append(){}},callService:reply("status")});'
              'const tick=async()=>{for(const f of timers)f(); await new Promise(r=>setTimeout(r,0));};'
-             '(async()=>{await tick();await tick();const while_pilot=calls.length;'
-             ' answer="watching"; await tick(); await tick(); await tick();'
-             ' process.stdout.write(JSON.stringify([while_pilot, calls.length, calls]));})();')
-    js = pre + shim + (PANELS / 'common.js').read_text() + HELM_JS + probe
+             '(async()=>{await tick();await tick();'
+             ' process.stdout.write(JSON.stringify(calls));})();')
+    js = pre + shim + (PANELS / 'common.js').read_text() + CONTROL_JS + probe
     out = _sp.run(['node', '-'], input=js, capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
-    while_pilot, total, who = _json.loads(out.stdout)
-    assert while_pilot == 2, 'the beat goes on after the panel is gone'
-    assert set(who) == {'status'}, 'through a panel that is still mounted'
-    assert total == 3, 'and stops on the first answer that is not "pilot"'
+    # Through a panel that is still mounted, once a tick.
+    assert _json.loads(out.stdout) == (['status:heartbeat:ana'] * 2 if kept else [])
 
 
 @NEEDS_NODE
@@ -674,7 +671,7 @@ def test_a_calibration_button_outlives_the_states_that_follow_it():
             'setAttribute(){},addEventListener(){},querySelector(){return null}}}'
             'globalThis.Node=function(){};'
             'const document={createElement:E,querySelector:()=>true,head:{append(){}}};'
-            'const localStorage={getItem:()=>"ana",setItem(){}};')
+            f'const localStorage={{getItem:()=>"{kept}",setItem(){{}}}};')
     pre = 'const module={exports:{}};const THEME_CSS="";'
     probe = ('\nconst ctx={panelElement:{append(){}},subscribe(){},watch(){},callService(){}};'
              'const lib=[{file:"pi_downward_water.yaml",medium:"water",width:640,height:480,'
@@ -748,7 +745,7 @@ def test_the_strip_measures_lag_from_the_states_own_stamp():
     seconds old, so an arrival-gap check reads fresh while the operator looks
     at the past. The lag is arrival minus the state's own stamp, minus the
     least of that over the last minute, so the two clocks' offset cancels.
-    Over 0.5 s it warns, over 2 s it is an error; the helm's video scale is
+    Over 0.5 s it warns, over 2 s it is an error; the video scale is
     shown beside it."""
     import json as _json
     import subprocess as _sp
@@ -875,7 +872,7 @@ def test_a_failed_safety_verb_never_reads_like_one_that_took():
           .replace('module.exports = {', 'const _x = {', 1)
           + '\nconst f=(e)=>logLine(JSON.stringify({t:0,operator:"ana",...e})).text.slice(10);'
           + 'process.stdout.write(JSON.stringify([f({event:"disarm ended",ok:false,message:"no heartbeat"}),'
-          + 'f({event:"disarm ended",ok:true,message:"disarmed"}),f({event:"pilot ana went silent"})]));'
+          + 'f({event:"disarm ended",ok:true,message:"disarmed"}),f({event:"ana is away: silent for 3 s"})]));'
           + 'process.exit(0);')
     pre = 'const module={exports:{}};const VERBS={},TUNABLE={},THEME_CSS="";'
     out = _sp.run(['node', '-'], input=pre + (PANELS / 'common.js').read_text() + js,
@@ -884,7 +881,7 @@ def test_a_failed_safety_verb_never_reads_like_one_that_took():
     bad, good, plain = _json.loads(out.stdout)
     assert 'FAILED: no heartbeat' in bad
     assert 'FAILED' not in good and good.endswith('disarm ended: disarmed')
-    assert plain.endswith('pilot ana went silent')
+    assert plain.endswith('ana is away: silent for 3 s')
 
 
 @NEEDS_NODE

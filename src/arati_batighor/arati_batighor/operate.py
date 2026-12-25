@@ -1,45 +1,43 @@
-"""The helm: the one way a browser drives the vehicle, and the log of who did.
+"""How a browser drives the vehicle, and the log of who did what.
 
-    ros2 run arati_batighor helm             # bringup starts it with batighor:=true
+    ros2 run arati_batighor operate          # bringup starts it with batighor:=true
 
-Serves `/arati/batighor/helm` (`arati_interfaces/srv/Helm`). An operator's
-browser calls it through `foxglove_bridge`, which relays service calls and
-cannot tell browsers apart, so each request carries the name its operator
-typed. The rules of the token are `seat.py`; this node adds the vehicle:
+Serves `/arati/batighor/operate` (`arati_interfaces/srv/Operate`). A browser calls it through
+`foxglove_bridge`, which relays service calls and cannot tell browsers apart, so each request carries the
+name its operator typed. Who may do what is `crew.py`: everyone with a name drives. This node adds the
+vehicle:
 
   * a verb is checked against `arati_control/commands.py` -- the verb must
     exist and every field must be one of that verb's own, of the right type --
     and only then sent to `/arati/move` without waiting on it;
   * a mission is started as `mission <name>` in its own process group, so
     `abort` reaches it the way Ctrl-C would (it cancels, stops and disarms);
-  * when the pilot goes silent, a motion verb they sent by hand is cancelled
-    by its own goal handle, including a delayed acceptance after lease expiry.
-    Another operator's `surface`, `stop` or `disarm` is left to finish. A mission is not stopped: a dropped laptop must not
+  * when a browser goes silent, a motion verb its operator sent by hand is cancelled by its own
+    goal handle, also when the manager accepts it only after that. Anyone else's verbs, and `surface`,
+    `stop` or `disarm`, are left to finish. A mission is not stopped: a dropped laptop must not
     end a run the vehicle is flying by itself;
-  * `tune` sets one of a detector's live settings (`seat.TUNABLE`) for any
-    named operator while no mission runs, and `camera` makes one camera the
-    live one for the pilot -- the same operation as the DSL's `use_camera`:
+  * `tune` sets one of a detector's live settings (`crew.TUNABLE`) while no mission runs, and `camera`
+    makes one camera the live one -- the same operation as the DSL's `use_camera`:
     the latched `/arati/vision/active_camera`, the other detector paused.
     The bridge gives browsers no parameter access of their own
     (`launch/batighor.launch.py`, BRIDGE_LIMITS), so these are the only way;
   * `link` takes one browser's queueing lag and sets the cameras' viewer
     stream by `link.py`'s policy: halved while any browser lags, stepped back
-    after a calm spell. Anyone, named or not: it drives nothing, and the
+    after a calm spell. Named or not: it drives nothing, and the
     pictures are what starve the vehicle's state on a slow link;
   * `record` starts or stops a recording from the Recording tab, or ticks a
-    mission's blackbox (`recording.py`), for any named operator, a mission
-    running or not: recording drives nothing, and a run is what it is for;
+    mission's blackbox (`recording.py`), a mission running or not: recording drives nothing,
+    and a run is what it is for;
   * `calibrate` passes one op to a running calibration
-    (`arati_vision/calibration/calibrate_node.py`), by the same rule as
-    `tune`: any named operator, never during a mission.
+    (`arati_vision/calibration/calibrate_node.py`), by the same rule as `tune`.
 
 The terminal is trusted and does not come here (owner, 2026-11-12): `arati`,
 a mission started in a shell and the TUI send to `/arati/move` directly.
 
-Publishes `/arati/batighor/helm_state` (latched JSON: pilot, asker, mission,
+Publishes `/arati/batighor/operate_state` (latched JSON: who is here, the mission,
 the live camera and each detector's settings, read once a second)
-and `/arati/batighor/log` (one JSON line per request and per change of
-pilot), and appends the same lines to `~/.arati/batighor/helm.log`.
+and `/arati/batighor/log` (one JSON line per request and per arrival or
+departure), and appends the same lines to `~/.arati/batighor/operate.log`.
 """
 from __future__ import annotations
 
@@ -63,13 +61,13 @@ from rcl_interfaces.msg import ParameterType, ParameterValue
 from rcl_interfaces.srv import GetParameters, SetParameters
 from std_msgs.msg import String
 
+from arati_batighor.crew import ANYONE, CAMERAS, TUNABLE, Crew, Verdict
 from arati_batighor.link import StreamGovernor
 from arati_batighor.recording import Recorder, Refused, set_blackbox
-from arati_batighor.seat import ANYONE, CAMERAS, TUNABLE, Seat, Verdict
 from arati_interfaces.action import Move
-from arati_interfaces.srv import Helm
+from arati_interfaces.srv import Operate
 
-LOG_PATH = Path.home() / '.arati' / 'batighor' / 'helm.log'
+LOG_PATH = Path.home() / '.arati' / 'batighor' / 'operate.log'
 MISSION_ALIVE_S = 1.5     # the runner beats /arati/mission_alive at 2 Hz
 # Read, never set here: `paused` is the camera's, `models` the registry
 # `active_model` picks from (the panel offers its keys).
@@ -174,7 +172,7 @@ def build_goal(cmd: str, fields_json: str):
             if not isinstance(value, str):
                 return None, f'{name} must be text'
         else:
-            return None, f'{name} cannot be set from the helm ({kind})'
+            return None, f'{name} cannot be set from here ({kind})'
         setattr(goal, name, value)
         given.append(name)
     goal.set_fields = given
@@ -184,7 +182,7 @@ def build_goal(cmd: str, fields_json: str):
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
 # A viewer opened after the events (every fresh browser) would show an empty log
-# card while helm.log held days of them. foxglove_bridge hands a new subscriber
+# card while operate.log held days of them. foxglove_bridge hands a new subscriber
 # ONE latched message, so the history travels as one: the last HISTORY_LINES
 # lines as a JSON array on LOG_TAIL, re-latched on every entry.
 HISTORY_LINES = 200
@@ -192,7 +190,7 @@ LIST_CMD = ['ros2', 'run', 'arati_planner', 'mission', '--list']
 LIST_TIMEOUT_S = 30.0
 # The deck's missions folder is looked at this often, and listed again only
 # when a file in it was added, removed or saved: a mission made with
-# `mission --new` mid-session is in the Helm and Recording tabs within
+# `mission --new` mid-session is in the Drive and Recording tabs within
 # seconds, without a restart (bench, 2026-12-18). A stat per file, no process.
 DECK_LOOK_S = 3.0
 
@@ -212,23 +210,23 @@ def deck_signature(folder: Path) -> tuple:
 LIST_JOIN_S = 5.0
 LOG_TAIL = '/arati/batighor/log_tail'
 
-class HelmNode(Node):
+class OperateNode(Node):
     def __init__(self, log_path=None):
-        super().__init__('batighor_helm')
+        super().__init__('batighor_operate')
         self.log_path = Path(log_path) if log_path else LOG_PATH
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self._last_state = ''
-        self.seat = Seat()
+        self.crew = Crew()
         self.move = ActionClient(self, Move, '/arati/move')
         self.hand_goals = {}            # goal id -> (operator, cmd)
-        self._hand_handles = {}         # goal id -> (handle, lease generation)
-        self._pending_hand = {}         # acceptance future -> (operator, cmd, lease)
-        self._cancelled_hand = set()    # one cancellation per departed lease
+        self._hand_handles = {}         # goal id -> (handle, the sender's visit)
+        self._pending_hand = {}         # acceptance future -> (operator, cmd, visit)
+        self._cancelled_hand = set()    # each is cancelled once
         self.mission = None             # (name, operator, Popen)
         self.recorder = Recorder()
         self.mission_heard = ('', 0.0)  # (name, monotonic)
         self.pub_state = self.create_publisher(
-            String, '/arati/batighor/helm_state', LATCHED)
+            String, '/arati/batighor/operate_state', LATCHED)
         self.pub_log = self.create_publisher(String, '/arati/batighor/log', 50)
         self.pub_tail = self.create_publisher(String, LOG_TAIL, LATCHED)
         self._record = threading.Lock()     # `_log` runs on the list thread as well
@@ -236,7 +234,7 @@ class HelmNode(Node):
         self.pub_tail.publish(String(data=json.dumps(self._tail)))
         self.create_subscription(String, '/arati/mission_alive',
                                  self._on_mission_alive, 10)
-        self.create_service(Helm, '/arati/batighor/helm', self._on_request)
+        self.create_service(Operate, '/arati/batighor/operate', self._on_request)
         from geometry_msgs.msg import Twist
         self.create_subscription(Twist, TELEOP_TOPIC, self._on_teleop, 10)
         self._teleop_said = 0.0
@@ -249,7 +247,7 @@ class HelmNode(Node):
         self._closing = threading.Event()
         self._list_proc = None
         self._list_thread = threading.Thread(target=self._list_missions, daemon=True,
-                                             name='helm-mission-list')
+                                             name='operate-mission-list')
         self._list_thread.start()
         # The detectors: their settings, read once a second, and the camera.
         self.tuning = {}                # camera -> {setting: value}
@@ -262,7 +260,7 @@ class HelmNode(Node):
         self.create_subscription(String, ACTIVE_CAMERA,
                                  lambda m: setattr(self, 'camera', m.data), LATCHED)
         self.create_timer(1.0, self._poll)
-        self._calibration = self.create_client(Helm, CALIBRATION_OP)
+        self._calibration = self.create_client(Operate, CALIBRATION_OP)
         # The viewers' video (link.py): each camera node found by who
         # publishes its stream, its own rate read once as the top.
         self.link = StreamGovernor()
@@ -285,17 +283,15 @@ class HelmNode(Node):
         except OSError:
             return []
 
-    def _flush_seat(self):
-        for what in self.seat.events:
+    def _flush_crew(self):
+        for what in self.crew.events:
             self._log(event=what)
-        self.seat.events.clear()
+        self.crew.events.clear()
 
     def _on_teleop(self, msg):
-        """Refuse legacy anonymous pad messages; a seat is not a sender ID.
+        """Refuse an anonymous pad: a Twist does not say who sent it, so nobody's silence could stop it.
 
-        Kept as a diagnostic sink for old saved layouts/direct publishers.
-        Named Command/Control Center requests use the Helm service and pass
-        the ordinary seat checks. An anonymous Twist cannot inherit a pilot.
+        Kept so that an old saved layout is told why nothing moves.
         """
         step = teleop_step(msg.linear.x, msg.angular.z)
         if step is None:
@@ -304,7 +300,7 @@ class HelmNode(Node):
         if now - self._teleop_said > TELEOP_SAY_S:
             self._teleop_said = now
             self._log(event='anonymous pad refused: no operator identity; use '
-                            'the named Command or Control Center panel through Helm',
+                            'the Drive tab',
                       ok=False)
 
     def _mission_running(self) -> str:
@@ -317,9 +313,7 @@ class HelmNode(Node):
 
     def _publish_state(self, force=False):
         state = json.dumps({
-            'pilot': self.seat.pilot, 'asker': self.seat.requester,
-            'answer_by': round(self.seat.request_deadline - time.monotonic(), 1)
-            if self.seat.requester else None,
+            'here': sorted(self.crew.here),
             'mission': self._mission_running(),
             'missions': self.missions,
             'camera': self.camera,
@@ -336,11 +330,11 @@ class HelmNode(Node):
     def _on_request(self, req, res):
         # Every request is answered. A raise here (no `ros2` on PATH, an
         # unwritable log folder, arati_vision absent) left the browser with
-        # no reply and could take the helm, and the pilot's seat, down with it.
+        # no reply and could take this node down with it.
         try:
             return self._handle(req, res)
         except Exception as exc:   # noqa: BLE001 -- the reply is the report
-            res.ok, res.message = False, f'{req.op} failed in the helm: {type(exc).__name__}: {exc}'
+            res.ok, res.message = False, f'{req.op} failed: {type(exc).__name__}: {exc}'
             try:
                 self._log(operator=req.who.strip(), op=req.op, cmd=req.cmd,
                           ok=False, message=res.message)
@@ -350,17 +344,11 @@ class HelmNode(Node):
 
     def _handle(self, req, res):
         now = time.monotonic()
-        self._expire_pilot()
-        previous = self.seat.generation
         who, op = req.who.strip(), req.op
+        # Every request but a lag report says its operator is there.
+        heard = self.crew.heard(who, now) if op != 'link' else None
         if op == 'heartbeat':
-            v = self.seat.heartbeat(who, now)
-        elif op == 'request':
-            v = self.seat.request(who, now)
-        elif op == 'give':
-            v = self.seat.give(who, now)
-        elif op == 'release':
-            v = self.seat.release(who, now)
+            v = heard
         elif op == 'command':
             v = self._command(who, req.cmd, req.fields_json, list(req.confirms))
         elif op == 'mission':
@@ -379,8 +367,7 @@ class HelmNode(Node):
             v = self._link(req.fields_json)
         else:
             v = Verdict(False, f'unknown op {op!r}')
-        if self.seat.generation != previous:
-            self._cancel_departed_hands()
+        self._cancel_departed_hands()
         res.ok, res.message = v.ok, v.message
         # A beat and a lag report come every second or two from every browser;
         # only what they change is logged.
@@ -388,13 +375,12 @@ class HelmNode(Node):
             self._log(operator=who, op=op, cmd=req.cmd, fields=req.fields_json,
                       mission=req.mission, confirms=list(req.confirms),
                       ok=v.ok, message=v.message)
-        self._flush_seat()
+        self._flush_crew()
         self._publish_state()
         return res
 
     def _command(self, who, cmd, fields_json, confirms):
-        self._expire_pilot()
-        v = self.seat.may_send(who, cmd, confirms)
+        v = self.crew.may_send(who, cmd, confirms)
         if not v.ok:
             return v
         goal, why = build_goal(cmd, fields_json)
@@ -403,12 +389,12 @@ class HelmNode(Node):
         if not self.move.server_is_ready():
             return Verdict(False, 'the manager is not answering /arati/move')
         fut = self.move.send_goal_async(goal)
-        lease = self.seat.generation
-        self._pending_hand[fut] = (who, cmd, lease)
-        fut.add_done_callback(lambda f: self._accepted(f, who, cmd, lease))
+        visit = self.crew.visit(who)
+        self._pending_hand[fut] = (who, cmd, visit)
+        fut.add_done_callback(lambda f: self._accepted(f, who, cmd, visit))
         return Verdict(True, f'{cmd} sent to the manager (it may still refuse it: see the log)')
 
-    def _accepted(self, fut, who, cmd, lease):
+    def _accepted(self, fut, who, cmd, visit):
         self._pending_hand.pop(fut, None)
         try:
             handle = fut.result()
@@ -419,17 +405,15 @@ class HelmNode(Node):
             self._log(operator=who, event=f'{cmd} was refused by the manager')
             return
         # Keyed by the goal's id: a ClientGoalHandle is not hashable, and
-        # keyed by the handle this table stayed empty, so a silent pilot's
-        # running verb was never followed by stop (test_helm_node).
+        # keyed by the handle this table stayed empty, so a silent operator's
+        # running verb was never followed by stop (test_operate_node).
         key = bytes(handle.goal_id.uuid)
         self.hand_goals[key] = (who, cmd)
-        self._hand_handles[key] = (handle, lease)
+        self._hand_handles[key] = (handle, visit)
         handle.get_result_async().add_done_callback(
             lambda r: self._finished(key, r))
-        # The manager may accept after the final heartbeat expires, or after
-        # a transfer and a return to the same named pilot. The captured lease
-        # identifies that dispatch; today's pilot name cannot revive it.
-        self._expire_pilot()
+        # The manager may accept after the last heartbeat expired, or after its sender went away and
+        # came back: the visit it was sent on says so, where the name alone would not.
         self._cancel_departed_hands()
 
     def _finished(self, key, fut):
@@ -519,11 +503,11 @@ class HelmNode(Node):
         self._list_thread.join(timeout=LIST_JOIN_S)
         if self._list_thread.is_alive():
             # Cannot publish (closing is set), but say it rather than hide it.
-            print('helm: mission-list worker did not stop', file=sys.stderr)
+            print('operate: mission-list worker did not stop', file=sys.stderr)
         return super().destroy_node()
 
     def _start_mission(self, who, name):
-        v = self.seat.may_send(who, 'mission')
+        v = self.crew.may_send(who, 'mission')
         if not v.ok:
             return v
         if not re.fullmatch(r'[A-Za-z0-9_]+', name or ''):
@@ -533,8 +517,8 @@ class HelmNode(Node):
         running = self._mission_running()
         if running:
             return Verdict(False, f'mission {running} is already running')
-        # The child keeps its own copy of the file; the helm's is closed here,
-        # or every run would hold one descriptor open for the helm's life.
+        # The child keeps its own copy of the file; this one is closed here,
+        # or every run would hold one descriptor open for this node's life.
         with open(self.log_path.parent / f'mission_{time.time_ns()}_{name}.log', 'w') as out:
             proc = subprocess.Popen(['ros2', 'run', 'arati_planner', 'mission', name],
                                     stdout=out, stderr=subprocess.STDOUT,
@@ -595,7 +579,7 @@ class HelmNode(Node):
                                           f'{r.reason if r is not None else "no answer"}')
 
     def _tune(self, who, target, raw):
-        v = self.seat.may_tune(who, self._mission_running())
+        v = self.crew.may_tune(who, self._mission_running())
         if not v.ok:
             return v
         cam, _, name = (target or '').partition('.')
@@ -611,7 +595,7 @@ class HelmNode(Node):
         return Verdict(True, f'{cam} {name} -> {value!r} sent')
 
     def _camera(self, who, cam):
-        v = self.seat.may_send(who, 'camera')
+        v = self.crew.may_send(who, 'camera')
         if not v.ok:
             return v
         if cam not in CAMERAS:
@@ -681,12 +665,12 @@ class HelmNode(Node):
         hz = round(self.link.rate(s['top']), 2)
         fut = s['set'].call_async(SetParameters.Request(parameters=[param_msg('stream_rate_hz', hz)]))
         if not quiet:
-            fut.add_done_callback(lambda f: self._was_set('helm', path, 'stream_rate_hz', hz, f))
+            fut.add_done_callback(lambda f: self._was_set('batighor', path, 'stream_rate_hz', hz, f))
 
     # -- a calibration ------------------------------------------------
     def _calibrate(self, who, cal_op, fields_json):
         from arati_vision.calibration.calibrate_node import OPS
-        v = self.seat.may_tune(who, self._mission_running())
+        v = self.crew.may_tune(who, self._mission_running())
         if not v.ok:
             return v
         if cal_op not in OPS:
@@ -695,7 +679,7 @@ class HelmNode(Node):
             return Verdict(False, 'no calibration is running (ros2 launch '
                                   'arati_batighor calibrate.launch.py)')
         fut = self._calibration.call_async(
-            Helm.Request(who=who, op=cal_op, fields_json=fields_json or '{}'))
+            Operate.Request(who=who, op=cal_op, fields_json=fields_json or '{}'))
         fut.add_done_callback(lambda f: self._calibrated(who, cal_op, f))
         return Verdict(True, f'calibration {cal_op} sent')
 
@@ -708,27 +692,23 @@ class HelmNode(Node):
                                       f'{res.message if res is not None else "no answer"}',
                   ok=bool(res is not None and res.ok))
 
-    def _expire_pilot(self):
-        if self.seat.tick(time.monotonic()):
-            self._cancel_departed_hands()
-
     def _cancel_departed_hands(self):
+        """Cancel every motion verb whose sender is away, or away since and back."""
+        self.crew.tick(time.monotonic())
         if self._mission_running():
             return
-        for key, (handle, lease) in list(self._hand_handles.items()):
+        for key, (handle, visit) in list(self._hand_handles.items()):
             who, cmd = self.hand_goals.get(key, ('?', '?'))
-            if (cmd in ANYONE or key in self._cancelled_hand
-                    or (lease == self.seat.generation and who == self.seat.pilot)):
+            if cmd in ANYONE or key in self._cancelled_hand or visit == self.crew.visit(who):
                 continue
             self._cancelled_hand.add(key)
-            # Cancel only this dispatch. A new global STOP could interrupt a
-            # watcher's SURFACE or the new pilot's command while this old
-            # goal is still waiting to report its result.
+            # Cancel only this verb: a STOP could interrupt another operator's
+            # while this one is still waiting to report its result.
             try:
                 handle.cancel_goal_async().add_done_callback(
                     lambda f, who=who, cmd=cmd: self._hand_cancelled(f, who, cmd))
             except Exception as exc:
-                self._log(operator=who, event=f'pilot lease ended: {cmd} cancel failed: {exc}',
+                self._log(operator=who, event=f'its sender is away: {cmd} cancel failed: {exc}',
                           ok=False)
 
     def _hand_cancelled(self, fut, who, cmd):
@@ -737,7 +717,7 @@ class HelmNode(Node):
             accepted = bool(response and response.goals_canceling)
         except Exception:
             accepted = False
-        self._log(operator=who, event=f'pilot lease ended: {cmd} cancel '
+        self._log(operator=who, event=f'its sender is away: {cmd} cancel '
                   + ('accepted' if accepted else 'not accepted (goal may have ended)'),
                   ok=accepted)
 
@@ -753,9 +733,8 @@ class HelmNode(Node):
             self._log(operator=who, event=f'mission {name} ended, exit code {proc.returncode}')
         if self.recorder.proc is not None and not self.recorder.running():
             self._log(event=f'recording ended by itself: {self.recorder.ended()}', ok=False)
-        self._expire_pilot()
         self._cancel_departed_hands()
-        self._flush_seat()
+        self._flush_crew()
         self._publish_state()
 
 
@@ -764,7 +743,7 @@ def main(args=None):
     from arati_runtime.params_file import refuse_unknown
     from arati_runtime.spin import spin
     rclpy.init(args=args)
-    node = HelmNode()
+    node = OperateNode()
     try:
         refuse_unknown(node)       # bringup.yaml `nodes:` typos stop here
         node._publish_state(force=True)

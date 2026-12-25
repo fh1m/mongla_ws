@@ -1,4 +1,4 @@
-"""Batighor, the operator center: the bridge, the web app, the overlay and the helm.
+"""Batighor, the operator center: the bridge, the web app, the overlay and the way to drive.
 
     ros2 launch arati_manager bringup.launch.py vision:=true batighor:=true   # the vehicle
     ros2 launch arati_batighor batighor.launch.py                             # beside any stack
@@ -20,7 +20,7 @@ A recorded session, a mission's bag, plays into every view on its own clock:
 Without `bag_clock`, the bridge stamps each message with the wall clock while its
 header carries the recording's time, so every plot that follows the last minute
 by header stamp stays empty (pool session of 2026-12-15, replayed 2026-12-16).
-No manager runs, so the helm's commands reach nothing. Not named `replay`:
+No manager runs, so a browser's verbs reach nothing. Not named `replay`:
 bringup has a `replay` of its own (vision from recorded images), and an included
 launch file sees its parent's arguments.
 """
@@ -37,16 +37,16 @@ from arati_runtime.launch_respawn import respawning
 # browser from another, and its defaults let every one of them call any
 # service, set any node's parameters and publish on any topic -- which with
 # include_hidden reaches /arati/move/_action/send_goal and
-# shield_max_depth_m, past the helm. So a browser calls the helm and nothing
+# shield_max_depth_m, past every check. So a browser calls operate.py and nothing
 # else: it drives, tunes the detectors (not during a mission, owner
-# 2026-11-12) and switches the camera there, by the helm's rules
-# (arati_batighor/seat.py), and it publishes nothing.
-# test_the_bridge_only_lets_a_browser_drive_through_the_helm.
+# 2026-11-12) and switches the camera there, by its rules
+# (arati_batighor/crew.py), and it publishes nothing.
+# test_the_bridge_only_lets_a_browser_drive_through_operate.
 BRIDGE_LIMITS = {
-    # Every driving request carries an operator and passes the Helm seat
-    # check. Anonymous topic publication cannot identify the sending browser.
+    # Every driving request carries its operator's name and passes crew.py's
+    # rules. Anonymous topic publication cannot identify the sending browser.
     'capabilities': ['services', 'connectionGraph', 'assets'],
-    'service_whitelist': ['^/arati/batighor/helm$'],
+    'service_whitelist': ['^/arati/batighor/operate$'],
     'param_whitelist': ['^$'],
     'client_topic_whitelist': ['^$'],
 }
@@ -99,10 +99,10 @@ def generate_launch_description():
     overlay = partial(Node, package='arati_batighor', executable='overlay',
                       name='batighor_overlay', output='screen',
                       parameters=[on_the_recording])
-    # The browsers' helm: the pilot token, tuning, the camera and the command
-    # log (helm.py). The terminal does not need it.
-    helm = partial(Node, package='arati_batighor', executable='helm',
-                   name='batighor_helm', output='screen', parameters=[on_the_recording])
+    # Verbs, missions, tuning and the camera from a browser, and the log of who
+    # asked (operate.py). The terminal does not need it.
+    operate = partial(Node, package='arati_batighor', executable='operate',
+                      name='batighor_operate', output='screen', parameters=[on_the_recording])
     # Photons to thrust: each stage's rate and age where it is seen (chain.py),
     # for the Chain view.
     chain = partial(Node, package='arati_batighor', executable='chain',
@@ -116,7 +116,7 @@ def generate_launch_description():
         *respawning(bridge, 'the Foxglove bridge'),
         *respawning(serve, 'the Batighor web app'),
         *respawning(overlay, 'the Batighor overlay'),
-        *respawning(helm, 'the Batighor helm'),
+        *respawning(operate, 'driving from a browser'),
         *respawning(chain, 'the Batighor chain meter'),
         *respawning(course, 'the Batighor course map'),
     ])

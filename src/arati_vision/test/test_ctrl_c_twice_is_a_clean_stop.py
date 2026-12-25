@@ -57,7 +57,7 @@ def test_the_discovery_finds_the_nodes_that_matter():
     # A glob that found nothing would pass the test below vacuously.
     for rel in ('arati_manager/arati_manager/auv_manager_node.py',
                 'arati_vision/arati_vision/detector_node.py',
-                'arati_batighor/arati_batighor/helm.py',
+                'arati_batighor/arati_batighor/operate.py',
                 'arati_localization/arati_localization/localization_node.py'):
         assert rel in NODES, rel
     for rel in TERMINAL_ONLY:

@@ -340,7 +340,7 @@ def vulkan_flag(drm: Path = Path('/sys/class/drm'), icd_dirs=_ICD_DIRS) -> list[
     Lichtblick builds its WebGL panels again on every tab switch. Through
     ANGLE's default OpenGL backend each shader compile waits, and a switch
     blocked the page for 1.5-4.9 s; on Vulkan, 70-390 ms (measured-bars 105).
-    A blocked page also holds back a STOP press and the helm's heartbeat.
+    A blocked page also holds back a STOP press and the operator's heartbeat.
     Without a Vulkan driver the flag leaves no WebGL at all, so it is given
     only when the kernel's GPU driver has its ICD installed. Mesa installs
     ICDs for GPUs a machine does not have, so a file alone proves nothing;
