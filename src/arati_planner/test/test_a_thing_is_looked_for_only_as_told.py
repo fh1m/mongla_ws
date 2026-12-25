@@ -92,8 +92,8 @@ class Hull(SearchMixin):
     def around(self, name, marked=None):
         return [t for t in self.known if t.name == name]
 
-    def told(self, name):
-        return [t for t in self.on_map if t.name == name]
+    def remembered(self, name):
+        return self.around(name) or [t for t in self.on_map if t.name == name]
 
 
 @pytest.mark.parametrize('bearing', [0, 50, -50, 85, -85, 130, -130, 170])
@@ -210,8 +210,8 @@ class _Knows(SeeMixin):
     def around(self, name, marked=None, timeout=0.5):
         return self.known
 
-    def told(self, name):
-        return self.on_map
+    def remembered(self, name):
+        return self.around(name) or self.on_map
 
     def around_now(self):
         return {'board': self.board}

@@ -30,7 +30,7 @@ class KeepClear:
 
     def __init__(self, arati, widths: dict):
         self.arati, self.widths = arati, {str(k).strip().lower(): float(v) for k, v in widths.items()}
-        self.others = ()                # of this flight alone: the flares that are not its own
+        self.others = ()                # for now alone, and never marked: flares whose turn it is not
         arati.never_touch(self.widths)
         self._told = set()
         arati.clear = self
@@ -57,10 +57,10 @@ class KeepClear:
             return []
         out = []
         for t in got['things']:
-            if t['name'] not in self.widths or not (t['sure'] or t['mark'] == 'avoid'):
+            if t['name'] not in self.widths and t['name'] not in self.others or not (t['sure'] or t['mark'] == 'avoid'):
                 continue
             out.append((t['x_m'], t['y_m']))
-            if t['mark'] != 'avoid' and (got['run'], t['number']) not in self._told:
+            if t['name'] in self.widths and t['mark'] != 'avoid' and (got['run'], t['number']) not in self._told:
                 self._told.add((got['run'], t['number']))
                 self.arati.mark(t['number'], 'avoid')
                 self.arati.log.info(f"[CLEAR] something not to be touched, at {t['x_m']:.1f}, {t['y_m']:+.1f} m "

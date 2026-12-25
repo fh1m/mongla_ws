@@ -64,3 +64,15 @@ def test_a_mark_names_the_run_it_is_for():
     m = _Mission([_thing(4, 'drum', 5.0, 2.0)])
     m.mark(m.around()[0], 'done')
     assert m.sent == [{'run': 3, 'number': 4, 'mark': 'done'}]
+
+
+def test_what_the_board_has_from_afar_is_remembered_until_the_map_is_sure():
+    m = _Mission([_thing(1, 'flare_red', 1.0, 5.0)])
+    m.data = json.dumps({**json.loads(m.data), 'board': {'flare_blue': [10.0, 6.0, 0.4, 2.0, 30], 'flare_yellow': [3.0, 0.0, 0.4, 2.0, 2], 'flare_red': [9.0, 9.0, .1, 1.0, 99]},
+                         'told': [{'name': 'flare_yellow', 'x_m': 1.0, 'y_m': 8.0, 'sd_m': 1.5}]})
+    m.around()
+    (blue,), (red,), (yellow,) = (m.remembered(n) for n in ('flare_blue', 'flare_red', 'flare_yellow'))
+    assert (blue.ahead_m, blue.right_m, blue.hits) == (10.0, 6.0, 30) and (blue.x_m, blue.y_m) == (pytest.approx(-5.0), pytest.approx(12.0))
+    assert red.ahead_m == pytest.approx(3.0) and red.hits == 20             # the map goes before the board
+    assert yellow.hits == 0 and yellow.ahead_m == pytest.approx(6.0)        # two sightings are no place: the pool's map then
+    assert m.remembered('drum_blue') == []
