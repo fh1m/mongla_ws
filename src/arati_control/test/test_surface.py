@@ -171,3 +171,19 @@ def test_a_hull_still_under_the_float_line_has_not_surfaced():
     assert under.success is False
     _, afloat = _run(_FC(depth=-0.03), wait=True, timeout=0.3)
     assert afloat.success is True
+
+
+def test_it_is_not_over_while_the_hull_still_rises(monkeypatch):
+    """The mission disarms next, and a hull cut off under the surface has not broken it."""
+    class Rising(_FC):
+        def get_depth_sample(self):
+            self.depth = min(0.01, self.depth + 0.004)          # 4 cm a second, and out at +1 cm
+            return self.depth, time.monotonic()
+    fc = Rising(depth=-0.12)
+    now = [0.0]
+    monkeypatch.setattr('arati_control.arati.time', type('T', (), {'monotonic': staticmethod(lambda: now[0]), 'sleep': staticmethod(lambda s: now.__setitem__(0, now[0] + s))}))
+    monkeypatch.setattr('arati_control.arati._fresh_depth', lambda board: board.get_depth_sample()[0])
+    m = Arati(fc, log=_Log())
+    m._abort_event.set()                                        # as the action server leaves it when surface breaks into a move
+    res = m.surface()
+    assert res.success and res.final_value == pytest.approx(0.01) and now[0] < 60
