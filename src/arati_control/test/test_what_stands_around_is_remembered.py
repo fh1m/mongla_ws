@@ -49,8 +49,28 @@ def test_four_drums_in_a_row_are_four_places(seed):
     hull.look()
     hull.swim(5.0)
     assert len(hull.sure('drum_red')) == 3 and len(hull.sure('drum_blue')) == 1
-    for x, y in hull.sure():
-        assert min(math.hypot(x - a, y - b) for _, a, b in drums) < 0.3
+    for k in hull.map.things:
+        off = min(math.hypot(k.x - a, k.y - b) for name, a, b in drums if name == k.name)
+        assert not k.sure or off < min(0.6, 3.0 * k.sd), 'halfway to the next is 1 m'
+
+
+def test_a_pole_whose_foot_the_box_misses_is_placed_by_the_way_swum_past_it():
+    """Recorded 2026-12-25: red and yellow read 1.1 to 1.4 times too far in some views, picture after picture, and
+    the map said 5 cm. From two sides the bearings alone tell where it stands."""
+    x, y, hull = 4.0, 3.0, _Hull([])
+
+    def look(pictures, reads):
+        far, line = math.hypot(x - hull.x, y), math.atan2(y, x - hull.x)
+        r = reads * far
+        hull.look(pictures, line, extra=[Sight('flare', hull.x + r * math.cos(line), r * math.sin(line),
+                                               0.03 * r, 0.01 * r, line, r)])
+    look(300, 1.3)                          # ten seconds of standing still, and every picture says the same
+    for _ in range(30):
+        hull.x, hull.way = hull.x + 0.1, hull.way + 0.1
+        look(3, 1.1)
+    (thing,) = [k for k in hull.map.things if k.sure]
+    off = math.hypot(thing.x - x, thing.y - y)
+    assert off < 0.4 and off < 3.0 * thing.sd         # the old one: 0.05 m of doubt
 
 
 def test_a_thing_behind_the_hull_is_still_on_the_map():

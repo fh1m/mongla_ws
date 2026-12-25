@@ -66,8 +66,8 @@ class SeenMixin:
         made = {id(b): make(cam, optics, self.arati.seen.number(b[0]), b) for b in whole}
         # A gate 1.5 m ahead runs out of the picture on every side: it is not missing.
         partly = {b[0] for b in boxes if id(b) not in made or not whole_height(b[2], b[4], float(tall))}
-        self._remember(cam, state, taken, optics, wide, [(b, made[id(b)]) for b in whole
-                                                         if not isinstance(made[id(b)], str)], partly)
+        made.update(self._remember(cam, state, taken, optics, wide, [(b, made[id(b)]) for b in whole
+                                                                     if not isinstance(made[id(b)], str)], partly))
         if not self.fc.keeps_what_is_seen():
             return 'this board does not keep it (revision 27 does)'
         if board_s is None:
@@ -81,20 +81,22 @@ class SeenMixin:
 
     # ---- the map of the run (`arati_control/around.py`)
 
-    def _remember(self, cam, state, taken, optics, wide, found, partly) -> None:
-        """One picture onto the map, laid out from where the hull was when it was taken."""
+    def _remember(self, cam, state, taken, optics, wide, found, partly) -> dict:
+        """One picture onto the map, laid out from where the hull was when it was taken. Returns, by box,
+        what to tell the board instead: the bearing of this picture, and the range to where the thing stands
+        by all of them. One picture's range is long wherever a box ends above a pole's foot."""
         path = getattr(self, '_flow_path', None)
         if path is None:
-            return
+            return {}
         t = time.time() - (time.monotonic() - taken)
         yaw, at = heading_at(self._yaw_history, t), path.at(t)
         if yaw is None or at is None:
-            return
+            return {}
         around, lens, c, d = self._around_map(path), self._lens(cam), math.cos(yaw), math.sin(yaw)
 
         def out(ahead, right):
             return at[0] + c * ahead - d * right, at[1] + d * ahead + c * right
-        eye, sights = out(*lens), []
+        eye, sights, whose = out(*lens), [], []
         for box, s in found:
             name, score = str(box[0]).strip().lower(), float(box[5])
             if s.placed:
@@ -104,12 +106,15 @@ class SeenMixin:
                 line = yaw + s.bearing
                 sights.append(Sight(name, eye[0] + s.range_m * math.cos(line), eye[1] + s.range_m * math.sin(line),
                                     s.sd_2, s.sd_1 * s.range_m, line, s.range_m, score))
+            whose += [(box, s)] * (len(sights) - len(whose))
         # Only a camera that looks ahead says what is missing: what a camera sees of the floor below
         # it depends on the hull's height and lean, and a thing is out of it in a moment.
         half = 0.0 if cam == 'downward' or not wide > 0.0 else min(
             abs(box_bearing(*optics, x, float(optics[1][1][2]))) for x in (0.0, float(wide)))
-        around.picture(taken, sights, at=(*eye, yaw), half_view=half, way=path.length_m, blind=path.blind_s,
+        things = around.picture(taken, sights, at=(*eye, yaw), half_view=half, way=path.length_m, blind=path.blind_s,
                        stream=(cam, state.stream()), partly={str(n).strip().lower() for n in partly})
+        return {id(box): s._replace(range_m=math.hypot(k.x - eye[0], k.y - eye[1]), sd_2=k.sd)
+                for (box, s), k in zip(whose, things) if k.sure and not s.placed}
 
     def _around_map(self, path):
         around = self.__dict__.setdefault('_around', Around())

@@ -234,3 +234,20 @@ def test_a_drum_gone_under_the_picture_is_not_waited_for(monkeypatch, over):
     assert _VisionDSL(hull).over('drum_blue', width=0.6, duration=120).committed
     assert looks[0] > 100 and looks[1:] == [_VisionDSL.LOOK_S]
     assert hull.at == pytest.approx(6.0 + BETWEEN_M, abs=0.05)
+
+
+def test_the_map_of_the_run_is_believed_over_one_poor_look(touch):
+    """Simulated, 2026-12-25: the yellow flare known to 0.1 m by 96 looks, read to 0.49 m by the last one alone.
+    The hull went half the way, lost the pole over the edge of the picture and gave the flare up."""
+    from arati_planner.dsl_around import Stands
+
+    def fly(ago):
+        hull = _Hull(1.7)
+        hull.range_to = lambda name, camera, width_m: (2.6, 0.49)
+        hull._lens_on_hull = lambda _cam: (0.3, 0.0, 0.01)
+        hull.around = lambda name: [Stands(name, hull.z + 0.3, 0.0, 0.1, ago, 96, '', 1, 0.0, 0.0)]
+        return hull, touch(hull, [VisionResult(True, 'ALIGNED', saw_target=True), VisionResult(False, 'LOST')])
+    hull, res = fly(ago=0.2)
+    assert res.committed and hull.deepest == pytest.approx(0.3, abs=0.02)
+    _, res = fly(ago=9.0)               # an old place is no look: the box is all there is, as before
+    assert not res

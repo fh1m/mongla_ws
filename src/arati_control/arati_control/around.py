@@ -28,7 +28,13 @@ SAME_M = 0.6            # two of one name stand further apart: a drum is this wi
 APART_M = 0.3           # what a path and a lens leave between two looks at one thing
 DRIFT = 0.03            # of the way swum since it was seen: the path's own error
 BLIND_MPS = 0.15        # and for every second the path was blind
-LEARN_M = 3.0           # sightings this much way ago count a third: they were from another place
+LEARN_M = 12.0          # sightings this much way ago count a third: the path has drifted since
+# What a box says of a range. These six came from replaying the boxes of seven simulated runs against where
+# the flares stood (measured-bars 167): the old map claimed 5 cm near a flare and was up to 0.8 m out.
+SCALE_SD = 0.05         # a thing's range reads this share long or short, the same from everywhere
+RANGE_SD = 0.05         # and this share by the view: a box may end above a pole's foot
+STEP_M = 0.1            # pictures from one spot share their error: a new look is this much way on
+STILL, ONE = 0.03, 0.1  # of a look: one more picture from the same spot, and any one picture at most
 FOLLOWS_M = 1.0         # a sure place that has walked further than this, beyond its error, is none
 INNER = 0.8             # of the half-view a thing should be in, to say that it is missing
 NEAREST_M, KEPT = 1.0, 40
@@ -46,12 +52,25 @@ class Sight(NamedTuple):
     score: float = 1.0
 
 
+def _along_sd(s: Sight) -> float:
+    return max(s.along_sd, RANGE_SD * s.range_m, 0.02)
+
+
+def _inverse(a, b, c, d, e, f):
+    """Of the symmetric [[a b c], [b d e], [c e f]], as its own six."""
+    p, q, r = d * f - e * e, c * e - b * f, b * e - c * d
+    det = a * p + b * q + c * r
+    return p / det, q / det, r / det, (a * f - c * c) / det, (b * c - a * e) / det, (a * d - b * b) / det
+
+
 class Thing:
     def __init__(self, number: int, name: str):
         self.number, self.name = number, name
-        self.jxx = self.jxy = self.jyy = self.bx = self.by = 0.0        # information, and what it says
+        self.info, self.says = [0.0] * 6, [0.0] * 3     # of (x, y, long): xx xy xl yy yl ll, and what it says
+        self.cov = (0.0,) * 6                           # its inverse
         self.x = self.y = 0.0
-        self.sd = self.far = 0.0        # of its best look (looking again does not better a box); the furthest seen
+        self.long = 0.0                 # the share of a range read that is too much
+        self.sd = self.far = 0.0        # of its place; the furthest it was seen from
         self.evidence, self.hits, self.misses = 0.0, 0, 0
         self.last_t, self.last_way, self.last_blind = -math.inf, 0.0, 0.0
         self.was = None                 # (x, y, sd) when it became sure
@@ -65,31 +84,36 @@ class Thing:
     def sd_now(self, way: float, blind: float) -> float:
         return math.hypot(self.sd, DRIFT * (way - self.last_way) + BLIND_MPS * (blind - self.last_blind))
 
-    def _spread(self):
-        det = max(self.jxx * self.jyy - self.jxy ** 2, 1e-9)
-        return self.jyy / det, -self.jxy / det, self.jxx / det
-
     def off(self, s: Sight, extra: float) -> float:
         """How far a sighting is from it, squared, in what the two are known to."""
-        c, d = math.cos(s.line), math.sin(s.line)
-        a, b, floor = s.along_sd ** 2, s.across_sd ** 2, APART_M ** 2 + extra ** 2
-        pxx, pxy, pyy = self._spread()
-        sxx, sxy, syy = (pxx + a * c * c + b * d * d + floor, pxy + (a - b) * c * d,
-                         pyy + a * d * d + b * c * c + floor)
+        c, d, r = math.cos(s.line), math.sin(s.line), s.range_m
+        xx, xy, xl, yy, yl, ll = self.cov
+        floor = APART_M ** 2 + extra ** 2
+        along = (c * c * xx + 2.0 * c * d * xy + d * d * yy + 2.0 * r * (c * xl + d * yl) + r * r * ll
+                 + _along_sd(s) ** 2 + floor)
+        across = d * d * xx - 2.0 * c * d * xy + c * c * yy + s.across_sd ** 2 + floor
+        both = c * d * (yy - xx) + (c * c - d * d) * xy + r * (c * yl - d * xl)
         dx, dy = s.x - self.x, s.y - self.y
-        return (syy * dx * dx - 2.0 * sxy * dx * dy + sxx * dy * dy) / max(sxx * syy - sxy ** 2, 1e-9)
+        u, v = c * dx + d * dy - r * self.long, c * dy - d * dx
+        return (across * u * u - 2.0 * both * u * v + along * v * v) / max(along * across - both ** 2, 1e-9)
 
     def saw(self, s: Sight, t: float, way: float, blind: float, stream) -> None:
-        keep = math.exp(-max(0.0, way - self.last_way) / LEARN_M) if self.hits else 0.0
-        c, d = math.cos(s.line), math.sin(s.line)
-        a, b = 1.0 / max(s.along_sd, 0.02) ** 2, 1.0 / max(s.across_sd, 0.02) ** 2
-        xx, xy, yy = a * c * c + b * d * d, (a - b) * c * d, a * d * d + b * c * c
-        self.jxx, self.jxy, self.jyy = keep * self.jxx + xx, keep * self.jxy + xy, keep * self.jyy + yy
-        self.bx, self.by = keep * self.bx + xx * s.x + xy * s.y, keep * self.by + xy * s.x + yy * s.y
-        det = self.jxx * self.jyy - self.jxy ** 2
-        self.x, self.y = (self.jyy * self.bx - self.jxy * self.by) / det, (self.jxx * self.by - self.jxy * self.bx) / det
-        sd = max(s.along_sd, s.across_sd)
-        self.sd = min(self.sd_now(way, blind), sd) if self.hits else sd
+        # What is seen is the place plus the share `long` of the range, along the line of sight: linear in
+        # all three, so where it stands and how its size misleads are solved for together.
+        on = max(0.0, way - self.last_way)
+        keep, new = (math.exp(-on / LEARN_M), min(ONE, max(STILL, on / STEP_M))) if self.hits else (0.0, ONE)
+        c, d, r = math.cos(s.line), math.sin(s.line), s.range_m
+        a, b = new / _along_sd(s) ** 2, new / max(s.across_sd, 0.02) ** 2
+        u, v = c * s.x + d * s.y, c * s.y - d * s.x
+        told = (a * c * c + b * d * d, (a - b) * c * d, a * c * r, a * d * d + b * c * c, a * d * r, a * r * r)
+        self.info = [keep * was + now for was, now in zip(self.info, told)]
+        self.says = [keep * was + now for was, now in zip(self.says, (a * c * u - b * d * v, a * d * u + b * c * v,
+                                                                      a * r * u))]
+        self.cov = xx, xy, xl, yy, yl, ll = _inverse(*self.info[:5], self.info[5] + SCALE_SD ** -2)
+        p, q, w = self.says
+        self.x, self.y = xx * p + xy * q + xl * w, xy * p + yy * q + yl * w
+        self.long = xl * p + yl * q + ll * w
+        self.sd = math.sqrt(0.5 * (xx + yy) + math.hypot(0.5 * (xx - yy), xy))
         self.far, self.hits = max(self.far, s.range_m), self.hits + 1
         self.evidence = min(MOST, self.evidence + HIT)
         self.last_t, self.last_way, self.last_blind = t, way, blind
@@ -120,10 +144,11 @@ class Around:
             self.track.append((round(x, 2), round(y, 2)))
 
     def picture(self, t: float, sights, *, at, half_view: float, way: float, blind: float, stream,
-                partly=()) -> None:
-        """One picture taken at `t` from `at` = (x, y, direction the lens points in, rad).
+                partly=()) -> list:
+        """One picture taken at `t` from `at` = (x, y, direction the lens points in, rad). Returns the
+        thing each of `sights` turned out to be.
         `partly`: names of what the picture cuts off, too near to be placed and not missing."""
-        free = list(self.things)
+        free, took = list(self.things), {}
         for s in sorted(sights, key=lambda s: s.range_m):       # two boxes of one picture are two things
             near = [(q, k) for k in free if k.name == s.name
                     and (q := k.off(s, k.sd_now(way, blind) - k.sd)) < GATE]
@@ -135,6 +160,7 @@ class Around:
                 self._next += 1
                 self.things.append(thing)
             thing.saw(s, t, way, blind, stream)
+            took[id(s)] = thing
         for k in free:
             far = math.hypot(k.x - at[0], k.y - at[1])
             aside = math.remainder(math.atan2(k.y - at[1], k.x - at[0]) - at[2], 2.0 * math.pi)
@@ -151,6 +177,7 @@ class Around:
         self.things = [k for k in self.things if k.mark or (k.evidence > GONE and not k.follows())]
         if len(self.things) > KEPT:
             self.things = sorted(self.things, key=lambda k: (not k.mark, -k.evidence, -k.last_t))[:KEPT]
+        return [took[id(s)] for s in sights]
 
     def mark(self, number: int, what: str) -> bool:
         for k in self.things:

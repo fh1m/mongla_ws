@@ -582,6 +582,7 @@ class _VisionDSL:
         on_a_clock(self._dsl, left, gain, clear)
         return self._crossed(COMMIT_UNVERIFIED, name, cam, near, t0)
 
+    MAPPED_DEG = 15.0       # what is dead ahead is this near the bow on the map
     # The last leg starts when the range is this good: half of `touch`'s push. A bump flare read
     # by its height gives that from 4 m, a drum by its width from 2.
     NEAR_SIGMA_M = 0.15
@@ -626,8 +627,9 @@ class _VisionDSL:
                 if rest is not None and (near or near.reason in ('LOST', 'TIMEOUT')):
                     return near, rest
                 return near if not near else VisionResult(False, 'LOST', LOST, saw_target=True), None
-            away, sigma = scale.true(*got, self._dsl.travel())
-            if scale.told:
+            mapped = self._on_the_map(name, cam)
+            away, sigma = mapped or scale.true(*got, self._dsl.travel())
+            if scale.told and not mapped:
                 self.log.info(f'[VIS  ] {verb} {name!r}: the way swum says its box reads {scale.k:.2f} of the range')
             if late:
                 return near, away
@@ -732,6 +734,16 @@ class _VisionDSL:
 
     STAND_SLACK_M = 0.4     # near enough to where the last look was wanted from
     RANGE_LOOKS = 7         # a pole in front of a gate cuts its box in two for a frame or so
+
+    def _on_the_map(self, name, cam):
+        """`(metres from the lens, sigma)` of the thing ahead by the map of the run, which holds every look at it
+        from every place, or None: not on it, not in the last picture, or no map."""
+        known = [t for t in getattr(self._dsl, 'around', lambda _n: [])(name)
+                 if t.ago_s < 1.0 and abs(t.bearing_deg) < self.MAPPED_DEG]
+        if not known:
+            return None
+        thing, (ahead, right) = max(known, key=lambda t: t.hits), self._dsl._lens_on_hull(cam)[:2]
+        return math.hypot(thing.ahead_m - ahead, thing.right_m - right), thing.sd_m
 
     def _steady_range(self, name, cam, width):
         """`range_to`, the median of a few pictures; None when most of them have none."""
