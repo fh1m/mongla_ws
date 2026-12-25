@@ -258,7 +258,9 @@ def difference(pairs, times=1000) -> dict:
 
 
 def against(pairs, size=640) -> str:
-    d = difference([(answers(a, size), answers(b, size)) for a, b in pairs])
+    """`size` is the input both are run at, or `(the first's, the second's)`: each at the one it was trained at."""
+    one, two = size if isinstance(size, tuple) else (size, size)
+    d = difference([(answers(a, one), answers(b, two)) for a, b in pairs])
     alone = '' if d['seeds'] > 1 else ' ONE SEED: how much luck a training has is not in this'
     return f'{d["word"]}, {d["by"]:+.3f} AP ({d["low"]:+.3f} to {d["high"]:+.3f}; by seed {", ".join(f"{e:+.3f}" for e in d["each"])}).{alone}'
 

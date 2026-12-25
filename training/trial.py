@@ -153,7 +153,8 @@ def verdict(name: str, plan: dict) -> int:
     first, *others = plan['arms']
     for other in others:
         pairs = [(RUNS / 'runs' / f'{name}__{a}__{s}' / 'weights/last.pt' for a in (other, first)) for s in plan['seeds']]
-        print(f'{other} against {first}: ' + against([tuple(map(str, p)) for p in pairs]))
+        sizes = tuple(int(settings_of(plan, a)['imgsz']) for a in (other, first))
+        print(f'{other} against {first}: ' + against([tuple(map(str, p)) for p in pairs], sizes))
     return 0
 
 
