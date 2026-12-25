@@ -1,5 +1,4 @@
 """Lichtblick waits for every font on the page and draws nothing if one fails; a browser extension can bring one."""
-import re
 import shutil
 import subprocess
 
@@ -23,7 +22,7 @@ def drawn(script: str) -> str:
 
 @pytest.mark.skipif(NODE is None, reason='node runs the page script')
 def test_the_console_is_drawn_when_a_font_cannot_load():
-    script = re.fullmatch(r'<script>(.*)</script>', FONTS_HEAD.decode()).group(1)
+    script = FONTS_HEAD.decode().removeprefix('<script>').removesuffix('</script>')
     assert drawn('') == 'black'            # the app as it is, or this proves nothing
     assert drawn(script) == 'drawn'
 
