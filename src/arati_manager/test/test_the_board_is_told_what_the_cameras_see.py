@@ -170,7 +170,7 @@ def _swimming(n, yaw_deg=0.0, x=2.0):
     """The manager's other half: a path from the floor, and the board's heading, up to now."""
     from arati_control.flow_path import FlowPath
     now, path = time.time(), FlowPath()
-    n._yaw_history = [(now - 2.0 + 0.02 * k, yaw_deg) for k in range(102)]
+    n._yaw_history = [(now - 2.0 + 0.02 * k, yaw_deg) for k in range(1100)]       # and on for 20 s: a loaded machine stalls a test
     c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
     for k in range(41):
         path.add(now - 2.0 + 0.05 * k, 0.0, 0.0, math.radians(yaw_deg))
