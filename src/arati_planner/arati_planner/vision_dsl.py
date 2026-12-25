@@ -165,10 +165,14 @@ class _BoxScale:
     for the final gate's width in the simulator, so the leg through it ended in its plane.
     """
     ONE_SIGMA = 0.1         # before any way is swum: that far from 1 is ordinary
+    # One look is off by its own share as well, not only by the size's (45 looks of six simulated runs):
+    # a flare that read 1.08 of the range at 5.6 m read 0.94 of it at 3.0.
+    LOOK_SHARE, POLE_SHARE = 0.025, 0.07
     WAY_SIGMA = 0.02        # of the downward camera's metres
 
-    def __init__(self):
+    def __init__(self, pole: bool = False):
         self.k, self.first, self.told = 1.0, None, False
+        self.share = self.POLE_SHARE if pole else self.LOOK_SHARE
 
     def true(self, read: float, sigma: float, here) -> tuple:
         """`(away, sigma)` of a range just read, from where the path says the hull is."""
@@ -178,7 +182,8 @@ class _BoxScale:
             self.first = (read, sigma, here) if here else None
         elif leg.forward_m > 0.5:
             way = leg.forward_m
-            err = math.hypot(self.first[1], sigma, self.WAY_SIGMA * way) / way
+            err = math.hypot(self.first[1], sigma, self.WAY_SIGMA * way,
+                             self.share * self.first[0], self.share * read) / way
             sure = self.ONE_SIGMA ** 2 / (self.ONE_SIGMA ** 2 + err ** 2)
             self.k, self.told = 1.0 + sure * ((self.first[0] - read) / way - 1.0), True
             self.k = min(1.4, max(0.7, self.k))
@@ -600,7 +605,7 @@ class _VisionDSL:
         or as narrow as it should be. A target lost close in is finished on its last range.
         """
         t0, rest = _time.monotonic(), None      # rest: what is left of a range good enough
-        scale = _BoxScale()
+        scale = _BoxScale(pole=turn)       # it turns its bow to a pole: that has no front
         go = clear.swim if clear else partial(swim, self._dsl)
         while True:
             look = duration - (_time.monotonic() - t0)

@@ -1,0 +1,39 @@
+# How a detector is trained. Each recipe is `base` with what it names changed: one question a recipe,
+# so its score answers it. Every key is an Ultralytics training argument, but `weights` and `why`.
+base:
+  weights: yolov8n.pt      # one context on the Hailo-8, 319 pictures a second on the chip (measured-bars 98)
+  epochs: 12               # enough to rank recipes; the one that wins is trained on, with `--set epochs=40`
+  patience: 6              # stop when the watched split has not improved for this long
+  imgsz: 640
+  batch: 16
+  workers: 3               # each holds over a gigabyte; the eight it starts by itself made a 16 GB laptop swap
+  cos_lr: true
+  close_mosaic: 3          # the last epochs see whole pictures, as the vehicle does
+  seed: 0
+  degrees: 5.0             # the hull rolls and pitches a few degrees
+  scale: 0.6               # a prop is met from 12 m to 1 m
+  translate: 0.2           # and half out of the picture
+  hsv_h: 0.01              # little: a flare's colour is what tells it from another
+  hsv_s: 0.6
+  hsv_v: 0.5
+  fliplr: 0.5
+v8n:
+  why: the baseline every other one is held against
+v8s:
+  why: does a bigger network see more? It costs the chip nothing (measured-bars)
+  weights: yolov8s.pt
+  batch: 12
+v26n:
+  why: does the newer family do better at the same size?
+  weights: yolo26n.pt
+v26s:
+  why: and at the bigger size?
+  weights: yolo26s.pt
+  batch: 12
+v8n_whole:
+  why: is mosaic worth it here? Published recipes for small sets use less
+  mosaic: 0.3
+v8n_960:
+  why: does a thin flare far off need more pixels?
+  imgsz: 960
+  batch: 8

@@ -390,3 +390,17 @@ def test_as_it_ships_the_hull_can_turn_behind_a_gate_that_read_short(fly):
     beyond = inspect.signature(_VisionDSL.through).parameters['beyond'].default
     lens, stern, half_hull, short = 0.30, 0.39, 0.39, 0.25      # metres; `short` is what a near gate read too near
     assert beyond - lens - short >= max(stern, half_hull) + 0.3
+
+
+def test_one_far_look_that_reads_long_does_not_shorten_the_last_leg():
+    """Draw 1 of 2026-12-25: 6.07 m read at 5.63, 2.87 at 3.05 after 2.56 m swum. It made that 2.50 m,
+    and the bow stopped half a metre short of the blue flare."""
+    from types import SimpleNamespace as NS
+
+    from arati_planner.vision_dsl import _BoxScale
+    way = NS(forward_m=2.56, blind_s=0.0)
+    here = NS(since=lambda _: way)
+    scale = _BoxScale(pole=True)
+    scale.true(6.07, 0.22, here)
+    away, _ = scale.true(2.87, 0.10, here)
+    assert away == pytest.approx(2.8, abs=0.1) and scale.told

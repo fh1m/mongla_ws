@@ -1,0 +1,12 @@
+# What a detector is trained on: every source, and what its own class numbers mean.
+# at: under $ARATI_DATA; library: in the owner's library; a set split by tools/studies/pool_holdout.py
+# needs only `split`. A class given as null is a prop we have no name for: its pictures are left out,
+# since a prop without a box teaches that it is background. Never a pool named under `judged` in sets.yaml: `pack.py` refuses it.
+classes: [gate, flare_red, flare_yellow, flare_blue, flare_orange, drum_red, drum_blue, ball]
+sources:
+  open:                  # 20 published sets, another team's kept out as the exam
+    split: holdout/fine_v2
+  simulator:             # drawn by arati_sim (tools/score_detector.py): every prop, light and floor we can vary
+    at: holdout/three_sources/sim
+    names: [gate, gate, flare_orange, flare_red, flare_yellow, flare_blue, drum_red, drum_blue]
+    share: 0.15          # of the pack at most: it teaches shape and range, not what real water looks like

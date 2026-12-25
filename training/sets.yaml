@@ -1,0 +1,19 @@
+# The pictures models are judged on. All are real, and in no model of ours' training.
+# at: under $ARATI_DATA (default ~/arati_data); library: in the owner's library (tools/library_root.py).
+# names: what the set's own class numbers mean; without it, the set's data.yaml says.
+judged:
+  another_team:          # their published test split, an unseen pool
+    at: holdout/fine_v2/test
+    names: [gate, flare_red, flare_yellow, flare_blue, flare_orange, drum_red, drum_blue, ball]
+  nhq_gate_flare:        # our pool of May 2025
+    library: 2025/datasets/practice-may/gate_flare_labelled
+    names: [gate, flare]
+  practice_2026:
+    library: 2026/datasets/practice/v1
+    names: [gate, flare]
+  mirpur_gate:           # murky, June 2025
+    library: 2025/datasets/TASK_1_GATE/Mirpur/sun_june_29/gate_v1
+    names: [gate, null, null]
+  empty_water:           # nothing in it: every box is false
+    at: negatives
+    names: []
