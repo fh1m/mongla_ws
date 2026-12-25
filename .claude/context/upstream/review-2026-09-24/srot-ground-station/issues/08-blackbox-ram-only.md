@@ -3,11 +3,11 @@
 Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws to follow).
 
 ## Summary
-`373741f` moved the recorder to module scope so it survives tab changes. It still does not survive a **renderer reload, crash or app quit**: rows exist only in `recRows`/`recEvents` in renderer memory, and are written to disk only when the operator clicks Export on the Analyze tab. The recordings most worth keeping (the one where something went wrong and the operator reloaded, or Bondor hung) are exactly the ones that are lost. There is also no warning when quitting with an unexported recording.
+`c66dfc9` moved the recorder to module scope so it survives tab changes. It still does not survive a **renderer reload, crash or app quit**: rows exist only in `recRows`/`recEvents` in renderer memory, and are written to disk only when the operator clicks Export on the Analyze tab. The recordings most worth keeping (the one where something went wrong and the operator reloaded, or Bondor hung) are exactly the ones that are lost. There is also no warning when quitting with an unexported recording.
 
 The sample clock is `Date.now()`, which is wall-clock and non-monotonic: an NTP step or a laptop resuming from sleep mid-recording makes `t` jump or go backwards, which corrupts time alignment against duburi_ws bags.
 
-## Evidence (at `1adc14c`)
+## Evidence (at `49cb041`)
 `bondor/src/renderer/src/store/telemetry.ts:84-92`:
 ```ts
 let recRows: Record<string, number>[] = []

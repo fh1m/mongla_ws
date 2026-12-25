@@ -11,7 +11,7 @@ This repo owns the ESC flashing procedure, and the procedure fixes the Bluejay P
 The two files give different answers. `docs/ESC_FLASHING.md` is also **byte-identical** to `srot-control-board/docs/ESC_FLASHING.md`: two copies of one document, which will drift.
 
 ## Evidence
-At commit `c30b843` (Bluejay at `bird-sanctuary/bluejay@0368d11`).
+At commit `dbd270c` (Bluejay at `bird-sanctuary/bluejay@0368d11`).
 
 `src/esp32_4way/README.md:63`:
 ```
@@ -28,7 +28,7 @@ At commit `c30b843` (Bluejay at `bird-sanctuary/bluejay@0368d11`).
      *"the higher your dead time is, the lower your PWM frequency should be."* Reflash at **24 kHz**
      if you are on 48 kHz.
 ```
-`diff <(git -C srot-esc-flasher show c30b843:docs/ESC_FLASHING.md) <(git -C srot-control-board show f1d3ba9:docs/ESC_FLASHING.md)`: no differences.
+`diff <(git -C srot-esc-flasher show dbd270c:docs/ESC_FLASHING.md) <(git -C srot-control-board show f1d3ba9:docs/ESC_FLASHING.md)`: no differences.
 
 Bluejay `Makefile:13` (`PWM_FREQS = 24 48 96`) and `:111-115` (96 kHz is filtered out only for the `L` MCU class). `src/Bluejay.asm:141-143`: `PWM_BITS_H EQU (3 - PWM_CENTERED - PWM_FREQ)`, which gives 10/9/8-bit PWM at 24/48/96 kHz with dead time > 0.
 

@@ -3,7 +3,7 @@
 Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws to follow).
 
 ## Summary
-Small, independent items found in the same read. Each is concrete, with evidence at `1adc14c`. None needs another to land first. Tick them off separately.
+Small, independent items found in the same read. Each is concrete, with evidence at `49cb041`. None needs another to land first. Tick them off separately.
 
 ## Evidence / checklist
 

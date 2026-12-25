@@ -10,7 +10,7 @@ The safety note at the top of `docs/ESC_FLASHING.md` says that until an ESC repo
 The practical risk is bounded, since the level is clamped to ±1 and slew-limited. But the note makes a specific safety claim ("feedforward only, no integrator … can never run away") that the code does not implement, in the document people read before powering thrusters. Issue #2 covers the `RPM_LOOP` default on line 121 of the same file. This is the separate claim on lines 15-17. If #2 already covers this paragraph, post this as a comment there instead.
 
 ## Evidence
-At commit `c30b843` (the doc), with the Pico firmware at srot-control-board `f1d3ba9`.
+At commit `dbd270c` (the doc), with the Pico firmware at srot-control-board `f1d3ba9`.
 
 `docs/ESC_FLASHING.md:15-17`:
 ```

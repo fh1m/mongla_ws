@@ -15,7 +15,7 @@ There are also **three different recommendations** for the same setting (48 → 
 **This is not a blanket "use 96 kHz".** Higher PWM frequency costs duty resolution and, with a large dead time, a larger fraction of each period is lost to blanking. The docs' own dead-time caveat (`ESC_FLASHING.md:175-178`, `T200_PROFILE.md:48-50`) is real, and 96 kHz needs a bench check on a T200 before it is adopted.
 
 ## Evidence
-At commit `f1d3ba9` (this repo), `c30b843` (srot-esc-flasher), `bird-sanctuary/bluejay@0368d11`.
+At commit `f1d3ba9` (this repo), `dbd270c` (srot-esc-flasher), `bird-sanctuary/bluejay@0368d11`.
 
 `docs/ESC_FLASHING.md:99-100`:
 ```
@@ -28,11 +28,11 @@ At commit `f1d3ba9` (this repo), `c30b843` (srot-esc-flasher), `bird-sanctuary/b
    Bluejay's guidance is *"the higher your dead time is, the lower your PWM frequency should be"*.
    BR's own ESC runs 24 kHz.
 ```
-srot-esc-flasher `src/esp32_4way/README.md:63` @ `c30b843`:
+srot-esc-flasher `src/esp32_4way/README.md:63` @ `dbd270c`:
 ```
 3. For each ESC: select **Bluejay v0.21.0 @ 24 kHz** → **Flash**.
 ```
-`diff` of `docs/ESC_FLASHING.md` here against srot-esc-flasher's copy at `c30b843`: identical.
+`diff` of `docs/ESC_FLASHING.md` here against srot-esc-flasher's copy at `dbd270c`: identical.
 
 Bluejay builds 24/48/96 kHz for the `H` (BB21) MCU class (`Makefile:13`, `:111-115`). The `filter-out $(subst L,96,…)` drops 96 kHz only for the `L` class:
 ```make

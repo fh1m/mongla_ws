@@ -236,6 +236,7 @@ is how `recommend()` happened.
 - [163. A DARK SHEET ON THE FLOOR, READ BY ITS CREASES, AND A CROSSING THAT GREW (2026-12-24)](#163-a-dark-sheet-on-the-floor-read-by-its-creases-and-a-crossing-that-grew-2026-12-24)
 - [164. Speed and height over any floor, in any light (2026-12-24)](#164-speed-and-height-over-any-floor-in-any-light-2026-12-24)
 - [165. The floor's speed beside a working detector: late, so the hull drifted (2026-12-24)](#165-the-floors-speed-beside-a-working-detector-late-so-the-hull-drifted-2026-12-24)
+- [166. Detectors judged in pools they never saw (2026-12-25)](#166-detectors-judged-in-pools-they-never-saw-2026-12-25)
 <!-- contents:end -->
 
 ---
@@ -11941,3 +11942,6 @@ took 51 ms. 72 699 pictures in 7.5 minutes.
 **The chip without a chip** (`training/chip.py`): the exam run in the Hailo compiler's emulator. `three_v8n` in float reads AP 0.561 with 0.36 false at 60
 pictures a source. **Its 8-bit model after fine-tuning found nothing at all**: every output zero. The compiler had said it was done. So fine-tuning is now
 off unless asked for (`hailo_compile.py --finetune`).
+
+Without it, on the same pictures: **AP 0.561 in float, 0.496 in 8 bits**, false boxes 0.36 and 0.29 a picture. The loss is where scores were already low
+(`practice_2026`: gate 0.57 to 0.20); in the two pools it knows best nothing is lost.

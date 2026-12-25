@@ -132,7 +132,7 @@ success while doing nothing.
 > judge whether it drives itself underwater: it does, on depth, heading and a clock. Whether it
 > finds a gate with its cameras nobody knows yet, and this page will not pretend otherwise.
 
-That is also why there is a [ledger of retractions](#the-ledger): 207 measurement entries, of
+That is also why there is a [ledger of retractions](#the-ledger): 208 measurement entries, of
 which 21 say in their own title that they took an earlier result back, and 10 more measured an idea
 and concluded it should stay switched off.
 
@@ -1465,10 +1465,10 @@ the kind of thing that goes stale — `test_doc_drift.py` fails any doc that sta
 > it's wrong."* — Richard Feynman
 
 [`measured-bars.md`](.claude/context/measured-bars.md) is the file this project is really built
-on: **207 entries, 1,623 rows of numbers**, each with the method, the conditions and the bar it had
+on: **208 entries, 1,632 rows of numbers**, each with the method, the conditions and the bar it had
 to clear. Tests read it. A constant that drifts from it fails CI.
 
-**21 of those 207 entries say in their own title that they took an earlier result back.** 10
+**21 of those 208 entries say in their own title that they took an earlier result back.** 10
 more measured an idea and concluded it should stay switched off. The retractions live in the
 same file as the results that stand, in the middle rather than in an appendix:
 
@@ -1872,8 +1872,8 @@ fetching, that is noted rather than hidden.
 
 | | |
 |---|---|
-| [Nortek DVL1000-300m](https://www.nortekgroup.com/products/dvl-1000-300m) | a survey-grade DVL's specification — ±0.1 % — against our camera's worst 3.6 % in air |
-| [Teledyne Tasman DVL](https://www.teledynemarine.com/en-us/products/SiteAssets/RD%20Instruments/Tasman_DVL.pdf) · [PathFinder DVL Guide](https://www.teledynemarine.com/en-us/resources/Documents/Brand%20Support/RD%20INSTRUMENTS/Technical%20Resources/Manuals%20and%20Guides/Pathfinder/PathFinder%20DVL%20Guide_Apr22.pdf) | bottom tracking and the Janus beam geometry, explained by the manufacturer |
+| [Nortek DVL1000-300m](https://www.nortekgroup.com/products/dvl1000-300m) | a survey-grade DVL's specification — ±0.1 % — against our camera's worst 3.6 % in air |
+| [Teledyne Tasman DVL](https://www.teledynemarine.com/brands/rdi/tasman) · [PathFinder DVL Guide](https://www.teledynemarine.com/en-us/resources/Documents/Brand%20Support/RD%20INSTRUMENTS/Technical%20Resources/Manuals%20and%20Guides/Pathfinder/PathFinder%20DVL%20Guide_Apr22.pdf) | bottom tracking and the Janus beam geometry, explained by the manufacturer |
 | [RoboSub](https://robosub.org/) · [2026 programme](https://robosub.org/programs/2026/) · [Team Handbook](https://robonation.org/app/uploads/sites/4/2026/07/RoboSub-2026_Team-Handbook_20260711-compressed.pdf) | the competition these tasks come from |
 
 </details>

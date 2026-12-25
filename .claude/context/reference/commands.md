@@ -472,7 +472,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `flow` | `False` |
 | `dwn_detect` | `False` |
 
-**`arati_vision/detector_node.py`** — 25 parameters
+**`arati_vision/detector_node.py`** — 26 parameters
 
 | parameter | default |
 |---|---|
@@ -501,6 +501,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `direct_feed` | `True` |
 | `range_crop` | `False` |
 | `find_flares` | `True` |
+| `medium` | `'water'` |
 
 **`arati_vision/flow/flow_node.py`** — 44 parameters
 
