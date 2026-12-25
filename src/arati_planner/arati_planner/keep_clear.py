@@ -30,6 +30,7 @@ class KeepClear:
 
     def __init__(self, arati, widths: dict):
         self.arati, self.widths = arati, {str(k).strip().lower(): float(v) for k, v in widths.items()}
+        self.others = ()                # of this flight alone: the flares that are not its own
         arati.never_touch(self.widths)
         self._told = set()
         arati.clear = self
@@ -38,7 +39,7 @@ class KeepClear:
 
     def look(self, seconds: float | None = None) -> None:
         """Hold still for a second of pictures. Those taken on a leg are on the map as well."""
-        self.arati.never_touch(self.widths)             # said again: one message at the start can be lost
+        self.arati.never_touch([*self.widths, *self.others])     # said again: one message at the start can be lost
         end = _time.monotonic() + (self.LOOK_S if seconds is None else seconds)
         while True:
             here = self.arati.travel()                  # waits, and hands on what came meanwhile

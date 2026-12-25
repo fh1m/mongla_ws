@@ -173,6 +173,7 @@ class _VisionDSL:
 
     def __init__(self, mission: 'AratiMission'):
         self._dsl = mission
+        self._gone_into = set()          # what `touch` went into on this run
 
     # ---- target / camera resolution (unchanged mechanism) ------------- #
 
@@ -540,6 +541,10 @@ class _VisionDSL:
         name = self._resolve_target(target, cam)
         self._dsl._activate_camera(cam)
         if self._dsl.clear is not None:
+            # Into one flare and not brushing another on the way: in the wrong order they are worth 60 less.
+            asked = self._dsl.__dict__.get('_classes_asked', {}).get(self._dsl._detector_node(camera=cam), '')
+            self._dsl.clear.others = [c for c in (x.strip().lower() for x in asked.split(','))
+                                      if verb == 'touch' and c and c != str(name).lower() and c not in self._gone_into]
             self._dsl.clear.look(0.0)                  # the board is told once more what it must go round
 
         def rest() -> float:
@@ -578,6 +583,8 @@ class _VisionDSL:
             if verb == 'touch' and still_ahead(self._dsl, name, cam):
                 why = 'it still stands in front of the bow'
                 continue
+            if verb == 'touch':
+                self._gone_into.add(str(name).lower())
             return done(True, ALIGNED if verb == 'over' else ESTIMATED_CROSSING, touched=felt == 'touched')
         return done(False, TIMEOUT if rest() <= 0.0 else LOST, why=why)
 

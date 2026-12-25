@@ -232,7 +232,8 @@ def test_what_must_be_kept_clear_of_is_set_right_too_and_stays_so():
     from arati_control.fc.srot_protocol import KEEP_CLEAR_FROM
     n = _map_and_board({'final_gate': (5.0, 0.0)}, [('final_gate', 0.0, 5.0, 40), ('orange_flare', 0.5, 2.5, 20)], never=['orange_flare'])
     n._agree_on('final_gate')
-    (s, _), = n.sent
+    (s, _), *more = n.sent                                  # five sightings make it count for the board
+    assert len(more) == 4 and [t for _, t in n.sent] == sorted({t for _, t in n.sent}) and n.sent[-1][1] <= 50.0
     assert s.number >= KEEP_CLEAR_FROM and s.ahead == pytest.approx(2.5) and s.right == pytest.approx(-0.5)
 
 

@@ -69,6 +69,7 @@ class Teller:
         self.wanted: str = ''
         self.numbers: dict[str, int] = {}
         self._last: dict[str, tuple] = {}       # name -> (when, middle x, middle y)
+        self._given = 0
 
     def number(self, name) -> int:
         key = str(name).strip().lower()
@@ -76,20 +77,31 @@ class Teller:
             raise ValueError('which thing? target_class is empty')
         return self.numbers.setdefault(key, sum(n < KEEP_CLEAR_FROM for n in self.numbers.values()) + 1)
 
-    def never(self, names) -> list:
-        """These must never be touched: from now on they go by numbers the board keeps clear of. Returns those that are new."""
-        new = [k for k in (str(n).strip().lower() for n in names) if k and self.numbers.get(k, 0) < KEEP_CLEAR_FROM]
+    def never(self, names) -> tuple:
+        """Exactly these must not be touched from now on: the board keeps clear of a thing by its number. Returns the names that
+        are new to it, and those that may be touched again. Either way the board begins their places anew."""
+        want = {k for k in (str(n).strip().lower() for n in names) if k}
+        had = {k for k, n in self.numbers.items() if n >= KEEP_CLEAR_FROM}
+        new, free = sorted(want - had), sorted(had - want)
         for key in new:
-            self.numbers[key] = KEEP_CLEAR_FROM + sum(n >= KEEP_CLEAR_FROM for n in self.numbers.values())
-        return new
+            self.numbers[key] = self._fresh(True)
+        for key in free:
+            self.numbers[key] = self._fresh(False)
+        return new, free
 
     def renew(self, name) -> int:
         """A new number for this thing: the board forgets the place it kept, and begins again with what is told next."""
         key = str(name).strip().lower()
-        never = self.numbers.pop(key, 0) >= KEEP_CLEAR_FROM
-        self._given = getattr(self, '_given', 0) + 1
-        self.numbers[key] = (254 - self._given % 40) if never else 100 + self._given % 90
+        self.numbers[key] = self._fresh(self.numbers.get(key, 0) >= KEEP_CLEAR_FROM)
         return self.numbers[key]
+
+    def _fresh(self, never: bool) -> int:
+        """A number no thing has now, and none had lately."""
+        while True:
+            self._given += 1
+            number = KEEP_CLEAR_FROM + self._given % 55 if never else 100 + self._given % 100
+            if number not in self.numbers.values():
+                return number
 
     def names(self) -> dict:
         return {n: name for name, n in self.numbers.items()}

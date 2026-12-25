@@ -213,3 +213,20 @@ def test_what_lies_below_is_centred_by_its_place_and_not_by_chasing_its_box(visi
     assert vision(hull)._stand_above('drum_blue', 'downward', True, True, 20.0) is None and not hull.sent
     hull = Hull([R.FAILED])
     assert vision(hull)._stand_above('drum_blue', 'downward', True, True, 20.0) is None        # then `align` steers on the picture
+
+
+def test_on_the_way_into_one_flare_the_others_are_gone_round(vision):
+    kept = []
+
+    class Clear:
+        others = ()
+
+        def look(self, _seconds):
+            kept.append(sorted(self.others))
+    hull = Hull(['past', 'past', 'past'], clear=Clear())
+    hull._classes_asked = {'node': 'flare_red,flare_yellow,flare_blue'}
+    v = vision(hull)
+    v.touch('flare_red', back=0)
+    v.touch('flare_blue', back=0)                       # the red one is done with: it need not be gone round
+    v.through('final_gate')
+    assert kept == [['flare_blue', 'flare_yellow'], ['flare_yellow'], []]

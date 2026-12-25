@@ -182,7 +182,8 @@ class SeenMixin:
             if off <= AGREE_M + 2.0 * math.hypot(sd, has[2] if has else 0.0):
                 continue
             place = seen.by_place(self.arati.seen.renew(one), ahead, right, sd, sd)
-            if self.fc.send_seen(place, board_s):
+            # What is kept clear of counts for the board from the fifth sighting: this place is made of many.
+            if all([self.fc.send_seen(place, board_s - 1e-3 * k) for k in reversed(range(1 if one == key else 5))]):
                 said.append(f'{one} is {math.hypot(ahead, right):.1f} m away, {math.degrees(math.atan2(right, ahead)):+.0f} deg, {by}; '
                             'the board ' + (f'had it {off:.1f} m from there' if has else 'did not know it'))
         if said:
@@ -203,10 +204,11 @@ class SeenMixin:
         try:
             said = json.loads(msg.data)
             if 'never' in said:
-                new = self.arati.seen.never(said['never'])
-                if new:
-                    self.get_logger().info(f'[SEEN ] never to be touched: {", ".join(new)}; the board goes round '
-                                           + ('it' if len(new) == 1 else 'them'))
+                new, free = self.arati.seen.never(said['never'])
+                if new or free:
+                    self.get_logger().info('[SEEN ] ' + '; '.join(
+                        ([f'not to be touched, the board goes round: {", ".join(new)}'] if new else [])
+                        + ([f'may be touched again: {", ".join(free)}'] if free else [])))
                 return
             run, number, mark = said['run'], int(said['number']), str(said['mark'])
         except (KeyError, TypeError, ValueError) as exc:
