@@ -25,6 +25,7 @@ FLOOR_HEIGHT_MAX_AGE_S = 1.0        # a hull at a held depth over a flat floor: 
 # A thing seen from above: its middle in the picture, the lean taken out, and its top, which is
 # nearer than the floor by an amount nobody measured, so the error grows away from the middle.
 BELOW_SD_M, BELOW_SD_SHARE = 0.03, 0.15
+SOON = 10               # tries of 0.05 s
 AGREE_M = 0.6           # the map and the board may differ by this, and by twice what both doubt
 FAR_M = 18.0            # nothing is found from further (measured-bars 175). A flare read past 12 m stood 1.1 m off as a rule, a stub of a box
                         # at the bow, and a size read so wrong is no place
@@ -191,11 +192,19 @@ class SeenMixin:
         The board keeps one place for a name and the map several, each with how often it was seen. A blue flare stood 8 m behind
         the hull in the map, and the board had it by the red one, from its first looks (simulated, 2026-12-25). What must be
         kept clear of is set right with it. Returns what was changed, in words."""
-        path, here = getattr(self, '_flow_path', None), self._travel_now()
-        t = time.time()
-        yaw = heading_at(self._yaw_history, t) if path is not None and here is not None else None
-        board_s = self._board_time(0.0)
-        if yaw is None or board_s is None or not self.fc.keeps_what_is_seen():
+        path = getattr(self, '_flow_path', None)
+        if path is None or not self.fc.keeps_what_is_seen():
+            return ''
+        # The heading must be 0.05 s old at the most, and one hiccup of the link at this instant left the board without the Surfacing
+        # Square, unsaid: 20 points (simulated, 2026-12-26). So a moment is waited for the next.
+        for tries in range(SOON):
+            here, yaw, board_s = self._travel_now(), heading_at(self._yaw_history, time.time()), self._board_time(0.0)
+            if None not in (here, yaw, board_s):
+                break
+            time.sleep(0.05)
+        else:
+            self.get_logger().warning(f'[SEEN ] the board could not be told where {name} stands: no '
+                                      + ('way swum' if here is None else 'heading' if yaw is None else 'common clock') + ' of this moment')
             return ''
         around, kept, said = self._around_map(path), self._board_keeps(), []
         key = str(name).strip().lower()
@@ -211,7 +220,7 @@ class SeenMixin:
                 k = min(of, key=lambda k: math.hypot(k.x - path.x, k.y - path.y))
                 x, y, sd, by = k.x, k.y, max(0.05, k.sd_now(path.length_m, path.blind_s)), f'by {k.hits} pictures'
             else:                               # never seen: where the course says it should stand, and only for a board that has no place
-                told = [t for t in self._told_here() if t[0] == one]
+                told = [t for t in self._told_things(path.run, yaw, around.things) if t[0] == one]
                 if has or not told:
                     continue
                 (_, x, y, sd), by = min(told, key=lambda t: math.hypot(t[1] - path.x, t[2] - path.y)), 'as the course says, not seen yet'
