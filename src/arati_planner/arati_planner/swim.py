@@ -99,6 +99,47 @@ def gone_from(arati, mark):
     return (leg.forward_m, leg.right_m) if leg else (0.0, 0.0)
 
 
+def turn_by(arati, deg: float) -> None:
+    """Turn `deg` to the right of where the bow points now; less than 3 degrees is left alone."""
+    deg = math.remainder(float(deg), 360.0)
+    if abs(deg) > 3.0:
+        (arati.yaw_right if deg > 0 else arati.yaw_left)(abs(deg))
+
+
+def look_round(arati, side_deg: float = 80.0, *, half_view_deg: float = 29.0, still_s: float = 1.0) -> None:
+    """Look this far to each side, then ahead again: what the forward camera finds is on the map of the
+    run (`arati.around()`) from then on. It stands still for every picture, since a turning lens
+    smears a thin pole, and turns by less than it sees, so that nothing falls between two looks."""
+    course, step = arati.held_heading(), 1.5 * half_view_deg
+    stops = max(1, math.ceil(max(0.0, side_deg - half_view_deg) / step))
+    # The near side first, then across to the other: each heading once.
+    for k in [*range(1, stops + 1), *range(-1, -stops - 1, -1), 0]:
+        now = arati.held_heading()
+        if not (math.isfinite(course) and math.isfinite(now)):
+            break
+        turn_by(arati, course + k * step - now)
+        if k:
+            arati.pause(still_s)
+
+
+def go_near(arati, name: str, short_m: float = 2.0, *, inside=None, clear=None):
+    """Turn to the nearest `name` on the map of the run, and swim to `short_m` short of it.
+
+    Returns its `Stands`, or None when none is known, and then nothing has moved. `inside(thing)`
+    says whether a place is one to go to: a map can hold a mistake, and a pool has walls.
+    """
+    known = [t for t in arati.around(name) if inside is None or inside(t)]
+    if not known:
+        return None
+    thing = known[0]
+    arati.log.info(f'[SWIM ] going to {thing}')
+    turn_by(arati, thing.bearing_deg)
+    left = thing.range_m - float(short_m)
+    if left > 0.3:
+        (clear.swim if clear else lambda m: swim(arati, m))(left)
+    return thing
+
+
 class Ahead:
     """A vision verb's `fallback`: straight on a metre at a time, `limit_m` in all from here.
 
@@ -171,9 +212,7 @@ class Ahead:
         now = self.arati.held_heading() if math.isfinite(self._course) else math.nan
         if not math.isfinite(now):
             return
-        by = (self._course + aside_deg - now + 180.0) % 360.0 - 180.0
-        if abs(by) > 3.0:
-            (self.arati.yaw_right if by > 0 else self.arati.yaw_left)(abs(by))
+        turn_by(self.arati, self._course + aside_deg - now)
 
     def finish(self) -> None:
         """What is left, in one go. Blind: nothing here says what was passed on the way."""

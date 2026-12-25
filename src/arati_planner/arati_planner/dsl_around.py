@@ -1,0 +1,100 @@
+"""What stands around the hull, for a mission: the manager's one map of the run (`arati_control/around.py`).
+
+    for drum in arati.around('drum_blue'):          # nearest first; every camera, the whole run
+        log(f'{drum}')                              # 3.1 m, 12 degrees to the right, +/- 0.1 m
+    arati.mark(drum, 'done')                        # stays on the map, and nobody goes there again
+
+A thing out of sight is still on it, so a mission turns to where it stood and does not search again.
+"""
+from __future__ import annotations
+
+import json
+import math
+import time
+from typing import NamedTuple
+
+import rclpy
+
+
+class Stands(NamedTuple):
+    name: str
+    ahead_m: float          # from the middle of the hull, along the bow now
+    right_m: float
+    sd_m: float             # what its place is known to, the way swum since counted in
+    ago_s: float            # since a camera last saw it
+    hits: int
+    mark: str
+    number: int
+    x_m: float              # on the path: `arati.travel()`'s axes
+    y_m: float
+
+    @property
+    def range_m(self) -> float:
+        return math.hypot(self.ahead_m, self.right_m)
+
+    @property
+    def bearing_deg(self) -> float:
+        return math.degrees(math.atan2(self.right_m, self.ahead_m))
+
+    def __str__(self) -> str:
+        return (f'{self.name} {self.range_m:.1f} m, {abs(self.bearing_deg):.0f} degrees to the '
+                f'{"right" if self.right_m >= 0 else "left"}, +/- {self.sd_m:.1f} m, seen {self.ago_s:.0f} s ago'
+                + (f', {self.mark}' if self.mark else ''))
+
+
+class AroundMixin:
+    """`around`, `mark`; mixed into `AratiMission`."""
+
+    AROUND_FRESH_S = 1.0        # the manager says it five times a second
+
+    def around(self, name: str = '', *, marked: str | None = '', timeout: float = 0.5) -> list:
+        """The things that surely stand there, nearest first; [] when none, or no path to put them on.
+
+        `name` leaves the others out. `marked=''` leaves out what was marked ('done', 'avoid'),
+        `marked='avoid'` gives those alone, and None gives all.
+        """
+        self._follow_around()
+        end = time.monotonic() + float(timeout)
+        while self._around_age() > self.AROUND_FRESH_S and time.monotonic() < end:
+            rclpy.spin_once(self.client.node, timeout_sec=0.05)
+        here, got = self.travel(), self.around_now()
+        if here is None or not here.samples or got.get('run') != here.run:
+            return []
+        name, h = str(name).strip().lower(), math.radians(here.heading_deg)
+        out = []
+        for t in got['things']:
+            if not t['sure'] or (name and t['name'] != name) or (marked is not None and t['mark'] != marked):
+                continue
+            dx, dy = t['x_m'] - here.x_m, t['y_m'] - here.y_m
+            out.append(Stands(t['name'], dx * math.cos(h) + dy * math.sin(h), dy * math.cos(h) - dx * math.sin(h),
+                              t['sd_m'], t['ago_s'] or 0.0, t['hits'], t['mark'], t['number'], t['x_m'], t['y_m']))
+        return sorted(out, key=lambda s: s.range_m)
+
+    def around_now(self) -> dict:
+        """The map as it last came, without waiting; `{}` when it is old or never came."""
+        self._follow_around()
+        return self._around_msg if self._around_age() <= self.AROUND_FRESH_S else {}
+
+    def mark(self, thing, what: str) -> None:
+        """Write on the map what became of a thing: 'done', 'tried', 'avoid', or '' for nothing.
+        A marked thing is never forgotten."""
+        from std_msgs.msg import String
+        self._follow_around()
+        number = int(getattr(thing, 'number', thing))
+        self._around_mark.publish(String(data=json.dumps({
+            'run': (self._around_msg or {}).get('run'), 'number': number, 'mark': str(what)})))
+
+    def _around_age(self) -> float:
+        return time.monotonic() - self._around_at
+
+    def _follow_around(self) -> None:
+        if getattr(self, '_around_sub', None) is not None:
+            return
+        from std_msgs.msg import String
+        self._around_msg, self._around_at = None, -math.inf
+
+        def _keep(msg):
+            self._around_msg, self._around_at = json.loads(msg.data), time.monotonic()
+        node = self.client.node
+        self._around_mark = node.create_publisher(String, '/arati/around/mark', 10)
+        self._around_sub = node.create_subscription(String, '/arati/around', _keep, 10) or True

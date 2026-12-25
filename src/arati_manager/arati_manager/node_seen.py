@@ -1,16 +1,21 @@
-"""What the cameras see, told to the board: every thing found, as a place it can fly to.
+"""What the cameras see, told to the board and put on the map of the run: every thing found, as a place.
 
 Mixed into `AUVManagerNode`. The board keeps the places and closes the loop on them (firmware
 `control/target_track.h`); `go_to_seen` is the move. What a sighting is made of is `arati_control.seen`.
 """
 from __future__ import annotations
 
+import json
 import math
 import time
 
+from std_msgs.msg import String
+
 from arati_control import seen
+from arati_control.around import Around, Sight
+from arati_control.flow_path import heading_at
 from arati_control.motion_vision.control import EDGE_MARGIN
-from arati_vision.box_place import box_bearing, box_place, cut_off, place_below
+from arati_vision.box_place import box_bearing, box_place, cut_off, place_below, whole_height
 from arati_vision.optics import rectifier_for
 from arati_vision.target_geometry import height_for, width_for
 
@@ -42,9 +47,8 @@ class SeenMixin:
                                f'[SEEN ] telling the board where the things {cam} sees stand')
 
     def _tell_seen(self, cam: str):
-        """Tells the board the new picture's finds. Why it cannot, '' when it did, None for no news."""
-        if not self.fc.keeps_what_is_seen():
-            return 'this board does not keep it (revision 27 does)'
+        """Puts the new picture's finds on the map (`around.py`) and tells the board of them.
+        Why it cannot tell it, '' when it did, None for no news."""
         state = self._vision_state_for(cam, preflight=False)
         picture = state.newest() if state is not None else None
         stamps = self.__dict__.setdefault('_seen_stamps', {})
@@ -53,19 +57,91 @@ class SeenMixin:
         taken, boxes = picture
         stamps[cam] = taken
         board_s = self._board_time(time.monotonic() - taken)
-        if board_s is None:
-            return 'the clocks of the board and this computer are not matched yet'
         optics = self._seen_optics(cam, state)
         if optics is None:
             return 'no calibration (CameraInfo.k)'
-        whole = [b for b in boxes if not cut_off(b[1], b[3], state.image_size()[0], EDGE_MARGIN)]
+        wide, tall = state.image_size()
+        whole = [b for b in boxes if not cut_off(b[1], b[3], wide, EDGE_MARGIN)]
         make = self._from_above if cam == 'downward' else self._from_behind
+        made = {id(b): make(cam, optics, self.arati.seen.number(b[0]), b) for b in whole}
+        # A gate 1.5 m ahead runs out of the picture on every side: it is not missing.
+        partly = {b[0] for b in boxes if id(b) not in made or not whole_height(b[2], b[4], float(tall))}
+        self._remember(cam, state, taken, optics, wide, [(b, made[id(b)]) for b in whole
+                                                         if not isinstance(made[id(b)], str)], partly)
+        if not self.fc.keeps_what_is_seen():
+            return 'this board does not keep it (revision 27 does)'
+        if board_s is None:
+            return 'the clocks of the board and this computer are not matched yet'
         for box in self.arati.seen.choose(whole, taken):
-            sighting = make(cam, optics, self.arati.seen.number(box[0]), box)
+            sighting = made[id(box)]
             if isinstance(sighting, str):
                 return sighting
             self.fc.send_seen(sighting, board_s)
         return ''
+
+    # ---- the map of the run (`arati_control/around.py`)
+
+    def _remember(self, cam, state, taken, optics, wide, found, partly) -> None:
+        """One picture onto the map, laid out from where the hull was when it was taken."""
+        path = getattr(self, '_flow_path', None)
+        if path is None:
+            return
+        t = time.time() - (time.monotonic() - taken)
+        yaw, at = heading_at(self._yaw_history, t), path.at(t)
+        if yaw is None or at is None:
+            return
+        around, lens, c, d = self._around_map(path), self._lens(cam), math.cos(yaw), math.sin(yaw)
+
+        def out(ahead, right):
+            return at[0] + c * ahead - d * right, at[1] + d * ahead + c * right
+        eye, sights = out(*lens), []
+        for box, s in found:
+            name, score = str(box[0]).strip().lower(), float(box[5])
+            if s.placed:
+                sights.append(Sight(name, *out(s.ahead, s.right), s.sd_1, s.sd_2, yaw,
+                                    math.hypot(s.ahead - lens[0], s.right - lens[1]), score))
+            elif s.range_m > 0.0:
+                line = yaw + s.bearing
+                sights.append(Sight(name, eye[0] + s.range_m * math.cos(line), eye[1] + s.range_m * math.sin(line),
+                                    s.sd_2, s.sd_1 * s.range_m, line, s.range_m, score))
+        # Only a camera that looks ahead says what is missing: what a camera sees of the floor below
+        # it depends on the hull's height and lean, and a thing is out of it in a moment.
+        half = 0.0 if cam == 'downward' or not wide > 0.0 else min(
+            abs(box_bearing(*optics, x, float(optics[1][1][2]))) for x in (0.0, float(wide)))
+        around.picture(taken, sights, at=(*eye, yaw), half_view=half, way=path.length_m, blind=path.blind_s,
+                       stream=(cam, state.stream()), partly={str(n).strip().lower() for n in partly})
+
+    def _around_map(self, path):
+        around = self.__dict__.setdefault('_around', Around())
+        around.begin(path.run)
+        return around
+
+    def _around_tick(self) -> None:
+        got = self._around_now()
+        if got is not None:
+            self._around_publisher.publish(String(data=json.dumps(got[0])))
+
+    def _around_now(self):
+        """`(what stands around, the path now)`, or None before the camera has measured any path."""
+        here = self._travel_now()
+        if here is None or not here.samples:
+            return None
+        path = self._flow_path
+        around = self._around_map(path)
+        around.swam(path.x, path.y)
+        return around.record(t=time.monotonic(), way=path.length_m, blind=path.blind_s), here
+
+    def _on_around_mark(self, msg) -> None:
+        try:
+            said = json.loads(msg.data)
+            run, number, mark = said['run'], int(said['number']), str(said['mark'])
+        except (KeyError, TypeError, ValueError) as exc:
+            self.get_logger().warning(f'[SEEN ] a mark that cannot be read: {exc}')
+            return
+        around = self._around_map(self._flow_path)
+        if run == around.run and around.mark(number, mark):
+            thing = next(k for k in around.things if k.number == number)
+            self.get_logger().info(f'[SEEN ] {thing.name} at {thing.x:.1f}, {thing.y:+.1f} m on the path: {mark or "no mark"}')
 
     def _from_behind(self, cam, optics, number, box):
         name, cx, cy = box[:3]

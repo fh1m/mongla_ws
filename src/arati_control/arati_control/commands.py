@@ -98,6 +98,13 @@ COMMANDS = {
         'fields':   ['phase'],
         'defaults': {'phase': 'read'},
     },
+    'around': {
+        'help':     'What stands around the hull: every thing a camera has found since the arm, nearest '
+                    'first, in sight or not, with its range, side, error, age and mark. target_class '
+                    'leaves the others out. final_value = metres to the nearest. Works disarmed.',
+        'fields':   ['target_class'],
+        'defaults': {'target_class': ''},
+    },
     'move_distance': {
         'help':     'Move a signed distance (target in metres) on surge or sway '
                     '(target_name), at a speed cap in m/s. With turn_deg a surge leg is a '

@@ -249,29 +249,6 @@ def bearing_from_pixels(u: float, v: float, w_px: float, h_px: float,
     return None
 
 
-def bearing_from_normalised(ex: float, ey: float, w_frac: float, h_frac: float,
-                            *, width: int, height: int,
-                            K: Optional[Sequence[float]] = None,
-                            D: Optional[Sequence[float]] = None,
-                            hfov_rad: float = 0.0,
-                            vfov_rad: float = 0.0,
-                            n_medium: float = 1.0) -> Optional[Bearing]:
-    """Same, from the normalised form `VisionState.Sample` already carries.
-
-    `ex`/`ey` are -1..+1 from frame centre; `w_frac`/`h_frac` are 0..1 of the
-    frame. This is the shape the control loop already has, so the uplink does
-    not need its own detection subscriber.
-    """
-    if width <= 0 or height <= 0:
-        return None
-    u = (ex + 1.0) * width / 2.0
-    v = (ey + 1.0) * height / 2.0
-    return bearing_from_pixels(u, v, w_frac * width, h_frac * height,
-                               width=width, height=height, K=K, D=D,
-                               hfov_rad=hfov_rad, vfov_rad=vfov_rad,
-                               n_medium=n_medium)
-
-
 class BearingFilter:
     """Alpha-beta smoother for a bearing stream. Chosen on measurement.
 

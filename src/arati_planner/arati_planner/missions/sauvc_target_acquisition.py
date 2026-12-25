@@ -50,8 +50,9 @@ from arati_planner.missions.competition_config import (
     SAUVC_DRUM_RIGHT_M,
     SAUVC_DRUM_SETTLE_S,
     SAUVC_DRUM_SEARCH_M,
+    SAUVC_DRUM_SHORT_M,
 )
-from arati_planner.swim import Ahead, gone_from, swim
+from arati_planner.swim import Ahead, go_near, gone_from, swim
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
 
@@ -130,8 +131,9 @@ def acquire(arati, log=None, gate=None):
 def _go_above(arati, gate=None):
     """Find the drum with the forward camera and swim over it. Never seen ahead, the search
     has still gone the way to the mat, and the downward camera looks from there."""
+    known = go_near(arati, SAUVC_DRUM_CLASS, SAUVC_DRUM_SHORT_M)
     forward, right = gone_from(arati, gate)
-    if abs(SAUVC_DRUM_RIGHT_M - right) > 0.3:
+    if not known and abs(SAUVC_DRUM_RIGHT_M - right) > 0.3:
         swim(arati, SAUVC_DRUM_RIGHT_M - right, axis='sway')
     ahead = Ahead(arati, SAUVC_DRUM_AHEAD_M - forward)
     found = None

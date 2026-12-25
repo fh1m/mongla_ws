@@ -55,6 +55,15 @@ class _Hull:
     def travel(self):
         return None
 
+    def around_now(self):
+        return {}
+
+    def around(self, name='', **k):
+        return []
+
+    def held_heading(self):
+        return 0.0
+
     def __getattr__(self, name):
         def call(*a, **k):
             self.calls.append(name)

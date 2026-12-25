@@ -77,6 +77,16 @@ class _Rec:
     def travel(self):
         return None
 
+    def around(self, name='', **k):
+        return []                       # nothing on the map: every task searches
+
+    def around_now(self):
+        return {}
+
+    def held_heading(self):
+        self.calls.append(('held_heading', (), {}))
+        return 0.0
+
     def __getattr__(self, name):
         def _call(*a, **k):
             self.calls.append((name, a, k))
@@ -204,10 +214,11 @@ def test_flares_follow_the_lora_order_else_bump_all(monkeypatch):
     monkeypatch.setattr(sauvc_full, 'SAUVC_FLARES_ENABLED', True)
     ordered = _run(order=('blue', 'red', 'yellow'))
     flare = [c for c in _classes(ordered) if c.startswith('flare_')]
-    assert flare == ['flare_blue', 'flare_red', 'flare_yellow']
+    every = list(sauvc_full._FLARE_CLASS.values())          # looked round for once, before the first
+    assert flare == every + ['flare_blue', 'flare_red', 'flare_yellow']
     default = _run(order=None)
     assert [c for c in _classes(default) if c.startswith('flare_')] == \
-        ['flare_red', 'flare_yellow', 'flare_blue']
+        every + ['flare_red', 'flare_yellow', 'flare_blue']
     assert any('no LoRa order' in m for m, _ in default.notes['flares'])
 
 
@@ -319,7 +330,7 @@ def test_the_flares_are_met_under_their_tops_and_inside_the_finals_floor(monkeyp
 
 class _Travel:
     def __init__(self, forward=0.0, right=0.0):
-        self.at = (forward, right)
+        self.at, self.x_m, self.y_m, self.heading_deg = (forward, right), forward, right, 0.0
 
     def since(self, mark):
         return SimpleNamespace(forward_m=self.at[0] - mark.at[0], right_m=self.at[1] - mark.at[1])
@@ -357,3 +368,47 @@ def test_the_drum_search_counts_from_the_gate_not_from_the_last_flare(monkeypatc
     d.travel = lambda: None             # no camera counts: the whole way, as before
     TA._go_above(d, None)
     assert asked[-1] == TA.SAUVC_DRUM_AHEAD_M and legs[-1] == ('sway', -2.0)
+
+
+# ── the map of the run: gone to, not searched for ──
+
+def _stands(name, ahead, right, number=1):
+    from arati_planner.dsl_around import Stands
+    return Stands(name, ahead, right, 0.1, 5.0, 40, '', number, ahead, right)
+
+
+def test_a_flare_on_the_map_is_gone_to_and_marked(monkeypatch):
+    legs = []
+    monkeypatch.setattr('arati_planner.swim.swim', lambda a, m, *r, **k: (legs.append(round(m, 1)), (0.0, False))[1])
+    d = _Rec(order=['blue'])
+    d.around = lambda name='', **k: [t for t in [_stands('flare_blue', 3.0, 9.0, 7)] if t.name == name]
+    d.held_heading = lambda: 0.0
+    d.vision.touch = lambda *a, **k: (d.calls.append(('vision_touch', a, k)),
+                                      VisionResult(True, 'ESTIMATED_CROSSING', code=ESTIMATED_CROSSING))[1]
+    d.mark = lambda thing, what: d.calls.append(('mark', (thing.number, what), {}))
+    d.travel = _Travel
+    sauvc_full._flares(d, None, _Travel())
+    names = [c[0] for c in d.calls]
+    assert legs == [7.5], '9.5 m off, two short of it'
+    k = names.index('vision_touch')
+    turn = [c for c in d.calls[:k] if c[0] == 'yaw_right'][-1]
+    assert turn[1][0] == pytest.approx(71.6, abs=0.1)
+    assert ('mark', (7, 'done'), {}) in d.calls[k:]
+
+
+@pytest.mark.parametrize('ahead, right', [(12.0, 0.0), (3.0, 14.0), (-4.0, 2.0)])
+def test_a_place_on_a_wall_or_behind_the_gate_is_not_gone_to(ahead, right):
+    assert not sauvc_full.in_the_band(_Travel())(_stands('flare_red', ahead, right))
+    assert sauvc_full.in_the_band(_Travel())(_stands('flare_red', 4.0, 9.0))
+
+
+def test_a_look_round_covers_both_sides_and_ends_ahead():
+    from arati_planner.swim import look_round
+    held, stood = [0.0], []
+    d = SimpleNamespace(held_heading=lambda: held[0] % 360.0, pause=lambda s: stood.append(held[0]),
+                        yaw_right=lambda deg: held.__setitem__(0, held[0] + deg),
+                        yaw_left=lambda deg: held.__setitem__(0, held[0] - deg))
+    look_round(d, 80.0)
+    assert held[0] == pytest.approx(0.0) and max(stood) + 29.0 >= 80.0 and min(stood) - 29.0 <= -80.0
+    gaps = [b - a for a, b in zip(sorted([0.0, *stood]), sorted([0.0, *stood])[1:])]
+    assert max(gaps) < 2 * 29.0, 'nothing falls between two looks'

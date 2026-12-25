@@ -20,7 +20,8 @@ class _Node(SeenMixin):
         self.arati = SimpleNamespace(seen=Teller())
         self.fc = SimpleNamespace(keeps_what_is_seen=lambda: keeps, send_seen=lambda s, t: self.sent.append((s, t)))
         self.state = SimpleNamespace(picture=None, newest=lambda: self.state.picture, image_size=lambda: (W, H),
-                                     calibration=lambda: ([F, 0, 640.0, 0, F, 360.0, 0, 0, 1.0], None))
+                                     calibration=lambda: ([F, 0, 640.0, 0, F, 360.0, 0, 0, 1.0], None),
+                                     stream=lambda: ('a detector', 1))
         self.params = {'vision_uplink_camera': 'forward'}
         self.n, self.clock = (1.0 if medium == 'air' else N_WATER), clock
 
@@ -82,7 +83,8 @@ def test_one_picture_is_told_once():
 def test_it_says_why_nothing_is_told_once(kw, why):
     n = _Node(**kw)
     assert not n.see(_gate(640.0, 5.0)) and not n.see(_gate(640.0, 5.0))
-    assert len(n.said) == 1 and why in n.said[0]
+    (said,) = (line for line in n.said if 'the board' in line)
+    assert why in said
 
 
 def test_without_a_calibration_nothing_is_told():
@@ -117,3 +119,43 @@ def test_the_lean_of_the_hull_is_taken_out():
 def test_without_a_height_nothing_is_guessed():
     n, sent = _above(640.0, 360.0, height=None)
     assert not sent and 'height over the floor' in n.said[-1]
+
+
+def _swimming(n, yaw_deg=0.0, x=2.0):
+    """The manager's other half: a path from the floor, and the board's heading, up to now."""
+    from arati_control.flow_path import FlowPath
+    now, path = time.time(), FlowPath()
+    n._yaw_history = [(now - 2.0 + 0.02 * k, yaw_deg) for k in range(102)]
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    for k in range(41):
+        path.add(now - 2.0 + 0.05 * k, 0.0, 0.0, math.radians(yaw_deg))
+    path._places.clear()
+    path._places.extend((now - 2.0 + 0.05 * k, x * c, x * s) for k in range(42))
+    path.x, path.y, n._flow_path = x * c, x * s, path
+    n._travel_now = lambda: SimpleNamespace(samples=path.n, heading_deg=yaw_deg, run=path.run, x_m=path.x, y_m=path.y)
+    return n
+
+
+@pytest.mark.parametrize('keeps', [True, False])
+def test_a_gate_seen_is_put_on_the_map_whether_or_not_the_board_keeps_it(keeps):
+    n = _swimming(_Node(keeps=keeps), yaw_deg=90.0)
+    for _ in range(4):
+        n.see(_gate(640.0, 5.0))
+    record, _here = n._around_now()
+    (gate,) = record['things']
+    # Lens 0.3 m ahead of the middle, hull 2 m along east, gate 5 m on.
+    assert gate['sure'] and gate['name'] == 'final_gate' and gate['mark'] == ''
+    assert (gate['x_m'], gate['y_m']) == (pytest.approx(0.0, abs=0.05), pytest.approx(7.3, abs=0.06))
+
+
+def test_a_mission_marks_a_thing_and_an_old_mark_is_not_for_this_run():
+    n = _swimming(_Node())
+    n.get_logger = lambda: SimpleNamespace(info=n.said.append, warning=n.said.append)
+    for _ in range(4):
+        n.see(_gate(640.0, 5.0))
+    run, number = n._around.run, n._around.things[0].number
+    n._on_around_mark(SimpleNamespace(data='{"run": %d, "number": %d, "mark": "done"}' % (run + 1, number)))
+    assert n._around.things[0].mark == ''
+    n._on_around_mark(SimpleNamespace(data='{"run": %d, "number": %d, "mark": "done"}' % (run, number)))
+    n._on_around_mark(SimpleNamespace(data='nonsense'))
+    assert n._around.things[0].mark == 'done'

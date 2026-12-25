@@ -158,6 +158,7 @@ import rclpy
 from arati_control import COMMANDS
 
 from .model_context import ModelRegistry
+from .dsl_around import AroundMixin
 from .dsl_cameras import CameraMixin
 from .dsl_detections import SeeMixin
 from .dsl_detector import DetectorMixin
@@ -216,7 +217,8 @@ class FireOutcome:
         return self.uncertain
 
 
-class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, HeadingMixin, CameraMixin, DetectorMixin):
+class AratiMission(PlanMixin, ReportMixin, SeeMixin, WhereMixin, AroundMixin, HeadingMixin, CameraMixin,
+                   DetectorMixin):
     """Mission-author API. Wraps AratiClient with human verbs + sticky context.
 
     Parameters

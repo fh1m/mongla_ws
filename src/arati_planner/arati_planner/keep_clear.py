@@ -23,88 +23,59 @@ from .swim import SPEED_MPS, swim
 HULL_ASIDE_M, HULL_ENDS_M = 0.16, 0.35
 
 
-class Seen:
-    """One thing on the path's map: sightings, the nearer the heavier."""
-
-    def __init__(self):
-        self.n, self.w, self.x, self.y, self.sigma = 0, 0.0, 0.0, 0.0, math.inf
-
-    def add(self, x: float, y: float, sigma: float) -> None:
-        w = 1.0 / max(sigma, 0.02) ** 2
-        self.x += (x - self.x) * w / (self.w + w)
-        self.y += (y - self.y) * w / (self.w + w)
-        self.w, self.n = self.w + w, self.n + 1
-        self.sigma = min(self.sigma, sigma)     # its best look, never better by looking again: a box errs one way
-
-
 class KeepClear:
     GAP_M = 0.35      # water left between the hull and the thing: a hull swings and a box errs
     STEP_M = 2.0      # looked for again this often until one has been passed
     LOOK_S = 1.0      # a thin pole is not in every picture
-    SURE = 3          # sightings that make it one: a single box can be anything
-    SAME_M = 1.0      # sightings this near each other, or nearer than their sigma, are one thing
-    FAR_M = 0.35      # a range no better than this says nothing yet: 5.4 m from a 15 cm pole
 
     def __init__(self, arati, widths: dict):
         self.arati, self.widths = arati, {str(k).strip().lower(): float(v) for k, v in widths.items()}
-        self.things, self._run = [], None
-        arati.tell_detections('forward', self._saw)
+        arati.around_now()                              # the manager's map is followed from here on
+        self._told = set()
 
-    # ---- where they stand
+    # ---- where they stand: the run's one map (`arati_control/around.py`)
 
     def look(self, seconds: float | None = None) -> None:
-        """Hold still for a second of pictures. Those taken on a leg are put on the map as well."""
+        """Hold still for a second of pictures. Those taken on a leg are on the map as well."""
         end = _time.monotonic() + (self.LOOK_S if seconds is None else seconds)
         while True:
-            here = self.arati.travel()                  # waits, and hands `_saw` what came meanwhile
+            here = self.arati.travel()                  # waits, and hands on what came meanwhile
             if here is None or not here.samples:
                 self.arati.log.warning('[CLEAR] no path from the downward camera: nothing can be gone round')
                 return
             if _time.monotonic() >= end:
+                self._things()
                 return
 
-    def _saw(self, t: float, records) -> None:
-        """One picture taken at `t`: its boxes, put where the hull was then."""
-        boxes = [(r, self.widths[r[0]]) for r in records if r[0] in self.widths]
-        here = self.arati.travel_at(t) if boxes else None
-        if here is None or not here.samples:
-            return
-        if here.run != self._run:                       # another arm: the old places mean nothing now
-            self._run, self.things = here.run, []
-        ahead, right, _ = self.arati._lens_on_hull('forward')
-        h = math.radians(here.heading_deg)
-        for box, width in boxes:
-            got = self.arati._box_place('forward', box, width)
-            if got is None or got[1] > self.FAR_M:
+    def _things(self, run: int | None = None) -> list:
+        """`(x, y)` of each on the path. One that is sure is marked, so that it is never forgotten."""
+        got = self.arati.around_now()
+        if not got or run is not None and got['run'] != run:
+            return []
+        out = []
+        for t in got['things']:
+            if t['name'] not in self.widths or not (t['sure'] or t['mark'] == 'avoid'):
                 continue
-            far, sigma, aside = got[0], got[1], math.radians(got[2])
-            a, c = ahead + far * math.cos(aside), right + far * math.sin(aside)
-            self._put(here.x_m + a * math.cos(h) - c * math.sin(h),
-                      here.y_m + a * math.sin(h) + c * math.cos(h), sigma)
-
-    def _put(self, x: float, y: float, sigma: float) -> None:
-        near = [t for t in self.things
-                if math.hypot(t.x - x, t.y - y) < max(self.SAME_M, 2.0 * sigma, 2.0 * t.sigma)]
-        thing = min(near, key=lambda t: math.hypot(t.x - x, t.y - y)) if near else Seen()
-        thing.add(x, y, sigma)
-        if not near:
-            self.things.append(thing)
-        if thing.n == self.SURE:
-            self.arati.log.info(f'[CLEAR] something not to be touched, at {thing.x:.1f}, {thing.y:+.1f} m '
-                                f'on the path +/- {thing.sigma:.1f}')
+            out.append((t['x_m'], t['y_m']))
+            if t['mark'] != 'avoid' and (got['run'], t['number']) not in self._told:
+                self._told.add((got['run'], t['number']))
+                self.arati.mark(t['number'], 'avoid')
+                self.arati.log.info(f"[CLEAR] something not to be touched, at {t['x_m']:.1f}, {t['y_m']:+.1f} m "
+                                    f"on the path +/- {t['sd_m']:.1f}")
+        return out
 
     def places(self) -> list:
         """`(forward, right)` metres to each thing from the hull, along the heading held."""
-        here = self.arati.travel() if any(t.n >= self.SURE for t in self.things) else None
+        here = self.arati.travel() if self._things() else None
         return self._from(here, self.arati.held_heading()) if here else []
 
     def _from(self, here, held_deg: float) -> list:
-        if here is None or here.run != self._run:
+        if here is None:
             return []
         h = math.radians(held_deg)                          # a leg goes along this, not along the bow
-        return [((t.x - here.x_m) * math.cos(h) + (t.y - here.y_m) * math.sin(h),
-                 (t.y - here.y_m) * math.cos(h) - (t.x - here.x_m) * math.sin(h))
-                for t in self.things if t.n >= self.SURE]
+        return [((x - here.x_m) * math.cos(h) + (y - here.y_m) * math.sin(h),
+                 (y - here.y_m) * math.cos(h) - (x - here.x_m) * math.sin(h))
+                for x, y in self._things(here.run)]
 
     # ---- the leg
 

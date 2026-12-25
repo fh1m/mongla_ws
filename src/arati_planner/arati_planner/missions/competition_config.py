@@ -251,6 +251,8 @@ SAUVC_DRUM_HOVER_DEPTH_M = -0.7   # hover height for the drop. Drums stand on th
 SAUVC_DRUM_CENTRE_ERR_PX = 30     # how tightly to centre over the 0.60 m mouth
 # The rulebook's figure (not to scale) puts the drums' mat 8 to 10 m past the gate, its 8 m
 # row across the way in, and the blue one anywhere in it. So the forward camera finds it.
+SAUVC_DRUM_SHORT_M       = 3.0    # swum to this short of it when it is on the map: the floor leaves
+                                  # the forward picture about there
 SAUVC_DRUM_RIGHT_M       = 0.0    # the mat's middle from the gate's, metres to the right:
                                   # survey it on the day, the figure's gate stands anywhere
 SAUVC_DRUM_AHEAD_M       = 7.0    # how far to swim while the forward camera looks: the mat's
@@ -284,9 +286,13 @@ SAUVC_FLARE_SEARCH_M     = 4.0    # how far ahead to look for each...
 SAUVC_FLARE_LOOK_DEG     = 40.0   # and to each side before every metre: with the lens's own 29, 69
 SAUVC_FLARE_BAND_M       = 5.0    # ...and for all of them, from where the gate was left: the
                                   # figure's band ends there, and the drums and a wall follow
+SAUVC_FLARE_ROUND_DEG    = 80.0   # looked round this far to each side once, from the gate, for all three
+SAUVC_FLARE_ASIDE_M      = 12.0   # none stands further to the side: the arena is 25 m wide
+SAUVC_FLARE_SHORT_M      = 2.0    # swum to this short of one on the map, then centred on
 SAUVC_FLARE_GAIN         = 25     # slow: a bump, not a ram
 SAUVC_FLARE_LEGS_S       = 25.0   # the bump and the way back, 1.2 m and 0.8 m at 0.2 m/s, doubled
-SAUVC_FLARES_WORST_S     = SAUVC_FLARE_LISTEN_S + 3 * (SAUVC_FLARE_TOUCH_S + SAUVC_FLARE_LEGS_S)
+SAUVC_FLARE_ROUND_S      = 30.0   # five turns and four stops
+SAUVC_FLARES_WORST_S     = SAUVC_FLARE_LISTEN_S + SAUVC_FLARE_ROUND_S + 3 * (SAUVC_FLARE_TOUCH_S + SAUVC_FLARE_LEGS_S)
 
 # Task 3 (Target Reacquisition, 60 pts) is NOT implemented and has no config
 # here. "The AUV has to hold on to the ball till the end of attempt" -- that needs

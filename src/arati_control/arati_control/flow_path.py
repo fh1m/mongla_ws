@@ -19,6 +19,7 @@ bound and not a measurement.
 from __future__ import annotations
 
 import math
+from collections import deque
 from dataclasses import dataclass, fields
 
 # The flow node publishes every accepted interval, 20 to 90 per second when
@@ -106,6 +107,7 @@ class FlowPath:
         self.holes = 0
         self.n = 0
         self._last = None            # (t, vn, ve)
+        self._places = deque(maxlen=100)     # (t, x, y): 1 to 5 s, for a picture taken a while ago
         self.run += 1
         self.start_heading_deg = self.heading_deg = math.nan
         self.vx = self.vy = math.nan  # the newest sample, body FRD, m/s
@@ -134,12 +136,21 @@ class FlowPath:
                 self.length_m += math.hypot(dn, de)
                 self.seen_s += dt
         self._last = (t, vn, ve)
+        self._places.append((t, self.x, self.y))
         self.vx, self.vy = vx, vy
         self.heading_deg = math.degrees(yaw_rad) % 360.0
         if self.n == 0:
             self.start_heading_deg = self.heading_deg
         self.n += 1
         return True
+
+    def at(self, t: float):
+        """`(x, y)` at capture time `t`, or None when the path was blind then."""
+        got = _bracket(self._places, t, self.hole_s, self.hole_s)
+        if got is None:
+            return None
+        a, b, f = got
+        return a[1] + f * (b[1] - a[1]), a[2] + f * (b[2] - a[2])
 
     def summary(self, now: float | None = None) -> dict:
         """The path so far. With `now` (the samples' clock), a gap still open

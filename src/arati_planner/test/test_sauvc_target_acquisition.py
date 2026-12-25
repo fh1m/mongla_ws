@@ -169,6 +169,9 @@ class _Drum:
     def travel(self):
         return None
 
+    def around(self, name='', **k):
+        return []
+
     def move_distance(self, target, speed_mps, timeout, target_name='surge'):
         self.calls.append((target_name, round(target, 2)))
 

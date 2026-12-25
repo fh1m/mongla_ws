@@ -12,7 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from arati_control.bearing import (          # noqa: E402
-    Bearing, bearing_from_normalised, bearing_from_pixels,
+    Bearing, bearing_from_pixels,
 )
 
 # Our measured camera (srot 8049de9): 25 views, calibrateCameraRO, held-out
@@ -146,31 +146,6 @@ def test_undistort_round_trips_against_the_forward_model():
         xr, yr = _undistort(xd, yd, D)
         assert xr == pytest.approx(xn, abs=1e-6)
         assert yr == pytest.approx(yn, abs=1e-6)
-
-
-# --------------------------------------------------------------------------- #
-#  The normalised entry point the control loop already has
-# --------------------------------------------------------------------------- #
-def test_normalised_and_pixel_forms_agree():
-    a = bearing_from_normalised(0.5, -0.25, 0.2, 0.3, width=W, height=H, K=K, D=D)
-    b = bearing_from_pixels(0.75 * W, 0.375 * H, 0.2 * W, 0.3 * H,
-                            width=W, height=H, K=K, D=D)
-    assert a.angle_x == pytest.approx(b.angle_x, abs=1e-9)
-    assert a.size_y == pytest.approx(b.size_y, abs=1e-9)
-
-
-def test_bearing_is_resolution_independent():
-    """The entire point: the SAME physical direction must give the same
-    bearing at any resolution, given a correctly scaled K. If this fails, the
-    gains are still secretly a function of the camera and nothing was gained.
-    """
-    half = [v / 2 for v in K[:6]] + [0.0, 0.0, 1.0]
-    half[8] = 1.0
-    full = bearing_from_normalised(0.4, 0.2, 0.1, 0.1, width=W, height=H, K=K)
-    small = bearing_from_normalised(0.4, 0.2, 0.1, 0.1, width=W // 2, height=H // 2,
-                                    K=half)
-    assert full.angle_x == pytest.approx(small.angle_x, abs=1e-9)
-    assert full.angle_y == pytest.approx(small.angle_y, abs=1e-9)
 
 
 # --------------------------------------------------------------------------- #

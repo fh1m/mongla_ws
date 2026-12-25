@@ -469,6 +469,7 @@ class SetupMixin:
             payload=self._payload,
             localization_provider=self._localization_state,
             travel_provider=self._travel_now,
+            around_provider=self._around_now,
             start_declarer=self._declare_start,
         )
 
@@ -688,6 +689,11 @@ class SetupMixin:
         # reads it each time.
         self.create_timer(1.0 / max(1.0, float(self.get_parameter('vision_uplink_hz').value)),
                           self._seen_tick, callback_group=self.timer_group)
+        from std_msgs.msg import String
+        self._around_publisher = self.create_publisher(String, '/arati/around', 10)
+        self.create_subscription(String, '/arati/around/mark', self._on_around_mark, 10,
+                                 callback_group=self.timer_group)
+        self.create_timer(0.2, self._around_tick, callback_group=self.timer_group)
         from sensor_msgs.msg import Range
         self.create_subscription(Range, '/arati/vision/downward/floor_height', self._on_floor_height, 10,
                                  callback_group=self.timer_group)

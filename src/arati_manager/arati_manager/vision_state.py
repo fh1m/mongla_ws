@@ -345,6 +345,13 @@ class VisionState(ChoiceMixin):
                         float(d.bbox.size_y), _hypothesis_score(d))
                        for d in found.detections if _valid_detection(d)]
 
+    def stream(self):
+        """Which detector, looking for which classes, the newest picture came from: another list of
+        classes is another number (`DetectionFrame.generation`)."""
+        with self._lock:
+            found = self._latest_array
+        return None if found is None else (found.producer_id, int(found.generation))
+
     def largest(self, class_name: str = '') -> Optional[Detection2D]:
         """Return the largest-area detection matching `class_name`, or None.
 

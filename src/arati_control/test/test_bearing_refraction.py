@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from arati_control.bearing import bearing_from_pixels, bearing_from_normalised
+from arati_control.bearing import bearing_from_pixels
 
 _CAL = (Path(__file__).resolve().parents[2] / 'arati_vision' / 'config'
         / 'calibration' / 'pi_forward_1280x720.json')
@@ -115,18 +115,6 @@ def test_the_FOV_fallback_is_refracted_too():
                                 hfov_rad=hf, vfov_rad=hf * 0.6, n_medium=N)
     assert not air.calibrated and not water.calibrated
     assert abs(water.angle_x) < abs(air.angle_x)
-
-
-def test_the_normalised_entry_point_forwards_the_medium():
-    """`bearing_from_normalised` is what the uplink actually calls; a parameter
-    it accepted and dropped would be the knob-wired-to-nothing defect again."""
-    K, d = _K()
-    w, h = d['image_width'], d['image_height']
-    a = bearing_from_normalised(0.6, 0.0, 0.05, 0.05, width=w, height=h,
-                                K=K, n_medium=1.0)
-    b = bearing_from_normalised(0.6, 0.0, 0.05, 0.05, width=w, height=h,
-                                K=K, n_medium=N)
-    assert abs(b.angle_x) < abs(a.angle_x), 'n_medium is dropped on this path'
 
 
 # --------------------------------------------------------------------------
