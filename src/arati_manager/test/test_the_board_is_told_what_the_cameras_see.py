@@ -307,3 +307,16 @@ def test_the_board_is_not_sent_to_a_false_flare_beside_the_hull(false):
     n._agree_on('flare_red')
     (s, _), = n.sent
     assert math.hypot(s.ahead, s.right) == pytest.approx(7.0)
+
+
+def test_a_lane_line_from_top_to_bottom_of_the_picture_is_no_flare():
+    """The line on the floor and its mark on the wall make one dark pole, read as red at 0.92 for 130 pictures (simulated, 2026-12-26)."""
+    n = _swimming(_Node(), x=0.0)
+    for _ in range(30):
+        n.see(('flare_red', 930.0, 360.0, 35.0, 716.0, 0.92), age=0.03)
+    assert not n._around_map(n._flow_path).things and not n.sent
+    for _ in range(5):
+        n.see(('flare_red', 640.0, 400.0, 8.0, 400.0, 0.9), age=0.03)
+    assert [k.name for k in n._around_map(n._flow_path).things] == ['flare_red'] and n.sent
+    n.see(('final_gate', 640.0, 360.0, 720.0, 700.0, 0.9), age=0.03)
+    assert 'final_gate' in [k.name for k in n._around_map(n._flow_path).things], 'a gate may fill it'

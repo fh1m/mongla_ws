@@ -54,6 +54,8 @@ from arati_planner.swim import go_on, gone_from, swim, turn_by
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
 NEAR_M = 2.0
+OTHER_DRUMS = 'drum_red'
+BEFORE_M = 3.5       # from here a drum's colour is read right, and the whole row of four fits the picture but for its ends
 ASIDE_M = 0.7        # and the camera below sees 0.4 m more to each side
 BACK_M = 4.0         # from there a drum is in the forward picture: it leaves it 3.7 m short, at this depth
 
@@ -164,10 +166,10 @@ def _look_below(arati) -> None:
 def _go_above(arati, gate=None) -> None:
     """Find the drum with the forward camera and swim over it. Never seen at all, the hull goes the way to the mat, and the
     downward camera looks from there. Seen and lost again it is looked for again, and nothing is swum blind: the wall is
-    2.6 m behind the mat."""
+    2.6 m behind the mat. The red ones stand beside it on the mat: known, they are gone to first, and it is looked for from there."""
     arati.use_camera('forward')
     arati.set_model(SAUVC_MODEL)
-    arati.set_classes(SAUVC_DRUM_CLASS)
+    arati.set_classes([SAUVC_DRUM_CLASS, OTHER_DRUMS])
 
     def along_the_course():
         """The bow as it went through the gate: the mat lies that way, and metres are counted so."""
@@ -184,6 +186,14 @@ def _go_above(arati, gate=None) -> None:
             return                                  # it left the forward picture metres ago: the camera below looks from here
     if at.known:
         return
+    red = arati.where(OTHER_DRUMS)
+    if red.known:
+        arati.note(_TASK, 'the blue one not found from here, others are: going nearer to them', success=False)
+        turn_by(arati, red.bearing_deg)
+        go_on(arati, max(0.0, red.range_m - BEFORE_M))
+        if arati.search(SAUVC_DRUM_CLASS, how='look', seconds=40):
+            arati.vision.over(SAUVC_DRUM_CLASS)
+        return                                      # nearer than the mat's place could be told: no blind way after this
     forward, right = gone_from(arati, gate)
     arati.note(_TASK, 'not found ahead: looking down from where the mat should be', success=False)
     along_the_course()                              # 38 degrees off it, 9 m to the right were 5.5 m ahead, into the wall (simulated, 2026-12-26)

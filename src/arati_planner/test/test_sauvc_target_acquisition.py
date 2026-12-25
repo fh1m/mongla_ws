@@ -27,14 +27,18 @@ from arati_planner.missions import competition_config as CFG
 _NAME = 'sauvc_target_acquisition'
 
 
-def _steered_classes(mission):
-    """Every class string a mission actually steers on, from call arguments."""
+def _steered_classes(mission, asked=True):
+    """Every class string a mission actually steers on, from call arguments; with `asked` also those the detector is asked for."""
     node = MA.tree(mission)
     consts = MA.module_consts(node)
     pool = MA.literal_pool(node)
     out = set()
 
     def _value(arg):
+        if isinstance(arg, (ast.List, ast.Tuple)):
+            return set().union(*(_value(a) for a in arg.elts))
+        if isinstance(arg, ast.Starred):                    # `*SAUVC_KEEP_CLEAR`: the names in it
+            return set(getattr(MA.CFG, arg.value.id))
         # A variable argument could be any literal the module holds; with no
         # literals to draw from it stays unresolvable and the guard fails loudly.
         # Or a class the detector was asked for: a mission steers on nothing else.
@@ -43,7 +47,7 @@ def _steered_classes(mission):
             return set(pool) | out
         return set(str(MA.resolve(arg, consts)).split(','))
 
-    for call in MA.calls(node, 'set_classes'):
+    for call in MA.calls(node, 'set_classes') if asked else ():
         out |= _value(call.args[0])
     for attr in ('align', 'move', 'through', 'touch', 'over'):
         for call in MA.calls(node, attr):
@@ -82,9 +86,10 @@ def test_the_geometry_table_still_records_why():
 # ── 2. the class we DO steer on has to exist ──────────────────────────────────
 
 def test_the_targeted_drum_is_blue_and_is_in_the_shipped_model():
-    steered = _steered_classes(_NAME)
+    steered = _steered_classes(_NAME, asked=False)
     assert steered == {'drum_blue'}, \
         f'expected to steer only on drum_blue, got {sorted(steered)}'
+    assert _steered_classes(_NAME) == {'drum_blue', 'drum_red'}, 'the red ones only show where the set stands'
     side = MA.sidecar(CFG.SAUVC_MODEL)
     if side is None:
         pytest.skip(f'{CFG.SAUVC_MODEL}.yaml sidecar is not on this host')
@@ -227,3 +232,26 @@ def test_it_looks_and_swims_along_the_course_and_not_the_way_the_last_flare_left
     monkeypatch.setattr(TA, 'go_on', lambda a, m: bows.append(('on', m, round(d.heading))))
     TA.acquire(d, gate=SimpleNamespace(heading_deg=0.0))
     assert bows[0] == ('look', 0) and ('sway', 0) in bows and ('on', CFG.SAUVC_DRUM_AHEAD_M - 5.0, 0) in bows
+
+
+def test_the_red_drums_lead_to_the_blue_one_that_was_not_known_from_afar(monkeypatch):
+    """The whole set on its mat is seen long before the colour of one of them can be read (the owner's plan)."""
+    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', 3)
+    monkeypatch.setattr(TA, 'go_on', lambda a, m: a.calls.append(('on', m)))
+    d, where = Pool({'drum_blue': 4}), Pool.where           # not in the first three looks
+
+    def stands(name, **_k):
+        at = where(d, name)
+        if name == 'drum_red':
+            at.known, at.range_m, at.bearing_deg = True, 9.5, -20.0
+        return at
+    d.where, d.align = stands, lambda *a, **k: True
+    TA.acquire(d)
+    assert [c for c in d.calls if c[0] in ('yaw_left', 'on', 'over', 'fire')][:3] == [('yaw_left', (20.0,), {}), ('on', 6.0), ('over', ('drum_blue',), {})]
+    assert d.sent.count('on') == 1 and 'fire' in d.sent, 'nearer to the red ones, and nothing blind after it'
+    assert ('set_classes', (['drum_blue', 'drum_red'],), {}) in d.calls
+
+
+def test_with_the_blue_one_in_sight_no_red_one_is_gone_to(monkeypatch):
+    d = _acquire(monkeypatch, [True, True])
+    assert 'blind' not in d.sent and not d.did('yaw_left')

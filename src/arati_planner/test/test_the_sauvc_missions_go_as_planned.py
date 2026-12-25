@@ -154,3 +154,32 @@ def test_every_search_and_every_task_has_an_end():
     pool = Pool({})
     sauvc_full.run(pool)
     assert sum(c[2]['seconds'] for c in pool.did('search')) < CFG.SAUVC_RUN_BUDGET_S and pool.did('task') and pool.did('use_budget')
+
+
+def _found_at(monkeypatch, places):
+    """A pool whose gate is, look after look, `(range, bearing)` off; every leg is written down."""
+    pool, legs, places = Pool(ALL), [], list(places)
+    pool.known.add('final_gate')
+    where = pool.where
+
+    def stands(name, **k):
+        at = where(name, **k)
+        if name == 'final_gate':
+            at.range_m, at.bearing_deg = places[0] if len(places) == 1 else places.pop(0)
+        return at
+    pool.where = stands
+    monkeypatch.setattr(sauvc_navigation, 'swim', lambda _a, m, speed=0.4, axis='surge': (legs.append((axis, round(m, 1))), (0.0, False))[1])
+    return pool, legs
+
+
+def test_a_gate_found_from_the_side_is_got_in_front_of_first(monkeypatch):
+    pool, legs = _found_at(monkeypatch, [(5.0, -70.0), (3.6, 10.0)])
+    sauvc_navigation.run(pool)
+    assert legs == [('surge', -1.3), ('sway', -4.7)] and pool.sent.count('through') == 1
+    assert pool.sent.index('through') > len(pool.sent) - 6 and ('gate', 'passed', True) in pool.notes
+
+
+def test_a_gate_ahead_is_gone_through_from_where_it_was_found(monkeypatch):
+    pool, legs = _found_at(monkeypatch, [(9.0, 28.0)])
+    sauvc_navigation.run(pool)
+    assert legs == [] and pool.sent.count('through') == 1
