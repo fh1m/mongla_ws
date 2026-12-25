@@ -23,6 +23,7 @@ MAX_DEPTH_M = -SAUVC_MAX_DEPTH_M
 DIVES_TO_M = -SAUVC_GATE_PASS_DEPTH_M
 GATE = 'final_gate'
 REACH_M = 14.0                   # from the start to well past the gate's line
+MAP_M = 0.6                      # a gate leaves the hull 0.59 m to either side: a place on the map no surer than that is searched for
 FRONT_M = 3.0                    # all of a gate is in the picture from here
 
 
@@ -72,6 +73,12 @@ def in_front(arati, course) -> None:
 def gate(arati, course) -> bool:
     """True when the hull went through by what it saw and measured. False: it swam the distance blind, and may have."""
     began = arati.travel()
+    at = arati.where(GATE)
+    if at.told and at.sure_m < MAP_M and arati.vision.through(GATE, beyond=1.5):
+        # Surveyed, and not in sight from the start: swum to by the pool's map, and put right by the cameras as it comes into view.
+        seen = arati.where(GATE).known
+        arati.note('gate', 'passed' if seen else 'swum through where the map has it, and never seen', success=seen)
+        return True
     for how, seconds in [(SAUVC_GATE_SIDE, 10), ('forward', 25), ('look', 40), ('forward', 10)]:
         if how and arati.search(GATE, how=how, seconds=seconds):
             turn_by(arati, course - arati.held_heading())         # the gate is met square

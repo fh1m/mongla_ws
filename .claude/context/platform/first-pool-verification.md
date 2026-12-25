@@ -106,7 +106,7 @@ holds that for every mission in the package. Rakibul's timed JSON files
 
 ## The finals mission, step by step (firmware revision 30)
 
-All of it has flown in the simulator and none of it in water (measured-bars 171 to 173). One step a dive, tether on, someone at the kill switch, the outside
+All of it has flown in the simulator, to every line of the scoresheet (208 points, arena 2), and none of it in water (measured-bars 171 to 177). One step a dive, tether on, someone at the kill switch, the outside
 camera running. **A step that fails ends the ladder there**: the next one stands on it. Before the first: `connect --params-out`, flash the latest
 `esp32-icm-arati`, and `bringup_check` says 30.
 
@@ -123,7 +123,9 @@ camera running. **A step that fails ends the ladder there**: the next one stands
 | 9 the flares | `ros2 run arati_planner mission sauvc_full`, no dropper | all three found, then met in order | note which it did not find, from where, and keep the film for training |
 | 10 the drum | dropper wired, `ARATI_DROPPER_CHANNEL` set to its channel | three balls of three inside | hold the hull over the drum by hand and drop one: is it the hull or the dropper? |
 
-**Before 9, put the pool on the map** (Batighor, Map): the gate and the flares where they stand, by eye. The mission then looks there first.
+**Before 7, measure two things with a tape and put them on the map** (`course_survey`, metres from the start): the gate and the Surfacing Square. A measured gate is swum to even when it cannot be seen from the start, which in murky
+water it cannot, and without the gate nothing counts. The square is 20 points, and no model knows it: it is gone to only when it was measured.
+**Before 9 put the flares there too** (Batighor, Map), by eye is enough: the mission looks there first.
 **Record every dive** with the Recording tab's `training`: `training/from_run.py` makes pictures of it with everything the hull felt, the same evening.
 
 ## Every verb on the day: how to run it, what proves it
