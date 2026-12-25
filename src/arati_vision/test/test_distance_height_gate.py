@@ -46,7 +46,7 @@ def _flow_stub(depth_m, rx):
         _fresh_height = FlowVelocityNode._fresh_height
         _floor_depth_now = FlowVelocityNode._floor_depth_now
         _floor_known = FlowVelocityNode._floor_known
-        _floor_by_tiles = lambda self, now: None
+        _floor_by_tiles = lambda self: None
         _dive_floor = FlowVelocityNode._dive_floor
         _dive_on = False
     return _Stub()

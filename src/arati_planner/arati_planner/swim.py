@@ -12,7 +12,7 @@ import time as _time
 
 from .client import MoveFailed, MoveRejected
 
-SPEED_MPS = 0.2       # `move_distance`'s own default
+SPEED_MPS = 0.4       # as true as 0.2 over 2 and 5 m, and it stops within 0.32 m (measured-bars 170)
 CLOCK_MPS = 0.35      # what 40 % makes: 0.37 in the simulator, not measured in water
 PUSH_M = 1.0          # between two looks at how far a push on a clock went
 # How long a refused leg is asked for again. A refusal for stale flow clears within a second

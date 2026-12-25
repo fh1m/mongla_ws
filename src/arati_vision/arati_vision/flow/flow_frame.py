@@ -366,7 +366,7 @@ class FlowFrameMixin(FlowStillMixin):
         measured the floor more tightly than that.
         """
         known = self._floor_known(now)
-        tiles = self._floor_by_tiles(now)
+        tiles = self._floor_by_tiles()
         if tiles is not None and (known is None or tiles[1] < self._floor_sigma_m):
             known, self._floor_sigma_m = tiles
             self._floor_source = 'tiles'
@@ -485,7 +485,7 @@ class FlowFrameMixin(FlowStillMixin):
             self._refuse(v.reason)
             return
         self._cross_check_yaw(t, dt)
-        self._dive_moved(math.hypot(v.vx, v.vy) * dt)
+        self._moved(math.hypot(v.vx, v.vy), t)
         self._n_ok += 1
         quality = self._quality(v, n_used, disp)
         self._last_quality = quality

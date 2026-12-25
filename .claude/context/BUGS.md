@@ -1896,6 +1896,31 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-217: Batighor was a black page in a browser with an extension that adds a font `REPRODUCED 2026-12-25` **FIXED**
+
+Lichtblick 1.30.0 waits for every font on the page and stops for good when one fails. An extension's own font could not load, so nothing was drawn. The page
+now lets a failed font pass (`serve.FONTS_HEAD`). `test_a_font_that_fails_is_only_a_font.py`.
+
+### B-216: a measured leg in a swell stood at its goal until its time ran out `REPRODUCED 2026-12-25` **FIXED IN FIRMWARE (srot #270), NOT ON THE VEHICLE**
+
+The board asked for 1 cm and 3 cm/s, held for 0.4 s. In the simulator a 2 m leg waited 3 to 15 s for a moment like that; in the native test's hull, in 3 cm/s of swell, 1 leg of 160
+found one in 60 s. Once the hull has been at its goal, what is asked eases by the second (measured-bars 170). `test_long_leg.cpp`, `movement_fused`.
+
+### B-215: a measured leg blinded its own camera as it set off `REPRODUCED 2026-12-25` **FIXED IN FIRMWARE (srot #270), NOT ON THE VEHICLE**
+
+At full push the hull pulls away faster than the floor reader can follow, the speeds stop, and the board ended the leg in its first second: "distance unsure, known to 50 mm". The speed asked
+for grows at 0.25 m/s2 now, as it already did sideways (measured-bars 170). `test_velocity_estimator.cpp`.
+
+### B-214: the hull swam to and fro in front of a flare, and pushed past the end of its range `REPRODUCED 2026-12-25` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+One flare stood on the map as two places on one line of sight, and the range told to the board jumped between them (measured-bars 169). `test_what_stands_around_is_remembered.py`. A push that
+ends short is seen, and goes on: `test_a_flare_is_touched_by_a_measured_leg.py`.
+
+### B-213: the floor's depth was forgotten under a lane line `REPRODUCED 2026-12-25` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
+
+With the tiles' second joint hidden for 25 s the depth of the floor was dropped by the clock, the board was told of ten times the doubt, and nine legs stopped (measured-bars 168).
+`test_tile_pitch.py`.
+
 ### B-212: the hull swam past a flare it had on its map, or gave it up at 1.7 m `REPRODUCED 2026-12-25` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
 Two runs on one arena, the yellow flare each time. In the first the map said 5.6 m where it was 4.3, and one leg on that range ended beside the

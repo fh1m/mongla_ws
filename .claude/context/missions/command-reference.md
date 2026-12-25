@@ -190,7 +190,8 @@ if not hit.committed:
 ```
 
 `ESTIMATED_CROSSING` says the bow went past where the pole was read to stand. Nothing on the hull feels a
-contact. Rehearsed only (measured-bars 155).
+contact, so the camera looks before the hull backs off: a pole still standing from top to bottom of the picture was not
+reached, and the push goes on by 0.5 m, three times at most (measured-bars 169). Rehearsed only (measured-bars 155).
 
 ### Above something on the floor: `arati.vision.over`
 

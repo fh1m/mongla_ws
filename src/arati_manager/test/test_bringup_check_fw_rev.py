@@ -300,3 +300,11 @@ def test_a_perfectly_zeroed_board_passes_cleanly():
     """DEPTH_CMD = -0.30 at DEPTH_P = 3.0 is exactly 0.00 m. If this ever WARNs, the
     target-offset correction has been lost again."""
     assert _depth_loop_verdict(_cmd(0.00))[0] == PASS
+
+
+@pytest.mark.parametrize('rev,grade', [(19, FAIL), (20, WARN), (27, WARN), (28, PASS), (29, PASS), (None, WARN)])
+def test_a_board_without_the_gentle_legs_is_named(rev, grade):
+    """srot #270 changed how a leg starts and ends and first shipped as 27: missions swim twice as fast on the strength of it."""
+    status, label, detail = _behaviour_rev_verdict(rev, sp.FW_BEHAVIOUR_REV_REQUIRED, sp.GENTLE_LEG_REV)
+    assert status == grade
+    assert rev != 27 or ('legs' in label and 'Flash' in detail)

@@ -73,6 +73,44 @@ def test_a_pole_whose_foot_the_box_misses_is_placed_by_the_way_swum_past_it():
     assert off < 0.4 and off < 3.0 * thing.sd         # the old one: 0.05 m of doubt
 
 
+def test_one_flare_read_long_and_short_is_one_place_and_its_range_does_not_jump():
+    """Flown 2026-12-25 (simulator): blue stood on the map twice, a metre apart on one line, and pictures went to
+    each in turn. The board was told +0.3 and -0.6 m by turns, and the hull swam in, out, in and out again."""
+    hull, x, told, twice = _Hull([]), 9.0, [], 0
+
+    def look(reads):
+        nonlocal twice
+        hull.t += 0.04
+        far = x - hull.x
+        r = reads * far + hull.dice.normal(0, 0.02 * far)
+        got = hull.map.picture(hull.t, [Sight('flare', hull.x + r, 0.0, 0.035 * r, 0.01 * r, 0.0, r)],
+                               at=(hull.x, 0.0, 0.0), half_view=HALF, way=hull.way, blind=0.0, stream=1)[0]
+        told.append(got.x - hull.x - far)
+        twice += len(hull.sure('flare')) > 1
+    for _ in range(150):                    # far off its foot is not found, and it reads a quarter long
+        look(1.25)
+    for k in range(180):                    # and nearer it is, in one picture out of two
+        if k % 3 == 0:
+            hull.x, hull.way = hull.x + 0.1, hull.way + 0.1
+        look(1.25 if hull.dice.random() < 0.5 else 0.97)
+    assert twice == 0, 'one thing'
+    assert max(abs(b - a) for a, b in zip(told[150:], told[151:])) < 0.3, 'and no jump for the hull to follow'
+    assert abs(told[-1]) < 0.5
+
+
+def test_two_places_on_one_line_become_one_but_not_when_they_were_seen_side_by_side():
+    one, two = _Hull([]), _Hull([('drum', 6.0, 0.0), ('drum', 7.5, 1.2)])
+    for hull in (one, two):
+        hull.look(60)
+    for x in (5.0, 6.6):                    # as it may stand after two approaches that read differently
+        one.look(40, extra=[Sight('drum', x, 0.0, 0.05, 0.05, 0.0, x)])
+    assert len(one.sure('drum')) == 1
+    assert len(two.sure('drum')) == 2
+    two.x, two.y = -2.0, -6.4               # from here one stands behind the other
+    two.look(60, yaw=math.atan2(1.2, 1.5))
+    assert len(two.sure('drum')) == 2, 'it knows them apart'
+
+
 def test_a_thing_behind_the_hull_is_still_on_the_map():
     hull = _Hull([('gate', 6.0, 0.5)])
     hull.swim(8.0)

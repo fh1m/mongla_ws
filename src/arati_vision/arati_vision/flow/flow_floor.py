@@ -1,6 +1,7 @@
 """FlowVelocityNode, part 3 of 5: what the floor itself says -- tile grid heading and lane lines.
 """
 import math
+import threading
 import time
 
 from sensor_msgs.msg import Range
@@ -12,8 +13,9 @@ from .joints import Joints
 
 NEAREST_FLOOR_M = 0.1          # nearer than this a "tile" is a mosaic's moire, not a joint
 TILE_SIGMA_FRAC = 0.02         # a read's height is within 1.4 % 19 times in 20 (measured-bars §161), and the tape
-FLOOR_CHANGES_MS = 0.02        # how fast the floor may fall away: 0.3 m/s along a pool that slopes 0.7 m in 17.5
-TILES_KEPT_S = 10.0
+SLOPE_SIGMA = 0.02             # the floor's slope over the ground covered since it was measured, one sigma
+TILES_WORTH_FRAC = 0.33        # and it says nothing once that is this share of the height
+UNSEEN_S, UNSEEN_MS = 1.0, 0.5 # with no speed read this long, the hull may have gone as fast as a leg can
 POOL_ROOM_M = 0.2              # a floor this far outside the pool's own depths is not the pool's
 DIVING_MS = 0.04               # changing depth this fast is a dive
 
@@ -23,6 +25,19 @@ class FlowFloorMixin:
 
     _floor_joints = _tiles_floor = None
     _tiles_refused = False
+    _gone, _gone_at, _gone_ms = 0.0, None, 0.0          # metres covered, up to when, how fast then
+    _gone_lock = threading.Lock()
+
+    def _moved(self, speed: float, t: float) -> None:
+        """The hull went this fast up to t. Two readers say so, each on its own thread, and a moment counts once."""
+        with self._gone_lock:
+            since, before = self._gone_at, self._gone_ms
+            if since is not None and since - UNSEEN_S < t <= since:
+                return
+            self._gone_at, self._gone_ms = t, abs(speed)
+            if since is not None:
+                unseen = not 0.0 < t - since <= UNSEEN_S
+                self._gone += max(before, abs(speed), UNSEEN_MS if unseen else 0.0) * max(t - since, 0.0)
 
     def _read_the_floor(self, gray, t: float) -> None:
         """Read the tile grating, at a low rate, and keep what it says.
@@ -142,25 +157,25 @@ class FlowFloorMixin:
         return good
 
     def _keep_the_floor(self, height: float) -> None:
-        """What a read says of the pool's depth here, for the seconds until the next one.
+        """What a read says of the pool's depth here, until the next one.
 
         Sunlight or a lane line can hide the joints for a while; the depth sensor carries the
-        height meanwhile. Not on the way down: the depth is a little later than the picture.
+        height meanwhile, less sure with every metre of floor covered. Not on the way down: the depth is a little later than the picture.
         """
         now, vz = time.monotonic(), self._vz_down()
         if (self._depth_m is None or self._depth_t is None or now - self._depth_t > HEIGHT_STALE_S
                 or (vz is not None and abs(vz) >= DIVING_MS)):
             return
         self._tiles_floor = (height + abs(self._depth_m) + (self._lens_below_baro or 0.0),
-                             TILE_SIGMA_FRAC * height, now)
+                             TILE_SIGMA_FRAC * height, self._gone)
 
-    def _floor_by_tiles(self, now: float):
-        """(floor depth, sigma) from the last tiles read, while the hull cannot be far from them."""
-        if self._tiles_floor is None:
+    def _floor_by_tiles(self):
+        """(floor depth, sigma) from the last tiles read, or None once the hull has gone too far from them."""
+        if self._tiles_floor is None or self._depth_m is None:
             return None
         floor, sigma, at = self._tiles_floor
-        age = now - at
-        return (floor, math.hypot(sigma, FLOOR_CHANGES_MS * age)) if 0.0 <= age <= TILES_KEPT_S else None
+        sigma = math.hypot(sigma, SLOPE_SIGMA * (self._gone - at))
+        return (floor, sigma) if sigma <= TILES_WORTH_FRAC * (floor - abs(self._depth_m)) else None
 
     def _read_the_lane(self, gray, t: float) -> None:
         """Publish the lane line's heading, modulo 180, or nothing.

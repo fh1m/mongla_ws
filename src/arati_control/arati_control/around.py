@@ -38,6 +38,11 @@ STILL, ONE = 0.03, 0.1  # of a look: one more picture from the same spot, and an
 FOLLOWS_M = 1.0         # a sure place that has walked further than this, beyond its error, is none
 INNER = 0.8             # of the half-view a thing should be in, to say that it is missing
 NEAREST_M, KEPT = 1.0, 40
+# A box reads a pole's range by its height, so what ends above the foot, or runs past it, is far too long or
+# short for a while; its bearing is right. On the line of a thing, and this share of its range from it, a box
+# is that thing (measured-bars 169).
+SAME_LINE = 1.45
+BESIDE = 0.05           # rad: two boxes of one name this far apart in one picture are two things
 
 
 class Sight(NamedTuple):
@@ -76,6 +81,7 @@ class Thing:
         self.was = None                 # (x, y, sd) when it became sure
         self.looked = set()             # detector streams that have found it, so that look for it
         self.mark = ''
+        self.apart = set()              # numbers of its name seen beside it in one picture
 
     @property
     def sure(self) -> bool:
@@ -97,6 +103,39 @@ class Thing:
         u, v = c * dx + d * dy - r * self.long, c * dy - d * dx
         return (across * u * u - 2.0 * both * u * v + along * v * v) / max(along * across - both ** 2, 1e-9)
 
+    def on_the_line(self, x: float, y: float, at, extra: float = 0.0) -> bool:
+        """Whether what stands at (x, y) may be this, its range misread: from `at` both lie one way."""
+        ax, ay, bx, by = self.x - at[0], self.y - at[1], x - at[0], y - at[1]
+        mine, its = math.hypot(ax, ay), math.hypot(bx, by)
+        near, far = min(mine, its), max(mine, its)
+        return (near > 0.0 and far < SAME_LINE * near and ax * bx + ay * by > 0.0
+                and abs(ax * by - ay * bx) / far < APART_M + extra)
+
+    def doubt(self, q: float) -> None:
+        """Something said of it does not fit by `q`: it was surer than it had reason to be."""
+        if q > GATE:
+            self.info, self.says = [GATE / q * v for v in self.info], [GATE / q * v for v in self.says]
+
+    def join(self, other) -> None:
+        """`other` is the same thing: what the two know is one knowledge."""
+        dx, dy = other.x - self.x, other.y - self.y
+        (a, b, _, c, _, _), (d, e, _, f, _, _) = self.cov, other.cov
+        a, b, c = a + d + APART_M ** 2, b + e, c + f + APART_M ** 2
+        q = (c * dx * dx - 2.0 * b * dx * dy + a * dy * dy) / max(a * c - b * b, 1e-9)
+        self.doubt(q)
+        other.doubt(q)
+        self.info = [v + w for v, w in zip(self.info, other.info)]
+        self.says = [v + w for v, w in zip(self.says, other.says)]
+        self._settle()
+        self.far, self.hits = max(self.far, other.far), self.hits + other.hits
+        self.evidence, self.misses = max(self.evidence, other.evidence), min(self.misses, other.misses)
+        if other.last_t > self.last_t:
+            self.last_t, self.last_way, self.last_blind = other.last_t, other.last_way, other.last_blind
+        self.looked |= other.looked
+        self.apart |= other.apart
+        self.mark = self.mark or other.mark
+        self.was = self.sure and (self.x, self.y, self.sd) or None
+
     def saw(self, s: Sight, t: float, way: float, blind: float, stream) -> None:
         # What is seen is the place plus the share `long` of the range, along the line of sight: linear in
         # all three, so where it stands and how its size misleads are solved for together.
@@ -109,17 +148,20 @@ class Thing:
         self.info = [keep * was + now for was, now in zip(self.info, told)]
         self.says = [keep * was + now for was, now in zip(self.says, (a * c * u - b * d * v, a * d * u + b * c * v,
                                                                       a * r * u))]
-        self.cov = xx, xy, xl, yy, yl, ll = _inverse(*self.info[:5], self.info[5] + SCALE_SD ** -2)
-        p, q, w = self.says
-        self.x, self.y = xx * p + xy * q + xl * w, xy * p + yy * q + yl * w
-        self.long = xl * p + yl * q + ll * w
-        self.sd = math.sqrt(0.5 * (xx + yy) + math.hypot(0.5 * (xx - yy), xy))
+        self._settle()
         self.far, self.hits = max(self.far, s.range_m), self.hits + 1
         self.evidence = min(MOST, self.evidence + HIT)
         self.last_t, self.last_way, self.last_blind = t, way, blind
         self.looked.add(stream)
         if self.was is None and self.sure:
             self.was = self.x, self.y, self.sd
+
+    def _settle(self) -> None:
+        self.cov = xx, xy, xl, yy, yl, ll = _inverse(*self.info[:5], self.info[5] + SCALE_SD ** -2)
+        p, q, w = self.says
+        self.x, self.y = xx * p + xy * q + xl * w, xy * p + yy * q + yl * w
+        self.long = xl * p + yl * q + ll * w
+        self.sd = math.sqrt(0.5 * (xx + yy) + math.hypot(0.5 * (xx - yy), xy))
 
     def follows(self) -> bool:
         """It has walked since it became sure, by more than either place was wrong."""
@@ -149,18 +191,29 @@ class Around:
         thing each of `sights` turned out to be.
         `partly`: names of what the picture cuts off, too near to be placed and not missing."""
         free, took = list(self.things), {}
-        for s in sorted(sights, key=lambda s: s.range_m):       # two boxes of one picture are two things
-            near = [(q, k) for k in free if k.name == s.name
-                    and (q := k.off(s, k.sd_now(way, blind) - k.sd)) < GATE]
-            if near:
-                thing = min(near, key=lambda n: n[0])[1]
-                free.remove(thing)
-            else:
-                thing = Thing(self._next, s.name)
+        for fits in (lambda k, s, q: q < GATE,
+                     lambda k, s, q: k.on_the_line(s.x, s.y, at, 2.0 * s.across_sd + k.sd_now(way, blind) - k.sd)):
+            for s in sorted(sights, key=lambda s: s.range_m):       # two boxes of one picture are two things
+                near = [] if id(s) in took else [
+                    (q, k) for k in free if k.name == s.name
+                    and fits(k, s, q := k.off(s, k.sd_now(way, blind) - k.sd))]
+                if near:
+                    q, thing = min(near, key=lambda n: n[0])
+                    free.remove(thing)
+                    thing.doubt(q)
+                    thing.saw(s, t, way, blind, stream)
+                    took[id(s)] = thing
+        for s in sights:
+            if id(s) not in took:
+                thing = took[id(s)] = Thing(self._next, s.name)
                 self._next += 1
                 self.things.append(thing)
-            thing.saw(s, t, way, blind, stream)
-            took[id(s)] = thing
+                thing.saw(s, t, way, blind, stream)
+        for s in sights:
+            for z in sights:
+                if z is not s and z.name == s.name and abs(math.remainder(z.line - s.line, 2.0 * math.pi)) > BESIDE:
+                    took[id(s)].apart.add(took[id(z)].number)
+        self._join_what_is_one(took, at)
         for k in free:
             far = math.hypot(k.x - at[0], k.y - at[1])
             aside = math.remainder(math.atan2(k.y - at[1], k.x - at[0]) - at[2], 2.0 * math.pi)
@@ -178,6 +231,20 @@ class Around:
         if len(self.things) > KEPT:
             self.things = sorted(self.things, key=lambda k: (not k.mark, -k.evidence, -k.last_t))[:KEPT]
         return [took[id(s)] for s in sights]
+
+    def _join_what_is_one(self, took: dict, at) -> None:
+        """Two places of one name on one line from here, never seen side by side, are one thing read twice."""
+        for thing in list(took.values()):
+            for k in [k for k in self.things if k is not thing and k.name == thing.name
+                      and k.number not in thing.apart and thing.number not in k.apart
+                      and not any(k is other for other in took.values()) and thing.on_the_line(k.x, k.y, at)]:
+                stays, goes = (k, thing) if (bool(k.mark), k.hits) > (bool(thing.mark), thing.hits) else (thing, k)
+                stays.join(goes)
+                self.things = [q for q in self.things if q is not goes]
+                for key, got in took.items():
+                    if got is goes:
+                        took[key] = stays
+                thing = stays
 
     def mark(self, number: int, what: str) -> bool:
         for k in self.things:

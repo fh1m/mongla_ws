@@ -34,7 +34,7 @@ from .srot_connect import BARO_SANE_HI as _BARO_SANE_HI, BARO_SANE_LO as _BARO_S
 _DEPTH_OUT_LIMIT = 0.90
 
 
-def _behaviour_rev_verdict(rev: int | None, required: int) -> tuple[str, str, str]:
+def _behaviour_rev_verdict(rev: int | None, required: int, legs: int = 0) -> tuple[str, str, str]:
     """Grade the board's SROT_FW_BEHAVIOUR_REV. Pure, so it is testable without a board.
 
     Deliberately ASYMMETRIC, and the asymmetry is the design:
@@ -44,6 +44,8 @@ def _behaviour_rev_verdict(rev: int | None, required: int) -> tuple[str, str, st
       * a board that answers NOTHING is far more likely a dropped frame or a
         firmware without REQUEST_MESSAGE than a genuine old board, and failing a
         whole preflight on a comms hiccup is its own hazard. WARN loudly instead.
+
+    Between `required` and `legs` the board is safe and its measured legs are the old ones: WARN.
 
     `0` is not "unknown": it is what firmware older than 2026-08-01 reports,
     because that build never populated the field. It fails closed like any other
@@ -59,6 +61,11 @@ def _behaviour_rev_verdict(rev: int | None, required: int) -> tuple[str, str, st
                 f'board reports {rev}, host requires >= {required}. MOVE_STOP coasts '
                 f'and the host brake was removed -- stop/abort would not decelerate '
                 f'the hull. Flash rev >= {required} (erase+upload; export params first)')
+    if rev < legs:
+        return (WARN, 'FW older than the mission legs',
+                f'board reports {rev}; missions swim measured legs at a speed chosen for {legs}. '
+                f'This board may stop them early, or stand at the end until their time is out. '
+                f'Flash the latest esp32-icm-arati (export params first)')
     return (PASS, 'FW behaviour rev', f'{rev} (>= {required} required)')
 
 
@@ -729,7 +736,7 @@ def _check_srot(skip_mav: bool, device: str = '') -> list[tuple[str, str, str]]:
             float(sp.MSG_ID_AUTOPILOT_VERSION), 0, 0, 0, 0, 0, 0)
         av = conn.recv_match(type='AUTOPILOT_VERSION', blocking=True, timeout=3.0)
         rev = None if av is None else int(getattr(av, 'middleware_sw_version', 0))
-        out.append(_behaviour_rev_verdict(rev, sp.FW_BEHAVIOUR_REV_REQUIRED))
+        out.append(_behaviour_rev_verdict(rev, sp.FW_BEHAVIOUR_REV_REQUIRED, sp.GENTLE_LEG_REV))
 
         # Collect a couple of seconds of telemetry for the value checks.
         end = time.monotonic() + 2.5

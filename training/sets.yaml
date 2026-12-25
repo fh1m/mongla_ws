@@ -1,6 +1,6 @@
 # The pictures models are judged on. All are real, and in no model of ours' training.
 # at: under $ARATI_DATA (default ~/arati_data); library: in the owner's library (tools/library_root.py).
-# within: only these folders of it. names: what the set's own class numbers mean.
+# within: only these folders of it; without: not the pictures whose name fits one of these. names: what the set's own class numbers mean.
 # `pack.py` leaves out of training every picture that looks like one of these, whatever set it comes from.
 judged:
   arena:                 # two days of another team in the competition's own pool: the closest thing to the day
@@ -22,4 +22,6 @@ judged:
     names: [gate, null, null]
   empty_water:           # nothing in it: every box is false
     at: negatives
+    # Poles of another task stand in these: a flare is what they look like, and finding one there is right.
+    without: ['front_#3', 'front_#1_000(021|133|154|161|168|175|189|196|623|630|637|644|651|658)']
     names: []

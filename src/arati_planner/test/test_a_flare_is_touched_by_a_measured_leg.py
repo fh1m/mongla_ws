@@ -4,12 +4,13 @@ The hull is played: it stands `z` metres from the pole, a range is read off a bo
 too wide or too narrow, and each leg moves it. What must hold is where the bow ends.
 """
 import logging
+import math
 
 import pytest
 
 from arati_control.flow_path import Leg
 from arati_interfaces.action import Move
-from arati_planner import swim
+from arati_planner import stand, swim
 from arati_planner.client import MoveFailed
 from arati_planner.vision_dsl import VisionResult, _VisionDSL
 from arati_vision.box_place import box_place
@@ -31,6 +32,8 @@ class _Travel:
 class _Hull:
     camera, target, TALL_M = 'forward', 'flare_red', 0.84
 
+    aside = 0.0
+
     def __init__(self, z, extra_px=0.0, stops=(), sees=True):
         self.start, self.at, self.extra, self.stops = z, 0.0, extra_px, list(stops)
         self.sees, self.sent, self.deepest = sees, [], 0.0
@@ -46,6 +49,21 @@ class _Hull:
         wide, tall = F_PX * width_m / self.z + self.extra, F_PX * self.TALL_M / self.z + self.extra
         got = box_place(None, K, (320.0, 240.0, wide, tall), width_m, self.TALL_M, 480.0)
         return got.range_m, got.sd_m
+
+    _img_size = {'forward': (640.0, 480.0)}
+
+    def _lens_on_hull(self, _cam):
+        return 0.0, 0.0, 0.0
+
+    def tell_detections(self, camera, told):        # what the camera finds in the next second
+        if self.z > 0.05:
+            tall = min(480.0, F_PX * self.TALL_M / self.z)
+            x = 320.0 + F_PX * math.tan(math.radians(self.aside))
+            for k in range(6):
+                told(float(k), [(self.target, x, 240.0, 14.0, tall, 0.8)])
+
+    def stop_telling(self, camera, told):
+        pass
 
     def _record_vision(self, *a):
         self.sent.append(('row', a[0], a[3].reason))
@@ -77,6 +95,7 @@ def touch(monkeypatch):
     def _touch(hull, near=()):
         near = list(near)
         monkeypatch.setattr(swim, 'REFUSED_FOR_S', 0.0)
+        monkeypatch.setattr(stand, 'LOOK_S', 0.01)
         monkeypatch.setattr(swim._time, 'sleep', lambda s: None)
         monkeypatch.setattr(_VisionDSL, 'align', lambda s, *a, **k: hull.sent.append('align') or (
             near.pop(0) if near else VisionResult(True, 'ALIGNED', saw_target=True)))
@@ -93,6 +112,26 @@ def test_the_bow_goes_into_the_pole_and_comes_clear_again(touch, z, extra_px):
     assert 0.0 < hull.deepest <= 0.6, 'past where the pole stands, and not far'
     assert hull.z > 0.15, 'backed off clear of it'
     assert hull.sent[-1] == ('row', 'touch', 'ESTIMATED_CROSSING')
+
+
+def test_a_flare_that_still_stands_ahead_was_not_reached(touch):
+    """Flown 2026-12-25 (simulator): read at 2.99 m where it stood 3.77 m off, blue filled the picture from top to
+    foot 0.46 m ahead after the push, and the hull backed off and called it touched. So did a run before it, at 0.23 m."""
+    hull = _Hull(3.77)
+    hull.range_to = lambda name, camera, width_m: (hull.z - 0.78, 0.09)
+    assert touch(hull).committed and hull.deepest > 0.0
+    hull = _Hull(3.77)                      # 6 cm off the lens's line and 11 cm ahead is far aside in the picture
+    hull.range_to, hull.aside = lambda name, camera, width_m: (hull.z - 0.78, 0.09), -27.0
+    assert touch(hull).committed and hull.deepest > 0.0
+
+
+def test_what_never_gets_nearer_is_not_pushed_at_for_ever(touch):
+    hull = _Hull(3.0)
+    hull.tell_detections = lambda camera, told: [told(float(k), [('flare_red', 320.0, 240.0, 14.0, 480.0, 0.8)])
+                                                 for k in range(6)]
+    res = touch(hull)
+    assert not res and res.reason == 'COMMIT_UNVERIFIED', 'it stands there still, so nothing is claimed'
+    assert hull.deepest < 2.0
 
 
 def test_no_hop_reaches_the_pole_before_the_last_leg(touch):
