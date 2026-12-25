@@ -242,6 +242,7 @@ is how `recommend()` happened.
 - [169. One thing on one line of sight is one place (2026-12-25)](#169-one-thing-on-one-line-of-sight-is-one-place-2026-12-25)
 - [170. How a measured leg starts and ends (2026-12-25)](#170-how-a-measured-leg-starts-and-ends-2026-12-25)
 - [171. Through a gate and into a pole in one move of the board's (2026-12-25)](#171-through-a-gate-and-into-a-pole-in-one-move-of-the-boards-2026-12-25)
+- [172. The finals mission on three arenas (2026-12-25)](#172-the-finals-mission-on-three-arenas-2026-12-25)
 <!-- contents:end -->
 
 ---
@@ -12054,4 +12055,19 @@ by itself, so it is only listened for at the thing, and it never decides whether
 **Turns are slower than asked.** 45 degrees a second asked gave 28 to 36 in water (17 turns of 90, 2026-12-15 and 18) and 27.6 in the simulator; 20 gave 12.3. A search asks for 30 and so turns at about 18.
 
 Full runs of `sauvc_full` with the simulator's pictures are in section 172.
+
+## 172. The finals mission on three arenas (2026-12-25)
+
+`sauvc_full` in the simulator: Hengla itself, the pictures drawn, the detector run on them, the floor's speed read off the bottom camera. A flare is 20 points, the gate 15, all three in the
+order drawn 60 more. The mission swims a fixed order (red, yellow, blue), which is the drawn one on arena 1 only; the radio's order is not used yet.
+
+| | arena 1 | arena 2 | arena 3 |
+|---|---|---|---|
+| measured legs steered from the Pi, that morning | 55 | 75 | 75 |
+| one move of the board's | 55 | 55 | 55 |
+| + the board set right from the map; asked again when the floor was hidden | 135 | 75 | 35 |
+| + one straight way, bow first; last seen is swum to | **135** in 220 s | **75** in 229 s | **75** in 278 s |
+
+In the last row every one of three gates and nine flares was met on the first try, all nine hits were felt by the board, and no move lost the floor. One run each: how often it holds is not known yet.
+What each earlier row lost its points to: the floor's speed gone in a sideways start (5 times), a flare the board kept where another stood (2), a place gone to in vain and gone to again (3).
 
