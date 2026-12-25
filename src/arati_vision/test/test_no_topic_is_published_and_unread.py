@@ -124,8 +124,8 @@ PUBLISHED_UNREAD = {
         '(arati_planner/dsl_report.py) once a second, latched; the Vitals '
         'instrument (panels/instruments/extension.js, countdownOf) draws it.',
     '/arati/batighor/log_tail':
-        'for a human: the helm\'s last 200 log lines as one latched message, '
-        'from arati_batighor/helm.py, so a browser that joins late sees '
+        'for a human: the crew\'s last 200 log lines as one latched message, '
+        'from arati_batighor/operate.py, so a browser that joins late sees '
         'them; the Control Center\'s log (panels/control/extension.js, LOG) '
         'draws it.',
     '/arati/mission/source':
@@ -166,7 +166,7 @@ SUBSCRIBED_UNFED = {
         'as the filtered log.',
     '/arati/batighor/teleop':
         'published by a browser: Lichtblick\'s Teleop panel, through the '
-        'bridge\'s client_topic_whitelist (batighor.launch.py); helm.py reads it.',
+        'bridge\'s client_topic_whitelist (batighor.launch.py); operate.py reads it.',
     '/target_pose':
         'published by `pnp_node`, whose topic name is built with a variant '
         'suffix the scanner cannot resolve. Real, and launched.',

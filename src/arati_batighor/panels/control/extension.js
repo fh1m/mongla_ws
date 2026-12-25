@@ -1,19 +1,18 @@
-// The Control Center: a browser's one way to drive the vehicle (helm.py serves it).
+// The Control Center: a browser's one way to drive the vehicle (operate.py serves it).
 //
 // Plain DOM, no build: serve.py zips this file into a .foxe and puts
 // `const VERBS = {...}` above it, read from arati_control/commands.py and
-// the Move action, `TUNABLE` and `CAMERAS` from seat.py, and the shared
+// the Move action, `TUNABLE` and `CAMERAS` from crew.py, and the shared
 // helpers of panels/common.js, so the panel keeps no list of its own. Its
 // look is theme/batighor.css.
 //
-// What it does, in the owner's rules (bead 102.25.3): a typed name, kept in
-// this browser; Request / Give / Release; a heartbeat each second while this
-// browser holds the helm; STOP, SURFACE and DISARM always one press for
-// anyone; ARM only through two ticks; any verb with its own fields; start and
-// abort a named mission. Every answer the helm gives is shown as it came.
+// One team drives, and all of it may (crew.py): a typed name, kept in this
+// browser, is all it takes. STOP, SURFACE and DISARM always one press, with no
+// name; ARM only through two ticks; any verb with its own fields; start and
+// abort a named mission. Every answer is shown as it came.
 
-const SERVICE = "/arati/batighor/helm";
-const STATE = "/arati/batighor/helm_state";
+const SERVICE = "/arati/batighor/operate";
+const STATE = "/arati/batighor/operate_state";
 // One latched message holding the last 200 lines: a bridge hands a new viewer one message, so
 // the history cannot travel as a stream.
 const LOG = "/arati/batighor/log_tail";
@@ -27,47 +26,45 @@ const DOES = { stop: "brake", surface: "brake, then surface", disarm: "motors of
 
 // The heartbeat belongs to this browser, not to one panel. Opening another
 // view unmounts the Control Center; a beat kept in the panel stopped with it,
-// the pilot lost the helm 3 s later and the helm stopped the verb they had
-// sent (seen in the desktop app, 2026-11-21). Kept here it lives as long as
-// the page: a closed tab, a dead laptop or a dropped link still end it. It
-// calls through whichever Batighor panel is mounted (common.js callAny);
-// the helm's own answer ends it.
-const BEAT = { who: "", pilot: false };
+// and 3 s later the verb its operator had sent was cancelled (seen in the
+// desktop app, 2026-11-21). Kept here it lives as long as the page: a closed
+// tab, a dead laptop or a dropped link still end it. It calls through
+// whichever Batighor panel is mounted (common.js callAny).
+const BEAT = { who: "" };
 function beat() {
-  if (!BEAT.pilot || !BEAT.who) return;
+  if (!BEAT.who) return;
   callAny(SERVICE, { who: BEAT.who, op: "heartbeat", cmd: "", fields_json: "{}", mission: "", confirms: [] })
-    .then((res) => { if (!res || res.message !== "pilot") BEAT.pilot = false; })
-    .catch(() => { /* a missed beat is the helm's to judge */ });
+    .catch(() => { /* a missed beat is crew.py's to judge */ });
 }
 setInterval(beat, 1000);
 
-// Two panels from one: the Control Center drives the vehicle (the keys, the
-// helm, a verb, a mission, the log), and Detectors chooses the live camera
+// Two panels from one: the Control Center drives the vehicle (the keys, who
+// is here, a verb, a mission, the log), and Detectors chooses the live camera
 // and tunes the detectors. As one panel it needed 1042 px and showed a
 // third of it, ARM and SEND below the fold (Cockpit, 2026-11-22).
 // Keys: the emergency keys alone, tall, for the ScreenPad: the touchscreen
 // under the operator's hands, where a key is a thumb's reach away.
 // ControlCenter is the cockpit's: no verb card, because a mission arms
 // itself and the operator drives the stack from Kutum's terminals, where its
-// logs are; the card took a third of the column (owner, 2026-12-17). Helm is
-// the HELM tab's, the one place a verb is typed or ARM pressed by hand.
+// logs are; the card took a third of the column (owner, 2026-12-17). Drive is
+// the DRIVE tab's, the one place a verb is typed or ARM pressed by hand.
 const PARTS = {
-  ControlCenter: ["safe", "helm", "mission", "log"],
-  Helm: ["safe", "helm", "command", "mission", "log"],
+  ControlCenter: ["safe", "mission", "log"],
+  Drive: ["safe", "command", "mission", "log"],
   Detectors: ["detectors"],
   Keys: ["safe"],
   // The main screen's half when the keys are on the screen under it (Vitals).
-  Command: ["helm", "command", "mission", "log"],
-  // The helm's own record of who asked for what, beside every node's log.
-  HelmLog: ["log"],
+  Command: ["command", "mission", "log"],
+  // The record of who asked for what, beside every node's log.
+  CrewLog: ["log"],
 };
 
-const TITLE = { ControlCenter: "Control Center", Helm: "Helm", Detectors: "Detectors", Keys: "Keys", Command: "Command",
-  HelmLog: "Helm log" };
+const TITLE = { ControlCenter: "Control Center", Drive: "Drive", Detectors: "Detectors", Keys: "Keys", Command: "Command",
+  CrewLog: "Crew log" };
 
 // A typed verb line, in the `arati` CLI's own grammar (cli.py):
 // `<verb> --field value ...`, booleans as true/false/1/0/yes/no/on/off.
-// Checked here against the same verb table before it is sent, and the helm
+// Checked here against the same verb table before it is sent, and operate.py
 // checks again. `arm` is refused on the line: its two ticks are the Arm
 // button's. `head` is the CLI's, resolved there from the live heading; here
 // it is refused rather than sent as a word.
@@ -109,7 +106,7 @@ function initPanel(context, kind = "ControlCenter") {
   if (typeof context.setDefaultPanelTitle === "function") context.setDefaultPanelTitle(TITLE[kind]);
   const box = mount(context, kind === "Keys" ? "pad" : undefined);
 
-  let helm = {};
+  let state = {};
   let vehicle = null, vehicleAt = 0;
   const lines = [];
   const canCall = typeof context.callService === "function";
@@ -118,7 +115,7 @@ function initPanel(context, kind = "ControlCenter") {
   const name = el("input", { placeholder: "your name", size: "12" });
   name.value = readName();
   name.addEventListener("change", () => keepName(name.value.trim()));
-  // Typing is not a ROS frame, so it redraws itself: without this, Request
+  // Typing is not a ROS frame, so it redraws itself: without this, every key
   // stayed disabled after a name was typed until some message arrived.
   name.addEventListener("input", () => draw());
   const me = () => name.value.trim();
@@ -143,16 +140,13 @@ function initPanel(context, kind = "ControlCenter") {
       if (op !== "heartbeat") say(res.message || (res.ok ? "ok" : "refused"), !res.ok);
       return res;
     } catch (err) {
-      say(`the helm did not answer: ${err && err.message ? err.message : err}`, true);
+      say(`Kutum did not answer: ${err && err.message ? err.message : err}`, true);
       return { ok: false };
     }
   }
 
-  // -- the helm -------------------------------------------------------
-  const pilotLine = el("div", { class: "row" });
-  const bRequest = el("button", { class: "go", onclick: () => call("request") }, "Request");
-  const bGive = el("button", { onclick: () => call("give") }, "Give");
-  const bRelease = el("button", { onclick: () => call("release") }, "Release");
+  // -- who is here ----------------------------------------------------
+  const crewLine = el("div", { class: "row" });
 
   // -- one press for anyone -------------------------------------------
   const safe = ANYONE.map((v) =>
@@ -181,7 +175,6 @@ function initPanel(context, kind = "ControlCenter") {
     if (tProps.checked) confirms.push("propellers_clear");
     if (tKill.checked) confirms.push("kill_switch_manned");
     armDlg.close();
-    if (!(helm && helm.pilot === me())) { say("you are no longer the pilot: not armed", true); return; }
     await call("command", { cmd: "arm", confirms });
   });
   const bArm = el("button", {
@@ -263,8 +256,8 @@ function initPanel(context, kind = "ControlCenter") {
   const bStart = el("button", { class: "go", onclick: () => call("mission", { mission: mPick.value }) }, "Start");
   const bAbort = el("button", { onclick: () => call("abort") }, "Abort");
 
-  // -- the detectors: the live camera (pilot) and their settings ------
-  // (anyone named, not during a mission). Built once: redrawing the inputs
+  // -- the detectors: the live camera, and their settings -------
+  // (not during a mission). Built once: redrawing the inputs
   // each frame would wipe what an operator is typing.
   const camButtons = CAMERAS.map((c) =>
     el("button", { onclick: () => call("camera", { cmd: c }) }, c));
@@ -314,23 +307,17 @@ function initPanel(context, kind = "ControlCenter") {
   const vehLine = el("div", { class: "row" });
   const log = el("div", { class: "log" });
 
-  // First and pinned: in a small window the helm above it pushed STOP below
+  // First and pinned: in a small window the name above it pushed STOP below
   // the fold, and a key that needs a scroll is not one press.
   const has = (p) => parts.includes(p);
   if (has("safe")) {
     const cSafe = card(box, "anyone, one press", null, "pinned");
     cSafe.append(el("div", { class: "keys" }, ...safe), vehLine);
   }
-  if (has("helm")) {
-    const cHelm = card(box, "helm");
-    cHelm.append(el("div", { class: "row" }, name, bRequest, bGive, bRelease), el("div", { class: "row" }, pilotLine));
-  } else {
-    // Settings take a name too: the same one, kept in this browser.
-    const cWho = card(box, "who");
-    cWho.append(el("div", { class: "row" }, name, pilotLine));
-  }
+  // On every panel: settings take a name too, the same one, kept in this browser.
+  card(box, "who").append(el("div", { class: "row" }, name, crewLine));
   if (has("command")) {
-    const cVerb = card(box, "command", "pilot only");
+    const cVerb = card(box, "command");
     cVerb.append(el("div", { class: "row" }, bArm, pick, bSend), help, fields,
       el("div", { class: "row" }, el("span", { class: "prompt" }, "$"), typed), typedSays);
   }
@@ -342,7 +329,7 @@ function initPanel(context, kind = "ControlCenter") {
     const cDet = card(box, "detectors", tuneNote);
     cDet.append(el("div", { class: "row" }, el("span", { class: "note" }, "live camera"), ...camButtons), tuneGrid);
   }
-  // Every answer the helm gives, wherever the press was made.
+  // Every answer, wherever the press was made.
   box.append(msg);
   if (has("log")) {
     const cLog = card(box, "log");
@@ -354,33 +341,21 @@ function initPanel(context, kind = "ControlCenter") {
 
   // -- drawing --------------------------------------------------------
   function draw() {
-    const pilot = helm.pilot || "";
-    const mine = pilot !== "" && pilot === me();
-    BEAT.who = me();
-    BEAT.pilot = mine;
-    // replaceChildren writes a null as the text "null": filter, as el() does.
-    pilotLine.replaceChildren(...[
-      el("span", { class: mine ? "good" : pilot ? "live" : "stale" },
-        pilot ? (mine ? `${pilot} (you)` : pilot) : "helm free"),
-      helm.asker && el("span", { class: "warn" },
-        `${helm.asker} is asking${helm.answer_by != null ? `, ${Math.max(0, helm.answer_by).toFixed(0)} s to answer` : ""}`),
-      helm.mission && el("span", { class: "live" }, `mission ${helm.mission} running`),
-    ].filter(Boolean));
+    BEAT.who = readName();         // the kept name: one half typed is nobody
     const named = me() !== "";
-    // The heartbeat carries this name: changed while flying, the helm would
-    // stop hearing the pilot and stop their verb 3 s later. Release first.
-    name.disabled = mine;
-    name.title = mine ? "release the helm to change the name" : "";
-    bRequest.disabled = !named || mine;
-    bGive.disabled = !mine || !helm.asker;
-    bRelease.disabled = !mine;
-    bArm.disabled = bSend.disabled = bStart.disabled = typed.disabled = !mine;
-    bAbort.disabled = !helm.mission;            // like stop: anyone may end a mission
+    const here = state.here || [];
+    crewLine.replaceChildren(...[
+      named ? null : el("span", { class: "warn" }, "type your name to drive"),
+      el("span", { class: here.length ? "live" : "stale" }, here.length ? `here: ${here.join(", ")}` : "nobody here yet"),
+      state.mission ? el("span", { class: "live" }, `mission ${state.mission} running`) : null,
+    ].filter(Boolean));            // replaceChildren writes a null as the text "null"
+    bArm.disabled = bSend.disabled = bStart.disabled = typed.disabled = !named;
+    bAbort.disabled = !state.mission;            // like stop: anyone may end a mission
     for (const b of camButtons) {
-      b.disabled = !mine;
-      b.classList.toggle("on", helm.camera === b.textContent);
+      b.disabled = !named;
+      b.classList.toggle("on", state.camera === b.textContent);
     }
-    const tuning = helm.tuning || {};
+    const tuning = state.tuning || {};
     for (const [key, cell] of Object.entries(now)) {
       const [cam, s] = key.split(".");
       const v = (tuning[cam] || {})[s];
@@ -399,11 +374,11 @@ function initPanel(context, kind = "ControlCenter") {
         list.replaceChildren(...keys.map((k) => el("option", { value: k })));
       }
     }
-    for (const b of setButtons) b.disabled = !named || Boolean(helm.mission);
-    tuneNote.textContent = helm.mission
-      ? `settings closed while ${helm.mission} runs`
-      : "settings: anyone named, no mission";
-    const ms = helm.missions || [];
+    for (const b of setButtons) b.disabled = !named || Boolean(state.mission);
+    tuneNote.textContent = state.mission
+      ? `settings closed while ${state.mission} runs`
+      : "settings: with a name, while no mission runs";
+    const ms = state.missions || [];
     if (mPick.options.length !== ms.length) {
       mPick.replaceChildren(...ms.map((m) => el("option", { value: m }, m)));
     }
@@ -420,7 +395,7 @@ function initPanel(context, kind = "ControlCenter") {
         el("span", {}, `battery ${num(vehicle.battery_voltage, 1, " V")}`)]
       : [el("span", { class: "stale" }, "no /arati/state yet")]));
     const text = lines.length ? lines.slice(-200).join("\n")
-      : "nothing yet: every press at the helm is recorded here, and every node's warnings and errors arrive as they happen";
+      : "nothing yet: every press is recorded here, and every node's warnings and errors arrive as they happen";
     if (log.textContent !== text) {
       const stuck = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
       log.textContent = text;
@@ -428,10 +403,10 @@ function initPanel(context, kind = "ControlCenter") {
     }
   }
 
-  // Two records, one card, in time order: the helm's (who asked for what,
+  // Two records, one card, in time order: the crew's (who asked for what,
   // what it answered) and every node's warnings and errors from /rosout, the
   // board's refusals and the stack's faults that no press caused.
-  const helmLog = [], nodeLog = [];
+  const crewLog = [], nodeLog = [];
   // rcl_interfaces/Log: WARN is 30, ERROR 40, FATAL 50.
   const LEVEL_NAME = { 30: "WARNING", 40: "ERROR", 50: "FATAL" };
   function nodeLine(m) {
@@ -443,7 +418,7 @@ function initPanel(context, kind = "ControlCenter") {
 
   function merge() {
     lines.length = 0;
-    for (const e of [...helmLog, ...nodeLog].sort((a, b) => a.t - b.t)) lines.push(e.text);
+    for (const e of [...crewLog, ...nodeLog].sort((a, b) => a.t - b.t)) lines.push(e.text);
   }
 
   context.subscribe([{ topic: STATE }, { topic: LOG }, { topic: VEHICLE }, { topic: ROSOUT }]);
@@ -451,11 +426,11 @@ function initPanel(context, kind = "ControlCenter") {
   context.onRender = (renderState, done) => {
     for (const ev of renderState.currentFrame || []) {
       if (ev.topic === STATE) {
-        try { helm = JSON.parse(ev.message.data); } catch { /* keep the last */ }
+        try { state = JSON.parse(ev.message.data); } catch { /* keep the last */ }
       } else if (ev.topic === LOG) {
         try {
           const fresh = JSON.parse(ev.message.data).map(logLine);
-          helmLog.splice(0, helmLog.length, ...fresh);
+          crewLog.splice(0, crewLog.length, ...fresh);
           merge();
         } catch { /* keep the last */ }
       } else if (ev.topic === ROSOUT) {
@@ -476,7 +451,7 @@ function initPanel(context, kind = "ControlCenter") {
   draw();
 }
 
-// One helm log record as a line. Exported for the test.
+// One record of the crew's log as a line. Exported for the test.
 const clock = (t) => new Date(t * 1000).toLocaleTimeString([], { hour12: false });
 
 function logLine(raw) {

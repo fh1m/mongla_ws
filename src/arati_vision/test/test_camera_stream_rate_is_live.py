@@ -1,7 +1,7 @@
 """The viewers' video rates change while the camera streams.
 
 `stream_rate_hz` and `preview_rate_hz` feed only the browsers' JPEG topics
-(detection reads image_raw), and Batighor's helm lowers `stream` when a
+(detection reads image_raw), and Batighor lowers `stream` when a
 browser's link lags (arati_batighor/link.py). Read once at start, the
 governor could not act: the change was refused as "read once when the
 camera opens". A rate is a period on the publisher, so it applies at once,

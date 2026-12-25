@@ -6,11 +6,11 @@
       "topicToRender": "/rosout",
       "lichtblickPanelTitle": "every node's log"
     },
-    "arati.batighor.HelmLog!helm_log": {}
+    "arati.batighor.CrewLog!crew_log": {}
   },
   "globalVariables": {
     "track": 0,
-    "layoutRev": "09d3941dbc46"
+    "layoutRev": "a3ffb214fde4"
   },
   "userNodes": {
     "arati-detections-per-frame": {
@@ -24,7 +24,7 @@
   "layout": {
     "direction": "row",
     "first": "RosOut!rosout",
-    "second": "arati.batighor.HelmLog!helm_log",
+    "second": "arati.batighor.CrewLog!crew_log",
     "splitPercentage": 68.0
   }
 }

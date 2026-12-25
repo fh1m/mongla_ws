@@ -37,7 +37,7 @@ import json
 import time
 from dataclasses import dataclass
 
-from arati_batighor.seat import CAMERAS
+from arati_batighor.crew import CAMERAS
 
 TOPIC = '/arati/batighor/chain'
 PERIOD_S = 0.5

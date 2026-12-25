@@ -75,17 +75,17 @@ vehicle's numbers and attitude over the Vision panel and the lock authority it h
 
 - **Control Center**: STOP, SURFACE and DISARM first and pinned, for anyone, one press,
   one row of three keys sized by the panel's width, each saying under its name what
-  it does (hold here; go up, stay up; motors off). Below them the helm (a name, then
-  Request, Give, Release), arming behind two ticks, every verb with its own fields or typed
+  it does (hold here; go up, stay up; motors off). Below them your name and who else
+  is here, arming behind two ticks, every verb with its own fields or typed
   as the CLI takes it (`$ move_forward --duration 3`),
-  missions, and the log: every press at the helm (the last 200 lines, kept on Kutum and
+  missions, and the log: every press (the last 200 lines, kept on Kutum and
   sent whole to a browser that joins late) merged by time with every node's warnings and
   errors from `/rosout` (a node that repeats itself, digits aside, keeps one line with a
   count, `(x12)`). The live camera and the detectors' settings are the
   **Detectors** panel, on the Vision and Downward views: together they needed
   1042 px and showed a third of it.
 - **Vehicle**: armed and mode, a compass, a depth gauge, the numbers, the mission
-  running (by its beat on `/arati/mission_alive`) and who holds the helm, centred in its
+  running (by its beat on `/arati/mission_alive`) and who is here, centred in its
   panel; under them the board's own lines from `/diagnostics` (link, leak, kill line,
   barometer, heading reference, safety latch), one word each (ok, warn, fail, stale) with
   the full sentence on hover.
@@ -201,7 +201,7 @@ frames per second of each message and the board's named channels with their age.
 `weak_link` is the one to open over a poor connection: the cameras' small previews,
 the Vehicle panel and the Control Center, and nothing heavy. Any view also slows its own
 video when the link cannot keep up. The status strip's **to kutum** cell shows this
-screen's lag behind the vehicle, measured from the state's own stamp, and the helm halves
+screen's lag behind the vehicle, measured from the state's own stamp, and Batighor halves
 the cameras' viewer stream while any screen lags. Detection is never slowed; the package
 page has the rule.
 
@@ -229,7 +229,7 @@ graph was here and put about 90 nodes and topics in one unreadable band.
 
 `log` is the whole record at full height: every node's `/rosout` at info and above, in
 Lichtblick's own log panel with its level and text filters, beside the Control Center,
-whose log keeps only the helm and the warnings.
+whose log keeps only the presses and the warnings.
 
 ## Files (`files`)
 

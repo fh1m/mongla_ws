@@ -241,7 +241,7 @@ def package_map():
 
     # the operator center is one more client of the action; runtime is how
     # every node above runs (spin, parameters, launch defaults, restarts)
-    box(400, 424, 250, 62, 'arati_batighor', [], DIM, 'the helm: goals on /arati/move')
+    box(400, 424, 250, 62, 'arati_batighor', [], DIM, 'verbs: goals on /arati/move')
     arrow(525, 424, 525, 234, RED_L, dash=True)
     box(400, 494, 250, 62, 'arati_runtime', [], DIM, 'how every node runs')
 

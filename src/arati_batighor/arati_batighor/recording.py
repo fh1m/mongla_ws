@@ -1,6 +1,6 @@
 """Recordings started from Batighor's Recording tab, and the missions that keep a blackbox.
 
-The helm owns this (op=record): a browser cannot start a process. One recording at a
+operate.py owns this (op=record): a browser cannot start a process. One recording at a
 time from here, beside the session bag `arati-up` always keeps. Each goes into the
 run folder as rec-<profile>-<HHMMSS>/, in its own process group, and stops with SIGINT
 so rosbag2 closes the file with its index.
@@ -150,7 +150,7 @@ class Recorder:
         return self.ended()
 
     def ended(self) -> str:
-        """Called once the process is gone, by stop() or by the helm's tick."""
+        """Called once the process is gone, by stop() or by operate.py's tick."""
         info, self.proc, self.info = self.info, None, None
         if info is None:
             return ''
@@ -160,7 +160,7 @@ class Recorder:
     def state(self) -> dict:
         now = None
         if self.running():
-            # Whole seconds and tenths of a MB: helm_state is published when it changes.
+            # Whole seconds and tenths of a MB: operate_state is published when it changes.
             now = {**self.info, 'for_s': int(time.time() - self.info['since']),
                    'size_mb': round(du_mb(Path(self.info['path'])), 1)}
         root = run_dir()

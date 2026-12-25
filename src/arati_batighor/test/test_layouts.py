@@ -9,7 +9,7 @@ import re
 
 import pytest
 
-from arati_batighor.seat import CAMERAS
+from arati_batighor.crew import CAMERAS
 from arati_vision.capture_roles import ROLES as CAPTURE_ROLES
 
 _SRC = pathlib.Path(__file__).resolve().parents[2]

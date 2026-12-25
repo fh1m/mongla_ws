@@ -216,7 +216,7 @@ def test_the_installed_layout_finds_the_source_tree(g, tmp_path, monkeypatch):
 ])
 def test_apply_refuses_a_name_that_could_leave_the_folder(g, tmp_path, monkeypatch,
                                                           profile, medium):
-    """Any operator's browser can ask for an apply through the helm, and both
+    """Any operator's browser can ask for an apply through Batighor, and both
     names become part of a path (CodeQL py/path-injection). Nothing may be written
     outside the calibration folder, and the refusal must say why."""
     cal = tmp_path / 'cal'

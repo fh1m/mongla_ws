@@ -113,7 +113,7 @@ arati_ws/src/
 ├── arati_localization/  # the right-invariant EKF, retrodiction, course priors, frames
 ├── arati_planner/       # AratiClient, the mission DSL, the missions, the `arati` CLI
 ├── arati_runtime/       # how every node runs: spin, parameters, launch defaults, restarts
-└── arati_batighor/      # the operator center: Lichtblick, the overlay, the helm
+└── arati_batighor/      # the operator center: Lichtblick, the overlay, the browser's way to drive
 ```
 
 There are **no** `arati_driver`, `arati_bringup`, `arati_teleop` or `arati_mission`

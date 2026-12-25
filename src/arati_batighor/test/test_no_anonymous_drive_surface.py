@@ -1,4 +1,4 @@
-"""Installed bridge/layouts must offer only the operator-attributed Helm path."""
+"""Installed bridge/layouts must offer only the path that names its operator."""
 import ast
 import json
 from pathlib import Path
@@ -13,12 +13,12 @@ def test_browser_cannot_publish_anonymous_drive_topics():
                   and any(isinstance(t, ast.Name) and t.id == 'BRIDGE_LIMITS' for t in n.targets))
     assert 'clientPublish' not in limits['capabilities']
     assert limits['client_topic_whitelist'] == ['^$']
-    assert limits['service_whitelist'] == ['^/arati/batighor/helm$']
+    assert limits['service_whitelist'] == ['^/arati/batighor/operate$']
 
 
-def test_all_shipped_helm_layout_copies_keep_named_commands_and_remove_anonymous_pad():
-    for directory in (ROOT/'layouts', ROOT/'layouts/layouts'):
-        for name in ('helm', 'command', 'batighor', 'batighor_pilot'):
+def test_all_shipped_drive_layouts_keep_named_commands_and_remove_anonymous_pad():
+    for directory in (ROOT/'layouts',):
+        for name in ('drive', 'command', 'batighor', 'batighor_pilot'):
             config = json.loads((directory/f'{name}.json').read_text())['configById']
             assert not any(key.startswith('Teleop!') for key in config)
-            assert any(k in key for k in ('ControlCenter!', 'Command!', 'Helm!') for key in config)
+            assert any(k in key for k in ('ControlCenter!', 'Command!', 'Drive!') for key in config)

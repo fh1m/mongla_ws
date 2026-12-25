@@ -42,7 +42,7 @@ setup(
             'serve = arati_batighor.serve:main',
             'fetch = arati_batighor.fetch:main',
             'overlay = arati_batighor.overlay:main',
-            'helm = arati_batighor.helm:main',
+            'operate = arati_batighor.operate:main',
             'deck = arati_batighor.deck:main',
             'views = arati_batighor.views:main',
             'chain = arati_batighor.chain:main',

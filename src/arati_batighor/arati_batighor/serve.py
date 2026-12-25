@@ -38,7 +38,7 @@ from arati_batighor.pin import pin, share, web_dir
 _NAME = re.compile(r'^[A-Za-z0-9_-]+$')
 # The Host header becomes the bridge address the app connects to. Any value but
 # a host name or address with an optional port is refused: a forged Host would
-# point a browser's helm at another machine's bridge.
+# point a browser's verbs at another machine's bridge.
 _HOST = re.compile(r'^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])'
                    r'(?::[0-9]{1,5})?$')
 # Read only, and fetched by the desktop app from a page that is a file, which
@@ -51,7 +51,13 @@ _THEME_FILE = re.compile(r'^(?:fonts/)?[a-z0-9-]+\.(?:css|woff2|svg)$')
 # The site's look over Lichtblick's (theme/batighor.css), and its dark scheme
 # until the operator picks another in Lichtblick's settings: the key is
 # lichtblick 1.30.0's LocalStorageAppConfiguration, values JSON-encoded.
-THEME_HEAD = (b'<link rel="stylesheet" href="/theme/batighor.css">'
+#
+# Lichtblick 1.30.0 draws nothing until every font on the page has loaded, and stops for good if one fails
+# (`waitForFonts`). A browser extension may add a font of its own that cannot load here, and then the whole
+# console was a black page (2026-12-25). A font that fails is only a font: `load` answers all the same.
+FONTS_HEAD = (b'<script>(function(){var P=window.FontFace&&FontFace.prototype,load=P&&P.load;if(load)'
+              b'P.load=function(){var f=this;return load.call(f).catch(function(){return f})}})()</script>')
+THEME_HEAD = (FONTS_HEAD + b'<link rel="stylesheet" href="/theme/batighor.css">'
               # The site's mark, the red diamond on its line, for the tab.
               b'<link rel="icon" type="image/svg+xml" href="/theme/arati.svg">'
               # Lichtblick names the tab itself on every connection ("<source> -

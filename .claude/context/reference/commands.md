@@ -50,7 +50,7 @@
 | `ros2 run arati_batighor serve` | `arati_batighor.serve:main` |
 | `ros2 run arati_batighor fetch` | `arati_batighor.fetch:main` |
 | `ros2 run arati_batighor overlay` | `arati_batighor.overlay:main` |
-| `ros2 run arati_batighor helm` | `arati_batighor.helm:main` |
+| `ros2 run arati_batighor operate` | `arati_batighor.operate:main` |
 | `ros2 run arati_batighor deck` | `arati_batighor.deck:main` |
 | `ros2 run arati_batighor views` | `arati_batighor.views:main` |
 | `ros2 run arati_batighor chain` | `arati_batighor.chain:main` |

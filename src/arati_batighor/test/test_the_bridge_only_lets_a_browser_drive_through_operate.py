@@ -1,9 +1,9 @@
-"""A browser drives through the helm, or not at all.
+"""A browser drives through operate.py, or not at all.
 
 foxglove_bridge cannot tell one browser from another, and by default it lets
 each one call any service, set any parameter and publish on any topic. With
 hidden topics on, that includes the action's own send_goal service, so a
-watcher could have moved the vehicle past the helm. BRIDGE_LIMITS in
+browser could have moved the vehicle past every check. BRIDGE_LIMITS in
 batighor.launch.py closes that; this reads them off the built launch action,
 and checks that bringup starts the bridge only through that file.
 
@@ -56,16 +56,16 @@ def test_bringup_starts_the_bridge_only_through_batighor_launch():
     assert "'batighor.launch.py'" in text
 
 
-def test_only_the_helm_is_a_service_a_browser_may_call():
+def test_only_operate_is_a_service_a_browser_may_call():
     lim = _launch().BRIDGE_LIMITS
-    assert _allowed(lim['service_whitelist'], '/arati/batighor/helm')
+    assert _allowed(lim['service_whitelist'], '/arati/batighor/operate')
     for name in ('/arati/move/_action/send_goal', '/arati/move/_action/cancel_goal',
-                 '/arati_manager/set_parameters', '/arati/batighor/helm_x'):
+                 '/arati_manager/set_parameters', '/arati/batighor/operate_x'):
         assert not _allowed(lim['service_whitelist'], name), name
 
 
 def test_a_browser_sets_no_parameter_itself():
-    """Tuning goes through the helm, which closes it during a mission; the
+    """Tuning goes through operate.py, which closes it during a mission; the
     bridge cannot know when one runs, so it allows none."""
     lim = _launch().BRIDGE_LIMITS
     assert 'parameters' not in lim['capabilities']
@@ -74,8 +74,8 @@ def test_a_browser_sets_no_parameter_itself():
 
 
 def test_a_browser_cannot_publish_anonymous_drive_or_keepalive_topics():
-    """The Helm service carries the requester; anonymous Twist cannot."""
-    from arati_batighor.helm import TELEOP_TOPIC
+    """The service carries the requester; anonymous Twist cannot."""
+    from arati_batighor.operate import TELEOP_TOPIC
     lim = _launch().BRIDGE_LIMITS
     assert 'clientPublish' not in lim['capabilities']
     assert not _allowed(lim['client_topic_whitelist'], TELEOP_TOPIC)

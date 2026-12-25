@@ -57,7 +57,7 @@ function theme() {
 
 // Service calls for the page, lent by whichever Batighor panel is mounted.
 // Lichtblick refuses a call from a panel that has unmounted, so a job that
-// must outlive one panel (the helm's heartbeat) borrows another's. The Status
+// must outlive one panel (the operator's heartbeat) borrows another's. The Status
 // strip sits above the tabs in every view, so one is always there. The set
 // is on globalThis because each extension is its own module.
 const CALLERS = (globalThis.aratiCallers = globalThis.aratiCallers || new Set());

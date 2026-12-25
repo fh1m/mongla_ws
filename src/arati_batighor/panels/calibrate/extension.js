@@ -4,10 +4,10 @@
 // and what is drawn over it (corners, the cell to fill, the worst point) are
 // Lichtblick's Image panel, from the camera's own stream and the overlay; this
 // panel is the rest: where the capture is, how good the fit is, and the
-// buttons. Every button is a helm `calibrate` op, so the helm decides who may
+// buttons. Every button is an operate `calibrate` op, so crew.py decides who may
 // press it (any named operator, never during a mission) and logs it.
 
-const SERVICE = "/arati/batighor/helm";
+const SERVICE = "/arati/batighor/operate";
 const STATE = "/arati/vision/calibration/state";
 const STEPS = ["skip", "undo", "reset", "solve"];
 
@@ -37,7 +37,7 @@ function initPanel(context) {
       });
       say(res.message || (res.ok ? "ok" : "refused"), !res.ok);
     } catch (err) {
-      say(`the helm did not answer: ${err && err.message ? err.message : err}`, true);
+      say(`Kutum did not answer: ${err && err.message ? err.message : err}`, true);
     }
   }
 

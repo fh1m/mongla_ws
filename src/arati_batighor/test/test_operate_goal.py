@@ -1,13 +1,13 @@
 """A browser's verb reaches the vehicle only as a goal the verb itself would accept.
 
-The helm is reachable by anything on the team network, so what it builds from
+The service is reachable by anything on the team network, so what it builds from
 a request's JSON is the whole of the check between a typed field and the
 thrusters: the verb must exist, each field must be that verb's own, and each
 value must be the type the action declares.
 """
 import pytest
 
-from arati_batighor.helm import build_goal
+from arati_batighor.operate import build_goal
 from arati_control.commands import COMMANDS
 
 
@@ -39,7 +39,7 @@ def test_anything_else_is_refused_with_a_reason(cmd, fields, says):
 
 
 def test_every_verb_and_field_in_the_registry_can_be_sent():
-    """A field the registry lists but the helm cannot convert would make that
+    """A field the registry lists but operate.py cannot convert would make that
     verb undrivable from a browser, silently."""
     from arati_interfaces.action import Move
     types = Move.Goal.get_fields_and_field_types()

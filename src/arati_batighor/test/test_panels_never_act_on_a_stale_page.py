@@ -1,5 +1,5 @@
 """A stopped calibration reads stopped, one Send is one goal, and Arm checks
-the pilot at the click (audit batighor_4 F8, batighor_5 #7, #17)."""
+the two ticks at the click (audit batighor_4 F8, batighor_5 #7, #17)."""
 import pathlib
 
 PANELS = pathlib.Path(__file__).resolve().parents[1] / 'panels'
@@ -18,7 +18,7 @@ def test_send_is_one_goal_per_press():
     assert 'if (sending) return;' in js
 
 
-def test_arm_rechecks_the_pilot_at_the_click():
+def test_arm_sends_the_ticks_as_they_are_at_the_click():
     js = (PANELS / 'control' / 'extension.js').read_text()
     arm = js[js.index('armGo.addEventListener'):][:400]
-    assert 'helm.pilot === me()' in arm
+    assert 'if (tProps.checked)' in arm and 'if (tKill.checked)' in arm

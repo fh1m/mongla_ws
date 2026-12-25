@@ -60,7 +60,7 @@ ros2 launch arati_manager bringup.launch.py vision:=true batighor:=true   # and 
 ```
 
 Batighor (`http://kutum.local:8000/`) shows each camera's own JPEG with the detections drawn
-by the browser, and its helm switches the live camera. On a bench with no board, run
+by the browser, and its **Drive** tab switches the live camera. On a bench with no board, run
 `ros2 launch arati_batighor batighor.launch.py` beside `vision_dual.launch.py`.
 
 Related: [`camera-and-calibration.md`](camera-and-calibration.md) ·

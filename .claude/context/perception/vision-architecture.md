@@ -123,17 +123,17 @@ applied under the same lock that installs and announces the ready model. A
 filter callback racing the final load stage therefore applies either to the
 pending model or to the newly installed one before it reports success.
 
-### Operators: Batighor, through the helm
+### Operators: Batighor
 
 Batighor (`arati_batighor`) is the operator center, off the mission path. A browser watches
-every topic through foxglove_bridge and acts only through the helm service, which writes the
+every topic through foxglove_bridge and acts only through the `operate` service, which writes the
 **exact DSL surface**: `SetParameters` on `/arati_detector_<cam>`, and the latched
 `active_camera` publish with pause-others/resume-target. So a camera chosen in the browser and
-one chosen by a mission are the same operation. The helm polls the detector settings once a
+one chosen by a mission are the same operation. It polls the detector settings once a
 second (`conf`, `nms_floor`, `nms_iou`, `active_model`, `classes`, `paused`, `models`).
 `classes` is polled, not read from `/classes_filter`, which is published VOLATILE: a late joiner
-would miss the startup value. A browser may tune only while no mission runs, and only the pilot
-switches the camera, so a running mission is never steered from under it.
+would miss the startup value. A browser may tune only while no mission runs, so a
+running mission sees what it started with.
 [`packages/arati_batighor`](../packages/arati_batighor/README.md).
 
 `/tracks` uses the same message type as `/detections`. The difference:

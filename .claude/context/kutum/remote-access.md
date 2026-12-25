@@ -40,7 +40,7 @@ Drop the tether and `mosh` reconnects. If the whole link died, `mosh` again and
 ## Vision without a desktop
 
 Launch with `batighor:=true`, then open `http://kutum.local:8000/` in any browser:
-Lichtblick, connected and on our layout, with the helm. Setup, the FPS check and offline replay:
+Lichtblick, connected and on our layout, ready to drive. Setup, the FPS check and offline replay:
 [`foxglove-and-bags.md`](../platform/foxglove-and-bags.md).
 
 > **The viewer must not cost frames.** Confirm

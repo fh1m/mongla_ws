@@ -6,9 +6,9 @@
 /diagnostics diagnostic_msgs/msg/DiagnosticArray arati_manager
 /arati/batighor/chain std_msgs/msg/String arati_chain
 /arati/batighor/course std_msgs/msg/String batighor_course
-/arati/batighor/helm_state std_msgs/msg/String batighor_helm
-/arati/batighor/log std_msgs/msg/String batighor_helm
-/arati/batighor/log_tail std_msgs/msg/String batighor_helm
+/arati/batighor/operate_state std_msgs/msg/String batighor_operate
+/arati/batighor/log std_msgs/msg/String batighor_operate
+/arati/batighor/log_tail std_msgs/msg/String batighor_operate
 /arati/batighor/pool_scene foxglove_msgs/msg/SceneUpdate batighor_course
 /arati/batighor/scene foxglove_msgs/msg/SceneUpdate batighor_overlay
 /arati/batighor/stages std_msgs/msg/String batighor_overlay
@@ -29,7 +29,7 @@
 /arati/odom nav_msgs/msg/Odometry arati_localization
 /arati/state arati_interfaces/msg/AratiState arati_manager
 /arati/thruster_pack sensor_msgs/msg/BatteryState arati_manager
-/arati/vision/active_camera std_msgs/msg/String batighor_helm
+/arati/vision/active_camera std_msgs/msg/String batighor_operate
 /arati/vision/calibration/annotations foxglove_msgs/msg/ImageAnnotations batighor_overlay
 /arati/vision/downward/anchor_decomposition geometry_msgs/msg/Vector3Stamped arati_lock_downward
 /arati/vision/downward/annotations foxglove_msgs/msg/ImageAnnotations batighor_overlay

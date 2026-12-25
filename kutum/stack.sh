@@ -13,7 +13,7 @@
 # run depends on the board and this machine alone; `vision:=true` adds them.
 #
 # Windows (prefix is the backtick, kutum/tmux.conf):
-#   1 helm   arati-dash above (the vehicle, the board's lines, the verbs, every
+#   1 drive  arati-dash above (the vehicle, the board's lines, the verbs, every
 #            node's log with repeats counted), your shell below for verbs and missions
 #   2 raw    the manager's own output, all of it, also in manager.log
 #   3 bag    a bag of every topic (raw images left out, their JPEG streams kept),
@@ -79,7 +79,7 @@ up() {
   mkdir -p "$dir"
   for arg in vision:=false localization:=false record:=board "$@"; do args+=" $(printf '%q' "$arg")"; done
   local dash op raw bag sh
-  dash="$(tmux new-session -d -P -F '#{pane_id}' -s "$SESSION" -n helm -c "$HOME" -x 200 -y 50 -e "ARATI_RUN_DIR=$dir")"
+  dash="$(tmux new-session -d -P -F '#{pane_id}' -s "$SESSION" -n drive -c "$HOME" -x 200 -y 50 -e "ARATI_RUN_DIR=$dir")"
   tmux source-file "$HERE/tmux.conf"
   tmux move-window -s "$SESSION:0" -t "$SESSION:1" 2>/dev/null || true
   # tee -i: the Ctrl-C that stops the manager must not close its output first,
@@ -97,7 +97,7 @@ up() {
   tmux send-keys -t "$bag" "ros2 bag record -s mcap $BAG_ARGS -o $dir/bag" Enter
   sh="$(tmux new-window -d -P -F '#{pane_id}' -t "$SESSION:4" -n shell -c "$HOME")"
   tmux select-pane -t "$sh" -T "shell"
-  tmux select-window -t "$SESSION:helm"
+  tmux select-window -t "$SESSION:drive"
   tmux select-pane -t "$op"
   terminal_up
   open_session
@@ -141,7 +141,7 @@ down() {
     [ -z "$(manager_pid)" ] || die "the manager is still stopping after ${i} s. Read window 2; nothing was killed."
   fi
   in_session || { echo "ok: nothing is running"; return 0; }
-  tmux send-keys -t "=$SESSION:helm.1" q 2>/dev/null || true
+  tmux send-keys -t "=$SESSION:drive.1" q 2>/dev/null || true
   tmux send-keys -t "=$SESSION:bag" C-c 2>/dev/null || true
   sleep 3                                    # the bag writes its index on the way out
   terminal_down

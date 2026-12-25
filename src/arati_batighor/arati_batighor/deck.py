@@ -3,14 +3,14 @@
     ros2 run arati_batighor deck            # on Kutum, inside mosh + tmux
 
 One screen: the vehicle (armed, mode, depth, heading, battery), who holds the
-browsers' helm and which mission runs, and the command log as it happens.
+crew at the browsers and which mission runs, and the command log as it happens.
 Keys act at once, because these are the ones that must never wait:
 
     s  stop        u  surface        d  disarm        q  quit
     :  any verb, typed as  move_forward duration=2 gain=40
 
 The terminal is trusted (owner, 2026-11-12): the deck sends to /arati/move
-itself, as `arati` does, and does not need the browsers' helm. What it sends
+itself, as `arati` does, and does not need operate.py. What it sends
 goes into the same command log, marked as the terminal's.
 
 A terminal suits this job better than a browser: it runs over a link too weak
@@ -68,7 +68,7 @@ def accepted_entry(future, cmd: str, fields_json: str) -> dict:
                 message='accepted by the manager')
 
 
-def render(width: int, vehicle, helm: dict, log_lines: list, prompt: str = '',
+def render(width: int, vehicle, crew: dict, log_lines: list, prompt: str = '',
            move=None) -> list:
     """The screen as lines of at most `width` characters.
 
@@ -88,11 +88,7 @@ def render(width: int, vehicle, helm: dict, log_lines: list, prompt: str = '',
         if move is not None and move.phase:   # quiet between moves is not 'idle'
             v += (f"  move {move.type or '--'} {move.phase} "
                   f"{_num(move.progress * 100, '%.0f%%')}")
-    pilot = helm.get('pilot') or 'nobody'
-    h = f"helm     {pilot}"
-    if helm.get('asker'):
-        h += f"   ({helm['asker']} is asking)"
-    h += f"   mission {helm.get('mission') or '--'}"
+    h = f"here     {', '.join(crew.get('here') or ()) or 'nobody'}   mission {crew.get('mission') or '--'}"
     lines = [v, h, '-' * width]
     for raw in log_lines:
         try:
@@ -129,7 +125,7 @@ def main(args=None):
     from rclpy.node import Node
     from std_msgs.msg import String
 
-    from arati_batighor.helm import LATCHED, LOG_PATH, build_goal
+    from arati_batighor.operate import LATCHED, LOG_PATH, build_goal
     from arati_interfaces.action import Move
     from arati_interfaces.msg import AratiState, MoveReport
 
@@ -138,7 +134,7 @@ def main(args=None):
     class Deck(Node):
         def __init__(self):
             super().__init__('batighor_deck')
-            self.vehicle, self.helm, self.log = None, {}, []
+            self.vehicle, self.crew, self.log = None, {}, []
             self.move = ActionClient(self, Move, '/arati/move')
             self.pub_log = self.create_publisher(String, '/arati/batighor/log', 50)
             self.create_subscription(AratiState, '/arati/state',
@@ -146,8 +142,8 @@ def main(args=None):
             self.move_report = None
             self.create_subscription(MoveReport, '/arati/move_report',
                                      lambda m: setattr(self, 'move_report', m), 10)
-            self.create_subscription(String, '/arati/batighor/helm_state',
-                                     lambda m: setattr(self, 'helm', json.loads(m.data)),
+            self.create_subscription(String, '/arati/batighor/operate_state',
+                                     lambda m: setattr(self, 'crew', json.loads(m.data)),
                                      LATCHED)
             self.create_subscription(String, '/arati/batighor/log',
                                      lambda m: self.log.append(m.data), 50)
@@ -202,7 +198,7 @@ def main(args=None):
             room = max(h - 5, 1)
             prompt = f':{typing}' if typing is not None else ''
             scr.erase()
-            for y, line in enumerate(render(w - 1, node.vehicle, node.helm,
+            for y, line in enumerate(render(w - 1, node.vehicle, node.crew,
                                             node.log[-room:], prompt,
                                             node.move_report)[:h]):
                 scr.addstr(y, 0, line)

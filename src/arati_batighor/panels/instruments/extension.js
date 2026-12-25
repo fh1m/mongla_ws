@@ -19,7 +19,7 @@ const LEVEL = ["ok", "warn", "err", "stale"];
 // manager could not tell, which an operator reads as "unknown".
 const LEVEL_WORD = { ok: "ok", warn: "warn", err: "fail", stale: "unknown" };
 const REDRAW_MS = 100;
-const MISSION_ALIVE_S = 1.5;  // the runner beats at 2 Hz; silent this long is no mission (helm.MISSION_ALIVE_S)
+const MISSION_ALIVE_S = 1.5;  // the runner beats at 2 Hz; silent this long is no mission (operate.MISSION_ALIVE_S)
 const TRACK_S = 120;
 // The manager grades /diagnostics once a second (node_setup.py), every row
 // each time: a row not repeated for this long is unknown, not its last word.
@@ -558,7 +558,7 @@ function vehicleBody(s, v, h, below) {
         el("span", { class: "big" }, num(v.yaw_deg, 0), el("span", { class: "unit" }, "deg")),
         el("span", { class: "big" }, num(v.battery_voltage, 1), el("span", { class: "unit" }, "V")))),
     kv(ageS(s.aliveAt) < MISSION_ALIVE_S ? ["mission", `running ${s.missionName || ""}`, "live"] : ["mission", "none"],
-      ["pilot", h.pilot || "nobody"], ["state age", `${num(ageS(s.at), 1)} s`, ageS(s.at) > 2 ? "warn" : ""],
+      ["here", (h.here || []).join(", ") || "nobody"], ["state age", `${num(ageS(s.at), 1)} s`, ageS(s.at) > 2 ? "warn" : ""],
       // Silence is "no order", never a default (node_vision._publish_flare_order).
       ["flare order", s.flare ? (s.flare.colours || []).join("-") : "none latched", s.flare ? "live" : ""]),
     el("div", { class: "rule" }, "board"),
@@ -584,7 +584,7 @@ function vehicleBody(s, v, h, below) {
 // So an offset that moves by more than the window is a clock step, not a
 // queue: Kutum's clock corrected mid-session, a bag looping, or the bridge
 // switched onto a bag's clock. That starts the window again. Without it a
-// replay read 16687.7 s of lag on 2026-12-16 and the helm cut every screen's
+// replay read 16687.7 s of lag on 2026-12-16 and cut every screen's
 // video to a quarter for the minute it took the step to age out.
 // Exported for the test.
 const LAG_WINDOW_MS = 60000;
@@ -600,12 +600,12 @@ function noteLag(s, at, stamp) {
   s.lag = (off - least) / 1000;
 }
 
-// When a screen reports its lag to the helm: every 2 s, and not in its first
+// When a screen reports its lag to Kutum: every 2 s, and not in its first
 // 15 s, while a page that has just loaded lags as every panel mounts; one new
 // screen must not cut every screen's video for the half minute it takes to
 // climb back. Exported for the test.
 const REPORT_MS = 2000, WARM_MS = 15000;
-// This page's own short id, so the helm's log and every strip can say which
+// This page's own short id, so the crew's log and every strip can say which
 // screen cut the shared video; the operator closes that one.
 const SCREEN = Math.floor(Math.random() * 0x10000).toString(16).padStart(4, "0");
 // The shared video's scale, and which screen cut it: "this screen" when it
@@ -644,13 +644,13 @@ function statusCell([k, val, lvl, bars]) {
 }
 
 // The strip's fold, and what every strip does each draw besides its cells:
-// mark the console's tabs, and report this screen's lag to the helm, which
+// mark the console's tabs, and report this screen's lag to Kutum, which
 // sets the viewers' video for the slowest screen (link.py). Whichever strip
 // a console carries (Status, or Watch on the pilot console) does both: a
 // console with neither had no tab marks and never reported its lag.
 function statusFold(s, topic, m) {
   if (topic === "/arati/state") { s.v = m; s.vAt = heard(); noteLag(s, heard(), sent() || (m.header && m.header.stamp)); }
-  else if (topic === "/arati/batighor/helm_state") { try { const h = JSON.parse(m.data); s.video = h.video; s.videoBy = h.video_by || ""; } catch { /* keep */ } }
+  else if (topic === "/arati/batighor/operate_state") { try { const h = JSON.parse(m.data); s.video = h.video; s.videoBy = h.video_by || ""; } catch { /* keep */ } }
   else if (topic === "/arati/mission_alive") { s.missionName = m.data; s.aliveAt = heard(); }
   else if (topic === "/arati/mission/task") { try { s.task = JSON.parse(m.data); } catch { /* keep */ } }
   else if (topic === "/arati/doing") { try { s.doing = JSON.parse(m.data); } catch { /* keep */ } }
@@ -665,8 +665,8 @@ function statusFold(s, topic, m) {
 
 function statusDuties(s, tabs) {
   if (typeof callAny === "function" && shouldReport(s, Date.now())) {
-    callAny("/arati/batighor/helm", { who: "", op: "link", cmd: "", mission: "", confirms: [],
-      fields_json: JSON.stringify({ lag_s: Math.round(s.lag * 1000) / 1000, screen: SCREEN }) }).catch(() => { /* no helm */ });
+    callAny("/arati/batighor/operate", { who: "", op: "link", cmd: "", mission: "", confirms: [],
+      fields_json: JSON.stringify({ lag_s: Math.round(s.lag * 1000) / 1000, screen: SCREEN }) }).catch(() => { /* nobody listens */ });
   }
   if (typeof document !== "undefined" && document.querySelectorAll) {
     for (const tab of document.querySelectorAll('[data-testid="toolbar-tab"]')) {
@@ -677,7 +677,7 @@ function statusDuties(s, tabs) {
 }
 
 const STATUS_TOPICS = ["/arati/state", "/arati/mission_alive", "/arati/mission/task", "/arati/doing", "/diagnostics",
-  "/arati/localization/state", "/arati/board_link", "/arati/batighor/helm_state"];
+  "/arati/localization/state", "/arati/board_link", "/arati/batighor/operate_state"];
 // What the pilot console's strip keeps: the rest is on Vitals, below.
 const WATCH_CELLS = ["mission", "verb", "lock", "link", "to kutum"];
 
@@ -793,7 +793,7 @@ function statusOf(s, now) {
   cells.push(["link", l ? `${num(100 * l.bytes_per_s / (l.capacity_bytes_per_s || NaN), 0)} %  drops ${num(l.board_drop_pct, 1)} %` : "--", !l ? "stale" : l.board_drop_pct > 1 ? "warn" : "ok",
     l ? signalBars(l.board_drop_pct, DROP_BARS) : 0]);
   // This screen's link to Kutum, apart from the board's line above: the lag
-  // and the scale the helm put the viewers' video at for it (link.py).
+  // and the scale Kutum put the viewers' video at for it (link.py).
   // The lag is measured on the state's arrival; with the state silent it is unknown.
   const lag = fresh ? s.lag : NaN;
   const lagLvl = !fin(lag) ? "stale" : lag > 2 ? "err" : lag > 0.5 ? "warn" : "ok";
@@ -1693,7 +1693,7 @@ const INSTRUMENTS = {
 
   Vehicle: {
     title: "Vehicle",
-    topics: ["/arati/state", "/arati/batighor/helm_state", "/arati/flare_order", "/arati/mission_alive",
+    topics: ["/arati/state", "/arati/batighor/operate_state", "/arati/flare_order", "/arati/mission_alive",
       "/diagnostics"],
     fold(s, topic, m) {
       if (topic === "/arati/state") { s.v = m; s.at = heard(); }
@@ -1701,10 +1701,10 @@ const INSTRUMENTS = {
       // The runner's 2 Hz beat, carrying its name.
       else if (topic === "/arati/mission_alive") { s.missionName = m.data; s.aliveAt = heard(); }
       else if (topic === "/arati/flare_order") { try { s.flare = JSON.parse(m.data); } catch { /* keep */ } }
-      else { try { s.helm = JSON.parse(m.data); } catch { /* keep */ } }
+      else { try { s.crew = JSON.parse(m.data); } catch { /* keep */ } }
     },
     draw(s) {
-      const v = s.v, h = s.helm || {};
+      const v = s.v, h = s.crew || {};
       if (!v) return [el("div", { class: "note" }, "no /arati/state: is the manager running?")];
       const below = fin(v.depth_m) ? -v.depth_m : NaN;
       return [el("div", { class: "vehicle" }, ...vehicleBody(s, v, h, below))];
@@ -1941,17 +1941,17 @@ const INSTRUMENTS = {
   },
 
   // Record any of Arati from here, and tick which missions keep a blackbox
-  // (arati_batighor/recording.py, through the helm's op=record).
+  // (arati_batighor/recording.py, through operate.py's op=record).
   Recording: {
     title: "Recording",
     kind: "recording",
-    topics: ["/arati/batighor/helm_state"],
+    topics: ["/arati/batighor/operate_state"],
     head: (s, dirty) => recordingPanel(s, dirty),
     fold(s, topic, m) {
       try {
         const h = JSON.parse(m.data);
         s.rec = h.recording || null; s.missions = h.missions || []; s.recAt = Date.now();
-        if (s.onHelm) s.onHelm();
+        if (s.onState) s.onState();
       } catch { /* keep the last */ }
     },
     draw: (s) => recordingStatus(s),
@@ -2456,7 +2456,7 @@ function terminalPanel() {
     ws.onopen = () => {
       fit();
       ws.send(enc.encode(JSON.stringify({ AuthToken: "", columns: term.cols, rows: term.rows })));
-      say.textContent = `Kutum's tmux, live   prefix: backtick   windows: 1 helm  2 raw  3 bag  4 shell   copy: drag or Ctrl+Shift+C   paste: Ctrl+Shift+V`;
+      say.textContent = `Kutum's tmux, live   prefix: backtick   windows: 1 dash  2 raw  3 bag  4 shell   copy: drag or Ctrl+Shift+C   paste: Ctrl+Shift+V`;
       term.focus();
     };
     ws.onmessage = (e) => {
@@ -2507,12 +2507,12 @@ function recordingPanel(s, dirty) {
   const say = (t, bad) => { msg.textContent = t; msg.className = `msg${bad ? " bad" : ""}`; dirty(); };
   const call = async (cmd, fields) => {
     const who = readName();
-    if (!who) { say("type your name in the Helm tab first: the log says who recorded", true); return; }
+    if (!who) { say("type your name in the Drive tab first: the log says who recorded", true); return; }
     try {
-      const r = await callAny("/arati/batighor/helm", { who, op: "record", cmd, mission: "", confirms: [],
+      const r = await callAny("/arati/batighor/operate", { who, op: "record", cmd, mission: "", confirms: [],
         fields_json: JSON.stringify(fields || {}) });
       say(r.message || (r.ok ? "ok" : "refused"), !r.ok);
-    } catch (e) { say(`the helm did not answer: ${e && e.message ? e.message : e}`, true); }
+    } catch (e) { say(`Kutum did not answer: ${e && e.message ? e.message : e}`, true); }
   };
   const profile = el("select", { "aria-label": "profile" },
     ...Object.keys(REC_WHAT).map((k) => el("option", { value: k }, k)));
@@ -2527,7 +2527,7 @@ function recordingPanel(s, dirty) {
   const stop = el("button", { class: "danger", onclick: () => call("stop") }, "Stop");
   // One tick per mission; the list is the deck's, so it holds for a shell's run too.
   const boxes = el("div", { class: "rec-boxes" });
-  s.onHelm = () => {
+  s.onState = () => {
     const on = new Set((s.rec && s.rec.blackbox) || []);
     const names = s.missions && s.missions.length ? s.missions : [...on];
     if (boxes.dataset.names !== names.join(",")) {
@@ -2536,13 +2536,13 @@ function recordingPanel(s, dirty) {
         const c = el("input", { type: "checkbox", "data-m": n, "aria-label": `blackbox ${n}` });
         c.addEventListener("change", () => call("blackbox", { mission: n, on: c.checked }));
         return el("label", { class: "rec-box" }, c, el("span", {}, n));
-      }) : [el("div", { class: "note" }, "no missions listed yet: is the helm running?")]));
+      }) : [el("div", { class: "note" }, "no missions listed yet: is batighor:=true running on Kutum?")]));
     }
     for (const c of boxes.querySelectorAll("input")) if (document.activeElement !== c) c.checked = on.has(c.dataset.m);
     const live = !!(s.rec && s.rec.now);
     start.disabled = live; stop.disabled = !live;
   };
-  s.onHelm();
+  s.onState();
   // Two parts around the live status the body draws: the CSS orders them
   // controls, status, blackbox, so what records now sits under its buttons.
   return el("div", { class: "rec" },
@@ -2559,7 +2559,7 @@ function recordingPanel(s, dirty) {
 
 function recordingStatus(s) {
   const r = s.rec;
-  if (!r) return [el("div", { class: "note" }, "no word from the helm: is batighor:=true running on Kutum?")];
+  if (!r) return [el("div", { class: "note" }, "no word from Kutum: is batighor:=true running on Kutum?")];
   const out = [];
   if (r.now) {
     out.push(el("div", { class: "rec-live" }, el("b", {}, "● REC"), ` ${r.now.profile}`, el("span", { class: "note" }, `  ${r.now.format}`)));
