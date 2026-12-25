@@ -6,7 +6,7 @@ Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws, 
 The `cmd_InterfaceTestAlive` (0x30) handler sends `CMD_KEEP_ALIVE` to the ESC and reads the reply. The lines that would set a failure ACK are commented out, so the response always carries the default `ACK_OK`. esc-configurator uses this keep-alive to decide that the ESC session is still up. With an unplugged, unpowered or crashed ESC, the tool carries on as if it were connected.
 
 ## Evidence
-At commit `c30b843`, `src/esp32_4way/4Way.cpp:231-253`:
+At commit `dbd270c`, `src/esp32_4way/4Way.cpp:231-253`:
 ```cpp
   else if (cmd == cmd_InterfaceTestAlive) {
     O_Param_Len = 0x01;

@@ -686,7 +686,7 @@ consequence unvalidated sign in the stack.** It belongs in `bringup_check`.
 
 ## 7. Repo ownership — they have written the rule down, and it matches our practice
 
-`srot-esc-flasher/AGENTS.md` (added `c30b843`, which our mirror was **stale on**
+`srot-esc-flasher/AGENTS.md` (added `dbd270c`, which our mirror was **stale on**
 until this round — the flasher was the one repo behind, exactly as suspected):
 
 > **We own, and commit directly to:** `srot-control-board`, `srot-ground-station`
@@ -724,8 +724,8 @@ we send an issue with a sketch and say so (#11, #13).
 | repo | local | origin/main | behind |
 |---|---|---|---|
 | `srot-control-board` | `f1d3ba9` | `f1d3ba9` | 0 |
-| `srot-ground-station` | `1adc14c` | `1adc14c` | 0 |
-| `srot-esc-flasher` | `c30b843` | `c30b843` | 0 (was **1 behind**) |
+| `srot-ground-station` | `49cb041` | `49cb041` | 0 |
+| `srot-esc-flasher` | `dbd270c` | `dbd270c` | 0 (was **1 behind**) |
 
 ---
 

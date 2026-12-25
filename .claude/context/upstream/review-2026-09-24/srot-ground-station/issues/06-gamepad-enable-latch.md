@@ -9,7 +9,7 @@ The shared poller in `useGamepad.ts` has a module-level `enabled` flag that is o
 3. **No `pad.mapping === 'standard'` check:** the code hard-codes `axes[0..3]` as LX/LY/RX/RY. On a pad that Chromium does not map (`mapping === ''`, which is common on Linux for off-brand and some Xbox pads), `axes[2]` is often a trigger that **rests at -1.0**, so `r = -1000` (**full yaw**) the moment Control is enabled with hands off the sticks. `getGamepads().find(Boolean)` also picks whichever device enumerates first (a 3D mouse, wheel or virtual pad).
 4. **Background throttling:** `BrowserWindow` does not set `backgroundThrottling: false`. When the Bondor window is minimised or fully occluded, Chromium throttles the 25 Hz `setInterval` to ≤1 Hz, and after 5 minutes intensive throttling applies. That is exactly the board's `MANUAL_FRESH_MS = 1000` boundary, so authority pulses as frames arrive at ~1 Hz.
 
-## Evidence (at `1adc14c`)
+## Evidence (at `49cb041`)
 `bondor/src/renderer/src/joystick/useGamepad.ts:55-63`: pad gone means return, with no neutral frame and no disable:
 ```ts
 const pad = navigator.getGamepads().find(Boolean)

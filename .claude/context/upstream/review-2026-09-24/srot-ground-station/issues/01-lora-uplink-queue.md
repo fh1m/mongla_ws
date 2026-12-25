@@ -7,7 +7,7 @@ The ESP32-C3 bridge's uplink queue (`s_ulq`, 24 entries) is FIFO with **no times
 1. **Stale commands.** The queue drains only when a downlink frame arrives (TDM slot). While LoRa is out of range, whatever the operator clicks (ARM, SROT_MOVE forward 3 s, DO_MOTOR_TEST keep-alives, a mode change) accumulates. When the link comes back (seconds, minutes or hours later, possibly after Bondor has been closed and reopened) the bridge sends all of it and the vehicle **acts on commands that Bondor's UI stopped tracking long ago**.
 2. **DISARM / STOP / SURFACE wait behind anything else**, and are **dropped outright** when the queue is full. Disarm competes FIFO with parameter reads; if 22+ entries are queued, the three DISARM copies hit `ulqFull()` and are discarded (only `UL_DROP` counts it, and Bondor never shows `UL_DROP`).
 
-## Evidence (at `1adc14c`)
+## Evidence (at `49cb041`)
 `src/groundstation/main.cpp:139-147`: overflow is a counter bump, whatever the message:
 ```cpp
 static void ulqPush(const mavlink_message_t& m) {

@@ -4,10 +4,10 @@ Part of the 2026-09-24 ecosystem review (tracking issue in Compasless/arati_ws t
 
 ## Summary
 The MAVLink connection and its 1 Hz GCS heartbeat live in the **main** process. The UI state lives in the **renderer**. The two are joined only by *change* events (`EVT_STATUS`), and the renderer never asks for the current status at startup. So:
-1. **Reload desync.** After a renderer reload (Ctrl+R / View → Reload / HMR, the path that `1adc14c` just made survivable), the store boots with `status: { connected: false }`. Telemetry keeps flowing (EVT_MESSAGE), so the chip reads **"Link OK"**, but every button gated on `status.connected` is **disabled**: Arm/**Disarm**, mode buttons, Surface, Reboot, the joystick enable. No status event arrives to correct it, because the serial link only emits on open/close and UDP only on stall/recover. The vehicle keeps getting Bondor's heartbeat, and the operator has no disarm control until they click Connect again, which tears down and reopens the link.
+1. **Reload desync.** After a renderer reload (Ctrl+R / View → Reload / HMR, the path that `49cb041` just made survivable), the store boots with `status: { connected: false }`. Telemetry keeps flowing (EVT_MESSAGE), so the chip reads **"Link OK"**, but every button gated on `status.connected` is **disabled**: Arm/**Disarm**, mode buttons, Surface, Reboot, the joystick enable. No status event arrives to correct it, because the serial link only emits on open/close and UDP only on stall/recover. The vehicle keeps getting Bondor's heartbeat, and the operator has no disarm control until they click Connect again, which tears down and reopens the link.
 2. **Heartbeat outlives the UI.** A hung or crashed renderer (no `render-process-gone` / `unresponsive` handler), or on macOS a closed window (`window-all-closed` does not quit on darwin), leaves the main process heartbeating at 1 Hz with **no operator interface at all**. The board's GCS failsafe (`GCS_FAILSAFE_MS`) is fed by that heartbeat, so it can never fire for "the pilot's console is gone".
 
-## Evidence (at `1adc14c`)
+## Evidence (at `49cb041`)
 `bondor/src/renderer/src/store/telemetry.ts:218`: initial state `status: { connected: false }`. `:628-632` `wireTelemetry()` subscribes to events but never calls `window.bondor.getStatus()`. `grep -rn getStatus bondor/src/renderer` finds no call site, although `IPC.GET_STATUS` is implemented (`main/index.ts:72`) and exposed (`preload/index.ts`).
 
 `DiveView.tsx:269`: `disabled={!connected}` on the Arm/Disarm button (same on the mode buttons at `:277`, and `ModesView.tsx:419` Surface).
@@ -35,7 +35,7 @@ The operator is flying over USB and hits Ctrl+R because a chart froze. Bondor co
 It removes the disarm control during a routine action (reload) while the vehicle stays armed, and it lets the vehicle's GCS failsafe be satisfied by a process that no human can operate.
 
 ## Related
-- `1adc14c` "reloading the window crashed the whole main process" fixed the crash, but this desync is the next thing that goes wrong on that same path.
+- `49cb041` "reloading the window crashed the whole main process" fixed the crash, but this desync is the next thing that goes wrong on that same path.
 - Issue on source filtering of HEARTBEAT (filed alongside) covers the same Disarm toggle from a different direction.
 
 ---

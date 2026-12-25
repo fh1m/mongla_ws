@@ -2,8 +2,8 @@
 
 What we have actually read, file by file, so "we know their stack" is an
 auditable claim rather than an impression. Written 2026-09-03 against
-`srot-control-board` `f1d3ba9`, `srot-ground-station` `1adc14c`,
-`srot-esc-flasher` `c30b843`.
+`srot-control-board` `f1d3ba9`, `srot-ground-station` `49cb041`,
+`srot-esc-flasher` `dbd270c`.
 
 **Scope.** Every tracked file EXCEPT the vendored MAVLink headers
 (`lib/mavlink/**` in two of the repos — ~450 generated files). Those are

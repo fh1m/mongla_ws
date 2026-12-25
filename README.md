@@ -1872,8 +1872,8 @@ fetching, that is noted rather than hidden.
 
 | | |
 |---|---|
-| [Nortek DVL1000-300m](https://www.nortekgroup.com/products/dvl-1000-300m) | a survey-grade DVL's specification — ±0.1 % — against our camera's worst 3.6 % in air |
-| [Teledyne Tasman DVL](https://www.teledynemarine.com/en-us/products/SiteAssets/RD%20Instruments/Tasman_DVL.pdf) · [PathFinder DVL Guide](https://www.teledynemarine.com/en-us/resources/Documents/Brand%20Support/RD%20INSTRUMENTS/Technical%20Resources/Manuals%20and%20Guides/Pathfinder/PathFinder%20DVL%20Guide_Apr22.pdf) | bottom tracking and the Janus beam geometry, explained by the manufacturer |
+| [Nortek DVL1000-300m](https://www.nortekgroup.com/products/dvl1000-300m) | a survey-grade DVL's specification — ±0.1 % — against our camera's worst 3.6 % in air |
+| [Teledyne Tasman DVL](https://www.teledynemarine.com/brands/rdi/tasman) · [PathFinder DVL Guide](https://www.teledynemarine.com/en-us/resources/Documents/Brand%20Support/RD%20INSTRUMENTS/Technical%20Resources/Manuals%20and%20Guides/Pathfinder/PathFinder%20DVL%20Guide_Apr22.pdf) | bottom tracking and the Janus beam geometry, explained by the manufacturer |
 | [RoboSub](https://robosub.org/) · [2026 programme](https://robosub.org/programs/2026/) · [Team Handbook](https://robonation.org/app/uploads/sites/4/2026/07/RoboSub-2026_Team-Handbook_20260711-compressed.pdf) | the competition these tasks come from |
 
 </details>
