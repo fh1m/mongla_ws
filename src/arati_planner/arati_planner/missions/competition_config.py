@@ -216,8 +216,6 @@ SAUVC_DRUM_AHEAD_M       = 7.0    # how far to swim while the forward camera loo
                                   # near edge less the 3 m where a drum leaves its picture.
                                   # Counted from the gate, like the metres to the right
 SAUVC_DRUM_ALIGN_S       = 30.0   # budget for the downward centring
-SAUVC_DRUM_SETTLE_S      = 3.0    # settle over the drum before releasing
-SAUVC_DRUM_RECHECK_S     = 5.0    # re-centre after the settle; no drum, no drop
 SAUVC_DROPPER_CHANNEL    = None   # set below, from DROPPER_1_CHANNEL (B53)
 
 # ── SAUVC combinator (sauvc_full) ─────────────────────────────────────────────
