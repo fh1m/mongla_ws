@@ -1,8 +1,8 @@
-"""SAUVC finals: the gate, the three flares in order, the drum when there is a dropper, up.
+"""SAUVC finals: the gate, the three flares in order, the drum when there is a dropper, the Surfacing Square when it is on the map, up.
 
     ros2 run arati_planner mission sauvc_full
 
-Points: gate 15, a flare 20 each, all three in the order given 60 more, surfacing 5, and 0.03 for every second left of 900.
+Points: gate 15, a flare 20 each, all three in the order given 60 more, the blue drum 30, surfacing 5 and 20 more inside the square, and 0.03 for every second left of 900.
 Only the best attempt counts, and a new one starts from the starting zone (https://sauvc.org/rulebook/).
 Flown in the simulator, never in water.
 """
@@ -21,6 +21,7 @@ from arati_planner.missions.sauvc_navigation import gate, start
 from arati_planner.swim import go_on, turn_by
 
 MAX_DEPTH_M = -SAUVC_MAX_DEPTH_M
+SQUARE = 'surfacing_square'
 DIVES_TO_M = -min(SAUVC_FLARE_DEPTH_M, SAUVC_GATE_PASS_DEPTH_M)
 
 
@@ -38,11 +39,20 @@ def run(arati, log=None):
             pass
         if sauvc_target_acquisition.possible(arati):
             sauvc_target_acquisition.acquire(arati, log, after)
+        to_the_square(arati)
     finally:
         try:
             arati.surface()
         finally:                             # disarm even if surfacing raises
             arati.disarm()
+
+
+def to_the_square(arati) -> None:
+    """20 more for coming up inside the floating frame. No model knows it, so it is gone to only when it was MEASURED on the pool's map."""
+    at = arati.where(SQUARE)
+    if at.told and at.sure_m < 1.0:
+        res = arati.vision.over(SQUARE, duration=120)
+        arati.note(SQUARE, 'under it, by the map' if res else f'{res.reason}: surfacing here', success=bool(res))
 
 
 def flares(arati, course) -> int:

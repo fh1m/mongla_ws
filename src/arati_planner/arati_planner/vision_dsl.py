@@ -501,7 +501,7 @@ class _VisionDSL:
         return self._orchestrate('move', tgt, cam, duration, fallback,
                                  _one_shot)
 
-    def through(self, target=None, *, beyond: float = 1.0, speed: float = SPEED_MPS, duration: float = 60.0,
+    def through(self, target=None, *, beyond: float = 1.0, speed: float = SPEED_MPS, duration: float = 120.0,
                 search: Optional[str] = None, camera: Optional[str] = None) -> VisionResult:
         """Pass a gate: one move of the board's, sideways into line and on through it, `beyond` metres past.
 
@@ -515,7 +515,7 @@ class _VisionDSL:
         """
         return self._past(target, 'through', 'aside,ahead', float(beyond), speed, duration, search, camera)
 
-    def touch(self, target=None, *, push: float = 0.4, back: float = 0.8, speed: float = SPEED_MPS, duration: float = 60.0,
+    def touch(self, target=None, *, push: float = 0.4, back: float = 0.8, speed: float = SPEED_MPS, duration: float = 120.0,
               search: Optional[str] = None, camera: Optional[str] = None) -> VisionResult:
         """Run the bow into a pole: one move of the board's, the bow kept on it, `push` metres past it, then `back` off.
 
@@ -703,7 +703,7 @@ class _VisionDSL:
         return self.align(target, lat=0, err=err, gain=gain, hold=0.5, steer=True, camera=cam, fallback=fallback,
                           duration=duration)
 
-    def over(self, target=None, *, speed: float = SPEED_MPS, duration: float = 60.0, search: Optional[str] = None) -> VisionResult:
+    def over(self, target=None, *, speed: float = SPEED_MPS, duration: float = 120.0, search: Optional[str] = None) -> VisionResult:
         """Bring the downward camera above something on the floor that the forward one sees, in one move of the board's.
 
         The floor leaves the forward picture about 3 m short of a drum, and the downward camera finds one only within

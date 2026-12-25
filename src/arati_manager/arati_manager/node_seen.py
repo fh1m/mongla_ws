@@ -140,7 +140,9 @@ class SeenMixin:
     def _told_here(self) -> list:
         """Where the course file puts the props, on the path's axes (`node_told.py`)."""
         path = getattr(self, '_flow_path', None)
-        return [] if path is None else self._told_things(path.run, heading_at(self._yaw_history, time.time()))
+        if path is None:
+            return []
+        return self._told_things(path.run, heading_at(self._yaw_history, time.time()), self._around_map(path).things)
 
     def _board_keeps(self) -> dict:
         """`{name: [ahead, right, sigma, age]}` as the board itself keeps them, so that a mission and an operator see when

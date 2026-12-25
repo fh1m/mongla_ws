@@ -65,3 +65,17 @@ def test_a_way_drawn_is_kept_in_the_same_file(deck):
     assert load_course('sauvc_olympic').path == []
     with pytest.raises(ValueError):
         course_survey.draw_path('sauvc_olympic', [(0, float('nan'))])
+
+
+def test_the_pool_is_laid_where_the_measured_prop_seen_last_was_found(deck):
+    for name, x, y in (('final_gate', 10.0, 0.0), ('drum_blue', 20.0, -4.0), ('surfacing_square', 5.0, -20.0)):
+        course_survey.survey('sauvc_olympic', name, {'x': x, 'y': y}, detect_class=name)
+    n = _Node('sauvc_olympic')
+
+    def saw(name, x, y, t):
+        return SimpleNamespace(name=name, x=x, y=y, last_t=t, sure=True)
+    at = lambda *seen: next(t[1:3] for t in n._told_things(1, 0.0, seen) if t[0] == 'surfacing_square')  # noqa: E731
+    assert at() == (5.0, -20.0)
+    gate, drum = saw('final_gate', 10.1, 0.2, 60.0), saw('drum_blue', 20.5, -4.6, 250.0)
+    assert at(gate) == pytest.approx((5.1, -19.8)) and at(gate, drum) == at(drum, gate) == pytest.approx((5.5, -20.6))
+    assert at(saw('drum_blue', 20.0, 3.0, 250.0)) == (5.0, -20.0)          # seven metres off is another drum
