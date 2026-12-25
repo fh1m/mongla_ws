@@ -321,6 +321,9 @@ tools/pool/pool_record.sh replay ~/arati_runs/bag_gate_run_<ts>
 
 ## Recording and reading runs: what we use, and what we looked at (2026-12-18)
 
+**For training, choose `training` in the Recording tab**: every camera's own picture 5 times a second with all the vehicle felt and did, an eighth of `everything`
+(12 MB/s in the simulator, which slowed the floor reader beside it to a third of a second). `training/from_run.py` turns it, or any other bag, into pictures.
+
 **Recording is rosbag2, nothing else.** Jazzy's recorder on Kutum already has what was asked
 for, so nothing was added: MCAP storage presets (`zstd_fast` for the session bag and the
 blackbox; `zstd_small`, `fastwrite`, `none` from the Recording tab), `--exclude-topic-types`

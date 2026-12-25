@@ -414,13 +414,14 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `retrodict` | `False` |
 | `retro_horizon_s` | `2.0` |
 
-**`arati_manager/auv_manager_node.py`** — 15 parameters
+**`arati_manager/auv_manager_node.py`** — 16 parameters
 
 | parameter | default |
 |---|---|
 | `mav_device` | `''` |
 | `record` | `''` |
 | `vision_uplink_camera` | `'forward` |
+| `course` | `''` |
 | `vision_uplink_hz` | `25.0` |
 | `vision_uplink_medium` | `'water'` |
 | `velocity_uplink` | `True` |

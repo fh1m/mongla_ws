@@ -258,6 +258,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `node_setup.py` | Bringing the node up: parameters, the board link, the recorder, the preflight reads. |
 | `node_support.py` | The manager node's shared constants: one home, read by every part of the node. |
 | `node_telemetry.py` | What the node publishes about the vehicle: state, IMU, demand, and the console blocks. |
+| `node_told.py` | Where the props should stand, by hand: the course file's places, on the axes of the run's own path. |
 | `node_vision.py` | The vision side of the node: the vision state the verbs read, and the uplinks to the board. |
 | `srot_autotune.py` | ``ros2 run arati_manager autotune`` -- run the board's relay AUTOTUNE, deliberately. |
 | `srot_changes.py` | Detect what CHANGED between two SROT telemetry snapshots. Pure, no I/O. |
