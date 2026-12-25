@@ -29,6 +29,12 @@ AGREE_M = 0.6           # the map and the board may differ by this, and by twice
 LIKELY = 0.2            # of the pictures the most seen one of its name is in
 
 
+def _shape(name) -> tuple:
+    """`(pole_m, half_m)` of `around.Sight`: how tall a thin pole of this name is, and how far a gate's posts stand from its middle."""
+    wide, tall = width_for(name), height_for(name)
+    return (tall if tall > 5.0 * wide else 0.0), (0.5 * wide if min(wide, tall) >= 1.0 else 0.0)
+
+
 class SeenMixin:
     """Looks ahead: `forward` (and the stereo pair, when it publishes a range). Looks down: `downward`."""
 
@@ -116,13 +122,14 @@ class SeenMixin:
         eye, sights, whose = out(*lens), [], []
         for box, s in found:
             name, score = str(box[0]).strip().lower(), float(box[5])
+            shape = _shape(name)
             if s.placed:
                 sights.append(Sight(name, *out(s.ahead, s.right), s.sd_1, s.sd_2, yaw,
-                                    math.hypot(s.ahead - lens[0], s.right - lens[1]), score))
+                                    math.hypot(s.ahead - lens[0], s.right - lens[1]), score, *shape))
             elif s.range_m > 0.0:
                 line = yaw + s.bearing
                 sights.append(Sight(name, eye[0] + s.range_m * math.cos(line), eye[1] + s.range_m * math.sin(line),
-                                    s.sd_2, s.sd_1 * s.range_m, line, s.range_m, score))
+                                    s.sd_2, s.sd_1 * s.range_m, line, s.range_m, score, *shape))
             whose += [(box, s)] * (len(sights) - len(whose))
         # Only a camera that looks ahead says what is missing: what a camera sees of the floor below
         # it depends on the hull's height and lean, and a thing is out of it in a moment.
@@ -131,11 +138,13 @@ class SeenMixin:
         things = around.picture(taken, sights, at=(*eye, yaw), half_view=half, way=path.length_m, blind=path.blind_s,
                        stream=(cam, state.stream()), partly={str(n).strip().lower() for n in partly})
         # The board keeps one place for a name. A wall's mark read as a flare in 6 pictures stood nearer than the flare seen in
-        # 300, and the hull went to that: what is seen far less often than another of its name is not told.
+        # 300, and the hull went to that: what is seen far less often than another of its name is not told. Nor is what the map knows
+        # by another name, or for the post of a gate.
         most = {}
         for k in around.things:
             most[k.name] = max(most.get(k.name, 0), k.hits)
-        self._unlikely = {id(box) for (box, _), k in zip(whose, things) if k.hits < LIKELY * most.get(k.name, 0)}
+        self._unlikely = {id(box) for (box, _), k in zip(whose, things)
+                          if k.hits < LIKELY * most.get(k.name, 0) or k.name != str(box[0]).strip().lower()}
         return {id(box): s._replace(range_m=math.hypot(k.x - eye[0], k.y - eye[1]), sd_2=k.sd)
                 for (box, s), k in zip(whose, things) if k.sure and not s.placed}
 

@@ -12,11 +12,14 @@ Three things take a place off the map, because a detector is not always right:
   - it should be in the picture and is not, again and again;
   - it moves with the hull. A gate does not: what is always 5 m ahead is a pattern on a wall;
   - the hull was armed again, and the path began anew.
+
+And its name is a vote. A detector knows a thin pole better than its colour: an orange flare 8 m off has faded to grey and was named
+blue at 0.95 in every picture (simulated, 2026-12-26). So a pole read where another pole stands IS that one, and counts for a name.
 """
 from __future__ import annotations
 
 import math
-from collections import deque
+from collections import Counter, deque
 from typing import NamedTuple
 
 SURE = 2.0              # evidence that makes a place one to act on: three sightings and nothing against
@@ -43,6 +46,10 @@ NEAREST_M, KEPT = 1.0, 40
 # is that thing (measured-bars 169).
 SAME_LINE = 1.45
 BESIDE = 0.05           # rad: two boxes of one name this far apart in one picture are two things
+ON_IT = 0.035           # rad: a pole in the direction of a known one, and not read much further off, is it: misnamed, or boxed twice
+KEEPS = 3.0             # what must not be touched keeps its name against this many times its votes: orange was read as red 475 times, red as
+                        # orange never in 5276 (simulated)
+POST_M = 0.5            # of a gate's post: a pole read this near to where one stands is the post
 
 
 class Sight(NamedTuple):
@@ -55,6 +62,8 @@ class Sight(NamedTuple):
     line: float         # rad, the direction it was seen in
     range_m: float
     score: float = 1.0
+    pole_m: float = 0.0  # how tall a thin pole of this name is, for its range was read by that; 0: it is no pole
+    half_m: float = 0.0  # from the middle of a gate to its posts, which look like poles; 0: it has none
 
 
 def _along_sd(s: Sight) -> float:
@@ -70,7 +79,8 @@ def _inverse(a, b, c, d, e, f):
 
 class Thing:
     def __init__(self, number: int, name: str):
-        self.number, self.name = number, name
+        self.number, self.name, self.called, self.pole_m = number, name, Counter(), {}
+        self.half_m = 0.0
         self.info, self.says = [0.0] * 6, [0.0] * 3     # of (x, y, long): xx xy xl yy yl ll, and what it says
         self.cov = (0.0,) * 6                           # its inverse
         self.x = self.y = 0.0
@@ -111,6 +121,22 @@ class Thing:
         return (near > 0.0 and far < SAME_LINE * near and ax * bx + ay * by > 0.0
                 and abs(ax * by - ay * bx) / far < APART_M + extra)
 
+    def name_it(self, name: str, pole_m: float, weight: float) -> None:
+        """A picture calls it that. Each counts by the colour it had to go by, which is less by the square of the range: under 5 m a
+        flare was named right 99 times in 100, at 9 to 12 m a blue one 43 times, and an orange one never (measured-bars 175)."""
+        self.called[name] += weight
+        self.pole_m[name] = pole_m
+        if self.called[name] > (KEEPS if self.mark == 'avoid' else 1.0) * self.called[self.name]:
+            self.name, self.mark = name, ''             # what was marked was marked for what it was called
+
+    def read_as(self, s: Sight) -> Sight:
+        """The sighting of a pole by another name, at the range that it has if it is this one."""
+        if s.name in (self.name, ''):
+            return s
+        more = (self.pole_m[self.name] / s.pole_m - 1.0) * s.range_m
+        return s._replace(x=s.x + more * math.cos(s.line), y=s.y + more * math.sin(s.line), range_m=s.range_m + more,
+                          along_sd=s.along_sd * (1.0 + more / s.range_m))
+
     def doubt(self, q: float) -> None:
         """Something said of it does not fit by `q`: it was surer than it had reason to be."""
         if q > GATE:
@@ -134,6 +160,8 @@ class Thing:
         self.looked |= other.looked
         self.apart |= other.apart
         self.mark = self.mark or other.mark
+        for name, weight in other.called.items():
+            self.name_it(name, other.pole_m[name], weight)
         self.was = self.sure and (self.x, self.y, self.sd) or None
 
     def saw(self, s: Sight, t: float, way: float, blind: float, stream) -> None:
@@ -191,24 +219,47 @@ class Around:
         thing each of `sights` turned out to be.
         `partly`: names of what the picture cuts off, too near to be placed and not missing."""
         free, took = list(self.things), {}
-        for fits in (lambda k, s, q: q < GATE,
-                     lambda k, s, q: k.on_the_line(s.x, s.y, at, 2.0 * s.across_sd + k.sd_now(way, blind) - k.sd)):
-            for s in sorted(sights, key=lambda s: s.range_m):       # two boxes of one picture are two things
-                near = [] if id(s) in took else [
-                    (q, k) for k in free if k.name == s.name
-                    and fits(k, s, q := k.off(s, k.sd_now(way, blind) - k.sd))]
-                if near:
-                    q, thing = min(near, key=lambda n: n[0])
-                    free.remove(thing)
-                    thing.doubt(q)
-                    thing.saw(s, t, way, blind, stream)
-                    took[id(s)] = thing
+
+        def near(k, s, q):
+            return q < GATE
+
+        def in_line(k, s, q):
+            return k.on_the_line(s.x, s.y, at, 2.0 * s.across_sd + k.sd_now(way, blind) - k.sd)
+
+        def named(k, s):
+            return k.name == s.name
+
+        def pole(k, s):
+            return k.name != s.name and s.pole_m > 0.0 and k.pole_m.get(k.name, 0.0) > 0.0
+        # What is known explains a picture first, and a young guess gets what is left: one picture placed 15 degrees off in a turn made a
+        # red flare of the orange one, and 217 more by that name fed it.
+        for known in (True, False):
+            for fits, same in ((near, named), (in_line, named), (near, pole), (in_line, pole)):
+                for s in sorted(sights, key=lambda s: s.range_m):       # two boxes of one picture are two things
+                    if id(s) in took:
+                        continue
+                    found = [(q, k.number, k, r) for k in free if (k.sure or bool(k.mark)) is known and same(k, s)
+                             and fits(k, r := k.read_as(s), q := k.off(r, k.sd_now(way, blind) - k.sd))]
+                    if found:
+                        q, _, thing, r = min(found, key=lambda n: n[:2])
+                        free.remove(thing)
+                        thing.doubt(q)
+                        thing.saw(r, t, way, blind, stream)
+                        thing.name_it(s.name, s.pole_m, max(math.hypot(thing.x - at[0], thing.y - at[1]), NEAREST_M) ** -2)
+                        took[id(s)] = thing
+            for s in sights if known else ():       # what is no new thing, and no news of where the old one stands
+                if id(s) not in took and s.pole_m > 0.0:
+                    thing = next((k for k in self.things if (k.sure or k.mark) and self._is(k, s, at, k.sd_now(way, blind))), None)
+                    if thing is not None:
+                        took[id(s)], free = thing, [k for k in free if k is not thing]
         for s in sights:
             if id(s) not in took:
                 thing = took[id(s)] = Thing(self._next, s.name)
                 self._next += 1
                 self.things.append(thing)
+                thing.half_m = s.half_m
                 thing.saw(s, t, way, blind, stream)
+                thing.name_it(s.name, s.pole_m, max(s.range_m, NEAREST_M) ** -2)
         for s in sights:
             for z in sights:
                 if z is not s and z.name == s.name and abs(math.remainder(z.line - s.line, 2.0 * math.pi)) > BESIDE:
@@ -225,12 +276,30 @@ class Around:
                 k.evidence, k.misses = k.evidence + MISS * surely, k.misses + 1
         # A thing boxed twice, or two early guesses that turned out to be one: the better known stays.
         best = sorted(self.things, key=lambda k: (not k.mark, -k.hits))
-        self.things = [k for i, k in enumerate(best) if not any(
-            q.name == k.name and math.hypot(q.x - k.x, q.y - k.y) < SAME_M for q in best[:i])]
+        self.things = []
+        for k in best:
+            one = next((q for q in self.things if math.hypot(q.x - k.x, q.y - k.y) < SAME_M and (
+                q.name == k.name or q.pole_m.get(q.name, 0.0) > 0.0 and k.pole_m.get(k.name, 0.0) > 0.0)), None)
+            if one is None:
+                self.things.append(k)
+            elif one.name != k.name:
+                for name, weight in k.called.items():
+                    one.name_it(name, k.pole_m[name], weight)
         self.things = [k for k in self.things if k.mark or (k.evidence > GONE and not k.follows())]
         if len(self.things) > KEPT:
             self.things = sorted(self.things, key=lambda k: (not k.mark, -k.evidence, -k.last_t))[:KEPT]
         return [took[id(s)] for s in sights]
+
+    @staticmethod
+    def _is(k, s, at, sd: float) -> bool:
+        """Whether the pole `s`, which stands where no pole is known to, is one by another name after all, or the post of a gate."""
+        if k.half_m > 0.0:
+            return math.hypot(k.x - s.x, k.y - s.y) < k.half_m + POST_M
+        if k.name == s.name or not k.pole_m.get(k.name, 0.0) > 0.0:
+            return False
+        far, off = math.hypot(k.x - at[0], k.y - at[1]), math.atan2(k.y - at[1], k.x - at[0]) - s.line
+        return (far > NEAREST_M and abs(math.remainder(off, 2.0 * math.pi)) < ON_IT + sd / far
+                and k.read_as(s).range_m < SAME_LINE * far)
 
     def _join_what_is_one(self, took: dict, at) -> None:
         """Two places of one name on one line from here, never seen side by side, are one thing read twice."""

@@ -270,3 +270,21 @@ def test_what_was_seen_goes_before_what_was_told():
     n = _map_and_board({'flare_red': (4.0, 0.0)}, [])       # the board has seen it: the map's guess is not put over it
     n._course_props = [('flare_red', 6.0, -2.0, 1.5)]
     assert n._agree_on('flare_red') == ''
+
+
+def test_a_pole_and_a_gate_are_told_from_their_sizes_and_a_drum_is_neither():
+    from arati_manager.node_seen import _shape
+    assert _shape('flare_blue')[0] == pytest.approx(0.84) and _shape('orange_flare')[0] == pytest.approx(1.24)
+    assert _shape('final_gate') == (0.0, 0.75) and _shape('drum_blue') == (0.0, 0.0) and _shape('nobody_knows_it') == (0.0, 0.0)
+
+
+def test_what_the_map_knows_by_another_name_is_not_told():
+    """The orange flare, read as a blue one 8 m off: the board must not get a blue flare there."""
+    n = _swimming(_Node(), x=0.0)
+    around = n._around_map(n._flow_path)
+    orange = around.things
+    for _ in range(30):                                     # known by then, straight ahead
+        n.see(('orange_flare', 640.0, 360.0, 30.0, 240.0, 0.9), age=0.03)
+    n.sent.clear()
+    n.see(('flare_blue', 640.0, 360.0, 6.0, 240.0, 0.95), age=0.03)
+    assert [k.name for k in orange or around.things] == ['orange_flare'] and not n.sent

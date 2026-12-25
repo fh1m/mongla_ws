@@ -245,6 +245,7 @@ is how `recommend()` happened.
 - [172. The finals mission on three arenas (2026-12-25)](#172-the-finals-mission-on-three-arenas-2026-12-25)
 - [173. The ball over the drum (2026-12-25)](#173-the-ball-over-the-drum-2026-12-25)
 - [174. The whole plan in one run, and what a detector is worth (2026-12-26)](#174-the-whole-plan-in-one-run-and-what-a-detector-is-worth-2026-12-26)
+- [175. What a flare is called, and what the map makes of it (2026-12-26)](#175-what-a-flare-is-called-and-what-the-map-makes-of-it-2026-12-26)
 <!-- contents:end -->
 
 ---
@@ -12123,4 +12124,39 @@ One flight each on the plan of 2026-12-26 01:00, the props placed by the draw, t
 
 And arena 2, with the pool surveyed: 55, the hull swimming round the yellow flare it was sent into, which the board still kept under the number it had while it was to be left alone.
 Each of the three has its cause fixed and a test that fails without the fix (srot #275 and #276; a search ahead goes round the flares, and what the board has from afar is remembered).
+
+## 175. What a flare is called, and what the map makes of it (2026-12-26)
+
+Simulated: eleven full flights, every box the forward camera's detector gave (`sauvc_v8s` and its colour reader) against where the props stood.
+
+Named right, by the true distance:
+
+| | under 5 m | 5 to 7 | 7 to 9 | 9 to 12 |
+|---|---|---|---|---|
+| red | 99.4 % | 98.6 | 98 | 10 of 10 |
+| yellow | 99.6 | 98 | 98 | 99 |
+| blue | 99.7 | 96 | 74 | 43 |
+| **orange** | 99 | 79 | **0 of 85** | **0 of 82** |
+
+Beyond 7 m the orange flare, whose touch ends the attempt, is read as red; from 8.6 m, seen back through the gate, as blue at 0.95. The gate's own green post, 2 m off, was read as a yellow flare.
+On arena 4 the hull swam back to the gate for a blue flare that was not there, and touched it twice.
+
+**A thing's place says what it is before its colour does** (`arati_control/around.py`): a pole read where another pole stands is that one; its name is a vote, each look by the inverse square of the range; what is well known
+explains a picture before a young guess does; a pole where a known gate's post stands is the post; and what must not be touched loses its name only against three times its votes.
+
+The same boxes replayed through the map as it was and as it is:
+
+| | was | is |
+|---|---|---|
+| flare sightings told to the board at a wrong place (over 1.2 m off) | 2249 | 1289 |
+| at the right one | 13 714 | 14 158 |
+| false flares on the map | 178 | 120 |
+| told at a gate's post | 90 | 2 |
+| told by a wrong name | 500 | 198 |
+| flares found, and the sum of the times they were first known | 33, 2926 s | 33, 2920 s |
+
+What is left is mostly a first range 1 to 2 m out along the right direction, which the next looks from nearer put right.
+
+**The arenas after the fixes of section 174**: 10, 11 and 12, never flown before: 188.6, 189.6 and 184.9 points in 305, 271 and 427 s; 5 again: 158.5 (the ball was held 4 cm off the drum's middle).
+All but the 20 points for coming up inside the Surfacing Square.
 
