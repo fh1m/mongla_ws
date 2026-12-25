@@ -159,3 +159,16 @@ def test_a_mission_marks_a_thing_and_an_old_mark_is_not_for_this_run():
     n._on_around_mark(SimpleNamespace(data='{"run": %d, "number": %d, "mark": "done"}' % (run, number)))
     n._on_around_mark(SimpleNamespace(data='nonsense'))
     assert n._around.things[0].mark == 'done'
+
+
+def test_the_board_is_told_the_range_by_every_look_not_by_one_picture():
+    """A box that ends above a pole's foot reads the range long: one such picture must not move the board."""
+    n = _Node()
+    _swimming(n)
+    for k in range(60):
+        n.see(_gate(640.0, 5.0), age=0.1 - k * 1e-6)
+    n.arati.seen._last.clear()
+    n.see(_gate(640.0, 6.0), age=0.03)
+    told, _ = n.sent[-1]
+    assert told.range_m == pytest.approx(5.0, abs=0.15) and told.sd_2 < 0.4
+    assert told.bearing == pytest.approx(0.0, abs=1e-6)       # where it is in this picture is this picture's
