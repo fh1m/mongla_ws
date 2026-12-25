@@ -320,3 +320,23 @@ def test_a_lane_line_from_top_to_bottom_of_the_picture_is_no_flare():
     assert [k.name for k in n._around_map(n._flow_path).things] == ['flare_red'] and n.sent
     n.see(('final_gate', 640.0, 360.0, 720.0, 700.0, 0.9), age=0.03)
     assert 'final_gate' in [k.name for k in n._around_map(n._flow_path).things], 'a gate may fill it'
+
+
+def test_a_hiccup_of_the_link_does_not_leave_the_board_untold(monkeypatch):
+    """The newest heading was a tenth of a second old at that instant: the next one is waited for, and without any it is said."""
+    n = _map_and_board({}, [])
+    n._course_props = [('surfacing_square', 6.0, -2.0, 0.3)]
+    good, n._yaw_history = n._yaw_history, []
+    waits = []
+
+    def sleep(s):
+        waits.append(s)
+        if len(waits) == 3:
+            n._yaw_history = good
+    monkeypatch.setattr('arati_manager.node_seen.time.sleep', sleep)
+    assert 'as the course says' in n._agree_on('surfacing_square') and len(waits) == 3 and n.sent
+    n.sent.clear()
+    n._yaw_history, said = [], []
+    monkeypatch.setattr('arati_manager.node_seen.time.sleep', lambda s: None)
+    n.get_logger = lambda: SimpleNamespace(info=said.append, warning=said.append)
+    assert n._agree_on('surfacing_square') == '' and not n.sent and 'no heading' in said[-1]
