@@ -1896,6 +1896,11 @@ The SAUVC gate is passed at 1.0 m and the README's example `shield_max_depth_m` 
 would have been surfaced in the gate. Preflight refuses a floor closer than 0.12 m to a mission's `DIVES_TO_M`, the
 worst dive overshoot of 2026-12-15 (measured-bars 124). `test_sauvc_requires_depth_guard.py`.
 
+### B-217: Batighor was a black page in a browser with an extension that adds a font `REPRODUCED 2026-12-25` **FIXED**
+
+Lichtblick 1.30.0 waits for every font on the page and stops for good when one fails. An extension's own font could not load, so nothing was drawn. The page
+now lets a failed font pass (`serve.FONTS_HEAD`). `test_a_font_that_fails_is_only_a_font.py`.
+
 ### B-216: a measured leg in a swell stood at its goal until its time ran out `REPRODUCED 2026-12-25` **FIXED IN FIRMWARE (srot #270), NOT ON THE VEHICLE**
 
 The board asked for 1 cm and 3 cm/s, held for 0.4 s. In the simulator a 2 m leg waited 3 to 15 s for a moment like that; in the native test's hull, in 3 cm/s of swell, 1 leg of 160
