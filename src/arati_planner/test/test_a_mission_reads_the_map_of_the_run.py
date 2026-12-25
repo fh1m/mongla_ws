@@ -76,3 +76,15 @@ def test_what_the_board_has_from_afar_is_remembered_until_the_map_is_sure():
     assert red.ahead_m == pytest.approx(3.0) and red.hits == 20             # the map goes before the board
     assert yellow.hits == 0 and yellow.ahead_m == pytest.approx(6.0)        # two sightings are no place: the pool's map then
     assert m.remembered('drum_blue') == []
+
+
+def test_a_glimpse_is_where_to_look_when_nothing_better_is_known():
+    m = _Mission([])
+    glimpse = {'name': 'flare_blue', 'x_m': 1.0, 'y_m': 12.0, 'sd_m': 1.2, 'hits': 5, 'ago_s': 24.0}
+    told = lambda sd: [{'name': 'flare_blue', 'x_m': 1.0, 'y_m': 8.0, 'sd_m': sd}]                      # noqa: E731
+    for tells, first in (([], 10.0), (told(1.5), 10.0), (told(0.3), 6.0)):
+        m.data = json.dumps({**json.loads(m.data), 'glimpsed': [glimpse], 'told': tells})
+        m._around_at = 0.0
+        m.around()
+        assert m.remembered('flare_blue')[0].ahead_m == pytest.approx(first), 'a measured place on the map goes before a glimpse'
+    assert m.around('flare_blue') == [], 'and it is no place that is sure'

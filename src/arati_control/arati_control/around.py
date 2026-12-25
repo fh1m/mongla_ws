@@ -41,6 +41,7 @@ STILL, ONE = 0.03, 0.1  # of a look: one more picture from the same spot, and an
 FOLLOWS_M = 1.0         # a sure place that has walked further than this, beyond its error, is none
 INNER = 0.8             # of the half-view a thing should be in, to say that it is missing
 NEAREST_M, KEPT = 1.0, 40
+GLIMPSED = 5            # pictures: what was seen in as many and is let go is still the first place to look, when its name is looked for again
 # A box reads a pole's range by its height, so what ends above the foot, or runs past it, is far too long or
 # short for a while; its bearing is right. On the line of a thing, and this share of its range from it, a box
 # is that thing (measured-bars 169).
@@ -200,13 +201,14 @@ class Thing:
 class Around:
     def __init__(self) -> None:
         self.run, self.things, self.track, self.before, self._next = None, [], deque(maxlen=400), {}, 1
+        self.glimpsed = {}              # name -> the thing last let go of, while nothing else of that name is known
 
     def begin(self, run: int) -> None:
         """Another arm or disarm: the path starts at 0, so no place on it means what it did."""
         if run != self.run:
             if self.things or len(self.track) > 1:
                 self.before = self.record()
-            self.run, self.things, self._next = run, [], 1
+            self.run, self.things, self._next, self.glimpsed = run, [], 1, {}
             self.track.clear()
 
     def swam(self, x: float, y: float) -> None:
@@ -285,7 +287,11 @@ class Around:
             elif one.name != k.name:
                 for name, weight in k.called.items():
                     one.name_it(name, k.pole_m[name], weight)
+        for k in self.things:
+            if not k.mark and k.evidence <= GONE and k.hits >= GLIMPSED and not k.follows():
+                self.glimpsed[k.name] = k
         self.things = [k for k in self.things if k.mark or (k.evidence > GONE and not k.follows())]
+        self.glimpsed = {n: k for n, k in self.glimpsed.items() if not any(q.name == n and q.sure for q in self.things)}
         if len(self.things) > KEPT:
             self.things = sorted(self.things, key=lambda k: (not k.mark, -k.evidence, -k.last_t))[:KEPT]
         return [took[id(s)] for s in sights]
@@ -315,6 +321,14 @@ class Around:
                         took[key] = stays
                 thing = stays
 
+    def _glimpses(self) -> list:
+        """The best doubtful place of each name that has no sure one: let go of, or never seen well enough to act on."""
+        out = dict(self.glimpsed)
+        for k in self.things:
+            if not k.sure and k.hits >= GLIMPSED and k.hits > getattr(out.get(k.name), 'hits', 0) and not any(q.name == k.name and q.sure for q in self.things):
+                out[k.name] = k
+        return list(out.values())
+
     def mark(self, number: int, what: str) -> bool:
         for k in self.things:
             if k.number == number:
@@ -329,4 +343,7 @@ class Around:
             'sd_m': round(k.sd if math.isnan(way) else k.sd_now(way, blind), 2), 'sure': k.sure,
             'hits': k.hits, 'misses': k.misses, 'mark': k.mark, 'from_m': round(k.far, 1),
             'ago_s': None if math.isnan(t) else round(max(0.0, t - k.last_t), 1)}
-            for k in self.things], 'track': list(self.track)}
+            for k in self.things], 'glimpsed': [{
+            'name': k.name, 'x_m': round(k.x, 2), 'y_m': round(k.y, 2), 'sd_m': round(max(VAGUE_M, k.sd if math.isnan(way) else k.sd_now(way, blind)), 2),
+            'hits': k.hits, 'ago_s': None if math.isnan(t) else round(max(0.0, t - k.last_t), 1)} for k in self._glimpses()],
+            'track': list(self.track)}
