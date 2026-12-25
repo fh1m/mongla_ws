@@ -67,13 +67,14 @@ arati.surface()                            # the LAST motion: every verb above r
 ```python
 arati.vision.align('gate', yaw=0, lat=0, gain=30, duration=30, fallback=creep)
 arati.vision.move('gate', fwd=80, mode='area', gain=35)
-arati.vision.through('gate', width=1.5)      # centre, then a measured leg past it
-arati.vision.touch('flare_red', width=0.016) # centre, close in, a measured leg into it, back off
+arati.vision.through('gate')                 # one move of the board's, through its middle and 1 m on
+arati.vision.touch('flare_red')              # the bow into it, 0.4 m on, and back off
 arati.vision.over('drum_blue')               # find it ahead, end with the downward camera above it
 
 arati.detected('gate')                 # seen within the last second?
 arati.wait_for('gate', timeout=8)      # block until seen
-arati.where('gate')                    # 'left' | 'center' | 'right' | 'unknown'
+arati.search('gate', how='forward')    # look for it, 30 s at most; True when seen
+arati.where('gate')                    # 'left' | 'center' | 'right' | 'unknown', and .known, .range_m, .bearing_deg
 arati.can_see('gate')                  # ...and if not, why not
 arati.side_on('fire', 'bin')           # which side of the structure the symbol is on
 arati.outline('gate')                  # the largest contour, when segmentation is on
@@ -138,16 +139,13 @@ for thing in arati.around('flare_red'):       # nearest first; arati.around() is
 arati.mark(thing, 'done')                     # 'done', 'tried', 'avoid': left out of around() from now on
 arati.held_heading()                          # the heading the board is holding, not the one it rocks through
 
-from arati_planner.swim import go_near, look_round
-look_round(arati)                             # a look to both sides, ending ahead
-go_near(arati, 'flare_red', short_m=2.0)      # swims there, reads the map again on the way, ends facing it
 ```
 
 `arati around` prints the same map. Places are metres on the downward camera's path from the arm, so with no path there
-is no map, and a new arm begins a new one. How far a place is off is in measured-bars 167.
+is no map, and a new arm begins a new one. `arati.search(name, how='last_seen')` turns to it. How far a place is off is in measured-bars 167.
 
 `arati.go_to_seen(name, axes='turn,ahead', target=2.0, speed_mps=0.2, timeout=30)`, 2 m being what it stops short by, hands the flight to the board (firmware revision 27): it
-keeps the place itself and closes on it at 500 Hz, through pictures that miss the thing. `align`, `through`, `touch` and
+keeps the place itself and closes on it at 500 Hz, through pictures that miss the thing. A target below zero goes that far past it (revision 29). `align`, `through`, `touch` and
 `over` use it where the board has it, and steer from the Pi where it does not.
 
 ## Navigating to something known

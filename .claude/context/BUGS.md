@@ -1853,7 +1853,7 @@ for POS_HOLD now when the board has it and takes our flow, and fly in DEPTH_HOLD
 
 `move(fwd=None)` drives blind once the gate leaves the picture, and drifted 0.47 to 0.51 m in 4 cm/s: a few
 centimetres from a pole, with the mission reporting both passes confirmed. Both SAUVC missions use
-`vision.through` now. `test_a_gate_is_passed_by_a_measured_leg.py`.
+`vision.through` now. `test_a_gate_or_a_pole_is_one_move.py`.
 
 ### B-189: a prop fix placed the lens and called it the hull `CONFIRMED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 
@@ -1881,7 +1881,7 @@ light moves (measured-bars 164). `test_still_floor.py`.
 
 It waited for a 0.8 m pole to fill 85 % of the picture's height, which never comes: the foot is cut off first. So it
 drifted for 30 s and backed off, 0.79 m short and 0.32 m to the side. It also stayed at the drum's hover, over the
-poles' tops. `vision.touch` closes in by measured legs, at 1.23 m. `test_a_flare_is_touched_by_a_measured_leg.py`,
+poles' tops. `vision.touch` closes in by measured legs, at 1.23 m. `test_a_gate_or_a_pole_is_one_move.py`,
 measured-bars 155.
 
 ### B-193: a target at the edge of detection stopped the search for good `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
@@ -1914,7 +1914,7 @@ for grows at 0.25 m/s2 now, as it already did sideways (measured-bars 170). `tes
 ### B-214: the hull swam to and fro in front of a flare, and pushed past the end of its range `REPRODUCED 2026-12-25` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
 One flare stood on the map as two places on one line of sight, and the range told to the board jumped between them (measured-bars 169). `test_what_stands_around_is_remembered.py`. A push that
-ends short is seen, and goes on: `test_a_flare_is_touched_by_a_measured_leg.py`.
+ends short is seen, and goes on: `test_a_gate_or_a_pole_is_one_move.py`.
 
 ### B-213: the floor's depth was forgotten under a lane line `REPRODUCED 2026-12-25` **FIXED IN SIMULATION, NOT ON THE VEHICLE**
 
@@ -2036,7 +2036,7 @@ need `shield_max_depth_m` of 1.35 (measured-bars 159). `test_flares_are_seen_fro
 
 The drum task swam 6 m straight on with only the downward camera, which sees 0.6 m to a side; the mat is 8 m wide and
 8 to 10 m past the gate. `vision.over` finds the drum with the forward camera and swims over it. The full run also met
-the drums before the flares that stand in front of them. `test_sauvc_target_acquisition.py`, `test_sauvc_full.py`,
+the drums before the flares that stand in front of them. `test_sauvc_target_acquisition.py`, `test_the_sauvc_missions_go_as_planned.py`,
 measured-bars 156.
 
 ### B-196: an arc was carried off by the current `REPRODUCED 2026-12-23` **FIXED IN HOST TESTS, NOT ON A BOARD**
@@ -2051,7 +2051,7 @@ arc on the camera, and timed legs keep the learnt effort (firmware rev 26). `tes
 `creep_forward` ran 0.6 s between looks of 2.3 s, so a minute's search covered 1.2 m, and the blind transit
 then added its full time whatever had been covered. The four SAUVC missions use `swim.Ahead` now
 (measured-bars 152). The RoboSub missions (`task_*`, `pool_day_*`) still creep: their boards are approached
-unseen at arm's length, where a metre is too much. `test_a_gate_is_passed_by_a_measured_leg.py`.
+unseen at arm's length, where a metre is too much. `test_a_gate_or_a_pole_is_one_move.py`.
 
 ### B-188: a gate across the pool ran the pass out of time `REPRODUCED 2026-12-23` **FIXED IN REHEARSAL, NOT IN WATER**
 

@@ -52,18 +52,18 @@ truth. A link that is missing points at the issue or PR that owns it, never at "
 | Units, frame | timed legs on the board's heading hold |
 | Feedback consumed | terminal ACKs; no measured distance (native DIST is experimental: srot #110, a draft) |
 | Verified safe failure | the lane depth bound `SAUVC_QUAL_MAX_DEPTH_M` is enforced by the preflight (#640) |
-| Fixture evidence | `test_sauvc_qualification.py` |
+| Fixture evidence | `test_the_sauvc_missions_go_as_planned.py` |
 | Wet truth | none |
 
 ## Finals navigation (the gate)
 
 | | |
 |---|---|
-| Call | `sauvc_navigation.navigate(arati)` → `NavOutcome` (#652) |
-| Units, frame | the forward camera's pixels (`vision.align`, `vision.move` pass-through), then an optional timed blind leg |
-| Feedback consumed | the vision verb's outcome: `ESTIMATED_CROSSING`, `COMMIT_UNVERIFIED`, or its own miss |
-| Verified safe failure | only `ESTIMATED_CROSSING` admits later tasks (#542, #652); no blind leg after a commit (#79); abandonment at the task deadline admits nothing |
-| Fixture evidence | `test_navigation_outcome_tiers.py`, `test_sauvc_full.py` |
+| Call | `sauvc_navigation.gate(arati, course)`: `vision.through`, and metres ahead when it was never seen |
+| Units, frame | the gate's place on the board, metres; the forward camera's pixels where the board cannot |
+| Feedback consumed | the move's outcome: past it, lost, or time up |
+| Verified safe failure | a gate never seen is swum blind and noted as unconfirmed; the flares are tried all the same, because only the referee knows |
+| Fixture evidence | `test_the_sauvc_missions_go_as_planned.py`, `test_a_gate_or_a_pole_is_one_move.py` |
 | Wet truth | none. Whole-hull passage needs #79's independent wet evidence; the 40-45 s film is #85 |
 
 ## Blue drum release
@@ -74,7 +74,7 @@ truth. A link that is missing points at the issue or PR that owns it, never at "
 | Units, frame | the downward camera's pixels; `fire(N)` is **board channel N** (1-16) |
 | Feedback consumed | the align outcome; the `FireResult` (FIRED, UNCERTAIN, refused) and the owed-OFF ledger |
 | Verified safe failure | a channel outside 1-16 refuses before diving; `fire` refuses a SERVO, disabled or unreadable role; an abort cancels a queued shot even after the next verb (#73, closed) |
-| Fixture evidence | `test_payload_completion.py`, `test_arati.py` abort tests, `test_sauvc_full.py` |
+| Fixture evidence | `test_payload_completion.py`, `test_arati.py` abort tests, `test_the_sauvc_missions_go_as_planned.py` |
 | Wet truth | none. No one observes the ball fall; the release is noted as attempted (#604). The front-to-down handoff is #517 |
 
 ## Safe surface

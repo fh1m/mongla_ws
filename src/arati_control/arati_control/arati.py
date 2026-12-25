@@ -366,6 +366,7 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
                    on_progress=None):
         """Fly to where the board keeps `target_class` (`seen.py`). While it runs, that thing is told
         to the board from every picture the wire has room for."""
+        self.before_going_to(target_class)
         number = self.seen.number(target_class)
         before, self.seen.wanted = self.seen.wanted, str(target_class).strip().lower()
         try:
@@ -377,6 +378,9 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
             res.message += f'; {self.seen.last_told(target_class)}'
         res.message += self._where_seen(target_class, number)
         return res
+
+    def before_going_to(self, name) -> None:
+        """The manager puts its map here (`node_seen._agree_on`): the board is set right before it goes."""
 
     def _where_seen(self, name, number) -> str:
         """Where the board keeps it, along the heading it HOLDS: the bow itself swings by degrees,

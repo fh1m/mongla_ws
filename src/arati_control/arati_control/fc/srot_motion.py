@@ -23,6 +23,7 @@ from .srot_moves import (  # noqa: F401
 )
 
 # Why a move to a seen thing ended without it. The mission reads it (`stand.py`).
+TOUCHED = 'touched'          # what the message of a go past a thing says when the hull felt it
 SEEN_NO_MORE = 'the board lost sight of it, or was never told where it is'
 
 
@@ -381,6 +382,10 @@ class SrotMotion:
                 return MoveResult(DENIED, (
                     f'go_to_seen: the board reports behaviour revision {self.read_behaviour_rev()}, and '
                     f'flying to what the cameras see needs {sp.TARGET_MIN_BEHAVIOUR_REV}'))
+            if p2 < 0.0 and self.read_behaviour_rev() < sp.PAST_MIN_BEHAVIOUR_REV:
+                return MoveResult(DENIED, (
+                    f'go_to_seen: the board reports behaviour revision {self.read_behaviour_rev()}, and going past a '
+                    f'thing needs {sp.PAST_MIN_BEHAVIOUR_REV}'))
             if self.get_mode() not in ('DEPTH_HOLD', 'POS_HOLD'):
                 return MoveResult(DENIED, 'go_to_seen: enter DEPTH_HOLD or POS_HOLD first')
             p7 = float(kw['number'])
@@ -489,7 +494,7 @@ class SrotMotion:
                         cut = self._cut_short_by_mode_change(
                             getattr(ack, '_mono', None),
                             reached=sp.move_ack_detail(
-                                getattr(ack, 'result_param2', 0)) == sp.MOVE_DETAIL_REACHED,
+                                getattr(ack, 'result_param2', 0)) in (sp.MOVE_DETAIL_REACHED, sp.MOVE_DETAIL_TOUCHED),
                             owns_depth=(verb in ('set_depth', 'move_distance', 'go_to_seen')))
                         if cut is not None and verb == 'stop' and 'DISARMED' in cut:
                             # Fresh, after the ACK: no thruster is driven, which is
@@ -572,7 +577,7 @@ class SrotMotion:
 
     def _terminal_reason(self, verb, code, result=None, detail=0) -> str:
         if code == SUCCEEDED:
-            return f'{verb}: completed'
+            return f'{verb}: completed' + (f', {TOUCHED}' if detail == sp.MOVE_DETAIL_TOUCHED else '')
         if result == sp.ACK_FAILED:
             if detail == sp.MOVE_DETAIL_TIMED_OUT:
                 return f'{verb}: board timeout before reaching the target'

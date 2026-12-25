@@ -24,6 +24,8 @@ FLOOR_HEIGHT_MAX_AGE_S = 1.0        # a hull at a held depth over a flat floor: 
 # A thing seen from above: its middle in the picture, the lean taken out, and its top, which is
 # nearer than the floor by an amount nobody measured, so the error grows away from the middle.
 BELOW_SD_M, BELOW_SD_SHARE = 0.03, 0.15
+AGREE_M = 0.6           # the map and the board may differ by this, and by twice what both doubt
+LIKELY = 0.2            # of the pictures the most seen one of its name is in
 
 
 class SeenMixin:
@@ -72,7 +74,7 @@ class SeenMixin:
             return 'this board does not keep it (revision 27 does)'
         if board_s is None:
             return 'the clocks of the board and this computer are not matched yet'
-        for box in self.arati.seen.choose(whole, taken):
+        for box in self.arati.seen.choose([b for b in whole if id(b) not in self._unlikely], taken):
             sighting = made[id(box)]
             if isinstance(sighting, str):
                 return sighting
@@ -85,6 +87,7 @@ class SeenMixin:
         """One picture onto the map, laid out from where the hull was when it was taken. Returns, by box,
         what to tell the board instead: the bearing of this picture, and the range to where the thing stands
         by all of them. One picture's range is long wherever a box ends above a pole's foot."""
+        self._unlikely = set()
         path = getattr(self, '_flow_path', None)
         if path is None:
             return {}
@@ -113,6 +116,12 @@ class SeenMixin:
             abs(box_bearing(*optics, x, float(optics[1][1][2]))) for x in (0.0, float(wide)))
         things = around.picture(taken, sights, at=(*eye, yaw), half_view=half, way=path.length_m, blind=path.blind_s,
                        stream=(cam, state.stream()), partly={str(n).strip().lower() for n in partly})
+        # The board keeps one place for a name. A wall's mark read as a flare in 6 pictures stood nearer than the flare seen in
+        # 300, and the hull went to that: what is seen far less often than another of its name is not told.
+        most = {}
+        for k in around.things:
+            most[k.name] = max(most.get(k.name, 0), k.hits)
+        self._unlikely = {id(box) for (box, _), k in zip(whose, things) if k.hits < LIKELY * most.get(k.name, 0)}
         return {id(box): s._replace(range_m=math.hypot(k.x - eye[0], k.y - eye[1]), sd_2=k.sd)
                 for (box, s), k in zip(whose, things) if k.sure and not s.placed}
 
@@ -124,7 +133,50 @@ class SeenMixin:
     def _around_tick(self) -> None:
         got = self._around_now()
         if got is not None:
-            self._around_publisher.publish(String(data=json.dumps(got[0])))
+            self._around_publisher.publish(String(data=json.dumps({**got[0], 'board': self._board_keeps()})))
+
+    def _board_keeps(self) -> dict:
+        """`{name: [ahead, right, sigma, age]}` as the board itself keeps them, so that a mission and an operator see when
+        the two disagree."""
+        kept, names = (self.fc.board_targets() or {}).get('things') or {}, self.arati.seen.names()
+        return {names[n]: [round(k.ahead_m, 2), round(k.right_m, 2), round(math.hypot(k.across_m, k.along_m), 2), round(k.age_s, 1)]
+                for n, k in kept.items() if n in names}
+
+    def _agree_on(self, name) -> str:
+        """Before the board flies to `name`: where the map holds it, told, when the board keeps it elsewhere or not at all.
+
+        The board keeps one place for a name and the map several, each with how often it was seen. A blue flare stood 8 m behind
+        the hull in the map, and the board had it by the red one, from its first looks (simulated, 2026-12-25). What must be
+        kept clear of is set right with it. Returns what was changed, in words."""
+        path, here = getattr(self, '_flow_path', None), self._travel_now()
+        t = time.time()
+        yaw = heading_at(self._yaw_history, t) if path is not None and here is not None else None
+        board_s = self._board_time(0.0)
+        if yaw is None or board_s is None or not self.fc.keeps_what_is_seen():
+            return ''
+        around, kept, said = self._around_map(path), self._board_keeps(), []
+        key = str(name).strip().lower()
+        for one in {key, *(n for n, k in self.arati.seen.numbers.items() if k >= seen.KEEP_CLEAR_FROM)}:
+            of = [k for k in around.things if k.name == one and k.sure]
+            most = max((k.hits for k in of), default=0)
+            of = [k for k in of if k.hits >= LIKELY * most and (one != key or k.mark not in ('done', 'avoid'))]
+            if not of:
+                continue
+            k = min(of, key=lambda k: math.hypot(k.x - path.x, k.y - path.y))
+            dx, dy, c, d = k.x - path.x, k.y - path.y, math.cos(yaw), math.sin(yaw)
+            ahead, right = c * dx + d * dy, c * dy - d * dx
+            sd = max(0.05, k.sd_now(path.length_m, path.blind_s))
+            has = kept.get(one)
+            off = math.hypot(has[0] - ahead, has[1] - right) if has else math.inf
+            if off <= AGREE_M + 2.0 * math.hypot(sd, has[2] if has else 0.0):
+                continue
+            place = seen.by_place(self.arati.seen.renew(one), ahead, right, sd, sd)
+            if self.fc.send_seen(place, board_s):
+                said.append(f'{one} is {math.hypot(ahead, right):.1f} m away, {math.degrees(math.atan2(right, ahead)):+.0f} deg, by '
+                            f'{k.hits} pictures; the board ' + (f'had it {off:.1f} m from there' if has else 'did not know it'))
+        if said:
+            self.get_logger().info('[SEEN ] the board is set right: ' + '; '.join(said))
+        return '; '.join(said)
 
     def _around_now(self):
         """`(what stands around, the path now)`, or None before the camera has measured any path."""
@@ -139,6 +191,12 @@ class SeenMixin:
     def _on_around_mark(self, msg) -> None:
         try:
             said = json.loads(msg.data)
+            if 'never' in said:
+                new = self.arati.seen.never(said['never'])
+                if new:
+                    self.get_logger().info(f'[SEEN ] never to be touched: {", ".join(new)}; the board goes round '
+                                           + ('it' if len(new) == 1 else 'them'))
+                return
             run, number, mark = said['run'], int(said['number']), str(said['mark'])
         except (KeyError, TypeError, ValueError) as exc:
             self.get_logger().warning(f'[SEEN ] a mark that cannot be read: {exc}')

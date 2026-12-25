@@ -635,21 +635,18 @@ ros2 param set /arati_detector_forward classes gate
 ros2 param set /arati_detector_forward classes ""     # every class the model has
 ```
 
-### A worked mission: `sauvc_qualification`
+### A worked mission: `sauvc_full`
 
-The clearest complete example in the repo, and srot-safe end to end:
-`src/arati_planner/arati_planner/missions/sauvc_qualification.py`. Its shape:
+The clearest complete example: `src/arati_planner/arati_planner/missions/sauvc_full.py`, 73 lines. Its flares:
 
 ```python
-def _pass(arati, reach_m, leg, log):
-    """One gate pass: centre, a measured leg through, else dead-reckon."""
-    ahead = Ahead(arati, reach_m, gain=SAUVC_BLIND_GAIN, timed_mps=SAUVC_BLIND_SPEED_MPS)
-    passed = arati.vision.through(_GATE, camera='forward', width=SAUVC_GATE_WIDTH_M,
-                                   gain=SAUVC_APPROACH_GAIN, duration=SAUVC_QUAL_GATE_ALIGN_S,
-                                   fallback=ahead)
-    if SAUVC_QUAL_BLIND_ENABLED and not passed and not passed.committed:
-        ahead.finish()                                        # flown, never COUNTED
-    return bool(passed)
+hit = [flare for flare in order if touch(arati, flare, 'last_seen')]
+hit += [flare for flare in order if flare not in hit and touch(arati, flare, 'look')]     # 20 each, in any order
+
+def touch(arati, flare, search):
+    res = arati.vision.touch(flare, search=search)
+    arati.note(flare, 'gone into' if res else f'{res.reason}: not touched', success=bool(res))
+    return bool(res)
 ```
 
 Three habits it shows that every mission should copy:
@@ -667,7 +664,7 @@ Three habits it shows that every mission should copy:
 | Gate partially off-frame (one post visible) | `align`'s yaw axis steers toward the visible bbox centre — no special code needed |
 | Gate fills 90%+ of frame (too close) | `move` exits the moment fill ≥ `fwd`; pick a smaller `fwd` (e.g. 80) with `mode='area'` |
 | Getting above a drum | `vision.over(cls)` with the forward camera, then `align` with the downward one |
-| Bumping a flare | `vision.touch(cls, width=0.016)`; a fill in `height` never comes, for the picture cuts the pole's foot off first |
+| Bumping a flare | `vision.touch(cls)`; a fill in `height` never comes, for the picture cuts the pole's foot off first |
 | Target at the edge of the detector's range, there one frame in ten | each glimpse lost again makes the next search swim 1.5 s longer before it looks |
 | Detection flicker in turbid water | the loop coasts for `vision.lost_grace_s` (default 1.0 s) before LOST; raise it to ride out longer drop-outs |
 | False positives (non-target debris) | the shipped `conf:=0.45` already filters these; real detections are 0.90-0.97 |

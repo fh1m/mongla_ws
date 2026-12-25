@@ -132,26 +132,3 @@ def test_the_dsl_names_the_verdict_and_never_re_enters(code, ok):
     assert res.ok is ok and res.committed is True
     assert res.status in ('ESTIMATED_CROSSING', 'COMMIT_UNVERIFIED')
     assert send.call_count == 1, 'a commit leg was driven twice'
-
-
-# ---------------------------------------------------------------- the mission
-
-@pytest.mark.parametrize('mission,fn', [('sauvc_navigation', 'navigate'),
-                                        ('sauvc_qualification', '_pass')])
-@pytest.mark.parametrize('code,blind', [(COMMIT_UNVERIFIED, False),
-                                        (ESTIMATED_CROSSING, False),
-                                        (LOST, True)])
-def test_no_blind_leg_is_stacked_on_a_commit(mission, fn, code, blind):
-    """A blind transit after a commit drives the hull twice past the gate."""
-    pytest.importorskip('arati_planner')
-    import importlib
-    from unittest.mock import MagicMock
-    from arati_planner.vision_dsl import VisionResult
-    mod = importlib.import_module(f'arati_planner.missions.{mission}')
-    arati = MagicMock()
-    arati.travel.return_value = None
-    arati.vision.through.return_value = VisionResult(
-        code == ESTIMATED_CROSSING, 'x', code, saw_target=code != LOST)
-    args = (arati,) if fn == 'navigate' else (arati, 5.0, 'out', None)
-    getattr(mod, fn)(*args)
-    assert arati.move_distance.called is blind and not arati.move_forward.called

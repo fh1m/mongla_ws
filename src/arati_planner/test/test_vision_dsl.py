@@ -347,6 +347,7 @@ def test_where_reflects_latest_frame_not_seen_window(monkeypatch):
     m = _ready_mission(monkeypatch, dd)
     m._img_size['forward'] = (640.0, 480.0)
 
+    m.around_now = lambda: {}
     m._on_detections('forward', _fake_msg('red_pipe', cx=64.0))  # left, t=0
     assert m.where('red_pipe') == 'left'
 
@@ -411,6 +412,7 @@ def test_where_returns_label_from_cache(monkeypatch):
     monkeypatch.setattr(m, '_pump_detections', lambda *a, **k: None)
     m._img_size['forward'] = (640.0, 480.0)
     m._det_cache['forward'] = (_t.monotonic(), [_rec('gate', cx=64.0)])
+    m.around_now = lambda: {}
     assert m.where('gate') == 'left'
     assert m.where_offset('gate') < 0.0
     assert m.where('hole') == 'unknown'

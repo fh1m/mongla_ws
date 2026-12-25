@@ -1019,7 +1019,7 @@ def test_behaviour_rev_required_still_matches_what_we_assume():
     mask exist from 20, and rev 17 changed the units of the gains. The board
     velocity (VM_V, rev 21; VM_STAT packed by 8 from 22) is read when present
     and its absence is silence; POS_HOLD (23) is refused before sending below it."""
-    assert sp.FW_BEHAVIOUR_REV == 28
+    assert sp.FW_BEHAVIOUR_REV == 29
     assert sp.PILOT_ONLY_GAIN_REV == 24
     assert sp.POS_HOLD_MIN_BEHAVIOUR_REV == 23
     assert sp.FW_BEHAVIOUR_REV_REQUIRED == 20

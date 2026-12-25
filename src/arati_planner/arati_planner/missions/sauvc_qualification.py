@@ -1,140 +1,53 @@
-"""SAUVC Qualification — through the hanging gate, U-turn, back through it.
+"""SAUVC qualification: out through the hanging gate 10 m ahead, a clockwise U-turn, back through it.
 
-    "To qualify, an AUV must swim from the qualification starting line, pass
-     completely through the qualification gate, perform a U-turn, and
-     completely pass through the gate again."  -- https://sauvc.org/rulebook/
-
-Only the top 15 qualifiers reach the finals, so this run gates every finals
-point. It is also, move for move, the swim the pre-competition video must show
--- "dive, swim straight, turn 180° clockwise and swim back" -- which is why the
-U-turn is `yaw_right` (clockwise) and not whichever way is shorter.
-
-Run it, with the hull touching the marked section of the qualification wall
-and pointing at the gate:
-
-    ros2 launch arati_manager bringup.launch.py vision:=true
     ros2 run arati_planner mission sauvc_qualification
 
-Shape: the Navigation mission's pass (`vision.through`) done twice around a clockwise
-turn, each with a blind leg as its terminal branch. Surfacing, a gate touch and a floor touch all FAIL the
-run, so every depth here sits in the 0.95 m opening under the surface and
-inside the lane's own floor guard, and nothing surfaces until both passes are
-done.
-
-Not flown in water. Rehearsed against the stand-in board from 10 m out, in a current,
-with a gate and without one (measured-bars 152). The standoff is an unmeasured time; the
-detector is sim-trained.
-
-`move_*`, `set_depth`, `pause`, `stop` and the turns are SROT_MOVE primitives: they run in
-AUTO and hold depth, and the board refuses them all without a healthy barometer
-(test_sauvc_srot_port.py). The vision verbs enter POS_HOLD, or DEPTH_HOLD without fresh
-flow, and hold depth too.
+It starts touching the wall. The gate is 1.5 m wide, 1 m deep and hangs from the surface; touching any of its three sides,
+the floor, a wall or the surface fails the run. One point for the way out, two for both; time breaks ties, and the best
+15 teams go on (https://sauvc.org/rulebook/).
 """
-
-from arati_planner.client import TaskAbandoned
 from arati_planner.missions.competition_config import (
     SAUVC_MODEL,
-    SAUVC_QUAL_BUDGET_S,
-    SAUVC_APPROACH_GAIN,
-    SAUVC_BLIND_GAIN,
-    SAUVC_GATE_WIDTH_M,
-    SAUVC_QUAL_REACH_BACK_M,
-    SAUVC_QUAL_BLIND_ENABLED,
-    SAUVC_QUAL_REACH_OUT_M,
-    SAUVC_QUAL_GATE_ALIGN_S,
     SAUVC_QUAL_MAX_DEPTH_M,
     SAUVC_QUAL_PASS_DEPTH_M,
-    SAUVC_QUAL_STANDOFF_S,
-    SAUVC_QUAL_TURN_DEG,
-    SAUVC_QUAL_TURN_TIMEOUT_S,
     SAUVC_TETHER_PAUSE_S,
 )
-from arati_planner.swim import Ahead
+from arati_planner.swim import go_on, hold_place, turn_by
 
-# The deepest water this run may use, as positive metres: the preflight refuses
-# a manager depth floor deeper than it (#605). The lane's shallowest point sets it.
 MAX_DEPTH_M = -SAUVC_QUAL_MAX_DEPTH_M
 DIVES_TO_M = -SAUVC_QUAL_PASS_DEPTH_M
-
-_FWD = '/arati_detector_forward'
-
-# `qual_gate` is the orange hanging gate; `final_gate` is the red/green finals gate.
-_GATE  = 'qual_gate'
+GATE = 'qual_gate'
+OUT_M, BEYOND_M = 12.5, 2.5      # from the wall to clear of the gate; and past it, where the whole gate is in the picture again
 
 
 def run(arati, log=None):
-    """Standalone qualification run: arm, out, U-turn, back, surface, disarm.
-
-    Returns the number of passes the VISION transit confirmed (0-2). A blind
-    leg is attempted but never counted: the judges score the gate, and a
-    count that includes a guess is the plausible number this repo keeps
-    finding standing in for a measurement.
-    """
     arati.mission_reset()
-    confirmed = 0
     try:
+        arati.use_camera('forward')
+        arati.set_model(SAUVC_MODEL)
+        arati.set_classes(GATE)
         arati.countdown(SAUVC_TETHER_PAUSE_S)
         arati.arm()
-        # Dive straight to the pass depth: the whole lane is the opening's
-        # height band, and there is no search depth shallower than it that
-        # is not closer to a surfacing failure.
         arati.set_depth(SAUVC_QUAL_PASS_DEPTH_M, timeout=20)
-        # Alone, nothing else bounds the run (bead bx8): cancel at the budget.
-        try:
-            with arati.task('qualification', deadline_s=SAUVC_QUAL_BUDGET_S):
-                confirmed = qualify(arati, log)
-        except TaskAbandoned:
-            if log:
-                log(f'[QUAL ] abandoned at the {SAUVC_QUAL_BUDGET_S:.0f} s budget')
+        hold_place(arati)
+        out = arati.held_heading()
+        passed = through(arati, out, OUT_M)
+        arati.yaw_right(180)                                      # clockwise, as in the video
+        passed += through(arati, out + 180.0, 2 * BEYOND_M)
+        return passed
     finally:
-        # Time stops at the second pass; surfacing after it costs nothing.
-        # Disarm even if surface raises: a hull left armed after a
-        # failed surface is the worse outcome (bead 2s8).
         try:
             arati.surface()
-        finally:
+        finally:                                                  # disarm even if surfacing raises
             arati.disarm()
-    return confirmed
 
 
-def qualify(arati, log=None):
-    """Out through the gate, clockwise U-turn, back through. Assumes armed and
-    at the pass depth. Returns the vision-confirmed pass count."""
-    arati.resume_detector('forward')
-    arati.set_model(SAUVC_MODEL, node=_FWD)
-    arati.set_classes(_GATE, node=_FWD)
-
-    confirmed = int(_pass(arati, SAUVC_QUAL_REACH_OUT_M, 'out', log))
-
-    # The hull is barely through. Swim on until the gate fits in the frame
-    # again, THEN turn: an in-place turn leaves an align with no whole gate.
-    arati.move_forward(SAUVC_QUAL_STANDOFF_S, gain=SAUVC_BLIND_GAIN)
-    arati.yaw_right(SAUVC_QUAL_TURN_DEG, timeout=SAUVC_QUAL_TURN_TIMEOUT_S,
-                     settle=1.0)
-
-    confirmed += int(_pass(arati, SAUVC_QUAL_REACH_BACK_M, 'back', log))
-    arati.pause_detector('forward')
-    if log:
-        log(f'[SAUVC] qualification: {confirmed}/2 passes confirmed by vision')
-    return confirmed
-
-
-def _pass(arati, reach_m, leg, log):
-    """One gate pass: centre, drive through, else dead-reckon. True only when
-    the vision transit reported the pass."""
-    # Centred two metres out, then a measured leg through: the gate is out of the
-    # picture for the last of it, and the poles are 1.5 m apart.
-    ahead = Ahead(arati, reach_m, gain=SAUVC_BLIND_GAIN)
-    passed = arati.vision.through(
-        _GATE, camera='forward', width=SAUVC_GATE_WIDTH_M,
-        gain=SAUVC_APPROACH_GAIN, duration=SAUVC_QUAL_GATE_ALIGN_S,
-        fallback=ahead)
-    # Not after a commit leg (#79): an unverified pass-through already drove
-    # past where the gate was last seen, and a second, blind leg on top of
-    # it is the one way to reach the far wall.
-    if SAUVC_QUAL_BLIND_ENABLED and not passed and not passed.committed:
-        if log:
-            log(f'[SAUVC] qual gate ({leg}) never locked, {ahead.gone_m:.1f} m out -- '
-                f'blind to {reach_m:.1f} m')
-        ahead.finish()
-    return bool(passed)
+def through(arati, heading, reach_m) -> int:
+    """1 when it went through by what it saw; else it swims the way blind, and may have."""
+    turn_by(arati, heading - arati.held_heading())
+    if arati.search(GATE, how='forward', seconds=reach_m / 0.5) and arati.vision.through(GATE, beyond=BEYOND_M):
+        arati.note('gate', 'passed')
+        return 1
+    arati.note('gate', 'not passed by sight: on, blind', success=False)
+    go_on(arati, BEYOND_M)
+    return 0

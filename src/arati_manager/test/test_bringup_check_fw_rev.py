@@ -302,9 +302,9 @@ def test_a_perfectly_zeroed_board_passes_cleanly():
     assert _depth_loop_verdict(_cmd(0.00))[0] == PASS
 
 
-@pytest.mark.parametrize('rev,grade', [(19, FAIL), (20, WARN), (27, WARN), (28, PASS), (29, PASS), (None, WARN)])
-def test_a_board_without_the_gentle_legs_is_named(rev, grade):
-    """srot #270 changed how a leg starts and ends and first shipped as 27: missions swim twice as fast on the strength of it."""
-    status, label, detail = _behaviour_rev_verdict(rev, sp.FW_BEHAVIOUR_REV_REQUIRED, sp.GENTLE_LEG_REV)
+@pytest.mark.parametrize('rev,grade', [(19, FAIL), (20, WARN), (28, WARN), (29, PASS), (30, PASS), (None, WARN)])
+def test_a_board_older_than_the_missions_is_named(rev, grade):
+    """The missions go through a gate in one move of the board's: an older one flies them another way, and nobody would know."""
+    status, label, detail = _behaviour_rev_verdict(rev, sp.FW_BEHAVIOUR_REV_REQUIRED, sp.MISSIONS_REV)
     assert status == grade
-    assert rev != 27 or ('legs' in label and 'Flash' in detail)
+    assert rev != 28 or ('missions' in label and 'Flash' in detail)

@@ -320,6 +320,7 @@ class DetectorMixin:
         else:
             classes_str = str(classes).strip()
         self._set_detector_param(node, 'classes', classes_str)
+        self.__dict__.setdefault('_classes_asked', {})[node] = classes_str
         self.log.info(f"[DSL  ] {node} classes → {classes_str!r}")
 
     def set_conf(self, conf: float, *, model: str | None = None,

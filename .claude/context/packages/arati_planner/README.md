@@ -101,12 +101,9 @@ While a mission runs, the runner publishes its file on `/arati/mission/source` a
 every verb, the line of that file that sent it on `/arati/mission/line` (both latched JSON,
 `mission.MissionText`); Batighor's mission view shows the text with that line marked.
 
-`sauvc_full` is the current shape of a full run: the gate, then — optionally — the flares, then
-the drum, which stands behind them. One dive, budgeted, each task bounded by a deadline, every outcome recorded.
-The gate admits the later tasks only on an `ESTIMATED_CROSSING`; `navigate()` returns a
-`NavOutcome` whose tier (`ESTIMATED_CROSSING`, `COMMIT_UNVERIFIED`, `BLIND_TRANSIT`,
-or the vision verb's own miss) is what the scoreboard records (#518). None of
-them is measured whole-hull passage.
+`sauvc_full` is the current shape of a full run, in 73 lines: the gate, then all three flares found before the first is
+touched, then the flares in order, then the drum when there is something to drop. One dive, budgeted, each task bounded by a
+deadline, every outcome recorded. A gate never seen is swum blind, noted as unconfirmed, and the flares are tried all the same.
 **On this platform, missions have flown on depth, heading and a clock only** (four untethered on
 2026-12-15, measured-bars §124); none that steers by vision has. Their guards check names,
 depths, budgets, and which verbs a backend will accept.
@@ -148,6 +145,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `dsl_plan.py` | How a mission is budgeted: tasks with deadlines, the run budget, and run_plan. |
 | `dsl_position.py` | Where the vehicle is: bearings, ranges, position fixes and the fused pose. |
 | `dsl_report.py` | What a run leaves behind: vision evidence, the countdown, the scoreboard. |
+| `dsl_search.py` | Looking for a thing that is not in the picture. Two commands, and nothing searches unless one of them is written. |
 | `dsl_support.py` | What the mission DSL's parts share: parsing detection messages, and small helpers. |
 | `keep_clear.py` | Legs that go round what must not be touched: SAUVC's orange flare ends the attempt. |
 | `mission.py` | argparse runner that dispatches into missions/<name>.run. |
@@ -156,7 +154,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `resilience.py` | Make a task survive its own failures. The idiom, without the tree library. |
 | `run_budget.py` | What is still worth attempting, given the clock. Effort is not points. |
 | `stand.py` | Where a thing stands, from many pictures of it laid on the path, and bringing the hull in line with it. |
-| `swim.py` | Going a distance from a mission: `swim`, a measured leg seen to its end, and `Ahead`, a search. |
+| `swim.py` | Going a distance from a mission: `swim`, a measured leg seen to its end, and `go_on`, which gets there by the clock |
 | `timed_mission.py` | Validated control-only mission files shared with the Bondor operator workflow. |
 | `vision_dsl.py` | arati.vision.* closed-loop sub-namespace (two verbs). |
 | `missions/bottom_track.py` | the downward camera measures every leg; score it against the tape. |
@@ -171,9 +169,9 @@ with no summary line shows as *(no summary)* until it gets one.
 | `missions/pool_day_practice.py` | Pool day practice run: Gate → Slalom → Torpedo → Bin. |
 | `missions/pool_day_torpedo.py` | Pool day torpedo practice: align → approach → fine-lock → fire. |
 | `missions/pool_route.py` | dive, hold, forward, turn round clockwise, forward, hold, surface. |
-| `missions/sauvc_full.py` | SAUVC 2026 full run: Navigation, then the flares, then Target Acquisition. |
-| `missions/sauvc_navigation.py` | SAUVC 2026 Navigation — swim through the red/green gate. THE mandatory task. |
-| `missions/sauvc_qualification.py` | SAUVC Qualification — through the hanging gate, U-turn, back through it. |
+| `missions/sauvc_full.py` | SAUVC finals: the gate, the three flares in order, the drum when there is a dropper, up. |
+| `missions/sauvc_navigation.py` | SAUVC Navigation: through the gate 12 m ahead, never touching the orange flare that stands before it. |
+| `missions/sauvc_qualification.py` | SAUVC qualification: out through the hanging gate 10 m ahead, a clockwise U-turn, back through it. |
 | `missions/sauvc_target_acquisition.py` | SAUVC 2026 Target Acquisition — drop the ball into the BLUE drum. 30 points. |
 | `missions/survey_course.py` | put the props where the vehicle actually sees them. |
 | `missions/task_bin.py` | Bin drop task — DOWNWARD camera, hover over the bin, drop a marker. |

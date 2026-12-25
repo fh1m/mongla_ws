@@ -68,8 +68,7 @@ def test_a_negative_task_duration_is_refused(field):
 def test_a_zero_cost_task_leaves_the_budget_as_it_was():
     b = RunBudget(total_s=60.0, reserve_s=45.0, now=lambda: 0.0)
     b.start()
-    plan = b.plan([Task('free', 1, 0.0), Task('t', 10, 30.0)])
-    assert plan[1][1] == 'skip' and b.verdict(Task('t', 10, 30.0)).mode == 'skip'
+    assert b.verdict(Task('free', 1, 0.0)).mode != 'skip' and b.verdict(Task('t', 10, 30.0)).mode == 'skip'
 
 
 def test_a_failed_resume_is_retried_on_the_next_request():

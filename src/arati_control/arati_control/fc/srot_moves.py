@@ -297,8 +297,10 @@ def _build_params(verb: str, kw: dict):
     if verb == 'go_to_seen':
         short, cap_mps = _finite_param('target', kw.get('target', 0.0) or 0.0), float(kw.get('speed_mps', 0.0))
         axes = _seen_axes(kw.get('axes'))
-        if not 0.0 <= short <= sp.DIST_MAX_M:
-            raise ValueError(f'target (metres to stop short of it) must be in [0, {sp.DIST_MAX_M}]')
+        if not -sp.PAST_MAX_M <= short <= sp.DIST_MAX_M:
+            raise ValueError(f'target (metres to stop short of it, below zero to go past it) must be in [{-sp.PAST_MAX_M}, {sp.DIST_MAX_M}]')
+        if short < 0.0 and axes not in (sp.TARGET_TURN | sp.TARGET_AHEAD, sp.TARGET_ASIDE | sp.TARGET_AHEAD):
+            raise ValueError("going past a thing needs axes 'turn,ahead' or 'aside,ahead': the line is kept to it")
         if not 0 < cap_mps <= sp.DIST_MAX_SPEED_MPS:
             raise ValueError(f'speed must be in (0, {sp.DIST_MAX_SPEED_MPS}] m/s')
         if not 0 < tmo <= sp.DIST_MAX_TIMEOUT_S:

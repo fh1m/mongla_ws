@@ -172,3 +172,37 @@ def test_the_board_is_told_the_range_by_every_look_not_by_one_picture():
     told, _ = n.sent[-1]
     assert told.range_m == pytest.approx(5.0, abs=0.15) and told.sd_2 < 0.4
     assert told.bearing == pytest.approx(0.0, abs=1e-6)       # where it is in this picture is this picture's
+
+
+def _map_and_board(board, things, never=()):
+    """A hull at (2, 0) with its bow east; the map holds `things` (name, x, y, hits) and the board `board` {name: (ahead, right)}."""
+    n = _swimming(_Node(), yaw_deg=90.0, x=0.0)
+    n.arati.seen.never(never)
+    around = n._around_map(n._flow_path)
+    around.things = [SimpleNamespace(name=a, x=x, y=y, hits=h, sure=True, mark='', sd_now=lambda *_: 0.1) for a, x, y, h in things]
+    kept = {n.arati.seen.number(k): SimpleNamespace(ahead_m=a, right_m=r, across_m=0.05, along_m=0.05, age_s=1.0) for k, (a, r) in board.items()}
+    n.fc.board_targets = lambda: {'things': kept}
+    n.fc.send_seen = lambda s, t: n.sent.append((s, t)) or True
+    return n
+
+
+def test_the_board_is_set_right_before_it_goes_to_a_thing_it_keeps_elsewhere():
+    n = _map_and_board({'flare_blue': (4.7, 1.2)}, [('flare_blue', -4.0, 3.0, 40), ('flare_blue', 0.0, 1.0, 3)])
+    old = n.arati.seen.number('flare_blue')
+    assert 'had it' in n._agree_on('flare_blue')
+    (s, when), = n.sent                                     # bow east: 3 m east is ahead, 4 m south is to the right
+    assert s.placed and (s.ahead, s.right) == (pytest.approx(3.0), pytest.approx(4.0)) and when == 50.0
+    assert s.number == n.arati.seen.number('flare_blue') != old
+
+
+def test_a_board_that_agrees_is_left_alone():
+    n = _map_and_board({'flare_blue': (3.3, 4.2)}, [('flare_blue', -4.0, 3.0, 40)])
+    assert n._agree_on('flare_blue') == '' and not n.sent
+
+
+def test_what_must_be_kept_clear_of_is_set_right_too_and_stays_so():
+    from arati_control.fc.srot_protocol import KEEP_CLEAR_FROM
+    n = _map_and_board({'final_gate': (5.0, 0.0)}, [('final_gate', 0.0, 5.0, 40), ('orange_flare', 0.5, 2.5, 20)], never=['orange_flare'])
+    n._agree_on('final_gate')
+    (s, _), = n.sent
+    assert s.number >= KEEP_CLEAR_FROM and s.ahead == pytest.approx(2.5) and s.right == pytest.approx(-0.5)

@@ -122,27 +122,6 @@ class RunBudget:
                        f'(fallback {task.fallback_s:.0f}s), {left:.0f}s left',
                        left)
 
-    def plan(self, tasks: List[Task]) -> List[tuple]:
-        """Dry-run the whole list against the clock as it stands NOW.
-
-        A plan, not a promise. It assumes every task takes its worst case,
-        which is what makes it safe to act on and also means the real run will
-        usually have room for more. Re-ask `verdict` between tasks rather than
-        trusting this list to the end.
-        """
-        out, spent = [], 0.0
-        left0 = self.remaining_s()
-        for t in tasks:
-            left = left0 - spent
-            if t.worst_case_s <= left:
-                out.append((t.name, 'full', t.points))
-                spent += t.worst_case_s
-            elif t.fallback_s > 0.0 and t.fallback_s <= left:
-                out.append((t.name, 'fallback', t.fallback_points))
-                spent += t.fallback_s
-            else:
-                out.append((t.name, 'skip', 0))
-        return out
 
 def by_points_per_second(tasks: List[Task]) -> List[Task]:
     """Order tasks by value density, highest first.

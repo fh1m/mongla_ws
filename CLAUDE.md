@@ -114,7 +114,7 @@ measurement agree). [`srot-integration.md`](.claude/context/platform/srot-integr
 `SrotFC.check_behaviour_rev()` runs at connect **and inside `arm()`**. The floor is
 `FW_BEHAVIOUR_REV_REQUIRED` in `srot_protocol.py` — **not** a number to quote from memory,
 because revision 10 **inverted yaw** and a board below the floor takes every turn backwards.
-The firmware is at rev 28 and the floor is 20 (frame 4 and the integral units of rev 17). `test_doc_drift.py` fails any doc that states a stale
+The firmware is at rev 29 and the floor is 20 (frame 4 and the integral units of rev 17). `test_doc_drift.py` fails any doc that states a stale
 value. Override (knowing all this): `allow_fw_behaviour_mismatch:=true`.
 
 **Warning: `FRAME_REVERSE` negates all six axis demands before the mixer, and it is 0 on this
@@ -195,7 +195,9 @@ distance is the board's too: `move_distance` closes on its own estimator fed by 
 camera's flow, and refuses without the measured-distance profile and fresh flow. With `turn_deg` it
 is a curve that a current does not bend (rev 26). `move_arc` is a forward leg at a held yaw rate, on
 a clock. `go_to_seen` (rev 27) turns to, lines up with or stops short of a thing the cameras saw: the board
-keeps its place from `LANDING_TARGET` and closes on the place, so a late or missing picture does not move the hull.
+keeps its place from `LANDING_TARGET` and closes on the place, so a late or missing picture does not move the hull. From rev 29 a
+stop below zero goes past it: `vision.through`, `touch` and `over` are that one move, and it curves round what must never be touched.
+Vision commands never search unless told (`search='look'`); `arati.search`, `arati.until_seen` and `arati.where` are the rest of it.
 `around` lists every thing seen since the arm, with range, side and error. `drive` is the open-loop compound leg: surge, sway, heave and yaw rate in one
 frame for a lease of at most 10 s, neutral at the end. It also takes `pitch` and `roll`,
 held by the board as an angle, and refuses them unless the board says it reads them

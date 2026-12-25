@@ -15,6 +15,8 @@ import math
 import time
 from typing import NamedTuple, Optional
 
+from .fc.srot_protocol import KEEP_CLEAR_FROM
+
 BEARING_SD = 0.01       # rad: a box's middle, and what the picture's time and the lens leave
 RANGE_SD = 0.10         # of the range: a box reads the width of a thing about a tenth wrong
 
@@ -72,7 +74,25 @@ class Teller:
         key = str(name).strip().lower()
         if not key:
             raise ValueError('which thing? target_class is empty')
-        return self.numbers.setdefault(key, len(self.numbers) + 1)
+        return self.numbers.setdefault(key, sum(n < KEEP_CLEAR_FROM for n in self.numbers.values()) + 1)
+
+    def never(self, names) -> list:
+        """These must never be touched: from now on they go by numbers the board keeps clear of. Returns those that are new."""
+        new = [k for k in (str(n).strip().lower() for n in names) if k and self.numbers.get(k, 0) < KEEP_CLEAR_FROM]
+        for key in new:
+            self.numbers[key] = KEEP_CLEAR_FROM + sum(n >= KEEP_CLEAR_FROM for n in self.numbers.values())
+        return new
+
+    def renew(self, name) -> int:
+        """A new number for this thing: the board forgets the place it kept, and begins again with what is told next."""
+        key = str(name).strip().lower()
+        never = self.numbers.pop(key, 0) >= KEEP_CLEAR_FROM
+        self._given = getattr(self, '_given', 0) + 1
+        self.numbers[key] = (254 - self._given % 40) if never else 100 + self._given % 90
+        return self.numbers[key]
+
+    def names(self) -> dict:
+        return {n: name for name, n in self.numbers.items()}
 
     def last_told(self, name) -> str:
         """When this thing was last told, in words, for a move that did not find it."""

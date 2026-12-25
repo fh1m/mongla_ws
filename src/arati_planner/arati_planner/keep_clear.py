@@ -1,8 +1,8 @@
 """Legs that go round what must not be touched: SAUVC's orange flare ends the attempt.
 
-    clear = KeepClear(arati, {'orange_flare': 0.15})
-    ahead = Ahead(arati, 14.0, clear=clear)
-    arati.vision.through('final_gate', width=1.5, fallback=ahead, clear=clear)
+    KeepClear(arati, {'orange_flare': 0.15})       # once: every search ahead and every vision pass goes round it from here on
+    arati.search('final_gate', how='forward')
+    arati.vision.through('final_gate')
 
 The forward camera says where a thing of known width stands, by its range and bearing, and the
 downward camera's path remembers it: it has left the picture long before the hull is past it.
@@ -25,18 +25,20 @@ HULL_ASIDE_M, HULL_ENDS_M = 0.16, 0.35
 
 class KeepClear:
     GAP_M = 0.35      # water left between the hull and the thing: a hull swings and a box errs
-    STEP_M = 2.0      # looked for again this often until one has been passed
+    STEP_M = 2.0      # past one in steps no longer than this
     LOOK_S = 1.0      # a thin pole is not in every picture
 
     def __init__(self, arati, widths: dict):
         self.arati, self.widths = arati, {str(k).strip().lower(): float(v) for k, v in widths.items()}
-        arati.around_now()                              # the manager's map is followed from here on
+        arati.never_touch(self.widths)
         self._told = set()
+        arati.clear = self
 
     # ---- where they stand: the run's one map (`arati_control/around.py`)
 
     def look(self, seconds: float | None = None) -> None:
         """Hold still for a second of pictures. Those taken on a leg are on the map as well."""
+        self.arati.never_touch(self.widths)             # said again: one message at the start can be lost
         end = _time.monotonic() + (self.LOOK_S if seconds is None else seconds)
         while True:
             here = self.arati.travel()                  # waits, and hands on what came meanwhile
@@ -91,7 +93,7 @@ class KeepClear:
             self.look()
             at = self._in_the_way(left)
             if at is None:
-                step = left if any(a < 0.0 for a, _ in self.places()) else min(left, self.STEP_M)
+                step = left                             # `guard` watches every picture on the way
             else:
                 ahead, right, keep = at
                 past = ahead + HULL_ENDS_M + self._half() + self.GAP_M + 0.05

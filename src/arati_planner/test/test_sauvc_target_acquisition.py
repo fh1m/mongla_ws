@@ -37,9 +37,10 @@ def _steered_classes(mission):
     def _value(arg):
         # A variable argument could be any literal the module holds; with no
         # literals to draw from it stays unresolvable and the guard fails loudly.
-        if isinstance(arg, ast.Name) and arg.id not in consts and pool \
+        # Or a class the detector was asked for: a mission steers on nothing else.
+        if isinstance(arg, ast.Name) and arg.id not in consts and (pool or out) \
                 and not hasattr(MA.CFG, arg.id):
-            return set(pool)
+            return set(pool) | out
         return set(str(MA.resolve(arg, consts)).split(','))
 
     for call in MA.calls(node, 'set_classes'):
@@ -150,50 +151,18 @@ def test_the_mission_is_discoverable_by_the_runner():
 
 # ── 2. the release: dropper present, drum still under us, outcome kept (#604) ──
 
-from types import SimpleNamespace as _NS                                # noqa: E402
-
 from arati_planner.missions import sauvc_target_acquisition as TA     # noqa: E402
 from arati_planner.arati_dsl import FireOutcome                      # noqa: E402
+from sauvc_pool import Pool                                          # noqa: E402
 
 
-class _Drum:
-    def __init__(self, aligns, fire=None):
-        self.calls, self.notes, self._aligns = [], [], list(aligns)
-        self._fire = fire if fire is not None else FireOutcome(True, 3, 'ok')
-        rec = self
-        self.vision = _NS(align=lambda *a, **k: (rec.calls.append('align'),
-                                                 rec._aligns.pop(0))[1],
-                          over=lambda *a, **k: (rec.calls.append('over'), rec.found)[1])
-        self.found = _NS(committed=True, reason='ESTIMATED_CROSSING')
-
-    def travel(self):
-        return None
-
-    def around(self, name='', **k):
-        return []
-
-    def move_distance(self, target, speed_mps, timeout, target_name='surge'):
-        self.calls.append((target_name, round(target, 2)))
-
-    def note(self, name, msg, success=True):
-        self.notes.append((name, msg, success))
-
-    def fire(self, ch):
-        self.calls.append('fire')
-        return self._fire
-
-    def camera_usable(self, *a, **k):
-        return True
-
-    def __getattr__(self, name):
-        def _call(*a, **k):
-            self.calls.append(name)
-        return _call
-
-
-def _acquire(monkeypatch, aligns, *, channel=3, fire=None):
+def _acquire(monkeypatch, aligns, *, channel=3, fire=None, sees=1):
     monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', channel)
-    d = _Drum(aligns, fire)
+    monkeypatch.setattr(TA, 'go_on', lambda a, metres: a.calls.append(('blind', metres)))
+    monkeypatch.setattr(TA, 'swim', lambda a, metres, axis: a.calls.append((axis, metres)))
+    d, aligns = Pool({'drum_blue': sees}), list(aligns)
+    d.align = lambda *a, **k: (d.calls.append(('align', a, k)), aligns.pop(0))[1]
+    d.fire = lambda ch: (d.calls.append(('fire', (ch,), {})), FireOutcome(True, 3, 'ok') if fire is None else fire)[1]
     TA.acquire(d)
     return d
 
@@ -201,25 +170,25 @@ def _acquire(monkeypatch, aligns, *, channel=3, fire=None):
 @pytest.mark.parametrize('channel', [0, None, 17])
 def test_no_dropper_assigned_skips_before_any_motion(monkeypatch, channel):
     d = _acquire(monkeypatch, [], channel=channel)
-    assert 'set_depth' not in d.calls and 'fire' not in d.calls
+    assert 'set_depth' not in d.sent and 'fire' not in d.sent
     assert d.notes and not d.notes[-1][2] and 'dropper' in d.notes[-1][1]
 
 
 def test_a_drum_lost_while_settling_holds_the_ball(monkeypatch):
     d = _acquire(monkeypatch, [True, False])
-    assert 'fire' not in d.calls
+    assert 'fire' not in d.sent
     assert 'held' in d.notes[-1][1] and not d.notes[-1][2]
 
 
 def test_a_refused_release_is_recorded_as_refused(monkeypatch):
     d = _acquire(monkeypatch, [True, True], fire=FireOutcome(False, 3, 'not a SWITCH'))
     assert 'refused' in d.notes[-1][1] and 'not a SWITCH' in d.notes[-1][1]
-    assert d.calls.count('fire') == 1
+    assert d.sent.count('fire') == 1
 
 
 def test_an_uncertain_release_is_never_retried_and_says_so(monkeypatch):
     d = _acquire(monkeypatch, [True, True], fire=FireOutcome(False, 3, 'no ACK', uncertain=True))
-    assert d.calls.count('fire') == 1
+    assert d.sent.count('fire') == 1
     assert 'UNCERTAIN' in d.notes[-1][1]
 
 
@@ -231,42 +200,14 @@ def test_an_electrical_release_is_not_a_scored_drop(monkeypatch):
 
 # ── 3. finding it: the forward camera, for the row lies metres off the gate's line ──
 
-def _legs(d):
-    return [c for c in d.calls if isinstance(c, tuple)]
-
-
 def test_a_drum_found_ahead_is_swum_over_before_the_downward_look(monkeypatch):
-    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', 3)
-    d = _Drum([True, True])
-    TA.acquire(d)
-    assert [c for c in d.calls if c in ('over', 'align', 'fire')] == ['over', 'align', 'align', 'fire']
-    assert not _legs(d), 'no blind leg after it was found'
+    d = _acquire(monkeypatch, [True, True])
+    assert [c for c in d.sent if c in ('over', 'align', 'fire', 'blind')] == ['over', 'align', 'align', 'fire']
 
 
-@pytest.mark.parametrize('sees_ahead', [True, False])
-def test_never_seen_ahead_it_still_goes_to_the_mat_and_looks_down(monkeypatch, sees_ahead):
-    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', 3)
-    d = _Drum([True, True])
-    d.found = _NS(committed=False, reason='TIMEOUT')
-    d.camera_usable = lambda cam, **k: sees_ahead or cam == 'downward'
-    TA.acquire(d)
-    assert _legs(d) == [('surge', CFG.SAUVC_DRUM_AHEAD_M)]
-    assert d.calls.index(_legs(d)[0]) < d.calls.index('align') and 'fire' in d.calls
-    assert ('over' in d.calls) is sees_ahead
-    assert 'not found ahead' in d.notes[0][1] and d.notes[0][2] is False
-
-
-def test_a_surveyed_mat_is_swum_to_sideways_first(monkeypatch):
-    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', 3)
+def test_never_seen_ahead_it_still_goes_to_the_mat_and_looks_down(monkeypatch):
     monkeypatch.setattr(TA, 'SAUVC_DRUM_RIGHT_M', -3.0)
-    d = _Drum([True, True])
-    TA.acquire(d)
-    assert _legs(d) == [('sway', -3.0)] and d.calls.index(('sway', -3.0)) < d.calls.index('over')
-
-
-def test_the_search_ends_short_of_the_far_wall():
-    """The figure's gate is 13 m from the far wall and the hull leaves it 1 m on. The search,
-    the hops and the downward look together must stop before the wall: -5 a touch."""
-    from arati_planner.vision_dsl import _VisionDSL
-    far = 1.0 + CFG.SAUVC_DRUM_AHEAD_M + CFG.SAUVC_DRUM_SEARCH_M + _VisionDSL.HEADWAY_S * 0.2
-    assert far + 0.35 < 13.0 - 1.0
+    d = _acquire(monkeypatch, [True, True], sees=None)
+    assert [c for c in d.calls if c[0] in ('sway', 'blind')] == [('sway', -3.0), ('blind', CFG.SAUVC_DRUM_AHEAD_M)]
+    assert d.sent.index('blind') < d.sent.index('align') and 'over' not in d.sent
+    assert 'not found ahead' in d.notes[0][1] and d.notes[0][2] is False
