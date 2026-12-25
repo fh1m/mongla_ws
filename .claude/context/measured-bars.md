@@ -11967,6 +11967,10 @@ The rule was written before the sweep: the least sum of the nine-in-ten errors, 
 308). The twelve settings of the last sweep all lie between 3.55 and 4.43, so it does not hang on one of them. `SCALE_SD` 0.05, `RANGE_SD` 0.05,
 `LEARN_M` 12, `STEP_M` 0.1, `STILL` 0.03, `ONE` 0.1.
 
-**What it does not do.** Nearer than 1.6 m the map still says 0.07 m of a red flare and is 0.2 off. The settings were chosen on the same seven runs. The
+**A run it was not chosen on** (full run on draw 1, 3 706 looks, none at another thing of that name), median metres off at 1.6-3 m: gate 0.05, blue 0.15,
+yellow 0.21, red 0.39. It said 0.07 to 0.11, so it is still too sure of flares: true to twice what it says for 52, 6 and 0 % of those looks. All three
+were touched.
+
+**What it does not do.** Nearer than 1.6 m the map still says 0.07 m of a red flare and is 0.2 off. The settings were chosen on the seven runs of the table. The
 detector is the simulator's; a real one errs in its own way.
 
