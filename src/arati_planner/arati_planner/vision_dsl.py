@@ -679,10 +679,11 @@ class _VisionDSL:
         """Bring the downward camera above something on the floor that the forward one sees, in one move of the board's.
 
         The floor leaves the forward picture about 3 m short of a drum, and the downward camera finds one only within
-        0.6 m; the board keeps its place in between. Finish with ``align(camera='downward', lat=0, fwd=0)``: this place is
+        0.6 m; the board keeps its place in between. The bow is kept on it: slid to sideways, a drum stood at the edge of the
+        picture, its box cut, and the hull stopped 3.9 m short of where it was. Finish with ``align(camera='downward', lat=0, fwd=0)``: this place is
         read, not seen. It does not search unless told to: `search='look'`.
         """
-        return self._past(target, 'over', 'aside,ahead', -self._dsl._lens_on_hull('downward')[0], speed, duration, search, 'forward')
+        return self._past(target, 'over', 'turn,ahead', -self._dsl._lens_on_hull('downward')[0], speed, duration, search, 'forward')
 
     # ================================================================== #
     #  Shared orchestration: bounded verb + client-side fallback          #

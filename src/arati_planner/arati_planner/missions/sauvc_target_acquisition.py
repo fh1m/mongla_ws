@@ -36,6 +36,7 @@ AUTO and hold depth, and the board refuses them all without a healthy barometer
 flow, and hold depth too.
 """
 
+from arati_planner.client import MoveFailed, MoveRejected
 from arati_planner.missions.competition_config import (
     SAUVC_MODEL,
     SAUVC_ALIGN_GAIN,
@@ -53,6 +54,7 @@ from arati_planner.swim import go_on, gone_from, swim
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
 NEAR_M = 1.5
+ASIDE_M = 0.7        # and the camera below sees 0.4 m more to each side
 BACK_M = 4.0         # from there a drum is in the forward picture: it leaves it 3.7 m short, at this depth
 
 _TASK = 'target_acquisition'
@@ -94,6 +96,7 @@ def acquire(arati, log=None, gate=None):
             arati.use_camera('downward')
             arati.set_model(SAUVC_MODEL, node=_DWN)
             arati.set_classes(SAUVC_DRUM_CLASS, node=_DWN)
+            _look_below(arati)
             aligned = arati.vision.align(
                 SAUVC_DRUM_CLASS, camera='downward', lat=0, fwd=0,
                 err=SAUVC_DRUM_CENTRE_ERR_PX, gain=SAUVC_ALIGN_GAIN,
@@ -140,6 +143,22 @@ def acquire(arati, log=None, gate=None):
                             success=False)
     finally:
         arati.use_camera('forward')
+
+
+def _look_below(arati) -> None:
+    """The drum's place was read from metres away: half a metre off is usual, and the camera below sees no further. A cross
+    of `ASIDE_M` each way over the floor, which stops the moment the drum is under it."""
+    if arati.wait_for(SAUVC_DRUM_CLASS, camera='downward', timeout=2.0):
+        return
+    with arati.until_seen(SAUVC_DRUM_CLASS, camera='downward') as seen:
+        for metres, axis in ((ASIDE_M, 'surge'), (-2 * ASIDE_M, 'surge'), (ASIDE_M, 'surge'),
+                             (ASIDE_M, 'sway'), (-2 * ASIDE_M, 'sway'), (ASIDE_M, 'sway')):
+            if not seen:
+                try:
+                    swim(arati, metres, 0.2, axis)
+                except (MoveFailed, MoveRejected):      # stopped by the sighting; anything else raises at the next move
+                    if not seen:
+                        raise
 
 
 def _go_above(arati, gate=None):
