@@ -88,7 +88,7 @@ def test_the_targeted_drum_is_blue_and_is_in_the_shipped_model():
     side = MA.sidecar(CFG.SAUVC_MODEL)
     if side is None:
         pytest.skip(f'{CFG.SAUVC_MODEL}.yaml sidecar is not on this host')
-    names = set(yaml.safe_load(side.read_text())['names'].values())
+    names = MA.emits(yaml.safe_load(side.read_text()))
     assert 'drum_blue' in names, f'drum_blue is not a class in {side}'
 
 
