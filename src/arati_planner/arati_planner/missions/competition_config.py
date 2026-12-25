@@ -135,7 +135,7 @@ SEARCH_YAW_STEP_DEG   = 20      # yaw step per sweep look
 # The one place a SAUVC detector is named, by the stem of its files in models/. Its classes: final_gate
 # (red and green, on the floor), qual_gate (orange, hanging), orange_flare, flare_red, flare_yellow, flare_blue,
 # drum_red, drum_blue, ball.
-SAUVC_MODEL             = 'sauvc_v8s'
+SAUVC_MODEL             = 'sauvc_pools'
 SAUVC_RUN_BUDGET_S      = 900.0
 # ── Depths (negative = below surface) ─────────────────────────────────────────
 # The floor SLOPES: 1.28 m for the first 1.8 m off the qualification wall,
