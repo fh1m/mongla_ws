@@ -318,6 +318,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `detection/hailo_seg.py` | `HailoSegDetector`: a raw segmentation HEF behind the same `Detector` API. |
 | `detection/hef_file.py` | What a `.hef` and its sidecar say about themselves, read without a device. |
 | `detection/messages.py` | Convert internal Detection objects to vision_msgs. |
+| `detection/named.py` | Which colour a flare or a drum is, named after the detector has found it. |
 | `detection/poles.py` | Thin upright poles, found by adding up along their length. |
 | `detection/rangecrop.py` | Trade field of view for range, automatically, when the target is far. |
 | `detection/recorded.py` | Decode detection bags by their recorded schema, preserving legacy evidence. |

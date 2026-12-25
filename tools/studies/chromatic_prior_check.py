@@ -49,6 +49,8 @@ import pathlib
 import cv2
 import numpy as np
 
+from pool_holdout import as_box
+
 
 def lab_chroma(bgr):
     """(a*, b*) from CIE Lab -- chromaticity with LIGHTNESS REMOVED.
@@ -91,11 +93,11 @@ def main() -> int:
         # The water is what the frame is mostly made of: its median chroma.
         wa, wb = float(np.median(A)), float(np.median(B))
         for line in p.read_text().split('\n'):
-            f = line.split()
-            if len(f) < 5:
+            row = as_box(line)               # an outline is read as the box round it
+            if row is None:
                 continue
-            c = int(f[0])
-            cx, cy, bw, bh = (float(v) for v in f[1:5])
+            c = row[0]
+            cx, cy, bw, bh = map(float, row[1])
             x1 = max(0, int((cx - bw / 2) * W)); x2 = min(W, int((cx + bw / 2) * W))
             y1 = max(0, int((cy - bh / 2) * H)); y2 = min(H, int((cy + bh / 2) * H))
             if x2 - x1 < 3 or y2 - y1 < 3:

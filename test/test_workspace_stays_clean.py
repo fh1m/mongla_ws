@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOP_LEVEL = {
     # the stack and its tests
     'src', 'test', 'tools', 'config', 'kutum',
+    'training',            # how a detector is made: data, labels, recipes, exam. Its own place, so others can use it
     'conftest.py', 'pytest.ini', 'requirements.txt', 'build_arati.sh',
     # the book, the site and the project's own records
     'docs', '.claude', 'CLAUDE.md', 'README.md', 'AUTHORS.md', 'CITATION.cff',
