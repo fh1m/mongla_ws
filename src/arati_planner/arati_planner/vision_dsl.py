@@ -160,6 +160,7 @@ class VisionResult:
 OVER_FILL = 15.0        # % of the picture a 0.6 m drum is wide 3 m away: as near as the forward camera brings it
 
 
+SEEN_BELOW_S = 4.0      # right under the lens a big thing fills the picture, and is not always known then
 SLOW_MPS = 0.2          # right above a thing: half a metre, with the floor near
 
 class _VisionDSL:
@@ -638,7 +639,7 @@ class _VisionDSL:
             return None
         axes = ','.join(a for a, on in (('aside', slide), ('ahead', surge)) if on)
         felt, why = self._one_move(name, axes, -self._dsl._lens_on_hull(cam)[0] if surge else 0.0, SLOW_MPS, duration)
-        if not felt or not self._dsl.detected(name, camera=cam):
+        if not felt or not self._dsl.detected(name, camera=cam, stale_after=SEEN_BELOW_S):
             self.log.warning(f'[VIS  ] align {name!r}: not brought under the hull by its place ({why or "it is not in the picture there"})')
             return None
         self.log.info(f'[VIS  ] align {name!r}: under the camera, by its place')

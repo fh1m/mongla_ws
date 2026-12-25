@@ -205,7 +205,7 @@ def test_a_flight_that_lost_the_floor_on_its_way_goes_on_when_it_is_seen_again(v
 
 def test_what_lies_below_is_centred_by_its_place_and_not_by_chasing_its_box(vision):
     hull = Hull(['past'])
-    hull.detected = lambda name, camera: camera == 'downward'
+    hull.detected = lambda name, camera, stale_after: camera == 'downward'
     v = vision(hull)
     assert v._stand_above('drum_blue', 'downward', True, True, 20.0).reason == 'ALIGNED'
     assert hull.sent == [('aside,ahead', 0.05)]                         # the lens over it, not the middle of the hull

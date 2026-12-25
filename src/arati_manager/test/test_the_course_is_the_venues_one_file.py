@@ -74,7 +74,7 @@ def test_bringup_takes_the_venue_from_the_course(venue):
     out, note, manager = mod._apply_course(args, {'course': 'venue'}, venue / 'bringup.yaml')
     got = {a.name: a.default_value[0].text for a in out}
     assert got == {'pool_depth_m': '1.6', 'tile_m': '0.25'}
-    assert manager == {'shield_max_depth_m': 1.5}
+    assert manager == {'course': 'venue', 'shield_max_depth_m': 1.5}
     with pytest.raises(RuntimeError, match='pool_depth_m'):
         mod._apply_course(args, {'course': 'venue', 'pool_depth_m': '2.0'},
                           venue / 'bringup.yaml')
@@ -96,4 +96,4 @@ def test_a_typed_course_brings_its_venue_too(venue, monkeypatch):
                                       'course:=venue'])
     out, _, manager = mod._apply_course(args, {}, None)
     assert {a.name: a.default_value[0].text for a in out} == {'pool_depth_m': '1.6'}
-    assert manager == {'shield_max_depth_m': 1.5}
+    assert manager == {'course': 'venue', 'shield_max_depth_m': 1.5}

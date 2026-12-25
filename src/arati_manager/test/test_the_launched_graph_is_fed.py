@@ -58,6 +58,9 @@ FED_ELSEWHERE = {
         'flow:=true with lane_lines:=true'),
     '/arati/vision/downward/floor_height': (
         'src/arati_vision/arati_vision/flow/flow_node.py', 'flow:=true'),
+    '/arati/course': (
+        'src/arati_planner/arati_planner/dsl_heading.py',
+        "the course a mission names with use_course(); the manager reads where its props should stand"),
     '/arati/around/mark': (
         'src/arati_planner/arati_planner/dsl_around.py',
         "a mission's mark: this one is done, that one is to be kept clear of"),

@@ -203,14 +203,10 @@ SAUVC_QUAL_MAX_DEPTH_M   = -1.0   # 0.2 m under the hull at the wall
 # in a 10-point drum while believing it scored 50. Blue is the one drum a camera
 # can actually tell apart, so blue is the target.
 SAUVC_DRUM_CLASS         = 'drum_blue'
-SAUVC_DRUM_HOVER_DEPTH_M = -0.7   # hover height for the drop. Drums stand on the
-                                  # 2 m floor and are 0.30 m deep, so their mouths
-                                  # are ~1.7 m down and this hovers ~1.0 m above
-                                  # them. Kept from the old venue (mouths ~0.9 m
-                                  # down then): a 1 m ball drop is a longer fall
-                                  # than it was. Lowering it needs the downward
-                                  # camera's in-water footprint at that height --
-                                  # measure before moving it.
+SAUVC_DRUM_HOVER_DEPTH_M = -0.45  # hover height for the drop. Drums stand on the 2 m floor and are 0.30 m deep, so their
+                                  # mouths are 1.7 m down and this is 1.25 m over them: the bottom camera's picture is
+                                  # 0.61 m high there and a drum 0.60. At -0.7 a drum right below filled the picture, and
+                                  # the detector knew it no more (simulated, 2026-12-25). The ball falls for 0.6 s.
 SAUVC_DRUM_CENTRE_ERR_PX = 30     # how tightly to centre over the 0.60 m mouth
 # The rulebook's figure (not to scale) puts the drums' mat 8 to 10 m past the gate, its 8 m
 # row across the way in, and the blue one anywhere in it. So the forward camera finds it.

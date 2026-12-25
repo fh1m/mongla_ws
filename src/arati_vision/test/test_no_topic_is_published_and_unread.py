@@ -98,10 +98,6 @@ PUBLISHED_UNREAD = {
         'the floor read drawn for a human: every grout line and the lane '
         'centreline over the downward camera, in Batighor\'s cockpit, flow '
         'and mission views. Built only while someone watches.',
-    '/arati/batighor/course':
-        'for a human: the course file a run uses (pool outline, props, '
-        'soundings), from arati_batighor/course.py, latched; the Map and '
-        'Localization map instruments draw it.',
     '/flow_tracks':
         'the tracked pairs as data. arati_batighor/overlay.py reads it, but '
         'subscribes only while someone watches (`Watched`, a table of '

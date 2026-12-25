@@ -53,7 +53,7 @@ from arati_planner.missions.competition_config import (
 from arati_planner.swim import go_on, gone_from, swim
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
-NEAR_M = 1.5
+NEAR_M = 2.0
 ASIDE_M = 0.7        # and the camera below sees 0.4 m more to each side
 BACK_M = 4.0         # from there a drum is in the forward picture: it leaves it 3.7 m short, at this depth
 
@@ -161,17 +161,22 @@ def _look_below(arati) -> None:
                         raise
 
 
-def _go_above(arati, gate=None):
-    """Find the drum with the forward camera and swim over it. Never found, the hull has gone the way to the mat, and the
-    downward camera looks from there."""
+def _go_above(arati, gate=None) -> None:
+    """Find the drum with the forward camera and swim over it. Never seen at all, the hull goes the way to the mat, and the
+    downward camera looks from there. Seen and lost again it is looked for again, and nothing is swum blind: the wall is
+    2.6 m behind the mat."""
     arati.use_camera('forward')
     arati.set_model(SAUVC_MODEL)
     arati.set_classes(SAUVC_DRUM_CLASS)
-    # Never by swimming on: from anywhere past the gate a look round finds them, and the wall is 2.6 m behind the mat.
-    for how, seconds in (('last_seen', 20), ('look', 40)):
+    for how, seconds in (('last_seen', 20), ('look', 40), ('last_seen', 40)):
         if arati.search(SAUVC_DRUM_CLASS, how=how, seconds=seconds):
-            if arati.vision.over(SAUVC_DRUM_CLASS) or arati.where(SAUVC_DRUM_CLASS).range_m < NEAR_M:
-                return                              # it left the forward picture metres ago: the camera below looks from here
+            if arati.vision.over(SAUVC_DRUM_CLASS):
+                return
+        at = arati.where(SAUVC_DRUM_CLASS)
+        if at.known and at.range_m < NEAR_M:
+            return                                  # it left the forward picture metres ago: the camera below looks from here
+    if at.known:
+        return
     forward, right = gone_from(arati, gate)
     arati.note(_TASK, 'not found ahead: looking down from where the mat should be', success=False)
     if abs(SAUVC_DRUM_RIGHT_M - right) > 0.3:
