@@ -3,6 +3,7 @@ import pytest
 
 from arati_planner.missions import competition_config as CFG
 from arati_planner.missions import sauvc_full, sauvc_navigation, sauvc_qualification, sauvc_target_acquisition
+from arati_planner.vision_dsl import VisionResult
 from sauvc_pool import Pool
 
 FLARES = {'flare_red': 1, 'flare_yellow': 1, 'flare_blue': 1}
@@ -173,7 +174,7 @@ def _found_at(monkeypatch, places):
 
 
 def test_a_gate_found_from_the_side_is_got_in_front_of_first(monkeypatch):
-    pool, legs = _found_at(monkeypatch, [(5.0, -70.0), (3.6, 10.0)])
+    pool, legs = _found_at(monkeypatch, [(5.0, -70.0), (5.0, -70.0), (3.6, 10.0)])         # asked for the map's place first
     sauvc_navigation.run(pool)
     assert legs == [('surge', -1.3), ('sway', -4.7)] and pool.sent.count('through') == 1
     assert pool.sent.index('through') > len(pool.sent) - 6 and ('gate', 'passed', True) in pool.notes
@@ -183,3 +184,26 @@ def test_a_gate_ahead_is_gone_through_from_where_it_was_found(monkeypatch):
     pool, legs = _found_at(monkeypatch, [(9.0, 28.0)])
     sauvc_navigation.run(pool)
     assert legs == [] and pool.sent.count('through') == 1
+
+
+@pytest.mark.parametrize('sure_m, seen, goes', [(0.3, True, True), (0.3, False, True), (1.5, False, False)])
+def test_a_surveyed_gate_is_gone_to_by_the_map_and_said_to_be_seen_only_when_it_was(sure_m, seen, goes):
+    """In murky water it came into sight too late to be gone through, and nothing else counts without it (simulated, 2026-12-26)."""
+    pool = Pool({})
+    where, through = pool.where, pool.through
+
+    def told(name, **k):
+        at = where(name, **k)
+        if name == 'final_gate' and not at.known:
+            at.told, at.sure_m, at.range_m, at.bearing_deg = True, sure_m, 11.0, 12.0
+        return at
+
+    def swims(name, **k):
+        if seen:
+            pool.known.add(name)
+        pool.calls.append(('through', (name,), k))
+        return VisionResult(True, 'ESTIMATED_CROSSING')
+    pool.where, pool.through = told, swims if goes else through
+    sauvc_navigation.run(pool)
+    assert ('through' in pool.sent, 'search' in pool.sent) == (goes, not goes)
+    assert [ok for n, _, ok in pool.notes if n == 'gate'] == [seen and goes]
