@@ -176,3 +176,76 @@ def test_one_thing_boxed_twice_is_one_and_a_flood_is_held():
     assert len(hull.map.things) == 1
     hull.look(1, extra=[Sight(f'x{i}', 5.0, i, 0.2, 0.05, 0.0, 5.0) for i in range(3 * KEPT)])
     assert len(hull.map.things) <= KEPT and any(k.name == 'gate' for k in hull.map.things)
+
+
+# ---- its name is a vote, and a pole where another stands is that one (simulated flights, 2026-12-26)
+
+ORANGE, FLARE, GATE_HALF = 1.24, 0.84, 0.75
+
+
+def _pole(hull, name, x, y, reads=1.0, tall=FLARE, aside=0.0):
+    """One box of a pole at (x, y), its range `reads` times the true one, its direction `aside` radians off."""
+    far, line = reads * math.hypot(x - hull.x, y - hull.y), math.atan2(y - hull.y, x - hull.x) + aside
+    return Sight(name, hull.x + far * math.cos(line), hull.y + far * math.sin(line), 0.06 * far, 0.01 * far, line, far, pole_m=tall)
+
+
+def _names(hull):
+    return sorted(k.name for k in hull.map.things if k.sure or k.mark)
+
+
+def test_an_orange_flare_that_faded_to_grey_is_no_blue_one():
+    hull = _Hull([])
+    hull.look(20, extra=[_pole(hull, 'orange_flare', 4.0, 0.5, tall=ORANGE)])
+    hull.map.mark(hull.map.things[0].number, 'avoid')
+    hull.x, hull.way = 12.5, 12.5                                   # past it, 8.5 m on, looking back
+    # 288 px high it read 3.6 m as a flare, at 0.95, and nothing in the picture was called orange.
+    hull.look(60, yaw=math.pi, extra=[_pole(hull, 'flare_blue', 4.0, 0.5, reads=0.42)])
+    assert _names(hull) == ['orange_flare'] and hull.map.things[0].mark == 'avoid'
+    assert hull.map.things[0].x == pytest.approx(4.0, abs=0.3), 'a size that is no news of its place moved it'
+
+
+def test_one_pole_boxed_under_two_names_is_one():
+    hull = _Hull([])
+    hull.look(20, extra=[_pole(hull, 'orange_flare', 5.0, 0.0, tall=ORANGE)])
+    hull.look(30, extra=[_pole(hull, 'orange_flare', 5.0, 0.0, tall=ORANGE), _pole(hull, 'flare_red', 5.0, 0.0, reads=0.55)])
+    assert _names(hull) == ['orange_flare']
+
+
+def test_near_looks_name_a_flare_and_far_ones_give_way():
+    hull = _Hull([])
+    for _ in range(40):                                             # 43 of 100 read right from here
+        hull.look(2, extra=[_pole(hull, 'flare_yellow', 11.0, 1.0)])
+        hull.look(1, extra=[_pole(hull, 'flare_blue', 11.0, 1.0)])
+    assert _names(hull) == ['flare_yellow']
+    hull.x, hull.way = 7.0, 7.0
+    hull.look(20, extra=[_pole(hull, 'flare_blue', 11.0, 1.0)])
+    assert _names(hull) == ['flare_blue'], 'twenty looks from 4 m tell more than eighty from 11'
+
+
+def test_a_post_of_a_gate_is_no_flare():
+    hull = _Hull([])
+    gate = Sight('final_gate', 6.0, 0.0, 0.2, 0.05, 0.0, 6.0, half_m=GATE_HALF)
+    hull.look(20, extra=[gate])
+    hull.x, hull.way = 8.0, 8.0
+    hull.look(40, yaw=math.pi, extra=[_pole(hull, 'flare_yellow', 6.0, 0.75, reads=1.05)])
+    assert _names(hull) == ['final_gate']
+    hull.look(20, yaw=math.pi, extra=[_pole(hull, 'flare_yellow', 3.0, 1.6)])         # 3 m on, and no post
+    assert 'flare_yellow' in _names(hull)
+
+
+def test_one_picture_put_wrong_in_a_turn_grows_into_nothing():
+    hull = _Hull([])
+    hull.look(20, extra=[_pole(hull, 'orange_flare', 6.0, 0.0, tall=ORANGE)])
+    hull.map.mark(hull.map.things[0].number, 'avoid')
+    hull.look(1, extra=[_pole(hull, 'flare_red', 6.0, 0.0, reads=0.55, aside=0.26)])
+    hull.look(25, extra=[_pole(hull, 'flare_red', 6.0, 0.0, reads=0.55)])
+    assert _names(hull) == ['orange_flare'], 'and what must not be touched is not outvoted into a thing to go into'
+    hull.look(90, extra=[_pole(hull, 'flare_red', 6.0, 0.0, reads=0.55)])
+    assert set(_names(hull)) == {'flare_red'}, 'but three times as many say so in the end'
+
+
+def test_a_flare_well_behind_another_is_another():
+    hull = _Hull([])
+    hull.look(20, extra=[_pole(hull, 'flare_red', 4.0, 0.0)])
+    hull.look(20, extra=[_pole(hull, 'flare_red', 4.0, 0.0), _pole(hull, 'flare_blue', 9.0, 0.1)])
+    assert _names(hull) == ['flare_blue', 'flare_red']
