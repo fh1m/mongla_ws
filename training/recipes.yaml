@@ -2,15 +2,17 @@
 # so its score answers it. Every key is an Ultralytics training argument, but `weights` and `why`.
 base:
   weights: yolov8n.pt      # one context on the Hailo-8, 319 pictures a second on the chip (measured-bars 98)
-  epochs: 5                # over 80 000 pictures: enough to rank recipes. The winner is trained on, `--set epochs=20`
-  patience: 6              # stop when the watched split has not improved for this long
+  epochs: 5                # enough to rank recipes; the winner is trained on for longer
+  patience: 0              # a fixed number of passes: stopping early is choosing by pictures from the training's own films
   imgsz: 640
-  batch: 32
+  batch: 16                # what the bigger models leave room for on 6 GB; Ultralytics adds the steps up to 64 either way
   workers: 4               # 0.3 GB each and a third of a core. The main process is what the card waits for, so the
                            # batch is as big as 6 GB takes
   cos_lr: true
-  optimizer: auto          # and it chooses the rate as well: lr0 counts only when one is named
+  optimizer: MuSGD         # never `auto`: it takes AdamW at 0.0011 below 10 000 steps and MuSGD at 0.01 above, without a word
   lr0: 0.01
+  momentum: 0.9
+  warmup_bias_lr: 0.0
   warmup_epochs: 3.0
   mosaic: 1.0
   close_mosaic: 1          # the last epoch sees whole pictures, as the vehicle does
@@ -27,14 +29,12 @@ v8n:
 v8s:
   why: does a bigger network see more? It costs the chip nothing (measured-bars)
   weights: yolov8s.pt
-  batch: 24
 v26n:
   why: does the newer family do better at the same size?
   weights: yolo26n.pt
 v26s:
   why: and at the bigger size?
   weights: yolo26s.pt
-  batch: 20
 v8n_whole:
   why: is mosaic worth it here? Published recipes for small sets use less
   mosaic: 0.3
@@ -48,7 +48,6 @@ v8n_960:
 day:
   why: this morning's film, on top of the best model we have, while the hull is being prepared
   epochs: 8
-  patience: 8
   optimizer: SGD
   lr0: 0.002               # a fifth of the usual: it knows the props already, and is only to learn this water
   warmup_epochs: 1.0

@@ -1,12 +1,17 @@
 # The pictures models are judged on. All are real, and in no model of ours' training.
 # at: under $ARATI_DATA (default ~/arati_data); library: in the owner's library (tools/library_root.py).
-# within: only these folders of it; without: not the pictures whose name fits one of these. names: what the set's own class numbers mean.
+# sealed: only for a model about to go on the vehicle (exam.py). within: only these folders of it; without: not the pictures whose name fits one of these. names: what the set's own class numbers mean.
 # `pack.py` leaves out of training every picture that looks like one of these, whatever set it comes from.
 judged:
-  arena:                 # two days of another team in the competition's own pool: the closest thing to the day
+  arena:                 # another team's first day in the competition's own pool: the closest thing to the day
     at: datasets/open/SAUVC_yolo/annotated_data
-    within: [finetune1_raw/images, finetune2_raw/images]
+    within: [finetune1_raw/images]
     names: [flare_orange, gate, flare, drum]
+  arena_day_two:         # and their second
+    at: datasets/open/SAUVC_yolo/annotated_data
+    within: [finetune2_raw/images]
+    names: [flare_orange, gate, flare, drum]
+    sealed: true
   another_team:          # an unseen pool; not its training half, which its team recoloured and turned over
     at: datasets/universe/muhammad-firzha-farhan-5qozw__sauvc-wnsdh__v3
     within: [valid/images, test/images]
@@ -14,12 +19,14 @@ judged:
   nhq_gate_flare:        # our pool of May 2025
     library: 2025/datasets/practice-may/gate_flare_labelled
     names: [gate, flare]
+    without: ['^train/.*png$']       # their boxes are of other pictures: 116 of 151 stood beside the prop (looked at)
   practice_2026:
     library: 2026/datasets/practice/v1
     names: [gate, flare]
   mirpur_gate:           # murky, June 2025
     library: 2025/datasets/TASK_1_GATE/Mirpur/sun_june_29/gate_v1
     names: [gate, null, null]
+    sealed: true
   empty_water:           # nothing in it: every box is false
     at: negatives
     # Poles of another task stand in these: a flare is what they look like, and finding one there is right.
