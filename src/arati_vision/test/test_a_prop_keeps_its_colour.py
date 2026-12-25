@@ -30,7 +30,10 @@ class Shapes(Detector):
 def built(looks, allow=None):
     """The two together; `looks` gives, for each box, how likely each colour is."""
     shapes = Shapes()
-    return shapes, NamedDetector(shapes, lambda frame, props: [np.array(looks(kind, box), float) for kind, box in props], CALLS, allow)
+    def read(frame, props):
+        said = [np.array(looks(kind, box), float) for kind, box in props]
+        return [np.pad(p, (0, len(COLOURS) - len(p))) for p in said]        # none is nought unless a test says so
+    return shapes, NamedDetector(shapes, read, CALLS, allow)
 
 
 def names(det):
@@ -100,6 +103,33 @@ def test_an_allowlist_is_in_the_stacks_names(asked, seen):
     assert len(names(det)) == 4
 
 
+def test_the_orange_flare_from_afar_and_a_gates_post_get_no_colour():
+    """Beyond 7 m the detector calls the orange flare a flare, and the reader could only say red, yellow or blue (measured-bars 175)."""
+    shapes, det = built(lambda kind, box: (0.05, 0.05, 0, 0.9))
+    shapes.sees = [(1, (100, 0, 110, 300))]
+    assert names(det) == ['flare'] and 'flare_none' not in det.class_names()
+    det.update_allowlist(['flare_red', 'flare_yellow', 'flare_blue'])
+    assert names(det) == [], 'a mission that looks for the three does not hear of it'
+
+
+def test_a_doubtful_none_does_not_take_its_colour_away():
+    """Yellow is near to orange: in a real pool a third of the yellow looks said none, most of them at under 0.8."""
+    shapes, det = built(lambda kind, box: (0.02, 0.38, 0.0, 0.6))
+    shapes.sees = [(1, (100, 0, 110, 300))]
+    assert names(det) == ['flare_yellow']
+
+
+def test_a_flare_once_named_loses_it_when_it_turns_out_to_be_none():
+    now = [0.9, 0.0, 0.0, 0.1]
+    shapes, det = built(lambda kind, box: now)
+    shapes.sees = [(1, (100, 0, 110, 300))]
+    assert names(det) == ['flare_red']
+    now[:] = [0.0, 0.0, 0.0, 1.0]
+    for _ in range(30):
+        last = names(det)
+    assert last == ['flare']
+
+
 def test_what_it_does_not_change_is_the_detectors_own():
     shapes, det = built(lambda kind, box: (1, 0, 0))
     det.update_conf(0.3)
@@ -121,4 +151,4 @@ def test_the_crop_holds_the_prop_and_the_water_beside_it():
     frame[100:400, 300:306] = (30, 30, 220)
     got = cut(frame, (300, 100, 306, 400)).astype(int)
     assert abs(got[24, 24] - (30, 30, 220)).max() < 12 and abs(got[24, 2] - (200, 120, 40)).max() < 12
-    assert cut(frame, (1400, 0, 1420, 50)) is None and len(COLOURS) == 3
+    assert cut(frame, (1400, 0, 1420, 50)) is None and len(COLOURS) == 4

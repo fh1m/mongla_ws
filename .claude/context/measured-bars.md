@@ -246,6 +246,7 @@ is how `recommend()` happened.
 - [173. The ball over the drum (2026-12-25)](#173-the-ball-over-the-drum-2026-12-25)
 - [174. The whole plan in one run, and what a detector is worth (2026-12-26)](#174-the-whole-plan-in-one-run-and-what-a-detector-is-worth-2026-12-26)
 - [175. What a flare is called, and what the map makes of it (2026-12-26)](#175-what-a-flare-is-called-and-what-the-map-makes-of-it-2026-12-26)
+- [176. A colour reader that can say none (2026-12-26)](#176-a-colour-reader-that-can-say-none-2026-12-26)
 <!-- contents:end -->
 
 ---
@@ -12171,4 +12172,25 @@ the board was never told of it; then the blind way to the mat was swum 38 degree
   a stub at the bow. Past `FAR_M` 18 m a reading makes no place.
 
 The third cause is the colour reader, which had learnt no such water: section 176.
+
+## 176. A colour reader that can say none (2026-12-26)
+
+The reader (`training/hue.py`, `detection/named.py`) knew three answers, so the orange flare from afar and the post of a gate always came out red, yellow or blue. It learns a fourth now, `none`: from 23 216 labelled
+orange flares and from the two posts of every labelled gate (43 938), all of real sets, beside 30 017 flares and 39 266 drums; and from 7 450 crops drawn in nine waters. A flare gets no colour when the mean of its looks says `none`
+at 0.8 or more; else it gets the likeliest of the three.
+
+Single looks, on a real pool no reader has seen (417 flares, 623 orange ones and posts) and on six waters drawn from other pools' clips (145, 100), which were not learnt from. Two seeds each:
+
+| | real pool, was | is | other waters, was | is |
+|---|---|---|---|---|
+| flares given a wrong colour | 19.4, 18.7 % | **6.7, 5.8** | 38.6, 37.9 | **6.9, 8.3** |
+| flares named right | 80.6, 81.3 | 64.5, 62.8 | 61.4, 62.1 | **86.2, 83.4** |
+| flares given none | 0 | 28.8, 31.4 | 0 | 6.9, 8.3 |
+| an orange flare or a post given a colour | 100 | **2.1, 2.4** | 100 | **12.0, 9.0** |
+| drums right | 94.9, 95.5 | 95.8, 92.4 | 94.7, 94.3 | 98.9, 99.3 |
+
+**Of the real pool's flares that it gives none, many are orange.** Of 16 labelled yellow and drawn at random, about 11 are plainly orange poles to the eye, 2 a brownish yellow, 2 dark teal and 1 cannot be told: so some of what is
+lost is a wrong label, and some is a yellow flare truly lost. The exam is left as it is. A pool whose yellow looks orange needs looks of its own (`hue.py add`).
+
+A reader that also answered `orange` was tried and dropped: a yellow look in three came out orange, and what is called orange is never to be touched.
 

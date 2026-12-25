@@ -15,6 +15,10 @@ A name in `calls` becomes that one; of several, the first the mission asked for.
 becomes `flare_red`, `drum_blue`. One look can be wrong, and a name that changes makes a new prop of
 an old one, so each prop keeps the mean of its looks, and its name until another is plainly better.
 While no colour is likely enough it is `flare` or `drum`: nobody is told a colour that was not seen.
+
+The reader may also say that a flare is none of the three. Beyond 7 m the detector calls the orange flare a flare, and up close a gate's
+post: asked for a colour alone the reader named them red, yellow and blue (measured-bars 175, 176). Such a one stays a `flare`, which no
+mission asks for. It is not called orange: yellow is near to that, and a yellow flare must not become one never to be touched.
 """
 from pathlib import Path
 
@@ -23,8 +27,10 @@ import numpy as np
 
 from .detector import Detector
 
-COLOURS = ('red', 'yellow', 'blue')
-MAY = {'flare': (1, 1, 1), 'drum': (1, 0, 1)}   # what the rules allow: drums are red or blue
+COLOURS = ('red', 'yellow', 'blue', 'none')     # none: the orange flare from afar, or the post of a gate
+NONE = COLOURS.index('none')
+MAY = {'flare': (1, 1, 1, 1), 'drum': (1, 0, 1, 0)}     # what the rules allow: drums are red or blue
+SURELY_NONE = 0.8                               # the mean look for `none` at which it gets no colour, however likely one is among the three
 SIDE = 48                                       # pixels of the crop the reader was taught on
 FORGETS = 0.9                                   # what a look still weighs one look later: about the last ten count
 LIKELY = 0.6                                    # the mean look a colour needs before it is named
@@ -88,6 +94,10 @@ class _Prop:
         if not self.weight:
             return
         mean = self.sum / self.weight
+        if mean[NONE] >= SURELY_NONE:
+            self.name = None
+            return
+        mean = mean[:NONE] / max(1e-9, 1.0 - mean[NONE])            # which of the three, if it is one
         best = int(mean.argmax())
         if mean[best] >= LIKELY and (self.name is None or mean[best] - mean[self.name] > BETTER):
             self.name = best
@@ -109,7 +119,7 @@ class NamedDetector(Detector):
         says = []
         for kind in inner.class_names():
             says += self._calls.get(kind) or [kind]
-            says += [f'{kind}_{c}' for c, may in zip(COLOURS, MAY.get(kind, ())) if may]
+            says += [f'{kind}_{c}' for c, may in zip(COLOURS, MAY.get(kind, ())) if may and c != 'none']
         self._names = dict(enumerate(dict.fromkeys(says)))
         self._id = {n: i for i, n in self._names.items()}
         self._asked = None

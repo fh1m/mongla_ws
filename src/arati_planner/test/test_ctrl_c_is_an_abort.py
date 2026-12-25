@@ -122,6 +122,10 @@ def test_why_the_default_handler_is_refused():
                 rclpy.spin_once(n, timeout_sec=0.05)
             print('NO_INTERRUPT')
         except KeyboardInterrupt:
+            # The default handler shuts the context down on a thread of its own: a publish in the same instant can still win.
+            until = time.monotonic() + 3.0
+            while rclpy.ok() and time.monotonic() < until:
+                time.sleep(0.02)
             try:
                 p.publish(String(data='x')); print('PUBLISH_OK')
             except Exception:
