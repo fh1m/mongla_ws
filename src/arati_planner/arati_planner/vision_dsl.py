@@ -786,15 +786,12 @@ class _VisionDSL:
         if left:
             on_a_clock(self._dsl, left, gain)
         for more in range(self.MORE_PUSHES + 1):
-            aside = still_ahead(self._dsl, name, cam)
-            if aside is None:
+            if not still_ahead(self._dsl, name, cam):
                 break
             if more == self.MORE_PUSHES:
                 left = True             # it stands there still: nothing is claimed
                 break
-            self.log.info(f'[VIS  ] touch {name!r}: it still stands ahead, {aside:+.0f} degrees; going on {self.MORE_M} m')
-            if abs(aside) > TURN_DEG:
-                (self._dsl.yaw_right if aside > 0 else self._dsl.yaw_left)(abs(aside))
+            self.log.info(f'[VIS  ] touch {name!r}: it still stands ahead; going on {self.MORE_M} m')
             if swim(self._dsl, self.MORE_M, speed)[0]:
                 break
         if swim(self._dsl, -float(back), speed)[0]:

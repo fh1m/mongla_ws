@@ -32,7 +32,7 @@ class _Travel:
 class _Hull:
     camera, target, TALL_M = 'forward', 'flare_red', 0.84
 
-    turned, aside = (), 0.0
+    aside = 0.0
 
     def __init__(self, z, extra_px=0.0, stops=(), sees=True):
         self.start, self.at, self.extra, self.stops = z, 0.0, extra_px, list(stops)
@@ -64,15 +64,6 @@ class _Hull:
 
     def stop_telling(self, camera, told):
         pass
-
-    def _box_place(self, camera, box, width_m):
-        return 1.0, 0.1, math.degrees(math.atan((box[1] - 320.0) / F_PX))
-
-    def yaw_left(self, degrees):
-        self.turned, self.aside = (*self.turned, -degrees), 0.0
-
-    def yaw_right(self, degrees):
-        self.turned, self.aside = (*self.turned, degrees), 0.0
 
     def _record_vision(self, *a):
         self.sent.append(('row', a[0], a[3].reason))
@@ -129,9 +120,9 @@ def test_a_flare_that_still_stands_ahead_was_not_reached(touch):
     hull = _Hull(3.77)
     hull.range_to = lambda name, camera, width_m: (hull.z - 0.78, 0.09)
     assert touch(hull).committed and hull.deepest > 0.0
-    hull = _Hull(3.77)                      # and it is turned to when the bow has swung off it
-    hull.range_to, hull.aside = lambda name, camera, width_m: (hull.z - 0.78, 0.09), 9.0
-    assert touch(hull) and hull.turned == (pytest.approx(9.0, abs=0.1),)
+    hull = _Hull(3.77)                      # 6 cm off the lens's line and 11 cm ahead is far aside in the picture
+    hull.range_to, hull.aside = lambda name, camera, width_m: (hull.z - 0.78, 0.09), -27.0
+    assert touch(hull).committed and hull.deepest > 0.0
 
 
 def test_what_never_gets_nearer_is_not_pushed_at_for_ever(touch):

@@ -12004,8 +12004,9 @@ jumps fall from 4.1 to 1.0 % along them. Two flares seen side by side in one pic
 (`BESIDE` 0.05 rad) are never made one. **Tried and worse:** trusting far looks less (17.1 and 26.0 m), and widening the line by each place's own doubt (15.1 and 16.1 m).
 Between 1.6 and 3 m the median miss of a blue flare grew from 0.14 to 0.25 m. Red is still held as two places, a little more than before.
 
-**A push that ends beside the flare** is seen now: after all 25 touches that landed nothing tall stood in the middle of the picture, after both misses (0.23 and 0.46 m short) the
-flare stood there from top to bottom. `touch` looks, and goes on 0.5 m at a time, three times at most.
+**A push that ends in front of the flare** is seen now. Of 37 touches flown, 31 landed, and after none of those did a flare stand from top to bottom of the picture; after four of the six misses it did
+(0.11, 0.23, 0.46 and 3.0 m short; the other two were swum past). `touch` looks, and goes straight on 0.5 m at a time, three times at most. The first rule wanted the pole within 15 degrees of the middle and
+turned to it. It let the 0.11 m one go (arena 2, 55 points for 75): so near, 6 cm to the left is 27 degrees aside, and a turn that wide takes the bow past the pole.
 
 ## 170. How a measured leg starts and ends (2026-12-25)
 
