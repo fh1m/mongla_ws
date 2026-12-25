@@ -50,7 +50,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_DRUM_RIGHT_M,
     SAUVC_DRUM_SETTLE_S,
 )
-from arati_planner.swim import go_on, gone_from, swim
+from arati_planner.swim import go_on, gone_from, swim, turn_by
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
 NEAR_M = 2.0
@@ -168,6 +168,13 @@ def _go_above(arati, gate=None) -> None:
     arati.use_camera('forward')
     arati.set_model(SAUVC_MODEL)
     arati.set_classes(SAUVC_DRUM_CLASS)
+
+    def along_the_course():
+        """The bow as it went through the gate: the mat lies that way, and metres are counted so."""
+        if gate is not None:
+            turn_by(arati, gate.heading_deg - arati.held_heading())
+    if not arati.where(SAUVC_DRUM_CLASS).known:
+        along_the_course()
     for how, seconds in (('last_seen', 20), ('look', 40), ('last_seen', 40)):
         if arati.search(SAUVC_DRUM_CLASS, how=how, seconds=seconds):
             if arati.vision.over(SAUVC_DRUM_CLASS):
@@ -179,6 +186,7 @@ def _go_above(arati, gate=None) -> None:
         return
     forward, right = gone_from(arati, gate)
     arati.note(_TASK, 'not found ahead: looking down from where the mat should be', success=False)
+    along_the_course()                              # 38 degrees off it, 9 m to the right were 5.5 m ahead, into the wall (simulated, 2026-12-26)
     if abs(SAUVC_DRUM_RIGHT_M - right) > 0.3:
         swim(arati, SAUVC_DRUM_RIGHT_M - right, axis='sway')
     go_on(arati, max(0.0, SAUVC_DRUM_AHEAD_M - forward))

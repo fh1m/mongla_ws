@@ -12160,3 +12160,7 @@ What is left is mostly a first range 1 to 2 m out along the right direction, whi
 **The arenas after the fixes of section 174**: 10, 11 and 12, never flown before: 188.6, 189.6 and 184.9 points in 305, 271 and 427 s; 5 again: 158.5 (the ball was held 4 cm off the drum's middle).
 All but the 20 points for coming up inside the Surfacing Square.
 
+**Harder water** (the same missions, 2026-12-26): arena 7 under a clear sky 188.7 points, as good as in the arena's own light. Arena 8 in a deeper blue: 62, for a fault of the mission and not of the
+light: `KeepClear` stopped its own leg, asked again a moment later, got no, and took the stop for somebody's abort. Arena 2, surveyed: the drum stood on the edge of the picture for 12 s and the search stopped there, so
+the board was never told of it; then the blind way to the mat was swum 38 degrees off the course, into the wall. All three are fixed, each with a test that fails without it.
+

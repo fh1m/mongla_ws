@@ -89,6 +89,11 @@ class Hull(SearchMixin):
     def set_classes(self, names, node):
         self.asked.append(names)
 
+    def where_offset(self, name, camera=None):
+        n, e = self.things[name]
+        off = math.degrees(math.atan2(e - self.e, n - self.n)) - self.yaw
+        return math.remainder(off, 360) / self.HALF if self._in_view(n, e) else None
+
     def around(self, name, marked=None):
         return [t for t in self.known if t.name == name]
 
@@ -103,6 +108,21 @@ def test_a_look_round_finds_it_wherever_it_stands_and_stops_there(monkeypatch, b
     assert hull.search('flare_red')
     assert abs(math.remainder(bearing - hull.yaw, 360)) < hull.HALF + 1, 'it went on past it'
     assert hull.t < 30 and not hull.tells and hull.client._interrupt_check is None
+
+
+@pytest.mark.parametrize('bearing', [55, -55, 100, 28, -28])
+def test_what_peeks_into_the_picture_is_turned_to_until_all_of_it_is_there(monkeypatch, bearing):
+    b = math.radians(bearing)
+    hull = Hull({'drum_blue': (4 * math.cos(b), 4 * math.sin(b))}, monkeypatch)
+    assert hull.search('drum_blue') and abs(hull.where_offset('drum_blue')) < 0.6
+    ahead = Hull({'drum_blue': (4.0, 0.5)}, monkeypatch)
+    assert ahead.search('drum_blue') and not any(w[0] == 'turn' for w in ahead.did), 'well in it, and the hull stands still'
+
+
+def test_the_camera_below_turns_nothing(monkeypatch):
+    hull = Hull({'drum_blue': (2.0, 1.0)}, monkeypatch)
+    hull.turn_until_whole('drum_blue', 'downward')
+    assert not hull.did
 
 
 def test_what_is_not_there_is_given_up_in_time_facing_where_it_began(monkeypatch):
@@ -129,7 +149,7 @@ def test_last_seen_turns_to_what_is_remembered_and_says_when_nothing_is(monkeypa
     hull = Hull({'flare_red': (0, 3)}, monkeypatch)
     assert not hull.search('flare_red', how='last_seen') and hull.did == ['pause']
     hull.known = [Stands('flare_red', 0.0, 3.0, .1, 9.0, 40, '', 1, 0.0, 3.0)]
-    assert hull.search('flare_red', how='last_seen') and hull.did[-2:] == [('turn', 90), 'pause']
+    assert hull.search('flare_red', how='last_seen') and hull.did[-4:] == [('turn', 90), 'pause', ('turn', 17), 'pause'], 'there, and on until all of it is in'
 
 
 def test_last_seen_swims_there_when_it_is_too_far_to_be_seen_from_here(monkeypatch):

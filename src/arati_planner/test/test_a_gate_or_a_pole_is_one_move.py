@@ -58,7 +58,13 @@ class Hull:
         return ['a place'] if self.sees or self.known else []
 
     def remembered(self, name):
-        return ['a place'] if self.sees or self.known else []
+        return [] if self.cut else ['a place'] if self.sees or self.known else []
+
+    cut = False             # it is in the picture, but the picture cuts it off: nobody can say where it stands
+
+    def turn_until_whole(self, name, cam):
+        self.sent.append('turn until whole')
+        self.cut = False
 
     def search(self, name, how, seconds, camera):
         self.sent.append(('search', how))
@@ -230,3 +236,13 @@ def test_on_the_way_into_one_flare_the_others_are_gone_round(vision):
     v.touch('flare_blue', back=0)                       # the red one is done with: it need not be gone round
     v.through('final_gate')
     assert kept == [['flare_blue', 'flare_yellow'], ['flare_yellow'], []]
+
+
+def test_what_the_picture_cuts_off_is_turned_to_before_the_board_is_sent_to_it():
+    hull = Hull()
+    hull.cut = True
+    assert _VisionDSL(hull).over('drum_blue')
+    moves = [m for m in hull.sent if m == 'turn until whole' or isinstance(m, tuple)]
+    assert moves[0] == 'turn until whole' and len(moves) == 2
+    hull = Hull()
+    assert _VisionDSL(hull).over('drum_blue') and 'turn until whole' not in hull.sent

@@ -198,6 +198,7 @@ A command never searches by itself. Say so, or search first:
 | `arati.search('gate')` | on the spot: 60 degrees to both sides, then all the way round, in 21 s |
 | `how='forward'` | swims ahead. `'left'` and `'right'` slide. `'last_seen'` turns to where it was last seen, or where the pool's map has it, swims to 2 m from there and looks round |
 | `seconds=30` | after that it stops and answers False |
+| at the edge | what the picture cuts off has no place yet: `'look'` and `'last_seen'` turn on until all of it is in, and so does a vision command that comes after any other way |
 | `arati.vision.touch('flare_red', search='look')` | the same, inside a command that did not find its thing |
 
 ```python
