@@ -1,0 +1,11 @@
+question: Does YOLO26 find more than YOLOv8 at the same size, on pools neither has seen?
+why: The Hailo compiler takes both, and the chip runs both fast enough. Every later run is built on the one chosen here.
+pack: packs/v4
+share: 0.25              # the same quarter of every source for every arm: enough to rank families, not to finish one
+seeds: [0, 1]
+same:
+  epochs: 6
+  warmup_epochs: 1.0     # of six, three would be most of the learning
+arms:
+  v8s: {weights: yolov8s.pt}
+  v26s: {weights: yolo26s.pt}

@@ -38,6 +38,8 @@ cannot decide goes to `review.py`, where a person judges each prop once, not onc
 | `recipes.yaml`, `train.py` | the settings, each recipe asking one question; one training after another |
 | `water.py` | the same picture in another pool's water, for a recipe that asks for it |
 | `sets.yaml`, `judge.py` | the exam: real pools no model saw. AP, props found, false boxes a picture, the orange flare told from the others |
+| `exam.py`, `audit.py` | the exam's lock, and a page of every label the models dispute, to be settled by looking |
+| `trial.py`, `trials/` | a fair comparison of two settings, or none |
 | `chip.py` | the exam in the Hailo-8's 8 bits, on this machine, with no chip |
 | `hue.py` | which colour a flare or a drum is. The detector only finds it |
 | `from_run.py` | a recorded run (Recording tab: `training`) as pictures, each with depth, lean, turn rates, motors, speeds, boxes, the map and the mission's line at that instant |
@@ -50,6 +52,30 @@ The curve of a run is measured on pictures like the ones it learnt from, and fla
 compares models. An exam set is never trained on, not even a copy of one of its pictures from another
 team's set; the packer checks. When a model is chosen, a last run may take the exam sets in as well: it
 cannot be judged any more, and should be the better for them.
+
+## Rules, each broken once
+
+These cost results in December 2026. `trial.py` and `judge.py` refuse most of them now; `--self-test` breaks each and sees it refused.
+
+| what happened | the rule |
+|---|---|
+| YOLO26 was "compared" with a YOLOv8 that had a head start of five passes | one difference an arm, the same start, the same passes, two seeds, the arms taking turns |
+| `optimizer: auto` took AdamW for one length of run and MuSGD for another | nothing is left on `auto` |
+| 123 exam pictures wore the labels of other pictures, and every score was wrong | the exam is audited by looking (`audit.py`), then locked (`exam.lock`): a score says which exam it was sat on |
+| 0.01 AP was called better | a score has a range: whole scenes are drawn again, not pictures, and models are compared on the same scenes |
+| the "best" weights were judged, picked by pictures out of the films it learnt from | the last weights are judged |
+| one picture in ten called empty held a prop | a set is gone through by `fill.py` before anything learns from it, and what it cannot settle is left out |
+
+**The first trial by these rules** (`trials/family.yaml`, exam 88402235ff): YOLO26s is worse than YOLOv8s by 0.029 AP (0.010 to 0.049), by the same amount with both seeds.
+Until then it had looked like a tie. A better answer is a new trial, not a feeling.
+
+A trial: write the question and the arms in `trials/NAME.yaml`, then
+
+```bash
+training/trial.py NAME --check        # is it fair?
+training/trial.py NAME                # hours; it can be stopped and goes on where it was
+training/trial.py NAME --verdict
+```
 
 Two habits that cost a day each: check what a class **shows** before mapping its name, and check that a
 label file holds boxes: teams mix boxes and outlines, and an outline read as a box is a wrong box.

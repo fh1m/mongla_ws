@@ -97,7 +97,7 @@ def train(name: str, book: dict, pack: pathlib.Path, resume: bool) -> pathlib.Pa
         if resume and last.exists():
             net.train(resume=True, **how)
         else:
-            net.train(data=str(pack / 'data.yaml'), project=str(folder.parent), name=name, exist_ok=True, plots=True, **how, **settings)
+            net.train(data=str(pack if pack.suffix == '.yaml' else pack / 'data.yaml'), project=str(folder.parent), name=name, exist_ok=True, plots=True, **how, **settings)
     except BaseException as e:
         note(folder, state='failed', why_failed=f'{type(e).__name__}: {e}'[:300])
         raise

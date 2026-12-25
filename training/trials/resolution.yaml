@@ -1,0 +1,13 @@
+question: Does training at 960 px find more far props than at 640?
+why: At 640 a third of the far ones are found. The model of today run at 960 found 38 % of them instead of 32, and lost near ones it had never seen so big.
+pack: packs/v4
+share: 0.15
+seeds: [0, 1]
+same:
+  weights: yolov8s.pt
+  epochs: 6
+  warmup_epochs: 1.0
+  batch: 8               # what 960 px leaves room for on 6 GB, so both have it
+arms:
+  px640: {imgsz: 640}
+  px960: {imgsz: 960}

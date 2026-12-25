@@ -4,6 +4,7 @@
     training/pack.py --out ~/arati_data/training/packs/v1            # 640 px
     training/pack.py --out ... --size 960 --apart 40
     training/pack.py --out ... --day ~/arati_data/datasets/labelled/today      # this morning's film, in minutes
+    training/pack.py --out .../v5 --like .../v4 --size 1280     # the same pictures and labels, at the camera's own size
     training/pack.py --self-test
 
 Published sets are films cut into pictures, and teams copy each other's: of 44 448 pictures 28 % were
@@ -19,6 +20,7 @@ import json
 import multiprocessing
 import pathlib
 import random
+import shutil
 import sys
 import tempfile
 
@@ -27,6 +29,9 @@ import numpy as np
 import yaml
 
 from common import DATA, HERE, boxes, label_of, pictures
+
+
+SAME_PICTURE = 6         # of 256 bits: what a second round of JPEG changes
 
 
 def fingerprint(picture) -> np.ndarray:
@@ -114,8 +119,8 @@ def with_day(sources: dict, folder: pathlib.Path, classes, times=2) -> dict:
 
 
 def exams() -> list:
-    from judge import exam_pictures
-    return [p for s in yaml.safe_load((HERE / 'sets.yaml').read_text())['judged'].values() for p in exam_pictures(s)]
+    from exam import pictures_of
+    return [p for s in yaml.safe_load((HERE / 'sets.yaml').read_text())['judged'].values() for _, p in pictures_of(s)]
 
 
 def pack(mix: dict, out: pathlib.Path, size: int, apart: int, workers: int, sources=None, judged=()) -> dict:
@@ -166,6 +171,63 @@ def pack(mix: dict, out: pathlib.Path, size: int, apart: int, workers: int, sour
     return report
 
 
+def _print_of(job):
+    """The fingerprint a picture had when it was packed at `size`."""
+    path, size = job
+    cv2.setNumThreads(1)
+    frame = cv2.imread(str(path))
+    if frame is None:
+        return None
+    k = size / max(frame.shape[:2])
+    return np.packbits(fingerprint(cv2.resize(frame, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1.0 else frame) > 0)
+
+
+def _bigger(job):
+    path, out, size = job
+    cv2.setNumThreads(1)
+    frame = cv2.imread(str(path))
+    k = size / max(frame.shape[:2])
+    if k < 1.0:
+        frame = cv2.resize(frame, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+    cv2.imwrite(str(out), frame, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    return max(frame.shape[:2])
+
+
+def again(like: pathlib.Path, out: pathlib.Path, size: int, workers: int, sources=None) -> dict:
+    """`like` once more with its pictures bigger, and the labels it has now: what was filled in and taken out since it was
+    packed stays so. A picture is found again by what it looks like, not by its number."""
+    was = json.loads((like / 'pack.json').read_text())['size']
+    mix = yaml.safe_load((HERE / 'mix.yaml').read_text())
+    sources = sources or listed(mix)
+    for part in ('train', 'val'):
+        (out / 'images' / part).mkdir(parents=True)
+    shutil.copytree(like / 'labels', out / 'labels', ignore=shutil.ignore_patterns('*.cache'))
+    report = {}
+    with multiprocessing.get_context('spawn').Pool(workers) as pool:
+        for name, (found, _, _) in sources.items():
+            mine = [p for part in ('train', 'val') for p in sorted((like / 'images' / part).glob(f'{name}_[0-9][0-9][0-9][0-9][0-9][0-9].jpg'))]
+            if not mine:
+                continue
+            paths = [p for _, p in found]
+            theirs = pool.map(_print_of, [(p, was) for p in paths], 16)
+            paths, bank = zip(*[(p, b) for p, b in zip(paths, theirs) if b is not None])
+            bank, jobs, small = np.array(bank), [], 0
+            for p, b in zip(mine, pool.map(_print_of, [(p, was) for p in mine], 16)):
+                d, k = cv2.batchDistance(b[None], bank, cv2.CV_32S, normType=cv2.NORM_HAMMING, K=1)
+                to = out / 'images' / p.parent.name / p.name
+                if d[0, 0] <= SAME_PICTURE:
+                    jobs.append((paths[int(k[0, 0])], to, size))
+                else:
+                    small += 1
+                    shutil.copy(p, to)
+            sizes = pool.map(_bigger, jobs, 16)
+            report[name] = dict(kept=len(mine), found_again=len(jobs), left_small=small, px=int(np.median(sizes)) if sizes else was)
+            print(name, report[name], flush=True)
+    shutil.copy(like / 'data.yaml', out / 'data.yaml')
+    (out / 'pack.json').write_text(json.dumps(dict(size=size, like=str(like), sources=report), indent=1))
+    return report
+
+
 def self_test() -> int:
     rng = np.random.default_rng(0)
     with tempfile.TemporaryDirectory() as td:
@@ -190,6 +252,12 @@ def self_test() -> int:
         rows = next((td / 'out/labels/train').iterdir()).read_text().splitlines()
         good = (got['kept'], got['near_copies'], frame.shape[1]) == (2, 2, 640) and rows == [
             '1 0.500000 0.500000 0.200000 0.200000', '0 0.200000 0.300000 0.200000 0.400000']
+        label = next((td / 'out/labels/train').iterdir())
+        label.write_text('0 .5 .5 .1 .1\n')                                             # put right since it was packed
+        more = again(td / 'out', td / 'big', 1200, 1, {'a': (found, [], None)})['a']
+        wide = [cv2.imread(str(p)).shape[1] for p in (td / 'big/images/train').iterdir()]
+        good = good and more == dict(kept=2, found_again=2, left_small=0, px=1200) and wide == [1200, 1200] and (
+            td / 'big/labels/train' / label.name).read_text() == label.read_text()
     print('self-test', 'ok' if good else f'FAIL {got}')
     return 0 if good else 1
 
@@ -202,12 +270,16 @@ def main() -> int:
     ap.add_argument('--size', type=int, default=640, help='the longer side, in pixels')
     ap.add_argument('--apart', type=int, default=28, help='fingerprint bits two pictures must differ by, of 256')
     ap.add_argument('--workers', type=int, default=4)
+    ap.add_argument('--like', type=pathlib.Path, help='a set to make once more at --size, with the labels it has now')
     ap.add_argument('--self-test', action='store_true')
     a = ap.parse_args()
     if a.self_test:
         return self_test()
     if not a.out:
         ap.error('--out is needed')
+    if a.like:
+        again(a.like.expanduser(), pathlib.Path(a.out).expanduser(), a.size, a.workers)
+        return 0
     mix = yaml.safe_load(pathlib.Path(a.mix).read_text())
     sources = listed(mix)
     if a.day:
