@@ -17,6 +17,10 @@ from . import srot_protocol as sp
 from ..channel import channel_number
 
 
+# After so long a motor is up to speed and the reading is of this test, not of the standstill before it. Read back at 5 Hz.
+SPUN_UP_S = 0.6
+TURNS_RPM = 50              # `thruster_stalled`'s own bar
+
 class SrotBench:
     """The bench part of `SrotFC` (see the module docstring)."""
 
@@ -82,7 +86,12 @@ class SrotBench:
         thruster can run past us.
 
         Returns (ok, reason). ARMED is required and refused messages come back
-        as the board's own text.
+        as the board's own text. The reason says what speed the board read off
+        this motor meanwhile; a motor whose ESC answers and that did not turn
+        is a failure. Which way it turned is for the operator to see: the
+        board sends signed speeds (ESC_STATUS) only while every motor of the
+        four has a direction, and here three stand still. With no speed read
+        at all, as from an ESC without Bluejay, nobody but them saw it turn.
 
         Props off, or the vehicle restrained. This turns a thruster.
         """
@@ -114,7 +123,7 @@ class SrotBench:
         period = 1.0 / sp.MOTOR_TEST_KEEPALIVE_HZ
         deadline = time.monotonic() + max(0.0, float(seconds))
         next_t = begun = time.monotonic()
-        sent = 0
+        sent, read = 0, []
         while time.monotonic() < deadline:
             if abort_fn is not None and abort_fn():
                 return False, f'motor test aborted after {sent} keep-alives'
@@ -137,6 +146,10 @@ class SrotBench:
             # would also eat the caller's requested duration: waiting a
             # second for an ACK that never comes turned a 1 s test into one
             # keep-alive, which the board expires.
+            if time.monotonic() - begun >= SPUN_UP_S:
+                rpm = self.telemetry().rpm or ()
+                if len(rpm) >= n and rpm[n - 1] is not None:
+                    read.append(abs(rpm[n - 1]))
             ack = self._ack_for(sp.CMD_DO_MOTOR_TEST, since=begun)
             if ack is not None:
                 res = int(ack.result)
@@ -145,8 +158,13 @@ class SrotBench:
                     return False, (f'motor test refused: '
                                    f'{sp.ACK_NAMES.get(res, res)}'
                                    + (f' ({st})' if st else ''))
-        return True, (f'motor {n} tested at {pct:.0f}% for {seconds:.1f}s '
-                      f'({sent} keep-alives); keep-alives stopped')
+        said = f'motor {n} asked for {pct:.0f}% for {seconds:.1f}s ({sent} keep-alives); '
+        if not read:
+            return True, said + 'NO SPEED was read off it: only your eyes can say whether it turned'
+        most = max(read)
+        if pct and most < TURNS_RPM:
+            return False, said + f'it DID NOT TURN ({most} rpm at the most in {len(read)} readings)'
+        return True, said + (f'it turned at {most} rpm; which way, see for yourself' if pct else f'{most} rpm read')
 
     # ------------------------------------------------------------------ #
     #  MOTOR_DETECT -- GATE 0, behind an operator confirmation            #

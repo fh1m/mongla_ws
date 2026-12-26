@@ -200,3 +200,27 @@ def test_nothing_is_sent_after_an_abort_either():
     n_at_return = len(_tests(fc))
     time.sleep(1.0)
     assert len(_tests(fc)) == n_at_return
+
+
+@pytest.mark.parametrize('pct, rpm, ok, says', [
+    (20, 1240, True, 'it turned at 1240 rpm'), (-20, 900, True, 'it turned at 900 rpm'), (20, 0, False, 'DID NOT TURN'),
+    (20, None, True, 'NO SPEED'), (0, 0, True, '0 rpm read')])
+def test_it_says_whether_the_motor_turned(pct, rpm, ok, says):
+    """Accepted by the board and never turning, it was "tested"."""
+    fc = _fc()
+    fc.telemetry = lambda: SimpleNamespace(rpm=(None, None, rpm, 7000, None, None, None, None))
+    got, reason = fc.motor_test(3, pct, 0.9)
+    assert got is ok and says in reason and '7000' not in reason
+
+
+def test_what_was_read_before_it_was_up_to_speed_does_not_count():
+    fc, began = _fc(), time.monotonic()
+    fc.telemetry = lambda: SimpleNamespace(rpm=(0 if time.monotonic() - began < 0.5 else 800,) * 8)
+    assert 'it turned at 800 rpm' in fc.motor_test(1, 20, 0.9)[1]
+
+
+def test_a_board_that_tells_no_speeds_is_no_failure():
+    fc = _fc()
+    fc.telemetry = lambda: SimpleNamespace(rpm=None)
+    ok, reason = fc.motor_test(2, 20, 0.9)
+    assert ok and 'NO SPEED' in reason
