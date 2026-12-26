@@ -250,6 +250,7 @@ is how `recommend()` happened.
 - [177. A lane line that is a flare (2026-12-26)](#177-a-lane-line-that-is-a-flare-2026-12-26)
 - [178. The detector of the finals: `sauvc_v8s` (2026-12-26)](#178-the-detector-of-the-finals-sauvc_v8s-2026-12-26)
 - [179. A range from two eyes, beside the range of a box's size (2026-12-26, simulated)](#179-a-range-from-two-eyes-beside-the-range-of-a-boxs-size-2026-12-26-simulated)
+- [180. Two things that were not worth their cost: 960 pixels, and a model of the whole drum set (2026-12-26)](#180-two-things-that-were-not-worth-their-cost-960-pixels-and-a-model-of-the-whole-drum-set-2026-12-26)
 <!-- contents:end -->
 
 ---
@@ -12287,3 +12288,20 @@ So where the two disagree by more than twice their sigmas the eyes are taken, el
 The points did not move (187.9 and 187.7 against 187.8 with one eye): on this arena the map's many looks already held.
 
 Not measured: a real pair. Durbin has no calibration and its pictures are not proved to be of one instant at 120 Hz, so `stereo:=` is empty on the vehicle and the node refuses to start without the file. Its cost on Kutum is not measured either.
+
+## 180. Two things that were not worth their cost: 960 pixels, and a model of the whole drum set (2026-12-26)
+
+**960 px finds no more than 640.** `training/trial.py resolution`: YOLOv8s, a seventh of pack v4, 6 passes, two seeds each, each judged at its own size: AP -0.012 (-0.045 to +0.013; by seed -0.028, +0.005). Far props, the reason for asking: 23 and 31 % found against 29 and 34 %. It costs
+the chip more than twice the work, so 640 stays. The first verdict printed was +0.005 for both seeds: the tool held seed 1 against itself twice and never counted seed 0. Fixed, with a check in its self-test that fails without it.
+
+**The drums with their mat as one thing are seen less far than one drum of them.** YOLOv8n of one class, 30 passes on 2540 pictures of the set and 9646 without a drum; bar 0.45. On pictures never trained on: 98 % of 161 sets in two unseen pools, 97 % of 319 in another team's film of
+the arena, a box made up in 0.8 % of 800. But in every one of those `sauvc_v8s` sees a drum too. Drawn pictures, 24 a cell, by distance to the mat's middle, the set / any drum:
+
+| | 3 to 6 m | 6 to 9 | 9 to 12 | 12 to 16 |
+|---|---|---|---|---|
+| the arena's water | 96 / 100 % | 100 / 100 | 83 / 100 | 21 / 96 |
+| deep blue | 88 / 96 | 79 / 100 | 29 / 100 | 4 / 100 |
+| dim and murky (`roofed`) | 96 / 100 | 96 / 92 | 46 / 21 | 0 / 0 |
+
+It is ahead in dim water at 9 to 12 m only, where four flights of four got to the blue drum without it. So it is not on main: branch `feat/the-drums-as-one` holds the step, the place of a thing by the floor it lies on (within 15 % from 7 to 14 m) and its tests; the model and its
+scripts are in `~/arati_data/training/drum_set`. Take it up if a real pool is so murky that no drum is seen from the flares.

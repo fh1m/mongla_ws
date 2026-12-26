@@ -148,13 +148,18 @@ def run(name: str, plan: dict) -> int:
     return verdict(name, plan)
 
 
+def pairs_of(name: str, plan: dict, other: str, first: str) -> list:
+    """The two arms' models of each seed. Written out at once: left to be made later, every pair was the last seed's, and seed 0 of two
+    trials was never counted (2026-12-26)."""
+    return [tuple(str(RUNS / 'runs' / f'{name}__{arm}__{s}' / 'weights/last.pt') for arm in (other, first)) for s in plan['seeds']]
+
+
 def verdict(name: str, plan: dict) -> int:
     from judge import against
     first, *others = plan['arms']
     for other in others:
-        pairs = [(RUNS / 'runs' / f'{name}__{a}__{s}' / 'weights/last.pt' for a in (other, first)) for s in plan['seeds']]
         sizes = tuple(int(settings_of(plan, a)['imgsz']) for a in (other, first))
-        print(f'{other} against {first}: ' + against([tuple(map(str, p)) for p in pairs], sizes))
+        print(f'{other} against {first}: ' + against(pairs_of(name, plan, other, first), sizes))
     return 0
 
 
@@ -172,6 +177,8 @@ def self_test() -> int:
         bad.append(f'refused a fair one: {faults(good)}')
     if turns(good) != [('a', 0), ('b', 0), ('b', 1), ('a', 1)]:
         bad.append('the arms do not take turns')
+    if [[pathlib.Path(m).parts[-3] for m in p] for p in pairs_of('t', good, 'b', 'a')] != [['t__b__0', 't__a__0'], ['t__b__1', 't__a__1']]:
+        bad.append('a seed is not held against itself')
     print('self-test', 'ok' if not bad else f'FAIL: not refused: {bad}')
     return bool(bad)
 
