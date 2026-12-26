@@ -248,6 +248,7 @@ is how `recommend()` happened.
 - [175. What a flare is called, and what the map makes of it (2026-12-26)](#175-what-a-flare-is-called-and-what-the-map-makes-of-it-2026-12-26)
 - [176. A colour reader that can say none (2026-12-26)](#176-a-colour-reader-that-can-say-none-2026-12-26)
 - [177. A lane line that is a flare (2026-12-26)](#177-a-lane-line-that-is-a-flare-2026-12-26)
+- [178. The detector of the finals: `sauvc_v8s` (2026-12-26)](#178-the-detector-of-the-finals-sauvc_v8s-2026-12-26)
 <!-- contents:end -->
 
 ---
@@ -12235,4 +12236,32 @@ In the arena's own water, never flown before: 13, 14 and 15 at 187.1, 109.2 and 
 **The hard waters with the gate and the square measured** (2026-12-26): arena 9 in green water 10, then 5, now **187.3** points; arena 6 in the dim murky pool 47, then 5, now **142.0** (the blue drum was not found there, and a wall was touched
 looking for it). Arena 19, never flown before, under a clear sky and in 7 cm/s of current: 186.5; it came up 1.7 m from the middle of the square after 375 s. Arena 2 on the code of 05:33: 208.6.
 In green water the board gave the square up 3.8 m short, its doubt past a metre and no camera to end it: the mission swims the rest as a measured leg now.
+
+## 178. The detector of the finals: `sauvc_v8s` (2026-12-26)
+
+YOLOv8s at 640 px, trained on pack v4 (72 146 pictures) for 16 passes, 10 h on an RTX 2060; the colours by a reader beside it (section 176). Files: `.pt`, `.hef` (Hailo-8, one context, 9.4 MB), `.yaml`, `_hue.onnx`.
+`final_gate` and `qual_gate`, the three flares, `orange_flare`, both drums; bar 0.51, from the exam.
+
+**Four times the pictures and ten passes more are not told apart by the exam.** Against the same network after 6 passes of a quarter of the pack: AP 0.880 (0.848 to 0.905) against 0.895 (0.875 to 0.910), -0.015 (-0.037 to +0.005) on the
+same draws of scenes, one seed. In 485 pictures drawn in nine waters, bar 0.45, it finds more nearly everywhere:
+
+| found | red flare, 9 to 14 m | yellow | blue | all flares, 2 to 4 m | hanging gate, 9 to 14 m | orange, under 2 m |
+|---|---|---|---|---|---|---|
+| a quarter, 6 passes | 74 % | 79 | 57 | 25 of 36 | 45 | 5 of 6 |
+| all of it, 16 | 91 | 95 | 79 | 34 of 36 | 80 | 0 of 6 |
+
+And in flight, one flight each, the vehicle's code the same but for the last few fixes:
+
+| arena | the smaller | this one |
+|---|---|---|
+| 14 | 109.2 (the lane line, before its fix) | 189.0 |
+| 8, deep blue | 127.6 | 189.9 |
+| 9, green, no map | 103.3 | 103.0 |
+| 16, surveyed | 175.6 (the ball held, before its fix) | 206.4 |
+| 4, surveyed | 187.8 | 187.0 |
+| 20, never flown before | | 188.9 |
+| qualification, three draws | 2 of 2 on both flown | 2 of 2 on all three |
+
+So it is taken for what it finds from afar and in blue water, not for the exam. On the exam's real arena, float, through the chip's own parser: gate AP 0.99, flares 0.96, drums 0.93. The orange flare under 2 m is not found, and by then the map
+has held it for metres.
 

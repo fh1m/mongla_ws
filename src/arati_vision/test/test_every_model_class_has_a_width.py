@@ -76,8 +76,32 @@ def _shipped_classes():
             continue
         names = data.get('names') or {}
         if names:
-            out[stem] = [str(v).strip() for v in names.values()]
+            out[stem] = _heard(data, [str(v).strip() for v in names.values()])
     return out
+
+
+def _heard(side, names):
+    """The names the stack hears of a model: with a colour reader and `calls` they are not the detector's own (`detection/named.py`,
+    whose own list is asked). A bare `flare` is left out: it is one the reader gave no colour, the orange one or a gate's post as likely,
+    and has no size on purpose."""
+    if not side.get('colours') and not side.get('calls'):
+        return names
+    from arati_vision.detection.named import NamedDetector
+
+    class Shapes:
+        def class_names(self):
+            return names
+
+        def update_allowlist(self, _names):
+            pass
+    return [n for n in NamedDetector(Shapes(), None, side.get('calls')).class_names() if n != 'flare']
+
+
+def test_a_model_with_a_colour_reader_is_judged_by_the_names_the_stack_hears():
+    got = _heard({'colours': 'hue.onnx', 'calls': {'gate': ['final_gate', 'qual_gate'], 'flare_orange': 'orange_flare'}},
+                 ['gate', 'flare', 'flare_orange', 'drum', 'ball'])
+    assert set(got) == {'final_gate', 'qual_gate', 'flare_red', 'flare_yellow', 'flare_blue', 'orange_flare', 'drum', 'drum_red', 'drum_blue', 'ball'}
+    assert _heard({}, ['gate']) == ['gate']
 
 
 def _sidecar_texts():
