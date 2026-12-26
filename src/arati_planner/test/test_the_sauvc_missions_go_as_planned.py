@@ -207,3 +207,24 @@ def test_a_surveyed_gate_is_gone_to_by_the_map_and_said_to_be_seen_only_when_it_
     sauvc_navigation.run(pool)
     assert ('through' in pool.sent, 'search' in pool.sent) == (goes, not goes)
     assert [ok for n, _, ok in pool.notes if n == 'gate'] == [seen and goes]
+
+
+@pytest.mark.parametrize('told, sure_m, misses, does', [
+    (False, 0.3, 0, []), (True, 1.5, 0, []),                                        # not on the map, or put there by hand: no way for it
+    (True, 0.3, 0, ['over']), (True, 0.3, 1, ['over', ('yaw_left', 40.0), ('on', 3.8)])])
+def test_the_square_is_gone_to_by_the_map_to_its_end(monkeypatch, told, sure_m, misses, does):
+    """The board gave it up 3.8 m short, as nothing sees it: coming up there is worth nothing, the rest of the way 20 points."""
+    pool = Pool(ALL, misses={'surfacing_square': misses})
+    where = pool.where
+
+    def stands(name, **k):
+        at = where(name, **k)
+        if name == 'surfacing_square':
+            pool.known.add(name) if told else None           # so that the pool's `over` finds it
+            at.told, at.sure_m, at.range_m, at.bearing_deg = told, sure_m, 3.8, -40.0
+        return at
+    pool.where = stands
+    monkeypatch.setattr(sauvc_full, 'go_on', lambda _a, m: pool.calls.append(('on', (m,), {})))
+    sauvc_full.to_the_square(pool)
+    assert [c[0] if c[0] == 'over' else (c[0], round(c[1][0], 1)) for c in pool.calls if c[0] in ('over', 'yaw_left', 'yaw_right', 'on')] == does
+    assert [ok for n, _, ok in pool.notes if n == 'surfacing_square'] == [True] * bool(does)

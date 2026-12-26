@@ -52,7 +52,13 @@ def to_the_square(arati) -> None:
     at = arati.where(SQUARE)
     if at.told and at.sure_m < 1.0:
         res = arati.vision.over(SQUARE, duration=120)
-        arati.note(SQUARE, 'under it, by the map' if res else f'{res.reason}: surfacing here', success=bool(res))
+        if not res:
+            # The board gives a place up when its doubt has grown, for a camera ought to see it by then. None knows the square: it was
+            # given up 3.8 m short of it after 20 (simulated, 2026-12-26), where coming up is worth nothing.
+            at = arati.where(SQUARE)
+            turn_by(arati, at.bearing_deg)
+            go_on(arati, at.range_m)
+        arati.note(SQUARE, 'under it, by the map' if res else f'{res.reason}: the rest of the way measured, by the map')
 
 
 def flares(arati, course) -> int:
