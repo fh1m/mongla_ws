@@ -117,9 +117,11 @@ def quick(monkeypatch):
     def now():
         clock['t'] += 0.02
         return clock['t']
-    monkeypatch.setattr(keep_clear._time, 'monotonic', now)
-    monkeypatch.setattr(swim._time, 'monotonic', now)
-    monkeypatch.setattr(swim._time, 'sleep', lambda s: None)
+    # A clock of these two modules' own: `time.monotonic` itself is the whole process's, and a thread another test had left
+    # running moved it on until a leg was out of time (CI, 2026-12-26).
+    own = NS(monotonic=now, sleep=lambda s: None)
+    monkeypatch.setattr(keep_clear, '_time', own)
+    monkeypatch.setattr(swim, '_time', own)
     monkeypatch.setattr(swim, 'REFUSED_FOR_S', 0.0)
 
 
