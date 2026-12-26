@@ -1990,6 +1990,11 @@ Over 25 mm mosaic 9 to 23 % of the speeds were 20 to 80 cm/s wrong. `bottom-trac
 Checked on two close pictures first (measured-bars 162); now by comparing pairs of many ages, which a wrong tile cannot all fit
 (`flow/still_floor.py`, 164). `test_still_floor.py`.
 
+### B-221: the measured path stood still while the hull glid on blind `REPRODUCED 2026-12-26` **FIXED**
+
+`FlowPath` counted nothing across a gap in the speeds. Over the drums' mat the bottom camera sees one plain colour, and a hull that went blind at 0.4 m/s swam 1.35 m that no path held: every
+place on the map was that much off afterwards. A gap of up to 6 s is bridged with the speeds on either side now, and still said to be blind (measured-bars 181).
+
 ### B-220: `motor_test` said "tested" of a thruster that never turned `REPRODUCED 2026-12-26` **FIXED**
 
 It reported that the board had taken the command, and nothing of the motor: a dead ESC, a loose plug and a good thruster read the same. It says the speed the

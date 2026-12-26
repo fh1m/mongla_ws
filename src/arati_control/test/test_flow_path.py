@@ -1,4 +1,4 @@
-"""The flow path: a known route in, its geometry out, holes said and not bridged."""
+"""The flow path: a known route in, its geometry out, holes bridged and said."""
 import math
 
 from arati_control.flow_path import FlowPath
@@ -46,13 +46,30 @@ def test_an_arc_ends_on_its_circle():
     assert abs(p.length_m - math.pi * r) < 0.02
 
 
-def test_a_gap_is_counted_blind_and_not_bridged():
+def test_a_gap_is_counted_blind_and_bridged_by_the_speeds_beside_it():
     p = FlowPath()
     t, _ = drive(p, 0.0, 2.0, 0.2, 0.0, 0.0)
     drive(p, t + 1.0, 2.0, 0.2, 0.0, 0.0)              # one second unseen
     s = p.summary()
     assert s['holes'] == 1 and abs(s['blind_s'] - (1.0 + 1 / RATE)) < 1e-9
-    assert abs(p.x - 0.8) < 0.01                       # the seen 4 s less two edges
+    assert abs(p.x - 1.0) < 0.01 and abs(s['seen_s'] - 4.0) < 0.1
+
+
+def test_a_glide_that_ends_unseen_is_counted_to_its_end():
+    """The drums' mat: blind at 0.4 m/s, seen again at rest 5 s later. 1.35 m went missing so."""
+    p = FlowPath()
+    t, _ = drive(p, 0.0, 2.0, 0.4, 0.0, 0.0)
+    x = p.x
+    drive(p, t + 5.0, 1.0, 0.0, 0.0, 0.0)
+    assert 0.9 < p.x - x < 1.1
+
+
+def test_a_long_gap_is_not_guessed_at():
+    p = FlowPath()
+    t, _ = drive(p, 0.0, 2.0, 0.4, 0.0, 0.0)
+    x = p.x
+    drive(p, t + 30.0, 1.0, 0.4, 0.0, 0.0)
+    assert p.x - x < 0.5 and p.summary()['blind_s'] > 29
 
 
 def test_repeats_and_nonsense_are_refused():

@@ -11,10 +11,12 @@ it and the filter disagree one of them is wrong.
 Frame: origin where it was last reset, x north and y east (NED), from body FRD
 velocity and the board's yaw (clockwise from north).
 
-It never bridges a gap it did not see. Two samples further apart than `hole_s`
-are not integrated: the time between them is counted as blind, and the path
-says how much of it was blind, because a distance with a hole in it is a lower
-bound and not a measurement.
+A gap is bridged and said. Two samples further apart than `hole_s` count as
+blind time, and what the hull did meanwhile is read off the speeds on either
+side: over the drums' plain mat the camera went blind at 0.4 m/s, the hull
+glid on for 1.35 m, and a path that counted nothing put every drum so far
+wrong. A gap longer than `BRIDGE_S` is not bridged. The path says how much of
+it was blind, because what was read across a hole is no measurement.
 """
 from __future__ import annotations
 
@@ -25,6 +27,9 @@ from dataclasses import dataclass, fields
 # The flow node publishes every accepted interval, 20 to 90 per second when
 # the floor is tracked; 0.3 s without one is a refusal, not a slow frame.
 HOLE_S = 0.3
+# The gaps of 8 flights over the mat, simulated: up to 5.2 s the two speeds beside a gap give the way across it to within 0.19 m, where
+# as much as 1.35 m was lost (measured-bars 181). Longer ones were never seen on the move.
+BRIDGE_S = 6.0
 # The board's ATTITUDE comes at 50 Hz or more: two headings further apart than
 # this do not say what the heading was between them.
 HEADING_GAP_S = 0.1
@@ -128,13 +133,14 @@ class FlowPath:
                 self.blind_s += dt
                 self.holes += 1
             else:
+                self.seen_s += dt
+            if dt <= max(self.hole_s, BRIDGE_S):
                 # The mean of the two velocities over the interval between them.
                 dn = 0.5 * (vn + last[1]) * dt
                 de = 0.5 * (ve + last[2]) * dt
                 self.x += dn
                 self.y += de
                 self.length_m += math.hypot(dn, de)
-                self.seen_s += dt
         self._last = (t, vn, ve)
         self._places.append((t, self.x, self.y))
         self.vx, self.vy = vx, vy
@@ -236,7 +242,7 @@ class Leg:
     blind_s: float
 
     def __str__(self) -> str:
-        seen = (f'blind {self.blind_s:.1f} s, so a lower bound' if self.blind_s >= 0.05
+        seen = (f'blind {self.blind_s:.1f} s, not all of it measured' if self.blind_s >= 0.05
                 else 'seen throughout')
         return (f'{self.forward_m:+.2f} m forward, {self.right_m:+.2f} m right '
                 f'({self.distance_m:.2f} m straight, {self.length_m:.2f} m driven, {seen})')
