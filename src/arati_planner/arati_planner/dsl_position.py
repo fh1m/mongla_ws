@@ -406,7 +406,7 @@ class WhereMixin:
         A `flow_path.Travel`: `vx_mps` and `vy_mps` are the camera's speed now
         (forward, right), `board_vx_mps` and `board_vy_mps` the board's own model;
         `measuring` says whether the camera sees the floor now. A leg with
-        `blind_s` over 0 is a lower bound. Waits for a reading made after the call.
+        `blind_s` over 0 means that not all of it was measured. Waits for a reading made after the call.
         """
         from arati_control.flow_path import Travel
         node = self.client.node

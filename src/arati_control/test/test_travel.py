@@ -59,7 +59,7 @@ def test_a_camera_that_went_quiet_is_a_failure_and_a_lower_bound():
     arati, path, clock = _rig()
     clock[0] = _drive(path, 100.0, 5.0, 0.2, 0.0, 0.0) + 2.0
     r = arati.travel()
-    assert not r.success and 'NOT MEASURING' in r.message and 'lower bound' in r.message
+    assert not r.success and 'NOT MEASURING' in r.message and 'not all of it measured' in r.message
     assert 'camera speed unknown' in r.message
     assert r.final_value == pytest.approx(1.0, abs=0.005)       # what it did see is still said
 

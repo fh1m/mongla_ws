@@ -251,6 +251,7 @@ is how `recommend()` happened.
 - [178. The detector of the finals: `sauvc_v8s` (2026-12-26)](#178-the-detector-of-the-finals-sauvc_v8s-2026-12-26)
 - [179. A range from two eyes, beside the range of a box's size (2026-12-26, simulated)](#179-a-range-from-two-eyes-beside-the-range-of-a-boxs-size-2026-12-26-simulated)
 - [180. Two things that were not worth their cost: 960 pixels, and a model of the whole drum set (2026-12-26)](#180-two-things-that-were-not-worth-their-cost-960-pixels-and-a-model-of-the-whole-drum-set-2026-12-26)
+- [181. What the hull does while its bottom camera is blind (2026-12-26, simulated)](#181-what-the-hull-does-while-its-bottom-camera-is-blind-2026-12-26-simulated)
 <!-- contents:end -->
 
 ---
@@ -12305,3 +12306,19 @@ the arena, a box made up in 0.8 % of 800. But in every one of those `sauvc_v8s` 
 
 It is ahead in dim water at 9 to 12 m only, where four flights of four got to the blue drum without it. So it is not on main: branch `feat/the-drums-as-one` holds the step, the place of a thing by the floor it lies on (within 15 % from 7 to 14 m) and its tests; the model and its
 scripts are in `~/arati_data/training/drum_set`. Take it up if a real pool is so murky that no drum is seen from the flares.
+
+## 181. What the hull does while its bottom camera is blind (2026-12-26, simulated)
+
+Eight swims and holds over the drums' plain mat in dim water (`roofed`, arena 6), every speed and the path of Arati against where the hull was (arati_sim `tools/score_path.py`). Of 592 gaps over 0.3 s, five were on the move:
+
+| blind for | true way | counted before | the speeds beside the gap, meaned: off by |
+|---|---|---|---|
+| 0.4 s | 0.16 m | 0 | 0.01 m |
+| 0.8 | 0.30 | 0 | 0.02 |
+| 0.9 | 0.33 | 0 | 0.05 |
+| 1.4 | 0.50 | 0 | 0.03 |
+| 5.2 | 1.35 | 0 | 0.17 |
+
+So a gap of up to 6 s is bridged (`flow_path.BRIDGE_S`), and still counted as blind, so the map's doubt grows as before. Standing still the bridge costs up to 0.06 m a gap in the mean. The same swim along the drums, blind for some seconds on the way: the path's end 1.09 m off
+before, 0.35 and 0.38 after. What is left is the speed beside a drum, read 15 to 20 % fast because its rim is nearer than the floor. Held over the mat for two minutes the path ended 0.48 m off, 5 % of its speeds more than 3 cm/s wrong.
+The 7 m once seen (svroofed_6, before #913) did not come back in any of them.
