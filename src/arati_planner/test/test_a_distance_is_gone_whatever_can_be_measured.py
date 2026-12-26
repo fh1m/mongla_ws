@@ -58,6 +58,17 @@ def test_a_leg_that_is_stopped_is_asked_for_the_rest(axis, first):
     assert hull.sent == [(axis, -0.8), (axis, -0.5)] and hull.at + hull.right == pytest.approx(-0.8)
 
 
+@pytest.mark.parametrize('metres, axis, verb', [(0.7, 'surge', 'forward'), (-1.4, 'surge', 'back'), (0.7, 'sway', 'right'), (-1.4, 'sway', 'left')])
+def test_a_step_the_board_refuses_goes_by_the_clock_the_same_way(metres, axis, verb):
+    hull, pushed = _Hull([(0.0, R.DENIED)] * 99), []
+    for name in ('forward', 'back', 'right', 'left'):
+        setattr(hull, f'move_{name}', lambda seconds, gain, name=name: pushed.append((name, seconds * swim.clock_mps(gain))))
+    assert swim.nudge(hull, metres, 0.2, axis, wait=False) is False
+    assert pushed == [(verb, pytest.approx(abs(metres)))] and len(hull.sent) == 1
+    hull = _Hull()
+    assert swim.nudge(hull, metres, 0.2, axis) is True and hull.at + hull.right == pytest.approx(metres)
+
+
 def test_a_cancel_is_not_argued_with():
     with pytest.raises(MoveFailed):
         swim.swim(_Hull([(0.2, R.ABORTED)]), 2.0)
