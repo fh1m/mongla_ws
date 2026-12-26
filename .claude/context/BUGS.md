@@ -2354,3 +2354,12 @@ through the real manager. Each is now an if/else with one call per severity;
 
 Tests: `test_the_board_is_asked_again.py`, `test_lost_stream_rates_are_asked_for_again.py`.
 None of it has run on a board.
+
+### B-222: the board's hull model was mixed in while the camera worked `REPRODUCED 2026-12-26` **FIXED**
+
+Every hold, measured leg and flight to a thing on a board that had learnt its hull (firmware 31, and since 21 whenever the model was trusted). `fused_distance.h` called the camera silent when its last sample was over 250 ms old. Arati's
+samples are 130 to 200 ms old when they come, every 70 ms: just before the next one the last is 270 ms old with nothing missing. So the model was taken in once for every camera sample (403 against 403 on one leg), 2.1 to 2.4 cm/s wrong and
+claiming 0.4 to 0.8, and it outvoted the camera. The leg's place was 15 cm out at the 95th percentile with a perfect camera; the filter's own code, fed the same tape without the model, was 0.6 cm out.
+
+**Fix:** the gap begins at 340 ms, two samples missing (firmware 32). Found by recording the filter's inputs with the truth beside them and replaying them (measured-bars 182). What hid it: every test of a leg started on a hull that had
+learnt nothing yet, where the model never speaks.

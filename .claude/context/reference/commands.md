@@ -4,7 +4,7 @@
 > `python3 tools/ci/gen_reference.py`. A test fails if it has drifted from the source.
 > Every row below was read out of the file named beside it, never written from memory.
 
-**32 verbs.** On the SROT board **14** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
+**33 verbs.** On the SROT board **15** run as one `SROT_MOVE` primitive, which the board runs *and brakes* itself; the rest are host-side loops or single messages.
 
 ## 1. Verbs — `arati_control/commands.py`
 
@@ -17,6 +17,7 @@
 | `disarm` | `timeout` | `timeout=20.0` | host | Disarm and confirm it took on the board's HEARTBEAT. Signals abort first, so a running verb stops. |
 | `drive` | `surge`, `sway`, `heave`, `yaw_rate`, `duration`, `gain`, `keep_mode`, `pitch`, `roll` | `surge=0.0`, `sway=0.0`, `heave=0.0`, `yaw_rate=0.0`, `gain=30.0`, `keep_mode=False`, `pitch=0.0`, `roll=0.0` | host | One compound leg: surge, sway, heave and yaw_rate (each -1..1 of the gain cap, unset = 0) in one MANUAL_CONTROL frame for a lease of `duration` s (at most 10). Enters DEPTH_HOLD itself, where heave moves the depth target; keep_mode=true stays in STABILIZE, where heave is open-loop thrust. Never leaves SURFACE; ends neutral; stops if the mode is lost. pitch and roll (-1..1 of the board's lean limit, not of the gain) are held as an angle, and refused unless the board says it reads them (MC_EXT). |
 | `fire` | `fire_channel` | `fire_channel=0.0` | host | Activate payload BOARD channel N (1..16) -- the same n as SERVO{n}_ROLE, no host-side map. The board decides: a SWITCH channel fires, a PWM/SERVO channel is REFUSED (it is the on-board arm). `arati_manager connect` lists which is which. |
+| `follow` | `way`, `speed_mps`, `timeout`, `target`, `bow`, `avoid` | `speed_mps=0.3`, `timeout=120.0`, `bow=along`, `avoid=False` | on the board | Swim a line. way is the name of one drawn on the pool map, or its points in metres from the hull: "3,0 5,2 8,2" (ahead,right; then depth, heading and @speed when wanted). One smooth curve through all of them, closed on the camera by the board. bow: along the line, hold (as it points now) or points (as each says). target: a depth for the whole line, negative below the surface. It is swum as drawn; avoid=true goes round what must not be touched. Needs firmware revision 32, DEPTH_HOLD or POS_HOLD, and fresh downward flow. |
 | `go_to` | `x_m`, `y_m`, `tolerance_m`, `duration`, `gain`, `keep_mode` | `tolerance_m=0.5`, `duration=60.0`, `gain=30.0`, `keep_mode=False` | host | Drive to pool point (x_m, y_m) on the localization estimate: surge and sway with depth and heading held by the board; enters POS_HOLD itself (DEPTH_HOLD without fresh flow) unless keep_mode. Refused before anything moves unless localization is usable and its sigma is within tolerance_m; stops if it goes bad or motion reads blocked. final_value = metres left. |
 | `go_to_seen` | `target_class`, `axes`, `target`, `speed_mps`, `timeout` | `axes=aside`, `target=0.0`, `speed_mps=0.3`, `timeout=30.0` | on the board | Fly to where target_class stands, as the board keeps it from every camera that saw it: axes turn (bow to it), aside (swim sideways until it is dead ahead), ahead (stop target metres short of it; below zero, go that far past it, into a flare or through a gate), or turn,ahead / aside,ahead. The board closes the loop on the place, not on the picture, so a bow that swings and a late or missing picture do not move the hull. Needs firmware revision 27, DEPTH_HOLD or POS_HOLD, and fresh downward flow except to turn. |
 | `head` | — | — | host | Read current heading (degrees) at execution time. Result is in final_value. Also works as a magic value in other CLI commands: --target head resolves to the live heading the moment the command runs. |
@@ -358,6 +359,7 @@ Run with `ros2 run arati_planner mission <name>`. A model marked *not shipped* i
 | `demo_move_see` | minimal open-loop + vision demo (two-verb). | — | `move_back`, `move_forward`, `set_depth`, `yaw_left` |
 | `demo_pursue` | torpedo-style approach using align() then move(). | — | `move_back`, `move_forward`, `set_depth`, `stop`, `yaw_right` |
 | `demo_square` | the classic shakedown mission. | — | `move_forward`, `pause`, `set_depth`, `yaw_right` |
+| `line_check` | how true a line is swum: a loop back to the start by points, then a way drawn on the pool map. | — | `follow`, `pause`, `set_depth` |
 | `localization_check` | is localization working, stage by stage, in water. | — | `pause`, `set_depth` |
 | `out_and_back` | dive, swim straight, turn clockwise, swim back. Control only. | — | `move_forward`, `set_depth`, `yaw_right` |
 | `pool_day_practice` | Pool day practice run: Gate → Slalom → Torpedo → Bin. | `bin_fire_blood`, `gate_sharks`, `slalom_red_pipe` (not shipped), `torpedo_blood_hole` (not shipped) | `move_forward`, `pause`, `set_depth`, `stop`, `turn` |
@@ -660,7 +662,7 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `MOVE_CRUISE_MAX` | `0.8` |
 | `MOVE_YAW_RATE` | `45.0` |
 | `MOVE_DEPTH_RATE` | `0.1` |
-| `SROT_MOVE p1 codes` | `0=MOVE_FORWARD, 1=MOVE_BACK, 1=MOVE_CAP_TOKEN, 2=MOVE_STRAFE_L, 3=MOVE_STRAFE_R, 4=MOVE_TURN, 5=MOVE_DIVE, 6=MOVE_STOP, 7=MOVE_HOLD, 8=MOVE_STYLE, 8=MOVE_TOKEN_SHIFT, 9=MOVE_ARC, 10=MOVE_DIST, 11=MOVE_TARGET, 8388607=MOVE_TOKEN_MAX` |
+| `SROT_MOVE p1 codes` | `0=MOVE_FORWARD, 1=MOVE_BACK, 1=MOVE_CAP_TOKEN, 2=MOVE_STRAFE_L, 3=MOVE_STRAFE_R, 4=MOVE_TURN, 5=MOVE_DIVE, 6=MOVE_STOP, 7=MOVE_HOLD, 8=MOVE_STYLE, 8=MOVE_TOKEN_SHIFT, 9=MOVE_ARC, 10=MOVE_DIST, 11=MOVE_TARGET, 12=MOVE_PATH, 8388607=MOVE_TOKEN_MAX` |
 | `SROT_MOVE ACK details` | `1=MOVE_DETAIL_TIMED_OUT, 2=MOVE_DETAIL_NOT_STARTED, 3=MOVE_DETAIL_VELOCITY_LOST, 4=MOVE_DETAIL_REACHED, 5=MOVE_DETAIL_TARGET_LOST, 6=MOVE_DETAIL_TOUCHED, 255=MOVE_DETAIL_MASK` |
 | `flight modes` | `0=STABILIZE, 1=ACRO, 2=DEPTH_HOLD, 9=SURFACE, 16=POS_HOLD, 19=MANUAL, 20=MOTOR_DETECT, 21=AUTOTUNE, 22=MOTOR_TUNE, 23=AUTO, 100=STUNT, 101=PATTERN` |
 

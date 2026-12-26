@@ -358,6 +358,7 @@ body:has(.mb.vitals) .LichtblickPanelRoot-root > div > header{display:none!impor
 .mb button.tool{min-height:40px;padding:0 16px}
 .mb button.tool.on{border-color:var(--mb-teal);color:var(--mb-teal)}
 .mb .maptools{margin-top:6px}
+.mb .maptools .wayname{min-height:40px;width:9em}
 /* The pool map fills what the panel has left, square metres kept square. Its
    height is the space left, never its drawing's: poolMap shapes the drawing to
    this box, and a box sized by its drawing would chase it. */

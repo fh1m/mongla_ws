@@ -281,3 +281,13 @@ Flown in the simulator; not run on a board.
   median where they were 2.70, and 0.39 m in 95 of 100 (arati_sim `tools/fly_blind.py`, current 3 cm/s; the bar is 0.10). A leg still ends after 3 s without the camera.
 
 **Flash the ESP32 and the Pico together: one of the three causes is in the Pico.** Nothing on the wire changed and no mission leans on it yet, so nothing is refused below it. The floor stays 20. Simulated; not run on a board.
+
+## Revision 32 (srot-control-board, 2026-12-26)
+
+- **32**: `SROT_MOVE` type 12 swims a line of up to 32 points uploaded over the mission protocol, as one smooth curve, in the plane or in depth (firmware `docs/TRAJECTORY.md`). `follow` is the verb. The bow is held, follows the line or
+  turns as each point says; each point may carry a speed; it goes round what must not be touched only when asked.
+- **32**: a leg leans on the board's own hull model only when two camera samples are missing. Before, on a board that had learnt its hull, the model was mixed in once for every camera sample: the last sample is up to 270 ms old in normal
+  running, and 250 counted as a gap. Holds, measured legs and flights to a thing were up to 15 cm out in their own place with a perfect camera (BUGS B-222).
+- **32**: a leg whose bow is thrown more than 20 degrees off stops pushing and waits 2 s for the heading to come back, where it ended at once.
+
+Below 32 `follow` is refused. The floor stays 20. Flown in the simulator; not run on a board.

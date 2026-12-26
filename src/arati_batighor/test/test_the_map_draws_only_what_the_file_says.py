@@ -220,10 +220,13 @@ def test_a_fingers_line_becomes_the_few_points_that_say_the_same():
     assert len(few) == 3 and few[0] == wavy[0] and few[-1] == [10, 5] and abs(few[1][0] - 10) < 0.2
 
 
-def test_the_way_reads_as_the_moves_that_swim_it():
-    assert _js('module.exports.wayMoves([[0, 0], [5, 0], [5, 3], [2, 3]])') == [
-        'arati.move_distance(5.0)', 'arati.yaw_right(90)', 'arati.move_distance(3.0)', 'arati.yaw_right(90)', 'arati.move_distance(3.0)']
-    assert _js('module.exports.wayMoves([[0, 0], [3, -3]])') == ['arati.yaw_left(45)', 'arati.move_distance(4.2)']
+def test_the_way_is_drawn_as_the_curve_the_board_swims():
+    """The same curve in the browser and in Arati (`line.py`), which has it from the firmware."""
+    from arati_control import line
+    way = [[0, 0], [3, 0], [5, 2], [5, 5]]
+    here = _js(f'module.exports.swumCurve({json.dumps(way)})')
+    there = line.curve([line.Point(*p) for p in way[1:]])
+    assert len(here) == len(there) and all(abs(a - b) < 1e-6 for p, q in zip(here, there) for a, b in zip(p, q))
 
 
 def test_a_finger_takes_the_nearest_prop_and_nothing_far_off():
@@ -235,7 +238,14 @@ def test_a_finger_takes_the_nearest_prop_and_nothing_far_off():
 def test_the_drawn_way_is_on_the_map():
     d = _draw(None, course={**COURSE, 'path': [[0, 0], [10, 0], [10, 4]]})
     (way,) = [n for n in d if n['tag'] == 'polyline']
-    assert way['attrs']['points'] == '0,0 0,-10 4,-10'
+    drawn = [tuple(map(float, q.split(','))) for q in way['attrs']['points'].split()]
+    for x, y in ((0, 0), (0, -10), (4, -10)):           # the curve the board swims goes through every point
+        assert min(abs(a - x) + abs(b - y) for a, b in drawn) < 1e-6
+
+
+def test_a_kept_way_is_drawn_with_its_name():
+    d = _draw(None, course={**COURSE, 'path': [[0, 0], [10, 0]], 'ways': {'warmup': [[0, 0], [5, 0], [5, 5]]}})
+    assert len([n for n in d if n['tag'] == 'polyline']) == 2 and any('warmup' in str(n) for n in d)
 
 
 def test_the_run_is_laid_into_the_pool_as_the_vehicle_says_it_lies():

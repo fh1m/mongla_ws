@@ -24,12 +24,11 @@ NOT_READ_BY_THE_BOARD = {
                                 'from the floor speed, and no pool position is fused there yet',
 }
 # The firmware sends it and Arati does not read it.
-_STORED = 'answers a mission upload that the board stores and never flies: arati-gkwl removes it'
+_ASKED = 'answers a ground station that reads the stored points back; Arati knows what it sent (`fc/srot_line.py`)'
 _BONDOR = 'Bondor reads the calibration it started (bondor/src/shared/protocol.ts)'
 NOT_READ_BY_ARATI = {
     'mag_cal_progress': _BONDOR, 'mag_cal_report': _BONDOR,
-    'mission_ack': _STORED, 'mission_count': _STORED, 'mission_item_int': _STORED,
-    'mission_request_int': _STORED,
+    'mission_count': _ASKED,
     'vibration': 'kept in the .tlog and read after the run by tools/pool/srot_replay.py',
 }
 # Names in NAMED_VALUE_* and DEBUG_* that Arati does not read.

@@ -151,6 +151,9 @@ class AUVManagerNode(ActionMixin, SetupMixin, HealthMixin, VisionLinkMixin, Seen
         _DEMUX = {'NAMED_VALUE_FLOAT': note, 'NAMED_VALUE_INT': note, 'BATTERY_STATUS': note_batt,
                   'STATUSTEXT': note_text, 'PARAM_VALUE': note_param,
                   'COMMAND_ACK': note_ack}
+        # The board asking for the points of a line (`follow`): three in a burst, one slot.
+        for name in ('MISSION_REQUEST_INT', 'MISSION_REQUEST', 'MISSION_ACK'):
+            _DEMUX[name] = getattr(self.fc, 'note_line_answer', None)
         # ESC_STATUS: motors 1-4 and 5-8 back to back, one slot. pymavlink has no
         # entry for 291, so it arrives under this name.
         _DEMUX['UNKNOWN_291'] = getattr(self.fc, 'note_esc_status', None)

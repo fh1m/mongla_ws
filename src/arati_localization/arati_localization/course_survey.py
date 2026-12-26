@@ -103,12 +103,28 @@ def place(course: str, prop: str, x: float, y: float, *, out_dir: pathlib.Path |
     return survey(course, prop, {'x': x, 'y': y}, out_dir=out_dir, measured=False, note='placed by hand on the map')
 
 
-def draw_path(course: str, points, *, out_dir: pathlib.Path | None = None) -> pathlib.Path:
-    """The way somebody drew on the map, [(x, y)] in the pool's metres; [] takes it off."""
+DRAWN = 'drawn'         # what the way drawn last is called, until it is given a name
+
+
+def draw_path(course: str, points, *, name: str = '', out_dir: pathlib.Path | None = None) -> pathlib.Path:
+    """The way somebody drew on the map, [(x, y)] in the pool's metres; [] takes it off. With a `name` it is kept under it
+    (`ways:`), for `follow`."""
+    name = str(name).strip().lower()
+    if name and (not name.replace('_', '').replace('-', '').isalnum() or name[0].isdigit() or name == DRAWN):
+        raise ValueError(f'{name!r} is no name for a way: letters, digits, - and _, a letter first, and not {DRAWN!r}')
     points = [[round(float(x), 2), round(float(y), 2)] for x, y in points]
     if not all(math.isfinite(c) for p in points for c in p):
         raise ValueError('a path has a point that is not a number')
-    return _write(course, lambda raw: raw.__setitem__('path', points), out_dir)
+
+    def change(raw):
+        if not name:
+            raw['path'] = points
+            return
+        ways = raw['ways'] = dict(raw.get('ways') or {})
+        ways.pop(name, None)
+        if points:
+            ways[name] = points
+    return _write(course, change, out_dir)
 
 
 def _write(course: str, change, out_dir) -> pathlib.Path:

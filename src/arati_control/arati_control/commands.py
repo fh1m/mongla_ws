@@ -128,6 +128,16 @@ COMMANDS = {
         'defaults': {'axes': 'aside', 'target': 0.0, 'speed_mps': 0.3, 'timeout': 30.0},
         'required': ['target_class'],
     },
+    'follow': {
+        'help':     'Swim a line. way is the name of one drawn on the pool map, or its points in metres from the hull: '
+                    '"3,0 5,2 8,2" (ahead,right; then depth, heading and @speed when wanted). One smooth curve through all of '
+                    'them, closed on the camera by the board. bow: along the line, hold (as it points now) or points (as each '
+                    'says). target: a depth for the whole line, negative below the surface. It is swum as drawn; avoid=true goes '
+                    'round what must not be touched. Needs firmware revision 32, DEPTH_HOLD or POS_HOLD, and fresh downward flow.',
+        'fields':   ['way', 'speed_mps', 'timeout', 'target', 'bow', 'avoid'],
+        'defaults': {'speed_mps': 0.3, 'timeout': 120.0, 'bow': 'along', 'avoid': False},
+        'required': ['way'],
+    },
     'go_to': {
         'help':     'Drive to pool point (x_m, y_m) on the localization estimate: '
                     'surge and sway with depth and heading held by the '
@@ -411,11 +421,11 @@ COMMANDS = {
 # "invalid _float_or_head value: 'torpedo'", which only running it revealed,
 # because every static check passes when the field merely EXISTS everywhere.
 # `test_field_types_match_the_action` pins the two together.
-STRING_FIELDS = ('target_name', 'camera', 'target_class', 'axes', 'mode',
+STRING_FIELDS = ('way', 'bow', 'target_name', 'camera', 'target_class', 'axes', 'mode',
                  'fire_channels', 'phase', 'tool')
 
 # Field names that carry a bool. rosidl init these to False.
-BOOL_FIELDS = ('maintain_on', 'hold_through_loss', 'brake_off', 'keep_mode', 'lock_target',
+BOOL_FIELDS = ('avoid', 'maintain_on', 'hold_through_loss', 'brake_off', 'keep_mode', 'lock_target',
                'fire_pass_enabled', 'verify_off', 'require_xy')
 
 

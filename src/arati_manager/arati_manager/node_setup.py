@@ -475,6 +475,7 @@ class SetupMixin:
             start_declarer=self._declare_start,
         )
         self.arati.before_going_to = self._agree_on
+        self.arati.ways_provider = self._way_from_here
 
     def _localization_state(self):
         """The newest fresh LocalizationState, or None. Injected into Arati

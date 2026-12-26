@@ -45,7 +45,10 @@ class SrotStandaloneLink:
                 ('PARAM_VALUE', 'note_param_value'),
                 ('UNKNOWN_291', 'note_esc_status'),
                 ('ESC_STATUS', 'note_esc_status'),
-                ('COMMAND_ACK', 'note_command_ack'))}
+                ('COMMAND_ACK', 'note_command_ack'),
+                ('MISSION_REQUEST_INT', 'note_line_answer'),
+                ('MISSION_REQUEST', 'note_line_answer'),
+                ('MISSION_ACK', 'note_line_answer'))}
             next_heartbeat = 0.0
             while not self._stop.is_set():
                 now = time.monotonic()

@@ -73,6 +73,7 @@ arati.vision.over('drum_blue')               # find it ahead, end with the downw
 
 arati.detected('gate')                 # seen within the last second?
 arati.wait_for('gate', timeout=8)      # block until seen
+arati.follow('warmup')                # a line drawn on the pool map, or points: [(3, 0), (5, 2)]
 arati.search('gate', how='forward')    # look for it, 30 s at most; True when seen
 arati.where('gate')                    # 'left' | 'center' | 'right' | 'unknown', and .known, .range_m, .bearing_deg
 arati.can_see('gate')                  # ...and if not, why not

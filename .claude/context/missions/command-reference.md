@@ -189,6 +189,30 @@ if arati.vision.over('drum_blue', search='look'):
 The forward camera finds it, the board stops with the bottom camera above it, half a metre off as a rule (it needs revision 30). `align` with nothing but zeros
 then centres in one move of the board's, on the place that camera gives it: a drum is wider than its picture, so it is placed by the edge in sight.
 
+### Along a line: `arati.follow`
+
+The board swims one smooth curve through the points by itself, closed on the bottom camera: a current does not bend it, and a hull that falls behind is waited for.
+
+```python
+arati.follow('warmup')                                # drawn on Batighor's pool map and kept by that name; 'drawn' is the last stroke
+arati.follow([(3, 0), (5, 2), (8, 2)])                # metres ahead and to the right of where the hull is now
+arati.follow([(3, 0, -1.5), (5, 2)], speed=0.2)       # with a depth, negative below the surface
+if not arati.follow('round_the_flares', bow='hold', avoid=True, seconds=90): ...
+```
+
+| | |
+|---|---|
+| `speed=0.3` | m/s, 0.5 at most. It slows by itself in bends, on slopes and into the end |
+| `seconds=120` | after that it stops and answers False |
+| `depth=None` | the whole line at one depth. Left out: the depth it is at |
+| `bow='along'` | the bow follows the line. `'hold'`: as it points now, the hull slides. `'points'`: as each point says |
+| `avoid=False` | swum as drawn, whatever stands there. True: round what `keep_clear` names, 0.8 m from middle to middle, and back |
+
+A point is `(ahead, right, depth, heading, speed)`; the last three may be left out. From a shell: `arati follow warmup`, `arati follow "3,0 5,2,-1.5 8,2@0.2"`.
+
+It answers True when the line was swum to its end. False says why in the log: the camera saw no floor for longer than the board can go on by what it learnt of the hull (15 s at most; 1 s
+when it has learnt nothing yet), or the time ran out. Needs firmware 32. How near it keeps: measured-bars 182 (simulated; not in water yet). Tape a tile or the pool's depth first: the camera's metre is most of the error.
+
 ### Looking for something: `arati.search`, `arati.until_seen`
 
 A command never searches by itself. Say so, or search first:

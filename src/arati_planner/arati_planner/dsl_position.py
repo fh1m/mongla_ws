@@ -442,6 +442,33 @@ class WhereMixin:
                min(self._travel_hist, key=lambda g: abs(g['t'] - t), default=None))
         return Travel.of(got) if got else None
 
+    def follow(self, way, *, speed: float = 0.3, seconds: float = 120.0, depth: float | None = None, bow: str = 'along',
+               avoid: bool = False) -> bool:
+        """Swim a line, one smooth curve through its points. True when it was swum to its end.
+
+            arati.follow('warmup')                            a way drawn on the pool map and kept by that name; 'drawn' is the last one
+            arati.follow([(3, 0), (5, 2), (8, 2)])            metres ahead and to the right of where the hull is now
+            arati.follow([(3, 0, -1.5), (5, 2)], speed=0.2)   and a depth, negative below the surface
+
+        A point is `(ahead, right, depth, heading, speed)`; the last three may be left out or None. `depth`: for the whole line.
+        `bow`: 'along' the line, 'hold' (the way it points now) or 'points' (each point's heading, degrees from now, + right).
+        The line is swum as it was drawn; `avoid=True` goes round what must not be touched (`keep_clear`).
+        """
+        from arati_control import line
+
+        from .client import MoveFailed, MoveRejected
+        if not isinstance(way, str):
+            way = line.text(line.parse(way))            # a wrong point is the mission's mistake: said before anything is sent
+        given = {} if depth is None else {'target': float(depth)}
+        try:
+            self._send('follow', way=way, speed_mps=float(speed), timeout=float(seconds), bow=str(bow), avoid=bool(avoid), **given)
+            return True
+        except (MoveFailed, MoveRejected) as exc:
+            if getattr(exc, 'code_name', '') in ('ABORTED', 'PREEMPTED'):
+                raise
+            self.log.warning(f'[LINE ] not swum to its end: {exc}')
+            return False
+
     def go_to(self, x_m: float, y_m: float, *, tolerance: float = 0.5,
               duration: float = 60.0, gain: float = 30.0, keep_mode: bool = False):
         """Drive to pool point (x_m, y_m) on the localization estimate.
