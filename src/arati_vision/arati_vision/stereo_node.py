@@ -92,9 +92,11 @@ class StereoNode(Node):
 
     def say(self) -> None:
         c, self.count = self.count, dict.fromkeys(self.count, 0)
-        if c['asked']:
-            line = f"[STEREO] {c['placed']} of {c['boxes']} boxes placed; {c['no pair']} of {c['asked']} pictures without their other eye"
-            (self.get_logger().warning if 2 * c['no pair'] > c['asked'] else self.get_logger().info)(line)
+        if 2 * c['no pair'] > c['asked']:
+            self.get_logger().warning(f"[STEREO] {c['no pair']} of {c['asked']} pictures have no other eye of the same instant: is the right "
+                                      'camera running, and stamped with its exposure?')
+        elif c['asked']:
+            self.get_logger().info(f"[STEREO] {c['placed']} of {c['boxes']} boxes placed")
 
 
 def main():

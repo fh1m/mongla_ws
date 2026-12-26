@@ -326,6 +326,13 @@ to 8 px), camera-to-IMU extrinsics, frame identity at 120 Hz, or odometry.
 must keep NumPy 1.x. The new repository's core uses only the standard library and
 `pyserial` for that reason.
 
+### What waits for it on Arati's side
+
+`stereo:=FILE` on `bringup.launch.py` starts `stereo_node`: for each box of the forward detector a range from both eyes, which the manager puts
+beside the range the box's size gives. BUILT, flown in the simulator only (measured-bars 179). FILE is the pair's calibration in air, as
+OpenCV's `stereoCalibrate` gives it: `{image_width, image_height, left: {K, D}, right: {K, D}, R, T_m, off_px}`, `off_px` being what it may be
+wrong by along a row. The right eye's JPEGs are read from `stereo_right:=`, and a pair is two pictures stamped within 2 ms, so the stamps must be the exposure's.
+
 ### What comes next, in order
 
 1. Inertial axes against the cameras, and its samples checked against the trigger clock.

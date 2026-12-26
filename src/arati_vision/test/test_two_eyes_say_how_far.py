@@ -65,6 +65,17 @@ def test_a_wrong_turn_in_the_calibration_is_felt(pair):
     assert got is None or abs(got[0] - math.hypot(6, 1.5)) > .5
 
 
+def test_a_gate_is_where_its_posts_are_and_not_where_the_wall_behind_is():
+    wall = cv2.GaussianBlur(np.random.default_rng(3).integers(60, 200, (720, 1500), np.uint8), (0, 0), 5)
+    f, two = 1200., []
+    for eye in (0, 1):
+        im = np.roll(wall, -round(eye * f * .1 / 12.), 1)[:, :1280].copy()
+        for x in (340, 931):
+            cv2.rectangle(im, (x - round(eye * f * .1 / 3.), 150), (x + 9 - round(eye * f * .1 / 3.), 560), 20, -1)
+        two.append(im)
+    assert distance(*two, (340, 150, 940, 560), f, .1)[0] == pytest.approx(3., rel=.05)
+
+
 def test_plain_water_has_no_distance():
     plain = np.full((720, 1280), 120, np.uint8)
     assert distance(plain, plain, (600, 200, 640, 500), 1200., .1) is None
