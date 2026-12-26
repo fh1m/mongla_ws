@@ -26,12 +26,12 @@ def leg_budget_s(leg_m: float, speed_mps: float = SPEED_MPS) -> float:
     return 10.0 + 2.0 * abs(float(leg_m)) / float(speed_mps)
 
 
-def swim(arati, metres: float, speed_mps: float = SPEED_MPS, axis: str = 'surge') -> tuple:
+def swim(arati, metres: float, speed_mps: float = SPEED_MPS, axis: str = 'surge', wait: bool = True) -> tuple:
     """`move_distance`, asked for the rest each time stale flow stops it, until its time is up.
     Negative metres go astern, or to port with `axis='sway'`.
 
     Returns `(left_m, refused)`: what the camera says is left, 0.0 when it arrived, and
-    whether the board would not start it at all. A cancel is raised.
+    whether the board would not start it at all. A cancel is raised. `wait=False`: a refused leg is not asked for again.
     """
     way = -1.0 if metres < 0 else 1.0
     left, end = float(metres), _time.monotonic() + leg_budget_s(metres, speed_mps)
@@ -57,7 +57,7 @@ def swim(arati, metres: float, speed_mps: float = SPEED_MPS, axis: str = 'surge'
             if went is None:                # it moved, and nobody can say how far
                 break
             asked = _time.monotonic()
-        elif _time.monotonic() >= asked + refused_for_s(said):
+        elif not wait or _time.monotonic() >= asked + refused_for_s(said):
             break
         _time.sleep(0.2)
     return left, why == 'DENIED' and (metres - left) * way < 0.05
@@ -90,6 +90,22 @@ def on_a_clock(arati, metres: float, gain: float = 40.0, clear=None) -> float:
         went = after.since(before) if after else None
         left -= max(went.forward_m, 0.0) if went else step
     return left if left >= 0.1 else 0.0
+
+
+def nudge(arati, metres: float, speed_mps: float = SPEED_MPS, axis: str = 'surge', wait: bool = True) -> bool:
+    """A step of a metre or so any way: measured, or by the clock when the board refuses it for want of a floor to see.
+    Returns whether it was measured.
+
+    Over the drums' mat in dim water the whole picture is one plain colour: no speed, every measured step refused, and the hull stood
+    for 100 s over the one place it could not see from, half a metre short of the drum (simulated, 2026-12-26). By the clock it gets away.
+    """
+    left, refused = swim(arati, metres, speed_mps, axis, wait)
+    if not refused:
+        return True
+    push = {('surge', True): arati.move_forward, ('surge', False): arati.move_back,
+            ('sway', True): arati.move_right, ('sway', False): arati.move_left}[axis, left > 0]
+    push(abs(left) / clock_mps(40.0), gain=40.0)
+    return False
 
 
 def go_on(arati, metres: float) -> None:

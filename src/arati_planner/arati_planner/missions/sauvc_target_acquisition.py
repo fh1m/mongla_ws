@@ -48,7 +48,7 @@ from arati_planner.missions.competition_config import (
     SAUVC_DRUM_HOVER_DEPTH_M,
     SAUVC_DRUM_RIGHT_M,
 )
-from arati_planner.swim import go_on, gone_from, swim, turn_by
+from arati_planner.swim import go_on, gone_from, nudge, swim, turn_by
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
 NEAR_M = 2.0
@@ -139,15 +139,17 @@ def acquire(arati, log=None, gate=None):
 
 def _look_below(arati) -> None:
     """The drum's place was read from metres away: half a metre off is usual, and the camera below sees no further. A cross
-    of `ASIDE_M` each way over the floor, which stops the moment the drum is under it."""
+    of `ASIDE_M` each way over the floor, which stops the moment the drum is under it. Over a plain mat nothing can be measured,
+    and the steps go by the clock."""
     if arati.wait_for(SAUVC_DRUM_CLASS, camera='downward', timeout=2.0):
         return
     with arati.until_seen(SAUVC_DRUM_CLASS, camera='downward') as seen:
+        measured = True
         for metres, axis in ((ASIDE_M, 'surge'), (-2 * ASIDE_M, 'surge'), (ASIDE_M, 'surge'),
                              (ASIDE_M, 'sway'), (-2 * ASIDE_M, 'sway'), (ASIDE_M, 'sway')):
             if not seen:
                 try:
-                    swim(arati, metres, 0.2, axis)
+                    measured = nudge(arati, metres, 0.2, axis, wait=measured)
                 except (MoveFailed, MoveRejected):      # stopped by the sighting; anything else raises at the next move
                     if not seen:
                         raise
