@@ -873,11 +873,11 @@ def test_every_board_capability_has_one_known_state():
 
 
 def test_a_stored_line_is_swum_only_by_the_move_that_names_it():
-    """mission.cpp keeps an item array, and nothing outside it reads one back but SROT_MOVE type 12, with the line's check."""
+    """mission.cpp keeps an item array, and nothing outside it reads one back but SROT_MOVE type 12: asked for with the line's check, and read with it again."""
     assert sp.BOARD_SUPPORT['swim_a_line'][0] == 'experimental'
     readers = [p.name for p in _FW.joinpath('src').rglob('*.cpp') if p.name != 'mission.cpp'
                and re.search(r'mission::(getItem|path)\(', p.read_text(errors='replace'))]
-    assert readers == ['mav_commands.cpp'], readers
+    assert sorted(readers) == ['mav_commands.cpp', 'movement.cpp'], readers
     config = (_FW / 'include/config.h').read_text()
     assert int(re.search(r'#define SROT_MOVE_PATH_WIRE\s+(\d+)', config).group(1)) == sp.MOVE_PATH
 
