@@ -89,7 +89,7 @@ def test_the_targeted_drum_is_blue_and_is_in_the_shipped_model():
     steered = _steered_classes(_NAME, asked=False)
     assert steered == {'drum_blue'}, \
         f'expected to steer only on drum_blue, got {sorted(steered)}'
-    assert _steered_classes(_NAME) == {'drum_blue', 'drum_red'}, 'the red ones only show where the set stands'
+    assert _steered_classes(_NAME) == {'drum_blue', 'drum_red', 'drum_set'}, 'the others only show where the blue one is'
     side = MA.sidecar(CFG.SAUVC_MODEL)
     if side is None:
         pytest.skip(f'{CFG.SAUVC_MODEL}.yaml sidecar is not on this host')
@@ -255,6 +255,35 @@ def test_the_red_drums_lead_to_the_blue_one_that_was_not_known_from_afar(monkeyp
     assert [c for c in d.calls if c[0] in ('yaw_left', 'on', 'over', 'fire')][:3] == [('yaw_left', (20.0,), {}), ('on', 6.0), ('over', ('drum_blue',), {})]
     assert d.sent.count('on') == 1 and 'fire' in d.sent, 'nearer to the red ones, and nothing blind after it'
     assert ('set_classes', (['drum_blue', 'drum_red'],), {}) in d.calls
+
+
+@pytest.mark.parametrize('loaded', [True, False])
+def test_with_no_drum_known_the_whole_set_is_looked_for_and_gone_to(monkeypatch, loaded):
+    monkeypatch.setattr(TA, 'SAUVC_DROPPER_CHANNEL', 3)
+    monkeypatch.setattr(TA, 'go_on', lambda a, m: a.calls.append(('on', m)))
+    monkeypatch.setattr(TA, 'swim', lambda a, m, axis='surge', *r: (a.calls.append((axis, m)), (0.0, False))[1])
+    d = Pool({'drum_blue': 4 if loaded else None, 'drum_set': 1})
+    where, model = d.where, []
+
+    def stands(name, **_k):
+        at = where(name)
+        if name == 'drum_set':
+            at.known, at.range_m, at.bearing_deg = True, 11.5, 30.0
+        return at
+
+    def load(name, **k):
+        if name == CFG.SAUVC_SET_MODEL and not loaded:
+            raise RuntimeError('not in the registry')
+        if not k.get('node'):
+            model.append(name)
+    d.where, d.align, d.set_model = stands, lambda *a, **k: True, load
+    TA.acquire(d)
+    if loaded:
+        assert [c for c in d.calls if c[0] in ('yaw_right', 'on', 'over')][:3] == [('yaw_right', (30.0,), {}), ('on', 8.0), ('over', ('drum_blue',), {})]
+        assert model[-1] == CFG.SAUVC_MODEL, 'the detector of the drums is back before one is looked for'
+        assert model.count(CFG.SAUVC_SET_MODEL) == 1
+    else:
+        assert ('on', CFG.SAUVC_DRUM_AHEAD_M) in d.calls and CFG.SAUVC_SET_MODEL not in model      # as before
 
 
 def test_with_the_blue_one_in_sight_no_red_one_is_gone_to(monkeypatch):

@@ -47,12 +47,14 @@ from arati_planner.missions.competition_config import (
     SAUVC_DRUM_CLASS,
     SAUVC_DRUM_HOVER_DEPTH_M,
     SAUVC_DRUM_RIGHT_M,
+    SAUVC_SET_MODEL,
 )
 from arati_planner.swim import go_on, gone_from, nudge, swim, turn_by
 
 DIVES_TO_M = -SAUVC_DRUM_HOVER_DEPTH_M
 NEAR_M = 2.0
 OTHER_DRUMS = 'drum_red'
+THE_SET = 'drum_set'
 BEFORE_M = 3.5       # from here a drum's colour is read right, and the whole row of four fits the picture but for its ends
 ASIDE_M = 0.7        # and the camera below sees 0.4 m more to each side
 BACK_M = 4.0         # from there a drum is in the forward picture: it leaves it 3.7 m short, at this depth
@@ -155,6 +157,24 @@ def _look_below(arati) -> None:
                         raise
 
 
+def _the_whole_set(arati):
+    """Where the drums stand with their mat, as one thing (`arati.where`), or None: not found, or this launch has no model of it.
+    Gone to as far as `BEFORE_M` and no further: from over its middle the camera ahead sees none of the drums."""
+    try:
+        arati.set_model(SAUVC_SET_MODEL)
+    except RuntimeError as exc:
+        arati.log.warning(f'[SAUVC] no model of the whole drum set: {exc}')
+        return None
+    try:
+        arati.set_classes(THE_SET)
+        arati.search(THE_SET, how='look', seconds=40)
+        at = arati.where(THE_SET)
+        return at if at.known else None
+    finally:
+        arati.set_model(SAUVC_MODEL)
+        arati.set_classes([SAUVC_DRUM_CLASS, OTHER_DRUMS])
+
+
 def _go_above(arati, gate=None) -> None:
     """Find the drum with the forward camera and swim over it. Never seen at all, the hull goes the way to the mat, and the
     downward camera looks from there. Seen and lost again it is looked for again, and nothing is swum blind: the wall is
@@ -179,7 +199,9 @@ def _go_above(arati, gate=None) -> None:
     if at.known:
         return
     red = arati.where(OTHER_DRUMS)
-    if red.known:
+    if not red.known:
+        red = _the_whole_set(arati)
+    if red is not None:
         arati.note(_TASK, 'the blue one not found from here, others are: going nearer to them', success=False)
         turn_by(arati, red.bearing_deg)
         go_on(arati, max(0.0, red.range_m - BEFORE_M))

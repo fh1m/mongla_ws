@@ -136,6 +136,9 @@ SEARCH_YAW_STEP_DEG   = 20      # yaw step per sweep look
 # (red and green, on the floor), qual_gate (orange, hanging), orange_flare, flare_red, flare_yellow, flare_blue,
 # drum_red, drum_blue, ball.
 SAUVC_MODEL             = 'sauvc_v8s'
+# One class, `drum_set`: the drums and their mat as one thing, seen long before the colour of one drum is read. Looked with only where
+# no drum is known; a launch without it (`fwd_models`) flies as before.
+SAUVC_SET_MODEL         = 'sauvc_drums'
 SAUVC_RUN_BUDGET_S      = 900.0
 # ── Depths (negative = below surface) ─────────────────────────────────────────
 # The floor SLOPES: 1.28 m for the first 1.8 m off the qualification wall,
