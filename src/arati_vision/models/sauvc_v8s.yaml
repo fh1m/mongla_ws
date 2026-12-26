@@ -1,0 +1,6 @@
+# YOLOv8s on pack v4 (72 146 pictures of real pools and drawn ones), 16 passes (training/runs/v8s_v4_long). Exam 88402235ff: AP 0.880 (0.848 to 0.905).
+# It finds shapes; the reader beside it says which colour, or none (detection/named.py, training/hue.py, seed 0 of hue5).
+names: {0: gate, 1: flare, 2: flare_orange, 3: drum, 4: ball}
+recommended_conf: 0.51
+colours: sauvc_v8s_hue.onnx
+calls: {gate: [final_gate, qual_gate], flare_orange: orange_flare}
