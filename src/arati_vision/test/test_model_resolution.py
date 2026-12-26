@@ -24,7 +24,12 @@ def tree(tmp_path, monkeypatch):
     monkeypatch.setattr('arati_vision.detection.yolo._find_src_models_dir',
                         lambda: models)
     monkeypatch.delenv('ARATI_HEF_DIR', raising=False)
+    _runs(monkeypatch, 'hailo_platform')                 # the vehicle, whatever this computer has
     return models
+
+
+def _runs(monkeypatch, *modules):
+    monkeypatch.setattr('arati_vision.detection.yolo._has', lambda m: m in modules)
 
 
 def _touch(d, name):
@@ -49,6 +54,24 @@ def test_the_compiled_artifact_wins_over_the_source_weights(tree):
 def test_the_pt_is_still_the_fallback_on_a_box_with_no_accelerator(tree):
     _touch(tree, 'gate.pt')
     assert _resolve_model_path('gate').endswith('gate.pt')
+
+
+@pytest.mark.parametrize('runs, takes', [
+    (['hailo_platform'], 'gate.hef'), (['hailo_platform', 'torch'], 'gate.hef'),        # the vehicle; one with both
+    (['torch'], 'gate.pt'),                                                             # a dev box, the simulator
+    ([], 'gate.hef')])                                                                  # a vehicle whose runtime broke: it must say so
+def test_the_weights_are_taken_where_nothing_runs_the_compiled_one(tree, monkeypatch, runs, takes):
+    _touch(tree, 'gate.pt')
+    _touch(tree, 'gate.hef')
+    _runs(monkeypatch, *runs)
+    assert _resolve_model_path('gate').endswith(takes)
+    assert _resolve_model_path(str(tree / 'gate.hef')).endswith('gate.hef'), 'a path spelled out is taken as it is'
+
+
+def test_with_no_weights_beside_it_the_compiled_one_stays(tree, monkeypatch):
+    _touch(tree, 'gate.hef')
+    _runs(monkeypatch, 'torch')
+    assert _resolve_model_path('gate').endswith('gate.hef')
 
 
 def test_ARATI_HEF_DIR_is_read(tree, tmp_path, monkeypatch):

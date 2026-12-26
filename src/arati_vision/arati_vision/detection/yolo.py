@@ -91,7 +91,25 @@ def _real(cand: Path) -> bool:
     return True
 
 
+def _has(module: str) -> bool:
+    import importlib.util
+    return importlib.util.find_spec(module) is not None
+
+
 def _resolve_model_path(name: str) -> str:
+    """The file a bare model name means on THIS computer (`_find_model_path`): of a .hef and the .pt beside it, the .pt where nothing
+    can run a .hef and PyTorch is there. A model that got its .hef lost its detector on the simulator and every dev box: "No module
+    named 'hailo_platform'", and the mission had no eyes (2026-12-26). A path that was spelled out is taken as it is, and on the vehicle,
+    which has no PyTorch, a missing Hailo runtime still says so."""
+    path = _find_model_path(name)
+    if path != name and path.endswith('.hef') and not _has('hailo_platform') and _has('torch'):
+        weights = Path(path).with_suffix('.pt')
+        if _real(weights):
+            return str(weights)
+    return path
+
+
+def _find_model_path(name: str) -> str:
     """Resolve a bare model name to a full path.
 
     ``$ARATI_HEF_DIR/<name>.hef`` is tried before the list below, when set.
