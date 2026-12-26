@@ -33,7 +33,7 @@ These are not tests, they are permissions. A NO here ends the day.
 | 0.66 | **the board flies frame 4** | `ros2 run arati_manager bringup_check` | `FRAME_ACT 4 (arati)`; set with `connect --param-set FRAME_CLASS 4` and a reboot |
 | 0.67 | **the Pico arms with the board** | same | `thruster link` passes: `PIC_PROTO` 3. Any other and the board refuses to arm ("Pico firmware update needed") |
 | 0.68 | **the attitude source is the one the build flies on** | same | `ICM-42605` row: a control build (ICM_CTRL sent) passes only fresh and verified; a BNO08x build says so |
-| 0.7 | **the mixer drives this hull** | `ros2 run arati_planner arati motor_test --target <n> --gain 10 --duration 1` per output, in air | each output spins the thruster the mixer thinks it does, in the direction it thinks |
+| 0.7 | **the mixer drives this hull** | `ros2 run arati_planner arati motor_test --target <n> --gain 10 --duration 2` per output, in air, in MANUAL and armed again for each; it answers `it turned at N rpm`, `DID NOT TURN` (a dead one), or `NO SPEED was read` (watch it yourself). Which way it turned is for your eyes in every case | each output spins the thruster the mixer thinks it does, in the direction it thinks |
 
 **Warning: 0.7 is nearly done.** Each output was spun alone at the pool and four
 directions were changed; roll, pitch, yaw and up then pushed the right way in water.
