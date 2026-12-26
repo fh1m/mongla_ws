@@ -40,6 +40,8 @@ setup(
             # localiser consumes it through the heading anchor.
             'pnp_node            = arati_vision.pnp_node:main',
             'pose_fuse_node      = arati_vision.pose_fuse_node:main',
+            # The forward pair's range for each box, which the manager puts beside the box's own.
+            'stereo_node         = arati_vision.stereo_node:main',
             'vision_check        = arati_vision.utils.check_pipeline:main',
             'water_check         = arati_vision.utils.water_check:main',
             'vision_thrust_check = arati_vision.utils.check_thrust:main',

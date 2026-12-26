@@ -265,6 +265,20 @@
 #   (passed to vision_pi.launch.py, which sets the default)
 # dwn_device_path: ''
 
+#   (passed to vision_pi.launch.py, which sets the default) The calibration
+#   file of the forward pair (arati_vision/stereo_range.py): a range from two
+#   eyes for every box, which the manager puts beside the range its size
+#   gives. Empty = one eye. The vehicle has no such file yet.
+# stereo: ''
+
+#   (passed to vision_pi.launch.py, which sets the default) The left eye's
+#   JPEGs, the eye that detects.
+# stereo_left: /arati/vision/forward/stream/compressed
+
+#   (passed to vision_pi.launch.py, which sets the default) The right eye's
+#   JPEGs, stamped with the same instant.
+# stereo_right: /arati/vision/forward_right/stream/compressed
+
 # ---- other launch files ----------------------------------------------
 # `ros2 launch arati_vision <name>.launch.py` reads `launch: <name>:`.
 # A section applies ONLY to the file typed on the command line: when
@@ -423,6 +437,9 @@
 #     split: auto
 #     fwd_device_path: ''
 #     dwn_device_path: ''
+#     stereo: ''
+#     stereo_left: /arati/vision/forward/stream/compressed
+#     stereo_right: /arati/vision/forward_right/stream/compressed
 
 # ---- node parameters -------------------------------------------------
 # Every knob that is not a launch argument is a node parameter, and it

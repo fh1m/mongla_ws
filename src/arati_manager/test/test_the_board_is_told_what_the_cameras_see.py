@@ -278,6 +278,46 @@ def test_a_pole_and_a_gate_are_told_from_their_sizes_and_a_drum_is_neither():
     assert _shape('final_gate') == (0.0, 0.75) and _shape('drum_blue') == (0.0, 0.0) and _shape('nobody_knows_it') == (0.0, 0.0)
 
 
+def _ranged(name, cx, metres, sd, age=0.05):
+    """What `stereo_node` sends of one box."""
+    t = time.time() - age
+    pose = SimpleNamespace(pose=SimpleNamespace(position=SimpleNamespace(z=metres)), covariance=[0.0] * 14 + [sd ** 2] + [0.0] * 21)
+    return SimpleNamespace(
+        header=SimpleNamespace(stamp=SimpleNamespace(sec=int(t), nanosec=int(t % 1 * 1e9))),
+        detections=[SimpleNamespace(bbox=SimpleNamespace(center=SimpleNamespace(position=SimpleNamespace(x=cx, y=360.0))),
+                                    results=[SimpleNamespace(hypothesis=SimpleNamespace(class_id=name), pose=pose)])])
+
+
+def _flare(cx, tall_m, metres):
+    """A flare's box when only `tall_m` of its 0.84 m were found."""
+    return ('flare_red', cx, 360.0, 0.016 * F * N_WATER / metres, tall_m * F * N_WATER / metres, 0.9)
+
+
+@pytest.mark.parametrize('ranged, says', [
+    (None, 8.4),                                            # one eye: half a flare is a flare twice as far
+    (('flare_red', 640.0, 4.2, 0.1), 4.2),                  # two eyes: where it stands
+    (('flare_red', 640.0, 4.2, 0.1, 1.0), 8.4),             # of a picture a second ago
+    (('flare_red', 900.0, 4.2, 0.1), 8.4),                  # of another box
+    (('flare_blue', 640.0, 4.2, 0.1), 8.4)])                # of another flare
+def test_two_eyes_say_how_far_a_half_seen_flare_is(ranged, says):
+    n = _Node()
+    if ranged:
+        n._on_two_eyes(_ranged(*ranged))
+    (s, _), = n.see(_flare(640.0, 0.42, 4.2))
+    assert s.range_m == pytest.approx(says, rel=0.06)
+
+
+def test_where_both_agree_they_are_weighed_and_a_gate_is_left_to_its_size():
+    n = _Node()
+    n._on_two_eyes(_ranged('flare_red', 640.0, 4.3, 0.1))
+    (s, _), = n.see(_flare(640.0, 0.84, 4.2))
+    assert 4.2 < s.range_m < 4.3 and s.sd_2 < 0.1
+    n = _Node()
+    n._on_two_eyes(_ranged('final_gate', 640.0, 9.0, 0.1))
+    (s, _), = n.see(_gate(640.0, 5.0))
+    assert s.range_m == pytest.approx(5.0, rel=0.01)
+
+
 def test_what_the_map_knows_by_another_name_is_not_told():
     """The orange flare, read as a blue one 8 m off: the board must not get a blue flare there."""
     n = _swimming(_Node(), x=0.0)

@@ -17,6 +17,7 @@ from arati_control.flow_path import heading_at
 from arati_control.motion_vision.control import EDGE_MARGIN
 from arati_vision.box_place import box_bearing, box_place, cut_off, place_below, round_below, whole_height
 from arati_vision.optics import rectifier_for
+from arati_vision.stamps import capture_monotonic
 from arati_vision.target_geometry import height_for, mouth_for, width_for
 
 
@@ -32,6 +33,8 @@ FAR_M = 18.0            # nothing is found from further (measured-bars 175). A f
 FILLS = 0.9             # of the picture's height: a pole's box as tall as this is a flare 0.7 m off, long known by then, or as often a lane line on the
                         # floor and up the wall (655 of 1795, simulated): it makes no place
 HULL_M, OFTEN = 0.4, 0.5         # what is nearer to the hull's middle than its bow is no thing; and to be gone to it was seen half as often as the best
+EYES_S = 0.3            # a range of two eyes is of a picture this near in time: they range ten a second, and the hull swims 0.12 m in it
+EYES_PX = 40.0          # and of a box whose middle was this near, or half its width
 LIKELY = 0.2            # of the pictures the most seen one of its name is in
 
 
@@ -39,6 +42,19 @@ def _shape(name) -> tuple:
     """`(pole_m, half_m)` of `around.Sight`: how tall a thin pole of this name is, and how far a gate's posts stand from its middle."""
     wide, tall = width_for(name), height_for(name)
     return (tall if tall > 5.0 * wide else 0.0), (0.5 * wide if min(wide, tall) >= 1.0 else 0.0)
+
+
+def both(size, eyes) -> tuple:
+    """One `(range, sigma)` of what a box's size says and what two eyes say; either may be None. Where they agree they are weighed; where
+    they do not it is the eyes: a flare cut short or grown by its glare was more than a quarter wrong by its size in 32 of 100 and by two
+    eyes in 2 (arati_sim `tools/score_stereo.py`)."""
+    if eyes is None or size is None:
+        return eyes or size or (None, None)
+    (a, sa), (b, sb) = size, eyes
+    if abs(a - b) > 2.0 * math.hypot(sa, sb):
+        return eyes
+    wa, wb = sa ** -2, sb ** -2
+    return (wa * a + wb * b) / (wa + wb), (wa + wb) ** -0.5
 
 
 class SeenMixin:
@@ -49,6 +65,28 @@ class SeenMixin:
         self._floor_height = (now, float(msg.range))
         if math.isfinite(down):
             self._floor_depth = (now, float(msg.range) + down)
+
+    def _on_two_eyes(self, msg) -> None:
+        """The boxes the forward pair could range (`stereo_node`), kept for the pictures around theirs."""
+        (taken, unstamped), kept = capture_monotonic(msg.header), []
+        if unstamped:
+            return                              # of which picture it is cannot be told
+        for d in msg.detections:
+            c, r = getattr(d.bbox.center, 'position', d.bbox.center), d.results[0]
+            far, sd = float(r.pose.pose.position.z), math.sqrt(max(0.0, float(r.pose.covariance[14])))
+            if math.isfinite(far) and far > 0.0 and math.isfinite(sd) and sd > 0.0:
+                kept.append((str(r.hypothesis.class_id), float(c.x), float(c.y), far, sd))
+        self._two_eyes = taken, kept
+
+    def _by_two_eyes(self, box, taken):
+        """`(range, sigma)` of this box by the forward pair, or None. Not of a gate: its box is all water, and what stands behind it was
+        taken for it in 1 of 7 (`stereo_range`)."""
+        when, kept = getattr(self, '_two_eyes', (-math.inf, ()))
+        if abs(taken - when) > EYES_S or _shape(box[0])[1] > 0.0:
+            return None
+        near = [(math.hypot(k[1] - box[1], k[2] - box[2]), k) for k in kept if k[0] == str(box[0])]
+        off, k = min(near, default=(math.inf, None))
+        return k[3:] if off <= max(EYES_PX, 0.5 * float(box[3])) else None
 
     def _height_now(self) -> float:
         """Metres from the lens to the floor, or NaN: read off the tiles this second, else the floor's depth as it was last read,
@@ -271,8 +309,8 @@ class SeenMixin:
         name, cx, cy = box[:3]
         height = self._vision_state_for(cam, preflight=False).image_size()[1]
         got = box_place(*optics, box[1:5], width_for(name), height_for(name), float(height))
-        return seen.by_bearing(number, got.bearing if got else box_bearing(*optics, cx, cy),
-                               got and got.range_m, self._lens(cam), range_sd=got and got.sd_m)
+        far, sd = both(got and (got.range_m, got.sd_m), self._by_two_eyes(box, self._seen_stamps[cam]) if cam == 'forward' else None)
+        return seen.by_bearing(number, got.bearing if got else box_bearing(*optics, cx, cy), far, self._lens(cam), range_sd=sd)
 
     def _from_above(self, cam, optics, number, box):
         height = self._height_now()

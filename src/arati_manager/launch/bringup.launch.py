@@ -81,7 +81,7 @@ VISION_PI_PASSTHROUGH = (
     'tracking', 'tracker_type', 'kalman_adaptive_noise',
     'dwn_calibration', 'fwd_calibration', 'dwn_lock_class', 'bank_forward', 'bank_downward',
     'fwd_fps', 'dwn_fps', 'fwd_publish_hz', 'dwn_publish_hz', 'replay',
-    'split', 'fwd_device_path', 'dwn_device_path',
+    'split', 'fwd_device_path', 'dwn_device_path', 'stereo', 'stereo_left', 'stereo_right',
 )
 
 
