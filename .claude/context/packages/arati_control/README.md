@@ -173,6 +173,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `geometric_allocation.py` | Allocate a wrench to thrusters using the hull's real geometry. |
 | `hold_score.py` | How well the hull is holding, scored from the board's CTRL_TRACE against the water bars. |
 | `hydrodynamics.py` | What the hull's SHAPE implies, before anybody weighs anything. |
+| `line.py` | A line to swim: points in metres from the hull, how they are written, and what the board makes of them (`follow`). |
 | `localization_verbs.py` | Localization verbs for the Arati facade: `locate`, `start_at` and `go_to`. |
 | `motion_rates.py` | The vision loops' tick rate and log throttle. |
 | `motion_writers.py` | What the vision loops write to the board, and how they wait. |
@@ -188,6 +189,7 @@ with no summary line shows as *(no summary)* until it gets one.
 | `fc/srot_bench.py` | Bench verbs: motor test, motor detect, autotune and motor tune. |
 | `fc/srot_fc.py` | the host side of the SROT board (firmware Hengla). |
 | `fc/srot_health.py` | What the board says about itself: its announcements, reboots, thrusters and leak. |
+| `fc/srot_line.py` | A line put on the board: the standard mission upload, answered request by request. Mixed into `SrotFC`. |
 | `fc/srot_link.py` | Receive and heartbeat service for an exclusively owned standalone SROT link. |
 | `fc/srot_motion.py` | Motion: the SROT_MOVE verbs, their ACK relay, and MANUAL_CONTROL. |
 | `fc/srot_moves.py` | What one SROT_MOVE may ask for, and how long to wait for its answer. |

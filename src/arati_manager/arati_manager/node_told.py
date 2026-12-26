@@ -11,18 +11,22 @@ from __future__ import annotations
 
 import math
 import os
+import time
 
+from arati_control import line
+from arati_control.flow_path import heading_at
 from std_msgs.msg import String
 
 COURSE_TOPIC = '/arati/course'      # what a mission names with `use_course`, latched
 BY_HAND_SD_M = 1.5                  # a prop put on a map from the deck, by eye
+AT_IT_M = 0.3                       # the hull is at a point of a way
 DRIFT_M = 2.0                       # further off than this it is another thing of that name, or the tape was wrong
 MEASURED_SD_M = 0.3                 # taped, and the hull a hand's width off the middle of the zone
 
 
 class ToldMixin:
     def _setup_told(self, latched) -> None:
-        self._course_file, self._course_props, self._told_bearing = ('', None), [], None      # bearing 0 of the pool, rad on the board's compass
+        self._course_file, self._course_props, self._course_ways, self._told_bearing = ('', None), [], {}, None      # bearing 0 of the pool, rad on the board's compass
         self._course_named = str(self.get_parameter('course').value or '').strip()
         self.create_subscription(String, COURSE_TOPIC, lambda m: setattr(self, '_course_named', m.data.strip()), latched)
         self.create_timer(1.0, self._read_course, callback_group=self.timer_group)
@@ -39,6 +43,7 @@ class ToldMixin:
             from arati_localization.course_map import load_course
             course = load_course(name)
             self._course_file, self._course_read = (course.source, os.stat(course.source).st_mtime), name
+            self._course_ways = {**course.ways, **({'drawn': course.path} if course.path else {})}
             self._course_props = [((p.detect_class or p.name).strip().lower(), float(p.x_m), float(p.y_m),
                                    MEASURED_SD_M if p.measured else BY_HAND_SD_M) for p in course.props.values() if p.has_position]
         except Exception as exc:                # noqa: BLE001 -- a file being edited by hand, once a second
@@ -49,6 +54,30 @@ class ToldMixin:
         self._course_why = None
         self.get_logger().info(f'[TOLD ] {name}: ' + (', '.join(f'{n} {x:.1f} m ahead, {y:+.1f} right' for n, x, y, _ in self._course_props)
                                                     or 'no prop has a place'))
+
+    def _way_from_here(self, name: str) -> tuple:
+        """`(points from the hull, what it is)` of a way drawn on the pool's map. Raises ValueError when it cannot be had.
+
+        The first point is left out when the hull is there already. A finger draws hundreds; those that make the shape are sent."""
+        self._read_course()
+        ways, key = self._course_ways, str(name).strip().lower()
+        if key not in ways:
+            raise ValueError(f'no way {name!r} on the map of {self._course_named or "any course (none is set)"}'
+                             + (f'; it has {", ".join(sorted(ways))}' if ways else ', and nothing is drawn there'))
+        path, yaw = getattr(self, '_flow_path', None), heading_at(self._yaw_history, time.time())
+        if path is None or yaw is None or self._travel_now() is None:
+            raise ValueError('where the hull is now is not known yet: no speed from the downward camera, or no heading')
+        north, dx, dy = self._pool_lies(path.run, yaw, self._around_map(path).things)
+        held = self._held_yaw()
+        bow = math.radians(held) if math.isfinite(held) else yaw            # the board starts from the way it holds, and the bow swings on it
+        c, s = math.cos(north), math.sin(north)
+        on_path = [line.Point(c * x - s * y + dx, s * x + c * y + dy) for x, y in ways[key]]
+        points = line.from_here(on_path, path.x, path.y, bow)
+        while len(points) > 1 and math.hypot(points[0].ahead, points[0].right) < AT_IT_M:
+            points = points[1:]
+        points, off = line.thinned(points)
+        far = math.hypot(points[0].ahead, points[0].right)
+        return points, f'{key!r} of {self._course_named}, its first point {far:.1f} m from here, drawn within {100 * off:.0f} cm'
 
     def _told_things(self, run, yaw, seen=()) -> list:
         """`(name, x, y, sd)` on the path's axes; [] while the hull's start is not known. `yaw`: the bow now, rad."""

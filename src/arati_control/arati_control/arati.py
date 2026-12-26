@@ -36,6 +36,7 @@ from .drive_verb import DriveVerb
 from .fc.base      import FireResult, FIRE_NOT_READY, FIRE_THRUSTER_FAULT, FIRE_DENIED
 from .fc.base      import SUCCEEDED, FAILED, ABORTED
 from .errors       import MovementError, NotArmedError
+from . import line
 from .channel import channel_number
 from .seen import Teller
 from .fc.srot_motion import SEEN_NO_MORE
@@ -378,6 +379,35 @@ class Arati(VisionVerbs, LocalizationVerbs, TravelVerb, AroundVerb, DriveVerb):
             res.message += f'; {self.seen.last_told(target_class)}'
         res.message += self._where_seen(target_class, number)
         return res
+
+    def follow(self, way, speed_mps=0.3, timeout=120.0, target=None, bow='along', avoid=False, on_progress=None):
+        """Swim a line of points as one smooth curve (`line.py`; the board does it)."""
+        try:
+            points, whence = self._line_of(way)
+            if target is not None and math.isfinite(target):
+                points = [points[0]._replace(depth=float(target)), *(p._replace(depth=math.nan) for p in points[1:])]
+            why = line.refused(points)
+            if why:
+                raise ValueError(why)
+        except ValueError as exc:
+            return self._make_result(False, f'follow: {exc}', final_value=math.nan)
+        long = line.length_m(points)
+        self.log.info(f'[LINE ] {whence}: {len(points)} points, {long:.1f} m at {speed_mps:g} m/s, bow {bow}: {line.text(points)}')
+        if long / max(float(speed_mps), 0.01) > float(timeout):
+            return self._make_result(False, f'follow: {long:.1f} m at {speed_mps:g} m/s take longer than the {timeout:g} s allowed', final_value=math.nan)
+        return self._board_when_fresh('follow', on_progress, line=line.items(points), speed_mps=speed_mps, timeout=timeout,
+                                      bow=bow, avoid=bool(avoid))
+
+    def _line_of(self, way) -> tuple:
+        """`(points from the hull, what it is)` of a name or of points as text."""
+        way = str(way).strip()
+        if any(c.isdigit() for c in way.partition(',')[0]) and ',' in way:
+            return line.parse(way), 'the line given'
+        if self.ways_provider is None:
+            raise ValueError(f'no map here to find {way!r} on')
+        return self.ways_provider(way)
+
+    ways_provider = None        # name -> (points from the hull, where it was found); the manager's map (node_told.py)
 
     def before_going_to(self, name) -> None:
         """The manager puts its map here (`node_seen._agree_on`): the board is set right before it goes."""

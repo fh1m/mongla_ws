@@ -390,6 +390,18 @@ class SrotMotion:
                 return MoveResult(DENIED, 'go_to_seen: enter DEPTH_HOLD or POS_HOLD first')
             p7 = float(kw['number'])
 
+        if verb == 'follow':
+            from ..line import check
+            rev = self.read_behaviour_rev()
+            if rev is None or rev < sp.LINE_MIN_BEHAVIOUR_REV:
+                return MoveResult(DENIED, f'follow: the board reports behaviour revision {rev}, and swimming a line needs {sp.LINE_MIN_BEHAVIOUR_REV}')
+            if self.get_mode() not in ('DEPTH_HOLD', 'POS_HOLD'):
+                return MoveResult(DENIED, 'follow: enter DEPTH_HOLD or POS_HOLD first')
+            why = self.put_line(kw['line'], abort_fn)
+            if why:
+                return MoveResult(DENIED, f'follow: {why}')
+            p7 = float(check(kw['line']))
+
         # No host-side brake before a 'stop' any more: fw rev 2 brakes on-board.
         self._clear_ack()
         if abort_fn is not None and abort_fn():
@@ -495,7 +507,7 @@ class SrotMotion:
                             getattr(ack, '_mono', None),
                             reached=sp.move_ack_detail(
                                 getattr(ack, 'result_param2', 0)) in (sp.MOVE_DETAIL_REACHED, sp.MOVE_DETAIL_TOUCHED),
-                            owns_depth=(verb in ('set_depth', 'move_distance', 'go_to_seen')))
+                            owns_depth=(verb in ('set_depth', 'move_distance', 'go_to_seen', 'follow')))
                         if cut is not None and verb == 'stop' and 'DISARMED' in cut:
                             # Fresh, after the ACK: no thruster is driven, which is
                             # what a stop asks for. Graded as a cut-short move, every

@@ -180,6 +180,7 @@ def describe(course) -> dict:
                  'shield_max_depth_m': pool.get('shield_max_depth_m'),
                  'lane_lines': pool.get('lane_lines')},
         'props': placed, 'unplaced': unplaced, 'path': [list(p) for p in course.path],
+        'ways': {n: [list(p) for p in w] for n, w in sorted(course.ways.items())},
         # Where the rulebook says a prop may be: drawn, never steered by.
         'zones': [{'name': n, **z} for n, z in sorted(course.zones.items())],
     }

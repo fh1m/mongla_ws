@@ -15,5 +15,5 @@ def test_the_table_names_every_capability_and_its_state(capsys):
 def test_the_json_form_is_the_same_table(capsys):
     assert srot_connect.main(['--support', '--json']) == 0
     data = json.loads(capsys.readouterr().out)
-    assert data['mission_execution']['state'] == 'unavailable'
+    assert data['swim_a_line']['state'] == 'experimental'
     assert set(data) == set(sp.BOARD_SUPPORT)

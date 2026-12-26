@@ -33,6 +33,9 @@ float32 roll         # `drive`: -1..1 of the board's lean limit (the board's ATT
 float32 x_m          # `go_to`, `start_at`: pool-frame point, metres (NED: x along bearing 0)
 float32 y_m          # `go_to`: pool-frame goal, metres (y along bearing 90)
 float32 tolerance_m  # `go_to`: arrived within this; also the sigma it must be known to
+string  way          # `follow`: a line's name on the pool map, or its points: 'ahead,right[,depth[,heading]][@speed] ...'
+string  bow          # `follow`: 'along' the line, 'hold', or 'points' (as each point says)
+bool    avoid        # `follow`: go round what must not be touched; false swims the line as it was drawn
 float32 flips        # style_roll: number of complete 360° rotations (default 1)
 
 # ---- vision_align / vision_move fields  (ignored by non-vision cmds) ---

@@ -273,7 +273,7 @@ def test_movement_phase_codes_match_the_firmware_enum():
     # matched only the first two entries would sail through the loop below having
     # checked almost nothing -- which is the same "green test, changed behaviour"
     # failure this whole file exists to prevent.
-    assert len(names) == 9, f'expected 9 movement phases, parsed {len(names)}: {names}'
+    assert len(names) == 10, f'expected 10 movement phases, parsed {len(names)}: {names}'
     assert '=' not in m.group(1).split(',', 1)[1], (
         'a later phase now carries an explicit value -- position is no longer the '
         'value, so this test must parse name=value pairs instead')
@@ -281,7 +281,7 @@ def test_movement_phase_codes_match_the_firmware_enum():
         'PH_IDLE': sp.MV_IDLE,   'PH_CRUISE': sp.MV_CRUISE, 'PH_BRAKE': sp.MV_BRAKE,
         'PH_TURN': sp.MV_TURN,   'PH_DIVE': sp.MV_DIVE,     'PH_STYLE': sp.MV_STYLE,
         'PH_HOLD': sp.MV_HOLD,   'PH_DONE': sp.MV_DONE,
-        'PH_TARGET': sp.MV_TARGET,
+        'PH_TARGET': sp.MV_TARGET, 'PH_PATH': sp.MV_PATH,
     }
     for index, fw_name in enumerate(names):
         assert expected.get(fw_name) == index, (
@@ -500,9 +500,9 @@ def _stock_last_wire_type() -> int:
     m = re.search(r'last_wire_type\s*=\s*#ifdef\s+SROT_DISTANCE_CONTROL\s+#ifdef\s+SROT_FUSED_DISTANCE\s+(\w+)\s*;'
                   r'\s*#else\s+(\w+)\s*;\s*#endif\s+#else\s+(\w+)\s*;\s*#endif', src)
     assert m, 'last_wire_type is no longer chosen by SROT_DISTANCE_CONTROL and SROT_FUSED_DISTANCE'
-    assert m.groups()[:2] == ('SROT_MOVE_TARGET_WIRE', 'SROT_MOVE_DIST_WIRE'), m.groups()
+    assert m.groups()[:2] == ('SROT_MOVE_PATH_WIRE', 'SROT_MOVE_DIST_WIRE'), m.groups()
     cfg = _read('include', 'config.h')
-    assert (_define(cfg, m.group(1)), _define(cfg, m.group(2))) == (sp.MOVE_TARGET, sp.MOVE_DIST)
+    assert (_define(cfg, m.group(1)), _define(cfg, m.group(2))) == (sp.MOVE_PATH, sp.MOVE_DIST)
     last = _define(cfg, m.group(3))
     assert last is not None, f'{m.group(3)} is not a #define in config.h'
     return last
@@ -872,18 +872,14 @@ def test_every_board_capability_has_one_known_state():
         assert source, f'{name}: no firmware source named'
 
 
-def test_mission_items_are_stored_never_executed():
-    """mission.cpp keeps an item array; nothing outside it reads one back."""
-    assert sp.BOARD_SUPPORT['mission_storage'][0] == 'storage_only'
-    assert sp.BOARD_SUPPORT['mission_execution'][0] == 'unavailable'
-    readers = []
-    for p in _FW.joinpath('src').rglob('*.cpp'):
-        if p.name == 'mission.cpp':
-            continue
-        if 'mission::getItem' in p.read_text(errors='ignore'):
-            readers.append(p.name)
-    assert not readers, (f'{readers} read stored mission items: the board may now '
-                         'execute missions; re-read it and update BOARD_SUPPORT')
+def test_a_stored_line_is_swum_only_by_the_move_that_names_it():
+    """mission.cpp keeps an item array, and nothing outside it reads one back but SROT_MOVE type 12: asked for with the line's check, and read with it again."""
+    assert sp.BOARD_SUPPORT['swim_a_line'][0] == 'experimental'
+    readers = [p.name for p in _FW.joinpath('src').rglob('*.cpp') if p.name != 'mission.cpp'
+               and re.search(r'mission::(getItem|path)\(', p.read_text(errors='replace'))]
+    assert sorted(readers) == ['mav_commands.cpp', 'movement.cpp'], readers
+    config = (_FW / 'include/config.h').read_text()
+    assert int(re.search(r'#define SROT_MOVE_PATH_WIRE\s+(\d+)', config).group(1)) == sp.MOVE_PATH
 
 
 def test_the_stock_move_types_are_the_dispatch_range():
@@ -905,13 +901,13 @@ def test_stunts_and_the_pattern_are_handled_but_not_exposed():
         assert sp.BOARD_SUPPORT[name][0] == 'stock_not_exposed'
 
 
-def test_no_host_code_uploads_a_mission():
-    """Nothing here may treat a stored route, or its ACK, as onboard execution."""
+def test_only_the_line_is_uploaded_as_a_mission():
+    """One writer of the board's item array: two would swim each other's points. An upload's ACK says stored, never swum."""
     root = Path(__file__).resolve().parents[2]
-    hits = [p for pkg in ('arati_control', 'arati_manager', 'arati_planner')
+    hits = [p.name for pkg in ('arati_control', 'arati_manager', 'arati_planner')
             for p in (root / pkg / pkg).rglob('*.py')
             if re.search(r'mission_(count|item_int|item)_send', p.read_text())]
-    assert not hits, f'{hits} upload a mission to a board with no executor'
+    assert hits == ['srot_line.py'], hits
 
 
 def test_every_named_channel_the_board_sends_has_a_host_reader():

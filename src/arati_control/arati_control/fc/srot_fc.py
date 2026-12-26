@@ -48,6 +48,7 @@ import time
 from ._srot_base import mavutil, _ARMED_FLAG, _POLL_S, _LINK_STALE_S, _ack_is_ours, _rx_age
 from .srot_bench import SrotBench
 from .srot_health import SrotHealth
+from .srot_line import SrotLine
 from .srot_params import SrotParams
 from .srot_telemetry import SrotTelemetry
 from .srot_uplink import SrotUplink
@@ -64,7 +65,7 @@ _STATUSTEXT_RING = 64      # a boot burst is ~13 lines; this holds several
 NAMED_MAX_AGE_S = 3.0
 
 
-class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotUplink, SrotParams):
+class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotUplink, SrotLine, SrotParams):
     """The board. Constructed with a pre-opened mavutil master + optional logger
     (the connection lives in the manager / connection_config)."""
 
@@ -769,5 +770,5 @@ class SrotFC(SrotArming, SrotMotion, SrotHealth, SrotTelemetry, SrotBench, SrotU
 MOVE_VERBS = frozenset({
     'move_forward', 'move_back', 'move_left', 'move_right',
     'yaw_left', 'yaw_right', 'turn', 'set_depth', 'stop', 'pause', 'style_roll',
-    'move_distance', 'move_arc', 'go_to_seen',
+    'move_distance', 'move_arc', 'go_to_seen', 'follow',
 })

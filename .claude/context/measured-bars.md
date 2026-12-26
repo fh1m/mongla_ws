@@ -252,6 +252,7 @@ is how `recommend()` happened.
 - [179. A range from two eyes, beside the range of a box's size (2026-12-26, simulated)](#179-a-range-from-two-eyes-beside-the-range-of-a-boxs-size-2026-12-26-simulated)
 - [180. Two things that were not worth their cost: 960 pixels, and a model of the whole drum set (2026-12-26)](#180-two-things-that-were-not-worth-their-cost-960-pixels-and-a-model-of-the-whole-drum-set-2026-12-26)
 - [181. What the hull does while its bottom camera is blind (2026-12-26, simulated)](#181-what-the-hull-does-while-its-bottom-camera-is-blind-2026-12-26-simulated)
+- [182. How near the hull keeps to a drawn line (2026-12-26, simulated)](#182-how-near-the-hull-keeps-to-a-drawn-line-2026-12-26-simulated)
 <!-- contents:end -->
 
 ---
@@ -12322,3 +12323,25 @@ Eight swims and holds over the drums' plain mat in dim water (`roofed`, arena 6)
 So a gap of up to 6 s is bridged (`flow_path.BRIDGE_S`), and still counted as blind, so the map's doubt grows as before. Standing still the bridge costs up to 0.06 m a gap in the mean. The same swim along the drums, blind for some seconds on the way: the path's end 1.09 m off
 before, 0.35 and 0.38 after. What is left is the speed beside a drum, read 15 to 20 % fast because its rim is nearer than the floor. Held over the mat for two minutes the path ended 0.48 m off, 5 % of its speeds more than 3 cm/s wrong.
 The 7 m once seen (svroofed_6, before #913) did not come back in any of them.
+
+## 182. How near the hull keeps to a drawn line (2026-12-26, simulated)
+
+`follow`: 24 lines of 3 to 6 points, bends up to 80 degrees, 7.8 m each, a current of 3 cm/s, the whole firmware on the simulated hull (arati_sim `tools/fly_path.py`). Asked before the first run, from the size of the props: 5 cm off the line in
+95 of 100 with the camera, and no more than 10 added by ten seconds without it.
+
+| | off the line: median, 95 %, worst | the end, 95 % |
+|---|---|---|
+| firmware 31's way of mixing the model in | 5.0, 20.1, 40.1 cm | 32.0 cm |
+| firmware 32, the camera's metre 2 % out (1 sigma) | 2.8, 15.5, 31.8 | 23.2 |
+| firmware 32, the camera's metre right | 1.9, 5.6, 9.9 | 6.5 |
+| the same, bow along the line and in depth too | 2.5, 7.3, 13.1 | 6.1, depth 4 |
+| the same, no camera for 5 s on the way | 3.9, 17.6, 24.8 | 19.9 |
+| the same, for 10 s | 4.2, 37.1, 58.2 | 46.6 |
+
+Every line was swum to its end. So the bar is all but met with a true metre, and not at all without the camera. **The camera's metre is worth 10 cm on an 8 m line:** tape a tile (`tile_m`) or the pool's depth.
+
+Across the line alone the hull is within 3.5 cm on the straight and 4.7 in the sharpest bends (95 %). Looking 0.40 to 0.75 s ahead makes no difference; 0.55 is used.
+The board's belief of its own place, against the truth, with a perfect camera: 6.3 cm in the median and 15.1 at 95 % before B-222, 0.3 and 0.6 after.
+
+Tried and not taken, on the same day: the metre learnt from the accelerometer while the hull speeds up and slows down (Pan and Wu's idea for a DVL): 16 % off in the mean over 16 lines of 28 s, 14.5 % from run to run, against the 2 % it should
+mend. A monotone Hermite curve in place of the centripetal Catmull-Rom, on 300 random lines: further from the straight pieces (19 cm against 15), bends half as wide, and another curve by 17 cm in a pool turned by 37 degrees.

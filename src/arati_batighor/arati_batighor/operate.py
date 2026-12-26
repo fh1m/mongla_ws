@@ -404,9 +404,10 @@ class OperateNode(Node):
             course_survey.place(self.course, prop, x, y)
             return Verdict(True, f'{prop} at {x:.1f} m ahead, {y:+.1f} m to the right')
         if cmd == 'path':
-            points = fields['points']
-            course_survey.draw_path(self.course, points)
-            return Verdict(True, f'a path of {len(points)} points' if points else 'the path is gone')
+            points, name = fields['points'], str(fields.get('name') or '').strip().lower()
+            course_survey.draw_path(self.course, points, name=name)
+            return Verdict(True, (f"kept: arati.follow('{name}')" if points else f'{name} is gone') if name
+                           else f"drawn: arati.follow('{course_survey.DRAWN}'), {len(points)} points" if points else 'the way is gone')
         return Verdict(False, f'unknown map change {cmd!r}')
 
     def _command(self, who, cmd, fields_json, confirms):

@@ -306,6 +306,15 @@ def _build_params(verb: str, kw: dict):
         if not 0 < tmo <= sp.DIST_MAX_TIMEOUT_S:
             raise ValueError(f'timeout must be in (0, {sp.DIST_MAX_TIMEOUT_S}] s')
         return (sp.MOVE_TARGET, short, cap_mps, float(axes), tmo)
+    if verb == 'follow':
+        cap_mps, bow = float(kw.get('speed_mps', 0.0)), str(kw.get('bow', 'along')).strip().lower()
+        if bow not in sp.LINE_BOW:
+            raise ValueError(f"bow is {', '.join(sp.LINE_BOW)}, not {bow!r}")
+        if not 0 < cap_mps <= sp.DIST_MAX_SPEED_MPS:
+            raise ValueError(f'speed must be in (0, {sp.DIST_MAX_SPEED_MPS}] m/s')
+        if not 0 < tmo <= sp.DIST_MAX_TIMEOUT_S:
+            raise ValueError(f'timeout must be in (0, {sp.DIST_MAX_TIMEOUT_S}] s')
+        return (sp.MOVE_PATH, len(kw['line']), cap_mps, float(sp.LINE_BOW[bow] + (sp.LINE_KEEP_CLEAR if kw.get('avoid') else 0)), tmo)
     if verb == 'move_forward':
         return (sp.MOVE_FORWARD, dur, speed, 0.0, tmo)
     if verb == 'move_back':

@@ -252,6 +252,10 @@ DIST_MAX_TIMEOUT_S = 300.0
 # To a thing the cameras see: p2 metres to stop short of it, p3 m/s, p4 TARGET_* added up, p7 its number.
 MOVE_TARGET   = 11
 TARGET_TURN, TARGET_ASIDE, TARGET_AHEAD = 1, 2, 4
+# Along the line uploaded before (fc/srot_line.py): p2 how many points, p3 m/s, p4 LINE_BOW, LINE_KEEP_CLEAR added, p7 the line's check.
+MOVE_PATH     = 12
+LINE_BOW = {'hold': 0, 'along': 1, 'points': 2}
+LINE_KEEP_CLEAR = 4
 DIST_MAX_CURVE_DPS = 45.0          # turn * speed / metres, on a leg that turns
 # The board says it ingests companion velocity with NAMED_VALUE_FLOAT DIST_CAP,
 # once a second (mav_stream.cpp). Three missed announcements and it is not known.
@@ -373,6 +377,7 @@ MV_TYPE_NAMES = {
     MOVE_STRAFE_R + 1: 'strafe_right', MOVE_TURN + 1: 'turn', MOVE_DIVE + 1: 'dive',
     MOVE_STOP + 1: 'stop', MOVE_HOLD + 1: 'hold', MOVE_STYLE + 1: 'style',
     MOVE_ARC + 1: 'arc', MOVE_DIST + 1: 'distance', MOVE_TARGET + 1: 'target',
+    MOVE_PATH + 1: 'line',
 }
 # The board streams MV_STATE / MV_TYPE / MV_PROG every 300 ms while a move runs
 # (mav_stream.cpp, the move tracker) and stops when it ends, so a report older
@@ -399,10 +404,9 @@ BOARD_SUPPORT = {
                    'N x 360 on one axis; no Arati verb (#612)'),
     'fixed_pattern': ('stock_not_exposed', 'mav_commands.cpp MAV_CMD_USER_4',
                       'one built-in pattern, not an arbitrary route (#612)'),
-    'mission_storage': ('storage_only', 'mission.cpp',
-                        'upload, download and clear of an item array only'),
-    'mission_execution': ('unavailable', 'mission.cpp (no reader)',
-                          'the board never flies a stored route'),
+    'mission_storage': ('stock', 'mission.cpp', 'upload, download and clear of an item array'),
+    'swim_a_line': ('experimental', 'mav_commands.cpp SROT_MOVE (wire type 12)',
+                    'follow: the stored points as one curve; needs revision 32, a fused-distance build and fresh velocity'),
     'measured_distance': ('experimental', 'srot-control-board#110 (wire type 10)',
                           'stock firmware DENIES it; separate build profile'),
     'move_to_a_seen_thing': ('experimental', 'mav_commands.cpp SROT_MOVE (wire type 11)',
@@ -526,9 +530,11 @@ MV_STYLE  = 5
 MV_HOLD   = 6
 MV_DONE   = 7
 MV_TARGET = 8
+MV_PATH   = 9
 MV_STATE_NAMES = {
     MV_IDLE: 'idle', MV_CRUISE: 'cruise', MV_BRAKE: 'brake', MV_TURN: 'turn',
     MV_DIVE: 'dive', MV_STYLE: 'style', MV_HOLD: 'hold', MV_DONE: 'done', MV_TARGET: 'target',
+    MV_PATH: 'line',
 }
 
 
@@ -770,7 +776,7 @@ YAW_REF_NAMES = {
 # .claude/context/platform/firmware-revisions.md. Two of them matter every day:
 # rev 10 corrected an inverted yaw sense (hence the floor below), and rev 7
 # shipped FRAME_REVERSE, a parameter that is 1 on our hull.
-FW_BEHAVIOUR_REV = 31
+FW_BEHAVIOUR_REV = 32
 
 # From this revision the board scales a pilot's MANUAL_CONTROL by the live gain and
 # takes ours (SOURCE_SYSID / SOURCE_COMPID) as sent (firmware manual_axes.h, gainFor).
@@ -811,6 +817,8 @@ TARGET_MIN_BEHAVIOUR_REV = 27
 # The first that goes past such a thing (a stop below zero), says when it was touched, and counts the hull's way to it
 # from the first dive. An earlier one refuses a stop below zero.
 PAST_MIN_BEHAVIOUR_REV = 29
+# From this revision the board swims a line of points by itself (SROT_MOVE type 12).
+LINE_MIN_BEHAVIOUR_REV = 32
 PAST_MAX_M = 3.0
 # A thing told under this number or higher is never touched: the board curves round it on its way to any other (rev 29).
 KEEP_CLEAR_FROM = 200

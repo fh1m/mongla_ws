@@ -263,8 +263,15 @@ function poolMap(course, pose, track, fixes, target, opts) {
   }
   // The way somebody drew, from the start: each leg with its metres, so it can be read off as a mission.
   const way = (O.way || C.path || []).filter(([x, y]) => fin(x) && fin(y));
+  // Every kept way, faint, with its name where it ends; the one in hand is on top.
+  for (const [name, w] of Object.entries(C.ways || {})) {
+    if (w.length < 2 || JSON.stringify(w) === JSON.stringify(way)) continue;
+    kids.push(svg("polyline", { points: swumCurve(w).map(([x, y]) => `${y},${-x}`).join(" "), fill: "none", stroke: "var(--mb-teal)", "stroke-width": 1.5 * u, opacity: 0.4 }));
+    const [x, y] = w[w.length - 1];
+    kids.push(text(y + 6 * u, -x, name, "var(--mb-teal)"));
+  }
   if (way.length > 1) {
-    kids.push(svg("polyline", { points: way.map(([x, y]) => `${y},${-x}`).join(" "), fill: "none", stroke: "var(--mb-teal)", "stroke-width": 3 * u, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0.9 }));
+    kids.push(svg("polyline", { points: swumCurve(way).map(([x, y]) => `${y},${-x}`).join(" "), fill: "none", stroke: "var(--mb-teal)", "stroke-width": 3 * u, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0.9 }));
     way.forEach(([x, y], i) => {
       kids.push(svg("circle", { cx: y, cy: -x, r: (i ? 3 : 5) * u, fill: "var(--mb-teal)" }));
       if (!i) return;
@@ -398,20 +405,26 @@ function fewPoints(line, off) {
   return [...fewPoints(line.slice(0, at + 1), off).slice(0, -1), ...fewPoints(line.slice(at), off)];
 }
 
-// The way as the moves that swim it, the bow towards the gate at first: what to write in a mission. Exported for the test.
-function wayMoves(way) {
-  const out = [];
-  let bow = 0;
-  for (let i = 1; i < way.length; i++) {
-    const n = way[i][0] - way[i - 1][0], e = way[i][1] - way[i - 1][1], far = Math.hypot(n, e);
-    if (far < 0.05) continue;
-    const to = (Math.atan2(e, n) * 180) / Math.PI, turn = ((to - bow + 540) % 360) - 180;
-    if (Math.abs(turn) >= 3) out.push(`arati.yaw_${turn > 0 ? "right" : "left"}(${Math.round(Math.abs(turn))})`);
-    out.push(`arati.move_distance(${far.toFixed(1)})`);
-    bow = to;
+// The curve the board swims through the points: centripetal Catmull-Rom, as firmware control/path_leg.h and arati_control/line.py
+// have it. Exported for the test.
+function swumCurve(way, step = 12) {
+  if (way.length < 2) return way;
+  const mirror = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]], n = way.length;
+  const p = [mirror(way[0], way[1]), ...way, mirror(way[n - 1], way[n - 2])], out = [];
+  for (let i = 0; i + 3 < p.length; i++) {
+    const q = p.slice(i, i + 4), t = [0];
+    for (let k = 0; k < 3; k++) t.push(t[k] + Math.max(Math.sqrt(Math.hypot(q[k + 1][0] - q[k][0], q[k + 1][1] - q[k][1])), 1e-3));
+    for (let k = 0; k < step; k++) {
+      const u = t[1] + ((t[2] - t[1]) * k) / step;
+      const mix = (a, b, l, r) => { const w = (u - t[l]) / (t[r] - t[l]); return [(1 - w) * a[0] + w * b[0], (1 - w) * a[1] + w * b[1]]; };
+      const ab = mix(q[0], q[1], 0, 1), bc = mix(q[1], q[2], 1, 2), cd = mix(q[2], q[3], 2, 3);
+      out.push(mix(mix(ab, bc, 0, 2), mix(bc, cd, 1, 3), 1, 2));
+    }
   }
-  return out;
+  return [...out, way[n - 1]];
 }
+
+const lineLength = (way) => { const c = swumCurve(way); return c.slice(1).reduce((sum, q, i) => sum + Math.hypot(q[0] - c[i][0], q[1] - c[i][1]), 0); };
 
 // Which prop a finger means: the nearest one within `reach` metres. Exported for the test.
 function propAt(course, at, reach) {
@@ -434,18 +447,18 @@ function beingEdited(s) {
 
 // Moving props and drawing the way, with a finger, a pen or a mouse. The buttons are built once; the map under them is drawn
 // again many times a second, so the pointer is listened to on the box around it.
-const REACH_PX = 34, OFF_LINE_M = 0.3;
+const REACH_PX = 34, OFF_LINE_M = 0.12;
 function mapTools(s, redraw) {
   s.mode = "";
   const say = el("span", { class: "note" }, "");
-  const send = async (cmd, fields) => {
+  const send = async (cmd, fields, op = "map") => {
     const who = readName();
     if (!who) { say.textContent = "type your name first (Keys, or the Control Center)"; return false; }
     try {
-      const res = await callAny("/arati/batighor/operate", { who, op: "map", cmd, fields_json: JSON.stringify(fields), mission: "", confirms: [] });
+      const res = await callAny("/arati/batighor/operate", { who, op, cmd, fields_json: JSON.stringify(fields), mission: "", confirms: [] });
       say.textContent = res.message;
       return res.ok;
-    } catch (e) { say.textContent = `not saved: ${e.message || e}`; return false; }
+    } catch (e) { say.textContent = `not done: ${e.message || e}`; return false; }
   };
   const buttons = [["props", "Move props", "drag a prop to where it stands"], ["way", "Draw the way", "draw from the start with one stroke"]]
     .map(([mode, words, hint]) => el("button", { class: "tool", onclick: () => {
@@ -455,9 +468,25 @@ function mapTools(s, redraw) {
       redraw();
     } }, words));
   const clear = el("button", { class: "tool", onclick: () => send("path", { points: [] }) }, "Clear the way");
+  // A way gets a name, and is swum from here: the same `follow` a mission calls. It moves the hull, so it is asked twice.
+  const named = el("input", { class: "wayname", placeholder: "name", maxlength: 24, "aria-label": "name of the way" });
+  const which = () => named.value.trim().toLowerCase();
+  const keep = el("button", { class: "tool", onclick: () => {
+    const way = (s.course && s.course.path) || [];
+    if (!which()) say.textContent = "write a name beside this button first";
+    else if (way.length < 2) say.textContent = "draw a way first";
+    else send("path", { points: way, name: which() });
+  } }, "Keep it as");
+  let sure = 0;
+  const swim = el("button", { class: "tool", onclick: () => {
+    const way = which() || "drawn";
+    if (Date.now() - sure > 4000) { sure = Date.now(); say.textContent = `press again to swim '${way}' now`; return; }
+    sure = 0;
+    send("follow", { way }, "command");
+  } }, "Swim it");
   s.send = send;
   s.say = (words) => { say.textContent = words; };
-  return el("div", { class: "row maptools" }, ...buttons, clear, say);
+  return el("div", { class: "row maptools" }, ...buttons, clear, keep, named, swim, say);
 }
 
 function mapPointer(s, box, redraw) {
@@ -569,7 +598,8 @@ function drawMap(s, forLocalization) {
       ["input ages", loc ? `imu ${num(loc.imu_age_s, 2)}  depth ${num(loc.depth_age_s, 2)}  flow ${num(loc.flow_age_s, 2)} s` : "--"]);
   } else {
     rows.push(["placed", `${(c.props || []).length} props, ${(c.props || []).filter((p) => !p.measured).length} of them nominal`],
-      ["the way", wayMoves((s.stroke && fewPoints(s.stroke, OFF_LINE_M)) || c.path || []).join("  ") || "none drawn"],
+      ["the way", (c.path || []).length > 1 ? `arati.follow('drawn')  ${num(lineLength(c.path), 1)} m, ${c.path.length - 1} points` : "none drawn"],
+      ["kept", Object.entries(c.ways || {}).map(([n, w]) => `${n} ${num(lineLength(w), 1)} m`).join(", ") || "none"],
       ["unplaced", un.length ? un.map((p) => p.name).join(", ") : "none", un.length ? "warn" : ""],
       ["pool", `depth ${num(c.pool && c.pool.depth_m, 2, " m")}  tile ${num(c.pool && c.pool.tile_m, 3, " m")}  floor stop ${num(c.pool && c.pool.shield_max_depth_m, 2, " m")}`],
       // A blank venue holds every mission back (flow has no floor): say how to fill it.
@@ -2875,7 +2905,7 @@ module.exports = {
   poolMap,
   runInPool,
   fewPoints,
-  wayMoves,
+  swumCurve,
   propAt,
   drawMap,
   statusOf,
