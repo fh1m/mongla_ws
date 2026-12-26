@@ -12232,3 +12232,7 @@ In the arena's own water, never flown before: 13, 14 and 15 at 187.1, 109.2 and 
 
 208 is every line: gate 15, three flares 60, in the shore's order 60, the ball in the blue drum 30, up 5 and inside the square 20, and 0.03 a second.
 
+**The hard waters with the gate and the square measured** (2026-12-26): arena 9 in green water 10, then 5, now **187.3** points; arena 6 in the dim murky pool 47, then 5, now **142.0** (the blue drum was not found there, and a wall was touched
+looking for it). Arena 19, never flown before, under a clear sky and in 7 cm/s of current: 186.5; it came up 1.7 m from the middle of the square after 375 s. Arena 2 on the code of 05:33: 208.6.
+In green water the board gave the square up 3.8 m short, its doubt past a metre and no camera to end it: the mission swims the rest as a measured leg now.
+
