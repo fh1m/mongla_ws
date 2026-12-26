@@ -277,7 +277,7 @@ Flown in the simulator; not run on a board.
 ## Revision 31 (srot-control-board, 2026-12-26)
 
 - **31**: the board uses the velocity model it learns (`control/velocity_model.h`, since 21): thrust from the motors' speeds, drag and the current. It was trusted in none of 18 simulated runs at the moment the camera went,
-  because a motor let go for a moment or standing still counted as unknown, and because its doubt followed what the camera claims. After two minutes of swimming, 10 s without the camera are 0.23 m off in the
-  median where they were 2.70, 30 s 0.55 m of 10.3 (arati_sim `tools/fly_blind.py`, current 3 cm/s). A leg still ends after 3 s without the camera.
+  because a motor let go for a moment, standing still or on its way round counted as unknown, and because its doubt followed what the camera claims. After two minutes of swimming, 10 s without the camera are 0.20 m off in the
+  median where they were 2.70, and 0.39 m in 95 of 100 (arati_sim `tools/fly_blind.py`, current 3 cm/s; the bar is 0.10). A leg still ends after 3 s without the camera.
 
 **Flash the ESP32 and the Pico together: one of the three causes is in the Pico.** Nothing on the wire changed and no mission leans on it yet, so nothing is refused below it. The floor stays 20. Simulated; not run on a board.
