@@ -23,6 +23,7 @@ import yaml
 from common import RUNS
 from judge import against, answers, summary, tell
 
+TOGETHER = 64
 WAYS = (('float', 'SDK_FP_OPTIMIZED'), ('8 bit', 'SDK_QUANTIZED'))
 
 
@@ -51,12 +52,24 @@ def unpacked(y, names, side, back):
 class Chip:
     """One way of running the model, asked as judge.py asks any other: a picture in, `(name, score, box)` out."""
 
-    def __init__(self, infer, names, side):
-        self.infer, self.names, self.size = infer, names, side
+    def __init__(self, infer, names, side, ahead=()):
+        """`ahead`: the pictures' files in the order they will be asked. The emulator builds its whole graph for every call, a minute and more
+        by the 400th in 8 bits, so they go in `TOGETHER` at a time."""
+        self.infer, self.names, self.size, self.ahead, self.ready = infer, names, side, list(ahead), []
 
     def __call__(self, frame):
         square, back = fitted(frame, self.size)
-        return unpacked(self.infer(square[None].astype(np.float32))[0], self.names, self.size, back)
+        if not self.ready and self.ahead:
+            now, self.ahead = self.ahead[:TOGETHER], self.ahead[TOGETHER:]
+            some = np.stack([fitted(cv2.imread(str(p)), self.size)[0] for p in now])
+            self.ready = list(zip(some, self.infer(some.astype(np.float32))))
+        if self.ready:
+            asked, y = self.ready.pop(0)
+            if not np.array_equal(asked, square):
+                raise RuntimeError('the pictures are asked in another order than was said')
+        else:
+            y = self.infer(square[None].astype(np.float32))[0]
+        return unpacked(y, self.names, self.size, back)
 
 
 def self_test() -> int:
@@ -69,7 +82,14 @@ def self_test() -> int:
     y[1, :, 0] = [(y0 * k + top) / 320, (x0 * k + left) / 320, (y1 * k + top) / 320, (x1 * k + left) / 320, 0.7]
     (name, s, at), = unpacked(y, ['gate', 'drum'], 320, back)
     seen = Chip(lambda x: np.stack([y] * len(x)), ['gate', 'drum'], 320)(frame)
-    good = len(seen) == 1 and seen[0][0] == 'drum' and square.shape == (320, 320, 3) and name == 'drum' and s == 0.7 and np.allclose(at, [x0, y0, x1, y1])
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:                                  # asked ahead, each gets its own answer
+        two = [f'{d}/{i}.png' for i in range(3)]
+        for i, p in enumerate(two):
+            cv2.imwrite(p, np.full((480, 640, 3), 40 * i, np.uint8))
+        ask = Chip(lambda x: [y * (sq[320 // 2, 320 // 2, 0] == 40) for sq in x], ['gate', 'drum'], 320, two)
+        many = [len(ask(cv2.imread(p))) for p in two]
+    good = many == [0, 1, 0] and len(seen) == 1 and seen[0][0] == 'drum' and square.shape == (320, 320, 3) and name == 'drum' and s == 0.7 and np.allclose(at, [x0, y0, x1, y1])
     print('self-test', 'ok' if good else f'FAIL {name} {s} {at}')
     return 0 if good else 1
 
@@ -90,10 +110,12 @@ def main() -> int:
     from hailo_sdk_client import ClientRunner, InferenceContext
     runner = ClientRunner(har=str(a.har))
     side = runner.get_hn_dict()['layers'][next(iter(runner.get_hn_dict()['layers']))]['input_shapes'][0][1]
+    from exam import load
+    asked = [path for pool in load(False)[1].values() for path, *_ in pool]
     ways = []
     for way, context in WAYS:
         with runner.infer_context(getattr(InferenceContext, context)) as ctx:
-            row = summary(answers(f'{a.har}#{way}', side, net=Chip(lambda x, c=ctx: runner.infer(c, x, batch_size=1), names, side)))
+            row = summary(answers(f'{a.har}#{way}', side, net=Chip(lambda x, c=ctx: runner.infer(c, x, batch_size=4), names, side, asked)))
         tell(row)
         with open(RUNS / 'scores.jsonl', 'a') as f:
             f.write(json.dumps(dict(row, at=datetime.datetime.now().isoformat(timespec='seconds'))) + '\n')

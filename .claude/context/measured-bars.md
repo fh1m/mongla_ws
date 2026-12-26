@@ -12266,6 +12266,10 @@ And in flight, one flight each, the vehicle's code the same but for the last few
 So it is taken for what it finds from afar and in blue water, not for the exam. On the exam's real arena, float, through the chip's own parser: gate AP 0.99, flares 0.96, drums 0.93. The orange flare under 2 m is not found, and by then the map
 has held it for metres.
 
+**In the chip's 8 bits it loses nothing the exam can see** (`training/chip.py`, Hailo's emulator, 653 pictures): AP 0.872 (0.843 to 0.902) against 0.870 (0.841 to 0.903) in float through the same parser, +0.003 (-0.007 to +0.015). The arena's three kinds each
+lose a little (gate 0.99 to 0.96, flares 0.96 to 0.95, drums 0.93 to 0.89), a practice pool's flares gain (0.63 to 0.73). The run on the vehicle's chip has the last word. The pictures go to the emulator 64 at a time now: one at a time it built its graph anew
+for each, and the exam took a morning; it takes under 9 minutes, with the same answers (64 pictures, worst difference 0.0005).
+
 ## 179. A range from two eyes, beside the range of a box's size (2026-12-26, simulated)
 
 The forward pair, 100 mm apart, the right eye turned 0.4, 0.8 and -0.5 degrees, each picture through its own lens and port (`stereo_node`, `stereo_range`). Every box of a whole finals on arena 21 that both eyes could place, against where the
