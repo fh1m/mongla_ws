@@ -27,6 +27,7 @@ import time
 TOPIC = '/arati/batighor/course'
 MISSION_COURSE = '/arati/course'          # dsl_heading.COURSE_TOPIC
 PERIOD_S = 1.0
+AGAIN_S = 5.0           # the same map said again: 5 kB, and whoever missed it has it
 # The same pool for the 3D scene (foxglove SceneUpdate, latched), in the
 # `pool` frame (NED, frames.POOL), which /tf hangs under `map`: until the
 # filter is anchored `map` and `odom` coincide, so the pool is drawn by the
@@ -215,6 +216,7 @@ def CourseNode():
             self.name = str(self.get_parameter('course').value or '').strip()
             self.mission = ''
             self.seen = None                    # (name, file, mtime) last published
+            self.said, self.said_at = None, 0.0
             self.pub = self.create_publisher(String, TOPIC, latched)
             from foxglove_msgs.msg import SceneUpdate
             self.scene_pub = self.create_publisher(SceneUpdate, SCENE_TOPIC, latched)
@@ -249,11 +251,17 @@ def CourseNode():
             # course selected by a mission after the deck must go out again.
             key = (name, path, mtime, doc.get('error'), frame, source)
             if key == self.seen:
+                # Said once it can be missed for good: a page that was open while the vehicle started again subscribed as this node came
+                # up, and showed the pool of the run before, gate and all, to the end (2026-12-26).
+                if time.monotonic() - self.said_at >= AGAIN_S:
+                    self.said_at = time.monotonic()
+                    self.pub.publish(self.said)
                 return
             self.seen = key
             doc['from'] = source
             doc['stamp'] = time.time()
-            self.pub.publish(String(data=json.dumps(doc)))
+            self.said, self.said_at = String(data=json.dumps(doc)), time.monotonic()
+            self.pub.publish(self.said)
             self.scene_pub.publish(pool_scene(doc, self.get_clock().now().to_msg(), frame))
             self.get_logger().info(
                 f'[CRSE ] {name or "(none)"}: '

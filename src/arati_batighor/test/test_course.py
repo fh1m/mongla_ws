@@ -196,3 +196,25 @@ def test_the_same_course_named_by_a_mission_is_published_again(tmp_path, monkeyp
         node.destroy_node()
     finally:
         rclpy.shutdown()
+
+
+def test_who_missed_the_map_as_it_was_said_first_has_it_within_seconds(tmp_path, monkeypatch):
+    """An open page that comes back as the vehicle starts again subscribed in the wrong instant, and drew the pool of the run before."""
+    rclpy = pytest.importorskip('rclpy')
+    from std_msgs.msg import String
+    monkeypatch.setenv(cm._ENV, str(tmp_path))
+    monkeypatch.setattr(course, 'AGAIN_S', 0.3)
+    monkeypatch.setattr(course, 'PERIOD_S', 0.1)
+    rclpy.init()
+    try:
+        node, late, got = course.CourseNode(), rclpy.create_node('late_page'), []
+        late.create_subscription(String, course.TOPIC, lambda m: got.append(m.data), 10)      # not latched: what was said before is gone
+        end = time.monotonic() + 4.0
+        while time.monotonic() < end and len(got) < 2:
+            rclpy.spin_once(node, timeout_sec=0.02)
+            rclpy.spin_once(late, timeout_sec=0.02)
+        assert len(got) >= 2 and got[0] == got[1], 'the same map, with the time it was first said'
+        node.destroy_node()
+        late.destroy_node()
+    finally:
+        rclpy.shutdown()
